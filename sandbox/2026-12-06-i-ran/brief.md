@@ -1,0 +1,156 @@
+# i-ran
+
+- **Style:** cel-anime (new: a 1990s Japanese TV anime: painted cels over painted
+  backgrounds, shot on film, seen on video)
+- **Format:** 4:3 (1440 × 1080, as broadcast in the '90s) · 5:04 (304.5 s, the whole song as
+  the user uploaded it) · 24 fps
+- **Purpose / audience:** a videoclip for «I Ran (So Far Away)» (A Flock of Seagulls, 1982),
+  as if it were the opening and insert sequences of an anime that never existed.
+- **One-line idea («Aurora», chosen by the user: «the lyrics as they are»):** a shy boy runs
+  from a girl with hypnotic eyes who has come down from the aurora, runs all night and day
+  without getting away, finds she was only following him to give back the headphones he
+  dropped, gives her one night of his town and his music, and when the dawn takes her back he
+  reaches twice and goes up in the beam of light with her.
+- **The thing that changes:** his run (away from her; away through a whole day and night;
+  with her, across the sky) and his walkman (his own bubble; the first music she hears; left
+  on the pavement at dawn, still playing).
+- **References:** four stills the user gave, for the manner only (kept out of the repo): a
+  convenience-store aisle with three teenagers seen from behind in muted, grainy colour; a boy
+  sitting among piles of video tapes with heavy chroma fringes and cross-filter sparkles; a
+  girl in pink dungarees on a pastel street; a green-haired girl with headphones at a car
+  window at night (a modern illustration in the old manner, by Kevin Farias). What is taken
+  from them is measured: the thin dark line, flat cel colour with one hard-edged shade, large
+  eyes with one or two highlights, hair as a dark mass with few lights, loose gouache
+  backgrounds, the soft, grainy, pastel finish of film and video. The cast, the town and every
+  drawing are our own.
+- **How it is made (decided by the user):** everything is drawn in code, drawing by drawing,
+  the way the Tom Petty film was («Runnin' Down a Dream»). No generated images: asked whether
+  model sheets should be generated, the user answered «right now I reject doing it with
+  ElevenLabs precisely because it comes out worse, and they have no soul; the way we did it
+  with Tom Petty is the right path».
+- **The cast:**
+  - **Riku** (陸, «land»), 17: tousled black hair, an olive T-shirt with a white seagull
+    printed on the chest, pale jeans, white trainers, a cassette walkman on his belt and
+    orange foam headphones; a rental bag from the video shop.
+  - **Akane** (茜, «madder red»), who looks 17: auburn hair down to her waist, a fringe of
+    pointed strands that leaves the forehead and brows showing, one lock framing the far
+    cheek, the near ear uncovered with a small white cloud clip above it; tawny eyes whose
+    rings can ripple; a pale mint summer dress with puffed sleeves, a white round collar and
+    a teal ribbon; white sandals. She never speaks. A small round cloud follows her.
+  - **Both heads are built on the construction measured on the user's three frames of a
+    1990s TV anime** (after «your faces are super deformed and unnatural», «they look more
+    like a drawing with none of the essence of anime»): see the skill `style-cel-anime`.
+    The frames give proportions and manner only; no existing character is drawn.
+- **The place:** a suburb of a Japanese city in the summer of 199X: a covered shopping
+  avenue, a video rental shop, a convenience store, a level crossing, a river embankment
+  under a railway bridge, rooftops with water tanks, power lines everywhere, gulls.
+- **On-screen text (literal):** the title card `I RAN` with `(SO FAR AWAY)`, `アイ・ラン` and
+  `遠くまで`; opening credits in the manner of an anime opening (Japanese role, name in Latin
+  letters): `主題歌 «I Ran (So Far Away)» A Flock of Seagulls` · `作画 illodev x Claude`; shop
+  signs and labels of our own in the town (no real brands); `つづく` on the last card; the
+  signature `illodev x Claude` in the film's own lettering. No lyrics as subtitles.
+- **Music / rhythm:** the track itself, never committed (`private/song.mp3`; the render in
+  the repo is silent). Measured (`tools/`, `song.js`): no click. A drumless opening of 41.9 s;
+  the long intro at about 147.7 BPM; the rest between 145.1 and 146.6 BPM. Every bar's
+  downbeat is stored as its measured second and every cut is placed on one; word times come
+  from a local speech model (no paid service).
+- **Signature:** `illodev x Claude`, on the last card, during the fade.
+- **Must NOT happen:** generated images; any existing show's characters, logos or places;
+  lyrics as karaoke; anyone lip-syncing the song; a threatening alien (she is curious and
+  gentle; his fear is his own); a character moved as a cut-out where a new drawing is needed;
+  modern objects (phones, flat screens); a finish so heavy that the drawing is lost.
+
+## The song's map (`song.js`; bars are numbered so the drums enter on bar 25)
+
+| Time | Bars | Section | What the music does |
+|---|---|---|---|
+| 0.00–6.2 | −1–3 | drone | a sub-bass swell out of silence |
+| 6.2–41.9 | 4–24 | intro A | no drums: twice, a shimmer of cymbal (6.5, 24 s) opens onto high echoing guitar calls (8.5, 27 s) that settle into a held tone (12.5, 29.5 s); a swell (36.5), a fill (41.45) |
+| 41.9–93.9 | 25–56 | intro B | the beat: drums and bass (25), guitar chords answering every other bar (37), the riff (49) |
+| 93.9–120.2 | 57–72 | verse 1 | the avenue, the girl, her hair and eyes, hypnotised |
+| 120.2–131.8 | 73–79 | chorus 1 | he ran |
+| 131.8–133.5 | 80 | stop 1 | the band drops out under the chorus's last line |
+| 133.5–146.7 | 81–88 | link | instrumental |
+| 146.7–173.0 | 89–104 | verse 2 | the cloud, the beam, the cloud nearer, the aurora |
+| 173.0–184.6 | 105–111 | chorus 2 | he ran, all night and day |
+| 184.6–186.2 | 112 | stop 2 | |
+| 186.2–219.0 | 113–132 | solo | twenty bars of guitar |
+| 219.0–245.4 | 133–148 | verse 3 | the hand to her face, she fades; the hand again, floating in the beam |
+| 245.4–270.2 | 149–163 | chorus 3 | twice |
+| 270.2–271.8 | 164 | stop 3 | |
+| 271.8–298.3 | 165–180 | outro | instrumental |
+| 298.3–304.3 | 181–184 | fade | |
+
+## Shot list (script v1, to be approved before it is animated)
+
+Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's word.
+
+| Bars | Shot | What happens |
+|---|---|---|
+| **Intro A** | | **Dusk, without his music** |
+| −1–4 | The falling star | Out of black a pastel dusk sky opens; one small green light comes down across it, slowly, against the drift of the clouds. |
+| 4–8 (6.5 s, 8.5 s) | Gulls | On the shimmer, gulls wheel over the river mouth; on the guitar's calls each one cries and banks across the frame. |
+| 8–12 | The town | From the embankment: roofs, water tanks, a forest of power lines; a train crosses the bridge with its windows lit and the gulls scatter. |
+| 12–15 | The avenue lights up | The covered avenue: the shop signs come on one by one, each on its own drawing. |
+| 15–18 (24 s, 27 s) | The video shop | Shelves of tapes; Riku's finger runs along the spines and stops; the shimmer is the green light passing behind the shop window, which only the shop's cat sees. |
+| 18–22 | The counter | The clerk stamps the card; three tapes go into a paper bag; the door bell. |
+| 22–25 (36.5 s, 41.45 s) | PLAY | On the pavement he hangs the headphones round his neck, lifts them over his ears; close on the walkman: the thumb pushes PLAY on the drum fill and the reels turn. |
+| **Intro B** | | **His walk, on the beat** |
+| 25–29 | Title | The beat lands and the title stamps in over the avenue as he sets off towards us: `I RAN`, then `(SO FAR AWAY)`, the katakana under it. |
+| 29–37 | The walk | The opening proper: he walks in profile while the avenue slides behind him, one step a beat; cut on bar lines to his trainers, the turning reels, his face nodding, and the avenue's people each in their own small loop (a grocer lowering a shutter, a child with an ice lolly, a cat on a wall, gulls on the wires). The credits appear and leave beside him. |
+| 37–49 | Omens | The guitar answers every other bar, and each answer is something going wrong as the green light comes down over the town: a shop window of televisions all turns to snow at once; the hands of the station clock spin; every cat in the street looks up; the street lamps go out in a row and come back; his tape warbles and he taps the walkman. He notices nothing but the tape. |
+| 49–57 | Night falls | The riff: the level crossing's bars come down and a train strobes across him; the sky is night now; at the end of the street the convenience store glows; its doors slide open on the verse's first beat. |
+| **Verse 1** | | **The encounter** |
+| 57–59 «avenue» | The aisle | Fluorescent calm. He walks the aisle and takes a magazine from the rack. |
+| 59–62 «girl» | Her back | Over the top of the magazine, at the end of the aisle: a girl standing quite still with her back to us, hands behind her. She is revealed on the word. |
+| 62–65 echo | The second look | His eyes over the magazine, back down, up again; her head begins to turn. |
+| 65–66 «hair» | **The gust** | The shop's door has opened behind him: on the word a gust lifts her long hair into three streaming locks, and her eyes come up from the label she was reading. |
+| 66–67 «eyes» | **Her eyes** | Very close: on the word the lids lift, the tawny eyes turn straight to us and the light in each flares into a cross-filter star. |
+| 67–68 | **His face** | Close, against the shop window and the night street. On the second «eyes» it hits him: his hair jolts, his eyes go wide, a flush, a bead of sweat, and the shop is gone behind a blush of pink with soap bubbles drifting up it. |
+| 68–70 «hypnotize» | **The rings** | Her iris fills the frame; on the word its rings begin to ripple outwards, one every half beat, and go on past the eye until the whole screen is rings with stars riding them. He is in her pupil, caught, and sinking. |
+| 70–72 echo | Time stops | Wide, the two of them facing each other down the aisle, everything stopped (a dropped can in mid-air, the clock's second hand); only her hair moves. |
+| 72–73 pickup | The slip | His trainer slides back, the magazine falls, a bead of sweat. |
+| **Chorus 1** | | **He runs from her** |
+| 73–75 «ran» | Out | On the downbeat he is through the doors, which have barely opened; the headphones are torn off his neck by the door and the walkman drops on the mat. Side on, the run, speed lines. |
+| 75–77 «far away» | The avenue at speed | The same shops as the walk, shuttered, streaking past; she picks the walkman up at the door, small, far behind. |
+| 77–79 «ran» | Towards us | From the front, foreshortened, arms pumping; he rounds a corner and she is standing at the crossing; he skids, turns, runs; she is on the footbridge above. |
+| 80 stop «couldn't get away» | Postcard 1 | The band drops out and the frame becomes a painted still: him in mid-stride looking back, her eyes vast in the night sky. |
+| **Link** | | |
+| 81–89 | Out of breath | Under the railway bridge on the embankment he drops against a vending machine; the can falls on a beat; cicadas, the river; he looks back along the bank: nobody. The camera tilts up: one small round cloud is crossing the stars against the wind. |
+| **Verse 2** | | **What she is** |
+| 89–91 «cloud» | The cloud | She stands in the middle of the empty baseball ground by the river; the round cloud stops above her head and lights from inside. |
+| 91–94 «beam» | The beam | On the word the beam comes on, a column of light with motes rising in it; her hair and dress lift. |
+| 94–97 echo | Her face in the light | Close, lit from above, eyes closed; they open towards him. His face, lit by her, hair blown back. |
+| 97–99 «nearer» | Nearer | The cloud glides his way; the edge of its light crosses the grass to his feet; he steps back. |
+| 99–102 «aurora» | **The aurora** | The sky opens in green and magenta curtains over the roofs and the power lines: the widest painting of the film, the two of them tiny. |
+| 102–104 echo | Reflections | The aurora in the river, in the windows of the last train, in his eyes. |
+| 104–105 pickup | The pivot | His foot turns in the dust. |
+| **Chorus 2** | | **He runs through a day and a night** |
+| 105–107 «ran» | Under the aurora | The run again, his shadow in three colours. |
+| 107–111 «night and day» | All night and day | One run cycle, and behind it the world changes on every bar line: the avenue by night, the river at dawn, rice fields at noon, the sea road at sunset, a mountain road by night; he is more ragged in each; and in every sky, small, the round cloud. In two of them she is in the picture too (a bus stop, a crossing), holding his walkman out. |
+| 112 stop | Postcard 2 | He is on his knees at the end of a pier, the cloud right above him: a painted still. |
+| **Solo** | | **One night** |
+| 113–115 | The headphones | She crouches and holds out the walkman. He takes it; she tilts her head at it; he puts the headphones on her. |
+| 115–117 | Her first music | The solo is what she hears: her eyes go wide, their rings spin once, her hair lifts in time. |
+| 117–131 | The town at night | She wants to see everything, two bars each, cut on the guitar's phrases: the last train (she at the window in his headphones, the city's lights sliding over the glass, the aurora in them); the arcade's crane game; the photo booth and its strip of four pictures; the video shop, where she sits among piles of tapes watching three at once; the convenience store's ice-cream chest; the level crossing, the train's light strobing across the two of them; the rooftop by the water tank, the town below them, the aurora thinning as the east turns pale. |
+| 131–133 | First light | She looks up. The cloud is waiting over the baseball ground. She gives him back the headphones. |
+| **Verse 3** | | **She goes, he follows** |
+| 133–135 «hand» | The hand | The beam comes down on her. His hand goes to her cheek. |
+| 135–140 «disappearing» | She fades | Under his fingers she goes pale and clear, the dawn showing through her; motes of her rise up the beam; his hand closes on light. |
+| 141–143 «again» | Again | He steps into the beam and reaches up, his trainers leaving the ground. |
+| 143–148 «floating» | Floating | Her hand takes his. They float up the column of light, slowly turning, the town falling away under their feet; the walkman slips from his belt and falls. |
+| 148–149 pickup | | They look at each other; she starts to run on the air. |
+| **Chorus 3** | | **They run across the sky** |
+| 149–157 | With her | Hand in hand they run on nothing, over the roofs and the wires, through the curtains of the aurora, along the tops of the clouds; the gulls fall in beside them; the avenue of the walk goes by far below, seen from above. |
+| 157–163 | So far away | Higher: the coast, the islands, the line between night and day on the curve of the world. On the last line he looks at her and laughs: he does not want to get away. |
+| 164 stop | White | The beam goes out: the frame is white, then the empty morning sky. |
+| **Outro** | | **Morning** |
+| 165–173 | The avenue wakes | Dawn on the avenue: shutters rolling up, the grocer, the cat, the first train. |
+| 173–181 | The walkman | On the pavement by the convenience store the walkman lies where it fell, the reels still turning, the orange headphones beside it. A gull lands and looks at it. The closing credits roll up one side. |
+| 181–184 | つづく | The camera rises to the morning sky and one small round cloud going away; `つづく`; the signature `illodev x Claude`. |
+
+## Style test (first thing shown to the user)
+
+Bars 65–70 of the film (107.1–115.3 s, 8.2 s): «the gust», «her eyes», «his face», «the
+rings». Both characters in close-up, the convenience store behind them, the effect the song
+is about, the finish. What is approved there does not change later.

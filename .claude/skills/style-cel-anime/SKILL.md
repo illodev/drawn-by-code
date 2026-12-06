@@ -1,0 +1,143 @@
+---
+name: style-cel-anime
+description: Cel anime style, in testing: the look of a 1990s TV anime drawn in code. A thin warm trace line of one weight at every shot size, flat cel colours with flat skin, heads built on a construction measured on frames of the genre (tall eyes low in a wide round face, a nose of one tick, a lot of hair in pointed strands), hair and cloth that move by changing drawing on twos, backgrounds painted in gouache from a plan in metres, and a film-and-video finish measured on references (pink cast, soft chroma, halation, grain, cross-filter stars). Use it for anime, 90s anime, city pop, shoujo, «vaporwave anime» looks, music videos in that vein, or when working with styles/cel-anime/.
+---
+
+# Style · Cel anime
+
+**In testing.** Reference: `sandbox/2026-12-06-i-ran/` (the style test is bars 65–70 of a
+videoclip: `review/sheet.jpg`, `segments/gaze.js`; the cast in `cast/`, a whole set in
+`sets/konbini.js`). The look was measured on frames the user gave; characters and places
+are always our own (never a show's cast, logo or town), and the frames stay out of the repo.
+
+## Code
+
+Three kits, loaded in this order from a scene's `uses`:
+
+- `styles/cel-anime/cel.js` → `Cel`: the drawing. `Cel.begin(g, env)` at the top of `draw`.
+  Drawings are specs of control points (`[x, y]` smooth, `[x, y, 1]` a corner).
+  `Cel.piece(g, { shape, fill, shade: [[spec, colour]…], inside, line, seed })` is one
+  piece of cel: outline, flat paint, shade shapes clipped inside it. `Cel.line` (pressed
+  and lifted: `taper`, `tip`, `profile`), `Cel.fill`, `Cel.within`, `Cel.mix(a, b, u)` (two
+  drawings with the same points: lids, hair), `Cel.move`, `Cel.ellipse`, `Cel.along`.
+  `Cel.eye(g, E, state)` draws the genre's eye from a spec (`upper`, `lower`, `iris`,
+  `pupil`, `lights`, `lashW`, flicks, crease, brow) with `open`, `look`, `wide`, `rings`,
+  `detail` (an extreme close-up: iris fibres, lashes one by one). `Cel.blush`.
+  `Cel.optical(z)` when a camera zoom should enlarge the line with the artwork.
+- `styles/cel-anime/paint.js` → `CelPaint`: backgrounds in poster colour. A set is a plan
+  in metres seen through `camera({ eye, target, f })`, painted once into a `Motion.sprite`:
+  `area` (opaque paint whose tone drifts), `grade` (a few steps with soft joins, never a CSS
+  gradient), `streaks`, `dab`, `stroke`, `rule` and `lip` (lines painted, not ruled),
+  `shadow`, `veil`, `glow`, `tube`, `item` (a small object as its own painting of 3–8
+  strokes, through a projected `frame`), `letter` (hand lettering in katakana, a few kanji
+  and digits, as strokes).
+- `styles/cel-anime/film.js` → `CelFilm`: the finish, from the scene's `post`:
+  `CelFilm.post(ctx, t, env, { look: 'broadcast' | 'tape' | 'print', amount, soft, grain,
+  paint, glow, fringe })` (the options multiply the look's measured values; 0 is off). The
+  optics (softness, chroma, glow, fringe) are 2D-canvas draws on reduced copies of the frame
+  and the rest (mottle, exposure, grade, grain) is one fragment pass, because the headless
+  browser's WebGL is software: about 80 ms a frame at 1440 × 1080. Needs WebGL2.
+  `CelFilm.sparkle(g, x, y, size, t, o)` is the cross-filter star, drawn in the scene.
+  `CelFilm.grade(colour, look)` says where a paint lands after the finish and
+  `CelFilm.paint(target, look)` gives the paint for a colour sampled from a capture.
+
+A character is one file with one global (`cast/akane.js` → `Akane.close(g, x, y, s, state)`):
+its specs at the top in its own units (the origin on the eye line), layers `back`, `body`,
+`face`, `front`, and a `state` for what changes between drawings. A set gives views (a
+camera each) with the marks where the cast stands, and `standins` to see where a head falls.
+
+## Style rules
+
+**The head (three quarters), measured on the user's frames in widths of the near eye (W):**
+
+| | W |
+|---|---|
+| Near eye: height | 1.16 (taller than wide) |
+| Far eye: width · gap between the eyes | 0.65 · 0.63 (the far eye almost on the contour) |
+| Under the eye line: nose tick · mouth · chin | 0.7 · 1.05 · 1.45 |
+| Top of the hair above the eye line | 3, and well beyond the face on both sides |
+| Collar under the chin | 0.55 (a short neck) |
+
+- The jaw is wide, shallow and round, up to an ear that shows. No long diagonal jaw, no
+  pointed offset chin.
+- **Skin is flat**: no shade on the face or the neck. Shade (one hard-edged tone) is for
+  clothes and for the hair's inside; the hair's light is a few long streaks.
+- The eye: a thick upper lash tapering to the inner corner with two or three ticks at the
+  outer one; no full lower lid, only its outer end; the iris a tall oval cut by the upper
+  lid, darker at the top, with a big white light upper left and a small one lower right;
+  a crease line above. Boys: the same eye, smaller, a thicker brow, no lash ticks.
+- The nose is one tick, the mouth one short line (open: a small shape with the tongue's
+  colour), the blush three small slanted dashes.
+- Hair is a lot of it: a mass behind, a cap over the forehead whose edge is a fringe of
+  pointed strands with the forehead and the brows showing in the gaps, a lock framing the
+  far cheek. Only the fringe's edge is inked where the cap lies on the mass.
+- **Line**: `Cel.INK` (#33262b, never black), 2.6 in a 1080-high frame at every shot size,
+  1.9 for inner lines. Every stroke starts thin and lifts off thin.
+- **Motion** is a change of drawing on twos (hits on their own clock: `Song.twos(t, at)`),
+  never a drawing slid or bent. Hair in a gust is a second drawing of the same contour with
+  its lee side broken into pointed locks that lift at the tip, mixed with the rest drawing
+  (`BACK_REST`/`BACK_GUST` in `cast/akane.js`); the tips flutter out of step.
+- **The genre's pictures for a feeling** are part of the style: a heart that is hit leaves
+  the place for a blush of pastel with soap bubbles and stars (`dreamy` in `gaze.js`), a
+  bead of sweat on the hair at the back of the head, the hair jolting for one drawing, a
+  star on each eye's light, a face reflected in a pupil.
+- **Backgrounds** are paintings: opaque, quiet brushwork, edges that wobble, designed light,
+  many small objects each its own little painting, lettering of our own by hand. A
+  close-up's background is the same place seen through a long lens: big simple shapes,
+  lower contrast, nothing bright on the head's contour.
+- **Finish**: `broadcast` for the film; `tape` for a copy of a copy (its lines need 3
+  units or they dissolve); `print` for a faded print. Never stack a second grain or blur in
+  the scene.
+- **Colour is chosen through the finish.** The cast of the picture comes from the look's
+  black and white points, so paints are picked with `CelFilm.paint`: skin `#f4d9d8` lands
+  on the references' `#ffc0b8` (a peach chosen by eye, `#f7d3c0`, landed orange); pure
+  white lands on a pink `#ffe4dc`; greens lose a third of their colour, so a mint that
+  should read mint is painted `#b6fdf1`; nothing darker than `CelFilm.INK` is any darker
+  on screen.
+- **A head in front of a shelf** stands out when the packets beside it are quiet or
+  complementary (auburn hair against dark blue packets); saturated orange and green bags
+  beside the hair compete with it.
+- Forbidden: gradients on cels, shade on the face, a black line, eyes wider than tall,
+  a helmet of fringe, perfect ellipses for heads, any character or logo of a real show.
+
+## Detail
+
+Crop each of these at double size before showing anything:
+
+- [ ] Each eye: the lash tapers, the ticks are there, both lights, the iris darker on top.
+- [ ] The face holds the table above (measure it in W on the still).
+- [ ] No line ends blunt; no fill leaks past its line; no shade on skin.
+- [ ] Hair: the fringe's gaps show forehead, every lock ends in a point, a few strand lines.
+- [ ] Clothes: one shade tone with a hard edge that follows the form; seams, buttons, cuffs.
+- [ ] The background behind every shot is the place (never a flat wall), with its small
+      objects and lettering; nothing in it touches the head's contour like a tangent.
+- [ ] Consecutive drawings of every move, cut from the render as a strip: each is a drawing.
+
+## Style checklist
+
+- [ ] `Cel.begin` first; the finish only in `post`.
+- [ ] Skin, whites and the main costume colours checked with `CelFilm.grade` (or sampled on a
+      still) against the reference colours.
+- [ ] Cuts and hits on the music's measured beats and words.
+- [ ] Every held drawing has something alive (a light twinkling on twos, a strand).
+- [ ] The effect a shot is about is sized to the shot (a star measured on small highlights
+      is a hairline on an eye that fills the frame).
+
+## Lessons
+
+- 2026-12-06 · i-ran · «Your faces are super deformed and unnatural», «they look more like
+  a drawing with none of the essence of anime»: the first heads were authored from an idea
+  of the genre (a long diagonal jaw, eyes wider than tall, a big nose tick, a helmet of
+  fringe, shade on the face), and a comment even claimed «measured against the genre». A
+  genre's face is its construction: measure it on the user's frames in units of one feature
+  (the table above) before drawing a head, and never write «measured» over a guess.
+- 2026-12-06 · i-ran · The user rejected generated model sheets («they come out worse, and
+  they have no soul»): with no sheet to replicate, the design basis is the construction
+  measured on the user's own frames plus a written design of our own, drawn in code piece
+  by piece and judged on full-size crops.
+- 2026-12-06 · i-ran · Hair bent sideways as one contour moved 50 px and read as nothing,
+  and thin loose strands read as scratches on the background. Wind is a change of
+  silhouette: pointed locks that stream and lift.
+- 2026-12-06 · i-ran · A set built in parallel must give every view the film uses something
+  to see: the close-up's view was a blank wall until asked for. Give the set agent each
+  view's framing of the cast (head size, eye line, which way they face).

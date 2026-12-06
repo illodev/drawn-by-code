@@ -1,0 +1,241 @@
+// Akane: the girl from the aurora. Long auburn hair with a parted fringe of pointed strands,
+// tawny eyes, a pale mint dress with a white collar, a cloud-shaped clip holding her hair
+// behind her ear. Every view is a drawing authored here, point by point. Global: Akane. Needs Cel.
+//
+// The head is built on the proportions of the frames the user gave as the bar (a 1990s TV
+// anime, three-quarter view), measured in near-eye widths W: the eye is taller than wide
+// (1.16 W); the far eye is 0.65 W wide and sits 0.63 W from the near one, almost on the far
+// contour; nose, mouth and chin are packed 0.7, 1.05 and 1.45 W under the eye line; the jaw is
+// a wide round curve to an ear that shows; the hair stands a full 3 W above the eye line and
+// reaches well beyond the face on both sides. Skin is flat: no shade on the face.
+//
+// Units: W = 50. The origin is on the eye line, at the near eye's inner corner. She faces
+// screen-left (the far eye is at negative x).
+const Akane = (() => {
+    const C = {
+        skin: '#f4d9d8', skinShade: '#e1baae', // paints that land on the references' skin under the broadcast finish (CelFilm.paint)
+        hair: '#a04e36', hairLight: '#d58a5c', hairDark: '#7a372c', strand: '#58241f',
+        white: '#fffaf3', whiteShade: '#ded3d8',
+        iris: '#c98a3a', irisDark: '#7d4a20', irisLight: '#efc16d', pupil: '#38200f', ring: '#33262b',
+        dress: '#b6fdf1', dressShade: '#8fdfd1', collar: '#fbf7ee', collarShade: '#d5d7e3', ribbon: '#3f9d96', ribbonShade: '#2c7c79',
+        clip: '#fdfbf4', clipShade: '#cfd6e6', mouth: '#b8605c', blush: '#ee9d95',
+    };
+
+    // --- the head, three quarters ---------------------------------------------------------------
+    const lashNear = (u) => 0.3 + 0.7 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.8)), 0.7);
+    const EYE_NEAR = {
+        upper: [[1, 8], [4.5, -9], [13, -23], [26, -29], [39, -25], [48, -11], [51, 3]],
+        lower: [[1, 8], [5, 18], [14, 26], [27, 29.5], [39, 26], [47, 17], [51, 3]],
+        shut: [[1, 8], [6, 14], [15, 20], [27, 22.5], [39, 21], [47, 15], [51, 7]],
+        iris: { x: 24.5, y: 0.5, rx: 15.5, ry: 27.5 },
+        pupil: { rx: 0.5, ry: 0.5 },
+        col: C, shadow: 0,
+        lights: [{ x: -7, y: -12.5, rx: 6.4, ry: 9, rot: -0.3 }, { x: 7, y: 13.5, rx: 2.8, ry: 3.4 }],
+        lash: lashNear, lashW: 4.6, flickW: 1.5,
+        flicks: [[[44.5, -19], [51, -25.5]], [[48, -12], [56, -16]], [[50.5, -4], [58, -5.5]]],
+        shutLashes: [[[44, 19], [50, 24]], [[48, 13], [55, 16]]],
+        lowerLine: [[19, 30.5], [33, 29.5], [44, 22], [50, 10]],
+        crease: [[7, -25], [17, -33.5], [31, -35], [44, -29]],
+        brow: [[3, -41], [17, -46], [33, -46.5], [47, -41]],
+    };
+    const EYE_FAR = {
+        upper: [[-33.5, 7], [-36, -9], [-41.5, -21], [-50, -27], [-58, -23], [-63.5, -10], [-65.5, 3]],
+        lower: [[-33.5, 7], [-36, 16], [-42, 23.5], [-50, 26.5], [-57, 23.5], [-62, 15], [-65.5, 3]],
+        shut: [[-33.5, 7], [-37, 13], [-43, 18], [-50, 20], [-57, 19], [-62, 14], [-65.5, 6]],
+        iris: { x: -50.5, y: 0, rx: 10.4, ry: 25.5 },
+        pupil: { rx: 0.5, ry: 0.5 },
+        col: C, shadow: 0,
+        lights: [{ x: -4.5, y: -11, rx: 4.2, ry: 8, rot: -0.3 }, { x: 4.5, y: 11, rx: 2, ry: 3.2 }],
+        lash: lashNear, lashW: 4.2, flickW: 1.5,
+        flicks: [[[-60.5, -17], [-66, -22.5]], [[-63.5, -10], [-70, -13]]],
+        shutLashes: [[[-60, 17], [-65, 21]]],
+        lowerLine: [[-45, 27.5], [-54, 26.5], [-60.5, 20], [-65, 9]],
+        crease: [[-38.5, -24], [-45, -31], [-54, -31.5], [-61.5, -26]],
+        brow: [[-36, -41], [-45, -45], [-55, -45], [-64, -40.5]],
+    };
+    // the face: the far contour drops almost straight past the far eye, the cheek rounds into a
+    // small chin, and the jaw is a wide shallow curve up to the ear
+    const FACE = [[-58, -72], [-72, -44], [-75, -12], [-74.5, 8], [-70, 30], [-58, 50], [-39, 65.5], [-18, 72.5], [4, 69.5], [29, 61], [52, 48], [65, 34], [70, 8], [70, -32], [52, -70], [0, -82]];
+    const EAR = [[66, 4, 1], [73, -5], [83, 0], [87, 16], [83, 33], [74, 43], [66, 37, 1]];
+    const NECK = [[-7, 60, 1], [-6, 80], [-9, 98, 1], [42, 100, 1], [39, 80], [38, 50, 1]];
+    // the hair: a big mass behind everything, reaching well beyond the face on both sides
+    const BACK_HAIR = [[-14, -152], [20, -151], [56, -142], [90, -118], [112, -80], [122, -34], [125, 10], [122, 60], [119, 110], [120, 160], [125, 230], [132, 320], [134, 430, 1], [-118, 430, 1], [-116, 320], [-110, 220], [-104, 150], [-104, 100], [-107, 50], [-110, 10], [-112, -24], [-108, -66], [-90, -112], [-54, -142]];
+    const BACK_SHADE = [[-70, 44], [-74, 120], [-84, 220], [-92, 430], [110, 430], [102, 220], [94, 120], [96, 40], [60, 20], [-40, 30]];
+    // the far side lock: it frames the far cheek and is cut to a point at the jaw
+    const LOCK_FAR = [[-74, -46, 1], [-86, -22], [-93, 8], [-94, 34], [-89, 54], [-81, 66, 1], [-77, 44], [-73, 20], [-70, -4], [-68, -30, 1]];
+    // the wisp in front of the near ear; the rest is held back by the clip
+    const WISP = [[54, -40, 1], [56.5, -12], [59.5, 12], [63, 34, 1], [66.5, 10], [69.5, -14], [72, -40, 1]];
+    const CLIP = [[64, -37], [67, -44], [74, -46], [79, -41], [85, -43], [90, -37], [88, -30], [80, -27], [72, -26], [65, -28], [62, -32]];
+    // The fringe: the hairline arches over each eye, leaving the forehead and the brows in
+    // sight; three pointed strands hang between the eyes and two at each temple. From the far
+    // temple to the near one.
+    const FRINGE_EDGE = [
+        [-80, -52], [-73, -38], [-64.5, -21, 1],
+        [-58, -34], [-54, -50], [-52, -61, 1],
+        [-45, -44], [-39, -26], [-36, -12, 1], [-32, -24], [-30, -36, 1], [-26.5, -20], [-21, -3, 1], [-15.5, -20], [-13, -35, 1], [-9, -22], [-4, -9, 1],
+        [3, -24], [12, -46], [20, -65, 1],
+        [32, -52], [41, -36], [46, -20, 1], [50, -32], [53, -45, 1], [57.5, -28], [61, -12, 1], [65, -28], [70, -40], [80, -36],
+    ];
+    const CAP_TOP = [[112, -42], [113, -70], [94, -110], [58, -139], [20, -149], [-14, -150], [-56, -139], [-90, -108], [-106, -66], [-104, -44]];
+    // where the strands part, the line runs up into the hair
+    const STRANDS = [
+        [[-52, -61], [-53, -84], [-45, -108]], [[-30, -36], [-31, -58], [-27, -80]],
+        [[-13, -35], [-12, -58], [-9, -80]], [[20, -65], [22, -90], [27, -113]], [[53, -45], [61, -68], [64, -92]],
+    ];
+    // the hair's light: a few long streaks that follow its fall, as the era painted them
+    const LIGHTS = [
+        [[-95, -78, 1], [-83, -108], [-56, -132, 1], [-65, -111], [-79, -88]],
+        [[-36, -134, 1], [-8, -143], [26, -139, 1], [-6, -130]],
+        [[45, -135, 1], [76, -121], [99, -93, 1], [77, -107], [60, -121]],
+        [[108, -30, 1], [114, 20], [110, 74, 1], [104, 20]],
+    ];
+    // the upper body (see body()): narrow sloping shoulders, short puffed sleeves with a white
+    // cuff, thin arms; drawn in its own units and set under the head
+    const TORSO = [[-17, 168, 1], [-44, 177], [-70, 188], [-86, 200, 1], [-80, 236], [-74, 270, 1], [-78, 298], [-73, 330], [-60, 372], [-52, 410], [-50, 470], [-52, 600, 1], [96, 600, 1], [92, 470], [90, 410], [96, 360], [104, 300, 1], [108, 250], [112, 204, 1], [80, 188], [38, 172, 1]];
+    const SLEEVE_FAR = [[-70, 188, 1], [-90, 195], [-106, 215], [-112, 244], [-107, 270], [-99, 282, 1], [-72, 289, 1], [-70, 262], [-74, 236], [-72, 210]];
+    const CUFF_FAR = [[-101, 278, 1], [-71, 285.5, 1], [-70, 296, 1], [-102, 289, 1]];
+    const ARM_FAR = [[-98, 288, 1], [-100, 340], [-99, 400], [-95, 470], [-93, 600, 1], [-69, 600, 1], [-71, 470], [-73, 400], [-73, 340], [-74, 292, 1]];
+    const SLEEVE_NEAR = [[80, 188, 1], [104, 195], [127, 211], [141, 238], [143, 268], [137, 292, 1], [100, 301, 1], [97, 272], [101, 242], [99, 214]];
+    const CUFF_NEAR = [[139, 288, 1], [99, 297.5, 1], [100, 309, 1], [140, 299.5, 1]];
+    const ARM_NEAR = [[135, 300, 1], [137, 360], [135, 430], [129, 500], [125, 600, 1], [97, 600, 1], [99, 500], [101, 430], [103, 360], [103, 304, 1]];
+    const COLLAR_L = [[-18, 164, 1], [-38, 172], [-56, 186], [-60, 200], [-44, 208], [-20, 210], [-4, 204, 1], [-12, 186]];
+    const COLLAR_R = [[38, 170, 1], [60, 178], [80, 194], [82, 210], [58, 220], [22, 220], [-4, 204, 1], [20, 190]];
+    const BOW = [
+        [[-5, 207, 1], [-24, 196], [-31, 208], [-23, 220, 1]], [[-3, 207, 1], [18, 198], [25, 210], [16, 222, 1]],
+        [[-7, 210, 1], [-16, 238], [-9, 243, 1], [-2, 214, 1]], [[-2, 211, 1], [8, 241], [15, 236, 1], [3, 212, 1]],
+    ];
+
+    // Hair in the wind: the drawing of a lock bent by a gust. Points move with their distance
+    // down the lock (y0 the root, L its length): the tip leads, the wave travels down it.
+    const sway = (spec, y0, L, h) => {
+        if (!h || !h.amt) return spec;
+        return spec.map((p) => {
+            const d = Math.max(0, (p[1] - y0) / L), k = Math.pow(d, 1.5);
+            return [p[0] + h.amt * k * (0.75 + 0.25 * Math.sin((h.phase ?? 0) - d * 2.4)), p[1] - Math.abs(h.amt) * 0.22 * k * d, p[2]];
+        });
+    };
+    // The long hair in a gust (the wind comes from screen-left): the same contour with its lee
+    // side broken into three pointed locks that stream out and lift at the tip, and its
+    // windward side pressed in behind the shoulder. Both drawings have the same points, so a
+    // gust is a mix of the two (BACK_REST is BACK_HAIR with the locks' points lying on its edge).
+    const BACK_TOP = [[-14, -152], [20, -151], [56, -142], [90, -118], [112, -80]], BACK_FAR = [[-110, 10], [-112, -24], [-108, -66], [-90, -112], [-54, -142]];
+    const BACK_REST = [...BACK_TOP,
+        [122, -34], [125, 10], [124, 34], [123, 56, 1], [122.5, 64], [122, 72, 1], [120, 104], [120, 150, 1], [120, 158], [120.5, 168, 1], [123, 210], [127, 256, 1], [128, 266], [129, 284, 1], [132.5, 345], [134, 430, 1],
+        [-118, 430, 1], [-116, 320], [-110, 220], [-104, 150], [-104, 100], [-107, 50], ...BACK_FAR];
+    const BACK_GUST = [...BACK_TOP,
+        [124, -34], [131, 8], [156, 36], [194, 50, 1], [162, 72], [134, 74, 1], [172, 116], [240, 146, 1], [190, 170], [146, 174, 1], [192, 226], [264, 246, 1], [214, 276], [166, 290, 1], [200, 352], [240, 430, 1],
+        [-58, 430, 1], [-64, 320], [-76, 220], [-88, 150], [-98, 100], [-106, 50], ...BACK_FAR];
+    const TIPS = [8, 12, 16]; // the locks' tips in those specs (their two edges are the points either side)
+    function back(g, st) {
+        const h = st.hair, a = h ? Math.min(1.15, Math.abs(h.amt) / 60) : 0;
+        if (a < 0.03) {
+            Cel.piece(g, { shape: BACK_HAIR, fill: C.hair, seed: 'bh', shade: [[BACK_SHADE, C.hairDark], [LIGHTS[3], C.hairLight]] });
+            Cel.line(g, [[116, 40], [112, 110], [116, 190], [124, 262], [130, 340]], { w: Cel.FINE, color: C.strand, seed: 'bs1', taper: [0.3, 0.3] });
+            return;
+        }
+        const ph = h.phase ?? 0, hs = { amt: h.amt * 0.9, phase: ph };
+        const shape = Cel.mix(BACK_REST, BACK_GUST, a);
+        // the tips flutter, each on its own beat; the edges beside a tip follow it by half
+        TIPS.forEach((k, i) => {
+            const dx = a * 9 * Math.sin(ph + i * 2.1), dy = a * 13 * Math.sin(ph * 0.8 + i * 1.3 + 1);
+            shape[k] = [shape[k][0] + dx, shape[k][1] + dy, 1];
+            for (const j of [k - 1, k + 1]) shape[j] = [shape[j][0] + dx * 0.5, shape[j][1] + dy * 0.5];
+        });
+        Cel.piece(g, { shape, fill: C.hair, seed: 'bh', shade: [[sway(BACK_SHADE, 10, 260, hs), C.hairDark], [sway(LIGHTS[3], 10, 260, hs), C.hairLight]] });
+        // one strand down the middle of each lock, from inside the mass towards its tip
+        TIPS.forEach((k, i) => {
+            const tip = shape[k], up = shape[k - 1], lo = shape[k + 1], r0 = shape[k - 2], r1 = shape[k + 2];
+            const mid = [(up[0] + lo[0]) / 2, (up[1] + lo[1]) / 2 + 3], root = [(r0[0] + r1[0]) / 2 - 26, (r0[1] + r1[1]) / 2 - 8];
+            Cel.line(g, [root, [(root[0] + mid[0]) / 2, (root[1] + mid[1]) / 2 + 5], mid, [mid[0] + (tip[0] - mid[0]) * 0.62, mid[1] + (tip[1] - mid[1]) * 0.62]], { w: Cel.FINE, color: C.strand, seed: 'gl' + i, taper: [0.25, 0.6], tip: 0.15 });
+        });
+    }
+    // the body is authored in its own units (neck base at (10, 165)) and set under the head
+    function body(g, st) {
+        g.save();
+        g.translate(8.2, -55);
+        g.scale(0.88, 0.88);
+        Cel.piece(g, { shape: ARM_FAR, fill: C.skin, seed: 'af' });
+        Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf' });
+        Cel.line(g, [[-82, 200], [-95, 217], [-100, 238]], { w: Cel.FINE, seed: 'sf1', taper: [0.15, 0.5] });
+        Cel.line(g, [[-93, 268], [-94, 279]], { w: Cel.FINE, seed: 'sf2' });
+        Cel.line(g, [[-82, 272], [-82, 282]], { w: Cel.FINE, seed: 'sf3' });
+        Cel.piece(g, { shape: CUFF_FAR, fill: C.collar, seed: 'cf', line: { w: Cel.FINE } });
+        // the dress: flat, one tone of shade under the chest and down the side away from the light
+        Cel.piece(g, {
+            shape: TORSO, fill: C.dress, seed: 'bd',
+            shade: [[[[62, 226], [72, 300], [64, 400], [60, 600], [140, 600], [140, 200]], C.dressShade], [[[-78, 312, 1], [-58, 328], [-32, 331], [-12, 322, 1], [-30, 340], [-60, 342]], C.dressShade]],
+        });
+        Cel.line(g, [[-73, 266], [-64, 278], [-60, 292]], { w: Cel.FINE, seed: 'f1', taper: [0.1, 0.5] });
+        Cel.line(g, [[100, 262], [88, 282], [84, 304]], { w: Cel.FINE, seed: 'f2', taper: [0.1, 0.5] });
+        Cel.line(g, [[-10, 232], [-13, 300], [-11, 380], [-8, 470], [-8, 600]], { w: Cel.FINE, seed: 'pl', taper: [0.2, 0] });
+        for (const [bx, by] of [[-4, 262], [-5.5, 306], [-5, 350]]) Cel.piece(g, { shape: Cel.ellipse(bx, by, 3.6, 4, 0, 8), fill: C.collar, seed: 'bt' + by, line: { w: Cel.FINE } });
+        Cel.piece(g, { shape: ARM_NEAR, fill: C.skin, seed: 'an' });
+        Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[[[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]], C.dressShade]], seed: 'sn' });
+        Cel.line(g, [[102, 204], [120, 222], [127, 246]], { w: Cel.FINE, seed: 'sn1', taper: [0.15, 0.5] });
+        Cel.line(g, [[128, 277], [130, 289]], { w: Cel.FINE, seed: 'sn2' });
+        Cel.line(g, [[114, 283], [115, 294]], { w: Cel.FINE, seed: 'sn3' });
+        Cel.piece(g, { shape: CUFF_NEAR, fill: C.collar, seed: 'cn', line: { w: Cel.FINE } });
+        g.restore();
+        Cel.piece(g, { shape: NECK, fill: C.skin, seed: 'nk' });
+        g.save();
+        g.translate(8.2, -55);
+        g.scale(0.88, 0.88);
+        Cel.piece(g, { shape: COLLAR_L, fill: C.collar, seed: 'cl' });
+        Cel.piece(g, { shape: COLLAR_R, fill: C.collar, shade: [[[[10, 204], [36, 212], [80, 208], [84, 224], [18, 224]], C.collarShade]], seed: 'cr' });
+        BOW.forEach((b, i) => Cel.piece(g, { shape: b, fill: i > 1 ? C.ribbonShade : C.ribbon, seed: 'bw' + i, line: { w: Cel.FINE } }));
+        Cel.piece(g, { shape: Cel.ellipse(-4, 208, 4.5, 5, 0, 8), fill: C.ribbon, seed: 'kn', line: { w: Cel.FINE } });
+        g.restore();
+    }
+    function face(g, st) {
+        Cel.piece(g, { shape: EAR, fill: C.skin, seed: 'er' });
+        Cel.line(g, [[73, 3], [80, 10], [80, 24], [73, 33]], { w: Cel.FINE, seed: 'er1', taper: [0.25, 0.3] });
+        Cel.piece(g, { shape: FACE, fill: C.skin, seed: 'fc' });
+        // the brows: thin, high above the eyes, on the skin (the fringe's strands hang over them)
+        const bw = Math.max(Cel.local(g, Cel.FINE), 1.9);
+        for (const E of [EYE_FAR, EYE_NEAR]) Cel.line(g, st.brow ? Cel.move(E.brow, st.brow[0], st.brow[1]) : E.brow, { wLocal: bw, profile: (u) => 0.55 + 0.6 * Math.sin(Math.PI * Math.min(1, 0.1 + u)), color: C.strand, seed: 'bw', taper: [0.15, 0.4], tip: 0.3 });
+        // the nose is a tick, the mouth a short line: the genre keeps them tiny and low
+        Cel.line(g, [[-27, 32.5], [-31, 39.5, 1], [-27, 40.8]], { w: Cel.FINE, seed: 'ns', taper: [0.4, 0.2] });
+        const m = st.mouth ?? 'soft';
+        if (m === 'open') Cel.piece(g, { shape: [[-23, 53, 1], [-17, 51.5], [-11, 53, 1], [-13, 58.5], [-17, 60], [-21, 58.5]], fill: C.mouth, seed: 'mo', line: { w: Cel.FINE } });
+        else Cel.line(g, [[-24, 54], [-17, 55.8], [-10, 53.6]], { w: Cel.FINE, seed: 'mo', taper: [0.25, 0.25] });
+        if (st.blush ?? 1) {
+            Cel.blush(g, 37, 41, { color: C.blush, n: 3, len: 6.5, gap: 5 });
+            Cel.blush(g, -58, 38, { color: C.blush, n: 2, len: 6, gap: 4.5 });
+        }
+        const es = { noBrow: true, open: st.open ?? 1, look: st.look ?? [0, 0], wide: st.wide, lightT: st.lightT, rings: st.rings, ringT: st.ringT, detail: st.detail };
+        Cel.eye(g, EYE_FAR, { ...es, look: [es.look[0] * 0.7, es.look[1]] });
+        Cel.eye(g, EYE_NEAR, es);
+    }
+    function front(g, st) {
+        const hf = st.hair && { ...st.hair, amt: st.hair.amt * 0.2 };
+        const edge = sway(FRINGE_EDGE, -62, 60, hf);
+        // the cap of hair over the forehead: its outer side lies on the mass behind, so only the
+        // fringe's edge is inked
+        Cel.piece(g, { shape: sway(LOCK_FAR, -46, 130, st.hair && { ...st.hair, amt: st.hair.amt * 0.16 }), fill: C.hair, seed: 'lf' });
+        Cel.piece(g, { shape: sway(WISP, -40, 76, hf && { ...hf, amt: hf.amt * 3 }), fill: C.hair, seed: 'wp' });
+        Cel.fill(g, [...CAP_TOP.map((p) => [p[0], p[1], 1]), ...edge.map((p) => [p[0], p[1], p[2]])], C.hair);
+        LIGHTS.slice(0, 3).forEach((l) => Cel.fill(g, l, C.hairLight));
+        Cel.line(g, edge, { seed: 'fr' });
+        STRANDS.forEach((s, i) => Cel.line(g, s, { w: Cel.FINE, color: C.strand, seed: 'fs' + i, taper: [0.05, 0.7], tip: 0.15 }));
+        Cel.piece(g, { shape: CLIP, fill: C.clip, shade: [[[[60, -31], [72, -29.5], [91, -33], [91, -22], [60, -22]], C.clipShade]], seed: 'cp', line: { w: Cel.FINE } });
+    }
+    /**
+     * The close-up in three quarters, facing left, down to the waist. (x, y) is where the eye
+     * line meets the near eye's inner corner (the middle of the face is 17 units to its left),
+     * s the scale. st: open (lids 0..1), look [dx, dy], wide, lightT, rings, ringT,
+     * mouth ('soft' | 'open'), blush, brow [dx, dy], hair { amt, phase } (a gust: amt in units
+     * at the locks' tips, + is screen-right), detail (an extreme close-up: the iris's fibres
+     * and the lashes one by one).
+     */
+    function close(g, x, y, s, st = {}) {
+        g.save();
+        g.translate(x, y);
+        g.scale(s, s);
+        back(g, st);
+        body(g, st);
+        face(g, st);
+        front(g, st);
+        g.restore();
+    }
+    return { C, close, EYE_NEAR, EYE_FAR };
+})();
