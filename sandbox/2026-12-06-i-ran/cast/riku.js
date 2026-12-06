@@ -21,7 +21,8 @@ const Riku = (() => {
         hairLine: '#1c1a24',
         white: '#fffaf3', whiteShade: '#cfc9d4',
         iris: '#5b6e86', irisDark: '#2c3545', irisLight: '#9ab2c6', pupil: '#181b26', ring: '#232936',
-        shirt: '#939a66', shirtShade: '#70784b', rib: '#7b8352', ribShade: '#5c633c', print: '#f6f2e6', printShade: '#cfcdbf',
+        shirt: '#86a766', shirtShade: '#6c8e50', rib: '#75965b', ribShade: '#597845', // paints that land olive (#8d9150, #727a3c) under the broadcast finish: the olive chosen by eye landed khaki
+        print: '#f6f2e6', printShade: '#cfcdbf',
         foam: '#f08c3a', foamShade: '#c9642a', foamLight: '#f9b168', foamPore: '#a14c1f',
         shell: '#3a3a44', shellLight: '#6f7180', band: '#b9bcc6', bandShade: '#7c8090',
         blush: '#e27b77', blushSoft: '#f2c0b9', sweat: '#cfe9f4', sweatShade: '#8fc0d8', sweatLine: '#3f6f8c',
@@ -278,13 +279,14 @@ const Riku = (() => {
     ];
     // the near sleeve: round the shoulder, down to the hem, back up to the armpit, and the
     // armhole's seam (the last run, an inner line) bowing towards the chest
-    const SLEEVE_OUT = [[-146, 120.5], [-158, 125], [-169, 134], [-179, 150], [-186, 172], [-190, 196], [-192, 218], [-191.5, 236]];
-    const SLEEVE_HEM = [[-191.5, 236], [-182, 243.5], [-168, 247], [-154, 245.5], [-144.5, 240]];
-    const SLEEVE_IN = [[-144.5, 240], [-144, 228], [-146, 217], [-150, 209]];
+    // (a T-shirt's sleeve: it hangs open, wider than the arm, with a plain hem; a hem that curls in with ticks above it reads as a puffed sleeve)
+    const SLEEVE_OUT = [[-146, 120.5], [-158, 125], [-169, 134], [-179, 150], [-186, 172], [-190.5, 196], [-194, 218], [-196.5, 238]];
+    const SLEEVE_HEM = [[-196.5, 238], [-185, 245.5], [-169, 249], [-153, 247], [-140.5, 241]];
+    const SLEEVE_IN = [[-140.5, 241], [-141.5, 229], [-145, 217], [-150, 209]];
     const SLEEVE_SEAM = [[-150, 209], [-143.5, 188], [-140.5, 165], [-141.5, 142], [-146, 120.5]];
     const SLEEVE_NEAR = [SLEEVE_OUT, SLEEVE_HEM, SLEEVE_IN, SLEEVE_SEAM].flatMap((r) => r.slice(0, -1).map((p, i) => [p[0], p[1], i === 0 ? 1 : 0]));
     const ARM_NEAR = [[-187.5, 236, 1], [-188.5, 280], [-186, 322], [-187, 350], [-184.5, 420], [-180, 500, 1], [-146, 500, 1], [-149, 420], [-148.5, 352], [-150.5, 326], [-151, 290], [-150, 238, 1]];
-    const SLEEVE_FAR = [[80, 120, 1], [95, 125.5], [106, 135], [114, 151], [118.5, 174], [120.5, 198], [120.5, 220], [119.5, 232, 1], [110, 237], [98, 237.5], [88, 233, 1], [88, 200], [86, 150]];
+    const SLEEVE_FAR = [[80, 120, 1], [95, 125.5], [106, 135], [114, 151], [118.5, 174], [120.5, 198], [122, 220], [123.5, 234, 1], [112, 239.5], [99, 240], [88, 234.5, 1], [88, 200], [86, 150]];
     const ARM_FAR = [[116.5, 232, 1], [117, 280], [115, 322], [115.5, 350], [113, 420], [109, 500, 1], [86, 500, 1], [86, 232, 1]];
     // the seagull on his chest: two wing arcs and a body, printed in white
     const GULL_WING_NEAR = [[-15.7, 205.6, 1], [-29.5, 189.5], [-45.6, 182], [-61.7, 184.9], [-74.3, 195.3, 1], [-61.7, 191.8], [-47.9, 192.4], [-35.3, 199.3], [-23.8, 210.2, 1]];
@@ -383,8 +385,7 @@ const Riku = (() => {
         Cel.piece(g, { shape: SLEEVE_FAR, fill: C.shirtShade, seed: 'sf', shade: [[[[76, 116, 1], [95, 123], [108, 133], [116, 150, 1], [105, 143], [93, 135], [83, 128]], C.shirt]] });
         if (L.mid) {
             fine(g, [[108, 143], [114.5, 164], [116, 189]], 'sf1');
-            fine(g, [[100, 236], [101.5, 226], [100, 217]], 'sf2', { taper: [0.05, 0.6] });
-            if (L.fine) stitches(g, [[118.5, 227], [110, 231.5], [98, 232], [89, 228.5]], 5, 'sfh');
+            if (L.fine) stitches(g, [[122, 229], [112, 234.5], [99, 235], [89, 230]], 5, 'sfh');
         }
         // the T-shirt: flat olive, one hard-edged tone on the side away from the light, under the
         // head, under the collar and under whatever lies on it
@@ -437,10 +438,8 @@ const Riku = (() => {
             fine(g, SLEEVE_SEAM, 'sn3', { taper: [0.08, 0.2] });
             fine(g, [[-171, 141], [-178.5, 163], [-181, 190]], 'sn4');
             fine(g, [[-157, 127], [-163, 135.5], [-165.5, 146]], 'sn8', { taper: [0.1, 0.6] });
-            fine(g, [[-165, 244.5], [-166.5, 230], [-163.5, 218]], 'sn5', { taper: [0.05, 0.6] });
-            fine(g, [[-180, 241.5], [-181.6, 235.5], [-182, 229.5]], 'sn6', { taper: [0.05, 0.6] });
             fine(g, [[-148.5, 212], [-155.5, 220.5], [-158.5, 231]], 'sn7', { taper: [0.1, 0.6] });
-            if (L.fine) stitches(g, [[-190.5, 231.5], [-181, 238.5], [-168, 242], [-154.5, 240.5], [-145.5, 235.5]], 9, 'snh');
+            if (L.fine) stitches(g, [[-195.5, 233], [-184.5, 240.5], [-169, 244], [-153.5, 242], [-141.5, 236]], 9, 'snh');
         }
         // the neck, with the line of the muscle that runs to the pit of the throat
         Cel.piece(g, { shape: NECK, fill: C.skin, seed: 'nk' });

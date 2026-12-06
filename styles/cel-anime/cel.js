@@ -120,8 +120,20 @@ const Cel = (() => {
     function stroke(g, pts, o = {}) {
         const { color = INK, taper = [0.14, 0.2], tip = 0.28, press = 0.1, seed = 's', profile = null } = o;
         const w = o.wLocal ?? local(g, o.w ?? LINE); // wLocal: a width in the drawing's own units (it grows with the drawing)
+        if (pts.length < 2) return;
+        // A straight run arrives as its two ends, and the width is set point by point: with no
+        // points between them the whole stroke would be as thin as its tips. Give it some.
+        if (pts.length < 7) {
+            let len = 0;
+            for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+            const out = [pts[0]];
+            for (let i = 1; i < pts.length; i++) {
+                const a = pts[i - 1], b = pts[i], m = Math.max(1, Math.ceil((8 * Math.hypot(b[0] - a[0], b[1] - a[1])) / (len || 1)));
+                for (let j = 1; j <= m; j++) out.push([a[0] + ((b[0] - a[0]) * j) / m, a[1] + ((b[1] - a[1]) * j) / m]);
+            }
+            pts = out;
+        }
         const n = pts.length;
-        if (n < 2) return;
         const s = [0];
         for (let i = 1; i < n; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
         const L = s[n - 1] || 1;

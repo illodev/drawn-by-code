@@ -153,3 +153,59 @@ Three things added in that pass were wrong on the first look and were redrawn:
 - The rings were perfect ellipses, all upright. Each now leans a little its own way and
   the lean changes with the drawings; every band has a pale line just inside its edge, as a
   painted band does; more stars ride out on them, with small twinkles between.
+
+**Riku** (`cast/riku.js`, a second agent with a written list): he read as a child. He is 17
+now: the eyes about as tall as wide with a smaller iris cut by the lid, heavier brows close
+above them, the chin 0.11 W lower with a hint of an angle at the jaw, a neck half the
+face's width and shoulders wider than the head with its hair. The hair is overlapping tufts
+with 14 inner lines, five dark undersides and a light broken into ten blades; the ear, the
+mouth's three states, a flat oval of colour under the blush dashes; a ribbed collar, seams,
+folds and one shade tone on the T-shirt, the gull as a print that takes the cloth's shade;
+the headphones as an object (steel band, hinges, foam with pores, the lead). The struck
+drawing has its own pictures: the iris draws in, the lights quiver, three ticks by the head.
+In her pupil he is drawn on a sheet of his own and laid in once, so he reads as one cel.
+
+Seen at integration and fixed by the lead:
+
+- **The T-shirt landed khaki** (`#8d7446`): its olive had been chosen by eye. It is now the
+  paint that lands olive under the finish.
+- **The sleeves read as puffed**: a hem that curls in under the arm with ticks above it is
+  a gathered sleeve. A T-shirt's sleeve hangs open, wider than the arm, with a plain hem.
+- **At the hit the push-in cut the strand at his crown** on the frame's edge. The zoom is
+  now about a point near the top of his head.
+
+**The set** (`sets/konbini.js`, `paint.js`, its agent, with a countable bar: eight painted
+things in any 300 × 300 px in sight). Every product has a label of its own (lettering, a
+picture, a price burst, a barcode), no two facings alike. The shop got what a shop has: an
+aisle sign on wires, a clock at 21:47, a help-wanted notice with tear-off tabs, a fire
+extinguisher, a clip strip of packets, sale tags on strings, a convex mirror, a vent, a
+smoke detector; the fridges their gaskets, handles, mist and price rails. Behind Riku the
+street is a street (signs, a noodle shop with a customer, a drinks machine with a bicycle,
+a crossing, a manhole, wires) and the magazine rack stands in front of him with lettered
+mastheads. It lives: the hangers turn with the gust, a tube stutters, moths circle the lamp.
+
+**The finish** (`film.js`, its agent). Re-measured against the references, two of its
+numbers had been wrong: the grain was 1.8× too strong and too coarse (it had been measured
+over painted backgrounds, whose brushwork counted as noise) and the veil round whites a
+third of the reference's (its reach had been measured down a 4:3 picture with the width as
+the height). Colour is now taken from a softer copy than the luma, as a video's is. Every
+number of the `broadcast` look is within 15 % of the reference; the paints land where they
+did.
+
+**The kit** (`cel.js`): a straight stroke arrived as its two ends and was drawn entirely at
+the width of its tips, a hairline. That is why the blush dashes, the nose tick and every
+straight side of an outline were thinner than the rest. Strokes are now given points along
+their length.
+
+`review.mjs`: see `review/auto.md` (the flat frames are the black leader of the stretches
+not drawn yet; the large jumps are the cuts, the hit and the rings).
+
+**Lessons** (→ `style-cel-anime`): the detail bar is countable (what the hair, the cloth, a
+close-up, a background and an effect must contain); every added detail gets its own crop and
+the question «what is this?»; grain is measured inside flat fills; a second pass with a
+written list per part, given back to the agent that made the part, raises all of them at
+once without redesigning any.
+
+Proposed for the next round, not done: **hands** (she holds the packet she was reading, he
+holds a magazine). The hands skill asks for a reference for every grip and a hand check
+sheet approved by the user before any render, so none were drawn here.

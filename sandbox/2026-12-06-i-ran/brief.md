@@ -104,9 +104,9 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | 57–59 «avenue» | The aisle | Fluorescent calm. He walks the aisle and takes a magazine from the rack. |
 | 59–62 «girl» | Her back | Over the top of the magazine, at the end of the aisle: a girl standing quite still with her back to us, hands behind her. She is revealed on the word. |
 | 62–65 echo | The second look | His eyes over the magazine, back down, up again; her head begins to turn. |
-| 65–66 «hair» | **The gust** | The shop's door has opened behind him: on the word a gust lifts her long hair into three streaming locks, and her eyes come up from the label she was reading. |
+| 65–66 «hair» | **The gust** | The shop's door has opened behind him: on the word a gust lifts her long hair into three streaming locks, turns the tags hanging from the shelves and brings a few petals in from the street. It shuts her eyes for two drawings, and then they come up from the label she was reading. |
 | 66–67 «eyes» | **Her eyes** | Very close: on the word the lids lift, the tawny eyes turn straight to us and the light in each flares into a cross-filter star. |
-| 67–68 | **His face** | Close, against the shop window and the night street. On the second «eyes» it hits him: his hair jolts, his eyes go wide, a flush, a bead of sweat, and the shop is gone behind a blush of pink with soap bubbles drifting up it. |
+| 67–68 | **His face** | Close, against the shop window and the night street. On the second «eyes» it hits him: his hair jolts, his eyes go wide, three ticks by his head, a flush, a bead of sweat, and the shop is gone behind a blush of pink with soap bubbles and twinkles drifting up it. |
 | 68–70 «hypnotize» | **The rings** | Her iris fills the frame; on the word its rings begin to ripple outwards, one every half beat, and go on past the eye until the whole screen is rings with stars riding them. He is in her pupil, caught, and sinking. |
 | 70–72 echo | Time stops | Wide, the two of them facing each other down the aisle, everything stopped (a dropped can in mid-air, the clock's second hand); only her hair moves. |
 | 72–73 pickup | The slip | His trainer slides back, the magazine falls, a bead of sweat. |

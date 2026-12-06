@@ -167,8 +167,11 @@
             blush: hit ? clamp(0.25 + a1 * 3) : 0,
             sweat: hit && a1 >= 0.16 ? clamp((a1 - 0.16) * 1.6 + 0.05) : 0,
             rings: hit && a1 >= 0.16 ? 1 : 0, ringT: a1 * 2.4,
+            shock: hit && a1 < 0.33 ? 1 - a1 * 1.5 : 0, // the ticks by his head: four drawings, fading
         });
-        camera(g, z, 660, 560, 0, 0, () => {
+        // (the push-in at the hit is about a point near the top of his head, so the loose
+        // strand at his crown stays inside the frame instead of touching its edge)
+        camera(g, z, 660, hit ? 180 : 560, 0, 0, () => {
             if (!hit) return set(g, env, 'riku', t, him);
             dreamy(g, t, EYES2);
             him();
