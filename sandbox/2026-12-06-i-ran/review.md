@@ -209,3 +209,96 @@ once without redesigning any.
 Proposed for the next round, not done: **hands** (she holds the packet she was reading, he
 holds a magazine). The hands skill asks for a reference for every grip and a hand check
 sheet approved by the user before any render, so none were drawn here.
+
+## Round 3 (user) · hands: traced on a reference, on an arm with an elbow
+
+The user, on the style test: «As for what we have so far, I like it quite a lot». On the
+hands proposed at the end of round 2: «Find the hand references yourself and show me the
+sheet». While they were being looked for, the user sent eight frames of hands from 1990s TV
+anime (two hands meeting over a heart, two clasped between sailor sleeves, a hand carrying
+a binder at the hip, a ring being slipped onto a finger, an open hand reaching up, a hand
+raised to the chest, two wringing a cloth, two reaching until the fingertips touch).
+
+On the first drawing of Akane's hand, seen while it was still being worked on: «Apart from
+the arm being literally broken, that hand is nowhere near well made». They then sent four
+sheets of studies of grips: hands holding books, cups and a ruler; a sheet of hand poses;
+hands holding a phone; hands holding cards.
+
+**What was wrong**
+
+- The hand was built, not copied: a palm typed by eye, fingers generated from joints and
+  widths, a thumb as a tube. The grip was read off the binder frame (the thumb on the near
+  face, every finger hidden behind the thing), so no finger showed at all: a mitten.
+- The arm had no elbow. The upper arm hung straight down from the sleeve while the forearm
+  came in from the right at 40°, towards a point well outside the upper arm.
+- Found while measuring for the hands: the body had been drawn by eye under a measured
+  head. Shoulders with their sleeves were 0.84 of the head with its hair (the user's
+  frames: 1.0 to 1.4) and the arms half a W wide (frames: a wrist 0.75 to 1 W, a forearm
+  0.85 to 1.25 W).
+
+**What was done**
+
+- The body is set under the head at the measured size (`BODY` in `cast/akane.js`: scale
+  1.075 instead of 0.88, the neck's base kept in place) and the arms and sleeves widened.
+- The grip was chosen again from what a camera in front of a reader sees: whoever reads a
+  thing holds it with the thumb on the face they read, so we see the backs of the fingers
+  across the far face. Its reference is the user's study of hands holding a book (the
+  right-hand hand of the lower book), which is a left hand seen from in front: index on
+  top, thumb up and hidden.
+- The hand is that study traced point by point in the image's own pixels (contour, the
+  lines between the fingers, the knuckle ticks, the edge where the back turns into the
+  side, the wrist's bone), kept as data and carried onto her at her size:
+  `Hands.EDGE_HOLD` and `Hands.draw` in `cast/hands.js`. Her hand is 3 W long, the face
+  from chin to hairline. Nails where the fingertips' backs show; the fingers' shadow on the
+  box as one flat tone.
+- The arm: when she holds, the upper arm goes a little outwards to an elbow just under the
+  frame (`ARM_NEAR_HOLD`) and the forearm, traced with the hand, comes back up across it.
+- She holds a box of strawberry biscuits («イチゴ ビスケット», a label of our own), by its
+  right edge, in front of her chest.
+- `engine/reference.mjs grid`: a box of an image enlarged under a grid labelled in the
+  image's pixels, for reading a drawing's points off a reference.
+- The hand check sheet: `dev/handcheck/scene.js` (0 s: the gust's proposed framing on the
+  set, without the finish; 1 s: the hand at three times the size) and
+  `dev/handcheck/hands.png`. The references are kept out of the repo; the user was shown the
+  sheet with the study beside it.
+
+**Looking** (the skill's questions, answered on the sheet)
+
+1. Piece by piece against the study: the index on top and lifted, the middle finger the
+   longest and pointing down-left, ring and little curled under it, the knuckles' row at
+   the right, the side of the hand down to the wrist, the bone, the forearm to the lower
+   right; the thumb hidden, as there. Yes.
+2. A left hand: the palm faces the box's edge and the hand points at us and up, so the
+   thumb is up and the index on top. Yes.
+3. Four fingers, each whole to its tip. Yes.
+4. One skin: the paint is one flat union laid first, the ink the study's own lines laid
+   after; one contour round the hand, none round a piece. Yes.
+5. The hand is as long as her face from chin to hairline (254 px against 255 at the shot's
+   size) and the box is about 12 × 13 cm against it. Yes.
+6. «A hand holding a box» at first glance, at the shot's size and at 3×. Yes.
+7. The arm from the shoulder: sleeve, upper arm, the forearm crossing in front of it
+   towards one elbow under the frame. Yes, though the elbow itself is never seen.
+
+What still reads less well: the elbow is out of frame, so the bend is implied; the thumb
+is hidden (as in the study), so the grip rests on the fingers alone; the upper arm is wide
+beside so slim a wrist; the ring and little fingers' nails are specks at the shot's size.
+
+**Waiting for the user** (nothing with a hand in it is rendered before they approve the
+sheet, and `segments/gaze.js` is untouched)
+
+- The hand and the arm.
+- The gust framed a little wider, so that the box and the wrist stay inside the frame
+  through the push-in: `Akane.close(g, 880, 415, 1.75, …)` instead of `(880, 470, 2.15)`.
+- The body's correction changes how she looks in a shot the user liked; it is on the sheet
+  for that reason. The committed render is still round 2's (the old body, no hand).
+- Not drawn yet: Riku's two hands on the magazine («the second look»: the open-book study
+  of the same sheet, this grip and its mirror) and the hands of the solo and of verse 3
+  (the user's eight frames are their references). Each gets its row on the sheet when its
+  shot is built. «Her back» (her hands behind her) has to hand over to the box.
+
+**Lessons** (→ `hands`, `style-cel-anime`): a hand is traced on a reference of its grip,
+never built from a formula; the arm is checked whole from the shoulder (one elbow, where
+the two axes meet); from in front of a reader the fingers show, not the thumb; in a line
+style «one skin» is one contour round the whole hand over one flat paint; the body under a
+measured head is measured as well.
+

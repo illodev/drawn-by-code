@@ -32,6 +32,11 @@
 //       Per drawing (every 2 frames), the centroid of dark marks (eyes, mouth) surrounded by
 //       the body colour: where a character's face is, even when its limbs change.
 //
+//   node engine/reference.mjs grid <image> --box x,y,w,h [--zoom 10] [--step 5] [--out f.png]
+//       A box of an image (in its own pixels) enlarged under a grid labelled in those pixels:
+//       for reading a drawing's points off a reference (a hand's contour and inner lines,
+//       skill «hands»; a face's construction). Default → <tmp>/reference/grid.png
+//
 // No ffmpeg drawtext: the labels are painted in Chromium.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -301,7 +306,62 @@ if (cmd === 'sheets') {
             console.log((from + i / 24).toFixed(3), c > 15 ? `face ${Math.round((sx / c / W) * 1000)} ${Math.round((sy / c / W) * 1000)}` : '—');
         }
     }
+} else if (cmd === 'grid') {
+    // node engine/reference.mjs grid <image> --box x,y,w,h [--zoom 10] [--step 5] [--out f.png]
+    const src = pos[0];
+    const [bx, by, bw, bh] = String(opt.box ?? '').split(',').map(Number);
+    if (!src || ![bx, by, bw, bh].every(Number.isFinite)) throw new Error('grid needs an image and --box x,y,w,h in its pixels');
+    const zoom = Number(opt.zoom ?? 10), step = Number(opt.step ?? 5);
+    const out = opt.out ?? path.join(os.tmpdir(), 'reference', 'grid.png');
+    const mime = /\.jpe?g$/i.test(src) ? 'image/jpeg' : /\.webp$/i.test(src) ? 'image/webp' : 'image/png';
+    const img = `data:${mime};base64,` + fs.readFileSync(src).toString('base64');
+    const { page, close } = await blankPage();
+    const b64 = await page.evaluate(async ({ img, bx, by, bw, bh, zoom, step }) => {
+        const im = new Image();
+        await new Promise((ok) => ((im.onload = ok), (im.src = img)));
+        const c = document.createElement('canvas');
+        c.width = Math.round(bw * zoom);
+        c.height = Math.round(bh * zoom);
+        const g = c.getContext('2d');
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(im, bx, by, bw, bh, 0, 0, c.width, c.height);
+        g.font = '12px ui-monospace, monospace';
+        g.lineWidth = 1;
+        const label = (t, x, y) => {
+            g.strokeStyle = '#000';
+            g.lineWidth = 3;
+            g.strokeText(t, x, y);
+            g.fillStyle = '#ff0';
+            g.fillText(t, x, y);
+            g.lineWidth = 1;
+        };
+        // a label on every line when they are far enough apart, else on every other one
+        const each = step * zoom >= 44 ? 1 : 2;
+        for (let v = Math.ceil(bx / step) * step, n = 0; v < bx + bw; v += step, n++) {
+            const x = Math.round((v - bx) * zoom) + 0.5;
+            g.strokeStyle = 'rgba(0, 255, 255, 0.45)';
+            g.beginPath();
+            g.moveTo(x, 0);
+            g.lineTo(x, c.height);
+            g.stroke();
+            if (n % each === 0) label(String(v), x + 3, 13);
+        }
+        for (let v = Math.ceil(by / step) * step, n = 0; v < by + bh; v += step, n++) {
+            const y = Math.round((v - by) * zoom) + 0.5;
+            g.strokeStyle = 'rgba(0, 255, 255, 0.45)';
+            g.beginPath();
+            g.moveTo(0, y);
+            g.lineTo(c.width, y);
+            g.stroke();
+            if (n % each === 0) label(String(v), 3, y + 14);
+        }
+        return c.toDataURL('image/png').split(',')[1];
+    }, { img, bx, by, bw, bh, zoom, step });
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, Buffer.from(b64, 'base64'));
+    console.log(out);
+    await close();
 } else {
-    console.error('Usage: node engine/reference.mjs sheets <video> … | compare <scene.js> <video> … | colors <video> <s> name=x,y … | track <video> --color #hex … | cuts <video> | box <src> <s> --color #hex | runs <src> <s> --row y | face <video> --body #hex');
+    console.error('Usage: node engine/reference.mjs sheets <video> … | compare <scene.js> <video> … | colors <video> <s> name=x,y … | track <video> --color #hex … | cuts <video> | box <src> <s> --color #hex | runs <src> <s> --row y | face <video> --body #hex | grid <image> --box x,y,w,h');
     process.exit(1);
 }

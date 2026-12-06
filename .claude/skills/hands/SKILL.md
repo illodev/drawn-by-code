@@ -12,6 +12,10 @@ three reasons:
 - the hand was mirrored (a left hand's geometry on a right arm);
 - images were sent without being looked at.
 
+In i-ran a fourth and a fifth were added:
+- the hand was built from a formula instead of traced on its reference (a mitten);
+- the arm it was on had no elbow (a forearm from one side, an upper arm hanging on the other).
+
 Follow this page every time a hand is on screen.
 
 ## The workflow (in this order, every time)
@@ -28,11 +32,28 @@ Follow this page every time a hand is on screen.
    F × N; a left hand has it on N × F. The grip follows the forearm's direction and the
    palm's side, not the object. Write the result in a comment, for example: `right hand,
    forearm from below, palm on the far side: index at +a, thumb hidden`.
-4. **Draw it on a hand check sheet** (see below) at full size, on its real prop, from the
+4. **Trace it, never build it.** Enlarge the reference under a grid (10× or more:
+   `node engine/reference.mjs grid <image> --box x,y,w,h --zoom 12 --step 5`) and read off
+   its contour and every line inside it, point by point, in the reference's own pixels. Keep that as data
+   (the wrist's point, the hand's length, the paint's shapes, the ink's lines, the nails)
+   and carry it onto the character with a scale, a turn and a flip (`Hands.draw` in
+   `sandbox/2026-12-06-i-ran/cast/hands.js`). A hand assembled from a formula (a palm typed
+   by eye, fingers generated from joints and widths) came out twice as a mitten with a tube
+   for a thumb; the same hand traced on a study of that grip passed at the first look.
+   Adapt after tracing (where the prop's edge passes, how long the forearm is), never
+   before. The reference itself stays out of the repo.
+5. **Draw the arm the hand is on.** Follow it from the shoulder: sleeve, upper arm, elbow,
+   forearm, wrist. The upper arm's axis and the forearm's axis meet at one point, the
+   elbow, and each keeps its length (the forearm about 1.4 hands, the upper arm about 1.7;
+   shorter only when it points at the camera). With the elbow out of frame the forearm
+   still aims at it and crosses in front of the upper arm on its way there. A forearm that
+   entered from the side while the upper arm hung straight down was, in the user's words,
+   «an arm literally broken».
+6. **Draw it on a hand check sheet** (see below) at full size, on its real prop, from the
    scene's camera, before putting it in the scene.
-5. **Look at the sheet as a critic** before sending it (see «Looking»). Then show it to the
+7. **Look at the sheet as a critic** before sending it (see «Looking»). Then show it to the
    user as an image. **No render until the user approves the hands in an image.**
-6. **Change only what the user flags.** If they say the thumb is on the wrong side, move
+8. **Change only what the user flags.** If they say the thumb is on the wrong side, move
    the thumb and nothing else. Never redesign a grip they already approved.
 
 ## What each common grip shows
@@ -46,9 +67,15 @@ Follow this page every time a hand is on screen.
 | Holding a round object (an apple) | the side | the fingers cupping under it, the thumb on top or on the near side, and more hand than object: a hand is about 2.3 times as long as an apple | the palm behind the object |
 | Pinch (small object) | the side | the thumb and index tips meeting, the other fingers curled loosely | the palm |
 | Open hand, relaxed | any | fingers slightly curled, the middle the longest, the thumb lower and turned | nothing |
+| Holding a flat thing (a book, a box, a magazine, a phone) by its edge to read it | in front of the holder | the backs of the four fingers lying across the thing's far face, bent at the knuckles, the index on top and lifted a little off the others, nails at the tips; the knuckles' row beside the thing's edge; below the little finger the side of the hand down to the wrist | the thumb, on the face the holder reads |
 
 In a power grip the thumb always closes the grip from the opposite side to the fingers.
 It never lies along the bar or on top of the fingers' side.
+
+Whoever reads a thing holds it with the thumb on the face they read, so a camera in front
+of them sees fingers, not a thumb. Choose the view where fingers show: a grip seen with
+only the thumb on the near face and every finger hidden behind the thing leaves a lump with
+one tube on it, however well it is drawn.
 
 ## Proportions (adult, world units ≈ 1.35 mm)
 
@@ -70,6 +97,11 @@ It never lies along the bar or on top of the fingers' side.
   as one union: trace every outline with the same winding, or overlaps punch holes. Shade
   the hand through one clip.
 - **One colour for every visible piece.** The thumb, the fingers and the back of the hand are inked with the same skin spec; a darker spec is only for a piece that is really in shadow (behind the object, turned away), never for the thumb by default.
+- **In a line style the contour is the drawing** (cel-anime, line, comic). «One skin» and
+  «no border» then mean one contour round the whole hand and none round each piece: lay the
+  paint first, every piece in the same flat tone with no ink, and the ink afterwards as the
+  reference's own lines (the outer contour and the few lines inside it), each a stroke of
+  its own.
 - **No lines across the hand.** The only lines allowed are:
   - the lines between fingers pressed together;
   - one short curved crease per joint, on the finger's middle;
@@ -95,7 +127,11 @@ resolution side by side, and save the result as `dev/handcheck/hands.png`. Then:
 
 - Crop every hand in its scene too, at the frames where it acts (grab, hold, release),
   in a sheet of crops at 2 to 3× zoom.
-- Put the reference beside the hand when there is one.
+- Put the reference beside the hand when there is one. A reference that is somebody else's
+  drawing or footage is shown to the user in a copy kept outside the repo; the committed
+  `hands.png` holds our drawing only.
+- Show the hand twice: in the shot's own framing (is the arm whole, is the hand the size of
+  the face) and at three times that size (the drawing itself).
 
 ## Looking
 
@@ -106,10 +142,12 @@ answer is no, fix it first.
    which way the tips go?
 2. Is it the right hand (or the left), as the handedness check says?
 3. Is every visible digit whole? Nothing amputated, no stubs, no blobs.
-4. Is it one skin, with no holes, no seams, no lines across it and **no border round it**? Check it in the code, not only in the image: a hand function must not stroke the outline of its palm or back (a `line(...)` over the shape's own points). A border keeps coming back when a hand is copied from an older one.
+4. Is it one skin, with no holes, no seams, no lines across it and **no border round it**? Check it in the code, not only in the image: a hand function must not stroke the outline of its palm or back (a `line(...)` over the shape's own points). A border keeps coming back when a hand is copied from an older one. (In a line style: one contour round the whole hand, none round a piece.)
 5. Are the proportions right: the thumb against the fingers, the hand against the face
    and against the object?
 6. Would someone who has never seen the code say «a hand holding X» at first glance?
+7. Is the arm whole? Follow it from the shoulder to the wrist: one elbow, where the two
+   axes meet, and nothing entering the frame from a side the body is not on.
 
 Report honestly what still reads badly, and never call a hand fine because it is better
 than the last one.

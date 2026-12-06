@@ -23,7 +23,7 @@ and never mark a translated quote as «verbatim».
 | `.claude/skills/sound/` | Music, sound effects, mixing |
 | `.claude/skills/style-*/` | One skill per visual style |
 | `.claude/skills/new-style/` | How to add a style |
-| `.claude/skills/hands/` | Hands: reference first, handedness, grips, one skin, the hand check sheet before any render |
+| `.claude/skills/hands/` | Hands: reference first, traced on it (never built), the whole arm, handedness, grips, one skin, the hand check sheet before any render |
 | `.claude/skills/transitions/` | Transitions between shots and between styles (`engine/transitions.js`) |
 | `.claude/skills/replicate/` | Copying a reference video 1:1: measure, per-drawing tables, element by element, parallel agents |
 | `engine/` | Engine: `player.html`, `core.js`, `render.mjs`, `review.mjs`, `reference.mjs`, `tempo.mjs`, `new.mjs`, `mix.mjs`, `strip.mjs`, `gif.mjs`, `detail.mjs`, `serve.mjs` |
@@ -43,6 +43,7 @@ node engine/render.mjs sandbox/<exp>/scene.js --at 1,2.5   # stills
 node engine/render.mjs sandbox/<exp>/scene.js --size 1920  # MP4
 node engine/reference.mjs compare sandbox/<exp>/scene.js ref.mp4 --times 2,4 --crop 0.3,0.2,0.4,0.4
 node engine/detail.mjs sandbox/<exp>/scene.js ref.mp4 --every 1   # the detail gate (must PASS)
+node engine/reference.mjs grid ref.png --box 426,544,80,90 --zoom 12   # a reference under a measuring grid
 ```
 
 ## The loop (mandatory)

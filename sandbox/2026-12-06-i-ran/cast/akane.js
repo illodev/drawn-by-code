@@ -1,6 +1,7 @@
 // Akane: the girl from the aurora. Long auburn hair with a parted fringe of pointed strands,
 // tawny eyes, a pale mint dress with a white collar, a cloud-shaped clip holding her hair
-// behind her ear. Every view is a drawing authored here, point by point. Global: Akane. Needs Cel.
+// behind her ear. Every view is a drawing authored here, point by point. Global: Akane. Needs Cel
+// (and Hands when she holds something).
 //
 // The head is built on the proportions of the frames the user gave as the bar (a 1990s TV
 // anime, three-quarter view), measured in near-eye widths W: the eye is taller than wide
@@ -19,6 +20,8 @@ const Akane = (() => {
         iris: '#c98a3a', irisDark: '#7d4a20', irisLight: '#efc16d', pupil: '#38200f', ring: '#33262b',
         dress: '#b6fdf1', dressShade: '#8fdfd1', collar: '#fbf7ee', collarShade: '#d5d7e3', ribbon: '#3f9d96', ribbonShade: '#2c7c79',
         clip: '#fdfbf4', clipShade: '#cfd6e6', mouth: '#b8605c', blush: '#ea8f8c',
+        nail: '#fcebe8', // paler than the skin, as the frames paint a nail
+        box: '#fdf1d8', boxShade: '#e3cfae', boxBand: '#e8607c', boxInk: '#b23a56', berry: '#e64560', berryShade: '#bd2c4c', leaf: '#5aa862',
     };
 
     // --- the head, three quarters ---------------------------------------------------------------
@@ -136,15 +139,28 @@ const Akane = (() => {
         [[112, -30], [116, 40], [112, 110], [116, 190], [124, 262], [130, 340]], [[101, 28], [104, 86], [101, 150], [104, 214]],
         [[-101, -18], [-105, 44], [-100, 104], [-104, 176], [-110, 262]], [[-92, 64], [-95, 124], [-99, 204]], [[-84, 150], [-88, 220], [-93, 300]],
     ];
-    // the upper body (see body()): narrow sloping shoulders, short puffed sleeves with a white
-    // cuff, thin arms; drawn in its own units and set under the head
+    // the upper body (see body()): sloping shoulders, short puffed sleeves with a white cuff;
+    // drawn in its own units and set under the head.
+    // Its size against the head is measured too (round 3: it had been guessed, and a hand of
+    // the right size showed it). On the user's frames the shoulders with their sleeves are
+    // 1.0–1.4 times as wide as the head with its hair, and an arm is 0.8–1 W wide at the
+    // wrist and wider above; she had 0.84 and arms of 0.5 W. BODY sets the neck's base where
+    // it was and the scale so that the shoulders are as wide as her hair.
+    const BODY = { x: 6.25, y: -87.2, s: 1.075 };
+    const inBody = (g) => { g.translate(BODY.x, BODY.y); g.scale(BODY.s, BODY.s); };
+    // an arm and its sleeve made wider outwards from the armpit (the specs were authored thin)
+    const wideN = (spec) => spec.map((q) => (q[0] > 99 ? [99 + (q[0] - 99) * 1.3, q[1], q[2]] : q));
+    const wideF = (spec) => spec.map((q) => (q[0] < -70 ? [-70 + (q[0] + 70) * 1.35, q[1], q[2]] : q));
     const TORSO = [[-17, 168, 1], [-44, 177], [-70, 188], [-86, 200, 1], [-80, 236], [-74, 270, 1], [-78, 298], [-73, 330], [-60, 372], [-52, 410], [-50, 470], [-52, 600, 1], [96, 600, 1], [92, 470], [90, 410], [96, 360], [104, 300, 1], [108, 250], [112, 204, 1], [80, 188], [38, 172, 1]];
-    const SLEEVE_FAR = [[-70, 188, 1], [-90, 195], [-106, 215], [-112, 244], [-107, 270], [-99, 282, 1], [-72, 289, 1], [-70, 262], [-74, 236], [-72, 210]];
-    const CUFF_FAR = [[-101, 278, 1], [-71, 285.5, 1], [-70, 296, 1], [-102, 289, 1]];
-    const ARM_FAR = [[-98, 288, 1], [-100, 340], [-99, 400], [-95, 470], [-93, 600, 1], [-69, 600, 1], [-71, 470], [-73, 400], [-73, 340], [-74, 292, 1]];
-    const SLEEVE_NEAR = [[80, 188, 1], [104, 195], [127, 211], [141, 238], [143, 268], [137, 292, 1], [100, 301, 1], [97, 272], [101, 242], [99, 214]];
-    const CUFF_NEAR = [[139, 288, 1], [99, 297.5, 1], [100, 309, 1], [140, 299.5, 1]];
-    const ARM_NEAR = [[135, 300, 1], [137, 360], [135, 430], [129, 500], [125, 600, 1], [97, 600, 1], [99, 500], [101, 430], [103, 360], [103, 304, 1]];
+    const SLEEVE_FAR = wideF([[-70, 188, 1], [-90, 195], [-106, 215], [-112, 244], [-107, 270], [-99, 282, 1], [-72, 289, 1], [-70, 262], [-74, 236], [-72, 210]]);
+    const CUFF_FAR = wideF([[-101, 278, 1], [-71, 285.5, 1], [-70, 296, 1], [-102, 289, 1]]);
+    const ARM_FAR = wideF([[-98, 288, 1], [-100, 340], [-99, 400], [-95, 470], [-93, 600, 1], [-69, 600, 1], [-71, 470], [-73, 400], [-73, 340], [-74, 292, 1]]);
+    const SLEEVE_NEAR = wideN([[80, 188, 1], [104, 195], [127, 211], [141, 238], [143, 268], [137, 292, 1], [100, 301, 1], [97, 272], [101, 242], [99, 214]]);
+    const CUFF_NEAR = wideN([[139, 288, 1], [99, 297.5, 1], [100, 309, 1], [140, 299.5, 1]]);
+    const ARM_NEAR = wideN([[135, 300, 1], [137, 360], [135, 430], [129, 500], [125, 600, 1], [97, 600, 1], [99, 500], [101, 430], [103, 360], [103, 304, 1]]);
+    // the same arm when its hand is raised in front of the chest: the upper arm goes a little
+    // outwards to the elbow, where the forearm (drawn with the hand) comes back up
+    const ARM_NEAR_HOLD = [[145.8, 300, 1], [149, 350], [156, 410], [166, 462], [172, 492, 1], [126, 502, 1], [122, 462], [112, 410], [106, 350], [104.2, 304, 1]];
     const COLLAR_L = [[-18, 164, 1], [-38, 172], [-56, 186], [-60, 200], [-44, 208], [-20, 210], [-4, 204, 1], [-12, 186]];
     const COLLAR_R = [[38, 170, 1], [60, 178], [80, 194], [82, 210], [58, 220], [22, 220], [-4, 204, 1], [20, 190]];
     const BOW = [
@@ -207,15 +223,14 @@ const Akane = (() => {
     // the body is authored in its own units (neck base at (10, 165)) and set under the head
     function body(g, st) {
         g.save();
-        g.translate(8.2, -55);
-        g.scale(0.88, 0.88);
+        inBody(g);
         Cel.piece(g, { shape: ARM_FAR, fill: C.skin, seed: 'af' });
         Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf' });
-        Cel.line(g, [[-82, 200], [-95, 217], [-100, 238]], { w: Cel.FINE, seed: 'sf1', taper: [0.15, 0.5] });
-        Cel.line(g, [[-93, 268], [-94, 279]], { w: Cel.FINE, seed: 'sf2' });
-        Cel.line(g, [[-82, 272], [-82, 282]], { w: Cel.FINE, seed: 'sf3' });
-        Cel.line(g, [[-103, 262], [-104, 275]], { w: Cel.FINE, seed: 'sf4', taper: [0.4, 0.1] });
-        Cel.line(g, [[-78, 196], [-88, 208]], { w: Cel.FINE, seed: 'sf5', taper: [0.1, 0.6] });
+        Cel.line(g, wideF([[-82, 200], [-95, 217], [-100, 238]]), { w: Cel.FINE, seed: 'sf1', taper: [0.15, 0.5] });
+        Cel.line(g, wideF([[-93, 268], [-94, 279]]), { w: Cel.FINE, seed: 'sf2' });
+        Cel.line(g, wideF([[-82, 272], [-82, 282]]), { w: Cel.FINE, seed: 'sf3' });
+        Cel.line(g, wideF([[-103, 262], [-104, 275]]), { w: Cel.FINE, seed: 'sf4', taper: [0.4, 0.1] });
+        Cel.line(g, wideF([[-78, 196], [-88, 208]]), { w: Cel.FINE, seed: 'sf5', taper: [0.1, 0.6] });
         Cel.piece(g, { shape: CUFF_FAR, fill: C.collar, seed: 'cf', line: { w: Cel.FINE } });
         // the dress: flat, one tone of shade under the chest and down the side away from the light
         Cel.piece(g, {
@@ -243,21 +258,20 @@ const Akane = (() => {
             Cel.fill(g, Cel.ellipse(bx - 1, by, 0.6, 0.6, 0, 6), Cel.INK);
             Cel.fill(g, Cel.ellipse(bx + 1, by, 0.6, 0.6, 0, 6), Cel.INK);
         }
-        Cel.piece(g, { shape: ARM_NEAR, fill: C.skin, seed: 'an' });
-        Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[[[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]], C.dressShade]], seed: 'sn' });
-        Cel.line(g, [[102, 204], [120, 222], [127, 246]], { w: Cel.FINE, seed: 'sn1', taper: [0.15, 0.5] });
-        Cel.line(g, [[128, 277], [130, 289]], { w: Cel.FINE, seed: 'sn2' });
-        Cel.line(g, [[114, 283], [115, 294]], { w: Cel.FINE, seed: 'sn3' });
-        Cel.line(g, [[138, 268], [139, 284]], { w: Cel.FINE, seed: 'sn4', taper: [0.4, 0.1] });
-        Cel.line(g, [[104, 286], [104.5, 296]], { w: Cel.FINE, seed: 'sn5', taper: [0.4, 0.1] });
-        Cel.line(g, [[90, 194], [101, 206]], { w: Cel.FINE, seed: 'sn6', taper: [0.1, 0.6] });
-        Cel.line(g, [[112, 200], [124, 214], [133, 232]], { w: Cel.FINE, seed: 'sn7', taper: [0.1, 0.6] });
+        Cel.piece(g, { shape: st.hold ? ARM_NEAR_HOLD : ARM_NEAR, fill: C.skin, seed: 'an' });
+        Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[wideN([[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]]), C.dressShade]], seed: 'sn' });
+        Cel.line(g, wideN([[102, 204], [120, 222], [127, 246]]), { w: Cel.FINE, seed: 'sn1', taper: [0.15, 0.5] });
+        Cel.line(g, wideN([[128, 277], [130, 289]]), { w: Cel.FINE, seed: 'sn2' });
+        Cel.line(g, wideN([[114, 283], [115, 294]]), { w: Cel.FINE, seed: 'sn3' });
+        Cel.line(g, wideN([[138, 268], [139, 284]]), { w: Cel.FINE, seed: 'sn4', taper: [0.4, 0.1] });
+        Cel.line(g, wideN([[104, 286], [104.5, 296]]), { w: Cel.FINE, seed: 'sn5', taper: [0.4, 0.1] });
+        Cel.line(g, wideN([[90, 194], [101, 206]]), { w: Cel.FINE, seed: 'sn6', taper: [0.1, 0.6] });
+        Cel.line(g, wideN([[112, 200], [124, 214], [133, 232]]), { w: Cel.FINE, seed: 'sn7', taper: [0.1, 0.6] });
         Cel.piece(g, { shape: CUFF_NEAR, fill: C.collar, seed: 'cn', line: { w: Cel.FINE } });
         g.restore();
         Cel.piece(g, { shape: NECK, fill: C.skin, seed: 'nk' });
         g.save();
-        g.translate(8.2, -55);
-        g.scale(0.88, 0.88);
+        inBody(g);
         Cel.piece(g, { shape: COLLAR_L, fill: C.collar, seed: 'cl' });
         Cel.piece(g, { shape: COLLAR_R, fill: C.collar, shade: [[[[10, 204], [36, 212], [80, 208], [84, 224], [18, 224]], C.collarShade]], seed: 'cr' });
         STITCH.forEach((l, i) => Cel.line(g, l, { w: Cel.FINE * 0.8, color: C.collarShade, seed: 'st' + i, taper: [0.1, 0.1] }));
@@ -272,6 +286,55 @@ const Akane = (() => {
         const hl = st.hair && { amt: st.hair.amt * 0.5, phase: (st.hair.phase ?? 0) + 0.6 };
         Cel.piece(g, { shape: sway(LOCK_NEAR, 40, 200, hl), fill: C.hair, seed: 'ln', shade: [[sway(LOCK_NEAR_SHADE, 40, 200, hl), C.hairDark]] });
         LOCK_NEAR_LINES.forEach((l, i) => Cel.line(g, sway(l, 40, 200, hl), { w: Cel.FINE, color: C.strand, seed: 'ln' + i, taper: [0.3, 0.5], tip: 0.15 }));
+        if (st.hold === 'box') {
+            g.save();
+            inBody(g);
+            holdBox(g, st);
+            g.restore();
+        }
+    }
+    // --- the box of strawberry biscuits she was reading, in her left hand -----------------------
+    // Body units. She holds the box by its right edge to read its back, so we see its front and
+    // the backs of her fingers across it. The grip is Hands.EDGE_HOLD (a left hand seen from in
+    // front, traced on a study of hands holding a book; the thumb is behind the box): see its
+    // notes for what shows and for the handedness.
+    // Her hand is 3 W long, the face from chin to hairline: 140 of these units. Its forearm
+    // leaves to the lower right, to an elbow just under the upper arm's end (ARM_NEAR_HOLD).
+    const HOLD = { to: [72, 402], k: 140 / 128, turn: 0 };
+    const BOX = { x: 6.5, y: 325, rot: -0.07, w: 95, h: 100, deep: 7 };
+    function holdBox(g, st) {
+        // the box: its front to us, its top and its right side showing its thickness
+        g.save();
+        g.translate(BOX.x, BOX.y);
+        g.rotate(BOX.rot);
+        const w = BOX.w / 2, h = BOX.h / 2, d = BOX.deep;
+        Cel.piece(g, { shape: [[-w + 2.5, -h - 6, 1], [w + d, -h - 6, 1], [w, -h, 1], [-w, -h, 1]], fill: C.boxShade, seed: 'bxt', line: { w: Cel.FINE } });
+        Cel.piece(g, {
+            shape: [[w, -h, 1], [w + d, -h - 6, 1], [w + d, h - 5, 1], [w, h, 1]], fill: C.boxShade, seed: 'bxs', line: { w: Cel.FINE },
+            shade: [[[[w, -h], [w + d, -h - 6], [w + d, -h + 20], [w, -h + 27]], C.boxInk], [[[w, h - 9], [w + d, h - 13], [w + d, h - 5], [w, h]], C.boxInk]],
+        });
+        Cel.piece(g, {
+            shape: [[-w, -h, 1], [w, -h, 1], [w, h, 1], [-w, h, 1]], fill: C.box, seed: 'bx',
+            shade: [[[[-w, -h], [w, -h], [w, -h + 27], [-w, -h + 27]], C.boxBand], [[[-w, h - 9], [w, h - 9], [w, h], [-w, h]], C.boxBand]],
+            inside: (gg) => {
+                // the name in the band, a strawberry, a splash of milk and a small line of print
+                if (typeof CelPaint !== 'undefined') {
+                    CelPaint.letter(gg, 'イチゴ', { o: [-w + 7, -h + 4.5], u: [18, 0], v: [0, 18] }, { col: '#fff6e6', w: 2.3, seed: 'ichigo', gap: 0.1 });
+                }
+                Cel.fill(gg, [[-44, 10], [-34, -1], [-22, 2], [-12, -7], [0, 1], [6, 12], [-2, 23], [-18, 26], [-36, 23]], '#fffaf0');
+                Cel.piece(gg, { shape: [[-34, -6, 1], [-24, -10], [-14, -6, 1], [-12, 6], [-17, 17], [-24, 22], [-31, 17], [-36, 6]], fill: C.berry, seed: 'by', line: { w: Cel.FINE }, shade: [[[[-17, -6], [-12, 6], [-17, 17], [-24, 22], [-21, 12], [-19, 2]], C.berryShade]] });
+                for (const [sx, sy] of [[-29, 0], [-23, 3], [-27, 9], [-21, 12], [-31, 7], [-25, 16]]) Cel.fill(gg, Cel.ellipse(sx, sy, 0.9, 1.3, 0.2, 6), '#ffe9a8');
+                Cel.piece(gg, { shape: [[-24, -9, 1], [-32, -12], [-29, -6, 1], [-24, -7.5, 1], [-19, -6, 1], [-16, -12], [-24, -9, 1]], fill: C.leaf, seed: 'lf', line: { w: Cel.FINE * 0.8 } });
+                Cel.line(gg, [[-24, -9], [-23, -14]], { w: Cel.FINE, color: C.leaf, seed: 'stk' });
+                if (typeof CelPaint !== 'undefined') CelPaint.letter(gg, 'ビスケット', { o: [-w + 7, h - 21], u: [9.5, 0], v: [0, 10] }, { col: C.boxInk, w: 1.2, seed: 'bisuketto', gap: 0.08 });
+            },
+        });
+        g.restore();
+        // the hand over it: the fingers lie on the front, the thumb is behind; their shadow
+        // falls on the box only
+        const cr = Math.cos(BOX.rot), sr = Math.sin(BOX.rot);
+        const on = [[-w, -h], [w, -h], [w + d, -h - 6], [w + d, h - 5], [w, h], [-w, h]].map(([x, y]) => [BOX.x + x * cr - y * sr, BOX.y + x * sr + y * cr, 1]);
+        Hands.draw(g, Hands.EDGE_HOLD, HOLD, { fill: C.skin, nail: C.nail, seed: 'hb', shadow: { dx: 1.8, dy: 3.6, color: '#7a3550', alpha: 0.24, on } });
     }
     function face(g, st) {
         Cel.piece(g, { shape: EAR, fill: C.skin, seed: 'er' });
@@ -324,7 +387,8 @@ const Akane = (() => {
      * s the scale. st: open (lids 0..1), look [dx, dy], wide, lightT, rings, ringT,
      * mouth ('soft' | 'open'), blush, brow [dx, dy], hair { amt, phase } (a gust: amt in units
      * at the locks' tips, + is screen-right), detail (an extreme close-up: the iris's fibres
-     * and the lashes one by one).
+     * and the lashes one by one), hold ('box': her left hand holds the box of biscuits in front
+     * of her chest; needs Hands).
      */
     function close(g, x, y, s, st = {}) {
         g.save();

@@ -45,6 +45,13 @@ Three kits, loaded in this order from a scene's `uses`:
   `CelFilm.grade(colour, look)` says where a paint lands after the finish and
   `CelFilm.paint(target, look)` gives the paint for a colour sampled from a capture.
 
+Hands are not in the kit yet: `sandbox/2026-12-06-i-ran/cast/hands.js` → `Hands` holds
+each grip as a tracing of its reference (`Hands.EDGE_HOLD`: a flat thing held by its edge,
+seen from in front) and `Hands.draw(g, grip, { to, k, turn, flip }, { fill, nail, shadow })`
+lays it on a character (`to`: where the wrist goes, `k`: the hand's length in the
+character's units over the tracing's). It moves to `styles/cel-anime/` once the user has
+approved the hand check sheet.
+
 A character is one file with one global (`cast/akane.js` → `Akane.close(g, x, y, s, state)`):
 its specs at the top in its own units (the origin on the eye line), layers `back`, `body`,
 `face`, `front`, and a `state` for what changes between drawings. A set gives views (a
@@ -75,6 +82,20 @@ camera each) with the marks where the cast stands, and `standins` to see where a
 - Hair is a lot of it: a mass behind, a cap over the forehead whose edge is a fringe of
   pointed strands with the forehead and the brows showing in the gaps, a lock framing the
   far cheek. Only the fringe's edge is inked where the cap lies on the mass.
+- **The body is measured too.** Shoulders with their sleeves are 1.0 to 1.4 times as wide
+  as the head with its hair; a bare upper arm is about 0.9 W wide, a forearm 0.85 to 1.25 W,
+  a wrist 0.75 to 1 W. (A body drawn by eye under a measured head had shoulders 0.84 of the
+  head and arms half a W wide: a doll's.)
+- **Hands** (skill **hands** first: reference, tracing, the sheet). In this manner a hand
+  is about 3 W long, the face from chin to hairline; the fingers are long and slim (0.12 to
+  0.18 of their length wide) and taper to a small round tip, the middle one longer than the
+  back of the hand; the wrist is two thirds of the knuckles' width. One contour round the
+  whole hand, and inside it only the lines between the fingers, a tick at a knuckle, the
+  edge where the back of the hand turns into its side and the bone at the wrist. A nail
+  wherever the back of a fingertip shows: a long oval a little over half the finger's
+  width, in a paler paint, with a fine line. Skin flat in a medium shot, as the face is;
+  one hard-edged tone only in a close-up of the hand itself. The fingers' shadow on what
+  they hold is one flat darker shape, kept inside the thing.
 - **Line**: `Cel.INK` (#33262b, never black), 2.6 in a 1080-high frame at every shot size,
   1.9 for inner lines. Every stroke starts thin and lifts off thin.
 - **Motion** is a change of drawing on twos (hits on their own clock: `Song.twos(t, at)`),
@@ -122,6 +143,9 @@ showing anything:
       strand lines inside the long mass, clipped to it so they move with it; one or two
       loose strands; a lock in front of the shoulder. The fringe's gaps show forehead and
       every lock ends in a point.
+- [ ] **Hands**: traced on a reference of the grip, whole arm behind them, nails where a
+      fingertip's back shows, their shadow on what they hold; approved on the hand check
+      sheet before any render (skill **hands**).
 - [ ] **Clothes are cloth**: one shade tone with a hard edge that follows the form, and the
       shadow of whatever lies on them (a collar, a bow, a lock of hair); every opening has
       its two edges (a placket), every button its holes; gathers where cloth is gathered,
@@ -180,6 +204,13 @@ showing anything:
   finer), and the glow's reach was measured down a 4:3 picture with its width as the
   height. Measure grain inside flat fills only, write lengths as fractions of the height,
   and re-measure the output with the same script as the reference.
+- 2026-12-06 · i-ran round 3 · «Apart from the arm being literally broken, that hand is
+  nowhere near well made»: the first hand was built (a palm typed by eye, fingers generated
+  from joints and widths, a thumb as a tube) on a forearm that came in from the side while
+  the upper arm hung straight down. The user answered with studies of that very grip. The
+  hand was then traced on one of them point by point and the arm given an elbow, and it
+  read at the first look. A hand is traced, never built; and the body under a measured head
+  is measured as well (it had a doll's shoulders and arms until it was checked in W).
 - 2026-12-06 · i-ran · A set built in parallel must give every view the film uses something
   to see: the close-up's view was a blank wall until asked for. Give the set agent each
   view's framing of the cast (head size, eye line, which way they face).
