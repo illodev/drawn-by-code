@@ -5,18 +5,21 @@
 // The drawings are clean vectors (flat cel colours, thin dark lines, a painted background). A frame of
 // the time was painted on cels, photographed on film under a rostrum camera and transferred to
 // standard-definition video; the copies that circulate today add a tape or a faded print to that.
-// What the chain does to the picture, in the order it happens, with the numbers measured on four
+// What the chain does to the picture, in the order it happens, with the numbers measured on three
 // reference stills (none of them is copied here; every length is a fraction of the frame's HEIGHT, so
-// the finish looks the same at any size and any aspect):
-//   - paint: a flat fill is never quite flat. Inside one cel fill luma wanders by 0.05–0.3 % of its
-//     value at scales over 0.01 H: faint, and fixed to the frame;
+// the finish looks the same at any size and any aspect; an output is compared with its reference at
+// the reference's own size, 564 to 750 lines):
+//   - paint: a flat fill is never quite flat. Inside one cel fill luma wanders by 0.2–0.3 % of its
+//     value at scales over 0.004 H: faint, and fixed to the frame;
 //   - film: the frame weaves a fraction of a pixel and its exposure flickers, new on every film frame
-//     (the drawing is held for two or three frames, each one is its own exposure); grain lives in luma
-//     (std 0.004–0.013 of full scale, a third to a fifth of that in each colour difference); bright
+//     (the drawing is held for two or three frames, each one is its own exposure); grain lives in
+//     luma. Measured INSIDE cel fills, paint by paint (a painted background has a texture of its own
+//     that is not grain): std 0.002–0.004 of full scale on the two video references, 0.013 on the
+//     print, half that in the print's darks; each colour difference has 0.002–0.003 of its own; bright
 //     areas bleed into what is next to them (halation, and the diffusion these shows were shot
-//     through): on the tape reference the dark side of a white edge is still lifted by 5 % of the step
-//     at 0.008 H and by 1 % at 0.03 H, further across than down, and close to the edge the bleed is
-//     red (R at 2–3 times G and B within 0.006 H);
+//     through): on the broadcast reference the dark side of a white edge is lifted by 1.5 % of the
+//     step at 0.004 H and by 0.5 % at 0.02 H; on the tape by 6 % at 0.008 H and 1 % at 0.03 H across
+//     (half as far down), with red at 2–3 times green within 0.008 H of the edge;
 //   - video: fewer lines than we draw. A luma edge takes 0.0012–0.0043 H to go from 10 to 90 %; a
 //     chroma edge 0.0065–0.012 H, as wide down as across (a 4:2:0 copy, not an analogue line); on the
 //     tape, red sits 0.0033 H to the right of green and blue 0.0037 H to its left, which is the red and
@@ -25,17 +28,20 @@
 //     that is the cast. Between them the three references agree: the same skin paint sits at the same
 //     place between each one's black and white (0.96, 0.84, 0.82), so the mid tones are left alone
 //     (saturation 1, cast 1) and a scene is painted in neutral colours: see grade() and paint().
+// The references show no dust, hair or scratch (searched in their flat fills: every outlier is a drawn
+// detail), so the finish adds none.
 //
 // How it is built. skate-toon's tv.js does all of this in one WebGL2 fragment pass with 35 texture
-// taps. The headless browser renders WebGL in software, where a bilinear tap costs 9–12 ms a frame at
-// 1440×1080 (tv.js: 370 ms a frame at that size) while the 2D canvas scales and blends a whole frame
-// in 0.5–7 ms. So the work is split by what it is:
-//   - optics (everything that moves light sideways: weave, softness, chroma, glow, fringe) is done on
-//     the 2D canvas, with reduced copies of the frame and a few blended draws;
-//   - emulsion and signal (everything that happens to a pixel on its own: paint mottle, exposure,
-//     the grade, grain) is one fragment pass with three texel fetches and no filtering.
-// Cost at 1440×1080 in the headless browser: 65–80 ms a frame (optics 20–30 ms; the frame going to
-// the GL context 5–6 ms, the pass 20–26 ms, the frame coming back 11–13 ms).
+// taps. The headless browser renders WebGL in software, where every tap is paid for on every pixel
+// (tv.js: 370 ms a frame at 1440×1080) while the 2D canvas scales and blends a whole frame in
+// 0.5–7 ms. So the work is split by what it is:
+//   - optics (what moves light sideways: weave, softness, fringe, and the blurred copies that soft
+//     colour and glow are made from) is done on the 2D canvas, on reduced copies of the frame;
+//   - emulsion and signal (what happens to a pixel on its own: paint mottle, the glow's lift,
+//     exposure, the grade, the colour taken from the softer copy, grain) is one fragment pass: three
+//     texel fetches and two filtered taps of small textures.
+// Cost at 1440×1080 in the headless browser: 65–75 ms a frame for 'broadcast', 55–70 for 'print',
+// 75–90 for 'tape' (about 40 ms of it is the pass with its upload and read-back).
 const CelFilm = (() => {
     const LUMA = [0.299, 0.587, 0.114];
     // The darkest paint of a scene (hair black). The grade puts it on the look's black point, and pure
@@ -46,14 +52,17 @@ const CelFilm = (() => {
     //   black, white  what INK and pure white become (the darkest and lightest 1 % of the reference)
     //   sat, cast     chroma gain, and a per-channel gamma of the mid tones (1 = straight line)
     //   soft          sigma of a luma edge, across and down (its 10–90 % width / 2.56)
-    //   chroma        sigma of a chroma edge
-    //   grain         std of luma grain in mid-tone fills; grainTone: how many times that in the darks
-    //                 and in the lights; grainSize: sigma of one grain, across and down;
-    //                 chromaGrain: std of each colour difference, chromaGrainSize: its sigma
+    //   chroma        sigma of a chroma edge, across and down
+    //   grain         std of luma grain in mid-tone fills, as the frame holds it at 1080 lines (a
+    //                 capture of 750 lines reads three quarters of it); grainTone: how many times that
+    //                 in the darks and in the lights; grainSize: sigma of one grain, across and down;
+    //                 grainCoarse: the share of a second grain 2.5 times as large
+    //   chromaGrain   std of the grain of each colour difference (Cb, Cr), chromaGrainTone: how many
+    //                 times that in the darks and in the lights, chromaGrainSize: its sigma
     //   paint         the mottle of a painted fill: std of its luma, as a share of its level
-    //   glow          how much of a neighbouring white a dark area takes at the wide bleed's reach
-    //                 (glowSize: its sigma across and down, glowTint: its colour); halo, haloSize,
-    //                 haloTint: the same for the tight red rim of the same bleed
+    //   glow          the wide veil of the bleed: the share of the difference a dark area takes from a
+    //                 white next to it (glowSize: its sigma across and down; glowTint: that share
+    //                 channel by channel); halo, haloSize, haloTint: the same for the tight rim
     //   fringe        how far red sits to the right and blue to the left of green
     //   weave, flicker  how far the frame wanders from one film frame to the next, and how much its
     //                 exposure does (neither can be measured on a still: a fraction of a pixel, half a
@@ -61,32 +70,40 @@ const CelFilm = (() => {
     const LOOKS = {
         // reference 3: a clean capture of a broadcast master. Sharp, bathed in pink (white is
         // #fee4dc and red clips: skin, pinks and whites all sit at R = 1), black a dark plum #210d12.
+        // Its bleed is a neutral veil and has no rim: the red it shows on the dark side of an edge
+        // (R up by 3 % of the step at 0.004 H, G down by 1 %, luma unmoved) is the soft colour of the
+        // skin or the pink next to it, which the chroma step makes.
         broadcast: {
             black: [0.128, 0.052, 0.069], white: [1.045, 0.893, 0.862], sat: 1, cast: [1, 1, 1],
-            soft: [0.00074, 0.00048], chroma: 0.0025,
-            grain: 0.0069, grainTone: [1.42, 0.87], grainSize: [0.0030, 0.0020], chromaGrain: 0.0033, chromaGrainSize: 0.0040,
+            soft: [0.00074, 0.00060], chroma: [0.0025, 0.0025],
+            grain: 0.0043, grainTone: [1.15, 0.90], grainSize: [0.0013, 0.00148], grainCoarse: 0.7,
+            chromaGrain: [0.0039, 0.0030], chromaGrainTone: [1.4, 0.85], chromaGrainSize: 0.0040,
             paint: 0.0010,
-            glow: 0.04, glowSize: [0.037, 0.037], glowTint: [1, 0.9, 0.9], halo: 0.06, haloSize: 0.004, haloTint: [1, 0.25, 0.2],
+            glow: 0.042, glowSize: [0.020, 0.020], glowTint: [1, 1, 1], halo: 0, haloSize: [0.004, 0.0052], haloTint: [1, 0, 0],
             fringe: [0, 0], weave: 0.00017, flicker: 0.005,
         },
         // reference 2: a tape, as the «vaporwave» copies show it. Soft, crushed blacks #070507, white a
-        // pink-grey #e8cccf, red and blue pulled apart, whites blooming further across than down.
+        // pink-grey #e8cccf, red and blue pulled apart, whites blooming further across than down, with
+        // a red rim. fringe is set a sixth wider than the shifts measured (0.00328, 0.00375): read
+        // back from the output at the reference's size, with the glow on, the shifts are then those.
         tape: {
             black: [0.027, 0.020, 0.029], white: [0.910, 0.800, 0.813], sat: 1, cast: [1, 1, 1],
-            soft: [0.00168, 0.00168], chroma: 0.0030,
-            grain: 0.0041, grainTone: [1.41, 0.90], grainSize: [0.0040, 0.0028], chromaGrain: 0.0030, chromaGrainSize: 0.0036,
+            soft: [0.0013, 0.00148], chroma: [0.0033, 0.0017],
+            grain: 0.0027, grainTone: [0.70, 0.92], grainSize: [0.0029, 0.0023], grainCoarse: 0,
+            chromaGrain: [0.0025, 0.0021], chromaGrainTone: [0.75, 1], chromaGrainSize: 0.0036,
             paint: 0.0010,
-            glow: 0.11, glowSize: [0.020, 0.011], glowTint: [1, 0.85, 0.9], halo: 0.22, haloSize: 0.006, haloTint: [1, 0.2, 0.25],
-            fringe: [0.00328, 0.00375], weave: 0.0004, flicker: 0.006,
+            glow: 0.21, glowSize: [0.020, 0.012], glowTint: [1, 1, 1], halo: 0.25, haloSize: [0.004, 0.0052], haloTint: [1, 0, 0],
+            fringe: [0.00385, 0.00415], weave: 0.0004, flicker: 0.006,
         },
         // reference 1: an aged print. Low contrast (black a green-grey #272a21, white a cream #daba9f),
         // heavy fine grain, no bleed to speak of, registration intact.
         print: {
             black: [0.155, 0.164, 0.129], white: [0.855, 0.728, 0.624], sat: 0.93, cast: [1, 1, 1],
-            soft: [0.00090, 0.00110], chroma: 0.0047,
-            grain: 0.0129, grainTone: [0.70, 1.07], grainSize: [0.0009, 0.0009], chromaGrain: 0.0025, chromaGrainSize: 0.0028,
+            soft: [0.00090, 0.00110], chroma: [0.0046, 0.0050],
+            grain: 0.0156, grainTone: [0.30, 0.90], grainSize: [0.00083, 0.00083], grainCoarse: 0.08,
+            chromaGrain: [0.0020, 0.0019], chromaGrainTone: [1, 1], chromaGrainSize: 0.0022,
             paint: 0.0020,
-            glow: 0, glowSize: [0.020, 0.011], glowTint: [1, 0.85, 0.9], halo: 0, haloSize: 0.006, haloTint: [1, 0.2, 0.25],
+            glow: 0, glowSize: [0.020, 0.011], glowTint: [1, 1, 1], halo: 0, haloSize: [0.0055, 0.0055], haloTint: [1, 0, 0],
             fringe: [0, 0], weave: 0.0004, flicker: 0.006,
         },
     };
@@ -107,44 +124,79 @@ const CelFilm = (() => {
     const VERT = `#version 300 es
 in vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
-    // One fragment pass, three texel fetches. CAST is compiled in only for a look that bends its mid
-    // tones: the software GL of the headless browser runs every line for every pixel.
+    // One fragment pass: three texel fetches, and one filtered tap each for a look with soft colour and
+    // for a look that glows. CAST, CHROMA and GLOW are compiled in only for a look that needs them:
+    // the software GL of the headless browser runs every line for every pixel.
     const FRAG = (defs) => `#version 300 es
 precision highp float; precision highp int;
 ${defs}
 uniform sampler2D uTex;    // the frame after the optics
+uniform sampler2D uChr;    // a softer, reduced copy of it: where the colour comes from
+uniform sampler2D uGlo;    // the glow: blurred, reduced copies of the frame, already weighted channel by channel
+uniform vec4 uGloA;        // rgb: the share of the glow each channel takes; a: the scale uGlo is stored at
 uniform sampler2D uMot;    // the paint mottle, at half size, fixed to the frame
 uniform sampler2D uTile;   // a 512 px tile of grain: luma in r, the two colour differences in g and b
 uniform int uTop;          // frame height - 1 (canvas rows run down, GL rows up)
 uniform ivec4 uAt;         // where the grain tile sits on this film frame (xy) and how it is mirrored (zw)
+uniform vec2 uPx;          // one frame pixel, in texture coordinates
 uniform float uAmt, uPaint, uExpo, uSat;
 uniform vec3 uInk, uInv, uBlack, uSpan, uCast;
-uniform vec4 uGrain;       // luma grain: std in the mid tones, times that in the darks, in the lights; chroma grain std
+uniform vec3 uGrain;       // luma grain: std in the mid tones, times that in the darks, in the lights
+uniform vec4 uChG;         // chroma grain: std of Cb and of Cr in the mid tones, times that in the darks, in the lights
 out vec4 outCol;
 const vec3 LUMA = vec3(0.299, 0.587, 0.114);
-void main() {
-    ivec2 p = ivec2(gl_FragCoord.xy);
-    p.y = uTop - p.y;
-    vec3 col = texelFetch(uTex, p, 0).rgb;
-    // paint: a slow mottle and a finer one, fixed to the frame (a fill wanders by 0.1–0.2 % of its own
-    // level); film: the exposure of this frame
-    col *= uExpo * (1.0 + (texelFetch(uMot, p >> 1, 0).r - 0.5) * uPaint);
-    // the grade: saturation, then INK to the black point and white to the white point, channel by
-    // channel (the two points are of different colours: that is the cast)
-    float Y = dot(col, LUMA);
-    vec3 n = clamp((Y + (col - Y) * uSat - uInk) * uInv, 0.0, 1.0);
+// the grade: saturation, then INK to the black point and white to the white point, channel by channel
+// (the two points are of different colours: that is the cast)
+vec3 grade(vec3 c) {
+    float Y = dot(c, LUMA);
+    vec3 n = clamp((Y + (c - Y) * uSat - uInk) * uInv, 0.0, 1.0);
 #ifdef CAST
     n = pow(n, uCast);
 #endif
-    col = mix(col, uBlack + uSpan * n, uAmt);
+    return mix(c, uBlack + uSpan * n, uAmt);
+}
+void main() {
+    ivec2 p = ivec2(gl_FragCoord.xy);
+    p.y = uTop - p.y;
+    // paint: a slow mottle and a finer one, fixed to the frame (a fill wanders by 0.1–0.2 % of its own
+    // level); film: the exposure of this frame
+    float m = uExpo * (1.0 + (texelFetch(uMot, p >> 1, 0).r - 0.5) * uPaint);
+    vec2 uv = (vec2(p) + 0.5) * uPx;
+    vec3 col = texelFetch(uTex, p, 0).rgb;
+#ifdef CHROMA
+    vec3 chr = texture(uChr, uv).rgb;
+#endif
+#ifdef GLOW
+    // film: halation and diffusion. Bright areas bleed into what is next to them. Where the blurred
+    // picture is brighter than the picture, the picture takes a share a of the difference:
+    // c + a·max(g − c, 0), so a white lifts the black next to it and is not dimmed by it. uGlo holds
+    // a·g, each channel with its own share and its own mix of blurs (on the tape red has a tight rim
+    // on top of the wide veil). Done here and not on the canvas because the lift is a level or two of
+    // 8 bits: in floats it has no steps, and the grain dithers it on the way out.
+    vec3 gv = texture(uGlo, uv).rgb * uGloA.a;
+    col += max(gv - uGloA.rgb * col, 0.0);
+#ifdef CHROMA
+    chr += max(gv - uGloA.rgb * chr, 0.0);
+#endif
+#endif
+    col = grade(col * m);
+#ifdef CHROMA
+    // video: colour carried with fewer lines than luma (a 4:2:0 copy). The picture keeps its own luma
+    // and takes the two colour differences of the softer copy; what leaves the gamut is clipped channel
+    // by channel at the end, as a decoder does (a pink bleeds into the white next to it even though
+    // its red has nowhere to go)
+    chr = grade(chr * m);
+    col = chr + (dot(col, LUMA) - dot(chr, LUMA));
+#endif
     // grain, new on every film frame: the tile holds noise of unit strength already blurred to the
     // size of a grain; it lands somewhere else, mirrored or not, on every frame. In luma it follows the
-    // tone (stronger in the darks on the two video references, weaker on the print); the two colour
-    // differences get a coarser, fainter one, and go back to RGB with luma untouched
+    // tone (on the print it halves in the darks); the two colour differences get a coarser, fainter
+    // one, added after the colour was softened (on the references it is finer than a colour edge), and
+    // go back to RGB with luma untouched
     vec3 gr = texelFetch(uTile, ((p ^ uAt.zw) + uAt.xy) & 511, 0).rgb * 7.96875 - 4.0;
-    float yv = dot(col, LUMA);
-    col += gr.r * uGrain.x * mix(uGrain.y, 1.0, smoothstep(0.08, 0.42, yv)) * mix(1.0, uGrain.z, smoothstep(0.50, 0.82, yv));
-    vec2 cg = gr.gb * uGrain.w;
+    float yv = dot(col, LUMA), td = smoothstep(0.08, 0.42, yv), tl = smoothstep(0.50, 0.82, yv);
+    col += gr.r * uGrain.x * mix(uGrain.y, 1.0, td) * mix(1.0, uGrain.z, tl);
+    vec2 cg = gr.gb * uChG.xy * (mix(uChG.z, 1.0, td) * mix(1.0, uChG.w, tl));
     col += vec3(cg.y * 1.4025, -0.3443 * cg.x - 0.7144 * cg.y, cg.x * 1.7730);
     outCol = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
@@ -162,6 +214,8 @@ void main() {
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
         gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
         st.tex = texture(gl, 0);
+        st.chr = texture(gl, 3, gl.LINEAR);
+        st.glo = texture(gl, 4, gl.LINEAR);
         // the paint mottle of this frame size
         const m = mottle(W, H);
         st.motStd = m.std;
@@ -170,11 +224,11 @@ void main() {
         gl.viewport(0, 0, W, H);
         return st;
     }
-    function texture(gl, unit) {
+    function texture(gl, unit, filter = gl.NEAREST) {
         const tex = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, filter], [gl.TEXTURE_MAG_FILTER, filter], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
         return tex;
     }
     function progFor(s, key) {
@@ -189,12 +243,12 @@ void main() {
         };
         const pr = gl.createProgram();
         gl.attachShader(pr, sh(gl.VERTEX_SHADER, VERT));
-        gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG(key ? '#define ' + key : '')));
+        gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FRAG(key.split(' ').filter(Boolean).map((d) => '#define ' + d).join('\n'))));
         gl.bindAttribLocation(pr, 0, 'aPos');
         gl.linkProgram(pr);
         if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('CelFilm link: ' + gl.getProgramInfoLog(pr));
         const u = {};
-        for (const n of ['uTex', 'uMot', 'uTile', 'uTop', 'uAt', 'uAmt', 'uPaint', 'uExpo', 'uSat', 'uInk', 'uInv', 'uBlack', 'uSpan', 'uCast', 'uGrain']) u[n] = gl.getUniformLocation(pr, n);
+        for (const n of ['uTex', 'uChr', 'uGlo', 'uGloA', 'uPx', 'uChG', 'uMot', 'uTile', 'uTop', 'uAt', 'uAmt', 'uPaint', 'uExpo', 'uSat', 'uInk', 'uInv', 'uBlack', 'uSpan', 'uCast', 'uGrain']) u[n] = gl.getUniformLocation(pr, n);
         return (s.progs[key] = { pr, u });
     }
 
@@ -224,7 +278,9 @@ void main() {
 
     // The grain tile of a look at this frame size: white noise from the integer hash, blurred to the
     // size of a grain (a tile that wraps), brought to unit strength; luma grain in r, the two colour
-    // differences in g and b. Made once per look and size.
+    // differences in g and b. Luma grain is a fine noise plus a share of one 2.5 times as coarse: on
+    // the references its autocorrelation falls slower than one gaussian's (0.7, 0.45, 0.25 at 1, 2 and
+    // 3 pixels of a 750-line frame). Made once per look and size.
     function noise(N, sx, sy, seed) {
         let a = new Float32Array(N * N), b = new Float32Array(N * N);
         for (let i = 0; i < a.length; i++) a[i] = h01(seed, i) + h01(seed + 50, i) - 1;
@@ -248,13 +304,20 @@ void main() {
         for (let i = 0; i < a.length; i++) a[i] = (a[i] - m) * k;
         return a;
     }
+    function grainNoise(N, sx, sy, coarse, seed) {
+        const a = noise(N, sx, sy, seed);
+        if (!(coarse > 0)) return a;
+        const b = noise(N, sx * 2.5, sy * 2.5, seed + 5), k = 1 / Math.hypot(1 - coarse, coarse);
+        for (let i = 0; i < a.length; i++) a[i] = ((1 - coarse) * a[i] + coarse * b[i]) * k;
+        return a;
+    }
     function tileFor(s, L) {
         const gl = s.gl, H = s.H;
-        const sig = [L.grainSize[0] * H, L.grainSize[1] * H, L.chromaGrainSize * H], key = sig.map((v) => v.toFixed(2)).join();
+        const sig = [L.grainSize[0] * H, L.grainSize[1] * H, L.chromaGrainSize * H], co = L.grainCoarse ?? 0, key = [...sig, co].map((v) => v.toFixed(2)).join();
         if (!s.tiles[key]) {
             const N = 512, data = new Uint8Array(N * N * 4).fill(255);
-            [[sig[0], sig[1], 11], [sig[2], sig[2], 22], [sig[2], sig[2], 33]].forEach(([sx, sy, seed], ch) => {
-                const f = noise(N, sx, sy, seed);
+            [[sig[0], sig[1], co, 11], [sig[2], sig[2], 0, 22], [sig[2], sig[2], 0, 33]].forEach(([sx, sy, c, seed], ch) => {
+                const f = grainNoise(N, sx, sy, c, seed);
                 for (let i = 0; i < f.length; i++) data[i * 4 + ch] = Math.min(255, Math.max(0, Math.round(128 + f[i] * 32)));
             });
             s.tiles[key] = texture(gl, 2);
@@ -276,6 +339,7 @@ void main() {
         while (f < max && du(f * 2) <= share * v) f *= 2;
         return f;
     };
+    const pair = (v) => (Array.isArray(v) ? v : [v, v]);
     function layer(s, name, w, h) {
         let c = s.layers[name];
         if (!c || c.width !== w || c.height !== h) {
@@ -305,13 +369,15 @@ void main() {
         }
         return out.sort((a, b) => Math.abs(a[0]) - Math.abs(b[0]));
     }
-    // dst = src blurred along one axis by a list of taps: the centre tap copied, the others blended
-    // over it one by one, each with the share of the running total that is its own
-    function pass(dst, src, tp, down) {
+    // dst = src blurred along one axis by a list of taps: the centre tap first, the others blended over
+    // it one by one, each with the share of the running total that is its own. `solid` says src has no
+    // transparent pixel (it is one of our own layers): it can then be drawn over whatever dst holds,
+    // which the canvas does four times faster than replacing it ('copy'), to the same pixels.
+    function pass(dst, src, tp, down, solid) {
         const g = dst.g;
         let acc = 0;
         g.globalAlpha = 1;
-        g.globalCompositeOperation = 'copy';
+        g.globalCompositeOperation = solid ? 'source-over' : 'copy';
         g.drawImage(src, 0, 0);
         g.globalCompositeOperation = 'source-over';
         for (const [k, w] of tp) {
@@ -324,10 +390,10 @@ void main() {
         g.globalAlpha = 1;
     }
     // src blurred by a variance of (vx, vy) px², shifted by (mx, my) px, in a canvas of its own
-    function blur(s, name, src, vx, vy, mx = 0, my = 0) {
+    function blur(s, name, src, vx, vy, mx, my, solid) {
         const a = layer(s, name + 'a', src.width, src.height), b = layer(s, name + 'b', src.width, src.height);
-        pass(a, src, taps(vx, mx), false);
-        pass(b, a, taps(vy, my), true);
+        pass(a, src, taps(vx, mx), false, solid);
+        pass(b, a, taps(vy, my), true, true);
         return b;
     }
     const fill = (c, op, color, alpha = 1) => {
@@ -343,100 +409,120 @@ void main() {
         c.g.drawImage(img, 0, 0, c.width, c.height);
         c.g.globalAlpha = 1;
     };
-
-    function optics(s, src, L, fr, k) {
-        const { W, H } = s;
-        // reduced copies of the frame, each half the one before (a 2×2 box), made when first asked for
+    // Reduced and blurred copies of one picture (`solid`: it has no transparent pixel).
+    function reducer(s, tag, src, solid) {
+        // each level half the one before (a 2×2 box), made when first asked for
         const pyr = [src];
         const level = (i) => {
             while (pyr.length <= i) {
-                const p = pyr[pyr.length - 1], c = layer(s, 'p' + pyr.length, Math.max(1, (p.width + 1) >> 1), Math.max(1, (p.height + 1) >> 1));
-                draw(c, 'copy', p);
+                const p = pyr[pyr.length - 1], c = layer(s, tag + pyr.length, Math.max(1, (p.width + 1) >> 1), Math.max(1, (p.height + 1) >> 1));
+                draw(c, p !== src || solid ? 'source-over' : 'copy', p);
                 pyr.push(c);
             }
             return pyr[i];
         };
-        // the frame reduced fx times across and fy times down
+        // the picture reduced fx times across and fy times down
         const grid = (fx, fy) => {
             let c = level(Math.log2(Math.min(fx, fy))), f = Math.min(fx, fy);
             for (; f < Math.max(fx, fy); f *= 2) {
-                const n = layer(s, `g${fx}x${fy}_${f}`, fx > fy ? Math.max(1, (c.width + 1) >> 1) : c.width, fx > fy ? c.height : Math.max(1, (c.height + 1) >> 1));
-                draw(n, 'copy', c);
+                const n = layer(s, `${tag}${fx}x${fy}_${f}`, fx > fy ? Math.max(1, (c.width + 1) >> 1) : c.width, fx > fy ? c.height : Math.max(1, (c.height + 1) >> 1));
+                draw(n, c !== src || solid ? 'source-over' : 'copy', c);
                 c = n;
             }
             return c;
         };
-        // a blurred copy of the frame with sigmas (sx, sy) px: reduced as far as `share` allows, the
-        // rest of the blur done there with a few taps. Returns a small canvas.
+        // a blurred copy with sigmas (sx, sy) px: reduced as far as `share` allows (the reduction's own
+        // blur is that share of the variance at most; the rest is done there with a few taps, so the
+        // result does not depend on where an edge falls on the reduced grid). Returns a small canvas.
         const soft = (name, sx, sy, share) => {
-            const vx = sx * sx, vy = sy * sy, fx = factor(vx, share, W / 8), fy = factor(vy, share, H / 8);
-            return blur(s, name, grid(fx, fy), (vx - du(fx)) / (fx * fx), (vy - du(fy)) / (fy * fy));
+            const vx = sx * sx, vy = sy * sy, fx = factor(vx, share, src.width / 8), fy = factor(vy, share, src.height / 8), c = grid(fx, fy);
+            return blur(s, tag + name, c, (vx - du(fx)) / (fx * fx), (vy - du(fy)) / (fy * fy), 0, 0, c !== src || solid);
         };
+        return { grid, soft };
+    }
+
+    // Red a little to the right (dr px) and blue a little to the left (db px, negative) of green, in
+    // place: the picture is split into its three primaries and put back together.
+    function fringe(s, c, dr, db, tag) {
+        const r = layer(s, tag + 'r', c.width, c.height), b = layer(s, tag + 'b', c.width, c.height);
+        draw(r, 'source-over', c);
+        fill(r, 'multiply', '#ff0000');
+        draw(b, 'source-over', c);
+        fill(b, 'multiply', '#0000ff');
+        fill(c, 'multiply', '#00ff00');
+        c.g.globalCompositeOperation = 'lighter';
+        for (const [q, d] of [[r, dr], [b, db]]) {
+            c.g.drawImage(q, d, 0);
+            // the strip the shifted copy leaves bare takes the copy's own edge
+            if (d > 0) c.g.drawImage(q, 0, 0, 1, q.height, 0, 0, d, q.height);
+            else c.g.drawImage(q, q.width - 1, 0, 1, q.height, q.width + d, 0, -d, q.height);
+        }
+    }
+
+    // Returns the frame after the optics (pic), for a look with soft colour the softer reduced copy of
+    // it the colour is taken from (chr), and for a look that glows the glow (glo) with each channel's
+    // share and the scale it is stored at (gloA).
+    function optics(s, src, L, fr, k) {
+        const { W, H } = s, R = reducer(s, 'p', src, false);
 
         // film: gate weave. The whole frame a fraction of a pixel off, new on every exposure.
         const wv = (L.weave ?? 0) * H * k.amount;
         const wx = (h01(fr, 3) * 2 - 1) * wv, wy = (h01(fr, 9) * 2 - 1) * wv;
         // film and video: soft focus and the few lines of the video, as one blur of luma. Sharp looks
         // are blurred at full size with three to five taps an axis, which also carry the weave; a soft
-        // one (the tape: sigma 1.8 px of 1080) is reduced first, on the axis that allows it, and
-        // everything below happens on the reduced picture, scaled back up once at the end.
+        // one (the tape: sigma 1.8 px of 1080) is reduced first, and everything below happens on the
+        // reduced picture, scaled back up once at the end.
         const vx = Math.max((L.soft[0] * k.soft * H) ** 2 - AA2, 0), vy = Math.max((L.soft[1] * k.soft * H) ** 2 - AA2, 0);
-        const fx = factor(vx, 0.75, 4), fy = factor(vy, 0.75, 4);
-        const work = blur(s, 'w', grid(fx, fy), (vx - du(fx)) / (fx * fx), (vy - du(fy)) / (fy * fy), fx === 1 ? wx : 0, fy === 1 ? wy : 0);
+        const fx = factor(vx, 0.5, 4), fy = factor(vy, 0.5, 4), g0 = R.grid(fx, fy);
+        const work = blur(s, 'w', g0, (vx - du(fx)) / (fx * fx), (vy - du(fy)) / (fy * fy), fx === 1 ? wx : 0, fy === 1 ? wy : 0, g0 !== src);
 
-        // film: halation and diffusion. Two blurred copies of the frame, a wide one (wider across than
-        // down) and a tight red one, added up in the proportion of their strengths; where that is
-        // brighter than the picture, the picture takes that share of the difference ('lighten' at an
-        // alpha: c + A·max(g − c, 0)), so a white lifts a black next to it twice as much as a mid tone
-        // (measured on the tape: 2–4 times).
-        const Aw = L.glow * k.glow, Ah = (L.halo ?? 0) * k.glow, A = Aw + Ah;
-        if (A > 0.002) {
-            let g = null;
-            if (Ah > 0.001) {
-                g = soft('h', L.haloSize * H, L.haloSize * H, 0.5);
-                fill(g, 'multiply', css((L.haloTint ?? [1, 0.25, 0.2]).map((v) => (v * Ah) / A)));
+        // video: red and blue out of register: red goes back a little to the right and blue a little to
+        // the left of green
+        const sr = L.fringe[0] * k.fringe * H, sb = -L.fringe[1] * k.fringe * H, split = Math.abs(sr) + Math.abs(sb) > 0.02;
+        if (split) fringe(s, work, sr / fx, sb / fx, 'f');
+
+        // film: halation and diffusion, prepared here and added by the shader. A wide veil (wider across
+        // than down on the tape) and, tight against the edge, a rim that only some channels have (red,
+        // on the tape): two blurred, reduced copies of the frame, each weighted channel by channel with
+        // its share, summed into one small picture. It goes out of register like the frame does.
+        const Aw = (L.glow ?? 0) * k.glow, Ah = (L.halo ?? 0) * k.glow, tw = L.glowTint ?? [1, 1, 1], th = L.haloTint ?? [1, 0, 0];
+        const gloA = [0, 1, 2].map((i) => Aw * tw[i] + Ah * th[i]), gloS = Math.max(...gloA);
+        let glo = null;
+        if (gloS > 0.002) {
+            const hs = pair(L.haloSize ?? 0.0055);
+            const wide = Aw > 0.001 ? R.soft('g', L.glowSize[0] * H, L.glowSize[1] * H, 0.5) : null;
+            const halo = Ah > 0.001 ? R.soft('h', hs[0] * H, hs[1] * H, 0.3) : null;
+            const top = halo ?? wide;
+            glo = layer(s, 'glo', top.width, top.height);
+            draw(glo, 'source-over', top);
+            fill(glo, 'multiply', css((halo ? th.map((v) => v * Ah) : tw.map((v) => v * Aw)).map((v) => v / gloS)));
+            if (halo && wide) {
+                const t = layer(s, 'glw', wide.width, wide.height);
+                draw(t, 'source-over', wide);
+                fill(t, 'multiply', css(tw.map((v) => (v * Aw) / gloS)));
+                draw(glo, 'lighter', t);
             }
-            if (Aw > 0.001) {
-                const w = soft('g', L.glowSize[0] * H, L.glowSize[1] * H, 0.5);
-                fill(w, 'multiply', css(L.glowTint.map((v) => (v * Aw) / A)));
-                if (g) draw(g, 'lighter', w);
-                else g = w;
-            }
-            draw(work, 'lighten', g, Math.min(1, A));
+            if (split) fringe(s, glo, (sr * glo.width) / W, (sb * glo.width) / W, 'gf');
         }
 
-        // video: colour carried with fewer lines than luma. A softer copy of the frame gives its hue
-        // and saturation to the picture, which keeps its own luma (the 'color' blend). Coming after the
-        // glow, it keeps the glow's lift and leaves its tint behind.
-        const sc = L.chroma * k.soft * H, vc = sc * sc - AA2;
-        if (vc > 1.3 * Math.max(vx, vy) + 0.3) draw(work, 'color', soft('c', Math.sqrt(vc), Math.sqrt(vc), 0.8));
-
-        // video: red and blue out of register. The picture is split into its three primaries; red goes
-        // back a little to the right and blue a little to the left of green.
-        const sr = (L.fringe[0] * k.fringe * H) / fx, sb = (-L.fringe[1] * k.fringe * H) / fx;
-        if (Math.abs(sr) + Math.abs(sb) > 0.02) {
-            const r = layer(s, 'fr', work.width, work.height), b = layer(s, 'fb', work.width, work.height);
-            draw(r, 'copy', work);
-            fill(r, 'multiply', '#ff0000');
-            draw(b, 'copy', work);
-            fill(b, 'multiply', '#0000ff');
-            fill(work, 'multiply', '#00ff00');
-            work.g.globalCompositeOperation = 'lighter';
-            for (const [c, d] of [[r, sr], [b, sb]]) {
-                work.g.drawImage(c, d, 0);
-                // the strip the shifted copy leaves bare takes the copy's own edge
-                if (d > 0) work.g.drawImage(c, 0, 0, 1, c.height, 0, 0, d, c.height);
-                else work.g.drawImage(c, c.width - 1, 0, 1, c.height, c.width + d, 0, -d, c.height);
-            }
+        let pic = work;
+        if (fx > 1 || fy > 1) {
+            // back to full size; a reduced axis takes its weave here, as an offset of the scaling (the
+            // picture is drawn a hair larger so that no edge is left bare)
+            const px = fx > 1 ? Math.ceil(wv) + 1 : 0, py = fy > 1 ? Math.ceil(wv) + 1 : 0;
+            pic = layer(s, 'out', W, H);
+            pic.g.globalCompositeOperation = 'source-over';
+            pic.g.drawImage(work, (fx > 1 ? wx : 0) - px, (fy > 1 ? wy : 0) - py, W + 2 * px, H + 2 * py);
         }
 
-        if (fx === 1 && fy === 1) return work;
-        // back to full size; a reduced axis takes its weave here, as an offset of the scaling (the
-        // picture is drawn a hair larger so that no edge is left bare)
-        const out = layer(s, 'out', W, H), px = fx > 1 ? Math.ceil(wv) + 1 : 0, py = fy > 1 ? Math.ceil(wv) + 1 : 0;
-        out.g.globalCompositeOperation = 'copy';
-        out.g.drawImage(work, (fx > 1 ? wx : 0) - px, (fy > 1 ? wy : 0) - py, W + 2 * px, H + 2 * py);
-        return out;
+        // video: colour carried with fewer lines than luma. A softer copy of the finished picture, kept
+        // small: the shader takes the two colour differences from it (after the grade: a cast turns a
+        // grey edge into a colour edge, and that one is soft too). Its blur is what a colour edge has
+        // on top of a luma edge.
+        const sc = pair(L.chroma ?? 0).map((v) => v * k.soft * H);
+        const vcx = sc[0] ** 2 - Math.max((L.soft[0] * k.soft * H) ** 2, AA2), vcy = sc[1] ** 2 - Math.max((L.soft[1] * k.soft * H) ** 2, AA2);
+        const chr = Math.max(vcx, vcy) > 0.3 ? reducer(s, 'q', pic, true).soft('c', Math.sqrt(Math.max(vcx, 0.01)), Math.sqrt(Math.max(vcy, 0.01)), 0.5) : null;
+        return { pic, chr, glo, gloA: [...gloA, gloS] };
     }
 
     /**
@@ -448,7 +534,7 @@ void main() {
      *   soft    how few lines the video has: the softness of luma and chroma edges
      *   grain   film grain
      *   paint   the mottle of painted fills
-     *   glow    halation: whites bleeding into what is next to them
+     *   glow    halation: whites bleeding into what is next to them, and the red rim of that bleed
      *   fringe  red and blue pulled apart sideways (nothing on a look that has none)
      */
     function post(ctx, t, env, o = {}) {
@@ -457,25 +543,38 @@ void main() {
         const L = lookOf(o.look), gl = s.gl;
         const amount = o.amount ?? 1, grain = o.grain ?? 1;
         const fr = Math.floor(t * 24 + 1e-4);      // film frames: 24 a second whatever the scene's rate
-        const pic = optics(s, ctx.canvas, L, fr, { amount, soft: o.soft ?? 1, glow: o.glow ?? 1, fringe: o.fringe ?? 1 });
+        const { pic, chr, glo, gloA } = optics(s, ctx.canvas, L, fr, { amount, soft: o.soft ?? 1, glow: o.glow ?? 1, fringe: o.fringe ?? 1 });
 
-        const hasCast = L.cast.some((v) => v !== 1);
-        const { pr, u } = progFor(s, hasCast ? 'CAST' : '');
+        const { pr, u } = progFor(s, (L.cast.some((v) => v !== 1) ? 'CAST ' : '') + (chr ? 'CHROMA ' : '') + (glo ? 'GLOW' : ''));
         gl.useProgram(pr);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        if (chr) {
+            gl.activeTexture(gl.TEXTURE3);
+            gl.bindTexture(gl.TEXTURE_2D, s.chr);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, chr);
+        }
+        if (glo) {
+            gl.activeTexture(gl.TEXTURE4);
+            gl.bindTexture(gl.TEXTURE_2D, s.glo);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, glo);
+        }
         gl.activeTexture(gl.TEXTURE2);
         gl.bindTexture(gl.TEXTURE_2D, tileFor(s, L));
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, s.mot);
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, s.tex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic);
-        const ink = rgb(L.ink ?? INK);
+        const ink = rgb(L.ink ?? INK), cg = pair(L.chromaGrain ?? 0), cgt = L.chromaGrainTone ?? [1, 1];
         gl.uniform1i(u.uTex, 0);
         gl.uniform1i(u.uMot, 1);
         gl.uniform1i(u.uTile, 2);
+        gl.uniform1i(u.uChr, 3);
+        gl.uniform1i(u.uGlo, 4);
+        gl.uniform4fv(u.uGloA, gloA);
+        gl.uniform2f(u.uPx, 1 / W, 1 / H);
         gl.uniform1i(u.uTop, H - 1);
         gl.uniform4i(u.uAt, Math.floor(h01(fr, 21) * 512), Math.floor(h01(fr, 22) * 512), h01(fr, 23) < 0.5 ? 0 : 511, h01(fr, 24) < 0.5 ? 0 : 511);
         gl.uniform1f(u.uAmt, amount);
@@ -487,7 +586,8 @@ void main() {
         gl.uniform3fv(u.uBlack, L.black);
         gl.uniform3fv(u.uSpan, L.white.map((v, i) => v - L.black[i]));
         gl.uniform3fv(u.uCast, L.cast.map((v) => 1 / v));
-        gl.uniform4f(u.uGrain, L.grain * grain, L.grainTone[0], L.grainTone[1], L.chromaGrain * grain);
+        gl.uniform3f(u.uGrain, L.grain * grain, L.grainTone[0], L.grainTone[1]);
+        gl.uniform4f(u.uChG, cg[0] * grain, cg[1] * grain, cgt[0], cgt[1]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         ctx.save();
         ctx.setTransform(1, 0, 0, 1, 0, 0);

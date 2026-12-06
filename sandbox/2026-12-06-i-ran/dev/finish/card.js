@@ -37,7 +37,7 @@ const FinishCard = (() => {
     // where things are, in the logical 1440×1080 frame (measuring scripts crop by these)
     const BOX = {
         dark: [60, 120, 430, 320],        // near-black panel
-        whiteIn: [185, 205, 180, 150],    // pure white inside it (glow, edges)
+        whiteIn: [185, 150, 180, 120],    // pure white inside it (glow, edges): 170 units of ink below it
         white: [530, 130, 230, 190],      // pure white patch
         night: [530, 345, 230, 85],       // a dark blue panel for sparkles
         lines: [800, 130, 580, 300],      // lines on skin
@@ -150,12 +150,28 @@ const FinishCard = (() => {
 
     function still(b, W, H) {
         sky(b, W, H);
-        // near-black panel with pure white inside, and a pure white patch
-        b.fillStyle = PAL.ink;
-        b.fillRect(...BOX.dark);
-        b.fillStyle = PAL.white;
-        b.fillRect(...BOX.whiteIn);
-        b.fillRect(...BOX.white);
+        // near-black panel with pure white inside, and a pure white patch: each turned a hair off the
+        // pixel grid (as the patches are), so that their edges are antialiased the way a drawing's are
+        // and cross the pixel rows at every phase (an edge that sits on a pixel boundary measures
+        // sharper than any edge of a drawing)
+        const turned = ([x, y, w, h], a, paint) => {
+            b.save();
+            b.translate(x + w / 2, y + h / 2);
+            b.rotate(a);
+            b.translate(-x - w / 2, -y - h / 2);
+            paint();
+            b.restore();
+        };
+        turned(BOX.dark, -0.03, () => {
+            b.fillStyle = PAL.ink;
+            b.fillRect(...BOX.dark);
+            b.fillStyle = PAL.white;
+            b.fillRect(...BOX.whiteIn);
+        });
+        turned(BOX.white, 0.03, () => {
+            b.fillStyle = PAL.white;
+            b.fillRect(...BOX.white);
+        });
         b.fillStyle = '#232a52';
         b.fillRect(...BOX.night);
         lines(b, BOX.lines, PAL.skin);

@@ -33,10 +33,14 @@ Three kits, loaded in this order from a scene's `uses`:
   and digits, as strokes).
 - `styles/cel-anime/film.js` → `CelFilm`: the finish, from the scene's `post`:
   `CelFilm.post(ctx, t, env, { look: 'broadcast' | 'tape' | 'print', amount, soft, grain,
-  paint, glow, fringe })` (the options multiply the look's measured values; 0 is off). The
-  optics (softness, chroma, glow, fringe) are 2D-canvas draws on reduced copies of the frame
-  and the rest (mottle, exposure, grade, grain) is one fragment pass, because the headless
-  browser's WebGL is software: about 80 ms a frame at 1440 × 1080. Needs WebGL2.
+  paint, glow, fringe })` (the options multiply the look's measured values; 0 is off, and 1
+  is the reference: leave them at 1 unless a shot asks for something else). Softness and
+  fringe are 2D-canvas draws on reduced copies of the frame; the colour is taken from a
+  softer copy than the luma (a video's chroma is several times softer than its picture),
+  and mottle, exposure, grade, glow and grain are one fragment pass, because the headless
+  browser's WebGL is software: about 70 ms a frame at 1440 × 1080. Needs WebGL2. Every
+  number of a look is within 15 % of its reference (`dev/finish/` in the reference
+  experiment holds the test card; what is still outside is listed in the file's header).
   `CelFilm.sparkle(g, x, y, size, t, o)` is the cross-filter star, drawn in the scene.
   `CelFilm.grade(colour, look)` says where a paint lands after the finish and
   `CelFilm.paint(target, look)` gives the paint for a colour sampled from a capture.
@@ -170,6 +174,12 @@ showing anything:
   from under the ear was a stick (a lock is as wide as the ear, an S, a tip cut in two),
   wedges of shade with their tip on the fringe's notches were arrowheads. Every added
   detail gets its own crop and the question «what is this?».
+- 2026-12-06 · i-ran round 2 · Two measurements of the finish were wrong for a whole round
+  and both made it look cheaper: grain measured over painted backgrounds counted their
+  brushwork as noise (inside flat cel fills the reference's grain was 0.6× that, and
+  finer), and the glow's reach was measured down a 4:3 picture with its width as the
+  height. Measure grain inside flat fills only, write lengths as fractions of the height,
+  and re-measure the output with the same script as the reference.
 - 2026-12-06 · i-ran · A set built in parallel must give every view the film uses something
   to see: the close-up's view was a blank wall until asked for. Give the set agent each
   view's framing of the cast (head size, eye line, which way they face).

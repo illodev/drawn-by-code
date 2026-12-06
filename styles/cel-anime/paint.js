@@ -678,9 +678,12 @@ const CelPaint = (() => {
     // little painting. The amount of drawing follows its size on screen (F.hpx): a body and
     // a label block when tiny; shade, highlight, cap and stripes when small; lettering and
     // fine marks when large.
-    //   spec: { kind, body, label, accent, ink, design (0…), text (kana), pic, cap, lit }
+    //   spec: { kind, body, label, accent, ink, design (0…), text (kana), pic, cap, lit,
+    //           turn (degrees a round label is turned from the front), flash (false: no
+    //           price flash on it) }
     //   kinds: 'box' 'bag' 'cup' 'bowl' 'can' 'bottle' 'carton' 'tray' 'hang' 'mag' 'slab' 'news'
     //   spec.lit: { side: 0.78, top: 1.1, key: 'left' | 'right' } how the faces take the light
+    const COVER = ['ハル', 'ユメ', 'タビ', 'コイ', 'ナツ', 'マチ', 'ウタ', 'ホシ', 'アキ', 'フユ'];   // what a cover promises
     function item(g, F, sp, seed) {
         const s = seedOf(seed), R = rng(s), px = F.hpx, big = px >= 58, rich = px >= 78, huge = px >= 105, tiny = px < 24;
         const body = C(sp.body), label = C(sp.label ?? '#e9e2cf'), accent = C(sp.accent ?? '#c4473a'), ink = C(sp.ink ?? '#2b2a33');
@@ -748,7 +751,8 @@ const CelPaint = (() => {
             letter(g, digits, { o: a, u: [b[0] - a[0], b[1] - a[1]], v: [c2[0] - a[0], c2[1] - a[1]] }, { col: inkc, w: clamp(Math.hypot(c2[0] - a[0], c2[1] - a[1]) * 0.14, 0.6, 3), seed: s + 7 });
         };
         const num2 = () => String(10 + Math.floor(h1(s, 93) * 9) * 10);
-        // a little picture: 0 a face, 1 a robot, 2 a round sweet, 3 a star, 4 a wave
+        // a little picture: 0 a face, 1 a robot, 2 a round sweet, 3 a star, 4 a wave,
+        // 5 a figure in a dress, 6 roofs under a moon, 7 a flower
         const pic = (cu, cv, ru, rv, kind, w = 0) => {
             const e = (du, dv, su, sv, n = 12) => oval(0, 0, 1, 1, n).map(([x, y]) => p(cu + du * ru + x * su * ru, cv + dv * rv + y * sv * rv, w));
             if (kind === 0) {
@@ -792,6 +796,46 @@ const CelPaint = (() => {
                 }
                 fill(pts, accent, 1, 0);
                 if (rich) fill(e(-0.15, 0.15, 0.2, 0.2, 6), tone(accent, 0.2), 0.9, 0);
+            } else if (kind === 5) {
+                // a figure in a dress, cut at the knee, a hand on her hip
+                const dress = C(sp.dress ?? accent), hair = tone(sp.hair ?? '#3a2a32', 0, 0), at = (pts) => pts.map(([x, y]) => p(cu + x * ru, cv + y * rv, w));
+                fill(e(0, 0.72, 0.34, 0.3), hair, 1, 0);
+                fill(at([[-0.36, 0.22], [0.32, 0.22], [0.66, -1.0], [-0.62, -1.0]]), dress, 1, wa * 0.5);
+                fill(at([[-0.4, 0.5], [0.38, 0.5], [0.3, 0.2], [-0.34, 0.2]]), tone(dress, 0.07), 1, 0);
+                fill(e(0.02, 0.7, 0.2, 0.2), '#f0c9a4', 1, 0);
+                fill(at([[-0.3, 0.88], [0.3, 0.92], [0.34, 0.66], [0.14, 0.84], [-0.26, 0.64]]), hair, 1, 0);
+                if (!tiny) {
+                    stroke(g, at([[-0.38, 0.46], [-0.56, 0.12], [-0.6, -0.24]]), Math.max(1, px * ru * 0.2), '#f0c9a4', { seed: s + 21 });
+                    stroke(g, at([[0.36, 0.46], [0.62, 0.14], [0.3, 0.14]]), Math.max(1, px * ru * 0.2), '#f0c9a4', { seed: s + 22 });
+                    if (rich) {
+                        line(p(cu - 0.34 * ru, cv + 0.2 * rv, w), p(cu + 0.3 * ru, cv + 0.2 * rv, w), tone(dress, -0.12), lw * 0.9, 0.9);
+                        fill(at([[0.12, 0.2], [0.32, 0.22], [0.66, -1.0], [0.34, -1.0]]), mul(dress, 0.8), 0.8, 0);
+                        fill(e(-0.06, 0.7, 0.03, 0.035, 5), ink, 1, 0);
+                        fill(e(0.1, 0.7, 0.03, 0.035, 5), ink, 1, 0);
+                        line(p(cu - 0.5 * ru, cv - 0.98 * rv, w), p(cu + 0.56 * ru, cv - 0.98 * rv, w), tone(dress, 0.16), lw * 0.7, 0.8);
+                    }
+                }
+            } else if (kind === 6) {
+                // roofs against a sky, a moon, a few lit windows
+                const at = (pts) => pts.map(([x, y]) => p(cu + x * ru, cv + y * rv, w)), dk = mul(accent, 0.62);
+                fill(at([[-1, -1], [1, -1], [1, 1], [-1, 1]]), tone(accent, 0.1, -0.1), 1, 0);
+                fill(e(0.5, 0.52, 0.24, 0.24), label, 1, 0);
+                [[-1, -0.5, -0.1], [-0.52, -0.16, 0.42], [-0.18, 0.28, -0.3], [0.26, 0.62, 0.12], [0.6, 1, -0.4]].forEach(([x0, x1, top], i) => {
+                    fill(at([[x0, -1], [x1, -1], [x1, top], [x0, top]]), i % 2 ? dk : mul(dk, 0.84), 1, 0);
+                    if (!tiny) for (let k = 0; k < 3; k++) if (h1(s, 40 + i * 5 + k) < 0.6) fill(at([[x0 + 0.08 + (k % 2) * 0.16, top - 0.2 - k * 0.24], [x0 + 0.18 + (k % 2) * 0.16, top - 0.2 - k * 0.24], [x0 + 0.18 + (k % 2) * 0.16, top - 0.32 - k * 0.24], [x0 + 0.08 + (k % 2) * 0.16, top - 0.32 - k * 0.24]]), '#f1da8a', 1, 0);
+                });
+            } else if (kind === 7) {
+                // a flower: six petals, a stem and a leaf
+                if (!tiny) {
+                    stroke(g, [p(cu, cv - 0.1 * rv, w), p(cu + 0.1 * ru, cv - 0.6 * rv, w), p(cu + 0.04 * ru, cv - 1.05 * rv, w)], Math.max(1, px * ru * 0.12), '#4f7a3a', { seed: s + 23 });
+                    fill(e(0.42, -0.6, 0.3, 0.14), '#5f8a44', 1, 0);
+                }
+                for (let k = 0; k < 6; k++) {
+                    const a = (k / 6) * Math.PI * 2 + h1(s, 81);
+                    fill(e(Math.cos(a) * 0.48, 0.3 + Math.sin(a) * 0.48, 0.34, 0.34, 8), k % 2 ? accent : tone(accent, 0.07), 1, 0);
+                }
+                fill(e(0, 0.3, 0.24, 0.24, 8), label, 1, 0);
+                if (rich) fill(e(-0.06, 0.36, 0.09, 0.09, 6), tone(label, 0.1, 0.2), 1, 0);
             } else {
                 for (let j = 0; j < (rich ? 2 : 1); j++) {
                     const pts = [];
@@ -832,6 +876,8 @@ const CelPaint = (() => {
                 }
                 return;
             }
+            const vm = (v0 + v1) / 2, A = wpt(a0, vm, rf), B = wpt(a1, vm, rf), arc = Math.hypot(B[0] - A[0], B[1] - A[1]);
+            while (chars.length > 2 && arc / chars.length < 9.5) chars.pop();
             const n = chars.length, da = (a1 - a0) / n;
             letter(g, chars.join(''), (i) => {
                 const aL = a1 - da * i - da * 0.06, aR = a1 - da * (i + 1) + da * 0.06;
@@ -973,7 +1019,7 @@ const CelPaint = (() => {
                 // the fine marks that are still there up close: a bar code, a corner flash
                 fill(q(0.06, 0.02, 0.24, 0.13), '#f3eedd', 1, 0);
                 for (let i = 0; i < 6; i++) line(p(0.08 + i * 0.026, 0.035, 0), p(0.08 + i * 0.026, 0.115, 0), ink, lw * (i % 2 ? 0.35 : 0.6), 0.85);
-                if (h1(s, 70) < 0.5) burst(0.86, 0.9, 0.1, '#f1d75a', num2(), 0, '#b03a2e');
+                if (sp.flash !== false && h1(s, 70) < 0.5) burst(0.86, 0.9, 0.1, '#f1d75a', num2(), 0, '#b03a2e');
                 // a soft light down the lit side of the face
                 fill(q(keyL ? 0 : 0.86, 0.02, keyL ? 0.14 : 1, 0.98), '#ffffff', 0.1, 0);
             }
@@ -996,7 +1042,8 @@ const CelPaint = (() => {
                 for (let i = 0; i < 3; i++) {
                     const v = 0.1 + i * 0.16 + h1(s, i) * 0.04, left = h1(s, i + 5) > 0.5;
                     fill(q(left ? 0.05 : 0.62, v, left ? 0.34 : 0.95, v + 0.07), i === 1 ? '#f1d75a' : label, 1, 0);
-                    if (big) line(p(left ? 0.07 : 0.64, v + 0.035, 0), p(left ? 0.3 : 0.9, v + 0.035, 0), ink, lw * 0.6, 0.8);
+                    if (huge) text(left ? 0.065 : 0.635, v + 0.01, left ? 0.325 : 0.935, v + 0.06, ink, COVER[Math.abs(s + i * 7) % COVER.length]);
+                    else if (big) line(p(left ? 0.07 : 0.64, v + 0.035, 0), p(left ? 0.3 : 0.9, v + 0.035, 0), ink, lw * 0.6, 0.8);
                 }
                 fill(oval(0, 0, 1, 1, 10).map(([x, y]) => p(0.84 + x * 0.1, 0.64 + y * 0.1 * asp, 0)), '#e8473a', 1, 0);
                 line(p(0, 1, 0), p(1, 1, 0), tone(body, 0.18), lw, 0.8);
@@ -1007,6 +1054,9 @@ const CelPaint = (() => {
                     fill(q(0.05, 0.03, 0.2, 0.09), '#f3eedd', 1, 0);
                     print(0.24, 0.9, 0.05, ink);
                     line(p(1, 0, 0), p(1, 1, 0), tone(body, 0.12), lw * 0.7, 0.7);
+                    // the gloss of the cover: a slant of light across it, a shade where it bows at the foot
+                    fill([p(0.12, 1, 0), p(0.34, 1, 0), p(0.16, 0, 0), p(0, 0, 0), p(0, 0.3, 0)], '#ffffff', 0.09, 0);
+                    fill(q(0, 0, 1, 0.05), mul(body, 0.6), 0.3, 0);
                 }
             }
             return;
@@ -1103,7 +1153,7 @@ const CelPaint = (() => {
                     const eu = keyL ? 0.0 : 1.0, sg = keyL ? 1 : -1;
                     stroke(g, [p(eu + sg * 0.012, 0.3, 0.3), p(eu - sg * 0.004, 0.56, 0.3), p(eu + sg * 0.026, 0.83, 0.3)], Math.max(1, px * 0.016), tone(body, 0.26), { seed: s + 3, alpha: 0.9 });
                     line(p(0.05, 0.992, 0.3), p(0.95, 0.992, 0.3), tone(body, 0.22), lw * 0.6, 0.75);
-                    if (h1(s, 70) < 0.45) burst(keyL ? 0.8 : 0.2, 0.8, 0.1, '#f1d75a', num2(), 0.3, '#b03a2e');
+                    if (sp.flash !== false && h1(s, 70) < 0.45) burst(keyL ? 0.8 : 0.2, 0.8, 0.1, '#f1d75a', num2(), 0.3, '#b03a2e');
                 }
             }
             return;

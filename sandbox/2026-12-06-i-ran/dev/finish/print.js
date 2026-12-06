@@ -5,7 +5,7 @@ Motion.scene({
     fps: 24,
     duration: 2,
     logical: [1440, 1080],
-    uses: ['sandbox/2026-12-06-i-ran/dev/finish/film-dev.js', 'sandbox/2026-12-06-i-ran/dev/finish/card.js'],
+    uses: ['styles/cel-anime/film.js', 'sandbox/2026-12-06-i-ran/dev/finish/card.js'],
     fonts: [{ family: 'CardSans', src: 'fonts/Poppins-Bold-latin.woff2' }],
     shots: [[0, 2, 'Card']],
     draw(g, t, env) { FinishCard.draw(g, t, env); },

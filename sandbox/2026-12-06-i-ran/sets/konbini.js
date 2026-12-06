@@ -47,13 +47,29 @@
 //     5.05), centred every 1.5 from z = −0.9
 //   outside: pavement to x = −2.6, road to −9, far pavement, facades at x = −11.2 with the
 //     video shop's sign, street lamps on the far kerb, power poles on the near one
-// PLANNED, NOT PAINTED YET (the plan keeps their place; RACK, CLOCK and the rack's stock
-// are already here for whoever paints them):
-//   magazine rack x 0…0.42 (newspaper rail to 0.50), z −1.0…4.3, 1.10 high, two tiers
-//   hot-drinks cabinet x 0.05…0.50, z 4.5…5.0, 1.42 high
-//   the wall clock, a hanging sale card over the aisle, a convex mirror, a «new»
-//     shelf-talker; the small life on slow clocks (a tube's flicker, the fridges' hum, a
-//     moth at the window): fore() and clock() are empty and back() ignores t and o
+//   on the walls and from the ceiling: the clock and a hand-lettered notice on the back
+//     wall, a fire extinguisher under its sign between the fridges and the shelving, the
+//     aisle sign hung over the gondola's far end, a convex mirror in the far corner, an air
+//     vent, a smoke detector (CLOCK, SIGN, MIRROR, VENT)
+//   magazine rack x 0…0.42 (newspaper rail to 0.50), z −1.0…4.3, 1.10 high: a sloping tier
+//     of monthlies over a deck of weeklies. Painted in the view 'riku' only: in the other
+//     two it would stand between the camera and the cast.
+//   PLANNED, NOT PAINTED: a hot-drinks cabinet x 0.05…0.50, z 4.5…5.0, 1.42 high.
+//
+// THE PAINTING AND ITS SMALL LIFE. back(g, env, view, t, o) lays the view's painting (one
+// cached sprite) and, over it, what moves; every part of that is a pure function of t and
+// of the options, stepped on twos:
+//   o.gust   0…1 (default 0): a wind down the aisle towards −z (screen-right in 'akane',
+//            the way the girl's hair goes). What hangs in the views 'akane' and 'aisle'
+//            (the aisle sign, the clip strip of sweets, the «new» card, three sale tags)
+//            turns about its hanging point, each from its own cached sprite.
+//   o.flick  0 lit … 1 out: overrides the blinking of the tube VIEWS[view].flick, which
+//            otherwise stutters for seven twos about every three seconds.
+//   o.clock  seconds since midnight for the wall clock's hands (default 21:47:00 + t).
+//   o.car    0…1: a car goes down the far lane behind its headlights (through the glass
+//            only; right to left in 'riku'). Moths circle the street lamp whenever it shows.
+//   o.life   false: the painting alone.
+// fore() is empty: nothing of the store stands in front of the cast in these views.
 const Konbini = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
     const { clamp, lerp, mix, mul, tone } = P;
@@ -64,14 +80,23 @@ const Konbini = (() => {
     const FR = { z: 6.5, E: [0, 0.62, 1.38, 2.14], y0: 0.14, y1: 1.94, head: 2.2, Y: [0.16, 0.48, 0.8, 1.12, 1.42, 1.7] };
     const WIN = { y0: 0.12, y1: 2.25, mull: [-2.1, -0.1, 1.9, 3.9, 5.9] };
     const TUBES = { rows: [0.95, 3.0, 5.05], z: [-0.9, 0.6, 2.1, 3.6, 5.1], len: 1.2, y: 2.52 };
-    const CLOCK = { x: 1.45, y: 2.4, r: 0.17 };
+    // on the back wall, right of the fridges: the clock; from the ceiling: the aisle sign over
+    // the gondola's far end, the convex mirror in the far corner, an air vent
+    const CLOCK = { x: 3.0, y: 2.0, z: FR.z - 0.03, r: 0.15 };
+    const SIGN = { x0: 1.62, x1: 2.22, y0: 2.0, y1: 2.24, z: 5.45 };
+    const MIRROR = { x: 5.4, y: 2.15, z: 4.9, r: 0.19 };
+    const VENT = { x: 3.9, z: 4.5, w: 0.5 };
+    // outside: the street lamps stand every 20 m on the far kerb (this one is the one the view
+    // 'riku' sees: its head on an arm over the road); paper taped inside the glass [z0, z1, y0, y1]
+    const LAMP = { x: -9.2, z: 0.35, h: 3.9, hx: -8.3, hy: 3.75 };
+    const POSTERS = [[1.58, 1.87, 1.42, 1.84], [2.35, 2.86, 1.34, 1.7], [4.2, 4.5, 1.46, 1.9]];
 
     // ------------------------------------------------------------------ the views
     // One camera each: eye (metres), heading (degrees from +z towards +x), focal length in
     // logical units (÷ 40 = mm on a 36 mm gate), and the horizon's y on the 1440 × 1080
     // frame. marks: where the cast stands, [x, z] on the floor.
     const VIEWS = {
-        akane: { eye: [0.35, 1.5, 3.5], yaw: 52, f: 1400, cy: 480, marks: { akane: [0.95, 4.15] }, flick: [2, 3] },
+        akane: { eye: [0.35, 1.5, 3.5], yaw: 52, f: 1400, cy: 480, marks: { akane: [0.95, 4.15] }, flick: [2, 4] },
         riku: { eye: [1.42, 1.65, 2.25], yaw: 235, f: 1400, cy: 440, marks: { riku: [0.8, 1.7] }, flick: null },
         aisle: { eye: [0.72, 1.2, -0.8], yaw: 7, f: 1120, cy: 520, marks: { riku: [0.66, 0.9], akane: [0.95, 4.15] }, flick: [0, 3] },
     };
@@ -124,7 +149,32 @@ const Konbini = (() => {
             return Math.max(a[0], b[0]) < -60 || Math.min(a[0], b[0]) > W + 60 || Math.max(a[1], b[1]) < -60 || Math.min(a[1], b[1]) > H + 60;
         };
         const L = (col, p, face, k) => lit(c, col, p, face, k);
-        return { Q, L3, ang, out, L };
+        // lettering laid on a plane in the world: o3 the top-left corner of the first glyph's
+        // cell, u3 one cell to the right, v3 one cell down (metres). Too small to letter, it
+        // becomes a dash. Returns the cell's height on screen.
+        const text3 = (str, o3, u3, v3, col, lo = {}) => {
+            const gap = lo.gap ?? 0.08, adv = lo.vertical ? v3 : u3, n = [...str].length;
+            const at = (p, q, k) => [p[0] + q[0] * k, p[1] + q[1] * k, p[2] + q[2] * k];
+            if (c.depth(o3) < 0.2 || c.depth(at(at(o3, adv, n * (1 + gap)), lo.vertical ? u3 : v3, 1)) < 0.2) return 0;
+            const cell = (i) => {
+                const o = at(o3, adv, i * (1 + gap)), a = c.pt(o), b = c.pt(at(o, u3, 1)), d = c.pt(at(o, v3, 1));
+                return { o: a, u: [b[0] - a[0], b[1] - a[1]], v: [d[0] - a[0], d[1] - a[1]] };
+            };
+            const c0 = cell(0), hgt = Math.hypot(c0.v[0], c0.v[1]);
+            if (hgt < 4.5) {
+                const e = cell(n - 1), k = lo.vertical ? [0.5, 0, 0.5, 1] : [0, 0.5, 1, 0.5];
+                P.rule(g, [c0.o[0] + c0.u[0] * k[0] + c0.v[0] * k[1], c0.o[1] + c0.u[1] * k[0] + c0.v[1] * k[1]], [e.o[0] + e.u[0] * k[2] + e.v[0] * k[3], e.o[1] + e.u[1] * k[2] + e.v[1] * k[3]], col, Math.max(0.6, hgt * 0.4), { seed: lo.seed ?? str, alpha: (lo.alpha ?? 1) * 0.8 });
+                return hgt;
+            }
+            P.letter(g, str, cell, { col, w: clamp(hgt * (lo.wk ?? 0.13), 0.6, 9), seed: lo.seed ?? str, alpha: lo.alpha, vertical: lo.vertical, mirror: lo.mirror });
+            return hgt;
+        };
+        // a flat disc on a wall that faces −z (or any plane: e1, e2 its two radii in metres)
+        const ring = (o3, e1, e2, n = 20) => Array.from({ length: n }, (_, k) => {
+            const a = (k / n) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+            return [o3[0] + e1[0] * ca + e2[0] * sa, o3[1] + e1[1] * ca + e2[1] * sa, o3[2] + e1[2] * ca + e2[2] * sa];
+        });
+        return { Q, L3, ang, out, L, text3, ring };
     }
 
     // ------------------------------------------------------------------ the stock
@@ -179,9 +229,9 @@ const Konbini = (() => {
         ocha: line('can', 'オチャ', 0.066, 0.122, 0.066, '#4f7a4a', '#f0ead0', '#2c3a2a', 2),
         kokoa: line('can', 'ココア', 0.053, 0.104, 0.053, '#8a5a3a', '#f1e2c0', '#5a2f22', 1),
         biiru: line('can', 'ビール', 0.066, 0.122, 0.066, '#d9c98a', '#f6f0d8', '#8a2f2a', 0),
-        chabin: line('bottle', 'オチャ', 0.066, 0.2, 0.066, '#8a6a3a', '#3f6f4a', '#ece4c8', 0, 2, { liquid: '#8a6a3a', cap: '#e9e2c8' }),
-        saidaa: line('bottle', 'サイダー', 0.066, 0.2, 0.066, '#bfe0dc', '#3f7fae', '#f6f2e0', 1, 2, { liquid: '#bfe0dc', cap: '#d24a3a' }),
-        juusu: line('bottle', 'ジュース', 0.066, 0.2, 0.066, '#e9a03a', '#f4ecd2', '#c9462f', 0, 2, { liquid: '#e9a03a', cap: '#3f7f4c' }),
+        chabin: line('bottle', 'ムギ', 0.066, 0.2, 0.066, '#8a6a3a', '#3f6f4a', '#ece4c8', 0, 2, { liquid: '#8a6a3a', cap: '#e9e2c8' }),
+        saidaa: line('bottle', 'ミズ', 0.066, 0.2, 0.066, '#bfe0dc', '#3f7fae', '#f6f2e0', 1, 2, { liquid: '#bfe0dc', cap: '#d24a3a' }),
+        juusu: line('bottle', 'ユズ', 0.066, 0.2, 0.066, '#e9a03a', '#f4ecd2', '#c9462f', 0, 2, { liquid: '#e9a03a', cap: '#3f7f4c' }),
         miruku: line('carton', 'ミルク', 0.072, 0.2, 0.072, '#eeeade', '#f6f2e4', '#3f7fc0', 0, 2),
         koohiim: line('carton', 'コーヒー', 0.072, 0.2, 0.072, '#c9a57a', '#f2e8cc', '#6a4a32', 1, 2),
         ichigo: line('carton', 'イチゴ', 0.072, 0.2, 0.072, '#f0b8c0', '#fbf3e6', '#d24a5a', 0, 2),
@@ -194,11 +244,13 @@ const Konbini = (() => {
         komet: line('mag', 'コメット', 0.182, 0.257, 0.034, '#f0c838', '#fbf3d0', '#c8362c', 1, 1),
         hoshi: line('mag', 'ホシ', 0.182, 0.257, 0.034, '#3f6fb5', '#f4ecc8', '#e2552e', 0, 3),
         robo: line('mag', 'ロボ', 0.182, 0.257, 0.034, '#e9e2cf', '#f6efd8', '#c8362c', 2, 1),
-        mirai: line('mag', 'ミライ', 0.182, 0.257, 0.034, '#4f9a7a', '#f6efcf', '#d9442f', 0, 0, { hair: '#6a3a2a' }),
-        yume: line('mag', 'ユメ', 0.182, 0.257, 0.034, '#e79ab0', '#fbf4dc', '#7a4a9a', 2, 0, { hair: '#3a2a4a' }),
-        moodo: line('mag', 'モード', 0.21, 0.285, 0.013, '#e6d8c6', '#f6f0e0', '#3a3640', 1, 0, { hair: '#3a2a2a' }),
-        shiti: line('mag', 'シティ', 0.21, 0.285, 0.013, '#86a9ba', '#f6f1e0', '#2f4a6a', 0, 0, { hair: '#2c2a34' }),
-        minto: line('mag', 'ミント', 0.21, 0.285, 0.013, '#a9d0b8', '#f8f4e2', '#d9577a', 2, 0, { hair: '#7a4a2a' }),
+        mirai: line('mag', 'ミライ', 0.182, 0.257, 0.034, '#4f9a7a', '#f6efcf', '#d9442f', 0, 6),
+        yume: line('mag', 'ユメ', 0.182, 0.257, 0.034, '#e79ab0', '#fbf4dc', '#7a4a9a', 2, 7),
+        moodo: line('mag', 'モード', 0.21, 0.285, 0.013, '#e6d8c6', '#f6f0e0', '#3a3640', 1, 5, { hair: '#3a2a2a', dress: '#b8402c' }),
+        shiti: line('mag', 'シティ', 0.21, 0.285, 0.013, '#86a9ba', '#f6f1e0', '#2f4a6a', 0, 6),
+        minto: line('mag', 'ミント', 0.21, 0.285, 0.013, '#a9d0b8', '#f8f4e2', '#d9577a', 2, 7),
+        ribon: line('mag', 'リボン', 0.21, 0.285, 0.013, '#e9b8c4', '#fbf4e6', '#8a3a5a', 0, 5, { hair: '#6a4a2a', dress: '#4a6a9a' }),
+        kaze: line('mag', 'カゼ', 0.21, 0.285, 0.013, '#d9cfa6', '#f6f0dc', '#4f7a5a', 1, 0, { hair: '#2c2a34' }),
         umi: line('mag', 'ウミ', 0.21, 0.285, 0.013, '#3f7fae', '#f4f0de', '#e0b83a', 0, 4),
         neon: line('mag', 'ネオン', 0.21, 0.285, 0.013, '#3a3648', '#f6e9ee', '#e0527a', 1, 3),
         shinbun: line('news', 'ニュース', 0.2, 0.27, 0.03, '#d9d5c4', '#f1eee2', '#3a3a40'),
@@ -260,11 +312,16 @@ const Konbini = (() => {
             // calm where the girl's head will be; livelier elsewhere
             return fillShelf(`g${b}/${l}`, names, z0, z1, { miss: b === 4 && l >= 3 ? 0 : 0.05, fall: b === 4 && l >= 3 ? 0 : 0.035 });
         }));
+        // one facing sold out bar a cup that has rolled to the back: the shelf's back shows
+        // the top shelf beside Akane's head in the 'akane' view: no yellow price flashes there
+        for (const b of [3, 4]) for (const it of gond[b][4]) if (it.z < 4.66) it.quiet = true;
+        const sold = gond[4][3].filter((it) => it.ln === LINES.miso).pop();
+        if (sold) sold.state = 'empty';
         const fridge = [];
         for (let i = 0; i < FR.E.length - 1; i++) fridge.push(FSTOCK[i % FSTOCK.length].map((names, l) => fillShelf(`f${i}/${l}`, names, FR.E[i] + 0.05, FR.E[i + 1] - 0.05, { gap: 0.004, margin: 0.012, miss: 0.04, fall: 0 })));
         // the rack (stocked here, not painted yet): a lower tier of manga weeklies (face out, or
         // in piles), an upper tier of fashion monthlies, newspapers in the rail at its foot
-        const rr = P.rng('rack'), WEEK = ['jumbo', 'komet', 'hoshi', 'robo', 'mirai', 'yume'], FASH = ['moodo', 'shiti', 'minto', 'umi', 'neon'];
+        const rr = P.rng('rack'), WEEK = ['jumbo', 'komet', 'hoshi', 'robo', 'mirai', 'yume'], FASH = ['moodo', 'minto', 'shiti', 'neon', 'umi', 'ribon', 'kaze'];   // in this order the pale and the dark covers fall where Riku's shoulders cross the rack
         const rack = { low: [], up: [], news: [] };
         const var1 = () => ({ dl: (rr() - 0.5) * 0.05, dh: (rr() - 0.5) * 10, yaw: (rr() - 0.5) * 0.08, price: PRICES[Math.floor(rr() * PRICES.length)], tagc: rr() });
         for (let z = RACK.z0 + 0.03, k = 0; z < RACK.z1 - 0.2; k++) {
@@ -282,7 +339,9 @@ const Konbini = (() => {
                 z += 0.12;
                 continue;
             }
-            rack.up.push({ type: 'mag', ln: LINES[FASH[(k + Math.floor(rr() * 2)) % FASH.length]], z: z + 0.108, copies: 2 + Math.floor(rr() * 2), seed: 'ru' + k, ...var1() });
+            // a step of 3 through the 7 titles: the same cover comes round every seventh place
+            rr();   // (one throw kept, so the rest of the rack's dice fall as they did)
+            rack.up.push({ type: 'mag', ln: LINES[FASH[(k * 3 + 2) % FASH.length]], z: z + 0.108, copies: 2 + Math.floor(rr() * 2), seed: 'ru' + k, ...var1() });
             z += 0.224 + rr() * 0.02;
         }
         for (let z = RACK.z0 + 0.1, k = 0; z < RACK.z1 - 0.3; k++) {
@@ -300,7 +359,7 @@ const Konbini = (() => {
     // a line's colours under the light at p
     function spec(c, ln, it, p, k, key, mute = 0) {
         const f = (col) => (mute ? mix(lit(c, col, p, 'front', k), '#b4bfb2', mute) : lit(c, col, p, 'front', k));
-        return { ...ln, body: tone(f(ln.body), it.dl, 0, it.dh), label: f(ln.label), accent: tone(f(ln.accent), 0, 0, it.dh * 0.5), ink: f('#2b2a33'), liquid: ln.liquid ? f(ln.liquid) : undefined, cap: ln.cap ? f(ln.cap) : undefined, lit: { key } };
+        return { ...ln, body: tone(f(ln.body), it.dl, 0, it.dh), label: f(ln.label), accent: tone(f(ln.accent), 0, 0, it.dh * 0.5), ink: f('#2b2a33'), liquid: ln.liquid ? f(ln.liquid) : undefined, cap: ln.cap ? f(ln.cap) : undefined, lit: { key }, turn: (P.h1(P.seedOf(it.seed ?? ln.text), 7) - 0.5) * 44, flash: !it.quiet };
     }
 
     // ------------------------------------------------------------------ the room
@@ -350,6 +409,13 @@ const Konbini = (() => {
             g.clip();
             for (let x = 0.35; x <= FAR; x += 0.6) T.L3([x, CEIL, Z0], [x, CEIL, Z1], '#a3ae9f', 0.008, { n: 6, alpha: 0.4, seed: 'cx' + x, max: 2.2 });
             for (let z = Z0; z <= Z1; z += 1.2) T.L3([0, CEIL, z], [FAR, CEIL, z], '#a3ae9f', 0.008, { n: 4, alpha: 0.4, seed: 'cz' + z, max: 2.2 });
+            // a few panels replaced or stained over the years: no two the same
+            const rc = P.rng('ceil/panels');
+            for (let k = 0; k < 11; k++) {
+                const x = 0.35 + Math.floor(rc() * 9) * 0.6, z = Z0 + Math.floor(rc() * 8) * 1.2, q = c.poly([[x, CEIL, z], [x + 0.6, CEIL, z], [x + 0.6, CEIL, z + 1.2], [x, CEIL, z + 1.2]]);
+                const col = rc() < 0.5 ? '#a9b39e' : '#e1e5d4', al = 0.2 + rc() * 0.16;
+                if (q.length > 2) P.area(g, q, col, { seed: 'cp' + k, flat: true, wob: 0.3, alpha: al });
+            }
             g.restore();
         }
     }
@@ -370,7 +436,76 @@ const Konbini = (() => {
             const zs = c.eye[2] < z ? -1 : 1;
             T.Q([[x - 0.065, 2.545, z + zs * (h + 0.04)], [x + 0.065, 2.545, z + zs * (h + 0.04)], [x + 0.065, CEIL, z + zs * (h + 0.04)], [x - 0.065, CEIL, z + zs * (h + 0.04)]], '#b3bcae', { seed: `ce${t.ri}/${t.zi}`, wob: 0.2, flat: true });
             const s = c.seg([x, TUBES.y, z - h], [x, TUBES.y, z + h]);
-            if (s) P.tube(g, s[0], s[1], clamp(0.036 * c.scaleAt([x, TUBES.y, z]), 1.6, 26), { seed: 'tube' + t.ri + t.zi });
+            if (!s) continue;
+            const w = clamp(0.036 * c.scaleAt([x, TUBES.y, z]), 1.6, 26);
+            P.tube(g, s[0], s[1], w, { seed: 'tube' + t.ri + t.zi });
+            // the lamp holders at its ends, and the glass gone grey beside them
+            if (w > 3) for (const [p, q] of [[s[0], s[1]], [s[1], s[0]]]) {
+                const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L;
+                P.rule(g, [p[0] + ux * w * 0.7, p[1] + uy * w * 0.7], [p[0] + ux * w * 2.6, p[1] + uy * w * 2.6], '#7f8a7c', w * 0.85, { alpha: 0.36, wob: 0, dry: 0, over: 0, taper: false, seed: 5 });
+                P.rule(g, [p[0] - ux * w * 1.5, p[1] - uy * w * 1.5 - w * 0.25], [p[0] - ux * w * 0.3, p[1] - uy * w * 0.3 - w * 0.25], '#e6eadc', w * 1.6, { wob: 0, dry: 0, over: 0, taper: false, seed: 6 });
+                P.rule(g, [p[0] - ux * w * 1.5, p[1] - uy * w * 1.5 + w * 0.6], [p[0] - ux * w * 0.3, p[1] - uy * w * 0.3 + w * 0.6], '#8d978a', Math.max(0.8, w * 0.2), { wob: 0, dry: 0, over: 0, taper: false, seed: 7, alpha: 0.85 });
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ fittings
+    // What else is on the ceiling: an air vent and the dust it blows, a smoke detector, the
+    // convex mirror on its arm in the far corner.
+    function fittings(g, c) {
+        const T = tools(g, c);
+        const { x: vx, z: vz, w: vw } = VENT, h = vw / 2, yv = CEIL - 0.004;
+        if (c.depth([vx, CEIL, vz]) > 0.5) {
+            const m = c.P({ x: vx, y: CEIL, z: vz });
+            P.glow(g, m.x, m.y, 0.8 * m.s, 0.24 * m.s, '#6f7a70', 0.22, 'multiply');
+            T.Q([[vx - h, yv, vz - h], [vx + h, yv, vz - h], [vx + h, yv, vz + h], [vx - h, yv, vz + h]], '#e1e5d8', { seed: 'vent', flat: true, wob: 0.3 });
+            for (let k = 0; k < 6; k++) {
+                const zz = vz - h + 0.05 + k * ((vw - 0.1) / 5);
+                T.L3([vx - h + 0.04, yv - 0.002, zz], [vx + h - 0.04, yv - 0.002, zz], '#6c756c', 0.024, { seed: 'vent/s' + k, alpha: 0.92, max: 8, min: 0.8, over: 0 });
+                T.L3([vx - h + 0.04, yv - 0.002, zz + 0.016], [vx + h - 0.04, yv - 0.002, zz + 0.016], '#f6f8ee', 0.007, { seed: 'vent/l' + k, alpha: 0.85, max: 2.6, min: 0.5, over: 0 });
+            }
+            const fr = [[vx - h, vz - h], [vx + h, vz - h], [vx + h, vz + h], [vx - h, vz + h]];
+            fr.forEach((a, k) => T.L3([a[0], yv - 0.003, a[1]], [fr[(k + 1) % 4][0], yv - 0.003, fr[(k + 1) % 4][1]], k < 2 ? '#8e978c' : '#f4f6ea', 0.008, { seed: 'vent/f' + k, alpha: 0.9, max: 3 }));
+            for (const [dx, dz] of [[-1, -1], [1, 1]]) {
+                const sc = c.P({ x: vx + dx * (h - 0.03), y: yv - 0.004, z: vz + dz * (h - 0.03) });
+                P.dab(g, sc.x, sc.y, 0.022 * sc.s, 0.012 * sc.s, 0, '#7b847b', { seed: 'vent/sc' + dx });
+            }
+        }
+        const sd = c.P({ x: 3.1, y: CEIL - 0.02, z: 6.1 });
+        if (sd.depth > 0.5) {
+            P.dab(g, sd.x + 0.02 * sd.s, sd.y - 0.012 * sd.s, 0.2 * sd.s, 0.07 * sd.s, 0, '#96a192', { alpha: 0.55, seed: 'sd0' });
+            P.dab(g, sd.x, sd.y, 0.15 * sd.s, 0.06 * sd.s, 0, '#eaeddf', { seed: 'sd1' });
+            P.dab(g, sd.x, sd.y + 0.014 * sd.s, 0.09 * sd.s, 0.034 * sd.s, 0, '#c4cabb', { seed: 'sd2' });
+            P.dab(g, sd.x - 0.03 * sd.s, sd.y - 0.008 * sd.s, 0.05 * sd.s, 0.012 * sd.s, 0, '#ffffff', { seed: 'sd4', alpha: 0.8 });
+            P.dab(g, sd.x + 0.04 * sd.s, sd.y + 0.006 * sd.s, 0.016 * sd.s, 0.013 * sd.s, 0, '#c9463c', { seed: 'sd3' });
+        }
+        const mr = c.P({ x: MIRROR.x, y: MIRROR.y, z: MIRROR.z });
+        if (mr.depth > 0.6) {
+            const R = MIRROR.r * mr.s, top = c.pt([MIRROR.x, CEIL, MIRROR.z]), circ = (k) => P.oval(mr.x, mr.y, R * k * 0.9, R * k, 22);
+            P.rule(g, top, [mr.x, mr.y - R * 0.9], '#59615b', Math.max(1.6, 0.03 * mr.s), { seed: 'mir/arm', over: 0 });
+            P.dab(g, top[0], top[1] + 0.012 * mr.s, 0.11 * mr.s, 0.03 * mr.s, 0, '#727b73', { seed: 'mir/plate' });
+            P.area(g, circ(1.09), '#474e4a', { seed: 'mir/rim', flat: true, wob: 0.4 });
+            P.grade(g, circ(0.97), [mr.x, mr.y - R], [mr.x, mr.y + R], ['#ccd5c8', '#b3bdb0', '#94a094', '#7a857c'], { seed: 'mir/face', dir: 0, streak: 0.5, drift: 0.02, wob: 0.3 });
+            g.save();
+            P.path(g, circ(0.97));
+            g.clip();
+            // the store bent in it: the tubes as bright bows, the shelves a dark crescent with
+            // a few muted marks of colour, the floor's light under them
+            for (const [dy, a, w] of [[-0.6, 0.9, 0.09], [-0.36, 0.75, 0.07], [-0.16, 0.5, 0.05]]) {
+                const pts = [];
+                for (let k = 0; k <= 8; k++) pts.push([mr.x + (k / 8 - 0.5) * 1.5 * R, mr.y + (dy + 0.5 * (k / 8 - 0.5) ** 2) * R]);
+                P.stroke(g, pts, Math.max(1.2, w * R), '#f4f7ec', { seed: 'mir/t' + dy, alpha: a });
+            }
+            const cr = [];
+            for (let k = 0; k <= 10; k++) cr.push([mr.x + (k / 10 - 0.5) * 2 * R, mr.y + (0.12 + 0.34 * (k / 10 - 0.5) ** 2 * 4) * R]);
+            for (let k = 10; k >= 0; k--) cr.push([mr.x + (k / 10 - 0.5) * 2 * R, mr.y + (0.5 + 0.2 * (k / 10 - 0.5) ** 2 * 4) * R]);
+            P.area(g, cr, '#56605a', { seed: 'mir/sh', flat: true, wob: 0.4, alpha: 0.9 });
+            ['#8f7f72', '#6f8894', '#9a9478', '#7d8a70', '#8a7480', '#9d9a8c'].forEach((col, k) => P.dab(g, mr.x + (k / 5 - 0.5) * 1.25 * R, mr.y + (0.26 + 0.3 * (k / 5 - 0.5) ** 2 * 4) * R, 0.17 * R, 0.11 * R, 0, col, { seed: 'mir/g' + k }));
+            P.dab(g, mr.x + 0.1 * R, mr.y + 0.78 * R, 1.1 * R, 0.16 * R, 0, '#c2ccc0', { seed: 'mir/fl', alpha: 0.7 });
+            g.restore();
+            P.dab(g, mr.x - 0.42 * R, mr.y - 0.52 * R, 0.34 * R, 0.13 * R, -0.7, '#ffffff', { seed: 'mir/hi', alpha: 0.75 });
+            const rim = circ(1.04);
+            for (let k = 12; k < 18; k++) P.rule(g, rim[k], rim[k + 1], '#98a29a', Math.max(1, 0.05 * R), { seed: 'mir/rl' + k, over: 0.3, alpha: 0.85 });
         }
     }
 
@@ -382,14 +517,14 @@ const Konbini = (() => {
         const fa = c.pt([xf0, 0, 3]), fb = c.pt([xf0 - 0.42, 0, 3]);
         if (!top) P.veil(g, c.poly([[xf0, 0, GON.z0], [xf0, 0, GON.z1], [xf0 - 0.42, 0, GON.z1], [xf0 - 0.42, 0, GON.z0]]), fa, fb, '#5d5a4c', 0.5, 0);
         const order = [0, 1, 2, 3, 4].sort((a, b) => c.dist([xf0, 0.8, GON.z0 + (b + 0.5) * GON.bay]) - c.dist([xf0, 0.8, GON.z0 + (a + 0.5) * GON.bay]));
-        const onShelf = (it, xf, y, row) => {
+        const onShelf = (it, xf, y, row, lying = false) => {
             const ln = it.ln, th = it.yaw, w = ln.w, h = ln.h * it.hk, d = ln.d;
             const eu = [-Math.sin(th), 0, -Math.cos(th)], ew = [Math.cos(th), 0, -Math.sin(th)];
             const cf = [xf + it.dx + row * (d + 0.02), y + 0.004, it.z];
             if (c.depth(cf) < 0.22) return;
             let o, U, V;
             const Wv = [ew[0] * d, 0, ew[2] * d];
-            if (it.state === 'fallen' && row === 0) {
+            if ((it.state === 'fallen' && row === 0) || lying) {
                 o = [cf[0] - (eu[0] * h) / 2, cf[1] + w, cf[2] - (eu[2] * h) / 2];
                 U = [0, -w, 0];
                 V = [eu[0] * h, 0, eu[2] * h];
@@ -400,7 +535,39 @@ const Konbini = (() => {
             }
             const F = P.frame(c, o, U, V, Wv);
             if (T.out(F)) return;
+            // what it stands on goes dark round its foot
+            if (row === 0 && !dx && eye[1] > y) {
+                const sh = c.poly([[cf[0] - 0.006, y + 0.002, it.z + w * 0.58], [cf[0] - 0.006, y + 0.002, it.z - w * 0.58], [cf[0] + d * 0.9, y + 0.002, it.z - w * 0.5], [cf[0] + d * 0.9, y + 0.002, it.z + w * 0.5]]);
+                if (sh.length > 2) {
+                    P.path(g, sh);
+                    g.fillStyle = 'rgba(46,43,38,0.36)';
+                    g.fill();
+                }
+            }
             P.item(g, F, spec(c, ln, it, [cf[0], y + h * 0.5, it.z], row ? 0.6 : 1, 'left', mute), it.seed + '/r' + row + dx);
+        };
+        // a clear plastic divider where one line ends and the next begins
+        const divider = (a, b, xf, y) => {
+            const sg = Math.sign(b.z - a.z) || 1, zd = (a.z + (sg * a.ln.w) / 2 + b.z - (sg * b.ln.w) / 2) / 2, h = 0.06, d = 0.2;
+            if (c.depth([xf, y, zd]) < 0.25) return;
+            const q = c.poly([[xf + 0.006, y, zd], [xf + d, y, zd], [xf + d, y + h, zd], [xf + 0.006, y + h, zd]]);
+            if (q.length < 3) return;
+            P.path(g, q);
+            g.fillStyle = 'rgba(226,232,220,0.3)';
+            g.fill();
+            T.L3([xf + 0.006, y + h, zd], [xf + d, y + h, zd], '#eef1e4', 0.004, { seed: 'dv' + zd.toFixed(3) + y, alpha: 0.75, max: 2.2, min: 0.6 });
+            T.L3([xf + 0.006, y, zd], [xf + 0.006, y + h, zd], '#f6f8ee', 0.005, { seed: 'dvf' + zd.toFixed(3) + y, alpha: 0.9, max: 2.6, min: 0.7 });
+        };
+        // a shelf-talker clipped on the rail: «recommended», and its price
+        const talker = (xr, y, zt) => {
+            const xt = xr - 0.006, w = 0.12, y1 = y + 0.012, y0 = y - 0.1, za = zt + w / 2, zb = zt - w / 2;
+            if (c.depth([xt, y, za]) < 0.25 || c.depth([xt, y, zb]) < 0.25) return;
+            T.Q([[xt, y0, za], [xt, y0, zb], [xt, y1, zb], [xt, y1, za]], T.L('#c9402e', [xt, y, zt]), { seed: 'talker', wob: 0.35, drift: 0.02 });
+            T.Q([[xt - 0.001, y1 - 0.042, za - 0.006], [xt - 0.001, y1 - 0.042, zb + 0.006], [xt - 0.001, y1 - 0.006, zb + 0.006], [xt - 0.001, y1 - 0.006, za - 0.006]], T.L('#f4ecd2', [xt, y, zt]), { seed: 'talker/b', flat: true, wob: 0.3 });
+            T.text3('オススメ', [xt - 0.002, y1 - 0.009, za - 0.01], [0, 0, -0.023], [0, -0.03, 0], '#a8322a', { seed: 'talker/t' });
+            T.text3('128円', [xt - 0.002, y1 - 0.052, za - 0.014], [0, 0, -0.021], [0, -0.04, 0], '#fff4dc', { seed: 'talker/p', gap: 0.1 });
+            T.L3([xt, y0, za], [xt, y0, zb], '#6a2018', 0.005, { seed: 'talker/l', alpha: 0.8, max: 2.5 });
+            T.L3([xt, y1, za], [xt, y1, zb], '#e88a78', 0.004, { seed: 'talker/h', alpha: 0.8, max: 2 });
         };
         const bay = (b) => {
             const z0 = GON.z0 + b * GON.bay, z1 = z0 + GON.bay, zm = (z0 + z1) / 2;
@@ -411,6 +578,7 @@ const Konbini = (() => {
             // the slotted upright at the back, between this bay and the next
             const zu = eye[2] < zm ? z1 : z0;
             T.Q([[MID - 0.012, 0.1, zu - 0.016], [MID - 0.012, 0.1, zu + 0.016], [MID - 0.012, GON.top, zu + 0.016], [MID - 0.012, GON.top, zu - 0.016]], T.L('#9a968a', [MID, 0.8, zu]), { seed: 'g/up' + b, wob: 0.3, flat: true });
+            T.L3([MID, GON.top, z0], [MID, GON.top, z1], T.L('#cfccbc', [MID, GON.top, zm]), 0.014, { seed: 'g/cap' + b, n: 3, max: 5 });
             for (let l = top ? 4 : 0; l < 5; l++) {
                 const y = GON.Y[l], xf = l === 0 ? xf0 : xf0 + 0.04, yUp = l < 4 ? GON.Y[l + 1] : null, items = S[b][l];
                 if (yUp !== null && eye[1] < yUp - 0.03) T.Q([[xf0 + 0.04, yUp - 0.03, z0], [xf0 + 0.04, yUp - 0.03, z1], [MID, yUp - 0.03, z1], [MID, yUp - 0.03, z0]], T.L('#7c786b', [xf0, yUp, zm], 'under', 1.5), { seed: `g/un${b}/${l}`, flat: true, wob: 0.3 });
@@ -428,8 +596,16 @@ const Konbini = (() => {
                         if (!T.out(F)) P.item(g, F, spec(c, ln, it, [o[0], yr - 0.08, it.z], 0.96, 'left'), it.seed);
                     }
                 } else {
-                    for (const it of far1st) if (it.state === 'gone' || it.state === 'fallen') onShelf({ ...it, state: 'up' }, xf, y, 1);
-                    for (const it of far1st) if (it.state !== 'gone') onShelf(it, xf, y, 0);
+                    for (const it of far1st) {
+                        if (it.state === 'gone' || it.state === 'fallen') onShelf({ ...it, state: 'up' }, xf, y, 1);
+                        else if (it.state === 'empty') onShelf({ ...it, state: 'fallen', dx: 0.03 }, xf, y, 1, true);
+                    }
+                    let prev = null;
+                    for (const it of far1st) {
+                        if (prev && prev.ln !== it.ln && l > 0 && l < 4 && !top) divider(prev, it, xf, y);
+                        prev = it;
+                        if (it.state !== 'gone' && it.state !== 'empty') onShelf(it, xf, y, 0);
+                    }
                 }
                 // the soft shadow of the shelf above over the tops of the stock
                 if (yUp !== null) {
@@ -443,15 +619,27 @@ const Konbini = (() => {
                 T.L3([xr, ya, z0], [xr, ya, z1], '#5f5c50', 0.008, { seed: `g/ld${b}/${l}`, n: 3, alpha: 0.85, max: 4 });
                 // a paper tag for every facing
                 for (const it of items) {
-                    const zc = it.z, tw = 0.023, xt = xr - 0.003;
-                    const tl = c.P({ x: xt, y: y - 0.004, z: zc + tw }), tr = c.P({ x: xt, y: y - 0.004, z: zc - tw }), bl = c.P({ x: xt, y: y - 0.035, z: zc + tw }), br = c.P({ x: xt, y: y - 0.035, z: zc - tw });
+                    const zc = it.z, tw = 0.023, xt = xr - 0.003, hh = P.h1(P.seedOf(it.seed), 3);
+                    if (hh > 0.965) continue;   // a tag gone: the bare rail
+                    // now and then one sits crooked in the rail
+                    const ra = hh < 0.24 ? (hh / 0.24 - 0.5) * 0.36 : 0, cs = Math.cos(ra), sn = Math.sin(ra);
+                    const K = (dz, dy) => c.P({ x: xt, y: y - 0.004 + dz * sn + dy * cs, z: zc + dz * cs - dy * sn });
+                    const tl = K(tw, 0), tr = K(-tw, 0), bl = K(tw, -0.031), br = K(-tw, -0.031);
                     if (tl.depth < 0.2 || tr.depth < 0.2 || Math.max(tl.x, tr.x) < -20 || Math.min(tl.x, tr.x) > W + 20) continue;
-                    const tc = it.tagc < 0.6 ? '#f6f3e7' : it.tagc < 0.85 ? '#f1da6c' : '#f0aaa0', hp = bl.y - tl.y;
+                    const sale = !it.quiet && it.tagc >= 0.85, tc = it.quiet || it.tagc < 0.6 ? '#f6f3e7' : sale ? '#f0aaa0' : '#f1da6c', hp = bl.y - tl.y, bx = bl.x - tl.x;
                     P.area(g, [[tl.x, tl.y], [tr.x, tr.y], [br.x, br.y], [bl.x, bl.y]], T.L(tc, [xt, y, zc]), { seed: it.seed + 't', wob: 0.25, flat: true });
+                    if (sale && hp > 9) P.area(g, [[tl.x, tl.y], [tr.x, tr.y], [tr.x + (br.x - tr.x) * 0.26, tr.y + (br.y - tr.y) * 0.26], [tl.x + bx * 0.26, tl.y + hp * 0.26]], T.L('#c9463c', [xt, y, zc]), { seed: it.seed + 'tb', wob: 0.2, flat: true });
                     if (hp > 11) {
-                        const n = it.price.length + (hp > 30 ? 1 : 0), ux = (tr.x - tl.x) / (n * 1.08 + 0.3), uy = (tr.y - tl.y) / (n * 1.08 + 0.3);
-                        P.letter(g, it.price + (hp > 30 ? '円' : ''), { o: [tl.x + ux * 0.25 + (bl.x - tl.x) * 0.16, tl.y + uy * 0.25 + hp * 0.16], u: [ux, uy], v: [(bl.x - tl.x) * 0.68, hp * 0.68] }, { col: it.tagc > 0.85 ? '#7a2a26' : '#3a3a42', w: clamp(hp * 0.075, 0.6, 2.4), seed: it.seed });
+                        const n = it.price.length + (hp > 30 ? 1 : 0), ux = (tr.x - tl.x) / (n * 1.08 + 0.3), uy = (tr.y - tl.y) / (n * 1.08 + 0.3), t0 = sale ? 0.32 : 0.14, th = sale ? 0.56 : 0.66;
+                        P.letter(g, it.price + (hp > 30 ? '円' : ''), { o: [tl.x + ux * 0.25 + bx * t0, tl.y + uy * 0.25 + hp * t0], u: [ux, uy], v: [bx * th, hp * th] }, { col: sale ? '#7a2a26' : '#3a3a42', w: clamp(hp * 0.075, 0.6, 2.4), seed: it.seed });
+                        if (hp > 22 && !sale) P.rule(g, [tl.x + (tr.x - tl.x) * 0.12 + bx * 0.9, tl.y + (tr.y - tl.y) * 0.12 + hp * 0.9], [tl.x + (tr.x - tl.x) * (0.4 + hh * 0.4) + bx * 0.9, tl.y + (tr.y - tl.y) * (0.4 + hh * 0.4) + hp * 0.9], '#8a8a86', Math.max(0.6, hp * 0.04), { seed: it.seed + 'u', alpha: 0.8, dry: 0.3 });
                     } else if (hp > 4) P.rule(g, [lerp(tl.x, tr.x, 0.2), (tl.y + bl.y) / 2], [lerp(tl.x, tr.x, 0.8), (tr.y + br.y) / 2], '#4a4a50', Math.max(0.6, hp * 0.22), { seed: 3, alpha: 0.8 });
+                }
+                // where two lengths of rail meet
+                T.L3([xr - 0.001, ya, z1], [xr - 0.001, yb, z1], '#8c897c', 0.006, { seed: `g/lj${b}/${l}`, alpha: 0.8, max: 2.5 });
+                if (!dx && b === 4 && l === 3) {
+                    const sb = items.filter((it) => it.ln === LINES.soba);
+                    if (sb.length > 1) talker(xr, y, (sb[0].z + sb[1].z) / 2);
                 }
                 // a wire fence in front of the bags
                 if (l === 0 || l === 4) {
@@ -489,7 +677,277 @@ const Konbini = (() => {
         if (top) return;
         if (eye[2] < GON.z0) endPanel(GON.z0, true);
         // the far end's corner post
-        T.L3([xf0 + 0.02, 0, GON.z1], [xf0 + 0.02, GON.top, GON.z1], T.L('#d6d3c4', [xf0, 0.8, GON.z1]), 0.03, { seed: 'g/post', n: 2, max: 30 });
+        T.Q([[xf0 + 0.02, 0, GON.z1 - 0.035], [xf0 + 0.02, 0, GON.z1], [xf0 + 0.02, GON.top + 0.02, GON.z1], [xf0 + 0.02, GON.top + 0.02, GON.z1 - 0.035]], T.L('#d2cfc0', [xf0, 0.8, GON.z1]), { seed: 'g/post', flat: true, wob: 0.25 });
+        T.L3([xf0 + 0.019, 0, GON.z1], [xf0 + 0.019, GON.top + 0.02, GON.z1], '#7f7c6f', 0.006, { seed: 'g/postd', n: 3, alpha: 0.85, max: 3 });
+        T.L3([xf0 + 0.019, 0, GON.z1 - 0.035], [xf0 + 0.019, GON.top + 0.02, GON.z1 - 0.035], '#f2f0e4', 0.005, { seed: 'g/postl', n: 3, alpha: 0.85, max: 2.6 });
+        for (let y = 0.2; y < GON.top; y += 0.1) T.L3([xf0 + 0.018, y, GON.z1 - 0.022], [xf0 + 0.018, y + 0.035, GON.z1 - 0.022], '#6f6c60', 0.006, { seed: 'g/slot' + y.toFixed(1), alpha: 0.8, max: 2.6, min: 0.6, over: 0 });
+    }
+
+    // ------------------------------------------------------------------ what hangs
+    // Things on a wire, a thread or a hook: each painted once in its own sprite, at rest, and
+    // laid over the painting every frame turned about its hanging point (live(), o.gust).
+    //   { key, px, py (the hanging point on screen), box, amp (radians at gust 1),
+    //     flut (share of amp that flutters), w, ph (the flutter's speed and phase), paint(g) }
+    const HANGERS = {};
+    function hangers(view) {
+        if (HANGERS[view]) return HANGERS[view];
+        const c = cam(view), list = [], xr = GON.x0 + 0.036;
+        const add = (key, pivot, pts, amp, flut, paint) => {
+            const pp = c.P({ x: pivot[0], y: pivot[1], z: pivot[2] });
+            if (pp.depth < 0.3 || pts.some((p) => c.depth(p) < 0.3)) return;
+            const bb = P.bbox(pts.concat([pivot]).map((p) => c.pt(p))), pad = 16;
+            const box = { x: Math.floor(bb.x - pad), y: Math.floor(bb.y - pad), w: Math.ceil(bb.w + 2 * pad), h: Math.ceil(bb.h + 2 * pad) };
+            if (box.x > W || box.y > H || box.x + box.w < 0 || box.y + box.h < 0) return;
+            const sd = P.seedOf('hang/' + key);
+            list.push({ key, px: pp.x, py: pp.y, box, amp, flut, w: 9 + 7 * P.h1(sd, 1), ph: 6.3 * P.h1(sd, 2), paint: (g) => paint(g, tools(g, c)) });
+        };
+        if (view !== 'riku') {
+            // the aisle sign over the gondola's far end, on two wires from the ceiling
+            {
+                const { x0, x1, y0, y1, z } = SIGN, xm = (x0 + x1) / 2;
+                add('sign', [xm, CEIL, z], [[x0, y0 - 0.02, z], [x1, y0 - 0.02, z], [x1, CEIL, z], [x0, CEIL, z], [x0, y0, z + 0.03], [x1, y0, z + 0.03]], 0.028, 0.3, (g, T) => {
+                    for (const x of [x0 + 0.07, x1 - 0.07]) {
+                        T.L3([x, y1, z + 0.01], [x, CEIL, z + 0.01], '#7d867c', 0.005, { seed: 'sign/w' + x, max: 2.4, min: 0.8, over: 0 });
+                        const hk = c.P({ x, y: y1, z: z + 0.01 });
+                        P.dab(g, hk.x, hk.y, 0.03 * hk.s, 0.022 * hk.s, 0, '#5d655f', { seed: 'sign/h' + x });
+                    }
+                    T.Q([[x0, y0, z], [x1, y0, z], [x1, y0, z + 0.025], [x0, y0, z + 0.025]], '#8e9384', { seed: 'sign/u', flat: true, wob: 0.3 });
+                    T.Q([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], T.L('#ebe6d2', [xm, y0, z - 0.4]), { seed: 'sign/b', drift: 0.025, dir: 0, streak: 0.8, wob: 0.45 });
+                    T.Q([[x0, y1 - 0.042, z - 0.001], [x1, y1 - 0.042, z - 0.001], [x1, y1, z - 0.001], [x0, y1, z - 0.001]], T.L('#5f9a86', [xm, y1, z - 0.4]), { seed: 'sign/s', flat: true, wob: 0.35 });
+                    T.L3([x0, y1 - 0.05, z - 0.002], [x1, y1 - 0.05, z - 0.002], '#d2a640', 0.008, { seed: 'sign/m', alpha: 0.95, max: 4, n: 2 });
+                    // the aisle's number in a disc, the word, what else is down this aisle
+                    const dc = [x0 + 0.085, y0 + 0.118, z - 0.002];
+                    T.Q(T.ring(dc, [0.052, 0, 0], [0, 0.052, 0], 18), '#b8402c', { seed: 'sign/d', flat: true, wob: 0.3 });
+                    T.text3('3', [dc[0] - 0.028, dc[1] + 0.036, z - 0.003], [0.056, 0, 0], [0, -0.072, 0], '#f6eeda', { seed: 'sign/3', wk: 0.15 });
+                    T.text3('オカシ', [x0 + 0.165, y1 - 0.066, z - 0.003], [0.1, 0, 0], [0, -0.105, 0], '#8a2f26', { seed: 'sign/t', gap: 0.14, wk: 0.14 });
+                    T.text3('スナック カップメン', [x0 + 0.165, y0 + 0.052, z - 0.003], [0.027, 0, 0], [0, -0.032, 0], '#4a5a56', { seed: 'sign/t2', gap: 0.1 });
+                    T.Q([[x1 - 0.085, y0 + 0.15, z - 0.002], [x1 - 0.025, y0 + 0.15, z - 0.002], [x1 - 0.055, y0 + 0.09, z - 0.002]], '#5f9a86', { seed: 'sign/a', flat: true, wob: 0.3 });
+                    T.L3([x0, y1, z - 0.002], [x1, y1, z - 0.002], '#f8f6ea', 0.006, { seed: 'sign/l1', alpha: 0.9, max: 3 });
+                    T.L3([x0, y0, z - 0.002], [x1, y0, z - 0.002], '#6f7468', 0.008, { seed: 'sign/l2', alpha: 0.9, max: 3.5 });
+                    T.L3([x1, y0, z - 0.002], [x1, y1, z - 0.002], '#a9ad9c', 0.005, { seed: 'sign/l3', alpha: 0.8, max: 2.5 });
+                });
+            }
+            // a clip strip of sweets hooked over the top rail at the far corner
+            {
+                const z = GON.z1 - 0.06, x = xr - 0.02, yt = GON.Y[4] - 0.04, names = ['gumi', 'mameh', 'ameh'];
+                add('strip', [x, yt, z], [[x, yt + 0.05, z + 0.075], [x, yt + 0.05, z - 0.075], [x, yt - 0.57, z - 0.075], [x, yt - 0.57, z + 0.075]], 0.085, 0.25, (g, T) => {
+                    T.L3([x, yt + 0.012, z], [x, yt - 0.53, z], '#e9e6d8', 0.016, { seed: 'strip/s', n: 3, max: 12, over: 0 });
+                    T.L3([x - 0.001, yt + 0.012, z + 0.006], [x - 0.001, yt - 0.53, z + 0.006], '#fbfaf0', 0.004, { seed: 'strip/l', n: 3, alpha: 0.8, max: 3 });
+                    T.L3([x, yt + 0.01, z], [x + 0.014, yt + 0.046, z], '#c9c6b8', 0.008, { seed: 'strip/h', max: 5 });
+                    T.Q([[x - 0.002, yt - 0.05, z + 0.042], [x - 0.002, yt - 0.05, z - 0.042], [x - 0.002, yt + 0.004, z - 0.042], [x - 0.002, yt + 0.004, z + 0.042]], T.L('#c9402e', [x, yt, z]), { seed: 'strip/hd', flat: true, wob: 0.3 });
+                    T.text3('100円', [x - 0.003, yt - 0.006, z + 0.035], [0, 0, -0.016], [0, -0.036, 0], '#fff2c8', { seed: 'strip/p', gap: 0.1 });
+                    for (let k = 2; k >= 0; k--) {
+                        const ln = LINES[names[k]], a = (P.h1(77, k) - 0.5) * 0.16, top = yt - 0.07 - k * 0.152, sn = Math.sin(a), cs = Math.cos(a);
+                        // hung by the hole in its header: turned a little about it
+                        const hole = [x - 0.006, top - 0.01, z], o3 = [hole[0], hole[1] - (ln.h - 0.01) * cs + (ln.w / 2) * sn, hole[2] + (ln.w / 2) * cs + (ln.h - 0.01) * sn];
+                        const F = P.frame(c, o3, [0, -ln.w * sn, -ln.w * cs], [0, ln.h * cs, -ln.h * sn], [ln.d, 0, 0]);
+                        P.item(g, F, spec(c, ln, { dl: (P.h1(78, k) - 0.5) * 0.05, dh: (P.h1(79, k) - 0.5) * 12, seed: 'strip' + k }, [x, top - 0.08, z], 1, 'left'), 'strip/' + k);
+                        const hp = c.P({ x: hole[0] - 0.002, y: hole[1], z: hole[2] });
+                        P.dab(g, hp.x, hp.y, 0.022 * hp.s, 0.022 * hp.s, 0, '#f6f4e8', { seed: 'strip/c' + k });
+                    }
+                });
+            }
+            // the «new» card on two threads under the top rail
+            {
+                const z = 5.02, x = xr - 0.014, yt = GON.Y[4] - 0.04, w = 0.17, y1 = yt - 0.028, y0 = y1 - 0.108;
+                add('new', [x, yt, z], [[x, yt, z + w / 2 + 0.01], [x, yt, z - w / 2 - 0.01], [x, y0 - 0.01, z - w / 2 - 0.01], [x, y0 - 0.01, z + w / 2 + 0.01]], 0.2, 0.3, (g, T) => {
+                    for (const sg of [-1, 1]) T.L3([x, yt + 0.002, z + sg * 0.035], [x, y1 - 0.004, z + sg * 0.06], '#d9d6c8', 0.003, { seed: 'new/th' + sg, max: 1.8, min: 0.7, over: 0 });
+                    T.Q([[x, y0, z + w / 2], [x, y0, z - w / 2], [x, y1, z - w / 2], [x, y1, z + w / 2]], T.L('#efd24e', [x, y1, z]), { seed: 'new/card', drift: 0.02, wob: 0.4, streak: 0.5 });
+                    const fr = [[y0 + 0.008, z + w / 2 - 0.007], [y0 + 0.008, z - w / 2 + 0.007], [y1 - 0.008, z - w / 2 + 0.007], [y1 - 0.008, z + w / 2 - 0.007]];
+                    fr.forEach((p, k) => T.L3([x - 0.001, p[0], p[1]], [x - 0.001, fr[(k + 1) % 4][0], fr[(k + 1) % 4][1]], '#b8322a', 0.004, { seed: 'new/f' + k, alpha: 0.9, max: 2.4, min: 0.7 }));
+                    T.text3('新発売', [x - 0.002, y1 - 0.02, z + w / 2 - 0.016], [0, 0, -0.043], [0, -0.052, 0], '#b8322a', { seed: 'new/t', gap: 0.06, wk: 0.12 });
+                    T.L3([x - 0.002, y0 + 0.022, z + w / 2 - 0.02], [x - 0.002, y0 + 0.022, z - 0.012], '#7a5a20', 0.005, { seed: 'new/s', alpha: 0.8, dry: 0.4, max: 2.2 });
+                    const star = [];
+                    for (let k = 0; k < 12; k++) star.push([x - 0.002, y0 + 0.024 + Math.sin((k / 12) * Math.PI * 2) * (k % 2 ? 0.011 : 0.018), z - w / 2 + 0.032 + Math.cos((k / 12) * Math.PI * 2) * (k % 2 ? 0.011 : 0.018)]);
+                    T.Q(star, '#d8402e', { seed: 'new/b', flat: true, wob: 0.2 });
+                    for (const zz of [0.06, -0.06]) {
+                        const hp = c.P({ x: x - 0.002, y: y1 - 0.005, z: z + zz });
+                        P.dab(g, hp.x, hp.y, 0.012 * hp.s, 0.012 * hp.s, 0, '#6a6a60', { seed: 'new/h' + zz });
+                    }
+                });
+            }
+            // three sale tags on strings
+            for (const [k, lv, z, col, price] of [[0, 4, 4.71, '#f1da6c', '98'], [1, 4, 4.86, '#f0aaa0', '100'], [2, 3, 4.8, '#f6f3e7', '88']]) {
+                const x = xr - 0.012, yt = GON.Y[lv] - 0.04, w = 0.05, y1 = yt - 0.014, y0 = y1 - 0.066;
+                add('tag' + k, [x, yt, z], [[x, yt, z + w], [x, yt, z - w], [x, y0 - 0.01, z - w], [x, y0 - 0.01, z + w]], 0.3, 0.4, (g, T) => {
+                    T.L3([x, yt + 0.002, z], [x, y1 - 0.008, z], '#d9d6c8', 0.003, { seed: 'tag/s' + k, max: 1.8, min: 0.7, over: 0 });
+                    T.Q([[x, y0, z + w / 2], [x, y0, z - w / 2], [x, y1 - 0.012, z - w / 2], [x, y1, z - w / 2 + 0.012], [x, y1, z + w / 2 - 0.012], [x, y1 - 0.012, z + w / 2]], T.L(col, [x, y1, z]), { seed: 'tag/c' + k, flat: true, wob: 0.3 });
+                    if (k === 2) T.Q([[x - 0.001, y0, z + w / 2], [x - 0.001, y0, z - w / 2], [x - 0.001, y0 + 0.016, z - w / 2], [x - 0.001, y0 + 0.016, z + w / 2]], '#c9463c', { seed: 'tag/r' + k, flat: true, wob: 0.25 });
+                    T.text3(price, [x - 0.002, y1 - 0.02, z + w * 0.4], [0, 0, -(w * 0.8) / (price.length * 1.1)], [0, -0.028, 0], k === 1 ? '#7a2a26' : '#3a3a42', { seed: 'tag/p' + k, gap: 0.1, wk: 0.12 });
+                    const hp = c.P({ x: x - 0.002, y: y1 - 0.009, z });
+                    P.dab(g, hp.x, hp.y, 0.008 * hp.s, 0.008 * hp.s, 0, '#55554e', { seed: 'tag/h' + k });
+                });
+            }
+        }
+        HANGERS[view] = list;
+        return list;
+    }
+
+    // ------------------------------------------------------------------ small life
+    // Laid over the cached painting every frame; each a pure function of t and o:
+    //   the tube VIEWS[view].flick blinks now and then (o.flick, 0 lit … 1 out, overrides)
+    //   whatever hangs swings with o.gust (0…1), its foot going towards −z
+    //   the clock's hands show o.clock (seconds since midnight)
+    //   through the window: moths round the street lamp, a car with o.car (0…1)
+    const twos = (t) => Math.floor(t * 12 + 1e-6);
+    function flickLevel(t, o) {
+        if (o.flick !== undefined) return clamp(o.flick);
+        const k = twos(t), n = Math.floor(k / 37), ph = k - n * 37, s0 = 5 + Math.floor(P.h1(977, n) * 22), pat = [1, 0.3, 0.85, 0, 0.55, 1, 0.25];
+        return ph >= s0 && ph < s0 + pat.length ? pat[ph - s0] : 0;
+    }
+    function live(g, env, view, t, o) {
+        const c = cam(view), fl = VIEWS[view].flick, lv = fl ? flickLevel(t, o) : 0;
+        if (lv > 0.01) {
+            const x = TUBES.rows[fl[0]], z = TUBES.z[fl[1]], h = TUBES.len / 2, s = c.seg([x, TUBES.y, z - h], [x, TUBES.y, z + h]);
+            if (s) {
+                const L = Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1]), w = clamp(0.036 * c.scaleAt([x, TUBES.y, z]), 1.6, 26), bb = P.bbox(s);
+                P.glow(g, (s[0][0] + s[1][0]) / 2, (s[0][1] + s[1][1]) / 2, L * 0.75 + w * 8, w * 11 + L * 0.06, '#4f5a52', 0.42 * lv, 'multiply', Math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0]));
+                const box = { x: Math.floor(bb.x - 3 * w), y: Math.floor(bb.y - 3 * w), w: Math.ceil(bb.w + 6 * w), h: Math.ceil(bb.h + 6 * w) };
+                const sp = Motion.sprite('konbini/tube-out/' + view, box, env.k, (gg) => P.tube(gg, s[0], s[1], w, { on: 0, seed: 'tube' + fl[0] + fl[1] }));
+                g.save();
+                g.globalAlpha = lv;
+                sp.draw(g);
+                g.restore();
+            }
+        }
+        const gust = clamp(o.gust ?? 0), k = twos(t) / 12;
+        for (const h of hangers(view)) {
+            // the wind runs down the aisle from the fridges' end (towards −z): in 'akane' that is
+            // screen-right, the way the girl's hair goes, so the feet of what hangs go right
+            const sp = Motion.sprite('konbini/hang/' + view + '/' + h.key, h.box, env.k, h.paint), a = -h.amp * gust * (1 + h.flut * Math.sin(k * h.w + h.ph));
+            if (Math.abs(a) < 1e-4) sp.draw(g);
+            else {
+                g.save();
+                g.translate(h.px, h.py);
+                g.rotate(a);
+                g.translate(-h.px, -h.py);
+                sp.draw(g);
+                g.restore();
+            }
+        }
+        clock(g, env, view, o.clock ?? 21 * 3600 + 47 * 60 + t);
+        street(g, env, view, t, o);
+    }
+    // The street's own life, seen through the glass (so clipped to the panes, less the
+    // posters and the rack): a moth or two round the street lamp, on twos; and with o.car
+    // (0…1) a car going down the far lane behind its headlights, right to left in 'riku'.
+    function street(g, env, view, t, o) {
+        const c = cam(view), car = o.car, driving = car !== undefined && car > 0 && car < 1, hd = c.P({ x: LAMP.hx, y: LAMP.hy, z: LAMP.z });
+        const moths = hd.depth > 1 && hd.x > -40 && hd.x < W + 40 && hd.y > -40 && hd.y < H + 40;
+        if (c.eye[0] < 0.05 || (!driving && !moths)) return;
+        const trace = (q) => {
+            if (q.length < 3) return;
+            g.moveTo(q[0][0], q[0][1]);
+            for (let k = 1; k < q.length; k++) g.lineTo(q[k][0], q[k][1]);
+            g.closePath();
+        };
+        g.save();
+        g.beginPath();
+        for (let i = 0; i < WIN.mull.length - 1; i++) trace(c.poly([[0, WIN.y0, WIN.mull[i] + 0.03], [0, WIN.y0, WIN.mull[i + 1] - 0.03], [0, WIN.y1 - 0.09, WIN.mull[i + 1] - 0.03], [0, WIN.y1 - 0.09, WIN.mull[i] + 0.03]]));
+        g.clip();
+        g.beginPath();
+        g.rect(-100, -100, W + 200, H + 200);
+        for (const [za, zb, ya, yb] of POSTERS) trace(c.poly([[0.006, ya, za], [0.006, ya, zb], [0.006, yb, zb], [0.006, yb, za]]));
+        if (view === 'riku') trace(c.poly([[0.03, 0, RACK.z0], [0.03, 0, RACK.z1], [0.03, 1.1, RACK.z1], [0.03, 1.1, RACK.z0]]));
+        g.clip('evenodd');
+        if (driving) {
+            const zc = lerp(11, -34, car), xs = -6.7, xl = -7.5, fill = (pts3, col) => {
+                const q = c.poly(pts3);
+                if (q.length < 3) return;
+                g.beginPath();
+                trace(q);
+                g.fillStyle = col;
+                g.fill();
+            };
+            // the light it pushes ahead of itself down the road, and on the kerb beside it
+            const p1 = c.P({ x: xl, y: -0.12, z: zc - 5.5 }), p2 = c.P({ x: xl, y: -0.12, z: zc - 1.8 });
+            if (p1.depth > 1) P.glow(g, p1.x, p1.y, 6 * p1.s, 0.6 * p1.s, '#f2e4b4', 0.26, 'screen');
+            if (p2.depth > 1) P.glow(g, p2.x, p2.y, 2.6 * p2.s, 0.42 * p2.s, '#fff0c4', 0.34, 'screen');
+            // the car: its shade on the road, a dark side, glass that holds a little of the
+            // sky, someone at the wheel, the shoulder's light, door seams, bumpers, wheels
+            const side = (pts) => pts.map(([d, y]) => [xs, y, zc + d]);
+            const disc = (d, y, ry, rz) => Array.from({ length: 14 }, (_, k) => [xs + 0.01, y + Math.sin((k / 14) * Math.PI * 2) * ry, zc + d + Math.cos((k / 14) * Math.PI * 2) * rz]);
+            const u = c.depth([xs, 0.8, zc]) > 1 && c.depth([xs, 0.8, zc + 4.1]) > 1 ? c.scaleAt([xs, 0.8, zc + 2]) : 0;
+            const line = (pts, col, w) => {
+                g.strokeStyle = col;
+                g.lineWidth = Math.max(0.8, w * u);
+                g.beginPath();
+                side(pts).forEach((p3, k) => {
+                    const q = c.pt(p3);
+                    if (k) g.lineTo(q[0], q[1]);
+                    else g.moveTo(q[0], q[1]);
+                });
+                g.stroke();
+            };
+            fill([[xs + 0.4, -0.118, zc + 0.1], [xs + 0.4, -0.118, zc + 4.1], [xs - 0.3, -0.118, zc + 4.1], [xs - 0.3, -0.118, zc + 0.1]], 'rgba(8,10,24,0.5)');
+            fill(side([[0, 0.24], [0.02, 0.62], [0.95, 0.8], [1.4, 1.3], [2.95, 1.34], [3.75, 0.88], [4.1, 0.82], [4.12, 0.24]]), '#151b35');
+            fill(side([[1.08, 0.84], [1.46, 1.24], [2.1, 1.26], [2.1, 0.86]]), '#2a3458');
+            fill(side([[2.18, 0.86], [2.18, 1.26], [2.86, 1.27], [3.46, 0.88]]), '#2a3458');
+            fill(disc(1.78, 1.04, 0.12, 0.1), '#0e132a');
+            fill(side([[1.58, 0.86], [1.62, 0.95], [1.94, 0.95], [1.98, 0.86]]), '#0e132a');
+            fill(side([[-0.04, 0.3], [0.12, 0.3], [0.12, 0.43], [-0.04, 0.43]]), '#4f5980');
+            fill(side([[4.0, 0.3], [4.16, 0.3], [4.16, 0.43], [4.0, 0.43]]), '#4f5980');
+            for (const d of [0.78, 3.3]) {
+                fill(disc(d, 0.2, 0.31, 0.31), '#0b0e20');
+                fill(disc(d, 0.2, 0.16, 0.16), '#3a4266');
+                fill(disc(d, 0.2, 0.05, 0.05), '#0b0e20');
+            }
+            if (u) {
+                line([[1.45, 1.335], [2.9, 1.355]], 'rgba(120,132,176,0.8)', 0.014);
+                line([[0.04, 0.63], [0.95, 0.81], [3.74, 0.89], [4.09, 0.83]], 'rgba(84,96,146,0.75)', 0.012);
+                line([[2.14, 0.3], [2.14, 1.26]], 'rgba(6,8,20,0.8)', 0.012);
+                line([[1.0, 0.34], [1.06, 0.83]], 'rgba(6,8,20,0.7)', 0.01);
+                line([[3.42, 0.4], [3.46, 0.88]], 'rgba(6,8,20,0.7)', 0.01);
+                line([[1.5, 0.74], [1.72, 0.74]], 'rgba(120,132,176,0.7)', 0.012);
+                line([[2.26, 0.75], [2.48, 0.75]], 'rgba(120,132,176,0.7)', 0.012);
+            }
+            const hl = c.P({ x: xs, y: 0.62, z: zc + 0.04 }), tl = c.P({ x: xs, y: 0.74, z: zc + 4.08 });
+            if (hl.depth > 1) {
+                P.glow(g, hl.x, hl.y, 1.5 * hl.s, 1.0 * hl.s, '#fff3cc', 0.6, 'screen');
+                P.glow(g, hl.x, hl.y, 0.3 * hl.s, 0.24 * hl.s, '#ffffff', 0.95, 'screen');
+            }
+            if (tl.depth > 1) {
+                P.glow(g, tl.x, tl.y, 0.6 * tl.s, 0.45 * tl.s, '#e0483a', 0.5, 'screen');
+                P.glow(g, tl.x, tl.y, 0.14 * tl.s, 0.11 * tl.s, '#ff9a80', 0.9, 'screen');
+            }
+        }
+        if (moths) {
+            const k = twos(t);
+            g.fillStyle = 'rgba(255,244,214,0.92)';
+            for (let i = 0; i < 2; i++) {
+                const a = k * (0.83 + 0.37 * i) + i * 2.1 + 5 * P.n1(4111 + i, k * 0.29), rr = (0.14 + 0.3 * P.n1(4127 + i, k * 0.21)) * hd.s;
+                const x = hd.x + Math.cos(a) * rr, y = hd.y + 0.07 * hd.s + Math.sin(a * 1.3 + i) * rr * 0.62, up = (k + i) % 2, wr = (0.024 - 0.006 * i) * hd.s;
+                g.beginPath();
+                g.ellipse(x - wr * 0.8, y - (up ? wr * 0.5 : 0), wr, up ? wr * 0.5 : wr * 0.8, -0.5, 0, Math.PI * 2);
+                g.ellipse(x + wr * 0.8, y - (up ? wr * 0.5 : 0), wr, up ? wr * 0.5 : wr * 0.8, 0.5, 0, Math.PI * 2);
+                g.fill();
+            }
+        }
+        g.restore();
+    }
+    // The wall clock's hands at `seconds` since midnight, where the clock is in the view.
+    function clock(g, env, view, seconds) {
+        const c = cam(view), { x, y, z, r } = CLOCK, m = c.P({ x, y, z }), sec = Math.floor(seconds);
+        if (m.depth < 0.4 || m.x < -80 || m.x > W + 80 || m.y < -80 || m.y > H + 80) return;
+        const hand = (turn, len, wm, col, tail) => {
+            const a = turn * Math.PI * 2, A = c.pt([x - Math.sin(a) * r * tail, y - Math.cos(a) * r * tail, z - 0.004]), B = c.pt([x + Math.sin(a) * r * len, y + Math.cos(a) * r * len, z - 0.004]);
+            g.strokeStyle = col;
+            g.lineWidth = Math.max(1, wm * m.s);
+            g.beginPath();
+            g.moveTo(A[0], A[1]);
+            g.lineTo(B[0], B[1]);
+            g.stroke();
+        };
+        g.save();
+        g.lineCap = 'round';
+        hand((sec / 43200) % 1, 0.5, 0.017, '#2e3036', 0.08);
+        hand((sec / 3600) % 1, 0.78, 0.011, '#2e3036', 0.1);
+        hand((sec % 60) / 60, 0.82, 0.004, '#b8402c', 0.2);
+        g.fillStyle = '#2e3036';
+        g.beginPath();
+        g.arc(m.x, m.y, Math.max(1.5, 0.014 * m.s), 0, Math.PI * 2);
+        g.fill();
+        g.restore();
     }
 
     // ------------------------------------------------------------------ the fridges
@@ -531,11 +989,17 @@ const Konbini = (() => {
                 // the shade under the shelf above, the wire shelf's white edge, its tags
                 const a = c.pt([xm, yUp - 0.02, z + 0.04]), b = c.pt([xm, yUp - 0.1, z + 0.04]);
                 P.veil(g, c.poly([[xa, yUp - 0.02, z + 0.04], [xb, yUp - 0.02, z + 0.04], [xb, yUp - 0.1, z + 0.04], [xa, yUp - 0.1, z + 0.04]]), a, b, '#4f6a5c', 0.42, 0);
+                // a price strip clipped under the wire, a tag on it for every facing
+                T.Q([[xa, y - 0.036, z + 0.029], [xb, y - 0.036, z + 0.029], [xb, y - 0.003, z + 0.029], [xa, y - 0.003, z + 0.029]], '#cfdccd', { seed: `fr/ps${i}/${l}`, flat: true, wob: 0.25 });
                 T.L3([xa, y, z + 0.03], [xb, y, z + 0.03], '#fafdf4', 0.012, { seed: `fr/sh${i}/${l}`, alpha: 0.95, max: 6 });
-                T.L3([xa, y - 0.02, z + 0.03], [xb, y - 0.02, z + 0.03], '#8fa597', 0.006, { seed: `fr/sd${i}/${l}`, alpha: 0.8, max: 3 });
-                for (let k = 0; k < items.length; k += 2) {
-                    const it = items[k], q = c.poly([[it.z - 0.018, y - 0.004, z + 0.028], [it.z + 0.018, y - 0.004, z + 0.028], [it.z + 0.018, y - 0.03, z + 0.028], [it.z - 0.018, y - 0.03, z + 0.028]]);
-                    if (q.length > 2) P.area(g, q, it.tagc < 0.7 ? '#f8f6ea' : '#f2dc70', { seed: it.seed + 't', flat: true, wob: 0.2 });
+                T.L3([xa, y - 0.037, z + 0.03], [xb, y - 0.037, z + 0.03], '#7d9385', 0.006, { seed: `fr/sd${i}/${l}`, alpha: 0.85, max: 3 });
+                for (const it of items) {
+                    const tw = Math.min(0.021, it.ln.w * 0.36), hh = P.h1(P.seedOf(it.seed), 3), dy = hh < 0.2 ? (hh - 0.1) * 0.05 : 0;
+                    const q = c.poly([[it.z - tw, y - 0.006 + dy, z + 0.028], [it.z + tw, y - 0.006 - dy, z + 0.028], [it.z + tw, y - 0.033 - dy, z + 0.028], [it.z - tw, y - 0.033 + dy, z + 0.028]]);
+                    if (q.length < 3 || hh > 0.96) continue;
+                    P.area(g, q, it.tagc < 0.6 ? '#f8f6ea' : it.tagc < 0.85 ? '#f2dc70' : '#f0b0a4', { seed: it.seed + 't', flat: true, wob: 0.2 });
+                    const n = it.price.length;
+                    T.text3(it.price, [it.z - tw * 0.82, y - 0.009, z + 0.027], [(tw * 1.64) / (n * 1.1), 0, 0], [0, -0.021, 0], it.tagc >= 0.85 ? '#8a2f2a' : '#40444a', { seed: it.seed + 'p', gap: 0.1, wk: 0.12 });
                 }
             }
             // the glass: a cold veil and two slanting reflections
@@ -543,6 +1007,18 @@ const Konbini = (() => {
             const gl = (u0, u1, v0, v1, al) => P.veil(g, c.poly([[lerp(xa, xb, u0), lerp(FR.y0, FR.y1, v1), z], [lerp(xa, xb, u1), lerp(FR.y0, FR.y1, v1), z], [lerp(xa, xb, u1 - 0.32), lerp(FR.y0, FR.y1, v0), z], [lerp(xa, xb, u0 - 0.32), lerp(FR.y0, FR.y1, v0), z]]), c.pt([xm, lerp(FR.y0, FR.y1, v1), z]), c.pt([xm, lerp(FR.y0, FR.y1, v0), z]), '#ffffff', al, 0, { wob: 0.6, seed: 'fr/gl' + i + u0 });
             gl(0.5, 0.66, 0.42, 1, 0.2);
             gl(0.74, 0.79, 0.5, 1, 0.14);
+            gl(0.95, 0.985, 0.2, 0.58, 0.17);
+            gl(0.36, 0.39, 0.06, 0.3, 0.1);
+            // cold glass: a mist creeping up from the foot of the door, clear runs where drops
+            // have gone down it
+            const mist = [[xa, FR.y0, z], [xb, FR.y0, z]], ms = P.seedOf('mist' + i), rm = P.rng('runs' + i);
+            for (let k = 0; k <= 12; k++) mist.push([lerp(xb, xa, k / 12), FR.y0 + 0.34 + 0.24 * P.n1(ms, k * 0.37), z]);
+            P.veil(g, c.poly(mist), c.pt([xm, FR.y0, z]), c.pt([xm, FR.y0 + 0.56, z]), '#f1faf2', 0.5, 0.04, { mid: 0.3 });
+            for (let k = 0; k < 9; k++) {
+                const x = lerp(xa + 0.03, xb - 0.03, rm()), y1 = FR.y0 + 0.12 + rm() * 0.3, y0 = Math.max(FR.y0 + 0.012, y1 - 0.06 - rm() * 0.2), d = c.P({ x, y: y0, z });
+                T.L3([x, y1, z], [x + (rm() - 0.5) * 0.012, y0, z], '#a3c4b0', 0.005, { seed: 'run' + i + k, alpha: 0.6, max: 2.4, min: 0.6 });
+                if (d.depth > 0.3) P.dab(g, d.x, d.y, 0.012 * d.s, 0.017 * d.s, 0, '#ecf7ee', { seed: 'drop' + i + k, alpha: 0.85 });
+            }
             // the frame, dark against the light inside, with the light catching its inner edges
             const fc = T.L('#59605b', [xm, 1, z - 0.3]);
             const bar = (ax, ay, bx, by, sd) => T.Q([[ax, ay, z], [bx, ay, z], [bx, by, z], [ax, by, z]], fc, { seed: 'fr/bar' + i + sd, wob: 0.4, flat: true });
@@ -550,6 +1026,11 @@ const Konbini = (() => {
             bar(x1 - 0.045, FR.y0 - 0.04, x1, FR.y1 + 0.04, 'r');
             bar(x0, FR.y1, x1, FR.y1 + 0.045, 't');
             bar(x0, FR.y0 - 0.045, x1, FR.y0, 'b');
+            // the rubber gasket round the glass, a brushed light down the bars, the hinges
+            for (const [p, q] of [[[xa - 0.005, FR.y0], [xa - 0.005, FR.y1]], [[xb + 0.005, FR.y0], [xb + 0.005, FR.y1]], [[xa, FR.y0 - 0.005], [xb, FR.y0 - 0.005]]]) T.L3([p[0], p[1], z - 0.001], [q[0], q[1], z - 0.001], '#252a27', 0.009, { seed: 'fr/gk' + i + p[0] + p[1], alpha: 0.9, max: 4, n: 2 });
+            for (const xx of [x0 + 0.018, x1 - 0.016]) T.L3([xx, FR.y0 - 0.03, z - 0.002], [xx, FR.y1 + 0.03, z - 0.002], '#7f8a82', 0.007, { seed: 'fr/bl' + i + xx, alpha: 0.55, max: 3, n: 3, dry: 0.4 });
+            const xh = i % 2 === 0 ? x0 + 0.022 : x1 - 0.022;
+            for (const yh of [0.36, 1.72]) T.Q([[xh - 0.017, yh - 0.05, z - 0.004], [xh + 0.017, yh - 0.05, z - 0.004], [xh + 0.017, yh + 0.05, z - 0.004], [xh - 0.017, yh + 0.05, z - 0.004]], '#343a37', { seed: 'fr/hg' + i + yh, flat: true, wob: 0.3 });
             T.L3([xa, FR.y0, z], [xa, FR.y1, z], '#e4f4e6', 0.008, { seed: 'fr/e1' + i, alpha: 0.85, max: 4 });
             T.L3([xb, FR.y0, z], [xb, FR.y1, z], '#e4f4e6', 0.008, { seed: 'fr/e2' + i, alpha: 0.85, max: 4 });
             T.L3([xa, FR.y1, z], [xb, FR.y1, z], '#2f3431', 0.01, { seed: 'fr/e3' + i, alpha: 0.8, max: 4 });
@@ -557,15 +1038,35 @@ const Konbini = (() => {
             // the handle and its reflection in the glass
             const hx = i % 2 === 0 ? x1 - 0.12 : x0 + 0.12;
             T.L3([hx + (i % 2 === 0 ? -0.03 : 0.03), 0.88, z], [hx + (i % 2 === 0 ? -0.03 : 0.03), 1.3, z], '#3c4a44', 0.02, { seed: 'fr/hr' + i, alpha: 0.3, max: 12 });
+            for (const hy of [0.9, 1.3]) T.Q([[hx - 0.024, hy - 0.036, z - 0.002], [hx + 0.024, hy - 0.036, z - 0.002], [hx + 0.024, hy + 0.036, z - 0.002], [hx - 0.024, hy + 0.036, z - 0.002]], '#69736c', { seed: 'fr/hm' + i + hy, flat: true, wob: 0.3 });
             for (const hy of [0.9, 1.3]) T.L3([hx, hy, z], [hx, hy, z - 0.045], '#2c302e', 0.016, { seed: 'fr/hs' + i + hy, max: 10 });
             T.L3([hx, 0.86, z - 0.045], [hx, 1.34, z - 0.045], '#2c302e', 0.026, { seed: 'fr/h' + i, max: 16, dry: 0, n: 2 });
             T.L3([hx - 0.006, 0.88, z - 0.05], [hx - 0.006, 1.32, z - 0.05], '#dff0e2', 0.006, { seed: 'fr/hh' + i, alpha: 0.9, max: 4, n: 2 });
+            T.L3([hx + 0.008, 0.9, z - 0.052], [hx + 0.008, 1.1, z - 0.052], '#8fa398', 0.004, { seed: 'fr/hh2' + i, alpha: 0.7, max: 2.5 });
+            // stuck on the glass: a price flash, a small plate above the handle
+            const sx = i % 2 === 0 ? x1 - 0.25 : x0 + 0.25, sy = 1.58 + (i % 3) * 0.05, star = [];
+            for (let k = 0; k < 16; k++) star.push([sx + Math.cos((k / 16) * Math.PI * 2) * (k % 2 ? 0.047 : 0.064), sy + Math.sin((k / 16) * Math.PI * 2) * (k % 2 ? 0.047 : 0.064), z - 0.002]);
+            T.Q(star, i % 2 ? '#e2685a' : '#efd04c', { seed: 'fr/st' + i, flat: true, wob: 0.3 });
+            T.text3(['100', '88', '120', '98'][i % 4], [sx - 0.04, sy + 0.022, z - 0.003], [0.0245, 0, 0], [0, -0.044, 0], i % 2 ? '#fff4dc' : '#a8322a', { seed: 'fr/stt' + i, gap: 0.1 });
+            T.Q([[hx - 0.032, 1.4, z - 0.002], [hx + 0.032, 1.4, z - 0.002], [hx + 0.032, 1.447, z - 0.002], [hx - 0.032, 1.447, z - 0.002]], '#eef2e6', { seed: 'fr/pl' + i, flat: true, wob: 0.3 });
+            T.L3([hx - 0.022, 1.432, z - 0.003], [hx + 0.022, 1.432, z - 0.003], '#4a6a8a', 0.007, { seed: 'fr/pl1' + i, alpha: 0.9, max: 3 });
+            T.L3([hx - 0.022, 1.414, z - 0.003], [hx + 0.006, 1.414, z - 0.003], '#7a8a94', 0.004, { seed: 'fr/pl2' + i, alpha: 0.8, max: 2 });
             // the header: a light box with a word on it
             const hd = c.poly([[x0, FR.y1 + 0.045, z - 0.02], [x1, FR.y1 + 0.045, z - 0.02], [x1, FR.head, z - 0.02], [x0, FR.head, z - 0.02]]);
             if (hd.length > 2) {
                 P.grade(g, hd, c.pt([xm, FR.head, z]), c.pt([xm, FR.y1, z]), ['#e4eedc', '#eef6e6', '#f3faec'], { seed: 'fr/hd' + i, dir: 0, drift: 0.015, streak: 0.5, wob: 0.4 });
                 const wd = words[i % words.length], n = [...wd].length, ch = 0.11, tw = n * ch * 1.08, tl = c.pt([xm - tw / 2, FR.head - 0.045, z - 0.021]), tr = c.pt([xm - tw / 2 + ch, FR.head - 0.045, z - 0.021]), bl = c.pt([xm - tw / 2, FR.head - 0.045 - ch, z - 0.021]);
                 P.letter(g, wd, { o: tl, u: [tr[0] - tl[0], tr[1] - tl[1]], v: [bl[0] - tl[0], bl[1] - tl[1]] }, { col: wcol[i % wcol.length], w: clamp((bl[1] - tl[1]) * 0.13, 0.7, 6), seed: 'fr/w' + i });
+                // its rules in the word's colour, a frost mark at one end and a dot at the other
+                const hc = wcol[i % wcol.length], fx = x1 - 0.072, fy = FR.head - 0.1;
+                T.L3([x0 + 0.03, FR.head - 0.026, z - 0.021], [x1 - 0.03, FR.head - 0.026, z - 0.021], hc, 0.005, { seed: 'fr/hr1' + i, alpha: 0.8, max: 3, n: 2 });
+                T.L3([x0 + 0.03, FR.y1 + 0.072, z - 0.021], [x1 - 0.03, FR.y1 + 0.072, z - 0.021], hc, 0.011, { seed: 'fr/hr2' + i, alpha: 0.85, max: 5, n: 2 });
+                for (let k = 0; k < 3; k++) {
+                    const an = (k / 3) * Math.PI + 0.26;
+                    T.L3([fx - Math.cos(an) * 0.032, fy - Math.sin(an) * 0.032, z - 0.021], [fx + Math.cos(an) * 0.032, fy + Math.sin(an) * 0.032, z - 0.021], '#5f9fd0', 0.008, { seed: 'fr/fs' + i + k, max: 3.5, over: 0 });
+                }
+                T.Q(T.ring([x0 + 0.07, fy, z - 0.021], [0.024, 0, 0], [0, 0.024, 0], 12), hc, { seed: 'fr/dot' + i, flat: true, wob: 0.25 });
+                T.L3([x0, FR.y1 + 0.045, z - 0.021], [x1, FR.y1 + 0.045, z - 0.021], '#6f7a70', 0.008, { seed: 'fr/hb' + i, alpha: 0.85, max: 3.5 });
                 T.L3([x0, FR.head, z - 0.02], [x1, FR.head, z - 0.02], '#8f9a8c', 0.01, { seed: 'fr/ht' + i, alpha: 0.8, max: 4 });
                 T.L3([x0, FR.y1 + 0.045, z - 0.02], [x0, FR.head, z - 0.02], '#9aa697', 0.006, { seed: 'fr/hv' + i, alpha: 0.7, max: 3 });
             }
@@ -579,6 +1080,18 @@ const Konbini = (() => {
     }
 
     // ------------------------------------------------------------------ walls
+    // A strip of cellophane tape on screen: yellowed, a little see-through, its two ends cut
+    // by the dispenser's teeth, a light along one edge.
+    function tapeStrip(g, x, y, l, w, rot, seed) {
+        const cs = Math.cos(rot), sn = Math.sin(rot), at = (u, v) => [x + u * cs - v * sn, y + u * sn + v * cs];
+        const n = Math.max(2, Math.round(w / 3.5)) * 2, pts = [at(-l / 2, -w / 2), at(l / 2, -w / 2)];
+        for (let k = 1; k < n; k++) pts.push(at(l / 2 + (k % 2 ? w * 0.14 : 0), -w / 2 + (w * k) / n));
+        pts.push(at(l / 2, w / 2), at(-l / 2, w / 2));
+        for (let k = n - 1; k > 0; k--) pts.push(at(-l / 2 - (k % 2 ? w * 0.14 : 0), -w / 2 + (w * k) / n));
+        P.area(g, pts, '#e4d9a0', { seed, flat: true, wob: 0.12, alpha: 0.72 });
+        P.rule(g, at(-l / 2 + w * 0.2, -w * 0.28), at(l / 2 - w * 0.2, -w * 0.28), '#f8f2d2', Math.max(0.6, w * 0.14), { seed: seed + 'h', alpha: 0.7, dry: 0.2 });
+        P.rule(g, at(-l / 2, w / 2), at(l / 2, w / 2), '#a3975e', Math.max(0.5, w * 0.07), { seed: seed + 'd', alpha: 0.5 });
+    }
     function walls(g, c) {
         const T = tools(g, c);
         // the back wall (the fridges stand against its window end; beyond them it is plain) and
@@ -598,6 +1111,106 @@ const Konbini = (() => {
             T.Q(q(2.35, 2.375), T.L('#d2a640', mid, 'front', 0.95), { seed: 'bandm' + a[0], flat: true, wob: 0.3 });
             T.L3([a[0], 2.53, a[2]], [b[0], 2.53, b[2]], '#8fc0aa', 0.006, { seed: 'bandl' + a[0], n: 3, alpha: 0.8, max: 2.4 });
         }
+        // ---- the back wall beyond the fridges: panel joints, scuffs, a conduit down to the clock
+        const zw = FR.z - 0.004, rw = P.rng('bw/wear');
+        for (let x = FR.E[3] + 0.5; x < FAR; x += 0.9) {
+            T.L3([x, 0, zw], [x, 2.35, zw], '#a2a792', 0.006, { seed: 'bw/j' + x, n: 3, alpha: 0.55, max: 2.2 });
+            T.L3([x + 0.012, 0, zw], [x + 0.012, 2.35, zw], '#dadcc7', 0.004, { seed: 'bw/jl' + x, n: 3, alpha: 0.5, max: 1.6 });
+        }
+        for (let k = 0; k < 30; k++) {
+            const x = FR.E[3] + 0.1 + rw() * (FAR - FR.E[3] - 0.2), y = 0.3 + rw() * 1.95, len = 0.03 + rw() * 0.12, an = (rw() - 0.5) * 0.8, lightOne = rw() < 0.4;
+            T.L3([x, y, zw], [x + Math.cos(an) * len, y + Math.sin(an) * len, zw], lightOne ? '#e0e2cd' : '#a5a994', 0.006 + rw() * 0.01, { seed: 'bw/s' + k, alpha: 0.25 + rw() * 0.22, dry: 0.5, max: 3, min: 0.5 });
+        }
+        T.L3([2.345, 2.345, zw], [2.345, 2.375, zw], '#8f6f2a', 0.03, { seed: 'bw/bandj', alpha: 0.5, max: 4 });
+        T.L3([0, 2.345, zw], [FAR, 2.345, zw], '#8d927e', 0.006, { seed: 'bw/bandsh', n: 4, alpha: 0.55, max: 2.2 });
+        T.L3([CLOCK.x, CLOCK.y + CLOCK.r, zw - 0.01], [CLOCK.x, 2.35, zw - 0.01], '#b4b8a4', 0.014, { seed: 'bw/cond', max: 5 });
+        T.L3([CLOCK.x - 0.006, CLOCK.y + CLOCK.r, zw - 0.012], [CLOCK.x - 0.006, 2.35, zw - 0.012], '#e6e8d6', 0.004, { seed: 'bw/condl', alpha: 0.8, max: 2 });
+        for (const yy of [2.2, 2.3]) T.L3([CLOCK.x - 0.016, yy, zw - 0.013], [CLOCK.x + 0.016, yy, zw - 0.013], '#8b907e', 0.008, { seed: 'bw/clip' + yy, max: 3 });
+        // a hand-lettered notice (staff wanted) with a fringe of tear-off tabs, two of them taken
+        const nx0 = 2.3, nx1 = 2.58, ny0 = 1.6, ny1 = 2.0, zn = FR.z - 0.006, pc = T.L('#ece7d2', [2.4, 1.8, FR.z - 0.3]);
+        T.Q([[nx0 + 0.014, ny0 + 0.036, zw], [nx1 + 0.014, ny0 + 0.036, zw], [nx1 + 0.014, ny1 - 0.014, zw], [nx0 + 0.014, ny1 - 0.014, zw]], '#8f9480', { seed: 'nt/sh', flat: true, wob: 0.5, alpha: 0.5 });
+        T.Q([[nx0, ny0 + 0.05, zn], [nx1, ny0 + 0.05, zn], [nx1, ny1, zn], [nx0, ny1, zn]], pc, { seed: 'nt/paper', drift: 0.02, wob: 0.5, streak: 0.6 });
+        T.Q([[nx0, ny1 - 0.088, zn - 0.001], [nx1, ny1 - 0.088, zn - 0.001], [nx1, ny1 - 0.014, zn - 0.001], [nx0, ny1 - 0.014, zn - 0.001]], '#3f5f9a', { seed: 'nt/head', flat: true, wob: 0.4 });
+        T.text3('アルバイト', [nx0 + 0.012, ny1 - 0.024, zn - 0.002], [0.047, 0, 0], [0, -0.055, 0], '#f4efdc', { seed: 'nt/1' });
+        T.text3('ボシュウ', [nx0 + 0.03, ny1 - 0.108, zn - 0.002], [0.05, 0, 0], [0, -0.062, 0], '#b8402c', { seed: 'nt/2', gap: 0.1 });
+        for (let k = 0; k < 4; k++) T.L3([nx0 + 0.03, ny1 - 0.205 - k * 0.028, zn - 0.002], [nx1 - 0.03 - (k === 3 ? 0.1 : (k % 2) * 0.03), ny1 - 0.205 - k * 0.028, zn - 0.002], '#5a5a62', 0.005, { seed: 'nt/l' + k, alpha: 0.7, dry: 0.4, max: 2 });
+        for (let k = 0; k < 7; k++) {
+            if (k === 2 || k === 5) continue;
+            const xa = nx0 + k * 0.04, yb = ny0 + (k % 3 === 0 ? 0.008 : 0);
+            T.Q([[xa + 0.003, yb, zn], [xa + 0.037, yb, zn], [xa + 0.037, ny0 + 0.05, zn], [xa + 0.003, ny0 + 0.05, zn]], tone(pc, k % 2 ? -0.02 : 0.01), { seed: 'nt/tab' + k, flat: true, wob: 0.3 });
+            T.L3([xa + 0.02, ny0 + 0.012, zn - 0.001], [xa + 0.02, ny0 + 0.044, zn - 0.001], '#6a6a72', 0.004, { seed: 'nt/tl' + k, alpha: 0.7, max: 1.6 });
+        }
+        T.L3([nx0, ny0 + 0.05, zn - 0.001], [nx1, ny0 + 0.05, zn - 0.001], '#9a9788', 0.003, { seed: 'nt/perf', alpha: 0.6, dry: 0.6, max: 1.4 });
+        for (const [tx, ro] of [[nx0, 0.7], [nx1, -0.7]]) {
+            const tp = c.P({ x: tx, y: ny1 - 0.006, z: zn - 0.002 });
+            if (tp.depth > 0.3) tapeStrip(g, tp.x, tp.y, 0.07 * tp.s, 0.022 * tp.s, ro, 'nt/t' + tx);
+        }
+        // the clock: a shade on the wall, a dark rim, a cream face, its ticks (the hands are
+        // laid on live: clock())
+        {
+            const { x, y, z, r } = CLOCK, face = (k, dx = 0, dy = 0) => T.ring([x + dx, y + dy, z], [r * k, 0, 0], [0, r * k, 0], 24);
+            T.Q(face(1.12, 0.022, -0.028).map((p) => [p[0], p[1], zw]), '#8a8f7c', { seed: 'ck/sh', flat: true, wob: 0.4, alpha: 0.55 });
+            T.Q(face(1.09), '#3b413e', { seed: 'ck/rim', flat: true, wob: 0.3 });
+            T.Q(face(0.93), T.L('#efecdc', [x, y, z - 0.3]), { seed: 'ck/face', drift: 0.02, wob: 0.3 });
+            for (let k = 0; k < 12; k++) {
+                const a = (k / 12) * Math.PI * 2, r0 = k % 3 === 0 ? 0.68 : 0.79;
+                T.L3([x + Math.sin(a) * r * r0, y + Math.cos(a) * r * r0, z - 0.001], [x + Math.sin(a) * r * 0.88, y + Math.cos(a) * r * 0.88, z - 0.001], '#34363c', k % 3 === 0 ? 0.013 : 0.006, { seed: 'ck/t' + k, max: 5, min: 0.7, over: 0 });
+            }
+            const rim = face(1.03);
+            for (let k = 7; k < 12; k++) T.L3(rim[k], rim[k + 1], '#8d968f', 0.008, { seed: 'ck/rl' + k, alpha: 0.9, max: 3 });
+            const gl = face(0.8);
+            for (let k = 8; k < 11; k++) T.L3(gl[k], gl[k + 1], '#ffffff', 0.01, { seed: 'ck/gl' + k, alpha: 0.75, max: 4 });
+        }
+        // a fire extinguisher hung on the wall between the fridges and the shelving, under its
+        // sign (white letters down a red plate)
+        {
+            const xe = 2.19, ze = FR.z - 0.075, base = c.P({ x: xe, y: 0.45, z: ze });
+            if (base.depth > 0.4) {
+                const s = base.s, red = T.L('#b53d2e', [xe, 0.7, ze]);
+                const E = (u, y) => {
+                    const q = c.P({ x: xe, y, z: ze });
+                    return [q.x + u * q.s, q.y];
+                };
+                P.area(g, [E(-0.105, 0.43), E(0.02, 0.43), E(0.02, 0.9), E(-0.03, 0.975), E(-0.105, 0.9)], '#868b78', { seed: 'ex/sh', flat: true, wob: 0.6, alpha: 0.5 });
+                // the body: shoulders, a rounded foot, a shaded flank, a light down the other
+                P.area(g, [E(-0.06, 0.47), E(-0.048, 0.452), E(0.048, 0.452), E(0.06, 0.47), E(0.06, 0.86), E(0.045, 0.905), E(0.022, 0.93), E(-0.022, 0.93), E(-0.045, 0.905), E(-0.06, 0.86)], red, { seed: 'ex/body', drift: 0.03, wob: 0.4, streak: 0.8, dir: Math.PI / 2, len: 80, bw: 4 });
+                P.area(g, [E(0.022, 0.455), E(0.048, 0.452), E(0.06, 0.47), E(0.06, 0.86), E(0.045, 0.905), E(0.024, 0.928), E(0.032, 0.86)], tone(red, -0.1), { seed: 'ex/shade', flat: true, wob: 0.3, alpha: 0.85 });
+                P.rule(g, E(-0.041, 0.5), E(-0.041, 0.85), '#e58a72', 0.011 * s, { seed: 'ex/hl', alpha: 0.75, taper: 0.5 });
+                P.rule(g, E(-0.05, 0.461), E(0.05, 0.461), '#6f211c', Math.max(0.8, 0.008 * s), { seed: 'ex/foot', alpha: 0.8 });
+                // its label: a cream panel, a red mark, print, a dark foot
+                P.area(g, [E(-0.047, 0.58), E(0.04, 0.58), E(0.04, 0.765), E(-0.047, 0.765)], '#ece7d2', { seed: 'ex/label', flat: true, wob: 0.3 });
+                P.dab(g, ...E(-0.026, 0.73), 0.026 * s, 0.026 * s, 0, '#b53d2e', { seed: 'ex/mark' });
+                for (let k = 0; k < 4; k++) P.rule(g, E(k ? -0.038 : -0.004, 0.735 - k * 0.034), E(0.03 - (k % 2) * 0.012, 0.735 - k * 0.034), '#4a4a52', Math.max(0.7, 0.006 * s), { seed: 'ex/pr' + k, alpha: 0.8, dry: 0.3 });
+                P.area(g, [E(-0.047, 0.58), E(0.04, 0.58), E(0.04, 0.602), E(-0.047, 0.602)], '#3a3a42', { seed: 'ex/lb', flat: true, wob: 0.2 });
+                // the strap of its bracket
+                P.area(g, [E(-0.066, 0.8), E(0.066, 0.8), E(0.066, 0.823), E(-0.066, 0.823)], '#4b4f52', { seed: 'ex/strap', flat: true, wob: 0.3 });
+                P.rule(g, E(-0.06, 0.82), E(0.03, 0.82), '#8d9294', Math.max(0.6, 0.004 * s), { seed: 'ex/strapl', alpha: 0.8 });
+                // the valve, its lever and handle, the pin's ring, the gauge
+                P.area(g, [E(-0.024, 0.93), E(0.024, 0.93), E(0.02, 0.985), E(-0.02, 0.985)], '#34363c', { seed: 'ex/valve', flat: true, wob: 0.3 });
+                P.rule(g, E(-0.03, 1.0), E(0.075, 1.03), '#2c2e34', 0.014 * s, { seed: 'ex/lever', taper: 0.3 });
+                P.rule(g, E(-0.02, 0.972), E(0.066, 0.984), '#2c2e34', 0.011 * s, { seed: 'ex/handle', taper: 0.3 });
+                P.rule(g, E(-0.026, 1.006), E(0.03, 1.022), '#6a6e76', Math.max(0.6, 0.004 * s), { seed: 'ex/leverl', alpha: 0.8 });
+                const ring = P.oval(...E(-0.04, 0.972), 0.012 * s, 0.012 * s, 10);
+                P.stroke(g, ring.concat([ring[0]]), Math.max(0.8, 0.004 * s), '#d9b040', { seed: 'ex/pin' });
+                P.dab(g, ...E(0.0, 0.956), 0.017 * s, 0.017 * s, 0, '#e9e6d6', { seed: 'ex/gauge' });
+                // the hose: out of the valve, down the flank, its nozzle in a clip
+                P.stroke(g, [E(0.022, 0.955), E(0.058, 0.952), E(0.08, 0.905), E(0.084, 0.78), E(0.08, 0.64)], 0.016 * s, '#22242a', { seed: 'ex/hose' });
+                P.rule(g, E(0.08, 0.645), E(0.078, 0.57), '#22242a', 0.022 * s, { seed: 'ex/nozzle', taper: 0.2 });
+                P.rule(g, E(0.087, 0.88), E(0.088, 0.7), '#5a5e66', Math.max(0.6, 0.004 * s), { seed: 'ex/hosel', alpha: 0.7 });
+            }
+            const sx0 = 2.166, sx1 = 2.238, sy0 = 1.3, sy1 = 1.668, zs = FR.z - 0.008;
+            if (c.depth([sx0, sy0, zs]) > 0.4) {
+                T.Q([[sx0 + 0.008, sy0 - 0.012, zw], [sx1 + 0.008, sy0 - 0.012, zw], [sx1 + 0.008, sy1 - 0.012, zw], [sx0 + 0.008, sy1 - 0.012, zw]], '#868b78', { seed: 'ex/ssh', flat: true, wob: 0.4, alpha: 0.5 });
+                T.Q([[sx0, sy0, zs], [sx1, sy0, zs], [sx1, sy1, zs], [sx0, sy1, zs]], T.L('#b8402c', [2.2, 1.5, FR.z - 0.3]), { seed: 'ex/sign', drift: 0.03, wob: 0.35, streak: 0.6, dir: Math.PI / 2 });
+                T.text3('ショウカキ', [sx0 + 0.013, sy1 - 0.022, zs - 0.001], [0.046, 0, 0], [0, -0.057, 0], '#f6f0dc', { seed: 'ex/t', vertical: true, gap: 0.13, wk: 0.13 });
+                T.L3([sx0, sy1, zs - 0.001], [sx1, sy1, zs - 0.001], '#e38a74', 0.004, { seed: 'ex/sl', alpha: 0.9, max: 2 });
+                T.L3([sx0, sy0, zs - 0.001], [sx1, sy0, zs - 0.001], '#6f211c', 0.005, { seed: 'ex/sd', alpha: 0.9, max: 2.4 });
+                for (const yy of [sy0 + 0.012, sy1 - 0.01]) {
+                    const sc = c.P({ x: (sx0 + sx1) / 2, y: yy, z: zs - 0.001 });
+                    P.dab(g, sc.x, sc.y, 0.008 * sc.s, 0.008 * sc.s, 0, '#e9d9c4', { seed: 'ex/ss' + yy });
+                }
+            }
+        }
         // wall shelving on the far wall under a white canopy: only its top row can be seen
         // over the gondolas
         const xs = FAR - 0.4, S = stock().farw[0];
@@ -612,14 +1225,25 @@ const Konbini = (() => {
         T.Q([[xs - 0.004, 1.48, -2], [xs - 0.004, 1.48, FR.z], [xs - 0.004, 1.525, FR.z], [xs - 0.004, 1.525, -2]], T.L('#dedbcc', [xs, 1.5, 3]), { seed: 'fw/lip', flat: true, wob: 0.3 });
         T.Q([[xs - 0.05, 1.86, -2], [xs - 0.05, 1.86, FR.z], [xs - 0.05, 1.98, FR.z], [xs - 0.05, 1.98, -2]], T.L('#e3e1d2', [xs, 1.9, 3]), { seed: 'fw/canopy', drift: 0.02, wob: 0.4, streak: 0.6 });
         T.L3([xs - 0.05, 1.86, -2], [xs - 0.05, 1.86, FR.z], '#f6f8ec', 0.012, { seed: 'fw/cl', n: 4, alpha: 0.9, max: 3 });
+        // what is under it, lettered along the canopy: daily goods, sundries, stationery
+        ['ニチヨウヒン', 'ザッカ', 'ブンボウグ', 'セッケン'].forEach((wd, k) => {
+            const zs = 5.95 - k * 1.75;
+            T.text3(wd, [xs - 0.052, 1.962, zs], [0, 0, -0.078], [0, -0.084, 0], '#5d7388', { seed: 'fw/w' + k, gap: 0.12 });
+            const dt = c.P({ x: xs - 0.052, y: 1.92, z: zs + 0.09 });
+            if (dt.depth > 0.4) P.dab(g, dt.x, dt.y, 0.05 * dt.s, 0.05 * dt.s, 0, '#6aa08c', { seed: 'fw/d' + k });
+        });
+        T.L3([xs - 0.05, 1.98, -2], [xs - 0.05, 1.98, FR.z], '#b4b8a6', 0.008, { seed: 'fw/ct', n: 4, alpha: 0.8, max: 2.4 });
     }
 
     // ------------------------------------------------------------------ the street
-    // What the front window shows at night: far facades with a few lit windows, the video
-    // shop's sign, a street lamp, the road, the pavement lit by the store. Dark blue and
-    // warm lights; everything through the same camera.
+    // What the front window shows at night: far facades (lit and dark windows, unlit
+    // signboards, shutters), the video shop and its sign, a chemist's sign, a noodle shop far
+    // off, a drinks machine with a bicycle left by it, street lamps, power poles and their
+    // wires, the road with its markings, the pavement lit by the store. Dark blue and warm
+    // lights; everything through the same camera.
     function outside(g, c) {
-        const T = tools(g, c), r = P.rng('street'), XF = -11.2;
+        const T = tools(g, c), r = P.rng('street'), r2 = P.rng('street/detail'), XF = -11.2, RD = -0.118;
+        const at = (p) => c.P({ x: p[0], y: p[1], z: p[2] });
         P.grade(g, [[-20, -20], [W + 20, -20], [W + 20, H + 20], [-20, H + 20]], [W / 2, c.cy - 620], [W / 2, c.cy + 20], ['#0e1430', '#121a39', '#172143', '#1f294d', '#2b2f57', '#383458'], { seed: 'sky', dir: 0.03, streak: 1, len: 200, bw: 10, wob: 0, drift: 0.02 });
         // ground: far pavement, road, near pavement
         const ground = (x0, x1, y, col, seed) => {
@@ -630,9 +1254,56 @@ const Konbini = (() => {
         ground(XF, -9, -0.02, '#2b3050', 'st/farpave');
         ground(-9, -2.6, -0.12, '#22263f', 'st/road');
         ground(-2.6, 0, -0.02, '#3a4058', 'st/pave');
+        // the road's own face: a patch of newer asphalt, cracks, a manhole, a drain at the kerb
+        T.Q([[-8.3, RD, -3.6], [-6.4, RD, -3.6], [-6.3, RD, -1.6], [-8.2, RD, -1.6]], '#1c2037', { seed: 'st/patch', drift: 0.04, wob: 0.8, alpha: 0.85 });
+        for (let k = 0; k < 16; k++) {
+            const x = -8.8 + r2() * 6, z = -26 + r2() * 32, a = r2() * 3.1, l = 0.4 + r2() * 1.3;
+            T.L3([x, RD, z], [x + Math.cos(a) * l * 0.4, RD, z + Math.sin(a) * l], r2() < 0.5 ? '#171a2e' : '#30355a', 0.03, { seed: 'st/crack' + k, alpha: 0.6, dry: 0.5, max: 2.4, min: 0.5, n: 2 });
+        }
+        const mh = [-4.5, RD + 0.002, -0.2];
+        T.Q(T.ring(mh, [0.34, 0, 0], [0, 0, 0.34], 20), '#3a4062', { seed: 'st/mh0', flat: true, wob: 0.3 });
+        T.Q(T.ring(mh, [0.29, 0, 0], [0, 0, 0.29], 20), '#1a1e35', { seed: 'st/mh1', flat: true, wob: 0.3 });
+        for (let k = -2; k <= 2; k++) {
+            const d = k * 0.1, hw = Math.sqrt(Math.max(0, 0.27 * 0.27 - d * d));
+            T.L3([mh[0] + d, mh[1], mh[2] - hw], [mh[0] + d, mh[1], mh[2] + hw], '#414870', 0.02, { seed: 'st/mha' + k, alpha: 0.85, max: 2.4, min: 0.6, over: 0 });
+            T.L3([mh[0] - hw, mh[1], mh[2] + d], [mh[0] + hw, mh[1], mh[2] + d], '#343a5e', 0.02, { seed: 'st/mhb' + k, alpha: 0.85, max: 2.4, min: 0.6, over: 0 });
+        }
+        const mr = T.ring(mh, [0.34, 0, 0], [0, 0, 0.34], 20);
+        for (let k = 11; k < 16; k++) T.L3(mr[k], mr[k + 1], '#6a729c', 0.02, { seed: 'st/mhl' + k, alpha: 0.8, max: 2.2 });
+        T.Q([[-8.97, RD, -2.0], [-8.62, RD, -2.0], [-8.62, RD, -1.45], [-8.97, RD, -1.45]], '#12152a', { seed: 'st/drain', flat: true, wob: 0.3 });
+        for (let k = 1; k < 5; k++) T.L3([-8.95, RD, -2.0 + k * 0.11], [-8.64, RD, -2.0 + k * 0.11], '#444b70', 0.025, { seed: 'st/dr' + k, max: 2, min: 0.6, over: 0 });
+        // a square hydrant cover in its yellow frame; a trench cut along the lane and filled
+        {
+            const hx = -5.6, hz = -8.0, hq = (d) => [[hx - d, RD + 0.002, hz - d], [hx + d, RD + 0.002, hz - d], [hx + d, RD + 0.002, hz + d], [hx - d, RD + 0.002, hz + d]];
+            T.Q(hq(0.36), '#7d7340', { seed: 'st/hy0', flat: true, wob: 0.4, alpha: 0.9 });
+            T.Q(hq(0.29), '#2c3150', { seed: 'st/hy1', flat: true, wob: 0.3 });
+            for (let k = -1; k <= 1; k++) T.L3([hx + k * 0.14, RD + 0.003, hz - 0.23], [hx + k * 0.14, RD + 0.003, hz + 0.23], '#474e74', 0.025, { seed: 'st/hyl' + k, alpha: 0.85, max: 2.2, min: 0.6, over: 0 });
+            T.L3([hx - 0.29, RD + 0.003, hz - 0.29], [hx + 0.29, RD + 0.003, hz - 0.29], '#6a729c', 0.02, { seed: 'st/hye', alpha: 0.8, max: 2 });
+            T.Q([[-7.05, RD, -15.5], [-6.5, RD, -15.5], [-6.45, RD, -9.2], [-7.0, RD, -9.2]], '#1b1f36', { seed: 'st/trench', drift: 0.04, wob: 0.7, alpha: 0.8 });
+            T.L3([-6.47, RD, -15.5], [-6.45, RD, -9.2], '#3a4066', 0.03, { seed: 'st/trl', n: 3, alpha: 0.6, max: 2, dry: 0.4 });
+            for (let z = -14.6; z < -9.4; z += 1.7) T.L3([-7.03, RD, z], [-6.47, RD, z + 0.05], '#30355a', 0.025, { seed: 'st/trj' + z.toFixed(1), alpha: 0.6, max: 1.8, dry: 0.4 });
+            // the noodle shop's door and the video sign, each a smear of its colour on the road
+            for (const [zz, col, a0] of [[-17.85, '#e9a85a', 0.17], [-2.5, '#e0527a', 0.12]]) {
+                const gp = at([XF, 0, zz]);
+                if (gp.depth > 1) P.glow(g, gp.x, gp.y + 0.62 * gp.s, 0.3 * gp.s, 0.5 * gp.s, col, a0, 'screen');
+            }
+        }
+        // kerbs, with the joints between their stones
         T.L3([-9, -0.02, -60], [-9, -0.02, 110], '#5a6082', 0.1, { seed: 'st/k1', n: 9, alpha: 0.7, max: 4 });
         T.L3([-2.6, -0.02, -60], [-2.6, -0.02, 110], '#6a7090', 0.12, { seed: 'st/k2', n: 9, alpha: 0.8, max: 6 });
-        for (let z = -58; z < 110; z += 5.2) T.L3([-5.8, -0.12, z], [-5.8, -0.12, z + 2.4], '#8a8fa8', 0.12, { seed: 'st/lane' + z, alpha: 0.55, max: 5, dry: 0.3 });
+        for (let z = -24; z < 9; z += 0.9) T.L3([-9, -0.125, z], [-9, -0.01, z], '#30355a', 0.03, { seed: 'st/kj' + z.toFixed(1), alpha: 0.8, max: 1.8, min: 0.5, over: 0 });
+        // markings: the lane's dashes, a zebra crossing worn by tyres, the stop line before it
+        const ZB = 0.25;
+        for (let z = -58; z < 110; z += 5.2) if (z + 2.4 < ZB - 1.6 || z > ZB + 3.2) T.L3([-5.8, -0.12, z], [-5.8, -0.12, z + 2.4], '#8a8fa8', 0.12, { seed: 'st/lane' + z, alpha: 0.55, max: 5, dry: 0.3 });
+        for (let x = -8.75, k = 0; x < -2.9; x += 0.9, k++) {
+            const q = c.poly([[x, RD, ZB], [x + 0.45, RD, ZB], [x + 0.45, RD, ZB + 3], [x, RD, ZB + 3]]);
+            if (q.length > 2) P.area(g, q, tone('#8e94ae', (r2() - 0.5) * 0.05), { seed: 'st/zebra' + k, drift: 0.05, wob: 0.6, streak: 0.9, dir: T.ang([x, 0, ZB], [x, 0, ZB + 3]), alpha: 0.9 });
+            for (let j = 0; j < 4; j++) {
+                const z = ZB + 0.15 + r2() * 2.4, xx = x + 0.06 + r2() * 0.33;
+                T.L3([xx, RD + 0.001, z], [xx + (r2() - 0.5) * 0.1, RD + 0.001, z + 0.2 + r2() * 0.5], '#22263f', 0.035, { seed: 'st/zw' + k + j, alpha: 0.5, dry: 0.6, max: 3, min: 0.5 });
+            }
+        }
+        T.Q([[-8.9, RD, ZB - 1.35], [-5.95, RD, ZB - 1.35], [-5.95, RD, ZB - 1.0], [-8.9, RD, ZB - 1.0]], '#848aa4', { seed: 'st/stop', drift: 0.05, wob: 0.6, streak: 0.8, dir: T.ang([-8.9, 0, ZB - 1.2], [-6, 0, ZB - 1.2]), alpha: 0.85 });
         // the store's own light on the pavement, pane by pane
         for (let i = 0; i < WIN.mull.length - 1; i++) {
             const z0 = WIN.mull[i] + 0.12, z1 = WIN.mull[i + 1] - 0.12, a = c.pt([-0.05, 0, (z0 + z1) / 2]), b = c.pt([-2.5, 0, (z0 + z1) / 2]);
@@ -646,6 +1317,7 @@ const Konbini = (() => {
             z += w + (r() < 0.25 ? 1.1 : 0.04);
         }
         blds.sort((a, b) => c.dist([XF, 3, (b.z0 + b.z1) / 2]) - c.dist([XF, 3, (a.z0 + a.z1) / 2]));
+        const SHOPS = ['カメラ', 'トケイ', 'ホン', 'パン', 'ハナ', 'メガネ', 'スシ', 'クツ'], VZ0 = -3.5, VZ1 = -0.84;
         for (const b of blds) {
             const zm = (b.z0 + b.z1) / 2;
             if (c.depth([XF, 2, b.z0]) < 0.5 && c.depth([XF, 2, b.z1]) < 0.5) continue;
@@ -654,79 +1326,275 @@ const Konbini = (() => {
             T.Q([[XF, -0.1, zs], [XF - 7, -0.1, zs], [XF - 7, b.h, zs], [XF, b.h, zs]], mul(b.col, 0.8), { seed: 'bs' + b.id, flat: true, wob: 0.5 });
             T.Q([[XF, -0.1, b.z0], [XF, -0.1, b.z1], [XF, b.h, b.z1], [XF, b.h, b.z0]], b.col, { seed: 'bf' + b.id, drift: 0.035, dir: Math.PI / 2, wob: 0.6, len: 60 });
             T.L3([XF, b.h, b.z0], [XF, b.h, b.z1], '#46507a', 0.07, { seed: 'br' + b.id, alpha: 0.7, max: 3 });
-            // windows: most dark, a few lit; fewer on the side of the frame kept calm (z < −6)
+            // a drainpipe down one edge
+            T.L3([XF + 0.05, 0, b.z1 - 0.18], [XF + 0.05, b.h, b.z1 - 0.18], tone(b.col, 0.07), 0.07, { seed: 'bp' + b.id, n: 3, alpha: 0.85, max: 2.2 });
+            // windows: most dark. None is lit by chance in the stretch the view 'riku' sees
+            // (z −15.6 … 1.5): behind his head the detail is drawing and value only, and the
+            // lit ones there are placed by hand further down
             for (let fy = 3.2; fy + 1.3 < b.h; fy += 2.8) for (let wz = b.z0 + 0.7; wz + 1.3 < b.z1; wz += 1.95) {
-                const u = r(), litw = u < (zm < -6 ? 0.07 : 0.3), q = [[XF + 0.02, fy, wz], [XF + 0.02, fy, wz + 1.2], [XF + 0.02, fy + 1.05, wz + 1.2], [XF + 0.02, fy + 1.05, wz]];
-                const wc = litw ? ['#e6c46e', '#d8dcc0', '#7f9fc4', '#e9b070'][Math.floor(r() * 4)] : tone(b.col, 0.035, -0.2);
-                T.Q(q, wc, { seed: 'bw' + b.id + fy + wz.toFixed(1), flat: true, wob: 0.4 });
+                const u = r(), u2 = r(), wm = wz + 0.6, calm = wm > -15.6 && wm < 1.5, litw = !calm && u < (fy > 5 ? 0.16 : 0.42), q = [[XF + 0.02, fy, wz], [XF + 0.02, fy, wz + 1.2], [XF + 0.02, fy + 1.05, wz + 1.2], [XF + 0.02, fy + 1.05, wz]];
+                const wc = litw ? ['#e6c46e', '#d8dcc0', '#7f9fc4', '#e9b070'][Math.floor(u2 * 4)] : tone(b.col, 0.035, -0.2), key = b.id + '/' + fy + '/' + wz.toFixed(1);
+                T.Q(q, wc, { seed: 'bw' + key, flat: true, wob: 0.4 });
                 if (litw) {
-                    T.Q([[XF + 0.03, fy, wz + 0.62], [XF + 0.03, fy, wz + 1.2], [XF + 0.03, fy + 1.05, wz + 1.2], [XF + 0.03, fy + 1.05, wz + 0.62]], mul(wc, 0.72), { seed: 'bc' + b.id + fy + wz.toFixed(1), flat: true, wob: 0.3 });
-                    const m = c.P({ x: XF, y: fy + 0.5, z: wz + 0.6 });
-                    P.glow(g, m.x, m.y, 1.5 * m.s, 1.3 * m.s, wc, 0.16, 'screen');
+                    // a curtain half drawn, something on the sill
+                    const cz = u2 < 0.5 ? wz + 0.62 : wz;
+                    T.Q([[XF + 0.03, fy, cz], [XF + 0.03, fy, cz + 0.58], [XF + 0.03, fy + 1.05, cz + 0.58], [XF + 0.03, fy + 1.05, cz]], mul(wc, 0.72), { seed: 'bc' + key, flat: true, wob: 0.3 });
+                    for (let k = 1; k < 3; k++) T.L3([XF + 0.035, fy, cz + k * 0.19], [XF + 0.035, fy + 1.05, cz + k * 0.19], mul(wc, 0.6), 0.03, { seed: 'bcf' + key + k, alpha: 0.6, max: 1.4 });
+                    const pl = at([XF + 0.04, fy + 0.14, u2 < 0.5 ? wz + 0.3 : wz + 0.9]);
+                    P.dab(g, pl.x, pl.y, 0.28 * pl.s, 0.3 * pl.s, 0, mul(wc, 0.38), { seed: 'bpl' + key });
+                    const m = at([XF, fy + 0.5, wz + 0.6]);
+                    P.glow(g, m.x, m.y, 1.3 * m.s, 1.1 * m.s, wc, 0.15, 'screen');
+                } else if (u2 > 0.5) T.L3([XF + 0.03, fy + 0.12, wz + 0.2 + u2 * 0.3], [XF + 0.03, fy + 0.9, wz + 0.5 + u2 * 0.3], tone(b.col, 0.11), 0.07, { seed: 'bg' + key, alpha: 0.5, max: 2.4, dry: 0.3 });
+                T.L3([XF + 0.03, fy, wz + 0.6], [XF + 0.03, fy + 1.05, wz + 0.6], b.col, 0.05, { seed: 'bx' + key, max: 2, alpha: 0.9 });
+                T.L3([XF + 0.04, fy - 0.03, wz - 0.06], [XF + 0.04, fy - 0.03, wz + 1.26], tone(b.col, 0.08), 0.05, { seed: 'bsl' + key, max: 1.8, alpha: 0.85 });
+                // an air conditioner's outdoor unit under some
+                if (u > 0.62 && u < 0.86 && fy < 5) {
+                    T.Q([[XF + 0.06, fy - 0.78, wz + 0.25], [XF + 0.06, fy - 0.78, wz + 0.95], [XF + 0.06, fy - 0.22, wz + 0.95], [XF + 0.06, fy - 0.22, wz + 0.25]], tone(b.col, 0.075, -0.1), { seed: 'bac' + key, flat: true, wob: 0.4 });
+                    T.Q(T.ring([XF + 0.07, fy - 0.5, wz + 0.5], [0, 0, 0.19], [0, 0.19, 0], 10), tone(b.col, 0.02), { seed: 'bfan' + key, flat: true, wob: 0.3 });
+                    T.L3([XF + 0.07, fy - 0.22, wz + 0.25], [XF + 0.07, fy - 0.22, wz + 0.95], tone(b.col, 0.14), 0.03, { seed: 'bacl' + key, max: 1.4, alpha: 0.8 });
                 }
-                T.L3([XF + 0.03, fy, wz + 0.6], [XF + 0.03, fy + 1.05, wz + 0.6], b.col, 0.05, { seed: 'bx' + b.id + fy + wz.toFixed(1), max: 2, alpha: 0.9 });
             }
-            // the ground floor: a shutter down
-            if (b.z1 - b.z0 > 5 && !(b.z0 < -4.4 && b.z1 > -4.4)) {
+            // an unlit signboard between the floors, lettered a shade lighter than the wall
+            if (b.h > 6.3 && b.id % 4 !== 1) {
+                const za = b.z0 + 0.45, zb = b.z1 - 0.45, wd = SHOPS[b.id % SHOPS.length], n = [...wd].length, ch = Math.min(0.5, (zb - za - 0.7) / (n * 1.14)), fc = tone(b.col, 0.05, 0.06, (b.id % 3 - 1) * 14);
+                T.Q([[XF + 0.06, 5.15, za], [XF + 0.06, 5.15, zb], [XF + 0.06, 5.84, zb], [XF + 0.06, 5.84, za]], fc, { seed: 'bfa' + b.id, drift: 0.03, wob: 0.5, dir: Math.PI / 2 });
+                T.L3([XF + 0.07, 5.84, za], [XF + 0.07, 5.84, zb], tone(fc, 0.09), 0.04, { seed: 'bfl' + b.id, alpha: 0.8, max: 1.8 });
+                T.L3([XF + 0.07, 5.15, za], [XF + 0.07, 5.15, zb], tone(fc, -0.04), 0.04, { seed: 'bfd' + b.id, alpha: 0.8, max: 1.8 });
+                T.text3(wd, [XF + 0.08, 5.5 + ch * 0.56, (za + zb) / 2 - (n * ch * 1.14) / 2], [0, 0, ch], [0, -ch * 1.12, 0], tone(fc, 0.13), { seed: 'bft' + b.id, gap: 0.14, wk: 0.12 });
+            }
+            // the ground floor: a shutter down, its slats and a box for the roll
+            if (b.z1 - b.z0 > 5 && !(b.z0 < VZ1 && b.z1 > VZ0)) {
                 T.Q([[XF + 0.02, 0, b.z0 + 0.6], [XF + 0.02, 0, b.z1 - 0.6], [XF + 0.02, 2.5, b.z1 - 0.6], [XF + 0.02, 2.5, b.z0 + 0.6]], tone(b.col, 0.03, -0.3), { seed: 'bsh' + b.id, flat: true, wob: 0.5 });
                 for (let y = 0.3; y < 2.5; y += 0.3) T.L3([XF + 0.03, y, b.z0 + 0.6], [XF + 0.03, y, b.z1 - 0.6], tone(b.col, -0.03), 0.03, { seed: 'bsl' + b.id + y, alpha: 0.7, max: 1.6 });
+                T.Q([[XF + 0.06, 2.5, b.z0 + 0.5], [XF + 0.06, 2.5, b.z1 - 0.5], [XF + 0.06, 2.78, b.z1 - 0.5], [XF + 0.06, 2.78, b.z0 + 0.5]], tone(b.col, 0.06), { seed: 'bsb' + b.id, flat: true, wob: 0.4 });
+                T.L3([XF + 0.07, 2.78, b.z0 + 0.5], [XF + 0.07, 2.78, b.z1 - 0.5], tone(b.col, 0.13), 0.035, { seed: 'bsbl' + b.id, alpha: 0.8, max: 1.6 });
+                // on the shutter: a notice gone pale, the lock at its foot, a letter box beside it
+                const nz = lerp(b.z0 + 1, b.z1 - 1.6, P.h1(911, b.id)), ny = 1.1 + P.h1(913, b.id) * 0.6, zmid = (b.z0 + b.z1) / 2;
+                T.Q([[XF + 0.04, ny, nz], [XF + 0.04, ny, nz + 0.42], [XF + 0.04, ny + 0.56, nz + 0.42], [XF + 0.04, ny + 0.56, nz]], tone(b.col, 0.12, -0.1), { seed: 'bnt' + b.id, flat: true, wob: 0.4 });
+                for (let k = 0; k < 3; k++) T.L3([XF + 0.05, ny + 0.42 - k * 0.13, nz + 0.06], [XF + 0.05, ny + 0.42 - k * 0.13, nz + 0.36 - (k === 2 ? 0.12 : 0)], tone(b.col, 0.03), 0.03, { seed: 'bntl' + b.id + k, alpha: 0.8, max: 1.4 });
+                T.Q([[XF + 0.04, 0.02, zmid - 0.12], [XF + 0.04, 0.02, zmid + 0.12], [XF + 0.04, 0.2, zmid + 0.12], [XF + 0.04, 0.2, zmid - 0.12]], tone(b.col, 0.09), { seed: 'blk' + b.id, flat: true, wob: 0.3 });
+                T.Q([[XF + 0.05, 1.0, b.z0 + 0.14], [XF + 0.05, 1.0, b.z0 + 0.48], [XF + 0.05, 1.42, b.z0 + 0.48], [XF + 0.05, 1.42, b.z0 + 0.14]], tone(b.col, 0.1, 0.05, 20), { seed: 'bmb' + b.id, flat: true, wob: 0.3 });
+                T.L3([XF + 0.06, 1.3, b.z0 + 0.19], [XF + 0.06, 1.3, b.z0 + 0.43], tone(b.col, -0.02), 0.04, { seed: 'bmbl' + b.id, max: 1.6 });
             }
         }
-        // the video shop across the road: its lit front and its sign, ビデオ
-        T.Q([[XF + 0.03, 0.25, -5.9], [XF + 0.03, 0.25, -3.1], [XF + 0.03, 2.25, -3.1], [XF + 0.03, 2.25, -5.9]], '#d9b566', { seed: 'vshop', drift: 0.05, dir: 0, wob: 0.6 });
-        for (let k = 0; k < 7; k++) T.Q([[XF + 0.04, 0.5 + (k % 2) * 0.75, -5.75 + k * 0.38], [XF + 0.04, 0.5 + (k % 2) * 0.75, -5.45 + k * 0.38], [XF + 0.04, 1.1 + (k % 2) * 0.75, -5.45 + k * 0.38], [XF + 0.04, 1.1 + (k % 2) * 0.75, -5.75 + k * 0.38]], ['#8a4a3a', '#3f5f8a', '#5a7a4a', '#a8823a'][k % 4], { seed: 'vposter' + k, flat: true, wob: 0.4 });
-        T.Q([[XF + 0.05, 2.25, -6.1], [XF + 0.05, 2.25, -2.9], [XF + 0.05, 2.75, -2.9], [XF + 0.05, 2.75, -6.1]], '#3d2f56', { seed: 'vawn', flat: true, wob: 0.5 });
-        const vm = c.P({ x: XF, y: 1.2, z: -4.5 });
-        if (vm.depth > 1) P.glow(g, vm.x, vm.y, 3.4 * vm.s, 2.2 * vm.s, '#e9b866', 0.22, 'screen');
-        const sz0 = -4.25, sz1 = -4.95, sy0 = 2.9, sy1 = 5.1, sx = XF + 0.3;
-        const sm = c.P({ x: sx, y: (sy0 + sy1) / 2, z: (sz0 + sz1) / 2 });
-        if (sm.depth > 1) {
-            P.glow(g, sm.x, sm.y, 2.2 * sm.s, 2.6 * sm.s, '#f0608a', 0.3, 'screen');
-            T.Q([[sx, sy0, sz0], [sx, sy0, sz1], [sx, sy1, sz1], [sx, sy1, sz0]], '#d8456e', { seed: 'vsign', drift: 0.04, wob: 0.5, dir: Math.PI / 2 });
-            T.Q([[sx + 0.01, sy0 + 0.08, sz0 - 0.07], [sx + 0.01, sy0 + 0.08, sz1 + 0.07], [sx + 0.01, sy1 - 0.08, sz1 + 0.07], [sx + 0.01, sy1 - 0.08, sz0 - 0.07]], '#ef6f8f', { seed: 'vsign2', flat: true, wob: 0.4 });
-            const ch = (sy1 - sy0 - 0.3) / 3.2, tl = c.pt([sx + 0.02, sy1 - 0.15, sz0 - 0.1]), tr = c.pt([sx + 0.02, sy1 - 0.15, sz0 - 0.1 - 0.5]), bl = c.pt([sx + 0.02, sy1 - 0.15 - ch, sz0 - 0.1]);
-            P.letter(g, 'ビデオ', { o: tl, u: [tr[0] - tl[0], tr[1] - tl[1]], v: [bl[0] - tl[0], bl[1] - tl[1]] }, { col: '#fff4dc', w: clamp(Math.abs(bl[1] - tl[1]) * 0.14, 1, 8), vertical: true, seed: 'bideo', gap: 0.06 });
-        }
-        // a vending machine glowing on the far pavement
-        const vz = 0.35, vq = c.P({ x: XF + 0.6, y: 0.9, z: vz });
-        if (vq.depth > 1) {
-            P.glow(g, vq.x, vq.y, 1.8 * vq.s, 2 * vq.s, '#bfe6f0', 0.28, 'screen');
-            T.Q([[XF + 0.75, -0.02, vz - 0.5], [XF + 0.75, -0.02, vz + 0.5], [XF + 0.75, 1.8, vz + 0.5], [XF + 0.75, 1.8, vz - 0.5]], '#dcebea', { seed: 'vend', drift: 0.03, wob: 0.5 });
-            T.Q([[XF + 0.76, 1.5, vz - 0.5], [XF + 0.76, 1.5, vz + 0.5], [XF + 0.76, 1.8, vz + 0.5], [XF + 0.76, 1.8, vz - 0.5]], '#c9463c', { seed: 'vendt', flat: true, wob: 0.4 });
-            T.Q([[XF + 0.76, -0.02, vz - 0.5], [XF + 0.76, -0.02, vz + 0.5], [XF + 0.76, 0.55, vz + 0.5], [XF + 0.76, 0.55, vz - 0.5]], '#8fa6b8', { seed: 'vendb', flat: true, wob: 0.4 });
-            for (let row = 0; row < 3; row++) for (let k = 0; k < 7; k++) {
-                const q = c.P({ x: XF + 0.77, y: 0.72 + row * 0.26, z: vz - 0.4 + k * 0.133 });
-                P.dab(g, q.x, q.y, 0.085 * q.s, 0.17 * q.s, 0, ['#c9463c', '#3f7fae', '#e3b84a', '#4f8a5a', '#e58a2e', '#6a4a8a'][(k + row * 2) % 6], { seed: 'vc' + row + k });
+        // the video shop across the road: its lit front, an awning, and its sign, ビデオ, up the wall
+        T.Q([[XF + 0.03, 0.25, VZ0 + 0.2], [XF + 0.03, 0.25, VZ1 - 0.2], [XF + 0.03, 2.25, VZ1 - 0.2], [XF + 0.03, 2.25, VZ0 + 0.2]], '#d9b566', { seed: 'vshop', drift: 0.05, dir: 0, wob: 0.6 });
+        for (let k = 0; k < 6; k++) T.Q([[XF + 0.04, 0.5 + (k % 2) * 0.75, VZ0 + 0.3 + k * 0.36], [XF + 0.04, 0.5 + (k % 2) * 0.75, VZ0 + 0.6 + k * 0.36], [XF + 0.04, 1.1 + (k % 2) * 0.75, VZ0 + 0.6 + k * 0.36], [XF + 0.04, 1.1 + (k % 2) * 0.75, VZ0 + 0.3 + k * 0.36]], ['#8a4a3a', '#3f5f8a', '#5a7a4a', '#a8823a'][k % 4], { seed: 'vposter' + k, flat: true, wob: 0.4 });
+        T.Q([[XF + 0.05, 2.25, VZ0], [XF + 0.05, 2.25, VZ1], [XF + 0.05, 2.75, VZ1], [XF + 0.05, 2.75, VZ0]], '#3d2f56', { seed: 'vawn', flat: true, wob: 0.5 });
+        for (let k = 1; k < 7; k++) T.L3([XF + 0.06, 2.25, VZ0 + k * 0.38], [XF + 0.06, 2.75, VZ0 + k * 0.38], '#574776', 0.05, { seed: 'vawl' + k, alpha: 0.7, max: 2 });
+        const vm = at([XF, 1.2, (VZ0 + VZ1) / 2]);
+        if (vm.depth > 1) P.glow(g, vm.x, vm.y, 2.4 * vm.s, 1.6 * vm.s, '#e9b866', 0.2, 'screen');
+        {
+            const za = -2.85, zb = -2.15, y0 = 3.45, y1 = 5.25, sx = XF + 0.3, sm = at([sx, (y0 + y1) / 2, (za + zb) / 2]);
+            if (sm.depth > 1) {
+                P.glow(g, sm.x, sm.y, 1.5 * sm.s, 1.9 * sm.s, '#f0608a', 0.26, 'screen');
+                T.Q([[sx, y0, za], [sx, y0, zb], [sx + 0.25, y0, zb], [sx + 0.25, y1, zb], [sx, y1, zb], [sx, y1, za]], '#8f2c4c', { seed: 'vsign0', flat: true, wob: 0.4 });
+                T.Q([[sx, y0, za], [sx, y0, zb], [sx, y1, zb], [sx, y1, za]], '#d8456e', { seed: 'vsign', drift: 0.04, wob: 0.5, dir: Math.PI / 2 });
+                T.Q([[sx + 0.01, y0 + 0.08, za + 0.07], [sx + 0.01, y0 + 0.08, zb - 0.07], [sx + 0.01, y1 - 0.08, zb - 0.07], [sx + 0.01, y1 - 0.08, za + 0.07]], '#ef6f8f', { seed: 'vsign2', flat: true, wob: 0.4 });
+                T.text3('ビデオ', [sx + 0.02, y1 - 0.16, za + 0.11], [0, 0, 0.48], [0, -0.5, 0], '#fff4dc', { seed: 'bideo', vertical: true, gap: 0.06, wk: 0.14 });
+                for (const yy of [y0 + 0.3, y1 - 0.3]) T.L3([sx + 0.1, yy, za], [XF, yy, za], '#2a2440', 0.05, { seed: 'vbr' + yy, max: 2.4 });
             }
         }
-        // street lamps along the far kerb, warm
-        for (const z of [-5, 15, 35, 55, 75]) {
-            const top = c.P({ x: -8.2, y: 4.45, z });
+        // one lit window beside the sign, its curtain half drawn and a plant on the sill
+        {
+            const za = -1.9, zb = -1.15, y0 = 3.35, y1 = 4.3, m = at([XF, 3.8, (za + zb) / 2]);
+            if (m.depth > 1) {
+                T.Q([[XF + 0.03, y0, za], [XF + 0.03, y0, zb], [XF + 0.03, y1, zb], [XF + 0.03, y1, za]], '#e2c272', { seed: 'lw', drift: 0.03, wob: 0.4 });
+                T.Q([[XF + 0.04, y0, za], [XF + 0.04, y0, za + 0.34], [XF + 0.04, y1, za + 0.3], [XF + 0.04, y1, za]], '#b08a4a', { seed: 'lw/c', flat: true, wob: 0.4 });
+                for (let k = 1; k < 3; k++) T.L3([XF + 0.05, y0, za + k * 0.11], [XF + 0.05, y1, za + k * 0.1], '#8a6a36', 0.03, { seed: 'lw/f' + k, alpha: 0.7, max: 1.5 });
+                T.L3([XF + 0.05, y0, (za + zb) / 2 + 0.1], [XF + 0.05, y1, (za + zb) / 2 + 0.1], '#5a4a30', 0.05, { seed: 'lw/m', max: 2.4 });
+                T.L3([XF + 0.05, (y0 + y1) / 2 + 0.1, za], [XF + 0.05, (y0 + y1) / 2 + 0.1, zb], '#5a4a30', 0.04, { seed: 'lw/t', max: 2 });
+                const pl = at([XF + 0.06, y0 + 0.2, zb - 0.2]);
+                P.dab(g, pl.x, pl.y, 0.3 * pl.s, 0.34 * pl.s, 0, '#3a4a30', { seed: 'lw/p' });
+                P.dab(g, pl.x, pl.y + 0.2 * pl.s, 0.2 * pl.s, 0.14 * pl.s, 0, '#6a4a34', { seed: 'lw/pot' });
+                T.L3([XF + 0.05, y0 - 0.03, za - 0.06], [XF + 0.05, y0 - 0.03, zb + 0.06], '#3d456a', 0.06, { seed: 'lw/s', max: 2.4 });
+                P.glow(g, m.x, m.y, 1.0 * m.s, 0.9 * m.s, '#e9c070', 0.14, 'screen');
+            }
+        }
+        // planters and an unlit board left out on the far pavement: dark shapes with a lit edge
+        for (const [z, kind] of [[-16.0, 0], [-12.6, 1], [-9.3, 0], [-6.1, 0], [1.7, 1], [4.2, 0]]) {
+            const q = at([XF + 0.5, 0.3, z]);
+            if (q.depth < 1) continue;
+            if (kind === 0) {
+                T.Q([[XF + 0.55, 0, z - 0.4], [XF + 0.55, 0, z + 0.4], [XF + 0.55, 0.42, z + 0.4], [XF + 0.55, 0.42, z - 0.4]], '#2c3352', { seed: 'pl' + z, flat: true, wob: 0.4 });
+                for (let k = 0; k < 5; k++) P.dab(g, q.x + (k / 4 - 0.5) * 0.66 * q.s, q.y - (0.28 + P.h1(921, k + z * 7) * 0.3) * q.s, 0.3 * q.s, 0.42 * q.s, (k - 2) * 0.3, k % 2 ? '#22324a' : '#2c4050', { seed: 'plf' + z + k });
+                T.L3([XF + 0.56, 0.42, z - 0.4], [XF + 0.56, 0.42, z + 0.4], '#59628a', 0.03, { seed: 'pll' + z, max: 1.8, alpha: 0.85 });
+            } else {
+                T.Q([[XF + 0.7, 0, z - 0.26], [XF + 0.7, 0, z + 0.26], [XF + 0.62, 0.95, z + 0.24], [XF + 0.62, 0.95, z - 0.24]], '#30385a', { seed: 'ab' + z, flat: true, wob: 0.4 });
+                T.Q([[XF + 0.7, 0.2, z - 0.2], [XF + 0.7, 0.2, z + 0.2], [XF + 0.63, 0.85, z + 0.18], [XF + 0.63, 0.85, z - 0.18]], '#454e74', { seed: 'ab2' + z, flat: true, wob: 0.3 });
+                for (let k = 0; k < 3; k++) T.L3([XF + 0.69, 0.7 - k * 0.17, z - 0.13], [XF + 0.69, 0.7 - k * 0.17, z + 0.13 - (k === 2 ? 0.1 : 0)], '#737da6', 0.035, { seed: 'abl' + z + k, max: 1.8, alpha: 0.85 });
+            }
+        }
+        // the chemist's sign in the next pane of the view 'riku': a pale lit box, クスリ
+        {
+            const za = -0.58, zb = -0.18, y0 = 2.2, y1 = 4.0, sx = XF + 0.25, sm = at([sx, (y0 + y1) / 2, (za + zb) / 2]);
+            if (sm.depth > 1) {
+                P.glow(g, sm.x, sm.y, 1.2 * sm.s, 1.6 * sm.s, '#bfe6cc', 0.22, 'screen');
+                T.Q([[sx, y0, zb], [sx + 0.22, y0, zb], [sx + 0.22, y1, zb], [sx, y1, zb]], '#587a66', { seed: 'ksign0', flat: true, wob: 0.4 });
+                T.Q([[sx, y0, za], [sx, y0, zb], [sx, y1, zb], [sx, y1, za]], '#d3ead4', { seed: 'ksign', drift: 0.03, wob: 0.5, dir: Math.PI / 2 });
+                T.Q([[sx + 0.01, y1 - 0.34, za + 0.04], [sx + 0.01, y1 - 0.34, zb - 0.04], [sx + 0.01, y1 - 0.05, zb - 0.04], [sx + 0.01, y1 - 0.05, za + 0.04]], '#3f8a66', { seed: 'ksign1', flat: true, wob: 0.3 });
+                T.Q(T.ring([sx + 0.02, y1 - 0.195, (za + zb) / 2], [0, 0, 0.09], [0, 0.09, 0], 12), '#e9f4e6', { seed: 'ksign2', flat: true, wob: 0.25 });
+                T.text3('クスリ', [sx + 0.02, y1 - 0.44, za + 0.06], [0, 0, 0.28], [0, -0.36, 0], '#2f6a4a', { seed: 'kusuri', vertical: true, gap: 0.1, wk: 0.14 });
+                T.L3([sx + 0.02, y0 + 0.07, za + 0.05], [sx + 0.02, y0 + 0.07, zb - 0.05], '#3f8a66', 0.05, { seed: 'ksign3', max: 3, alpha: 0.9 });
+            }
+        }
+        // a noodle shop far down the street: a lit doorway under its curtain, a red lantern,
+        // a lit window over it
+        {
+            const za = -18.3, zb = -17.4, dm = at([XF, 1, (za + zb) / 2]);
+            if (dm.depth > 1) {
+                T.Q([[XF + 0.03, 3.3, za], [XF + 0.03, 3.3, zb + 0.3], [XF + 0.03, 4.3, zb + 0.3], [XF + 0.03, 4.3, za]], '#d9bb6c', { seed: 'rm/win', flat: true, wob: 0.4 });
+                T.L3([XF + 0.04, 3.3, (za + zb) / 2 + 0.15], [XF + 0.04, 4.3, (za + zb) / 2 + 0.15], '#6a5a3a', 0.06, { seed: 'rm/wl', max: 2 });
+                P.glow(g, dm.x, dm.y, 1.6 * dm.s, 1.5 * dm.s, '#e9a85a', 0.24, 'screen');
+                T.Q([[XF + 0.03, 0, za], [XF + 0.03, 0, zb], [XF + 0.03, 2.05, zb], [XF + 0.03, 2.05, za]], '#e0aa5c', { seed: 'rm/door', drift: 0.05, wob: 0.5 });
+                T.Q([[XF + 0.04, 0, za + 0.3], [XF + 0.04, 0, zb - 0.3], [XF + 0.04, 0.9, zb - 0.3], [XF + 0.04, 0.9, za + 0.3]], '#8a5a34', { seed: 'rm/counter', flat: true, wob: 0.4 });
+                T.Q([[XF + 0.06, 1.45, za - 0.05], [XF + 0.06, 1.45, zb + 0.05], [XF + 0.06, 2.05, zb + 0.05], [XF + 0.06, 2.05, za - 0.05]], '#8a2f2a', { seed: 'rm/noren', flat: true, wob: 0.5 });
+                for (let k = 1; k < 3; k++) T.L3([XF + 0.07, 1.45, za + k * 0.32], [XF + 0.07, 1.85, za + k * 0.32], '#5a1c1a', 0.04, { seed: 'rm/slit' + k, max: 1.6 });
+                T.text3('ラーメン', [XF + 0.07, 1.98, za + 0.06], [0, 0, 0.2], [0, -0.3, 0], '#f4e6c4', { seed: 'rm/t', gap: 0.06, wk: 0.13 });
+                // someone on a stool at the counter, seen from behind
+                const cu = at([XF + 0.3, 1.0, zb - 0.26]);
+                P.dab(g, cu.x, cu.y + 0.25 * cu.s, 0.4 * cu.s, 0.8 * cu.s, 0, '#2a2640', { seed: 'rm/body' });
+                P.dab(g, cu.x, cu.y - 0.3 * cu.s, 0.24 * cu.s, 0.27 * cu.s, 0, '#1c1a2e', { seed: 'rm/head' });
+                const ln = at([XF + 0.35, 1.5, zb + 0.28]);
+                P.glow(g, ln.x, ln.y, 0.7 * ln.s, 0.8 * ln.s, '#e85a3a', 0.4, 'screen');
+                P.dab(g, ln.x, ln.y, 0.3 * ln.s, 0.52 * ln.s, 0, '#d8482e', { seed: 'rm/lan' });
+                P.dab(g, ln.x, ln.y, 0.12 * ln.s, 0.4 * ln.s, 0, '#f08a4a', { seed: 'rm/lan2', alpha: 0.8 });
+            }
+        }
+        // a drinks machine glowing on the far pavement, a bicycle left in front of it
+        {
+            const xv = XF + 0.75, za = -0.5, zb = 0.15, zc = (za + zb) / 2, vq = at([xv, 0.95, zc]);
+            if (vq.depth > 1) {
+                const pool = at([xv + 0.7, 0, zc]);
+                P.glow(g, pool.x, pool.y, 1.5 * pool.s, 0.32 * pool.s, '#cfeef2', 0.34, 'screen');
+                P.glow(g, vq.x, vq.y, 1.4 * vq.s, 1.7 * vq.s, '#bfe6f0', 0.24, 'screen');
+                const zs = c.eye[2] > zc ? zb : za;
+                T.Q([[xv, -0.02, zs], [XF, -0.02, zs], [XF, 1.85, zs], [xv, 1.85, zs]], '#56667e', { seed: 'vend/side', flat: true, wob: 0.4 });
+                T.Q([[xv, -0.02, za], [xv, -0.02, zb], [xv, 1.85, zb], [xv, 1.85, za]], '#d6e6e6', { seed: 'vend', drift: 0.03, wob: 0.5 });
+                T.Q([[xv + 0.01, 1.55, za], [xv + 0.01, 1.55, zb], [xv + 0.01, 1.85, zb], [xv + 0.01, 1.85, za]], '#c9463c', { seed: 'vendt', flat: true, wob: 0.4 });
+                T.text3('ドリンク', [xv + 0.02, 1.79, za + 0.045], [0, 0, 0.125], [0, -0.19, 0], '#fff2d6', { seed: 'vend/t', gap: 0.1, wk: 0.14 });
+                T.Q([[xv + 0.01, 0.7, za + 0.04], [xv + 0.01, 0.7, zb - 0.16], [xv + 0.01, 1.5, zb - 0.16], [xv + 0.01, 1.5, za + 0.04]], '#f4faf0', { seed: 'vend/win', flat: true, wob: 0.3 });
+                for (let row = 0; row < 3; row++) {
+                    for (let k = 0; k < 4; k++) {
+                        const q = at([xv + 0.02, 0.86 + row * 0.26, za + 0.1 + k * 0.115]), col = ['#c9463c', '#3f7fae', '#e3b84a', '#4f8a5a', '#e58a2e', '#6a4a8a'][(k + row * 2) % 6];
+                        P.dab(g, q.x, q.y, 0.075 * q.s, 0.15 * q.s, 0, col, { seed: 'vc' + row + k });
+                        P.dab(g, q.x, q.y - 0.02 * q.s, 0.06 * q.s, 0.03 * q.s, 0, '#f4f0dc', { seed: 'vl' + row + k, alpha: 0.85 });
+                    }
+                    T.L3([xv + 0.02, 0.76 + row * 0.26, za + 0.05], [xv + 0.02, 0.76 + row * 0.26, zb - 0.17], '#8fa6b8', 0.02, { seed: 'vsh' + row, max: 2, over: 0 });
+                }
+                T.Q([[xv + 0.01, 0.75, zb - 0.13], [xv + 0.01, 0.75, zb - 0.03], [xv + 0.01, 1.4, zb - 0.03], [xv + 0.01, 1.4, zb - 0.13]], '#8fa2b6', { seed: 'vend/coin', flat: true, wob: 0.3 });
+                for (const yy of [1.28, 1.1, 0.9]) {
+                    const q = at([xv + 0.02, yy, zb - 0.08]);
+                    P.dab(g, q.x, q.y, 0.05 * q.s, 0.045 * q.s, 0, yy > 1.2 ? '#e9d27a' : '#2f3a54', { seed: 'vco' + yy });
+                }
+                T.Q([[xv + 0.01, 0.14, za + 0.08], [xv + 0.01, 0.14, zb - 0.08], [xv + 0.01, 0.42, zb - 0.08], [xv + 0.01, 0.42, za + 0.08]], '#36425c', { seed: 'vend/flap', flat: true, wob: 0.3 });
+                T.Q([[xv + 0.01, -0.02, za], [xv + 0.01, -0.02, zb], [xv + 0.01, 0.08, zb], [xv + 0.01, 0.08, za]], '#6f8296', { seed: 'vendb', flat: true, wob: 0.3 });
+                T.L3([xv + 0.02, 1.85, za], [xv + 0.02, 1.85, zb], '#f6fbf4', 0.03, { seed: 'vend/l', max: 2.4, alpha: 0.9 });
+            }
+            // the bicycle: a dark shape against the machine's light, the lamp catching its top edges
+            const xb = -9.75, zb0 = 0.1, B = (dz, y) => c.pt([xb, y, zb0 + dz]), bs = c.scaleAt([xb, 0.5, zb0]), ink = '#11162b', rimc = '#c4a468';
+            if (c.depth([xb, 0.5, zb0 - 0.9]) > 1 && c.depth([xb, 0.5, zb0 + 0.9]) > 1) {
+                const lw = Math.max(1.2, 0.034 * bs), sh = at([xb + 0.25, 0, zb0]);
+                P.glow(g, sh.x, sh.y, 1.0 * sh.s, 0.1 * sh.s, '#0c1022', 0.5, 'multiply');
+                const wheel = (dz) => {
+                    const rim = T.ring([xb, 0.33, zb0 + dz], [0, 0, 0.33], [0, 0.33, 0], 18).map((p) => c.pt(p)), hub = B(dz, 0.33);
+                    for (let k = 0; k < 18; k++) P.rule(g, rim[k], rim[(k + 1) % 18], ink, lw * 1.25, { seed: 'bk/w' + dz + k, over: 0.5, dry: 0 });
+                    for (let k = 0; k < 18; k += 3) P.rule(g, hub, rim[k], ink, Math.max(0.6, lw * 0.3), { seed: 'bk/s' + dz + k, alpha: 0.8, over: 0 });
+                    for (let k = 3; k < 7; k++) P.rule(g, [rim[k][0], rim[k][1] - lw * 0.5], [rim[k + 1][0], rim[k + 1][1] - lw * 0.5], rimc, Math.max(0.7, lw * 0.4), { seed: 'bk/r' + dz + k, alpha: 0.75, over: 0 });
+                };
+                wheel(-0.52);
+                wheel(0.52);
+                const tube = (a, b, w = 1, col = ink) => P.rule(g, B(a[0], a[1]), B(b[0], b[1]), col, lw * w, { seed: 'bk/t' + a[0] + b[1], over: 0, dry: 0 });
+                tube([-0.52, 0.33], [-0.08, 0.3]);
+                tube([-0.08, 0.3], [-0.24, 0.86], 1.1);
+                tube([-0.52, 0.33], [-0.22, 0.78]);
+                tube([-0.08, 0.3], [0.2, 0.62], 1.2);
+                tube([0.2, 0.62], [0.36, 0.86], 1.2);
+                tube([0.36, 0.86], [0.52, 0.33], 1.1);
+                tube([0.36, 0.86], [0.3, 1.04]);
+                tube([0.22, 1.06], [0.4, 1.03], 1.3);
+                tube([-0.36, 0.9], [-0.12, 0.89], 2.2);
+                tube([-0.8, 0.7], [-0.3, 0.68], 0.8);
+                tube([-0.78, 0.7], [-0.52, 0.33], 0.6);
+                tube([-0.1, 0.3], [-0.26, 0.02], 0.7);
+                // the basket on the handlebars: wire, see-through
+                const bq = [[0.42, 0.74], [0.74, 0.76], [0.78, 1.0], [0.4, 0.98]];
+                bq.forEach((p, k) => tube(p, bq[(k + 1) % 4], 0.6));
+                for (let k = 1; k < 4; k++) tube([0.42 + k * 0.085, 0.75], [0.4 + k * 0.095, 0.99], 0.35);
+                tube([0.41, 0.86], [0.76, 0.88], 0.35);
+                tube([-0.36, 0.925], [-0.12, 0.915], 0.5, rimc);
+                tube([0.4, 0.995], [0.78, 1.015], 0.45, rimc);
+                tube([0.22, 1.08], [0.4, 1.05], 0.4, rimc);
+            }
+        }
+        // street lamps along the far kerb, warm: the head on its arm, the cone of its light,
+        // the pool on the pavement and the kerb
+        for (let k = -2; k < 4; k++) {
+            const z = LAMP.z + k * 20, top = at([LAMP.hx, LAMP.hy, z]);
             if (top.depth < 1) continue;
-            const gr = c.P({ x: -8.6, y: 0, z });
-            P.glow(g, gr.x, gr.y, 4.2 * gr.s, 0.9 * gr.s, '#d9a45c', 0.26, 'screen');
-            T.L3([-9.2, 0, z], [-9.2, 4.6, z], '#3b3f5c', 0.11, { seed: 'lp' + z, n: 3, max: 5 });
-            T.L3([-9.2, 4.6, z], [-8.1, 4.55, z], '#3b3f5c', 0.08, { seed: 'la' + z, max: 4 });
-            P.glow(g, top.x, top.y, 2.6 * top.s, 2.6 * top.s, '#f0b866', 0.34, 'screen');
-            P.glow(g, top.x, top.y, 0.8 * top.s, 0.8 * top.s, '#ffe2a8', 0.7, 'screen');
+            const gr = at([LAMP.hx - 0.3, 0, z]);
+            P.glow(g, gr.x, gr.y, 3.6 * gr.s, 0.8 * gr.s, '#d9a45c', 0.3, 'screen');
+            P.veil(g, c.poly([[LAMP.hx, LAMP.hy, z - 0.2], [LAMP.hx, LAMP.hy, z + 0.2], [LAMP.hx - 0.3, 0, z + 2.2], [LAMP.hx - 0.3, 0, z - 2.2]]), [top.x, top.y], [gr.x, gr.y], '#f0c070', 0.2, 0.03, { op: 'screen' });
+            const lb = at([LAMP.x, 0, z]);
+            if (lb.depth > 1) P.dab(g, lb.x - 0.14 * lb.s, lb.y + 0.012 * lb.s, 0.5 * lb.s, 0.085 * lb.s, 0, '#10142a', { seed: 'lps' + z, alpha: 0.5 });
+            T.L3([LAMP.x, 0, z], [LAMP.x, LAMP.h, z], '#3b3f5c', 0.11, { seed: 'lp' + z, n: 3, max: 5 });
+            T.L3([LAMP.x + 0.002, 1.1, z], [LAMP.x + 0.002, 1.3, z], '#a9a587', 0.115, { seed: 'lpn' + z, max: 5.2 });
+            T.L3([LAMP.x + 0.003, 1.17, z], [LAMP.x + 0.003, 1.25, z], '#5a5e7a', 0.05, { seed: 'lpm' + z, max: 2.4, alpha: 0.8 });
+            T.L3([LAMP.x + 0.04, 0, z], [LAMP.x + 0.04, LAMP.h, z], '#8a7a66', 0.03, { seed: 'lpl' + z, n: 3, max: 1.6, alpha: 0.7 });
+            T.L3([LAMP.x, 0, z], [LAMP.x, 0.5, z], '#2c3050', 0.17, { seed: 'lpb' + z, max: 8 });
+            T.L3([LAMP.x, LAMP.h, z], [LAMP.hx + 0.1, LAMP.hy + 0.06, z], '#3b3f5c', 0.08, { seed: 'la' + z, max: 4 });
+            P.glow(g, top.x, top.y, 2.2 * top.s, 2.2 * top.s, '#f0b866', 0.32, 'screen');
+            P.glow(g, top.x, top.y, 0.7 * top.s, 0.7 * top.s, '#ffe2a8', 0.7, 'screen');
+            P.dab(g, top.x, top.y - 0.07 * top.s, Math.max(4, 0.5 * top.s), Math.max(2, 0.12 * top.s), 0, '#4a4e6a', { seed: 'lc' + z });
             P.dab(g, top.x, top.y, Math.max(3, 0.42 * top.s), Math.max(2, 0.2 * top.s), 0, '#fff0c8', { seed: 'lh' + z });
         }
-        // power poles along the near kerb, and their wires
-        const poles = [-18, -4, 10, 24, 38, 52];
+        // power poles along the far kerb: a crossarm, a transformer on some, the wires sagging
+        // between them; then the near kerb's, close and dark
+        const sag = (a, b, x, y, drop, key, wm, x2 = x) => {
+            let prev = null;
+            for (let k = 0; k <= 10; k++) {
+                const u = k / 10, p = [lerp(x, x2, u), y - drop * 4 * u * (1 - u), lerp(a, b, u)];
+                if (prev) T.L3(prev, p, '#0f1326', wm, { seed: key + k, max: 2, min: 0.6, over: 0.5 });
+                prev = p;
+            }
+        };
+        const far = [-40, -13.9, 12.1, 38.1, 64], xp = -9.4;
+        far.forEach((z, i) => {
+            if (c.depth([xp, 3, z]) < 0.8) return;
+            T.Q([[xp, 0, z - 0.12], [xp, 0, z + 0.12], [xp, 6.5, z + 0.12], [xp, 6.5, z - 0.12]], '#131830', { seed: 'fpole' + z, flat: true, wob: 0.4 });
+            T.L3([xp + 0.01, 0, z + (c.eye[2] > z ? 0.09 : -0.09)], [xp + 0.01, 6.5, z + (c.eye[2] > z ? 0.09 : -0.09)], '#4f5676', 0.04, { seed: 'fpl' + z, n: 3, alpha: 0.7, max: 2.4 });
+            T.L3([xp - 0.6, 6.05, z], [xp + 0.6, 6.05, z], '#131830', 0.09, { seed: 'farm' + z, max: 4 });
+            T.L3([xp - 0.45, 4.52, z], [xp + 0.45, 4.52, z], '#131830', 0.08, { seed: 'farm2' + z, max: 3 });
+            for (const dx of [-0.4, 0.4]) {
+                const q = at([xp + dx, 4.6, z]);
+                P.dab(g, q.x, q.y, 0.08 * q.s, 0.14 * q.s, 0, '#7d86a6', { seed: 'fins' + z + dx });
+            }
+            if (i % 2 === 1) {
+                // the transformer: a grey can on a bracket, its ribs, three insulators on top
+                const zt = z + (c.eye[2] > z ? 0.42 : -0.42);
+                T.Q([[xp + 0.3, 3.5, zt - 0.28], [xp + 0.3, 3.5, zt + 0.28], [xp + 0.3, 4.3, zt + 0.28], [xp + 0.3, 4.3, zt - 0.28]], '#4a5378', { seed: 'ftr' + z, drift: 0.04, wob: 0.4 });
+                for (let k = 1; k < 4; k++) T.L3([xp + 0.31, 3.5, zt - 0.28 + k * 0.14], [xp + 0.31, 4.3, zt - 0.28 + k * 0.14], '#2a3152', 0.035, { seed: 'ftr' + z + k, max: 1.6, alpha: 0.85 });
+                T.L3([xp + 0.31, 4.3, zt - 0.28], [xp + 0.31, 4.3, zt + 0.28], '#8a93b8', 0.045, { seed: 'ftrl' + z, max: 2, alpha: 0.9 });
+                T.L3([xp + 0.31, 3.5, zt - 0.3], [xp + 0.31, 3.5, z], '#131830', 0.07, { seed: 'ftrb' + z, max: 2.6 });
+                for (let k = 0; k < 3; k++) {
+                    const q = at([xp + 0.3, 4.4, zt - 0.18 + k * 0.18]);
+                    P.dab(g, q.x, q.y, 0.07 * q.s, 0.16 * q.s, 0, '#7d86a6', { seed: 'fti' + z + k });
+                }
+                T.L3([xp + 0.3, 4.44, zt], [xp + 0.4, 4.6, z], '#0f1326', 0.02, { seed: 'ftw' + z, max: 1.4, min: 0.5 });
+                // the drop to the house across the pavement
+                sag(z, z - 2.6, xp, 4.5, 0.12, 'fdrop' + z, 0.022, XF + 0.1);
+            }
+        });
+        for (let i = 0; i < far.length - 1; i++) for (const [x, y] of [[xp - 0.55, 6.1], [xp + 0.55, 6.1], [xp, 6.45], [xp + 0.35, 5.8]]) sag(far[i], far[i + 1], x, y, 0.45, 'fwire' + i + x + y, 0.03);
+        for (let i = 0; i < far.length - 1; i++) for (const [x, y] of [[xp - 0.4, 4.62], [xp + 0.4, 4.62], [xp, 4.3]]) sag(far[i], far[i + 1], x, y, 0.4, 'fwlo' + i + x + y, y < 4.4 ? 0.05 : 0.03);
+        const poles = [-20, -6, 8, 22, 36, 50];
         for (const z of poles) {
             if (c.depth([-2.85, 3, z]) < 0.6) continue;
             T.Q([[-2.85, 0, z - 0.14], [-2.85, 0, z + 0.14], [-2.85, 9, z + 0.14], [-2.85, 9, z - 0.14]], '#171b30', { seed: 'pole' + z, flat: true, wob: 0.5 });
             T.L3([-2.84, 0, z + (c.eye[2] > z ? 0.11 : -0.11)], [-2.84, 9, z + (c.eye[2] > z ? 0.11 : -0.11)], '#59607c', 0.05, { seed: 'polel' + z, n: 3, alpha: 0.7, max: 5 });
             T.L3([-3.6, 7.6, z], [-2.1, 7.6, z], '#171b30', 0.09, { seed: 'arm' + z, max: 5 });
         }
-        for (let i = 0; i < poles.length - 1; i++) for (const [x, y] of [[-3.5, 7.7], [-2.2, 7.7], [-2.85, 8.9]]) {
-            let prev = null;
-            for (let k = 0; k <= 8; k++) {
-                const u = k / 8, p = [x, y - 0.55 * 4 * u * (1 - u), lerp(poles[i], poles[i + 1], u)];
-                if (prev) T.L3(prev, p, '#0f1326', 0.025, { seed: 'wire' + i + x + k, max: 2, min: 0.6, over: 0.5 });
-                prev = p;
-            }
-        }
+        for (let i = 0; i < poles.length - 1; i++) for (const [x, y] of [[-3.5, 7.7], [-2.2, 7.7], [-2.85, 8.9]]) sag(poles[i], poles[i + 1], x, y, 0.55, 'wire' + i + x, 0.025);
     }
     // The front window and its wall. The street is painted through the panes; then what
     // the glass itself carries: the tubes' reflections, paper taped inside.
@@ -770,22 +1638,35 @@ const Konbini = (() => {
                     const e0 = c.pt([x, yb - 0.02, zr - w * 0.2]), e1 = c.pt([x, yb - 0.02, zr - w * 0.2 - cw * 0.6]), e2 = c.pt([x, yb - 0.02 - cw * 0.7, zr - w * 0.2]);
                     P.letter(g, extra, { o: e0, u: [e1[0] - e0[0], e1[1] - e0[1]], v: [e2[0] - e0[0], e2[1] - e0[1]] }, { col: '#5a5a66', w: clamp(Math.abs(e2[1] - e0[1]) * 0.14, 0.7, 6), alpha: 0.3, seed: seed + 'e' });
                 }
+                // the folds it came in: one across, one down
+                T.L3([x, (y0 + y1) / 2 + 0.01, z0], [x, (y0 + y1) / 2 + 0.01, z1], '#f0eee0', 0.004, { seed: seed + 'f1', alpha: 0.6, max: 2.4, dry: 0.3 });
+                T.L3([x, (y0 + y1) / 2, z0], [x, (y0 + y1) / 2, z1], '#a9a694', 0.004, { seed: seed + 'f2', alpha: 0.5, max: 2.4, dry: 0.3 });
+                T.L3([x, y0, (z0 + z1) / 2], [x, y1, (z0 + z1) / 2], '#b3b09e', 0.004, { seed: seed + 'f3', alpha: 0.45, max: 2.4, dry: 0.3 });
                 // tape at the corners, the lower edge lifting a little
                 for (const [yy, zz] of [[y1, z0], [y1, z1], [y0, z0], [y0, z1]]) {
                     const t = c.P({ x: x + 0.002, y: yy, z: zz });
-                    P.dab(g, t.x, t.y, 0.06 * t.s, 0.028 * t.s, ((zz === z0) === (yy === y1) ? 1 : -1) * 0.7, '#e6dca4', { seed: seed + yy + zz, alpha: 0.75 });
+                    if (t.depth > 0.25) tapeStrip(g, t.x, t.y, 0.062 * t.s, 0.02 * t.s, ((zz === z0) === (yy === y1) ? 1 : -1) * 0.7, seed + 'tp' + yy + zz);
                 }
                 T.L3([x, y0, z0], [x, y0, z1], '#8f8d7e', 0.006, { seed: seed + 'l', alpha: 0.7, max: 3 });
                 T.L3([x, y1, z0], [x, y1, z1], '#efece0', 0.005, { seed: seed + 't', alpha: 0.8, max: 3 });
             };
-            poster(1.58, 1.87, 1.42, 1.84, 'セール', '#b8402c', 'poster/a', '100円');
-            poster(2.35, 2.86, 1.34, 1.7, 'アルバイト', '#2f4f8a', 'poster/b');
-            poster(4.2, 4.5, 1.46, 1.9, '新発売', '#b8402c', 'poster/c', '198円');
+            poster(...POSTERS[0], 'セール', '#b8402c', 'poster/a', '100円');
+            poster(...POSTERS[1], 'アルバイト', '#2f4f8a', 'poster/b');
+            poster(...POSTERS[2], '新発売', '#b8402c', 'poster/c', '198円');
             g.restore();
         }
         // the wall above the glass and the pier at the fridges' end
         const hw = c.poly([[0, WIN.y1, -4], [0, WIN.y1, 5.9], [0, CEIL, 5.9], [0, CEIL, -4]]);
         if (hw.length > 2) P.area(g, hw, '#c2c6b0', { seed: 'win/head', drift: 0.03, dir: T.ang([0, 2.4, 0], [0, 2.4, 4]), streak: 1, wob: 0.4 });
+        // the store's band runs on over the window, as on the other walls
+        if (hw.length > 2) {
+            const al = T.ang([0, 2.4, 0], [0, 2.4, 4]), q = (y0, y1) => [[0.002, y0, -4], [0.002, y0, 5.9], [0.002, y1, 5.9], [0.002, y1, -4]];
+            T.Q(q(2.4, 2.53), T.L('#6aa08c', [0, 2.45, 1], 'front', 0.95), { seed: 'win/band', drift: 0.03, dir: al, wob: 0.4, streak: 0.8 });
+            T.Q(q(2.35, 2.375), T.L('#d2a640', [0, 2.36, 1], 'front', 0.95), { seed: 'win/bandm', flat: true, wob: 0.3 });
+            T.L3([0.003, 2.53, -4], [0.003, 2.53, 5.9], '#8fc0aa', 0.006, { seed: 'win/bandl', n: 5, alpha: 0.8, max: 2.4 });
+            T.L3([0.003, 2.345, -4], [0.003, 2.345, 5.9], '#8d927e', 0.006, { seed: 'win/bandsh', n: 5, alpha: 0.55, max: 2.2 });
+            for (let z = -3.6; z < 5.9; z += 1.8) T.L3([0.003, 2.27, z], [0.003, 2.35, z], '#a4a994', 0.006, { seed: 'win/hj' + z, alpha: 0.55, max: 2 });
+        }
         const pier = c.poly([[0, 0, 5.9], [0, 0, FR.z], [0, CEIL, FR.z], [0, CEIL, 5.9]]);
         if (pier.length > 2) P.area(g, pier, T.L('#c9cab4', [0, 1.3, 6.2], 'front', 1), { seed: 'win/pier', drift: 0.03, dir: Math.PI / 2, wob: 0.4 });
         // the aluminium frame: rails, mullions (their front and the side that looks at us)
@@ -796,14 +1677,158 @@ const Konbini = (() => {
             T.L3([0.045, y0, -4], [0.045, y0, 5.9], '#4f5650', 0.007, { seed: seed + 'd', n: 5, alpha: 0.8, max: 3 });
         };
         rail(WIN.y1 - 0.035, WIN.y1 + 0.02, 'win/top');
+        // a roller blind in its box at the head of each pane, one of them left a hand down
+        for (let i = 0; i < M.length - 1; i++) {
+            const za = M[i] + 0.05, zb = M[i + 1] - 0.05, xb = 0.075, drop = [0, 0.11, 0.03, 0][i % 4], zm = (za + zb) / 2;
+            if (c.depth([xb, 2.2, za]) < 0.2 && c.depth([xb, 2.2, zb]) < 0.2) continue;
+            if (drop) {
+                T.Q([[xb - 0.02, 2.16 - drop, za + 0.02], [xb - 0.02, 2.16 - drop, zb - 0.02], [xb - 0.02, 2.16, zb - 0.02], [xb - 0.02, 2.16, za + 0.02]], T.L('#cfd3bf', [0, 2.1, zm]), { seed: 'bl/cloth' + i, drift: 0.02, wob: 0.3 });
+                T.L3([xb - 0.021, 2.16 - drop, za + 0.02], [xb - 0.021, 2.16 - drop, zb - 0.02], '#8f9484', 0.012, { seed: 'bl/bar' + i, n: 2, max: 4 });
+                T.L3([xb - 0.0215, 2.16 - drop + 0.026, za + 0.02], [xb - 0.0215, 2.16 - drop + 0.026, zb - 0.02], '#b6baa8', 0.004, { seed: 'bl/hem' + i, n: 3, alpha: 0.7, max: 1.8, dry: 0.3 });
+                for (let z = za + 0.21; z < zb - 0.1; z += 0.27) T.L3([xb - 0.0215, 2.16 - drop + 0.014, z], [xb - 0.0215, 2.157, z + 0.004], P.h1(71, Math.round(z * 100)) < 0.5 ? '#dde0ce' : '#bfc3b0', 0.005, { seed: 'bl/fold' + i + z.toFixed(2), alpha: 0.5, max: 2 });
+            }
+            const sa = c.pt([0.01, 2.155, zm]), sb = c.pt([0.01, 2.04, zm]);
+            P.veil(g, c.poly([[0.01, 2.04, za], [0.01, 2.04, zb], [0.01, 2.155, zb], [0.01, 2.155, za]]), sa, sb, '#10142a', 0.34, 0);
+            T.Q([[xb, 2.155, za], [xb, 2.155, zb], [xb, 2.235, zb], [xb, 2.235, za]], T.L('#d3d6c4', [0, 2.2, zm]), { seed: 'bl/box' + i, drift: 0.035, wob: 0.3, streak: 1.4, len: 150, bw: 6, dir: T.ang([0, 2.2, za], [0, 2.2, zb]) });
+            T.L3([xb + 0.001, 2.183, za], [xb + 0.001, 2.183, zb], '#a9ad9c', 0.004, { seed: 'bl/g' + i, n: 3, alpha: 0.8, max: 2.4 });
+            T.L3([xb + 0.001, 2.179, za], [xb + 0.001, 2.179, zb], '#eef0e2', 0.003, { seed: 'bl/gl' + i, n: 3, alpha: 0.7, max: 1.8 });
+            for (let z = za + 0.25; z < zb; z += 0.5) {
+                const sc = c.P({ x: xb + 0.001, y: 2.212, z });
+                if (sc.depth > 0.25) P.dab(g, sc.x, sc.y, 0.012 * sc.s, 0.012 * sc.s, 0, '#8d9284', { seed: 'bl/sc' + i + z.toFixed(2) });
+            }
+            const lb = c.poly([[xb + 0.001, 2.19, za + 0.5], [xb + 0.001, 2.19, za + 0.66], [xb + 0.001, 2.224, za + 0.66], [xb + 0.001, 2.224, za + 0.5]]);
+            if (lb.length > 2 && c.depth([xb, 2.2, za + 0.5]) > 0.3) {
+                P.area(g, lb, '#eeeede', { seed: 'bl/lab' + i, flat: true, wob: 0.25 });
+                T.L3([xb + 0.002, 2.212, za + 0.52], [xb + 0.002, 2.212, za + 0.64], '#5f7f9a', 0.006, { seed: 'bl/labl' + i, max: 2.4, alpha: 0.85 });
+                T.L3([xb + 0.002, 2.2, za + 0.52], [xb + 0.002, 2.2, za + 0.6], '#8a8f86', 0.004, { seed: 'bl/labm' + i, max: 1.8, alpha: 0.8 });
+            }
+            T.L3([xb, 2.235, za], [xb, 2.235, zb], '#f2f4e6', 0.006, { seed: 'bl/l' + i, n: 2, alpha: 0.9, max: 3 });
+            T.L3([xb, 2.155, za], [xb, 2.155, zb], '#6f746a', 0.007, { seed: 'bl/d' + i, n: 2, alpha: 0.85, max: 3 });
+            for (const zz of [za + 0.04, zb - 0.04]) T.L3([xb + 0.001, 2.16, zz], [xb + 0.001, 2.23, zz], '#9a9f90', 0.012, { seed: 'bl/e' + i + zz, max: 4 });
+            // its cord and toggle
+            const zc = zb - 0.012, tg = c.P({ x: xb, y: 1.86, z: zc });
+            T.L3([xb, 2.155, zc], [xb, 1.88, zc], '#e6e8da', 0.003, { seed: 'bl/c' + i, max: 1.6, min: 0.6, alpha: 0.9 });
+            if (tg.depth > 0.25) P.dab(g, tg.x, tg.y, 0.014 * tg.s, 0.04 * tg.s, 0, '#e9ebdc', { seed: 'bl/t' + i });
+        }
         rail(WIN.y0 - 0.05, WIN.y0 + 0.01, 'win/bot');
         for (const m of M.slice().sort((a, b) => c.dist([0, 1.2, b]) - c.dist([0, 1.2, a]))) {
             if (c.depth([0, 1.2, m]) < 0.2) continue;
             const sg = c.eye[2] < m ? -1 : 1;
             T.Q([[0, WIN.y0, m + sg * 0.03], [0.05, WIN.y0, m + sg * 0.03], [0.05, WIN.y1, m + sg * 0.03], [0, WIN.y1, m + sg * 0.03]], T.L('#6c736d', [0, 1.2, m], 'side'), { seed: 'win/ms' + m, flat: true, wob: 0.35 });
-            T.Q([[0.05, WIN.y0, m - 0.03], [0.05, WIN.y0, m + 0.03], [0.05, WIN.y1, m + 0.03], [0.05, WIN.y1, m - 0.03]], T.L(alu, [0, 1.2, m]), { seed: 'win/mf' + m, wob: 0.35, flat: true });
+            T.L3([0.002, WIN.y0, m + sg * 0.033], [0.002, WIN.y1, m + sg * 0.033], '#2c312e', 0.009, { seed: 'win/mg' + m, n: 3, alpha: 0.85, max: 3.4 });
+            T.Q([[0.05, WIN.y0, m - 0.03], [0.05, WIN.y0, m + 0.03], [0.05, WIN.y1, m + 0.03], [0.05, WIN.y1, m - 0.03]], T.L(alu, [0, 1.2, m]), { seed: 'win/mf' + m, wob: 0.35, drift: 0.03, streak: 1.3, len: 170, bw: 5, dir: T.ang([0.05, 0.6, m], [0.05, 1.8, m]) });
             T.L3([0.05, WIN.y0, m - sg * 0.03], [0.05, WIN.y1, m - sg * 0.03], '#d6ded2', 0.006, { seed: 'win/ml' + m, n: 2, alpha: 0.85, max: 3.5 });
+            T.L3([0.0505, WIN.y0, m + sg * 0.009], [0.0505, WIN.y1, m + sg * 0.009], '#737b74', 0.004, { seed: 'win/mgr' + m, n: 3, alpha: 0.8, max: 2.2 });
+            T.L3([0.0505, WIN.y0, m + sg * 0.014], [0.0505, WIN.y1, m + sg * 0.014], '#c2cbc1', 0.003, { seed: 'win/mgl' + m, n: 3, alpha: 0.7, max: 1.6 });
+            const rm = P.rng('win/mw' + m);
+            for (const yy of [WIN.y0 + 0.11, 1.16, WIN.y1 - 0.21]) {
+                const sc = c.P({ x: 0.051, y: yy, z: m - sg * 0.012 });
+                if (sc.depth < 0.25) continue;
+                P.dab(g, sc.x, sc.y, 0.011 * sc.s, 0.011 * sc.s, 0, '#6b736d', { seed: 'win/msc' + m + yy });
+                if (sc.s > 300) P.rule(g, [sc.x - 0.004 * sc.s, sc.y + 0.002 * sc.s], [sc.x + 0.004 * sc.s, sc.y - 0.002 * sc.s], '#d3dbd0', Math.max(0.6, 0.0016 * sc.s), { seed: 'win/msl' + m + yy, alpha: 0.9 });
+            }
+            // the ghost of a sticker someone peeled, a stub of old tape, scuffs at trolley height
+            const ys = 1.36 + rm() * 0.2, zq = (u) => m - 0.022 + 0.044 * u;
+            T.Q([[0.0508, ys, zq(0)], [0.0508, ys, zq(1)], [0.0508, ys + 0.05, zq(1)], [0.0508, ys + 0.036, zq(0.6)], [0.0508, ys + 0.05, zq(0.3)], [0.0508, ys + 0.04, zq(0)]], '#c7cfc5', { seed: 'win/mst' + m, flat: true, wob: 0.3, alpha: 0.7 });
+            T.L3([0.051, ys + 0.014, zq(0.15)], [0.051, ys + 0.014, zq(0.8)], '#8f9790', 0.003, { seed: 'win/msk' + m, alpha: 0.6, dry: 0.5, max: 1.6 });
+            const tp = c.P({ x: 0.051, y: 0.94 + rm() * 0.1, z: m });
+            if (tp.depth > 0.25 && tp.s > 200) tapeStrip(g, tp.x, tp.y, 0.045 * tp.s, 0.016 * tp.s, (rm() - 0.5) * 0.5, 'win/mtp' + m);
+            for (let k = 0; k < 7; k++) {
+                const y = 0.2 + rm() * (k < 4 ? 0.7 : 1.8), z = m - 0.024 + rm() * 0.048, l = 0.02 + rm() * 0.07;
+                T.L3([0.0508, y, z], [0.0508, y + l, z + (rm() - 0.5) * 0.012], rm() < 0.45 ? '#c9d1c7' : '#7c847d', 0.003 + rm() * 0.003, { seed: 'win/mwk' + m + k, alpha: 0.4 + rm() * 0.3, dry: 0.5, max: 2.4, min: 0.5 });
+            }
         }
+    }
+
+    // ------------------------------------------------------------------ the magazine rack
+    // Under the front window, the length of the aisle: a cap at 1.1, a sloping tier of
+    // monthlies face out on a lip, a deck of weeklies (leaning, or in piles), a white front
+    // rail with their prices, newspapers in a wire rail at its foot.
+    function rack(g, c, o = {}) {
+        const T = tools(g, c), S = stock().rack, z0 = RACK.z0, z1 = RACK.z1, mute = o.mute ?? 0, zm = clamp(c.eye[2] - 0.6, z0, z1);
+        if (c.depth([0.2, 0.8, z0]) < 0.2 && c.depth([0.2, 0.8, z1]) < 0.2) return;
+        const al = T.ang([0.2, 0.8, zm - 0.5], [0.2, 0.8, zm + 0.5]), L1 = 19.6 * DEG, s1 = Math.sin(L1), c1 = Math.cos(L1), L2 = 25 * DEG, s2 = Math.sin(L2), c2 = Math.cos(L2);
+        const key = (z) => (c.eye[2] > z ? 'right' : 'left'), byDist = (list, x, y) => list.slice().sort((a, b) => c.dist([x, y, b.z]) - c.dist([x, y, a.z]));
+        const tag = (it, x, y, hgt) => {
+            const tw = 0.03, q = [[x, y - 0.006, it.z - tw], [x, y - 0.006, it.z + tw], [x, y - 0.006 - hgt, it.z + tw], [x, y - 0.006 - hgt, it.z - tw]];
+            if (c.depth(q[0]) < 0.25 || c.depth(q[1]) < 0.25) return;
+            T.Q(q, T.L(it.tagc < 0.6 ? '#f6f3e7' : it.tagc < 0.85 ? '#f1da6c' : '#f0aaa0', [x, y, it.z]), { seed: it.seed + 't', flat: true, wob: 0.25 });
+            const pr = String(Number(it.price) + 100) + '円';
+            T.text3(pr, [x + 0.001, y - 0.011, it.z - tw * 0.86], [0, 0, (tw * 1.72) / (pr.length * 1.1)], [0, -(hgt - 0.01), 0], it.tagc >= 0.85 ? '#7a2a26' : '#3a3a42', { seed: it.seed + 'p', gap: 0.1, wk: 0.11 });
+        };
+        // the cap along the glass, and the board the monthlies lean on
+        T.Q([[0.03, 1.1, z0], [0.03, 1.1, z1], [0.092, 1.1, z1], [0.092, 1.1, z0]], T.L('#d9d6c6', [0.06, 1.1, zm], 'top', 0.92), { seed: 'rk/cap', drift: 0.025, dir: al, wob: 0.3, streak: 0.8 });
+        T.L3([0.034, 1.101, z0], [0.034, 1.101, z1], '#8d8a7c', 0.006, { seed: 'rk/capb', n: 5, alpha: 0.7, max: 3 });
+        T.Q([[0.092, 1.068, z0], [0.092, 1.068, z1], [0.092, 1.1, z1], [0.092, 1.1, z0]], T.L('#b3b0a0', [0.09, 1.08, zm]), { seed: 'rk/capf', flat: true, wob: 0.3 });
+        T.L3([0.092, 1.1, z0], [0.092, 1.1, z1], '#f4f2e6', 0.006, { seed: 'rk/capl', n: 5, alpha: 0.9, max: 3.5 });
+        const rk = P.rng('rk/wear');
+        for (let z = z0 + 0.4; z < z1; z += 1.06) {
+            T.L3([0.034, 1.101, z], [0.092, 1.101, z], '#8f8c7e', 0.005, { seed: 'rk/cj' + z.toFixed(2), alpha: 0.8, max: 3 });
+            T.L3([0.092, 1.07, z], [0.092, 1.1, z], '#7d7a6d', 0.005, { seed: 'rk/cjf' + z.toFixed(2), alpha: 0.8, max: 3 });
+            for (const dz of [-0.07, 0.07]) {
+                const sc = c.P({ x: 0.064, y: 1.102, z: z + dz });
+                if (sc.depth > 0.25) P.dab(g, sc.x, sc.y, 0.014 * sc.s, 0.009 * sc.s, 0, '#8a877a', { seed: 'rk/sc' + z.toFixed(2) + dz });
+            }
+        }
+        for (let k = 0; k < 40; k++) {
+            const z = z0 + rk() * (z1 - z0), x = 0.04 + rk() * 0.04, l = 0.02 + rk() * 0.09, lightOne = rk() < 0.4;
+            T.L3([x, 1.1015, z], [x + (rk() - 0.5) * 0.02, 1.1015, z + l], lightOne ? '#efede0' : '#a9a698', 0.004 + rk() * 0.004, { seed: 'rk/w' + k, alpha: 0.4 + rk() * 0.3, dry: 0.5, max: 2.6, min: 0.5 });
+        }
+        T.Q([[0.092, 1.068, z0], [0.092, 1.068, z1], [0.19, 0.79, z1], [0.19, 0.79, z0]], T.L('#8a8779', [0.14, 0.93, zm], 'front', 0.9), { seed: 'rk/slope', drift: 0.03, dir: al, wob: 0.3 });
+        for (const it of byDist(S.up, 0.15, 0.95)) {
+            const ln = it.ln, D = ln.d * it.copies, o3 = [0.194 + c1 * D, 0.797 + s1 * D, it.z - ln.w / 2];
+            if (c.depth([o3[0], 0.95, it.z - ln.w]) < 0.25 || c.depth([o3[0], 0.95, it.z + ln.w]) < 0.25) continue;
+            const F = P.frame(c, o3, [0, 0, ln.w], [-s1 * ln.h, c1 * ln.h, 0], [-c1 * D, -s1 * D, 0]);
+            if (T.out(F)) continue;
+            // its shade on the board, on the side away from the tubes
+            const za = it.z - ln.w / 2 + 0.01, zb = it.z + ln.w / 2 + 0.024, hs = ln.h * 0.99;
+            T.Q([[0.193, 0.797, za], [0.193, 0.797, zb], [0.193 - s1 * hs, 0.797 + c1 * hs, zb], [0.193 - s1 * hs, 0.797 + c1 * hs, za]], '#4a473e', { seed: it.seed + 'sh', flat: true, wob: 0.5, alpha: 0.42 });
+            P.item(g, F, spec(c, ln, it, [0.15, 0.95, it.z], 1, key(it.z), mute), it.seed);
+            // the copies behind the front one: their top edges
+            for (let k = 1; k < it.copies; k++) {
+                const a = F.p(0.02, 1, k / it.copies), b = F.p(0.98, 1, k / it.copies);
+                P.rule(g, a, b, '#8f8a7a', Math.max(0.7, F.hpx * 0.008), { seed: it.seed + 'c' + k, alpha: 0.7, over: 0 });
+            }
+        }
+        // the lip that holds their feet, with their prices; the riser under it
+        T.Q([[0.215, 0.775, z0], [0.215, 0.775, z1], [0.215, 0.838, z1], [0.215, 0.838, z0]], T.L('#e6e3d3', [0.215, 0.8, zm]), { seed: 'rk/lip', wob: 0.3, streak: 0.7, drift: 0.02, dir: al, len: 60, bw: 3 });
+        T.L3([0.215, 0.838, z0], [0.215, 0.838, z1], '#fbfaf0', 0.007, { seed: 'rk/lipl', n: 5, alpha: 0.95, max: 4 });
+        T.L3([0.215, 0.775, z0], [0.215, 0.775, z1], '#5f5c50', 0.008, { seed: 'rk/lipd', n: 5, alpha: 0.85, max: 4 });
+        for (const it of S.up) tag(it, 0.216, 0.838, 0.045);
+        T.Q([[0.215, 0.46, z0], [0.215, 0.46, z1], [0.215, 0.775, z1], [0.215, 0.775, z0]], T.L('#8f8c7e', [0.215, 0.6, zm], 'front', 0.82), { seed: 'rk/riser', drift: 0.03, dir: al, wob: 0.3 });
+        T.Q([[0.215, 0.46, z0], [0.215, 0.46, z1], [0.42, 0.46, z1], [0.42, 0.46, z0]], T.L('#a9a595', [0.3, 0.46, zm], 'top', 0.8), { seed: 'rk/deck', flat: true, wob: 0.3 });
+        // the weeklies: one face out with copies behind it, or a pile lying flat
+        for (const it of byDist(S.low, 0.33, 0.6)) {
+            const ln = it.ln;
+            if (c.depth([0.33, 0.6, it.z - ln.w]) < 0.25 || c.depth([0.33, 0.6, it.z + ln.w]) < 0.25) continue;
+            if (it.type === 'stack') {
+                const hgt = it.n * ln.d, xa = 0.405, F = P.frame(c, [xa, 0.463 + hgt, it.z - ln.w / 2], [0, 0, ln.w], [-ln.h * 0.72, 0, 0], [0, -hgt, 0]);
+                if (T.out(F)) continue;
+                T.Q([[xa, 0.463, it.z - ln.w / 2], [xa, 0.463, it.z + ln.w / 2], [xa, 0.463 + hgt, it.z + ln.w / 2], [xa, 0.463 + hgt, it.z - ln.w / 2]], T.L('#d3ccb8', [xa, 0.5, it.z], 'front', 0.92), { seed: it.seed + 'e', flat: true, wob: 0.3 });
+                for (let k = 1; k < it.n; k++) T.L3([xa + 0.001, 0.463 + k * ln.d, it.z - ln.w / 2], [xa + 0.001, 0.463 + k * ln.d, it.z + ln.w / 2], '#8a8474', 0.004, { seed: it.seed + 'l' + k, alpha: 0.8, max: 2 });
+                P.item(g, F, spec(c, ln, it, [0.33, 0.6, it.z], 1.02, key(it.z), mute), it.seed);
+            } else {
+                const D = ln.d * it.copies, F = P.frame(c, [0.325 + c2 * D, 0.463 + s2 * D * 0.3, it.z - ln.w / 2], [0, 0, ln.w], [-s2 * ln.h, c2 * ln.h, 0], [-c2 * D, -s2 * D * 0.3, 0]);
+                if (T.out(F)) continue;
+                P.item(g, F, spec(c, ln, it, [0.33, 0.6, it.z], 0.96, key(it.z), mute), it.seed);
+                for (let k = 1; k < it.copies; k++) P.rule(g, F.p(0.02, 1, k / it.copies), F.p(0.98, 1, k / it.copies), '#8f8a7a', Math.max(0.7, F.hpx * 0.008), { seed: it.seed + 'c' + k, alpha: 0.7, over: 0 });
+            }
+        }
+        // the front rail with a tag for each, the panel under it, the papers in their wire
+        T.Q([[0.42, 0.44, z0], [0.42, 0.44, z1], [0.42, 0.505, z1], [0.42, 0.505, z0]], T.L('#e6e3d3', [0.42, 0.47, zm]), { seed: 'rk/front', wob: 0.3, streak: 0.7, drift: 0.02, dir: al, len: 60, bw: 3 });
+        T.L3([0.42, 0.505, z0], [0.42, 0.505, z1], '#fbfaf0', 0.007, { seed: 'rk/frl', n: 5, alpha: 0.95, max: 4 });
+        T.L3([0.42, 0.44, z0], [0.42, 0.44, z1], '#5f5c50', 0.008, { seed: 'rk/frd', n: 5, alpha: 0.85, max: 4 });
+        for (const it of S.low) tag(it, 0.421, 0.505, 0.05);
+        T.Q([[0.42, 0.08, z0], [0.42, 0.08, z1], [0.42, 0.44, z1], [0.42, 0.44, z0]], T.L('#c4c1b1', [0.42, 0.26, zm], 'front', 0.9), { seed: 'rk/panel', drift: 0.03, dir: al, wob: 0.3, streak: 0.8 });
+        T.Q([[0.4, 0, z0], [0.4, 0, z1], [0.4, 0.08, z1], [0.4, 0.08, z0]], T.L('#5f5c50', [0.4, 0.04, zm]), { seed: 'rk/kick', flat: true, wob: 0.3 });
+        for (const it of byDist(S.news, 0.46, 0.25)) {
+            const ln = it.ln;
+            if (c.depth([0.47, 0.25, it.z - ln.w]) < 0.25 || c.depth([0.47, 0.25, it.z + ln.w]) < 0.25) continue;
+            const F = P.frame(c, [0.485, 0.1, it.z - ln.w / 2], [0, 0, ln.w], [-0.04, ln.h, 0], [-ln.d, 0, 0]);
+            if (!T.out(F)) P.item(g, F, spec(c, ln, it, [0.47, 0.25, it.z], 0.95, key(it.z), mute), it.seed);
+        }
+        for (const y of [0.1, 0.24]) T.L3([0.5, y, z0], [0.5, y, z1], '#eceade', 0.006, { seed: 'rk/wire' + y, n: 5, alpha: 0.9, max: 3 });
+        for (let z = z0; z <= z1 + 0.01; z += 0.53) T.L3([0.5, 0.02, z], [0.5, 0.24, z], '#dedccf', 0.005, { seed: 'rk/wp' + z.toFixed(2), alpha: 0.9, max: 2.6 });
     }
 
     // ------------------------------------------------------------------ checks
@@ -905,22 +1930,24 @@ const Konbini = (() => {
         shell(g, c);
         walls(g, c);
         windowWall(g, c);
+        if (view === 'riku') rack(g, c, { mute: 0.12 });
         fridge(g, c);
         tubes(g, c);
+        fittings(g, c);
         gondola(g, c, { dx: 2.03, topOnly: true, mute: 0.3 });
         gondola(g, c);
         P.mottle(g, 'konbini/' + view, { amp: 16 });
     }
-    // Everything behind the cast, logical 1440 × 1080: one static painting per view, painted
-    // once at the output scale and cached. t and o ({ clock: seconds }) are part of the
-    // contract and are not used yet: nothing in the set moves.
+    // Everything behind the cast, logical 1440 × 1080: one painting per view, painted once at
+    // the output scale and cached, and the small life laid over it every frame (live()).
+    //   o: { gust: 0…1, clock: seconds since midnight, car: 0…1, flick: 0…1,
+    //        life: false for the painting alone }
     function back(g, env, view, t = 0, o = {}) {
         Motion.sprite('konbini/back/' + view, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => paintBack(gg, view)).draw(g);
+        if (o.life !== false) live(g, env, view, t, o);
     }
     // Whatever stands in front of the cast: nothing in these three views.
     function fore(g, env, view, t = 0) {}
-    // The wall clock's hands at `seconds` since midnight: the clock is not painted yet.
-    function clock(g, env, view, seconds) {}
 
-    return { VIEWS, HEIGHT, PLAN: { CEIL, FAR, RACK, GON, FR, WIN, TUBES, CLOCK }, cam, back, fore, clock, grid, standins };
+    return { VIEWS, HEIGHT, PLAN: { CEIL, FAR, RACK, GON, FR, WIN, TUBES, CLOCK, SIGN, MIRROR, VENT, LAMP, POSTERS }, cam, back, fore, clock, grid, standins };
 })();

@@ -28,7 +28,7 @@ const Stage = (() => {
             g.font = '28px monospace';
             g.fillText('bar ' + Math.floor(Song.barAt(t)) + ' · ' + Song.sectionAt(t), 60, H - 60);
         },
-        post: () => ({ grain: 0.5 }),
+        post: () => ({}),
     };
     return { W, H, clamp, ease, camera, leader };
 })();
