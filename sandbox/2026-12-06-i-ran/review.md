@@ -296,8 +296,22 @@ sheet, and `segments/gaze.js` is untouched)
   (the user's eight frames are their references). Each gets its row on the sheet when its
   shot is built. «Her back» (her hands behind her) has to hand over to the box.
 
+**The user, on the sheet:** «What is not right now are the fingertips and the nails».
+Only those were changed. The study the hand is traced on is a small line drawing whose
+fingers end in long pointed nails; traced at that size, the index ended blunt, the middle
+finger in a beak and the ring finger in a hook, and the nails had been added as small ovals
+set back from the tips, which read as stickers. On the user's anime frames (the ring being
+slipped on, the binder) a fingertip is a soft round and the nail is a tongue that fills its
+back and reaches its end: 0.7 of the finger's width, about one and a half times as long as
+wide, a thin rim of finger round it, a fine line, a paler paint. The four tips were redrawn
+as soft rounds (the index tapering to its tip, the ring finger's tip clear of the little
+finger) and the nails are now that tongue, built from the fingertip's end and direction
+(`tongue` in `cast/hands.js`), the ring finger's kept inside its finger where the little
+finger lies over it. Shown again with the two frames beside the fingertips at 6×.
+
 **Lessons** (→ `hands`, `style-cel-anime`): a hand is traced on a reference of its grip,
-never built from a formula; the arm is checked whole from the shoulder (one elbow, where
+never built from a formula; the grip comes from the study, the fingertips and nails from
+the genre's own frames; the arm is checked whole from the shoulder (one elbow, where
 the two axes meet); from in front of a reader the fingers show, not the thumb; in a line
 style «one skin» is one contour round the whole hand over one flat paint; the body under a
 measured head is measured as well.

@@ -91,9 +91,10 @@ camera each) with the marks where the cast stands, and `standins` to see where a
   0.18 of their length wide) and taper to a small round tip, the middle one longer than the
   back of the hand; the wrist is two thirds of the knuckles' width. One contour round the
   whole hand, and inside it only the lines between the fingers, a tick at a knuckle, the
-  edge where the back of the hand turns into its side and the bone at the wrist. A nail
-  wherever the back of a fingertip shows: a long oval a little over half the finger's
-  width, in a paler paint, with a fine line. Skin flat in a medium shot, as the face is;
+  edge where the back of the hand turns into its side and the bone at the wrist. A fingertip is
+  a soft round, and a nail is drawn wherever its back shows: a tongue that fills the
+  fingertip and reaches its end (0.7 of the finger's width, one and a half times as long as
+  wide, a thin rim of finger round it), in a paler paint, with a fine line. Skin flat in a medium shot, as the face is;
   one hard-edged tone only in a close-up of the hand itself. The fingers' shadow on what
   they hold is one flat darker shape, kept inside the thing.
 - **Line**: `Cel.INK` (#33262b, never black), 2.6 in a 1080-high frame at every shot size,
@@ -211,6 +212,11 @@ showing anything:
   hand was then traced on one of them point by point and the arm given an elbow, and it
   read at the first look. A hand is traced, never built; and the body under a measured head
   is measured as well (it had a doll's shoulders and arms until it was checked in W).
+- 2026-12-06 · i-ran round 3 · «What is not right now are the fingertips and the nails»: the
+  nails were small ovals set back from the tips (stickers) and the tips, traced from a small
+  line study with long nails, came out blunt, beaked and hooked. The grip comes from the
+  study; fingertips and nails come from the genre's frames (a soft round, a tongue-shaped
+  nail that reaches the tip).
 - 2026-12-06 · i-ran · A set built in parallel must give every view the film uses something
   to see: the close-up's view was a blank wall until asked for. Give the set agent each
   view's framing of the cast (head size, eye line, which way they face).

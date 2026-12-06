@@ -111,7 +111,15 @@ one tube on it, however well it is drawn.
   reads as a border.
 - **Form by shade.** Each finger is round: shade at its sides, light down its middle. The
   parts turning away from the light go darker. Knuckles are light bumps, not rings.
-- **Nails** only where the reference shows the back of a fingertip.
+- **Nails** only where the reference shows the back of a fingertip. A nail is the
+  fingertip's own shape set in a little: a tongue from a round base to the finger's end,
+  about 0.7 of the finger's width and one and a half times as long as wide, with a thin rim
+  of finger round it. Build it from the fingertip's end point and direction, never as an
+  oval placed by eye: a small oval set back from the tip reads as a sticker.
+- **Fingertips are soft rounds.** Not a blunt stub (a finger tapers a little towards its
+  tip), not a point, not a hook. A small line study drawn with long nails gives all three
+  when it is traced: take the grip from the study and the fingertips and nails from frames
+  of the style being drawn, enlarged under the grid.
 - **Cuffs sit on the wrist, outside the hand.** A cuff drawn inside the palm or the fingers
   means the wrist point is wrong: fix the point, don't paint over it.
 - **In 3D scenes** draw the hand in the prop's projected frame (the affine map of the
@@ -141,7 +149,8 @@ answer is no, fix it first.
 1. Does it match the reference piece by piece: which fingers show, where the thumb is,
    which way the tips go?
 2. Is it the right hand (or the left), as the handedness check says?
-3. Is every visible digit whole? Nothing amputated, no stubs, no blobs.
+3. Is every visible digit whole? Nothing amputated, no stubs, no blobs. Crop the
+   fingertips at 6×: each a soft round, each nail a tongue that reaches the tip.
 4. Is it one skin, with no holes, no seams, no lines across it and **no border round it**? Check it in the code, not only in the image: a hand function must not stroke the outline of its palm or back (a `line(...)` over the shape's own points). A border keeps coming back when a hand is copied from an older one. (In a line style: one contour round the whole hand, none round a piece.)
 5. Are the proportions right: the thumb against the fingers, the hand against the face
    and against the object?
