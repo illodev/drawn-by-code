@@ -319,10 +319,10 @@ const Cel = (() => {
 
     /** The genre's blush: a few short slanted pencil strokes on the cheek. */
     function blush(g, x, y, o = {}) {
-        const { n = 3, len = 13, gap = 8, slant = 0.45, color = '#e98f8f', w = FINE } = o;
+        const { n = 3, len = 13, gap = 8, slant = 0.45, color = '#e98f8f', w = FINE, wLocal } = o;
         for (let i = 0; i < n; i++) {
             const bx = x + (i - (n - 1) / 2) * gap;
-            line(g, [[bx + len * slant * 0.5, y - len * 0.5], [bx - len * slant * 0.5, y + len * 0.5]], { color, w, taper: [0.3, 0.3], tip: 0.3, seed: 'bl' + i });
+            line(g, [[bx + len * slant * 0.5, y - len * 0.5], [bx - len * slant * 0.5, y + len * 0.5]], { color, w, wLocal, taper: [0.3, 0.3], tip: 0.3, seed: 'bl' + i });
         }
     }
 

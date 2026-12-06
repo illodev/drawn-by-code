@@ -104,3 +104,52 @@ not drawn yet, and the large jumps are the hit (111.04 s) and the rings.
 breaks into pointed locks), not a contour bent; a close-up's background is the same place
 seen through a long lens, and a light in it must not sit on the head's contour; an effect
 measured on small highlights is scaled to the shot it is used in.
+
+## Round 2 (user) · more detail, everywhere
+
+Shown the style test, the user wrote: «I think we're not doing badly; I'd add more detail
+and watch every smallest detail, so that it shows the work put in. The characters are more
+or less fine, but they can be better.»
+
+So nothing was redesigned: the construction, the palette and the four shots stay, and every
+part went back for a second pass with a list. The round was split: the set and the finish
+returned to their agents, a new agent took Riku, and the lead took Akane and the four shots.
+
+**Akane** (`cast/akane.js`), each change judged on a crop at double size:
+
+- The hair had a contour, a fringe and five lines. It now has a structure: flow lines from
+  the crown down to each tip of the fringe and a tick beside each tip, a sliver of the
+  darker tone down the side of each strand away from the light, a thinner companion under
+  each streak of light, strand lines inside the long hair (clipped to it, so they follow it
+  in the gust), one slender strand that will not lie down at the crown, and a lock that
+  falls forward over the near shoulder and takes the wind.
+- In the extreme close-ups (`detail`) the fringe is a bigger drawing of less, so it gets
+  its own extra lines and a few strands that catch the light.
+- A third, tiny light in each eye; the ear's inner fold; the lower lip as a tick of colour;
+  blush dashes wide enough to survive the finish's soft chroma.
+- The dress is cloth now: the collar's shadow and the bow's on it, the placket's two edges,
+  buttons with their holes and a shade, pin tucks either side, gathers at the puffed
+  sleeves and above the cuffs, pull folds at the armpits and the waist, stitching round the
+  collar, a bow with a fold in each loop and notched tails that take the wind.
+
+Three things added in that pass were wrong on the first look and were redrawn:
+
+- Two fat tufts at the crown read as **horns**. One slender strand reads as hair.
+- The lock over the shoulder was a strip 8 units wide hanging from under the ear: a
+  **stick**. A lock is as wide as the ear, falls in an S and ends in a tip cut in two.
+- Wedges of the darker tone above each notch of the fringe, with their tip on the notch,
+  read as **arrowheads** stuck in the hair. The slivers down the strands' sides do that job.
+
+**The four shots** (`segments/gaze.js`):
+
+- The gust shuts her eyes for two drawings before they come up to him, and it brings nine
+  petals in from the street: small pieces of cel that tumble (each drawing shows them at
+  another angle, sometimes edge-on), some behind her and some in front. The set gets the
+  gust too (`o.gust`), for whatever hangs in the shop.
+- The background of the hit was a gradient with white circles. The bubbles now carry the
+  colours a bubble has along its lower rim and a second small light; there are lights out
+  of focus far behind, and painted four-pointed twinkles that open and shut on twos, each
+  on its own count.
+- The rings were perfect ellipses, all upright. Each now leans a little its own way and
+  the lean changes with the drawings; every band has a pale line just inside its edge, as a
+  painted band does; more stars ride out on them, with small twinkles between.

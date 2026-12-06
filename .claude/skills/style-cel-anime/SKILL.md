@@ -102,15 +102,37 @@ camera each) with the marks where the cast stands, and `standins` to see where a
 
 ## Detail
 
-Crop each of these at double size before showing anything:
+A cel drawing that is only correct (a contour, a flat fill, five lines) reads as a first
+pass: the user's answer to it was «add more detail and watch every smallest detail, so that
+it shows the work put in». The bar is countable. Crop each of these at double size before
+showing anything:
 
-- [ ] Each eye: the lash tapers, the ticks are there, both lights, the iris darker on top.
-- [ ] The face holds the table above (measure it in W on the still).
+- [ ] Each eye: the lash tapers, the ticks are there, three lights (big, small, tiny), the
+      iris darker on top with its paler crescent below.
+- [ ] The face holds the table above (measure it in W on the still); the ear has its inner
+      fold; the lower lip is a tick of colour; the blush dashes survive the finish.
 - [ ] No line ends blunt; no fill leaks past its line; no shade on skin.
-- [ ] Hair: the fringe's gaps show forehead, every lock ends in a point, a few strand lines.
-- [ ] Clothes: one shade tone with a hard edge that follows the form; seams, buttons, cuffs.
-- [ ] The background behind every shot is the place (never a flat wall), with its small
-      objects and lettering; nothing in it touches the head's contour like a tangent.
+- [ ] **Hair has a structure, not only a contour**: a flow line from the crown to every tip
+      of the fringe and a tick beside each tip; a sliver of the darker tone down the side of
+      each strand away from the light; every streak of light with a thinner companion;
+      strand lines inside the long mass, clipped to it so they move with it; one or two
+      loose strands; a lock in front of the shoulder. The fringe's gaps show forehead and
+      every lock ends in a point.
+- [ ] **Clothes are cloth**: one shade tone with a hard edge that follows the form, and the
+      shadow of whatever lies on them (a collar, a bow, a lock of hair); every opening has
+      its two edges (a placket), every button its holes; gathers where cloth is gathered,
+      pull folds at armpit and waist, a seam or stitch line on every piece that is sewn.
+- [ ] **An extreme close-up is a bigger drawing of less**, never the medium shot enlarged:
+      it gets lines of its own (`detail`: the iris's fibres, the lashes one by one, extra
+      strands and a few that catch the light).
+- [ ] The background behind every shot is the place (never a flat wall), with at least
+      eight distinct painted things in any 300 × 300 px of it that is in sight; nothing in
+      it touches the head's contour like a tangent.
+- [ ] **Every shot has a second thing moving** besides its action, drawn, not slid: a blink
+      before a look, a ribbon's tails, something the wind carries, a light that flickers.
+- [ ] **Effects are drawings too**: a bubble has a rim, the colours along its lower edge and
+      two lights; a ring leans and carries a painted light; twinkles open and shut on twos.
+      A gradient with white circles is a placeholder.
 - [ ] Consecutive drawings of every move, cut from the render as a strip: each is a drawing.
 
 ## Style checklist
@@ -138,6 +160,16 @@ Crop each of these at double size before showing anything:
 - 2026-12-06 · i-ran · Hair bent sideways as one contour moved 50 px and read as nothing,
   and thin loose strands read as scratches on the background. Wind is a change of
   silhouette: pointed locks that stream and lift.
+- 2026-12-06 · i-ran round 2 · «I'd add more detail and watch every smallest detail, so that
+  it shows the work put in. The characters are more or less fine, but they can be better»:
+  the test passed the first checklist and still read as a first pass, because the checklist
+  asked whether things were right, not how much was drawn. The «Detail» list above is now
+  countable (what the hair, the cloth, a close-up, a background, an effect must contain).
+- 2026-12-06 · i-ran round 2 · Details added without looking read as something else: two fat
+  tufts at the crown were horns (one slender strand is hair), a lock 8 units wide hanging
+  from under the ear was a stick (a lock is as wide as the ear, an S, a tip cut in two),
+  wedges of shade with their tip on the fringe's notches were arrowheads. Every added
+  detail gets its own crop and the question «what is this?».
 - 2026-12-06 · i-ran · A set built in parallel must give every view the film uses something
   to see: the close-up's view was a blank wall until asked for. Give the set agent each
   view's framing of the cast (head size, eye line, which way they face).

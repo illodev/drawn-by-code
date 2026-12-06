@@ -7,12 +7,45 @@
     const T0 = B(65), T1 = B(66), T2 = B(67), T3 = B(67, 3), T4 = B(70);
     const HAIR = Song.snap(Song.word('hair')), EYES = Song.snap(Song.word('eyes')), EYES2 = Song.snap(Song.word('eyes-2')), HYP = Song.snap(Song.word('hypnotize'));
     const CLOCK = 21 * 3600 + 47 * 60 + 12; // the shop's clock: it is 21:47 and it does not move while they look at each other
-    const set = (g, env, view, t, fn) => {
-        if (typeof Konbini !== 'undefined') Konbini.back(g, env, view, t, { clock: CLOCK });
+    // o.gust (0..1): the wind from the door, for whatever hangs in the shop
+    const set = (g, env, view, t, fn, o = {}) => {
+        if (typeof Konbini !== 'undefined') Konbini.back(g, env, view, t, { clock: CLOCK, ...o });
         else { g.fillStyle = view === 'riku' ? '#d9d2c2' : '#cfdcd6'; g.fillRect(-200, -200, W + 400, H + 400); }
         fn();
-        if (typeof Konbini !== 'undefined') Konbini.fore(g, env, view, t);
+        if (typeof Konbini !== 'undefined') Konbini.fore(g, env, view, t, o);
     };
+
+    // A petal the wind brings in from the street: one small piece of cel that tumbles, so each
+    // drawing shows it at another angle and now and then edge-on (flip: the cosine of its turn).
+    const PETAL = [[0, -1, 1], [0.5, -0.45], [0.46, 0.5], [0.1, 0.86, 1], [0, 0.66, 1], [-0.1, 0.86, 1], [-0.46, 0.5], [-0.5, -0.45]];
+    const PETAL_SHADE = [[0, -1, 1], [0.5, -0.45], [0.46, 0.5], [0.1, 0.86, 1], [0.06, 0.2], [0.12, -0.4]];
+    function petal(g, x, y, size, rot, flip, seed) {
+        const c = Math.cos(rot), sn = Math.sin(rot), fx = Math.max(0.2, Math.abs(flip));
+        const tr = (q) => { const px = q[0] * size * fx, py = q[1] * size; return [x + px * c - py * sn, y + px * sn + py * c, q[2]]; };
+        Cel.piece(g, { shape: PETAL.map(tr), fill: flip < 0 ? '#f3a4b8' : '#fcd3dc', seed: 'pt' + seed, line: { w: Cel.FINE }, shade: flip < 0 ? [] : [[PETAL_SHADE.map(tr), '#f6b6c6']] });
+    }
+    // nine of them cross the frame with the gust, some behind her and some in front
+    function petals(g, tt, front) {
+        const r = Motion.rng('petals');
+        for (let i = 0; i < 9; i++) {
+            const start = HAIR - 0.04 + r() * 0.55, y0 = 170 + r() * 720, v = 1500 + r() * 800, size = 13 + r() * 11, ph = r() * 6.28;
+            const tp = tt - start;
+            if ((i % 3 === 0) !== front || tp < 0) continue;
+            const x = -70 + v * tp * (1 - 0.16 * tp), y = y0 - 70 * tp + 44 * Math.sin(tp * 5 + ph);
+            if (x > W + 90) continue;
+            petal(g, x, y, front ? size * 1.5 : size, ph + tp * 7.5, Math.cos(tp * 10 + ph * 2), i);
+        }
+    }
+    // The four-pointed twinkle the era paints on anything that shines: a small flat star whose
+    // sides curve in. Animated by changing its size from one drawing to the next.
+    const star4 = (x, y, r, k = 0.15) => [[x, y - r, 1], [x + r * k, y - r * k], [x + r, y, 1], [x + r * k, y + r * k], [x, y + r, 1], [x - r * k, y + r * k], [x - r, y, 1], [x - r * k, y - r * k]];
+    const TWINK = [0.3, 0.75, 1, 0.55];
+    function twinkle(g, x, y, r, a = 1, color = '#fffdf6') {
+        if (r < 1.5 || a <= 0) return;
+        g.globalAlpha = a;
+        Cel.fill(g, star4(x, y, r), color);
+        g.globalAlpha = 1;
+    }
 
     // 1 · the gust: the door has opened behind him; her hair lifts on «hair», then she looks up
     function gust(g, t, env) {
@@ -20,10 +53,17 @@
         const tg = twos(t, HAIR) - HAIR;
         // the gust: up in three drawings, held fluttering for half a second, then it dies away
         const hair = tg < 0 ? null : { amt: 64 * (1 - Math.exp(-(tg + 0.06) / 0.07)) * (tg < 0.5 ? 1 : Math.exp(-(tg - 0.5) / 0.42)), phase: tg * 10 };
-        // she was reading a label; her eyes come up over three drawings
+        // she was reading a label; the gust shuts her eyes for two drawings, and then they come
+        // up to him over three
         const LOOK = B(65, 2), k = clamp(Math.floor((twos(t, LOOK) - LOOK) * 12 + 1e-6) / 2 + (t >= LOOK ? 0.34 : 0));
-        const open = 0.52 + 0.48 * k, look = [1.5 - 4 * k, 5 - 4.5 * k];
-        camera(g, 1 + 0.05 * u, W / 2, H * 0.45, 0, 0, () => set(g, env, 'akane', t, () => Akane.close(g, 880, 470, 2.15, { open, look, hair, lightT: t })));
+        const flinch = tg >= 1 / 12 - 1e-6 && tg < 3 / 12 - 1e-6;
+        const open = flinch ? 0.06 : 0.52 + 0.48 * k, look = [1.5 - 4 * k, 5 - 4.5 * k];
+        const tt = twos(t, HAIR);
+        camera(g, 1 + 0.05 * u, W / 2, H * 0.45, 0, 0, () => set(g, env, 'akane', t, () => {
+            petals(g, tt, false);
+            Akane.close(g, 880, 470, 2.15, { open, look, hair, lightT: t });
+            petals(g, tt, true);
+        }, { gust: hair ? clamp(hair.amt / 64) : 0 }));
     }
 
     // 2 · her eyes: on «eyes» they turn to him (to us)
@@ -56,6 +96,8 @@
         g.fillStyle = gr;
         g.fillRect(-300, -300, W + 600, H + 600);
         const r = Motion.rng('dreamy'), tt = twos(t, t0) - t0;
+        const disc = (x, y, rad) => { g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); };
+        // airbrushed clouds of light
         for (let i = 0; i < 8; i++) {
             const x = r() * W, y = r() * H, rad = 160 + r() * 220, c = g.createRadialGradient(x, y, 0, x, y, rad);
             c.addColorStop(0, 'rgba(255,250,240,0.42)');
@@ -63,20 +105,53 @@
             g.fillStyle = c;
             g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
         }
+        // lights out of focus, far behind: flat discs with a paler rim, drifting slowly
+        for (let i = 0; i < 10; i++) {
+            const x = r() * W, y0 = r() * (H + 300), rad = 50 + r() * 110, v = 7 + r() * 14, tint = ['255,255,255', '255,236,200', '226,255,244'][i % 3];
+            const y = ((((y0 - v * tt) % (H + 300)) + (H + 300)) % (H + 300)) - 150;
+            g.fillStyle = `rgba(${tint},0.13)`;
+            disc(x, y, rad);
+            g.fill();
+            g.strokeStyle = `rgba(${tint},0.2)`;
+            g.lineWidth = 3;
+            disc(x, y, rad - 1.5);
+            g.stroke();
+        }
+        // soap bubbles drifting up: a film of white, a rim, the colours a bubble carries along
+        // its lower edge, its window light and the small light opposite
+        const HUES = ['150,226,236', '255,170,202', '255,238,170'];
         for (let i = 0; i < 30; i++) {
             const x0 = r() * W, y0 = r() * (H + 160), rad = 9 + r() * r() * 54, v = 26 + r() * 60, ph = r() * 6.28;
             const y = ((((y0 - v * tt) % (H + 160)) + (H + 160)) % (H + 160)) - 80, x = x0 + 14 * Math.sin(ph + tt * 1.4);
-            g.fillStyle = 'rgba(255,255,255,0.2)';
-            g.beginPath();
-            g.arc(x, y, rad, 0, Math.PI * 2);
+            g.fillStyle = 'rgba(255,255,255,0.17)';
+            disc(x, y, rad);
             g.fill();
-            g.strokeStyle = 'rgba(255,255,255,0.9)';
+            if (rad > 13) {
+                g.lineCap = 'round';
+                g.lineWidth = Math.max(2, rad * 0.1);
+                g.strokeStyle = `rgba(${HUES[i % 3]},0.75)`;
+                g.beginPath();
+                g.arc(x, y, rad * 0.8, 0.25, 1.75);
+                g.stroke();
+                g.strokeStyle = `rgba(${HUES[(i + 1) % 3]},0.6)`;
+                g.beginPath();
+                g.arc(x, y, rad * 0.8, 3.5, 4.3);
+                g.stroke();
+            }
+            g.strokeStyle = 'rgba(255,255,255,0.92)';
             g.lineWidth = Math.max(1.6, rad * 0.07);
+            disc(x, y, rad);
             g.stroke();
             g.fillStyle = 'rgba(255,255,255,0.95)';
             g.beginPath();
             g.ellipse(x - rad * 0.42, y - rad * 0.42, rad * 0.2, rad * 0.11, -0.8, 0, Math.PI * 2);
             g.fill();
+            if (rad > 13) { disc(x + rad * 0.5, y + rad * 0.44, rad * 0.07); g.fill(); }
+        }
+        // twinkles: small stars that open and shut on twos, each on its own count
+        for (let i = 0; i < 18; i++) {
+            const x = r() * W, y = r() * H, base = 9 + r() * 17, off = Math.floor(r() * 4), rate = 4 + Math.floor(r() * 3);
+            twinkle(g, x, y, base * TWINK[(Math.floor(tt * rate + 1e-6) + off) % 4], 0.95);
         }
         for (const [i, [x, y, sz]] of [[230, 210, 90], [1210, 300, 120], [1120, 860, 80], [200, 800, 70]].entries()) CelFilm.sparkle(g, x, y, sz, t, { seed: 11 + i, alpha: 0.9 });
     }
@@ -115,23 +190,37 @@
         const n = Math.floor((tt - HYP) / half + 1e-6);
         if (n < 0) return;
         const rho = (i) => { const age = tt - (HYP + i * half); return 0.5 + 1.15 * Math.pow(Math.max(0, age), 1.45); };
-        const ell = (r) => { const m = clamp((r - 1) / 1.5); return Cel.ellipse(cx, cy, RX * r * (1 + (RY / RX - 1) * m), RY * r, 0, 28); };
+        // (each ring leans a little its own way and the lean changes with the drawings: rings drawn by hand, one by one)
+        const ell = (r, i = 0) => { const m = clamp((r - 1) / 1.5); return Cel.ellipse(cx, cy, RX * r * (1 + (RY / RX - 1) * m), RY * r, 0.05 * Math.sin(i * 2.4 + (tt - HYP) * 2.6), 28); };
         g.save();
         // while the first ring is still inside the iris, the rings are the iris's own
         if (rho(0) < 1) { Cel.trace(g, Cel.path(ell(1), true)); g.clip(); }
         for (let i = 0; i <= n; i++) {
-            const e = ell(rho(i));
+            const e = ell(rho(i), i);
             Cel.fill(g, e, BANDS[i % BANDS.length]);
+            // a painted band carries its own light: a pale line just inside its edge
+            if (rho(i) > 0.62) {
+                g.globalAlpha = 0.5;
+                Cel.line(g, ell(rho(i) - 0.045, i), { closed: true, press: 0, color: '#fffaf0', w: Cel.FINE * 1.5, seed: 'rl' + i });
+                g.globalAlpha = 1;
+            }
             Cel.line(g, e, { closed: true, press: 0, seed: 'rg' + i });
         }
         g.restore();
         // stars are born on the rings and ride outwards with them
         const rs = Motion.rng('ring-stars');
-        for (let i = 0; i < 7; i++) {
-            const ang = rs() * 6.283, sz = 90 + rs() * 80, at = HYP + 0.5 + i * 0.42, age = tt - at;
+        for (let i = 0; i < 10; i++) {
+            const ang = rs() * 6.283, sz = 70 + rs() * 100, at = HYP + 0.5 + i * 0.3, age = tt - at;
             if (age < 0 || age > 1.3) continue;
             const rr = 1.25 + 1.5 * age;
             CelFilm.sparkle(g, cx + Math.cos(ang) * RX * rr * 1.25, cy + Math.sin(ang) * RY * rr * 0.8, sz * clamp(age * 6 + 0.4), t, { seed: 40 + i, alpha: clamp(2.6 - age * 2), thick: 0.07, core: 0.26 });
+        }
+        // and small painted twinkles between them, opening and shutting as they go
+        for (let i = 0; i < 16; i++) {
+            const ang = rs() * 6.283, base = 13 + rs() * 16, at = HYP + 0.3 + i * 0.2, age = tt - at, off = Math.floor(rs() * 4);
+            if (age < 0 || age > 1.1) continue;
+            const rr = 1.05 + 1.3 * age;
+            twinkle(g, cx + Math.cos(ang) * RX * rr * 1.3, cy + Math.sin(ang) * RY * rr * 0.82, base * TWINK[(Math.floor(age * 6 + 1e-6) + off) % 4], clamp(3 - age * 2.8));
         }
         // her pupil stays in the middle of it all, with him in it: caught, and sinking
         const P = Akane.EYE_NEAR.pupil, pup = Cel.ellipse(cx, cy + RY * 0.02, RX * P.rx, RY * P.ry, 0, 16);

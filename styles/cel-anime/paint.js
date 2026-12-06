@@ -598,6 +598,7 @@ const CelPaint = (() => {
     const HALFV = { パ: 'ハ', ピ: 'ヒ', プ: 'フ', ペ: 'ヘ', ポ: 'ホ' };
     const SMALL = { ッ: 'ツ', ャ: 'ヤ', ュ: 'ユ', ョ: 'ヨ', ァ: 'ア', ィ: 'イ', ェ: 'エ', ォ: 'オ' };
     const glyphCache = {};
+    const VBAR = [[[0.52, 0.08], [0.48, 0.5], [0.5, 0.92]]];   // ー in a vertical line of text
     // a stroke's corner stays a corner; its bends become curves
     function smoothStroke(p) {
         if (p.length < 3) return p;
@@ -653,7 +654,7 @@ const CelPaint = (() => {
             }
             const c = typeof cell === 'function' ? cell(i) : cell, ax = typeof cell === 'function' ? 0 : adv;
             const ox = c.o[0] + (o.vertical ? c.v[0] : c.u[0]) * ax, oy = c.o[1] + (o.vertical ? c.v[1] : c.u[1]) * ax;
-            const st = glyph(ch);
+            const st = o.vertical && ch === 'ー' ? VBAR : glyph(ch);
             st.forEach((pts, j) => {
                 g.lineWidth = w * (0.85 + 0.3 * h1(s, i * 31 + j));
                 g.beginPath();
@@ -681,16 +682,29 @@ const CelPaint = (() => {
     //   kinds: 'box' 'bag' 'cup' 'bowl' 'can' 'bottle' 'carton' 'tray' 'hang' 'mag' 'slab' 'news'
     //   spec.lit: { side: 0.78, top: 1.1, key: 'left' | 'right' } how the faces take the light
     function item(g, F, sp, seed) {
-        const s = seedOf(seed), R = rng(s), px = F.hpx, big = px >= 58, huge = px >= 105, tiny = px < 24;
+        const s = seedOf(seed), R = rng(s), px = F.hpx, big = px >= 58, rich = px >= 78, huge = px >= 105, tiny = px < 24;
         const body = C(sp.body), label = C(sp.label ?? '#e9e2cf'), accent = C(sp.accent ?? '#c4473a'), ink = C(sp.ink ?? '#2b2a33');
-        const lit = sp.lit ?? {}, kSide = lit.side ?? 0.76, kTop = lit.top ?? 1.1, keyL = (lit.key ?? 'left') === 'left';
+        const lit = sp.lit ?? {}, kSide = lit.side ?? 0.76, kTop = lit.top ?? 1.1, keyL = (lit.key ?? 'left') === 'left', turn = sp.turn ?? 0;
         const wa = clamp(px * 0.012, 0.15, 1.0);
         const lw = clamp(px / 55, 0.5, 2.6);
         const p = F.p;
-        const fill = (pts, col, a = 1, wobble = wa) => {
-            path(g, wobble > 0.2 ? wob(pts, s + Math.round(pts[0][0] * 3), wobble, 9) : pts);
+        const up0 = p(0.5, 0, 0), up1 = p(0.5, 1, 0), bdir = Math.atan2(up1[1] - up0[1], up1[0] - up0[0]) + (h1(s, 5) - 0.5) * 0.5;
+        // brush = true: a large face also takes a little drift and a few dragged streaks, so
+        // that a packet seen close is still paint and not a flat shape
+        const fill = (pts, col, a = 1, wobble = wa, brush = false) => {
+            const P2 = wobble > 0.2 ? wob(pts, s + Math.round(pts[0][0] * 3), wobble, 9) : pts;
+            path(g, P2);
             g.fillStyle = css(col, a);
             g.fill();
+            if (!brush || !rich) return;
+            const bb = bbox(P2), A = bb.w * bb.h;
+            if (A < 2400) return;
+            const cc = C(col);
+            g.save();
+            g.clip();
+            blotch(g, bb, { seed: s + 11 + Math.round(bb.w), col: cc, n: 3, dv: 0.04, a: 0.5 * a, dir: bdir });
+            streaks(g, bb, { seed: s + 13 + Math.round(bb.h), col: cc, n: Math.round(clamp(A / 1300, 4, 18)), len: Math.sqrt(A) * 0.55, w: clamp(Math.sqrt(A) * 0.03, 2, 5), dir: bdir, dv: 0.04, a: 0.3 * a });
+            g.restore();
         };
         const q = (u0, v0, u1, v1, w = 0) => [p(u0, v0, w), p(u1, v0, w), p(u1, v1, w), p(u0, v1, w)];
         const line = (a, b, col, w, a1 = 1) => rule(g, a, b, col, w, { seed: s + Math.round(a[0] + b[1]), alpha: a1, over: 0.4, dry: 0.15 });
@@ -711,6 +725,29 @@ const CelPaint = (() => {
                 }
             }
         };
+        // small print: a line of short dashes of uneven length
+        const print = (u0, u1, v, col, w = 0, k = 1) => {
+            let u = u0, i = 0;
+            while (u < u1 - 0.02) {
+                const du = Math.min(u1 - u, (0.04 + h1(s, 300 + i + Math.round(v * 97)) * 0.1) * (u1 - u0) * 2.2);
+                line(p(u, v, w), p(u + du * 0.82, v, w), col, lw * 0.5 * k, 0.75);
+                u += du + 0.025 * (u1 - u0);
+                i++;
+            }
+        };
+        // a price burst: a jagged star with a number in it
+        const burst = (cu, cv, ru, col, digits, w = 0, inkc = '#fff6da') => {
+            const rv = (ru * F.wpx) / px, pts = [];
+            for (let i = 0; i < 16; i++) {
+                const a = (i / 16) * Math.PI * 2 + h1(s, 91) * 0.4, rr = i % 2 ? 0.7 : 1;
+                pts.push(p(cu + Math.cos(a) * rr * ru, cv + Math.sin(a) * rr * rv, w));
+            }
+            fill(pts, col, 1, 0);
+            if (!rich || !digits) return;
+            const n = digits.length, cw = (ru * 1.15) / n, a = p(cu - ru * 0.58, cv + rv * 0.42, w), b = p(cu - ru * 0.58 + cw, cv + rv * 0.42, w), c2 = p(cu - ru * 0.58, cv - rv * 0.42, w);
+            letter(g, digits, { o: a, u: [b[0] - a[0], b[1] - a[1]], v: [c2[0] - a[0], c2[1] - a[1]] }, { col: inkc, w: clamp(Math.hypot(c2[0] - a[0], c2[1] - a[1]) * 0.14, 0.6, 3), seed: s + 7 });
+        };
+        const num2 = () => String(10 + Math.floor(h1(s, 93) * 9) * 10);
         // a little picture: 0 a face, 1 a robot, 2 a round sweet, 3 a star, 4 a wave
         const pic = (cu, cv, ru, rv, kind, w = 0) => {
             const e = (du, dv, su, sv, n = 12) => oval(0, 0, 1, 1, n).map(([x, y]) => p(cu + du * ru + x * su * ru, cv + dv * rv + y * sv * rv, w));
@@ -721,6 +758,12 @@ const CelPaint = (() => {
                     fill(e(-0.2, -0.1, 0.11, 0.16, 6), ink, 1, 0);
                     fill(e(0.3, -0.1, 0.11, 0.16, 6), ink, 1, 0);
                     fill([p(cu - 0.75 * ru, cv + 0.25 * rv, w), p(cu + 0.2 * ru, cv + 0.62 * rv, w), p(cu + 0.8 * ru, cv + 0.3 * rv, w), p(cu + 0.7 * ru, cv + 0.95 * rv, w), p(cu - 0.8 * ru, cv + 0.9 * rv, w)], tone(sp.hair ?? '#3a2a32', 0.03), 1, 0);
+                    if (rich) {
+                        fill(e(-0.17, -0.06, 0.035, 0.05, 5), '#ffffff', 1, 0);
+                        fill(e(0.33, -0.06, 0.035, 0.05, 5), '#ffffff', 1, 0);
+                        line(p(cu - 0.02 * ru, cv - 0.42 * rv, w), p(cu + 0.14 * ru, cv - 0.44 * rv, w), '#b8605a', lw * 0.6, 0.9);
+                        fill(e(-0.4, 0.55, 0.16, 0.08, 6), tone(sp.hair ?? '#3a2a32', 0.16), 0.9, 0);
+                    }
                 }
             } else if (kind === 1) {
                 fill([p(cu - 0.7 * ru, cv - 0.6 * rv, w), p(cu + 0.7 * ru, cv - 0.6 * rv, w), p(cu + 0.85 * ru, cv + 0.5 * rv, w), p(cu - 0.85 * ru, cv + 0.5 * rv, w)], '#8fa2b8', 1, wa * 0.6);
@@ -728,10 +771,19 @@ const CelPaint = (() => {
                 if (!tiny) {
                     line(p(cu, cv + 0.6 * rv, w), p(cu, cv + 0.98 * rv, w), '#dfe6ea', lw);
                     fill([p(cu - 0.85 * ru, cv - 0.9 * rv, w), p(cu + 0.85 * ru, cv - 0.9 * rv, w), p(cu + 0.6 * ru, cv - 0.6 * rv, w), p(cu - 0.6 * ru, cv - 0.6 * rv, w)], '#5d6f8a', 1, 0);
+                    if (rich) {
+                        fill(e(-0.26, 0.06, 0.1, 0.1, 6), '#fff3b0', 1, 0);
+                        fill(e(0.26, 0.06, 0.1, 0.1, 6), '#fff3b0', 1, 0);
+                        line(p(cu - 0.7 * ru, cv + 0.5 * rv, w), p(cu - 0.85 * ru, cv - 0.5 * rv, w), '#c5d2de', lw * 0.6, 0.8);
+                    }
                 }
             } else if (kind === 2) {
                 fill(e(0, 0, 0.9, 0.9), accent, 1, 0);
                 if (!tiny) fill(e(-0.25, 0.25, 0.3, 0.26, 7), tone(accent, 0.2), 1, 0);
+                if (rich) {
+                    fill(e(0.2, -0.3, 0.55, 0.42, 8), mul(accent, 0.84), 0.7, 0);
+                    line(p(cu + 0.1 * ru, cv + 0.9 * rv, w), p(cu + 0.3 * ru, cv + 1.3 * rv, w), tone('#4f7a3a', 0, 0), lw * 0.9, 0.9);
+                }
             } else if (kind === 3) {
                 const pts = [];
                 for (let i = 0; i < 10; i++) {
@@ -739,10 +791,13 @@ const CelPaint = (() => {
                     pts.push(p(cu + Math.cos(a) * rr * ru, cv + Math.sin(a) * rr * rv, w));
                 }
                 fill(pts, accent, 1, 0);
+                if (rich) fill(e(-0.15, 0.15, 0.2, 0.2, 6), tone(accent, 0.2), 0.9, 0);
             } else {
-                const pts = [];
-                for (let i = 0; i <= 8; i++) pts.push(p(cu + (i / 8 - 0.5) * 2 * ru, cv + Math.sin(i * 1.6) * 0.35 * rv, w));
-                stroke(g, pts, Math.max(1, px * 0.05), accent, { seed: s });
+                for (let j = 0; j < (rich ? 2 : 1); j++) {
+                    const pts = [];
+                    for (let i = 0; i <= 8; i++) pts.push(p(cu + (i / 8 - 0.5) * 2 * ru, cv - j * 0.55 * rv + Math.sin(i * 1.6 + j) * 0.35 * rv, w));
+                    stroke(g, pts, Math.max(1, px * (j ? 0.03 : 0.05)), j ? tone(accent, 0.12) : accent, { seed: s + j });
+                }
             }
         };
         // a turned solid: rings of its profile (r = half-width as a share of the box, 0…0.5)
@@ -764,6 +819,7 @@ const CelPaint = (() => {
             }
             return pts;
         };
+        const wpt = (a, v, rf) => wrap(a, a, v, v, rf)[0];
         // text following the turned surface, centred on the front
         const wrapText = (a0, a1, v0, v1, rf, col, str) => {
             if (tiny) return;
@@ -772,24 +828,27 @@ const CelPaint = (() => {
                 const n = 3;
                 for (let i = 0; i < n; i++) {
                     const aa = a1 - ((a1 - a0) * (i + 0.15)) / n, ab = a1 - ((a1 - a0) * (i + 0.8)) / n, vm = (v0 + v1) / 2;
-                    const A = wrap(aa, aa, vm, vm, rf)[0], B = wrap(ab, ab, vm, vm, rf)[0];
-                    line(A, B, col, Math.max(0.6, px * (v1 - v0) * 0.4), 0.9);
+                    line(wpt(aa, vm, rf), wpt(ab, vm, rf), col, Math.max(0.6, px * (v1 - v0) * 0.4), 0.9);
                 }
                 return;
             }
             const n = chars.length, da = (a1 - a0) / n;
             letter(g, chars.join(''), (i) => {
                 const aL = a1 - da * i - da * 0.06, aR = a1 - da * (i + 1) + da * 0.06;
-                const tl = wrap(aL, aL, v1, v1, rf)[0], tr = wrap(aR, aR, v1, v1, rf)[0], bl = wrap(aL, aL, v0, v0, rf)[0];
+                const tl = wpt(aL, v1, rf), tr = wpt(aR, v1, rf), bl = wpt(aL, v0, rf);
                 return { o: tl, u: [tr[0] - tl[0], tr[1] - tl[1]], v: [bl[0] - tl[0], bl[1] - tl[1]] };
             }, { col, w: clamp(px * (v1 - v0) * 0.13, 0.7, 4.5), seed: s });
+        };
+        const wrapLine = (a0, a1, v, rf, col, w, a = 0.85) => {
+            const n = 5;
+            for (let i = 0; i < n; i++) line(wpt(a0 + ((a1 - a0) * i) / n, v, rf), wpt(a0 + ((a1 - a0) * (i + 1)) / n, v, rf), col, w, a);
         };
         const turned = (rf, col, o = {}) => {
             // silhouette: hull of the rings at the profile's stations
             const st = o.stations ?? [0, 1];
             let pts = [];
             for (const v of st) pts = pts.concat(ring(v, rf(v)));
-            fill(hull(pts), col);
+            fill(hull(pts), col, 1, wa, true);
         };
 
         const kind = sp.kind;
@@ -806,16 +865,23 @@ const CelPaint = (() => {
                     if (F.vis.top) fill([p(u0, top, 0.25), p(u1, top, 0.25), p(u1, top, 0.6), p(u0, top, 0.6)], tone(c, 0.1), 1, 0);
                     if (!tiny) {
                         fill(q(u0 + 0.01, top * 0.5, u1 - 0.01, top * 0.72, 0.25), i % 2 ? accent : label, 1, 0);
-                        if (big) line(p(u0, 0.2, 0.25), p(u0, top, 0.25), mul(c, 0.7), lw * 0.7, 0.7);
+                        if (big) {
+                            line(p(u0, 0.2, 0.25), p(u0, top, 0.25), mul(c, 0.7), lw * 0.7, 0.7);
+                            line(p(u0 + 0.012, top * 0.8, 0.25), p(u1 - 0.012, top * 0.8, 0.25), i % 2 ? accent : label, lw * 0.6, 0.8);
+                        }
                     }
                 }
                 if (F.vis.right) fill([p(1, 0, 0), p(1, 0, 1), p(1, 0.62, 1), p(1, 0.42, 0)], mul(body, kSide));
                 if (F.vis.left) fill([p(0, 0, 0), p(0, 0, 1), p(0, 0.62, 1), p(0, 0.42, 0)], mul(body, kSide));
-                fill(q(0, 0, 1, 0.42), body);
+                fill(q(0, 0, 1, 0.42), body, 1, wa, true);
                 if (!tiny) {
                     fill(q(0.08, 0.08, 0.92, 0.34), tone(body, -0.06), 1, 0);
                     text(0.14, 0.1, 0.86, 0.32, label, sp.text);
                     line(p(0, 0.42, 0), p(1, 0.42, 0), tone(body, 0.14), lw);
+                    if (big) {
+                        line(p(0, 0, 0), p(1, 0, 0), mul(body, 0.5), lw, 0.7);
+                        burst(0.9, 0.36, 0.085, '#f1d75a', rich ? num2() : '', 0, '#b03a2e');
+                    }
                 }
                 return;
             }
@@ -825,8 +891,14 @@ const CelPaint = (() => {
             if (sp.pages && !tiny && (F.vis.right || F.vis.left)) {
                 const u = F.vis.right ? 1 : 0;
                 for (let i = 1; i < 4; i++) line(p(u, i / 4, 0.05), p(u, i / 4 + 0.02, 0.95), '#a59f90', lw * 0.5, 0.6);
+            } else if (big && !sp.pages && (F.vis.right || F.vis.left)) {
+                // the side panel's own print: a band and two lines of small type
+                const u = F.vis.right ? 1 : 0;
+                fill([p(u, 0.62, 0.12), p(u, 0.62, 0.88), p(u, 0.84, 0.88), p(u, 0.84, 0.12)], mul(label, kSide), 0.9, 0);
+                line(p(u, 0.4, 0.15), p(u, 0.4, 0.8), mul(label, kSide), lw * 0.6, 0.7);
+                line(p(u, 0.3, 0.15), p(u, 0.3, 0.6), mul(label, kSide), lw * 0.6, 0.7);
             }
-            fill(q(0, 0, 1, 1), body);
+            fill(q(0, 0, 1, 1), body, 1, wa, true);
             if (kind === 'slab') {
                 // a spine: title, a number box, a band
                 fill(q(0.03, 0.12, 0.2, 0.88), accent, 1, 0);
@@ -842,29 +914,54 @@ const CelPaint = (() => {
                 if (!tiny) {
                     text(0.16, 0.24, 0.84, 0.54, ink, sp.text);
                     fill(q(0, 0.82, 1, 0.92), accent, 1, 0);
+                    if (big) {
+                        line(p(0.1, 0.16, 0), p(0.9, 0.16, 0), accent, lw * 0.8, 0.9);
+                        print(0.14, 0.86, 0.7, tone(body, 0.2));
+                    }
                 }
             } else if (dsg === 1) {
                 fill(q(0, 0.3, 1, 0.66), label, 1, 0);
                 if (!tiny) {
                     text(0.1, 0.36, 0.9, 0.6, accent, sp.text);
                     pic(0.78, 0.82, 0.12, (0.12 * F.wpx) / px, 2);
+                    if (big) {
+                        line(p(0, 0.3, 0), p(1, 0.3, 0), accent, lw * 0.7, 0.85);
+                        line(p(0, 0.66, 0), p(1, 0.66, 0), accent, lw * 0.7, 0.85);
+                        print(0.08, 0.6, 0.84, tone(body, 0.22));
+                        print(0.08, 0.86, 0.14, tone(body, 0.18));
+                    }
                 }
             } else if (dsg === 2) {
                 fill([p(0, 1, 0), p(1, 1, 0), p(1, 0.55, 0), p(0, 0.3, 0)], accent, 1, 0);
                 if (!tiny) {
                     text(0.1, 0.66, 0.74, 0.92, label, sp.text);
                     pic(0.68, 0.26, 0.2, (0.2 * F.wpx) / px, sp.pic ?? 2);
+                    if (big) {
+                        line(p(0, 0.3, 0), p(1, 0.55, 0), tone(accent, 0.2), lw * 0.8, 0.8);
+                        print(0.08, 0.5, 0.2, tone(body, -0.14));
+                        print(0.08, 0.42, 0.12, tone(body, -0.14));
+                    }
                 }
             } else if (dsg === 3) {
                 const n = 5;
                 for (let i = 0; i < n; i += 2) fill(q(i / n, 0, (i + 1) / n, 1), accent, 1, 0);
                 fill(q(0.14, 0.3, 0.86, 0.7), label);
-                if (!tiny) text(0.2, 0.36, 0.8, 0.64, ink, sp.text);
+                if (!tiny) {
+                    text(0.2, 0.36, 0.8, 0.64, ink, sp.text);
+                    if (big) {
+                        for (const v of [0.3, 0.7]) line(p(0.14, v, 0), p(0.86, v, 0), ink, lw * 0.6, 0.7);
+                        pic(0.5, 0.84, 0.07, (0.07 * F.wpx) / px, 3);
+                    }
+                }
             } else {
                 pic(0.5, 0.56, 0.3, (0.3 * F.wpx) / px, sp.pic ?? 3);
                 if (!tiny) {
                     fill(q(0, 0, 1, 0.24), label, 1, 0);
                     text(0.1, 0.04, 0.9, 0.2, ink, sp.text);
+                    if (big) {
+                        line(p(0, 0.24, 0), p(1, 0.24, 0), accent, lw * 0.8, 0.85);
+                        print(0.1, 0.9, 0.9, tone(body, 0.2));
+                    }
                 }
             }
             if (!tiny) {
@@ -872,9 +969,13 @@ const CelPaint = (() => {
                 line(p(keyL ? 0 : 1, 0, 0), p(keyL ? 0 : 1, 1, 0), tone(body, 0.1), lw * 0.8, 0.6);
                 line(p(0, 0, 0), p(1, 0, 0), mul(body, 0.55), lw, 0.7);
             }
-            if (huge) {
-                // a bar code and a corner flash: the fine marks that are still there up close
-                for (let i = 0; i < 6; i++) line(p(0.08 + i * 0.022, 0.03, 0), p(0.08 + i * 0.022, 0.11, 0), ink, lw * (i % 2 ? 0.35 : 0.6), 0.8);
+            if (rich) {
+                // the fine marks that are still there up close: a bar code, a corner flash
+                fill(q(0.06, 0.02, 0.24, 0.13), '#f3eedd', 1, 0);
+                for (let i = 0; i < 6; i++) line(p(0.08 + i * 0.026, 0.035, 0), p(0.08 + i * 0.026, 0.115, 0), ink, lw * (i % 2 ? 0.35 : 0.6), 0.85);
+                if (h1(s, 70) < 0.5) burst(0.86, 0.9, 0.1, '#f1d75a', num2(), 0, '#b03a2e');
+                // a soft light down the lit side of the face
+                fill(q(keyL ? 0 : 0.86, 0.02, keyL ? 0.14 : 1, 0.98), '#ffffff', 0.1, 0);
             }
             return;
         }
@@ -885,7 +986,7 @@ const CelPaint = (() => {
             // bound on the right, as Japanese magazines are: the spine there, the pages on the left
             if (F.vis.right) fill([p(1, 0, 0), p(1, 0, 1), p(1, 1, 1), p(1, 1, 0)], mul(sp.spine ?? accent, 0.85), 1, 0);
             if (F.vis.left) fill([p(0, 0, 0), p(0, 0, 1), p(0, 1, 1), p(0, 1, 0)], '#cfc7b3', 1, 0);
-            fill(q(0, 0, 1, 1), body);
+            fill(q(0, 0, 1, 1), body, 1, wa, true);
             const dsg = sp.design ?? 0, asp = F.wpx / Math.max(1, px);
             if (dsg === 2) fill(q(0, 0, 1, 0.34), tone(body, -0.1, 0.1), 1, 0);
             pic(dsg === 1 ? 0.42 : 0.56, dsg === 2 ? 0.5 : 0.42, 0.3, 0.3 * asp, sp.pic ?? 0);
@@ -900,12 +1001,19 @@ const CelPaint = (() => {
                 fill(oval(0, 0, 1, 1, 10).map(([x, y]) => p(0.84 + x * 0.1, 0.64 + y * 0.1 * asp, 0)), '#e8473a', 1, 0);
                 line(p(0, 1, 0), p(1, 1, 0), tone(body, 0.18), lw, 0.8);
                 line(p(0, 0, 0), p(0, 1, 0), mul(body, 0.7), lw * 0.8, 0.6);
+                if (big) {
+                    // the issue's number by the masthead, a rule under it, the price's box
+                    line(p(0.04, 0.76, 0), p(0.96, 0.76, 0), dsg === 1 ? accent : label, lw * 0.6, 0.8);
+                    fill(q(0.05, 0.03, 0.2, 0.09), '#f3eedd', 1, 0);
+                    print(0.24, 0.9, 0.05, ink);
+                    line(p(1, 0, 0), p(1, 1, 0), tone(body, 0.12), lw * 0.7, 0.7);
+                }
             }
             return;
         }
         if (kind === 'news') {
             // a folded newspaper: grey columns, a black masthead down the right, a photo
-            fill(q(0, 0, 1, 1), body);
+            fill(q(0, 0, 1, 1), body, 1, wa, true);
             if (F.vis.top) fill([p(0, 1, 0), p(1, 1, 0), p(1, 1, 1), p(0, 1, 1)], tone(body, 0.05), 1, 0);
             if (!tiny) {
                 fill(q(0.8, 0.45, 0.95, 0.95), ink, 1, 0);
@@ -923,12 +1031,14 @@ const CelPaint = (() => {
             const teeth = tiny ? 1 : 7;
             for (let i = teeth; i >= 0; i--) out.push([0.03 + (0.94 * i) / teeth, 1 + (i % 2 ? 0.014 : 0)]);
             out.push([0.045, 0.9], [0.015, 0.82], [-0.015, 0.55], [0, 0.3]);
-            fill(out.map(([u, v]) => p(u, v, 0.3)), body);
+            fill(out.map(([u, v]) => p(u, v, 0.3)), body, 1, wa, true);
             if (!tiny) {
                 // the shade of the belly: below and on the far side of the light
                 fill([[0.05, 0], [0.5, -0.012], [0.95, 0], [1.0, 0.3], [0.9, 0.2], [0.5, 0.13], [0.1, 0.2], [0, 0.3]].map(([u, v]) => p(u, v, 0.3)), mul(body, 0.8), 1, 0);
                 const su = keyL ? [0.8, 1.015] : [0.2, -0.015];
                 fill([[su[0], 0.12], [su[1] * 0.985 + (keyL ? 0 : 0.015), 0.3], [su[1], 0.55], [keyL ? 0.985 : 0.015, 0.82], [su[0] + (keyL ? 0.06 : -0.06), 0.8], [su[0] + (keyL ? 0.09 : -0.09), 0.5]].map(([u, v]) => p(u, v, 0.3)), mul(body, 0.86), 0.9, 0);
+                // a broad soft light on the belly's lit side
+                if (rich) fill(oval(0, 0, 1, 1, 12).map(([x, y]) => p((keyL ? 0.3 : 0.7) + x * 0.2, 0.62 + y * 0.2, 0.3)), tone(body, 0.07), 0.55, 0);
             }
             const dsg = sp.design ?? 0;
             if (dsg === 0) {
@@ -936,6 +1046,14 @@ const CelPaint = (() => {
                 if (!tiny) {
                     pic(0.5, 0.36, 0.14, (0.14 * F.wpx) / px, sp.pic ?? 2, 0.3);
                     text(0.24, 0.46, 0.76, 0.62, accent, sp.text, 0.3);
+                    if (big) {
+                        // a ring inside the emblem, small type under it, a band at the foot
+                        const rg = oval(0, 0, 1, 1, 18).map(([x, y]) => p(0.5 + x * 0.31, 0.47 + y * 0.215, 0.3));
+                        for (let i = 0; i < rg.length; i++) line(rg[i], rg[(i + 1) % rg.length], accent, lw * 0.45, 0.6);
+                        fill(q(0.02, 0.07, 0.98, 0.15, 0.3), tone(body, -0.08), 0.9, 0);
+                        print(0.16, 0.84, 0.11, tone(body, 0.22), 0.3);
+                        print(0.26, 0.74, 0.8, tone(body, 0.2), 0.3);
+                    }
                 }
             } else if (dsg === 1) {
                 fill([p(0, 0.62, 0.3), p(1.0, 0.74, 0.3), p(1.0, 0.5, 0.3), p(0, 0.38, 0.3)], label, 1, 0);
@@ -943,16 +1061,27 @@ const CelPaint = (() => {
                     text(0.12, 0.44, 0.88, 0.68, accent, sp.text, 0.3);
                     pic(0.3, 0.22, 0.13, (0.13 * F.wpx) / px, sp.pic ?? 2, 0.3);
                     pic(0.62, 0.2, 0.1, (0.1 * F.wpx) / px, sp.pic ?? 2, 0.3);
+                    if (big) {
+                        line(p(0, 0.62, 0.3), p(1, 0.74, 0.3), accent, lw * 0.7, 0.85);
+                        line(p(0, 0.38, 0.3), p(1, 0.5, 0.3), accent, lw * 0.7, 0.85);
+                        print(0.14, 0.86, 0.82, tone(body, 0.2), 0.3);
+                        print(0.5, 0.86, 0.1, tone(body, 0.18), 0.3);
+                    }
                 }
             } else {
                 fill(q(0.02, 0.6, 0.98, 0.88, 0.3), accent, 1, 0);
                 if (!tiny) {
                     text(0.12, 0.64, 0.88, 0.85, label, sp.text, 0.3);
                     pic(0.5, 0.32, 0.2, (0.2 * F.wpx) / px, sp.pic ?? 4, 0.3);
+                    if (big) {
+                        line(p(0.02, 0.6, 0.3), p(0.98, 0.6, 0.3), label, lw * 0.6, 0.8);
+                        print(0.2, 0.8, 0.52, tone(body, 0.2), 0.3);
+                        print(0.14, 0.86, 0.1, tone(body, 0.18), 0.3);
+                    }
                 }
             }
             if (!tiny) {
-                // the seal, a highlight down the lit side, two crinkles
+                // the seals, a highlight down the lit side, crinkles
                 fill(q(0.045, 0.9, 0.955, 1, 0.3), tone(body, 0.09), 0.85, 0);
                 if (big) for (let i = 1; i < 9; i++) line(p(0.05 + i * 0.1, 0.91, 0.3), p(0.05 + i * 0.1, 0.995, 0.3), mul(body, 0.8), lw * 0.5, 0.6);
                 const hu = keyL ? 0.13 : 0.87;
@@ -961,6 +1090,20 @@ const CelPaint = (() => {
                     line(p(0.3, 0.9, 0.3), p(0.36, 0.78, 0.3), mul(body, 0.78), lw * 0.7, 0.6);
                     line(p(0.7, 0.9, 0.3), p(0.66, 0.8, 0.3), tone(body, 0.14), lw * 0.7, 0.7);
                     line(p(0.05, 0, 0.3), p(0.95, 0, 0.3), mul(body, 0.6), lw, 0.7);
+                    fill(q(0.06, 0.005, 0.94, 0.05, 0.3), tone(body, 0.07), 0.8, 0);
+                }
+                if (rich) {
+                    // more crinkles fanning from the seals, each a light beside a dark
+                    for (let i = 0; i < 6; i++) {
+                        const u0 = 0.1 + h1(s, 30 + i) * 0.8, top = i % 2 === 0, v0 = top ? 0.9 : 0.05, v1 = top ? 0.84 - h1(s, 50 + i) * 0.1 : 0.1 + h1(s, 50 + i) * 0.08, du = (h1(s, 60 + i) - 0.5) * 0.09;
+                        line(p(u0, v0, 0.3), p(u0 + du, v1, 0.3), tone(body, 0.14), lw * 0.55, 0.7);
+                        line(p(u0 + 0.02, v0, 0.3), p(u0 + du + 0.02, v1, 0.3), mul(body, 0.72), lw * 0.55, 0.55);
+                    }
+                    // the rim light on the lit edge and along the top of the seal
+                    const eu = keyL ? 0.0 : 1.0, sg = keyL ? 1 : -1;
+                    stroke(g, [p(eu + sg * 0.012, 0.3, 0.3), p(eu - sg * 0.004, 0.56, 0.3), p(eu + sg * 0.026, 0.83, 0.3)], Math.max(1, px * 0.016), tone(body, 0.26), { seed: s + 3, alpha: 0.9 });
+                    line(p(0.05, 0.992, 0.3), p(0.95, 0.992, 0.3), tone(body, 0.22), lw * 0.6, 0.75);
+                    if (h1(s, 70) < 0.45) burst(keyL ? 0.8 : 0.2, 0.8, 0.1, '#f1d75a', num2(), 0.3, '#b03a2e');
                 }
             }
             return;
@@ -974,19 +1117,40 @@ const CelPaint = (() => {
                 fill(wrap(20, 160, sp.design === 1 ? 0.1 : 0.34, sp.design === 1 ? 0.9 : 0.66, rf), label, 1, 0);
                 if (sp.design === 2) fill(wrap(8, 172, 0.1, 0.24, rf), accent, 1, 0);
                 if (!tiny) {
-                    wrapText(55, 125, sp.design === 1 ? 0.36 : 0.4, sp.design === 1 ? 0.7 : 0.62, rf, accent, sp.text);
+                    wrapText(55 + turn, 125 + turn, sp.design === 1 ? 0.36 : 0.4, sp.design === 1 ? 0.7 : 0.62, rf, accent, sp.text);
                     fill(wrap(0, 180, 0.93, 1, rf), '#c9cdc9', 1, 0);
                     fill(wrap(0, 180, 0, 0.05, rf), '#aab0ac', 1, 0);
+                    if (big) {
+                        // a thin line each side of the label, a mark of its own, small type
+                        const va = sp.design === 1 ? 0.14 : 0.34, vb = sp.design === 1 ? 0.86 : 0.66;
+                        wrapLine(22, 158, va, rf, accent, lw * 0.5, 0.8);
+                        wrapLine(22, 158, vb, rf, accent, lw * 0.5, 0.8);
+                        fill(oval(0, 0, 1, 1, 8).map(([x, y]) => wpt(90 + turn + x * 9, (sp.design === 1 ? 0.8 : 0.78) + y * 0.05, rf)), sp.design === 1 ? accent : label, 1, 0);
+                        wrapLine(70 + turn, 110 + turn, sp.design === 1 ? 0.24 : 0.2, rf, sp.design === 1 ? accent : label, lw * 0.5, 0.7);
+                        wrapLine(4, 176, 0.93, rf, '#f2f5f1', lw * 0.5, 0.8);
+                    }
                 }
             } else {
                 fill(wrap(4, 176, 0.18, 0.74, rf), label, 1, 0);
                 if (sp.design === 1) fill(wrap(4, 176, 0.18, 0.3, rf), accent, 1, 0);
-                if (sp.design === 2) fill(wrap(60, 120, 0.2, 0.72, rf), accent, 1, 0);
-                if (!tiny) wrapText(52, 128, sp.design === 1 ? 0.36 : 0.3, sp.design === 1 ? 0.68 : 0.62, rf, sp.design === 2 ? body : accent, sp.text);
+                if (sp.design === 2) fill(wrap(60 + turn, 120 + turn, 0.2, 0.72, rf), accent, 1, 0);
+                if (!tiny) wrapText(52 + turn, 128 + turn, sp.design === 1 ? 0.36 : 0.3, sp.design === 1 ? 0.68 : 0.62, rf, sp.design === 2 ? body : accent, sp.text);
+                if (big) {
+                    // the band's edges, a swirl of steam, small type round the foot
+                    wrapLine(6, 174, 0.74, rf, accent, lw * 0.55, 0.85);
+                    wrapLine(6, 174, 0.18, rf, sp.design === 1 ? tone(accent, -0.08) : accent, lw * 0.55, 0.85);
+                    wrapLine(30, 150, 0.1, rf, tone(body, -0.14), lw * 0.45, 0.7);
+                    if (kind === 'cup') {
+                        const a0 = 148 + turn * 0.3, sw = [];
+                        for (let i = 0; i <= 6; i++) sw.push(wpt(a0 - Math.sin(i * 1.3) * 5, 0.34 + i * 0.05, rf));
+                        stroke(g, sw, Math.max(0.8, px * 0.02), sp.design === 2 ? accent : tone(accent, 0.1), { seed: s + 5, alpha: 0.85 });
+                    }
+                }
             }
             if (!tiny) {
                 fill(wrap(shA[0], shA[1], 0, 1, rf), mul(body, 0.62), 0.42, 0);
                 fill(wrap(hiA - 9, hiA + 7, 0.06, 0.94, rf), '#ffffff', kind === 'can' ? 0.5 : 0.3, 0);
+                if (rich) fill(wrap(hiA - 26, hiA - 14, 0.1, 0.9, rf), '#ffffff', 0.12, 0);
             }
             if (F.vis.top) {
                 const lid = sp.cap ? C(sp.cap) : kind === 'can' ? [205, 209, 204] : tone(label, 0.02);
@@ -994,29 +1158,55 @@ const CelPaint = (() => {
                 fill(ring(1, rt * 0.86, 16), lid, 1, 0);
                 if (!tiny && kind !== 'can') {
                     fill(ring(1, rt * 0.4, 10), accent, 1, 0);
-                    if (big) line(p(0.5, 1, 0.5), p(0.5 + rt * 0.8, 1, 0.3), mul(lid, 0.75), lw * 0.7, 0.7);
+                    if (big) {
+                        line(p(0.5, 1, 0.5), p(0.5 + rt * 0.8, 1, 0.3), mul(lid, 0.75), lw * 0.7, 0.7);
+                        // the lid's tab, a line of type round it, the light on its rim
+                        fill([p(0.5 - 0.09, 1, 0.02), p(0.5 + 0.09, 1, 0.02), p(0.5 + 0.06, 1, -0.07), p(0.5 - 0.06, 1, -0.07)], tone(lid, 0.05), 1, 0);
+                        const rr = ring(1, rt * 0.64, 14);
+                        for (let i = 2; i < 9; i++) line(rr[i], rr[i + 1], mul(lid, 0.72), lw * 0.5, 0.7);
+                        const r2 = ring(1, rt * 0.95, 16);
+                        for (let i = 8; i < 13; i++) line(r2[i], r2[i + 1], '#ffffff', lw * 0.6, 0.75);
+                    }
                 }
-                if (!tiny && kind === 'can') fill(oval(0, 0, 1, 1, 8).map(([x, y]) => p(0.5 + x * 0.12, 1, 0.42 + y * 0.2)), '#8e9692', 1, 0);
+                if (!tiny && kind === 'can') {
+                    fill(oval(0, 0, 1, 1, 8).map(([x, y]) => p(0.5 + x * 0.12, 1, 0.42 + y * 0.2)), '#8e9692', 1, 0);
+                    if (big) {
+                        const r2 = ring(1, rt * 0.9, 14);
+                        for (let i = 7; i < 12; i++) line(r2[i], r2[i + 1], '#ffffff', lw * 0.5, 0.7);
+                    }
+                }
             } else if (!tiny) {
                 fill(wrap(0, 180, 0.93, 1, rf), kind === 'can' ? '#c9cdc9' : tone(label, -0.07), 1, 0);
+                if (big && kind !== 'can') wrapLine(4, 176, 0.995, rf, tone(label, 0.1), lw * 0.6, 0.8);
             }
-            if (!tiny) line(wrap(8, 8, 0, 0, rf)[0], wrap(172, 172, 0, 0, rf)[0], mul(body, 0.5), lw, 0.6);
+            if (!tiny) line(wpt(8, 0, rf), wpt(172, 0, rf), mul(body, 0.5), lw, 0.6);
             return;
         }
         if (kind === 'bottle') {
             const rf = (v) => (v < 0.6 ? 0.48 : v < 0.8 ? 0.48 - ((v - 0.6) / 0.2) * 0.28 : v < 0.9 ? 0.2 : 0.23);
-            const liq = sp.liquid ? C(sp.liquid) : body;
+            const liq = sp.liquid ? C(sp.liquid) : body, cap = C(sp.cap ?? accent);
             turned(rf, liq, { stations: [0, 0.6, 0.7, 0.8, 0.9] });
-            fill(wrap(0, 180, 0.9, 1, rf), sp.cap ?? accent, 1, 0);
-            if (F.vis.top) fill(ring(1, 0.23, 10), tone(sp.cap ?? accent, 0.1), 1, 0);
+            fill(wrap(0, 180, 0.9, 1, rf), cap, 1, 0);
+            if (F.vis.top) fill(ring(1, 0.23, 10), tone(cap, 0.1), 1, 0);
             fill(wrap(4, 176, 0.2, 0.52, rf), label, 1, 0);
             if (!tiny) {
                 if (sp.design === 1) fill(wrap(4, 176, 0.2, 0.28, rf), accent, 1, 0);
-                wrapText(55, 125, 0.28, 0.48, rf, accent, sp.text);
+                wrapText(55 + turn, 125 + turn, 0.28, 0.48, rf, accent, sp.text);
                 const shA = keyL ? [0, 50] : [130, 180], hiA = keyL ? 130 : 50;
+                if (big) {
+                    // the empty neck above the drink, the cap's ridges, a small label at the shoulder
+                    fill(wrap(6, 174, 0.8, 0.9, rf), tone(liq, 0.14, -0.2), 0.75, 0);
+                    wrapLine(8, 172, 0.8, rf, tone(liq, -0.1), lw * 0.5, 0.7);
+                    for (let a = 30; a <= 150; a += 20) line(wpt(a, 0.905, rf), wpt(a, 0.99, rf), mul(cap, 0.72), lw * 0.5, 0.7);
+                    wrapLine(6, 174, 0.52, rf, accent, lw * 0.5, 0.8);
+                    wrapLine(6, 174, sp.design === 1 ? 0.28 : 0.2, rf, accent, lw * 0.5, 0.8);
+                    fill(oval(0, 0, 1, 1, 8).map(([x, y]) => wpt(90 + turn + x * 10, 0.66 + y * 0.03, rf)), tone(label, -0.02), 0.9, 0);
+                    wrapLine(70 + turn, 112 + turn, 0.235, rf, mix(label, ink, 0.5), lw * 0.45, 0.7);
+                }
                 fill(wrap(shA[0], shA[1], 0, 0.6, rf), mul(liq, 0.55), 0.45, 0);
                 fill(wrap(hiA - 8, hiA + 5, 0.05, 0.6, rf), '#ffffff', 0.45, 0);
                 fill(wrap(hiA - 6, hiA + 4, 0.62, 0.78, rf), '#ffffff', 0.35, 0);
+                if (big) line(wpt(10, 0, rf), wpt(170, 0, rf), mul(liq, 0.5), lw * 0.8, 0.6);
             }
             return;
         }
@@ -1024,7 +1214,7 @@ const CelPaint = (() => {
             // a gable-top carton
             if (F.vis.right) fill([p(1, 0, 0), p(1, 0, 1), p(1, 0.8, 1), p(1, 1, 0.5), p(1, 0.8, 0)], mul(body, kSide));
             if (F.vis.left) fill([p(0, 0, 0), p(0, 0, 1), p(0, 0.8, 1), p(0, 1, 0.5), p(0, 0.8, 0)], mul(body, kSide));
-            fill(q(0, 0, 1, 0.8), body);
+            fill(q(0, 0, 1, 0.8), body, 1, wa, true);
             fill([p(0, 0.8, 0), p(1, 0.8, 0), p(1, 0.97, 0.5), p(0, 0.97, 0.5)], mul(body, 0.9), 1, 0);
             fill([p(0, 0.95, 0.5), p(1, 0.95, 0.5), p(1, 1.03, 0.5), p(0, 1.03, 0.5)], tone(body, 0.04), 1, 0);
             fill(q(0, sp.design === 1 ? 0.5 : 0.1, 1, sp.design === 1 ? 0.78 : 0.4), accent, 1, 0);
@@ -1033,16 +1223,23 @@ const CelPaint = (() => {
                 pic(0.5, sp.design === 1 ? 0.28 : 0.6, 0.2, (0.2 * F.wpx) / px, sp.pic ?? 2);
                 line(p(0, 0.8, 0), p(1, 0.8, 0), mul(body, 0.72), lw * 0.8, 0.7);
                 line(p(keyL ? 0 : 1, 0, 0), p(keyL ? 0 : 1, 0.8, 0), '#ffffff', lw * 0.8, 0.5);
+                if (big) {
+                    line(p(0.5, 0.82, 0.05), p(0.5, 0.95, 0.42), mul(body, 0.78), lw * 0.6, 0.6);
+                    print(0.12, 0.88, sp.design === 1 ? 0.44 : 0.46, mix(body, accent, 0.6));
+                    print(0.12, 0.6, 0.05, mix(body, ink, 0.4));
+                    line(p(0, 0, 0), p(1, 0, 0), mul(body, 0.55), lw * 0.8, 0.6);
+                }
             }
             return;
         }
         if (kind === 'hang') {
             // a bag on a peg: a header card with its hole, the sweets showing through
             fill(q(0.04, 0, 0.96, 0.78), tone(body, 0.12, -0.3), 0.92);
-            const n = tiny ? 3 : 7;
+            const n = tiny ? 3 : rich ? 11 : 7;
             for (let i = 0; i < n; i++) {
-                const u = 0.2 + h1(s, i) * 0.6, v = 0.1 + h1(s, i + 20) * 0.5;
-                fill(oval(0, 0, 1, 1, 7).map(([x, y]) => p(u + x * 0.11, v + (y * 0.11 * F.wpx) / px, 0)), [accent, label, body][i % 3], 1, 0);
+                const u = 0.2 + h1(s, i) * 0.6, v = 0.1 + h1(s, i + 20) * 0.5, c = [accent, label, body][i % 3];
+                fill(oval(0, 0, 1, 1, 7).map(([x, y]) => p(u + x * 0.11, v + (y * 0.11 * F.wpx) / px, 0)), c, 1, 0);
+                if (rich) fill(oval(0, 0, 1, 1, 5).map(([x, y]) => p(u - 0.03 + x * 0.035, v + ((0.03 + y * 0.035) * F.wpx) / px, 0)), tone(c, 0.2), 0.9, 0);
             }
             fill(q(0, 0.74, 1, 1), sp.head ?? accent);
             if (!tiny) {
@@ -1050,6 +1247,11 @@ const CelPaint = (() => {
                 fill(oval(0, 0, 1, 1, 8).map(([x, y]) => p(0.5 + x * 0.07, 0.95 + (y * 0.07 * F.wpx) / px, 0)), '#3b3836', 1, 0);
                 stroke(g, [p(0.16, 0.7, 0), p(0.13, 0.4, 0), p(0.17, 0.08, 0)], Math.max(0.8, px * 0.035), '#ffffff', { seed: s, alpha: 0.55 });
                 line(p(0.04, 0, 0), p(0.96, 0, 0), mul(body, 0.7), lw, 0.7);
+                if (big) {
+                    line(p(0, 0.74, 0), p(1, 0.74, 0), tone(C(sp.head ?? accent), 0.18), lw * 0.6, 0.8);
+                    line(p(0.05, 0.03, 0), p(0.95, 0.03, 0), '#ffffff', lw * 0.5, 0.5);
+                    line(p(0.86, 0.66, 0), p(0.88, 0.12, 0), mul(body, 0.7), lw * 0.5, 0.4);
+                }
             }
             return;
         }
