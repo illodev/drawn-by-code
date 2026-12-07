@@ -26,7 +26,8 @@
 //   Mob.draw(g, cam, who, x, z, L, o)   who: a name of Mob.CAST, or its own options.
 //       x, z: where it stands on the floor, in the set's metres. o: psi (its heading: 0 its
 //       back to us, π its face), ph (the walk's phase in cycles; without it, it stands),
-//       stride (m to a cycle), up (0…1: it lifts its head), look (−1…1: it turns its head),
+//       stride (m to a cycle), up (0…1: it lifts its head), turn (rad: its head turned to
+//       its right), torso (rad: its chest turned to its right on planted feet), blink (0…1),
 //       shade (−1 | 1: the screen side its second tone is on), and anything of the cast's.
 //   Mob.cat(g, cam, x, z, L, o)         a tabby sitting on the floor, seen from behind.
 //       o: tail (its tip, 0…1), up (it looks up), ear (±1: that ear turns)
@@ -51,6 +52,7 @@ const Mob = (() => {
         gakuran: '#3b3d52', suit: '#878b9c', tie: '#b0505a', gold: '#dcb45e',
         belt: '#5c4038', sandal: '#6a3b34', shoe: '#70504a', shoeDark: '#3b3137', sole: '#cdb8a8', leather: '#7a5646', canvas: '#c6b188', paper: '#c9a77c', plastic: '#f1ece2', leek: '#8fb57c', leekPale: '#edf0da', red: '#c95f56',
         fur: '#b99872', furDark: '#735642',
+        eyeWhite: '#fbf5ec', iris: '#6a4737', irisDark: '#33221f', pupil: '#221715',
     }).map(([k, v]) => [k, pc(v)]));
     const paint = (c) => (typeof c === 'string' ? (c[0] === '#' ? pc(c) : C[c]) : c);
 
@@ -237,13 +239,15 @@ const Mob = (() => {
     // other leg is easy, its knee a little bent and its foot ahead and turned out.
     function stand(B, o = {}) {
         const on = o.on ?? 1, hip0 = B.thigh + B.shin + B.ank, sway = 0.04 * on, drop = 0.02 * on, pelY = hip0 - 0.006, lean = o.lean ?? 0;
-        const K = { B, dy: pelY - hip0, ph: 0, still: true, pel: [sway, pelY, 0], yawP: o.twist ?? 0, yawC: (o.twist ?? 0) * 0.3, drop, list: (0.6 * drop) / B.hj, listC: (-0.35 * drop) / B.hj, chest: [sway * 0.2, lean], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
+        // torso: the chest turned to its right on planted feet (rad); the hips follow a third of the way
+        const tor = o.torso ?? 0, yawP = (o.twist ?? 0) - 0.35 * tor, yawC = (o.twist ?? 0) * 0.3 - tor, cP = Math.cos(yawP), sP = Math.sin(yawP), cC = Math.cos(yawC), sC = Math.sin(yawC);
+        const K = { B, dy: pelY - hip0, ph: 0, still: true, pel: [sway, pelY, 0], yawP, yawC, drop, list: (0.6 * drop) / B.hj, listC: (-0.35 * drop) / B.hj, chest: [sway * 0.2, lean], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
         for (const i of [0, 1]) {
-            const sd = i ? 1 : -1, carries = sd === on, h = [sway + sd * B.hj, pelY + sd * drop, 0];
+            const sd = i ? 1 : -1, carries = sd === on, h = [sway + sd * B.hj * cP, pelY + sd * drop, sd * B.hj * sP];
             const q = kneeOf(h, carries ? [sd * 0.075, B.ank, -0.015] : [sd * 0.115, B.ank, 0.07], B.thigh, B.shin, sd);
             K.hip.push(h); K.knee.push(q.knee); K.ank.push(q.ank); K.foot.push({ a: 0, yaw: sd * (carries ? 0.2 : 0.42) });
-            K.sho.push([sway * 0.2 + sd * (B.sh - 0.03), B.shY - 0.012 - sd * drop * 0.8, lean]);
-            K.top.push([sway * 0.2 + sd * B.sh * 0.6, B.shY + 0.03 - sd * drop * 0.5, lean]);
+            K.sho.push([sway * 0.2 + sd * (B.sh - 0.03) * cC, B.shY - 0.012 - sd * drop * 0.8, lean + sd * (B.sh - 0.03) * sC]);
+            K.top.push([sway * 0.2 + sd * B.sh * 0.6 * cC, B.shY + 0.03 - sd * drop * 0.5, lean + sd * B.sh * 0.6 * sC]);
         }
         K.head = [sway * 0.35, B.H - B.head / 2, lean * 2];
         return bendUp(K, B, o.stoop);
@@ -291,6 +295,7 @@ const Mob = (() => {
     const BOW34 = 0.405, COLLAR34 = [-0.22, -0.7];
     const turned = (pts) => pts.map(([x, y, k]) => pt(x * Math.cos(BOW34) - y * Math.sin(BOW34), x * Math.sin(BOW34) + y * Math.cos(BOW34), k));
     const L34 = {
+        pivot: [-0.08, -0.36],
         hair: turned([[-0.433, -0.211, 1], [-0.452, -0.1], [-0.472, 0.04], [-0.465, 0.2], [-0.389, 0.333], [-0.256, 0.444], [-0.1, 0.512], [-0.028, 0.538, 1], [0.0, 0.572, 1], [0.036, 0.541, 1], [0.108, 0.544, 1], [0.142, 0.575, 1], [0.17, 0.543, 1], [0.267, 0.533], [0.356, 0.444], [0.42, 0.33], [0.445, 0.16], [0.442, -0.02], [0.43, -0.14], [0.411, -0.233, 1], [0.344, -0.167], [0.278, -0.144], [0.178, -0.133], [0.078, -0.167], [0.011, -0.222], [-0.122, -0.267, 1], [-0.211, -0.233], [-0.322, -0.222]]),
         cheek: turned([[0.411, -0.233], [0.378, -0.356], [0.311, -0.456], [0.211, -0.544], [0.078, -0.611], [-0.044, -0.644], [-0.144, -0.622], [-0.2, -0.567]]),
         under: turned([[-0.2, -0.567, 1], [-0.31, -0.4], [-0.433, -0.211], [-0.3, -0.02], [0.05, 0.03], [0.36, -0.1]]),               // the skin's way back under the hair
@@ -305,7 +310,53 @@ const Mob = (() => {
         shade: turned([[0.1, -0.2], [0.011, -0.222], [-0.122, -0.267], [-0.211, -0.233], [-0.322, -0.222], [-0.433, -0.211], [-0.5, -0.27], [-0.32, -0.3], [-0.13, -0.335], [-0.15, -0.47], [-0.215, -0.575], [-0.167, -0.589], [-0.1, -0.556], [0, -0.467], [0.067, -0.356]]),
         // a bob over it: the hair hides the ear and half the cheek, and hangs to the jaw (upright already)
         bob: [[-0.47, -0.5, 1], [-0.535, -0.3], [-0.535, -0.02], [-0.489, 0.153], [-0.41, 0.307], [-0.283, 0.435], [-0.088, 0.542], [0.095, 0.597], [0.253, 0.568], [0.369, 0.437], [0.443, 0.263], [0.474, 0.107], [0.47, -0.052, 1], [0.39, -0.04], [0.335, -0.14], [0.3, -0.3], [0.25, -0.46], [0.21, -0.535, 1], [0.1, -0.49], [0.0, -0.56, 1], [-0.12, -0.5], [-0.23, -0.57, 1], [-0.35, -0.51]],
+        lashes: [[[0.478, -0.186], [0.528, -0.168]], [[0.474, -0.214], [0.522, -0.212]]],      // a girl's, past the cheek's line
         bobShade: [[0.26, -0.44], [0.1, -0.49], [-0.12, -0.5], [-0.35, -0.51], [-0.5, -0.5], [-0.52, -0.6], [-0.3, -0.61], [-0.05, -0.62], [0.12, -0.6], [0.2, -0.66], [0.3, -0.6]],
+    };
+    // A head in profile (the face to +x, upright), in L34's units and on its collar. Nobody is
+    // in profile in the reference, so it is built on the film's own heads (cast/riku.js,
+    // cast/akane.js, measured on the user's frames) at a crowd's size: from the hair's top to
+    // the chin 1.22, the eye line 0.8 under the top, the nose's point 0.17 under the eye line
+    // and the mouth 0.28; a tall eye set back from the bridge, its lash the heaviest line of
+    // the face; the ear behind the middle of the head, from the brow to the nose; the jaw up
+    // to under its lobe. The F ones are a girl's: a smaller nose, a softer chin, a taller eye
+    // with lashes at its corner, a thinner brow.
+    const SIDE = {
+        pivot: [-0.1, -0.33],
+        // from under the hair down the face, round the chin, the jaw to the lobe; the rest is under the hair
+        face: [[0.2, 0.25], [0.36, 0.14], [0.425, 0.03], [0.447, -0.07], [0.43, -0.15], [0.412, -0.205], [0.428, -0.27], [0.466, -0.348], [0.493, -0.387, 1], [0.458, -0.414], [0.425, -0.43, 1], [0.427, -0.464], [0.413, -0.493, 1], [0.42, -0.52], [0.405, -0.55], [0.406, -0.594], [0.371, -0.64], [0.29, -0.652], [0.17, -0.625], [0.06, -0.565], [0.0, -0.52], [-0.045, -0.47], [-0.07, -0.4, 1], [-0.3, -0.3], [-0.4, 0.0], [-0.2, 0.3]],
+        faceF: [[0.2, 0.25], [0.36, 0.14], [0.425, 0.03], [0.442, -0.07], [0.428, -0.15], [0.413, -0.21], [0.426, -0.275], [0.456, -0.345], [0.48, -0.385, 1], [0.446, -0.412], [0.42, -0.427, 1], [0.425, -0.46], [0.409, -0.488, 1], [0.418, -0.515], [0.399, -0.545], [0.398, -0.588], [0.362, -0.634], [0.285, -0.645], [0.17, -0.615], [0.065, -0.555], [0.0, -0.51], [-0.045, -0.46], [-0.07, -0.4, 1], [-0.3, -0.3], [-0.4, 0.0], [-0.2, 0.3]],
+        line: [2, 23],
+        mouth: [[0.413, -0.493], [0.388, -0.5], [0.363, -0.496]], mouthF: [[0.409, -0.488], [0.386, -0.494], [0.366, -0.49]],
+        ear: [[-0.02, -0.15, 1], [-0.06, -0.118], [-0.115, -0.13], [-0.15, -0.19], [-0.15, -0.27], [-0.125, -0.335], [-0.09, -0.378], [-0.062, -0.372], [-0.045, -0.33], [-0.03, -0.26, 1]],
+        earIn: [[[-0.045, -0.168], [-0.085, -0.152], [-0.12, -0.19], [-0.124, -0.26], [-0.104, -0.32]], [[-0.048, -0.235], [-0.078, -0.252], [-0.082, -0.3]]],
+        // (in profile the iris lies against the front of the eye, cut by it; the white is behind it)
+        eye: {
+            upper: [[0.372, -0.24], [0.372, -0.2], [0.364, -0.166], [0.342, -0.15], [0.314, -0.154], [0.288, -0.172], [0.268, -0.202]],
+            lower: [[0.372, -0.24], [0.369, -0.268], [0.356, -0.286], [0.334, -0.293], [0.31, -0.283], [0.286, -0.254], [0.268, -0.202]],
+            shut: [[0.372, -0.262], [0.366, -0.276], [0.351, -0.288], [0.328, -0.293], [0.304, -0.286], [0.283, -0.268], [0.268, -0.244]],
+            iris: [0.35, -0.224, 0.026, 0.066], light: [0.352, -0.196, 0.008, 0.013],
+            under: [[0.312, -0.292], [0.288, -0.27], [0.272, -0.242]],
+            flicks: [],
+            brow: [[0.405, -0.09], [0.37, -0.076], [0.32, -0.074], [0.275, -0.09], [0.248, -0.112]], browW: 0.024,
+        },
+        eyeF: {
+            upper: [[0.374, -0.242], [0.374, -0.194], [0.364, -0.154], [0.34, -0.134], [0.308, -0.14], [0.28, -0.164], [0.26, -0.2]],
+            lower: [[0.374, -0.242], [0.371, -0.276], [0.357, -0.3], [0.334, -0.31], [0.307, -0.298], [0.281, -0.264], [0.26, -0.2]],
+            shut: [[0.374, -0.27], [0.368, -0.287], [0.352, -0.301], [0.329, -0.306], [0.304, -0.298], [0.281, -0.278], [0.262, -0.25]],
+            iris: [0.35, -0.226, 0.029, 0.078], light: [0.353, -0.194, 0.009, 0.016],
+            under: [[0.312, -0.31], [0.286, -0.284], [0.268, -0.25]],
+            flicks: [[[0.278, -0.156], [0.252, -0.136]], [[0.266, -0.186], [0.238, -0.178]]],
+            brow: [[0.4, -0.066], [0.364, -0.05], [0.316, -0.048], [0.274, -0.064], [0.252, -0.086]], browW: 0.014,
+        },
+        // a lot of short hair: tufts at the crown, a fringe of pointed strands that stands out past the forehead, a sideburn's point before the ear, short strands at the nape
+        hair: [[-0.33, -0.385, 1], [-0.4, -0.29], [-0.475, -0.16], [-0.515, 0.0], [-0.505, 0.17], [-0.44, 0.33], [-0.33, 0.44], [-0.245, 0.49], [-0.228, 0.532, 1], [-0.183, 0.515, 1], [-0.118, 0.548, 1], [-0.098, 0.59, 1], [-0.058, 0.57, 1], [0.035, 0.598], [0.155, 0.56], [0.27, 0.495], [0.375, 0.385], [0.45, 0.25], [0.495, 0.11], [0.525, -0.02], [0.535, -0.1, 1], [0.487, -0.035], [0.455, -0.125, 1], [0.415, -0.03], [0.375, -0.115, 1], [0.335, -0.02], [0.27, -0.04], [0.16, -0.075], [0.075, -0.13], [0.04, -0.255, 1], [0.01, -0.165], [-0.03, -0.135], [-0.09, -0.125], [-0.145, -0.17], [-0.165, -0.27], [-0.175, -0.35], [-0.2, -0.425, 1], [-0.235, -0.355], [-0.265, -0.42, 1], [-0.3, -0.35]],
+        hairShade: [[0.6, 0.1], [0.42, 0.02], [0.25, 0.03], [0.05, -0.02], [-0.15, -0.05], [-0.35, -0.02], [-0.56, 0.05], [-0.6, -0.5], [0.6, -0.5]],
+        // a bob: the fringe, a lock down the cheek before the ear to the jaw, the hem in points
+        bob: [[-0.44, -0.565, 1], [-0.505, -0.4], [-0.54, -0.2], [-0.54, 0.0], [-0.505, 0.2], [-0.425, 0.37], [-0.3, 0.495], [-0.15, 0.575], [0.02, 0.605], [0.18, 0.57], [0.31, 0.485], [0.41, 0.365], [0.475, 0.225], [0.51, 0.085], [0.52, -0.01], [0.51, -0.075, 1], [0.474, -0.02], [0.448, -0.09, 1], [0.408, -0.015], [0.372, -0.08, 1], [0.332, 0.0], [0.25, -0.02], [0.17, -0.1], [0.14, -0.26], [0.13, -0.42], [0.115, -0.53], [0.09, -0.6, 1], [0.03, -0.55], [-0.07, -0.59, 1], [-0.17, -0.548], [-0.27, -0.592, 1], [-0.36, -0.55]],
+        nape: [[-0.3, -0.36], [-0.36, -0.5]], throat: [[0.1, -0.6], [0.065, -0.69]], under: [-0.1, -0.2],
+        // one tone on the neck: under the jaw and the hair
+        shade: [[0.22, -0.58], [0.06, -0.565], [-0.045, -0.47], [-0.07, -0.4], [-0.2, -0.36], [-0.4, -0.34], [-0.42, -0.5], [-0.2, -0.5], [-0.06, -0.57], [0.03, -0.66], [0.14, -0.7]],
     };
     const FACE = [[-0.34, 0.12], [-0.335, -0.14], [-0.25, -0.35], [-0.09, -0.48], [0, -0.5], [0.09, -0.48], [0.25, -0.35], [0.335, -0.14], [0.34, 0.12], [0.2, 0.4], [-0.2, 0.4]];
     // big curly hair down to the shoulders (the reference's far woman): its edge in curls
@@ -582,7 +633,13 @@ const Mob = (() => {
             let rings = rs.map(([y, a, b], j) => R(y, a, b, j === rs.length - 1 && waveT ? { wave: waveT, n: 36 } : j === 0 ? { tilt } : {}));
             if (kind === 'dress') rings = rings.concat(skirtRings(B.hipY, hemY, 3));
             // the skin of the upper back, where a neckline is wide
-            if (o.neckline) { const sk = [R(B.neckY + 0.01, B.neck + 0.004, 0.045), R(B.shY + 0.004, B.sh - 0.01, B.chest[1] * 0.7), R(B.armY + 0.03, B.chest[0] - 0.01, B.chest[1] * 0.8)]; Cel.piece(g, { shape: tube(sk), fill: lit(skin), line: false, shade: [[tubeBand(sk, sd, 0.35), shd(skin)]] }); }
+            // (it never passes the garment's own outline; the neck's two lines run on down the
+            // slope of the shoulders to the neckline)
+            if (o.neckline) {
+                const sk = [R(neckY + 0.05, B.neck + 0.002, 0.045), R(neckY + 0.022, B.neck + 0.014, 0.047), R(neckY - 0.002, neckA - 0.003, 0.05, { tilt }), R(B.shY, neckA - 0.003, 0.05)];
+                Cel.piece(g, { shape: tube(sk), fill: lit(skin), line: false, shade: [[tubeBand(sk, sd, 0.35), shd(skin)]] });
+                for (const k of ['l', 'r']) Cel.line(g, sk.slice(0, 3).map((q) => xy(q[k])), { ...pen(), taper: [0.3, 0.05], seed: 'ns' + k });
+            }
             // One outline for the body and the sleeves that lie on it: every outline first, twice
             // as heavy, then the paint over them, so only the line round all of it is left.
             const torso = tube(rings), heavy = { closed: true, w: LW * 2, color: INKC };
@@ -670,32 +727,51 @@ const Mob = (() => {
     // Returns its two halves: neck() goes under the collar when the body's back is to us,
     // head() over everything.
     function headOf(g, F, B, K, o, { sd, dy, s0, psi, collar }) {
-        const up = o.up ?? 0, look = o.look ?? 0, yaw = psi + (o.headYaw ?? 0) + look * 0.75, bow = (o.bow ?? 0) * (1 - up) - 0.18 * up;
-        const an = Math.atan2(Math.sin(yaw), Math.cos(yaw)), view = Math.abs(an) < 0.3 ? 'back' : Math.abs(an) < 2.2 ? '34' : 'front', mir = view === '34' && an < 0 ? -1 : 1;
-        const hair = paint(o.hairCol ?? 'hair'), skin = C.skin, style = o.hair ?? 'bob';
+        const up = o.up ?? 0, yaw = psi - (K.still ? K.yawC ?? 0 : 0) + (o.turn ?? 0), bow = (o.bow ?? 0) * (1 - up) - (o.lift ?? 0.18) * up;
+        const an = Math.atan2(Math.sin(yaw), Math.cos(yaw)), aa = Math.abs(an), view = aa < 0.5 ? 'back' : aa < 1.12 ? 'lost' : aa < 2.2 ? 'side' : 'front', away = view === 'lost' || view === 'side', mir = away && an < 0 ? -1 : 1;
+        const hair = paint(o.hairCol ?? 'hair'), skin = C.skin, style = o.hair ?? 'bob', soft = o.soft ?? !/boy|man/.test(o.build ?? 'woman');
         const stp = K.stoop ?? 0, hN = B.neckY - 0.05 - B.waistY, nb = [K.chest[0], B.waistY + hN * Math.cos(stp) + dy, K.chest[1] - 0.005 + hN * Math.sin(stp)];
-        if (view === '34') {
-            // everything in the tracing's frame: its collar on the body's, turned by the bow
-            const base = F.S(add(nb, [0, 0.05, 0])), hs = base[2] * B.head, roll = bow * (BOW34 / 0.45) * mir, cr = Math.cos(roll), sr = Math.sin(roll);
-            const HD = (pts) => pts.map(([hx, hy, k]) => { const X = (hx - COLLAR34[0]) * mir * hs, Y = -(hy - COLLAR34[1]) * hs; return pt(base[0] + X * cr - Y * sr, base[1] + X * sr + Y * cr, k); });
-            const bob = style === 'bob' || style === 'curly';
+        if (away) {
+            // Everything in the drawing's own frame, its collar on the body's. A bow is the
+            // neck's (the whole drawing turns on the collar, as the reference's bowed head was
+            // traced); lifting the face is the head's, on the top of the neck.
+            const V = view === 'side' ? SIDE : L34, bob = style === 'bob' || style === 'curly';
+            const base = F.S(add(nb, [0, 0.05, 0])), hs = base[2] * B.head, full = bow * (view === 'side' ? 1 : BOW34 / 0.45), r1 = (Math.max(full, 0) + 0.25 * Math.min(full, 0)) * mir, r2 = 0.75 * Math.min(full, 0) * mir;
+            const c1 = Math.cos(r1), s1 = Math.sin(r1), c2 = Math.cos(r2), s2 = Math.sin(r2), pv = [(V.pivot[0] - COLLAR34[0]) * mir, -(V.pivot[1] - COLLAR34[1])];
+            const put = (X, Y, k) => pt(base[0] + (X * c1 - Y * s1) * hs, base[1] + (X * s1 + Y * c1) * hs, k);
+            const NK = (pts) => pts.map(([hx, hy, k]) => put((hx - COLLAR34[0]) * mir, -(hy - COLLAR34[1]), k));                                  // what goes with the neck
+            const HD = (pts) => pts.map(([hx, hy, k]) => { const X = (hx - COLLAR34[0]) * mir - pv[0], Y = -(hy - COLLAR34[1]) - pv[1]; return put(pv[0] + X * c2 - Y * s2, pv[1] + X * s2 + Y * c2, k); });
+            const shade = view === 'side' ? SIDE.shade : bob ? L34.bobShade : L34.shade;
             // The neck's top goes with the head, its foot stays inside the collar, which is the
             // body's: a bowed head stretches the nape, it never swings the neck out of the shirt.
             const neck = () => {
                 const c = collar.c, [nF, tF] = mir < 0 ? [collar.r, collar.l] : [collar.l, collar.r], drop = 0.014 * c[2];
                 const foot = (q, k) => pt(lerp(q[0], c[0], k), lerp(q[1], c[1], k) + drop, 1);
-                const n0 = HD(L34.nape.slice(0, 2)), t0 = HD(L34.throat.slice(0, 2)), nape = [n0[0], n0[1], foot(nF, 0.1)], thr = [t0[0], t0[1], foot(tF, 0.22)];
-                Cel.piece(g, { shape: [pt(nape[0][0], nape[0][1], 1), nape[1], nape[2], pt(c[0], c[1] + 2.5 * drop, 1), thr[2], thr[1], pt(thr[0][0], thr[0][1], 1), ...HD(L34.under).slice(1, 2)], fill: lit(skin), line: false, shade: [[HD(bob ? L34.bobShade : L34.shade), shd(skin)]] });
+                const half = (q) => { const a = HD([q])[0], b = NK([q])[0]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+                const nape = [HD([V.nape[0]])[0], half(V.nape[1]), foot(nF, 0.1)], thr = [HD([V.throat[0]])[0], half(V.throat[1]), foot(tF, 0.22)];
+                Cel.piece(g, { shape: [pt(nape[0][0], nape[0][1], 1), nape[1], nape[2], pt(c[0], c[1] + 2.5 * drop, 1), thr[2], thr[1], pt(thr[0][0], thr[0][1], 1), ...HD([view === 'side' ? SIDE.under : L34.under[1]])], fill: lit(skin), line: false, shade: [[HD(shade), shd(skin)]] });
                 Cel.line(g, nape, { ...pen(), seed: 'nn' }); Cel.line(g, thr, { ...pen(), seed: 'nt' });
             };
-            const head = () => {
-                Cel.piece(g, { shape: [...HD(L34.cheek), ...HD(L34.under)], fill: lit(skin), line: false, shade: [[HD(bob ? L34.bobShade : L34.shade), shd(skin)]] });
+            const head = view === 'side' ? () => {
+                const face = soft ? SIDE.faceF : SIDE.face;
+                Cel.piece(g, { shape: HD(face), fill: lit(skin), line: false });
+                Cel.line(g, HD(face.slice(...SIDE.line)), { ...pen(), seed: 'pf' });
+                if (!bob) {
+                    Cel.piece(g, { shape: HD(SIDE.ear), fill: lit(skin), line: pen(), seed: 'e5' });
+                    SIDE.earIn.forEach((q, i) => fold(g, HD(q), 'e6' + i, 0.9));
+                }
+                fold(g, HD(soft ? SIDE.mouthF : SIDE.mouth), 'mo', 1.1);
+                eyeOf(g, HD, hs, soft ? SIDE.eyeF : SIDE.eye, o.blink ?? 0, shd(hair));
+                Cel.piece(g, { shape: HD(bob ? SIDE.bob : SIDE.hair), fill: lit(hair, 0.1), line: pen(), seed: 'h5', shade: bob ? [] : [[HD(SIDE.hairShade), shd(hair)]] });
+            } : () => {
+                Cel.piece(g, { shape: [...HD(L34.cheek), ...HD(L34.under)], fill: lit(skin), line: false, shade: [[HD(shade), shd(skin)]] });
                 Cel.line(g, HD(L34.cheek), { ...pen(), seed: 'ck' });
                 if (!bob) {      // the ear under the hair's edge, its fold; the jaw from under its lobe
                     Cel.piece(g, { shape: HD(L34.ear), fill: lit(skin), line: pen(), seed: 'e3' });
                     fold(g, HD(L34.earIn), 'e4', 0.9);
                     fold(g, HD(L34.jaw), 'jw', 0.9);
                 }
+                if (soft && aa > 0.52) for (const q of L34.lashes) Cel.line(g, HD(q), { w: LW * 1.2, color: INKC, taper: [0, 0.5], tip: 0.3, seed: 'll' + q[0][1] });
                 Cel.piece(g, { shape: HD(bob ? L34.bob : L34.hair), fill: lit(hair, 0.1), line: pen(), seed: 'h3', shade: bob ? [] : [[HD(L34.hairShade), shd(hair)]] });
             };
             return { neck, head };
@@ -740,13 +816,39 @@ const Mob = (() => {
         }
         }
     }
+    // An eye of the film's heads at a crowd's size, in profile (E in the head's units, its lids
+    // from the front of the eye to its outer corner): the white, a tall dark iris against the
+    // front with one light in it, the upper lash the heaviest line of the face, lashes at the
+    // corner (a girl's), the brow. shut 0…1: the lid comes down.
+    const LASH = (u) => 0.3 + 0.7 * smooth(0.08, 0.34, u), BROW = (u) => 0.55 + 0.45 * smooth(0, 0.3, u) - 0.6 * smooth(0.55, 1, u);
+    function eyeOf(g, HD, hs, E, shut, browCol) {
+        const upper = shut > 0 ? Cel.mix(E.upper, E.shut, clamp(shut)) : E.upper, big = hs > 48;
+        if (shut < 0.85) {
+            const hole = [...upper.map(([x, y]) => [x, y]), ...E.lower.slice(1, -1).reverse().map(([x, y]) => [x, y])];
+            hole[0].push(1); hole[upper.length - 1].push(1);
+            const H = HD(hole), [ix, iy, rx, ry] = E.iris, [lx, ly, lrx, lry] = E.light;
+            Cel.fill(g, H, lit(C.eyeWhite, 0.5));
+            Cel.within(g, H, (gg) => {
+                Cel.fill(gg, HD(Cel.ellipse(ix, iy, rx, ry, 0, 14)), lit(big ? C.iris : C.irisDark, 0));
+                if (big) {
+                    Cel.fill(gg, HD(Cel.ellipse(ix, iy + ry * 0.55, rx * 1.3, ry * 0.85, 0, 12)), lit(C.irisDark, 0));     // dark from the top, under the lid
+                    Cel.fill(gg, HD(Cel.ellipse(ix, iy - ry * 0.05, rx * 0.5, ry * 0.45, 0, 10)), lit(C.pupil, 0));
+                }
+                Cel.fill(gg, HD(Cel.ellipse(lx, ly, lrx * (big ? 1 : 1.25), lry * (big ? 1 : 1.25), 0, 8)), lit(C.eyeWhite, 1));
+            });
+            if (big) fold(g, HD(E.under), 'eu', 0.85);
+        }
+        Cel.line(g, HD(upper), { w: Math.max(LW * 1.5, 0.027 * hs), color: INKC, profile: LASH, taper: [0.1, 0.1], tip: 0.4, press: 0.04, seed: 'la' });
+        if (shut < 0.5) E.flicks.forEach((q, i) => Cel.line(g, HD(q), { w: Math.max(LW, 0.014 * hs), color: INKC, taper: [0, 0.5], tip: 0.25, seed: 'fk' + i }));
+        Cel.line(g, HD(Cel.move(E.brow, 0, shut > 0 ? -0.012 * shut : 0)), { w: Math.max(LW * 1.15, E.browW * hs), color: browCol, profile: BROW, taper: [0.1, 0.3], tip: 0.3, press: 0.04, seed: 'bw' });
+    }
     // hair's one light: a band across the crown, its lower edge in points
     const sheen = (HD, hair) => (HUGE ? [[HD([[-0.3, 0.3], [-0.15, 0.37], [0, 0.39], [0.15, 0.37], [0.3, 0.3], [0.25, 0.25, 1], [0.17, 0.31, 1], [0.08, 0.26, 1], [0, 0.32, 1], [-0.08, 0.26, 1], [-0.17, 0.31, 1], [-0.25, 0.25, 1]]), lit(P.mix(hair, C.lilac, 0.22), 0.5)]] : []);
 
     // ------------------------------------------------------------------ the cast
     const CAST = {
         // a boy at a stall, his hands in his pockets, his head bowed to what he is looking at
-        boy: { build: 'boy', legs: 'trousers', trousers: 'jeans', seam: true, belt: true, wear: 'tucked', tuck: true, top: 'olive', loose: 0.02, sleeve: 'short', sleeveLen: 0.8, fit: 1.14, arms: 'pocket', hair: 'thick', shoe: 'sneaker', bow: 0.4, stoop: 0.24, on: -1 },
+        boy: { build: 'boy', legs: 'trousers', trousers: 'jeans', seam: true, belt: true, wear: 'tucked', tuck: true, top: 'olive', loose: 0.02, sleeve: 'short', sleeveLen: 0.8, fit: 1.14, arms: 'pocket', hair: 'thick', shoe: 'sneaker', bow: 0.4, on: -1 },
         // a girl beside him: a striped top that blouses, wide shorts, a bag on a long strap, sandals
         girl: { build: 'girl', wear: 'blouse', top: 'cream', stripes: 'pink', neckline: 0.085, neckDrop: 0.02, sleeve: 'cap', puff: true, skirt: 'stone', shorts: true, hem: 0.62, flare: 0.12, pleat: 0.012, arms: 'front', bag: 1, hair: 'bob', shoe: 'sandal', on: 1 },
         // a woman going home with the shopping in her arms: leeks over her shoulder
@@ -761,6 +863,14 @@ const Mob = (() => {
         schoolboy: { build: 'boy', legs: 'trousers', trousers: 'gakuran', wear: 'jacket', top: 'gakuran', sleeve: 'long', arms: 'swing', hair: 'short', shoe: 'loafer', shoeCol: 'shoeDark', soleCol: 'shoeDark', taper: 0.92 },
         // a man from the office, his briefcase in his hand
         salaryman: { build: 'man', legs: 'trousers', trousers: 'suit', wear: 'jacket', lapels: true, top: 'suit', sleeve: 'long', arms: ['swing', 'carry'], case: true, hair: 'short', shoe: 'loafer', shoeCol: 'shoeDark', soleCol: 'shoeDark', taper: 0.9 },
+    };
+    // What the two at the wagon do when the avenue lights up, as the options of its three
+    // drawings (k: 0, a half, 1). He reads, his face to the books (we see it in profile, the
+    // lids low), and lifts it to the lamps, his eyes shut on the way. She has her back to us
+    // and turns to the neon behind her: her head first, her eyes shut, then her chest.
+    const ACT = {
+        boy: (k) => ({ up: k, turn: -0.25 - 0.35 * k, blink: k >= 1 ? 0 : k > 0 ? 1 : 0.55 }),
+        girl: (k) => (k ? { torso: 0.3 + 0.4 * k, turn: 0.95 + 0.4 * k, up: 0.6 * k, blink: k < 1 ? 1 : 0 } : {}),
     };
     // ------------------------------------------------------------------ the cat
     // A tabby sitting on the paving, its back to us. Its body is a pear standing on the
@@ -835,5 +945,5 @@ const Mob = (() => {
         person(g, cam, x, z, L, { ...(typeof who === 'string' ? CAST[who] : who), ...o });
     }
 
-    return { draw, cat, sheetCam, CAST, C, BUILD, walk };
+    return { draw, cat, sheetCam, CAST, ACT, C, BUILD, walk };
 })();

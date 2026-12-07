@@ -853,3 +853,86 @@ collar, and compared at a head size measured on both; a walk is written from the
 and judged on the twelve drawings of a second, where everything above the feet must
 change; a still that passed says nothing about a move: cut each mover out of the shot one
 cell per drawing.
+
+## Round 9 (user) · a head that turns shows a face: one drawing per view
+
+The user watched round 8's shot and sheet, on the couple at the wagon of books:
+
+> «Quite a lot better overall. The man's face, and now the woman's too, are just as bad:
+> can't you see that there is no face, and that the neck is odd? He looks hunchbacked, and
+> neither he nor she has any features or eyes.»
+
+**What was wrong**
+
+- *No face.* Round 8 traced ONE turned head (the reference's boy, three quarters from
+  behind: a cheek, an ear, no eye) and used it for every turn of the head between 17° and
+  126°. So when the girl turned to the neon, and when the boy lifted his head to the
+  lamps, the drawing that came up was still the one with no face on it: a skin shape with
+  a hair cap. The round-7 rule «nobody near shows a face, by staging» had become «nobody
+  near HAS a face», on the two figures the shot asks the viewer to watch.
+- *The hump.* The boy had a `stoop` of 0.24: his torso leaned forward from the hips while
+  the camera looks at him from behind, so the shirt's back was seen as a dome above the
+  belt with the head hanging in front of it. The neck's anchor was not the cause: measured
+  again on the reference under a 10 px grid, its collar is where the code puts it.
+- *The neck.* Lifting the face turned the whole drawing about the collar, the pivot of a
+  bow: the head swung back like a lid and the neck leaned with it.
+- *The girl's shoulders.* Under her wide neckline the skin of the shoulders was painted
+  past the blouse's outline with no line of its own.
+
+**What changed** (`cast/mob.js`, `segments/open.js`, `dev/mob/scene.js`)
+
+- *A drawing per view.* The head's view is chosen by the head's own yaw: the back (under
+  29°), the lost profile (the traced `L34`, to 64°), the profile (new, `SIDE`, to 126°)
+  and the front. The profile is a whole drawing in the same units and on the same collar
+  anchor as the traced one: forehead, the brow's ridge, a nose of one small point, lips,
+  chin, the jaw up to the ear, the ear with its two inner lines, the nape and the throat;
+  two hair shapes for it (the boy's thick hair with a fringe in three pointed strands and
+  a sideburn; the girl's bob, with its fringe, the lock in front of the ear and a hem in
+  points).
+- *Eyes.* `eyeOf()`: the white, an iris with its dark top and a pupil, one light, a thick
+  upper lash that tapers, the lower lid, a brow, and for a girl two flicks at the outer
+  corner; shut, it is the lash alone, curved down. In a profile the eye is a wedge with
+  the iris against its front edge: the first version (a round eye with the iris in its
+  middle) read as a front eye pasted on the side of a head. Under 48 px of head the iris
+  is one dark shape with its light, so the eye still reads at the shot's size.
+- *Two pivots.* A forward bow is the neck's (the drawing turns on the collar, as the
+  reference was traced); lifting the face is the head's, on the top of the neck (`pivot`
+  in each drawing), with a quarter of it given to the neck. The neck's top goes with the
+  head, its foot stays in the collar.
+- *The boy upright.* No stoop; he stands more side-on to the wagon (heading −60°, the
+  reference's) and bows only his head. His shirt's back is a back again.
+- *The girl's shoulders.* The skin stays inside the neckline and the neck's two lines go
+  on down the slope of the shoulders. `stand()` takes a `torso` turn: the chest turns on
+  planted feet and the hips follow a third of the way.
+- *The acting, written once* (`Mob.ACT`, used by the shot and by the sheet): the boy reads
+  in profile with his lids low, shuts his eyes on the drawing he starts to lift his head
+  and looks up at the lamps with them open; the girl has her back to us, turns her head to
+  the neon with her eyes shut, then her chest, and looks at it in profile. Nobody in the
+  shot is a faceless head on any drawing.
+
+**Hands (skill hands).** Nothing changed: no near figure shows a hand, by staging.
+
+**Looked at:** the model sheet's five pages at 2880 (`dev/mob/sheet.jpg`; page 4 is the
+couple's three drawings each, page 5 their two faces large), in full-size crops, over
+three versions of the eye; the couple at the shot's size on the sheet under both lights;
+ten drawings of the shot at 1920 with the couple cut out at three times their size (the
+reading pose at dusk, the girl's turn drawing by drawing, the boy's lift, the last pose);
+the gap script again with the boy's new heading (smallest gap between two outlines 5 px,
+as before).
+
+**Open.** There is no frame of a head in profile among the user's references: this
+profile is built on the film's own heads (`cast/riku.js`, `cast/akane.js`), not traced,
+and a frame of the genre in profile would let it be measured like the rest. There is no
+three-quarter view from the FRONT yet: a head between the profile and the front uses one
+or the other. The lost profile (round 8's tracing) is now used only between 29° and 64°,
+and has no eye, as on the reference. The girl's turn is three drawings of different
+construction (back, profile shut, profile open). The figures stay at a crowd's level of
+detail next to the two protagonists.
+
+**Lessons** (→ `style-cel-anime`): a head has a drawing per view, chosen by its own yaw,
+and each drawing a figure can reach in a shot is looked at large before the shot is
+rendered: one drawing stretched over every turn gives a head with no face; whoever reacts
+in a shot shows a face while they do it (staging may hide a face only on figures that do
+nothing); an eye in profile is a wedge with the iris against its front; a bow turns on
+the collar and a lifted face on the top of the neck; a lean on a body seen from behind
+reads as a hump, so bow the head and keep the back straight.

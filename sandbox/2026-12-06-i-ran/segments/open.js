@@ -282,7 +282,7 @@
         ['schoolboy', 1.95, 38, -1.35, 1.32, { swing: 0.4, bounce: 1.15 }],
         ['student', -0.15, 14.6, 1.0, 1.06, { bounce: 1.1, sway: 0.036 }],
         ['girl', -1.1, 10.95, 0, 1, { psi: -0.45 }],
-        ['boy', -1.6, 10.3, 0, 1, { psi: -0.8 }],
+        ['boy', -1.6, 10.3, 0, 1, { psi: -1.05 }],
         ['shopper', 1.15, 9.4, 1.05, 1.2, { bounce: 0.9, sway: 0.04 }],
     ];
     // the shot's camera, as the figures want it: (x, y, z) in the set's metres → [X, Y, units to the metre]
@@ -311,8 +311,8 @@
             for (const [who, x, z, v, stride, o] of PEOPLE.map(([who, x, z0, v, stride, o]) => [who, x, z0 + v * td, v, stride, o]).sort((a, b) => b[2] - a[2])) {
                 const q = { shade: x < -0.4 ? 1 : -1, ...o };                                   // its second tone on the side away from the nearer shop fronts
                 if (v) Object.assign(q, { psi: v < 0 ? Math.PI : 0, ph: (Math.abs(v) * td) / stride + x, stride });
-                if (who === 'boy') q.up = after(lampAt(bayOf(z)) + 2 / 12);                      // he looks up from the books when the lamps come on over him
-                if (who === 'girl') q.look = 1.6 * after(NEON + 3 / 12);                         // she turns her head to the neon
+                if (who === 'boy') Object.assign(q, Mob.ACT.boy(after(lampAt(bayOf(z)) + 2 / 12)));      // he looks up from the books when the lamps come on over him
+                if (who === 'girl') Object.assign(q, Mob.ACT.girl(after(NEON + 3 / 12)));                // she turns to the neon
                 Mob.draw(g, camDown, who, x, z, lightAt(x, z), q);
             }
             // a cat on the paving, watching: its tail's tip goes; an ear turns to the first sign's

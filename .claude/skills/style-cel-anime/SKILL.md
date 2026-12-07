@@ -341,11 +341,13 @@ showing anything:
   crowd has another tonality than the set. A thing that sits (a cat) is rings standing on
   the floor: its lowest ring's near half is the line it meets the floor with, so it cannot
   levitate.
-- 2026-12-07 · i-ran round 7 · Faces in a crowd: nobody near shows one (backs to the
-  camera, by staging); a walker coming at the camera with dots for a face is «scary». Far
-  ones get the genre's crowd face (two dark eyes low in a round face, a brow, a tick, a
-  small line) and are checked at their on-screen size. The same staging hides hands
-  (pockets, arms in front with what is carried); far swinging arms end in a mitt.
+- 2026-12-07 · i-ran round 7 (revised in round 9) · Faces in a crowd: a walker coming at
+  the camera with dots for a face is «scary». Staging may hide the face only of a figure
+  that does nothing but pass (its back to the camera); whoever REACTS in the shot shows a
+  face while they do it (see round 9). Far ones get the genre's crowd face (two dark eyes
+  low in a round face, a brow, a tick, a small line) and are checked at their on-screen
+  size. The same staging hides hands (pockets, arms in front with what is carried); far
+  swinging arms end in a mitt.
 - 2026-12-07 · i-ran round 7 · Looking down a street, two figures on one ray from the
   vanishing point cover each other for the whole shot, however far apart they stand: give
   each figure a ray of its own (the screen interval `s·(x ± half width)` about the
@@ -393,3 +395,34 @@ showing anything:
   their own weight. Judge it on a strip of the twelve drawings of one second, from behind
   and from the front, where EVERYTHING above the feet must change from drawing to
   drawing, then cut each walker out of the shot one cell per drawing.
+- 2026-12-07 · i-ran round 9 · «Can't you see that there is no face? Neither he nor she
+  has any features or eyes»: one turned head (the reference's lost profile: a cheek, an
+  ear, no eye) had been used for every turn from 17° to 126°, so the two figures the shot
+  asks us to watch turned and lifted a head with nothing on it. A head has ONE DRAWING
+  PER VIEW, chosen by the head's own yaw (`headOf()` in `sandbox/2026-12-06-i-ran/cast/
+  mob.js`: back under 29°, lost profile to 64°, profile to 126°, front), all in the same
+  units on the same collar anchor. List the views every figure reaches during the shot
+  (its heading, plus its turn, at each key of its acting) and look at each of those
+  drawings large on the model sheet before rendering the shot: a view with no drawing of
+  its own is a faceless head waiting for its frame.
+- 2026-12-07 · i-ran round 9 · A profile (`SIDE`, built on the film's own heads because no
+  reference shows one): forehead, a brow ridge, a nose of one small point, lips, chin, the
+  jaw running up to an ear with two inner lines, nape and throat; the hair is its own
+  shape for this view (a fringe in pointed strands past the forehead, a sideburn or a
+  lock in front of the ear). The eye in profile is a WEDGE open to the front with the
+  iris against its front edge, under a thick tapered lash and a brow; a round eye with
+  its iris in the middle is a front eye pasted on the side of a head. Under ~48 px of
+  head the iris is one dark shape with its light (`eyeOf()`); shut, the eye is the lash
+  alone, curved down, and a blink is the drawing that covers a fast head turn.
+- 2026-12-07 · i-ran round 9 · «The neck is odd, he looks hunchbacked»: two causes. A head
+  has two pivots: a forward bow is the neck's (the head's drawing turns about the
+  collar), lifting the face is the head's (about the top of the neck, a quarter of it
+  given to the neck); lifting about the collar swings the skull back like a lid. And a
+  torso that leans forward (`stoop`) on a figure seen from behind shows its back as a
+  dome with the head hanging in front: someone who reads at a stall stands straight and
+  bows the head. Bare shoulders under a wide neckline stay inside the garment's outline,
+  and the neck's two lines continue down their slope.
+- 2026-12-07 · i-ran round 9 · A reaction is written once, as a function of its progress
+  (`Mob.ACT.boy(k)`, `.girl(k)`: turn, lift, lids), and both the shot and the model sheet
+  call it: the sheet then shows exactly the drawings the shot will hold (start, the one
+  in between, end), not poses made up for the sheet.

@@ -6,10 +6,11 @@
 //             from behind and a schoolboy from the front (every other drawing), a man from the front
 //   t = 0.55  the figures at the sizes the shot shows them, at dusk (left) and under the
 //             lamps; the cat looking ahead, turning up, up, from each side
-//   t = 0.8   the heads that turn: the boy bowed over the books and lifting his head, the
-//             girl turning to the sign
+//   t = 0.8   the two at the wagon in the shot's three drawings: he reads, shuts his eyes and
+//             lifts his face to the lamps; she turns to the neon behind her
+//   t = 0.95  their two faces, large
 //
-//   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/mob/scene.js --at 0,0.3,0.55,0.8 --size 2880
+//   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/mob/scene.js --at 0,0.3,0.55,0.8,0.95 --size 2880
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     Motion.scene({
@@ -21,8 +22,10 @@
             g.fillStyle = pc('#ead9cf');
             g.fillRect(0, 0, 1440, 1080);
             const at = (X, Y, S) => Mob.sheetCam(X, Y, S, 9);
+            // what the two at the wagon do in the shot, in its three drawings
+            const BOY = Mob.ACT.boy, GIRL = Mob.ACT.girl;
             if (t < 0.2) {
-                Mob.draw(g, at(150, 560, 310), 'boy', 0, 0, 1, { psi: -0.75 });
+                Mob.draw(g, at(150, 560, 310), 'boy', 0, 0, 1, { psi: -1.05, ...BOY(0) });
                 Mob.draw(g, at(420, 560, 310), 'girl', 0, 0, 1);
                 Mob.draw(g, at(690, 560, 310), 'shopper', 0, 0, 1, { ph: 0.05 });
                 Mob.draw(g, at(960, 560, 310), 'clerk', 0, 0, 1, { ph: 0.56 });
@@ -30,8 +33,8 @@
                 Mob.draw(g, at(150, 1050, 262), 'granny', 0, 0, 1, { ph: 0.1 });
                 Mob.draw(g, at(400, 1050, 262), 'schoolboy', 0, 0, 1, { psi: Math.PI, ph: 0.05 });
                 Mob.draw(g, at(670, 1050, 262), 'salaryman', 0, 0, 1, { psi: Math.PI, ph: 0.3 });
-                Mob.draw(g, at(930, 1050, 262), 'boy', 0, 0, 1, { psi: -0.75, up: 1 });
-                Mob.draw(g, at(1150, 1050, 262), 'girl', 0, 0, 1, { psi: -0.45, look: 1.6 });
+                Mob.draw(g, at(930, 1050, 262), 'boy', 0, 0, 1, { psi: -1.05, ...BOY(1) });
+                Mob.draw(g, at(1150, 1050, 262), 'girl', 0, 0, 1, { psi: -0.45, ...GIRL(1) });
                 Mob.cat(g, at(1330, 1050, 262), 0, 0, 1, { psi: 0.25, tail: 0.4 });
                 return;
             }
@@ -44,17 +47,22 @@
                 }
                 return;
             }
+            if (t >= 0.9) {     // the two faces, large
+                Mob.draw(g, at(330, 2020, 1040), 'boy', 0, 0, 1, { psi: -1.05, ...BOY(1) });
+                Mob.draw(g, at(1010, 1840, 1040), 'girl', 0, 0, 1, { psi: -0.45, ...GIRL(1) });
+                return;
+            }
             if (t >= 0.7) {
-                [0, 0.5, 1].forEach((up, i) => Mob.draw(g, at(130 + i * 235, 1030, 520), 'boy', 0, 0, 1, { psi: -0.8, up }));
-                [0, 0.5, 1].forEach((k, i) => Mob.draw(g, at(850 + i * 235, 1030, 520), 'girl', 0, 0, 1, { psi: -0.45, look: 1.6 * k }));
+                [0, 0.5, 1].forEach((k, i) => Mob.draw(g, at(130 + i * 235, 1030, 520), 'boy', 0, 0, 1, { psi: -1.05, ...BOY(k) }));
+                [0, 0.5, 1].forEach((k, i) => Mob.draw(g, at(850 + i * 235, 1030, 520), 'girl', 0, 0, 1, { psi: -0.45, ...GIRL(k) }));
                 return;
             }
             for (const [j, e] of [[0, 0], [1, 1]]) {
                 g.fillStyle = e ? pc('#ead9cf') : pc('#a69bc6');
                 g.fillRect(j * 720, 0, 720, 330);
                 const x0 = j * 720;
-                Mob.draw(g, at(x0 + 60, 300, 128), 'boy', 0, 0, e, { psi: -0.75 });
-                Mob.draw(g, at(x0 + 135, 300, 128), 'girl', 0, 0, e);
+                Mob.draw(g, at(x0 + 60, 300, 128), 'boy', 0, 0, e, { psi: -1.05, ...BOY(e) });
+                Mob.draw(g, at(x0 + 135, 300, 128), 'girl', 0, 0, e, { psi: -0.45, ...GIRL(e) });
                 Mob.draw(g, at(x0 + 240, 300, 120), 'shopper', 0, 0, e, { ph: 0.1 + j * 0.25 });
                 Mob.draw(g, at(x0 + 340, 300, 85), 'clerk', 0, 0, e, { ph: 0.4 + j * 0.25 });
                 Mob.draw(g, at(x0 + 420, 300, 70), 'student', 0, 0, e, { ph: 0.7 + j * 0.25 });
