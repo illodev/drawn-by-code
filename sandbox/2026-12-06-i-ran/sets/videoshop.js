@@ -61,7 +61,9 @@ const VideoShop = (() => {
         // the counter's laminate: a wood-grain board darker than skin, so hands read on it by value
         // (under the print a light laminate, skin, the bag and the wall all land on one tan)
         board: '#bd9068', boardLight: '#c99e76', boardGrain: '#93694c',
-        recess: '#6b5446', recessDeep: '#45362f',
+        // the darks reach the print's black, as the genre's backgrounds do inside shelves and
+        // under boards (on the reference the hollow under a shelf lands at L* 20–25)
+        recess: '#3b322e', recessDeep: '#161415', black: '#2a2628', maroon: '#6e3035', bottle: '#34503f',
         alu: '#d0d3cf', aluLight: '#eceee9', aluShade: '#a0a59f', aluDark: '#727871',
         paper: '#f6efdf', cream: '#efe2c4', white: '#f4eee0', ink: '#3a3236', navy: '#3e4a70', violet: '#667c9a', lilac: '#b1bbca', plum: '#77585f',
         pink: '#dfa6ae', rose: '#cf7a86', red: '#c4544c', peach: '#efc6a2', yellow: '#ecd078', mustard: '#cfa850',
@@ -369,11 +371,12 @@ const VideoShop = (() => {
     const NAMES = { sf: 'SF', action: 'アクション', drama: 'ドラマ', comedy: 'コメディ', horror: 'ホラー', anime: 'アニメ' };
     const SHELF_GENRE = [['anime', 'anime', 'anime', 'sf', 'sf', 'sf', 'sf'], ['comedy', 'comedy', 'drama', 'drama', 'action', 'action', 'action'], ['comedy', 'horror', 'horror', 'horror', 'horror', 'drama', 'drama']];
     const HEADS = ['SF ・ アニメ', 'アクション ・ ドラマ', 'ホラー ・ コメディ'];
-    const LIGHT = ['cream', 'white', 'pink', 'lilac', 'sky', 'mint', 'yellow', 'peach', 'mustard', 'cream', 'white'], DARK = ['rose', 'violet', 'navy', 'blue', 'teal', 'plum', 'red', 'brown'];
+    const LIGHT = ['cream', 'white', 'pink', 'lilac', 'sky', 'mint', 'yellow', 'peach', 'mustard', 'cream', 'white'], DARK = ['rose', 'violet', 'navy', 'blue', 'teal', 'plum', 'red', 'brown', 'black', 'black', 'black', 'maroon', 'bottle'];
     const MARKS = ['star', 'moon', 'wave', 'tri', 'gull', 'sun', 'dia'], PICS = ['planet', 'moon', 'hill', 'heart', 'wave'];
     const pickOf = (r, a) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
     function specOf(r, genre, n) {
-        const dark = r() < 0.32, body = pickOf(r, dark ? DARK : LIGHT), layout = Math.floor(r() * 4) % 4;
+        // (half the cases dark: a rental shelf of the time was black boxes with paper sleeves)
+        const dark = r() < 0.5, body = pickOf(r, dark ? DARK : LIGHT), layout = Math.floor(r() * 4) % 4;
         const top = pickOf(r, ['navy', 'rose', 'teal', 'plum', 'violet', 'blue', 'red'].filter((k) => k !== body));
         const warm = body === 'pink' || body === 'peach' || body === 'rose';
         const ink = layout === 1 || !dark ? pickOf(r, ['navy', 'ink', 'plum', 'navy', 'red', 'teal'].filter((k) => k !== body && !(warm && k === 'red'))) : pickOf(r, ['cream', 'paper', 'yellow', 'cream']);
@@ -692,7 +695,7 @@ const VideoShop = (() => {
             row.filter((cs) => !cs.gap && Math.abs(cs.lean) > 1).forEach(draw);
             // the board above keeps the tubes' light off the top of the row
             const stood = row.filter((cs) => !cs.gap), v = F(Math.min(...stood.map((cs) => cs.x0)), Math.max(...stood.map((cs) => cs.x1)), yt - 0.05, yt + 0.008, SH.face);
-            P.veil(g, v, v[0], v[3], T.shade, 0.38, 0);
+            P.veil(g, v, v[0], v[3], T.recessDeep, 0.55, 0);
             hr(g, pt([bx0, yb, SH.face])[0], pt([bx1, yb, SH.face])[0], pt([bx0, yb, SH.face])[1] - 0.5, T.shade, Math.max(0.8, px(0.002)), { alpha: 0.35, dry: 0, over: 0 });
             row.forEach((cs) => { if (cs.gap && cs.tag) tag((cs.x0 + cs.x1) / 2, i < SH.boards.length - 1 ? SH.boards[i + 1] - SH.bt : SH.head[0]); });
         }));
@@ -1825,21 +1828,21 @@ const VideoShop = (() => {
     function back(g, env, view, t = 0, o = {}) {
         if (view === 'wall') {
             const u = o.pass == null || o.pass <= 0 || o.pass >= 1 ? null : o.pass;
-            Motion.sprite('videoshop/far', OUT, env.k, paintFar).draw(g);
+            Motion.sprite('videoshop/far', OUT, env.k, (gg) => { paintFar(gg); P.gouache(gg, 3); }).draw(g);
             if (u !== null) light(g, t, u);
-            Motion.sprite('videoshop/lot', OUT, env.k, paintLot).draw(g);
-            Motion.sprite('videoshop/wall', FULL, env.k, paintWall).draw(g);
+            Motion.sprite('videoshop/lot', OUT, env.k, (gg) => { paintLot(gg); P.gouache(gg, 3); }).draw(g);
+            Motion.sprite('videoshop/wall', FULL, env.k, (gg) => { paintWall(gg); P.gouache(gg, 3); }).draw(g);
             if (u !== null) spill(g, t, u);
             if (o.snow ?? (u !== null && u >= 0.53 && u < 0.6)) snow(g, t);
         } else if (view === 'counter') {
             const c = cam('counter');
-            Motion.sprite('videoshop/counter-far', FULL, env.k, paintCounterFar).draw(g);
+            Motion.sprite('videoshop/counter-far', FULL, env.k, (gg) => { paintCounterFar(gg); P.gouache(gg, 3); }).draw(g);
             if (o.mid) o.mid(g, c);
-            Motion.sprite('videoshop/counter-top', FULL, env.k, paintCounterTop).draw(g);
+            Motion.sprite('videoshop/counter-top', FULL, env.k, (gg) => { paintCounterTop(gg); P.gouache(gg, 2); }).draw(g);
             if (o.card !== false) card(g, c, !!o.stamped, o.card ?? CARD);
             if (o.rest !== false) { stamp(g, c, REST.stamp); tapes(g, env, c, REST.tapes); }
         } else {
-            Motion.sprite('videoshop/spines', FULL, env.k, paintSpines).draw(g);
+            Motion.sprite('videoshop/spines', FULL, env.k, (gg) => { paintSpines(gg); P.gouache(gg, 2); }).draw(g);
             pick(g, env, clamp(o.pick ? o.pick.k ?? 0 : 0));
         }
     }

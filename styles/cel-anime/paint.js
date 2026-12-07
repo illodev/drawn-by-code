@@ -496,6 +496,58 @@ const CelPaint = (() => {
         g.drawImage(t, 0, 0);
         g.restore();
     }
+    /**
+     * Gouache: what a background painter's brush does to small detail, measured against the
+     * genre's painted backgrounds (a shelf of goods is dabs of their colours with a lighter
+     * stroke for a label, not legible print). An edge-keeping smoothing of everything painted
+     * so far on g's canvas, a weighted Kuwahara filter: each pixel takes the mean of the four
+     * (r+1)² squares that have it at a corner, each weighted by how flat it is
+     * (1 / (variance + eps)^q). An edge between two flat areas stays sharp; lettering,
+     * hatching and pin-sized marks turn into dabs of their own colour. r is in logical units
+     * (the canvas's scale makes it pixels): 3 at 1440 for a wide set, 2 for a close one.
+     * For a cached painting only (it reads back the whole canvas), and never for the cels:
+     * the characters keep their crisp line, as cels on a painted background did.
+     */
+    function gouache(g, r = 3, o = {}) {
+        const c = g.canvas, w = c.width, h = c.height, m = g.getTransform(), R = Math.max(1, Math.round(r * Math.hypot(m.a, m.b))), k = R + 1, kk = k * k, q = o.q ?? 4, eps = o.eps ?? 1e-4, n = w * h;
+        const d = g.getImageData(0, 0, w, h), px = d.data, ch = Array.from({ length: 6 }, () => new Float32Array(n)), tmp = new Float32Array(n);
+        // premultiplied colour, alpha, luma and its square
+        for (let i = 0, p = 0; i < n; i++, p += 4) {
+            const a = px[p + 3] / 255, r_ = (px[p] / 255) * a, g_ = (px[p + 1] / 255) * a, b_ = (px[p + 2] / 255) * a, L = 0.299 * r_ + 0.587 * g_ + 0.114 * b_;
+            ch[0][i] = r_; ch[1][i] = g_; ch[2][i] = b_; ch[3][i] = a; ch[4][i] = L; ch[5][i] = L * L;
+        }
+        // each channel in place becomes the mean of the k × k square whose top-left corner is the pixel
+        const box = (src) => {
+            for (let y = 0; y < h; y++) {
+                const o0 = y * w;
+                let sum = 0;
+                for (let x = 0; x < k; x++) sum += src[o0 + Math.min(w - 1, x)];
+                for (let x = 0; x < w; x++) { tmp[o0 + x] = sum; sum += src[o0 + Math.min(w - 1, x + k)] - src[o0 + x]; }
+            }
+            for (let x = 0; x < w; x++) {
+                let sum = 0;
+                for (let y = 0; y < k; y++) sum += tmp[Math.min(h - 1, y) * w + x];
+                for (let y = 0; y < h; y++) { src[y * w + x] = sum / kk; sum += tmp[Math.min(h - 1, y + k) * w + x] - tmp[y * w + x]; }
+            }
+        };
+        ch.forEach(box);
+        const [cr, cg, cb, ca, cl, cl2] = ch;
+        for (let y = 0; y < h; y++) {
+            const ys = [Math.max(0, y - R) * w, y * w];
+            for (let x = 0; x < w; x++) {
+                const xs0 = Math.max(0, x - R);
+                let sw = 0, sr = 0, sg = 0, sb = 0, sa = 0;
+                for (let yi = 0; yi < 2; yi++) for (let xi = 0; xi < 2; xi++) {
+                    const j = ys[yi] + (xi ? x : xs0), v = Math.max(0, cl2[j] - cl[j] * cl[j]), wt = 1 / (v + eps) ** q;
+                    sw += wt; sr += cr[j] * wt; sg += cg[j] * wt; sb += cb[j] * wt; sa += ca[j] * wt;
+                }
+                const p = (y * w + x) * 4, a = sa / sw;
+                if (a <= 0.0005) { px[p + 3] = 0; continue; }
+                px[p] = Math.round((255 * sr) / sw / a); px[p + 1] = Math.round((255 * sg) / sw / a); px[p + 2] = Math.round((255 * sb) / sw / a); px[p + 3] = Math.round(255 * a);
+            }
+        }
+        g.putImageData(d, 0, 0);
+    }
     // A cast shadow with a soft edge.
     const shadow = (g, pts, col, alpha = 0.3, blur = 6, o = {}) => soft(g, blur, (gg) => {
         path(gg, pts);
@@ -1326,7 +1378,7 @@ const CelPaint = (() => {
         // brush
         area, grade, stepGrad, veil, streaks, blotch, rule, lip, stroke, dab,
         // light
-        soft, shadow, glow, tube, mottle,
+        soft, shadow, glow, tube, mottle, gouache,
         // lettering and small objects
         letter, hasGlyph, item,
     };

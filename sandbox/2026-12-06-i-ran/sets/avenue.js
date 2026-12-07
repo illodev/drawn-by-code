@@ -54,7 +54,8 @@ const Avenue = (() => {
     // fibreglass, shades the paint darker and warm-neutral, never lavender: see videoshop.js)
     const T = {
         walls: ['#eedbc8', '#e6cfb0', '#d3d6c8', '#e0d2c6', '#efe0cc', '#cfc4b8', '#e5c3ac', '#c4a08e', '#a9bfb4'].map(pc),
-        tile: pc('#e8d6c6'), tile2: pc('#d4b8a8'), band: pc('#b98a78'), joint: pc('#a8968c'),
+        // paving: the avenue's floor, worn tile a step darker than the shops, as the genre's floors are (the reference's sits at L* 40)
+        tile: pc('#e8d6c6'), tile2: pc('#d4b8a8'), paving: pc('#a2958a'), paving2: pc('#918376'), band: pc('#b98a78'), joint: pc('#a8968c'),
         steel: pc('#b8cfc2'), steelDark: pc('#7a9490'), rust: pc('#a8735e'),
         panel: pc('#c9cfc4'), panelOld: pc('#cfc8bc'), panelNew: pc('#dde0d6'),
         glass: pc('#a3aeb3'), frame: pc('#e9e2d8'), ink: pc('#4a4248'), deep: pc('#3d3a44'),
@@ -385,7 +386,7 @@ const Avenue = (() => {
         const { g, c, S } = E, zn = 3.4, f = (x, z) => c.pt([x, 0, z]);
         const quad = (x0, x1, z0, z1) => [f(x0, z0), f(x1, z0), f(x1, z1), f(x0, z1)];
         const fl = (col, z, k = 0.3) => S.light(col, z, k, 0);
-        grade(g, quad(-HALF - 0.4, HALF + 0.4, zn, END), f(0, zn), f(0, END), [4, 5.4, 8, 14, 34].map((z, i) => fl(T.tile, z, 0.2 + 0.1 * i)), { seed: 'av/floor', drift: 0.02 });
+        grade(g, quad(-HALF - 0.4, HALF + 0.4, zn, END), f(0, zn), f(0, END), [4, 5.4, 8, 14, 34].map((z, i) => fl(T.paving, z, 0.2 + 0.1 * i)), { seed: 'av/floor', drift: 0.02 });
         // the bands
         for (const side of [-1, 1]) for (let i = 0; i <= NB; i++) { const z0 = Math.max(zn, ribZ(i) - BAY), z1 = ribZ(i); if (z1 > zn) poly(g, quad(side * 2.4, side * 3.0, z0, z1), fl(T.band, (z0 + z1) / 2, 0.2), 0.8); }
         for (let i = 1; i <= NB; i++) poly(g, quad(-3.0, 3.0, ribZ(i) - 0.3, ribZ(i) + 0.3), fl(T.band, ribZ(i), 0.2), 0.7);
@@ -394,7 +395,7 @@ const Avenue = (() => {
         for (let z = 3.6; z < 30; z += 0.6) for (let x = -2.4; x < 2.39; x += 0.6) {
             const odd = (Math.round(z / 0.6) + Math.round((x + 2.4) / 0.6)) % 2, zz = z + 0.3, roll = r();
             if (Math.abs(((zz - Z0) / BAY + 0.5) % 1 - 0.5) * BAY < 0.3) continue;
-            if (!odd) poly(g, quad(x, x + 0.6, z, z + 0.6), fl(T.tile2, zz, 0.3), 0.55 * (1 - smooth(18, 30, z)));
+            if (!odd) poly(g, quad(x, x + 0.6, z, z + 0.6), fl(T.paving2, zz, 0.3), 0.55 * (1 - smooth(18, 30, z)));
             if (roll < 0.045 && z < 20) poly(g, quad(x, x + 0.6, z, z + 0.6), fl(roll < 0.02 ? T.cream : T.joint, zz, 0.3), 0.3);
         }
         // the joints
@@ -426,7 +427,7 @@ const Avenue = (() => {
         // a trench the gas board cut across and made good in cement, its edges tarred
         {
             const z0 = 10.25, z1 = 10.8, tq = quad(-3.0, 0.62, z0, z1);
-            area(g, tq, fl(mix(T.shutter, T.tile, 0.35), 10.5, 0.15), { seed: 'av/trench', alpha: 0.82, wob: 0.8, drift: 0.02, streak: 0.4 });
+            area(g, tq, fl(mix(T.shutter, T.paving, 0.35), 10.5, 0.15), { seed: 'av/trench', alpha: 0.82, wob: 0.8, drift: 0.02, streak: 0.4 });
             for (const z of [z0, z1]) rule(g, f(-3.0, z), f(0.62, z), fl(T.tar, z, -0.3), 1.6, { alpha: 0.55, dry: 0.3, wob: 0.6, seed: z });
             rule(g, f(0.62, z0), f(0.62, z1), fl(T.tar, z0, -0.3), 1.6, { alpha: 0.55, dry: 0.3 });
         }
@@ -1618,7 +1619,7 @@ const Avenue = (() => {
             // the wet: darker, and shining back the shop's tubes
             E.put(1e3, () => {
                 const pts = [A(0.7, 0.002, 0.2), A(4.1, 0.002, 0.2), A(4.3, 0.002, 1.75), A(2.6, 0.002, 2.0), A(0.5, 0.002, 1.7)].map(E.pt), pm = A(2.4, 0, 1.4);
-                area(g, pts, E.L(mix(T.tile, T.navy, 0.35), pm, -0.3), { seed: 'av/wet', alpha: 0.55, wob: 1.2, flat: true });
+                area(g, pts, E.L(mix(T.paving, T.navy, 0.35), pm, -0.3), { seed: 'av/wet', alpha: 0.55, wob: 1.2, flat: true });
                 within(g, pts, () => { for (const a of [1.2, 2.0, 2.9, 3.6]) { const p = E.pt(A(a, 0, 1.5)); P.glow(g, p[0], p[1], 9, 5, T.inside, 0.5, 'screen'); } });
             });
             // a fish crate turned over at the corner of the stall
@@ -1942,7 +1943,8 @@ const Avenue = (() => {
      */
     function back(g, env, view, t = 0, o = {}) {
         const c = cam(view), box = { x: 0, y: 0, w: W, h: H };
-        const sp = (L) => Motion.sprite('avenue/' + view + '/' + L, box, env.k, (gg) => paintView(gg, view, L));
+        // (both paintings go through the same gouache, so a unit laid from one over the other matches)
+        const sp = (L) => Motion.sprite('avenue/' + view + '/' + L, box, env.k, (gg) => { paintView(gg, view, L); P.gouache(gg, 3); });
         const A = sp(0), B = sp(1);
         const sOn = o.lit ? () => 1 : o.sign ?? (() => 0), lOn = o.lit ? () => 1 : o.lamp ?? (() => 0);
         const bays = Array.from({ length: NB + 1 }, (_, i) => lOn(i)), eve = bays.reduce((a, b) => a + b, 0) / bays.length, all = bays.every((v) => v >= 1);
@@ -2028,7 +2030,7 @@ const Avenue = (() => {
     }
     /** The view's units, the farthest first (the dusk painting is made if it has not been yet). */
     function units(env, view) {
-        Motion.sprite('avenue/' + view + '/0', { x: 0, y: 0, w: W, h: H }, env.k, (gg) => paintView(gg, view, 0));
+        Motion.sprite('avenue/' + view + '/0', { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintView(gg, view, 0); P.gouache(gg, 3); });
         return cam(view).units;
     }
     /** Where a point of the avenue is on screen: → { x, y, s (logical units a metre), depth }. */

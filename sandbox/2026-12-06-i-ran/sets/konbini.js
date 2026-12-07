@@ -197,7 +197,7 @@ const Konbini = (() => {
         chiizu: line('bag', 'チーズ', 0.165, 0.235, 0.07, '#e3c56a', '#fbf3d8', '#b8402c', 2, 3),
         nori: line('bag', 'ノリ', 0.15, 0.22, 0.06, '#35566f', '#ece2c6', '#c9a13c', 0, 4),
         senbei: line('bag', 'センベイ', 0.18, 0.24, 0.07, '#a8906a', '#d6c9aa', '#7a3b2c', 0, 2),
-        arare: line('bag', 'アラレ', 0.16, 0.22, 0.07, '#7b8a8c', '#cdd1c2', '#5a3f52', 1, 2),
+        arare: line('bag', 'アラレ', 0.16, 0.22, 0.07, '#7b8a8c', '#cdd1c2', '#574246', 1, 2),
         mame: line('bag', 'マメ', 0.17, 0.235, 0.07, '#8a7a55', '#d3c69f', '#4f5d3a', 2, 3),
         karinto: line('bag', 'カリント', 0.16, 0.23, 0.07, '#6f4a34', '#e9d9b0', '#c9a13c', 1, 2),
         wasabi: line('bag', 'ワサビ', 0.155, 0.225, 0.065, '#6f9a5a', '#f1ead0', '#3a5a3a', 2, 3),
@@ -232,14 +232,14 @@ const Konbini = (() => {
         // big things on the bottom deck
         poppu: line('bag', 'ポップ', 0.24, 0.3, 0.1, '#e7dcc0', '#c9402e', '#3f6f9f', 1, 2),
         fureeku: line('box', 'フレーク', 0.2, 0.27, 0.07, '#e09a36', '#f6ecd0', '#2f5f8c', 4, 3),
-        okaki: line('bag', 'オカキ', 0.22, 0.28, 0.09, '#7a5a8a', '#eadfc8', '#d9a43a', 0, 2),
+        okaki: line('bag', 'オカキ', 0.22, 0.28, 0.09, '#855b64', '#eadfc8', '#d9a43a', 0, 2),
         setto: line('box', 'セット', 0.26, 0.2, 0.12, '#c9c2a8', '#b03a2e', '#f4eedc', 1),
         // the fridges
         koohii: line('can', 'コーヒー', 0.053, 0.104, 0.053, '#6a4a32', '#e9dcc0', '#b8402c', 0),
         kafeore: line('can', 'カフェ', 0.053, 0.104, 0.053, '#c9b08a', '#6a4a32', '#f1e6cc', 2),
         sooda: line('can', 'ソーダ', 0.066, 0.122, 0.066, '#3f7fae', '#f0eee0', '#d24a3a', 1),
         orenji: line('can', 'オレンジ', 0.066, 0.122, 0.066, '#e58a2e', '#f6eed8', '#3f7f4c', 0),
-        gureepu: line('can', 'グレープ', 0.066, 0.122, 0.066, '#6a4a8a', '#eee6d6', '#e3c15a', 0),
+        gureepu: line('can', 'グレープ', 0.066, 0.122, 0.066, '#385b7f', '#eee6d6', '#e3c15a', 0),
         remon: line('can', 'レモン', 0.066, 0.122, 0.066, '#e6d24a', '#fbf7e0', '#3f8a5a', 2),
         ocha: line('can', 'オチャ', 0.066, 0.122, 0.066, '#4f7a4a', '#f0ead0', '#2c3a2a', 2),
         kokoa: line('can', 'ココア', 0.053, 0.104, 0.053, '#8a5a3a', '#f1e2c0', '#5a2f22', 1),
@@ -249,25 +249,25 @@ const Konbini = (() => {
         juusu: line('bottle', 'ユズ', 0.066, 0.2, 0.066, '#e9a03a', '#f4ecd2', '#c9462f', 0, 2, { liquid: '#e9a03a', cap: '#3f7f4c' }),
         miruku: line('carton', 'ミルク', 0.072, 0.2, 0.072, '#eeeade', '#f6f2e4', '#3f7fc0', 0, 2),
         koohiim: line('carton', 'コーヒー', 0.072, 0.2, 0.072, '#c9a57a', '#f2e8cc', '#6a4a32', 1, 2),
-        ichigo: line('carton', 'イチゴ', 0.072, 0.2, 0.072, '#f0b8c0', '#fbf3e6', '#d24a5a', 0, 2),
+        ichigo: line('carton', 'イチゴ', 0.072, 0.2, 0.072, '#e8bbc1', '#fbf3e6', '#d24a5a', 0, 2),
         yooguru: line('cup', 'ヨーグル', 0.07, 0.075, 0.07, '#f1efe6', '#5fa0c8', '#f6f4ea', 1),
         purin: line('cup', 'プリン', 0.075, 0.065, 0.075, '#f0dc9a', '#8a5a2a', '#f8f0d0', 0),
     };
     Object.assign(LINES, {
         // the rack: weekly manga (B5, thick as bricks), fashion monthlies (A4), newspapers
-        jumbo: line('mag', 'ジャンボ', 0.182, 0.257, 0.034, '#d9442f', '#f6e7a6', '#263a78', 0, 0, { hair: '#2b2a3c' }),
+        jumbo: line('mag', 'ジャンボ', 0.182, 0.257, 0.034, '#d9442f', '#f6e7a6', '#1a4063', 0, 0, { hair: '#252c36' }),
         komet: line('mag', 'コメット', 0.182, 0.257, 0.034, '#f0c838', '#fbf3d0', '#c8362c', 1, 1),
         hoshi: line('mag', 'ホシ', 0.182, 0.257, 0.034, '#3f6fb5', '#f4ecc8', '#e2552e', 0, 3),
         robo: line('mag', 'ロボ', 0.182, 0.257, 0.034, '#e9e2cf', '#f6efd8', '#c8362c', 2, 1),
         mirai: line('mag', 'ミライ', 0.182, 0.257, 0.034, '#4f9a7a', '#f6efcf', '#d9442f', 0, 6),
-        yume: line('mag', 'ユメ', 0.182, 0.257, 0.034, '#e79ab0', '#fbf4dc', '#7a4a9a', 2, 7),
+        yume: line('mag', 'ユメ', 0.182, 0.257, 0.034, '#dd9fb0', '#fbf4dc', '#316290', 2, 7),
         moodo: line('mag', 'モード', 0.21, 0.285, 0.013, '#e6d8c6', '#f6f0e0', '#3a3640', 1, 5, { hair: '#3a2a2a', dress: '#b8402c' }),
         shiti: line('mag', 'シティ', 0.21, 0.285, 0.013, '#86a9ba', '#f6f1e0', '#2f4a6a', 0, 6),
         minto: line('mag', 'ミント', 0.21, 0.285, 0.013, '#a9d0b8', '#f8f4e2', '#d9577a', 2, 7),
         ribon: line('mag', 'リボン', 0.21, 0.285, 0.013, '#e9b8c4', '#fbf4e6', '#8a3a5a', 0, 5, { hair: '#6a4a2a', dress: '#4a6a9a' }),
         kaze: line('mag', 'カゼ', 0.21, 0.285, 0.013, '#d9cfa6', '#f6f0dc', '#4f7a5a', 1, 0, { hair: '#2c2a34' }),
         umi: line('mag', 'ウミ', 0.21, 0.285, 0.013, '#3f7fae', '#f4f0de', '#e0b83a', 0, 4),
-        neon: line('mag', 'ネオン', 0.21, 0.285, 0.013, '#3a3648', '#f6e9ee', '#e0527a', 1, 3),
+        neon: line('mag', 'ネオン', 0.21, 0.285, 0.013, '#323943', '#f6e9ee', '#e0527a', 1, 3),
         shinbun: line('news', 'ニュース', 0.2, 0.27, 0.03, '#d9d5c4', '#f1eee2', '#3a3a40'),
         supootsu: line('news', 'スポーツ', 0.2, 0.27, 0.03, '#dcd6c2', '#f1eee2', '#c8362c'),
         // daily goods on the far wall
@@ -932,7 +932,7 @@ const Konbini = (() => {
             for (let k = 0; k <= 10; k++) cr.push([mr.x + (k / 10 - 0.5) * 2 * R, mr.y + (0.12 + 0.34 * (k / 10 - 0.5) ** 2 * 4) * R]);
             for (let k = 10; k >= 0; k--) cr.push([mr.x + (k / 10 - 0.5) * 2 * R, mr.y + (0.5 + 0.2 * (k / 10 - 0.5) ** 2 * 4) * R]);
             P.area(g, cr, '#56605a', { seed: 'mir/sh', flat: true, wob: 0.4, alpha: 0.9 });
-            ['#8f7f72', '#6f8894', '#9a9478', '#7d8a70', '#8a7480', '#9d9a8c'].forEach((col, k) => P.dab(g, mr.x + (k / 5 - 0.5) * 1.25 * R, mr.y + (0.26 + 0.3 * (k / 5 - 0.5) ** 2 * 4) * R, 0.17 * R, 0.11 * R, 0, col, { seed: 'mir/g' + k }));
+            ['#8f7f72', '#6f8894', '#9a9478', '#7d8a70', '#867679', '#9d9a8c'].forEach((col, k) => P.dab(g, mr.x + (k / 5 - 0.5) * 1.25 * R, mr.y + (0.26 + 0.3 * (k / 5 - 0.5) ** 2 * 4) * R, 0.17 * R, 0.11 * R, 0, col, { seed: 'mir/g' + k }));
             P.dab(g, mr.x + 0.1 * R, mr.y + 0.78 * R, 1.1 * R, 0.16 * R, 0, '#c2ccc0', { seed: 'mir/fl', alpha: 0.7 });
             g.restore();
             P.dab(g, mr.x - 0.42 * R, mr.y - 0.52 * R, 0.34 * R, 0.13 * R, -0.7, '#ffffff', { seed: 'mir/hi', alpha: 0.75 });
@@ -1086,7 +1086,7 @@ const Konbini = (() => {
                     const K = (dz, dy) => c.P({ x: xt, y: y - 0.004 + dz * sn + dy * cs, z: zc + dz * cs - dy * sn });
                     const tl = K(tw, 0), tr = K(-tw, 0), bl = K(tw, -0.031), br = K(-tw, -0.031);
                     if (tl.depth < 0.2 || tr.depth < 0.2 || Math.max(tl.x, tr.x) < -20 || Math.min(tl.x, tr.x) > W + 20) continue;
-                    const sale = !it.quiet && it.tagc >= 0.85, tc = it.quiet || it.tagc < 0.6 ? '#f6f3e7' : sale ? '#f0aaa0' : '#f1da6c', hp = bl.y - tl.y, bx = bl.x - tl.x;
+                    const sale = !it.quiet && it.tagc >= 0.85, tc = it.quiet || it.tagc < 0.6 ? '#f6f3e7' : sale ? '#e6aea5' : '#f1da6c', hp = bl.y - tl.y, bx = bl.x - tl.x;
                     P.area(g, [[tl.x, tl.y], [tr.x, tr.y], [br.x, br.y], [bl.x, bl.y]], T.L(tc, [xt, y, zc]), { seed: it.seed + 't', wob: 0.25, flat: true });
                     if (sale && hp > 9) P.area(g, [[tl.x, tl.y], [tr.x, tr.y], [tr.x + (br.x - tr.x) * 0.26, tr.y + (br.y - tr.y) * 0.26], [tl.x + bx * 0.26, tl.y + hp * 0.26]], T.L('#c9463c', [xt, y, zc]), { seed: it.seed + 'tb', wob: 0.2, flat: true });
                     if (hp > 11) {
@@ -1230,7 +1230,7 @@ const Konbini = (() => {
                 });
             }
             // three sale tags on strings
-            for (const [k, lv, z, col, price] of [[0, 4, 4.71, '#f1da6c', '98'], [1, 4, 4.86, '#f0aaa0', '100'], [2, 3, 4.8, '#f6f3e7', '88']]) {
+            for (const [k, lv, z, col, price] of [[0, 4, 4.71, '#f1da6c', '98'], [1, 4, 4.86, '#e6aea5', '100'], [2, 3, 4.8, '#f6f3e7', '88']]) {
                 const x = xr - 0.012, yt = GON.Y[lv] - 0.04, w = 0.05, y1 = yt - 0.014, y0 = y1 - 0.066;
                 add('tag' + k, [x, yt, z], [[x, yt, z + w], [x, yt, z - w], [x, y0 - 0.01, z - w], [x, y0 - 0.01, z + w]], 0.3, 0.4, (g, T) => {
                     T.L3([x, yt + 0.002, z], [x, y1 - 0.008, z], '#d9d6c8', 0.003, { seed: 'tag/s' + k, max: 1.8, min: 0.7, over: 0 });
@@ -1343,17 +1343,17 @@ const Konbini = (() => {
                 g.stroke();
             };
             fill([[xs + 0.4, -0.118, zc + 0.1], [xs + 0.4, -0.118, zc + 4.1], [xs - 0.3, -0.118, zc + 4.1], [xs - 0.3, -0.118, zc + 0.1]], 'rgba(8,10,24,0.5)');
-            fill(side([[0, 0.24], [0.02, 0.62], [0.95, 0.8], [1.4, 1.3], [2.95, 1.34], [3.75, 0.88], [4.1, 0.82], [4.12, 0.24]]), '#151b35');
-            fill(side([[1.08, 0.84], [1.46, 1.24], [2.1, 1.26], [2.1, 0.86]]), '#2a3458');
-            fill(side([[2.18, 0.86], [2.18, 1.26], [2.86, 1.27], [3.46, 0.88]]), '#2a3458');
-            fill(disc(1.78, 1.04, 0.12, 0.1), '#0e132a');
-            fill(side([[1.58, 0.86], [1.62, 0.95], [1.94, 0.95], [1.98, 0.86]]), '#0e132a');
-            fill(side([[-0.04, 0.3], [0.12, 0.3], [0.12, 0.43], [-0.04, 0.43]]), '#4f5980');
-            fill(side([[4.0, 0.3], [4.16, 0.3], [4.16, 0.43], [4.0, 0.43]]), '#4f5980');
+            fill(side([[0, 0.24], [0.02, 0.62], [0.95, 0.8], [1.4, 1.3], [2.95, 1.34], [3.75, 0.88], [4.1, 0.82], [4.12, 0.24]]), '#111e2c');
+            fill(side([[1.08, 0.84], [1.46, 1.24], [2.1, 1.26], [2.1, 0.86]]), '#26374b');
+            fill(side([[2.18, 0.86], [2.18, 1.26], [2.86, 1.27], [3.46, 0.88]]), '#26374b');
+            fill(disc(1.78, 1.04, 0.12, 0.1), '#091522');
+            fill(side([[1.58, 0.86], [1.62, 0.95], [1.94, 0.95], [1.98, 0.86]]), '#091522');
+            fill(side([[-0.04, 0.3], [0.12, 0.3], [0.12, 0.43], [-0.04, 0.43]]), '#4c5c72');
+            fill(side([[4.0, 0.3], [4.16, 0.3], [4.16, 0.43], [4.0, 0.43]]), '#4c5c72');
             for (const d of [0.78, 3.3]) {
-                fill(disc(d, 0.2, 0.31, 0.31), '#0b0e20');
-                fill(disc(d, 0.2, 0.16, 0.16), '#3a4266');
-                fill(disc(d, 0.2, 0.05, 0.05), '#0b0e20');
+                fill(disc(d, 0.2, 0.31, 0.31), '#07101a');
+                fill(disc(d, 0.2, 0.16, 0.16), '#354559');
+                fill(disc(d, 0.2, 0.05, 0.05), '#07101a');
             }
             if (u) {
                 line([[1.45, 1.335], [2.9, 1.355]], 'rgba(120,132,176,0.8)', 0.014);
@@ -1460,7 +1460,7 @@ const Konbini = (() => {
                     const tw = Math.min(0.021, it.ln.w * 0.36), hh = P.h1(P.seedOf(it.seed), 3), dy = hh < 0.2 ? (hh - 0.1) * 0.05 : 0;
                     const q = c.poly([[it.z - tw, y - 0.006 + dy, z + 0.028], [it.z + tw, y - 0.006 - dy, z + 0.028], [it.z + tw, y - 0.033 - dy, z + 0.028], [it.z - tw, y - 0.033 + dy, z + 0.028]]);
                     if (q.length < 3 || hh > 0.96) continue;
-                    P.area(g, q, it.tagc < 0.6 ? '#f8f6ea' : it.tagc < 0.85 ? '#f2dc70' : '#f0b0a4', { seed: it.seed + 't', flat: true, wob: 0.2 });
+                    P.area(g, q, it.tagc < 0.6 ? '#f8f6ea' : it.tagc < 0.85 ? '#f2dc70' : '#e7b3a9', { seed: it.seed + 't', flat: true, wob: 0.2 });
                     const n = it.price.length;
                     T.text3(it.price, [it.z - tw * 0.82, y - 0.009, z + 0.027], [(tw * 1.64) / (n * 1.1), 0, 0], [0, -0.021, 0], it.tagc >= 0.85 ? '#8a2f2a' : '#40444a', { seed: it.seed + 'p', gap: 0.1, wk: 0.12 });
                 }
@@ -1572,7 +1572,7 @@ const Konbini = (() => {
             const q = (y0, y1) => [[a[0], y0, a[2]], [b[0], y0, b[2]], [b[0], y1, b[2]], [a[0], y1, a[2]]], mid = [(a[0] + b[0]) / 2, 2.45, (a[2] + b[2]) / 2];
             T.Q(q(2.4, 2.53), T.L('#6aa08c', mid, 'front', 0.95), { seed: 'band' + a[0], drift: 0.03, dir: T.ang(a, b), wob: 0.4, streak: 0.8 });
             T.Q(q(2.35, 2.375), T.L('#d2a640', mid, 'front', 0.95), { seed: 'bandm' + a[0], flat: true, wob: 0.3 });
-            T.L3([a[0], 2.53, a[2]], [b[0], 2.53, b[2]], '#8fc0aa', 0.006, { seed: 'bandl' + a[0], n: 3, alpha: 0.8, max: 2.4 });
+            T.L3([a[0], 2.53, a[2]], [b[0], 2.53, b[2]], '#97beac', 0.006, { seed: 'bandl' + a[0], n: 3, alpha: 0.8, max: 2.4 });
         }
         // ---- the back wall beyond the fridges: panel joints, scuffs, a conduit down to the clock
         const zw = FR.z - 0.004, rw = P.rng('bw/wear');
@@ -1707,44 +1707,44 @@ const Konbini = (() => {
     function outside(g, c) {
         const T = tools(g, c), r = P.rng('street'), r2 = P.rng('street/detail'), XF = -11.2, RD = -0.118;
         const at = (p) => c.P({ x: p[0], y: p[1], z: p[2] });
-        P.grade(g, [[-20, -20], [W + 20, -20], [W + 20, H + 20], [-20, H + 20]], [W / 2, c.cy - 620], [W / 2, c.cy + 20], ['#0e1430', '#121a39', '#172143', '#1f294d', '#2b2f57', '#383458'], { seed: 'sky', dir: 0.03, streak: 1, len: 200, bw: 10, wob: 0, drift: 0.02 });
+        P.grade(g, [[-20, -20], [W + 20, -20], [W + 20, H + 20], [-20, H + 20]], [W / 2, c.cy - 620], [W / 2, c.cy + 20], ['#071727', '#0c1d2e', '#122437', '#1a2c40', '#20344a', '#293a4e'], { seed: 'sky', dir: 0.03, streak: 1, len: 200, bw: 10, wob: 0, drift: 0.02 });
         // ground: far pavement, road, near pavement
         const ground = (x0, x1, y, col, seed) => {
             const q = c.poly([[x0, y, -60], [x1, y, -60], [x1, y, 110], [x0, y, 110]]);
             if (q.length > 2) P.area(g, q, col, { seed, dir: 0, drift: 0.03, len: 120, wob: 0 });
             return q;
         };
-        ground(XF, -9, -0.02, '#2b3050', 'st/farpave');
-        ground(-9, -2.6, -0.12, '#22263f', 'st/road');
+        ground(XF, -9, -0.02, '#253345', 'st/farpave');
+        ground(-9, -2.6, -0.12, '#1d2836', 'st/road');
         ground(-2.6, 0, -0.02, '#3a4058', 'st/pave');
         // the road's own face: a patch of newer asphalt, cracks, a manhole, a drain at the kerb
-        T.Q([[-8.3, RD, -3.6], [-6.4, RD, -3.6], [-6.3, RD, -1.6], [-8.2, RD, -1.6]], '#1c2037', { seed: 'st/patch', drift: 0.04, wob: 0.8, alpha: 0.85 });
+        T.Q([[-8.3, RD, -3.6], [-6.4, RD, -3.6], [-6.3, RD, -1.6], [-8.2, RD, -1.6]], '#18222f', { seed: 'st/patch', drift: 0.04, wob: 0.8, alpha: 0.85 });
         for (let k = 0; k < 16; k++) {
             const x = -8.8 + r2() * 6, z = -26 + r2() * 32, a = r2() * 3.1, l = 0.4 + r2() * 1.3;
-            T.L3([x, RD, z], [x + Math.cos(a) * l * 0.4, RD, z + Math.sin(a) * l], r2() < 0.5 ? '#171a2e' : '#30355a', 0.03, { seed: 'st/crack' + k, alpha: 0.6, dry: 0.5, max: 2.4, min: 0.5, n: 2 });
+            T.L3([x, RD, z], [x + Math.cos(a) * l * 0.4, RD, z + Math.sin(a) * l], r2() < 0.5 ? '#131c27' : '#28394e', 0.03, { seed: 'st/crack' + k, alpha: 0.6, dry: 0.5, max: 2.4, min: 0.5, n: 2 });
         }
         const mh = [-4.5, RD + 0.002, -0.2];
-        T.Q(T.ring(mh, [0.34, 0, 0], [0, 0, 0.34], 20), '#3a4062', { seed: 'st/mh0', flat: true, wob: 0.3 });
-        T.Q(T.ring(mh, [0.29, 0, 0], [0, 0, 0.29], 20), '#1a1e35', { seed: 'st/mh1', flat: true, wob: 0.3 });
+        T.Q(T.ring(mh, [0.34, 0, 0], [0, 0, 0.34], 20), '#344356', { seed: 'st/mh0', flat: true, wob: 0.3 });
+        T.Q(T.ring(mh, [0.29, 0, 0], [0, 0, 0.29], 20), '#16202d', { seed: 'st/mh1', flat: true, wob: 0.3 });
         for (let k = -2; k <= 2; k++) {
             const d = k * 0.1, hw = Math.sqrt(Math.max(0, 0.27 * 0.27 - d * d));
-            T.L3([mh[0] + d, mh[1], mh[2] - hw], [mh[0] + d, mh[1], mh[2] + hw], '#414870', 0.02, { seed: 'st/mha' + k, alpha: 0.85, max: 2.4, min: 0.6, over: 0 });
-            T.L3([mh[0] - hw, mh[1], mh[2] + d], [mh[0] + hw, mh[1], mh[2] + d], '#343a5e', 0.02, { seed: 'st/mhb' + k, alpha: 0.85, max: 2.4, min: 0.6, over: 0 });
+            T.L3([mh[0] + d, mh[1], mh[2] - hw], [mh[0] + d, mh[1], mh[2] + hw], '#3a4c62', 0.02, { seed: 'st/mha' + k, alpha: 0.85, max: 2.4, min: 0.6, over: 0 });
+            T.L3([mh[0] - hw, mh[1], mh[2] + d], [mh[0] + hw, mh[1], mh[2] + d], '#2d3e52', 0.02, { seed: 'st/mhb' + k, alpha: 0.85, max: 2.4, min: 0.6, over: 0 });
         }
         const mr = T.ring(mh, [0.34, 0, 0], [0, 0, 0.34], 20);
-        for (let k = 11; k < 16; k++) T.L3(mr[k], mr[k + 1], '#6a729c', 0.02, { seed: 'st/mhl' + k, alpha: 0.8, max: 2.2 });
-        T.Q([[-8.97, RD, -2.0], [-8.62, RD, -2.0], [-8.62, RD, -1.45], [-8.97, RD, -1.45]], '#12152a', { seed: 'st/drain', flat: true, wob: 0.3 });
-        for (let k = 1; k < 5; k++) T.L3([-8.95, RD, -2.0 + k * 0.11], [-8.64, RD, -2.0 + k * 0.11], '#444b70', 0.025, { seed: 'st/dr' + k, max: 2, min: 0.6, over: 0 });
+        for (let k = 11; k < 16; k++) T.L3(mr[k], mr[k + 1], '#65758d', 0.02, { seed: 'st/mhl' + k, alpha: 0.8, max: 2.2 });
+        T.Q([[-8.97, RD, -2.0], [-8.62, RD, -2.0], [-8.62, RD, -1.45], [-8.97, RD, -1.45]], '#0d1723', { seed: 'st/drain', flat: true, wob: 0.3 });
+        for (let k = 1; k < 5; k++) T.L3([-8.95, RD, -2.0 + k * 0.11], [-8.64, RD, -2.0 + k * 0.11], '#3f4e63', 0.025, { seed: 'st/dr' + k, max: 2, min: 0.6, over: 0 });
         // a square hydrant cover in its yellow frame; a trench cut along the lane and filled
         {
             const hx = -5.6, hz = -8.0, hq = (d) => [[hx - d, RD + 0.002, hz - d], [hx + d, RD + 0.002, hz - d], [hx + d, RD + 0.002, hz + d], [hx - d, RD + 0.002, hz + d]];
             T.Q(hq(0.36), '#7d7340', { seed: 'st/hy0', flat: true, wob: 0.4, alpha: 0.9 });
-            T.Q(hq(0.29), '#2c3150', { seed: 'st/hy1', flat: true, wob: 0.3 });
-            for (let k = -1; k <= 1; k++) T.L3([hx + k * 0.14, RD + 0.003, hz - 0.23], [hx + k * 0.14, RD + 0.003, hz + 0.23], '#474e74', 0.025, { seed: 'st/hyl' + k, alpha: 0.85, max: 2.2, min: 0.6, over: 0 });
-            T.L3([hx - 0.29, RD + 0.003, hz - 0.29], [hx + 0.29, RD + 0.003, hz - 0.29], '#6a729c', 0.02, { seed: 'st/hye', alpha: 0.8, max: 2 });
-            T.Q([[-7.05, RD, -15.5], [-6.5, RD, -15.5], [-6.45, RD, -9.2], [-7.0, RD, -9.2]], '#1b1f36', { seed: 'st/trench', drift: 0.04, wob: 0.7, alpha: 0.8 });
-            T.L3([-6.47, RD, -15.5], [-6.45, RD, -9.2], '#3a4066', 0.03, { seed: 'st/trl', n: 3, alpha: 0.6, max: 2, dry: 0.4 });
-            for (let z = -14.6; z < -9.4; z += 1.7) T.L3([-7.03, RD, z], [-6.47, RD, z + 0.05], '#30355a', 0.025, { seed: 'st/trj' + z.toFixed(1), alpha: 0.6, max: 1.8, dry: 0.4 });
+            T.Q(hq(0.29), '#263445', { seed: 'st/hy1', flat: true, wob: 0.3 });
+            for (let k = -1; k <= 1; k++) T.L3([hx + k * 0.14, RD + 0.003, hz - 0.23], [hx + k * 0.14, RD + 0.003, hz + 0.23], '#415167', 0.025, { seed: 'st/hyl' + k, alpha: 0.85, max: 2.2, min: 0.6, over: 0 });
+            T.L3([hx - 0.29, RD + 0.003, hz - 0.29], [hx + 0.29, RD + 0.003, hz - 0.29], '#65758d', 0.02, { seed: 'st/hye', alpha: 0.8, max: 2 });
+            T.Q([[-7.05, RD, -15.5], [-6.5, RD, -15.5], [-6.45, RD, -9.2], [-7.0, RD, -9.2]], '#17212e', { seed: 'st/trench', drift: 0.04, wob: 0.7, alpha: 0.8 });
+            T.L3([-6.47, RD, -15.5], [-6.45, RD, -9.2], '#334459', 0.03, { seed: 'st/trl', n: 3, alpha: 0.6, max: 2, dry: 0.4 });
+            for (let z = -14.6; z < -9.4; z += 1.7) T.L3([-7.03, RD, z], [-6.47, RD, z + 0.05], '#28394e', 0.025, { seed: 'st/trj' + z.toFixed(1), alpha: 0.6, max: 1.8, dry: 0.4 });
             // the noodle shop's door and the video sign, each a smear of its colour on the road
             for (const [zz, col, a0] of [[-17.85, '#e9a85a', 0.17], [-2.5, '#e0527a', 0.12]]) {
                 const gp = at([XF, 0, zz]);
@@ -1752,9 +1752,9 @@ const Konbini = (() => {
             }
         }
         // kerbs, with the joints between their stones
-        T.L3([-9, -0.02, -60], [-9, -0.02, 110], '#5a6082', 0.1, { seed: 'st/k1', n: 9, alpha: 0.7, max: 4 });
-        T.L3([-2.6, -0.02, -60], [-2.6, -0.02, 110], '#6a7090', 0.12, { seed: 'st/k2', n: 9, alpha: 0.8, max: 6 });
-        for (let z = -24; z < 9; z += 0.9) T.L3([-9, -0.125, z], [-9, -0.01, z], '#30355a', 0.03, { seed: 'st/kj' + z.toFixed(1), alpha: 0.8, max: 1.8, min: 0.5, over: 0 });
+        T.L3([-9, -0.02, -60], [-9, -0.02, 110], '#556376', 0.1, { seed: 'st/k1', n: 9, alpha: 0.7, max: 4 });
+        T.L3([-2.6, -0.02, -60], [-2.6, -0.02, 110], '#667384', 0.12, { seed: 'st/k2', n: 9, alpha: 0.8, max: 6 });
+        for (let z = -24; z < 9; z += 0.9) T.L3([-9, -0.125, z], [-9, -0.01, z], '#28394e', 0.03, { seed: 'st/kj' + z.toFixed(1), alpha: 0.8, max: 1.8, min: 0.5, over: 0 });
         // markings: the lane's dashes, a zebra crossing worn by tyres, the stop line before it
         const ZB = 0.25;
         for (let z = -58; z < 110; z += 5.2) if (z + 2.4 < ZB - 1.6 || z > ZB + 3.2) T.L3([-5.8, -0.12, z], [-5.8, -0.12, z + 2.4], '#8a8fa8', 0.12, { seed: 'st/lane' + z, alpha: 0.55, max: 5, dry: 0.3 });
@@ -1763,7 +1763,7 @@ const Konbini = (() => {
             if (q.length > 2) P.area(g, q, tone('#8e94ae', (r2() - 0.5) * 0.05), { seed: 'st/zebra' + k, drift: 0.05, wob: 0.6, streak: 0.9, dir: T.ang([x, 0, ZB], [x, 0, ZB + 3]), alpha: 0.9 });
             for (let j = 0; j < 4; j++) {
                 const z = ZB + 0.15 + r2() * 2.4, xx = x + 0.06 + r2() * 0.33;
-                T.L3([xx, RD + 0.001, z], [xx + (r2() - 0.5) * 0.1, RD + 0.001, z + 0.2 + r2() * 0.5], '#22263f', 0.035, { seed: 'st/zw' + k + j, alpha: 0.5, dry: 0.6, max: 3, min: 0.5 });
+                T.L3([xx, RD + 0.001, z], [xx + (r2() - 0.5) * 0.1, RD + 0.001, z + 0.2 + r2() * 0.5], '#1d2836', 0.035, { seed: 'st/zw' + k + j, alpha: 0.5, dry: 0.6, max: 3, min: 0.5 });
             }
         }
         T.Q([[-8.9, RD, ZB - 1.35], [-5.95, RD, ZB - 1.35], [-5.95, RD, ZB - 1.0], [-8.9, RD, ZB - 1.0]], '#848aa4', { seed: 'st/stop', drift: 0.05, wob: 0.6, streak: 0.8, dir: T.ang([-8.9, 0, ZB - 1.2], [-6, 0, ZB - 1.2]), alpha: 0.85 });
@@ -1776,7 +1776,7 @@ const Konbini = (() => {
         const blds = [];
         for (let z = -60; z < 110;) {
             const w = 4.6 + r() * 4.2;
-            blds.push({ z0: z, z1: z + w, h: 5.6 + Math.floor(r() * 3) * 2.8 + r() * 0.9, col: ['#1a2140', '#1f2748', '#171c37', '#232646', '#1c2444'][Math.floor(r() * 5)], id: blds.length, shop: r() });
+            blds.push({ z0: z, z1: z + w, h: 5.6 + Math.floor(r() * 3) * 2.8 + r() * 0.9, col: ['#142435', '#1a2a3c', '#111f2e', '#1a2a3c', '#172739'][Math.floor(r() * 5)], id: blds.length, shop: r() });
             z += w + (r() < 0.25 ? 1.1 : 0.04);
         }
         blds.sort((a, b) => c.dist([XF, 3, (b.z0 + b.z1) / 2]) - c.dist([XF, 3, (a.z0 + a.z1) / 2]));
@@ -1788,7 +1788,7 @@ const Konbini = (() => {
             const zs = c.eye[2] < zm ? b.z0 : b.z1;
             T.Q([[XF, -0.1, zs], [XF - 7, -0.1, zs], [XF - 7, b.h, zs], [XF, b.h, zs]], mul(b.col, 0.8), { seed: 'bs' + b.id, flat: true, wob: 0.5 });
             T.Q([[XF, -0.1, b.z0], [XF, -0.1, b.z1], [XF, b.h, b.z1], [XF, b.h, b.z0]], b.col, { seed: 'bf' + b.id, drift: 0.035, dir: Math.PI / 2, wob: 0.6, len: 60 });
-            T.L3([XF, b.h, b.z0], [XF, b.h, b.z1], '#46507a', 0.07, { seed: 'br' + b.id, alpha: 0.7, max: 3 });
+            T.L3([XF, b.h, b.z0], [XF, b.h, b.z1], '#41536b', 0.07, { seed: 'br' + b.id, alpha: 0.7, max: 3 });
             // a drainpipe down one edge
             T.L3([XF + 0.05, 0, b.z1 - 0.18], [XF + 0.05, b.h, b.z1 - 0.18], tone(b.col, 0.07), 0.07, { seed: 'bp' + b.id, n: 3, alpha: 0.85, max: 2.2 });
             // windows: most dark. None is lit by chance in the stretch the view 'riku' sees
@@ -1843,8 +1843,8 @@ const Konbini = (() => {
         // the video shop across the road: its lit front, an awning, and its sign, ビデオ, up the wall
         T.Q([[XF + 0.03, 0.25, VZ0 + 0.2], [XF + 0.03, 0.25, VZ1 - 0.2], [XF + 0.03, 2.25, VZ1 - 0.2], [XF + 0.03, 2.25, VZ0 + 0.2]], '#d9b566', { seed: 'vshop', drift: 0.05, dir: 0, wob: 0.6 });
         for (let k = 0; k < 6; k++) T.Q([[XF + 0.04, 0.5 + (k % 2) * 0.75, VZ0 + 0.3 + k * 0.36], [XF + 0.04, 0.5 + (k % 2) * 0.75, VZ0 + 0.6 + k * 0.36], [XF + 0.04, 1.1 + (k % 2) * 0.75, VZ0 + 0.6 + k * 0.36], [XF + 0.04, 1.1 + (k % 2) * 0.75, VZ0 + 0.3 + k * 0.36]], ['#8a4a3a', '#3f5f8a', '#5a7a4a', '#a8823a'][k % 4], { seed: 'vposter' + k, flat: true, wob: 0.4 });
-        T.Q([[XF + 0.05, 2.25, VZ0], [XF + 0.05, 2.25, VZ1], [XF + 0.05, 2.75, VZ1], [XF + 0.05, 2.75, VZ0]], '#3d2f56', { seed: 'vawn', flat: true, wob: 0.5 });
-        for (let k = 1; k < 7; k++) T.L3([XF + 0.06, 2.25, VZ0 + k * 0.38], [XF + 0.06, 2.75, VZ0 + k * 0.38], '#574776', 0.05, { seed: 'vawl' + k, alpha: 0.7, max: 2 });
+        T.Q([[XF + 0.05, 2.25, VZ0], [XF + 0.05, 2.25, VZ1], [XF + 0.05, 2.75, VZ1], [XF + 0.05, 2.75, VZ0]], '#24374e', { seed: 'vawn', flat: true, wob: 0.5 });
+        for (let k = 1; k < 7; k++) T.L3([XF + 0.06, 2.25, VZ0 + k * 0.38], [XF + 0.06, 2.75, VZ0 + k * 0.38], '#3b516c', 0.05, { seed: 'vawl' + k, alpha: 0.7, max: 2 });
         const vm = at([XF, 1.2, (VZ0 + VZ1) / 2]);
         if (vm.depth > 1) P.glow(g, vm.x, vm.y, 2.4 * vm.s, 1.6 * vm.s, '#e9b866', 0.2, 'screen');
         {
@@ -1855,7 +1855,7 @@ const Konbini = (() => {
                 T.Q([[sx, y0, za], [sx, y0, zb], [sx, y1, zb], [sx, y1, za]], '#d8456e', { seed: 'vsign', drift: 0.04, wob: 0.5, dir: Math.PI / 2 });
                 T.Q([[sx + 0.01, y0 + 0.08, za + 0.07], [sx + 0.01, y0 + 0.08, zb - 0.07], [sx + 0.01, y1 - 0.08, zb - 0.07], [sx + 0.01, y1 - 0.08, za + 0.07]], '#ef6f8f', { seed: 'vsign2', flat: true, wob: 0.4 });
                 T.text3('ビデオ', [sx + 0.02, y1 - 0.16, za + 0.11], [0, 0, 0.48], [0, -0.5, 0], '#fff4dc', { seed: 'bideo', vertical: true, gap: 0.06, wk: 0.14 });
-                for (const yy of [y0 + 0.3, y1 - 0.3]) T.L3([sx + 0.1, yy, za], [XF, yy, za], '#2a2440', 0.05, { seed: 'vbr' + yy, max: 2.4 });
+                for (const yy of [y0 + 0.3, y1 - 0.3]) T.L3([sx + 0.1, yy, za], [XF, yy, za], '#1c2939', 0.05, { seed: 'vbr' + yy, max: 2.4 });
             }
         }
         // one lit window beside the sign, its curtain half drawn and a plant on the sill
@@ -1870,7 +1870,7 @@ const Konbini = (() => {
                 const pl = at([XF + 0.06, y0 + 0.2, zb - 0.2]);
                 P.dab(g, pl.x, pl.y, 0.3 * pl.s, 0.34 * pl.s, 0, '#3a4a30', { seed: 'lw/p' });
                 P.dab(g, pl.x, pl.y + 0.2 * pl.s, 0.2 * pl.s, 0.14 * pl.s, 0, '#6a4a34', { seed: 'lw/pot' });
-                T.L3([XF + 0.05, y0 - 0.03, za - 0.06], [XF + 0.05, y0 - 0.03, zb + 0.06], '#3d456a', 0.06, { seed: 'lw/s', max: 2.4 });
+                T.L3([XF + 0.05, y0 - 0.03, za - 0.06], [XF + 0.05, y0 - 0.03, zb + 0.06], '#38485d', 0.06, { seed: 'lw/s', max: 2.4 });
                 P.glow(g, m.x, m.y, 1.0 * m.s, 0.9 * m.s, '#e9c070', 0.14, 'screen');
             }
         }
@@ -1879,12 +1879,12 @@ const Konbini = (() => {
             const q = at([XF + 0.5, 0.3, z]);
             if (q.depth < 1) continue;
             if (kind === 0) {
-                T.Q([[XF + 0.55, 0, z - 0.4], [XF + 0.55, 0, z + 0.4], [XF + 0.55, 0.42, z + 0.4], [XF + 0.55, 0.42, z - 0.4]], '#2c3352', { seed: 'pl' + z, flat: true, wob: 0.4 });
+                T.Q([[XF + 0.55, 0, z - 0.4], [XF + 0.55, 0, z + 0.4], [XF + 0.55, 0.42, z + 0.4], [XF + 0.55, 0.42, z - 0.4]], '#283647', { seed: 'pl' + z, flat: true, wob: 0.4 });
                 for (let k = 0; k < 5; k++) P.dab(g, q.x + (k / 4 - 0.5) * 0.66 * q.s, q.y - (0.28 + P.h1(921, k + z * 7) * 0.3) * q.s, 0.3 * q.s, 0.42 * q.s, (k - 2) * 0.3, k % 2 ? '#22324a' : '#2c4050', { seed: 'plf' + z + k });
-                T.L3([XF + 0.56, 0.42, z - 0.4], [XF + 0.56, 0.42, z + 0.4], '#59628a', 0.03, { seed: 'pll' + z, max: 1.8, alpha: 0.85 });
+                T.L3([XF + 0.56, 0.42, z - 0.4], [XF + 0.56, 0.42, z + 0.4], '#55657c', 0.03, { seed: 'pll' + z, max: 1.8, alpha: 0.85 });
             } else {
-                T.Q([[XF + 0.7, 0, z - 0.26], [XF + 0.7, 0, z + 0.26], [XF + 0.62, 0.95, z + 0.24], [XF + 0.62, 0.95, z - 0.24]], '#30385a', { seed: 'ab' + z, flat: true, wob: 0.4 });
-                T.Q([[XF + 0.7, 0.2, z - 0.2], [XF + 0.7, 0.2, z + 0.2], [XF + 0.63, 0.85, z + 0.18], [XF + 0.63, 0.85, z - 0.18]], '#454e74', { seed: 'ab2' + z, flat: true, wob: 0.3 });
+                T.Q([[XF + 0.7, 0, z - 0.26], [XF + 0.7, 0, z + 0.26], [XF + 0.62, 0.95, z + 0.24], [XF + 0.62, 0.95, z - 0.24]], '#2c3b4e', { seed: 'ab' + z, flat: true, wob: 0.4 });
+                T.Q([[XF + 0.7, 0.2, z - 0.2], [XF + 0.7, 0.2, z + 0.2], [XF + 0.63, 0.85, z + 0.18], [XF + 0.63, 0.85, z - 0.18]], '#415166', { seed: 'ab2' + z, flat: true, wob: 0.3 });
                 for (let k = 0; k < 3; k++) T.L3([XF + 0.69, 0.7 - k * 0.17, z - 0.13], [XF + 0.69, 0.7 - k * 0.17, z + 0.13 - (k === 2 ? 0.1 : 0)], '#737da6', 0.035, { seed: 'abl' + z + k, max: 1.8, alpha: 0.85 });
             }
         }
@@ -1916,8 +1916,8 @@ const Konbini = (() => {
                 T.text3('ラーメン', [XF + 0.07, 1.98, za + 0.06], [0, 0, 0.2], [0, -0.3, 0], '#f4e6c4', { seed: 'rm/t', gap: 0.06, wk: 0.13 });
                 // someone on a stool at the counter, seen from behind
                 const cu = at([XF + 0.3, 1.0, zb - 0.26]);
-                P.dab(g, cu.x, cu.y + 0.25 * cu.s, 0.4 * cu.s, 0.8 * cu.s, 0, '#2a2640', { seed: 'rm/body' });
-                P.dab(g, cu.x, cu.y - 0.3 * cu.s, 0.24 * cu.s, 0.27 * cu.s, 0, '#1c1a2e', { seed: 'rm/head' });
+                P.dab(g, cu.x, cu.y + 0.25 * cu.s, 0.4 * cu.s, 0.8 * cu.s, 0, '#1f2a39', { seed: 'rm/body' });
+                P.dab(g, cu.x, cu.y - 0.3 * cu.s, 0.24 * cu.s, 0.27 * cu.s, 0, '#141d28', { seed: 'rm/head' });
                 const ln = at([XF + 0.35, 1.5, zb + 0.28]);
                 P.glow(g, ln.x, ln.y, 0.7 * ln.s, 0.8 * ln.s, '#e85a3a', 0.4, 'screen');
                 P.dab(g, ln.x, ln.y, 0.3 * ln.s, 0.52 * ln.s, 0, '#d8482e', { seed: 'rm/lan' });
@@ -1939,7 +1939,7 @@ const Konbini = (() => {
                 T.Q([[xv + 0.01, 0.7, za + 0.04], [xv + 0.01, 0.7, zb - 0.16], [xv + 0.01, 1.5, zb - 0.16], [xv + 0.01, 1.5, za + 0.04]], '#f4faf0', { seed: 'vend/win', flat: true, wob: 0.3 });
                 for (let row = 0; row < 3; row++) {
                     for (let k = 0; k < 4; k++) {
-                        const q = at([xv + 0.02, 0.86 + row * 0.26, za + 0.1 + k * 0.115]), col = ['#c9463c', '#3f7fae', '#e3b84a', '#4f8a5a', '#e58a2e', '#6a4a8a'][(k + row * 2) % 6];
+                        const q = at([xv + 0.02, 0.86 + row * 0.26, za + 0.1 + k * 0.115]), col = ['#c9463c', '#3f7fae', '#e3b84a', '#4f8a5a', '#e58a2e', '#385b7f'][(k + row * 2) % 6];
                         P.dab(g, q.x, q.y, 0.075 * q.s, 0.15 * q.s, 0, col, { seed: 'vc' + row + k });
                         P.dab(g, q.x, q.y - 0.02 * q.s, 0.06 * q.s, 0.03 * q.s, 0, '#f4f0dc', { seed: 'vl' + row + k, alpha: 0.85 });
                     }
@@ -1955,10 +1955,10 @@ const Konbini = (() => {
                 T.L3([xv + 0.02, 1.85, za], [xv + 0.02, 1.85, zb], '#f6fbf4', 0.03, { seed: 'vend/l', max: 2.4, alpha: 0.9 });
             }
             // the bicycle: a dark shape against the machine's light, the lamp catching its top edges
-            const xb = -9.75, zb0 = 0.1, B = (dz, y) => c.pt([xb, y, zb0 + dz]), bs = c.scaleAt([xb, 0.5, zb0]), ink = '#11162b', rimc = '#c4a468';
+            const xb = -9.75, zb0 = 0.1, B = (dz, y) => c.pt([xb, y, zb0 + dz]), bs = c.scaleAt([xb, 0.5, zb0]), ink = '#0e1824', rimc = '#c4a468';
             if (c.depth([xb, 0.5, zb0 - 0.9]) > 1 && c.depth([xb, 0.5, zb0 + 0.9]) > 1) {
                 const lw = Math.max(1.2, 0.034 * bs), sh = at([xb + 0.25, 0, zb0]);
-                P.glow(g, sh.x, sh.y, 1.0 * sh.s, 0.1 * sh.s, '#0c1022', 0.5, 'multiply');
+                P.glow(g, sh.x, sh.y, 1.0 * sh.s, 0.1 * sh.s, '#09121c', 0.5, 'multiply');
                 const wheel = (dz) => {
                     const rim = T.ring([xb, 0.33, zb0 + dz], [0, 0, 0.33], [0, 0.33, 0], 18).map((p) => c.pt(p)), hub = B(dz, 0.33);
                     for (let k = 0; k < 18; k++) P.rule(g, rim[k], rim[(k + 1) % 18], ink, lw * 1.25, { seed: 'bk/w' + dz + k, over: 0.5, dry: 0 });
@@ -1999,16 +1999,16 @@ const Konbini = (() => {
             P.glow(g, gr.x, gr.y, 3.6 * gr.s, 0.8 * gr.s, '#d9a45c', 0.3, 'screen');
             P.veil(g, c.poly([[LAMP.hx, LAMP.hy, z - 0.2], [LAMP.hx, LAMP.hy, z + 0.2], [LAMP.hx - 0.3, 0, z + 2.2], [LAMP.hx - 0.3, 0, z - 2.2]]), [top.x, top.y], [gr.x, gr.y], '#f0c070', 0.2, 0.03, { op: 'screen' });
             const lb = at([LAMP.x, 0, z]);
-            if (lb.depth > 1) P.dab(g, lb.x - 0.14 * lb.s, lb.y + 0.012 * lb.s, 0.5 * lb.s, 0.085 * lb.s, 0, '#10142a', { seed: 'lps' + z, alpha: 0.5 });
-            T.L3([LAMP.x, 0, z], [LAMP.x, LAMP.h, z], '#3b3f5c', 0.11, { seed: 'lp' + z, n: 3, max: 5 });
+            if (lb.depth > 1) P.dab(g, lb.x - 0.14 * lb.s, lb.y + 0.012 * lb.s, 0.5 * lb.s, 0.085 * lb.s, 0, '#0b1623', { seed: 'lps' + z, alpha: 0.5 });
+            T.L3([LAMP.x, 0, z], [LAMP.x, LAMP.h, z], '#364252', 0.11, { seed: 'lp' + z, n: 3, max: 5 });
             T.L3([LAMP.x + 0.002, 1.1, z], [LAMP.x + 0.002, 1.3, z], '#a9a587', 0.115, { seed: 'lpn' + z, max: 5.2 });
-            T.L3([LAMP.x + 0.003, 1.17, z], [LAMP.x + 0.003, 1.25, z], '#5a5e7a', 0.05, { seed: 'lpm' + z, max: 2.4, alpha: 0.8 });
+            T.L3([LAMP.x + 0.003, 1.17, z], [LAMP.x + 0.003, 1.25, z], '#566070', 0.05, { seed: 'lpm' + z, max: 2.4, alpha: 0.8 });
             T.L3([LAMP.x + 0.04, 0, z], [LAMP.x + 0.04, LAMP.h, z], '#8a7a66', 0.03, { seed: 'lpl' + z, n: 3, max: 1.6, alpha: 0.7 });
-            T.L3([LAMP.x, 0, z], [LAMP.x, 0.5, z], '#2c3050', 0.17, { seed: 'lpb' + z, max: 8 });
-            T.L3([LAMP.x, LAMP.h, z], [LAMP.hx + 0.1, LAMP.hy + 0.06, z], '#3b3f5c', 0.08, { seed: 'la' + z, max: 4 });
+            T.L3([LAMP.x, 0, z], [LAMP.x, 0.5, z], '#253345', 0.17, { seed: 'lpb' + z, max: 8 });
+            T.L3([LAMP.x, LAMP.h, z], [LAMP.hx + 0.1, LAMP.hy + 0.06, z], '#364252', 0.08, { seed: 'la' + z, max: 4 });
             P.glow(g, top.x, top.y, 2.2 * top.s, 2.2 * top.s, '#f0b866', 0.32, 'screen');
             P.glow(g, top.x, top.y, 0.7 * top.s, 0.7 * top.s, '#ffe2a8', 0.7, 'screen');
-            P.dab(g, top.x, top.y - 0.07 * top.s, Math.max(4, 0.5 * top.s), Math.max(2, 0.12 * top.s), 0, '#4a4e6a', { seed: 'lc' + z });
+            P.dab(g, top.x, top.y - 0.07 * top.s, Math.max(4, 0.5 * top.s), Math.max(2, 0.12 * top.s), 0, '#455160', { seed: 'lc' + z });
             P.dab(g, top.x, top.y, Math.max(3, 0.42 * top.s), Math.max(2, 0.2 * top.s), 0, '#fff0c8', { seed: 'lh' + z });
         }
         // power poles along the far kerb: a crossarm, a transformer on some, the wires sagging
@@ -2017,17 +2017,17 @@ const Konbini = (() => {
             let prev = null;
             for (let k = 0; k <= 10; k++) {
                 const u = k / 10, p = [lerp(x, x2, u), y - drop * 4 * u * (1 - u), lerp(a, b, u)];
-                if (prev) T.L3(prev, p, '#0f1326', wm, { seed: key + k, max: 2, min: 0.6, over: 0.5 });
+                if (prev) T.L3(prev, p, '#0c151f', wm, { seed: key + k, max: 2, min: 0.6, over: 0.5 });
                 prev = p;
             }
         };
         const far = [-40, -13.9, 12.1, 38.1, 64], xp = -9.4;
         far.forEach((z, i) => {
             if (c.depth([xp, 3, z]) < 0.8) return;
-            T.Q([[xp, 0, z - 0.12], [xp, 0, z + 0.12], [xp, 6.5, z + 0.12], [xp, 6.5, z - 0.12]], '#131830', { seed: 'fpole' + z, flat: true, wob: 0.4 });
-            T.L3([xp + 0.01, 0, z + (c.eye[2] > z ? 0.09 : -0.09)], [xp + 0.01, 6.5, z + (c.eye[2] > z ? 0.09 : -0.09)], '#4f5676', 0.04, { seed: 'fpl' + z, n: 3, alpha: 0.7, max: 2.4 });
-            T.L3([xp - 0.6, 6.05, z], [xp + 0.6, 6.05, z], '#131830', 0.09, { seed: 'farm' + z, max: 4 });
-            T.L3([xp - 0.45, 4.52, z], [xp + 0.45, 4.52, z], '#131830', 0.08, { seed: 'farm2' + z, max: 3 });
+            T.Q([[xp, 0, z - 0.12], [xp, 0, z + 0.12], [xp, 6.5, z + 0.12], [xp, 6.5, z - 0.12]], '#0e1a28', { seed: 'fpole' + z, flat: true, wob: 0.4 });
+            T.L3([xp + 0.01, 0, z + (c.eye[2] > z ? 0.09 : -0.09)], [xp + 0.01, 6.5, z + (c.eye[2] > z ? 0.09 : -0.09)], '#4c586a', 0.04, { seed: 'fpl' + z, n: 3, alpha: 0.7, max: 2.4 });
+            T.L3([xp - 0.6, 6.05, z], [xp + 0.6, 6.05, z], '#0e1a28', 0.09, { seed: 'farm' + z, max: 4 });
+            T.L3([xp - 0.45, 4.52, z], [xp + 0.45, 4.52, z], '#0e1a28', 0.08, { seed: 'farm2' + z, max: 3 });
             for (const dx of [-0.4, 0.4]) {
                 const q = at([xp + dx, 4.6, z]);
                 P.dab(g, q.x, q.y, 0.08 * q.s, 0.14 * q.s, 0, '#7d86a6', { seed: 'fins' + z + dx });
@@ -2035,15 +2035,15 @@ const Konbini = (() => {
             if (i % 2 === 1) {
                 // the transformer: a grey can on a bracket, its ribs, three insulators on top
                 const zt = z + (c.eye[2] > z ? 0.42 : -0.42);
-                T.Q([[xp + 0.3, 3.5, zt - 0.28], [xp + 0.3, 3.5, zt + 0.28], [xp + 0.3, 4.3, zt + 0.28], [xp + 0.3, 4.3, zt - 0.28]], '#4a5378', { seed: 'ftr' + z, drift: 0.04, wob: 0.4 });
-                for (let k = 1; k < 4; k++) T.L3([xp + 0.31, 3.5, zt - 0.28 + k * 0.14], [xp + 0.31, 4.3, zt - 0.28 + k * 0.14], '#2a3152', 0.035, { seed: 'ftr' + z + k, max: 1.6, alpha: 0.85 });
+                T.Q([[xp + 0.3, 3.5, zt - 0.28], [xp + 0.3, 3.5, zt + 0.28], [xp + 0.3, 4.3, zt + 0.28], [xp + 0.3, 4.3, zt - 0.28]], '#46566b', { seed: 'ftr' + z, drift: 0.04, wob: 0.4 });
+                for (let k = 1; k < 4; k++) T.L3([xp + 0.31, 3.5, zt - 0.28 + k * 0.14], [xp + 0.31, 4.3, zt - 0.28 + k * 0.14], '#253446', 0.035, { seed: 'ftr' + z + k, max: 1.6, alpha: 0.85 });
                 T.L3([xp + 0.31, 4.3, zt - 0.28], [xp + 0.31, 4.3, zt + 0.28], '#8a93b8', 0.045, { seed: 'ftrl' + z, max: 2, alpha: 0.9 });
-                T.L3([xp + 0.31, 3.5, zt - 0.3], [xp + 0.31, 3.5, z], '#131830', 0.07, { seed: 'ftrb' + z, max: 2.6 });
+                T.L3([xp + 0.31, 3.5, zt - 0.3], [xp + 0.31, 3.5, z], '#0e1a28', 0.07, { seed: 'ftrb' + z, max: 2.6 });
                 for (let k = 0; k < 3; k++) {
                     const q = at([xp + 0.3, 4.4, zt - 0.18 + k * 0.18]);
                     P.dab(g, q.x, q.y, 0.07 * q.s, 0.16 * q.s, 0, '#7d86a6', { seed: 'fti' + z + k });
                 }
-                T.L3([xp + 0.3, 4.44, zt], [xp + 0.4, 4.6, z], '#0f1326', 0.02, { seed: 'ftw' + z, max: 1.4, min: 0.5 });
+                T.L3([xp + 0.3, 4.44, zt], [xp + 0.4, 4.6, z], '#0c151f', 0.02, { seed: 'ftw' + z, max: 1.4, min: 0.5 });
                 // the drop to the house across the pavement
                 sag(z, z - 2.6, xp, 4.5, 0.12, 'fdrop' + z, 0.022, XF + 0.1);
             }
@@ -2053,9 +2053,9 @@ const Konbini = (() => {
         const poles = [-20, -6, 8, 22, 36, 50];
         for (const z of poles) {
             if (c.depth([-2.85, 3, z]) < 0.6) continue;
-            T.Q([[-2.85, 0, z - 0.14], [-2.85, 0, z + 0.14], [-2.85, 9, z + 0.14], [-2.85, 9, z - 0.14]], '#171b30', { seed: 'pole' + z, flat: true, wob: 0.5 });
+            T.Q([[-2.85, 0, z - 0.14], [-2.85, 0, z + 0.14], [-2.85, 9, z + 0.14], [-2.85, 9, z - 0.14]], '#131d29', { seed: 'pole' + z, flat: true, wob: 0.5 });
             T.L3([-2.84, 0, z + (c.eye[2] > z ? 0.11 : -0.11)], [-2.84, 9, z + (c.eye[2] > z ? 0.11 : -0.11)], '#59607c', 0.05, { seed: 'polel' + z, n: 3, alpha: 0.7, max: 5 });
-            T.L3([-3.6, 7.6, z], [-2.1, 7.6, z], '#171b30', 0.09, { seed: 'arm' + z, max: 5 });
+            T.L3([-3.6, 7.6, z], [-2.1, 7.6, z], '#131d29', 0.09, { seed: 'arm' + z, max: 5 });
         }
         for (let i = 0; i < poles.length - 1; i++) for (const [x, y] of [[-3.5, 7.7], [-2.2, 7.7], [-2.85, 8.9]]) sag(poles[i], poles[i + 1], x, y, 0.55, 'wire' + i + x, 0.025);
     }
@@ -2126,7 +2126,7 @@ const Konbini = (() => {
             const al = T.ang([0, 2.4, 0], [0, 2.4, 4]), q = (y0, y1) => [[0.002, y0, -4], [0.002, y0, 5.9], [0.002, y1, 5.9], [0.002, y1, -4]];
             T.Q(q(2.4, 2.53), T.L('#6aa08c', [0, 2.45, 1], 'front', 0.95), { seed: 'win/band', drift: 0.03, dir: al, wob: 0.4, streak: 0.8 });
             T.Q(q(2.35, 2.375), T.L('#d2a640', [0, 2.36, 1], 'front', 0.95), { seed: 'win/bandm', flat: true, wob: 0.3 });
-            T.L3([0.003, 2.53, -4], [0.003, 2.53, 5.9], '#8fc0aa', 0.006, { seed: 'win/bandl', n: 5, alpha: 0.8, max: 2.4 });
+            T.L3([0.003, 2.53, -4], [0.003, 2.53, 5.9], '#97beac', 0.006, { seed: 'win/bandl', n: 5, alpha: 0.8, max: 2.4 });
             T.L3([0.003, 2.345, -4], [0.003, 2.345, 5.9], '#8d927e', 0.006, { seed: 'win/bandsh', n: 5, alpha: 0.55, max: 2.2 });
             for (let z = -3.6; z < 5.9; z += 1.8) T.L3([0.003, 2.27, z], [0.003, 2.35, z], '#a4a994', 0.006, { seed: 'win/hj' + z, alpha: 0.55, max: 2 });
         }
@@ -2151,7 +2151,7 @@ const Konbini = (() => {
                 for (let z = za + 0.21; z < zb - 0.1; z += 0.27) T.L3([xb - 0.0215, 2.16 - drop + 0.014, z], [xb - 0.0215, 2.157, z + 0.004], P.h1(71, Math.round(z * 100)) < 0.5 ? '#dde0ce' : '#bfc3b0', 0.005, { seed: 'bl/fold' + i + z.toFixed(2), alpha: 0.5, max: 2 });
             }
             const sa = c.pt([0.01, 2.155, zm]), sb = c.pt([0.01, 2.04, zm]);
-            P.veil(g, c.poly([[0.01, 2.04, za], [0.01, 2.04, zb], [0.01, 2.155, zb], [0.01, 2.155, za]]), sa, sb, '#10142a', 0.34, 0);
+            P.veil(g, c.poly([[0.01, 2.04, za], [0.01, 2.04, zb], [0.01, 2.155, zb], [0.01, 2.155, za]]), sa, sb, '#0b1623', 0.34, 0);
             T.Q([[xb, 2.155, za], [xb, 2.155, zb], [xb, 2.235, zb], [xb, 2.235, za]], T.L('#d3d6c4', [0, 2.2, zm]), { seed: 'bl/box' + i, drift: 0.035, wob: 0.3, streak: 1.4, len: 150, bw: 6, dir: T.ang([0, 2.2, za], [0, 2.2, zb]) });
             T.L3([xb + 0.001, 2.183, za], [xb + 0.001, 2.183, zb], '#a9ad9c', 0.004, { seed: 'bl/g' + i, n: 3, alpha: 0.8, max: 2.4 });
             T.L3([xb + 0.001, 2.179, za], [xb + 0.001, 2.179, zb], '#eef0e2', 0.003, { seed: 'bl/gl' + i, n: 3, alpha: 0.7, max: 1.8 });
@@ -2215,7 +2215,7 @@ const Konbini = (() => {
         const tag = (it, x, y, hgt) => {
             const tw = 0.03, q = [[x, y - 0.006, it.z - tw], [x, y - 0.006, it.z + tw], [x, y - 0.006 - hgt, it.z + tw], [x, y - 0.006 - hgt, it.z - tw]];
             if (c.depth(q[0]) < 0.25 || c.depth(q[1]) < 0.25) return;
-            T.Q(q, T.L(it.tagc < 0.6 ? '#f6f3e7' : it.tagc < 0.85 ? '#f1da6c' : '#f0aaa0', [x, y, it.z]), { seed: it.seed + 't', flat: true, wob: 0.25 });
+            T.Q(q, T.L(it.tagc < 0.6 ? '#f6f3e7' : it.tagc < 0.85 ? '#f1da6c' : '#e6aea5', [x, y, it.z]), { seed: it.seed + 't', flat: true, wob: 0.25 });
             const pr = String(Number(it.price) + 100) + '円';
             T.text3(pr, [x + 0.001, y - 0.011, it.z - tw * 0.86], [0, 0, (tw * 1.72) / (pr.length * 1.1)], [0, -(hgt - 0.01), 0], it.tagc >= 0.85 ? '#7a2a26' : '#3a3a42', { seed: it.seed + 'p', gap: 0.1, wk: 0.11 });
         };
@@ -2406,7 +2406,7 @@ const Konbini = (() => {
     //   o: { gust: 0…1, clock: seconds since midnight, car: 0…1, flick: 0…1,
     //        life: false for the painting alone }
     function back(g, env, view, t = 0, o = {}) {
-        Motion.sprite('konbini/back/' + view, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => paintBack(gg, view)).draw(g);
+        Motion.sprite('konbini/back/' + view, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintBack(gg, view); P.gouache(gg, 3); }).draw(g);
         if (o.life !== false) live(g, env, view, t, o);
     }
     // Whatever stands in front of the cast: nothing in these three views.
