@@ -10,14 +10,17 @@
 //   27–29.5 s  His finger. The row, close (the `spines` view): his finger comes along the
 //              spines from the right, stops on one tape, hooks its top and tips it out.
 //
-// Hands (skill hands). In the wide cut no hand shows: the right one is at the shelf in front
-// of his chest and his body hides it, the left one is in his pocket. That is staging, so that
-// no grip is invented at a size nobody traced. The insert's hand is Hands.POINT, traced on the
-// user's reference and approved on the hand check sheet (dev/handcheck): a right hand, palm
-// down, pointing to screen left, seen from the thumb's side; it comes in from the right with
-// its forearm leaving by the lower right corner, as the arm of the wide cut does.
+// His right arm is ONE arm for both cuts (cast/hand3.js): it hangs from the shoulder the
+// figure has in the wide cut, its elbow drops, its forearm rises to the row and its index is
+// on the spines, in the room's own metres. Each cut then draws what its camera sees of it:
+// in the wide one the hand is at the shelf beside his right shoulder, small, seen from its
+// back, the elbow dropped and out; in the insert, whose camera is at his shoulder and looks
+// the way he does, the forearm comes up from the bottom of the frame, we see the back of the
+// hand (the knuckles of the three folded fingers, the thumb to its left), and the index goes
+// into the picture to the spine. Nothing of the hand's view is chosen: it follows from where
+// he stands and where the camera is. His left hand is in his pocket.
 //
-// Needs Cel, CelPaint, Song, Seg/Stage, Sky and VideoShop, Mob, Hands, Riku.
+// Needs Cel, CelPaint, Song, Seg/Stage, Sky and VideoShop, Mob, Hand3, Riku.
 (() => {
     const I = Song.INTRO, T0 = I.shimmer2, CUT = I.calls2, T1 = I.tone2;
     const P = CelPaint, { clamp, ease } = Stage, lerp = (a, b, u) => a + (b - a) * u;
@@ -30,12 +33,41 @@
     // its glow they take only a share (`gain`), or a white cat turns into a green one.
     const lightAt = (pass, x, gain = 1) => (col, k) => { const c = VideoShop.under(col, k, { x }); return pass == null ? c : P.mix(c, VideoShop.under(col, k, { pass, x }), gain); };
 
+    // ---- where he stands, and his right arm
+    // He stands in front of the tape he will pick: it is a little to the left of his right
+    // shoulder, so his forearm goes to it almost straight ahead of him.
+    const RIKU = { x: 0.27, z: 3.9 }, BUILD = Mob.BUILD.riku;
+    // his weight goes from his right leg to his left as he reads along the row to his left; his head leans after it
+    const standing = (t) => { const u = ease(clamp((twos(t, T0) - T0 - 0.7) / 1.5)); return { psi: -0.06, feet: [[-0.1, 0], [0.11, 0.02]], on: lerp(0.75, -0.7, u), tilt: lerp(-0.05, -0.15, u), turn: -0.2, shade: 1 }; };
+    // The fingertip on the row over the shot (the film's seconds → the room's metres). In the
+    // wide cut it reads its way slowly along the spines in front of his shoulder. In the
+    // insert it is already on its way at the cut, at the pace of someone skimming titles (two
+    // spines a drawing, then one, then less), and stops on the tape; a beat; then it goes up
+    // over the tape's head, hooks it and tips it out, and the hand comes towards him with it.
+    const X_WIDE = 0.62, X_IN = 0.585, Y_ROW = 0.07, SLIDE = 1.3, HOOK = 1.6, PULL = 1.85, OUT_BY = 2.3, ON_HEAD = 0.013;
+    function finger(t) {
+        const R = VideoShop.row, T = VideoShop.pick3(0), x1 = (T.x0 + T.x1) / 2 + 0.006, td = t - CUT;
+        if (td < 0) return { to: [lerp(X_WIDE, X_IN, clamp((t - T0) / (CUT - T0)) ** 2), R.y0 + Y_ROW, R.z], pose: Hand3.POSES.read, k: 0 };
+        const us = clamp(td / SLIDE), x = lerp(X_IN, x1, 1 - (1 - us) ** 1.9), on = [x, R.y0 + Y_ROW, R.z];
+        const hook = ease(clamp((td - HOOK) / (PULL - HOOK))), k = ease(clamp((td - PULL) / (OUT_BY - PULL)));
+        if (hook <= 0) return { to: on, pose: Hand3.POSES.read, k: 0 };
+        // off the spine, up and over the head's front edge, and down onto the head
+        const head = VideoShop.pick3(k).head(ON_HEAD, x1), lift = Math.sin(Math.PI * hook);
+        return { to: [lerp(on[0], head[0], hook), lerp(on[1], head[1], hook) + 0.01 * lift, lerp(on[2], head[2], hook) - 0.014 * lift], pose: Hand3.blend(Hand3.POSES.read, Hand3.POSES.hook, hook), k };
+    }
+    // The arm: from his shoulder to that place. The palm is down and a little turned to the
+    // thumb's side, the wrist a little bent to the palm so the finger lies flatter on the
+    // spine (a finger that climbs the wall reads from behind as a finger held up); the elbow
+    // drops and stays a little out from his side.
+    const ARM = { upper: BUILD.upper, fore: BUILD.fore, size: 0.97, roll: 14, ext: -8, swivel: [0.5, -1, -0.1] };
+    const armAt = (t) => { const F = finger(t); return { ...Hand3.reach({ shoulder: Mob.shoulders('riku', RIKU.x, RIKU.z, standing(t))[1], to: F.to, pose: F.pose, ...ARM }), k: F.k, to: F.to }; };
+    // the shop's tubes are overhead and a little to the left of him: the one shade tone is on what turns right and down
+    const LIGHT = [-0.8, 0.45, -0.4];
+    // his paints: in the wide cut the figure's own (its skin and the room's shade of it); in the insert his close-up's two skin tones
+    const skin = (L, close) => ({ fill: P.css(L(P.C(Riku.C.skin), 0.3)), shade: P.css(close ? L(P.C(Riku.C.skinShade), 0.3) : L(P.C(Riku.C.skin), -0.9)), nail: P.css(L(P.C('#f9e7e2'), 0.5)) });
+
     // ---- 24–27 s: the wall
     const IN = 0.15, OUT = 2.45;             // the light is behind the window from 24.15 to 26.45 s
-    // Where he stands is where the insert says his hand is: the tape he will pick is in front
-    // of his left shoulder, and his right hand reads its way to it from his right, so from
-    // here his own back hides the hand all the way (at the cut it is behind his neck).
-    const RIKU = { x: 0.62, z: 3.9 };
     // the cat: on the sill, clear of the sashes' meeting stile; a grown cat is 0.46 m to its ears' tips, sitting
     const CAT_X = -1.03, CAT_SIZE = 0.88;
     function wall(g, t, env) {
@@ -50,39 +82,24 @@
         const look = td < IN + 1 / 12 ? 0 : td < IN + 2 / 12 ? to * 0.5 : to, up = td < IN + 2 / 12 ? 0 : td < OUT + 0.25 ? 0.55 : 0.3;
         const ear = td >= IN - 1e-6 && td < IN + 3 / 12 ? -1 : 0, flick = Math.max(0, Math.sin(td * 2.9 + 0.6)) ** 3;
         Mob.cat(g, raised(cam, S.y), S.x, S.z, lightAt(pass, S.x, 0.25), { coat: 'calico', size: CAT_SIZE, psi: 0, look, up, ear, tail: flick, side: 1, shade: 1 });
-        // Riku: he reads along the row to his left; his weight follows his finger from his
-        // right leg to his left, his head leans after it
-        const u = ease(clamp((td - 0.7) / 1.5));
-        Mob.draw(g, cam, 'riku', RIKU.x, RIKU.z, lightAt(pass, RIKU.x, 0.35), {
-            psi: -0.06, feet: [[-0.1, 0], [0.11, 0.02]], on: lerp(0.75, -0.7, u), tilt: lerp(-0.05, -0.15, u), turn: -0.2,
-            reach: [lerp(-0.07, 0.03, u), -0.03, 0.35], shade: 1,
-        });
+        // Riku. His forearm and hand are beyond his body from here: they go down first; the
+        // figure hangs its upper arm on the same elbow and covers what is behind its back.
+        const tt = twos(t, T0), arm = armAt(tt), L = lightAt(pass, RIKU.x, 0.35);
+        Hand3.draw(g, arm, VideoShop.VIEWS.wall, { ...skin(L), seed: 'rw', light: LIGHT });
+        Mob.draw(g, cam, 'riku', RIKU.x, RIKU.z, L, { ...standing(t), armAt: [null, { e: arm.elbow, w: arm.wrist, own: true }] });
     }
 
     // ---- 27–29.5 s: his finger on the spines
-    // The fingertip's pad along the row, in the set's metres: it is already on its way at the
-    // cut, at the pace of someone reading titles (two spines a drawing, then one, then less),
-    // and stops on the tape; a beat; then it goes up to the tape's top, hooks it and tips it
-    // out, and the hand comes a little towards us with it.
-    // K: the tracing's pixels to the frame's units: a boy's hand (0.185 m from the wrist to
-    // the fingertip) a few centimetres nearer than the spines' face.
-    const SLIDE = 1.3, HOOK = 1.6, PULL = 1.85, OUT_BY = 2.3, K = 4.5, TURN = 0.436, X_IN = 0.59, Y_ROW = 0.125, OVER = 0.005;
     function spines(g, t, env) {
-        const td = twos(t, CUT) - CUT, pick = VideoShop.spines().find((s) => s.pick), k = ease(clamp((td - PULL) / (OUT_BY - PULL))), z = VideoShop.row.z;
-        VideoShop.back(g, env, 'spines', t, { pick: { k } });
-        // (the slide is one drawing of the hand moved over the background, as a cel is slid
-        // under the camera: on ones; what changes the drawing, the hook and the pull, on twos)
-        const x1 = (pick.x0 + pick.x1) / 2 + 0.009, us = clamp((t - CUT) / SLIDE), x = lerp(X_IN, x1, 1 - (1 - us) ** 1.9);
-        // where the pad is: on the spines' face, half way up them; then over the tape's head,
-        // and on it as the tape tips forward about its foot (the set says where its head is)
-        const hook = ease(clamp((td - HOOK) / (PULL - HOOK))), on = VideoShop.at('spines', x, lerp(pick.y0 + Y_ROW, pick.y1 + OVER, hook), z), head = VideoShop.pickAt(k).top;
-        const tip = k > 0 ? { x: head[0] + (x1 - (pick.x0 + pick.x1) / 2) * on.s, y: head[1] - OVER * on.s } : on;
-        const H = Hands.POINT, turn = TURN - 0.07 * hook - 0.05 * k, kk = K * (1 + 0.035 * k), c = Math.cos(turn), s = Math.sin(turn);
-        const dx = (H.pad[0] - H.at[0]) * kk, dy = (H.pad[1] - H.at[1]) * kk, to = [tip.x - (dx * c - dy * s), tip.y - (dx * s + dy * c)];
-        const L = lightAt(null, x), css = (hex, q = 0.3) => P.css(L(P.C(hex), q));
-        Hands.draw(g, H, { to, k: kk, turn }, {
-            fill: css(Riku.C.skin), nail: css('#f9e7e2', 0.5), shade: css(Riku.C.skinShade, 0), seed: 'pt',
-            shadow: { dx: -7 - 4 * k, dy: 15 + 8 * k, color: '#2f2540', alpha: 0.26 },
+        const V = VideoShop.VIEWS.spines, tt = twos(t, CUT), arm = armAt(tt), T = VideoShop.pick3(arm.k);
+        VideoShop.back(g, env, 'spines', t, { pick: { k: arm.k } });
+        // (the slide along the row is the drawing moved with the fingertip, as a cel is slid
+        // under the camera: on ones; what changes the drawing is on twos)
+        const now = Hand3.see(V, finger(t).to), then = Hand3.see(V, arm.to), sliding = t - CUT < HOOK;
+        Hand3.draw(g, arm, V, {
+            ...skin(lightAt(null, arm.to[0]), true), seed: 'ri', light: LIGHT, behind: [T.row, T.box],
+            move: sliding ? [now[0] - then[0], now[1] - then[1]] : [0, 0],
+            shadow: { on: VideoShop.row.z, light: [0.22, -0.66, 0.72], color: '#2f2540', alpha: 0.26 },
         });
     }
 
@@ -95,5 +112,6 @@
             s[3](g, t, env);
         },
         post: () => ({}),
+        armAt,
     };
 })();

@@ -27,9 +27,11 @@
 //     0.96, 1.24, 1.52, 1.80 (0.28 apart); rental cases 0.205 high, 0.028–0.032 wide, a few
 //     doubles, a few leaning, a gap here and there with its «貸出中» tag; genre tabs on the
 //     boards' edges; a lettered header at 2.08…2.3; on top, the price and spare stock
-//   the cast: Riku stands still at x 0.62, z 3.9, his back to us, in front of the row on the
-//     1.24 board (the picked tape is in front of his left shoulder, so his back hides his hand
-//     in the wide view); the cat sits on the sill at x −1.03, its back to us, at 0.88 of its size
+//   the cast: Riku stands still at x 0.27, z 3.9, his back to us, in front of the row on the
+//     1.24 board (the picked tape is a little to the left of his right shoulder; his right hand
+//     is on the row to his right, in sight beside his shoulder in the wide view, and is the arm
+//     the insert sees from behind: segments/shop.js); the cat sits on the sill at x −1.03, its
+//     back to us, at 0.88 of its size
 //
 // TWO VIEWS, both square to the back wall:
 //   wall    eye [0.1, 1.42, 0], f 2100, horizon 525: window and new releases on the left,
@@ -1340,8 +1342,23 @@ const VideoShop = (() => {
     /** The picked tape on the insert's screen when tipped by k: its spine's corners and the middle of its head's front edge. */
     const pickAt = (k = 0) => { const { cs, at: A3 } = tipped(k); return { quad: [A3(cs.x0, 0), A3(cs.x1, 0), A3(cs.x1, 1), A3(cs.x0, 1)], top: A3((cs.x0 + cs.x1) / 2, 0), x0: cs.x0, x1: cs.x1 }; };
 
+    /**
+     * The picked tape as a thing in the room when tipped by k: head(d, x) a place on its head d
+     * metres back from the spine, box its case (c the centre, ax its axes, h its half sizes),
+     * and row: the case of the whole row it stands in. For a hand that touches it and goes behind it.
+     */
+    const pick3 = (k = 0) => {
+        const { cs, co, si, p3 } = tipped(k), xm = (cs.x0 + cs.x1) / 2, yb = SH.boards[ROW], [bx0, bx1] = BAYS[0];
+        const foot = p3(xm, 1, 0), up = [0, co, -si], deep = [0, si, co];
+        return {
+            head: (d = 0, x = xm) => p3(x, 0, d), x0: cs.x0, x1: cs.x1,
+            box: { c: [xm, foot[1] + (up[1] * SH.ch + deep[1] * SH.cd) / 2, foot[2] + (up[2] * SH.ch + deep[2] * SH.cd) / 2], ax: [[1, 0, 0], up, deep], h: [(cs.x1 - cs.x0) / 2, SH.ch / 2, SH.cd / 2] },
+            row: { c: [(bx0 + bx1) / 2, yb + SH.ch / 2, SH.face + SH.cd / 2], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: [(bx1 - bx0) / 2, SH.ch / 2, SH.cd / 2] },
+        };
+    };
+
     return {
-        VIEWS, at, back, passAt, spines, pickAt, under,
+        VIEWS, at, back, passAt, spines, pickAt, pick3, under,
         sill: { x: -0.95, y: SILL.y, z: 4.5 },
         row: { board: SH.boards[ROW], y0: SH.boards[ROW], y1: SH.boards[ROW] + SH.ch, z: SH.face },
         PLAN: { ROOM, WIN, SILL, NEWR, SH, BAYS, UPS, PICK, TV },

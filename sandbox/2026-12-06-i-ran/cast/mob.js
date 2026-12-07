@@ -38,6 +38,8 @@
 //       arms: a mode for both arms or one per arm ('swing', 'pocket', 'front', 'strap',
 //       'carry', and 'shelf': the hand up at a shelf in front of the chest, with reach
 //       [inwards, up, forward] in metres from the shoulder, and elbow: how far it drops).
+//       armAt: [left, right], an arm solved outside in the world's metres ({ e, w, own }): the
+//       figure hangs it from its shoulder (Mob.shoulders says where that is)
 //   Mob.cat(g, cam, x, z, L, o)         a cat sitting on the floor, seen from behind.
 //       o: coat ('calico'; a tabby without it), tail (its tip, 0…1), up (it looks up),
 //       look (−1…1: its head turned to screen left … right), ear (±1: that ear turns)
@@ -486,7 +488,10 @@ const Mob = (() => {
 
         // ---- the arms' poses, and which half of each goes behind the body
         const mode = (i) => (Array.isArray(o.arms) ? o.arms[i] : o.arms) ?? 'swing';
-        const arms = [0, 1].map((i) => armOf(B, K, i, mode(i), o));
+        // (o.armAt[i]: an arm solved outside, { e, w } its elbow and wrist in the world's metres;
+        // own: its forearm and hand are drawn outside too, by what solved it: cast/hand3.js)
+        const toBody = (p) => { const c = Math.cos(psi), sn = Math.sin(psi), ax = p[0] - x, az = p[2] - z; return [ax * c - az * sn, p[1], ax * sn + az * c]; };
+        const arms = [0, 1].map((i) => (o.armAt && o.armAt[i] ? { e: toBody(o.armAt[i].e), w: toBody(o.armAt[i].w), bent: true, own: !!o.armAt[i].own } : armOf(B, K, i, mode(i), o)));
         const chestZ = depth([K.chest[0], B.armY + dy, K.chest[1]]), pelZ = depth(K.pel);
         const upperOver = (i) => depth(arms[i].e) < chestZ + 0.02, foreOver = (i) => depth(arms[i].w) < pelZ + 0.01;
         const top = col(o.top, 'cream'), sleeve = o.sleeve ?? 'short', skin = col(o.skin, 'skin'), limb = B.limb;
@@ -576,7 +581,7 @@ const Mob = (() => {
         // bent round the body (a hand in a pocket, at a strap, things carried in front) is
         // drawn in two halves with the body between them.
         const armLayer = (i) => { const u = upperOver(i), f = foreOver(i); return (u === f && !arms[i].bent) || arms[i].hand ? [[u, 'all']] : [[f, 'fore'], [u, 'upper']]; };
-        const armsAt = (over) => { for (const i of [0, 1]) for (const [ov, part] of armLayer(i)) if (ov === over) arm(i, part, over); };
+        const armsAt = (over) => { for (const i of [0, 1]) for (const [ov, part] of armLayer(i)) if (ov === over && !(part === 'fore' && arms[i].own)) arm(i, part, over); };
 
         // ---- the legs: bare, or in trousers; the shoes
         const trousers = o.legs === 'trousers', tro = col(o.trousers, 'jeans'), legC = col(o.legCol, 'skin'), order = [0, 1].sort((a, b) => depth(K.knee[b]) + depth(K.ank[b]) - depth(K.knee[a]) - depth(K.ank[a]));
@@ -1160,6 +1165,11 @@ const Mob = (() => {
     function draw(g, cam, who, x, z, L, o = {}) {
         person(g, cam, x, z, L, { ...(typeof who === 'string' ? CAST[who] : who), ...o });
     }
+    /** Where a standing or walking figure's shoulders are, in the world's metres: [its left, its right]. An arm hangs from there. */
+    function shoulders(who, x, z, o = {}) {
+        const q = { ...(typeof who === 'string' ? CAST[who] : who), ...o }, B = BUILD[q.build ?? 'woman'], K = q.ph === undefined ? stand(B, q) : walk(B, q.ph, q);
+        return K.sho.map(frame({ eye: [0, 0, 0] }, x, z, q.psi ?? 0).W);
+    }
 
-    return { draw, cat, sheetCam, CAST, ACT, C, BUILD, walk };
+    return { draw, cat, shoulders, sheetCam, CAST, ACT, C, BUILD, walk };
 })();
