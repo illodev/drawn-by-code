@@ -315,13 +315,13 @@ const RikuArms = (() => {
                         if (arms.bag !== false) bag(g, C, U2, L);
                         drawSleeve(g);
                         hand(g, { behind: boxes.filter((b) => b !== TORSO) });
-                        if (globalThis.__OV) hand(g, { behind: boxes.filter((b) => b !== TORSO), bare: 0 });
+                        hand(g, { behind: boxes.filter((b) => b !== TORSO), bare: 0 });
                     },
                     // in front of his chest (under his head and hair): what of the arm is not
                     // behind the chest (the TORSO box hides the rest), drawn again over it, the
                     // same arm as behind so its shade is the same (Riku.close clips it to the
                     // drawn chest grown by its outline)
-                    front: (g) => { hand(g); if (globalThis.__OV) hand(g, { bare: 0 }); },
+                    front: (g) => hand(g, { bare: 0 }),
                 };
             }
         }
