@@ -9,16 +9,26 @@
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/konbini/scene.js --at 1,3,5,7,9,11 --size 1440
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/konbini/scene.js --at 1.75,3.3,3.6 --size 1440   (gust, car)
+//
+// From 12 s: the view 'akane' as «the gust» frames it, with the girl in front of it (the
+// cast is only read here), to judge the shelves beside her head at the shot's own size.
+//   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/konbini/scene.js --at 13 --size 1440
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     const SHOW = { standins: false, grid: false };   // true: also in the first three shots
     const VIEWS = ['akane', 'riku', 'aisle'];
     const clamp = (v) => Math.max(0, Math.min(1, v));
     Motion.scene({
-        fps: 24, duration: 12, logical: [1440, 1080],
-        uses: ['styles/cel-anime/paint.js', DIR + 'sets/konbini.js'],
-        shots: [[0, 2, 'akane'], [2, 4, 'riku'], [4, 6, 'aisle'], [6, 8, 'akane · checks'], [8, 10, 'riku · checks'], [10, 12, 'aisle · checks']],
+        fps: 24, duration: 14, logical: [1440, 1080],
+        uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', DIR + 'cast/hands.js', DIR + 'cast/akane.js', DIR + 'sets/konbini.js'],
+        shots: [[0, 2, 'akane'], [2, 4, 'riku'], [4, 6, 'aisle'], [6, 8, 'akane · checks'], [8, 10, 'riku · checks'], [10, 12, 'aisle · checks'], [12, 14, 'akane · the gust, with the girl']],
         draw(g, t, env) {
+            if (t >= 12) {
+                Cel.begin(g, env);
+                Konbini.back(g, env, 'akane', 0, { clock: 21 * 3600 + 47 * 60 + 12, life: false });
+                Akane.close(g, 880, 415, 1.75, { open: 1, look: [-2.5, 0.5], lightT: 0, hold: 'box' });
+                return;
+            }
             const i = Math.min(5, Math.floor(t / 2)), view = VIEWS[i % 3], checks = i >= 3;
             // the store's clock runs from 21:47:00; the film stops it by passing a fixed time
             const o = { clock: 21 * 3600 + 47 * 60 + t }, tt = Math.floor((t - i * 2) * 12 + 1e-6) / 12;   // the shot's own time, on twos

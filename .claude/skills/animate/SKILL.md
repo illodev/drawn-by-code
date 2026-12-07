@@ -56,6 +56,7 @@ A `Time | Shot | What happens` table in the brief. Rules that have already cost 
 - **Cuts on the music beat.** At 120 BPM, multiples of 0.5 s. Declare `bpm` in the scene
   and `review.mjs` will warn about cuts off the beat.
 - **Nothing still for more than 1 s** except the ending: visual silence looks like a bug.
+- **Stock the set as the place is kept:** a shop's shelves hold runs of the same product with more behind, a library's shelves are full, a desk has its piles. One of each thing spaced out reads as a display, not a place (i-ran: «only one product per row is odd»), and each thing is a volume, never a flat card.
 - **Dress the set:** an action that reads on an empty background still looks unfinished. Give each place objects from the person's world and period (furniture they sit on, tools, a window, a floor) with their own small motions (a flame, running sand, a swaying lamp). Nobody sits on an invisible chair, and a globe gets its real continents, not blobs.
 - **Bodies that move** (physics-history): a full-body rig with IK and fixed bone lengths,
   poses as spline channels (velocity carries through keys), pole points for elbows and knees,

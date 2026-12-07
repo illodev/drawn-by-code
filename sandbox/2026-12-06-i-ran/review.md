@@ -349,7 +349,34 @@ she holds, and the hand and the box are one held cel while the hair, the petals 
 eyes move. The brief's rows «Her back» (she is reading the box, not standing with her
 hands behind her) and «The gust» say so.
 
-**Lessons** (→ `hands`, `style-cel-anime`): a hand is traced on a reference of its grip,
+**The user, on the set behind her:** «By the way, the bags on the shelf's top board
+(especially) look like a piece of cardboard with no dimension, and having only one product
+per row is odd: on shelves the same product is normally stacked several times in a row.»
+
+- What was wrong: every product stood once (twice at most) with air round it, like
+  exhibits, and a bag was the kit's flat face: a rectangle with a zigzag top.
+- What was done (`sets/konbini.js`, by a parallel agent; the lead looked at every shelf at
+  2–3× before and after): `bagItem` paints a filled pillow bag (a belly between a crimped,
+  serrated seal and a rounded foot, pinched corners, the print laid on the curve, shade and
+  a streak of light glazed over it; the slump and the creases differ from unit to unit) and
+  `hangItem` the clear bags on the pegs; `faceShelf` stocks a shelf as runs of one product
+  side by side, with rows behind going into the shelf's shade, cups and bowls in piles of
+  two, one unit turned, one pushed back, now and then one taken, and one price tag for the
+  run. Seven products were added so that neighbouring bays differ. The fridge, the far wall,
+  the magazine rack and the view behind Riku are untouched.
+- What still reads less well: seen at an angle, the back rows of the leftmost run show
+  beside its front bags, so that label reads in pieces; the bowls and cups keep the kit's
+  faceted rims, which show at 3×.
+
+**The test, rendered again** (bars 65–70, with the hand and the restocked shelves):
+`review.mjs` reports no errors (`review/auto.md`; the flat frames are the black leader of
+the stretches nobody has drawn yet). Looked at: the contact sheet, the gust at six moments,
+the hand at the end of the push-in with the finish (the wrist stays in frame), the shelf
+beside her head at 2×.
+
+**Lessons** (→ `hands`, `style-cel-anime`, `animate`): a set is stocked the way the place
+is kept and its things are volumes, held to the cast's bar where they stand beside a head.
+A hand is traced on a reference of its grip,
 never built from a formula; the grip comes from the study, the fingertips and nails from
 the genre's own frames; the arm is checked whole from the shoulder (one elbow, where
 the two axes meet); from in front of a reader the fingers show, not the thumb; in a line

@@ -115,6 +115,13 @@ camera each) with the marks where the cast stands, and `standins` to see where a
   many small objects each its own little painting, lettering of our own by hand. A
   close-up's background is the same place seen through a long lens: big simple shapes,
   lower contrast, nothing bright on the head's contour.
+  A thing in a set is a volume, as the cast is: a bag of snacks has a crimped seal, a belly
+  that bulges with a light on it and a foot that folds under, and its print lies on that
+  curve (`bagItem` in `sandbox/2026-12-06-i-ran/sets/konbini.js`); a flat face with a zigzag
+  top is a piece of cardboard. And a place is stocked the way it really is: a shop's shelf
+  holds each product as a run of the same unit side by side with more behind it (`faceShelf`:
+  one turned, one pushed back, one taken, one price tag for the run), never one of each
+  spaced out like exhibits.
 - **Finish**: `broadcast` for the film; `tape` for a copy of a copy (its lines need 3
   units or they dissolve); `print` for a faded print. Never stack a second grain or blur in
   the scene.
@@ -161,7 +168,9 @@ showing anything:
       strands and a few that catch the light).
 - [ ] The background behind every shot is the place (never a flat wall), with at least
       eight distinct painted things in any 300 × 300 px of it that is in sight; nothing in
-      it touches the head's contour like a tangent.
+      it touches the head's contour like a tangent. Its things have volume at 3× (no flat
+      card standing for a bag, a cup, a box) and are as many as the place really holds
+      (shelves in runs of the same product, with depth).
 - [ ] **Every shot has a second thing moving** besides its action, drawn, not slid: a blink
       before a look, a ribbon's tails, something the wind carries, a light that flickers.
 - [ ] **Effects are drawings too**: a bubble has a rim, the colours along its lower edge and
@@ -234,3 +243,10 @@ showing anything:
 - 2026-12-06 · i-ran · A set built in parallel must give every view the film uses something
   to see: the close-up's view was a blank wall until asked for. Give the set agent each
   view's framing of the cast (head size, eye line, which way they face).
+- 2026-12-07 · i-ran round 3 · «The bags on the shelf's top board look like a piece of
+  cardboard with no dimension, and having only one product per row is odd: on shelves the
+  same product is stacked several times in a row.» The set had passed a count of «painted
+  things per 300 px» with one flat-faced unit of each product standing apart. A count of
+  things is not the place: ask what each thing is made of (a filled bag is a volume) and how
+  the place is really kept (a shop faces its shelves in runs), and crop the props beside
+  the character's head at 3× as if they were cast: that is where the eye goes next.

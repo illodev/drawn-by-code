@@ -56,6 +56,14 @@
 //     two it would stand between the camera and the cast.
 //   PLANNED, NOT PAINTED: a hot-drinks cabinet x 0.05…0.50, z 4.5…5.0, 1.42 high.
 //
+// THE STOCK. A shelf is stocked as a shop stocks it (faceShelf): two or three lines to a
+// shelf, each a run of the same thing side by side with one price tag under it, every
+// facing going back in rows into the shelf's shade, cups, bowls and small boxes piled, and
+// no run perfect (one unit turned, one pushed back, now and then one taken). A product
+// standing alone on a shelf reads as an exhibit, not as a shop. Bags are painted as filled
+// bags, not as faces (bagItem: a belly between crimped seals; hangItem: a clear bag bellied
+// by its heap of sweets, under a header card): a flat bag reads as a piece of card.
+//
 // THE PAINTING AND ITS SMALL LIFE. back(g, env, view, t, o) lays the view's painting (one
 // cached sprite) and, over it, what moves; every part of that is a pure function of t and
 // of the options, stepped on twos:
@@ -313,7 +321,7 @@ const Konbini = (() => {
         });
     }
     // One shelf stocked as a shop stocks it: every line is a run of the same thing side by
-    // side (bags squeezed belly to belly, boxes and cups a few millimetres apart); the runs
+    // side (bags touching, a little squeezed, boxes and cups a few millimetres apart); the runs
     // take turns to grow by one until the shelf is full, and what is left over opens between
     // them. Every facing goes back in rows to the back panel (the gondola paints them), and
     // cups, bowls and small boxes are piled. No run is perfect: its fronts are not in line,
@@ -323,7 +331,7 @@ const Konbini = (() => {
         const r = P.rng(seed), m = o.margin ?? 0.02, span = z1 - z0 - 2 * m, between = 0.02;
         const runs = names.map((nm) => {
             const [id, want] = nm.split('*'), ln = LINES[id], k = ln.kind;
-            return { ln, fixed: !!want, n: want ? +want : 1, pitch: k === 'bag' ? ln.w * 0.9 : ln.w + (k === 'tray' ? 0.012 : k === 'bowl' ? 0.008 : 0.006) };
+            return { ln, fixed: !!want, n: want ? +want : 1, pitch: k === 'bag' ? ln.w * 0.97 : ln.w + (k === 'tray' ? 0.012 : k === 'bowl' ? 0.008 : 0.006) };
         });
         const total = () => runs.reduce((a, q) => a + q.n * q.pitch, 0) + between * (runs.length - 1);
         for (let grew = true; grew;) {
@@ -344,13 +352,13 @@ const Konbini = (() => {
             const ln = q.ln, k = ln.kind, zr0 = z, price = PRICES[Math.floor(r() * PRICES.length)], tagc = r();
             const turned = q.n > 2 ? Math.floor(r() * q.n) : -1, back = q.n > 2 ? (turned + 1 + Math.floor(r() * (q.n - 1))) % q.n : -1;
             const gone = r() < (o.miss ?? 0.3) && q.n > 2 ? Math.floor(r() * q.n) : -1;
-            const pile = k === 'cup' ? 2 : k === 'bowl' ? 3 : k === 'box' && ln.h <= 0.07 ? 3 : 1;
+            const pile = k === 'cup' || k === 'bowl' ? 2 : k === 'box' && ln.h <= 0.07 ? 3 : 1;   // (what fits under the shelf above with a hand's room)
             for (let i = 0; i < q.n; i++) {
                 const u = r(), v = r(), w2 = r(), y1 = r(), y2 = r(), t1 = r();
                 out.push({
                     ln, z: z + q.pitch / 2 + (u - 0.5) * 0.006, run: gi, i, n: q.n, odd: i === turned,
                     dx: 0.01 + v * 0.016 + (i === back ? 0.035 + w2 * 0.03 : 0),
-                    yaw: (y1 - 0.5) * (k === 'bag' ? 0.16 : 0.07) + (i === turned ? (y2 < 0.5 ? -1 : 1) * (k === 'bag' ? 0.3 : 0.2) : 0),
+                    yaw: (y1 - 0.5) * (k === 'bag' ? 0.1 : 0.07) + (i === turned ? (y2 < 0.5 ? -1 : 1) * (k === 'bag' ? 0.17 : 0.2) : 0),
                     hk: 1 + (r() - 0.5) * (k === 'bag' ? 0.05 : 0.01), lean: k === 'bag' ? 0.07 + r() * 0.1 : 0,
                     dh: (r() - 0.5) * 3, dl: (r() - 0.5) * 0.025,
                     state: i === gone ? 'gone' : 'up', pile, top: pile > 1 && t1 < 0.3 ? pile - 1 : pile,
@@ -448,12 +456,12 @@ const Konbini = (() => {
         const body = P.C(sp.body), label = P.C(sp.label), accent = P.C(sp.accent), hu = (k) => P.h1(s, k);
         const TOP = 0.9, lw = clamp(px / 55, 0.5, 2.6), wa = clamp(px * 0.012, 0.15, 1), sg = ((sp.lit ?? {}).key ?? 'left') === 'left' ? 1 : -1;
         const fat = (v) => (v >= TOP ? 0 : Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.16 + 0.84 * (v / TOP))))));
-        const half = (v) => (v >= TOP ? 0.5 : 0.5 * (0.9 + 0.1 * Math.max(0, Math.sin(Math.PI * (0.1 + 0.9 * (v / TOP)))) ** 0.6));
+        const half = (v) => (v >= TOP ? 0.5 : 0.5 * (0.8 + 0.2 * Math.max(0, Math.sin(Math.PI * (0.12 + 0.88 * (v / TOP)))) ** 0.6));
         const slump = (hu(1) - 0.5) * 0.05, sag = 0.85 + hu(2) * 0.3, lean = (v) => slump * Math.sin(Math.PI * clamp(v));
         // a point on the front (or the back) of the belly: a −1…1 across, v 0…TOP up
         const S = (a, v, back) => {
             const aa = clamp(a, -1, 1), t = fat(v) * Math.max(0, 1 - aa * aa) ** 0.55 * sag;
-            return F.p(0.5 + a * half(v) + lean(v), v + 0.03 * aa ** 4 * Math.max(0, 1 - v / TOP) ** 3, 0.5 + (back ? 0.5 : -0.5) * t);
+            return F.p(0.5 + a * half(v) + lean(v), v + 0.07 * aa ** 4 * Math.max(0, 1 - v / TOP) ** 3, 0.5 + (back ? 0.5 : -0.5) * t);
         };
         // a point of the flat seal above it, which tilts and curls a little
         const tilt = (hu(8) - 0.5) * 0.03, curl = (hu(9) - 0.5) * 0.6;
@@ -598,54 +606,62 @@ const Konbini = (() => {
         // ---- the form, glazed over the print
         if (!tiny) {
             const dk = mul(body, 0.34), lt = mix(body, '#fffbe8', 0.66), E = 1.2;
-            // the belly turns under: its lower third is out of the tubes' light …
-            const under = [];
-            for (let i = 0; i <= 10; i++) {
-                const a = -E + (2 * E * i) / 10;
-                under.push(S(a, 0.27 + 0.045 * a * sg + 0.02 * Math.sin(a * 4 + hu(3) * 6)));
-            }
-            paint(under.concat([S(E, -0.12), S(-E, -0.12)]), dk, 0.32);
-            // … and darkest where it stands on the board
-            paint([S(-E, 0.075), S(0, 0.09), S(E, 0.075), S(E, -0.12), S(-E, -0.12)], dk, 0.3);
-            // the side away from the light, where the next one leans on it
-            const side = [];
-            for (let j = 0; j <= 8; j++) {
-                const v = (TOP * j) / 8;
-                side.push(S(sg * (0.72 - 0.17 * Math.sin((Math.PI * v) / TOP)), v));
-            }
-            paint(side.concat([S(sg * E, TOP), S(sg * E, 0)]), dk, 0.26);
-            // the tubes' light on the upper belly, and stronger on the shoulder under the seal
-            paint(on([[-0.92 * sg, 0.56], [-0.5 * sg, 0.5], [0.12 * sg, 0.55], [0.38 * sg, 0.68], [0.3 * sg, 0.8], [-0.2 * sg, 0.84], [-0.88 * sg, 0.8]], 3), lt, 0.2);
-            paint(on([[-0.86 * sg, 0.79], [0.5 * sg, 0.775], [0.64 * sg, 0.85], [-0.84 * sg, 0.872]], 3), lt, 0.26);
+            // Every tone's edge is a curve that follows the round of the belly, and each tone is
+            // laid in two steps: a straight, single edge would read as the face of a box.
+            // The belly turns under: its lower part is out of the tubes' light, most at the
+            // sides, and darkest where it stands on the board.
+            const under = (k) => {
+                const pts = [];
+                for (let i = 0; i <= 12; i++) {
+                    const a = -E + (2 * E * i) / 12;
+                    pts.push(S(a, k * (0.16 + 0.12 * a * a + 0.04 * a * sg) + 0.012 * Math.sin(a * 4 + hu(3) * 6)));
+                }
+                return pts.concat([S(E, -0.12), S(-E, -0.12)]);
+            };
+            paint(under(1), dk, 0.2);
+            paint(under(0.58), dk, 0.22);
+            // the side away from the light, where the next one stands against it: a crescent
+            const side = (off) => {
+                const pts = [];
+                for (let j = 0; j <= 10; j++) {
+                    const v = (TOP * j) / 10;
+                    pts.push(S(sg * (0.86 + off - 0.38 * Math.sin((Math.PI * v) / TOP) ** 1.3), v));
+                }
+                return pts.concat([S(sg * E, TOP), S(sg * E, 0)]);
+            };
+            paint(side(0), dk, 0.17);
+            paint(side(0.2), dk, 0.18);
+            // the tubes' light on the upper belly, strongest on the shoulder under the seal
+            // (long shapes lying along the shoulder: a round one reads as a spotlight)
+            const lens = (a0, v0, ra, rv, n = 18) => Array.from({ length: n }, (_, i) => S(a0 + Math.cos((i / n) * Math.PI * 2) * ra, v0 + Math.sin((i / n) * Math.PI * 2) * rv * (1 - 0.35 * Math.cos((i / n) * Math.PI * 2) * sg)));
+            paint(lens(-0.2 * sg, 0.69, 0.74, 0.15), lt, 0.1);
+            paint(lens(-0.24 * sg, 0.775, 0.66, 0.075), lt, 0.2);
             if (big) {
-                // the film's shine: a long streak down the lit shoulder, a short one beside it,
-                // and the lit edge
-                run([[-0.6 * sg, 0.83], [-0.71 * sg, 0.66], [-0.7 * sg, 0.44]], Math.max(1.2, px * 0.034), mix(body, '#ffffff', 0.82), 0.78, { t0: 0.3, t1: 0.15 });
-                run([[-0.44 * sg, 0.8], [-0.5 * sg, 0.69]], Math.max(1, px * 0.02), '#ffffff', 0.5);
-                run([[-0.97 * sg, 0.78], [-0.985 * sg, 0.55], [-0.97 * sg, 0.3]], Math.max(1, px * 0.016), mix(body, '#ffffff', 0.6), 0.85, { t0: 0.4, t1: 0.3 });
-                // creases: tucks under the seal, folds fanning from its corners and from the
-                // foot's corners; each a dark with a light beside it
-                const fold = (a0, v0, a1, v1, k = 1) => {
-                    run([[a0, v0], [(a0 + a1) / 2, (v0 + v1) / 2], [a1, v1]], lw * 0.6 * k, mul(body, 0.66), 0.6);
-                    run([[a0 - 0.035 * sg, v0], [(a0 + a1) / 2 - 0.035 * sg, (v0 + v1) / 2], [a1 - 0.035 * sg, v1]], lw * 0.5 * k, lt, 0.75);
+                // the film's shine, where each bag's own bulge puts it: a streak down the lit
+                // shoulder, broken once, and the lit edge
+                const ah = -(0.56 + hu(11) * 0.14) * sg, v1 = 0.5 + hu(12) * 0.12, wsh = Math.max(1.1, px * (0.02 + hu(13) * 0.012));
+                run([[ah, 0.83], [ah - 0.09 * sg, (0.83 + v1) / 2], [ah - 0.07 * sg, v1]], wsh, mix(body, '#ffffff', 0.85), 0.7, { t0: 0.3, t1: 0.15 });
+                run([[ah - 0.06 * sg, v1 - 0.05], [ah - 0.04 * sg, v1 - 0.11 - hu(14) * 0.05]], wsh * 0.8, mix(body, '#ffffff', 0.85), 0.55, { t0: 0.4, t1: 0.2 });
+                run([[-0.97 * sg, 0.76], [-0.985 * sg, 0.55], [-0.97 * sg, 0.32]], Math.max(1, px * 0.014), mix(body, '#ffffff', 0.55), 0.8, { t0: 0.4, t1: 0.3 });
+                // creases: a few tucks under the seal, a fold from each of its corners, one
+                // from the foot; each a dark with a light beside it
+                const fold = (a0, v0, a1, v1b, k = 1) => {
+                    run([[a0, v0], [(a0 + a1) / 2, (v0 + v1b) / 2], [a1, v1b]], lw * 0.6 * k, mul(body, 0.64), 0.55);
+                    run([[a0 - 0.04 * sg, v0], [(a0 + a1) / 2 - 0.04 * sg, (v0 + v1b) / 2], [a1 - 0.04 * sg, v1b]], lw * 0.42 * k, lt, 0.6);
                 };
-                const nt = rich ? 6 : 3;
+                const nt = rich ? 4 : 2;
                 for (let i = 0; i < nt; i++) {
-                    const a = -0.72 + (1.44 * (i + 0.2 + hu(30 + i) * 0.6)) / nt;
-                    fold(a, 0.893, a + (hu(40 + i) - 0.5) * 0.1, 0.84 - hu(50 + i) * 0.07, 0.9);
+                    const a = -0.66 + (1.32 * (i + 0.2 + hu(30 + i) * 0.6)) / nt;
+                    fold(a, 0.893, a + (hu(40 + i) - 0.5) * 0.08, 0.85 - hu(50 + i) * 0.05, 0.9);
                 }
-                for (const q of [-1, 1]) {
-                    fold(q * 0.9, 0.885, q * (0.62 - hu(60 + q) * 0.1), 0.79, 1);
-                    if (rich) {
-                        fold(q * 0.93, 0.87, q * 0.8, 0.7 - hu(62 + q) * 0.06, 0.8);
-                        fold(q * 0.9, 0.05, q * (0.58 + hu(64 + q) * 0.1), 0.15 + hu(66 + q) * 0.05, 0.9);
-                    }
-                }
+                for (const q of [-1, 1]) fold(q * 0.84, 0.885, q * (0.56 - hu(61 + q) * 0.12), 0.8 - hu(63 + q) * 0.04, 1);
                 if (rich) {
+                    const q = hu(65) < 0.5 ? -1 : 1;
+                    fold(q * 0.8, 0.07, q * (0.5 + hu(64) * 0.1), 0.17 + hu(66) * 0.05, 0.9);
                     // a buckle in the film across the belly
                     const vb = 0.3 + hu(70) * 0.12, ab = (hu(71) - 0.5) * 0.3;
-                    run([[-0.82 + ab, vb + 0.05], [-0.3 + ab, vb], [0.25 + ab, vb + 0.03], [0.6 + ab, vb + 0.09]], lw * 0.7, lt, 0.5, { t0: 0.2, t1: 0.1 });
-                    run([[-0.8 + ab, vb + 0.033], [-0.3 + ab, vb - 0.017], [0.25 + ab, vb + 0.013]], lw * 0.6, mul(body, 0.66), 0.4, { t0: 0.2, t1: 0.1 });
+                    run([[-0.7 + ab, vb + 0.045], [-0.25 + ab, vb], [0.25 + ab, vb + 0.03], [0.55 + ab, vb + 0.08]], lw * 0.6, lt, 0.4, { t0: 0.2, t1: 0.1 });
+                    run([[-0.68 + ab, vb + 0.028], [-0.25 + ab, vb - 0.017], [0.25 + ab, vb + 0.013]], lw * 0.55, mul(body, 0.66), 0.35, { t0: 0.2, t1: 0.1 });
                 }
             }
         }
@@ -670,6 +686,112 @@ const Konbini = (() => {
                 P.rule(g, Z(0.02, 0.945), Z(0.98, 0.945), mix(body, '#ffffff', 0.5), lw * 0.4, { seed: s + 14, alpha: 0.45, over: 0.2 });
             }
         }
+    }
+
+    // ------------------------------------------------------------------ a bag on a peg
+    // A clear bag of sweets stapled under a header card. The card is flat; the film under it
+    // is not: the sweets lie in a heap at its foot and belly it out, it gathers under the
+    // staples, it shines where it turns, and it throws a shadow on the board it hangs clear
+    // of. o.wall: how far behind its back that board is, in depths of the frame (omit when
+    // nothing stands close behind it).
+    function hangItem(g, F, sp, seed, o = {}) {
+        const s = P.seedOf(seed), ps = P.seedOf('print/' + sp.text), px = F.hpx, tiny = px < 24, big = px >= 58, rich = px >= 78, hu = (k) => P.h1(s, k);
+        const body = P.C(sp.body), label = P.C(sp.label), accent = P.C(sp.accent), head = P.C(sp.head ?? sp.accent);
+        const lw = clamp(px / 55, 0.5, 2.6), HB = 0.76, asp = sp.h / sp.w, film = tone(body, 0.12, -0.3);
+        const fat = (v) => (v >= HB ? 0 : Math.max(0, Math.sin(Math.PI * 0.86 * (1 - v / HB) ** 1.3)) ** 0.8);
+        // a point of the film's front: a −1…1 across, v 0…HB up; it bellies out towards us
+        const S = (a, v) => {
+            const aa = clamp(a, -1, 1), f = fat(v);
+            return F.p(0.5 + a * (0.43 + 0.075 * f), v + 0.06 * aa ** 4 * Math.max(0, 1 - v / 0.3) ** 2, -1.4 * f * Math.max(0, 1 - aa * aa) ** 0.6);
+        };
+        const paint = (pts, col, al = 1) => {
+            P.path(g, pts);
+            g.fillStyle = P.css(col, al);
+            g.fill();
+        };
+        const run = (pts, w, col, al = 1, q = {}) => P.stroke(g, pts.map(([a, v]) => S(a, v)), w, col, { seed: s + Math.round(pts[0][0] * 91 + pts[0][1] * 53), alpha: al, t0: q.t0 ?? 0.5, t1: q.t1 ?? 0.2 });
+        const disc = (a, v, ra, n = 9) => Array.from({ length: n }, (_, i) => S(a + Math.cos((i / n) * Math.PI * 2) * ra, v + (Math.sin((i / n) * Math.PI * 2) * ra * 0.5) / asp));
+        // its shadow on the board
+        if (o.wall !== undefined && !tiny) paint([[0.16, -0.05], [1.12, -0.05], [1.1, 0.95], [0.18, 0.95]].map(([u, v]) => F.p(u, v, o.wall)), '#3a3630', 0.2);
+        const cloud = [];
+        for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) cloud.push(S(-1 + i / 5, (HB * j) / 10));
+        const edge = P.area(g, P.hull(cloud), film, { seed: s, wob: clamp(px * 0.01, 0.15, 0.8), step: 9, flat: true, alpha: 0.95 });
+        g.save();
+        P.path(g, edge);
+        g.clip();
+        // the sweets, heaped at the foot, a few caught higher up
+        const n = tiny ? 4 : rich ? 15 : 10, balls = [];
+        for (let i = 0; i < n; i++) {
+            const v = 0.07 + P.h1(ps, i + 20) ** 1.7 * 0.5;
+            balls.push([(P.h1(ps, i) - 0.5) * 1.5 * (1 - 0.35 * (v / 0.57)) + (hu(i + 40) - 0.5) * 0.12, v + (hu(i + 60) - 0.5) * 0.03, [accent, label, body][i % 3]]);
+        }
+        balls.sort((p, q) => q[1] - p[1]);
+        for (const [a, v, col] of balls) {
+            paint(disc(a, v, 0.23), col);
+            if (!tiny) paint(disc(a + 0.06, v - (0.03 * 0.5) / asp, 0.2, 7).slice(2, 7).concat([S(a, v)]), mul(col, 0.8), 0.6);
+            if (big) paint(disc(a - 0.07, v + (0.07 * 0.5) / asp, 0.07, 6), tone(col, 0.2), 0.9);
+        }
+        if (!tiny) {
+            const dk = mul(body, 0.36), E = 1.2;
+            // the heap bellies the film out: shade under it and on the side away from the
+            // light (curved edges, in two steps), the film's own light above the heap
+            const under = (k) => {
+                const pts = [];
+                for (let i = 0; i <= 10; i++) {
+                    const a = -E + (2 * E * i) / 10;
+                    pts.push(S(a, k * (0.1 + 0.1 * a * a + 0.03 * a)));
+                }
+                return pts.concat([S(E, -0.1), S(-E, -0.1)]);
+            };
+            paint(under(1), dk, 0.2);
+            paint(under(0.5), dk, 0.2);
+            const side = [];
+            for (let j = 0; j <= 8; j++) {
+                const v = (HB * j) / 8;
+                side.push(S(0.9 - 0.3 * fat(v), v));
+            }
+            paint(side.concat([S(E, HB), S(E, 0)]), dk, 0.2);
+            paint([[-0.8, 0.7], [0.5, 0.7], [0.62, 0.6], [-0.2, 0.52], [-0.85, 0.56]].map(([a, v]) => S(a, v)), '#ffffff', 0.16);
+            // the shine down the lit side, bowed by the belly; a glint low on the other
+            const ah = -(0.58 + hu(11) * 0.1);
+            run([[ah + 0.08, 0.7], [ah - 0.04, 0.46], [ah - 0.06, 0.2 + hu(12) * 0.08]], Math.max(0.9, px * 0.032), '#ffffff', 0.6, { t0: 0.3, t1: 0.15 });
+            if (big) {
+                run([[0.5, 0.2], [0.58, 0.13]], Math.max(0.8, px * 0.018), '#ffffff', 0.5);
+                // the film gathers under the staples
+                for (let i = 0; i < (rich ? 4 : 2); i++) {
+                    const a = -0.6 + (1.2 * (i + 0.2 + hu(30 + i) * 0.6)) / (rich ? 4 : 2), a1 = a + (hu(40 + i) - 0.5) * 0.16, v1 = 0.62 - hu(50 + i) * 0.08;
+                    run([[a, 0.75], [(a + a1) / 2, (0.75 + v1) / 2], [a1, v1]], lw * 0.55, mul(body, 0.6), 0.5);
+                    run([[a - 0.05, 0.75], [(a + a1) / 2 - 0.05, (0.75 + v1) / 2], [a1 - 0.05, v1]], lw * 0.45, '#ffffff', 0.55);
+                }
+            }
+        }
+        g.restore();
+        if (!tiny) {
+            // the seal at its foot, the shade the card throws on the film
+            const fa = S(-0.78, 0.03), fb = S(0.78, 0.03), f0 = F.p(0.5, 0, 0), f1 = F.p(0.5, -0.04, 0), fd = [f1[0] - f0[0], f1[1] - f0[1]];
+            paint([fa, fb, [fb[0] + fd[0], fb[1] + fd[1]], [fa[0] + fd[0], fa[1] + fd[1]]], tone(film, 0.05), 0.9);
+            P.stroke(g, [S(-0.86, 0.035), S(0, 0.012), S(0.86, 0.035)], lw * 0.8, mul(body, 0.5), { seed: s + 9, alpha: 0.55, t0: 0.5, t1: 0.5 });
+            P.rule(g, F.p(0.07, HB - 0.022, -0.1), F.p(0.93, HB - 0.022, -0.1), mul(body, 0.45), lw * 1.1, { seed: s + 8, alpha: 0.4, over: 0 });
+        }
+        // the header card, flat, in front of the film's top: its word, its hole on the peg
+        const wh = -0.2, q = (u0, v0, u1, v1) => [F.p(u0, v0, wh), F.p(u1, v0, wh), F.p(u1, v1, wh), F.p(u0, v1, wh)];
+        paint(P.wob(q(0.02, HB - 0.02, 0.98, 1), s + 3, clamp(px * 0.01, 0.15, 0.7), 9), head);
+        if (tiny) return;
+        const str = sp.text, nc = [...str].length;
+        if (big) {
+            const cw = Math.min(0.76 / (nc * 1.06), 0.12 * asp * 1.1), u00 = 0.5 - (cw * nc * 1.06) / 2;
+            P.letter(g, str, (i) => {
+                const u = u00 + i * cw * 1.06, tl = F.p(u, 0.905, wh), tr = F.p(u + cw, 0.905, wh), bl = F.p(u, 0.785, wh);
+                return { o: tl, u: [tr[0] - tl[0], tr[1] - tl[1]], v: [bl[0] - tl[0], bl[1] - tl[1]] };
+            }, { col: label, w: clamp(px * 0.12 * 0.13, 0.7, 4), seed: ps });
+            P.rule(g, F.p(0.02, HB - 0.02, wh), F.p(0.98, HB - 0.02, wh), mul(head, 0.62), lw * 0.7, { seed: s + 5, alpha: 0.8, over: 0.2 });
+            P.rule(g, F.p(0.03, 0.992, wh), F.p(0.97, 0.992, wh), tone(head, 0.2), lw * 0.5, { seed: s + 6, alpha: 0.8, over: 0.2 });
+            // two staples
+            for (const u of [0.3, 0.7]) P.rule(g, F.p(u - 0.04, HB + 0.012, wh), F.p(u + 0.04, HB + 0.012, wh), '#d9dcd6', lw * 0.6, { seed: s + 7, alpha: 0.9, over: 0 });
+        } else {
+            for (let i = 0; i < 2; i++) P.rule(g, F.p(0.18 + i * 0.36, 0.845, wh), F.p(0.44 + i * 0.36, 0.845, wh), label, Math.max(0.6, px * 0.045), { seed: ps + i, alpha: 0.9, over: 0.2 });
+        }
+        paint(Array.from({ length: 8 }, (_, i) => F.p(0.5 + Math.cos((i / 8) * Math.PI * 2) * 0.07, 0.95 + (Math.sin((i / 8) * Math.PI * 2) * 0.07) / asp, wh)), '#3b3836');
     }
 
     // ------------------------------------------------------------------ the room
@@ -915,13 +1037,18 @@ const Konbini = (() => {
                         if (it.state === 'gone') continue;
                         const ln = it.ln, o = [xf + 0.03 + it.dx * 0.5, yr - ln.h - 0.004, it.z + ln.w / 2];
                         if (c.depth(o) < 0.22) continue;
-                        const F = P.frame(c, o, [0, 0, -ln.w], [Math.sin(it.yaw * 0.3) * ln.h, ln.h, 0], [ln.d, 0, 0]);
-                        if (!T.out(F)) P.item(g, F, spec(c, ln, it, [o[0], yr - 0.08, it.z], 0.96, 'left'), it.seed);
+                        // each hook holds a few, one behind the other
+                        const hs = P.seedOf(it.seed);
+                        for (let r = 1 + Math.floor(P.h1(hs, 5) * 2); r >= 0; r--) {
+                            const sw = Math.sin((it.yaw + (r ? (P.h1(hs, 6 + r) - 0.5) * 0.5 : 0)) * 0.3) * ln.h;
+                            const F = P.frame(c, [o[0] + r * 0.026, o[1] + (r ? (P.h1(hs, 9 + r) - 0.5) * 0.008 : 0), o[2]], [0, 0, -ln.w], [sw, ln.h, 0], [ln.d, 0, 0]);
+                            if (!T.out(F)) hangItem(g, F, spec(c, ln, it, [o[0], yr - 0.08, it.z], [0.96, 0.7, 0.56][r], 'left'), it.seed + '/h' + r);
+                        }
                     }
                 } else {
                     // every facing goes back in rows to the back panel; a divider stands where
                     // one line ends and the next begins; all of it laid from the far to the near
-                    const ents = [], deep = MID - xf - 0.03;
+                    const ents = [], deep = MID - xf - 0.004;
                     let prev = null;
                     for (const it of items.slice().sort((p, q) => p.z - q.z)) {
                         if (prev && prev.ln !== it.ln && l > 0 && l < 4 && !top) ents.push({ div: [prev, it], d: c.dist([xf + 0.1, y, (prev.z + it.z) / 2]) });
@@ -972,7 +1099,7 @@ const Konbini = (() => {
                 T.L3([xr - 0.001, ya, z1], [xr - 0.001, yb, z1], '#8c897c', 0.006, { seed: `g/lj${b}/${l}`, alpha: 0.8, max: 2.5 });
                 if (!dx && b === 4 && l === 3) {
                     const sb = items.filter((it) => it.ln === LINES.soba);
-                    if (sb.length > 1) talker(xr, y, Math.min(...sb.map((it) => it.z)) - 0.03);
+                    if (sb.length > 1) talker(xr, y, (sb[0].z + sb[1].z) / 2);
                 }
                 // a wire fence in front of the bags
                 if (l === 0 || l === 4) {
@@ -997,8 +1124,11 @@ const Konbini = (() => {
                     if (r() < 0.1) continue;
                     const o = [x, yt - ln.h, z - 0.035], it = { dl: (r() - 0.5) * 0.05, dh: (r() - 0.5) * 12 };
                     T.L3([x + ln.w / 2, yt - 0.008, z], [x + ln.w / 2, yt - 0.012, z - 0.05], '#4a4842', 0.006, { seed: 'pg' + row + i });
+                    // two on the peg: the one behind shows a sliver of itself
+                    const F1 = P.frame(c, [o[0] + 0.012, o[1] + 0.004, o[2] + 0.014], [ln.w, 0, 0], [0, ln.h, 0], [0, 0, ln.d]);
+                    if (!T.out(F1) && r() < 0.75) hangItem(g, F1, spec(c, ln, it, [x, yt, z], 0.72, 'left'), 'endpeg/b' + row + '/' + i, { wall: 1 });
                     const F = P.frame(c, o, [ln.w, 0, 0], [0, ln.h, 0], [0, 0, ln.d]);
-                    if (!T.out(F)) P.item(g, F, spec(c, ln, it, [x, yt, z], 1, 'left'), 'endpeg' + row + '/' + i);
+                    if (!T.out(F)) hangItem(g, F, spec(c, ln, it, [x, yt, z], 1, 'left'), 'endpeg' + row + '/' + i, { wall: 1.75 });
                 }
             }
             const a = c.pt([XE + 0.06, 1.47, z - 0.004]), b2 = c.pt([XE + 0.14, 1.47, z - 0.004]), d = c.pt([XE + 0.06, 1.39, z - 0.004]);
@@ -1074,7 +1204,7 @@ const Konbini = (() => {
                         // hung by the hole in its header: turned a little about it
                         const hole = [x - 0.006, top - 0.01, z], o3 = [hole[0], hole[1] - (ln.h - 0.01) * cs + (ln.w / 2) * sn, hole[2] + (ln.w / 2) * cs + (ln.h - 0.01) * sn];
                         const F = P.frame(c, o3, [0, -ln.w * sn, -ln.w * cs], [0, ln.h * cs, -ln.h * sn], [ln.d, 0, 0]);
-                        P.item(g, F, spec(c, ln, { dl: (P.h1(78, k) - 0.5) * 0.05, dh: (P.h1(79, k) - 0.5) * 12, seed: 'strip' + k }, [x, top - 0.08, z], 1, 'left'), 'strip/' + k);
+                        hangItem(g, F, spec(c, ln, { dl: (P.h1(78, k) - 0.5) * 0.05, dh: (P.h1(79, k) - 0.5) * 12, seed: 'strip' + k }, [x, top - 0.08, z], 1, 'left'), 'strip/' + k);
                         const hp = c.P({ x: hole[0] - 0.002, y: hole[1], z: hole[2] });
                         P.dab(g, hp.x, hp.y, 0.022 * hp.s, 0.022 * hp.s, 0, '#f6f4e8', { seed: 'strip/c' + k });
                     }
