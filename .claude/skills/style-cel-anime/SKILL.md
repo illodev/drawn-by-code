@@ -197,6 +197,21 @@ showing anything:
       of cloth on a round body (an apron's bib, a pocket, a band) has its outline sampled
       along that round front, never as a chord between the sides, which lays it flat
       through the middle of the body.
+- [ ] **One bar for the whole film: the best-finished view.** In i-ran the user singled out
+      the walkman close-up (`cast/walkman.js` `hip()`) as «extremely well done compared with
+      the others». Next to it, Riku from behind read like another film: a flat shirt with a
+      pasted shade patch, sleeves as one flat shape, arms as flat polygons.
+
+      What that view does:
+      - The shade edge comes from the 3D body and the light: per height, where
+        normal · light crosses a threshold, smoothed along the height.
+      - The construction is at real sizes: ribbing, seams with double stitching, hems with
+        their thickness, rivets, loops.
+      - Everything casts a shadow on what is behind it: the object on the jeans, the hem on
+        the belt, the hair on the nape.
+
+      Once one view reaches that level, crop every other drawing of the same character
+      beside it at the same pixel scale and bring them up to it.
 - [ ] **An extreme close-up is a bigger drawing of less**, never the medium shot enlarged:
       it gets lines of its own (`detail`: the iris's fibres, the lashes one by one, extra
       strands and a few that catch the light).

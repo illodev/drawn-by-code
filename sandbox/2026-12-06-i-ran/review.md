@@ -1180,3 +1180,41 @@ Comparison: `out/show/r12-gouache.jpg` (not committed).
 Choose its strength on full-size crops of the busiest parts of every set, and keep the
 weakest that does the job. Looseness is painted in (things as dabs and strokes), never
 filtered in.
+
+## Round 13 (in progress) · the door bell, the headphones, PLAY; one bar for the whole film
+
+**Built so far.**
+- **#07 «The door bell»:** VideoShop's `door` view. Riku walks from behind with the bag
+  under his left arm, shoves the bar with his right palm, goes through and is taken by the
+  pier. The bell rings on the swing and again when the closer brings the door back.
+- **#09 «PLAY»:** the walkman close-up on the avenue's `hip` view. His hand comes down
+  over it, waits and lifts a little, then the index presses PLAY on the fill and the reels
+  turn. The hand's drawings are on twos counted from the fill, so the key goes down on the
+  drawing where the pad meets it.
+- **The pressing hand:** the index, not the thumb. With the hand hanging palm in, the thumb
+  is to his front and cannot reach a key behind his hip.
+- **The small walkman** (Mob's) is now the close-up's object: PLAY at the front, the jack
+  at the back, the cassette on end behind a tall window.
+
+The user, on the PLAY shot's frames:
+
+> «One thing I see: in this view the character and the details are extremely well done
+> compared with the others.»
+
+**What differs.** The two drawings were cropped side by side.
+
+The hip view:
+- shades the shirt and jeans from the 3D body and the light;
+- builds the jeans, belt and hem at real sizes (seams, double stitching, rivets, loops, the
+  hem's fold tips at the belt);
+- lets everything cast a shadow on what is behind it.
+
+Riku from behind, filling the frame at 34.5 s, has:
+- a flat shirt with one pasted shade patch;
+- sleeves as one flat shape;
+- arms as flat polygons;
+- a neck as one pale shape.
+
+**Under way.** Riku from behind (`cast/rikuback.js`, shots #05 and #07) and the headphones
+close-up (#08) are being brought up to the hip view's level. The lesson is in
+`style-cel-anime`, under «Detail»: one bar for the whole film, the best-finished view.
