@@ -943,3 +943,81 @@ in a shot shows a face while they do it (staging may hide a face only on figures
 nothing); an eye in profile is a wedge with the iris against its front; a bow turns on
 the collar and a lifted face on the top of the neck; a lean on a body seen from behind
 reads as a hump, so bow the head and keep the back straight.
+
+## Round 10 (user) · the video shop: a hand comes out of the arm, and the arm out of the body
+
+Shot #05, «The video shop» (24–29.5 s), animated for real: the back wall of a rental shop
+as a painted set in metres (`sets/videoshop.js`, two views of the same wall), Riku from
+behind on the figure kit, the shop's calico on the sill watching the green light go by
+outside, and the insert «His finger on the spines»: the finger runs along a row, stops on
+one tape, hooks its top and tips it out.
+
+The first hand check of the insert was a hand in profile entering from the side, traced on
+the only pointing hand among the references (a profile). The user, in three messages:
+
+> «The hand is missing fingers; do it seriously if you can.»
+
+> «Besides, I don't think the hand would even look like that. I can't tell either: since
+> you don't let me see the whole scene, it is impossible for me to know the context.»
+
+> «If he is facing the shelf, what sense does that hand make? The hand, let me remind you,
+> comes out of the arm, and the arm out of the body. If he is pointing in front of himself,
+> the hand should be perpendicular to his body, not horizontal: think a little. It is no
+> good forcing things just because you have no exact reference, as with the man's face
+> before, where you were set on doing the same thing. No: every view has its own
+> perspective and its own way of being drawn. I don't put the reasoning at its maximum for
+> you to copy.»
+
+**What was wrong**
+
+- *The view was borrowed.* The shot was built round the reference there was. A boy who
+  faces a shelf and touches a tape in front of him has his forearm going away from his
+  body, into the wall; a camera at his shoulder sees it come up from the bottom of the
+  frame and sees the back of his hand. The profile hand laid across the frame belonged to
+  nobody standing in that room. It is the same mistake as round 9's head (one traced view
+  used for every turn): a drawing of one view made to serve another.
+- *Fingers missing.* The traced profile showed the index and the thumb and folded the rest
+  into a block with two lines: at the insert's size it read as a hand with two digits.
+- *No context.* The hand had been sent cropped. Whether it made sense could only be seen
+  with the boy in the frame, and the wide cut had not been shown beside it.
+
+**What changed** (`cast/hand3.js`, `segments/shop.js`, `cast/mob.js`, `sets/videoshop.js`,
+`dev/hand3/`, `dev/handcheck/`)
+
+- *One arm for both cuts.* His right arm is a thing in the room's metres: it hangs from
+  the shoulder the figure has in the wide cut (`Mob.shoulders`), the elbow drops, the
+  forearm rises to the row and the index's pad is on the spines' face. The figure draws
+  its upper arm on that same elbow (`armAt`). Each cut draws what its camera sees: in the
+  wide one, a small hand at the shelf beside his shoulder; in the insert, the forearm from
+  the bottom of the frame, the back of the hand with the knuckles of the three folded
+  fingers and the thumb to its left, the index going into the picture.
+- *A hand with every finger* (`cast/hand3.js`): the forearm, the hand and five digits as
+  bones with their joints, posed by angles (open, read, hook, point), reached to a place
+  by IK, and drawn from a camera: the outline, lines where parts overlap or digits touch,
+  knuckles, nails, one shade tone, a cast shadow on the spines; the tipped tape is a solid
+  the fingertip goes behind (`VideoShop.pick3`). Its model sheet (three views of each
+  pose) is `dev/hand3/scene.js`.
+- *He stands where the action is.* Riku moved to x 0.27 so the tape he picks is just left
+  of his right shoulder, and his reading hand shows beside him in the wide cut instead of
+  being hidden by his back.
+- *The wrist.* With the wrist bent back the finger climbed the wall, and from behind that
+  read as a finger held up; a little flexion lays it flatter on the spine.
+- *The hand check shows whole frames* (`dev/handcheck/point.png`: the wide cut and three
+  moments of the insert), and the rejected profile tracing left `cast/hands.js`.
+
+Found on the way, before the user had to: a finger lost its outline wherever a tape was
+behind it (the model took «something behind the skin» for «something in the way»); the
+cast shadow's edge was a comb (samples at the hand's rim land far apart on the wall: the
+mask is closed before it is traced); two round things side by side in the shop's window
+read as a face looking in; and the green light, which passes OUTSIDE, tinted a white cat
+green until the figures took only a share of it.
+
+**Lessons** (→ `hands`, `CLAUDE.md`): the view of a hand is worked out from the body and
+the shot's camera before any reference is opened, and a reference of another view is never
+bent into the shot; an insert is the same arm as its wide shot, in the set's metres, so
+the two agree; with no reference of the view, the hand is built as a body with every bone
+and looked at from the camera, and judged on a model sheet first; a hand is shown to the
+user in the whole frame of every shot it is in.
+
+**Status:** the hand check (whole frames and the model sheet) is with the user; the shot
+is rendered once they approve the hand.

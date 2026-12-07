@@ -426,3 +426,14 @@ showing anything:
   (`Mob.ACT.boy(k)`, `.girl(k)`: turn, lift, lids), and both the shot and the model sheet
   call it: the sheet then shows exactly the drawings the shot will hold (start, the one
   in between, end), not poses made up for the sheet.
+- 2026-12-07 · i-ran round 10 · A coloured light that passes OUTSIDE a window (an aurora,
+  a neon) tints the room's figures by a share only (0.25–0.35 of what the window's glass
+  takes), or a white cat becomes a green cat and the figure stops belonging to the room.
+  And look at what a window frames as a whole: two round things side by side in it (a
+  tank and a lamp) read as a face looking in.
+- 2026-12-07 · i-ran round 10 · A wide shot and its insert are two cameras on ONE staging
+  in the set's metres: where the figure stands, where its hand is, which tape it touches.
+  Write the place once and let both cuts draw it (`segments/shop.js`: `finger(t)`,
+  `armAt(t)`); the insert's camera then says by itself what it sees (skill **hands**,
+  step 0). A figure seen from behind hides what is in front of its chest: stand it beside
+  the thing it handles, not in front of it, when the wide shot has to show the action.

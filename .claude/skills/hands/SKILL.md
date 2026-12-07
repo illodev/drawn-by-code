@@ -1,6 +1,6 @@
 ---
 name: hands
-description: How to draw hands in drawn-by-code, in any style. Use it before drawing, redrawing or reviewing any hand, and whenever a character holds, grips, carries, throws, touches or points at something, or the user complains about a hand. Covers the reference-first workflow, handedness, the grips and what is visible from each side, proportions, one-skin drawing, and the hand check sheet that must pass before any render.
+description: How to draw hands in drawn-by-code, in any style. Use it before drawing, redrawing or reviewing any hand, and whenever a character holds, grips, carries, throws, touches or points at something, or the user complains about a hand. Covers working the hand's view out from the body and the shot's camera, the reference-first workflow, handedness, the grips and what is visible from each side, proportions, one-skin drawing, and the hand check sheet that must pass before any render.
 ---
 
 # Hands
@@ -22,14 +22,39 @@ And, once the hand was traced, three more that the user had to point out one by 
 - the nails were drawn facing the camera on fingers that were turning away from it;
 - a finger the user disliked was «fixed» by eye instead of traced again (a club became a hook).
 
+And in its video shop, the one that comes before all the others:
+- the hand's view was taken from the reference there was instead of from the body. A boy
+  stands facing a shelf with a finger on a row of tapes; the insert showed a hand in
+  profile lying across the frame, because the reference to hand was a profile. «If he is
+  facing the shelf, what sense does that hand make? The hand comes out of the arm and the
+  arm out of the body: if he points in front of himself, the hand is perpendicular to his
+  body, not horizontal. Don't force things just because you have no exact reference: every
+  view has its own perspective and its own way of being drawn.» And the user could not
+  even judge it: they had been sent the hand cropped, never the whole frame.
+
 Follow this page every time a hand is on screen.
 
 ## The workflow (in this order, every time)
 
-1. **Reference first.** Before drawing any grip, find or ask for a reference of that grip
-   seen from the camera's side: a drawing or a photo, or the user's own hand. Write in the
-   code comment which reference it follows. Never invent a grip from memory. The user's
-   references are the best ones; ask for one as soon as a grip is new.
+0. **The view first, from the body.** Before any reference: where does the character
+   stand, which way do they face, where is the thing they touch, and where is the shot's
+   camera? Follow the arm in the set's own measures: shoulder, elbow, wrist, fingers. That
+   gives the view (from the back of the hand, from the thumb's side, from below…), where
+   the forearm enters the frame and which way the fingers go on screen; write it in the
+   code comment. Nothing of it is a choice, and nothing of it comes from a reference. An
+   insert is the same arm as its wide shot seen from another place: a camera at the boy's
+   shoulder that looks the way he does sees his forearm come up from the bottom of the
+   frame, the back of his hand, and his index going INTO the picture. If the view that
+   comes out is a poor one for the story, move the character or the camera in the set, in
+   both shots, never the hand alone.
+1. **Reference first, and of that view.** Before drawing any grip, find or ask for a
+   reference of that grip seen from the side step 0 gave: a drawing or a photo, or the
+   user's own hand. Write in the code comment which reference it follows. Never invent a
+   grip from memory. The user's references are the best ones; ask for one as soon as a
+   grip is new. **A reference of another view is not a reference for this shot**: never
+   turn it, flip it or lay it across the frame to make it serve. With none of the right
+   view and none to ask for, the hand is built as a body and looked at from the camera
+   (step 4b), never guessed in 2D and never borrowed.
 2. **Decide what is visible from the camera.** Grips hide a lot: a fist round a bar seen
    from the fingers' side shows no thumb at all. Draw only what the reference shows. A thumb
    that "should be there" drawn where it would be hidden is the typical mistake.
@@ -38,7 +63,7 @@ Follow this page every time a hand is on screen.
    F × N; a left hand has it on N × F. The grip follows the forearm's direction and the
    palm's side, not the object. Write the result in a comment, for example: `right hand,
    forearm from below, palm on the far side: index at +a, thumb hidden`.
-4. **Trace it, never build it.** Enlarge the reference under a grid (10× or more:
+4. **Trace it, never type it by eye.** With a reference of the shot's view: enlarge it under a grid (10× or more:
    `node engine/reference.mjs grid <image> --box x,y,w,h --zoom 12 --step 5`) and read off
    its contour and every line inside it, point by point, in the reference's own pixels. Keep that as data
    (the wrist's point, the hand's length, the paint's shapes, the ink's lines, the nails)
@@ -62,6 +87,20 @@ Follow this page every time a hand is on screen.
    eye and adding a line under it made a hook with what looked like a fifth finger below.
    The study had the answer all along: one smooth line round the tip, up the inner side and
    on into the fold where the finger's pad meets the palm.
+4b. **With no reference of that view: a hand built as a body, seen from the camera.** Not
+   the 2D «formula» of step 4 (that one guesses the view as well as the shape). In i-ran's
+   video shop the arm is a model in the set's metres (`sandbox/2026-12-06-i-ran/cast/hand3.js`):
+   it hangs from the figure's shoulder (the figure draws its upper arm on the same elbow),
+   every digit has its three bones and its knuckle, the pose is joint angles, and the
+   drawing is what the shot's camera sees: the outline, a line wherever one part passes in
+   front of another or two digits touch, the knuckles, the nails where the back of a
+   fingertip shows, one shade tone. What it took for it not to be a mitten: digits never
+   melt into each other (only into the hand, and little); the folded fingers go under the
+   hand without passing through what the index touches; things the hand goes behind are
+   given to it as solids, and where such a thing is merely BEHIND a finger the finger still
+   gets its outline. Judge it first on a model sheet (the hand held still: back, palm and
+   thumb's side, every pose), then in the shot. The same model serves the wide shot and
+   its insert, which is why they agree.
 5. **Draw the arm the hand is on.** Follow it from the shoulder: sleeve, upper arm, elbow,
    forearm, wrist. The upper arm's axis and the forearm's axis meet at one point, the
    elbow, and each keeps its length (the forearm about 1.4 hands, the upper arm about 1.7;
@@ -70,7 +109,10 @@ Follow this page every time a hand is on screen.
    entered from the side while the upper arm hung straight down was, in the user's words,
    «an arm literally broken».
 6. **Draw it on a hand check sheet** (see below) at full size, on its real prop, from the
-   scene's camera, before putting it in the scene.
+   scene's camera, before putting it in the scene. **The sheet shows the whole frame of
+   each shot the hand is in**, the wide one as well as the insert, and crops only beside
+   them: a hand cropped from its shot cannot be judged («since you don't let me see the
+   whole scene, it is impossible for me to know the context»).
 7. **Look at the sheet as a critic** before sending it (see «Looking»). Then show it to the
    user as an image. **No render until the user approves the hands in an image.**
 8. **Change only what the user flags.** If they say the thumb is on the wrong side, move

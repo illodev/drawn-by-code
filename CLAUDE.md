@@ -23,7 +23,7 @@ and never mark a translated quote as «verbatim».
 | `.claude/skills/sound/` | Music, sound effects, mixing |
 | `.claude/skills/style-*/` | One skill per visual style |
 | `.claude/skills/new-style/` | How to add a style |
-| `.claude/skills/hands/` | Hands: reference first, traced on it (never built), the whole arm, handedness, grips, one skin, the hand check sheet before any render |
+| `.claude/skills/hands/` | Hands: the view first (from the body and the shot's camera, never from a reference of another view), a reference of that view traced, the whole arm, handedness, grips, one skin, the hand check in the whole frame before any render |
 | `.claude/skills/transitions/` | Transitions between shots and between styles (`engine/transitions.js`) |
 | `.claude/skills/replicate/` | Copying a reference video 1:1: measure, per-drawing tables, element by element, parallel agents |
 | `engine/` | Engine: `player.html`, `core.js`, `render.mjs`, `review.mjs`, `reference.mjs`, `tempo.mjs`, `new.mjs`, `mix.mjs`, `strip.mjs`, `gif.mjs`, `detail.mjs`, `serve.mjs` |
@@ -65,7 +65,7 @@ calibrated on the replica the user approved; it catches missing texture/noise, w
 colours and missing pieces zone by zone). Without a reference: crop every element at full
 resolution against the style's «Detail» checklist. An agent whose report lists things
 «still off» has not finished: fix them before merging, never pass them on to the user.
-The user should never have to point out an evident detail. Hands follow the skill **hands**: a reference for every grip, a hand check image the user approves, then the render.
+The user should never have to point out an evident detail. Hands follow the skill **hands**: the view worked out from the body and the camera, a reference of that view for every grip, a hand check image (whole frames) the user approves, then the render.
 
 Detail is the job, not a polish step. Every element is its own set of pieces with organic
 shapes, textures that say what it is made of and real hands; crop it at full resolution
