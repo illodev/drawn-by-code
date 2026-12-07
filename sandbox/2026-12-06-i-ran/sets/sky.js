@@ -26,8 +26,10 @@ const Sky = (() => {
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
     const SUN = 38;
     const STOPS = [0, 3, 7, 13, 21, 32, 50];
-    const WARM = ['#fbd9b5', '#f9c9b6', '#ebbcc5', '#dab4bc', '#a0b3cf', '#93a7c3', '#8197b5'].map(pc);
-    const COOL = ['#f3c6cf', '#e7becf', '#dcb7bf', '#d4acb4', '#9aadc9', '#8ea2bf', '#8090c6'].map(pc);
+    // the zenith a deep dusk blue, as the genre paints it over a sunset (a pale top is what flattened
+    // the frame into one haze)
+    const WARM = ['#fbd9b5', '#f9c9b6', '#ebbcc5', '#d3abb4', '#8ea2c2', '#7387ad', '#5c6f98'].map(pc);
+    const COOL = ['#f3c6cf', '#e7becf', '#dcb7bf', '#cca3ad', '#889cbf', '#6f83aa', '#5a6b97'].map(pc);
     const GLOW = pc('#ffeccd');
     /** The sky's paint at a point of the dome. */
     function at(az, el) {

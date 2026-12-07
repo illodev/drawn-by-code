@@ -1065,3 +1065,91 @@ behind by the cups over the shoulders.
 **Status:** shot #05 done. Next, #06 «The counter» (29.5–34.5 s): its set view (the
 counter top as the customer sees it) is built; the clerk, the bag and Riku's hands there
 come next, with their hand check.
+
+## Round 11 (user) · the counter, and a 1990s picture instead of a 2010s one
+
+Shot #06, «The counter» (29.5–34.5 s), animated for real (`segments/counter.js`,
+`cast/clerk.js`, the set's third view in `sets/videoshop.js`): the clerk across the
+counter, seen from Riku's eyes, stamps the rental card with a round date stamp held in a
+fist, holds the card down by its near corner and slides it over; then he holds a kraft
+bag open with his left hand (its mouth an arch from seam to seam), drags the three tapes
+in with his right and pushes the bag to Riku with a flat hand. His forearms and hands are
+the arm model of round 10 (`cast/hand3.js`) in the view's tilted camera, each hand's
+shadow on whatever is under it. Both hand checks were shown in whole frames before the
+render (`dev/counter-shot/`).
+
+The user, on the render:
+
+> «You know, hands are the hardest damn thing there is for an AI, and so far this is the
+> best I have seen: incredible on that front. There are two details: the clothes have no
+> volume, and the arm (the elbow) looks joined by a polygon. A deeper problem is the
+> drawing and colour style: everything you make looks more and more like an anime from
+> 2010–2020, when the style is the 80s–90s.»
+
+Then, on the colour sheet: «Yes, carry on with the darks and the detail»; and on the darks:
+«Carry on with the exteriors and then close the round».
+
+**What was wrong**
+
+- *Clothes.* The apron's bib, pocket and band were outlined with chords between the
+  clerk's sides, so they lay flat across a round body.
+- *The elbow.* The bare upper arm and the forearm were two solids meeting at an angle, and
+  the seam showed as a facet. The forearm's shade also zigzagged: read off the model's
+  normals, its edge followed every small bump of the arm.
+- *The period.* Measured with one script on the user's convenience-store frame and ours:
+  - lavender and violet in the skies and the shade, and candy pastels;
+  - a picture far too light: in the shop L* 21–36 at the darkest 1 % and 68–76 at the
+    median, where the reference has 18 and 42;
+  - backgrounds with every crisp little mark of a digital painting, where the reference's
+    are loose gouache;
+  - and a technical cast: every paint had been picked through the broadcast look's pink,
+    and under an aged print that pre-compensation turned the lights green-grey.
+
+**What changed**
+
+- *Cloth on a round body* (`cast/clerk.js`): every edge of the apron sampled along his
+  round front; one hard-edged shade where it turns away, a shade under the bib's edges,
+  the pocket and the waistband, gathers where it bunches.
+- *One round elbow* (`cast/hand3.js`): the upper arm melts into the forearm over the
+  joint, inked as one contour; the forearm's light is smoothed along its length over 3 cm
+  of skin, so its shade is one simple shape (the hand's own shading is untouched: a pixel
+  diff showed only the forearms changed).
+- *The print finish for the whole film* (`CelFilm.post` with `look: 'print'`, measured on
+  the user's frame), with the cel paints themselves under it (`Sky.pc` and the sets' `pc`
+  are now plain paints).
+- *A period paint map* over every set, the crowd and the gulls: 79 lilacs and violets
+  became a slate blue-grey or a dusty rose; candy pastels lost a fifth of their chroma;
+  oranges and yellows kept theirs.
+- *Hair and skin:* Riku's hair near the print's black; skins lighter and pinker than the
+  room; the counter a darker wood-grain board, because skin, counter, bag and wall had
+  landed on one tan and the hands dissolved into it.
+- *Darks:* the hollow under each board and the back of the video shop's shelving go down
+  to the print's black (L* 16.7 at the darkest 1 %), half the cases are dark rental boxes;
+  the avenue's paving is a step darker than its shops; the konbini went through the same
+  map (15.6).
+- *Painted backgrounds:* `CelPaint.gouache` (an edge-keeping smoothing) runs once over
+  every set's cached painting (3 for wide views, 2 for close ones): lettering and tiny
+  marks become dabs of their colour, edges between areas stay, and the cels stay crisp
+  over them.
+- *Dusk exteriors* (`sets/town.js`, `sets/sky.js`): a face turned from the sun goes down
+  into a dusk brown instead of a violet, cast shadows multiply by the same brown, the
+  zenith is a deep dusk blue, and the river darkens as it comes nearer. The darkest 1 %
+  went from L* 42–48 to 34–40 at 2, 9 and 14 s, so the houses' backs and the bridge's
+  undersides read against the sky.
+
+Every step was shown as before | now | the reference, with its numbers; the user approved
+the direction on the first sheet. `dev/look90/` renders film times under each look.
+
+**Lessons** (→ `style-cel-anime`, `hands`): lavender shade, violet skies and candy
+pastels date a picture to the 2010s; measure the user's period frame and ours with one
+script (L* at 1, 50 and 99 %, chroma, the cast of darks and lights) before touching a
+colour; paint with the cel paints themselves under the finish, because a pre-compensation
+for one look becomes a cast under another; every place has its darks at the print's black
+and skin is lighter than what it lies on; backgrounds are loose gouache under crisp cels;
+cloth on a round body is outlined along its round; an elbow is one melted joint; a
+modelled forearm's shade is smoothed into one shape; a hand flat on a surface has its
+thumb on it.
+
+**Status:** shot #06 done; the whole opening and the style test re-rendered in the new
+look. Next, the rest of intro A: the door bell (34.5–36.5 s), the headphones
+(36.5–40.3 s) and PLAY (40.3–41.9 s).

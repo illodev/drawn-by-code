@@ -30,7 +30,11 @@ Three kits, loaded in this order from a scene's `uses`:
   gradient), `streaks`, `dab`, `stroke`, `rule` and `lip` (lines painted, not ruled),
   `shadow`, `veil`, `glow`, `tube`, `item` (a small object as its own painting of 3–8
   strokes, through a projected `frame`), `letter` (hand lettering in katakana, a few kanji
-  and digits, as strokes).
+  and digits, as strokes). `gouache(g, r)` runs once over a finished background painting,
+  inside the sprite's draw function (an edge-keeping smoothing, a weighted Kuwahara of
+  radius `r` at the output's scale: 3 for a wide view, 2 for a close one): lettering and
+  pin-sized marks become dabs of their colour while the edges between flat areas stay. Never
+  on cels.
 - `styles/cel-anime/film.js` → `CelFilm`: the finish, from the scene's `post`:
   `CelFilm.post(ctx, t, env, { look: 'broadcast' | 'tape' | 'print', amount, soft, grain,
   paint, glow, fringe })` (the options multiply the look's measured values; 0 is off, and 1
@@ -122,20 +126,44 @@ camera each) with the marks where the cast stands, and `standins` to see where a
   holds each product as a run of the same unit side by side with more behind it (`faceShelf`:
   one turned, one pushed back, one taken, one price tag for the run), never one of each
   spaced out like exhibits.
-- **Finish**: `broadcast` for the film; `tape` for a copy of a copy (its lines need 3
-  units or they dissolve); `print` for a faded print. Never stack a second grain or blur in
+- **Finish**: the look measured on the user's frame of the period they ask for. In i-ran,
+  since round 11, `print` (an aged print: lifted warm black, cream white, soft chroma,
+  measured on the user's convenience-store frame) for the whole film; `broadcast` (a pink
+  video cast) read, with the paints of the time, as a 2010s picture; `tape` for a copy of a
+  copy (its lines need 3 units or they dissolve). Never stack a second grain or blur in
   the scene.
-- **Colour is chosen through the finish.** The cast of the picture comes from the look's
-  black and white points, so paints are picked with `CelFilm.paint`: skin `#f4d9d8` lands
-  on the references' `#ffc0b8` (a peach chosen by eye, `#f7d3c0`, landed orange); pure
-  white lands on a pink `#ffe4dc`; greens lose a third of their colour, so a mint that
-  should read mint is painted `#b6fdf1`; nothing darker than `CelFilm.INK` is any darker
-  on screen.
+- **Colour: paint with the cel paints themselves** and let the finish age them, as a print
+  aged real paint. Picking paints through `CelFilm.paint` for one look is a
+  pre-compensation that becomes a cast under another: paints chosen against `broadcast`'s
+  pink turned every light green-grey under `print`. Check where a paint lands with
+  `CelFilm.grade(colour, look)` and the whole frame against the reference with one script
+  for both (L* at 1, 50 and 99 %, chroma, the a/b cast of the darkest and lightest 15 %).
+  Under `print`, skin `#f6d0c8` lands on `#d49f84`; nothing darker than the look's black
+  is any darker on screen.
+- **The period's palette (80s–90s, not 2010s)**, measured on the user's frames:
+  - shade goes into a warm grey, a dusk brown or a slate blue-grey, never a lavender;
+    skies and shadows in violet and lilac, and candy pastels, are what date a picture to
+    the 2010s (a period paint map turned 79 lilacs of the sets into slate or dusty rose and
+    took a fifth of the chroma off the pastels; oranges and yellows keep theirs);
+  - every place has its deepest darks at the print's black: the hollow under each shelf,
+    the back of the shelving, dark rental boxes (half of a 90s shop's cases are black),
+    a floor a step darker than the goods on it. In the reference the floor and the
+    recesses are dark and the goods are light;
+  - skin is lighter and pinker than anything it lies on: a counter under a hand is a
+    darker wood than the skin, or the hand dissolves into it; dark hair goes near the
+    print's black;
+  - at dusk, a face turned from the sun goes deep (into a dusk brown), the zenith is a
+    deep blue over the warm horizon, and water darkens as it comes nearer (seen steeply it
+    gives back little sky). A pale top and pale shade sides flatten an exterior into one
+    haze;
+  - backgrounds are painted loose: `CelPaint.gouache` once on each cached painting, the
+    cels crisp over it, as acetate on a poster-colour background.
 - **A head in front of a shelf** stands out when the packets beside it are quiet or
   complementary (auburn hair against dark blue packets); saturated orange and green bags
   beside the hair compete with it.
 - Forbidden: gradients on cels, shade on the face, a black line, eyes wider than tall,
-  a helmet of fringe, perfect ellipses for heads, any character or logo of a real show.
+  a helmet of fringe, perfect ellipses for heads, lavender shade, candy pastels, any
+  character or logo of a real show.
 
 ## Detail
 
@@ -163,7 +191,10 @@ showing anything:
       shadow of whatever lies on them (a collar, a bow, a lock of hair); every opening has
       its two edges (a placket), every button its holes; gathers where cloth is gathered,
       pull folds at armpit and waist, a seam or stitch line on every piece that is sewn.
-      The shade is a shape that changes width with the form, never an even band.
+      The shade is a shape that changes width with the form, never an even band. A piece
+      of cloth on a round body (an apron's bib, a pocket, a band) has its outline sampled
+      along that round front, never as a chord between the sides, which lays it flat
+      through the middle of the body.
 - [ ] **An extreme close-up is a bigger drawing of less**, never the medium shot enlarged:
       it gets lines of its own (`detail`: the iris's fibres, the lashes one by one, extra
       strands and a few that catch the light).
@@ -454,3 +485,24 @@ showing anything:
   the neck read from behind by their cups over the shoulders beside the neck, the band
   from hinge to hinge above a collar that stays visible; a pale band on the collar reads
   as a necklace with pendants.
+- 2026-12-07 · i-ran round 11 · «A deeper problem is the drawing and colour style:
+  everything you make looks more and more like an anime from 2010–2020, when the style is
+  the 80s–90s.» Measured, not argued: the user's convenience-store frame against ours with
+  one script showed what made ours modern. Lavender and violet in the skies and the shade,
+  candy pastels, a picture far too light (in the shop L* 21–36 at the darkest 1 % and 68–76
+  at the median, where the reference has 18 and 42), and every crisp little mark of a
+  digital background where the reference's are loose gouache.
+  And a technical cast: the paints had been picked through the broadcast look's pink, and
+  under an aged print that pre-compensation turned every light green-grey. The fix, in
+  order: the print finish measured on the frame, the cel paints themselves under it, a
+  period paint map over every set (lilac to slate or dusty rose, pastels down a fifth), the
+  darks of every place down to the print's black, skin lighter than what it lies on, the
+  gouache filter on the cached backgrounds, and the dusk exteriors' shade sides and zenith
+  deepened (rules under «The period's palette»). Show each step as before | now | the
+  reference, measured: the user approved the direction on the first sheet.
+- 2026-12-07 · i-ran round 11 · «The clothes have no volume»: the apron's bib, pocket and
+  band were outlined with chords between the clerk's sides, so they lay flat across the
+  middle of a round body. Sample every edge of a piece of cloth along the body's front
+  (`apronIn` in `sandbox/2026-12-06-i-ran/cast/clerk.js`) and give it one hard-edged shade
+  where it turns away, a shade under each thing that stands off it (the bib's edges, the
+  pocket, the waistband) and the gathers where it bunches.

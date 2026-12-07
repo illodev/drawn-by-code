@@ -101,6 +101,22 @@ Follow this page every time a hand is on screen.
    gets its outline. Judge it first on a model sheet (the hand held still: back, palm and
    thumb's side, every pose), then in the shot. The same model serves the wide shot and
    its insert, which is why they agree.
+   The same model drew a clerk's two hands across a counter (a fist round a date stamp, a
+   card held down and slid, a bag held open and pushed) and the user called them «the best
+   I have seen». Three things the arm round them needed, all from the user's notes or
+   caught before the render:
+   - **One round elbow.** An upper arm and a forearm that are two solids meeting at an
+     angle show their seam as a facet («the elbow looks joined by a polygon»). Blend them
+     into one surface over the joint (a smooth union, the elbow's point a soft bump),
+     inked as one contour.
+   - **The forearm's shade is one simple shape.** A modelled forearm has small bumps, and
+     a terminator read off its normals follows every one of them: a wavy line of shade.
+     Smooth the light along the forearm only (over about 3 cm of skin; 1.5 was not
+     enough), never on the hand, whose shapes are the drawing.
+   - **A hand lying flat on something has its thumb on that surface.** An open, relaxed
+     pose hangs the thumb a hand's depth under the palm, so seen from above it vanishes
+     and the hand has four digits. Give it a flat pose (the thumb out to the side at the
+     palm's height) whenever the palm rests on or pushes a surface.
 5. **Draw the arm the hand is on.** Follow it from the shoulder: sleeve, upper arm, elbow,
    forearm, wrist. The upper arm's axis and the forearm's axis meet at one point, the
    elbow, and each keeps its length (the forearm about 1.4 hands, the upper arm about 1.7;

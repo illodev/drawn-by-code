@@ -54,7 +54,7 @@ const Town = (() => {
         glass: pc('#99aac2'), lit: pc('#ffdca6'), litDeep: pc('#f7b56e'), frame: pc('#efe4ea'), ink: pc('#455972'),
         concrete: pc('#d5cbd6'), road: pc('#98a2b2'), earth: pc('#b8aaad'), pole: pc('#5f6f86'),
         grass: pc('#8fae8e'), grassDark: pc('#6f9186'), grassLit: pc('#c3cf9f'), leaf: pc('#6f8f85'), leafDark: pc('#55747a'), leafLit: pc('#a9c191'),
-        water: pc('#8195b2'), glint: pc('#ffeedd'),
+        water: pc('#6c7f9e'), glint: pc('#ffeedd'),
         steel: pc('#bd737c'), steelDark: pc('#866068'),
         cloth: ['#f6eef0', '#eabcc8', '#b9c9ea', '#f3dfa6', '#bfe0cf'].map(pc),
         sign: ['#d9606a', '#4f8f9c', '#f1d37a', '#f4ede6'].map(pc),
@@ -78,11 +78,14 @@ const Town = (() => {
     const azOf = (c, p) => Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / DEG;
     const airy = (c, col, p, k = 1) => mix(col, Sky.at(azOf(c, p), 0.8), (1 - Math.exp(-c.dist(p) / 640)) * k);
     // Designed, not computed: a face is lighter and warmer the more it looks at where the sun
-    // went down, cooler and violet the more it looks away; then the air takes it.
+    // went down, and the more it looks away the deeper it goes, into a dusk brown (not a
+    // lavender: a pale violet shade is what dates a background to the 2010s; a 90s dusk puts the
+    // backs of the houses in a deep warm grey against the sky); then the air takes it.
     const SUNV = [Math.sin(Sky.SUN * DEG) * 0.95, 0.3, Math.cos(Sky.SUN * DEG) * 0.95];
+    const DUSK = pc('#4a3b3d');
     function lit(c, col, n, p, vk = 1) {
         const k = clamp((n[0] * SUNV[0] + n[1] * SUNV[1] + n[2] * SUNV[2]) * 0.62 + 0.48);
-        return airy(c, mix(mix(mul(col, 0.8 + 0.22 * k), T.violet, (1 - k) * 0.36 * vk), T.warm, k * 0.24), p);
+        return airy(c, mix(mix(mul(col, 0.5 + 0.52 * k), DUSK, (1 - k) * 0.42 * vk), T.warm, k * 0.24), p);
     }
     // A polygon cut to the frame's neighbourhood: a corner behind the camera lands millions of
     // units away, and a brush that walks an edge that long never comes back.
@@ -571,7 +574,7 @@ const Town = (() => {
     // The sun is low, down the river and to its right: what stands throws its shadow up the river
     // and to the left. Designed: SHK metres of shadow for a metre of height (the true ones are
     // twice as long and would put the whole street in the dark).
-    const SHD = [-SUNV[0] / Math.hypot(SUNV[0], SUNV[2]), -SUNV[2] / Math.hypot(SUNV[0], SUNV[2])], SHK = 1.7, SHADE = mix([255, 255, 255], T.violet, 0.58);
+    const SHD = [-SUNV[0] / Math.hypot(SUNV[0], SUNV[2]), -SUNV[2] / Math.hypot(SUNV[0], SUNV[2])], SHK = 1.7, SHADE = mix([255, 255, 255], DUSK, 0.62);
     // the shadow on the ground (y) of a footprint [[x, z], …] h metres high: its polygon on screen
     function shadowOf(c, foot, h, y = GROUND + 0.03) {
         const far = foot.map(([x, z]) => [x + SHD[0] * SHK * h, z + SHD[1] * SHK * h]);
@@ -964,10 +967,12 @@ const Town = (() => {
             poly(g, [[bx - 0.5, y - 2], [bx - 0.5, y - 11], [bx + 4.5, y - 2.4]], mix(T.frame, Sky.at(4.6, 1), 0.35));
         }
     }
-    // the water's paint at a point of the frame: the sky above it, turned over and deepened
+    // the water's paint at a point of the frame: the sky above it, turned over and deepened, and
+    // the nearer the deeper (water seen steeply gives back little of the sky), so the river runs
+    // from the glow out at the horizon to a dark slate at our feet
     function waterAt(c, X, Y) {
-        const v = c.view, [az, el] = Sky.dome(v, X, 2 * v.cy - Y), e = Math.max(0.2, el);
-        return mix(Sky.at(az, e * 1.2 + 0.6), T.water, 0.16 + 0.46 * clamp(e / 24));
+        const v = c.view, [az, el] = Sky.dome(v, X, 2 * v.cy - Y), e = Math.max(0.2, el), k = clamp(e / 24);
+        return mul(mix(Sky.at(az, e * 1.2 + 0.6), T.water, 0.16 + 0.5 * k), 1 - 0.3 * k);
     }
     // where on the frame the water's glitter gathers: under the sun's glow, or the frame's edge nearest it
     const sunX = (v) => Sky.project(v, clamp(Sky.SUN, v.yaw - 21, v.yaw + 21), 0)[0];
