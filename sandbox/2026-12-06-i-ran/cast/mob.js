@@ -1,6 +1,9 @@
-// i-ran · the avenue's people: Mob. Needs Cel, CelPaint, CelFilm.
+// i-ran · the film's figures seen whole: Mob. Needs Cel, CelPaint, CelFilm.
 //
-// The crowd of a background: people at the stalls and people going home. Each one is a body
+// The crowd of a background (people at the stalls, people going home), and Riku when a shot
+// sees him whole and from behind (CAST.riku: his build measured on his close-up, his own
+// paints, his tousled hair from behind, the headphones round his neck and the walkman on his
+// belt with its lead). Each one is a body
 // before it is a drawing: a skeleton in metres (a build measured in heads, its joints, the
 // lengths of its bones), put in a pose (a stance with the weight on one leg, or a walk: feet
 // that plant and roll from heel to toe, knees found from them, hips that drop on the side of
@@ -27,10 +30,17 @@
 //       x, z: where it stands on the floor, in the set's metres. o: psi (its heading: 0 its
 //       back to us, π its face), ph (the walk's phase in cycles; without it, it stands),
 //       stride (m to a cycle), up (0…1: it lifts its head), turn (rad: its head turned to
-//       its right), torso (rad: its chest turned to its right on planted feet), blink (0…1),
-//       shade (−1 | 1: the screen side its second tone is on), and anything of the cast's.
-//   Mob.cat(g, cam, x, z, L, o)         a tabby sitting on the floor, seen from behind.
-//       o: tail (its tip, 0…1), up (it looks up), ear (±1: that ear turns)
+//       its right), tilt (rad: its head leant to one side, in the back view), torso (rad: its
+//       chest turned to its right on planted feet), blink (0…1), shade (−1 | 1: the screen
+//       side its second tone is on), and anything of the cast's. Standing: on (−1…1: the leg
+//       its weight is on) and feet ([[right, forward], …] in metres: where each foot is
+//       planted, so that `on` can go from one leg to the other without the feet moving).
+//       arms: a mode for both arms or one per arm ('swing', 'pocket', 'front', 'strap',
+//       'carry', and 'shelf': the hand up at a shelf in front of the chest, with reach
+//       [inwards, up, forward] in metres from the shoulder, and elbow: how far it drops).
+//   Mob.cat(g, cam, x, z, L, o)         a cat sitting on the floor, seen from behind.
+//       o: coat ('calico'; a tabby without it), tail (its tip, 0…1), up (it looks up),
+//       look (−1…1: its head turned to screen left … right), ear (±1: that ear turns)
 //   Mob.sheetCam(X, Y, S, dist)         a camera for a model sheet: the floor point (0, 0) at
 //       (X, Y), S units to the metre there, seen from eye height at dist metres
 // cam: (x, y, z) → [X, Y, s] in the frame's units, with cam.eye = [x, y, z].
@@ -829,8 +839,11 @@ const Mob = (() => {
                 shade: [[[S2(1.2, 1.2), S2(-1.2, 1.2), S2(-1.2, 0.86), S2(0.3, 0.8), S2(0.62, 0.3), S2(0.7, -0.2), S2(1.2, -0.2)], lit(wc, -0.4)]],
                 inside: (gg) => {
                     Cel.fill(gg, quad(-1.1, -0.1, 1.1, 0.12), lit(C.trim, 0.5));                         // a brighter band along its top
-                    Cel.piece(gg, { shape: quad(-0.64, 0.3, 0.64, 0.53), fill: lit(C.window, 0), line: fine(), seed: 'ww' });      // the cassette's window: a slot, the tape wound on two reels in it
-                    Cel.within(gg, quad(-0.64, 0.3, 0.64, 0.53), (g3) => { for (const [u0, r] of [[-0.3, 0.0135], [0.33, 0.009]]) Cel.fill(g3, disc(u0, 0.42, r), lit(C.tape, 0)); });
+                    // the cassette's window: a low slot, lower than a wound reel, so the tape in it is one
+                    // brown mass with a round edge at one end and a thread of tape to the other (two
+                    // whole discs in a window are two eyes, and the walkman a face)
+                    Cel.piece(gg, { shape: quad(-0.66, 0.3, 0.66, 0.5), fill: lit(C.window, 0), line: fine(), seed: 'ww' });
+                    Cel.within(gg, quad(-0.66, 0.3, 0.66, 0.5), (g3) => { Cel.fill(g3, disc(-0.52, 0.4, 0.021), lit(C.tape, 0)); Cel.fill(g3, quad(-0.2, 0.455, 0.66, 0.5), lit(C.tape, 0)); });
                     for (const v0 of [0.68, 0.76, 0.84]) Cel.line(gg, [S2(-0.6, v0), S2(0.15, v0)], { w: LW * 0.5, color: INKC, taper: [0, 0], tip: 1, seed: 'wg' + v0 });      // the speaker's grille
                     Cel.fill(gg, disc(0.47, 0.76, 0.0055), lit(C.key, 0.3));
                     Cel.line(gg, [S2(-1, 0.125), S2(1, 0.125)], { w: LW * 0.5, color: INKC, taper: [0, 0], tip: 1, seed: 'wl' });
@@ -1135,7 +1148,7 @@ const Mob = (() => {
             Cel.line(g, HD([...skull.slice(0, 9).reverse(), ...skull.slice(12).reverse()]), { ...pen(), seed: 'cf' });
             // whiskers: both sides from behind; turned, those of the side it looks to, longer, from the muzzle
             if (BIG) for (const m of [-1, 1]) {
-                const near = m * look < 0 ? lk : 0, far = m * look > 0 ? lk : 0;
+                const near = m * look > 0 ? lk : 0, far = m * look < 0 ? lk : 0;
                 if (far > 0.5) continue;
                 for (const [y1, dy1] of [[-0.2, 0.06], [-0.26, -0.08], [-0.3, -0.2]].slice(0, near > 0.5 ? 3 : 2)) Cel.line(g, HD([[m * (0.66 + 0.04 * near), y1 - 0.08 * near], [m * (1.05 + 0.25 * near), y1 + dy1 - 0.06 * near]]), { w: LW * 0.55, color: lit(C.white), taper: [0, 1], seed: 'cw' + m + y1 });
             }
