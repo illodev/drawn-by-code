@@ -1912,6 +1912,13 @@ const VideoShop = (() => {
 
     // How a paint on the leaf looks as it turns out of the room's tubes into the avenue's warm
     // evening light (lk 0 shut … 1 open), dk darker
+    // The front is lit only obliquely by the room's tubes (over the middle of the room, behind the
+    // camera): its paints are the room's paints times OBL, and falls off from there towards the
+    // corner, the floor and the ceiling. AL is the frames' aluminium as it looks in this light:
+    // mid-grey, darker under the bar and on the jambs' returns (it is not multiplied again).
+    const OBL = [0.92, 0.895, 0.86];
+    const roomLit = (col) => { const c0 = P.C(col); return [c0[0] * OBL[0], c0[1] * OBL[1], c0[2] * OBL[2]]; };
+    const AL = Object.fromEntries(Object.entries({ base: '#8e928b', light: '#bfc2bb', shade: '#6c716a', dark: '#4a4e49', deep: '#2f322f' }).map(([k, v]) => [k, pc(v)]));
     const doorLit = (col, lk, dk = 0) => { const c0 = P.C(col); return tone(mix(c0, [c0[0] * 0.98, c0[1] * 0.89, c0[2] * 0.77], 0.45 * lk), dk - 0.035 * lk); };
 
     // A stand-in for the avenue through the glass while sets/avenue.js has no 'out' view: the far
@@ -1977,32 +1984,29 @@ const VideoShop = (() => {
         const Xq = (x, y0, y1, za, zb) => [pt([x, y1, za]), pt([x, y1, zb]), pt([x, y0, zb]), pt([x, y0, za])];
         const shade = (pts, a = 0.3, dx = 3, dy = 4, blur = 2.5) => P.shadow(g, pts.map(([x, y]) => [x + dx, y + dy]), T.shade, a, blur);
 
-        // the wall's inner face: the tubes' light from above and behind, darker towards the floor
-        P.grade(g, rect(-20, -20, W + 20, H + 20), [0, 0], [0, H], [tone(T.wall, 0.012), T.wall, T.wall, T.wallLow], { seed: 'vd/wall', drift: 0.018 });
-        P.glow(g, 720, -120, 1100, 380, T.tube, 0.22, 'screen');
-        P.veil(g, rect(-20, 600, W + 20, H + 20), [0, 600], [0, H], T.shade, 0, 0.09);
-
-        // the reveals: the wall's thickness at the door's jambs, warmed by the avenue at their outer edge
-        for (const [x, z0] of [[D.x1, zi], [D.x0, zi]]) {
-            const f = Xq(x, -0.5, D.head, z0, zf);
-            P.area(g, f, tone(T.wall, -0.05), { seed: 'vd/rev' + x, flat: true, wob: 0.2 });
-            P.veil(g, f, pt([x, 1, z0]), pt([x, 1, zf]), pc('#f3c99a'), 0, 0.25);
+        // the wall's inner face, as paint: the room's wall colour laid unevenly (the light comes later)
+        P.grade(g, rect(-20, -20, W + 20, H + 20), [0, 0], [0, H], [tone(T.wall, 0.01), T.wall, tone(T.wall, -0.012), T.wallLow], { seed: 'vd/wall', drift: 0.03 });
+        // the boards' seams (3 × 6 shaku boards: one level at 1.82, one upright at x 0.43 by the window's corner), filled and painted over
+        // (the board over 1.82 took the paint a shade warmer, the one by the window a shade darker)
+        P.veil(g, [pt([0.36, 2.6, zi]), pt([0.95, 2.6, zi]), pt([0.95, 1.82, zi]), pt([0.36, 1.82, zi])], pt([0.6, 2.4, zi]), pt([0.6, 1.82, zi]), T.peach, 0.12, 0.05);
+        P.veil(g, [pt([0.43, 2.6, zi]), pt([0.2, 2.6, zi]), pt([0.2, 0.5, zi]), pt([0.43, 0.5, zi])], pt([0.43, 1.4, zi]), pt([0.2, 1.4, zi]), T.wallShade, 0.22, 0.3);
+        for (const [a, b] of [[[0.36, 1.82], [0.95, 1.82]], [[2.05, 1.82], [2.45, 1.82]], [[0.43, 0.7], [0.43, 2.5]]]) {
+            const A = pt([a[0], a[1], zi]), B = pt([b[0], b[1], zi]), lv = a[1] === b[1];
+            P.rule(g, A, B, T.shade, 1.6, { seed: a[0] * 31 + a[1], dry: 0.3, alpha: 0.5 });
+            P.rule(g, lv ? [A[0], A[1] + 2] : [A[0] + 2, A[1]], lv ? [B[0], B[1] + 2] : [B[0] + 2, B[1]], T.paper, 1.5, { seed: a[0] * 37 + a[1], dry: 0.45, alpha: 0.55 });
+            for (let k = 0.1; k < 1; k += 0.3 / Math.hypot(b[0] - a[0], b[1] - a[1])) { const p = pt([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, zi]); flat(g, P.oval(p[0] + (lv ? 0 : 5), p[1] + (lv ? 5 : 0), 1.8, 1.6, 6), T.shade, 0.35); }   // the nails under the filler
         }
-
-        // the aluminium frames: the door's jambs (their faces to the room and to the opening), the transom bar, the window's jamb
-        const mem = (pts, k = 0, vert = true) => {
-            flat(g, pts, tone(T.alu, k));
-            if (vert) { P.rule(g, [pts[0][0] + 0.9, pts[0][1]], [pts[3][0] + 0.9, pts[3][1]], T.aluLight, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [pts[1][0] - 0.9, pts[1][1]], [pts[2][0] - 0.9, pts[2][1]], T.aluShade, 1.7, { dry: 0.05, over: 0 }); }
-            else { P.rule(g, [pts[0][0], pts[0][1] + 0.9], [pts[1][0], pts[1][1] + 0.9], T.aluLight, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [pts[3][0], pts[3][1] - 0.9], [pts[2][0], pts[2][1] - 0.9], T.aluShade, 1.7, { dry: 0.05, over: 0 }); }
-        };
-        flat(g, Xq(D.x1 - D.fr, -0.5, D.head, zf, zo), mix(T.alu, pc('#f3cfa8'), 0.42));   // the hinge jamb's side, its metal warmed by the avenue
-        P.rule(g, pt([D.x1 - D.fr, 1.2, zo]), pt([D.x1 - D.fr, D.transom[0], zo]), T.aluDark, 1.3, { dry: 0, alpha: 0.7 });
-        mem(F(D.x1, D.x1 - D.fr, -0.5, D.head, zf), -0.01);
-        flat(g, Xq(D.x0 + D.fr, -0.5, D.head, zf, zo), mix(T.alu, pc('#f3cfa8'), 0.3));
-        mem(F(D.x0 + D.fr, D.x0, -0.5, D.head, zf), -0.02);
-        flat(g, [pt([D.x1 - D.fr, D.transom[0], zf]), pt([D.x0 + D.fr, D.transom[0], zf]), pt([D.x0 + D.fr, D.transom[0], zo]), pt([D.x1 - D.fr, D.transom[0], zo])], tone(T.aluShade, -0.04));   // the bar's underside
-        mem(F(D.x1 - D.fr, D.x0 + D.fr, D.transom[0], D.transom[1], zf), 0.01, false);
-        mem(F(DOORWIN.x1, DOORWIN.x1 - DOORWIN.fr, DOORWIN.sill - 0.5, DOORWIN.head, zf), 0.01);
+        // scuffs: where hands push off beside the door, a bag rubs by the returns box, the extinguisher was knocked
+        for (const [x, y, rx, ry, a, rot] of [[0.915, 1.05, 0.05, 0.11, 0.2, 0.1], [0.89, 1.48, 0.035, 0.05, 0.14, -0.3], [0.62, 0.9, 0.16, 0.05, 0.16, 0.05], [2.1, 1.18, 0.04, 0.06, 0.18, 0.4], [0.4, 1.2, 0.03, 0.18, 0.12, 0]]) {
+            // a scuff is a few dragged greys, not a stain: short strokes along its rub, overlapping
+            const p = pt([x, y, zi]), s = c.scaleAt([x, y, zi]), r = P.rng('vd/scuff' + x + y), ux = Math.cos(rot), uy = Math.sin(rot);
+            for (let i = 0; i < 7; i++) {
+                const ox = (r() - 0.5) * 2 * rx * s, oy = (r() - 0.5) * 2 * ry * s, len = (0.3 + 0.5 * r()) * Math.max(rx, ry) * s;
+                const a0 = [p[0] + ox - (ux * len) / 2, p[1] + oy - (uy * len) / 2], a1 = [p[0] + ox + (ux * len) / 2, p[1] + oy + (uy * len) / 2];
+                P.stroke(g, rx > ry ? [a0, a1] : [[a0[0], p[1] + oy - len / 2], [a1[0], p[1] + oy + len / 2]], 2 + 3 * r(), mix(T.wallShade, T.shade, 0.4), { alpha: a * (0.6 + 0.6 * r()), t0: 0.3, t1: 0.2, seed: 'scuff' + i + x });
+            }
+        }
+        for (let i = 0; i < 9; i++) { const x = 0.86 + 0.08 * h1(641, i), y = 0.95 + 0.6 * h1(642, i), p = pt([x, y, zi]); P.rule(g, p, [p[0] + 3 + 6 * h1(643, i), p[1] - 1 + 3 * h1(644, i)], T.shade, 1.1, { seed: 650 + i, alpha: 0.45, dry: 0.4 }); }   // grey marks of fingernails and keys
 
         // ---- the pier between the door and the window
         // a shop calendar from the avenue's rice dealer: August, a picture of the bay, the days
@@ -2158,7 +2162,43 @@ const VideoShop = (() => {
             { const k = pt([cx - 0.077, 0.86, cz + 0.022]); flat(g, rect(k[0] - 0.011 * sc, k[1] - 3, k[0] + 0.011 * sc, k[1] + 3), T.aluShade); P.rule(g, [k[0] - 0.011 * sc, k[1] - 3], [k[0] + 0.011 * sc, k[1] - 3], T.aluLight, 1, { dry: 0, wob: 0 }); }   // its clip
         }
 
-        // the frame's edge at the sill of the window: a little of it shows beside the pier's corner
+        // ---- the light on the wall and on what hangs on it: the room's tubes reach it obliquely
+        // (OBL), and less towards the ceiling, the floor, the corner on the left (the end pier goes
+        // deep) and the window's corner on the right: the paint darker and warm-neutral
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        g.fillStyle = css([255 * OBL[0], 255 * OBL[1], 255 * OBL[2]]);
+        g.fillRect(-20, -20, W + 40, H + 40);
+        g.restore();
+        const dusk = pc('#5a4a40'), full = rect(-20, -20, W + 20, H + 20);
+        P.veil(g, full, [0, -20], [0, 330], dusk, 0.26, 0, { op: 'multiply' });
+        P.veil(g, full, [0, 760], [0, H + 20], dusk, 0, 0.26, { op: 'multiply' });
+        P.veil(g, full, [-10, 0], [260, 0], dusk, 0.8, 0, { op: 'multiply', mid: 0.3, midAt: 0.3 });
+        P.veil(g, full, [1150, 0], [W + 10, 0], dusk, 0, 0.26, { op: 'multiply' });
+        P.veil(g, full, [-10, 0], [80, 0], pc('#2a2220'), 0.74, 0, { op: 'multiply' });   // the corner itself, just out of the frame
+
+        // the reveals: the wall's thickness at the door's jambs, in the shade of the opening, warmed by the avenue at their outer edge
+        for (const [x, z0] of [[D.x1, zi], [D.x0, zi]]) {
+            const f = Xq(x, -0.5, D.head, z0, zf);
+            P.area(g, f, roomLit(mix(T.wallShade, T.shade, 0.35)), { seed: 'vd/rev' + x, flat: true, wob: 0.2 });
+            P.veil(g, f, pt([x, 1, z0]), pt([x, 1, zf]), pc('#d9a878'), 0, 0.32);
+        }
+        // the aluminium frames: the door's jambs (their faces to the room and their returns to the opening), the transom bar, the window's jamb
+        const mem = (pts, k = 0, vert = true) => {
+            flat(g, pts, tone(AL.base, k));
+            if (vert) { P.rule(g, [pts[0][0] + 0.9, pts[0][1]], [pts[3][0] + 0.9, pts[3][1]], AL.light, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [pts[1][0] - 0.9, pts[1][1]], [pts[2][0] - 0.9, pts[2][1]], AL.dark, 1.7, { dry: 0.05, over: 0 }); }
+            else { P.rule(g, [pts[0][0], pts[0][1] + 0.9], [pts[1][0], pts[1][1] + 0.9], AL.light, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [pts[3][0], pts[3][1] - 0.9], [pts[2][0], pts[2][1] - 0.9], AL.dark, 1.7, { dry: 0.05, over: 0 }); }
+        };
+        flat(g, Xq(D.x1 - D.fr, -0.5, D.head, zf, zo), mix(AL.dark, pc('#c79a70'), 0.22));   // the hinge jamb's return, a little of the avenue's warmth on it
+        P.rule(g, pt([D.x1 - D.fr, 1.2, zo]), pt([D.x1 - D.fr, D.transom[0], zo]), AL.deep, 1.3, { dry: 0, alpha: 0.8 });
+        mem(F(D.x1, D.x1 - D.fr, -0.5, D.head, zf), -0.06);
+        flat(g, Xq(D.x0 + D.fr, -0.5, D.head, zf, zo), mix(AL.shade, pc('#c79a70'), 0.18));
+        mem(F(D.x0 + D.fr, D.x0, -0.5, D.head, zf), -0.02);
+        flat(g, [pt([D.x1 - D.fr, D.transom[0], zf]), pt([D.x0 + D.fr, D.transom[0], zf]), pt([D.x0 + D.fr, D.transom[0], zo]), pt([D.x1 - D.fr, D.transom[0], zo])], AL.deep);   // the bar's underside
+        mem(F(D.x1 - D.fr, D.x0 + D.fr, D.transom[0], D.transom[1], zf), -0.02, false);
+        mem(F(DOORWIN.x1, DOORWIN.x1 - DOORWIN.fr, DOORWIN.sill - 0.5, DOORWIN.head, zf), -0.04);
+        P.veil(g, F(D.x1 + 0.05, D.x1 - D.fr, -0.5, D.head, zf), pt([D.x1 + 0.05, 1, zf]), pt([D.x1 - D.fr, 1, zf]), dusk, 0.3, 0, { op: 'multiply' });   // the hinge jamb, by the deep corner
+
         P.mottle(g, 'videoshop/door', { amp: 13 });
 
         // ---- cut through: the transom's glass, the door's opening, the window's glass
@@ -2172,15 +2212,14 @@ const VideoShop = (() => {
         g.globalCompositeOperation = 'destination-out';
         for (const p of [transom, opening, winCut]) { P.path(g, p); g.fillStyle = '#000'; g.fill(); }
         g.restore();
-        // the fixed glass: a sheen, the room's tubes in it, two soft streaks
+        // the fixed glass: never a veil over the avenue, only faint highlights: the room's tubes in it, two soft streaks
         for (const [p, seed] of [[transom, 1], [winCut, 2]]) {
             g.save();
             P.path(g, p);
             g.clip();
-            flat(g, p, mix(T.mint, T.paper, 0.6), 0.07);
             glassTubes(g, c, [0, 0, 1], FRONT.glass, 0.3);
             const b = P.bbox(p);
-            for (const [u, w, a] of [[0.3, 0.12, 0.1], [0.5, 0.04, 0.13]]) flat(g, [[b.x + b.w * (u + 0.3), b.y], [b.x + b.w * (u + 0.3 + w), b.y], [b.x + b.w * (u + w - 0.3), b.y + b.h], [b.x + b.w * (u - 0.3), b.y + b.h]], T.paper, a * (seed === 2 ? 0.7 : 1));
+            for (const [u, w, a] of [[0.3, 0.1, 0.05], [0.5, 0.035, 0.08]]) flat(g, [[b.x + b.w * (u + 0.3), b.y], [b.x + b.w * (u + 0.3 + w), b.y], [b.x + b.w * (u + w - 0.3), b.y + b.h], [b.x + b.w * (u - 0.3), b.y + b.h]], T.paper, a * (seed === 2 ? 0.7 : 1));
             g.restore();
         }
 
@@ -2194,20 +2233,20 @@ const VideoShop = (() => {
             const outline = (z) => [...end(k.x1 - R, 1), ...end(k.x0 + R, -1).reverse()].map(([x, y]) => pt([x, y, z]));
             const front = outline(k.z1), back = outline(k.z0);
             shade(front, 0.25, 4, 8, 3);
-            flat(g, P.hull(front.concat(back)), tone(T.aluShade, -0.08));   // its depth: the underside in shade
-            { const e0 = end(k.x0 + R, -1); flat(g, P.hull(e0.map(([x, y]) => pt([x, y, k.z1])).concat(e0.map(([x, y]) => pt([x, y, k.z0 + 0.012])))), tone(T.aluShade, 0.05)); }   // its rounded end, towards the tube beside it
-            for (const dy of [0.011, -0.011]) { const p = pt([k.x0 + 0.002, ym + dy, (k.z0 + k.z1) / 2]); flat(g, P.oval(p[0], p[1], 2.6, 2.6, 8), T.aluDark); P.rule(g, [p[0] - 1.8, p[1] + 0.4], [p[0] + 1.8, p[1] - 0.4], T.aluLight, 0.9, { dry: 0, wob: 0 }); }   // the valve screws in its end
-            P.area(g, front, tone(T.alu, -0.05), { seed: 'vd/closer', flat: true, wob: 0.15 });
+            flat(g, P.hull(front.concat(back)), tone(AL.shade, -0.08));   // its depth: the underside in shade
+            { const e0 = end(k.x0 + R, -1); flat(g, P.hull(e0.map(([x, y]) => pt([x, y, k.z1])).concat(e0.map(([x, y]) => pt([x, y, k.z0 + 0.012])))), tone(AL.shade, 0.05)); }   // its rounded end, towards the tube beside it
+            for (const dy of [0.011, -0.011]) { const p = pt([k.x0 + 0.002, ym + dy, (k.z0 + k.z1) / 2]); flat(g, P.oval(p[0], p[1], 2.6, 2.6, 8), AL.dark); P.rule(g, [p[0] - 1.8, p[1] + 0.4], [p[0] + 1.8, p[1] - 0.4], AL.light, 0.9, { dry: 0, wob: 0 }); }   // the valve screws in its end
+            P.area(g, front, tone(AL.base, 0.04), { seed: 'vd/closer', flat: true, wob: 0.15 });
             const fq = qf(k.x1, k.x0, k.y0, k.y1, k.z1);
             P.veil(g, front, fq(0.5, 0), fq(0.5, 1), T.shade, 0, 0.22);
-            P.rule(g, fq(0.04, 0.07), fq(0.96, 0.07), T.aluLight, 2.2, { dry: 0.1 });   // the tubes along its top edge
-            P.rule(g, fq(0.03, 0.62), fq(0.97, 0.62), T.aluDark, 1.1, { dry: 0.15, alpha: 0.7 });   // the cover's seam
-            P.rule(g, fq(0.03, 0.66), fq(0.97, 0.66), T.aluLight, 0.9, { dry: 0.3, alpha: 0.6 });
-            for (const u of [0.07, 0.93]) { const p = fq(u, 0.36); flat(g, P.oval(p[0], p[1], 2.2, 2.2, 8), T.aluDark); }   // the cover's screws
-            P.stroke(g, front.concat([front[0]]), 1.4, T.aluDark, { alpha: 0.75, t0: 1, t1: 1 });
+            P.rule(g, fq(0.04, 0.07), fq(0.96, 0.07), AL.light, 2.2, { dry: 0.1 });   // the tubes along its top edge
+            P.rule(g, fq(0.03, 0.62), fq(0.97, 0.62), AL.dark, 1.1, { dry: 0.15, alpha: 0.7 });   // the cover's seam
+            P.rule(g, fq(0.03, 0.66), fq(0.97, 0.66), AL.light, 0.9, { dry: 0.3, alpha: 0.6 });
+            for (const u of [0.07, 0.93]) { const p = fq(u, 0.36); flat(g, P.oval(p[0], p[1], 2.2, 2.2, 8), AL.dark); }   // the cover's screws
+            P.stroke(g, front.concat([front[0]]), 1.4, AL.dark, { alpha: 0.75, t0: 1, t1: 1 });
             // the spindle's boss under it
             const sp = k.spindle, bo = Array.from({ length: 8 }, (_, i) => pt([sp[0] + 0.014 * Math.cos((i / 8) * Math.PI * 2), k.y0 - 0.001, sp[2] + 0.014 * Math.sin((i / 8) * Math.PI * 2)]));
-            flat(g, P.hull(bo.concat(bo.map(([x, y]) => [x, y + 7]))), T.aluDark);
+            flat(g, P.hull(bo.concat(bo.map(([x, y]) => [x, y + 7]))), AL.dark);
         }
     }
 
@@ -2236,17 +2275,15 @@ const VideoShop = (() => {
 
     function leaf(g, deg, sgn) {
         const c = cam('door'), L = leafOf(deg), D = DOOR, lk = clamp(deg / 72), th = D.th, wg = D.glass;
-        const lit = (col, dk = 0) => doorLit(col, lk, dk);
+        const lit = (col, dk = 0) => doorLit(roomLit(col), lk, dk), litA = (col, dk = 0) => doorLit(col, lk, dk);   // paints in the room's oblique light; the aluminium as it looks here
         const Q = (u0, u1, y0, y1, w = th) => leafQ(c, L, u0, u1, y0, y1, w);
         const gl = Q(D.stile, D.w - D.stile, D.foot, D.y1 - D.top, wg), glass = qr(gl, 0, 0, 1, 1);
-        // the glass: its sheen (stronger as it turns away), the room's tubes in it, the two streaks
+        // the glass: no veil over the avenue, only faint highlights: the room's tubes in it, the two streaks (brighter as it turns away)
         const mid = L.P(D.w / 2, 1.3, wg), cosI = Math.abs(dot3(L.n, norm3([c.eye[0] - mid[0], c.eye[1] - mid[1], c.eye[2] - mid[2]])));
         const sheen = 0.06 + 0.42 * (1 - cosI) ** 2;
         g.save();
         P.path(g, glass);
         g.clip();
-        flat(g, glass, mix(T.mint, T.paper, 0.6), sheen);
-        P.veil(g, glass, gl(0.5, 0), gl(0.5, 1), T.paper, 0.06 + sheen * 0.4, 0);
         glassTubes(g, c, L.n, 0, 0.26 + 0.2 * lk, { at: L.P(0, 0, wg) });
         const su = 0.64 - 0.42 * lk;
         for (const [u, w, a] of [[su, 0.075, 0.1], [su + 0.12, 0.026, 0.14]]) {
@@ -2299,7 +2336,7 @@ const VideoShop = (() => {
             P.stroke(g, cup.concat([cup[0]]), 1.2, T.paper, { alpha: 0.6, t0: 1, t1: 1 });
             const hp = c.pt(add3(hk, L.n, 0.01));
             for (const x of [-0.13, 0.13]) P.rule(g, hp, c.pt(at(x, 0)), lit(T.ink), 1.1, { dry: 0, wob: 0.1, alpha: 0.85, seed: x > 0 ? 31 : 32 });
-            flat(g, P.oval(hp[0], hp[1], 2.6, 2.6, 8), lit(T.aluDark));
+            flat(g, P.oval(hp[0], hp[1], 2.6, 2.6, 8), litA(AL.dark));
             if (sb > 0.005) flat(g, corners.map(([x, y]) => [x + 3, y + 4]), T.shade, 0.22 * clamp(sb * 8));
             P.area(g, corners, lit(T.cream), { seed: 'vd/sign', flat: true, wob: 0.3 });
             for (const [a, b] of [[q(0.06, 0.035), q(0.94, 0.035)], [q(0.94, 0.035), q(0.94, 0.965)], [q(0.94, 0.965), q(0.06, 0.965)], [q(0.06, 0.965), q(0.06, 0.035)]]) P.rule(g, a, b, lit(T.blue), 1.6, { dry: 0.1, seed: a[0] + b[1] });
@@ -2312,9 +2349,9 @@ const VideoShop = (() => {
         // the frame: stiles and rails, each with the light on its edge towards the tubes and a line where it holds the glass
         const mem = (u0, u1, y0, y1, vert, k = 0) => {
             const q = Q(u0, u1, y0, y1), p = qr(q, 0, 0, 1, 1);
-            flat(g, p, lit(tone(T.alu, k)));
-            if (vert) { P.rule(g, q(0.12, 0), q(0.12, 1), lit(T.aluLight), 1.5, { dry: 0.1, over: 0, seed: u0 * 100 }); P.rule(g, q(0.9, 0), q(0.9, 1), lit(T.aluShade), 1.6, { dry: 0.05, over: 0, seed: u0 * 100 + 1 }); }
-            else { P.rule(g, q(0, 0.1), q(1, 0.1), lit(T.aluLight), 1.5, { dry: 0.1, over: 0, seed: y0 * 100 }); P.rule(g, q(0, 0.9), q(1, 0.9), lit(T.aluShade), 1.6, { dry: 0.05, over: 0, seed: y0 * 100 + 1 }); }
+            flat(g, p, litA(tone(AL.base, k)));
+            if (vert) { P.rule(g, q(0.12, 0), q(0.12, 1), litA(AL.light), 1.5, { dry: 0.1, over: 0, seed: u0 * 100 }); P.rule(g, q(0.9, 0), q(0.9, 1), litA(AL.shade), 1.6, { dry: 0.05, over: 0, seed: u0 * 100 + 1 }); }
+            else { P.rule(g, q(0, 0.1), q(1, 0.1), litA(AL.light), 1.5, { dry: 0.1, over: 0, seed: y0 * 100 }); P.rule(g, q(0, 0.9), q(1, 0.9), litA(AL.shade), 1.6, { dry: 0.05, over: 0, seed: y0 * 100 + 1 }); }
             return q;
         };
         const topR = mem(0, D.w, D.y1 - D.top, D.y1, false, 0.005);
@@ -2322,18 +2359,18 @@ const VideoShop = (() => {
         mem(0, D.stile, D.y0, D.y1, true, -0.01);
         const latch = mem(D.w - D.stile, D.w, D.y0, D.y1, true, 0.01);
         // the beads that hold the glass, and the leaf's own edge against whatever is beyond it
-        P.stroke(g, [gl(0, 0), gl(1, 0), gl(1, 1), gl(0, 1), gl(0, 0)], 1.3, lit(T.aluDark), { alpha: 0.7, t0: 1, t1: 1 });
+        P.stroke(g, [gl(0, 0), gl(1, 0), gl(1, 1), gl(0, 1), gl(0, 0)], 1.3, litA(AL.dark), { alpha: 0.7, t0: 1, t1: 1 });
         const edge = [L.P(0, D.y1, th), L.P(D.w, D.y1, th), L.P(D.w, D.y0, th)].map(c.pt);
-        P.stroke(g, edge, 1.5, lit(T.aluDark), { alpha: 0.8, t0: 1, t1: 1 });
+        P.stroke(g, edge, 1.5, litA(AL.dark), { alpha: 0.8, t0: 1, t1: 1 });
         // wear on the latch stile where hands go: grime round the handle, bright scratches
-        for (let i = 0; i < 6; i++) { const y = 0.9 + 0.42 * h1(621, i), u = D.w - D.stile * (0.15 + 0.7 * h1(622, i)); P.rule(g, c.pt(L.P(u, y, th)), c.pt(L.P(u - 0.004, y + 0.025 + 0.02 * h1(623, i), th)), lit(T.aluLight), 1, { alpha: 0.7, dry: 0.3, seed: 630 + i }); }
-        flat(g, qr(latch, 0.1, 0.5, 0.95, 0.66), lit(T.aluShade), 0.22);
+        for (let i = 0; i < 6; i++) { const y = 0.9 + 0.42 * h1(621, i), u = D.w - D.stile * (0.15 + 0.7 * h1(622, i)); P.rule(g, c.pt(L.P(u, y, th)), c.pt(L.P(u - 0.004, y + 0.025 + 0.02 * h1(623, i), th)), litA(AL.light), 1, { alpha: 0.7, dry: 0.3, seed: 630 + i }); }
+        flat(g, qr(latch, 0.1, 0.5, 0.95, 0.66), litA(AL.shade), 0.22);
         // the lock's thumb-turn over the handle
-        { const p = ovalOn(c, L, D.w - D.stile / 2, 1.345, th + 0.003, 0.017, 0.017, 14); flat(g, p, lit(T.aluLight)); P.stroke(g, p.concat([p[0]]), 1.2, lit(T.aluDark), { alpha: 0.8, t0: 1, t1: 1 }); P.rule(g, c.pt(L.P(D.w - D.stile / 2, 1.33, th + 0.012)), c.pt(L.P(D.w - D.stile / 2, 1.36, th + 0.012)), lit(T.aluDark), 3.4, { dry: 0, taper: false }); }
+        { const p = ovalOn(c, L, D.w - D.stile / 2, 1.345, th + 0.003, 0.017, 0.017, 14); flat(g, p, litA(AL.light)); P.stroke(g, p.concat([p[0]]), 1.2, litA(AL.dark), { alpha: 0.8, t0: 1, t1: 1 }); P.rule(g, c.pt(L.P(D.w - D.stile / 2, 1.33, th + 0.012)), c.pt(L.P(D.w - D.stile / 2, 1.36, th + 0.012)), litA(AL.dark), 3.4, { dry: 0, taper: false }); }
         // the bell's bracket plate on the top rail
-        { const b = D.bell, u = b.plate, p = qr(Q(u - 0.017, u + 0.017, b.y - 0.022, b.y + 0.022, th + 0.002), 0, 0, 1, 1); flat(g, p, lit(T.aluDark)); flat(g, qr(Q(u - 0.014, u + 0.014, b.y - 0.019, b.y + 0.019, th + 0.003), 0, 0, 1, 1), lit(tone(T.alu, -0.12))); for (const y of [b.y - 0.013, b.y + 0.013]) { const s = c.pt(L.P(u, y, th + 0.004)); flat(g, P.oval(s[0], s[1], 1.9, 1.9, 6), lit(T.aluLight)); } }
+        { const b = D.bell, u = b.plate, p = qr(Q(u - 0.017, u + 0.017, b.y - 0.022, b.y + 0.022, th + 0.002), 0, 0, 1, 1); flat(g, p, litA(AL.dark)); flat(g, qr(Q(u - 0.014, u + 0.014, b.y - 0.019, b.y + 0.019, th + 0.003), 0, 0, 1, 1), litA(tone(AL.base, -0.12))); for (const y of [b.y - 0.013, b.y + 0.013]) { const s = c.pt(L.P(u, y, th + 0.004)); flat(g, P.oval(s[0], s[1], 1.9, 1.9, 6), litA(AL.light)); } }
         // the closer's shoe on the top rail
-        { const k = D.closer.shoe, p = qr(Q(k.u - 0.03, k.u + 0.03, k.y - 0.016, k.y + 0.016, th + 0.012), 0, 0, 1, 1); flat(g, p, lit(T.aluShade)); P.rule(g, p[0], p[1], lit(T.aluLight), 1.2, { dry: 0 }); }
+        { const k = D.closer.shoe, p = qr(Q(k.u - 0.03, k.u + 0.03, k.y - 0.016, k.y + 0.016, th + 0.012), 0, 0, 1, 1); flat(g, p, litA(AL.shade)); P.rule(g, p[0], p[1], litA(AL.light), 1.2, { dry: 0 }); }
         void topR;
 
         // the bar handle on its two posts: a 32 mm tube of brushed aluminium, lit from above and the
@@ -2347,19 +2384,19 @@ const VideoShop = (() => {
             band(-wb * 0.5, wb * 0.5, T.shade, 0.26, wb * 0.75, wb * 1.1);
             for (const y of h.posts) {
                 const a = c.pt(base(y)), b = c.pt(bar(y)), wp = 0.019 * s;
-                flat(g, ovalOn(c, L, h.u, y, th + 0.001, 0.017, 0.017, 12), lit(T.aluDark));   // the rose on the stile
-                P.rule(g, a, b, lit(T.aluDark), wp + 2.4, { dry: 0, taper: false, wob: 0 });
-                P.rule(g, a, b, lit(T.aluShade), wp, { dry: 0, taper: false, wob: 0 });
-                P.rule(g, [a[0], a[1] - wp * 0.28], [b[0], b[1] - wp * 0.28], lit(T.aluLight), wp * 0.28, { dry: 0, taper: false, wob: 0, alpha: 0.85 });
+                flat(g, ovalOn(c, L, h.u, y, th + 0.001, 0.017, 0.017, 12), litA(AL.dark));   // the rose on the stile
+                P.rule(g, a, b, litA(AL.dark), wp + 2.4, { dry: 0, taper: false, wob: 0 });
+                P.rule(g, a, b, litA(AL.shade), wp, { dry: 0, taper: false, wob: 0 });
+                P.rule(g, [a[0], a[1] - wp * 0.28], [b[0], b[1] - wp * 0.28], litA(AL.light), wp * 0.28, { dry: 0, taper: false, wob: 0, alpha: 0.85 });
             }
-            band(-wb * 0.5 - 1.4, wb * 0.5 + 1.4, lit(T.aluDark));
-            band(-wb * 0.5, wb * 0.5, lit(tone(T.alu, -0.02)));
-            band(wb * 0.04, wb * 0.5, lit(T.aluShade));
-            band(wb * 0.34, wb * 0.44, lit(tone(T.aluDark, 0.06)), 0.7);   // the room's light thrown back up its far edge
-            band(-wb * 0.34, -wb * 0.12, lit(T.aluLight));
-            band(-wb * 0.3, -wb * 0.2, lit(T.white), 0.8);
-            flat(g, P.oval(top[0], top[1], wb * 0.5 + 1.4, wb * 0.2 + 1.2, 12), lit(T.aluDark));   // its top end, seen from just over it
-            flat(g, P.oval(top[0], top[1], wb * 0.5, wb * 0.2, 12), lit(T.aluLight));
+            band(-wb * 0.5 - 1.4, wb * 0.5 + 1.4, litA(AL.dark));
+            band(-wb * 0.5, wb * 0.5, litA(tone(AL.base, -0.02)));
+            band(wb * 0.04, wb * 0.5, litA(AL.shade));
+            band(wb * 0.34, wb * 0.44, litA(tone(AL.dark, 0.06)), 0.7);   // the room's light thrown back up its far edge
+            band(-wb * 0.34, -wb * 0.12, litA(AL.light));
+            band(-wb * 0.3, -wb * 0.2, litA(T.white), 0.8);
+            flat(g, P.oval(top[0], top[1], wb * 0.5 + 1.4, wb * 0.2 + 1.2, 12), litA(AL.dark));   // its top end, seen from just over it
+            flat(g, P.oval(top[0], top[1], wb * 0.5, wb * 0.2, 12), litA(AL.light));
         }
     }
 
@@ -2400,7 +2437,7 @@ const VideoShop = (() => {
             if (!near[i]) { i++; continue; }
             let j = i;
             while (j < M && near[j]) j++;
-            if (j - i > 2) P.stroke(g, coil.slice(i, j + 1), Math.max(0.8, ww * 0.45), lit(BRASS.steelLight), { alpha: 0.9, t0: 0.5, t1: 0.5 });
+            if (j - i > 2) P.stroke(g, coil.slice(i, j + 1), Math.max(1, ww * 0.6), lit(mix(BRASS.steelLight, T.white, 0.35)), { alpha: 1, t0: 0.5, t1: 0.5 });
             i = j;
         }
         // the bell's rings and the outline of its side
@@ -2493,29 +2530,29 @@ const VideoShop = (() => {
             const P0 = add3(A, pp, -hw * sd), P1 = add3(B, pp, -hw * sd), N0 = add3(A, pp, hw * sd), N1 = add3(B, pp, hw * sd);
             const under = [P0, P1, N1, N0].map((p) => c.pt([p[0], p[1] - t / 2, p[2]])), edge = [N0, N1, add3(N1, [0, -t, 0]), add3(N0, [0, -t, 0])].map((p) => c.pt([p[0], p[1] + t / 2, p[2]]));
             flat(g, under.map(([x, y]) => [x + 3, y + 6]), T.shade, 0.18);
-            flat(g, under, lit(tone(T.aluShade, -0.1)));
-            flat(g, edge, lit(T.aluLight));
-            P.stroke(g, under.concat([under[0]]), 1.2, lit(T.aluDark), { alpha: 0.8, t0: 1, t1: 1 });
+            flat(g, under, lit(tone(AL.shade, -0.1)));
+            flat(g, edge, lit(AL.light));
+            P.stroke(g, under.concat([under[0]]), 1.2, lit(AL.dark), { alpha: 0.8, t0: 1, t1: 1 });
         }
         // the forearm: a round rod with its threaded sleeve (how the arm is set to length), the
         // light along its top, its hard shadow
         {
             const w = 0.011 * s1, mid = (f) => [ep[0] + (dp[0] - ep[0]) * f, ep[1] + (dp[1] - ep[1]) * f];
             P.rule(g, [ep[0] + 3, ep[1] + 6], [dp[0] + 3, dp[1] + 6], T.shade, w, { dry: 0, taper: false, alpha: 0.18, wob: 0 });
-            P.rule(g, ep, dp, lit(T.aluDark), w + 2.2, { dry: 0, taper: false, wob: 0 });
-            P.rule(g, ep, dp, lit(T.aluShade), w, { dry: 0, taper: false, wob: 0 });
+            P.rule(g, ep, dp, lit(AL.dark), w + 2.2, { dry: 0, taper: false, wob: 0 });
+            P.rule(g, ep, dp, lit(AL.shade), w, { dry: 0, taper: false, wob: 0 });
             const a0 = mid(0.32), a1 = mid(0.58);
-            P.rule(g, a0, a1, lit(T.aluDark), w * 1.5 + 2, { dry: 0, taper: false, wob: 0 });
-            P.rule(g, a0, a1, lit(tone(T.aluShade, 0.04)), w * 1.5, { dry: 0, taper: false, wob: 0 });
-            for (let i = 1; i < 9; i++) { const p = mid(0.32 + 0.26 * (i / 9)), d = norm2([dp[1] - ep[1], -(dp[0] - ep[0])]); P.rule(g, [p[0] - d[0] * w * 0.7, p[1] - d[1] * w * 0.7], [p[0] + d[0] * w * 0.7, p[1] + d[1] * w * 0.7], lit(T.aluDark), 0.9, { dry: 0, wob: 0, alpha: 0.6 }); }
+            P.rule(g, a0, a1, lit(AL.dark), w * 1.5 + 2, { dry: 0, taper: false, wob: 0 });
+            P.rule(g, a0, a1, lit(tone(AL.shade, 0.04)), w * 1.5, { dry: 0, taper: false, wob: 0 });
+            for (let i = 1; i < 9; i++) { const p = mid(0.32 + 0.26 * (i / 9)), d = norm2([dp[1] - ep[1], -(dp[0] - ep[0])]); P.rule(g, [p[0] - d[0] * w * 0.7, p[1] - d[1] * w * 0.7], [p[0] + d[0] * w * 0.7, p[1] + d[1] * w * 0.7], lit(AL.dark), 0.9, { dry: 0, wob: 0, alpha: 0.6 }); }
             const d = norm2([dp[1] - ep[1], -(dp[0] - ep[0])]), up = d[1] < 0 ? 1 : -1;
-            P.rule(g, [ep[0] + d[0] * w * 0.25 * up, ep[1] + d[1] * w * 0.25 * up], [dp[0] + d[0] * w * 0.25 * up, dp[1] + d[1] * w * 0.25 * up], lit(T.aluLight), Math.max(1, w * 0.25), { dry: 0.1, alpha: 0.9, wob: 0 });
+            P.rule(g, [ep[0] + d[0] * w * 0.25 * up, ep[1] + d[1] * w * 0.25 * up], [dp[0] + d[0] * w * 0.25 * up, dp[1] + d[1] * w * 0.25 * up], lit(AL.light), Math.max(1, w * 0.25), { dry: 0.1, alpha: 0.9, wob: 0 });
         }
         // the pivots: the elbow's rivet, the spindle's nut, the shoe's pin
         for (const [p, r] of [[ep, 0.009], [sp, 0.011], [dp, 0.007]]) {
-            flat(g, P.oval(p[0], p[1], r * s1 + 1.2, r * s1 * 0.8 + 1.2, 12), lit(T.aluDark));
-            flat(g, P.oval(p[0], p[1], r * s1, r * s1 * 0.8, 12), lit(T.aluShade));
-            flat(g, P.oval(p[0] - r * s1 * 0.3, p[1] - r * s1 * 0.25, r * s1 * 0.35, r * s1 * 0.28, 8), lit(T.aluLight));
+            flat(g, P.oval(p[0], p[1], r * s1 + 1.2, r * s1 * 0.8 + 1.2, 12), lit(AL.dark));
+            flat(g, P.oval(p[0], p[1], r * s1, r * s1 * 0.8, 12), lit(AL.shade));
+            flat(g, P.oval(p[0] - r * s1 * 0.3, p[1] - r * s1 * 0.25, r * s1 * 0.35, r * s1 * 0.28, 8), lit(AL.light));
         }
     }
 

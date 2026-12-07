@@ -448,6 +448,25 @@ const RikuBack = (() => {
             const p0 = -Math.PI + (j0 - fj(j0) / (fj(j0) - fj(j0 - 1) || 1)) * DPH, p1 = -Math.PI + (j1 + fj(j1) / (fj(j1) - fj(j1 + 1) || 1)) * DPH;
             return S(onSec(R, p0))[0] <= S(onSec(R, p1))[0] ? { l: p0, r: p1 } : { l: p1, r: p0 };
         };
+        // the same for any ring: Pf(φ) its point, Nf(φ) its normal
+        const seenG = (Pf, Nf) => {
+            const f = [];
+            let jm = 0;
+            for (let j = 0; j < NS; j++) { const ph = -Math.PI + j * DPH; f.push(dot(Nf(ph), sub(eye, Pf(ph)))); if (f[j] > f[jm]) jm = j; }
+            const fj = (j) => f[((j % NS) + NS) % NS];
+            let j0 = jm, j1 = jm;
+            while (fj(j0 - 1) > 0 && jm - j0 < NS / 2) j0--;
+            while (fj(j1 + 1) > 0 && j1 - jm < NS / 2) j1++;
+            const p0 = -Math.PI + (j0 - fj(j0) / (fj(j0) - fj(j0 - 1) || 1)) * DPH, p1 = -Math.PI + (j1 + fj(j1) / (fj(j1) - fj(j1 + 1) || 1)) * DPH;
+            return S(Pf(p0))[0] <= S(Pf(p1))[0] ? { l: p0, r: p1 } : { l: p1, r: p0 };
+        };
+        const litG = (Nf, ph) => dot(Nf(ph), Lo);
+        const termG = (Nf, e, f, k, n = 40) => {
+            let prev = litG(Nf, e) - k;
+            if (prev >= 0) return e;
+            for (let i = 1; i <= n; i++) { const ph = lerp(e, f, i / n), cur = litG(Nf, ph) - k; if (cur >= 0) return lerp(e, f, (i - 1 + -prev / (cur - prev)) / n); prev = cur; }
+            return f;
+        };
         const arc = (R, a, b, n, out = 0) => Array.from({ length: n + 1 }, (_, i) => xy(S(onSec(R, lerp(a, b, i / n), out))));
         // a section between the rows of a table (top to bottom), at height y
         const rowOf = (rows, y) => {
@@ -523,39 +542,73 @@ const RikuBack = (() => {
             const R = rowOf(TEE, clamp(A.E[1], 1.0, 1.29)), v = seen(R), rim = S(onSec(R, A.side > 0 ? v.r : v.l));
             A.over = S(A.E)[3] < rim[3] - 0.005;
         }
-        // a limb on screen: from joint A to joint B (his frame), a point t metres down it and
-        // a metres out from its axis (out: away from the body's middle on screen)
-        const limb = (A, Bj, side) => {
-            const a = S(A), b = S(Bj), Lr = len(sub(Bj, A)), dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy) || 1, ux = dx / dl, uy = dy / dl;
-            let nx = -uy, ny = ux;
-            if (nx * side < 0) { nx = -nx; ny = -ny; }
-            const sc = (a[2] + b[2]) / 2, k = dl / (Lr * sc || 1);     // (how much of the bone the screen shows)
-            const at = (t, off, kk) => xy([a[0] + ux * t * sc * k + nx * off * sc, a[1] + uy * t * sc * k + ny * off * sc], kk);
-            return { at, a, b, Lr, ux, uy, nx, ny, sc, k };
+        // ---------------------------------------------------------------- the arms in the round
+        // A sleeve and a bare upper arm are rings round the bone from the shoulder's joint: what
+        // the camera sees of them is the outline round all their rings (a tube seen from anywhere,
+        // its far end foreshortened as the arm swings back to us), the hem is the half of its ring
+        // on our side (all of it, with the sleeve's inside, where the opening is turned to us),
+        // the shade is where the rings turn from the light.
+        const HEM = 0.165, DOWN = [0, -1, 0];
+        const inPoly = (poly, p) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+        for (const A of arms) {
+            A.ua = unit(sub(A.E, A.J)); A.Lr = len(sub(A.E, A.J));
+            A.e1 = unit(cross(A.ua, Math.abs(A.ua[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1])); A.e2 = cross(A.ua, A.e1);
+            const gd = sub(DOWN, mul(A.ua, dot(DOWN, A.ua)));
+            A.gd = len(gd) > 0.05 ? unit(gd) : [0, 0, 0];
+        }
+        const ringC = (A, t, sag = 0) => add(add(A.J, mul(A.ua, t)), mul(A.gd, sag));
+        const ringP = (A, t, r, sag = 0) => (a, out = 0) => add(ringC(A, t, sag), add(mul(A.e1, (r + out) * Math.cos(a)), mul(A.e2, (r + out) * Math.sin(a))));
+        const ringN = (A) => (a) => add(mul(A.e1, Math.cos(a)), mul(A.e2, Math.sin(a)));
+        const ringPts = (A, t, r, sag = 0, n = 24) => { const f = ringP(A, t, r, sag); return Array.from({ length: n }, (_, k) => f((k / n) * 2 * Math.PI)); };
+        // the outline round some rings (and discs: [centre, radius]), each screen point tagged with its ring
+        const hullOf = (rings, discs = []) => {
+            const all = [];
+            rings.forEach((R, j) => R.forEach((p) => { const q = S(p); all.push([q[0], q[1], j + 1]); }));
+            discs.forEach(([c, r]) => { const q = S(c); for (let k = 0; k < 24; k++) { const a = (k / 24) * 2 * Math.PI; all.push([q[0] + Math.cos(a) * r * q[2], q[1] + Math.sin(a) * r * q[2], 99]); } });
+            const h = P.hull(all);
+            return { pts: h.map((p) => [p[0], p[1]]), tag: h.map((p) => p[2]) };
         };
-        for (const A of arms) A.up = limb(A.J, A.E, A.side);
-
-        // ---------------------------------------------------------------- pieces
-        const HEM = 0.165;
-        // a sleeve: wide and short, round the upper arm from over the shoulder's round to its hem
-        const sleeveOf = (A) => {
-            const a = A.up, o1 = [[-0.035, 0.022], [-0.015, 0.034], [0.0, 0.042], [0.04, 0.054], [0.09, 0.061], [HEM - 0.01, 0.066]], i1 = [[HEM + 0.006, -0.076], [0.12, -0.078], [0.07, -0.072], [0.02, -0.06], [-0.02, -0.042]];
-            return [...o1.map(([t, r], j) => a.at(t, r, j === o1.length - 1)), a.at(HEM + 0.002, 0.03), a.at(HEM + 0.008, -0.02), ...i1.map(([t, r], j) => a.at(t, r, j === 0))];
+        // the shade on a tube: per ring, from where the light gives out (k) to the edge turned from it
+        const tubeShade = (A, rows, k, ext = 6) => {
+            const tp = [], ep = [];
+            for (const [t, r, sg] of rows) {
+                const Pf = ringP(A, t, r, sg), Nf = ringN(A), v = seenG(Pf, Nf), sl = litG(Nf, v.l), sr = litG(Nf, v.r), e = sl < sr ? v.l : v.r, f = sl < sr ? v.r : v.l;
+                tp.push(xy(S(Pf(termG(Nf, e, f, k))))); ep.push(xy(S(Pf(e, 0.03))));
+            }
+            const n = tp.length, d = sub(tp[n - 1], tp[0]).slice(0, 2), dl = Math.hypot(d[0], d[1]) || 1;
+            tp[0] = [tp[0][0] - (d[0] / dl) * ext, tp[0][1] - (d[1] / dl) * ext]; ep[0] = [ep[0][0] - (d[0] / dl) * ext, ep[0][1] - (d[1] / dl) * ext];
+            tp[n - 1] = [tp[n - 1][0] + (d[0] / dl) * ext, tp[n - 1][1] + (d[1] / dl) * ext]; ep[n - 1] = [ep[n - 1][0] + (d[0] / dl) * ext, ep[n - 1][1] + (d[1] / dl) * ext];
+            return [...tp, ...ep.reverse()];
         };
-        // the bare upper arm out of its sleeve, ending at the elbow in a round cap over the
-        // forearm (inked only on the elbow's point side, a crease on the other), its shade
-        const bare = (A, seed) => {
-            const a = A.up, e = A.up.Lr, w = S(A.W), toW = (w[0] - a.b[0]) * a.nx + (w[1] - a.b[1]) * a.ny, p = toW > 0 ? -1 : 1, r = shadeSide === 'r' ? (a.nx > 0 ? 1 : -1) : a.nx > 0 ? -1 : 1;
-            const prof = [[0.12, 0.038, 0.037], [0.18, 0.037, 0.036], [0.235, 0.035, 0.034], [e - 0.01, 0.032, 0.031]];
-            const sideP = prof.map(([t, ao, ai]) => [t, p > 0 ? ao : -ai]), sideI = prof.map(([t, ao, ai]) => [t, p > 0 ? -ai : ao]);
-            const cap = [[e + 0.012, 0.022 * p], [e + 0.02, 0.0], [e + 0.014, -0.02 * p]];
-            const pts = [...sideP.map(([t, aa]) => a.at(t, aa)), ...cap.map(([t, aa]) => a.at(t, aa)), ...sideI.slice().reverse().map(([t, aa]) => a.at(t, aa))];
-            const hem = [a.at(0.1, -0.06), a.at(0.1, 0.06), a.at(HEM + 0.026, 0.06), a.at(HEM + 0.034, 0.0), a.at(HEM + 0.026, -0.06)];
-            const side = [a.at(HEM, 0.014 * r), a.at(0.22, 0.016 * r), a.at(e - 0.01, 0.013 * r), a.at(e + 0.03, 0.012 * r), a.at(e + 0.03, 0.06 * r), a.at(HEM, 0.06 * r)];
-            Cel.piece(g, { shape: pts, fill: lit(C.skin), line: false, shade: [[hem, lit(C.skinShade)], [side, lit(C.skinShade)]] });
-            Cel.line(g, [...sideP.map(([t, aa]) => a.at(t, aa)), a.at(e + 0.012, 0.022 * p), a.at(e + 0.021, 0.004 * p)], { ...pen(), seed: seed + 'p', taper: [0, 0.3] });
-            Cel.line(g, sideI.slice(0, 3).map(([t, aa]) => a.at(t, aa)).concat([a.at(e - 0.022, sideI[3][1] * 0.97)]), { ...pen(), seed: seed + 'i', taper: [0, 0.5] });
-            fold([a.at(e - 0.02, -0.03 * p), a.at(e - 0.004, -0.018 * p), a.at(e + 0.004, -0.006 * p)], seed + 'c', 0.95);
+        // the sleeve, from over the shoulder's round to its hem: wide and short, its underside
+        // hanging off the arm a little more towards the hem. [t down the bone, radius, sag]
+        const SLV = [[-0.032, 0.026, 0], [-0.014, 0.041, 0], [0.012, 0.052, 0.002], [0.055, 0.059, 0.005], [0.11, 0.064, 0.009], [HEM, 0.067, 0.012]];
+        const sleeveHull = (A) => hullOf(SLV.map(([t, r, sg]) => ringPts(A, t, r, sg)));
+        // the bare upper arm out of it, to the elbow's round
+        const armRows = (A) => [[HEM - 0.04, 0.039, 0], [0.17, 0.038, 0], [0.21, 0.036, 0], [A.Lr - 0.035, 0.034, 0], [A.Lr - 0.005, 0.032, 0]];
+        const bare = (A, seed, clip = null) => {
+            const H = hullOf(armRows(A).map(([t, r]) => ringPts(A, t, r)), [[A.E, 0.033]]), Es = S(A.E), Ws = S(A.W), dw = unit([Ws[0] - Es[0], Ws[1] - Es[1], 0]);
+            const paint = () => {
+                Cel.piece(g, { shape: H.pts, fill: lit(C.skin), line: false, shade: [[tubeShade(A, armRows(A), 0.06), lit(C.skinShade)], [hullOf([ringPts(A, HEM - 0.01, 0.05, 0.012), ringPts(A, HEM + 0.028, 0.05, 0.004)]).pts, lit(C.skinShade)]] });
+                // its outline, but where the forearm goes on from the elbow (there the forearm's own line takes over)
+                const keep = H.pts.map((p) => { const dx = p[0] - Es[0], dy = p[1] - Es[1], d = Math.hypot(dx, dy); return !(d < 0.07 * Es[2] && dx * dw[0] + dy * dw[1] > 0.25 * d); });
+                let run = [];
+                const runs = [];
+                const n = H.pts.length;
+                let i0 = keep.indexOf(false);
+                if (i0 < 0) { Cel.line(g, H.pts, { ...pen(), closed: true, seed: seed + 'o' }); }
+                else {
+                    for (let k = 1; k <= n; k++) { const i = (i0 + k) % n; if (keep[i]) run.push(H.pts[i]); else { if (run.length > 1) runs.push(run); run = []; } }
+                    if (run.length > 1) runs.push(run);
+                    runs.forEach((r, j) => Cel.line(g, r, { ...pen(), seed: seed + 'o' + j, taper: [0.2, 0.2] }));
+                    // the crease where the arm bends, into the elbow from the forearm's side
+                    const side = [-dw[1], dw[0]], c0 = [Es[0] + dw[0] * 0.01 * Es[2], Es[1] + dw[1] * 0.01 * Es[2]];
+                    const sgn = Math.sign(side[0] * (S(add(A.E, A.e1))[0] - Es[0]) + side[1] * (S(add(A.E, A.e1))[1] - Es[1])) || 1;
+                    void sgn;
+                    fold([[c0[0] + side[0] * 0.026 * Es[2], c0[1] + side[1] * 0.026 * Es[2]], [c0[0] + side[0] * 0.012 * Es[2] - dw[0] * 0.006 * Es[2], c0[1] + side[1] * 0.012 * Es[2] - dw[1] * 0.006 * Es[2]], [c0[0] + side[0] * 0.002 * Es[2] - dw[0] * 0.008 * Es[2], c0[1] + side[1] * 0.002 * Es[2] - dw[1] * 0.008 * Es[2]]], seed + 'c', 0.9);
+                }
+            };
+            if (clip) Cel.within(g, clip, paint); else paint();
         };
         // the forearm and the hand: the shot's (o.arm.draw), or his left one under the bag
         const skinPaint = { fill: lit(C.skin), shade: lit(C.skinShade), nail: P.css(L(P.C('#f9e7e2'), 0.5)), ink: INKC };
@@ -565,19 +618,36 @@ const RikuBack = (() => {
             if (A.draw) A.draw(g);
             else if (A.hand && V) Hand3.draw(g, V.arm(A.hand), V.cam, { ...skinPaint, seed: 'lh', light: V.dir(LW3), behind: [bagBox()] });
         };
-        // a sleeve's paint over its arm: its shade on the side towards the body (under it) and
-        // where it turns from the light, the hem's line across the arm, the inside where it stands off
-        const sleevePaint = (A, withLine) => {
-            const a = A.up, sh = [a.at(0.03, -0.05), a.at(0.09, -0.04), a.at(HEM - 0.01, -0.03), a.at(HEM + 0.03, -0.03), a.at(HEM + 0.03, -0.1), a.at(0.03, -0.1)];
-            const r = shadeSide === 'r' ? (a.nx > 0 ? 1 : -1) : a.nx > 0 ? -1 : 1, sh2 = [a.at(-0.01, 0.03 * r), a.at(0.05, 0.04 * r), a.at(0.1, 0.044 * r), a.at(HEM + 0.02, 0.046 * r), a.at(HEM + 0.03, 0.1 * r), a.at(-0.01, 0.1 * r)];
-            Cel.piece(g, { shape: sleeveOf(A), fill: lit(C.shirt), line: withLine ? pen() : false, seed: 'sv' + A.i, shade: [[sh, lit(C.shirtShade)], [sh2, lit(C.shirtShade)]] });
-            // the opening turned to us (the arm swung back): the sleeve's inside beside the arm
-            const op = dot(unit(sub(A.E, A.J)), unit(sub(eye, A.E)));
-            if (op > 0.05) Cel.piece(g, { shape: [a.at(HEM + 0.004, -0.036), a.at(HEM + 0.011, -0.072), a.at(HEM - 0.004 - 0.02 * op, -0.062)], fill: lit(C.sleeveIn), line: false });
-            Cel.line(g, [a.at(HEM - 0.01, 0.066), a.at(HEM + 0.008, 0.02), a.at(HEM + 0.012, -0.03), a.at(HEM + 0.006, -0.076)], { ...pen(), seed: 'hm' + A.i });
-            fold([a.at(0.05, -0.052), a.at(0.1, -0.046), a.at(0.15, -0.05)], 'sg' + A.i, 0.85);
+        // the sleeve's paint; withLine: all round (an arm beyond the body), else only where it
+        // lies over the body (its outline beyond the body is the one round body and sleeves)
+        const sleevePaint = (A, withLine, torsoPoly) => {
+            const H = sleeveHull(A), hem = ringPts(A, HEM, 0.067, 0.012, 28), hc = ringC(A, HEM, 0.012), open = dot(A.ua, unit(sub(eye, hc)));
+            Cel.piece(g, { shape: H.pts, fill: lit(C.shirt), line: withLine ? pen() : false, seed: 'sv' + A.i, shade: [[tubeShade(A, SLV.slice(1), 0.04), lit(C.shirtShade)]] });
+            if (!withLine) {
+                // its edge over the body: the outline's runs from the lower rings that lie inside the body's shape
+                let run = [];
+                const n = H.pts.length, runs = [], ok = (i) => H.tag[i] >= 3 && inPoly(torsoPoly, [(H.pts[i][0] + H.pts[(i + 1) % n][0]) / 2, (H.pts[i][1] + H.pts[(i + 1) % n][1]) / 2]);
+                for (let i = 0; i < n; i++) { if (ok(i)) { if (!run.length) run.push(H.pts[i]); run.push(H.pts[(i + 1) % n]); } else if (run.length) { runs.push(run); run = []; } }
+                if (run.length) runs.push(run);
+                runs.forEach((r, j) => { if (r.length > 1) Cel.line(g, r, { ...pen(), seed: 'si' + A.i + j, taper: [0.25, 0.25] }); });
+            }
+            const hs = hem.map((p) => xy(S(p)));
+            if (open > 0.04) {
+                // the opening turned to us: the sleeve's inside round the arm, the arm coming out of it
+                Cel.fill(g, hs, lit(C.sleeveIn));
+                bare(A, 'ab' + A.i, hs);
+                Cel.line(g, hs, { ...pen(0.95), closed: true, seed: 'hm' + A.i });
+            } else {
+                const near = hem.map((p) => dot(sub(p, hc), sub(eye, hc)) > 0), i0 = near.findIndex((v, i) => v && !near[(i + hem.length - 1) % hem.length]), out = [];
+                for (let k = 0; k < hem.length && i0 >= 0; k++) { const i = (i0 + k) % hem.length; if (!near[i]) break; out.push(hs[i]); }
+                if (out.length > 1) Cel.line(g, out, { ...pen(), seed: 'hm' + A.i, taper: [0.1, 0.1] });
+            }
+            // the armhole's seam round the top of the shoulder, where we see it
+            const Sf = ringP(A, -0.008, 0.045), Nf = ringN(A), v = seenG(Sf, Nf), seam = [];
+            for (let k = 0; k <= 12; k++) { const a = lerp(v.l, v.r, k / 12), p = Sf(a); if (torsoPoly && !withLine && !inPoly(torsoPoly, xy(S(p))) && k > 0 && k < 12) continue; seam.push(xy(S(p))); }
+            fold(seam.length > 2 ? seam : [], 'ms' + A.i, 0.85);
         };
-        const armWhole = (A, withLine) => { fore(A); bare(A, 'a' + A.i); sleevePaint(A, withLine); };
+        const armWhole = (A, withLine, torsoPoly) => { fore(A); bare(A, 'a' + A.i); sleevePaint(A, withLine, torsoPoly); };
 
         // the bag: two sheets of kraft paper, the outer one over the cases; a grid on each,
         // drawn cell by cell so its outline is what the camera sees from wherever it is
@@ -666,7 +736,7 @@ const RikuBack = (() => {
         // ---------------------------------------------------------------- 1 · what is beyond the body
         const bagBehind = psiL > -0.1;
         if (o.bag && bagBehind) bag();
-        for (const A of arms) if (!A.over) armWhole(A, true);
+        for (const A of arms) if (!A.over) armWhole(A, true, null);
 
         // ---------------------------------------------------------------- 2 · the jeans
         // the seat, then each leg (the far one first): the outline round all of them is one;
@@ -826,10 +896,11 @@ const RikuBack = (() => {
         const kTee = tableK([[1.4, 0.04], [1.34, 0.0], [1.28, 0.12 + 0.12 * Math.max(0, raise(arms[shadeSide === 'r' ? 1 : 0]))], [1.22, 0.14], [1.15, 0.03], [1.07, -0.1], [1.0, 0.0], [0.96, 0.14]]);
         const shadeT = shadeOf(TEE, kTee);
         const sLip = lipA.map((p) => [p[0], p[1] - 0.009 * S(T3(0, 0.96, 0))[2]]).concat(lipA.slice().reverse().map((p) => [p[0], p[1] + 6]));
-        const armpit = (A) => { const sd = A.side, R = rowOf(TEE, 1.2), v = seen(R), e = sd > 0 ? v.r : v.l; return [1.3, 1.26, 1.22, 1.17, 1.12].map((y, k) => { const R2 = rowOf(TEE, y), v2 = seen(R2), e2 = sd > 0 ? v2.r : v2.l; return xy(S(onSec(R2, e2 - sd * [0.22, 0.2, 0.16, 0.1, 0.02][k] * (A.over ? 0.4 : 1)))); }).concat([xy(S(onSec(rowOf(TEE, 1.12), (sd > 0 ? seen(rowOf(TEE, 1.12)).r : seen(rowOf(TEE, 1.12)).l), 0.06))), xy(S(onSec(R, e, 0.06))), xy(S(onSec(rowOf(TEE, 1.3), sd > 0 ? seen(rowOf(TEE, 1.3)).r : seen(rowOf(TEE, 1.3)).l, 0.06)))]); };
+        // under each sleeve, the shadow it throws on the body's side
+        const armpit = (A) => { const sc = S(A.J)[2]; return sleeveHull(A).pts.map((p) => [p[0] - A.side * 0.01 * sc, p[1] + 0.03 * sc]); };
         const overs = arms.filter((A) => A.over);
         Cel.line(g, torso, { ...heavy, seed: 'to' });
-        for (const A of overs) Cel.line(g, sleeveOf(A), { ...heavy, seed: 'sh' + A.i });
+        for (const A of overs) Cel.line(g, sleeveHull(A).pts, { ...heavy, seed: 'sh' + A.i });
         Cel.piece(g, { shape: torso, fill: lit(C.shirt), line: false, shade: [[shadeT, lit(C.shirtShade)], [sLip, lit(C.shirtShade)], ...arms.map((A) => [armpit(A), lit(C.shirtShade)])] });
         // the lip of the blousing is the shirt's own edge, over the belt
         Cel.line(g, lipA, { ...pen(), seed: 'lip' });
@@ -856,16 +927,7 @@ const RikuBack = (() => {
         // ---------------------------------------------------------------- 6 · the bag in front, the walkman, the near arms
         if (o.bag && !bagBehind) bag();
         Mob.draw(g, TW.cam, 'riku', 0, TW.d, L, { ...q, psi: psiL, only: ['walkman'] });
-        for (const A of overs) {
-            fore(A);
-            bare(A, 'a' + A.i);
-            sleevePaint(A, false);
-            // where the sleeve lies over the body its inner side is a line
-            const a = A.up;
-            Cel.line(g, [a.at(HEM + 0.006, -0.076), a.at(0.12, -0.078), a.at(0.07, -0.072), a.at(0.03, -0.062)], { ...pen(), seed: 'si' + A.i, taper: [0, 0.4] });
-        }
-        // the seams over the shoulders, from the top of each round to the armpit
-        for (const A of arms) { const a = A.up; fold([a.at(-0.03, 0.05), a.at(-0.012, 0.012), a.at(0.0, -0.025), a.at(0.008, -0.05)], 'ms' + A.i, 0.9); }
+        for (const A of overs) armWhole(A, false, torso);
 
         // ---------------------------------------------------------------- 7 · the collar, the band, the head
         {

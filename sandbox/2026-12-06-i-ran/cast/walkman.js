@@ -77,7 +77,7 @@ const Walkman = (() => {
         pen: '#2f3c66', rust: '#c6634c', teal: '#5b8d86', felt: '#d8d0c3', wheel: '#55565e', wheelLight: '#8b8d95',
         steel: '#b9bcc6', steelShade: '#7c8090', steelLight: '#eceef0', led: '#ffa152', ledOff: '#8a4a34', badge: '#d9b45e', badgeShade: '#9e7a3c',
         plug: '#3a3a44', plugLight: '#6f7180',
-        jeans: '#adc0d6', jeansShade: '#8fa3c3', jeansLight: '#cad7e6', jeansIn: '#6c7f9e', stitch: '#d0913f', rivet: '#b97b4c', rivetLight: '#ebb98a',
+        jeans: '#adc0d6', jeansShade: '#8fa3c3', jeansLight: '#cad7e6', jeansIn: '#6c7f9e', stitch: '#b46d28', rivet: '#b97b4c', rivetLight: '#ebb98a',
         belt: '#5c4038', beltShade: '#44302c', beltStitch: '#a28466', beltEdge: '#36272a',
         shirt: '#86a766', shirtShade: '#6c8e50',
     };
@@ -185,11 +185,31 @@ const Walkman = (() => {
         const travel = (name) => KEYS[name].travel * clamp(name === 'play' ? play : st.keys?.[name] ?? 0);
         const plane = (pts, w) => pts.map(([u, v, k]) => X(u, v, w, k));
 
-        // ---- the clip on its back: a steel tongue over the belt
+        // ---- the clip on its back: a spring-steel strip riveted to its back, bent over the belt's
+        // top edge and down behind the belt as a tongue with a rounded end (the belt goes between)
         function clip() {
-            const path = [[0.062, -0.0012], [0.01, -0.0012], [0.0035, -0.0016], [0.0008, -0.003], [0.0006, -0.0055], [0.0016, -0.0078], [0.006, -0.0086], [0.05, -0.0086]];
-            const a = path.map(([v, w]) => X(-0.0105, v, w)), b = path.map(([v, w]) => X(0.0105, v, w));
-            Cel.piece(g, { shape: [...a, ...b.reverse()], fill: paint(backSeen ? 'steel' : 'steelShade'), line: fine(1.1), seed: 'wclip' });
+            const hw = 0.0105, r = 0.0037, vc = 0.0042, wc = -0.0049, wIn = wc + r, wOut = wc - r;
+            const strip = (w, v0, v1, round) => {
+                const out = [[-hw, v0, 1], [hw, v0, 1]];
+                if (round) for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI, rr = 0.004; out.push(i === 0 || i === 10 ? [hw * Math.cos(a), v1, 1] : [Math.cos(a) * hw, v1 + Math.sin(a) * rr * (Math.abs(Math.cos(a)) > 0.85 ? 0.4 : 1)]); }
+                else out.push([hw, v1, 1], [-hw, v1, 1]);
+                return out.map(([u, v, k]) => X(u, v, w, k));
+            };
+            const inner = () => {
+                Cel.piece(g, { shape: strip(wIn, vc, 0.062, true), fill: paint('steel'), line: fine(1.05), seed: 'wci' });
+                for (const u of [-0.0055, 0.0055]) Cel.piece(g, { shape: Array.from({ length: 10 }, (_, i) => X(u + 0.0016 * Math.cos((i / 10) * TAU), 0.055 + 0.0016 * Math.sin((i / 10) * TAU), wIn - 0.0003)), fill: paint('steelLight', 0.5), line: fine(0.6), seed: 'wcr' + u });
+            };
+            const bend = () => {
+                const pts = [];
+                for (const u of [-hw, hw]) for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI; pts.push(S(u, vc - r * Math.sin(a), wc + r * Math.cos(a))); }
+                const top = [[-hw, -1], [hw, -1], [hw, 1], [-hw, 1]].map(([u, k]) => X(u, vc - r * 0.96, wc + k * r * 0.35));
+                Cel.piece(g, { shape: P.hull(pts).map((q) => [q[0], q[1]]), fill: paint('steel'), line: fine(1.05), seed: 'wcb', shade: [[top, paint('steelLight', 0.6)]] });
+            };
+            const tongue = () => {
+                Cel.piece(g, { shape: strip(wOut, vc, 0.05, true), fill: paint(backSeen ? 'steel' : 'steelShade'), line: fine(1.05), seed: 'wct' });
+                Cel.line(g, [X(0, vc + 0.004, wOut - 0.0003), X(0, 0.044, wOut - 0.0003)], { w: Cel.FINE * 0.6, color: paint('steelShade', -0.4), taper: [0.2, 0.2], tip: 0.3, press: 0, seed: 'wcl' });
+            };
+            if (E[2] < wc) { inner(); tongue(); bend(); } else { tongue(); inner(); bend(); }
         }
         // ---- a short upright cylinder on its top (the plug): u, w its axis; v0 > v1 (up is −v)
         function cylinder(u0, w0, segs, seed) {
@@ -244,6 +264,11 @@ const Walkman = (() => {
                 Cel.fill(g, tri(0.00035, 0.0004), paint('keyShade'));
                 Cel.piece(g, { shape: tri(0, 0), fill: paint('keyLight', 0.4), line: { w: Cel.FINE * 0.55, color: paint('keyShade', 0) }, seed: 'wtri' });
             }
+            if (name === 'play' && E[1] < v0) {
+                const uc = (u0 + u1) / 2, wc = (w0 + w1) / 2, h = 0.0032, tri = (du, dw) => [[uc - h + du, wc - h * 0.95 + dw], [uc + h * 1.1 + du, wc + dw], [uc - h + du, wc + h * 0.95 + dw]].map(([u, w]) => X(u, v0 - 0.0002, w, 1));
+                Cel.fill(g, tri(0.0004, -0.0004), paint('keyShade'));
+                Cel.piece(g, { shape: tri(0, 0), fill: paint('keyLight', 0.4), line: { w: Cel.FINE * 0.6, color: paint('keyShade', 0) }, seed: 'wtrt' });
+            }
             // the gap a key leaves when it is down: its slot's dark lip at the top
             if (tr > 0.0002 && topSeen) Cel.line(g, [X(u0, 0, w1 + 0.0004), X(u1, 0, w1 + 0.0004)], { ...fine(0.8), seed: 'wks' + name });
         }
@@ -284,7 +309,11 @@ const Walkman = (() => {
             });
             runs.filter((r) => r.length > 2).forEach((r, i) => Cel.line(g, r, { ...fine(0.75), taper: [0.1, 0.1], tip: 0.3, seed: 'wsm' + i }));
         }
-        if (topSeen) { plugDraw(); for (const k of ['stop', 'rew', 'ff', 'play']) keyDraw(k); }
+        if (topSeen) {
+            for (const K of Object.values(KEYS)) Cel.fill(g, [[K.u[0] - 0.001, K.w[0] - 0.001], [K.u[1] + 0.001, K.w[0] - 0.001], [K.u[1] + 0.001, K.w[1] + 0.001], [K.u[0] - 0.001, K.w[1] + 0.001]].map(([u, w]) => X(u, -0.0001, w, 1)), paint('inside', 0));
+            Cel.piece(g, { shape: Array.from({ length: 16 }, (_, i) => X(JACK.u + 0.0042 * Math.cos((i / 16) * TAU), -0.0002, JACK.w + 0.0042 * Math.sin((i / 16) * TAU))), fill: paint('steel'), line: fine(0.7), seed: 'wjr' });
+            plugDraw(); for (const k of ['stop', 'rew', 'ff', 'play']) keyDraw(k);
+        }
 
         // ---- its front end (towards his front): the volume wheel through its slot, the hold switch, two screws
         const screw = (u, v, w, axis, seed) => {
@@ -310,11 +339,13 @@ const Walkman = (() => {
             Cel.piece(g, {
                 shape: rimShape, fill: paint('wheel', 0.2), line: fine(0.8), seed: 'wvr',
                 inside: (gg) => {
-                    for (let i = -2; i < 20; i++) {
-                        const v = 0.0695 + ((i + vol * 7) % 20) * 0.00125;
-                        if (v < 0.0695 || v > 0.093) continue;
-                        Cel.line(gg, [X(HW + 0.0019, v, 0.0158), X(HW + 0.0019, v, 0.0232)], { w: Cel.FINE * 0.55, color: paint('wheelLight', 0.4), taper: [0, 0], tip: 1, press: 0, seed: 'wkn' + i });
+                    // its knurling (it turns with the volume), and the light along its rim's lit edge
+                    for (let i = -2; i < 16; i++) {
+                        const v = 0.0695 + ((i + vol * 5) % 15) * 0.0016;
+                        if (v < 0.0698 || v > 0.0928) continue;
+                        Cel.line(gg, [X(HW + 0.0019, v, 0.0158), X(HW + 0.0019, v, 0.0232)], { w: Cel.FINE * 0.8, color: paint('wheelLight', 0.5), taper: [0, 0], tip: 1, press: 0, seed: 'wkn' + i });
                     }
+                    Cel.line(gg, [X(HW + 0.0019, 0.0697, 0.0229), X(HW + 0.0019, 0.0928, 0.0229)], { w: Cel.FINE * 1.1, color: paint('steelLight', 0.6), taper: [0.2, 0.2], tip: 0.3, press: 0, seed: 'wkr' });
                 },
             });
             screw(Ue, 0.011, 0.0068, 'u', 'wsc1');
@@ -386,8 +417,15 @@ const Walkman = (() => {
                             badge(g3, 0.0035, 0.0972);
                             const on = play >= 1, lc = Array.from({ length: 12 }, (_, i) => FP(0.0245 + 0.0015 * Math.cos((i / 12) * TAU), 0.0972 + 0.0015 * Math.sin((i / 12) * TAU)));
                             Cel.piece(g3, { shape: Array.from({ length: 12 }, (_, i) => FP(0.0245 + 0.0022 * Math.cos((i / 12) * TAU), 0.0972 + 0.0022 * Math.sin((i / 12) * TAU))), fill: paint('steelShade', 0.2), line: fine(0.6), seed: 'wledb' });
-                            Cel.piece(g3, { shape: lc, fill: on ? P.css(P.C(HEX.led)) : paint('ledOff', 0), line: false, seed: 'wled' });
-                            if (on) Cel.fill(g3, Array.from({ length: 8 }, (_, i) => FP(0.0241 + 0.0005 * Math.cos((i / 8) * TAU), 0.0967 + 0.0005 * Math.sin((i / 8) * TAU))), '#fff3e0');
+                            // the lamp: a dull red bead, and when the tape runs, a light of its own (not the
+                            // avenue's) with a little glow round it on the metal
+                            Cel.piece(g3, { shape: lc, fill: on ? '#ff6a1f' : paint('ledOff', 0), line: false, seed: 'wled' });
+                            if (on) {
+                                const c0 = FP(0.0245, 0.0972), rr = 0.0042 * mm * 1000, gr = g3.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], rr);
+                                gr.addColorStop(0, 'rgba(255,150,70,0.55)'); gr.addColorStop(1, 'rgba(255,150,70,0)');
+                                g3.fillStyle = gr; g3.beginPath(); g3.arc(c0[0], c0[1], rr, 0, TAU); g3.fill();
+                                Cel.fill(g3, Array.from({ length: 8 }, (_, i) => FP(0.0241 + 0.0006 * Math.cos((i / 8) * TAU), 0.0967 + 0.0006 * Math.sin((i / 8) * TAU))), '#fff1d0');
+                            }
                             // the volume's wedge, beside the window on the wheel's side
                             Cel.piece(g3, { shape: [[0.0322, 0.066, 1], [0.0329, 0.066, 1], [0.0358, 0.0925, 1], [0.0322, 0.0925, 1]].map(([u, v, k]) => FP(u, v, k)), fill: paint('metal', 0.1), line: { w: Cel.FINE * 0.55, color: ink }, seed: 'wvw' });
                             for (const v of [0.0705, 0.079, 0.0875]) Cel.line(g3, [FP(0.0302, v), FP(0.0316, v)], { w: Cel.FINE * 0.5, color: ink, taper: [0, 0], tip: 1, press: 0, seed: 'wvt' + v });
@@ -518,11 +556,11 @@ const Walkman = (() => {
             Cel.line(gg, [Q(-0.0319, -0.0134), Q(-0.0297, -0.0134)], { w: Cel.FINE * 0.7, color: paint('pen', 0.1), taper: [0.1, 0.1], tip: 0.4, press: 0, seed: 'wsc' });
             // the title, in his hand: «ナツ ミックス» (summer mix), and a gull after it
             {
-                const text = 'ナツ ミックス', cw = 0.0071, ch = 0.0082, x0 = -0.0262, yT = 0.0218, pos = [];
+                const text = 'ナツ ミックス', cw = 0.0077, ch = 0.0091, x0 = -0.0268, yT = 0.0221, pos = [];
                 let adv = 0;
                 for (const chr of [...text]) { pos.push(adv); adv += chr === ' ' ? 0.5 : 1.04; }
                 const cell = (i) => { const x = x0 + pos[i] * cw + (i % 2 ? 0.0002 : -0.0002), y = yT - (i % 3) * 0.0003, o = Q(x, y), e = Q(x + cw, y), d = Q(x, y - ch); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; };
-                P.letter(gg, text, cell, { col: L(C3('pen'), 0.1), w: Math.max(1, 0.00062 * mm * 1000), seed: 'wtitle', jitter: 0.03 });
+                P.letter(gg, text, cell, { col: L(C3('pen'), 0.1), w: Math.max(1.1, 0.0007 * mm * 1000), seed: 'wtitle', jitter: 0.03 });
                 const gx = x0 + adv * cw + 0.002, gy = 0.0165;
                 Cel.line(gg, [[gx, gy], [gx + 0.0018, gy + 0.0022], [gx + 0.0036, gy + 0.0004, 1], [gx + 0.0054, gy + 0.0022], [gx + 0.0072, gy]].map(([x, y, k]) => Q(x, y, CASS.w, k)), { w: Cel.FINE * 0.75, color: paint('pen', 0.1), taper: [0.25, 0.3], tip: 0.2, press: 0.1, seed: 'wgull' });
             }
@@ -825,15 +863,7 @@ const Walkman = (() => {
         bStitch(BELT.top - 0.0035);
         // its creases across it where it bends with him
         for (const [th, s] of [[0.3, 'a'], [0.62, 'b'], [-0.85, 'c']]) for (const r of J.runs([[BELT.top - 0.006, th], [BELT.top - 0.015, th + 0.012], [BELT.bot + 0.005, th + 0.006]], BELT.out)) Cel.line(g, r, { w: Cel.FINE * 0.7, color: paint('beltShade', -1), taper: [0.4, 0.4], tip: 0.1, seed: 'hbc' + s });
-        // its buckle at his front: from here only the edge of its frame stands out of his line, a
-        // bar of steel 4 cm tall
-        {
-            const q = (x, y, z) => proj(c, Bd.W([x, y, z])), zf = rowAt(JEANS, 0.94)[1] + BELT.out, pts = [];
-            for (const x of [0.021, 0.026]) for (const y of [0.9265, 0.9565]) for (const z of [zf - 0.001, zf + 0.0045]) pts.push(q(x, y, z));
-            const hull = P.hull(pts).map((p) => [p[0], p[1]]);
-            Cel.piece(g, { shape: hull, fill: paint('steelShade', -0.9), line: fine(1.1), seed: 'hbk', shade: [[[q(0.026, 0.96, zf + 0.0002), q(0.026, 0.92, zf + 0.0002), q(0.026, 0.92, zf + 0.0022), q(0.026, 0.96, zf + 0.0022)].map((p) => [p[0], p[1]]), paint('steel', 0.4)]] });
-            Cel.line(g, [q(0.026, 0.955, zf + 0.0015), q(0.026, 0.926, zf + 0.0015)].map((p) => [p[0], p[1]]), { w: Cel.FINE * 0.8, color: paint('steelLight', 0.9), taper: [0.3, 0.3], tip: 0.2, press: 0, seed: 'hbkl' });
-        }
+        // (its buckle is at his front, under the blousing of the shirt: from this side it does not show)
         // the belt loops: the jeans' cloth over the belt (from under the shirt down to the
         // waistband's seam), stitched across at the foot; its own shade, its shadow on the belt
         for (const th of [-0.98, 0.15, 0.82]) {
@@ -854,13 +884,15 @@ const Walkman = (() => {
 
         // ---------------------------------------------------------------- the T-shirt
         const sY = [0.948, 0.955, 0.965, 0.98, 1.0, 1.03, 1.07, 1.11, 1.15, 1.2, 1.25, 1.3], sE = sY.map((y) => SH.edge(y));
-        const lip = SH.arc(0, sE[0].b, sE[0].f, 0, 48, lipY);
-        const shirtShape = [...sY.map((y, i) => SH.X(y, sE[i].b)).reverse().slice(0, -1), ...lip, ...sY.map((y, i) => SH.X(y, sE[i].f)).slice(1)];
+        // (the lip stops short of the outline at each side and the outline starts a little above
+        // it, so the roll of cloth turns round at the silhouette instead of ending in a point)
+        const lip = SH.arc(0, sE[0].b + 0.1, sE[0].f - 0.12, 0, 48, lipY);
+        const shirtShape = [...sY.map((y, i) => SH.X(y, sE[i].b)).reverse().slice(0, -2), ...lip, ...sY.map((y, i) => SH.X(y, sE[i].f)).slice(2)];
         const sTh = shadeEdge(SH, sY, sE, 0.16);
         const sShade = shadeShape(SH, sY, sE, sTh, 0, (y) => 0.04 * Math.sin(y * 60 + 0.3) + 0.02 * Math.sin(y * 150));
         // where the blousing turns under, along its lip; the folds it makes as it rises from the
         // belt, each with a little shade on its side away from the light
-        const under = [...lip, ...SH.arc(0, sE[0].f, sE[0].b, 0, 48, (th) => lipY(th) + 0.0032 + 0.0022 * Math.sin(th * 7 + 0.6) + 0.0012 * Math.sin(th * 3 + 2.2))];
+        const under = [...lip, ...SH.arc(0, sE[0].f - 0.12, sE[0].b + 0.1, 0, 48, (th) => lipY(th) + 0.0032 + 0.0022 * Math.sin(th * 7 + 0.6) + 0.0012 * Math.sin(th * 3 + 2.2))];
         const GATHER = [[-1.05, 0.03], [-0.62, 0.024], [-0.28, 0.03], [0.06, 0.026], [0.32, 0.032], [0.66, 0.026], [1.0, 0.03]];
         const gShade = GATHER.map(([th, h]) => { const y0 = lipY(th) + 0.003; return spline([[y0, th + 0.005], [y0 + h * 0.6, th + 0.022], [y0 + h, th + 0.035]], 4).map(([y, a]) => SH.X(y, a)).concat(spline([[y0 + h * 0.5, th + 0.04], [y0, th + 0.07]], 3).map(([y, a]) => SH.X(y, a))); });
         Cel.piece(g, { shape: shirtShape, fill: shirt(false), line: pen(), seed: 'hsh', shade: [[sShade, shirt(true)], [under, shirt(true)], ...gShade.map((q) => [q, shirt(true)])] });
@@ -879,11 +911,12 @@ const Walkman = (() => {
             // a little slack and sways with his breath (on threes)
             const pl = plug(fr), sw = 0.0022 * Math.sin(threes(t) * 2.3), pts = [
                 pl.at, add(pl.at, add(mul(pl.dir, 0.01), add(mul(fr.U, 0.0015), mul(fr.N, 0.001)))), add(pl.at, add(mul(pl.dir, 0.02), add(mul(fr.U, 0.007), mul(fr.N, 0.003)))),
-                SH.at(1.035, -0.42 + sw * 4, 0.009), SH.at(1.075, -0.31 + sw * 5, 0.008), SH.at(1.12, -0.16 + sw * 4, 0.007), SH.at(1.18, 0.08 + sw * 2, 0.006), SH.at(1.26, 0.33, 0.006), SH.at(1.34, 0.58, 0.006),
+                SH.at(1.035, -0.42 + sw * 4, 0.006), SH.at(1.075, -0.31 + sw * 5, 0.004), SH.at(1.12, -0.16 + sw * 4, 0.0035), SH.at(1.18, 0.08 + sw * 2, 0.003), SH.at(1.26, 0.33, 0.003), SH.at(1.34, 0.58, 0.003),
             ];
             const dense = spline(pts, 12).map((p) => proj(c, p)), sc = dense[Math.floor(dense.length / 3)][2], wd = 0.0021 * sc;
             const line = dense.map((q) => [q[0], q[1]]);
-            Cel.within(g, shirtShape, (gg) => Cel.line(gg, line.slice(14).map(([x, y]) => [x + 0.004 * sc, y + 0.0045 * sc]), { w: wd * 1.1, color: shirt(true), taper: [0, 0], tip: 1, press: 0, seed: 'hcs' }));
+            // its shadow on the shirt: nearer the cord where it lies on the cloth, fading in where it stands off it
+            Cel.within(g, shirtShape, (gg) => Cel.line(gg, line.slice(20).map(([x, y]) => [x + 0.0028 * sc, y + 0.0032 * sc]), { w: wd * 1.15, color: shirt(true), taper: [0.25, 0], tip: 0, press: 0, seed: 'hcs' }));
             Cel.line(g, line, { w: wd + Cel.LINE * 1.1, color: INKC, taper: [0, 0], tip: 1, press: 0, seed: 'hco' });
             Cel.line(g, line, { w: wd, color: paint('plug', 0.2), taper: [0, 0], tip: 1, press: 0, seed: 'hcp2' });
             Cel.line(g, offset(line, -wd * 0.22).slice(4), { w: wd * 0.28, color: paint('plugLight', 0.5), taper: [0.1, 0.1], tip: 0.3, press: 0.2, seed: 'hcl' });
