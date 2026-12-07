@@ -397,7 +397,7 @@ const RikuBack = (() => {
     // his left hand under the bag's bottom at its front corner: the palm up under the fold, the
     // fingers curled up round the front edge, the thumb up its outer face
     const CUP_POSE = { index: [26, 62, 34, 3], middle: [28, 66, 36, 0], ring: [32, 68, 36, -3], little: [36, 70, 34, -7], thumb: { out: 46, down: 6, nail: [0, 0.55, 0.83], bend: [6, 10] } };
-    const WL0 = [-0.236, 0.976, 0.082], UL0 = [0.12, 0.3, 0.95], BL0 = [-0.42, -0.9, 0.08];
+    const WL0 = [-0.232, 1.004, 0.074], UL0 = [0.12, 0.3, 0.95], BL0 = [-0.42, -0.9, 0.08];
 
     // His head in the round, for the walk (seen from behind and, as he turns, in a lost
     // profile), in metres from the kit's head centre: x to his right, y up, z to his face.
@@ -695,8 +695,8 @@ const RikuBack = (() => {
             const NU = 26, NV = 20, th = (u, v) => {
                 const zz = lerp(BAG.z0, BAG.z1, u), yy = lerp(BAG.y0, BAG.y1, v);
                 const tz = zz < BAG.c0 ? (BAG.c0 - zz) / (BAG.c0 - BAG.z0) : zz > BAG.c1 ? (zz - BAG.c1) / (BAG.z1 - BAG.c1) : 0;
-                const ty = yy > BAG.top ? (yy - BAG.top) / 0.05 : 0, tb = yy < BAG.y0 + 0.014 ? (BAG.y0 + 0.014 - yy) / 0.014 : 0;
-                const k = (1 - smooth(0, 1, tz) ** 0.8) * (1 - smooth(0, 1, ty)) * Math.sqrt(Math.max(0, 1 - tb * tb) * 0.85 + 0.15 * (1 - tb));
+                const ty = yy > BAG.top ? (yy - BAG.top) / 0.05 : 0, tb = yy < BAG.y0 + 0.026 ? (BAG.y0 + 0.026 - yy) / 0.026 : 0;
+                const k = (1 - smooth(0, 1, tz) ** 0.65) * (1 - smooth(0, 1, ty)) * Math.sqrt(Math.max(0, 1 - tb * tb));
                 return 0.003 + BAG.th * k;
             };
             const P3 = (u, v, outer) => T3(BAG.x - (outer ? th(u, v) : 0) + (outer ? 0 : 0.001), lerp(BAG.y0, BAG.y1, v), lerp(BAG.z0, BAG.z1, u));
@@ -722,7 +722,7 @@ const RikuBack = (() => {
                 path.closePath();
             };
             const all = new Path2D(), shade = new Path2D();
-            for (const c of cells) { wound(all, c.q); if (c.see && c.lt < 0.12) wound(shade, c.q); }
+            for (const c of cells) { wound(all, c.q); if (c.see && c.lt < 0.02) wound(shade, c.q); }
             g.save();
             // the outline round all of it: every cell's edge heavy, the fills over them
             g.lineWidth = LW * 2; g.lineJoin = 'round'; g.strokeStyle = P.css(L(edge, 0)); g.stroke(all);

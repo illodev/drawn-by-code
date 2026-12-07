@@ -13,8 +13,8 @@
 //                 still pinned under its arm; his eyes close with a soft smile on the swell; his
 //                 right hand goes down towards the walkman.
 //   40.3–41.92 s  PLAY. Close on the walkman at his right hip (cast/walkman.js, the avenue's `hip`
-//                 view behind): his right hand comes to rest on the front of his hip and the
-//                 thumb goes back onto PLAY; it goes down on the fill (41.45 s) and the reels turn.
+//                 view behind): his right hand comes down over it, waits, lifts a little and the
+//                 index presses PLAY on the fill (41.45 s); the reels turn.
 //
 // One place for the three: Riku comes out of the video shop (R1 on the avenue, its door at
 // avenue z 7.95…9.05) and stops on the paving a little further on, at avenue [2.0, 0, 10.0],
@@ -49,8 +49,70 @@
     // the door, the bell and the sign on the shot's twos (VideoShop.door.state integrates the
     // bell and the sign from the shot's start)
     const DOOR = { doorAt: (tt) => doorAt(tt - T7), t0: T7 };
+
+    // Riku's path in VideoShop's metres (s, [x, z]): to the door, through it as it opens, and to
+    // his right along the front (−x, screen right), where the pier between door and window takes
+    // him; the heading follows the path, the feet the distance walked (cast/rikuback.js's walk)
+    const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+    const PATH = [[0, [1.45, -1.55]], [0.5, [1.35, -2.3]], [1.05, [1.24, -3.0]], [1.9, [0.2, -3.4]]], STRIDE = 1.38;
+    const pathAt = (s) => {
+        const n = PATH.length;
+        let i = PATH.findIndex((k, j) => j < n - 1 && s < PATH[j + 1][0]);
+        if (i < 0) i = n - 2;
+        const [t0, p0] = PATH[i], [t1, p1] = PATH[i + 1], tan = (j) => { const a = PATH[Math.max(0, j - 1)], b = PATH[Math.min(n - 1, j + 1)]; return [(b[1][0] - a[1][0]) / (b[0] - a[0]), (b[1][1] - a[1][1]) / (b[0] - a[0])]; };
+        const m0 = tan(i), m1 = tan(i + 1), h = t1 - t0, u = (s - t0) / h, u2 = u * u, u3 = u2 * u;
+        const h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+        return [0, 1].map((k) => h00 * p0[k] + h10 * h * m0[k] + h01 * p1[k] + h11 * h * m1[k]);
+    };
+    const walkAt = (s) => {
+        let d = 0, prev = pathAt(0);
+        const N = Math.max(1, Math.ceil(s * 240));
+        for (let i = 1; i <= N; i++) { const q = pathAt((s * i) / N); d += Math.hypot(q[0] - prev[0], q[1] - prev[1]); prev = q; }
+        const a = pathAt(Math.max(0, s - 0.03)), b = pathAt(s + 0.03), at = pathAt(s);
+        let psi = Math.atan2(b[0] - a[0], b[1] - a[1]);
+        if (psi < 0) psi += 2 * Math.PI;
+        return { x: at[0], z: at[1], psi, ph: 0.18 + d / STRIDE };
+    };
+    // the light on him: the shop's tubes inside, the avenue's lamps once he is through the door
+    const lightAt = (x, z) => {
+        const FRONT = VideoShop.door.PLAN.FRONT.z, u = clamp((FRONT + 0.12 - z) / 0.24);
+        return (col, k) => P.mix(VideoShop.under(col, k, { x: 1.3 }), Avenue.under(col, 1, 6.2 + z, 10.0 - x, 1.2, k), u);
+    };
+    // His right arm: it swings with the walk, comes up to the handle, the palm flat on the bar
+    // (the fingers up, the heel of the hand under the grip) from 0.45 s and shoves the door out;
+    // the hand leaves the bar at 0.6 s, while the bar is still in reach (the door swings on by
+    // itself, a third of a metre further out each tenth of a second), and swings again. Right hand from behind, the palm pushing away from us: we see its
+    // back, the fingers up, the thumb on its left (his inside) edge.
+    const RB = () => Mob.BUILD.riku, LIGHT7 = [0.6, 0.62, 0.5];
+    function rightArm(s, W, deg) {
+        const ARM = { upper: RB().upper, fore: RB().fore, size: 0.97 };
+        const o = { psi: W.psi, walk: { ph: W.ph, stride: STRIDE } }, right = [Math.cos(W.psi), 0, -Math.sin(W.psi)];
+        const sh = RikuBack.shoulders(W.x, W.z, o)[1], sw = RikuBack.swing(W.x, W.z, o)[1];
+        const swing = Hand3.place({ shoulder: sh, wrist: sw.w, u: add3(sub3(sw.w, sw.e), [0, -0.05, 0]), w: right, pose: Hand3.POSES.open, side: 'right', ...ARM, swivel: RikuBack.pole(o, 0) });
+        const k = s < 0.2 ? 0 : s < 0.45 ? ease((s - 0.2) / 0.25) : s < 0.6 ? 1 : 1 - ease((s - 0.6) / 0.3);
+        if (k <= 0) return swing;
+        const H = VideoShop.door.handle(s < 0.45 ? 0 : deg), nIn = H.push.map((v) => -v);
+        const push = Hand3.place({ shoulder: sh, wrist: add3(add3(H.grip, [0, -0.055, 0]), mul3(nIn, 0.012)), u: add3([0, 1, 0], mul3(H.push, 0.12)), w: nIn, pose: Hand3.POSES.flat, side: 'right', ...ARM, swivel: RikuBack.pole(o, 1) });
+        if (k >= 1) return push;
+        const p0 = RikuBack.pole(o, 0), p1 = RikuBack.pole(o, 1);
+        return Hand3.place({ shoulder: sh, wrist: add3(mul3(swing.wrist, 1 - k), mul3(push.wrist, k)), u: add3(mul3(swing.frame.u, 1 - k), mul3(push.frame.u, k)), w: add3(mul3(swing.frame.w, 1 - k), mul3(push.frame.w, k)), pose: Hand3.blend(Hand3.POSES.open, Hand3.POSES.flat, k), side: 'right', ...ARM, swivel: add3(mul3(p0, 1 - k), mul3(p1, k)) });
+    }
+    function riku7(g, s, deg) {
+        const C = VideoShop.door.cam(), cam = (x, y, z) => { const q = C.P({ x, y, z }); return [q.x, q.y, q.s]; };
+        cam.eye = C.eye;
+        const W = walkAt(s), L = lightAt(W.x, W.z), A = rightArm(s, W, deg), V = Hand3.view(C);
+        const skin = { fill: P.css(L(P.C(Riku.C.skin), 0.3)), shade: P.css(L(P.C(Riku.C.skin), -0.9)), nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
+        const draw = (gg) => Hand3.draw(gg, V.arm(A), V.cam, { ...skin, seed: 'rw', light: V.dir(LIGHT7) });
+        RikuBack.draw(g, cam, W.x, W.z, L, { psi: W.psi, walk: { ph: W.ph, stride: STRIDE }, bag: true, camera: C, light: LIGHT7, arm: { e: A.elbow, w: A.wrist, draw } });
+    }
     function door(g, t, env) {
-        VideoShop.back(g, env, 'door', t, { ...DOOR });
+        const s = twos(t, T7) - T7, st = VideoShop.door.state(t, DOOR), W = walkAt(s);
+        // inside the room he is drawn over the set; once through the front, behind the front's
+        // frames and the pier (the set's sprite covers him there)
+        const out = W.z < VideoShop.door.PLAN.FRONT.z - 0.08;
+        VideoShop.back(g, env, 'door', t, { ...DOOR, beyond: out ? () => riku7(g, s, st.door) : undefined, ticks: false });
+        if (!out) riku7(g, s, st.door);
+        VideoShop.door.ticks(g, st.t, st.door, st.bell);
     }
     function phones(g, t, env) {
         Stage.leader.draw(g, t, env);
