@@ -92,9 +92,11 @@ const VideoShop = (() => {
         wall: { eye: [0.1, 1.42, 0], f: 2100, cx: 720, cy: 525 },
         spines: { eye: [0.46, 1.35, 3.75], f: 1415, cx: 720, cy: 540 },
         counter: { eye: [-1.13, 1.58, -0.05], target: [-1.74, 0.93, -0.05], f: 1500, cx: 720, cy: 540 },
+        // the glazed front from inside, level, looking out at the avenue (screen right is −x)
+        door: { eye: [1.25, 1.28, -0.35], target: [1.25, 1.28, -1.35], level: true, f: 1600, cx: 720, cy: 760 },
     };
     const cams = {};
-    const cam = (view) => cams[view] || (cams[view] = P.camera({ eye: VIEWS[view].eye, target: VIEWS[view].target ?? [VIEWS[view].eye[0], VIEWS[view].eye[1], VIEWS[view].eye[2] + 1], level: !VIEWS[view].target, f: VIEWS[view].f, cx: VIEWS[view].cx, cy: VIEWS[view].cy }));
+    const cam = (view) => cams[view] || (cams[view] = P.camera({ eye: VIEWS[view].eye, target: VIEWS[view].target ?? [VIEWS[view].eye[0], VIEWS[view].eye[1], VIEWS[view].eye[2] + 1], level: VIEWS[view].level ?? !VIEWS[view].target, f: VIEWS[view].f, cx: VIEWS[view].cx, cy: VIEWS[view].cy }));
     /** A place of the plan on the screen of a view: { x, y, s (logical units a metre there) }. */
     const at = (view, x, y, z) => { const p = cam(view).P({ x, y, z }); return { x: p.x, y: p.y, s: p.s }; };
 
@@ -133,15 +135,30 @@ const VideoShop = (() => {
         貸: '26,4 16,20 6,30|17,20 17,44|34,18 92,13|56,4 64,26 78,40 94,44 95,34|76,3 86,9|28,52 28,84|28,52 74,52 74,84|28,63 74,63|28,74 74,74|28,84 74,84|42,86 24,97|60,86 80,97',
         出: '50,6 50,92|22,22 22,48|22,48 78,48|78,22 78,48|12,62 12,92|12,92 88,92|88,62 88,92',
         '・': '44,44 56,44 56,56 44,56 44,44', '▶': '30,20 76,50 30,80 30,20',
+        // the door's: «push», the hanging sign's other face («in preparation»), the hours, the
+        // fire extinguisher's plate, the calendar's month
+        押: '6,32 38,28|24,6 24,90 15,84|6,70 38,52|50,22 50,62|50,22 90,22 90,62|50,42 90,42|50,62 90,62|70,8 70,96',
+        準: '12,8 22,16|6,26 16,34|8,50 20,38|44,4 34,24|40,16 40,52|56,6 60,14|42,18 92,18|62,18 62,52|44,30 86,30|44,41 86,41|42,52 92,52|8,70 92,70|50,56 50,98',
+        備: '30,4 16,34|24,22 24,96|38,14 92,14|54,4 54,24|76,4 76,24|36,30 90,30|46,30 40,96|50,44 88,44 88,92 80,96|50,60 88,60|50,76 88,76|68,44 68,94',
+        営: '26,4 32,14|50,2 50,14|74,4 68,14|10,30 10,18 90,18 90,30|30,30 30,50|30,30 70,30 70,50|30,50 70,50|22,60 22,96|22,60 78,60 78,96|22,96 78,96',
+        業: '30,2 36,12|70,2 64,12|14,16 86,16|36,16 36,30|64,16 64,30|10,30 90,30|22,44 78,44|8,58 92,58|50,30 50,98|46,62 14,88|54,62 86,88',
+        時: '8,22 8,82|8,22 36,22 36,82|8,52 36,52|8,82 36,82|48,20 90,20|69,4 69,40|44,40 94,40|46,58 92,58|76,46 76,94 66,88|54,70 60,80',
+        間: '10,8 10,96|10,8 42,8 42,40 10,40|10,24 42,24|58,8 90,8 90,94 82,90|58,8 58,40 90,40|58,24 90,24|36,52 36,86|36,52 64,52 64,86|36,69 64,69|36,86 64,86',
+        消: '10,12 20,20|6,36 16,44|8,72 20,54|42,8 48,20|62,4 62,22|80,8 72,20|40,30 38,96|40,30 86,30 86,90 78,96|40,52 86,52|40,72 86,72',
+        火: '24,30 30,46|76,28 68,46|50,8 50,50 30,80 10,94|52,52 70,76 92,92',
+        器: '12,8 12,30|12,8 40,8 40,30|12,30 40,30|60,8 60,30|60,8 88,8 88,30|60,30 88,30|8,46 92,46|52,34 40,52 14,62|56,46 86,62|70,36 78,42|12,70 12,94|12,70 40,70 40,94|12,94 40,94|60,70 60,94|60,70 88,70 88,94|60,94 88,94',
+        月: '30,8 26,70 14,94|30,8 74,8 74,86 64,94|30,34 74,34|28,58 74,58',
+        ':': '50,30 50,36|50,64 50,70', '〜': '8,56 24,42 42,50 58,60 76,52 92,40', '-': '22,50 78,50', '↓': '50,8 50,90|24,62 50,90 76,62',
     };
     const localGlyph = {};
     const glyphOf = (ch) => localGlyph[ch] || (localGlyph[ch] = LOCAL[ch].split('|').map((s) => s.split(' ').map((q) => q.split(',').map((v) => Number(v) / 100))));
     const units = (str, gap = 0.08) => [...str].reduce((a, ch) => a + (ch === ' ' ? 0.5 : 1 + gap), 0) - gap;
-    // write(g, 'text', cellAt, o): cellAt(a) is the cell { o, u, v } that starts `a` cells along the line
+    // write(g, 'text', cellAt, o): cellAt(a) is the cell { o, u, v } that starts `a` cells along the line;
+    // o.mirror: seen from behind the sheet it is printed on (the line runs the other way, each glyph flipped)
     function write(g, str, cellAt, o = {}) {
-        const s = P.seedOf(o.seed ?? str), w = o.w ?? 2, col = o.col ?? T.ink;
+        const s = P.seedOf(o.seed ?? str), w = o.w ?? 2, col = o.col ?? T.ink, chars = o.mirror ? [...str].reverse() : [...str];
         let adv = 0;
-        [...str].forEach((ch, i) => {
+        chars.forEach((ch, i) => {
             if (ch === ' ') { adv += 0.5; return; }
             const c = cellAt(adv);
             if (LOCAL[ch]) {
@@ -153,6 +170,7 @@ const VideoShop = (() => {
                     g.lineWidth = w * (0.85 + 0.3 * h1(s, i * 31 + j));
                     g.beginPath();
                     pts.forEach(([x, y], k) => {
+                        if (o.mirror) x = 1 - x;
                         x += (h1(s, i * 977 + j * 53 + k * 7) - 0.5) * 0.036;
                         y += (h1(s, i * 977 + j * 53 + k * 7 + 3) - 0.5) * 0.036;
                         const X = c.o[0] + c.u[0] * x + c.v[0] * y, Y = c.o[1] + c.u[1] * x + c.v[1] * y;
@@ -162,7 +180,7 @@ const VideoShop = (() => {
                     g.stroke();
                 });
                 g.restore();
-            } else P.letter(g, ch, c, { col, w, alpha: o.alpha, seed: (s % 100000) + i * 13, vertical: o.vertical });
+            } else P.letter(g, ch, c, { col, w, alpha: o.alpha, seed: (s % 100000) + i * 13, vertical: o.vertical, mirror: o.mirror });
             adv += 1 + (o.gap ?? 0.08);
         });
     }
@@ -1794,6 +1812,760 @@ const VideoShop = (() => {
         P.stroke(g, grid.map((row) => c.pt(row[0].p)), 1.2, paperShade, { seed: 'vc/bagz', alpha: 0.7 });
     }
 
+    // ------------------------------------------------------------------ the door (the fourth view)
+    // The glazed front on the avenue seen from inside: the glass door (one leaf, hinged on the
+    // side wall's side, screen left, opening OUT to −z), the pier with the returns slot and the
+    // calendar, a sliver of the window on the right, the end pier on the left. The avenue's plan
+    // has the same front from outside (sets/avenue.js, DRESS.video): avenue x = 6.2 + z,
+    // avenue z = 10.0 − x here. Whatever is stuck on the glass for the street reads mirrored
+    // from in here, or shows its back.
+    //   the front: its outer face at z −2.6; the wall's inner face at −2.46; the aluminium frames
+    //     z −2.6…−2.53, the fixed glass at −2.565. Openings: the door x 0.95…2.05 (frame jambs
+    //     0.045 wide inside it), up to 2.5 with a transom bar at 2.1…2.145 and fixed glass over
+    //     it; the window x −2.1…0.35 from 0.7 to 2.5; the pier between them x 0.35…0.95; the end
+    //     pier x 2.05…2.4 to the side wall (only its first 15 cm are in the view)
+    //   the leaf: 1.006 wide × 2.084 high (y 0.012…2.096), 4 cm thick, its outer face's hinge
+    //     edge [x 2.003, z −2.595] the axis it turns about; stiles 5.5 cm, top rail 7, bottom
+    //     rail 16. Shut, its inner face is at z −2.555 and its latch edge at x 0.997
+    //   on its inner face: the bar handle on the latch stile (x 1.025, y 0.85…1.25, 6.5 cm off it),
+    //     the bell's spring bracket on the top rail (its plate at x 1.203, y 2.058; the spring
+    //     curls 5.3 cm out, 6 cm towards the latch and 5 cm down to its tip at x 1.143; the bell
+    //     hangs under the tip, its lip at y 1.92), the hanging sign on its
+    //     hook (x 1.34…1.66, y 1.05…1.72: its back, «準備中»), the «押» sticker, finger marks;
+    //     on its outer face the hours in white vinyl (mirrored from here) and a members' bill
+    //     taped up facing out (its back, the print showing through)
+    //   the closer: its body on the transom bar's inside at the hinge side (x 1.64…1.94), its arm
+    //     (26 + 36 cm) from the spindle to a shoe on the leaf's top rail 0.55 from the hinge
+    //   the bottom of the frame is about 0.85 m up at the wall: nothing that stands on the floor
+    //     by the door (an umbrella stand) reaches into the view
+    //   the cast: Riku pushes the bar with his right palm (VideoShop.door.handle(deg).grip)
+    const FRONT = { z: -2.6, inner: -2.46, frame: -2.53, glass: -2.565 };
+    const DOOR = {
+        x0: 0.95, x1: 2.05, head: 2.5, fr: 0.045, transom: [2.1, 2.145],
+        hinge: [2.003, -2.595],
+        w: 1.006, y0: 0.012, y1: 2.096, th: 0.04, stile: 0.055, top: 0.07, foot: 0.16, glass: 0.02,
+        handle: { u: 0.978, y0: 0.85, y1: 1.25, posts: [0.885, 1.215], off: 0.065, r: 0.016 },
+        bell: { u: 0.86, plate: 0.8, y: 2.058, out: 0.053, drop: 0.05, R: 0.051, h: 0.085 },
+        sign: { u: 0.503, hook: 1.86, string: 0.14, w: 0.32, h: 0.67 },
+        closer: { x0: 1.64, x1: 1.94, y0: 2.105, y1: 2.165, z0: -2.53, z1: -2.475, spindle: [1.69, 2.09, -2.49], shoe: { u: 0.55, y: 2.07 }, arms: [0.26, 0.36] },
+    };
+    const DOORWIN = { x0: -2.1, x1: 0.35, sill: 0.7, head: 2.5, fr: 0.045 }, PIER = [0.35, 0.95], ENDPIER = [2.05, 2.4];
+    // the room's tubes run front to back over x 1.4, 0, −1.4 (the avenue's plan has them at a 1.0, 2.4, 3.8): what the glass reflects
+    const TUBES = [1.4, 0, -1.4].flatMap((x) => [[-2.1, -0.9], [-0.6, 0.6], [0.9, 2.1], [2.4, 3.6]].map(([z0, z1]) => [[x, 2.44, z0], [x, 2.44, z1]]));
+
+    /** The leaf opened by deg: P(u, y, w) is the place u metres from the hinge along it, y up, w metres in from its outer face; d runs along it, n out of its inner face. */
+    function leafOf(deg) {
+        const th = (deg * Math.PI) / 180, d = [-Math.cos(th), 0, -Math.sin(th)], n = [-Math.sin(th), 0, Math.cos(th)], [hx, hz] = DOOR.hinge;
+        return { deg, th, d, n, P: (u, y, w = DOOR.th) => [hx + u * d[0] + w * n[0], y, hz + u * d[2] + w * n[2]] };
+    }
+    const add3 = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+    const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const norm3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const norm2 = (a) => { const l = Math.hypot(a[0], a[1]) || 1; return [a[0] / l, a[1] / l]; };
+    const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+    // A pendulum hung on the leaf r metres from its hinge, swung by the leaf's turning: in the
+    // leaf's own frame it feels r·θ'' out of the inner face (b, towards the room) and r·θ'²
+    // along the leaf away from the hinge (a), plus a share k of the first (a spring bracket is
+    // never quite planar). Integrated with fixed steps from t0 to t on every call, so a frame
+    // depends on nothing but its time. b is stopped by the glass (bmin) or the plate (bmax).
+    // With a clapper (clap: its free angle inside the bell, rad), the clapper is a second,
+    // freer pendulum in the same forces: each time it reaches the bell's wall it rings (ring:
+    // a peak held and fading over tau; hits: [time, 'clap' | 'glass', strength] for the sound).
+    function swing(degAt, t0, t, o) {
+        const dt = 1 / 600, R = Math.PI / 180, n = Math.max(0, Math.min(60 * 600, Math.round((t - t0) / dt)));
+        let a = 0, va = 0, b = 0, vb = 0, ca = 0, vca = 0, cb = 0, vcb = 0, e = 0;
+        const hits = [];
+        for (let i = 0; i < n; i++) {
+            const s = t0 + i * dt, th0 = degAt(s - dt) * R, th1 = degAt(s) * R, th2 = degAt(s + dt) * R;
+            const w = (th2 - th0) / (2 * dt), al = (th2 - 2 * th1 + th0) / (dt * dt), fn = o.r * al, fd = o.r * w * w;
+            vb += (-o.wb * o.wb * Math.sin(b) - 2 * o.z * o.wb * vb + (o.gb * fn * Math.cos(b)) / o.L) * dt;
+            va += (-o.wa * o.wa * Math.sin(a) - 2 * o.z * o.wa * va + (o.ga * (fd + o.k * fn) * Math.cos(a)) / o.L) * dt;
+            b += vb * dt;
+            a += va * dt;
+            if (b < o.bmin) { b = o.bmin; if (vb < 0) { if (o.knock) { e = Math.max(e, clamp(-vb * o.ke * 0.6)); hits.push([s, 'glass', -vb]); } vb = -vb * o.rest; } }
+            if (b > o.bmax) { b = o.bmax; if (vb > 0) vb = -vb * o.rest; }
+            if (Math.abs(a) > o.amax) { a = Math.sign(a) * o.amax; va = -va * o.rest; }
+            if (o.clap) {
+                vcb += (-o.wc * o.wc * Math.sin(cb) - 0.6 * vcb + (o.gb * fn * Math.cos(cb)) / o.Lc) * dt;
+                vca += (-o.wc * o.wc * Math.sin(ca) - 0.6 * vca + (o.ga * (fd + o.k * fn) * Math.cos(ca)) / o.Lc) * dt;
+                cb += vcb * dt;
+                ca += vca * dt;
+                const ra = ca - a, rb = cb - b, dd = Math.hypot(ra, rb);
+                if (dd > o.clap) {
+                    const ua = ra / dd, ub = rb / dd, vr = (vca - va) * ua + (vcb - vb) * ub;
+                    ca = a + ua * o.clap;
+                    cb = b + ub * o.clap;
+                    if (vr > 0) { vca -= 1.45 * vr * ua; vcb -= 1.45 * vr * ub; e = Math.max(e, clamp(vr * o.ke)); if (vr > 0.4) hits.push([s, 'clap', vr]); }
+                }
+            }
+            e *= Math.exp(-dt / o.tau);
+        }
+        return { a, b, ca: ca - a, cb: cb - b, ring: e, hits };
+    }
+    // the bell: 0.86 from the hinge, its weight 6 cm under the spring's tip, about 3 swings a second
+    const BELLSW = { r: 0.86, L: 0.06, Lc: 0.045, wa: 17, wb: 20, wc: 14.8, z: 0.07, ga: 0.2, gb: 0.2, k: 0.4, bmin: -0.36, bmax: 1.1, amax: 0.9, rest: 0.4, clap: 0.28, ke: 0.12, tau: 0.22, knock: true };
+    // the hanging sign: on its strings, against the glass (it can only lift off it), a slow swing
+    const SIGNSW = { r: 0.5, L: 0.455, wa: 4.6, wb: 4.8, z: 0.12, ga: 0.15, gb: 0.15, k: 0.2, bmin: 0, bmax: 0.6, amax: 0.4, rest: 0.25, ke: 0.3, tau: 0.2 };
+    const bellSwing = (degAt, t0, t) => swing(degAt, t0, t, BELLSW);
+    const signSwing = (degAt, t0, t) => swing(degAt, t0, t, SIGNSW);
+
+    // How a paint on the leaf looks as it turns out of the room's tubes into the avenue's warm
+    // evening light (lk 0 shut … 1 open), dk darker
+    const doorLit = (col, lk, dk = 0) => { const c0 = P.C(col); return tone(mix(c0, [c0[0] * 0.98, c0[1] * 0.89, c0[2] * 0.77], 0.45 * lk), dk - 0.035 * lk); };
+
+    // A stand-in for the avenue through the glass while sets/avenue.js has no 'out' view: the far
+    // side of the avenue at evening, 9.45 m away (a grocer, the bookshop, a café under their
+    // fascias, lit), the upper floors, a column with its pair of lamps, a banner, the paving.
+    function paintOutside(g) {
+        const c = cam('door'), A = (X, y, Z) => c.pt([10 - Z, y, X - 6.2]), XF = -3.6;
+        const AQ = (z0, z1, y0, y1, X = XF) => quad(A(X, y1, z0), A(X, y1, z1), A(X, y0, z1), A(X, y0, z0));
+        const warm = pc('#f3cfa8'), lamp = pc('#fff0cf'), inside = pc('#ffe3b0'), deep = pc('#e6b98a');
+        P.grade(g, rect(-20, -20, W + 20, H + 20), [0, 0], [0, H], [pc('#d9c3ae'), pc('#e8cdb2'), warm], { seed: 'vd/out/air', drift: 0.02 });
+        const shops = [
+            { z0: 2.0, z1: 6.6, wall: pc('#e6cfb0'), fb: T.cream, ff: T.teal, name: 'ヤサイ クダモノ' },
+            { z0: 6.6, z1: 10.8, wall: pc('#e0d2c6'), fb: T.white, ff: T.navy, name: '本 ザッシ' },
+            { z0: 10.8, z1: 15.2, wall: pc('#c4a08e'), fb: T.navy, ff: T.cream, name: 'コーヒー' },
+        ];
+        for (const s of shops) {
+            const up = AQ(s.z0, s.z1, 3.4, 6.4);
+            P.area(g, qr(up, 0, 0, 1, 1), s.wall, { seed: 'vd/out/up' + s.z0, drift: 0.025 });
+            for (const u of [0.18, 0.6]) {
+                const wq = quad(up(u, 0.25), up(u + 0.24, 0.25), up(u + 0.24, 0.62), up(u, 0.62));
+                flat(g, qr(wq, -0.04, -0.04, 1.04, 1.04), tone(s.wall, -0.12));
+                flat(g, qr(wq, 0, 0, 1, 1), u < 0.3 ? inside : pc('#8f9aa6'));
+                if (u < 0.3) flat(g, qr(wq, 0, 0, 0.3, 1), T.rose, 0.55);
+                P.rule(g, wq(0.5, 0), wq(0.5, 1), tone(s.wall, -0.2), 2, { seed: s.z0 * 10 + u, dry: 0 });
+            }
+            const fq = AQ(s.z0 + 0.05, s.z1 - 0.05, 2.7, 3.35);
+            P.area(g, qr(fq, 0, 0, 1, 1), s.fb, { seed: 'vd/out/fa' + s.z0, flat: true, wob: 0.4 });
+            titleOn(g, fq, s.name, 0.15, 0.85, s.ff, 'vd/out/n' + s.z0, 0.12, 0.88);
+            const sh = AQ(s.z0 + 0.1, s.z1 - 0.1, 0, 2.7);
+            P.grade(g, qr(sh, 0, 0, 1, 1), sh(0.5, 0), sh(0.5, 1), [inside, inside, deep], { seed: 'vd/out/in' + s.z0, drift: 0.02 });
+            const r = P.rng('vd/out/goods' + s.z0);
+            for (let row = 0; row < 4; row++) for (let i = 0; i < 26; i++) {
+                const u = 0.04 + i * 0.036 + r() * 0.01, v = 0.3 + row * 0.15;
+                flat(g, qr(sh, u, v, u + 0.026, v + 0.1), [T.red, T.yellow, T.blue, T.teal, T.paper, T.rose, T.navy][Math.floor(r() * 7)], 0.9);
+            }
+            for (let row = 0; row < 5; row++) P.rule(g, sh(0.02, 0.25 + row * 0.15), sh(0.98, 0.25 + row * 0.15), T.lamDark, 2, { seed: s.z0 + row, alpha: 0.7, dry: 0 });
+        }
+        // the column and its lamps, the banner over the middle of the avenue
+        for (const Z of [7.5, 12]) {
+            const a = A(-3.48, 0, Z), b = A(-3.48, 6.2, Z);
+            P.rule(g, a, b, pc('#8aa39b'), 9, { seed: Z, dry: 0, taper: false });
+            for (const dz of [-0.28, 0.28]) { const p = A(-3.2, 3.55, Z + dz); P.glow(g, p[0], p[1], 60, 60, lamp, 0.55, 'screen'); flat(g, P.oval(p[0], p[1], 15, 15, 14), lamp); }
+            P.rule(g, A(-3.48, 3.7, Z - 0.3), A(-3.48, 3.7, Z + 0.3), pc('#8aa39b'), 3, { dry: 0 });
+        }
+        const bq = quad(A(0, 4.6, 7.25), A(0, 4.6, 7.75), A(0, 3.0, 7.75), A(0, 3.0, 7.25));
+        P.area(g, qr(bq, 0, 0, 1, 1), T.cream, { seed: 'vd/out/ban', flat: true, wob: 0.5 });
+        flat(g, qr(bq, 0, 0, 1, 0.08), T.rose);
+        textQ(g, 'カモメ', bq, 0.2, 0.14, 0.6, 0.24, { vertical: true, col: T.plum, seed: 'vd/out/ban' });
+        // the paving, from the far fronts to the bottom of the frame
+        const pv = [A(XF, 0, -20), A(XF, 0, 40), A(0, 0, 40), A(0, 0, -20)];
+        P.grade(g, pv, A(XF, 0, 8), A(0, 0, 8), [pc('#cdb5a2'), pc('#c2a896')], { seed: 'vd/out/pave', drift: 0.02 });
+        for (let X = XF + 0.3; X < 0; X += 0.3) P.rule(g, A(X, 0, -10), A(X, 0, 30), pc('#a8968c'), 1.4, { seed: X * 7, alpha: 0.5, dry: 0.2 });
+        P.glow(g, 720, 1000, 900, 90, lamp, 0.25, 'screen');
+    }
+
+    // The room's side of the front: the wall's inner face, the reveals, the aluminium frames, what
+    // hangs on the piers, cut through where the glass and the door's opening are; then the fixed
+    // glass's sheen and reflections, and what stands in front of the openings (the closer's body).
+    function paintDoor(g) {
+        const c = cam('door'), pt = c.pt, zi = FRONT.inner, zf = FRONT.frame, zo = FRONT.z, D = DOOR;
+        const F = (xl, xr, y0, y1, z) => [pt([xl, y1, z]), pt([xr, y1, z]), pt([xr, y0, z]), pt([xl, y0, z])];   // facing the room: xl the screen-left end (the larger x)
+        const qf = (xl, xr, y0, y1, z) => { const f = F(xl, xr, y0, y1, z); return quad(f[0], f[1], f[2], f[3]); };
+        const Xq = (x, y0, y1, za, zb) => [pt([x, y1, za]), pt([x, y1, zb]), pt([x, y0, zb]), pt([x, y0, za])];
+        const shade = (pts, a = 0.3, dx = 3, dy = 4, blur = 2.5) => P.shadow(g, pts.map(([x, y]) => [x + dx, y + dy]), T.shade, a, blur);
+
+        // the wall's inner face: the tubes' light from above and behind, darker towards the floor
+        P.grade(g, rect(-20, -20, W + 20, H + 20), [0, 0], [0, H], [tone(T.wall, 0.012), T.wall, T.wall, T.wallLow], { seed: 'vd/wall', drift: 0.018 });
+        P.glow(g, 720, -120, 1100, 380, T.tube, 0.22, 'screen');
+        P.veil(g, rect(-20, 600, W + 20, H + 20), [0, 600], [0, H], T.shade, 0, 0.09);
+
+        // the reveals: the wall's thickness at the door's jambs, warmed by the avenue at their outer edge
+        for (const [x, z0] of [[D.x1, zi], [D.x0, zi]]) {
+            const f = Xq(x, -0.5, D.head, z0, zf);
+            P.area(g, f, tone(T.wall, -0.05), { seed: 'vd/rev' + x, flat: true, wob: 0.2 });
+            P.veil(g, f, pt([x, 1, z0]), pt([x, 1, zf]), pc('#f3c99a'), 0, 0.25);
+        }
+
+        // the aluminium frames: the door's jambs (their faces to the room and to the opening), the transom bar, the window's jamb
+        const mem = (pts, k = 0, vert = true) => {
+            flat(g, pts, tone(T.alu, k));
+            if (vert) { P.rule(g, [pts[0][0] + 0.9, pts[0][1]], [pts[3][0] + 0.9, pts[3][1]], T.aluLight, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [pts[1][0] - 0.9, pts[1][1]], [pts[2][0] - 0.9, pts[2][1]], T.aluShade, 1.7, { dry: 0.05, over: 0 }); }
+            else { P.rule(g, [pts[0][0], pts[0][1] + 0.9], [pts[1][0], pts[1][1] + 0.9], T.aluLight, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [pts[3][0], pts[3][1] - 0.9], [pts[2][0], pts[2][1] - 0.9], T.aluShade, 1.7, { dry: 0.05, over: 0 }); }
+        };
+        flat(g, Xq(D.x1 - D.fr, -0.5, D.head, zf, zo), mix(T.alu, pc('#f3cfa8'), 0.42));   // the hinge jamb's side, its metal warmed by the avenue
+        P.rule(g, pt([D.x1 - D.fr, 1.2, zo]), pt([D.x1 - D.fr, D.transom[0], zo]), T.aluDark, 1.3, { dry: 0, alpha: 0.7 });
+        mem(F(D.x1, D.x1 - D.fr, -0.5, D.head, zf), -0.01);
+        flat(g, Xq(D.x0 + D.fr, -0.5, D.head, zf, zo), mix(T.alu, pc('#f3cfa8'), 0.3));
+        mem(F(D.x0 + D.fr, D.x0, -0.5, D.head, zf), -0.02);
+        flat(g, [pt([D.x1 - D.fr, D.transom[0], zf]), pt([D.x0 + D.fr, D.transom[0], zf]), pt([D.x0 + D.fr, D.transom[0], zo]), pt([D.x1 - D.fr, D.transom[0], zo])], tone(T.aluShade, -0.04));   // the bar's underside
+        mem(F(D.x1 - D.fr, D.x0 + D.fr, D.transom[0], D.transom[1], zf), 0.01, false);
+        mem(F(DOORWIN.x1, DOORWIN.x1 - DOORWIN.fr, DOORWIN.sill - 0.5, DOORWIN.head, zf), 0.01);
+
+        // ---- the pier between the door and the window
+        // a shop calendar from the avenue's rice dealer: August, a picture of the bay, the days
+        {
+            const q = qf(0.775, 0.485, 1.6, 2.12, zi - 0.002), m = (u, v) => q(u, v);
+            shade(qr(q, 0, 0, 1, 1), 0.28, 4, 6, 3);
+            P.area(g, qr(q, 0, 0, 1, 1), T.paper, { seed: 'vd/cal', drift: 0.012, wob: 0.3 });
+            const pic = quad(q(0.05, 0.04), q(0.95, 0.04), q(0.95, 0.47), q(0.05, 0.47));
+            P.grade(g, qr(pic, 0, 0, 1, 0.62), pic(0.5, 0), pic(0.5, 0.62), [T.sky, pc('#c9d7d8'), T.peach], { seed: 'vd/cal/sky', drift: 0.02, wob: 0.2 });
+            blob(g, pic, 0.72, 0.42, 0.09, 0.09, T.yellow);
+            flat(g, [pic(0, 0.55), pic(0.18, 0.47), pic(0.3, 0.52), pic(0.42, 0.5), pic(0.42, 0.62), pic(0, 0.62)], T.roofShade);
+            flat(g, qr(pic, 0, 0.6, 1, 1), T.blue);
+            for (let k = 0; k < 5; k++) P.rule(g, pic(0.08 + 0.17 * k, 0.7 + 0.06 * (k % 3)), pic(0.18 + 0.17 * k, 0.7 + 0.06 * (k % 3)), T.paper, 1.3, { seed: 700 + k, alpha: 0.7, dry: 0.2 });
+            flat(g, [pic(0.56, 0.6), pic(0.6, 0.35), pic(0.64, 0.6)], T.paper);   // a lighthouse on the point
+            flat(g, qr(pic, 0.575, 0.42, 0.625, 0.47), T.red);
+            mark(g, 'gull', ...pic(0.3, 0.2), 7, T.navy);
+            mark(g, 'gull', ...pic(0.4, 0.28), 4.5, T.navy);
+            textQ(g, '8', q, 0.08, 0.5, 0.13, 0.11, { col: T.red, seed: 'vd/cal8', wk: 0.17 });
+            textQ(g, '月', q, 0.21, 0.54, 0.08, 0.07, { col: T.navy, seed: 'vd/calm', wk: 0.12 });
+            textQ(g, '1995', q, 0.62, 0.53, 0.07, 0.05, { col: T.navy, seed: 'vd/caly', wk: 0.12 });
+            for (let row = 0; row < 5; row++) for (let col = 0; col < 7; col++) {
+                const day = row * 7 + col - 1;
+                if (day < 1 || day > 31) continue;
+                const u = 0.07 + col * 0.125, v = 0.64 + row * 0.064, s = String(day), cu = 0.042;
+                textQ(g, s, q, u + (s.length === 1 ? cu / 2 : 0), v, cu, 0.038, { col: col === 0 ? T.red : col === 6 ? T.blue : T.ink, seed: 'vd/d' + day, wk: 0.14, gap: 0 });
+            }
+            flat(g, qr(q, 0, 0.955, 1, 1), T.red);
+            textQ(g, 'ヤマダ コメテン', q, 0.24, 0.958, 0.065, 0.034, { col: T.cream, seed: 'vd/calname', wk: 0.13 });
+            // the nail and the curl of the last page
+            const nl = q(0.5, -0.01);
+            flat(g, P.oval(nl[0], nl[1], 3.2, 3.2, 8), T.aluDark);
+            flat(g, [q(0.84, 1), q(1, 1), q(1, 0.9)], T.cream);
+            P.rule(g, q(0.84, 1), q(1, 0.9), T.wallShade, 1.2, { dry: 0, alpha: 0.8 });
+            P.rule(g, q(0, 0.003), q(1, 0.003), T.paper, 1.2, { alpha: 0.8, dry: 0.2 });
+        }
+        // the light switches by the door: a wide plate, two rockers, the names under them in pen
+        {
+            // (ivory plastic, whiter than the wall and yellowed at its edge, the rockers set in a recess)
+            const q = qf(0.935, 0.865, 1.24, 1.375, zi - 0.004), plate = qr(q, 0, 0, 1, 1);
+            shade(plate, 0.4, 2, 4, 1.5);
+            flat(g, plate.map(([x, y]) => [x + 1.2, y + 1.6]), T.wallShade);   // its thickness, under and beside it
+            P.area(g, plate, T.white, { seed: 'vd/sw', flat: true, wob: 0.15 });
+            P.stroke(g, plate.concat([plate[0]]), 1.1, tone(T.cream, -0.1), { alpha: 0.8, t0: 1, t1: 1 });
+            flat(g, qr(q, 0.16, 0.1, 0.84, 0.9), tone(T.cream, -0.08));   // the recess
+            for (const [v0, v1, on] of [[0.14, 0.47, 1], [0.53, 0.86, 0]]) {
+                flat(g, qr(q, 0.2, v0, 0.8, v1), T.paper);
+                flat(g, qr(q, 0.2, on ? v0 : (v0 + v1) / 2, 0.8, on ? (v0 + v1) / 2 : v1), tone(T.cream, -0.04));   // the half pressed in
+                P.rule(g, q(0.2, (v0 + v1) / 2), q(0.8, (v0 + v1) / 2), T.wallShade, 0.9, { dry: 0, alpha: 0.7, wob: 0 });
+                P.rule(g, q(0.2, v1), q(0.8, v1), T.wallShade, 1.2, { dry: 0, alpha: 0.9, wob: 0 });
+                const led = q(0.5, on ? v0 + 0.06 : v1 - 0.06); flat(g, P.oval(led[0], led[1], 1.4, 1.4, 6), on ? T.yellow : tone(T.cream, -0.15));   // the pilot window
+            }
+            P.rule(g, q(0, 0.01), q(1, 0.01), T.paper, 1, { alpha: 0.8, dry: 0.2 });
+            textQ(g, 'カンバン', q, 1.12, 0.16, 0.2, 0.15, { col: T.navy, seed: 'vd/sw1', wk: 0.12, vertical: true, alpha: 0.75 });
+        }
+        // the returns slot from inside: a steel hood over it, lettered, and a note pointing at it
+        {
+            const x0 = 0.815, x1 = 0.445, y0 = 0.93, y1 = 1.27, zt = zi + 0.13;
+            const front = F(x0, x1, y0, y1 - 0.06, zt), top = [pt([x0, y1, zi]), pt([x1, y1, zi]), pt([x1, y1 - 0.06, zt]), pt([x0, y1 - 0.06, zt])];
+            const side = [pt([x0, y1, zi]), pt([x0, y1 - 0.06, zt]), pt([x0, y0, zt]), pt([x0, y0, zi])];   // its end towards the door, which the camera sees
+            shade(F(x0, x1, y0, y1, zi), 0.28, 8, 16, 5);
+            flat(g, side, tone(T.aluShade, -0.03));
+            P.area(g, top, T.aluLight, { seed: 'vd/hoodt', flat: true, wob: 0.2 });
+            P.area(g, front, tone(T.alu, -0.02), { seed: 'vd/hoodf', drift: 0.02, wob: 0.2 });
+            const fq = quad(front[0], front[1], front[2], front[3]);
+            P.rule(g, front[0], front[1], T.aluLight, 1.6, { dry: 0.1 });
+            P.rule(g, front[3], front[2], T.aluDark, 1.5, { dry: 0.05 });
+            for (const u of [0.04, 0.96]) for (const v of [0.12, 0.88]) { const p = fq(u, v); flat(g, P.oval(p[0], p[1], 2.4, 2.4, 8), T.aluDark); }
+            flat(g, qr(fq, 0.16, 0.2, 0.84, 0.62), T.navy);
+            textQ(g, 'ヘンキャク', fq, 0.22, 0.28, 0.115, 0.26, { col: T.cream, seed: 'vd/hood', wk: 0.13 });
+            // the staff's flap at its foot (the tapes are taken out here): its hinge seam, the pull, the lock
+            P.rule(g, fq(0.03, 0.7), fq(0.97, 0.7), T.aluDark, 1.3, { dry: 0.05, alpha: 0.85 });
+            P.rule(g, fq(0.03, 0.725), fq(0.97, 0.725), T.aluLight, 1.1, { dry: 0.2, alpha: 0.8 });
+            {
+                const pl = qr(fq, 0.4, 0.8, 0.6, 0.88);
+                flat(g, pl.map(([x, y]) => [x + 2, y + 3]), T.shade, 0.3);
+                flat(g, pl, T.aluShade);
+                P.rule(g, pl[0], pl[1], T.aluLight, 1.2, { dry: 0, wob: 0 });
+                P.rule(g, pl[3], pl[2], T.aluDark, 1.2, { dry: 0, wob: 0 });
+                const k = fq(0.86, 0.84);
+                flat(g, P.oval(k[0], k[1], 5, 5, 12), T.aluDark);
+                flat(g, P.oval(k[0] - 0.6, k[1] - 0.6, 3.8, 3.8, 12), T.aluLight);
+                P.rule(g, [k[0], k[1] - 2.4], [k[0], k[1] + 2.4], T.aluDark, 1.2, { dry: 0, wob: 0 });
+            }
+            const nq = qf(0.74, 0.52, 1.3, 1.44, zi - 0.002);
+            shade(qr(nq, 0, 0, 1, 1), 0.25, 2, 3, 1.5);
+            P.area(g, qr(nq, 0, 0, 1, 1), T.paper, { seed: 'vd/note', flat: true, wob: 0.3 });
+            textQ(g, 'ヘンキャク ハ', nq, 0.08, 0.12, 0.13, 0.32, { col: T.navy, seed: 'vd/note1', wk: 0.12 });
+            textQ(g, 'コチラ', nq, 0.22, 0.56, 0.13, 0.32, { col: T.red, seed: 'vd/note2', wk: 0.13 });
+            textQ(g, '↓', nq, 0.7, 0.5, 0.13, 0.42, { col: T.red, seed: 'vd/note3', wk: 0.16 });
+            for (const [u, v] of [[0.04, 0.04], [0.96, 0.04]]) { const p = nq(u, v); P.dab(g, p[0], p[1], 12, 6, u < 0.5 ? 0.5 : -0.5, T.cream, { alpha: 0.85 }); }
+        }
+        // the shutter pole leaning in the corner by the window, its hook on top
+        {
+            const a = [0.425, 0, -2.3], b = [0.372, 1.94, zi - 0.02], s = c.seg(a, b);
+            P.rule(g, [s[0][0] + 5, s[0][1]], [s[1][0] + 4, s[1][1] + 6], T.shade, 9, { alpha: 0.25, dry: 0, taper: false });
+            P.rule(g, s[0], s[1], T.brown, 12, { seed: 'pole', dry: 0, taper: false });
+            P.rule(g, [s[0][0] - 3, s[0][1]], [s[1][0] - 3, s[1][1]], tone(T.brown, 0.15), 2.4, { seed: 'pole2', dry: 0.3, alpha: 0.9 });
+            const h0 = pt([0.37, 1.95, zi - 0.02]), hk = [pt([0.37, 2.06, zi - 0.02]), pt([0.36, 2.1, zi - 0.03]), pt([0.335, 2.08, zi - 0.04]), pt([0.34, 2.04, zi - 0.04])];
+            P.stroke(g, [h0, ...hk], 4.5, T.aluDark, { t0: 1, t1: 0.7 });
+            P.stroke(g, [h0, hk[0], hk[1]], 1.4, T.aluLight, { alpha: 0.8, t0: 0.6, t1: 0.4 });
+        }
+
+        // ---- the end pier: the fire extinguisher and its red plate
+        {
+            const q = qf(2.18, 2.075, 1.26, 1.5, zi - 0.003);
+            shade(qr(q, 0, 0, 1, 1), 0.3, 3, 4, 2);
+            P.area(g, qr(q, 0, 0, 1, 1), T.red, { seed: 'vd/fire', flat: true, wob: 0.2 });
+            textQ(g, '消火器', q, 0.2, 0.1, 0.6, 0.27, { vertical: true, col: T.paper, seed: 'vd/fire1', wk: 0.12 });
+            const cx = 2.125, cz = zi + 0.085, r = 0.078, ring = (y, rr = r) => Array.from({ length: 24 }, (_, i) => pt([cx + rr * Math.cos((i / 24) * Math.PI * 2), y, cz + rr * Math.sin((i / 24) * Math.PI * 2)]));
+            const side = (y0, y1, rr = r) => { const A = ring(y0, rr), B = ring(y1, rr); return P.hull(A.concat(B)); };
+            shade(side(0.4, 1.03), 0.3, 10, 6, 6);
+            flat(g, side(0.4, 1.03), T.red);
+            const lab = side(0.66, 0.92, r + 0.001);
+            g.save(); P.path(g, side(0.4, 1.03)); g.clip();
+            flat(g, lab, T.paper);
+            P.veil(g, side(0.4, 1.05), pt([cx - r, 0.8, cz]), pt([cx + r, 0.8, cz]), T.shade, 0.05, 0.5);   // the room's tubes are to its right
+            textQ(g, '消火器', quad(pt([cx + 0.035, 0.9, cz + r]), pt([cx - 0.03, 0.9, cz + r]), pt([cx - 0.03, 0.68, cz + r]), pt([cx + 0.035, 0.68, cz + r])), 0.15, 0.03, 0.7, 0.3, { vertical: true, col: T.red, seed: 'vd/fire2', wk: 0.13 });
+            P.rule(g, pt([cx - r * 0.45, 0.45, cz + r * 0.9]), pt([cx - r * 0.45, 1.0, cz + r * 0.9]), pc('#f08a7a'), 4, { dry: 0.2, alpha: 0.8 });
+            g.restore();
+            flat(g, ring(1.03, r * 0.98), tone(T.red, -0.1));
+            // the valve: a collar on the neck, its brass-grey body, the gauge on its front
+            flat(g, P.hull(ring(1.03, 0.034).concat(ring(1.045, 0.034))), T.aluDark);
+            const head = P.hull(ring(1.045, 0.026).concat(ring(1.098, 0.022)));
+            flat(g, head, T.aluShade);
+            P.rule(g, pt([cx + 0.014, 1.05, cz + 0.02]), pt([cx + 0.012, 1.094, cz + 0.016]), T.aluLight, 2.4, { dry: 0.1 });
+            P.rule(g, pt([cx - 0.02, 1.05, cz + 0.014]), pt([cx - 0.018, 1.094, cz + 0.012]), T.aluDark, 2, { dry: 0.1, alpha: 0.7 });
+            // the carry handle and the lever over it: black flat bars from a pin at the valve's back, out towards the door
+            const slab = (a, b, ta, tb, col) => flat(g, [[a[0], a[1] - ta / 2], [b[0], b[1] - tb / 2], [b[0], b[1] + tb / 2], [a[0], a[1] + ta / 2]], col);
+            const sc = c.scaleAt([cx, 1.1, cz]);
+            for (const [y0, y1, t] of [[1.078, 1.066, 0.017], [1.108, 1.126, 0.015]]) {
+                const a = pt([cx + 0.012, y0, cz - 0.004]), b = pt([cx - 0.1, y1, cz - 0.004]);
+                slab(a, b, t * sc + 2, t * sc * 0.8 + 2, T.aluDark);
+                slab(a, b, t * sc, t * sc * 0.8, T.black);
+                P.rule(g, [a[0], a[1] - t * sc * 0.3], [b[0], b[1] - t * sc * 0.25], tone(T.black, 0.25), 1.4, { dry: 0.2, alpha: 0.9 });
+            }
+            { const p = pt([cx + 0.012, 1.093, cz - 0.004]); flat(g, P.oval(p[0], p[1], 3.2, 3.2, 8), T.aluLight); }   // the hinge pin
+            // the safety pin through both by the valve, its ring and its yellow tag
+            const pa = pt([cx - 0.022, 1.13, cz]), pb = pt([cx - 0.022, 1.06, cz]);
+            P.rule(g, pa, pb, T.aluLight, 2, { dry: 0, wob: 0 });
+            const rc = [pb[0] - 2, pb[1] + 6], ringP = P.oval(rc[0], rc[1], 5, 5.5, 12);
+            P.stroke(g, ringP.concat([ringP[0]]), 1.6, T.yellow, { t0: 1, t1: 1 });
+            flat(g, [[rc[0] - 3, rc[1] + 5], [rc[0] + 6, rc[1] + 6], [rc[0] + 5, rc[1] + 16], [rc[0] - 4, rc[1] + 15]], T.yellow);
+            // the gauge on the valve's front: its rim, face, green band and needle
+            const gp = pt([cx + 0.002, 1.072, cz + 0.026]);
+            flat(g, P.oval(gp[0], gp[1], 7.2, 7.2, 12), T.aluDark);
+            flat(g, P.oval(gp[0], gp[1], 5.8, 5.8, 12), T.paper);
+            P.stroke(g, Array.from({ length: 5 }, (_, i) => { const a = -2.3 + i * 0.22; return [gp[0] + Math.cos(a) * 4, gp[1] + Math.sin(a) * 4]; }), 1.5, T.teal, { t0: 1, t1: 1 });
+            P.rule(g, gp, [gp[0] - 2, gp[1] - 3.4], T.red, 1.1, { dry: 0, wob: 0 });
+            // the hose: out of the valve's door side, over the shoulder and down the cylinder's edge, in its clip
+            const hose = [pt([cx - 0.02, 1.06, cz + 0.012]), pt([cx - 0.055, 1.045, cz + 0.02]), pt([cx - 0.074, 1.0, cz + 0.02]), pt([cx - 0.078, 0.9, cz + 0.022]), pt([cx - 0.076, 0.72, cz + 0.024])];
+            P.stroke(g, hose, 0.014 * sc, T.black, { t0: 1, t1: 1 });
+            P.stroke(g, hose.map(([x, y]) => [x - 0.003 * sc, y]), 1.3, T.aluShade, { alpha: 0.75, t0: 0.4, t1: 0.4 });
+            { const k = pt([cx - 0.077, 0.86, cz + 0.022]); flat(g, rect(k[0] - 0.011 * sc, k[1] - 3, k[0] + 0.011 * sc, k[1] + 3), T.aluShade); P.rule(g, [k[0] - 0.011 * sc, k[1] - 3], [k[0] + 0.011 * sc, k[1] - 3], T.aluLight, 1, { dry: 0, wob: 0 }); }   // its clip
+        }
+
+        // the frame's edge at the sill of the window: a little of it shows beside the pier's corner
+        P.mottle(g, 'videoshop/door', { amp: 13 });
+
+        // ---- cut through: the transom's glass, the door's opening, the window's glass
+        const transom = [pt([D.x1 - D.fr, D.head - D.fr, FRONT.glass]), pt([D.x0 + D.fr, D.head - D.fr, FRONT.glass]), pt([D.x0 + D.fr, D.transom[1], FRONT.glass]), pt([D.x1 - D.fr, D.transom[1], FRONT.glass])];
+        const opening = [pt([D.x1 - D.fr, D.transom[0], zo]), pt([D.x0 + D.fr, D.transom[0], zo]), pt([D.x0 + D.fr, -0.5, zo]), pt([D.x1 - D.fr, -0.5, zo])];
+        const win = [pt([DOORWIN.x1 - DOORWIN.fr, DOORWIN.head, FRONT.glass]), pt([DOORWIN.x0, DOORWIN.head, FRONT.glass]), pt([DOORWIN.x0, DOORWIN.sill, FRONT.glass]), pt([DOORWIN.x1 - DOORWIN.fr, DOORWIN.sill, FRONT.glass])];
+        // (the window's glass lies behind the pier's corner: cut only what is beyond it)
+        const corner = pt([PIER[0], 1, zi])[0];
+        const winCut = win.map(([x, y]) => [Math.max(x, corner), y]);
+        g.save();
+        g.globalCompositeOperation = 'destination-out';
+        for (const p of [transom, opening, winCut]) { P.path(g, p); g.fillStyle = '#000'; g.fill(); }
+        g.restore();
+        // the fixed glass: a sheen, the room's tubes in it, two soft streaks
+        for (const [p, seed] of [[transom, 1], [winCut, 2]]) {
+            g.save();
+            P.path(g, p);
+            g.clip();
+            flat(g, p, mix(T.mint, T.paper, 0.6), 0.07);
+            glassTubes(g, c, [0, 0, 1], FRONT.glass, 0.3);
+            const b = P.bbox(p);
+            for (const [u, w, a] of [[0.3, 0.12, 0.1], [0.5, 0.04, 0.13]]) flat(g, [[b.x + b.w * (u + 0.3), b.y], [b.x + b.w * (u + 0.3 + w), b.y], [b.x + b.w * (u + w - 0.3), b.y + b.h], [b.x + b.w * (u - 0.3), b.y + b.h]], T.paper, a * (seed === 2 ? 0.7 : 1));
+            g.restore();
+        }
+
+        // ---- in front of the openings: the closer's body on the transom bar: a silver-grey cast
+        // case with rounded ends, its cover's seam, the valve screws in the end towards the door,
+        // the spindle's boss under it
+        {
+            const k = D.closer, R = 0.016, ym = (k.y0 + k.y1) / 2, n = 10;
+            // the front's outline with its rounded ends (in the plane z1), and the underside
+            const end = (x, sg) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI; return [x + sg * R * Math.sin(a), ym + ((k.y1 - k.y0) / 2) * Math.cos(a)]; });
+            const outline = (z) => [...end(k.x1 - R, 1), ...end(k.x0 + R, -1).reverse()].map(([x, y]) => pt([x, y, z]));
+            const front = outline(k.z1), back = outline(k.z0);
+            shade(front, 0.25, 4, 8, 3);
+            flat(g, P.hull(front.concat(back)), tone(T.aluShade, -0.08));   // its depth: the underside in shade
+            { const e0 = end(k.x0 + R, -1); flat(g, P.hull(e0.map(([x, y]) => pt([x, y, k.z1])).concat(e0.map(([x, y]) => pt([x, y, k.z0 + 0.012])))), tone(T.aluShade, 0.05)); }   // its rounded end, towards the tube beside it
+            for (const dy of [0.011, -0.011]) { const p = pt([k.x0 + 0.002, ym + dy, (k.z0 + k.z1) / 2]); flat(g, P.oval(p[0], p[1], 2.6, 2.6, 8), T.aluDark); P.rule(g, [p[0] - 1.8, p[1] + 0.4], [p[0] + 1.8, p[1] - 0.4], T.aluLight, 0.9, { dry: 0, wob: 0 }); }   // the valve screws in its end
+            P.area(g, front, tone(T.alu, -0.05), { seed: 'vd/closer', flat: true, wob: 0.15 });
+            const fq = qf(k.x1, k.x0, k.y0, k.y1, k.z1);
+            P.veil(g, front, fq(0.5, 0), fq(0.5, 1), T.shade, 0, 0.22);
+            P.rule(g, fq(0.04, 0.07), fq(0.96, 0.07), T.aluLight, 2.2, { dry: 0.1 });   // the tubes along its top edge
+            P.rule(g, fq(0.03, 0.62), fq(0.97, 0.62), T.aluDark, 1.1, { dry: 0.15, alpha: 0.7 });   // the cover's seam
+            P.rule(g, fq(0.03, 0.66), fq(0.97, 0.66), T.aluLight, 0.9, { dry: 0.3, alpha: 0.6 });
+            for (const u of [0.07, 0.93]) { const p = fq(u, 0.36); flat(g, P.oval(p[0], p[1], 2.2, 2.2, 8), T.aluDark); }   // the cover's screws
+            P.stroke(g, front.concat([front[0]]), 1.4, T.aluDark, { alpha: 0.75, t0: 1, t1: 1 });
+            // the spindle's boss under it
+            const sp = k.spindle, bo = Array.from({ length: 8 }, (_, i) => pt([sp[0] + 0.014 * Math.cos((i / 8) * Math.PI * 2), k.y0 - 0.001, sp[2] + 0.014 * Math.sin((i / 8) * Math.PI * 2)]));
+            flat(g, P.hull(bo.concat(bo.map(([x, y]) => [x, y + 7]))), T.aluDark);
+        }
+    }
+
+    // The room's tubes as the glass reflects them: each tube mirrored in the glass's plane (a
+    // point and its normal) and painted where it lands, faint and warm; drawn inside a clip.
+    function glassTubes(g, c, nrm, zp, a = 0.3, o = {}) {
+        const G = o.at ?? [0, 0, zp];
+        for (const [p0, p1] of TUBES) {
+            const m = (p) => { const k = 2 * dot3([p[0] - G[0], p[1] - G[1], p[2] - G[2]], nrm); return [p[0] - k * nrm[0], p[1] - k * nrm[1], p[2] - k * nrm[2]]; };
+            const s = c.seg(m(p0), m(p1));
+            if (!s) continue;
+            const d0 = c.depth(m(p0)), d1 = c.depth(m(p1));
+            if (d0 < 0.3 || d1 < 0.3) continue;
+            const w0 = (0.05 * c.F) / d0, w1 = (0.05 * c.F) / d1;
+            const nx = s[1][1] - s[0][1], ny = -(s[1][0] - s[0][0]), L = Math.hypot(nx, ny) || 1;
+            flat(g, [[s[0][0] + (nx / L) * w0, s[0][1] + (ny / L) * w0], [s[1][0] + (nx / L) * w1, s[1][1] + (ny / L) * w1], [s[1][0] - (nx / L) * w1, s[1][1] - (ny / L) * w1], [s[0][0] - (nx / L) * w0, s[0][1] - (ny / L) * w0]], T.cream, a * 0.35);
+            P.rule(g, s[0], s[1], T.paper, Math.max(1, (w0 + w1) * 0.3), { alpha: a, dry: 0.1, seed: Math.round(p0[0] * 10 + p0[2] * 3), taper: true });
+        }
+    }
+
+    // ---- the leaf, live: through its own frame, so it is the same drawing at every angle
+    // A small round thing lying in the leaf's plane, w in from its outer face: its outline on screen
+    const ovalOn = (c, L, u, y, w, ru, rv, n = 14, rot = 0) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, x = ru * Math.cos(a), z = rv * Math.sin(a); return c.pt(L.P(u + x * Math.cos(rot) - z * Math.sin(rot), y + x * Math.sin(rot) + z * Math.cos(rot), w)); });
+    // a quad in the leaf's plane, u0…u1 along it from the hinge, y0…y1 up, w in from its outer face: q(0, 0) is its top corner nearest the hinge (screen left)
+    const leafQ = (c, L, u0, u1, y0, y1, w) => quad(c.pt(L.P(u0, y1, w)), c.pt(L.P(u1, y1, w)), c.pt(L.P(u1, y0, w)), c.pt(L.P(u0, y0, w)));
+
+    function leaf(g, deg, sgn) {
+        const c = cam('door'), L = leafOf(deg), D = DOOR, lk = clamp(deg / 72), th = D.th, wg = D.glass;
+        const lit = (col, dk = 0) => doorLit(col, lk, dk);
+        const Q = (u0, u1, y0, y1, w = th) => leafQ(c, L, u0, u1, y0, y1, w);
+        const gl = Q(D.stile, D.w - D.stile, D.foot, D.y1 - D.top, wg), glass = qr(gl, 0, 0, 1, 1);
+        // the glass: its sheen (stronger as it turns away), the room's tubes in it, the two streaks
+        const mid = L.P(D.w / 2, 1.3, wg), cosI = Math.abs(dot3(L.n, norm3([c.eye[0] - mid[0], c.eye[1] - mid[1], c.eye[2] - mid[2]])));
+        const sheen = 0.06 + 0.42 * (1 - cosI) ** 2;
+        g.save();
+        P.path(g, glass);
+        g.clip();
+        flat(g, glass, mix(T.mint, T.paper, 0.6), sheen);
+        P.veil(g, glass, gl(0.5, 0), gl(0.5, 1), T.paper, 0.06 + sheen * 0.4, 0);
+        glassTubes(g, c, L.n, 0, 0.26 + 0.2 * lk, { at: L.P(0, 0, wg) });
+        const su = 0.64 - 0.42 * lk;
+        for (const [u, w, a] of [[su, 0.075, 0.1], [su + 0.12, 0.026, 0.14]]) {
+            const p = [L.P(u, 2.03, wg), L.P(u + w, 2.03, wg), L.P(u + w - 0.48, 0.85, wg), L.P(u - 0.48, 0.85, wg)].map(c.pt);
+            flat(g, p, T.paper, a + sheen * 0.3);
+        }
+        // on its outer face, for the street: the hours in white vinyl, mirrored from in here
+        const hq = Q(0.095, 0.315, 1.5, 1.67, 0.001);
+        textQ(g, '営業時間', hq, 0.08, 0.04, 0.2, 0.42, { col: T.paper, seed: 'vd/hours', mirror: true, alpha: 0.92, wk: 0.11, gap: 0.04 });
+        textQ(g, '10:00〜23:00', hq, 0.02, 0.6, 0.083, 0.3, { col: T.paper, seed: 'vd/hours2', mirror: true, alpha: 0.92, wk: 0.12, gap: 0 });
+        // a bill taped up facing out: its back, warm with the avenue behind it, the print showing through
+        {
+            // (a call for members: «カイイン ボシュウ» over a burst with the fee, «0円», and the small print)
+            const q = Q(0.105, 0.3, 1.12, 1.4, wg + 0.004), m = (u, v) => q(1 - u, v), sz = size(q);
+            flat(g, qr(q, 0, 0, 1, 1), lit(mix(T.paper, T.peach, 0.3)));
+            flat(g, [m(0, 0), m(1, 0), m(1, 0.34), m(0, 0.34)], T.red, 0.16);
+            textQ(g, 'カイイン', q, 0.1, 0.035, 0.2, 0.13, { col: T.red, seed: 'vd/bill1', mirror: true, alpha: 0.42, wk: 0.15 });
+            textQ(g, 'ボシュウ', q, 0.1, 0.18, 0.2, 0.13, { col: T.red, seed: 'vd/bill2', mirror: true, alpha: 0.42, wk: 0.15 });
+            const bc = m(0.5, 0.6), burst = Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * Math.PI * 2, r = (i % 2 ? 0.17 : 0.26) * sz.w; return [bc[0] + Math.cos(a) * r, bc[1] + Math.sin(a) * r * 1.05]; });
+            flat(g, burst, T.mustard, 0.38);
+            textQ(g, '0円', q, 0.3, 0.535, 0.2, 0.13, { col: T.navy, seed: 'vd/bill3', mirror: true, alpha: 0.34, wk: 0.16 });
+            for (let k = 0; k < 3; k++) P.rule(g, m(0.12, 0.8 + k * 0.055), m(0.88 - k * 0.14, 0.8 + k * 0.055), T.navy, 1.2, { alpha: 0.2, dry: 0.3, seed: 40 + k });
+            for (const [u, v, r] of [[0.02, 0.02, 0.7], [0.98, 0.02, -0.7], [0.02, 0.98, -0.7], [0.98, 0.98, 0.7]]) { const p = q(u, v); P.dab(g, p[0], p[1], 12, 5, r, T.cream, { alpha: 0.6 }); P.dab(g, p[0], p[1], 12, 1.4, r, T.paper, { alpha: 0.5 }); }
+        }
+        // finger marks round the handle, a palm's smear above it
+        for (let i = 0; i < 7; i++) {
+            const u = 0.84 + 0.09 * h1(611, i), y = 0.96 + 0.4 * h1(612, i), r = 0.009 + 0.008 * h1(613, i);
+            flat(g, ovalOn(c, L, u, y, wg + 0.002, r, r * 1.3, 10, h1(614, i) - 0.5), T.paper, 0.13);
+        }
+        flat(g, ovalOn(c, L, 0.89, 1.33, wg + 0.002, 0.04, 0.05, 14, 0.4), T.paper, 0.08);
+        // «push», on the glass by the handle
+        {
+            const p = ovalOn(c, L, 0.875, 1.45, wg + 0.003, 0.033, 0.033, 18);
+            flat(g, p, lit(T.red));
+            P.stroke(g, p.concat([p[0]]), 1.4, lit(T.cream), { alpha: 0.9, t0: 1, t1: 1 });
+            textQ(g, '押', Q(0.85, 0.9, 1.425, 1.475, wg + 0.003), 0, 0, 1, 1, { col: lit(T.paper), seed: 'vd/push', wk: 0.14 });
+        }
+        g.restore();
+
+        // the sign on its hook, its back to us: it swings on its strings and can lift off the glass
+        {
+            const S = D.sign, hk = L.P(S.u, S.hook, wg + 0.003), sa = sgn ? sgn.a ?? 0 : 0, sb = sgn ? sgn.b ?? 0 : 0;
+            // swung by a in the leaf's plane, then lifted off the glass by b about its own width
+            const down = add3([0, -Math.cos(sa), 0], L.d, Math.sin(sa)), ac = add3(L.d.map((v) => v * Math.cos(sa)), [0, 1, 0], Math.sin(sa));
+            const dn = norm3(add3(down.map((v) => v * Math.cos(sb)), L.n, Math.sin(sb)));
+            const at = (x, v) => add3(add3(add3(hk, ac, x), dn, S.string + v), L.n, 0.008);
+            const corners = [at(-S.w / 2, 0), at(S.w / 2, 0), at(S.w / 2, S.h), at(-S.w / 2, S.h)].map(c.pt), q = quad(...corners);
+            const cup = ovalOn(c, L, S.u, S.hook, wg + 0.004, 0.017, 0.017, 14);
+            flat(g, cup, T.paper, 0.35);
+            P.stroke(g, cup.concat([cup[0]]), 1.2, T.paper, { alpha: 0.6, t0: 1, t1: 1 });
+            const hp = c.pt(add3(hk, L.n, 0.01));
+            for (const x of [-0.13, 0.13]) P.rule(g, hp, c.pt(at(x, 0)), lit(T.ink), 1.1, { dry: 0, wob: 0.1, alpha: 0.85, seed: x > 0 ? 31 : 32 });
+            flat(g, P.oval(hp[0], hp[1], 2.6, 2.6, 8), lit(T.aluDark));
+            if (sb > 0.005) flat(g, corners.map(([x, y]) => [x + 3, y + 4]), T.shade, 0.22 * clamp(sb * 8));
+            P.area(g, corners, lit(T.cream), { seed: 'vd/sign', flat: true, wob: 0.3 });
+            for (const [a, b] of [[q(0.06, 0.035), q(0.94, 0.035)], [q(0.94, 0.035), q(0.94, 0.965)], [q(0.94, 0.965), q(0.06, 0.965)], [q(0.06, 0.965), q(0.06, 0.035)]]) P.rule(g, a, b, lit(T.blue), 1.6, { dry: 0.1, seed: a[0] + b[1] });
+            textQ(g, '準備中', q, 0.18, 0.1, 0.64, 0.27, { vertical: true, col: lit(T.navy), seed: 'vd/junbi', wk: 0.12, gap: 0.04 });
+            P.rule(g, corners[3], corners[2], lit(T.wallShade), 1.6, { dry: 0, alpha: 0.9 });
+            P.rule(g, corners[1], corners[2], lit(T.wallShade), 1.4, { dry: 0, alpha: 0.8 });
+            P.rule(g, corners[0], corners[1], lit(T.paper), 1.2, { dry: 0.2, alpha: 0.8 });
+        }
+
+        // the frame: stiles and rails, each with the light on its edge towards the tubes and a line where it holds the glass
+        const mem = (u0, u1, y0, y1, vert, k = 0) => {
+            const q = Q(u0, u1, y0, y1), p = qr(q, 0, 0, 1, 1);
+            flat(g, p, lit(tone(T.alu, k)));
+            if (vert) { P.rule(g, q(0.12, 0), q(0.12, 1), lit(T.aluLight), 1.5, { dry: 0.1, over: 0, seed: u0 * 100 }); P.rule(g, q(0.9, 0), q(0.9, 1), lit(T.aluShade), 1.6, { dry: 0.05, over: 0, seed: u0 * 100 + 1 }); }
+            else { P.rule(g, q(0, 0.1), q(1, 0.1), lit(T.aluLight), 1.5, { dry: 0.1, over: 0, seed: y0 * 100 }); P.rule(g, q(0, 0.9), q(1, 0.9), lit(T.aluShade), 1.6, { dry: 0.05, over: 0, seed: y0 * 100 + 1 }); }
+            return q;
+        };
+        const topR = mem(0, D.w, D.y1 - D.top, D.y1, false, 0.005);
+        mem(0, D.w, D.y0, D.foot, false, -0.02);
+        mem(0, D.stile, D.y0, D.y1, true, -0.01);
+        const latch = mem(D.w - D.stile, D.w, D.y0, D.y1, true, 0.01);
+        // the beads that hold the glass, and the leaf's own edge against whatever is beyond it
+        P.stroke(g, [gl(0, 0), gl(1, 0), gl(1, 1), gl(0, 1), gl(0, 0)], 1.3, lit(T.aluDark), { alpha: 0.7, t0: 1, t1: 1 });
+        const edge = [L.P(0, D.y1, th), L.P(D.w, D.y1, th), L.P(D.w, D.y0, th)].map(c.pt);
+        P.stroke(g, edge, 1.5, lit(T.aluDark), { alpha: 0.8, t0: 1, t1: 1 });
+        // wear on the latch stile where hands go: grime round the handle, bright scratches
+        for (let i = 0; i < 6; i++) { const y = 0.9 + 0.42 * h1(621, i), u = D.w - D.stile * (0.15 + 0.7 * h1(622, i)); P.rule(g, c.pt(L.P(u, y, th)), c.pt(L.P(u - 0.004, y + 0.025 + 0.02 * h1(623, i), th)), lit(T.aluLight), 1, { alpha: 0.7, dry: 0.3, seed: 630 + i }); }
+        flat(g, qr(latch, 0.1, 0.5, 0.95, 0.66), lit(T.aluShade), 0.22);
+        // the lock's thumb-turn over the handle
+        { const p = ovalOn(c, L, D.w - D.stile / 2, 1.345, th + 0.003, 0.017, 0.017, 14); flat(g, p, lit(T.aluLight)); P.stroke(g, p.concat([p[0]]), 1.2, lit(T.aluDark), { alpha: 0.8, t0: 1, t1: 1 }); P.rule(g, c.pt(L.P(D.w - D.stile / 2, 1.33, th + 0.012)), c.pt(L.P(D.w - D.stile / 2, 1.36, th + 0.012)), lit(T.aluDark), 3.4, { dry: 0, taper: false }); }
+        // the bell's bracket plate on the top rail
+        { const b = D.bell, u = b.plate, p = qr(Q(u - 0.017, u + 0.017, b.y - 0.022, b.y + 0.022, th + 0.002), 0, 0, 1, 1); flat(g, p, lit(T.aluDark)); flat(g, qr(Q(u - 0.014, u + 0.014, b.y - 0.019, b.y + 0.019, th + 0.003), 0, 0, 1, 1), lit(tone(T.alu, -0.12))); for (const y of [b.y - 0.013, b.y + 0.013]) { const s = c.pt(L.P(u, y, th + 0.004)); flat(g, P.oval(s[0], s[1], 1.9, 1.9, 6), lit(T.aluLight)); } }
+        // the closer's shoe on the top rail
+        { const k = D.closer.shoe, p = qr(Q(k.u - 0.03, k.u + 0.03, k.y - 0.016, k.y + 0.016, th + 0.012), 0, 0, 1, 1); flat(g, p, lit(T.aluShade)); P.rule(g, p[0], p[1], lit(T.aluLight), 1.2, { dry: 0 }); }
+        void topR;
+
+        // the bar handle on its two posts: a 32 mm tube of brushed aluminium, lit from above and the
+        // hinge's side (screen left), its hard shadow on the stile and the glass
+        {
+            const h = D.handle, bar = (y) => L.P(h.u, y, th + h.off), base = (y) => L.P(h.u, y, th);
+            const s = c.scaleAt(bar((h.y0 + h.y1) / 2)), wb = 2 * h.r * s, top = c.pt(bar(h.y1 + 0.012)), bot = c.pt(bar(h.y0 - 0.012));
+            const ax = norm2([bot[0] - top[0], bot[1] - top[1]]), px = [ax[1], -ax[0]];
+            // a band down the bar from dx0 to dx1 across it (screen right positive), shifted by (sx, sy)
+            const band = (dx0, dx1, col, a = 1, sx = 0, sy = 0) => flat(g, [top, top, bot, bot].map((p, i) => { const d = i === 0 || i === 3 ? dx0 : dx1; return [p[0] + px[0] * d + sx, p[1] + px[1] * d + sy]; }), col, a);
+            band(-wb * 0.5, wb * 0.5, T.shade, 0.26, wb * 0.75, wb * 1.1);
+            for (const y of h.posts) {
+                const a = c.pt(base(y)), b = c.pt(bar(y)), wp = 0.019 * s;
+                flat(g, ovalOn(c, L, h.u, y, th + 0.001, 0.017, 0.017, 12), lit(T.aluDark));   // the rose on the stile
+                P.rule(g, a, b, lit(T.aluDark), wp + 2.4, { dry: 0, taper: false, wob: 0 });
+                P.rule(g, a, b, lit(T.aluShade), wp, { dry: 0, taper: false, wob: 0 });
+                P.rule(g, [a[0], a[1] - wp * 0.28], [b[0], b[1] - wp * 0.28], lit(T.aluLight), wp * 0.28, { dry: 0, taper: false, wob: 0, alpha: 0.85 });
+            }
+            band(-wb * 0.5 - 1.4, wb * 0.5 + 1.4, lit(T.aluDark));
+            band(-wb * 0.5, wb * 0.5, lit(tone(T.alu, -0.02)));
+            band(wb * 0.04, wb * 0.5, lit(T.aluShade));
+            band(wb * 0.34, wb * 0.44, lit(tone(T.aluDark, 0.06)), 0.7);   // the room's light thrown back up its far edge
+            band(-wb * 0.34, -wb * 0.12, lit(T.aluLight));
+            band(-wb * 0.3, -wb * 0.2, lit(T.white), 0.8);
+            flat(g, P.oval(top[0], top[1], wb * 0.5 + 1.4, wb * 0.2 + 1.2, 12), lit(T.aluDark));   // its top end, seen from just over it
+            flat(g, P.oval(top[0], top[1], wb * 0.5, wb * 0.2, 12), lit(T.aluLight));
+        }
+    }
+
+    // ---- the bell: a brass shop bell on a coiled spring, painted through its own frame
+    // Its profile from the crown down (metres under the spring's tip, radius), and its state:
+    // st = { a, b } the swing (rad: a along the leaf away from the hinge, b out of the leaf
+    // towards the room), { ca, cb } the clapper inside it, relative to the bell.
+    const BELLP = [[0.008, 0.009], [0.014, 0.019], [0.02, 0.027], [0.029, 0.032], [0.042, 0.035], [0.056, 0.038], [0.067, 0.043], [0.076, 0.049], [0.082, 0.051]];
+    const BRASS = { body: pc('#d2a65a'), light: pc('#f6dfa2'), shade: pc('#9b7043'), deep: pc('#4c3426'), rim: pc('#ffd49a'), line: pc('#5a3d2c'), steel: pc('#5d5f63'), steelLight: pc('#b9bcb8') };
+    function bellGeom(deg, st = {}) {
+        const L = leafOf(deg), B = DOOR.bell, sa = Math.sin(st.a ?? 0), sb = Math.sin(st.b ?? 0);
+        const base = L.P(B.plate, B.y, DOOR.th + 0.004);
+        // the spring: out from the plate, then curling towards the latch and down; its tip gives with the swing
+        const tip0 = L.P(B.u, B.y - B.drop, DOOR.th + 0.004 + B.out);
+        const tip = add3(add3(tip0, L.d, 0.012 * sa), L.n, 0.012 * sb);
+        const D = norm3(add3(add3(L.d.map((v) => v * sa), L.n, sb), [0, -1, 0], Math.sqrt(Math.max(0.05, 1 - sa * sa - sb * sb))));
+        const ax = D.map((v) => -v), e1 = norm3(add3(L.d, ax, -dot3(L.d, ax))), e2 = cross3(ax, e1);
+        return { L, base, tip0, tip, D, ax, e1, e2 };
+    }
+    function bell(g, deg, st = {}) {
+        const c = cam('door'), G = bellGeom(deg, st), lk = clamp(deg / 72), E = c.eye, { L, base, tip, D, e1, e2 } = G;
+        const lit = (col, dk = 0) => doorLit(col, lk * 0.6, dk);
+        // the spring: a coil along a curve from the plate to the tip, the far half of each turn
+        // dark, the near half catching the light
+        const B = DOOR.bell, mid = L.P(B.plate + 0.032, B.y + 0.003, DOOR.th + 0.004 + B.out * 0.8);
+        const curve = (s) => { const u = 1 - s; return [0, 1, 2].map((k) => u * u * base[k] + 2 * u * s * mid[k] + s * s * tip[k]); };
+        const coil = [], near = [], N = 8, M = 160;
+        for (let i = 0; i <= M; i++) {
+            const s = i / M, p = curve(s), q = curve(Math.min(1, s + 0.01)), q0 = curve(Math.max(0, s - 0.01)), tg = norm3([q[0] - q0[0], q[1] - q0[1], q[2] - q0[2]]);
+            const n1 = norm3(cross3(tg, [0, 1, 0])), n2 = cross3(tg, n1), ph = s * N * Math.PI * 2, r = 0.0065 * (s < 0.06 ? s / 0.06 : s > 0.95 ? (1 - s) / 0.05 * 0.6 + 0.4 : 1);
+            const off = add3(n1.map((v) => v * Math.cos(ph)), n2, Math.sin(ph)), at3 = add3(p, off, r);
+            coil.push(c.pt(at3));
+            near.push(dot3(off, norm3([E[0] - p[0], E[1] - p[1], E[2] - p[2]])) > 0.15);
+        }
+        const sc = c.scaleAt(tip), ww = Math.max(1.6, 0.0024 * sc);
+        P.stroke(g, coil, ww + 1.4, lit(BRASS.steel), { t0: 1, t1: 1 });
+        for (let i = 0; i < M; ) {
+            if (!near[i]) { i++; continue; }
+            let j = i;
+            while (j < M && near[j]) j++;
+            if (j - i > 2) P.stroke(g, coil.slice(i, j + 1), Math.max(0.8, ww * 0.45), lit(BRASS.steelLight), { alpha: 0.9, t0: 0.5, t1: 0.5 });
+            i = j;
+        }
+        // the bell's rings and the outline of its side
+        const rings = BELLP.map(([h, r]) => { const ctr = add3(tip, D, h); return { ctr, r, pts: Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * Math.PI * 2; return c.pt(add3(add3(ctr, e1, r * Math.cos(a)), e2, r * Math.sin(a))); }) }; });
+        const c0 = c.pt(rings[0].ctr), c1 = c.pt(rings[rings.length - 1].ctr);
+        let ay = [c1[0] - c0[0], c1[1] - c0[1]];
+        { const l = Math.hypot(ay[0], ay[1]) || 1; ay = [ay[0] / l, ay[1] / l]; }
+        const px = [-ay[1], ay[0]];
+        const ext = rings.map((R) => { const cc = c.pt(R.ctr); let lo = 0, hi = 0; R.pts.forEach((p, i) => { const s = (p[0] - cc[0]) * px[0] + (p[1] - cc[1]) * px[1]; if (s < (R.pts[lo][0] - cc[0]) * px[0] + (R.pts[lo][1] - cc[1]) * px[1]) lo = i; if (s > (R.pts[hi][0] - cc[0]) * px[0] + (R.pts[hi][1] - cc[1]) * px[1]) hi = i; }); return { lo, hi, cc }; });
+        // the arc of a ring from one index to another, by the side that lies furthest along dir (1: towards the mouth)
+        const arc = (R, i0, i1, dir) => { const n = R.pts.length, f = [], b = []; for (let i = i0; ; i = (i + 1) % n) { f.push(R.pts[i]); if (i === i1) break; } for (let i = i0; ; i = (i - 1 + n) % n) { b.push(R.pts[i]); if (i === i1) break; } const along = (pts) => pts.reduce((s, p) => s + (p[0] - c0[0]) * ay[0] + (p[1] - c0[1]) * ay[1], 0) / pts.length; return (along(f) - along(b)) * dir > 0 ? f : b; };
+        const last = rings.length - 1, lip = rings[last];
+        const out = [...arc(rings[0], ext[0].hi, ext[0].lo, -1)];
+        for (let i = 1; i < last; i++) out.push(rings[i].pts[ext[i].lo]);
+        out.push(...arc(lip, ext[last].lo, ext[last].hi, 1));
+        for (let i = last - 1; i >= 1; i--) out.push(rings[i].pts[ext[i].hi]);
+        // light: the tubes from above, in front and to the hinge's side; the avenue's warm light behind it, as a rim.
+        // across(i, s) is the point of ring i seen s of the way from its lit edge (−1) to its shaded edge (+1);
+        // at ±1 it is pushed a few units out, past the outline, so a band reaches the edge under the clip
+        const lightDir = norm3([0.35, 0.8, 0.5]);
+        const across = (i, s) => {
+            const R = rings[i], v = norm3([E[0] - R.ctr[0], E[1] - R.ctr[1], E[2] - R.ctr[2]]), a0 = Math.atan2(dot3(v, e2), dot3(v, e1));
+            const plus = add3(e1.map((x) => -x * Math.sin(a0)), e2, Math.cos(a0)), sg = dot3(plus, lightDir) > 0 ? -1 : 1;
+            const a = a0 + sg * clamp(s, -1, 1) * (Math.PI / 2), p = c.pt(add3(add3(R.ctr, e1, R.r * Math.cos(a)), e2, R.r * Math.sin(a)));
+            if (Math.abs(s) < 0.999) return p;
+            const cc = c.pt(R.ctr), dx = p[0] - cc[0], dy = p[1] - cc[1], l = Math.hypot(dx, dy) || 1;
+            return [p[0] + (dx / l) * 6, p[1] + (dy / l) * 6];
+        };
+        const band = (s0, s1, i0 = 1, i1 = last) => { const a = [], b = []; for (let i = i0; i <= i1; i++) { a.push(across(i, s0)); b.push(across(i, s1)); } return a.concat(b.reverse()); };
+        flat(g, out.map(([x, y]) => [x + 3, y + 5]), T.shade, 0.16);
+        flat(g, out, lit(BRASS.body));
+        g.save();
+        P.path(g, out);
+        g.clip();
+        // the hard shade away from the light, wider down the flare
+        const sh = [];
+        for (let i = 0; i <= last; i++) sh.push(across(i, 0.3 - 0.32 * (i / last)));
+        for (let i = last; i >= 0; i--) sh.push(across(i, 1));
+        flat(g, sh, lit(BRASS.shade));
+        flat(g, band(0.8, 1, 2, last), lit(BRASS.rim), 0.7);   // the avenue's light round its far edge
+        flat(g, band(-0.7, -0.44, 2, last - 1), lit(BRASS.light));   // the long light, its white core, and its thin companion
+        flat(g, band(-0.62, -0.53, 2, last - 3), lit(T.paper), 0.85);
+        flat(g, band(-0.3, -0.24, 3, last - 2), lit(BRASS.light), 0.8);
+        { const p = across(2, -0.56); flat(g, P.oval(p[0], p[1], 3, 2.2, 8), lit(T.white)); }
+        // the lip: a band of brighter metal round the mouth, in shade on the far side too
+        flat(g, band(-1, 1, last - 1, last), lit(tone(BRASS.body, 0.07)));
+        flat(g, band(0.45, 1, last - 1, last), lit(BRASS.shade), 0.7);
+        g.restore();
+        // the mouth, if it is turned to us: dark inside, the far wall lit, the clapper hanging in it
+        const lc = lip.ctr, toward = dot3([E[0] - lc[0], E[1] - lc[1], E[2] - lc[2]], D) > 0;
+        if (toward) {
+            const m = lip.pts;
+            flat(g, m, lit(BRASS.deep));
+            g.save();
+            P.path(g, m);
+            g.clip();
+            const far = arc(lip, ext[last].lo, ext[last].hi, -1), inner = rings[last - 2];
+            flat(g, far.concat(arc(inner, ext[last - 2].hi, ext[last - 2].lo, -1)), lit(BRASS.shade), 0.85);
+            const cD = norm3(add3(add3(L.d.map((v) => v * Math.sin((st.a ?? 0) + (st.ca ?? 0))), L.n, Math.sin((st.b ?? 0) + (st.cb ?? 0))), [0, -1, 0], 1)), cTop = add3(tip, D, 0.012), ball = add3(cTop, cD, 0.06), bp = c.pt(ball), br = 0.011 * c.scaleAt(ball);
+            P.stroke(g, [c.pt(cTop), bp], Math.max(1.2, 0.003 * c.scaleAt(ball)), lit(BRASS.steel), { t0: 1, t1: 1 });
+            flat(g, P.oval(bp[0], bp[1], br, br, 12), lit(BRASS.shade));
+            flat(g, P.oval(bp[0] - br * 0.3, bp[1] - br * 0.3, br * 0.4, br * 0.4, 8), lit(BRASS.light));
+            g.restore();
+            P.stroke(g, m.concat([m[0]]), 1.4, lit(BRASS.line), { alpha: 0.9, t0: 1, t1: 1 });
+            const near = arc(lip, ext[last].lo, ext[last].hi, 1);
+            P.stroke(g, near, 1.6, lit(BRASS.light), { alpha: 0.9, t0: 0.4, t1: 0.4 });
+        }
+        // its outline, and the crown's loop on the spring's hook
+        P.stroke(g, out.concat([out[0]]), 1.7, lit(BRASS.line), { alpha: 0.95, t0: 1, t1: 1 });
+        const tp = c.pt(tip), cr = c.pt(rings[0].ctr), lr = 0.006 * c.scaleAt(tip);
+        P.stroke(g, P.oval((tp[0] + cr[0]) / 2, (tp[1] + cr[1]) / 2, lr, lr * 1.2, 12).concat([P.oval((tp[0] + cr[0]) / 2, (tp[1] + cr[1]) / 2, lr, lr * 1.2, 12)[0]]), 1.8, lit(BRASS.shade), { t0: 1, t1: 1 });
+        return { c: c.pt(add3(tip, D, 0.045)), r: 0.051 * c.scaleAt(add3(tip, D, 0.045)), mouth: lip.pts };
+    }
+
+    // ---- the closer's arm: from the spindle under its body to the shoe on the leaf, folding as the leaf comes back
+    function closerArm(g, deg) {
+        const c = cam('door'), L = leafOf(deg), k = DOOR.closer, S = k.spindle, Dp = L.P(k.shoe.u, k.shoe.y, DOOR.th + 0.012), lk = clamp(deg / 72);
+        const [r1, r2] = k.arms, dx = Dp[0] - S[0], dz = Dp[2] - S[2], dd = Math.min(r1 + r2 - 1e-4, Math.max(Math.abs(r1 - r2) + 1e-4, Math.hypot(dx, dz)));
+        const a = (r1 * r1 - r2 * r2 + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, r1 * r1 - a * a)), ux = dx / Math.hypot(dx, dz), uz = dz / Math.hypot(dx, dz);
+        let E1 = [S[0] + a * ux - h * uz, 0, S[2] + a * uz + h * ux];
+        const E2 = [S[0] + a * ux + h * uz, 0, S[2] + a * uz - h * ux];
+        if (E2[2] > E1[2]) E1 = E2;   // the elbow stays on the room's side
+        const el = [E1[0], S[1] - 0.004, E1[2]], sp = c.pt(S), ep = c.pt(el), dp = c.pt(Dp), lit = (col) => doorLit(col, lk * 0.4);
+        const s1 = c.scaleAt(el), eye = c.eye;
+        // the main arm: a flat steel bar 22 mm wide, its broad face level: from down here its
+        // underside, in shade, and its edge towards the room, catching the tubes
+        {
+            const A = [S[0], S[1] - 0.006, S[2]], B = [el[0], el[1] - 0.002, el[2]], u = norm3([B[0] - A[0], 0, B[2] - A[2]]), pp = [-u[2], 0, u[0]], hw = 0.011, t = 0.006;
+            const sd = dot3(pp, [eye[0] - (A[0] + B[0]) / 2, 0, eye[2] - (A[2] + B[2]) / 2]) > 0 ? 1 : -1;
+            const P0 = add3(A, pp, -hw * sd), P1 = add3(B, pp, -hw * sd), N0 = add3(A, pp, hw * sd), N1 = add3(B, pp, hw * sd);
+            const under = [P0, P1, N1, N0].map((p) => c.pt([p[0], p[1] - t / 2, p[2]])), edge = [N0, N1, add3(N1, [0, -t, 0]), add3(N0, [0, -t, 0])].map((p) => c.pt([p[0], p[1] + t / 2, p[2]]));
+            flat(g, under.map(([x, y]) => [x + 3, y + 6]), T.shade, 0.18);
+            flat(g, under, lit(tone(T.aluShade, -0.1)));
+            flat(g, edge, lit(T.aluLight));
+            P.stroke(g, under.concat([under[0]]), 1.2, lit(T.aluDark), { alpha: 0.8, t0: 1, t1: 1 });
+        }
+        // the forearm: a round rod with its threaded sleeve (how the arm is set to length), the
+        // light along its top, its hard shadow
+        {
+            const w = 0.011 * s1, mid = (f) => [ep[0] + (dp[0] - ep[0]) * f, ep[1] + (dp[1] - ep[1]) * f];
+            P.rule(g, [ep[0] + 3, ep[1] + 6], [dp[0] + 3, dp[1] + 6], T.shade, w, { dry: 0, taper: false, alpha: 0.18, wob: 0 });
+            P.rule(g, ep, dp, lit(T.aluDark), w + 2.2, { dry: 0, taper: false, wob: 0 });
+            P.rule(g, ep, dp, lit(T.aluShade), w, { dry: 0, taper: false, wob: 0 });
+            const a0 = mid(0.32), a1 = mid(0.58);
+            P.rule(g, a0, a1, lit(T.aluDark), w * 1.5 + 2, { dry: 0, taper: false, wob: 0 });
+            P.rule(g, a0, a1, lit(tone(T.aluShade, 0.04)), w * 1.5, { dry: 0, taper: false, wob: 0 });
+            for (let i = 1; i < 9; i++) { const p = mid(0.32 + 0.26 * (i / 9)), d = norm2([dp[1] - ep[1], -(dp[0] - ep[0])]); P.rule(g, [p[0] - d[0] * w * 0.7, p[1] - d[1] * w * 0.7], [p[0] + d[0] * w * 0.7, p[1] + d[1] * w * 0.7], lit(T.aluDark), 0.9, { dry: 0, wob: 0, alpha: 0.6 }); }
+            const d = norm2([dp[1] - ep[1], -(dp[0] - ep[0])]), up = d[1] < 0 ? 1 : -1;
+            P.rule(g, [ep[0] + d[0] * w * 0.25 * up, ep[1] + d[1] * w * 0.25 * up], [dp[0] + d[0] * w * 0.25 * up, dp[1] + d[1] * w * 0.25 * up], lit(T.aluLight), Math.max(1, w * 0.25), { dry: 0.1, alpha: 0.9, wob: 0 });
+        }
+        // the pivots: the elbow's rivet, the spindle's nut, the shoe's pin
+        for (const [p, r] of [[ep, 0.009], [sp, 0.011], [dp, 0.007]]) {
+            flat(g, P.oval(p[0], p[1], r * s1 + 1.2, r * s1 * 0.8 + 1.2, 12), lit(T.aluDark));
+            flat(g, P.oval(p[0], p[1], r * s1, r * s1 * 0.8, 12), lit(T.aluShade));
+            flat(g, P.oval(p[0] - r * s1 * 0.3, p[1] - r * s1 * 0.25, r * s1 * 0.35, r * s1 * 0.28, 8), lit(T.aluLight));
+        }
+    }
+
+    /** The bell on screen for a door angle and a swing, without drawing it: c its middle, r its radius (logical units). */
+    const bellAt = (deg, st = {}) => { const c = cam('door'), G = bellGeom(deg, st), m = add3(G.tip, G.D, 0.045); return { c: c.pt(m), r: 0.051 * c.scaleAt(m), tip: G.tip, mouth: add3(G.tip, G.D, 0.082), down: G.D }; };
+    // The door, the bell and the sign at t: from o.doorAt (a function of the same clock as t,
+    // the angle in degrees) integrated from o.t0 and sampled on twos from it, or as given.
+    function doorState(t, o = {}) {
+        if (typeof o.doorAt === 'function') {
+            const t0 = o.t0 ?? 0, tt = o.twos === false ? t : t0 + Math.floor((t - t0) * 12 + 1e-6) / 12;
+            return { t: tt, door: o.doorAt(tt), bell: bellSwing(o.doorAt, t0, tt), sign: signSwing(o.doorAt, t0, tt) };
+        }
+        return { t, door: o.door ?? 0, bell: typeof o.bell === 'number' ? { a: o.bell, b: 0 } : o.bell ?? {}, sign: o.sign ?? {} };
+    }
+    // Where the view sees through the front (the door's opening, the transom's glass, the
+    // window's sliver), on screen: what is outside is clipped to these
+    function openings() {
+        const c = cam('door'), pt = c.pt, D = DOOR, zo = FRONT.z;
+        return [
+            [pt([D.x1 - D.fr, D.transom[0], zo]), pt([D.x0 + D.fr, D.transom[0], zo]), pt([D.x0 + D.fr, -0.5, zo]), pt([D.x1 - D.fr, -0.5, zo])],
+            [pt([D.x1 - D.fr, D.head - D.fr, FRONT.glass]), pt([D.x0 + D.fr, D.head - D.fr, FRONT.glass]), pt([D.x0 + D.fr, D.transom[1], FRONT.glass]), pt([D.x1 - D.fr, D.transom[1], FRONT.glass])],
+            [[pt([PIER[0], 1, FRONT.inner])[0], -20], [W + 20, -20], [W + 20, H + 20], [pt([PIER[0], 1, FRONT.inner])[0], H + 20]],
+        ];
+    }
+
+    // ---- the bell's ring: short ticks round it on the drawings where the clapper strikes (a hit
+    // since the drawing before, t on twos), longer for a harder strike, in ink; a swing given
+    // without its hits rings while its ring is up
+    function ringTicks(g, t, deg, st, at) {
+        let k;
+        if (st.hits) {
+            const v = st.hits.reduce((m, h) => (h[0] > t - 1 / 12 - 1e-6 && h[0] <= t + 1e-6 ? Math.max(m, h[2]) : m), 0);
+            if (v < 0.6) return;
+            k = clamp((v - 0.6) / 4);
+        } else {
+            const e = st.ring ?? 0;
+            if (e < 0.1) return;
+            k = clamp((e - 0.1) / 0.5);
+        }
+        const n = Math.floor(t * 12 + 1e-6), r = P.rng('vd/ring' + n), R = at.r;
+        for (const side of [-1, 1]) {
+            const m = 3;
+            for (let i = 0; i < m; i++) {
+                const a = (side < 0 ? Math.PI : 0) + side * (-0.55 + i * 0.55 + (r() - 0.5) * 0.25), r0 = R * (1.45 + 0.15 * r()), r1 = r0 + R * (0.45 + 0.5 * k + 0.15 * r());
+                const p0 = [at.c[0] + Math.cos(a) * r0, at.c[1] + Math.sin(a) * r0 * 0.95], p1 = [at.c[0] + Math.cos(a) * r1, at.c[1] + Math.sin(a) * r1 * 0.95];
+                Cel.line(g, [p0, p1], { w: Cel.LINE * (0.9 + 0.3 * k), taper: [0.35, 0.45], tip: 0.15, seed: 'tick' + n + side + i });
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ the light on the cast
     /**
      * A cel colour in the room's light: the tubes are a cool white, a touch green, and what they
@@ -1824,6 +2596,20 @@ const VideoShop = (() => {
      *           it and its top); o.stamped: the day's mark is on the card; o.card: where it
      *           lies ({ x, z, rot }), or false to leave it to the shot; o.rest: false to leave
      *           the stamp and the tapes to the shot (VideoShop.counter has their painters)
+     *   door    the glazed front from inside. The door's angle and the bell's swing, either
+     *             o.doorAt(t) → degrees (0 shut, opening out) on the same clock as t, with o.t0
+     *               the shot's start: the bell and the hanging sign are integrated from t0 and
+     *               everything is sampled on twos from t0 (o.twos: false for every frame), or
+     *             o.door (degrees), o.bell ({ a, b, ca, cb, ring } from VideoShop.door.bell, or a
+     *               number: its swing along the leaf, rad), o.sign (from VideoShop.door.sign)
+     *           o.out(g, cam): what is seen through the glass (default: Avenue.back(g, env, 'out',
+     *             t, { lit: 1 }) when sets/avenue.js has that view, else a stand-in painting)
+     *           o.beyond(g, cam): what is outside, nearer than that painting (Riku once he is
+     *             out): drawn before the open leaf and the front's frames
+     *           o.between(g, cam): what is outside but nearer than the open leaf, clipped to the
+     *             openings (drawn after the leaf, before the front)
+     *           o.ticks: false to leave the bell's ring ticks to the shot (VideoShop.door.ticks)
+     *           Whoever is inside the room is drawn by the shot after back() returns.
      */
     function back(g, env, view, t = 0, o = {}) {
         if (view === 'wall') {
@@ -1841,6 +2627,25 @@ const VideoShop = (() => {
             Motion.sprite('videoshop/counter-top', FULL, env.k, (gg) => { paintCounterTop(gg); P.gouache(gg, 1); }).draw(g);
             if (o.card !== false) card(g, c, !!o.stamped, o.card ?? CARD);
             if (o.rest !== false) { stamp(g, c, REST.stamp); tapes(g, env, c, REST.tapes); }
+        } else if (view === 'door') {
+            const c = cam('door'), st = doorState(t, o);
+            if (o.out) o.out(g, c);
+            else if (typeof Avenue !== 'undefined' && Avenue.VIEWS && Avenue.VIEWS.out) Avenue.back(g, env, 'out', t, { lit: 1 });
+            else Motion.sprite('videoshop/door-out', FULL, env.k, (gg) => { paintOutside(gg); P.gouache(gg, 1); }).draw(g);
+            if (o.beyond) o.beyond(g, c);
+            leaf(g, st.door, st.sign);
+            const at = bell(g, st.door, st.bell);
+            if (o.between) {
+                g.save();
+                g.beginPath();
+                for (const p of openings()) { g.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) g.lineTo(p[i][0], p[i][1]); g.closePath(); }
+                g.clip();
+                o.between(g, c);
+                g.restore();
+            }
+            Motion.sprite('videoshop/door', FULL, env.k, (gg) => { paintDoor(gg); P.gouache(gg, 1); }).draw(g);
+            closerArm(g, st.door);
+            if (o.ticks !== false) ringTicks(g, st.t, st.door, st.bell, at);
         } else {
             Motion.sprite('videoshop/spines', FULL, env.k, (gg) => { paintSpines(gg); P.gouache(gg, 1); }).draw(g);
             pick(g, env, clamp(o.pick ? o.pick.k ?? 0 : 0));
@@ -1872,6 +2677,34 @@ const VideoShop = (() => {
     return {
         VIEWS, at, back, passAt, spines, pickAt, pick3, under,
         counter: { cam: () => cam('counter'), CT, REST, PAD, CARD, CASE, BAG, STAMP, stamp, tapes, card, cardBox, bag, bagUV, solid, plate },
+        /**
+         * The door view's plan and its moving parts, in VideoShop's metres (avenue x = 6.2 + z, avenue z = 10 − x).
+         *   cam()                      the view's camera
+         *   PLAN                       { FRONT, DOOR, WINDOW, PIER, ENDPIER }
+         *   hinge                      { x, z }: the vertical axis the leaf turns about
+         *   at(deg, u, y, w)           a place on the leaf opened by deg: u metres from the hinge along it,
+         *                              y up, w in from its outer face (0.04: its inner face)
+         *   handle(deg)                the bar handle: { top, bottom, grip (where the palm goes, 1.05 up,
+         *                              on the bar's room side), push (the way a palm pushes it), posts }
+         *   bell(doorDegAt, t0, t)     the bell's swing at t, integrated from t0 (doorDegAt: degrees on the
+         *                              clock of t): { a, b, ca, cb, ring 0…1, hits: [[time, 'clap'|'glass', strength]] }
+         *   sign(doorDegAt, t0, t)     the hanging sign's swing, the same way
+         *   bellAt(deg, swing)         the bell on screen: { c, r } (and in metres: tip, mouth, down)
+         *   ticks(g, t, deg, swing)    the ring ticks, for a shot that draws them over its cast (t on the
+         *                              drawing's time, as state(t, o).t: ticks on drawings with a strike)
+         *   state(t, o)                what back(…, 'door', t, o) draws: { t (on twos), door, bell, sign }
+         */
+        door: {
+            cam: () => cam('door'), PLAN: { FRONT, DOOR, WINDOW: DOORWIN, PIER, ENDPIER }, hinge: { x: DOOR.hinge[0], z: DOOR.hinge[1] },
+            at: (deg, u, y, w) => leafOf(deg).P(u, y, w),
+            handle: (deg) => {
+                const L = leafOf(deg), h = DOOR.handle, w = DOOR.th + h.off;
+                return { top: L.P(h.u, h.y1, w), bottom: L.P(h.u, h.y0, w), grip: L.P(h.u, 1.05, w + h.r), push: L.n.map((v) => -v), posts: h.posts.map((y) => [L.P(h.u, y, DOOR.th), L.P(h.u, y, w)]), r: h.r };
+            },
+            bell: bellSwing, sign: signSwing, bellAt,
+            ticks: (g, t, deg, sw) => ringTicks(g, t, deg, sw, bellAt(deg, sw)),
+            state: doorState,
+        },
         sill: { x: -0.95, y: SILL.y, z: 4.5 },
         row: { board: SH.boards[ROW], y0: SH.boards[ROW], y1: SH.boards[ROW] + SH.ch, z: SH.face },
         PLAN: { ROOM, WIN, SILL, NEWR, SH, BAYS, UPS, PICK, TV },

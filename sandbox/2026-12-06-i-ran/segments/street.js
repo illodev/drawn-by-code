@@ -46,8 +46,11 @@
         return s < 1.85 ? back : 4 * Math.exp(-(s - 1.85) * 9) * Math.abs(Math.sin((s - 1.85) * 22));
     };
 
+    // the door, the bell and the sign on the shot's twos (VideoShop.door.state integrates the
+    // bell and the sign from the shot's start)
+    const DOOR = { doorAt: (tt) => doorAt(tt - T7), t0: T7 };
     function door(g, t, env) {
-        Stage.leader.draw(g, t, env);
+        VideoShop.back(g, env, 'door', t, { ...DOOR });
     }
     function phones(g, t, env) {
         Stage.leader.draw(g, t, env);

@@ -38,7 +38,15 @@
 // shops are lit in both paintings.
 //
 // THE VIEWS: 'down' (from a standing eye a little left of the middle, straight down the
-// avenue to its far mouth).
+// avenue to its far mouth); and three that look across it, for the shots outside the video
+// shop: 'out' (from inside the video shop, 2.25 m behind its glass front, across the avenue to
+// the far side's fronts: the shop itself is sets/videoshop.js's), 'pave' (a long lens from
+// beside Riku on the paving, back across the avenue towards the far side and the mouth we came
+// in by: the background of a close-up, painted soft) and 'hip' (straight across at hip height,
+// softer still). A view is a camera (eye, target, f, cx, cy; level unless it says level:
+// false); depth is the distance along its axis, the painter's order goes by it, and whatever
+// is behind the camera, wholly outside the frame or nearer than the view's `near` (what would
+// stand between the camera and the cast) is not painted.
 const Avenue = (() => {
     const P = CelPaint, W = 1440, H = 1080;
     const { clamp, lerp, mix, mul, tone, css } = P, pc = Sky.pc;
@@ -49,7 +57,15 @@ const Avenue = (() => {
     const FASCIA = [2.7, 3.4], COL = 0.07;   // the fascia band's height; a column's half width
     const roofY = (x) => CTR + Math.sqrt(Math.max(0, RAD * RAD - x * x));
     const ribZ = (i) => Z0 + i * BAY;
-    const VIEWS = { down: { eye: [-0.7, 1.5, 0], f: 1150, cx: 690, cy: 610 } };
+    // near: what is nearer than this along the axis is not painted (it would stand in front of
+    // the cast); skip: shops left out (drawn by another set); soft: the background's softness in
+    // px at 1440 logical (a long lens focused on the cast), which back(…, { soft }) overrides
+    const VIEWS = {
+        down: { eye: [-0.7, 1.5, 0], f: 1150, cx: 690, cy: 610 },
+        out: { eye: [5.85, 1.28, 8.75], target: [4.85, 1.28, 8.75], f: 1600, cx: 720, cy: 760, near: 2.3, skip: ['R1'] },
+        pave: { eye: [3.13, 1.5, 11.13], target: [2.0, 1.45, 10.0], f: 2900, cx: 720, cy: 540, near: 2.0, soft: 8 },
+        hip: { eye: [2.75, 0.92, 10.08], target: [1.75, 0.92, 10.08], f: 1800, cx: 720, cy: 540, near: 1.4, soft: 16 },
+    };
     // (a 1980s–90s paint catalogue: earthy, a little greyed; the arcade's roof a milky
     // fibreglass, shades the paint darker and warm-neutral, never lavender: see videoshop.js)
     const T = {
@@ -123,8 +139,23 @@ const Avenue = (() => {
     function cam(view) {
         if (!cams[view]) {
             const v = VIEWS[view];
-            const c = P.camera({ eye: v.eye, target: [v.eye[0], v.eye[1], v.eye[2] + 1], f: v.f, cx: v.cx, cy: v.cy });
+            const c = P.camera({ eye: v.eye, target: v.target ?? [v.eye[0], v.eye[1], v.eye[2] + 1], level: v.level, f: v.f, cx: v.cx, cy: v.cy });
             c.view = { name: view, ...v };
+            // a camera that looks down the avenue's length (as 'down' does) sees the shops' back
+            // walls edge on and the lamps as rings round its axis; one that looks across sees them square
+            c.along = Math.abs(c.fwd[2]) > 0.95;
+            // Can anything in a box of the plan show? The part of the box in front of the near
+            // plane is tested against each side of the frame (with a margin for strokes and glows).
+            const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+            c.shows = (b, m = 60) => {
+                const cs = [], pts = [], nr = c.near;
+                for (const x of [b[0][0], b[1][0]]) for (const y of [b[0][1], b[1][1]]) for (const z of [b[0][2], b[1][2]]) cs.push(c.cc([x, y, z]));
+                for (const p of cs) if (p[2] >= nr) pts.push(p);
+                for (const [i, j] of EDGES) { const a = cs[i], e = cs[j]; if ((a[2] >= nr) !== (e[2] >= nr)) { const u = (nr - a[2]) / (e[2] - a[2]); pts.push([a[0] + (e[0] - a[0]) * u, a[1] + (e[1] - a[1]) * u, nr]); } }
+                if (!pts.length) return false;
+                const l = (c.cx + m) / c.F, r = (W - c.cx + m) / c.F, u = (c.cy + m) / c.F, d = (H - c.cy + m) / c.F;
+                return !(pts.every((p) => p[0] < -l * p[2]) || pts.every((p) => p[0] > r * p[2]) || pts.every((p) => p[1] > u * p[2]) || pts.every((p) => p[1] < -d * p[2]));
+            };
             c.units = [];   // what can be switched on: { id, kind, z, polys, c: [x, y], r, col }
             c.lamps = [];   // the roof's lamps: { bay, side, z, x, y, r }
             c.live = [];    // small life the painting asks for: { z, draw(g, t, s) }, s = { sign(unit), on(id), lamp(bay), eve, tv }
@@ -178,11 +209,11 @@ const Avenue = (() => {
     function tools(g, c, S) {
         const pt = (p) => c.pt(p), eye = c.eye;
         const L = (col, p, k = 0) => S.light(col, p[2], k, p[1], p[0]);
-        const I = (col, p, k = 0) => S.inside(col, p[2], k);
-        const G = (col, p) => S.glowing(col, p[2]);
-        const sc = (p) => S.sAt(p[2]);
+        const I = (col, p, k = 0) => S.inside(col, p[2], k, p[0], p[1]);
+        const G = (col, p) => S.glowing(col, p[2], p[0], p[1]);
+        const sc = (p) => S.sAt(p[2], p[0], p[1]);
         const wd = (p, m, lo = 0.5, hi = 9) => clamp(m * sc(p), lo, hi);
-        const fill = (pts3, col, a = 1) => poly(g, pts3.map(pt), col, a);
+        const fill = (pts3, col, a = 1) => poly(g, c.poly(pts3), col, a);     // (cut at the near plane)
         const line = (a, b, col, w, o) => { const s = c.seg(a, b); if (s) rule(g, s[0], s[1], col, w, o); };
         const sees = (p, n) => (eye[0] - p[0]) * n[0] + (eye[1] - p[1]) * n[1] + (eye[2] - p[2]) * n[2] > 0;
         const at = (s) => (a, y, d = 0) => [s.side * (HALF - d), y, s.z0 + a];
@@ -218,7 +249,7 @@ const Avenue = (() => {
             const at2 = (y, r, a0 = 0, a1 = Math.PI * 2, m = n) => ring([p[0], y, p[2]], [1, 0, 0], [0, 0, 1], r, m, a0, a1).map(pt);
             const lo = at2(p[1], r0), hi = at2(p[1] + h, r1), pm = [p[0], p[1] + h / 2, p[2]];
             poly(g, P.hull(lo.concat(hi)), lit(col, pm, k0));
-            if (S.sAt(p[2]) * Math.max(r0, r1) > 2.5) {
+            if (sc(p) * Math.max(r0, r1) > 2.5) {
                 const a0 = p[0] < eye[0] ? phi + Math.PI * 0.5 : phi + Math.PI * 1.2, a1 = a0 + Math.PI * 0.3;
                 poly(g, at2(p[1], r0, a0, a1, 4).concat(at2(p[1] + h, r1, a0, a1, 4).reverse()), lit(col, pm, k0 - 0.7), 0.6);
             }
@@ -255,7 +286,12 @@ const Avenue = (() => {
         text.width = (str, gap = 0.08) => [...str].reduce((a, ch) => a + (ch === ' ' ? 0.5 : 1 + gap), 0);
         // a flat patch on a map
         const patch = (q, u0, u1, v0, v1, col, a = 1) => poly(g, rect(q, u0, u1, v0, v1), col, a);
-        return { g, c, S, pt, eye, L, I, G, sc, wd, fill, line, sees, at, box, ring, cyl, ball, text, patch };
+        // a map turned so that its u runs from left to right on screen, whichever side of its plane
+        // the camera is on (lettering on a thing that is lettered on both faces)
+        const lr = (q) => (q(1, 0.5)[0] < q(0, 0.5)[0] ? (u, v) => q(1 - u, v) : q);
+        // things to paint in order, the farthest first (a stable sort: ties keep their order)
+        const far = (list, at) => list.map((x, i) => [c.depth(at(x)), i, x]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map((e) => e[2]);
+        return { g, c, S, pt, eye, L, I, G, sc, wd, fill, line, sees, at, box, ring, cyl, ball, text, patch, lr, far };
     }
 
     // ------------------------------------------------------------------ the avenue's light
@@ -275,8 +311,9 @@ const Avenue = (() => {
             for (const h of open) if (h.side * x > 0 && z > h.z0 - 0.4 && z < h.z1 + 0.4) w = Math.max(w, smooth(h.z0 - 0.4, h.z0 + 0.3, z) * (1 - smooth(h.z1 - 0.3, h.z1 + 0.4, z)));
             return w * smooth(HALF - 2.3, HALF - 0.6, ax) * (1 - smooth(1.9, 2.9, y));
         };
-        const light = (col, z, k = 0, y = 1.2, x) => {
-            const far = 1 - Math.exp(-Math.max(0, z) / 80), up = smooth(2.8, 6.2, y), sp = x === undefined ? 0 : spill(x, y, z);
+        // (d: how far the paint is from the camera, for the haze; looking down the avenue, its z)
+        const light = (col, z, k = 0, y = 1.2, x, d = z) => {
+            const far = 1 - Math.exp(-Math.max(0, d) / 80), up = smooth(2.8, 6.2, y), sp = x === undefined ? 0 : spill(x, y, z);
             let out;
             if (eve) {
                 // lamp light is warm (it takes the blue out of a paint); what it does not reach
@@ -301,33 +338,64 @@ const Avenue = (() => {
 
     // ------------------------------------------------------------------ painting a view
     function paintView(g, view, L) {
-        const c = cam(view), eve = L === 1;
+        const c = cam(view), eve = L === 1, v = c.view;
         if (!eve) { c.units = []; c.lamps = []; c.live = []; }
-        const sAt = (z) => c.F / Math.max(0.5, z - c.eye[2]);          // logical units a metre at depth z
-        const light = LIGHTS[eve ? 1 : 0];
-        const glowing = (col, z) => mix(col, eve ? T.hazeEve : T.hazeDusk, 0.25 * (1 - Math.exp(-z / 120)));   // what gives light of its own
+        // Depth: how far a place of the plan is along the camera's axis. A paint or a size asked
+        // for by z alone is taken at x (default the middle) and y: looking down the avenue the
+        // depth is z whatever they are.
+        const dz = (z, x = 0, y = 1.2) => c.depth([x, y, z]);
+        const sAt = (z, x, y) => c.F / Math.max(0.5, dz(z, x, y));          // logical units a metre there
+        const lit0 = LIGHTS[eve ? 1 : 0], light = (col, z, k = 0, y = 1.2, x, d) => lit0(col, z, k, y, x, d ?? dz(z, x, y));
+        const glowing = (col, z, x, y) => mix(col, eve ? T.hazeEve : T.hazeDusk, 0.25 * (1 - Math.exp(-dz(z, x, y) / 120)));   // what gives light of its own
         // a surface inside an open shop, under the shop's own tubes: the same in both paintings
-        const inside = (col, z, k = 0) => mix(mix(mul(col, 0.9 + 0.12 * k), T.inside, 0.2), eve ? T.hazeEve : T.hazeDusk, 0.3 * (1 - Math.exp(-z / 100)));
+        const inside = (col, z, k = 0, x, y) => mix(mix(mul(col, 0.9 + 0.12 * k), T.inside, 0.2), eve ? T.hazeEve : T.hazeDusk, 0.3 * (1 - Math.exp(-dz(z, x, y) / 100)));
         const items = [];
-        const S = { eve, light, glowing, inside, sAt, unit: (u) => { if (!eve) c.units.push(u); }, live: (l) => { if (!eve) c.live.push(l); } };
+        // a unit's depth orders the halos and the switching (the farthest first): its z, at its x
+        // lightD: the light on a paint whose x only sets how far it is (no shop's spill reaches it)
+        const lightD = (col, z, k, y = 1.2, x) => light(col, z, k, y, undefined, dz(z, x, y));
+        const S = { eve, light, lightD, glowing, inside, sAt, dz, unit: (u) => { if (!eve) c.units.push({ ...u, d: dz(u.z, u.x ?? E.x0, 1) }); }, live: (l) => { if (!eve) c.live.push(l); } };
         const E = tools(g, c, S);
-        E.put = (z, draw, first = 0) => items.push({ z, draw, first });
+        // Something to paint at its depth: key is a place of the plan [x, y, z], or its z alone (at
+        // E.x0 across: while a shop is dressed, the middle of the band before its front); 1e3 or
+        // more: under everything. box [[x0, y0, z0], [x1, y1, z1]], what it covers (default some
+        // metres round the key), decides whether the view sees it at all.
+        E.x0 = 0;
+        E.put = (key, draw, first = 0, box) => {
+            const p = typeof key === 'number' ? [E.x0, 1, key] : key, d = typeof key === 'number' && key >= 1e3 ? key : c.depth(p);
+            if (v.near && d < v.near) return;
+            if (!c.shows(box ?? [[p[0] - 1.5, 0, p[2] - 1.5], [p[0] + 1.5, Math.max(3.5, p[1] + 1.5), p[2] + 1.5]])) return;
+            items.push({ z: d, draw, first });
+        };
 
-        mouth(E);
+        if (c.shows([[-HALF, 0, END], [HALF, APEX, END]])) mouth(E);
         floor(E);
-        roof(E);
+        if (c.shows([[-HALF, EAVE - 0.35, Z0 - 0.5], [HALF, APEX, END]])) roof(E);
+        if (!c.along) gates(E);
         for (const s of SHOPS) {
-            const D = DRESS[s.kind] ?? plain({});
-            E.put(s.z1, () => house(E, s, D), 1);
+            if (v.skip?.includes(s.id)) continue;
+            // (looking across, a house is what is on its wall, no further out than a washing pole: what
+            // stands out over the paving is put on its own; looking down the avenue, as it always was)
+            const D = DRESS[s.kind] ?? plain({}), xf = s.side * HALF, xo = s.side * (HALF - (c.along ? 1.6 : 0.5)), xi = s.side * (HALF + 3.6);
+            // a house goes under whatever stands before it: at the far end of its front, as the view goes
+            const zk = c.depth([xf, 0, s.z1]) >= c.depth([xf, 0, s.z0]) ? s.z1 : s.z0;
+            E.put([xf, 0, zk], () => house(E, s, D), 1, [[Math.min(xo, xi), 0, s.z0], [Math.max(xo, xi), EAVE + 0.1, s.z1]]);
+            E.x0 = s.side * (HALF - 0.7);
             if (D.out) D.out(E, s);
-            for (const [k, sg] of s.signs.entries()) { const zs = lerp(s.z0, s.z1, sg.u); E.put(zs, () => sign(E, s, sg, k, zs)); }
+            E.x0 = 0;
+            for (const [k, sg] of s.signs.entries()) {
+                const zs = lerp(s.z0, s.z1, sg.u), xm = s.side * (HALF - 0.16 - sg.w / 2);
+                E.put([xm, sg.y + sg.h / 2, zs], () => sign(E, s, sg, k, zs), 0, [[Math.min(xf, xm * 2 - xf), sg.y - 0.2, zs - 0.3], [Math.max(xf, xm * 2 - xf), sg.y + sg.h + 0.6, zs + 0.4]]);
+            }
         }
-        for (let i = 0; i <= NB; i++) for (const side of [-1, 1]) E.put(ribZ(i) + 0.01, () => column(E, i, side));
+        for (let i = 0; i <= NB; i++) for (const side of [-1, 1]) {
+            const x = side * (HALF - 0.16), xr = side * (HALF - 1.45);
+            E.put([x, 2, ribZ(i) + 0.01], () => column(E, i, side), 0, [[Math.min(x, xr) - 0.1, 0, ribZ(i) - 0.25], [Math.max(x, xr) + 0.1, EAVE, ribZ(i) + 0.35]]);
+        }
         hangings(E);
         furniture(E);
         items.sort((a, b) => b.z - a.z || b.first - a.first);
         for (const it of items) it.draw();
-        if (!eve) c.units.sort((a, b) => b.z - a.z);
+        if (!eve) c.units.sort((a, b) => b.d - a.d);
     }
 
     // ------------------------------------------------------------------ the far mouth
@@ -383,84 +451,108 @@ const Avenue = (() => {
     // arch; in front of each row an apron of cement with the drain under its grating; the wear
     // of feet down the middle; and, the tiles being glazed, what lies on them of the lights.
     function floor(E) {
-        const { g, c, S } = E, zn = 3.4, f = (x, z) => c.pt([x, 0, z]);
-        const quad = (x0, x1, z0, z1) => [f(x0, z0), f(x1, z0), f(x1, z1), f(x0, z1)];
-        const fl = (col, z, k = 0.3) => S.light(col, z, k, 0);
-        grade(g, quad(-HALF - 0.4, HALF + 0.4, zn, END), f(0, zn), f(0, END), [4, 5.4, 8, 14, 34].map((z, i) => fl(T.paving, z, 0.2 + 0.1 * i)), { seed: 'av/floor', drift: 0.02 });
+        // (looking across, the paving runs out to the mouth we came in by, under the gates; every
+        // shape is cut at the near plane, every mark that would be behind the camera is left out)
+        const { g, c, S } = E, along = c.along, zn = along ? 3.4 : -0.6, z6 = along ? 3.6 : 0, f = (x, z) => c.pt([x, 0, z]);
+        const quad = (x0, x1, z0, z1) => c.poly([[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]]);
+        const fl = (col, z, k = 0.3, x = 0) => S.light(col, z, k, 0, undefined, S.dz(z, x, 0));
+        const seen = (x, z) => S.dz(z, x, 0) > 0.6, ln = (x0, z0, x1, z1) => c.seg([x0, 0, z0], [x1, 0, z1]) ?? [[-9e4, 0], [-9e4, 0]];
+        if (along) grade(g, quad(-HALF - 0.4, HALF + 0.4, zn, END), f(0, zn), f(0, END), [4, 5.4, 8, 14, 34].map((z, i) => fl(T.paving, z, 0.2 + 0.1 * i)), { seed: 'av/floor', drift: 0.02 });
+        else {
+            // from the paving at the frame's foot to where it runs under the far fronts
+            const pa = c.ground(c.cx, H + 60), pb = c.ground(c.cx, c.cy + (H - c.cy) * 0.3);
+            grade(g, quad(-HALF - 0.4, HALF + 0.4, zn, END), c.pt(pa), c.pt(pb), [0, 0.5, 1].map((u, i) => fl(T.paving, lerp(pa[2], pb[2], u), 0.25 + 0.1 * i, lerp(pa[0], pb[0], u))), { seed: 'av/floor', drift: 0.02 });
+        }
         // the bands
-        for (const side of [-1, 1]) for (let i = 0; i <= NB; i++) { const z0 = Math.max(zn, ribZ(i) - BAY), z1 = ribZ(i); if (z1 > zn) poly(g, quad(side * 2.4, side * 3.0, z0, z1), fl(T.band, (z0 + z1) / 2, 0.2), 0.8); }
+        for (const side of [-1, 1]) for (let i = 0; i <= NB; i++) { const z0 = Math.max(zn, ribZ(i) - BAY), z1 = ribZ(i); if (z1 > zn) poly(g, quad(side * 2.4, side * 3.0, z0, z1), fl(T.band, (z0 + z1) / 2, 0.2, side * 2.7), 0.8); }
         for (let i = 1; i <= NB; i++) poly(g, quad(-3.0, 3.0, ribZ(i) - 0.3, ribZ(i) + 0.3), fl(T.band, ribZ(i), 0.2), 0.7);
         // every other tile a shade pinker, as far as tiles can be told apart; here and there one relaid in another batch
         const r = P.rng('av/paving');
-        for (let z = 3.6; z < 30; z += 0.6) for (let x = -2.4; x < 2.39; x += 0.6) {
+        for (let z = z6; z < 30; z += 0.6) for (let x = -2.4; x < 2.39; x += 0.6) {
             const odd = (Math.round(z / 0.6) + Math.round((x + 2.4) / 0.6)) % 2, zz = z + 0.3, roll = r();
             if (Math.abs(((zz - Z0) / BAY + 0.5) % 1 - 0.5) * BAY < 0.3) continue;
-            if (!odd) poly(g, quad(x, x + 0.6, z, z + 0.6), fl(T.paving2, zz, 0.3), 0.55 * (1 - smooth(18, 30, z)));
-            if (roll < 0.045 && z < 20) poly(g, quad(x, x + 0.6, z, z + 0.6), fl(roll < 0.02 ? T.cream : T.joint, zz, 0.3), 0.3);
+            if (!odd) poly(g, quad(x, x + 0.6, z, z + 0.6), fl(T.paving2, zz, 0.3, x + 0.3), 0.55 * (1 - smooth(18, 30, S.dz(z, x, 0))));
+            if (roll < 0.045 && z < 20) poly(g, quad(x, x + 0.6, z, z + 0.6), fl(roll < 0.02 ? T.cream : T.joint, zz, 0.3, x + 0.3), 0.3);
         }
         // the joints
-        const jc = (z) => fl(T.joint, z, 0);
-        for (let x = -3.0; x <= 3.01; x += 0.6) rule(g, f(x, zn), f(x, 34), jc(10), 1.1, { alpha: 0.5, dry: 0.3, seed: x });
-        for (let z = 3.6; z < 34; z += 0.6) rule(g, f(-3.0, z), f(3.0, z), jc(z), clamp(S.sAt(z) * 0.012, 0.5, 1.6), { alpha: 0.5 * (1 - smooth(20, 34, z)), dry: 0.3, seed: z });
+        const jc = (z, x) => fl(T.joint, z, 0, x);
+        for (let x = -3.0; x <= 3.01; x += 0.6) rule(g, ...ln(x, zn, x, 34), jc(10, x), along ? 1.1 : clamp(S.sAt(10, x, 0) * 0.006, 0.8, 2.6), { alpha: 0.5, dry: 0.3, seed: x });
+        for (let z = z6; z < 34; z += 0.6) rule(g, ...ln(-3.0, z, 3.0, z), jc(z), clamp(S.sAt(z, 0, 0) * 0.012, 0.5, 1.6), { alpha: 0.5 * (1 - smooth(20, 34, S.dz(z, 0, 0))), dry: 0.3, seed: z });
         // the apron along each row, the drain in it, the grating's bars as far as they can be told
         for (const side of [-1, 1]) {
             for (let z = zn; z < END; z += BAY) {
                 const z1 = Math.min(END, z + BAY), zm = (z + z1) / 2;
-                poly(g, quad(side * 3.0, side * (HALF + 0.4), z, z1), fl(T.shutter, zm, 0.1));
-                poly(g, quad(side * 3.07, side * 3.25, z, z1), fl(T.tar, zm, -0.6));
+                poly(g, quad(side * 3.0, side * (HALF + 0.4), z, z1), fl(T.shutter, zm, 0.1, side * 3.3));
+                poly(g, quad(side * 3.07, side * 3.25, z, z1), fl(T.tar, zm, -0.6, side * 3.16));
             }
-            for (let z = zn; z < 22; z += 0.13) rule(g, f(side * 3.07, z), f(side * 3.25, z), fl(T.shutter, z, 0.5), clamp(S.sAt(z) * 0.035, 0.5, 5), { alpha: 0.85, dry: 0, over: 0, seed: z });
-            for (const x of [3.06, 3.26]) rule(g, f(side * x, zn), f(side * x, END), fl(T.joint, 12, -0.3), 1.2, { alpha: 0.7, seed: x });
-            rule(g, f(side * 3.0, zn), f(side * 3.0, END), fl(T.frame, 12, 0.5), 1.4, { alpha: 0.6, seed: side });
+            for (let z = zn; z < 22; z += 0.13) if (seen(side * 3.16, z)) rule(g, f(side * 3.07, z), f(side * 3.25, z), fl(T.shutter, z, 0.5, side * 3.16), clamp(S.sAt(z, side * 3.16, 0) * 0.035, 0.5, 5), { alpha: 0.85, dry: 0, over: 0, seed: z });
+            for (const x of [3.06, 3.26]) rule(g, ...ln(side * x, zn, side * x, END), fl(T.joint, 12, -0.3, side * x), 1.2, { alpha: 0.7, seed: x });
+            rule(g, ...ln(side * 3.0, zn, side * 3.0, END), fl(T.frame, 12, 0.5, side * 3), 1.4, { alpha: 0.6, seed: side });
         }
         // wear: the glaze has gone dull where everyone walks, and the middle is scuffed along its length
         for (let i = 0; i < 54; i++) {
-            const x = (r() + r() - 1) * 1.8, z0 = 3.6 + r() * 26, z1 = z0 + 1.5 + r() * 7;
-            rule(g, f(x, z0), f(x + (r() - 0.5) * 0.3, z1), fl(i % 3 ? T.paper : T.joint, z0, 0.2), clamp(S.sAt(z0) * (0.03 + r() * 0.07), 0.8, 16), { alpha: 0.08 + r() * 0.1, dry: 0.5, seed: i });
+            const x = (r() + r() - 1) * 1.8, z0 = 3.6 + r() * 26, z1 = z0 + 1.5 + r() * 7, x1 = x + (r() - 0.5) * 0.3, col = fl(i % 3 ? T.paper : T.joint, z0, 0.2, x), w = clamp(S.sAt(z0, x, 0) * (0.03 + r() * 0.07), 0.8, 16), a = 0.08 + r() * 0.1;
+            rule(g, ...ln(x, z0, x1, z1), col, w, { alpha: a, dry: 0.5, seed: i });
         }
         // stains: what the stalls drip, what a wheel dragged, gum
         for (let i = 0; i < 30; i++) {
-            const side = i % 2 ? 1 : -1, x = side * (1.7 + r() * 1.5), z = 4 + r() * r() * 40, rr = 0.1 + r() * 0.32;
-            poly(g, E.ring([x, 0, z], [1, 0, 0], [0, 0, 1.5 + r()], rr, 10).map(E.pt), fl(r() < 0.5 ? T.tar : T.rust, z, -0.4), 0.09 + r() * 0.12);
+            const side = i % 2 ? 1 : -1, x = side * (1.7 + r() * 1.5), z = 4 + r() * r() * 40, rr = 0.1 + r() * 0.32, pts = c.poly(E.ring([x, 0, z], [1, 0, 0], [0, 0, 1.5 + r()], rr, 10)), col = fl(r() < 0.5 ? T.tar : T.rust, z, -0.4, x);
+            poly(g, pts, col, 0.09 + r() * 0.12);
         }
-        for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 5.6, z = 3.8 + r() * 14, s = S.sAt(z); P.dab(g, ...f(x, z), s * 0.05, s * 0.016, 0, fl(r() < 0.6 ? T.paper : T.tar, z, 0), { alpha: 0.5, seed: i }); }
+        for (let i = 0; i < 40; i++) { const x = (r() - 0.5) * 5.6, z = 3.8 + r() * 14, s = S.sAt(z, x, 0), col = fl(r() < 0.6 ? T.paper : T.tar, z, 0, x); if (seen(x, z)) P.dab(g, ...f(x, z), s * 0.05, s * 0.016, 0, col, { alpha: 0.5, seed: i }); }
         // a trench the gas board cut across and made good in cement, its edges tarred
         {
             const z0 = 10.25, z1 = 10.8, tq = quad(-3.0, 0.62, z0, z1);
-            area(g, tq, fl(mix(T.shutter, T.paving, 0.35), 10.5, 0.15), { seed: 'av/trench', alpha: 0.82, wob: 0.8, drift: 0.02, streak: 0.4 });
-            for (const z of [z0, z1]) rule(g, f(-3.0, z), f(0.62, z), fl(T.tar, z, -0.3), 1.6, { alpha: 0.55, dry: 0.3, wob: 0.6, seed: z });
-            rule(g, f(0.62, z0), f(0.62, z1), fl(T.tar, z0, -0.3), 1.6, { alpha: 0.55, dry: 0.3 });
+            area(g, tq, fl(mix(T.shutter, T.paving, 0.35), 10.5, 0.15, -1.2), { seed: 'av/trench', alpha: 0.82, wob: 0.8, drift: 0.02, streak: 0.4 });
+            for (const z of [z0, z1]) rule(g, ...ln(-3.0, z, 0.62, z), fl(T.tar, z, -0.3, -1.2), 1.6, { alpha: 0.55, dry: 0.3, wob: 0.6, seed: z });
+            rule(g, ...ln(0.62, z0, 0.62, z1), fl(T.tar, z0, -0.3, 0.62), 1.6, { alpha: 0.55, dry: 0.3 });
         }
         // tiles a van cracked: a corner broken off, a shade darker where it has sunk
         for (let i = 0; i < 8; i++) {
             const x = -2.4 + 0.6 * Math.floor(r() * 8), z = 3.6 + 0.6 * Math.floor(r() * 20), sx = r() < 0.5 ? 0 : 1, cx = x + 0.6 * sx, dx = sx ? -1 : 1;
             const a = [cx + dx * (0.22 + 0.3 * r()), z], c2 = [cx, z + 0.2 + 0.3 * r()], b = [(a[0] + c2[0]) / 2 + dx * 0.05, (a[1] + c2[1]) / 2 + 0.04];
-            poly(g, [f(cx, z), f(...a), f(...b), f(...c2)], fl(T.joint, z, -0.3), 0.22);
-            P.stroke(g, [f(...a), f(...b), f(...c2)], clamp(S.sAt(z) * 0.007, 0.6, 1.5), fl(T.joint, z, -0.6), { alpha: 0.7, t0: 0.6, t1: 0.6, seed: i });
+            if (!seen(cx, z)) continue;
+            poly(g, [f(cx, z), f(...a), f(...b), f(...c2)], fl(T.joint, z, -0.3, cx), 0.22);
+            P.stroke(g, [f(...a), f(...b), f(...c2)], clamp(S.sAt(z, cx, 0) * 0.007, 0.6, 1.5), fl(T.joint, z, -0.6, cx), { alpha: 0.7, t0: 0.6, t1: 0.6, seed: i });
         }
         // what falls from the greengrocer's crates
-        for (let i = 0; i < 9; i++) { const x = -2.25 + r() * 0.55, z = 4.3 + r() * 2.4, s = S.sAt(z); P.dab(g, ...f(x, z), s * (0.03 + 0.04 * r()), s * 0.012, r() * 3, fl(i % 3 ? T.leaf : T.card, z, 0.2), { alpha: 0.8, seed: i }); }
+        for (let i = 0; i < 9; i++) { const x = -2.25 + r() * 0.55, z = 4.3 + r() * 2.4, s = S.sAt(z, x, 0), d = s * (0.03 + 0.04 * r()), a = r() * 3; if (seen(x, z)) P.dab(g, ...f(x, z), d, s * 0.012, a, fl(i % 3 ? T.leaf : T.card, z, 0.2, x), { alpha: 0.8, seed: i }); }
         // a manhole: its cast lid in a frame
-        {
-            const p = [0.95, 0, 8.3], U = [1, 0, 0], V = [0, 0, 1], st = fl(T.steelDark, p[2], 0), hi = fl(T.tin, p[2], 0.5);
-            poly(g, E.ring(p, U, V, 0.4, 20).map(E.pt), fl(T.shutter, p[2], -0.1));
+        if (seen(0.95, 8.3)) {
+            const p = [0.95, 0, 8.3], U = [1, 0, 0], V = [0, 0, 1], st = fl(T.steelDark, p[2], 0, p[0]), hi = fl(T.tin, p[2], 0.5, p[0]);
+            poly(g, E.ring(p, U, V, 0.4, 20).map(E.pt), fl(T.shutter, p[2], -0.1, p[0]));
             poly(g, E.ring(p, U, V, 0.34, 20).map(E.pt), st);
             for (const rr of [0.34, 0.25, 0.13]) { const pts = E.ring(p, U, V, rr, 20).map(E.pt); for (let k = 0; k < 20; k++) rule(g, pts[k], pts[(k + 1) % 20], hi, 1.1, { alpha: 0.7, over: 0 }); }
             for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; rule(g, f(p[0] + Math.cos(a) * 0.14, p[2] + Math.sin(a) * 0.14), f(p[0] + Math.cos(a) * 0.24, p[2] + Math.sin(a) * 0.24), hi, 1, { alpha: 0.6 }); }
         }
         // what the lights lay on the glaze: the mouth's long smear, each open shop's spill and,
         // in the evening, a pool under every pair of lamps and the far lamps mirrored
-        P.veil(g, [f(-1.4, END), f(1.4, END), f(2.6, 6), f(-2.6, 6)], f(0, END), f(0, 9), pc('#ffe3d0'), S.eve ? 0.32 : 0.55, 0);
+        if (along) P.veil(g, [f(-1.4, END), f(1.4, END), f(2.6, 6), f(-2.6, 6)], f(0, END), f(0, 9), pc('#ffe3d0'), S.eve ? 0.32 : 0.55, 0);
         for (const s of SHOPS) if (!s.shut && s.z0 < 44) {
             const x0 = s.side * (HALF - 0.1), x1 = s.side * (HALF - 2.5), zm = (s.z0 + s.z1) / 2;
-            P.veil(g, boxed([f(x0, s.z0 + 0.3), f(x0, s.z1 - 0.3), f(x1, s.z1 + 0.2), f(x1, s.z0 - 0.2)]), f(x0, zm), f(x1, zm), T.inside, S.eve ? 0.22 : 0.56, 0);
+            if (!seen(x0, zm) || !seen(x1, zm)) continue;
+            // (seen square on, a spill's edges would be ruled: looking across, they are blurred to a glow)
+            if (!along) { g.save(); g.filter = `blur(${(clamp(S.sAt(zm, x0, 0) * 0.12, 3, 40) * g.getTransform().a).toFixed(1)}px)`; }
+            P.veil(g, boxed(c.poly([[x0, 0, s.z0 + 0.3], [x0, 0, s.z1 - 0.3], [x1, 0, s.z1 + 0.2], [x1, 0, s.z0 - 0.2]])), f(x0, zm), f(x1, zm), T.inside, S.eve ? 0.22 : 0.56, 0);
+            if (!along) g.restore();
         }
-        if (S.eve) within(g, quad(-HALF, HALF, 1.2, END), () => {
+        if (S.eve && along) within(g, quad(-HALF, HALF, 1.2, END), () => {
             for (let i = NB; i >= 0; i--) for (const side of [-1, 1]) {
                 const z = ribZ(i), s = S.sAt(z), [x, y] = f(side * 2.64, z);
                 P.glow(g, x, y, 2.7 * s, clamp((1725 * (1 / Math.max(1, z - 1.8) - 1 / (z + 1.8))) / 2, 2, 380), T.lamp, 0.4, 'screen');
                 const yr = 2 * y - c.pt([0, 4.71, z])[1];
                 if (z > 14) P.glow(g, x, yr, 0.34 * s + 3, (yr - y) * 0.6, T.lamp, 0.36, 'screen');
+            }
+        });
+        // (looking across: each pool is the lamps' circle of 1.8 m on the paving, as the camera sees it)
+        if (S.eve && !along) within(g, quad(-HALF, HALF, zn, END), () => {
+            for (let i = NB; i >= 0; i--) for (const side of [-1, 1]) {
+                const ctr = [side * 2.64, 0, ribZ(i)];
+                if (!seen(ctr[0], ctr[2]) || !c.shows([[ctr[0] - 1.8, 0, ctr[2] - 1.8], [ctr[0] + 1.8, 0, ctr[2] + 1.8]])) continue;
+                const ring = c.poly(E.ring(ctr, [1, 0, 0], [0, 0, 1], 1.8, 16));
+                if (ring.length < 3) continue;
+                const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), [x, y] = f(ctr[0], ctr[2]);
+                P.glow(g, x, y, (Math.max(...xs) - Math.min(...xs)) / 2, Math.max(2, (Math.max(...ys) - Math.min(...ys)) / 2), T.lamp, 0.4, 'screen');
             }
         });
     }
@@ -533,9 +625,9 @@ const Avenue = (() => {
     // A column under an arch: an H section on a base plate bolted to the paving, the lamps'
     // bracket and its pair of globes.
     function column(E, i, side) {
-        const { g, c, S } = E, z = ribZ(i), s = S.sAt(z), x = side * (HALF - 0.16), top = EAVE - 0.3;
-        if (z < 4) return;
-        const L = (col, y, k) => S.light(col, z, k, y), q = faceQ(c, x - COL, x + COL, 0, top, z);
+        const { g, c, S } = E, z = ribZ(i), x = side * (HALF - 0.16), s = S.sAt(z, x, 2), top = EAVE - 0.3;
+        if (z < 4 && c.along) return;   // (the first arch's columns are beside the eye at the mouth)
+        const L = (col, y, k) => S.lightD(col, z, k, y, x), q = faceQ(c, x - COL, x + COL, 0, top, z);
         for (const [y0, y1] of [[0, 1.6], [1.6, 3.2], [3.2, 4.6], [4.6, top]]) {
             const ym = (y0 + y1) / 2;
             poly(g, rect(q, 0, 1, y0 / top, y1 / top), L(T.steel, ym, 0.25));
@@ -553,6 +645,12 @@ const Avenue = (() => {
             poly(g, rect(q, 0, 1, 0.03 / top, 0.5 / top), L(T.rust, 0.3, 0), 0.4);
             for (let k = 0; k < 3; k++) rule(g, q(0.2 + 0.3 * k, 0.5 / top), q(0.2 + 0.3 * k, (0.7 + 0.25 * ((i + k) % 3)) / top), L(T.rust, 0.6, 0), clamp(s * 0.02, 0.6, 3), { alpha: 0.4, dry: 0.4 });
             poly(g, rect(q, -0.08, 1.08, 1.05 / top, 1.2 / top), L(i % 2 ? T.pink : T.blue, 1.1, 0.2), 0.85);
+            if (!c.along) {
+                // seen from across the avenue, the face to the middle carries the band and the rust too
+                const sq = (u, v) => c.pt([xa, v * top, z + 0.14 * u]);
+                poly(g, rect(sq, 0, 1, 0.03 / top, 0.5 / top), L(T.rust, 0.3, 0.3), 0.4);
+                poly(g, rect(sq, -0.08, 1.08, 1.05 / top, 1.2 / top), L(i % 2 ? T.pink : T.blue, 1.1, 0.5), 0.85);
+            }
         }
         // the bracket and the globes
         const by = 5.05, reach = 0.8, lx = side * (HALF - 0.16 - reach), w = clamp(s * 0.05, 1, 6), st = L(T.steelDark, by, S.eve ? 0.5 : -0.2);
@@ -560,11 +658,11 @@ const Avenue = (() => {
         rule(g, c.pt([x, by - 0.5, z]), c.pt([lx + side * 0.2, by, z]), st, w * 0.7, { dry: 0 });
         if (s > 40) { const sp = [c.pt([lx - side * 0.26, by, z]), c.pt([lx - side * 0.36, by + 0.06, z]), c.pt([lx - side * 0.34, by + 0.16, z])]; P.stroke(g, sp, w * 0.6, st, { t0: 1, t1: 0.3 }); }   // the curl at its end
         for (const dx of [-0.24, 0.24]) {
-            const p = c.pt([lx + dx, by - 0.34, z]), r = 0.19 * s;
+            const p = c.pt([lx + dx, by - 0.34, z]), r = 0.19 * S.sAt(z, lx + dx, by - 0.34);
             rule(g, c.pt([lx + dx, by, z]), [p[0], p[1] - r], st, w * 0.6, { dry: 0 });
             if (S.eve) P.glow(g, p[0], p[1], r * 3.2, r * 3.2, T.lamp, 0.55, 'screen');
             P.path(g, P.oval(p[0], p[1], r, r * 1.04, r > 18 ? 32 : 16));
-            g.fillStyle = css(S.eve ? S.glowing(T.globeOn, z) : L(T.globe, 4.7, 0.5));
+            g.fillStyle = css(S.eve ? S.glowing(T.globeOn, z, lx + dx, by) : L(T.globe, 4.7, 0.5));
             g.fill();
             if (!S.eve && r > 4) {
                 poly(g, P.oval(p[0], p[1] + r * 0.42, r * 0.9, r * 0.58, 12).filter((q2) => q2[1] > p[1] + r * 0.2), L(T.glass, 4.7, -0.2), 0.45);
@@ -580,7 +678,7 @@ const Avenue = (() => {
     // horn loudspeakers, sprays of plastic blossom tied to the columns, a fire-extinguisher box.
     function hangings(E) {
         const { g, c, S } = E;
-        for (let i = 2; i <= 12; i += 2) E.put(ribZ(i) - 0.16, () => {
+        for (let i = 2; i <= 12; i += 2) E.put([0, 6.2, ribZ(i) - 0.16], () => {
             const z = ribZ(i) - 0.16, s = S.sAt(z), ink = S.eve ? S.light(T.ink, z, 0.2, 1.2) : mix(S.light(T.ink, z, -0.3, 1.2), T.deep, 0.3);
             E.line([-2.3, 7.42, z], [2.3, 7.42, z], ink, clamp(s * 0.012, 0.5, 1.6), { dry: 0 });
             for (const [sd, str] of [[-1, 'カモメ'], [1, 'ギンザ']]) {
@@ -602,9 +700,9 @@ const Avenue = (() => {
                 // the evening comes through it from the mouth: its lower edge is a little brighter
                 P.veil(g, pts, q(0.5, 0), q(0.5, 0.5), S.light(T.white, z, 0.6, 5), 0.22, 0);
             }
-        });
+        }, 0, [[-2.4, 4.95, ribZ(i) - 0.3], [2.4, 7.5, ribZ(i)]]);
         // the clock: two faces back to back in a drum, hung under the crown; lit from inside
-        E.put(ribZ(3) - 0.2, () => {
+        E.put([0, 6, ribZ(3) - 0.2], () => {
             const z = ribZ(3) - 0.2, s = S.sAt(z), p = [0, 6.0, z], [x, y] = c.pt(p), R = 0.46 * s, st = S.light(T.steelDark, z, S.eve ? 0.4 : -0.2, 1.2);
             E.line([0, 6.46, z], [0, roofY(0) - 0.5, z], st, clamp(s * 0.04, 1, 4), { dry: 0 });
             E.line([-0.3, roofY(0) - 0.5, z], [0, 6.9, z], st, clamp(s * 0.02, 0.6, 2), { dry: 0 });
@@ -619,12 +717,12 @@ const Avenue = (() => {
             hand((5.7 / 12) * Math.PI * 2, 0.5, 0.09);   // twenty to six
             hand((40 / 60) * Math.PI * 2, 0.76, 0.06);
             P.path(g, P.oval(x, y, R * 0.07, R * 0.07, 8)); g.fillStyle = css(ink); g.fill();
-            S.unit({ id: 'clock', kind: 'clock', z, polys: [face], c: [x, y], r: R * 1.2, col: css(T.lamp), shop: null });
-        });
-        for (let i = 2; i <= NB; i++) for (const side of [-1, 1]) E.put(ribZ(i) - 0.04, () => {
-            const z = ribZ(i) - 0.04, s = S.sAt(z), x = side * (HALF - 0.16 - COL), r = P.rng('av/spray' + i + side);
+            S.unit({ id: 'clock', kind: 'clock', z, x: 0, p, polys: [face], c: [x, y], r: R * 1.2, col: css(T.lamp), shop: null });
+        }, 0, [[-0.6, 5.4, ribZ(3) - 0.5], [0.6, APEX, ribZ(3) + 0.1]]);
+        for (let i = 2; i <= NB; i++) for (const side of [-1, 1]) E.put([side * (HALF - 0.8), 3.8, ribZ(i) - 0.04], () => {
+            const z = ribZ(i) - 0.04, x = side * (HALF - 0.16 - COL), s = S.sAt(z, x - side * 0.5, 3.8), r = P.rng('av/spray' + i + side);
             // a spray of plastic blossom wired to the column
-            const tw = S.light(T.woodDark, z, S.eve ? 0.2 : -0.3, 3.9);
+            const tw = S.lightD(T.woodDark, z, S.eve ? 0.2 : -0.3, 3.9, x - side * 0.5);
             for (let b = 0; b < 3; b++) {
                 const reach = 0.75 + 0.3 * r(), rise = 0.15 + 0.3 * b + 0.1 * r(), pts3 = [];
                 for (let k = 0; k <= 6; k++) { const u = k / 6; pts3.push([x - side * reach * u, 3.55 + rise * u + 0.16 * Math.sin(u * Math.PI) * (b - 1), z - 0.05 * u]); }
@@ -632,13 +730,13 @@ const Avenue = (() => {
                 const n = s > 40 ? 11 : s > 20 ? 6 : 3;
                 for (let k = 0; k < n; k++) {
                     const u = 0.25 + 0.75 * r(), j = Math.min(5, Math.floor(u * 6)), p = pts3[j], q3 = [p[0] + (r() - 0.5) * 0.12, p[1] + (r() - 0.5) * 0.14, p[2]], [px, py] = c.pt(q3), d = (0.06 + 0.05 * r()) * s;
-                    P.dab(g, px, py, Math.max(1.4, d), Math.max(1.2, d * 0.8), r() * 3, S.light(r() < 0.3 ? T.white : r() < 0.5 ? T.pink : T.blossom, z, 0.2 + 0.4 * r(), q3[1]), { seed: k + b * 20 + i });
+                    P.dab(g, px, py, Math.max(1.4, d), Math.max(1.2, d * 0.8), r() * 3, S.lightD(r() < 0.3 ? T.white : r() < 0.5 ? T.pink : T.blossom, z, 0.2 + 0.4 * r(), q3[1], q3[0]), { seed: k + b * 20 + i });
                 }
             }
-        });
+        }, 0, [[side < 0 ? -HALF : HALF - 1.4, 3.3, ribZ(i) - 0.2], [side < 0 ? -HALF + 1.4 : HALF, 4.6, ribZ(i)]]);
         // horn loudspeakers on a few columns: the horn, its driver behind, the yoke that holds it, its cable up the column
-        for (const [i, side, y] of [[1, -1, 4.3], [3, 1, 5.62], [6, -1, 5.62]]) E.put(ribZ(i) - 0.05, () => {
-            const z = ribZ(i) - 0.04, s = S.sAt(z), x = side * (HALF - 0.16 - COL), L = (col, k) => S.light(col, z, k, Math.min(y, 4.4));
+        for (const [i, side, y] of [[1, -1, 4.3], [3, 1, 5.62], [6, -1, 5.62]]) E.put([side * (HALF - 0.4), y, ribZ(i) - 0.05], () => {
+            const z = ribZ(i) - 0.04, x = side * (HALF - 0.16 - COL), s = S.sAt(z, x - side * 0.3, y), L = (col, k) => S.lightD(col, z, k, Math.min(y, 4.4), x - side * 0.3);
             const p0 = [x - side * 0.12, y, z], D = [-side * 0.45, -0.2, -0.87], U = [0.89 * side, 0, -0.45 * side], V = [0, 1, 0], along = (d) => [p0[0] + D[0] * d, p0[1] + D[1] * d, p0[2] + D[2] * d];
             const m = along(0.36), big = E.ring(m, U, V, 0.2, 18).map(E.pt), small = E.ring(p0, U, V, 0.055, 8).map(E.pt), back = E.ring(along(-0.14), U, V, 0.075, 8).map(E.pt);
             E.line([x + side * COL, y + 0.5, z], [x + side * COL, y, z], L(T.ink, 0), clamp(s * 0.012, 0.5, 1.8), { dry: 0 });
@@ -650,18 +748,19 @@ const Avenue = (() => {
             if (s > 60) poly(g, E.ring(along(0.3), U, V, 0.11, 12).map(E.pt), L(T.deep, -0.4), 0.5);
             poly(g, E.ring(along(0.3), U, V, 0.05, 8).map(E.pt), L(T.tin, 0.3));
             if (s > 60) P.stroke(g, E.ring(m, U, V, 0.2, 18, 3.4, 5.4).map(E.pt), clamp(s * 0.012, 0.6, 2), L(T.white, 0.6), { t0: 0.3, t1: 0.3, alpha: 0.8 });
-        });
+        }, 0, [[side * HALF - 0.8, y - 0.6, ribZ(i) - 0.7], [side * HALF + 0.8, y + 0.6, ribZ(i) + 0.1]]);
         // the fire-extinguisher box on the first column of the left row, its lettering down it
-        E.put(ribZ(1) - 0.22, () => {
+        E.put([-(HALF - 0.16), 1.6, ribZ(1) - 0.22], () => {
             const z = ribZ(1) - 0.22, x = -(HALF - 0.16), y0 = 1.25, y1 = 1.95, pm = [x, 1.6, z];
-            E.box([x - 0.16, y0, z], [x + 0.16, y1, z + 0.2], T.red, { k: 0.1, on: (name, q) => {
-                if (name !== 'front') return;
+            // (its lettering on the front, and, seen from across the avenue, on the face to the middle)
+            E.box([x - 0.16, y0, z], [x + 0.16, y1, z + 0.2], T.red, { k: 0.1, on: (name, q, pts, aisle) => {
+                if (name !== 'front' && !(aisle && !c.along)) return;
                 poly(g, rect(q, 0.08, 0.92, 0.05, 0.95), E.L(mix(T.red, T.white, 0.12), pm, 0.3));
                 E.text(q, 'ショウカキ', { u: 0.24, v: 0.93, cw: 0.52, ch: 0.172, down: true, col: E.L(T.white, pm, 0.5), bold: 0.14 });
-                const h = q(0.86, 0.5); P.dab(g, h[0], h[1], S.sAt(z) * 0.02, S.sAt(z) * 0.05, 0, E.L(T.tin, pm, 0.5));
+                const h = q(0.86, 0.5); P.dab(g, h[0], h[1], S.sAt(z, x, 1.6) * 0.02, S.sAt(z, x, 1.6) * 0.05, 0, E.L(T.tin, pm, 0.5));
             } });
             E.box([x - 0.19, y1, z - 0.01], [x + 0.19, y1 + 0.04, z + 0.2], T.steelDark, {});
-        });
+        }, 0, [[-HALF, 1.2, ribZ(1) - 0.3], [-HALF + 0.5, 2.1, ribZ(1)]]);
     }
 
     // ------------------------------------------------------------------ a shop house
@@ -714,18 +813,31 @@ const Avenue = (() => {
     // faces whoever looks down the avenue. o: wall, floor, far(R) paints that wall (R.dq(u, v):
     // u from the front into the shop, 0…1 over R.dep metres; R.fq: the same wall with u from its
     // left on screen; R.I: paint under the shop's tubes), in(R) whatever stands inside.
+    // A camera that looks across the avenue sees into the shop square on: its back wall (o.back(R),
+    // on R.bq(u, v): u along the shop from left to right on screen, v up to the ceiling; by default
+    // shelves of the shop's goods) and the end wall that faces it (the near one, from further along,
+    // painted as the far one is).
     function room(E, s, F, opens, o = {}) {
-        const { g, S } = E, A = F.A, dep = o.dep ?? 3.4, ceil = o.ceil ?? 2.74, af = F.len - 0.1, zf = s.z0 + af, a0 = o.a0 ?? 0.1;
+        const { g, S, c } = E, A = F.A, dep = o.dep ?? 3.4, ceil = o.ceil ?? 2.74, af = F.len - 0.1, zf = s.z0 + af, a0 = o.a0 ?? 0.1, xr = s.side * (HALF + dep / 2);
         clipAll(g, opens.map((p) => p.map(E.pt)), () => {
-            const I = (col, k = 0) => S.inside(col, zf, k), wall = o.wall ?? T.cream;
+            const I = (col, k = 0) => S.inside(col, zf, k, xr, 1.3), wall = o.wall ?? T.cream;
             for (const p of opens) poly(g, p.map(E.pt), I(mix(wall, T.insideDeep, 0.3), -0.2));
+            const sc = S.sAt(zf, xr, 1.3), bq = E.lr((u, v) => E.pt(A(lerp(a0, af, u), ceil * v, -dep)));
+            const end = (z) => (m0, m1, y0, y1) => { const xa = s.side * (HALF + m0), xb = s.side * (HALF + m1); return E.lr(faceQ(c, Math.min(xa, xb), Math.max(xa, xb), y0, y1, z)); };
+            const R = { dep, ceil, af, zf, I, sc, A, F, bq, a0 };
+            if (!c.along) {
+                grade(g, rect(bq, 0, 1, 0, 1), bq(0.5, 1), bq(0.5, 0), [I(wall, 0.3), I(wall, 0.15), I(mix(wall, T.insideDeep, 0.3), -0.1)], { seed: 'av/back' + s.id, flat: sc < 50, streak: 0.5 });
+                (o.back ?? ((R2) => shelves(E, R2.bq, { u0: 0.03, u1: 0.97, v0: 0.04, v1: 0.82, n: o.rows ?? 5, kind: o.stock ?? 'box', cols: o.cols, lit: R2.I, seed: (o.seed ?? s.id) + '/back', pitch: 4.5, max: 70 })))(R, E);
+            }
             E.fill([A(a0, 0, 0), A(af, 0, 0), A(af, 0, -dep), A(a0, 0, -dep)], I(o.floor ?? T.card, -0.15));
             E.fill([A(a0, ceil, 0), A(af, ceil, 0), A(af, ceil, -dep), A(a0, ceil, -dep)], I(T.paper, 0.15));
-            const fq = F.fq(-dep, 0, 0, ceil, af), dq = (u, v) => E.pt(A(af, ceil * v, -dep * u)), sc = S.sAt(zf);
-            grade(g, rect(fq, 0, 1, 0, 1), fq(0.5, 1), fq(0.5, 0), [I(wall, 0.45), I(wall, 0.25), I(wall, 0.05), I(mix(wall, T.insideDeep, 0.4), -0.2)], { seed: 'av/room' + s.id, flat: sc < 50, streak: 0.5 });
-            const sub = (m0, m1, y0, y1) => { const xa = s.side * (HALF + m0), xb = s.side * (HALF + m1); return faceQ(E.c, Math.min(xa, xb), Math.max(xa, xb), y0, y1, zf); };   // a part of that wall: from m0 to m1 metres into the shop, u from its left on screen
-            const R = { fq, dq, sub, dep, ceil, af, zf, I, sc, A, F };
-            if (o.far) o.far(R, E);
+            // each end wall only from inside: the far one (what 'down' sees) while the camera is short of it
+            for (const [ae, ze] of [[af, zf], [a0, s.z0 + a0]]) {
+                if (ze === zf ? E.eye[2] >= zf : E.eye[2] <= ze) continue;
+                const fq = E.lr(F.fq(-dep, 0, 0, ceil, ae)), dq = (u, v) => E.pt(A(ae, ceil * v, -dep * u));
+                grade(g, rect(fq, 0, 1, 0, 1), fq(0.5, 1), fq(0.5, 0), [I(wall, 0.45), I(wall, 0.25), I(wall, 0.05), I(mix(wall, T.insideDeep, 0.4), -0.2)], { seed: 'av/room' + s.id, flat: sc < 50, streak: 0.5 });
+                if (o.far) o.far({ ...R, fq, dq, sub: end(ze), zf: ze, af: ae }, E);
+            }
             for (const a of o.tubes ?? [af - 1.3]) {
                 const p0 = E.pt(A(a, ceil - 0.05, -0.35)), p1 = E.pt(A(a, ceil - 0.05, -2.3));
                 E.fill([A(a - 0.07, ceil - 0.01, -0.3), A(a + 0.07, ceil - 0.01, -0.3), A(a + 0.07, ceil - 0.01, -2.35), A(a - 0.07, ceil - 0.01, -2.35)], I(T.tin, 0.3));
@@ -821,12 +933,12 @@ const Avenue = (() => {
             E.fill(F.quad(a0, a1, y0, y1), E.L(T.wood, pm, 0));
             if (sc > 30) for (let a = a0 + 0.12; a < a1; a += 0.12) E.line(A(a, y0, 0), A(a, y1, 0), E.L(T.woodDark, pm, -0.2), clamp(sc * 0.006, 0.4, 1.2), { alpha: 0.6 });
         } else if (kind === 'lit') {
-            const warm = S.glowing(mix(T.insideDeep, T.inside, 0.55), pm[2]);
+            const warm = S.glowing(mix(T.insideDeep, T.inside, 0.55), pm[2], pm[0], pm[1]);
             E.fill(F.quad(a0, a1, y0, y1), warm);
             // a curtain half drawn, a plant on the sill inside, the lamp's shade
             const ca = s.side < 0 ? a0 : a1, cb = lerp(ca, s.side < 0 ? a1 : a0, 0.42 + 0.2 * r());
-            E.fill(F.quad(Math.min(ca, cb), Math.max(ca, cb), y0, y1), S.glowing(mix(T.cloth[1 + Math.floor(r() * 4)], T.insideDeep, 0.35), pm[2]), 0.92);
-            if (sc > 40) for (let k = 1; k < 4; k++) { const a = lerp(ca, cb, k / 4); E.line(A(a, y0, 0), A(a, y1, 0), S.glowing(mix(T.insideDeep, T.rust, 0.4), pm[2]), clamp(sc * 0.008, 0.5, 1.6), { alpha: 0.5 }); }
+            E.fill(F.quad(Math.min(ca, cb), Math.max(ca, cb), y0, y1), S.glowing(mix(T.cloth[1 + Math.floor(r() * 4)], T.insideDeep, 0.35), pm[2], pm[0], pm[1]), 0.92);
+            if (sc > 40) for (let k = 1; k < 4; k++) { const a = lerp(ca, cb, k / 4); E.line(A(a, y0, 0), A(a, y1, 0), S.glowing(mix(T.insideDeep, T.rust, 0.4), pm[2], pm[0], pm[1]), clamp(sc * 0.008, 0.5, 1.6), { alpha: 0.5 }); }
             if (sc > 40) { const a = lerp(cb, s.side < 0 ? a1 : a0, 0.55), p = E.pt(A(a, y0 + 0.24, 0)); P.dab(g, p[0], p[1], sc * 0.1, sc * 0.26, 0, mix(T.leafDark, T.insideDeep, 0.4), { seed: 4 }); E.fill(F.quad(a - 0.06, a + 0.06, y0, y0 + 0.12), mix(T.brick, T.insideDeep, 0.3)); }
         } else {
             // frosted glass below, clear above with the roof's light in it
@@ -898,9 +1010,9 @@ const Avenue = (() => {
     // One shop house: the wall, its front at the paving (by what the shop is: DRESS), the
     // fascia over it, and the family's floor above with what years have hung on it.
     function house(E, s, D) {
-        const { g, c, S } = E, F = frameOf(E, s), A = F.A, zm = F.zm, sc = S.sAt(zm), len = F.len, wall = T.walls[s.wall % T.walls.length], key = 'av/' + s.id, r = P.rng(key);
-        const q = wallQ(c, s.side, s.z0, s.z1, 0, EAVE), pmU = A(len / 2, 4.6, 0);
-        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 0), q(0.5, 1), [0.5, 1.8, 3.4, 4.4, 5.3, 6].map((y) => S.light(wall, zm, 0, y)), { seed: key, drift: 0.022, wob: 0.5, streak: 0.7, dir: Math.PI / 2 });
+        const { g, c, S } = E, F = frameOf(E, s), A = F.A, zm = F.zm, xf = s.side * HALF, sc = S.sAt(zm, xf, 3), len = F.len, wall = T.walls[s.wall % T.walls.length], key = 'av/' + s.id, r = P.rng(key);
+        const q = wallQ(c, s.side, s.z0, s.z1, 0, EAVE), pmU = A(len / 2, 4.6, 0), glo = (col) => S.glowing(col, zm, xf, 3);
+        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 0), q(0.5, 1), [0.5, 1.8, 3.4, 4.4, 5.3, 6].map((y) => S.lightD(wall, zm, 0, y, xf)), { seed: key, drift: 0.022, wob: 0.5, streak: 0.7, dir: Math.PI / 2 });
         (MAKE[s.make] ?? MAKE.mortar)(E, s, F, r, wall);
         // the front
         if (s.shut) {
@@ -911,19 +1023,20 @@ const Avenue = (() => {
         const f0 = 0.1, f1 = len - 0.1, fq = F.wq(f0, f1, FASCIA[0], FASCIA[1], 0.14), fpts = rect(fq, 0, 1, 0, 1), lit = s.flit && S.eve, pf = A(len / 2, 3.05, 0.14);
         const fb = T[s.fb ?? 'cream'], ff = T[s.ff ?? 'navy'];
         E.fill(F.flat(f0, f1, 0, 0.14, FASCIA[0]), E.L(T.deep, pf, -0.6), 0.75);
-        E.fill(F.cross(0, 0.14, FASCIA[0], FASCIA[1], f0), lit ? S.glowing(mix(fb, T.deep, 0.3), zm) : E.L(mix(fb, T.deep, 0.3), pf, -0.1));
-        if (lit) grade(g, fpts, fq(0.5, 1), fq(0.5, 0), [S.glowing(mix(fb, T.white, 0.25), zm), S.glowing(fb, zm), S.glowing(mix(fb, T.white, 0.2), zm)], { seed: key + '/f', flat: sc < 40 });
+        // (its end that the camera sees: the near one, looking down the avenue)
+        E.fill(F.cross(0, 0.14, FASCIA[0], FASCIA[1], E.eye[2] > s.z0 + f1 ? f1 : f0), lit ? glo(mix(fb, T.deep, 0.3)) : E.L(mix(fb, T.deep, 0.3), pf, -0.1));
+        if (lit) grade(g, fpts, fq(0.5, 1), fq(0.5, 0), [glo(mix(fb, T.white, 0.25)), glo(fb), glo(mix(fb, T.white, 0.2))], { seed: key + '/f', flat: sc < 40 });
         else area(g, fpts, E.L(s.flit ? mix(fb, T.shutter, 0.3) : fb, pf, 0.15), { seed: key + '/f', flat: sc < 40, drift: 0.02, streak: 0.5 });
         if (s.name && sc > 9) {
             const n = E.text.width(s.name), ch = 0.62, cw = Math.min(0.5 / len, 0.84 / n);
-            E.text(fq, s.name, { u: 0.5 - (n * cw) / 2, v: 0.5 + ch / 2, cw, ch, col: lit ? S.glowing(ff, zm) : E.L(s.shut ? mix(ff, fb, 0.5) : ff, pf, 0), w: clamp(sc * 0.035, 0.9, 6), seed: key, min: 1.5 });
+            E.text(fq, s.name, { u: 0.5 - (n * cw) / 2, v: 0.5 + ch / 2, cw, ch, col: lit ? glo(ff) : E.L(s.shut ? mix(ff, fb, 0.5) : ff, pf, 0), w: clamp(sc * 0.035, 0.9, 6), seed: key, min: 1.5 });
         }
         if (sc > 30) {
             // the grime a fascia gathers: streaks from its top edge; on a painted board, the paint lifting
             for (let k = 0; k < 6; k++) { const a = lerp(f0, f1, r()); E.line(A(a, FASCIA[1], 0.145), A(a, FASCIA[1] - 0.15 - 0.3 * r(), 0.145), E.L(T.tar, pf, -0.3), clamp(sc * 0.02, 0.7, 3.5), { alpha: lit ? 0.1 : 0.2, dry: 0.5 }); }
             if (s.flit) for (let a = f0 + 1.2; a < f1 - 0.3; a += 1.2) E.line(A(a, FASCIA[0], 0.145), A(a, FASCIA[1], 0.145), E.L(T.frame, pf, lit ? 0.6 : 0), clamp(sc * 0.008, 0.5, 1.6), { alpha: 0.6 });   // the joints of its panels
         }
-        if (s.flit) S.unit({ id: s.id + '/fascia', kind: 'box', z: zm, polys: [fpts], c: centre(fpts), r: 0.45 * sc, len: len * sc * 0.25, col: css(fb), shop: s.id });
+        if (s.flit) S.unit({ id: s.id + '/fascia', kind: 'box', z: zm, x: xf, p: pf, polys: [fpts], c: centre(fpts), r: 0.45 * sc, len: len * sc * 0.25, col: css(fb), shop: s.id });
         E.line(A(f0, FASCIA[1], 0.14), A(f1, FASCIA[1], 0.14), E.L(T.frame, pf, 0.5), clamp(sc * 0.012, 0.6, 2), { alpha: 0.8 });
         E.line(A(f0, FASCIA[0], 0.14), A(f1, FASCIA[0], 0.14), E.L(T.frame, pf, 0.2), clamp(sc * 0.012, 0.6, 2), { alpha: 0.7 });
         // the floor above: its windows, an air conditioner, the down pipe at the party wall, wires under the eave
@@ -950,7 +1063,7 @@ const Avenue = (() => {
         }
         // the party wall's line and the eave's shade
         E.line(A(len, 0, 0), A(len, EAVE, 0), E.L(T.ink, pmU, -0.2), clamp(sc * 0.012, 0.6, 2), { alpha: 0.5 });
-        P.veil(g, boxed(rect(q, 0, 1, 1 - 0.9 / EAVE, 1)), q(0.5, 1), q(0.5, 1 - 0.9 / EAVE), S.light(T.deep, zm, -0.5, 6), 0.4, 0);
+        P.veil(g, boxed(rect(q, 0, 1, 1 - 0.9 / EAVE, 1)), q(0.5, 1), q(0.5, 1 - 0.9 / EAVE), S.lightD(T.deep, zm, -0.5, 6, xf), 0.4, 0);
     }
 
     // The two fronts most shops have. Open: the whole width between two piers gives on the shop.
@@ -995,8 +1108,8 @@ const Avenue = (() => {
             area(g, rect(dq, 0, 1, 0, 1), dc, { seed: 'av/door' + s.id, flat: sc < 50, drift: 0.02, streak: 0.5, dir: Math.PI / 2 });
             for (const [v0, v1] of [[0.08, 0.42], [0.5, 0.62]]) poly(g, rect(dq, 0.16, 0.84, v0, v1), E.L(D.doorCol, pm, -0.35), 0.5);
             // its little window, lit, with a curtain behind
-            poly(g, rect(dq, 0.24, 0.76, 0.68, 0.9), S.glowing(mix(T.insideDeep, T.inside, 0.5), pm[2]));
-            poly(g, rect(dq, 0.24, 0.76, 0.68, 0.76), S.glowing(mix(T.cloth[0], T.insideDeep, 0.3), pm[2]), 0.9);
+            poly(g, rect(dq, 0.24, 0.76, 0.68, 0.9), S.glowing(mix(T.insideDeep, T.inside, 0.5), pm[2], pm[0], pm[1]));
+            poly(g, rect(dq, 0.24, 0.76, 0.68, 0.76), S.glowing(mix(T.cloth[0], T.insideDeep, 0.3), pm[2], pm[0], pm[1]), 0.9);
             rule(g, dq(0.5, 0.68), dq(0.5, 0.9), dc, w * 0.6, { dry: 0 });
         } else {
             poly(g, [dq(0.55, 1), dq(0.75, 1), dq(0.4, 0), dq(0.2, 0)], E.L(T.white, pm, 0.6), 0.12);
@@ -1010,19 +1123,21 @@ const Avenue = (() => {
     // ------------------------------------------------------------------ the signs over the paving
     // A sign standing out from the wall over the paving: it faces whoever walks the avenue.
     function sign(E, s, sg, k, zs) {
-        const { g, c, S } = E, sc = S.sAt(zs), x1 = s.side * (HALF - 0.16), x0 = x1 - s.side * sg.w, xa = Math.min(x0, x1), xb = Math.max(x0, x1), th = 0.16, ym = sg.y + sg.h / 2;
-        const q = faceQ(c, xa, xb, sg.y, sg.y + sg.h, zs), bg = T[sg.bg], fg = T[sg.fg], id = s.id + '/s' + k, chars = [...sg.t], n = chars.length;
-        const Ls = (col, kk) => S.light(col, zs, kk, ym), on = S.eve && !s.shut;
+        const { g, c, S } = E, x1 = s.side * (HALF - 0.16), x0 = x1 - s.side * sg.w, xa = Math.min(x0, x1), xb = Math.max(x0, x1), th = 0.16, ym = sg.y + sg.h / 2, xm = (xa + xb) / 2, sc = S.sAt(zs, xm, ym);
+        // it is lettered on both faces: the camera sees the one towards the mouth we come in by or,
+        // from further along the avenue, the other, its lettering reading from left to right all the same
+        const zf = E.eye[2] > zs + th ? zs + th : zs, q = E.lr(faceQ(c, xa, xb, sg.y, sg.y + sg.h, zf)), bg = T[sg.bg], fg = T[sg.fg], id = s.id + '/s' + k, chars = [...sg.t], n = chars.length;
+        const Ls = (col, kk) => S.lightD(col, zs, kk, ym, xm), Gs = (col) => S.glowing(col, zs, xm, ym), on = S.eve && !s.shut;
         const st = Ls(T.steelDark, on ? 0.3 : -0.2), bw = clamp(sc * 0.035, 0.8, 4);
         // its arms to the wall, a stay up to it
-        for (const v of [0.12, 0.88]) rule(g, c.pt([s.side * HALF, sg.y + sg.h * v, zs]), c.pt([x1, sg.y + sg.h * v, zs]), st, bw, { dry: 0 });
-        if (sc > 30 && sg.shape !== 'lantern') rule(g, c.pt([s.side * HALF, sg.y + sg.h + 0.5, zs]), c.pt([x0 + s.side * sg.w * 0.3, sg.y + sg.h, zs]), st, bw * 0.4, { dry: 0 });
+        for (const v of [0.12, 0.88]) rule(g, c.pt([s.side * HALF, sg.y + sg.h * v, zf]), c.pt([x1, sg.y + sg.h * v, zf]), st, bw, { dry: 0 });
+        if (sc > 30 && sg.shape !== 'lantern') rule(g, c.pt([s.side * HALF, sg.y + sg.h + 0.5, zf]), c.pt([x0 + s.side * sg.w * 0.3, sg.y + sg.h, zf]), st, bw * 0.4, { dry: 0 });
         const round = sg.shape === 'round' || sg.shape === 'lantern';
         const face = round ? P.oval(...mid(q(0, 0), q(1, 1)), Math.abs(q(1, 0)[0] - q(0, 0)[0]) / 2, Math.abs(q(0, 1)[1] - q(0, 0)[1]) / 2, 22) : rect(q, 0, 1, 0, 1);
         // the edge that looks at the middle of the avenue
         const xe = s.side > 0 ? xa : xb, edge = [c.pt([xe, sg.y, zs]), c.pt([xe, sg.y + sg.h, zs]), c.pt([xe, sg.y + sg.h, zs + th]), c.pt([xe, sg.y, zs + th])];
-        if (sg.shape === 'box' || sg.shape === 'neon') poly(g, edge, on && sg.shape === 'box' ? S.glowing(mix(bg, T.deep, 0.35), zs) : Ls(mix(bg, T.deep, 0.5), -0.3));
-        if (sg.shape === 'round') poly(g, P.oval(...mid(q(0, 0), q(1, 1)).map((v, i) => v + (i ? 0 : -s.side * sc * 0.05)), Math.abs(q(1, 0)[0] - q(0, 0)[0]) / 2, Math.abs(q(0, 1)[1] - q(0, 0)[1]) / 2, 22), on ? S.glowing(mix(bg, T.deep, 0.35), zs) : Ls(mix(bg, T.deep, 0.5), -0.3));
+        if (sg.shape === 'box' || sg.shape === 'neon') poly(g, edge, on && sg.shape === 'box' ? Gs(mix(bg, T.deep, 0.35)) : Ls(mix(bg, T.deep, 0.5), -0.3));
+        if (sg.shape === 'round') poly(g, P.oval(...mid(q(0, 0), q(1, 1)).map((v, i) => v + (i ? 0 : -s.side * sc * 0.05)), Math.abs(q(1, 0)[0] - q(0, 0)[0]) / 2, Math.abs(q(0, 1)[1] - q(0, 0)[1]) / 2, 22), on ? Gs(mix(bg, T.deep, 0.35)) : Ls(mix(bg, T.deep, 0.5), -0.3));
         if (sg.shape === 'neon') {
             // a dark board with the letters in tube: unlit, the glass is pale
             area(g, face, Ls(bg, -0.1), { seed: id, flat: sc < 30, drift: 0.02 });
@@ -1031,31 +1146,31 @@ const Avenue = (() => {
             chars.forEach((chr, i) => {
                 const cell = cells[i], lw = clamp(sc * 0.03, 1, 7);
                 if (on) { g.save(); g.globalCompositeOperation = 'screen'; P.letter(g, chr, cell, { col: fg, w: lw * 3.2, alpha: 0.35, seed: id + i }); g.restore(); }
-                P.letter(g, chr, cell, { col: on ? S.glowing(mix(fg, T.white, 0.25), zs) : Ls(mix(fg, T.shutter, 0.6), 0.2), w: lw, seed: id + i });
+                P.letter(g, chr, cell, { col: on ? Gs(mix(fg, T.white, 0.25)) : Ls(mix(fg, T.shutter, 0.6), 0.2), w: lw, seed: id + i });
                 if (on) P.letter(g, chr, cell, { col: T.white, w: lw * 0.35, alpha: 0.9, seed: id + i });
                 const pts = [cell.o, [cell.o[0] + cell.u[0], cell.o[1] + cell.u[1]], [cell.o[0] + cell.u[0] + cell.v[0], cell.o[1] + cell.u[1] + cell.v[1]], [cell.o[0] + cell.v[0], cell.o[1] + cell.v[1]]];
-                S.unit({ id: id + '/' + i, kind: 'neon', z: zs - 0.001 * i, polys: [pts], c: centre(pts), r: sg.w * sc * 0.6, col: css(fg), shop: s.id, last: s.kind === 'video' });
+                S.unit({ id: id + '/' + i, kind: 'neon', z: zs - 0.001 * i, x: xm, p: [xm, ym, zs], polys: [pts], c: centre(pts), r: sg.w * sc * 0.6, col: css(fg), shop: s.id, last: s.kind === 'video' });
             });
             return;
         }
         if (sg.shape === 'lantern') {
             const [cx, cy] = centre(face), rx = Math.abs(q(1, 0)[0] - q(0, 0)[0]) / 2, ry = Math.abs(q(0, 1)[1] - q(0, 0)[1]) / 2;
-            if (on) grade(g, face, [cx, cy - ry], [cx, cy + ry], [S.glowing(mix(bg, T.orange, 0.3), zs), S.glowing(mix(bg, T.yellow, 0.45), zs), S.glowing(bg, zs)], { seed: id, flat: true });
+            if (on) grade(g, face, [cx, cy - ry], [cx, cy + ry], [Gs(mix(bg, T.orange, 0.3)), Gs(mix(bg, T.yellow, 0.45)), Gs(bg)], { seed: id, flat: true });
             else area(g, face, Ls(mul(bg, 0.8), 0), { seed: id, flat: sc < 30 });
             for (let b = 1; b < 7; b++) { const v = b / 7, hw = Math.sqrt(1 - (2 * v - 1) ** 2); rule(g, [cx - rx * hw, cy - ry + 2 * ry * v], [cx + rx * hw, cy - ry + 2 * ry * v], Ls(T.deep, 0), clamp(sc * 0.006, 0.4, 1.2), { alpha: on ? 0.25 : 0.4 }); }
             for (const v of [0, 1]) poly(g, [[cx - rx * 0.5, cy - ry + 2 * ry * v - ry * 0.07], [cx + rx * 0.5, cy - ry + 2 * ry * v - ry * 0.07], [cx + rx * 0.5, cy - ry + 2 * ry * v + ry * 0.07], [cx - rx * 0.5, cy - ry + 2 * ry * v + ry * 0.07]], Ls(T.deep, -0.2));
         } else if (on) {
             // a lightbox: milky plastic with its tubes showing as brighter bands
-            grade(g, face, q(0, 0.5), q(1, 0.5), [S.glowing(bg, zs), S.glowing(mix(bg, T.white, 0.35), zs), S.glowing(bg, zs), S.glowing(mix(bg, T.white, 0.3), zs), S.glowing(bg, zs)], { seed: id, flat: sc < 40, streak: 0.4 });
+            grade(g, face, q(0, 0.5), q(1, 0.5), [Gs(bg), Gs(mix(bg, T.white, 0.35)), Gs(bg), Gs(mix(bg, T.white, 0.3)), Gs(bg)], { seed: id, flat: sc < 40, streak: 0.4 });
         } else {
             area(g, face, Ls(mix(bg, T.shutter, s.shut ? 0.55 : 0.35), 0.1), { seed: id, flat: sc < 30, drift: 0.02, streak: 0.5 });
             if (sc > 30) { const r = P.rng(id); for (let b = 0; b < 4; b++) { const u = 0.1 + 0.8 * r(); rule(g, q(u, 1), q(u, 1 - 0.1 - 0.25 * r()), Ls(T.tar, -0.3), clamp(sc * 0.02, 0.7, 3), { alpha: 0.2, dry: 0.5 }); } }   // what rain has run down it
         }
         // its lettering, down the face
         const ch = Math.min(0.9 / n, 0.84 * (sg.w / sg.h)), cw = Math.min(0.84, ch * (sg.h / sg.w)), top = 0.5 + (n * ch) / 2;
-        if (sc > 7) chars.forEach((chr, i) => P.letter(g, chr, cellOn(q, 0.5 - cw / 2, top - i * ch, cw, ch * 0.92), { col: on ? S.glowing(fg, zs) : Ls(mix(fg, T.shutter, s.shut ? 0.45 : 0.2), 0), w: clamp(sg.w * cw * sc * 0.12, 0.9, 9), seed: id + i }));
+        if (sc > 7) chars.forEach((chr, i) => P.letter(g, chr, cellOn(q, 0.5 - cw / 2, top - i * ch, cw, ch * 0.92), { col: on ? Gs(fg) : Ls(mix(fg, T.shutter, s.shut ? 0.45 : 0.2), 0), w: clamp(sg.w * cw * sc * 0.12, 0.9, 9), seed: id + i }));
         if (sg.shape === 'box') { const fr = Ls(T.frame, on ? 0.6 : 0.2), w = clamp(sc * 0.014, 0.6, 2.4); for (const [a, b] of [[q(0, 0), q(1, 0)], [q(1, 0), q(1, 1)], [q(1, 1), q(0, 1)], [q(0, 1), q(0, 0)]]) rule(g, a, b, fr, w, { alpha: 0.9 }); }
-        if (!s.shut) S.unit({ id, kind: sg.shape, z: zs, polys: sg.shape === 'box' ? [face, edge] : [face], c: centre(face), r: Math.max(sg.w, sg.h * 0.5) * sc * 0.6, col: css(sg.shape === 'lantern' ? T.orange : bg), shop: s.id });
+        if (!s.shut) S.unit({ id, kind: sg.shape, z: zs, x: xm, p: [xm, ym, zs], polys: sg.shape === 'box' ? [face, edge] : [face], c: centre(face), r: Math.max(sg.w, sg.h * 0.5) * sc * 0.6, col: css(sg.shape === 'lantern' ? T.orange : bg), shop: s.id });
     }
 
     // ------------------------------------------------------------------ small things of the plan
@@ -1112,12 +1227,30 @@ const Avenue = (() => {
         const lean = o.lean ?? 0, t = o.turn ?? 0, sd = p[0] < E.eye[0] ? 1 : -1, wx = Math.cos(t), wz = sd * Math.sin(t), nx = sd * Math.sin(t), nz = -Math.cos(t);
         const q = (u, v) => E.pt([p[0] + w * (u - 0.5) * wx - lean * v * nx, p[1] + h * v, p[2] + w * (u - 0.5) * wz - lean * v * nz]), pm = [p[0], p[1] + h / 2, p[2]];
         if (o.stick) E.line([p[0], p[1] - o.stick, p[2]], p, E.L(T.woodDark, pm, -0.1), E.wd(pm, 0.022, 0.7, 4), { dry: 0 });
+        // (seen from behind, its back: plain board, the tape that holds the stick)
+        if ((E.eye[0] - pm[0]) * nx + (E.eye[2] - pm[2]) * nz < 0) {
+            const pts = rect(q, 0, 1, 0, 1), sc = E.sc(pm);
+            poly(E.g, pts, E.L(mix(o.col ?? T.paper, T.card, 0.7), pm, 0.1));
+            if (o.rim) for (let i = 0; i < 4; i++) rule(E.g, pts[i], pts[(i + 1) % 4], E.L(o.rim, pm, -0.1), clamp(sc * 0.012, 0.5, 2.2), { dry: 0 });
+            if (o.stick) poly(E.g, rect(q, 0.42, 0.58, 0, 0.3), E.L(T.paper, pm, 0.2), 0.7);
+            return;
+        }
         sheet(E, q, pm, h / w, lines, o);
     }
     // a board standing on the paving on its own two legs, facing whoever comes
     function aBoard(E, p, w, h, lines, o = {}) {
         const pm = [p[0], h / 2, p[2]], sd = p[0] < E.eye[0] ? 1 : -1, xe = p[0] + (sd * w) / 2;
         E.fill([[p[0] - w / 2, 0.003, p[2] - 0.05], [p[0] + w / 2, 0.003, p[2] - 0.05], [p[0] + w / 2, 0.003, p[2] + 0.5], [p[0] - w / 2, 0.003, p[2] + 0.5]], E.L(T.deep, pm, -0.6), 0.2);
+        // seen from further along the avenue, its other leaf, lettered the same
+        if ((E.eye[1] - h / 2) * 0.22 - (E.eye[2] - p[2] - 0.11) * h < 0) {
+            E.fill([[p[0] - w / 2, 0, p[2]], [p[0] + w / 2, 0, p[2]], [p[0] + w / 2, h, p[2] + 0.22], [p[0] - w / 2, h, p[2] + 0.22]], E.L(o.frame ?? T.wood, pm, -0.5));
+            E.fill([[xe, 0, p[2] + 0.44], [xe, h, p[2] + 0.22], [xe, 0, p[2]]], E.L(o.frame ?? T.wood, pm, -0.4));
+            const qb = E.lr((u, v) => E.pt([p[0] + w * (u - 0.5), h * v, p[2] + 0.44 - 0.22 * v]));
+            poly(E.g, rect(qb, 0, 1, 0, 1), E.L(o.frame ?? T.wood, pm, 0.1));
+            sheet(E, (u, v) => qb(0.06 + 0.88 * u, 0.1 + 0.86 * v), pm, (h * 0.86) / (w * 0.88), lines, o);
+            if (o.pic) o.pic((u, v) => qb(0.06 + 0.88 * u, 0.1 + 0.86 * v), pm);
+            return;
+        }
         E.fill([[xe, 0, p[2] + 0.44], [xe, h, p[2] + 0.22], [xe, 0, p[2]]], E.L(o.frame ?? T.wood, pm, -0.4));          // between its two leaves
         E.fill([[p[0] - w / 2, 0, p[2] + 0.44], [p[0] + w / 2, 0, p[2] + 0.44], [p[0] + w / 2, h, p[2] + 0.22], [p[0] - w / 2, h, p[2] + 0.22]], E.L(o.frame ?? T.wood, pm, -0.5));
         const q = (u, v) => E.pt([p[0] + w * (u - 0.5), h * v, p[2] + 0.22 * v]);
@@ -1182,6 +1315,15 @@ const Avenue = (() => {
                 for (const w of [0.12, -0.12]) E.fill([X(0.97, 0.74, w), X(1.2, 0.74, w), X(1.2, 1.1, w), X(0.97, 1.07, w)], E.L(o.load, pm, w > 0 ? -0.3 : 0.1));
                 E.fill([X(0.97, 0.74, -0.12), X(0.97, 0.74, 0.12), X(0.97, 1.07, 0.12), X(0.97, 1.07, -0.12)], E.L(o.load, pm, 0.4));
                 path([X(0.97, 1.07, -0.12), X(0.97, 1.07, 0.12)], lw * 0.4, E.L(mix(o.load, T.deep, 0.4), pm, -0.2));
+                // (met nose first, the bag's other face: its folds, the top rolled over, the shop's mark)
+                if ((E.eye[0] - X(1.2, 0)[0]) * D[0] + (E.eye[2] - X(1.2, 0)[2]) * D[2] > 0) {
+                    const fq = E.lr((u, v) => E.pt(X(1.2, lerp(0.74, 1.1, v), lerp(-0.12, 0.12, u))));
+                    poly(g, rect(fq, 0, 1, 0, 1), E.L(o.load, pm, 0.25));
+                    poly(g, rect(fq, 0, 1, 0.88, 1), E.L(mix(o.load, T.paper, 0.3), pm, 0.45));
+                    for (const u of [0.18, 0.82]) rule(g, fq(u, 0.04), fq(u, 0.86), E.L(mix(o.load, T.deep, 0.35), pm, -0.2), lw * 0.3, { alpha: 0.6 });
+                    poly(g, rect(fq, 0.32, 0.68, 0.32, 0.6), E.L(T.green, pm, 0.1), 0.75);
+                    rule(g, fq(0, 0.88), fq(1, 0.88), E.L(mix(o.load, T.deep, 0.4), pm, -0.3), lw * 0.4, { dry: 0 });
+                }
                 path([X(1.06, 1.0, 0.04), X(1.03, 1.26, 0.06)], lw * 1.3, E.L(T.white, pm, 0.3)); path([X(1.03, 1.26, 0.06), X(0.99, 1.46, 0.1)], lw * 1.3, E.L(T.leaf, pm, 0.2));
             }
             for (const w of [-0.17, 0.17]) {
@@ -1277,11 +1419,11 @@ const Avenue = (() => {
     function lantern(E, p, rx, ry, str, o = {}) {
         const { g, S } = E, [x, y] = E.pt(p), sc = E.sc(p), RX = rx * sc, RY = ry * sc, on = o.on, col = o.col ?? T.lantern, face = P.oval(x, y, RX, RY, 16);
         E.line([p[0], p[1] + ry, p[2]], [p[0], p[1] + ry + (o.cord ?? 0.2), p[2]], E.L(T.ink, p, 0), clamp(sc * 0.01, 0.5, 1.5), { dry: 0 });
-        if (on) { P.glow(g, x, y, RX * 2.6, RY * 2.2, T.orange, 0.4, 'screen'); grade(g, face, [x, y - RY], [x, y + RY], [S.glowing(mix(col, T.orange, 0.3), p[2]), S.glowing(mix(col, T.yellow, 0.5), p[2]), S.glowing(col, p[2])], { seed: 'lan' + p[2], flat: true }); }
+        if (on) { P.glow(g, x, y, RX * 2.6, RY * 2.2, T.orange, 0.4, 'screen'); grade(g, face, [x, y - RY], [x, y + RY], [S.glowing(mix(col, T.orange, 0.3), p[2], p[0], p[1]), S.glowing(mix(col, T.yellow, 0.5), p[2], p[0], p[1]), S.glowing(col, p[2], p[0], p[1])], { seed: 'lan' + p[2], flat: true }); }
         else poly(g, face, E.L(mul(col, 0.82), p, 0));
         if (RY > 5) for (let b = 1; b < 6; b++) { const v = b / 6, hw = Math.sqrt(1 - (2 * v - 1) ** 2); rule(g, [x - RX * hw, y - RY + 2 * RY * v], [x + RX * hw, y - RY + 2 * RY * v], E.L(T.deep, p, 0), clamp(sc * 0.006, 0.4, 1.1), { alpha: on ? 0.22 : 0.4 }); }
         for (const v of [-1, 1]) poly(g, [[x - RX * 0.5, y + v * RY - RY * 0.09], [x + RX * 0.5, y + v * RY - RY * 0.09], [x + RX * 0.5, y + v * RY + RY * 0.09], [x - RX * 0.5, y + v * RY + RY * 0.09]], E.L(T.deep, p, -0.2));
-        if (str && RX > 4) { const n = [...str].length, q = (u, v) => [x - RX + 2 * RX * u, y + RY - 2 * RY * v], ch = Math.min(0.8 / (n * 1.08), 0.5); E.text(q, str, { u: 0.5 - 0.3, v: 0.5 + (n * ch * 1.08) / 2, cw: 0.6, ch, down: true, col: on ? S.glowing(T.navy, p[2]) : E.L(T.white, p, 0.2), bold: 0.14, min: 2 }); }
+        if (str && RX > 4) { const n = [...str].length, q = (u, v) => [x - RX + 2 * RX * u, y + RY - 2 * RY * v], ch = Math.min(0.8 / (n * 1.08), 0.5); E.text(q, str, { u: 0.5 - 0.3, v: 0.5 + (n * ch * 1.08) / 2, cw: 0.6, ch, down: true, col: on ? S.glowing(T.navy, p[2], p[0], p[1]) : E.L(T.white, p, 0.2), bold: 0.14, min: 2 }); }
         return face;
     }
     // a bare bulb under an enamel shade on its cord: → the outline of what lights
@@ -1290,10 +1432,10 @@ const Avenue = (() => {
         E.line(p, [p[0], p[1] + (o.cord ?? 0.4), p[2]], E.L(T.ink, p, 0), clamp(sc * 0.008, 0.5, 1.4), { dry: 0 });
         if (on) P.glow(g, x, y + R, R * 7, R * 7, T.lamp, 0.6, 'screen');
         const glass = P.oval(x, y + R * 0.9, R * 0.95, R * 1.15, 10);
-        poly(g, glass, on ? S.glowing(T.globeOn, p[2]) : E.L(T.globe, p, 0.3));
+        poly(g, glass, on ? S.glowing(T.globeOn, p[2], p[0], p[1]) : E.L(T.globe, p, 0.3));
         const shade = [[x - R * 0.5, y - R * 1.2], [x + R * 0.5, y - R * 1.2], [x + R * 2.4, y + R * 0.3], [x - R * 2.4, y + R * 0.3]];
         poly(g, shade, E.L(o.col ?? T.green, p, on ? 0.2 : -0.1));
-        poly(g, [[x - R * 2.4, y + R * 0.3], [x + R * 2.4, y + R * 0.3], [x + R * 2.1, y + R * 0.62], [x - R * 2.1, y + R * 0.62]], on ? S.glowing(T.white, p[2]) : E.L(T.white, p, -0.3));
+        poly(g, [[x - R * 2.4, y + R * 0.3], [x + R * 2.4, y + R * 0.3], [x + R * 2.1, y + R * 0.62], [x - R * 2.1, y + R * 0.62]], on ? S.glowing(T.white, p[2], p[0], p[1]) : E.L(T.white, p, -0.3));
         poly(g, [[x - R * 0.3, y - R * 1.7], [x + R * 0.3, y - R * 1.7], [x + R * 0.5, y - R * 1.2], [x - R * 0.5, y - R * 1.2]], E.L(T.brass, p, 0));
         return [glass, [[x - R * 2.4, y + R * 0.2], [x + R * 2.4, y + R * 0.2], [x + R * 2.1, y + R * 0.7], [x - R * 2.1, y + R * 0.7]]];
     }
@@ -1386,7 +1528,7 @@ const Avenue = (() => {
     // tubes, far(R, E): what is on the side wall at its far end, in(R, E): what stands inside),
     // out(E, s): what stands before it, each thing put at its own depth; upper: the windows
     // above; old: a name once painted on the wall; ac, vent: where (false: none).
-    const inLit = (S) => (c2, p, k) => S.inside(c2, p[2], k);
+    const inLit = (S) => (c2, p, k) => S.inside(c2, p[2], k, p[0], p[1]);
     const tiles = (E, q, lit, n = 9) => { for (let k = 1; k < n; k++) rule(E.g, q(0, k / n), q(1, k / n), lit(T.glass, -0.1), 0.8, { alpha: 0.4 }); };
     const strip = (E, q, pm, str, lit, col = 'red') => { poly(E.g, rect(q, 0, 1, 0, 1), lit(T.paper, pm, 0.4)); const n = [...str].length; E.text(q, str, { u: 0.14, v: 0.96, cw: 0.72, ch: 0.92 / (n * 1.08), down: true, col: lit(T[col], pm, -0.25), bold: 0.17, min: 2 }); };
     const DRESS = {};
@@ -1398,6 +1540,12 @@ const Avenue = (() => {
             const lit = (c2, p, k) => R.I(c2, k);
             ['リンゴ', 'ミカン', 'ハクサイ'].forEach((str, i) => strip(E, R.sub(0.1 + i * 0.3, 0.3 + i * 0.3, 1.86, 2.58), R.A(R.af, 2.2, -0.5), str, lit));
         },
+        // (looking across: the back wall, boxes of the day's stock on the shelves and the names hung over them)
+        back(R, E) {
+            shelves(E, R.bq, { u0: 0.02, u1: 0.98, v0: 0.04, v1: 0.64, n: 3, kind: 'box', cols: [T.card, T.card, T.cream, T.orange, T.green, T.red], lit: R.I, seed: 'grocer/back', pitch: 11, max: 40 });
+            const lit = (c2, p, k) => R.I(c2, k);
+            ['リンゴ', 'ミカン', 'ハクサイ', 'ダイコン', 'ネギ', 'イモ'].forEach((str, i) => strip(E, (u, v) => R.bq(lerp(0.06 + i * 0.155, 0.12 + i * 0.155, u), lerp(0.68, 0.95, v)), R.A(R.af / 2, 2.2, -R.dep), str, lit));
+        },
         out(E, s) {
             const F = frameOf(E, s), A = F.A, { g, S } = E;
             E.put(s.z1 - 0.001, () => awning(E, F, 0.2, F.len - 0.1, 2.68, 2.36, 1.15, [T.green, T.white]));
@@ -1408,7 +1556,25 @@ const Avenue = (() => {
                 [['pile'], ['ball', 0.046, [mix(T.card, T.yellow, 0.3)]], ['long', T.orange, T.leaf, 8, 0.04], ['long', T.leaf, T.leafDark, 8, 0.04]],                                                     // mandarins by the heap, potatoes, carrots, cucumbers
             ];
             E.put(s.z0 + a0, () => {
-                for (let k = 3; k >= 0; k--) tiers.forEach(([d0, d1, top], ti) => {
+                // at its near end, the board with the day's bargain: it stands on the paving and leans back
+                // against the end of the crates (its foot on the ground, the shade under it and in the wedge
+                // behind it say so), in the plane of the stall's end
+                const bx = A(a0, 0, 0.94)[0], bz = s.z0 + a0 - 0.15, bw = 0.62, bh = 0.44, bl = 0.13, xr = bx + bw / 2, xl = bx - bw / 2, pb = [bx, 0, bz];
+                const board = () => {
+                    E.fill([[xl - 0.03, 0.003, bz - 0.07], [xr + 0.05, 0.003, bz - 0.07], [xr + 0.05, 0.003, bz + bl + 0.02], [xl - 0.03, 0.003, bz + bl + 0.02]], E.L(T.deep, pb, -0.6), 0.3);
+                    E.fill([[xr, 0, bz], [xr, 0, bz + bl + 0.02], [xr, bh, bz + bl]], E.L(T.deep, pb, -0.7), 0.8);
+                    card(E, pb, bw, bh, [['ミカン', 0.4, 'red'], ['一山 300円', 0.3, 'navy']], { col: T.yellow, rim: T.red, lean: bl });
+                    E.line([xl, 0, bz], [xr, 0, bz], E.L(T.deep, pb, -0.8), E.wd(pb, 0.016, 0.7, 4), { dry: 0 });
+                };
+                // (from further along the avenue the board is behind the stall: it goes first)
+                const behind = E.eye[2] > bz + bl;
+                if (behind) board();
+                // the crates the farthest first: looking down the avenue, step by step from the far end,
+                // each step from the wall out; looking across, as the camera has them
+                const cells = [];
+                for (let k = 3; k >= 0; k--) tiers.forEach((t, ti) => cells.push([k, ti]));
+                for (const [k, ti] of E.far(cells, ([k, ti]) => A(a0 + k * W0 + 0.26, tiers[ti][2] / 2, (tiers[ti][0] + tiers[ti][1]) / 2))) {
+                    const [d0, d1, top] = tiers[ti];
                     const b0 = a0 + k * W0, b1 = b0 + 0.52, gd = goods[ti][k], P0 = A(b0, 0, d0), P1 = A(b1, top, d1), x0 = Math.min(P0[0], P1[0]) + 0.03, x1 = Math.max(P0[0], P1[0]) - 0.03, z0 = P0[2] + 0.03, z1 = P1[2] - 0.03;
                     const base = top - 0.22, ns = Math.max(1, Math.round(base / 0.3));
                     for (let j = 0; j < ns; j++) { const m = (k + j + ti) % 3; crate(E, A(b0 + 0.01 * ((j + k) % 2), (base * j) / ns, d0), A(b1, (base * (j + 1)) / ns - 0.012, d1), ti === 2 ? [T.crate, T.plastic, T.red][m] : [T.wood, T.card, T.woodDark][m], ti === 2 ? 'plastic' : m === 1 ? 'card' : 'wood', { mark: [T.green, T.orange, T.blue][(k + j) % 3] }); }
@@ -1434,16 +1600,9 @@ const Avenue = (() => {
                     }
                     crate(E, A(b0, top - 0.22, d0), A(b1, top, d1), ti === 1 ? T.card : T.wood, ti === 1 ? 'card' : 'wood', { mark: ti === 1 ? [T.green, T.red, T.orange, T.blue][k] : null, walls: true });   // the near walls, over the goods' feet
                     if (ti === 2) sheet(E, F.wq(b0 + 0.1, b0 + 0.42, top - 0.2, top - 0.03, d1 + 0.004), A(b0, top, d1), 0.5, [[price, 0.7, 'red']], {});   // the front crates carry a tag
-                });
-                // at its near end, the board with the day's bargain: it stands on the paving and leans back
-                // against the end of the crates (its foot on the ground, the shade under it and in the wedge
-                // behind it say so), in the plane of the stall's end
-                const bx = A(a0, 0, 0.94)[0], bz = s.z0 + a0 - 0.15, bw = 0.62, bh = 0.44, bl = 0.13, xr = bx + bw / 2, xl = bx - bw / 2, pb = [bx, 0, bz];
-                E.fill([[xl - 0.03, 0.003, bz - 0.07], [xr + 0.05, 0.003, bz - 0.07], [xr + 0.05, 0.003, bz + bl + 0.02], [xl - 0.03, 0.003, bz + bl + 0.02]], E.L(T.deep, pb, -0.6), 0.3);
-                E.fill([[xr, 0, bz], [xr, 0, bz + bl + 0.02], [xr, bh, bz + bl]], E.L(T.deep, pb, -0.7), 0.8);
-                card(E, pb, bw, bh, [['ミカン', 0.4, 'red'], ['一山 300円', 0.3, 'navy']], { col: T.yellow, rim: T.red, lean: bl });
-                E.line([xl, 0, bz], [xr, 0, bz], E.L(T.deep, pb, -0.8), E.wd(pb, 0.016, 0.7, 4), { dry: 0 });
-            });
+                }
+                if (!behind) board();
+            }, 0, [[Math.min(A(0, 0, 0.05)[0], A(0, 0, 1.45)[0]), 0, s.z0 + a0 - 0.4], [Math.max(A(0, 0, 0.05)[0], A(0, 0, 1.45)[0]), 1.6, s.z0 + a0 + 2.3]]);
             // bananas on their hooks, the scale with its pan, three bulbs under enamel shades
             for (const [a, d] of [[2.75, 1.02], [3.3, 1.02]]) E.put(s.z0 + a, () => {
                 const p = A(a, 2.3, d), [x, y] = E.pt(p), sc = E.sc(p);
@@ -1478,6 +1637,11 @@ const Avenue = (() => {
             shelves(E, R.sub(0.04, 3.3, 0.12, 2.3), { u0: 0, u1: 1, v0: 0, v1: 1, n: 6, kind: 'spine', lit: R.I, seed: 'books', pitch: 4.2, max: 90, board: T.woodDark });
             sheet(E, R.sub(0.15, 1.5, 2.36, 2.64), R.A(R.af, 2.5, -0.8), 0.2, [['ブンコ マンガ', 0.8, 'navy']], { lit: (c2, p, k) => R.I(c2, k) });
         },
+        // (looking across: the back wall, spines to the ceiling and the board over them)
+        back(R, E) {
+            shelves(E, R.bq, { u0: 0.01, u1: 0.99, v0: 0.03, v1: 0.85, n: 7, kind: 'spine', lit: R.I, seed: 'books/back', pitch: 3.4, max: 160, board: T.woodDark });
+            sheet(E, (u, v) => R.bq(lerp(0.32, 0.68, u), lerp(0.875, 0.97, v)), R.A(R.af / 2, 2.55, -R.dep), 0.18, [['シンカン ザッシ', 0.8, 'navy']], { lit: (c2, p, k) => R.I(c2, k) });
+        },
         in(R, E) {
             const lit = inLit(E.S);
             R.F.box(1.7, 3.5, -1.9, -1.0, 0, 1.3, T.woodDark, { lit, on: (name, q, pts, aisle) => { if (aisle || name === 'front') shelves(E, q, { u0: 0.04, u1: 0.96, v0: 0.06, v1: 0.98, n: 4, kind: 'spine', lit: R.I, seed: 'isl' + name, pitch: 4 }); } });
@@ -1491,6 +1655,24 @@ const Avenue = (() => {
                 const p = A(1.0, 0, 0.64), sc = E.sc(p);
                 E.cyl(p, 0.2, 0.2, 0.05, T.tin, {});
                 E.line([p[0], 0.05, p[2]], [p[0], 1.8, p[2]], E.L(T.tin, p, 0.2), clamp(sc * 0.03, 0.8, 4), { dry: 0 });
+                if (!E.c.along) {
+                    // looking across, the faces of the rack that look at the camera (it has four), the farther first
+                    const faces = [[0, -1], [0, 1], [-s.side, 0]].map(([nx, nz]) => ({ n: [nx, 0, nz], t: [-nz, 0, nx] })).filter(({ n }) => (E.eye[0] - p[0]) * n[0] + (E.eye[2] - p[2]) * n[2] > 0);
+                    for (const { n, t: t0 } of E.far(faces, ({ n }) => [p[0] + n[0] * 0.12, 1, p[2] + n[2] * 0.12])) {
+                        const t = E.pt([p[0] + t0[0], 1, p[2] + t0[2]])[0] > E.pt([p[0] - t0[0], 1, p[2] - t0[2]])[0] ? t0 : [-t0[0], 0, -t0[2]];
+                        // (U across the face, v up a pocket: each pocket leans back as the paperbacks in it do)
+                        const X = (U, y, v = 0) => [p[0] + n[0] * (0.12 - 0.05 * v) + t[0] * (U - 0.21), y + 0.22 * v, p[2] + n[2] * (0.12 - 0.05 * v) + t[2] * (U - 0.21)];
+                        for (let row = 0; row < 5; row++) for (const col of [0, 1]) {
+                            const y = 0.5 + row * 0.25, q = (u, v) => E.pt(X(col * 0.215 + 0.195 * u, y, v)), pm = X(col * 0.215, y), cv = STOCK[(row * 3 + col * 5 + 1 + (n[0] ? 4 : n[2] > 0 ? 2 : 0)) % STOCK.length];
+                            poly(g, rect(q, 0, 1, 0, 1), E.L(cv, pm, 0.2));
+                            poly(g, rect(q, 0.1, 0.9, 0.62, 0.9), E.L(T.paper, pm, 0.3), 0.85);
+                            if (sc > 60) { rule(g, q(0.2, 0.76), q(0.8, 0.76), E.L(T.navy, pm, 0), clamp(sc * 0.012, 0.6, 2), { dry: 0.2 }); P.dab(g, ...q(0.5, 0.33), sc * 0.07, sc * 0.08, 0, E.L(STOCK[(row + col * 2 + 4) % STOCK.length], pm, 0.3)); }
+                            poly(g, rect(q, -0.03, 1.03, -0.04, 0.12), E.L(T.tin, pm, 0.1), 0.85);
+                        }
+                    }
+                    E.cyl([p[0], 1.78, p[2]], 0.05, 0.05, 0.06, T.red, {});
+                    return;
+                }
                 for (let row = 0; row < 5; row++) for (const col of [0, 1]) {
                     const y = 0.5 + row * 0.25, x = p[0] - 0.21 + col * 0.215, q = (u, v) => E.pt([x + 0.195 * u, y + 0.22 * v, p[2] - 0.12 + 0.05 * v]), pm = [x, y, p[2]], cv = STOCK[(row * 3 + col * 5 + 1) % STOCK.length];
                     poly(g, rect(q, 0, 1, 0, 1), E.L(cv, pm, 0.2));
@@ -1503,6 +1685,10 @@ const Avenue = (() => {
             // the rack along the front, in four steps, a cover to each pocket
             E.put(s.z0 + 1.55, () => {
                 const b0 = 1.55, b1 = 3.25, n = 8, wd = (b1 - b0) / n;
+                // its ends: the one whose outside the camera sees goes over the pockets, the other under them
+                const end = (b) => E.fill(F.cross(0.03, 0.56, 0, 0.32, b).concat([A(b, 1.45, 0.14), A(b, 1.45, 0.03)]).filter((_, i) => i !== 3), E.L(T.woodDark, A(b, 0.7, 0.3), -0.1));
+                const out0 = E.eye[2] < s.z0 + b0, out1 = E.eye[2] > s.z0 + b1;
+                if (!E.c.along) { if (!out0) end(b0); if (!out1) end(b1); }
                 F.box(b0, b1, 0.03, 0.56, 0, 0.3, T.woodDark, {});
                 for (let tier = 3; tier >= 0; tier--) {
                     const d = 0.52 - tier * 0.13, y = 0.3 + tier * 0.29;
@@ -1514,7 +1700,8 @@ const Avenue = (() => {
                         if (sc > 70) { const c0 = q(0.5, 0.36); P.dab(g, c0[0], c0[1], sc * 0.05, sc * 0.1, 0, E.L(STOCK[(j + tier * 2 + 3) % STOCK.length], pm, 0.3)); }
                     }
                 }
-                E.fill(F.cross(0.03, 0.56, 0, 0.32, b0).concat([A(b0, 1.45, 0.14), A(b0, 1.45, 0.03)]).filter((_, i) => i !== 3), E.L(T.woodDark, A(b0, 0.7, 0.3), -0.1));
+                if (out0) end(b0);
+                if (out1 && !E.c.along) end(b1);
             });
             // the wagon of old books, spines up, and its card
             E.put(s.z0 + 2.75, () => {
@@ -1542,10 +1729,25 @@ const Avenue = (() => {
             poly(E.g, rect(R.sub(0, 3.3, 0, 0.95), 0, 1, 0, 1), R.I(T.woodDark, -0.1));
             shelves(E, R.sub(0.3, 2.6, 1.25, 2.05), { u0: 0, u1: 1, v0: 0, v1: 1, n: 2, kind: 'bottle', cols: [T.white, T.brass, T.cream, T.glass], lit: R.I, seed: 'cafe', pitch: 5 });
         },
+        // (looking across: the back wall, the counter with its brass rail, the bottles and cups behind it, the menu board)
+        back(R, E) {
+            const { g } = E, q = R.bq, w = clamp(R.sc * 0.015, 0.6, 2.4);
+            shelves(E, (u, v) => q(lerp(0.34, 0.96, u), lerp(0.47, 0.82, v)), { u0: 0, u1: 1, v0: 0, v1: 1, n: 2, kind: 'bottle', cols: [T.white, T.brass, T.cream, T.glass, T.green], lit: R.I, seed: 'cafe/back', pitch: 6, board: T.woodDark });
+            const mq = (u, v) => q(lerp(0.05, 0.27, u), lerp(0.5, 0.84, v));
+            poly(g, rect(mq, 0, 1, 0, 1), R.I(T.woodDark, -0.1));
+            poly(g, rect(mq, 0.07, 0.93, 0.06, 0.94), R.I(mix(T.navy, T.leafDark, 0.4), -0.3));
+            E.text(mq, 'メニュー', { u: 0.2, v: 0.88, cw: 0.15, ch: 0.16, col: R.I(T.white, 0.2), bold: 0.12, min: 2 });
+            for (let k = 0; k < 4; k++) { rule(g, mq(0.16, 0.6 - k * 0.13), mq(0.6, 0.6 - k * 0.13), R.I(T.white, 0), w * 0.7, { alpha: 0.7, dry: 0.4 }); rule(g, mq(0.7, 0.6 - k * 0.13), mq(0.84, 0.6 - k * 0.13), R.I(T.yellow, 0), w * 0.7, { alpha: 0.7, dry: 0.4 }); }
+            poly(g, rect(q, 0, 1, 0, 0.37), R.I(T.woodDark, -0.15));
+            for (let k = 1; k < 9; k++) rule(g, q(k / 9, 0.02), q(k / 9, 0.35), R.I(T.woodDark, -0.45), w * 0.6, { alpha: 0.5 });
+            poly(g, rect(q, 0, 1, 0.35, 0.39), R.I(T.wood, 0.3));
+            rule(g, q(0, 0.3), q(1, 0.3), R.I(T.brass, 0.4), w * 1.4, { dry: 0 });
+            for (const u of [0.42, 0.47, 0.71, 0.88]) { const a = q(u, 0.39), b = q(u + 0.025, 0.45); poly(g, [a, [b[0], a[1]], b, [a[0], b[1]]], R.I(T.white, 0.3)); }
+        },
         window(E, s, F, W) {
-            const { g, S } = E, q = F.wq(W.win[0], W.win[1], W.sill, lerp(W.sill, W.head, 0.5)), lace = S.glowing(mix(T.white, T.inside, 0.3), W.pm[2]);
+            const { g, S } = E, q = F.wq(W.win[0], W.win[1], W.sill, lerp(W.sill, W.head, 0.5)), lace = S.glowing(mix(T.white, T.inside, 0.3), W.pm[2], W.pm[0], W.pm[1]);
             poly(g, rect(q, 0, 1, 0, 1), lace, 0.84);
-            if (W.sc > 40) for (let u = 0.04; u < 1; u += 0.08) { rule(g, q(u, 0), q(u, 1), S.glowing(mix(T.insideDeep, T.white, 0.4), W.pm[2]), clamp(W.sc * 0.008, 0.4, 1.4), { alpha: 0.5 }); const p = q(u + 0.04, 0); P.dab(g, p[0], p[1], W.sc * 0.05, W.sc * 0.05, 0, lace); }
+            if (W.sc > 40) for (let u = 0.04; u < 1; u += 0.08) { rule(g, q(u, 0), q(u, 1), S.glowing(mix(T.insideDeep, T.white, 0.4), W.pm[2], W.pm[0], W.pm[1]), clamp(W.sc * 0.008, 0.4, 1.4), { alpha: 0.5 }); const p = q(u + 0.04, 0); P.dab(g, p[0], p[1], W.sc * 0.05, W.sc * 0.05, 0, lace); }
             rule(g, q(0, 1), q(1, 1), E.L(T.brass, W.pm, 0.3), clamp(W.sc * 0.012, 0.6, 2), { dry: 0 });
             const lq = F.wq(W.win[0], W.win[1], lerp(W.sill, W.head, 0.6), W.head);
             for (const u of [0.3, 0.72]) { const p = lq(u, 0.3), r = W.sc * 0.11; rule(g, [p[0], p[1] - r * 0.5], lq(u, 1), T.ink, 0.7, { alpha: 0.6 }); poly(g, [[p[0] - r, p[1] + r * 0.5], [p[0] + r, p[1] + r * 0.5], [p[0] + r * 0.4, p[1] - r * 0.5], [p[0] - r * 0.4, p[1] - r * 0.5]], pc('#ffcf8a')); }
@@ -1563,7 +1765,7 @@ const Avenue = (() => {
                     F.box(b0 + 0.01, b1 - 0.01, d0 + 0.01, d1 - 0.01, y - 0.015, y, T.glass, { lit });
                     for (let j = 2; j >= 0; j--) for (const dd of [0.14, 0.33]) {
                         const p = A(b0 + 0.16 + j * 0.29, y, dd), [col, kind] = dish[(row * 2 + j + (dd > 0.2 ? 3 : 0)) % dish.length];
-                        poly(g, E.ring(p, [1, 0, 0], [0, 0, 1], 0.075, 10).map(E.pt), S.inside(T.white, p[2], 0.4));
+                        poly(g, E.ring(p, [1, 0, 0], [0, 0, 1], 0.075, 10).map(E.pt), S.inside(T.white, p[2], 0.4, p[0], p[1]));
                         if (kind === 'heap') E.ball([p[0], y + 0.03, p[2]], 0.05, col, { lit, squash: 0.7, shine: false });
                         else if (kind === 'tall') { E.cyl(p, 0.022, 0.04, 0.13, col, { lit, top: T.white }); E.ball([p[0], y + 0.15, p[2]], 0.03, T.white, { lit, shine: false }); }
                         else if (kind === 'cup') E.cyl(p, 0.03, 0.04, 0.06, T.white, { lit, top: T.woodDark });
@@ -1576,7 +1778,7 @@ const Avenue = (() => {
             });
             // the lightbox wheeled out on the paving: a cup, the word
             E.put(s.z0 + 0.72, () => {
-                const p0 = A(0.72, 0.12, 0.94), p1 = A(0.94, 1.1, 1.38), pm = A(0.72, 0.6, 1.16), sc = E.sc(pm), polys = [], glow = (c2) => (S.eve ? S.glowing(c2, pm[2]) : E.L(mix(c2, T.shutter, 0.3), pm, 0));
+                const p0 = A(0.72, 0.12, 0.94), p1 = A(0.94, 1.1, 1.38), pm = A(0.72, 0.6, 1.16), sc = E.sc(pm), polys = [], glow = (c2) => (S.eve ? S.glowing(c2, pm[2], pm[0], pm[1]) : E.L(mix(c2, T.shutter, 0.3), pm, 0));
                 E.fill([[p0[0] - 0.05, 0.003, p0[2] - 0.05], [p1[0] + 0.05, 0.003, p0[2] - 0.05], [p1[0] + 0.05, 0.003, p1[2] + 0.2], [p0[0] - 0.05, 0.003, p1[2] + 0.2]], E.L(T.deep, pm, -0.6), 0.2);
                 E.box([p0[0] + 0.03, 0, p0[2] + 0.02], [p1[0] - 0.03, 0.12, p1[2] - 0.02], T.steelDark, {});
                 E.box(p0, p1, T.woodDark, { on: (name, q, pts, aisle) => {
@@ -1585,7 +1787,7 @@ const Avenue = (() => {
                     polys.push(inner);
                     poly(g, inner, glow(T.cream));
                     if (aisle) { poly(g, rect(q, 0.07, 0.93, 0.4, 0.6), glow(T.orange), 0.8); return; }
-                    const ink = S.eve ? S.glowing(T.brick, pm[2]) : E.L(T.brick, pm, 0), [cx, cy] = q(0.5, 0.82), r = sc * 0.085;
+                    const ink = S.eve ? S.glowing(T.brick, pm[2], pm[0], pm[1]) : E.L(T.brick, pm, 0), [cx, cy] = q(0.5, 0.82), r = sc * 0.085;
                     poly(g, P.oval(cx, cy + r * 0.75, r * 1.5, r * 0.32, 12), ink);                                                       // the saucer
                     poly(g, [[cx - r, cy - r * 0.5], [cx + r, cy - r * 0.5], [cx + r * 0.7, cy + r * 0.7], [cx - r * 0.7, cy + r * 0.7]], ink);   // the cup
                     P.stroke(g, P.oval(cx + r * 1.1, cy, r * 0.45, r * 0.4, 8).concat([[cx + r * 1.55, cy]]), Math.max(0.8, r * 0.22), ink, { t0: 1, t1: 1 });
@@ -1662,7 +1864,7 @@ const Avenue = (() => {
             });
         },
     };
-    // the video rental: a glass door under a bell, our own posters in the window, the returns slot, the new releases' board
+    // the video rental: a glass door (its bell is on the door: sets/videoshop.js), our own posters in the window, the returns slot, the new releases' board
     const POSTERS = [
         (g, q, lit) => { poly(g, rect(q, 0, 1, 0, 1), lit(T.navy)); poly(g, P.oval(...q(0.6, 0.66), Math.abs(q(1, 0)[0] - q(0, 0)[0]) * 0.24, Math.abs(q(0, 1)[1] - q(0, 0)[1]) * 0.17, 12), lit(T.yellow)); poly(g, [q(0, 0.22), q(0.3, 0.4), q(0.55, 0.26), q(1, 0.38), q(1, 0.2), q(0, 0.2)], lit(T.violet)); poly(g, rect(q, 0, 1, 0, 0.2), lit(T.white)); rule(g, q(0.12, 0.1), q(0.88, 0.1), lit(T.navy), 1.2, { dry: 0.2 }); },
         (g, q, lit) => { poly(g, rect(q, 0, 1, 0, 1), lit(T.orange)); poly(g, rect(q, 0, 1, 0.55, 1), lit(T.yellow)); poly(g, [q(0.1, 0.2), q(0.25, 0.62), q(0.36, 0.5), q(0.5, 0.74), q(0.64, 0.5), q(0.75, 0.62), q(0.9, 0.2)], lit(T.deep)); poly(g, rect(q, 0, 1, 0, 0.2), lit(T.red)); rule(g, q(0.12, 0.1), q(0.88, 0.1), lit(T.white), 1.2, { dry: 0.2 }); },
@@ -1679,7 +1881,7 @@ const Avenue = (() => {
             R.F.box(1.8, 3.7, -2.1, -1.4, 0, 1.5, T.frame, { lit, on: (name, q, pts, aisle) => { if (aisle || name === 'front') shelves(E, q, { u0: 0.04, u1: 0.96, v0: 0.05, v1: 0.98, n: 5, kind: 'tape', lit: R.I, seed: 'vr' + name, pitch: 4.4 }); } });
         },
         window(E, s, F, W) {
-            const { g, S } = E, lit = (c2) => S.inside(c2, W.pm[2], -0.2);
+            const { g, S } = E, lit = (c2) => S.inside(c2, W.pm[2], -0.2, W.pm[0], W.pm[1]);
             [2.2, 2.95, 3.72].forEach((a, i) => { const q = F.wq(a, a + 0.58, 0.95, 1.82, -0.01); POSTERS[i](g, q, lit); for (const [u, v] of [[0.05, 0.97], [0.95, 0.97]]) { const p = q(u, v); P.dab(g, p[0], p[1], W.sc * 0.04, W.sc * 0.03, 0.4, lit(T.paper), { alpha: 0.8 }); } });
             // on the door: the sign that turns; on the pier: what a night costs
             strip(E, F.wq(0.74, 1.06, 1.05, 1.72, -0.005), W.pm, 'オープン', E.L);
@@ -1694,15 +1896,7 @@ const Avenue = (() => {
         },
         out(E, s) {
             const F = frameOf(E, s), A = F.A, { g } = E;
-            // the bell on its spring over the door
-            E.put(s.z0 + 0.9, () => {
-                const p = A(0.9, 2.56, 0.26), sc = E.sc(p), br = E.L(T.brass, p, 0.3), pts = [];
-                for (let k = 0; k <= 14; k++) { const u = k / 14; pts.push(E.pt(A(0.9 + 0.03 * Math.sin(u * 12), 2.66 - 0.04 * u + 0.03 * Math.cos(u * 12), 0.26 * u))); }
-                P.stroke(g, pts, clamp(sc * 0.012, 0.6, 2), E.L(T.steelDark, p, 0), { t0: 1, t1: 1 });
-                E.cyl([p[0], p[1] - 0.09, p[2]], 0.075, 0.035, 0.1, T.brass, { k: 0.2, under: T.woodDark });
-                const [x, y] = E.pt([p[0], p[1] + 0.01, p[2]]); P.dab(g, x, y, sc * 0.035, sc * 0.03, 0, br);
-                const c0 = E.pt([p[0], p[1] - 0.12, p[2]]); P.dab(g, c0[0], c0[1], sc * 0.03, sc * 0.03, 0, E.L(T.steelDark, p, -0.2));
-            });
+            // (the bell rides on the door itself: sets/videoshop.js draws it)
             // the new releases' board on the paving
             E.put(s.z0 + 2.9, () => aBoard(E, [A(0, 0, 1.3)[0], 0, s.z0 + 2.9], 0.54, 0.98, [['新発売', 0.22, 'red']], { col: T.white, frame: T.blue, v: 0.97, pic: (q, pm) => POSTERS[0](g, (u, v) => q(0.1 + 0.8 * u, 0.04 + 0.66 * v), (c2) => E.L(c2, pm, 0.2)) }));
             // a wagon of tapes for sale
@@ -1844,7 +2038,7 @@ const Avenue = (() => {
             // the pole: turning when the shop is open
             const p = F.A(1.5, 1.25, 0.2), [x, y] = E.pt(p), sc = E.sc(p), w = 0.085 * sc, h = 0.62 * sc, { g, S } = E, body = [[x - w, y], [x + w, y], [x + w, y - h], [x - w, y - h]];
             E.line(F.A(1.5, 1.4, 0), p, E.L(T.tin, p, 0), 1, { dry: 0 });
-            const stripes = (gg, t, on) => { poly(gg, body, on ? S.glowing(T.white, p[2]) : E.L(T.white, p, 0.1)); gg.save(); P.path(gg, body); gg.clip(); for (let k = -2; k < 8; k++) { const yy = y - ((k + (t * 0.8) % 1) * h) / 3; poly(gg, [[x - w, yy], [x + w, yy - h * 0.2], [x + w, yy - h * 0.2 - h / 7], [x - w, yy - h / 7]], k % 2 ? T.red : T.blue, on ? 1 : 0.6); } gg.restore(); };
+            const stripes = (gg, t, on) => { poly(gg, body, on ? S.glowing(T.white, p[2], p[0], p[1]) : E.L(T.white, p, 0.1)); gg.save(); P.path(gg, body); gg.clip(); for (let k = -2; k < 8; k++) { const yy = y - ((k + (t * 0.8) % 1) * h) / 3; poly(gg, [[x - w, yy], [x + w, yy - h * 0.2], [x + w, yy - h * 0.2 - h / 7], [x - w, yy - h / 7]], k % 2 ? T.red : T.blue, on ? 1 : 0.6); } gg.restore(); };
             stripes(g, 0, S.eve);
             for (const yy of [y + w * 0.5, y - h - w * 0.5]) poly(g, P.oval(x, yy, w * 1.25, w * 0.7, 10), E.L(T.tin, p, 0.3));
             S.unit({ id: s.id + '/pole', kind: 'pole', z: p[2], polys: [body], c: [x, y - h / 2], r: 0.3 * sc, col: css(T.white), shop: s.id });
@@ -1872,7 +2066,7 @@ const Avenue = (() => {
     // bicycle left by the column beyond it; the butcher's delivery scooter along his front.
     function furniture(E) {
         const { g, S } = E;
-        E.put(5.6, () => {
+        E.put([3.2, 1, 5.6], () => {
             const x0 = 2.9, x1 = 3.56, z0 = 5.6, z1 = 6.5, pm = [x0, 0.95, 6.05], sc = E.sc(pm), polys = [];
             const glow = (c2, k = 0) => (S.eve ? S.glowing(k < 0 ? mix(c2, T.deep, -k) : c2, 6) : E.L(mix(c2, T.shutter, 0.35), pm, -0.15 + k));
             E.fill([[x0 - 0.35, 0.003, z0], [x1, 0.003, z0], [x1, 0.003, z1 + 0.3], [x0 - 0.35, 0.003, z1 + 0.3]], E.L(T.deep, pm, -0.6), 0.2);
@@ -1922,16 +2116,176 @@ const Avenue = (() => {
                 for (let k = 0; k < 5; k++) rule(g, q(0.1 + k * 0.17, 0.012 + 0.02 * (k % 2)), q(0.2 + k * 0.17, 0.02), E.L(T.white, pm, 0.2), clamp(sc * 0.01, 0.5, 2), { alpha: 0.35, dry: 0.5 });
                 poly(g, [q(0.1, 0.2), q(0.3, 0.2), q(0.3, 0.232), q(0.14, 0.238), q(0.1, 0.225)], E.L(T.paper, pm, 0.2), 0.8);
             } });
-            S.unit({ id: 'vending', kind: 'machine', z: 6.05, polys, c: centre(polys[0]), r: 0.6 * sc, col: css(T.white), shop: null });
-        });
+            if (polys.length) S.unit({ id: 'vending', kind: 'machine', z: 6.05, x: 3.2, p: [2.9, 1.45, 6.05], polys, c: centre(polys[0]), r: 0.6 * sc, col: css(T.white), shop: null });
+        }, 0, [[2.5, 0, 5.5], [3.6, 1.9, 6.85]]);
         // left across the paving with its nose to the shop, so the avenue sees it from the side (seen
         // from behind, along its own length, its two wheels were one thin shape)
-        E.put(7.5, () => bicycle(E, [2.05, 0, 7.5], 0.22, T.blue, { load: T.card }));
-        E.put(17.6, () => scooter(E, [2.66, 0, 18.0], 0.873, { text: '肉', col: T.red }));
+        E.put([2.05, 1, 7.5], () => bicycle(E, [2.05, 0, 7.5], 0.22, T.blue, { load: T.card }), 0, [[1.0, 0, 6.6], [3.1, 1.4, 8.4]]);
+        E.put([2.66, 1, 17.6], () => scooter(E, [2.66, 0, 18.0], 0.873, { text: '肉', col: T.red }), 0, [[1.6, 0, 17.0], [3.7, 1.6, 19.0]]);
+    }
+
+    // ------------------------------------------------------------------ the mouth we came in by
+    // What a view across the avenue sees of the mouth at z = 0 (looking down the avenue it is
+    // behind the eye): the gate's two piers just inside it, tiled, the association's name lit down
+    // each, and the sign on the beam between them; and between the mouth and the first shop of
+    // each row, the side wall of the house on the corner. The left one carries the street's guide
+    // map, the month's poster and a plate against bicycles, with a post box at its foot.
+    function gates(E) {
+        const { g, S } = E, PIER = [0, 0.45], HP = 5.9;
+        for (const side of [-1, 1]) {
+            const s = { side, z0: -0.4, z1: side < 0 ? 2.0 : 2.5, id: 'gate' + side }, F = frameOf(E, s), A = F.A, len = s.z1 - s.z0, xf = side * HALF, wall = T.walls[side < 0 ? 2 : 6];
+            const zk = E.c.depth([xf, 0, s.z1]) >= E.c.depth([xf, 0, s.z0]) ? s.z1 : s.z0;
+            // the corner house's side wall: mortar over a wainscot of small brown tiles, a string
+            // course at the floor above, rain run down from it, the down pipe at the corner
+            E.put([xf, 0, zk], () => {
+                const q = F.wq(0, len, 0, EAVE), pm = A(len / 2, 1.5, 0), sc = E.sc(pm), r = P.rng('av/gw' + side), ink = E.L(mix(T.brick, T.deep, 0.4), pm, -0.3);
+                grade(g, rect(q, 0, 1, 0, 1), q(0.5, 0), q(0.5, 1), [0.5, 1.8, 3.4, 4.4, 5.3, 6].map((y) => S.lightD(wall, (s.z0 + s.z1) / 2, 0, y, xf)), { seed: 'av/gw' + side, drift: 0.022, wob: 0.5, streak: 0.7, dir: Math.PI / 2 });
+                area(g, F.quad(0, len, 0, 0.9).map(E.pt), E.L(mix(T.brick, T.card, 0.4), A(len / 2, 0.45, 0), -0.05), { seed: 'av/gwt' + side, flat: sc < 50, drift: 0.02, streak: 0.4 });
+                if (sc > 40) {
+                    for (let y = 0.15; y < 0.9; y += 0.15) E.line(A(0, y, 0), A(len, y, 0), ink, clamp(sc * 0.006, 0.4, 1.2), { alpha: 0.5, seed: y });
+                    for (let a = 0.15; a < len; a += 0.15) E.line(A(a, 0, 0), A(a, 0.9, 0), ink, clamp(sc * 0.005, 0.4, 1), { alpha: 0.3, seed: a });
+                }
+                E.fill(F.quad(0, len, 0, 0.08), E.L(T.tar, pm, -0.3), 0.3);
+                E.line(A(0, 0.9, 0), A(len, 0.9, 0), E.L(T.frame, pm, 0.4), clamp(sc * 0.012, 0.6, 2.2), { alpha: 0.8 });
+                E.fill(F.quad(0, len, 2.95, 3.12), E.L(mix(wall, T.white, 0.3), A(len / 2, 3, 0), 0.2), 0.85);
+                E.line(A(0, 2.95, 0.02), A(len, 2.95, 0.02), E.L(T.deep, pm, -0.5), clamp(sc * 0.012, 0.6, 2.2), { alpha: 0.4 });
+                if (sc > 30) for (let k = 0; k < 7; k++) { const a = r() * len; E.line(A(a, 2.94, 0), A(a, 2.6 - r() * 1.1, 0), E.L(mix(wall, T.tar, 0.6), pm, -0.3), clamp(sc * (0.02 + 0.025 * r()), 0.8, 5), { alpha: 0.12 + 0.1 * r(), dry: 0.5, seed: k }); }
+                const pw = clamp(sc * 0.085, 0.8, 9);
+                E.line(A(PIER[1] + 0.2, EAVE - 0.3, 0.07), A(PIER[1] + 0.2, 0.05, 0.07), E.L(mix(wall, T.tin, 0.6), pm, -0.15), pw, { dry: 0, wob: 0.2 });
+                if (sc > 30) for (let y = 0.6; y < EAVE - 0.4; y += 0.9) E.line(A(PIER[1] + 0.13, y, 0.07), A(PIER[1] + 0.27, y, 0.07), E.L(T.steelDark, pm, -0.2), pw * 0.5, { dry: 0 });
+                E.line(A(len, 0, 0), A(len, EAVE, 0), E.L(T.ink, pm, -0.2), clamp(sc * 0.012, 0.6, 2), { alpha: 0.5 });
+                P.veil(g, boxed(rect(q, 0, 1, 1 - 0.9 / EAVE, 1)), q(0.5, 1), q(0.5, 1 - 0.9 / EAVE), S.lightD(T.deep, (s.z0 + s.z1) / 2, -0.5, 6, xf), 0.4, 0);
+            }, 1, [[Math.min(xf, side * (HALF - 0.3)), 0, s.z0], [Math.max(xf, side * (HALF - 0.3)), EAVE, s.z1]]);
+            // the pier: on a granite plinth, navy tiles to the beam, a lightbox down the face that looks
+            // into the avenue (and the one that looks out), the name down it
+            const xi = side * (HALF - 0.45), zp = (PIER[0] + PIER[1]) / 2;
+            E.put([side * (HALF - 0.22), 2, zp], () => {
+                const pm = [side * (HALF - 0.22), 2, zp], sc = E.sc(pm), polys = [], x0 = Math.min(xf, xi), x1 = Math.max(xf, xi);
+                E.box([x0 - 0.04, 0, PIER[0] - 0.04], [x1 + 0.04, 0.32, PIER[1] + 0.04], T.tin, { k: 0.1 });
+                E.box([x0, 0.32, PIER[0]], [x1, HP, PIER[1]], mix(T.navy, T.blue, 0.25), { k: 0, on: (name, q, pts, aisle) => {
+                    if (name === 'top' || name === 'bottom') return;
+                    const h = HP - 0.32, v = (y) => (y - 0.32) / h, jc = E.L(mix(T.navy, T.white, 0.35), pm, 0.1);
+                    if (sc > 26) {
+                        for (let y = 0.52; y < HP; y += 0.2) rule(g, q(0, v(y)), q(1, v(y)), jc, clamp(sc * 0.006, 0.4, 1.2), { alpha: 0.5, dry: 0.2 });
+                        for (let y = 0.32, k = 0; y < HP; y += 0.2, k++) for (const u of k % 2 ? [0.25, 0.75] : [0.5]) rule(g, q(u, v(y)), q(u, v(y + 0.2)), jc, clamp(sc * 0.005, 0.4, 1), { alpha: 0.35 });
+                    }
+                    if (name !== 'front' && name !== 'back') return;
+                    const box = rect(q, 0.14, 0.86, v(1.0), v(4.5)), lit = S.eve;
+                    poly(g, rect(q, 0.1, 0.9, v(0.95), v(4.55)), E.L(T.tin, pm, 0.3));
+                    polys.push(box);
+                    if (lit) grade(g, box, q(0.5, v(1)), q(0.5, v(4.5)), [S.glowing(T.white, zp, pm[0], 1), S.glowing(mix(T.white, T.cream, 0.5), zp, pm[0], 3), S.glowing(T.white, zp, pm[0], 4.4)], { seed: 'av/gl' + side + name, flat: true });
+                    else poly(g, box, E.L(mix(T.white, T.shutter, 0.35), pm, 0.1));
+                    const col = lit ? S.glowing(T.navy, zp, pm[0], 2.5) : E.L(mix(T.navy, T.shutter, 0.3), pm, 0), red = lit ? S.glowing(T.red, zp, pm[0], 4) : E.L(mix(T.red, T.shutter, 0.3), pm, 0);
+                    P.stroke(g, [q(0.3, v(4.28)), q(0.42, v(4.36)), q(0.5, v(4.27))], clamp(sc * 0.03, 0.8, 4), red, { t0: 0.4, t1: 0.6 });   // the gull over the name
+                    P.stroke(g, [q(0.5, v(4.27)), q(0.58, v(4.36)), q(0.7, v(4.28))], clamp(sc * 0.03, 0.8, 4), red, { t0: 0.6, t1: 0.4 });
+                    E.text(q, 'カモメギンザ', { u: 0.2, v: v(4.12), cw: 0.6, ch: 0.47 / h, down: true, col, bold: 0.13, min: 2 });
+                } });
+                E.box([x0 - 0.03, HP - 0.18, PIER[0] - 0.03], [x1 + 0.03, HP - 0.06, PIER[1] + 0.03], T.tin, { k: 0.2 });
+                if (polys.length) S.unit({ id: 'gate' + side, kind: 'box', z: zp, x: pm[0], p: pm, polys, c: centre(polys[polys.length - 1]), r: 0.5 * sc, len: 0.8 * sc, col: css(T.white), shop: null });
+            }, 0, [[Math.min(xf, xi) - 0.1, 0, PIER[0] - 0.1], [Math.max(xf, xi) + 0.1, HP, PIER[1] + 0.1]]);
+        }
+        // the beam between the piers and its sign, lettered on both faces
+        E.put([0, 6.3, 0.22], () => {
+            const pm = [0, 6.3, 0.22], sc = E.sc(pm);
+            E.box([-HALF, HP, PIER[0]], [HALF, HP + 0.85, PIER[1]], mix(T.navy, T.blue, 0.25), { k: 0, on: (name, q) => {
+                if (name !== 'front' && name !== 'back') return;
+                poly(g, rect(q, 0.08, 0.92, 0.14, 0.86), S.eve ? S.glowing(T.white, 0.22, 0, 6.3) : E.L(mix(T.white, T.shutter, 0.35), pm, 0.1));
+                E.text(q, 'カモメ ギンザ', { u: 0.23, v: 0.8, cw: 0.085, ch: 0.6, col: S.eve ? S.glowing(T.navy, 0.22, 0, 6.3) : E.L(T.navy, pm, 0), bold: 0.13, min: 2, gap: 0.2 });
+            } });
+        }, 0, [[-HALF, HP, PIER[0]], [HALF, HP + 0.85, PIER[1]]]);
+        // the left wall's things: the guide map under its hood, the poster, the plate, the post box
+        const s = { side: -1, z0: -0.4, z1: 2.0, id: 'gate-1' }, F = frameOf(E, s), A = F.A;
+        E.put(A(1.4, 1.6, 0.06), () => {
+            const a0 = 0.95, a1 = 1.85, y0 = 1.15, y1 = 2.0, pm = A((a0 + a1) / 2, (y0 + y1) / 2, 0.05), sc = E.sc(pm), w = clamp(sc * 0.012, 0.5, 2.2);
+            F.box(a0 - 0.035, a1 + 0.035, 0, 0.055, y0 - 0.035, y1 + 0.035, T.steelDark, { k: 0 });
+            const q = F.wq(a0, a1, y0, y1, 0.056);
+            poly(g, rect(q, 0, 1, 0, 1), E.L(T.cream, pm, 0.35));
+            poly(g, rect(q, 0, 1, 0.83, 1), E.L(T.navy, pm, 0.1));
+            const title = 'カモメギンザ アンナイ', n = E.text.width(title), cw = 0.86 / n;
+            E.text(q, title, { u: 0.07, v: 0.97, cw, ch: 0.12, col: E.L(T.cream, pm, 0.4), bold: 0.13, min: 1.6 });
+            // the map: the avenue down the middle with its arches, each row's shops in their fascias'
+            // colours from this mouth (left) to the far one, and where you are
+            const mq = (u, v) => q(lerp(0.04, 0.96, u), lerp(0.06, 0.78, v));
+            poly(g, rect(mq, 0, 1, 0.4, 0.6), E.L(mix(T.paving, T.cream, 0.45), pm, 0.25));
+            for (const [row, v0, v1] of [['L', 0.62, 0.96], ['R', 0.04, 0.38]]) {
+                let z = row === 'L' ? 2.0 : 2.5;
+                for (const h of ROWS[row]) { const z1 = Math.min(END, z + h.w); poly(g, rect(mq, z / END + 0.002, z1 / END - 0.002, v0, v1), E.L(mix(T[h.fb ?? 'cream'], T.cream, h.fb === 'white' || h.fb === 'cream' ? 0 : 0.25), pm, 0.2)); poly(g, rect(mq, z / END + 0.002, z1 / END - 0.002, row === 'L' ? v0 : v1 - 0.06, row === 'L' ? v0 + 0.06 : v1), E.L(T[h.ff ?? 'navy'], pm, 0), 0.7); z = z1; }
+            }
+            for (let i = 0; i <= NB; i++) rule(g, mq(ribZ(i) / END, 0.4), mq(ribZ(i) / END, 0.6), E.L(T.steelDark, pm, 0), w * 0.6, { alpha: 0.6, dry: 0 });
+            const here = mq(1.0 / END, 0.56);
+            P.dab(g, here[0], here[1], sc * 0.025, sc * 0.025, 0, E.L(T.red, pm, 0.3));
+            for (let k = 0; k < 4; k++) rule(g, q(0.06 + k * 0.23, 0.035), q(0.22 + k * 0.23, 0.035), E.L(T.ink, pm, 0), w * 0.5, { alpha: 0.5, dry: 0.3 });
+            // the acrylic over it, the bolts, the hood with its little lamp
+            poly(g, [q(0.08, 1), q(0.2, 1), q(0.1, 0), q(-0.02, 0)], E.L(T.white, pm, 0.6), 0.16);
+            poly(g, [q(0.6, 1), q(0.64, 1), q(0.54, 0), q(0.5, 0)], E.L(T.white, pm, 0.6), 0.1);
+            for (const [u, vv] of [[0.02, 0.03], [0.98, 0.03], [0.02, 0.97], [0.98, 0.97]]) { const p = q(u, vv); P.dab(g, p[0], p[1], sc * 0.008, sc * 0.008, 0, E.L(T.tin, pm, 0.5)); }
+            E.fill([A(a0 - 0.08, y1 + 0.08, 0), A(a1 + 0.08, y1 + 0.08, 0), A(a1 + 0.08, y1 + 0.03, 0.2), A(a0 - 0.08, y1 + 0.03, 0.2)], E.L(T.steelDark, pm, 0.35));
+            E.fill([A(a0 - 0.08, y1 + 0.03, 0.2), A(a1 + 0.08, y1 + 0.03, 0.2), A(a1 + 0.08, y1 - 0.01, 0.2), A(a0 - 0.08, y1 - 0.01, 0.2)], E.L(T.steelDark, pm, -0.3));
+            const lp = E.pt(A((a0 + a1) / 2, y1 + 0.0, 0.17));
+            if (S.eve) P.glow(g, lp[0], lp[1] + sc * 0.2, sc * 0.5, sc * 0.4, T.lamp, 0.35, 'screen');
+            P.dab(g, lp[0], lp[1], sc * 0.05, sc * 0.02, 0, S.eve ? S.glowing(T.globeOn, pm[2], pm[0], y1) : E.L(T.globe, pm, 0.3));
+        }, 0, [[-HALF, 1.0, s.z0 + 0.8], [-HALF + 0.3, 2.2, s.z0 + 1.95]]);
+        // the poster for the summer festival, a corner lifting; the plate against bicycles on the tiles
+        E.put(A(2.15, 1.5, 0.01), () => {
+            const pm = A(2.15, 1.5, 0.01), sc = E.sc(pm), q = F.wq(1.97, 2.33, 1.2, 1.8, 0.008);
+            poly(g, [q(0, 0), q(1, 0), q(1, 0.92), q(0.88, 1), q(0, 1)], E.L(T.pink, pm, 0.3));
+            poly(g, [q(1, 0.92), q(0.88, 1), q(0.9, 0.9)], E.L(T.paper, pm, 0.1));
+            poly(g, rect(q, 0, 1, 0, 0.3), E.L(T.navy, pm, 0), 0.9);
+            for (const [u, v, r] of [[0.3, 0.5, 0.13], [0.62, 0.42, 0.1], [0.75, 0.6, 0.08]]) { const p = q(u, v); P.dab(g, p[0], p[1], sc * 0.36 * r, sc * 0.36 * r, 0, E.L([T.yellow, T.orange, T.white][Math.round(r * 10) % 3], pm, 0.4), { alpha: 0.9 }); }   // the fireworks
+            E.text(q, 'ナツマツリ', { u: 0.06, v: 0.95, cw: 0.165, ch: 0.1, col: E.L(T.navy, pm, 0), bold: 0.14, min: 1.6 });
+            E.text(q, 'マツリ', { u: 0.14, v: 0.26, cw: 0.22, ch: 0.14, col: E.L(T.yellow, pm, 0.3), bold: 0.14, min: 1.6 });
+            const pq = F.wq(1.92, 2.3, 0.48, 0.72, 0.006), pp = A(2.1, 0.6, 0);
+            poly(g, rect(pq, 0, 1, 0, 1), E.L(T.white, pp, 0.3));
+            for (let i = 0; i < 4; i++) rule(g, rect(pq, 0, 1, 0, 1)[i], rect(pq, 0, 1, 0, 1)[(i + 1) % 4], E.L(T.red, pp, 0), clamp(sc * 0.01, 0.5, 1.8), { dry: 0 });
+            E.text(pq, 'ジテンシャ', { u: 0.1, v: 0.9, cw: 0.15, ch: 0.38, col: E.L(T.red, pp, 0), bold: 0.13, min: 1.6 });
+            E.text(pq, 'オカナイデ', { u: 0.1, v: 0.46, cw: 0.15, ch: 0.36, col: E.L(T.navy, pp, 0), bold: 0.13, min: 1.6 });
+        }, 0, [[-HALF, 0.4, s.z0 + 1.85], [-HALF + 0.1, 1.9, s.z0 + 2.4]]);
+        // the post box: a red drum with a domed cap on a foot of concrete, its slot and its plate
+        E.put([-HALF + 0.42, 0.6, s.z0 + 1.45], () => {
+            const p = [-HALF + 0.42, 0, s.z0 + 1.45], pm = [p[0], 0.6, p[2]], sc = E.sc(pm), eye = E.eye, d = Math.hypot(eye[0] - p[0], eye[2] - p[2]), n = [(eye[0] - p[0]) / d, 0, (eye[2] - p[2]) / d], t = [-n[2], 0, n[0]];
+            E.fill([[p[0] - 0.3, 0.003, p[2] - 0.3], [p[0] + 0.35, 0.003, p[2] - 0.3], [p[0] + 0.35, 0.003, p[2] + 0.35], [p[0] - 0.3, 0.003, p[2] + 0.35]], E.L(T.deep, pm, -0.6), 0.2);
+            E.cyl(p, 0.22, 0.22, 0.12, T.shutter, { top: T.tin });
+            E.cyl([p[0], 0.12, p[2]], 0.19, 0.19, 0.92, T.red, { top: T.red, k: 0.05 });
+            // the cap: a low dome (its outline the hull of its rings), lit from above, its rim's near half
+            const cap = [[0.205, 1.04], [0.19, 1.09], [0.14, 1.13], [0.07, 1.155], [0.001, 1.16]].flatMap(([r, y]) => E.ring([p[0], y, p[2]], [1, 0, 0], [0, 0, 1], r, 16).map(E.pt));
+            poly(g, P.hull(cap), E.L(T.red, pm, 0.2));
+            const hi = E.pt([p[0] - t[0] * 0.06 + n[0] * 0.06, 1.13, p[2] - t[2] * 0.06 + n[2] * 0.06]);
+            P.dab(g, hi[0], hi[1], sc * 0.06, sc * 0.025, 0, E.L(T.white, pm, 0.5), { alpha: 0.35 });
+            P.stroke(g, E.ring([p[0], 1.04, p[2]], n, t, 0.205, 12, -Math.PI / 2, Math.PI / 2).map(E.pt), clamp(sc * 0.025, 0.8, 4), E.L(mix(T.red, T.deep, 0.35), pm, -0.2), { t0: 1, t1: 1, alpha: 0.85 });
+            const at = (a, y, r = 0.192) => E.pt([p[0] + n[0] * r * Math.cos(a) + t[0] * r * Math.sin(a), y, p[2] + n[2] * r * Math.cos(a) + t[2] * r * Math.sin(a)]);
+            poly(g, [at(-0.55, 0.86), at(0.55, 0.86), at(0.55, 0.9), at(-0.55, 0.9)], E.L(T.deep, pm, -0.6));       // the slot
+            poly(g, [at(-0.6, 0.92), at(0.6, 0.92), at(0.6, 0.95), at(-0.6, 0.95)], E.L(T.red, pm, 0.5));           // its lip
+            poly(g, [at(-0.42, 0.5), at(0.42, 0.5), at(0.42, 0.7), at(-0.42, 0.7)], E.L(T.white, pm, 0.3));        // the plate of collection times
+            for (let k = 0; k < 3; k++) rule(g, at(-0.3, 0.66 - k * 0.05), at(0.3, 0.66 - k * 0.05), E.L(T.ink, pm, 0), clamp(sc * 0.006, 0.4, 1.2), { alpha: 0.6 });
+            if (sc > 40) { const k0 = at(0.3, 0.3); P.dab(g, k0[0], k0[1], sc * 0.012, sc * 0.012, 0, E.L(T.tin, pm, 0.5)); }
+        }, 0, [[-HALF + 0.1, 0, s.z0 + 1.1], [-HALF + 0.8, 1.3, s.z0 + 1.8]]);
     }
 
     // ------------------------------------------------------------------ the view on screen
     let spare = null;
+    // A painting softened by px device pixels: blurred from a copy whose edges run on past the
+    // frame (so the blur pulls no dark in at the sides), and whatever gives light kept a glowing
+    // shape rather than a smudge (its brightest, blurred wider, laid back over it as light).
+    function soften(gg, src, px) {
+        const w = src.width, h = src.height, m = Math.ceil(px * 3) + 2;
+        const pad = document.createElement('canvas');
+        pad.width = w + 2 * m; pad.height = h + 2 * m;
+        const p = pad.getContext('2d');
+        p.drawImage(src, m, m);
+        p.drawImage(src, 0, 0, w, 1, m, 0, w, m); p.drawImage(src, 0, h - 1, w, 1, m, h + m, w, m);
+        p.drawImage(src, 0, 0, 1, h, 0, m, m, h); p.drawImage(src, w - 1, 0, 1, h, w + m, m, m, h);
+        for (const [sx, sy, dx, dy] of [[0, 0, 0, 0], [w - 1, 0, w + m, 0], [0, h - 1, 0, h + m], [w - 1, h - 1, w + m, h + m]]) p.drawImage(src, sx, sy, 1, 1, dx, dy, m, m);
+        gg.save();
+        gg.setTransform(1, 0, 0, 1, 0, 0);
+        gg.filter = `blur(${px}px)`;
+        gg.drawImage(pad, -m, -m);
+        // (brightness then contrast: what is under 85 % in a channel goes to nothing, full light stays)
+        gg.filter = `brightness(0.54) contrast(12.3) blur(${px * 1.8}px)`;
+        gg.globalCompositeOperation = 'screen';
+        gg.globalAlpha = 0.45;
+        gg.drawImage(pad, -m, -m);
+        gg.restore();
+    }
     /**
      * The avenue at t. o:
      *   sign(unit) → 0…1   how far each unit is on at this drawing (default: all off)
@@ -1939,13 +2293,18 @@ const Avenue = (() => {
      *   lit: 1             everything on (the evening painting), whatever sign and lamp say
      *   life: false        the painting alone
      *   tv: 'on' | 'snow' | 'off', or (i) → one of them   what the electrical shop's sets show (default 'on')
+     *   soft: px           how soft the painting is, in px at 1440 logical (default the view's: 'pave' 8,
+     *                      'hip' 16, the others 0); each value is its own cached painting
      * What the painting asks to be drawn live (c.live) gets s = { sign(unit), on(unit id), lamp(bay), eve (0…1), tv }.
      */
     function back(g, env, view, t = 0, o = {}) {
         const c = cam(view), box = { x: 0, y: 0, w: W, h: H };
-        // (both paintings go through the same gouache, so a unit laid from one over the other matches)
+        // (both paintings go through the same gouache, so a unit laid from one over the other matches;
+        // a view behind a close-up is then softened as a long lens focused on the cast softens it)
         const sp = (L) => Motion.sprite('avenue/' + view + '/' + L, box, env.k, (gg) => { paintView(gg, view, L); P.gouache(gg, 1); });
-        const A = sp(0), B = sp(1);
+        const soft = o.soft ?? c.view.soft ?? 0;
+        const sp2 = (L) => (soft > 0 ? Motion.sprite('avenue/' + view + '/' + L + '/soft' + soft, box, env.k, (gg) => soften(gg, sp(L).canvas, soft * env.k)) : sp(L));
+        const A = sp2(0), B = sp2(1);
         const sOn = o.lit ? () => 1 : o.sign ?? (() => 0), lOn = o.lit ? () => 1 : o.lamp ?? (() => 0);
         const bays = Array.from({ length: NB + 1 }, (_, i) => lOn(i)), eve = bays.reduce((a, b) => a + b, 0) / bays.length, all = bays.every((v) => v >= 1);
         if (all) B.draw(g);
@@ -1976,12 +2335,20 @@ const Avenue = (() => {
                 m.filter = `blur(${Math.max(1, Math.round(16 * env.k))}px)`;   // a lamp's reach has no edge
                 for (let i = 0; i <= NB; i++) {
                     if (bays[i] <= 0.01) continue;
-                    const z0 = Math.max(0.9, ribZ(i) - BAY * 0.75), z1 = ribZ(i) + BAY * 0.75, e = (z) => { const s = c.F / z, ctr = c.pt([0, 3.6, z]); return [ctr[0], ctr[1], 5.6 * s, 6.2 * s]; };
-                    const [x, y, rx, ry] = e(z0), [x2, y2, rx2, ry2] = e(z1);
                     m.save();
                     m.beginPath();
-                    m.ellipse(x, y, rx, ry, 0, 0, 6.2832);
-                    if (i < NB) m.ellipse(x2, y2, rx2 * 0.8, ry2 * 0.8, 0, 0, 6.2832);
+                    if (c.along) {
+                        const z0 = Math.max(0.9, ribZ(i) - BAY * 0.75), z1 = ribZ(i) + BAY * 0.75, e = (z) => { const s = c.F / c.depth([0, 3.6, z]), ctr = c.pt([0, 3.6, z]); return [ctr[0], ctr[1], 5.6 * s, 6.2 * s]; };
+                        const [x, y, rx, ry] = e(z0), [x2, y2, rx2, ry2] = e(z1);
+                        m.ellipse(x, y, rx, ry, 0, 0, 6.2832);
+                        if (i < NB) m.ellipse(x2, y2, rx2 * 0.8, ry2 * 0.8, 0, 0, 6.2832);
+                    } else {
+                        // looking across, a bay is the slab of the avenue between its two half bays, as the camera sees it
+                        const z0 = ribZ(i) - BAY / 2, z1 = ribZ(i) + BAY / 2, pts = [];
+                        for (const x of [-HALF - 1, HALF + 1]) for (const y of [0, EAVE]) for (const z of [z0, z1]) pts.push([x, y, z]);
+                        const hull = P.hull(c.poly([pts[0], pts[1], pts[3], pts[2]]).concat(c.poly([pts[4], pts[5], pts[7], pts[6]]), c.poly([pts[0], pts[1], pts[5], pts[4]]), c.poly([pts[2], pts[3], pts[7], pts[6]])));
+                        if (hull.length > 2) { m.moveTo(...hull[0]); for (const p of hull) m.lineTo(...p); m.closePath(); }
+                    }
                     m.fillStyle = `rgba(255,255,255,${bays[i]})`;
                     m.fill('evenodd');
                     m.restore();
@@ -2013,7 +2380,9 @@ const Avenue = (() => {
         // each unit's halo, and its smear on the paving under it
         const byId = new Map(c.units.map((u) => [u.id, u]));
         const st = { sign: sOn, on: (id) => (byId.has(id) ? sOn(byId.get(id)) : 0), lamp: (i) => bays[i] ?? 0, eve, tv: o.tv };
-        const fl = [c.pt([-2.3, 0, 1.3]), c.pt([2.3, 0, 1.3]), c.pt([2.3, 0, END]), c.pt([-2.3, 0, END])];
+        // (the smear is where the unit is mirrored in the glazed paving: looking down the avenue,
+        // straight under it; looking across, at its mirror image, if it has a place in the plan)
+        const fl = c.poly([[-2.3, 0, c.along ? 1.3 : -0.6], [2.3, 0, c.along ? 1.3 : -0.6], [2.3, 0, END], [-2.3, 0, END]]);
         for (const pass of [0, 1]) {
             g.save();
             if (pass) { P.path(g, fl); g.clip(); }
@@ -2022,7 +2391,8 @@ const Avenue = (() => {
                 if (v <= 0.01) continue;
                 const k = v * lerp(1, 0.55, eve);
                 if (!pass) P.glow(g, u.c[0], u.c[1], u.r * 2.4 + (u.len ?? 0), u.r * 2.4, u.col, 0.42 * k, 'screen');
-                else { const fy = 2 * c.pt([0, 0, u.z])[1] - u.c[1]; P.glow(g, u.c[0], fy, u.r * 1.1 + (u.len ?? 0) * 0.6, u.r * 4.2, u.col, 0.3 * k, 'screen'); }
+                else if (c.along) { const fy = 2 * c.pt([0, 0, u.z])[1] - u.c[1]; P.glow(g, u.c[0], fy, u.r * 1.1 + (u.len ?? 0) * 0.6, u.r * 4.2, u.col, 0.3 * k, 'screen'); }
+                else if (u.p && c.depth([u.p[0], -u.p[1], u.p[2]]) > 0.5) { const [fx, fy] = c.pt([u.p[0], -u.p[1], u.p[2]]); P.glow(g, fx, fy, u.r * 1.1 + (u.len ?? 0) * 0.6, u.r * 4.2, u.col, 0.3 * k, 'screen'); }
             }
             g.restore();
         }
