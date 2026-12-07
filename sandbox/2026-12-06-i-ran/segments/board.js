@@ -406,7 +406,9 @@ const Board = (() => {
      */
     function film() {
         const segs = Object.values(Seg).sort((p, q) => p.from - q.from);
-        const shots = segs.flatMap((s) => s.shots.map(([a, b, name]) => ({ a, b, name }))).sort((p, q) => p.a - q.a);
+        // a real shot loaded after the board's takes its place: the board's shot with the same span drops out of the list
+        const all = segs.flatMap((s) => s.shots.map(([a, b, name]) => ({ a, b, name })));
+        const shots = all.filter((s, i) => !all.some((o, j) => j > i && Math.abs(o.a - s.a) < 1e-6 && Math.abs(o.b - s.b) < 1e-6)).sort((p, q) => p.a - q.a);
         shots.forEach((s, i) => { s.n = i + 1; });
         return {
             segs, shots, list: shots.map((s) => [s.a, s.b, s.name]),
