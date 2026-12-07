@@ -46,8 +46,9 @@ Three kits, loaded in this order from a scene's `uses`:
   `CelFilm.paint(target, look)` gives the paint for a colour sampled from a capture.
 
 Hands are not in the kit yet: `sandbox/2026-12-06-i-ran/cast/hands.js` → `Hands` holds
-each grip as a tracing of its reference (`Hands.EDGE_HOLD`: a flat thing held by its edge,
-seen from in front) and `Hands.draw(g, grip, { to, k, turn, flip }, { fill, nail, shadow })`
+each grip as a tracing of its reference (`Hands.EDGE_HOLD`: a flat thing held by its lower
+corner, seen from in front; `EDGE_HOLD.corner` is where the thing's corner is in the
+tracing, and the prop's place is worked out from it) and `Hands.draw(g, grip, { to, k, turn, flip }, { fill, nail, shadow })`
 lays it on a character (`to`: where the wrist goes, `k`: the hand's length in the
 character's units over the tracing's). It moves to `styles/cel-anime/` once the user has
 approved the hand check sheet.
@@ -94,7 +95,10 @@ camera each) with the marks where the cast stands, and `standins` to see where a
   edge where the back of the hand turns into its side and the bone at the wrist. A fingertip is
   a soft round, and a nail is drawn wherever its back shows: a tongue that fills the
   fingertip and reaches its end (0.7 of the finger's width, one and a half times as long as
-  wide, a thin rim of finger round it), in a paler paint, with a fine line. Skin flat in a medium shot, as the face is;
+  wide, a thin rim of finger round it), in a paler paint, with a fine line. The nail is
+  seen as its fingertip is: on a finger that curves away it narrows and lies against the
+  side its back is turned to, under the ink, and on a folded finger it is a sliver. Skin
+  flat in a medium shot, as the face is;
   one hard-edged tone only in a close-up of the hand itself. The fingers' shadow on what
   they hold is one flat darker shape, kept inside the thing.
 - **Line**: `Cel.INK` (#33262b, never black), 2.6 in a 1080-high frame at every shot size,
@@ -144,9 +148,10 @@ showing anything:
       strand lines inside the long mass, clipped to it so they move with it; one or two
       loose strands; a lock in front of the shoulder. The fringe's gaps show forehead and
       every lock ends in a point.
-- [ ] **Hands**: traced on a reference of the grip, whole arm behind them, nails where a
-      fingertip's back shows, their shadow on what they hold; approved on the hand check
-      sheet before any render (skill **hands**).
+- [ ] **Hands**: traced on a reference of the grip, the thing held placed where the
+      reference has it, whole arm behind them, nails where a fingertip's back shows and
+      turned as their fingers are, as many bands as fingers, their shadow on what they
+      hold; approved on the hand check sheet before any render (skill **hands**).
 - [ ] **Clothes are cloth**: one shade tone with a hard edge that follows the form, and the
       shadow of whatever lies on them (a collar, a bow, a lock of hair); every opening has
       its two edges (a placket), every button its holes; gathers where cloth is gathered,
@@ -217,6 +222,15 @@ showing anything:
   line study with long nails, came out blunt, beaked and hooked. The grip comes from the
   study; fingertips and nails come from the genre's frames (a soft round, a tongue-shaped
   nail that reaches the tip).
+- 2026-12-07 · i-ran round 3 · «The nails look at the camera when the fingers should be seen
+  in perspective», «the palm sticks out past the box and the hand looks deformed», «the
+  little finger looks like a club» and then «is deformed now»: three notes on a hand that
+  was already traced. The nails were full tongues on fingers curving away (a nail turns
+  with its finger). The box had been put lower and further out than the study's book, so
+  two fingers that fold under the book lay on the box and the heel of the hand hung under
+  its corner (the thing held is part of the tracing; its place comes from the hand's). And
+  the little finger was reshaped by eye when it should have been traced again at 16×. Skill
+  **hands** has all three.
 - 2026-12-06 · i-ran · A set built in parallel must give every view the film uses something
   to see: the close-up's view was a blank wall until asked for. Give the set agent each
   view's framing of the cast (head size, eye line, which way they face).

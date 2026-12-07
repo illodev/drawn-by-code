@@ -294,15 +294,26 @@ const Akane = (() => {
         }
     }
     // --- the box of strawberry biscuits she was reading, in her left hand -----------------------
-    // Body units. She holds the box by its right edge to read its back, so we see its front and
-    // the backs of her fingers across it. The grip is Hands.EDGE_HOLD (a left hand seen from in
-    // front, traced on a study of hands holding a book; the thumb is behind the box): see its
-    // notes for what shows and for the handedness.
+    // Body units. She holds the box by its lower right corner to read its back, so we see its
+    // front, the backs of two fingers across it and the other two folded under its bottom edge.
+    // The grip is Hands.EDGE_HOLD (a left hand seen from in front, traced on a study of hands
+    // holding a book; the thumb is behind the box): see its notes for what shows and for the
+    // handedness.
     // Her hand is 3 W long, the face from chin to hairline: 140 of these units. Its forearm
     // leaves to the lower right, to an elbow just under the upper arm's end (ARM_NEAR_HOLD).
-    const HOLD = { to: [72, 402], k: 140 / 128, turn: 0 };
-    const BOX = { x: 6.5, y: 325, rot: -0.07, w: 95, h: 100, deep: 7 };
+    // The box is where the reference has the book: its lower right corner in the hand
+    // (Hands.EDGE_HOLD.corner), so the index and the middle finger lie on its front and the
+    // last two fingers fold under its bottom edge. Its place is worked out from the hand's.
+    // (high enough for the box to cover the ends of the bow's tails and clear the button below)
+    const HOLD = { to: [72, 396], k: 140 / 128, turn: 0 };
+    const BOX_SIZE = { rot: -0.07, w: 95, h: 100, deep: 7 };
+    function boxAt() {
+        const [c] = Hands.carry(Hands.EDGE_HOLD, HOLD)([Hands.EDGE_HOLD.corner]);
+        const cr = Math.cos(BOX_SIZE.rot), sr = Math.sin(BOX_SIZE.rot), w = BOX_SIZE.w / 2, h = BOX_SIZE.h / 2;
+        return { ...BOX_SIZE, x: c[0] - (w * cr - h * sr), y: c[1] - (w * sr + h * cr) };
+    }
     function holdBox(g, st) {
+        const BOX = boxAt();
         // the box: its front to us, its top and its right side showing its thickness
         g.save();
         g.translate(BOX.x, BOX.y);

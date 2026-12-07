@@ -16,6 +16,12 @@ In i-ran a fourth and a fifth were added:
 - the hand was built from a formula instead of traced on its reference (a mitten);
 - the arm it was on had no elbow (a forearm from one side, an upper arm hanging on the other).
 
+And, once the hand was traced, three more that the user had to point out one by one:
+- the thing it held was put somewhere else than in the reference (the heel of the hand
+  showed under it as a lump);
+- the nails were drawn facing the camera on fingers that were turning away from it;
+- a finger the user disliked was «fixed» by eye instead of traced again (a club became a hook).
+
 Follow this page every time a hand is on screen.
 
 ## The workflow (in this order, every time)
@@ -40,8 +46,22 @@ Follow this page every time a hand is on screen.
    `sandbox/2026-12-06-i-ran/cast/hands.js`). A hand assembled from a formula (a palm typed
    by eye, fingers generated from joints and widths) came out twice as a mitten with a tube
    for a thumb; the same hand traced on a study of that grip passed at the first look.
-   Adapt after tracing (where the prop's edge passes, how long the forearm is), never
-   before. The reference itself stays out of the repo.
+   Adapt after tracing (how long the forearm is, how slim the fingers are in the style),
+   never before. The reference itself stays out of the repo.
+   **The thing held is part of the tracing.** Read its edges and its corner off the
+   reference with the hand, keep them in the data (`EDGE_HOLD.corner`), and work the prop's
+   place out from the hand's, never the other way round. In i-ran the study's hand holds a
+   book by its lower corner: two fingers across its face, two folded under its bottom
+   edge. The box was placed 25 px (of the study) lower and 10 further out: the two folded
+   fingers then lay on the box's face and the heel of the hand hung under its corner («the
+   palm sticks out past the box and the hand looks deformed»). No line of the hand was
+   wrong; the box was.
+   **A part that reads badly is traced again, larger, never reshaped by eye.** Enlarge that
+   zone alone (`--zoom 16` on a box of 60 px) and read it again. The little finger read as
+   a club because its inner side was missing (it was fused to the heel); slimming its tip by
+   eye and adding a line under it made a hook with what looked like a fifth finger below.
+   The study had the answer all along: one smooth line round the tip, up the inner side and
+   on into the fold where the finger's pad meets the palm.
 5. **Draw the arm the hand is on.** Follow it from the shoulder: sleeve, upper arm, elbow,
    forearm, wrist. The upper arm's axis and the forearm's axis meet at one point, the
    elbow, and each keeps its length (the forearm about 1.4 hands, the upper arm about 1.7;
@@ -67,7 +87,7 @@ Follow this page every time a hand is on screen.
 | Holding a round object (an apple) | the side | the fingers cupping under it, the thumb on top or on the near side, and more hand than object: a hand is about 2.3 times as long as an apple | the palm behind the object |
 | Pinch (small object) | the side | the thumb and index tips meeting, the other fingers curled loosely | the palm |
 | Open hand, relaxed | any | fingers slightly curled, the middle the longest, the thumb lower and turned | nothing |
-| Holding a flat thing (a book, a box, a magazine, a phone) by its edge to read it | in front of the holder | the backs of the four fingers lying across the thing's far face, bent at the knuckles, the index on top and lifted a little off the others, nails at the tips; the knuckles' row beside the thing's edge; below the little finger the side of the hand down to the wrist | the thumb, on the face the holder reads |
+| Holding a flat thing (a book, a box, a magazine, a phone) by its lower corner to read it | in front of the holder | the index (on top, lifted a little) and the middle finger lying across the thing's far face with their backs to us, nails at their tips; the ring and little fingers folded under the thing's bottom edge, the little finger in front of the ring finger's tip; the knuckles' row beside the thing's side edge; under the folded fingers the heel of the hand down to the wrist | the thumb, on the face the holder reads; the thing's corner, behind the ring finger |
 
 In a power grip the thumb always closes the grip from the opposite side to the fingers.
 It never lies along the bar or on top of the fingers' side.
@@ -116,6 +136,19 @@ one tube on it, however well it is drawn.
   about 0.7 of the finger's width and one and a half times as long as wide, with a thin rim
   of finger round it. Build it from the fingertip's end point and direction, never as an
   oval placed by eye: a small oval set back from the tip reads as a sticker.
+- **A nail turns with its finger.** It is seen in the same perspective as the fingertip it
+  is on. Fingers lying on a thing curve, so the backs of their tips face a little away from
+  the camera, each one more than the last: the nail is as wide as the part of the back we
+  see and lies against the side the back is turned to, where the finger's own contour is
+  its edge (cut it with the finger's paint shape and lay it under the ink); the pad shows
+  as the rim on the other side. A folded finger shows its nail side on, as a sliver, or not
+  at all. Four full nails facing the camera on four curved fingers were, for the user,
+  «nails looking at the camera when the fingers should be seen in perspective».
+- **A folded finger is one smooth outline**: along its top to the joint, down the folded
+  part, round the tip, up the inner side and on into the fold of the palm. No corner on the
+  inner side (a hook), no second line running under the finger (the eye counts bands: it
+  reads as one finger too many), and never no inner side at all (a club on the heel). Its
+  folded part is as wide as its neighbour's and tapers to the tip.
 - **Fingertips are soft rounds.** Not a blunt stub (a finger tapers a little towards its
   tip), not a point, not a hook. A small line study drawn with long nails gives all three
   when it is traced: take the grip from the study and the fingertips and nails from frames
@@ -147,10 +180,13 @@ Before sending a hand image, answer these questions in writing (to yourself). If
 answer is no, fix it first.
 
 1. Does it match the reference piece by piece: which fingers show, where the thumb is,
-   which way the tips go?
+   which way the tips go? And is the thing held where the reference has it: the same
+   fingers on its face, the same ones past its edges, nothing of the palm showing where
+   the reference shows none?
 2. Is it the right hand (or the left), as the handedness check says?
 3. Is every visible digit whole? Nothing amputated, no stubs, no blobs. Crop the
-   fingertips at 6×: each a soft round, each nail a tongue that reaches the tip.
+   fingertips at 6×: each a soft round, each nail a tongue that reaches the tip and is
+   turned as its finger is. Count the bands between the lines: as many as fingers.
 4. Is it one skin, with no holes, no seams, no lines across it and **no border round it**? Check it in the code, not only in the image: a hand function must not stroke the outline of its palm or back (a `line(...)` over the shape's own points). A border keeps coming back when a hand is copied from an older one. (In a line style: one contour round the whole hand, none round a piece.)
 5. Are the proportions right: the thumb against the fingers, the hand against the face
    and against the object?

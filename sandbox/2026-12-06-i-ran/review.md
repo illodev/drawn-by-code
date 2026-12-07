@@ -309,10 +309,45 @@ finger) and the nails are now that tongue, built from the fingertip's end and di
 (`tongue` in `cast/hands.js`), the ring finger's kept inside its finger where the little
 finger lies over it. Shown again with the two frames beside the fingertips at 6×.
 
+**The user, on that sheet:** «The nails look at the camera when the fingers should be seen
+in perspective. The little finger looks like a club.» Then, on the correction while it was
+being worked on: «Better now, but the palm of the hand sticks out past the box and the
+hand looks deformed», and «And the little finger is deformed now». Three things, each
+looked up again on the study instead of being reshaped by eye:
+
+- **The nails.** The four were full tongues facing us, on fingers that curve away. Each is
+  now seen as its finger is: the index almost facing us, lying against its upper side;
+  the middle finger's in three quarters; the ring and little fingers', which are folded,
+  slivers on their outer side. A nail is cut by its finger's paint shape and laid under the
+  ink, so the finger's contour is its edge on that side.
+- **The box was in the wrong place.** In the study the hand holds the book by its lower
+  corner: the index and the middle finger lie on its face, the ring and little fingers fold
+  under its bottom edge, and the heel of the hand is below them. The box had been put 25 px
+  of the study lower and 10 further out, so the folded fingers lay on its face and the heel
+  hung under its corner as a lump. The tracing now carries the thing's corner
+  (`EDGE_HOLD.corner`) and the box's place is worked out from the hand's (`boxAt` in
+  `cast/akane.js`); the hold was raised a little so that the box covers the ends of the
+  bow's tails and clears the button under it (both were tangent).
+- **The little finger.** First fused to the heel with no inner side (the club); then slimmed
+  by eye, with a corner on its inner side and a second line under it that read as one finger
+  too many (the deformed one). Traced again at 16×: one smooth line along its top, down
+  its folded part, round the tip, up the inner side and on into the fold where its pad
+  meets the palm; its folded part as wide as the ring finger's.
+
+The sheet's second view now shows the box and the whole hand at three times the size.
+The skill's questions again on it: the hand matches the study piece by piece and the box
+is where the book is; four bands for four fingers; each tip a soft round with its nail
+turned as the finger is; one skin; «a hand holding a box by its corner» at the shot's
+size. What still reads less well: the two folded fingers are small at the shot's size and
+their nails are specks; the thumb is hidden, as in the study; the elbow is out of frame.
+
 **Lessons** (→ `hands`, `style-cel-anime`): a hand is traced on a reference of its grip,
 never built from a formula; the grip comes from the study, the fingertips and nails from
 the genre's own frames; the arm is checked whole from the shoulder (one elbow, where
 the two axes meet); from in front of a reader the fingers show, not the thumb; in a line
 style «one skin» is one contour round the whole hand over one flat paint; the body under a
-measured head is measured as well.
+measured head is measured as well. The thing held is part of the tracing: its edges are
+read off the reference and its place worked out from the hand's. A nail turns with its
+finger. A part that reads badly is traced again at a larger size, never reshaped by eye;
+a folded finger is one smooth outline that runs on into the fold of the palm.
 

@@ -5,7 +5,7 @@
 //        (a little wider than round 2's, so the box and the wrist stay in frame)
 //   1 s  the same hand at three times the size
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/handcheck/scene.js --at 0,1 --size 1440
-// hands.png is the two stills side by side (the second cropped to the hand).
+// hands.png is the two stills side by side (the second cropped to the box and the hand).
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     Motion.scene({
@@ -19,7 +19,7 @@
             } else if (t < 2) {
                 g.fillStyle = '#cfdcd6';
                 g.fillRect(0, 0, env.W, env.H);
-                Akane.close(g, 620, -1330, 5.6, { open: 1, lightT: 0, hold: 'box' });
+                Akane.close(g, 300, -890, 5.25, { open: 1, lightT: 0, hold: 'box' });
             }
         },
     });
