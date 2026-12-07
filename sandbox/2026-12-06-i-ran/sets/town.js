@@ -1549,7 +1549,7 @@ const Town = (() => {
     function back(g, env, view, t = 0, o = {}) {
         const c = cam(view), box = { x: 0, y: 0, w: W, h: H };
         Sky.back(g, env, c.view, t, o);
-        const sp = (part, on) => Motion.sprite('town/' + view + '/' + part + (on ? '/lit' : ''), box, env.k, (gg) => { paintView(gg, view, part, on); P.gouache(gg, 3); });
+        const sp = (part, on) => Motion.sprite('town/' + view + '/' + part + (on ? '/lit' : ''), box, env.k, (gg) => { paintView(gg, view, part, on); P.gouache(gg, 1); });
         // a window that has come on shows the same painting with its lamp lit, through its own hole
         const dt = t - (o.t0 ?? 0), dur = o.dur ?? 6;
         const lights = (part) => {

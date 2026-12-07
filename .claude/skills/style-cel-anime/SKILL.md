@@ -32,9 +32,9 @@ Three kits, loaded in this order from a scene's `uses`:
   strokes, through a projected `frame`), `letter` (hand lettering in katakana, a few kanji
   and digits, as strokes). `gouache(g, r)` runs once over a finished background painting,
   inside the sprite's draw function (an edge-keeping smoothing, a weighted Kuwahara of
-  radius `r` at the output's scale: 3 for a wide view, 2 for a close one): lettering and
-  pin-sized marks become dabs of their colour while the edges between flat areas stay. Never
-  on cels.
+  radius `r` at the output's scale): at radius 1, the default and the only one in use, it
+  softens the painting's pixel-sized edges and keeps its small things. Radius 3 turned
+  lettering, spines and price tags into noise and the user rejected it. Never on cels.
 - `styles/cel-anime/film.js` → `CelFilm`: the finish, from the scene's `post`:
   `CelFilm.post(ctx, t, env, { look: 'broadcast' | 'tape' | 'print', amount, soft, grain,
   paint, glow, fringe })` (the options multiply the look's measured values; 0 is off, and 1
@@ -156,8 +156,10 @@ camera each) with the marks where the cast stands, and `standins` to see where a
     deep blue over the warm horizon, and water darkens as it comes nearer (seen steeply it
     gives back little sky). A pale top and pale shade sides flatten an exterior into one
     haze;
-  - backgrounds are painted loose: `CelPaint.gouache` once on each cached painting, the
-    cels crisp over it, as acetate on a poster-colour background.
+  - backgrounds are soft at their edges but keep every small thing: `CelPaint.gouache` at
+    radius 1 once on each cached painting, the cels crisp over it, as acetate on a
+    poster-colour background. Looseness comes from painting the things as dabs and strokes
+    in the first place (`item`, `dab`), never from a filter that erases what was painted.
 - **A head in front of a shelf** stands out when the packets beside it are quiet or
   complementary (auburn hair against dark blue packets); saturated orange and green bags
   beside the hair compete with it.
@@ -506,3 +508,10 @@ showing anything:
   (`apronIn` in `sandbox/2026-12-06-i-ran/cast/clerk.js`) and give it one hard-edged shade
   where it turns away, a shade under each thing that stands off it (the bib's edges, the
   pocket, the waistband) and the gathers where it bunches.
+- 2026-12-07 · i-ran round 12 · «I think the filter being so strong has wiped out a lot of
+  small details»: the gouache filter at radius 3 (2 on close views) turned the video shop's
+  spines into coloured noise, the avenue's small print and price tags into smears and the
+  town's window bars and wires into nothing. That is the very detail the user asks for in
+  every round. A filter over a finished painting only takes away; compare it in full-size
+  crops at several strengths (off, 1, half, full) on the busiest parts of every set before
+  choosing, and keep the weakest that does the job. Radius 1 kept them all.

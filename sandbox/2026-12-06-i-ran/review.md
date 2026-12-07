@@ -1153,3 +1153,30 @@ thumb on it.
 **Status:** shot #06 done; the whole opening and the style test re-rendered in the new
 look. Next, the rest of intro A: the door bell (34.5–36.5 s), the headphones
 (36.5–40.3 s) and PLAY (40.3–41.9 s).
+
+## Round 12 (user) · a gentler gouache: the small things come back
+
+The user, on round 11's render:
+
+> «I think the filter being so strong has wiped out a lot of small details.»
+
+**What was wrong.** The gouache filter (`CelPaint.gouache`, an edge-keeping smoothing run
+once over each set's cached painting) was at radius 3 on wide views and 2 on close ones.
+In full-size crops:
+- the video shop's spines were coloured noise;
+- the avenue's small print and price tags were smears;
+- the town's window bars, wires and the parked scooter's parts had gone.
+
+That is the detail the earlier rounds were about.
+
+**What changed.** Four strengths were compared on six frames (town, avenue, video shop,
+spines insert, counter, konbini) in full-size crops: no filter, radius 1, half of radius
+3 mixed back, and radius 3. Radius 1 is almost indistinguishable from no filter on the
+small things and still softens the paintings' pixel-sized edges. Half-mixing left ghosts.
+Every set now calls it at 1, which is the function's default (`styles/cel-anime/paint.js`).
+Comparison: `out/show/r12-gouache.jpg` (not committed).
+
+**Lesson** (→ `style-cel-anime`): a filter over a finished painting only takes away.
+Choose its strength on full-size crops of the busiest parts of every set, and keep the
+weakest that does the job. Looseness is painted in (things as dabs and strokes), never
+filtered in.

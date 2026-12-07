@@ -504,11 +504,13 @@ const CelPaint = (() => {
      * (r+1)² squares that have it at a corner, each weighted by how flat it is
      * (1 / (variance + eps)^q). An edge between two flat areas stays sharp; lettering,
      * hatching and pin-sized marks turn into dabs of their own colour. r is in logical units
-     * (the canvas's scale makes it pixels): 3 at 1440 for a wide set, 2 for a close one.
+     * (the canvas's scale makes it pixels): 1, which softens a painting's pixel-sized edges
+     * and keeps its small things (radius 3 at 1440 turned a shop's spines and a sign's small
+     * print into noise: «the filter is so strong it has wiped out a lot of small detail»).
      * For a cached painting only (it reads back the whole canvas), and never for the cels:
      * the characters keep their crisp line, as cels on a painted background did.
      */
-    function gouache(g, r = 3, o = {}) {
+    function gouache(g, r = 1, o = {}) {
         const c = g.canvas, w = c.width, h = c.height, m = g.getTransform(), R = Math.max(1, Math.round(r * Math.hypot(m.a, m.b))), k = R + 1, kk = k * k, q = o.q ?? 4, eps = o.eps ?? 1e-4, n = w * h;
         const d = g.getImageData(0, 0, w, h), px = d.data, ch = Array.from({ length: 6 }, () => new Float32Array(n)), tmp = new Float32Array(n);
         // premultiplied colour, alpha, luma and its square

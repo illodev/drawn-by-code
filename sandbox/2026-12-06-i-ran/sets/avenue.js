@@ -1944,7 +1944,7 @@ const Avenue = (() => {
     function back(g, env, view, t = 0, o = {}) {
         const c = cam(view), box = { x: 0, y: 0, w: W, h: H };
         // (both paintings go through the same gouache, so a unit laid from one over the other matches)
-        const sp = (L) => Motion.sprite('avenue/' + view + '/' + L, box, env.k, (gg) => { paintView(gg, view, L); P.gouache(gg, 3); });
+        const sp = (L) => Motion.sprite('avenue/' + view + '/' + L, box, env.k, (gg) => { paintView(gg, view, L); P.gouache(gg, 1); });
         const A = sp(0), B = sp(1);
         const sOn = o.lit ? () => 1 : o.sign ?? (() => 0), lOn = o.lit ? () => 1 : o.lamp ?? (() => 0);
         const bays = Array.from({ length: NB + 1 }, (_, i) => lOn(i)), eve = bays.reduce((a, b) => a + b, 0) / bays.length, all = bays.every((v) => v >= 1);
@@ -2030,7 +2030,7 @@ const Avenue = (() => {
     }
     /** The view's units, the farthest first (the dusk painting is made if it has not been yet). */
     function units(env, view) {
-        Motion.sprite('avenue/' + view + '/0', { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintView(gg, view, 0); P.gouache(gg, 3); });
+        Motion.sprite('avenue/' + view + '/0', { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintView(gg, view, 0); P.gouache(gg, 1); });
         return cam(view).units;
     }
     /** Where a point of the avenue is on screen: → { x, y, s (logical units a metre), depth }. */

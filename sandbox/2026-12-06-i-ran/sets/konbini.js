@@ -2406,7 +2406,7 @@ const Konbini = (() => {
     //   o: { gust: 0…1, clock: seconds since midnight, car: 0…1, flick: 0…1,
     //        life: false for the painting alone }
     function back(g, env, view, t = 0, o = {}) {
-        Motion.sprite('konbini/back/' + view, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintBack(gg, view); P.gouache(gg, 3); }).draw(g);
+        Motion.sprite('konbini/back/' + view, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintBack(gg, view); P.gouache(gg, 1); }).draw(g);
         if (o.life !== false) live(g, env, view, t, o);
     }
     // Whatever stands in front of the cast: nothing in these three views.

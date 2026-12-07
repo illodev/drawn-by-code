@@ -1828,21 +1828,21 @@ const VideoShop = (() => {
     function back(g, env, view, t = 0, o = {}) {
         if (view === 'wall') {
             const u = o.pass == null || o.pass <= 0 || o.pass >= 1 ? null : o.pass;
-            Motion.sprite('videoshop/far', OUT, env.k, (gg) => { paintFar(gg); P.gouache(gg, 3); }).draw(g);
+            Motion.sprite('videoshop/far', OUT, env.k, (gg) => { paintFar(gg); P.gouache(gg, 1); }).draw(g);
             if (u !== null) light(g, t, u);
-            Motion.sprite('videoshop/lot', OUT, env.k, (gg) => { paintLot(gg); P.gouache(gg, 3); }).draw(g);
-            Motion.sprite('videoshop/wall', FULL, env.k, (gg) => { paintWall(gg); P.gouache(gg, 3); }).draw(g);
+            Motion.sprite('videoshop/lot', OUT, env.k, (gg) => { paintLot(gg); P.gouache(gg, 1); }).draw(g);
+            Motion.sprite('videoshop/wall', FULL, env.k, (gg) => { paintWall(gg); P.gouache(gg, 1); }).draw(g);
             if (u !== null) spill(g, t, u);
             if (o.snow ?? (u !== null && u >= 0.53 && u < 0.6)) snow(g, t);
         } else if (view === 'counter') {
             const c = cam('counter');
-            Motion.sprite('videoshop/counter-far', FULL, env.k, (gg) => { paintCounterFar(gg); P.gouache(gg, 3); }).draw(g);
+            Motion.sprite('videoshop/counter-far', FULL, env.k, (gg) => { paintCounterFar(gg); P.gouache(gg, 1); }).draw(g);
             if (o.mid) o.mid(g, c);
-            Motion.sprite('videoshop/counter-top', FULL, env.k, (gg) => { paintCounterTop(gg); P.gouache(gg, 2); }).draw(g);
+            Motion.sprite('videoshop/counter-top', FULL, env.k, (gg) => { paintCounterTop(gg); P.gouache(gg, 1); }).draw(g);
             if (o.card !== false) card(g, c, !!o.stamped, o.card ?? CARD);
             if (o.rest !== false) { stamp(g, c, REST.stamp); tapes(g, env, c, REST.tapes); }
         } else {
-            Motion.sprite('videoshop/spines', FULL, env.k, (gg) => { paintSpines(gg); P.gouache(gg, 2); }).draw(g);
+            Motion.sprite('videoshop/spines', FULL, env.k, (gg) => { paintSpines(gg); P.gouache(gg, 1); }).draw(g);
             pick(g, env, clamp(o.pick ? o.pick.k ?? 0 : 0));
         }
     }
