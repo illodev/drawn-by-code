@@ -33,14 +33,16 @@
         return keys[keys.length - 1][1];
     };
     const CARD0 = { x: K.CARD.x, z: K.CARD.z, rot: K.CARD.rot }, CARD1 = { x: -1.495, z: -0.06, rot: 171 };
-    const cardAt = (s) => { const [x, z, rot] = track([[0.95, [CARD0.x, CARD0.z, CARD0.rot]], [1.4, [CARD1.x, CARD1.z, CARD1.rot]]])(s); return { x, z, rot }; };
-    const PILE0 = { x: K.REST.tapes.x, z: K.REST.tapes.z, rot: K.REST.tapes.rot }, PILE1 = { x: -1.755, z: 0.13, rot: 2 }, PUSH = 0.18;
+    const cardAt = (s) => { const [x, z, rot] = track([[0.95, [CARD0.x, CARD0.z, CARD0.rot]], [1.55, [CARD1.x, CARD1.z, CARD1.rot]]])(s); return { x, z, rot }; };
+    const PILE0 = { x: K.REST.tapes.x, z: K.REST.tapes.z, rot: K.REST.tapes.rot }, PILE1 = { x: K.BAG.x + 0.0445, z: K.BAG.z, rot: 2 }, PUSH = 0.18;
     const BAG0 = { x: K.BAG.x, z: K.BAG.z, rot: K.BAG.rot };
     const bagAt = (s) => ({ ...BAG0, x: BAG0.x + PUSH * ease(clamp((s - 3.95) / 0.6)) });
     const pileAt = (s) => { const [x, z, rot] = track([[2.7, [PILE0.x, PILE0.z, PILE0.rot]], [3.55, [PILE1.x, PILE1.z, PILE1.rot]]])(s); return { x: x + (bagAt(s).x - BAG0.x), z, rot }; };
-    // the bag's mouth, held up by his right hand at a quarter of its width (our left of it)
-    const LIFT_V = 0.25, LIFT_H = 0.11;
-    const liftAt = (s) => track([[2.4, 0], [2.7, LIFT_H], [3.7, LIFT_H], [3.85, 0]])(s);
+    // the bag's mouth, held up by his left hand on its side away from his right (its two sides
+    // are glued: it opens in an arch from seam to seam, highest under his fingers); he lets it go
+    // once the pile is half in, and the sheet comes down on the pile
+    const LIFT_V = 0.74, LIFT_H = 0.12;
+    const liftAt = (s) => track([[2.4, 0], [2.7, LIFT_H], [3.12, LIFT_H], [3.3, 0]])(s);
     const mouth = (s, h = 0) => { const B = bagAt(s), a = B.rot * RAD, q = (LIFT_V - 0.5) * K.BAG.wide, p = K.BAG.len / 2; return [B.x + p * Math.cos(a) - q * Math.sin(a), TOP + h, B.z + p * Math.sin(a) + q * Math.cos(a)]; };
     // the stamp: on its pad, or in his hand; the card's box it lands on
     const PADFOOT = [K.REST.stamp.x, K.REST.stamp.y, K.REST.stamp.z], BOX = K.cardBox(CARD0);
@@ -81,7 +83,9 @@
         const A = handOf(ks[i - 1], side), B = handOf(ks[i], side), u = ease((s - ks[i - 1].s) / (ks[i].s - ks[i - 1].s)), arc = (ks[i].arc ?? 0) * Math.sin(Math.PI * u);
         return { wrist: add(add(mul(A.wrist, 1 - u), mul(B.wrist, u)), [0, arc, 0]), u: nlerp(A.u, B.u, u), w: nlerp(A.w, B.w, u), pose: Hand3.blend(A.pose, B.pose, u) };
     };
-    // his right hand: the stamp from its pad to the card and back; then the bag's mouth
+    // his right hand: the stamp from its pad to the card and back; then the pile dragged into the
+    // bag by its front edge (the pile's half on our left), and the bag pushed over to Riku, the
+    // palm on its back half and the fingers along it towards him
     const right = handAt((s) => [
         { s: 0, pose: P_.grip, by: 'grip', at: up(PADFOOT, 0.04), yaw: 10, roll: -90 },
         { s: 0.42, pose: P_.grip, by: 'grip', at: up(BOX, 0.035), yaw: 6, roll: -90, arc: 0.03 },
@@ -91,29 +95,30 @@
         { s: 1.42, pose: P_.grip, by: 'grip', at: up(PADFOOT, 0.03), yaw: 10, roll: -90, arc: 0.02 },
         { s: 1.54, pose: P_.grip, by: 'grip', at: PADFOOT, yaw: 10, roll: -90 },
         { s: 1.76, pose: P_.open, by: 'grip', at: up(PADFOOT, 0.03, -0.03), yaw: 14, roll: -70 },
-        { s: 2.24, pose: Hand3.blend(P_.open, P_.pinch, 0.5), by: 'pinch', at: up(mouth(s), 0.025, 0.012), yaw: 12, pitch: 30, roll: 20, arc: 0.03 },
-        { s: 2.4, pose: P_.pinch, by: 'pinch', at: up(mouth(s), 0.003, 0.004), yaw: 12, pitch: 30, roll: 20 },
-        { s: 2.7, pose: P_.pinch, by: 'pinch', at: up(mouth(s), LIFT_H, -0.01), yaw: 8, pitch: 38, roll: 20 },
-        { s: 3.7, pose: P_.pinch, by: 'pinch', at: up(mouth(s), LIFT_H - 0.004, -0.012), yaw: 8, pitch: 38, roll: 20 },
-        { s: 3.86, pose: P_.open, by: 'pinch', at: up(mouth(s), PILE_H + 0.05, -0.02), yaw: 8, pitch: 25, roll: 10 },
-        { s: 4.4, pose: P_.open, by: 'palm', at: [-1.875, TOP + 0.02, -0.14], yaw: 14, pitch: 4 },
+        { s: 2.26, pose: P_.drag, by: 'palm', at: onPile(PILE0, 0.66, 0.3, 0.035), yaw: 22, pitch: 4, arc: 0.03 },
+        { s: 2.46, pose: P_.drag, by: 'palm', at: onPile(PILE0, 0.66, 0.3, 0.001), yaw: 22, pitch: 4 },
+        { s: 2.7, pose: P_.drag, by: 'palm', at: onPile(PILE0, 0.66, 0.3, 0.001), yaw: 22, pitch: 4 },
+        { s: 3.55, pose: P_.drag, by: 'palm', at: onPile(PILE1, 0.66, 0.3, 0.004), yaw: 18, pitch: 4 },
+        { s: 3.74, pose: P_.open, by: 'palm', at: onPile(PILE1, 0.2, 0.42, 0.04), yaw: 14, pitch: 2 },
+        { s: 3.96, pose: P_.flat, by: 'palm', at: onPile(PILE1, 0.22, 0.42, 0.004), yaw: 14, pitch: 2 },
+        { s: 4.56, pose: P_.flat, by: 'palm', at: add(onPile(PILE1, 0.22, 0.42, 0.004), [PUSH, 0, 0]), yaw: 12, pitch: 2 },
+        { s: 4.8, pose: P_.flat, by: 'palm', at: add(onPile(PILE1, 0.1, 0.42, 0.05), [PUSH, 0, 0]), yaw: 12, pitch: 4 },
     ], 'right');
     // his left hand: two fingertips on the card's corner while it is stamped, the card slid to
-    // Riku; then the pile dragged into the bag by its front edge; then the bag pushed over
+    // Riku; then the bag's mouth held up while the pile goes in (the bag is on his left); then
+    // it rests on the counter beside the bag
     const corner = (at) => onCard(at, 0.15, 0.12);
     const left = handAt((s) => [
         { s: 0, pose: P_.press, by: 'index', at: corner(CARD0), yaw: -18, pitch: 14 },
         { s: 0.95, pose: P_.press, by: 'index', at: corner(CARD0), yaw: -18, pitch: 14 },
-        { s: 1.4, pose: P_.press, by: 'index', at: corner(CARD1), yaw: -14, pitch: 14 },
-        { s: 1.56, pose: P_.open, by: 'index', at: up(corner(CARD1), 0.035, -0.02), yaw: -12, pitch: 8 },
-        { s: 2.26, pose: P_.drag, by: 'palm', at: onPile(PILE0, 0.66, 0.62, 0.035), yaw: -10, pitch: 4, arc: 0.03 },
-        { s: 2.46, pose: P_.drag, by: 'palm', at: onPile(PILE0, 0.66, 0.62, 0.001), yaw: -10, pitch: 4 },
-        { s: 2.7, pose: P_.drag, by: 'palm', at: onPile(PILE0, 0.66, 0.62, 0.001), yaw: -10, pitch: 4 },
-        { s: 3.55, pose: P_.drag, by: 'palm', at: onPile(PILE1, 0.66, 0.62, 0.001), yaw: -8, pitch: 4 },
-        { s: 3.74, pose: P_.open, by: 'palm', at: onPile(PILE1, 0.4, 0.6, 0.04), yaw: -8, pitch: 2 },
-        { s: 3.96, pose: P_.press, by: 'palm', at: onPile(PILE1, 0.45, 0.58, 0.004), yaw: -8, pitch: 2 },
-        { s: 4.56, pose: P_.press, by: 'palm', at: add(onPile(PILE1, 0.45, 0.58, 0.004), [PUSH, 0, 0]), yaw: -6, pitch: 2 },
-        { s: 4.8, pose: P_.open, by: 'palm', at: add(onPile(PILE1, 0.3, 0.58, 0.05), [PUSH, 0, 0]), yaw: -6, pitch: 4 },
+        { s: 1.55, pose: P_.press, by: 'index', at: corner(CARD1), yaw: -14, pitch: 14 },
+        { s: 1.72, pose: P_.open, by: 'index', at: up(corner(CARD1), 0.035, -0.02), yaw: -12, pitch: 8 },
+        { s: 2.24, pose: Hand3.blend(P_.open, P_.pinch, 0.5), by: 'pinch', at: up(mouth(s), 0.025, 0.012), yaw: -6, pitch: 30, roll: 20, arc: 0.03 },
+        { s: 2.4, pose: P_.pinch, by: 'pinch', at: up(mouth(s), 0.003, 0.004), yaw: -6, pitch: 30, roll: 20 },
+        { s: 2.7, pose: P_.pinch, by: 'pinch', at: up(mouth(s), LIFT_H, -0.01), yaw: -4, pitch: 38, roll: 20 },
+        { s: 3.12, pose: P_.pinch, by: 'pinch', at: up(mouth(s), LIFT_H - 0.004, -0.012), yaw: -4, pitch: 38, roll: 20 },
+        { s: 3.3, pose: P_.open, by: 'pinch', at: up(mouth(s), PILE_H + 0.05, -0.03), yaw: -4, pitch: 25, roll: 10 },
+        { s: 3.9, pose: P_.flat, by: 'palm', at: [-1.85, TOP + 0.004, 0.405], yaw: -10, pitch: 2 },
     ], 'left');
     // his chest comes forward when a hand reaches far, and over towards it
     const leanAt = (R, L) => { const far = Math.max(R.wrist[0], L.wrist[0]); return { x: clamp((far + 1.79) * 0.5, 0, 0.1), z: clamp((R.wrist[2] + L.wrist[2]) * 0.5 - Clerk.AT.z, -0.06, 0.06) * 0.35 }; };
@@ -134,14 +139,18 @@
         VideoShop.back(g, env, 'counter', t, { mid: (gg, cc) => Clerk.body(gg, cc, L, { lean: S.lean }), stamped: S.stamped, card: S.card, rest: false });
         // the bag, the pile going into it, the bag's front sheet over what is in
         const [u0, v0] = K.bagUV(S.bag, S.pile.x - K.CASE.d / 2, S.pile.z - K.CASE.w / 2), [u1, v1] = K.bagUV(S.bag, S.pile.x + K.CASE.d / 2, S.pile.z + K.CASE.w / 2);
-        const inside = u0 < 1 ? { u0: Math.max(0, u0), u1: Math.min(1, u1), v0, v1, h: PILE_H } : null, lift = S.lift > 0 ? { v: LIFT_V, h: S.lift } : null;
+        // (what is in it padded by a cell of the sheet's grid all round, or the sheet, drawn
+        // between its grid's points, dips under the pile's top edges and the pile shows through)
+        const inside = u0 < 1 ? { u0: Math.max(0, u0 - 0.08), u1: Math.min(1, u1), v0: v0 - 0.06, v1: v1 + 0.06, h: PILE_H + 0.003 } : null, lift = S.lift > 0 ? { v: LIFT_V, h: S.lift } : null;
         K.bag(g, c, S.bag, { part: 'under', lift, inside });
         K.tapes(g, env, c, S.pile, { shadow: !inside });
         K.bag(g, c, S.bag, { part: 'over', lift, inside });
         K.stamp(g, c, S.stamp, { fist: S.held && L(P.C(Clerk.C.skinShade), 0.3), shadow: { ...Clerk.SHADOW, floor: S.held ? TOP + 0.001 : S.stamp.y } });
-        // his arms: the one further from us first
-        Clerk.arm(g, c, S.arms.right, L, { seed: 'cr', solid: S.held });
-        Clerk.arm(g, c, S.arms.left, L, { seed: 'cl' });
+        // his arms: the one further from us first. Each hand's shadow falls on what is under its
+        // palm: the pile (in the bag or not) or the counter
+        const floorOf = (A) => { const p = add(A.wrist, mul(A.frame.u, 0.06)), [pu, pv] = [(p[0] - S.pile.x) / K.CASE.d + 0.5, (p[2] - S.pile.z) / K.CASE.w + 0.5]; return pu > -0.1 && pu < 1.1 && pv > -0.05 && pv < 1.05 ? TOP + PILE_H + (inside ? 0.004 : 0) : TOP; };
+        Clerk.arm(g, c, S.arms.right, L, { seed: 'cr', solid: S.held, floor: floorOf(S.arms.right) });
+        Clerk.arm(g, c, S.arms.left, L, { seed: 'cl', floor: floorOf(S.arms.left) });
     }
 
     const SHOTS = [[T0, T1, 'The counter', counter]];

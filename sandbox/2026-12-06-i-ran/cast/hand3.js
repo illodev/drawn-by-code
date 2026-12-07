@@ -72,6 +72,11 @@ const Hand3 = (() => {
         // thumb and index closing on an edge (a sheet, a bag's mouth): the index curved, its
         // pad on the thumb's; the other three folded easily behind it
         pinch: { index: [44, 60, 10, 4], middle: [52, 66, 36, 0], ring: [58, 74, 40, -3], little: [64, 78, 40, -7], thumb: { out: 14, down: 27, nail: [0.25, 0.75, 0.6], bend: [10, 10] } },
+        // a hand laid flat on something to push it along, or resting on the counter: the palm
+        // and the fingers on it, a little apart and easy; the thumb out at the index's side and
+        // lying on it too (an open hand's thumb hangs a hand's depth under the palm: on a
+        // surface that is through it, and from above it is gone)
+        flat: { index: [6, 8, 4, 5], middle: [6, 8, 4, 0], ring: [8, 10, 5, -4], little: [10, 12, 6, -9], thumb: { out: 44, down: -3, nail: [0, 0.5, 0.86], bend: [4, 6] } },
         // a hand laid on a box to drag it: the palm on its top, the fingers over its edge and
         // down the side they pull by; the thumb along the other side
         drag: { index: [16, 48, 34, 4], middle: [18, 50, 36, 0], ring: [20, 50, 34, -4], little: [24, 48, 30, -9], thumb: { out: 34, down: 30, nail: [0, 0.8, 0.6], bend: [8, 10] } },

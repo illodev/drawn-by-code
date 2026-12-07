@@ -91,6 +91,7 @@ const VideoShop = (() => {
 
     // ------------------------------------------------------------------ small helpers
     const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     const flat = (g, pts, col, a = 1) => { P.path(g, pts); g.fillStyle = css(col, a); g.fill(); };
     const quad = (tl, tr, br, bl) => (u, v) => {
         const ax = lerp(tl[0], tr[0], u), ay = lerp(tl[1], tr[1], u), bx = lerp(bl[0], br[0], u), by = lerp(bl[1], br[1], u);
@@ -1316,7 +1317,9 @@ const VideoShop = (() => {
     const SIGN = { x: -1.905, z: 0.3, w: 0.17, h: 0.075 }, FLY = { x: -1.715, z: -0.44, w: 0.148, d: 0.21, rot: -7 };
     // the shop's paper bag, laid out ready at the far side of the mat, its mouth to the customer:
     // len along x (from its bottom fold to its mouth), wide along z
-    const BAG = { x: -1.79, z: 0.13, len: 0.205, wide: 0.25, rot: 2 };
+    // (big enough for the three tapes lying across it: a 9 cm pile 20.5 cm wide needs half a
+    // girth of 29.5 cm; its far edge stops at the foot of the sign behind it)
+    const BAG = { x: -1.76, z: 0.14, len: 0.23, wide: 0.3, rot: 2 };
     const CASE = { w: 0.205, d: 0.125, h: 0.03 }, RENTED = ['ツキ ウサギ', 'ウチュウ ネコ', 'オーロラ'];
     const REST = { tapes: { x: -1.565, z: 0.155, rot: 4 }, stamp: { x: PAD.x + 0.004, z: PAD.z - 0.012, y: CT.top + PAD.h } };
     // a flat thing on the counter, w across (along z when it lies square) by d deep, turned by
@@ -1662,31 +1665,71 @@ const VideoShop = (() => {
     //            'over': the front sheet, draped over what is in it (draw what goes in between)
     //   o.lift   { v, h }: the front sheet's mouth held up at v, h metres
     //   o.inside { u0, u1, v0, v1, h }: what is in it, in the bag's shares, and how thick
+    // a polygon added to a path wound counter-clockwise, so that a nonzero fill unions them
+    const wound = (path, q) => {
+        let ar = 0; q.forEach((p, k) => { const n = q[(k + 1) % q.length]; ar += p[0] * n[1] - n[0] * p[1]; });
+        if (Math.abs(ar) < 1e-6) return;
+        (ar < 0 ? q.slice().reverse() : q).forEach(([px, py], k) => (k ? path.lineTo(px, py) : path.moveTo(px, py)));
+        path.closePath();
+    };
+    // where f(i, j) < 0 over a grid of screen points, cut cell by cell along f's zero (marching
+    // squares, linear along each edge): one path, or null
+    const level = (P2, f) => {
+        const path = new Path2D(), NJ = P2.length - 1, NI = P2[0].length - 1;
+        let any = false;
+        for (let j = 0; j < NJ; j++) for (let i = 0; i < NI; i++) {
+            const ix = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], fv = ix.map(([a, b]) => f(a, b));
+            if (fv.every((x) => x >= 0)) continue;
+            const q = [];
+            for (let k = 0; k < 4; k++) {
+                const [a, b] = ix[k], [a2, b2] = ix[(k + 1) % 4], f0 = fv[k], f1 = fv[(k + 1) % 4], A = P2[b][a], B = P2[b2][a2];
+                if (f0 < 0) q.push(A);
+                if ((f0 < 0) !== (f1 < 0)) { const t = f0 / (f0 - f1); q.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); }
+            }
+            if (q.length >= 3) { wound(path, q); any = true; }
+        }
+        return any ? path : null;
+    };
     const bagUV = (at, x, z) => { const a = ((at.rot ?? 0) * Math.PI) / 180, dx = x - at.x, dz = z - at.z, p = dx * Math.cos(a) + dz * Math.sin(a), q = -dx * Math.sin(a) + dz * Math.cos(a); return [p / BAG.len + 0.5, q / BAG.wide + 0.5]; };
     function bag(g, c, at, o = {}) {
         const a = ((at.rot ?? 0) * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), L = BAG.len, Wd = BAG.wide, TH = 0.0012;
         const W3 = (u, v, h) => { const p = (u - 0.5) * L, q = (v - 0.5) * Wd; return [at.x + p * ca - q * sa, CT.top + h, at.z + p * sa + q * ca]; };
         const ins = o.inside && o.inside.h > 0 ? o.inside : null, lift = o.lift && o.lift.h > 0 ? o.lift : null;
-        // the front sheet's height: draped over what is in it (falling away over 3 cm round it),
-        // and its mouth held up in a wide soft hump that runs back 8 cm
-        const H = (u, v) => {
-            let h = TH * 2;
-            if (ins) { const du = Math.max(0, ins.u0 - u, u - ins.u1) * L, dv = Math.max(0, ins.v0 - v, v - ins.v1) * Wd; h = Math.max(h, TH + ins.h * clamp(1 - Math.hypot(du, dv) / 0.03) ** 0.7); }
-            if (lift) h += lift.h * smooth(1 - 0.08 / L, 1, u) * Math.exp(-((((v - lift.v) * Wd) / 0.075) ** 2));
-            return h;
+        // the front sheet's height, over what is in it or its mouth held up, whichever is higher.
+        // Its sides are glued to the back sheet and its bottom is a fold, so there it stays on the
+        // back sheet, and over what is in it the paper rises from them in one slope (a rim lifted
+        // off the counter, or a sheet that steps, is paper no bag can make); past the open mouth
+        // it falls away over 3 cm. Returns [height, from the hand] (the mouth held up rather than
+        // the paper over the tapes: where its outside turns away we see the inside)
+        const HH = (u, v) => {
+            let hi = 0, hl = 0;
+            if (ins) {
+                const v0 = Math.max(ins.v0, 0.04), v1 = Math.min(ins.v1, 0.96), u0 = Math.max(ins.u0, 0.04);
+                const tu = u < u0 ? (u0 - u) / u0 : u > ins.u1 ? ((u - ins.u1) * L) / 0.03 : 0, tv = v < v0 ? (v0 - v) / v0 : v > v1 ? (v - v1) / (1 - v1) : 0;
+                hi = ins.h * (1 - (1 - clamp(1 - Math.hypot(tu, tv))) ** 1.6);
+            }
+            // (the mouth opens in an arch from seam to seam, highest where the fingers hold it, lift.v)
+            if (lift) { const w = v < lift.v ? (0.5 * v) / lift.v : 0.5 + (0.5 * (v - lift.v)) / (1 - lift.v); hl = lift.h * smooth(0.1, 1, u) * Math.sin(Math.PI * clamp(w)) ** 0.7; }
+            return [TH * 2 + Math.max(hi, hl), hl > hi];
         };
+        const H = (u, v) => HH(u, v)[0];
         // the thumb's half-moon in the front sheet's mouth
         const NOTCH = 0.026, uEnd = (v) => { const d = Math.abs(v - 0.5) * Wd; return 1 - (d < NOTCH ? Math.sqrt(NOTCH * NOTCH - d * d) : 0) / L; };
-        const NU = 12, NV = 16, grid = [];
-        for (let j = 0; j <= NV; j++) { const v = j / NV, row = []; for (let i = 0; i <= NU; i++) { const u = (i / NU) * uEnd(v); row.push({ u, v, p: W3(u, v, H(u, v)) }); } grid.push(row); }
+        const NU = 32, NV = 48, grid = [];
+        for (let j = 0; j <= NV; j++) { const v = j / NV, row = []; for (let i = 0; i <= NU; i++) { const u = (i / NU) * uEnd(v), [h, hand] = HH(u, v); row.push({ u, v, hand, p: W3(u, v, h) }); } grid.push(row); }
         const S = (u, v) => c.pt(W3(u, v, H(u, v)));
-        const paper = mix(T.paper, T.peach, 0.22), paperShade = mix(tone(paper, -0.06), T.shade, 0.3);
+        // kraft paper: brown enough to stand out from the white papers on the counter and the mat
+        const paper = mix(T.carton, T.brown, 0.3), paperShade = mix(tone(paper, -0.08), T.shade, 0.3), edge = mix(paper, T.ink, 0.65);
         if (o.part === 'under') {
             const foot = [W3(0, 0, 0), W3(1, 0, 0), W3(1, 1, 0), W3(0, 1, 0)].map(c.pt);
             thrown(g, foot, ins ? ins.h * 0.6 + 0.004 : 0.004, 0.34);
             P.area(g, foot, mix(tone(paper, -0.04), T.shade, 0.12), { seed: 'vc/bagb', flat: true, wob: 0.12 });
-            // inside, where the mouth is held open: the dark between the sheets
-            if (lift) { const k = clamp(lift.h / 0.04), m = (u, v) => c.pt(W3(u, v, TH)); flat(g, [m(0.55, lift.v - 0.34), m(1, lift.v - 0.42), m(1, lift.v + 0.42), m(0.55, lift.v + 0.34)], mix(T.recess, paper, 0.25), 0.85 * k); }
+            P.stroke(g, [...foot, foot[0]], 1.3, edge, { seed: 'vc/bagbe', alpha: 0.8 });
+            // inside, where the mouth stands open (held up, or over what is in it): the dark
+            // between the sheets, seen through the mouth round what is in it
+            let hm = 0;
+            for (let j = 0; j <= 20; j++) hm = Math.max(hm, H(uEnd(j / 20), j / 20) - TH * 2);
+            if (hm > 0.002) { const k = clamp(hm / 0.04), m = (u, v) => c.pt(W3(u, v, TH)); flat(g, [m(0.55, 0.16), m(1, 0.05), m(1, 0.95), m(0.55, 0.84)], mix(T.recess, paper, 0.25), 0.85 * k); }
             return;
         }
         // the front sheet
@@ -1696,26 +1739,48 @@ const VideoShop = (() => {
         for (let i = NU - 1; i >= 0; i--) rim.push(grid[NV][i].p);
         for (let j = NV - 1; j > 0; j--) rim.push(grid[j][0].p);
         const out = rim.map(c.pt);
+        // the sheet as the camera sees it: every cell of its grid, not its rim only (draped over
+        // a pile it rises above its own far edge on the screen); each cell wound the same way
+        const P2 = grid.map((row) => row.map((q) => c.pt(q.p)));
+        const sheet = new Path2D();
+        for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) wound(sheet, [P2[j][i], P2[j][i + 1], P2[j + 1][i + 1], P2[j + 1][i]]);
+        g.save(); g.fillStyle = css(paper); g.fill(sheet, 'nonzero'); g.restore();
         P.area(g, out, paper, { seed: 'vc/bagf', flat: true, wob: 0.12 });
-        // shade where the sheet turns away from the tubes (overhead, a little behind the clerk)
-        const Lt = [-0.32, 0.94, 0.1], ll = Math.hypot(...Lt);
-        g.save(); P.path(g, out); g.clip();
-        for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
-            const A = grid[j][i].p, B = grid[j][i + 1].p, C2 = grid[j + 1][i].p, du = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], dv = [C2[0] - A[0], C2[1] - A[1], C2[2] - A[2]];
-            const n = [dv[1] * du[2] - dv[2] * du[1], dv[2] * du[0] - dv[0] * du[2], dv[0] * du[1] - dv[1] * du[0]], nl = Math.hypot(...n) || 1, sg = n[1] < 0 ? -1 : 1;
-            if ((sg * (n[0] * Lt[0] + n[1] * Lt[1] + n[2] * Lt[2])) / nl / ll < 0.8) flat(g, [grid[j][i].p, grid[j][i + 1].p, grid[j + 1][i + 1].p, grid[j + 1][i].p].map(c.pt), paperShade);
+        // at every point of the grid: its normal (outside up), whether the camera sees its outside
+        // (> 0) and how the tubes light it (overhead, a little behind the clerk); the shade and
+        // the inside are drawn where those cross a threshold, between the points, so their
+        // edges are smooth curves and not the grid's steps
+        const Lt = [-0.32, 0.94, 0.1], ll = Math.hypot(...Lt), E = c.eye;
+        const seen = [], lit = [];
+        for (let j = 0; j <= NV; j++) {
+            const sr = [], lr = [];
+            for (let i = 0; i <= NU; i++) {
+                const p = grid[j][i].p, pu = sub(grid[j][Math.min(i + 1, NU)].p, grid[j][Math.max(i - 1, 0)].p), pv = sub(grid[Math.min(j + 1, NV)][i].p, grid[Math.max(j - 1, 0)][i].p);
+                const n = [pv[1] * pu[2] - pv[2] * pu[1], pv[2] * pu[0] - pv[0] * pu[2], pv[0] * pu[1] - pv[1] * pu[0]], nl = Math.hypot(...n) || 1, e = sub(E, p), el = Math.hypot(...e);
+                sr.push((n[0] * e[0] + n[1] * e[1] + n[2] * e[2]) / nl / el);
+                lr.push((n[0] * Lt[0] + n[1] * Lt[1] + n[2] * Lt[2]) / nl / ll);
+            }
+            seen.push(sr); lit.push(lr);
         }
+        g.save(); g.clip(sheet, 'nonzero');
+        const shade = level(P2, (i, j) => (seen[j][i] > 0 ? lit[j][i] - 0.8 : 1));
+        if (shade) { g.fillStyle = css(paperShade); g.fill(shade, 'nonzero'); }
         // the print, read by the customer: the shop's mark (a tape in a pink ring) and its name
         const pr = (x, y) => S(0.16 + y * 0.64, 0.18 + x * 0.64);       // x across, y down the print (towards the mouth)
         const ring = Array.from({ length: 21 }, (_, i) => { const t = (i / 20) * Math.PI * 2; return pr(0.5 + 0.13 * Math.cos(t), 0.36 + 0.21 * Math.sin(t)); });
         flat(g, ring, T.pink);
         flat(g, [pr(0.42, 0.27), pr(0.58, 0.27), pr(0.58, 0.45), pr(0.42, 0.45)], paper);
         for (const x of [0.465, 0.535]) blob(g, (u, v) => pr(u, v), x, 0.33, 0.022, 0.022, T.pink, 1, 8);
-        textQ(g, 'レンタル', (u, v) => pr(u, v), 0.22, 0.62, 0.14, 0.13, { col: T.navy, seed: 'vc/bag1' });
-        textQ(g, 'ビデオ', (u, v) => pr(u, v), 0.28, 0.79, 0.15, 0.15, { col: T.rose, seed: 'vc/bag2' });
+        textQ(g, 'レンタル', (u, v) => pr(u, v), 0.22, 0.62, 0.14, 0.13, { col: T.white, seed: 'vc/bag1' });
+        textQ(g, 'ビデオ', (u, v) => pr(u, v), 0.28, 0.79, 0.15, 0.15, { col: T.navy, seed: 'vc/bag2' });
+        // where the mouth held up turns its outside away from the camera we see its inside: plain,
+        // darker, no print. (Over the tapes, a side turned away is hidden behind the top.)
+        const inner = level(P2, (i, j) => (grid[j][i].hand ? seen[j][i] : 1));
+        if (inner) { g.fillStyle = css(mix(paperShade, T.recess, 0.25)); g.fill(inner, 'nonzero'); }
         g.restore();
-        // the paper's cut edge along the mouth catches the tubes; the bottom fold is a soft crease
-        P.stroke(g, grid.map((row) => c.pt(row[NU].p)), 1.4, T.paper, { seed: 'vc/bagm', alpha: 0.9 });
+        // its outline a dark brown (its shadow on the counter is about its own tone: the line keeps it apart); the paper's cut edge along the mouth catches the tubes; the bottom fold is a soft crease
+        P.stroke(g, [...out, out[0]], 1.7, edge, { seed: 'vc/bage', alpha: 0.95 });
+        P.stroke(g, grid.map((row) => c.pt(row[NU].p)), 1.4, mix(paper, T.paper, 0.6), { seed: 'vc/bagm', alpha: 0.9 });
         P.stroke(g, grid.map((row) => c.pt(row[0].p)), 1.2, paperShade, { seed: 'vc/bagz', alpha: 0.7 });
     }
 
