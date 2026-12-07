@@ -10,12 +10,13 @@
 //   t = 2.0        a sheet of the walk: twelve drawings of one cycle at the start's size, cropped
 //                  to his back (head to belt)
 //   t = 2.5        the same twelve turned 55° (as outside), cropped head to thighs
+//   t = 3.0, 3.5   two of them blown up to the PLAY shot's scale: the back, then the belt and seat
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/riku-walk/scene.js --at 0.1,0.35,0.6,0.85,1.1,1.4,1.8 --size 1440
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/riku-walk/scene.js --from 0 --to 2 --size 1440
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     Motion.scene({
-        fps: 24, duration: 3, logical: [1440, 1080],
+        fps: 24, duration: 4, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', DIR + 'song.js', DIR + 'cast/hand3.js', DIR + 'cast/riku.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'sets/sky.js', DIR + 'sets/avenue.js', DIR + 'sets/videoshop.js'],
         draw(g, t, env) {
             Cel.begin(g, env);
@@ -109,20 +110,24 @@
                 // swinging: the hand open and easy, its back out to his right, the fingers down the forearm's way
                 const swing = Hand3.place({ shoulder: sh, wrist: sw.w, u: add(sub(sw.w, sw.e), [0, -0.05, 0]), w: right, pose: Hand3.POSES.open, side: 'right', ...ARM, swivel: RikuBack.pole(o, 0) });
                 // pushing: the palm flat on the bar, the fingers up, the heel of the hand under the grip
-                const sNow = Math.min(Math.max(s, 0.45), 0.78), H = handle(sNow), nIn = H.push.map((v) => -v);
+                const sNow = Math.min(Math.max(s, 0.45), 0.6), H = handle(sNow), nIn = H.push.map((v) => -v);
                 const push = Hand3.place({ shoulder: sh, wrist: add(add(H.grip, [0, -0.055, 0]), mul(nIn, 0.012)), u: add([0, 1, 0], mul(H.push, 0.12)), w: nIn, pose: Hand3.POSES.flat, side: 'right', ...ARM, swivel: RikuBack.pole(o, 1) });
-                const k = s < 0.2 ? 0 : s < 0.45 ? ease((s - 0.2) / 0.25) : s < 0.78 ? 1 : 1 - ease((s - 0.78) / 0.3);
+                const k = s < 0.2 ? 0 : s < 0.45 ? ease((s - 0.2) / 0.25) : s < 0.6 ? 1 : 1 - ease((s - 0.6) / 0.3);      // (the shot's: the palm leaves the bar at 0.6 s)
                 if (k <= 0) return swing;
                 if (k >= 1) return push;
                 const w = add(mul(swing.wrist, 1 - k), mul(push.wrist, k)), p0 = RikuBack.pole(o, 0), p1 = RikuBack.pole(o, 1);
                 return Hand3.place({ shoulder: sh, wrist: w, u: add(mul(swing.frame.u, 1 - k), mul(push.frame.u, k)), w: add(mul(swing.frame.w, 1 - k), mul(push.frame.w, k)), pose: Hand3.blend(Hand3.POSES.open, Hand3.POSES.flat, k), side: 'right', ...ARM, swivel: add(mul(p0, 1 - k), mul(p1, k)) });
             }
             const V = Hand3.view(C), LIGHT = [0.6, 0.62, 0.5];
-            function riku(s, W, L) {
+            function riku(s, W, L, CC = C) {
+                const cm = CC === C ? cam : (x, y, z) => { const p = CC.P({ x, y, z }); return [p.x, p.y, p.s]; }, VV = CC === C ? V : Hand3.view(CC);
+                cm.eye = CC.eye;
                 const A = rightArm(s, W), skin = { fill: P.css(L(P.C(Riku.C.skin), 0.3)), shade: P.css(L(P.C(Riku.C.skin), -0.9)), nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
-                const draw = (gg) => Hand3.draw(gg, V.arm(A), V.cam, { ...skin, seed: 'rw', light: V.dir(LIGHT) });
-                RikuBack.draw(g, cam, W.x, W.z, L, { psi: W.psi, walk: { ph: W.ph, stride: STRIDE }, bag: true, camera: C, light: LIGHT, arm: { e: A.elbow, w: A.wrist, draw } });
+                const draw = (gg) => Hand3.draw(gg, VV.arm(A), VV.cam, { ...skin, seed: 'rw', light: VV.dir(LIGHT) });
+                RikuBack.draw(g, cm, W.x, W.z, L, { psi: W.psi, walk: { ph: W.ph, stride: STRIDE }, bag: true, camera: CC, light: LIGHT, arm: { e: A.elbow, w: A.wrist, draw } });
             }
+            // the shot's camera with its picture blown up k times about [ox, oy] (lines stay their width)
+            const zoomCam = (k, ox, oy, tx, ty) => ({ ...C, F: C.F * k, cx: (C.cx - ox) * k + tx, cy: (C.cy - oy) * k + ty, P: (p) => { const q = C.P(p); return { ...q, x: (q.x - ox) * k + tx, y: (q.y - oy) * k + ty, s: q.s * k }; } });
 
             if (t < 2) {
                 const s = Cel.twos(t), W = walkAt(s);
@@ -134,6 +139,20 @@
             // ---- the sheets: twelve drawings of one cycle, side by side
             g.fillStyle = P.css(pc('#cbbfae'));
             g.fillRect(0, 0, 1440, 1080);
+            if (t >= 3) {
+                // ---- close: two drawings blown up to the PLAY shot's scale (its torso ~550 px across), to
+                // judge the cloth's construction where the hip view is judged
+                g.fillStyle = P.css(pc('#cbbfae'));
+                g.fillRect(0, 0, 1440, 1080);
+                for (const [i, ph] of [[0, 0.1], [1, 0.6]]) {
+                    const W = { x: 1.25, z: -0.35 - 3.2, psi: Math.PI, ph }, p0 = C.P({ x: W.x, y: t >= 3.5 ? 0.95 : 1.22, z: W.z });
+                    g.save();
+                    g.beginPath(); g.rect(i * 720, 0, 720, 1080); g.clip();
+                    riku(1.6, W, lightAt(1.3, -2.0), zoomCam(3.4, p0.x, p0.y, i * 720 + 360, 540));
+                    g.restore();
+                }
+                return;
+            }
             const turned = t >= 2.5;
             for (let i = 0; i < 12; i++) {
                 const W = turned ? { x: 1.25 + 3.0 * Math.sin(0.33), z: -0.35 - 3.0 * Math.cos(0.33), psi: Math.PI - 0.33 + 0.96, ph: i / 12 } : { x: 1.25, z: -0.35 - 3.2, psi: Math.PI, ph: i / 12 };

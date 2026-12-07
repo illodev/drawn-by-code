@@ -856,16 +856,15 @@ const Mob = (() => {
                 inside: (gg) => {
                     Cel.fill(gg, quad(-1.1, -0.1, 1.1, 0.12), lit(C.trim, 0.5));                         // a brighter band along its top
                     // the cassette's window, tall, the cassette on end behind it as the close-up
-                    // shows it: mostly its pale label, and the label's opening down the middle with
-                    // the two reels one above the other, the wound one fuller (two whole discs side
-                    // by side in a window are two eyes, and the walkman a face)
-                    Cel.piece(gg, { shape: quad(-0.66, 0.17, 0.68, 0.795), fill: lit(C.window, 0), line: fine(), seed: 'ww' });
+                    // shows it at this size: the warm brown of the tape through the smoke, the
+                    // label a pale strip down its front side, and the two hubs one above the other
+                    // as white points in rings of darker tape (no dark opening with an outline: at
+                    // 40 px that reads as a «0»; and two whole discs side by side are two eyes)
+                    Cel.piece(gg, { shape: quad(-0.66, 0.17, 0.68, 0.795), fill: lit(C.tape, 0.25), line: fine(), seed: 'ww' });
                     Cel.within(gg, quad(-0.66, 0.17, 0.68, 0.795), (g3) => {
-                        Cel.fill(g3, quad(-0.56, 0.22, 0.58, 0.745), lit(C.trim, 0.05));
-                        Cel.fill(g3, quad(-0.36, 0.29, 0.12, 0.69), lit(C.window, 0));
-                        Cel.fill(g3, disc(-0.12, 0.4, 0.0085), lit(C.tape, 0));
-                        Cel.fill(g3, disc(-0.12, 0.6, 0.0062), lit(C.tape, 0));
-                        for (const v0 of [0.4, 0.6]) Cel.fill(g3, disc(-0.12, v0, 0.003), lit(C.trim, 0.4));
+                        Cel.fill(g3, quad(0.24, 0.17, 0.68, 0.795), lit(C.trim, 0.05));
+                        Cel.fill(g3, quad(0.42, 0.17, 0.5, 0.795), lit(C.key, -0.2));
+                        for (const [v0, r] of [[0.36, 0.0105], [0.6, 0.0075]]) { Cel.fill(g3, disc(-0.2, v0, r), lit(C.tape, -0.3)); Cel.fill(g3, disc(-0.2, v0, 0.0035), lit(C.trim, 0.5)); }
                     });
                     for (const v0 of [0.86, 0.9]) Cel.line(gg, [S2(-0.62, v0), S2(-0.3, v0)], { w: LW * 0.5, color: INKC, taper: [0, 0], tip: 1, seed: 'wg' + v0 });      // the grooves under the window
                     Cel.fill(gg, disc(0.05, 0.88, 0.0042), lit(C.key, 0.3));                              // the badge
