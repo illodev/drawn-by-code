@@ -266,8 +266,9 @@ const Town = (() => {
         const gas = x(), dish = x();
         if (!b.flat && gable && s > 8 && gas < 0.6) for (const k of [0, 1]) {   // gas bottles against the side wall
             const u = 0.08 + k * 0.38 * Um, a = q3(u, 0, 0.24), t = q3(u, 1.12, 0.24), gc = lit(c, mix(T.frame, T.violet, 0.3), f.n, ctr);
-            P.dab(g, (a[0] + t[0]) / 2, (a[1] + t[1]) / 2, s * 0.34, Math.abs(a[1] - t[1]), 0, gc, { seed: k });
-            P.dab(g, t[0], t[1], s * 0.16, s * 0.14, 0, mix(gc, T.ink, 0.5), { seed: k + 2 });
+            strokeOf(g, [a, t], tone(gc, -0.06, 0.06), s * 0.36);              // a cylinder standing: its side, its domed top, the valve
+            P.dab(g, t[0], t[1], s * 0.36, s * 0.3, 0, tone(gc, 0.05), { seed: k });
+            P.dab(g, t[0], t[1] - s * 0.05, s * 0.13, s * 0.12, 0, mix(gc, T.ink, 0.55), { seed: k + 2 });
         }
         if (!b.flat && !gable && s > 7 && dish < 0.3 && b.floors > 1) {   // a dish for the satellite, on its arm
             const d = q3(0.94, fh + 1.5, 0.5), a = q3(0.94, fh + 1.1, 0);
@@ -602,6 +603,19 @@ const Town = (() => {
         P.dab(g, sd[0], sd[1], s * 0.3, s * 0.11, 0, ink);
         if (s > 11) { P.dab(g, bk[0], bk[1], s * 0.3, s * 0.24, 0, airy(c, T.frame, p)); strokeOf(g, [at(-0.5, 0.72), at(-0.86, 0.72)], ink, w); }
     }
+    // a scooter on its stand at p, pointing along ang: small wheels, the leg shield, the seat on its cowl
+    function scooter(g, c, p, ang, col) {
+        const s = c.scaleAt(p), ink = airy(c, T.ink, p), body = airy(c, col, p), dx = Math.sin(ang), dz = Math.cos(ang);
+        const at = (d, y) => c.pt([p[0] + dx * d, p[1] + y, p[2] + dz * d]);
+        if (s < 6) { const a = at(0, 0.45); P.dab(g, a[0], a[1], s * 1.3, s * 0.8, 0, body, { alpha: 0.9 }); return; }
+        for (const d of [-0.58, 0.58]) { const w = at(d, 0.22); P.dab(g, w[0], w[1], s * 0.46, s * 0.46, 0, ink); P.dab(g, w[0], w[1], s * 0.2, s * 0.2, 0, airy(c, T.frame, p)); }
+        poly(g, [at(-0.78, 0.36), at(-0.72, 0.74), at(-0.2, 0.8), at(0.02, 0.5), at(0.3, 0.46), at(0.42, 0.92), at(0.56, 0.96), at(0.66, 0.4), at(0.5, 0.24), at(-0.4, 0.24)], body);
+        poly(g, [at(-0.74, 0.74), at(-0.18, 0.8), at(-0.2, 0.9), at(-0.72, 0.86)], ink);
+        strokeOf(g, [at(0.5, 0.94), at(0.44, 1.12), at(0.3, 1.14)], ink, Math.max(1, s * 0.05));
+        const l = at(0.62, 0.86);
+        P.dab(g, l[0], l[1], s * 0.16, s * 0.16, 0, airy(c, T.frame, p));
+        if (s > 12) { const pl = at(-0.8, 0.52); P.dab(g, pl[0], pl[1], s * 0.14, s * 0.1, 0, airy(c, T.frame, p)); }
+    }
     // a post with a round plate on it (a bus stop, a street mirror): p its foot, h its height
     function plate(g, c, p, h, r, rim, face) {
         const s = c.scaleAt(p), top = c.pt([p[0], p[1] + h, p[2]]), col = airy(c, T.pole, p);
@@ -665,6 +679,7 @@ const Town = (() => {
         // bicycles nose-in to the house fronts, one against the rail on each crest
         for (const [x, z, ang, hue] of [[-42.1, 44.5, 1.5, 0], [-42.1, 45.4, 1.62, 1], [-42.2, 59.3, 1.5, 2], [-42.1, 83, 1.45, 1], [-42.1, 83.9, 1.6, 0], [-42.2, 110.5, 1.5, 2], [-36.6, 71.5, 0.12, 0], [42.1, 92, -1.5, 1]]) things.push({ x, z, draw: () => bike(g, c, [x, GROUND, z], ang, [T.sign[0], T.sign[1], pc('#e9e2ee')][hue]) });
         for (const [x, z, hue] of [[-26.75, 57, 1], [-26.75, 81.5, 0], [26.75, 99, 2], [26.75, 127, 0]]) things.push({ x, z, draw: () => bike(g, c, [x, CREST.y, z], 0.06, [T.sign[0], T.sign[1], pc('#e9e2ee')][hue]) });
+        for (const [x, z, ang, hue] of [[-42.0, 56.6, 1.45, 0], [-42.1, 101.4, 1.6, 1], [-42.0, 123.5, 1.5, 2], [41.9, 96.5, -1.5, 1]]) things.push({ x, z, draw: () => scooter(g, c, [x, GROUND, z], ang, [pc('#e9e2ee'), T.sign[1], T.sign[2]][hue]) });
         // a post box of the town's own, a bin beside each vending machine, troughs of plants
         things.push({ x: -41.75, z: 71, draw: () => {
             const p = [-41.75, GROUND, 71], s = c.scaleAt(p);
@@ -1269,7 +1284,7 @@ const Town = (() => {
             const x0 = side * R.end, x1 = side * 640, tc = tone(conc([side * 120, R.y, near], [0, 0, -1]), -0.12, 0.08);
             line(g, c, [x0, R.y + 0.42, near - 0.12], [x1, R.y + 0.42, near - 0.12], tc, Math.max(1, s * 0.16), { taper: false });
             if (s > 5) for (let x = R.end + 3; x < 400; x += 6) { const px = side * x; if (c.depth([px, R.y, near]) > 8 && inFrame(c, [px, R.y, near], 40)) line(g, c, [px, R.y + 0.5, near - 0.12], [px, R.y + 0.15, near - 0.12], tc, Math.max(1, s * 0.1), { taper: false }); }
-            const sp = [side * (R.end + 11), R.y + 1, near - 0.3], q = c.pt([sp[0], R.y + 4.4, sp[2]]), ss = c.scaleAt(sp);
+            const sp = [side * (R.end + 14), R.y + 1, near - 0.3], q = c.pt([sp[0], R.y + 4.4, sp[2]]), ss = c.scaleAt(sp);
             if (c.depth(sp) > 8 && inFrame(c, sp, 60) && ss > 4) {
                 line(g, c, sp, [sp[0], R.y + 4.9, sp[2]], ink, Math.max(1, ss * 0.12), { taper: false });
                 poly(g, [[q[0] - ss * 0.3, q[1] - ss * 0.75], [q[0] + ss * 0.3, q[1] - ss * 0.75], [q[0] + ss * 0.3, q[1] + ss * 0.75], [q[0] - ss * 0.3, q[1] + ss * 0.75]], ink);
@@ -1293,6 +1308,17 @@ const Town = (() => {
             rule(g, [q[0], q[1] - h * (cone ? 1 : 0.8)], [q[0], q[1] - h * 1.5], airy(c, T.ink, p), Math.max(1, sc * 0.06), { taper: false });
             P.dab(g, q[0], q[1] - h * 1.5, Math.max(2, sc * 0.2), Math.max(2, sc * 0.2), 0, airy(c, T.frame, p));
             if (sc > 9) P.letter(g, n, { o: [q[0] - w * 0.45, q[1] - h * 0.68], u: [w * 0.9, 0], v: [0, h * 0.42] }, { col: airy(c, T.frame, p), w: clamp(sc * 0.06, 0.9, 2.4) });
+        }
+        // a set net's floats strung in a bow off the left bank
+        for (let k = 0; k < 11; k++) {
+            const u = k / 10, p = [-16.5 + u * 7.5 + Math.sin(u * 3.1416) * 1.6, 0, 55 + u * 15];
+            if (c.depth(p) < 8 || !inFrame(c, p, 40)) continue;
+            const q = c.pt(p), sc = c.scaleAt(p), col = airy(c, k % 5 === 0 ? pc('#f2a45c') : T.frame, p), rr = Math.max(1.6, sc * (k % 5 === 0 ? 0.26 : 0.15));
+            P.stroke(g, [[q[0] - rr, q[1] + rr * 0.6], [q[0] + rr, q[1] + rr * 0.7]], Math.max(1, rr * 0.5), tone(waterAt(c, q[0], q[1]), -0.1, 0.1), { t0: 0.2, t1: 0.2, alpha: 0.6, seed: k });
+            if (k < 10) { const p2 = [-16.5 + (u + 0.1) * 7.5 + Math.sin((u + 0.1) * 3.1416) * 1.6, 0, 55 + (u + 0.1) * 15]; if (c.depth(p2) > 8) { const q2 = c.pt(p2); rule(g, q, [(q[0] + q2[0]) / 2, (q[1] + q2[1]) / 2 + sc * 0.12], tone(waterAt(c, q[0], q[1]), -0.14, 0.1), Math.max(0.8, sc * 0.04), { alpha: 0.5 }); rule(g, [(q[0] + q2[0]) / 2, (q[1] + q2[1]) / 2 + sc * 0.12], q2, tone(waterAt(c, q[0], q[1]), -0.14, 0.1), Math.max(0.8, sc * 0.04), { alpha: 0.5 }); } }   // the rope between them, just under the water
+            P.dab(g, q[0], q[1] - rr * 0.2, rr * 2, rr * 1.7, 0, col, { seed: k + 10 });
+            P.dab(g, q[0] + rr * 0.12, q[1] + rr * 0.2, rr * 1.6, rr * 0.8, 0, tone(col, -0.13, 0.1), { alpha: 0.85, seed: k + 15 });
+            P.dab(g, q[0] - rr * 0.25, q[1] - rr * 0.55, rr * 0.7, rr * 0.45, -0.5, mix(col, T.glint, 0.6), { seed: k + 20 });
         }
         if (a[1] > H) return;
         const col = tone(waterAt(c, a[0], a[1] + 30), -0.13, 0.12), len = s * (R.deck + 2);

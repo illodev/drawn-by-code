@@ -176,6 +176,12 @@ showing anything:
 - [ ] **Effects are drawings too**: a bubble has a rim, the colours along its lower edge and
       two lights; a ring leans and carries a painted light; twinkles open and shut on twos.
       A gradient with white circles is a placeholder.
+- [ ] **Clouds are volumes**: every cumulus shows lit lobes, a shade side and a darker base
+      inside its edge, all lit from the same side; a pale shape with a scalloped edge is a
+      placeholder.
+- [ ] **Anything that travels has a way in parts** (fast, slow, a stall), checked on a
+      spacing chart (a dot per frame), and a creature is seen from where the camera is, its
+      attitude read off its own path.
 - [ ] Consecutive drawings of every move, cut from the render as a strip: each is a drawing.
 
 ## Style checklist
@@ -294,3 +300,18 @@ showing anything:
   shorter and longer. Check the model on a flight sheet before any shot (`dev/gull`: one
   row per way of seeing it, one beat across), under the film finish (the cel paints are
   mixed for it and look blue without). How it flies: skill **animate**, the round 6 lesson.
+- 2026-12-07 · i-ran round 6 · «The level of detail falls short» on an exterior painted
+  from a plan: the plan puts the right houses in the right places and nothing on them says
+  that anyone lives there. A place's detail is what use and weather left on it. List it per
+  surface before painting: a flat roof (a rail, washing poles, air conditioners, the tank's
+  stand and ladder, puddle stains, a sign on a frame), a wall (floor slabs, balcony screens,
+  bedding over the rails, rain streaks under the sills, a name sign), a street (lanes and
+  painted words, gratings, bicycles, a post box, a street mirror, awnings, crates), a
+  revetment (the high-water mark, drain mouths with their stains, mooring rings, ladders,
+  tyres, reeds), water (the clouds' reflections as level smears, wind bands, ripples, foam,
+  a glitter path, buoys), the horizon (cranes, a ship). Paint each thing in the plane it
+  lies in (a ring on a sloping wall is an ellipse in that wall, never a screen-aligned
+  blob) and cast every standing thing's shadow in one multiply fill. A whole set's detail
+  pass fits one agent with the file to itself and a contract (views, API, the sprites'
+  split and the lit-window stream untouched) that checks full-size crops region by region;
+  the lead checks the same crops again before the render.

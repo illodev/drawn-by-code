@@ -547,3 +547,49 @@ The user, on the three shots of round 5:
   drawings, pushes off from rest and eases into the flock's way. The gull gained a grey
   mantle that shows from the side and from above, a white tail, a wing that keeps its
   thickness seen on edge, and its feet tucked under the tail. Its flight sheet: `dev/gull`.
+- *The town's detail* (`sets/town.js`; a parallel agent with that file to itself and a
+  contract: the views, the plan, the sprites' split and the lit windows untouched; its
+  crops checked again by the lead). Flat roofs got a rail, washing on poles, air
+  conditioners, the stair hut's door and lamp, the tank's stand, ladder and pipe, puddle
+  stains and signs on steel frames; walls got floor slabs, balcony screens, bedding over
+  the rails, curtains, sills, rain streaks, downpipes, a lit entrance, a name sign at the
+  corner; three rows of far town with lit windows and a line of pylons. From the river:
+  the clouds' reflections as level smears, wind bands, ripples, foam lines and a glitter
+  path, channel buoys, a net's floats on their rope, the high-water mark, drain mouths
+  with their stains, mooring rings, ladders, tyres, reeds with seed heads, benches,
+  bicycles and a «no fishing» board on the crest, a quay with cranes and a freighter on
+  the horizon, rivets, gussets, a walkway rail and the name plate on the bridge, a water
+  gauge on the pier. From the bank: cast shadows of every standing thing in one multiply
+  fill, lanes, a stop bar and its painted word, a crossing, gratings, a light truck, a
+  van, bicycles, scooters, a post box, a street mirror, a bus stop, striped awnings,
+  banners, crates, doors with their steps, meter boxes, gas bottles, dishes, yards with
+  block walls, shrubs and washing poles, weeds and worn paths on the levee. Found on its
+  crops and fixed: things on the sloping wall were screen-aligned blobs (they lie in the
+  wall's plane now, the tyres open rings), the banks' reflection was painted over the
+  boats, shrubs and gas bottles read as balls, the reeds' dark in the water was a blob.
+
+**Looked at:** the gull's flight sheet and the star's spacing chart before any shot;
+strips at 6 to 12 drawings a second of the star's whole way, a caller's pass, the wheel
+and the take-offs; full-size crops of every cloud in the three views, the near gull, the
+cloud lit from inside, the landing, and each view of the town in halves. `review.mjs`:
+nothing flagged in the three shots (the black first frames are no longer flat: the film
+finish is on them); its warnings are all in stretches this round did not touch (the flat
+frames from 42 s on are the part of the song with nothing built yet, the still stretch at
+24.2 to 26.3 s is the animatic's video shop, the jumps at 111 to 115 s are the style
+test's rings). Both contact sheets and the 1440 render's frames at 2.2, 4.0, 6.2, 8.6,
+11.9, 13.0, 16.4 and 18.2 s looked at.
+
+**Open.** A gull flying exactly across is still its weakest drawing (side-on a beating
+wing is a flag): the wheel's birds are turned a little to us on that leg. The light that
+stays behind the roofs touches nothing in the town yet (no wall or window takes its
+green). From the river the roofs cannot show over the left crest (the eye is 3.2 m up):
+a higher eye or one tall block near the bank would give that skyline. Shadows are a
+designed 1.7 m per metre of height: the true length would put the street in shade. Each
+call's own second is still by ear.
+
+**Lessons** (→ `style-cel-anime`, `animate`): a cloud is a lit volume, a cauliflower all
+over, with the light kept to the side; a thing says what it is by how its speed changes:
+write its way in parts and judge it on a spacing chart; a bird is seen from where the
+camera is, its attitude read off its own path, its beat a whole number of drawings; a
+place's detail is what use and weather left on each surface, painted in the plane it lies
+in.
