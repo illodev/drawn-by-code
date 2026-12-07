@@ -11,11 +11,13 @@
 //     (x −2.4…−1.6, z −1.5…0.8): neither is in these two views
 //   the window in the back wall: x −1.35…−0.35, y 0.95…2.0, sliding aluminium, two sashes,
 //     glazed 0.14 into the wall. Its sill is a board at y 0.95, 0.25 deep (z 4.4…4.65): the
-//     shop's cat sits on it at x ≈ −0.95 (VideoShop.sill), so it is kept bare
+//     shop's cat sits on it (VideoShop.sill gives the point of its top), so it is kept bare
 //   outside (the shop backs onto the slope down to the bay): the lot's block wall with two
 //     pots on it, the roofs of the street below, the bay and its far shore under the film's
-//     dusk sky; to the right the neighbour's two storeys (a lit window, washing on a pole, a
-//     water tank on the annex's flat roof) and a power pole whose lines cross the whole view
+//     dusk sky (peach over the shore, lilac above, heaps of cloud lit from under, the first
+//     stars); to the right the neighbour's two storeys (a lit window, washing on a pole, a
+//     water tank on the annex's flat roof) and a power pole whose lines cross the whole view.
+//     The green light crosses that sky in front of the bay and behind everything nearer
 //   over the window: a monitor on a tray (it plays a tape; it can break into snow) and the
 //     poster of «オーロラ»; on the pier between window and shelving, a notice and a switch
 //   under the window: the board «新作 NEW» (y 0.80…0.905) over the new releases' stand
@@ -25,7 +27,9 @@
 //     0.96, 1.24, 1.52, 1.80 (0.28 apart); rental cases 0.205 high, 0.028–0.032 wide, a few
 //     doubles, a few leaning, a gap here and there with its «貸出中» tag; genre tabs on the
 //     boards' edges; a lettered header at 2.08…2.3; on top, the price and spare stock
-//   the cast: Riku stands at z ≈ 4.0, x ≈ 0.8, in front of the row on the 1.24 board
+//   the cast: Riku stands still at x 0.62, z 3.9, his back to us, in front of the row on the
+//     1.24 board (the picked tape is in front of his left shoulder, so his back hides his hand
+//     in the wide view); the cat sits on the sill at x −1.03, its back to us, at 0.88 of its size
 //
 // TWO VIEWS, both square to the back wall:
 //   wall    eye [0.1, 1.42, 0], f 2100, horizon 525: window and new releases on the left,
@@ -59,7 +63,7 @@ const VideoShop = (() => {
     const ROOM = { x0: -2.4, x1: 2.4, ceil: 2.5, back: 4.5, front: -2.6, counter: { x0: -2.4, x1: -1.6, z0: -1.5, z1: 0.8 } };
     const WIN = { x0: -1.35, x1: -0.35, y0: 0.95, y1: 2.0, z: 4.64, mid: -0.85, fr: 0.025, st: 0.03 };
     const SILL = { x0: -1.4, x1: -0.3, y: 0.95, z0: 4.4, th: 0.035 };
-    const NEWR = { x0: -1.45, x1: -0.25, top: 0.8, tiers: [{ y: 0.575, z: 4.4, front: 4.27 }, { y: 0.33, z: 4.22, front: 4.09 }] };
+    const NEWR = { x0: -1.45, x1: -0.25, top: 0.8, tiers: [{ y: 0.563, z: 4.4, front: 4.27 }, { y: 0.33, z: 4.22, front: 4.09 }] };
     const SH = { x0: -0.2, x1: 2.4, face: 4.36, edge: 4.348, ut: 0.03, boards: [0.12, 0.40, 0.68, 0.96, 1.24, 1.52, 1.80], bt: 0.018, ch: 0.205, cd: 0.125, head: [2.08, 2.3], top: 2.3 };
     const UPS = [[-0.2, -0.17], [0.685, 0.715], [1.585, 1.615]], BAYS = [[-0.17, 0.685], [0.715, 1.585], [1.615, 2.4]];
     const ROW = 4, PICK = { x: 0.38, w: 0.03, tip: 22 }, GAP = 0.0012;
@@ -187,6 +191,31 @@ const VideoShop = (() => {
         } else flat(g, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], col);
     }
     // the little picture some spines carry, in the box x0…x1, y0…y1
+    // Aurora curtains in a unit box (at(u, v) → the screen): two hems that wave across it and the
+    // rays standing on them, green at the hem and magenta where they fade into the night.
+    function curtains(g, at, n, hemW) {
+        const HEMS = [{ v0: 0.4, amp: 0.05, f: 1.3, ph: 2.1, h0: 0.2, h1: 0.3, a: 0.62, cols: [T.mint, T.aurora, T.lilac] }, { v0: 0.68, amp: 0.075, f: 1.05, ph: 0.4, h0: 0.36, h1: 0.56, a: 1, cols: [T.green, T.aurora, T.magenta] }];
+        HEMS.forEach((hm, j) => {
+            const vb = (u) => hm.v0 + hm.amp * Math.sin(6.2832 * u * hm.f + hm.ph) + 0.02 * Math.sin(6.2832 * u * 3.1 + hm.ph * 2);
+            for (let i = 0; i < n; i++) {
+                const u0 = i / n, u1 = Math.min(1, (i + 1.3) / n), um = (i + 0.5) / n;
+                const hh = Math.min(vb(um) - 0.02, lerp(hm.h0, hm.h1, 0.5 + 0.5 * Math.sin(6.2832 * um * 2.3 + hm.ph * 3)) * (0.76 + 0.48 * h1(771 + j * 31, i)));
+                const fold = 0.6 + 0.4 * Math.abs(Math.cos(6.2832 * um * hm.f + hm.ph)), bm = at(um, vb(um)), tm = at(um, vb(um) - hh), grd = g.createLinearGradient(bm[0], bm[1], tm[0], tm[1]);
+                grd.addColorStop(0, css(hm.cols[0], 0.95 * hm.a * fold));
+                grd.addColorStop(0.3, css(hm.cols[1], 0.82 * hm.a * fold));
+                grd.addColorStop(0.68, css(hm.cols[2], 0.44 * hm.a * fold));
+                grd.addColorStop(1, css(hm.cols[2], 0));
+                g.fillStyle = grd;
+                g.beginPath();
+                [at(u0, vb(u0)), at(u1, vb(u1)), at(u1, vb(u1) - hh), at(u0, vb(u0) - hh)].forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+                g.closePath();
+                g.fill();
+            }
+            const pts = [];
+            for (let i = 0; i <= 16; i++) pts.push(at(i / 16, vb(i / 16)));
+            P.stroke(g, pts, hemW * (j ? 1 : 0.7), j ? T.greenCore : T.mint, { t0: 0.7, t1: 0.7, alpha: 0.85 * hm.a, seed: 780 + j });
+        });
+    }
     function emblem(g, kind, x0, y0, x1, y1, col, bg, s) {
         const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = Math.min(w, h) * 0.3;
         g.save();
@@ -194,13 +223,8 @@ const VideoShop = (() => {
         g.rect(x0, y0, w, h);
         g.clip();
         if (kind === 'aurora') {
-            [[0.02, T.aurora, 0.4], [0.34, T.mint, 1.6], [0.6, T.magenta, 2.6]].forEach(([u0, cc, ph], k) => {
-                const L = [], R = [];
-                for (let i = 0; i <= 8; i++) { const v = i / 8, du = 0.07 * Math.sin(ph + i * 0.9); L.push([x0 + (u0 + du) * w, y0 + v * h * 0.92]); R.push([x0 + (u0 + 0.3 + du * 1.4) * w, y0 + (v * 0.92 + 0.06) * h]); }
-                flat(g, L.concat(R.reverse()), cc, 0.86);
-                if (w > 30) for (let i = 0; i < 4; i++) P.rule(g, [x0 + (u0 + 0.06 + i * 0.065) * w, y0 + h * 0.05], [x0 + (u0 + 0.02 + i * 0.065) * w, y0 + h * 0.9], T.paper, Math.max(0.7, w * 0.014), { alpha: 0.32, dry: 0.4, seed: s + k * 9 + i });
-            });
-            for (const [u, v] of [[0.86, 0.14], [0.2, 0.86], [0.92, 0.6]]) flat(g, P.oval(x0 + u * w, y0 + v * h, w * 0.025, w * 0.025, 6), T.paper, 0.9);
+            for (const [u, v] of [[0.86, 0.1], [0.14, 0.16], [0.5, 0.06], [0.9, 0.9], [0.22, 0.93]]) flat(g, P.oval(x0 + u * w, y0 + v * h, w * 0.022, w * 0.022, 6), T.paper, 0.9);
+            curtains(g, (u, v) => [x0 + u * w, y0 + v * h * 1.12], w > 30 ? 14 : 6, Math.max(0.8, w * 0.03));
         } else if (kind === 'planet') {
             const ring = P.oval(cx, cy, r * 1.75, r * 0.5, 18, -0.38);
             P.stroke(g, ring.concat([ring[0]]), Math.max(0.8, r * 0.17), T.pink, { t0: 1, t1: 1 });
@@ -236,15 +260,15 @@ const VideoShop = (() => {
     const ART = {
         aurora(g, q, sm) {
             bed(g, q, [T.navy, T.violet, T.lilac], 'art/aurora', sm);
-            [[0.08, T.aurora, 0.3], [0.37, T.mint, 1.5], [0.62, T.magenta, 2.4]].forEach(([u0, col, ph], k) => {
-                const L = [], R = [];
-                for (let i = 0; i <= 8; i++) { const v = 0.05 + 0.55 * (i / 8), du = 0.05 * Math.sin(ph + i * 0.85); L.push(q(u0 + du, v)); R.push(q(u0 + 0.2 + du * 1.4, v + 0.04)); }
-                flat(g, L.concat(R.reverse()), col, 0.82);
-                if (!sm) for (let i = 0; i < 7; i++) { const u = u0 + 0.025 + i * 0.026; P.rule(g, q(u + 0.03, 0.09), q(u, 0.58), T.paper, 1, { alpha: 0.3, dry: 0.4, seed: k * 10 + i }); }
-            });
-            flat(g, [q(0, 0.74), q(0.16, 0.66), q(0.36, 0.72), q(0.6, 0.62), q(0.8, 0.7), q(1, 0.64), q(1, 1), q(0, 1)], T.plum);
-            for (const [u, v] of [[0.3, 0.1], [0.56, 0.2], [0.9, 0.08], [0.94, 0.4], [0.04, 0.36]]) blob(g, q, u, v, 0.011, 0.011, T.paper, 0.9, 6);
-            titleOn(g, q, 'オーロラ', 0.76, 0.98, T.cream, 'art/aurora');
+            for (const [u, v, k] of [[0.3, 0.07, 1], [0.56, 0.04, 0.7], [0.9, 0.08, 1], [0.94, 0.3, 0.7], [0.05, 0.2, 0.8], [0.72, 0.13, 0.6], [0.16, 0.05, 0.6], [0.42, 0.14, 0.5]]) blob(g, q, u, v, 0.011 * k, 0.011 * k, T.paper, 0.9, 6);
+            curtains(g, (u, v) => q(u, 0.03 + v * 0.74), sm ? 12 : 34, lw(q, 0.012));
+            // the hills under it and the lake that holds its light
+            flat(g, [q(0, 0.7), q(0.16, 0.64), q(0.3, 0.685), q(0.44, 0.655), q(0.6, 0.62), q(0.8, 0.675), q(1, 0.64), q(1, 0.77), q(0, 0.77)], T.plum);
+            flat(g, [q(0, 0.725), q(0.2, 0.705), q(0.42, 0.72), q(0.66, 0.7), q(1, 0.72), q(1, 0.77), q(0, 0.77)], T.navy);
+            if (!sm) for (const [u, v, l] of [[0.2, 0.735, 0.2], [0.34, 0.75, 0.3], [0.56, 0.74, 0.16], [0.14, 0.76, 0.12]]) P.rule(g, q(u, v), q(u + l, v), T.aurora, 1.2, { alpha: 0.7, dry: 0.2, seed: u * 100 });
+            flat(g, qr(q, 0, 0.765, 1, 1), T.plum);
+            P.rule(g, q(0, 0.767), q(1, 0.767), T.magenta, lw(q, 0.008), { alpha: 0.8, dry: 0.1, seed: 791 });
+            titleOn(g, q, 'オーロラ', 0.79, 0.985, T.cream, 'art/aurora');
         },
         ghost(g, q, sm) {
             bed(g, q, [T.pink, T.peach], 'art/ghost', sm);
@@ -570,11 +594,23 @@ const VideoShop = (() => {
             if (x === null) return;
             const f = X(x, y0, y1, SH.edge, zb);
             if (!onScreen(f)) return;
-            Q(f, T.lamShade, { seed: 'vs/upside' + j, flat: !big, dir: Math.PI / 2, wob: 0 });
-            P.veil(g, f, f[0], f[1], T.shade, 0.05, 0.4);
+            // laminate in the shade of the bay: its grain runs up it, it darkens to the back and under every board
+            const near = mix(T.lamShade, T.lamDark, 0.35), deep = mix(T.lamDark, T.recess, 0.55);
+            P.grade(g, f, f[0], f[1], [near, mix(near, deep, 0.55), deep], { seed: 'vs/upside' + j, flat: !big, wob: 0, drift: 0.015 });
+            if (big) {
+                const q = quad(f[0], f[1], f[2], f[3]);
+                for (let k = 0; k < 9; k++) { const u = (k + 0.5 + (h1(47 + j, k) - 0.5) * 0.7) / 9; P.rule(g, q(u, 0), q(u + (h1(53 + j, k) - 0.5) * 0.03, 1), T.grain, 1.5, { seed: 'vs/upgrain' + j + k, alpha: 0.3, dry: 0.35, wob: 1.6 }); }
+            }
+            SH.boards.concat([SH.head[0] + SH.bt]).forEach((yb) => { const v = X(x, yb - SH.bt - 0.07, yb - SH.bt, SH.edge, zb); if (onScreen(v)) P.veil(g, v, v[0], v[3], T.recessDeep, 0.6, 0); });
         });
         const sideFace = (cs, x, yb, yt) => {
             const f = X(x, yb, yt, SH.face, SH.face + SH.cd);
+            g.save();
+            if (yb > E[1]) {   // seen from below, the board it stands on hides its foot
+                g.beginPath();
+                g.rect(-60, -60, W + 120, pt([x, yb, SH.edge])[1] + 60);
+                g.clip();
+            }
             flat(g, f, mix(tone(T[cs.sp.body], -0.08), T.shade, 0.28));
             if (big) {
                 const q = quad(f[0], f[1], f[2], f[3]);
@@ -583,6 +619,7 @@ const VideoShop = (() => {
                 P.veil(g, f, f[0], f[1], T.recessDeep, 0, 0.7);
                 P.rule(g, f[0], f[3], T.paper, 1.6, { alpha: 0.4, dry: 0.2 });
             }
+            g.restore();
         };
         const tag = (x, yTop) => {
             const f = F(x - 0.013, x + 0.013, yTop - 0.099, yTop - 0.014, SH.edge - 0.004), q = quad(f[0], f[1], f[2], f[3]), t0 = q(0.5, 0), hook = pt([x + 0.002, yTop + 0.004, SH.edge - 0.002]);
@@ -607,12 +644,13 @@ const VideoShop = (() => {
                 if (cs.gap || Math.abs(cs.lean) > 1) return;
                 const f = Y(cs.x0, cs.x1, yt + cs.dh, SH.face, SH.face + SH.cd);
                 if (!onScreen(f, 4)) return;
-                flat(g, f, mix(tone(T[cs.sp.body], 0.03), T.paper, 0.16));
+                // the head of a case: under the board above, so darker than its spine and darker still to the back
+                flat(g, f, mix(tone(T[cs.sp.body], -0.03), T.shade, 0.24));
+                P.veil(g, f, f[3], f[0], T.recessDeep, 0.04, 0.6);
                 if (big) {
                     const q = quad(f[0], f[1], f[2], f[3]);
                     P.rule(g, q(0.06, 0.62), q(0.94, 0.62), T.shade, 1.4, { alpha: 0.3, dry: 0.2 });
-                    P.rule(g, q(0.03, 0.97), q(0.97, 0.97), T.paper, 2, { alpha: 0.6, dry: 0.2 });
-                    P.veil(g, f, f[3], f[0], T.shade, 0, 0.3);
+                    P.rule(g, q(0.03, 0.97), q(0.97, 0.97), T.paper, 2, { alpha: 0.45, dry: 0.2 });
                 }
                 P.rule(g, f[1], f[2], T.shade, Math.max(0.7, px(0.0009)), { alpha: 0.4, dry: 0 });
             });
@@ -633,7 +671,7 @@ const VideoShop = (() => {
             row.filter((cs) => !cs.gap && Math.abs(cs.lean) <= 1).forEach(draw);
             row.filter((cs) => !cs.gap && Math.abs(cs.lean) > 1).forEach(draw);
             // the board above keeps the tubes' light off the top of the row
-            const v = F(bx0, bx1, yt - 0.05, yt + 0.008, SH.face);
+            const stood = row.filter((cs) => !cs.gap), v = F(Math.min(...stood.map((cs) => cs.x0)), Math.max(...stood.map((cs) => cs.x1)), yt - 0.05, yt + 0.008, SH.face);
             P.veil(g, v, v[0], v[3], T.shade, 0.38, 0);
             hr(g, pt([bx0, yb, SH.face])[0], pt([bx1, yb, SH.face])[0], pt([bx0, yb, SH.face])[1] - 0.5, T.shade, Math.max(0.8, px(0.002)), { alpha: 0.35, dry: 0, over: 0 });
             row.forEach((cs) => { if (cs.gap && cs.tag) tag((cs.x0 + cs.x1) / 2, i < SH.boards.length - 1 ? SH.boards[i + 1] - SH.bt : SH.head[0]); });
@@ -730,24 +768,115 @@ const VideoShop = (() => {
         P.rule(g, rl, rr, T.roofLight, 3, { seed: seed + 90, dry: 0.05 });
         P.rule(g, el, er, T.roofLight, 1.4, { seed: seed + 91, alpha: 0.8, dry: 0.2 });
     }
+    // The dusk in the window, in the manner of sets/sky.js and from its paints, looking away from
+    // the sun (it is off to the left): peach low over the far shore, pink, then lilac. The pane
+    // frames a narrow slice of the sky, so the elevations are stretched (designed, not true) for
+    // the whole turn from peach to lilac to fit in it, and the green light crosses the lilac.
+    const SKY = { x0: 40, x1: 536, top: 240 };
+    const skyAz = (x) => lerp(66, 114, (x - SKY.x0) / (SKY.x1 - SKY.x0)), skyEl = (y) => 22 * clamp((VIEWS.wall.cy - y) / (VIEWS.wall.cy - 262)) ** 1.12;
+    const skyAt = (x, y) => Sky.at(skyAz(x), skyEl(y));
+    // A heap of cloud standing on (cx, cy): rounds of a lilac a little under the sky's, each lit on
+    // the side that looks down at the low sun (to the left), and the light along its flat base.
+    function heap(g, cx, cy, w, h, seed, o = {}) {
+        const r = P.rng(seed), c = Sky.tones(skyAz(cx), skyEl(cy) + 2), n = Math.max(5, Math.round((w / h) * 3.1)), puffs = [], lean = o.lean ?? 0.12;
+        const body = mix(c.sh, c.sky, 0.42), dark = mix(c.deep, c.sky, 0.35), half = mix(c.mid, c.sky, 0.25), light = mix(c.mid, c.lit, 0.45);
+        for (let i = 0; i < n; i++) {
+            const u = ((i + 0.5) / n) * 2 - 1 + (r() - 0.5) * 0.14, k = Math.max(0.26, 1 - Math.abs(u + lean) ** 1.7) * (0.6 + 0.55 * r()), ry = h * 0.5 * k, rx = ry * (1.05 + 0.4 * r());
+            const x = cx + u * w * 0.42, y = cy - h * 0.1 - ry * 0.7;
+            // a smaller round riding on the shoulder of a large one, behind it
+            if (ry > h * 0.27 && r() < 0.8) { const a = -0.7 - r() * 1.7, rr = ry * (0.42 + 0.2 * r()); puffs.push([x + Math.cos(a) * rx * 0.78, y + Math.sin(a) * ry * 0.78, rr * 1.2, rr, -1]); }
+            puffs.push([x, y, rx, ry, ry]);
+        }
+        puffs.sort((p, q) => p[4] - q[4]);   // the small ones behind, the large ones in front
+        const el = (x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, 6.2832); };
+        g.save();
+        g.beginPath();
+        g.rect(cx - w, cy - h * 1.6, 2 * w, h * 1.6 - h * 0.04);   // the base is cut level
+        g.clip();
+        for (const [x, y, rx, ry] of puffs) {
+            g.save();
+            el(x, y, rx, ry);
+            g.clip();
+            g.fillStyle = css(body);
+            g.fillRect(x - rx - 1, y - ry - 1, 2 * rx + 2, 2 * ry + 2);
+            el(x + rx * 0.55, y - ry * 0.5, rx * 0.7, ry * 0.62);
+            g.fillStyle = css(dark, 0.4);
+            g.fill();
+            el(x - rx * 0.34, y + ry * 0.62, rx * 0.84, ry * 0.7);
+            g.fillStyle = css(half);
+            g.fill();
+            el(x - rx * 0.46, y + ry * 0.98, rx * 0.8, ry * 0.62);
+            g.fillStyle = css(light);
+            g.fill();
+            g.restore();
+        }
+        g.restore();
+        // the base: the light under it, and wisps let go at its ends, dragged level with a dry brush
+        P.stroke(g, [[cx - w * 0.5, cy - h * 0.05], [cx, cy - h * 0.02], [cx + w * 0.47, cy - h * 0.06]], h * 0.14, c.lit, { t0: 0.1, t1: 0.1, seed: seed + 'b', bristle: 0.02 });
+        P.stroke(g, [[cx - w * 0.56, cy + h * 0.01], [cx - w * 0.1, cy + h * 0.035], [cx + w * 0.3, cy + h * 0.01]], h * 0.07, c.hi, { t0: 0.1, t1: 0.1, seed: seed + 'h' });
+        for (let i = 0; i < 4; i++) {
+            const sd = i % 2 ? 1 : -1, xa = cx + sd * w * (0.36 + 0.14 * r()), l = sd * w * (0.14 + 0.2 * r()), y = cy - h * (0.04 + 0.2 * r());
+            P.stroke(g, [[xa, y], [xa + l * 0.5, y + h * 0.02], [xa + l, y - h * 0.01]], h * (0.05 + 0.05 * r()), i < 2 ? c.mid : body, { t0: 0.7, t1: 0.05, alpha: 0.8, seed: seed + 'w' + i });
+        }
+    }
+    // a bar of cloud low over the shore, the light under it (as sets/sky.js lays its bars)
+    function bank(g, xa, xb, y, th, seed) {
+        const r = P.rng(seed), c = Sky.tones(skyAz((xa + xb) / 2), skyEl(y) + 1), w = xb - xa;
+        for (let k = 0; k < 4; k++) {
+            const a = xa + r() * w * 0.3, b = xb - r() * w * 0.3, yy = y + (r() - 0.5) * th * 1.3, tw = th * (0.5 + r() * 0.7), pts = [[a, yy], [(a + b) / 2, yy + (r() - 0.5) * th * 0.5], [b, yy + (r() - 0.5) * th * 0.4]];
+            P.stroke(g, pts.map((q) => [q[0], q[1] - tw * 0.24]), tw * 0.8, c.sh, { t0: 0.04, t1: 0.04, seed: seed + 's' + k });
+            P.stroke(g, pts, tw, c.mid, { t0: 0.04, t1: 0.04, seed: seed + 'm' + k });
+        }
+        for (let k = 0; k < 4; k++) {
+            const a = xa + w * (0.04 + r() * 0.5), l = w * (0.2 + r() * 0.3), yy = y + th * (0.25 + r() * 0.5);
+            P.stroke(g, [[a, yy], [a + l / 2, yy + th * 0.1], [a + l, yy - th * 0.05]], th * (0.24 + r() * 0.2), k % 2 ? c.lit : c.hi, { t0: 0.04, t1: 0.04, seed: seed + 'l' + k });
+        }
+    }
     // the far layer: sky, the far shore, the bay (the light passes in front of it)
     function paintFar(g) {
-        const hz = VIEWS.wall.cy, AZ = 118, x0 = 40, x1 = 536;
-        P.grade(g, rect(x0, 240, x1, hz + 3), [0, 258], [0, hz], [7, 5, 3.2, 1.6, 0.3].map((el) => Sky.at(AZ, el)), { seed: 'vs/sky', dir: 0, drift: 0.012, len: 120, bw: 5 });
-        for (const [xa, xb, y, th, k] of [[60, 300, 470, 9, 0], [250, 530, 448, 7, 1], [80, 210, 338, 5, 2]]) {
-            P.stroke(g, [[xa, y], [(xa + xb) / 2, y - 3], [xb, y + 1]], th, T.cloud, { seed: 'vs/cloud' + k, alpha: 0.75, t0: 0.2, t1: 0.2, bristle: 0.03 });
-            P.stroke(g, [[xa + 14, y + th * 0.42], [(xa + xb) / 2, y + th * 0.3], [xb - 20, y + th * 0.5]], th * 0.46, T.cloudLit, { seed: 'vs/cloudl' + k, alpha: 0.85, t0: 0.2, t1: 0.2 });
+        const hz = VIEWS.wall.cy, { x0, x1, top } = SKY;
+        {
+            const q = 4, w = Math.ceil((x1 - x0) / q), h = Math.ceil((hz + 4 - top) / q), tc = document.createElement('canvas');
+            tc.width = w;
+            tc.height = h;
+            const tg = tc.getContext('2d'), im = tg.createImageData(w, h), d = im.data;
+            for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const c = skyAt(x0 + (x + 0.5) * q, top + (y + 0.5) * q); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+            tg.putImageData(im, 0, 0);
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(tc, x0, top, w * q, h * q);
         }
-        const far = mix(T.hill, Sky.at(AZ, 0.5), 0.4);
+        P.streaks(g, { x: x0, y: top, w: x1 - x0, h: hz - top }, { seed: 'vs/sky', n: 110, len: 170, w: 7, dir: 0, spread: 0.015, a: 0.3, cols: (x, y, r) => tone(skyAt(x, y + (r() - 0.5) * 36), (r() - 0.5) * 0.02) });
+        // the warm band the sun leaves low over the shore
+        P.veil(g, rect(x0, 452, x1, hz + 2), [0, hz], [0, 452], T.cloudLit, 0.55, 0);
+        P.glow(g, 96, hz - 4, 260, 46, pc('#fff0cf'), 0.5, 'source-over');
+        // the first stars, in the lilac
+        for (const [x, y, s] of [[258, 304, 1.5], [150, 291, 0.8], [386, 301, 1.1], [432, 293, 0.7]]) {
+            P.dab(g, x, y, 3.4 * s, 3.4 * s, 0, T.white, { alpha: 0.95, seed: x });
+            if (s > 1) for (const [dx, dy] of [[1, 0], [0, 1]]) P.rule(g, [x - dx * 8 * s, y - dy * 8 * s], [x + dx * 8 * s, y + dy * 8 * s], T.white, 1.1, { alpha: 0.7, dry: 0, taper: 1, over: 0 });
+        }
+        // clouds: a heap high on the left, a smaller one beyond the pole, a far one and a long bank
+        // low over the shore; the middle of the sky, where the light crosses, is left open
+        heap(g, 156, 342, 132, 46, 'vs/heapA');
+        heap(g, 418, 336, 92, 30, 'vs/heapB', { lean: -0.15 });
+        heap(g, 228, 461, 74, 19, 'vs/heapC', { lean: 0.2 });
+        bank(g, 56, 300, 487, 8, 'vs/bankA');
+        bank(g, 250, 536, 470, 6, 'vs/bankB');
+        for (const [xa, xb, y, k] of [[196, 290, 432, 0], [70, 150, 441, 1]]) { const c = Sky.tones(skyAz(xa), skyEl(y)); P.stroke(g, [[xa, y], [(xa + xb) / 2, y - 2], [xb, y + 1]], 3.4, c.sh, { seed: 'vs/wisp' + k, alpha: 0.7, t0: 0.1, t1: 0.1 }); P.stroke(g, [[xa + 10, y + 2], [(xa + xb) / 2, y + 0.6], [xb - 12, y + 2.4]], 1.6, c.lit, { seed: 'vs/wispl' + k, alpha: 0.85, t0: 0.1, t1: 0.1 }); }
+        // the far shore with its first lights, a headland nearer
+        const far = mix(T.hill, skyAt(280, hz - 6), 0.42);
         P.area(g, [[x0, 516], [92, 511], [140, 507], [186, 512], [236, 516], [296, 511], [352, 506], [404, 509], [466, 514], [x1, 511], [x1, hz + 2], [x0, hz + 2]], far, { seed: 'vs/shore', wob: 0.5, drift: 0.02 });
         P.area(g, [[286, 522], [330, 518], [384, 513], [440, 512], [x1, 508], [x1, hz + 2], [286, hz + 2]], T.hill, { seed: 'vs/head', wob: 0.5, drift: 0.02 });
+        P.rule(g, [x0, 510.5], [300, 510.5], T.cloudLit, 1.2, { seed: 'vs/shorel', alpha: 0.5, dry: 0.4, wob: 0.6 });
         for (const [x, y] of [[104, 521], [131, 522], [176, 521], [214, 522], [318, 521], [352, 520], [401, 521]]) P.dab(g, x, y, 3, 2.2, 0, T.lamp, { alpha: 0.9 });
-        P.grade(g, rect(x0, hz, x1, 750), [0, hz], [0, 690], [T.waterLight, T.water, T.water, T.waterShade], { seed: 'vs/bay', dir: 0, drift: 0.015, len: 90, bw: 4 });
+        // the bay, holding the sky upside down: peach under the shore, lilac towards us
+        P.grade(g, rect(x0, hz, x1, 750), [0, hz], [0, 660], [T.waterLight, T.water, mix(T.water, T.waterShade, 0.5), T.waterShade], { seed: 'vs/bay', dir: 0, drift: 0.015, len: 90, bw: 4 });
         const r = P.rng('vs/ripples');
-        for (let i = 0; i < 26; i++) {
-            const u = (i / 26) ** 1.3, y = hz + 4 + u * 130, len = 18 + u * 90 * (0.5 + r()), x = x0 + r() * (x1 - x0);
+        for (let i = 0; i < 30; i++) {
+            const u = (i / 30) ** 1.3, y = hz + 4 + u * 130, len = 18 + u * 90 * (0.5 + r()), x = x0 + r() * (x1 - x0);
             P.rule(g, [x, y], [x + len, y], i % 3 ? T.waterLight : T.waterShade, 1 + u * 1.6, { seed: i + 500, alpha: 0.55, dry: 0.3, wob: 0.25 });
         }
+        for (let i = 0; i < 9; i++) { const y = hz + 5 + i * 7.5, hw = 10 + i * 3.4 + 16 * r(), x = 104 + (r() - 0.5) * 26; P.rule(g, [x - hw, y], [x + hw, y], T.cloudLit, 1.5 + i * 0.12, { seed: i + 560, alpha: 0.75, dry: 0.25, wob: 0.25 }); }
     }
     // the near layer: the street below, the neighbour, the pole, the lot's wall (the light passes behind it)
     function paintLot(g) {
@@ -951,7 +1080,8 @@ const VideoShop = (() => {
         P.grade(g, F(NEWR.x0, NEWR.x1, ta.y, NEWR.top, 4.45), [0, pt([0, NEWR.top, 4.45])[1]], [0, pt([0, ta.y, 4.45])[1]], [T.lamShade, tone(T.lamShade, -0.05)], { seed: 'vs/standback', drift: 0.02 });
         const names = [['ghost', 'ghost', 'ghost', 'soda', 'soda', 'robot', 'robot', 'summer'], ['run', 'run', 'run', 'phone', 'phone', 'summer', 'summer', 'soda']];
         const ledge = (t, row, ti) => {
-            row.forEach((nm, i) => cover(g, c, -1.36 + i * 0.142, t.y, t.z, nm, ti * 50 + i * 5, { sticker: i === 0 || row[i - 1] !== nm }));
+            // the covers stand on a rail behind the price lip, so the lip does not hide their titles
+            row.forEach((nm, i) => cover(g, c, -1.36 + i * 0.142, t.y + 0.02, t.z, nm, ti * 50 + i * 5, { sticker: i === 0 || row[i - 1] !== nm }));
             const lp = F(sx0, sx1, t.y, t.y + 0.028, t.z - 0.015), lq = quad(lp[0], lp[1], lp[2], lp[3]);
             Q(Y(sx0, sx1, t.y, t.front, t.z - 0.015), T.lamLight, { seed: 'vs/tread' + ti, flat: true, wob: 0.2 });
             Q(lp, T.cream, { seed: 'vs/lip' + ti, dir: 0, drift: 0.02, wob: 0.3 });
@@ -1005,44 +1135,82 @@ const VideoShop = (() => {
     /** Where the green light is, on the screen of a view, at u (0…1) of its way across the window. */
     const passAt = (view, u) => (view === 'wall' ? [lerp(52, 536, u), 392 - 44 * smooth(0.15, 0.85, u) + 8 * Math.sin(u * Math.PI * 4.6 + 0.6)] : [-999, -999]);
     const glowOf = (u) => (u == null || u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 0.7);
+    // The green light. It is laid as paint, not screened: on a pale dusk a screened green only
+    // whitens the sky. A wide green air round it, the trail it has just left, a mint core with
+    // four short rays, and its glitter on the bay under it.
     function light(g, t, u) {
-        const [x, y] = passAt('wall', u), [xb, yb] = passAt('wall', u - 0.02), d = Math.hypot(x - xb, y - yb) || 1, dx = (x - xb) / d, dy = (y - yb) / d, n = drawing(t), fl = 0.9 + 0.2 * h1(911, n);
+        const at = (v) => passAt('wall', v), [x, y] = at(u), n = drawing(t), fl = 0.9 + 0.2 * h1(911, n), hz = VIEWS.wall.cy;
         g.save();
         g.beginPath();
         g.rect(OUT.x, OUT.y, OUT.w, OUT.h);
         g.clip();
-        P.glow(g, x, y, 130 * fl, 120 * fl, T.greenDeep, 0.2, 'screen');
-        P.glow(g, x - dx * 24, y - dy * 24, 40, 6.5, T.green, 0.6, 'screen', Math.atan2(dy, dx));
-        P.glow(g, x, y, 46 * fl, 46 * fl, T.green, 0.62, 'screen');
-        P.glow(g, x, y, 13, 13, T.greenCore, 1, 'screen');
-        flat(g, P.oval(x, y, 3.6, 3.6, 12), T.greenCore);
-        P.glow(g, x, VIEWS.wall.cy + 44, 9, 46, T.green, 0.26, 'screen');   // and on the bay under it
+        P.glow(g, x, y, 176 * fl, 138 * fl, T.greenDeep, 0.56, 'source-over');
+        P.glow(g, x, y, 96 * fl, 88 * fl, T.aurora, 0.5, 'source-over');
+        // the trail: ribbons that thin out along the way it came
+        const tr = [];
+        for (let k = 0; k <= 19; k++) tr.push(at(u - k * 0.011));
+        const ribbon = (len, w0, col, alpha) => {
+            const up = [], dn = [];
+            for (let k = 0; k <= len; k++) {
+                const a = tr[Math.max(0, k - 1)], b = tr[Math.min(19, k + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, hw = w0 * (1 - k / len) ** 1.25;
+                up.push([tr[k][0] + nx * hw, tr[k][1] + ny * hw]);
+                dn.push([tr[k][0] - nx * hw, tr[k][1] - ny * hw]);
+            }
+            flat(g, up.concat(dn.reverse()), col, alpha);
+        };
+        ribbon(19, 13, T.greenDeep, 0.62);
+        ribbon(15, 7.5, T.green, 0.92);
+        ribbon(9, 3.6, T.greenCore, 0.95);
+        for (let k = 0; k < 6; k++) {   // sparks shed along the trail, new ones on every drawing
+            const [sx, sy] = at(u - (0.03 + 0.03 * k + 0.012 * h1(931 + k, n))), sz = 1 - k / 7;
+            P.dab(g, sx + (h1(941 + k, n) - 0.5) * 18, sy + (h1(951 + k, n) - 0.5) * 18, 4.4 * sz, 4.4 * sz, 0, k % 2 ? T.green : T.greenCore, { alpha: 0.95 * sz, seed: k + 960 });
+        }
+        P.glow(g, x, y, 62 * fl, 62 * fl, T.green, 0.95, 'source-over');
+        P.glow(g, x, y, 30, 30, T.greenCore, 1, 'source-over');
+        g.fillStyle = css(T.greenCore);
+        for (const [dx, dy, len] of [[1, 0, 52 * fl], [-1, 0, 52 * fl], [0, 1, 34 * fl], [0, -1, 34 * fl]]) { g.beginPath(); g.moveTo(x + dx * len, y + dy * len); g.lineTo(x + dy * 3.4, y + dx * 3.4); g.lineTo(x - dy * 3.4, y - dx * 3.4); g.closePath(); g.fill(); }
+        flat(g, P.oval(x, y, 9.5, 9.5, 18), T.greenCore);
+        // on the bay under it: a column of short level dashes that shimmers on every drawing
+        P.glow(g, x, hz + 40, 22, 58, T.greenDeep, 0.46, 'source-over');
+        for (let k = 0; k < 9; k++) {
+            const yy = hz + 5.5 + k * 7.4 + 2 * h1(965 + k, n), hw = 4 + 11 * h1(971 + k, n) * (0.5 + k / 9), ox = (h1(981 + k, n) - 0.5) * (3 + k * 1.3);
+            P.rule(g, [x + ox - hw, yy], [x + ox + hw, yy], k < 3 ? T.greenCore : k < 6 ? T.green : T.greenDeep, 2.7, { alpha: 0.95 - k * 0.07, dry: 0.1, wob: 0.2, over: 0, seed: k + 990 + n * 13 });
+        }
         g.restore();
     }
+    // What the light does to the room: a mint cast on the wall round the window, stronger in the
+    // opening and on the sill, a haze on the glass and a rim on the sashes' edges nearest to it.
     function spill(g, t, u) {
         const e = glowOf(u);
         if (e <= 0) return;
         const c = cam('wall'), [x, y] = passAt('wall', u), ps = panes(), pt = c.pt;
         g.save();
         g.beginPath();
-        g.rect(-10, 120, 720, 800);
+        g.rect(-10, 120, 760, 800);
         for (const p of ps) g.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
         g.clip('evenodd');
-        P.glow(g, clamp(x, 80, 500), y + 60, 470, 400, T.greenDeep, 0.26 * e, 'screen');
+        P.glow(g, clamp(x, 80, 500), y + 70, 450, 390, T.green, 0.2 * e, 'source-over');
         const jamb = [pt([WIN.x0, WIN.y0, ROOM.back]), pt([WIN.x0, WIN.y1, ROOM.back]), pt([WIN.x0, WIN.y1, WIN.z]), pt([WIN.x0, WIN.y0, WIN.z])];
         const head = [pt([WIN.x0, WIN.y1, ROOM.back]), pt([WIN.x1, WIN.y1, ROOM.back]), pt([WIN.x1, WIN.y1, WIN.z]), pt([WIN.x0, WIN.y1, WIN.z])];
         const sill = [pt([SILL.x0, SILL.y, SILL.z0]), pt([SILL.x1, SILL.y, SILL.z0]), pt([WIN.x1, SILL.y, WIN.z]), pt([WIN.x0, SILL.y, WIN.z])];
-        g.globalCompositeOperation = 'screen';
-        flat(g, jamb, T.greenDeep, 0.34 * e);
-        flat(g, head, T.greenDeep, 0.2 * e);
-        flat(g, sill, T.greenDeep, 0.4 * e);
+        flat(g, jamb, T.green, 0.4 * e);
+        flat(g, head, T.green, 0.24 * e);
+        flat(g, sill, T.green, 0.42 * e);
         g.restore();
-        g.save();
-        g.beginPath();
-        for (const p of ps) g.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
-        g.clip();
-        P.glow(g, x, y, 190, 170, T.greenDeep, 0.1 * e, 'screen');
-        g.restore();
+        const near = (d) => Math.exp(-((d / 150) ** 2));
+        for (const p of ps) {
+            const cx = clamp(x, p[0], p[2]), cy = clamp(y, p[1], p[3]), a = e * near(Math.hypot(x - cx, y - cy));
+            g.save();
+            g.beginPath();
+            g.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
+            g.clip();
+            P.glow(g, x, y, 230, 200, T.green, 0.1 * a, 'source-over');
+            g.restore();
+            for (const [a0, b0, d] of [[[p[0], p[1]], [p[0], p[3]], Math.abs(x - p[0])], [[p[2], p[1]], [p[2], p[3]], Math.abs(x - p[2])], [[p[0], p[1]], [p[2], p[1]], Math.abs(y - p[1])]]) {
+                const k = a * near(d * 1.3);
+                if (k > 0.03) P.rule(g, a0, b0, T.green, 2.4, { alpha: 0.85 * k, dry: 0, over: 0, wob: 0, seed: 7 });
+            }
+        }
     }
     function snow(g, t) {
         const c = cam('wall'), a = c.pt([TV.scr[0], TV.scr[3], TV.z0]), b = c.pt([TV.scr[1], TV.scr[2], TV.z0]), n = drawing(t), r = P.rng('vs/snow' + n), w = b[0] - a[0], h = b[1] - a[1];
@@ -1057,6 +1225,9 @@ const VideoShop = (() => {
         const by = a[1] + ((n * 37) % 100) / 100 * h;
         g.fillStyle = css(T.paper, 0.5);
         g.fillRect(a[0], by, w, h * 0.12);
+        // the tube's rounded corners and the light on its glass, as on the painted screen
+        for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) flat(g, [[a[0] + u * w, a[1] + v * h], [a[0] + (u ? 0.955 : 0.045) * w, a[1] + v * h], [a[0] + u * w, a[1] + (v ? 0.945 : 0.055) * h]], T.crtDark);
+        P.stroke(g, [[a[0] + 0.06 * w, a[1] + 0.4 * h], [a[0] + 0.08 * w, a[1] + 0.14 * h], [a[0] + 0.2 * w, a[1] + 0.07 * h], [a[0] + 0.46 * w, a[1] + 0.05 * h]], 3, T.paper, { alpha: 0.4, t0: 0.3, t1: 0.2 });
         g.restore();
     }
 
