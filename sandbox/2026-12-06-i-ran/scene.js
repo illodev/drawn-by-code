@@ -10,7 +10,7 @@
         fps: 24, duration: 304.5, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
-            DIR + 'song.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'sets/konbini.js',
+            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'sets/konbini.js',
             DIR + 'segments/seg.js', DIR + 'segments/gaze.js',
         ],
         shots: [[107.0833, 108.7083, 'The gust'], [108.7083, 110.3333, 'Her eyes'], [110.3333, 111.5833, 'His face'], [111.5833, 115.25, 'The rings']],

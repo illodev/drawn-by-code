@@ -191,6 +191,8 @@ const Konbini = (() => {
         senbei: line('bag', 'センベイ', 0.18, 0.24, 0.07, '#a8906a', '#d6c9aa', '#7a3b2c', 0, 2),
         arare: line('bag', 'アラレ', 0.16, 0.22, 0.07, '#7b8a8c', '#cdd1c2', '#5a3f52', 1, 2),
         mame: line('bag', 'マメ', 0.17, 0.235, 0.07, '#8a7a55', '#d3c69f', '#4f5d3a', 2, 3),
+        karinto: line('bag', 'カリント', 0.16, 0.23, 0.07, '#6f4a34', '#e9d9b0', '#c9a13c', 1, 2),
+        wasabi: line('bag', 'ワサビ', 0.155, 0.225, 0.065, '#6f9a5a', '#f1ead0', '#3a5a3a', 2, 3),
         // cup and bowl noodles
         raamen: line('cup', 'ラーメン', 0.098, 0.11, 0.098, '#ebe4cf', '#c8452f', '#f6edd2', 0),
         karee: line('cup', 'カレー', 0.098, 0.11, 0.098, '#ebe4cf', '#d9a02e', '#7a2f1c', 1),
@@ -199,6 +201,9 @@ const Konbini = (() => {
         yakisoba: line('bowl', 'ヤキソバ', 0.17, 0.07, 0.17, '#e4d9b8', '#b23f2c', '#f3e9c9', 1),
         miso: line('cup', 'ミソ', 0.098, 0.11, 0.098, '#c9b48f', '#8a5a36', '#ead9b2', 0),
         soba: line('bowl', 'ソバ', 0.165, 0.075, 0.165, '#b5b3a4', '#5f6680', '#dcd8c6', 0),
+        tonkotsu: line('cup', 'トンコツ', 0.098, 0.11, 0.098, '#e9e2cc', '#b0603a', '#f4ecd2', 1),
+        wantan: line('cup', 'ワンタン', 0.098, 0.11, 0.098, '#e6e4d8', '#6f9a6a', '#f3f0de', 2),
+        kitsune: line('bowl', 'キツネ', 0.165, 0.075, 0.165, '#e8dcc0', '#c98a2e', '#f4ecd0', 1),
         // biscuits and chocolate
         bisuketto: line('box', 'ビスケ', 0.15, 0.1, 0.05, '#b23b3b', '#f1e6c8', '#e3b94a', 0),
         kukkii: line('box', 'クッキー', 0.12, 0.17, 0.045, '#2f5f8f', '#ede3c6', '#d9a43a', 4, 2),
@@ -206,6 +211,8 @@ const Konbini = (() => {
         uehaasu: line('box', 'ウエハス', 0.13, 0.16, 0.04, '#d98a9a', '#f6ecd8', '#8f3550', 2, 2),
         choko: line('tray', 'チョコ', 0.2, 0.11, 0.13, '#5a3526', '#d8b25a', '#a83232', 0, 2, { n: 7 }),
         pai: line('box', 'パイ', 0.14, 0.14, 0.05, '#4b8a84', '#f2e8cc', '#c9462f', 3),
+        rasuku: line('box', 'ラスク', 0.13, 0.15, 0.05, '#c98a5a', '#f4ead0', '#7a3a2a', 3),
+        maron: line('box', 'マロン', 0.15, 0.1, 0.05, '#8a5a3a', '#ecd9a8', '#c9a13c', 0),
         // gum, sweets, small boxes
         gamu: line('tray', 'ガム', 0.19, 0.085, 0.12, '#3d8a7a', '#f0e6c6', '#d24a3a', 0, 2, { n: 9 }),
         kyarameru: line('box', 'キャラメ', 0.085, 0.06, 0.03, '#e8c14a', '#a8402c', '#fbf3d8', 1),
@@ -261,14 +268,16 @@ const Konbini = (() => {
         rooru: line('box', 'ロール', 0.3, 0.22, 0.11, '#e6e2d6', '#f6f2e6', '#9fc0d6', 3),
         shanpuu: line('bottle', 'シャンプ', 0.075, 0.2, 0.075, '#e9c0c8', '#f6eee0', '#b85a7a', 0, 2, { liquid: '#e9c0c8', cap: '#f1ede0' }),
     });
-    // the gondola: [bay][shelf] → the lines on it. Bay 4 is the far end, behind the girl in
-    // the view 'akane': its two upper shelves carry the calm, mid-toned lines.
+    // the gondola: [bay][shelf] → the lines on it, two or three to a shelf, each a run of
+    // facings ('name*n' asks for n of them; otherwise the runs share the shelf). Bays 3 and 4
+    // are the ones behind the girl in the view 'akane': their two upper shelves carry the
+    // calm, mid-toned lines.
     const GSTOCK = [
-        [['poppu', 'fureeku'], ['gamu', 'kyarameru', 'ame'], ['bisuketto', 'choko'], ['raamen', 'udon'], ['poteto', 'koon', 'ebi']],
-        [['okaki', 'setto'], ['HANG'], ['kukkii', 'kurakka', 'pai'], ['karee', 'yakisoba'], ['chiizu', 'nori', 'poteto']],
-        [['fureeku', 'poppu'], ['ame', 'ramune', 'gamu'], ['uehaasu', 'bisuketto'], ['shio', 'raamen', 'udon'], ['ebi', 'koon', 'chiizu']],
-        [['setto', 'okaki'], ['HANG'], ['choko', 'kukkii', 'kurakka'], ['yakisoba', 'karee', 'shio'], ['senbei', 'nori', 'mame']], // the bay beside Akane's head in the 'akane' view: quiet packets
-        [['poppu', 'okaki'], ['kyarameru', 'gamu', 'ramune'], ['pai', 'uehaasu', 'choko'], ['miso', 'soba'], ['senbei', 'arare', 'mame']],
+        [['poppu', 'fureeku'], ['gamu', 'kyarameru', 'ame'], ['bisuketto', 'choko'], ['raamen', 'udon'], ['poteto', 'koon']],
+        [['okaki', 'setto'], ['HANG'], ['rasuku', 'kurakka'], ['tonkotsu', 'yakisoba'], ['chiizu', 'ebi']],
+        [['fureeku', 'poppu'], ['ame', 'ramune', 'gamu'], ['kukkii', 'maron'], ['wantan', 'kitsune'], ['karinto', 'wasabi']],
+        [['setto', 'okaki'], ['HANG'], ['choko*2', 'rasuku'], ['karee', 'shio'], ['nori', 'mame']],
+        [['poppu', 'okaki'], ['kyarameru', 'gamu', 'ramune'], ['pai', 'uehaasu'], ['miso', 'soba'], ['senbei*2', 'arare*3']],
     ];
     const FSTOCK = [
         [['miruku', 'koohiim'], ['ichigo', 'miruku'], ['yooguru', 'purin'], ['purin', 'yooguru'], ['miruku', 'ichigo'], ['koohiim', 'miruku']],
@@ -303,18 +312,79 @@ const Konbini = (() => {
             };
         });
     }
+    // One shelf stocked as a shop stocks it: every line is a run of the same thing side by
+    // side (bags squeezed belly to belly, boxes and cups a few millimetres apart); the runs
+    // take turns to grow by one until the shelf is full, and what is left over opens between
+    // them. Every facing goes back in rows to the back panel (the gondola paints them), and
+    // cups, bowls and small boxes are piled. No run is perfect: its fronts are not in line,
+    // one unit is turned, one is pushed back, and now and then one has been taken, so the
+    // one behind it shows. One price tag per run, under its middle (tag: its z).
+    function faceShelf(seed, names, z0, z1, o = {}) {
+        const r = P.rng(seed), m = o.margin ?? 0.02, span = z1 - z0 - 2 * m, between = 0.02;
+        const runs = names.map((nm) => {
+            const [id, want] = nm.split('*'), ln = LINES[id], k = ln.kind;
+            return { ln, fixed: !!want, n: want ? +want : 1, pitch: k === 'bag' ? ln.w * 0.9 : ln.w + (k === 'tray' ? 0.012 : k === 'bowl' ? 0.008 : 0.006) };
+        });
+        const total = () => runs.reduce((a, q) => a + q.n * q.pitch, 0) + between * (runs.length - 1);
+        for (let grew = true; grew;) {
+            grew = false;
+            for (const q of runs.slice().sort((a, b) => a.n - b.n)) {
+                if (q.fixed || q.n >= (o.max ?? 6)) continue;
+                q.n++;
+                if (total() <= span) {
+                    grew = true;
+                    break;
+                }
+                q.n--;
+            }
+        }
+        const slack = Math.max(0, span - total()), out = [];
+        let z = z0 + m + slack * (runs.length > 1 ? 0.2 : 0.5);
+        runs.forEach((q, gi) => {
+            const ln = q.ln, k = ln.kind, zr0 = z, price = PRICES[Math.floor(r() * PRICES.length)], tagc = r();
+            const turned = q.n > 2 ? Math.floor(r() * q.n) : -1, back = q.n > 2 ? (turned + 1 + Math.floor(r() * (q.n - 1))) % q.n : -1;
+            const gone = r() < (o.miss ?? 0.3) && q.n > 2 ? Math.floor(r() * q.n) : -1;
+            const pile = k === 'cup' ? 2 : k === 'bowl' ? 3 : k === 'box' && ln.h <= 0.07 ? 3 : 1;
+            for (let i = 0; i < q.n; i++) {
+                const u = r(), v = r(), w2 = r(), y1 = r(), y2 = r(), t1 = r();
+                out.push({
+                    ln, z: z + q.pitch / 2 + (u - 0.5) * 0.006, run: gi, i, n: q.n, odd: i === turned,
+                    dx: 0.01 + v * 0.016 + (i === back ? 0.035 + w2 * 0.03 : 0),
+                    yaw: (y1 - 0.5) * (k === 'bag' ? 0.16 : 0.07) + (i === turned ? (y2 < 0.5 ? -1 : 1) * (k === 'bag' ? 0.3 : 0.2) : 0),
+                    hk: 1 + (r() - 0.5) * (k === 'bag' ? 0.05 : 0.01), lean: k === 'bag' ? 0.07 + r() * 0.1 : 0,
+                    dh: (r() - 0.5) * 3, dl: (r() - 0.5) * 0.025,
+                    state: i === gone ? 'gone' : 'up', pile, top: pile > 1 && t1 < 0.3 ? pile - 1 : pile,
+                    seed: seed + '/' + gi + '/' + i, print: 'print/' + ln.kind + '/' + ln.text, price, tagc,
+                });
+                z += q.pitch;
+            }
+            out[out.length - q.n].tag = (zr0 + z) / 2;
+            z += between + (slack * 0.6) / Math.max(1, runs.length - 1);
+        });
+        return out;
+    }
+    // a shelf filled the old way (pegs): one tag for each run of the same line
+    function oneTag(items) {
+        let a = 0;
+        for (let i = 1; i <= items.length; i++) {
+            if (i < items.length && items[i].ln === items[a].ln) continue;
+            items[a].tag = (items[a].z + items[i - 1].z) / 2;
+            a = i;
+        }
+        return items;
+    }
     let STOCK = null;
     function stock() {
         if (STOCK) return STOCK;
         const gond = GSTOCK.map((bay, b) => bay.map((names, l) => {
             const z0 = GON.z0 + b * GON.bay, z1 = z0 + GON.bay;
-            if (names[0] === 'HANG') return fillShelf(`g${b}/${l}`, ['gumi', 'ameh', 'mameh'], z0, z1, { gap: 0.012, miss: 0.08 }).map((it) => ({ ...it, hang: true }));
-            // calm where the girl's head will be; livelier elsewhere
-            return fillShelf(`g${b}/${l}`, names, z0, z1, { miss: b === 4 && l >= 3 ? 0 : 0.05, fall: b === 4 && l >= 3 ? 0 : 0.035 });
+            if (names[0] === 'HANG') return oneTag(fillShelf(`g${b}/${l}`, ['gumi', 'ameh', 'mameh'], z0, z1, { gap: 0.012, miss: 0.08 }).map((it) => ({ ...it, hang: true })));
+            // nothing taken where the girl's head will be; elsewhere a run in three has lost one
+            return faceShelf(`g${b}/${l}`, names, z0, z1, { miss: (b >= 3 && l === 4) || (b === 4 && l === 3) ? 0 : 0.3 });
         }));
-        // one facing sold out bar a cup that has rolled to the back: the shelf's back shows
         // the top shelf beside Akane's head in the 'akane' view: no yellow price flashes there
-        for (const b of [3, 4]) for (const it of gond[b][4]) if (it.z < 4.66) it.quiet = true;
+        for (const b of [3, 4]) for (const it of gond[b][4]) it.quiet = true;
+        // one facing sold out bar a cup that has rolled to the back: the shelf's back shows
         const sold = gond[4][3].filter((it) => it.ln === LINES.miso).pop();
         if (sold) sold.state = 'empty';
         const fridge = [];
@@ -360,6 +430,246 @@ const Konbini = (() => {
     function spec(c, ln, it, p, k, key, mute = 0) {
         const f = (col) => (mute ? mix(lit(c, col, p, 'front', k), '#b4bfb2', mute) : lit(c, col, p, 'front', k));
         return { ...ln, body: tone(f(ln.body), it.dl, 0, it.dh), label: f(ln.label), accent: tone(f(ln.accent), 0, 0, it.dh * 0.5), ink: f('#2b2a33'), liquid: ln.liquid ? f(ln.liquid) : undefined, cap: ln.cap ? f(ln.cap) : undefined, lit: { key }, turn: (P.h1(P.seedOf(it.seed ?? ln.text), 7) - 0.5) * 44, flash: !it.quiet };
+    }
+
+    // ------------------------------------------------------------------ a pillow bag
+    // CelPaint.item lays a bag as one flat face, and at the size these stand beside the cast
+    // that reads as a card. Here it is a filled bag: a belly between its seals, thickest a
+    // third of the way up where the contents settle, thinning to nothing at its two side
+    // creases and under the flat, crimped top seal (which is wider than the belly under it:
+    // the pinched corners). The silhouette, the print and every tone are laid on that
+    // surface, so they turn with it when the bag is seen from the side; the print is laid
+    // first and the form's shade and light glazed over it, so the label takes the bag's light.
+    //   F: the bag's box (P.frame; its depth is the belly's thickness, its V may lean),
+    //   sp: spec(), seed: the unit's own (its slump, its creases). The print comes from the
+    //   line alone, so a run of facings shows one design.
+    function bagItem(g, F, sp, seed) {
+        const s = P.seedOf(seed), ps = P.seedOf('print/' + sp.text), px = F.hpx, tiny = px < 24, big = px >= 58, rich = px >= 78;
+        const body = P.C(sp.body), label = P.C(sp.label), accent = P.C(sp.accent), hu = (k) => P.h1(s, k);
+        const TOP = 0.9, lw = clamp(px / 55, 0.5, 2.6), wa = clamp(px * 0.012, 0.15, 1), sg = ((sp.lit ?? {}).key ?? 'left') === 'left' ? 1 : -1;
+        const fat = (v) => (v >= TOP ? 0 : Math.sqrt(Math.max(0, Math.sin(Math.PI * (0.16 + 0.84 * (v / TOP))))));
+        const half = (v) => (v >= TOP ? 0.5 : 0.5 * (0.9 + 0.1 * Math.max(0, Math.sin(Math.PI * (0.1 + 0.9 * (v / TOP)))) ** 0.6));
+        const slump = (hu(1) - 0.5) * 0.05, sag = 0.85 + hu(2) * 0.3, lean = (v) => slump * Math.sin(Math.PI * clamp(v));
+        // a point on the front (or the back) of the belly: a −1…1 across, v 0…TOP up
+        const S = (a, v, back) => {
+            const aa = clamp(a, -1, 1), t = fat(v) * Math.max(0, 1 - aa * aa) ** 0.55 * sag;
+            return F.p(0.5 + a * half(v) + lean(v), v + 0.03 * aa ** 4 * Math.max(0, 1 - v / TOP) ** 3, 0.5 + (back ? 0.5 : -0.5) * t);
+        };
+        // a point of the flat seal above it, which tilts and curls a little
+        const tilt = (hu(8) - 0.5) * 0.03, curl = (hu(9) - 0.5) * 0.6;
+        const Z = (u, v) => F.p(u + lean(v), v + tilt * (u - 0.5) * (v - TOP) * 10, 0.5 + curl * (v - TOP) * 4);
+        const paint = (pts, col, a = 1) => {
+            P.path(g, pts);
+            g.fillStyle = P.css(col, a);
+            g.fill();
+        };
+        // a shape on the belly: its corners in (a, v), its edges following the surface
+        const on = (pts, n = 4) => {
+            const out = [];
+            pts.forEach((p0, i) => {
+                const p1 = pts[(i + 1) % pts.length];
+                for (let k = 0; k < n; k++) out.push(S(lerp(p0[0], p1[0], k / n), lerp(p0[1], p1[1], k / n)));
+            });
+            return out;
+        };
+        const run = (pts, w, col, al = 1, o = {}) => P.stroke(g, pts.map(([a, v]) => S(a, v)), w, col, { seed: s + Math.round(pts[0][0] * 91 + pts[0][1] * 53), alpha: al, t0: o.t0 ?? 0.5, t1: o.t1 ?? 0.2 });
+        const asp = (2 * sp.h) / sp.w;   // how many units of a one unit of v is long, on the bag itself
+        const disc = (a, v, ra, n = 14) => Array.from({ length: n }, (_, i) => S(a + Math.cos((i / n) * Math.PI * 2) * ra, v + (Math.sin((i / n) * Math.PI * 2) * ra) / asp));
+
+        // the belly's silhouette: all of its front and its back, as the eye sees them
+        const cloud = [];
+        for (let i = 0; i <= 12; i++) {
+            for (let j = 0; j <= 12; j++) {
+                const a = -1 + i / 6, v = (TOP * j) / 12;
+                cloud.push(S(a, v), S(a, v, true));
+            }
+        }
+        const up0 = F.p(0.5, 0, 0.5), up1 = F.p(0.5, 1, 0.5);
+        const edge = P.area(g, P.hull(cloud), body, { seed: s, wob: wa, step: 9, drift: 0.035, dir: Math.atan2(up1[1] - up0[1], up1[0] - up0[0]) + (hu(5) - 0.5) * 0.5, flat: !rich });
+        g.save();
+        P.path(g, edge);
+        g.clip();
+
+        // ---- the print
+        const kana = (a0, a1, v0, v1, col, str, rise = 0) => {
+            if (tiny) return;
+            const n = [...str].length, am = (a0 + a1) / 2;
+            if (!big) {
+                for (let i = 0; i < 3; i++) {
+                    const aa = lerp(a0, a1, i / 3 + 0.05), ab = lerp(a0, a1, (i + 0.75) / 3), vm = (v0 + v1) / 2;
+                    P.rule(g, S(aa, vm + rise * (aa - am)), S(ab, vm + rise * (ab - am)), col, Math.max(0.6, px * (v1 - v0) * 0.42), { seed: ps + i, alpha: 0.9, over: 0.3 });
+                }
+                return;
+            }
+            const ca = Math.min((a1 - a0) / (n * 1.06), (v1 - v0) * asp * 1.1), a00 = am - (ca * n * 1.06) / 2;
+            P.letter(g, str, (i) => {
+                const al = a00 + i * ca * 1.06, vt = v1 + rise * (al - am), tl = S(al, vt), tr = S(al + ca, vt + rise * ca), bl = S(al, vt - (v1 - v0));
+                return { o: tl, u: [tr[0] - tl[0], tr[1] - tl[1]], v: [bl[0] - tl[0], bl[1] - tl[1]] };
+            }, { col, w: clamp(px * (v1 - v0) * 0.13, 0.7, 4.5), seed: ps });
+        };
+        const small = (a0, a1, v, col) => {   // a line of small type
+            if (!big) return;
+            let a = a0, i = 0;
+            while (a < a1 - 0.04) {
+                const da = Math.min(a1 - a, (0.08 + P.h1(ps, 300 + i + Math.round(v * 97)) * 0.2) * (a1 - a0));
+                P.rule(g, S(a, v), S(a + da * 0.82, v), col, lw * 0.5, { seed: ps + i + Math.round(v * 31), alpha: 0.75, over: 0.2 });
+                a += da + 0.05 * (a1 - a0);
+                i++;
+            }
+        };
+        const pic = (a, v, ra, kind) => {
+            if (kind === 3) {
+                const pts = [];
+                for (let i = 0; i < 10; i++) {
+                    const an = (i / 10) * Math.PI * 2 + 0.3, rr = (i % 2 ? 0.45 : 1) * ra;
+                    pts.push(S(a + Math.cos(an) * rr, v + (Math.sin(an) * rr) / asp));
+                }
+                paint(pts, accent);
+                if (rich) paint(disc(a - ra * 0.15, v + (ra * 0.15) / asp, ra * 0.2, 6), tone(accent, 0.2), 0.9);
+            } else if (kind === 4) {
+                for (let j = 0; j < (rich ? 2 : 1); j++) {
+                    const pts = [];
+                    for (let i = 0; i <= 8; i++) pts.push([a + (i / 8 - 0.5) * 2 * ra, v - (j * 0.55 * ra) / asp + (Math.sin(i * 1.6 + j) * 0.35 * ra) / asp]);
+                    run(pts, Math.max(1, px * (j ? 0.03 : 0.05)), j ? tone(accent, 0.12) : accent, 1, { t0: 0.7, t1: 0.5 });
+                }
+            } else {
+                paint(disc(a, v, ra * 0.9), accent);
+                if (!tiny) paint(disc(a - ra * 0.25, v + (ra * 0.25) / asp, ra * 0.3, 7), tone(accent, 0.2));
+                if (rich) {
+                    paint(disc(a + ra * 0.2, v - (ra * 0.3) / asp, ra * 0.5, 8), mul(accent, 0.84), 0.7);
+                    run([[a + ra * 0.1, v + (ra * 0.9) / asp], [a + ra * 0.3, v + (ra * 1.3) / asp]], lw * 0.9, '#4f7a3a', 0.9);
+                }
+            }
+        };
+        const dsg = sp.design ?? 0;
+        if (dsg === 0) {
+            // an oval emblem: the name over a picture, a band at the foot
+            paint(disc(0, 0.47, 0.68, 20).map((q, i) => q), label);
+            if (!tiny) {
+                pic(0, 0.36, 0.26, sp.pic ?? 2);
+                kana(-0.52, 0.52, 0.46, 0.62, accent, sp.text);
+                if (big) {
+                    const rg = disc(0, 0.47, 0.61, 22);
+                    for (let i = 0; i < rg.length; i++) P.rule(g, rg[i], rg[(i + 1) % rg.length], accent, lw * 0.45, { seed: ps + i, alpha: 0.6, over: 0.3, taper: false });
+                    paint(on([[-1.1, 0.07], [1.1, 0.07], [1.1, 0.15], [-1.1, 0.15]]), tone(body, -0.08), 0.9);
+                    small(-0.68, 0.68, 0.11, tone(body, 0.22));
+                    small(-0.48, 0.48, 0.8, tone(body, 0.2));
+                }
+            }
+        } else if (dsg === 1) {
+            // a band that climbs across it, with the name; two pictures under it
+            paint(on([[-1.1, 0.375], [1.1, 0.505], [1.1, 0.745], [-1.1, 0.615]]), label);
+            if (!tiny) {
+                kana(-0.76, 0.76, 0.45, 0.67, accent, sp.text, 0.06);
+                pic(-0.4, 0.22, 0.25, sp.pic ?? 2);
+                pic(0.24, 0.2, 0.19, sp.pic ?? 2);
+                if (big) {
+                    run([[-1.05, 0.378], [0, 0.44], [1.05, 0.502]], lw * 0.7, accent, 0.85, { t0: 0.8, t1: 0.8 });
+                    run([[-1.05, 0.618], [0, 0.68], [1.05, 0.742]], lw * 0.7, accent, 0.85, { t0: 0.8, t1: 0.8 });
+                    small(-0.72, 0.72, 0.82, tone(body, 0.2));
+                    small(0, 0.72, 0.1, tone(body, 0.18));
+                }
+            }
+        } else {
+            // the name in a band high up, a big picture under it
+            paint(on([[-1.1, 0.6], [1.1, 0.6], [1.1, 0.86], [-1.1, 0.86]]), accent);
+            if (!tiny) {
+                kana(-0.76, 0.76, 0.64, 0.83, label, sp.text);
+                pic(0, 0.32, 0.38, sp.pic ?? 4);
+                if (big) {
+                    run([[-1.05, 0.6], [0, 0.6], [1.05, 0.6]], lw * 0.6, label, 0.8, { t0: 0.8, t1: 0.8 });
+                    small(-0.6, 0.6, 0.52, tone(body, 0.2));
+                    small(-0.72, 0.72, 0.1, tone(body, 0.18));
+                }
+            }
+        }
+        if (rich && sp.flash !== false && P.h1(ps, 70) < 0.45) {
+            // a price flash printed on the pack
+            const ca = 0.56, cv = dsg === 2 ? 0.2 : 0.79, ra = 0.2, pts = [];
+            for (let i = 0; i < 16; i++) {
+                const an = (i / 16) * Math.PI * 2 + P.h1(ps, 91) * 0.4, rr = (i % 2 ? 0.7 : 1) * ra;
+                pts.push(S(ca + Math.cos(an) * rr, cv + (Math.sin(an) * rr) / asp));
+            }
+            paint(pts, '#f1d75a');
+            const dg = String(10 + Math.floor(P.h1(ps, 93) * 9) * 10), cw = (ra * 1.15) / dg.length, tl = S(ca - ra * 0.58, cv + (ra * 0.42) / asp), tr = S(ca - ra * 0.58 + cw, cv + (ra * 0.42) / asp), bl = S(ca - ra * 0.58, cv - (ra * 0.42) / asp);
+            P.letter(g, dg, { o: tl, u: [tr[0] - tl[0], tr[1] - tl[1]], v: [bl[0] - tl[0], bl[1] - tl[1]] }, { col: '#b03a2e', w: clamp(Math.hypot(bl[0] - tl[0], bl[1] - tl[1]) * 0.14, 0.6, 3), seed: ps + 7 });
+        }
+
+        // ---- the form, glazed over the print
+        if (!tiny) {
+            const dk = mul(body, 0.34), lt = mix(body, '#fffbe8', 0.66), E = 1.2;
+            // the belly turns under: its lower third is out of the tubes' light …
+            const under = [];
+            for (let i = 0; i <= 10; i++) {
+                const a = -E + (2 * E * i) / 10;
+                under.push(S(a, 0.27 + 0.045 * a * sg + 0.02 * Math.sin(a * 4 + hu(3) * 6)));
+            }
+            paint(under.concat([S(E, -0.12), S(-E, -0.12)]), dk, 0.32);
+            // … and darkest where it stands on the board
+            paint([S(-E, 0.075), S(0, 0.09), S(E, 0.075), S(E, -0.12), S(-E, -0.12)], dk, 0.3);
+            // the side away from the light, where the next one leans on it
+            const side = [];
+            for (let j = 0; j <= 8; j++) {
+                const v = (TOP * j) / 8;
+                side.push(S(sg * (0.72 - 0.17 * Math.sin((Math.PI * v) / TOP)), v));
+            }
+            paint(side.concat([S(sg * E, TOP), S(sg * E, 0)]), dk, 0.26);
+            // the tubes' light on the upper belly, and stronger on the shoulder under the seal
+            paint(on([[-0.92 * sg, 0.56], [-0.5 * sg, 0.5], [0.12 * sg, 0.55], [0.38 * sg, 0.68], [0.3 * sg, 0.8], [-0.2 * sg, 0.84], [-0.88 * sg, 0.8]], 3), lt, 0.2);
+            paint(on([[-0.86 * sg, 0.79], [0.5 * sg, 0.775], [0.64 * sg, 0.85], [-0.84 * sg, 0.872]], 3), lt, 0.26);
+            if (big) {
+                // the film's shine: a long streak down the lit shoulder, a short one beside it,
+                // and the lit edge
+                run([[-0.6 * sg, 0.83], [-0.71 * sg, 0.66], [-0.7 * sg, 0.44]], Math.max(1.2, px * 0.034), mix(body, '#ffffff', 0.82), 0.78, { t0: 0.3, t1: 0.15 });
+                run([[-0.44 * sg, 0.8], [-0.5 * sg, 0.69]], Math.max(1, px * 0.02), '#ffffff', 0.5);
+                run([[-0.97 * sg, 0.78], [-0.985 * sg, 0.55], [-0.97 * sg, 0.3]], Math.max(1, px * 0.016), mix(body, '#ffffff', 0.6), 0.85, { t0: 0.4, t1: 0.3 });
+                // creases: tucks under the seal, folds fanning from its corners and from the
+                // foot's corners; each a dark with a light beside it
+                const fold = (a0, v0, a1, v1, k = 1) => {
+                    run([[a0, v0], [(a0 + a1) / 2, (v0 + v1) / 2], [a1, v1]], lw * 0.6 * k, mul(body, 0.66), 0.6);
+                    run([[a0 - 0.035 * sg, v0], [(a0 + a1) / 2 - 0.035 * sg, (v0 + v1) / 2], [a1 - 0.035 * sg, v1]], lw * 0.5 * k, lt, 0.75);
+                };
+                const nt = rich ? 6 : 3;
+                for (let i = 0; i < nt; i++) {
+                    const a = -0.72 + (1.44 * (i + 0.2 + hu(30 + i) * 0.6)) / nt;
+                    fold(a, 0.893, a + (hu(40 + i) - 0.5) * 0.1, 0.84 - hu(50 + i) * 0.07, 0.9);
+                }
+                for (const q of [-1, 1]) {
+                    fold(q * 0.9, 0.885, q * (0.62 - hu(60 + q) * 0.1), 0.79, 1);
+                    if (rich) {
+                        fold(q * 0.93, 0.87, q * 0.8, 0.7 - hu(62 + q) * 0.06, 0.8);
+                        fold(q * 0.9, 0.05, q * (0.58 + hu(64 + q) * 0.1), 0.15 + hu(66 + q) * 0.05, 0.9);
+                    }
+                }
+                if (rich) {
+                    // a buckle in the film across the belly
+                    const vb = 0.3 + hu(70) * 0.12, ab = (hu(71) - 0.5) * 0.3;
+                    run([[-0.82 + ab, vb + 0.05], [-0.3 + ab, vb], [0.25 + ab, vb + 0.03], [0.6 + ab, vb + 0.09]], lw * 0.7, lt, 0.5, { t0: 0.2, t1: 0.1 });
+                    run([[-0.8 + ab, vb + 0.033], [-0.3 + ab, vb - 0.017], [0.25 + ab, vb + 0.013]], lw * 0.6, mul(body, 0.66), 0.4, { t0: 0.2, t1: 0.1 });
+                }
+            }
+        }
+        g.restore();
+        // the foot against the board
+        if (!tiny) P.stroke(g, [S(-0.9, 0.012), S(0, 0), S(0.9, 0.012)], lw, mul(body, 0.42), { seed: s + 9, alpha: 0.6, t0: 0.5, t1: 0.5 });
+
+        // ---- the top seal: the film gathers into it (the two pinched corners), then the flat
+        // crimped strip with its serrated edge
+        paint([Z(0, TOP), Z(0.09, TOP), S(-1, TOP - 0.05), S(-1.02, TOP - 0.02)], mul(body, sg > 0 ? 0.9 : 0.72));
+        paint([Z(1, TOP), Z(0.91, TOP), S(1, TOP - 0.05), S(1.02, TOP - 0.02)], mul(body, sg > 0 ? 0.72 : 0.9));
+        const teeth = tiny ? 2 : big ? 13 : 7, seal = [Z(0, TOP), Z(1, TOP)];
+        for (let i = teeth; i >= 0; i--) seal.push(Z(i / teeth, i % 2 ? 0.984 : 1));
+        const sc = mix(body, '#fffbe8', 0.2);
+        paint(P.wob(seal, s + 2, wa * 0.5, 9), sc);
+        if (!tiny) {
+            P.rule(g, Z(0.01, TOP + 0.004), Z(0.99, TOP + 0.004), mul(body, 0.6), lw * 0.8, { seed: s + 12, alpha: 0.7, over: 0.2 });
+            if (big) {
+                const nc = rich ? 15 : 9;
+                for (let i = 1; i < nc; i++) P.rule(g, Z(i / nc, TOP + 0.016), Z(i / nc, 0.978), mul(body, 0.74), lw * 0.45, { seed: s + 20 + i, alpha: 0.55, over: 0.2 });
+                P.rule(g, Z(0.03, 0.992), Z(0.97, 0.992), mix(body, '#ffffff', 0.6), lw * 0.5, { seed: s + 13, alpha: 0.7, over: 0.2 });
+                P.rule(g, Z(0.02, 0.945), Z(0.98, 0.945), mix(body, '#ffffff', 0.5), lw * 0.4, { seed: s + 14, alpha: 0.45, over: 0.2 });
+            }
+        }
     }
 
     // ------------------------------------------------------------------ the room
@@ -517,24 +827,17 @@ const Konbini = (() => {
         const fa = c.pt([xf0, 0, 3]), fb = c.pt([xf0 - 0.42, 0, 3]);
         if (!top) P.veil(g, c.poly([[xf0, 0, GON.z0], [xf0, 0, GON.z1], [xf0 - 0.42, 0, GON.z1], [xf0 - 0.42, 0, GON.z0]]), fa, fb, '#5d5a4c', 0.5, 0);
         const order = [0, 1, 2, 3, 4].sort((a, b) => c.dist([xf0, 0.8, GON.z0 + (b + 0.5) * GON.bay]) - c.dist([xf0, 0.8, GON.z0 + (a + 0.5) * GON.bay]));
+        // One unit of a facing on its shelf. Row 0 is the front one; the rows behind it stand
+        // in the shelf's shade, each a little out of line with the one in front. Cups, bowls
+        // and small boxes are piled; a bag leans back on the one behind it.
+        const SHADE = [1, 0.66, 0.52, 0.44], rowPitch = (ln) => ln.d + (ln.kind === 'bag' ? 0.012 : 0.016);
         const onShelf = (it, xf, y, row, lying = false) => {
-            const ln = it.ln, th = it.yaw, w = ln.w, h = ln.h * it.hk, d = ln.d;
+            const ln = it.ln, bag = ln.kind === 'bag', hs = P.seedOf(it.seed) + row * 131, hv = (k) => P.h1(hs, k);
+            const th = it.yaw + (row ? (hv(1) - 0.5) * 0.14 : 0), w = ln.w, d = ln.d, h = ln.h * ((it.hk ?? 1) + (row && bag ? 0.02 + hv(2) * 0.05 : 0));
             const eu = [-Math.sin(th), 0, -Math.cos(th)], ew = [Math.cos(th), 0, -Math.sin(th)];
-            const cf = [xf + it.dx + row * (d + 0.02), y + 0.004, it.z];
+            const cf = [xf + it.dx + row * rowPitch(ln), y + 0.004, it.z + (row ? (hv(3) - 0.5) * 0.016 : 0)];
             if (c.depth(cf) < 0.22) return;
-            let o, U, V;
             const Wv = [ew[0] * d, 0, ew[2] * d];
-            if ((it.state === 'fallen' && row === 0) || lying) {
-                o = [cf[0] - (eu[0] * h) / 2, cf[1] + w, cf[2] - (eu[2] * h) / 2];
-                U = [0, -w, 0];
-                V = [eu[0] * h, 0, eu[2] * h];
-            } else {
-                o = [cf[0] - (eu[0] * w) / 2, cf[1], cf[2] - (eu[2] * w) / 2];
-                U = [eu[0] * w, 0, eu[2] * w];
-                V = [0, h, 0];
-            }
-            const F = P.frame(c, o, U, V, Wv);
-            if (T.out(F)) return;
             // what it stands on goes dark round its foot
             if (row === 0 && !dx && eye[1] > y) {
                 const sh = c.poly([[cf[0] - 0.006, y + 0.002, it.z + w * 0.58], [cf[0] - 0.006, y + 0.002, it.z - w * 0.58], [cf[0] + d * 0.9, y + 0.002, it.z - w * 0.5], [cf[0] + d * 0.9, y + 0.002, it.z + w * 0.5]]);
@@ -544,7 +847,27 @@ const Konbini = (() => {
                     g.fill();
                 }
             }
-            P.item(g, F, spec(c, ln, it, [cf[0], y + h * 0.5, it.z], row ? 0.6 : 1, 'left', mute), it.seed + '/r' + row + dx);
+            const pile = lying ? 1 : row ? it.pile ?? 1 : it.top ?? 1;
+            for (let j = 0; j < pile; j++) {
+                const yj = cf[1] + j * (h + 0.002), sx = j ? (hv(10 + j) - 0.5) * 0.012 : 0, sz = j ? (hv(20 + j) - 0.5) * 0.012 : 0;
+                let o, U, V;
+                if (lying) {
+                    o = [cf[0] - (eu[0] * h) / 2, yj + w, cf[2] - (eu[2] * h) / 2];
+                    U = [0, -w, 0];
+                    V = [eu[0] * h, 0, eu[2] * h];
+                } else {
+                    o = [cf[0] + sx - (eu[0] * w) / 2, yj, cf[2] + sz - (eu[2] * w) / 2];
+                    U = [eu[0] * w, 0, eu[2] * w];
+                    V = bag ? [(it.lean ?? 0.1) * h * (row ? 1.15 : 1), h, 0] : [0, h, 0];
+                }
+                const F = P.frame(c, o, U, V, Wv);
+                if (T.out(F)) continue;
+                const sp = spec(c, ln, it, [cf[0], yj + h * 0.5, it.z], SHADE[Math.min(row, 3)], 'left', mute);
+                // a round label faces front, give or take; the odd one of a run is turned away
+                sp.turn = (hv(7 + j) - 0.5) * (row ? 40 : 14) + (it.odd && !row ? 34 : 0);
+                if (bag) bagItem(g, F, sp, it.seed + '/r' + row + dx);
+                else P.item(g, F, sp, (ln.kind === 'tray' || !it.print ? it.seed + '/r' + row : it.print) + dx);
+            }
         };
         // a clear plastic divider where one line ends and the next begins
         const divider = (a, b, xf, y) => {
@@ -596,15 +919,24 @@ const Konbini = (() => {
                         if (!T.out(F)) P.item(g, F, spec(c, ln, it, [o[0], yr - 0.08, it.z], 0.96, 'left'), it.seed);
                     }
                 } else {
-                    for (const it of far1st) {
-                        if (it.state === 'gone' || it.state === 'fallen') onShelf({ ...it, state: 'up' }, xf, y, 1);
-                        else if (it.state === 'empty') onShelf({ ...it, state: 'fallen', dx: 0.03 }, xf, y, 1, true);
-                    }
+                    // every facing goes back in rows to the back panel; a divider stands where
+                    // one line ends and the next begins; all of it laid from the far to the near
+                    const ents = [], deep = MID - xf - 0.03;
                     let prev = null;
-                    for (const it of far1st) {
-                        if (prev && prev.ln !== it.ln && l > 0 && l < 4 && !top) divider(prev, it, xf, y);
+                    for (const it of items.slice().sort((p, q) => p.z - q.z)) {
+                        if (prev && prev.ln !== it.ln && l > 0 && l < 4 && !top) ents.push({ div: [prev, it], d: c.dist([xf + 0.1, y, (prev.z + it.z) / 2]) });
                         prev = it;
-                        if (it.state !== 'gone' && it.state !== 'empty') onShelf(it, xf, y, 0);
+                        const pitch = rowPitch(it.ln), rows = top ? 1 : clamp(Math.floor((deep - it.dx - it.ln.d) / pitch) + 1, 1, 4);
+                        if (it.state === 'empty') {
+                            ents.push({ it: { ...it, dx: 0.03 }, row: Math.min(2, rows - 1), lying: true, d: c.dist([xf + 0.25, y, it.z]) });
+                            continue;
+                        }
+                        for (let row = it.state === 'gone' ? 1 : 0; row < rows; row++) ents.push({ it, row, d: c.dist([xf + it.dx + row * pitch + it.ln.d / 2, y + it.ln.h / 2, it.z]) });
+                    }
+                    ents.sort((p, q) => q.d - p.d);
+                    for (const e of ents) {
+                        if (e.div) divider(e.div[0], e.div[1], xf, y);
+                        else onShelf(e.it, xf, y, e.row, e.lying);
                     }
                 }
                 // the soft shadow of the shelf above over the tops of the stock
@@ -617,9 +949,10 @@ const Konbini = (() => {
                 T.Q([[xr, yb, z0], [xr, yb, z1], [xr, ya, z1], [xr, ya, z0]], T.L('#e6e3d3', [xr, y, zm]), { seed: `g/lip${b}/${l}`, wob: 0.35, streak: 0.7, drift: 0.02, dir: along, len: 60, bw: 3 });
                 T.L3([xr, yb, z0], [xr, yb, z1], T.L('#fbfaf0', [xr, y, zm]), 0.007, { seed: `g/lt${b}/${l}`, n: 3, alpha: 0.95, max: 4 });
                 T.L3([xr, ya, z0], [xr, ya, z1], '#5f5c50', 0.008, { seed: `g/ld${b}/${l}`, n: 3, alpha: 0.85, max: 4 });
-                // a paper tag for every facing
+                // one paper tag for each line, under the middle of its run of facings
                 for (const it of items) {
-                    const zc = it.z, tw = 0.023, xt = xr - 0.003, hh = P.h1(P.seedOf(it.seed), 3);
+                    if (it.tag == null) continue;
+                    const zc = it.tag, tw = 0.023, xt = xr - 0.003, hh = P.h1(P.seedOf(it.seed), 3);
                     if (hh > 0.965) continue;   // a tag gone: the bare rail
                     // now and then one sits crooked in the rail
                     const ra = hh < 0.24 ? (hh / 0.24 - 0.5) * 0.36 : 0, cs = Math.cos(ra), sn = Math.sin(ra);
@@ -639,7 +972,7 @@ const Konbini = (() => {
                 T.L3([xr - 0.001, ya, z1], [xr - 0.001, yb, z1], '#8c897c', 0.006, { seed: `g/lj${b}/${l}`, alpha: 0.8, max: 2.5 });
                 if (!dx && b === 4 && l === 3) {
                     const sb = items.filter((it) => it.ln === LINES.soba);
-                    if (sb.length > 1) talker(xr, y, (sb[0].z + sb[1].z) / 2);
+                    if (sb.length > 1) talker(xr, y, Math.min(...sb.map((it) => it.z)) - 0.03);
                 }
                 // a wire fence in front of the bags
                 if (l === 0 || l === 4) {

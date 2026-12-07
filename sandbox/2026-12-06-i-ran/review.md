@@ -341,6 +341,14 @@ turned as the finger is; one skin; «a hand holding a box by its corner» at the
 size. What still reads less well: the two folded fingers are small at the shot's size and
 their nails are specks; the thumb is hidden, as in the study; the elbow is out of frame.
 
+**The user, on the corrected sheet:** «Yes to both, render the test with the hand»: the
+hand and the arm are approved, and so are the box of biscuits and the wider framing of the
+gust. The hold went into the shot (`segments/gaze.js`: `Akane.close(g, 880, 415, 1.75,
+{ …, hold: 'box' })`; `scene.js` loads `cast/hands.js`): her eyes now come up from the box
+she holds, and the hand and the box are one held cel while the hair, the petals and her
+eyes move. The brief's rows «Her back» (she is reading the box, not standing with her
+hands behind her) and «The gust» say so.
+
 **Lessons** (→ `hands`, `style-cel-anime`): a hand is traced on a reference of its grip,
 never built from a formula; the grip comes from the study, the fingertips and nails from
 the genre's own frames; the arm is checked whole from the shoulder (one elbow, where

@@ -53,15 +53,17 @@
         const tg = twos(t, HAIR) - HAIR;
         // the gust: up in three drawings, held fluttering for half a second, then it dies away
         const hair = tg < 0 ? null : { amt: 64 * (1 - Math.exp(-(tg + 0.06) / 0.07)) * (tg < 0.5 ? 1 : Math.exp(-(tg - 0.5) / 0.42)), phase: tg * 10 };
-        // she was reading a label; the gust shuts her eyes for two drawings, and then they come
-        // up to him over three
+        // she was reading the back of a box of biscuits; the gust shuts her eyes for two
+        // drawings, and then they come up from the box to him over three
         const LOOK = B(65, 2), k = clamp(Math.floor((twos(t, LOOK) - LOOK) * 12 + 1e-6) / 2 + (t >= LOOK ? 0.34 : 0));
         const flinch = tg >= 1 / 12 - 1e-6 && tg < 3 / 12 - 1e-6;
         const open = flinch ? 0.06 : 0.52 + 0.48 * k, look = [1.5 - 4 * k, 5 - 4.5 * k];
         const tt = twos(t, HAIR);
         camera(g, 1 + 0.05 * u, W / 2, H * 0.45, 0, 0, () => set(g, env, 'akane', t, () => {
             petals(g, tt, false);
-            Akane.close(g, 880, 470, 2.15, { open, look, hair, lightT: t });
+            // (framed so that the box and her wrist stay inside the frame through the push-in;
+            // the hand and the box are one held cel, as the era would have it)
+            Akane.close(g, 880, 415, 1.75, { open, look, hair, lightT: t, hold: 'box' });
             petals(g, tt, true);
         }, { gust: hair ? clamp(hair.amt / 64) : 0 }));
     }
