@@ -20,7 +20,7 @@
 // into the picture to the spine. Nothing of the hand's view is chosen: it follows from where
 // he stands and where the camera is. His left hand is in his pocket.
 //
-// Needs Cel, CelPaint, Song, Seg/Stage, Sky and VideoShop, Mob, Hand3, Riku.
+// Needs Cel, CelPaint, Song, Seg/Stage, Sky and VideoShop, Mob, Hand3, Riku, RikuBack.
 (() => {
     const I = Song.INTRO, T0 = I.shimmer2, CUT = I.calls2, T1 = I.tone2;
     const P = CelPaint, { clamp, ease } = Stage, lerp = (a, b, u) => a + (b - a) * u;
@@ -86,7 +86,10 @@
         // figure hangs its upper arm on the same elbow and covers what is behind its back.
         const tt = twos(t, T0), arm = armAt(tt), L = lightAt(pass, RIKU.x, 0.35);
         Hand3.draw(g, arm, VideoShop.VIEWS.wall, { ...skin(L), seed: 'rw', light: LIGHT });
-        Mob.draw(g, cam, 'riku', RIKU.x, RIKU.z, L, { ...standing(t), armAt: [null, { e: arm.elbow, w: arm.wrist, own: true }] });
+        // his body and clothes are his own drawing of this view (cast/rikuback.js); the kit gives
+        // the walkman on his belt and his head
+        RikuBack.draw(g, cam, RIKU.x, RIKU.z, L, { ...standing(t), arm: { e: arm.elbow, w: arm.wrist } });
+        Mob.draw(g, cam, 'riku', RIKU.x, RIKU.z, L, { ...standing(t), only: ['walkman', 'head'] });
     }
 
     // ---- 27–29.5 s: his finger on the spines

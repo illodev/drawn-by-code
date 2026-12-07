@@ -19,7 +19,7 @@
     const DIR = 'sandbox/2026-12-06-i-ran/';
     Motion.scene({
         fps: 24, duration: 6, logical: [1440, 1080],
-        uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/mob.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/videoshop.js', DIR + 'segments/seg.js', DIR + 'segments/shop.js'],
+        uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/videoshop.js', DIR + 'segments/seg.js', DIR + 'segments/shop.js'],
         draw(g, t, env) {
             Cel.begin(g, env);
             if (t < 1) {

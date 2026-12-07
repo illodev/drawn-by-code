@@ -483,8 +483,10 @@ const Mob = (() => {
 
         // ---- the floor under it: a dark shape lying where it stands, and tighter under each foot that is down
         const mid = mul(add(K.ank[0], K.ank[1]), 0.5), dark = (c, a, b, al) => { g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = al; Cel.fill(g, ring(F, c, a, b, { n: 18 }).pts.map(xy), FLOOR); g.restore(); };
-        dark([mid[0] + 0.05 * sd, 0.002, mid[2] - 0.04], 0.27 + Math.abs(K.ank[0][0] - K.ank[1][0]) * 0.3, 0.15 + Math.abs(K.ank[0][2] - K.ank[1][2]) * 0.4, 0.42);
-        for (const i of [0, 1]) if (!K.foot[i].air) dark([K.ank[i][0], 0.002, K.ank[i][2] + 0.04], 0.075, 0.15, 0.3);
+        if (!o.only) {
+            dark([mid[0] + 0.05 * sd, 0.002, mid[2] - 0.04], 0.27 + Math.abs(K.ank[0][0] - K.ank[1][0]) * 0.3, 0.15 + Math.abs(K.ank[0][2] - K.ank[1][2]) * 0.4, 0.42);
+            for (const i of [0, 1]) if (!K.foot[i].air) dark([K.ank[i][0], 0.002, K.ank[i][2] + 0.04], 0.075, 0.15, 0.3);
+        }
 
         // ---- the arms' poses, and which half of each goes behind the body
         const mode = (i) => (Array.isArray(o.arms) ? o.arms[i] : o.arms) ?? 'swing';
@@ -806,6 +808,12 @@ const Mob = (() => {
             fold(g, [at(-0.02, 0.28), at(-0.04, 0.16), at(-0.03, 0.05)], 'pf');
             fold(g, [at(0.02, 0.27), at(0.05, 0.14)], 'pg', 0.8);
         }
+        // only: 'head', 'walkman' or both — those alone, on a body drawn by its own file (cast/rikuback.js)
+        if (o.only) {
+            if (o.only.includes('walkman')) walkman();
+            if (o.only.includes('head')) headOf(g, F, B, K, o, { sd, dy, s0, psi, collar: R(neckY, neckA, 0.05, { tilt }) }).head();
+            return;
+        }
         armsAt(false);
         // ---- the legs, the far one first; then the clothes in the order they lie on each other
         const hemLine = trousers ? null : skirtRings(B.hipY, hemY, 3).pop().near.map(xy);
@@ -825,7 +833,7 @@ const Mob = (() => {
         // The walkman on his belt, behind his right hip: a box hanging from its clip against the
         // hip, its face out (the cassette's window, the reels), its keys on top, and the lead
         // from its top, slack, round his side to the front.
-        if (o.walkman) {
+        function walkman() {
             const hr = [[B.waistY + 0.04, B.waist[0] + 0.02, B.waist[1] + 0.02], [B.hipY, B.hip[0] + 0.012, B.hip[1] + 0.014], [B.crotchY, B.hip[0], B.hip[1]]];
             const onB = (y, th, out = 0) => { const [a, b] = rowAt(hr, y), c = ctr(y), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), r0 = (a + out) * Math.cos(th), f0 = (b + out) * Math.sin(th); return [c.r + r0 * cy - f0 * sy, c.y, c.f + r0 * sy + f0 * cy]; };
             const thW = -Math.PI / 2 + (o.walkmanAt ?? 0.55), yT = B.waistY + 0.004, T0 = onB(yT, thW, 0.006), B0 = onB(yT - 0.112, thW, 0.008), dn = unit(sub(B0, T0));
@@ -865,6 +873,7 @@ const Mob = (() => {
             }
             if (cord.length > 2) Cel.line(g, cord, { w: Math.max(LW * 1.2, 0.0042 * s0), color: lit(C.window, 0), taper: [0, 0], tip: 1, seed: 'wc' });
         }
+        if (o.walkman) walkman();
         // a bag on a long strap from a shoulder to the hip of the same side
         if (o.bag) {
             const k = o.bag, sw = (K.lagX ?? 0) * 0.9, a = F.S([K.chest[0] + k * (B.sh - 0.055), B.shY + 0.012 + dy + k * (B.sh - 0.055) * (K.listC ?? 0), K.chest[1] - 0.03]), b = F.S([K.pel[0] + k * (B.hip[0] - 0.03) + sw, B.hipY + 0.07 + dy + 0.014 * (K.lagY ?? 0), -B.hip[1] * 0.7]), w = 0.013 * s0, bc = col(o.bagCol, 'white');
@@ -1171,5 +1180,11 @@ const Mob = (() => {
         return K.sho.map(frame({ eye: [0, 0, 0] }, x, z, q.psi ?? 0).W);
     }
 
-    return { draw, cat, shoulders, sheetCam, CAST, ACT, C, BUILD, walk };
+    /** A standing or walking figure's skeleton (K: joints in its own frame) and its frame on the shot's camera (F.S: own frame → [X, Y, s, depth]): for a body drawn by its own file. */
+    function rig(who, cam, x, z, o = {}) {
+        const q = { ...(typeof who === 'string' ? CAST[who] : who), ...o }, B = BUILD[q.build ?? 'woman'], K = q.ph === undefined ? stand(B, q) : walk(B, q.ph, q), F = frame(cam, x, z, q.psi ?? 0);
+        return { B, K, F, s0: F.S([0, 0, 0])[2] };
+    }
+
+    return { draw, cat, shoulders, rig, sheetCam, CAST, ACT, C, BUILD, walk };
 })();
