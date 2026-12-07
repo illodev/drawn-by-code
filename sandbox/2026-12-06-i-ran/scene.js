@@ -14,9 +14,9 @@
         fps: 24, duration: 304.5, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
-            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'sets/konbini.js',
+            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js',
             DIR + 'segments/seg.js', DIR + 'segments/board.js', DIR + 'segments/places.js', DIR + 'segments/gaze.js',
-            DIR + 'segments/b1-intro-a.js',
+            DIR + 'segments/open.js', DIR + 'segments/b1-intro-a.js',
         ],
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }, { family: 'Anton', src: 'fonts/Anton-latin.woff2' }],
         audio: { mix: 'private/song.mp3' },

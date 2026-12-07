@@ -438,3 +438,62 @@ with the real cast: the layout is the first pass of the final shots, not a drawi
 bar, a separate animatic of the whole film is the film drawn twice: block each stretch on
 the real thing instead. And before fanning work out to parallel agents, say what of it
 will be kept and what thrown away: the user saw the cost before the lead did.
+
+## Round 5 (auto) · the opening for real: the falling star, gulls, the town (0–18.5 s)
+
+The first three boards are replaced by their shots (`segments/open.js`; the boards' file
+now starts at 18.5 s). They are the film's first exteriors, so the round is mostly the
+manner of an exterior, on the same footing as the store: a plan in metres, cameras, paint.
+
+**The sky** (`sets/sky.js`) is a dome at dusk, measured on the user's pastel street still
+(a pink horizon, lilac above, the sun low down the river): a view is an azimuth and a
+focal length, so the three shots look at the same sky from three sides and their clouds
+are the same clouds, drifting. **The town** (`sets/town.js`) is one plan seen by three
+cameras: the river and its levees, the railway's viaduct and red truss bridge, rows of
+houses with tiled roofs, aerials, poles and wires, a bath house's chimney, boats under the
+banks, far hills, a cape with its lighthouse. Each view is painted once into a sprite; for
+the shot with the train there are two (what the train passes in front of, what passes in
+front of the train) and the train is a cel between them. Windows that come on are a second,
+lit painting of the same sprite shown through each window's own outline. **The gulls**
+(`cast/gull.js`) are a paper model turned by its heading and its bank and seen from below.
+
+**Looked at** on stills of each shot's start, key moment and end, on crops at full size of
+every element, and on strips pulled from the rendered stretch (the light's fall and
+landing, the calls, the train's crossing). `review.mjs`: no errors; the flat frames at 0 s
+are the fade in from black. **Fixed on the way:**
+
+- *Clouds.* Piles of rounds each shaded on its own read as «animals lying down»; the same
+  piles with the light as a shrunken copy of every round read as buns, with a closed ring
+  wherever three shrunken rounds left a gap. A cumulus is now one silhouette in shade, the
+  body is the whole pile pushed towards the light, the light is only the crown (the top
+  rounds of every column, never shrunk), the edge is broken by small rounds on each top
+  round's rim, and loose scraps are gone (a plain oval beside a cloud reads as a pill).
+- *The green light* was a white spark: a glow screened over a pale sky goes to white. It is
+  painted on now (a soft green, a pale core, a tapering trail, sparks let go behind it), it
+  passes behind the near cloud, which lights up from inside, and where it comes down behind
+  the roofs a shaft of light goes up for half a second and the air stays green.
+- *The gull close to us* was a toy: a ball of a head on an ellipse, each wing two outlined
+  panels, hatched feathers, a heavy black line. Body, neck and head are one skin now (the
+  outline of a lathe, whichever way it is turned), a wing is one piece, the line is a soft
+  violet and only on birds larger than 60 units, and the callers are staged from below so
+  that both wings show. Five close birds in four seconds crossed each other: three come
+  close, on the first, third and fifth call, and two answer from further off.
+- *Painter's order from the river.* Seen from the water, a bank's houses and cars were
+  painted over its revetment, its boats under it, and its lamps and the lighthouse glowed
+  through the grass: things behind a bank are painted before its crest and the boats after
+  its wall, and a light drawn live over the painting is first tested against the bank.
+- *The bridge in the water* was two bands of rusty stains: it is the truss upside down,
+  member by member, in slivers lying level.
+- *Grass, trees, ridges.* Patches of grass as ovals read as lily pads (now long flat
+  streaks, blades and flowers near us); trees were flat blobs (now boughs: a dark with a
+  broken edge, the body towards the light, leaves in the light on the upper rim); the
+  ridge's end tiles were balls.
+
+**Open.** The roofs under «The falling star» are two plain apartment blocks: enough for
+a shot that is nine tenths sky, thin if a later shot stays on them. Each call's own second
+is still by ear (8.5 s, then +0.85, +1.7, +2.6, +3.35).
+
+**Lessons** (→ `style-cel-anime`): an exterior is a plan, cameras and sprites like an
+interior, plus a sky that is a dome; a cloud is one mass with one light; coloured light on
+a pale sky is painted, not screened; from the water, paint each bank in its own order and
+test live lights against it; a bird is one skin, lineless when small, seen from below.

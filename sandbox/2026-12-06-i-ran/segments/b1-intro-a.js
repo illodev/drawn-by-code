@@ -1,4 +1,6 @@
-// The animatic, stretch 1: the drumless opening (0–41.9 s). Dusk in the town, without his music.
+// The animatic, stretch 1: the drumless opening, from the avenue to PLAY (18.5–41.9 s), in
+// pencil: it holds the place of the real shots. Its first three boards (the falling star, the
+// gulls, the town) are drawn for real in segments/open.js.
 // There is no beat yet, so these boards are cut on what the track does (Song.INTRO, in seconds):
 // the shimmer of cymbal, the guitar's calls, the held tone, the bass, the swell and the fill.
 (() => {
@@ -7,7 +9,6 @@
     const sec = (s) => ({ s });
     const twos = (t) => Song.twos(t);
     const { cam, ticks } = Board;
-    const WATER = tone('#aab1d2', C.white, 0.35);
     // rows of tape spines on shelves: the video shop's walls
     function tapes(g, x0, x1, y0, rows, rowH, o = {}) {
         for (let r = 0; r < rows; r++) {
@@ -19,100 +20,6 @@
             }
             rect(g, x0 - 20, y + rowH - 18, x1 - x0 + 40, 18, { fill: C.t2, w: 2, line: o.line });
         }
-    }
-
-    // 1 · out of black a pastel dusk; one small green light comes down across it, against the clouds' drift
-    function fallingStar(g, t, env, s) {
-        cam(g, 1 + 0.04 * s.u, W / 2, H / 2, () => {
-            B.dusk(g, 0.08);
-            for (const [x, y, r, v, fill] of [[240, 320, 96, 16, C.white], [860, 190, 62, 10, C.white], [1270, 450, 118, 21, C.white], [600, 610, 74, 12, '#f6e6dc']]) {
-                B.cloud(g, ((x + v * s.dt + 400) % (W + 800)) - 400, y, r, { fill, w: 2.5 });
-            }
-            P.skyline(g, 1000, { s: 0.62, fill: C.t3, seed: 3 });
-            rect(g, -100, 1000, W + 200, 200, { fill: C.t3, line: false });
-            P.poles(g, 1000, { s: 0.5, h: 260 });
-            const u = clamp((s.dt - 1.8) / (s.b - s.a - 1.8));
-            if (u > 0) {
-                const at = (v) => [lerp(1210, 470, v), lerp(70, 640, v * v * 0.35 + v * 0.65)];
-                g.save();
-                for (let k = 7; k >= 1; k--) {
-                    const q = at(Math.max(0, u - k * 0.012));
-                    g.globalAlpha = 0.5 * (1 - k / 8);
-                    disc(g, q[0], q[1], 7 - k * 0.6, 7 - k * 0.6, { fill: C.green, line: false });
-                }
-                const p = at(u), f = 1 + 0.25 * Math.sin(twos(t) * 9);
-                g.globalAlpha = 0.35;
-                disc(g, p[0], p[1], 34 * f, 34 * f, { fill: C.green, line: false });
-                g.restore();
-                for (const a of [0, Math.PI / 2]) stroke(g, [[p[0] - Math.cos(a) * 26 * f, p[1] - Math.sin(a) * 26 * f], [p[0] + Math.cos(a) * 26 * f, p[1] + Math.sin(a) * 26 * f]], { line: C.white, w: 2.5 });
-                disc(g, p[0], p[1], 9, 9, { fill: C.green, w: 2 });
-            }
-        });
-        wash(g, '#000000', 1 - s.dt / 2.8, 'source-over');
-    }
-
-    // 2 · on the shimmer gulls wheel over the river mouth; on each of the guitar's calls one cries and banks across the frame
-    function gulls(g, t, env, s) {
-        const hy = 660;
-        B.dusk(g, 0.14, hy);
-        B.cloud(g, 1180 + s.dt * 6, 210, 92, { w: 2.5 });
-        B.cloud(g, 280 + s.dt * 4, 350, 60, { w: 2.5 });
-        rect(g, -50, hy, W + 100, H - hy + 50, { fill: WATER, w: 2.5 });
-        for (let i = 0; i < 10; i++) {
-            const y = hy + 26 + i * i * 4.4, x = (i * 397 + twos(t) * 14 * (1 + i * 0.3)) % (W + 200) - 100;
-            stroke(g, [[x, y], [x + 50 + i * 16, y]], { w: 2, line: C.white });
-        }
-        // the two banks closing in on the bridge, the town on both
-        P.skyline(g, hy + 4, { s: 0.42, seed: 21, fill: C.t2, x1: 560 });
-        P.skyline(g, hy + 4, { s: 0.42, seed: 22, fill: C.t2, x0: 900 });
-        P.bridge(g, 430, 1030, hy - 12, { s: 0.36, water: hy + 8 });
-        shape(g, [[-60, H + 60, 1], [-60, hy + 4, 1], [430, hy + 4], [590, hy + 30], [420, 830], [170, H + 60, 1]], { fill: C.t1, w: 2.5 });
-        shape(g, [[W + 60, H + 60, 1], [W + 60, hy + 4, 1], [1040, hy + 4], [900, hy + 28], [1090, 810], [1310, H + 60, 1]], { fill: C.t1, w: 2.5 });
-        // the wheel
-        for (let i = 0; i < 6; i++) {
-            const a = i * 1.05 + s.dt * 0.85, near = Math.sin(a);
-            B.gull(g, 720 + 340 * Math.cos(a), 330 + 110 * near, 30 + 12 * near, Math.sin(twos(t) * 9 + i * 1.7), Math.sin(a) > 0 ? -1 : 1, { w: 2 });
-        }
-        // the calls: one gull each, close, crying
-        [0, 0.85, 1.7, 2.6, 3.35].forEach((d, k) => {
-            const u = (t - (I.calls1 + d)) / 1.25;
-            if (u < 0 || u > 1) return;
-            const dir = k % 2 ? -1 : 1, x = dir > 0 ? lerp(-280, W + 280, u) : lerp(W + 280, -280, u), y = [440, 300, 540, 260, 420][k] - 170 * Math.sin(u * Math.PI);
-            g.save();
-            g.translate(x, y);
-            g.rotate(dir * lerp(-0.4, 0.3, u));
-            B.gull(g, 0, 0, 200, Math.sin(twos(t) * 13 + k), dir, { cry: u < 0.6, w: 3.5 });
-            g.restore();
-        });
-    }
-
-    // 3 · from the embankment: roofs, water tanks, a forest of power lines; a lit train crosses the bridge and the gulls scatter
-    function town(g, t, env, s) {
-        cam(g, 1.07 - 0.07 * s.u, W / 2, 560, () => {
-            B.dusk(g, 0.3, 560);
-            B.cloud(g, 1100 + s.dt * 5, 180, 80, { w: 2.5, fill: '#f6e6dc' });
-            P.skyline(g, 520, { s: 0.5, seed: 11, fill: C.t2, lit: 0.3 });
-            rect(g, -100, 520, W + 200, 300, { fill: WATER, w: 2 });
-            const tu = clamp((s.dt - 1.1) / 4.4), nose = lerp(-60, 2900, tu);
-            P.bridge(g, -100, W + 100, 512, { s: 0.7, water: 600 });
-            if (tu > 0 && tu < 1) P.train(g, nose, 506, { s: 0.7, lit: true, cars: 5 });
-            // the gulls that were sitting on the bridge
-            for (let i = 0; i < 7; i++) {
-                const gx = 260 + i * 150 + (i % 2) * 40, gone = clamp((nose - gx + 120) / 500);
-                if (gone <= 0) B.gull(g, gx, 440, 17, -0.6, i % 2 ? 1 : -1, { w: 1.5 });
-                else if (gone < 1) B.gull(g, gx + (i % 2 ? 1 : -1) * 150 * gone + 60 * gone, 440 - 330 * gone - 40 * Math.sin(gone * 3), 17 + 10 * gone, Math.sin(twos(t) * 13 + i * 2), i % 2 ? 1 : -1, { w: 1.5 });
-            }
-            // and the ones still wheeling high over the river
-            for (let i = 0; i < 3; i++) { const a = i * 2.1 + s.dt * 0.7; B.gull(g, 420 + i * 60 + 150 * Math.cos(a), 200 + 50 * Math.sin(a), 20 + 5 * Math.sin(a), Math.sin(twos(t) * 9 + i), Math.sin(a) > 0 ? -1 : 1, { w: 1.5 }); }
-            // the near roofs under the bank, their tanks and aerials, the wires over everything
-            P.poles(g, 640, { s: 0.55, gap: 250, scroll: 90 });
-            P.skyline(g, 800, { s: 1.3, seed: 5, fill: C.white, lit: 0.34 });
-            P.poles(g, 830, { s: 1.15, gap: 330 });
-            shape(g, [[-120, H + 120, 1], [-120, 880, 1], [420, 815], [900, 850], [W + 120, 930, 1], [W + 120, H + 120, 1]], { fill: C.t1, w: 3 });
-            stroke(g, [[-120, 930], [420, 868], [900, 905], [W + 120, 990]], { w: 2, line: C.t2 });
-            for (let i = 0; i < 26; i++) { const x = (i * 211) % (W + 100) - 40, y = 900 + ((i * 97) % 150); stroke(g, [[x, y], [x + 5, y - 22], [x + 12, y - 2]], { w: 1.5, line: C.t2 }); }
-        });
-        wash(g, C.night, 0.12);
     }
 
     // 4 · the covered avenue: the shop signs come on one by one, each on its own drawing; last, the roof's lamps
@@ -288,9 +195,6 @@
     }
 
     Board.seg('b1', [
-        [sec(0), sec(I.shimmer1), 'The falling star', fallingStar],
-        [sec(I.shimmer1), sec(I.tone1), 'Gulls', gulls],
-        [sec(I.tone1), sec(I.bass1), 'The town', town],
         [sec(I.bass1), sec(I.shimmer2), 'The avenue lights up', lightsUp],
         [sec(I.shimmer2), sec(I.tone2), 'The video shop', videoShop],
         [sec(I.tone2), sec(34.5), 'The counter', counter],

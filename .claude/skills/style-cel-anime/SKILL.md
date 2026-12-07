@@ -250,3 +250,32 @@ showing anything:
   things is not the place: ask what each thing is made of (a filled bag is a volume) and how
   the place is really kept (a shop faces its shelves in runs), and crop the props beside
   the character's head at 3× as if they were cast: that is where the eye goes next.
+- 2026-12-07 · i-ran round 5 · Exteriors (`sandbox/2026-12-06-i-ran/sets/sky.js`,
+  `town.js`): build them like an interior, as a plan in metres seen by named cameras and
+  painted once into sprites, with the sky as a dome (a view is an azimuth and a focal
+  length), so that every shot of the place shows the same clouds and the same houses from
+  another side. Split a view's sprite in two where a cel passes through it (a train on a
+  bridge), and show windows coming on as a second, lit painting of the same sprite clipped
+  to each window's outline, never as rectangles drawn on top (they float over whatever
+  hides the house).
+- 2026-12-07 · i-ran round 5 · A cumulus is one mass with one light: pile uneven rounds in
+  columns up to a profile, fill the whole pile with the shade, push the whole pile towards
+  the light for the body, and light only the crown (the top rounds of each column). Never
+  shrink the rounds to make the light: the gaps between shrunken rounds are closed rings
+  («buns», «eggs»). Break the edge with small rounds on the rim of each top round; no loose
+  scraps beside it.
+- 2026-12-07 · i-ran round 5 · Coloured light on a pale sky is painted on (`source-over`):
+  screened, a green glow over pink is white. Keep `screen` for lights over dark things.
+- 2026-12-07 · i-ran round 5 · `CelPaint.camera().pt` clamps the depth of a point behind
+  the camera, which throws it millions of units away: a brush walking that edge hangs the
+  page. Clip every polygon to the frame's neighbourhood before painting it and draw long
+  lines through `c.seg`. `P.mottle` on a sprite with transparent parts paints its grey on
+  the transparency: mottle a spare canvas, mask it with the sprite, lay it with soft-light.
+- 2026-12-07 · i-ran round 5 · Painter's order by distance fails along a river: from the
+  water a bank's houses are behind its crest and its boats in front of its wall, from the
+  land the other way round. Order each bank by which side of its crest the camera is on,
+  and test anything drawn live over the sprite (a lamp, a lighthouse) against the bank.
+- 2026-12-07 · i-ran round 5 · A bird as a cel: body, neck and head in one skin (never a
+  ball on an ellipse), each wing one piece, a soft coloured line instead of the ink, no
+  line at all under about 60 units (far birds are flat shapes with dark tips), and staged
+  from below or above so that both wings show; side-on, a beating wing is a parallelogram.
