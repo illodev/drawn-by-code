@@ -422,3 +422,19 @@ panels (a warm fill and two shelf lines), the tape he picks was a row above his 
 and the arms going up to the headphones crossed over his chest (seen from the front the
 arms come towards the camera, so they are foreshortened). One thing is by eye: the gulls
 cry from 8.5 s, where the calls start, but each call's own second is not measured.
+
+**The user, with six more stretches being boarded:** «One thing: isn't it better to work on
+the real animation? I say it so as not to spend tokens building things twice».
+
+It is. What an animatic keeps for the film is its cuts and its staging, and here the script
+already has both, bar by bar; what it draws (mannequins, rough places) is drawn again for
+real. The six stretches being boarded in parallel were stopped before any of them had
+delivered a board. Stretch 1's boards stay where they are, as the opening's placeholder,
+until its real shots replace them, and the label (number, name, section, bar, time) stays
+on every work-in-progress render. From here on each stretch is blocked on the real sets
+with the real cast: the layout is the first pass of the final shots, not a drawing apart.
+
+**Lessons** (→ `animate`): when a song fixes the timeline and the script is timed to the
+bar, a separate animatic of the whole film is the film drawn twice: block each stretch on
+the real thing instead. And before fanning work out to parallel agents, say what of it
+will be kept and what thrown away: the user saw the cost before the lead did.

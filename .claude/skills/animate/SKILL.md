@@ -95,6 +95,18 @@ The whole structure with a timecode and shot-name label, unpolished. It is for j
 rhythm and comprehension. Iterate versions (v1, v2…) with **review**; record in
 `review.md` what didn't work in each.
 
+**An animatic drawn apart is the film drawn twice.** What it keeps for the final is its
+cuts and its staging; its drawings are thrown away. So draw one apart only while the
+structure is still open (an order that may change, a joke whose timing is the piece). When
+the timeline is fixed (a song) and the script is already timed to the bar, skip it: block
+each stretch on the real sets with the real cast, so that the layout is the first pass of
+the final shots, and burn the shot's number, name, bar and time into every
+work-in-progress render. In i-ran the user approved the first stretch of a pencil
+animatic and then asked «isn't it better to work on the real animation? I say it so as not
+to spend tokens building things twice»; six stretches being boarded in parallel were
+stopped. Before fanning work out to parallel agents, say what of it will be kept and what
+thrown away.
+
 ## 5 · Final
 
 Polish, audio (skill **sound**), format versions if needed (vertical 9:16 recomposed, not
@@ -213,3 +225,4 @@ loaded from `uses`.
 - 2026-11-17 · the-plan · When the film is a timing (a plan carried out, a chase through gaps, anything where «just in time» has to be true), write the timing first as a model with no drawing in it (who is where at any second, what each watcher sees) and check it with a script over every frame before drafting anything (`sandbox/2026-11-17-the-plan/bank.js`, `tools/check-plan.mjs`): the first run found a camera seeing a mark through an open doorway, which no still would have shown. The drawing, the clock and the sound then read the same table.
 - 2026-11-17 · the-plan round 3 · «I expected more rhythm, more changes of shot, more levels; it is a bit slow»: a script whose rule was «one sheet, one camera, no cuts» gave a first cut with 46 s of one framing. A rule of form taken for elegance (no cuts, one take, one set) is a cost the viewer pays in rhythm: count the shots and the seconds per framing in the script before building it, and when a film's world is a diagram or a place, give it every view it has (levels, a detail, an axonometric) and cut between them on a beat, with close shots of the small things that move.
 - 2026-11-19 · souvenir-test round 3 · «A drawing with a lot of references» against «a passage of things that come into view»: a rich composition that the camera approaches is a poster, however good each piece. When the reference's camera travels through overlapping layers, count how many things are on screen at once in it and how long each stays; then spread yours in depth so each comes, is crossed and uncovers the next, and give the order a meaning. And do not reuse the reference's opening device with your own subject: an entrance has to come from the film's own world.
+- 2026-12-07 · i-ran round 4 · «Isn't it better to work on the real animation? … so as not to spend tokens building things twice»: with the song as the timeline and a script timed to the bar, a pencil animatic of the whole film was the film drawn twice. Block each stretch on the real sets and cast (§ 4); keep the burnt-in label (shot number, name, section, bar, time) on work-in-progress renders; and where the music has no beat, cut on what the track does, measured in seconds (the brief's bar numbers for the drumless opening were a bar off its own seconds).
