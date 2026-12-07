@@ -1,125 +1,225 @@
 // The opening, 0–18.5 s: dusk over the town at the river's mouth, before his music. There is
 // no beat yet, so the three shots are cut on what the track does (Song.INTRO, in seconds).
-//   1 · The falling star (0–6.5): out of black, the sky over the roofs; one small green light
-//       comes down across it, passes behind a cloud and drops behind the houses.
+//   1 · The falling star (0–6.5): out of black, the sky over the roofs; a green light streaks in
+//       and goes into a cloud, which lights up from inside; it comes out under it and floats down
+//       like a feather, and drops behind the houses.
 //   2 · Gulls (6.5–12.5): on the cymbal's shimmer gulls wheel over the river's mouth; on each
-//       of the guitar's calls one comes across close to us, crying.
+//       of the guitar's calls one comes across, crying: three of them close to us.
 //   3 · The town (12.5–18.5): on the held tone, from above the bank: the roofs under it and
-//       the wires; the evening train crosses the bridge and the gulls on it scatter.
+//       the wires; the evening train crosses the bridge and the gulls scatter.
 (() => {
     const { W, H, clamp, ease, camera } = Stage, I = Song.INTRO, twos = Song.twos, P = CelPaint;
     const T0 = 0, T1 = Song.snap(I.shimmer1), T2 = Song.snap(I.tone1), T3 = Song.snap(I.bass1);
     const lerp = (a, b, u) => a + (b - a) * u;
+    const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
     const GREEN = CelFilm.paint('#7de4b0'), PALE = CelFilm.paint('#d9ffe6');
 
     // ------------------------------------------------------------------ 1 · the falling star
-    const FALL = [1.4, 5.6];   // the seconds the light is in the sky
-    const fallAt = (v) => [lerp(1240, 452, v), 110 + 880 * (0.6 * v + 0.4 * v * v)];
-    // The light, drawn in the sky's own layer: the near clouds and the roofs pass in front of it.
+    // It is not a meteor, and its way says so in four parts. It streaks in from the top right like
+    // one and goes into a cloud; the cloud lights up from inside and holds it for a second; it
+    // comes out under the cloud small and slow and floats down like a feather (in swings from side
+    // to side: quick through the middle of each, nearly still and a little higher at its ends);
+    // and it drops the last of the way behind the roofs, where its light stays.
+    const IN = 1.2, HIDE = 1.95, OUT = 2.95, DROP = 5.15, ROOF = 950;
+    const VIEW = Town.cam('sky').view, CLOUD = Sky.CLOUDS.find((c) => c.seed === 'drifter');
+    const qa = Sky.place(VIEW, CLOUD, HIDE), qb = Sky.place(VIEW, CLOUD, OUT);
+    const A = [1575, -50], B = [qa.x + 0.02 * qa.w, qa.y - 0.44 * qa.h], C = [qb.x - 0.17 * qb.w, qb.y + 0.03 * qb.h], D = [566, 778], HOME = 478;
+    const fallAt = (t) => {
+        if (t < HIDE) { const u = clamp((t - IN) / (HIDE - IN)), s = 1 - (1 - u) ** 2.2; return [lerp(A[0], B[0], s), lerp(A[1], B[1], s) + 22 * Math.sin(Math.PI * s)]; }
+        if (t < OUT) { const w = (t - HIDE) / (OUT - HIDE), s = w * w * (2 - w); return [lerp(B[0], C[0], s), lerp(B[1], C[1], s)]; }
+        if (t < DROP) {
+            const v = (t - OUT) / (DROP - OUT), on = Math.sin(Math.PI * v), ph = 6.2832 * 1.5 * v;
+            return [lerp(C[0], D[0], v) + 105 * on ** 0.6 * Math.sin(ph), lerp(C[1], D[1], v) - 22 * on * Math.sin(ph) ** 2];
+        }
+        const k = t - DROP;
+        return [lerp(D[0], HOME, smooth(0, 0.6, k)), D[1] + 125 * k + 520 * k * k];
+    };
+    let LAND = DROP + 0.7;   // the second it goes down behind the roofs
+    for (let t = DROP + 0.7; t > DROP; t -= 1 / 48) if (fallAt(t)[1] >= ROOF) LAND = t;
+    const hidden = (t) => smooth(HIDE - 0.1, HIDE + 0.04, t) * (1 - smooth(OUT - 0.04, OUT + 0.22, t));   // how far it is inside the cloud
+    const blink = (name, t) => P.rng(name + '/' + Math.floor(twos(t, T0) * 12 + 1e-6))() < 0.25;   // a spark twinkles: out for one drawing in four
+    // All of it is drawn in the sky's own layer: the near clouds and the roofs pass in front of it.
     function light(g, t) {
-        const v = (t - FALL[0]) / (FALL[1] - FALL[0]);
-        if (v < 0) return;
-        if (v >= 1) {   // it has come down behind the houses: a flash, and the air over them stays green and breathes
-            const dt = t - FALL[1], k = clamp(dt / 0.35), [x, y] = fallAt(1), br = 1 + 0.07 * Math.sin(twos(t, T0) * 9);
-            P.glow(g, x, y - 90, (330 + 300 * ease(k)) * br, (210 + 150 * ease(k)) * br, GREEN, 0.92 - 0.2 * k, 'source-over');
-            P.glow(g, x, y - 50, 170 + 60 * k, 110 + 30 * k, PALE, 0.95 - 0.25 * k, 'source-over');
-            if (dt < 0.6) {   // the flash: a shaft of light straight up from where it fell, and the whole air for an instant
-                const f = 1 - dt / 0.6;
-                P.glow(g, x, y - 330, 30 + 50 * f, 460, PALE, 0.85 * f, 'source-over');
-                P.glow(g, x, y - 60, 620 * f + 200, 400 * f + 120, PALE, 0.5 * f * f, 'source-over');
-            }
-            return;
+        if (t < IN) return;
+        // its way behind it: a short hard streak while it is fast, a long thin ribbon when it floats
+        const float = smooth(OUT, OUT + 0.8, t), tail = lerp(0.3, 1.05, float), way = [], from = t > OUT ? OUT - 0.05 : IN;
+        for (let j = 28; j >= 0; j--) { const tj = Math.min(t, LAND + 0.1) - (j * tail) / 28; if (tj >= from) way.push(fallAt(tj)); }
+        const gone = clamp((t - LAND) / 0.7);
+        for (const [keep, w, col, a] of [[1, 24, GREEN, 0.15], [0.8, 11, GREEN, 0.34], [0.45, 4.2, PALE, 0.9]]) {
+            const q = way.slice(Math.floor(way.length * (1 - keep)));
+            if (q.length > 2 && gone < 1) P.stroke(g, q, w * (1 - 0.35 * float) * (1 - gone), col, { t0: 0.02, t1: 1, alpha: a * (1 - gone), seed: 5 });
         }
-        const [x, y] = fallAt(v);
-        // its trail: tapering streaks along the way it came, and a few sparks let go behind it
-        for (const [len, w, col, a] of [[0.3, 15, GREEN, 0.22], [0.2, 8, GREEN, 0.5], [0.1, 3.4, PALE, 0.95]]) {
-            const pts = [];
-            for (let k = 0; k <= 10; k++) pts.push(fallAt(Math.max(0, v - len * (1 - k / 10))));
-            P.stroke(g, pts, w, col, { t0: 0.02, t1: 1, alpha: a, seed: 5 });
+        // the sparks it lets go: each stays near where it was shed, sinks a little and goes out
+        for (let k = 0; k < 54; k++) {
+            const tb = IN + 0.12 + k * 0.085, age = t - tb, r = P.rng('spark' + k), life = 0.8 + r() * 0.7;
+            if (age < 0 || age > life || tb > LAND || (tb > HIDE - 0.06 && tb < OUT + 0.1) || blink('sp' + k, t)) continue;
+            const [bx, by] = fallAt(tb), k2 = 1 - age / life, sz = (3 + r() * 4) * k2 + 1;
+            const x = bx + (r() - 0.5) * 18 + (r() - 0.5) * 40 * age, y = by + (r() - 0.5) * 18 + 20 * age + 24 * age * age;
+            P.dab(g, x, y, sz, sz, 0, k % 3 ? GREEN : PALE, { alpha: 0.25 + 0.75 * k2, seed: k });
+            if (sz > 4.2) CelFilm.sparkle(g, x, y, sz * 5, t, { color: '#b4ffd6', rot: 0.78, alpha: 0.7 * k2, twinkle: 0.3, seed: k });
         }
-        const d = Math.floor(twos(t, T0) * 12);
-        for (let k = 0; k < 5; k++) {
-            const r = Motion.rng('spark' + (d - k * 2)), back = 0.02 + 0.05 * k + r() * 0.03, [sx, sy] = fallAt(Math.max(0, v - back));
-            if (v > back) P.dab(g, sx + (r() - 0.5) * 26, sy + (r() - 0.5) * 26 + k * 3, 5 - k * 0.6, 5 - k * 0.6, 0, k % 2 ? PALE : GREEN, { alpha: 0.9 - k * 0.14, seed: k });
+        if (t < LAND + 0.1) {   // the light itself: a pale heart in a green glow that breathes
+            const [x, y] = fallAt(t), br = 1 + 0.07 * Math.sin(t * 5.2), big = lerp(1, 0.8, float);
+            P.glow(g, x, y, 190 * br * big, 190 * br * big, GREEN, 0.3, 'source-over');   // painted on, not screened: on a pale sky a screened green is white
+            P.glow(g, x, y, 70 * br * big, 70 * br * big, GREEN, 0.9, 'source-over');
+            P.dab(g, x, y, 14 * big, 14 * big, 0, PALE, { seed: 1 });
+            CelFilm.sparkle(g, x, y, 92 * big, t, { color: '#b4ffd6', rot: 0.5 + 0.2 * Math.sin(t * 1.3), twinkle: 0.35, seed: 3 });
         }
-        const tw = 1 + 0.2 * Math.sin(twos(t, T0) * 40);
-        P.glow(g, x, y, 170 * tw, 170 * tw, GREEN, 0.34, 'source-over');   // painted on, not screened: on a pale sky a screened green is white
-        P.glow(g, x, y, 66 * tw, 66 * tw, GREEN, 0.9, 'source-over');
-        P.dab(g, x, y, 13, 13, 0, PALE, { seed: 1 });
-        CelFilm.sparkle(g, x, y, 86, t, { color: '#b4ffd6', rot: 0.5, seed: 3 });
+        const dt = t - LAND;
+        if (dt < 0) return;
+        // it has come down behind the houses: its light swells over them, falls back and stays,
+        // breathing; a thin shaft stands up from the place and goes; sparks rise like fireflies
+        const x = fallAt(LAND)[0], on = smooth(0, 0.1, dt), k = ease(dt / 0.4), fall = 1 - 0.2 * smooth(0.4, 1.1, dt), br = 1 + 0.07 * Math.sin(t * 4.2);
+        P.glow(g, x, ROOF - 40, 700 * k, 420 * k, GREEN, 0.3 * on * fall, 'source-over');
+        P.glow(g, x, ROOF - 30, (110 + 300 * k) * br * fall, (90 + 250 * k) * br * fall, GREEN, 0.95 * on, 'source-over');
+        P.glow(g, x, ROOF - 10, (60 + 130 * k) * fall, (50 + 110 * k) * fall, PALE, 0.95 * on, 'source-over');
+        const shaft = on * (1 - smooth(0.15, 0.6, dt));
+        if (shaft > 0) { P.glow(g, x, ROOF - 300, 40 * shaft, 430, GREEN, 0.5 * shaft, 'source-over'); P.glow(g, x, ROOF - 300, 13 * shaft, 400, PALE, 0.85 * shaft, 'source-over'); }
+        for (let i = 0; i < 14; i++) {
+            const r = P.rng('fly' + i), age = dt - (0.05 + r() * 0.5), life = 0.9 + r() * 0.8;
+            if (age < 0 || age > life || blink('fl' + i, t)) continue;
+            const k2 = 1 - age / life, sz = 5 * k2 + 1.5;
+            P.dab(g, x + (r() - 0.5) * 240 + 18 * Math.sin(age * 3 + i), ROOF - 10 - (70 + r() * 90) * age, sz, sz, 0, i % 3 ? GREEN : PALE, { alpha: 0.95, seed: i });
+        }
     }
     function star(g, t, env) {
-        const u = (t - T0) / (T1 - T0), view = Town.cam('sky').view;
+        const u = (t - T0) / (T1 - T0);
         camera(g, 1 + 0.045 * u, W * 0.45, H * 0.62, 0, -12 * u, () => {
             Town.back(g, env, 'sky', t, { t0: T0, dur: T1 - T0, between: (gg) => light(gg, t) });
-            // while it is behind a cloud, the cloud is lit from inside
-            const v = (t - FALL[0]) / (FALL[1] - FALL[0]);
-            if (v > 0 && v < 1) {
-                const [x, y] = fallAt(v);
-                for (const c of Sky.CLOUDS) {
-                    const q = c.near && c.kind === 'cumulus' && Sky.place(view, c, t);
-                    if (q && Math.abs(x - q.x) < q.w * 0.42 && y < q.y && y > q.y - q.h * 0.8) P.glow(g, x, y, 130, 100, GREEN, 0.45, 'source-over');
-                }
+            // while the cloud holds it, the cloud is lit from inside: a flash as it goes in, then a
+            // light that wanders through it, breathing
+            const h = hidden(t);
+            if (h > 0) {
+                const [x, y] = fallAt(t), flash = 1 + 0.7 * Math.exp(-Math.max(0, t - HIDE) * 5), br = (1 + 0.1 * Math.sin(t * 9)) * flash;
+                Sky.within(g, env, VIEW, CLOUD, t, (gg) => P.glow(gg, x, y, 300 * br, 230 * br, GREEN, h, 'source-over'), 'color');   // its colour, on the cloud's own forms
+                Sky.within(g, env, VIEW, CLOUD, t, (gg) => {
+                    P.glow(gg, x, y, 150 * br, 115 * br, GREEN, 0.4 * h, 'source-over');
+                    P.glow(gg, x, y, 70 * br, 54 * br, PALE, 0.6 * h, 'source-over');
+                });
             }
         });
-        const a = 1 - ease(t / 2.4);
+        const a = 1 - ease(t / 2.0);
         if (a > 0) { g.fillStyle = `rgba(13,9,16,${a})`; g.fillRect(-10, -10, W + 20, H + 20); }
     }
 
-    // ------------------------------------------------------------------ 2 · gulls
-    // The wheel: each bird on its own circle over the bridge, some turning the other way.
-    const WHEEL = [
-        { a0: 0.3, w: 0.62, r: 1, y: 0, size: 36, turn: 1 }, { a0: 2.2, w: 0.62, r: 0.82, y: -30, size: 33, turn: 1 }, { a0: 4.1, w: 0.58, r: 1.12, y: 26, size: 38, turn: 1 },
-        { a0: 1.2, w: 0.7, r: 0.6, y: -64, size: 30, turn: -1 }, { a0: 3.4, w: 0.66, r: 0.72, y: 44, size: 32, turn: -1 }, { a0: 5.3, w: 0.54, r: 1.25, y: -12, size: 35, turn: 1 }, { a0: 5.9, w: 0.74, r: 0.45, y: 12, size: 28, turn: -1 },
-    ];
-    function wheel(g, t) {
-        const tt = twos(t, T1), birds = WHEEL.map((q, i) => {
-            const a = q.a0 + q.turn * q.w * (tt - T1), near = Math.sin(a);
-            const flapping = (tt * 0.31 + i * 0.37) % 1 < 0.3;
-            return { near, x: 780 + 350 * q.r * Math.cos(a), y: 285 + q.y - 105 * q.r * near, size: q.size * (1 + 0.24 * near), o: { heading: q.turn > 0 ? Math.atan2(-Math.cos(a), -Math.sin(a)) : Math.atan2(Math.cos(a), Math.sin(a)), bank: 0.42 * q.turn, elev: 0.5, ...Gull.beat(tt, flapping ? 0.55 : 0, 2.4, i) } };
+    // ------------------------------------------------------------------ how a gull flies here
+    // A bird's place is [to the right, up, away from us] about a point of the frame o = [x, y, the
+    // height of the camera's eye line]: what is nearer is larger and higher. Its heading, its climb
+    // and its bank are read off its own path (a bird banks into its turn, as steeply as it turns),
+    // so a drawing never points where the bird is not going; and it is seen from as far below as
+    // it stands over the eye line and no further (a bird near the horizon is seen from the side,
+    // one under the eye line from above): seen from underneath in a frame that looks at the
+    // horizon, it is a paper plane stuck on the sky. It soars on set wings and beats them in short
+    // runs; while it beats, its body rides up on every downstroke. The drawing changes on twos,
+    // the place on ones; a beat is a whole number of drawings (2.4, 3 or 4 beats a second).
+    const FOCAL = 1500;
+    const DEPTH = 900;
+    const seen = (o, p) => { const s = DEPTH / (DEPTH + p[2]); return [o[0] + p[0] * s, o[1] - (p[1] - p[2] * 0.32) * s, s]; };
+    const unseen = (o, x, y, s) => { const Z = DEPTH / s - DEPTH; return [(x - o[0]) / s, (o[1] - y) / s + Z * 0.32, Z]; };
+    // the weight of the beat at t, for a bird that beats `len` seconds out of every `every`
+    const run = (t, every, len, off) => { const u = (((t + off) % every) + every) % every; return smooth(0, 0.2, u) * (1 - smooth(len - 0.3, len, u)); };
+    function aloft(g, o, path, t, td, size, e, x = {}) {
+        const d = 0.06, p = path(t), a = path(t - d), b = path(t + d), hd = (q0, q1) => Math.atan2(q1[2] - q0[2], q1[0] - q0[0]);
+        const turn = Math.atan2(Math.sin(hd(p, b) - hd(a, p)), Math.cos(hd(p, b) - hd(a, p))) / d;   // radians a second
+        const v = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], [sx, sy, s] = seen(o, p), h0 = Math.atan2(v[2], v[0]), wings = Gull.beat(td, 0.6 * e, x.rate ?? 2.4, x.phase ?? 0);
+        Gull.fly(g, sx, sy + 0.05 * e * wings.up * size * s, size * s, {
+            heading: h0 - (x.face ?? 0) * Math.cos(h0),   // flying across, it is turned a little to us
+            pitch: clamp(Math.atan2(v[1], Math.hypot(v[0], v[2]) || 1), -0.45, 0.6) + (x.pitch ?? 0),
+            bank: clamp(turn * 0.62, -0.8, 0.8) + 0.05 * Math.sin(td * 1.7 + (x.phase ?? 0)), elev: x.elev ?? Math.atan2((o[2] ?? 660) - sy, FOCAL),
+            ...wings, cry: x.cry ?? 0,
         });
-        for (const b of birds.sort((p, q) => p.near - q.near)) Gull.fly(g, b.x, b.y, b.size, b.o);
     }
-    // The calls: a gull for each. The first, the third and the fifth come across close to us with
-    // the bill open; the two between are answered from further off, the other way.
-    const CALLS = [0, 0.85, 1.7, 2.6, 3.35].map((d) => Song.snap(I.calls1 + d)), CALL_Y = [500, 250, 420, 300, 540];
-    function callers(g, t, far) {
-        CALLS.forEach((t0, k) => {
-            const near = k % 2 === 0, cross = near ? 1.5 : 2.1, u = (t - t0) / cross;
-            if (near === far || u < 0 || u > 1) return;
-            const dir = k % 4 === 0 || k === 3 ? 1 : -1, m = near ? 320 : 170, x = dir > 0 ? lerp(-m, W + m, u) : lerp(W + m, -m, u), y = CALL_Y[k] - (near ? 170 : 60) * Math.sin(u * Math.PI * 0.9 + 0.2), tt = twos(t, t0);
-            Gull.fly(g, x, y, near ? 158 + 6 * k : 78, { heading: dir > 0 ? -0.55 : Math.PI + 0.55, bank: dir * lerp(-0.16, 0.14, u), elev: near ? 1.0 : 0.8, ...Gull.beat(tt, near ? 0.5 : 0.6, near ? 2.6 : 3, k), cry: u < 0.62 ? 0.65 + 0.35 * Math.sin(tt * 26) : 0 });
-        });
+
+    // ------------------------------------------------------------------ 2 · gulls
+    // The wheel: each bird on its own loose circle over the bridge, some turning the other way.
+    // The wind comes in from the sea: a bird hangs and rises on the leg that goes out against it,
+    // and comes back down the wind fast. q: x, y, z the circle's middle, r its radius, w its turn.
+    const soar = (q) => (t) => {
+        const th = q.a0 + q.w * t, lee = th - (q.turn > 0 ? 0 : Math.PI), a = q.turn * (th - 0.38 * Math.sin(lee)), R = q.r * (1 + 0.12 * Math.sin(0.31 * t + q.a0 * 2));
+        return [q.x + 16 * Math.sin(0.23 * t + q.a0) + R * Math.cos(a), q.y + 20 * Math.sin(lee) + 7 * Math.sin(0.9 * t + q.a0 * 3), q.z + R * Math.sin(a)];
+    };
+    const WHEEL = [
+        { a0: 0.3, w: 0.62, r: 300, x: 0, y: 40, z: 160, turn: 1 }, { a0: 2.3, w: 0.66, r: 240, x: -40, y: 85, z: 120, turn: 1 }, { a0: 4.2, w: 0.56, r: 340, x: 30, y: 10, z: 200, turn: 1 },
+        { a0: 1.2, w: 0.72, r: 180, x: 60, y: 120, z: 90, turn: -1 }, { a0: 3.5, w: 0.68, r: 215, x: -80, y: 0, z: 260, turn: -1 }, { a0: 5.3, w: 0.54, r: 370, x: 0, y: 60, z: 300, turn: 1 },
+        { a0: 5.9, w: 0.78, r: 140, x: 20, y: 150, z: 60, turn: -1 }, { a0: 0.9, w: 0.6, r: 270, x: -20, y: 100, z: 420, turn: -1 },
+    ].map((q, i) => ({ ...q, i, path: soar(q) }));
+    function wheel(g, t, o, from, size, list = WHEEL) {
+        const td = twos(t, from);
+        for (const q of list.map((b) => ({ ...b, zz: b.path(t - from)[2] })).sort((a, b) => b.zz - a.zz)) {
+            aloft(g, o, q.path, t - from, td - from, size, run(td - from, 3.4 + (q.i % 4) * 0.7, 1.25, q.i * 1.37), { phase: q.i * 1.3, rate: q.i % 3 ? 2.4 : 3, face: 0.3 });
+        }
+    }
+    // The calls: a gull for each, already in the frame when its call sounds, gliding with the bill
+    // thrown open, then beating away. The first, the third and the fifth sweep past close to us;
+    // the two between answer from further off. Each way is given as it is seen: [x, y, size].
+    const CALLS = [0, 0.85, 1.7, 2.6, 3.35].map((d) => Song.snap(I.calls1 + d)), CO = [720, 700, 660], CSIZE = 110;
+    const CALLERS = [
+        { way: [[-270, 500, 62], [520, 130, 215], [1720, 340, 120]], lead: 1.0, dur: 2.5 },
+        { way: [[1610, 300, 44], [760, 160, 84], [-220, 270, 52]], lead: 0.95, dur: 2.7 },
+        { way: [[1730, 560, 64], [900, 170, 220], [-290, 310, 112]], lead: 1.0, dur: 2.5 },
+        { way: [[-200, 340, 44], [640, 200, 80], [1630, 250, 50]], lead: 0.95, dur: 2.7 },
+        { way: [[-290, 430, 70], [600, 210, 210], [1730, 520, 130]], lead: 1.0, dur: 2.5 },
+    ].map((q, k) => {
+        const [a, b, c] = q.way.map(([x, y, sz]) => unseen(CO, x, y, sz / CSIZE)), t0 = CALLS[k] - q.lead;
+        return { ...q, k, t0, near: k % 2 === 0, path: (t) => { const u = (t - t0) / q.dur, m = 1 - u; return a.map((_, i) => m * m * a[i] + 2 * u * m * b[i] + u * u * c[i]); } };
+    });
+    function callers(g, t, near) {
+        for (const q of CALLERS) {
+            const u = (t - q.t0) / q.dur, since = t - CALLS[q.k];
+            if (q.near !== near || u < 0 || u > 1) continue;
+            const td = twos(t, q.t0), cry = smooth(-0.06, 0.04, since) * (1 - smooth(0.42, 0.6, since)), e = 1 - smooth(-0.35, -0.1, since) * (1 - smooth(0.55, 0.9, since));
+            aloft(g, CO, q.path, t, td, CSIZE, e, { rate: near ? 2.4 : 3, phase: q.k, pitch: 0.12 * cry, cry: cry * (0.8 + 0.2 * Math.sin(td * 30)) });
+        }
     }
     function gulls(g, t, env) {
         const u = (t - T1) / (T2 - T1);
         camera(g, 1 + 0.035 * u, 720, 560, 0, 0, () => {
             Town.back(g, env, 'mouth', t, { t0: T1, dur: T2 - T1 });
-            wheel(g, t);
-            callers(g, t, true);
+            wheel(g, t, [780, 300, 660], T1, 36);
+            callers(g, t, false);
         });
-        callers(g, t, false);
+        callers(g, t, true);
     }
 
     // ------------------------------------------------------------------ 3 · the town
     const SPEED = 34, START = -140;   // the train: metres a second, and where its nose is when the shot begins
+    const HIGH = [{ a0: 0.6, w: 0.6, r: 150, x: 0, y: 30, z: 60, turn: 1 }, { a0: 2.7, w: 0.66, r: 120, x: 30, y: 70, z: 0, turn: 1 }, { a0: 4.4, w: 0.58, r: 175, x: -20, y: 0, z: 140, turn: -1 }].map((q, i) => ({ ...q, i, path: soar(q) }));
+    // A gull leaving its perch at `go`: two drawings before, it stands up with its wings thrown
+    // high; then it pushes off (from rest, gathering speed) up and out on quick beats, and eases
+    // into the flock's way (up the river, to the right) on slower ones. p: [x, y] the perch.
+    const READY = 2 / 12;
+    function flee(g, p, i, t, go, size, near) {
+        const r = P.rng('flee' + i), ang = -Math.PI * (0.18 + 0.64 * r()), reach = (near ? 2.4 : 1) * (70 + 60 * r()), drift = (near ? 170 : 46) * (0.6 + 0.8 * r()), lift = (near ? 100 : 28) * (0.7 + 0.6 * r()), grow = (near ? 0.8 : 0.5) * r();
+        const at = (ta) => { const k = Math.max(0, ta), out = 1 - Math.exp(-3 * k) * (1 + 3 * k), on = 1 - Math.exp(-2.2 * k); return [p[0] + Math.cos(ang) * reach * out + drift * k * on, p[1] - 0.42 * size + Math.sin(ang) * reach * out - lift * k * on + 7 * Math.sin(k * 5 + i) * on]; };
+        const tau = t - go, td = twos(t, go) - go, a = at(tau - 0.05), b = at(tau + 0.05), vx = b[0] - a[0], vy = b[1] - a[1], [x, y] = at(tau), sz = size * (1 + grow * (1 - Math.exp(-Math.max(0, tau))));
+        // the beat's count: 4 a second for a second and a half, then 3; it starts at the top of the upstroke
+        const beats = 0.58 + (td < 0 ? 0 : td < 1.5 ? 4 * td : 6 + 3 * (td - 1.5)), e = td < 0 ? 1.5 : 1.4 - 0.5 * smooth(0.6, 2.2, td), wings = Gull.beat(beats, 0.6 * e, 1, 0);
+        Gull.fly(g, x, y + 0.05 * e * wings.up * sz * (td < 0 ? 0 : 1), sz, {
+            heading: Math.atan2(-0.35 * Math.max(8, Math.hypot(vx, vy)), tau < 0 ? Math.cos(ang) : vx), pitch: tau < 0 ? 0.5 : clamp(Math.atan2(-vy, Math.abs(vx) + 30), -0.3, 0.8),
+            bank: clamp(vx * 0.004, -0.3, 0.3), elev: Math.atan2(470 - y, FOCAL), ...wings,
+        });
+    }
     function town(g, t, env) {
         const dt = t - T2, u = dt / (T3 - T2), nose = START + SPEED * dt;
         camera(g, 1.06 - 0.06 * u, 780, 500, 0, 0, () => {
             Town.back(g, env, 'bank', t, { t0: T2, dur: T3 - T2, train: nose });
             const c = Town.cam('bank'), R = Town.RAIL;
-            // three still wheeling high over the river
-            for (let i = 0; i < 3; i++) {
-                const tt = twos(t, T2), a = i * 2.1 + 0.6 * (tt - T2), near = Math.sin(a);
-                Gull.fly(g, 1180 + 150 * Math.cos(a), 230 + i * 26 - 44 * near, 19 + 4 * near, { heading: Math.atan2(-Math.cos(a), -Math.sin(a)), bank: 0.42, elev: 0.5, ...Gull.beat(tt, (tt * 0.3 + i * 0.4) % 1 < 0.3 ? 0.55 : 0, 2.4, i) });
+            wheel(g, t, [1180, 250, 470], T2, 20, HIGH);
+            // the gulls on the bridge: each goes up as the train's nose comes to it…
+            let first = T3;
+            const birds = [];
+            for (let i = 0; i < 9; i++) {
+                const gx = -20.5 + i * 5 + (i % 2) * 1.2, p = c.pt([gx, R.top + 0.3, R.z - R.half]), go = Song.snap(T2 + (gx - 14 - START) / SPEED);
+                first = Math.min(first, go);
+                birds.push({ p, i, go, size: 15, near: false, dir: i % 2 ? 1 : -1 });
             }
-            // the gulls that were sitting on the bridge: each goes up as the train's nose comes to it
-            for (let i = 0; i < 7; i++) {
-                const gx = -19.5 + i * 6.3 + (i % 2) * 1.5, p = c.pt([gx, R.top + 0.3, R.z - R.half]), side = i % 2 ? 1 : -1;
-                const go = Song.snap(T2 + (gx - 14 - START) / SPEED), tau = t - go;
-                if (tau < 0) { Gull.sit(g, p[0], p[1], 15, side); continue; }
-                const e = 1 - Math.exp(-tau * 1.7), tt = twos(t, go);
-                Gull.fly(g, p[0] + side * ((34 + i * 8) * tau + 46 * e), p[1] - 150 * e - 46 * tau + 9 * Math.sin(tau * 6 + i), 15 + 9 * e, { heading: side > 0 ? 0.35 : Math.PI - 0.35, bank: 0.25 * side, elev: 0.3, ...Gull.beat(tt, 0.8, 4.2, i) });
+            // …and the ones on the poles and ridges near us, a moment after the first of those
+            const seenAt = new Set();
+            c.perch.filter(([x, y, s]) => s > 13 && s < 70 && x > 70 && x < 1370 && y > 380 && y < 880).sort((a, b) => b[2] - a[2]).filter(([x, y]) => { const k = Math.round(x / 6) + '/' + Math.round(y / 6); return seenAt.has(k) ? false : seenAt.add(k); })
+                .filter((_, j) => j % 2 === 0).slice(0, 5).forEach(([x, y, s], j) => birds.push({ p: [x, y], i: 20 + j, go: first + 0.3 + j * 0.17, size: clamp(s * 0.8, 17, 46), near: true, dir: j % 2 ? 1 : -1 }));
+            for (const b of birds.sort((a, q) => a.size - q.size)) {
+                if (twos(t, b.go) < b.go - READY - 1e-6) Gull.sit(g, b.p[0], b.p[1], b.size, b.dir);
+                else flee(g, b.p, b.i, t, b.go, b.size, b.near);
             }
         });
     }
@@ -133,5 +233,6 @@
             s[3](g, t, env);
         },
         post: () => ({}),
+        dev: { fallAt, star: { IN, HIDE, OUT, DROP, LAND } },   // for dev/star (the spacing chart)
     };
 })();

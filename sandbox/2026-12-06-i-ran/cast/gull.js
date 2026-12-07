@@ -6,13 +6,14 @@
 // in circles on fixed wings, banked into the turn, and beats only now and then; when it calls
 // it throws the head forward with the bill wide open.
 //
-// A flying gull is a paper model (a body, a tail, two wings of two panels each) turned by its
-// heading and its bank and seen from below at an angle, so that a bird wheeling shows another
-// drawing at every point of its circle: animate it by passing times on twos. Sizes are in
-// logical units for one body length (the wingspan is about 2.4 of them).
+// A flying gull is a model (a body turned on a lathe, a tail, two wings of two panels each)
+// turned by its heading, its climb and its bank and seen from as far below as it stands over
+// the camera's eye line, so that a bird wheeling shows another drawing at every point of its
+// circle: animate it by passing times on twos. Sizes are in logical units for one body length
+// (the wingspan is about 2.4 of them). Its flight sheet: dev/gull.
 const Gull = (() => {
     const pc = (c) => CelFilm.paint(c);
-    const C = { white: pc('#ffeee6'), shade: pc('#d6c3da'), grey: pc('#b4afcf'), greyShade: pc('#9893bb'), tip: pc('#4a4266'), beak: pc('#f6c873'), red: pc('#e8695c'), mouth: pc('#a84a5c'), line: pc('#6d5c7c'), feather: pc('#a99bbd') };
+    const C = { foot: pc('#f2a48e'), white: pc('#ffeee6'), shade: pc('#d6c3da'), grey: pc('#b4afcf'), greyShade: pc('#9893bb'), tip: pc('#4a4266'), beak: pc('#f6c873'), red: pc('#e8695c'), mouth: pc('#a84a5c'), line: pc('#6d5c7c'), feather: pc('#a99bbd') };
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
     // One wing from above, as (span, chord): the leading edge out to the wrist, which juts forward,
     // the hand swept back to a point, and the trailing edge back to the body. Up to span 0.5 it is
@@ -31,17 +32,19 @@ const Gull = (() => {
      * A gull in flight at (x, y). o:
      *   heading   radians: 0 flies to the right of the frame, π/2 away from us, π to the left
      *   bank      radians: the roll about its own axis (positive drops the wing on its right)
-     *   elev      radians: how far below it we stand (0: level with it, 0.9: well under it)
+     *   pitch     radians: the nose above its line of flight (a climb)
+     *   elev      radians: how far below it we stand (0: level with it, 0.9: well under it, negative: above it)
      *   flap      radians: the arm above the level (Gull.beat gives flap and wrist for a time)
      *   wrist     radians: the hand against the level
      *   cry       0…1: the bill open
      * Under 60 units it is painted without a line, as a far cel is.
      */
     function fly(g, x, y, size, o = {}) {
-        const ps = o.heading ?? 0, be = o.bank ?? 0, ev = o.elev ?? 0.45, fl = o.flap ?? 0.1, wr = o.wrist ?? fl - 0.22;
-        const ch = Math.cos(ps), sh = Math.sin(ps), cb = Math.cos(be), sb = Math.sin(be), ce = Math.cos(ev), se = Math.sin(ev);
+        const ps = o.heading ?? 0, be = o.bank ?? 0, pi = o.pitch ?? 0, ev = o.elev ?? 0.45, fl = o.flap ?? 0.1, wr = o.wrist ?? fl - 0.22;
+        const ch = Math.cos(ps), sh = Math.sin(ps), cb = Math.cos(be), sb = Math.sin(be), ce = Math.cos(ev), se = Math.sin(ev), cp = Math.cos(pi), sp = Math.sin(pi);
         // its own frame (x forward, y up, z to its right) → [right, up, depth] on screen
-        const rot = (p) => {
+        const rot = (q) => {
+            const p = [q[0] * cp - q[1] * sp, q[0] * sp + q[1] * cp, q[2]];
             const y1 = p[1] * cb - p[2] * sb, z1 = p[1] * sb + p[2] * cb, X = p[0] * ch - z1 * sh, Z = p[0] * sh + z1 * ch;
             return [X, y1 * ce - Z * se, y1 * se + Z * ce];
         };
@@ -60,6 +63,8 @@ const Gull = (() => {
             // from above: the grey mantle with the feathers' white ends; from below: white, the
             // flight feathers a tone down; the far wing a tone down again; black tips either way
             const fill = w.upper ? C.grey : far ? C.shade : C.white, band = w.upper ? [EDGE.map(w.at), C.white] : [REAR.map(w.at), far ? C.grey : C.shade];
+            // seen on edge a wing is still as thick as its bones: a stroke along its leading edge
+            Cel.line(g, WING.slice(0, 7).map(w.at), { w: Math.max(1.2, size * 0.034), color: fill, taper: [0.9, 0.25], seed: 'ge' + w.sg });
             Cel.piece(g, { shape: WING.map(w.at), fill, line: ink(lw), seed: 'gw' + w.sg, shade: size >= 26 ? [band, [TIP.map(w.at), C.tip]] : [[TIP.map(w.at), C.tip]] });
             if (!detail) return;
             // a few of the flight feathers, parted at their ends
@@ -83,9 +88,9 @@ const Gull = (() => {
             return pts;
         };
         const mid = rot([0, 0, 0]), body = hull(0, BALLS.length - 1);
-        const below = rot([0, 1, 0])[2] > 0.15;     // we look at its underside
+        const upv = rot([0, 1, 0]), under = upv[2];   // how far its underside looks at us: -1 from above, 0 level with it, 1 from below
         for (const w of wings) if (w.depth > mid[2] + 0.02) drawWing(w, true);
-        Cel.piece(g, { shape: [[-0.3, 0.015, 0.07], [-0.57, 0, 0.135], [-0.61, 0, 0.05], [-0.61, 0, -0.05], [-0.57, 0, -0.135], [-0.3, 0.015, -0.07]].map((p, i) => pr(p, i === 1 || i === 4 ? 1 : 0)), fill: below ? C.white : C.grey, line: ink(lw), seed: 'gt', shade: below ? [] : [[[[-0.52, 0.01, 0.2], [-0.7, 0.01, 0.2], [-0.7, 0.01, -0.2], [-0.52, 0.01, -0.2]].map((p) => pr(p, 1)), C.white]] });
+        Cel.piece(g, { shape: [[-0.3, 0.015, 0.07], [-0.57, 0, 0.135], [-0.61, 0, 0.05], [-0.61, 0, -0.05], [-0.57, 0, -0.135], [-0.3, 0.015, -0.07]].map((p, i) => pr(p, i === 1 || i === 4 ? 1 : 0)), fill: under > 0.3 && size >= 26 ? C.shade : C.white, line: ink(lw), seed: 'gt' });
         // the bill: two mandibles that part when it calls, with the red spot of the lower one
         const hb = pr([0.455, 0.028, 0]), tp = pr([0.615, 0.0, 0]), ax = [tp[0] - hb[0], tp[1] - hb[1]], al = Math.hypot(ax[0], ax[1]) || 1, nx = -ax[1] / al, ny = ax[0] / al, bw = 0.03 * size, open = (o.cry ?? 0) * 0.3;
         const jaw = (sg, a) => { const c = Math.cos(a * sg), s = Math.sin(a * sg), tx = hb[0] + ax[0] * c - ax[1] * s, ty = hb[1] + ax[0] * s + ax[1] * c; return [[hb[0] + nx * bw * sg, hb[1] + ny * bw * sg, 1], [tx, ty, 1], [hb[0] - ax[0] * 0.2, hb[1] - ax[1] * 0.2, 1]]; };
@@ -93,17 +98,26 @@ const Gull = (() => {
         const lower = jaw(-1, open);
         Cel.piece(g, { shape: lower, fill: C.beak, line: ink(fine), seed: 'gj', shade: detail ? [[Cel.ellipse(lower[0][0] * 0.4 + lower[1][0] * 0.6, lower[0][1] * 0.4 + lower[1][1] * 0.6, size * 0.014, size * 0.011, 0, 6), C.red]] : [] });
         Cel.piece(g, { shape: jaw(1, open * 0.5), fill: C.beak, line: ink(fine), seed: 'gk' });
-        // body, neck and head in one skin; its shade lies on the side away from the sky (the light is
-        // the body's own outline moved up and forward), and from above the mantle is grey
+        // body, neck and head in one skin: white, its shade on the side away from the sky (the light
+        // is the body's own outline moved up and forward), and the grey mantle on its back: all of
+        // the back from above, the upper half from the side, nothing from below
         const sd = rot([0.25, 0.5, 0]), up = (pts) => pts.map((p) => [p[0] + sd[0] * 0.17 * size, p[1] - sd[1] * 0.17 * size - 0.028 * size]);
-        Cel.piece(g, { shape: body, fill: size >= 26 && below ? C.shade : C.white, line: ink(lw), seed: 'gb', shade: below ? (size >= 26 ? [[up(body), C.white]] : []) : [[hull(2, 18, 0.004), C.grey]] });
+        const off = Math.max(0, 0.12 + 0.33 * under), mantle = under < 0.36 ? hull(2, 18, 0.004).map((p) => [p[0] + upv[0] * off * size, p[1] - upv[1] * off * size]) : null;
+        Cel.piece(g, { shape: body, fill: size >= 26 ? C.shade : C.white, line: ink(lw), seed: 'gb', shade: [...(size >= 26 ? [[up(body), C.white]] : []), ...(mantle ? [[mantle, C.grey]] : [])] });
+        // its feet, tucked back under the tail
+        if (size >= 60 && under > 0.05) for (const sg of [1, -1]) Cel.piece(g, { shape: [[-0.27, -0.082, 1], [-0.37, -0.076, 0], [-0.47, -0.046, 1], [-0.37, -0.04, 0]].map(([a, b, k]) => pr([a, b, sg * 0.036], k)), fill: C.foot, line: ink(fine), seed: 'gf' + sg });
         if (size >= 46) { const e = [1, -1].map((sg) => rot([0.418, 0.052, sg * 0.064])).sort((a, b) => a[2] - b[2])[0]; Cel.fill(g, Cel.ellipse(x + e[0] * size, y - e[1] * size, Math.max(1.1, size * 0.015), Math.max(1.2, size * 0.017), 0, 8), Cel.INK); }
         for (const w of wings) if (w.depth <= mid[2] + 0.02) drawWing(w, false);
     }
-    /** The wings at t: beats of `amp` radians, `rate` a second; amp 0 is the glide. → { flap, wrist } */
+    /**
+     * The wings at t: beats of `amp` radians, `rate` a second; amp 0 is the glide. The upstroke
+     * takes the longer part of the beat, with the hand folded under the arm; the downstroke is
+     * quick, the hand a little behind the arm. → { flap, wrist, up } (up: -1 wings down … 1 up)
+     */
     function beat(t, amp = 0.65, rate = 2.6, phase = 0) {
-        const p = t * rate * 6.2832 + phase, flap = 0.1 + amp * Math.sin(p);
-        return { flap, wrist: flap - 0.22 - amp * 0.75 * Math.max(0, Math.cos(p)) };
+        const u = (((t * rate + phase / 6.2832) % 1) + 1) % 1, UP = 0.58, k = u < UP ? u / UP : (u - UP) / (1 - UP);
+        const up = u < UP ? -Math.cos(Math.PI * k) : Math.cos(Math.PI * k), fold = u < UP ? Math.sin(Math.PI * k) : -0.3 * Math.sin(Math.PI * k), flap = 0.1 + amp * up;
+        return { flap, wrist: flap - 0.22 - amp * 0.75 * fold, up };
     }
 
     // A gull standing, seen from the side: (x, y) its feet, size its length, dir 1 looks right.

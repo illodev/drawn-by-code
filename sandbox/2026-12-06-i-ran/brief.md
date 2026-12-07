@@ -88,8 +88,8 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | Bars | Shot | What happens |
 |---|---|---|
 | **Intro A** | | **Dusk, without his music** (no beat yet: these are cut in seconds, on what the track does) |
-| 0–6.5 s | The falling star | Out of black a pastel dusk sky opens; one small green light comes down across it, slowly, against the drift of the clouds. |
-| 6.5–12.5 s (the shimmer; calls from 8.5 s) | Gulls | On the shimmer, gulls wheel over the river mouth; on the guitar's calls each one cries and banks across the frame. |
+| 0–6.5 s | The falling star | Out of black a pastel dusk sky opens over the roofs; a green light streaks in like a meteor and goes into a cloud, which lights up from inside; it comes out under the cloud and floats down like a feather, and drops behind the houses, where its light stays. |
+| 6.5–12.5 s (the shimmer; calls from 8.5 s) | Gulls | On the shimmer, gulls wheel over the river mouth; on each of the guitar's calls one comes past crying, three of them close to us. |
 | 12.5–18.5 s (the held tone) | The town | From the embankment: roofs, water tanks, a forest of power lines; a train crosses the bridge with its windows lit and the gulls scatter. |
 | 18.5–24 s (the bass) | The avenue lights up | The covered avenue: the shop signs come on one by one, each on its own drawing; last, the roof's lamps. |
 | 24–29.5 s (the shimmer; calls from 27 s) | The video shop | Shelves of tapes; Riku's finger runs along the spines and stops; the shimmer is the green light passing behind the shop window, which only the shop's cat sees. |

@@ -143,9 +143,13 @@ const Town = (() => {
     }
     const TOWN = build();
 
+    // how a window's curtains hang (spans of its width), and what they are made of
+    const DRAPES = [[], [[0, 0.44]], [[0.56, 1]], [[0, 0.26], [0.74, 1]], [[0, 1]], [[0, 0.5]], [[0.5, 1]]];
+    const CURTAIN = ['#f4ede6', '#f1cfd6', '#cfe6d8', '#d3dcf0', '#f3e2b4'].map(pc);
     function opening(g, q, u0, u1, v0, v1, o) {
         poly(g, rect(q, u0, u1, v0, v1), o.on ? mix(T.litDeep, T.lit, 0.45) : mul(o.glass, 0.84));
         if (o.s > 4.5) poly(g, rect(q, u0, u1, lerp(v0, v1, 0.45), v1), o.on ? T.lit : o.glass);   // lighter above: the lamp, or the sky in the glass
+        if (o.drape && o.s > 5.5) for (const [a, b] of o.drape.spans) poly(g, rect(q, lerp(u0, u1, a), lerp(u0, u1, b), lerp(v0, v1, 0.03), lerp(v0, v1, 0.97)), o.on ? mix(T.litDeep, o.drape.col, 0.3) : o.drape.col, o.on ? 0.62 : 0.85);
         if (o.s < 9) return;
         const w = clamp(o.s * 0.045, 0.9, 2.3);
         rule(g, q(u0, v1), q(u1, v1), o.frame, w);
@@ -160,9 +164,12 @@ const Town = (() => {
     }
     // One wall. f: { n, o, U } its outward normal, its bottom-left corner seen from outside and
     // its run. The detail follows s, the wall's size on screen in logical units a metre.
+    // (r decides the windows and which are lit, as it always did; x decides the furniture.)
     function wall(g, c, b, f, s) {
-        const key = 'w' + b.seed + '/' + f.n[0] + f.n[2], r = P.rng(key), hgt = b.hgt, len = Math.hypot(f.U[0], f.U[2]);
+        const key = 'w' + b.seed + '/' + f.n[0] + f.n[2], r = P.rng(key), x = P.rng(key + '+'), hgt = b.hgt, len = Math.hypot(f.U[0], f.U[2]);
         const q = map(c, f.o, f.U, [0, hgt, 0]), ctr = [f.o[0] + f.U[0] / 2, f.o[1] + hgt / 2, f.o[2] + f.U[2] / 2];
+        // a point u along the wall, y metres up it and out metres off it
+        const q3 = (u, y, out = 0) => c.pt([f.o[0] + f.U[0] * u + f.n[0] * out, f.o[1] + y, f.o[2] + f.U[2] * u + f.n[2] * out]);
         const col = lit(c, b.wood ? T.wood[b.seed % 2] : b.flat ? mix(T.walls[b.wall], T.concrete, 0.5) : T.walls[b.wall], f.n, ctr);
         const gable = !b.flat && (b.axis === 'z') === (f.n[2] !== 0);
         const shape = [q(0, 0), q(1, 0), q(1, 1)];
@@ -171,18 +178,45 @@ const Town = (() => {
         area(g, shape, col, { seed: key, wob: s > 12 ? 0.6 : 0.25, flat: s < 9, drift: 0.022 });
         if (s < 3.2) return;
         const dark = tone(col, -0.1, 0.12), frame = airy(c, mix(T.frame, col, 0.25), ctr), glass = airy(c, lit(c, T.glass, f.n, ctr), ctr, 0.3), ink = mix(airy(c, T.ink, ctr), col, 0.2);
+        const Um = 1 / len, Vm = 1 / hgt, thin = clamp(s * 0.035, 0.7, 1.5), front = f.n[0] === -Math.sign(b.x);
         if (s > 6 && !gable) poly(g, rect(q, 0, 1, 1 - 0.5 / hgt, 1), dark, 0.75);          // the eaves' shade
+        if (s > 6 && gable) poly(g, [q(0, 1), q(0.5, 1 + b.rise / hgt), q(1, 1), q(1, 1 - 0.3 * Vm), q(0.5, 1 + (b.rise - 0.42) / hgt), q(0, 1 - 0.3 * Vm)], dark, 0.6);   // the verge's
         if (s > 9) poly(g, rect(q, 0, 1, 0, 0.4 / hgt), tone(col, -0.07), 0.9);            // the footing
         if (b.wood && s > 11) for (let y = 0.5; y < hgt; y += 0.36) rule(g, q(0, y / hgt), q(1, y / hgt), dark, 0.9, { alpha: 0.45 });
+        // what the rain leaves: streaks down from the top, the splash along the ground
+        if (s > 7 && !gable) for (let k = 0, n = Math.round(len * (b.flat ? 0.8 : 0.4)); k < n; k++) { const us = 0.02 + x() * 0.94, wd = (0.1 + x() * 0.26) * Um, dn = (0.5 + x() * (b.flat ? 2.8 : 1.1)) * Vm; poly(g, rect(q, us, Math.min(1, us + wd), 1 - dn, 1), dark, 0.12 + 0.1 * x()); }
+        if (s > 9) for (let k = 0, n = Math.round(len * 0.6); k < n; k++) { const us = x() * 0.92, wd = (0.3 + x() * 0.9) * Um; poly(g, rect(q, us, Math.min(1, us + wd), 0, (0.25 + x() * 0.5) * Vm), dark, 0.2); }
+        if (b.flat && s > 5) for (let fl = 1; fl < b.floors; fl++) rule(g, q(0, fl * 3 * Vm), q(1, fl * 3 * Vm), dark, clamp(s * 0.05, 0.8, 1.8), { alpha: 0.5 });   // the floors' slabs
         const fh = b.flat ? 3 : 2.8, nx = Math.max(1, Math.round(len / (b.flat ? 2.7 : 3.2))), isLit = b.flat ? 0.34 : 0.3;
         for (let fl = 0; fl < b.floors; fl++) {
             const balcony = fl > 0 && (b.flat ? f.n[2] !== 0 || r() < 0.5 : r() < 0.4) && s > 5;
             for (let i = 0; i < nx; i++) {
                 const skip = r() < (b.flat ? 0.06 : 0.2), j0 = r() * 0.08, j1 = r() * 0.08, tall = fl === 0 && r() < 0.34, on0 = r() < isLit, sw = r(), turns = !on0 && sw < 0.1 && s > 6.5, on = on0 || (turns && c.litAll);
+                const cv = x(), ck = x(), sb = x();
                 if (skip) continue;
                 const u0 = (i + 0.17 + j0) / nx, u1 = (i + 0.83 - j1) / nx, v0 = (fl * fh + (tall || balcony ? 0.22 : 0.95)) / hgt, v1 = (fl * fh + 2.12) / hgt;
-                opening(g, q, u0, u1, v0, v1, { on, glass, frame, s });
+                opening(g, q, u0, u1, v0, v1, { on, glass, frame, s, drape: { spans: DRAPES[Math.floor(cv * DRAPES.length)], col: airy(c, mix(CURTAIN[Math.floor(ck * CURTAIN.length)], glass, 0.28), ctr) } });
                 if (turns && !c.litAll) c.switches.push({ quad: rect(q, u0 - 0.02, u1 + 0.02, v0 - 0.02, v1 + 0.02), at: sw / 0.1, part: c.part });
+                if (s > 9 && !balcony && !tall) {   // the sill, and the stains that run from its ends
+                    rule(g, q(u0 - 0.1 * Um, v0), q(u1 + 0.1 * Um, v0), frame, clamp(s * 0.07, 1, 3.2));
+                    for (const us of [u0 - 0.1 * Um, u1 + 0.02 * Um]) poly(g, rect(q, us, us + 0.09 * Um, v0 - (0.35 + sb * 0.6) * Vm, v0 - 0.04 * Vm), dark, 0.3);
+                }
+                if (!b.flat && s > 9 && !balcony && !tall && sb < 0.45) {   // the box the storm shutters slide into
+                    const a0 = u0 - 0.5 * Um, a1 = u0 - 0.04 * Um;
+                    poly(g, rect(q, a0, a1, v0, v1), mix(frame, col, 0.5));
+                    for (let k = 1; k < 4; k++) rule(g, q(lerp(a0, a1, k / 4), v0), q(lerp(a0, a1, k / 4), v1), dark, thin * 0.8, { alpha: 0.5 });
+                }
+                if (!b.flat && tall && s > 6) {   // a door: its leaf, its step, a little tiled roof over it
+                    poly(g, rect(q, u0 - 0.12 * Um, u1 + 0.12 * Um, 0, 0.2 * Vm), tone(col, 0.07, -0.04));
+                    if (ck < 0.55) {
+                        poly(g, rect(q, u0, lerp(u0, u1, 0.5), v0, v1), mix(T.wood[1], col, 0.25));
+                        if (s > 10) poly(g, rect(q, lerp(u0, u1, 0.1), lerp(u0, u1, 0.4), lerp(v0, v1, 0.55), lerp(v0, v1, 0.88)), on ? T.lit : glass);
+                    }
+                    const ya = 2.5, yb = 2.24, o = 0.62, a0 = u0 - 0.2 * Um, a1 = u1 + 0.2 * Um, rc = lit(c, T.roofs[b.roof], [f.n[0] * 0.4, 0.9, f.n[2] * 0.4], ctr);
+                    poly(g, [q3(a0, ya), q3(a1, ya), q3(a1, yb, o), q3(a0, yb, o)], rc);
+                    if (s > 12) for (let k = 1, n = Math.round(((a1 - a0) * len) / 0.3); k < n; k++) rule(g, q3(lerp(a0, a1, k / n), ya), q3(lerp(a0, a1, k / n), yb, o), tone(rc, -0.09, 0.1), thin * 0.8, { alpha: 0.5 });
+                    rule(g, q3(a0, yb, o), q3(a1, yb, o), mix(tone(rc, 0.08), T.frame, 0.3), clamp(s * 0.07, 1, 2.6));
+                }
                 if (s > 13 && !balcony && r() < 0.3) {   // the air conditioner's box under the window
                     const a0 = lerp(u0, u1, 0.15), a1 = a0 + 0.8 / len, y0 = (fl * fh + 0.12) / hgt, y1 = y0 + 0.55 / hgt;
                     poly(g, rect(q, a0, a1, y0, y1), mix(frame, col, 0.3));
@@ -195,6 +229,10 @@ const Town = (() => {
                 else if (s > 9) for (let u = u0; u <= u1 + 1e-6; u += 0.16 / len) rule(g, q(u, y0), q(u, y1), frame, clamp(s * 0.03, 0.7, 1.4), { alpha: 0.85 });
                 rule(g, q(u0, y1), q(u1, y1), frame, clamp(s * 0.07, 1, 2.6));
                 rule(g, q(u0, y0), q(u1, y0), dark, clamp(s * 0.06, 1, 2.2));
+                if (b.flat && s > 6) {   // the shade of the slab above, the screens between one flat's and the next
+                    poly(g, rect(q, u0, u1, (fl * fh + 2.6) * Vm, (fl * fh + 2.95) * Vm), dark, 0.5);
+                    for (let i = 0; i <= nx; i++) rule(g, q(clamp(i / nx, u0, u1), y0), q(clamp(i / nx, u0, u1), (fl * fh + 2.95) * Vm), frame, clamp(s * 0.06, 0.9, 2.4), { alpha: 0.85 });
+                }
                 if (s > 8 && r() < 0.7) {
                     const yl = (fl * fh + 1.95) / hgt, n = 2 + Math.floor(r() * 4), a0 = lerp(u0, u1, 0.1 + r() * 0.2);
                     rule(g, q(a0 - 0.15 / len, yl), q(a0 + (n * 0.62) / len, yl), ink, clamp(s * 0.03, 0.7, 1.3));
@@ -203,9 +241,56 @@ const Town = (() => {
                         poly(g, rect(q, ua, ua + wd, yl - dr, yl), airy(c, mul(T.cloth[Math.floor(r() * T.cloth.length)], 0.93), ctr));
                     }
                 }
+                for (let i = 0; i < nx; i++) {   // bedding aired over the rail
+                    const fa = x(), fb = x(), fc = x(), ua = Math.max(u0, Math.min(u1 - 1.3 * Um, (i + 0.12 + fb * 0.4) / nx)), wd = 1.25 * Um;
+                    if (s < 6 || fa > 0.32 || ua + wd > u1) continue;
+                    const fcol = airy(c, mix(T.cloth[Math.floor(fc * T.cloth.length)], T.frame, 0.5), ctr);
+                    poly(g, rect(q, ua, ua + wd, y1 - 0.8 * Vm, y1 + 0.07 * Vm), fcol);
+                    poly(g, rect(q, ua, ua + wd, y1 - 0.8 * Vm, y1 - 0.62 * Vm), tone(fcol, -0.09, 0.08));
+                    if (s > 7) { rule(g, q(ua + wd * 0.5, y1 - 0.8 * Vm), q(ua + wd * 0.5, y1 + 0.07 * Vm), tone(fcol, -0.1, 0.08), thin * 0.8, { alpha: 0.6 }); rule(g, q(ua, y1 + 0.07 * Vm), q(ua + wd, y1 + 0.07 * Vm), tone(fcol, 0.06), thin); }
+                }
             }
         }
         if (s > 10 && !gable) rule(g, q(0.03, 0), q(0.03, 1), ink, clamp(s * 0.05, 0.9, 2), { alpha: 0.7 });   // the downpipe
+        if (s > 6 && b.flat) { rule(g, q(0.975, 0), q(0.975, 1), ink, clamp(s * 0.05, 0.8, 2), { alpha: 0.6 }); if (s > 10) for (let y = 1.4; y < hgt; y += 3) rule(g, q(0.965, y * Vm), q(0.985, y * Vm), ink, clamp(s * 0.07, 1, 2.4), { alpha: 0.7 }); }
+        if (gable && s > 9) {   // the vent under the ridge
+            const vy = 1 + (b.rise * 0.45) / hgt;
+            poly(g, rect(q, 0.5 - 0.32 * Um, 0.5 + 0.32 * Um, vy - 0.24 * Vm, vy + 0.24 * Vm), mix(frame, col, 0.35));
+            for (const k of [-0.12, 0, 0.12]) rule(g, q(0.5 - 0.26 * Um, vy + k * Vm), q(0.5 + 0.26 * Um, vy + k * Vm), dark, thin, { alpha: 0.7 });
+        }
+        if (!b.flat && !gable && s > 10) {   // the meter's box and its conduit up to the eaves
+            const mu = 0.93 - 0.4 * Um;
+            poly(g, rect(q, mu, mu + 0.4 * Um, 1.15 * Vm, 1.7 * Vm), mix(frame, col, 0.3));
+            rule(g, q(mu + 0.2 * Um, 1.7 * Vm), q(mu + 0.2 * Um, 1), ink, thin, { alpha: 0.5 });
+        }
+        const gas = x(), dish = x();
+        if (!b.flat && gable && s > 8 && gas < 0.6) for (const k of [0, 1]) {   // gas bottles against the side wall
+            const u = 0.08 + k * 0.38 * Um, a = q3(u, 0, 0.24), t = q3(u, 1.12, 0.24), gc = lit(c, mix(T.frame, T.violet, 0.3), f.n, ctr);
+            P.dab(g, (a[0] + t[0]) / 2, (a[1] + t[1]) / 2, s * 0.34, Math.abs(a[1] - t[1]), 0, gc, { seed: k });
+            P.dab(g, t[0], t[1], s * 0.16, s * 0.14, 0, mix(gc, T.ink, 0.5), { seed: k + 2 });
+        }
+        if (!b.flat && !gable && s > 7 && dish < 0.3 && b.floors > 1) {   // a dish for the satellite, on its arm
+            const d = q3(0.94, fh + 1.5, 0.5), a = q3(0.94, fh + 1.1, 0);
+            rule(g, a, d, ink, thin * 1.2);
+            P.dab(g, d[0], d[1], s * 0.62, s * 0.56, -0.3, airy(c, mix(T.frame, T.violet, 0.12), ctr), { seed: 5 });
+            P.dab(g, d[0] + s * 0.04, d[1] + s * 0.03, s * 0.34, s * 0.3, -0.3, airy(c, mix(T.frame, T.violet, 0.3), ctr), { seed: 6 });
+        }
+        if (b.flat && front && s > 5) {   // the way in: glass doors on a lit hall, a slab out over them
+            const ue = 0.5, hw = 1.3 * Um, a0 = ue - hw * 1.35, a1 = ue + hw * 1.35, above = c.eye[1] > f.o[1] + 2.6;
+            poly(g, rect(q, a0, a1, 0, 2.8 * Vm), col);
+            poly(g, rect(q, ue - hw, ue + hw, 0.16 * Vm, 2.25 * Vm), mul(glass, 0.82));
+            poly(g, rect(q, ue - hw * 0.55, ue + hw * 0.55, 0.16 * Vm, 2.25 * Vm), mix(T.litDeep, T.lit, 0.55), 0.9);
+            if (s > 8) for (const u of [ue - hw, ue - hw * 0.55, ue, ue + hw * 0.55, ue + hw]) rule(g, q(u, 0.16 * Vm), q(u, 2.25 * Vm), frame, clamp(s * 0.05, 0.9, 2.2));
+            poly(g, rect(q, a0, a1, 0, 0.16 * Vm), tone(col, 0.08, -0.04));
+            poly(g, rect(q, a0, a1, 2.25 * Vm, 2.55 * Vm), dark, 0.7);
+            poly(g, [q3(a0, 2.6), q3(a1, 2.6), q3(a1, 2.6, 1.3), q3(a0, 2.6, 1.3)], above ? lit(c, T.concrete, [0, 1, 0], ctr) : tone(col, -0.14, 0.12));
+            poly(g, [q3(a0, 2.6, 1.3), q3(a1, 2.6, 1.3), q3(a1, 2.36, 1.3), q3(a0, 2.36, 1.3)], tone(col, 0.05));
+        }
+        if (s > 5 && f.sign) {   // a shop: its striped awning out over the pavement
+            const sc = f.sign[1] === 3 ? 0 : f.sign[1], ya = 2.5, yb = 2.1, o = 1.05, a0 = 0.05, a1 = 0.95, n = Math.max(4, Math.round((len * 0.9) / 0.55)), up = [f.n[0] * 0.4, 0.9, f.n[2] * 0.4];
+            for (let k = 0; k < n; k++) poly(g, [q3(lerp(a0, a1, k / n), ya), q3(lerp(a0, a1, (k + 1) / n) + 0.002, ya), q3(lerp(a0, a1, (k + 1) / n) + 0.002, yb, o), q3(lerp(a0, a1, k / n), yb, o)], lit(c, k % 2 ? T.sign[3] : T.sign[sc], up, ctr));
+            poly(g, [q3(a0, yb, o), q3(a1, yb, o), q3(a1, yb - 0.24, o), q3(a0, yb - 0.24, o)], lit(c, mix(T.sign[sc], T.ink, 0.12), f.n, ctr));
+        }
         if (s > 7 && f.sign) {   // a shop's sign across the wall, lettered by hand
             const [txt, sc, ic] = f.sign, y0 = Math.min(0.78, 2.5 / hgt), y1 = y0 + 0.78 / hgt, n = [...txt].length, cu = Math.min(0.8 / n, 0.72 / len), ua = 0.5 - (n * cu) / 2;
             poly(g, rect(q, 0.07, 0.93, y0, y1), airy(c, T.sign[sc], ctr));
@@ -222,10 +307,29 @@ const Town = (() => {
         const ul = Math.hypot(pl.U[0], pl.U[2]), vl = Math.hypot(pl.V[0], pl.V[1], pl.V[2]), dk = tone(col, -0.09, 0.1), lt = tone(col, 0.07, -0.05);
         // the tiles: ribs down the fall line, courses across it
         const n = Math.round(ul / (s > 21 ? 0.28 : s > 12 ? 0.56 : 1.12)), w = clamp(s * 0.035, 0.7, 1.6);
-        for (let i = 1; i < n; i++) rule(g, q(i / n, 0.015), q(i / n, 0.985), i % 2 ? dk : lt, w, { alpha: i % 2 ? 0.6 : 0.45, seed: key + i });
-        if (s > 9) { const m = Math.round(vl / (s > 21 ? 0.32 : 0.8)); for (let j = 1; j < m; j++) rule(g, q(0, j / m), q(1, j / m), dk, w * 0.9, { alpha: 0.32, seed: key + 'c' + j }); }
+        for (let i = 1; i < n; i++) rule(g, q(i / n, 0.015), q(i / n, 0.985), i % 2 ? dk : lt, w, { alpha: i % 2 ? 0.72 : 0.52, seed: key + i });
+        if (s > 9) { const m = Math.round(vl / (s > 21 ? 0.32 : 0.8)); for (let j = 1; j < m; j++) rule(g, q(0, j / m), q(1, j / m), dk, w * 0.9, { alpha: 0.4, seed: key + 'c' + j }); }
         // patches where tiles were replaced
         if (s > 12) { const r = P.rng(key + 'p'); for (let k = 0; k < 3; k++) { const u = r() * 0.8, v = r() * 0.75; poly(g, rect(q, u, u + 0.06 + r() * 0.1, v, v + 0.1 + r() * 0.12), k % 2 ? lt : dk, 0.35); } }
+        if (s > 7) {   // weather: tiles replaced one by one, the rain's tracks down from the ridge, the ridge's shade
+            const r = P.rng(key + 'w');
+            for (let k = 0, nk = Math.round(ul * vl * 0.22); k < nk; k++) { const u = Math.floor(r() * n) / n, v = r() * 0.9, wd = (1 + Math.floor(r() * 2)) / n; poly(g, rect(q, u, Math.min(1, u + wd), v, Math.min(1, v + (0.3 + r() * 0.5) / vl)), r() < 0.5 ? lt : dk, 0.2 + r() * 0.2); }
+            for (let k = 0, nk = Math.round(ul * 0.5); k < nk; k++) { const u = r() * 0.96; poly(g, rect(q, u, u + (0.12 + r() * 0.3) / ul, 1 - (0.25 + r() * 0.6), 1), dk, 0.14); }
+            poly(g, rect(q, 0, 1, 1 - 0.34 / vl, 1), dk, 0.4);
+        }
+        const p3 = (u, v, up = 0) => [pl.o[0] + pl.U[0] * u + pl.V[0] * v, pl.o[1] + pl.V[1] * v + up, pl.o[2] + pl.U[2] * u + pl.V[2] * v];
+        if (s > 6 && b.seed % 5 === 2) {   // a skylight
+            const u0 = 0.56, u1 = u0 + 1.1 / ul, v0 = 0.36, v1 = v0 + 1.0 / vl;
+            poly(g, rect(q, u0 - 0.1 / ul, u1 + 0.1 / ul, v0 - 0.1 / vl, v1 + 0.1 / vl), mix(T.frame, col, 0.35));
+            poly(g, rect(q, u0, u1, v0, v1), mix(T.glass, col, 0.2));
+            poly(g, rect(q, u0, lerp(u0, u1, 0.45), lerp(v0, v1, 0.4), v1), mix(T.glass, T.glint, 0.4), 0.7);
+        }
+        if (s > 6 && b.seed % 5 === 3 && pl.n[0] + pl.n[2] < 0.2) {   // the stove's flue with its cap
+            const a = p3(0.7, 0.55), fc = airy(c, mix(T.frame, T.violet, 0.35), a), top = [a[0], a[1] + 1.1, a[2]], w = clamp(s * 0.14, 1, 4);
+            line(g, c, a, top, fc, w, { taper: false });
+            line(g, c, [top[0] - 0.28, top[1], top[2]], [top[0] + 0.28, top[1], top[2]], fc, w, { taper: false });
+            for (const dx of [-0.28, 0.28]) line(g, c, [top[0] + dx, top[1] - 0.22, top[2]], [top[0] + dx, top[1] + 0.22, top[2]], fc, w * 0.9, { taper: false });
+        }
         rule(g, q(0, 0), q(1, 0), mix(lt, T.frame, 0.35), clamp(s * 0.09, 1, 3));             // the eaves' tile ends catch the sky
         rule(g, q(0, 0), q(0, 1), lt, clamp(s * 0.06, 0.9, 2.2));
         rule(g, q(1, 0), q(1, 1), lt, clamp(s * 0.06, 0.9, 2.2));
@@ -247,10 +351,88 @@ const Town = (() => {
         for (let i = 0; i < 7; i++) { const k = -0.5 + i * 0.22, hl = 0.52 - i * 0.045, a = at(k, -0.15); line(g, c, [a[0] - AERP[0] * hl, a[1], a[2] - AERP[2] * hl], [a[0] + AERP[0] * hl, a[1], a[2] + AERP[2] * hl], col, w * 0.8, { taper: false }); }
         if (seed % 3 === 0) { line(g, c, at(-0.4, -0.9), at(0.4, -0.9), col, w, { taper: false }); for (let i = 0; i < 3; i++) { const a = at(-0.35 + i * 0.35, -0.9); line(g, c, [a[0] - AERP[0] * 0.8, a[1], a[2] - AERP[2] * 0.8], [a[0] + AERP[0] * 0.8, a[1], a[2] + AERP[2] * 0.8], col, w * 0.8, { taper: false }); } }
     }
+    // An upright sign in the plane that looks up the river at us: p its top corner at the wall
+    // (or the pole), dir which way it stands out, w its width, the glyphs stacked down it.
+    function plaque(g, c, p, dir, w, txt, bg, fg, s) {
+        const n = [...txt].length, ch = w * 1.05, h = n * ch + 0.3, x0 = Math.min(p[0], p[0] + dir * w), q = (u, v) => c.pt([x0 + u * w, p[1] - v * h, p[2]]);
+        const col = lit(c, bg, [0, 0, -1], p);
+        for (const v of [0.12, 0.88]) line(g, c, [p[0] - dir * 0.05, p[1] - v * h, p[2]], [p[0] + dir * 0.2, p[1] - v * h, p[2]], airy(c, T.ink, p), clamp(s * 0.06, 0.8, 2), { taper: false });
+        poly(g, [q(0, 0), q(1, 0), q(1, 1), q(0, 1)], col);
+        if (s > 5) {
+            const cell = (i) => { const o = q(0.14, (0.15 + i * ch) / h), e = q(0.86, (0.15 + i * ch) / h), d = q(0.14, (0.15 + (i + 0.9) * ch) / h); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; };
+            P.letter(g, txt, cell, { col: airy(c, fg, p), w: clamp(s * w * 0.09, 0.9, 3.4), vertical: true });
+        }
+        for (const [u0, v0, u1, v1] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) rule(g, q(u0, v0), q(u1, v1), tone(col, -0.12, 0.1), clamp(s * 0.04, 0.7, 1.6));
+    }
+    // What a house keeps on the side we see of it: a wall of blocks with shrubs over it, a hedge,
+    // the washing on its poles, a shed and a bicycle, a young tree and its pots; the flats, their
+    // bicycles in a row.
+    // a shrub, or a bough of a small tree: its dark mass, the body of its green, leaves in the light on top
+    function bush(g, c, p3, R, seed) {
+        const p = c.pt(p3), s = c.scaleAt(p3) * R, r = P.rng('bush' + seed), dk = airy(c, mix(T.leafDark, T.violet, 0.25), p3), md = airy(c, T.leaf, p3), lt = airy(c, T.leafLit, p3);
+        P.dab(g, p[0], p[1], s * 2, s * 1.5, r() * 3, dk, { seed });
+        for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.283 + r(); P.dab(g, p[0] + Math.cos(a) * s * 0.8, p[1] + Math.sin(a) * s * 0.55, s * (0.5 + r() * 0.3), s * (0.4 + r() * 0.25), r() * 3, dk, { seed: seed * 7 + k }); }
+        for (let k = 0; k < 5; k++) P.dab(g, p[0] + (r() - 0.45) * s * 1.3, p[1] - s * (0.1 + r() * 0.5), s * (0.5 + r() * 0.3), s * (0.36 + r() * 0.2), r() * 3, md, { seed: seed * 11 + k });
+        if (s > 5) for (let k = 0; k < 6; k++) P.dab(g, p[0] + (r() - 0.4) * s * 1.2, p[1] - s * (0.35 + r() * 0.4), s * (0.2 + r() * 0.14), s * (0.13 + r() * 0.09), -0.4 + r() * 0.5, lt, { alpha: 0.9, seed: seed * 13 + k });
+    }
+    function yard(g, c, b) {
+        const hw = b.w / 2, z = b.z - b.d / 2 - 0.75, ctr = [b.x, GROUND + 1, z];
+        if (c.depth(ctr) < 8 || !inFrame(c, ctr, 200)) return;
+        const s = c.scaleAt(ctr);
+        if (s < 4.5) return;
+        const r = P.rng('yd' + b.seed), kind = b.flat ? 5 : b.seed % 5, x0 = b.x - hw, ink = airy(c, T.ink, ctr), lw = clamp(s * 0.05, 0.8, 1.8), L = b.w - 0.4;
+        const leaf = (p3, k, i) => { const p = c.pt(p3); P.dab(g, p[0], p[1], s * (0.5 + 0.4 * r()) * k, s * (0.4 + 0.3 * r()) * k, r() * 3, airy(c, [T.leafDark, T.leaf, T.leafLit][i % 3], ctr), { seed: i }); };
+        const q = map(c, [x0 + 0.2, GROUND, z], [L, 0, 0], [0, 1, 0]);   // u along the plot, v metres up
+        if (kind === 0) {
+            for (let i = 0, n = 2 + Math.floor(r() * 3); i < n; i++) bush(g, c, [x0 + 0.9 + r() * (b.w - 1.8), GROUND + 1.05 + r() * 0.3, z + 0.55], 0.6 + r() * 0.3, b.seed * 5 + i);
+            const col = lit(c, T.concrete, [0, 0, -1], ctr), dk = tone(col, -0.1, 0.08);
+            poly(g, rect(q, 0, 1, 0, 1.25), col);
+            if (s > 9) { for (const v of [0.42, 0.84]) rule(g, q(0, v), q(1, v), dk, lw * 0.7, { alpha: 0.5 }); for (let u = 0.9; u < L; u += 0.9) rule(g, q(u / L, 0), q(u / L, 1.25), dk, lw * 0.6, { alpha: 0.35 }); }
+            for (let k = 0; k < 5; k++) { const u = r() * 0.95; poly(g, rect(q, u, u + (0.15 + r() * 0.3) / L, 1.25 - 0.3 - r() * 0.7, 1.25), dk, 0.25); }
+            rule(g, q(0, 1.25), q(1, 1.25), tone(col, 0.09), clamp(s * 0.1, 1, 3.2), { taper: false });
+        } else if (kind === 1) {
+            poly(g, rect(q, 0, 1, 0, 1.3), mix(airy(c, T.leafDark, ctr), T.violet, 0.22));
+            for (let i = 0, n = Math.round(b.w * 6); i < n; i++) leaf([x0 + 0.3 + r() * (b.w - 0.6), GROUND + 0.15 + r() ** 0.6 * 1.3, z], 0.62, i);
+        } else if (kind === 2) {
+            const xa = x0 + 0.8 + r() * 1.2, xb = Math.min(xa + 3.8, b.x + hw - 0.5), pole = airy(c, mix(T.frame, T.violet, 0.3), ctr);
+            for (const x of [xa, xb]) { line(g, c, [x, GROUND, z], [x, GROUND + 2.15, z], pole, lw * 1.3, { taper: false }); line(g, c, [x, GROUND + 2.05, z - 0.3], [x, GROUND + 2.05, z + 0.3], pole, lw, { taper: false }); }
+            line(g, c, [xa - 0.2, GROUND + 1.95, z], [xb + 0.2, GROUND + 1.95, z], ink, lw * 0.8, { taper: false });
+            for (let x = xa + 0.2; x < xb - 0.6;) { const wd = 0.35 + r() * 0.75, dr = 0.5 + r() * 0.85, cc = airy(c, mix(T.cloth[Math.floor(r() * T.cloth.length)], T.frame, 0.35), ctr); poly(g, [[x, GROUND + 1.95, z], [x + wd, GROUND + 1.95, z], [x + wd, GROUND + 1.95 - dr, z], [x, GROUND + 1.95 - dr, z]].map((p) => c.pt(p)), cc); if (s > 10) rule(g, c.pt([x, GROUND + 1.95 - dr, z]), c.pt([x + wd, GROUND + 1.95 - dr, z]), tone(cc, -0.12, 0.1), lw * 0.7); x += wd + 0.1; }
+        } else if (kind === 3) {
+            const sc = pc(['#b9c4c0', '#c9b7a8'][b.seed % 2]);
+            solid(g, c, [x0 + 1.3, GROUND, z + 0.1], 1.9, 1.0, 1.9, sc, (qq, n, ss) => { if (ss > 8) for (let k = 1; k < 8; k++) rule(g, qq(k / 8, 0.04), qq(k / 8, 0.96), tone(lit(c, sc, n, ctr), -0.1, 0.08), 0.9, { alpha: 0.45 }); if (n[2]) for (const u of [0.5]) rule(g, qq(u, 0.04), qq(u, 0.9), ink, lw * 0.8, { alpha: 0.7 }); });
+            bike(g, c, [Math.min(x0 + 4, b.x + hw - 1), GROUND, z], 1.5708, T.sign[b.seed % 2]);
+        } else if (kind === 4) {
+            const tx = x0 + 1.2 + r() * (b.w - 2.4), hgt = 2.6 + r() * 1.2;
+            line(g, c, [tx, GROUND, z], [tx + 0.1, GROUND + hgt * 0.7, z], airy(c, mix(T.ink, T.wood[0], 0.5), ctr), Math.max(1, s * 0.12), { taper: false });
+            for (let i = 0; i < 3; i++) bush(g, c, [tx + (i - 1) * 0.7 + (r() - 0.5) * 0.4, GROUND + hgt * (0.72 + (i % 2) * 0.2), z], 0.7 + r() * 0.3, b.seed * 5 + i);
+            for (let k = 0; k < 3; k++) planter(g, c, [x0 + 0.8 + ((k * 1.9 + r()) % (b.w - 1.6)), GROUND, z - 0.1], 0.4, b.seed * 3 + k);
+        } else {
+            for (let k = 0, n = 2 + Math.floor(r() * 3); k < n; k++) bike(g, c, [x0 + 1.2 + k * 2, GROUND, z + (k % 2) * 0.3], 1.5708 + (r() - 0.5) * 0.3, [T.sign[0], T.sign[1], pc('#e9e2ee')][k % 3]);
+            solid(g, c, [b.x + hw - 0.9, GROUND, z], 1.2, 0.7, 1.0, pc('#9fb7c9'));   // the bins
+        }
+    }
+    const FLATS = ['コーポ', 'ハイツ', 'メゾン', 'ビラ'];
     const SIGNS = [['クスリ', 3, 0], ['カメラ', 1, 3], ['パン', 2, 0], ['タバコ', 0, 3], ['コーヒー', 3, 1], ['サケ', 1, 2]];
+    const ROOFSIGNS = [['サウナ', 1, 3], ['ホテル', 0, 3], ['カラオケ', 2, 0], ['ヤキニク', 3, 0], ['ボウリング', 1, 2]];
     function building(g, c, b) {
-        const y0 = GROUND, hw = b.w / 2, hd = b.d / 2, ctr = [b.x, y0 + b.hgt / 2, b.z];
+        const ctr = [b.x, GROUND + b.hgt / 2, b.z];
         if (!inFrame(c, ctr)) return;
+        const s = c.scaleAt(ctr), hw = b.w / 2, hd = b.d / 2, river = -Math.sign(b.x);
+        house(g, c, b);
+        if (c.depth([b.x, GROUND, b.z - hd - 1]) < 8) return;
+        yard(g, c, b);
+        // a block of flats' name down a sign that stands out from its corner; a shop's banner on a pole
+        if (b.flat && s > 4.5) plaque(g, c, [b.x + river * hw, GROUND + b.hgt - 0.9, b.z - hd + 0.45], river, 0.85, FLATS[b.seed % FLATS.length], T.sign[3], T.sign[b.seed % 2], s);
+        if (!b.flat && Math.abs(b.x) < 52 && b.seed % 3 === 0 && s > 6) {
+            const sg = SIGNS[b.seed % SIGNS.length], px = b.x + river * (hw + 1.15), pz = b.z + hd - 0.6;
+            line(g, c, [px, GROUND, pz], [px, GROUND + 3.2, pz], airy(c, T.frame, ctr), clamp(s * 0.05, 0.9, 2), { taper: false });
+            plaque(g, c, [px, GROUND + 3.1, pz], river, 0.5, sg[0], T.sign[sg[1]], T.sign[sg[2]], s);
+            for (let k = 0; k < 3; k++) solid(g, c, [b.x + river * (hw + 0.5), GROUND + (k === 2 ? 0.34 : 0), b.z - hd + 0.9 + (k % 2) * 0.62], 0.5, 0.56, 0.34, [pc('#e8c58a'), pc('#8fb3c9'), pc('#e8c58a')][k]);
+        }
+    }
+    function house(g, c, b) {
+        const y0 = GROUND, hw = b.w / 2, hd = b.d / 2, ctr = [b.x, y0 + b.hgt / 2, b.z];
         const s = c.scaleAt(ctr);
         const faces = [
             { n: [0, 0, -1], o: [b.x - hw, y0, b.z - hd], U: [b.w, 0, 0] },
@@ -263,24 +445,85 @@ const Town = (() => {
         for (const f of faces) if (sees(c, [f.o[0] + f.U[0] / 2, y0 + b.hgt / 2, f.o[2] + f.U[2] / 2], f.n)) wall(g, c, b, f, s);
         const top = y0 + b.hgt;
         if (b.flat) {
-            if (c.eye[1] > top) {   // the roof from above: a parapet's rim round a slab
+            const x = P.rng('fx' + b.seed), ink = airy(c, T.ink, ctr), lw = clamp(s * 0.05, 0.8, 1.6), steelc = airy(c, mix(T.frame, T.violet, 0.3), ctr), river = -Math.sign(b.x);
+            if (c.eye[1] > top) {   // the roof from above: a parapet's rim round a slab, its joints, where the water stands
                 const q = map(c, [b.x - hw, top, b.z - hd], [b.w, 0, 0], [0, 0, b.d]), col = lit(c, T.concrete, [0, 1, 0], [b.x, top, b.z]);
                 area(g, rect(q, 0, 1, 0, 1), tone(col, -0.05), { seed: 'ft' + b.seed, flat: s < 8 });
+                if (s > 6) { for (let u = 2.5; u < b.w; u += 2.5) rule(g, q(u / b.w, 0.03), q(u / b.w, 0.97), tone(col, -0.12, 0.08), lw * 0.8, { alpha: 0.35 }); for (let k = 0; k < 3; k++) { const m = q(0.15 + x() * 0.7, 0.15 + x() * 0.7); P.dab(g, m[0], m[1], s * (1 + x() * 1.4), s * (0.3 + x() * 0.3), 0, tone(col, -0.1, 0.08), { alpha: 0.4, seed: k }); } }
                 if (s > 5) for (const [u0, v0, u1, v1] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) rule(g, q(u0, v0), q(u1, v1), tone(col, 0.06), clamp(s * 0.1, 1, 3));
             }
+            // the rail round the roof: the far sides before what stands on it, the near ones after
+            const edges = [[[0, 0, -1], [b.x - hw, b.z - hd], [b.x + hw, b.z - hd]], [[0, 0, 1], [b.x - hw, b.z + hd], [b.x + hw, b.z + hd]], [[-1, 0, 0], [b.x - hw, b.z - hd], [b.x - hw, b.z + hd]], [[1, 0, 0], [b.x + hw, b.z - hd], [b.x + hw, b.z + hd]]];
+            const rail = (near) => {
+                if (s < 4.5) return;
+                for (const [n, e0, e1] of edges) {
+                    if (sees(c, [(e0[0] + e1[0]) / 2, top, (e0[1] + e1[1]) / 2], n) !== near) continue;
+                    const L = Math.hypot(e1[0] - e0[0], e1[1] - e0[1]), np = Math.max(2, Math.round(L / 1.5));
+                    for (const y of s > 9 ? [1.05, 0.55] : [1.05]) line(g, c, [e0[0], top + y, e0[1]], [e1[0], top + y, e1[1]], steelc, clamp(s * 0.05, 0.7, 1.8), { taper: false, alpha: near ? 1 : 0.7 });
+                    for (let k = 0; k <= np; k++) { const px = lerp(e0[0], e1[0], k / np), pz = lerp(e0[1], e1[1], k / np); line(g, c, [px, top, pz], [px, top + 1.05, pz], steelc, clamp(s * 0.045, 0.7, 1.6), { taper: false, alpha: near ? 1 : 0.7 }); }
+                }
+            };
+            rail(false);
             // on it: the stair's hut and a water tank on its stand
             const r = P.rng('ft' + b.seed), hx = b.x + (r() - 0.5) * hw, hz = b.z + (r() - 0.5) * hd;
             if (s > 3.5) {
-                boxOf(g, c, [hx, top, hz], 2.6, 2.4, 3, lit(c, mix(T.walls[b.wall], T.concrete, 0.5), [0, 0, -1], ctr), s);
-                const tx = hx + (r() < 0.5 ? -1 : 1) * 2.4, tk = airy(c, mix(T.frame, T.violet, 0.22), ctr), base = [tx, top, hz];
-                for (const dx of [-0.6, 0.6]) line(g, c, [tx + dx, top, hz], [tx + dx, top + 1.5, hz], airy(c, T.ink, ctr), clamp(s * 0.05, 0.8, 1.6), { taper: false });
+                const side = r() < 0.5 ? -1 : 1, tx = hx + side * 2.4, tk = airy(c, mix(T.frame, T.violet, 0.22), ctr), base = [tx, top, hz];
+                // the washing on the roof: two posts, a bar, sheets that hang from it
+                const lx = clamp(hx - side * 3.4, b.x - hw + 0.8, b.x + hw - 0.8), lz0 = clamp(hz - 1.9, b.z - hd + 0.6, b.z + hd - 3.4);
+                if (s > 5 && Math.abs(lx - hx) > 1.8) {
+                    for (const z of [lz0, lz0 + 3.2]) { line(g, c, [lx, top, z], [lx, top + 2, z], steelc, lw * 1.2, { taper: false }); line(g, c, [lx - 0.3, top + 2, z], [lx + 0.3, top + 2, z], steelc, lw, { taper: false }); }
+                    line(g, c, [lx, top + 1.95, lz0 - 0.2], [lx, top + 1.95, lz0 + 3.4], ink, lw * 0.8, { taper: false });
+                    for (let k = 0, z = lz0 + 0.15; k < 4 && z < lz0 + 2.7; k++) { const wd = 0.5 + x() * 0.7, dr = 0.7 + x() * 0.7, cc = airy(c, mix(T.cloth[Math.floor(x() * T.cloth.length)], T.frame, 0.55), ctr); poly(g, [[lx, top + 1.95, z], [lx, top + 1.95, z + wd], [lx, top + 1.95 - dr, z + wd], [lx, top + 1.95 - dr, z]].map((p) => c.pt(p)), cc); z += wd + 0.12; }
+                }
+                // the stair's hut: its door on the side we see, the lamp over it, its slab
+                const hc = lit(c, mix(T.walls[b.wall], T.concrete, 0.5), [0, 0, -1], ctr);
+                boxOf(g, c, [hx, top, hz], 2.6, 2.4, 3, hc, s);
+                if (s > 7) {
+                    const q = map(c, [hx - 1.3, top, hz - 1.2], [2.6, 0, 0], [0, 3, 0]);
+                    for (const [u0, v0, u1, v1] of [[0.3, 0, 0.3, 0.7], [0.7, 0, 0.7, 0.7], [0.3, 0.7, 0.7, 0.7]]) rule(g, q(u0, v0), q(u1, v1), tone(hc, 0.1), lw);
+                    P.dab(g, ...q(0.63, 0.36), s * 0.1, s * 0.1, 0, tone(hc, 0.12));
+                    P.dab(g, ...q(0.5, 0.8), s * 0.3, s * 0.16, 0, mix(T.lit, T.frame, 0.35));
+                    rule(g, q(-0.06, 1), q(1.06, 1), tone(hc, 0.09), clamp(s * 0.12, 1, 3.4), { taper: false });
+                }
+                // the tank: its stand braced, its bands, the lid, a ladder up its side, the pipe down
+                for (const dx of [-0.6, 0.6]) line(g, c, [tx + dx, top, hz], [tx + dx, top + 1.5, hz], ink, lw, { taper: false });
+                if (s > 6) { line(g, c, [tx - 0.6, top + 0.15, hz], [tx + 0.6, top + 1.4, hz], ink, lw * 0.7, { taper: false }); line(g, c, [tx + 0.6, top + 0.15, hz], [tx - 0.6, top + 1.4, hz], ink, lw * 0.7, { taper: false }); line(g, c, [tx - 0.95, top + 1.5, hz], [tx + 0.95, top + 1.5, hz], ink, lw * 1.5, { taper: false }); }
                 const a = c.pt([tx - 0.85, top + 1.5, hz]), bb = c.pt([tx + 0.85, top + 3.1, hz]);
                 poly(g, [[a[0], a[1]], [bb[0], a[1]], [bb[0], bb[1]], [a[0], bb[1]]], tk);
                 poly(g, [[a[0], a[1]], [mid(a, bb, 0.3)[0], a[1]], [mid(a, bb, 0.3)[0], bb[1]], [a[0], bb[1]]], tone(tk, -0.08, 0.08));
-                if (s > 8) rule(g, [a[0], mid(a, bb)[1]], [bb[0], mid(a, bb)[1]], airy(c, T.ink, ctr), 1, { alpha: 0.5 });
+                if (s > 6) {
+                    poly(g, [[mid(a, bb, 0.8)[0], a[1]], [mid(a, bb, 0.9)[0], a[1]], [mid(a, bb, 0.9)[0], bb[1]], [mid(a, bb, 0.8)[0], bb[1]]], tone(tk, 0.07, -0.05), 0.8);
+                    for (const k of [0.33, 0.66]) rule(g, [a[0], mid(a, bb, k)[1]], [bb[0], mid(a, bb, k)[1]], ink, 1, { alpha: 0.5 });
+                    P.dab(g, mid(a, bb)[0], bb[1], (bb[0] - a[0]) * 0.36, s * 0.2, 0, tone(tk, -0.1, 0.08));
+                    const lx2 = bb[0] + s * 0.14, ya = c.pt([tx, top, hz])[1];
+                    for (const dx of [0, s * 0.3]) rule(g, [lx2 + dx, ya], [lx2 + dx, bb[1] - s * 0.25], ink, lw * 0.8, { taper: false });
+                    if (s > 9) for (let y = ya - s * 0.3; y > bb[1]; y -= s * 0.34) rule(g, [lx2, y], [lx2 + s * 0.3, y], ink, lw * 0.7, { taper: false });
+                    line(g, c, [tx - 0.3, top + 1.5, hz], [tx - 0.3, top + 0.12, hz], steelc, lw * 1.3, { taper: false });
+                    line(g, c, [tx - 0.3, top + 0.12, hz], [hx + side * 1.3, top + 0.12, hz], steelc, lw * 1.3, { taper: false });
+                } else if (s > 8) rule(g, [a[0], mid(a, bb)[1]], [bb[0], mid(a, bb)[1]], ink, 1, { alpha: 0.5 });
                 c.perch.push([mid(a, bb)[0], bb[1], s, base]);
+                // the air conditioners' boxes in a row, each with its fan
+                if (s > 5) for (let k = 0, n = 2 + Math.floor(x() * 2); k < n; k++) {
+                    const p = [clamp(hx + side * (0.2 - k * 1.25), b.x - hw + 0.7, b.x + hw - 0.7), top, clamp(hz - 2.2, b.z - hd + 0.5, b.z + hd - 0.5)];
+                    solid(g, c, p, 0.95, 0.42, 0.72, mix(T.frame, T.violet, 0.14), (q, n2) => { if (n2[2] && s > 7) { const m = q(0.42, 0.5); P.dab(g, m[0], m[1], s * 0.5, s * 0.5, 0, mix(ink, T.frame, 0.35), { alpha: 0.7 }); } });
+                }
             }
             if (s > 5 && b.seed % 2) aerial(g, c, [b.x + hw * 0.6, top, b.z - hd * 0.5], 2.6, s, b.seed);
+            rail(true);
+            // a sign on a steel frame at the roof's edge, turned to the river
+            if (s > 4 && b.seed % 3 !== 1) {
+                const [txt, bg, fg] = ROOFSIGNS[b.seed % ROOFSIGNS.length], n = [...txt].length, cw = Math.min(1.35, (b.d - 1.6) / n), half = (n * cw) / 2 + 0.3, px = b.x + river * (hw - 0.35), ya = top + 1.1, yb = ya + cw + 0.5, dz = b.x < 0 ? 1 : -1;
+                const P3 = (u, y) => [px, y, b.z + dz * u];
+                for (let u = -half; u <= half + 1e-6; u += (2 * half) / Math.max(2, Math.round(half))) { line(g, c, P3(u, top), P3(u, yb), ink, lw * 1.1, { taper: false }); line(g, c, P3(u, ya), [px - river * 1.1, top, b.z + dz * u], ink, lw * 0.8, { taper: false }); }
+                if (s > 7) { line(g, c, P3(-half, top + 0.55), P3(half, top + 0.55), ink, lw * 0.8, { taper: false }); for (let u = -half; u < half - 0.1; u += (2 * half) / Math.max(2, Math.round(half))) line(g, c, P3(u, top), P3(u + (2 * half) / Math.max(2, Math.round(half)), ya), ink, lw * 0.6, { taper: false }); }
+                const facing = sees(c, P3(0, ya), [river, 0, 0]), pcol = lit(c, T.sign[bg], [river, 0, 0], ctr);
+                poly(g, [P3(-half, ya), P3(half, ya), P3(half, yb), P3(-half, yb)].map((p) => c.pt(p)), facing ? pcol : mix(pcol, ink, 0.55));
+                if (facing) {
+                    const cell = (i) => { const u = -half + 0.3 + i * cw, o = c.pt(P3(u + cw * 0.08, yb - 0.25)), e = c.pt(P3(u + cw * 0.92, yb - 0.25)), d = c.pt(P3(u + cw * 0.08, ya + 0.25)); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; };
+                    P.letter(g, txt, cell, { col: airy(c, T.sign[fg], ctr), w: clamp(s * 0.11, 1, 4.2) });
+                    for (const y of [ya, yb]) line(g, c, P3(-half, y), P3(half, y), airy(c, mix(T.sign[fg], T.sign[bg], 0.3), ctr), clamp(s * 0.06, 0.8, 2.2), { taper: false });
+                }
+            }
             return;
         }
         const ov = 0.55, og = 0.4, rise = b.rise, k = rise / (b.axis === 'z' ? hw : hd), yE = top - ov * k, yR = top + rise, nl = Math.hypot(1, k);
@@ -323,6 +566,62 @@ const Town = (() => {
         }
         if (c.eye[1] > p[1] + h) poly(g, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => c.pt([p[0] + (i * w) / 2, p[1] + h, p[2] + (j * d) / 2])), lit(c, mix(col, T.frame, 0.25), [0, 1, 0], p));
     }
+    // ------------------------------------------------------------------ shadows and small props
+    // The sun is low, down the river and to its right: what stands throws its shadow up the river
+    // and to the left. Designed: SHK metres of shadow for a metre of height (the true ones are
+    // twice as long and would put the whole street in the dark).
+    const SHD = [-SUNV[0] / Math.hypot(SUNV[0], SUNV[2]), -SUNV[2] / Math.hypot(SUNV[0], SUNV[2])], SHK = 1.7, SHADE = mix([255, 255, 255], T.violet, 0.58);
+    // the shadow on the ground (y) of a footprint [[x, z], …] h metres high: its polygon on screen
+    function shadowOf(c, foot, h, y = GROUND + 0.03) {
+        const far = foot.map(([x, z]) => [x + SHD[0] * SHK * h, z + SHD[1] * SHK * h]);
+        return boxed(c.poly(P.hull([...foot, ...far]).map(([x, z]) => [x, y, z])));
+    }
+    // shade laid over what is already painted: it darkens and cools it and keeps its marks
+    function shade(g, polys, a = 1) {
+        g.save();
+        g.globalCompositeOperation = 'multiply';
+        g.globalAlpha = a;
+        g.beginPath();
+        for (const pts of polys) { if (pts.length < 3) continue; g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); }
+        g.fillStyle = css(SHADE);
+        g.fill();
+        g.restore();
+    }
+    const strokeOf = (g, pts, col, w, close) => { g.beginPath(); pts.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (close) g.closePath(); g.strokeStyle = css(col); g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.stroke(); };
+    // a bicycle on its stand at p (the ground under its middle), pointing along ang (0: down the river)
+    function bike(g, c, p, ang, col) {
+        const s = c.scaleAt(p), ink = airy(c, T.ink, p), w = clamp(s * 0.035, 0.8, 1.8), dx = Math.sin(ang), dz = Math.cos(ang);
+        const at = (d, y) => c.pt([p[0] + dx * d + dz * 0.1 * y, p[1] + y, p[2] + dz * d - dx * 0.1 * y]);
+        if (s < 6) { const a = at(0, 0.45); P.dab(g, a[0], a[1], s * 1.4, s * 0.8, 0, ink, { alpha: 0.75 }); return; }
+        for (const d of [-0.52, 0.52]) strokeOf(g, Array.from({ length: 14 }, (_, i) => at(d + Math.cos((i / 14) * 6.283) * 0.33, 0.34 + Math.sin((i / 14) * 6.283) * 0.33)), ink, w * 1.15, true);
+        const fr = airy(c, col, p);
+        strokeOf(g, [at(-0.52, 0.34), at(-0.12, 0.3), at(0.3, 0.76), at(-0.22, 0.78), at(-0.52, 0.34)], fr, w * 1.3);
+        strokeOf(g, [at(-0.12, 0.3), at(-0.24, 0.9)], fr, w * 1.3);
+        strokeOf(g, [at(0.52, 0.34), at(0.3, 0.76), at(0.27, 1.02), at(0.14, 1.05)], ink, w);
+        const sd = at(-0.26, 0.93), bk = at(0.5, 0.82);
+        P.dab(g, sd[0], sd[1], s * 0.3, s * 0.11, 0, ink);
+        if (s > 11) { P.dab(g, bk[0], bk[1], s * 0.3, s * 0.24, 0, airy(c, T.frame, p)); strokeOf(g, [at(-0.5, 0.72), at(-0.86, 0.72)], ink, w); }
+    }
+    // a post with a round plate on it (a bus stop, a street mirror): p its foot, h its height
+    function plate(g, c, p, h, r, rim, face) {
+        const s = c.scaleAt(p), top = c.pt([p[0], p[1] + h, p[2]]), col = airy(c, T.pole, p);
+        line(g, c, p, [p[0], p[1] + h, p[2]], col, Math.max(1, s * 0.07), { taper: false });
+        P.dab(g, top[0], top[1], s * r * 2, s * r * 2, 0, airy(c, rim, p), { seed: 3 });
+        P.dab(g, top[0], top[1], s * r * 1.5, s * r * 1.5, 0, airy(c, face, p), { seed: 4 });
+        return top;
+    }
+    // a pot or a trough of plants at p: w along the wall (z), with flowers now and then
+    function planter(g, c, p, w, seed) {
+        const s = c.scaleAt(p), r = P.rng('pl' + seed);
+        solid(g, c, p, 0.34, w, 0.3, mix(pc('#d9a08c'), T.concrete, 0.3 + 0.5 * r()));
+        if (s < 6) return;
+        for (let i = 0, n = Math.max(3, Math.round(w * 5)); i < n; i++) {
+            const q = c.pt([p[0] + (r() - 0.5) * 0.3, p[1] + 0.34 + r() * 0.5, p[2] + (r() - 0.5) * w]);
+            P.dab(g, q[0], q[1], s * (0.2 + r() * 0.16), s * (0.16 + r() * 0.12), r() * 3, airy(c, [T.leafDark, T.leaf, T.leafLit][i % 3], p), { seed: i });
+            if (s > 12 && r() < 0.4) P.dab(g, q[0], q[1] - s * 0.08, s * 0.09, s * 0.08, 0, T.cloth[1 + Math.floor(r() * 3)], { seed: i + 50 });
+        }
+    }
+
     // what stands along the foot road: parked cars, vending machines lit from inside, a notice on the crest
     function street(g, c) {
         const things = [];
@@ -355,7 +654,116 @@ const Town = (() => {
                 for (const v of [0.24, 0.13]) rule(g, q(0.12, v), q(0.88, v), ink, 1, { alpha: 0.6, dry: 0.3 });
             }
         } });
+        // a light truck and a second van on the near stretch of the left road
+        for (const [x, z, col] of [[-38.5, 31, '#cfe0e6'], [38.6, 122, '#f2efe9']]) things.push({ x, z, draw: () => {
+            const p = [x, GROUND + 0.3, z], body = pc(col), ink = airy(c, T.ink, p), s = c.scaleAt(p);
+            for (const dz of [-1.05, 1.0]) for (const dx of [-0.66, 0.66]) { const w = c.pt([x + dx, GROUND + 0.3, z + dz]); P.dab(g, w[0], w[1], s * 0.28, s * 0.6, 0, ink); }
+            solid(g, c, [x, GROUND + 0.3, z - 0.45], 1.4, 2.2, 0.42, mix(body, T.concrete, 0.35), (q, n) => { if (n[2] < 0) for (const u of [0.12, 0.88]) { const l = q(u, 0.5); P.dab(g, l[0], l[1], s * 0.2, s * 0.16, 0, T.red); } });
+            for (let k = 0; k < 3; k++) solid(g, c, [x - 0.3 + k * 0.3, GROUND + 0.72, z - 0.9 + k * 0.5], 0.5, 0.42, 0.34, [pc('#e8c58a'), pc('#bfd3c0'), pc('#e8c58a')][k]);   // crates on its bed
+            solid(g, c, [x, GROUND + 0.3, z + 1.05], 1.4, 1.0, 1.25, body, (q, n) => { if (n[2] < 0 || n[0]) poly(g, rect(q, 0.1, 0.9, 0.52, 0.9), mix(T.glass, T.ink, 0.3)); });
+        } });
+        // bicycles nose-in to the house fronts, one against the rail on each crest
+        for (const [x, z, ang, hue] of [[-42.1, 44.5, 1.5, 0], [-42.1, 45.4, 1.62, 1], [-42.2, 59.3, 1.5, 2], [-42.1, 83, 1.45, 1], [-42.1, 83.9, 1.6, 0], [-42.2, 110.5, 1.5, 2], [-36.6, 71.5, 0.12, 0], [42.1, 92, -1.5, 1]]) things.push({ x, z, draw: () => bike(g, c, [x, GROUND, z], ang, [T.sign[0], T.sign[1], pc('#e9e2ee')][hue]) });
+        for (const [x, z, hue] of [[-26.75, 57, 1], [-26.75, 81.5, 0], [26.75, 99, 2], [26.75, 127, 0]]) things.push({ x, z, draw: () => bike(g, c, [x, CREST.y, z], 0.06, [T.sign[0], T.sign[1], pc('#e9e2ee')][hue]) });
+        // a post box of the town's own, a bin beside each vending machine, troughs of plants
+        things.push({ x: -41.75, z: 71, draw: () => {
+            const p = [-41.75, GROUND, 71], s = c.scaleAt(p);
+            line(g, c, p, [p[0], GROUND + 0.7, p[2]], airy(c, T.pole, p), Math.max(1.2, s * 0.14), { taper: false });
+            solid(g, c, [p[0], GROUND + 0.7, p[2]], 0.46, 0.5, 0.62, T.sign[0], (q, n) => { if (n[0] > 0) { poly(g, rect(q, 0.12, 0.88, 0.62, 0.74), mix(T.ink, T.sign[0], 0.3)); poly(g, rect(q, 0.2, 0.8, 0.14, 0.42), T.frame); } });
+        } });
+        for (const [x, z] of [[-41.5, 66.4], [-41.55, 119.2], [41.5, 89.2]]) things.push({ x, z, draw: () => solid(g, c, [x, GROUND, z], 0.5, 0.5, 0.82, pc('#9fb7c9'), (q) => poly(g, rect(q, 0.2, 0.8, 0.7, 0.86), mix(T.ink, pc('#9fb7c9'), 0.4))) });
+        for (const [x, z, w, k] of [[-41.9, 49.5, 1.3, 1], [-41.9, 62, 0.9, 2], [-41.95, 75.5, 1.6, 3], [-41.9, 95, 1.1, 4], [-41.9, 107.3, 1.4, 5], [-41.9, 131, 1.0, 6], [41.9, 80, 1.3, 7], [41.9, 104, 1.2, 8]]) things.push({ x, z, draw: () => planter(g, c, [x, GROUND, z], w, k) });
+        // a street mirror where the lane comes out, and the bus stop under the bank with its bench
+        things.push({ x: -41.3, z: 40.5, draw: () => { const p = [-41.3, GROUND, 40.5], s = c.scaleAt(p), top = plate(g, c, p, 2.7, 0.36, pc('#f2a45c'), mix(T.glass, T.glint, 0.45)); P.dab(g, top[0] - s * 0.08, top[1] - s * 0.08, s * 0.22, s * 0.14, -0.6, T.glint, { alpha: 0.8 }); } });
+        things.push({ x: -36.5, z: 96, draw: () => {
+            const p = [-36.5, GROUND, 96], s = c.scaleAt(p), top = plate(g, c, p, 2.4, 0.3, T.frame, T.sign[1]);
+            const q = map(c, [p[0], GROUND + 1.25, p[2] - 0.22], [0, 0, 0.44], [0, 0.62, 0]);
+            poly(g, rect(q, 0, 1, 0, 1), airy(c, T.frame, p));
+            if (s > 10) { for (const v of [0.25, 0.45, 0.65, 0.82]) rule(g, q(0.12, v), q(0.88, v), airy(c, T.ink, p), 0.9, { alpha: 0.6 }); P.dab(g, top[0], top[1], s * 0.2, s * 0.08, 0, T.frame); }
+            solid(g, c, [p[0] + 0.1, GROUND, p[2] + 2], 0.42, 1.5, 0.42, pc('#8fb3b0'));
+            solid(g, c, [p[0] - 0.14, GROUND + 0.42, p[2] + 2], 0.07, 1.5, 0.42, pc('#8fb3b0'));
+        } });
+        // on the crest: a bench that looks at the river, the kilometre post, a lifebuoy on its stand
+        for (const [side, z, x0] of [[-1, 49, 28.9], [1, 88, 28.9], [-1, 104, 27.3], [1, 119, 27.3]]) things.push({ x: side * x0, z, draw: () => {
+            const x = side * x0, wood = pc('#b98f86'), leg = airy(c, T.ink, [x, CREST.y, z]), s = c.scaleAt([x, CREST.y, z]);
+            for (const dz of [-0.6, 0.6]) line(g, c, [x, CREST.y, z + dz], [x, CREST.y + 0.4, z + dz], leg, Math.max(1, s * 0.07), { taper: false });
+            solid(g, c, [x, CREST.y + 0.34, z], 0.44, 1.6, 0.08, wood);
+            for (const y of [0.56, 0.74]) solid(g, c, [x + side * 0.22, CREST.y + y, z], 0.05, 1.6, 0.12, wood);
+            for (const dz of [-0.6, 0.6]) line(g, c, [x + side * 0.22, CREST.y + 0.4, z + dz], [x + side * 0.24, CREST.y + 0.86, z + dz], leg, Math.max(1, s * 0.06), { taper: false });
+        } });
+        for (const [x, z] of [[-26.75, 96.5], [-26.8, 112]]) things.push({ x, z, draw: () => bike(g, c, [x, CREST.y, z], 0.06, z > 100 ? T.sign[0] : pc('#e9e2ee')) });
+        // a board that forbids fishing; the town's loudspeakers on their pole, the cabinet at its foot
+        things.push({ x: -26.7, z: 124, draw: () => {
+            const p = [-26.7, CREST.y, 124], s = c.scaleAt(p), q = map(c, [-26.7, CREST.y + 1.2, 122.9], [0, 0, 2.2], [0, 1.1, 0]);
+            for (const dz of [-0.9, 0.9]) line(g, c, [p[0], CREST.y, 124 + dz], [p[0], CREST.y + 2.3, 124 + dz], airy(c, T.ink, p), Math.max(1, s * 0.07), { taper: false });
+            poly(g, rect(q, 0, 1, 0, 1), airy(c, T.sign[3], p));
+            for (const [u0, v0, u1, v1] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) rule(g, q(u0, v0), q(u1, v1), airy(c, T.sign[0], p), Math.max(0.9, s * 0.06));
+            if (s > 7) for (const [txt, v] of [['ツリ', 0.94], ['キンシ', 0.48]]) { const n = [...txt].length, cell = (i) => { const u = 0.5 - n * 0.14 + i * 0.28, o = q(u + 0.03, v), e = q(u + 0.25, v), d = q(u + 0.03, v - 0.4); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }; P.letter(g, txt, cell, { col: airy(c, T.sign[0], p), w: clamp(s * 0.05, 0.9, 2.4) }); }
+        } });
+        things.push({ x: -29.2, z: 100, draw: () => {
+            const p = [-29.2, CREST.y, 100], s = c.scaleAt(p), col = airy(c, mix(T.frame, T.violet, 0.35), p), top = CREST.y + 7.4;
+            solid(g, c, [p[0], CREST.y, 100.6], 0.5, 0.42, 1.15, pc('#b9c4c0'));
+            line(g, c, p, [p[0], top, 100], col, Math.max(1.2, s * 0.16), { taper: false });
+            for (const [dx, dz, dy] of [[1, 0.35, 0], [-1, -0.35, 0], [0.4, -1, -0.75], [-0.4, 1, -0.75]]) {   // each horn: its throat at the pole, its bell wide open
+                const a = c.pt([p[0], top - 0.35 + dy, 100]), b2 = c.pt([p[0] + dx * 0.75, top - 0.3 + dy, 100 + dz * 0.75]), w0 = s * 0.12, w1 = s * 0.42;
+                poly(g, [[a[0], a[1] - w0], [b2[0], b2[1] - w1], [b2[0], b2[1] + w1], [a[0], a[1] + w0]], col);
+                P.dab(g, b2[0], b2[1], Math.max(1.5, s * 0.22), w1 * 2, 0, tone(col, -0.12, 0.1));
+            }
+            line(g, c, [p[0] - 0.5, top - 1.3, 100], [p[0] + 0.5, top - 1.3, 100], col, Math.max(1, s * 0.08), { taper: false });
+        } });
+        for (const [side, z, n] of [[-1, 63, '3'], [1, 111, '3']]) things.push({ x: side * 26.6, z, draw: () => {
+            const p = [side * 26.6, CREST.y, z], s = c.scaleAt(p);
+            solid(g, c, p, 0.2, 0.2, 0.85, T.frame, (q, nn) => { poly(g, rect(q, 0, 1, 0.8, 1), T.sign[0]); if (s > 16 && nn[2] < 0) { const o = q(0.2, 0.7), e = q(0.8, 0.7), d = q(0.2, 0.3); P.letter(g, n, { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }, { col: T.ink, w: clamp(s * 0.03, 0.8, 1.6) }); } });
+        } });
+        for (const [side, z] of [[-1, 90], [1, 73]]) things.push({ x: side * 26.7, z, draw: () => {
+            const p = [side * 26.7, CREST.y, z], s = c.scaleAt(p), top = c.pt([p[0], CREST.y + 1.25, z]);
+            line(g, c, p, [p[0], CREST.y + 1.5, z], airy(c, T.frame, p), Math.max(1.1, s * 0.08), { taper: false });
+            g.setLineDash([]);
+            strokeOf(g, Array.from({ length: 16 }, (_, i) => [top[0] + Math.cos((i / 16) * 6.283) * s * 0.3, top[1] + Math.sin((i / 16) * 6.283) * s * 0.3]), airy(c, T.sign[0], p), Math.max(1.4, s * 0.15), true);
+            if (s > 8) for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.5; strokeOf(g, [0, 0.3].map((d) => [top[0] + Math.cos(a + d) * s * 0.3, top[1] + Math.sin(a + d) * s * 0.3]), T.frame, Math.max(1.4, s * 0.15)); }
+        } });
         return things;
+    }
+    // What lies on the ground of one bank before anything stands on it: the lanes between the
+    // rows, the paint on the foot road, and every shadow in one fill.
+    function ground(g, c, side, far, z0, z1) {
+        const lane = (xc, hw, col) => {
+            for (let z = Math.max(z0, -170); z < Math.min(z1, 276); z += 24) {
+                const zb = Math.min(z + 24.2, z1), ctr = [side * xc, GROUND, (z + zb) / 2];
+                if (c.depth(ctr) < 8 || !inFrame(c, ctr, 600)) continue;
+                poly(g, c.poly([[side * (xc - hw), GROUND + 0.02, z], [side * (xc - hw), GROUND + 0.02, zb], [side * (xc + hw), GROUND + 0.02, zb], [side * (xc + hw), GROUND + 0.02, z]]), lit(c, col, [0, 1, 0], ctr));
+            }
+        };
+        lane(42.3, 1.3, mix(T.concrete, T.road, 0.35));                                   // the pavement under the house fronts
+        for (let row = 0; row < 6; row++) lane(47 + row * 12.5 + (row > 2 ? 3 : 0) + 6.25, 1.25, mix(T.road, T.concrete, 0.3));
+        // paint on the road: where it must stop (トマレ, read as we drive down the river), a crossing
+        if (!far && side < 0) {
+            const paint = lit(c, mix(T.frame, T.road, 0.25), [0, 1, 0], [-38.5, GROUND, 60]), gp = (x, z) => c.pt([x, GROUND + 0.03, z]);
+            if (c.depth([-38.5, GROUND, 44]) > 8) {
+                poly(g, [gp(-40.7, 52.6), gp(-38.6, 52.6), gp(-38.6, 53.05), gp(-40.7, 53.05)], paint, 0.85);
+                const cell = (i) => { const zt = 51.6 - i * 2.3, o = gp(-40.45, zt), e = gp(-38.85, zt), d = gp(-40.45, zt - 2); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; };
+                P.letter(g, 'トマレ', cell, { col: paint, w: clamp(c.scaleAt([-39.6, GROUND, 49]) * 0.16, 1.2, 7), alpha: 0.85 });
+            }
+            if (c.depth([-38.5, GROUND, 99]) > 8) for (let k = 0; k < 6; k++) { const x = -40.6 + k * 0.84; poly(g, [gp(x, 99.2), gp(x + 0.45, 99.2), gp(x + 0.45, 102.2), gp(x, 102.2)], paint, 0.8); }
+        }
+        // the shadows
+        const sh = [], near = (p, m = 600) => c.depth(p) > 8 && inFrame(c, p, m) && c.scaleAt(p) > 2.6;
+        for (const b of TOWN) {
+            if ((b.z > RAIL.z) !== far || Math.sign(b.x) !== side || !near([b.x, GROUND, b.z])) continue;
+            if (b.tree) { const R = b.h * 0.36; sh.push(shadowOf(c, Array.from({ length: 8 }, (_, i) => [b.x + Math.cos(i * 0.785) * R, b.z + Math.sin(i * 0.785) * R]), b.h * 0.7)); continue; }
+            const hw = b.w / 2, hd = b.d / 2;
+            sh.push(shadowOf(c, [[b.x - hw, b.z - hd], [b.x + hw, b.z - hd], [b.x + hw, b.z + hd], [b.x - hw, b.z + hd]], b.hgt + (b.rise ?? 0) * 0.6));
+        }
+        for (const L of LINES) for (let z = L.z[0]; z <= L.z[1]; z += L.z[2]) if (Math.sign(L.x) === side && (z > RAIL.z) === far && near([L.x, GROUND, z])) sh.push(shadowOf(c, [[L.x - 0.14, z], [L.x + 0.14, z], [L.x, z + 0.2]], POLE));
+        if (!far) for (const [x, z, w, d, h] of [[-38.7, 52, 1.5, 3.5, 1.4], [-38.6, 77, 1.5, 3.5, 1.4], [-38.7, 104, 1.5, 3.5, 1.4], [-38.6, 128, 1.5, 3.5, 1.4], [-38.5, 31, 1.4, 3.3, 1.4], [-41.35, 64.6, 0.72, 2.2, 1.84], [-41.4, 118, 0.72, 1, 1.84], [-36.5, 98, 0.44, 1.5, 0.8]]) if (side < 0 && near([x, GROUND, z])) sh.push(shadowOf(c, [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]], h));
+        if (!far && side === Math.sign(CHIMNEY.x) && near([CHIMNEY.x, GROUND, CHIMNEY.z])) sh.push(shadowOf(c, [[CHIMNEY.x - 0.9, CHIMNEY.z], [CHIMNEY.x + 0.9, CHIMNEY.z], [CHIMNEY.x, CHIMNEY.z + 0.9]], CHIMNEY.h));
+        shade(g, sh, 0.85);
+        if (side < 0) for (let z = Math.max(z0, -170); z < Math.min(z1, 276); z += 24) {
+            const zb = Math.min(z + 24.2, z1), ctr = [-(FOOT + 1), GROUND, (z + zb) / 2];
+            if (c.depth(ctr) < 8 || !inFrame(c, ctr, 600)) continue;
+            shade(g, [boxed(c.poly([[-FOOT + 0.3, GROUND + 0.03, z], [-FOOT + 0.3, GROUND + 0.03, zb], [-(FOOT + 1.7), GROUND + 0.03, zb], [-(FOOT + 1.7), GROUND + 0.03, z]]))], 0.6);
+            shade(g, [boxed(c.poly([[-FOOT + 0.3, GROUND + 0.03, z], [-FOOT + 0.3, GROUND + 0.03, zb], [-(FOOT + 0.8), GROUND + 0.03, zb], [-(FOOT + 0.8), GROUND + 0.03, z]]))], 0.5);
+        }
     }
     function tree(g, c, b) {
         const p = [b.x, GROUND, b.z];
@@ -452,6 +860,51 @@ const Town = (() => {
             const r = P.rng('woods' + li);
             for (let i = 0; i < 70; i++) { const X = r() * W, az2 = Sky.dome(v, X, v.cy)[0], hy = v.f * Math.tan(hillEl(L, az2) * DEG); if (hy < 8) continue; P.dab(g, X, v.cy - hy * (0.15 + r() * 0.7), 14 + r() * 26, 4 + r() * 6, 0.2, tone(col, -0.04, 0.05), { alpha: 0.6, seed: i + li * 100 }); }
         });
+        // The town goes on to the foot of the hills: three rows of roofs and blocks, each smaller
+        // and paler than the one before it, with their windows; a line of pylons strides over it.
+        const tr = P.rng('fartown'), yb = v.cy + 2;
+        for (let li = 0; li < 3; li++) {
+            const air = [0.7, 0.56, 0.42][li], hmax = [12, 19, 29][li], wmin = [7, 10, 14][li];
+            for (let X = -20; X < W + 20;) {
+                const az = Sky.dome(v, X, v.cy)[0], k = smooth(22, 38, Math.abs(az + 2)), w = wmin * (1 + tr() * 1.6), kind = tr(), hh = hmax * (0.35 + tr() * 0.65) * k, hue = tr(), x0 = X;
+                X += w + tr() * 5;
+                if (k < 0.15 || hh < 2.5) continue;
+                const sky = Sky.at(az, 1), col = mix(mix(T.walls[Math.floor(hue * 7) % 7], T.violet, 0.4), sky, air), win = mix(mix(T.glass, T.violet, 0.3), sky, air * 0.8), on = mix(T.lit, sky, air * 0.35);
+                if (kind < 0.55) {   // a house: its wall under a roof seen from the side
+                    poly(g, [[x0, yb], [x0 + w, yb], [x0 + w, yb - hh * 0.55], [x0, yb - hh * 0.55]], col);
+                    poly(g, [[x0 - 1.5, yb - hh * 0.5], [x0 + w + 1.5, yb - hh * 0.5], [x0 + w * 0.8, yb - hh], [x0 + w * 0.2, yb - hh]], mix(mix(T.roofs[Math.floor(hue * 13) % 6], T.violet, 0.3), sky, air));
+                    if (hh > 5) for (let i = 0, n = Math.max(1, Math.round(w / 6)); i < n; i++) poly(g, [[x0 + (i + 0.25) * (w / n), yb - hh * 0.42], [x0 + (i + 0.75) * (w / n), yb - hh * 0.42], [x0 + (i + 0.75) * (w / n), yb - hh * 0.2], [x0 + (i + 0.25) * (w / n), yb - hh * 0.2]], tr() < 0.4 ? on : win);
+                } else {             // a block of flats: its floors of windows, the hut and the tank on its roof
+                    const top = yb - hh * 1.25, fl = Math.max(2, Math.round((hh * 1.25) / 4.2)), nx = Math.max(2, Math.round(w / 4.5));
+                    poly(g, [[x0, yb], [x0 + w, yb], [x0 + w, top], [x0, top]], col);
+                    poly(g, [[x0, yb], [x0 + w * 0.3, yb], [x0 + w * 0.3, top], [x0, top]], tone(col, -0.05, 0.05));
+                    poly(g, [[x0 + w * 0.55, top], [x0 + w * 0.8, top], [x0 + w * 0.8, top - 3 - li], [x0 + w * 0.55, top - 3 - li]], tone(col, -0.04, 0.04));
+                    for (let j = 0; j < fl; j++) for (let i = 0; i < nx; i++) { const lt = tr() < 0.35, wx = x0 + (i + 0.22) * (w / nx), wy = top + (j + 0.25) * ((yb - top) / fl); poly(g, [[wx, wy], [wx + (w / nx) * 0.56, wy], [wx + (w / nx) * 0.56, wy + ((yb - top) / fl) * 0.5], [wx, wy + ((yb - top) / fl) * 0.5]], lt ? on : win); }
+                }
+            }
+        }
+        const pyl = [[-86, 72], [-77, 52], [-70, 38], [-64.5, 28], [-60.4, 21], [-57.4, 16]].map(([az, h]) => [Sky.project(v, az, 0)[0], h, az]);
+        if (Math.abs(-72 - v.yaw) < 60) {
+            const arms = [[0.62, 0.21], [0.76, 0.25], [0.9, 0.17]];
+            g.lineCap = 'round';
+            pyl.forEach(([X, h, az], i) => {
+                const col = mix(T.ink, Sky.at(az, 1.5), 0.5 + 0.06 * i), w = clamp(h * 0.022, 0.7, 1.5);
+                for (const sg of [-1, 1]) rule(g, [X + sg * h * 0.13, yb], [X + sg * h * 0.03, yb - h], col, w, { taper: false });
+                for (let k = 0; k < 6; k++) { const a = k / 6, b2 = (k + 1) / 6, wa = lerp(0.13, 0.03, a) * h, wb = lerp(0.13, 0.03, b2) * h; rule(g, [X - wa, yb - h * a], [X + wb, yb - h * b2], col, w * 0.7, { taper: false }); rule(g, [X + wa, yb - h * a], [X - wb, yb - h * b2], col, w * 0.7, { taper: false }); }
+                for (const [ay, aw] of arms) { rule(g, [X - h * aw, yb - h * ay], [X + h * aw, yb - h * ay], col, w * 1.2, { taper: false }); for (const sg of [-1, 1]) rule(g, [X + sg * h * aw, yb - h * ay], [X + sg * h * 0.04, yb - h * (ay + 0.07)], col, w * 0.7, { taper: false }); }
+                const nx = pyl[i + 1];
+                if (!nx) return;
+                g.strokeStyle = css(col, 0.75);
+                g.lineWidth = w * 0.8;
+                for (const [ay, aw] of arms) for (const sg of [-1, 1]) {
+                    const a = [X + sg * h * aw, yb - h * ay + h * 0.03], b2 = [nx[0] + sg * nx[1] * aw, yb - nx[1] * ay + nx[1] * 0.03], sag = Math.abs(b2[0] - a[0]) * 0.07;
+                    g.beginPath();
+                    g.moveTo(a[0], a[1]);
+                    g.quadraticCurveTo((a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2 + sag * 2, b2[0], b2[1]);
+                    g.stroke();
+                }
+            });
+        }
         // the mast on the nearer hill
         const mz = -64, mx = Sky.project(v, mz, 0)[0], my = v.cy - v.f * Math.tan(hillEl(HILLS[1], mz) * DEG);
         if (Math.abs(mz - v.yaw) < 80 && mx > 0 && mx < W) {
@@ -470,12 +923,39 @@ const Town = (() => {
             grade(g, pts, [0, v.cy - 26], [0, v.cy + 2], [col, mix(col, Sky.at(a1, 0.3), 0.5)], { seed, wob: 0.3, streak: 0.4, dir: 0 });
             if (seed === 'cape') { const lx = lerp(x0, x1, 0.93), ly = pts[38][1]; rule(g, [lx, ly + 2], [lx, ly - 15], mix(T.frame, col, 0.3), 2.6, { taper: false }); c.light = overBank(c, lx) ? null : [lx, ly - 16]; }
         }
+        // out at sea: the port's quay across the bay with its cranes, a freighter going out, a sail
+        if (Math.abs(v.yaw) < 40) {
+            const sea = (az) => mix(T.ink, Sky.at(az, 0.6), 0.6), X = (az) => Sky.project(v, az, 0)[0], y = v.cy + 0.5;
+            const qc = sea(-1.6);
+            poly(g, [[X(-2.7), y + 1], [X(-0.55), y + 1], [X(-0.55), y - 2.6], [X(-2.7), y - 2.6]], mix(qc, Sky.at(-1.6, 0.6), 0.25));
+            for (const az of [-2.2, -1.55, -0.95]) {
+                const x = X(az);
+                for (const dx of [-4.5, 4.5]) rule(g, [x + dx, y - 2], [x + dx, y - 15], qc, 1.3, { taper: false });
+                rule(g, [x - 6.5, y - 15], [x + 6.5, y - 15], qc, 1.6, { taper: false });
+                rule(g, [x - 4.5, y - 9], [x + 4.5, y - 9], qc, 1, { taper: false });
+                rule(g, [x - 5.5, y - 15], [x + 13, y - 24], qc, 1.4, { taper: false });
+                rule(g, [x, y - 15], [x, y - 21], qc, 1.2, { taper: false });
+                rule(g, [x, y - 21], [x + 13, y - 24], qc, 0.8, { taper: false });
+                rule(g, [x + 12, y - 23.5], [x + 12, y - 12], qc, 0.7, { taper: false });
+            }
+            const sx = X(1.35), sc = sea(1.35);
+            poly(g, [[sx - 24, y - 4.6], [sx + 22, y - 4.6], [sx + 26, y - 6.2], [sx + 23, y + 0.6], [sx - 22, y + 0.6]], sc);
+            poly(g, [[sx - 22, y - 4.6], [sx - 12, y - 4.6], [sx - 12, y - 12], [sx - 22, y - 12]], mix(sc, T.frame, 0.25));
+            poly(g, [[sx - 18.5, y - 12], [sx - 15, y - 12], [sx - 15, y - 16.5], [sx - 18.5, y - 16.5]], mix(sc, T.sign[0], 0.4));
+            for (const dx of [-4, 9]) { rule(g, [sx + dx, y - 4.6], [sx + dx, y - 13], sc, 1, { taper: false }); rule(g, [sx + dx, y - 12], [sx + dx + 7, y - 8], sc, 0.8, { taper: false }); }
+            rule(g, [sx - 24, y - 2], [sx + 24, y - 2], mix(sc, T.sign[0], 0.35), 1, { taper: false, alpha: 0.8 });
+            const bx = X(4.6), bc = sea(4.6);
+            poly(g, [[bx - 5, y - 1.6], [bx + 5, y - 1.6], [bx + 4, y + 0.6], [bx - 4, y + 0.6]], bc);
+            poly(g, [[bx - 0.5, y - 2], [bx - 0.5, y - 11], [bx + 4.5, y - 2.4]], mix(T.frame, Sky.at(4.6, 1), 0.35));
+        }
     }
     // the water's paint at a point of the frame: the sky above it, turned over and deepened
     function waterAt(c, X, Y) {
         const v = c.view, [az, el] = Sky.dome(v, X, 2 * v.cy - Y), e = Math.max(0.2, el);
         return mix(Sky.at(az, e * 1.2 + 0.6), T.water, 0.16 + 0.46 * clamp(e / 24));
     }
+    // where on the frame the water's glitter gathers: under the sun's glow, or the frame's edge nearest it
+    const sunX = (v) => Sky.project(v, clamp(Sky.SUN, v.yaw - 21, v.yaw + 21), 0)[0];
     function water(g, c) {
         const v = c.view, q = 6, y0 = v.cy - 2, w = Math.ceil((W + 80) / q), h = Math.ceil((H + 40 - y0) / q);
         if (h < 2) return;
@@ -487,17 +967,62 @@ const Town = (() => {
         tg.putImageData(im, 0, 0);
         g.imageSmoothingEnabled = true;
         g.drawImage(t, -40, y0, w * q, h * q);
-        // ripples: level strokes that lengthen towards us, lighter and darker than the water under them
-        const r = P.rng('water/' + v.name);
-        for (let i = 0; i < 980; i++) {
-            const u = r() ** 1.7, Y = v.cy + 3 + u * (H - v.cy), X = r() * (W + 200) - 100, l = (8 + u * 150) * (0.4 + r()), wd = 0.9 + u * 5 * r(), col = waterAt(c, X, Y), k = r();
-            P.stroke(g, [[X - l / 2, Y], [X, Y + (r() - 0.5) * wd], [X + l / 2, Y]], wd, k < 0.5 ? tone(col, -0.05, 0.08) : k < 0.86 ? tone(col, 0.045) : mix(col, T.glint, 0.6), { t0: 0.05, t1: 0.05, alpha: 0.55 + r() * 0.35, seed: i });
+        const r = P.rng('water/' + v.name), span = H - v.cy;
+        // a breath of wind far out: long bands where the surface is ruffled and holds less sky
+        for (let i = 0; i < 11; i++) { const u = 0.02 + r() * 0.42, Y = v.cy + 3 + u * span, X = r() * W, l = 260 + r() * 620, col = waterAt(c, X, Y); P.stroke(g, [[X - l / 2, Y], [X, Y + 1], [X + l / 2, Y]], 2 + u * 16, tone(col, -0.04, 0.07), { t0: 0.3, t1: 0.3, alpha: 0.5, seed: i + 40 }); }
+        // the clouds in it, upside down and broken by the ripples into smears that lie level
+        for (const cl of Sky.CLOUDS) {
+            const q = cl.kind === 'cirrus' ? null : Sky.place(v, cl, 8);
+            if (!q) continue;
+            const base = 2 * v.cy - q.y, bar = cl.kind === 'bar';
+            if (base > H + 20) continue;
+            const tn = Sky.tones(cl.az, cl.el), n = Math.round(clamp((q.w * Math.min(q.h, H + 20 - base)) / (bar ? 420 : 900), 8, 220)), sd = P.seedOf(cl.seed);
+            for (let i = 0; i < n; i++) {
+                const u = r() ** (bar ? 1 : 0.85), hw = bar ? q.w / 2 : (q.w / 2) * Math.sqrt(Math.max(0, 1 - u ** 1.7)) * (0.8 + 0.2 * P.n1(sd, u * 5)), Y = base + u * q.h, X = q.x + (r() * 2 - 1) * hw, k = r(), a = 0.34 + r() * 0.3;
+                if (Y > H + 10 || Y < v.cy + 4) continue;
+                const d = (Y - v.cy) / span, l = (26 + d * 240) * (0.5 + r()), wd = 1.4 + d * 10 * (0.4 + r());
+                const cc = bar ? tn.lit : u < 0.22 ? tn.sh : u < 0.45 ? (k < 0.5 ? tn.mid : tn.sh) : k < 0.6 ? tn.lit : tn.hi;
+                P.stroke(g, [[X - l / 2, Y], [X, Y + (r() - 0.5) * wd * 0.5], [X + l / 2, Y]], wd, mix(waterAt(c, X, Y), cc, 0.55), { t0: 0.25, t1: 0.25, alpha: a, seed: i + sd % 977 });
+            }
         }
-        // the last light lying on it towards where the sun went
-        const sx = Sky.project(v, clamp(Sky.SUN, v.yaw - 50, v.yaw + 50), 0)[0];
-        for (let i = 0; i < 260; i++) {
-            const u = r() ** 2.2, Y = v.cy + 2 + u * (H - v.cy) * 0.9, X = sx + (r() - 0.5) * (260 + u * 900) - u * 240, l = (4 + u * 46) * (0.5 + r());
-            P.stroke(g, [[X - l / 2, Y], [X + l / 2, Y]], 0.9 + u * 3.2 * r(), T.glint, { t0: 0.1, t1: 0.1, alpha: 0.5 + r() * 0.45, seed: i + 700 });
+        // ripples: level strokes that lengthen and fatten towards us, lighter and darker than the water under them
+        for (let i = 0; i < 1500; i++) {
+            const u = r() ** 1.9, Y = v.cy + 3 + u * span, X = r() * (W + 200) - 100, l = (6 + u * 170) * (0.4 + r()), wd = 0.8 + u * 6 * r(), col = waterAt(c, X, Y), k = r();
+            P.stroke(g, [[X - l / 2, Y], [X, Y + (r() - 0.5) * wd], [X + l / 2, Y]], wd, k < 0.5 ? tone(col, -0.05, 0.08) : k < 0.86 ? tone(col, 0.045) : mix(col, T.glint, 0.6), { t0: 0.05, t1: 0.05, alpha: 0.5 + r() * 0.35, seed: i });
+        }
+        // far out they are a fine grain of short strokes
+        for (let i = 0; i < 700; i++) {
+            const u = r() ** 3 * 0.4, Y = v.cy + 3 + u * span, X = r() * (W + 100) - 50, l = (5 + u * 110) * (0.5 + r()), col = waterAt(c, X, Y), k = r();
+            P.stroke(g, [[X - l / 2, Y], [X + l / 2, Y]], 0.8 + u * 5, k < 0.55 ? tone(col, -0.06, 0.09) : mix(col, Sky.at(v.yaw + 15, 3), 0.7), { t0: 0.1, t1: 0.1, alpha: 0.5 + r() * 0.3, seed: i + 3000 });
+        }
+        // near us each ripple has a dark trough under a light crest
+        for (let i = 0; i < 150; i++) {
+            const u = 0.3 + r() * 0.7, Y = v.cy + 3 + u * span, X = r() * (W + 200) - 100, l = (60 + u * 200) * (0.5 + r()), wd = 2 + u * 5, col = waterAt(c, X, Y);
+            P.stroke(g, [[X - l / 2, Y + wd], [X, Y + wd * 1.4], [X + l / 2, Y + wd]], wd * 1.3, tone(col, -0.085, 0.11), { t0: 0.2, t1: 0.2, alpha: 0.55, seed: i + 2000 });
+            P.stroke(g, [[X - l * 0.4, Y], [X, Y - wd * 0.3], [X + l * 0.4, Y]], wd * 0.7, mix(col, Sky.at(v.yaw + 20, 4), 0.7), { t0: 0.2, t1: 0.2, alpha: 0.65, seed: i + 2100 });
+            if (i % 3 === 0) P.stroke(g, [[X - l * 0.2, Y - wd * 0.25], [X + l * 0.12, Y - wd * 0.3]], Math.max(1, wd * 0.22), T.glint, { t0: 0.2, t1: 0.2, alpha: 0.55, seed: i + 2200 });
+        }
+        // what the tide carries: lines of foam and bits of weed that string out along the current
+        for (let i = 0; i < 9; i++) {
+            const u = 0.25 + r() * 0.7, Y0 = v.cy + 3 + u * span, X0 = r() * W, n = 6 + Math.floor(r() * 9), sp = 14 + u * 60;
+            for (let k = 0; k < n; k++) { const X = X0 + k * sp * (0.6 + r() * 0.8), Y = Y0 + (r() - 0.5) * (3 + u * 14), sz = (1.5 + u * 5) * (0.5 + r()); P.dab(g, X, Y, sz * 2.4, sz * 0.7, 0, k % 5 === 4 ? mix(T.leafDark, waterAt(c, X, Y), 0.4) : mix(T.frame, waterAt(c, X, Y), 0.25), { alpha: 0.8, seed: i * 20 + k }); }
+        }
+        // the last light lying on it towards where the sun went: a path of glitter that widens towards us
+        const sx = sunX(v);
+        for (let i = 0; i < 520; i++) {
+            const u = r() ** 1.8, Y = v.cy + 2 + u * span * 0.95, X = sx + (r() + r() - 1) * (70 + u * 520) - u * 200, l = (4 + u * 52) * (0.5 + r());
+            P.stroke(g, [[X - l / 2, Y], [X + l / 2, Y]], 0.9 + u * 3.6 * r(), i % 4 ? T.glint : mix(T.glint, T.warm, 0.5), { t0: 0.1, t1: 0.1, alpha: 0.45 + r() * 0.5, seed: i + 700 });
+        }
+        // the banks in the water: the blocks and the grass, darker, lying along each shore and broken at their edge
+        for (const side of [-1, 1]) {
+            const rb = P.rng('bankrefl' + side + c.view.name), tint = airy(c, mix(mix(T.concrete, T.grass, 0.45), T.violet, 0.3), [side * RIVER, 0, 120]);
+            for (let z = -300; z < SHORE; z += 12) {
+                const m = [side * (RIVER - 3), 0, z + 6];
+                if (c.depth(m) < 6 || !inFrame(c, m, 300)) continue;
+                const wd = 6.5, pts = c.poly([[side * RIVER, 0, z], [side * RIVER, 0, z + 12.2], [side * (RIVER - wd), 0, z + 12.2], [side * (RIVER - wd), 0, z]]), q = c.pt(m), sc = c.scaleAt(m), wc = waterAt(c, q[0], Math.max(q[1], c.view.cy + 4));
+                poly(g, pts, mix(wc, tint, 0.34), 0.75);
+                for (let k = 0; k < 7; k++) { const e = c.pt([side * (RIVER - wd * (0.75 + rb() * 0.5)), 0, z + rb() * 12]), l = sc * (1 + rb() * 2.5); P.stroke(g, [[e[0] - l, e[1]], [e[0] + l, e[1] + 0.5]], Math.max(1, sc * (0.08 + rb() * 0.14)), k % 2 ? wc : mix(wc, tint, 0.4), { t0: 0.15, t1: 0.15, alpha: 0.8, seed: k + z }); }
+            }
         }
         rule(g, [-40, v.cy + 1], [W + 40, v.cy + 1], mix(Sky.at(v.yaw, 0), T.glint, 0.5), 1.6, { alpha: 0.7, taper: false });
     }
@@ -508,6 +1033,7 @@ const Town = (() => {
         const hz = Sky.at(v.yaw + side * 20, 0.6);
         grade(g, pts, [0, v.cy], [0, Math.min(H, v.cy + 620)], [mix(T.road, hz, 0.78), mix(T.road, hz, 0.55), mix(T.road, hz, 0.3), mix(T.road, T.violet, 0.2), T.road], { seed: 'land' + side + v.name, wob: 0, dir: 0, streak: 0.6 });
     }
+    const BOATS = [[84, -1, 0], [91.5, -1, 1], [99, -1, 2], [66, 1, 2], [112, 1, 0], [119.5, 1, 1]];   // moored under the banks: [z, side, hue]
     // The bank on one side between z0 and z1: revetment, grass, the path on the crest, the slope
     // down to the road. Painted in lengths, each its own patch of paint.
     function levee(g, c, side, z0, z1, riverOnly = false) {
@@ -540,18 +1066,79 @@ const Town = (() => {
                     if (s > 9) for (let k = 0; k < 6; k++) rule(g, q((k + 0.5 * (k % 2)) / 6, 0), q((k + 0.5 * (k % 2)) / 6, 1), tone(col, -0.07, 0.06), clamp(s * 0.04, 0.7, 1.6), { alpha: 0.45 });
                     poly(g, [q(0, 0), q(1, 0), q(1, 0.16), q(0, 0.13)], mix(col, T.leafDark, 0.45), 0.8);
                     rule(g, q(0, 1), q(1, 1), tone(col, 0.07), clamp(s * 0.08, 1, 3));
+                    // the mark the high water leaves, what the rain washes down the blocks
+                    const dk = tone(col, -0.08, 0.07), zi = Math.round(z / step), ink = airy(c, T.ink, ctr), lw = clamp(s * 0.05, 0.8, 2);
+                    const slope = Math.hypot(REV.x - RIVER, REV.y), round = (u, vv, rad, n2 = 12) => Array.from({ length: n2 }, (_, i) => q(u + (Math.cos((i / n2) * 6.283) * rad) / (zb - za), vv + (Math.sin((i / n2) * 6.283) * rad) / slope));   // a round lying on the slope
+                    poly(g, [q(0, 0.13), q(1, 0.16), q(1, 0.27 + r() * 0.07), q(0.5, 0.25 + r() * 0.07), q(0, 0.3)], dk, 0.4);
+                    for (let k = 0; k < 6; k++) { const u = r() * 0.95, w = 0.012 + r() * 0.03, v0 = 0.3 + r() * 0.45; poly(g, [q(u, 1), q(u + w, 1), q(u + w * 0.7, v0), q(u + w * 0.2, v0)], dk, 0.28); }
+                    if (((zi % 3) + 3) % 3 === 1 && s > 6) {   // a drain's mouth, and the long green stain under it
+                        const u = 0.3 + r() * 0.4;
+                        poly(g, [q(u - 0.018, 0.5), q(u + 0.018, 0.5), q(u + 0.04, 0.02), q(u - 0.04, 0.02)], mix(col, T.leafDark, 0.42), 0.6);
+                        poly(g, round(u, 0.52, 0.5), tone(col, 0.07));
+                        poly(g, round(u, 0.51, 0.36), mix(ink, col, 0.2));
+                    }
+                    if (s > 7) for (let k = 0; k < 2; k++) {   // rings to moor to
+                        const u = (k + 0.3 + r() * 0.4) / 2;
+                        poly(g, round(u, 0.42, 0.13, 6), dk);
+                        strokeOf(g, round(u, 0.36, 0.17, 10), ink, lw * 0.8, true);
+                    }
+                    if (((zi % 4) + 4) % 4 === 3 && s > 6) {   // an iron ladder down to the water
+                        const u = 0.12 + r() * 0.2, du = 0.5 / step;
+                        for (const uu of [u, u + du]) rule(g, q(uu, 0.02), q(uu, 1.02), ink, lw, { taper: false });
+                        for (let k = 1; k < 13; k++) rule(g, q(u, k / 13), q(u + du, k / 13), ink, lw * 0.8, { taper: false });
+                    }
+                    for (const [bz, sd] of BOATS) if (sd === side && bz >= za - 2 && bz < zb + 2 && s > 5) for (const dz of [-1.3, 1.5]) {   // old tyres where the boats lie against it
+                        const u = (bz + dz - za) / (zb - za);
+                        rule(g, q(u, 0.5), q(u, 0.2), ink, lw * 0.7, { alpha: 0.8 });
+                        strokeOf(g, round(u, 0.15, 0.32), mix(ink, T.violet, 0.15), Math.max(1.3, s * 0.11), true);
+                    }
+                    // reeds standing in the water at its foot, and their dark in it
+                    if (s > 4) for (let k = 0, nk = 1 + Math.floor(r() * 3); k < nk; k++) {
+                        const u0 = r() * 0.9, wd = 0.04 + r() * 0.1, gd = airy(c, mix(T.grassDark, T.leafDark, 0.5), ctr), gl = airy(c, T.grass, ctr), gt = airy(c, mix(T.grassLit, T.warm, 0.3), ctr);
+                        const a = q(u0, 0), b2 = q(u0 + wd, 0);
+                        const wy = Math.max(a[1], b2[1]) + Math.max(1.5, s * 0.07), wl = Math.abs(b2[0] - a[0]) * 0.5 + s * 0.5;
+                        if (!st.dry) P.stroke(g, [[mid(a, b2)[0] - wl, wy], [mid(a, b2)[0] + wl, wy + 1]], Math.max(1.2, s * 0.1), tone(waterAt(c, a[0], Math.max(a[1], c.view.cy + 4)), -0.07, 0.08), { t0: 0.3, t1: 0.3, alpha: 0.45, seed: k });
+                        for (let j = 0, nj = Math.round(clamp(wd * step * 15, 9, 40)); j < nj; j++) {
+                            const f = q(u0 + r() * wd, r() * 0.03), h = s * (0.6 + r() * 1.2), lean = (r() - 0.5) * h * 0.55, kk = r(), bend = kk < 0.3 ? (r() - 0.5) * h * 0.9 : 0;
+                            P.stroke(g, [[f[0], f[1]], [f[0] + lean * 0.4, f[1] - h * 0.6], [f[0] + lean + bend, f[1] - h * (bend ? 0.8 : 1)]], clamp(s * (bend ? 0.05 : 0.065), 0.9, 2.6), kk < 0.4 ? gd : kk < 0.8 ? gl : gt, { t0: 1, t1: 0.15, alpha: 0.95, seed: k * 40 + j });
+                            if (s > 8 && kk > 0.78) P.dab(g, f[0] + lean, f[1] - h, s * 0.09, s * 0.3, lean / h, airy(c, mix(T.wood[0], T.warm, 0.2), ctr), { seed: j });
+                        }
+                    }
                 } else if (st.kind === 'grass') {   // patches of longer and shorter grass, blades where we stand near, a few flowers
                     const A = bb.w * bb.h, dk = airy(c, T.grassDark, ctr), lt2 = airy(c, T.grassLit, ctr);
                     for (let k = 0, n2 = Math.round(clamp(A / 2600, 4, 40)); k < n2; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * (1.3 + r() * 2.2), s * (0.07 + r() * 0.1), -0.08 + r() * 0.1, r() < 0.5 ? dk : tone(col, 0.05), { alpha: 0.24, seed: k + z }); }
                     if (s > 9) for (let k = 0, n2 = Math.round(clamp(A / 420, 10, 300)); k < n2; k++) { const p = q(r(), r()), l = Math.min(13, s * (0.1 + r() * 0.2)), k2 = r(); P.stroke(g, [[p[0], p[1]], [p[0] + (r() - 0.5) * l * 1.3, p[1] - l]], clamp(s * 0.05, 1, 2.2), k2 < 0.4 ? dk : k2 < 0.8 ? tone(col, 0.06) : lt2, { t0: 0.9, t1: 0.1, alpha: 0.7, seed: k }); }
                     if (s > 14) for (let k = 0; k < 12; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * 0.13, s * 0.11, 0, T.cloth[k % 4], { seed: k }); }
+                    if (s > 6) {
+                        const zi = Math.round(z / step);
+                        if (((zi % 5) + 5) % 5 === (st.land ? 1 : 3)) {   // where people cut down the bank the grass is worn to the earth
+                            const u0 = 0.15 + r() * 0.2, u1 = u0 + 0.45, w = 0.06, ec = lit(c, mix(T.earth, st.col, 0.3), n, ctr);
+                            poly(g, [q(u0, 0), q(u0 + w, 0), q(lerp(u0, u1, 0.5) + w, 0.5), q(u1 + w, 1), q(u1, 1), q(lerp(u0, u1, 0.5) - w * 0.2, 0.5)], ec, 0.8);
+                            for (let k = 0; k < 8; k++) { const v = r(), m = q(lerp(u0, u1, v) + (r() < 0.5 ? -0.01 : w + 0.01), v); P.dab(g, m[0], m[1], s * 0.5, s * 0.08, 0, col, { alpha: 0.8, seed: k + 70 }); }
+                        }
+                        for (let k = 0, nk = 2 + Math.floor(r() * 3); k < nk; k++) {   // clumps of taller weeds, some gone to seed
+                            const m = q(r(), 0.1 + r() * 0.8), gd = airy(c, T.grassDark, ctr), gt = airy(c, mix(T.grassLit, T.warm, 0.25), ctr);
+                            P.dab(g, m[0], m[1], s * 0.9, s * 0.2, 0, gd, { alpha: 0.5, seed: k + 90 });
+                            for (let j = 0; j < 9; j++) { const bx = m[0] + (r() - 0.5) * s * 0.8, h = Math.min(26, s * (0.3 + r() * 0.45)), ln = (r() - 0.5) * h * 0.7; P.stroke(g, [[bx, m[1]], [bx + ln * 0.4, m[1] - h * 0.6], [bx + ln, m[1] - h]], clamp(s * 0.05, 0.9, 2.2), j % 3 ? gd : gt, { t0: 1, t1: 0.15, alpha: 0.9, seed: k * 20 + j }); if (s > 9 && j % 4 === 0) P.dab(g, bx + ln, m[1] - h, s * 0.1, s * 0.1, 0, j % 8 ? T.cloth[3] : T.frame, { seed: j }); }
+                        }
+                    }
                 } else if (st.kind === 'path') {   // two worn tracks and the grass creeping in
                     for (const vv of [0.3, 0.7]) rule(g, q(0, vv), q(1, vv), tone(col, 0.05), clamp(s * 0.35, 1, 14), { alpha: 0.5 });
                     for (let k = 0; k < 14; k++) { const p = q(r(), r() < 0.5 ? r() * 0.1 : 1 - r() * 0.1), gc = airy(c, r() < 0.5 ? T.grass : T.grassDark, ctr); P.dab(g, p[0], p[1], s * (0.3 + r() * 0.5), s * (0.05 + r() * 0.05), 0, gc, { alpha: 0.75, seed: k }); if (s > 9) for (let j = 0; j < 3; j++) { const l = Math.min(11, s * (0.1 + r() * 0.14)), bx = p[0] + (r() - 0.5) * s * 0.4; P.stroke(g, [[bx, p[1]], [bx + (r() - 0.5) * l, p[1] - l]], clamp(s * 0.05, 1, 2), gc, { t0: 0.9, t1: 0.1, alpha: 0.8, seed: k * 3 + j }); } }
+                    if (s > 11) for (let k = 0; k < 40; k++) { const m = q(r(), 0.08 + r() * 0.84); P.dab(g, m[0], m[1], s * 0.06, s * 0.04, 0, r() < 0.5 ? tone(col, 0.09) : tone(col, -0.1, 0.06), { alpha: 0.7, seed: k + 30 }); }
+                    if (side < 0 && s > 4) {   // the low sun lays the rail across the path
+                        const y = CREST.y + 0.03, xr = side * (CREST.x0 + 0.25), dx = SHD[0] * SHK, dz = SHD[1] * SHK, sh = [];
+                        for (const [h, w] of [[1, 0.09], [0.55, 0.07]]) sh.push(boxed(c.poly([[xr + dx * h, y, za + dz * h], [xr + dx * h, y, zb + dz * h], [xr + dx * h - w, y, zb + dz * h], [xr + dx * h - w, y, za + dz * h]])));
+                        for (let zz = z; zz < z + step; zz += 2) sh.push(boxed(c.poly([[xr, y, zz], [xr + dx, y, zz + dz], [xr + dx - 0.1, y, zz + dz], [xr - 0.1, y, zz]])));
+                        shade(g, sh, 0.75);
+                    }
                 } else if (s > 6) {   // the road: its white edge line, mended patches, a manhole
                     rule(g, q(0, 0.1), q(1, 0.1), mix(T.frame, col, 0.4), clamp(s * 0.1, 0.8, 3), { alpha: 0.8, dry: 0.3 });
                     for (let k = 0; k < 2; k++) { const u = r() * 0.7, vv = 0.2 + r() * 0.5; poly(g, [q(u, vv), q(u + 0.1 + r() * 0.2, vv), q(u + 0.1 + r() * 0.2, vv + 0.25), q(u, vv + 0.25)], tone(col, k ? -0.04 : 0.035), 0.6); }
                     if (s > 9) { const m = q(0.3 + r() * 0.4, 0.55); P.dab(g, m[0], m[1], s * 0.7, s * 0.34, 0, tone(col, -0.07, 0.05)); P.dab(g, m[0], m[1], s * 0.5, s * 0.22, 0, tone(col, -0.02)); }
+                    rule(g, q(0, 0.97), q(1, 0.97), tone(col, 0.07), clamp(s * 0.08, 0.8, 2.6), { alpha: 0.8 });
+                    if (s > 8) for (const u of [0.2, 0.7]) poly(g, [q(u, 0.9), q(u + 0.05, 0.9), q(u + 0.05, 0.96), q(u, 0.96)], tone(col, -0.14, 0.08), 0.8);
+                    if (s > 9) for (let k = 0; k < 3; k++) { const u = r(), v = 0.15 + r() * 0.7; rule(g, q(u, v), q(u + 0.08 + r() * 0.2, v + (r() - 0.5) * 0.2), tone(col, -0.1, 0.06), clamp(s * 0.03, 0.7, 1.4), { alpha: 0.5, wob: 0.6 }); }
                 }
             }
             // the rail along the crest on the river's side, and a flight of steps every so often
@@ -567,6 +1154,9 @@ const Town = (() => {
                     const qs = (u, vv) => c.pt([side * lerp(RIVER, CREST.x0, vv), lerp(0, CREST.y, vv), z + 3 + u * 2.4]);
                     poly(g, [qs(0, 0), qs(1, 0), qs(1, 1), qs(0, 1)], tone(st2, 0.03));
                     for (let k = 1; k < 16; k++) rule(g, qs(0, k / 16), qs(1, k / 16), tone(st2, -0.1, 0.08), clamp(s * 0.05, 0.7, 1.8), { alpha: 0.7 });
+                    const rz = z + 3 + (c.eye[2] < z ? 2.4 : 0);
+                    line(g, c, [side * RIVER, 0.9, rz], [side * CREST.x0, CREST.y + 0.9, rz], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
+                    for (const vv of [0, 0.33, 0.66, 1]) line(g, c, [side * lerp(RIVER, CREST.x0, vv), lerp(0, CREST.y, vv), rz], [side * lerp(RIVER, CREST.x0, vv), lerp(0, CREST.y, vv) + 0.9, rz], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
                 }
                 if (!riverOnly && ((Math.round(z / step) % 5) + 5) % 5 === 4 && s > 3) {   // and down the grass to the road, with a handrail
                     const st2 = lit(c, T.concrete, [side * 0.72, 0.7, 0], pr), ql = (u, vv) => c.pt([side * lerp(CREST.x1, FOOT, vv), lerp(CREST.y, GROUND, vv), z + 5 + u * 1.8]);
@@ -588,11 +1178,18 @@ const Town = (() => {
             const x = -R.end + i * R.panel, pier = i === 0 || i === n || i === n / 2;
             line(g, c, [x, R.y - 0.6, zp], [x, R.top, zp], col, w(pier ? 0.46 : 0.3), { taper: false });
             if (i < n) { const up = (i + (i >= n / 2 ? 1 : 0)) % 2 === 0; line(g, c, [x, up ? R.y - 0.6 : R.top, zp], [x + R.panel, up ? R.top : R.y - 0.6, zp], col, w(0.26), { taper: false }); }
-            if (s > 7) for (const y of [R.y - 0.6, R.top]) { const q = c.pt([x, y, zp]); P.dab(g, q[0], q[1], w(1.1), w(0.9), 0, col); }
+            if (s > 7 && (k < 1 || s < 8.5)) for (const y of [R.y - 0.6, R.top]) { const q = c.pt([x, y, zp]); P.dab(g, q[0], q[1], w(1.1), w(0.9), 0, col); }
+            else if (s > 7) for (const [y, d] of [[R.y - 0.6, 1], [R.top, -1]]) {   // the gusset where the members meet, and its rivets
+                const pl = [[-1.05, -0.3], [1.05, -0.3], [1.05, 0.4], [0.5, 1.1], [-0.5, 1.1], [-1.05, 0.4]].map(([dx, dy]) => c.pt([x + dx, y + dy * d, zp]));
+                poly(g, pl, mix(col, T.warm, 0.14));
+                strokeOf(g, pl, tone(col, -0.1, 0.08), Math.max(0.8, s * 0.04), true);
+                if (s > 10) for (const [dx, dy] of [[-0.75, 0.05], [-0.25, 0.05], [0.25, 0.05], [0.75, 0.05], [-0.3, 0.6], [0.3, 0.6]]) { const q = c.pt([x + dx, y + dy * d, zp]); P.dab(g, q[0], q[1], Math.max(1.3, s * 0.11), Math.max(1.3, s * 0.11), 0, tone(col, -0.14, 0.1)); }
+            }
         }
         for (const [y, m] of [[R.top, 0.5], [R.y - 0.6, 0.62]]) {
             line(g, c, [-R.end, y, zp], [R.end, y, zp], col, w(m), { taper: false });
             line(g, c, [-R.end, y + m * 0.3, zp], [R.end, y + m * 0.3, zp], lt, w(m * 0.3), { taper: false, alpha: 0.8 });
+            if (k === 1 && s > 11) for (let x = -R.end + 0.4; x < R.end; x += 0.7) { const q = c.pt([x, y - m * 0.18, zp]); P.dab(g, q[0], q[1], 1.5, 1.5, 0, tone(col, -0.13, 0.1), { alpha: 0.8 }); }   // rivets along the chords
         }
     }
     // What of the railway lies behind the train (part 'back') and in front of it ('fore').
@@ -615,6 +1212,11 @@ const Town = (() => {
                 area(g, rect(q, 0, 1, 0, 1), col, { seed: 'pier' + px, wob: 0.4 });
                 poly(g, rect(q, 0, 0.28, 0, 1), tone(col, -0.08, 0.07));
                 poly(g, rect(q, -0.12, 1.12, 0.9, 1), tone(col, 0.04));
+                if (s > 6) for (let y = 1.5; y < R.deck - (px ? 2.5 : 0) - 1; y += 1.5) rule(g, q(0, y / (R.deck - (px ? 2.5 : 0))), q(1, y / (R.deck - (px ? 2.5 : 0))), tone(col, -0.09, 0.06), Math.max(0.8, s * 0.05), { alpha: 0.4 });
+                if (!px && s > 6) {   // the gauge that reads the water's height
+                    poly(g, rect(q, 0.56, 0.8, 0.06, 0.4), airy(c, T.frame, p));
+                    for (let k2 = 0; k2 < 9; k2++) rule(g, q(0.56, 0.08 + k2 * 0.036), q(k2 % 2 ? 0.66 : 0.72, 0.08 + k2 * 0.036), airy(c, k2 % 4 ? T.ink : T.sign[0], p), Math.max(0.8, s * 0.05), { taper: false });
+                }
                 if (!px) { poly(g, rect(q, -0.2, 1.2, 0, 0.1), tone(col, -0.14, 0.1)); for (let k = 0; k < 5; k++) rule(g, q(0.2 + k * 0.15, 0.9), q(0.2 + k * 0.15, 0.3 + 0.1 * (k % 3)), tone(col, -0.1, 0.05), Math.max(1, s * 0.12), { alpha: 0.35 }); }
             }
             truss(g, c, far, 0.35);
@@ -642,11 +1244,56 @@ const Town = (() => {
         const pts = c.poly([[-R.end, R.deck + 0.2, near], [R.end, R.deck + 0.2, near], [R.end, R.y - 0.3, near], [-R.end, R.y - 0.3, near]]);
         poly(g, pts, tone(fl, -0.05));
         truss(g, c, near, 1);
+        const ink = airy(c, T.ink, [0, R.top, near]), stl = steel(c, [0, R.y, near], 0.4), lw = Math.max(0.8, s * 0.07);
+        // the walkway's rail along the bridge, the bridge's name on its girder
+        if (s > 6) {
+            line(g, c, [-R.end, R.y + 0.55, near - 0.1], [R.end, R.y + 0.55, near - 0.1], stl, lw, { taper: false });
+            for (let x = -R.end; x <= R.end + 0.01; x += R.panel / 2) line(g, c, [x, R.y - 0.3, near - 0.1], [x, R.y + 0.55, near - 0.1], stl, lw * 0.9, { taper: false });
+            const q = map(c, [-2.5, R.deck + 0.22, near - 0.05], [5, 0, 0], [0, 0.86, 0]);
+            poly(g, rect(q, 0, 1, 0, 1), airy(c, T.sign[3], [0, R.y, near]));
+            for (const [u0, v0, u1, v1] of [[0, 0, 1, 0], [1, 0, 1, 1], [1, 1, 0, 1], [0, 1, 0, 0]]) rule(g, q(u0, v0), q(u1, v1), stl, Math.max(0.8, s * 0.05));
+            const cell = (i) => { const o = q(0.06 + i * 0.18, 0.88), e = q(0.06 + (i + 0.82) * 0.18, 0.88), d = q(0.06 + i * 0.18, 0.12); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; };
+            P.letter(g, 'カモメバシ', cell, { col: airy(c, T.ink, [0, R.y, near]), w: clamp(s * 0.075, 0.9, 2.6) });
+        }
+        // on the viaduct: the masts on our side with their arms and insulators, the cables' trough, a signal
+        for (const side of [-1, 1]) {
+            for (let x = R.end + 9; x < 640; x += 24) {
+                const px = side * (x + 12 * ((Math.round(x / 12) % 2 === 0) ? 0 : 1)), m = [px, R.y + 3, near];
+                if (c.depth(m) < 8 || !inFrame(c, m, 80)) continue;
+                const ms = c.scaleAt(m), mc = airy(c, T.ink, m), mw = Math.max(1, ms * 0.16);
+                line(g, c, [px, R.y + 1, near - 0.35], [px, R.y + 6.6, near - 0.35], mc, mw, { taper: false });
+                line(g, c, [px, R.y + 5.9, near - 0.35], [px, R.y + 5.9, R.z + 0.5], mc, mw * 0.6, { taper: false });
+                line(g, c, [px, R.y + 6.5, near - 0.35], [px, R.y + 5.9, R.z - 0.4], mc, mw * 0.4, { taper: false });
+                if (ms > 4) for (const dz of [0.9, 2.2]) { const q = c.pt([px, R.y + 5.75, near - 0.35 + dz]); P.dab(g, q[0], q[1], Math.max(1.6, ms * 0.14), Math.max(2, ms * 0.3), 0, airy(c, T.frame, m)); }
+            }
+            const x0 = side * R.end, x1 = side * 640, tc = tone(conc([side * 120, R.y, near], [0, 0, -1]), -0.12, 0.08);
+            line(g, c, [x0, R.y + 0.42, near - 0.12], [x1, R.y + 0.42, near - 0.12], tc, Math.max(1, s * 0.16), { taper: false });
+            if (s > 5) for (let x = R.end + 3; x < 400; x += 6) { const px = side * x; if (c.depth([px, R.y, near]) > 8 && inFrame(c, [px, R.y, near], 40)) line(g, c, [px, R.y + 0.5, near - 0.12], [px, R.y + 0.15, near - 0.12], tc, Math.max(1, s * 0.1), { taper: false }); }
+            const sp = [side * (R.end + 11), R.y + 1, near - 0.3], q = c.pt([sp[0], R.y + 4.4, sp[2]]), ss = c.scaleAt(sp);
+            if (c.depth(sp) > 8 && inFrame(c, sp, 60) && ss > 4) {
+                line(g, c, sp, [sp[0], R.y + 4.9, sp[2]], ink, Math.max(1, ss * 0.12), { taper: false });
+                poly(g, [[q[0] - ss * 0.3, q[1] - ss * 0.75], [q[0] + ss * 0.3, q[1] - ss * 0.75], [q[0] + ss * 0.3, q[1] + ss * 0.75], [q[0] - ss * 0.3, q[1] + ss * 0.75]], ink);
+                if (side < 0) { P.dab(g, q[0], q[1] + ss * 0.35, ss * 0.3, ss * 0.3, 0, T.red); P.dab(g, q[0], q[1] - ss * 0.3, ss * 0.28, ss * 0.28, 0, mix(ink, T.frame, 0.25)); }
+            }
+        }
         for (let i = 0, n = Math.round((2 * R.end) / R.panel); i <= n; i += 2) c.perch.push([...c.pt([-R.end + i * R.panel + 1.3, R.top + 0.25, near]), s]);
     }
     // the bridge in the water under it: the pier's dark smear broken by the ripples, the truss a faint band
     function reflections(g, c) {
         const R = RAIL, a = c.pt([0, 0, R.z - R.half]), s = c.scaleAt([0, 0, R.z]);
+        // two buoys mark the channel: a red can and a green cone, each with its number and its dark in the water
+        for (const [x, z, cone, n] of [[8.5, 86, false, '4'], [-7.5, 124, true, '3']]) {
+            const p = [x, 0, z];
+            if (c.depth(p) < 8 || !inFrame(c, p, 60)) continue;
+            const q = c.pt(p), sc = c.scaleAt(p), col = airy(c, cone ? pc('#5fae8f') : T.sign[0], p), wc = waterAt(c, q[0], q[1]), w = sc * 0.42, h = sc * 1.25;
+            P.stroke(g, [[q[0], q[1]], [q[0] + sc * 0.15, q[1] + h * 0.55], [q[0] - sc * 0.1, q[1] + h * 1.1]], w * 1.5, mix(wc, col, 0.45), { t0: 1, t1: 0.2, alpha: 0.6, seed: z });
+            P.dab(g, q[0], q[1], w * 3.4, Math.max(2, sc * 0.3), 0, tone(wc, -0.1, 0.1), { alpha: 0.7, seed: z + 1 });
+            poly(g, cone ? [[q[0] - w, q[1]], [q[0] + w, q[1]], [q[0] + w * 0.25, q[1] - h], [q[0] - w * 0.25, q[1] - h]] : [[q[0] - w, q[1]], [q[0] + w, q[1]], [q[0] + w, q[1] - h * 0.8], [q[0] - w, q[1] - h * 0.8]], col);
+            poly(g, cone ? [[q[0] - w, q[1]], [q[0] - w * 0.3, q[1]], [q[0] - w * 0.08, q[1] - h], [q[0] - w * 0.25, q[1] - h]] : [[q[0] - w, q[1]], [q[0] - w * 0.3, q[1]], [q[0] - w * 0.3, q[1] - h * 0.8], [q[0] - w, q[1] - h * 0.8]], tone(col, -0.1, 0.1));
+            rule(g, [q[0], q[1] - h * (cone ? 1 : 0.8)], [q[0], q[1] - h * 1.5], airy(c, T.ink, p), Math.max(1, sc * 0.06), { taper: false });
+            P.dab(g, q[0], q[1] - h * 1.5, Math.max(2, sc * 0.2), Math.max(2, sc * 0.2), 0, airy(c, T.frame, p));
+            if (sc > 9) P.letter(g, n, { o: [q[0] - w * 0.45, q[1] - h * 0.68], u: [w * 0.9, 0], v: [0, h * 0.42] }, { col: airy(c, T.frame, p), w: clamp(sc * 0.06, 0.9, 2.4) });
+        }
         if (a[1] > H) return;
         const col = tone(waterAt(c, a[0], a[1] + 30), -0.13, 0.12), len = s * (R.deck + 2);
         P.stroke(g, [[a[0], a[1]], [a[0] + 2, a[1] + len * 0.5], [a[0] - 3, a[1] + len]], s * 2.5, col, { t0: 1, t1: 0.2, alpha: 0.6 });
@@ -683,7 +1330,7 @@ const Town = (() => {
             (c.beacons = c.beacons || []).push([tip[0], tip[1] - s * 5.4, side]);
         }
         // boats moored under the banks, and the piles they are tied to
-        for (const [z, sd, hue] of [[84, -1, 0], [91.5, -1, 1], [99, -1, 2], [66, 1, 2], [112, 1, 0], [119.5, 1, 1]]) {
+        for (const [z, sd, hue] of BOATS) {
             const x = sd * (RIVER - 2), p = [x, 0, z];
             if (!pick(sd) || !inFrame(c, p, 60)) continue;
             const s = c.scaleAt(p), col = airy(c, [T.frame, mix(T.sign[1], T.frame, 0.45), mix(T.sign[2], T.frame, 0.4)][hue], p), ink = airy(c, T.ink, p);
@@ -738,7 +1385,7 @@ const Town = (() => {
         const stage = (far, z0, z1) => {
             for (const side of [-1, 1]) {
                 const own = items.filter((it) => it.far === far && it.side === side);
-                if (fromRiver(side)) { for (const it of own) it.draw(); levee(g, c, side, z0, z1, true); } else { levee(g, c, side, z0, z1); for (const it of own) it.draw(); }
+                if (fromRiver(side)) { for (const it of own) it.draw(); levee(g, c, side, z0, z1, true); } else { levee(g, c, side, z0, z1); ground(g, c, side, far, z0, z1); for (const it of own) it.draw(); }
             }
         };
         for (const b of TOWN) put(b.x, b.z, () => (b.tree ? tree(g, c, b) : building(g, c, b)));
@@ -815,9 +1462,9 @@ const Town = (() => {
         }
         // glints on the water: short lights that change places on threes
         if (view !== 'sky') {
-            const v = c.view, sx = Sky.project(v, clamp(Sky.SUN, v.yaw - 50, v.yaw + 50), 0)[0], d = Math.floor(t * 8 + 1e-6);
+            const v = c.view, sx = sunX(v), d = Math.floor(t * 8 + 1e-6);
             for (let i = 0; i < 46; i++) {
-                const life = Math.floor((d + i * 3) / 3), sd = i * 97 + life * 13, u = h01(sd) ** 2, Y = v.cy + 4 + u * (H - v.cy) * 0.8, X = sx + (h01(sd + 1) - 0.5) * (300 + u * 1000) - u * 240;
+                const life = Math.floor((d + i * 3) / 3), sd = i * 97 + life * 13, u = h01(sd) ** 2, Y = v.cy + 4 + u * (H - v.cy) * 0.8, X = sx + (h01(sd + 1) + h01(sd + 2) - 1) * (70 + u * 520) - u * 200;
                 const q = c.ground(X, Y, 0);
                 if (Math.abs(q[0]) > RIVER - 0.5 && q[2] < SHORE) continue;      // only on the water
                 const l = 4 + u * 40;

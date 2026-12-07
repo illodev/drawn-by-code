@@ -258,12 +258,20 @@ showing anything:
   bridge), and show windows coming on as a second, lit painting of the same sprite clipped
   to each window's outline, never as rectangles drawn on top (they float over whatever
   hides the house).
-- 2026-12-07 · i-ran round 5 · A cumulus is one mass with one light: pile uneven rounds in
-  columns up to a profile, fill the whole pile with the shade, push the whole pile towards
-  the light for the body, and light only the crown (the top rounds of each column). Never
-  shrink the rounds to make the light: the gaps between shrunken rounds are closed rings
-  («buns», «eggs»). Break the edge with small rounds on the rim of each top round; no loose
-  scraps beside it.
+- 2026-12-07 · i-ran rounds 5–6 · A cumulus is a lit volume, not a shape with a light laid
+  on it. Round 5's cloud (a silhouette in shade, the pile pushed towards the light for the
+  body, only the crown lit) came back as «not well made»: flat shapes with a scalloped
+  edge. Pile uneven rounds in columns up to a profile, with small rounds on the rims of the
+  top ones and on the face of every large one (a cauliflower all over, not only along its
+  edge); rasterise the pile as a height field (the nearest round at each pixel, the slopes
+  blended where rounds meet); light it point by point with one sun for the whole sky, a
+  short shadow test along the light and a darker base; and read the light off in five
+  paints with narrow joins (`sky.js` → `cumulus`). Keep the light to the side and above
+  even when the sun is behind the camera: lit square on, a cloud has no forms left. A cloud
+  near the sun's azimuth is a dark body with a wide warm rim on its sun side. Never shrink
+  the rounds to make the light (closed rings: «buns», «eggs»), and no loose scraps beside
+  it. Something glowing inside a cloud is laid with the `color` blend through the cloud's
+  own sprite as a mask (`Sky.within`): painted on, it flattens the cloud into a green shape.
 - 2026-12-07 · i-ran round 5 · Coloured light on a pale sky is painted on (`source-over`):
   screened, a green glow over pink is white. Keep `screen` for lights over dark things.
 - 2026-12-07 · i-ran round 5 · `CelPaint.camera().pt` clamps the depth of a point behind
@@ -275,7 +283,14 @@ showing anything:
   water a bank's houses are behind its crest and its boats in front of its wall, from the
   land the other way round. Order each bank by which side of its crest the camera is on,
   and test anything drawn live over the sprite (a lamp, a lighthouse) against the bank.
-- 2026-12-07 · i-ran round 5 · A bird as a cel: body, neck and head in one skin (never a
+- 2026-12-07 · i-ran rounds 5–6 · A bird as a cel: body, neck and head in one skin (never a
   ball on an ellipse), each wing one piece, a soft coloured line instead of the ink, no
-  line at all under about 60 units (far birds are flat shapes with dark tips), and staged
-  from below or above so that both wings show; side-on, a beating wing is a parallelogram.
+  line at all under about 60 units (far birds are flat shapes with dark tips). See it from
+  where the camera is: its elevation is the angle it stands over the camera's eye line
+  (`atan((cy − y) / f)`), so in a frame that looks at the horizon birds are seen from the
+  side and in three quarters (the M of the wings, a bow head-on, the grey back when one
+  banks away), never from underneath. Round 5's birds were staged from below «so that both
+  wings show»: they read as paper planes stuck on the sky, and their beat as a wing getting
+  shorter and longer. Check the model on a flight sheet before any shot (`dev/gull`: one
+  row per way of seeing it, one beat across), under the film finish (the cel paints are
+  mixed for it and look blue without). How it flies: skill **animate**, the round 6 lesson.

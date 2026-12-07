@@ -497,3 +497,53 @@ is still by ear (8.5 s, then +0.85, +1.7, +2.6, +3.35).
 interior, plus a sky that is a dome; a cloud is one mass with one light; coloured light on
 a pale sky is painted, not screened; from the water, paint each bank in its own order and
 test live lights against it; a bird is one skin, lineless when small, seen from below.
+
+## Round 6 (user) · the opening again: the clouds, the star's way, the birds' flight, more detail
+
+The user, on the three shots of round 5:
+
+> «There are things that don't look well made to me, such as the clouds, the movement of
+> the star or the movement of the birds, and besides that the level of detail falls short.»
+
+**What was wrong, looked at again with that in mind**
+
+- *The clouds* were a silhouette in shade with the pile pushed towards the light and a lit
+  crown: flat pale shapes with a scalloped edge. Nothing inside them said where the light
+  came from, and with the sun behind the camera (the first shot) there was no form at all.
+- *The star* slid down one arc at an even speed (about 300 px a second for four seconds):
+  a dot moving along a curve. Nothing happened to it on the way.
+- *The birds* were drawn as seen from underneath in a frame that looks at the horizon, so
+  they read as paper planes stuck on the sky and a wingbeat was a wing getting shorter and
+  longer; the wheel was circles at an even speed and the callers crossed in straight lines.
+- *Detail.* The town was painted at the level of a layout: plain apartment blocks, bare
+  streets and banks, water with a few glints. Nothing in it had been used by anybody.
+
+**What changed**
+
+- *Clouds as volumes* (`sets/sky.js` → `cumulus`). The pile of rounds (columns up to a
+  profile, small rounds on the rims of the top ones and now on the face of every large one)
+  is rasterised as a height field and lit point by point: one sun for the whole sky, a
+  short shadow test along the light, a darker base; the light is read off in five paints
+  with narrow joins. The light is kept to the side and above even when the sun is behind
+  us. Clouds near the sun are dark bodies with a wide warm rim. New rows of small cumulus
+  far off, and the first stars high on the side away from the sun (they twinkle on twos).
+- *The star's way, in four parts* (`segments/open.js`). It streaks in from the top right
+  like a meteor and goes into a cloud; the cloud lights up from inside (a flash, then a
+  light that wanders through it, laid with the `color` blend through the cloud's own
+  sprite so that its forms stay) and holds it for a second; it comes out under the cloud
+  small and slow and floats down like a feather (a slide, a stall, a slide back, a stall);
+  and it drops behind the roofs, where a thin shaft stands up for half a second and its
+  light stays over the houses, breathing. Its way was judged on a spacing chart
+  (`dev/star`: a dot per frame over the shot's own picture) before rendering: the first
+  try's swings were smaller than its drift and gave a staircase, not a feather.
+- *Flight* (`cast/gull.js`, `segments/open.js`). A bird is seen from as far below as it
+  stands over the camera's eye line and no further, so the wheel shows bows, the M of the
+  wings, backs and bellies as each bird comes round, and a caller passes in three quarters
+  with its bill thrown open. Heading, climb and bank are read off each bird's own path;
+  the wheel's circles are uneven (slow and rising into the wind, fast down it); wings beat
+  in short runs between glides, the upstroke the longer part with the hand folded, the
+  body riding up on each downstroke, at 2.4, 3 or 4 beats a second (a whole number of
+  drawings on twos). A gull leaving its perch stands up with its wings thrown high for two
+  drawings, pushes off from rest and eases into the flock's way. The gull gained a grey
+  mantle that shows from the side and from above, a white tail, a wing that keeps its
+  thickness seen on edge, and its feet tucked under the tail. Its flight sheet: `dev/gull`.
