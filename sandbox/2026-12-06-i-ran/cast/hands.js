@@ -118,6 +118,92 @@ const Hands = (() => {
         ],
     };
 
+    // --- pointing along a row, seen from the thumb's side ---------------------------------------
+    // Reference: the user's sheet of hand poses, the second hand of its top row (a wagging
+    // index), traced under a 16× grid (engine/reference.mjs grid).
+    // What it shows: the hand palm down, pointing to screen-left, seen from the thumb's side
+    // and a little from in front. The index is out at its full length, bowed up at the tip as
+    // a finger is when it presses on something; its nail is on its upper side, seen almost
+    // edge-on. Behind its root the other three fingers are folded: the first phalanx of each
+    // goes down from its knuckle (a tick each on the back of the hand) with a line between
+    // them, and their tips are tucked under. The thumb lies under the fist, pointing the way
+    // the index does, its back and nail to us. The back of the hand rises to the wrist; under
+    // the wrist is the heel of the thumb. The forearm leaves to the right (the reference stops
+    // at the wrist: the forearm here goes on along its axis, widening as a boy's does, far
+    // enough to leave the frame of a shot the hand comes into from its side).
+    // Handedness: palm down (N = −y), fingers to screen-left (F = −x): the thumb is on F × N
+    // = towards us for a RIGHT hand. Flip it for a left hand pointing right.
+    // Manner: the index and the thumb are slimmer than the study's and end in a small round;
+    // the study's boxy planes are kept only as the two lines between the folded fingers, the
+    // fold under them and one shade tone (a close-up of the hand has it).
+    // Units: the reference's pixels; 97 from the middle of the wrist to the index's tip.
+    const POINT = {
+        at: [190.8, 46.5], // the middle of the wrist
+        long: 97,
+        tip: [94.4, 58.2], // the index's end, and where its pad touches (the lower side of the tip)
+        pad: [97.2, 61.6],
+        fills: [
+            // the back of the hand, the fist and the forearm
+            [[139.5, 55.2, 1], [145, 54.3], [150, 53.5], [155, 52.7], [160, 51.9], [165, 50.9], [168.2, 49.8], [171, 48.2], [173.3, 46.3], [175.4, 44.7], [178, 43.6], [182, 42.5], [186, 41.4], [189.5, 40.1],
+                [197, 37.6], [218.3, 32.3], [257, 21.8], [310.3, 8], [466, -31, 1], [472, -1, 1], [315.1, 29.6], [261, 40.2], [221.8, 47.6], [197, 52.4], [193, 53.1], [190.4, 54.8], [188.6, 57.6], [187, 60.6], [185, 63.2],
+                [182.4, 65], [179.4, 66], [176.6, 67.4], [175.6, 70], [173.8, 73.4], [170.5, 76.8], [166.5, 80.3], [163.4, 83], [160.5, 84.5], [156, 85.2], [151, 85.6], [147, 85.2], [144, 83.6],
+                [142.9, 81.5], [142.3, 77], [141.5, 72], [140.6, 68, 1]],
+            // the thumb, under the fist
+            [[142.8, 82.4, 1], [140.2, 84.5], [137, 86.6], [133.2, 88.2], [130, 89.3], [128, 90.3], [127.1, 91.8], [127.5, 93.6], [129.2, 95], [132, 95.8], [135.5, 95.6], [139, 94.6], [142.6, 92.6], [145.6, 89.8],
+                [148.2, 86.9], [150.5, 85.6, 1], [150, 82, 1], [145, 80.5, 1]],
+            // the index
+            [[139.5, 55.2, 1], [137, 57], [134, 58.3], [130, 59.2], [125, 59.8], [120, 60.5], [116, 60.7], [112.5, 60.3], [110, 59.7], [106, 59], [103, 57.8], [100, 55.9], [98, 54.5], [96.6, 53.9], [95.3, 54.4],
+                [94.5, 55.8], [94.3, 57.6], [94.9, 59.5], [96.4, 61.3], [98.6, 62.9], [101.5, 64.5], [104.5, 65.9], [108, 67.1], [113, 68], [118, 68.6], [123, 68.8], [128, 68.8], [133, 68.7], [137, 68.4], [140.6, 68, 1]],
+        ],
+        lines: [
+            // the forearm's upper side and the back of the hand, to the index's knuckle
+            { p: [[466, -31], [310.3, 8], [257, 21.8], [218.3, 32.3], [197, 37.6], [189.5, 40.1], [186, 41.4], [182, 42.5], [178, 43.6], [175.4, 44.7], [173.3, 46.3], [171, 48.2], [168.2, 49.8], [165, 50.9], [160, 51.9],
+                [155, 52.7], [150, 53.5], [145, 54.3], [139.5, 55.2], [137, 57]], taper: [0, 0.03] },
+            // the index: out of the knuckle, round its tip and back along its under side to the web
+            { p: [[138, 56.2], [134, 58.3], [130, 59.2], [125, 59.8], [120, 60.5], [116, 60.7], [112.5, 60.3], [110, 59.7], [106, 59], [103, 57.8], [100, 55.9], [98, 54.5], [96.6, 53.9], [95.3, 54.4], [94.5, 55.8],
+                [94.3, 57.6], [94.9, 59.5], [96.4, 61.3], [98.6, 62.9], [101.5, 64.5], [104.5, 65.9], [108, 67.1], [113, 68], [118, 68.6], [123, 68.8], [128, 68.8], [133, 68.7], [137, 68.4], [140.6, 68]], taper: [0.05, 0.03] },
+            // the front of the fist, down to where the thumb comes out
+            { p: [[140.6, 68], [141.5, 72], [142.3, 77], [142.8, 80.6], [142.8, 82.4]], taper: [0.05, 0.1] },
+            // the thumb: its upper side, round its tip, its under side back to the fist
+            { p: [[143.6, 81.6], [140.2, 84.5], [137, 86.6], [133.2, 88.2], [130, 89.3], [128, 90.3], [127.1, 91.8], [127.5, 93.6], [129.2, 95], [132, 95.8], [135.5, 95.6], [139, 94.6], [142.6, 92.6], [145.6, 89.8],
+                [148.2, 86.9], [150.5, 85.6]], taper: [0.08, 0.05] },
+            // under the folded fingers, up the hand's far side to the heel of the thumb, the wrist
+            // and the forearm's under side
+            { p: [[149.6, 85.7], [156, 85.2], [160.5, 84.5], [163.4, 83], [166.5, 80.3], [170.5, 76.8], [173.8, 73.4], [175.6, 70], [176.6, 67.4], [179.4, 66], [182.4, 65], [185, 63.2], [187, 60.6],
+                [188.6, 57.6], [190.4, 54.8], [193, 53.1], [197, 52.4], [221.8, 47.6], [261, 40.2], [315.1, 29.6], [472, -1]], taper: [0.04, 0] },
+            // between the folded fingers (middle | ring, ring | little): down from the knuckles
+            // and on along the fold of each
+            { p: [[149.6, 60.4], [148.6, 66], [147.5, 71.5], [147, 75], [147.6, 77], [149.6, 78.6], [153, 80], [157.5, 81.6]], taper: [0.25, 0.3] },
+            { p: [[159.6, 61.4], [157, 65], [154.6, 68.8], [153.8, 71], [154.3, 72.8], [156, 74.8], [158.6, 77.8], [160.6, 80.2]], taper: [0.25, 0.3] },
+            // a tick at each knuckle, the crease across the index's knuckle, its two joints, the
+            // fold of its web, a tendon on the back of the hand, the wrist
+            { p: [[144.2, 59.9], [145.2, 58.3], [146, 57]], fine: true },
+            { p: [[151, 58.4], [152.8, 57], [154.4, 56.1]], fine: true },
+            { p: [[165, 60.5], [166.6, 59.5], [168.2, 58.7]], fine: true },
+            { p: [[139.9, 57.2], [140.5, 60], [140.6, 63.4]], fine: true },
+            { p: [[127.2, 60.1], [127.7, 61.7], [127.5, 63.2]], fine: true },
+            { p: [[111.3, 60.6], [111.8, 62], [111.6, 63.3]], fine: true },
+            { p: [[134.8, 63.8], [137.4, 65], [139.8, 66.6]], fine: true },
+            { p: [[172.4, 52.4], [174.5, 51.5], [176.6, 50.8]], fine: true },
+            { p: [[187.6, 44.6], [189.2, 46.8], [189.6, 49.4]], fine: true },
+        ],
+        // the nails: the index's on its upper side, seen almost edge-on, against the finger's
+        // own contour; the thumb's facing us
+        nails: [
+            { end: [95.5, 55.2], d: [-0.86, -0.51], long: 7.4, wide: 3.1, in: 2 },
+            { end: [127.9, 92.4], d: [-0.95, 0.3], long: 6.6, wide: 4.6, in: 1 },
+        ],
+        // the one shade tone (light from above): under the index, the folded fingertips and
+        // the hand's far side with the heel of the thumb and the forearm's under side, under
+        // the thumb. in: the paint shape that cuts each.
+        shades: [
+            { p: [[95.4, 61.4], [99, 62.2], [104, 63.8], [110, 65], [118, 65.7], [128, 65.7], [137, 65.2], [141, 64.6], [142, 70], [128, 71], [112, 70.5], [100, 68], [94, 64]], in: 2 },
+            { p: [[142.2, 79.4], [147.6, 77.4], [149.6, 78.6], [153, 80], [157.5, 81.6], [161.5, 83.2], [160.6, 80.2], [158.6, 77.8], [156, 74.8], [154.3, 72.8], [153.8, 71], [154.6, 68.8], [157, 65], [159.6, 61.4], [166, 60.8],
+                [172, 62.4], [178, 59.6], [184, 55.8], [190, 51.6], [197, 49], [222, 43], [261, 34.7], [316, 23], [472, -10], [480, 10], [320, 42], [200, 70], [165, 92], [140, 88]], in: 0 },
+            { p: [[126.5, 93], [130, 93.5], [135, 93.2], [139.5, 91.4], [143.5, 88.4], [147, 85.4], [152, 86], [146, 95], [134, 98], [126, 96.5]], in: 1 },
+        ],
+    };
+
     /**
      * Where a traced hand goes. T: to [x, y] (where its wrist lands), k (units per traced
      * pixel: the hand's length in the drawing over H.long), turn (radians), flip (the other
@@ -144,7 +230,7 @@ const Hands = (() => {
 
     /**
      * Draws a traced hand: the paint as one skin, the nails on it, then the ink.
-     * o: fill, nail (the two paints), ink, seed, shadow { dx, dy, color, alpha, on } (the
+     * o: fill, nail (the two paints), shade (the one shade tone, for a close-up), ink, seed, shadow { dx, dy, color, alpha, on } (the
      * fingers' hard shadow on what they hold, laid first; on: the spec it is kept inside).
      */
     function draw(g, H, T, o = {}) {
@@ -168,6 +254,8 @@ const Hands = (() => {
             else lay();
         }
         H.fills.forEach((sh) => Cel.fill(g, m(sh), o.fill));
+        // a close-up's one shade tone, each patch cut by the paint shape it lies on
+        if (o.shade) (H.shades ?? []).forEach((sh) => Cel.within(g, m(H.fills[sh.in]), () => Cel.fill(g, m(sh.p), o.shade)));
         // the nails go under the ink: where a nail lies against its finger's side, the
         // finger's contour is the nail's edge
         (H.nails ?? []).forEach((n, i) => {
@@ -181,5 +269,5 @@ const Hands = (() => {
         }));
     }
 
-    return { EDGE_HOLD, carry, draw };
+    return { EDGE_HOLD, POINT, carry, draw };
 })();

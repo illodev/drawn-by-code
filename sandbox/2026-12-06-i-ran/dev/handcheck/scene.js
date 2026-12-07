@@ -20,6 +20,12 @@
                 g.fillStyle = '#cfdcd6';
                 g.fillRect(0, 0, env.W, env.H);
                 Akane.close(g, 300, -890, 5.25, { open: 1, lightT: 0, hold: 'box' });
+            } else if (t < 3) {
+                // the pointing hand's tracing as traced (8 units to a pixel of its reference, whose
+                // corner (84, 0) is the frame's): laid over the reference to check it
+                g.fillStyle = '#ffffff';
+                g.fillRect(0, 0, env.W, env.H);
+                Hands.draw(g, Hands.POINT, { to: [(Hands.POINT.at[0] - 84) * 8, Hands.POINT.at[1] * 8 + 200], k: 8 }, { fill: Riku.C.skin, nail: '#f9e7e2', shade: Riku.C.skinShade, seed: 'pt' });
             }
         },
     });
