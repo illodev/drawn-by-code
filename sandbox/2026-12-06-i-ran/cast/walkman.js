@@ -107,7 +107,9 @@ const Walkman = (() => {
     // ------------------------------------------------------------------ the shot
     // Riku on the avenue, the camera at his right side (he faces screen right, +z), level.
     const RIKU = { x: 2.0, z: 10.0 };
-    const VIEW = { eye: [2.75, 0.92, 10.08], target: [1.75, 0.92, 10.08], f: 1800, cx: 720, cy: 540 };
+    // (the horizon low in the frame, at 800, and 6 cm back along him: his hand comes down onto PLAY
+    // from above, whole, and the walkman sits left of the centre with his front to the right)
+    const VIEW = { eye: [2.75, 0.92, 10.02], target: [1.75, 0.92, 10.02], f: 1800, cx: 720, cy: 800 };
     const POSE = { on: 1 };                              // Mob.CAST.riku's: his weight on his right leg
     // Where round his hip it hangs: 0 at his back, π/2 at his right side (mob.js's walkmanAt:
     // −π/2 + at is its angle round the body). Mob.js hangs the small one at 0.55, behind the

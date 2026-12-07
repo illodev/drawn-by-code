@@ -64,7 +64,9 @@ const Avenue = (() => {
         down: { eye: [-0.7, 1.5, 0], f: 1150, cx: 690, cy: 610 },
         out: { eye: [5.85, 1.28, 8.75], target: [4.85, 1.28, 8.75], f: 1600, cx: 720, cy: 760, near: 2.3, skip: ['R1'] },
         pave: { eye: [3.13, 1.5, 11.13], target: [2.0, 1.45, 10.0], f: 2900, cx: 720, cy: 540, near: 2.0, soft: 8 },
-        hip: { eye: [2.75, 0.92, 10.08], target: [1.75, 0.92, 10.08], f: 1800, cx: 720, cy: 540, near: 1.4, soft: 16 },
+        // (its horizon low in the frame, at 800, and 6 cm back along him: the walkman and the hand that
+        // comes down onto it sit left of the centre, whole, his front to the right)
+        hip: { eye: [2.75, 0.92, 10.02], target: [1.75, 0.92, 10.02], f: 1800, cx: 720, cy: 800, near: 1.4, soft: 16 },
     };
     // (a 1980s–90s paint catalogue: earthy, a little greyed; the arcade's roof a milky
     // fibreglass, shades the paint darker and warm-neutral, never lavender: see videoshop.js)
