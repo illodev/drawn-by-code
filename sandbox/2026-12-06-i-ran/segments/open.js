@@ -229,49 +229,62 @@
     }
 
     // ------------------------------------------------------------------ 4 · the avenue lights up
-    // Measured on the track: the bass lands at 18.79 s and holds; at 22.6 s it rises. The first
-    // sign comes on with the bass and the next ones take their time (half a second, then less
-    // and less); from the tenth on they come two to a drawing, the far ones and the near ones
-    // mixed, the biggest last; then the video shop's neon, a letter every four frames; and on
-    // the rise the lamps, two arches to a drawing from the far mouth to us.
-    const BASS = Song.snap(18.79), RISE = Song.snap(22.6), NEON = Song.snap(22.0), FLOOD = Song.snap(21.9);
-    // how far a unit is on, drawing by drawing from the one it is switched on at
-    const STRIKE = { box: [0.5, 0.12, 0.85], round: [0.5, 0.12, 0.85], neon: [1, 0.3], lantern: [0.35, 0.7], bulb: [0.6], other: [0.5, 0.15, 0.85] };
+    // Measured on the track: the bass lands at 18.79 s and holds, drops an octave at 19.9, comes
+    // back at 20.3, drops again at 20.8 and holds there, and at 22.6 it rises. So: one switch with
+    // the bass (the café's sign and the lightbox at its door), alone for a while; the next ones
+    // on the bass's changes and between them, a side each; from 20.8 the rest as a flood that
+    // runs away from us down the avenue, quicker as the signs get smaller; then the video shop,
+    // its fascia and its neon a letter every four frames; and on the rise the lamps, two arches
+    // to a drawing from the far mouth back to us.
+    const BASS = Song.snap(18.79), RISE = Song.snap(22.6), NEON = Song.snap(22.0), FLOOD = [Song.snap(20.83), Song.snap(21.79)];
+    // the ones that take their time, by name, and when
+    const FIRST = [['L2/s0', BASS], ['L2/stand', BASS + 1 / 12], ['R2/s0', Song.snap(19.42)], ['clock', Song.snap(19.92)], ['L4/s0', Song.snap(20.29)], ['R3/s0', Song.snap(20.54)], ['L5/s0', Song.snap(20.71)]];
+    const DYING = 'L3/s0';   // one tube that never quite takes: it goes on buzzing
+    // how far a unit is on, drawing by drawing from the one it is switched on at (a tube
+    // strikes, fails and takes; a bulb warms up; neon is there at once and blinks once)
+    const TUBE = [0.5, 0.12, 0.85];
+    const STRIKE = { box: TUBE, round: TUBE, machine: TUBE, stand: [0.45, 0.1, 0.1, 0.7, 0.15, 0.9], neon: [1, 0.3], lantern: [0.35, 0.7], lanterns: [0.35, 0.7], bulbs: [0.6], clock: [0.6], pole: [] };
     let plan = null;
     function switches(env) {
         if (plan) return plan;
-        const us = Avenue.units(env, 'down'), r = P.rng('avenue/switches'), at = new Map();
-        const last = us.filter((u) => u.last).sort((a, b) => (a.id < b.id ? -1 : 1)), main = us.filter((u) => !u.last).sort((a, b) => b.r - a.r);
-        // the biggest three wait for the end; the next ten are the ones that take their time, a
-        // side each in turn; the rest come as a flood, from the far end with some disorder
-        const big = main.slice(0, 3).reverse(), slow = main.slice(3, 13), rest = main.slice(13).map((u) => ({ u, k: u.z * (0.7 + 0.6 * r()) })).sort((a, b) => b.k - a.k).map((q) => q.u);
-        const left = slow.filter((u) => u.c[0] < 690).sort(() => r() - 0.5), right = slow.filter((u) => u.c[0] >= 690).sort(() => r() - 0.5), turn = [];
-        while (left.length || right.length) { if (left.length) turn.push(left.shift()); if (right.length) turn.push(right.shift()); }
-        const order = [...turn, ...rest, ...big], gaps = order.map((_, k) => Math.max(0.5, 6 * Math.exp(-k / 4))), total = gaps.slice(0, -1).reduce((a, b) => a + b, 0) || 1;
-        let acc = 0;
-        order.forEach((u, k) => { at.set(u.id, BASS + Math.round(((acc / total) * (FLOOD - BASS)) * 12) / 12); acc += gaps[k]; });
-        last.forEach((u, k) => at.set(u.id, NEON + (k * 4) / 24));
-        // one tube that never quite takes: it goes on buzzing
-        const dying = turn[Math.min(4, turn.length - 1)]?.id;
-        plan = { at, dying };
+        const us = Avenue.units(env, 'down'), r = P.rng('avenue/switches'), at = new Map(), by = new Map(us.map((u) => [u.id, u]));
+        for (const [id, t0] of FIRST) if (by.has(id)) at.set(id, t0);
+        // the video shop is the last to come on: its fascia, then its neon letter by letter
+        const video = us.filter((u) => u.last).sort((a, b) => (a.id < b.id ? -1 : 1)), shop = video[0]?.shop;
+        us.filter((u) => !u.last && u.shop === shop && shop).forEach((u, k) => at.set(u.id, NEON - (2 + 2 * k) / 24));
+        video.forEach((u, k) => at.set(u.id, NEON + (k * 4) / 24));
+        // the flood: the near ones first, with some disorder
+        const rest = us.filter((u) => !at.has(u.id)).map((u) => ({ u, k: u.z * (0.8 + 0.4 * r()) })).sort((a, b) => a.k - b.k).map((q) => q.u), n = Math.max(1, rest.length - 1);
+        rest.forEach((u, k) => at.set(u.id, FLOOD[0] + Math.round((FLOOD[1] - FLOOD[0]) * (k / n) ** 0.7 * 12) / 12));
+        plan = at;
         return plan;
     }
     const signOn = (env, t) => (u) => {
-        const { at, dying } = switches(env), t0 = at.get(u.id);
+        const t0 = switches(env).get(u.id);
         if (t0 === undefined || t < t0 - 1e-6) return 0;
-        const d = Math.floor((twos(t, t0) - t0) * 12 + 1e-6), seq = STRIKE[u.kind] ?? STRIKE.other;
+        const d = Math.floor((twos(t, t0) - t0) * 12 + 1e-6), seq = STRIKE[u.kind] ?? TUBE;
         if (d < seq.length) return seq[d];
-        if (u.id === dying) { const q = P.rng('dying/' + d)(); return q < 0.2 ? 0.25 : q < 0.34 ? 0.6 : 1; }
+        if (u.id === DYING) { const q = P.rng('dying/' + d)(); return q < 0.1 ? 0.2 : q < 0.2 ? 0.6 : 1; }
         return 1;
     };
     const lampAt = (bay) => RISE + (Math.floor((Avenue.NB - bay) / 2) * 2) / 24;
     const lampOn = (t) => (bay) => { const t0 = lampAt(bay); return t < t0 - 1e-6 ? 0 : twos(t, t0) - t0 < 1 / 12 - 1e-6 ? 0.5 : 1; };
-    // who is in the avenue: [draw, x (metres across), z0, speed (m/s along it; negative comes towards us), stride (m to a cycle)]
+    // Who is in the avenue: [a name of Mob.CAST, x (metres across), z0, speed (m/s along it;
+    // negative comes towards us; 0 stands), stride (m to a cycle), its options]. Two stand at
+    // the wagon of old books; the rest go home. Each one is on a ray of its own from the
+    // vanishing point (dev: a script checks every pair at every quarter of a second), so
+    // nobody's outline touches another's, or the set's lit stand, manhole, board or bicycle.
     const PEOPLE = [
-        ['clerk', 0.25, 44, -1.25, 1.5],
-        ['granny', -1.5, 18.2, 0.5, 0.9],
-        ['mother', 0.95, 12.2, 0.85, 1.2],
+        ['salaryman', -0.62, 44, -1.25, 1.5, {}],
+        ['schoolboy', 1.75, 34, -1.2, 1.4, {}],
+        ['student', -0.15, 14.6, 0.8, 1.1, {}],
+        ['girl', -1.1, 10.95, 0, 1, { psi: -0.45 }],
+        ['boy', -1.6, 10.3, 0, 1, { psi: -0.8 }],
+        ['shopper', 1.15, 9.4, 0.85, 1.2, {}],
     ];
+    // the shot's camera, as the figures want it: (x, y, z) in the set's metres → [X, Y, units to the metre]
+    const camDown = (x, y, z) => { const p = Avenue.at('down', x, z, y); return [p.x, p.y, p.s]; };
+    camDown.eye = Avenue.VIEWS.down.eye;
     function avenue(g, t, env) {
         const dt = t - T3, u = dt / (T4 - T3), sign = signOn(env, t), lamp = lampOn(t);
         camera(g, 1 + 0.05 * ease(u), 700, 600, 0, 0, () => {
@@ -281,15 +294,29 @@
                 const on = lamp(l.bay);
                 if (on > 0 && l.r > 6) CelFilm.sparkle(g, l.x, l.y, l.r * (2.4 + 1.2 * on), t, { color: '#fff3d6', rot: 0.4, alpha: 0.5 * on, twinkle: 0.25, seed: l.bay * 2 + (l.side > 0 ? 1 : 0) });
             }
-            // the avenue's people, each lit by the arch it is under; the farthest first
-            const td = twos(t, T3) - T3, bayOf = (z) => clamp(Math.round((z - Avenue.ribZ(0)) / Avenue.BAY), 0, Avenue.NB);
-            for (const [who, x, z0, v, stride] of PEOPLE) {
-                const z = z0 + v * td, p = Avenue.at('down', x, z);
-                Mob[who](g, p.x, p.y, p.s, (Math.abs(v) * td) / stride + x, lamp(bayOf(z)));
+            // each neon letter throws one as it strikes, and the sign keeps a small one at a bend
+            const at = switches(env);
+            for (const n of Avenue.units(env, 'down').filter((q) => q.last)) {
+                const d = Math.floor((twos(t, at.get(n.id)) - at.get(n.id)) * 12 + 1e-6);
+                if (t >= at.get(n.id) - 1e-6 && d < 2) CelFilm.sparkle(g, n.c[0] - n.r * 0.3, n.c[1] - n.r * 0.35, n.r * (2.6 - 0.9 * d), t, { color: '#ffd3ea', rot: 0.4, alpha: 0.8 - 0.3 * d, twinkle: 0, seed: 40 + d });
+                else if (d >= 4) CelFilm.sparkle(g, n.c[0] + n.r * 0.32, n.c[1] - n.r * 0.3, n.r * 0.9, t, { color: '#ffd3ea', rot: 0.4, alpha: 0.5, twinkle: 0.6, seed: n.c[1] });
             }
-            // a cat on the paving, watching: its tail's tip goes, and it looks up when the lamps come on
-            const c = Avenue.at('down', -1.75, 7.4), look = t >= RISE + 0.25 ? 1 : 0, flick = Math.max(0, Math.sin(td * 2.6)) ** 3;
-            Mob.cat(g, c.x, c.y, c.s, { tail: flick, up: look, e: lamp(bayOf(7.4)) });
+            // the avenue's people, in the set's own light where each one stands; the farthest first
+            const td = twos(t, T3) - T3, bayOf = (z) => clamp(Math.round((z - Avenue.ribZ(0)) / Avenue.BAY), 0, Avenue.NB);
+            const lightAt = (x, z) => { const e = lamp(bayOf(z)); return (col, k) => Avenue.under(col, e, x, z, 0.9, k); };
+            const after = (t0, n = 1) => (t >= t0 + n / 12 - 1e-6 ? 1 : t >= t0 - 1e-6 ? 0.5 : 0);        // a move in two drawings
+            for (const [who, x, z, v, stride, o] of PEOPLE.map(([who, x, z0, v, stride, o]) => [who, x, z0 + v * td, v, stride, o]).sort((a, b) => b[2] - a[2])) {
+                const q = { shade: x < -0.4 ? 1 : -1, ...o };                                   // its second tone on the side away from the nearer shop fronts
+                if (v) Object.assign(q, { psi: v < 0 ? Math.PI : 0, ph: (Math.abs(v) * td) / stride + x, stride });
+                if (who === 'boy') q.up = after(lampAt(bayOf(z)) + 2 / 12);                      // he looks up from the books when the lamps come on over him
+                if (who === 'girl') q.look = 1.6 * after(NEON + 3 / 12);                         // she turns her head to the neon
+                Mob.draw(g, camDown, who, x, z, lightAt(x, z), q);
+            }
+            // a cat on the paving, watching: its tail's tip goes; an ear turns to the first sign's
+            // click and to the neon's; it looks up when the lamps come on over it
+            const CAT = [-0.5, 5.8], look = t >= lampAt(bayOf(CAT[1])) + 1 / 12 ? 1 : 0, flick = Math.max(0, Math.sin(td * 2.6)) ** 3;
+            const heard = (t0) => t >= t0 + 1 / 12 - 1e-6 && t < t0 + 4 / 12 - 1e-6, ear = heard(BASS) ? -1 : heard(NEON) ? 1 : 0;
+            Mob.cat(g, camDown, CAT[0], CAT[1], lightAt(...CAT), { psi: 0.25, tail: flick, up: look, ear });
         });
     }
 

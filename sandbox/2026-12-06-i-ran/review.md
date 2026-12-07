@@ -593,3 +593,144 @@ write its way in parts and judge it on a spacing chart; a bird is seen from wher
 camera is, its attitude read off its own path, its beat a whole number of drawings; a
 place's detail is what use and weather left on each surface, painted in the plane it lies
 in.
+
+## Round 7 (user) · the avenue lights up: things in their own planes, and people who are bodies first
+
+The user approved round 6 («That works for me, carry on with the avenue»), and shot 4,
+«The avenue lights up» (18.5–24 s), was built for real: the covered shopping street as a
+set (`sets/avenue.js`: one plan in metres, thirteen bays under a glazed vault, every shop
+front with its own stock, awnings, hanging and standing signs, the globe lamps, a camera
+that looks down it), the signs striking on the song's bass and the lamps coming on from
+the far end, and a crowd (`cast/mob.js`). The user looked at stills of it several times
+during the round and none of them passed:
+
+> «At a glance I see two perspective errors: the price cards face the camera, and the
+> bicycle looks odd. Another thing that throws me off is that the people and the cat do
+> not have the same level of detail or the same tonality, and they do not fit in. For me
+> the artistic reference is the third image I am sending you (look at its colours and its
+> level of detail).»
+
+> «I think they still do not have a good perspective, and there is a stick floating, laid
+> over the tomatoes.»
+
+> «Maybe I am asking for something very difficult, but could the price cards have the same
+> perspective as the ones below them? I am only asking. I think you are making them more
+> complicated than they are.» · «And the lettuce's card, I think, is laid over the
+> lettuce.» · «This board is floating.» (the ミカン board on the paving) · «And these
+> tomatoes float.»
+
+> «The people are too polygonal; they look nothing like the reference.»
+
+> «The characters still lack a lot of detail; it is not good enough for me that it is done
+> fast. By the way, the man's face is scary, very scary. The cat looks as if it were
+> levitating... In short, a lot of detail is missing, and it has to be done well.» · «The
+> arms... the legs, the proportions, the clothes, the feet...»
+
+The reference (the user's still, not committed): three customers seen from behind in a
+shop aisle. A boy reading at a magazine rack (a big mass of dark hair with a ragged edge,
+an olive T-shirt with a ribbed collar and set-in sleeves, high pale jeans with a belt, a
+yoke and a stitched back pocket, folds behind the knee); a girl beside him (a bob, a
+striped top that blouses, wide pale shorts, a white bag on a long strap, bare legs with
+one hard-edged shade and two ticks behind each knee, sandals with a strap round the heel);
+farther on a woman in a yellow sleeveless dress, big curly hair, her weight on one leg.
+Flat middle colours, ONE second tone with a hard edge, a thin dark line, a dark shadow on
+the floor under each.
+
+**What was wrong**
+
+- *The grocer's cards* were rectangles facing the camera on sticks, in front of goods that
+  recede in perspective; one stick stood in front of the tomatoes it was stuck behind, and
+  the lettuce's card was painted over the lettuce.
+- *The bicycle* was drawn along the camera's axis: two wheels on top of each other.
+- *The ミカン board* had no foot on the paving and no shadow; *the tomatoes* were a heap
+  drawn over the crate's rim instead of inside its walls.
+- *The people*, three times. First paper dolls in screen space with their own palette and
+  a thicker line than the set. Then polygons: bodies of straight segments. Then a quick
+  third version that still had sausages for arms and legs, shoes like blocks, clothes
+  without a cut, and a man walking at the camera with two dots and a line for a face. None
+  of them stood ON the set's floor: they were placed by a screen point and a scale.
+- *The cat* was a flat shape whose base was a straight line above its shadow.
+
+**What changed**
+
+- *The stall* (`sets/avenue.js`). A card lies in the stall's own plane, parallel to the
+  crate tags under it and going to the same vanishing point; its stick stands at the
+  crate's back rim and is drawn before the goods; the crate's near walls are drawn again
+  over the goods, and the heap is inset inside the walls. The other shops' cards (the
+  fishmonger's, the wagons', the fan's) follow the same rule. The ミカン board stands on
+  the paving with a wedge behind it, a foot line and a contact shadow. The bicycle is
+  parked turned off the avenue's axis.
+- *The people, from nothing* (`cast/mob.js`, its model sheet `dev/mob`). Each one is a
+  body before it is a drawing: a build in metres measured in heads (five builds), put in a
+  pose (a stance with the weight on one leg; a walk whose feet plant, roll from heel to
+  ball and leave from the toes, the knees found from the feet by two-bone IK, the hips as
+  high as the standing legs allow, the shoulders turning against them; a stoop), and
+  projected by the SHOT'S OWN CAMERA. So the far foot of a stride is higher on the paving
+  and smaller, a body turned three quarters is narrower, and the feet are on the floor the
+  set draws. Then it is dressed: every limb one contour with a profile of its own (a calf
+  swells higher on its outer side), arms whole from the shoulder's slope to the wrist with
+  a set-in sleeve's seam, every garment a tube of rings round the body that hangs from
+  where it is held (a top blouses over a waistband, a skirt goes round both legs where
+  they are, a hem is the near half of a ring with its pleats), the reference's cut drawn
+  on the garment's surface in any view (the jeans' yoke, pockets with their stitching,
+  belt loops, a collar's band, a zip, a stand collar with gold buttons, lapels over a shirt
+  and a tie), shoes as solids from a sole's outline (sneakers, flats, loafers, sandals
+  with their straps; the sole shows when a foot leaves the floor), hair as one dark shape
+  with a silhouette of its own per view (a bob, a boy's mass with ragged strands, big
+  curls, a low ponytail that swings, a bun), one second tone on the screen side away from
+  the nearer shop fronts, the shade of a sleeve on the arm, of a hem on the legs and of
+  the hair on the back, and a dark shape on the floor under the figure, tighter under each
+  foot that is down. Every paint goes through the set's own light at the place the figure
+  stands, so the crowd is dusk-coloured with the set and warms with it bay by bay.
+- *The faces.* Nobody near shows one: they stand or walk with their backs to us. The two
+  who come towards us are far (45 to 80 px tall) and have the genre's crowd face: two dark
+  eyes low in a round face, a brow, a tick, a small line.
+- *The cat* is a pear of rings standing on the floor: its lowest ring is ON the paving and
+  its near half is the line the cat meets the floor with, a dark shape under it, its tail
+  lying on the paving round to its side with the tip lifting, a tabby's bands as the near
+  halves of rings, the ears' backs; an ear turns to the first sign's click and to the
+  neon's, and it looks up when the lamps come on over it.
+- *The staging.* Two stand at the wagon of old books (the boy lifts his head when the
+  lamps reach him, the girl turns hers to the neon), a woman goes home with leeks over her
+  shoulder, a schoolgirl walks away down the middle, a schoolboy and a man with a
+  briefcase come from the far end. Each is on a ray of its own from the vanishing point
+  (two figures on one ray cover each other for the whole shot, however far apart they
+  are), checked by a script on every pair at every quarter of a second, so nobody's
+  outline touches another's or the set's lit stand, manhole, board or bicycle. Two more of
+  the cast (a clerk, an old woman) are on the sheet and not in the shot: there was no free
+  ray for them.
+
+**Hands (skill hands).** No near figure shows a hand, by staging: hands in the pockets, or
+in front of the body with what is carried, so that no grip is invented. The two far
+walkers' arms end in a mitt (and a fist on a briefcase's handle) that is 3 to 5 px in the
+shot; on the model sheet they are drawn five times larger than they are ever seen. If one
+of them is ever brought near, its hand is traced on a reference and goes on a hand check
+sheet first.
+
+**Looked at:** the model sheet at 2880 in quarters against enlargements of the reference
+(four passes: shoulders and sleeves, shoes, hair, the stoop, the mitts, the cat); eight
+drawings of a walk from behind and from the front; the cast at the shot's sizes at dusk
+and under the lamps; the shot's stills at 18.6, 19.6, 21.0, 22.3, 22.8 and 23.7 s whole
+and in 3× crops of the crowd; 2880 crops of the couple, the shopper and the cat; strips
+at twelve drawings a second of the shopper's walk, of the two heads' moves and of the cat
+through the shot. `review.mjs`: nothing flagged between 18.5 and 24 s; its warnings are
+all in stretches this round did not touch (the flat frames from 42 s on are the part of
+the song with nothing built yet, the still stretch at 24.2 to 26.3 s is the animatic's
+video shop, the jumps at 111 to 115 s are the style test's rings). Both contact sheets
+looked at.
+
+**Open.** The figures are at a crowd's level: at five times the shot's size (the sheet's
+first page) they are plainer than the reference's three people, which are that picture's
+subject (cloth folds are few and placed by rule, the three-quarter head from behind is
+simple, the sneakers are plain). Seen from the front a carried arm would show a wrist
+with no hand, so everyone who comes towards us swings their arms. The far walkers' hands
+are mitts. Nobody stops, greets or looks into a shop yet; the avenue's later shots (the
+walk, the title) will need figures that pass near, with traced hands.
+
+**Lessons** (→ `style-cel-anime`, `animate`): a card, a tag or a board lies in the plane
+of the thing it belongs to and stands on something; what is in a container is drawn
+inside it (far rim, contents, near walls); a crowd is bodies before drawings: a skeleton
+in metres, posed, projected by the shot's own camera, then dressed in contours and rings;
+a thing that sits has a ring on the floor for a base; one ray from the vanishing point to
+each figure; and people are not a thing to do fast: the sheet at five times the shot's
+size, against the reference, comes before the shot.

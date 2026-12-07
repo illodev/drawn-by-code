@@ -315,3 +315,45 @@ showing anything:
   pass fits one agent with the file to itself and a contract (views, API, the sprites'
   split and the lit-window stream untouched) that checks full-size crops region by region;
   the lead checks the same crops again before the render.
+- 2026-12-07 · i-ran round 7 · «The price cards face the camera», «a stick floating over
+  the tomatoes», «this board is floating», «these tomatoes float»: small things on a set
+  were laid on the picture instead of put in the place. A card, a tag or a board lies in
+  the plane of the thing it belongs to (a stall's cards are parallel to its crate tags and
+  go to the same vanishing point: simpler to draw, too) and stands on something (a stick
+  at the crate's back rim drawn before the goods; a board on the paving with its foot
+  line, its wedge and a contact shadow). What is in a container is drawn in it: far rim,
+  contents inset inside the walls, near walls again over them. A long thing parked on a
+  street (a bicycle) is turned off the camera's axis, or its two wheels pile up.
+- 2026-12-07 · i-ran round 7 · A crowd took four versions («the people and the cat do not
+  have the same level of detail or the same tonality and do not fit in», «too polygonal»,
+  «it is not good enough that it is done fast», «the arms, the legs, the proportions, the
+  clothes, the feet»). What worked (`sandbox/2026-12-06-i-ran/cast/mob.js`, sheet
+  `dev/mob`): a figure is a body before it is a drawing. A build in metres measured in
+  heads; a pose (a stance with the weight on one leg; a walk whose feet plant and roll,
+  knees by two-bone IK from the feet, hips as high as the standing leg allows); projected
+  by the SHOT'S OWN CAMERA, so feet are on the set's floor, a far foot is higher and
+  smaller and a turned body is narrower. Then dressed: each limb one contour with its own
+  profile, arms whole from the shoulder's slope, each garment a tube of rings round the
+  body hanging from where it is held (a hem is the near half of a ring), the cut drawn on
+  the garment's surface (yoke, pockets, collar band), shoes as solids, hair one dark shape
+  per view, ONE hard second tone on the side away from the light, a dark shape on the
+  floor. Paint every colour through the set's own light at the figure's place, or the
+  crowd has another tonality than the set. A thing that sits (a cat) is rings standing on
+  the floor: its lowest ring's near half is the line it meets the floor with, so it cannot
+  levitate.
+- 2026-12-07 · i-ran round 7 · Faces in a crowd: nobody near shows one (backs to the
+  camera, by staging); a walker coming at the camera with dots for a face is «scary». Far
+  ones get the genre's crowd face (two dark eyes low in a round face, a brow, a tick, a
+  small line) and are checked at their on-screen size. The same staging hides hands
+  (pockets, arms in front with what is carried); far swinging arms end in a mitt.
+- 2026-12-07 · i-ran round 7 · Looking down a street, two figures on one ray from the
+  vanishing point cover each other for the whole shot, however far apart they stand: give
+  each figure a ray of its own (the screen interval `s·(x ± half width)` about the
+  vanishing point), and check every pair, and every pair with the set's lit props, with a
+  script at every quarter of a second. Fewer figures with clear gaps beat a full street
+  with tangents.
+- 2026-12-07 · i-ran round 7 · People are judged first and hardest. Draw them on a model
+  sheet at about five times the shot's size against enlargements of the user's reference
+  (quarter crops, pass after pass: shoulders, sleeves, shoes, hair), then at the shot's
+  sizes under the shot's two lights, and only then in the shot. A version «done fast»
+  costs a round each time.
