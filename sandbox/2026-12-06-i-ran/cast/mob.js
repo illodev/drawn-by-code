@@ -49,7 +49,7 @@
 // L: the light, (paint, k) → paint with k how the surface takes it (−1 turned away … 1
 // facing), or a number for a sheet with no place in it (0 dusk … 1 lamps).
 const Mob = (() => {
-    const P = CelPaint, pc = (c) => P.C(CelFilm.paint(c));
+    const P = CelPaint, pc = (c) => P.C(c);   // the paints as they are: the print finish ages them (see Sky.pc)
     const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
     // vectors in a body's own frame: [to its right, up, forward], in metres
@@ -59,9 +59,9 @@ const Mob = (() => {
     // the reference's colours, measured on it, and their neighbours
     const C = Object.fromEntries(Object.entries({
         skin: '#efbda3', hair: '#2b272d', hairBrown: '#4f3a35', grey: '#c9c3c6',
-        olive: '#807b52', jeans: '#aac5be', cream: '#f0e3d2', pink: '#e2a2b0', stone: '#bfc3bd', mustard: '#e4aa52', white: '#f1e9df',
-        rust: '#b9685a', sage: '#9db091', navy: '#454c66', lilac: '#a48aa6', sand: '#d8c39c', teal: '#6f9f99', denim: '#7f97b4',
-        gakuran: '#3b3d52', suit: '#878b9c', tie: '#b0505a', gold: '#dcb45e',
+        olive: '#807b52', jeans: '#aac5be', cream: '#f0e3d2', pink: '#d9a6b1', stone: '#bfc3bd', mustard: '#e4aa52', white: '#f1e9df',
+        rust: '#b9685a', sage: '#9db091', navy: '#454c66', lilac: '#a78c91', sand: '#d8c39c', teal: '#6f9f99', denim: '#7f97b4',
+        gakuran: '#373f4b', suit: '#878b9c', tie: '#b0505a', gold: '#dcb45e',
         belt: '#5c4038', sandal: '#6a3b34', shoe: '#70504a', shoeDark: '#3b3137', sole: '#cdb8a8', leather: '#7a5646', canvas: '#c6b188', paper: '#c9a77c', plastic: '#f1ece2', leek: '#8fb57c', leekPale: '#edf0da', red: '#c95f56',
         fur: '#b99872', furDark: '#735642', furWhite: '#f1e9dd', furRed: '#cf9a68', furBlack: '#51454a',
         walkman: '#c9cbd3', trim: '#e7e6e4', window: '#34343f', tape: '#7a5547', key: '#ec8a44',
@@ -70,7 +70,7 @@ const Mob = (() => {
     const paint = (c) => (typeof c === 'string' ? (c[0] === '#' ? pc(c) : C[c]) : c);
 
     // ------------------------------------------------------------------ light, line
-    const DUSK = pc('#6c66b4'), LAMP = pc('#fff0cf'), FLOOR = P.css(pc('#7a7096'));
+    const DUSK = pc('#4b729e'), LAMP = pc('#fff0cf'), FLOOR = P.css(pc('#67778c'));
     const plain = (e) => (c, k = 0) => P.mix(P.mix(P.mul(c, 0.64 + 0.12 * k), DUSK, 0.2 - 0.05 * k), P.mix(P.mul(c, 0.9 + 0.14 * k), LAMP, 0.07), clamp(e));
     let TONE = plain(1), INKC = Cel.INK, LW = 1, BIG = true, HUGE = true;
     // h: the figure's height on screen. The line is thin (the reference's is about a 300th of
@@ -1050,8 +1050,8 @@ const Mob = (() => {
     // Riku, the film's boy, as the video shop shows him: from behind. His paints are his
     // close-up's (cast/riku.js), which are already the paints and not what they land on.
     CAST.riku = {
-        build: 'riku', skin: P.C('#f0d1ca'), hair: 'riku', hairCol: P.C('#353a52'), hairDark: P.C('#20222f'), hairLight: P.C('#6a7594'), hairLine: P.C('#1c1a24'),
-        wear: 'tucked', tuck: true, knit: true, top: P.C('#86a766'), ribCol: P.C('#75965b'), loose: 0.018, sleeve: 'short', sleeveLen: 0.62,
+        build: 'riku', skin: P.C(Riku.C.skin), hair: 'riku', hairCol: P.C(Riku.C.hair), hairDark: P.C(Riku.C.hairDark), hairLight: P.C(Riku.C.hairLight), hairLine: P.C(Riku.C.hairLine),
+        wear: 'tucked', tuck: true, knit: true, top: P.C(Riku.C.shirt), ribCol: P.C(Riku.C.rib), loose: 0.018, sleeve: 'short', sleeveLen: 0.62,
         legs: 'trousers', trousers: '#a9bdd4', seam: true, belt: true, fit: 1.1, shoe: 'sneaker',
         arms: ['pocket', 'shelf'], reach: [0.0, -0.08, 0.26], elbow: 1.6, phones: true, walkman: true, on: 1,
     };

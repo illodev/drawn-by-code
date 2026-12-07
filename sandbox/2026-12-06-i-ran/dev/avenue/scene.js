@@ -12,6 +12,6 @@
             Cel.begin(g, env);
             Avenue.back(g, env, 'down', t, t < 2 ? {} : t < 4 ? { sign: () => 1 } : { lit: 1 });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'broadcast' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
     });
 })();

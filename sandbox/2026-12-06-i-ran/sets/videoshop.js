@@ -51,23 +51,30 @@ const VideoShop = (() => {
     const P = CelPaint, W = 1440, H = 1080;
     const { clamp, lerp, mix, tone, css, h1 } = P, pc = Sky.pc;
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+    // The palette of a 1980s–90s TV anime's paint catalogue, measured on the user's frames of the
+    // genre: earthy and a little greyed, warm creams for white, and shades that are the paint
+    // darker and warm-neutral (their darkest fifth sits at a* 0…10, b* 0…10 in Lab), never a
+    // lavender (violet shadows and candy pastels read as a 2010s anime)
     const T = Object.fromEntries(Object.entries({
-        wall: '#f4e6d6', wallLow: '#ecd9cf', wallShade: '#d9c2c9', ceil: '#f4eee2', cornice: '#e4d1ca',
-        lam: '#ecd0ac', lamLight: '#f8e6ca', lamShade: '#d2ab8d', lamDark: '#ad8370', grain: '#c89c7e', carton: '#dcb996',
-        recess: '#8a6781', recessDeep: '#62496b',
-        alu: '#d5dbea', aluLight: '#f0f3f9', aluShade: '#a2acca', aluDark: '#7781a8',
-        paper: '#fbf5ea', cream: '#f5e9d2', white: '#f8f3e9', ink: '#3b3660', navy: '#474c88', violet: '#8d7bc2', lilac: '#c8b8e4', plum: '#8a5a88',
-        pink: '#f3a9c0', rose: '#dd7f98', red: '#d0595f', peach: '#f5cdb0', yellow: '#f4d87f', mustard: '#dcb65c',
-        teal: '#62b1ab', mint: '#b5e0cb', blue: '#7fa7da', sky: '#b6d4ef', brown: '#a67a6a',
-        header: '#8b8cc8', headerLight: '#a3a4d8',
-        tube: '#f2fbef', shade: '#7d6ca8', green: '#a8ffc8', greenCore: '#f3fff5', greenDeep: '#4fcf8f', magenta: '#e274b6', aurora: '#7fe3b4',
+        wall: '#eee0c6', wallLow: '#e3d1b6', wallShade: '#c9b294', ceil: '#efe8d6', cornice: '#d8c4a8',
+        lam: '#e2c294', lamLight: '#f1dcb4', lamShade: '#bf9670', lamDark: '#8f6a52', grain: '#b88d66', carton: '#cfae84',
+        // the counter's laminate: a wood-grain board darker than skin, so hands read on it by value
+        // (under the print a light laminate, skin, the bag and the wall all land on one tan)
+        board: '#bd9068', boardLight: '#c99e76', boardGrain: '#93694c',
+        recess: '#6b5446', recessDeep: '#45362f',
+        alu: '#d0d3cf', aluLight: '#eceee9', aluShade: '#a0a59f', aluDark: '#727871',
+        paper: '#f6efdf', cream: '#efe2c4', white: '#f4eee0', ink: '#3a3236', navy: '#3e4a70', violet: '#667c9a', lilac: '#b1bbca', plum: '#77585f',
+        pink: '#dfa6ae', rose: '#cf7a86', red: '#c4544c', peach: '#efc6a2', yellow: '#ecd078', mustard: '#cfa850',
+        teal: '#5d9c90', mint: '#afcdb8', blue: '#6f94bf', sky: '#adc8dc', brown: '#9a7058',
+        header: '#7c8bab', headerLight: '#97a5c2',
+        tube: '#f2fbef', shade: '#6e5f57', green: '#a8ffc8', greenCore: '#f3fff5', greenDeep: '#4fcf8f', magenta: '#e274b6', aurora: '#7fe3b4',
         // outside
-        cloud: '#c9a9d6', cloudLit: '#ffdcc8', hill: '#b6a3d2', water: '#f3ccd4', waterLight: '#fbe1dc', waterShade: '#dcb4cf',
-        roof: '#8f90c2', roofLight: '#b1b3da', roofShade: '#7071a8',
-        house: '#e9cfc7', houseShade: '#cdb1c5', houseDeep: '#a48bb3', lamp: '#ffe9ad', block: '#d0bac9', blockShade: '#b29cb8', blockCap: '#e0cdd6',
-        pole: '#a99ec2', poleShade: '#8377a5', wire: '#5f5990', tank: '#f0e3d4', tankShade: '#c4afc8', steel: '#8b91ba', leaf: '#7fae9c', leafShade: '#5c8a86',
-        cloth: '#f8f0e7', clothShade: '#d9c7d6',
-        crt: '#74607f', crtLight: '#94819f', crtDark: '#4f4265', screen: '#7fb4e6', screenLight: '#c8e3f6',
+        cloud: '#d2aab2', cloudLit: '#ffdcc8', hill: '#9aadc8', water: '#f3ccd4', waterLight: '#fbe1dc', waterShade: '#d7b8be',
+        roof: '#8296b2', roofLight: '#a9b7cd', roofShade: '#607896',
+        house: '#e9cfc7', houseShade: '#c2a8a8', houseDeep: '#998185', lamp: '#ffe9ad', block: '#cebcbf', blockShade: '#a8949a', blockCap: '#e0cdd6',
+        pole: '#979ea8', poleShade: '#707a89', wire: '#4a5463', tank: '#f0e3d4', tankShade: '#b7abad', steel: '#8890a4', leaf: '#7fae9c', leafShade: '#5a8270',
+        cloth: '#f8f0e7', clothShade: '#cfc0b4',
+        crt: '#5f5560', crtLight: '#807577', crtDark: '#3d3640', screen: '#7fb4e6', screenLight: '#c8e3f6',
     }).map(([k, v]) => [k, pc(v)]));
 
     // ------------------------------------------------------------------ the plan
@@ -1348,7 +1355,7 @@ const VideoShop = (() => {
     const ring = (c, x, z, r, y = CT.top, n = 16) => Array.from({ length: n }, (_, i) => c.pt([x + r * Math.cos((i / n) * 2 * Math.PI), y, z + r * Math.sin((i / n) * 2 * Math.PI)]));
     const quadPts = (q) => qr(q, 0, 0, 1, 1);
     // what a thing on the counter throws on it: the tubes are overhead and a little behind the clerk
-    const thrown = (g, pts, h = 0.02, a = 0.3) => { const k = Math.min(60, 1500 * h); P.shadow(g, pts.map(([x, y]) => [x + 2 + k * 0.14, y + 3 + k * 0.2]), T.shade, a, 2 + k * 0.1); };
+    const thrown = (g, pts, h = 0.02, a = 0.3) => { const k = Math.min(60, 1500 * h); P.shadow(g, pts.map(([x, y]) => [x + 2 + k * 0.14, y + 3 + k * 0.2]), T.shade, a, 0.8); };   // a cel shadow: hard-edged
 
     // A date stamp's mark: a ring, the band across it with the day, in the red of the pad.
     function stampMark(g, q, u, v, ru, rot, a, seed) {
@@ -1418,10 +1425,10 @@ const VideoShop = (() => {
         const xn = CT.x1 + 0.12, top = [K(CT.x0, -1.3), K(CT.x0, 1.3), K(xn, 1.3), K(xn, -1.3)], yFar = top[0][1];
         // its far side drops away from us: a dark line of shade under the edge, then the laminate
         P.shadow(g, [[-40, yFar - 16], [W + 40, yFar - 16], [W + 40, yFar + 10], [-40, yFar + 10]], T.recess, 0.5, 9);
-        P.grade(g, top, [0, yFar], [0, H], [tone(T.lam, -0.035), T.lam, tone(T.lamLight, -0.01), T.lamLight], { seed: 'vc/top', dir: 0, drift: 0.02 });
+        P.grade(g, top, [0, yFar], [0, H], [tone(T.board, -0.035), T.board, tone(T.boardLight, -0.01), T.boardLight], { seed: 'vc/top', dir: 0, drift: 0.02 });
         for (let i = 0; i < 46; i++) {
             const x = lerp(CT.x0 + 0.02, xn, h1(907, i) ** 0.8), z0 = lerp(-0.75, 0.3, h1(908, i)), l = 0.18 + 0.5 * h1(909, i);
-            P.rule(g, K(x, z0), K(x + (h1(910, i) - 0.5) * 0.006, z0 + l), i % 5 ? T.grain : T.lamLight, 1 + h1(911, i), { seed: 920 + i, alpha: i % 5 ? 0.26 : 0.5, dry: 0.4, over: 0 });
+            P.rule(g, K(x, z0), K(x + (h1(910, i) - 0.5) * 0.006, z0 + l), i % 5 ? T.boardGrain : T.boardLight, 1 + h1(911, i), { seed: 920 + i, alpha: i % 5 ? 0.26 : 0.5, dry: 0.4, over: 0 });
         }
         // the edging strip along the far side
         P.area(g, [K(CT.x0, -1.3), K(CT.x0, 1.3), K(CT.x0 + 0.022, 1.3), K(CT.x0 + 0.022, -1.3)], T.lamShade, { seed: 'vc/edge', flat: true, wob: 0.2 });
@@ -1793,7 +1800,7 @@ const VideoShop = (() => {
     function under(col, k = 0, o = {}) {
         const c0 = P.C(col), kk = clamp(k, -1.3, 1.2), v = 0.95 + 0.1 * Math.max(0, kk);
         let out = mix([c0[0] * v * 0.975, c0[1] * v, c0[2] * v * 0.985], T.tube, 0.05 + 0.04 * Math.max(0, kk));
-        if (kk < 0) out = mix(out, mix([c0[0] * 0.72, c0[1] * 0.69, c0[2] * 0.9], T.shade, 0.14), clamp(-kk));
+        if (kk < 0) out = mix(out, mix([c0[0] * 0.74, c0[1] * 0.69, c0[2] * 0.7], T.shade, 0.14), clamp(-kk));
         const ps = glowOf(o.pass) * clamp(1 - ((o.x ?? 0.8) - WIN.x1) / 2.4);
         if (ps > 0) out = mix([out[0] * (1 - 0.1 * ps), out[1] * (1 + 0.04 * ps), out[2] * (1 - 0.05 * ps)], T.green, 0.3 * ps);
         return out;

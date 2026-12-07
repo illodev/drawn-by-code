@@ -50,23 +50,25 @@ const Avenue = (() => {
     const roofY = (x) => CTR + Math.sqrt(Math.max(0, RAD * RAD - x * x));
     const ribZ = (i) => Z0 + i * BAY;
     const VIEWS = { down: { eye: [-0.7, 1.5, 0], f: 1150, cx: 690, cy: 610 } };
+    // (a 1980s–90s paint catalogue: earthy, a little greyed; the arcade's roof a milky
+    // fibreglass, shades the paint darker and warm-neutral, never lavender: see videoshop.js)
     const T = {
-        walls: ['#f3d9cf', '#ecd3b8', '#d6dbd3', '#e6d9e6', '#f2e4d6', '#d3c8dc', '#e9c6b6', '#c9a79f', '#a9c3bd'].map(pc),
-        tile: pc('#ecd8d2'), tile2: pc('#dcbcc2'), band: pc('#c88f8c'), joint: pc('#b79aa6'),
-        steel: pc('#bcd9cb'), steelDark: pc('#7f9c9a'), rust: pc('#b47a6c'),
-        panel: pc('#b8b1e4'), panelOld: pc('#cdbfd0'), panelNew: pc('#d6d2f4'),
-        glass: pc('#a7a4d0'), frame: pc('#efe4ea'), ink: pc('#57527f'), deep: pc('#453f6e'),
-        inside: pc('#ffe9bd'), insideDeep: pc('#f6c98f'), cool: pc('#e9f3ee'), shutter: pc('#cfc6d8'),
-        dusk: pc('#6c66b4'), lamp: pc('#fff0cf'), shade: pc('#6f62a0'), hazeDusk: pc('#c9a9c9'), hazeEve: pc('#f3cfc0'),
-        globe: pc('#e9e2ee'), globeOn: pc('#fffbe9'),
-        red: pc('#f0625a'), pink: pc('#ff86b4'), yellow: pc('#ffd964'), white: pc('#fff6e2'), green: pc('#72dcae'), blue: pc('#74b4f6'),
-        orange: pc('#ff9d52'), navy: pc('#3e3d7c'), violet: pc('#a488e0'), cream: pc('#f6e7c8'), lantern: pc('#f2564a'),
-        wood: pc('#d2a98c'), woodDark: pc('#a37f86'), card: pc('#d9b48f'), brass: pc('#ecc86a'), tin: pc('#c6cde2'),
-        foam: pc('#f6f2f4'), ice: pc('#dcedf6'), plastic: pc('#6f9fe2'), crate: pc('#f0cd5c'), tyre: pc('#5a5584'),
-        leaf: pc('#7fb48a'), leafDark: pc('#5b8f7f'), blossom: pc('#ffb3cb'), brick: pc('#b9796f'), tar: pc('#8f86ae'),
-        paper: pc('#f7efe2'), cloth: ['#f6eef0', '#f2b9c8', '#b9c9ea', '#f3dfa6', '#bfe0cf'].map(pc),
+        walls: ['#eedbc8', '#e6cfb0', '#d3d6c8', '#e0d2c6', '#efe0cc', '#cfc4b8', '#e5c3ac', '#c4a08e', '#a9bfb4'].map(pc),
+        tile: pc('#e8d6c6'), tile2: pc('#d4b8a8'), band: pc('#b98a78'), joint: pc('#a8968c'),
+        steel: pc('#b8cfc2'), steelDark: pc('#7a9490'), rust: pc('#a8735e'),
+        panel: pc('#c9cfc4'), panelOld: pc('#cfc8bc'), panelNew: pc('#dde0d6'),
+        glass: pc('#a3aeb3'), frame: pc('#e9e2d8'), ink: pc('#4a4248'), deep: pc('#3d3a44'),
+        inside: pc('#ffe9bd'), insideDeep: pc('#f6c98f'), cool: pc('#e9f0ea'), shutter: pc('#c9c4bc'),
+        dusk: pc('#657b99'), lamp: pc('#fff0cf'), shade: pc('#6a5e58'), hazeDusk: pc('#c8b4b0'), hazeEve: pc('#f3cfc0'),
+        globe: pc('#ece6de'), globeOn: pc('#fffbe9'),
+        red: pc('#e8625a'), pink: pc('#f08cb0'), yellow: pc('#f6d468'), white: pc('#fff6e2'), green: pc('#87ccab'), blue: pc('#78aee8'),
+        orange: pc('#ff9d52'), navy: pc('#344358'), violet: pc('#7a93b6'), cream: pc('#f6e7c8'), lantern: pc('#f2564a'),
+        wood: pc('#d2a98c'), woodDark: pc('#94705e'), card: pc('#d9b48f'), brass: pc('#ecc86a'), tin: pc('#c4c8cc'),
+        foam: pc('#f6f2f4'), ice: pc('#dcedf6'), plastic: pc('#6f9fe2'), crate: pc('#f0cd5c'), tyre: pc('#4c4a50'),
+        leaf: pc('#7fb48a'), leafDark: pc('#5b8f7f'), blossom: pc('#f5b8ca'), brick: pc('#b9796f'), tar: pc('#8a8480'),
+        paper: pc('#f7efe2'), cloth: ['#f6eef0', '#eabcc8', '#b9c9ea', '#f3dfa6', '#bfe0cf'].map(pc),
     };
-    const STOCK = ['#e8696a', '#f2a65a', '#f6d86b', '#8fcf9a', '#6fb7d9', '#8f8fe0', '#e38fc0', '#f4ede6', '#5d6aa8', '#c98f6a'].map(pc);
+    const STOCK = ['#e8696a', '#f2a65a', '#f6d86b', '#9acca2', '#7fb5d0', '#759ac7', '#d599a6', '#f4ede6', '#537092', '#c98f6a'].map(pc);
     // The row on each side, from the mouth we come in by: w its width; wall (an index of
     // T.walls) and make (what the floor above is built of); name: what its fascia says, fb/ff
     // the fascia's ground and letters, flit: the fascia is a lightbox; shut: its shutter is
@@ -277,14 +279,15 @@ const Avenue = (() => {
             let out;
             if (eve) {
                 // lamp light is warm (it takes the blue out of a paint); what it does not reach
-                // keeps the night's violet, which is the paint times a violet, never a grey over it
+                // is the paint darker and a little cool, never a grey over it (and never a lavender: a
+        // violet night is a 2010s anime's, not this film's)
                 const kk = clamp(k - 0.6 * up, -1.3, 1.2), v = 0.87 + 0.16 * kk;
                 const warm = mix([col[0] * v, col[1] * v * 0.95, col[2] * v * 0.87], T.lamp, 0.07 + 0.05 * kk);
-                const cold = mix([col[0] * 0.56, col[1] * 0.51, col[2] * 0.86], T.shade, 0.28);
+                const cold = mix([col[0] * 0.6, col[1] * 0.56, col[2] * 0.66], T.shade, 0.24);
                 out = mix(warm, cold, clamp(0.78 * up - 0.45 * Math.min(0, kk), 0, 0.88));
             } else {
                 const kk = clamp(k + 0.3 * up, -1.3, 1.2), v = 0.64 + 0.12 * kk;
-                out = mix([col[0] * v * 0.85, col[1] * v * 0.83, col[2] * v * 1.1], T.dusk, 0.2 - 0.05 * kk);
+                out = mix([col[0] * v * 0.86, col[1] * v * 0.85, col[2] * v * 0.98], T.dusk, 0.15 - 0.04 * kk);
             }
             if (sp > 0) { const v = 0.9 + 0.1 * clamp(k, -1, 1); out = mix(out, mix([col[0] * v, col[1] * v * 0.96, col[2] * v * 0.88], T.inside, 0.14), sp * (eve ? 0.3 : 0.62)); }
             return mix(out, eve ? T.hazeEve : T.hazeDusk, (eve ? 0.34 : 0.6) * far);
@@ -337,7 +340,7 @@ const Avenue = (() => {
         const sky = [0, 3, 7, 13, 21].map((el) => Sky.at(az, el));
         P.grade(g, arch, q(0.5, 0.12), q(0.5, 1), sky, { seed: 'av/mouth', flat: true });
         within(g, arch, () => {
-            const far = pc('#a391c4'), near = pc('#8f7fba'), warm = pc('#ffe6c8'), ink = mix(near, T.deep, 0.55);
+            const far = pc('#869bb8'), near = pc('#708aab'), warm = pc('#ffe6c8'), ink = mix(near, T.deep, 0.55);
             P.glow(g, ...q(0.42, 0.24), 80, 44, warm, 0.5, 'source-over');
             // the hill behind the town, the houses across the street under their roofs, a window or two lit
             poly(g, [q(0, 0.2), q(0, 0.37), q(0.2, 0.43), q(0.45, 0.34), q(0.7, 0.41), q(1, 0.35), q(1, 0.2)], mix(far, pc('#d8b6c6'), 0.55));
@@ -349,7 +352,7 @@ const Avenue = (() => {
             });
             // the road, its kerb and the bars of a crossing
             poly(g, rect(q, 0, 1, 0, 0.16), mix(far, pc('#d8b6c6'), 0.42));
-            poly(g, rect(q, 0, 1, 0.04, 0.1), mix(near, pc('#c4a6c4'), 0.35));
+            poly(g, rect(q, 0, 1, 0.04, 0.1), mix(near, pc('#c6a8ae'), 0.35));
             for (let k = 0; k < 7; k++) poly(g, rect(q, 0.2 + k * 0.09, 0.25 + k * 0.09, 0.048, 0.092), pc('#f1dfe3'), 0.85);
             // a van parked across the way
             poly(g, [q(0.08, 0.1), q(0.08, 0.2), q(0.115, 0.225), q(0.25, 0.225), q(0.25, 0.1)], pc('#e9dfe6'));
@@ -367,9 +370,9 @@ const Avenue = (() => {
             P.glow(g, ...q(0.82, 0.505), 8, 8, warm, 0.95, 'source-over');
         });
         // the back of the gate's sign: a board in a frame of angle iron, hung from the arch by two stays
-        const z = END - 0.5, st = mix(pc('#8f7fba'), T.deep, 0.5), bq = faceQ(c, -2.2, 2.2, 6.1, 7.05, z);
+        const z = END - 0.5, st = mix(pc('#708aab'), T.deep, 0.5), bq = faceQ(c, -2.2, 2.2, 6.1, 7.05, z);
         for (const x of [-1.6, 1.6]) rule(g, c.pt([x, 7.05, z]), c.pt([x, roofY(x), z]), st, 1.4, { dry: 0 });
-        poly(g, rect(bq, 0, 1, 0, 1), mix(st, pc('#b9a3cf'), 0.35));
+        poly(g, rect(bq, 0, 1, 0, 1), mix(st, pc('#9badc7'), 0.35));
         for (let k = 0; k <= 8; k++) rule(g, bq(k / 8, 0), bq(k / 8, 1), st, k % 8 ? 0.8 : 1.6, { dry: 0 });
         for (const v of [0, 0.5, 1]) rule(g, bq(0, v), bq(1, v), st, v === 0.5 ? 0.8 : 1.6, { dry: 0 });
     }
@@ -1332,11 +1335,11 @@ const Avenue = (() => {
     // mode: 'on' | 'snow' | 'off'. Q: the screen's corners (bottom-left, bottom-right, top-right, top-left)
     const hash = (n) => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
     const bil = (Q, u, v) => mid(mid(Q[0], Q[1], u), mid(Q[3], Q[2], u), v);
-    const TVC = ['#7fc4f2', '#f2a07c', '#8fd9a6', '#f4e08a', '#d98fd0', '#f6f0e6', '#5d6fc2'].map(pc);
+    const TVC = ['#8fc2e7', '#f2a07c', '#9cd6ad', '#f4e08a', '#d796a4', '#f6f0e6', '#4d77a5'].map(pc);
     function tvPicture(g, Q, i, t, mode = 'on') {
         const quad = (u0, u1, v0, v1) => [bil(Q, u0, v0), bil(Q, u1, v0), bil(Q, u1, v1), bil(Q, u0, v1)], f = Math.floor(t * 12);
-        if (mode === 'off') { poly(g, Q, pc('#6d6a96')); poly(g, quad(0.1, 0.5, 0.55, 0.9), pc('#9d9ac4'), 0.35); return; }
-        if (mode === 'snow') { poly(g, Q, pc('#cfd2e6')); for (let k = 0; k < 9; k++) { const v = hash(f * 7 + k + i * 13); poly(g, quad(0, 1, v, Math.min(1, v + 0.04 + 0.1 * hash(f + k))), k % 2 ? pc('#f6f6ff') : pc('#8f92b8'), 0.6); } return; }
+        if (mode === 'off') { poly(g, Q, pc('#5e7089')); poly(g, quad(0.1, 0.5, 0.55, 0.9), pc('#8fa0b7'), 0.35); return; }
+        if (mode === 'snow') { poly(g, Q, pc('#cdd4df')); for (let k = 0; k < 9; k++) { const v = hash(f * 7 + k + i * 13); poly(g, quad(0, 1, v, Math.min(1, v + 0.04 + 0.1 * hash(f + k))), k % 2 ? pc('#f6f6ff') : pc('#8796ab'), 0.6); } return; }
         const ch = i % 3, shot = Math.floor(t / (2.1 + 0.6 * ch) + 0.37 + ch * 0.41), h = (n) => hash(shot * 17 + ch * 101 + n), fl = 0.93 + 0.07 * hash(f + i * 3), tint = TVC[(i * 3) % TVC.length];
         const C2 = (c) => mul(mix(c, tint, 0.1), fl), pick = (n, m = TVC.length) => TVC[Math.floor(h(n) * m) % TVC.length], wpx = Math.hypot(Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]), hpx = Math.hypot(Q[3][0] - Q[0][0], Q[3][1] - Q[0][1]);
         const kind = (Math.floor(h(7) * 4) + ch) % 4;
@@ -1348,7 +1351,7 @@ const Avenue = (() => {
             poly(g, quad(0.64, 0.9, 0.52, 0.7), C2(pick(2)), 0.9);
             poly(g, [bil(Q, bx - 0.24, 0.24), bil(Q, bx + 0.24, 0.24), bil(Q, bx + 0.13, 0.5), bil(Q, bx - 0.13, 0.5)], C2(TVC[6]));
             poly(g, P.oval(...bil(Q, bx, 0.64), wpx * 0.1, hpx * 0.16, 10), C2(pc('#f8d8c0')));
-            poly(g, P.oval(...bil(Q, bx, 0.73), wpx * 0.115, hpx * 0.1, 10), C2(pc('#5a4f7c')));
+            poly(g, P.oval(...bil(Q, bx, 0.73), wpx * 0.115, hpx * 0.1, 10), C2(pc('#435771')));
             poly(g, quad(0, 1, 0, 0.26), C2(pick(3, 5)));
             poly(g, quad(0.08, 0.7, 0.07, 0.16), C2(TVC[5]), 0.9);
         } else if (kind === 1) {

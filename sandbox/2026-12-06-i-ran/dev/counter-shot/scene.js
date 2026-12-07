@@ -9,6 +9,6 @@
             Cel.begin(g, env);
             Seg.counter.draw(g, Math.max(29.5, t), env);
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'broadcast' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
     });
 })();

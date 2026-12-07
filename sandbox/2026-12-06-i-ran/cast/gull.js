@@ -12,8 +12,8 @@
 // circle: animate it by passing times on twos. Sizes are in logical units for one body length
 // (the wingspan is about 2.4 of them). Its flight sheet: dev/gull.
 const Gull = (() => {
-    const pc = (c) => CelFilm.paint(c);
-    const C = { foot: pc('#f2a48e'), white: pc('#ffeee6'), shade: pc('#d6c3da'), grey: pc('#b4afcf'), greyShade: pc('#9893bb'), tip: pc('#4a4266'), beak: pc('#f6c873'), red: pc('#e8695c'), mouth: pc('#a84a5c'), line: pc('#6d5c7c'), feather: pc('#a99bbd') };
+    const pc = (c) => c;   // the paints as they are: the print finish ages them (see Sky.pc)
+    const C = { foot: pc('#f2a48e'), white: pc('#ffeee6'), shade: pc('#dac4c8'), grey: pc('#a8b4c6'), greyShade: pc('#8999af'), tip: pc('#39485d'), beak: pc('#f6c873'), red: pc('#e8695c'), mouth: pc('#a84a5c'), line: pc('#566477'), feather: pc('#95a2b6') };
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp2 = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
     // One wing from above, as (span, chord): the leading edge out to the wrist, which juts forward,
     // the hand swept back to a point, and the trailing edge back to the body. Up to span 0.5 it is

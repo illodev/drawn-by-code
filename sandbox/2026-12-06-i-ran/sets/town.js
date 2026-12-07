@@ -47,18 +47,18 @@ const Town = (() => {
         bank: { eye: [-30, 15, 10], yaw: -5, f: 1500, cy: 470 },
     };
     const T = {
-        walls: ['#f3d9cf', '#ecd3b8', '#d6dbd3', '#e6d9e6', '#f2e4d6', '#d3c8dc', '#e9c6b6'].map(pc),
-        wood: ['#a58a93', '#8f7a98'].map(pc),
-        roofs: ['#7f82ab', '#8f728b', '#7b9196', '#66658f', '#977f9b', '#6f7fa6'].map(pc),
-        violet: pc('#8a80b6'), warm: pc('#ffd9c2'),
-        glass: pc('#a7a4d0'), lit: pc('#ffdca6'), litDeep: pc('#f7b56e'), frame: pc('#efe4ea'), ink: pc('#57527f'),
-        concrete: pc('#d5cbd6'), road: pc('#a69db9'), earth: pc('#b9a9b6'), pole: pc('#6f6992'),
+        walls: ['#f3d9cf', '#ecd3b8', '#d6dbd3', '#e7dadc', '#f2e4d6', '#c5cdd9', '#e9c6b6'].map(pc),
+        wood: ['#a58a93', '#967a80'].map(pc),
+        roofs: ['#76869d', '#8e747a', '#7b9196', '#596a82', '#9b8085', '#6f7fa6'].map(pc),
+        violet: pc('#7289a7'), warm: pc('#ffd9c2'),
+        glass: pc('#99aac2'), lit: pc('#ffdca6'), litDeep: pc('#f7b56e'), frame: pc('#efe4ea'), ink: pc('#455972'),
+        concrete: pc('#d5cbd6'), road: pc('#98a2b2'), earth: pc('#b8aaad'), pole: pc('#5f6f86'),
         grass: pc('#8fae8e'), grassDark: pc('#6f9186'), grassLit: pc('#c3cf9f'), leaf: pc('#6f8f85'), leafDark: pc('#55747a'), leafLit: pc('#a9c191'),
-        water: pc('#8791c4'), glint: pc('#ffeedd'),
-        steel: pc('#bd737c'), steelDark: pc('#8c5a7c'),
-        cloth: ['#f6eef0', '#f2b9c8', '#b9c9ea', '#f3dfa6', '#bfe0cf'].map(pc),
+        water: pc('#8195b2'), glint: pc('#ffeedd'),
+        steel: pc('#bd737c'), steelDark: pc('#866068'),
+        cloth: ['#f6eef0', '#eabcc8', '#b9c9ea', '#f3dfa6', '#bfe0cf'].map(pc),
         sign: ['#d9606a', '#4f8f9c', '#f1d37a', '#f4ede6'].map(pc),
-        hill: pc('#b9a3cf'), red: pc('#ff6a5c'),
+        hill: pc('#9badc7'), red: pc('#ff6a5c'),
     };
 
     // ------------------------------------------------------------------ cameras, air, light
@@ -1475,7 +1475,7 @@ const Town = (() => {
         }
         // the red light on the mast and the beacons at the river's mouth, the lighthouse's turn
         if (c.mast && Math.floor(t / 0.75) % 2 === 0) { P.glow(g, c.mast[0], c.mast[1], 9, 9, T.red, 0.9, 'screen'); P.dab(g, c.mast[0], c.mast[1], 3.4, 3.4, 0, T.red); }
-        for (const [x, y, side] of c.beacons ?? []) if (Math.floor((t + (side > 0 ? 0.6 : 0)) / 0.5) % 4 === 0) { const col = side < 0 ? T.red : pc('#b8ffd2'); P.glow(g, x, y, 12, 12, col, 0.85, 'screen'); P.dab(g, x, y, 3.2, 3.2, 0, mix(col, T.glint, 0.5)); }
+        for (const [x, y, side] of c.beacons ?? []) if (Math.floor((t + (side > 0 ? 0.6 : 0)) / 0.5) % 4 === 0) { const col = side < 0 ? T.red : pc('#c4fcd8'); P.glow(g, x, y, 12, 12, col, 0.85, 'screen'); P.dab(g, x, y, 3.2, 3.2, 0, mix(col, T.glint, 0.5)); }
         if (c.light) { const ph = (t % 5) / 5, k = Math.max(0, 1 - Math.abs(ph - 0.5) * 9); if (k > 0) { P.glow(g, c.light[0], c.light[1], 8 + 26 * k, 5 + 9 * k, T.glint, 0.9 * k, 'screen'); P.dab(g, c.light[0], c.light[1], 3, 3, 0, T.glint, { alpha: k }); } }
         // smoke from the bath house: rounds that rise, lean with the wind and thin out, on twos
         if (c.smoke) {
@@ -1501,7 +1501,7 @@ const Town = (() => {
 
     // ------------------------------------------------------------------ the train
     // A local train of four cars, a cel: flat colours and a thin line. x: where its nose is.
-    const CAR = 20, CARS = 4, TC = { body: pc('#f3e8da'), band: pc('#5f9f9a'), roof: pc('#aaa3bb'), under: pc('#6a6590'), line: pc('#57527f') };
+    const CAR = 20, CARS = 4, TC = { body: pc('#f3e8da'), band: pc('#5f9f9a'), roof: pc('#9ea7b5'), under: pc('#5a6b83'), line: pc('#455972') };
     function train(g, env, view, x) {
         const c = cam(view), R = RAIL, zs = R.z - 1.45, y0 = R.y + 0.95, y1 = R.y + 3.75;
         for (let k = 0; k < CARS; k++) {

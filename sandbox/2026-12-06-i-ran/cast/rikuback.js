@@ -37,7 +37,7 @@ const RikuBack = (() => {
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
     const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
     const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => mul(a, 1 / (len(a) || 1));
-    const pc = (c) => P.C(CelFilm.paint(c)), rc = (c) => P.C(c);
+    const pc = (c) => P.C(c), rc = (c) => P.C(c);   // the paints as they are: the print finish ages them (see Sky.pc)
     // His paints: the model sheet's for what the close-up shows (shirt, skin, the steel band);
     // the jeans and the belt as the crowd's kit painted them (through the finish's paint map).
     const C = {

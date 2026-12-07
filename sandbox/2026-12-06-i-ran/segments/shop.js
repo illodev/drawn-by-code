@@ -102,7 +102,7 @@
         Hand3.draw(g, arm, V, {
             ...skin(lightAt(null, arm.to[0]), true), seed: 'ri', light: LIGHT, behind: [T.row, T.box],
             move: sliding ? [now[0] - then[0], now[1] - then[1]] : [0, 0],
-            shadow: { on: VideoShop.row.z, light: [0.22, -0.66, 0.72], color: '#2f2540', alpha: 0.26 },
+            shadow: { on: VideoShop.row.z, light: [0.22, -0.66, 0.72], color: '#3d2e28', alpha: 0.26 },
         });
     }
 

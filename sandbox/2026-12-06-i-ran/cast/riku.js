@@ -14,11 +14,12 @@
 // under forms. Skin is flat.
 const Riku = (() => {
     const C = {
-        skin: '#f0d1ca', skinShade: '#dcb3a6', // a shade tanner than hers; lands on #fbb9ab under the broadcast finish
-        hair: '#353a52', hairLight: '#6a7594', hairDark: '#20222f', strand: '#6a7594',
+        skin: '#f6d0c8', skinShade: '#e0ab9e', // a shade tanner than hers; lands on #d49f84 under the print finish, as the reference's skin
+        // black hair, as the period painted it: near the print's black, its light a dark slate band
+        hair: '#16161d', hairLight: '#363c50', hairDark: '#0b0b10', strand: '#363c50',
         // the trace line where it runs over the hair's own paint: Cel.INK lands lighter than the
         // hair under the finish and would vanish, so there the line is the finish's darkest paint
-        hairLine: '#1c1a24',
+        hairLine: '#08080b',
         white: '#fffaf3', whiteShade: '#cfc9d4',
         iris: '#5b6e86', irisDark: '#2c3545', irisLight: '#9ab2c6', pupil: '#181b26', ring: '#232936',
         shirt: '#86a766', shirtShade: '#6c8e50', rib: '#75965b', ribShade: '#597845', // paints that land olive (#8d9150, #727a3c) under the broadcast finish: the olive chosen by eye landed khaki

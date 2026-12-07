@@ -197,6 +197,13 @@ const Hand3 = (() => {
             const [t0, a0, b0] = FORE[i], [t1, a1, b1] = FORE[i + 1];
             prims.push({ a: add(add(arm.elbow, mul(fa, t0 * L)), mul(fr.v0, sd * (a0 - b0) * K)), b: add(add(arm.elbow, mul(fa, t1 * L)), mul(fr.v0, sd * (a1 - b1) * K)), ra: b0 * K, rb: b1 * K, g: 0, s: 0 });
         }
+        // the bare upper arm above the elbow (arm.bare metres of it, towards the shoulder): one
+        // round piece that melts into the forearm, so the elbow is a joint and not two shapes
+        // meeting at a corner (a sleeve over the rest is the figure's, passed as a box it goes behind)
+        if (arm.bare && arm.shoulder) {
+            const ua = unit(sub(arm.shoulder, arm.elbow));
+            prims.push({ a: arm.elbow, b: add(arm.elbow, mul(ua, arm.bare)), ra: 0.0275 * K, rb: 0.032 * K, g: 0, s: 0 });
+        }
         // the bone at the wrist, on the little finger's side of its back
         prims.push({ a: at([-0.012 * K, -0.0142 * K, 0.0085 * K]), b: at([-0.006 * K, -0.0152 * K, 0.009 * K]), ra: 0.0072 * K, rb: 0.0068 * K, g: 0, s: 0 });
         const tips = {};
@@ -329,6 +336,48 @@ const Hand3 = (() => {
                         if (up > 0.5 && al > 0.36 + 0.3 * sdv * sdv && al < 1 + (0.62 * P.rb) / L) nail[q] = 1;
                     }
                 }
+            }
+        }
+        // The forearm's shade is one simple shape, as a cel painter draws it. Under a grazing
+        // light the terminator follows every swell of the elbow and of the muscles, and close to
+        // the camera that is a row of waves along the arm. So the light on the arm (from 5 cm
+        // above the wrist, all of it from 9 cm) is smoothed over about 3 cm of its own skin.
+        // The hand's light is left as it is.
+        const A = model.arm;
+        if (A && A.elbow && A.wrist) {
+            const ax = unit(sub(A.elbow, A.wrist)), wt = new Float32Array(w * h), on = new Uint8Array(w * h);
+            let dsum = 0, dn = 0;
+            for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+                const q = i + j * w;
+                if (id[q] >= 250) continue;
+                const rx = (x0 + i + 0.5 - cam.cx) / f, ry = -(y0 + j + 0.5 - cam.cy) / f, rl = Math.hypot(rx, ry, 1), t = depth[q];
+                const a = dot([E[0] + (rx / rl) * t - A.wrist[0], E[1] + (ry / rl) * t - A.wrist[1], E[2] + t / rl - A.wrist[2]], ax);
+                if (a > 0.02) on[q] = 1;
+                const u = Math.min(1, Math.max(0, (a - 0.05) / 0.04));
+                wt[q] = u * u * (3 - 2 * u);
+                if (wt[q] > 0) { dsum += t; dn++; }
+            }
+            if (dn) {
+                // a box blur of the arm's samples only, twice across and twice down (about a Gaussian)
+                const r = Math.max(2, Math.round((0.03 * f) / (dsum / dn))), val = new Float32Array(w * h), cnt = new Float32Array(w * h);
+                for (let q = 0; q < w * h; q++) if (on[q]) { val[q] = lit[q]; cnt[q] = 1; }
+                const pass = (horiz) => {
+                    const lines = horiz ? h : w, n = horiz ? w : h, st = horiz ? 1 : w, v2 = new Float32Array(w * h), c2 = new Float32Array(w * h);
+                    for (let l = 0; l < lines; l++) {
+                        const base = horiz ? l * w : l;
+                        let sv = 0, sc = 0;
+                        for (let k = 0; k < Math.min(n, r + 1); k++) { sv += val[base + k * st]; sc += cnt[base + k * st]; }
+                        for (let k = 0; k < n; k++) {
+                            v2[base + k * st] = sv; c2[base + k * st] = sc;
+                            const add1 = k + r + 1, sub1 = k - r;
+                            if (add1 < n) { sv += val[base + add1 * st]; sc += cnt[base + add1 * st]; }
+                            if (sub1 >= 0) { sv -= val[base + sub1 * st]; sc -= cnt[base + sub1 * st]; }
+                        }
+                    }
+                    val.set(v2); cnt.set(c2);
+                };
+                pass(true); pass(false); pass(true); pass(false);
+                for (let q = 0; q < w * h; q++) if (wt[q] > 0 && cnt[q] > 0) lit[q] += (val[q] / cnt[q] - lit[q]) * wt[q];
             }
         }
         // Where, between two neighbouring samples that differ, the change is: the share of the
@@ -464,7 +513,7 @@ const Hand3 = (() => {
      * ink. Kept by what it is of (the same arm from the same camera is the same drawing).
      */
     function drawing(arm, cam, o = {}) {
-        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
+        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
         const model = build(arm), B = picture(model, cam, o), th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
         const R = {

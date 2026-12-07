@@ -19,12 +19,15 @@
 const Sky = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
     const { clamp, lerp, mix, css, tone } = P;
-    const pc = (c) => P.C(CelFilm.paint(c));
+    // paints are the cel paints themselves: the print finish ages them as a print aged the real
+    // ones (they were once pre-compensated for the broadcast finish's pink, which under the print
+    // left every light green-grey)
+    const pc = (c) => P.C(c);
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
     const SUN = 38;
     const STOPS = [0, 3, 7, 13, 21, 32, 50];
-    const WARM = ['#fbd9b5', '#f9c9b6', '#f3b9c4', '#dfb0d2', '#bfa9d8', '#9da2d4', '#8793c9'].map(pc);
-    const COOL = ['#f3c6cf', '#eebbd0', '#e2b3d3', '#ccabd6', '#b0a5d6', '#959ed2', '#8090c6'].map(pc);
+    const WARM = ['#fbd9b5', '#f9c9b6', '#ebbcc5', '#dab4bc', '#a0b3cf', '#93a7c3', '#8197b5'].map(pc);
+    const COOL = ['#f3c6cf', '#e7becf', '#dcb7bf', '#d4acb4', '#9aadc9', '#8ea2bf', '#8090c6'].map(pc);
     const GLOW = pc('#ffeccd');
     /** The sky's paint at a point of the dome. */
     function at(az, el) {
@@ -90,7 +93,7 @@ const Sky = (() => {
     function tones(az, el) {
         const rim = 1 - smooth(16, 80, Math.abs(az - SUN)), air = clamp(1 - el / 18) * 0.4, sky = at(az, el + 1.5);
         const m = (cool, warm, k = 1) => mix(mix(pc(cool), pc(warm), rim), sky, air * k);
-        return { rim, hi: m('#fff3ea', '#fff0cf', 0.3), lit: m('#ffe2d6', '#ffd9b6', 0.5), mid: m('#f0bcd0', '#f5b5a4', 0.8), sh: m('#b7a3d6', '#b995c0'), deep: m('#978dc8', '#9d82b6'), sky };
+        return { rim, hi: m('#fff3ea', '#fff0cf', 0.3), lit: m('#ffe2d6', '#ffd9b6', 0.5), mid: m('#e9bfcf', '#f5b5a4', 0.8), sh: m('#99adcb', '#bf979f'), deep: m('#7e96b8', '#788fad'), sky };
     }
     // Where the light comes from for a cloud at az, as [right, down, towards us]. The sun is on the
     // horizon: the light is nearly level and comes from its side; a cloud near the sun's own azimuth

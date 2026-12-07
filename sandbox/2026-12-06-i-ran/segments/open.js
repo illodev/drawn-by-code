@@ -16,7 +16,7 @@
     const T0 = 0, T1 = Song.snap(I.shimmer1), T2 = Song.snap(I.tone1), T3 = Song.snap(I.bass1), T4 = Song.snap(I.shimmer2);
     const lerp = (a, b, u) => a + (b - a) * u;
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
-    const GREEN = CelFilm.paint('#7de4b0'), PALE = CelFilm.paint('#d9ffe6');
+    const GREEN = '#7de4b0', PALE = '#d9ffe6';
 
     // ------------------------------------------------------------------ 1 · the falling star
     // It is not a meteor, and its way says so in four parts. It streaks in from the top right like
