@@ -357,3 +357,39 @@ showing anything:
   (quarter crops, pass after pass: shoulders, sleeves, shoes, hair), then at the shot's
   sizes under the shot's two lights, and only then in the shot. A version «done fast»
   costs a round each time.
+- 2026-12-07 · i-ran round 8 · «The shoulders in general are not well made or integrated»,
+  and a cat whose «head comes apart from its body» when it looks up: pieces that are one
+  thing share ONE outline. Stroke every outline of them first at twice the line's weight,
+  then paint their flats over the strokes with no line: only the line round their union
+  is left (`tops()` in `sandbox/2026-12-06-i-ran/cast/mob.js`: a body and its sleeves).
+  Inside the shape stay only the seam (from the top of the shoulder in a curve to the
+  armpit) and the arm's inner side where it lies on the body. The neck goes UNDER the
+  clothes, into a collar that is a ring tilted round it (higher at the nape), and widens
+  into shoulders that slope; a bare arm comes out from inside its sleeve. An animal's head
+  is one fur with its neck: no line under it, the outline stops where the neck comes out,
+  and the neck's top ring follows the head and sits inside it. Any part that moves by its
+  own number while its neighbour stays where it was will part from it on some drawing; and
+  a limb that swings stays whole on one layer (split in two halves with the body between
+  them, its elbow breaks).
+- 2026-12-07 · i-ran round 8 · A head turned away («the head of the man seen from the side
+  is still wrong», twice) is not built from an egg and a cheek: trace it whole on the
+  reference in the head's own units (hair, ear, cheek, jaw, nape, throat: `L34` in
+  `cast/mob.js`), check the tracing by drawing its points over the reference, store it
+  upright and pivot it at the collar. The neck's top goes with the head and its foot
+  stays inside the collar, or a bow swings the neck out of the shirt. Compare with the
+  reference at the same head size MEASURED on both (a tracing's unit is not the head's
+  height: a side-by-side at the wrong scale condemned a tracing that was right), and when
+  dark hair sits on a dark background stretch the reference's darks (levels) to find the
+  hair's real edge and its second tone before drawing either.
+- 2026-12-07 · i-ran round 8 · «The people walk very robotically»: in a strip of eight
+  drawings the torso, arms, hair and skirt were the same drawing eight times; only the
+  feet changed. A walk is written from the hips up: the weight goes over the standing
+  foot (the body sways 3–4 cm), the pelvis drops on the swinging leg's side and the
+  clothes' rings list with it, the shoulders slope and turn against the hips, the body
+  is lowest just after a foot lands and highest as the legs pass (capped by what the legs
+  reach), an arm swings against its leg and bends as it comes forward, and what hangs
+  (hair ends, a hem, a bag, what is carried) follows late (`walk()` in `cast/mob.js`).
+  Cadence is speed over stride: near one cycle a second, each walker their own, each with
+  their own weight. Judge it on a strip of the twelve drawings of one second, from behind
+  and from the front, where EVERYTHING above the feet must change from drawing to
+  drawing, then cut each walker out of the shot one cell per drawing.

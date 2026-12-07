@@ -76,11 +76,11 @@ const Mob = (() => {
     // Heights of a body standing straight, half widths [across, deep], bone lengths. The
     // reference's people are about six and a half heads tall, the men of a street nearer seven.
     const BUILD = {
-        woman: { H: 1.58, head: 0.23, headW: 0.166, neck: 0.05, neckY: 1.323, sh: 0.16, shY: 1.268, armY: 1.165, chest: [0.142, 0.1], waistY: 1.0, waist: [0.112, 0.085], hipY: 0.86, hip: [0.165, 0.115], hj: 0.08, crotchY: 0.76, thigh: 0.39, shin: 0.385, ank: 0.07, upper: 0.26, fore: 0.225, limb: 0.9, foot: 0.225 },
-        girl: { H: 1.55, head: 0.235, headW: 0.17, neck: 0.047, neckY: 1.292, sh: 0.15, shY: 1.238, armY: 1.135, chest: [0.132, 0.092], waistY: 0.985, waist: [0.105, 0.08], hipY: 0.85, hip: [0.155, 0.108], hj: 0.076, crotchY: 0.75, thigh: 0.385, shin: 0.378, ank: 0.068, upper: 0.255, fore: 0.22, limb: 0.86, foot: 0.22 },
-        boy: { H: 1.7, head: 0.24, headW: 0.172, neck: 0.056, neckY: 1.428, sh: 0.19, shY: 1.372, armY: 1.262, chest: [0.165, 0.105], waistY: 1.07, waist: [0.135, 0.095], hipY: 0.93, hip: [0.158, 0.11], hj: 0.082, crotchY: 0.82, thigh: 0.425, shin: 0.415, ank: 0.072, upper: 0.29, fore: 0.25, limb: 0.95, foot: 0.255 },
-        man: { H: 1.72, head: 0.235, headW: 0.165, neck: 0.06, neckY: 1.455, sh: 0.205, shY: 1.398, armY: 1.285, chest: [0.18, 0.115], waistY: 1.08, waist: [0.155, 0.105], hipY: 0.94, hip: [0.168, 0.115], hj: 0.085, crotchY: 0.83, thigh: 0.43, shin: 0.42, ank: 0.075, upper: 0.295, fore: 0.255, limb: 1.05, foot: 0.265 },
-        granny: { H: 1.47, head: 0.22, headW: 0.16, neck: 0.05, neckY: 1.22, sh: 0.162, shY: 1.165, armY: 1.065, chest: [0.158, 0.118], waistY: 0.93, waist: [0.148, 0.115], hipY: 0.8, hip: [0.178, 0.125], hj: 0.08, crotchY: 0.7, thigh: 0.36, shin: 0.35, ank: 0.068, upper: 0.25, fore: 0.215, limb: 1.0, foot: 0.215 },
+        woman: { H: 1.58, head: 0.23, headW: 0.166, neck: 0.05, neckY: 1.323, sh: 0.16, shY: 1.256, armY: 1.165, chest: [0.142, 0.1], waistY: 1.0, waist: [0.112, 0.085], hipY: 0.86, hip: [0.165, 0.115], hj: 0.068, crotchY: 0.76, thigh: 0.39, shin: 0.385, ank: 0.07, upper: 0.26, fore: 0.225, limb: 0.72, foot: 0.225 },
+        girl: { H: 1.55, head: 0.235, headW: 0.17, neck: 0.047, neckY: 1.292, sh: 0.142, shY: 1.226, armY: 1.135, chest: [0.126, 0.09], waistY: 0.985, waist: [0.105, 0.08], hipY: 0.85, hip: [0.14, 0.102], hj: 0.062, crotchY: 0.75, thigh: 0.385, shin: 0.378, ank: 0.068, upper: 0.255, fore: 0.22, limb: 0.66, foot: 0.22 },
+        boy: { H: 1.7, head: 0.262, headW: 0.186, neck: 0.056, neckY: 1.428, sh: 0.176, shY: 1.358, armY: 1.262, chest: [0.152, 0.1], waistY: 0.955, waist: [0.134, 0.095], hipY: 0.88, hip: [0.16, 0.112], hj: 0.082, crotchY: 0.795, thigh: 0.425, shin: 0.415, ank: 0.072, upper: 0.29, fore: 0.25, limb: 0.82, foot: 0.255 },
+        man: { H: 1.72, head: 0.248, headW: 0.174, neck: 0.06, neckY: 1.447, sh: 0.192, shY: 1.382, armY: 1.282, chest: [0.166, 0.11], waistY: 1.08, waist: [0.146, 0.1], hipY: 0.94, hip: [0.16, 0.112], hj: 0.085, crotchY: 0.83, thigh: 0.43, shin: 0.42, ank: 0.075, upper: 0.295, fore: 0.255, limb: 0.9, foot: 0.265 },
+        granny: { H: 1.47, head: 0.22, headW: 0.16, neck: 0.05, neckY: 1.22, sh: 0.162, shY: 1.153, armY: 1.065, chest: [0.158, 0.118], waistY: 0.93, waist: [0.148, 0.115], hipY: 0.8, hip: [0.178, 0.125], hj: 0.07, crotchY: 0.7, thigh: 0.36, shin: 0.35, ank: 0.068, upper: 0.25, fore: 0.215, limb: 0.8, foot: 0.215 },
     };
     // A limb's half widths down its bones, [share of the bone, outer side, inner side]: bare
     // legs (the reference's girl), trousers, arms.
@@ -88,8 +88,8 @@ const Mob = (() => {
     const SHIN = [[0.1, 0.051, 0.048], [0.22, 0.055, 0.05], [0.34, 0.055, 0.054], [0.48, 0.048, 0.053], [0.64, 0.038, 0.042], [0.8, 0.03, 0.032], [0.92, 0.027, 0.028], [1, 0.029, 0.03]];
     const troT = (B) => { const w = B.hip[0] + 0.008 - B.hj; return [[-0.12, w, 0.05], [0.12, w * 1.03, 0.082], [0.5, w * 0.99, 0.08], [0.82, 0.08, 0.075], [1, 0.077, 0.073]]; };
     const TRO_S = [[0.2, 0.075, 0.072], [0.45, 0.073, 0.071], [0.7, 0.072, 0.07], [0.88, 0.073, 0.072], [0.985, 0.075, 0.074]];
-    const ARM_U = [[0, 0.046, 0.046], [0.25, 0.047, 0.046], [0.6, 0.042, 0.041], [1, 0.036, 0.035]];
-    const ARM_F = [[0.15, 0.039, 0.038], [0.45, 0.036, 0.035], [0.8, 0.028, 0.027], [1, 0.025, 0.024]];
+    const ARM_U = [[0, 0.04, 0.04], [0.25, 0.041, 0.04], [0.6, 0.037, 0.036], [1, 0.032, 0.031]];
+    const ARM_F = [[0.15, 0.034, 0.033], [0.45, 0.032, 0.031], [0.8, 0.025, 0.024], [1, 0.022, 0.021]];
     const SOLE = [[0, 0], [0.012, 0.024], [0.05, 0.033], [0.11, 0.04], [0.165, 0.047], [0.205, 0.04], [0.232, 0.018], [0.238, -0.005], [0.225, -0.028], [0.185, -0.04], [0.12, -0.03], [0.05, -0.03], [0.012, -0.022]];
     // a shoe's upper over the sole: [at the heel, at the instep, at the toe], the sole's thickness
     const SHOES = { flat: [0.052, 0.034, 0.02, 0.008], sneaker: [0.062, 0.054, 0.03, 0.014], loafer: [0.06, 0.05, 0.03, 0.012], sandal: [0.062, 0.05, 0.02, 0.009] };
@@ -148,13 +148,14 @@ const Mob = (() => {
         return out;
     }
     // A ring round the body at a height: c its centre, a across, b deep; o.yaw its own turn,
-    // o.wave(θ) a factor on its radius. l, r: its ends on screen; near: the half we see, from
+    // o.wave(θ) a factor on its radius, o.tilt how much higher its back is than its middle, o.list its slope up to the body's right. l, r: its ends on screen; near: the half we see, from
     // l to r; far: the other.
     function ring(F, c, a, b, o = {}) {
         const n = o.n ?? 24, pts = [], cy = Math.cos(o.yaw ?? 0), sy = Math.sin(o.yaw ?? 0);
         for (let i = 0; i < n; i++) {
             const th = (i / n) * TAU, k = o.wave ? o.wave(th) : 1, r0 = a * k * Math.cos(th), f0 = b * k * Math.sin(th);
-            pts.push(F.S([c[0] + r0 * cy - f0 * sy, c[1], c[2] + r0 * sy + f0 * cy]));
+            const lat = r0 * cy - f0 * sy;
+            pts.push(F.S([c[0] + lat, c[1] - (o.tilt ?? 0) * Math.sin(th) + (o.list ?? 0) * lat, c[2] + r0 * sy + f0 * cy]));
         }
         let il = 0, ir = 0;
         pts.forEach((p, i) => { if (p[0] < pts[il][0]) il = i; if (p[0] > pts[ir][0]) ir = i; });
@@ -188,12 +189,16 @@ const Mob = (() => {
     }
     // A walk at phase ph (in cycles; the right heel strikes at 0, the left at 0.5). Each foot
     // is planted while it carries (it goes back under the body at the body's speed), rolls
-    // from its heel to its ball, and leaves from the toes; the hips are as high as the legs
-    // that stand allow.
+    // from its heel to its ball, and leaves from the toes. What makes it a person and not a
+    // machine is everything above the feet: the weight goes over the leg that carries (the
+    // hips sway to it and rise on its side, the other side drops), the shoulders slope and
+    // turn against the hips, the body sinks as the weight lands and rises as it passes over
+    // the leg, one smooth fall and rise a step, and what hangs from it (hair, hems, a bag)
+    // follows late. o: stride, bounce (how deep it sinks), sway, list, swing (the arms), sink.
     function walk(B, ph, o = {}) {
-        const Ls = (o.stride ?? 1.15) / 2, ST = 0.62, A0 = 0.3, A1 = -(0.5 + 0.75 * Ls), hip0 = B.thigh + B.shin + B.ank, legL = B.thigh + B.shin;
+        const Ls = (o.stride ?? 1.15) / 2, amp = Ls / 0.575, ST = 0.62, A0 = 0.3, A1 = -(0.5 + 0.75 * Ls), hip0 = B.thigh + B.shin + B.ank, legL = B.thigh + B.shin, live = o.bounce ?? 1, base = o.base ?? 0.055;
         const rot = (a, x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
-        const flat = (q) => Ls * ST * (1 - (2 * q) / ST);
+        const flat = (q) => Ls * ST * (1 - (2 * q) / ST) - 0.045 * amp;        // a leg reaches farther behind the body than ahead of it
         const heel = (q, a) => { const [x, y] = rot(a, 0.055, B.ank); return [flat(q) - 0.055 + x, y]; };
         const ball = (q, a) => { const [x, y] = rot(a, -0.13, B.ank); return [flat(q) + 0.13 + x, y]; };
         const leg = (p) => {
@@ -203,34 +208,42 @@ const Mob = (() => {
             if (p < ST) { const u = (p - 0.4) / (ST - 0.4), a = A1 * u * u; return { a, at: ball(p, a) }; }
             const u = (p - ST) / (1 - ST), a0 = ball(ST, A1), a1 = heel(0, A0), m = -2 * Ls * (1 - ST);
             const h00 = 2 * u * u * u - 3 * u * u + 1, h10 = u * u * u - 2 * u * u + u, h01 = -2 * u * u * u + 3 * u * u, h11 = u * u * u - u * u;
-            return { a: lerp(A1, A0, smooth(0.05, 0.9, u)), at: [h00 * a0[0] + h10 * m + h01 * a1[0] + h11 * m, lerp(a0[1], a1[1], smooth(0, 1, u)) + 0.03 * Math.sin(Math.PI * u)], air: true };
+            return { a: lerp(A1, A0, smooth(0.05, 0.9, u)), at: [h00 * a0[0] + h10 * m + h01 * a1[0] + h11 * m, lerp(a0[1], a1[1], smooth(0, 1, u)) + 0.04 * Math.sin(Math.PI * u)], air: true };
         };
-        const L2 = [leg(ph + 0.5), leg(ph)], c1 = Math.cos(TAU * ph), s1 = Math.sin(TAU * ph), amp = Ls / 0.575;
-        const sway = 0.02 * s1, yawP = 0.1 * c1 * amp, yawC = -0.12 * c1 * amp, drop = 0.012 * s1, base = 0.065;
-        const hipAt = (i, y) => { const sd = i ? 1 : -1; return [sway + sd * B.hj * Math.cos(yawP), y + sd * drop, sd * B.hj * Math.sin(yawP)]; };
-        let pelY = hip0 * 0.985;
-        for (const i of [0, 1]) { const sd = i ? 1 : -1, h = hipAt(i, 0), dx = L2[i].at[0] - h[2], dr = sd * base - h[0]; pelY = Math.min(pelY, L2[i].at[1] + Math.sqrt(Math.max(0.04, (legL * 0.992) ** 2 - dx * dx - dr * dr)) - sd * drop); }
-        const lean = o.lean ?? 0.012, dy = pelY - hip0, K = { B, dy, ph, pel: [sway, pelY, 0], yawP, yawC, drop, chest: [sway * 0.5, lean], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
+        // the hips at a phase: over which leg, how they list and turn, and how high the legs let them be
+        const hips = (p) => {
+            const c1 = Math.cos(TAU * p), s1 = Math.sin(TAU * p), L2 = [leg(p + 0.5), leg(p)], sway = (o.sway ?? 0.032) * s1, list = (o.list ?? 0.14) * s1, yawP = 0.12 * c1 * amp;
+            const at = (i, y) => { const sd = i ? 1 : -1; return [sway + sd * B.hj * Math.cos(yawP), y + sd * B.hj * list, sd * B.hj * Math.sin(yawP)]; };
+            let reach = hip0 * 0.992;
+            for (const i of [0, 1]) { const sd = i ? 1 : -1, h = at(i, 0), dx = L2[i].at[0] - h[2], dr = sd * base - h[0]; reach = Math.min(reach, L2[i].at[1] + Math.sqrt(Math.max(0.04, (legL * 0.992) ** 2 - dx * dx - dr * dr)) - h[1]); }
+            return { c1, s1, L2, sway, list, yawP, at, reach };
+        };
+        const Q = hips(ph), low = hips(0).reach - 0.014 * live, high = Math.max(low, hip0 - 0.012 - (o.sink ?? 0));
+        const pelY = Math.min(lerp(low, high, (1 - Math.cos(2 * TAU * (ph - 0.06))) / 2), Q.reach - 0.002);
+        const lean = o.lean ?? 0.012, dy = pelY - hip0, yawC = -0.14 * Q.c1 * amp, listC = -0.55 * Q.list;
+        const K = { B, dy, ph, pel: [Q.sway, pelY, 0], yawP: Q.yawP, yawC, list: Q.list, listC, drop: B.hj * Q.list, chest: [Q.sway * 0.55, lean], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
+        // what hangs from the body follows it late: to the side (m), and up as the body starts to fall (−1…1)
+        K.lagX = (o.sway ?? 0.032) * 1.2 * Math.sin(TAU * (ph - 0.14)); K.lagY = -Math.cos(2 * TAU * (ph - 0.13)) * live; K.swing = o.swing;
         for (const i of [0, 1]) {
-            const sd = i ? 1 : -1, h = hipAt(i, pelY), q = kneeOf(h, [sd * base, L2[i].at[1], L2[i].at[0]], B.thigh, B.shin, sd);
-            K.hip.push(h); K.knee.push(q.knee); K.ank.push(q.ank); K.foot.push({ a: L2[i].a, yaw: sd * 0.16, air: L2[i].air });
-            K.sho.push([sway * 0.5 + sd * (B.sh - 0.03) * Math.cos(yawC), B.shY - 0.012 + dy - sd * drop * 0.8, lean + sd * (B.sh - 0.03) * Math.sin(yawC)]);
-            K.top.push([sway * 0.5 + sd * (B.sh - 0.08) * Math.cos(yawC), B.shY + 0.04 + dy - sd * drop * 0.5, lean + sd * (B.sh - 0.08) * Math.sin(yawC)]);
+            const sd = i ? 1 : -1, h = Q.at(i, pelY), q = kneeOf(h, [sd * base, Q.L2[i].at[1], Q.L2[i].at[0]], B.thigh, B.shin, sd);
+            K.hip.push(h); K.knee.push(q.knee); K.ank.push(q.ank); K.foot.push({ a: Q.L2[i].a, yaw: sd * 0.16, air: Q.L2[i].air });
+            K.sho.push([Q.sway * 0.55 + sd * (B.sh - 0.03) * Math.cos(yawC), B.shY - 0.012 + dy + sd * (B.sh - 0.03) * listC, lean + sd * (B.sh - 0.03) * Math.sin(yawC)]);
+            K.top.push(K.sho[i]);
         }
-        K.head = [sway * 0.3, B.H - B.head / 2 + dy, lean * 2.2];
+        K.head = [Q.sway * 0.35, B.H - B.head / 2 + dy, lean * 2.2];
         return bendUp(K, B, o.stoop);
     }
     // Standing, the weight on one leg (o.on: 1 the right): that hip is higher and out, the
     // other leg is easy, its knee a little bent and its foot ahead and turned out.
     function stand(B, o = {}) {
         const on = o.on ?? 1, hip0 = B.thigh + B.shin + B.ank, sway = 0.04 * on, drop = 0.02 * on, pelY = hip0 - 0.006, lean = o.lean ?? 0;
-        const K = { B, dy: pelY - hip0, ph: 0, pel: [sway, pelY, 0], yawP: o.twist ?? 0, yawC: (o.twist ?? 0) * 0.3, drop, chest: [sway * 0.2, lean], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
+        const K = { B, dy: pelY - hip0, ph: 0, still: true, pel: [sway, pelY, 0], yawP: o.twist ?? 0, yawC: (o.twist ?? 0) * 0.3, drop, list: (0.6 * drop) / B.hj, listC: (-0.35 * drop) / B.hj, chest: [sway * 0.2, lean], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
         for (const i of [0, 1]) {
             const sd = i ? 1 : -1, carries = sd === on, h = [sway + sd * B.hj, pelY + sd * drop, 0];
             const q = kneeOf(h, carries ? [sd * 0.075, B.ank, -0.015] : [sd * 0.115, B.ank, 0.07], B.thigh, B.shin, sd);
             K.hip.push(h); K.knee.push(q.knee); K.ank.push(q.ank); K.foot.push({ a: 0, yaw: sd * (carries ? 0.2 : 0.42) });
             K.sho.push([sway * 0.2 + sd * (B.sh - 0.03), B.shY - 0.012 - sd * drop * 0.8, lean]);
-            K.top.push([sway * 0.2 + sd * (B.sh - 0.08), B.shY + 0.04 - sd * drop * 0.5, lean]);
+            K.top.push([sway * 0.2 + sd * B.sh * 0.6, B.shY + 0.03 - sd * drop * 0.5, lean]);
         }
         K.head = [sway * 0.35, B.H - B.head / 2, lean * 2];
         return bendUp(K, B, o.stoop);
@@ -251,10 +264,10 @@ const Mob = (() => {
         if (mode === 'front') { const e = add(s0, [sd * 0.06, -U * 0.97, -0.03]); return { e, w: add(e, mul(unit([-sd * 0.14, 0.02, 0.2]), Fo)) }; }
         if (mode === 'strap') { const e = add(s0, [sd * 0.045, -U * 0.98, -0.01]); return { e, w: add(e, mul(unit([-sd * 0.07, 0.75, 0.6]), Fo)) }; }
         if (mode === 'pocket') { const e = add(s0, [sd * 0.075, -U * 0.94, -0.085]); return { e, w: add(e, mul(unit(sub([K.pel[0] + sd * (B.hip[0] - 0.025), K.pel[1] + 0.035, 0.07], e)), Fo)) }; }
-        if (mode === 'carry') { const al = -0.07 * sd * Math.cos(TAU * K.ph), e = add(s0, [sd * 0.035, -U * Math.cos(al), U * Math.sin(al)]); return { e, w: add(e, [0, -Fo * Math.cos(al * 0.4), Fo * Math.sin(al * 0.4) + 0.01]), hand: true, fist: true }; }
-        const A = 0.36, al = -A * sd * Math.cos(TAU * K.ph) - 0.04, be = 0.2 + 0.3 * smooth(-A, A, al);
-        const e = add(s0, [sd * 0.035, -U * Math.cos(al), U * Math.sin(al)]);
-        return { e, w: add(e, [-sd * 0.045 * Math.max(0, al / A), -Fo * Math.cos(al + be), Fo * Math.sin(al + be)]), hand: true };
+        if (mode === 'carry') { const al = -0.12 * sd * Math.cos(TAU * (K.ph - 0.04)), e = add(s0, [sd * 0.035, -U * Math.cos(al), U * Math.sin(al)]); return { e, w: add(e, [0, -Fo * Math.cos(al * 0.4), Fo * Math.sin(al * 0.4) + 0.01]), hand: true, fist: true }; }
+        const A = K.swing ?? 0.46, al = K.still ? -0.04 : -A * sd * Math.cos(TAU * (K.ph - 0.03)) - 0.03, fw = Math.max(0, al / A), bk = Math.max(0, -al / A), be = 0.14 + 0.5 * smooth(-A, A, al);
+        const e = add(s0, [sd * (0.03 + 0.03 * bk), -U * Math.cos(al), U * Math.sin(al)]);
+        return { e, w: add(e, [-sd * 0.06 * fw + sd * 0.015 * bk, -Fo * Math.cos(al + be), Fo * Math.sin(al + be)]), hand: true };
     }
 
     // ------------------------------------------------------------------ heads
@@ -264,13 +277,36 @@ const Mob = (() => {
         thick: [[-0.34, -0.3, 1], [-0.44, -0.1], [-0.48, 0.14], [-0.42, 0.4], [-0.24, 0.58], [0, 0.64], [0.24, 0.58], [0.42, 0.4], [0.48, 0.14], [0.44, -0.1], [0.34, -0.3, 1], [0.26, -0.22], [0.17, -0.36, 1], [0.08, -0.26], [0, -0.38, 1], [-0.08, -0.26], [-0.17, -0.36, 1], [-0.26, -0.22]],
         short: [[-0.3, -0.3, 1], [-0.37, -0.1], [-0.41, 0.12], [-0.36, 0.4], [-0.2, 0.56], [0, 0.6], [0.2, 0.56], [0.36, 0.4], [0.41, 0.12], [0.37, -0.1], [0.3, -0.3, 1], [0.2, -0.36], [0.1, -0.33, 1], [0, -0.4], [-0.1, -0.33, 1], [-0.2, -0.36]],
         cap: [[-0.3, -0.33, 1], [-0.38, -0.1], [-0.42, 0.14], [-0.37, 0.4], [-0.2, 0.56], [0, 0.6], [0.2, 0.56], [0.37, 0.4], [0.42, 0.14], [0.38, -0.1], [0.3, -0.33, 1], [0.15, -0.4], [0, -0.42], [-0.15, -0.4]],
-        // three quarters from behind, the face to screen right
-        bob34: [[-0.4, -0.38], [-0.47, -0.14], [-0.48, 0.12], [-0.42, 0.38], [-0.24, 0.56], [0, 0.61], [0.2, 0.57], [0.38, 0.44], [0.47, 0.24], [0.47, 0.1, 1], [0.4, 0.14], [0.34, 0.0], [0.33, -0.2], [0.3, -0.4], [0.26, -0.49, 1], [0.16, -0.44], [0.06, -0.51, 1], [-0.06, -0.45], [-0.16, -0.51, 1], [-0.27, -0.45], [-0.34, -0.49, 1]],
-        thick34: [[-0.36, -0.37, 1], [-0.46, -0.12], [-0.5, 0.14], [-0.43, 0.42], [-0.24, 0.6], [0, 0.66], [0.24, 0.62], [0.43, 0.48], [0.52, 0.3], [0.56, 0.1, 1], [0.48, 0.17], [0.45, 0.02, 1], [0.38, 0.13], [0.33, -0.03, 1], [0.27, 0.08], [0.21, 0.03], [0.18, -0.07, 1], [0.13, 0.03], [0.05, 0.045], [-0.02, -0.02], [-0.05, -0.14], [-0.07, -0.31, 1], [-0.14, -0.22], [-0.2, -0.37, 1], [-0.28, -0.26]],
         // from the front
         front: [[-0.38, -0.04, 1], [-0.42, 0.2], [-0.33, 0.46], [0, 0.6], [0.33, 0.46], [0.42, 0.2], [0.38, -0.04, 1], [0.33, 0.12], [0.22, 0.2, 1], [0.16, 0.1], [0.06, 0.19, 1], [-0.04, 0.08], [-0.14, 0.18, 1], [-0.24, 0.1], [-0.33, 0.16, 1]],
     };
-    const FACE34 = [[0.2, 0.15], [0.42, 0.14], [0.49, 0.04], [0.5, -0.1], [0.45, -0.26], [0.34, -0.4], [0.2, -0.47], [0.05, -0.44], [-0.1, -0.5], [-0.32, -0.45], [-0.36, -0.2], [-0.2, 0.0]];
+    // Three quarters from behind (a lost profile): hair, the ear under its edge, the cheek's
+    // line down to the chin, the jaw, the neck. Traced point by point on the reference's boy
+    // at the magazines under a 10-pixel grid, in the tracing's units (90 of the reference's
+    // pixels; from the hair's top to the chin is 1.22 of them; the face to +x), as he is
+    // there: his head bowed. turned() sets the tracing upright; a bow turns the head back
+    // about the collar. Of the traced neck only the two points nearest the head are used:
+    // its foot is the body's (see headOf), so the head cannot leave the neck nor the neck
+    // the collar.
+    const BOW34 = 0.405, COLLAR34 = [-0.22, -0.7];
+    const turned = (pts) => pts.map(([x, y, k]) => pt(x * Math.cos(BOW34) - y * Math.sin(BOW34), x * Math.sin(BOW34) + y * Math.cos(BOW34), k));
+    const L34 = {
+        hair: turned([[-0.433, -0.211, 1], [-0.452, -0.1], [-0.472, 0.04], [-0.465, 0.2], [-0.389, 0.333], [-0.256, 0.444], [-0.1, 0.512], [-0.028, 0.538, 1], [0.0, 0.572, 1], [0.036, 0.541, 1], [0.108, 0.544, 1], [0.142, 0.575, 1], [0.17, 0.543, 1], [0.267, 0.533], [0.356, 0.444], [0.42, 0.33], [0.445, 0.16], [0.442, -0.02], [0.43, -0.14], [0.411, -0.233, 1], [0.344, -0.167], [0.278, -0.144], [0.178, -0.133], [0.078, -0.167], [0.011, -0.222], [-0.122, -0.267, 1], [-0.211, -0.233], [-0.322, -0.222]]),
+        cheek: turned([[0.411, -0.233], [0.378, -0.356], [0.311, -0.456], [0.211, -0.544], [0.078, -0.611], [-0.044, -0.644], [-0.144, -0.622], [-0.2, -0.567]]),
+        under: turned([[-0.2, -0.567, 1], [-0.31, -0.4], [-0.433, -0.211], [-0.3, -0.02], [0.05, 0.03], [0.36, -0.1]]),               // the skin's way back under the hair
+        ear: turned([[0.26, -0.166], [0.212, -0.168], [0.149, -0.197], [0.093, -0.268], [0.078, -0.34], [0.1, -0.362], [0.141, -0.348], [0.212, -0.277], [0.252, -0.212]]),
+        earIn: turned([[0.205, -0.2], [0.156, -0.243], [0.116, -0.312]]),
+        jaw: turned([[0.03, -0.42], [-0.03, -0.5], [-0.11, -0.562]]),
+        nape: turned([[-0.433, -0.211], [-0.533, -0.3], [-0.644, -0.378], [-0.711, -0.433], [-0.8, -0.5]]),
+        throat: turned([[-0.2, -0.567], [-0.233, -0.689], [-0.25, -0.79]]),
+        // the hair's one shade tone: its underside, from the fringe along its lower edge to the nape
+        hairShade: turned([[0.56, 0.16], [0.328, 0.078], [0.2, -0.019], [-0.05, -0.08], [-0.328, -0.114], [-0.5, -0.1], [-0.5, -0.4], [0.56, -0.4]]),
+        // one tone: under the hair's edge on the neck, and behind the jaw
+        shade: turned([[0.1, -0.2], [0.011, -0.222], [-0.122, -0.267], [-0.211, -0.233], [-0.322, -0.222], [-0.433, -0.211], [-0.5, -0.27], [-0.32, -0.3], [-0.13, -0.335], [-0.15, -0.47], [-0.215, -0.575], [-0.167, -0.589], [-0.1, -0.556], [0, -0.467], [0.067, -0.356]]),
+        // a bob over it: the hair hides the ear and half the cheek, and hangs to the jaw (upright already)
+        bob: [[-0.47, -0.5, 1], [-0.535, -0.3], [-0.535, -0.02], [-0.489, 0.153], [-0.41, 0.307], [-0.283, 0.435], [-0.088, 0.542], [0.095, 0.597], [0.253, 0.568], [0.369, 0.437], [0.443, 0.263], [0.474, 0.107], [0.47, -0.052, 1], [0.39, -0.04], [0.335, -0.14], [0.3, -0.3], [0.25, -0.46], [0.21, -0.535, 1], [0.1, -0.49], [0.0, -0.56, 1], [-0.12, -0.5], [-0.23, -0.57, 1], [-0.35, -0.51]],
+        bobShade: [[0.26, -0.44], [0.1, -0.49], [-0.12, -0.5], [-0.35, -0.51], [-0.5, -0.5], [-0.52, -0.6], [-0.3, -0.61], [-0.05, -0.62], [0.12, -0.6], [0.2, -0.66], [0.3, -0.6]],
+    };
     const FACE = [[-0.34, 0.12], [-0.335, -0.14], [-0.25, -0.35], [-0.09, -0.48], [0, -0.5], [0.09, -0.48], [0.25, -0.35], [0.335, -0.14], [0.34, 0.12], [0.2, 0.4], [-0.2, 0.4]];
     // big curly hair down to the shoulders (the reference's far woman): its edge in curls
     const curly = () => {
@@ -291,8 +327,8 @@ const Mob = (() => {
         const depth = (p) => F.W(p)[2];
         // the body's middle line and its turn at a height (between the hips' and the chest's)
         const stp = K.stoop ?? 0, cS = Math.cos(stp), sS = Math.sin(stp);
-        const ctr = (y) => { const u = clamp((y - B.hipY) / (B.armY - B.hipY)), h = Math.max(0, y - B.waistY); return { r: lerp(K.pel[0], K.chest[0], u), f: lerp(0, K.chest[1], u) + h * sS, y: y - h * (1 - cS) + dy, yaw: lerp(K.yawP, K.yawC, u) }; };
-        const R = (y, a, b, q = {}) => { const c = ctr(y); return ring(F, [c.r, c.y, c.f], a, b, { yaw: c.yaw, ...q }); };
+        const ctr = (y) => { const u = clamp((y - B.hipY) / (B.armY - B.hipY)), h = Math.max(0, y - B.waistY); return { r: lerp(K.pel[0], K.chest[0], u), f: lerp(0, K.chest[1], u) + h * sS, y: y - h * (1 - cS) + dy, yaw: lerp(K.yawP, K.yawC, u), list: lerp(K.list ?? 0, K.listC ?? 0, u) }; };
+        const R = (y, a, b, q = {}) => { const c = ctr(y); return ring(F, [c.r, c.y, c.f], a, b, { yaw: c.yaw, list: c.list, ...q }); };
         const rowAt = (rows, y) => { let i = 0; while (i < rows.length - 2 && rows[i + 1][0] > y) i++; const [y0, a0, b0] = rows[i], [y1, a1, b1] = rows[i + 1], u = clamp((y0 - y) / (y0 - y1 || 1)); return [lerp(a0, a1, u), lerp(b0, b1, u)]; };
         // a point on a garment's surface: th round the body (0 its right, π/2 its front, −π/2 its back)
         const surf = (rows, y, th) => { const [a, b] = rowAt(rows, y), c = ctr(y), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), r0 = a * Math.cos(th), f0 = b * Math.sin(th); return F.S([c.r + r0 * cy - f0 * sy, c.y, c.f + r0 * sy + f0 * cy]); };
@@ -330,43 +366,73 @@ const Mob = (() => {
             const st = stations(F, [[a.w, end, prof]], limb, sdI), ch = chain(st);
             Cel.piece(g, { shape: closed(ch, { bulge: (a.fist ? 0.02 : 0.016) * s0 }), fill: lit(skin), line: pen(0.9), seed: 'hd' + i, shade: [[band(ch, sd, 0.4), shd(skin)]] });
         }
-        // An arm: its skin in one contour from the shoulder to the wrist, and its sleeve, which
-        // starts on the shoulder's slope and goes down it. part: 'all', or 'upper' / 'fore'
-        // when the body comes between its two halves (the elbow is then a rounded end).
-        function arm(i, part) {
-            const sdI = i ? 1 : -1, a = arms[i], s1 = K.sho[i], long = sleeve === 'long', wide = o.wide ?? (long ? 1.13 : 1.22), W = (prof) => prof.map(([t, p, q]) => [t, p * wide + 0.004, q * wide + 0.004]);
-            const elbow = 0.026 * s0;
+        // An arm. Its sleeve is one cloth with the body's: it leaves the shoulder's slope at T
+        // (a point of the garment's own outline), goes over the round of the shoulder and down
+        // the arm, and is inked WITH the body as one outline (see tops): nothing parts them
+        // but the seam, from the top of the shoulder in a curve to the armpit, and the arm's
+        // inner side where it lies against the body. part: 'all', or 'upper' / 'fore' when the
+        // body comes between its two halves (the elbow is then a rounded end).
+        const profAt = (prof, t) => { let j = 0; while (j < prof.length - 2 && prof[j + 1][0] < t) j++; const [t0, p0, q0] = prof[j], [t1, p1, q1] = prof[j + 1], u = clamp((t - t0) / (t1 - t0 || 1)); return [t, lerp(p0, p1, u), lerp(q0, q1, u)]; };
+        const sleeves = {};
+        function sleeveOf(i, part) {
+            const key = i + part;
+            if (sleeves[key]) return sleeves[key];
+            const sdI = i ? 1 : -1, a = arms[i], J = K.sho[i], long = sleeve === 'long', wide = o.wide ?? (long ? 1.13 : 1.22), W = (prof) => prof.map(([t, p, q]) => [t, p * wide + 0.004, q * wide + 0.004]);
+            if (part === 'fore') { const ch = chain(stations(F, [[a.e, a.w, W(ARM_F)]], limb, sdI)); return (sleeves[key] = { fore: true, ch, shape: closed(ch, { bulge: 0.006 * s0 }) }); }
+            const t1 = Math.min(0.3, sleeveEnd - 0.07), hemW = o.cuff ?? (sleeve === 'cap' ? 1.02 : 1.1);
+            const up = long ? W(ARM_U).slice(1) : [[t1, 0.05 * wide, 0.046 * wide], [lerp(t1, sleeveEnd, 0.55), 0.05 * wide, 0.047 * wide], [sleeveEnd, 0.05 * wide * hemW, 0.049 * wide * hemW]];
+            const st = stations(F, long && part === 'all' ? [[J, a.e, up], [a.e, a.w, W(ARM_F)]] : [[J, a.e, up]], limb, sdI), ch = chain(st), right = st.right, O = right ? ch.R : ch.L, I = right ? ch.L : ch.R, oS = right ? 1 : -1;
+            // the joint on screen, the way down the arm there (dx, dy) and out from it (nx, ny)
+            const j = F.S(J), e = F.S(a.e), sc = j[2], dl = Math.hypot(e[0] - j[0], e[1] - j[1]) || 1, dx = (e[0] - j[0]) / dl, dy1 = (e[1] - j[1]) / dl, nx = oS * dy1, ny = -oS * dx;
+            const jp = (u, v) => [j[0] + sc * (u * nx - v * dx), j[1] + sc * (u * ny - v * dy1)], ju = (u, v) => [j[0] + sc * u * oS, j[1] - sc * v];
+            const wo = up[0][1] * limb, wi = up[0][2] * limb, tr = R(rows[1][0], rows[1][1], rows[1][2]), T = xy(right ? tr.r : tr.l);
+            const deep = t1 * len(sub(a.e, J)) > 0.06;      // it goes on down the arm past the shoulder's round
+            const capO = [T, ju(0.013, 0.013), jp(0.68 * wo, -0.005), ...(deep ? [jp(0.97 * wo, -0.04)] : [])];
+            const capI = [T, ju(-0.04, 0.008), jp(-0.85 * wi, -0.03), ...(deep ? [jp(-wi, -0.055)] : [])];
+            const FO = [...capO, ...O], FI = [...capI, ...I], n = FO.length - 1, round = long && part === 'upper' ? 0.026 * s0 : long ? 0.006 * s0 : 0.007 * s0;
+            const ex = FO[n][0] - FO[n - 1][0] + FI[n][0] - FI[n - 1][0], ey = FO[n][1] - FO[n - 1][1] + FI[n][1] - FI[n - 1][1], ed = Math.hypot(ex, ey) || 1, end = [(FO[n][0] + FI[n][0]) / 2 + (ex / ed) * round, (FO[n][1] + FI[n][1]) / 2 + (ey / ed) * round];
+            const shape = [pt(T[0], T[1], 1), ...FO.slice(1, n), pt(FO[n][0], FO[n][1], 1), end, pt(FI[n][0], FI[n][1], 1), ...FI.slice(1, n).reverse()];
+            const s0p = [lerp(T[0], capO[1][0], 0.72), lerp(T[1], capO[1][1], 0.72)];
+            const seam = deep ? [s0p, ju(-0.006, -0.006), jp(-0.45 * wi, -0.036), jp(-0.82 * wi, -0.064), ...I] : [s0p, ju(-0.008, -0.006), jp(-0.62 * wi, -0.03), I[I.length - 1]];
+            return (sleeves[key] = { shape, FO, FI, n, end, seam, right, kE: capO.length + up.length - 1 });
+        }
+        function arm(i, part, over) {
+            const sdI = i ? 1 : -1, a = arms[i], J = K.sho[i], long = sleeve === 'long', elbow = 0.026 * s0;
             if (part !== 'upper' && a.hand) mitt(i);
-            if (!long) {
-                const st = stations(F, part === 'all' ? [[s1, a.e, ARM_U], [a.e, a.w, ARM_F]] : part === 'upper' ? [[s1, a.e, ARM_U]] : [[a.e, a.w, ARM_F]], limb, sdI), ch = chain(st), n = ch.L.length - 1;
-                const sc = part === 'fore' ? null : chain(stations(F, [[s1, a.e, [[sleeveEnd - 0.1, 0.07, 0.07], [sleeveEnd + 0.1, 0.07, 0.07], [sleeveEnd + 0.17, 0.07, -0.02]]]], limb, sdI));
+            if (!long) {        // bare below the sleeve: it comes out from inside it, nothing of it shows above
+                const t0 = sleeveEnd * 0.5, U = [profAt(ARM_U, t0), ...ARM_U.filter(([t]) => t > t0 + 0.05)];
+                const st = stations(F, part === 'all' ? [[J, a.e, U], [a.e, a.w, ARM_F]] : part === 'upper' ? [[J, a.e, U]] : [[a.e, a.w, ARM_F]], limb, sdI), ch = chain(st), n = ch.L.length - 1;
+                const sc = part === 'fore' ? null : chain(stations(F, [[J, a.e, [[sleeveEnd - 0.1, 0.07, 0.07], [sleeveEnd + 0.1, 0.07, 0.07], [sleeveEnd + 0.17, 0.07, -0.02]]]], limb, sdI));
                 Cel.piece(g, { shape: closed(ch, { bulge: part === 'upper' ? elbow : 0 }), fill: lit(skin), line: false, shade: [[band(ch, sd, 0.4), shd(skin)], ...(sc ? [[closed(sc), shd(skin)]] : [])] });
                 Cel.line(g, ch.L, { ...pen(), seed: 'al' + i }); Cel.line(g, ch.R, { ...pen(), seed: 'ar' + i });
                 if (part === 'upper') Cel.line(g, capOf(ch, elbow), { ...pen(), seed: 'ae' + i });
                 else if (!a.hand && part === 'all') Cel.line(g, [ch.L[n], ch.R[n]], { ...pen(), seed: 'aw' + i });
                 if (part === 'fore') return;
             }
-            const cap = [K.top[i], K.top[i], [[0, 0.003, 0.003]]];
-            const up = long ? W(ARM_U) : [[0, 0.05 * wide, 0.046 * wide], [0.14, 0.05 * wide, 0.046 * wide], [lerp(0.14, sleeveEnd, 0.6), 0.049 * wide, 0.047 * wide], [sleeveEnd, 0.05 * wide, 0.049 * wide]];
-            const bones = part === 'fore' ? [[a.e, a.w, W(ARM_F)]] : long && part === 'all' ? [cap, [s1, a.e, up], [a.e, a.w, W(ARM_F)]] : [cap, [s1, a.e, up]];
-            const st = stations(F, bones, limb, sdI), ch = chain(st), n = ch.L.length - 1, round = long && part === 'upper' ? elbow : long ? 0.006 * s0 : 0.007 * s0;
-            Cel.piece(g, { shape: closed(ch, { top: part !== 'fore', bulge: round }), fill: lit(top), line: part === 'fore' ? pen() : false, seed: 'sl' + i + part, shade: [[band(ch, sd, 0.42), shd(top)]], inside: o.stripes && !long ? (gg) => stripesOn(gg, 1) : null });
-            if (part !== 'fore') {      // its outer side from the shoulder's slope, its end, the seam from the joint down
-                const out = st.right ? ch.R : ch.L, inn = st.right ? ch.L : ch.R;
-                Cel.line(g, out, { ...pen(), seed: 'so' + i }); Cel.line(g, capOf(ch, round), { ...pen(), seed: 'sc' + i }); Cel.line(g, [xy(F.S(add(s1, [sdI * 0.03, 0.03, 0]))), ...inn.slice(2)], { ...pen(), seed: 'si' + i });
+            const S = sleeveOf(i, part);
+            if (S.fore) { Cel.piece(g, { shape: S.shape, fill: lit(top), line: pen(), seed: 'sl' + i + part, shade: [[band(S.ch, sd, 0.42), shd(top)]] }); return; }
+            const chF = S.right ? { L: S.FI, R: S.FO } : { L: S.FO, R: S.FI };
+            // over the body its outline was inked with the body's (tops); behind it, it has its own, and the body covers its top
+            Cel.piece(g, { shape: S.shape, fill: lit(top), line: over ? false : pen(), seed: 'sl' + i + part, shade: [[band(chF, sd, 0.42), shd(top)]], inside: o.stripes && !long ? (gg) => stripesOn(gg, 1) : null });
+            if (over) {
+                Cel.line(g, [S.FO[S.n], S.end, S.FI[S.n]], { ...pen(), seed: 'sc' + i });
+                Cel.line(g, S.seam, { ...fine(1.15), seed: 'si' + i });
             }
             if (BIG && long && part === 'all') {      // the cloth gathers inside the elbow
-                const k = 1 + ARM_U.length - 1, mid = (j, u) => [lerp(ch.L[j][0], ch.R[j][0], u), lerp(ch.L[j][1], ch.R[j][1], u)], e = sd < 0 ? 0 : 1;
+                const k = S.kE, mid = (jj, u) => [lerp(chF.L[jj][0], chF.R[jj][0], u), lerp(chF.L[jj][1], chF.R[jj][1], u)], e = sd < 0 ? 0 : 1;
                 fold(g, [mid(k, e), mid(k, lerp(e, 0.5, 0.9))], 'se' + i, 0.9);
                 fold(g, [mid(k + 1, e), mid(k, lerp(e, 0.5, 1.5))], 'sf' + i, 0.8);
             }
         }
-        const armLayer = (i) => { const u = upperOver(i), f = foreOver(i); return u === f ? [[u, 'all']] : [[f, 'fore'], [u, 'upper']]; };
-        const armsAt = (over) => { for (const i of [0, 1]) for (const [ov, part] of armLayer(i)) if (ov === over) arm(i, part); };
+        // An arm that swings stays whole, over the body or behind it with its elbow: only an arm
+        // bent round the body (a hand in a pocket, at a strap, things carried in front) is
+        // drawn in two halves with the body between them.
+        const armLayer = (i) => { const u = upperOver(i), f = foreOver(i); return u === f || arms[i].hand ? [[u, 'all']] : [[f, 'fore'], [u, 'upper']]; };
+        const armsAt = (over) => { for (const i of [0, 1]) for (const [ov, part] of armLayer(i)) if (ov === over) arm(i, part, over); };
 
         // ---- the legs: bare, or in trousers; the shoes
         const trousers = o.legs === 'trousers', tro = col(o.trousers, 'jeans'), legC = col(o.legCol, 'skin'), order = [0, 1].sort((a, b) => depth(K.knee[b]) + depth(K.ank[b]) - depth(K.knee[a]) - depth(K.ank[a]));
-        const taper = o.taper ?? 1, troS = TRO_S.map(([t, p, q]) => [t, p * lerp(1, taper, t), q * lerp(1, taper, t)]);
+        const taper = o.taper ?? 1, fit = o.fit ?? 1, troS = TRO_S.map(([t, p, q]) => [t, p * fit * lerp(1, taper, t), q * fit * lerp(1, taper, t)]);      // fit: how loose the trousers' legs are
         function shoe(i) {
             const sdI = i ? 1 : -1, ft = K.foot[i], kind = o.shoe ?? 'flat', [hh, hm, ht, sole] = SHOES[kind], k = B.foot / 0.238, a = ft.a, ty = ft.yaw;
             const d0 = [Math.sin(ty), 0, Math.cos(ty)], d = [d0[0] * Math.cos(a), Math.sin(a), d0[2] * Math.cos(a)], up = [-d0[0] * Math.sin(a), Math.cos(a), -d0[2] * Math.sin(a)], lat = [Math.cos(ty), 0, -Math.sin(ty)];
@@ -402,7 +468,7 @@ const Mob = (() => {
         function leg(i, far) {
             const sdI = i ? 1 : -1;
             if (trousers) {
-                const TRO_T = troT(B), st = stations(F, [[K.hip[i], K.knee[i], TRO_T], [K.knee[i], K.ank[i], troS]], 1, sdI), ch = chain(st);
+                const TRO_T = troT(B).map(([t, p, q]) => [t, p * lerp(1, fit, clamp(t * 2)), q * lerp(1, fit, clamp(t * 2))]), st = stations(F, [[K.hip[i], K.knee[i], TRO_T], [K.knee[i], K.ank[i], troS]], 1, sdI), ch = chain(st);
                 shoe(i);
                 Cel.piece(g, { shape: closed(ch, { bulge: 0.012 * s0 }), fill: lit(tro, far ? 0 : 0.3), line: pen(), seed: 'tl' + i, shade: [[band(ch, sd, far ? 0.6 : 0.34), shd(tro)]] });
                 if (BIG) {
@@ -431,7 +497,9 @@ const Mob = (() => {
 
         // ---- what the body wears: rows of [height, across, deep] from the top down
         const ease = o.loose ?? 0.012, kind = o.wear ?? 'blouse', neckA = o.neckline ?? B.neck + 0.014, neckY = B.neckY - (o.neckDrop ?? 0);
-        const rows = [[neckY, neckA, 0.05], [B.shY + 0.004, B.sh + 0.006, B.chest[1] * 0.8], [B.armY, B.chest[0] + ease, B.chest[1] + ease], [B.waistY + 0.06, lerp(B.waist[0], B.chest[0], 0.35) + ease * 1.3, lerp(B.waist[1], B.chest[1], 0.35) + ease]];
+        // the neckline goes round the neck: higher at the nape, lower at the throat (a wide one dips at the back)
+        const tilt = o.collarTilt ?? (o.neckline ? -0.012 : { tucked: 0.026, tee: 0.024, jacket: 0.03, blouse: 0.02, dress: 0.014 }[kind] ?? 0.02);
+        const rows = [[neckY, neckA, 0.05], [B.shY + 0.03, Math.max(B.sh * 0.6, neckA + 0.004), B.chest[1] * 0.64], [B.shY + 0.004, B.sh - 0.022, B.chest[1] * 0.8], [B.armY, B.chest[0] + ease, B.chest[1] + ease], [B.waistY + 0.06, lerp(B.waist[0], B.chest[0], 0.35) + ease * 1.3, lerp(B.waist[1], B.chest[1], 0.35) + ease]];
         const hemY = o.hem ?? 0.52, flare = o.flare ?? 0.16, pleat = o.pleat ?? 0.03, nW = o.pleats ?? 7;
         const wave = (th) => 1 + pleat * Math.sin(nW * th + 1.3) + pleat * 0.4 * Math.sin(nW * 2 * th + 0.4);
         const legAtY = (i, y) => { const h = K.hip[i], k = K.knee[i], a = K.ank[i]; return y >= k[1] ? mix3(h, k, clamp((h[1] - y) / (h[1] - k[1] || 1))) : mix3(k, a, clamp((k[1] - y) / (k[1] - a[1] || 1))); };
@@ -440,8 +508,8 @@ const Mob = (() => {
             const out = [];
             for (let j = 1; j <= steps; j++) {
                 const u = j / steps, y = lerp(y0, y1, u) + dy, p0 = legAtY(0, y), p1 = legAtY(1, y), l = (B.hipY - lerp(y0, y1, u)) * flare, hipC = ctr(B.hipY);
-                const c = [lerp(hipC.r, (p0[0] + p1[0]) / 2, u), y, lerp(hipC.f, (p0[2] + p1[2]) / 2, u)];
-                out.push(ring(F, c, Math.max(B.hip[0] + 0.012, Math.abs(p1[0] - p0[0]) / 2 + 0.072) + l, Math.max(B.hip[1] + 0.012, Math.abs(p1[2] - p0[2]) / 2 + 0.085) + l * 0.8, { yaw: K.yawP, wave: j === steps ? wave : null, n: j === steps ? 42 : 24 }));
+                const c = [lerp(hipC.r, (p0[0] + p1[0]) / 2, u) + u * (K.lagX ?? 0) * 0.7, y + u * 0.012 * (K.lagY ?? 0), lerp(hipC.f, (p0[2] + p1[2]) / 2, u)];
+                out.push(ring(F, c, Math.max(B.hip[0] + 0.012, Math.abs(p1[0] - p0[0]) / 2 + 0.06) + l, Math.max(B.hip[1] + 0.012, Math.abs(p1[2] - p0[2]) / 2 + 0.075) + l * 0.8, { yaw: K.yawP, list: (K.list ?? 0) * (1 - 0.4 * u), wave: j === steps ? wave : null, n: j === steps ? 42 : 24 }));
             }
             return out;
         };
@@ -497,7 +565,7 @@ const Mob = (() => {
                 if (BIG) for (const k of [-1, 1]) fold(g, [at(lerp(y0, y1, 0.45), k * 0.48), at(lerp(y0, y1, 0.4), k * 0.85), at(lerp(y0, y1, 0.62), k * 0.62)], 'lp' + k, 0.9);
                 if (BIG) for (const y of [B.waistY + 0.06, B.waistY - 0.02]) Cel.piece(g, { shape: Cel.ellipse(...at(y, 0.1), 0.01 * s0, 0.01 * s0, 0, 6), fill: INKC, line: false });
             } else {
-                const c0 = R(neckY + 0.018, neckA - 0.004, 0.05), c1 = R(neckY - 0.024, neckA + 0.012, 0.058);
+                const c0 = R(neckY + 0.018, neckA - 0.004, 0.05, { tilt }), c1 = R(neckY - 0.024, neckA + 0.012, 0.058, { tilt });
                 Cel.piece(g, { shape: between(c0, c1), fill: lit(top, 0.6), line: pen(), seed: 'sc' });
                 Cel.line(g, c0.near.map(xy), { w: LW * 1.1, color: lit(C.white), taper: [0, 0], tip: 1, seed: 'sw' });
                 if (BIG) for (let y = B.armY + 0.05; y > B.hipY - 0.05; y -= 0.105) Cel.piece(g, { shape: Cel.ellipse(...at(y, 0), 0.011 * s0, 0.011 * s0, 0, 6), fill: lit(C.gold), line: false });
@@ -511,20 +579,25 @@ const Mob = (() => {
             else if (kind === 'tee') rs.push([B.waistY, B.waist[0] + ease * 2 + 0.01, B.waist[1] + ease * 1.5 + 0.01], [B.hipY + 0.04, B.hip[0] + ease, B.hip[1] + ease], [B.hipY - 0.01, B.hip[0] + ease + 0.004, B.hip[1] + ease]);
             else if (kind === 'jacket') rs.push([B.waistY, B.waist[0] + 0.03, B.waist[1] + 0.03], [B.hipY, B.hip[0] + 0.03, B.hip[1] + 0.035], [B.hipY - 0.1, B.hip[0] + 0.034, B.hip[1] + 0.04]);
             const waveT = kind === 'blouse' || kind === 'tee' ? (th) => 1 + 0.025 * Math.sin(5 * th + 0.7) : null;
-            let rings = rs.map(([y, a, b], j) => R(y, a, b, j === rs.length - 1 && waveT ? { wave: waveT, n: 36 } : {}));
+            let rings = rs.map(([y, a, b], j) => R(y, a, b, j === rs.length - 1 && waveT ? { wave: waveT, n: 36 } : j === 0 ? { tilt } : {}));
             if (kind === 'dress') rings = rings.concat(skirtRings(B.hipY, hemY, 3));
             // the skin of the upper back, where a neckline is wide
             if (o.neckline) { const sk = [R(B.neckY + 0.01, B.neck + 0.004, 0.045), R(B.shY + 0.004, B.sh - 0.01, B.chest[1] * 0.7), R(B.armY + 0.03, B.chest[0] - 0.01, B.chest[1] * 0.8)]; Cel.piece(g, { shape: tube(sk), fill: lit(skin), line: false, shade: [[tubeBand(sk, sd, 0.35), shd(skin)]] }); }
+            // One outline for the body and the sleeves that lie on it: every outline first, twice
+            // as heavy, then the paint over them, so only the line round all of it is left.
+            const torso = tube(rings), heavy = { closed: true, w: LW * 2, color: INKC };
+            Cel.line(g, torso, { ...heavy, seed: 'tp' });
+            for (const i of [0, 1]) for (const [ov, part] of armLayer(i)) if (ov && part !== 'fore') Cel.line(g, sleeveOf(i, part).shape, { ...heavy, seed: 'sl' + i + part });
             Cel.piece(g, {
-                shape: tube(rings), fill: lit(top), line: pen(), seed: 'tp',
+                shape: torso, fill: lit(top), line: false,
                 shade: [[tubeBand(rings, sd, 0.3), shd(top)], ...(back && hairFall ? [[between(R(neckY + 0.03, neckA + 0.05, 0.06), R(B.shY - hairFall, B.sh * (hairFall > 0.1 ? 0.98 : 0.8), 0.09)), shd(top)]] : [])],
                 inside: o.stripes ? (gg) => stripesOn(gg, 0) : null,
             });
             const bk = back ? -Math.PI / 2 : Math.PI / 2;
-            if (kind === 'tucked' || kind === 'tee') fold(g, R(neckY - 0.022, neckA + 0.016, 0.058).near.map(xy), 'cl', 0.9);        // the collar's band
+            if (kind === 'tucked' || kind === 'tee') fold(g, R(neckY - 0.022, neckA + 0.016, 0.058, { tilt }).near.map(xy), 'cl', 0.9);        // the collar's band
             if (kind === 'jacket' && !back) front(rs, bk);
             if (o.collar) {       // a shirt's collar, folded down round the neck
-                const c0 = R(neckY + 0.022, neckA - 0.008, 0.05), c1 = R(neckY - 0.028, neckA + 0.024, 0.066);
+                const c0 = R(neckY + 0.022, neckA - 0.008, 0.05, { tilt }), c1 = R(neckY - 0.028, neckA + 0.024, 0.066, { tilt });
                 Cel.piece(g, { shape: between(c0, c1), fill: lit(top, 0.6), line: pen(), seed: 'co' });
                 if (BIG) rib(rs, [[B.shY - 0.035, bk - 1.2], [B.shY - 0.07, bk - 0.5], [B.shY - 0.075, bk], [B.shY - 0.07, bk + 0.5], [B.shY - 0.035, bk + 1.2]], 'cy', 0.7);
             }
@@ -550,7 +623,7 @@ const Mob = (() => {
 
         // ---- what goes behind the body: what it carries in front, the halves of the arms that are farther than it
         if (o.leeks) for (const [r0, r1, h] of [[0.1, 0.2, 0.02], [0.14, 0.27, -0.03]]) {     // out of the bag in its arms, past a shoulder
-            const a = F.S([sd * -r0, B.armY + dy, 0.2]), b = F.S([sd * -r1, B.H + h + dy, 0.22]), w = 0.016 * a[2], nx = (b[1] - a[1]), ny = -(b[0] - a[0]), nl = Math.hypot(nx, ny) || 1;
+            const a = F.S([K.chest[0] + sd * -r0, B.armY + dy, 0.2]), b = F.S([K.chest[0] + sd * -r1 + (K.lagX ?? 0) * 0.7, B.H + h + dy + 0.012 * (K.lagY ?? 0), 0.22]), w = 0.016 * a[2], nx = (b[1] - a[1]), ny = -(b[0] - a[0]), nl = Math.hypot(nx, ny) || 1;
             const q = (p, u, k) => [lerp(a[0], b[0], u) + (nx / nl) * w * k, lerp(a[1], b[1], u) + (ny / nl) * w * k];
             Cel.piece(g, { shape: [pt(...q(a, 0, -1), 1), pt(...q(a, 0, 1), 1), pt(...q(a, 1, 1.3), 1), pt(...q(a, 0.97, -1.3), 1)], fill: lit(C.leek), line: fine(), seed: 'lk' + r0, shade: [[[q(a, 0, -2), q(a, 0, 2), q(a, 0.45, 2), q(a, 0.5, -2)], lit(C.leekPale)]] });
         }
@@ -564,12 +637,15 @@ const Mob = (() => {
         // ---- the legs, the far one first; then the clothes in the order they lie on each other
         const hemLine = trousers ? null : skirtRings(B.hipY, hemY, 3).pop().near.map(xy);
         order.forEach((i, j) => leg(i, j === 0));
-        if (stp && back) head(g, F, B, K, o, { sd, dy, s0, psi });
+        const HN = headOf(g, F, B, K, o, { sd, dy, s0, psi, collar: R(neckY, neckA, 0.05, { tilt }) });
+        HN.neck();
+        const sunk = stp > 0.3 && back;      // bent right over: the head is beyond the back
+        if (sunk) HN.head();
         if (o.tuck) { tops(); bottoms(); } else { bottoms(); tops(); }
         armsAt(true);
         // a bag on a long strap from a shoulder to the hip of the same side
         if (o.bag) {
-            const k = o.bag, sw = 0.012 * Math.sin(TAU * K.ph), a = F.S([K.chest[0] + k * (B.sh - 0.055), B.shY + 0.012 + dy, K.chest[1] - 0.03]), b = F.S([K.pel[0] + k * (B.hip[0] - 0.03) + sw, B.hipY + 0.07 + dy, -B.hip[1] * 0.7]), w = 0.013 * s0, bc = col(o.bagCol, 'white');
+            const k = o.bag, sw = (K.lagX ?? 0) * 0.9, a = F.S([K.chest[0] + k * (B.sh - 0.055), B.shY + 0.012 + dy + k * (B.sh - 0.055) * (K.listC ?? 0), K.chest[1] - 0.03]), b = F.S([K.pel[0] + k * (B.hip[0] - 0.03) + sw, B.hipY + 0.07 + dy + 0.014 * (K.lagY ?? 0), -B.hip[1] * 0.7]), w = 0.013 * s0, bc = col(o.bagCol, 'white');
             Cel.piece(g, { shape: [[a[0] - w, a[1], 1], [a[0] + w, a[1], 1], [b[0] + w, b[1], 1], [b[0] - w, b[1], 1]], fill: lit(bc), line: fine(), seed: 'bs' });
             const q = (r, u) => [b[0] + r * s0, b[1] - u * s0];
             Cel.piece(g, { shape: [q(-0.075, 0.012), q(0.07, 0.02), q(0.085, -0.05), q(0.08, -0.13), q(0.0, -0.15), q(-0.08, -0.135), q(-0.09, -0.05)], fill: lit(bc), line: pen(), seed: 'bg', shade: [[[q(-0.12, -0.085), q(0.12, -0.075), q(0.12, -0.2), q(-0.12, -0.2)], shd(bc)]] });
@@ -586,21 +662,54 @@ const Mob = (() => {
         }
 
         // ---- the neck, the head
-        if (!(stp && back)) head(g, F, B, K, o, { sd, dy, s0, psi });
+        if (!sunk) HN.head();
     }
 
     // The head: from behind hair is nearly all of it; turned, the cheek and the ear show;
     // from the front a face of the genre's crowd: two dark eyes low in it, a tick, a line.
-    function head(g, F, B, K, o, { sd, dy, s0, psi }) {
+    // Returns its two halves: neck() goes under the collar when the body's back is to us,
+    // head() over everything.
+    function headOf(g, F, B, K, o, { sd, dy, s0, psi, collar }) {
         const up = o.up ?? 0, look = o.look ?? 0, yaw = psi + (o.headYaw ?? 0) + look * 0.75, bow = (o.bow ?? 0) * (1 - up) - 0.18 * up;
         const an = Math.atan2(Math.sin(yaw), Math.cos(yaw)), view = Math.abs(an) < 0.3 ? 'back' : Math.abs(an) < 2.2 ? '34' : 'front', mir = view === '34' && an < 0 ? -1 : 1;
-        const hc = F.S(add(K.head, [0, -0.045 * Math.abs(bow), view === 'front' ? 0 : 0.05 * bow])), hs = hc[2] * B.head, roll = view === '34' ? bow * 0.8 * mir : (K.drop ?? 0) * -1.5, cr = Math.cos(roll), sr = Math.sin(roll), sq = view === 'back' ? 1 - 0.1 * Math.abs(bow) : 1;
-        const HD = (pts) => pts.map(([hx, hy, k]) => { const X = hx * mir * hs, Y = -hy * hs * sq; return pt(hc[0] + X * cr - Y * sr, hc[1] + X * sr + Y * cr, k); });
         const hair = paint(o.hairCol ?? 'hair'), skin = C.skin, style = o.hair ?? 'bob';
-        // the neck, from the collar into the head
-        const stp = K.stoop ?? 0, hN = B.neckY - 0.02 - B.waistY, nb = [K.chest[0], B.waistY + hN * Math.cos(stp) + dy, K.chest[1] - 0.005 + hN * Math.sin(stp)], nt = add(K.head, [0, -0.2 * B.head, 0]), st = [[F.S(nb), B.neck * 1.12, B.neck * 1.12], [F.S(mix3(nb, nt, 0.5)), B.neck, B.neck], [F.S(nt), B.neck * 1.05, B.neck * 1.05]], ch = chain(st);
-        Cel.piece(g, { shape: closed(ch), fill: lit(skin), line: false, shade: [[band(ch, sd, 0.45), shd(skin)], [[...ch.L.slice(1).map(xy), ...ch.R.slice(1).map(xy).reverse()], shd(skin)]] });
-        Cel.line(g, ch.L.slice(0, 2), { ...pen(), seed: 'nl' }); Cel.line(g, ch.R.slice(0, 2), { ...pen(), seed: 'nr' });
+        const stp = K.stoop ?? 0, hN = B.neckY - 0.05 - B.waistY, nb = [K.chest[0], B.waistY + hN * Math.cos(stp) + dy, K.chest[1] - 0.005 + hN * Math.sin(stp)];
+        if (view === '34') {
+            // everything in the tracing's frame: its collar on the body's, turned by the bow
+            const base = F.S(add(nb, [0, 0.05, 0])), hs = base[2] * B.head, roll = bow * (BOW34 / 0.45) * mir, cr = Math.cos(roll), sr = Math.sin(roll);
+            const HD = (pts) => pts.map(([hx, hy, k]) => { const X = (hx - COLLAR34[0]) * mir * hs, Y = -(hy - COLLAR34[1]) * hs; return pt(base[0] + X * cr - Y * sr, base[1] + X * sr + Y * cr, k); });
+            const bob = style === 'bob' || style === 'curly';
+            // The neck's top goes with the head, its foot stays inside the collar, which is the
+            // body's: a bowed head stretches the nape, it never swings the neck out of the shirt.
+            const neck = () => {
+                const c = collar.c, [nF, tF] = mir < 0 ? [collar.r, collar.l] : [collar.l, collar.r], drop = 0.014 * c[2];
+                const foot = (q, k) => pt(lerp(q[0], c[0], k), lerp(q[1], c[1], k) + drop, 1);
+                const n0 = HD(L34.nape.slice(0, 2)), t0 = HD(L34.throat.slice(0, 2)), nape = [n0[0], n0[1], foot(nF, 0.1)], thr = [t0[0], t0[1], foot(tF, 0.22)];
+                Cel.piece(g, { shape: [pt(nape[0][0], nape[0][1], 1), nape[1], nape[2], pt(c[0], c[1] + 2.5 * drop, 1), thr[2], thr[1], pt(thr[0][0], thr[0][1], 1), ...HD(L34.under).slice(1, 2)], fill: lit(skin), line: false, shade: [[HD(bob ? L34.bobShade : L34.shade), shd(skin)]] });
+                Cel.line(g, nape, { ...pen(), seed: 'nn' }); Cel.line(g, thr, { ...pen(), seed: 'nt' });
+            };
+            const head = () => {
+                Cel.piece(g, { shape: [...HD(L34.cheek), ...HD(L34.under)], fill: lit(skin), line: false, shade: [[HD(bob ? L34.bobShade : L34.shade), shd(skin)]] });
+                Cel.line(g, HD(L34.cheek), { ...pen(), seed: 'ck' });
+                if (!bob) {      // the ear under the hair's edge, its fold; the jaw from under its lobe
+                    Cel.piece(g, { shape: HD(L34.ear), fill: lit(skin), line: pen(), seed: 'e3' });
+                    fold(g, HD(L34.earIn), 'e4', 0.9);
+                    fold(g, HD(L34.jaw), 'jw', 0.9);
+                }
+                Cel.piece(g, { shape: HD(bob ? L34.bob : L34.hair), fill: lit(hair, 0.1), line: pen(), seed: 'h3', shade: bob ? [] : [[HD(L34.hairShade), shd(hair)]] });
+            };
+            return { neck, head };
+        }
+        const hc = F.S(add(K.head, [0, -0.045 * Math.abs(bow), view === 'front' ? 0 : 0.05 * bow])), hs = hc[2] * B.head, roll = (K.drop ?? 0) * -1.5, cr = Math.cos(roll), sr = Math.sin(roll), sq = view === 'back' ? 1 - 0.1 * Math.abs(bow) : 1;
+        const HD = (pts) => pts.map(([hx, hy, k]) => { const X = hx * mir * hs, Y = -hy * hs * sq; return pt(hc[0] + X * cr - Y * sr, hc[1] + X * sr + Y * cr, k); });
+        // the neck, from inside the collar into the head; it widens into the shoulders
+        const neck = () => {
+            const nt = add(K.head, [0, -0.2 * B.head, 0]), st = [[F.S(nb), B.neck * 1.7, B.neck * 1.7], [F.S(mix3(nb, nt, 0.26)), B.neck * 1.2, B.neck * 1.2], [F.S(mix3(nb, nt, 0.55)), B.neck, B.neck], [F.S(nt), B.neck * 1.05, B.neck * 1.05]], ch = chain(st);
+            Cel.piece(g, { shape: closed(ch), fill: lit(skin), line: false, shade: [[band(ch, sd, 0.45), shd(skin)], [[...ch.L.slice(2).map(xy), ...ch.R.slice(2).map(xy).reverse()], shd(skin)]] });
+            Cel.line(g, ch.L.slice(0, 3), { ...pen(), seed: 'nl' }); Cel.line(g, ch.R.slice(0, 3), { ...pen(), seed: 'nr' });
+        };
+        return { neck, head: () => face() };
+        function face() {
         const w = B.headW / 2 / B.head;
         if (view === 'front') {
             for (const k of [-1, 1]) Cel.piece(g, { shape: HD(Cel.ellipse(k * (w + 0.015), -0.06, 0.05, 0.085, k * 0.15, 8)), fill: lit(skin), line: pen(), seed: 'er' + k });
@@ -614,19 +723,11 @@ const Mob = (() => {
             }
             return;
         }
-        if (view === '34') {
-            Cel.piece(g, { shape: HD(FACE34), fill: lit(skin), line: pen(), seed: 'f3', shade: [[HD([[-0.45, 0.05], [0.02, 0.05], [0.0, -0.22], [-0.06, -0.36], [-0.12, -0.6], [-0.45, -0.6]]), shd(skin)], [HD([[0.16, 0.2], [0.56, 0.2], [0.53, -0.02], [0.45, -0.07], [0.36, -0.03], [0.3, -0.1], [0.2, -0.08]]), shd(skin)]] });
-            if (style !== 'bob' && style !== 'curly') {       // the ear under the hair's edge, its rim; the jaw from under it
-                Cel.piece(g, { shape: HD([[0.06, -0.02], [0.13, -0.01], [0.17, -0.08], [0.165, -0.17], [0.12, -0.25], [0.075, -0.24], [0.06, -0.15]]), fill: lit(skin), line: pen(), seed: 'e3' });
-                fold(g, HD([[0.085, -0.055], [0.125, -0.05], [0.14, -0.1], [0.125, -0.16], [0.1, -0.18]]), 'e4', 0.9);
-            }
-            fold(g, HD([[0.14, -0.28], [0.22, -0.38], [0.33, -0.41]]), 'jw', 0.9);
-            Cel.piece(g, { shape: HD(style === 'bob' ? HAIR.bob34 : HAIR.thick34), fill: lit(hair, 0.1), line: pen(), seed: 'h3', shade: sheen(HD, hair) });
-            return;
-        }
         if (style === 'short' || style === 'thick' || style === 'cap' || style === 'bun' || style === 'pony') for (const k of [-1, 1]) Cel.piece(g, { shape: HD(Cel.ellipse(k * (w + 0.035), -0.1, 0.045, 0.085, k * 0.2, 8)), fill: lit(skin, k === sd ? -0.9 : 0.3), line: pen(), seed: 'eb' + k });
-        const sw = 0.05 * Math.sin(TAU * K.ph + 1) * (o.ph === undefined ? 0 : 1);
-        const shape = HD(style === 'pony' || style === 'bun' ? HAIR.cap : HAIR[style] ?? HAIR.bob);
+        // hair that hangs follows the walk late: its ends lift as the body falls, and swing to the side
+        const sw = ((K.lagX ?? 0) / B.head) * 0.45, lift = 0.045 * (K.lagY ?? 0), hang = style === 'curly' ? 1.4 : style === 'bob' ? 1 : 0;
+        const loose = (pts) => (hang ? pts.map(([hx, hy, k]) => { const u = clamp((-hy - 0.1) / 0.5) * hang; return pt(hx + sw * 1.4 * u, hy + lift * u, k); }) : pts);
+        const shape = HD(loose(style === 'pony' || style === 'bun' ? HAIR.cap : HAIR[style] ?? HAIR.bob));
         Cel.piece(g, { shape, fill: lit(hair, 0.1), line: pen(), seed: 'hr', shade: sheen(HD, hair) });
         if (style === 'pony' || style === 'bun') {
             if (BIG) for (const [x0, y0] of [[-0.3, 0.3], [-0.12, 0.45], [0.12, 0.45], [0.3, 0.3], [-0.3, -0.05], [0.3, -0.05]]) fold(g, HD([[x0, y0], [x0 * 0.45, lerp(y0, style === 'pony' ? -0.3 : 0.1, 0.6)]]), 'hp' + x0 + y0, 0.8);    // drawn back to where it is tied
@@ -637,6 +738,7 @@ const Mob = (() => {
             }
             else Cel.piece(g, { shape: HD(Cel.ellipse(0, -0.02, 0.17, 0.155, 0, 12)), fill: lit(hair, 0.3), line: pen(), seed: 'bn', shade: [[HD([[sd * 0.3, 0.2], [sd * 0.05, 0.2], [sd * 0.08, -0.3], [sd * 0.3, -0.3]]), shd(hair)]] });
         }
+        }
     }
     // hair's one light: a band across the crown, its lower edge in points
     const sheen = (HD, hair) => (HUGE ? [[HD([[-0.3, 0.3], [-0.15, 0.37], [0, 0.39], [0.15, 0.37], [0.3, 0.3], [0.25, 0.25, 1], [0.17, 0.31, 1], [0.08, 0.26, 1], [0, 0.32, 1], [-0.08, 0.26, 1], [-0.17, 0.31, 1], [-0.25, 0.25, 1]]), lit(P.mix(hair, C.lilac, 0.22), 0.5)]] : []);
@@ -644,7 +746,7 @@ const Mob = (() => {
     // ------------------------------------------------------------------ the cast
     const CAST = {
         // a boy at a stall, his hands in his pockets, his head bowed to what he is looking at
-        boy: { build: 'boy', legs: 'trousers', trousers: 'jeans', seam: true, belt: true, wear: 'tucked', tuck: true, top: 'olive', loose: 0.02, sleeve: 'short', arms: 'pocket', hair: 'thick', shoe: 'sneaker', bow: 0.45, on: -1 },
+        boy: { build: 'boy', legs: 'trousers', trousers: 'jeans', seam: true, belt: true, wear: 'tucked', tuck: true, top: 'olive', loose: 0.02, sleeve: 'short', sleeveLen: 0.8, fit: 1.14, arms: 'pocket', hair: 'thick', shoe: 'sneaker', bow: 0.4, stoop: 0.24, on: -1 },
         // a girl beside him: a striped top that blouses, wide shorts, a bag on a long strap, sandals
         girl: { build: 'girl', wear: 'blouse', top: 'cream', stripes: 'pink', neckline: 0.085, neckDrop: 0.02, sleeve: 'cap', puff: true, skirt: 'stone', shorts: true, hem: 0.62, flare: 0.12, pleat: 0.012, arms: 'front', bag: 1, hair: 'bob', shoe: 'sandal', on: 1 },
         // a woman going home with the shopping in her arms: leeks over her shoulder
@@ -671,7 +773,8 @@ const Mob = (() => {
         BIG = s0 > 60;
         const fur = paint(o.fur ?? 'fur'), dk = paint(o.furDark ?? 'furDark'), u = s0 * k;
         // [height, across, deep, forward]: neck, shoulders, back, belly, haunches, the floor
-        const rows = [[0.31, 0.05, 0.055, 0.05], [0.262, 0.068, 0.072, 0.04], [0.19, 0.09, 0.096, 0.022], [0.11, 0.109, 0.12, 0.006], [0.045, 0.118, 0.134, 0], [0, 0.106, 0.124, 0]].map((r) => r.map((v) => v * k));
+        const headY = 0.382 + 0.022 * up;
+        const rows = [[headY - 0.04, 0.048, 0.052, 0.052], [0.27, 0.075, 0.078, 0.04], [0.19, 0.096, 0.1, 0.022], [0.11, 0.109, 0.12, 0.006], [0.045, 0.118, 0.134, 0], [0, 0.106, 0.124, 0]].map((r) => r.map((v) => v * k));
         const rings = rows.map(([y, a, b, f]) => ring(F, [0, y, f], a, b, { n: 28 }));
         const rowAt = (y) => { let i = 0; while (i < rows.length - 2 && rows[i + 1][0] > y) i++; const t = clamp((rows[i][0] - y) / (rows[i][0] - rows[i + 1][0] || 1)); return rows[i].map((v, j) => lerp(v, rows[i + 1][j], t)); };
         const at = (y, th) => { const [, a, b, f] = rowAt(y * k); return F.S([a * Math.cos(th), y * k, f + b * Math.sin(th)]); };
@@ -705,26 +808,32 @@ const Mob = (() => {
             if (BIG) on([[0.02, bk - 0.25], [0.03, bk], [0.02, bk + 0.25]], 'cu', 0.8);
         };
         const head = () => {
-            const hc = F.S([0, (0.382 + 0.022 * up) * k, 0.056 * k]), hs = hc[2] * 0.15 * k, HD = (pts) => pts.map(([hx, hy, c]) => pt(hc[0] + hx * hs, hc[1] - hy * hs, c));
+            const hc = F.S([0, headY * k, 0.056 * k]), hs = hc[2] * 0.15 * k, HD = (pts) => pts.map(([hx, hy, c]) => pt(hc[0] + hx * hs, hc[1] - hy * hs, c));
             const earC = P.mix(fur, dk, 0.55);
             for (const m of [-1, 1]) {      // the ears' backs; one turns to a sound
-                const t = er * m > 0 ? Math.abs(er) : 0, tip = [m * (0.5 + 0.16 * t - 0.04 * up), 0.96 - 0.1 * t + 0.05 * up];
-                Cel.piece(g, { shape: HD([[m * 0.6, 0.1, 1], [m * (0.61 + 0.05 * t), 0.5], [tip[0], tip[1], 1], [m * 0.27, 0.62], [m * 0.08, 0.4, 1]]), fill: lit(earC), line: pen(), seed: 'ce' + m, shade: [[HD([[m * 0.6, 0.1], [tip[0], tip[1] + 0.05], [tip[0] - m * 0.14, tip[1] - 0.25], [m * 0.36, 0.1]]), lit(fur)]] });
+                // (looking up tips the skull back: the ears sink behind its top and shorten)
+                const t = er * m > 0 ? Math.abs(er) : 0, eb = -0.1 * up, tip = [m * (0.5 + 0.16 * t + 0.03 * up), 0.96 - 0.1 * t - 0.17 * up];
+                Cel.piece(g, { shape: HD([[m * 0.6, 0.1 + eb, 1], [m * (0.61 + 0.05 * t), 0.5 + eb * 1.3], [tip[0], tip[1], 1], [m * 0.27, 0.62 + eb * 1.3], [m * 0.08, 0.4 + eb, 1]]), fill: lit(earC), line: pen(), seed: 'ce' + m, shade: [[HD([[m * 0.6, 0.1 + eb], [tip[0], tip[1] + 0.05], [tip[0] - m * 0.14, tip[1] - 0.25], [m * 0.36, 0.1 + eb]]), lit(fur)]] });
             }
+            // The head is one fur with the neck: no line under it. Its outline runs from one
+            // cheek's tuft over the skull to the other and stops where the neck comes out, so
+            // the head can turn and lift without ever reading as a piece laid on the body.
+            const sq = 1 - 0.06 * up, skull = [[0, 0.52], [0.26, 0.48], [0.47, 0.32], [0.58, 0.08], [0.62, -0.1], [0.68, -0.22, 1], [0.5, -0.33], [0.28, -0.46], [0, -0.5], [-0.28, -0.46], [-0.5, -0.33], [-0.68, -0.22, 1], [-0.62, -0.1], [-0.58, 0.08], [-0.47, 0.32], [-0.26, 0.48]].map(([hx, hy, c]) => [hx, hy * sq, c]);
             Cel.piece(g, {
-                shape: HD([[0, 0.52], [0.26, 0.48], [0.47, 0.32], [0.58, 0.08], [0.62, -0.1], [0.68, -0.22, 1], [0.5, -0.33], [0.28, -0.46], [0, -0.5], [-0.28, -0.46], [-0.5, -0.33], [-0.68, -0.22, 1], [-0.62, -0.1], [-0.58, 0.08], [-0.47, 0.32], [-0.26, 0.48]]),
-                fill: lit(fur), line: pen(), seed: 'cf', shade: [[HD([[sd * 0.8, 0.6], [sd * 0.26, 0.6], [sd * 0.34, 0.1], [sd * 0.2, -0.6], [sd * 0.8, -0.6]]), shd(fur)]],
-                inside: (gg) => { for (const [x0, x1] of [[-0.2, -0.27], [0, 0], [0.2, 0.27]]) Cel.line(gg, HD([[x0, 0.52], [x1, 0.1]]), { w: 0.085 * hs, color: lit(dk, 0), taper: [0, 1], seed: 'cm' + x0 }); },
+                shape: HD(skull),
+                fill: lit(fur), line: false, shade: [[HD([[sd * 0.8, 0.6], [sd * 0.26, 0.6], [sd * 0.34, 0.1], [sd * 0.2, -0.6], [sd * 0.8, -0.6]]), shd(fur)]],
+                inside: (gg) => { for (const [x0, x1] of [[-0.2, -0.27], [0, 0], [0.2, 0.27]]) Cel.line(gg, HD([[x0, 0.52], [x1, 0.1 - 0.22 * up]]), { w: 0.085 * hs, color: lit(dk, 0), taper: [0, 1], seed: 'cm' + x0 }); },
             });
+            Cel.line(g, HD([...skull.slice(0, 8).reverse(), ...skull.slice(9).reverse()]), { ...pen(), seed: 'cf' });
             if (BIG) for (const m of [-1, 1]) for (const [y1, dy1] of [[-0.2, 0.06], [-0.26, -0.08]]) Cel.line(g, HD([[m * 0.66, y1], [m * 1.05, y1 + dy1]]), { w: LW * 0.55, color: lit(C.white), taper: [0, 1], seed: 'cw' + m + y1 });
         };
         if (!tailNear) tail();
-        if (back) { head(); body(); } else { body(); head(); }
+        body(); head();        // the neck's top is inside the head, and the head lies on it: nothing can part them
         if (tailNear) tail();
     }
     function draw(g, cam, who, x, z, L, o = {}) {
         person(g, cam, x, z, L, { ...(typeof who === 'string' ? CAST[who] : who), ...o });
     }
 
-    return { draw, cat, sheetCam, CAST, C, BUILD };
+    return { draw, cat, sheetCam, CAST, C, BUILD, walk };
 })();

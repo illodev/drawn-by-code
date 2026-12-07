@@ -734,3 +734,122 @@ in metres, posed, projected by the shot's own camera, then dressed in contours a
 a thing that sits has a ring on the floor for a base; one ray from the vanishing point to
 each figure; and people are not a thing to do fast: the sheet at five times the shot's
 size, against the reference, comes before the shot.
+
+## Round 8 (user) · a figure is one thing: outlines that join, and a walk that reaches the head
+
+The user watched round 7's shot and its model sheet:
+
+> «When the light comes on, the cat's head comes apart from its body. The head of the man
+> seen from the side is still wrong. The people walk very robotically. The shoulders in
+> general are not well made or integrated.»
+
+Four notes on `cast/mob.js`, and one cause under all of them: each figure was still an
+assembly of pieces, every piece closed with its own outline and moved by its own number.
+
+**What was wrong**
+
+- *The cat.* Its head was a closed shape with a line all round it, laid on the body like
+  a lid, and «looking up» moved the head by one number while the neck stayed where it
+  was: on the drawing the lamps come on, the two parted. It also went from ahead to up in
+  a single drawing.
+- *The head seen from the side* (the boy at the wagon of books, three quarters from
+  behind). It was built: an egg of hair, a cheek added to it, on a neck like a post that
+  stood ON the collar. The body under it was upright while the head bowed.
+- *The walks.* In the sheet's strip of eight drawings the torso, the arms, the hair, the
+  dress and the leeks were the SAME drawing eight times: only the feet changed. The
+  cadences were slow for the speeds (0.7 to 0.85 cycles a second).
+- *The shoulders.* A sleeve was a closed piece with its own outline laid over the body's
+  closed outline: a line between the shoulder and the arm all the way round, a step where
+  the two outlines crossed, shoulders square at the height of the neck's base. Measured
+  against the reference's girl at the same head size, the limbs were 50 to 68 % thicker
+  than hers.
+
+**What changed**
+
+- *One outline for one thing.* Body and sleeves are inked as one shape: every outline of
+  the pieces that are one cloth is stroked first at twice the line's weight, then the
+  flats are painted over them, so only the line round their union is left. A sleeve
+  leaves the garment's own outline at the top of the shoulder, goes over the round of the
+  shoulder and down the arm; inside the shape there is only the seam, from the top of the
+  shoulder in a curve to the armpit, and the arm's inner side where it lies on the body.
+  The shoulders slope; the collar is a ring tilted round the neck (higher at the nape);
+  the neck is drawn UNDER the clothes and widens into the shoulders; a bare arm comes out
+  from inside its sleeve. Limbs are slimmer (the reference's measure), the girl's hips
+  narrower, the man's torso narrower and his head bigger. An arm that swings is one piece
+  on one layer: split in two halves with the body between them, its elbow came apart (a
+  forearm like a box beside the man's jacket, found on the walk strip).
+- *The head, traced.* Hair, ear, cheek, jaw, nape and throat are traced point by point on
+  the reference's boy, in the head's own units, and the tracing was checked by drawing
+  its points over the reference. It is stored turned upright and bowed back about the
+  collar, so the head lifts when the lamps come on. The neck's top goes with the head and
+  its foot stays inside the collar, which is the body's: the first version turned the
+  neck rigidly with the head and swung it out of the shirt at both ends of the move. The
+  hair has the reference's own second tone (its underside, from the fringe along the
+  lower edge to the nape) instead of a highlight nobody drew. The boy stoops over the
+  books as the reference's boy does over his magazine; his head is bigger (0.24 → 0.262
+  m) and his shoulders narrower. The girl's turned bob is designed on the same
+  construction: the reference has no bob in three quarters to trace.
+- *The boy whole, against the reference.* Side by side at the same head size from the
+  hair to the frame's bottom, his belt was a tenth of a metre too high (a short body on
+  very long legs) and his clothes were tight: the belt is where the reference has it
+  (waist 1.07 → 0.955 m), the T-shirt's sleeves reach near the elbow, and the jeans are
+  looser (a `fit` on the trousers' legs, wider hips).
+- *Comparing at the same size.* Two side-by-sides made the tracing look wrong when it was
+  not: one was not at the same scale (the traced head is 1.22 of its nominal unit), and
+  in the other the reference's hair read a fifth wider than it is because it merges with
+  a dark shelf behind it. The reference's darks stretched (levels 20–80 to 0–255) showed
+  the hair's real edge, and its two tones.
+- *The walk, from the hips up.* Rewritten: the weight goes over the standing foot (the
+  whole body sways 3 to 4 cm), the pelvis drops on the side of the leg that swings and
+  the rings of the clothes list with it, the shoulders slope and turn against the hips,
+  the body is lowest just after a foot lands and highest as the legs pass (never higher
+  than the legs reach: no leg over-stretches, checked by a script that prints each
+  drawing's numbers), an arm swings from the shoulder against its leg and bends at the
+  elbow as it comes forward, and what hangs follows late: the ends of the hair, a hem, a
+  bag on its strap, the leeks. Each walker's cadence is its speed over its stride, near
+  one cycle a second and each their own (0.88 to 1.02), and each has their own weight
+  (bounce, sway, the arms' swing).
+- *The cat.* Its head is one fur with its neck: no line under it; the outline runs from
+  one cheek's tuft over the skull to the other and stops where the neck comes out. The
+  neck's top ring follows the head and sits inside it. Looking up tips the skull back
+  (the ears sink behind its top and shorten, the crown's stripes lengthen) over two
+  drawings. Its shoulders are a little wider.
+- *The rays again.* With the new speeds the far walkers were moved (the man starts at 48
+  m, the schoolboy at x 1.95, 38 m): the script's smallest gap between two outlines over
+  the shot is 5 px.
+
+**Hands (skill hands).** Nothing changed: no near figure shows a hand, by staging, and the
+far walkers' mitts were not touched (the arms they end are slimmer and whole).
+
+**Looked at:** the model sheet's four pages at 2880 (`dev/mob/sheet.jpg`: every figure
+large; the twelve drawings of a second of walk, a woman and a schoolgirl from behind, a
+schoolboy and a man from the front; the cast at the shot's sizes at dusk and under the
+lamps with the cat ahead, turning up and up from two sides; the boy's head bowed, half
+and lifted and the girl's turning) in full-size crops, pass after pass; the boy beside
+the reference at the same head size; every one of the shot's 66 drawings at 1920: the cat
+through the lamps, each walker cut out a cell per drawing over two seconds, the couple at
+eight moments.
+`review.mjs` on the whole scene: nothing flagged between 18.5 and 24 s; its warnings are
+the same three as in round 7, all in stretches this round did not touch (flat frames from
+42 s on, where nothing is built yet; the still stretch at 24.2 to 26.3 s, the animatic's
+video shop; the jumps at 111 to 115 s, the style test's rings). It ran before the boy's
+last pass on his proportions (he stands still: its measures do not change). Both contact
+sheets looked at.
+
+**Open.** The figures are still at a crowd's level. The two who walk away near us carry
+what they hold in front of them, so their arms do not swing: only the two far walkers'
+do. A skirt swings and lists as a whole; it does not yet show a thigh pushing it at each
+step. The girl's head turns through three drawings of different construction (three
+quarters, the back, three quarters), so it changes shape a little between them. The
+hair's highlight exists only on heads seen from straight behind at the sheet's size. The
+cat's look up is small from behind (ears and stripes): it reads on the strip, less at
+speed.
+
+**Lessons** (→ `style-cel-anime`, `animate`): pieces that are one thing are inked as one
+outline (stroke them all at twice the weight, paint the flats over) and anchored to each
+other, or they part on some drawing; a neck goes under the clothes into a tilted collar; a
+turned head is traced whole on the reference, checked by overlay and pivoted at the
+collar, and compared at a head size measured on both; a walk is written from the hips up
+and judged on the twelve drawings of a second, where everything above the feet must
+change; a still that passed says nothing about a move: cut each mover out of the shot one
+cell per drawing.

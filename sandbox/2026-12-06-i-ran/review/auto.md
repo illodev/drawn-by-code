@@ -21,7 +21,7 @@ Large jumps outside cuts (can be normal in dense patterns; check whether they bo
 
 ## Speed
 
-Painting: 291 ms/frame cold, 35 ms warm → full render ≈ 258 s at this size.
+Painting: 273 ms/frame cold, 38 ms warm → full render ≈ 280 s at this size.
 
 ## Contact sheet
 

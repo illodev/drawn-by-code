@@ -274,13 +274,16 @@
     // the wagon of old books; the rest go home. Each one is on a ray of its own from the
     // vanishing point (dev: a script checks every pair at every quarter of a second), so
     // nobody's outline touches another's, or the set's lit stand, manhole, board or bicycle.
+    // [who, x, z at the cut, metres a second (+ away from us), stride, options]. A walk's
+    // cadence is its speed over its stride: near one cycle a second (two steps), each at
+    // their own, and each with their own weight (bounce, sway, the arms' swing).
     const PEOPLE = [
-        ['salaryman', -0.62, 44, -1.25, 1.5, {}],
-        ['schoolboy', 1.75, 34, -1.2, 1.4, {}],
-        ['student', -0.15, 14.6, 0.8, 1.1, {}],
+        ['salaryman', -0.62, 48, -1.4, 1.45, { swing: 0.5, bounce: 0.9, sway: 0.028 }],
+        ['schoolboy', 1.95, 38, -1.35, 1.32, { swing: 0.4, bounce: 1.15 }],
+        ['student', -0.15, 14.6, 1.0, 1.06, { bounce: 1.1, sway: 0.036 }],
         ['girl', -1.1, 10.95, 0, 1, { psi: -0.45 }],
         ['boy', -1.6, 10.3, 0, 1, { psi: -0.8 }],
-        ['shopper', 1.15, 9.4, 0.85, 1.2, {}],
+        ['shopper', 1.15, 9.4, 1.05, 1.2, { bounce: 0.9, sway: 0.04 }],
     ];
     // the shot's camera, as the figures want it: (x, y, z) in the set's metres → [X, Y, units to the metre]
     const camDown = (x, y, z) => { const p = Avenue.at('down', x, z, y); return [p.x, p.y, p.s]; };
@@ -314,7 +317,7 @@
             }
             // a cat on the paving, watching: its tail's tip goes; an ear turns to the first sign's
             // click and to the neon's; it looks up when the lamps come on over it
-            const CAT = [-0.5, 5.8], look = t >= lampAt(bayOf(CAT[1])) + 1 / 12 ? 1 : 0, flick = Math.max(0, Math.sin(td * 2.6)) ** 3;
+            const CAT = [-0.5, 5.8], look = after(lampAt(bayOf(CAT[1])) + 1 / 12), flick = Math.max(0, Math.sin(td * 2.6)) ** 3;
             const heard = (t0) => t >= t0 + 1 / 12 - 1e-6 && t < t0 + 4 / 12 - 1e-6, ear = heard(BASS) ? -1 : heard(NEON) ? 1 : 0;
             Mob.cat(g, camDown, CAT[0], CAT[1], lightAt(...CAT), { psi: 0.25, tail: flick, up: look, ear });
         });
