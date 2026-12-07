@@ -918,7 +918,14 @@ three versions of the eye; the couple at the shot's size on the sheet under both
 ten drawings of the shot at 1920 with the couple cut out at three times their size (the
 reading pose at dusk, the girl's turn drawing by drawing, the boy's lift, the last pose);
 the gap script again with the boy's new heading (smallest gap between two outlines 5 px,
-as before).
+as before); the rendered clip with the couple cut out one cell per drawing over the two
+reactions (23 drawings): she goes from her back to the profile with her eyes shut in one
+drawing and opens them on the next, he lifts his head over two drawings, his eyes shut on
+the first.
+`review.mjs` on the whole scene: nothing flagged between 18.5 and 24 s; the same three
+warnings as in rounds 7 and 8, all in stretches not built yet or not touched (flat frames
+from 42 s on; the still stretch at 24.2 to 26.3 s, the animatic's video shop; the jumps at
+111 to 115 s, the style test's rings). Contact sheet looked at.
 
 **Open.** There is no frame of a head in profile among the user's references: this
 profile is built on the film's own heads (`cast/riku.js`, `cast/akane.js`), not traced,
