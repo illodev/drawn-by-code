@@ -77,7 +77,7 @@ const Walkman = (() => {
         pen: '#2f3c66', rust: '#c6634c', teal: '#5b8d86', felt: '#d8d0c3', wheel: '#55565e', wheelLight: '#8b8d95',
         steel: '#b9bcc6', steelShade: '#7c8090', steelLight: '#eceef0', led: '#ffa152', ledOff: '#8a4a34', badge: '#d9b45e', badgeShade: '#9e7a3c',
         plug: '#3a3a44', plugLight: '#6f7180',
-        jeans: '#adc0d6', jeansShade: '#8fa3c3', jeansLight: '#cad7e6', jeansIn: '#6c7f9e', stitch: '#d6a35c', rivet: '#b97b4c', rivetLight: '#ebb98a',
+        jeans: '#adc0d6', jeansShade: '#8fa3c3', jeansLight: '#cad7e6', jeansIn: '#6c7f9e', stitch: '#d0913f', rivet: '#b97b4c', rivetLight: '#ebb98a',
         belt: '#5c4038', beltShade: '#44302c', beltStitch: '#a28466', beltEdge: '#36272a',
         shirt: '#86a766', shirtShade: '#6c8e50',
     };
@@ -724,7 +724,7 @@ const Walkman = (() => {
         const creases = [[0.826, 0.11, 0.009], [0.808, 0.2, 0.008], [0.79, 0.12, 0.006], [0.845, 0.08, 0.005]];
         const tongues = creases.map(([y, reach, d]) => { const r = jAt(y) + 0.06; return tongue(J, [[y - 0.002, r], [y, r - reach * 0.5], [y + 0.003, r - reach]], d); });
         const seatEdge = (y) => E[clamp(Math.round(((y - yB) / (yT - yB)) * n), 0, n)].b;
-        const seat = [...spline([[0.79, seatEdge(0.79) - 0.1], [0.784, seatEdge(0.784) + 0.14], [0.776, seatEdge(0.776) + 0.3], [0.768, seatEdge(0.768) + 0.22], [0.756, seatEdge(0.756) + 0.08], [0.745, seatEdge(0.745) - 0.1]], 5).map(([y, th]) => J.X(y, th)), J.X(0.745, -2.4), J.X(0.79, -2.4)];
+        const seat = [...spline([[0.788, seatEdge(0.788) - 0.05], [0.783, seatEdge(0.783) + 0.07], [0.777, seatEdge(0.777) + 0.16], [0.771, seatEdge(0.771) + 0.1], [0.763, seatEdge(0.763) + 0.03], [0.756, seatEdge(0.756) - 0.05]], 5).map(([y, th]) => J.X(y, th)), ...[0.756, 0.788].map((y) => { const q = J.X(y, seatEdge(y)); return [q[0] - 80, q[1]]; })];
         const beltShadow = [...J.arc(BELT.bot + 0.001, E[n].b - 0.3, E[n].f + 0.3, 0, 30), ...J.arc(0, E[n].b - 0.3, E[n].f + 0.3, 0, 30, (th) => 0.9215 - 0.0015 * Math.sin(th * 9 + 1)).reverse()];
         Cel.piece(g, {
             shape: jeansShape, fill: paint('jeans'), line: pen(), seed: 'hjn',
@@ -745,8 +745,10 @@ const Walkman = (() => {
                 gg.restore();
             },
         });
+        // (stitching drawn as the genre draws it: a dashed thread of the gold, heavier than a real
+        // thread, or the finish's softening takes it)
         const stitchCol = paint('stitch', 0.45);
-        const jStitch = (pts, seed, out = 0.0003, gg = g) => { const m = mmAt(pts[0][0], pts[0][1]); for (const r of J.runs(pts, out)) dashes(gg, r, 2.3 * m, 1.2 * m, stitchCol, Cel.FINE * 0.72, seed); };
+        const jStitch = (pts, seed, out = 0.0003, gg = g) => { const m = mmAt(pts[0][0], pts[0][1]); for (const r of J.runs(pts, out)) dashes(gg, r, 2.4 * m, 1.3 * m, stitchCol, Cel.FINE * 1.15, seed); };
         const jLine = (pts, seed, m = 1) => { for (const [i, r] of J.runs(pts).entries()) fold(r, seed + i, m); };
         const thFront = E[n].f, thBack = E[n].b;
         // the waistband's lower seam, its stitching
@@ -798,7 +800,7 @@ const Walkman = (() => {
         jLine([[0.808, 1.26], [0.809, 1.04], [0.815, jAt(0.808) - 0.14]], 'hf2', 0.95);
         jLine([[0.79, 1.22], [0.792, jAt(0.79) - 0.05]], 'hf3', 0.85);
         for (const [th, s] of [[0.24, 'a'], [0.46, 'b'], [-0.8, 'c'], [-1.1, 'd']]) jLine([[0.915, th], [0.906, th + 0.025], [0.899, th + 0.04]], 'hg' + s, 0.85);
-        jLine([[0.785, seatEdge(0.785) - 0.05], [0.78, seatEdge(0.78) + 0.12], [0.775, seatEdge(0.775) + 0.3]], 'hsf', 1);
+        jLine([[0.786, seatEdge(0.786) - 0.04], [0.781, seatEdge(0.781) + 0.08], [0.777, seatEdge(0.777) + 0.2]], 'hsf', 1);
         // where the walkman's weight pulls the cloth below it
         jLine([[0.845, -0.56], [0.838, -0.4], [0.842, -0.22]], 'hwp', 0.85);
 
@@ -818,7 +820,7 @@ const Walkman = (() => {
                 for (const r of J.runs([[BELT.bot + 0.0012, eb.b + 0.05], [BELT.bot + 0.0012, 0], [BELT.bot + 0.0012, eb.f - 0.02]], BELT.out)) Cel.line(gg, r, { w: Cel.FINE * 0.9, color: paint('belt', 0.8), taper: [0.1, 0.1], tip: 0.3, press: 0, seed: 'hbl' });
             },
         });
-        const bStitch = (y) => { const m = mmAt(y, 0); for (const r of J.runs([[y, et.b + 0.05], [y, 0], [y, et.f - 0.03]], BELT.out + 0.0002)) dashes(g, r, 2.1 * m, 1.3 * m, paint('beltStitch', 0.3), Cel.FINE * 0.62, 'hbs' + y); };
+        const bStitch = (y) => { const m = mmAt(y, 0); for (const r of J.runs([[y, et.b + 0.05], [y, 0], [y, et.f - 0.03]], BELT.out + 0.0002)) dashes(g, r, 2.2 * m, 1.4 * m, paint('beltStitch', 0.5), Cel.FINE * 1.05, 'hbs' + y); };
         bStitch(BELT.bot + 0.0034);
         bStitch(BELT.top - 0.0035);
         // its creases across it where it bends with him
@@ -876,8 +878,8 @@ const Walkman = (() => {
             // up out of the plug, then round his side over the shirt towards his chest; it hangs
             // a little slack and sways with his breath (on threes)
             const pl = plug(fr), sw = 0.0022 * Math.sin(threes(t) * 2.3), pts = [
-                pl.at, add(pl.at, add(mul(pl.dir, 0.012), mul(fr.N, 0.0015))), add(pl.at, add(mul(pl.dir, 0.024), mul(fr.N, 0.004))),
-                SH.at(1.03, -0.47 + sw * 4, 0.009), SH.at(1.07, -0.34 + sw * 5, 0.008), SH.at(1.12, -0.16 + sw * 4, 0.007), SH.at(1.18, 0.08 + sw * 2, 0.006), SH.at(1.26, 0.33, 0.006), SH.at(1.34, 0.58, 0.006),
+                pl.at, add(pl.at, add(mul(pl.dir, 0.01), add(mul(fr.U, 0.0015), mul(fr.N, 0.001)))), add(pl.at, add(mul(pl.dir, 0.02), add(mul(fr.U, 0.007), mul(fr.N, 0.003)))),
+                SH.at(1.035, -0.42 + sw * 4, 0.009), SH.at(1.075, -0.31 + sw * 5, 0.008), SH.at(1.12, -0.16 + sw * 4, 0.007), SH.at(1.18, 0.08 + sw * 2, 0.006), SH.at(1.26, 0.33, 0.006), SH.at(1.34, 0.58, 0.006),
             ];
             const dense = spline(pts, 12).map((p) => proj(c, p)), sc = dense[Math.floor(dense.length / 3)][2], wd = 0.0021 * sc;
             const line = dense.map((q) => [q[0], q[1]]);
