@@ -362,9 +362,9 @@ const Riku = (() => {
     };
     const squareTo = (v, n) => unit(sub(v, mul(n, dot(v, n))));
     function cupFrame(side, k, st = {}) {
-        const Q = CUPS[side], u = clamp(k), Cm = add(mix3(Q.C0, Q.C1, 0.5), add(mul(Q.out, 0.035), [0, -0.004, 0]));
+        const Q = CUPS[side], u = clamp(k), Cm = add(mix3(Q.C0, Q.C1, 0.5), add(add(mul(Q.out, 0.022), mul(FB, 0.022)), [0, -0.004, 0]));
         let C = add(add(mul(Q.C0, (1 - u) * (1 - u)), mul(Cm, 2 * u * (1 - u))), mul(Q.C1, u * u)), n = nlerp(Q.n0, Q.n1, u), a = squareTo(UP, n);
-        // on the head it nods and tilts with it
+        // (on a curve out and forward round his jaw) on the head it nods and tilts with it
         const H = headOf(st), w = smooth((u - 0.55) / 0.45);
         if (H.any && w > 0) {
             const Ch = H.p3(C);
@@ -856,10 +856,10 @@ const Riku = (() => {
             }
         }
         Cel.piece(g, { shape: FACE, fill: C.skin, seed: 'fc' });
-        // the brows: heavy, close above the eyes, lifting with his surprise and easing down as
-        // his eyes shut
+        // the brows: heavy, close above the eyes, lifting with his surprise; as his eyes shut they
+        // ease up a little (content: brows pressed down over half-shut lids read as a glare)
         const shut = clamp(st.shut ?? 0);
-        const by = -5 * awe + (st.brow ?? 0) + 2.6 * shut;
+        const by = -5 * awe + (st.brow ?? 0) - 2.2 * shut;
         for (const [E, w] of [[EYE_FAR, 5], [EYE_NEAR, 5.6]]) Cel.line(g, Cel.move(E.brow, 0, by), { wLocal: Math.max(Cel.local(g, Cel.LINE), w), profile: browW, color: C.hairDark, seed: 'bw', taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
         Cel.line(g, [[26.6, 30], [29.6, 35.6], [32.6, 41.2, 1], [30.2, 42.3], [27.6, 42.9]], { w: Cel.FINE, seed: 'ns', taper: [0.45, 0.25], tip: 0.2 });
         mouth(g, st, L);

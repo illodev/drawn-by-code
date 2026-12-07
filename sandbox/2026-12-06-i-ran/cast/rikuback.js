@@ -45,6 +45,7 @@ const RikuBack = (() => {
         skin: rc(Riku.C.skin), skinShade: rc(Riku.C.skinShade), steel: rc(Riku.C.band), steelShade: rc(Riku.C.bandShade),
         shell: rc(Riku.C.shell), shellLight: rc(Riku.C.shellLight), foam: rc(Riku.C.foam), foamShade: rc(Riku.C.foamShade),
         jeans: pc('#adc0d6'), jeansShade: pc('#8fa3c3'), belt: pc('#5c4038'), beltShade: pc('#44302c'),
+        hair: rc(Riku.C.hair), hairDark: rc(Riku.C.hairDark), hairLight: rc(Riku.C.hairLight), hairLine: rc(Riku.C.hairLine),
     };
     C.sleeveIn = P.mix(C.shirtShade, P.C(Cel.INK), 0.35);           // the inside of a sleeve
 
@@ -398,6 +399,43 @@ const RikuBack = (() => {
     const CUP_POSE = { index: [26, 62, 34, 3], middle: [28, 66, 36, 0], ring: [32, 68, 36, -3], little: [36, 70, 34, -7], thumb: { out: 46, down: 6, nail: [0, 0.55, 0.83], bend: [6, 10] } };
     const WL0 = [-0.236, 0.976, 0.082], UL0 = [0.12, 0.3, 0.95], BL0 = [-0.42, -0.9, 0.08];
 
+    // His head in the round, for the walk (seen from behind and, as he turns, in a lost
+    // profile), in metres from the kit's head centre: x to his right, y up, z to his face.
+    // The hair is a cap on an egg (HAIR_M) down to its hem (HEM_V: the hem's latitude round
+    // the head, low over the nape, at the ears' tops on the sides, high over the forehead)
+    // with pointed locks laid on it (LOCKS): their tips hang past the hem and stand off it at
+    // the sides and over the forehead, so the outline round all of them is the hair's
+    // silhouette from wherever the camera is. A lock: [θ round the head from the back
+    // towards his right, latitude, Δθ to its tip, where its tip is, half width, how far
+    // its tip lifts off, its curl, layer ('o' the outer, 'u' the dark one under it at the
+    // nape)]; where its tip is: > 0, that far past the hem (metres), else its fall in latitude
+    // (a lock ending on the head). No two the same size or lean, none evenly spaced.
+    const HAIR_M = { c: [0, 0.03, -0.014], a: 0.112, b: 0.13, d: 0.118 };
+    const HEM_V = [[0, -0.74], [0.5, -0.66], [1.0, -0.44], [1.45, -0.18], [1.75, -0.14], [2.2, -0.06], [2.7, 0.06], [Math.PI, 0.1]];
+    const LOCKS = [
+        // the nape: seven locks whose tips make the hem, a darker layer showing between them
+        [-1.06, 0.24, -0.13, 0.024, 0.036, 0.012, -0.05, 'o'], [-0.72, 0.32, -0.05, 0.036, 0.04, 0.008, -0.02, 'o'], [-0.37, 0.2, 0.02, 0.021, 0.033, 0.006, 0.0, 'o'],
+        [-0.04, 0.3, 0.05, 0.041, 0.042, 0.007, 0.03, 'o'], [0.31, 0.2, 0.06, 0.026, 0.034, 0.007, 0.02, 'o'], [0.63, 0.31, 0.1, 0.032, 0.039, 0.01, 0.05, 'o'], [0.99, 0.2, 0.13, 0.019, 0.032, 0.014, 0.07, 'o'],
+        [-0.55, -0.3, -0.02, 0.013, 0.022, 0.004, 0, 'u'], [-0.2, -0.33, 0.01, 0.017, 0.02, 0.004, 0, 'u'], [0.16, -0.31, 0.02, 0.015, 0.023, 0.004, 0, 'u'], [0.47, -0.3, 0.03, 0.011, 0.019, 0.004, 0, 'u'],
+        // the sides: flaring out over the ears' tops, one in front of each ear
+        [1.27, 0.36, 0.09, 0.022, 0.031, 0.022, 0.1, 'o'], [1.55, 0.46, 0.05, 0.027, 0.028, 0.026, 0.06, 'o'], [1.86, 0.42, 0.08, 0.017, 0.022, 0.012, 0.04, 'o'],
+        [-1.31, 0.33, -0.1, 0.025, 0.033, 0.025, -0.08, 'o'], [-1.6, 0.41, -0.04, 0.02, 0.026, 0.019, -0.05, 'o'], [-1.9, 0.37, -0.06, 0.015, 0.023, 0.01, -0.03, 'o'],
+        // the fringe, its tips standing off the forehead
+        [2.24, 0.62, 0.25, 0.012, 0.028, 0.02, 0.06, 'o'], [2.6, 0.7, 0.2, 0.026, 0.033, 0.025, 0.04, 'o'], [2.94, 0.73, 0.08, 0.018, 0.031, 0.027, 0.02, 'o'],
+        [-2.9, 0.69, -0.1, 0.03, 0.03, 0.024, -0.03, 'o'], [-2.5, 0.66, -0.2, 0.015, 0.028, 0.02, -0.05, 'o'], [-2.16, 0.6, -0.2, 0.01, 0.026, 0.016, -0.05, 'o'],
+        // over the back of the head, from round the whorl, ending on it: their edges are the strands
+        [-0.62, 0.86, -0.18, -0.74, 0.044, 0.0, -0.06, 'o'], [-0.08, 0.92, -0.02, -0.8, 0.046, 0.0, 0.0, 'o'], [0.46, 0.88, 0.16, -0.72, 0.042, 0.0, 0.05, 'o'], [1.05, 0.8, 0.22, -0.6, 0.038, 0.0, 0.06, 'o'], [-1.15, 0.78, -0.24, -0.58, 0.039, 0.0, -0.06, 'o'],
+    ];
+    // the broken band of light across the back of the head: [θ, latitude of its middle, its
+    // length (latitude), half width, lean]
+    const SHINE = [[-1.36, 0.29, 0.557, 0.0031, -0.06], [-1.1, 0.27, 0.447, 0.0038, -0.05], [-0.87, 0.34, 0.548, 0.003, -0.04], [-0.63, 0.33, 0.557, 0.0044, -0.03], [-0.41, 0.3, 0.392, 0.0029, -0.02], [-0.17, 0.43, 0.87, 0.0045, 0.0], [0.09, 0.27, 0.209, 0.0024, 0.02], [0.36, 0.42, 0.574, 0.0039, 0.03], [0.62, 0.29, 0.239, 0.0023, 0.04], [0.9, 0.36, 0.585, 0.0036, 0.05], [1.18, 0.25, 0.189, 0.0021, 0.06], [1.48, 0.23, 0.5, 0.0031, 0.05], [1.82, 0.37, 0.47, 0.0034, 0.04], [2.15, 0.38, 0.264, 0.0025, 0.03], [-1.66, 0.3, 0.471, 0.0029, -0.05], [-1.98, 0.4, 0.394, 0.0031, -0.04]];
+    const WHORL = [0.13, 1.02];
+    // the face under the hair, its sides only (the back of the skull is the hair's and the
+    // neck's): narrowing to the chin; and an ear, outlined in its own plane from where it joins
+    // the head (a back along the head, b up)
+    const FACE_M = { c: [0, -0.01, 0.016], a: 0.071, b: 0.108, d: 0.09 };
+    const EAR = [[0.0, 0.03], [0.011, 0.037], [0.025, 0.036], [0.034, 0.025], [0.037, 0.009], [0.034, -0.008], [0.027, -0.023], [0.018, -0.035], [0.009, -0.043], [0.001, -0.042], [-0.002, -0.03]];
+
     function walking(g, camW, x, z, L, o) {
         const q = walkOpts(o), psi = q.psi, TW = toward(camW, x, z), psiL = psi - TW.a;
         const { B, K, F, s0 } = Mob.rig('riku', TW.cam, 0, TW.d, { ...q, psi: psiL });
@@ -520,7 +558,7 @@ const RikuBack = (() => {
         // the jeans' seat, waistband to the fold under the buttocks
         const SEAT = [[0.963, 0.136, 0.104, 0.1], [0.934, 0.146, 0.112, 0.1], [0.908, 0.154, 0.12, 0.098], [0.87, 0.158, 0.126, 0.095], [0.83, 0.156, 0.124, 0.09], [0.8, 0.15, 0.115, 0.085]].map((r) => sec(...r));
         // the neck, from inside the collar up under the hair: it leans from the shoulders to the head
-        const NB = [sC[0], 0, sC[2] - 0.028], NT = [K.head[0], 0, K.head[2] - 0.035];
+        const NB = [sC[0], 0, sC[2] - 0.012], NT = [K.head[0], 0, K.head[2] - 0.035];
         const neckAt = (y, r, ph, out = 0) => { const u = clamp((y - 1.392) / (1.53 - 1.392)), c = [lerp(NB[0], NT[0], u), y + sC[1] - SHO_Y, lerp(NB[2], NT[2], u)], yaw = K.yawC * (1 - 0.6 * u); return add(c, [(r + out) * Math.sin(ph + 0) * Math.cos(yaw) + (r + out) * Math.cos(ph) * Math.sin(yaw), 0, (r + out) * Math.sin(ph) * Math.sin(yaw) - (r + out) * Math.cos(ph) * Math.cos(yaw)]); };
 
         // ---------------------------------------------------------------- the arms' joints
@@ -587,7 +625,9 @@ const RikuBack = (() => {
         // the bare upper arm out of it, to the elbow's round
         const armRows = (A) => [[HEM - 0.04, 0.039, 0], [0.17, 0.038, 0], [0.21, 0.036, 0], [A.Lr - 0.035, 0.034, 0], [A.Lr - 0.005, 0.032, 0]];
         const bare = (A, seed, clip = null) => {
-            const H = hullOf(armRows(A).map(([t, r]) => ringPts(A, t, r)), [[A.E, 0.033]]), Es = S(A.E), Ws = S(A.W), dw = unit([Ws[0] - Es[0], Ws[1] - Es[1], 0]);
+            // (an arm whose forearm is hidden, under the bag: its first few centimetres from the elbow, so the bend reads)
+            const fd = unit(sub(A.W, A.E)), stub = A.foreDone ? [0.035, 0.07].map((t) => Array.from({ length: 16 }, (_, k) => { const a = (k / 16) * 2 * Math.PI, e1 = unit(cross(fd, [0, 1, 0])), e2 = cross(fd, e1); return add(add(A.E, mul(fd, t)), add(mul(e1, 0.03 * Math.cos(a)), mul(e2, 0.03 * Math.sin(a)))); })) : [];
+            const H = hullOf([...armRows(A).map(([t, r]) => ringPts(A, t, r)), ...stub], [[A.E, A.foreDone ? 0.03 : 0.033]]), Es = S(A.E), Ws = S(A.W), dw = unit([Ws[0] - Es[0], Ws[1] - Es[1], 0]);
             const paint = () => {
                 Cel.piece(g, { shape: H.pts, fill: lit(C.skin), line: false, shade: [[tubeShade(A, armRows(A), 0.06), lit(C.skinShade)], [hullOf([ringPts(A, HEM - 0.01, 0.05, 0.012), ringPts(A, HEM + 0.028, 0.05, 0.004)]).pts, lit(C.skinShade)]] });
                 // its outline, but where the forearm goes on from the elbow (there the forearm's own line takes over)
@@ -596,7 +636,7 @@ const RikuBack = (() => {
                 const runs = [];
                 const n = H.pts.length;
                 let i0 = keep.indexOf(false);
-                if (i0 < 0) { Cel.line(g, H.pts, { ...pen(), closed: true, seed: seed + 'o' }); }
+                if (i0 < 0 || A.foreDone) { Cel.line(g, H.pts, { ...pen(), closed: true, seed: seed + 'o' }); }
                 else {
                     for (let k = 1; k <= n; k++) { const i = (i0 + k) % n; if (keep[i]) run.push(H.pts[i]); else { if (run.length > 1) runs.push(run); run = []; } }
                     if (run.length > 1) runs.push(run);
@@ -647,7 +687,7 @@ const RikuBack = (() => {
             for (let k = 0; k <= 12; k++) { const a = lerp(v.l, v.r, k / 12), p = Sf(a); if (torsoPoly && !withLine && !inPoly(torsoPoly, xy(S(p))) && k > 0 && k < 12) continue; seam.push(xy(S(p))); }
             fold(seam.length > 2 ? seam : [], 'ms' + A.i, 0.85);
         };
-        const armWhole = (A, withLine, torsoPoly) => { fore(A); bare(A, 'a' + A.i); sleevePaint(A, withLine, torsoPoly); };
+        const armWhole = (A, withLine, torsoPoly) => { if (!A.foreDone) fore(A); bare(A, 'a' + A.i); sleevePaint(A, withLine, torsoPoly); };
 
         // the bag: two sheets of kraft paper, the outer one over the cases; a grid on each,
         // drawn cell by cell so its outline is what the camera sees from wherever it is
@@ -684,6 +724,8 @@ const RikuBack = (() => {
             const all = new Path2D(), shade = new Path2D();
             for (const c of cells) { wound(all, c.q); if (c.see && c.lt < 0.12) wound(shade, c.q); }
             g.save();
+            // the outline round all of it: every cell's edge heavy, the fills over them
+            g.lineWidth = LW * 2; g.lineJoin = 'round'; g.strokeStyle = P.css(L(edge, 0)); g.stroke(all);
             g.fillStyle = lit(paper); g.fill(all, 'nonzero');
             g.clip(all, 'nonzero');
             g.fillStyle = lit(paperShade); g.fill(shade, 'nonzero');
@@ -691,31 +733,13 @@ const RikuBack = (() => {
             for (const si of [0, 1]) {
                 const pr = (px, py) => xy(S(P3(lerp(0.18, 0.82, px), lerp(0.84, 0.2, py), si === 0)));
                 const nf = cells.find((c) => c.si === si && c.i === NU >> 1 && c.j === NV >> 1);
-                if (!nf || !nf.see) continue;
+                if (!nf || !nf.see || si === 1) continue;           // (the face against him is plain)
                 const ring = Array.from({ length: 20 }, (_, i) => { const t = (i / 20) * Math.PI * 2; return pr(0.5 + 0.17 * Math.cos(t), 0.3 + 0.22 * Math.sin(t)); });
                 Cel.fill(g, ring, lit(P.C('#dfa6ae')));
                 Cel.fill(g, [pr(0.42, 0.2), pr(0.58, 0.2), pr(0.58, 0.4), pr(0.42, 0.4)], lit(paper));
                 Cel.fill(g, [pr(0.25, 0.62), pr(0.75, 0.62), pr(0.75, 0.72), pr(0.25, 0.72)], lit(P.C('#f4eee0')));
                 Cel.fill(g, [pr(0.3, 0.8), pr(0.7, 0.8), pr(0.7, 0.92), pr(0.3, 0.92)], lit(P.C('#3e4a70')));
             }
-            g.restore();
-            // its outline: the edges between a cell we see and one we don't (or none)
-            const key = (si, i, j) => si * 10000 + j * 100 + i, byKey = new Map(cells.map((c) => [key(c.si, c.i, c.j), c]));
-            const segs = [];
-            for (const c of cells) {
-                if (!c.see) continue;
-                const nb = [[c.i, c.j - 1, 0, 1], [c.i + 1, c.j, 1, 2], [c.i, c.j + 1, 2, 3], [c.i - 1, c.j, 3, 0]];
-                for (const [ni, nj, e0, e1] of nb) {
-                    let other = byKey.get(key(c.si, ni, nj));
-                    if (!other) other = byKey.get(key(1 - c.si, Math.min(NU - 1, Math.max(0, ni)), Math.min(NV - 1, Math.max(0, nj))));       // over the rim: the other sheet
-                    if (!other || !other.see) segs.push([c.q[e0], c.q[e1]]);
-                }
-            }
-            g.save();
-            g.beginPath();
-            for (const [a, b] of segs) { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); }
-            g.lineWidth = LW * 0.95; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = P.css(L(edge, 0));
-            g.stroke();
             g.restore();
             // the paper creased round the cases: from their corners out to the seams and the mouth
             const cr = (pts, seed) => {
@@ -735,6 +759,8 @@ const RikuBack = (() => {
 
         // ---------------------------------------------------------------- 1 · what is beyond the body
         const bagBehind = psiL > -0.1;
+        // his left hand under the bag: beyond the bag and the body from wherever this camera sees him
+        if (o.bag && bagBehind && arms[0].hand) { fore(arms[0]); arms[0].foreDone = true; }
         if (o.bag && bagBehind) bag();
         for (const A of arms) if (!A.over) armWhole(A, true, null);
 
@@ -832,6 +858,175 @@ const RikuBack = (() => {
             }
         }
 
+        // ---------------------------------------------------------------- the head in the round
+        // (HAIR_M, LOCKS, FACE_M, EAR above): it turns a little with the shoulders, rolls with
+        // the step, and the locks' tips follow the walk late
+        const HEAD = (() => {
+            const hy = 0.3 * (K.yawC ?? 0) + (o.turn ?? 0), ch = Math.cos(hy), sh = Math.sin(hy), rho = 1.5 * (K.drop ?? 0), cr = Math.cos(rho), sr = Math.sin(rho);
+            const rot = (p) => { const x1 = p[0] * ch - p[2] * sh, z1 = p[0] * sh + p[2] * ch; return [x1 * cr - p[1] * sr, x1 * sr + p[1] * cr, z1]; };
+            const at = (p) => add(K.head, rot(p)), sp = (p, k) => xy(S(at(p)), k);
+            const lagX = (K.lagX ?? 0) * 0.45, lagY = (K.lagY ?? 0) * 0.011;
+            const yaw = psiL + hy, lost = Math.abs(Math.atan2(Math.sin(yaw), Math.cos(yaw))) > 0.6;
+            const egg = (M, th, v) => [M.c[0] + M.a * Math.cos(v) * Math.sin(th), M.c[1] + M.b * Math.sin(v), M.c[2] - M.d * Math.cos(v) * Math.cos(th)];
+            const eggN = (M, th, v) => unit([(Math.cos(v) * Math.sin(th)) / M.a, Math.sin(v) / M.b, (-Math.cos(v) * Math.cos(th)) / M.d]);
+            const hemV = (th) => { const t = Math.abs(Math.atan2(Math.sin(th), Math.cos(th))); let i = 0; while (i < HEM_V.length - 2 && HEM_V[i + 1][0] < t) i++; const [t0, v0] = HEM_V[i], [t1, v1] = HEM_V[i + 1]; return lerp(v0, v1, clamp((t - t0) / (t1 - t0))); };
+            const seesL = (pL, nL, k = 0) => dot(rot(nL), unit(sub(eye, at(pL)))) > k;
+            const ltL = (nL) => dot(rot(nL), Lo);
+            const lit0 = (c, k) => P.css(L(c, k));
+            const hairC = lit0(C.hair, 0.1), darkC = lit0(C.hairDark, 0), lightC = lit0(C.hairLight, 0.4), lineC = lit0(C.hairLine, 0);
+            // a surface as a grid of cells (Pf(u, v) local, u and v 0..1): the ones we see, their light
+            const grid = (Pf, NU, NV, c0, wrap) => {
+                const G = Array.from({ length: NV + 1 }, (_, j) => Array.from({ length: NU + 1 }, (_, i) => Pf(i / NU, j / NV)));
+                const Sx = G.map((row) => row.map((p) => sp(p))), cells = new Map();
+                for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+                    const a = G[j][i], b = G[j][i + 1], c = G[j + 1][i + 1], d = G[j + 1][i], m = mul(add(add(a, b), add(c, d)), 0.25);
+                    let n = cross(sub(c, a), sub(d, b));
+                    if (dot(n, sub(m, c0)) < 0) n = mul(n, -1);
+                    n = unit(n);
+                    cells.set(j * 1000 + i, { i, j, n, see: seesL(m, n), lt: ltL(n), q: [Sx[j][i], Sx[j][i + 1], Sx[j + 1][i + 1], Sx[j + 1][i]] });
+                }
+                // its outline: edges between a cell we see and one we don't; hem: its first row's lower edge
+                const segs = [];
+                for (const c of cells.values()) {
+                    if (!c.see) continue;
+                    for (const [di, dj, e0, e1] of [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 2, 3], [-1, 0, 3, 0]]) {
+                        let ni = c.i + di;
+                        const nj = c.j + dj;
+                        if (wrap) ni = (ni + NU) % NU;
+                        const nb = cells.get(nj * 1000 + ni);
+                        if (nb ? !nb.see : wrap === 'hem' && dj === -1) segs.push([c.q[e0], c.q[e1]]);
+                    }
+                }
+                return { cells: [...cells.values()], segs };
+            };
+            const wound = (path, qq) => {
+                let ar = 0;
+                qq.forEach((p, k) => { const n2 = qq[(k + 1) % qq.length]; ar += p[0] * n2[1] - n2[0] * p[1]; });
+                if (Math.abs(ar) < 1e-3) return;
+                (ar < 0 ? qq.slice().reverse() : qq).forEach(([px, py], k) => (k ? path.lineTo(px, py) : path.moveTo(px, py)));
+                path.closePath();
+            };
+            const stroke = (segs, w, col) => { g.save(); g.beginPath(); for (const [a, b] of segs) { g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); } g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col; g.stroke(); g.restore(); };
+            const fillCells = (cells, col, pick = () => true) => { const p = new Path2D(); for (const c of cells) if (c.see && pick(c)) wound(p, c.q); g.fillStyle = col; g.fill(p, 'nonzero'); return p; };
+
+            // the face's sides and jaw: seen past the neck from behind, its cheek's line in a lost profile
+            const face = () => {
+                const fa = (v) => FACE_M.a * (1 - 0.55 * smooth(-0.05, -1.3, v)), fd = (v) => FACE_M.d * (1 - 0.1 * smooth(-0.3, -1.4, v));
+                const faceAt = (th, v) => [FACE_M.c[0] + fa(v) * Math.cos(v) * Math.sin(th), FACE_M.c[1] + FACE_M.b * Math.sin(v), FACE_M.c[2] - fd(v) * Math.cos(v) * Math.cos(th)];
+                const Pf = (u, t) => faceAt(lerp(0.95, 2 * Math.PI - 0.95, u), lerp(-Math.PI / 2 + 0.02, 0.55, t));
+                const Gf = grid(Pf, 30, 16, FACE_M.c, false);
+                fillCells(Gf.cells, lit(C.skin));
+                fillCells(Gf.cells, lit(C.skinShade), (c) => c.lt < 0.1 && c.n[1] < -0.3);          // under the jaw
+                stroke(Gf.segs, LW, INKC);
+            };
+            // the ears: from behind their backs, as he turns the near one's bowl and rim
+            const ears = () => {
+                for (const sd of [-1, 1]) {
+                    if (dot(rot([sd, 0, 0]), unit(sub(eye, at([sd * 0.07, 0, 0])))) < 0.3) continue;        // behind the head, or (from behind) behind the locks over the nape
+                    const fl = 0.42, eA = [sd * Math.sin(fl), 0, -Math.cos(fl)], eU = unit([0, 1, 0.12]), root = [sd * 0.07, -0.02, 0.004];
+                    const nF = unit(cross(eA, eU).map((q) => q * sd)), front = seesL(root, nF);
+                    const E3 = (a, b, k) => sp(add(root, add(mul(eA, a), add(mul(eU, b), mul(nF, 0.004 * Math.sin((a / 0.033) * Math.PI))))), k);
+                    const shape = EAR.map(([a, b], i) => E3(a, b, i === 0 || i === EAR.length - 1));
+                    const sh = front ? [[0.006, 0.02], [0.02, 0.022], [0.024, 0.006], [0.02, -0.014], [0.012, -0.026], [0.004, -0.024]].map(([a, b]) => E3(a, b)) : [[-0.01, 0.03], [0.009, 0.03], [0.012, 0.0], [0.009, -0.03], [-0.01, -0.04]].map(([a, b]) => E3(a, b));
+                    Cel.piece(g, { shape, fill: lit(C.skin), line: pen(0.9), seed: 'er' + sd, shade: [[sh, lit(C.skinShade)]] });
+                    if (front) fold([E3(0.025, 0.022), E3(0.028, 0.004), E3(0.022, -0.016), E3(0.013, -0.027)], 'ei' + sd, 0.85);
+                    else fold([E3(0.006, 0.022), E3(0.008, 0.0), E3(0.005, -0.026)], 'eb' + sd, 0.8);
+                }
+            };
+            // a lock: its middle line on the hair (below the hem it goes on down, off the head), its two edges
+            const hairAt = (th, v) => {
+                const vh = hemV(th) + 0.08;
+                if (v >= vh) return { p: egg(HAIR_M, th, v), n: eggN(HAIR_M, th, v) };
+                const p0 = egg(HAIR_M, th, vh), n0 = eggN(HAIR_M, th, vh), T = unit(add(unit(sub(egg(HAIR_M, th, vh - 0.01), p0)), [0, -1.1, 0]));
+                return { p: add(p0, mul(T, (vh - v) * HAIR_M.b)), n: n0 };
+            };
+            const lockOf = (Lk, idx) => {
+                const [th, v, dth, tip, w, lift, curl, layer] = Lk, n = 10, Cm = [], Nm = [], E0 = [], E1 = [];
+                const dv = tip > 0 ? hemV(th + dth + curl) + 0.08 - tip / HAIR_M.b - v : tip;
+                for (let k = 0; k <= n; k++) {
+                    const s = k / n, H = hairAt(th + dth * s + curl * s * s, v + dv * s);
+                    Cm.push(add(add(H.p, mul(H.n, 0.003 + lift * s * s)), [lagX * s * s, lagY * s * s, 0])); Nm.push(H.n);
+                }
+                for (let k = 0; k <= n; k++) {
+                    const s = k / n, dir = unit(sub(Cm[Math.min(n, k + 1)], Cm[Math.max(0, k - 1)])), ac = unit(cross(Nm[k], dir)), ww = w * Math.pow(Math.sin((Math.PI / 2) * Math.min(1, 0.08 + s / 0.3)), 0.7) * Math.pow(1 - Math.pow(s, 1.7), 0.85) * (1 + 0.12 * Math.sin(Math.PI * s));
+                    E0.push(add(Cm[k], mul(ac, ww))); E1.push(add(Cm[k], mul(ac, -ww)));
+                }
+                const mid = Cm[5], nM = Nm[5], ac = unit(cross(nM, unit(sub(Cm[7], Cm[3]))));
+                const poly = [sp(E0[0], 1), ...E0.slice(1, n).map((p) => sp(p)), sp(Cm[n], 1), ...E1.slice(1, n).reverse().map((p) => sp(p)), sp(E1[0], 1)];
+                const away = dot(rot(ac), Lo) < 0 ? 0 : 1;           // the edge turned from the light
+                const half = [...(away ? E1 : E0).map((p) => sp(p)), ...Cm.slice().reverse().map((p) => sp(p))];
+                return { idx, layer, Cm, Nm, E: [E0, E1], poly, half, away, face: dot(rot(nM), unit(sub(eye, at(mid)))), lt: ltL(nM), depth: S(at(mid))[3] };
+            };
+            const hair = () => {
+                const Pc = (u, t) => { const th = -Math.PI + 2 * Math.PI * u, v = lerp(hemV(th), Math.PI / 2 - 0.002, t); return egg(HAIR_M, th, v); };
+                const Gc = grid(Pc, 44, 14, HAIR_M.c, 'hem');
+                const locks = LOCKS.map(lockOf).filter((l) => l.face > -0.4);
+                const KD = -0.06;
+                // the cowlick at the crown: two thin tips standing up and back
+                const cows = [];
+                for (const [dt, ln, w, b] of [[0.0, 0.019, 0.0075, 0.016], [0.16, 0.013, 0.0055, 0.008]]) {
+                    const t0 = WHORL[0] + 0.15 + dt, r0 = egg(HAIR_M, t0, 1.2), up = eggN(HAIR_M, t0, 1.2), n = 6, e0 = [], e1 = [];
+                    if (!seesL(r0, up, -0.3)) continue;
+                    for (let k = 0; k < n; k++) {
+                        const s = k / n, p = add(add(r0, mul(up, ln * s)), [0, 0, -(b * s * s + 0.01 * s)]), ww = w * (1 - s);
+                        e0.push(sp(add(p, [ww, 0, 0]), k === 0)); e1.push(sp(add(p, [-ww, 0, 0]), k === 0));
+                    }
+                    cows.push([...e0, sp(add(add(r0, mul(up, ln)), [0, 0, -(b + 0.01)]), 1), ...e1.reverse()]);
+                }
+                // the outline round all of it (every outline heavy first, the fills over them)
+                stroke(Gc.segs, LW * 2, INKC);
+                for (const l of locks) Cel.line(g, l.poly, { ...heavy, seed: 'hk' + l.idx });
+                cows.forEach((c, i) => Cel.line(g, c, { ...heavy, seed: 'cw' + i }));
+                for (const l of locks) if (l.layer === 'u') Cel.fill(g, l.poly, darkC);
+                for (const l of locks) if (l.layer === 'o' && l.face < 0.06) Cel.fill(g, l.poly, hairC);
+                const capPath = fillCells(Gc.cells, hairC);
+                fillCells(Gc.cells, darkC, (c) => c.lt < KD - 0.22);            // the cap's own shade only where it turns well away: the locks' shapes carry the rest
+                cows.forEach((c) => Cel.fill(g, c, hairC));
+                const near = locks.filter((l) => l.layer === 'o' && l.face >= 0.06).sort((a, b) => b.depth - a.depth);
+                for (const l of near) {
+                    Cel.fill(g, l.poly, l.lt < KD ? darkC : hairC);
+                    if (l.lt >= KD && l.lt < KD + 0.32) Cel.fill(g, l.half, darkC);
+                }
+                // the light: streaks along the hair's fall, where the light and we both reach
+                const clip = new Path2D(capPath);
+                for (const l of near) wound(clip, l.poly.map((p) => [p[0], p[1]]));
+                g.save();
+                g.clip(clip, 'nonzero');
+                for (const [th, vc, ln, w, lean] of SHINE) {
+                    const n = 8, cm = [], ok = [];
+                    for (let k = 0; k <= n; k++) { const s = k / n, t = th + lean * (s - 0.5), v = vc + ln * (0.5 - s), nL = eggN(HAIR_M, t, v), p = add(egg(HAIR_M, t, v), mul(nL, 0.0035)); cm.push([p, nL]); ok.push(seesL(p, nL, 0.12) && ltL(nL) > 0.02); }
+                    if (ok.filter(Boolean).length < n * 0.7) continue;
+                    const e0 = [], e1 = [];
+                    for (let k = 0; k <= n; k++) {
+                        const s = k / n, [p, nL] = cm[k], dir = unit(sub(cm[Math.min(n, k + 1)][0], cm[Math.max(0, k - 1)][0])), ac = unit(cross(nL, dir)), ww = w * Math.pow(Math.sin(Math.PI * s), 0.8) * (1 + 0.5 * (1 - s));
+                        e0.push(sp(add(p, mul(ac, ww)), k === 0 || k === n)); e1.push(sp(add(p, mul(ac, -ww))));
+                    }
+                    Cel.fill(g, [...e0, ...e1.slice(1, n).reverse()], lightC);
+                }
+                g.restore();
+                // the strands: each lock's edge turned from the light, from its middle to its tip
+                // (where one lock lies over the next); from the whorl, lines out to the locks' roots
+                const hl = (pts, seed, m = 0.78) => { if (pts.length > 1) Cel.line(g, pts, { w: LW * m, color: lineC, seed, taper: [0.25, 0.45], tip: 0.15 }); };
+                for (const l of near) {
+                    const E = l.E[l.away], run = [];
+                    for (let k = 3; k <= 10; k++) { if (seesL(E[k], l.Nm[k], 0.04)) run.push(sp(E[k])); else break; }
+                    hl(run, 'hs' + l.idx);
+                }
+                for (const [j, Lk] of LOCKS.entries()) {
+                    const [th, v, , , , , , layer] = Lk;
+                    if (layer !== 'o' || v < 0.15 || v > 0.8 || Math.abs(th) > 1.5) continue;
+                    const run = [];
+                    for (let k = 1; k <= 7; k++) { const s = k / 7, t = lerp(WHORL[0], th, s), vv = lerp(WHORL[1], v - 0.05, s), nL = eggN(HAIR_M, t, vv); if (seesL(egg(HAIR_M, t, vv), nL, 0.1)) run.push(sp(add(egg(HAIR_M, t, vv), mul(nL, 0.004)))); }
+                    hl(run, 'hw' + j, 0.7);
+                }
+                // the whorl
+                const wp = [];
+                for (let k = 0; k <= 9; k++) { const a = k * 0.75, r = 0.004 + 0.0022 * k, t = WHORL[0] + (r * Math.cos(a)) / 0.08, vv = WHORL[1] + (r * Math.sin(a)) / 0.12, nL = eggN(HAIR_M, t, vv); if (seesL(egg(HAIR_M, t, vv), nL, 0.1)) wp.push(sp(add(egg(HAIR_M, t, vv), mul(nL, 0.004)))); }
+                hl(wp, 'hwh', 0.7);
+            };
+            return { lost, face, ears, hair };
+        })();
+
         // ---------------------------------------------------------------- 4 · the headphones' cups, the neck
         // The cups hang on his chest from the band round his neck, their foam up to his chin;
         // the top of each shows over his shoulder beside his neck (the shirt, drawn after, covers
@@ -849,7 +1044,7 @@ const RikuBack = (() => {
         }
         // the steel band round the back of his neck, hinge to hinge: the part beyond the neck first
         const bandPts = (() => {
-            const y0 = 1.404, a0 = CUP.x, b0 = 0.074, rise = 0.013, th = 0.0095, n = 24, top = [], bot = [], fc = [];
+            const y0 = 1.391, a0 = CUP.x, b0 = 0.068, rise = 0.021, th = 0.0095, n = 24, top = [], bot = [], fc = [];
             for (let i = 0; i <= n; i++) {
                 const ph = -Math.PI / 2 + (Math.PI * i) / n, p = T3(a0 * Math.sin(ph), y0 + rise * Math.cos(ph), -b0 * Math.cos(ph));
                 top.push(add(p, [0, th, 0])); bot.push(p);
@@ -870,9 +1065,11 @@ const RikuBack = (() => {
             }
         };
         bandPart(false);
+        // the face's sides from behind, under the neck (in a lost profile it is over it: below)
+        if (!HEAD.lost) HEAD.face();
         // the neck: from inside the collar up into the hair; the nape in the hair's shade
         {
-            const rows = [[1.53, 0.05], [1.5, 0.051], [1.47, 0.052], [1.445, 0.054], [1.425, 0.056], [1.392, 0.064]];
+            const rows = [[1.53, 0.05], [1.5, 0.051], [1.47, 0.052], [1.445, 0.053], [1.425, 0.054], [1.392, 0.058]];
             const nv = (y, r) => { const f = (ph) => dot(sub(neckAt(y, r, ph, 0.01), neckAt(y, r, ph)), sub(eye, neckAt(y, r, ph))); let best = 0, bv = -1e9; for (let j = 0; j < 48; j++) { const ph = -Math.PI + (j * 2 * Math.PI) / 48, v = f(ph); if (v > bv) { bv = v; best = ph; } } let l = best, r2 = best; while (f(l - 0.05) > 0 && best - l < Math.PI) l -= 0.05; while (f(r2 + 0.05) > 0 && r2 - best < Math.PI) r2 += 0.05; return S(neckAt(y, r, l))[0] < S(neckAt(y, r, r2))[0] ? [l, r2] : [r2, l]; };
             const ends = rows.map(([y, r]) => nv(y, r)), Lp = rows.map(([y, r], i) => xy(S(neckAt(y, r, ends[i][0])))), Rp = rows.map(([y, r], i) => xy(S(neckAt(y, r, ends[i][1]))));
             const neck = [xy(Lp[0], 1), xy(Rp[0], 1), ...Rp.slice(1, -1), xy(Rp[rows.length - 1], 1), xy(Lp[rows.length - 1], 1), ...Lp.slice(1, -1).reverse()];
@@ -893,7 +1090,7 @@ const RikuBack = (() => {
         // its shade: where it turns from the light (wider under the arms and where it blouses,
         // narrow at the small of the back); the underside of the blousing; under each sleeve
         const raise = (A) => clamp((A.E[2] - A.J[2]) / U, -1, 1);           // > 0: the arm forward
-        const kTee = tableK([[1.4, 0.04], [1.34, 0.0], [1.28, 0.12 + 0.12 * Math.max(0, raise(arms[shadeSide === 'r' ? 1 : 0]))], [1.22, 0.14], [1.15, 0.03], [1.07, -0.1], [1.0, 0.0], [0.96, 0.14]]);
+        const kTee = tableK([[1.4, -0.2], [1.36, -0.12], [1.31, -0.03], [1.26, 0.04 + 0.1 * Math.max(0, raise(arms[shadeSide === 'r' ? 1 : 0]))], [1.2, 0.08], [1.14, 0.02], [1.07, -0.08], [1.0, -0.02], [0.96, 0.1]]);
         const shadeT = shadeOf(TEE, kTee);
         const sLip = lipA.map((p) => [p[0], p[1] - 0.009 * S(T3(0, 0.96, 0))[2]]).concat(lipA.slice().reverse().map((p) => [p[0], p[1] + 6]));
         // under each sleeve, the shadow it throws on the body's side
@@ -938,7 +1135,9 @@ const RikuBack = (() => {
             Cel.piece(g, { shape: band, fill: lit(C.rib), line: pen(0.9), seed: 'cr', shade: [[sh, lit(C.ribShade)]] });
         }
         bandPart(true);
-        Mob.draw(g, TW.cam, 'riku', 0, TW.d, L, { ...q, psi: psiL, only: ['head'] });
+        if (HEAD.lost) HEAD.face();
+        HEAD.ears();
+        HEAD.hair();
         return { s0, psi: psiL };
     }
 

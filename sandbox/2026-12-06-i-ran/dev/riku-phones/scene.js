@@ -2,7 +2,7 @@
 // cast/rikuarms.js's raised arms), with a provisional motion over its 3.8 s:
 //   0–0.8   both hands come up to the cups round his neck
 //   0.9–1.8 they lift the phones over his ears (phones 0 → 1)
-//   2.1–3.0 his eyes shut, a soft smile, a small nod
+//   2.1–3.0 his eyes shut (quickly: the half-shut lid is one drawing), a soft smile, a small nod
 //   2.3–3.1 the near hand drops out of the frame towards the walkman, the far one back to the bag
 // then, raw (no finish), three sheets:
 //   4–5  the phones at k 0, .25, .5, .75, 1 (no arms)
@@ -21,7 +21,7 @@
     const span = (t, a, b) => ease((t - a) / (b - a));
     // the shot's state at t (on twos)
     function state(t) {
-        const k = span(t, 0.9, 1.8), shut = span(t, 2.1, 2.7), nod = span(t, 2.2, 2.75) - 0.6 * span(t, 2.75, 3.3);
+        const k = span(t, 0.9, 1.8), shut = span(t, 2.1, 2.42), nod = span(t, 2.2, 2.75) - 0.6 * span(t, 2.75, 3.3);
         const st = { phones: k, shut, nod, tilt: 0.5 * span(t, 0.6, 1.5) * (1 - span(t, 2.4, 3.2)), mouth: t > 2.35 ? 'smile' : 'soft', look: [0, 0] };
         if (typeof RikuArms !== 'undefined') st.arms = RikuArms.track(t, { k });
         return st;

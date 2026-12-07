@@ -69,7 +69,8 @@
             const fillQ = (pts, col, a = 1) => { g.save(); g.globalAlpha = a; Cel.fill(g, quad(pts), P.css(pc(col))); g.restore(); };
             function room(s) {
                 // the avenue beyond the front as flat paint: its paving, the fronts across it, the
-                // arcade's roof; the shop's floor; the front's frame and the door's leaf as thin bars
+                // arcade's roof; the shop's floor; the front's frame and the door's leaf as faint outlines
+                // (only so the push can be timed: the set itself is VideoShop's)
                 g.fillStyle = P.css(pc('#8a7a72'));
                 g.fillRect(0, 0, 1440, 1080);
                 fillQ([[-4, 0, -3.0], [5, 0, -3.0], [5, 0, -9], [-4, 0, -9]], '#a8988a');
@@ -77,7 +78,7 @@
                 for (const x0 of [-3.2, -1.4, 0.4, 2.2, 4.0]) fillQ([[x0, 0.9, -8.98], [x0 + 1.2, 0.9, -8.98], [x0 + 1.2, 2.3, -8.98], [x0, 2.3, -8.98]], '#e8d5b0');
                 fillQ([[-4, 3.4, -9], [5, 3.4, -9], [5, 3.4, -3], [-4, 3.4, -3]], '#6d6570');
                 fillQ([[-1.5, 0, FRONT], [3, 0, FRONT], [3, 0, 0.5], [-1.5, 0, 0.5]], '#b8a690');
-                const bar = (pts) => { g.save(); g.globalAlpha = 0.55; Cel.fill(g, quad(pts), P.css(pc('#d9dcd8'))); g.restore(); };
+                const bar = (pts) => { g.save(); g.globalAlpha = 0.14; Cel.fill(g, quad(pts), P.css(pc('#d9dcd8'))); g.globalAlpha = 0.45; g.strokeStyle = P.css(pc('#4a4448')); g.lineWidth = 1.2; g.beginPath(); quad(pts).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.stroke(); g.restore(); };
                 for (const [x0, x1] of [[0.95, 0.995], [2.005, 2.05]]) bar([[x0, 0, FRONT], [x1, 0, FRONT], [x1, 2.5, FRONT], [x0, 2.5, FRONT]]);
                 bar([[-2.1, 2.1, FRONT], [2.4, 2.1, FRONT], [2.4, 2.145, FRONT], [-2.1, 2.145, FRONT]]);
                 // the door's leaf: its stiles and rails, the bar handle on its latch side
