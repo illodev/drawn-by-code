@@ -163,6 +163,7 @@ showing anything:
       shadow of whatever lies on them (a collar, a bow, a lock of hair); every opening has
       its two edges (a placket), every button its holes; gathers where cloth is gathered,
       pull folds at armpit and waist, a seam or stitch line on every piece that is sewn.
+      The shade is a shape that changes width with the form, never an even band.
 - [ ] **An extreme close-up is a bigger drawing of less**, never the medium shot enlarged:
       it gets lines of its own (`detail`: the iris's fibres, the lashes one by one, extra
       strands and a few that catch the light).
@@ -437,3 +438,19 @@ showing anything:
   `armAt(t)`); the insert's camera then says by itself what it sees (skill **hands**,
   step 0). A figure seen from behind hides what is in front of its chest: stand it beside
   the thing it handles, not in front of it, when the wide shot has to show the action.
+- 2026-12-07 · i-ran round 10 · «The hand has turned out extremely well. What is quite
+  mediocre is the body and the clothes»: the protagonist from behind was the crowd's
+  figure in his colours. A protagonist is never drawn with the crowd's kit; from behind he
+  is a drawing of his own on the same skeleton (`sandbox/2026-12-06-i-ran/cast/
+  rikuback.js` on `Mob.rig`), so his weight, head and arms still agree. Clothes are what
+  he wears (a tee tucked in and blousing over a belt, jeans with yoke, back pockets, seat
+  seam and loops), not tubes. Shade is ONE tone in shapes that follow the form (wide under
+  a raised arm, pinched at the small of the back, under the seat, between the legs,
+  tapering down each leg), never an even band down every side; folds are few and placed
+  where cloth bends (the pull from a raised arm, the knees, the blouse). An arm reaching
+  forward goes behind the back's side at the armpit: draw it before the torso and give the
+  side a short line into the armpit. An elbow is one contour with its forearm, inked only
+  on its point side, with a crease; a closed cap reads as a doll's joint. Headphones round
+  the neck read from behind by their cups over the shoulders beside the neck, the band
+  from hinge to hinge above a collar that stays visible; a pale band on the collar reads
+  as a necklace with pendants.

@@ -1019,5 +1019,49 @@ the two agree; with no reference of the view, the hand is built as a body with e
 and looked at from the camera, and judged on a model sheet first; a hand is shown to the
 user in the whole frame of every shot it is in.
 
-**Status:** the hand check (whole frames and the model sheet) is with the user; the shot
-is rendered once they approve the hand.
+### The shot rendered: the hand is approved, the body is not
+
+The user, on the render of the shot:
+
+> «The hand has turned out extremely well. What is quite mediocre is the body and the
+> clothes.»
+
+**What was wrong.** Riku in the wide cut was the crowd's figure in his colours: a torso
+tube with the crowd's sleeves and trousers, shade laid in even bands down every side,
+headphones that read from behind as a white necklace with two pendants hanging on the
+collar, and an elbow closed by its own outline like a doll's joint. That kit is made for
+people at the back of a street; the protagonist, a third of the frame high, showed all of
+its shortcuts.
+
+**What changed** (`cast/rikuback.js`, `cast/mob.js`, `segments/shop.js`)
+
+- *Riku from behind is a drawing of its own* (`RikuBack.draw`), on the kit's skeleton
+  (`Mob.rig`), so the weight shift, the head and the approved right arm still agree with
+  it. The kit only adds his head and the walkman (`Mob.draw`'s `only`).
+- *Clothes he wears, not tubes:* a loose olive T-shirt tucked into pale jeans, blousing
+  over the belt; the jeans with their yoke, back pockets, seat seam, side seams, belt
+  loops and a brown belt; the sleeves leave the shoulder at its round.
+- *Shade that follows the form:* one tone in shapes, wide under the raised arm, pinched at
+  the small of the back, wider where the shirt blouses; on the legs down the side away
+  from the light, tapering, under the seat and between the legs. Few folds, placed where
+  cloth bends: the pull from the raised arm, the knees, the blouse.
+- *The raised arm:* reaching forward, it goes behind the back's side at the armpit (the
+  sleeve and arm are drawn before the torso), and the side carries a short line into the
+  armpit.
+- *Elbows:* the bare arm is one contour with its forearm, inked on the elbow's point side
+  only, with a crease; the left hand goes into the front pocket.
+- *Headphones round the neck read from behind by their cups:* orange foam rims and dark
+  shells over the shoulders beside the neck, the band from hinge to hinge above the
+  collar, which stays visible.
+
+The user took it «as good, for now». The hand, its arm and the insert are unchanged.
+
+**Lessons** (→ `style-cel-anime`): a protagonist is never drawn with the crowd's kit; a
+figure from behind is its own drawing; shade is one tone in shapes that follow the form,
+never even bands; folds are few and placed; an arm reaching forward goes behind the back's
+side; an elbow is one contour inked on its point side; headphones round the neck read from
+behind by the cups over the shoulders.
+
+**Status:** shot #05 done. Next, #06 «The counter» (29.5–34.5 s): its set view (the
+counter top as the customer sees it) is built; the clerk, the bag and Riku's hands there
+come next, with their hand check.
