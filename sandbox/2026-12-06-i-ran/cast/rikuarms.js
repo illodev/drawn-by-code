@@ -58,6 +58,17 @@ const RikuArms = (() => {
     // ends 0.095 m down the upper arm
     const ARM = { upper: 0.25, fore: 0.215, size: 0.85, hem: 0.095 };
     const NAIL = '#fbe3dc';
+    // the light, the way towards it (Riku's: from the upper left of the screen and in front of him)
+    const LIGHT_TO = unit([-0.4, 0.6, -0.7]);
+    // (shadows are cast along a way nearer the camera's: Riku's SHADOW_TO; the light grazes his
+    // chest's front, and the shadows it would throw there are long smears)
+    const SHADOW_TO = unit([-0.25, 0.45, -0.86]);
+    // The skin's shade side: the arms take the same light from further round to the left (as the
+    // cel painter models a limb: from nearly in front Hand3's terminator is a sliver at the far
+    // rim that its smoothing wipes out), and the shade from a little before the terminator. The
+    // forearms get a shade side about a fifth of their width, the hands a shade down the side
+    // of each finger and under the knuckles.
+    const ARM_LIGHT = unit([-0.75, 0.5, -0.4]), SHADE_AT = 0.3;
     const R0 = Riku.rig(), { F: FB, R: RB, U: UP } = R0.body, SH = R0.shoulder;
     const MID = mul(add(SH.near, SH.far), 0.5);
     // his chest as a box (fitted to the drawing's torso: its sides land on the drawing's), what
@@ -67,6 +78,8 @@ const RikuArms = (() => {
     // of it; its far side face where the drawing's far side is)
     const TORSO = { c: add(add(add(MID, [0, -0.22, 0]), mul(FB, -0.045)), mul(RB, -0.01)), ax: [RB, UP, FB], h: [0.12, 0.24, 0.07] };
     const BAG = { c: add(add(add(MID, [0, -0.26, 0]), mul(RB, -0.1435)), mul(FB, -0.1)), ax: [RB, UP, FB], h: [0.0125, 0.15, 0.115] };
+    // his chest's front as a plane (n · p = d), what the arms' shadows fall on
+    const CHEST = { n: FB, d: dot(FB, add(TORSO.c, mul(FB, TORSO.h[2]))) };
     const SIDE = { near: { shoulder: SH.near, side: 'right', out: RB, sgn: 1 }, far: { shoulder: SH.far, side: 'left', out: mul(RB, -1), sgn: -1 } };
     // where each elbow goes when the arm folds (Hand3's swivel): with the hand low in front of
     // him, down at his side and a little out; with the hand at the cups and higher, the near one forward
@@ -147,7 +160,8 @@ const RikuArms = (() => {
      */
     function rise(side) {
         const S = SIDE[side], u = unit(add(mul(UP, 0.85), mul(FB, 0.5))), w = squareTo(add(S.out, mul(FB, 0.3)), u);
-        return { wrist: add(add(add(S.shoulder, mul(UP, -0.16)), mul(FB, 0.15)), mul(S.out, -0.02)), u, w, pose: REACH, elbow: DOWN(S) };
+        const RE = globalThis.__RE && side === 'far' ? unit(add(add(mul(UP, globalThis.__RE[0]), mul(FB, globalThis.__RE[1])), mul(S.out, globalThis.__RE[2]))) : DOWN(S);
+        return { wrist: add(add(add(S.shoulder, mul(UP, -0.16)), mul(FB, 0.15)), mul(S.out, -0.02)), u, w, pose: REACH, elbow: RE };
     }
     /**
      * On the way down from the ear: the hand let go of the cup and drops by his side, the elbow
@@ -178,7 +192,7 @@ const RikuArms = (() => {
         const k = o.k ?? 0, st = o.st ?? {};
         const at = (side) => {
             if (t < 0.4) return mix(rest(side, { hang: true }), rise(side), t / 0.4, 0.06, side);
-            if (t < 0.8) return mix(rise(side), cupHand(side, 0, st), (t - 0.4) / 0.4, 0.02, side);
+            if (t < 0.8) return mix(rise(side), cupHand(side, 0, st), (t - 0.4) / 0.4, globalThis.__ARC ?? 0.02, side);
             if (t < 2.3) return cupHand(side, k, st);
             // (the near hand straight down and out of the frame, the fingers trailing; the far one
             // by his side to the bag)
@@ -230,7 +244,9 @@ const RikuArms = (() => {
             const tube = hull([...hem.map(U2), ...hole.map(U2)]);
             const toCam = unit(mul(hemC, -1)), opens = dot(ua, toCam) > 0.05;
             const hem2 = hem.map(U2);
-            const sleeveBox = { c: mul(add(S.shoulder, hemC), 0.5), ax: [ua, hb, hc], h: [ARM.hem / 2 + 0.01, rH * 0.95, rH * 0.95] };
+            // (what of the arm is inside the sleeve: from behind the shoulder's joint to just short
+            // of the hem, so the arm comes out from under it with no gap)
+            const sleeveBox = { c: add(S.shoulder, mul(ua, (ARM.hem - 0.012) / 2)), ax: [ua, hb, hc], h: [(ARM.hem + 0.008) / 2, rH * 0.95, rH * 0.95] };
             const drawSleeve = (g) => {
                 // the cloth's shade on the underside of the sleeve
                 Cel.piece(g, { shape: tube, fill: C.shirt, seed: 'rs' + side, shade: [[shadeOf(tube, hem2, U2(add(S.shoulder, mul(UP, -0.06)))), C.shirtShade]] });
@@ -254,36 +270,58 @@ const RikuArms = (() => {
             const F = cups[side];
             if (H.cup || dist(H.wrist, F.C) < 0.25) boxes.push(cupBox(F, H.u));
             if (side === 'far') { boxes.push(TORSO); if (arms.bag !== false) boxes.push(BAG); }
-            const hand = (g, o = {}) => {
-                g.save();
-                g.scale(1 / s, 1 / s);
-                g.translate(-x, -y);
-                Hand3.draw(g, { ...arm, bare: o.bare ?? Math.max(0.02, len(sub(hemC, E)) + 0.012) }, cam, { fill: C.skin, nail: NAIL, seed: 'rh' + side, light: [-0.45, 0.8, -0.4], behind: o.behind ?? boxes });
-                g.restore();
+            // (Hand3 draws in the frame's units: Riku's transform is undone for it) the skin with
+            // its shade side from the light, and its shadow on his chest's front (cast along the
+            // light: computed with the drawing, laid by shadow() under the T-shirt's clip)
+            const undo = (g, fn) => { g.save(); g.scale(1 / s, 1 / s); g.translate(-x, -y); fn(); g.restore(); };
+            const armOf = (o) => ({ ...arm, bare: o.bare ?? Math.max(0.02, len(sub(hemC, E)) + 0.012) });
+            const paint = (o) => ({ fill: C.skin, shade: C.skinShade, nail: NAIL, seed: 'rh' + side, light: ARM_LIGHT, shadeAt: SHADE_AT, behind: o.behind ?? boxes, shadow: { plane: CHEST, light: mul(SHADOW_TO, -1), alpha: 0 } });
+            const hand = (g, o = {}) => undo(g, () => Hand3.draw(g, armOf(o), cam, paint(o)));
+            const shadow = (g, col = C.shirtShade) => {
+                const o = side === 'far' ? { bare: 0 } : {}, R = Hand3.drawing(armOf(o), cam, paint(o));
+                if (!R.shadow || !R.shadow.length) return;
+                const path = (loops, dx = 0, dy = 0) => { for (const sh of loops) { g.moveTo(sh[0][0] + dx, sh[0][1] + dy); for (let i = 1; i < sh.length; i++) g.lineTo(sh[i][0] + dx, sh[i][1] + dy); g.closePath(); } };
+                undo(g, () => {
+                    // only where it lies close under the arm (a hand on the cloth, a forearm
+                    // across it): what is held far off his chest would throw its shadow far down
+                    // it, a smear the drawing does not want. So it is clipped to the arm's own
+                    // outline swept along the shadow's way for a few centimetres.
+                    const reach = 0.035 * cam.f / 1.9, n = 8, sx = 0.49 * reach / n, sy = 0.87 * reach / n;
+                    g.save();
+                    g.beginPath();
+                    for (let i = 0; i <= n; i++) path(R.skin, sx * i, sy * i);
+                    g.clip('nonzero');
+                    g.beginPath();
+                    path(R.shadow);
+                    g.fillStyle = col;
+                    g.fill('nonzero');
+                    g.restore();
+                });
             };
-            const cloth = (g, which) => clothOf(g, which, side, raise, L);
+            const cloth = (g, which) => clothOf(g, which, side, raise, L, arms.bag !== false);
             if (side === 'near') {
                 out.near = {
-                    arm, cloth,
+                    arm, cloth, shadow,
                     front: (g) => {
                         if (opens) { drawSleeve(g); inside(g); hand(g); lipOver(g); } else { hand(g); drawSleeve(g); }
                     },
                 };
             } else {
                 out.far = {
-                    arm, cloth,
+                    arm, cloth, shadow,
                     // behind his chest: the bag, the sleeve and the whole arm (his chest covers
                     // what of them it is in front of)
                     behind: (g) => {
                         if (arms.bag !== false) bag(g, C, U2, L);
                         drawSleeve(g);
                         hand(g, { behind: boxes.filter((b) => b !== TORSO) });
+                        if (globalThis.__OV) hand(g, { behind: boxes.filter((b) => b !== TORSO), bare: 0 });
                     },
-                    // in front of his chest (under his head and hair): what of the forearm and
-                    // hand is not behind the chest, drawn again over it (Riku.close clips it to
-                    // the drawn chest; the upper arm is never in front of the chest from this
-                    // side, and the box's corners would let slivers of it through)
-                    front: (g) => hand(g, { bare: 0 }),
+                    // in front of his chest (under his head and hair): what of the arm is not
+                    // behind the chest (the TORSO box hides the rest), drawn again over it, the
+                    // same arm as behind so its shade is the same (Riku.close clips it to the
+                    // drawn chest grown by its outline)
+                    front: (g) => { hand(g); if (globalThis.__OV) hand(g, { bare: 0 }); },
                 };
             }
         }
@@ -318,25 +356,52 @@ const RikuArms = (() => {
             Cel.line(g, [[a[0] - a[2] * d, a[1] - a[3] * d], [(a[0] + b[0]) / 2 - a[2] * d, (a[1] + b[1]) / 2 - a[3] * d], [b[0] - b[2] * d, b[1] - b[3] * d]], { w: Cel.FINE * 0.8, seed: seed + i, taper: [0.3, 0.3], tip: 0.3, press: 0 });
         }
     }
-    // What the raised arm does to the T-shirt on his side: its shade under the armpit and the
-    // folds that run from the armpit down his side as the cloth is pulled up (raise: 0 hanging).
-    function clothOf(g, which, side, raise, L) {
+    // What the arm does to the T-shirt on his side (raise: 0 hanging): hanging, the drawing's own
+    // folds from the armpit; raised, the cloth pulled up from his side into the armpit (folds
+    // fanning down from it, the side under the arm turned from the light) and, the higher it goes,
+    // across his chest; on the far side, the bag pressed under the arm creases the cloth over it.
+    function clothOf(g, which, side, raise, L, bag) {
         const r = ease((raise - 0.15) / 0.5);
-        if (r <= 0) return;
+        const f = (spec, seed, o) => Cel.line(g, spec, { w: Cel.FINE, seed, taper: [0.15, 0.6], tip: 0.12, ...o });
         if (side === 'near') {
             if (which === 'shade') {
-                // the side of his chest under the raised arm, turned from the light
-                Cel.fill(g, [[-156, 205, 1], [-146, 214], [-141, 240], [-142, 300], [-139, 380], [-137, 510], [-170, 510, 1], [-170, 205, 1]], Riku.C.shirtShade);
+                // the side of his chest under the raised arm, turned from the light; hanging, the
+                // shade the arm throws down his side (the drawing's)
+                if (r > 0) Cel.fill(g, [[-156, 205, 1], [-146, 214], [-141, 240], [-142, 300], [-139, 380], [-137, 510], [-170, 510, 1], [-170, 205, 1]], Riku.C.shirtShade);
+                else Cel.fill(g, [[-152, 205, 1], [-140, 212.5], [-133.5, 240], [-134.5, 300], [-130, 400], [-128, 510], [-165, 510, 1], [-165, 240, 1]], Riku.C.shirtShade);
             } else if (L.mid) {
-                const f = (spec, seed, o) => Cel.line(g, spec, { w: Cel.FINE, seed, taper: [0.15, 0.6], tip: 0.12, ...o });
+                if (r <= 0) {
+                    f([[-147, 204], [-132, 197], [-116, 194.5]], 'f1');
+                    f([[-145.5, 214], [-132, 216.5], [-120.5, 223]], 'f2', { taper: [0.15, 0.6] });
+                    f([[-135, 177], [-113, 171.5], [-92, 174]], 'f3', { taper: [0.3, 0.5] });
+                    f([[-128, 240], [-120.5, 268], [-122.5, 298]], 'f9', { taper: [0.3, 0.5] });
+                    return;
+                }
                 f([[-150, 214], [-136, 226 - 6 * r], [-118, 246 - 10 * r]], 'rc1');
                 f([[-152, 236], [-138, 256 - 6 * r], [-121, 284 - 8 * r]], 'rc2', { taper: [0.2, 0.6] });
                 f([[-149, 200], [-140, 192], [-126, 190]], 'rc3', { taper: [0.1, 0.6] });
+                // pulled across his chest towards the raised arm
+                const q = ease((r - 0.35) / 0.5);
+                if (q > 0) {
+                    f([[-140, 206], [-120 + 6 * q, 214 - 4 * q], [-96 + 10 * q, 228 - 8 * q]], 'rc6', { taper: [0.15, 0.7] });
+                    f([[-143, 258], [-128, 282 - 6 * q], [-114 + 4 * q, 312 - 12 * q]], 'rc7', { taper: [0.2, 0.7] });
+                }
             }
-        } else if (which === 'lines' && L.mid) {
-            const f = (spec, seed, o) => Cel.line(g, spec, { w: Cel.FINE, seed, taper: [0.15, 0.6], tip: 0.12, ...o });
+            return;
+        }
+        if (which !== 'lines' || !L.mid) return;
+        if (r <= 0) {
+            f([[89, 209], [78, 201.5], [66, 199.5]], 'f4');
+            f([[88.5, 218], [79, 222], [71.5, 230]], 'f5', { taper: [0.15, 0.6] });
+        } else {
             f([[89, 214], [79, 206 - 4 * r], [66, 203 - 6 * r]], 'rc4');
             f([[88, 236], [79, 240 - 4 * r], [70, 248 - 6 * r]], 'rc5', { taper: [0.2, 0.6] });
+        }
+        if (bag) {
+            // over the bag's top edge under his arm (less as the elbow comes off it)
+            const p = 1 - 0.6 * r;
+            f([[89, 262], [80, 264 + 2 * p], [69 + 4 * r, 263 + 4 * p]], 'rb1', { taper: [0.1, 0.7] });
+            f([[88.5, 287], [81, 292 + 2 * p], [73 + 3 * r, 298 + 3 * p]], 'rb2', { taper: [0.1, 0.7] });
         }
     }
     // The video shop's flat kraft bag against his far side: what shows of it past his chest is

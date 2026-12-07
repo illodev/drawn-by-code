@@ -325,6 +325,14 @@ const Riku = (() => {
     // A turn of the drawing about a point of it (u, v), clockwise on the screen: of a place of the
     // drawing, of a point of the rig (about the line through that point along the camera's axis,
     // so it lands where the turned drawing has it) and of a way (n, a: a cup's axes).
+    // a closed spec's outline pushed out by d (the drawing's units), as a dense polyline
+    const grown = (spec, d) => {
+        const P = Cel.path(spec, true), n = P.length;
+        let A = 0;
+        for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
+        const sg = A > 0 ? 1 : -1;
+        return P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [p[0] + (sg * ty * d) / l, p[1] - (sg * tx * d) / l]; });
+    };
     const turn2 = (p, c, a) => { const co = Math.cos(a), si = Math.sin(a), dx = p[0] - c[0], dy = p[1] - c[1]; return [c[0] + dx * co - dy * si, c[1] + dx * si + dy * co]; };
     const turnDir = (d, a) => { const co = Math.cos(a), si = Math.sin(a); return [d[0] * co + d[1] * si, -d[0] * si + d[1] * co, d[2]]; };
     // The head's two pivots: a nod turns it about the top of the neck (under the jaw), a tilt
@@ -391,6 +399,19 @@ const Riku = (() => {
         for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
         return lo.slice(0, -1).concat(hi.slice(0, -1));
     }
+    // --- cast shadows (when he is not as authored) ---------------------------------------------
+    // The light, the way towards it: from the upper left of the screen and in front of him (his
+    // chest's front takes it, its far side does not, as the drawing's one shade tone has it).
+    // A point carried along the light onto a plane (n · p = d) and put on the drawing; his chest's
+    // front as such a plane (where the cups' backs lie on his collarbones).
+    const LIGHT_TO = unit([-0.4, 0.6, -0.7]);
+    // (a cast shadow goes along a way a little nearer the camera's than the light's: the light
+    // grazes his chest's front, and the shadows it would throw there are long smears)
+    const SHADOW_TO = unit([-0.25, 0.45, -0.86]);
+    const onPlane = (p, P) => { const k = (P.d - dot(P.n, p)) / -dot(P.n, SHADOW_TO); return U2(add(p, mul(SHADOW_TO, -Math.max(0, k)))); };
+    const CHEST3 = (() => { const M = mix3(SHOULDER.near, SHOULDER.far, 0.5); return { n: FB, d: dot(FB, M) + 0.025 }; })();
+    // a cup's shadow on a plane: its shell's rim and back carried along the light
+    const cupShadow = (F, P) => hull([F.C, sub(F.C, mul(F.n, CUP.back))].flatMap((c) => Array.from({ length: 16 }, (_, i) => { const t = (i / 16) * Math.PI * 2; return onPlane(add(c, add(mul(F.a, F.rs * Math.cos(t)), mul(F.b, F.rs * Math.sin(t)))), P); })));
     // a solid of revolution between two circles of the cup: its outline (thin ones are kept round)
     const drum = (F, c0, r0, c1, r1) => hull([...ring(F, c0, r0, 24), ...ring(F, c1, r1, 24)]);
 
@@ -594,16 +615,22 @@ const Riku = (() => {
 
     // the leads from the cups as they rise: from each cup's strain relief down to the bead (which
     // rides up as the cups go up) and on to the walkman on his near hip
-    function leads3(g, L, st, k, which) {
-        const cord = (spec, seed) => Cel.line(g, spec, { wLocal: 1.8, color: C.shell, press: 0, taper: [0, 0], tip: 1, seed });
+    function leads3(g, L, st, k, which, shadow = false) {
+        // (shadow: a paint, the cords' shadow on the T-shirt they lie on, a little down and right)
+        const cord = shadow
+            ? (spec, seed) => Cel.line(g, spec.map((q) => [q[0] + 2.2, q[1] + 3]), { wLocal: 2.2, color: shadow, press: 0, taper: [0, 0], tip: 1, seed })
+            : (spec, seed) => Cel.line(g, spec, { wLocal: 1.8, color: C.shell, press: 0, taper: [0, 0], tip: 1, seed });
         const foot = (F) => U2(add(add(F.C, mul(F.n, -0.005)), mul(F.a, -F.rs - 0.007)));
         const bead = [lerp(-50.2, -42, smooth(k)), lerp(275.2, 222, smooth(k))];
         if (which !== 'far') {
             const a = foot(cupFrame('near', k, st)), dy = bead[1] - a[1];
             cord([a, [a[0] - 0.5, a[1] + dy * 0.3], [lerp(a[0], bead[0], 0.55) - 7, a[1] + dy * 0.72], [bead[0] - 3.4, bead[1] - 2.6]], 'wn3');
             cord([[bead[0] - 1, bead[1] + 2.8], [lerp(bead[0], -57, 0.5) - 3, lerp(bead[1], 350, 0.4)], [-57, 350], [-64, 420], [-70, 500]], 'wd3');
-            Cel.piece(g, { shape: Cel.ellipse(bead[0], bead[1], 3.3, 4.5, 0.6, 10), fill: C.shell, seed: 'bd3', line: { w: Cel.FINE } });
-            if (L.mid) Cel.fill(g, Cel.ellipse(bead[0] - 1.2, bead[1] - 1.4, 0.9, 1.4, 0.7, 6), C.shellLight);
+            if (shadow) Cel.fill(g, Cel.ellipse(bead[0] + 2.6, bead[1] + 3.4, 3.6, 4.8, 0.6, 10), shadow);
+            else {
+                Cel.piece(g, { shape: Cel.ellipse(bead[0], bead[1], 3.3, 4.5, 0.6, 10), fill: C.shell, seed: 'bd3', line: { w: Cel.FINE } });
+                if (L.mid) Cel.fill(g, Cel.ellipse(bead[0] - 1.2, bead[1] - 1.4, 0.9, 1.4, 0.7, 6), C.shellLight);
+            }
         }
         if (which !== 'near') {
             const a = foot(cupFrame('far', k, st)), dy = bead[1] - a[1];
@@ -721,7 +748,7 @@ const Riku = (() => {
             shade: [
                 [[[4, 118, 1], [16, 112.5], [32, 113.5], [46, 122], [55, 140], [58, 166], [53.5, 192], [60, 226], [64, 262], [58.5, 310], [62, 400], [60, 510], [130, 510], [130, 80], [16, 92]], C.shirtShade],
                 [[[-44, 115.5, 1], [-24, 119.5], [-8, 119.5], [9, 113], [18, 101], [21, 103.5], [11.5, 116.5], [-7, 123.5], [-26, 123]], C.shirtShade],
-                ...(k ? [] : [[Cel.ellipse(-89.5, 144.5, 22, 23.5, -0.1, 14), C.shirtShade]]),
+                ...(o.band ? [] : k ? [] : [[Cel.ellipse(-89.5, 144.5, 22, 23.5, -0.1, 14), C.shirtShade]]),
                 ...(hang ? [[[[-152, 205, 1], [-140, 212.5], [-133.5, 240], [-134.5, 300], [-130, 400], [-128, 510], [-165, 510], [-165, 240]], C.shirtShade]] : []),
             ],
             inside: () => {
@@ -757,6 +784,21 @@ const Riku = (() => {
         }
         if (A.near) A.near.cloth(g, 'lines');
         if (A.far) A.far.cloth(g, 'lines');
+        if (o.band) {
+            // what lies on the T-shirt or before it casts its shadow on it: the cups (round his
+            // neck, and going up), the leads, the raised forearms and hands
+            // (the print takes them in its own shade)
+            const shadows = (col) => {
+                for (const side of ['near', 'far']) Cel.fill(g, cupShadow(cupFrame(side, k, st), CHEST3), col);
+                leads3(g, L, st, k, 'both', col);
+                if (A.near && A.near.shadow) A.near.shadow(g, col);
+                if (A.far && A.far.shadow) A.far.shadow(g, col);
+            };
+            Cel.within(g, TORSO, () => {
+                shadows(C.shirtShade);
+                for (const sh of [GULL_WING_NEAR, GULL_WING_FAR, GULL_BODY]) Cel.within(g, sh, () => shadows(C.printShade));
+            });
+        }
         if (!o.band) {
             band(g, L);
             leads(g, L);
@@ -767,7 +809,9 @@ const Riku = (() => {
         // the far forearm and hand in front of his chest, behind his head and hair; the band's
         // seen runs on the far side, and the far cup going up the far side of his neck to the ear
         // behind his head
-        if (A.far) o.behindHair(() => Cel.within(g, TORSO, () => A.far.front(g)));
+        // (clipped to the chest grown by its contour's width: the forearm is in front of the
+        // chest's outline where it crosses it)
+        if (A.far) o.behindHair(() => { g.save(); Cel.trace(g, grown(TORSO, 0.6 * Cel.local(g, Cel.LINE))); g.clip(); A.far.front(g); g.restore(); });
         if (o.band) o.behindHair(() => {
             o.band.runs.forEach((r, i) => { if (r.front && i > 0) bandStrip(g, L, r.pts, 'bm' + i, { w: o.bandW }); });
             cup3(g, cupFrame('far', k, st), L, 'pf3', { pores: 34 });
@@ -795,6 +839,17 @@ const Riku = (() => {
         // the head, its foot inside the collar)
         headXf(g, o.H ?? headOf({}), () => {
             Cel.piece(g, { shape: NECK, fill: C.skin, seed: 'nk' });
+            if (o.band) {
+                // the shadow of his jaw on his neck and of his hair on its nape (the light from
+                // above, a little from the left: under the jaw a band as deep as the jaw is
+                // forward of the neck); in the neck's frame the face is turned by the nod
+                const H = o.H ?? headOf({}), nod = (p) => turn2(p, NOD.at, H.an);
+                const jaw = FACE.slice(5, 16).map((p) => { const q = nod(p); return [q[0] + 3.5, q[1] + 11]; });
+                Cel.within(g, NECK, () => {
+                    Cel.fill(g, [...jaw, [jaw[jaw.length - 1][0] - 30, jaw[jaw.length - 1][1] - 60, 1], [jaw[0][0] + 30, jaw[0][1] - 60, 1]], C.skinShade);
+                    if (o.mass) Cel.fill(g, o.mass.map((p) => { const q = nod(p); return [q[0] + 4, q[1] + 8, p[2]]; }), C.skinShade);
+                });
+            }
             if (L.mid) fine(g, [[-22.5, 97], [-18.5, 103], [-16, 107.5]], 'nk1', { taper: [0.6, 0.15] });
         }, true);
         // the ribbed collar
@@ -843,9 +898,11 @@ const Riku = (() => {
         // the lower lip: a short touch under the mouth
         if (L.mid && m !== 'o') fine(g, [[14, 66.4], [18, 67.1], [21.5, 66.2]], 'ml', { w: Cel.FINE * 0.85, color: C.mouth, taper: [0.35, 0.35] });
     }
-    function face(g, st, L) {
+    function face(g, st, L, o = {}) {
         const awe = st.awe ?? 0;
         Cel.piece(g, { shape: EAR, fill: C.skin, seed: 'er' });
+        // (o.shadows: what casts its shadow on his face when he is not as authored)
+        const sh = o.shadows;
         if (L.mid) {
             // the ear's inner drawing: the rim, the fold inside it, the small flap in front
             fine(g, [[-71, 1.5], [-77.5, 2], [-82.5, 9], [-83.2, 21], [-80, 31]], 'er1', { taper: [0.2, 0.35] });
@@ -856,6 +913,20 @@ const Riku = (() => {
             }
         }
         Cel.piece(g, { shape: FACE, fill: C.skin, seed: 'fc' });
+        if (sh) {
+            // the fringe's shadow on his forehead: its edge carried down and right by the light
+            // (the strands stand off the skin), and the near cup's on his cheek as it comes onto
+            // his ear (in the head's own frame: the cup's place on the drawing turned back)
+            const edge = stretch(FRINGE, FRINGE_TIPS, st.jolt ?? 0), cap = [...CAP_TOP.map((p) => [p[0], p[1], 1]), ...edge];
+            Cel.within(g, FACE, () => {
+                Cel.fill(g, cap.map((p) => [p[0] + 3, p[1] + 6.5, p[2]]), C.skinShade);
+                if (sh.k > 0.45) {
+                    const back = (q) => turn2(turn2(q, TILT.at, -sh.H.at), NOD.at, -sh.H.an);
+                    const F = cupFrame('near', sh.k, st), P = { n: RH, d: dot(RH, EARS.near) - 0.004 };
+                    Cel.fill(g, cupShadow(F, P).map(back), C.skinShade);
+                }
+            });
+        }
         // the brows: heavy, close above the eyes, lifting with his surprise; as his eyes shut they
         // ease up a little (content: brows pressed down over half-shut lids read as a glare)
         const shut = clamp(st.shut ?? 0);
@@ -1011,8 +1082,8 @@ const Riku = (() => {
         const bw = lerp(3.8, 5.4, smooth(k));
         band.runs.forEach((r, i) => { if (!r.front) bandStrip(g, L, r.pts, 'bk' + i, { w: bw }); });
         headXf(g, H, () => back(g, st, L, mass));
-        body(g, st, L, { k, H, arms: A, behindHair, band, bandW: bw });
-        headXf(g, H, () => face(g, st, L));
+        body(g, st, L, { k, H, arms: A, behindHair, band, bandW: bw, mass });
+        headXf(g, H, () => face(g, st, L, { shadows: { k, H, mass } }));
         headXf(g, H, () => front(g, st, L, mass));
         const r0 = band.runs[0];
         if (r0.front) bandStrip(g, L, r0.pts, 'bf', { w: bw, notches: 6, slider: 0.5 });
