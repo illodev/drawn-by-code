@@ -1,0 +1,1178 @@
+// i-ran · the video rental shop of the covered avenue («レンタル ビデオ»), from inside, painted as a
+// 1990s anime background. Global: VideoShop. Needs CelPaint, CelFilm and sets/sky.js (Sky).
+//
+// The manner is the avenue's and the konbini's: opaque paint that drifts, edges ruled by hand,
+// many small things each its own painting, nothing grey and nothing black. Colours are written
+// as they land on screen (pc). Every poster, cover, title and maker's mark is our own.
+//
+// THE PLAN (metres; x across, positive to the right; y up from the floor; z into the picture):
+//   the room: x −2.4…2.4, ceiling at 2.5, back wall at z = 4.5. The glazed front on the avenue
+//     is behind the camera (z ≈ −2.6) and the counter stands by the left wall near it
+//     (x −2.4…−1.6, z −1.5…0.8): neither is in these two views
+//   the window in the back wall: x −1.35…−0.35, y 0.95…2.0, sliding aluminium, two sashes,
+//     glazed 0.14 into the wall. Its sill is a board at y 0.95, 0.25 deep (z 4.4…4.65): the
+//     shop's cat sits on it at x ≈ −0.95 (VideoShop.sill), so it is kept bare
+//   outside (the shop backs onto the slope down to the bay): the lot's block wall with two
+//     pots on it, the roofs of the street below, the bay and its far shore under the film's
+//     dusk sky; to the right the neighbour's two storeys (a lit window, washing on a pole, a
+//     water tank on the annex's flat roof) and a power pole whose lines cross the whole view
+//   over the window: a monitor on a tray (it plays a tape; it can break into snow) and the
+//     poster of «オーロラ»; on the pier between window and shelving, a notice and a switch
+//   under the window: the board «新作 NEW» (y 0.80…0.905) over the new releases' stand
+//     (x −1.45…−0.25, to 0.80 high, 0.45 deep): stepped ledges of covers standing face-out
+//   the wall shelving: x −0.2…2.4, wood-grain laminate, its front at z = 4.348 and the
+//     tapes' spines at z = 4.36; uprights at x −0.2, 0.7, 1.6; boards at y 0.12, 0.40, 0.68,
+//     0.96, 1.24, 1.52, 1.80 (0.28 apart); rental cases 0.205 high, 0.028–0.032 wide, a few
+//     doubles, a few leaning, a gap here and there with its «貸出中» tag; genre tabs on the
+//     boards' edges; a lettered header at 2.08…2.3; on top, the price and spare stock
+//   the cast: Riku stands at z ≈ 4.0, x ≈ 0.8, in front of the row on the 1.24 board
+//
+// TWO VIEWS, both square to the back wall:
+//   wall    eye [0.1, 1.42, 0], f 2100, horizon 525: window and new releases on the left,
+//           two bays of shelving on the right. The floor is under the frame
+//   spines  eye [0.46, 1.35, 3.75], f 1415: an insert on the row of the 1.24 board, x 0.15…
+//           0.77 (2320 px a metre). The tape that is picked, «オーロラ», stands at x = 0.38
+const VideoShop = (() => {
+    const P = CelPaint, W = 1440, H = 1080;
+    const { clamp, lerp, mix, tone, css, h1 } = P, pc = Sky.pc;
+    const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+    const T = Object.fromEntries(Object.entries({
+        wall: '#f4e6d6', wallLow: '#ecd9cf', wallShade: '#d9c2c9', ceil: '#f4eee2', cornice: '#e4d1ca',
+        lam: '#ecd0ac', lamLight: '#f8e6ca', lamShade: '#d2ab8d', lamDark: '#ad8370', grain: '#c89c7e', carton: '#dcb996',
+        recess: '#8a6781', recessDeep: '#62496b',
+        alu: '#d5dbea', aluLight: '#f0f3f9', aluShade: '#a2acca', aluDark: '#7781a8',
+        paper: '#fbf5ea', cream: '#f5e9d2', white: '#f8f3e9', ink: '#3b3660', navy: '#474c88', violet: '#8d7bc2', lilac: '#c8b8e4', plum: '#8a5a88',
+        pink: '#f3a9c0', rose: '#dd7f98', red: '#d0595f', peach: '#f5cdb0', yellow: '#f4d87f', mustard: '#dcb65c',
+        teal: '#62b1ab', mint: '#b5e0cb', blue: '#7fa7da', sky: '#b6d4ef', brown: '#a67a6a',
+        header: '#8b8cc8', headerLight: '#a3a4d8',
+        tube: '#f2fbef', shade: '#7d6ca8', green: '#a8ffc8', greenCore: '#f3fff5', greenDeep: '#4fcf8f', magenta: '#e274b6', aurora: '#7fe3b4',
+        // outside
+        cloud: '#c9a9d6', cloudLit: '#ffdcc8', hill: '#b6a3d2', water: '#f3ccd4', waterLight: '#fbe1dc', waterShade: '#dcb4cf',
+        roof: '#8f90c2', roofLight: '#b1b3da', roofShade: '#7071a8',
+        house: '#e9cfc7', houseShade: '#cdb1c5', houseDeep: '#a48bb3', lamp: '#ffe9ad', block: '#d0bac9', blockShade: '#b29cb8', blockCap: '#e0cdd6',
+        pole: '#a99ec2', poleShade: '#8377a5', wire: '#5f5990', tank: '#f0e3d4', tankShade: '#c4afc8', steel: '#8b91ba', leaf: '#7fae9c', leafShade: '#5c8a86',
+        cloth: '#f8f0e7', clothShade: '#d9c7d6',
+        crt: '#74607f', crtLight: '#94819f', crtDark: '#4f4265', screen: '#7fb4e6', screenLight: '#c8e3f6',
+    }).map(([k, v]) => [k, pc(v)]));
+
+    // ------------------------------------------------------------------ the plan
+    const ROOM = { x0: -2.4, x1: 2.4, ceil: 2.5, back: 4.5, front: -2.6, counter: { x0: -2.4, x1: -1.6, z0: -1.5, z1: 0.8 } };
+    const WIN = { x0: -1.35, x1: -0.35, y0: 0.95, y1: 2.0, z: 4.64, mid: -0.85, fr: 0.025, st: 0.03 };
+    const SILL = { x0: -1.4, x1: -0.3, y: 0.95, z0: 4.4, th: 0.035 };
+    const NEWR = { x0: -1.45, x1: -0.25, top: 0.8, tiers: [{ y: 0.575, z: 4.4, front: 4.27 }, { y: 0.33, z: 4.22, front: 4.09 }] };
+    const SH = { x0: -0.2, x1: 2.4, face: 4.36, edge: 4.348, ut: 0.03, boards: [0.12, 0.40, 0.68, 0.96, 1.24, 1.52, 1.80], bt: 0.018, ch: 0.205, cd: 0.125, head: [2.08, 2.3], top: 2.3 };
+    const UPS = [[-0.2, -0.17], [0.685, 0.715], [1.585, 1.615]], BAYS = [[-0.17, 0.685], [0.715, 1.585], [1.615, 2.4]];
+    const ROW = 4, PICK = { x: 0.38, w: 0.03, tip: 22 }, GAP = 0.0012;
+    const TV = { x0: -1.2, x1: -0.78, y0: 2.06, y1: 2.4, z0: 4.12, z1: 4.46, scr: [-1.165, -0.865, 2.135, 2.365] };
+    const VIEWS = {
+        wall: { eye: [0.1, 1.42, 0], f: 2100, cx: 720, cy: 525 },
+        spines: { eye: [0.46, 1.35, 3.75], f: 1415, cx: 720, cy: 540 },
+    };
+    const cams = {};
+    const cam = (view) => cams[view] || (cams[view] = P.camera({ eye: VIEWS[view].eye, target: [VIEWS[view].eye[0], VIEWS[view].eye[1], VIEWS[view].eye[2] + 1], f: VIEWS[view].f, cx: VIEWS[view].cx, cy: VIEWS[view].cy }));
+    /** A place of the plan on the screen of a view: { x, y, s (logical units a metre there) }. */
+    const at = (view, x, y, z) => { const p = cam(view).P({ x, y, z }); return { x: p.x, y: p.y, s: p.s }; };
+
+    // ------------------------------------------------------------------ small helpers
+    const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+    const flat = (g, pts, col, a = 1) => { P.path(g, pts); g.fillStyle = css(col, a); g.fill(); };
+    const quad = (tl, tr, br, bl) => (u, v) => {
+        const ax = lerp(tl[0], tr[0], u), ay = lerp(tl[1], tr[1], u), bx = lerp(bl[0], br[0], u), by = lerp(bl[1], br[1], u);
+        return [lerp(ax, bx, v), lerp(ay, by, v)];
+    };
+    const qr = (q, u0, v0, u1, v1) => [q(u0, v0), q(u1, v0), q(u1, v1), q(u0, v1)];
+    const size = (q) => ({ w: Math.hypot(q(1, 0)[0] - q(0, 0)[0], q(1, 0)[1] - q(0, 0)[1]), h: Math.hypot(q(0, 1)[0] - q(0, 0)[0], q(0, 1)[1] - q(0, 0)[1]) });
+    const blob = (g, q, u, v, ru, rv, col, a = 1, n = 12) => { const c0 = q(u, v), w = size(q).w; flat(g, P.oval(c0[0], c0[1], ru * w, rv * w, n), col, a); };
+    // a level or upright line kept inside the frame, however long the thing it runs along
+    const hr = (g, x0, x1, y, col, w, o) => { const a = Math.max(-40, Math.min(x0, x1)), b = Math.min(W + 40, Math.max(x0, x1)); if (b > a && y > -20 && y < H + 20) P.rule(g, [a, y], [b, y], col, w, o); };
+    const vr = (g, x, y0, y1, col, w, o) => { const a = Math.max(-40, Math.min(y0, y1)), b = Math.min(H + 40, Math.max(y0, y1)); if (b > a && x > -20 && x < W + 20) P.rule(g, [x, a], [x, b], col, w, o); };
+    function tools(g, c) {
+        const pt = c.pt;
+        const F = (x0, x1, y0, y1, z) => [pt([x0, y1, z]), pt([x1, y1, z]), pt([x1, y0, z]), pt([x0, y0, z])];     // square to the camera: tl, tr, br, bl
+        const Y = (x0, x1, y, z0, z1) => [pt([x0, y, z1]), pt([x1, y, z1]), pt([x1, y, z0]), pt([x0, y, z0])];       // level: its far edge first
+        const X = (x, y0, y1, z0, z1) => [pt([x, y1, z0]), pt([x, y1, z1]), pt([x, y0, z1]), pt([x, y0, z0])];       // square to x: near top, far top, far foot, near foot
+        const Q = (pts, col, o) => P.area(g, pts, col, o);
+        const qf = (x0, x1, y0, y1, z) => { const f = F(x0, x1, y0, y1, z); return quad(f[0], f[1], f[2], f[3]); };
+        return { pt, F, Y, X, Q, qf };
+    }
+    const onScreen = (pts, m = 30) => { const b = P.bbox(pts); return b.x < W + m && b.x + b.w > -m && b.y < H + m && b.y + b.h > -m; };
+
+    // ------------------------------------------------------------------ lettering
+    // CelPaint letters katakana, a few kanji and digits; what the shop needs besides is here,
+    // in the same 100 × 100 cell, and write() sends each character to whichever has it.
+    const LOCAL = {
+        N: '24,90 24,12 76,90 76,12', E: '74,12 28,12 28,90 76,90|28,50 66,50', W: '10,12 30,90 50,40 70,90 90,12',
+        S: '74,24 60,12 38,12 26,26 32,44 52,52 70,62 74,78 60,90 38,90 24,78', F: '74,12 28,12 28,90|28,50 64,50',
+        作: '34,8 22,34 8,54|24,36 24,96|60,6 48,30 38,44|50,26 92,26|62,26 62,96|62,50 88,50|62,72 90,72',
+        貸: '26,4 16,20 6,30|17,20 17,44|34,18 92,13|56,4 64,26 78,40 94,44 95,34|76,3 86,9|28,52 28,84|28,52 74,52 74,84|28,63 74,63|28,74 74,74|28,84 74,84|42,86 24,97|60,86 80,97',
+        出: '50,6 50,92|22,22 22,48|22,48 78,48|78,22 78,48|12,62 12,92|12,92 88,92|88,62 88,92',
+        '・': '44,44 56,44 56,56 44,56 44,44', '▶': '30,20 76,50 30,80 30,20',
+    };
+    const localGlyph = {};
+    const glyphOf = (ch) => localGlyph[ch] || (localGlyph[ch] = LOCAL[ch].split('|').map((s) => s.split(' ').map((q) => q.split(',').map((v) => Number(v) / 100))));
+    const units = (str, gap = 0.08) => [...str].reduce((a, ch) => a + (ch === ' ' ? 0.5 : 1 + gap), 0) - gap;
+    // write(g, 'text', cellAt, o): cellAt(a) is the cell { o, u, v } that starts `a` cells along the line
+    function write(g, str, cellAt, o = {}) {
+        const s = P.seedOf(o.seed ?? str), w = o.w ?? 2, col = o.col ?? T.ink;
+        let adv = 0;
+        [...str].forEach((ch, i) => {
+            if (ch === ' ') { adv += 0.5; return; }
+            const c = cellAt(adv);
+            if (LOCAL[ch]) {
+                g.save();
+                g.lineCap = 'round';
+                g.lineJoin = 'round';
+                g.strokeStyle = css(col, o.alpha ?? 1);
+                glyphOf(ch).forEach((pts, j) => {
+                    g.lineWidth = w * (0.85 + 0.3 * h1(s, i * 31 + j));
+                    g.beginPath();
+                    pts.forEach(([x, y], k) => {
+                        x += (h1(s, i * 977 + j * 53 + k * 7) - 0.5) * 0.036;
+                        y += (h1(s, i * 977 + j * 53 + k * 7 + 3) - 0.5) * 0.036;
+                        const X = c.o[0] + c.u[0] * x + c.v[0] * y, Y = c.o[1] + c.u[1] * x + c.v[1] * y;
+                        if (k) g.lineTo(X, Y);
+                        else g.moveTo(X, Y);
+                    });
+                    g.stroke();
+                });
+                g.restore();
+            } else P.letter(g, ch, c, { col, w, alpha: o.alpha, seed: (s % 100000) + i * 13, vertical: o.vertical });
+            adv += 1 + (o.gap ?? 0.08);
+        });
+    }
+    // on the screen: from (x, y), cells cw × ch, across or down
+    const text = (g, str, x, y, cw, ch, o = {}) => write(g, str, (a) => (o.vertical ? { o: [x, y + a * ch], u: [cw, 0], v: [0, ch] } : { o: [x + a * cw, y], u: [cw, 0], v: [0, ch] }), { w: clamp(ch * (o.wk ?? 0.13), 0.55, 9), ...o });
+    // on a quad q(u, v): from (u0, v0), cells cu × cv in the quad's own units
+    const textQ = (g, str, q, u0, v0, cu, cv, o = {}) => {
+        const cell = (a) => {
+            const uu = o.vertical ? u0 : u0 + a * cu, vv = o.vertical ? v0 + a * cv : v0, p = q(uu, vv), pu = q(uu + cu, vv), pv = q(uu, vv + cv);
+            return { o: p, u: [pu[0] - p[0], pu[1] - p[1]], v: [pv[0] - p[0], pv[1] - p[1]] };
+        };
+        const c0 = cell(0);
+        write(g, str, cell, { w: clamp(Math.hypot(c0.v[0], c0.v[1]) * (o.wk ?? 0.13), 0.55, 9), ...o });
+    };
+    // a title fitted between v0 and v1 of a quad, centred
+    function titleOn(g, q, title, v0, v1, ink, seed, u0 = 0.06, u1 = 0.94) {
+        const sz = size(q), n = units(title), cu = Math.min((u1 - u0) / n, ((v1 - v0) * 0.78 * sz.h) / sz.w), cv = (cu * sz.w) / sz.h;
+        textQ(g, title, q, u0 + ((u1 - u0) - n * cu) / 2, v0 + ((v1 - v0) - cv) / 2, cu, cv, { col: ink, seed });
+    }
+
+    // ------------------------------------------------------------------ our own makers' marks and pictures
+    function mark(g, kind, x, y, r, col, bg) {
+        if (kind === 'star') {
+            const pts = [];
+            for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * 0.36 : r; pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]); }
+            flat(g, pts, col);
+        } else if (kind === 'moon') {
+            flat(g, P.oval(x, y, r, r, 14), col);
+            flat(g, P.oval(x + r * 0.42, y - r * 0.18, r * 0.82, r * 0.82, 14), bg);
+        } else if (kind === 'wave') {
+            flat(g, P.oval(x, y, r, r, 14), col);
+            P.stroke(g, [[x - r * 0.7, y + r * 0.1], [x - r * 0.3, y - r * 0.2], [x + r * 0.1, y + r * 0.15], [x + r * 0.65, y - r * 0.1]], Math.max(0.8, r * 0.24), bg, { t0: 1, t1: 1 });
+        } else if (kind === 'tri') {
+            flat(g, [[x, y - r], [x + r * 0.92, y + r * 0.7], [x - r * 0.92, y + r * 0.7]], col);
+            flat(g, P.oval(x, y + r * 0.14, r * 0.3, r * 0.3, 10), bg);
+        } else if (kind === 'gull') {
+            P.stroke(g, [[x - r, y - r * 0.1], [x - r * 0.45, y - r * 0.55], [x, y + r * 0.1], [x + r * 0.45, y - r * 0.55], [x + r, y - r * 0.1]], Math.max(0.8, r * 0.26), col, { t0: 0.5, t1: 0.5 });
+            P.rule(g, [x - r * 0.8, y + r * 0.7], [x + r * 0.8, y + r * 0.7], col, Math.max(0.7, r * 0.16), { dry: 0 });
+        } else if (kind === 'sun') {
+            g.save();
+            g.beginPath();
+            g.rect(x - r * 1.2, y - r * 1.2, r * 2.4, r * 1.62);
+            g.clip();
+            flat(g, P.oval(x, y + r * 0.4, r * 0.62, r * 0.62, 14), col);
+            for (let i = 0; i < 7; i++) { const a = Math.PI + (i / 6) * Math.PI; P.rule(g, [x + Math.cos(a) * r * 0.8, y + r * 0.4 + Math.sin(a) * r * 0.8], [x + Math.cos(a) * r * 1.12, y + r * 0.4 + Math.sin(a) * r * 1.12], col, Math.max(0.7, r * 0.14), { dry: 0 }); }
+            g.restore();
+            P.rule(g, [x - r, y + r * 0.56], [x + r, y + r * 0.56], col, Math.max(0.7, r * 0.16), { dry: 0 });
+        } else flat(g, [[x, y - r], [x + r * 0.8, y], [x, y + r], [x - r * 0.8, y]], col);
+    }
+    // the little picture some spines carry, in the box x0…x1, y0…y1
+    function emblem(g, kind, x0, y0, x1, y1, col, bg, s) {
+        const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, r = Math.min(w, h) * 0.3;
+        g.save();
+        g.beginPath();
+        g.rect(x0, y0, w, h);
+        g.clip();
+        if (kind === 'aurora') {
+            [[0.02, T.aurora, 0.4], [0.34, T.mint, 1.6], [0.6, T.magenta, 2.6]].forEach(([u0, cc, ph], k) => {
+                const L = [], R = [];
+                for (let i = 0; i <= 8; i++) { const v = i / 8, du = 0.07 * Math.sin(ph + i * 0.9); L.push([x0 + (u0 + du) * w, y0 + v * h * 0.92]); R.push([x0 + (u0 + 0.3 + du * 1.4) * w, y0 + (v * 0.92 + 0.06) * h]); }
+                flat(g, L.concat(R.reverse()), cc, 0.86);
+                if (w > 30) for (let i = 0; i < 4; i++) P.rule(g, [x0 + (u0 + 0.06 + i * 0.065) * w, y0 + h * 0.05], [x0 + (u0 + 0.02 + i * 0.065) * w, y0 + h * 0.9], T.paper, Math.max(0.7, w * 0.014), { alpha: 0.32, dry: 0.4, seed: s + k * 9 + i });
+            });
+            for (const [u, v] of [[0.86, 0.14], [0.2, 0.86], [0.92, 0.6]]) flat(g, P.oval(x0 + u * w, y0 + v * h, w * 0.025, w * 0.025, 6), T.paper, 0.9);
+        } else if (kind === 'planet') {
+            const ring = P.oval(cx, cy, r * 1.75, r * 0.5, 18, -0.38);
+            P.stroke(g, ring.concat([ring[0]]), Math.max(0.8, r * 0.17), T.pink, { t0: 1, t1: 1 });
+            g.save();
+            g.beginPath();
+            g.rect(x0, y0, w, cy - y0 + r * 0.1);
+            g.clip();
+            flat(g, P.oval(cx, cy, r, r, 14), col);
+            g.restore();
+            g.save();
+            g.beginPath();
+            g.rect(x0, cy + r * 0.1, w, h);
+            g.clip();
+            flat(g, P.oval(cx, cy, r, r, 14), col);
+            g.restore();
+            P.stroke(g, ring.slice(0, 10), Math.max(0.8, r * 0.17), T.pink, { t0: 1, t1: 1 });
+        } else if (kind === 'moon') {
+            mark(g, 'moon', cx - r * 0.2, cy, r * 1.1, col, bg);
+            for (const [u, v] of [[0.8, 0.22], [0.86, 0.7], [0.14, 0.2]]) flat(g, P.oval(x0 + u * w, y0 + v * h, w * 0.028, w * 0.028, 6), T.paper, 0.9);
+        } else if (kind === 'hill') {
+            flat(g, P.oval(x0 + w * 0.68, y0 + h * 0.4, r * 0.7, r * 0.7, 12), col);
+            flat(g, [[x0, y1], [x0, y0 + h * 0.7], [x0 + w * 0.3, y0 + h * 0.5], [x0 + w * 0.62, y0 + h * 0.74], [x1, y0 + h * 0.6], [x1, y1]], mix(bg, T.paper, 0.3));
+        } else if (kind === 'heart') {
+            flat(g, P.oval(cx - r * 0.48, cy - r * 0.25, r * 0.56, r * 0.56, 10), col);
+            flat(g, P.oval(cx + r * 0.48, cy - r * 0.25, r * 0.56, r * 0.56, 10), col);
+            flat(g, [[cx - r * 1.0, cy - r * 0.02], [cx + r * 1.0, cy - r * 0.02], [cx, cy + r * 1.05]], col);
+        } else for (let i = 0; i < 3; i++) P.stroke(g, [[x0 + w * 0.1, cy + (i - 1) * h * 0.24], [x0 + w * 0.35, cy + (i - 1) * h * 0.24 - h * 0.08], [x0 + w * 0.62, cy + (i - 1) * h * 0.24 + h * 0.06], [x0 + w * 0.9, cy + (i - 1) * h * 0.24 - h * 0.04]], Math.max(0.8, h * 0.08), col, { t0: 0.7, t1: 0.5 });
+        g.restore();
+    }
+    // Our own films, as a picture with its title on any quad: a poster, a cover standing face-out.
+    const bed = (g, q, cols, seed, sm) => P.grade(g, qr(q, 0, 0, 1, 1), q(0.5, 0), q(0.5, 1), cols, { seed, wob: 0.25, flat: sm, drift: 0.02 });
+    const lw = (q, k) => Math.max(0.9, size(q).w * k);
+    const ART = {
+        aurora(g, q, sm) {
+            bed(g, q, [T.navy, T.violet, T.lilac], 'art/aurora', sm);
+            [[0.08, T.aurora, 0.3], [0.37, T.mint, 1.5], [0.62, T.magenta, 2.4]].forEach(([u0, col, ph], k) => {
+                const L = [], R = [];
+                for (let i = 0; i <= 8; i++) { const v = 0.05 + 0.55 * (i / 8), du = 0.05 * Math.sin(ph + i * 0.85); L.push(q(u0 + du, v)); R.push(q(u0 + 0.2 + du * 1.4, v + 0.04)); }
+                flat(g, L.concat(R.reverse()), col, 0.82);
+                if (!sm) for (let i = 0; i < 7; i++) { const u = u0 + 0.025 + i * 0.026; P.rule(g, q(u + 0.03, 0.09), q(u, 0.58), T.paper, 1, { alpha: 0.3, dry: 0.4, seed: k * 10 + i }); }
+            });
+            flat(g, [q(0, 0.74), q(0.16, 0.66), q(0.36, 0.72), q(0.6, 0.62), q(0.8, 0.7), q(1, 0.64), q(1, 1), q(0, 1)], T.plum);
+            for (const [u, v] of [[0.3, 0.1], [0.56, 0.2], [0.9, 0.08], [0.94, 0.4], [0.04, 0.36]]) blob(g, q, u, v, 0.011, 0.011, T.paper, 0.9, 6);
+            titleOn(g, q, 'オーロラ', 0.76, 0.98, T.cream, 'art/aurora');
+        },
+        ghost(g, q, sm) {
+            bed(g, q, [T.pink, T.peach], 'art/ghost', sm);
+            blob(g, q, 0.8, 0.14, 0.1, 0.1, T.yellow);
+            flat(g, [q(0.24, 0.24), q(0.7, 0.2), q(0.74, 0.8), q(0.2, 0.8)], T.lilac);
+            flat(g, [q(0.24, 0.24), q(0.7, 0.2), q(0.7, 0.27), q(0.24, 0.31)], T.violet);
+            for (const u of [0.36, 0.58]) { blob(g, q, u, 0.44, 0.075, 0.09, T.paper); blob(g, q, u + 0.015, 0.455, 0.03, 0.036, T.ink); }
+            P.stroke(g, [q(0.32, 0.64), q(0.4, 0.6), q(0.47, 0.66), q(0.54, 0.6), q(0.62, 0.65)], lw(q, 0.03), T.plum, { t0: 0.8, t1: 0.8 });
+            flat(g, qr(q, 0, 0.8, 1, 1), T.yellow);
+            titleOn(g, q, 'オバケ ビル', 0.8, 1, T.plum, 'art/ghost');
+        },
+        robot(g, q, sm) {
+            bed(g, q, [T.yellow, T.cream], 'art/robot', sm);
+            flat(g, [q(0.26, 0.3), q(0.66, 0.3), q(0.68, 0.64), q(0.24, 0.64)], T.sky);
+            flat(g, [q(0.25, 0.56), q(0.67, 0.56), q(0.68, 0.64), q(0.24, 0.64)], T.blue);
+            P.rule(g, q(0.46, 0.3), q(0.46, 0.18), T.navy, lw(q, 0.025), { dry: 0 });
+            blob(g, q, 0.46, 0.17, 0.035, 0.035, T.red);
+            for (const u of [0.37, 0.56]) { blob(g, q, u, 0.43, 0.055, 0.055, T.paper); blob(g, q, u, 0.43, 0.022, 0.022, T.navy); }
+            blob(g, q, 0.8, 0.2, 0.05, 0.05, T.rose);
+            blob(g, q, 0.88, 0.2, 0.05, 0.05, T.rose);
+            flat(g, [q(0.75, 0.215), q(0.93, 0.215), q(0.84, 0.32)], T.rose);
+            flat(g, qr(q, 0, 0.76, 1, 1), T.navy);
+            titleOn(g, q, 'ロボ ト ワルツ', 0.76, 1, T.cream, 'art/robot');
+        },
+        soda(g, q, sm) {
+            bed(g, q, [T.mint, T.paper], 'art/soda', sm);
+            flat(g, [q(0.3, 0.22), q(0.7, 0.22), q(0.63, 0.74), q(0.37, 0.74)], T.paper);
+            flat(g, [q(0.325, 0.36), q(0.675, 0.36), q(0.63, 0.74), q(0.37, 0.74)], T.pink);
+            P.rule(g, q(0.6, 0.1), q(0.5, 0.6), T.red, lw(q, 0.035), { dry: 0 });
+            for (const [u, v, r] of [[0.44, 0.5, 0.03], [0.56, 0.62, 0.022], [0.5, 0.42, 0.018]]) blob(g, q, u, v, r, r, T.paper, 0.85, 8);
+            titleOn(g, q, 'コイ ノ ソーダ', 0.78, 0.98, T.rose, 'art/soda');
+        },
+        phone(g, q, sm) {
+            bed(g, q, [T.plum, T.violet], 'art/phone', sm);
+            flat(g, [q(0.5, 0.06), q(0.86, 0.72), q(0.14, 0.72)], T.yellow, 0.3);
+            flat(g, [q(0.42, 0.04), q(0.58, 0.04), q(0.62, 0.11), q(0.38, 0.11)], T.cream);
+            flat(g, [q(0.3, 0.52), q(0.7, 0.52), q(0.76, 0.72), q(0.24, 0.72)], T.cream);
+            flat(g, [q(0.22, 0.46), q(0.78, 0.46), q(0.8, 0.53), q(0.2, 0.53)], T.rose);
+            blob(g, q, 0.5, 0.63, 0.085, 0.085, T.plum);
+            blob(g, q, 0.5, 0.63, 0.035, 0.035, T.cream);
+            titleOn(g, q, 'ヨル ノ デンワ', 0.76, 0.98, T.cream, 'art/phone');
+        },
+        run(g, q, sm) {
+            bed(g, q, [T.sky, T.paper], 'art/run', sm);
+            blob(g, q, 0.74, 0.2, 0.13, 0.13, T.pink);
+            flat(g, [q(0.42, 0.3), q(0.56, 0.3), q(1, 0.78), q(0, 0.78)], T.cream);
+            flat(g, [q(0.485, 0.3), q(0.505, 0.3), q(0.56, 0.78), q(0.44, 0.78)], T.mustard);
+            for (const [u, v] of [[0.08, 0.2], [0.14, 0.32], [0.05, 0.44]]) P.rule(g, q(u, v), q(u + 0.26, v), T.blue, lw(q, 0.02), { dry: 0.2 });
+            blob(g, q, 0.36, 0.56, 0.05, 0.05, T.red);
+            P.rule(g, q(0.36, 0.6), q(0.33, 0.72), T.red, lw(q, 0.035), { dry: 0 });
+            flat(g, qr(q, 0, 0.78, 1, 1), T.red);
+            titleOn(g, q, 'ハシレ タロー', 0.78, 1, T.cream, 'art/run');
+        },
+        summer(g, q, sm) {
+            bed(g, q, [T.peach, T.cream], 'art/summer', sm);
+            blob(g, q, 0.3, 0.26, 0.17, 0.17, T.yellow);
+            flat(g, [q(0, 0.62), q(1, 0.56), q(1, 0.8), q(0, 0.8)], T.mint);
+            P.rule(g, q(0.7, 0.16), q(0.7, 0.62), T.plum, lw(q, 0.03), { dry: 0 });
+            P.rule(g, q(0.6, 0.24), q(0.8, 0.24), T.plum, lw(q, 0.022), { dry: 0 });
+            flat(g, [q(0.69, 0.62), q(0.72, 0.62), q(0.3, 0.8), q(0.22, 0.8)], T.violet, 0.7);
+            titleOn(g, q, 'ナツ ノ カゲ', 0.81, 0.99, T.navy, 'art/summer');
+        },
+    };
+
+    // ------------------------------------------------------------------ the stock
+    // Every title is invented. A spine's design is data: body, ink, layout (0 a head block
+    // and a foot, 1 a title panel, 2 stripes, 3 a small picture), the maker's mark, and what
+    // the shop has put on it: the genre's tape, a numbered label, a sticker.
+    const TITLES = {
+        sf: ['ギンガ ノ コ', 'ホシ ノ タビ', 'ツキ ヘ', 'ロボ タロー', 'ミライ デンワ', 'ウチュウ エキ', 'ヒカリ ノ ワ', 'ゼロ バンチ', 'トキ ノ マド', 'ナナツ ノ ツキ', 'ワクセイ ミドリ', 'コスモ ガール'],
+        action: ['イナズマ ケン', 'カタイ コブシ', 'ダイ ツイセキ', 'アカイ カゼ', 'ケンカ ドオリ', 'キン ノ クツ', 'ハヤブサ ゴー', 'ヨル ノ キバ', 'ハシレ タロー', 'バクハツ ニチヨウビ', 'ニゲロ', 'ハガネ'],
+        drama: ['ナツ ノ カゲ', 'ハル ノ テガミ', 'アメ ノ エキ', 'ウミ ノ イエ', 'ユキ ノ ヒ', 'カモメ ノ マチ', 'ハハ ノ ウタ', 'サカミチ', 'アキ ノ ソラ', 'フタリ ノ ミセ', 'トオイ ミチ', 'ヒマワリ ソウ'],
+        comedy: ['タコ ト ワルツ', 'オトボケ ケイジ', 'ドタバタ ホテル', 'ワン ニャン タイ', 'ソバヤ ノ ケンカ', 'ペンギン シャチョウ', 'ノンビリ タビ', 'カラオケ センソウ', 'パパ ハ ニンジャ', 'モグラ ブチョウ'],
+        horror: ['ワルイ ユメ', 'ヨル ノ デンワ', 'オバケ ビル', 'クロイ イケ', 'ダレカ イル', 'ミテハ イケナイ', 'ノロイ ノ ヘヤ', 'ウシロ', 'アカイ カサ', 'ヨンカイ'],
+        anime: ['マホウ ノ ネコ', 'トベ ペンギン', 'ホシ ノ コグマ', 'ロボ ッチ', 'ユメ ノ クニ', 'ポン ト タロー', 'ソラ トブ クジラ', 'チビ カイジュウ', 'ニジ ノ ハシ', 'モモ ト ユキ'],
+    };
+    const GENRE = { sf: 'blue', action: 'red', drama: 'teal', comedy: 'yellow', horror: 'violet', anime: 'pink' };
+    const NAMES = { sf: 'SF', action: 'アクション', drama: 'ドラマ', comedy: 'コメディ', horror: 'ホラー', anime: 'アニメ' };
+    const SHELF_GENRE = [['anime', 'anime', 'anime', 'sf', 'sf', 'sf', 'sf'], ['comedy', 'comedy', 'drama', 'drama', 'action', 'action', 'action'], ['comedy', 'horror', 'horror', 'horror', 'horror', 'drama', 'drama']];
+    const HEADS = ['SF ・ アニメ', 'アクション ・ ドラマ', 'ホラー ・ コメディ'];
+    const LIGHT = ['cream', 'white', 'pink', 'lilac', 'sky', 'mint', 'yellow', 'peach', 'mustard', 'cream', 'white'], DARK = ['rose', 'violet', 'navy', 'blue', 'teal', 'plum', 'red', 'brown'];
+    const MARKS = ['star', 'moon', 'wave', 'tri', 'gull', 'sun', 'dia'], PICS = ['planet', 'moon', 'hill', 'heart', 'wave'];
+    const pickOf = (r, a) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
+    function specOf(r, genre, n) {
+        const dark = r() < 0.32, body = pickOf(r, dark ? DARK : LIGHT), layout = Math.floor(r() * 4) % 4;
+        const top = pickOf(r, ['navy', 'rose', 'teal', 'plum', 'violet', 'blue', 'red'].filter((k) => k !== body));
+        const warm = body === 'pink' || body === 'peach' || body === 'rose';
+        const ink = layout === 1 || !dark ? pickOf(r, ['navy', 'ink', 'plum', 'navy', 'red', 'teal'].filter((k) => k !== body && !(warm && k === 'red'))) : pickOf(r, ['cream', 'paper', 'yellow', 'cream']);
+        const st = r();
+        return {
+            title: pickOf(r, TITLES[genre]), body, ink, layout, top, foot: pickOf(r, ['paper', 'cream', 'white', top]), panel: pickOf(r, ['paper', 'cream', 'white']),
+            mark: pickOf(r, MARKS), mc: layout === 0 ? pickOf(r, ['cream', 'yellow', 'paper']) : dark ? 'cream' : top, pic: pickOf(r, PICS), ec: pickOf(r, ['cream', 'yellow', 'paper', 'pink']),
+            sticker: st < 0.09 ? 'new' : st < 0.22 ? '7' : null, genre, num: String(n).padStart(4, '0'), seed: Math.floor(r() * 1e9),
+        };
+    }
+    const A = (title, body, ink, layout, o = {}) => ({ title, body, ink, layout, top: 'navy', foot: 'paper', panel: 'paper', mark: 'dia', mc: 'cream', pic: 'wave', ec: 'cream', sticker: null, genre: 'sf', ...o });
+    // The row the insert looks at, left to right; the pick's centre is set at PICK.x.
+    const INSERT = [
+        { w: 0.029, sp: A('ミドリ ノ ホシ', 'mint', 'navy', 2, { top: 'teal', mark: 'tri', mc: 'teal' }) },
+        { w: 0.031, sp: A('ツキ ノ フネ', 'cream', 'navy', 0, { top: 'navy', mark: 'moon', mc: 'yellow', foot: 'cream' }) },
+        { w: 0.030, sp: A('ホシ ヘ ノ ミチ', 'teal', 'cream', 3, { top: 'navy', pic: 'hill', ec: 'yellow', mark: 'wave' }) },
+        { gap: 0.030, tag: true },
+        { w: 0.029, lean: -0.6, sp: A('ゼロ ノ ホシ', 'pink', 'navy', 1, { panel: 'paper', top: 'rose', mark: 'sun', mc: 'plum' }) },
+        { w: 0.058, sp: A('ギンガ バス', 'yellow', 'navy', 3, { top: 'blue', pic: 'planet', ec: 'cream', mark: 'gull', mc: 'navy', sticker: '7', twin: true }) },
+        { w: 0.030, sp: A('ウチュウ ネコ', 'lilac', 'plum', 0, { top: 'plum', mark: 'star', mc: 'yellow', foot: 'white' }) },
+        { w: 0.030, pick: true, sp: A('オーロラ', 'violet', 'cream', 3, { top: 'navy', pic: 'aurora', mark: 'star', mc: 'cream', bands: ['aurora', 'magenta'] }) },
+        { w: 0.030, sp: A('ソラ ノ ハテ', 'white', 'red', 2, { top: 'rose', mark: 'gull', mc: 'red' }) },
+        { w: 0.029, sp: A('ロボ ト ワルツ', 'sky', 'navy', 0, { top: 'navy', mark: 'tri', mc: 'pink', foot: 'white' }) },
+        { w: 0.031, sp: A('ミライ ノ マチ', 'mustard', 'plum', 1, { panel: 'cream', top: 'plum', mark: 'wave', mc: 'plum', sticker: 'new' }) },
+        { w: 0.029, lean: 0.3, sp: A('ツキ ウサギ', 'navy', 'cream', 3, { top: 'violet', pic: 'moon', ec: 'yellow', mark: 'dia', mc: 'cream' }) },
+        { w: 0.030, sp: A('トケイ ノ ムコウ', 'white', 'teal', 0, { top: 'teal', mark: 'sun', mc: 'cream', foot: 'mint' }) },
+        { w: 0.031, sp: A('ギンイロ ノ ウミ', 'rose', 'cream', 2, { top: 'cream', mark: 'wave', mc: 'cream' }) },
+        { w: 0.029, lean: -0.25, sp: A('ナゾ ノ ワクセイ', 'mint', 'navy', 3, { top: 'navy', pic: 'planet', ec: 'pink', mark: 'star', mc: 'navy' }) },
+        { w: 0.030, sp: A('タイム ポスト', 'peach', 'plum', 1, { panel: 'white', top: 'plum', mark: 'tri', mc: 'plum', sticker: '7' }) },
+        { w: 0.030, lean: 2.8, sp: A('ホシクズ ラジオ', 'violet', 'cream', 0, { top: 'plum', mark: 'gull', mc: 'cream', foot: 'lilac' }) },
+    ];
+    const INSERT_B = [
+        { w: 0.030, sp: A('イナズマ ケン', 'red', 'cream', 0, { top: 'navy', mark: 'sun', mc: 'yellow', foot: 'cream', genre: 'action' }) },
+        { w: 0.030, sp: A('ダイ ツイセキ', 'yellow', 'navy', 2, { top: 'red', mark: 'tri', mc: 'red', genre: 'action' }) },
+    ];
+    function packRow(seed, x0, x1, genre, n0) {
+        const r = P.rng(seed), out = [];
+        let x = x0 + 0.0008, n = n0, holed = false;
+        const holeAt = r() < 0.5 ? x0 + (0.12 + 0.7 * r()) * (x1 - x0) : 1e9;
+        for (;;) {
+            const w = r() < 0.07 ? 0.056 + 0.004 * r() : 0.028 + 0.004 * r();
+            if (x + w > x1 - 0.0004) break;
+            if (!holed && x > holeAt) {
+                const gw = 0.03 + (r() < 0.35 ? 0.03 * r() : 0);
+                holed = true;
+                if (x + gw + 0.035 < x1) {
+                    const prev = out[out.length - 1];
+                    if (prev && !prev.gap && gw > 0.036) prev.lean = 3 + 4 * r();
+                    out.push({ gap: true, tag: r() < 0.6, x0: x, x1: x + gw });
+                    x += gw + GAP;
+                    continue;
+                }
+            }
+            const sp = specOf(r, genre, n++);
+            if (w > 0.05) sp.twin = true;
+            out.push({ x0: x, x1: x + w, dh: (r() - 0.5) * 0.003, lean: (r() - 0.5) * 0.5, sp });
+            x += w + GAP;
+        }
+        // what is left at the end of the row: the last tape leans into it
+        const left = x1 - x, last = out[out.length - 1];
+        if (left > 0.006 && last && !last.gap) last.lean = Math.min(9, (Math.asin(Math.min(0.9, (left * 0.9) / SH.ch)) * 180) / Math.PI);
+        return out;
+    }
+    let STOCK = null;
+    function stock() {
+        if (STOCK) return STOCK;
+        const authored = (list, x, n, key) => list.map((k) => {
+            const w = k.w ?? k.gap, x0 = x;
+            x += w + GAP;
+            return k.gap ? { gap: true, tag: k.tag, x0, x1: x0 + w } : { x0, x1: x0 + w, dh: 0, lean: k.lean ?? 0, pick: !!k.pick, sp: { ...k.sp, num: String(n++).padStart(4, '0'), seed: P.seedOf(key + k.sp.title) >>> 0 } };
+        });
+        STOCK = BAYS.map(([x0, x1], b) => SH.boards.map((yb, i) => {
+            const genre = SHELF_GENRE[b][i], seed = 'vs/row/' + b + '/' + i, n0 = 100 * (b * 7 + i + 1) + 7;
+            if (b === 0 && i === ROW) {
+                let xs = PICK.x - PICK.w / 2;
+                for (let k = INSERT.findIndex((q) => q.pick) - 1; k >= 0; k--) xs -= (INSERT[k].w ?? INSERT[k].gap) + GAP;
+                const row = packRow(seed, x0, xs - GAP, genre, n0);
+                return row.concat(authored(INSERT, xs, n0 + row.length, 'vs/ins/'));
+            }
+            if (b === 1 && i === ROW) {
+                const head = authored(INSERT_B, x0 + 0.001, n0, 'vs/insb/');
+                return head.concat(packRow(seed, head[head.length - 1].x1 + GAP, x1, genre, n0 + head.length));
+            }
+            return packRow(seed, x0, x1, genre, n0);
+        }));
+        return STOCK;
+    }
+    const TABS = (() => {
+        const out = [{ b: 0, i: 4, x: 0.165, genre: 'sf', tilt: -0.5 }, { b: 0, i: 5, x: 0.5, genre: 'sf', tilt: 0.6 }, { b: 0, i: 3, x: 0.3, genre: 'sf', tilt: 0.3 }];
+        BAYS.forEach(([x0, x1], b) => SH.boards.forEach((yb, i) => {
+            if ((b === 0 && i >= 3 && i <= 5) || (b + i) % 2) return;
+            out.push({ b, i, x: x0 + 0.05 + 0.5 * h1(77, b * 9 + i) * (x1 - x0 - 0.2), genre: SHELF_GENRE[b][i], tilt: (h1(78, b * 9 + i) - 0.5) * 2 });
+        }));
+        return out;
+    })();
+
+    // ------------------------------------------------------------------ a spine
+    // Small (the wide view: a spine is some 14 × 99 logical units): a body, its blocks, the
+    // title as it would be lettered, the shop's tape and label, a light edge and a shaded one.
+    function spineSmall(g, sp, w, h) {
+        const s = sp.seed, body = T[sp.body], j = (i, a = 1) => (h1(s, i) - 0.5) * a;
+        P.area(g, rect(0, 0, w, h), tone(body, j(1, 0.03)), { seed: s, wob: 0.2, step: 40, drift: 0.03, dir: Math.PI / 2 });
+        g.save();
+        g.beginPath();
+        g.rect(0, 0, w, h);
+        g.clip();
+        if (sp.layout === 0) {
+            flat(g, rect(0, 0, w, h * 0.125 + j(2, 1.5)), T[sp.top]);
+            flat(g, rect(0, h * 0.79, w, h), T[sp.foot]);
+        } else if (sp.layout === 1) flat(g, rect(w * 0.13, h * 0.165, w * 0.87, h * 0.765), T[sp.panel]);
+        else if (sp.layout === 2) for (const v of [0.135, 0.163, 0.735, 0.763]) flat(g, rect(0, h * v, w, h * (v + 0.014)), T[sp.top]);
+        else {
+            flat(g, rect(w * 0.1, h * 0.125, w * 0.9, h * 0.315), T[sp.top]);
+            if (sp.pic === 'aurora') {
+                flat(g, [[w * 0.14, h * 0.14], [w * 0.42, h * 0.14], [w * 0.5, h * 0.3], [w * 0.2, h * 0.3]], T.aurora);
+                flat(g, [[w * 0.52, h * 0.14], [w * 0.8, h * 0.14], [w * 0.86, h * 0.3], [w * 0.6, h * 0.3]], T.magenta);
+            } else flat(g, P.oval(w * 0.5, h * 0.22, w * 0.22, w * 0.22, 8), T[sp.ec]);
+        }
+        mark(g, sp.mark, w * 0.5, h * 0.062, Math.min(w * 0.24, h * 0.04), T[sp.mc], sp.layout === 0 ? T[sp.top] : body);
+        const ya = h * (sp.layout === 3 ? 0.335 : 0.18), yb = h * 0.76, n = units(sp.title), cell = Math.min(w * 0.74, (yb - ya) / n, h * 0.11);
+        text(g, sp.title, (w - cell) / 2, ya + ((yb - ya) - n * cell) / 2, cell, cell, { vertical: true, col: T[sp.ink], seed: s + 5, wk: 0.15 });
+        if (sp.bands) sp.bands.forEach((k, i) => flat(g, rect(0, h * (0.775 + i * 0.022), w, h * (0.79 + i * 0.022)), T[k]));
+        flat(g, [[0, h * 0.845 + j(3, 1)], [w, h * 0.845 + j(4, 1)], [w, h * 0.888 + j(5, 1)], [0, h * 0.888 + j(6, 1)]], T[GENRE[sp.genre]]);
+        flat(g, rect(w * 0.1, h * 0.905, w * 0.9, h * 0.965), T.paper);
+        P.rule(g, [w * 0.2, h * 0.935], [w * 0.8, h * 0.935], T.navy, 0.9, { seed: s + 7, dry: 0.3, alpha: 0.8 });
+        if (sp.sticker) flat(g, P.oval(w * 0.62, h * 0.15, w * 0.27, w * 0.27, 8), T[sp.sticker === 'new' ? 'red' : 'yellow']);
+        flat(g, rect(0, 0, Math.max(0.9, w * 0.08), h), T.paper, 0.42);
+        flat(g, rect(w - Math.max(1.1, w * 0.11), 0, w, h), T.shade, 0.24);
+        g.restore();
+    }
+    // Large (the insert: some 70 × 476): each spine a painting. A paper wrap under a clear
+    // sleeve in a plastic case with round corners, and the years it has spent on the shelf.
+    function spineBig(g, sp, w, h) {
+        const s = sp.seed, body = T[sp.body], ink = T[sp.ink], u = h / 476, j = (i, a = 1) => (h1(s, i) - 0.5) * a, rr = 5.5 * u;
+        g.save();
+        g.beginPath();
+        g.moveTo(rr, 0);
+        g.lineTo(w - rr, 0);
+        g.quadraticCurveTo(w, 0, w, rr);
+        g.lineTo(w, h - rr);
+        g.quadraticCurveTo(w, h, w - rr, h);
+        g.lineTo(rr, h);
+        g.quadraticCurveTo(0, h, 0, h - rr);
+        g.lineTo(0, rr);
+        g.quadraticCurveTo(0, 0, rr, 0);
+        g.closePath();
+        g.clip();
+        P.area(g, rect(-2, -2, w + 2, h + 2), body, { seed: s, wob: 0, drift: 0.035, dir: Math.PI / 2, len: 90 * u, bw: 5 * u });
+        const blk = (x0, y0, x1, y1, col, sd) => P.area(g, rect(x0, y0, x1, y1), col, { seed: s + sd, wob: 0.35 * u, step: 30, drift: 0.03, dir: Math.PI / 2, len: 40 * u, bw: 4 * u });
+        let ya = 0.17, yb = 0.765;
+        if (sp.layout === 0) {
+            blk(-2, -2, w + 2, h * 0.135 + j(2, 3 * u), T[sp.top], 11);
+            blk(-2, h * 0.8, w + 2, h + 2, T[sp.foot], 12);
+            P.rule(g, [0, h * 0.146], [w, h * 0.146], ink, 1.6 * u, { seed: s + 13, alpha: 0.6, dry: 0.2 });
+            ya = 0.175;
+            yb = 0.785;
+        } else if (sp.layout === 1) {
+            blk(w * 0.11, h * 0.165, w * 0.89, h * 0.765, T[sp.panel], 11);
+            for (const [a, b] of [[[w * 0.16, h * 0.175], [w * 0.16, h * 0.755]], [[w * 0.84, h * 0.175], [w * 0.84, h * 0.755]]]) P.rule(g, a, b, T[sp.top], 1.5 * u, { seed: s + a[0], dry: 0.15 });
+            ya = 0.19;
+            yb = 0.74;
+        } else if (sp.layout === 2) {
+            for (const v0 of [0.132, 0.748]) for (let k = 0; k < 3; k++) P.rule(g, [-2, h * (v0 + k * 0.011)], [w + 2, h * (v0 + k * 0.011)], T[sp.top], 3 * u, { seed: s + k + v0 * 100, dry: 0.08, over: 0 });
+            ya = 0.185;
+            yb = 0.735;
+        } else {
+            blk(w * 0.09, h * 0.125, w * 0.91, h * 0.315, T[sp.top], 11);
+            emblem(g, sp.pic, w * 0.09, h * 0.125, w * 0.91, h * 0.315, T[sp.ec], T[sp.top], s);
+            ya = 0.335;
+            yb = 0.765;
+        }
+        mark(g, sp.mark, w * 0.5, h * 0.066, Math.min(w * 0.2, 15 * u), T[sp.mc], sp.layout === 0 ? T[sp.top] : body);
+        if (sp.bands) {
+            sp.bands.forEach((k, i) => blk(-2, h * (0.772 + i * 0.024), w + 2, h * (0.79 + i * 0.024), T[k], 30 + i));
+            yb = 0.76;
+        }
+        // the title, down the spine; on a two-tape set, the tapes' numbers under it
+        if (sp.twin) yb -= 0.1;
+        const n = units(sp.title), cell = Math.min(w * 0.78, ((yb - ya) * h) / n, 56 * u);
+        text(g, sp.title, (w - cell) / 2, ya * h + ((yb - ya) * h - n * cell) / 2, cell, cell, { vertical: true, col: ink, seed: s + 5, wk: 0.125 });
+        if (sp.twin) {
+            flat(g, P.oval(w * 0.3, (yb + 0.05) * h, 15 * u, 15 * u, 12), T[sp.top]);
+            flat(g, P.oval(w * 0.7, (yb + 0.05) * h, 15 * u, 15 * u, 12), T[sp.top]);
+            text(g, '1', w * 0.3 - 9 * u, (yb + 0.05) * h - 11 * u, 18 * u, 22 * u, { col: T.paper, seed: s + 41 });
+            text(g, '2', w * 0.7 - 9 * u, (yb + 0.05) * h - 11 * u, 18 * u, 22 * u, { col: T.paper, seed: s + 42 });
+        }
+        // the shop's own: the genre's tape, the numbered label, a sticker
+        const ty = h * 0.845, tc = T[GENRE[sp.genre]];
+        P.area(g, [[-2, ty + j(3, 3 * u)], [w + 2, ty + j(4, 3 * u)], [w + 2, ty + 20 * u + j(5, 3 * u)], [-2, ty + 20 * u + j(6, 3 * u)]], tc, { seed: s + 21, wob: 0.3, drift: 0.02, dir: 0, len: 30 * u, bw: 3 * u });
+        P.rule(g, [0, ty + 2.2 * u], [w, ty + 2.2 * u], T.paper, 1.4 * u, { seed: s + 22, alpha: 0.4, dry: 0.3 });
+        P.rule(g, [0, ty + 19.5 * u], [w, ty + 19.5 * u], T.shade, 1.3 * u, { seed: s + 23, alpha: 0.35, dry: 0.1 });
+        const ly = h * 0.902, tl = j(7, 0.035), lx0 = w * 0.08, lx1 = w * 0.92, lh = 30 * u;
+        flat(g, [[lx0, ly - tl * w], [lx1, ly + tl * w], [lx1, ly + lh + tl * w], [lx0, ly + lh - tl * w]], T.paper);
+        P.rule(g, [lx0, ly + lh - tl * w], [lx1, ly + lh + tl * w], T.shade, 1.1 * u, { alpha: 0.3, dry: 0 });
+        if (sp.num) { const cw = Math.min(13 * u, (lx1 - lx0) * 0.86 / 4.3); text(g, sp.num, (lx0 + lx1) / 2 - cw * 2.12, ly + 5 * u, cw, 20 * u, { col: T.navy, seed: s + 24, wk: 0.11 }); }
+        if (sp.sticker) {
+            const sx = w - 24 * u, sy = h * 0.15, r = 17.5 * u, isNew = sp.sticker === 'new';
+            flat(g, P.oval(sx, sy, r, r, 16), T[isNew ? 'red' : 'yellow']);
+            if (isNew) text(g, '新', sx - 11 * u, sy - 11.5 * u, 22 * u, 22 * u, { col: T.cream, seed: s + 26, wk: 0.12 });
+            else text(g, '7日', sx - 13.5 * u, sy - 8 * u, 13 * u, 16 * u, { col: T.red, seed: s + 26, wk: 0.13 });
+            P.stroke(g, P.oval(sx, sy, r * 0.82, r * 0.82, 16).slice(8, 13), 1.6 * u, T.paper, { alpha: 0.5, t0: 0.4, t1: 0.4 });
+        }
+        // the sleeve and the case: shade on the right, a light along the left, a sheen, wear
+        P.veil(g, rect(w * 0.7, 0, w, h), [w * 0.7, 0], [w, 0], T.shade, 0, 0.22);
+        P.rule(g, [2.2 * u, 5 * u], [2.2 * u, h - 5 * u], T.paper, 2 * u, { seed: s + 31, alpha: 0.5, dry: 0.25 });
+        P.rule(g, [w - 2.6 * u, 4 * u], [w - 2.6 * u, h - 4 * u], T.shade, 1.4 * u, { seed: s + 32, alpha: 0.3, dry: 0.1 });
+        P.rule(g, [w * 0.17, h * 0.03], [w * 0.17, h * (0.36 + j(8, 0.1))], T.paper, 3.2 * u, { seed: s + 33, alpha: 0.2, dry: 0.12 });
+        P.rule(g, [w * 0.17, h * 0.5], [w * 0.17, h * (0.7 + j(9, 0.08))], T.paper, 2.4 * u, { seed: s + 34, alpha: 0.14, dry: 0.2 });
+        for (let k = 0; k < 4; k++) {
+            if (h1(s, 60 + k) < 0.3) continue;
+            const cx = k % 2 ? w - 3 * u : 3 * u, cy = k < 2 ? 4 * u : h - 4 * u;
+            P.dab(g, cx, cy, (5 + 6 * h1(s, 64 + k)) * u, (9 + 8 * h1(s, 68 + k)) * u, 0.2 * j(72 + k, 2), T.paper, { alpha: 0.5, seed: s + 80 + k });
+        }
+        for (let k = 0; k < 3; k++) {
+            if (h1(s, 90 + k) < 0.45) continue;
+            const x = h1(s, 93 + k) < 0.5 ? 1.5 * u : w - 1.5 * u, y = h * (0.45 + 0.5 * h1(s, 96 + k));
+            P.rule(g, [x, y], [x + j(99 + k, 2 * u), y + (10 + 14 * h1(s, 102 + k)) * u], T.paper, 1.3 * u, { alpha: 0.45, dry: 0.2 });
+        }
+        flat(g, rect(0, h - 2.4 * u, w, h), T.shade, 0.22);
+        g.restore();
+    }
+
+    // ------------------------------------------------------------------ the shelving (any view)
+    function shelving(g, c, o = {}) {
+        const { pt, F, Y, X, Q } = tools(g, c), E = c.eye, S = c.F / (SH.edge - E[2]), sF = c.F / (SH.face - E[2]), big = S > 1200, px = (m) => m * S, rows = stock();
+        const xa = SH.x0 + SH.ut, xb = SH.x1, zb = ROOM.back, y0 = 0.02, y1 = SH.top;
+        Q(F(xa, xb, y0, y1, zb), T.recess, { seed: 'vs/panel', drift: 0.035, wob: 0 });
+        const shadeUnder = (yu, d = 0.085) => { const sh = F(xa, xb, yu - d, yu, zb); if (onScreen(sh)) P.veil(g, sh, sh[0], sh[3], T.recessDeep, 0.9, 0); };
+        SH.boards.forEach((yb, i) => {
+            const yu = yb - SH.bt;
+            shadeUnder(yu);
+            if (yu > E[1]) { const f = Y(xa, xb, yu, SH.edge, zb); if (onScreen(f)) Q(f, tone(T.lamShade, -0.07), { seed: 'vs/under' + i, flat: !big, dir: 0, wob: 0 }); }
+            else if (yb < E[1]) { const f = Y(xa, xb, yb, SH.edge, zb); if (onScreen(f)) Q(f, T.lamLight, { seed: 'vs/top' + i, flat: !big, dir: 0, wob: 0 }); }
+        });
+        shadeUnder(SH.head[0], 0.07);
+        UPS.forEach(([ul, ur], j) => {
+            const x = E[0] < ul ? ul : E[0] > ur ? ur : null;
+            if (x === null) return;
+            const f = X(x, y0, y1, SH.edge, zb);
+            if (!onScreen(f)) return;
+            Q(f, T.lamShade, { seed: 'vs/upside' + j, flat: !big, dir: Math.PI / 2, wob: 0 });
+            P.veil(g, f, f[0], f[1], T.shade, 0.05, 0.4);
+        });
+        const sideFace = (cs, x, yb, yt) => {
+            const f = X(x, yb, yt, SH.face, SH.face + SH.cd);
+            flat(g, f, mix(tone(T[cs.sp.body], -0.08), T.shade, 0.28));
+            if (big) {
+                const q = quad(f[0], f[1], f[2], f[3]);
+                flat(g, qr(q, 0.1, 0.07, 0.9, 0.4), mix(T[cs.sp.top], T.shade, 0.3));
+                for (let n = 0; n < 9; n++) P.rule(g, q(0.12, 0.47 + n * 0.045), q(0.5 + 0.38 * h1(cs.sp.seed, n + 200), 0.47 + n * 0.045), mix(T[cs.sp.ink], T.shade, 0.3), 1.6, { alpha: 0.6, dry: 0.2 });
+                P.veil(g, f, f[0], f[1], T.recessDeep, 0, 0.7);
+                P.rule(g, f[0], f[3], T.paper, 1.6, { alpha: 0.4, dry: 0.2 });
+            }
+        };
+        const tag = (x, yTop) => {
+            const f = F(x - 0.013, x + 0.013, yTop - 0.099, yTop - 0.014, SH.edge - 0.004), q = quad(f[0], f[1], f[2], f[3]), t0 = q(0.5, 0), hook = pt([x + 0.002, yTop + 0.004, SH.edge - 0.002]);
+            if (!onScreen(f)) return;
+            P.rule(g, hook, t0, T.navy, Math.max(0.7, px(0.0012)), { dry: 0 });
+            flat(g, [q(0, 0.06), q(0.2, 0), q(0.8, 0), q(1, 0.06), q(1, 1), q(0, 1)], T.paper);
+            P.rule(g, q(0.02, 1), q(0.98, 1), T.shade, Math.max(0.7, px(0.0008)), { alpha: 0.4, dry: 0 });
+            P.rule(g, q(0.08, 0.1), q(0.92, 0.1), T.red, Math.max(0.7, px(0.0012)), { dry: 0.1 });
+            flat(g, P.oval(t0[0], q(0.5, 0.045)[1], Math.max(0.8, px(0.0022)), Math.max(0.8, px(0.0022)), 8), T.navy);
+            textQ(g, '貸出中', q, 0.1, 0.15, 0.8, 0.25, { vertical: true, col: T.red, seed: 'tag' + x, wk: 0.13 });
+        };
+        rows.forEach((bay, b) => bay.forEach((row, i) => {
+            const yb = SH.boards[i], yt = yb + SH.ch, [bx0, bx1] = BAYS[b];
+            if (!onScreen(F(bx0, bx1, yb, yt + 0.01, SH.face))) return;
+            row.forEach((cs, k) => {
+                if (cs.gap || Math.abs(cs.lean) > 1) return;
+                const next = row[k + 1], prev = row[k - 1];
+                if (cs.x1 < E[0] && (next ? next.gap : bx1 - cs.x1 > 0.008)) sideFace(cs, cs.x1, yb, yt);
+                if (cs.x0 > E[0] && (prev ? prev.gap : cs.x0 - bx0 > 0.008)) sideFace(cs, cs.x0, yb, yt);
+            });
+            if (yt < E[1]) row.forEach((cs) => {
+                if (cs.gap || Math.abs(cs.lean) > 1) return;
+                const f = Y(cs.x0, cs.x1, yt + cs.dh, SH.face, SH.face + SH.cd);
+                if (!onScreen(f, 4)) return;
+                flat(g, f, mix(tone(T[cs.sp.body], 0.03), T.paper, 0.16));
+                if (big) {
+                    const q = quad(f[0], f[1], f[2], f[3]);
+                    P.rule(g, q(0.06, 0.62), q(0.94, 0.62), T.shade, 1.4, { alpha: 0.3, dry: 0.2 });
+                    P.rule(g, q(0.03, 0.97), q(0.97, 0.97), T.paper, 2, { alpha: 0.6, dry: 0.2 });
+                    P.veil(g, f, f[3], f[0], T.shade, 0, 0.3);
+                }
+                P.rule(g, f[1], f[2], T.shade, Math.max(0.7, px(0.0009)), { alpha: 0.4, dry: 0 });
+            });
+            const draw = (cs) => {
+                const X0 = c.cx + sF * (cs.x0 - E[0]), w = sF * (cs.x1 - cs.x0), Yb = c.cy - sF * (yb - E[1]), h = sF * (SH.ch + cs.dh);
+                if (X0 > W + 80 || X0 + w < -80) return;
+                if (o.skipPick && cs.pick) { flat(g, rect(X0 - 1.5, Yb - h - 1, X0 + w + 1.5, Yb + 1), T.recessDeep); return; }
+                g.save();
+                if (Math.abs(cs.lean) > 0.01) {
+                    const right = cs.lean > 0;
+                    g.translate(right ? X0 + w : X0, Yb);
+                    g.rotate((cs.lean * Math.PI) / 180);
+                    g.translate(right ? -w : 0, -h);
+                } else g.translate(X0, Yb - h);
+                (w > 34 ? spineBig : spineSmall)(g, cs.sp, w, h);
+                g.restore();
+            };
+            row.filter((cs) => !cs.gap && Math.abs(cs.lean) <= 1).forEach(draw);
+            row.filter((cs) => !cs.gap && Math.abs(cs.lean) > 1).forEach(draw);
+            // the board above keeps the tubes' light off the top of the row
+            const v = F(bx0, bx1, yt - 0.05, yt + 0.008, SH.face);
+            P.veil(g, v, v[0], v[3], T.shade, 0.38, 0);
+            hr(g, pt([bx0, yb, SH.face])[0], pt([bx1, yb, SH.face])[0], pt([bx0, yb, SH.face])[1] - 0.5, T.shade, Math.max(0.8, px(0.002)), { alpha: 0.35, dry: 0, over: 0 });
+            row.forEach((cs) => { if (cs.gap && cs.tag) tag((cs.x0 + cs.x1) / 2, i < SH.boards.length - 1 ? SH.boards[i + 1] - SH.bt : SH.head[0]); });
+        }));
+        // the boards' edges: laminate with its grain, a light along the top, a clear rail for the tabs
+        SH.boards.forEach((yb, i) => {
+            const f = F(xa, xb, yb - SH.bt, yb, SH.edge);
+            if (!onScreen(f)) return;
+            Q(f, T.lam, { seed: 'vs/board' + i, drift: 0.03, dir: 0, flat: !big, wob: 0.15, len: 220, bw: 4 });
+            const n = big ? 7 : 1, hh = f[3][1] - f[0][1], e = Math.max(0.8, px(0.0016));
+            for (let k = 0; k < n; k++) hr(g, f[0][0], f[1][0], f[0][1] + hh * ((k + 0.5 + (h1(31 + i, k) - 0.5) * 0.6) / n), T.grain, Math.max(0.6, px(0.0007)), { seed: i * 20 + k, alpha: big ? 0.45 : 0.4, wob: big ? 1.8 : 0.3, dry: 0.3 });
+            hr(g, f[0][0], f[1][0], f[0][1] + e / 2, T.lamLight, e, { seed: i + 300, dry: 0.05 });
+            hr(g, f[0][0], f[1][0], f[3][1] - e / 2, T.lamDark, e, { seed: i + 320, alpha: 0.75, dry: 0.05 });
+            const rl = F(xa, xb, yb - SH.bt - 0.007, yb - SH.bt * 0.45, SH.edge - 0.003);
+            flat(g, [[Math.max(-40, rl[0][0]), rl[0][1]], [Math.min(W + 40, rl[1][0]), rl[1][1]], [Math.min(W + 40, rl[2][0]), rl[2][1]], [Math.max(-40, rl[3][0]), rl[3][1]]], T.paper, 0.32);
+            hr(g, rl[0][0], rl[1][0], rl[0][1], T.paper, Math.max(0.6, px(0.0007)), { seed: i + 340, alpha: 0.7, dry: 0.3 });
+            hr(g, rl[0][0], rl[1][0], rl[3][1], T.lamDark, Math.max(0.6, px(0.0008)), { seed: i + 360, alpha: 0.5, dry: 0.1 });
+        });
+        TABS.forEach((tb) => {
+            const yb = SH.boards[tb.i], txt = NAMES[tb.genre], wd = 0.034 + units(txt) * 0.0165, f = F(tb.x, tb.x + wd, yb - 0.037, yb - 0.004, SH.edge - 0.005);
+            if (!onScreen(f)) return;
+            const dy = tb.tilt * px(0.0012);
+            f[1][1] += dy;
+            f[2][1] += dy;
+            const q = quad(f[0], f[1], f[2], f[3]);
+            flat(g, [q(0, 1), q(1, 1), q(1.012, 1.06), q(0.012, 1.06)], T.shade, 0.3);
+            flat(g, f, T.paper);
+            flat(g, qr(q, 0, 0, 0.022 / wd, 1), T[GENRE[tb.genre]]);
+            textQ(g, txt, q, 0.027 / wd, 0.17, 0.0165 / wd, 0.66, { col: T.ink, seed: 'tab' + tb.b + tb.i, wk: 0.13 });
+            P.rule(g, q(0.02, 0.06), q(0.98, 0.06), T.paper, Math.max(0.6, px(0.0006)), { alpha: 0.8, dry: 0.3 });
+            if (big) P.rule(g, q(0.86, 0.1), q(0.8, 0.9), T.white, 3, { alpha: 0.5, dry: 0.3 });
+        });
+        UPS.forEach(([ul, ur], j) => {
+            const f = F(ul, ur, y0, y1, SH.edge);
+            if (!onScreen(f)) return;
+            const cl = [[f[0][0], Math.max(-60, f[0][1])], [f[1][0], Math.max(-60, f[1][1])], [f[2][0], Math.min(H + 60, f[2][1])], [f[3][0], Math.min(H + 60, f[3][1])]];
+            Q(cl, T.lam, { seed: 'vs/up' + j, drift: 0.03, dir: Math.PI / 2, flat: !big, wob: 0.15, len: 200, bw: 4 });
+            const n = big ? 5 : 1, ww = f[1][0] - f[0][0], e = Math.max(0.8, px(0.0016));
+            for (let k = 0; k < n; k++) vr(g, f[0][0] + ww * ((k + 0.5 + (h1(51 + j, k) - 0.5) * 0.6) / n), f[0][1], f[3][1], T.grain, Math.max(0.6, px(0.0007)), { seed: j * 20 + k + 400, alpha: 0.42, wob: big ? 1.8 : 0.3, dry: 0.3 });
+            vr(g, f[0][0] + e / 2, f[0][1], f[3][1], T.lamLight, e, { seed: j + 420, dry: 0.05 });
+            vr(g, f[1][0] - e / 2, f[0][1], f[3][1], T.lamDark, e, { seed: j + 440, alpha: 0.7, dry: 0.05 });
+        });
+        // the header over the shelving, lettered with what each bay holds
+        const hd = F(SH.x0, xb, SH.head[0], SH.head[1], SH.edge - 0.008);
+        if (onScreen(hd)) {
+            const q = quad(hd[0], hd[1], hd[2], hd[3]), ww = xb - SH.x0;
+            Q(hd, T.header, { seed: 'vs/header', drift: 0.03, dir: 0, wob: 0.3 });
+            flat(g, qr(q, 0, 0, 1, 0.1), T.headerLight, 0.6);
+            flat(g, qr(q, 0, 0.84, 1, 1), T.pink);
+            P.rule(g, q(0, 0.82), q(1, 0.82), T.cream, 1.6, { dry: 0.1 });
+            P.rule(g, q(0, 1), q(1, 1), T.shade, 2, { alpha: 0.5, dry: 0 });
+            P.rule(g, q(0, 0.008), q(1, 0.008), T.paper, 1.4, { alpha: 0.6, dry: 0.2 });
+            BAYS.forEach(([b0, b1], b) => {
+                const n = units(HEADS[b]), cell = Math.min(0.1, (b1 - b0 - 0.1) / n), cu = cell / ww;
+                textQ(g, HEADS[b], q, ((b0 + b1) / 2 - SH.x0 - (n * cell) / 2) / ww, 0.2, cu, (cell * 1.12) / 0.22, { col: T.cream, seed: 'head' + b, wk: 0.125 });
+            });
+            UPS.slice(1).forEach(([ul, ur]) => { const p = q(((ul + ur) / 2 - SH.x0) / ww, 0.45); mark(g, 'dia', p[0], p[1], 7, T.pink); });
+            // on top of the unit: what a week costs, and stock that has no place yet
+            const { qf } = tools(g, c);
+            const bq = qf(-0.12, 0.64, 2.335, 2.47, zb - 0.002);
+            flat(g, [bq(0.004, 1), bq(1.004, 1), bq(1.004, 1.07), bq(0.004, 1.07)], T.shade, 0.25);
+            P.area(g, qr(bq, 0, 0, 1, 1), T.cream, { seed: 'vs/price', drift: 0.02, wob: 0.4 });
+            P.rule(g, bq(0.03, 0.9), bq(0.97, 0.9), T.pink, 2.4, { dry: 0.15 });
+            const cu = 0.1 / 0.76, cv = 0.105 / 0.135;
+            textQ(g, '7日', bq, 0.05, 0.08, cu, cv, { col: T.red, seed: 'price1', wk: 0.14 });
+            textQ(g, '300円', bq, 0.05 + 2.66 * cu, 0.08, cu, cv, { col: T.navy, seed: 'price2', wk: 0.13 });
+            for (const [u, v] of [[0.02, 0.1], [0.98, 0.1]]) { const p = bq(u, v); P.dab(g, p[0], p[1], 14, 7, 0.5, T.lilac, { alpha: 0.9 }); }
+            const bx = F(0.8, 1.14, 2.3, 2.47, 4.39), bqd = quad(bx[0], bx[1], bx[2], bx[3]);
+            Q(X(0.8, 2.3, 2.47, 4.39, 4.49), tone(T.carton, -0.1), { flat: true });
+            Q(bx, T.carton, { seed: 'vs/carton', drift: 0.03, wob: 0.4 });
+            flat(g, qr(bqd, 0.44, 0, 0.56, 1), T.cream, 0.75);
+            P.rule(g, bqd(0, 0.16), bqd(1, 0.16), tone(T.carton, -0.12), 1.4, { dry: 0.1 });
+            textQ(g, 'ビデオ', bqd, 0.08, 0.34, 0.1, 0.4, { col: T.navy, seed: 'carton', wk: 0.13 });
+            [[1.2, 5, 0], [1.44, 3, 0.01]].forEach(([x, n, sh], si) => {
+                for (let k = 0; k < n; k++) {
+                    const r = P.rng('vs/stack' + si + k), sp = specOf(r, 'drama', 1), dx = (r() - 0.5) * 0.02 + sh, f = F(x + dx, x + dx + 0.205 * (si ? 0.62 : 1), 2.3 + k * 0.031, 2.33 + k * 0.031, 4.38), sq = quad(f[0], f[1], f[2], f[3]);
+                    flat(g, f, T[sp.body]);
+                    flat(g, qr(sq, 0, 0, 0.12, 1), T[sp.top]);
+                    textQ(g, sp.title, sq, 0.18, 0.14, 0.07, 0.72, { col: T[sp.ink], seed: sp.seed, wk: 0.14 });
+                    P.rule(g, sq(0, 1), sq(1, 1), T.shade, 1.2, { alpha: 0.5, dry: 0 });
+                    P.rule(g, sq(0, 0.06), sq(1, 0.06), T.paper, 1, { alpha: 0.5, dry: 0.3 });
+                }
+            });
+        }
+    }
+
+    // ------------------------------------------------------------------ the wide view: outside the window
+    const OUT = { x: 56, y: 256, w: 464, h: 488 };   // the box the two outside layers are painted in
+    function tiled(g, rl, rr, er, el, seed, rows = 5) {
+        P.area(g, [rl, rr, er, el], T.roof, { seed, drift: 0.03, wob: 0.4, dir: 0 });
+        for (let k = 1; k < rows; k++) { const u = k / rows; P.rule(g, [lerp(rl[0], el[0], u), lerp(rl[1], el[1], u)], [lerp(rr[0], er[0], u), lerp(rr[1], er[1], u)], T.roofShade, 1.1, { seed: seed + k, alpha: 0.6, dry: 0.15 }); }
+        const n = Math.max(4, Math.round(Math.hypot(rr[0] - rl[0], rr[1] - rl[1]) / 9));
+        for (let k = 1; k < n; k++) { const u = k / n; P.rule(g, [lerp(rl[0], rr[0], u), lerp(rl[1], rr[1], u)], [lerp(el[0], er[0], u), lerp(el[1], er[1], u)], T.roofShade, 0.8, { seed: seed + 40 + k, alpha: 0.4, dry: 0.3 }); }
+        P.rule(g, rl, rr, T.roofLight, 3, { seed: seed + 90, dry: 0.05 });
+        P.rule(g, el, er, T.roofLight, 1.4, { seed: seed + 91, alpha: 0.8, dry: 0.2 });
+    }
+    // the far layer: sky, the far shore, the bay (the light passes in front of it)
+    function paintFar(g) {
+        const hz = VIEWS.wall.cy, AZ = 118, x0 = 40, x1 = 536;
+        P.grade(g, rect(x0, 240, x1, hz + 3), [0, 258], [0, hz], [7, 5, 3.2, 1.6, 0.3].map((el) => Sky.at(AZ, el)), { seed: 'vs/sky', dir: 0, drift: 0.012, len: 120, bw: 5 });
+        for (const [xa, xb, y, th, k] of [[60, 300, 470, 9, 0], [250, 530, 448, 7, 1], [80, 210, 338, 5, 2]]) {
+            P.stroke(g, [[xa, y], [(xa + xb) / 2, y - 3], [xb, y + 1]], th, T.cloud, { seed: 'vs/cloud' + k, alpha: 0.75, t0: 0.2, t1: 0.2, bristle: 0.03 });
+            P.stroke(g, [[xa + 14, y + th * 0.42], [(xa + xb) / 2, y + th * 0.3], [xb - 20, y + th * 0.5]], th * 0.46, T.cloudLit, { seed: 'vs/cloudl' + k, alpha: 0.85, t0: 0.2, t1: 0.2 });
+        }
+        const far = mix(T.hill, Sky.at(AZ, 0.5), 0.4);
+        P.area(g, [[x0, 516], [92, 511], [140, 507], [186, 512], [236, 516], [296, 511], [352, 506], [404, 509], [466, 514], [x1, 511], [x1, hz + 2], [x0, hz + 2]], far, { seed: 'vs/shore', wob: 0.5, drift: 0.02 });
+        P.area(g, [[286, 522], [330, 518], [384, 513], [440, 512], [x1, 508], [x1, hz + 2], [286, hz + 2]], T.hill, { seed: 'vs/head', wob: 0.5, drift: 0.02 });
+        for (const [x, y] of [[104, 521], [131, 522], [176, 521], [214, 522], [318, 521], [352, 520], [401, 521]]) P.dab(g, x, y, 3, 2.2, 0, T.lamp, { alpha: 0.9 });
+        P.grade(g, rect(x0, hz, x1, 750), [0, hz], [0, 690], [T.waterLight, T.water, T.water, T.waterShade], { seed: 'vs/bay', dir: 0, drift: 0.015, len: 90, bw: 4 });
+        const r = P.rng('vs/ripples');
+        for (let i = 0; i < 26; i++) {
+            const u = (i / 26) ** 1.3, y = hz + 4 + u * 130, len = 18 + u * 90 * (0.5 + r()), x = x0 + r() * (x1 - x0);
+            P.rule(g, [x, y], [x + len, y], i % 3 ? T.waterLight : T.waterShade, 1 + u * 1.6, { seed: i + 500, alpha: 0.55, dry: 0.3, wob: 0.25 });
+        }
+    }
+    // the near layer: the street below, the neighbour, the pole, the lot's wall (the light passes behind it)
+    function paintLot(g) {
+        // roofs of the street below, a tree between them, an aerial
+        tiled(g, [40, 604], [170, 600], [184, 644], [30, 650], 610);
+        P.area(g, P.oval(180, 622, 18, 26, 12), T.leafShade, { seed: 'vs/tree', wob: 0.8 });
+        for (const [x, y, rx] of [[174, 606, 9], [186, 612, 8], [179, 600, 6]]) flat(g, P.oval(x, y, rx, rx * 0.8, 9), T.leaf, 0.9);
+        tiled(g, [190, 615], [300, 611], [312, 648], [184, 654], 620);
+        P.rule(g, [120, 603], [120, 564], T.wire, 1.4, { dry: 0 });
+        for (const [y, hw] of [[567, 11], [573, 9], [579, 7]]) P.rule(g, [120 - hw, y], [120 + hw, y], T.wire, 1, { dry: 0 });
+        P.rule(g, [120, 584], [130, 600], T.wire, 0.9, { dry: 0 });
+        // the neighbour's annex with the water tank on its flat roof
+        P.grade(g, rect(286, 452, 376, 670), [0, 452], [0, 670], [T.houseShade, T.houseShade, T.houseDeep], { seed: 'vs/annex', drift: 0.02 });
+        P.rule(g, [284, 452], [378, 452], T.blockCap, 3.4, { dry: 0.05 });
+        P.rule(g, [284, 456.5], [378, 456.5], T.houseDeep, 1.6, { alpha: 0.7, dry: 0.1 });
+        flat(g, rect(318, 500, 350, 542), T.houseDeep);
+        flat(g, rect(321, 503, 347, 539), mix(T.roofShade, T.navy, 0.4));
+        P.rule(g, [334, 503], [334, 539], T.houseDeep, 1.6, { dry: 0 });
+        P.rule(g, [316, 544], [352, 544], T.blockCap, 2, { dry: 0.1 });
+        P.rule(g, [366, 458], [366, 660], T.steel, 2.2, { dry: 0.05 });
+        for (const x of [314, 356]) P.rule(g, [x, 421], [x, 452], T.steel, 2.2, { dry: 0 });
+        P.rule(g, [314, 450], [356, 424], T.steel, 1.3, { dry: 0 });
+        P.rule(g, [314, 424], [356, 450], T.steel, 1.3, { dry: 0 });
+        P.rule(g, [306, 421], [364, 421], T.steel, 3, { dry: 0 });
+        P.grade(g, rect(308, 352, 362, 420), [308, 0], [362, 0], [tone(T.tank, 0.02), T.tank, T.tankShade, tone(T.tankShade, -0.05)], { seed: 'vs/tank', drift: 0.015, wob: 0.3 });
+        flat(g, P.oval(335, 352, 27, 6.5, 16), tone(T.tank, 0.03));
+        flat(g, P.oval(335, 350, 9, 3, 10), T.tankShade);
+        flat(g, rect(331, 344, 339, 350), T.tankShade);
+        for (const y of [374, 401]) P.stroke(g, [[308, y - 1.5], [335, y + 1.5], [362, y - 1.5]], 1.6, T.tankShade, { t0: 1, t1: 1, alpha: 0.9 });
+        P.rule(g, [313, 358], [313, 414], T.paper, 2, { alpha: 0.6, dry: 0.3 });
+        P.stroke(g, [[362, 410], [369, 410], [369, 452]], 2.2, T.steel, { t0: 1, t1: 1 });
+        // the neighbour's house: a hipped roof of tiles, a lit window, washing out on the pole
+        P.grade(g, rect(380, 436, 540, 670), [0, 436], [0, 670], [T.house, T.house, T.houseShade], { seed: 'vs/house', drift: 0.02 });
+        tiled(g, [398, 372], [540, 372], [540, 432], [372, 432], 630, 6);
+        P.rule(g, [372, 432], [398, 372], T.roofLight, 2.6, { dry: 0.05 });
+        flat(g, rect(376, 432, 540, 439), T.houseDeep);
+        P.veil(g, rect(380, 439, 540, 462), [0, 439], [0, 462], T.houseDeep, 0.5, 0);
+        flat(g, rect(394, 460, 448, 524), T.houseDeep);
+        P.grade(g, rect(397, 463, 445, 521), [0, 463], [0, 521], [tone(T.lamp, 0.03), T.lamp, mix(T.lamp, T.peach, 0.5)], { seed: 'vs/lit', flat: true });
+        flat(g, [[397, 463], [412, 463], [409, 521], [397, 521]], T.cream, 0.7);
+        for (const x of [401, 405]) P.rule(g, [x, 465], [x - 1, 520], T.peach, 0.9, { alpha: 0.7, dry: 0.2 });
+        P.rule(g, [421, 463], [421, 521], T.houseDeep, 1.8, { dry: 0 });
+        P.rule(g, [397, 492], [445, 492], T.houseDeep, 1.4, { dry: 0 });
+        P.rule(g, [392, 526], [450, 526], T.blockCap, 2.4, { dry: 0.1 });
+        P.glow(g, 421, 492, 60, 50, T.lamp, 0.22, 'screen');
+        P.rule(g, [452, 476], [540, 476], T.steel, 2, { dry: 0 });
+        for (const x of [456, 522]) P.rule(g, [x, 440], [x, 478], T.steel, 1.4, { dry: 0 });
+        P.area(g, [[459, 477], [483, 477], [485, 530], [461, 532]], T.cloth, { seed: 'vs/towel', wob: 0.5, flat: true });
+        flat(g, [[477, 477], [483, 477], [485, 530], [479, 531]], T.clothShade, 0.8);
+        for (const y of [500, 506]) P.rule(g, [460, y], [484, y], T.pink, 1.3, { dry: 0.1 });
+        flat(g, [[488, 486], [497, 481], [509, 481], [518, 486], [515, 494], [511, 492], [512, 528], [494, 528], [495, 492], [491, 494]], T.sky);
+        flat(g, [[505, 492], [512, 492], [512, 528], [506, 528]], mix(T.sky, T.shade, 0.3), 0.8);
+        P.stroke(g, [[497, 481], [503, 477], [509, 481]], 1.1, T.steel, { t0: 1, t1: 1 });
+        P.rule(g, [503, 477], [503, 474], T.steel, 1, { dry: 0 });
+        flat(g, rect(398, 554, 440, 590), T.tank);
+        flat(g, rect(398, 584, 440, 590), T.tankShade);
+        flat(g, P.oval(414, 570, 11, 11, 14), T.tankShade);
+        flat(g, P.oval(414, 570, 4, 4, 8), T.tank);
+        for (const y of [560, 566, 572]) P.rule(g, [428, y], [437, y], T.tankShade, 1, { dry: 0 });
+        P.rule(g, [448, 548], [540, 548], T.steel, 3, { dry: 0 });
+        for (let x = 452; x < 540; x += 9) P.rule(g, [x, 550], [x, 600], T.steel, 1.3, { dry: 0.05 });
+        P.rule(g, [446, 601], [540, 601], T.houseDeep, 3.4, { dry: 0 });
+        flat(g, rect(384, 562, 392, 584), T.tankShade);
+        // the power pole and its lines
+        P.grade(g, rect(463, 240, 473, 670), [463, 0], [473, 0], [T.pole, T.pole, T.poleShade], { seed: 'vs/pole', flat: true, wob: 0.2 });
+        P.rule(g, [438, 318], [498, 318], T.poleShade, 4, { dry: 0 });
+        P.rule(g, [448, 346], [490, 346], T.poleShade, 3, { dry: 0 });
+        for (const x of [442, 468, 494]) { flat(g, rect(x - 2, 309, x + 2, 316), T.tank); flat(g, rect(x - 3, 311, x + 3, 313), T.tankShade); }
+        P.grade(g, rect(445, 362, 462, 402), [445, 0], [462, 0], [T.pole, T.poleShade], { seed: 'vs/trafo', flat: true, wob: 0.2 });
+        for (const y of [368, 396]) P.rule(g, [445, y], [462, y], T.wire, 1, { alpha: 0.6, dry: 0 });
+        for (let y = 424, k = 0; y < 640; y += 22, k++) P.rule(g, [k % 2 ? 473 : 463, y], [k % 2 ? 478 : 458, y], T.poleShade, 1.3, { dry: 0 });
+        const wire = (a, m, b, w0, w1) => { const pts = []; for (let k = 0; k <= 14; k++) { const u = k / 14, v = 1 - u; pts.push([v * v * a[0] + 2 * v * u * m[0] + u * u * b[0], v * v * a[1] + 2 * v * u * m[1] + u * u * b[1]]); } P.stroke(g, pts, w0, T.wire, { t0: 1, t1: w1 / w0, alpha: 0.92 }); };
+        for (let k = 0; k < 3; k++) wire([442 + 26 * k, 310], [250 + 8 * k, 384 + 5 * k], [50, 420 + 3 * k], 1.4, 0.8);
+        wire([494, 310], [516, 322], [540, 318], 1.4, 1.2);
+        wire([448, 346], [424, 400], [402, 436], 1.2, 1);
+        wire([490, 346], [516, 362], [540, 364], 1.2, 1);
+        // the lot's block wall, two pots on it
+        P.area(g, rect(40, 660, 540, 750), T.block, { seed: 'vs/block', drift: 0.03, dir: 0 });
+        P.area(g, rect(40, 650, 540, 662), T.blockCap, { seed: 'vs/cap', drift: 0.02, dir: 0, wob: 0.4 });
+        P.rule(g, [40, 662.5], [540, 662.5], T.blockShade, 1.6, { seed: 701, dry: 0.1 });
+        P.rule(g, [40, 716], [540, 716], T.blockShade, 1.4, { seed: 702, dry: 0.15 });
+        for (let x = 62, k = 0; x < 540; x += 110.7, k++) {
+            P.rule(g, [x, 663], [x, 715], T.blockShade, 1.3, { seed: 710 + k, dry: 0.15 });
+            P.rule(g, [x + 55, 717], [x + 55, 750], T.blockShade, 1.3, { seed: 730 + k, dry: 0.15 });
+            if (k % 3 === 1) for (const [dx, dy] of [[-9, 0], [9, 0], [0, -9], [0, 9]]) flat(g, P.oval(x + 55 + dx, 689 + dy, dx ? 8 : 4.5, dx ? 4.5 : 8, 10), T.houseDeep, 0.9);
+        }
+        for (let x = 100; x < 540; x += 110.7) P.rule(g, [x, 651], [x, 661], T.blockShade, 1, { alpha: 0.7, dry: 0.1 });
+        P.rule(g, [40, 650.5], [540, 650.5], T.paper, 1.3, { seed: 750, alpha: 0.6, dry: 0.3 });
+        flat(g, [[103, 632], [123, 632], [120, 650], [106, 650]], T.blue);
+        flat(g, [[116, 632], [123, 632], [120, 650], [115, 650]], mix(T.blue, T.shade, 0.4));
+        P.rule(g, [102, 632], [124, 632], T.sky, 2.2, { dry: 0 });
+        for (const [dx, dy, k] of [[-9, -22, 0], [-3, -28, 1], [4, -26, 2], [10, -18, 3], [0, -16, 4]]) P.stroke(g, [[113, 631], [113 + dx * 0.5, 631 + dy * 0.6], [113 + dx, 631 + dy]], 3.4, k % 2 ? T.leaf : T.leafShade, { t0: 0.5, t1: 0.2 });
+        flat(g, [[139, 638], [153, 638], [151, 650], [141, 650]], T.cream);
+        flat(g, P.oval(146, 628, 10, 9, 12), T.leafShade);
+        for (const [x, y] of [[142, 624], [149, 622], [146, 630], [152, 628]]) flat(g, P.oval(x, y, 3, 2.6, 7), T.leaf);
+        for (const [x, y] of [[143, 621], [151, 625]]) flat(g, P.oval(x, y, 1.6, 1.6, 6), T.pink);
+    }
+
+    // ------------------------------------------------------------------ the wide view: the room
+    let PANES = null;   // the glass, on screen: [x0, y0, x1, y1] each
+    const panes = () => {
+        if (!PANES) {
+            const c = cam('wall'), k = (x0, x1) => { const a = c.pt([x0, WIN.y1 - WIN.fr - 0.03, WIN.z]), b = c.pt([x1, WIN.y0 + 0.08, WIN.z]); return [a[0], a[1], b[0], b[1]]; };
+            PANES = [k(WIN.x0 + WIN.fr + WIN.st, WIN.mid - 0.015), k(WIN.mid + 0.015, WIN.x1 - WIN.fr - WIN.st)];
+        }
+        return PANES;
+    };
+    function cover(g, c, xc, y, z, name, seed, o = {}) {
+        const hw = 0.059, bl = c.pt([xc - hw, y, z]), br = c.pt([xc + hw, y, z]), tl = c.pt([xc - hw, y + 0.2, z + 0.043]), tr = c.pt([xc + hw, y + 0.2, z + 0.043]), q = quad(tl, tr, br, bl);
+        flat(g, [[tl[0] + 3, tl[1] + 2], [tr[0] + 3.5, tr[1] + 2], [br[0] + 3.5, br[1]], [bl[0] + 3, bl[1]]], T.shade, 0.4);
+        ART[name](g, q, true);
+        P.rule(g, q(0.012, 0), q(0.012, 1), T.paper, 1.3, { seed: seed + 1, alpha: 0.7, dry: 0.2 });
+        P.rule(g, q(0, 0.008), q(1, 0.008), T.paper, 1.1, { seed: seed + 2, alpha: 0.6, dry: 0.2 });
+        P.rule(g, q(0.988, 0), q(0.988, 1), T.shade, 1.4, { seed: seed + 3, alpha: 0.45, dry: 0.1 });
+        flat(g, [q(0.1, 0), q(0.3, 0), q(0.02, 0.5), q(0, 0.5), q(0, 0.18)], T.paper, 0.12);
+        if (o.sticker) { const p = q(0.84, 0.1), r = size(q).w * 0.15; flat(g, P.oval(p[0], p[1], r, r, 12), T.red); text(g, '新', p[0] - r * 0.66, p[1] - r * 0.7, r * 1.32, r * 1.38, { col: T.cream, seed: seed + 4, wk: 0.14 }); }
+    }
+    function paintWall(g) {
+        const c = cam('wall'), { pt, F, Y, X, Q, qf } = tools(g, c), zb = ROOM.back;
+        // the back wall, the strip of ceiling, the tubes' light high on the wall
+        P.grade(g, rect(-20, -20, W + 20, H + 20), [0, 0], [0, H], [tone(T.wall, 0.015), T.wall, T.wall, T.wallLow], { seed: 'vs/wall', drift: 0.018 });
+        Q(Y(ROOM.x0, ROOM.x1, ROOM.ceil, 3.4, zb), T.ceil, { seed: 'vs/ceil', dir: 0, drift: 0.015 });
+        { const f = F(ROOM.x0, ROOM.x1, 2.462, ROOM.ceil, zb - 0.01); Q(f, T.cornice, { seed: 'vs/cornice', dir: 0, wob: 0.3, flat: true }); P.rule(g, f[0], f[1], T.paper, 1.3, { alpha: 0.7, dry: 0.2 }); P.rule(g, f[3], f[2], T.wallShade, 1.6, { dry: 0.1 }); }
+        P.glow(g, 620, -60, 1000, 300, T.tube, 0.34, 'screen');
+        P.veil(g, rect(0, 360, W, H), [0, 360], [0, H], T.shade, 0, 0.07);
+
+        // the window: the jamb and the head of the opening, the aluminium frame, two sashes
+        Q(X(WIN.x0, WIN.y0, WIN.y1, zb, WIN.z), tone(T.wall, -0.04), { seed: 'vs/jamb', flat: true, wob: 0.2 });
+        Q(Y(WIN.x0, WIN.x1, WIN.y1, zb, WIN.z), T.wallShade, { seed: 'vs/head', flat: true, wob: 0.2 });
+        const wf = (x0, x1, y0, y1) => F(x0, x1, y0, y1, WIN.z);
+        const mem = (x0, x1, y0, y1, k = 0) => {
+            const f = wf(x0, x1, y0, y1), vert = y1 - y0 > x1 - x0;
+            flat(g, f, tone(T.alu, k));
+            if (vert) { P.rule(g, [f[0][0] + 0.9, f[0][1]], [f[3][0] + 0.9, f[3][1]], T.aluLight, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [f[1][0] - 0.9, f[1][1]], [f[2][0] - 0.9, f[2][1]], T.aluShade, 1.7, { dry: 0.05, over: 0 }); }
+            else { P.rule(g, [f[0][0], f[0][1] + 0.9], [f[1][0], f[1][1] + 0.9], T.aluLight, 1.5, { dry: 0.1, over: 0 }); P.rule(g, [f[3][0], f[3][1] - 0.9], [f[2][0], f[2][1] - 0.9], T.aluShade, 1.7, { dry: 0.05, over: 0 }); }
+        };
+        const { x0: wx0, x1: wx1, y0: wy0, y1: wy1, fr, st, mid } = WIN, rt = wy1 - fr, rb = wy0 + 0.035;
+        flat(g, wf(wx0, wx1, wy0, wy1), T.aluShade);
+        mem(wx0, wx1, rt, wy1, -0.02);
+        mem(wx0, wx1, wy0, rb, -0.03);
+        for (const dy of [0.012, 0.024]) P.rule(g, pt([wx0, wy0 + dy, WIN.z]), pt([wx1, wy0 + dy, WIN.z]), T.aluDark, 1.1, { alpha: 0.7, dry: 0.05 });
+        mem(wx0, wx0 + fr, wy0, wy1, -0.02);
+        mem(wx1 - fr, wx1, wy0, wy1, -0.02);
+        mem(wx0 + fr, mid + 0.015, rt - 0.03, rt);
+        mem(wx0 + fr, mid + 0.015, rb, rb + 0.045);
+        mem(wx0 + fr, wx0 + fr + st, rb, rt);
+        mem(mid - 0.015, wx1 - fr, rt - 0.03, rt, 0.015);
+        mem(mid - 0.015, wx1 - fr, rb, rb + 0.045, 0.015);
+        mem(wx1 - fr - st, wx1 - fr, rb, rt, 0.015);
+        mem(mid - 0.015, mid + 0.015, rb, rt, 0.02);
+        { const p = pt([mid, 1.44, WIN.z]); flat(g, P.oval(p[0], p[1], 5, 9, 12), T.aluDark); flat(g, P.oval(p[0] - 1, p[1] - 1, 3.4, 7, 10), T.alu); P.rule(g, [p[0] + 1, p[1] + 6], [p[0] + 8, p[1] + 13], T.aluDark, 2.6, { dry: 0 }); }
+
+        // over the window: the monitor on its tray, the poster of «オーロラ»
+        Q([pt([TV.x0, TV.y0, TV.z0]), pt([TV.x1, TV.y0, TV.z0]), pt([TV.x1 - 0.04, TV.y0 + 0.04, TV.z1]), pt([TV.x0 + 0.04, TV.y0 + 0.04, TV.z1])], T.crtDark, { flat: true });
+        Q([pt([TV.x1, TV.y0, TV.z0]), pt([TV.x1, TV.y1, TV.z0]), pt([TV.x1 - 0.04, TV.y1 - 0.03, TV.z1]), pt([TV.x1 - 0.04, TV.y0 + 0.04, TV.z1])], tone(T.crt, -0.05), { flat: true });
+        { const f = F(TV.x0 - 0.03, TV.x1 + 0.03, 2.034, 2.062, 4.1); flat(g, f, T.aluShade); P.rule(g, f[0], f[1], T.aluLight, 1.5, { dry: 0.1 }); P.rule(g, f[3], f[2], T.aluDark, 1.4, { dry: 0 }); }
+        Q(F(TV.x0, TV.x1, TV.y0 + 0.003, TV.y1, TV.z0), T.crt, { seed: 'vs/tv', drift: 0.03, wob: 0.4 });
+        flat(g, F(TV.scr[0] - 0.02, TV.scr[1] + 0.02, TV.scr[2] - 0.02, TV.scr[3] + 0.02, TV.z0), T.crtLight);
+        flat(g, F(TV.scr[0] - 0.008, TV.scr[1] + 0.008, TV.scr[2] - 0.008, TV.scr[3] + 0.008, TV.z0), T.crtDark);
+        screenOn(g, qf(TV.scr[0], TV.scr[1], TV.scr[2], TV.scr[3], TV.z0));
+        { const f = F(TV.x0, TV.x1, TV.y0, TV.y1, TV.z0); P.rule(g, f[0], f[1], T.crtLight, 1.6, { dry: 0.1 }); P.rule(g, f[0], f[3], T.crtLight, 1.4, { alpha: 0.7, dry: 0.2 }); }
+        for (let k = 0; k < 4; k++) flat(g, F(-0.98 + k * 0.045, -0.95 + k * 0.045, 2.076, 2.094, TV.z0), T.crtLight);
+        for (let k = 0; k < 6; k++) P.rule(g, pt([-1.165 + k * 0.014, 2.074, TV.z0]), pt([-1.165 + k * 0.014, 2.098, TV.z0]), T.crtDark, 1.5, { dry: 0 });
+        { const p = pt([-1.03, 2.085, TV.z0]); flat(g, P.oval(p[0], p[1], 2.6, 2.6, 8), T.rose); }
+        const pq = qf(-0.74, -0.26, 2.07, 2.43, zb - 0.002);
+        flat(g, [pq(0.006, 1), pq(1.008, 1), pq(1.008, 1.03), pq(0.006, 1.03)], T.shade, 0.3);
+        flat(g, [pq(1, 0.01), pq(1.012, 0.01), pq(1.012, 1.03), pq(1, 1.03)], T.shade, 0.22);
+        ART.aurora(g, pq, false);
+        P.rule(g, pq(0, 0), pq(1, 0), T.paper, 1.2, { alpha: 0.5, dry: 0.3 });
+        for (const [u, v, a] of [[0.03, 0.03, 0.6], [0.97, 0.03, -0.5], [0.03, 0.97, -0.6], [0.97, 0.97, 0.5]]) { const p = pq(u, v); P.dab(g, p[0], p[1], 15, 7, a, T.cream, { alpha: 0.88 }); }
+
+        // on the pier: when tapes are due back, and the light switch
+        const nq = qf(-0.33, -0.235, 1.3, 1.86, zb - 0.002);
+        flat(g, [nq(0.03, 1), nq(1.04, 1), nq(1.04, 1.012), nq(0.03, 1.012)], T.shade, 0.3);
+        P.area(g, qr(nq, 0, 0, 1, 1), T.paper, { seed: 'vs/notice', wob: 0.3, drift: 0.015 });
+        for (const u of [0.07, 0.93]) P.rule(g, nq(u, 0.015), nq(u, 0.985), T.red, 1.5, { alpha: 0.85, dry: 0.15 });
+        textQ(g, 'ヘンキャク', nq, 0.19, 0.045, 0.62, 0.105, { vertical: true, col: T.navy, seed: 'notice1', wk: 0.13 });
+        textQ(g, '7日', nq, 0.19, 0.68, 0.62, 0.105, { vertical: true, col: T.red, seed: 'notice2', wk: 0.14 });
+        for (const v of [0.012, 0.988]) { const p = nq(0.5, v); flat(g, P.oval(p[0], p[1], 2.6, 2.6, 8), T.rose); }
+        { const f = F(-0.315, -0.25, 1.05, 1.165, zb - 0.004); flat(g, [[f[0][0] + 1.5, f[0][1] + 2], [f[1][0] + 2, f[1][1] + 2], [f[2][0] + 2, f[2][1] + 2.4], [f[3][0] + 1.5, f[3][1] + 2.4]], T.shade, 0.3); flat(g, f, T.cream); const q = quad(f[0], f[1], f[2], f[3]); flat(g, qr(q, 0.3, 0.22, 0.7, 0.78), T.wallShade); flat(g, qr(q, 0.3, 0.22, 0.7, 0.5), T.paper); P.rule(g, f[0], f[1], T.paper, 1, { alpha: 0.8, dry: 0.2 }); }
+
+        // under the window: the board, then the new releases' stand
+        const nb = qf(SILL.x0, SILL.x1, 0.8, 0.905, zb - 0.012);
+        P.area(g, qr(nb, 0, 0, 1, 1), T.yellow, { seed: 'vs/new', dir: 0, drift: 0.025, wob: 0.4 });
+        for (const v of [0.07, 0.93]) P.rule(g, nb(0.006, v), nb(0.994, v), T.red, 1.8, { seed: v * 100, dry: 0.12 });
+        const cv = 0.74, cu = 0.0773 / (SILL.x1 - SILL.x0), cuL = 0.056 / (SILL.x1 - SILL.x0);
+        textQ(g, '新作', nb, 0.075, 0.13, cu, cv, { col: T.red, seed: 'new1', wk: 0.135 });
+        textQ(g, '新作', nb, 0.775, 0.13, cu, cv, { col: T.red, seed: 'new2', wk: 0.135 });
+        flat(g, qr(nb, 0.385, 0.16, 0.615, 0.84), T.red);
+        textQ(g, 'NEW', nb, 0.5 - units('NEW', 0.14) * cuL / 2, 0.22, cuL, 0.58, { col: T.cream, seed: 'new3', wk: 0.15, gap: 0.14 });
+        for (const u of [0.3, 0.7]) { const p = nb(u, 0.5); mark(g, 'star', p[0], p[1], 12, T.rose); }
+        // the sill: a board proud of the wall, the light on its top
+        Q(Y(WIN.x0, WIN.x1, SILL.y, zb, WIN.z), T.lamLight, { seed: 'vs/sill1', flat: true, wob: 0.2 });
+        Q(Y(SILL.x0, SILL.x1, SILL.y, SILL.z0, zb), T.lamLight, { seed: 'vs/sill2', flat: true, wob: 0.2 });
+        { const f = F(SILL.x0, SILL.x1, SILL.y - SILL.th, SILL.y, SILL.z0); Q(f, T.lam, { seed: 'vs/sill3', dir: 0, drift: 0.025, wob: 0.3 }); hr(g, f[0][0], f[1][0], (f[0][1] + f[3][1]) / 2 + 1, T.grain, 0.9, { alpha: 0.5, dry: 0.3, wob: 0.5 }); P.rule(g, f[0], f[1], T.paper, 1.4, { alpha: 0.8, dry: 0.15 }); P.rule(g, f[3], f[2], T.lamDark, 1.6, { dry: 0.05 }); P.veil(g, rect(f[3][0], f[3][1], f[2][0], f[3][1] + 20), [0, f[3][1]], [0, f[3][1] + 20], T.shade, 0.3, 0); }
+        P.rule(g, pt([WIN.x0, SILL.y, WIN.z]), pt([WIN.x1, SILL.y, WIN.z]), T.shade, 1.6, { alpha: 0.35, dry: 0 });
+
+        // the stand: a back board, two ledges of covers, the end panel that faces the room
+        const [ta, tb] = NEWR.tiers, sx0 = NEWR.x0 + 0.02, sx1 = NEWR.x1 - 0.02;
+        Q(Y(NEWR.x0, NEWR.x1, NEWR.top, 4.43, zb), T.lamLight, { flat: true, wob: 0.2 });
+        P.grade(g, F(NEWR.x0, NEWR.x1, ta.y, NEWR.top, 4.45), [0, pt([0, NEWR.top, 4.45])[1]], [0, pt([0, ta.y, 4.45])[1]], [T.lamShade, tone(T.lamShade, -0.05)], { seed: 'vs/standback', drift: 0.02 });
+        const names = [['ghost', 'ghost', 'ghost', 'soda', 'soda', 'robot', 'robot', 'summer'], ['run', 'run', 'run', 'phone', 'phone', 'summer', 'summer', 'soda']];
+        const ledge = (t, row, ti) => {
+            row.forEach((nm, i) => cover(g, c, -1.36 + i * 0.142, t.y, t.z, nm, ti * 50 + i * 5, { sticker: i === 0 || row[i - 1] !== nm }));
+            const lp = F(sx0, sx1, t.y, t.y + 0.028, t.z - 0.015), lq = quad(lp[0], lp[1], lp[2], lp[3]);
+            Q(Y(sx0, sx1, t.y, t.front, t.z - 0.015), T.lamLight, { seed: 'vs/tread' + ti, flat: true, wob: 0.2 });
+            Q(lp, T.cream, { seed: 'vs/lip' + ti, dir: 0, drift: 0.02, wob: 0.3 });
+            P.rule(g, lp[0], lp[1], T.paper, 1.3, { alpha: 0.9, dry: 0.15 });
+            P.rule(g, lq(0, 0.62), lq(1, 0.62), T.rose, 1.6, { seed: ti + 60, dry: 0.12 });
+            P.rule(g, lp[3], lp[2], T.lamDark, 1.4, { alpha: 0.8, dry: 0.05 });
+            [0.06, 0.43, 0.68].forEach((u, k) => { flat(g, qr(lq, u, 0.08, u + 0.065, 0.92), T.paper); textQ(g, '400円', lq, u + 0.006, 0.2, 0.012, 0.62, { col: T.navy, seed: 'pr' + ti + k, wk: 0.16 }); });
+        };
+        ledge(ta, names[0], 0);
+        P.grade(g, F(sx0, sx1, tb.y, ta.y, ta.front), [0, pt([0, ta.y, ta.front])[1]], [0, pt([0, tb.y, ta.front])[1]], [T.lam, T.lamShade, tone(T.lamShade, -0.05)], { seed: 'vs/riser', drift: 0.02 });
+        ledge(tb, names[1], 1);
+        Q(c.poly([[NEWR.x1, NEWR.top, zb], [NEWR.x1, NEWR.top, 4.43], [NEWR.x1, 0.37, tb.front], [NEWR.x1, 0, tb.front], [NEWR.x1, 0, zb]]), tone(T.lam, -0.06), { seed: 'vs/standend', drift: 0.02, wob: 0.2 });
+        P.rule(g, pt([NEWR.x1, NEWR.top, 4.43]), pt([NEWR.x1, 0.37, tb.front]), T.lamLight, 1.4, { dry: 0.1 });
+
+        // the shelving, and the shade its end throws on the pier
+        shelving(g, c);
+        { const x = pt([SH.x0, 0, SH.edge])[0]; P.veil(g, rect(x - 26, pt([0, SH.top, SH.edge])[1], x, H), [x, 0], [x - 26, 0], T.shade, 0.2, 0); }
+        P.mottle(g, 'videoshop/wall', { amp: 14 });
+
+        // the glass: cut through to what is outside, with the room's light lying across it
+        g.save();
+        g.globalCompositeOperation = 'destination-out';
+        g.fillStyle = '#000';
+        for (const p of panes()) g.fillRect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
+        g.restore();
+        panes().forEach((p, i) => {
+            g.save();
+            g.beginPath();
+            g.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
+            g.clip();
+            const w = p[2] - p[0], h = p[3] - p[1];
+            for (const [u, d, a] of [[0.16, 0.13, 0.1], [0.36, 0.05, 0.08], [0.82 - i * 0.3, 0.08, 0.06]]) flat(g, [[p[0] + w * (u + 0.32), p[1]], [p[0] + w * (u + 0.32 + d), p[1]], [p[0] + w * (u + d - 0.3), p[3]], [p[0] + w * (u - 0.3), p[3]]], T.paper, a);
+            P.veil(g, rect(p[0], p[3] - h * 0.16, p[2], p[3]), [0, p[3] - h * 0.16], [0, p[3]], T.lilac, 0, 0.16);
+            P.veil(g, rect(p[0], p[1], p[2], p[1] + 16), [0, p[1]], [0, p[1] + 16], T.shade, 0.2, 0);
+            g.restore();
+        });
+    }
+    // what the monitor plays: the deck's blue screen
+    function screenOn(g, q) {
+        P.grade(g, qr(q, 0, 0, 1, 1), q(0.5, 0), q(0.5, 1), [T.screenLight, T.screen, tone(T.screen, -0.04)], { seed: 'vs/screen', drift: 0.02, wob: 0.2 });
+        textQ(g, 'サイセイ', q, 0.09, 0.14, 0.135, 0.2, { col: T.paper, seed: 'play', wk: 0.14 });
+        textQ(g, '▶', q, 0.72, 0.14, 0.135, 0.2, { col: T.paper, seed: 'play2', wk: 0.16 });
+        textQ(g, '0 12 34', q, 0.52, 0.72, 0.062, 0.13, { col: T.paper, seed: 'count', wk: 0.14 });
+        for (let k = 1; k < 14; k++) P.rule(g, q(0, k / 14), q(1, k / 14), T.paper, 0.8, { alpha: 0.1, dry: 0, over: 0 });
+        P.stroke(g, [q(0.06, 0.4), q(0.08, 0.14), q(0.2, 0.07), q(0.46, 0.05)], 3, T.paper, { alpha: 0.4, t0: 0.3, t1: 0.2 });
+        for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const p = q(u, v); flat(g, [p, q(u ? 0.955 : 0.045, v), q(u, v ? 0.945 : 0.055)], T.crtDark); }
+    }
+
+    // ------------------------------------------------------------------ what moves
+    const drawing = (t) => Math.floor(t * 12 + 1e-6);
+    /** Where the green light is, on the screen of a view, at u (0…1) of its way across the window. */
+    const passAt = (view, u) => (view === 'wall' ? [lerp(52, 536, u), 392 - 44 * smooth(0.15, 0.85, u) + 8 * Math.sin(u * Math.PI * 4.6 + 0.6)] : [-999, -999]);
+    const glowOf = (u) => (u == null || u <= 0 || u >= 1 ? 0 : Math.sin(Math.PI * u) ** 0.7);
+    function light(g, t, u) {
+        const [x, y] = passAt('wall', u), [xb, yb] = passAt('wall', u - 0.02), d = Math.hypot(x - xb, y - yb) || 1, dx = (x - xb) / d, dy = (y - yb) / d, n = drawing(t), fl = 0.9 + 0.2 * h1(911, n);
+        g.save();
+        g.beginPath();
+        g.rect(OUT.x, OUT.y, OUT.w, OUT.h);
+        g.clip();
+        P.glow(g, x, y, 130 * fl, 120 * fl, T.greenDeep, 0.2, 'screen');
+        P.glow(g, x - dx * 24, y - dy * 24, 40, 6.5, T.green, 0.6, 'screen', Math.atan2(dy, dx));
+        P.glow(g, x, y, 46 * fl, 46 * fl, T.green, 0.62, 'screen');
+        P.glow(g, x, y, 13, 13, T.greenCore, 1, 'screen');
+        flat(g, P.oval(x, y, 3.6, 3.6, 12), T.greenCore);
+        P.glow(g, x, VIEWS.wall.cy + 44, 9, 46, T.green, 0.26, 'screen');   // and on the bay under it
+        g.restore();
+    }
+    function spill(g, t, u) {
+        const e = glowOf(u);
+        if (e <= 0) return;
+        const c = cam('wall'), [x, y] = passAt('wall', u), ps = panes(), pt = c.pt;
+        g.save();
+        g.beginPath();
+        g.rect(-10, 120, 720, 800);
+        for (const p of ps) g.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
+        g.clip('evenodd');
+        P.glow(g, clamp(x, 80, 500), y + 60, 470, 400, T.greenDeep, 0.26 * e, 'screen');
+        const jamb = [pt([WIN.x0, WIN.y0, ROOM.back]), pt([WIN.x0, WIN.y1, ROOM.back]), pt([WIN.x0, WIN.y1, WIN.z]), pt([WIN.x0, WIN.y0, WIN.z])];
+        const head = [pt([WIN.x0, WIN.y1, ROOM.back]), pt([WIN.x1, WIN.y1, ROOM.back]), pt([WIN.x1, WIN.y1, WIN.z]), pt([WIN.x0, WIN.y1, WIN.z])];
+        const sill = [pt([SILL.x0, SILL.y, SILL.z0]), pt([SILL.x1, SILL.y, SILL.z0]), pt([WIN.x1, SILL.y, WIN.z]), pt([WIN.x0, SILL.y, WIN.z])];
+        g.globalCompositeOperation = 'screen';
+        flat(g, jamb, T.greenDeep, 0.34 * e);
+        flat(g, head, T.greenDeep, 0.2 * e);
+        flat(g, sill, T.greenDeep, 0.4 * e);
+        g.restore();
+        g.save();
+        g.beginPath();
+        for (const p of ps) g.rect(p[0], p[1], p[2] - p[0], p[3] - p[1]);
+        g.clip();
+        P.glow(g, x, y, 190, 170, T.greenDeep, 0.1 * e, 'screen');
+        g.restore();
+    }
+    function snow(g, t) {
+        const c = cam('wall'), a = c.pt([TV.scr[0], TV.scr[3], TV.z0]), b = c.pt([TV.scr[1], TV.scr[2], TV.z0]), n = drawing(t), r = P.rng('vs/snow' + n), w = b[0] - a[0], h = b[1] - a[1];
+        g.save();
+        g.beginPath();
+        g.rect(a[0], a[1], w, h);
+        g.clip();
+        g.fillStyle = css(T.lilac);
+        g.fillRect(a[0], a[1], w, h);
+        const cols = [T.paper, T.violet, T.navy, T.white, T.sky];
+        for (let i = 0; i < 260; i++) { g.fillStyle = css(cols[Math.floor(r() * cols.length)], 0.55 + 0.4 * r()); g.fillRect(a[0] + r() * w, a[1] + r() * h, 2 + r() * 7, 1.2 + r() * 1.4); }
+        const by = a[1] + ((n * 37) % 100) / 100 * h;
+        g.fillStyle = css(T.paper, 0.5);
+        g.fillRect(a[0], by, w, h * 0.12);
+        g.restore();
+    }
+
+    // ------------------------------------------------------------------ the insert
+    function paintSpines(g) {
+        const c = cam('spines');
+        g.fillStyle = css(T.recess);
+        g.fillRect(0, 0, W, H);
+        shelving(g, c, { skipPick: true });
+        P.mottle(g, 'videoshop/spines', { amp: 12 });
+    }
+    const pickCase = () => stock()[0][ROW].find((cs) => cs.pick);
+    // the picked tape tipped out by k: it turns on the front edge of its foot, its head coming forward
+    function tipped(k) {
+        const c = cam('spines'), cs = pickCase(), yb = SH.boards[ROW], th = (PICK.tip * clamp(k) * Math.PI) / 180, co = Math.cos(th), si = Math.sin(th);
+        // v: 0 at the head of the spine, 1 at its foot; d: metres back into the case
+        const p3 = (x, v, d = 0) => [x, yb + SH.ch * (1 - v) * co + d * si, SH.face - SH.ch * (1 - v) * si + d * co];
+        return { c, cs, co, si, p3, at: (x, v, d) => c.pt(p3(x, v, d)) };
+    }
+    function pick(g, env, k) {
+        const { c, cs, co, si, p3, at: A3 } = tipped(k), E = c.eye, S0 = c.F / (SH.face - E[2]), w0 = (cs.x1 - cs.x0) * S0, h0 = SH.ch * S0, body = T[cs.sp.body];
+        const spr = Motion.sprite('videoshop/pick', { x: 0, y: 0, w: w0, h: h0 }, env.k * 1.3, (gg) => spineBig(gg, cs.sp, w0, h0));
+        const tl = A3(cs.x0, 0), tr = A3(cs.x1, 0), br = A3(cs.x1, 1), bl = A3(cs.x0, 1);
+        if (k > 0.001) {
+            // its shade on the tapes beside it
+            const xr = c.pt([cs.x1 + GAP, 0, SH.face])[0], xl = c.pt([cs.x0 - GAP, 0, SH.face])[0], yT = c.pt([0, SH.boards[ROW] + SH.ch, SH.face])[1];
+            P.veil(g, [[xr, yT], [xr + 52 * k, yT], [xr + 12 * k, br[1]], [xr, br[1]]], [xr, 0], [xr + 52 * k, 0], T.shade, 0.42 * k, 0);
+            P.veil(g, [[tl[0] - 30 * k, yT], [xl, yT], [xl, bl[1]], [xl - 4 * k, bl[1]]], [xl, 0], [tl[0] - 30 * k, 0], T.shade, 0.34 * k, 0);
+            // the side of the case that turns to us
+            const right = E[0] > cs.x1, xs = right ? cs.x1 : cs.x0;
+            if (right || E[0] < cs.x0) {
+                const f = [A3(xs, 0), A3(xs, 0, SH.cd), A3(xs, 1, SH.cd), A3(xs, 1)], q = quad(f[0], f[1], f[2], f[3]), lim = c.pt([xs + (right ? GAP : -GAP) / 2, 0, SH.face])[0];
+                g.save();
+                g.beginPath();
+                if (right) g.rect(0, 0, lim, H);
+                else g.rect(lim, 0, W - lim, H);
+                g.clip();
+                flat(g, f, mix(tone(body, -0.1), T.shade, 0.3));
+                flat(g, qr(q, 0.1, 0.06, 0.9, 0.4), mix(T[cs.sp.top], T.shade, 0.3));
+                for (let n = 0; n < 9; n++) P.rule(g, q(0.12, 0.47 + n * 0.045), q(0.5 + 0.38 * h1(cs.sp.seed, n + 200), 0.47 + n * 0.045), mix(T[cs.sp.ink], T.shade, 0.3), 1.6, { seed: n + 880, alpha: 0.6, dry: 0.2 });
+                P.veil(g, f, f[0], f[1], T.recessDeep, 0, 0.6);
+                g.restore();
+            }
+            // its head, once it has come far enough forward to be looked down on
+            const p0 = p3(cs.x0, 0);
+            if (co * (E[1] - p0[1]) - si * (E[2] - p0[2]) > 0) {
+                const f = [A3(cs.x0, 0, SH.cd), A3(cs.x1, 0, SH.cd), tr, tl], q = quad(f[0], f[1], f[2], f[3]);
+                flat(g, f, mix(tone(body, 0.04), T.paper, 0.2));
+                P.veil(g, f, f[3], f[0], T.shade, 0, 0.32);
+                P.rule(g, q(0.05, 0.6), q(0.95, 0.6), T.shade, 1.4, { seed: 871, alpha: 0.35, dry: 0.2 });
+                P.rule(g, q(0.03, 0.96), q(0.97, 0.96), T.paper, 2.2, { seed: 872, alpha: 0.7, dry: 0.15 });
+                P.rule(g, f[1], f[2], T.shade, 1.3, { seed: 873, alpha: 0.4, dry: 0 });
+            }
+        }
+        // the spine: painted once, laid in level strips so that it widens towards its head
+        const img = spr.canvas, N = k > 0.001 ? 80 : 1;
+        for (let i = 0; i < N; i++) {
+            const v0 = i / N, v1 = (i + 1) / N, vm = (v0 + v1) / 2, a = A3(cs.x0, v0), d = A3(cs.x0, v1), xl = A3(cs.x0, vm)[0], xr = A3(cs.x1, vm)[0];
+            g.drawImage(img, 0, v0 * img.height, img.width, (v1 - v0) * img.height, xl, a[1], xr - xl, d[1] - a[1] + (i < N - 1 ? 0.7 : 0));
+        }
+        if (k > 0.001) P.veil(g, [tl, tr, br, bl], tl, [tl[0], lerp(tl[1], bl[1], 0.6)], T.paper, 0.14 * k, 0);
+    }
+
+    // ------------------------------------------------------------------ the light on the cast
+    /**
+     * A cel colour in the room's light: the tubes are a cool white, a touch green, and what they
+     * do not reach is the paint times a violet. k: 0 lit, negative in shade (as Avenue.under).
+     * o: { pass: 0…1 (the green light going by: a rim nearer the window), x: the figure's x }.
+     */
+    function under(col, k = 0, o = {}) {
+        const c0 = P.C(col), kk = clamp(k, -1.3, 1.2), v = 0.95 + 0.1 * Math.max(0, kk);
+        let out = mix([c0[0] * v * 0.975, c0[1] * v, c0[2] * v * 0.985], T.tube, 0.05 + 0.04 * Math.max(0, kk));
+        if (kk < 0) out = mix(out, mix([c0[0] * 0.72, c0[1] * 0.69, c0[2] * 0.9], T.shade, 0.14), clamp(-kk));
+        const ps = glowOf(o.pass) * clamp(1 - ((o.x ?? 0.8) - WIN.x1) / 2.4);
+        if (ps > 0) out = mix([out[0] * (1 - 0.1 * ps), out[1] * (1 + 0.04 * ps), out[2] * (1 - 0.05 * ps)], T.green, 0.3 * ps);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ assembly
+    const FULL = { x: 0, y: 0, w: W, h: H };
+    /**
+     * Everything behind the cast, logical 1440 × 1080: each view is painted once at the output
+     * scale and cached; only what moves is drawn every frame.
+     *   wall    o.pass: null, or 0…1 as the green light crosses the window (it goes in front of
+     *           the sky and the bay, behind the roofs, the tank and the wires; its glow lies on
+     *           the glass, the opening, the sill and the wall round the window)
+     *           o.snow: true / false to force the monitor's snow (by default two drawings of it
+     *           as the light goes behind the tank)
+     *   spines  o.pick: { k: 0…1 } tips «オーロラ» out of the row
+     */
+    function back(g, env, view, t = 0, o = {}) {
+        if (view === 'wall') {
+            const u = o.pass == null || o.pass <= 0 || o.pass >= 1 ? null : o.pass;
+            Motion.sprite('videoshop/far', OUT, env.k, paintFar).draw(g);
+            if (u !== null) light(g, t, u);
+            Motion.sprite('videoshop/lot', OUT, env.k, paintLot).draw(g);
+            Motion.sprite('videoshop/wall', FULL, env.k, paintWall).draw(g);
+            if (u !== null) spill(g, t, u);
+            if (o.snow ?? (u !== null && u >= 0.53 && u < 0.6)) snow(g, t);
+        } else {
+            Motion.sprite('videoshop/spines', FULL, env.k, paintSpines).draw(g);
+            pick(g, env, clamp(o.pick ? o.pick.k ?? 0 : 0));
+        }
+    }
+    /** The spines of the insert's row, in metres on the shelves' face: { x0, x1, y0, y1, title, pick }. */
+    const spines = () => {
+        const yb = SH.boards[ROW], s = stock();
+        return s[0][ROW].concat(s[1][ROW]).filter((cs) => !cs.gap && cs.x1 > 0.1 && cs.x0 < 0.8).map((cs) => ({ x0: cs.x0, x1: cs.x1, y0: yb, y1: yb + SH.ch + cs.dh, title: cs.sp.title, pick: !!cs.pick }));
+    };
+    /** The picked tape on the insert's screen when tipped by k: its spine's corners and the middle of its head's front edge. */
+    const pickAt = (k = 0) => { const { cs, at: A3 } = tipped(k); return { quad: [A3(cs.x0, 0), A3(cs.x1, 0), A3(cs.x1, 1), A3(cs.x0, 1)], top: A3((cs.x0 + cs.x1) / 2, 0), x0: cs.x0, x1: cs.x1 }; };
+
+    return {
+        VIEWS, at, back, passAt, spines, pickAt, under,
+        sill: { x: -0.95, y: SILL.y, z: 4.5 },
+        row: { board: SH.boards[ROW], y0: SH.boards[ROW], y1: SH.boards[ROW] + SH.ch, z: SH.face },
+        PLAN: { ROOM, WIN, SILL, NEWR, SH, BAYS, UPS, PICK, TV },
+    };
+})();

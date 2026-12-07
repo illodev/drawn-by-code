@@ -1,6 +1,7 @@
-// The animatic, stretch 1: the drumless opening, from the video shop to PLAY (24–41.9 s), in
-// pencil: it holds the place of the real shots. Its first four boards (the falling star, the
-// gulls, the town, the avenue lighting up) are drawn for real in segments/open.js.
+// The animatic, stretch 1: the drumless opening, from the counter to PLAY (29.5–41.9 s), in
+// pencil: it holds the place of the real shots. What came before is drawn for real: the
+// falling star, the gulls, the town and the avenue lighting up in segments/open.js, the
+// video shop in segments/shop.js.
 // There is no beat yet, so these boards are cut on what the track does (Song.INTRO, in seconds):
 // the shimmer of cymbal, the guitar's calls, the held tone, the bass, the swell and the fill.
 (() => {
@@ -19,51 +20,6 @@
                 if (k % 4 === 0) rect(g, x + 6, y + 40, 20, 34, { fill: [C.magenta, C.orange, C.tawny][c % 3], line: false });
             }
             rect(g, x0 - 20, y + rowH - 18, x1 - x0 + 40, 18, { fill: C.t2, w: 2, line: o.line });
-        }
-    }
-
-    // 5 · the video shop: his finger runs along the spines and stops; the green light passes behind the window; only the cat sees it
-    function videoShop(g, t, env, s) {
-        B.paper(g, C.t1);
-        // the window onto the street, the light going by behind it
-        const wx = 70, wy = 150, ww = 420, wh = 520, lu = clamp((s.dt - 0.1) / 2.4), seen = lu > 0.02 && lu < 1;
-        g.save();
-        g.beginPath();
-        g.rect(wx, wy, ww, wh);
-        g.clip();
-        B.dusk(g, 0.45, wy + wh);
-        P.skyline(g, wy + wh - 60, { s: 0.7, seed: 9, fill: C.t3, lit: 0.4, x0: wx - 20, x1: wx + ww + 20 });
-        rect(g, wx, wy + wh - 60, ww, 60, { fill: C.t3, line: false });
-        if (seen) {
-            const lx = lerp(wx - 40, wx + ww + 60, lu), ly = lerp(wy + 60, wy + 300, lu);
-            g.globalAlpha = 0.4;
-            disc(g, lx, ly, 70, 70, { fill: C.green, line: false });
-            g.globalAlpha = 1;
-            stroke(g, [[lx - 46, ly - 22], [lx, ly]], { line: C.green, w: 4 });
-            disc(g, lx, ly, 12, 12, { fill: C.green, w: 2 });
-        }
-        g.restore();
-        rect(g, wx, wy, ww, wh, { w: 5 });
-        stroke(g, [[wx + ww / 2, wy], [wx + ww / 2, wy + wh]], { w: 4 });
-        stroke(g, [[wx, wy + wh * 0.5], [wx + ww, wy + wh * 0.5]], { w: 4 });
-        if (seen) wash(g, C.green, 0.1, 'screen');
-        rect(g, wx - 30, wy + wh, ww + 60, 30, { fill: C.white, w: 3 });
-        const looks = s.dt > 0.25 && s.dt < 3.6;
-        P.cat(g, wx + 150 + (looks ? 0 : 0), wy + wh, 150, { dir: 1, look: looks ? 'up' : 'ahead', tail: Math.sin(twos(t) * 3), fill: C.t3 });
-        rect(g, wx - 30, wy + wh + 30, ww + 60, H, { fill: C.t2, w: 3 });
-        text(g, 'NEW', wx + 110, wy + wh + 130, 60, { rot: -0.06 });
-        text(g, '新作', wx + 290, wy + wh + 140, 70, { font: 'jp', rot: 0.04 });
-        // the wall of tapes, and Riku along it
-        tapes(g, 580, W + 40, 60, 5, 190);
-        const run = ease(clamp((s.dt - 2.6) / 2.2)), stopped = s.dt > 4.9;
-        const pose = { x: lerp(800, 1010, run), y: 1010, h: 118, view: 'back', lean: 0.02 };
-        const tip = [pose.x + 300, 420];
-        const f = fig(g, 'riku', { ...pose, arms: [B.reach(pose, 0, [tip[0] - 40, tip[1] + 30]), [0.1, 0.05]], phones: 'neck' });
-        if (stopped) {
-            const col = Math.floor((f.tips[0][0] - 580) / 34), x = 580 + col * 34, y = 60 + Math.floor((f.tips[0][1] - 60) / 190) * 190 + 22;
-            rect(g, x - 3, y - 26 * B.clamp((s.dt - 4.9) / 0.15), 38, 150, { fill: C.white, line: C.orange, w: 6 });
-            rect(g, x + 6, y - 8, 20, 34, { fill: C.orange, line: false });
-            ticks(g, x + 16, y - 60, 22, 3, -2.2);
         }
     }
 
@@ -180,7 +136,6 @@
     }
 
     Board.seg('b1', [
-        [sec(I.shimmer2), sec(I.tone2), 'The video shop', videoShop],
         [sec(I.tone2), sec(34.5), 'The counter', counter],
         [sec(34.5), sec(I.swell), 'The door bell', doorBell],
         [sec(I.swell), sec(40.3), 'Headphones on', headphonesOn],
