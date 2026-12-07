@@ -1,8 +1,8 @@
 // «I Ran»: a 1990s cel anime for A Flock of Seagulls' «I Ran (So Far Away)» (album version, 5:04).
 // The film's timeline is the song's: every block starts on a bar of song.js. Blocks are drawn in
 // segments/*.js and register themselves in Seg; a stretch nobody has drawn yet shows black
-// leader with its bar number. The opening (0–41.9 s) is still its boards in pencil
-// (segments/b1-intro-a.js, see board.js): they hold its place until its real shots replace them.
+// leader with its bar number. The opening's interiors (24–41.9 s) are still boards in pencil
+// (segments/b1-intro-a.js, see board.js): they hold their place until the real shots replace them.
 // While the film is in progress every shot carries its number, name, section, bar and time
 // (Board.state.label turns it off).
 //
@@ -14,7 +14,7 @@
         fps: 24, duration: 304.5, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
-            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js',
+            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js',
             DIR + 'segments/seg.js', DIR + 'segments/board.js', DIR + 'segments/places.js', DIR + 'segments/gaze.js',
             DIR + 'segments/open.js', DIR + 'segments/b1-intro-a.js',
         ],

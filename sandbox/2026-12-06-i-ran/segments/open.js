@@ -1,5 +1,5 @@
-// The opening, 0–18.5 s: dusk over the town at the river's mouth, before his music. There is
-// no beat yet, so the three shots are cut on what the track does (Song.INTRO, in seconds).
+// The opening, 0–24 s: dusk over the town at the river's mouth, before his music. There is
+// no beat yet, so the four shots are cut on what the track does (Song.INTRO, in seconds).
 //   1 · The falling star (0–6.5): out of black, the sky over the roofs; a green light streaks in
 //       and goes into a cloud, which lights up from inside; it comes out under it and floats down
 //       like a feather, and drops behind the houses.
@@ -7,9 +7,13 @@
 //       of the guitar's calls one comes across, crying: three of them close to us.
 //   3 · The town (12.5–18.5): on the held tone, from above the bank: the roofs under it and
 //       the wires; the evening train crosses the bridge and the gulls scatter.
+//   4 · The avenue lights up (18.5–24): the covered avenue at the hour of the evening shopping.
+//       The bass comes in and a sign comes on; then another; then all of them, faster and
+//       faster, down to the video shop's neon, letter by letter; and on the bass's rise the
+//       roof's lamps, from the far mouth to over our heads.
 (() => {
     const { W, H, clamp, ease, camera } = Stage, I = Song.INTRO, twos = Song.twos, P = CelPaint;
-    const T0 = 0, T1 = Song.snap(I.shimmer1), T2 = Song.snap(I.tone1), T3 = Song.snap(I.bass1);
+    const T0 = 0, T1 = Song.snap(I.shimmer1), T2 = Song.snap(I.tone1), T3 = Song.snap(I.bass1), T4 = Song.snap(I.shimmer2);
     const lerp = (a, b, u) => a + (b - a) * u;
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
     const GREEN = CelFilm.paint('#7de4b0'), PALE = CelFilm.paint('#d9ffe6');
@@ -224,9 +228,74 @@
         });
     }
 
-    const SHOTS = [[T0, T1, 'The falling star', star], [T1, T2, 'Gulls', gulls], [T2, T3, 'The town', town]];
+    // ------------------------------------------------------------------ 4 · the avenue lights up
+    // Measured on the track: the bass lands at 18.79 s and holds; at 22.6 s it rises. The first
+    // sign comes on with the bass and the next ones take their time (half a second, then less
+    // and less); from the tenth on they come two to a drawing, the far ones and the near ones
+    // mixed, the biggest last; then the video shop's neon, a letter every four frames; and on
+    // the rise the lamps, two arches to a drawing from the far mouth to us.
+    const BASS = Song.snap(18.79), RISE = Song.snap(22.6), NEON = Song.snap(22.0), FLOOD = Song.snap(21.9);
+    // how far a unit is on, drawing by drawing from the one it is switched on at
+    const STRIKE = { box: [0.5, 0.12, 0.85], round: [0.5, 0.12, 0.85], neon: [1, 0.3], lantern: [0.35, 0.7], bulb: [0.6], other: [0.5, 0.15, 0.85] };
+    let plan = null;
+    function switches(env) {
+        if (plan) return plan;
+        const us = Avenue.units(env, 'down'), r = P.rng('avenue/switches'), at = new Map();
+        const last = us.filter((u) => u.last).sort((a, b) => (a.id < b.id ? -1 : 1)), main = us.filter((u) => !u.last).sort((a, b) => b.r - a.r);
+        // the biggest three wait for the end; the next ten are the ones that take their time, a
+        // side each in turn; the rest come as a flood, from the far end with some disorder
+        const big = main.slice(0, 3).reverse(), slow = main.slice(3, 13), rest = main.slice(13).map((u) => ({ u, k: u.z * (0.7 + 0.6 * r()) })).sort((a, b) => b.k - a.k).map((q) => q.u);
+        const left = slow.filter((u) => u.c[0] < 690).sort(() => r() - 0.5), right = slow.filter((u) => u.c[0] >= 690).sort(() => r() - 0.5), turn = [];
+        while (left.length || right.length) { if (left.length) turn.push(left.shift()); if (right.length) turn.push(right.shift()); }
+        const order = [...turn, ...rest, ...big], gaps = order.map((_, k) => Math.max(0.5, 6 * Math.exp(-k / 4))), total = gaps.slice(0, -1).reduce((a, b) => a + b, 0) || 1;
+        let acc = 0;
+        order.forEach((u, k) => { at.set(u.id, BASS + Math.round(((acc / total) * (FLOOD - BASS)) * 12) / 12); acc += gaps[k]; });
+        last.forEach((u, k) => at.set(u.id, NEON + (k * 4) / 24));
+        // one tube that never quite takes: it goes on buzzing
+        const dying = turn[Math.min(4, turn.length - 1)]?.id;
+        plan = { at, dying };
+        return plan;
+    }
+    const signOn = (env, t) => (u) => {
+        const { at, dying } = switches(env), t0 = at.get(u.id);
+        if (t0 === undefined || t < t0 - 1e-6) return 0;
+        const d = Math.floor((twos(t, t0) - t0) * 12 + 1e-6), seq = STRIKE[u.kind] ?? STRIKE.other;
+        if (d < seq.length) return seq[d];
+        if (u.id === dying) { const q = P.rng('dying/' + d)(); return q < 0.2 ? 0.25 : q < 0.34 ? 0.6 : 1; }
+        return 1;
+    };
+    const lampAt = (bay) => RISE + (Math.floor((Avenue.NB - bay) / 2) * 2) / 24;
+    const lampOn = (t) => (bay) => { const t0 = lampAt(bay); return t < t0 - 1e-6 ? 0 : twos(t, t0) - t0 < 1 / 12 - 1e-6 ? 0.5 : 1; };
+    // who is in the avenue: [draw, x (metres across), z0, speed (m/s along it; negative comes towards us), stride (m to a cycle)]
+    const PEOPLE = [
+        ['clerk', 0.25, 44, -1.25, 1.5],
+        ['granny', -1.5, 18.2, 0.5, 0.9],
+        ['mother', 0.95, 12.2, 0.85, 1.2],
+    ];
+    function avenue(g, t, env) {
+        const dt = t - T3, u = dt / (T4 - T3), sign = signOn(env, t), lamp = lampOn(t);
+        camera(g, 1 + 0.05 * ease(u), 700, 600, 0, 0, () => {
+            Avenue.back(g, env, 'down', t, { sign, lamp });
+            // the lamps that are on throw a star, as lights do through this film's filter
+            for (const l of Avenue.cam('down').lamps) {
+                const on = lamp(l.bay);
+                if (on > 0 && l.r > 6) CelFilm.sparkle(g, l.x, l.y, l.r * (2.4 + 1.2 * on), t, { color: '#fff3d6', rot: 0.4, alpha: 0.5 * on, twinkle: 0.25, seed: l.bay * 2 + (l.side > 0 ? 1 : 0) });
+            }
+            // the avenue's people, each lit by the arch it is under; the farthest first
+            const td = twos(t, T3) - T3, bayOf = (z) => clamp(Math.round((z - Avenue.ribZ(0)) / Avenue.BAY), 0, Avenue.NB);
+            for (const [who, x, z0, v, stride] of PEOPLE) {
+                const z = z0 + v * td, p = Avenue.at('down', x, z);
+                Mob[who](g, p.x, p.y, p.s, (Math.abs(v) * td) / stride + x, lamp(bayOf(z)));
+            }
+            // a cat on the paving, watching: its tail's tip goes, and it looks up when the lamps come on
+            const c = Avenue.at('down', -1.75, 7.4), look = t >= RISE + 0.25 ? 1 : 0, flick = Math.max(0, Math.sin(td * 2.6)) ** 3;
+            Mob.cat(g, c.x, c.y, c.s, { tail: flick, up: look, e: lamp(bayOf(7.4)) });
+        });
+    }
+
+    const SHOTS = [[T0, T1, 'The falling star', star], [T1, T2, 'Gulls', gulls], [T2, T3, 'The town', town], [T3, T4, 'The avenue lights up', avenue]];
     Seg.open = {
-        from: T0, to: T3,
+        from: T0, to: T4,
         shots: SHOTS.map(([a, b, name]) => [a, b, name]),
         draw(g, t, env) {
             const s = SHOTS.find(([a, b]) => t >= a - 1e-6 && t < b - 1e-6) ?? SHOTS[SHOTS.length - 1];

@@ -1,6 +1,6 @@
-// The animatic, stretch 1: the drumless opening, from the avenue to PLAY (18.5–41.9 s), in
-// pencil: it holds the place of the real shots. Its first three boards (the falling star, the
-// gulls, the town) are drawn for real in segments/open.js.
+// The animatic, stretch 1: the drumless opening, from the video shop to PLAY (24–41.9 s), in
+// pencil: it holds the place of the real shots. Its first four boards (the falling star, the
+// gulls, the town, the avenue lighting up) are drawn for real in segments/open.js.
 // There is no beat yet, so these boards are cut on what the track does (Song.INTRO, in seconds):
 // the shimmer of cymbal, the guitar's calls, the held tone, the bass, the swell and the fill.
 (() => {
@@ -20,21 +20,6 @@
             }
             rect(g, x0 - 20, y + rowH - 18, x1 - x0 + 40, 18, { fill: C.t2, w: 2, line: o.line });
         }
-    }
-
-    // 4 · the covered avenue: the shop signs come on one by one, each on its own drawing; last, the roof's lamps
-    function lightsUp(g, t, env, s) {
-        const n = s.dt < 0.4 ? 0 : Math.min(18, 1 + Math.floor((s.dt - 0.4) / 0.25 + 1e-6));
-        cam(g, 1 + 0.06 * s.u, 720, 480, () => {
-            P.avenue(g, { lit: n, night: 0.5, end: tone('#f1d4cb', C.night, 0.45), lamps: s.dt > 5 });
-            // the avenue's people, small: two going home, one standing at a shop
-            const a = P.avenueAt(3.4 + 0.2 * s.dt, -0.3), b = P.avenueAt(5.2 + 0.25 * s.dt, 0.25), c = P.avenueAt(4.3, 0.72);
-            const bob = (k) => Math.abs(Math.sin(twos(t) * 5.5 + k)) * 0.07;
-            fig(g, 'extra', { x: b.x, y: b.y - (STAND + bob(1)) * b.h, h: b.h, view: 'back', arms: [[0.14, 0.1], [0.14, 0.1]] });
-            fig(g, 'extra', { x: c.x, y: c.y - STAND * c.h, h: c.h, face: 1, arms: [[0.5, 1.3], [0, 0.1]] });
-            fig(g, 'extra', { x: a.x, y: a.y - (STAND + bob(0)) * a.h, h: a.h, view: 'back', arms: [[0.14, 0.1], [0.2, 0.2]] });
-            P.bag(g, a.x - 0.95 * a.h, a.y - 2.3 * a.h, a.h * 1.0);
-        });
     }
 
     // 5 · the video shop: his finger runs along the spines and stops; the green light passes behind the window; only the cat sees it
@@ -195,7 +180,6 @@
     }
 
     Board.seg('b1', [
-        [sec(I.bass1), sec(I.shimmer2), 'The avenue lights up', lightsUp],
         [sec(I.shimmer2), sec(I.tone2), 'The video shop', videoShop],
         [sec(I.tone2), sec(34.5), 'The counter', counter],
         [sec(34.5), sec(I.swell), 'The door bell', doorBell],
