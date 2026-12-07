@@ -386,3 +386,39 @@ read off the reference and its place worked out from the hand's. A nail turns wi
 finger. A part that reads badly is traced again at a larger size, never reshaped by eye;
 a folded finger is one smooth outline that runs on into the fold of the palm.
 
+
+## Round 4 (user) · the style test is approved; the animatic of the whole song, by stretches
+
+The user, on the test rendered with the hand: «That works for me; carry on with the animatic
+of the whole song, by stretches». And on the first stretch: «Stretch 1 works for me, carry on
+with the rest».
+
+**What the animatic is.** The film as a storyboard reel, in the film's own frame and on the
+song's clock: boards in pencil on paper, three flat tones and the few colours the story
+turns on (the green of her light, the orange of his headphones, her auburn hair, the
+magenta the aurora adds), with each shot's number, name, section, bar and time burnt in
+(`segments/board.js`). It is for rhythm and comprehension, so it is rough on purpose: the
+figures are jointed mannequins with bones of fixed length (an elbow only bends forwards, a
+knee only backwards), and hands are mitts: every real grip goes through the hand check
+sheet before its final shot. The four finished shots of the test sit inside it as they are
+(a second belongs to the segment that starts last among those that hold it).
+
+**Made in seven stretches**, one file each (`segments/b1…b7`), on a shared kit: the places
+and props that more than one stretch stages are drawn once (`segments/places.js`: the
+covered avenue down it and from the side, the store's front, roofs, wires, the bridge, the
+train, the level crossing, the baseball ground, the aurora, the beam, the walkman, the
+cat), so that they are the same drawing in every board.
+
+**Stretch 1, the drumless opening (0–41.9 s), nine boards.** There is no beat before bar
+25, so the boards are cut on what the track does, in seconds (`Song.INTRO`: the shimmers,
+the guitar's calls, the held tones, the bass, the swell, the fill). The brief had these
+rows in bars and a bar off (its «24 s» was not inside its «bars 15–18»): the rows are now
+in seconds, «The counter» gave «The door bell» its own board and «PLAY» gave «Headphones
+on» its own, and the drone ends where the first shimmer starts. Looked at on stills of
+every board and on strips pulled from the rendered stretch (the counter, the door, the
+headphones); fixed on the way: the street's fronts were lower than the people walking past
+them (a figure is checked against a doorway), the lit shops of the avenue read as blank
+panels (a warm fill and two shelf lines), the tape he picks was a row above his finger,
+and the arms going up to the headphones crossed over his chest (seen from the front the
+arms come towards the camera, so they are foreshortened). One thing is by eye: the gulls
+cry from 8.5 s, where the calls start, but each call's own second is not measured.
