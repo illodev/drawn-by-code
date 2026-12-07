@@ -67,13 +67,15 @@ const RikuArms = (() => {
     const BAG = { c: add(add(add(TORSO.c, mul(RB, -(0.11 + 0.0135))), mul(FB, -0.05)), mul(UP, -0.04)), ax: [RB, UP, FB], h: [0.0125, 0.15, 0.115] };
     const SIDE = { near: { shoulder: SH.near, side: 'right', out: RB, sgn: 1 }, far: { shoulder: SH.far, side: 'left', out: mul(RB, -1), sgn: -1 } };
     // where each elbow goes when the arm folds (Hand3's swivel): with the hand low in front of
-    // him, down and back, at his side; with the hand at the cups and higher, the near one forward
+    // him, down at his side and a little out; with the hand at the cups and higher, the near one forward
     // and out (as one's is holding a phone) and the far one forward and down, tucked in against his
     // side (it pins the bag); between, by the wrist's height
+    // (an elbow kept down at his side, a little back and out: the hanging arm's, the forearm swung)
+    const DOWN = (S) => unit(add(add(mul(UP, -0.95), mul(FB, -0.25)), mul(S.out, 0.12)));
     const lowHigh = (W, S, lo, hi) => { const h = ease((W[1] - S[1] + 0.06) / 0.16); return unit(mix3(lo, hi, h)); };
     const SWIVEL = {
-        near: (W) => lowHigh(W, SH.near, add(add(mul(FB, -0.7), mul(RB, 0.25)), mul(UP, -0.65)), add(add(mul(FB, 0.42), mul(RB, 0.7)), mul(UP, -0.55))),
-        far: (W) => lowHigh(W, SH.far, add(add(mul(FB, -0.6), mul(RB, -0.1)), mul(UP, -0.8)), add(add(mul(FB, 0.55), mul(RB, 0.12)), mul(UP, -0.8))),
+        near: (W) => lowHigh(W, SH.near, add(add(mul(FB, 0.2), mul(RB, 0.22)), mul(UP, -0.9)), add(add(mul(FB, 0.42), mul(RB, 0.7)), mul(UP, -0.55))),
+        far: (W) => lowHigh(W, SH.far, add(add(mul(FB, 0.2), mul(RB, -0.22)), mul(UP, -0.9)), add(add(mul(FB, 0.55), mul(RB, 0.12)), mul(UP, -0.8))),
     };
 
     // --- the poses (Hand3's: [knuckle, middle, last joint, spread] per finger, degrees) -----------
@@ -88,7 +90,7 @@ const RikuArms = (() => {
     // the thumb out along its outer rim.
     const COVER = { index: [6, 72, 40, 7], middle: [6, 76, 40, 0], ring: [8, 76, 40, -6], little: [12, 72, 36, -12], thumb: { out: 46, down: 22, nail: [0.1, 0.6, 0.8], bend: [14, 20] } };
     // reaching (on the way up and down): the fingers together and bent a little at each joint
-    const REACH = { index: [24, 34, 16, 3], middle: [28, 38, 18, 0], ring: [32, 40, 18, -3], little: [36, 40, 16, -7], thumb: { out: 26, down: 40, nail: [0.1, 0.7, 0.7], bend: [14, 18] } };
+    const REACH = { index: [34, 44, 22, 1], middle: [38, 48, 24, 0], ring: [42, 50, 24, -2], little: [46, 50, 22, -5], thumb: { out: 24, down: 42, nail: [0.1, 0.7, 0.7], bend: [16, 20] } };
     const POSES = { cup: CUP, cover: COVER, hang: HANG, reach: REACH };
     // the point of the hand that lies on the cup's back: the palm's skin under the middle of the
     // palm (Hand3's own axes, metres at size 1)
@@ -128,35 +130,42 @@ const RikuArms = (() => {
      */
     function rest(side, o = {}) {
         const S = SIDE[side], lift = o.lift ?? 0;
-        if (o.hang) return { wrist: add(add(S.shoulder, mul(UP, -0.455)), mul(FB, 0.035)), u: unit(add(mul(UP, -1), mul(FB, 0.08))), w: S.out, pose: HANG };
+        if (o.hang) return { wrist: add(add(S.shoulder, mul(UP, -0.455)), mul(FB, 0.035)), u: unit(add(mul(UP, -1), mul(FB, 0.08))), w: S.out, pose: HANG, elbow: DOWN(S) };
         if (side === 'near') {
             // the forearm forward a little: the hand goes to the walkman clipped at his belt
             const wrist = add(add(add(S.shoulder, mul(UP, -0.43 + lift)), mul(FB, 0.09)), mul(RB, -0.015));
-            return { wrist, u: unit(add(mul(UP, -1), mul(FB, 0.35))), w: unit(add(RB, mul(FB, 0.25))), pose: HANG };
+            return { wrist, u: unit(add(mul(UP, -1), mul(FB, 0.35))), w: unit(add(RB, mul(FB, 0.25))), pose: HANG, elbow: DOWN(S) };
         }
         const wrist = add(add(add(S.shoulder, mul(UP, -0.445 + lift)), mul(FB, 0.07)), mul(RB, 0.03));
-        return { wrist, u: unit(add(mul(UP, -1), mul(FB, 0.25))), w: unit(add(mul(RB, -1), mul(FB, 0.2))), pose: HANG };
+        return { wrist, u: unit(add(mul(UP, -1), mul(FB, 0.25))), w: unit(add(mul(RB, -1), mul(FB, 0.2))), pose: HANG, elbow: DOWN(S) };
     }
     /**
-     * On the way up from hanging to the cups: the forearm swung up from the elbow to 45°, in front
-     * of his chest, the fingers forward and up, the palm in (towards his middle).
+     * On the way up from hanging to the cups: the forearm swung up from an elbow kept down at his
+     * side, the fingers forward and up, loosely bent, the palm in (towards his middle).
      */
     function rise(side) {
         const S = SIDE[side], u = unit(add(mul(UP, 0.85), mul(FB, 0.5))), w = squareTo(add(S.out, mul(FB, 0.3)), u);
-        return { wrist: add(add(add(S.shoulder, mul(UP, -0.22)), mul(FB, 0.11)), mul(S.out, -0.02)), u, w, pose: REACH };
+        return { wrist: add(add(add(S.shoulder, mul(UP, -0.2)), mul(FB, 0.16)), mul(S.out, -0.02)), u, w, pose: REACH, elbow: DOWN(S) };
     }
     /**
-     * On the way down from the ear: the hand let go of the cup, the forearm level in front of his
-     * chest, the fingers forward and down, the back of the hand up and out.
+     * On the way down from the ear: the hand let go of the cup and drops by his side, the elbow
+     * down again, the fingers trailing down, the palm in (the near hand swings down out at his
+     * side, not across his belly: a forearm pointing forward lies across him in this view).
      */
     function fall(side) {
-        const S = SIDE[side], u = unit(add(mul(FB, 0.75), mul(UP, -0.65))), w = squareTo(add(S.out, mul(UP, 0.6)), u);
-        return { wrist: add(add(add(S.shoulder, mul(UP, -0.1)), mul(FB, 0.17)), mul(S.out, 0.0)), u, w, pose: REACH };
+        const S = SIDE[side], near = side === 'near';
+        const u = unit(add(add(mul(UP, -1), mul(FB, near ? 0.2 : 0.3)), mul(S.out, near ? 0.35 : 0))), w = squareTo(add(S.out, mul(UP, near ? -0.3 : 0)), u);
+        return { wrist: add(add(add(S.shoulder, mul(UP, -0.22)), mul(FB, near ? 0.03 : 0.06)), mul(S.out, near ? 0.1 : 0.02)), u, w, pose: Hand3.blend(REACH, HANG, 0.5), elbow: near ? unit(add(add(mul(UP, -0.9), mul(FB, -0.35)), mul(S.out, 0.1))) : DOWN(S) };
     }
-    /** Between two hands: the wrist eased along a bow of arc metres towards the camera. */
-    function mix(A, B, u, arc = 0) {
+    /**
+     * Between two hands (of one side): the wrist eased along a bow of arc metres towards the
+     * camera, the axes turned, the poses and the elbows' ways blended (lead > 1: the elbow gets
+     * there first, as it does when the arm drops).
+     */
+    function mix(A, B, u, arc = 0, side, lead = 1) {
         const e = ease(u), bow = arc * Math.sin(Math.PI * e);
-        return { wrist: add(mix3(A.wrist, B.wrist, e), mul(FB, bow)), u: nlerp(A.u, B.u, e), w: nlerp(A.w, B.w, e), pose: Hand3.blend(A.pose, B.pose, e), cup: e < 0.5 ? A.cup : B.cup };
+        const elb = (H) => H.elbow ?? (side ? SWIVEL[side](H.wrist) : null), eA = elb(A), eB = elb(B);
+        return { wrist: add(mix3(A.wrist, B.wrist, e), mul(FB, bow)), u: nlerp(A.u, B.u, e), w: nlerp(A.w, B.w, e), pose: Hand3.blend(A.pose, B.pose, e), cup: e < 0.5 ? A.cup : B.cup, ...(eA && eB ? { elbow: nlerp(eA, eB, ease(u * lead)) } : {}) };
     }
     /**
      * Shot #08's provisional choreography at t (its own seconds, 0–3.8): both hands to the cups
@@ -166,13 +175,14 @@ const RikuArms = (() => {
     function track(t, o = {}) {
         const k = o.k ?? 0, st = o.st ?? {};
         const at = (side) => {
-            if (t < 0.4) return mix(rest(side, { hang: true }), rise(side), t / 0.4, 0.02);
-            if (t < 0.8) return mix(rise(side), cupHand(side, 0, st), (t - 0.4) / 0.4, 0.02);
+            if (t < 0.4) return mix(rest(side, { hang: true }), rise(side), t / 0.4, 0.06, side);
+            if (t < 0.8) return mix(rise(side), cupHand(side, 0, st), (t - 0.4) / 0.4, 0.02, side);
             if (t < 2.3) return cupHand(side, k, st);
-            // (the near hand quicker: it goes out of the frame)
-            const d = side === 'near' ? 0.32 : 0.4;
-            if (t < 2.3 + d) return mix(cupHand(side, 1, st), fall(side), (t - 2.3) / d, 0.02);
-            return mix(fall(side), rest(side, { lift: side === 'far' ? 0.02 : 0 }), (t - 2.3 - d) / (side === 'near' ? 0.4 : 0.4), 0.01);
+            // (the near hand straight down and out of the frame, the fingers trailing; the far one
+            // by his side to the bag)
+            if (side === 'near') return t < 2.55 ? mix(cupHand(side, 1, st), fall(side), (t - 2.3) / 0.25, 0, side, 1.6) : mix(fall(side), rest(side), (t - 2.55) / 0.3, 0, side);
+            if (t < 2.7) return mix(cupHand(side, 1, st), fall(side), (t - 2.3) / 0.4, 0.02, side, 1.6);
+            return mix(fall(side), rest(side, { lift: 0.02 }), (t - 2.7) / 0.4, 0.01, side);
         };
         return { near: at('near'), far: at('far') };
     }
@@ -204,7 +214,7 @@ const RikuArms = (() => {
             const H = arms[side];
             if (!H) continue;
             const S = SIDE[side];
-            const arm = Hand3.place({ shoulder: S.shoulder, wrist: H.wrist, u: H.u, w: H.w, pose: H.pose, side: S.side, upper: ARM.upper, fore: ARM.fore, size: ARM.size, swivel: SWIVEL[side](H.wrist) });
+            const arm = Hand3.place({ shoulder: S.shoulder, wrist: H.wrist, u: H.u, w: H.w, pose: H.pose, side: S.side, upper: ARM.upper, fore: ARM.fore, size: ARM.size, swivel: H.elbow ?? SWIVEL[side](H.wrist) });
             const E = arm.elbow, ua = unit(sub(E, S.shoulder));
             // how far the arm is raised from hanging (0 down, 1 level)
             const raise = clamp((dot(ua, UP) + 1) / 1);
