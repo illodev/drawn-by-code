@@ -1215,6 +1215,24 @@ Riku from behind, filling the frame at 34.5 s, has:
 - arms as flat polygons;
 - a neck as one pale shape.
 
-**Under way.** Riku from behind (`cast/rikuback.js`, shots #05 and #07) and the headphones
-close-up (#08) are being brought up to the hip view's level. The lesson is in
+**First attempt, rejected.** Another agent's detail pass on Riku from behind added
+ribbing, hems, seams, cast shadows and folds. I reported it as «much better». The user:
+
+> «"Riku's back has already improved quite a bit": not even close does it have the same
+> level of detail, nor is the character at the same level.» «Not even the walkman is the
+> same.» «Can't you tell the agent who made the scene well to do the others?»
+
+In full-size crops beside the hip view, the pass still had:
+- a flat back with many identical fold spikes that read as noise;
+- soft, wobbly shade edges instead of crisp cel edges;
+- boxy sleeves, cone arms and a trapezoid neck;
+- Mob's stand-in walkman.
+
+Adding parts to a figure built another way does not reach a level that comes from how the
+figure is built. Calling a pass «much better» because it beats the last one is the error
+the hands skill already names.
+
+**Under way.** The agent that built the hip view now draws Riku from behind (#05, #07) and
+the headphones close-up (#08) with its own machinery. The walkman is `Walkman.draw` at
+every size. The lesson is in
 `style-cel-anime`, under «Detail»: one bar for the whole film, the best-finished view.
