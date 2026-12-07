@@ -831,8 +831,11 @@ const Mob = (() => {
             Cel.piece(g, { shape: between(c0, c1), fill: lit(steel, 0.4), line: fine(), seed: 'pb', shade: [[between(cm, c1), lit(steelDk, 0)]] });
         }
         // The walkman on his belt, behind his right hip: a box hanging from its clip against the
-        // hip, its face out (the cassette's window, the reels), its keys on top, and the lead
-        // from its top, slack, round his side to the front.
+        // hip, its face out, and the lead from its top, slack, round his side to the front. The
+        // same object as the close-up's (cast/walkman.js, the same metres, u towards his front):
+        // four keys on its top from back to front, stop, rew, ff and the orange PLAY at the
+        // front; the jack at the back end; the cassette standing on end behind a tall window,
+        // its label down the front side; a badge and a lamp under the window.
         function walkman() {
             const hr = [[B.waistY + 0.04, B.waist[0] + 0.02, B.waist[1] + 0.02], [B.hipY, B.hip[0] + 0.012, B.hip[1] + 0.014], [B.crotchY, B.hip[0], B.hip[1]]];
             const onB = (y, th, out = 0) => { const [a, b] = rowAt(hr, y), c = ctr(y), cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), r0 = (a + out) * Math.cos(th), f0 = (b + out) * Math.sin(th); return [c.r + r0 * cy - f0 * sy, c.y, c.f + r0 * sy + f0 * cy]; };
@@ -843,27 +846,35 @@ const Mob = (() => {
             for (const u of [-1, 1]) for (const v of [0, 1]) for (const w of [0, 1]) box.push(F.S(at(u, v, w)));
             const wc = C.walkman, face = [S2(-1, 0), S2(1, 0), S2(1, 1), S2(-1, 1)];
             const quad = (u0, v0, u1, v1, w = 1) => [S2(u0, v0, w), S2(u1, v0, w), S2(u1, v1, w), S2(u0, v1, w)], disc = (u0, v0, r) => Cel.ellipse(0, 0, 1, 1, 0, 10).map(([cx, cy]) => S2(u0 + (cx * r) / 0.044, v0 + (cy * r) / 0.112));
-            // its keys, standing on its top, and the plug
-            for (const [j, u0] of [-0.72, -0.34, 0.04].entries()) Cel.piece(g, { shape: quad(u0, -0.05, u0 + 0.3, 0.02, 0.62), fill: lit(j ? C.trim : C.key, 0.3), line: fine(), seed: 'wk' + j });
-            Cel.piece(g, { shape: quad(0.6, -0.085, 0.84, 0.02, 0.5), fill: lit(C.window, 0), line: fine(), seed: 'wj' });
+            // its keys, standing on its top (PLAY the taller, at the front), and the plug at the back
+            for (const [j, [u0, u1]] of [[-0.58, -0.28], [-0.25, 0.045], [0.08, 0.375], [0.41, 0.78]].entries()) Cel.piece(g, { shape: quad(u0, j === 3 ? -0.065 : -0.05, u1, 0.02, 0.62), fill: lit(j === 3 ? C.key : C.trim, 0.3), line: fine(), seed: 'wk' + j });
+            Cel.piece(g, { shape: quad(-0.82, -0.085, -0.6, 0.02, 0.5), fill: lit(C.window, 0), line: fine(), seed: 'wj' });
             Cel.piece(g, { shape: P.hull(box).map((q) => [q[0], q[1], 1]), fill: lit(wc, -0.6), line: pen(), seed: 'wb' });
             Cel.piece(g, {
                 shape: face.map((q) => [q[0], q[1], 1]), fill: lit(wc, 0.4), line: fine(), seed: 'wf',
                 shade: [[[S2(1.2, 1.2), S2(-1.2, 1.2), S2(-1.2, 0.86), S2(0.3, 0.8), S2(0.62, 0.3), S2(0.7, -0.2), S2(1.2, -0.2)], lit(wc, -0.4)]],
                 inside: (gg) => {
                     Cel.fill(gg, quad(-1.1, -0.1, 1.1, 0.12), lit(C.trim, 0.5));                         // a brighter band along its top
-                    // the cassette's window: a low slot, lower than a wound reel, so the tape in it is one
-                    // brown mass with a round edge at one end and a thread of tape to the other (two
-                    // whole discs in a window are two eyes, and the walkman a face)
-                    Cel.piece(gg, { shape: quad(-0.66, 0.3, 0.66, 0.5), fill: lit(C.window, 0), line: fine(), seed: 'ww' });
-                    Cel.within(gg, quad(-0.66, 0.3, 0.66, 0.5), (g3) => { Cel.fill(g3, disc(-0.52, 0.4, 0.021), lit(C.tape, 0)); Cel.fill(g3, quad(-0.2, 0.455, 0.66, 0.5), lit(C.tape, 0)); });
-                    for (const v0 of [0.68, 0.76, 0.84]) Cel.line(gg, [S2(-0.6, v0), S2(0.15, v0)], { w: LW * 0.5, color: INKC, taper: [0, 0], tip: 1, seed: 'wg' + v0 });      // the speaker's grille
-                    Cel.fill(gg, disc(0.47, 0.76, 0.0055), lit(C.key, 0.3));
+                    // the cassette's window, tall, the cassette on end behind it as the close-up
+                    // shows it: mostly its pale label, and the label's opening down the middle with
+                    // the two reels one above the other, the wound one fuller (two whole discs side
+                    // by side in a window are two eyes, and the walkman a face)
+                    Cel.piece(gg, { shape: quad(-0.66, 0.17, 0.68, 0.795), fill: lit(C.window, 0), line: fine(), seed: 'ww' });
+                    Cel.within(gg, quad(-0.66, 0.17, 0.68, 0.795), (g3) => {
+                        Cel.fill(g3, quad(-0.56, 0.22, 0.58, 0.745), lit(C.trim, 0.05));
+                        Cel.fill(g3, quad(-0.36, 0.29, 0.12, 0.69), lit(C.window, 0));
+                        Cel.fill(g3, disc(-0.12, 0.4, 0.0085), lit(C.tape, 0));
+                        Cel.fill(g3, disc(-0.12, 0.6, 0.0062), lit(C.tape, 0));
+                        for (const v0 of [0.4, 0.6]) Cel.fill(g3, disc(-0.12, v0, 0.003), lit(C.trim, 0.4));
+                    });
+                    for (const v0 of [0.86, 0.9]) Cel.line(gg, [S2(-0.62, v0), S2(-0.3, v0)], { w: LW * 0.5, color: INKC, taper: [0, 0], tip: 1, seed: 'wg' + v0 });      // the grooves under the window
+                    Cel.fill(gg, disc(0.05, 0.88, 0.0042), lit(C.key, 0.3));                              // the badge
+                    Cel.fill(gg, disc(0.42, 0.88, 0.002), lit(C.key, 0.6));                               // the lamp
                     Cel.line(gg, [S2(-1, 0.125), S2(1, 0.125)], { w: LW * 0.5, color: INKC, taper: [0, 0], tip: 1, seed: 'wl' });
                 },
             });
             // the lead: up from the plug and round his side to the front, where it joins the two from the cups
-            const J = at(0.72, -0.085, 0.5), ctl = [J, add(J, add([0, 0.034, 0], mul(nr, 0.012))), onB(B.waistY + 0.085, thW + 0.22, 0.034), onB(B.waistY + 0.1, thW + 0.55, 0.03), onB(B.waistY + 0.125, thW + 0.9, 0.022), onB(B.waistY + 0.17, thW + 1.25, 0.014), onB(B.waistY + 0.22, thW + 1.6, 0.01)];
+            const J = at(-0.71, -0.085, 0.5), ctl = [J, add(J, add([0, 0.034, 0], mul(nr, 0.012))), onB(B.waistY + 0.075, thW + 0.04, 0.034), onB(B.waistY + 0.085, thW + 0.22, 0.034), onB(B.waistY + 0.1, thW + 0.55, 0.03), onB(B.waistY + 0.125, thW + 0.9, 0.022), onB(B.waistY + 0.17, thW + 1.25, 0.014), onB(B.waistY + 0.22, thW + 1.6, 0.01)];
             const cr = (p0, p1, p2, p3, u) => p1.map((_, k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * u * u * u));
             const cord = [];
             scan: for (let j = 0; j < ctl.length - 1; j++) for (let k = 0; k < 6; k++) {
