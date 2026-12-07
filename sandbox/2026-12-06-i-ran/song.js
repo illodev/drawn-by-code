@@ -58,7 +58,7 @@ const Song = (() => {
     // Sections as bars [from, to). The stops are one bar where the band drops out and the voice
     // sings the chorus's last line alone; the band comes back on the next downbeat.
     const SECTIONS = [
-        ['drone', -1, 4], ['intro A', 4, 25], ['intro B', 25, 57],
+        ['drone', -1, 3], ['intro A', 3, 25], ['intro B', 25, 57],
         ['verse 1', 57, 73], ['chorus 1', 73, 80], ['stop 1', 80, 81], ['link', 81, 89],
         ['verse 2', 89, 105], ['chorus 2', 105, 112], ['stop 2', 112, 113], ['solo', 113, 133],
         ['verse 3', 133, 149], ['chorus 3', 149, 164], ['stop 3', 164, 165], ['outro', 165, 181], ['fade', 181, 185],

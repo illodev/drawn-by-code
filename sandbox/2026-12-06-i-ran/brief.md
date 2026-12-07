@@ -64,8 +64,8 @@
 
 | Time | Bars | Section | What the music does |
 |---|---|---|---|
-| 0.00–6.2 | −1–3 | drone | a sub-bass swell out of silence |
-| 6.2–41.9 | 4–24 | intro A | no drums: twice, a shimmer of cymbal (6.5, 24 s) opens onto high echoing guitar calls (8.5, 27 s) that settle into a held tone (12.5, 29.5 s); a swell (36.5), a fill (41.45) |
+| 0.00–6.2 | −1–2 | drone | a sub-bass swell out of silence |
+| 6.2–41.9 | 3–24 | intro A | no drums: twice, a shimmer of cymbal (6.5, 24 s) opens onto high echoing guitar calls (8.5, 27 s) that settle into a held tone (12.5, 29.5 s); a swell (36.5), a fill (41.45) |
 | 41.9–93.9 | 25–56 | intro B | the beat: drums and bass (25), guitar chords answering every other bar (37), the riff (49) |
 | 93.9–120.2 | 57–72 | verse 1 | the avenue, the girl, her hair and eyes, hypnotised |
 | 120.2–131.8 | 73–79 | chorus 1 | he ran |
@@ -87,14 +87,16 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 
 | Bars | Shot | What happens |
 |---|---|---|
-| **Intro A** | | **Dusk, without his music** |
-| −1–4 | The falling star | Out of black a pastel dusk sky opens; one small green light comes down across it, slowly, against the drift of the clouds. |
-| 4–8 (6.5 s, 8.5 s) | Gulls | On the shimmer, gulls wheel over the river mouth; on the guitar's calls each one cries and banks across the frame. |
-| 8–12 | The town | From the embankment: roofs, water tanks, a forest of power lines; a train crosses the bridge with its windows lit and the gulls scatter. |
-| 12–15 | The avenue lights up | The covered avenue: the shop signs come on one by one, each on its own drawing. |
-| 15–18 (24 s, 27 s) | The video shop | Shelves of tapes; Riku's finger runs along the spines and stops; the shimmer is the green light passing behind the shop window, which only the shop's cat sees. |
-| 18–22 | The counter | The clerk stamps the card; three tapes go into a paper bag; the door bell. |
-| 22–25 (36.5 s, 41.45 s) | PLAY | On the pavement he hangs the headphones round his neck, lifts them over his ears; close on the walkman: the thumb pushes PLAY on the drum fill and the reels turn. |
+| **Intro A** | | **Dusk, without his music** (no beat yet: these are cut in seconds, on what the track does) |
+| 0–6.5 s | The falling star | Out of black a pastel dusk sky opens; one small green light comes down across it, slowly, against the drift of the clouds. |
+| 6.5–12.5 s (the shimmer; calls from 8.5 s) | Gulls | On the shimmer, gulls wheel over the river mouth; on the guitar's calls each one cries and banks across the frame. |
+| 12.5–18.5 s (the held tone) | The town | From the embankment: roofs, water tanks, a forest of power lines; a train crosses the bridge with its windows lit and the gulls scatter. |
+| 18.5–24 s (the bass) | The avenue lights up | The covered avenue: the shop signs come on one by one, each on its own drawing; last, the roof's lamps. |
+| 24–29.5 s (the shimmer; calls from 27 s) | The video shop | Shelves of tapes; Riku's finger runs along the spines and stops; the shimmer is the green light passing behind the shop window, which only the shop's cat sees. |
+| 29.5–34.5 s | The counter | The clerk stamps the card; three tapes go into a paper bag. |
+| 34.5–36.5 s | The door bell | He comes out onto the avenue with the bag, under the bell over the door. |
+| 36.5–40.3 s (the swell) | Headphones on | On the pavement he lifts the headphones from his neck over his ears, and his hand goes to the walkman. |
+| 40.3 s–bar 25 (the fill, 41.45 s) | PLAY | Close on the walkman at his belt: the thumb pushes PLAY on the drum fill and the reels turn. |
 | **Intro B** | | **His walk, on the beat** |
 | 25–29 | Title | The beat lands and the title stamps in over the avenue as he sets off towards us: `I RAN`, then `(SO FAR AWAY)`, the katakana under it. |
 | 29–37 | The walk | The opening proper: he walks in profile while the avenue slides behind him, one step a beat; cut on bar lines to his trainers, the turning reels, his face nodding, and the avenue's people each in their own small loop (a grocer lowering a shutter, a child with an ice lolly, a cat on a wall, gulls on the wires). The credits appear and leave beside him. |
