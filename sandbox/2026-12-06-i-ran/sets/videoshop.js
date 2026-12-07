@@ -1310,9 +1310,13 @@ const VideoShop = (() => {
     const CT = ROOM.counter;
     const MAT = { x: -1.69, z: 0.06, w: 0.5, d: 0.39 };
     const CARD = { x: -1.665, z: -0.07, w: 0.105, d: 0.148, rot: 168 }, GRID = { cols: 3, rows: 4, u0: 0.08, u1: 0.92, v0: 0.345, v1: 0.945, done: 4 };
-    const PAD = { x: -1.825, z: 0.215, w: 0.112, d: 0.076, h: 0.013, rot: 7 };
+    // (the clerk is right-handed: the stamp pad is on his right, our left; the tent card on his left)
+    const PAD = { x: -1.83, z: -0.27, w: 0.112, d: 0.076, h: 0.013, rot: -6 };
     const TRAY = { x: -1.553, z: -0.27, w: 0.165, d: 0.115, rot: 5 };
-    const SIGN = { x: -1.865, z: -0.345, w: 0.17, h: 0.075 }, FLY = { x: -1.715, z: -0.4, w: 0.148, d: 0.21, rot: -7 };
+    const SIGN = { x: -1.905, z: 0.3, w: 0.17, h: 0.075 }, FLY = { x: -1.715, z: -0.44, w: 0.148, d: 0.21, rot: -7 };
+    // the shop's paper bag, laid out ready at the far side of the mat, its mouth to the customer:
+    // len along x (from its bottom fold to its mouth), wide along z
+    const BAG = { x: -1.79, z: 0.13, len: 0.205, wide: 0.25, rot: 2 };
     const CASE = { w: 0.205, d: 0.125, h: 0.03 }, RENTED = ['ツキ ウサギ', 'ウチュウ ネコ', 'オーロラ'];
     const REST = { tapes: { x: -1.565, z: 0.155, rot: 4 }, stamp: { x: PAD.x + 0.004, z: PAD.z - 0.012, y: CT.top + PAD.h } };
     // a flat thing on the counter, w across (along z when it lies square) by d deep, turned by
@@ -1478,7 +1482,7 @@ const VideoShop = (() => {
 
         // a ball pen left on the mat
         {
-            const a = K(-1.775, 0.035), b = K(-1.725, 0.15);
+            const a = K(-1.868, -0.17), b = K(-1.83, -0.055);
             P.shadow(g, [[a[0] + 2, a[1] + 4], [b[0] + 2, b[1] + 4], [b[0] + 3, b[1] + 8], [a[0] + 3, a[1] + 8]], T.shade, 0.34, 2.5);
             P.stroke(g, [a, b], 9.5, T.navy, { seed: 91, t0: 0.62, t1: 1 });
             P.stroke(g, [[lerp(a[0], b[0], 0.1), lerp(a[1], b[1], 0.1) - 1.6], [lerp(a[0], b[0], 0.86), lerp(a[1], b[1], 0.86) - 1.6]], 1.6, T.sky, { seed: 92, alpha: 0.85 });
@@ -1533,8 +1537,8 @@ const VideoShop = (() => {
     }
 
     // The customer's card on the mat, facing the clerk who stamps it. stamped: the day's mark is in its box.
-    function card(g, c, stamped) {
-        const B = plate(c, CARD.x, CARD.z, CARD.w, CARD.d, CARD.rot, 0.004, CT.top + 0.003), q = B.q;
+    function card(g, c, stamped, at = CARD) {
+        const B = plate(c, at.x, at.z, CARD.w, CARD.d, at.rot ?? CARD.rot, 0.004, CT.top + 0.003), q = B.q;
         thrown(g, B.pts, 0.004, 0.36);
         P.area(g, B.pts, T.paper, { seed: 'vc/card', flat: true, wob: 0.15 });
         flat(g, [q(0, 0), q(1, 0), q(1, 0.17), q(0, 0.17)], T.violet);
@@ -1552,21 +1556,63 @@ const VideoShop = (() => {
         return { quad: B.pts, box: (() => { const [u, v] = boxAt(GRID.done), p = q(u, v); return p; })() };
     }
 
-    // The date stamp: a turned wooden handle on a brass band and its rubber. at: { x, z, y } (the foot of its rubber).
-    function stamp(g, c, at) {
-        const pt = c.pt, { x, z, y } = at, R = (r, up, n = 14) => ring(c, x, z, r, y + up, n);
-        const lo = R(0.0105, 0), band0 = R(0.0105, 0.012), band1 = R(0.0105, 0.02), neck = R(0.0062, 0.03), sw = R(0.0125, 0.058), topR = R(0.0098, 0.074), cap = R(0.004, 0.079);
-        const side = (a, b, col) => { const xs = (r) => r.reduce((m, p) => (p[0] < m[0] ? p : m)), xr = (r) => r.reduce((m, p) => (p[0] > m[0] ? p : m)); flat(g, [xs(a), xr(a), xr(b), xs(b)], col); };
+    /** Where the day's mark goes on the card lying at `at` (the next free box), in the room's metres. */
+    function cardBox(at = CARD) {
+        const a = ((at.rot ?? CARD.rot) * Math.PI) / 180, du = (GRID.u1 - GRID.u0) / GRID.cols, dv = (GRID.v1 - GRID.v0) / GRID.rows, n = GRID.done;
+        const u = GRID.u0 + ((n % GRID.cols) + 0.5) * du + 0.008, v = GRID.v0 + (Math.floor(n / GRID.cols) + 0.5) * dv, p = (u - 0.5) * CARD.w, q = (v - 0.5) * CARD.d;
+        return [at.x + p * Math.sin(a) + q * Math.cos(a), CT.top + 0.003, at.z + p * Math.cos(a) - q * Math.sin(a)];
+    }
+
+    // The date stamp: a round one, the kind a shop dates its cards with. Its rubber face, a
+    // brass body (the date's wheels are inside it) with a dark collar, and a turned wooden handle
+    // long enough for a fist: a neck, a bulb, a rounded top. at: { x, z, y } (the foot of its
+    // rubber). Upright: the hand that holds it keeps it so.
+    //   o.fist: the colour of the inside of a fist round its handle. Where the thumb and the
+    //   index leave a gap at the fist's top we see into it: its shadow, and the handle's top in it
+    //   o.shadow { fall, floor, color, alpha }: its shadow on the level `floor`, the light going `fall`
+    const STAMP = { h: 0.108 };
+    function stamp(g, c, at, o = {}) {
+        const pt = c.pt, { x, z, y } = at, R = (r, up, n = 16) => ring(c, x, z, r, y + up, n);
+        if (o.shadow) {
+            // every section's round carried down the light to the floor, as one shape
+            // (every piece wound the same way, so the union fills once where they overlap)
+            const S = o.shadow, F = S.fall, path = new Path2D(), put = (q) => { let a = 0; q.forEach((p, i) => { const n = q[(i + 1) % q.length]; a += p[0] * n[1] - n[0] * p[1]; }); (a < 0 ? [...q].reverse() : q).forEach(([px, py], i) => (i ? path.lineTo(px, py) : path.moveTo(px, py))); path.closePath(); };
+            for (const [r, h] of [[0.0118, 0], [0.0118, 0.026], [0.0092, 0.032], [0.0068, 0.04], [0.0098, 0.06], [0.0128, 0.08], [0.0115, 0.092], [0.01, 0.1], [0.006, 0.106]]) {
+                const k = (y + h - S.floor) / -F[1];
+                put(ring(c, x + F[0] * k, z + F[2] * k, r, S.floor, 18));
+            }
+            for (let h = 0; h <= 0.1; h += 0.01) {
+                const k0 = (y + h - S.floor) / -F[1], k1 = (y + h + 0.01 - S.floor) / -F[1], r = 0.0068;
+                const a = pt([x + F[0] * k0, S.floor, z + F[2] * k0]), b = pt([x + F[0] * k1, S.floor, z + F[2] * k1]), e = ring(c, x, z, r, S.floor, 8), rr = Math.hypot(e[0][0] - e[4][0], e[0][1] - e[4][1]) / 2;
+                const dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy) || 1, nx = (-dy / dl) * rr, ny = (dx / dl) * rr;
+                put([[a[0] + nx, a[1] + ny], [a[0] - nx, a[1] - ny], [b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]]);
+            }
+            g.save(); g.globalAlpha = S.alpha; g.fillStyle = S.color; g.fill(path, 'nonzero'); g.restore();
+        }
+        const foot = R(0.0112, 0), rub = R(0.0112, 0.004), b0 = R(0.0118, 0.0045), bm = R(0.0118, 0.016), b1 = R(0.0118, 0.026);
+        const c0 = R(0.0092, 0.026), c1 = R(0.0092, 0.032), w0 = R(0.0092, 0.0325), neck = R(0.0068, 0.04), sw = R(0.0128, 0.08), topR = R(0.01, 0.1), cap = R(0.004, 0.108);
+        const xs = (r) => r.reduce((m, p) => (p[0] < m[0] ? p : m)), xr = (r) => r.reduce((m, p) => (p[0] > m[0] ? p : m));
+        // a section of it: its bottom's round (the near half of it is the section's lower edge), its sides
+        const side = (a, b, colr) => { flat(g, a, colr); flat(g, [xs(a), xr(a), xr(b), xs(b)], colr); };
+        // the near half of a round, as a line round the body
+        const near = (r) => { const my = r.reduce((m, p) => m + p[1], 0) / r.length; return r.filter((p) => p[1] >= my - 0.5).sort((a, b) => a[0] - b[0]); };
         const wood = mix(T.mustard, T.brown, 0.35), woodLight = mix(T.yellow, T.mustard, 0.5), woodShade = mix(T.brown, T.plum, 0.3);
-        side(lo, band0, tone(T.red, -0.1)); flat(g, lo, tone(T.red, -0.1));
-        side(band0, band1, T.mustard); flat(g, band1, T.yellow);
-        side(band1, neck, wood); side(neck, sw, wood); side(sw, topR, wood);
-        flat(g, sw, wood); flat(g, topR, woodLight); flat(g, cap, wood);
-        const l = (r) => r.reduce((m, p) => (p[0] > m[0] ? p : m)), hl = (r) => r.reduce((m, p) => (p[0] < m[0] ? p : m));
-        P.stroke(g, [l(band1), l(neck), l(sw), l(topR)], 3.2, woodShade, { seed: 211, alpha: 0.75, t0: 0.6, t1: 0.6 });
-        P.stroke(g, [hl(neck), hl(sw)].map(([px, py]) => [px + 3.5, py]), 1.6, T.paper, { seed: 212, alpha: 0.6 });
-        P.rule(g, hl(band0), l(band0), T.brown, 1.1, { seed: 213, alpha: 0.6, over: 0 });
-        return pt([x, y + 0.05, z]);
+        const brass = mix(T.yellow, T.mustard, 0.35), brassShade = mix(T.mustard, T.brown, 0.3), dark = mix(T.navy, T.plum, 0.25);
+        // the rubber, inked red; the brass body in two bands, its top a ledge round the collar
+        side(foot, rub, tone(T.red, -0.15));
+        side(b0, b1, brass); flat(g, b1, mix(brass, T.paper, 0.35));
+        P.stroke(g, near(bm), 1.3, brassShade, { seed: 216, alpha: 0.85 });
+        P.stroke(g, [xr(b0), xr(b1)], 3.4, brassShade, { seed: 214, alpha: 0.8 });
+        P.stroke(g, [xs(b0), xs(b1)].map(([px, py]) => [px + 3, py]), 1.6, T.paper, { seed: 215, alpha: 0.7 });
+        // the dark collar
+        side(c0, c1, dark); flat(g, c1, mix(dark, T.paper, 0.2));
+        // the handle: a neck, a bulb, a rounded top
+        side(w0, neck, wood); flat(g, [xs(neck), xr(neck), xr(sw), xs(sw)], wood);
+        flat(g, sw, wood); flat(g, [xs(sw), xr(sw), xr(topR), xs(topR)], wood); flat(g, topR, woodLight); flat(g, cap, wood);
+        P.stroke(g, [xr(w0), xr(neck), xr(sw), xr(topR)], 3.2, woodShade, { seed: 211, alpha: 0.75, t0: 0.6, t1: 0.6 });
+        P.stroke(g, [xs(neck), xs(sw)].map(([px, py]) => [px + 3.5, py]), 1.6, T.paper, { seed: 212, alpha: 0.6 });
+        if (o.fist) { flat(g, R(0.019, 0.104, 20), o.fist); flat(g, topR, wood); flat(g, cap, woodLight); }
+        return pt([x, y + 0.06, z]);
     }
 
     // The three rented tapes in the shop's cases, in a pile, spines to the customer, «オーロラ»
@@ -1608,6 +1654,71 @@ const VideoShop = (() => {
         return boxes;
     }
 
+    // The shop's paper bag lying on the counter, its mouth to the customer (BAG): two sheets of
+    // pale paper folded at its bottom, a half-moon cut for the thumb in the front one's mouth,
+    // the shop's mark printed on it. In shares of the bag, u runs from the bottom fold (0) to the
+    // mouth (1, towards +x) and v across it (0 at its −z side). at: { x, z, rot }.
+    //   o.part   'under': its shadow, the back sheet and the dark inside where the mouth is open;
+    //            'over': the front sheet, draped over what is in it (draw what goes in between)
+    //   o.lift   { v, h }: the front sheet's mouth held up at v, h metres
+    //   o.inside { u0, u1, v0, v1, h }: what is in it, in the bag's shares, and how thick
+    const bagUV = (at, x, z) => { const a = ((at.rot ?? 0) * Math.PI) / 180, dx = x - at.x, dz = z - at.z, p = dx * Math.cos(a) + dz * Math.sin(a), q = -dx * Math.sin(a) + dz * Math.cos(a); return [p / BAG.len + 0.5, q / BAG.wide + 0.5]; };
+    function bag(g, c, at, o = {}) {
+        const a = ((at.rot ?? 0) * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), L = BAG.len, Wd = BAG.wide, TH = 0.0012;
+        const W3 = (u, v, h) => { const p = (u - 0.5) * L, q = (v - 0.5) * Wd; return [at.x + p * ca - q * sa, CT.top + h, at.z + p * sa + q * ca]; };
+        const ins = o.inside && o.inside.h > 0 ? o.inside : null, lift = o.lift && o.lift.h > 0 ? o.lift : null;
+        // the front sheet's height: draped over what is in it (falling away over 3 cm round it),
+        // and its mouth held up in a wide soft hump that runs back 8 cm
+        const H = (u, v) => {
+            let h = TH * 2;
+            if (ins) { const du = Math.max(0, ins.u0 - u, u - ins.u1) * L, dv = Math.max(0, ins.v0 - v, v - ins.v1) * Wd; h = Math.max(h, TH + ins.h * clamp(1 - Math.hypot(du, dv) / 0.03) ** 0.7); }
+            if (lift) h += lift.h * smooth(1 - 0.08 / L, 1, u) * Math.exp(-((((v - lift.v) * Wd) / 0.075) ** 2));
+            return h;
+        };
+        // the thumb's half-moon in the front sheet's mouth
+        const NOTCH = 0.026, uEnd = (v) => { const d = Math.abs(v - 0.5) * Wd; return 1 - (d < NOTCH ? Math.sqrt(NOTCH * NOTCH - d * d) : 0) / L; };
+        const NU = 12, NV = 16, grid = [];
+        for (let j = 0; j <= NV; j++) { const v = j / NV, row = []; for (let i = 0; i <= NU; i++) { const u = (i / NU) * uEnd(v); row.push({ u, v, p: W3(u, v, H(u, v)) }); } grid.push(row); }
+        const S = (u, v) => c.pt(W3(u, v, H(u, v)));
+        const paper = mix(T.paper, T.peach, 0.22), paperShade = mix(tone(paper, -0.06), T.shade, 0.3);
+        if (o.part === 'under') {
+            const foot = [W3(0, 0, 0), W3(1, 0, 0), W3(1, 1, 0), W3(0, 1, 0)].map(c.pt);
+            thrown(g, foot, ins ? ins.h * 0.6 + 0.004 : 0.004, 0.34);
+            P.area(g, foot, mix(tone(paper, -0.04), T.shade, 0.12), { seed: 'vc/bagb', flat: true, wob: 0.12 });
+            // inside, where the mouth is held open: the dark between the sheets
+            if (lift) { const k = clamp(lift.h / 0.04), m = (u, v) => c.pt(W3(u, v, TH)); flat(g, [m(0.55, lift.v - 0.34), m(1, lift.v - 0.42), m(1, lift.v + 0.42), m(0.55, lift.v + 0.34)], mix(T.recess, paper, 0.25), 0.85 * k); }
+            return;
+        }
+        // the front sheet
+        const rim = [];
+        for (let i = 0; i <= NU; i++) rim.push(grid[0][i].p);
+        for (let j = 1; j <= NV; j++) rim.push(grid[j][NU].p);
+        for (let i = NU - 1; i >= 0; i--) rim.push(grid[NV][i].p);
+        for (let j = NV - 1; j > 0; j--) rim.push(grid[j][0].p);
+        const out = rim.map(c.pt);
+        P.area(g, out, paper, { seed: 'vc/bagf', flat: true, wob: 0.12 });
+        // shade where the sheet turns away from the tubes (overhead, a little behind the clerk)
+        const Lt = [-0.32, 0.94, 0.1], ll = Math.hypot(...Lt);
+        g.save(); P.path(g, out); g.clip();
+        for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) {
+            const A = grid[j][i].p, B = grid[j][i + 1].p, C2 = grid[j + 1][i].p, du = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], dv = [C2[0] - A[0], C2[1] - A[1], C2[2] - A[2]];
+            const n = [dv[1] * du[2] - dv[2] * du[1], dv[2] * du[0] - dv[0] * du[2], dv[0] * du[1] - dv[1] * du[0]], nl = Math.hypot(...n) || 1, sg = n[1] < 0 ? -1 : 1;
+            if ((sg * (n[0] * Lt[0] + n[1] * Lt[1] + n[2] * Lt[2])) / nl / ll < 0.8) flat(g, [grid[j][i].p, grid[j][i + 1].p, grid[j + 1][i + 1].p, grid[j + 1][i].p].map(c.pt), paperShade);
+        }
+        // the print, read by the customer: the shop's mark (a tape in a pink ring) and its name
+        const pr = (x, y) => S(0.16 + y * 0.64, 0.18 + x * 0.64);       // x across, y down the print (towards the mouth)
+        const ring = Array.from({ length: 21 }, (_, i) => { const t = (i / 20) * Math.PI * 2; return pr(0.5 + 0.13 * Math.cos(t), 0.36 + 0.21 * Math.sin(t)); });
+        flat(g, ring, T.pink);
+        flat(g, [pr(0.42, 0.27), pr(0.58, 0.27), pr(0.58, 0.45), pr(0.42, 0.45)], paper);
+        for (const x of [0.465, 0.535]) blob(g, (u, v) => pr(u, v), x, 0.33, 0.022, 0.022, T.pink, 1, 8);
+        textQ(g, 'レンタル', (u, v) => pr(u, v), 0.22, 0.62, 0.14, 0.13, { col: T.navy, seed: 'vc/bag1' });
+        textQ(g, 'ビデオ', (u, v) => pr(u, v), 0.28, 0.79, 0.15, 0.15, { col: T.rose, seed: 'vc/bag2' });
+        g.restore();
+        // the paper's cut edge along the mouth catches the tubes; the bottom fold is a soft crease
+        P.stroke(g, grid.map((row) => c.pt(row[NU].p)), 1.4, T.paper, { seed: 'vc/bagm', alpha: 0.9 });
+        P.stroke(g, grid.map((row) => c.pt(row[0].p)), 1.2, paperShade, { seed: 'vc/bagz', alpha: 0.7 });
+    }
+
     // ------------------------------------------------------------------ the light on the cast
     /**
      * A cel colour in the room's light: the tubes are a cool white, a touch green, and what they
@@ -1635,8 +1746,9 @@ const VideoShop = (() => {
      *           as the light goes behind the tank)
      *   spines  o.pick: { k: 0…1 } tips «オーロラ» out of the row
      *   counter o.mid(g, cam): whoever stands behind the counter (drawn between what is beyond
-     *           it and its top); o.stamped: the day's mark is on the card; o.rest: false to
-     *           leave the stamp and the tapes to the shot (VideoShop.counter has their painters)
+     *           it and its top); o.stamped: the day's mark is on the card; o.card: where it
+     *           lies ({ x, z, rot }), or false to leave it to the shot; o.rest: false to leave
+     *           the stamp and the tapes to the shot (VideoShop.counter has their painters)
      */
     function back(g, env, view, t = 0, o = {}) {
         if (view === 'wall') {
@@ -1652,7 +1764,7 @@ const VideoShop = (() => {
             Motion.sprite('videoshop/counter-far', FULL, env.k, paintCounterFar).draw(g);
             if (o.mid) o.mid(g, c);
             Motion.sprite('videoshop/counter-top', FULL, env.k, paintCounterTop).draw(g);
-            card(g, c, !!o.stamped);
+            if (o.card !== false) card(g, c, !!o.stamped, o.card ?? CARD);
             if (o.rest !== false) { stamp(g, c, REST.stamp); tapes(g, env, c, REST.tapes); }
         } else {
             Motion.sprite('videoshop/spines', FULL, env.k, paintSpines).draw(g);
@@ -1684,7 +1796,7 @@ const VideoShop = (() => {
 
     return {
         VIEWS, at, back, passAt, spines, pickAt, pick3, under,
-        counter: { cam: () => cam('counter'), CT, REST, PAD, CARD, CASE, stamp, tapes, card, solid, plate },
+        counter: { cam: () => cam('counter'), CT, REST, PAD, CARD, CASE, BAG, STAMP, stamp, tapes, card, cardBox, bag, bagUV, solid, plate },
         sill: { x: -0.95, y: SILL.y, z: 4.5 },
         row: { board: SH.boards[ROW], y0: SH.boards[ROW], y1: SH.boards[ROW] + SH.ch, z: SH.face },
         PLAN: { ROOM, WIN, SILL, NEWR, SH, BAYS, UPS, PICK, TV },

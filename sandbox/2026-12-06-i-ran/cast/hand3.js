@@ -56,7 +56,29 @@ const Hand3 = (() => {
         hook: { index: [-4, 46, 36, 3], middle: [58, 94, 46, 0], ring: [62, 96, 48, -2], little: [66, 94, 46, -5], thumb: { out: 24, down: 20, nail: [0, 0.82, 0.57], bend: [10, 16] } },
         // pointing: the index out, the other three folded into the palm, the thumb closed along them
         point: { index: [10, 5, -4, 3], middle: [80, 104, 72, 0], ring: [83, 106, 72, -1], little: [86, 104, 68, -3], thumb: { out: 2, down: 14, nail: [0, 0.95, 0.3], bend: [8, 18] } },
+        // a fist round a date stamp's turned handle, held upright with the thumb's side up (as
+        // one stamps): the handle runs across the palm (GRIP: where it is in the hand's axes),
+        // the index round its top under the cap, the middle round the bulb, the ring round the
+        // bulb's lower half, the little finger round the neck; the brass body and the rubber
+        // stand out under the little finger, and the thumb closes the fist round the handle's
+        // far side (from above, the handle's top shows in the gap between it and the index).
+        // Fitted to the handle's profile by a search: every finger's bones touch it or stand
+        // off it by less than their own width, none goes into it
+        grip: { index: [68, 80, 80, 0], middle: [64, 75, 70, 0], ring: [56, 75, 70, 0], little: [40, 55, 75, 0], thumb: { out: 18, down: 50, nail: [0, 0.4, -0.9], bend: [40, 32] } },
+        // two fingertips holding a card down: index and middle out and a little curved, their
+        // pads on the thing; the ring and little fingers easy and higher; the thumb in, easy
+        // along the index's side (out of the way of whatever the other hand does on the card)
+        press: { index: [24, 26, 8, 4], middle: [26, 28, 10, 0], ring: [36, 46, 24, -3], little: [42, 52, 26, -8], thumb: { out: 14, down: 30, nail: [0, 0.8, 0.6], bend: [12, 16] } },
+        // thumb and index closing on an edge (a sheet, a bag's mouth): the index curved, its
+        // pad on the thumb's; the other three folded easily behind it
+        pinch: { index: [44, 60, 10, 4], middle: [52, 66, 36, 0], ring: [58, 74, 40, -3], little: [64, 78, 40, -7], thumb: { out: 14, down: 27, nail: [0.25, 0.75, 0.6], bend: [10, 10] } },
+        // a hand laid on a box to drag it: the palm on its top, the fingers over its edge and
+        // down the side they pull by; the thumb along the other side
+        drag: { index: [16, 48, 34, 4], middle: [18, 50, 36, 0], ring: [20, 50, 34, -4], little: [24, 48, 30, -9], thumb: { out: 34, down: 30, nail: [0, 0.8, 0.6], bend: [8, 10] } },
     };
+    // where the grip holds: the handle's axis runs along +v (towards the thumb's side, the
+    // knob's way) through (u, w); the stamp's foot (its rubber) is at v
+    const GRIP = { u: 0.08, v: -0.078, w: -0.028 };
     const blend = (A, B, u) => {
         const out = {};
         for (const k of ORDER) out[k] = A[k].map((a, i) => lerp(a, B[k][i], u));
@@ -143,6 +165,23 @@ const Hand3 = (() => {
         const u = unit(o.u), w = unit(sub(o.w, mul(u, dot(o.w, u)))), v = o.side === 'left' ? cross(w, u) : cross(u, w);
         return { shoulder: null, elbow: sub(o.wrist, mul(u, o.fore ?? 0.248)), wrist: o.wrist, frame: { u, v, w, v0: v, w0: w }, pose: o.pose, size: o.size ?? 1, side: o.side ?? 'right' };
     }
+    /**
+     * An arm whose hand is placed as a whole (a grip on a handle, a palm on a box): the wrist's
+     * place, u the way the fingers go, w the way the back of the hand faces; the elbow is
+     * found from the shoulder (upper, fore, swivel as in reach).
+     */
+    function place(o) {
+        const u = unit(o.u), w = unit(sub(o.w, mul(u, dot(o.w, u)))), v = o.side === 'left' ? cross(w, u) : cross(u, w);
+        const sw = o.swivel ?? [o.side === 'left' ? -0.35 : 0.35, -1, -0.15], E = elbowOf(o.shoulder, o.wrist, o.upper, o.fore, sw), fa = unit(sub(o.wrist, E));
+        // (the forearm's own sides: the hand's, square to the forearm)
+        const v0 = unit(sub(v, mul(fa, dot(v, fa)))), w0 = o.side === 'left' ? cross(fa, v0) : cross(v0, fa);
+        return { shoulder: o.shoulder, elbow: E, wrist: o.wrist, frame: { u, v, w, v0, w0 }, pose: o.pose, size: o.size ?? 1, side: o.side ?? 'right' };
+    }
+    /** A place in the hand's own axes (u, v, w from the wrist, metres) put in the world for an arm. */
+    const onHand = (arm, p) => { const fr = arm.frame; return add(arm.wrist, add(add(mul(fr.u, p[0]), mul(fr.v, p[1])), mul(fr.w, p[2]))); };
+    /** The hand of a pose in its own axes: every bone, and each digit's tip and pad. */
+    const local = (pose, size = 1) => { const sk = skeleton(pose, size), pads = {}; for (const k in sk.tips) pads[k] = padOf(sk, k); return { bones: sk.bones, tips: sk.tips, pads }; };
+
     /** The arm's pieces in the world: the forearm from the elbow, the hand, every digit. */
     function build(arm) {
         const sk = skeleton(arm.pose, arm.size), fr = arm.frame, W = arm.wrist, at = (p) => add(W, add(add(mul(fr.u, p[0]), mul(fr.v, p[1])), mul(fr.w, p[2]))), vec = (p) => add(add(mul(fr.u, p[0]), mul(fr.v, p[1])), mul(fr.w, p[2]));
@@ -420,7 +459,7 @@ const Hand3 = (() => {
      * ink. Kept by what it is of (the same arm from the same camera is the same drawing).
      */
     function drawing(arm, cam, o = {}) {
-        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.light]]);
+        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
         const model = build(arm), B = picture(model, cam, o), th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
         const R = {
@@ -437,11 +476,13 @@ const Hand3 = (() => {
             for (let j = 0; j < B.h; j++) for (let i = 0; i < B.w; i++) {
                 const q = i + j * B.w;
                 if (B.id[q] >= 250) continue;
-                const rx = (B.x0 + i + 0.5 - cam.cx) / cam.f, ry = -(B.y0 + j + 0.5 - cam.cy) / cam.f, rl = Math.hypot(rx, ry, 1), t = B.depth[q], pz = E[2] + t / rl, k = (S.on - pz) / Ls[2];
+                const rx = (B.x0 + i + 0.5 - cam.cx) / cam.f, ry = -(B.y0 + j + 0.5 - cam.cy) / cam.f, rl = Math.hypot(rx, ry, 1), t = B.depth[q], px = E[0] + (rx / rl) * t, py = E[1] + (ry / rl) * t, pz = E[2] + t / rl;
+                // along the light to the plane: a wall z = on, or any plane n · p = d
+                const k = S.plane ? (S.plane.d - (S.plane.n[0] * px + S.plane.n[1] * py + S.plane.n[2] * pz)) / (S.plane.n[0] * Ls[0] + S.plane.n[1] * Ls[1] + S.plane.n[2] * Ls[2]) : (S.on - pz) / Ls[2];
                 if (k <= 0.004) continue;
-                const qx = E[0] + (rx / rl) * t + Ls[0] * k, qy = E[1] + (ry / rl) * t + Ls[1] * k, sx = Math.round(cam.cx + (cam.f * (qx - E[0])) / (S.on - E[2]) - B.x0) + pad, sy = Math.round(cam.cy - (cam.f * (qy - E[1])) / (S.on - E[2]) - B.y0) + pad;
+                const qx = px + Ls[0] * k, qy = py + Ls[1] * k, qz = S.plane ? pz + Ls[2] * k : S.on, sx = Math.round(cam.cx + (cam.f * (qx - E[0])) / (qz - E[2]) - B.x0) + pad, sy = Math.round(cam.cy - (cam.f * (qy - E[1])) / (qz - E[2]) - B.y0) + pad;
                 // (a sample near the camera is spread on the wall: it lays as many samples there as it is nearer than the wall)
-                const n = Math.ceil((S.on - E[2]) / Math.max(0.05, pz - E[2])) + 1;
+                const n = Math.ceil((qz - E[2]) / Math.max(0.05, pz - E[2])) + 1;
                 for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) { const X = sx + a, Y = sy + b; if (X > 0 && Y > 0 && X < w - 1 && Y < h - 1) m[X + Y * w] = 1; }
             }
             // (samples at the hand's rim lie far apart in depth and land apart on the wall: the
@@ -457,6 +498,15 @@ const Hand3 = (() => {
                 return out;
             };
             const closed = pass(pass(pass(pass(m, true, true), true, false), false, true), false, false);
+            // a solid shadow (a fist round something: the light through its gaps is stopped by
+            // what it holds): every hole the mask has is filled, all that the border cannot reach
+            if (S.solid) {
+                const out = new Uint8Array(w * h), stack = [];
+                for (let a = 0; a < w; a++) stack.push(a, a + (h - 1) * w);
+                for (let b = 0; b < h; b++) stack.push(b * w, b * w + w - 1);
+                while (stack.length) { const q = stack.pop(); if (out[q] || closed[q]) continue; out[q] = 1; const a = q % w; if (a > 0) stack.push(q - 1); if (a < w - 1) stack.push(q + 1); if (q >= w) stack.push(q - w); if (q < w * (h - 1)) stack.push(q + w); }
+                for (let q = 0; q < w * h; q++) if (!out[q]) closed[q] = 1;
+            }
             R.shadow = shapesOf({ w, h, x0: B.x0 - pad, y0: B.y0 - pad }, (q) => closed[q] === 1).map((loop) => soften(loop, true, 10));
         }
         if (kept.size > 160) kept.delete(kept.keys().next().value);
@@ -495,8 +545,23 @@ const Hand3 = (() => {
         });
         return R;
     }
+    /**
+     * A camera that does not look down +z (CelPaint.camera: eye, right, up, fwd, F, cx, cy):
+     * the drawing is made in the camera's own axes. view(c) gives the camera to draw with
+     * ({ eye: 0, f, cx, cy }), arm(a) the arm carried into its axes, pt(p) a place, dir(d) a
+     * way (a light), plane(n, p0) a plane of the world as { n, d } for a cast shadow.
+     */
+    function view(c) {
+        const R = [c.right, c.up, c.fwd], E = c.eye;
+        const dir = (d) => [dot(d, R[0]), dot(d, R[1]), dot(d, R[2])], pt = (p) => dir(sub(p, E));
+        const arm = (a) => ({ ...a, shoulder: a.shoulder && pt(a.shoulder), elbow: pt(a.elbow), wrist: pt(a.wrist), frame: { u: dir(a.frame.u), v: dir(a.frame.v), w: dir(a.frame.w), v0: dir(a.frame.v0), w0: dir(a.frame.w0) } });
+        const box = (b) => ({ c: pt(b.c), ax: b.ax.map(dir), h: b.h });
+        const plane = (n, p0) => { const nn = dir(n); return { n: nn, d: dot(nn, pt(p0)) }; };
+        return { cam: { eye: [0, 0, 0], f: c.F, cx: c.cx, cy: c.cy }, arm, pt, dir, box, plane };
+    }
+
     /** A place of the arm on a camera's screen: [X, Y, units a metre there]. */
     const see = (cam, p) => { const dz = p[2] - cam.eye[2]; return [cam.cx + (cam.f * (p[0] - cam.eye[0])) / dz, cam.cy - (cam.f * (p[1] - cam.eye[1])) / dz, cam.f / dz]; };
 
-    return { POSES, blend, reach, held, build, frameOf, drawing, draw, see, FINGERS, THUMB };
+    return { POSES, GRIP, blend, reach, held, place, onHand, local, build, frameOf, drawing, draw, see, view, FINGERS, THUMB };
 })();
