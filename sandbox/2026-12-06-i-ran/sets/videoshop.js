@@ -7,8 +7,9 @@
 //
 // THE PLAN (metres; x across, positive to the right; y up from the floor; z into the picture):
 //   the room: x −2.4…2.4, ceiling at 2.5, back wall at z = 4.5. The glazed front on the avenue
-//     is behind the camera (z ≈ −2.6) and the counter stands by the left wall near it
-//     (x −2.4…−1.6, z −1.5…0.8): neither is in these two views
+//     is behind the camera (z ≈ −2.6) and the counter stands near it, off the left wall
+//     (its top x −1.95…−1.4, z −1.5…0.8, 0.95 high; the clerk's aisle is between it and the
+//     wall, with a low cabinet at the wall's foot): neither is in the two views of the back wall
 //   the window in the back wall: x −1.35…−0.35, y 0.95…2.0, sliding aluminium, two sashes,
 //     glazed 0.14 into the wall. Its sill is a board at y 0.95, 0.25 deep (z 4.4…4.65): the
 //     shop's cat sits on it (VideoShop.sill gives the point of its top), so it is kept bare
@@ -33,11 +34,19 @@
 //     the insert sees from behind: segments/shop.js); the cat sits on the sill at x −1.03, its
 //     back to us, at 0.88 of its size
 //
-// TWO VIEWS, both square to the back wall:
+// THREE VIEWS, two of them square to the back wall:
 //   wall    eye [0.1, 1.42, 0], f 2100, horizon 525: window and new releases on the left,
 //           two bays of shelving on the right. The floor is under the frame
 //   spines  eye [0.46, 1.35, 3.75], f 1415: an insert on the row of the 1.24 board, x 0.15…
 //           0.77 (2320 px a metre). The tape that is picked, «オーロラ», stands at x = 0.38
+//   counter eye [−1.13, 1.58, −0.05] looking down at [−1.74, 0.93, −0.05], f 1500: the counter
+//           top as the customer who stands at it sees it (his eyes: 1.58 up, a quarter of a
+//           metre from its edge). Up the screen is away from him, towards the clerk; screen
+//           right is the back of the shop. On it, from the left: a tent card that asks for
+//           tapes to come back rewound, the week's flyers, the coin tray, the desk mat with the
+//           price list under its sheet and the member's card on it, a pen, the stamp pad and its
+//           date stamp, the rented tapes (the till is further left, out of the frame);
+//           beyond its far edge, the foot of the left wall: returned tapes, a carton, the rewinder
 const VideoShop = (() => {
     const P = CelPaint, W = 1440, H = 1080;
     const { clamp, lerp, mix, tone, css, h1 } = P, pc = Sky.pc;
@@ -62,7 +71,7 @@ const VideoShop = (() => {
     }).map(([k, v]) => [k, pc(v)]));
 
     // ------------------------------------------------------------------ the plan
-    const ROOM = { x0: -2.4, x1: 2.4, ceil: 2.5, back: 4.5, front: -2.6, counter: { x0: -2.4, x1: -1.6, z0: -1.5, z1: 0.8 } };
+    const ROOM = { x0: -2.4, x1: 2.4, ceil: 2.5, back: 4.5, front: -2.6, counter: { x0: -1.95, x1: -1.4, z0: -1.5, z1: 0.8, top: 0.95 } };
     const WIN = { x0: -1.35, x1: -0.35, y0: 0.95, y1: 2.0, z: 4.64, mid: -0.85, fr: 0.025, st: 0.03 };
     const SILL = { x0: -1.4, x1: -0.3, y: 0.95, z0: 4.4, th: 0.035 };
     const NEWR = { x0: -1.45, x1: -0.25, top: 0.8, tiers: [{ y: 0.563, z: 4.4, front: 4.27 }, { y: 0.33, z: 4.22, front: 4.09 }] };
@@ -73,9 +82,10 @@ const VideoShop = (() => {
     const VIEWS = {
         wall: { eye: [0.1, 1.42, 0], f: 2100, cx: 720, cy: 525 },
         spines: { eye: [0.46, 1.35, 3.75], f: 1415, cx: 720, cy: 540 },
+        counter: { eye: [-1.13, 1.58, -0.05], target: [-1.74, 0.93, -0.05], f: 1500, cx: 720, cy: 540 },
     };
     const cams = {};
-    const cam = (view) => cams[view] || (cams[view] = P.camera({ eye: VIEWS[view].eye, target: [VIEWS[view].eye[0], VIEWS[view].eye[1], VIEWS[view].eye[2] + 1], f: VIEWS[view].f, cx: VIEWS[view].cx, cy: VIEWS[view].cy }));
+    const cam = (view) => cams[view] || (cams[view] = P.camera({ eye: VIEWS[view].eye, target: VIEWS[view].target ?? [VIEWS[view].eye[0], VIEWS[view].eye[1], VIEWS[view].eye[2] + 1], level: !VIEWS[view].target, f: VIEWS[view].f, cx: VIEWS[view].cx, cy: VIEWS[view].cy }));
     /** A place of the plan on the screen of a view: { x, y, s (logical units a metre there) }. */
     const at = (view, x, y, z) => { const p = cam(view).P({ x, y, z }); return { x: p.x, y: p.y, s: p.s }; };
 
@@ -1293,6 +1303,311 @@ const VideoShop = (() => {
         if (k > 0.001) P.veil(g, [tl, tr, br, bl], tl, [tl[0], lerp(tl[1], bl[1], 0.6)], T.paper, 0.14 * k, 0);
     }
 
+    // ------------------------------------------------------------------ the counter (the third view)
+    // The counter top as the customer who stands at it sees it. Up the screen is away from
+    // him (−x: the clerk, then the left wall); screen right is the room's +z (the back of the
+    // shop, where he came from with the tapes). Lengths are metres on the counter.
+    const CT = ROOM.counter;
+    const MAT = { x: -1.69, z: 0.06, w: 0.5, d: 0.39 };
+    const CARD = { x: -1.665, z: -0.07, w: 0.105, d: 0.148, rot: 168 }, GRID = { cols: 3, rows: 4, u0: 0.08, u1: 0.92, v0: 0.345, v1: 0.945, done: 4 };
+    const PAD = { x: -1.825, z: 0.215, w: 0.112, d: 0.076, h: 0.013, rot: 7 };
+    const TRAY = { x: -1.553, z: -0.27, w: 0.165, d: 0.115, rot: 5 };
+    const SIGN = { x: -1.865, z: -0.345, w: 0.17, h: 0.075 }, FLY = { x: -1.715, z: -0.4, w: 0.148, d: 0.21, rot: -7 };
+    const CASE = { w: 0.205, d: 0.125, h: 0.03 }, RENTED = ['ツキ ウサギ', 'ウチュウ ネコ', 'オーロラ'];
+    const REST = { tapes: { x: -1.565, z: 0.155, rot: 4 }, stamp: { x: PAD.x + 0.004, z: PAD.z - 0.012, y: CT.top + PAD.h } };
+    // a flat thing on the counter, w across (along z when it lies square) by d deep, turned by
+    // rot degrees: its outline on screen (corners rounded by r) and q(u, v), u across and v
+    // towards the customer; S(p, q): the place p metres across and q towards him from its middle
+    function plate(c, x, z, w, d, rot = 0, r = 0, y = CT.top) {
+        const a = (rot * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), hw = w / 2, hd = d / 2, pts = [];
+        const S = (p, q, up = 0) => c.pt([x + p * sa + q * ca, y + up, z + p * ca - q * sa]);
+        if (r > 0) for (const [px, qx, a0] of [[hw - r, -hd + r, -90], [hw - r, hd - r, 0], [-hw + r, hd - r, 90], [-hw + r, -hd + r, 180]]) for (let i = 0; i <= 4; i++) { const t = ((a0 + i * 22.5) * Math.PI) / 180; pts.push(S(px + r * Math.cos(t), qx + r * Math.sin(t))); }
+        else pts.push(S(-hw, -hd), S(hw, -hd), S(hw, hd), S(-hw, hd));
+        return { pts, S, q: quad(S(-hw, -hd), S(hw, -hd), S(hw, hd), S(-hw, hd)) };
+    }
+    // a box standing on the counter: its top, the side towards the customer, and whichever of
+    // its two ends the camera sees (each a quad q(u, v)); foot: its outline on the counter
+    function solid(c, x, z, w, d, h, rot = 0, y0 = CT.top) {
+        const a = (rot * Math.PI) / 180, ca = Math.cos(a), sa = Math.sin(a), E = c.eye, hw = w / 2, hd = d / 2;
+        const W3 = (p, q, v) => [x + p * hw * sa + q * hd * ca, y0 + h * v, z + p * hw * ca - q * hd * sa];
+        const S = (p, q, v) => c.pt(W3(p, q, v)), face = (A, B, C2, D) => quad(S(...A), S(...B), S(...C2), S(...D));
+        const sees = (p) => { const m = W3(p, 0, 0.5); return p * sa * (E[0] - m[0]) + p * ca * (E[2] - m[2]) > 0; };
+        return {
+            S, top: face([-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]), near: face([-1, 1, 1], [1, 1, 1], [1, 1, 0], [-1, 1, 0]),
+            left: sees(-1) ? face([-1, -1, 1], [-1, 1, 1], [-1, 1, 0], [-1, -1, 0]) : null, right: sees(1) ? face([1, 1, 1], [1, -1, 1], [1, -1, 0], [1, 1, 0]) : null,
+            foot: [S(-1, -1, 0), S(1, -1, 0), S(1, 1, 0), S(-1, 1, 0)],
+        };
+    }
+    const ring = (c, x, z, r, y = CT.top, n = 16) => Array.from({ length: n }, (_, i) => c.pt([x + r * Math.cos((i / n) * 2 * Math.PI), y, z + r * Math.sin((i / n) * 2 * Math.PI)]));
+    const quadPts = (q) => qr(q, 0, 0, 1, 1);
+    // what a thing on the counter throws on it: the tubes are overhead and a little behind the clerk
+    const thrown = (g, pts, h = 0.02, a = 0.3) => { const k = Math.min(60, 1500 * h); P.shadow(g, pts.map(([x, y]) => [x + 2 + k * 0.14, y + 3 + k * 0.2]), T.shade, a, 2 + k * 0.1); };
+
+    // A date stamp's mark: a ring, the band across it with the day, in the red of the pad.
+    function stampMark(g, q, u, v, ru, rot, a, seed) {
+        const sz = size(q), rv = (ru * CARD.w) / CARD.d, co = Math.cos(rot), si = Math.sin(rot), at = (du, dv) => q(u + (du * co - dv * si) * ru, v + (du * si + dv * co) * rv);
+        const w = Math.max(1, ru * sz.w * 0.11), ringPts = Array.from({ length: 19 }, (_, i) => at(Math.cos((i / 18) * 2 * Math.PI + 0.4), Math.sin((i / 18) * 2 * Math.PI + 0.4)));
+        P.stroke(g, ringPts, w, T.red, { alpha: a, seed, t0: 0.9, t1: 0.7 });
+        P.rule(g, at(-0.93, -0.33), at(0.93, -0.33), T.red, w * 0.8, { alpha: a, seed: seed + 1, dry: 0.3, over: 0 });
+        P.rule(g, at(-0.93, 0.33), at(0.93, 0.33), T.red, w * 0.8, { alpha: a, seed: seed + 2, dry: 0.3, over: 0 });
+        const o = at(-0.62, -0.24), ux = at(-0.22, -0.24), vy = at(-0.62, 0.24);
+        P.letter(g, '821', (i) => ({ o: [o[0] + (ux[0] - o[0]) * i, o[1] + (ux[1] - o[1]) * i], u: [ux[0] - o[0], ux[1] - o[1]], v: [vy[0] - o[0], vy[1] - o[1]] }), { col: T.red, w: w * 0.75, alpha: a, seed: seed + 3 });
+    }
+
+    // ---- beyond the counter: the foot of the left wall, the low cabinet and what waits on it
+    function paintCounterFar(g) {
+        const c = cam('counter'), pt = c.pt, xw = ROOM.x0, cab = { x1: -2.1, top: 0.7 };
+        const WQ = (z0, z1, y0, y1) => [pt([xw, y1, z0]), pt([xw, y1, z1]), pt([xw, y0, z1]), pt([xw, y0, z0])];
+        P.grade(g, rect(-20, -20, W + 20, 420), [0, 0], [0, 420], [T.wallLow, mix(T.wallLow, T.wallShade, 0.5), T.wallShade], { seed: 'vc/wall', drift: 0.02 });
+        // the skirting and the cabinet's top against the wall
+        P.area(g, WQ(-1.6, 1.6, cab.top, cab.top + 0.05), tone(T.lamShade, -0.02), { seed: 'vc/skirt', flat: true, wob: 0.2 });
+        const topQ = [pt([xw, cab.top, -1.6]), pt([xw, cab.top, 1.6]), pt([cab.x1, cab.top, 1.6]), pt([cab.x1, cab.top, -1.6])];
+        P.area(g, topQ, tone(T.lam, -0.05), { seed: 'vc/cab', dir: 0, drift: 0.02 });
+        P.rule(g, topQ[0], topQ[1], T.lamDark, 1.6, { seed: 3, alpha: 0.6, dry: 0.1 });
+        // returned tapes, lying in two piles, their spines to the room
+        const pile = (z, n, seed, lean = 0) => {
+            for (let i = 0; i < n; i++) {
+                const r = h1(seed, i), body = T[['pink', 'mint', 'yellow', 'sky', 'lilac', 'white', 'peach', 'teal', 'rose'][Math.floor(h1(seed, i + 40) * 9)]];
+                const B = solid(c, -2.3 + (r - 0.5) * 0.02, z + (h1(seed, i + 9) - 0.5) * 0.016, CASE.w, CASE.d, CASE.h, lean + (r - 0.5) * 7, cab.top + i * CASE.h);
+                for (const f of [B.left, B.right]) if (f) flat(g, quadPts(f), mix(tone(body, -0.1), T.shade, 0.3));
+                flat(g, quadPts(B.near), tone(body, -0.03));
+                flat(g, qr(B.near, 0.06, 0.12, 0.26, 0.88), T[['navy', 'plum', 'teal', 'rose', 'violet'][Math.floor(h1(seed, i + 70) * 5)]]);
+                for (let k = 0; k < 5; k++) P.rule(g, B.near(0.34 + k * 0.085, 0.3), B.near(0.34 + k * 0.085, 0.72), T.ink, 1.3, { seed: seed + i * 7 + k, alpha: 0.55, dry: 0.3, over: 0 });
+                flat(g, qr(B.near, 0.82, 0.2, 0.95, 0.8), T.paper);
+                P.rule(g, B.near(0, 0.04), B.near(1, 0.04), T.paper, 1.1, { seed: seed + i, alpha: 0.6, dry: 0.2 });
+                if (i === n - 1) { flat(g, quadPts(B.top), tone(body, 0.03)); flat(g, qr(B.top, 0.1, 0.12, 0.62, 0.88), T.paper, 0.85); }
+            }
+        };
+        pile(-0.47, 5, 811, 3);
+        pile(-0.2, 3, 823, -5);
+        // a tray lettered «returns» in front of the piles
+        { const B = solid(c, -2.2, -0.34, 0.5, 0.012, 0.06, 0, cab.top); flat(g, quadPts(B.near), T.blue); textQ(g, 'ヘンキャク', B.near, 0.2, 0.2, 0.12, 0.62, { col: T.paper, seed: 'vc/ret' }); P.rule(g, B.near(0, 0.03), B.near(1, 0.03), T.sky, 1.4, { alpha: 0.8, dry: 0.1 }); }
+        // to the right, a carton of empty cases and the rewinder
+        { const B = solid(c, -2.27, 0.52, 0.34, 0.22, 0.2, 4, cab.top);
+            if (B.left) P.area(g, quadPts(B.left), mix(T.carton, T.shade, 0.3), { seed: 'vc/boxl', flat: true, wob: 0.3 });
+            P.area(g, quadPts(B.near), tone(T.carton, -0.03), { seed: 'vc/boxn', dir: 0, drift: 0.03 });
+            flat(g, qr(B.near, 0.3, 0, 0.7, 0.3), T.cream, 0.8);
+            textQ(g, 'ケース', B.near, 0.16, 0.42, 0.2, 0.4, { col: T.brown, seed: 'vc/case' });
+            flat(g, quadPts(B.top), mix(T.recess, T.carton, 0.3));
+            for (let i = 0; i < 7; i++) flat(g, qr(B.top, 0.06 + i * 0.13, 0.12, 0.16 + i * 0.13, 0.9), i % 2 ? T.white : T.cream);
+        }
+        { const B = solid(c, -2.27, 0.2, 0.2, 0.16, 0.075, -6, cab.top);
+            if (B.left) flat(g, quadPts(B.left), mix(T.rose, T.shade, 0.35));
+            flat(g, quadPts(B.near), tone(T.rose, -0.04));
+            flat(g, quadPts(B.top), T.pink);
+            flat(g, qr(B.top, 0.12, 0.16, 0.88, 0.7), mix(T.recessDeep, T.rose, 0.25));
+            flat(g, qr(B.top, 0.16, 0.22, 0.84, 0.64), T.lilac, 0.35);
+            blob(g, B.near, 0.86, 0.5, 0.03, 0.03, T.green);
+            P.rule(g, B.top(0.02, 0.03), B.top(0.98, 0.03), T.paper, 1.2, { alpha: 0.7, dry: 0.2 });
+        }
+        // down here the counter keeps the tubes' light off
+        flat(g, rect(-20, -20, W + 20, 420), T.shade, 0.1);
+        P.veil(g, rect(-20, 60, W + 20, 420), [0, 60], [0, 400], T.shade, 0.04, 0.34);
+    }
+
+    // ---- the counter top and what stays on it
+    function paintCounterTop(g) {
+        const c = cam('counter'), pt = c.pt, K = (x, z, y = CT.top) => pt([x, y, z]);
+        const xn = CT.x1 + 0.12, top = [K(CT.x0, -1.3), K(CT.x0, 1.3), K(xn, 1.3), K(xn, -1.3)], yFar = top[0][1];
+        // its far side drops away from us: a dark line of shade under the edge, then the laminate
+        P.shadow(g, [[-40, yFar - 16], [W + 40, yFar - 16], [W + 40, yFar + 10], [-40, yFar + 10]], T.recess, 0.5, 9);
+        P.grade(g, top, [0, yFar], [0, H], [tone(T.lam, -0.035), T.lam, tone(T.lamLight, -0.01), T.lamLight], { seed: 'vc/top', dir: 0, drift: 0.02 });
+        for (let i = 0; i < 46; i++) {
+            const x = lerp(CT.x0 + 0.02, xn, h1(907, i) ** 0.8), z0 = lerp(-0.75, 0.3, h1(908, i)), l = 0.18 + 0.5 * h1(909, i);
+            P.rule(g, K(x, z0), K(x + (h1(910, i) - 0.5) * 0.006, z0 + l), i % 5 ? T.grain : T.lamLight, 1 + h1(911, i), { seed: 920 + i, alpha: i % 5 ? 0.26 : 0.5, dry: 0.4, over: 0 });
+        }
+        // the edging strip along the far side
+        P.area(g, [K(CT.x0, -1.3), K(CT.x0, 1.3), K(CT.x0 + 0.022, 1.3), K(CT.x0 + 0.022, -1.3)], T.lamShade, { seed: 'vc/edge', flat: true, wob: 0.2 });
+        P.rule(g, K(CT.x0 + 0.022, -1.3), K(CT.x0 + 0.022, 1.3), T.lamDark, 1.3, { seed: 4, alpha: 0.5, dry: 0.15 });
+        P.rule(g, K(CT.x0 + 0.002, -1.3), K(CT.x0 + 0.002, 1.3), T.lamLight, 1.5, { seed: 5, alpha: 0.8, dry: 0.2 });
+        // the tubes on the laminate, and our own shade along the near side
+        P.glow(g, 800, yFar + 150, 620, 150, T.tube, 0.2, 'screen');
+        P.veil(g, rect(-20, 800, W + 20, H + 20), [0, 800], [0, H], T.shade, 0, 0.16);
+
+        // a tent card that asks for tapes to come back rewound, and the week's flyers for whoever wants one
+        {
+            const x = SIGN.x, z = SIGN.z, hw = SIGN.w / 2, base = [K(x - 0.03, z - hw), K(x - 0.03, z + hw), K(x + 0.03, z + hw), K(x + 0.03, z - hw)];
+            thrown(g, base, 0.05, 0.32);
+            const ridgeL = pt([x, CT.top + SIGN.h, z - hw]), ridgeR = pt([x, CT.top + SIGN.h, z + hw]), q = quad(ridgeL, ridgeR, base[2], base[3]);
+            flat(g, [base[0], base[1], ridgeR, ridgeL], mix(T.yellow, T.shade, 0.3));
+            P.area(g, [ridgeL, ridgeR, base[2], base[3]], T.yellow, { seed: 'vc/tent', flat: true, wob: 0.15 });
+            flat(g, qr(q, 0.04, 0.08, 0.96, 0.92), T.cream);
+            textQ(g, 'マキモドシテ', q, 0.09, 0.17, 0.132, 0.34, { col: T.navy, seed: 'vc/rew' });
+            textQ(g, 'カエシテ ネ', q, 0.2, 0.56, 0.115, 0.3, { col: T.red, seed: 'vc/rew2' });
+            P.rule(g, ridgeL, ridgeR, T.paper, 1.6, { seed: 9, alpha: 0.9, dry: 0.15 });
+        }
+        for (let i = 0; i < 4; i++) {
+            const F = plate(c, FLY.x + (h1(41, i) - 0.5) * 0.012, FLY.z + (h1(42, i) - 0.5) * 0.012, FLY.w, FLY.d, FLY.rot + (h1(43, i) - 0.5) * 9, 0, CT.top + i * 0.0006);
+            if (i === 0) thrown(g, F.pts, 0.004, 0.34);
+            flat(g, F.pts, i === 3 ? T.paper : tone(T.cream, -0.03 * (3 - i)));
+            if (i === 3) {
+                const q = F.q;
+                flat(g, qr(q, 0, 0, 1, 0.16), T.red);
+                textQ(g, 'シンサク', q, 0.2, 0.03, 0.15, 0.1, { col: T.cream, seed: 'vc/fly' });
+                ART.robot(g, quad(q(0.08, 0.2), q(0.56, 0.2), q(0.56, 0.78), q(0.08, 0.78)), true);
+                ART.ghost(g, quad(q(0.62, 0.2), q(0.93, 0.2), q(0.93, 0.47), q(0.62, 0.47)), true);
+                ART.soda(g, quad(q(0.62, 0.51), q(0.93, 0.51), q(0.93, 0.78), q(0.62, 0.78)), true);
+                for (let k = 0; k < 3; k++) P.rule(g, q(0.1, 0.84 + k * 0.045), q(0.55 + 0.35 * h1(44, k), 0.84 + k * 0.045), T.navy, 1.3, { seed: 45 + k, alpha: 0.6, dry: 0.3, over: 0 });
+            }
+        }
+
+        // the desk mat: green vinyl, a ruled margin, the price list and a note slipped under its clear sheet
+        {
+            const M = plate(c, MAT.x, MAT.z, MAT.w, MAT.d, -1.5, 0.012), q = M.q, green = mix(T.teal, T.navy, 0.3);
+            thrown(g, M.pts, 0.004, 0.3);
+            P.area(g, M.pts, green, { seed: 'vc/mat', dir: 0.2, drift: 0.025, wob: 0.2 });
+            for (const [a, b] of [[q(0.03, 0.04), q(0.97, 0.04)], [q(0.97, 0.04), q(0.97, 0.96)], [q(0.97, 0.96), q(0.03, 0.96)], [q(0.03, 0.96), q(0.03, 0.04)]]) P.rule(g, a, b, T.mint, 1.1, { seed: 50, alpha: 0.5, dry: 0.2, over: 0 });
+            for (let i = 1; i < 9; i++) P.rule(g, q(0.03 + i * 0.1044, 0.04), q(0.03 + i * 0.1044, 0.96), T.mint, 0.8, { seed: 60 + i, alpha: 0.2, dry: 0.3, over: 0 });
+            for (let i = 1; i < 8; i++) P.rule(g, q(0.03, 0.04 + i * 0.115), q(0.97, 0.04 + i * 0.115), T.mint, 0.8, { seed: 70 + i, alpha: 0.2, dry: 0.3, over: 0 });
+            // the price list
+            const pl = plate(c, MAT.x - 0.125, MAT.z - 0.15, 0.16, 0.105, 3), pq = pl.q;
+            flat(g, pl.pts, T.cream);
+            flat(g, qr(pq, 0, 0, 1, 0.26), T.rose);
+            textQ(g, 'リョウキン', pq, 0.12, 0.05, 0.15, 0.17, { col: T.paper, seed: 'vc/price' });
+            textQ(g, '7日 300円', pq, 0.08, 0.36, 0.105, 0.22, { col: T.navy, seed: 'vc/p1' });
+            textQ(g, 'シンサク 400円', pq, 0.08, 0.68, 0.075, 0.2, { col: T.red, seed: 'vc/p2' });
+            // a note in the clerk's hand
+            const nt = plate(c, MAT.x - 0.135, MAT.z + 0.0, 0.08, 0.08, 190), nq = nt.q;
+            flat(g, nt.pts, T.yellow);
+            for (let i = 0; i < 4; i++) P.rule(g, nq(0.14, 0.24 + i * 0.17), nq(0.5 + 0.36 * h1(77, i), 0.24 + i * 0.17 + (h1(78, i) - 0.5) * 0.03), T.navy, 1.4, { seed: 80 + i, alpha: 0.75, dry: 0.3, over: 0 });
+            // the clear sheet over it all: a pale skin, the tubes' long shine
+            flat(g, M.pts, T.paper, 0.07);
+            P.veil(g, [q(0.5, 0), q(0.74, 0), q(0.5, 1), q(0.26, 1)], q(0.4, 0), q(0.62, 0), T.paper, 0, 0.13);
+            P.rule(g, q(0.04, 0.008), q(0.96, 0.008), T.paper, 1.3, { seed: 51, alpha: 0.45, dry: 0.3 });
+        }
+
+        // a ball pen left on the mat
+        {
+            const a = K(-1.775, 0.035), b = K(-1.725, 0.15);
+            P.shadow(g, [[a[0] + 2, a[1] + 4], [b[0] + 2, b[1] + 4], [b[0] + 3, b[1] + 8], [a[0] + 3, a[1] + 8]], T.shade, 0.34, 2.5);
+            P.stroke(g, [a, b], 9.5, T.navy, { seed: 91, t0: 0.62, t1: 1 });
+            P.stroke(g, [[lerp(a[0], b[0], 0.1), lerp(a[1], b[1], 0.1) - 1.6], [lerp(a[0], b[0], 0.86), lerp(a[1], b[1], 0.86) - 1.6]], 1.6, T.sky, { seed: 92, alpha: 0.85 });
+            P.stroke(g, [[lerp(a[0], b[0], -0.06), lerp(a[1], b[1], -0.06)], a], 2.6, T.paper, { seed: 93, t0: 0.3, t1: 1 });
+            P.stroke(g, [[lerp(a[0], b[0], 0.62), lerp(a[1], b[1], 0.62) + 3.6], [lerp(a[0], b[0], 0.98), lerp(a[1], b[1], 0.98) + 3.6]], 1.8, T.paper, { seed: 94, alpha: 0.9 });
+        }
+
+        // the stamp pad: a tin with its lid laid back, the red pad worn pale where the stamp lands
+        {
+            const lid = plate(c, PAD.x - PAD.d * 1.02, PAD.z - 0.009, PAD.w, PAD.d, PAD.rot, 0.008);
+            thrown(g, lid.pts, 0.006, 0.3);
+            P.area(g, lid.pts, T.alu, { seed: 'vc/lid', flat: true, wob: 0.2 });
+            flat(g, qr(lid.q, 0.06, 0.08, 0.94, 0.92), T.aluLight);
+            P.veil(g, qr(lid.q, 0.06, 0.08, 0.94, 0.92), lid.q(0.2, 0), lid.q(0.7, 1), T.aluShade, 0, 0.5);
+            const B = solid(c, PAD.x, PAD.z, PAD.w, PAD.d, PAD.h, PAD.rot), base = plate(c, PAD.x, PAD.z, PAD.w, PAD.d, PAD.rot, 0.008, CT.top + PAD.h);
+            thrown(g, B.foot, PAD.h, 0.34);
+            flat(g, quadPts(B.near), T.aluShade);
+            if (B.left) flat(g, quadPts(B.left), T.aluDark);
+            P.area(g, base.pts, T.alu, { seed: 'vc/tin', flat: true, wob: 0.2 });
+            P.area(g, qr(base.q, 0.07, 0.1, 0.93, 0.9), T.red, { seed: 'vc/pad', dir: 0.3, drift: 0.04, wob: 0.3 });
+            blob(g, base.q, 0.46, 0.45, 0.17, 0.17, T.rose, 0.35, 20);
+            P.rule(g, base.q(0.07, 0.1), base.q(0.93, 0.1), tone(T.red, -0.12), 1.4, { seed: 95, alpha: 0.7, dry: 0.1, over: 0 });
+            P.rule(g, base.q(0.02, 0.985), base.q(0.98, 0.985), T.aluLight, 1.4, { seed: 96, alpha: 0.9, dry: 0.2 });
+        }
+
+        // the coin tray and the nine hundred yen on it
+        {
+            const R = plate(c, TRAY.x, TRAY.z, TRAY.w, TRAY.d, TRAY.rot, 0.014), In = plate(c, TRAY.x, TRAY.z, TRAY.w - 0.022, TRAY.d - 0.022, TRAY.rot, 0.008, CT.top + 0.002), q = In.q;
+            thrown(g, R.pts, 0.012, 0.34);
+            P.area(g, R.pts, T.blue, { seed: 'vc/tray', flat: true, wob: 0.2 });
+            P.area(g, In.pts, tone(T.blue, -0.06), { seed: 'vc/trayin', flat: true, wob: 0.2 });
+            for (let j = 0; j < 7; j++) for (let i = 0; i < 11; i++) blob(g, q, 0.06 + i * 0.088, 0.1 + j * 0.135, 0.012, 0.012, T.sky, 0.55, 6);
+            P.rule(g, R.q(0.03, 0.03), R.q(0.97, 0.03), T.sky, 1.5, { seed: 97, alpha: 0.8, dry: 0.2 });
+            P.rule(g, R.q(0.03, 0.975), R.q(0.97, 0.975), T.navy, 1.4, { seed: 98, alpha: 0.4, dry: 0.1 });
+            const coin = (p, qq, r, col, rim, seed) => {
+                const m = In.S(p, qq), w3 = [TRAY.x + p * Math.sin((TRAY.rot * Math.PI) / 180) + qq * Math.cos((TRAY.rot * Math.PI) / 180), TRAY.z + p * Math.cos((TRAY.rot * Math.PI) / 180) - qq * Math.sin((TRAY.rot * Math.PI) / 180)];
+                const o = ring(c, w3[0], w3[1], r, CT.top + 0.004), inn = ring(c, w3[0], w3[1], r * 0.74, CT.top + 0.004), hole = ring(c, w3[0], w3[1], r * 0.3, CT.top + 0.004);
+                P.shadow(g, o.map(([x, y]) => [x + 1.5, y + 3]), T.navy, 0.35, 1.8);
+                flat(g, o, rim);
+                flat(g, inn, col);
+                P.stroke(g, hole.concat([hole[0]]), 1, rim, { seed, alpha: 0.8 });
+                P.stroke(g, inn.slice(8, 13), 1.3, T.paper, { seed: seed + 1, alpha: 0.9 });
+                return m;
+            };
+            const silver = mix(T.aluLight, T.lilac, 0.25), silverRim = T.aluShade;
+            coin(-0.043, -0.016, 0.0132, mix(T.yellow, T.paper, 0.35), T.mustard, 101);
+            coin(-0.006, 0.014, 0.0113, silver, silverRim, 103);
+            coin(0.022, -0.02, 0.0113, silver, silverRim, 105);
+            coin(0.046, 0.012, 0.0113, silver, silverRim, 107);
+            coin(0.034, 0.02, 0.0113, silver, silverRim, 109);
+        }
+    }
+
+    // The customer's card on the mat, facing the clerk who stamps it. stamped: the day's mark is in its box.
+    function card(g, c, stamped) {
+        const B = plate(c, CARD.x, CARD.z, CARD.w, CARD.d, CARD.rot, 0.004, CT.top + 0.003), q = B.q;
+        thrown(g, B.pts, 0.004, 0.36);
+        P.area(g, B.pts, T.paper, { seed: 'vc/card', flat: true, wob: 0.15 });
+        flat(g, [q(0, 0), q(1, 0), q(1, 0.17), q(0, 0.17)], T.violet);
+        textQ(g, 'カイイン カード', q, 0.07, 0.035, 0.105, 0.1, { col: T.cream, seed: 'vc/member' });
+        textQ(g, 'ナマエ', q, 0.09, 0.215, 0.06, 0.05, { col: T.violet, seed: 'vc/name' });
+        P.rule(g, q(0.32, 0.3), q(0.9, 0.3), T.lilac, 1.2, { seed: 111, dry: 0.1, over: 0 });
+        textQ(g, 'リク', q, 0.4, 0.2, 0.13, 0.09, { col: T.navy, seed: 'vc/riku', gap: 0.2, wk: 0.11 });
+        const du = (GRID.u1 - GRID.u0) / GRID.cols, dv = (GRID.v1 - GRID.v0) / GRID.rows;
+        for (let i = 0; i <= GRID.cols; i++) P.rule(g, q(GRID.u0 + i * du, GRID.v0), q(GRID.u0 + i * du, GRID.v1), T.lilac, 1.1, { seed: 120 + i, dry: 0.1, over: 0 });
+        for (let j = 0; j <= GRID.rows; j++) P.rule(g, q(GRID.u0, GRID.v0 + j * dv), q(GRID.u1, GRID.v0 + j * dv), T.lilac, 1.1, { seed: 130 + j, dry: 0.1, over: 0 });
+        const boxAt = (n) => [GRID.u0 + ((n % GRID.cols) + 0.5) * du, GRID.v0 + (Math.floor(n / GRID.cols) + 0.5) * dv];
+        for (let n = 0; n < GRID.done; n++) { const [u, v] = boxAt(n); stampMark(g, q, u + (h1(141, n) - 0.5) * 0.04, v + (h1(142, n) - 0.5) * 0.02, 0.085, (h1(143, n) - 0.5) * 0.7, 0.5 + 0.2 * h1(144, n), 150 + n * 9); }
+        if (stamped) { const [u, v] = boxAt(GRID.done); stampMark(g, q, u + 0.008, v, 0.088, 0.16, 0.95, 199); }
+        P.rule(g, q(0.004, 0.996), q(0.996, 0.996), T.wallShade, 1.2, { seed: 112, alpha: 0.6, dry: 0.1 });
+        return { quad: B.pts, box: (() => { const [u, v] = boxAt(GRID.done), p = q(u, v); return p; })() };
+    }
+
+    // The date stamp: a turned wooden handle on a brass band and its rubber. at: { x, z, y } (the foot of its rubber).
+    function stamp(g, c, at) {
+        const pt = c.pt, { x, z, y } = at, R = (r, up, n = 14) => ring(c, x, z, r, y + up, n);
+        const lo = R(0.0105, 0), band0 = R(0.0105, 0.012), band1 = R(0.0105, 0.02), neck = R(0.0062, 0.03), sw = R(0.0125, 0.058), topR = R(0.0098, 0.074), cap = R(0.004, 0.079);
+        const side = (a, b, col) => { const xs = (r) => r.reduce((m, p) => (p[0] < m[0] ? p : m)), xr = (r) => r.reduce((m, p) => (p[0] > m[0] ? p : m)); flat(g, [xs(a), xr(a), xr(b), xs(b)], col); };
+        const wood = mix(T.mustard, T.brown, 0.35), woodLight = mix(T.yellow, T.mustard, 0.5), woodShade = mix(T.brown, T.plum, 0.3);
+        side(lo, band0, tone(T.red, -0.1)); flat(g, lo, tone(T.red, -0.1));
+        side(band0, band1, T.mustard); flat(g, band1, T.yellow);
+        side(band1, neck, wood); side(neck, sw, wood); side(sw, topR, wood);
+        flat(g, sw, wood); flat(g, topR, woodLight); flat(g, cap, wood);
+        const l = (r) => r.reduce((m, p) => (p[0] > m[0] ? p : m)), hl = (r) => r.reduce((m, p) => (p[0] < m[0] ? p : m));
+        P.stroke(g, [l(band1), l(neck), l(sw), l(topR)], 3.2, woodShade, { seed: 211, alpha: 0.75, t0: 0.6, t1: 0.6 });
+        P.stroke(g, [hl(neck), hl(sw)].map(([px, py]) => [px + 3.5, py]), 1.6, T.paper, { seed: 212, alpha: 0.6 });
+        P.rule(g, hl(band0), l(band0), T.brown, 1.1, { seed: 213, alpha: 0.6, over: 0 });
+        return pt([x, y + 0.05, z]);
+    }
+
+    // The three rented tapes in the shop's cases, in a pile, spines to the customer, «オーロラ»
+    // on top. at: { x, z, rot } (the pile's middle), y0: what it lies on; n: how many of the three.
+    const rented = () => RENTED.map((title) => stock()[0][ROW].find((cs) => cs.sp && cs.sp.title === title).sp);
+    function tapes(g, env, c, at, o = {}) {
+        const n = o.n ?? 3, y0 = o.y0 ?? CT.top, sps = rented().slice(3 - n);
+        const boxes = sps.map((sp, i) => solid(c, at.x + (h1(301, i + 3 - n) - 0.5) * 0.012, at.z + (h1(302, i + 3 - n) - 0.5) * 0.014, CASE.w, CASE.d, CASE.h, (at.rot ?? 0) + (h1(303, i + 3 - n) - 0.5) * 5, y0 + i * CASE.h));
+        if (o.shadow !== false) thrown(g, boxes[0].foot, CASE.h * n, 0.36);
+        sps.forEach((sp, i) => {
+            const B = boxes[i], body = T[sp.body];
+            for (const f of [B.left, B.right]) if (f) {
+                flat(g, quadPts(f), mix(tone(body, -0.1), T.shade, 0.32));
+                P.rule(g, f(0.1, 0.5), f(0.9, 0.5), T.shade, 1.2, { seed: 310 + i, alpha: 0.4, dry: 0.1, over: 0 });
+            }
+            // the spine, as the shelf showed it, laid on its side: its head to our left
+            const bl = B.near(0, 1), tl = B.near(0, 0), br = B.near(1, 1), len = Math.hypot(br[0] - bl[0], br[1] - bl[1]), w0 = len * (CASE.h / CASE.w);
+            const spr = Motion.sprite('videoshop/lying/' + sp.title, { x: 0, y: 0, w: w0, h: len }, env.k * 1.3, (gg) => spineBig(gg, sp, w0, len));
+            g.save();
+            g.transform((tl[0] - bl[0]) / w0, (tl[1] - bl[1]) / w0, (br[0] - bl[0]) / len, (br[1] - bl[1]) / len, bl[0], bl[1]);
+            g.drawImage(spr.canvas, 0, 0, spr.canvas.width, spr.canvas.height, 0, 0, w0, len);
+            g.restore();
+            P.veil(g, quadPts(B.near), B.near(0.5, 0), B.near(0.5, 1), T.shade, 0.04, 0.2);
+            // its front: the case's plastic, the sleeve's picture under it, the shop's number
+            const tq = quad(B.top(0, 1), B.top(0, 0), B.top(1, 0), B.top(1, 1));       // the sleeve's own way up: its head to our left
+            P.area(g, quadPts(B.top), tone(body, 0.02), { seed: 'vc/case' + i, flat: true, wob: 0.15 });
+            if (i === sps.length - 1 || o.fronts) {
+                const sl = quad(tq(0.07, 0.05), tq(0.93, 0.05), tq(0.93, 0.95), tq(0.07, 0.95));
+                if (sp.pic === 'aurora') ART.aurora(g, sl, false);
+                else { flat(g, quadPts(sl), T[sp.panel] ?? T.paper); flat(g, qr(sl, 0, 0, 1, 0.6), T[sp.top]); titleOn(g, sl, sp.title, 0.66, 0.94, T[sp.ink], sp.seed); }
+                flat(g, quadPts(quad(tq(0.62, 0.075), tq(0.91, 0.075), tq(0.91, 0.16), tq(0.62, 0.16))), T.paper);
+                textQ(g, '0522', tq, 0.645, 0.087, 0.06, 0.062, { col: T.navy, seed: 'vc/no' });
+                // the plastic over the sleeve: a long shine, a light edge towards the tubes
+                P.veil(g, [B.top(0.2, 0), B.top(0.42, 0), B.top(0.3, 1), B.top(0.08, 1)], B.top(0.14, 0), B.top(0.36, 0), T.paper, 0, 0.22);
+            }
+            P.rule(g, B.top(0.01, 0.99), B.top(0.99, 0.99), T.paper, 1.6, { seed: 320 + i, alpha: 0.75, dry: 0.15 });
+            P.rule(g, B.top(0.01, 0.012), B.top(0.99, 0.012), T.paper, 1.1, { seed: 330 + i, alpha: 0.45, dry: 0.2 });
+        });
+        return boxes;
+    }
+
     // ------------------------------------------------------------------ the light on the cast
     /**
      * A cel colour in the room's light: the tubes are a cool white, a touch green, and what they
@@ -1319,6 +1634,9 @@ const VideoShop = (() => {
      *           o.snow: true / false to force the monitor's snow (by default two drawings of it
      *           as the light goes behind the tank)
      *   spines  o.pick: { k: 0…1 } tips «オーロラ» out of the row
+     *   counter o.mid(g, cam): whoever stands behind the counter (drawn between what is beyond
+     *           it and its top); o.stamped: the day's mark is on the card; o.rest: false to
+     *           leave the stamp and the tapes to the shot (VideoShop.counter has their painters)
      */
     function back(g, env, view, t = 0, o = {}) {
         if (view === 'wall') {
@@ -1329,6 +1647,13 @@ const VideoShop = (() => {
             Motion.sprite('videoshop/wall', FULL, env.k, paintWall).draw(g);
             if (u !== null) spill(g, t, u);
             if (o.snow ?? (u !== null && u >= 0.53 && u < 0.6)) snow(g, t);
+        } else if (view === 'counter') {
+            const c = cam('counter');
+            Motion.sprite('videoshop/counter-far', FULL, env.k, paintCounterFar).draw(g);
+            if (o.mid) o.mid(g, c);
+            Motion.sprite('videoshop/counter-top', FULL, env.k, paintCounterTop).draw(g);
+            card(g, c, !!o.stamped);
+            if (o.rest !== false) { stamp(g, c, REST.stamp); tapes(g, env, c, REST.tapes); }
         } else {
             Motion.sprite('videoshop/spines', FULL, env.k, paintSpines).draw(g);
             pick(g, env, clamp(o.pick ? o.pick.k ?? 0 : 0));
@@ -1359,6 +1684,7 @@ const VideoShop = (() => {
 
     return {
         VIEWS, at, back, passAt, spines, pickAt, pick3, under,
+        counter: { cam: () => cam('counter'), CT, REST, PAD, CARD, CASE, stamp, tapes, card, solid, plate },
         sill: { x: -0.95, y: SILL.y, z: 4.5 },
         row: { board: SH.boards[ROW], y0: SH.boards[ROW], y1: SH.boards[ROW] + SH.ch, z: SH.face },
         PLAN: { ROOM, WIN, SILL, NEWR, SH, BAYS, UPS, PICK, TV },
