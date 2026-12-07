@@ -63,8 +63,10 @@ const RikuArms = (() => {
     // his chest as a box (fitted to the drawing's torso: its sides land on the drawing's), what
     // the far arm goes behind; and the bag under his far arm, against his far side, its top edge
     // in his armpit
-    const TORSO = { c: add(add(MID, [0, -0.22, 0]), mul(FB, -0.015)), ax: [RB, UP, FB], h: [0.11, 0.24, 0.07] };
-    const BAG = { c: add(add(add(TORSO.c, mul(RB, -(0.11 + 0.0135))), mul(FB, -0.05)), mul(UP, -0.04)), ax: [RB, UP, FB], h: [0.0125, 0.15, 0.115] };
+    // (its front face where the cups' backs lie on his collarbones: a hand on a cup is in front
+    // of it; its far side face where the drawing's far side is)
+    const TORSO = { c: add(add(add(MID, [0, -0.22, 0]), mul(FB, -0.045)), mul(RB, -0.01)), ax: [RB, UP, FB], h: [0.12, 0.24, 0.07] };
+    const BAG = { c: add(add(add(MID, [0, -0.26, 0]), mul(RB, -0.1435)), mul(FB, -0.1)), ax: [RB, UP, FB], h: [0.0125, 0.15, 0.115] };
     const SIDE = { near: { shoulder: SH.near, side: 'right', out: RB, sgn: 1 }, far: { shoulder: SH.far, side: 'left', out: mul(RB, -1), sgn: -1 } };
     // where each elbow goes when the arm folds (Hand3's swivel): with the hand low in front of
     // him, down at his side and a little out; with the hand at the cups and higher, the near one forward
@@ -145,7 +147,7 @@ const RikuArms = (() => {
      */
     function rise(side) {
         const S = SIDE[side], u = unit(add(mul(UP, 0.85), mul(FB, 0.5))), w = squareTo(add(S.out, mul(FB, 0.3)), u);
-        return { wrist: add(add(add(S.shoulder, mul(UP, -0.2)), mul(FB, 0.16)), mul(S.out, -0.02)), u, w, pose: REACH, elbow: DOWN(S) };
+        return { wrist: add(add(add(S.shoulder, mul(UP, -0.16)), mul(FB, 0.15)), mul(S.out, -0.02)), u, w, pose: REACH, elbow: DOWN(S) };
     }
     /**
      * On the way down from the ear: the hand let go of the cup and drops by his side, the elbow
@@ -154,8 +156,8 @@ const RikuArms = (() => {
      */
     function fall(side) {
         const S = SIDE[side], near = side === 'near';
-        const u = unit(add(add(mul(UP, -1), mul(FB, near ? 0.2 : 0.3)), mul(S.out, near ? 0.35 : 0))), w = squareTo(add(S.out, mul(UP, near ? -0.3 : 0)), u);
-        return { wrist: add(add(add(S.shoulder, mul(UP, -0.22)), mul(FB, near ? 0.03 : 0.06)), mul(S.out, near ? 0.1 : 0.02)), u, w, pose: Hand3.blend(REACH, HANG, 0.5), elbow: near ? unit(add(add(mul(UP, -0.9), mul(FB, -0.35)), mul(S.out, 0.1))) : DOWN(S) };
+        const u = unit(add(add(mul(UP, -1), mul(FB, near ? 0.2 : 0.15)), mul(S.out, near ? 0.35 : 0.1))), w = squareTo(add(S.out, mul(UP, near ? -0.3 : 0)), u);
+        return { wrist: add(add(add(S.shoulder, mul(UP, -0.22)), mul(FB, near ? 0.03 : 0.03)), mul(S.out, near ? 0.1 : 0.075)), u, w, pose: near ? Hand3.blend(REACH, HANG, 0.5) : HANG, elbow: near ? unit(add(add(mul(UP, -0.9), mul(FB, -0.35)), mul(S.out, 0.1))) : DOWN(S) };
     }
     /**
      * Between two hands (of one side): the wrist eased along a bow of arc metres towards the
@@ -256,7 +258,7 @@ const RikuArms = (() => {
                 g.save();
                 g.scale(1 / s, 1 / s);
                 g.translate(-x, -y);
-                Hand3.draw(g, { ...arm, bare: Math.max(0.02, len(sub(hemC, E)) + 0.012) }, cam, { fill: C.skin, nail: NAIL, seed: 'rh' + side, light: [-0.45, 0.8, -0.4], behind: o.behind ?? boxes });
+                Hand3.draw(g, { ...arm, bare: o.bare ?? Math.max(0.02, len(sub(hemC, E)) + 0.012) }, cam, { fill: C.skin, nail: NAIL, seed: 'rh' + side, light: [-0.45, 0.8, -0.4], behind: o.behind ?? boxes });
                 g.restore();
             };
             const cloth = (g, which) => clothOf(g, which, side, raise, L);
@@ -277,9 +279,11 @@ const RikuArms = (() => {
                         drawSleeve(g);
                         hand(g, { behind: boxes.filter((b) => b !== TORSO) });
                     },
-                    // in front of his chest (under his head and hair): what of the arm is
-                    // not behind the chest, drawn again over it
-                    front: (g) => hand(g),
+                    // in front of his chest (under his head and hair): what of the forearm and
+                    // hand is not behind the chest, drawn again over it (Riku.close clips it to
+                    // the drawn chest; the upper arm is never in front of the chest from this
+                    // side, and the box's corners would let slivers of it through)
+                    front: (g) => hand(g, { bare: 0 }),
                 };
             }
         }

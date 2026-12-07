@@ -767,7 +767,7 @@ const Riku = (() => {
         // the far forearm and hand in front of his chest, behind his head and hair; the band's
         // seen runs on the far side, and the far cup going up the far side of his neck to the ear
         // behind his head
-        if (A.far) o.behindHair(() => A.far.front(g));
+        if (A.far) o.behindHair(() => Cel.within(g, TORSO, () => A.far.front(g)));
         if (o.band) o.behindHair(() => {
             o.band.runs.forEach((r, i) => { if (r.front && i > 0) bandStrip(g, L, r.pts, 'bm' + i, { w: o.bandW }); });
             cup3(g, cupFrame('far', k, st), L, 'pf3', { pores: 34 });
