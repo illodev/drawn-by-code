@@ -549,7 +549,7 @@ const Night = (() => {
         const lineR = (a, b, col, wd, o) => { const s = c.seg(R(a), R(b)); if (s) P.rule(g, s[0], s[1], col, wd, o); };
         const sc = c.scaleAt(R([0, 1.2, -1.3])), dim = (col, k) => mul(C(col), k);
         // the opposite wall (lit cream), its windows dark with their frames, its seat back
-        fillR([[-4, 2.2, -CARH], [4, 2.2, -CARH], [4, 0.4, -CARH], [-4, 0.4, -CARH]], dim(TR.wall, 0.16));
+        fillR([[-4, 2.2, -CARH], [4, 2.2, -CARH], [4, 0.4, -CARH], [-4, 0.4, -CARH]], dim(TR.wall, 0.09));
         for (const x0 of [-3.6, -1.47, 0.15, 2.3]) {
             const x1 = x0 + 1.32;
             fillR([[x0, WY[1], -CARH], [x1, WY[1], -CARH], [x1, WY[0], -CARH], [x0, WY[0], -CARH]], dim(TR.alu, 0.3));
@@ -558,7 +558,7 @@ const Night = (() => {
         }
         fillR([[-4, SEAT.backTop, -CARH + 0.02], [4, SEAT.backTop, -CARH + 0.02], [4, SEAT.top, -SEAT.back], [-4, SEAT.top, -SEAT.back]], dim(TR.moq, 0.3));
         fillR([[-4, SEAT.top, -SEAT.back], [4, SEAT.top, -SEAT.back], [4, SEAT.top, -SEAT.front], [-4, SEAT.top, -SEAT.front]], dim(TR.moqLight, 0.35));
-        for (const x of [-PANEL.x, PANEL.x]) fillR([[x, 0.4, -CARH], [x, PANEL.top, -CARH], [x, PANEL.top, -0.8], [x, 0.4, -0.75]], dim(TR.panel, 0.3));
+        for (const x of [-PANEL.x, PANEL.x]) fillR([[x, 0.4, -CARH], [x, PANEL.top, -CARH], [x, PANEL.top, -0.8], [x, 0.4, -0.75]], dim(TR.panel, 0.2));
         // the opposite rack and ads, the strap rails, the ceiling with both tube rows
         for (let k = 0; k < 5; k++) lineR([-4, RACK.y, -lerp(RACK.z1, RACK.z0, k / 4)], [4, RACK.y, -lerp(RACK.z1, RACK.z0, k / 4)], dim(TR.aluLight, 0.45), clamp(sc * 0.016, 0.8, 4));
         for (const ad of ADS) fillR([[ad.x0, ad.y1, -CARH + 0.01], [ad.x1, ad.y1, -CARH + 0.01], [ad.x1, ad.y0, -CARH + 0.01], [ad.x0, ad.y0, -CARH + 0.01]], dim([[230, 220, 196], [240, 200, 180], [210, 225, 214], [236, 222, 170], [230, 222, 210]][ad.i], 0.35));
@@ -831,9 +831,21 @@ const Night = (() => {
             const pts = [[X(a[0], za), a[1], za], [X(a[0], zb), a[1], zb], [X(b[0], zb), b[1], zb], [X(b[0], za), b[1], za]];
             const p2 = K.poly(pts);
             if (p2.length < 3) continue;
-            const col = ncol(hex, c.dist([X(a[0], zm), a[1], zm]), k);
-            flat(g, p2, col);
+            const dd = c.dist([X(a[0], zm), a[1], zm]), col = ncol(hex, dd, k);
+            // (the near lengths painted, with their brush's streaks along the levee; the far flat)
+            if (dd < 110) P.area(g, p2, col, { seed: 'lv' + nm + side + i, streak: 0.55, wob: 0.15, dir: Math.atan2(c.pt([X(a[0], zb), a[1], zb])[1] - c.pt([X(a[0], za), a[1], za])[1], c.pt([X(a[0], zb), a[1], zb])[0] - c.pt([X(a[0], za), a[1], za])[0]) });
+            else flat(g, p2, col);
             g.strokeStyle = css(col); g.lineWidth = 0.8; P.path(g, p2); g.stroke();
+            // the grass slopes near: mown in bands along the levee (each pass a shade lighter or
+            // darker), the revetment near: its blocks' joints
+            if (dd < 110 && (nm === 'slope' || nm === 'back' || nm === 'land')) {
+                for (let bnd = 0; bnd < 3; bnd++) {
+                    const u0 = (bnd + 0.15) / 3, u1 = (bnd + 0.55) / 3, L = (u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+                    const A0 = L(u0), A1 = L(u1), bp = K.poly([[X(A0[0], za), A0[1], za], [X(A0[0], zb), A0[1], zb], [X(A1[0], zb), A1[1], zb], [X(A1[0], za), A1[1], za]]);
+                    if (bp.length >= 3) flat(g, bp, tone(col, bnd % 2 ? 0.05 : -0.04), 0.8);
+                }
+            }
+            if (dd < 110 && nm === 'rev') for (let z = za; z > zb; z -= 2) { const off = (Math.round(z / 2) % 2) * 0.4; for (let kk = 0; kk < 4; kk++) { const y0 = kk * 0.8, y1 = y0 + 0.8, x0 = 20 + 2.6 * (y0 / 3.2), x1 = 20 + 2.6 * (y1 / 3.2); K.line([X(x0, z - off), y0, z - off], [X(x1, z - off), y1, z - off], ncol('#3a4058', dd), Math.max(0.6, c.scaleAt([X(x0, z), y0, z]) * 0.05), { alpha: 0.6, taper: false }); } }
         }
         // the revetment's courses and the high-water line; grass tufts on the slope
         for (let k = 1; k < 4; k++) { const y = k * 0.8, xx = 20 + 2.6 * (y / 3.2); for (let z = 130; z > -300; z -= 20) K.line([X(xx, z), y, z], [X(xx, z - 20), y, z - 20], ncol('#3a4058', c.dist([X(xx, z), y, z])), Math.max(0.6, c.scaleAt([X(xx, z), y, z]) * 0.06), { alpha: 0.7, taper: false }); }
@@ -845,6 +857,14 @@ const Night = (() => {
             if (q[0] < -20 || q[0] > W + 20) continue;
             P.stroke(g, [[q[0], q[1]], [q[0] + s * 0.1 * (r() - 0.5), q[1] - s * (0.25 + r() * 0.3)]], Math.max(0.6, s * 0.06), ncol(r() < 0.5 ? '#5a7a60' : '#2e4a3e', c.dist(p), 1.1), { alpha: 0.8, seed: i });
         }
+        for (let i = 0; i < 700; i++) {
+            const z = 140 - r() * 90, x = 22.8 + r() * 3.1, y = 3.2 + (x - 22.6) / 3.4 * 4.3, p = [X(x, z), y, z];
+            if (c.depth(p) < 5) continue;
+            const q = c.pt(p), s = c.scaleAt(p);
+            if (q[0] < -20 || q[0] > W + 20) continue;
+            const col = ncol(r() < 0.45 ? '#6a8a6c' : r() < 0.5 ? '#2e4a3e' : '#4a6a54', c.dist(p), 1.1);
+            for (let bl = 0; bl < 3; bl++) P.stroke(g, [[q[0] + (bl - 1) * Math.max(1.5, s * 0.06), q[1]], [q[0] + s * 0.14 * (r() - 0.5) + (bl - 1) * Math.max(2, s * 0.09), q[1] - Math.max(3, s * (0.25 + r() * 0.3))]], Math.max(1.2, s * 0.04), col, { alpha: 0.75, seed: 'nt' + i + bl });
+        }
         // the crest path's rail on the river's side (posts and two rails)
         for (const y of [CREST.y + 1.1, CREST.y + 0.6]) for (let z = 120; z > -420; z -= 30) K.line([X(26.2, z), y, z], [X(26.2, z - 30), y, z - 30], tgt('#6a7088'), Math.max(0.6, c.scaleAt([X(26.2, z), y, z]) * 0.05), { taper: false, alpha: 0.9 });
         for (let z = 120; z > -420; z -= 3) { const p = [X(26.2, z), CREST.y, z]; if (c.depth(p) < 6) continue; const s = c.scaleAt(p); if (s < 0.6) continue; K.line(p, [p[0], CREST.y + 1.1, z], tgt('#6a7088'), Math.max(0.5, s * 0.06), { taper: false }); }
@@ -855,6 +875,21 @@ const Night = (() => {
         for (let z = -420; z <= -15; z += 15) pts.push([-20 + OFFZ(z), PLAIN, z]);
         const p2 = K.poly(pts);
         if (p2.length >= 3) P.grade(g, p2, c.pt([0, PLAIN, -60]), c.pt([0, PLAIN, -300]), [ncol('#46604e', 90), ncol('#46604e', 180), ncol('#46604e', 300)], { seed: 'plain', wob: 0.3, streak: 0.5, dir: 0 });
+        if (p2.length >= 3) {
+            g.save(); P.path(g, p2); g.clip();
+            // the ground's grass mown in wide passes across it, a footpath along the water, a
+            // ball field's skinned infield by the backstop, the trees along its landward edge
+            for (let z = -15, k = 0; z > -420; z -= 14, k++) { const b = K.poly([[-24, PLAIN + 0.01, z], [70, PLAIN + 0.01, z], [70, PLAIN + 0.01, z - 7], [-24, PLAIN + 0.01, z - 7]]); if (b.length >= 3) flat(g, b, tone(ncol('#46604e', c.dist([10, PLAIN, z])), k % 2 ? 0.045 : -0.03), 0.8); }
+            const path = []; for (let z = -20; z > -420; z -= 10) path.push(c.pt([-20 + OFFZ(z) - 6, PLAIN + 0.02, z]));
+            P.stroke(g, path, 2.2, ncol('#8a8a90', 160), { alpha: 0.8 });
+            const inf = K.poly([[-16, PLAIN + 0.02, -205], [-4, PLAIN + 0.02, -216], [-12, PLAIN + 0.02, -228], [-22, PLAIN + 0.02, -214]]);
+            if (inf.length >= 3) flat(g, inf, ncol('#8a6e5c', c.dist([-14, PLAIN, -214]), 0.95), 0.9);
+            g.restore();
+            const rt = P.rng('plain-trees');
+            for (let i = 0; i < 14; i++) { const z = -40 - i * 26 - rt() * 10, p = [-20 + OFFZ(z) + 8 + rt() * 6, PLAIN + 3, z]; if (c.depth(p) < 5) continue; const q = c.pt(p), sc = c.scaleAt(p), q0 = c.pt([p[0], PLAIN, z]), dk = ncol('#2e4a3e', c.dist(p), 0.85);
+                P.rule(g, q0, [q[0], q[1] + sc * 1.5], ncol('#3a3440', c.dist(p)), Math.max(1, sc * 0.35), { taper: false });
+                for (let k = 0; k < 4; k++) P.dab(g, q[0] + (k - 1.5) * sc * 1.3, q[1] - (k % 2) * sc * 1.1 + sc * 0.3, sc * (3.2 + rt() * 1.6), sc * (2.6 + rt() * 1.2), 0, k === 3 ? ncol('#3e5a4c', c.dist(p), 0.95) : dk, { seed: 'pt' + i + k }); }
+        }
         // the ground's backstop and its lamp (town.js: the stair's lamp at the ground)
         const lp = [-19.8, PLAIN + 4.3, -200.2], q = c.pt(lp), s = c.scaleAt(lp);
         if (c.depth(lp) > 5) {
@@ -1102,7 +1137,7 @@ const Night = (() => {
         alu: '#c9ccc6', aluLight: '#eef0ea', aluShade: '#8e938e', aluDark: '#5f6460', frame: '#d84f6a', frameShade: '#9c3048',
         box: '#f4f2e4', boxShade: '#c9c6b4', rail: '#a9aca6', floor: '#5d4a7a', acr: '#dff4f2', acrEdge: '#9ad6d2',
         panel: '#2f3e72', panelLight: '#4c5c96', panelPrint: '#f0d060', ball: '#e04848', ballLight: '#ff9a8a', button: '#f2b030',
-        housing: '#d8dce0', housingShade: '#9aa0a8', band: '#d84f6a', prong: '#d9b45a', prongShade: '#a6843a', tip: '#8a3a44',
+        housing: '#e8607e', housingShade: '#b23e5c', band: '#d84f6a', prong: '#d9b45a', prongShade: '#a6843a', tip: '#8a3a44',
         cable: '#4a4a52', ink: '#3a3236', glare: '#ffffff',
     }).map(([k, v]) => [k, C(v)]));
     // the plush: our own round animals and the film's gull as a plush (colours as they land)
@@ -1279,7 +1314,7 @@ const Night = (() => {
             return { pts3, d: c.depth(pts3[3]) };
         }).sort((a, b) => b.d - a.d);
         const drawProng = (pr) => {
-            const pts = pr.pts3.map((p) => c.pt(p)), w = s * 0.022, L = [], Rr = [];
+            const pts = pr.pts3.map((p) => c.pt(p)), w = s * 0.016, L = [], Rr = [];
             for (let i = 0; i < pts.length; i++) {
                 const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ww = w * (1 - i / pts.length * 0.35);
                 L.push([pts[i][0] - (dy / l) * ww, pts[i][1] + (dx / l) * ww, 1]);
@@ -1292,33 +1327,55 @@ const Night = (() => {
         };
         const hd = c.depth([hx, y, hz]);
         prongs.filter((p) => p.d > hd).forEach(drawProng);
-        // the housing: a short drum with a coloured band, its cap, a maker's plate
-        const top2 = c.pt([hx, y + 0.06, hz]), bot = c.pt([hx, y - 0.06, hz]), rx = s * 0.055, ry = rx * 0.32;
-        const body = [[top2[0] - rx, top2[1], 1], [top2[0] + rx, top2[1], 1], [bot[0] + rx * 0.92, bot[1], 1], [bot[0] - rx * 0.92, bot[1], 1]];
+        // the housing: a short drum of pink plastic with a domed lid the cable runs into, the
+        // maker's name round it, and under it the chrome hub the prongs hinge on. Its rims are
+        // the drum's ellipses at the camera's angle: from below (most of the run) the hub's
+        // underside shows, from above the lid
+        const rx = s * 0.055, top2 = c.pt([hx, y + 0.035, hz]), bot = c.pt([hx, y - 0.03, hz]), hub = c.pt([hx, y - 0.065, hz]), apex = c.pt([hx, y + 0.085, hz]);
+        const elv = (y - c.eye[1]) / Math.max(0.05, Math.hypot(hx - c.eye[0], hz - c.eye[2])), ry = rx * clamp(Math.abs(elv), 0.12, 0.6), below = elv > 0, sg = below ? 1 : -1;
+        const arc = (q, r, n = 12) => { const out = []; for (let k = 0; k <= n; k++) { const a = Math.PI * k / n; out.push([q[0] - Math.cos(a) * r, q[1] - sg * Math.sin(a) * ry * (r / rx)]); } return out; };
+        const drum = (q0, q1, r) => arc(q0, r).concat(arc(q1, r).reverse()).map((p) => [p[0], p[1], 1]);
+        // the hub (under the drum: behind its foot from above, in front of its underside from below)
+        const drawHub = () => {
+            Cel.piece(g, { shape: drum(bot, hub, rx * 0.62), fill: css(CT.alu), shade: [[[[bot[0] + rx * 0.15, bot[1]], [bot[0] + rx * 0.7, bot[1]], [hub[0] + rx * 0.7, hub[1]], [hub[0] + rx * 0.15, hub[1]]], css(CT.aluShade)]], seed: 'hub' });
+            if (below) Cel.piece(g, { shape: Cel.ellipse(hub[0], hub[1], rx * 0.62, ry * 0.62, 0, 14), fill: css(CT.aluShade), shade: [[Cel.ellipse(hub[0], hub[1] + ry * 0.1, rx * 0.25, ry * 0.25, 0, 10), css(CT.aluDark)]], line: { w: Cel.FINE }, seed: 'hubbase' });
+        };
+        if (!below) drawHub();
+        // the lid: a low dome over the drum's top rim (drawn first: the drum's rim crosses it)
+        const lid = []; for (let k = 0; k <= 14; k++) { const a = Math.PI * k / 14; lid.push([top2[0] - Math.cos(a) * rx * 0.98, top2[1] - Math.sin(a) * (top2[1] - apex[1]) * (below ? 0.7 : 1), 1]); }
+        Cel.piece(g, { shape: lid, fill: css(tone(CT.housing, 0.08)), shade: [[[[top2[0] + rx * 0.25, top2[1]], [top2[0] + rx, top2[1]], [apex[0] + rx * 0.2, apex[1]]], css(CT.housingShade)]], seed: 'lid' });
+        // the drum: its shade side, a lit stripe, the name in white round its middle
+        const mid0 = [lerp(top2[0], bot[0], 0.5), lerp(top2[1], bot[1], 0.5)];
         Cel.piece(g, {
-            shape: body, fill: css(CT.housing),
-            shade: [[[[top2[0] + rx * 0.3, top2[1]], [top2[0] + rx, top2[1]], [bot[0] + rx * 0.92, bot[1]], [bot[0] + rx * 0.25, bot[1]]], css(CT.housingShade)],
-                [[[top2[0] - rx, lerp(top2[1], bot[1], 0.45)], [top2[0] + rx, lerp(top2[1], bot[1], 0.45)], [bot[0] + rx * 0.95, lerp(top2[1], bot[1], 0.72)], [bot[0] - rx * 0.95, lerp(top2[1], bot[1], 0.72)]], css(CT.band)]],
-            inside: (gg) => { P.rule(gg, [top2[0] - rx * 0.6, top2[1] + 3], [bot[0] - rx * 0.6, bot[1] - 3], CT.aluLight, rx * 0.15, { alpha: 0.8 }); fitText(gg, quad([top2[0] - rx * 0.5, lerp(top2[1], bot[1], 0.47)], [top2[0] + rx * 0.3, lerp(top2[1], bot[1], 0.47)], [bot[0] + rx * 0.3, lerp(top2[1], bot[1], 0.7)], [bot[0] - rx * 0.5, lerp(top2[1], bot[1], 0.7)]), 'ミナト', 0, 0, 1, 1, C('#fff4e8'), { seed: 'mnt' }); },
+            shape: drum(top2, bot, rx), fill: css(CT.housing),
+            shade: [[[[top2[0] + rx * 0.35, top2[1] - ry * 2], [top2[0] + rx * 1.1, top2[1] - ry * 2], [bot[0] + rx * 1.1, bot[1] + ry * 2], [bot[0] + rx * 0.35, bot[1] + ry * 2]], css(CT.housingShade)]],
+            inside: (gg) => {
+                P.rule(gg, [top2[0] - rx * 0.62, top2[1] + sg * ry * 0.6 + 2], [bot[0] - rx * 0.62, bot[1] + sg * ry * 0.6 - 2], tone(CT.housing, 0.18), rx * 0.1, { alpha: 0.9, wob: 0 });
+                const tq = quad([mid0[0] - rx * 0.5, mid0[1] - rx * 0.2 + sg * ry * 0.8], [mid0[0] + rx * 0.5, mid0[1] - rx * 0.2 + sg * ry * 0.8], [mid0[0] + rx * 0.5, mid0[1] + rx * 0.2 + sg * ry * 0.8], [mid0[0] - rx * 0.5, mid0[1] + rx * 0.2 + sg * ry * 0.8]);
+                fitText(gg, tq, 'ミナト', 0, 0, 1, 1, C('#fff4e8'), { seed: 'mnt' });
+            },
             seed: 'housing',
         });
-        Cel.piece(g, { shape: Cel.ellipse(top2[0], top2[1], rx, ry, 0, 16), fill: css(CT.aluLight), shade: [[Cel.ellipse(top2[0] + rx * 0.2, top2[1] + ry * 0.2, rx * 0.8, ry * 0.7, 0, 12), css(CT.alu)]], seed: 'cap' });
-        Cel.piece(g, { shape: Cel.ellipse(bot[0], bot[1], rx * 0.92, ry * 0.92, 0, 16), fill: css(CT.housingShade), line: { w: Cel.FINE }, seed: 'base' });
+        if (!below) Cel.piece(g, { shape: Cel.ellipse(apex[0], apex[1] + 2, rx * 0.16, ry * 0.16 + 1, 0, 10), fill: css(CT.aluDark), line: false, seed: 'eye' });
+        if (below) { Cel.piece(g, { shape: Cel.ellipse(bot[0], bot[1], rx, ry, 0, 18), fill: css(CT.housingShade), line: { w: Cel.FINE }, seed: 'under' }); drawHub(); }
         if (mid) mid();
         prongs.filter((p) => p.d <= hd).forEach(drawProng);
     }
     // the light box's glow and the edge lights' chase: bulbs up both front posts and along the
     // top rail, lit in a running pattern on twos (pink, white, cyan)
     function edgeLights(g, c, t) {
-        const n = 14, step = Math.floor(twos(t) * 12), cols = [C('#ff7aa8'), C('#fff2d8'), C('#7ae4e6')];
+        const n = 9, step = Math.floor(twos(t) * 12), cols = [C('#ff7aa8'), C('#fff2d8'), C('#7ae4e6')];
         const spots = [];
-        for (const x of [-CR.half, CR.half]) for (let k = 0; k < n; k++) spots.push([x, lerp(CR.glass[0] + 0.04, CR.glass[1] - 0.03, k / (n - 1)), -0.01]);
-        for (let k = 1; k < 13; k++) spots.push([lerp(CR.half, -CR.half, k / 13), CR.glass[1] + 0.025, -0.01]);
+        for (const x of [-CR.half, CR.half]) for (let k = 0; k < n; k++) spots.push([x, lerp(CR.glass[0] + 0.06, CR.glass[1] - 0.05, k / (n - 1)), 0.04]);
+        for (let k = 1; k < 9; k++) spots.push([lerp(CR.half, -CR.half, k / 9), CR.glass[1] + 0.025, 0.0]);
         spots.forEach((p, i) => {
             if (c.depth(p) < 0.05) return;
-            const q = c.pt(p), s = c.scaleAt(p), on = (i + step) % 4 === 0 || (i + step) % 4 === 2 && (i % 3 === 0), col = cols[i % 3];
-            P.dab(g, q[0], q[1], s * 0.016, s * 0.016, 0, on ? col : mix(col, C('#5a4a5a'), 0.55), { seed: i });
-            if (on) { P.glow(g, q[0], q[1], s * 0.05, s * 0.05, col, 0.5, 'screen'); P.dab(g, q[0] - s * 0.003, q[1] - s * 0.003, s * 0.007, s * 0.007, 0, C('#ffffff'), { seed: i + 99 }); }
+            const q = c.pt(p), s = c.scaleAt(p), on = (i + step) % 3 === 0, col = cols[i % 3], R = s * 0.024;
+            // the socket (a chrome ring), the bulb's glass (its colour, dull when off), its glint
+            P.dab(g, q[0], q[1], R * 1.35, R * 1.35, 0, CT.aluShade, { seed: 'sock' + i });
+            P.dab(g, q[0], q[1], R, R, 0, on ? mix(col, C('#ffffff'), 0.35) : mix(col, C('#4a3c4c'), 0.55), { seed: i });
+            if (on) P.glow(g, q[0], q[1], s * 0.07, s * 0.07, col, 0.55, 'screen');
+            P.dab(g, q[0] - R * 0.2, q[1] - R * 0.22, R * 0.32, R * 0.26, 0, C('#ffffff'), { seed: i + 99, alpha: on ? 1 : 0.5 });
         });
     }
     // ---- the paintings (each cached for the view)
@@ -1330,16 +1387,21 @@ const Night = (() => {
         // the arcade's dark: ceiling and walls (navy, a violet haze where the machines glow)
         P.grade(g, [[0, 0], [W, 0], [W, H], [0, H]], [0, 0], [0, H], [C('#1e1c3a'), C('#2a2448'), C('#3a2a52'), C('#2a2040')], { seed: 'arc/bg', wob: 0, streak: 0.3 });
         P.soft(g, 14, (gg) => {
-            // the machines' lit fronts in a row behind her (3–6 m), their marquees over them
-            for (let i = 0; i < 9; i++) {
-                const x = -2.4 + i * 0.62 + (r() - 0.5) * 0.1, z = -3.2 - (i % 3) * 0.9, w = 0.5, hue = i % 4;
+            // the machines' lit fronts in a row behind her (3–6 m): other crane games (a lit glass
+            // box with its prizes' colours in it, edge lights up its sides, a marquee over it, the
+            // cabinet's dark foot with its panel's ledge) and a video game or two (a screen)
+            for (let i = 0; i < 8; i++) {
+                const x = -3.3 + i * 0.95 + (r() - 0.5) * 0.12, z = -3.4 - (i % 3) * 0.8, w = 0.82, hue = i % 4, crane = i % 3 !== 1;
                 const front = [C('#4a7ac4'), C('#c4487a'), C('#e0a040'), C('#40b0a8')][hue], mq = [C('#f6e080'), C('#ff8ab0'), C('#9ae8f0'), C('#fff0d8')][hue];
-                const body = K.poly([[x - w / 2, 0.0, z], [x + w / 2, 0.0, z], [x + w / 2, 1.85, z], [x - w / 2, 1.85, z]]);
-                if (body.length >= 3) flat(gg, body, mix(front, C('#20203a'), 0.45));
-                const scr = K.poly([[x - w * 0.36, 1.05, z + 0.01], [x + w * 0.36, 1.05, z + 0.01], [x + w * 0.36, 1.5, z + 0.01], [x - w * 0.36, 1.5, z + 0.01]]);
-                if (scr.length >= 3) flat(gg, scr, mix(front, C('#ffffff'), 0.25));
-                const m = K.poly([[x - w / 2, 1.85, z], [x + w / 2, 1.85, z], [x + w / 2, 2.1, z], [x - w / 2, 2.1, z]]);
-                if (m.length >= 3) flat(gg, m, mq);
+                const Q = (x0, y0, x1, y1, dz = 0) => K.poly([[x + x0, y0, z + dz], [x + x1, y0, z + dz], [x + x1, y1, z + dz], [x + x0, y1, z + dz]]);
+                flat(gg, Q(-w / 2, 0, w / 2, 1.95), mix(front, C('#1c1a34'), 0.62));
+                flat(gg, Q(-w / 2, 0.86, w / 2, 0.92, 0.02), mix(front, C('#fff0e0'), 0.25));
+                if (crane) {
+                    flat(gg, Q(-w * 0.44, 0.95, w * 0.44, 1.72, 0.01), mix(mq, C('#ffffff'), 0.45));
+                    for (let k = 0; k < 6; k++) { const px = x + (k / 5 - 0.5) * w * 0.7, py = 1.0 + (k % 2) * 0.06, q = c.pt([px, py, z + 0.02]), sc = c.scaleAt([px, py, z]); P.dab(gg, q[0], q[1], sc * 0.16, sc * 0.12, 0, [C('#ec9a58'), C('#f4d468'), C('#6c9ac4'), C('#f0b4b0')][(k + i) % 4]); }
+                    for (const sx of [-1, 1]) { const a = c.pt([x + sx * w * 0.47, 0.95, z + 0.02]), b = c.pt([x + sx * w * 0.47, 1.75, z + 0.02]); P.rule(gg, a, b, mq, Math.max(2, c.scaleAt([x, 1.3, z]) * 0.04), { taper: false, wob: 0 }); }
+                } else flat(gg, Q(-w * 0.32, 1.1, w * 0.32, 1.5, 0.01), mix(front, C('#ffffff'), 0.3));
+                flat(gg, Q(-w / 2, 1.78, w / 2, 2.12), mq);
             }
             // the ceiling's lamps in rows, and a strip of neon along the far wall
             for (let i = 0; i < 18; i++) { const p = [-3 + (i % 6) * 1.2, 3.0, -2 - Math.floor(i / 6) * 2.2], q = c.pt(p), s = c.scaleAt(p); if (c.depth(p) > 0.3) P.dab(gg, q[0], q[1], s * 0.3, s * 0.12, 0, C('#fff2d0'), { seed: i }); }
@@ -1405,12 +1467,17 @@ const Night = (() => {
                 if (sp.length >= 3) { P.veil(g, sp, c.pt([x, CR.top, 0.4]), c.pt([x, CR.floor, 0.4]), C('#bfe6ec'), 0.12, 0.05); }
                 line([x, CR.floor, 0.6], [x, CR.top, 0.6], CT.alu, Math.max(2, c.scaleAt([x, 1.3, 0.6]) * 0.02), { taper: false });
             }
-            // the front posts (in front of the side glass), with the coloured strip on their face
+            // the front posts (in front of the side glass): aluminium extrusions, their back (the
+            // face we see from inside) with the coloured strip, the inner side in shade, a lit arris
             for (const x of [CR.half, -CR.half]) {
-                const s = c.scaleAt([x, 1.3, 0]);
-                line([x, CR.floor, 0.0], [x, CR.top + 0.02, 0.0], CT.alu, s * 0.04, { taper: false });
-                line([x - Math.sign(x) * 0.012, CR.floor, -0.005], [x - Math.sign(x) * 0.012, CR.top + 0.02, -0.005], CT.frame, s * 0.012, { taper: false });
-                line([x + Math.sign(x) * 0.012, CR.floor, 0.002], [x + Math.sign(x) * 0.012, CR.top + 0.02, 0.002], CT.aluLight, s * 0.006, { taper: false });
+                const sg = Math.sign(x), w0 = 0.024, y0 = CR.floor, y1 = CR.top + 0.02, s = c.scaleAt([x, 1.3, 0]);
+                fill([[x - sg * w0, y0, 0.0], [x - sg * w0, y1, 0.0], [x - sg * w0, y1, 0.035], [x - sg * w0, y0, 0.035]], CT.aluShade);
+                fill([[x - w0, y0, 0.035], [x + w0, y0, 0.035], [x + w0, y1, 0.035], [x - w0, y1, 0.035]], CT.alu);
+                fill([[x - sg * 0.004, y0, 0.034], [x - sg * 0.016, y0, 0.034], [x - sg * 0.016, y1, 0.034], [x - sg * 0.004, y1, 0.034]], CT.frame);
+                line([x - sg * w0, y0, 0.035], [x - sg * w0, y1, 0.035], CT.aluLight, Math.max(1.5, s * 0.004), { taper: false, wob: 0, dry: 0 });
+                line([x + sg * w0, y0, 0.035], [x + sg * w0, y1, 0.035], CT.aluDark, Math.max(1.5, s * 0.004), { taper: false, wob: 0, dry: 0 });
+                // its screws down the strip
+                for (let k = 0; k < 6; k++) { const q = c.pt([x - sg * 0.01, lerp(y0 + 0.1, y1 - 0.1, k / 5), 0.033]); P.dab(g, q[0], q[1], Math.max(2, s * 0.006), Math.max(2, s * 0.006), 0, CT.aluDark, { seed: 'scr' + k + x }); }
             }
             // the front's bottom rail under the glass, with its rubber seal
             fill([[CR.half, CR.glass[0], 0], [-CR.half, CR.glass[0], 0], [-CR.half, CR.floor, 0], [CR.half, CR.floor, 0]], CT.aluShade);
@@ -1920,22 +1987,23 @@ const Night = (() => {
     // and a galvanised pipe guard rail (1.1 m, posts every 1.5 m, a middle rail at 0.65), the
     // roof drain in a corner and its scupper; the staircase's hut with its steel door and the
     // caged bulb over it; the elevated water tank: a steel cylinder 2.0 across and 1.8 high on a
-    // stand of four angle legs 2.3 m high (1.6 apart) with X bracing and ties, a caged ladder up
-    // one side, its pipes down to the deck; a TV antenna mast with VHF and UHF Yagis on guys; two
+    // stand of four angle legs 2.3 m high (1.6 apart) with X bracing and ties, a ladder up one
+    // side, its pipes down to the deck (the supply with its gate valve, the overflow); a TV antenna mast with VHF and UHF Yagis on guys; two
     // laundry posts with their pole; a mushroom vent; an air conditioner's outdoor unit; the
     // tenants' styrofoam boxes of spring onions; a puddle from the evening's shower.
     // THE PLAN (roof metres: y up from the deck; z towards the view, which is town azimuth 155;
     // x to the right of it; the deck x −6.5…4.5, z −4…5.5; town = ROOF.at + x·(cos 155°, 0,
     // −sin 155°) + z·(sin 155°, 0, cos 155°) + y):
     //   the tank's stand: legs at x −2.6 / −1.0, z 1.6 / 3.2, on concrete plinths 0.3 high; low
-    //     ties at 0.45 and middle ties at 1.35 round all four faces, X bracing on the back (z 2.6)
+    //     ties at 0.45 and middle ties at 1.35 round all four faces, X bracing on the back (z 1.6)
     //     and left (x −2.6) faces, the tank's beams at 2.3; the ladder up the back face at x −1.4
     //   the cast (marks, at their hips on the deck): Riku x −1.05 (his back to the stand's front
     //     right leg), Akane x −1.5 (her back to the low tie beside him), z 3.45, both facing +z
     //   the hut x −5.6…−3.4, z −3.6…−1.6, 2.5 high, its door on the +x face, the antenna on its
     //     roof; the laundry posts at (2.0, 5.1) and (3.8, 5.1) with the pole between at 1.75; the
     //     vent at (2.3, 2.9); the drain at (4.1, 5.1); the puddle about (1.2, 4.3); a beer crate
-    //     someone sits on at (1.5, 1.4); the onions' boxes along the left upstand
+    //     someone sits on at (1.5, 1.4); the onions' boxes along the left upstand; a broom, a hose,
+    //     the wind's leaves and a lost clothes peg
     // VIEWS: 'roof' (from behind them at standing height, through the stand: the tank's belly at
     //   the top left, the two at the foot of its front legs, the rail, the town under the bank and
     //   the river upstream, the sunrise's glow right of centre; the stand's front face and right
@@ -1944,7 +2012,9 @@ const Night = (() => {
     //   belly over them, the hut and its bulb, the west sky still night).
     //   Night to first light over bars 129–131: o.dawn 0…1 (default from the time). The night
     //   paints are graded as the town's night is (Crossing.nightGrade), the first light's as
-    //   sets/town.js paints it; the sky is Sky.night with a thinning aurora, then Sky.dawn.
+    //   sets/town.js paints it; the sky is Sky.night with a thinning aurora, then Sky.dawn. The
+    //   aurora is one long arc across the northern sky: low in the east in 'roof' (az 168), low
+    //   in the west in 'roof2' (az −14).
     const RD = Math.PI / 180, ROOF = { at: [-50, 13.5, 60], head: 155, deck: [-6.5, 4.5, -4, 5.5], up: 0.32, rail: 1.1, mid: 0.65 };
     const STAND = { xs: [-2.6, -1.0], zs: [1.6, 3.2], top: 2.3, R: 1.0, h: 1.8, cx: -1.8, cz: 2.4 };
     const LAUNDRY = { x0: 2.0, x1: 3.8, z: 5.1, y: 1.75 }, VENT = [2.3, 0, 2.9], DRAIN = [4.1, 0, 5.1], PUDDLE = [1.2, 4.3], CRATE = [1.5, 0, 1.4];
@@ -1983,7 +2053,7 @@ const Night = (() => {
             v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], RN.tint, 0.34 - 0.06 * kk);
         } else {
             // (a little under the town's first light, and cooler: the print's finish warms it)
-            const v0 = (0.66 + 0.07 * Math.max(0, ny) + 0.08 * Math.max(0, ne) - (ny < -0.3 ? 0.1 : 0)) * k;
+            const v0 = (0.66 + 0.07 * Math.max(0, ny) + 0.08 * Math.max(0, ne) - 0.1 * Math.max(0, -ne) - (ny < -0.3 ? 0.1 : 0)) * k;
             v = mix(mul(col, v0), RDW.slate, 0.3 - 0.07 * Math.max(0, ny) - 0.08 * Math.max(0, ne));
             if (ny > 0) v = mix(v, mul(mix(col, RDW.skyl, 0.5), 0.86), 0.24 * ny);
             if (ne > 0) v = mix(v, mul(mix(col, RDW.eglow, 0.4), 0.92), 0.32 * ne);
@@ -1995,7 +2065,7 @@ const Night = (() => {
         }
         // (at first light most of the way to its own colour after the print: a tar sheet in the
         // morning twilight is a cool slate, not the tan the print's warm cast would make of it)
-        if (RMODE !== 'night') v = mix(v, tgtA(v), 0.7);
+        if (RMODE !== 'night') v = mix(v, tgtA(v), 0.5);
         return v;
     }
     // ---- the pieces, each in the roof's metres through a kit K on camera c
@@ -2046,7 +2116,7 @@ const Night = (() => {
         deck: '#8a7f88', lap: '#6c6370', patch: '#827985', patchNew: '#7c7586', bubble: '#a69ca4', stain: '#5a5260',
         gravel: '#b9ada8', gravelDark: '#958b94', gravelLight: '#d6ccc4', conc: '#cfc6c2', concShade: '#aaa0a4', coping: '#dcdedb',
         rail: '#a9c6b2', rust: '#a8664c', hut: '#d8cec8', hutStain: '#b8aaa8', door: '#e6dabe', doorFrame: '#b8ac94',
-        tank: '#a5c8c3', tankShade: '#86aaa8', stand: '#7c88a8', plinth: '#c9c0bc', ladder: '#8a96b2',
+        tank: '#a5c8c3', tankShade: '#86aaa8', stand: '#626e96', plinth: '#c9c0bc', ladder: '#7280a2',
         alu: '#c9cdd2', pipe: '#9ea6b0', pole: '#d6ceb0', post: '#c3cccb', towel: '#ea8f92', sock: '#8eb2e2', peg: '#f2d060',
         styro: '#eeece4', soil: '#5c4440', onion: '#80a55c', onionLight: '#a8c878', ac: '#e0ddd4', vent: '#c5c9cd', ink: '#3b3640',
     }).map(([k, v]) => [k, C(v)]));
@@ -2383,7 +2453,7 @@ const Night = (() => {
         const q = c.pt([p[0], 0.6, p[2]]), s = c.scaleAt([p[0], 0.6, p[2]]);
         P.dab(g, q[0], q[1], s * 0.26, s * 0.09, 0, rl(RC.vent, [0, 1, 0], p), { seed: 'vcap' });
         P.dab(g, q[0], q[1] + s * 0.03, s * 0.24, s * 0.04, 0, rl(tone(RC.vent, -0.15), [0, -1, 0], p), { seed: 'vcap2' });
-        rbox(K, c, [p[0] - 0.15, p[0] + 0.15, 0, 0.06, p[2] - 0.15, p[2] + 0.15], RC.stain, { flat: true });
+        rbox(K, c, [p[0] - 0.1, p[0] + 0.1, 0, 0.05, p[2] - 0.1, p[2] + 0.1], RC.concShade, { flat: true });
     }
     // the onions in their styrofoam boxes along the left upstand, a watering can
     function onions(K, c) {
@@ -2440,7 +2510,7 @@ const Night = (() => {
             // its parapet's rail, a tank on one, lit windows on the face that looks at us
             const tp = fromTownR([b.x, b.h + 1.0, b.z]);
             if (b.tank) { const q = c.pt(tp), s = c.scaleAt(tp); flat(g, [[q[0] - s * 1.2, q[1] - s * 2.6], [q[0] + s * 1.2, q[1] - s * 2.6], [q[0] + s * 1.2, q[1] - s * 1.0], [q[0] - s * 1.2, q[1] - s * 1.0]], tone(col, 0.02)); for (const dx of [-1, 1]) P.rule(g, [q[0] + dx * s, q[1] - s], [q[0] + dx * s, q[1] + s * 0.5], col, Math.max(1, s * 0.12)); }
-            for (const k of b.lit) { if (RMODE !== 'night' && k % 2) continue; const fl = 1 + (k % 4), u = ((k * 37) % 10) / 10, p = fromTownR([b.x - b.w / 2 + 1 + u * (b.w - 2), b.h - fl * 2.9 + 1.2, b.z - b.d / 2]), q = c.pt(p), s = c.scaleAt(p); P.dab(g, q[0], q[1], s * 1.4, s * 1.0, 0, RMODE === 'night' ? C('#ffd796') : mix(C('#e6c89a'), col, 0.5), { seed: 'fw' + k + b.x }); }
+            for (const k of b.lit) { if (RMODE !== 'night' && k % 2) continue; const fl = 1 + (k % 4), u = ((k * 37) % 10) / 10, p = fromTownR([b.x - b.w / 2 + 1 + u * (b.w - 2), b.h - fl * 2.9 + 1.2, b.z - b.d / 2]), q = c.pt(p), s = c.scaleAt(p); const wc = RMODE === 'night' ? C('#ffd796') : mix(C('#e6c89a'), col, 0.5); flat(g, [[q[0] - s * 0.7, q[1] - s * 0.55], [q[0] + s * 0.7, q[1] - s * 0.55], [q[0] + s * 0.7, q[1] + s * 0.55], [q[0] - s * 0.7, q[1] + s * 0.55]], wc); P.rule(g, [q[0], q[1] - s * 0.55], [q[0], q[1] + s * 0.55], tone(wc, -0.25), Math.max(1, s * 0.08), { taper: false, alpha: 0.6 }); if (RMODE === 'night') P.glow(g, q[0], q[1], s * 2.2, s * 1.6, wc, 0.25, 'screen'); }
         }
         // the chimney: a tapering brick column, its band, a red lamp at the top
         { const base = fromTownR([-70, 0, 110]), topP = fromTownR([-70, 23, 110]), s0 = c.scaleAt(base), s1 = c.scaleAt(topP), q0 = c.pt(base), q1 = c.pt(topP), col = silAt(topP);
@@ -2588,7 +2658,14 @@ const Night = (() => {
         g.save();
         g.globalCompositeOperation = 'screen';
         g.globalAlpha = o.reflection ?? 0.45;
-        Motion.sprite('night/train/refl/' + view, FULL, env.k, (gg) => { gg.save(); gg.beginPath(); for (const q of glassOf(view)) { gg.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) gg.lineTo(q[i][0], q[i][1]); gg.closePath(); } gg.clip(); gg.fillStyle = '#000'; gg.fillRect(0, 0, W, H); paintReflection(gg, view); gg.restore(); }).draw(g);
+        // (softened: the double glazing's two images and the glass's own waviness blur it)
+        Motion.sprite('night/train/refl/' + view, FULL, env.k, (gg) => {
+            gg.save(); gg.fillStyle = '#000'; gg.fillRect(0, 0, W, H); paintReflection(gg, view); gg.restore();
+            const cv = gg.canvas, cp = document.createElement('canvas'); cp.width = cv.width; cp.height = cv.height; cp.getContext('2d').drawImage(cv, 0, 0);
+            gg.save(); gg.setTransform(1, 0, 0, 1, 0, 0); gg.clearRect(0, 0, cv.width, cv.height); gg.restore();
+            gg.save(); gg.beginPath(); for (const q of glassOf(view)) { gg.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) gg.lineTo(q[i][0], q[i][1]); gg.closePath(); } gg.clip();
+            gg.setTransform(1, 0, 0, 1, 0, 0); gg.filter = 'blur(' + Math.max(1, Math.round(2.5 * env.k)) + 'px)'; gg.drawImage(cp, 0, 0); gg.filter = 'none'; gg.restore();
+        }).draw(g);
         g.restore();
         // (the reflection is laid as light: what is bright in the car shows in the dark glass)
         Motion.sprite('night/train/grime/' + view, FULL, env.k, (gg) => paintGrime(gg, view)).draw(g);
@@ -2627,13 +2704,12 @@ const Night = (() => {
     return {
         VIEWS, cam, at, back, fore, light,
         // the train
+        trainLight, trainX, sway, toTown, TRAIN: { SEAT, WINS, WY, GZ, RACK, STRAP, TUBES, PANEL, DOOR, RUN, TRUSS, glass: glassOf },
         // the crane game
         clawAt, breathAt, CRANE: CR,
         // the photo booth
         boothLight, stripFrames, stripAt, mapQuad, BOOTH: BO, STRIP,
         // the rooftop
         roofLight, dawnOf, toTownR, ROOF: { ...ROOF, stand: STAND, hut: HUT, bulb: BULB, east: EASTR },
-        // the train
-        trainLight, trainX, sway, toTown, TRAIN: { SEAT, WINS, WY, GZ, RACK, STRAP, TUBES, PANEL, DOOR, RUN, TRUSS, glass: glassOf },
     };
 })();

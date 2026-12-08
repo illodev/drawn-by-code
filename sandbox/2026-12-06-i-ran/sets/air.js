@@ -832,9 +832,10 @@ const Air = (() => {
     }
     function slideDraw(g, sp, dx, o = {}) {
         if (!o.blur) { g.drawImage(sp.canvas, sp.box.x + dx, sp.box.y, sp.box.w, sp.box.h); return; }
-        // a smear along the run: the same strip laid several times along its own travel
-        const n = 7, L = o.blur;
-        for (let i = 0; i < n; i++) { g.globalAlpha = i === 0 ? 1 : 0.5 / (1 + i * 0.25); g.drawImage(sp.canvas, sp.box.x + dx - (L * i) / (n - 1), sp.box.y, sp.box.w, sp.box.h); }
+        // a smear along the run: the same strip laid many times along its own travel, each copy
+        // weighted 1/(i + 1) so they average evenly (no comb of separate copies on a thin pole)
+        const L = o.blur, n = Math.round(clamp(L / 2, 7, 28));
+        for (let i = 0; i < n; i++) { g.globalAlpha = 1 / (i + 1); g.drawImage(sp.canvas, sp.box.x + dx - (L * i) / (n - 1), sp.box.y, sp.box.w, sp.box.h); }
         g.globalAlpha = 1;
     }
     // the z span a strip must cover at depth d
@@ -847,18 +848,62 @@ const Air = (() => {
         const { c, g } = T, mid = sc3(add(quad[0], quad[2]), 0.5), s = c.scaleAt(mid), r = P.rng('grass' + seed);
         const lit = o.lit ?? 0, base = litTown(c, o.col ?? TK.grass, n, mid, lit);
         T.Q(quad, base, { seed: 'gq' + seed, flat: false, drift: 0.05, dir: 0, wob: 0.3 });
-        // mown stripes along the bank, tufts, horsetail and clover in drifts, dew catching the sky
+        // (the levee's grass as the river offices keep it: mown twice a summer, so short and even,
+        // with clover and dandelion in drifts, horsetail, and the taller foxtail and mugwort the
+        // mower missed along the foot; a slope in its own shade with the low sun behind it lights
+        // only the blade tips along its top edge)
         const at = (u, v) => add(add(quad[0], sc3(sub(quad[1], quad[0]), u)), sc3(sub(quad[3], quad[0]), v));
-        for (let i = 1; i < 6; i++) T.R(at(0, i / 6), at(1, i / 6 + 0.02), tone(base, i % 2 ? 0.03 : -0.03, 0.05), clamp(s * 0.5, 1, 12), { alpha: 0.35, dry: 0.4 });
-        const n2 = Math.round(clamp(Math.hypot(...sub(quad[1], quad[0])) * s * 0.06, 6, 900));
+        const sp = quad.map((p) => c.pt(p));
+        let A = 0;
+        for (let i = 0; i < 4; i++) A += sp[i][0] * sp[(i + 1) % 4][1] - sp[(i + 1) % 4][0] * sp[i][1];
+        A = quad.some((p) => c.depth(p) < c.near + 0.5) ? 0 : Math.abs(A) / 2;
+        const deep = litTown(c, TK.grassDark, n, mid, 0), dry = litTown(c, pc('#a59c6c'), n, mid, 0);
+        // the mower's passes along the bank: bands with the blades laid one way, then the other
+        if (s > 3) for (let i = 1; i < 6; i += 2) T.F([at(0, i / 6), at(1, i / 6), at(1, (i + 1) / 6), at(0, (i + 1) / 6)], tone(base, 0.09, -0.04), 0.65);
+        // the clumps: small flat dabs of the neighbouring greens, a few of last year's straw
+        const n2 = Math.round(clamp(A / 38, 6, 4000));
         for (let i = 0; i < n2; i++) {
             const u = r(), v = r(), p = c.pt(at(u, v)), k = r();
-            const col = k < 0.5 ? tone(base, -0.07, 0.08) : k < 0.8 ? tone(base, 0.05) : k < 0.9 ? litTown(c, TK.grassDark, n, mid, 0) : litTown(c, pc('#d9d2b9'), n, mid, 0);
-            P.dab(g, p[0], p[1], clamp(s * (0.25 + r() * 0.5), 1, 14), clamp(s * (0.15 + r() * 0.3), 0.8, 9), (r() - 0.5) * 0.6, col, { alpha: 0.75, seed: i });
+            const col = k < 0.42 ? tone(base, -0.09, 0.08) : k < 0.74 ? tone(base, 0.07, -0.03) : k < 0.9 ? deep : dry;
+            P.dab(g, p[0], p[1], clamp(s * (0.18 + r() * 0.3), 1.2, 14), clamp(s * (0.07 + r() * 0.12), 0.8, 7), (r() - 0.5) * 0.5, col, { alpha: 0.8, seed: i });
         }
-        if (s > 6) for (let i = 0; i < n2 * 0.4; i++) {   // blades at the foot of the slope, darker, upright
-            const u = r(), p = at(u, r() * 0.25), q = c.pt(p), hgt = (0.25 + r() * 0.35) * s;
-            P.rule(g, [q[0], q[1]], [q[0] + (r() - 0.5) * hgt * 0.5, q[1] - hgt], tone(base, -0.12, 0.1), clamp(s * 0.04, 0.5, 1.6), { alpha: 0.7 });
+        if (s > 5) {
+            // blades: short upright flicks, dark at the root
+            for (let i = 0, nb = Math.round(A / 70); i < nb; i++) {
+                const q = c.pt(at(r(), r())), hgt = (0.1 + r() * 0.16) * s;
+                P.rule(g, [q[0], q[1]], [q[0] + (r() - 0.6) * hgt * 0.6, q[1] - hgt], r() < 0.6 ? tone(base, -0.15, 0.08) : tone(base, 0.1, -0.04), clamp(s * 0.05, 0.6, 2), { alpha: 0.75, seed: i + 7 });
+            }
+            // clover in drifts (white heads over a bluer leaf), dandelions, a few horsetail spikes
+            for (let i = 0, nd = Math.max(1, Math.round(A / 9000)); i < nd; i++) {
+                const cu = r(), cv = r() * 0.8 + 0.1, R = 0.6 + r() * 1.2, leaf = tone(base, 0.03, 0.02, -6);
+                const q0 = c.pt(at(cu, cv));
+                P.dab(g, q0[0], q0[1], R * s * 0.9, R * s * 0.3, 0, leaf, { alpha: 0.6, seed: 'cl' + i });
+                for (let j = 0, nf = Math.round(R * 14); j < nf; j++) {
+                    const q = c.pt(at(clamp(cu + (r() - 0.5) * R * 0.22), clamp(cv + (r() - 0.5) * R * 0.2)));
+                    P.dab(g, q[0], q[1], clamp(s * 0.07, 1.2, 4), clamp(s * 0.06, 1, 3.5), 0, litTown(c, pc('#efeadb'), [-0.5, 0.8, 0], mid, 0.3), { alpha: 0.9, seed: j });
+                }
+            }
+            for (let i = 0, nd = Math.round(A / 2600); i < nd; i++) {
+                const q = c.pt(at(r(), r()));
+                P.dab(g, q[0], q[1], clamp(s * 0.08, 1.3, 4), clamp(s * 0.07, 1.1, 3.5), 0, litTown(c, pc('#f0c53c'), [-0.5, 0.8, 0], mid, 0.5), { alpha: 0.95, seed: 'dn' + i });
+            }
+            // what the mower missed along the foot: foxtail and mugwort in tufts, their tips paler
+            for (let i = 0, nt = Math.round(A / 5000); i < nt; i++) {
+                const q = c.pt(at(r(), r() * 0.12)), hgt = (0.45 + r() * 0.4) * s, m = 4 + Math.floor(r() * 4);
+                for (let j = 0; j < m; j++) {
+                    const a = (j / (m - 1) - 0.5) * 1.1 + (r() - 0.5) * 0.2, tip = [q[0] + Math.sin(a) * hgt, q[1] - Math.cos(a) * hgt];
+                    P.stroke(g, [[q[0], q[1]], [q[0] + Math.sin(a) * hgt * 0.45, q[1] - Math.cos(a) * hgt * 0.55], tip], clamp(s * 0.06, 0.8, 2.4), j % 2 ? deep : tone(base, -0.06), { t0: 1, t1: 0.2, seed: 'ft' + i + j });
+                    if (j % 2 === 0) P.dab(g, tip[0], tip[1], clamp(s * 0.05, 1, 3), clamp(s * 0.16, 1.5, 7), a, tone(dry, 0.1), { alpha: 0.9, seed: 'fh' + i + j });
+                }
+            }
+        }
+        // the tips along the top edge: lit from behind when the sun is beyond the face
+        if (s > 4 && dot(n, WORLD.sv) < 0.05 && dot(WORLD.sv, c.fwd) > 0.1) {
+            const gold = litTown(c, mix(TK.grassLit, GOLD, 0.35), WORLD.sv, mid, 1);
+            for (let i = 0, nr = Math.round(Math.hypot(sp[1][0] - sp[0][0], sp[1][1] - sp[0][1]) / 2.2); i < nr; i++) {
+                const q = c.pt(at(r(), 1 - r() * 0.06)), hgt = (0.06 + r() * 0.12) * s;
+                P.rule(g, [q[0], q[1] + hgt * 0.3], [q[0] + (r() - 0.5) * hgt * 0.5, q[1] - hgt], gold, clamp(s * 0.05, 0.6, 1.8), { alpha: 0.8, seed: 'rim' + i });
+            }
         }
         return base;
     }
@@ -872,16 +917,66 @@ const Air = (() => {
                 // the landside slope (towards us), the crest
                 grassFace(T, [[A('foot', za), G, za], [A('foot', zb), G, zb], [A('c1', zb), CY, zb], [A('c1', za), CY, za]], norm([-6.7, 6.5, 0]), 'L' + sd);
             } else {
-                // the revetment's blocks from the water up, the berm's grass, the crest
+                // the revetment (after the river offices' standard: «kenchi» blocks, 35 cm faces set on the
+                // diagonal, «tanizumi», so the joints run as a lattice of diamonds; weep pipes in a row a
+                // third of the way up, each with the stain it leaves; the water-darkened foot with its
+                // line of algae; a cast coping along the top), then the berm's grass, the crest
                 const q = [[A('w', za), 0, za], [A('w', zb), 0, zb], [A('rev', zb), TP.REV.y, zb], [A('rev', za), TP.REV.y, za]], n = norm([-3.2, 2.6, 0]), base = litTown(c, TK.revet, n, q[0], 0);
-                T.Q(q, base, { seed: 'rv' + sd, flat: false, drift: 0.04 });
-                const s = c.scaleAt(q[0]);
+                T.Q(q, base, { seed: 'rv' + sd, flat: false, drift: 0.05 });
+                const s = c.scaleAt(q[0]), L = Math.hypot(A('rev', za) - A('w', za), TP.REV.y);
+                const at = (z, v) => { const k = v / L; return [lerp(A('w', z), A('rev', z), k), lerp(0, TP.REV.y, k), z]; };
+                const joint = mix(tone(base, -0.2, 0.04), TK.ink, 0.12);
                 if (s > 3) {
-                    const nr = Math.round(TP.REV.y / 0.55), nc = Math.round((zb - za) / 0.6);
-                    for (let j = 1; j < nr; j++) T.R(add(q[0], sc3(sub(q[3], q[0]), j / nr)), add(q[1], sc3(sub(q[2], q[1]), j / nr)), tone(base, -0.08, 0.05), clamp(s * 0.05, 0.4, 1.2), { alpha: 0.55 });
-                    if (s > 6) for (let j = 0; j < nc; j++) for (let k2 = 0; k2 < nr; k2++) { const u = (j + (k2 % 2) * 0.5) / nc, v0 = k2 / nr, v1 = (k2 + 1) / nr, a = add(add(q[0], sc3(sub(q[1], q[0]), u)), sc3(sub(q[3], q[0]), v0)), b = add(add(q[0], sc3(sub(q[1], q[0]), u)), sc3(sub(q[3], q[0]), v1)); T.R(a, b, tone(base, -0.08, 0.05), clamp(s * 0.04, 0.4, 1), { alpha: 0.4 }); }
-                    // the water line's dark band, weed and silt along it
-                    T.R([A('w', za) + 0.1, 0.25, za], [A('w', zb) + 0.1, 0.25, zb], litTown(c, pc('#59605a'), n, q[0], 0), clamp(s * 0.4, 1, 6), { alpha: 0.7, dry: 0.3 });
+                    if (s > 6) {
+                        // the blocks: one in five a shade off (a newer block, a stained one), then the lattice
+                        const h = 0.3, rb = P.rng('kb' + sd);
+                        for (let p0 = Math.floor(za / h) - 1; p0 <= Math.ceil(zb / h) + 1; p0++) for (let q0 = 0; q0 <= Math.ceil(L / h); q0++) {
+                            if ((p0 + q0) % 2 === 0) continue;
+                            const k = P.h1(p0 * 7919 + q0 * 104729, 3);
+                            if (k > 0.22) continue;
+                            const uc = p0 * h, vc = q0 * h;
+                            if (uc < za || uc >= zb) continue;
+                            const pts = [[uc - h, vc], [uc, vc - h], [uc + h, vc], [uc, vc + h]].map(([u, v]) => at(clamp(u, za, zb), clamp(v, 0, L)));
+                            T.F(pts, tone(base, k < 0.11 ? 0.06 : -0.07, rb() * 0.03), 0.85);
+                        }
+                        const w = clamp(s * 0.05, 0.6, 1.6);
+                        for (const sg of [1, -1]) for (let kk = Math.floor((za - L) / (2 * h)) - 1; kk <= Math.ceil((zb + L) / (2 * h)) + 1; kk++) {
+                            // the line u + sg·v = 2h·kk, cut to the face's u ∈ [za, zb], v ∈ [0, L]
+                            const c0 = 2 * h * kk;
+                            let v0 = 0, v1 = L;
+                            const uOf = (v) => c0 - sg * v;
+                            const lo = sg > 0 ? (c0 - zb) : (za - c0), hi = sg > 0 ? (c0 - za) : (zb - c0);
+                            v0 = Math.max(v0, lo); v1 = Math.min(v1, hi);
+                            if (v1 - v0 < 0.02) continue;
+                            T.R(at(uOf(v0), v0), at(uOf(v1), v1), joint, w, { alpha: 0.75, taper: false, dry: 0.15 });
+                        }
+                    } else {
+                        const nr = Math.round(TP.REV.y / 0.55);
+                        for (let j = 1; j < nr; j++) T.R(add(q[0], sc3(sub(q[3], q[0]), j / nr)), add(q[1], sc3(sub(q[2], q[1]), j / nr)), joint, clamp(s * 0.05, 0.4, 1.2), { alpha: 0.55 });
+                    }
+                    // the weep pipes, every 2 m, and the rust-brown stain each leaves down to the water
+                    for (let z = Math.ceil(za / 2) * 2 + 1; z < zb; z += 2) {
+                        const k = P.h1(z * 37 + 11, 5), hp = at(z, L * 0.4), hq = c.pt(hp);
+                        P.rule(g, hq, c.pt(at(z + (k - 0.5) * 0.3, 0.35)), litTown(c, pc('#7d6a55'), n, hp, 0), clamp(s * (0.1 + 0.1 * k), 0.8, 4), { alpha: 0.35 + 0.25 * k, t1: 0.1, dry: 0.4, seed: 'wp' + z });
+                        P.dab(g, hq[0], hq[1], clamp(s * 0.12, 1, 4), clamp(s * 0.08, 0.8, 3), 0, litTown(c, pc('#2e2c33'), n, hp, 0), { alpha: 0.9, seed: 'wh' + z });
+                        if (s > 10) P.dab(g, hq[0], hq[1] - clamp(s * 0.05, 0.5, 2), clamp(s * 0.14, 1, 5), clamp(s * 0.04, 0.5, 1.5), 0, litTown(c, pc('#d9d6cc'), n, hp, 0), { alpha: 0.8, seed: 'wr' + z });
+                    }
+                    // weeds rooted in the joints, more of them high up where the silt has settled
+                    const rw = P.rng('jw' + sd);
+                    if (s > 6) for (let i = 0; i < (zb - za) * 1.3; i++) {
+                        const v = L * (0.35 + 0.65 * Math.sqrt(rw())), qq = c.pt(at(lerp(za, zb, rw()), v)), hh = s * (0.12 + rw() * 0.18), m = 3 + Math.floor(rw() * 3);
+                        const leaf = litTown(c, rw() < 0.5 ? TK.grass : pc('#8c9a58'), n, q[0], 0);
+                        for (let j = 0; j < m; j++) { const a = (j / (m - 1) - 0.5) * 1.4; P.rule(g, qq, [qq[0] + Math.sin(a) * hh, qq[1] - Math.cos(a) * hh], leaf, clamp(s * 0.05, 0.6, 1.8), { seed: 'jl' + i + j }); }
+                    }
+                    // the foot: wet and dark, the green line of algae, silt and weed along it
+                    T.F([at(za, 0), at(zb, 0), at(zb, 0.55), at(za, 0.55)], litTown(c, pc('#5e665c'), n, q[0], 0), 0.6);
+                    T.R(at(za, 0.5), at(zb, 0.5), litTown(c, pc('#6f7f52'), n, q[0], 0), clamp(s * 0.12, 1, 4), { alpha: 0.7, dry: 0.5, seed: 'al' + sd });
+                    T.R(at(za, 0.15), at(zb, 0.15), litTown(c, pc('#4b5249'), n, q[0], 0), clamp(s * 0.2, 1, 6), { alpha: 0.75, dry: 0.3 });
+                    // the coping along the top, cast in 10 m lengths
+                    const cop = litTown(c, tone(TK.concrete, 0.04), [-0.3, 1, 0], q[3], 0);
+                    T.F([at(za, L - 0.32), at(zb, L - 0.32), at(zb, L), at(za, L)], cop, 1);
+                    T.R(at(za, L - 0.32), at(zb, L - 0.32), joint, clamp(s * 0.05, 0.5, 1.4), { alpha: 0.6, taper: false });
+                    for (let z = Math.ceil(za / 10) * 10; z < zb; z += 10) T.R(at(z, L - 0.32), at(z, L), joint, clamp(s * 0.05, 0.5, 1.4), { taper: false });
                 }
                 grassFace(T, [[A('rev', za), TP.REV.y, za], [A('rev', zb), TP.REV.y, zb], [A('c0', zb), CY, zb], [A('c0', za), CY, za]], norm([-4.3, 3.4, 0]), 'B' + sd);
             }
@@ -918,6 +1013,7 @@ const Air = (() => {
                 P.dab(g, q[0], q[1], clamp(sc * 0.12, 1, 4), clamp(sc * 0.1, 0.8, 3), 0, litTown(c, col, [-0.6, 0.8, 0], [x, y, z], 0.4), { alpha: 0.85, seed: i });
             }
         }
+        if (side > 0 && c.scaleAt([A('rev', (z0 + z1) / 2), TP.REV.y, (z0 + z1) / 2]) > 6) farBankThings(T, z0, z1);
         // the guard rail along the crest's landside edge (posts and two rails), on the far bank
         if (side > 0) {
             const x = (z) => A('c1', z) - 0.2, s = c.scaleAt([x(z0), CY, (z0 + z1) / 2]);
@@ -952,6 +1048,142 @@ const Air = (() => {
             T.R([x, CY + 0.35, z], [x, CY + 0.72, z + 0.45], fc, w * 1.2);
             T.R([x, CY + 0.75, z - 0.1], [x, CY + 1.0, z - 0.2], ink, w);
             T.R([x - 0.25, CY + 1.0, z - 0.2], [x + 0.25, CY + 1.0, z - 0.2], ink, w);
+        }
+    }
+    // the reeds at the far bank's foot (common reed, Phragmites, as it stands in early summer: green
+    // stems to two metres, leaves held out at an angle and drooping at the ends, a few of last year's
+    // straw stalks still standing among them with their old plumes), in clumps where silt has
+    // settled against the blocks; lit from behind, so their edges catch the sun; their reflections
+    // in the water broken into dashes
+    const REEDS = [[-36, -25, 2.6], [3, 16, 2.8], [36, 45, 2.3], [73, 86, 2.7], [101, 111, 2.4]];
+    function reeds(T, z0, z1) {
+        const { c, g } = T, wx = TP.RIVER, n = [-1, 0.2, 0];
+        for (const [za, zb, H0] of REEDS) {
+            if (zb < z0 || za > z1) continue;
+            const r = P.rng('reed' + za), p0 = [wx, 0, (za + zb) / 2], s = c.scaleAt(p0);
+            if (s < 3) continue;
+            const green = litTown(c, pc('#7f9a58'), n, p0, 0), dark = litTown(c, pc('#4f6a42'), n, p0, 0), straw = litTown(c, pc('#b7a57a'), n, p0, 0);
+            const rim = litTown(c, mix(TK.grassLit, GOLD, 0.4), WORLD.sv, p0, 1), water = litTown(c, TK.water, [0, 1, 0], p0, 0);
+            const stems = [];
+            for (let z = za; z < zb; z += 0.05 + r() * 0.07) {
+                const env = Math.sin(Math.PI * clamp((z - za) / (zb - za))) ** 0.6, old = r() < 0.12;
+                const h = H0 * (0.25 + 0.75 * env) * (0.6 + 0.4 * r()) * (old ? 1.15 : 1), x = wx - 1.2 + r() * 1.4;
+                if (h < 0.15) continue;
+                stems.push({ z, x, h, old, lean: 0.08 + r() * 0.1, k: r() });
+            }
+            // the clump's body first, the shade inside it, as a mass of dark dabs up to two thirds of
+            // its stems; its reflection a darker mass broken by the ripples
+            for (const st of stems) {
+                const b = c.pt([st.x, 0, st.z]), top = c.pt([st.x, st.h * 0.62, st.z + st.lean * st.h * 0.4]);
+                P.dab(g, (b[0] + top[0]) / 2, (b[1] + top[1]) / 2, s * 0.32, Math.abs(b[1] - top[1]) + s * 0.1, 0, st.k < 0.5 ? tone(dark, -0.05) : dark, { alpha: 0.9, seed: 'rm' + st.z });
+                for (let y = 0; y < st.h * 0.5; y += 2.5 / s) {
+                    if (P.n1(13, y * 4 + st.z * 2) > 0.3) continue;
+                    const q = c.pt([st.x, -y, st.z]), jx = P.n2(9, q[1] / 4, st.z) * s * 0.15;
+                    P.rule(g, [q[0] + jx - s * 0.2, q[1]], [q[0] + jx + s * 0.2, q[1]], mix(tone(dark, -0.08), water, 0.3), clamp(s * 0.08, 1, 2.5), { alpha: 0.55, taper: false, dry: 0 });
+                }
+            }
+            // the reflections of the stems (they lie on the water in front of the clump's foot)
+            for (const st of stems) {
+                const col = mix(st.old ? straw : dark, water, 0.35);
+                for (let y = 0.05; y < st.h; y += 3 / s) {
+                    const p = c.pt([st.x, -y, st.z + st.lean * y]), jx = P.n2(7, p[1] / 5, st.z) * s * 0.12;
+                    if (P.n1(11, p[1] / 3 + st.z * 3) > 0.45) continue;
+                    P.rule(g, [p[0] + jx - s * 0.06, p[1]], [p[0] + jx + s * 0.06, p[1]], col, clamp(s * 0.05, 0.8, 2), { alpha: 0.5, taper: false, dry: 0 });
+                }
+            }
+            for (const st of stems) {
+                const at = (u) => c.pt([st.x, st.h * u, st.z + st.lean * st.h * u * u]), w = clamp(s * (st.old ? 0.05 : 0.06), 1, 3);
+                const col = st.old ? straw : st.k < 0.5 ? green : dark;
+                P.stroke(g, [at(0), at(0.5), at(1)], w, col, { t0: 1, t1: 0.3, seed: 'rs' + st.z });
+                if (!st.old) for (let j = 0; j < 3; j++) {
+                    // a leaf: out from the stem, then over
+                    const u = 0.25 + j * 0.2 + st.k * 0.1, b = at(u), side = (j + Math.round(st.k * 3)) % 2 ? 1 : -1, L = s * (0.35 + 0.25 * st.k);
+                    P.stroke(g, [b, [b[0] + side * L * 0.55, b[1] - L * 0.35], [b[0] + side * L, b[1] - L * 0.05]], clamp(s * 0.1, 1.2, 4), j % 2 ? green : tone(green, 0.08, -0.03), { t0: 0.5, t1: 0.1, seed: 'rl' + st.z + j });
+                } else {
+                    const tip = at(1);
+                    P.dab(g, tip[0] + s * 0.04, tip[1] + s * 0.08, clamp(s * 0.1, 1.5, 5), clamp(s * 0.22, 2, 9), 0.3, tone(straw, -0.06, 0.04), { alpha: 0.9, seed: 'rp' + st.z });
+                }
+                if (st.k > 0.45) P.rule(g, at(0.55), at(1), rim, clamp(s * 0.03, 0.7, 1.6), { alpha: 0.85, seed: 'rr' + st.z });
+            }
+        }
+    }
+    // the far bank's own things: worn paths down the berm, a sluice's outlet in the blocks, the
+    // distance post on the crest's shoulder, the river office's warning board, a parked bicycle
+    function farBankThings(T, z0, z1) {
+        const { c, g } = T, CY = TP.CREST.y, A = (k, z) => bankAt(1, z)[k], ink = (p) => litTown(c, TK.ink, [-1, 0, 0], p, 0);
+        // a path worn diagonally across the berm's grass by people going down to the water
+        for (const z of [-20, 47, 101]) {
+            if (z < z0 - 6 || z > z1 + 6) continue;
+            const N = 10, le = [], ri = [], r = P.rng('path' + z);
+            for (let i = 0; i <= N; i++) {
+                const u = i / N, x = lerp(A('rev', z), A('c0', z), u), y = lerp(TP.REV.y, CY, u), zz = z + 5 * u + Math.sin(u * 3) * 0.6, w = 0.28 + 0.08 * Math.sin(i * 2.1);
+                le.push([x, y + 0.01, zz - w]);
+                ri.push([x, y + 0.01, zz + w]);
+            }
+            const p0 = [A('rev', z), TP.REV.y, z], s = c.scaleAt(p0), earth = litTown(c, TK.earth, norm([-4.3, 3.4, 0]), p0, 0);
+            T.Q(le.concat(ri.reverse()), earth, { seed: 'pth' + z, flat: true, wob: 0.5 });
+            for (let i = 0; i < 40; i++) {
+                const u = r(), x = lerp(A('rev', z), A('c0', z), u), y = lerp(TP.REV.y, CY, u), q = c.pt([x, y, z + 5 * u + Math.sin(u * 3) * 0.6 + (r() - 0.5) * 0.7]);
+                P.dab(g, q[0], q[1], clamp(s * 0.08, 1, 4), clamp(s * 0.05, 0.8, 3), 0, r() < 0.5 ? tone(earth, 0.08) : tone(earth, -0.1), { alpha: 0.85, seed: i });
+            }
+        }
+        // the sluice's outlet: a concrete headwall in the blocks, the pipe's mouth behind its steel
+        // flap, the rust it bleeds, a trickle
+        for (const z of [30]) {
+            if (z < z0 - 3 || z > z1 + 3) continue;
+            const x0 = A('w', z) - 0.1, x1 = A('w', z) + 1.6, y1 = 2.0, s = c.scaleAt([x0, 1, z]);
+            const fr = [[x0, 0, z - 1.6], [x0, 0, z + 1.6], [x0, y1, z + 1.6], [x0, y1, z - 1.6]], top = [[x0, y1, z - 1.6], [x0, y1, z + 1.6], [x1, y1, z + 1.6], [x1, y1, z - 1.6]];
+            const sideZ = c.eye[2] < z ? z - 1.6 : z + 1.6, sd = [[x0, 0, sideZ], [x0, y1, sideZ], [x1, y1, sideZ], [A('w', z), 0, sideZ]];
+            const conc = TK.concrete;
+            T.F(sd, litTown(c, conc, [0, 0, Math.sign(sideZ - z)], sd[0], 0));
+            T.Q(fr, litTown(c, conc, [-1, 0, 0], fr[0], 0), { seed: 'slf', flat: false, drift: 0.05 });
+            T.F(top, litTown(c, tone(conc, 0.05), [0, 1, 0], top[0], 0));
+            T.R([x0, y1, z - 1.6], [x0, y1, z + 1.6], litTown(c, tone(conc, 0.1), [0, 1, 0], top[0], 0), clamp(s * 0.06, 0.6, 2), { taper: false });
+            const m = c.pt([x0, 0.72, z]), R = 0.5 * s;
+            for (let k = 0; k < 4; k++) P.rule(g, c.pt([x0, 1.2, z - 0.4 + k * 0.27]), c.pt([x0, 0.04, z - 0.35 + k * 0.25]), litTown(c, TK.rust, [-1, 0, 0], fr[0], 0), clamp(s * 0.08, 0.7, 3), { alpha: 0.45, dry: 0.5, seed: 'sr' + k });
+            g.fillStyle = css(litTown(c, pc('#26252c'), [-1, 0, 0], fr[0], 0));
+            g.beginPath(); g.ellipse(m[0], m[1], R, R, 0, 0, 6.283); g.fill();
+            g.fillStyle = css(litTown(c, pc('#5f6d66'), [-1, 0, 0], fr[0], 0));
+            g.beginPath(); g.ellipse(m[0], m[1] + R * 0.08, R * 0.92, R * 0.86, 0, 0, 6.283); g.fill();
+            P.rule(g, [m[0] - R * 1.05, m[1] - R * 0.95], [m[0] + R * 1.05, m[1] - R * 0.95], litTown(c, TK.steel, [-1, 0, 0], fr[0], 0), clamp(s * 0.07, 0.8, 3), { taper: false });
+            P.rule(g, [m[0] - R * 0.6, m[1] + R * 0.3], [m[0] + R * 0.6, m[1] + R * 0.3], litTown(c, tone(pc('#5f6d66'), -0.08), [-1, 0, 0], fr[0], 0), clamp(s * 0.05, 0.6, 2), { alpha: 0.8 });
+            P.rule(g, [m[0], m[1] + R * 0.9], c.pt([x0 - 0.05, 0.02, z + 0.05]), litTown(c, pc('#cfdbe2'), [0, 1, 0], fr[0], 0), clamp(s * 0.04, 0.6, 1.6), { alpha: 0.7 });
+        }
+        // the distance post (white, its plate giving the kilometres from the mouth)
+        for (const z of [12]) {
+            if (z < z0 || z > z1) continue;
+            const x = A('c0', z) + 0.25, s = c.scaleAt([x, CY, z]), wcol = litTown(c, pc('#efebe2'), [-1, 0, 0], [x, CY, z], 0);
+            T.R([x, CY, z], [x, CY + 0.95, z], wcol, clamp(s * 0.12, 1, 4), { taper: false, dry: 0 });
+            const a = c.pt([x - 0.02, CY + 0.88, z - 0.16]), b = c.pt([x - 0.02, CY + 0.58, z + 0.16]);
+            g.fillStyle = css(wcol); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+            for (let k = 0; k < 2; k++) P.rule(g, [a[0] + 1, lerp(a[1], b[1], 0.33 + k * 0.33)], [b[0] - 1, lerp(a[1], b[1], 0.33 + k * 0.33)], ink([x, CY, z]), clamp(s * 0.04, 0.6, 1.4), { taper: false });
+        }
+        // the warning board on the berm's shoulder (white, a blue border, a red head line, text)
+        for (const z of [88]) {
+            if (z < z0 - 2 || z > z1 + 2) continue;
+            const x = A('rev', z) + 0.5, y = TP.REV.y + 0.4, s = c.scaleAt([x, y, z]), post = litTown(c, TK.steel, [-1, 0, 0], [x, y, z], 0);
+            for (const dz of [-0.6, 0.6]) T.R([x, y, z + dz], [x, y + 1.7, z + dz], post, clamp(s * 0.06, 0.7, 2.4), { taper: false });
+            const corner = (dz, yy) => c.pt([x - 0.05, y + yy, z + dz]), a = corner(0.75, 1.75), b = corner(-0.75, 0.95);
+            g.fillStyle = css(litTown(c, pc('#2f5f9e'), [-1, 0, 0], [x, y, z], 0)); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+            const ins = clamp(s * 0.05, 0.8, 2);
+            g.fillStyle = css(litTown(c, pc('#f1eee6'), [-1, 0, 0], [x, y, z], 0)); g.fillRect(a[0] + ins, a[1] + ins, b[0] - a[0] - 2 * ins, b[1] - a[1] - 2 * ins);
+            const hy = lerp(a[1], b[1], 0.25);
+            P.rule(g, [a[0] + ins * 2.5, hy], [b[0] - ins * 2.5, hy], litTown(c, TK.red, [-1, 0, 0], [x, y, z], 0), clamp(s * 0.12, 1, 4), { taper: false, dry: 0 });
+            for (let k = 0; k < 3; k++) { const yy = lerp(a[1], b[1], 0.5 + k * 0.15); P.rule(g, [a[0] + ins * 2.5, yy], [lerp(a[0], b[0], 0.8 - 0.15 * (k === 2)), yy], ink([x, y, z]), clamp(s * 0.035, 0.6, 1.3), { taper: false, dry: 0.3 }); }
+        }
+        // a bicycle on its stand at the crest's edge (the fisherman's: a «mamachari», basket in front)
+        for (const z of [52]) {
+            if (z < z0 - 2 || z > z1 + 2) continue;
+            const x = A('c0', z) + 0.7, s = c.scaleAt([x, CY, z]), f = litTown(c, pc('#9bb0c2'), [-1, 0, 0], [x, CY, z], 0), tyre = litTown(c, pc('#2d2b31'), [-1, 0, 0], [x, CY, z], 0), w = clamp(s * 0.045, 0.7, 2);
+            const P3 = (dz, y) => c.pt([x, CY + y, z + dz]);
+            for (const dz of [-0.55, 0.55]) { const q = P3(dz, 0.33); g.strokeStyle = css(tyre); g.lineWidth = w * 1.4; g.beginPath(); g.ellipse(q[0], q[1], s * 0.32, s * 0.32, 0, 0, 6.283); g.stroke(); }
+            const bb = P3(0.05, 0.3), seat = P3(0.25, 0.92), head = P3(-0.4, 0.88), rear = P3(0.55, 0.33), front = P3(-0.55, 0.33);
+            for (const [a, b] of [[rear, bb], [rear, seat], [bb, seat], [bb, head], [head, front], [seat, P3(0.3, 1.0)]]) P.rule(g, a, b, f, w, { taper: false, dry: 0 });
+            P.rule(g, P3(-0.42, 1.02), P3(-0.3, 1.04), tyre, w * 1.2, { taper: false });
+            P.dab(g, P3(0.32, 1.02)[0], P3(0.32, 1.02)[1], s * 0.22, s * 0.07, 0, tyre);
+            const ba = P3(-0.75, 1.0), bk = P3(-0.45, 0.72);
+            g.fillStyle = css(litTown(c, pc('#c9cbc6'), [-1, 0, 0], [x, CY, z], 0), 0.85); g.fillRect(ba[0], ba[1], bk[0] - ba[0], bk[1] - ba[1]);
+            for (let k = 1; k < 4; k++) P.rule(g, [lerp(ba[0], bk[0], k / 4), ba[1]], [lerp(ba[0], bk[0], k / 4), bk[1]], f, 0.7, { taper: false, alpha: 0.6 });
         }
     }
     // a line of concrete poles along z at x, with its wires: the 6.6 kV three on the top arm, the
@@ -1036,7 +1268,7 @@ const Air = (() => {
     // the water's own green-slate under it, painted cell by cell then dragged over in ripples.
     // o: { col (the water's body), y0, mirror(X, Y, d) → paint or null (a bank's reflection), seed, box }
     function waterBed(g, c, pts, o = {}) {
-        const y0 = o.y0 ?? 0, body = o.col ?? TK.water, q = 4, bb = P.bbox(pts);
+        const y0 = o.y0 ?? 0, body = o.col ?? TK.water, q = o.q ?? 4, bb = P.bbox(pts);
         const x0 = Math.floor(bb.x), y1 = Math.floor(bb.y), w = Math.ceil(bb.w / q) + 1, h = Math.ceil(bb.h / q) + 1;
         if (w < 1 || h < 1) return;
         const cv = document.createElement('canvas');
@@ -1051,7 +1283,10 @@ const Air = (() => {
             const wob = 0.6 * P.n2(sd, p[2] / 9, p[0] / 3) + 0.35 * P.n2(sd + 3, p[2] / 2.2, p[0] / 0.7);
             const cosT = -r[1], F = 0.02 + 0.98 * Math.pow(1 - cosT, 5), el = Math.asin(cosT) / DEG + wob * 1.2, az = Math.atan2(r[0], r[2]) / DEG + WORLD.azOff + wob * 1.5;
             let col = mix(mul(body, 0.92 + 0.08 * wob), dawnAt(az, el), clamp(0.25 + F * 1.15 + 0.08 * wob));
-            const m = o.mirror ? o.mirror(p, r, t) : null;
+            // (o.chop: the mirror tilted by the swell and by a chop long along the bank, short across
+            // it, so what it shows breaks into the horizontal dashes a painter draws a reflection with)
+            const rm = o.chop ? [r[0], r[1] - o.chop * (wob + 0.9 * P.n2(sd + 7, p[2] / 3.2, p[0] / 0.55)), r[2]] : r;
+            const m = o.mirror ? o.mirror(p, rm, t) : null;
             if (m) col = mix(col, m, 0.8);
             col = mix(col, dawnAt(az, 0.6), 0.85 * (1 - Math.exp(-t / (WORLD.haze ?? 900))));
             d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
@@ -1071,8 +1306,8 @@ const Air = (() => {
             const p = add(c.eye, sc3(ry, t)), az = Math.atan2(ry[0], ry[2]) / DEG + WORLD.azOff, el = Math.asin(-ry[1]) / DEG;
             // the light side of a ripple mirrors the sky higher up, the dark side the water's body (or the bank)
             const m = o.mirror ? o.mirror(p, ry, t) : null;
-            const col = up ? mix(dawnAt(az, el + 8 + r() * 14), pc('#f3e3c6'), 0.15) : m ? mul(m, 0.85) : mul(body, 0.72);
-            P.rule(g, [X - len / 2, Y], [X + len / 2, Y + (r() - 0.5) * 0.6], col, clamp(s * 0.06, 0.7, 3.5), { alpha: up ? 0.6 : 0.5, dry: 0.25, seed: i });
+            const K = o.ripK ?? 0, col = up ? mix(dawnAt(az, el + 8 + r() * 14), pc('#f3e3c6'), 0.15 + 0.2 * K) : m ? mul(m, 0.85 - 0.12 * K) : mul(body, 0.72 - 0.1 * K);
+            P.rule(g, [X - len / 2, Y], [X + len / 2, Y + (r() - 0.5) * 0.6], col, clamp(s * 0.06, 0.7, 3.5), { alpha: (up ? 0.6 : 0.5) + 0.25 * K, dry: 0.25, seed: i });
         }
         g.restore();
     }
@@ -1276,7 +1511,7 @@ const Air = (() => {
     // the bands: [name, near d, far d, dref] (d: depth from the eye, across the river)
     const ROOF_BANDS = [
         ['E', 330, 2600, 800], ['D', 170, 330, 235], ['C2', 110, 170, 136], ['C1b', 80, 110, 94], ['C1a', 57.5, 80, 68],
-        ['B2', 47.6, 57.5, 53], ['B1', 30, 48, 43],
+        ['B2', 47.6, 57.5, 53], ['B1', 30, 48, 48],   // (B1's water slides with the bank it mirrors, and with the reeds)
     ];
     function roofsBand(g, bx, c, name, d0, d1) {
         const T = tools(g, c, bx), zr = zSpan(c, d1, (bx[2] - bx[0] - W) / 2);
@@ -1308,14 +1543,15 @@ const Air = (() => {
                 if (hit(TP.CREST.x1 + 50) < TP.CREST.y + 2.5) return mul(mix(TR[0], TK.water, 0.3), 0.75);   // the roofs over the crest
                 return null;
             };
-            waterBed(g, c, pts, { col: TK.water, mirror, seed: 'river' });
+            waterBed(g, c, pts, { col: TK.water, mirror, seed: 'river', q: 3, chop: 0.03, rip: 55, ripK: 1 });
+            reeds(T, zr[0], zr[1]);
             return;
         }
         if (name === 'B2') levee(T, 1, zr[0], zr[1]);
     }
     function roofsBack(g, env, t, o) {
         const v = VIEWS.roofs, s = clamp(runOf('roofs', t, o), v.sMid - v.sMar, v.sMid + v.sMar), cm = cam('roofs', v.sMid);
-        const blur = o.blur ? o.blur * 0.15 * SPEED * v.f : 0;
+        const blur = o.blur ? o.blur * 0.8 * SPEED * v.f : 0;
         // the sky, the hills (fixed: they are too far to move)
         const sky = Motion.sprite('air/roofs/sky', { x: -20, y: -20, w: W + 40, h: v.cy + 90 }, env.k, (gg) => {
             skyPaint(gg, cm, 0, { x0: -20, y0: -20, x1: W + 20, y1: v.cy + 70, seed: 'roofs' });
@@ -1364,6 +1600,67 @@ const Air = (() => {
             P.dab(g, fig[0], fig[1] - bs * 0.55, bs * 0.4, bs * 1.0, 0, L(pc('#40506a'), 0));
             P.dab(g, fig[0], fig[1] - bs * 1.25, bs * 0.32, bs * 0.32, 0, L(pc('#e2c9b0'), 0));
             P.dab(g, fig[0], fig[1] - bs * 1.38, bs * 0.38, bs * 0.16, 0, L(pc('#f0ede4'), 0));   // a towel round his head
+        }
+        // a spot-billed duck and her four ducklings working upstream along the far bank, paddling
+        // on twos, each with its V of wake
+        {
+            const tt = tw - B(149);
+            for (let i = 0; i < 5; i++) {
+                const big = i === 0, z = 34 - 0.32 * tt + i * 0.55 + (i ? 0.4 : 0), x = 17.2 + Math.sin(i * 2.3) * 0.25, p = [x, 0, z], s = c.scaleAt(p);
+                if (s < 2) continue;
+                const q = c.pt(p), bob = (Math.floor(tw * 12) + i) % 2 ? 0 : s * 0.015, L = big ? 0.5 : 0.18, wk = litTown(c, pc('#e6ecee'), [0, 1, 0], p, 0);
+                for (const sg of [-1, 1]) P.rule(g, [q[0] + s * L * 0.4, q[1] + s * 0.02], c.pt([x + sg * L * 2.4, 0.01, z + L * 7]), wk, Math.max(1, s * 0.045), { alpha: 0.75, t1: 0.1, seed: 'dw' + i + sg });
+                const body = litTown(c, big ? pc('#6d5c49') : pc('#9a8458'), [-1, 0.3, 0], p, 0), face = litTown(c, big ? pc('#d3c3a2') : pc('#e2cd8a'), [-1, 0.3, 0], p, 0);
+                P.dab(g, q[0], q[1] - s * L * 0.18 - bob, s * L * 1.05, s * L * 0.42, 0.05, body, { seed: 'db' + i });
+                if (big) P.dab(g, q[0] + s * L * 0.18, q[1] - s * L * 0.26 - bob, s * L * 0.5, s * L * 0.16, 0.1, tone(body, -0.12), { seed: 'dwing' });
+                const hq = [q[0] - s * L * 0.48, q[1] - s * L * 0.55 - bob];
+                P.dab(g, hq[0], hq[1], s * L * 0.38, s * L * 0.32, 0, face, { seed: 'dh' + i });
+                if (big) {
+                    P.rule(g, [hq[0] - s * L * 0.15, hq[1] - s * L * 0.12], [hq[0] + s * L * 0.18, hq[1] - s * L * 0.12], tone(body, -0.1), Math.max(0.7, s * L * 0.1), { taper: false });
+                    P.rule(g, [hq[0] - s * L * 0.2, hq[1] + s * L * 0.02], [hq[0] - s * L * 0.42, hq[1] + s * L * 0.06], litTown(c, pc('#2c2b30'), [-1, 0, 0], p, 0), Math.max(0.8, s * L * 0.1), { taper: false });
+                    P.dab(g, hq[0] - s * L * 0.42, hq[1] + s * L * 0.06, Math.max(1, s * L * 0.08), Math.max(0.8, s * L * 0.06), 0, litTown(c, pc('#e8c23c'), [-1, 0, 0], p, 0));
+                }
+                P.rule(g, [q[0] - s * L * 0.6, q[1] + s * 0.01], [q[0] + s * L * 0.6, q[1] + s * 0.01], mul(body, 0.7), Math.max(0.6, s * 0.03), { alpha: 0.5 });
+            }
+        }
+        // a man fishing from the coping of the far bank by his bicycle: cap, vest, the rod held out
+        // over the water, its tip nodding on twos, the line's sag; his cool box and bucket
+        {
+            const x = 22.45, y = TP.REV.y, z = 52.3, p = [x, y, z], s = c.scaleAt(p);
+            if (s > 4) {
+                const L = (col, k = 0) => litTown(c, pc(col), [-1, 0.2, 0], p, k), q = (dx, dy, dz) => c.pt([x + dx, y + dy, z + dz]), w = Math.max(0.7, s * 0.05);
+                const nod = (Math.floor(tw * 12) % 6) < 3 ? 0 : 0.06;
+                // the cool box and bucket beside him
+                const cb = q(0, 0, -0.75), cb2 = q(0, 0.32, -0.45);
+                g.fillStyle = css(L('#d7dde3')); g.fillRect(cb[0], cb2[1], cb2[0] - cb[0], cb[1] - cb2[1]);
+                g.fillStyle = css(L('#3d7bb0')); g.fillRect(cb[0], cb2[1], cb2[0] - cb[0], Math.max(1, s * 0.07));
+                const bk = q(0, 0, 0.6);
+                P.dab(g, bk[0], bk[1] - s * 0.13, s * 0.24, s * 0.26, 0, L('#c5543e'));
+                // the stool, the legs drawn up, the body
+                P.rule(g, q(0.05, 0, -0.15), q(0.05, 0.38, 0.15), L('#4a4c55'), w, { taper: false });
+                P.rule(g, q(0.05, 0, 0.15), q(0.05, 0.38, -0.15), L('#4a4c55'), w, { taper: false });
+                for (const dz of [-0.12, 0.12]) {
+                    P.stroke(g, [q(0, 0.42, dz), q(-0.38, 0.5, dz * 1.4), q(-0.42, 0.05, dz * 1.5)], s * 0.14, L('#2f3546'), { t0: 1, t1: 0.8, seed: 'fl' + dz });
+                    const ft = q(-0.46, 0.04, dz * 1.5);
+                    P.dab(g, ft[0], ft[1], s * 0.16, s * 0.08, 0, L('#2f2e33'));
+                }
+                const hip = q(0, 0.45, 0), chest = q(-0.06, 0.95, 0);
+                P.stroke(g, [hip, chest], s * 0.38, L('#e2ddcf'), { t0: 1, t1: 0.85, seed: 'fv' });   // (a pale work jacket: at this size only a value tells against the grass)
+                P.rule(g, q(-0.05, 0.98, 0.14), q(0, 0.5, 0.17), L('#f2e3c0', 1), Math.max(0.8, s * 0.04), { alpha: 0.8 });   // (the sun along his back)
+                P.rule(g, q(-0.1, 0.62, -0.12), q(-0.1, 0.62, 0.12), L('#8f8a78'), Math.max(0.6, s * 0.04), { taper: false, alpha: 0.8 });
+                const hd = q(-0.08, 1.12, 0);
+                P.dab(g, hd[0], hd[1], s * 0.2, s * 0.22, 0, L('#d6b597'));
+                P.dab(g, hd[0], hd[1] - s * 0.1, s * 0.36, s * 0.11, 0, L('#3a3f52'));
+                P.dab(g, hd[0], hd[1] - s * 0.16, s * 0.24, s * 0.11, 0, L('#3a3f52'));   // (a dark cap)
+                // the rod from his hands out over the river, the line hanging from its tip
+                const hand = q(-0.3, 0.8, 0.05), tip = [x - 4.2, y + 2.4 + nod, z - 1.0], tq = c.pt(tip);
+                P.rule(g, hand, tq, L('#2c2c33'), Math.max(1.3, s * 0.05), { t1: 0.4, dry: 0, seed: 'rod' });
+                P.dab(g, hand[0], hand[1], s * 0.1, s * 0.08, 0, L('#d6b597'));
+                const fl = c.pt([x - 6.0, 0, z - 1.2]), mid = [lerp(tq[0], fl[0], 0.5), lerp(tq[1], fl[1], 0.5) + s * 0.15];
+                g.strokeStyle = css(L('#eeece4'), 0.7); g.lineWidth = 0.9; g.beginPath(); g.moveTo(tq[0], tq[1]); g.quadraticCurveTo(mid[0], mid[1], fl[0], fl[1]); g.stroke();
+                P.dab(g, fl[0], fl[1] - 1, Math.max(1.2, s * 0.05), Math.max(1.6, s * 0.08), 0, L('#e24a32'));
+                P.rule(g, [fl[0] - s * 0.15, fl[1] + 0.5], [fl[0] + s * 0.15, fl[1] + 0.5], pc('#e6ecee'), 0.7, { alpha: 0.6 });
+            }
         }
         // a grey heron at the water's edge under the far bank, turning its head on twos
         {
@@ -2739,5 +3036,5 @@ const Air = (() => {
         const v = VIEWS[view], m = v.marks.run, c = cam(view), q = c.P({ x: m[0], y: m[2] ?? 0, z: m[1] });
         return { x: q.x, y: q.y, s: q.s };
     }
-    return { _: { sunlit, houses, WORLD, heightAt, litTown, TW, TR },  VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: fallAt, kick };
+    return { _: { sunlit, houses, WORLD, heightAt, litTown, TW, TR, reeds, tools },  VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: fallAt, kick };
 })();

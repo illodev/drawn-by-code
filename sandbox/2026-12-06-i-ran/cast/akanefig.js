@@ -2016,59 +2016,63 @@ const AkaneFig = (() => {
     // ------------------------------------------------------------------ her face in the light
     // Verse 2, bars 94–96 (segments/verse2.js: AkaneFig.face(g, env, t, { light: 'beam', open,
     // back })). The approved close-up (Akane.close, as the turn lands on it: 880, 415, scale 1.75)
-    // lit from above by the beam: every paint of hers relit by its cold white-violet light, the
-    // fringe's shade across her forehead and lids and the shade under her chin (the light is
-    // straight above), the column's glow behind her and motes rising in it. Her eyes are shut;
-    // from o.open (bar 95) they open on twos in four drawings and look up to screen-left, to him
-    // at the top of the bank. o.back(g) paints what is behind her.
-    const BEAM = { light: [252, 250, 253], cool: [236, 238, 248], shade: '#ece4ee', chin: '#e4d9e4' };
+    // in the beam: a cold white-violet light from straight above. Every paint of hers, the skin's
+    // too, goes cold and pale in it (beamCol); the fringe's shade lies across her forehead and lids
+    // and her chin's on her neck; a rim of the light runs along the top of her head, her shoulders
+    // and the tops of her sleeves (Akane.close's st.top). The updraft lifts her fringe, side locks
+    // and long hair (the long hair goes on down out of the frame, its outer locks curl out and up:
+    // Akane.close's hair.lift). Motes rise in the column behind her. Her eyes are shut; from o.open (bar 95)
+    // they open on twos in four drawings and look up to screen-left, to him at the top of the bank.
+    // o.back(g) paints what is behind her (the block paints the column there, out of focus).
+    const BEAM = {
+        tint: [0.92, 0.92, 1.0], white: [238, 234, 255], k: 0.3,
+        // the shades of a light from above (multiplied over what is there): violet, not brown
+        shade: [0.8, 0.74, 0.93], chin: [0.76, 0.7, 0.9], rim: [248, 245, 255],
+    };
     const hex2 = (c) => '#' + c.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
-    function beamCol(c) {
+    // a paint in the beam: tinted by its cold light and washed towards its white-violet
+    function beamCol(c, k = BEAM.k) {
         if (typeof c !== 'string' || c[0] !== '#') return c;
-        const a = P.C(c), Lt = BEAM.light, m = a.map((v, i) => (v * Lt[i]) / 255);
-        // warm paints cooled, not turned violet: the light's own tint at a few per cent, no greying
-        return hex2(m.map((v, i) => v + (BEAM.cool[i] - v) * 0.05));
+        const a = P.C(c);
+        return hex2(a.map((v, i) => { const m = v * BEAM.tint[i]; return m + (BEAM.white[i] - m) * k; }));
     }
+    const mulHex = (m) => hex2(m.map((v) => v * 255));
     const OPEN = [0.12, 0.26, 0.4, 0.52];
     function face(g, env, t, o = {}) {
+        if (o.light === 'night' || o.light === 'dawn' || o.phones != null || o.giveBack != null) return SOLO.face(g, env, t, o);
         const tw = Cel.twos(t), X = 880, Y = 415, SC = 1.75;
         if (o.back) o.back(g);
-        // the column of light behind her: a soft band down the frame, brightest round her head
-        g.save();
-        const gr = g.createLinearGradient(X - 520, 0, X + 520, 0);
-        gr.addColorStop(0, 'rgba(236,232,255,0)'); gr.addColorStop(0.5, 'rgba(236,232,255,0.42)'); gr.addColorStop(1, 'rgba(236,232,255,0)');
-        g.fillStyle = gr; g.fillRect(0, 0, 1440, 1080);
-        // motes rising in it, slowly, on twos
+        // motes rising in the column behind her, slowly, on twos
         for (let i = 0; i < 18; i++) {
             const h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12345.678;
             const fx = h1 - Math.floor(h1), fy = h2 - Math.floor(h2);
             const mx = X - 430 + fx * 860 + 14 * Math.sin(tw * 0.9 + i), my = 1080 - ((fy * 1180 + tw * (26 + 18 * fx)) % 1180);
-            g.fillStyle = `rgba(246,244,255,${(0.35 + 0.45 * fy).toFixed(2)})`;
-            Cel.fill(g, Cel.ellipse(mx, my, 2.2 + 2.4 * fx, 2.2 + 2.4 * fx, 0, 8), g.fillStyle);
+            Cel.fill(g, Cel.ellipse(mx, my, 2.2 + 2.4 * fx, 2.2 + 2.4 * fx, 0, 8), `rgba(246,244,255,${(0.35 + 0.45 * fy).toFixed(2)})`);
         }
-        g.restore();
         const t0 = o.open ?? Infinity, k = Math.floor((tw - t0) * 12 + 1e-6);
         const open = tw < t0 ? 0 : OPEN[Math.min(OPEN.length - 1, k)];
         const C0 = Akane.C, keep = { ...C0 };
+        // the updraft (o.lift, else the beam's own strength): the fringe, the side locks and the
+        // long hair rise and spread from her face's middle, on twos, on a slow wave
+        const lift = Math.floor(clamp(o.lift ?? o.events?.beam ?? 1) * 12 + 1e-6) / 12;   // (in twelfths: as it grows, a step at most every two frames)
+        const HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (72 + 12 * Math.sin(tw * 1.3)) };
         try {
             for (const n of Object.keys(C0)) C0[n] = beamCol(C0[n]);
-            // the updraft (o.lift, else the beam's own strength): the fringe, the side locks and the
-            // long hair rise and spread from her face's middle, on twos, on a slow wave
-            const lift = Math.floor(clamp(o.lift ?? o.events?.beam ?? 1) * 12 + 1e-6) / 12;   // (in twelfths: as it grows, a step at most every two frames)
-            var HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (72 + 12 * Math.sin(tw * 1.3)) };
-            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL });
+            const rimOf = (n) => hex2(P.C(C0[n]).map((v, i) => v + (BEAM.rim[i] - v) * 0.6));
+            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL, top: { hair: rimOf('hairLight'), dress: rimOf('dress'), w: 6 } });
         } finally { Object.assign(C0, keep); }
-        // the light from straight above: the fringe's shade on her forehead and lids, the shade under her chin
         g.save(); g.translate(X, Y); g.scale(SC, SC);
+        // the light from straight above: the fringe's shade on her forehead and lids, the shade
+        // under her chin (multiplied, so the lids' and lashes' lines stay)
         g.globalCompositeOperation = 'multiply';
         // (the fringe's shade follows the fringe as the updraft lifts it: cast/akane.js's sway)
         const hf = { amt: HL.amt * 0.2, phase: HL.phase, lift: HL.lift * 0.45 };
         const E = CUH.FRINGE_EDGE.map((p) => {
             const d = Math.max(0, (p[1] + 62) / 60), k = Math.pow(d, 1.5), up = hf.lift * k, side = clamp((p[0] + 17) / 100, -1, 1), w = Math.sin(hf.phase - d * 2.4);
             return [p[0] + hf.amt * k * (0.75 + 0.25 * w) + up * side * 0.45, p[1] - Math.abs(hf.amt) * 0.22 * k * d - up * (0.75 + 0.25 * w), p[2]];
-        }), band = [...E.map((p) => [p[0], p[1] + 2]), ...[...E].reverse().map((p) => [p[0] + 1, p[1] + 7 + (p[2] ? 1.5 : 0)])];
-        Cel.within(g, CUH.FACE, () => Cel.fill(g, band, BEAM.shade));
-        Cel.within(g, CUH.NECK, () => Cel.fill(g, [[-20, 72.5], [4, 69.5], [29, 61], [52, 48], [52, 96], [-20, 96]], BEAM.chin));
+        }), band = [...E.map((p) => [p[0], p[1] - 4]), ...[...E].reverse().map((p) => [p[0] + 1, p[1] + 9 + (p[2] ? 2 : 0)])];
+        Cel.within(g, CUH.FACE, () => Cel.fill(g, band, mulHex(BEAM.shade)));
+        Cel.within(g, CUH.NECK, () => Cel.fill(g, [[-20, 72.5], [4, 69.5], [29, 61], [52, 48], [52, 104], [-20, 104]], mulHex(BEAM.chin)));
         g.restore();
         return { open };
     }

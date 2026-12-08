@@ -290,7 +290,7 @@ const Journey = (() => {
     // on its top, smaller, flatter and closer together towards y1 (the layer seen in perspective),
     // ragged at a patch's edge; each patch lit as one volume by cumulus() (its light o.L: the low sun's
     // side of every cloudlet lit, the rest in the shade, the sky in its thin edges). o: seed, patches,
-    // y0, y1, size (a cloudlet's width at y0, px), flat, gap, step, density, clear(x, y), L,
+    // y0, y1, size (a cloudlet's width at y0, px), flat, gap, step, density, clear(x, y), L (or L(patch)),
     // c(patch) → cumulus's paints, k (env.k)
     function skyLayer(g, o) {
         const sd = P.seedOf(o.seed);
@@ -314,7 +314,7 @@ const Journey = (() => {
             let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
             for (const p of puffs) { x0 = Math.min(x0, p.x - p.rx); x1 = Math.max(x1, p.x + p.rx); y0 = Math.min(y0, p.y - p.ry); y1 = Math.max(y1, p.y + p.ry); }
             const box = { x: x0 - 4, y: y0 - 4, w: x1 - x0 + 8, h: y1 - y0 + 8 }, h = sz(py) * 0.5;
-            cumulus(g, prx * 2, h, { seed: o.seed + 'c' + pi, L: o.L, c: o.c(pt), box, k: o.k, wd: 10, puffs, baseK: 0 });
+            cumulus(g, prx * 2, h, { seed: o.seed + 'c' + pi, L: typeof o.L === 'function' ? o.L(pt) : o.L, c: o.c(pt), box, k: o.k, wd: 10, puffs, baseK: 0 });
         });
     }
 
@@ -341,7 +341,9 @@ const Journey = (() => {
         if (o.flowers) { const [fc, fn] = o.flowers; for (let k = 0; k < fn; k++) { const zz = z + (r() - 0.5) * 0.3, hh = h * (0.45 + r() * 0.35), p = [x - 0.02, hh, zz + 0.05]; E.stroke3([[x, 0, zz], [x - 0.01, hh * 0.6, zz + 0.02], p], Math.max(1, s * 0.004), dk, { t0: 1, t1: 0.4, seed: k + 600 }); for (let j = 0; j < 5; j++) { const a = (j / 5) * Math.PI * 2; E.dab3([p[0], p[1] + Math.cos(a) * 0.012, p[2] + Math.sin(a) * 0.012], 0.012, 0.008, a, E.L(fc, pm, 0.3), { seed: k * 7 + j }); } E.dab3(p, 0.007, 0.007, 0, E.L(pc('#e8b83a'), pm, 0.2), { seed: k + 700 }); } }
     }
     // A post standing in the frame from below: o.w wide (m), o.h tall, o.col its paint, o.top [col, h]
-    // a band at its top, o.text numerals on its face, o.refl [col, y] a reflector, o.k how it takes the light
+    // a band at its top, o.text numerals on its face, o.refl [col, y] a reflector, o.disc [col, y, r] a
+    // round reflector on a stalk, o.ribbon [col, y] flagging tape, o.k how it takes the light, o.litSide
+    // the side the light comes from (−1 left), o.rim the paint of that edge against a low sun
     function forePost(E, x, z, o = {}) {
         const { g } = E, w = o.w ?? 0.12, h = o.h ?? 0.95, pm = [x, h / 2, z], s = E.sc(pm), k = o.k ?? 0, r = P.rng('fp' + z);
         const body = E.L(o.col, pm, k), q = E.faceX(x, z - w / 2, z + w / 2, 0, h);
@@ -351,7 +353,7 @@ const Journey = (() => {
         const tq = E.c.poly([[x, h, z - w / 2], [x + w, h, z - w / 2], [x + w, h, z + w / 2], [x, h, z + w / 2]]);
         if (tq.length > 2) poly(g, tq, E.L(o.top ? o.top[0] : o.col, pm, k + 0.5), 1);
         const lit = o.litSide ?? 1;
-        rule(g, q(lit > 0 ? 0.97 : 0.03, 0), q(lit > 0 ? 0.97 : 0.03, 1), E.L(o.col, pm, k + 0.8), Math.max(1, s * w * 0.08), { taper: false, alpha: 0.8, dry: 0.3 });
+        rule(g, q(lit > 0 ? 0.97 : 0.03, 0), q(lit > 0 ? 0.97 : 0.03, 1), o.rim ? E.L(o.rim, pm, 1) : E.L(o.col, pm, k + 0.8), Math.max(1, s * w * (o.rim ? 0.12 : 0.08)), { taper: false, alpha: 0.85, dry: 0.3 });
         rule(g, q(lit > 0 ? 0.04 : 0.96, 0), q(lit > 0 ? 0.04 : 0.96, 1), E.L(o.col, pm, k - 0.9), Math.max(1, s * w * 0.12), { taper: false, alpha: 0.7, dry: 0.3 });
         // chips, grime run down from the top, a stain where the grass splashes it
         for (let j = 0; j < 6; j++) { const u = 0.1 + r() * 0.8, v = r(); P.dab(g, ...q(u, v), s * 0.008, s * 0.006, 0, E.L(tone(o.col, -0.2), pm, k - 0.4), { alpha: 0.7, seed: j }); }
@@ -362,6 +364,17 @@ const Journey = (() => {
             const [rc, ry] = o.ribbon, rcol = E.L(rc, pm, 0.2), a = q(0, ry / h), b = q(1, ry / h), bw = Math.max(2, s * 0.025);
             rule(g, a, b, rcol, bw, { taper: false });
             for (const [dl, dv, ph] of [[0.32, 0.04, 0], [0.26, -0.05, 1.7]]) { const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push([b[0] + u * dl * s, b[1] + (dv * u + 0.025 * Math.sin(u * 7 + ph)) * s]); } P.stroke(g, pts, bw * 0.9, rcol, { t0: 0.9, t1: 0.6, seed: 'rb' + ph }); P.stroke(g, pts.map(([x2, y2]) => [x2, y2 - bw * 0.3]), bw * 0.25, E.L(rc, pm, 0.9), { alpha: 0.7, t0: 0.6, t1: 0.3 }); }
+        }
+        if (o.disc) {
+            // a delineator's round reflector on a short stalk at its top: its black rim, the lens, the light in it
+            const [dc, dy, dr] = o.disc, p = [x - 0.02, dy, z], m = E.c.pt(p), R = s * dr;
+            rule(g, E.c.pt([x - 0.01, h, z]), m, E.L(pc('#8a8682'), pm, k), Math.max(1, s * 0.012), { taper: false });
+            P.path(g, P.oval(m[0], m[1], R, R * 1.02, 20)); g.fillStyle = css(E.L(pc('#2e2a2c'), pm, k)); g.fill();
+            P.path(g, P.oval(m[0], m[1], R * 0.8, R * 0.82, 20)); g.fillStyle = css(E.L(dc, pm, 0.4)); g.fill();
+            g.strokeStyle = css(E.L(tone(dc, -0.25), pm, 0)); g.lineWidth = Math.max(0.6, R * 0.04);
+            for (let j = 0; j < 3; j++) { P.path(g, P.oval(m[0], m[1], R * (0.62 - j * 0.18), R * (0.62 - j * 0.18), 18)); g.stroke(); }
+            P.dab(g, m[0] - R * 0.3, m[1] - R * 0.3, R * 0.5, R * 0.36, -0.6, pc('#fff2dc'), { alpha: 0.75 });
+            if (o.rim) P.stroke(g, [[m[0] - R * 0.95, m[1] + R * 0.3], [m[0] - R * 0.7, m[1] - R * 0.6], [m[0], m[1] - R * 1.02]], Math.max(1, R * 0.12), E.L(o.rim, pm, 1), { t0: 0.3, t1: 0.3 });
         }
         if (o.refl) { const [rc, ry, rh] = o.refl, a = q(0.18, ry / h), b = q(0.82, (ry + (rh ?? 0.08)) / h); P.area(g, [[a[0], b[1]], [b[0], b[1]], [b[0], a[1]], [a[0], a[1]]], E.L(rc, pm, 0.6), { flat: true }); rule(g, [a[0], b[1] + 1], [b[0], b[1] + 1], pc('#fff6e6'), Math.max(1, s * 0.004), { alpha: 0.8, taper: false }); }
     }
@@ -1787,11 +1800,20 @@ const Journey = (() => {
             // the sun, just over the horizon, a little flattened, in its halo
             P.glow(g, SUN_UV[0], SUN_UV[1], 150, 110, pc('#ffd79a'), 0.5, 'screen');
             P.path(g, P.oval(SUN_UV[0], SUN_UV[1], 27, 25, 32)); g.fillStyle = css(pc('#fff3d2')); g.fill();
-            // bars of cloud lit from under near the sun, the flecks of an altocumulus higher on the left
+            // the clouds, lit from below by the sun under them: a broken layer of altocumulus high on the
+            // left, long bands of stratocumulus lower down, thin bars of stratus along the horizon; every
+            // cloudlet's sun side lit (gold and orange near the sun, salmon and rose farther off), its
+            // top in the dusk's slate violet, the sky in its thin edges. The upper right is kept clear.
+            const clear = (x, y) => x > 930 && y < 360;
+            const Ls = (pt) => { const dx = SUN_UV[0] - pt[0], dy = SUN_UV[1] - pt[1], n = Math.hypot(dx, dy) || 1, l = [(dx / n) * 0.75, Math.max(0.55, dy / n), 0.2], m = Math.hypot(...l); return l.map((x) => x / m); };
+            const sunK = (pt) => clamp(1 - Math.hypot(pt[0] - SUN_UV[0], (pt[1] - SUN_UV[1]) * 1.6) / 1000);
+            const scl = (pt) => { const k = sunK(pt); return { deep: mix(pc('#625f7e'), pc('#7c6478'), k), sh: mix(pc('#7e7494'), pc('#9c7484'), k), mid: mix(pc('#b08496'), pc('#d88a7c'), k), lit: mix(pc('#eea098'), pc('#ffbc78'), k), hi: mix(pc('#ffd2c0'), pc('#fff0c0'), k), rim: 0.36, sky: seaSky(pt[0], pt[1]) }; };
+            const band = (seed, y0, y1, size, patches) => skyLayer(g, { seed, y0, y1, size, shrink: 0.55, flat: 0.42, gap: 0.5, step: 0.55, density: 1, clear, L: Ls, k: env.k, patches, c: scl });
+            band('js/hi', 120, 280, 96, [[400, 150, 430, 15, -0.03], [720, 214, 330, 13, 0.025], [170, 236, 250, 12, 0.01], [880, 160, 120, 9, 0]]);
+            band('js/mid', 290, 430, 120, [[500, 322, 440, 20, -0.02], [130, 362, 290, 17, 0.01], [840, 372, 330, 15, 0.005], [1190, 410, 300, 13, 0], [380, 404, 200, 10, 0]]);
+            band('js/low', 430, 500, 110, [[350, 446, 400, 10, 0], [780, 462, 320, 9, 0], [1240, 468, 240, 8, 0]]);
             const tc = (k) => ({ sh: mix(pc('#8a7378'), pc('#a27a72'), k), mid: mix(pc('#b98580'), pc('#d8957a'), k), lit: mix(pc('#f2a874'), pc('#ffd08c'), k), hi: pc('#fff0c0') });
-            for (const [x, y, w, th, k, s] of [[300, 468, 520, 8, 1, 's1'], [140, 432, 380, 10, 0.8, 's2'], [520, 410, 460, 7, 0.55, 's3'], [80, 360, 300, 9, 0.5, 's4'], [760, 486, 300, 5, 0.35, 's5'], [380, 300, 280, 6, 0.3, 's6']]) { g.save(); g.translate(x, y); cbar(g, w, th, { seed: 'js/' + s, c: tc(k) }); g.restore(); }
-            const r = P.rng('js/fleck');
-            for (let k = 0; k < 90; k++) { const x = 40 + r() * 620, y = 170 + r() * 190 + x * 0.12, w = 10 + r() * 22; P.dab(g, x, y, w, w * 0.32, 0.05, mix(pc('#c58d88'), pc('#f6b07e'), clamp(1 - Math.hypot(x - SUN_UV[0], y - SUN_UV[1]) / 400)), { alpha: 0.65, seed: k }); P.dab(g, x - 2, y + w * 0.12, w * 0.8, w * 0.12, 0, pc('#ffd49a'), { alpha: 0.6, seed: k + 99 }); }
+            for (const [x, y, w, th, k, s] of [[330, 470, 520, 7, 1, 's1'], [110, 455, 300, 8, 0.85, 's2'], [780, 488, 320, 5, 0.45, 's5'], [1180, 494, 300, 4, 0.3, 's7']]) { g.save(); g.translate(x, y); cbar(g, w, th, { seed: 'js/' + s, c: tc(k) }); g.restore(); }
             // the sea: below the horizon it gives the sky back, darker, and the sun's road of light on it
             g.save(); g.beginPath(); g.rect(-40, CY, W + 80, H - CY + 40); g.clip();
             for (let v = CY; v < H + 6; v += 4) for (let u = -40; u < W + 40; u += 60) { g.fillStyle = css(mix(seaSky(u + 30, 2 * CY - v - 6), SP.sea, 0.32 + 0.4 * clamp((v - CY) / 160))); g.fillRect(u, v, 61, 4.5); }
@@ -1812,8 +1834,10 @@ const Journey = (() => {
             P.gouache(g, 1);
         },
         ground: (E, z0, z1) => seaGround(E, z0, z1),
+        onGround: (g, c, t) => seaGlare(g, c, t),
         items: (E) => seaItems(E),
         live: (rig, zc, t) => seaLive(zc, t),
+        fore: (E) => seaFore(E),
     };
     function seaGround(E, z0, z1) {
         const { g } = E, r = P.rng('jsg' + z0), pm = [0.3, 0, (z0 + z1) / 2];
@@ -1821,15 +1845,44 @@ const Journey = (() => {
         area(g, rect(E.flatY(0, -1.4, 0.95, z0, z1), 0, 1, 0, 1), E.L(SP.asphalt, pm, 0.1), { seed: 'jsg/a' + z0, drift: 0.04, dir: 0, wob: 0.3 });
         for (let k = 0; k < (z1 - z0) * 260; k++) { const p = [lerp(-1.4, 0.95, r()), 0.002, lerp(z0, z1, r())], w = 0.004 + r() * 0.012; E.dab3(p, w, w * 0.5, 0, E.L(r() < 0.5 ? tone(SP.asphalt, 0.12) : tone(SP.asphalt, -0.12), p, 0.1), { alpha: 0.75, seed: k }); }
         for (let k = 0; k < (z1 - z0) * 0.5; k++) { const x = -1.2 + r() * 1.8, z = lerp(z0, z1, r()), pts = []; for (let i = 0; i < 6; i++) pts.push([x + (r() - 0.5) * 0.1 + i * 0.12, 0.003, z + (r() - 0.5) * 0.25]); E.stroke3(pts, 1.6, E.L(pc('#45424a'), pm, -0.2), { alpha: 0.8, t0: 0.6, t1: 0.6 }); }
-        if (r() < 0.6) { const z = z0 + r() * (z1 - z0 - 1.4), x = -1 + r() * 1.2; E.fill([[x, 0.002, z], [x + 0.9, 0.002, z], [x + 0.9, 0.002, z + 1.3], [x, 0.002, z + 1.3]], E.L(tone(SP.asphalt, -0.08, 0.03), pm, 0), 0.8); }
-        // the glare: the sun's reflection smeared on the road towards the left
-        P.soft(g, 16, (gg) => { const a = E.c.pt([0.2, 0, z1]), b = E.c.pt([0.2, 0, z0]); gg.fillStyle = css(pc('#ffcf9a'), 0.16); gg.fillRect(Math.min(a[0], b[0]), a[1] - 40, Math.abs(b[0] - a[0]), 120); });
+        if (r() < 0.6) { const z = z0 + r() * (z1 - z0 - 1.4), x = -1 + r() * 1.2, pq = [[x, 0.002, z], [x + 0.9, 0.002, z], [x + 0.9, 0.002, z + 1.3], [x, 0.002, z + 1.3]]; E.fill(pq, E.L(tone(SP.asphalt, -0.05, 0.02), pm, 0), 0.7); E.stroke3([...pq, pq[0]], 1.6, E.L(pc('#45424a'), pm, -0.3), { alpha: 0.7, t0: 0.9, t1: 0.9 }); }
+        // (the glare of the low sun on it is laid over the ground on the frame: seaGlare)
         // the edge line, worn through in places; the shoulder of blown sand and grit; the lane's concrete in the gap
         for (let z = z0; z < z1; z += 0.5) { if (r() < 0.12) continue; const zb = Math.min(z1, z + 0.5); E.fill([[0.7, 0.003, z], [0.82, 0.003, z], [0.82, 0.003, zb], [0.7, 0.003, zb]], E.L(SP.line, pm, 0.4), 0.85 + r() * 0.15); }
         area(g, rect(E.flatY(0, 0.84, 1.6, z0, z1), 0, 1, 0, 1), E.L(SP.sand, pm, 0.2), { seed: 'jsg/s' + z0, drift: 0.05, wob: 1.2 });
         for (let k = 0; k < (z1 - z0) * 120; k++) { const p = [lerp(0.84, 1.6, r()), 0.002, lerp(z0, z1, r())], w = 0.006 + r() * 0.015; E.dab3(p, w, w * 0.5, 0, E.L(r() < 0.5 ? tone(SP.sand, 0.15) : tone(SP.sand, -0.15), p, 0.2), { alpha: 0.8, seed: k + 500 }); }
+        // beyond the track, the strip of sand and dry grass to the sea wall's capping, its far edge
+        area(g, rect(E.flatY(0, 3.0, 6.62, z0, z1), 0, 1, 0, 1), E.L(mix(SP.sand, pc('#8a8660'), 0.45), pm, -0.1), { seed: 'jsg/f' + z0, drift: 0.06, wob: 1.5 });
+        for (let k = 0; k < (z1 - z0) * 90; k++) { const p = [lerp(3.4, 6.6, r()), 0.002, lerp(z0, z1, r())], w = 0.03 + r() * 0.06, u = r(); E.dab3(p, w * 2, w * 0.5, 0, E.L(u < 0.4 ? pc('#6e7050') : u < 0.7 ? tone(SP.sand, 0.12) : pc('#b09a6a'), p, u < 0.4 ? -0.4 : 0.3), { alpha: 0.8, seed: k + 900 }); }
+        area(g, rect(E.flatY(0, 6.62, 6.95, z0, z1), 0, 1, 0, 1), E.L(SP.concrete, pm, 0.1), { seed: 'jsg/w' + z0, drift: 0.03 });
+        for (let z = Math.ceil(z0 / 5) * 5; z < z1; z += 5) E.stroke3([[6.62, 0.003, z], [6.95, 0.003, z]], 1, E.L(pc('#6a6460'), pm, -0.4), { alpha: 0.6 });
+        E.stroke3([[6.95, 0.003, z1], [6.95, 0.003, z0]], 1.4, E.L(pc('#ffd8a8'), pm, 1), { alpha: 0.8, t0: 0.2, t1: 0.2 });
         const [ga, gb] = SW.gap;
         if (z1 > ga && z0 < gb) { const za = Math.max(z0, ga + 0.1), zb = Math.min(z1, gb - 0.1); area(g, rect(E.flatY(0, 0.82, 1.6, za, zb), 0, 1, 0, 1), E.L(SP.concrete, pm, 0.2), { seed: 'jsg/l' + z0, drift: 0.03 }); for (let k = 0; k < 3; k++) { const z = lerp(za, zb, (k + 0.5) / 3); E.stroke3([[0.85, 0.003, z], [1.6, 0.003, z + 0.1]], 1, E.L(pc('#6a6460'), pm, -0.3), { alpha: 0.5 }); } }
+    }
+    // The glare: the low sun given back by the asphalt under its place on the frame (so it stays on the
+    // frame as the sun does while the road slides under it), hot near the road's far edge, spreading
+    // and fading towards us; the stones of the surface glinting in it, a new set every drawing.
+    const ih = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    function seaGlare(g, c, t) {
+        const zc = c.eye[2], e = c.pt([0.86, 0, zc])[1], u0 = SUN_UV[0];
+        g.save(); g.beginPath(); g.rect(-60, e, W + 120, H - e + 60); g.clip();
+        P.glow(g, u0 + 30, e + 18, 520, 70, pc('#f4c48e'), 0.55);
+        P.glow(g, u0 + 160, e + 80, 1200, 320, pc('#ff9a60'), 0.42, 'screen');
+        P.glow(g, u0 + 60, e + 30, 700, 120, pc('#ffbe80'), 0.62, 'screen');
+        P.glow(g, u0 + 10, e + 12, 330, 44, pc('#ffe8c0'), 0.75, 'screen');
+        P.glow(g, u0, e + 5, 150, 14, pc('#fffaf0'), 0.6, 'screen');
+        const fr = Math.round(twos(t) * 12), z0 = Math.floor((zc - 6) / 0.06), z1 = Math.ceil((zc + 9) / 0.06);
+        for (let i = z0; i < z1; i++) for (let j = 0; j < 30; j++) {
+            if (ih(i, j, 7) > 0.4 || ih(i, j, fr) > 0.35) continue;
+            const p = [-1.4 + (j + ih(i, j, 3)) * 0.075, 0.002, (i + ih(i, j, 5)) * 0.06];
+            if (c.depth(p) < 1.2) continue;
+            const q = c.pt(p), dv = q[1] - e, I = Math.exp(-(((q[0] - u0 - dv * 0.4) / (200 + dv * 2.2)) ** 2)) * Math.exp(-dv / 220);
+            if (I < 0.08 || q[0] < -10 || q[0] > W + 10 || q[1] > H + 4) continue;
+            const w = 1.4 + ih(i, j, 9) * 2.6 * (1 + dv / 160);
+            P.dab(g, q[0], q[1], w * 1.8, w * 0.75, 0, pc(ih(i, j, 11) < 0.5 ? '#ffffff' : '#ffe6b8'), { alpha: Math.min(1, I * 1.6) });
+        }
+        g.restore();
     }
     function seaItems(E) {
         const T = SW.track, [ga, gb] = SW.gap;
@@ -1837,20 +1890,195 @@ const Journey = (() => {
         E.put('s/breakwater', [SW.bw.x, 0, 4], (K) => seaBreakwater(K), [[SW.bw.x - 2, SW.sea - 0.5, SW.bw.z0], [SW.bw.x + 4, 7, SW.bw.z1 + 2]], { at: 4 });
         E.put('s/waves', [60, SW.sea, 4], (K) => seaWaves(K), [[12, SW.sea, -300], [900, SW.sea + 0.1, 300]], { at: 4, mv: { plane: [0, 1, SW.sea] } });
         E.along('s/tetra', 7, SW.sea, 0.3, -80, 80, (K, za, zb) => tetrapods(K, za, zb), { dx: 2.5 });
-        // ---- the weeds beyond the track, against the light
-        E.along('s/weeds-far', 3.3, 0, 0.9, -60, 60, (K, za, zb) => tufts(K, 3.3, 0.2, za, zb, 0, 0.55, [SP.weedDark, SP.weed, SP.weedLit], { seed: 'jswf' + za, n: 60, lean: 0.25, seedHeads: '#f0c890' }), { dx: 0.4 });
+        // ---- the weeds beyond the track, against the light: low grass, clumps standing up against the sea
+        E.along('s/weeds-far', 3.4, 0, 1.4, -60, 60, (K, za, zb) => { tufts(K, 3.35, 0.2, za, zb, 0, 0.2, SEA_WEEDS, { seed: 'jswf' + za, n: 30, lean: 0.25 }); seaClumps(K, 3.2, 3.6, za, zb, 'far', { scale: 1.35, every: 1.7 }); }, { dx: 0.5, pad: 1 });
         // ---- the track: the ballast's top with the sleepers on it (a flat), the rails, the crossing's deck
-        E.put('s/ballast', [2.3, T.y, 4], (K) => seaBallast(K), [[T.x0, 0, -12], [T.x1, T.y + 0.05, 22]], { at: 4, mv: { plane: [0, 1, T.y] } });
+        // (the ballast's top is drawn before the far rail: its p is set back to the far rail's)
+        E.put('s/ballast', [2.95, T.y, 4], (K) => seaBallast(K), [[T.x0, 0, -12], [T.x1, T.y + 0.05, 22]], { at: 4, mv: { plane: [0, 1, T.y] } });
         for (const xr of T.r) E.along('s/rail' + xr, xr, T.y, T.top + 0.02, -60, 60, (K, za, zb) => seaRail(K, xr, za, zb), { dx: 0.1, first: xr });
+        E.along('s/shoulder', 1.6, 0, T.y + 0.04, -60, 60, (K, za, zb) => seaShoulder(K, za, zb), { dx: 0.25 });
         E.put('s/deck', [2.3, T.top, (SW.deck[0] + SW.deck[1]) / 2], (K) => seaDeck(K), [[1.2, 0, SW.deck[0]], [3.3, T.top + 0.02, SW.deck[1]]], { mv: { plane: [0, 1, T.top] } });
         // ---- the crossing's posts: the far one (its back to us), the near one (its face)
         E.put('s/xfar', [SW.far[0], 1.5, SW.far[1]], (K) => crossingPost(K, SW.far, -1), [[SW.far[0] - 0.6, 0, SW.far[1] - 0.8], [SW.far[0] + 0.6, 4.2, SW.far[1] + 0.8]]);
         E.put('s/xnear', [SW.near[0], 1.5, SW.near[1]], (K) => crossingPost(K, SW.near, 1), [[SW.near[0] - 0.6, 0, SW.near[1] - 0.8], [SW.near[0] + 0.6, 4.2, SW.near[1] + 0.8]]);
-        // ---- the weeds between the rail and the track
-        E.along('s/weeds', 1.4, 0, 0.8, -60, 60, (K, za, zb) => { for (const [a, b] of [[za, Math.min(zb, ga)], [Math.max(za, gb), zb]]) if (b > a) tufts(K, 1.42, 0.12, a, b, 0, 0.42, [SP.weedDark, SP.weed, SP.weedLit], { seed: 'jsw' + a, n: 75, lean: 0.3, seedHeads: '#f4cf92', flowers: 1.2, flowerCol: '#f2d23c' }); }, { dx: 0.3 });
-        // ---- the guard rail, open where the lane crosses
-        E.along('s/rail-a', SW.rail, 0, 1.0, -80, ga, (K, za, zb) => guardRail(K, SW.rail, za, zb, { k: -0.55, ends: zb >= ga - 1e-6 ? [[ga, 1]] : [] }), { dx: 0.6 });
-        E.along('s/rail-b', SW.rail, 0, 1.0, gb, 80, (K, za, zb) => guardRail(K, SW.rail, za, zb, { k: -0.55, ends: za <= gb + 1e-6 ? [[gb, -1]] : [] }), { dx: 0.6 });
+        // ---- the weeds between the rail and the track: short grass, and clumps of one plant or two with
+        // bare gaps between them where the ballast's shoulder and the track show
+        E.along('s/weeds', 1.4, 0, 1.2, -60, 60, (K, za, zb) => { for (const [a, b] of [[za, Math.min(zb, ga)], [Math.max(za, gb), zb]]) if (b > a) { tufts(K, 1.36, 0.1, a, b, 0, 0.16, SEA_WEEDS, { seed: 'jsw' + a, n: 34, lean: 0.3 }); seaClumps(K, 1.24, 1.48, a, b, 'near', { scale: 1.15, every: 2.1 }); } }, { dx: 0.35, pad: 1 });
+        // ---- the guard pipe, open where the lane crosses (see-through: the track shows between its pipes)
+        E.along('s/rail-a', SW.rail, 0, 1.0, -80, ga, (K, za, zb) => pipeRail(K, SW.rail, za, zb, { ends: zb >= ga - 1e-6 ? [ga] : [] }), { dx: 0.3 });
+        E.along('s/rail-b', SW.rail, 0, 1.0, gb, 80, (K, za, zb) => pipeRail(K, SW.rail, za, zb, { ends: za <= gb + 1e-6 ? [gb] : [] }), { dx: 0.3 });
+    }
+    // The coast's weeds in clumps of one plant or two (silver grass, tall goldenrod, evening primrose,
+    // dock, fleabane, foxtail) with bare gaps between them, against the low sun. The clumps are set on a
+    // grid along the road (one cell every o.every metres, a clump in most), so that a clump is the same
+    // wherever the stretch it is painted in begins.
+    const SEA_WEEDS = [pc('#3e4638'), pc('#626c4a'), pc('#c4a466')];
+    const SEA_CLUMPS = [['susuki', 'foxtail'], ['goldenrod', 'fleabane'], ['primrose', 'foxtail'], ['dock', 'foxtail'], ['fleabane', 'primrose'], ['susuki'], ['goldenrod', 'primrose'], ['susuki', 'goldenrod']];
+    function seaClumps(E, x0, x1, za, zb, seed, o = {}) {
+        const ev = o.every ?? 2;
+        for (let i = Math.floor(za / ev); i * ev < zb; i++) {
+            const h = (k) => hsh('jsc' + seed + i + '/' + k);
+            if (h(0) < 0.22) continue;
+            const zc = (i + 0.15 + h(1) * 0.7) * ev, len = 0.3 + h(2) * 0.7;
+            if (zc < za || zc >= zb || onDeck(zc, 0.5) && x0 < 3) continue;
+            const kinds = SEA_CLUMPS[Math.floor(h(3) * SEA_CLUMPS.length)], xc = lerp(x0, x1, h(5));
+            // (the second plant smaller, beside the first and a little nearer or farther)
+            if (kinds[1]) backClump(E, xc + (h(6) - 0.5) * 0.2, zc + (h(7) < 0.5 ? -1 : 1) * len * 0.6, len * 0.6, kinds[1], seed + i + 'b', { scale: (o.scale ?? 1) * 0.85 });
+            backClump(E, xc, zc, len, kinds[0], seed + i, { scale: o.scale ?? 1 });
+        }
+    }
+    // A clump of one weed against the low sun, massed as a background painter masses it: the dark heap
+    // of its leaves at the foot, its stems and leaves standing out of it, its flowers or seed heads on
+    // top; every edge towards the sun (the left) with a hot rim, the light through thin leaves and
+    // plumes; its shadow thrown towards us. (Sizes in metres: real plants, at their real size.)
+    function backClump(E, x, zc, len, kind, seed, o = {}) {
+        // (strokes and leaves drawn about twice their width in life, as a background painter draws them to read)
+        const { g, c } = E, r = P.rng('jbc' + seed), p0 = [x, 0.3, zc], s = E.sc(p0), W = (m) => Math.max(1.2, s * m * 1.9), sc = o.scale ?? 1;
+        const dk = E.L(pc('#2c3226'), p0, -0.9), md = E.L(pc('#4c5636'), p0, -0.4), tr = E.L(pc('#a8ac52'), p0, 0.5), rim = E.L(pc('#ffb26e'), p0, 1), hot = E.L(pc('#ffe6b4'), p0, 1);
+        const H = { susuki: 1.15, goldenrod: 1.0, primrose: 0.72, dock: 0.8, fleabane: 0.62, foxtail: 0.45 }[kind] * (0.8 + r() * 0.35) * sc;
+        const z0 = zc - len / 2, z1 = zc + len / 2, P2 = (p) => c.pt(p);
+        // a blade or a stem through points of the plan, its rim on the sun's side
+        const blade = (pts, w, col, rk = 0.5) => { E.stroke3(pts, w, col, { t0: 1, t1: 0.08, seed: seed + w + pts[0][2] }); if (r() < rk) E.stroke3(pts.slice(1).map(([a, b, cc]) => [a, b + 0.004, cc + w / s * 0.45]), Math.max(0.8, w * 0.38), rim, { t0: 0.6, t1: 0.05, alpha: 0.95 }); };
+        const leaf = (p, ang, l, w, col) => { const q = P2(p), dx = Math.cos(ang) * l * s * 1.2, dy = -Math.sin(ang) * l * s * 1.2; w *= 1.8; P.dab(g, q[0] + dx / 2, q[1] + dy / 2, Math.max(2, l * s * 1.2), Math.max(1.4, w * s), -ang, col, { seed: seed + p[1] }); P.stroke(g, [[q[0] + dx * 0.1, q[1] + dy * 0.1 - w * s * 0.3], [q[0] + dx * 0.9, q[1] + dy * 0.9 - w * s * 0.1]], Math.max(0.7, w * s * 0.3), rim, { alpha: 0.75, t0: 0.4, t1: 0.1 }); };
+        // the shadow, thrown towards us and to the right (the sun is ahead, on the left)
+        for (let k = 0; k < 7; k++) { const z = lerp(z0, z1, (k + 0.5) / 7), l = H * (0.5 + r() * 0.5); E.stroke3([[x, 0.001, z], [x - l * 0.22, 0.001, z - l * 0.34]], Math.max(2, s * 0.05), E.L(pc('#6a5a50'), p0, -1), { alpha: 0.22, t0: 0.9, t1: 0.2, seed: seed + 'sh' + k }); }
+        // the foot: a dark heap of leaves, then short blades out of it
+        for (let k = 0, n = Math.round(len * 10 + 4); k < n; k++) { const z = lerp(z0, z1, r()), q = P2([x + (r() - 0.5) * 0.1, H * (0.04 + r() * 0.08), z]), w = s * (0.08 + r() * 0.1); P.dab(g, q[0], q[1], w, w * (0.5 + r() * 0.3), (r() - 0.5) * 0.6, r() < 0.7 ? dk : md, { seed: seed + 'm' + k }); }
+        for (let k = 0, n = Math.round(len * 60 + 14); k < n; k++) {
+            const z = lerp(z0, z1, r()), xx = x + (r() - 0.5) * 0.16, h = H * (0.15 + r() * 0.28), ln = (r() - 0.5) * 0.5;
+            blade([[xx, 0, z], [xx, h * 0.6, z + ln * h * 0.3], [xx, h, z + ln * h * 0.8]], W(0.014), r() < 0.65 ? dk : md, 0.35);
+        }
+        const top = (p, a, l) => [p[0], p[1] + Math.cos(a) * l, p[2] + Math.sin(a) * l];
+        if (kind === 'susuki') {
+            // a fountain of long blades arching out and over, the flowering stems standing out of it with their plumes, lit through
+            for (let k = 0, n = 16 + Math.floor(r() * 12); k < n; k++) {
+                const z = lerp(z0, z1, 0.2 + r() * 0.6), xx = x + (r() - 0.5) * 0.1, a = (r() - 0.5) * 1.6, l = H * (0.55 + r() * 0.4), pts = [];
+                for (let j = 0; j <= 6; j++) { const u = j / 6, aa = a * (0.3 + u * 1.2); pts.push([xx, l * Math.sin(Math.PI / 2 * u + 0.15) * (1 - 0.35 * Math.abs(a) * u * u), z + Math.sin(aa) * l * u * 0.7]); }
+                blade(pts, W(0.011), r() < 0.45 ? dk : r() < 0.8 ? md : tr, 0.6);
+            }
+            for (let k = 0, n = 4 + Math.floor(r() * 6); k < n; k++) {
+                const z = lerp(z0, z1, 0.25 + r() * 0.5), a = (r() - 0.55) * 0.5, l = H * (0.95 + r() * 0.3), b = [x, 0, z], tp = top(b, a, l);
+                blade([b, top(b, a * 0.4, l * 0.5), tp], W(0.004), md, 0.8);
+                for (let j = 0; j < 11; j++) {
+                    const f = 0.02 + j * 0.016, base = top(b, a, l - f), d = (j % 2 ? 1 : -1) * (0.3 + r() * 0.5) + a * 1.5, ll = 0.1 + r() * 0.1, e = [base[0], base[1] - ll * 0.75, base[2] + Math.sin(d) * ll * 0.7];
+                    E.stroke3([base, [base[0], base[1] - ll * 0.2, base[2] + Math.sin(d) * ll * 0.35], e], W(0.006), E.L(pc('#e8c8a8'), p0, 0.3), { t0: 0.8, t1: 0.2, alpha: 0.9, seed: seed + k + 'p' + j });
+                    E.stroke3([base, e].map(([a1, b1, c1]) => [a1, b1 + 0.006, c1 + 0.004]), W(0.0025), hot, { t0: 0.6, t1: 0.1, alpha: 0.85 });
+                }
+            }
+        } else if (kind === 'goldenrod') {
+            // stiff stems leafy to the top, the flower heads arching out in a yellow plume, lit at their edge
+            for (let k = 0, n = 3 + Math.floor(r() * 4); k < n; k++) {
+                const z = lerp(z0, z1, r()), a = (r() - 0.5) * 0.3, l = H * (0.8 + r() * 0.3), b = [x, 0, z];
+                blade([b, top(b, a, l * 0.5), top(b, a, l)], W(0.006), dk, 0.8);
+                for (let j = 0; j < 9; j++) { const p = top(b, a, l * (0.2 + j * 0.065)); leaf(p, Math.PI / 2 + (j % 2 ? 0.9 : -0.9) + a, 0.08, 0.014, j % 3 ? md : dk); }
+                const side = r() < 0.5 ? 1 : -1;
+                for (let j = 0; j < 7; j++) {
+                    const p = top(b, a, l * (0.72 + j * 0.045)), ll = 0.13 - j * 0.012, e = [p[0], p[1] + ll * 0.25, p[2] + side * ll];
+                    E.stroke3([p, [p[0], p[1] + ll * 0.3, p[2] + side * ll * 0.5], e], W(0.003), md, { t0: 0.6, t1: 0.3 });
+                    for (let m = 0; m < 6; m++) { const u = 0.3 + m * 0.13, f = [lerp(p[0], e[0], u), lerp(p[1], e[1], u) + 0.012, lerp(p[2], e[2], u)], q = P2(f); P.dab(g, q[0], q[1], W(0.022), W(0.014), 0, E.L(pc('#c8922a'), f, -0.3), { seed: seed + k + j + m }); P.dab(g, q[0] - W(0.005), q[1] - W(0.005), W(0.012), W(0.007), 0, E.L(pc('#ffd468'), f, 1), { alpha: 0.95, seed: seed + k + j + m + 'l' }); }
+                }
+            }
+        } else if (kind === 'primrose') {
+            // straight stems with narrow leaves, the four-petalled yellow flowers open at dusk, buds above them
+            for (let k = 0, n = 3 + Math.floor(r() * 3); k < n; k++) {
+                const z = lerp(z0, z1, r()), a = (r() - 0.5) * 0.25, l = H * (0.75 + r() * 0.3), b = [x, 0, z];
+                blade([b, top(b, a, l * 0.5), top(b, a, l)], W(0.005), md, 0.8);
+                for (let j = 0; j < 8; j++) leaf(top(b, a, l * (0.12 + j * 0.09)), Math.PI / 2 + (j % 2 ? 1.1 : -1.1), 0.075, 0.013, j % 2 ? dk : md);
+                for (let j = 0; j < 2 + Math.floor(r() * 2); j++) {
+                    const f = top(b, a, l * (0.84 - j * 0.09)), ff = [f[0] - 0.02, f[1] + 0.01, f[2] + (j % 2 ? 0.035 : -0.035)], q = P2(ff), R = s * 0.022;
+                    for (let m = 0; m < 4; m++) { const an = (m / 4) * 6.28 + 0.5; P.dab(g, q[0] + Math.cos(an) * R * 0.5, q[1] + Math.sin(an) * R * 0.38, R * 0.95, R * 0.75, an, E.L(pc('#f0c838'), ff, 0.2), { seed: seed + k + j + m }); }
+                    P.dab(g, q[0] - R * 0.25, q[1] - R * 0.3, R * 0.8, R * 0.45, 0, E.L(pc('#fff2a0'), ff, 1), { alpha: 0.85 });
+                    P.dab(g, q[0], q[1], R * 0.3, R * 0.3, 0, E.L(pc('#c89a20'), ff, -0.3));
+                }
+                for (let j = 0; j < 3; j++) { const p = top(b, a, l * (0.93 + j * 0.03)), q = P2(p); P.dab(g, q[0] + (j - 1) * W(0.012), q[1], W(0.008), W(0.022), (j - 1) * 0.3, E.L(pc('#8a9a48'), p, 0), { seed: seed + k + 'bd' + j }); }
+            }
+        } else if (kind === 'dock') {
+            // big wavy leaves at its foot, the stems branching into rust-red seed spikes
+            for (let k = 0; k < 6; k++) { const z = lerp(z0, z1, r()); leaf([x, 0.02, z], Math.PI / 2 + (r() - 0.5) * 1.8, 0.22 + r() * 0.1, 0.06, k % 2 ? dk : md); }
+            for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) {
+                const z = lerp(z0, z1, 0.3 + r() * 0.4), a = (r() - 0.5) * 0.3, l = H * (0.85 + r() * 0.25), b = [x, 0, z];
+                blade([b, top(b, a, l * 0.5), top(b, a, l)], W(0.007), E.L(pc('#7a4a38'), p0, -0.4), 0.8);
+                for (let j = 0; j < 4; j++) {
+                    const p = top(b, a, l * (0.55 + j * 0.1)), d = (j % 2 ? 1 : -1) * 0.5, ll = 0.16 - j * 0.02, e = top(p, a + d, ll);
+                    E.stroke3([p, e], W(0.004), E.L(pc('#7a4a38'), p0, -0.4), { t0: 0.7, t1: 0.4 });
+                    for (let m = 0; m < 8; m++) { const f = top(p, a + d, ll * (0.2 + m * 0.11)), q = P2(f); P.dab(g, q[0], q[1], W(0.016), W(0.012), 0, E.L(pc('#8e3e28'), f, -0.4), { seed: seed + k + j + m }); if (m % 2) P.dab(g, q[0] - W(0.006), q[1] - W(0.003), W(0.007), W(0.007), 0, E.L(pc('#ff8a50'), f, 1), { alpha: 0.85 }); }
+                }
+            }
+        } else if (kind === 'fleabane') {
+            // branched stems, a spray of small white daisies with yellow middles, their rays lit through
+            for (let k = 0, n = 3 + Math.floor(r() * 3); k < n; k++) {
+                const z = lerp(z0, z1, r()), a = (r() - 0.5) * 0.3, l = H * (0.75 + r() * 0.3), b = [x, 0, z], tp = top(b, a, l);
+                blade([b, top(b, a, l * 0.5), tp], W(0.004), md, 0.7);
+                for (let j = 0; j < 4; j++) leaf(top(b, a, l * (0.15 + j * 0.13)), Math.PI / 2 + (j % 2 ? 1.2 : -1.2), 0.06, 0.012, md);
+                for (let j = 0; j < 7; j++) {
+                    const f = top(top(b, a, l * (0.78 + r() * 0.15)), (r() - 0.5) * 2.2, 0.04 + r() * 0.09), q = P2(f), R = s * 0.017;
+                    E.stroke3([top(b, a, l * 0.8), f], W(0.002), md, { t0: 0.5, t1: 0.4 });
+                    P.dab(g, q[0], q[1], R * 2, R * 1.4, 0, E.L(pc('#f2ece8'), f, 0.3), { seed: seed + k + 'f' + j });
+                    P.dab(g, q[0] - R * 0.4, q[1] - R * 0.3, R * 1.2, R * 0.7, 0, pc('#fffaf0'), { alpha: 0.8 });
+                    P.dab(g, q[0], q[1], R * 0.7, R * 0.6, 0, E.L(pc('#e8b830'), f, 0.2));
+                }
+            }
+        } else if (kind === 'foxtail') {
+            // arching stems, their bristly heads nodding, haloed where the sun comes through the bristles
+            for (let k = 0, n = 5 + Math.floor(r() * 6); k < n; k++) {
+                const z = lerp(z0, z1, r()), a = (r() - 0.5) * 1.0, l = H * (0.7 + r() * 0.35), b = [x, 0, z], m = top(b, a * 0.5, l * 0.6), tp = top(m, a * 1.6, l * 0.4);
+                blade([b, m, tp], W(0.004), r() < 0.5 ? md : dk, 0.7);
+                const e = top(tp, a * 2.4 + (a > 0 ? 0.6 : -0.6), 0.08), q = P2(tp), qe = P2(e);
+                P.stroke(g, [q, qe], W(0.028), E.L(pc('#e8d4a0'), tp, 0.4), { t0: 0.7, t1: 0.35, alpha: 0.55, seed: seed + k + 'hh' });
+                P.stroke(g, [q, qe], W(0.016), E.L(pc('#a6a46a'), tp, -0.2), { t0: 0.8, t1: 0.3, seed: seed + k + 'h' });
+                P.stroke(g, [[q[0] - W(0.008), q[1] - W(0.006)], [qe[0] - W(0.008), qe[1] - W(0.006)]], W(0.005), hot, { t0: 0.5, t1: 0.3, alpha: 0.9 });
+            }
+        }
+    }
+    // The white guard pipe of a coast road (traits from photographs: three steel pipes on round posts
+    // every 2 m, the posts capped, a coupler where each pipe meets a post, an orange round reflector
+    // on every other post, rust at the feet): see-through, the track shows between its pipes (set at
+    // heights where they do not lie along the rails' heads from his eye). Against
+    // the light: the paint in the warm shade, a hot line along the pipes' tops and the posts' left edges.
+    function pipeRail(E, x, za, zb, o = {}) {
+        const { g, c } = E, pm = [x, 0.6, (za + zb) / 2], s = E.sc(pm), k0 = o.k ?? -0.55, white = pc('#eeece6'), rim = pc('#ffc28a'), r = P.rng('jpr' + x + '/' + za);
+        const ys = [0.5, 0.74, 0.98], R = 0.024, top = 1.04, wp = Math.max(1.2, s * R * 2), ends = o.ends ?? [];
+        const posts = []; for (let z = Math.ceil(za / 2) * 2; z <= zb + 1e-6; z += 2) posts.push(z);
+        for (const z of ends) if (!posts.some((q) => Math.abs(q - z) < 0.3)) posts.push(z);
+        const post = (z) => {
+            const a = c.pt([x + 0.02, 0, z]), b = c.pt([x + 0.02, top, z]), w = Math.max(1.4, s * 0.061);
+            rule(g, a, b, E.L(white, pm, k0 - 0.1), w, { taper: false, dry: 0.08, seed: z });
+            rule(g, [a[0] + w * 0.3, a[1]], [b[0] + w * 0.3, b[1]], E.L(white, pm, k0 - 0.9), w * 0.35, { taper: false, alpha: 0.6 });
+            rule(g, [a[0] - w * 0.36, a[1]], [b[0] - w * 0.36, b[1]], E.L(rim, pm, 0.7), Math.max(0.7, w * 0.2), { taper: false, alpha: 0.85, dry: 0.3 });
+            // its cap, lit on top; rust and the sand's grime at its foot
+            P.dab(g, b[0], b[1], w * 1.35, w * 0.5, 0, E.L(white, pm, k0 + 0.2), { seed: z + 1 });
+            P.dab(g, b[0] - w * 0.15, b[1] - w * 0.14, w * 0.9, w * 0.22, 0, E.L(rim, pm, 0.9), { alpha: 0.9, seed: z + 2 });
+            E.stroke3([[x + 0.02, 0.01, z], [x + 0.02, 0.06 + r() * 0.12, z]], Math.max(1, w * 0.8), E.L(pc('#946048'), pm, -0.3), { alpha: 0.55, t0: 1, t1: 0.3 });
+            if (r() < 0.6) E.stroke3([[x + 0.02, 0.5 + r() * 0.3, z], [x + 0.02, 0.3 + r() * 0.1, z]], Math.max(0.6, w * 0.3), E.L(pc('#a8705a'), pm, -0.2), { alpha: 0.4, t0: 0.6, t1: 0.1 });
+            if (Math.round(z / 2) % 2 === 0) {
+                const p = [x - 0.02, top + 0.13, z], q = c.pt(p), RR = s * 0.05;
+                rule(g, b, [q[0], q[1] + RR], E.L(pc('#8e8a84'), pm, k0), Math.max(0.8, s * 0.012), { taper: false });
+                P.path(g, P.oval(q[0], q[1], RR, RR, 16)); g.fillStyle = css(E.L(pc('#33302f'), p, k0)); g.fill();
+                P.path(g, P.oval(q[0], q[1], RR * 0.78, RR * 0.78, 16)); g.fillStyle = css(E.L(pc('#e88a3a'), p, 0.1)); g.fill();
+                P.dab(g, q[0] - RR * 0.3, q[1] - RR * 0.28, RR * 0.45, RR * 0.3, -0.5, pc('#ffe6c0'), { alpha: 0.7 });
+                P.stroke(g, [[q[0] - RR * 0.98, q[1] + RR * 0.2], [q[0] - RR * 0.6, q[1] - RR * 0.75], [q[0] + RR * 0.1, q[1] - RR]], Math.max(0.8, RR * 0.14), E.L(rim, p, 1), { t0: 0.3, t1: 0.3 });
+            }
+        };
+        posts.sort((a, b) => b - a).forEach(post);
+        // the pipes (on the road side of the posts): the shade side we see, the dark underside, the hot top
+        for (const y of ys) {
+            const A = c.pt([x - 0.03, y, zb]), B = c.pt([x - 0.03, y, za]);
+            rule(g, A, B, E.L(white, pm, k0), wp, { taper: false, dry: 0.05, seed: y * 10 });
+            rule(g, [A[0], A[1] + wp * 0.3], [B[0], B[1] + wp * 0.3], E.L(white, pm, k0 - 1), wp * 0.36, { taper: false, alpha: 0.7, dry: 0.1 });
+            rule(g, [A[0], A[1] - wp * 0.36], [B[0], B[1] - wp * 0.36], E.L(rim, pm, 0.9), Math.max(0.7, wp * 0.22), { taper: false, alpha: 0.9, dry: 0.35, seed: y * 10 + 1 });
+            // rust weeping from its joints, salt grime along its underside
+            for (let z = Math.ceil(za / 4) * 4 + 1; z < zb; z += 4) { const q = c.pt([x - 0.03, y, z]); rule(g, [q[0], q[1] - wp * 0.5], [q[0], q[1] + wp * 0.5], E.L(white, pm, k0 - 0.6), Math.max(0.6, s * 0.006), { taper: false, alpha: 0.7 }); if (r() < 0.6) rule(g, [q[0] + 1, q[1] + wp * 0.4], [q[0] + 1 + (r() - 0.5) * 2, q[1] + wp * (1.2 + r() * 1.5)], E.L(pc('#9c6650'), pm, -0.3), Math.max(0.6, s * 0.005), { alpha: 0.5 }); }
+            for (let k = 0; k < (zb - za) * 2; k++) { const q = c.pt([x - 0.03, y, lerp(za, zb, r())]); P.dab(g, q[0], q[1] + wp * 0.25, s * (0.02 + r() * 0.04), wp * 0.25, 0, E.L(pc('#b4a69a'), pm, k0 - 0.4), { alpha: 0.4, seed: k + y }); }
+            // the couplers where it meets a post; its end capped round where the rail stops
+            for (const z of posts) { const q = c.pt([x - 0.03, y, z]); P.dab(g, q[0], q[1], Math.max(2, s * 0.06), wp * 1.35, 0, E.L(white, pm, k0 - 0.25), { seed: z + y }); P.dab(g, q[0] - s * 0.012, q[1] - wp * 0.45, Math.max(1, s * 0.03), wp * 0.3, 0, E.L(rim, pm, 0.8), { alpha: 0.8 }); }
+            for (const z of ends) { const q = c.pt([x - 0.03, y, z]); P.dab(g, q[0], q[1], wp * 1.15, wp * 1.15, 0, E.L(white, pm, k0 - 0.3)); P.dab(g, q[0] - wp * 0.2, q[1] - wp * 0.25, wp * 0.5, wp * 0.4, 0, E.L(rim, pm, 0.8), { alpha: 0.85 }); }
+        }
+    }
+    // the sea's near things: a delineator (a white post with its round orange reflector) as the bar
+    // starts, a clump of beach grass with evening primrose in it as it ends, both against the sun
+    function seaFore(E) {
+        E.put('s/fore-post', [-1.8, 0.55, 1.2], () => forePost(E, -1.8, 1.2, { w: 0.09, h: 1.0, col: pc('#efece6'), k: -0.8, litSide: -1, rim: pc('#ffc48a'), disc: [pc('#ff9238'), 1.13, 0.05] }), [[-1.9, 0, 1.05], [-1.6, 1.25, 1.35]]);
+        E.put('s/fore-grass', [-1.85, 0.6, 7.2], () => foreGrass(E, -1.85, 7.2, { seed: 'sfg', n: 95, h: 1.15, blade: 0.014, lean: 0.35, cols: [pc('#3a4234'), pc('#58644a'), pc('#a89464')], rim: pc('#ffb878'), plume: 0.12, flowers: [pc('#f8d448'), 7], L: [-0.8, -0.3, 0.3] }), [[-2.1, 0, 6.7], [-1.6, 1.4, 7.7]]);
     }
     function seaBreakwater(E) {
         const { g, c } = E, B = SW.bw, pm = [B.x, 0, 4], top = SW.sea + B.top + 1.6;
@@ -1910,16 +2138,63 @@ const Journey = (() => {
             for (const xr of T.r) { E.fill([[xr - 0.12, T.y + 0.005, z - 0.1], [xr + 0.12, T.y + 0.005, z - 0.1], [xr + 0.12, T.y + 0.005, z + 0.1], [xr - 0.12, T.y + 0.005, z + 0.1]], E.L(pc('#9a6a52'), pm, -0.2), 0.45); for (const dx of [-0.1, 0.1]) E.dab3([xr + dx, T.y + 0.01, z], 0.03, 0.02, 0, E.L(pc('#3e3a3c'), pm, 0), { seed: z * 10 + dx }); }
         }
     }
+    // A rail as it is seen from beside the track at the height of an eye: the foot's flange on the
+    // sleepers, the web set back in the shadow under the head, the head's side and its running band
+    // on top polished by the wheels and catching the sun; at every sleeper its fastening (the clip
+    // bent over the foot, the shoulder it springs from), rust run down the web. Not over the deck.
+    const SLEEPER = (k) => -12 + k * 0.62;
+    const onDeck = (z, pad = 0.3) => z > SW.deck[0] - pad && z < SW.deck[1] + pad;
     function seaRail(E, xr, za, zb) {
-        const T = SW.track, pm = [xr, T.top, (za + zb) / 2], s = E.sc(pm), { g } = E;
-        // the web (in shade) and the head, polished bright on its top by the wheels, catching the sun
-        const web = E.faceX(xr - 0.035, za, zb, T.y, T.top - 0.04);
-        poly(g, rect(web, 0, 1, 0, 1), E.L(SP.rail, pm, -0.6));
-        rule(g, web(0, 0.15), web(1, 0.15), E.L(pc('#8a5a48'), pm, -0.3), Math.max(0.8, s * 0.02), { alpha: 0.7 });
-        const head = E.faceX(xr - 0.035, za, zb, T.top - 0.04, T.top);
-        poly(g, rect(head, 0, 1, 0, 1), E.L(pc('#7a7270'), pm, -0.2));
-        line3(E, [xr, T.top + 0.003, zb], [xr, T.top + 0.003, za], E.L(SP.railTop, pm, 1), Math.max(0.8, s * 0.035), { taper: false, dry: 0.2 });
-        for (let z = Math.ceil(za / 25) * 25; z < zb; z += 25) { const p = E.c.pt([xr - 0.04, T.top - 0.08, z]); P.dab(g, p[0], p[1], s * 0.08, s * 0.05, 0, E.L(pc('#4a4446'), pm, -0.6)); }
+        const T = SW.track, pm = [xr, T.top, (za + zb) / 2], s = E.sc(pm), { g, c } = E, y0 = T.y + 0.03, r = P.rng('jsr' + xr + '/' + za), W = (m) => Math.max(0.8, s * m);
+        const runs = [[za, Math.min(zb, SW.deck[0])], [Math.max(za, SW.deck[1]), zb]].filter(([a, b]) => b > a);
+        for (const [a, b] of runs) {
+            const foot = E.faceX(xr - 0.065, a, b, y0, y0 + 0.02), web = E.faceX(xr - 0.012, a, b, y0 + 0.02, T.top - 0.045), head = E.faceX(xr - 0.035, a, b, T.top - 0.045, T.top);
+            poly(g, rect(foot, 0, 1, 0, 1), E.L(pc('#6a5e5a'), pm, -0.3));
+            rule(g, foot(0, 0.9), foot(1, 0.9), E.L(pc('#b89484'), pm, 0.4), W(0.007), { taper: false, alpha: 0.85 });
+            poly(g, rect(web, 0, 1, 0, 1), E.L(pc('#4a3e40'), pm, -0.9));
+            for (let k = 0; k < (b - a) * 4; k++) { const u = r(); rule(g, web(u, 0.95), web(u + (r() - 0.5) * 0.004, 0.1 + r() * 0.5), E.L(pc('#8a4c3a'), pm, -0.4), W(0.004 + r() * 0.006), { alpha: 0.45, dry: 0.4 }); }
+            poly(g, rect(head, 0, 1, 0, 1), E.L(pc('#7c6c68'), pm, -0.35));
+            rule(g, head(0, 0.04), head(1, 0.04), E.L(pc('#2a2426'), pm, -1), W(0.009), { taper: false, alpha: 0.85 });
+            rule(g, head(0, 0.7), head(1, 0.7), E.L(pc('#a08e86'), pm, 0), W(0.005), { taper: false, alpha: 0.6, dry: 0.3 });
+            line3(E, [xr, T.top + 0.002, b], [xr, T.top + 0.002, a], E.L(pc('#ffe4b8'), pm, 1), W(0.03), { taper: false, dry: 0.15 });
+            line3(E, [xr - 0.02, T.top + 0.003, b], [xr - 0.02, T.top + 0.003, a], pc('#fff6e2'), W(0.008), { taper: false, alpha: 0.8, dry: 0.4 });
+            // the fastenings, one at each sleeper on this side of the rail
+            for (let k = Math.ceil((a + 12) / 0.62); SLEEPER(k) < b; k++) {
+                const z = SLEEPER(k); if (onDeck(z)) continue;
+                const q0 = c.pt([xr - 0.1, y0 + 0.005, z - 0.035]), q1 = c.pt([xr - 0.1, y0 + 0.005, z + 0.035]), qa = c.pt([xr - 0.055, y0 + 0.03, z]);
+                P.dab(g, (q0[0] + q1[0]) / 2, q0[1] - W(0.012), Math.abs(q1[0] - q0[0]) * 1.4, W(0.04), 0, E.L(pc('#7a746e'), pm, -0.4), { seed: 'jsf' + k });
+                P.stroke(g, [[q1[0], q1[1] - W(0.02)], [qa[0], qa[1] - W(0.01)], [q0[0], q0[1] - W(0.03)], [q0[0] - W(0.01), q0[1] - W(0.005)]], W(0.012), E.L(pc('#a8a29a'), pm, -0.1), { t0: 0.8, t1: 0.8, seed: 'jsc' + k });
+                P.stroke(g, [[q1[0], q1[1] - W(0.026)], [qa[0], qa[1] - W(0.016)]], W(0.004), E.L(pc('#ffd8a8'), pm, 1), { alpha: 0.8, t0: 0.5, t1: 0.5 });
+                if (r() < 0.5) rule(g, [qa[0], qa[1]], [qa[0] + (r() - 0.5) * 2, qa[1] + W(0.05)], E.L(pc('#8a4c3a'), pm, -0.3), W(0.006), { alpha: 0.5 });
+            }
+        }
+    }
+    // The ballast's near shoulder (stones heaped from the sleepers' ends down to the sand, in the shade,
+    // their tops lit by the sky, a few catching the sun on their left) and the sleepers' ends standing
+    // out of it in a row: concrete, in the shade, their tops lit, their corners chipped, rust run down
+    // from the clips. (One piece, so that the stones lie over the ends' feet.)
+    function seaShoulder(E, za, zb) {
+        const { g, c } = E, T = SW.track, pm = [1.55, 0.06, (za + zb) / 2], s = E.sc(pm), r = P.rng('jssh' + za), yt = T.y + 0.03, W = (m) => Math.max(0.8, s * m);
+        const runs = [[za, Math.min(zb, SW.deck[0])], [Math.max(za, SW.deck[1]), zb]].filter(([a, b]) => b > a);
+        const stones = (a, b, x0, x1, y0, y1, n) => { for (let k = 0; k < n; k++) { const v = r(), p = [lerp(x0, x1, v), lerp(y0, y1, v), lerp(a, b, r())], w = 0.02 + r() * 0.035, q = c.pt(p), u = r(); P.dab(g, q[0], q[1], Math.max(1.2, w * s), Math.max(1, w * s * 0.65), (r() - 0.5) * 0.6, E.L(u < 0.3 ? tone(SP.ballast, -0.15, 0.03) : u < 0.85 ? SP.ballast : pc('#a8826c'), p, -0.55), { seed: k }); if (r() < 0.7) P.dab(g, q[0] - w * s * 0.1, q[1] - w * s * 0.22, Math.max(0.8, w * s * 0.6), Math.max(0.6, w * s * 0.25), 0, E.L(tone(SP.ballast, 0.2), p, 0.5), { alpha: 0.9, seed: k + 1e4 }); if (r() < 0.08) P.dab(g, q[0] - w * s * 0.4, q[1] - w * s * 0.1, Math.max(0.8, w * s * 0.18), Math.max(0.8, w * s * 0.4), 0, E.L(pc('#ffb878'), p, 1), { alpha: 0.85, seed: k + 2e4 }); } };
+        for (const [a, b] of runs) {
+            const q = (u, v) => c.pt([lerp(1.4, 1.66, v), lerp(0, T.y, v), lerp(b, a, u)]);
+            area(g, rect(q, 0, 1, 0, 1), E.L(SP.ballast, pm, -0.6), { seed: 'jssh' + a, drift: 0.05 });
+            stones(a, b, 1.4, 1.66, 0, T.y, (b - a) * 220);
+            for (let k = Math.ceil((a + 12) / 0.62); SLEEPER(k) < b; k++) {
+                const z = SLEEPER(k); if (onDeck(z)) continue;
+                const rr = P.rng('jsse' + k), f = E.faceX(1.66, z - 0.1, z + 0.1, 0.04, yt), col = SP.sleeper;
+                area(g, rect(f, 0, 1, 0, 1), E.L(col, pm, -0.5), { seed: 'jsse' + k, drift: 0.04, dir: Math.PI / 2 });
+                const tq = c.poly([[1.66, yt, z - 0.1], [1.8, yt, z - 0.1], [1.8, yt, z + 0.1], [1.66, yt, z + 0.1]]);
+                if (tq.length > 2) poly(g, tq, E.L(col, pm, 0.45));
+                rule(g, f(0, 1), f(1, 1), E.L(tone(col, 0.1), pm, 0.9), W(0.008), { taper: false, alpha: 0.85, dry: 0.3 });
+                rule(g, f(0.02, 0.15), f(0.02, 1), E.L(pc('#ffc48a'), pm, 1), W(0.006), { taper: false, alpha: 0.8 });
+                rule(g, f(0.97, 0.1), f(0.97, 1), E.L(col, pm, -1), W(0.008), { taper: false, alpha: 0.6 });
+                for (let j = 0; j < 3; j++) P.dab(g, ...f(rr(), 0.3 + rr() * 0.6), W(0.012), W(0.008), 0, E.L(tone(col, -0.25), pm, -0.6), { alpha: 0.7, seed: 'jssc' + k + j });
+                if (rr() < 0.6) rule(g, f(0.3 + rr() * 0.4, 1), f(0.3 + rr() * 0.4, 0.3), E.L(pc('#946048'), pm, -0.3), W(0.01), { alpha: 0.35, dry: 0.5 });
+                stones(z - 0.13, z + 0.13, 1.6, 1.66, 0.02, 0.07, 7);
+            }
+        }
     }
     function seaDeck(E) {
         const T = SW.track, [d0, d1] = SW.deck, pm = [2.3, T.top, 4.7], { g, c } = E;
@@ -1931,9 +2206,14 @@ const Journey = (() => {
             poly(g, rect(q, 0, 1, 0, 0.06), E.L(pc('#5a5658'), pm, -0.6), 0.7);
         }
         for (const xr of T.r) E.fill([[xr - 0.03, T.top + 0.002, d0], [xr + 0.03, T.top + 0.002, d0], [xr + 0.03, T.top + 0.002, d1], [xr - 0.03, T.top + 0.002, d1]], E.L(SP.railTop, pm, 1));
-        // the deck's near edge, a ramp down to the lane
-        const q0 = E.faceX(1.2, d0, d1, 0, T.top);
-        area(g, rect(q0, 0, 1, 0, 1), E.L(pc('#8e8a88'), pm, -0.5), { seed: 'jsde', drift: 0.03 });
+        // the lane's ramp up to the deck (asphalt, lit from the sky as it slopes, the tyres' dark tracks
+        // up it, its edges' white lines; drawn standing, as it is seen end-on)
+        const q0 = E.faceX(1.2, d0, d1, 0, T.top), sl = pc('#7a7480');
+        area(g, rect(q0, 0, 1, 0, 1), E.L(sl, pm, 0.25), { seed: 'jsde', drift: 0.04, dir: Math.PI / 2 });
+        for (const u of [0.3, 0.7]) poly(g, rect(q0, u - 0.08, u + 0.08, 0, 1), E.L(tone(sl, -0.15), pm, 0), 0.6);
+        for (const u of [0.03, 0.97]) poly(g, rect(q0, u - 0.015, u + 0.015, 0, 1), E.L(SP.line, pm, 0.3), 0.9);
+        rule(g, q0(0, 1), q0(1, 1), E.L(pc('#ffd8a8'), pm, 1), Math.max(1, E.sc(pm) * 0.01), { taper: false, alpha: 0.8 });
+        const rr = P.rng('jsdr'); for (let k = 0; k < 160; k++) { const qq = q0(rr(), rr()); P.dab(g, qq[0], qq[1], 1.5 + rr() * 2, 1 + rr(), 0, E.L(rr() < 0.5 ? tone(sl, 0.15) : tone(sl, -0.15), pm, 0.2), { alpha: 0.7, seed: k }); }
     }
     function crossingPost(E, at, face) {
         const [x, z] = at, { g, c } = E, pm = [x, 1.5, z], s = E.sc(pm), K = -0.5, Y = SP.yellow, B = SP.black;

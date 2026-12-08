@@ -163,20 +163,22 @@ const Crossing = (() => {
         // they stand, the way they face (psi, from +z towards +x: 0 the tracks)
         barrier: { eye: [0.5, 1.05, -123.35], yaw: 217, f: 1800, cy: 690, marks: { akane: [-0.55, -125.0], akanePsi: 0.12, riku: [-1.35, -125.2], rikuPsi: 0.2 } },
         // THE MORNING (the outro; dawn: painted in the morning's light, the sky the morning's: see
-        // dawnSky; like: the view whose things it paints). Bars 167–169: the crossing's camera; the
+        // dawnSky; like: the view whose things it paints). Bars 168–170: the crossing's camera; the
         // bars come down and the first train crosses between us and the town, nearly empty, into
         // the low sun behind the roofs beyond it (o.train.at: its nose into the frame)
         crossingDawn: { eye: [1.6, 4.0, -133.5], yaw: 0, f: 1900, cy: 300, like: 'crossing', dawn: true, marks: { riku: [-0.6, -114.6] } },
-        // bars 169–173: the store's front in the morning, its sign out, a delivery crate by the
+        // bars 173–175: the store's front in the morning, its sign out, a delivery crate by the
         // doors (they open for nobody, o.doorAt, and close); small in the foreground on the
         // pavement the walkman where it fell and the orange headphones (o.walkman.lying)
         frontDawn: { eye: [-4.4, 1.35, -200.2], yaw: 202, f: 1100, cy: 560, like: 'front', dawn: true, marks: { riku: [-8.15, -205.2] } },
-        // bars 173–181: low on the store's pavement (at a gull's eye), up the road into the low
+        // bars 175–181: low on the store's pavement (at a gull's eye), up the road into the low
         // sun: the walkman on its side where it fell, the headphones beside it (lying()), the gull
-        // (gull()) landing to their left; the right third kept to the far houses and the sky for
-        // the credits. pavement2: the same, closer (the gull's peck, the tape running out)
-        pavement: { eye: [-6.66, 0.32, -204.72], yaw: 15, f: 1150, cy: 480, like: 'pave', dawn: true, marks: { walkman: [-6.4, -203.8], phones: [-6.6, -203.78], gull: [-6.8, -203.62] } },
-        pavement2: { eye: [-6.66, 0.26, -204.46], yaw: 17, f: 1250, cy: 430, like: 'pave', dawn: true, marks: { walkman: [-6.4, -203.8], phones: [-6.6, -203.78], gull: [-6.8, -203.62] } },
+        // (gull()) landing to their left, the whole bird in the frame; everything kept left of
+        // x 930, the right third to the road and the far houses for the credits' roll. pavement2
+        // (from bar 177): the same, closer: the gull's head and breast in from the left edge, its
+        // peck at the pad, the PLAY key popping up as the tape runs out
+        pavement: { eye: [-6.8, 0.3, -204.98], yaw: 12, f: 1100, cy: 560, like: 'pave', dawn: true, marks: { walkman: [-6.4, -203.8], phones: [-6.6, -203.78], gull: [-6.87, -203.74] } },
+        pavement2: { eye: [-6.7, 0.22, -204.62], yaw: 15, f: 1200, cy: 520, like: 'pave', dawn: true, marks: { walkman: [-6.4, -203.8], phones: [-6.6, -203.78], gull: [-6.87, -203.74] } },
     };
     // (the kind of view whose things a view paints: a morning view is its night view's twin)
     const likeOf = (view) => VIEWS[view]?.like ?? view;
@@ -3472,8 +3474,9 @@ const Crossing = (() => {
     const DOOR_T = () => ({ open: B(57) - 0.45, shut: B(57), again: B(73) - 0.2 });
     const doorOpen = (t, o = {}) => {
         const op = (at) => ease((twos(t, at) - at) / 0.45);
-        // (o.doorShut: when they start to close again; in the morning 1.9 s after, for nobody)
-        const shut = o.doorShut ?? (o.dawn && o.doorAt != null ? o.doorAt + 1.9 : null);
+        // (o.doorShut: when they start to close again; in the morning 1.3 s after, for nobody: open
+        // by doorAt + 0.45, shut again by doorAt + 1.9, half a second before the outro's cut at 175)
+        const shut = o.doorShut ?? (o.dawn && o.doorAt != null ? o.doorAt + 1.3 : null);
         if (o.doorAt != null) return op(o.doorAt) * (shut == null ? 1 : 1 - ease((twos(t, shut) - shut) / 0.6));
         const d = DOOR_T();
         return Math.max(op(d.open) * (1 - clamp((twos(t, d.shut) - d.shut) / 0.6)), op(d.again));
@@ -3636,13 +3639,10 @@ const Crossing = (() => {
         }
         return { E, yokeAt: add3(add3(at(0.006), a, CUP.rs + 0.011), n, 0), low: add3(at(0.004), a, -CUP.rs) };
     }
-    // the headphones lying on the mat: the band on its side in a loose arc, the cups at its ends
-    // turned up, a little towards each other; while falling the band hangs from where it was torn
-    // (po: gy the ground's height, MATY on the mat; sh the shadows' offset on it [dx, dz], or
-    // false when the caller lays them; tilt the band's own; face a bias added to both cups'
-    // normals, faces [left cup's, right cup's] one for each)
-    function phones(g, c, p, yaw, hang, spring, L, seed, po = {}) {
-        const gy = po.gy ?? MATY, shd = po.sh === undefined ? [0.012, 0.03] : po.sh;
+    // the headphones' geometry: the band (25 points) and the cups { Cc the pad's middle, n its
+    // normal, a towards the band, sd −1 left (the cord's) / 1 right }
+    function phonesGeo(p, yaw, hang, spring, po = {}) {
+        const gy = po.gy ?? MATY;
         const fa = [Math.sin(yaw), 0, Math.cos(yaw)], fb = [Math.cos(yaw), 0, -Math.sin(yaw)], up = [0, 1, 0];
         // the band's plane: lying (hang 0) or hanging (hang 1); po.tilt its own (negative: the band
         // arched up over the cups standing on their rims, leaning towards −fa)
@@ -3667,6 +3667,16 @@ const Crossing = (() => {
             Cc[1] = Math.max(Cc[1], gy + CUP.back + 0.006 * (1 - hang));
             return { Cc, n, a: aDir, sd };
         });
+        return { band, cups };
+    }
+    // the headphones lying on the mat: the band on its side in a loose arc, the cups at its ends
+    // turned up, a little towards each other; while falling the band hangs from where it was torn
+    // (po: gy the ground's height, MATY on the mat; sh the shadows' offset on it [dx, dz], or
+    // false when the caller lays them; tilt the band's own; face a bias added to both cups'
+    // normals, faces [left cup's, right cup's] one for each)
+    function phones(g, c, p, yaw, hang, spring, L, seed, po = {}) {
+        const gy = po.gy ?? MATY, shd = po.sh === undefined ? [0.012, 0.03] : po.sh;
+        const { band, cups } = phonesGeo(p, yaw, hang, spring, po);
         const pts = band.map((q) => c.pt(q)), ppx = Math.hypot(pts[0][0] - pts[24][0], pts[0][1] - pts[24][1]);
         return propLine(g, ppx * 0.7, () => {
             const sc = c.P({ x: p[0], y: p[1], z: p[2] }).s, wd = Math.max(1, 0.006 * sc);
@@ -3769,6 +3779,7 @@ const Crossing = (() => {
     // then PLAY pops up (its lamp goes out) and they stop. Drawn live, in the morning's light, its
     // long shadows thrown towards us by the low sun up the road. LIE: where, in the road's frame.
     const LIE = { x: -6.4, z: -203.8, psi: -5, tilt: 10, phones: [-6.6, -203.78], phonesYaw: Math.PI - 0.25, gy: 0.031 };
+    LIE.faces = [[0.3, 0.2, 0.6], [Math.sin(LIE.phonesYaw) * 0.55, 0, Math.cos(LIE.phonesYaw) * 0.55]];
     // the light of the morning on a prop or a figure at p: (paint, k) → paint, k −1 turned from the
     // sun … 1 to it; painted as the morning's paintings are (lit() with the sun, then dawnPx)
     function dawnFig(c, col, k, p) {
@@ -3819,11 +3830,12 @@ const Crossing = (() => {
             }
         }
         // the headphones and the lead
-        // (lying on the band as on the mat, the band's middle away from us: the cup with the lead
-        // turned towards the pavement views, so that its pad reads from low down; the other fallen
-        // back, its pad up to the sky and the road, so that from the store front too it is
-        // «something orange», and towards where the gull lands)
-        const ph = phones(g, c, pp, LIE.phonesYaw, 0, 0, L, 'lph', { gy: LIE.gy, sh: false, faces: [[Math.sin(LIE.phonesYaw) * 0.55, 0, Math.cos(LIE.phonesYaw) * 0.55], [0.15, 0.2, 0.6]] });
+        // (lying on the band as on the mat, the band's middle away from us (LIE.faces): the left
+        // cup, the one away from the walkman, turned towards the pavement views, so that its pad
+        // reads from low down and the gull's peck lands on it; the cup with the lead fallen back,
+        // its pad up to the sky and the road, so that from the store front too it is «something
+        // orange»)
+        const ph = phones(g, c, pp, LIE.phonesYaw, 0, 0, L, 'lph', { gy: LIE.gy, sh: false, faces: LIE.faces });
         // the walkman, its reels turning till the tape runs out; PLAY pops up then
         const spin = Math.max(0, (reels ? tt : stop) - Song.B(150)), pop = (tt - stop) * 12;
         const play = up ? (pop >= 0 && pop < 1 ? 0.45 : 0) : 1;
@@ -3862,7 +3874,331 @@ const Crossing = (() => {
     }
 
     // ------------------------------------------------------------------ the gull
-    function gull(g, c, t, o = {}) { void g; void c; void t; void o; }
+    // (the outro) A gull of the river's mouth (cast/gull.js's paints: white, the grey mantle, black
+    // wing tips with white spots at their ends, the yellow bill with its red spot, pink legs), near:
+    // a standing bird drawn in profile in its own plane in metres (GULL: x forward, the headphones'
+    // way, y up from the pavement) and put through the camera, so that its size and perspective are
+    // the pavement's. It comes in over the road from the upper left (Gull.fly, gliding, braking with
+    // two beats, then flaring with its legs down) and lands at o.land to the left of the headphones,
+    // wings up, folded over four drawings; it looks at the walkman, its head tilted, takes a step in,
+    // pecks once at the near cup's pad at o.peck, and at o.stop (PLAY popping up) starts: the head
+    // up, the wings half open, a hop back; then still, looking at it again, head tilted. On twos.
+    // Backlit by the low sun up the road: its near side in the sky's shade, a warm rim of sun along
+    // its top and front edges, its legs' long shadows thrown towards us.
+    const GULL = { x0: -6.905, x1: -6.87, z: -203.74, hip: [0, 0.095], piv: [0.048, 0.258] };
+    // the skin (body, neck and head in one outline, from the bill's base over the crown and down the
+    // back to the tail and back along the belly and the breast): [x, y, corner, w], w how much of the
+    // head's movement a point follows (1 the head, 0 the body; the neck between)
+    const GSKIN = [
+        [0.108, 0.288, 1, 1], [0.098, 0.302, 0, 1], [0.078, 0.314, 0, 1], [0.052, 0.309, 0, 1], [0.036, 0.29, 0, 0.8], [0.024, 0.267, 0, 0.45],
+        [0.0, 0.247, 0, 0.12], [-0.06, 0.232, 0, 0], [-0.125, 0.21, 0, 0], [-0.18, 0.19, 0, 0], [-0.214, 0.174, 1, 0], [-0.229, 0.163, 1, 0],
+        [-0.212, 0.151, 0, 0], [-0.16, 0.134, 0, 0], [-0.1, 0.11, 0, 0], [-0.045, 0.094, 0, 0], [0.005, 0.088, 0, 0], [0.048, 0.1, 0, 0],
+        [0.082, 0.135, 0, 0], [0.099, 0.178, 0, 0], [0.095, 0.212, 0, 0.1], [0.087, 0.236, 0, 0.45], [0.094, 0.257, 0, 0.85], [0.107, 0.268, 1, 1],
+    ];
+    // its lower half in the shade of the pavement (under a line from the breast to the undertail)
+    const GLOW = [[0.11, 0.16, 1], [0.06, 0.128], [0.0, 0.117], [-0.07, 0.124], [-0.14, 0.142], [-0.24, 0.158, 1], [-0.24, 0.0, 1], [0.11, 0.0, 1]];
+    // the bill (the upper mandible's hook over the lower, the gonys' angle with the red spot)
+    const GBILL = [[0.106, 0.289, 1], [0.124, 0.2875], [0.146, 0.2835], [0.16, 0.2775], [0.166, 0.269, 1], [0.161, 0.2645, 1], [0.152, 0.2655], [0.144, 0.2625, 1], [0.128, 0.2655], [0.106, 0.267, 1]];
+    // the folded wing (its top the back's line, its tip past the tail)
+    const GWING = [
+        [0.058, 0.206, 0], [0.032, 0.234, 0], [-0.008, 0.2445, 0], [-0.06, 0.2335, 0], [-0.125, 0.2115, 0], [-0.18, 0.1915, 0], [-0.235, 0.1755, 0], [-0.279, 0.1625, 1],
+        [-0.247, 0.1565, 0], [-0.19, 0.159, 0], [-0.14, 0.151, 0], [-0.08, 0.145, 0], [-0.025, 0.152, 0], [0.02, 0.167, 0], [0.048, 0.185, 0],
+    ];
+    // the black primaries past the tertials, and the tips of five of them (each ending in a white spot)
+    const GPRIM = [[-0.158, 0.2, 1], [-0.2, 0.188], [-0.245, 0.174], [-0.279, 0.1625, 1], [-0.247, 0.156], [-0.2, 0.158], [-0.162, 0.161, 1], [-0.17, 0.18]];
+    const GTIPS = [[-0.276, 0.1628], [-0.262, 0.1626], [-0.247, 0.1636], [-0.232, 0.1656], [-0.217, 0.1682]];
+    // the wing raised (landing, starting): up (wings over the back, the near one's underside to us)
+    // and half (out and back); 11 points each: the shoulder, the leading edge, the wrist, the hand,
+    // the tip, the trailing edge back to the body; the last 4 of the hand black
+    const GUP = {
+        up: [[0.05, 0.224, 0], [0.046, 0.29], [0.02, 0.362, 1], [-0.03, 0.432], [-0.083, 0.494, 1], [-0.09, 0.455, 1], [-0.1, 0.432, 1], [-0.103, 0.39], [-0.092, 0.33], [-0.072, 0.27], [-0.05, 0.222, 0]],
+        half: [[0.052, 0.222, 0], [0.038, 0.262], [0.004, 0.302, 1], [-0.08, 0.35], [-0.172, 0.372, 1], [-0.158, 0.344, 1], [-0.15, 0.322, 1], [-0.12, 0.29], [-0.08, 0.255], [-0.055, 0.232], [-0.035, 0.214, 0]],
+    };
+    const GUPTIP = { up: [[-0.022, 0.42], [-0.083, 0.494, 1], [-0.09, 0.455, 1], [-0.1, 0.432, 1], [-0.103, 0.4]], half: [[-0.075, 0.352], [-0.172, 0.372, 1], [-0.158, 0.344, 1], [-0.15, 0.322, 1], [-0.11, 0.31]] };
+    const GEYE = [0.086, 0.2915], GTIP = [0.166, 0.269];
+    // keys (s from landing, held until the next, one drawing between): the head's turn th (bill up +)
+    const GHEAD = [[0, 0.15], [0.42, 0], [0.75, -0.22], [1.25, 0.34], [2.0, 0.24], [2.5, 0.38]];
+
+    const rot2 = (p, o, a) => { const c = Math.cos(a), s = Math.sin(a), x = p[0] - o[0], y = p[1] - o[1]; return [o[0] + x * c - y * s, o[1] + x * s + y * c]; };
+    // the pose at time t: { show: 'none' | 'fly' | 'stand', x (its feet's middle), lift, phi (the
+    // body's pitch about the hip), th, hx, hy, hz (the head), wing (0 folded … 'up'/'half'/'droop'),
+    // feet [near, far] { x, y, a } }
+    function gullPose(t, o, target) {
+        // (the cues as drawings: the drawing on screen at a cue is the one keyed to it)
+        const land = twos(o.land ?? Song.B(175, 2)), peck = twos(o.peck ?? Song.B(178)), stop = twos(o.stop ?? Song.B(180));
+        const tt = twos(t), s = tt - land;
+        if (s < -0.8) return { show: 'none' };
+        if (s < 0) return { show: 'fly', s };
+        const Q = { show: 'stand', x: GULL.x0, lift: 0, phi: 0, th: 0, hx: 0, hy: 0, hz: 0, wing: 0, feet: [{ x: 0.012, y: 0, a: 0 }, { x: -0.012, y: 0, a: 0 }] };
+        // the head's keys, eased over one drawing
+        const key = (ks, u) => {
+            let i = 0;
+            while (i < ks.length - 1 && ks[i + 1][0] <= u) i++;
+            const k0 = ks[i], k1 = ks[i + 1];
+            if (!k1 || u < k1[0] - 1 / 12) return k0[1];
+            return lerp(k0[1], k1[1], 0.5);
+        };
+        Q.th = key(GHEAD, s);
+        // touching down: the wings up, then folded over four drawings; the body tipped back
+        const d = Math.round(s * 12);
+        if (d < 2) { Q.wing = 'up'; Q.phi = 0.1; Q.lift = d === 0 ? -0.006 : 0; }
+        else if (d < 4) { Q.wing = 'half'; Q.phi = 0.05; }
+        else if (d < 5) Q.wing = 'droop';
+        // one step in: the near foot, then the far
+        const st = (u0) => clamp((s - u0) / 0.25);
+        const k1 = st(1.75), k2 = st(2.0), up1 = Math.sin(Math.PI * k1), up2 = Math.sin(Math.PI * k2), dx = GULL.x1 - GULL.x0;
+        Q.x = GULL.x0 + dx * (0.5 * k1 + 0.5 * k2);
+        Q.feet[0] = { x: 0.012 + dx * k1 - dx * (0.5 * k1 + 0.5 * k2), y: 0.014 * up1, a: -0.45 * up1 };
+        Q.feet[1] = { x: -0.012 + dx * k2 - dx * (0.5 * k1 + 0.5 * k2), y: 0.014 * up2, a: -0.45 * up2 };
+        Q.lift += 0.004 * (up1 + up2);
+        // the peck: drawn up and back, then down to the pad (the bill's tip on it), held, back up
+        const q = tt - peck;
+        if (q >= -0.75 && q < 1.4) {
+            const SEQ = [[-0.75, 0, -0.08], [-0.42, -0.4, 0.12], [-0.25, 0.5], [-0.0834, 0.88], [0, 1], [0.1667, 1], [0.25, 0.55], [0.3334, 0.25], [0.5, 0, 0.05], [0.9, 0, 0.3]];
+            let k = SEQ[0];
+            for (const e of SEQ) if (q >= e[0] - 1e-6) k = e;
+            const strike = Math.max(0, k[1]), back = Math.max(0, -k[1]);
+            if (k[2] !== undefined) Q.th = k[2];
+            if (strike > 0 && target) {
+                // the strike's pose: the body pitched forward, the head turned bill-down, moved (the
+                // neck stretched) so that the bill's tip lands on the target
+                const phi = -0.34 * strike, th = -0.95 * strike;
+                const tg = rot2([target[0], target[1]], GULL.hip, -phi);
+                const tipRest = rot2(GTIP, GULL.piv, th);
+                Q.phi = phi; Q.th = th;
+                Q.hx = (tg[0] - tipRest[0]) * strike; Q.hy = (tg[1] - tipRest[1]) * strike; Q.hz = target[2] * strike;
+                // (in between, less than all the way: the tip short of the pad)
+                if (strike < 1) { Q.hx *= strike; Q.hy *= strike; }
+            }
+            if (back > 0) { Q.phi = 0.04 * back; Q.hx = -0.012 * back; Q.hy = 0.008 * back; }
+        }
+        // the start at the click: up, wings half open, a hop back; then still
+        const r = tt - stop;
+        if (r >= 1 / 12 && r < 1.8) {
+            const dd = Math.round((r - 1 / 12) * 12);
+            const hop = dd <= 3 ? Math.sin((Math.PI * (dd + 1)) / 5) : 0, back = Math.min(1, (dd + 1) / 4);
+            Q.x -= 0.03 * back;
+            Q.lift += 0.022 * hop;
+            for (const f of Q.feet) { f.y += 0.022 * hop; f.a = -0.3 * hop; }
+            if (dd < 3) { Q.wing = 'half'; Q.phi = 0.16; Q.th = 0.28; Q.hx = -0.018; Q.hy = 0.016; }
+            else if (dd < 4) { Q.wing = 'droop'; Q.phi = 0.08; Q.th = 0.12; }
+            else if (dd < 4 + 7) { Q.th = -0.08; Q.phi = 0.02; }
+            else Q.th = 0.36;
+        } else if (r >= 1.8) { Q.x -= 0.03; Q.th = 0.36; }
+        return Q;
+    }
+
+    function gull(g, c, t, o = {}) {
+        // where the bill aims: the pad of the left cup (sd 1, away from the walkman, turned to us)
+        const geo = phonesGeo([LIE.phones[0], LIE.gy, LIE.phones[1]], LIE.phonesYaw, 0, 0, { gy: LIE.gy, faces: LIE.faces });
+        const cup = geo.cups.find((u) => u.sd === 1), pad = add3(add3(cup.Cc, cup.n, 0.004), [0, 1, 0], 0.003);
+        const Q0 = gullPose(t, o, null);
+        if (Q0.show === 'none') return;
+        if (Q0.show === 'fly') return gullFly(g, c, t, Q0.s);
+        gullStand(g, c, gullPose(t, o, [pad[0] - Q0.x, pad[1] - LIE.gy, -(pad[2] - GULL.z)]));
+    }
+
+    // the gull's colours in the morning's light: k −1 turned from the sun … 1 to it
+    const GC = { foot: '#f2a48e', white: '#ffeee6', shade: '#dac4c8', grey: '#a8b4c6', greyShade: '#8999af', tip: '#39485d', beak: '#f6c873', red: '#e8695c', mouth: '#a84a5c', line: '#566477', feather: '#95a2b6' };
+    const gullCol = (c, name, k, p) => css(dawnFig(c, (typeof Gull !== 'undefined' && Gull.C[name]) || GC[name] || name, k, p));
+
+    // coming in: Gull.fly along a path down over the road to above where it lands, its paints the
+    // morning's (Gull.C swapped for the call), braking with two beats, then flaring, legs down
+    function gullFly(g, c, t, s) {
+        const u = clamp((s + 0.8) / 0.8), e = 1 - (1 - u) * (1 - u);
+        const A = [-7.75, 0.95, -203.25], Bp = [GULL.x0 + 0.02, 0.2, GULL.z];
+        const p = [lerp(A[0], Bp[0], e), lerp(A[1], Bp[1], e) + 0.08 * Math.sin(Math.PI * u), lerp(A[2], Bp[2], e)];
+        const m = c.P({ x: p[0], y: p[1], z: p[2] });
+        if (m.depth < 0.3 || typeof Gull === 'undefined') return;
+        const size = 0.44 * m.s, flare = clamp((s + 0.25) / 0.25);
+        const bt = s < -0.5 ? { flap: 0.28, wrist: 0.12 } : Gull.beat(s + 0.5, 0.85, 3.6, 1.2);
+        const pitch = lerp(0.12, 0.95, smooth(-0.5, 0, s)), flap = flare > 0 ? lerp(bt.flap, 1.05, flare) : bt.flap, wrist = flare > 0 ? lerp(bt.wrist, 0.55, flare) : bt.wrist;
+        const elev = Math.atan2(p[1] - c.eye[1], m.depth);
+        const saved = { ...Gull.C };
+        try {
+            for (const [name, k] of [['white', -0.2], ['shade', -0.6], ['grey', -0.2], ['greyShade', -0.6], ['tip', -0.3], ['beak', 0], ['red', 0], ['mouth', -0.3], ['line', -0.4], ['feather', -0.3], ['foot', -0.2]]) Gull.C[name] = gullCol(c, saved[name], k, p);
+            // the legs let down for the touch-down, hanging forward under it: the far one behind
+            // the body, the near one over it; pink, the feet spread
+            const dn = clamp((s + 0.4) / 0.25), cx = m.x - 0.03 * size, cy = m.y + 0.05 * size;
+            const legF = (sg) => {
+                if (dn <= 0) return;
+                const k0 = [cx + sg * 0.02 * size, cy], k1 = [k0[0] - 0.02 * size, k0[1] + 0.11 * size * dn], f1 = [k1[0] + 0.05 * size * dn, k1[1] + 0.1 * size * dn];
+                const w = Math.max(1.5, 0.02 * size);
+                Cel.line(g, [k0, k1, f1], { w: w + Cel.LINE * 1.4, color: Gull.C.line, taper: [0, 0], tip: 1, press: 0, seed: 'gfl' + sg });
+                Cel.line(g, [k0, k1, f1], { w, color: Gull.C.foot, taper: [0, 0], tip: 1, press: 0, seed: 'gfi' + sg });
+                if (dn > 0.4) Cel.piece(g, { shape: [[f1[0] - 0.012 * size, f1[1] - 0.006 * size, 1], [f1[0] + 0.07 * size, f1[1] + 0.012 * size, 1], [f1[0] + 0.05 * size, f1[1] + 0.03 * size], [f1[0] + 0.02 * size, f1[1] + 0.04 * size, 1], [f1[0] - 0.008 * size, f1[1] + 0.012 * size, 1]], fill: Gull.C.foot, line: { w: Cel.FINE, color: Gull.C.line }, seed: 'gff' + sg });
+            };
+            legF(-1);
+            if (flare <= 0) legF(1);
+            Gull.fly(g, m.x, m.y, size, { heading: -0.32, bank: 0.08 * (1 - flare), pitch, elev, flap, wrist });
+            if (flare > 0) legF(1);
+        } finally { Object.assign(Gull.C, saved); }
+    }
+
+    // standing: the far leg, the body's skin with its shade, its rim of sun and its grey mantle, the
+    // wing folded (or raised), the near leg, the bill, the eye
+    function gullStand(g, c, Q) {
+        const base = [Q.x, LIE.gy, GULL.z];
+        // a point of its plane, z towards us
+        const W3 = (x, y, z = 0) => [base[0] + x, base[1] + y + Q.lift, base[2] - z];
+        const body = (p, w = 0) => {
+            let q = [p[0], p[1]];
+            if (w > 0) { q = rot2(q, GULL.piv, Q.th * w); q = [q[0] + Q.hx * w, q[1] + Q.hy * w]; }
+            return rot2(q, GULL.hip, Q.phi);
+        };
+        const S = (p, w = 0, z = 0) => { const q = body(p, w); const s = c.pt(W3(q[0], q[1], z + (Q.hz || 0) * w)); return p[2] ? [s[0], s[1], 1] : s; };
+        const ctr = W3(-0.02, 0.17), m = c.P({ x: ctr[0], y: ctr[1], z: ctr[2] });
+        if (m.depth < 0.25) return;
+        const px = m.s, col = (name, k) => gullCol(c, name, k, ctr);
+        const LINE = { w: Cel.LINE, color: col('line', -0.3) }, FINE = { w: Cel.FINE, color: col('line', -0.3) };
+        // the sun's side on the screen (the rim): up and a little towards its head
+        const sunS = c.pt([ctr[0] + SUND[0] * 50, ctr[1] + SUND[1] * 50, ctr[2] + SUND[2] * 50]), sd = [sunS[0] - m.x, sunS[1] - m.y], sl = Math.hypot(sd[0], sd[1]) || 1;
+        const rimD = [sd[0] / sl * 0.4, -0.92], rimW = 0.0048 * px;
+        const away = (pts, w = rimW) => pts.map((q) => [q[0] - rimD[0] * w, q[1] - rimD[1] * w, q[2]]);
+
+        // its feet's long shadows (the body's fall behind the camera), and a soft contact shadow
+        for (const [i, f] of Q.feet.entries()) {
+            const fx = base[0] + f.x + 0.012, fz = GULL.z - (i ? -0.024 : 0.024);
+            if (f.y < 0.004) longShadow(g, c, [[fx - 0.004, fz - 0.003], [fx + 0.004, fz - 0.003], [fx + 0.004, fz + 0.003], [fx - 0.004, fz + 0.003]], 0.095 + Q.lift, 0.3, 'gls' + i);
+        }
+        { const sm = c.P({ x: base[0] + 0.01, y: LIE.gy + 0.001, z: GULL.z }); P.soft(g, 2, (gg) => P.dab(gg, sm.x, sm.y, 0.06 * sm.s, 0.012 * sm.s, 0, '#2a2e44', { alpha: 0.32 - Q.lift * 6, seed: 'gcs' })); }
+
+        // a leg: the hip in the belly, the joint bent back, the foot on the pavement (or lifted)
+        const leg = (f, z, k, seed) => {
+            const hip = body([f.x * 0.35 + 0.004, 0.096]), ft = [f.x, f.y - Q.lift];
+            const a = 0.04, b = 0.056, dx = ft[0] - hip[0], dy = ft[1] - hip[1], dl = Math.min(a + b - 1e-4, Math.hypot(dx, dy));
+            const ca = (a * a + dl * dl - b * b) / (2 * a * dl), ang = Math.atan2(dy, dx) - Math.acos(clamp(ca, -1, 1));
+            const jt = [hip[0] + a * Math.cos(ang), hip[1] + a * Math.sin(ang)];
+            const J = (p) => c.pt(W3(p[0], p[1], z));
+            const wd = 0.0068 * px;
+            // the shank and the thigh's bare end, pink, the joint a knuckle
+            Cel.line(g, [J(hip), J(jt), J(ft)], { w: wd + Cel.LINE * 1.6, color: LINE.color, taper: [0, 0], tip: 1, press: 0, seed: seed + 'lo' });
+            Cel.line(g, [J(hip), J(jt), J(ft)], { w: wd, color: col('foot', k), taper: [0, 0], tip: 1, press: 0, seed: seed + 'lf' });
+            Cel.line(g, [J([lerp(hip[0], jt[0], 0.3), lerp(hip[1], jt[1], 0.3)]), J(jt), J([lerp(jt[0], ft[0], 0.6), lerp(jt[1], ft[1], 0.6)])].map(([x, y]) => [x + rimD[0] * wd * 0.3, y + rimD[1] * wd * 0.3]), { w: wd * 0.3, color: col('foot', 1), taper: [0.3, 0.3], tip: 0.2, press: 0, seed: seed + 'll' });
+            const jp = J(jt);
+            Cel.fill(g, Cel.ellipse(jp[0], jp[1], wd * 0.62, wd * 0.58, 0, 10), col('foot', k));
+            // the foot: three toes fanned forward on the pavement, webbed to their tips, the claws
+            // dark, the hind toe a nub at the heel; lifted, the toes hang (f.a)
+            const J3 = (x, y, zz) => c.pt(W3(x, y - Q.lift, zz)), ca2 = Math.cos(f.a), sa2 = Math.sin(f.a);
+            const toe = (ang, len) => [ft[0] + Math.cos(ang) * len * ca2, ft[1] + Q.lift + len * sa2, z + Math.sin(ang) * len * ca2];
+            const Hh = [ft[0] - 0.006, ft[1] + Q.lift + 0.002, z], O = toe(0.45, 0.043), M = toe(0, 0.05), I = toe(-0.45, 0.043);
+            const mid = (u, v, k) => [lerp(u[0], v[0], 0.5) - k, lerp(u[1], v[1], 0.5), lerp(u[2], v[2], 0.5)];
+            const W1 = mid(O, M, 0.006), W2 = mid(M, I, 0.006);
+            const webP = [[Hh, 1], [toe(0.5, 0.012), 0], [O, 1], [W1, 0], [M, 1], [W2, 0], [I, 1], [toe(-0.5, 0.012), 0]].map(([q, k]) => [...J3(q[0], q[1], q[2]), k]);
+            const farHalf = [J3(Hh[0], Hh[1], Hh[2]), J3(M[0], M[1], M[2]), J3(W2[0], W2[1], W2[2]), J3(I[0], I[1], I[2]), J3(...toe(-0.5, 0.012))];
+            Cel.piece(g, { shape: webP, fill: col('foot', k + 0.2), seed: seed + 'w', line: { ...FINE, w: Cel.LINE * 0.9 }, shade: [[farHalf, col('foot', k - 0.35)]] });
+            // the toes' ridges, the claws
+            for (const [tq, i] of [[O, 0], [M, 1], [I, 2]]) {
+                const h0 = J3(Hh[0] + 0.004, Hh[1], Hh[2]), h1 = J3(tq[0], tq[1], tq[2]);
+                Cel.line(g, [h0, [lerp(h0[0], h1[0], 0.5), lerp(h0[1], h1[1], 0.5) - 0.0008 * px], h1], { w: Cel.FINE * 0.8, color: col('foot', k - 0.8), taper: [0.3, 0.3], tip: 0.3, seed: seed + 'tr' + i });
+                const ang = i === 0 ? 0.45 : i === 1 ? 0 : -0.45, cl = J3(tq[0] + Math.cos(ang) * 0.006 * ca2, tq[1] - 0.002, tq[2] + Math.sin(ang) * 0.006 * ca2);
+                Cel.line(g, [h1, cl], { w: Math.max(1, 0.0018 * px), color: col('tip', -0.4), taper: [0, 0.8], tip: 0.2, seed: seed + 'cl' + i });
+            }
+            const hb = J3(Hh[0], Hh[1] + 0.001, Hh[2]), ht = J3(Hh[0] - 0.007, Hh[1] + 0.004 + 0.004 * (f.a < 0 ? 1 : 0), Hh[2]);
+            Cel.line(g, [hb, ht], { w: Math.max(1, 0.0024 * px), color: col('foot', k - 0.2), taper: [0, 0.6], seed: seed + 'ht' });
+        };
+        // (the far leg first, a tone down, the near leg after the body)
+        leg(Q.feet[1], -0.024, -0.75, 'glf');
+
+        // the far wing's black tip above the near one, and when raised its whole far wing
+        const wingKey = Q.wing;
+        const farTip = (pts) => pts.map((p) => S([p[0] + 0.006, p[1] + 0.006, p[2]], 0, -0.03));
+        if (wingKey === 'up' || wingKey === 'half') {
+            const sh = GUP[wingKey].map((p) => [p[0] - 0.024, p[1] + 0.018, p[2]]);
+            Cel.piece(g, { shape: sh.map((p) => S(p, 0, -0.035)), fill: col('grey', -0.15), seed: 'gwf', line: LINE, shade: [[GUPTIP[wingKey].map((p) => S([p[0] - 0.024, p[1] + 0.018, p[2]], 0, -0.035)), col('tip', -0.3)]] });
+        } else {
+            Cel.piece(g, { shape: farTip(GPRIM), fill: col('tip', -0.5), seed: 'gpf', line: LINE });
+        }
+
+        // the skin
+        const skin = GSKIN.map((p) => S([p[0], p[1], p[2]], p[3]));
+        const mantle = [[0.03, 0.262, 0], [-0.01, 0.247], [-0.06, 0.233], [-0.125, 0.211], [-0.19, 0.19], [-0.2, 0.17], [-0.06, 0.19], [0.015, 0.225]].map((p) => S(p, p[0] > 0.02 ? 0.4 : 0));
+        Cel.piece(g, {
+            shape: skin, fill: col('white', 1), seed: 'gsk', line: LINE,
+            shade: [
+                [away(skin), col('white', -0.45)],
+                [GLOW.map((p) => S(p)), col('shade', -0.55)],
+                [mantle, col('grey', -0.2)],
+            ],
+            inside: (gg) => {
+                // the head's soft grey streaks of winter on the nape, and the breast's feathers
+                const rr = P.rng('gstreak');
+                for (let i = 0; i < 9; i++) {
+                    const x = 0.03 + rr() * 0.05, y = 0.262 + rr() * 0.04, l = 0.006 + rr() * 0.008;
+                    Cel.line(gg, [S([x, y], 0.9), S([x - l * 0.7, y - l * 0.5], 0.9)], { w: Cel.FINE * (0.6 + rr() * 0.5), color: col('feather', -0.2), taper: [0.4, 0.5], tip: 0.2, seed: 'gst' + i });
+                }
+                for (let i = 0; i < 6; i++) {
+                    const y = 0.13 + i * 0.012, x = 0.088 - Math.abs(y - 0.18) * 0.4;
+                    Cel.line(gg, [S([x - 0.02, y + 0.004]), S([x - 0.008, y - 0.002]), S([x, y + 0.002])], { w: Cel.FINE * 0.7, color: col('shade', -0.3), taper: [0.3, 0.3], tip: 0.2, seed: 'gbf' + i });
+                }
+            },
+        });
+
+        // the wing
+        if (wingKey === 'up' || wingKey === 'half') {
+            const sh = GUP[wingKey].map((p) => S(p, 0, 0.03));
+            // raised, the near wing shows us its underside: white in the shade, the flight
+            // feathers a tone down against the light, the black hand
+            const band = GUP[wingKey].slice(4, 10).map((p, i) => S([p[0] + (i < 3 ? 0.01 : 0.02), p[1] - (i < 3 ? 0.02 : 0.005), p[2]], 0, 0.03));
+            Cel.piece(g, { shape: sh, fill: col('white', -0.3), seed: 'gwn', line: LINE, shade: [[[...band, ...GUP[wingKey].slice(4, 10).reverse().map((p) => S(p, 0, 0.03))], col('shade', -0.4)], [GUPTIP[wingKey].map((p) => S(p, 0, 0.03)), col('tip', -0.35)], [away(sh), col('white', -0.3)]] });
+            for (let i = 0; i < 4; i++) {
+                const a = GUP[wingKey][3], b = GUP[wingKey][8], u = 0.2 + i * 0.2;
+                Cel.line(g, [S([lerp(a[0], b[0], u), lerp(a[1], b[1], u)], 0, 0.03), S([lerp(a[0], b[0], u) - 0.02, lerp(a[1], b[1], u) - 0.012], 0, 0.03)], { w: Cel.FINE * 0.8, color: col('feather', -0.4), taper: [0.1, 0.6], seed: 'gwr' + i });
+            }
+        } else {
+            const droop = wingKey === 'droop' ? 1 : 0;
+            const wp = (p) => (droop && p[0] < -0.08 ? [...rot2(p, [-0.08, 0.2], 0.12 * Math.min(1, (-0.08 - p[0]) / 0.1) + 0.06), p[2]] : p);
+            const sh = GWING.map((p) => S(wp(p), 0, 0.02));
+            const prim = GPRIM.map((p) => S(wp(p), 0, 0.02));
+            // the coverts' lower half a tone down, the rim of sun along the top
+            const low = [[0.05, 0.19], [0.0, 0.178], [-0.08, 0.168], [-0.15, 0.17], [-0.15, 0.14], [0.05, 0.14]].map((p) => S(wp(p), 0, 0.02));
+            Cel.piece(g, {
+                shape: sh, fill: col('grey', 1), seed: 'gwg', line: LINE,
+                shade: [[away(sh), col('grey', -0.45)], [low, col('greyShade', -0.6)], [prim, col('tip', 0.9)], [away(prim, rimW * 0.8), col('tip', -0.35)]],
+                inside: (gg) => {
+                    // the rows of coverts: their ends in soft scallops; the secondaries' white ends
+                    // along the wing's foot; the tertials' white crescent before the black
+                    for (const [y0, x0, x1, n] of [[0.192, 0.035, -0.07, 5], [0.174, 0.02, -0.12, 7]]) {
+                        const pts = [];
+                        for (let i = 0; i <= n * 4; i++) { const u = i / (n * 4), x = lerp(x0, x1, u), y = y0 - (x0 - x) * 0.08 + 0.0035 * Math.abs(Math.sin(Math.PI * u * n)); pts.push(S(wp([x, y]), 0, 0.02)); }
+                        Cel.line(gg, pts, { w: Cel.FINE * 0.85, color: col('greyShade', -0.6), taper: [0.15, 0.15], tip: 0.3, seed: 'gcv' + y0 });
+                    }
+                    Cel.line(gg, [[-0.02, 0.1545], [-0.07, 0.1475], [-0.12, 0.1505], [-0.142, 0.153]].map((p) => S(wp(p), 0, 0.02)), { w: 0.0032 * px, color: col('white', -0.1), taper: [0.25, 0.35], tip: 0.3, seed: 'gse' });
+                    Cel.line(gg, [[-0.118, 0.214], [-0.15, 0.2], [-0.166, 0.182], [-0.162, 0.164]].map((p) => S(wp(p), 0, 0.02)), { w: 0.0042 * px, color: col('white', 0.2), taper: [0.3, 0.4], tip: 0.2, seed: 'gtc' });
+                    Cel.line(gg, [[-0.02, 0.2395], [-0.06, 0.2305], [-0.1, 0.218]].map((p) => S(wp(p), 0, 0.02)), { w: 0.0022 * px, color: col('white', 0.3), taper: [0.4, 0.5], tip: 0.2, seed: 'gsc' });
+                    // the primaries' ends, stepped, each with its white spot
+                    GTIPS.forEach(([x, y], i) => {
+                        const a = S(wp([x, y]), 0, 0.02), b = S(wp([x + 0.03, y + 0.011]), 0, 0.02);
+                        if (i) Cel.line(gg, [a, b], { w: Cel.FINE * 0.8, color: col('feather', -0.5), taper: [0.1, 0.6], seed: 'gpe' + i });
+                        const sp = S(wp([x + 0.0055, y + 0.0012]), 0, 0.02);
+                        Cel.fill(gg, Cel.ellipse(sp[0], sp[1], 0.0048 * px, 0.002 * px, Math.atan2(b[1] - a[1], b[0] - a[0]), 10), col('white', 0.3));
+                    });
+                },
+            });
+        }
+
+        // the near leg
+        leg(Q.feet[0], 0.024, -0.35, 'gln');
+
+        // the bill: yellow, the hook paler, the red spot by the gonys, the gape and the nostril
+        const bill = GBILL.map((p) => S(p, 1));
+        Cel.piece(g, {
+            shape: bill, fill: col('beak', 0.2), seed: 'gbl', line: { ...FINE, w: Cel.LINE * 0.9 },
+            shade: [[away(bill, rimW * 0.7), col('beak', -0.3)], [Cel.ellipse(...S([0.145, 0.2658], 1), 0.0042 * px, 0.0028 * px, 0, 10), col('red', -0.1)], [[S([0.155, 0.2805], 1), S([0.166, 0.269], 1), S([0.161, 0.2645], 1), S([0.152, 0.271], 1)], col('#fbe7b0', 0)]],
+        });
+        Cel.line(g, [S([0.111, 0.2765], 1), S([0.135, 0.2725], 1), S([0.158, 0.2685], 1)], { w: Cel.FINE, color: col('line', -0.4), taper: [0.1, 0.5], tip: 0.3, seed: 'gga' });
+        Cel.line(g, [S([0.12, 0.2815], 1), S([0.131, 0.2805], 1)], { w: Math.max(1, 0.0016 * px), color: col('line', -0.6), taper: [0.3, 0.3], seed: 'gno' });
+
+        // the eye: pale iris in its red ring, the pupil a little forward and down (on the walkman)
+        {
+            const e = S(GEYE, 1), r = 0.0046 * px;
+            Cel.fill(g, Cel.ellipse(e[0], e[1], r * 1.28, r * 1.2, 0, 14), col('#d8644e', -0.1));
+            Cel.fill(g, Cel.ellipse(e[0], e[1], r, r * 0.96, 0, 14), col('#f1e6b4', 0.1));
+            Cel.fill(g, Cel.ellipse(e[0] + r * 0.18, e[1] + r * 0.1, r * 0.5, r * 0.52, 0, 12), Cel.INK);
+            Cel.fill(g, Cel.ellipse(e[0] - r * 0.12, e[1] - r * 0.32, r * 0.2, r * 0.18, 0, 8), '#fffaf0');
+            Cel.line(g, Cel.ellipse(e[0], e[1], r * 1.28, r * 1.2, 0, 14), { closed: true, w: Cel.FINE * 0.8, color: col('line', -0.5), seed: 'gey' });
+        }
+    }
 
     // ------------------------------------------------------------------ the small life
     const moth = (g, c, p, t, k) => {
@@ -3902,7 +4238,7 @@ const Crossing = (() => {
     function viewO(view, o = {}) {
         if (view === 'barrier') return soloO(o);
         if (!VIEWS[view]?.dawn) return o;
-        const at = o.train?.at ?? Song.B(167, 2);
+        const at = o.train?.at ?? Song.B(168, 2);
         return { ...o, dawn: 1, train: { ...(o.train ?? {}), at }, trainIn: o.trainIn ?? at };
     }
     // (the morning's views are drawn with the morning's light: DAWN while they are)

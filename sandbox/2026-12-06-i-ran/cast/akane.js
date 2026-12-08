@@ -172,12 +172,13 @@ const Akane = (() => {
     // Hair in the wind: the drawing of a lock bent by a gust. Points move with their distance
     // down the lock (y0 the root, L its length): the tip leads, the wave travels down it.
     // (h.lift: an updraft from below, in units at the tips: the ends rise and spread from the
-    // face's middle, on h.phase's wave; none unless asked for)
+    // face's middle, on h.phase's wave; none unless asked for. h.cap: below that much of L down
+    // the lock the drawing moves as one, for a mass whose ends are out of the frame)
     const sway = (spec, y0, L, h) => {
         if (!h || (!h.amt && !h.lift)) return spec;
         const amt = h.amt ?? 0, lift = h.lift ?? 0;
         return spec.map((p) => {
-            const d = Math.max(0, (p[1] - y0) / L), k = Math.pow(d, 1.5), up = lift * k, side = Math.max(-1, Math.min(1, (p[0] + 17) / 100));
+            const d = Math.min(h.cap ?? Infinity, Math.max(0, (p[1] - y0) / L)), k = Math.pow(d, 1.5), up = lift * k, side = Math.max(-1, Math.min(1, (p[0] + 17) / 100));
             return [p[0] + amt * k * (0.75 + 0.25 * Math.sin((h.phase ?? 0) - d * 2.4)) + up * side * 0.45, p[1] - Math.abs(amt) * 0.22 * k * d - up * (0.75 + 0.25 * Math.sin((h.phase ?? 0) - d * 2.4)), p[2]];
         });
     };
@@ -193,6 +194,64 @@ const Akane = (() => {
         [124, -34], [131, 8], [156, 36], [194, 50, 1], [162, 72], [134, 74, 1], [172, 116], [240, 146, 1], [190, 170], [146, 174, 1], [192, 226], [264, 246, 1], [214, 276], [166, 290, 1], [200, 352], [240, 430, 1],
         [-58, 430, 1], [-64, 320], [-76, 220], [-88, 150], [-98, 100], [-106, 50], ...BACK_FAR];
     const TIPS = [8, 12, 16]; // the locks' tips in those specs (their two edges are the points either side)
+    // The long hair in an updraft (st.hair.lift: the beam in verse 2). The mass goes on down out of
+    // the frame and rises only about her shoulders (sway's cap: below that it moves as one), and
+    // three locks a side come away from behind its outer edges and curl out and up, the higher
+    // the further, each on its own beat of the wave: their ends are points, never a cut.
+    // LIFT_LOCKS: the root [x, y] behind the mass's edge at rest, the width there, the length, the
+    // curl at the tip at full lift (rad), the side (+1 screen-right).
+    const LIFT_LOCKS = [
+        { r: [103, 150], w: 26, L: 250, c: 2.2, s: 1 }, { r: [106, 230], w: 30, L: 270, c: 1.45, s: 1 }, { r: [112, 300], w: 32, L: 260, c: 0.85, s: 1 },
+        { r: [-87, 140], w: 26, L: 250, c: 2.3, s: -1 }, { r: [-91, 220], w: 30, L: 270, c: 1.55, s: -1 }, { r: [-96, 300], w: 32, L: 260, c: 0.9, s: -1 },
+    ];
+    const LONG = (spec) => spec.map((p) => (p[1] >= 429 ? [p[0], 720, p[2]] : p));
+    function liftLocks(g, hs, ph, st) {
+        const lam = Math.min(1.15, hs.lift / 100), mass = { lift: hs.lift, phase: ph, cap: 0.8 };
+        LIFT_LOCKS.forEach((K, i) => {
+            const n = 16, A = [], B = [], M = [];
+            let [x, y] = sway([K.r], 10, 260, mass)[0];
+            for (let j = 0; j <= n; j++) {
+                const u = j / n, a = lam * (K.c * Math.pow(u, 1.4) + 0.24 * u * Math.sin(ph * 0.9 + i * 1.7 - u * 2.6));
+                const dx = K.s * Math.sin(a), dy = Math.cos(a), w = (K.w / 2) * (1 - Math.pow(u, 1.8)) * (1 + 0.2 * Math.sin(Math.PI * u));
+                M.push([x, y]);
+                A.push([x - dy * w, y + dx * w]);
+                B.push([x + dy * w, y - dx * w]);
+                x += (dx * K.L) / n;
+                y += (dy * K.L) / n;
+            }
+            // (A is the lock's underside once it curls, and its inner side while it hangs)
+            const low = K.s > 0 ? A : B, high = K.s > 0 ? B : A;
+            const shape = [[...A[0], 1], ...A.slice(1, n), [...A[n], 1], ...B.slice(1, n).reverse(), [...B[0], 1]];
+            const shd = low.slice(1).map((p, j) => [p[0] + (M[j + 1][0] - p[0]) * 0.45, p[1] + (M[j + 1][1] - p[1]) * 0.45]);
+            const lit = high.slice(5, 12), litIn = lit.map((p, j) => [p[0] + (M[j + 5][0] - p[0]) * 0.28, p[1] + (M[j + 5][1] - p[1]) * 0.28]);
+            Cel.piece(g, {
+                shape, fill: C.hair, seed: 'll' + i,
+                shade: [[[...low.slice(1), ...shd.reverse()], C.hairDark], [[...lit, ...litIn.reverse()], C.hairLight]],
+                inside: (gg) => {
+                    if (st.top) rim(gg, high, (st.top.w ?? 6) * 0.8, st.top.hair);
+                    Cel.line(gg, M.slice(2, 13).map((p, j) => [p[0] + (high[j + 2][0] - p[0]) * 0.2, p[1] + (high[j + 2][1] - p[1]) * 0.2]), { w: Cel.FINE, color: C.strand, seed: 'lls' + i, taper: [0.3, 0.5], tip: 0.15 });
+                },
+            });
+        });
+    }
+    // A light from straight above (st.top { hair, dress, w }: the beam in verse 2): a rim of it
+    // just inside an edge, as wide as the edge faces up (the crown, the shoulders, the tops of the
+    // sleeves and of the lifted locks), none where it turns away. A closed edge is clipped to its
+    // piece by whoever calls (its underside's rim falls outside).
+    function rim(g, spec, w, col, closed = false) {
+        if (!col) return;
+        const pts = Cel.path(spec, closed), m = pts.length, A = [], B = [];
+        for (let i = 0; i < m; i++) {
+            const a = pts[closed ? (i + m - 1) % m : Math.max(0, i - 1)], b = pts[closed ? (i + 1) % m : Math.min(m - 1, i + 1)];
+            const tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1, nx = (tx >= 0 ? -ty : ty) / tl, ny = Math.abs(tx) / tl, k = w * Math.pow(ny, 1.6);
+            A.push([pts[i][0] + nx * 1.1, pts[i][1] + ny * 1.1]);
+            B.push([pts[i][0] + nx * (1.1 + k), pts[i][1] + ny * (1.1 + k)]);
+        }
+        Cel.trace(g, [...A, ...B.reverse()], true);
+        g.fillStyle = col;
+        g.fill();
+    }
+    const TOP_EDGE = [...BACK_FAR, ...BACK_TOP, [122, -34], [125, 10]];
     function back(g, st) {
         const h = st.hair, a = h ? Math.min(1.15, Math.abs(h.amt) / 60) : 0;
         const ph = h?.phase ?? 0, hs = a < 0.03 && !h?.lift ? null : { amt: (h.amt ?? 0) * 0.9, phase: ph, lift: (h.lift ?? 0) * 1.3 };
@@ -208,8 +267,14 @@ const Akane = (() => {
                 for (const j of [k - 1, k + 1]) shape[j] = [shape[j][0] + dx * 0.5, shape[j][1] + dy * 0.5];
             });
         }
-        const sw = (spec) => sway(spec, 10, 260, hs);
-        if (hs && hs.lift) shape = sway(shape, 10, 260, { lift: hs.lift, phase: ph });
+        // (lifted: the mass carried on down out of the frame, moving as one below her shoulders, and
+        // the locks that come away from it drawn first, behind it)
+        const lifted = !!(hs && hs.lift), mass = lifted ? { ...hs, cap: 0.8 } : hs;
+        const sw = (spec) => sway(lifted ? LONG(spec) : spec, 10, 260, mass);
+        if (lifted) {
+            liftLocks(g, hs, ph, st);
+            shape = sway(LONG(shape), 10, 260, { lift: hs.lift, phase: ph, cap: 0.8 });
+        }
         Cel.piece(g, {
             shape, fill: C.hair, seed: 'bh',
             shade: [[sw(BACK_SHADE), C.hairDark], [sw(LIGHTS[3]), C.hairLight]],
@@ -231,7 +296,7 @@ const Akane = (() => {
         // (st.noArms: a side whose arm and sleeve are drawn by whoever raised them)
         if (!st.noArms?.far) {
             Cel.piece(g, { shape: ARM_FAR, fill: C.skin, seed: 'af' });
-            Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf' });
+            Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf', inside: st.top && ((gg) => rim(gg, SLEEVE_FAR, (st.top.w ?? 6) * 0.7, st.top.dress, true)) });
             Cel.line(g, wideF([[-82, 200], [-95, 217], [-100, 238]]), { w: Cel.FINE, seed: 'sf1', taper: [0.15, 0.5] });
             Cel.line(g, wideF([[-93, 268], [-94, 279]]), { w: Cel.FINE, seed: 'sf2' });
             Cel.line(g, wideF([[-82, 272], [-82, 282]]), { w: Cel.FINE, seed: 'sf3' });
@@ -241,7 +306,7 @@ const Akane = (() => {
         }
         // the dress: flat, one tone of shade under the chest and down the side away from the light
         Cel.piece(g, {
-            shape: TORSO, fill: C.dress, seed: 'bd',
+            shape: TORSO, fill: C.dress, seed: 'bd', inside: st.top && ((gg) => rim(gg, TORSO, (st.top.w ?? 6) * 0.7, st.top.dress, true)),
             shade: [
                 [[[62, 226], [72, 300], [64, 400], [60, 600], [140, 600], [140, 200]], C.dressShade],
                 [[[-78, 312, 1], [-58, 328], [-32, 331], [-12, 322, 1], [-30, 340], [-60, 342]], C.dressShade],
@@ -267,7 +332,7 @@ const Akane = (() => {
         }
         if (!st.noArms?.near) {
             Cel.piece(g, { shape: st.hold ? ARM_NEAR_HOLD : ARM_NEAR, fill: C.skin, seed: 'an' });
-            Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[wideN([[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]]), C.dressShade]], seed: 'sn' });
+            Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[wideN([[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]]), C.dressShade]], seed: 'sn', inside: st.top && ((gg) => rim(gg, SLEEVE_NEAR, (st.top.w ?? 6) * 0.7, st.top.dress, true)) });
             Cel.line(g, wideN([[102, 204], [120, 222], [127, 246]]), { w: Cel.FINE, seed: 'sn1', taper: [0.15, 0.5] });
             Cel.line(g, wideN([[128, 277], [130, 289]]), { w: Cel.FINE, seed: 'sn2' });
             Cel.line(g, wideN([[114, 283], [115, 294]]), { w: Cel.FINE, seed: 'sn3' });
@@ -393,6 +458,7 @@ const Akane = (() => {
         STRAND_SHADE.forEach((sh) => Cel.fill(g, swf(sh), C.hairDark));
         LIGHTS.slice(0, 3).forEach((l) => Cel.fill(g, l, C.hairLight));
         LIGHTS2.forEach((l) => Cel.fill(g, l, C.hairLight));
+        if (st.top) rim(g, TOP_EDGE, st.top.w ?? 6, st.top.hair);
         Cel.line(g, edge, { seed: 'fr' });
         STRANDS.forEach((s, i) => Cel.line(g, s, { w: Cel.FINE, color: C.strand, seed: 'fs' + i, taper: [0.05, 0.7], tip: 0.15 }));
         FLOW.forEach((s, i) => Cel.line(g, swf(s), { w: Cel.FINE, color: C.strand, seed: 'fl' + i, taper: [0.35, 0.5], tip: 0.12 }));
@@ -415,7 +481,10 @@ const Akane = (() => {
      * drawing unless given): locks { near, far, wisp, tuft } (one lock's own gust, { amt, phase,
      * lift }, in place of the one st.hair gives it), noArms { near, far } (that side's hanging arm,
      * sleeve and cuff left out: drawn by whoever raised them), over { back(g), body(g) } (drawn
-     * just after the hair's mass and just after the body, in the drawing's units).
+     * just after the hair's mass and just after the body, in the drawing's units), top { hair,
+     * dress, w } (a light from straight above: a rim of those paints w units wide along the crown,
+     * the shoulders and the sleeves' tops). With hair.lift (an updraft) the long hair goes on down
+     * out of the frame and three locks a side curl out and up from behind it (LIFT_LOCKS).
      */
     function close(g, x, y, s, st = {}) {
         g.save();

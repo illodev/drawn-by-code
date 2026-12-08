@@ -5,7 +5,7 @@
 // Crossing.gull).
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/crossing/solo/scene.js --at 209.3,209.96,210.13,211,212.3 --size 1440
-//   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/crossing/solo/scene.js --at 275.3,276.2,277,279,281.5,284,286,289,292,294,297.5 --size 1440
+//   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/crossing/solo/scene.js --at 277.6,278.4,285.9,286.8,289.4,290.5,292,293.3,296.8,297.5 --size 1440
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     Motion.scene({
@@ -34,22 +34,22 @@
                 Crossing.fore(g, env, v, t, o);
                 return;
             }
-            // the outro's morning, as segments/outro.js lays it: the first train (167–169), the store
-            // (169–173), the walkman and the gull (173–177, closer 177–181)
+            // the outro's morning, as segments/outro.js lays it: the first train (168–170), the store
+            // (173–175), the walkman and the gull (175–177, closer 177–181); 170–173 (the greengrocer,
+            // gated in the outro) shows the avenue's dawn as the shot before the train does
             const beat = (B(169) - B(165)) / 16;
-            if (t < B(167)) {
-                // (the shot before: the avenue at dawn, avenue.js's, for its colours)
-                const k = Math.max(0, Math.min(1, (t - B(165)) / (B(167) - B(165))));
-                Avenue.back(g, env, 'dawn', t, { t0: B(165), wake: k * k * (3 - 2 * k) });
+            if (t < B(168) || (t >= B(170) && t < B(173))) {
+                // (the avenue at dawn, avenue.js's, for its colours)
+                Avenue.back(g, env, 'dawn', t);
                 Avenue.fore?.(g, env, 'dawn', t, {});
-            } else if (t < B(169)) {
-                Crossing.back(g, env, 'crossingDawn', t, { dawn: 1, train: { at: B(167) + beat * 2 } });
+            } else if (t < B(170)) {
+                Crossing.back(g, env, 'crossingDawn', t, { dawn: 1, train: { at: B(168) + beat * 2 } });
                 Crossing.fore(g, env, 'crossingDawn', t, { dawn: 1 });
-            } else if (t < B(173)) {
-                Crossing.back(g, env, 'frontDawn', t, { dawn: 1, walkman: { at: -1, lying: 'pavement' }, doorAt: B(170) + beat * 2 });
+            } else if (t < B(175)) {
+                Crossing.back(g, env, 'frontDawn', t, { dawn: 1, walkman: { at: -1, lying: 'pavement' }, doorAt: B(173) + beat * 2 });
                 Crossing.fore(g, env, 'frontDawn', t, { dawn: 1 });
             } else {
-                const GULL = { land: B(174), peck: B(178), stop: B(180) }, v = t >= B(177) ? 'pavement2' : 'pavement', c = Crossing.cam(v);
+                const GULL = { land: B(175) + beat * 2, peck: B(178), stop: B(180) }, v = t >= B(177) ? 'pavement2' : 'pavement', c = Crossing.cam(v);
                 Crossing.back(g, env, v, t, {
                     dawn: 1,
                     between: (gg) => {

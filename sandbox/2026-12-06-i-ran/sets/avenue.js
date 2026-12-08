@@ -3529,57 +3529,78 @@ const Avenue = (() => {
     //
     // The view of his hands, from the body and the camera (skill hands, step 0). He faces −z (his
     // left is +x, towards the camera, which looks −x from x 3.0 at hip height): we see his LEFT
-    // side. The crate (0.40 across him, 0.52 along his way, 0.22 high) is held before his belly by
-    // its two side walls near their back end, each hand on the outside of its wall: the four
-    // fingers down the wall's outer face, the thumb over the rim and down inside (a pinch on the
-    // rim, the light box's carry). So:
-    //   - left hand (on the wall nearest us): forearm from the elbow (out at his side, a little
-    //     forward) down and forward to the wrist just above the rim; the back of the hand faces us
-    //     (+x), the fingers point down the wall, the thumb's side is forward (−z) and the thumb
-    //     itself is inside the crate, behind the wall: hidden. Left hand, palm to −x, fingers to
-    //     −y: thumb at N × F = (−x) × (−y) = +z × … on the forward side (v = w × u = (+x) × (−y)
-    //     = −z), thumb hidden.
-    //   - right hand: on the far wall's outside, behind the crate and his body: hidden but for the
-    //     forearm where it passes below his chest (drawn first, everything else over it).
-    // No reference of this view was at hand: the hands are cast/hand3.js's model (step 4b), its
-    // pose RIM below, judged on the hand check sheet before any render (dev/road/dawn.js, { grocer: true }).
+    // side. The crate (0.40 across him, 0.52 along his way, 0.22 high) is carried before his belly
+    // by its two side walls, the upper arms hanging, the forearms forward and about level.
+    //
+    // The grip follows a photograph: a farmer carrying an open produce crate of greens in front of
+    // him by its side walls (Pexels 13834295, «Man Carrying a Red Plastic Crate», by Anibal Pabon).
+    // It is seen from his right side, his right hand on the near wall; the grocer's left hand from
+    // his left is the same view of the same grip in the body's mirror (the photograph mirrored, the
+    // right hand made a left one). Read under a grid (private/refs/, out of the repo):
+    //   - the hand is hooked over the near wall's rim at the crate's BACK end, the little finger a
+    //     couple of centimetres from the back corner;
+    //   - the back of the hand faces the camera and slopes down and forward from the wrist, which
+    //     is over the rim and a little inside it;
+    //   - the knuckles are just outside the wall, about level with the rim, the index's highest
+    //     and farthest forward;
+    //   - the four fingers are pressed together and curled down the wall's outer face, their tips
+    //     on it about a third of the hand below the rim;
+    //   - no thumb: it is over the rim, pressing the inner face, hidden by the wall.
+    // Handedness: left hand, palm down onto the rim, fingers forward and out over it: the thumb's
+    // side is forward and up (v = w × u), the index the forward finger; the thumb is inside, hidden.
+    // The right hand does the same on the far wall: hidden by the crate but for its forearm and the
+    // knuckles over the far rim (drawn first, everything else over it).
+    // The hand is cast/hand3.js's model posed to that photograph: its pose, the hand's axes and the
+    // wrist's place were fitted on Hand3's own bones (no bone into the wall, the pads on its outer
+    // face, the fingers touching their neighbours, the thumb's pad on the inner face).
+    // Once the crate is down and squared he lets go: the hand stays on the rim, its weight on the
+    // heel of the palm, the fingers easy and curled over the edge, off the wall's face.
     const GROCER = { build: 'man', legs: 'trousers', trousers: 'navy', wear: 'tee', top: '#ebe5da', loose: 0.03, sleeve: 'short', hair: 'short', hairCol: 'hair', shoe: 'sneaker', shoeCol: 'white', soleCol: 'shoeDark', taper: 0.95 };
-    // (the fingers lie straight down the wall's face, pressed together: a finger that curled towards
-    // the palm would go into the wall)
-    const RIM = { index: [0, 4, 2, 2], middle: [0, 4, 2, 0], ring: [2, 5, 3, -2], little: [4, 6, 3, -5], thumb: { out: 14, down: 64, nail: [0.2, 0.2, -0.95], bend: [18, 16] } };
+    // The two holds of his left hand, in the wall's own frame: x out of the wall's outer face, y up
+    // from the rim's top, z along the wall from where the middle finger's knuckle sits (HOLD.back
+    // before the crate's back end). at: the wrist; u: the way the back of the hand runs from the
+    // wrist; w: the way it faces. The right hand is their mirror on the far wall.
+    const HOLD = {
+        back: 0.065,
+        grip: {
+            at: [-0.0266, 0.0812, 0.0477], u: [0.4498, -0.7773, -0.4399], w: [0.8791, 0.4722, 0.0645],
+            pose: { index: [-0.3, 56.1, 19.2, -8.3], middle: [-0.7, 55.8, 19.2, -0.2], ring: [-1.1, 55.5, 19.2, 8.3], little: [-1.7, 55.2, 19.2, 9.8], thumb: { out: -4.8, down: 31.2, nail: [0.2, 0.2, -0.95], bend: [19.9, 12.7] } },
+        },
+        free: {
+            at: [-0.0448, 0.0666, 0.059], u: [0.6956, -0.4092, -0.5906], w: [0.7092, 0.5227, 0.4731],
+            pose: { index: [28, 37, 10, 2], middle: [28, 36, 10, 0], ring: [27, 36, 10, -2], little: [26, 35, 10, -5], thumb: { out: 35, down: 44, nail: [0.2, 0.2, -0.95], bend: [42, -1] } },
+        },
+    };
     const CRATE = { w: 0.4, l: 0.52, h: 0.22 };
     // (a short stride with the load: the walk ends with his feet passing, so the stand that follows is the next drawing of it)
     const GR = { x: -2.88, zA: 8.45, zB: 6.58, stride: 1.07, rest: { z: 6.15, y: 0.5 }, B: { upper: 0.295, fore: 0.255, size: 1.12 } };
     const CAT_G = { x: -1.15, z: 5.55 };
     // where he is at t: his place and pose, the crate's box, his two hands
     function grocerAt(t) {
-        const O = OUT(), bt = O.bt, td = Song.twos(t), T0 = O.shots.grocer[0], T1 = bt(171, 0), T2 = bt(171, 2), T3 = bt(171, 3), T4 = bt(172, 2);
+        const O = OUT(), bt = O.bt, td = Song.twos(t), T0 = O.shots.grocer[0], T1 = bt(171, 0), T2 = bt(171, 2), T3 = bt(171, 3), T4 = bt(172, 2), TL = bt(172, 0);
         let z = GR.zB, ph, stoop, u;
         if (td < T1) {
             // (the walk: steady, slowing over its last stride onto both feet)
             const k = clamp((td - T0) / (T1 - T0)), e = k < 0.7 ? k / 0.85 : 0.7 / 0.85 + (1 - 0.7 / 0.85) * (1 - (1 - (k - 0.7) / 0.3) ** 2);
             z = lerp(GR.zA, GR.zB, e); ph = (GR.zA - z) / GR.stride; stoop = 0.05; u = 0;
         } else { u = smooth(T1, T2, td); stoop = lerp(0.05, 0.82, u); }
-        // (once it is down he squares it, a push of 2 cm to the wall, and stays bent over it)
-        const push = td >= T3 ? 0.02 : 0, look = td >= T4 ? 1 : 0;
+        // (once it is down he squares it, a push of 2 cm to the wall, lets go on the next downbeat and stays bent over it)
+        const push = td >= T3 ? 0.02 : 0, look = td >= T4 ? 1 : 0, free = smooth(TL, TL + O.beat / 2, td);
         const o = { psi: Math.PI, ph, stride: GR.stride, stoop };
         const [sl, sr] = Mob.shoulders(GROCER, GR.x, z, o), shY = (sl[1] + sr[1]) / 2;
-        // the crate: carried against his belly (its back end 0.13 m before his middle), his forearms
-        // about level under it, and lowered onto the cell; it rises and falls with his walk
-        const carry = { zc: z - 0.13 - CRATE.l / 2, y0: shY - 0.585 }, rest = { zc: GR.rest.z, y0: GR.rest.y };
+        // the crate: carried before his belly (its back end 0.18 m before his middle), the forearms
+        // about level along its walls, and lowered onto the cell; it rises and falls with his walk
+        const carry = { zc: z - 0.18 - CRATE.l / 2, y0: shY - 0.585 }, rest = { zc: GR.rest.z, y0: GR.rest.y };
         const zc = lerp(carry.zc, rest.zc, u), y0 = lerp(carry.y0, rest.y0, u), xc = GR.x - push;
         const box = { x0: xc - CRATE.w / 2, x1: xc + CRATE.w / 2, y0, y1: y0 + CRATE.h, z0: zc - CRATE.l / 2, z1: zc + CRATE.l / 2 };
-        // each hand on the outside of its wall, about its middle, the wrist just over the rim
-        const hand = (sd) => {
-            const wrist = [xc + sd * (CRATE.w / 2 + 0.021), box.y1 + 0.035, zc + 0.03];
-            return gripRim(wrist, sd, sd > 0 ? sl : sr);
-        };
-        return { z, o: { ...o, turn: look ? -0.45 : 0, up: look ? -0.35 : 0 }, box, L: hand(1), R: hand(-1), u, look };
+        return { z, o: { ...o, turn: look ? -0.45 : 0, up: look ? -0.35 : 0 }, box, L: holdAt(box, 1, sl, free), R: holdAt(box, -1, sr, free), u, look, free };
     }
-    // an arm whose hand pinches a crate's side wall at the rim: wrist given, the fingers down the
-    // wall's outside (u), the back of the hand out (w); sd +1: the wall at +x (his left hand)
-    function gripRim(wrist, sd, shoulder) {
-        return Hand3.place({ shoulder, wrist, u: [0, -1, 0.12], w: [sd, 0, 0], pose: RIM, side: sd > 0 ? 'left' : 'right', upper: GR.B.upper, fore: GR.B.fore, size: GR.B.size, swivel: [sd * 0.45, -1, 0.05] });
+    // an arm whose hand holds a crate's side wall at its rim, as HOLD gives it (free: 0 the grip … 1
+    // let go); sd +1: the wall at +x (his left hand), −1: the far wall (his right, the mirror)
+    function holdAt(b, sd, shoulder, free = 0) {
+        const A = HOLD.grip, B = HOLD.free, m = (p, q) => p.map((x, i) => lerp(x, q[i], free)), side = (p) => [sd * p[0], p[1], p[2]];
+        const at = m(A.at, B.at), xo = sd > 0 ? b.x1 : b.x0, zk = b.z1 - HOLD.back;
+        return Hand3.place({ shoulder, wrist: [xo + sd * at[0], b.y1 + at[1], zk + at[2]], u: side(m(A.u, B.u)), w: side(m(A.w, B.w)), pose: free > 0 ? Hand3.blend(A.pose, B.pose, free) : A.pose, side: sd > 0 ? 'left' : 'right', upper: GR.B.upper, fore: GR.B.fore, size: GR.B.size, swivel: [sd * 0.45, -1, 0.05] });
     }
     // the crate he carries, with its aubergines (the cell's goods), drawn in the rig's camera
     function liveTools(g, c) {
@@ -3898,6 +3919,6 @@ const Avenue = (() => {
         dawnZ: (t) => (t < OUT().shots.grocer[0] ? OUT().z.row(t) : OUT().z.grocer(t)),
         dawnOut: () => OUT(),
         // the greengrocer's grip, for his hand check (dev/road/handcheck.js)
-        grocerGrip: () => ({ RIM, CRATE, B: GR.B, SKIN }),
+        grocerGrip: () => ({ HOLD, CRATE, B: GR.B, SKIN }),
     };
 })();
