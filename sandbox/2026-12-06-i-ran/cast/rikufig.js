@@ -2558,11 +2558,11 @@ const RikuFig = (() => {
         const lag = 0.9 * (al(ph - 0.07) - a), u = unit(add(rotX(fa, lag), [-0.07, 0, 0])), w = [1, 0.05 * Math.sign(-a), 0];
         return { sh, B, wrist: W, u, w, swivel: [0.35, -0.15, -1] };
     }
-    function hipTap(fr, lift, B, sh) {
-        const F = faceOf(fr), n = F.n, u = unit(add([0, -1, 0.1], mul(n, -0.42))), w0 = unit(add(n, [0, 0.45, 0])), w = unit(sub(w0, mul(u, dot(w0, u)))), v = cross(u, w);
-        const tip = Hand3.local(TAP, 0.97).tips.index, end = tip.at, on = F.at(0.012, 0.013), to = add(on, mul(n, tip.r * 0.9 + lift));
+    function hipTap(fr, lift, B, sh, D = {}) {
+        const F = faceOf(fr), n = F.n, u = unit(add(D.dir ?? [0, -1, 0.25], mul(n, -(D.k ?? 0.55)))), w0 = unit(add(n, [0, 0.45, 0])), w = unit(sub(w0, mul(u, dot(w0, u)))), v = cross(u, w);
+        const tip = Hand3.local(TAP, 0.97).tips.index, end = tip.at, on = F.at(...(D.at ?? [0.004, 0.04])), to = add(on, mul(n, tip.r * 0.9 + lift));
         const wrist = sub(to, add(add(mul(u, end[0]), mul(v, end[1])), mul(w, end[2])));
-        return { sh, B, wrist, u, w, swivel: [0.8, -0.1, -0.6] };
+        return { sh, B, wrist, u, w, swivel: D.swivel ?? [0.75, -0.45, -0.5] };
     }
     // the arm and its sleeve, drawn: placed (Hand3.place's input), the pose
     function hipDraw(g, o, H, pose) {
@@ -2573,39 +2573,42 @@ const RikuFig = (() => {
         const ring = (t, r, sag) => Array.from({ length: 33 }, (_, k) => { const a = (k / 32) * TAU, c = Math.cos(a), sn = Math.sin(a); return add(add(H.sh, mul(ua, t)), add(mul(e1, r * c), mul(e2, r * sn - sag * Math.max(0, -sn)))); });
         const hemR = ring(HIPSLV.hem, HIPSLV.r, HIPSLV.sag), topR = ring(-0.03, HIPSLV.r + 0.004, 0);
         const LW = Cel.LINE * 0.9, INK = P.css(P.mix(P.C(Cel.INK), Lc(P.C(Cel.INK), 0), 0.5));
-        // the sleeve's inside, seen up through its hem
-        Cel.fill(g, hemR.map(pj), css(HEX.sleeveIn, -0.4));
-        // the arm: bare from the hem down, one skin
-        const bare = len(sub(A.elbow, add(H.sh, mul(ua, HIPSLV.hem)))) + 0.03;
-        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV) });
-        // the sleeve over its top: the cloth between the two rings, the hem open
+        // The sleeve, seen from below (the camera is at his hip): its hem's near edge is the higher
+        // on the screen, and through the opening under it we see up the sleeve, its far wall's inside
+        // round the arm coming out. So: the sleeve's outline and that inside first, then the arm
+        // (which hides the hem's far edge where it comes out past it), then the cloth over the arm's
+        // top with the hem's near edge along its bottom.
         const hull = P.hull([...hemR, ...topR].map(pj)).map((q) => [q[0], q[1]]), hp = hemR.map(pj);
         const body = new Path2D(); hull.forEach(([x, y], k) => (k ? body.lineTo(x, y) : body.moveTo(x, y))); body.closePath();
         const open = new Path2D(); hp.forEach(([x, y], k) => (k ? open.lineTo(x, y) : open.moveTo(x, y))); open.closePath();
         const cloth = new Path2D(); cloth.addPath(body); cloth.addPath(open);
-        g.save(); g.lineJoin = 'round'; g.lineWidth = Cel.local(g, 2 * LW); g.strokeStyle = INK; g.stroke(body);
-        g.fillStyle = css(HEX.shirt, 0.3); g.fill(cloth, 'evenodd');
+        g.save(); g.lineJoin = 'round'; g.lineWidth = Cel.local(g, 2 * LW); g.strokeStyle = INK; g.stroke(body); g.restore();
+        Cel.fill(g, hp, css(HEX.sleeveIn, -0.4));
+        // the arm: bare from the hem down, one skin
+        const bare = len(sub(A.elbow, add(H.sh, mul(ua, HIPSLV.hem)))) + 0.03;
+        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV) });
+        g.save(); g.fillStyle = css(HEX.shirt, 0.3); g.fill(cloth, 'evenodd');
         // its shade: the side turned from the light, a hard cel edge along the arm
         const Lw = unit(Walkman.LV), sh = [];
         for (let k = 0; k <= 32; k++) { const a = (k / 32) * TAU, nrm = add(mul(e1, Math.cos(a)), mul(e2, Math.sin(a))); if (dot(nrm, Lw) < -0.05) sh.push(k); }
         if (sh.length > 1) { const S2 = [...sh.map((k) => pj(topR[k])), ...sh.slice().reverse().map((k) => pj(hemR[k]))]; g.save(); g.clip(cloth, 'evenodd'); Cel.fill(g, S2, css(HEX.shirtShade, -0.5)); g.restore(); }
         g.restore();
-        // the hem's far edge (inside the opening's top), its fold and its stitching on the side we see
-        const toE = (p) => sub(cam.eye, p), facing = (k) => dot(sub(hemR[k], add(H.sh, mul(ua, HIPSLV.hem))), toE(hemR[k])) > 0;
-        const far = [], near = [], fold = [];
-        for (let k = 0; k <= 32; k++) (facing(k) ? near : far).push(k);
-        if (far.length > 1) Cel.line(g, far.map((k) => pj(hemR[k])), { w: Cel.FINE * 0.9, color: INK, seed: 'hsf', taper: [0.3, 0.3], tip: 0.2 });
-        const hemB = ring(HIPSLV.hem - 0.02, HIPSLV.r + 0.0008, HIPSLV.sag * 0.8);
-        for (let k = 0; k <= 32; k++) if (facing(k)) fold.push(pj(hemB[k]));
+        // the hem's near edge (the cloth's bottom over the opening), its fold and its stitching
+        const toE = (p) => sub(cam.eye, p), mid = add(H.sh, mul(ua, HIPSLV.hem)), facing = (k) => dot(sub(hemR[k], mid), toE(hemR[k])) > 0;
+        const near = [], k0 = Array.from({ length: 32 }, (_, k) => k).find((k) => facing(k) && !facing((k + 31) % 32)) ?? 0;
+        for (let j = 0; j <= 32 && facing((k0 + j) % 32); j++) near.push((k0 + j) % 32);
+        if (near.length > 1) Cel.line(g, near.map((k) => pj(hemR[k])), { w: LW, color: INK, seed: 'hsn', taper: [0.15, 0.15], tip: 0.3 });
+        const hemB = ring(HIPSLV.hem - 0.02, HIPSLV.r + 0.0008, HIPSLV.sag * 0.8), fold = near.map((k) => pj(hemB[k]));
         if (fold.length > 2) Cel.line(g, fold, { w: Cel.FINE * 0.8, color: INK, seed: 'hsb', taper: [0.4, 0.4], tip: 0.2 });
-        if (fold.length > 2) { const st = []; for (let k = 0; k <= 32; k++) if (facing(k)) st.push(pj(ring(HIPSLV.hem - 0.012, HIPSLV.r + 0.001, HIPSLV.sag * 0.9)[k])); for (let k = 0; k < st.length - 1; k += 2) Cel.line(g, [st[k], st[k + 1]], { w: Cel.FINE * 0.9, color: css(HEX.shirtShade, -0.7), taper: [0, 0], tip: 1, press: 0, seed: 'hss' + k }); }
+        const stR = ring(HIPSLV.hem - 0.012, HIPSLV.r + 0.001, HIPSLV.sag * 0.9), st = near.map((k) => pj(stR[k]));
+        for (let k = 0; k < st.length - 1; k += 2) Cel.line(g, [st[k], st[k + 1]], { w: Cel.FINE * 0.9, color: css(HEX.shirtShade, -0.7), taper: [0, 0], tip: 1, press: 0, seed: 'hss' + k });
         return A;
     }
     /** Bar 33, the reels: his right arm swinging past between us and the walkman (o: { frame, cam, L, beats (since from, on twos), from }). */
     function reelsArm(g, env, t, o = {}) {
         const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(33), beats = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from));
         const ph = (4 * (Song.barAt(from) - 25) + beats) / 2;
-        return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, hipSwing(fr, Math.round(ph * 8) / 8 === ph ? ph : ph), WALK_HAND);
+        return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, hipSwing(fr, ph), WALK_HAND);
     }
     /**
      * Bar 45, the tape: from the swing his hand comes over the walkman and taps its door twice with
@@ -2620,7 +2623,7 @@ const RikuFig = (() => {
         if (k <= 0.001) return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, S, WALK_HAND);
         // the fingertips 2.5 cm off the door between the taps, on it at each
         const dt = Math.min(...taps.map((b) => Math.abs(beats - b))), lift = 0.025 * Math.pow(smooth(0, 0.42, dt), 0.8);
-        const Tp = hipTap(fr, lift, S.B, S.sh), q = slerp(qOf(unit(S.u), perp(S.w, unit(S.u))), qOf(Tp.u, perp(Tp.w, Tp.u)), k);
+        const Tp = hipTap(fr, lift, S.B, S.sh, o.dev), q = slerp(qOf(unit(S.u), perp(S.w, unit(S.u))), qOf(Tp.u, perp(Tp.w, Tp.u)), k);
         const H = { sh: S.sh, B: S.B, wrist: lerp3(S.wrist, Tp.wrist, k), u: unit(qRot(q, [1, 0, 0])), w: unit(qRot(q, [0, 1, 0])), swivel: unit(lerp3(S.swivel, Tp.swivel, k)) };
         return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, H, Hand3.blend(WALK_HAND, TAP, smooth(0, 0.8, k)));
     }
