@@ -890,11 +890,13 @@ const Road = (() => {
     }
     // The drinks machine: white with a red crown, its window of dummy cans in three rows on a lit
     // ground, the buttons under them (a red one sold out), the coin panel, the flap at its foot
-    function vending(E, A, a0, a1, d) {
-        const { g } = E, d1 = d - 0.72, pm = A((a0 + a1) / 2, 1.0, d), sc = E.sc(pm), Hm = 1.83;
-        E.box(A(a0, 0, d), A(a1, Hm, d1), (n) => (n === 'top' ? pc('#c9c6c0') : pc('#eeeae2')), {});
+    // (o: body, band: its paints; word: the band's lettering; bin: false, no bin beside it)
+    function vending(E, A, a0, a1, d, o = {}) {
+        const { g } = E, d1 = d - 0.72, pm = A((a0 + a1) / 2, 1.0, d), sc = E.sc(pm), Hm = 1.83, body = pc(o.body ?? '#eeeae2');
+        E.box(A(a0, 0, d), A(a1, Hm, d1), (n) => (n === 'top' ? mix(body, T.deep, 0.15) : body), {});
         const q = qOf(E, A, a0, a1, 0, Hm, d + 0.002);
-        poly(g, rect(q, 0, 1, 0.86, 1), E.L(pc('#d2463d'), pm, 0.2));
+        poly(g, rect(q, 0, 1, 0.86, 1), E.L(pc(o.band ?? '#d2463d'), pm, 0.2));
+        if (o.word && sc > 14) { const qq = E.lr(q), cw = Math.min(0.8 / E.text.width(o.word), 0.2); E.text(qq, o.word, { u: 0.5 - (cw * E.text.width(o.word)) / 2, v: 0.985, cw, ch: 0.11, col: E.G(mix(body, T.white, 0.5), pm), bold: 0.14, min: 1.4 }); }
         poly(g, rect(q, 0.05, 0.95, 0.42, 0.84), E.G(pc('#f6f6ee'), pm));
         const r = P.rng('rd/vend'), cols = [pc('#d8463e'), pc('#2f5fb0'), pc('#f2c23c'), pc('#3f9a55'), pc('#f0f0f0'), pc('#7b4a2e'), pc('#e07a2e'), pc('#5bb8d6')];
         for (let row = 0; row < 3; row++) {
@@ -913,7 +915,7 @@ const Road = (() => {
         poly(g, rect(q, 0.1, 0.62, 0.14, 0.16), E.L(pc('#5a5a62'), pm, 0.2));
         S_unit(E, { p: A((a0 + a1) / 2, 1.2, d), c: q(0.5, 0.63), r: sc * 0.5, col: css(pc('#eef6ff')) });
         // a rubbish bin for the cans beside it
-        E.cyl(A(a1 + 0.25, 0, d - 0.2), 0.2, 0.2, 0.75, pc('#3f74c4'), { top: pc('#2b4f8a') });
+        if (o.bin !== false) E.cyl(A(a1 + 0.25, 0, d - 0.2), 0.2, 0.2, 0.75, pc('#3f74c4'), { top: pc('#2b4f8a') });
     }
 
     // ------------------------------------------------------------------ the old house
@@ -1592,6 +1594,7 @@ const Road = (() => {
         for (const b of list) {
             // (nothing on the line's strip, from the platform's back to beyond the far masts, nor on the car park beyond it)
             if (b.za > LOT[1] && b.zb < -112.5) continue;
+            if (b.zb < RUN.T + 0.5) continue;   // (nor across the T's road)
             const pm = [b.xf, b.h / 2, (b.za + b.zb) / 2], q = qOf(E, faceOf(1, b.xf, b.za), 0, b.za - b.zb, 0, b.h, 0);
             if (b.tree) { const tp = [b.xf - 1.5, 0, b.za + 1]; for (let i = 0; i < 26; i++) { const a = r() * 6.28, rr = Math.sqrt(r()), p = E.pt([tp[0], 3.4 + Math.sin(a) * rr * 2.2, tp[2] + Math.cos(a) * rr * 2.6]); P.dab(E.g, p[0], p[1], E.sc(tp) * 1.1, E.sc(tp) * 0.7, r(), E.L(i % 3 ? C.pineDark : C.pine, tp, 0.2), { alpha: 0.95, seed: i }); } }
             poly(E.g, rect(q, 0, 1, 0, 1), E.L(b.wall, pm, -0.05));
@@ -2070,7 +2073,7 @@ const Road = (() => {
             } else E.fill(quad(HALF, HALF + 0.6, a, b), E.L(pc('#c9c1b8'), [HALF + 0.3, 0, (a + b) / 2], 0.2));
         }
         // (the crossing's corridor beyond the fence: bare ballast, the crossing's own set paints it)
-        if (zb < -115.5) E.fill(quad(HALF + 0.2, 400, Math.min(za, -115.5), Math.max(zb, -124.5)), E.L(pc('#9c958f'), [30, 0, -120], 0));
+        if (zb < -115.5 && za > -124.5) E.fill(quad(HALF + 0.2, 400, Math.min(za, -115.5), Math.max(zb, -124.5)), E.L(pc('#9c958f'), [30, 0, -120], 0));
         // the asphalt: its tone, the lanes the tyres have polished, then what a town road gathers
         const xa = HALF - 0.35;
         grade(g, E.c.poly(quad(-xa, xa, za, zb)), E.pt([0, 0, za]), E.pt([0, 0, zb]), [E.L(C.tar, pm, 0.25), E.L(C.tar, pm, 0.2)], { seed: 'rd/tar' + za, drift: 0.02, streak: 0.4, flat: true });
@@ -2116,7 +2119,12 @@ const Road = (() => {
             if (!c.shows(box ?? [[p[0] - 1.5, 0, p[2] - 1.5], [p[0] + 1.5, Math.max(3.5, p[1] + 1.5), p[2] + 1.5]])) return;
             items.push({ z: c.depth(p), draw, first, p, box, zkey: false, x0: 0, tag: E.tag, id: id0 + '#' + n, mv: opt.mv, at: opt.at });
         };
-        if (o.floor) { ground(E, o.floor[0], o.floor[1]); return; }
+        if (o.floor) {
+            // (the run's strips past the station road's end are the T's ground)
+            const a = Math.max(...o.floor), b = Math.min(...o.floor);
+            if (isRun(c) && b < RUN.T) { if (a > RUN.T) ground(E, a, RUN.T); tGround(E, Math.min(a, RUN.T), b); } else ground(E, a, b);
+            return;
+        }
         if (!o.sink && !o.only) ground(E, 0, -126);
         for (const Lt of PLAN) {
             const xs = Lt.s * HALF, xe = Lt.s * (HALF + (Lt.kind === 'vacant' ? 28 : 12));
@@ -2137,6 +2145,7 @@ const Road = (() => {
         backPoles(E);
         farTown(E, 8, -150);
         if (v.rig) railside(E);
+        if (isRun(c)) runside(E);
         // the near end of the avenue, far up the road (seen from the crossing): its mouth lit warm
         if (c.fwd[2] > 0.9) E.put([0, 2.5, 0.2], () => {
             const Q = (u, v) => [lerp(-HALF, HALF, u), lerp(0, 4.6, v), 0.2], R3 = (u0, u1, v0, v1) => [Q(u0, v0), Q(u1, v0), Q(u1, v1), Q(u0, v1)], pm = [0, 2, 0.2];
@@ -2194,6 +2203,8 @@ const Road = (() => {
     const LAMP_ON = [B(36, 1.5), B(37, 3), B(38, 2), B(39, 1), B(39, 3)], LAMP_OUT = [B(43, 0.5), B(43, 1), B(43, 1.5), B(43, 2), B(43, 2.5)], LAMP_BACK = B(43, 3.5);
     function lampOn(i, t) {
         const tt = twos(t);
+        // (the lamps past the crossing, crossing.js's: on with the station road's last)
+        if (i >= LAMP_ON.length) return tt >= LAMP_ON[LAMP_ON.length - 1] ? 1 : 0;
         if (tt < LAMP_ON[i]) return 0;
         const k = Math.floor((tt - LAMP_ON[i]) * 12 + 1e-6);
         let on = k === 1 ? 0 : k === 2 ? 0.45 : 1;
@@ -2345,16 +2356,219 @@ const Road = (() => {
         }
     }
 
+    // ------------------------------------------------------------------ beyond the crossing: the run (chorus 1)
+    // In chorus 1 he runs back up the road from the store to the crossing, screen-left (towards
+    // +z), seen by the walk's camera (Avenue's rig 'side'), at night: the rig 'run' is that camera
+    // for the stretch past the crossing (z −121 … −207), painted at night only. The station road's
+    // lots there are crossing.js's plan (Crossing.PLAN: LOTS, POLES, LAMPS, VENDS, XBAR), painted
+    // by our painters as its own views have them painted (lent to PLAN and POLES while the rig's
+    // pieces are made). What only this camera sees is ours and in the rig's paintings only, so
+    // that nothing in the crossing's views changes: the poles' dress and the far machines' faces
+    // as crossing.js has them (its poleDress, vend), the T's ground, and the town behind the lots
+    // and the T's far row (stand-ins, in our manner, for crossing.js's grid until it hands its own
+    // over: runside's 'grid' and 'trow' items).
+    const RUN = { z0: -121, z1: -207, T: -194.8 };
+    RIGS.run = { ...RIGS.side, name: 'run', worlds: ['road'] };
+    const XP = () => (typeof Crossing !== 'undefined' && Crossing.PLAN ? Crossing.PLAN : null);
+    const isRun = (c) => c.view?.rig === 'run';
+    function lent(c, fn) {
+        const X = XP();
+        if (!X || !isRun(c)) return fn();
+        const n0 = PLAN.length, p0 = POLES.length;
+        PLAN.push(...X.LOTS);
+        POLES.push(...X.POLES);
+        try { return fn(); } finally { PLAN.length = n0; POLES.length = p0; }
+    }
+    // the street lamps past the crossing (crossing.js's), and every lamp a figure on the road takes
+    const runLamps = () => (XP() ? XP().LAMPS.filter((l) => l.z < -124) : []);
+    const allLamps = () => [...LAMPS, ...runLamps()];
+    const XB = () => XP()?.XBAR ?? { far: -194.8, kerbN: -197, kerbS: -203.4, front: -206 };
+    // the poles' adverts (crossing.js's ADS, by the pole's place among its poles)
+    const ADS = [['ハリ', '#2f5f8c'], ['ジュク', '#b8402c'], ['イシャ', '#3e7a5a'], ['ソバ', '#6d3a2c'], ['カメラ', '#2f4f7a'], ['フトン', '#7a4a8c']];
+    function runside(E) {
+        const X = XP();
+        if (!X) return;
+        // the town behind the lots (a stand-in for crossing.js's grid), to the T
+        farTown(E, -150, RUN.T + 2);
+        X.POLES.forEach((P0, i) => {
+            E.put([POLE_X - 0.2, 0.6, P0.z], () => poleGuard(E, P0, i), 0, [[POLE_X - 0.3, 0, P0.z - 0.3], [POLE_X + 0.2, 1.2, P0.z + 0.3]]);
+            for (const sg of [1, -1]) {
+                const zp = P0.z + sg * 0.135;
+                E.put([POLE_X, 2.9, zp], () => poleAd(E, P0, i, sg), 1, [[POLE_X - 0.25, 2.2, zp - 0.05], [POLE_X + 0.25, 3.7, zp + 0.05]], { mv: { zw: zp }, at: zp + sg * 0.72 * (POLE_X - RIG_X) });
+            }
+        });
+        for (const v of X.VENDS) if (v.x > 0 && v.face[0] < 0) {
+            const A = faceOf(1, HALF, v.z + 0.49);
+            E.put([v.x + 0.36, 0.9, v.z], () => vending(E, A, 0, 0.98, HALF - v.x, { body: v.body, band: v.band, word: v.word, bin: false }), 0, [[v.x - 0.1, 0, v.z - 0.6], [v.x + 0.8, 2, v.z + 0.6]]);
+        }
+        tRow(E);
+    }
+    // a pole's guard round its foot (yellow and black, chipped), on the face to the road
+    function poleGuard(E, P0, i) {
+        const z = P0.z, x = POLE_X, pm = [x, 0.6, z], sc = E.sc(pm), R = (y) => 0.17 - 0.06 * (y / POLE_H);
+        for (let y = 0.12, k = 0; y < 1.0; y += 0.13, k++) {
+            const r0 = R(y) + 0.012, xf = x - r0;
+            E.fill([[xf, y, z + r0], [xf, y + 0.065, z - r0], [xf, y + 0.195, z - r0], [xf, y + 0.13, z + r0]], E.L(k % 2 ? pc('#2a2a30') : pc('#e6c13c'), pm, 0.3));
+        }
+        if (sc > 25) for (let k = 0; k < 7; k++) { const p = E.pt([x - 0.19, 0.2 + P.h1(i, k + 9) * 0.75, z + (P.h1(i, k) - 0.5) * 0.24]); P.dab(E.g, p[0], p[1], sc * 0.025, sc * 0.018, 0, E.L(pc('#9a948a'), pm, 0), { alpha: 0.8, seed: 'pg' + i + k }); }
+    }
+    // an advert's plate banded round the pole, one to each way along the road: its name in a
+    // column under its colour, the number at its foot, the two straps, a rust run from them
+    function poleAd(E, P0, i, sg) {
+        const z = P0.z + sg * 0.135, x = POLE_X, pm = [x, 2.9, z];
+        if (!E.sees(pm, [0, 0, sg])) return;
+        const [txt, col] = ADS[i % ADS.length], sc = E.sc(pm), y0 = 2.25, y1 = 3.65, pw = 0.2;
+        const q = E.lr((u, v) => E.pt([x - pw + 2 * pw * u, lerp(y0, y1, v), z]));
+        grade(E.g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(pc('#ece6d2'), pm, 0.4), E.L(pc('#ddd6c2'), pm, 0.2)], { seed: 'rd/ad' + i + sg, flat: sc < 30, streak: 0.4 });
+        poly(E.g, rect(q, 0, 1, 0.74, 1), E.L(pc(col), pm, 0.3));
+        const n = [...txt].length, ch = Math.min(0.16, 0.62 / n);
+        E.text(q, txt, { u: 0.5 - 0.17, v: 0.7, cw: 0.34, ch, down: true, col: E.L(pc(col), pm, 0.1), bold: 0.15, min: 1.6 });
+        if (sc > 30) E.text(q, String(20 + (i % 9)) + '-' + String(40 + ((i * 7) % 60)), { u: 0.12, v: 0.12, cw: 0.13, ch: 0.06, col: E.L(pc('#3a3a42'), pm, 0), min: 1.4 });
+        for (const v of [0.05, 0.95]) rule(E.g, q(-0.06, v), q(1.06, v), E.L(pc('#5d6064'), pm, 0), clamp(sc * 0.02, 0.6, 3), { dry: 0 });
+        if (sc > 20) rule(E.g, q(0.8, 0.0), q(0.83, -0.25), E.L(pc('#8a5a44'), pm, 0), clamp(sc * 0.01, 0.5, 1.6), { alpha: 0.5, dry: 0.5 });
+    }
+    // the T's ground: the station road's mouth, the pavements at its corners, the road across with
+    // its edge lines, the store's pavement, the far field beyond (crossing.js paints its own)
+    function tGround(E, za, zb) {
+        const { far, kerbN, kerbS, front } = XB(), quad = (x0, x1, a, b, y = 0) => [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]];
+        const band = (a, b, fn) => { const p = Math.min(za, a), q2 = Math.max(zb, b); if (p > q2) fn(p, q2); };
+        E.fill(quad(-400, 400, za, zb), E.L(pc('#8c8f86'), [30, 0, (za + zb) / 2], 0.1));
+        band(far, kerbN, (a, b) => {
+            E.fill(quad(-400, 400, a, b), E.L(pc('#c9c1b8'), [8, 0, (a + b) / 2], 0.2));
+            E.fill(quad(-HALF, HALF, a, b, 0.002), E.L(C.tar, [0, 0, (a + b) / 2], 0.2));
+            for (let x = HALF + 0.9; x < 60; x += 0.9) E.line([x, 0.003, a], [x, 0.003, b], E.L(pc('#a99f98'), [x, 0, a], -0.3), w(E, [x, 0, a], 0.01, 0.4, 1.4), { alpha: 0.5 });
+            if (a > -196.4 && b < -196.85) E.fill(quad(0.1, LINE - 0.2, -196.4, -196.85, 0.005), E.L(C.lineW, [1.5, 0, -196.6], 0.3), 0.95);
+        });
+        band(kerbN, kerbS, (a, b) => {
+            E.fill(quad(-400, 400, a, b, 0.001), E.L(C.tar, [10, 0, (a + b) / 2], 0.2));
+            for (const ze of [kerbN - 0.3, kerbS + 0.3]) if (ze < a && ze > b) E.fill(quad(-400, 400, ze + 0.075, ze - 0.075, 0.004), E.L(C.lineW, [10, 0, ze], 0.3), 0.9);
+            const r = P.rng('rd/tg' + Math.round(a));
+            for (let k = 0; k < 120; k++) { const x = lerp(-10, 60, r()), z = lerp(a, b, r()), pp = [x, 0, z], ss = E.sc(pp); if (ss > 8 && E.vis(pp)) { const p = E.pt(pp); P.dab(E.g, p[0], p[1], ss * (0.2 + 0.3 * r()), ss * 0.05, 0, E.L(mix(C.tar, r() < 0.5 ? T.white : T.deep, 0.3), pp, 0.2), { alpha: 0.2, seed: k }); } }
+        });
+        band(kerbS, front, (a, b) => E.fill(quad(-400, 400, a, b, 0.002), E.L(pc('#d9d2c6'), [0, 0, (a + b) / 2], 0.25)));
+    }
+    // the T's far row (a stand-in for crossing.js's shops along the road across, x 15…60, their
+    // backs to us over its north kerb): three blocks, flat-roofed, a lit window or two
+    function tRow(E) {
+        const { far } = XB(), zb = far - 9;
+        [[15.3, 26.0, 5.9, 0], [26.3, 38.0, 8.9, 3], [38.3, 50.0, 5.9, 6]].forEach(([xf, xb, h, wl], k) => {
+            bldg(E, { s: 1, xf, xb, za: far, zb, h, top: h, wall: WALLS[(wl + 2) % WALLS.length], seed: 'trow' + k, endWin: true, noEnd: -1 });
+        });
+    }
+    // the run's lights on the ground: the lamps' pools past the crossing and the machines'
+    function runPools(g, c, t) {
+        const X = XP();
+        if (!X) return;
+        for (const v of X.VENDS) {
+            const m = c.P({ x: v.x + v.face[0] * 1.1, y: 0, z: v.z + v.face[2] * 1.1 });
+            if (m.depth < 0.5 || m.x < -600 || m.x > W + 600) continue;
+            const q = c.P({ x: v.x + v.face[0] * 1.1, y: 0, z: v.z + v.face[2] * 1.1 - 1.7 }), rx = Math.max(20, Math.abs(q.x - m.x));
+            P.glow(g, m.x, m.y, rx, Math.max(6, rx * 0.16), VENDC, 0.3, 'screen');
+            P.glow(g, m.x, m.y, rx * 0.5, Math.max(4, rx * 0.08), pc('#f4fbff'), 0.2, 'screen');
+        }
+    }
+    const VENDC = pc('#dff0ee');
+    // the light a figure takes on the road from what is lit near it: the street lamps (crossing.js's
+    // under(): exp(−d²/40) of each tube, half of it at most) and the drinks machines (their reach
+    // 2.6 m, the front's white light), as [lamp, machine] weights
+    function nearLight(x, z, t) {
+        let lamp = 0, vend = 0;
+        for (const l of allLamps()) { const on = lampOn(l.i, t); if (on > 0) lamp += on * Math.exp(-((l.x - l.arm + 0.25 - x) ** 2 + (l.z - z) ** 2) / 40); }
+        const X = XP();
+        if (X) for (const v of X.VENDS) { const fx = v.x + v.face[0] * 0.8, fz = v.z + v.face[2] * 0.8, d2 = (fx - x) ** 2 + (fz - z) ** 2, front = (x - v.x) * v.face[0] + (z - v.z) * v.face[2]; if (front > 0) vend += 0.7 * Math.exp(-d2 / (2.6 * 2.6)); }
+        return [lamp, vend];
+    }
+
+    // ------------------------------------------------------------------ the run's smear
+    // At running speed the pan smears what it passes, as the 90s cels of a fast pan were blurred:
+    // each layer along the run by as far as it slides in a share of a drawing (o.smear seconds,
+    // default 1/24: half a drawing on twos), so the nearer the layer the longer its smear; the lamps'
+    // light streaks with the layer it is in; the ground by its rows (each row is a depth); the sky
+    // not at all. The pieces are drawn band by band (Avenue's sideBack, o.band), each band on its
+    // own canvas, smeared, laid on.
+    const RUN_BANDS = [[60, 1e9], [32, 60], [19, 32], [12.5, 19], [9, 12.5], [7, 9], [5.2, 7], [2.4, 5.2]];
+    let SM = null;
+    function smCanvas(i, g) {
+        SM = SM ?? [];
+        const cv = (SM[i] = SM[i] ?? document.createElement('canvas'));
+        if (cv.width !== g.canvas.width || cv.height !== g.canvas.height) { cv.width = g.canvas.width; cv.height = g.canvas.height; }
+        const cg = cv.getContext('2d');
+        cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over'; cg.filter = 'none';
+        cg.clearRect(0, 0, cv.width, cv.height);
+        cg.setTransform(g.getTransform());
+        return cg;
+    }
+    // a canvas's rows y0…y1 (px) smeared along x by len px: boxes of 1, 2, 4… px averaged in
+    // (premultiplied: the 'lighter' sum of two halves) on a canvas wider by the smear each side,
+    // its edge columns drawn out into the margins (what is just out of frame is much like what is
+    // at its edge: the frame's edges do not fade), then centred back
+    const WIDE = [null, null];
+    function wideOf(i, w, h) {
+        const cv = (WIDE[i] = WIDE[i] ?? document.createElement('canvas'));
+        if (cv.width !== w || cv.height < h) { cv.width = w; cv.height = Math.max(h, cv.height); }
+        const cg = cv.getContext('2d');
+        cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over'; cg.filter = 'none';
+        cg.clearRect(0, 0, cv.width, cv.height);
+        return cg;
+    }
+    function smearRows(src, y0, y1, len) {
+        if (len < 1.5) return;
+        const cv = src.canvas, w = cv.width, Y = Math.max(0, Math.floor(y0)), h = Math.min(cv.height, Math.ceil(y1)) - Y;
+        if (h <= 0) return;
+        const M = Math.ceil(len) + 2, WW = w + 2 * M;
+        let A = wideOf(0, WW, h), Bc = wideOf(1, WW, h);
+        A.drawImage(cv, 0, Y, w, h, M, 0, w, h);
+        A.drawImage(cv, 0, Y, 1, h, 0, 0, M, h);
+        A.drawImage(cv, w - 1, Y, 1, h, M + w, 0, M, h);
+        let sum = 0;
+        for (let st = 1; sum < len - 1; st *= 2) {
+            const sh = Math.min(st, len - 1 - sum);
+            Bc.globalCompositeOperation = 'source-over'; Bc.globalAlpha = 1; Bc.clearRect(0, 0, WW, h);
+            Bc.globalAlpha = 0.5; Bc.drawImage(A.canvas, 0, 0, WW, h, 0, 0, WW, h);
+            Bc.globalCompositeOperation = 'lighter'; Bc.drawImage(A.canvas, 0, 0, WW, h, sh, 0, WW, h);
+            [A, Bc] = [Bc, A];
+            sum += sh;
+        }
+        src.save(); src.setTransform(1, 0, 0, 1, 0, 0); src.globalAlpha = 1; src.globalCompositeOperation = 'source-over'; src.filter = 'none';
+        src.clearRect(0, Y, w, h);
+        // (the smear runs both ways from where the layer is at mid-exposure)
+        src.drawImage(A.canvas, M + sum / 2, 0, w, h, 0, Y, w, h);
+        src.restore();
+    }
+    function runPan(g, env, t, o, layer) {
+        const rig = RIGS[o.rig ?? 'run'], zc = o.z ?? Z(t), v = Math.abs(o.run), tau = o.smear ?? 1 / 24, k = env.k, ga = rig.f * v * tau;
+        const base = { ...o, z: zc, layer: 'all' };
+        let c = null;
+        if (layer !== 'fore') {
+            // the sky, as it is; the ground smeared row by row (a row of the ground is at one depth)
+            c = Avenue.sideBack(g, env, rig.name, t, { ...base, band: [-1, -1], noGround: true });
+            const gg = smCanvas(0, g);
+            Avenue.sideBack(gg, env, rig.name, t, { ...base, band: [-1, -1], noSky: true });
+            for (let y = rig.cy - 8; y < H; y += 18) smearRows(gg, y * k, (y + 18) * k, (ga * Math.max(0, y + 9 - rig.cy)) / rig.y / rig.f * k);
+            g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(gg.canvas, 0, 0); g.restore();
+        }
+        const bands = layer === 'fore' ? [[0, rig.split]] : RUN_BANDS;
+        for (const [d0, d1] of bands) {
+            const bg = smCanvas(1, g);
+            c = Avenue.sideBack(bg, env, rig.name, t, { ...base, band: [d0, d1], noSky: true, noGround: true });
+            const dm = d1 > 1e8 ? 2 * d0 : Math.sqrt(Math.max(0.6, d0) * d1);
+            smearRows(bg, 0, H * k, Math.min(260, ga / dm) * k);
+            g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg.canvas, 0, 0); g.restore();
+        }
+        return c;
+    }
+
     // ------------------------------------------------------------------ the road as a world of the avenue's rigs
     const SPANS = [[-24, -0.4], [-117, -79]];
     // what each of the avenue's rigs sees of the road (the reels' insert: bar 33 just past the
     // mouth, bar 45 by the bicycle park, where Z holds at −103.4)
-    const RIG_SPANS = { side: SPANS, reels: [[-9, -0.4], [-110, -97]] };
+    const RIG_SPANS = { side: SPANS, reels: [[-9, -0.4], [-110, -97]], run: [[RUN.z1, RUN.z0]] };
     WORLDS.push({
         name: 'road', signAt: 2.0,
-        spans: (rig) => RIG_SPANS[rig.name] ?? [],
-        items: (g, c, L, units, sink) => paintRoad(g, c, L, { sink, units }),
-        ground: (g, c, L, z0, z1) => paintRoad(g, c, L, { floor: [z0, z1] }),
+        // (the run's stretch is painted at night only)
+        spans: (rig, L) => (rig.name === 'run' && !L ? [] : RIG_SPANS[rig.name] ?? []),
+        items: (g, c, L, units, sink) => lent(c, () => paintRoad(g, c, L, { sink, units })),
+        ground: (g, c, L, z0, z1) => lent(c, () => paintRoad(g, c, L, { floor: [z0, z1] })),
         mix: (t, st) => st?.night ?? night(t),
         grade: gradeNight,
         pieceMix: (pb, t) => (pb.tag === 'win' ? winMix(pb.id, pb.zs, t) : pb.tag === 'winb' ? winbMix(pb.id, t) : undefined),
@@ -2366,13 +2580,17 @@ const Road = (() => {
             nightSky(g, v, t);
             greenLight(g, c, t);
         },
-        onGround: (g, rig, c, t) => { if (RIG_SPANS[rig.name]) for (const l of LAMPS) if (Math.abs(l.z - c.eye[2]) < 14) lampPool(g, c, l, lampOn(l.i, t)); },
+        onGround: (g, rig, c, t) => {
+            if (!RIG_SPANS[rig.name]) return;
+            for (const l of rig.name === 'run' ? runLamps() : LAMPS) if (Math.abs(l.z - c.eye[2]) < 14) lampPool(g, c, l, lampOn(l.i, t));
+            if (rig.name === 'run') runPools(g, c, t);
+        },
         live: (rig, zc, t) => {
             if (!RIG_SPANS[rig.name] || zc > 4) return [];
             const out = [], d = (x) => (x - rig.x) * rig.look, c0 = sideCamFor(rig, zc), L = lightOf(c0, 1);
             const mixL = (col, p, k) => mix(lightOf(c0, 0)(col, p, k), nightCol(L(col, p, k)), night(t));
             if (zc > -26 && zc < 6) out.push({ d: d(HALF - TV.d) - 0.02, draw: (g, c) => screens(g, c, t) });
-            for (const l of LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
+            for (const l of rig.name === 'run' ? runLamps() : LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
             for (const cat of CATS) if (Math.abs(cat.z - zc) < 12 && (cat.at !== null ? t >= B(40) : t < B(40))) out.push({ d: d(cat.x) + 0.08, draw: (g, c) => catLive(g, c, cat, t, mixL) });
             out.push({ d: d(BACK.x) - 0.1, draw: (g, c) => gullsLive(g, c, t, zc + 16, zc - 22) });
             // the platform's lamp and the name board's, the car park's beyond the line
@@ -2413,7 +2631,11 @@ const Road = (() => {
      * Returns the camera, for the figures.
      */
     function back(g, env, view, t = 0, o = {}) {
-        if (view === 'pan') return Avenue.sideBack(g, env, o.rig ?? 'side', t, { ...o, z: o.z ?? Z(t), layer: o.layer ?? 'back' });
+        if (view === 'pan') {
+            const z = o.z ?? Z(t), rig = o.rig ?? (z < RUN.z0 ? 'run' : 'side');
+            if (o.run) return runPan(g, env, t, { ...o, z, rig }, 'back');
+            return Avenue.sideBack(g, env, rig, t, { ...o, z, layer: o.layer ?? 'back' });
+        }
         const c = cam(view), v = VIEWS[view], n = o.night ?? night(t);
         Sky.back(g, env, skyOf(view), t);
         nightSky(g, skyOf(view), t);
@@ -2445,7 +2667,11 @@ const Road = (() => {
     }
     /** What is in front of the figures: the pan's near layer (nothing for the other views). */
     function fore(g, env, view, t = 0, o = {}) {
-        if (view === 'pan') return Avenue.sideBack(g, env, o.rig ?? 'side', t, { ...o, z: o.z ?? Z(t), layer: 'fore' });
+        if (view === 'pan') {
+            const z = o.z ?? Z(t), rig = o.rig ?? (z < RUN.z0 ? 'run' : 'side');
+            if (o.run) return runPan(g, env, t, { ...o, z, rig }, 'fore');
+            return Avenue.sideBack(g, env, rig, t, { ...o, z, layer: 'fore' });
+        }
         return cam(view);
     }
     /** The walk's camera z at t: the avenue's pan out of the mouth to bar 40, then from z −91 by the station, the walk's clock held through bars 45 and 47 (other shots). */
@@ -2457,10 +2683,19 @@ const Road = (() => {
         return -91 - SPEED * s;
     }
     /** A figure's light on the road at (x, y, z) at t (the dusk's and the night's mixed), as (col, k) → paint. */
+    // At night the street lamps near it light it (as crossing.js's under() has them: towards the
+    // paint's own colour, a little of the tube's, half at most under a lamp) and so do the drinks
+    // machines it passes in front of (their white light, close to); then the night's grade.
     function figLight(x, z, y = 1, t = 0) {
-        const pc0 = { eye: [x - 2.4, 1.2, z], dist: () => 2.4 }, l0 = lightOf(pc0, 0), l1 = lightOf(pc0, 1), n = night(t);
+        const pc0 = { eye: [x - 2.4, 1.2, z], dist: () => 2.4 }, l0 = lightOf(pc0, 0), l1 = lightOf(pc0, 1), n = night(t), [lamp, vend] = n > 0.01 ? nearLight(x, z, t) : [0, 0];
         // (the figure is drawn over the paintings after their grade: its night paint goes through it too)
-        return (col, k = 0) => mix(l0(pc(col), [x, y, z], k), nightCol(l1(pc(col), [x, y, z], k)), n);
+        return (col, k = 0) => {
+            let v = l1(pc(col), [x, y, z], k);
+            if (lamp > 0.003) v = mix(v, mix(pc(col), LAMPC, 0.15), clamp(lamp * 0.5 * (0.75 + 0.25 * k)));
+            if (vend > 0.003) v = mix(v, mix(pc(col), VENDC, 0.3), clamp(vend * 0.6));
+            return mix(l0(pc(col), [x, y, z], k), nightCol(v), n);
+        };
     }
+    const LAMPC = pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint('#a6b898', 'print') : '#a6b898');
     return { night, Z, back, fore, cam, VIEWS, light: figLight, lampOn, clockTime, greenAt, PLAN, LAMPS, POLES, CATS, CLOCK, STATION, TVS, TV, SPANS, HALF, LINE, POLE_X, paint: paintRoad };
 })();

@@ -10,7 +10,7 @@
     // bar 75: from z −185 to −175 in the bar, on twos (the camera keeps him in the middle)
     const Z0 = -185, Z1 = -175;
     const zAt = (t) => { const tt = Song.twos(t, B(75)); return Z0 + ((Z1 - Z0) * (tt - B(75))) / (B(76) - B(75)); };
-    const SPEED = (Z1 - Z0) / (B(76) - B(75));
+    const speed = () => (Z1 - Z0) / (B(76) - B(75));
     const camOf = (c) => { const f = (x, y, z) => { const p = c.P({ x, y, z }); return [p.x, p.y, p.s]; }; f.eye = c.eye; f.fwd = c.fwd; return f; };
     Motion.scene({
         fps: 24, duration: 140, logical: [1440, 1080],
@@ -20,11 +20,12 @@
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }, { family: 'Anton', src: 'fonts/Anton-latin.woff2' }],
         draw(g, t, env) {
             Cel.begin(g, env);
-            const z = zAt(t), o = { z, run: SPEED };
+            if (!window.__logged) { window.__logged = 1; console.log('LOTS ' + JSON.stringify(Crossing.PLAN.LOTS.filter((L) => L.s > 0).map((L) => [L.kind, L.z0.toFixed(1), L.z1.toFixed(1), L.floors, L.back?.toFixed(1), L.name, L.shut, L.gate?.toFixed(1), L.hedge, L.pine?.toFixed(1)]))); console.log('POLES ' + JSON.stringify(Crossing.PLAN.POLES.map((p) => [p.z, !!p.lamp]))); }
+            const SPEED = speed(), z = zAt(t), o = { z, run: SPEED };
             const c = Road.back(g, env, 'pan', t, o);
             // the stand-in: Mob's riku with a runner's stride, his left side to us, on twos
             const tt = Song.twos(t, B(75));
-            Mob.draw(g, camOf(c), 'riku', RX, z, Road.light(RX, z, 1.5, t), { psi: 0.12, ph: (tt * SPEED) / 3.2, stride: 3.2, shade: -1, bounce: 1.6, swing: 1.6 });
+            Mob.draw(g, camOf(c), 'riku', RX, z, Road.light(RX, z, 1.5, t), { psi: 0.12, ph: (tt * SPEED) / 2.2, stride: 2.2, shade: -1, bounce: 1.4, swing: 1.6 });
             Road.fore(g, env, 'pan', t, o);
         },
         post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },

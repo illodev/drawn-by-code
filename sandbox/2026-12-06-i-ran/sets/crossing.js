@@ -150,7 +150,7 @@ const Crossing = (() => {
             const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * Math.sqrt(d2) + 1e-6)) * 0.75 + 0.25);
             lamp += lamps * q[4] * f * Math.exp(-d2 / (q[3] * q[3]));
         }
-        if (LIGHTS && lamp > 0.01) v = mix(v, mul(mix(col, LAMPC, 0.3), 0.9), clamp(lamp) * 0.75);
+        if (LIGHTS && lamp > 0.01) v = mix(v, mul(mix(col, LAMPC, 0.3), 0.85), clamp(lamp) * 0.6);
         // the green light's rim on what faces it, while it is low over the town (the roofs' view)
         if (c.rim) { const gl = Math.max(0, (n[0] * c.rim[0] + n[2] * c.rim[2]) / nl); if (gl > 0) v = mix(v, mix(v, GREENC, 0.5), gl * 0.16 * clamp(1 - d / 260)); }
         return mix(v, NIGHT_HAZE, 0.7 * (1 - Math.exp(-d / 110)));
@@ -372,7 +372,8 @@ const Crossing = (() => {
             if (m.depth <= 0.5) return;
             const R = Math.min(rm * m.s, o.cap ?? 170);
             const h = { x: m.x, y: m.y, rx: R * (o.sx ?? 1), ry: R * (o.sy ?? 1), col, a, star: o.star ?? 0, seed: o.seed ?? 0 };
-            if (c.name !== 'roofs' && c.name !== 'night') { c.glows[mode].push(h); return; }
+            // (a camera not ours, paintFor()'s, has no live halos: they are painted in place)
+            if (c.glows && c.name !== 'roofs' && c.name !== 'night') { c.glows[mode].push(h); return; }
             if (!LIGHTS) return;
             P.glow(g, h.x, h.y, h.rx, h.ry, h.col, h.a, 'screen');
             if (h.star && h.rx > 3) CelFilm.sparkle(g, h.x, h.y, Math.min(160, h.rx * 4), 0, { color: '#fffbe8', alpha: 0.35, twinkle: 0, seed: h.seed });
@@ -569,6 +570,65 @@ const Crossing = (() => {
         }
         T.L3(q(u + w - 0.05, v + h * 0.6, d0 + 0.05), q(u + w + 0.05, v + h + 0.9, 0.03), L('#e8e4d4', 1.1), 0.05, { seed: seed + 'p', max: 4 });
         if (v > 0.5 && s > 10) T.L3(q(u + 0.15, v, d0 + 0.1), q(u + 0.17, Math.max(0.05, v - 1.2), 0.02), L('#8a8e90'), 0.015, { seed: seed + 'dr', max: 1.4, alpha: 0.7 });
+    }
+    // road.js's houses lent to it on the road past the crossing (RLOTS), dressed in our views the
+    // way ours are: on an end wall that faces the camera, in the strips road.js leaves clear of its
+    // window (from its front corner to 1.15 m in, the last 1.5 m to its back corner): the gas water
+    // heater with its flue and pipes, the air conditioner's outdoor unit (on its bracket upstairs
+    // with the pipe's duct, or on the ground), the meter, pots at the foot; on a two-storey
+    // house's front, an outdoor unit on the balcony behind its rail
+    function rlotDims(L) {
+        const HALF = Road.HALF;
+        if (L.kind === 'shop') return { xf: HALF + 0.2, xb: HALF + 8.5, za: L.z0 - 0.2, zb: L.z1 + 0.2, h: 5.6, floors: 2 };
+        const back = L.kind === 'garage' ? 5.2 : L.back, deep = L.kind === 'garage' ? 7 : L.deep, floors = L.kind === 'garage' ? 2 : L.floors;
+        return { xf: HALF + back, xb: HALF + back + deep, za: L.z0 - 0.6, zb: L.z1 + 0.6, h: floors === 2 ? 5.6 : 2.9, floors };
+    }
+    function rlotDress(T, L, ze, sg) {
+        const { c } = T, d = rlotDims(L), sx = L.s, n = [0, 0, sg], ctr = [sx * (d.xf + d.xb) / 2, 1.5, ze];
+        if (!T.sees(ctr, n)) return;
+        const s = T.S(ctr);
+        if (s < 7) return;
+        const hv = (k) => P.h1(String(L.seed) + sg, k);
+        // the wall as u from its front corner in, v up, dd out of it
+        const q = (u, v, dd = 0) => [sx * (d.xf + u), v, ze + sg * dd];
+        const Lc = (col, k = 1) => T.L(col, n, ctr, k), W2 = d.xb - d.xf;
+        // the water heater: its white case, the flue's grille, the pipes down to the ground
+        {
+            const u = W2 - 1.35 + hv(1) * 0.15, v = 1.25;
+            T.Q([q(u, v, 0.2), q(u + 0.45, v, 0.2), q(u + 0.45, v + 0.62, 0.2), q(u, v + 0.62, 0.2)], Lc('#e4e2d8', 1.05), { seed: 'wh' + L.seed + sg, flat: s < 20, wob: 0.15 });
+            T.Q([q(u + 0.45, v, 0.2), q(u + 0.45, v, 0.02), q(u + 0.45, v + 0.62, 0.02), q(u + 0.45, v + 0.62, 0.2)], Lc('#b8b6aa', 0.9), { seed: 'whs' + L.seed + sg, flat: true, wob: 0.1 });
+            if (s > 12) {
+                T.Q([q(u + 0.1, v + 0.36, 0.205), q(u + 0.35, v + 0.36, 0.205), q(u + 0.35, v + 0.54, 0.205), q(u + 0.1, v + 0.54, 0.205)], Lc('#3a3e44'), { seed: 'whf' + L.seed, flat: true, wob: 0.1 });
+                for (let k = 1; k < 4; k++) T.L3(q(u + 0.1, v + 0.36 + k * 0.045, 0.21), q(u + 0.35, v + 0.36 + k * 0.045, 0.21), Lc('#c9c8bc'), 0.008, { seed: 'whl' + k, max: 1, alpha: 0.8 });
+                T.dab3(q(u + 0.36, v + 0.12, 0.21), 0.025, 0.025, T.mode ? pc('#ff7a4a') : Lc('#7a3a2a'), { seed: 'whd' + L.seed });
+            }
+            for (const [du, col] of [[0.08, '#b0743e'], [0.18, '#9a9c96'], [0.3, '#b0743e']]) T.L3(q(u + du, v, 0.12), q(u + du, 0.05, 0.06), Lc(col, 1.05), 0.022, { seed: 'whp' + du + L.seed, max: 2.4, taper: false });
+        }
+        // the air conditioner: upstairs on its bracket near the front corner, or on the ground at the back
+        if (d.floors > 1 && hv(2) < 0.7) {
+            aircon(T, q, n, 0.3, 2.85, ctr, s, 'rac' + L.seed + sg);
+            T.L3(q(1.05, 3.4, 0.08), q(1.05, 3.95, 0.08), Lc('#e8e4d4', 1.1), 0.08, { seed: 'rad' + L.seed + sg, max: 6, taper: false });
+        } else if (hv(3) < 0.75) aircon(T, q, n, W2 - 2.35, 0.08, ctr, s, 'rag' + L.seed + sg);
+        // the meter by the front corner
+        T.Q([q(0.38, 1.45, 0.1), q(0.68, 1.45, 0.1), q(0.68, 1.85, 0.1), q(0.38, 1.85, 0.1)], Lc('#8e938c', 1.0), { seed: 'rm' + L.seed + sg, flat: true, wob: 0.1 });
+        if (s > 14) T.dab3(q(0.53, 1.7, 0.11), 0.08, 0.08, Lc('#cfd6d2', 1.2), { seed: 'rmg' + L.seed + sg });
+        // pots at the wall's foot
+        if (s > 9) for (let k = 0; k < 3; k++) if (hv(10 + k) < 0.7) {
+            const u = W2 - 0.4 - k * 0.32, rr = 0.1 + hv(20 + k) * 0.05;
+            T.Q([q(u - rr, 0, 0.25), q(u + rr, 0, 0.25), q(u + rr * 1.2, rr * 2.2, 0.25), q(u - rr * 1.2, rr * 2.2, 0.25)], Lc(['#a8603e', '#6a7a8a', '#c9c2b0'][k % 3], 0.95), { seed: 'rp' + k + L.seed, flat: true, wob: 0.2 });
+            T.dab3(q(u, rr * 2.2 + rr * 1.2, 0.25), rr * 2.6, rr * 2.2, Lc(['#3f6a3a', '#56784a', '#2f5a3a'][k % 3], 0.9), { seed: 'rpl' + k + L.seed });
+        }
+    }
+    function rlotFront(T, L) {
+        const d = rlotDims(L);
+        if (L.kind !== 'home' || d.floors < 2) return;
+        const sx = L.s, n = [-sx, 0, 0], ctr = [sx * d.xf, 3.2, (d.za + d.zb) / 2];
+        if (!T.sees(ctr, n)) return;
+        const s = T.S(ctr), hl = d.za - d.zb, b1 = Math.min(hl - 0.4, 4.2);
+        if (s < 8 || b1 < 2) return;
+        // (A: along the front from za, out of it towards the road)
+        const q = (u, v, dd = 0) => [sx * (d.xf - dd), v, d.za - u];
+        aircon(T, q, n, b1 - 1.05, 3.1, ctr, s, 'rfa' + L.seed);
     }
     // the front of a house: the stucco's patches and the rain's runs; the balcony upstairs with
     // the laundry pole and what hangs on it (a futon over the rail some days); the porch under
@@ -1144,6 +1204,11 @@ const Crossing = (() => {
         const hub = Array.from({ length: 14 }, (_, i) => at(Math.cos((i / 14) * 6.283) * 0.11, Math.sin((i / 14) * 6.283) * 0.11));
         T.Q(hub, L('#6f7276', 1.1), { seed: 'hub' + a.id, flat: true, wob: 0.1 });
         T.dab3(at(0, 0), 0.04, 0.04, L('#2b2c30'), { seed: 'hb' + a.id });
+        // (while the lamps blink: the lit lamp's red laid along the arm, strongest at the hub)
+        if (o.red > 0.01) {
+            const q = boxed(c.poly([at(-0.1, -0.11), at(ARM * 0.7, -0.08), at(ARM * 0.7, 0.08), at(-0.1, 0.11)]));
+            if (q.length > 2) P.soft(T.g, Math.max(1.5, s * 0.04), (gg) => P.veil(gg, q, c.pt(at(0, 0)), c.pt(at(ARM * 0.7, 0)), LAMPR, 0.55 * o.red, 0), { op: 'screen' });
+        }
         return at;
     }
 
@@ -1771,6 +1836,12 @@ const Crossing = (() => {
         // in the view from over the roofs, the far slopes of the station road's roofs (road.js
         // paints a roof's slope to the road only: from a walker's eye nothing else of it shows)
         if (wide) for (const L of [...Road.PLAN, ...RLOTS]) { const b = slopeOf(L); if (b) { put([L.s * (b.xb + 0.4), b.h, (b.za + b.zb) / 2], () => roadSlope(T, b, false), 0.5); put([L.s * (b.xf - 0.2), b.h, (b.za + b.zb) / 2], () => roadSlope(T, b, true), -0.6); } }
+        if (withRoad) for (const L of RLOTS) {
+            if (L.kind === 'shop' && L.z1 <= XBAR.far + 0.01) continue;
+            const d = rlotDims(L);
+            for (const [ze, sg] of [[d.za, 1], [d.zb, -1]]) put([L.s * (d.xf + 0.6), d.h / 2, ze], () => rlotDress(T, L, ze, sg), -0.05);
+            put([L.s * d.xf, 3, (d.za + d.zb) / 2], () => rlotFront(T, L), -0.4);
+        }
         put([ST.px[0] + 4, 0, -115.25], () => platformEnd(T), 2);
         RPOLES.forEach((p, i) => put([Road.POLE_X, 2, p.z], () => poleDress(T, p, i), -0.3));
         if (withRoad) for (const l of SLAMPS) put(tubeOf(l), () => lampTube(T, l), -0.6);
@@ -1781,6 +1852,35 @@ const Crossing = (() => {
         items.sort((a, b) => b.d - a.d || b.first - a.first);
         for (const it of items) it.draw();
         tooth(g, 'crossing/' + view + mode, 9);
+    }
+    // Our painters for a camera not ours, of the avenue's kind (a rig camera of road.js's walk,
+    // Avenue.kit.sideCam): the ground of the T and the store's pavement (drawn at once on g, with
+    // the night's pools when o.lights is not false), then what stands: the grid's houses, the T's
+    // shops, the store's front, the vending machines, our poles' dressing, the lamps' tubes, the
+    // catenary. With o.sink(items) they are handed back instead of drawn, each
+    // { p, box: [[x0, y0, z0], [x1, y1, z1]], draw(), id, first }, as Road.paint's sink does
+    // (draw() paints on g; at night, with the lights or not as o.lights says). o.range (m, 200):
+    // how far from the eye a house is still painted. Nothing of our own views changes with it.
+    function paintFor(g, c, mode, o = {}) {
+        const T = tk(g, c, mode), lights = o.lights !== false, range = o.range ?? 200, items = [];
+        const withLights = (fn) => () => { const k = LIGHTS; LIGHTS = lights; try { fn(); } finally { LIGHTS = k; } };
+        const shows = (box) => (c.shows ? c.shows(box) : c.depth([(box[0][0] + box[1][0]) / 2, (box[0][1] + box[1][1]) / 2, (box[0][2] + box[1][2]) / 2]) > -12);
+        const put = (id, p, box, draw, first = 0) => { if (shows(box)) items.push({ id: 'crossing/' + id, p, box, draw: withLights(draw), first, z: c.depth(p) }); };
+        if (o.ground !== false) withLights(() => { ground(T, { lanes: false }); if (mode && LIGHTS) pools(T); })();
+        for (const b of LOTS) {
+            const ctr = [(b.x0 + b.x1) / 2, 0, (b.z0 + b.z1) / 2];
+            if (c.dist(ctr) > range) continue;
+            const box = [[Math.min(b.x0, b.x1) - 1, 0, Math.min(b.z0, b.z1) - 1], [Math.max(b.x0, b.x1) + 1, b.h + (b.rise ?? 2) + 1, Math.max(b.z0, b.z1) + 1]];
+            put('lot/' + b.id, ctr, box, () => house(T, b));
+        }
+        put('store', [-4, 0, -207], [[STORE.x0 - 0.5, 0, STORE.z0], [STORE.x1 + 0.5, STORE.h + 0.6, XBAR.front + 2]], () => storeFront(T, 'all'), 3);
+        VENDS.forEach((v, k) => put('vend/' + k, [v.x, 0, v.z], [[v.x - 1, 0, v.z - 1], [v.x + 1, 2.2, v.z + 1]], () => vend(T, v, k)));
+        RPOLES.forEach((pl, i) => put('pole/' + i, [Road.POLE_X, 2, pl.z], [[Road.POLE_X - 1.5, 0, pl.z - 0.6], [Road.POLE_X + 1.2, 11, pl.z + 0.6]], () => poleDress(T, pl, i)));
+        for (const l of SLAMPS) { const tp = tubeOf(l); put('lamp/' + l.z, tp, [[tp[0] - 0.5, tp[1] - 0.3, tp[2] - 0.5], [tp[0] + 0.5, tp[1] + 0.3, tp[2] + 0.5]], () => lampTube(T, l)); }
+        put('catenary', [0, 6, RAIL.z], [[c.eye[0] - 400, 0, -125.5], [c.eye[0] + 400, 8, -114.5]], () => catenary(T, {}), 30);
+        if (o.sink) { o.sink(items.map(({ z, ...it }) => it)); return; }
+        items.sort((a, b) => b.z - a.z || b.first - a.first);
+        for (const it of items) it.draw();
     }
     // a street lamp's tube under its cover (road.js paints the pole, its arm and the cover): the
     // tube green-white, its halo, a star on it at night
@@ -1794,7 +1894,7 @@ const Crossing = (() => {
     // the lamps' pools, the store's, the vending machines': light laid on the ground as shapes of
     // their own, a few soft-edged bands one inside the other, brightest under the light (painted
     // only into the night painting made with its lights: painting())
-    const POOLC = tgt('#a2b472'), POOLW = tgt('#c6d0a0');
+    const POOLC = tgt('#9cb050'), POOLW = tgt('#b4c060');
     function pools(T) {
         const { c, g } = T;
         const band = (pts, col, a, blur) => { const q = boxed(c.poly(pts)); if (q.length < 3) return; P.soft(g, blur, (gg) => { P.path(gg, q); gg.fillStyle = css(col, a); gg.fill(); }, { op: 'screen' }); };
@@ -1894,9 +1994,39 @@ const Crossing = (() => {
         const m2 = c.P({ x: a.x - 0.14, y: 2.13, z: a.z + fz * 0.115 });
         if (m2.depth > 0.5) P.dab(g, m2.x, m2.y, 0.16 * m2.s, 0.1 * m2.s, 0, '#ff7a3a', { seed: a.id + 'ar', alpha: ph ? 0.95 : 0.8 });
     }
+    // which of an alarm's two lamps is lit (−1, 1), or 0 when they are not blinking
+    const litSide = (t) => (warn(t) ? (Math.floor((twos(t) - B(49)) / BEAT() + 100) % 2 === 0 ? -1 : 1) : 0);
     function arms(g, c, t, ids) {
-        const T = tk(g, c, 1, true), deg = armDeg(twos(t));
-        for (const a of ALARMS) if (ids.includes(a.id)) arm(T, a, deg);
+        const T = tk(g, c, 1, true), deg = armDeg(twos(t)), sd = litSide(t);
+        for (const a of ALARMS) if (ids.includes(a.id)) arm(T, a, deg, { red: sd ? (sd === a.arm ? 1 : 0.55) : 0 });
+    }
+    // the lit lamps' red on the ground while they blink: a pool on the road and the deck under
+    // each alarm, glints along the rails' heads near it (drawn over the painting, under the train)
+    function redGround(g, c, t, ids) {
+        const sd = litSide(t);
+        if (!sd) return;
+        for (const a of ALARMS) {
+            if (!ids.includes(a.id)) continue;
+            const lx = a.x + sd * 0.32, fz = c.eye[2] < a.z ? -1 : 1, m = c.P({ x: lx, y: LAMPY, z: a.z });
+            if (m.depth < 0.5) continue;
+            for (const [R, al] of [[3.2, 0.16], [2.0, 0.2], [1.0, 0.24]]) {
+                const ring = Array.from({ length: 32 }, (_, i) => [lx + Math.cos((i / 32) * 6.283) * R, 0.03, a.z + fz * 0.8 + Math.sin((i / 32) * 6.283) * R * 1.2]);
+                const q = boxed(c.poly(ring));
+                if (q.length > 2) P.soft(g, Math.max(2, R * m.s * 0.12), (gg) => { P.path(gg, q); gg.fillStyle = css(LAMPR, al); gg.fill(); }, { op: 'screen' });
+            }
+            g.save();
+            g.globalCompositeOperation = 'screen';
+            for (const tz of RAIL.track) for (const dz of [-RAIL.half, RAIL.half]) {
+                const z = tz + dz;
+                if (Math.abs(z - a.z) > 7) continue;
+                const k = Math.exp(-Math.abs(z - a.z) / 4);
+                for (const [x0, x1, al] of [[lx - 2.4, lx + 2.4, 0.35], [lx - 1, lx + 1, 0.6]]) {
+                    const pa = c.pt([x0, RAIL.top + 0.01, z]), pb = c.pt([x1, RAIL.top + 0.01, z]);
+                    P.rule(g, pa, pb, '#ff6a4a', Math.max(1, 0.03 * c.P({ x: lx, y: 0, z }).s), { seed: 'rg' + a.id + z, alpha: al * k });
+                }
+            }
+            g.restore();
+        }
     }
 
     // ------------------------------------------------------------------ the train
@@ -1942,7 +2072,7 @@ const Crossing = (() => {
     // the near side of a car, painted in its own frame: X = u·px, Y = (TR.top − y)·px
     function paintSide(g, kind, px, c) {
         const X = (u) => u * px, Y = (y) => (TR.top - y) * px, n = [0, 0, -1], p = [c.eye[0], 2, ZN];
-        const L = (col, k = 1) => lit(c, 1, col, n, p, k * 1.35, 0.45);
+        const L = (col, k = 1) => lit(c, 1, col, n, p, k * 1.2, 0.45);
         const seed = 'tr/' + kind, r = P.rng(seed);
         const quad = (u0, u1, y0, y1) => [[X(u0), Y(y1)], [X(u1), Y(y1)], [X(u1), Y(y0)], [X(u0), Y(y0)]];
         // the roof's things that peek over the eaves: the air conditioners, the ventilators
@@ -2114,7 +2244,7 @@ const Crossing = (() => {
                 const gl = g.createLinearGradient(0, Y(y0 + 0.28), 0, Y(y0));
                 gl.addColorStop(0, css('#141c2a', 0)); gl.addColorStop(1, css('#141c2a', 0.32));
                 g.fillStyle = gl; g.fillRect(X(a), Y(y0 + 0.28), X(b - a), 0.28 * px);
-                for (const [k, wd, al] of [[0.12, 0.22, 0.13], [0.42, 0.1, 0.1], [0.7, 0.3, 0.12]]) { const u = a + (b - a) * (k + r() * 0.08); g.fillStyle = css('#f2f4ec', al); g.beginPath(); g.moveTo(X(u), Y(y0)); g.lineTo(X(u + wd), Y(y0)); g.lineTo(X(u + wd + 0.36), Y(y1)); g.lineTo(X(u + 0.36), Y(y1)); g.fill(); }
+                for (const [k, wd, al] of [[0.12, 0.18, 0.07], [0.44, 0.06, 0.06], [0.7, 0.22, 0.06]]) { const u = a + (b - a) * (k + r() * 0.08); g.fillStyle = css('#f2f4ec', al); g.beginPath(); g.moveTo(X(u), Y(y0)); g.lineTo(X(u + wd), Y(y0)); g.lineTo(X(u + wd + 0.36), Y(y1)); g.lineTo(X(u + 0.36), Y(y1)); g.fill(); }
                 g.restore();
             }
         }
@@ -2537,6 +2667,7 @@ const Crossing = (() => {
         if (life) green(g, c, t, 'sky');
         lay(g, env, view, n);
         if (o.halos !== false) halos(g, c, n);
+        if (life && (view === 'crossing' || view === 'night')) redGround(g, c, t, ['A', 'B', 'C', 'D']);
         if (life) live(g, env, view, t, o, n);
         // the front's props stand on the pavement before the glass: over the doors' leaves
         if (view === 'front') lay(g, env, view, n, 'props');
@@ -2619,5 +2750,7 @@ const Crossing = (() => {
         trainLight, doorLight, alarmLight, trainAt, night, armDeg, warn, doorOpen, greenAt, paintView,
         // (the night's grade, for another set's night paintings and colours to match these)
         nightGrade, nightCol,
+        // (our painters for another set's camera: see paintFor)
+        paintFor,
     };
 })();

@@ -988,7 +988,7 @@ const AkaneFig = (() => {
         earIn: [[68, 4], [73, 13], [70, 26]],
         nose: [[-18, 32.5], [-21.5, 39.5, 1], [-17.5, 41]],
         mouth: [[-24, 54.5], [-16, 56.2], [-8.5, 54]],
-        neck: [[-32, 58, 1], [-30, 80], [-34, 101, 1], [30, 101, 1], [27, 80], [26, 54, 1]],
+        neck: [[-32, 58, 1], [-30, 80], [-34, 101, 1], [-25, 124], [-22, 134, 1], [-19, 124], [30, 101, 1], [27, 80], [26, 54, 1]],
         neckShade: [[-32, 58], [26, 54], [22, 70], [-2, 82], [-30, 72]],
         // the dress: its bodice to the waist seam, the puffed sleeves with a white band, the
         // round white collar, the ribbon
@@ -1009,14 +1009,18 @@ const AkaneFig = (() => {
         collarR: [[22, 96, 1], [40, 103], [56, 116], [58, 130], [42, 140], [14, 142], [-21, 133, 1], [-8, 114]],
         collarRShade: [[-14, 134], [10, 140], [42, 138], [58, 132], [56, 142], [14, 145], [-16, 140]],
         knot: [-22, 136],
-        bow: [[[-2, 0, 1], [-20, -10], [-27, 2], [-18, 12, 1]], [[2, 0, 1], [19, -9], [25, 3], [16, 13, 1]],
-            [[-3, 3, 1], [-8, 20], [-13, 34, 1], [-8.5, 32, 1], [-5, 38, 1], [-1, 22], [1, 6, 1]], [[2, 4, 1], [6, 21], [10, 35, 1], [13.5, 30, 1], [17.5, 31, 1], [10, 18], [4, 5, 1]]],
+        bow: [[[-2, 0, 1], [-24, -12], [-32, 2], [-22, 15, 1]], [[2, 0, 1], [23, -11], [30, 4], [19, 16, 1]],
+            [[-3, 3, 1], [-9, 22], [-15, 38, 1], [-10, 36, 1], [-6, 42, 1], [-1, 24], [1, 6, 1]], [[2, 4, 1], [7, 23], [11, 39, 1], [15, 34, 1], [20, 35, 1], [11, 20], [4, 5, 1]]],
         // the skirt: gathered at the waist seam, falling in an A to below the knee; its hem is the
         // front of a ring seen from a little above, waved by the folds the gathers make
         hemY: 920, hemDrop: 34, hemW: 196, waistW: 102,
-        troughs: [-150, -103, -55, -6, 44, 94, 142],
+        // the folds' troughs at the hem: [x, how far up the trough goes (mm), where its line starts]
+        troughs: [[-160, 7, 640], [-121, 4, 520], [-74, 8, 700], [-33, 5, 560], [9, 9, 470], [55, 4, 690], [98, 7, 560], [145, 5, 640]],
+        // between them, how far each ridge swells under the ring
+        ridges: [6, 10, 7, 11, 6, 9, 8, 10, 6],
+        gathers: [[-70, 440, 520], [-42, 442, 486], [18, 442, 540], [46, 441, 500], [80, 440, 470]],
         // the legs: [y, outer, inner] half widths about each leg's line, from under the hem to the ankle
-        leg: [[880, 34, 31], [960, 33, 30], [990, 32.5, 31.5], [1030, 36, 31], [1080, 37, 33], [1140, 33, 32], [1210, 26.5, 25.5], [1280, 21, 20], [1330, 19.5, 19], [1352, 20.5, 20]],
+        leg: [[880, 33, 30], [960, 32, 29], [990, 31, 30.5], [1030, 35, 30], [1075, 38.5, 33.5], [1120, 36, 34], [1180, 29, 28], [1250, 23, 22], [1310, 19.5, 19], [1352, 20.5, 20]],
         legX: [[880, -58, 56], [1352, -70, 66]],   // each leg's line: [y, far, near]
     };
     // a long thing floating as under water: points move with their distance down it (y0 its root,
@@ -1124,7 +1128,7 @@ const AkaneFig = (() => {
                 { shade: [[[[ax + sd * 44, 1458], [ax + sd * 22, 1466], [ax, 1469], [ax - sd * 22, 1466], [ax - sd * 42, 1456], [ax - sd * 42, 1490], [ax + sd * 44, 1490]], col('soleEdge')]] });
             pc(legShape, 'skin', 'lg' + sd);
             // the knee and the ankle's bone: light marks, the toes' partings
-            ln([[lx(1000) - 10, 1006], [lx(1000), 1011], [lx(1000) + 9, 1006]], 'kn' + sd, Cel.FINE * 0.7);
+            ln([[lx(995) - sd * 13, 994], [lx(1004) - sd * 18, 1004], [lx(1014) - sd * 15, 1015]], 'kn' + sd, Cel.FINE * 0.7);
             ln([[ax - sd * 17, 1340], [ax - sd * 13, 1348]], 'ab' + sd, Cel.FINE * 0.6);
             for (const k of [-0.5, 0, 0.45]) ln([[ax + sd * k * 30, 1446], [ax + sd * k * 31, 1456]], 'to' + sd + k, Cel.FINE * 0.6);
             // the straps: one across the toes, one round the ankle
@@ -1134,25 +1138,27 @@ const AkaneFig = (() => {
         // the skirt
         const hy = (xx) => S.hemY + S.hemDrop * Math.sqrt(Math.max(0, 1 - (xx / S.hemW) ** 2));
         const hem = [];
-        const TR = S.troughs, xs = [-S.hemW, ...TR, S.hemW];
+        const TR = S.troughs, xs = [-S.hemW, ...TR.map((q) => q[0]), S.hemW];
         for (let i = 0; i < xs.length - 1; i++) {
             const a = xs[i], b = xs[i + 1];
-            if (i > 0) hem.push([a, hy(a) - 6, 1]);
-            for (const u of [0.25, 0.5, 0.75]) { const xx = lerp(a, b, u); hem.push([xx, hy(xx) + 7 * Math.sin(Math.PI * u) ** 0.8]); }
+            if (i > 0) hem.push([a, hy(a) - TR[i - 1][1], 1]);
+            for (const u of [0.22, 0.5, 0.78]) { const xx = lerp(a, b, u); hem.push([xx, hy(xx) + S.ridges[i] * Math.sin(Math.PI * u) ** 0.7]); }
         }
         const sideX = (y, sd) => sd * (S.waistW + (S.hemW - S.waistW) * Math.pow(clamp((y - 434) / (S.hemY - 434)), 0.8)) + SX + sd * 8 * Math.sin(Math.PI * clamp((y - 434) / (S.hemY - 434)));
         const sideL = [434, 520, 620, 720, 820].map((y) => [sideX(y, -1), y]), sideR = [820, 720, 620, 520, 434].map((y) => [sideX(y, 1), y]);
         const skirt = [[sideL[0][0], 434, 1], ...sideL.slice(1), [-S.hemW + SX, hy(-S.hemW) - 4, 1], ...hem.map((p) => [p[0] + SX, p[1], p[2]]), [S.hemW + SX, hy(S.hemW) - 4, 1], ...sideR.slice(0, -1), [sideR[4][0], 434, 1]];
-        const fold = (xt, i) => { const top = 470 + ((i * 53) % 4) * 40; return [[xt * 0.62 + SX, top], [xt * 0.8 + SX, (top + hy(xt)) / 2 + 20], [xt + SX, hy(xt) - 7]]; };
+        // a fold: from its trough at the hem up the skirt, leaning in towards the waist's gathers
+        const foldAt = ([xt, up, top]) => { const lean = (y) => xt * (0.62 + 0.38 * clamp((y - 434) / (S.hemY - 434))); return [[lean(top) + SX, top], [lean((top + 2 * hy(xt)) / 3) + SX, (top + 2 * hy(xt)) / 3], [xt + SX, hy(xt) - up]]; };
         pc(skirt, 'dress', 'sk', {
             shade: [
-                [[[58, 436], [70, 540], [90, 680], [112, 820], [128, 980], [260, 980], [260, 436]], col('dressShade')],
-                ...TR.map((xt) => [[[xt * 0.66 + SX, 520], [xt * 0.8 + SX + 3, 700], [xt + SX, hy(xt) - 6], [xt + SX + 15, hy(xt + 15) + 4], [xt * 0.8 + SX + 10, 740]], col('dressShade')]),
+                [[[60, 436], [72, 540], [92, 680], [112, 820], [128, 990], [260, 990], [260, 436]], col('dressShade')],
+                // the turned side of each fold, widening down to its trough
+                ...TR.map((q) => { const f2 = foldAt(q); return [[f2[0], f2[1], f2[2], [f2[2][0] - 13, f2[2][1] + 12], [f2[1][0] - 6, f2[1][1]]], col('dressShade')]; }),
             ],
             inside: (gg) => {
-                TR.forEach((xt, i) => Cel.line(gg, fold(xt, i), { w: Cel.FINE * 0.85, color: ink, seed: 'sfd' + i, taper: [0.8, 0.05], tip: 0.1 }));
-                // the gathers under the waist seam
-                for (let k = -6; k <= 6; k++) Cel.line(gg, [[k * 15 + SX, 436], [k * 16.5 + SX, 452]], { w: Cel.FINE * 0.6, color: ink, seed: 'sga' + k, taper: [0.1, 0.6], tip: 0.2 });
+                TR.forEach((q, i) => Cel.line(gg, foldAt(q), { w: Cel.FINE * 0.75, color: ink, seed: 'sfd' + i, taper: [0.85, 0.05], tip: 0.1 }));
+                // short folds out of the gathers under the waist seam
+                S.gathers.forEach(([gx, y0, y1], i) => Cel.line(gg, [[gx + SX, y0], [gx * 1.08 + SX, (y0 + y1) / 2], [gx * 1.16 + SX, y1]], { w: Cel.FINE * 0.65, color: ink, seed: 'sga' + i, taper: [0.1, 0.8], tip: 0.15 }));
             },
         });
         // the bodice
@@ -1206,7 +1212,12 @@ const AkaneFig = (() => {
         // the box, and the hands over it
         boxSmall(g, BOX.x, BOX.y, BOX.w, BOX.h, BOX.d, BOX.rot, ink);
         const lean = { ...H, lines: H.lines.filter((l) => !l.fine || l === H.lines[5]), nails: [] };
+        // (a hand 37 px long: its traced lines at three quarters of the line's weight, or its
+        // four fingers are four dark bars)
+        const m0 = g.getTransform(), opt = (Cel.local(g, 1) * Math.hypot(m0.a, m0.b)) / (g.canvas ? g.canvas.width / 1440 : 1);
+        Cel.optical(opt * 0.72);
         for (const h of hands) Hands.draw(g, lean, h.T, { fill: col('skin'), nail: col('nail'), ink, seed: 'sh' + h.sd });
+        Cel.optical(opt);
         g.restore();
         return { psi: Math.atan2(f[0], f[2]), h: s * 1580, s, origin: [O[0], O[1]], hands: hands.map((h) => ({ wrist: [O[0] + h.T.to[0] * s, O[1] + h.T.to[1] * sy] })) };
     }
