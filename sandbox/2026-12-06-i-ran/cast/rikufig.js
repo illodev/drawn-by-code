@@ -790,12 +790,16 @@ const RikuFig = (() => {
         const fine = (m = 1, col = INK) => ({ w: FW * m, color: col });
         const line = (pts, seed, m = 1, col = INK, taper = [0.3, 0.4]) => { if (pts.length > 1) Cel.line(g, pts, { ...fine(m, col), seed, taper, tip: 0.15 }); };
         const dashes = (pts, on, off, color, w, seed) => {
-            if (pts.length < 2) return;
-            let left = on, dr = true, a = pts[0], run = [a], k = 0;
+            // (a point projected to infinity, or dashes far too short for the run, would never end:
+            // non-finite points are skipped and a run gets at most 4000 dashes)
+            if (pts.length < 2 || !(on > 0) || !(off > 0)) return;
+            let left = on, dr = true, a = pts[0], run = [a], k = 0, n = 0;
             for (let i = 1; i < pts.length; i++) {
                 const b = pts[i];
                 let d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-                while (d > left) { const u = left / d, m = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; if (dr) { run.push(m); Cel.line(g, run, { w, color, taper: [0, 0], tip: 1, press: 0, seed: seed + k++ }); } a = m; run = [a]; d -= left; dr = !dr; left = dr ? on : off; }
+                if (!Number.isFinite(d)) { a = b; run = [a]; continue; }
+                while (d > left) {
+                    if (++n > 4000) return; const u = left / d, m = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]; if (dr) { run.push(m); Cel.line(g, run, { w, color, taper: [0, 0], tip: 1, press: 0, seed: seed + k++ }); } a = m; run = [a]; d -= left; dr = !dr; left = dr ? on : off; }
                 left -= d; a = b; if (dr) run.push(b);
             }
             if (dr && run.length > 1) Cel.line(g, run, { w, color, taper: [0, 0], tip: 1, press: 0, seed: seed + k });
