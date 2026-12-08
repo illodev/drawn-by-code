@@ -102,14 +102,39 @@
     function beamShot(g, t, env) {
         town(g, env, 'ground2', t, { t0: T91, dur: T94 - T91 }, (gg) => akane(gg, 'ground2', t));
     }
+    // A close-up's background: the wide's set (no figures) seen through a longer lens from the same
+    // side, so what stands behind the figure stays behind them (her column of light behind her
+    // head): the set drawn into a scratch canvas, the point above `mark` at height hy put at `to`,
+    // magnified s times and out of focus (blur in logical px). The window is kept inside the set's
+    // frame so no empty edge comes in.
+    let SOFT = null;
+    function softBack(g, env, view, t, o, mark, hy, to, s, px) {
+        const k = env.k, W = Math.round(1440 * k), H = Math.round(1080 * k);
+        if (!SOFT) SOFT = document.createElement('canvas');
+        if (SOFT.width !== W || SOFT.height !== H) { SOFT.width = W; SOFT.height = H; }
+        const sg = SOFT.getContext('2d');
+        sg.setTransform(1, 0, 0, 1, 0, 0); sg.clearRect(0, 0, W, H); sg.setTransform(k, 0, 0, k, 0, 0);
+        town(sg, env, view, t, o);
+        const c = Town.cam(view), [x, z, y] = V(view).marks[mark], p = camOf(c, y)(x, hy, z);
+        const sx = clamp(p[0], to[0] / s, 1440 - (1440 - to[0]) / s), sy = clamp(p[1], to[1] / s, 1080 - (1080 - to[1]) / s);
+        g.save();
+        g.filter = `blur(${(px * k).toFixed(1)}px)`;
+        g.translate(to[0], to[1]); g.scale(s, s); g.translate(-sx, -sy);
+        g.drawImage(SOFT, 0, 0, 1440, 1080);
+        g.restore();
+    }
     // ------------------------------------------------------------------ bars 94–96: her face in the light
-    // Her close-up lit from above, eyes closed; they open towards him (camera left) on bar 95.
+    // Her close-up lit from above, eyes closed; they open towards him (camera left) on bar 95. The
+    // column she stands in is behind her head, out of focus (her face is at 880, 415).
     function herFace(g, t, env) {
-        AkaneFig.face(g, env, t, { light: 'beam', events: events(t), open: B(95), back: (gg) => town(gg, env, 'ground2', t, { life: false }) });
+        AkaneFig.face(g, env, t, { light: 'beam', events: events(t), open: B(95), back: (gg) => softBack(gg, env, 'ground2', t, { life: false }, 'akane', 1.45, [880, 415], 2.4, 10) });
     }
     // ------------------------------------------------------------------ bars 96–97: his face
+    // Close on him from low down the bank, lit by her from below, his hair blown back
+    // (cast/rikuclose.js; RikuFig.face is intro B's walking face and is not used here). Behind him,
+    // out of focus, the night sky over the bank.
     function hisFace(g, t, env) {
-        RikuFig.face(g, env, t, { light: 'below', events: events(t), wind: 1, back: (gg) => town(gg, env, 'ground', t, { life: false }) });
+        RikuFig.faceLit(g, env, t, { events: events(t), back: (gg) => softBack(gg, env, 'ground', t, { life: false }, 'riku', 3.6, [640, 300], 2.2, 12) });
     }
     // ------------------------------------------------------------------ bars 97–99: nearer
     // Low behind him on the bank: the cloud glides his way, its light's edge comes up the grass to
@@ -137,6 +162,7 @@
         town(g, env, 'viaduct', t, { t0: T103, dur: EYES - T103, train: x });
         SE()?.windows(g, env, 'viaduct', t, ev.aurora, x);
     }
+    // (an extreme close-up of his eyes, the aurora's curtains mirrored in them: cast/rikuclose.js)
     function hisEyes(g, t, env) { RikuFig.eyesClose(g, env, t, { events: events(t), mirror: 'aurora' }); }
     // ------------------------------------------------------------------ bar 104: the pivot
     // Low at his feet: his trainer turns in the dust on the downbeat, and he is off (chorus 2).
@@ -151,7 +177,7 @@
         [T89, T91, 'The cloud', cloud, () => has('ground')],
         [T91, T94, 'The beam', beamShot, () => has('ground2')],
         [T94, T96, 'Her face in the light', herFace, () => has('ground2') && fig('AkaneFig', 'face')()],
-        [T96, T97, 'His face', hisFace, () => has('ground') && fig('RikuFig', 'face')()],
+        [T96, T97, 'His face', hisFace, () => has('ground') && fig('RikuFig', 'faceLit')()],
         [T97, T99, 'Nearer', nearer, () => has('slope')],
         [T99, T102, 'The aurora', wide, () => has('wide')],
         [T102, T103, 'In the river', river, () => has('river')],
