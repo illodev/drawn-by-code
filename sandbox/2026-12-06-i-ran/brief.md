@@ -272,8 +272,8 @@ the shots round it lead into it and out of it.
 Where: he runs out of the store and back up the road the way he came, towards the crossing
 and the station. Every side-on shot has him running **screen-left**, the opposite of the walk:
 the same painted fronts slide the other way, and we see his left side (the walkman is left on
-the store's mat). Running is about 6 m/s, four times the walk: a stride of about 1.6 m on
-every beat, on twos. Bar 80 is the band's stop, a painted still (the 90s anime «harmony»
+the store's mat). Running is a step of about 2.0 m on every beat (the music's drive), about
+4.9 m/s, three times the walk, on twos. Bar 80 is the band's stop, a painted still (the 90s anime «harmony»
 frame).
 
 | Bars (s) | Shot | View | What happens |
@@ -281,8 +281,8 @@ frame).
 | 73 (120.21–121.88) | Out | crossing `front` (the doors from outside, as on bars 55–57) | On the downbeat the doors have only begun to open; he squeezes through them sideways towards us. The door's edge catches the headphones' cord: the headphones are torn off his neck and the walkman drops on the mat and bounces once. He runs out past the camera on the third beat; the doors finish opening on the empty mat, the walkman on it and the headphones beside it. |
 | 74 (121.88–123.54) | The run | close side-on, against speed lines (no set: streaks in the night's blues, the street lamps smeared into lines) | Waist up, running screen-left: arms pumping, hair streaming back, mouth open, a bead of sweat flying off behind. |
 | 75 (123.54–125.17) | The road at speed | road side pan at night, the other way at running speed | Full figure, screen-left. The houses and the shuttered electronics shop smear past behind him (the far layers smeared along the run); a lamp's light sweeps over him every half beat. |
-| 76 (125.17–126.83) | She picks it up | crossing `road` (down the road to the store, as on bars 53–55) | He runs at us and out past the camera on the first two beats. At the far end of the road, small, she comes out of the doors, kneels and picks up the walkman. |
-| 77 (126.83–128.46) | Towards us | crossing `run` (new: low on the road in front of him, looking back to the store; the camera runs back at his speed, so he holds his size) | Foreshortened, arms pumping, running at us; the street lamps' light sweeps over him. |
+| 76 (125.17–126.83) | She picks it up | crossing `mat` (new: low by the store's doors, looking up the road) | In the foreground she comes out of the doors and kneels for the walkman on the mat, her back three-quarters to us; far up the road, small (about 30 m off), he is still running away. She looks up after him. |
+| 77 (126.83–128.46) | Towards us | crossing `run` (new: low on the road in front of him, looking back to the store) | Foreshortened, arms pumping, running at us; he runs in place and the painted road behind him is pushed in about its vanishing point (the 90s background track-in), the street lamps' light sweeping over him. |
 | 78 (128.46–130.13) | At the crossing | crossing `crossing` (from the store side, as on bars 49–51) | He runs into frame from under the camera, away from us towards the crossing, and skids: she is standing between the barriers on the tracks, facing him, the walkman held in both hands. |
 | 79 (130.13–131.75) | The footbridge | crossing `bridge` (new: from low by the station, up at the footbridge over the tracks against the night sky) | He has turned and run along the fence; he skids again and looks up: she is on the footbridge above him, at its rail, her hair lifting. |
 | 80 (131.75–133.46) | Postcard 1 | a painted still | The band drops out and the frame becomes a painting: him in mid-stride looking back over his shoulder, her eyes vast in the night sky behind him with the stars in them. |
@@ -293,7 +293,8 @@ frame).
   look back; his hands running (loose fists: a hand check).
 - **The sets (the crossing's and the road's agents, after their rounds):** the store's doors
   from outside opening on him, the walkman and headphones on the mat; the road pan the other
-  way at running speed; the new views `run` and `bridge` (the footbridge).
+  way at running speed, from the store to the crossing (z −205 → −124); the new views `mat`,
+  `run` and `bridge` (the footbridge).
 - **Akane (her agent, after verse 1):** small at the doors, kneeling for the walkman; standing
   on the tracks holding it; on the footbridge.
 - **The lead:** the block (`segments/chorus1.js`), the speed lines, the postcard's painting,
