@@ -468,7 +468,7 @@ const Mob = (() => {
 
     // A figure's pose from its options: sitting (o.sit: sit's options), running (o.run: { ph,
     // stride, … }, or true with o.ph), walking (o.ph) or standing.
-    const poseOf = (B, o) => (o.sit ? sit(B, o.sit) : o.stance ? stance(B, o.stance) : o.run ? run(B, o.run.ph ?? o.ph ?? 0, o.run === true ? o : o.run) : o.ph === undefined ? stand(B, o) : walk(B, o.ph, o));
+    const poseOf = (B, o) => (o.kneel ? kneel(B, o.kneel) : o.sit ? sit(B, o.sit) : o.stance ? stance(B, o.stance) : o.run ? run(B, o.run.ph ?? o.ph ?? 0, o.run === true ? o : o.run) : o.ph === undefined ? stand(B, o) : walk(B, o.ph, o));
 
     // Standing, the weight on one leg (o.on: 1 the right): that hip is higher and out, the
     // other leg is easy, its knee a little bent and its foot ahead and turned out.
@@ -1516,6 +1516,7 @@ const Mob = (() => {
      * brings the can up to his left cheek. K.armAt carries each hand's pose and the can.
      */
     function sit(B, o = {}) {
+        if (o.seat !== undefined) return seatK(B, o);
         const wz = o.wall ?? -0.34, s = smooth(0, 1, clamp(o.drop ?? 0)), p = clamp(o.pant ?? 0), hb = smooth(0, 1, clamp(o.headBack ?? 0)), home = smooth(0, 1, clamp(o.home ?? 1));
         const hip0 = B.thigh + B.shin + B.ank, Lt = B.shY - 0.012 - B.hipY, at = o.at ?? [0, wz + 0.15];
         const pel = [lerp(at[0], 0, home) * (1 - s), lerp(hip0 - 0.02, 0.105, s), lerp(lerp(at[1], wz + 0.15, home), wz + 0.34, s)];
@@ -1581,7 +1582,7 @@ const Mob = (() => {
      * the can in his hand.
      */
     function sitFig(x, z, o = {}) {
-        const { t = 0, drop = 1, pant = 0, headBack = 0, turn = 1, can, eyes, look = 0, from, tilt, proj, paint, wall, ...rest } = o;
+        const { t = 0, drop = 1, pant = 0, headBack = 0, turn = 1, can, eyes, look = 0, from, tilt, proj, paint, wall, seat, ground, shoulder = 0, y0, ...rest } = o;
         const tt = Math.floor(t * 12 + 1e-6) / 12, B = BUILD.riku, psi = o.psi ?? 0;
         const toOwn = (p) => { const c = Math.cos(psi), s = Math.sin(psi), ax = p[0] - x, az = p[2] - z; return [ax * c - az * s, p[1], ax * s + az * c]; };
         // the machine's front and its tray, when he sits at its foot (sets/town.js's MACH)
@@ -1592,7 +1593,7 @@ const Mob = (() => {
         const psiB = psi - Math.PI * (1 - tr), home = from ? clamp(0.5 * tr + 0.5 * smooth(0, 0.35, drop)) : 1;
         const fo = from ? toOwn([from[0], 0, from[1]]) : null;
         const cn = can ? (can.held ? { lift: 1 } : { reach: can.reach !== undefined ? clamp((tt - can.reach) / ((can.grab ?? can.reach + 0.4) - can.reach)) : 0, lift: can.grab !== undefined ? clamp((tt - can.grab) / ((can.cheek ?? can.grab + 0.8) - can.grab)) : 0 }) : null;
-        const S = { drop: from ? smooth(0.35, 1, drop) : drop, pant, headBack, home, at: fo ? [fo[0], fo[2]] : undefined, wall: wz, tray, can: cn };
+        const S = seat !== undefined ? { seat } : { drop: from ? smooth(0.35, 1, drop) : drop, pant, headBack, home, at: fo ? [fo[0], fo[2]] : undefined, wall: wz, tray, can: cn };
         const K = sit(B, S), c = Math.cos(psiB), s = Math.sin(psiB);
         // (his frame turns with him while he turns round: the pose's points are about his hips' mark)
         const W = (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], Wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
@@ -1616,8 +1617,12 @@ const Mob = (() => {
         const nod = lerp(lerp(0.14 - 0.06 * clamp(pant), 0.08, ck), -0.04, lk) * (1 - smooth(0, 1, headBack)) - 0.7 * smooth(0, 1, headBack);
         const hTurn = lerp(0.08 * ck, -0.06, lk), hTilt = lerp(-0.16 * ck, 0, lk);
         const face = { ...(o.face ?? {}), ...(eyes === 'shut' ? { shut: 1 } : {}), ...(clamp(pant) > 0.2 && eyes !== 'shut' && !o.face?.mouth ? { mouth: 'open' } : {}) };
+        // a look at a point or 'akane' (the solo's train: on the bench, turned to her); on the
+        // roof (o.ground, o.shoulder 0…1: her head comes down on his left shoulder, which stays
+        // still) his head tips to her a little, onto her hair
+        const aim = typeof look === 'number' ? null : lookOf(frameAt(x, z, psiB), K.head, look), sh = smooth(0, 1, clamp(shoulder));
         // (laid back, the face card shortened down its height: RikuFig.draw's o.faceFS)
-        return { ...rest, psi: psiB, walk: { sit: S }, grip: o.camera ? grip : undefined, turn: hTurn, nod, tilt: hTilt, face, faceFS: 1 - 0.42 * smooth(0, 1, headBack) };
+        return { ...rest, psi: psiB, walk: { sit: S }, grip: o.camera ? grip : undefined, turn: aim ? aim.turn : hTurn + 0.12 * sh, nod: aim ? aim.nod : nod + 0.05 * sh, tilt: hTilt - 0.15 * sh, face, faceFS: 1 - 0.42 * smooth(0, 1, headBack) };
     }
 
     // ------------------------------------------------------------------ Riku standing (verse 2) and the pivot (bar 104)
@@ -1643,10 +1648,15 @@ const Mob = (() => {
      */
     function stance(B, o = {}) {
         const back = o.step ?? 0, u = clamp(back / 0.7), rb = 0.78 * smooth(0.1, 0.55, u), lb = 0.4 * smooth(0.5, 1, u);
-        const K = stand(B, { feet: o.feet ?? [[-0.1, 0.03 + back - lb], [0.1, back - rb]], on: o.on ?? 0.55 * smooth(0.4, 0.8, u), torso: o.torso ?? 0, lean: o.lean ?? -0.02 * Math.sin(Math.PI * u) });
-        // (the right foot in the air while it steps: up, its toes down a little)
-        const sw = clamp((u - 0.1) / 0.45), lift = o.feet ? 0 : 0.07 * Math.sin(Math.PI * sw);
-        if (lift > 0.002) { K.ank[1] = add(K.ank[1], [0, lift, 0]); K.foot[1] = { ...K.foot[1], a: -0.35 * Math.sin(Math.PI * sw), air: true }; }
+        // (o.stepIn 0…1, verse 3's step into the light: the right foot 0.42 m forward, the weight onto it)
+        const inF = o.stepIn !== undefined && !o.feet, si = inF ? smooth(0, 1, clamp(o.stepIn)) : 0;
+        const K = stand(B, { feet: o.feet ?? (inF ? [[-0.1, 0.02], [0.1, 0.42 * si]] : [[-0.1, 0.03 + back - lb], [0.1, back - rb]]), on: o.on ?? (inF ? 0.7 * smooth(0.5, 1, si) : 0.55 * smooth(0.4, 0.8, u)), torso: o.torso ?? 0, lean: o.lean ?? (inF ? 0.03 * si : -0.02 * Math.sin(Math.PI * u)) });
+        // (the right foot in the air while it steps: up, its toes down a little going back, up a little going forward)
+        const sw = inF ? clamp(si / 0.9) : clamp((u - 0.1) / 0.45), lift = o.feet ? 0 : (inF ? 0.08 : 0.07) * Math.sin(Math.PI * sw);
+        if (lift > 0.002) { K.ank[1] = add(K.ank[1], [0, lift, 0]); K.foot[1] = { ...K.foot[1], a: (inF ? 0.25 : -0.35) * Math.sin(Math.PI * sw), air: true }; }
+        // (the hips go on over the stepping foot, a little lower; o.shift, o.shear: the lean's)
+        if (inF && si > 0) shiftUp(K, B, [0, -0.03 * si, 0.18 * si], [0, 0, 0]);
+        if (o.shift || o.shear) shiftUp(K, B, o.shift ?? [0, 0, 0], o.shear ?? [0, 0, 0]);
         if (o.foot1) { K.ank[1] = o.foot1.ank; K.foot[1] = { a: o.foot1.a ?? 0, yaw: o.foot1.yaw ?? K.foot[1].yaw }; }
         if (o.foot0) { K.foot[0] = { ...K.foot[0], a: o.foot0.a ?? 0 }; K.ank[0] = add(K.ank[0], [0, o.foot0.lift ?? 0, 0]); }
         for (const i of [0, 1]) K.knee[i] = kneeOf(K.hip[i], K.ank[i], B.thigh, B.shin, i ? 1 : -1).knee;
@@ -1656,11 +1666,6 @@ const Mob = (() => {
     // his hands on cast/hand3.js on a pose's K.armAt (each with its own pose), the shot's camera's
     const handsOn = (B, K, W, Wd) => (cups, at) => K.armAt.map((A, i) => ({ ...Hand3.place({ shoulder: at.shoulder[i], wrist: W(A.w), u: Wd(A.fist.u), w: Wd(A.fist.n), pose: A.pose, side: i ? 'right' : 'left', upper: B.upper, fore: B.fore, size: 0.97, swivel: sub(W(A.e), at.shoulder[i]) }), few: true }));
     const frameAt = (x, z, psi) => { const c = Math.cos(psi), s = Math.sin(psi); return { W: (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], Wd: (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c], O: (p) => { const ax = p[0] - x, az = p[2] - z; return [ax * c - az * s, p[1], ax * s + az * c]; } }; };
-    /** Riku standing, as cast/rikufig.js's draw options (RikuFig.stand calls it): o.step and stance's options, and anything draw takes (camera for the hands). */
-    function standFig(x, z, o = {}) {
-        const { step, feet, foot0, foot1, torso, lean, on, t, ...rest } = o, B = BUILD.riku, S = { step, feet, foot0, foot1, torso, lean, on }, K = stance(B, S), f = frameAt(x, z, o.psi ?? 0);
-        return { ...rest, psi: o.psi ?? 0, walk: { stance: S }, grip: o.camera ? handsOn(B, K, f.W, f.Wd) : undefined };
-    }
     /**
      * The pivot (bar 104, low at his trainers): what to draw at t, on twos. o.at: the beat it turns
      * on; o.pos [x, z], o.psi: where he stands and the way he faces (to her) after the step back.
@@ -1717,11 +1722,257 @@ const Mob = (() => {
         }
     }
 
+    // ------------------------------------------------------------------ the solo and verse 3
+    // A look, o.look: at a world point [x, y, z] (y over his floor) or [x, z] (at his eyes' height);
+    // 'up' (high into the sky ahead); 'akane' (to his right and a little down, where she is when no
+    // point is given). From the head hd (his own frame) on frame f → { turn (+ the face to his left),
+    // nod (+ down), torso (what the neck does not turn the chest takes, + to its right) }.
+    function lookOf(f, hd, look) {
+        if (!look) return null;
+        if (look === 'up') return { turn: 0, nod: -0.75, torso: 0 };
+        if (look === 'akane') return { turn: -0.55, nod: 0.05, torso: 0 };
+        const P = look.length === 2 ? [look[0], hd[1], look[1]] : look, d = sub(f.O(P), hd), h = Math.hypot(d[0], d[2]);
+        const yaw = Math.atan2(-d[0], d[2]), turn = clamp(yaw, -1.2, 1.2);
+        return { turn, nod: clamp(-Math.atan2(d[1], Math.max(0.05, h)), -0.9, 0.65), torso: -(yaw - turn) * 0.9 };
+    }
+    // The solo's and verse 3's hands (cast/hand3.js poses: each finger [knuckle, middle, last,
+    // spread° to the thumb's side], the thumb's). References in the scratchpad, cited by each.
+    // reaching to her face (verse 3, `hand`): open and soft, the fingers together, a little curled
+    // (ref: a hand raised to touch someone's cheek, the palm leading, side-on)
+    const REACH_SOFT = { index: [10, 14, 8, -1], middle: [11, 15, 8, 0], ring: [13, 17, 9, 1], little: [16, 19, 10, 2.5], thumb: { out: 26, down: 18, nail: [0, 0.78, 0.62], bend: [6, 8] } };
+    // reaching up into the light (verse 3, `hand-2`): open, the fingers spread, the thumb well out
+    // (ref: an arm raised overhead, the hand open and spread, the palm up and forward)
+    const REACH_UP = { index: [6, 8, 5, 7], middle: [5, 7, 5, 0], ring: [7, 9, 5, -6], little: [9, 10, 6, -12], thumb: { out: 42, down: 12, nail: [0, 0.82, 0.57], bend: [3, 5] } };
+    // round a lolly's stick, the stick upright through the fist with the thumb's side up: Hand3's
+    // fitted stamp grip (POSES.grip) closed further for a stick 1 cm across instead of a handle's
+    // 2.5 (ref: a hand holding an ice lolly by its stick, the thumb over the index's middle bone)
+    const STICK_GRIP = { index: [76, 88, 74, 0], middle: [72, 84, 68, 0], ring: [66, 84, 68, 0], little: [54, 68, 74, 0], thumb: { out: 18, down: 52, nail: [0, 0.4, -0.9], bend: [40, 34] } };
+    const STICK_AT = [0.08, 0, -0.026];   // the stick's axis through the fist, in the hand's u, v, w (cf. Hand3.GRIP)
+    // the lolly: its stick from 4 cm under the fist's middle to 11.5 above; the ice from 5 to 14.5
+    // cm up it, 5 cm wide and 1.9 thick (the soda bar of the store's chest)
+    const LOLLY = { stick: [-0.04, 0.115], ice: [0.05, 0.145], w: 0.05, d: 0.019, sw: 0.0095 };
+    // over the walkman's face, the fingers round its far edge, the thumb down its near one (ref: a
+    // hand taking a cassette player from another's hands, from above)
+    const WALKMAN_GRIP = { index: [24, 46, 30, -1], middle: [26, 50, 32, 0], ring: [28, 52, 32, 1.5], little: [32, 54, 30, 3.5], thumb: { out: 44, down: 52, nail: [0, 0.5, 0.86], bend: [10, 16] } };
+    // on a headphone cup's shell, the palm on it, the fingers up its side to the yoke (ref: hands
+    // putting headphones on someone else's head, from the side)
+    const CUP_HOLD = { index: [20, 30, 16, -2], middle: [22, 32, 17, 0], ring: [24, 34, 17, 2], little: [28, 36, 17, 4], thumb: { out: 30, down: 34, nail: [0, 0.68, 0.73], bend: [10, 14] } };
+    // flat on the boards, the fingers a little apart, the thumb out (ref: hands flat on a floor,
+    // kneeling, the weight on them)
+    const FLAT_HAND = { index: [5, 6, 3, 3], middle: [4, 6, 3, 0], ring: [5, 7, 3, -3], little: [7, 8, 4, -7], thumb: { out: 38, down: 8, nail: [0, 0.9, 0.42], bend: [4, 6] } };
+    // an arm to a wrist w, the hand's u (to the knuckles) and n (the back's normal), its elbow out
+    // towards sw (his own frame); what the arm cannot reach it reaches for along the line
+    const armTo = (B, Sh, w, u, n, sw, pose) => { const m = (B.upper + B.fore) * 0.97, d = sub(w, Sh), W = len(d) > m ? add(Sh, mul(unit(d), m)) : w, uu = unit(u); return { e: elbowAt(Sh, W, B.upper, B.fore, sw), w: W, fist: { u: uu, n: ortho(n, uu), open: 1 }, pose }; };
+    const armMix = (B, Sh, a, b, k, sw) => (k <= 0 ? a : k >= 1 ? armTo(B, Sh, b.w, b.fist.u, b.fist.n, sw, b.pose) : armTo(B, Sh, mix3(a.w, b.w, k), mix3(a.fist.u, b.fist.u, k), mix3(a.fist.n, b.fist.n, k), sw, Hand3.blend(a.pose, b.pose, k)));
+    const shoOf = (K, i) => [K.sho[i][0] - (i ? 1 : -1) * 0.022, K.sho[i][1], K.sho[i][2]];
+    // the body over the hips moved by d (the hips too) and sheared by sh at the shoulders (a lean)
+    function shiftUp(K, B, d, sh) {
+        const y0 = K.pel[1], H = Math.max(0.1, K.sho[0][1] - y0), at = (p) => add(p, add(d, mul(sh, Math.max(0, (p[1] - y0) / H))));
+        K.pel = add(K.pel, d); K.hip = K.hip.map((p) => add(p, d)); K.sho = K.sho.map(at); K.top = K.top.map(at); K.head = at(K.head);
+        K.chest = [K.chest[0] + d[0] + sh[0] * 0.6, K.chest[1] + d[2] + sh[2] * 0.6];
+        for (const i of [0, 1]) K.knee[i] = kneeOf(K.hip[i], K.ank[i], B.thigh, B.shin, i ? 1 : -1).knee;
+        return K;
+    }
+
+    /**
+     * Kneeling (the solo's pier, bars 113–115; postcard 2, bar 112): on both knees on the boards,
+     * the toes tucked under (the trainers upright on their toes, their soles back), the thighs up
+     * from the knees. o.sitBack 0…1: the hips back and down towards the heels; o.fold (rad): bowed
+     * forward from the waist (Mob's stoop). The arms hang (hangArms); kneelFig places the hands.
+     */
+    function kneel(B, o = {}) {
+        const sb = smooth(0, 1, clamp(o.sitBack ?? 0)), KN = 0.058, th = lerp(0.06, 0.95, sb), Lt = B.shY - 0.012 - B.hipY;
+        const pel = [0, KN + B.thigh * Math.cos(th), 0.015 - B.thigh * Math.sin(th)];
+        const K = { B, dy: pel[1] - (B.thigh + B.shin + B.ank), ph: 0, still: true, pel, yawP: 0, yawC: 0, drop: 0, list: 0, listC: 0, chest: [0, 0], hip: [], knee: [], ank: [], foot: [], sho: [], top: [], lagX: 0, lagY: 0 };
+        // (the ankle 20 cm up: the trainer stands on its toe from there, its sole facing back)
+        const AY = 0.2, back = Math.sqrt(B.shin * B.shin - (AY - KN) ** 2);
+        const shz = pel[2] + 0.02 + 0.07 * sb, shY = pel[1] + Lt;
+        for (const i of [0, 1]) {
+            const sd = i ? 1 : -1, kn = [sd * 0.105, KN, i ? 0.0 : 0.03];
+            K.hip.push([sd * B.hj, pel[1], pel[2]]); K.knee.push(kn); K.ank.push([sd * 0.12, AY, kn[2] - back]); K.foot.push({ a: -1.0, yaw: sd * 0.06 });
+            K.sho.push([sd * (B.sh - 0.03), shY, shz]); K.top.push([sd * (B.sh - 0.03), shY, shz]);
+        }
+        K.head = [0, shY + 0.235, shz + 0.045]; K.chest = [0, (shz - pel[2]) * 0.78];
+        bendUp(K, B, o.fold);
+        K.armAt = hangArms(B, K);
+        return K;
+    }
+    /**
+     * Riku kneeling, as cast/rikufig.js's draw options (RikuFig.kneel calls it). x, z: his knees'
+     * mark; o.psi: the way he faces (to her). The solo's pier (bars 113–115):
+     *   take 0…1: his right hand goes out to the walkman she holds out (o.walkmanAt, a world point,
+     *     AkaneFig.HELD's) and closes over it (from 0.85); at 1 it is his, in his hand.
+     *   clip 0…1: his right hand carries it to his belt (on it from 0.65) and comes back to hang
+     *     (without o.clip: on his belt as soon as take is 1).
+     *   phonesTo 0…1: both hands up to the cups round his neck (to 0.3), then the headphones off his
+     *     neck (spread, forward) and over her ears (o.phonesAt { l, r, crown }, world points,
+     *     AkaneFig.EARS's), the band over her crown; at 1 they are hers (she draws them; his
+     *     phones: false). Her head hides what of his far hand and cup is behind it.
+     *   Without her points: the walkman and her head 0.4 m in front of him at her crouch's height.
+     * Postcard 2 (bar 112): hands: 'boards': spent, sat back towards his heels, bowed, his arms
+     * straight down to the boards, the hands flat on them, the head hanging. o.wear: passed on.
+     * o.y0: the floor's height (the world points' y less it); o.proj, o.paint: the shot's projection
+     * and light (to draw the walkman in his hand).
+     */
+    function kneelFig(x, z, o = {}) {
+        const { t, take = 0, clip, walkmanAt, phonesTo = 0, phonesAt, hands, proj, paint, y0 = 0, look, ...rest } = o;
+        const B = BUILD.riku, psi = o.psi ?? 0, f = frameAt(x, z, psi), c0 = Math.cos(psi), s0 = Math.sin(psi), Od = (d) => [d[0] * c0 - d[2] * s0, d[1], d[0] * s0 + d[2] * c0];
+        const boards = hands === 'boards', tk = clamp(take), p = clamp(phonesTo), cl = clip !== undefined ? clamp(clip) : tk >= 1 ? 1 : 0;
+        const S = boards ? { sitBack: 0.5, fold: 1.1 } : { sitBack: 0.22 * (1 - smooth(0, 0.6, tk)) * (1 - smooth(0, 0.3, p)) + 0.1 * smooth(0.2, 1, cl) * (1 - smooth(0, 0.3, p)), fold: 0.08 + 0.1 * Math.sin(Math.PI * tk) * (1 - cl) };
+        const K = kneel(B, S), rig = (P) => [P[0], P[1] - y0, P[2]];
+        const held = walkmanAt ? rig(walkmanAt) : f.W([0.02, 0.6, 0.38]);
+        const ears = phonesAt ? [rig(phonesAt.l), rig(phonesAt.r)] : [f.W([-0.075, 0.86, 0.42]), f.W([0.075, 0.86, 0.42])], crown = phonesAt ? rig(phonesAt.crown) : f.W([0, 0.98, 0.42]);
+        // (each of his hands to the ear on its side: his left to the one further to his left)
+        const byS = f.O(ears[0])[0] < f.O(ears[1])[0] ? ears : [ears[1], ears[0]], headC = add(mul(add(byS[0], byS[1]), 0.5), [0, 0.03, 0]);
+        if (boards) {
+            // (ref: kneeling exhausted, the hands flat on the floor in front of the knees, the arms straight)
+            K.armAt = [0, 1].map((i) => { const sd = i ? 1 : -1, Sh = shoOf(K, i); return armTo(B, Sh, [sd * 0.19, 0.035, 0.3], [sd * 0.18, 0, 1], [0, 1, 0], [sd, 0.1, -0.2], FLAT_HAND); });
+        } else {
+            // the right hand: out to the walkman, over it; to his belt with it; back to hang
+            const Sr = shoOf(K, 1), hang = K.armAt[1];
+            const Ho = f.O(held), uT = unit([-0.25, -0.3, 1]), nT = ortho([0, 1, 0.3], uT), atW = { w: sub(add(Ho, mul(nT, 0.03)), mul(uT, 0.065)), fist: { u: uT, n: nT }, pose: tk >= 0.85 ? WALKMAN_GRIP : REACH_SOFT };
+            const Bo = [0.165, K.pel[1] + 0.03, 0.07], uB = unit([0.1, -1, 0.2]), nB = ortho([1, 0, 0.35], uB), atB = { w: sub(add(Bo, mul(nB, 0.03)), mul(uB, 0.065)), fist: { u: uB, n: nB }, pose: WALKMAN_GRIP };
+            const sw = [1, -0.5, -0.4];
+            let R = tk > 0 ? armMix(B, Sr, hang, atW, smooth(0, 1, tk), sw) : hang;
+            if (tk >= 0.85 && R.pose !== WALKMAN_GRIP) R = { ...R, pose: WALKMAN_GRIP };
+            if (cl > 0) R = cl < 0.65 ? armMix(B, Sr, atW, atB, smooth(0, 0.65, cl), sw) : armMix(B, Sr, atB, { ...hang, pose: hang.pose }, smooth(0.65, 1, cl), sw);
+            K.armAt[1] = R;
+        }
+        const inHand = !boards && tk >= 1 && cl < 0.65, onBelt = boards ? rest.walkman : cl >= 0.65;
+        // the head: on the walkman she holds out, then on her face; bowed and hanging on the boards
+        const aim = lookOf(f, K.head, look ?? (tk < 1 && !boards ? held : headC));
+        const V = o.camera && Hand3.view(o.camera);
+        // her head as a box his far hand goes behind (Hand3's o.behind)
+        const headBox = () => { const e1 = unit(sub(byS[1], byS[0])), up = ortho([0, 1, 0], e1); return V.box({ c: headC, ax: [e1, up, cross3(e1, up)], h: [0.1, 0.135, 0.115] }); };
+        // (the hands up to the cups by 0.3, the headphones on her by 0.86, the hands away from them after)
+        const hk = smooth(0, 0.3, p) * (1 - smooth(0.86, 1, p));
+        // the walkman in his right hand: its back on his palm, its length along his fingers
+        const walkmanHeld = (A) => (g) => {
+            if (!proj || typeof Walkman === 'undefined') return;
+            const u = A.fist.u, n = A.fist.n, v = cross3(u, n), Hc = sub(add(A.w, mul(u, 0.065)), mul(n, 0.03));
+            const oo = sub(sub(Hc, mul(u, 0.056)), mul(n, 0.015)), c = { cc: (q) => { const r = proj(q[0], q[1], q[2]); return [r[0] / r[2], -r[1] / r[2], 1000 / r[2]]; }, cx: 0, cy: 0, F: 1000, eye: o.camera ? o.camera.eye : proj.eye };
+            Walkman.draw(g, c, { o: f.W(oo), U: f.Wd(v), D: f.Wd(u), N: f.Wd(n) }, { play: 0, spin: 0, t: 0, L: paint ?? ((col) => col), LV: o.light ?? [-0.8, 0.45, -0.4] });
+        };
+        const grip = (cw, at) => K.armAt.map((A0, i) => {
+            let A = A0;
+            // the hands on the cups: the palm on the shell, the fingers up to the yoke
+            if (p > 0 && !boards) {
+                const C = cw[i], Cc = f.O(C.c), Cn = Od(C.n), Ca = Od(C.a), Sh = shoOf(K, i), sd = i ? 1 : -1;
+                const on = { w: sub(sub(Cc, mul(Cn, 0.026)), mul(Ca, 0.05)), fist: { u: Ca, n: mul(Cn, -1) }, pose: CUP_HOLD };
+                A = armMix(B, Sh, A0, on, hk, [sd, -0.6, -0.3]);
+            }
+            const arm = { ...Hand3.place({ shoulder: at.shoulder[i], wrist: f.W(A.w), u: f.Wd(A.fist.u), w: f.Wd(A.fist.n), pose: A.pose, side: i ? 'right' : 'left', upper: B.upper, fore: B.fore, size: 0.97, swivel: sub(f.W(A.e), at.shoulder[i]) }), few: true };
+            if (p > 0 && p < 1 && V) arm.behind = [headBox()];
+            if (i === 1 && inHand && p <= 0) arm.late = walkmanHeld(A);
+            return arm;
+        });
+        const nod = boards ? 0.6 : (aim ? aim.nod : 0.2) + 0.08;
+        return {
+            ...rest, psi, walk: { kneel: S }, grip: o.camera ? grip : undefined, turn: boards ? 0 : aim ? aim.turn : 0, nod, walkman: onBelt,
+            phones: p >= 1 ? false : rest.phones, hp: p > 0 && p < 1 ? { to: { ears: byS, crown, k: clamp((p - 0.3) / 0.56), occ: { c: headC, r: [0.1, 0.135] } } } : rest.hp,
+        };
+    }
+
+    // On a bench (o.seat: its top's height over his floor): sat upright, leaning back a little, the
+    // thighs along the seat, the shins down to the floor, the feet flat, the hands loose on his
+    // thighs (ref: a young man sitting on a train's bench seat, side-on).
+    function seatK(B, o) {
+        const sY = o.seat, pel = [0, sY + 0.085, 0.02], Lt = B.shY - 0.012 - B.hipY, shz = pel[2] - 0.035, shY = pel[1] + Lt * 0.995;
+        const K = { B, dy: pel[1] - (B.thigh + B.shin + B.ank), ph: 0, still: true, sit: 1, pel, yawP: 0, yawC: 0, drop: 0, list: 0, listC: 0, chest: [0, (shz - pel[2]) * 0.78], hip: [], knee: [], ank: [], foot: [], sho: [], top: [], lagX: 0, lagY: 0 };
+        for (const i of [0, 1]) {
+            const sd = i ? 1 : -1, h = [sd * B.hj, pel[1], pel[2]], a = [sd * 0.13, B.ank, 0.5 + (i ? 0.03 : 0)];
+            K.hip.push(h); K.knee.push(kneeOf(h, a, B.thigh, B.shin, sd).knee); K.ank.push(a); K.foot.push({ a: 0, yaw: sd * 0.18 });
+            K.sho.push([sd * (B.sh - 0.03), shY, shz]); K.top.push([sd * (B.sh - 0.03), shY, shz]);
+        }
+        K.head = [0, shY + 0.235, shz + 0.045];
+        K.armAt = [0, 1].map((i) => { const sd = i ? 1 : -1; return armTo(B, shoOf(K, i), [sd * 0.125, sY + 0.19, 0.3], [sd * 0.05, -0.35, 1], [sd * 0.25, 1, 0], [sd, -0.3, -0.6], SIT_SLACK); });
+        return K;
+    }
+
+    // The lolly in his hand (the crossing): its stick, pale wood with its grain, into his fist; the
+    // soda ice on it, a flat bar with round shoulders, a bite out of its top corner, frosted (pale
+    // specks), a cold highlight down its lit edge. Lw: { c (the stick's middle in his fist), a (up
+    // the stick), wd (across the bar) } in the world; proj, paint: the shot's projection and light.
+    function lolly(g, proj, paint, Lw, eye) {
+        const tone = (c, k) => P.css(paint ? paint(pc(c), k) : pc(c)), ink = tone('#4a3a3a', 0);
+        const fN = unit(cross3(Lw.wd, Lw.a)), toE = eye ? dot(sub(eye, Lw.c), fN) : 1, nf = toE >= 0 ? fN : mul(fN, -1);
+        const at = (s, h, side) => { const q = add(Lw.c, add(mul(Lw.a, h), add(mul(Lw.wd, s), mul(nf, side * LOLLY.d * 0.5)))), r = proj(q[0], q[1], q[2]); return [r[0], r[1]]; };
+        // the stick
+        const sw = LOLLY.sw / 2, st = [[-sw, LOLLY.stick[0]], [sw, LOLLY.stick[0]], [sw, LOLLY.ice[0] + 0.03], [-sw, LOLLY.ice[0] + 0.03]].map(([s, h]) => at(s, h, 0));
+        Cel.piece(g, { shape: st, fill: tone('#e6cc98', 0.4), line: { w: Cel.LINE * 0.55, color: ink }, seed: 'lst' });
+        Cel.line(g, [at(sw * 0.2, LOLLY.stick[0] + 0.01, 0), at(-sw * 0.1, LOLLY.ice[0], 0)], { w: Cel.LINE * 0.3, color: tone('#c39f68', 0), seed: 'lsg' });
+        // the ice's outline across its face: the round shoulders, the bite out of the top's right corner
+        const W2 = LOLLY.w / 2, h0 = LOLLY.ice[0], h1 = LOLLY.ice[1], rr = 0.013, bx = W2 - 0.006, by = h1 + 0.004, br = 0.0135;
+        const top = (s) => { const ex = Math.abs(s) - (W2 - rr); let y = ex > 0 ? h1 - rr + Math.sqrt(Math.max(0, rr * rr - ex * ex)) : h1; if (Math.abs(s - bx) < br) y = Math.min(y, by - Math.sqrt(br * br - (s - bx) ** 2)); return y; };
+        const outline = []; outline.push([-W2, h0 + 0.004], [W2, h0 + 0.004]);
+        for (let k = 0; k <= 28; k++) { const s = W2 - (k / 28) * 2 * W2; outline.push([s, top(s)]); }
+        const back = outline.map(([s, h]) => at(s, h, -1)), face = outline.map(([s, h]) => at(s, h, 1));
+        Cel.piece(g, { shape: back, fill: tone('#5fa9cf', -0.4), line: { w: Cel.LINE * 0.55, color: ink }, seed: 'lbk' });
+        const lit = [[-W2 + 0.004, h0 + 0.008], [-W2 + 0.011, h0 + 0.008], [-W2 + 0.011, h1 - 0.016], [-W2 + 0.004, h1 - 0.012]].map(([s, h]) => at(s, h, 1));
+        Cel.piece(g, { shape: face, fill: tone('#8ed2ec', 0.5), line: { w: Cel.LINE * 0.55, color: ink }, seed: 'lfc', shade: [[outline.filter(([s]) => s > W2 * 0.35).map(([s, h]) => at(s, h, 1)).concat([at(W2 * 0.35, h0 + 0.004, 1)]), tone('#73bfe2', 0.1)], [lit, tone('#dff5fc', 0.9)]] });
+        // the frost: pale specks over the face (fixed places on the bar)
+        g.fillStyle = tone('#e8f8fd', 0.8);
+        for (let k = 0; k < 14; k++) { const s = (((k * 0.618) % 1) - 0.5) * LOLLY.w * 0.8, h = h0 + 0.01 + ((k * 0.381) % 1) * (h1 - h0 - 0.025), q = at(s, h, 1), r = Math.max(0.6, Math.hypot(...sub([...at(0, 0.001, 1), 0], [...at(0, 0, 1), 0])) * 1.2); g.beginPath(); g.arc(q[0], q[1], r, 0, TAU); g.fill(); }
+    }
+
+    /**
+     * Riku standing, as cast/rikufig.js's draw options (RikuFig.stand calls it): o.step and stance's
+     * options, and anything draw takes (camera for the hands). The solo and verse 3:
+     *   look: a world point [x, y, z] (y over his floor; the head turns and bows to it, the chest
+     *     takes what the neck cannot), [x, z] (at his eyes' height), 'up', 'akane' (to his right).
+     *   lookUp 0…1: the head laid back, the chest back a little (alone in the column).
+     *   reach 0…1: the right hand up and out to her face, open, the palm leading (`hand`).
+     *   reachUp 0…1: the right arm up into the light, the hand open and spread (`hand-2`); with it,
+     *     step 0…1 is a step IN (forward): the right foot 0.42 m on, the weight and the hips onto it.
+     *   lolly 0…1: eating an ice lolly in his right hand (to his mouth for a bite every bar, on t).
+     */
+    function standFig(x, z, o = {}) {
+        const { step, feet, foot0, foot1, torso, lean, on, t, look, lookUp = 0, reach = 0, reachUp, lolly: lo = 0, proj, paint, y0, ...rest } = o, B = BUILD.riku, psi = o.psi ?? 0, f = frameAt(x, z, psi);
+        const up = reachUp !== undefined, lu = smooth(0, 1, clamp(lookUp)), aim = lookOf(f, [0, B.H - B.head / 2 - 0.03, 0], look);
+        const S = { step: up ? undefined : step, stepIn: up ? clamp(step ?? 0) : undefined, feet, foot0, foot1, torso: torso ?? (aim && aim.torso ? aim.torso : undefined), lean: lean ?? (lu > 0 ? -0.025 * lu : undefined), on };
+        const K = stance(B, S), Sr = shoOf(K, 1);
+        let held = null, bite = 0;
+        if (reach > 0) K.armAt[1] = armMix(B, Sr, K.armAt[1], { w: add(Sr, [-0.1, 0.03, 0.4]), fist: { u: [-0.2, 0.45, 1], n: [1, 0, -0.15] }, pose: REACH_SOFT }, smooth(0, 1, clamp(reach)), [1, -0.6, -0.5]);
+        if (up && reachUp > 0) K.armAt[1] = armMix(B, Sr, K.armAt[1], { w: add(Sr, [-0.04, 0.5, 0.16]), fist: { u: [-0.04, 1, 0.3], n: [0.1, 0.05, -1] }, pose: REACH_UP }, smooth(0, 1, clamp(reachUp)), [1, 0.1, -0.2]);
+        if (lo > 0) {
+            // a bite at the top of every bar (on twos): the ice's top to his mouth, its stick
+            // leaning in; between, held at his chin's height in front of him
+            const bt = 60 / 147.7, tt = t !== undefined ? Math.floor(t * 12 + 1e-6) / 12 : 2 * bt, ph = (((tt / (4 * bt)) % 1) + 1) % 1;
+            bite = ph < 0.4 ? Math.sin((Math.PI * ph) / 0.4) : 0;
+            const mouth = add(K.head, [0, -0.07, 0.09]), ax = unit(mix3([-0.1, 1, -0.1], [-0.12, 1, -0.5], bite));
+            const tip = mix3(add(K.head, [0.03, -0.21, 0.22]), add(mouth, [0, 0, 0.015]), bite), sc = sub(tip, mul(ax, LOLLY.ice[1])), u = ortho([-0.6, 0.1, 0.8], ax), n = cross3(ax, u);
+            K.armAt[1] = armTo(B, Sr, sub(sc, add(mul(u, STICK_AT[0]), mul(n, STICK_AT[2]))), u, n, [1, -0.7, -0.2], STICK_GRIP);
+            const A = K.armAt[1], ua = A.fist.u, na = A.fist.n, a = cross3(ua, na);
+            held = { c: add(A.w, add(mul(ua, STICK_AT[0]), mul(na, STICK_AT[2]))), a, wd: unit(cross3([0, 0, 1], a)) };
+        }
+        const grip = (cups, at) => handsOn(B, K, f.W, f.Wd)(cups, at).map((arm, i) => (i === 1 && held && proj ? { ...arm, late: (g) => lolly(g, proj, paint, { c: f.W(held.c), a: f.Wd(held.a), wd: f.Wd(held.wd) }, o.camera ? o.camera.eye : null) } : arm));
+        const head = {};
+        if (aim) { head.turn = aim.turn; head.nod = aim.nod; }
+        if (lu > 0) head.nod = lerp(head.nod ?? 0, -0.8, lu);
+        if (bite > 0) head.nod = (head.nod ?? 0) + 0.06 * bite;
+        return { ...head, ...rest, psi, walk: { stance: S }, grip: o.camera ? grip : undefined };
+    }
+    /**
+     * Leaning (the video shop at night): his shoulder against an upright, watching her. o.lean
+     * { upright: [x, z] (the world), y0, y1, side }: he leans the shoulder on the upright's side
+     * (o.lean.side only where it is straight behind him) against it, 7 cm off its middle; the hips
+     * go a quarter of the way, the feet stay out from under him. o.look as stand's. The arms hang.
+     */
+    function leanFig(x, z, o = {}) {
+        const { t, look, lean: ln = {}, proj, paint, y0, ...rest } = o, B = BUILD.riku, psi = o.psi ?? 0, f = frameAt(x, z, psi);
+        const U0 = ln.upright ? f.O([ln.upright[0], 0, ln.upright[1]]) : [-0.3, 0, -0.1], sd = Math.abs(U0[0]) > 0.04 ? Math.sign(U0[0]) : ln.side === 'right' ? 1 : -1;
+        const sh0 = [sd * (B.sh - 0.03), B.shY - 0.012, 0], toU = [U0[0] - sh0[0], 0, U0[2] - sh0[2]], dU = len(toU), dl = dU > 0.07 ? mul(unit(toU), Math.min(0.3, dU - 0.07)) : [0, 0, 0];
+        const aim = lookOf(f, [0, B.H - B.head / 2 - 0.03, 0], look);
+        const S = { feet: [[-0.11 - dl[0] * 0.2, 0.05 - dl[2] * 0.35], [0.11 - dl[0] * 0.2, 0.0 - dl[2] * 0.35]], on: sd * 0.6, torso: aim && aim.torso ? aim.torso : 0, shift: mul(dl, 0.25), shear: mul(dl, 0.75) };
+        const K = stance(B, S), head = aim ? { turn: aim.turn, nod: aim.nod } : {};
+        return { ...head, phones: false, walkman: false, ...rest, psi, walk: { stance: S }, grip: o.camera ? handsOn(B, K, f.W, f.Wd) : undefined };
+    }
+
     /** A standing or walking figure's skeleton (K: joints in its own frame) and its frame on the shot's camera (F.S: own frame → [X, Y, s, depth]): for a body drawn by its own file. */
     function rig(who, cam, x, z, o = {}) {
         const q = { ...(typeof who === 'string' ? CAST[who] : who), ...o }, B = BUILD[q.build ?? 'woman'], K = poseOf(B, q), F = frame(cam, x, z, q.psi ?? 0);
         return { B, K, F, s0: F.S([0, 0, 0])[2] };
     }
 
-    return { draw, cat, shoulders, rig, sheetCam, CAST, ACT, C, BUILD, walk, run, runFig, RUN_FIST, RUN_OPEN, sit, sitFig, SIT_SLACK, CAN_GRIP, stance, standFig, pivotAt, dust, STAND_HAND };
+    return { draw, cat, shoulders, rig, sheetCam, CAST, ACT, C, BUILD, walk, run, runFig, RUN_FIST, RUN_OPEN, sit, sitFig, SIT_SLACK, CAN_GRIP, stance, standFig, pivotAt, dust, STAND_HAND, kneel, kneelFig, leanFig, lookOf, lolly, LOLLY };
 })();

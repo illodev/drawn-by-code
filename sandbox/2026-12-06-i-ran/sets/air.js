@@ -24,12 +24,13 @@
 //   aurora     155–157  above the sea of cloud, from the front: they run at us (the curtains are
 //                       SkyEv's; this paints the morning sky behind them and the cloud far below)
 //   cloudtops  157–159  side-on along the top of a tower of cumulus, the sea of cloud below it
-//   coast      159–161  the town's plan seen from 1.6 km up and 3 km out: the coast running north,
-//                       the river's mouth and the town small at the shore, the bay, its islands
-//   curve      161–163  the curve of the world from 250 km up, looking north along the line
-//                       between night and day: the night side (west) on the left with its lights
-//   morning    164–165, 181–185  the empty morning sky (a dome; o.el, o.az aim it), one small
-//                       round cloud placed by the caller (o.cloud: { x, y, R } in screen space)
+//   coast      159–161  1.8 km up over the bay, side-on: the coast running off to the left, the
+//                       river's mouth and the town small at the shore, the islands, the paddies
+//   curve      161–163  the curve of the world from 600 km up: the limb a great arc, the day side
+//                       on the right, the night side with its lights on the left, a slow push-in
+//   morning    163–165, 181–185  the morning sky from the town by the store, looking up and away
+//                       from the sun; for the outro's last shot it starts low on the roofs and
+//                       their wires (o.rise) and tilts up to one small round cloud going away
 //
 // THE MANNER is the town's: opaque gouache from a plan (CelPaint), many small things each its own
 // painting, colours as they land on screen (Sky.pc), the darks down to the print's black, earthy
@@ -61,24 +62,41 @@
 //                              in cam(view): the camera runs with them.
 //   Air.at(view, p, s = 0)     a point fixed in the plan, [x, y, z], on screen when they have run s:
 //                              [X, Y, scale] (for a ring of light left where a foot landed)
-//   Air.back(g, env, view, t, o)  everything behind them. o: z (metres run since the shot began; by
-//                              default SPEED · (t − the view's first bar)), between(g) (the figures:
-//                              drawn where they stand among the layers), push (curve: 0…1),
-//                              pass (wires: when they pass over the street), el, az, cloud (morning)
-//   Air.fore(g, env, view, t, o)  what is in front of them: the wires and the sparrows that burst off
-//                              them ('wires'), wisps along the cloud and the kicks ('cloudtops'), the
-//                              near cloud's veil ('aurora')
+//   Air.back(g, env, view, t, o)  everything behind them. o, for every view: z (metres run: the
+//                              lead's runAt(t).d; by default SPEED · (t − the view's first bar)),
+//                              between(g) (the figures, drawn where they stand among the layers).
+//                              Per view: blur (roofs: 0…1, the slip's smear along the run, for the
+//                              insert in bar 153), pass (wires: the time they pass over the street,
+//                              when the sparrows burst; default bar 152), push (curve: 0…1, the
+//                              push-in; default bars 161→163), rise (morning: 0 the roofs and wires at
+//                              the frame's foot … 1 the open sky; without it, the open sky), soft
+//                              (morning: out of focus, behind a close-up), cloud (morning: { away 0…1 }
+//                              the round cloud going away, or { x, y, R } on the frame, or false)
+//   Air.fore(g, env, view, t, o)  what is in front of them: the near wires and the sparrows that burst
+//                              off them ('wires'), the pigeons and the landing's glint ('avenue'),
+//                              wisps and lens ghosts ('aurora'), the kicks at their footfalls and
+//                              shreds of cloud ('cloudtops'; o.kicks: false to leave the kicks to the
+//                              caller); a no-op for the other views. o.z as for back
+//   Air.VIEWS.aurora.ins       { f, cy, depth }: pass to SkyEv.inside(g, env, t, k, { ...ins, t0 })
+//                              so the curtains are drawn with this view's lens
+//   Air.VIEWS.curve.zoom(t, o) the push-in's scale (1 → 1.16) about the runners' middle, to scale
+//                              the figures with the painting
 //   Air.light(view, x, y, z, t)   (col, k = 0) → colour: a figure's paint in the view's light at that
 //                              place; k −1 turned away from the sun … 1 facing it (a warm key from the
 //                              sun's side, a cool fill from the sky; 'aurora' adds the curtains' wash)
 //   Air.sunDir(view)           the unit vector to the sun in the view's plan (for a figure's shading)
-//   Air.fall(t)                the walkman's fall in 'avenue': { x, y, s (logical units a metre),
-//                              rot (radians), lead: [dx, dy] (where the headphones trail, from the
-//                              walkman, in logical units), landed } or null before bar 154
-//   Air.kick(x, t)             wisps kicked up from the cloud where a foot landed at screen x at time t:
-//                              a painter (g, now, o) => void; fore draws one for every footfall by
-//                              itself (o.kicks: false to leave them to the caller)
+//   Air.fall(t)                the walkman's fall in 'avenue', in screen space: { x, y, s (logical
+//                              units a metre: Walkman.fall's s), rot (radians), lead: [dx, dy] (where
+//                              the headphones' lead goes, from the walkman, in logical units; once
+//                              landed, to where the headphones lie), landed, glint } or null before
+//                              bar 153; it lands on the store's mat two frames before bar 155
+//   Air.kick(g, x, y, s, age, o)  the wisp a foot tears off the cloud's top where it landed: screen
+//                              x, y of the foot, s logical units a metre, age seconds since (0–0.9;
+//                              drawn on twos), o.seed
 //   Air.mark(view, t, o)       where the runners are on screen: { x, y, s } (their feet's middle)
+//   Air.SPEED                  their running speed, metres a second (2.0 m a beat at chorus 3's tempo)
+//   Air.SUN                    { az, el }: the morning sun on the dome, degrees
+//   Air.dawnAt(az, el)         the dawn sky's colour at that azimuth and elevation (degrees)
 const Air = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
     const { clamp, lerp, mix, mul, tone, css } = P;
@@ -2517,7 +2535,7 @@ const Air = (() => {
         const v = VIEWS.cloudtops, c = cam('cloudtops'), s = clamp(runOf('cloudtops', t, o), v.sMid - v.sMar, v.sMid + v.sMar), m = v.marks.run;
         const beat = (B(153) - B(149)) / 16, tw = twos(t), sc = c.scaleAt([m[0], 0, m[1]]);
         // their footfalls (his on the beat, hers half a beat before; she runs half a metre nearer the rim)
-        for (const [dx, lead, sd] of [[0, 0, 1], [-0.5, 0.5, 2]]) {
+        if (o.kicks !== false) for (const [dx, lead, sd] of [[0, 0, 1], [-0.5, 0.5, 2]]) {
             const k0 = Math.floor((tw - B(149)) / beat + lead);
             for (let k = k0 - 1; k <= k0; k++) {
                 const t0 = B(149) + (k - lead) * beat, age = tw - t0;
@@ -3085,5 +3103,5 @@ const Air = (() => {
         const v = VIEWS[view], m = v.marks.run, c = cam(view), q = c.P({ x: m[0], y: m[2] ?? 0, z: m[1] });
         return { x: q.x, y: q.y, s: q.s };
     }
-    return { _: { sunlit, houses, WORLD, heightAt, litTown, TW, TR, reeds, tools, roadHouses },  VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: fallAt, kick };
+    return { VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: fallAt, kick };
 })();

@@ -1389,6 +1389,14 @@
         return null;
     };
 
+    // (no set camera: one made from the shot's camera function, which carries its eye and its
+    // forward: the picture's middle and its scale are where a point ahead of the eye lands)
+    const camFromFn = (f, lift = 0) => {
+        if (!f || !f.eye || !f.fwd) return null;
+        const E = f.eye, d = f.fwd, q = f(E[0] + d[0], E[1] + d[1] - lift, E[2] + d[2]);
+        return lifted(P.camera({ eye: E, target: [E[0] + d[0], E[1] + d[1], E[2] + d[2]], f: q[2], cx: q[0], cy: q[1], level: false }), lift);
+    };
+
     // ---------------------------------------------------------------- her headphones (his), on her head
     // In her head's own metres (authored upright, as hd() takes them): the cups over her ears, outside
     // the hair (the hair goes under the band and under the pads), the band over the crown. The
@@ -1684,7 +1692,8 @@
         const lo = toOwn(taken[0]);
         const reach = { W: add(lo, [0.0, 0.07, -0.08]), hand: { u: [0, -0.8, 0.6], w: [0, 0.6, 0.8], pose: 'pinch', swivel: [0.5, -0.5, -1] } };
         const rest = { W: [0.16, 0.86, 0.2], hand: { u: [0, -0.7, 0.7], w: [0.6, 0.5, 0.4], pose: 'open', swivel: [0.6, -0.4, -1] } };
-        const upW = { W: [0.02, 1.2, 0.16], hand: { u: [-0.15, 1, 0.2], w: [0.3, 0.1, 1], pose: 'grip', swivel: [0.6, -0.8, -0.4] } };
+        // (held up high at her right, clear of her face: the lollies stand up out of her fist)
+        const upW = { W: [0.19, 1.36, 0.24], hand: { u: [-0.35, 0.35, 0.85], w: [0.85, 0.2, 0.2], pose: 'grip', swivel: [0.8, -0.5, -0.3] } };
         const rp = pick < 1 ? (pick > 0 ? { ...reach, W: lerpA(rest.W, reach.W, pick) } : rest) : up > 0 ? { ...upW, W: lerpA(reach.W, upW.W, up), hand: up > 0.5 ? upW.hand : reach.hand } : reach;
         const lefthand = up > 0.3 ? { W: [-0.17, 0.9, 0.12], hand: { u: [0.1, -0.8, 0.5], w: [-0.6, 0.3, 0.5], pose: 'open', swivel: [-0.6, -0.4, -1] } } : left;
         return {
@@ -1694,12 +1703,12 @@
     };
     // ---- barrier: standing at the barrier eating an ice lolly (her right hand to her mouth)
     V.barrier = (o) => {
-        const ph = Cel.twos(o.t ?? 0), bite = 0.5 + 0.5 * Math.sin(ph * 1.6), k = smooth(0.3, 1, bite);
+        const ph = Cel.twos(o.t ?? 0), bite = 0.5 + 0.5 * Math.sin(ph * 1.6), k = smooth(0, 0.55, bite);
         // (the fist in front of her chin, the stick up out of the thumb's side and tilted back to her
         // lips, the fingers round it towards her left, the back of the hand out; between bites a
         // little lower and out. The lips are where her drawn head has them: 4.5 cm in front of the
         // head's axis, not the 3D jaw's 9.6)
-        const top = lerpA([0.0, 1.31, 0.11], [0.0, 1.372, 0.06], k), palm = lerpA([-0.005, 1.19, 0.16], [-0.004, 1.252, 0.122], k);
+        const top = lerpA([0.0, 1.34, 0.095], [0.0, 1.372, 0.06], k), palm = lerpA([-0.005, 1.215, 0.145], [-0.004, 1.252, 0.122], k);
         const v = unit(sub(top, palm)), u0 = [-0.6, 0, -0.4], u = unit(sub(u0, mul(v, dot(u0, v)))), w = cross(v, u);
         const W = add(add(palm, mul(u, -0.074)), mul(w, 0.026));
         return {
@@ -1728,7 +1737,7 @@
     };
     // ---- journey: standing at the world's mark holding the walkman out to him as he runs past
     V.journey = (o) => {
-        const F = wmOwn([0, 1.02, 0.36], 0.25);
+        const F = wmOwn([0, 1.14, 0.4], 0.2);
         return { pose: { lean: 0.04, arms: armsFromCradle(F), noBox: true }, bow: 0.16, yaw: 0, roll: 0, held: F, draught: 0.6 };
     };
 
@@ -1748,7 +1757,7 @@
 
     // the full options for fig3, and the walkman's world frame when she holds it
     function build(view, x, z, o) {
-        const psi = HEAD[view](o), D = V[view](o, x, z, psi), cam = setCam(view, o);
+        const psi = HEAD[view](o), D = V[view](o, x, z, psi), cam = setCam(view, o) ?? camFromFn(o.fnCam, groundY(view, o));
         const c = Math.cos(psi), s = Math.sin(psi), wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
         const lift = groundY(view, o);
         const W = (p) => [x + p[0] * c + p[2] * s, p[1] + lift, z - p[0] * s + p[2] * c];
@@ -1787,7 +1796,7 @@
 
     // ---------------------------------------------------------------- drawing a view
     function solo(g, cam, x, z, L, o) {
-        const view = o.view, b = build(view, x, z, o), D = b.D, fo = b.fo;
+        const view = o.view, b = build(view, x, z, { ...o, fnCam: cam }), D = b.D, fo = b.fo;
         // (a shot's camera without its eye (a wrapper): the set camera's, lowered as hers is)
         if (!cam.eye && b.cam) { const c0 = cam; cam = (X, Y, Z) => c0(X, Y, Z); cam.eye = b.cam.eye; cam.fwd = b.cam.fwd; }
         const phones = !!o.phones, LL = view === 'barrier' || view === 'chest' ? skinKept(L) : L;

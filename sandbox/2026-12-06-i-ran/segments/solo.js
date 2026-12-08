@@ -81,9 +81,10 @@
         const v = 'train', m = marks('Night', v), a = nightAt(m.akane, [-0.62, 0.45, 1.02]), r = nightAt(m.riku, [0.28, 0.45, 0.98]);
         const between = (gg) => {
             const c = Night.cam(v);
-            // he sits on the bench (seat: its top's height); she kneels on it (her knees' ground lifted to the top)
-            RikuFig.sit(gg, camOf(c), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.45, r.z, t), { psi: m.rikuPsi ?? Math.PI, t, look: [a.x, a.y + 0.75, a.z], camera: c, seat: r.y, ...BARE });
-            AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.45, a.z, t), { view: 'window', t, phones: 1, psi: m.akanePsi ?? Math.PI, y: a.y });
+            // he sits on the bench (seat: its top's height) facing into the carriage, looking at her head
+            // (AkaneFig.EARS' crown); she kneels on it facing the glass whatever psi says
+            RikuFig.sit(gg, camOf(c), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.45, r.z, t), { psi: m.rikuPsi ?? Math.PI, t, look: AkaneFig.EARS?.(a.x, a.z, { view: 'window', y: a.y })?.crown ?? [a.x, a.y + 1.1, a.z], camera: c, seat: r.y, ...BARE });
+            AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.45, a.z, t), { view: 'window', t, phones: 1, y: a.y, camera: c });
         };
         Night.back(g, env, v, t, { between });
         Night.fore(g, env, v, t, {});
@@ -193,9 +194,10 @@
         const v = 'roof', m = marks('Night', v), dawn = smooth(T(129), T(131), t), lean = smooth(B(130), B(130, 2), twos(t, T(129)));
         const between = (gg) => {
             const c = Night.cam(v);
+            // (at lean 1 her right temple rests at AkaneFig.SHOULDER_REST: his left shoulder's top goes there)
             const r = nightAt(m.riku, [0.3, 0, 0]), a = nightAt(m.akane, [-0.3, 0, 0]);
-            RikuFig.sit(gg, camOf(c, r.y), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.5, r.z, t), { psi: m.rikuPsi ?? 0, t, ground: true, camera: c, shoulder: lean, ...BARE });
-            AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.5, a.z, t), { view: 'sit', t, phones: 1, lean, psi: m.akanePsi });
+            RikuFig.sit(gg, camOf(c, r.y), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.5, r.z, t), { psi: m.rikuPsi ?? 0, t, ground: true, camera: c, shoulder: lean, shoulderAt: AkaneFig.SHOULDER_REST?.(a.x, a.z, { y: a.y }), ...BARE });
+            AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.5, a.z, t), { view: 'sit', t, phones: 1, lean, psi: m.akanePsi, y: a.y, camera: c });
         };
         Night.back(g, env, v, t, { between, dawn });
         Night.fore(g, env, v, t, { dawn });

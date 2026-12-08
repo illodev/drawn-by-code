@@ -2072,7 +2072,7 @@ const AkaneFig = (() => {
         const E = CUH.FRINGE_EDGE.map((p) => {
             const d = Math.max(0, (p[1] + 62) / 60), k = Math.pow(d, 1.5), up = hf.lift * k, side = clamp((p[0] + 17) / 100, -1, 1), w = Math.sin(hf.phase - d * 2.4);
             return [p[0] + hf.amt * k * (0.75 + 0.25 * w) + up * side * 0.45, p[1] - Math.abs(hf.amt) * 0.22 * k * d - up * (0.75 + 0.25 * w), p[2]];
-        }), band = [...E.map((p) => [p[0], p[1] - 4]), ...[...E].reverse().map((p) => [p[0] + 1, p[1] + 9 + (p[2] ? 2 : 0)])];
+        }), band = [...E.map((p) => [p[0], p[1] - 4]), ...[...E].reverse().map((p) => [p[0] + 1, p[1] + 13 + (p[2] ? 2 : 0)])];
         Cel.within(g, CUH.FACE, () => Cel.fill(g, band, mulHex(BEAM.shade)));
         Cel.within(g, CUH.NECK, () => Cel.fill(g, [[-20, 72.5], [4, 69.5], [29, 61], [52, 48], [52, 104], [-20, 104]], mulHex(BEAM.chin)));
         g.restore();

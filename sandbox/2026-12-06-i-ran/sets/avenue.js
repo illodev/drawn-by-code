@@ -3553,8 +3553,8 @@ const Avenue = (() => {
     // The hand is cast/hand3.js's model posed to that photograph: its pose, the hand's axes and the
     // wrist's place were fitted on Hand3's own bones (no bone into the wall, the pads on its outer
     // face, the fingers touching their neighbours, the thumb's pad on the inner face).
-    // Once the crate is down and squared he lets go: the hand stays on the rim, its weight on the
-    // heel of the palm, the fingers easy and curled over the edge, off the wall's face.
+    // Once the crate is down and squared he lets go (bar 172's downbeat): the hand comes up off the
+    // rim and hangs easy just outside it, the fingers curled, while he stays bent over the crate.
     const GROCER = { build: 'man', legs: 'trousers', trousers: 'navy', wear: 'tee', top: '#ebe5da', loose: 0.03, sleeve: 'short', hair: 'short', hairCol: 'hair', shoe: 'sneaker', shoeCol: 'white', soleCol: 'shoeDark', taper: 0.95 };
     // The two holds of his left hand, in the wall's own frame: x out of the wall's outer face, y up
     // from the rim's top, z along the wall from where the middle finger's knuckle sits (HOLD.back
@@ -3566,9 +3566,10 @@ const Avenue = (() => {
             at: [-0.0165, 0.0918, 0.0348], u: [0.4335, -0.8544, -0.2864], w: [0.8879, 0.4593, -0.0262],
             pose: { index: [26.2, 15.8, 14.1, -14.1], middle: [25.7, 15.3, 14.1, -5.1], ring: [25.3, 14.9, 14.1, 2.1], little: [24.9, 14.5, 14.1, 17.3], thumb: { out: -9.3, down: 42.8, nail: [0.2, 0.2, -0.95], bend: [31.6, 15.8] } },
         },
+        // (let go: lifted off the rim and hanging easy just outside it, the fingers curled, the tips 2–5 cm over the rim)
         free: {
-            at: [-0.0448, 0.0666, 0.059], u: [0.6956, -0.4092, -0.5906], w: [0.7092, 0.5227, 0.4731],
-            pose: { index: [28, 37, 10, 2], middle: [28, 36, 10, 0], ring: [27, 36, 10, -2], little: [26, 35, 10, -5], thumb: { out: 35, down: 44, nail: [0.2, 0.2, -0.95], bend: [42, -1] } },
+            at: [0.0673, 0.1634, 0.035], u: [0.1201, -0.9607, -0.2502], w: [1, 0.1, 0],
+            pose: { index: [30, 48, 24, -11], middle: [31, 50, 25, -4], ring: [32, 52, 25, 3], little: [33, 54, 25, 14], thumb: { out: 26, down: 30, nail: [0, 0.75, 0.66], bend: [12, 18] } },
         },
     };
     const CRATE = { w: 0.4, l: 0.52, h: 0.22 };
@@ -3598,9 +3599,11 @@ const Avenue = (() => {
     // an arm whose hand holds a crate's side wall at its rim, as HOLD gives it (free: 0 the grip … 1
     // let go); sd +1: the wall at +x (his left hand), −1: the far wall (his right, the mirror)
     function holdAt(b, sd, shoulder, free = 0) {
-        const A = HOLD.grip, B = HOLD.free, m = (p, q) => p.map((x, i) => lerp(x, q[i], free)), side = (p) => [sd * p[0], p[1], p[2]];
-        const at = m(A.at, B.at), xo = sd > 0 ? b.x1 : b.x0, zk = b.z1 - HOLD.back;
-        return Hand3.place({ shoulder, wrist: [xo + sd * at[0], b.y1 + at[1], zk + at[2]], u: side(m(A.u, B.u)), w: side(m(A.w, B.w)), pose: free > 0 ? Hand3.blend(A.pose, B.pose, free) : A.pose, side: sd > 0 ? 'left' : 'right', upper: GR.B.upper, fore: GR.B.fore, size: GR.B.size, swivel: [sd * 0.45, -1, 0.05] });
+        // (letting go goes in two moves, so that nothing passes through the wall: first straight up off
+        // the rim, the thumb out of the crate and the fingers up its face; then out and easy)
+        const A = HOLD.grip, B = HOLD.free, k1 = clamp(free * 2), k2 = clamp(free * 2 - 1), m = (p, q) => p.map((x, i) => lerp(x, q[i], k2)), side = (p) => [sd * p[0], p[1], p[2]];
+        const at = m([A.at[0], A.at[1] + 0.08 * k1, A.at[2]], B.at), xo = sd > 0 ? b.x1 : b.x0, zk = b.z1 - HOLD.back;
+        return Hand3.place({ shoulder, wrist: [xo + sd * at[0], b.y1 + at[1], zk + at[2]], u: side(m(A.u, B.u)), w: side(m(A.w, B.w)), pose: k2 > 0 ? Hand3.blend(A.pose, B.pose, k2) : A.pose, side: sd > 0 ? 'left' : 'right', upper: GR.B.upper, fore: GR.B.fore, size: GR.B.size, swivel: [sd * 0.45, -1, 0.05] });
     }
     // the crate he carries, with its aubergines (the cell's goods), drawn in the rig's camera
     function liveTools(g, c) {

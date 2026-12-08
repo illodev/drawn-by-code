@@ -2422,16 +2422,40 @@ const Journey = (() => {
         const crownLo = cd.top - (cd.top - cd.foot) * 0.8, a = c.pt(p0), b = c.pt([cd.x, crownLo + 1, cd.z]), w = s * 0.18;
         area(g, [[a[0] - w, a[1]], [b[0] - w * 0.7, b[1]], [b[0] + w * 0.7, b[1]], [a[0] + w, a[1]]], E.L(MP.trunk, p0, -0.3), { seed: 'jmt' + cd.seed, drift: 0.04, dir: Math.PI / 2, streak: 1 });
         for (let k = 0; k < 10; k++) { const u = (r() - 0.5) * 1.6, v0 = r() * 0.8; rule(g, [lerp(a[0], b[0], v0) + u * w, lerp(a[1], b[1], v0)], [lerp(a[0], b[0], v0 + 0.2) + u * w * 0.8, lerp(a[1], b[1], v0 + 0.2)], E.L(pc('#5a4440'), p0, -0.5), Math.max(0.6, s * 0.02), { alpha: 0.6 }); }
-        // the crown: first its whole cone (dark, ragged at the edge where the sprays droop), then
-        // the tiers of sprays on it from the top down, each a darker underside and a lit upper rim
-        const top = c.pt([cd.x, cd.top, cd.z]), cone = [top], n = 14;
-        for (let i = 1; i <= n; i++) { const t = i / n, y = lerp(cd.top, crownLo, t), rad = cd.w * (0.12 + 0.85 * t) * (0.8 + 0.4 * r()), q = c.pt([cd.x, y, cd.z]), yq = lerp(cd.top, crownLo, (i - 0.5) / n), q2 = c.pt([cd.x, yq, cd.z]), r2 = rad * 0.7; cone.push([q2[0] - r2 * s, q2[1]], [q[0] - rad * s, q[1] + rad * s * 0.3]); cone.unshift([q[0] + rad * s * (0.9 + 0.2 * r()), q[1] + rad * s * 0.3], [q2[0] + r2 * s, q2[1]]); }
-        const base = E.L(MP.cedar, [cd.x, cd.top * 0.5, cd.z], -0.4);
-        area(g, cone, base, { seed: 'jmcc' + cd.seed, wob: 1.6 });
-        for (let i = 1; i <= n; i++) {
-            const t = i / n, y = lerp(cd.top, crownLo, t), rad = cd.w * (0.12 + 0.95 * t), q = c.pt([cd.x, y, cd.z]), R = rad * s, pt = [cd.x, y, cd.z];
-            P.stroke(g, [[q[0] - R, q[1] + R * 0.28], [q[0], q[1] - R * 0.05], [q[0] + R, q[1] + R * 0.28]], Math.max(1.2, R * 0.18), E.L(MP.cedar, pt, -0.9), { t0: 0.2, t1: 0.2, alpha: 0.8, seed: i + cd.seed * 30 });
-            for (let k = 0; k < 7; k++) { const x0 = q[0] + (r() - 0.5) * R * 1.5, y0 = q[1] - R * 0.08 + Math.abs(x0 - q[0]) * 0.22, sd = x0 < q[0] ? -1 : 1; P.stroke(g, [[x0 - sd * R * 0.12, y0 - R * 0.04], [x0 + sd * R * 0.18, y0 + R * 0.1]], Math.max(0.8, s * 0.03), E.L(pc('#86a283'), pt, 0.6), { t0: 0.7, t1: 0.15, alpha: 0.6, seed: k + i * 9 + cd.seed }); }
+        // the crown: tiers of drooping sprays from the top down, each a skirt hung from the trunk, out
+        // and down to its tips, its lower edge in tufts of needles; the sky's faint light along its
+        // upper edge, needles stroked over it; where the lamp reaches, a warm rim along the edges
+        // that face it (its undersides, the tiers being above it) and the needles there warmed
+        // (on the lamp's painting only: at night the grade lays that over)
+        const h = MW.head, n = 11 + Math.floor(r() * 4), ht = (cd.top - crownLo) / n, hq = c.pt(h);
+        for (let i = 0; i < n; i++) {
+            const t = (i + 0.5) / n, y = lerp(cd.top, crownLo, t), rad = cd.w * (0.14 + 0.86 * Math.pow(t, 0.85)) * (0.85 + 0.3 * r()), pt = [cd.x, y, cd.z], q = c.pt(pt), R = rad * s, th = ht * s * 1.3;
+            const dr = th * (0.3 + r() * 0.25), top = [q[0], q[1] - th * 0.5], tL = [q[0] - R, q[1] + dr], tR = [q[0] + R * (0.85 + r() * 0.3), q[1] + dr * (0.75 + r() * 0.5)];
+            const upper = (tip, u) => [lerp(top[0], tip[0], u), top[1] + (tip[1] - top[1]) * (0.35 * u + 0.65 * u * u)];
+            const out = [top];
+            for (let j = 1; j <= 6; j++) out.push(upper(tR, j / 6));
+            const nt = Math.max(5, Math.round((tR[0] - tL[0]) / Math.max(5, s * 0.22)));
+            for (let j = 1; j < nt; j++) { const u = j / nt, x = lerp(tR[0], tL[0], u), yb = lerp(tR[1], tL[1], u) - th * 0.22 * Math.sin(Math.PI * u); out.push([x + (r() - 0.5) * 3, yb + (j % 2 ? th * (0.08 + r() * 0.14) : -th * (0.02 + r() * 0.06))]); }
+            out.push(tL);
+            for (let j = 5; j >= 1; j--) out.push(upper(tL, j / 6));
+            poly(g, out, E.L(MP.cedar, pt, -0.75));
+            // the upper edge in the sky's light, the needles over the tier
+            P.stroke(g, [...Array(7)].map((_, j) => upper(tL, 1 - j / 6)).concat([...Array(6)].map((_, j) => upper(tR, (j + 1) / 6))).map(([a, b]) => [a, b + th * 0.06]), Math.max(1, th * 0.12), E.L(MP.cedar, pt, -0.25), { t0: 0.2, t1: 0.2, alpha: 0.7, seed: cd.seed * 50 + i });
+            const nn = Math.min(160, Math.round((R * th) / 90) + 8);
+            for (let k = 0; k < nn; k++) {
+                const u = r(), side = r() < 0.5 ? -1 : 1, tip = side < 0 ? tL : tR, e = upper(tip, u), x0 = e[0], y0 = e[1] + r() * (lerp(top[1], tip[1], u) + th * 0.25 - e[1] + th * 0.2), l = s * (0.08 + r() * 0.08);
+                P.stroke(g, [[x0, y0], [x0 + side * l * 0.6, y0 + l * 0.55]], Math.max(0.8, s * 0.012), E.L(r() < 0.5 ? MP.cedar : MP.cedarLit, pt, r() < 0.5 ? -0.5 : -0.95), { t0: 0.6, t1: 0.1, alpha: 0.75, seed: k + i * 200 + cd.seed });
+            }
+            if (E.lit) {
+                const fz = cd.z > h[2] ? -1 : 1, tip = fz < 0 ? tR : tL, dl = Math.hypot(cd.x - h[0], y - h[1], cd.z + fz * rad - h[2]), a = 0.95 / (1 + (dl / 5.5) ** 2);
+                if (a > 0.04) {
+                    const below = y > h[1], lc = pc('#ffd496'), edge = [];
+                    for (let j = 0; j <= 6; j++) { const u = j / 6; edge.push(below ? [lerp(tip[0], q[0], u * 0.6), lerp(tip[1], q[1] + dr * 0.4, u * 0.6) + th * 0.06] : upper(tip, 1 - u * 0.6)); }
+                    P.stroke(g, edge, Math.max(1.2, s * 0.03), lc, { t0: 0.9, t1: 0.1, alpha: a, seed: 'jmr' + cd.seed + i });
+                    P.dab(g, tip[0], tip[1], Math.max(2, s * 0.08), Math.max(1.5, s * 0.05), 0, lc, { alpha: a * 0.8 });
+                    for (let k = 0; k < nn * 0.4; k++) { const u = r() * 0.5, e = below ? [lerp(tip[0], q[0], u), lerp(tip[1], q[1], u) + th * 0.1] : upper(tip, 1 - u), l = s * (0.06 + r() * 0.06); P.stroke(g, [[e[0], e[1]], [e[0] - fz * l * 0.6, e[1] + l * 0.5]], Math.max(0.8, s * 0.01), lc, { t0: 0.6, t1: 0.1, alpha: a * (0.4 + r() * 0.4), seed: k + i * 300 }); }
+                }
+            }
         }
     }
     function curveRail(E) {

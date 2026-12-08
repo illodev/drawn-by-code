@@ -16,7 +16,7 @@
 //       here and drawn on to the waist) on a card in her head's plane, seen through the camera;
 //       his is RikuFig's whole figure, his right arm a cast/hand3.js arm. His forearm and hand go
 //       over her: AkaneFig.closeTwo draws them again (the same figure, clipped to them) after her,
-//       and her hair over his fingertips. o.hand: as RikuFig's (by default the block's clock,
+//       his fingertips on the hair behind her ear. o.hand: as RikuFig's (by default the block's clock,
 //       handAt(t)); o.fadeAt(t): the fade at any second, for the motes' births (default fadeAt).
 //   RikuFig.handLight(g, env, t, { close, light })               bar 138, Town 'handDawn'
 //       His hand where her cheek was, the last of her as motes between his fingers; close 0→1:
@@ -143,7 +143,7 @@ const PairSky = (() => {
         skin: [[-56, -70], [-71, -43.5], [-74, -26.5], [-71.5, -13], [-69, -2.5], [-71.5, 12], [-76.5, 28], [-80.5, 36, 1], [-75, 41.5], [-70.5, 44, 1], [-71, 49.5], [-68.5, 53.5, 1], [-70, 57], [-67, 61], [-66.5, 65.5], [-60.5, 70], [-47.5, 71], [-28, 68], [-10.5, 62], [0.5, 56.5], [8, 49.5], [12.5, 39, 1], [30, 0], [20, -70]],
         brow: [[-72, -33], [-63, -38.5], [-52, -39.5], [-42, -36]],
         mouth: [[-69, 53.8], [-65, 55], [-61.5, 54.4]],
-        smile: [[-69.5, 53.4], [-65.5, 55.2], [-61.5, 53.2], [-59.5, 50.6]],
+        smile: [[-69.5, 53.4], [-65.5, 55.4], [-61, 53.4], [-57.5, 49.4]],
         blush: [-46, 34, 3],
         ear: [[4, -5, 1], [10.5, -10.5], [20, -8], [26, 2], [26, 18.5], [21.5, 33.5], [16, 43], [11, 41.5], [8, 32.5], [5.5, 16.5, 1]],
         earLines: [[[8, -2], [15, -4.5], [21, 2], [21.5, 16.5], [18, 30.5]], [[8.5, 10], [14, 14.5], [14.5, 26]]],
@@ -314,8 +314,10 @@ const PairSky = (() => {
     // (reference: a couple kissing, Unsplash, seen mirrored: her left hand on his right cheek from
     // its back, side-on; the heel at his jaw, the fingers up the cheek to the ear and the temple,
     // the thumb towards the front of the face; the scratchpad's pairsky/ref/cheek_c2.jpg)
-    const CHEEK = { at: [-6, 64], dir: [0.86, -0.5], out: 0.014 };
-    const CHEEK_POSE = { index: [12, 16, 8, 2], middle: [10, 16, 8, -1], ring: [12, 18, 9, -4], little: [14, 20, 10, -8], thumb: { out: 46, down: 10, nail: [0, 0.6, 0.8], bend: [6, 8] } };
+    // (his hand a little under his own size here, 0.9 of Hand3's: her face is drawn small in her
+    // head, as the genre draws a girl's, and a hand at full size would be as big as her head)
+    const CHEEK = { at: [-11, 60], dir: [0.86, -0.5], out: 0.014, size: 0.9 };
+    const CHEEK_POSE = { index: [16, 22, 12, 2], middle: [14, 22, 12, -1], ring: [16, 24, 13, -4], little: [18, 26, 14, -8], thumb: { out: 16, down: 30, nail: [0, 0.6, 0.8], bend: [8, 10] } };
     const NEAR_POSE = { index: [24, 30, 14, 3], middle: [28, 34, 16, 0], ring: [32, 38, 18, -4], little: [36, 40, 18, -8], thumb: { out: 24, down: 20, nail: [0, 0.75, 0.66], bend: [10, 14] } };
     // the shot's camera: Town's 'twoDawn' (proposed: 1.6 m from them, see the report)
     const twoCam = () => Town.cam('twoDawn');
@@ -333,11 +335,11 @@ const PairSky = (() => {
         const onCard = (u, v) => CF.world(...Q.pt([u, v]));
         const at = onCard(...CHEEK.at), up = sub(onCard(CHEEK.at[0] + CHEEK.dir[0] * 40, CHEEK.at[1] + CHEEK.dir[1] * 40), at);
         const u1 = unit(up), w1 = toCam, palm = add(at, mul(toCam, CHEEK.out + 0.012));
-        const W1 = sub(palm, mul(u1, 0.05));
+        const W1 = sub(palm, mul(u1, 0.05 * CHEEK.size));
         // short of her: lower, nearer him, the fingers more upright, the palm turned to her
         const W0 = add(add(W1, [0, -0.09, 0]), mul(fwdA, 0.11)), u0 = unit(add(u1, [0, 0.6, 0])), w0 = unit(add(toCam, mul(fwdA, 0.55)));
         const e = smooth(0, 1, k);
-        return Hand3.place({ shoulder: sh, wrist: lerp3(W0, W1, e), u: unit(lerp3(u0, u1, e)), w: unit(lerp3(w0, w1, e)), pose: Hand3.blend(NEAR_POSE, CHEEK_POSE, e), side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: 0.97, swivel: [0, -1, 0] });
+        return Hand3.place({ shoulder: sh, wrist: lerp3(W0, W1, e), u: unit(lerp3(u0, u1, e)), w: unit(lerp3(w0, w1, e)), pose: Hand3.blend(NEAR_POSE, CHEEK_POSE, e), side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: CHEEK.size, swivel: [0, -1, 0] });
     }
     // his right shoulder's joint in the world as his figure has it (RikuFig's shoulders 2.2 cm in
     // towards the neck from the crowd kit's)
@@ -389,8 +391,7 @@ const PairSky = (() => {
         // her whole card, going
         const drawHer = (gg) => { gg.save(); gg.transform(...S.CF.M); cardDraw(gg, st); gg.restore(); };
         fading(g, f, S.CF.M, fc, CARD_BOX, drawHer);
-        // his forearm and hand over her (his figure again, clipped to them), her hair over his
-        // fingertips behind her ear
+        // his forearm and hand over her (his figure again, clipped to them)
         const k = o.hand ?? handAt(t);
         if (k > 0) {
             const R = rikuPose(t, { hand: k }, S), hull = armHull(R.arm, c, y0), RL = RIKU_L && RIKU_L.t === t ? RIKU_L.L : undefined;
@@ -398,16 +399,6 @@ const PairSky = (() => {
             g.beginPath(); hull.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.clip();
             rikuClose(g, env, t, { hand: k, light: RL }, S, R);
             g.restore();
-            if (k > 0.6) {
-                // (his fingers go behind her ear and in under the hair behind it: the ear and that
-                // hair again over them, from the ear's front edge back)
-                const back = [[6, -220], [320, -220], [320, 900], [6, 900]].map((q) => S.Q.pt(q)).map(([u, v]) => [S.CF.M[0] * u + S.CF.M[2] * v + S.CF.M[4], S.CF.M[1] * u + S.CF.M[3] * v + S.CF.M[5]]);
-                g.save();
-                g.beginPath(); hull.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.clip();
-                g.beginPath(); back.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.clip();
-                fading(g, f, S.CF.M, fc, CARD_BOX, (gg) => { gg.save(); gg.transform(...S.CF.M); cardDraw(gg, st, 'hair'); gg.restore(); });
-                g.restore();
-            }
         }
         // the motes of her, from where she is going
         if (f > 0 || (o.fadeAt && t > Song.word('vanishing'))) {

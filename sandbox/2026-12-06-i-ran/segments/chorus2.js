@@ -47,7 +47,7 @@
     }
     // Akane where a world marks her, holding the walkman out to him as he passes
     function akane(g, c, m, L, t) {
-        if (typeof AkaneFig !== 'undefined' && AkaneFig.draw) return AkaneFig.draw(g, camOf(c), m[0], m[1], L, { view: 'journey', t, hold: 'walkman', holdOut: 1, psi: m[2] ?? Math.PI / 2 });
+        if (typeof AkaneFig !== 'undefined' && AkaneFig.draw) return AkaneFig.draw(g, camOf(c), m[0], m[1], L, { view: 'journey', t, hold: 'walkman', holdOut: 1, camera: c });
         Mob.draw(g, camOf(c), 'girl', m[0], m[1], L, { psi: m[2] ?? Math.PI / 2, shade: 1 });
     }
     // the round cloud, small, always at the same place on the frame (upper right): the sky's events'
