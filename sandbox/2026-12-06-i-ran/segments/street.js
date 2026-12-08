@@ -109,9 +109,16 @@
     function door(g, t, env) {
         const s = twos(t, T7) - T7, st = VideoShop.door.state(t, DOOR), W = walkAt(s);
         // inside the room he is drawn over the set; once through the front, behind the front's
-        // frames and the pier (the set's sprite covers him there)
+        // frames and the pier (the set's sprite covers him there). Outside, the open leaf is
+        // in front of him or behind him by which side of its plane he is on: he walks out past
+        // it on the room's side (it swings out ahead of him), so it is behind him until the
+        // closer brings it back past him, when he is already behind the pier. (Drawing him
+        // behind the whole leaf as soon as he was out had him walk through its glass and bar.)
         const out = W.z < VideoShop.door.PLAN.FRONT.z - 0.08;
-        VideoShop.back(g, env, 'door', t, { ...DOOR, beyond: out ? () => riku7(g, s, st.door) : undefined, ticks: false });
+        const H0 = VideoShop.door.at(st.door, 0, 0, 0), H1 = VideoShop.door.at(st.door, 1, 0, 0);
+        const roomSide = (W.x - H0[0]) * (H1[2] - H0[2]) - (W.z - H0[2]) * (H1[0] - H0[0]) > 0;
+        const him = () => riku7(g, s, st.door);
+        VideoShop.back(g, env, 'door', t, { ...DOOR, beyond: out && !roomSide ? him : undefined, between: out && roomSide ? him : undefined, ticks: false });
         if (!out) riku7(g, s, st.door);
         VideoShop.door.ticks(g, st.t, st.door, st.bell);
     }

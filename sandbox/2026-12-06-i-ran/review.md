@@ -1331,3 +1331,27 @@ What still reads wrong:
 
 The user sees this third pass moving (24–42 s). The agent does a fourth pass with an
 element-by-element list against the hip view.
+
+**The user on the third pass, moving.**
+
+> «The details of the back shot are still deficient. Also the hand goes into no pocket, the
+> elbow is cut by a line, the trousers are badly made…» «When he goes out through the door,
+> he passes through it.» «The collar shows as if laid on top.» «He doesn't hold the
+> headphones well. And a detail: he's supposed to be holding a bag xd» «This hand is turned
+> over (dislocated).»
+
+- **The door: fixed (mine).** Once he was beyond the front's plane, `door()` drew him behind
+  the whole leaf, so the leaf's bar and sign crossed his arm and bag as he went out. The
+  leaf swings out ahead of him, so it is behind him until the closer brings it back, and by
+  then the pier hides him. He is now ordered by the side of the leaf's plane he is on: in
+  front of it through `between`, behind it through `beyond`. Checked on frames 35.17–36.17.
+- **The bag.**
+  - My brief said the left hand keeps the bag. The agent's first pass had both hands go to
+    the cups, and nothing held the bag.
+  - The headphones go on one-handed now, as people do it: the right hand lifts the band over
+    the back of his head, and the far cup follows.
+- **To the agent, round 5:**
+  - the one-handed lift, with a traced reference and the wrist within its range;
+  - #05's left arm hanging loose, with no line across the elbow;
+  - only the back half of the collar from behind;
+  - the jeans built as the hip view's jeans seen from behind.
