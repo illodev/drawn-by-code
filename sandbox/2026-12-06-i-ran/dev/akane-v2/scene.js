@@ -55,9 +55,10 @@
             }
             if (t < 11) {
                 const tt = B(76) + (t - 7) * ((B(77) - B(76)) / 4), c = Crossing.cam('mat');
-                Crossing.back(g, env, 'mat', tt, { walkman: { gone: AkaneFig.at ? AkaneFig.MAT.gone : Infinity } });
+                const wo = { walkman: { gone: AkaneFig.MAT.gone, held: AkaneFig.MAT.held } };
+                Crossing.back(g, env, 'mat', tt, wo);
                 AkaneFig.draw(g, camOf(c), -7.6, -204.4, crossL('mat', -7.6, -204.4, tt), { view: 'mat', t: tt, kneel: Math.min(1, (Song.twos(tt, B(76)) - B(76)) / (B(77) - B(76))), psi: 0.2 });
-                Crossing.fore(g, env, 'mat', tt, {});
+                Crossing.fore(g, env, 'mat', tt, wo);
                 return;
             }
             if (t < 13) {

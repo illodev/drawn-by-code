@@ -624,7 +624,93 @@ const RikuFig = (() => {
     }
     // Running (chorus 1): his figure on the crowd rig's run, skid and look back, his fists on its
     // arms (cast/mob.js, Mob.runFig: o.ph, stride, skid, look… and anything draw takes; o.camera for the hands)
-    const run = (g, cam, x, z, L, o = {}) => draw(g, cam, x, z, L, Mob.runFig(x, z, o));
+    // (o.sweat: seconds since a bead of sweat flew off his near temple, bar 74's close: sweatBead)
+    const run = (g, cam, x, z, L, o = {}) => {
+        const q = Mob.runFig(x, z, o), R = draw(g, cam, x, z, L, q);
+        if (g && o.sweat !== undefined && R && R.K) {
+            const c = Math.cos(q.psi), s = Math.sin(q.psi), world = (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], sd = (cam.eye[0] - x) * c - (cam.eye[2] - z) * s > 0 ? 1 : -1;
+            sweatBead(g, cam, world, add(R.K.head, [sd * 0.075, 0.02, 0.02]), o.sweat, P.css(L(P.C(Cel.INK), 0)));
+        }
+        return R;
+    };
+    // An open mouth (running hard, panting), in a face card's own units: the mouth's line is its
+    // top edge, the lower lip dropped under it (prof(u) along the line: in front, deepest in the
+    // middle; in profile, open at the lips and closing to the corner), dark inside, one outline
+    function openMouth(g, line, ink, fill, w, seed, prof = (u) => Math.sin(Math.PI * u)) {
+        const n = 10, at = (u) => { const f = u * (line.length - 1), i = Math.min(line.length - 2, Math.floor(f)), v = f - i; return [lerp(line[i][0], line[i + 1][0], v), lerp(line[i][1], line[i + 1][1], v)]; };
+        const top = Array.from({ length: n + 1 }, (_, k) => at(k / n)), wd = Math.hypot(top[n][0] - top[0][0], top[n][1] - top[0][1]);
+        const low = top.map(([x, y], k) => [x, y + 0.42 * wd * prof(k / n)]).reverse();
+        Cel.piece(g, { shape: [...top, ...low.slice(1, -1)], fill, line: { w, color: ink }, seed });
+    }
+    // The lost profile (his head turned on past his profile, away from the camera: bar 80's look
+    // back): the profile card (SIDEH, x forward, y down) cut along his cheek's line, so the nose,
+    // the mouth and the front of the eye go behind the cheek; its line, the jaw and the lashes'
+    // tail standing out past it are what is seen. k 0…1 from the profile (no cut) to the lost one.
+    const LOST_CHEEK = [[70, -110], [74, -44], [69, -24], [66, -8], [68, 12], [73, 34], [72, 56], [64, 74], [52, 84], [40, 90]];
+    const cheekOf = (k) => LOST_CHEEK.map(([x, y]) => [x + (1 - k) * 60, y]);
+    function lostClip(g, k) {
+        if (!(k > 0)) return;
+        const c = cheekOf(k);
+        g.beginPath(); g.moveTo(-400, -400); g.lineTo(c[0][0], -400);
+        for (const [x, y] of c) g.lineTo(x, y);
+        g.lineTo(c[c.length - 1][0], 400); g.lineTo(-400, 400); g.closePath(); g.clip();
+    }
+    function lostLines(g, k, w, ink, seed) {
+        if (!(k > 0.5)) return;
+        const c = cheekOf(k), xAt = (y) => { for (let i = 0; i < c.length - 1; i++) if (y >= c[i][1] && y <= c[i + 1][1]) return lerp(c[i][0], c[i + 1][0], (y - c[i][1]) / (c[i + 1][1] - c[i][1])); return c[0][0]; };
+        Cel.line(g, c.slice(2, 9), { w, color: ink, seed: seed + 'c', taper: [0.35, 0.2], tip: 0.2 });
+        // (the lashes' tail: two flicks out past the cheek, up and forward)
+        Cel.line(g, [[xAt(-15) - 3, -15], [xAt(-15) + 6, -20], [xAt(-15) + 13, -28]], { w: w * 1.6, color: ink, seed: seed + 'l1', taper: [0, 0.8], tip: 0.3 });
+        Cel.line(g, [[xAt(-6) - 3, -6], [xAt(-6) + 6, -9], [xAt(-6) + 11, -14]], { w: w * 1.3, color: ink, seed: seed + 'l2', taper: [0, 0.8], tip: 0.3 });
+    }
+    // The hair streaming back in the run's wind (bar 74's close, in profile): the card's hair
+    // pulled back behind the crown and the fringe's tips laid back, k the wind, ph the run's phase
+    // (it flutters with each drawing, on twos)
+    const windHair = (k, ph) => (pts) => (k > 0 ? pts.map(([x, y, c]) => { const back = Math.min(0, x - 30), fl = 1 + 0.22 * Math.sin(TAU * ph * 2 + y * 0.07), tip = smooth(40, 100, x) * smooth(-40, -95, y); const p = [x + k * (0.2 * back * fl - 14 * tip * fl), y - k * (0.06 * back * Math.sin(TAU * ph * 2 + x * 0.05) + 6 * tip)]; return c ? [p[0], p[1], c] : p; }) : pts);
+    // A bead of sweat flying off his temple (bar 74's close): s seconds since it left; it goes
+    // back from him (he runs on, the camera with him) and falls; a drop with its light, two
+    // short streaks behind it. At (own, the near temple) on cam.
+    function sweatBead(g, cam, world, temple, s, ink) {
+        if (!(s >= 0) || s > 0.42) return;
+        const tt = Math.floor(s * 12 + 1e-6) / 12, p = world(add(temple, [0, 0.35 * tt - 4.9 * tt * tt, -1.6 * tt])), v = world(add(temple, [0, 0.35 * (tt + 0.03) - 4.9 * (tt + 0.03) ** 2, -1.6 * (tt + 0.03)]));
+        const a = cam(...p), b = cam(...v), r = Math.max(2.6, 0.0075 * a[2]), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+        const shape = Array.from({ length: 16 }, (_, k) => { const th = (k / 16) * TAU, tail = Math.max(0, -Math.cos(th)) ** 3 * 1.6; const c = Math.cos(th) * (1 + tail), q = Math.sin(th); return [a[0] + c * r * ux - q * r * uy, a[1] + c * r * uy + q * r * ux]; });
+        Cel.piece(g, { shape, fill: 'rgba(214,236,248,0.92)', line: { w: Cel.LINE * 0.7, color: ink }, seed: 'sw' });
+        Cel.fill(g, Array.from({ length: 8 }, (_, k) => [a[0] + ux * r * 0.3 + r * 0.32 * Math.cos((k / 8) * TAU), a[1] + uy * r * 0.3 - r * 0.25 + r * 0.32 * Math.sin((k / 8) * TAU)]), '#ffffff');
+        for (const o of [-1, 1]) Cel.line(g, [[a[0] - ux * r * 2.2 + o * uy * r * 0.7, a[1] - uy * r * 2.2 - o * ux * r * 0.7], [a[0] - ux * r * 4.6 + o * uy * r * 0.7, a[1] - uy * r * 4.6 - o * ux * r * 0.7]], { w: Cel.LINE * 0.6, color: ink, seed: 'sws' + o, taper: [0.5, 0.5], tip: 0.3 });
+    }
+    // A set's camera for his hands and his face's card on the figure's rig, which stands at y 0: its
+    // eye lowered by the floor's height (cam.y0, the town's camOf); a tilt's cylinder as the pinhole
+    // it is at its middle. With none given, the level camera the projection cam (with its eye and
+    // fwd) is.
+    const onRig = (c, cam) => {
+        const y0 = cam.y0 ?? 0;
+        if (c) return { eye: [c.eye[0], c.eye[1] - y0, c.eye[2]], right: c.right, up: c.up, fwd: c.fwd, F: c.F, cx: c.cx, cy: c.cyl ? c.pt([c.eye[0] + c.fwd[0], c.eye[1], c.eye[2] + c.fwd[2]])[1] : c.cy };
+        if (!cam.eye || !cam.fwd) return undefined;
+        const E = [cam.eye[0], cam.eye[1] - y0, cam.eye[2]], fw = unit(cam.fwd), rt = unit([fw[2], 0, -fw[0]]), q = cam(E[0] + fw[0] * 10, E[1] + fw[1] * 10, E[2] + fw[2] * 10);
+        return { eye: E, right: rt, up: cross(fw, rt), fwd: fw, F: q[2] * 10, cx: q[0], cy: q[1] };
+    };
+    // Sitting (the link): slumped against the drinks machine, the can (cast/mob.js, Mob.sitFig:
+    // o.drop, turn, pant, can, eyes, look, headBack… and anything draw takes; o.camera for the hands)
+    const sit = (g, cam, x, z, L, o = {}) => draw(g, cam, x, z, L, Mob.sitFig(x, z, { ...o, camera: onRig(o.camera, cam), proj: cam, paint: L }));
+    // Standing (verse 2, the top of the bank): the hands hanging; o.step 0…0.7 m his step back (Mob.standFig)
+    const stand = (g, cam, x, z, L, o = {}) => draw(g, cam, x, z, L, Mob.standFig(x, z, { ...o, camera: onRig(o.camera, cam) }));
+    // The pivot (bar 104), low at his trainers (the town's 'feet' view, c): standing where the
+    // step back left him (marks.riku, 0.7 m back from it, facing her), his right trainer turns
+    // in the dust on o.at and he is off to his right on the run (Mob.pivotAt); the dust on twos.
+    // o.lightAt(x, z, y): the shot's light where he is.
+    function pivot(g, c, t, o = {}) {
+        const v = typeof Town !== 'undefined' && Town.VIEWS.feet, m = v ? v.marks : {}, R = m.riku ?? [0, 0, 0], A = m.akane ?? [R[0] + 1, R[1]], y0 = R[2] ?? 0;
+        const psi = o.psi ?? Math.atan2(A[0] - R[0], A[1] - R[1]), pos = [R[0] - Math.sin(psi) * 0.7, R[1] - Math.cos(psi) * 0.7];
+        const cam = (x, y, z) => { const p = c.P({ x, y: y + y0, z }); return [p.x, p.y, p.s]; };
+        cam.eye = c.eye; cam.fwd = c.fwd; cam.y0 = y0;
+        const P0 = Mob.pivotAt(t, { at: o.at ?? 0, pos, psi }), L = o.lightAt ? o.lightAt(P0.x, P0.z, y0) : (col) => col, camera = onRig(c, cam);
+        Mob.dust(g, cam, P0.dust.filter((d) => d.at), L);
+        const q = { phones: false, walkman: false, camera, ...P0.o };
+        if (P0.run) run(g, cam, P0.x, P0.z, L, q);
+        else draw(g, cam, P0.x, P0.z, L, { ...q, grip: Mob.standFig(P0.x, P0.z, { psi: q.psi, camera, ...q.walk.stance }).grip });
+        return P0;
+    }
     function drawFig(g, cam, x, z, L, o = {}) {
         const q = opts(o), psi = q.psi, Rg = Mob.rig('riku', cam, x, z, q), B = Rg.B;
         // (his shoulders 2.2 cm narrower each side than the crowd kit's: the joints in towards the
@@ -1013,7 +1099,7 @@ const RikuFig = (() => {
         if (o.grip) {
             const cw = cupsF.map((C) => ({ c: world(C.c), n: worldDir(C.n), a: worldDir(C.a), b: worldDir(C.b), r: CUP.r, shell: CUP.shell }));
             const got = o.grip(cw, { shoulder: [world(K.sho[0]), world(K.sho[1])], left: leftHand, at: (px, py, pz) => world(T(px, py, pz)), dir: (py, d) => worldDir(turn(py, unit(d))) });
-            for (const i of [0, 1]) if (got[i]) { arms[i] = { i, J: K.sho[i], E: own(got[i].elbow), W: own(got[i].wrist), hand: got[i], behind: got[i].behind }; if (i === 0) leftHand = null; }
+            for (const i of [0, 1]) if (got[i]) { arms[i] = { i, J: K.sho[i], E: own(got[i].elbow), W: own(got[i].wrist), hand: got[i], behind: got[i].behind, late: got[i].late }; if (i === 0) leftHand = null; }
         }
         const front = eye[2] > 0.2;                                  // the camera in front of him
         for (const A of arms) {
@@ -1227,7 +1313,7 @@ const RikuFig = (() => {
         const handArm = (A, foreOnly = false) => {
             const things = typeof A.behind === 'function' ? A.behind() : A.behind ?? [];
             Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
-            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
+            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, nail: nailAt(V, A.hand, skinPaint.nail), seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
         };
         // A sleeve and the arm out of it. Its inside first (where the camera sees into it, between
         // the rim and the arm), the arm coming out from deep inside it, its outside over the arm;
@@ -1346,7 +1432,7 @@ const RikuFig = (() => {
         };
         const bagBox = () => { const c = T(BAG.x - BAG.th / 2, (BAG.y0 + BAG.top) / 2, (BAG.c0 + BAG.c1) / 2), ax = [turn(1.06, [1, 0, 0]), [0, 1, 0], turn(1.06, [0, 0, 1])]; return V.box({ c: world(c), ax: ax.map(worldDir), h: [BAG.th / 2 + 0.002, (BAG.top - BAG.y0) / 2 + 0.004, (BAG.c1 - BAG.c0) / 2 + 0.01] }); };
         const skinPaint = { fill: lit('skin'), shade: skinSh, nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
-        const leftHandDraw = () => { if (leftHand && V && !arms[0].hand) Hand3.draw(g, V.arm(leftHand), V.cam, { ...skinPaint, seed: 'lh', light: V.dir(LW3), behind: [bagBox()] }); };
+        const leftHandDraw = () => { if (leftHand && V && !arms[0].hand) Hand3.draw(g, V.arm(leftHand), V.cam, { ...skinPaint, nail: nailAt(V, leftHand, skinPaint.nail), seed: 'lh', light: V.dir(LW3), behind: [bagBox()] }); };
 
         // ---------------------------------------------------------------- the trainers
         // White leather low-tops on a cream cupsole, each on its foot as the walk plants, rolls and
@@ -2102,7 +2188,8 @@ const RikuFig = (() => {
             for (const E of [F2.far, F2.near]) Cel.line(g, Cel.move(E.brow, 0, by), { wLocal: Math.max(Cel.local(g, Cel.LINE), E.browW), profile: browW, color: lit('hairDark', 0), seed: 'bw', taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
             Cel.line(g, F2.nose, { w: Cel.FINE, color: INK, seed: 'ns', taper: [0.45, 0.25], tip: 0.2 });
             const M2 = F2.mouth, mouthC = lit('mouth', 0);
-            if ((FC.mouth ?? 'soft') === 'smile') {
+            if (FC.mouth === 'open') openMouth(g, M2.soft, INK, lit('mouth', -0.6), Cel.FINE * 1.1, 'mop');
+            else if ((FC.mouth ?? 'soft') === 'smile') {
                 Cel.line(g, M2.smile, { w: Cel.FINE * 1.1, color: INK, seed: 'ms', taper: [0.25, 0.3], tip: 0.2 });
                 Cel.line(g, M2.tick, { w: Cel.FINE * 0.8, color: INK, seed: 'mk', taper: [0.3, 0.5], tip: 0.12 });
                 Cel.line(g, M2.lipSmile, { w: Cel.FINE * 0.85, color: mouthC, seed: 'ml', taper: [0.35, 0.35], tip: 0.12 });
@@ -2165,7 +2252,7 @@ const RikuFig = (() => {
             Cel.fill(g, Array.from({ length: 8 }, (_, k) => [bq[0] - r0 * 0.3 + r0 * 0.25 * Math.cos((k / 8) * TAU), bq[1] - r0 * 0.4 + r0 * 0.35 * Math.sin((k / 8) * TAU)]), lit('shellLight', 0.3));
         };
         const handDraw = (A) => {
-            if (A.hand && V) Hand3.draw(g, V.arm(A.hand), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: A.behind ?? [] });
+            if (A.hand && V) Hand3.draw(g, V.arm(A.hand), V.cam, { ...skinPaint, nail: nailAt(V, A.hand, skinPaint.nail), seed: 'hg' + A.i, light: V.dir(LW3), behind: A.behind ?? [] });
             else if (A.draw) A.draw(g);
         };
 
@@ -2241,8 +2328,11 @@ const RikuFig = (() => {
             Cel.fill(g, dzF(F.noseShade.map((q) => [awayF * q[0], q[1]]), -6), skinSh);
             Cel.line(g, dzF(F.nose.map((q) => [awayF * q[0], q[1]]), -6), { w: Cel.FINE, color: INK, seed: 'fns', taper: [0.45, 0.25], tip: 0.2 });
             const mouthC = lit('mouth', 0), sm = (FC.mouth ?? 'soft') === 'smile';
-            Cel.line(g, dzF(sm ? F.mouth.smile : F.mouth.soft, 0), { w: Cel.FINE * 1.1, color: INK, seed: 'fmo', taper: [0.25, 0.25], tip: 0.2 });
-            Cel.line(g, dzF(F.mouth.lip, -1), { w: Cel.FINE * 0.85, color: mouthC, seed: 'fml', taper: [0.35, 0.35], tip: 0.12 });
+            if (FC.mouth === 'open') openMouth(g, dzF(F.mouth.soft, 0), INK, lit('mouth', -0.6), Cel.FINE * 1.1, 'fmop');
+            else {
+                Cel.line(g, dzF(sm ? F.mouth.smile : F.mouth.soft, 0), { w: Cel.FINE * 1.1, color: INK, seed: 'fmo', taper: [0.25, 0.25], tip: 0.2 });
+                Cel.line(g, dzF(F.mouth.lip, -1), { w: Cel.FINE * 0.85, color: mouthC, seed: 'fml', taper: [0.35, 0.35], tip: 0.12 });
+            }
             // the fringe over it all
             const fr = dzF(F.fringe, -4);
             Cel.piece(g, { shape: fr, fill: H.base, line: { w: LW, color: INK }, seed: 'ffr', shade: F.fringeShade.map((u) => [dzF(u.map((q) => (awayF < 0 ? q : q)), -4), H.dark]) });
@@ -2262,18 +2352,23 @@ const RikuFig = (() => {
         // the face, the ear, the features, the hair; then (the caller) the band and the near cup
         const sideHead = () => {
             const H = hairPaint(), S2 = SIDEH;
+            // (turned on past the profile, the lost profile: the card cut along the cheek, lostClip;
+            // o.hairWind: the hair streaming back, windHair)
+            const LOST = o.lost ?? smooth(1.8, 2.2, yawE), WH = windHair(o.hairWind ?? 0, K.ph ?? 0);
             // (the hair's shadow on the forehead and the temple: its shape carried along the light,
             // inside the face)
             const d = X(sub(at([0, 0, 0.09]), mul(Lo, 0.01))), d0 = X(at([0, 0, 0.09]));
-            g.save(); g.transform(...CMs);
+            g.save(); g.transform(...CMs); lostClip(g, LOST);
             Cel.fill(g, S2.face, lit('skin'));
             g.restore();
             g.save();
-            g.translate(d[0] - d0[0], d[1] - d0[1]); g.transform(...CMs);
+            g.translate(d[0] - d0[0], d[1] - d0[1]); g.transform(...CMs); lostClip(g, LOST);
             Cel.within(g, S2.face, () => Cel.fill(g, S2.mass, skinSh));
             g.restore();
             g.save(); g.transform(...CMs);
+            g.save(); lostClip(g, LOST);
             Cel.line(g, S2.face.slice(S2.line[0], S2.line[1] + 1), { w: LW, color: INK, seed: 'sfo', taper: [0.25, 0.15], tip: 0.2 });
+            g.restore();
             // the ear: its rim's outline (its front runs into the cheek, no line), its bowl
             Cel.fill(g, S2.ear, lit('skin'));
             Cel.within(g, S2.ear, () => Cel.fill(g, S2.earShade, skinSh));
@@ -2281,16 +2376,20 @@ const RikuFig = (() => {
             S2.earIn.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: INK, seed: 'sei' + i, taper: [[0.2, 0.35], [0.3, 0.3], [0.2, 0.3], [0.3, 0.3]][i], tip: 0.12 }));
             // the features
             const by = -2.2 * shut, open = 0.94 * (1 - shut);
+            g.save(); lostClip(g, LOST);
             Cel.line(g, Cel.move(S2.brow, 0, by), { wLocal: Math.max(Cel.local(g, Cel.LINE), S2.browW), profile: (u) => browW(1 - u), color: lit('hairDark', 0), seed: 'sbw', taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
             Cel.line(g, S2.nostril, { w: FW * 0.9, color: INK, seed: 'sns', taper: [0.3, 0.4], tip: 0.2 });
-            Cel.line(g, S2.mouth, { w: FW, color: INK, seed: 'smo', taper: [0.1, 0.5], tip: 0.2 });
-            Cel.line(g, S2.lip, { w: FW * 0.85, color: lit('mouth', 0), seed: 'sml', taper: [0.35, 0.35], tip: 0.12 });
+            if (FC.mouth === 'open') openMouth(g, S2.mouth, INK, lit('mouth', -0.8), FW, 'smop', (u) => 2.2 * Math.cos((Math.PI / 2) * u) ** 0.7);
+            else Cel.line(g, S2.mouth, { w: FW, color: INK, seed: 'smo', taper: [0.1, 0.5], tip: 0.2 });
+            if (FC.mouth !== 'open') Cel.line(g, S2.lip, { w: FW * 0.85, color: lit('mouth', 0), seed: 'sml', taper: [0.35, 0.35], tip: 0.12 });
             Cel.eye(g, { ...S2.eye, col: eyeCol }, { noBrow: true, open, look: FC.look ?? [0, 0] });
+            g.restore();
+            lostLines(g, LOST, LW, INK, 'slo');
             // the hair
-            Cel.piece(g, { shape: S2.mass, fill: H.base, line: { w: LW, color: INK }, seed: 'shm', shade: S2.under.map((sh) => [sh, H.dark]) });
-            Cel.within(g, S2.mass, () => S2.tuftShade.forEach((sh) => Cel.fill(g, sh, H.dark)));
-            S2.lights.forEach((l) => Cel.fill(g, l, H.light));
-            S2.lines.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: H.hl, seed: 'sl' + i, taper: [0.02, 0.7], tip: 0.5 }));
+            Cel.piece(g, { shape: WH(S2.mass), fill: H.base, line: { w: LW, color: INK }, seed: 'shm', shade: S2.under.map((sh) => [WH(sh), H.dark]) });
+            Cel.within(g, WH(S2.mass), () => S2.tuftShade.forEach((sh) => Cel.fill(g, WH(sh), H.dark)));
+            S2.lights.forEach((l) => Cel.fill(g, WH(l), H.light));
+            S2.lines.forEach((sp, i) => Cel.line(g, WH(sp), { w: FW, color: H.hl, seed: 'sl' + i, taper: [0.02, 0.7], tip: 0.5 }));
             g.restore();
         };
 
@@ -2343,7 +2442,9 @@ const RikuFig = (() => {
             // (and so is one holding it by the rim on the side nearer us)
             const onShell = (A) => !!A.hand && len(sub(A.W, cupsF[A.i].c)) < 0.09 && (dot(cupsF[A.i].n, sub(eye, cupsF[A.i].c)) < 0 || len(sub(eye, add(A.W, mul(ownDir(A.hand.frame.u), 0.05)))) < len(sub(eye, cupsF[A.i].c)));
             if (o.bag) { leftHandDraw(); bag(); }
-            armWhole(farA);
+            // (an arm with .late, a hand up at his face holding something, goes over the face whole:
+            // .late(g) first draws what it holds)
+            if (!farA.late) armWhole(farA);
             if (!below(1.0)) { if (wm && !wm.faces) walkman(); jeans(); belt(); if (wm && wm.faces) walkman(); }
             // (what the head, the neck or the chest hides goes in first: they are drawn over it)
             bandPart(false);
@@ -2359,7 +2460,7 @@ const RikuFig = (() => {
             if (HV === 'side') sideNeck(); else neck();
             collar('front');
             cord();
-            if (farA.hand && !onShell(farA)) handDraw(farA);
+            if (farA.hand && !onShell(farA) && !farA.late) handDraw(farA);
             cupsPass(false, (C) => !farBehind(C) && !crossesE(eye, C.c, CHEST));
             if (HV === 'side') sideHead();
             else if (HV === 'front') frontFace();
@@ -2369,6 +2470,8 @@ const RikuFig = (() => {
             if (HV === 'front' && CMf) { const pth = new Path2D(); Cel.path(dzF(FRONTH.mass, hairZ)).forEach((q, k) => { const r = [CMf[0] * q[0] + CMf[2] * q[1] + CMf[4], CMf[1] * q[0] + CMf[3] * q[1] + CMf[5]]; if (k) pth.lineTo(r[0], r[1]); else pth.moveTo(r[0], r[1]); }); pth.closePath(); g.save(); g.clip(pth); bandPart(true); g.restore(); }
             else bandPart(true);
             cupsPass(true, (C, k) => k !== ni);
+            if (farA.late) { farA.late(g); armWhole(farA, true); }
+            if (nearA.late) nearA.late(g);
             if (farA.hand && onShell(farA)) handDraw(farA);
             const nv = !hidden(cupsF[ni].c), over = onShell(nearA);
             if (nv && over) cupDraw(cupsF[ni], ni ? 1 : -1);
@@ -2730,7 +2833,7 @@ const RikuFig = (() => {
         Cel.fill(g, hp, css(HEX.sleeveIn, -0.4));
         // the arm: bare from the hem down, one skin
         const bare = len(sub(A.elbow, add(H.sh, mul(ua, HIPSLV.hem)))) + 0.03;
-        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV), armLight: hipArmLight(V.dir(Walkman.LV)), armBand: 0.32 });
+        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: nailAt(V, A, css('#f9e7e2', 0.5)), seed: 'hpa', light: V.dir(Walkman.LV), armLight: hipArmLight(V.dir(Walkman.LV)), armBand: 0.32 });
         g.save(); g.fillStyle = css(HEX.shirt, 0.3); g.fill(cloth, 'evenodd');
         // its shade: the side turned from the light, a hard cel edge along the arm
         const Lw = unit(Walkman.LV), sh = [];
@@ -3002,10 +3105,17 @@ const RikuFig = (() => {
     // back, the magazine's right fore-edge past his side, his right thumb on its page). Konbini paints
     // no magazine in 'stop': it is painted here, before him (o.env: the scene's env, for the
     // magazine's sprite; without it the scale is read off g).
+    // In 'stop' (from behind him, his right hand some 25 px tall) the hold at the corner showed the
+    // ring and little fingers curled under the page's foot, and from behind the hand read as a lump:
+    // there his right hand holds the fore-edge higher (its index knuckle 9 cm up it, not 3.5), so the
+    // fingers round the edge are behind the page and the hand reads as one shape from behind: the
+    // wrist, the knuckles' edge along the fore-edge, the thumb lying on the page from its root. (Time
+    // is stopped in that shot and it comes after a cut: the hand need not match 'eyes' to the cm.)
+    const STOP_AT = { up: 0.09 };
     function stopped(g, cam, L, o) {
         const C = Konbini.cam('stop'), V = Hand3.view(C), pose = Konbini.held(1), geo = Konbini.spreadAt(pose);
         Konbini.magazine(g, o.env ?? { k: nowK(g) }, 'stop', { pose });
-        return draw(g, cam, READ.x, READ.z, storeL(L), { ...READ_STANCE, camera: C, light: STORE.light, hp: { k: 0 }, bag: true, nod: 0.1, floor: true, grip: (cw, B) => holdArms(geo, B.shoulder, 0, HOLD, magBoxes(geo, V)) });
+        return draw(g, cam, READ.x, READ.z, storeL(L), { ...READ_STANCE, camera: C, light: STORE.light, hp: { k: 0 }, bag: true, nod: 0.1, floor: true, grip: (cw, B) => holdArms(geo, B.shoulder, 0, HOLD, magBoxes(geo, V), [null, holdHand(geo, 1, STOP_AT.up)]) });
     }
     /**
      * Riku in the store's views of verse 1, as segments/verse1.js calls him (its riku()):
@@ -3022,22 +3132,20 @@ const RikuFig = (() => {
     // ---- 'enter' (bars 57–59, 93.92–97.17 s), from in front of her mark back down the aisle. He
     // comes up the aisle towards us from the doors a step a beat (from ENTER.in along the line to
     // ENTER.to, as the segment's rikuAt), the fifth step shorter and slower: he slows at the rack. He
-    // turns to it (to his left), leans in, and his right hand takes the monthly (Konbini's copy, its
-    // spine at the +z edge: the rack's front copy at z = ENTER.copy.z) by its spine on bar 58's third
-    // beat (o.take); he lifts it out of the tier upright, its cover to him, and turns back up the
-    // aisle with it before his chest; his left hand takes its left edge low, the front cover is
-    // turned over to the right (a magazine bound on the right opens to the right: his right hand
-    // leaves the spine and catches the cover's edge low) and by the cut he holds it open in both
+    // turns to it (to his left), stoops a little, and his right hand takes the monthly (Konbini's
+    // copy, its spine at the +z edge: the rack's front copy at z = ENTER.copy.z) by its top on bar
+    // 58's third beat (o.take); he lifts it out of the tier upright, its cover to him, and turns back
+    // up the aisle with it before his chest; his left hand takes its left edge low, the front cover
+    // is turned over to the right (a magazine bound on the right opens to the right: his right hand
+    // leaves the top and catches the cover's edge low) and by the cut he holds it open in both
     // hands, reading (held(0)), as 'over' opens on.
-    // The take: the hold's grip on the copy's spine edge (the palm to the spine, the thumb on the
-    // cover, the fingers round onto its back, the hand pointing into the tier and up), half way up.
+    // The take: THE TAKE below (by the top, near the spine corner).
     // The rack's front copy stays painted in the tier (the copy behind it is the same cover).
     // (references: for the hold, as above; for the cover turned over, Burst's «hands hold a novel
     // and turn the page» (https://burst.shopifycdn.com/photos/hands-hold-a-novel-and-turn-the-page.jpg:
     // the turning hand's thumb under the leaf's edge, the leaf curving over); none found for taking a
-    // magazine off a sloping tier, so that hand is built as a body (the hands skill, 4b) on the
-    // hold's grip.)
-    const ENTER = { in: [0.6, -1.6], to: [0.8, 1.7], last: 0.4, take: [0.62, 1.56], copy: { z: 1.611, D: 0.026, a: 19.6 * Math.PI / 180, t: 0.013 } };
+    // magazine off a sloping tier, so that hand is built as a body (the hands skill, 4b): THE TAKE.)
+    const ENTER = { in: [0.6, -1.6], to: [0.8, 1.7], last: 0.4, take: [0.76, 1.56], copy: { z: 1.611, D: 0.026, a: 19.6 * Math.PI / 180, t: 0.013 } };
     const STEPM = 0.62;
     // the copy on the tier: its cover's lower corner at the spine (o), up its face (up), its normal (n)
     function rackCopy() {
@@ -3046,23 +3154,27 @@ const RikuFig = (() => {
     }
     // THE TAKE: his right hand takes the copy off the tier by its top, near the spine corner, as one
     // takes a magazine from a sloping rack: the web of the hand on the top edge, the thumb flat down
-    // the cover (its pad 4 cm under the top and 5 cm in from the spine), the index, middle and ring
-    // fingers spread over the top edge and down behind the copy (between it and the copy behind it,
-    // their pads 5 cm down), the little finger curled loose in front, by the spine; the wrist
-    // straight, the hand's way down into the copy at 17° below the cover's normal. Handedness: he
-    // faces −x at the rack, so his right is +z, the spine's side; with u into the copy and w (the back
-    // of the hand) up the copy, a right hand's thumb (v = u × w) comes out at −z, away from the spine,
-    // which puts the little finger by the spine and the three fingers between. Seen from the 'enter'
-    // camera (up the aisle, +z, above): the thumb along the cover, the back of the hand on the top
-    // edge, the three fingers going over it and out of sight behind the copy (copyBox), the little
-    // finger by the spine. No photograph of this grip was found; it is worked out from the grip's
-    // anatomy and the tier's measurements (the index knuckle 6 cm in from the spine, 3 cm over the
-    // top edge, 4 mm behind the cover; each finger's knuckle bent until its pad is just behind the
-    // copy, the thumb turned until its pad lies on the cover, no bone through the copy by more than
-    // 0.6 mm). (It was a handshake grip on the spine edge before: from this camera, the back of a
-    // fist with the thumb hooked over.)
-    const TAKE = { index: [43, 24, 10, 8], middle: [47, 22, 10, 1], ring: [41, 24, 12, -7], little: [62, 44, 22, -14], thumb: { out: -2, down: 44, nail: [-0.95, 0, -0.3], bend: [4, 6] } };
-    const TAKE_AT = { al: 0.3, s: 0.06, h: 0.03, d: -0.004 };
+    // the cover (its pad 6 cm under the top and 7 cm in from the spine), the four fingers spread
+    // over the top edge and down behind the copy (in the 2.6 cm between it and the copy behind it;
+    // the index's, middle's and ring's pads 5 cm down, the little's 2.5); the hand square into the
+    // copy along the cover's normal (20° below level) and the forearm along it: the wrist straight
+    // (14° off), as he stands back from the tier (ENTER.take x 0.76) and reaches with his arm nearly
+    // straight, stooped a little. Handedness: he faces −x at the rack, so his right is +z, the
+    // spine's side; with u into the copy and w (the back of the hand) up the copy, a right hand's
+    // thumb (v = u × w) comes out at −z, away from the spine, which puts the little finger by the
+    // spine. Seen from the 'enter' camera (up the aisle, from the spine's side, above): the arm
+    // straight to the copy's top, the thumb along the cover, the back of the hand on the top edge,
+    // the index and middle out of sight behind the copy (copyBox), the ring's and little's tips
+    // showing past the spine's edge behind it. No photograph of this grip was found; it is worked
+    // out from the grip's anatomy and the tier's measurements (the index knuckle 6 cm in from the
+    // spine, 3 cm over the top edge, 4 mm behind the cover; each finger's knuckle bent until its pad
+    // is just behind the copy, the thumb turned until its pad lies on the cover, no bone through the
+    // copy), and its look checked from the camera bone by bone. (It was a handshake grip on the
+    // spine edge before, then a pinch from above with the wrist bent 60°: from this camera, the
+    // back of a fist with the thumb hooked over, then a claw.) He lifts it so, by the top
+    // (takeGrip on the magazine's own cover, magFrame), and carries it so to his chest.
+    const TAKE = { index: [60, 24, 10, 12], middle: [64, 22, 10, 2], ring: [58, 24, 12, -10], little: [27, 44, 22, -18], thumb: { out: 16, down: 60, nail: [-0.95, 0, -0.3], bend: [4, 6] } };
+    const TAKE_AT = { al: 0, s: 0.06, h: 0.03, d: -0.004 };
     // F: the closed magazine's cover as a frame: o its lower corner at the spine, up, across (from the
     // spine to the fore-edge), n (out of the cover). The thumb comes out along across: up × n = across.
     function takeGrip(F) {
@@ -3091,11 +3203,18 @@ const RikuFig = (() => {
     const hangR = (sh, psi) => ({ wrist: add(sh, yawDir([0.035, -0.525, 0.035], psi)), u: yawDir([0.04, -1, 0.08], psi), w: yawDir([1, 0, -0.15], psi), side: 'right', pose: RELAX, swivel: yawDir([0.3, -1, -0.25], psi) });
     // the closed magazine upright before his chest, its cover to him, the spine on his right
     // (spreadAt with open 0: the halves both along N from the spine; psi = his heading + 90° turns the
-    // cover, half R's outside, to face him). Low (its top at 1.24 m, below his chin; his eye is at
-    // 1.50): he carries it by its top (THE TAKE) with his forearm level and looks down at the cover;
-    // it rises to his eyes as it opens. (At 1.3 his hand on the top was before his mouth and his
-    // arm went over his face.)
-    function chestPose(x, z, psi) { const f = yawDir([0.09, 0, 0.3], psi); return { C: [x + f[0], 1.1, z + f[2]], beta: Math.PI / 2, psi: psi + Math.PI / 2, open: 0, bow: 0 }; }
+    // cover, half R's outside, to face him), turned CARRY (−0.3 rad) about the spine, its fore-edge
+    // a little towards him: as he turns from the rack to the aisle the 'enter' camera sees first its
+    // front, then its back, and it is edge-on once on the way; square to him that fell on a drawing
+    // (the hand pinching a line), turned so it falls between two (each sees it 17° or more open). Low (its top at 1.24 m, below his chin; his eye is at 1.50): he carries
+    // it by its top (THE TAKE) with his forearm level and looks down at the cover; it rises to his
+    // eyes as it opens. (At 1.3 his hand on the top was before his mouth and his arm went over his
+    // face.)
+    const CARRY = -0.3;
+    // (open a hair, 0.003: shut flat its two halves are equally far from the camera and
+    // Konbini's paintSpread, painting the far half first, lays the pages of half R over the back
+    // cover when its back is to the camera; the hair puts the nearer half last, as it should be)
+    function chestPose(x, z, psi) { const f = yawDir([0.09, 0, 0.3], psi); return { C: [x + f[0], 1.1, z + f[2]], beta: Math.PI / 2, psi: psi + Math.PI / 2 + CARRY, open: 0.003, bow: 0 }; }
     function enterState(t, o) {
         const T0 = Song.B(57), take = o.take ?? Song.B(58, 2), bl = (Song.B(58) - Song.B(57)) / 4, tt = Song.twos(t, T0);
         const bb = (tt - T0) / bl, b = (tt - take) / bl;
@@ -3119,7 +3238,7 @@ const RikuFig = (() => {
         if (b > 0.01) {
             const R = rackCopy(), spine0 = add(add(R.o, mul(R.up, Konbini.MAG.h / 2)), mul(R.n, 0.03)), from = { ...chest, C: spine0 };
             pose = { ...chest, C: lerp3(from.C, chest.C, kLift) };
-            if (kOpen > 0) { const h0 = Konbini.held(0); pose = { C: lerp3(chest.C, h0.C, kOpen), beta: lerp(Math.PI / 2, h0.beta, kOpen), psi: s.psi + (1 - kOpen) * Math.PI / 2, open: h0.open * kOpen, bow: h0.bow * kOpen }; }
+            if (kOpen > 0) { const h0 = Konbini.held(0); pose = { C: lerp3(chest.C, h0.C, kOpen), beta: lerp(Math.PI / 2, h0.beta, kOpen), psi: s.psi + (1 - kOpen) * (Math.PI / 2 + CARRY), open: lerp(chest.open, h0.open, kOpen), bow: h0.bow * kOpen }; }
         }
         const geo = pose && Konbini.spreadAt(pose);
         // the right hand: hanging, reaching to the copy's top by the spine (from a beat before the
@@ -3133,9 +3252,9 @@ const RikuFig = (() => {
             const kL = smooth(0.55, 1.05, b), left = kL > 0 && geo ? mixGrip(gripOf(Bd.left) ?? holdHand(geo, 0), holdHand(geo, 0), kL) : null;
             return [left, right];
         };
-        const lean = 0.07 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.5, b)), stoop = 0.22 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.6, b));
+        const lean = 0.04 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.5, b)), stoop = 0.12 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.6, b));
         const boxes = geo ? magBoxes(geo, V) : [copyBox(R, V)];
-        const fig = { ...base, psi: s.psi, on: 0.6, turn: 0, lean, stoop, nod: 0.1 + 0.1 * kOpen, grip: (cw, Bd) => grips(Bd).map((h) => { const A = h && armTo(h, h.side === 'right' ? Bd.shoulder[1] : Bd.shoulder[0], s.psi, HOLD, boxes); if (A && h.side === 'right' && Math.abs(b) < 0.3) console.log('DBG', JSON.stringify({ b, sh: A.shoulder, el: A.elbow, wr: A.wrist, u: A.frame.u, w: A.frame.w })); return A; }) };
+        const fig = { ...base, psi: s.psi, on: 0.6, turn: 0, lean, stoop, nod: 0.1 + 0.1 * kOpen, grip: (cw, Bd) => grips(Bd).map((h) => h && armTo(h, h.side === 'right' ? Bd.shoulder[1] : Bd.shoulder[0], s.psi, HOLD, boxes)) };
         if (!geo) return draw(g, cam, s.x, s.z, Ls, fig);
         // the magazine before or behind him as it is nearer the camera than his chest or not, and the
         // hands drawn again over it where they are in front of it
@@ -3147,7 +3266,7 @@ const RikuFig = (() => {
         if (front) {
             Konbini.magazine(g, env, 'enter', { pose });
             const css = (col, k) => P.css(Ls(P.C(col), k));
-            for (const A of arms ?? []) if (A) Hand3.draw(g, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'eh' + A.side, light: V.dir(STORE.light), behind: boxes });
+            for (const A of arms ?? []) if (A) Hand3.draw(g, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: nailAt(V, A, css('#f9e7e2', 0.5)), seed: 'eh' + A.side, light: V.dir(STORE.light), behind: boxes });
         }
         return out;
     }
@@ -3198,7 +3317,7 @@ const RikuFig = (() => {
         if (front) {
             Konbini.magazine(g, env, view, { pose: mpose });
             const css = (col, kk) => P.css(Ls(P.C(col), kk)), boxes = magBoxes(mgeo, V);
-            for (const A of arms ?? []) if (A) Hand3.draw(g, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'dh' + A.side, light: V.dir(STORE.light), behind: fall < DROP_AT ? boxes : undefined });
+            for (const A of arms ?? []) if (A) Hand3.draw(g, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: nailAt(V, A, css('#f9e7e2', 0.5)), seed: 'dh' + A.side, light: V.dir(STORE.light), behind: fall < DROP_AT ? boxes : undefined });
         }
         if (!other) sweat(g, cam, b);
         return out;
@@ -3226,5 +3345,5 @@ const RikuFig = (() => {
         }
     }
 
-    return { draw, run, walk, face, CLOSE, store, eyes, overHands, slip, HOLD, READ, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
+    return { draw, run, sit, stand, pivot, walk, face, CLOSE, store, eyes, overHands, slip, HOLD, READ, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
 })();

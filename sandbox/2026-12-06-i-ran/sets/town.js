@@ -61,7 +61,7 @@ const Town = (() => {
         // bars 89–105: the ground
         ground: { eye: [-27.4, 9.3, -223], yaw: 38, f: 1000, cy: 430, night: true, marks: { akane: AKANE, riku: TOP } },
         ground2: { eye: [-3, 3.0, -208.5], yaw: 46, f: 1150, cy: 600, night: true, marks: { akane: AKANE, riku: TOP } },
-        slope: { eye: [-28.9, 8.0, -207.4], yaw: 62, f: 1100, cy: 560, night: true, marks: { akane: AKANE, riku: TOP } },
+        slope: { eye: [-28.9, 8.0, -207.4], yaw: 62, f: 1100, cy: 560, night: true, near: true, marks: { akane: AKANE, riku: TOP } },
         wide: { eye: [26, 32, -48], yaw: 196, f: 820, cy: 720, night: true, marks: { akane: AKANE, riku: TOP } },
         river: { eye: [-4.2, 2.6, -52], yaw: 60, f: 1100, cy: 160, night: true, marks: {} },
         viaduct: { eye: [-3, 2.8, 108], yaw: 6, f: 1000, cy: 640, night: true, train: true, marks: {} },
@@ -215,7 +215,10 @@ const Town = (() => {
     const OFF = (z) => 64 * smooth(-15, -125, z), PLAIN = 1.9;
     const xL = (z) => -RIVER + OFF(z), xR = (z) => RIVER + OFF(z);
     const onWater = (x, z) => (z < SHORE ? x > xL(z) && x < xR(z) : z < SHORE + 60 ? Math.abs(x) < RIVER : true);
-    const CLAMPS = [-238, -202, -166, -130, -94, -50, -14, 14, 50, 86, 118].map((z) => ({ x: -(CREST.x1 + 0.3), z }));
+    // (the crest lamps: on the left crest from far upstream to the viaduct, and upstream of the
+    // bend on the right's, their arms over the path towards the river)
+    const CLAMPS = [-598, -562, -526, -490, -454, -418, -382, -346, -310, -274, -238, -202, -166, -130, -94, -50, -14, 14, 50, 86, 118].map((z) => ({ x: -(CREST.x1 + 0.3), z, dir: 1 }))
+        .concat([-580, -544, -508, -472, -436, -400, -364, -328, -292, -256, -220, -184, -148].map((z) => ({ x: CREST.x1 + 0.3 + OFF(z), z, dir: -1 })));
     const MACH = { x0: -26.9, x1: -25.9, z: 147.0, d: 0.72, h: 1.83, y: CREST.y };
     const STAIR = { z: -201.4, w: 1.6, lamp: [-20.7, PLAIN, -200.2] };
     let NLS = null;
@@ -223,19 +226,20 @@ const Town = (() => {
     function nightLights() {
         if (NLS) return NLS;
         NLS = [];
-        for (const L of LINES) {
+        for (const L of LINES.concat(LINESN)) {
             if (!L.lamp) continue;
-            for (let z = L.z[0], i = 0; z <= L.z[1]; z += L.z[2], i++) if (i % L.lamp === 0) NLS.push([L.x + (L.x < 0 ? 1.3 : -1.3), GROUND + POLE - 4.3, z, 7, 0.9, LAMPC]);
+            for (let z = L.z[0], i = 0; z <= L.z[1] - (L.open ? 1 : 0); z += L.z[2], i++) if (i % L.lamp === 0) NLS.push([L.x + (L.x < 0 ? 1.3 : -1.3), GROUND + POLE - 4.3, z, 7, 0.9, LAMPC]);
         }
-        for (const l of CLAMPS) NLS.push([l.x + 1, CREST.y + 4.5, l.z, 6.5, 0.9, LAMPC]);
+        for (const l of CLAMPS) NLS.push([l.x + l.dir, CREST.y + 4.5, l.z, 6.5, 0.9, LAMPC]);
         NLS.push([STAIR.lamp[0] + 0.9, PLAIN + 4.3, STAIR.lamp[2], 7, 0.9, LAMPC]);
         NLS.push([(MACH.x0 + MACH.x1) / 2, MACH.y + 1.2, MACH.z - 0.35, 2.4, 2.2, VENDC]);
         for (let i = 0, n = Math.round((2 * RAIL.end) / RAIL.panel); i <= n; i += 2) NLS.push([-RAIL.end + i * RAIL.panel, RAIL.y + 1.2, RAIL.z - RAIL.half - 0.3, 2.2, 0.6, WINW]);
+        for (let x = RBR.x0 + 10; x < RBR.x1 - 5; x += 22) NLS.push([x, RBR.y + 6, RBR.z, 3, 0.6, LAMPC]);
         return NLS;
     }
     // what stands on the right bank upstream goes with the river at night
     let TOWNN = null;
-    const townOf = (c) => (c.night ? (TOWNN = TOWNN ?? TOWN.map((b) => (b.x > 0 && b.z < -15 ? { ...b, x: b.x + OFF(b.z) } : b))) : TOWN);
+    const townOf = (c) => (c.night ? (TOWNN = TOWNN ?? build(true).concat(TOWN).map((b) => (b.x > 0 && b.z < -15 ? { ...b, x: b.x + OFF(b.z) } : b))) : TOWN);
     // the frame the painting covers (the tilt's painting is taller than a frame)
     let FY0 = 0;
     // A polygon cut to the frame's neighbourhood: a corner behind the camera lands millions of
@@ -285,15 +289,16 @@ const Town = (() => {
     const inFrame = (c, p, m = 300) => { if (c.depth(p) < 6) return false; const q = c.pt(p); return q[0] > -m && q[0] < W + m && q[1] < H + m * 2; };
 
     // ------------------------------------------------------------------ the town's buildings
-    function build() {
-        const out = [], r = P.rng('town/plots');
+    // (up: the night's town upstream of the plan's, z −600 to −171, on its own seed)
+    function build(up = false) {
+        const out = [], r = P.rng(up ? 'town/plots-up' : 'town/plots'), zA = up ? -600 : -170, zB = up ? -171 : 276;
         for (const side of [-1, 1]) {
             for (let row = 0; row < 15; row++) {
                 const xc = 47 + row * 12.5 + (row > 2 ? 3 : 0) + (row > 6 ? 3 : 0);
-                for (let z = -170 + r() * 6; z < 276;) {
+                for (let z = zA + r() * 6; z < zB;) {
                     const d = 6.6 + r() * 3, zc = z + d / 2, roll = r(), w = 7.2 + r() * 3.4, fl = r(), ax = r(), wl = r(), rf = r(), dx = (r() - 0.5) * 1.6;
                     z += d + 1.3 + r() * 2.6;
-                    if (Math.abs(zc - RAIL.z) < 8.5 || zc + d / 2 > SHORE - 6) continue;
+                    if (Math.abs(zc - RAIL.z) < 8.5 || zc + d / 2 > SHORE - 6 || (up && zc + d / 2 > zB)) continue;
                     if (side < 0 && zc < 0 && xc < 70) continue;                       // the plots under the bank
                     if (side < 0 && Math.hypot(xc + CHIMNEY.x, zc - CHIMNEY.z) < 11) continue; // the bath house's yard
                     if (roll < 0.07) { out.push({ tree: true, x: side * (xc + dx), z: zc, h: 5 + fl * 4, seed: out.length }); continue; }
@@ -303,7 +308,8 @@ const Town = (() => {
             }
         }
         // the bath house under its chimney: a long low hall with a big roof
-        out.push({ x: CHIMNEY.x - 9, z: CHIMNEY.z, w: 12, d: 11, flat: false, floors: 2, hgt: 6.4, axis: 'x', wall: 4, roof: 3, seed: 9001 });
+        if (!up) out.push({ x: CHIMNEY.x - 9, z: CHIMNEY.z, w: 12, d: 11, flat: false, floors: 2, hgt: 6.4, axis: 'x', wall: 4, roof: 3, seed: 9001 });
+        else for (const b of out) b.seed += 20000;
         for (const b of out) if (!b.tree && !b.flat) b.rise = ((b.axis === 'z' ? b.w : b.d) / 2) * 0.46;
         return out;
     }
@@ -913,11 +919,13 @@ const Town = (() => {
     // What lies on the ground of one bank before anything stands on it: the lanes between the
     // rows, the paint on the foot road, and every shadow in one fill.
     function ground(g, c, side, far, z0, z1) {
+        // (at night the right bank's go with the river's bend, and the town goes on upstream)
+        const sx = c.night && side > 0 ? OFF : () => 0;
         const lane = (xc, hw, col) => {
-            for (let z = Math.max(z0, -170); z < Math.min(z1, 276); z += 24) {
-                const zb = Math.min(z + 24.2, z1), ctr = [side * xc, GROUND, (z + zb) / 2];
+            for (let z = Math.max(z0, c.night ? -600 : -170); z < Math.min(z1, 276); z += 24) {
+                const zb = Math.min(z + 24.2, z1), ctr = [side * xc + sx((z + zb) / 2), GROUND, (z + zb) / 2];
                 if (c.depth(ctr) < 8 || !inFrame(c, ctr, 600)) continue;
-                poly(g, c.poly([[side * (xc - hw), GROUND + 0.02, z], [side * (xc - hw), GROUND + 0.02, zb], [side * (xc + hw), GROUND + 0.02, zb], [side * (xc + hw), GROUND + 0.02, z]]), lit(c, col, [0, 1, 0], ctr));
+                poly(g, c.poly([[side * (xc - hw) + sx(z), GROUND + 0.02, z], [side * (xc - hw) + sx(zb), GROUND + 0.02, zb], [side * (xc + hw) + sx(zb), GROUND + 0.02, zb], [side * (xc + hw) + sx(z), GROUND + 0.02, z]]), lit(c, col, [0, 1, 0], ctr));
             }
         };
         lane(42.3, 1.3, mix(T.concrete, T.road, 0.35));                                   // the pavement under the house fronts
@@ -953,7 +961,7 @@ const Town = (() => {
         }
     }
     function tree(g, c, b) {
-        const p = [b.x, GROUND, b.z];
+        const p = [b.x, b.y0 ?? GROUND, b.z];
         if (!inFrame(c, p)) return;
         const s = c.scaleAt(p), a = c.pt(p), R = b.h * 0.42 * s, cy = a[1] - b.h * 0.62 * s, r = P.rng('tree' + b.seed);
         const dk = airy(c, mix(T.leafDark, T.violet, 0.3), p), md = airy(c, T.leaf, p), lt = airy(c, T.leafLit, p);
@@ -975,6 +983,11 @@ const Town = (() => {
         { x: -40.2, z: [8, 146, 27], lamp: 1 }, { x: 40.2, z: [8, 146, 27], lamp: 1 }, { x: -40.2, z: [160, 280, 27] }, { x: 40.2, z: [160, 280, 27] },
         { x: -66, z: [-176, 4, 26], lamp: 2 }, { x: -78.5, z: [14, 140, 29] }, { x: -107, z: [-150, 130, 31] },
     ];
+    // (at night the town upstream has its lines too: along the left bank's road, and the right
+    // bank's road where the bend has taken it)
+    // (open: its last pole is the next line's first, so only its wires run there)
+    const LINESN = [{ x: -66, z: [-592, -176, 26], lamp: 2, open: true }, { x: 104.2, z: [-588, -135, 27], lamp: 1 }];
+    const linesOf = (c) => (c.night ? LINES.concat(LINESN) : LINES);
     const POLE = 11.6;
     // is something far off on the horizon, at X on screen, hidden by a bank we look along from the river?
     function overBank(c, X) {
@@ -1228,8 +1241,10 @@ const Town = (() => {
             const v = c.view, zs = [-2500, -700, -400, -260, -200, -160, -135, -115, -95, -75, -55, -40, -28, -15, SHORE];
             const pts = c.poly([...zs.map((z) => [side < 0 ? xL(z) : xR(z), 0.2, z]), [side * 7000, 0.2, SHORE], [side * 7000, 0.2, -2500]]);
             if (pts.length < 3) return;
-            const base = litN(c, T.road, [0, 1, 0], [c.eye[0], 0, c.eye[2]], 1), hz = mix(NIGHT_HAZE, Sky.nightAt(v.yaw + side * 20, 1), 0.35);
-            grade(g, pts, [0, v.cy], [0, Math.min(H, v.cy + 620)], [mix(base, hz, 0.85), mix(base, hz, 0.62), mix(base, hz, 0.38), mix(base, hz, 0.15), base], { seed: 'land' + side + v.name, wob: 0, dir: 0, streak: 0.6 });
+            // (the land far off is dark, under a thin haze, and its town's lights: landLights)
+            const base = litN(c, T.road, [0, 1, 0], [c.eye[0], 0, c.eye[2]], 1), hz = mix(NIGHT_HAZE, Sky.nightAt(v.yaw + side * 20, 2), 0.22);
+            grade(g, pts, [0, v.cy], [0, Math.min(H, v.cy + 620)], [mix(base, hz, 0.62), mix(base, hz, 0.4), mix(base, hz, 0.24), mix(base, hz, 0.1), base], { seed: 'land' + side + v.name, wob: 0, dir: 0, streak: 0.6 });
+            landLights(g, c, side);
             return;
         }
         const v = c.view, pts = c.poly([[side * RIVER, 0.2, -2500], [side * RIVER, 0.2, SHORE], [side * 7000, 0.2, SHORE], [side * 7000, 0.2, -2500]]);
@@ -1237,10 +1252,44 @@ const Town = (() => {
         const hz = Sky.at(v.yaw + side * 20, 0.6);
         grade(g, pts, [0, v.cy], [0, Math.min(H, v.cy + 620)], [mix(T.road, hz, 0.78), mix(T.road, hz, 0.55), mix(T.road, hz, 0.3), mix(T.road, T.violet, 0.2), T.road], { seed: 'land' + side + v.name, wob: 0, dir: 0, streak: 0.6 });
     }
+    // The town beyond the plan's, at night: no houses, only its lights on the dark land — street
+    // lamps in rows along its streets, windows in clusters between them — fewer and closer
+    // together the farther off, and a glow over the nearest
+    function landLights(g, c, side) {
+        const v = c.view, E = c.eye;
+        if (E[1] < 2) return;
+        const inTown = (x, z) => z > -600 && z < SHORE && Math.abs(x - (z < -15 ? OFF(z) : 0)) < 248;
+        const put = (x, z, col, k, sd) => {
+            if (z > SHORE - 4 || side * (x - (z < -15 ? OFF(z) : 0)) < 52 || inTown(x, z)) return;
+            const p = [x, GROUND + 3, z], d = c.depth(p);
+            if (d < 30 || h01(sd + 77) < 0.8 * smooth(500, 2400, d)) return;   // (farther, fewer: the horizon not a solid band)
+            const q = c.pt(p);
+            if (q[0] < -10 || q[0] > W + 10 || q[1] < v.cy - 2 || q[1] > H + 10) return;
+            const s = c.scaleAt(p), r = Math.max(0.65, s * 0.3 * k), a = (0.5 + 0.4 * h01(sd)) * (1 - 0.6 * smooth(700, 2600, d));
+            g.globalAlpha = a;
+            g.fillStyle = css(col);
+            g.fillRect(q[0] - r, q[1] - r * 0.7, r * 2, r * 1.4);
+            if (LIGHTS && k > 0.9 && s > 0.9) { g.globalAlpha = 1; P.glow(g, q[0], q[1], r * 7, r * 5, col, 0.22 * a, 'screen'); }
+        };
+        g.save();
+        for (let z = -2500; z < SHORE; z += 38) {         // the streets across, their lamps
+            for (let x = 40; x < 2600; x += 26) { const sd = Math.round(z * 31 + x * 7 + side * 5); if (h01(sd) < 0.18) continue; put(side * x + (h01(sd + 1) - 0.5) * 6, z + (h01(sd + 2) - 0.5) * 3, h01(sd + 3) < 0.7 ? LAMPC : WINW, 1, sd); }
+        }
+        for (let x = 60; x < 2600; x += 54) {             // and along
+            for (let z = -2500; z < SHORE; z += 24) { const sd = Math.round(z * 13 + x * 17 + side * 3); if (h01(sd) < 0.3) continue; put(side * x + (h01(sd + 1) - 0.5) * 3, z + (h01(sd + 2) - 0.5) * 6, LAMPC, 0.9, sd); }
+        }
+        for (let i = 0; i < 3600; i++) {                  // windows, in clusters
+            const sd = i * 977 + side * 13, cx = 60 + h01(sd) * 2500, cz = -2500 + h01(sd + 1) * (SHORE + 2500), n = 2 + Math.floor(h01(sd + 2) * 5);
+            for (let k = 0; k < n; k++) put(side * (cx + (h01(sd + 10 + k) - 0.5) * 14), cz + (h01(sd + 20 + k) - 0.5) * 10, h01(sd + 30 + k) < 0.35 ? WINC : WINW, 0.55, sd + k);
+        }
+        g.restore();
+    }
     const BOATS = [[84, -1, 0], [91.5, -1, 1], [99, -1, 2], [66, 1, 2], [112, 1, 0], [119.5, 1, 1]];   // moored under the banks: [z, side, hue]
     // The bank on one side between z0 and z1: revetment, grass, the path on the crest, the slope
     // down to the road. Painted in lengths, each its own patch of paint.
-    function levee(g, c, side, z0, z1, riverOnly = false) {
+    // (part: 'all', or at night on the left bank 'plain' for the low ground's strips alone and
+    // 'bank' for the rest, so that what stands on the low ground can go between them)
+    function levee(g, c, side, z0, z1, riverOnly = false, part = 'all') {
         const strips = [
             { a: [RIVER, 0], b: [REV.x, REV.y], col: T.concrete, n: [-0.78, 0.62], kind: 'rev' },
             { a: [REV.x, REV.y], b: [CREST.x0, CREST.y], col: T.grass, n: [-0.78, 0.62], kind: 'grass' },
@@ -1265,6 +1314,7 @@ const Town = (() => {
             const head = z === zh;
             const za = z, zb = Math.min(z1, z + step) + 0.15, zm = (za + zb) / 2, onPlain = plain && zm < -15;
             for (const st of onPlain ? plain : strips) {
+                if (part !== 'all' && (part === 'plain') !== (onPlain && !!(st.low || st.flat))) continue;
                 const ax = ux(st.a[0], zm), bx = ux(st.b[0], zm), n = [side * st.n[0], st.n[1], 0], ctr = [X((ax + bx) / 2, zm), (st.a[1] + st.b[1]) / 2, (za + zb) / 2];
                 if ((riverOnly && st.land) || !sees(c, ctr, n)) continue;
                 if (st.flat && ax >= bx) continue;
@@ -1322,9 +1372,11 @@ const Town = (() => {
                     }
                 } else if (st.kind === 'grass') {   // patches of longer and shorter grass, blades where we stand near, a few flowers
                     const A = bb.w * bb.h, dk = airy(c, T.grassDark, ctr), lt2 = airy(c, T.grassLit, ctr);
-                    for (let k = 0, n2 = Math.round(clamp(A / 2600, 4, 40)); k < n2; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * (1.3 + r() * 2.2), s * (0.07 + r() * 0.1), -0.08 + r() * 0.1, r() < 0.5 ? dk : tone(col, 0.05), { alpha: 0.24, seed: k + z }); }
+                    if (c.night && st.flat) {   // (the low ground at night: the night's grade triples a small difference, so its patches are soft and near its own value)
+                        for (let k = 0, n2 = Math.round(clamp(A / 1400, 6, 90)); k < n2; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * (0.8 + r() * 1.6), s * (0.05 + r() * 0.06), -0.05 + r() * 0.1, r() < 0.5 ? tone(col, -0.025, 0.02) : tone(col, 0.025), { alpha: 0.3, seed: k + z }); }
+                    } else for (let k = 0, n2 = Math.round(clamp(A / 2600, 4, 40)); k < n2; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * (1.3 + r() * 2.2), s * (0.07 + r() * 0.1), -0.08 + r() * 0.1, r() < 0.5 ? dk : tone(col, 0.05), { alpha: 0.24, seed: k + z }); }
                     if (s > 9) for (let k = 0, n2 = Math.round(clamp(A / 420, 10, 300)); k < n2; k++) { const p = q(r(), r()), l = Math.min(13, s * (0.1 + r() * 0.2)), k2 = r(); P.stroke(g, [[p[0], p[1]], [p[0] + (r() - 0.5) * l * 1.3, p[1] - l]], clamp(s * 0.05, 1, 2.2), k2 < 0.4 ? dk : k2 < 0.8 ? tone(col, 0.06) : lt2, { t0: 0.9, t1: 0.1, alpha: 0.7, seed: k }); }
-                    if (s > 14) for (let k = 0; k < 12; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * 0.13, s * 0.11, 0, nn(c, T.cloth[k % 4], ctr), { seed: k }); }
+                    if (s > 14 && !(c.night && st.flat)) for (let k = 0; k < 12; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * 0.13, s * 0.11, 0, nn(c, T.cloth[k % 4], ctr), { seed: k }); }
                     if (s > 6) {
                         const zi = Math.round(zh / 12);
                         if (head && ((zi % 5) + 5) % 5 === (st.land ? 1 : 3)) {   // where people cut down the bank the grass is worn to the earth
@@ -1360,7 +1412,7 @@ const Town = (() => {
             }
             // the rail along the crest on the river's side, and a flight of steps every so often
             const pr = [X(CREST.x0 + 0.25, z + step / 2), CREST.y, z + step / 2];
-            if (c.depth(pr) > 4 && inFrame(c, pr, 100)) {
+            if (part !== 'plain' && c.depth(pr) > 4 && inFrame(c, pr, 100)) {
                 const s = c.scaleAt(pr), col = airy(c, mix(T.frame, T.violet, 0.3), pr);
                 if (s > 3.5 && c.night) {   // (at night: the rail follows the bend, and stops short of the drinks machine under the viaduct)
                     const xr = (zz) => X(CREST.x0 + 0.25, zz), gap = side < 0 ? [144.2, 153.4] : [1e9, 1e9], spans = [[z, Math.min(z + step, gap[0])], [Math.max(z, gap[1]), z + step]].filter(([a, b]) => b > a + 0.01);
@@ -1395,7 +1447,7 @@ const Town = (() => {
     const steel = (c, p, k = 1) => airy(c, mix(T.steelDark, T.steel, k), p);
     // one side of the truss (zp: its plane): chords, posts, diagonals, gussets
     function truss(g, c, zp, k) {
-        const R = RAIL, s = c.scaleAt([0, R.y, zp]), w = (m) => Math.max(1.1, s * m), n = Math.round((2 * R.end) / R.panel), col = steel(c, [0, R.y, zp], k), lt = c.night ? tone(col, 0.07, -0.04) : mix(col, T.warm, 0.35);
+        const R = RAIL, s = c.depth([0, R.y, zp]) > 1 ? c.scaleAt([0, R.y, zp]) : 1, w = (m) => Math.max(1.1, s * m), n = Math.round((2 * R.end) / R.panel), col = steel(c, [0, R.y, zp], k), lt = c.night ? tone(col, 0.07, -0.04) : mix(col, T.warm, 0.35);
         for (let i = 0; i <= n; i++) {
             const x = -R.end + i * R.panel, pier = i === 0 || i === n || i === n / 2;
             line(g, c, [x, R.y - 0.6, zp], [x, R.top, zp], col, w(pier ? 0.46 : 0.3), { taper: false });
@@ -1416,7 +1468,9 @@ const Town = (() => {
     }
     // What of the railway lies behind the train (part 'back') and in front of it ('fore').
     function railway(g, c, part) {
-        const R = RAIL, far = R.z + R.half, near = R.z - R.half, s = c.scaleAt([0, R.y, R.z]);
+        // (s: the bridge's scale; a view that has the bridge behind it gets none of its fine
+        // work, and no stroke as wide as a scale taken behind the camera)
+        const R = RAIL, far = R.z + R.half, near = R.z - R.half, s = c.depth([0, R.y, R.z]) > 1 ? c.scaleAt([0, R.y, R.z]) : 1;
         const conc = (p, n) => lit(c, T.concrete, n, p);
         if (part === 'back') {
             // the viaduct's columns and the masts of the overhead line, far side
@@ -1527,7 +1581,7 @@ const Town = (() => {
             P.dab(g, q[0] + rr * 0.12, q[1] + rr * 0.2, rr * 1.6, rr * 0.8, 0, tone(col, -0.13, 0.1), { alpha: 0.85, seed: k + 15 });
             P.dab(g, q[0] - rr * 0.25, q[1] - rr * 0.55, rr * 0.7, rr * 0.45, -0.5, c.night ? tone(col, 0.08) : mix(col, T.glint, 0.6), { seed: k + 20 });
         }
-        if (a[1] > H) return;
+        if (a[1] > H || c.depth([0, 0, R.z]) < 1) return;
         const col = tone(waterAt(c, a[0], a[1] + 30), -0.13, 0.12), len = s * (R.deck + 2);
         P.stroke(g, [[a[0], a[1]], [a[0] + 2, a[1] + len * 0.5], [a[0] - 3, a[1] + len]], s * 2.5, col, { t0: 1, t1: 0.2, alpha: 0.6 });
         const r = P.rng('refl' + c.view.name), zp = R.z - R.half, red = mix(steel(c, [0, R.y, R.z], 0.7), waterAt(c, a[0], a[1] + s * 15), 0.4);
@@ -1640,19 +1694,25 @@ const Town = (() => {
     }
     // a lamp on the crest: a steel post at its landward edge, an arm over the path
     function crestLamp(g, c, l) {
-        const p = [l.x, CREST.y, l.z], top = [l.x, CREST.y + 5.6, l.z], h = [l.x + 1.1, CREST.y + 5.35, l.z];
+        const d = l.dir, p = [l.x, CREST.y, l.z], top = [l.x, CREST.y + 5.6, l.z], h = [l.x + 1.1 * d, CREST.y + 5.35, l.z];
         if (!inFrame(c, top, 200) || c.depth(p) < 0.6) return;
         const s = c.scaleAt(p), col = airy(c, mix(T.pole, T.frame, 0.15), top), w = clamp(s * 0.12, 1, 24);
         line(g, c, p, top, col, w, { taper: false, wob: 0.1 });
-        if (s > 8) line(g, c, [l.x + 0.04, CREST.y, l.z], [l.x + 0.04, CREST.y + 5.6, l.z], tone(col, 0.07), w * 0.3, { taper: false });
+        if (s > 8) line(g, c, [l.x + 0.04 * d, CREST.y, l.z], [l.x + 0.04 * d, CREST.y + 5.6, l.z], tone(col, 0.07), w * 0.3, { taper: false });
         line(g, c, [l.x, CREST.y + 5.5, l.z], h, col, w * 0.6, { taper: false });
-        line(g, c, [l.x, CREST.y + 4.9, l.z], [l.x + 0.55, CREST.y + 5.45, l.z], col, w * 0.4, { taper: false });
+        line(g, c, [l.x, CREST.y + 4.9, l.z], [l.x + 0.55 * d, CREST.y + 5.45, l.z], col, w * 0.4, { taper: false });
         if (s > 10) { const b = c.pt([l.x, CREST.y + 0.35, l.z]); P.dab(g, b[0], b[1], w * 1.8, w * 0.6, 0, tone(col, -0.05)); }   // its base plate
         if (s > 14) { const m = map(c, [l.x - 0.09, CREST.y + 1.6, l.z - 0.12], [0, 0, 0.24], [0, 0.34, 0]); poly(g, rect(m, 0, 1, 0, 1), airy(c, T.frame, p)); rule(g, m(0.15, 0.7), m(0.85, 0.7), airy(c, T.ink, p), 1, { alpha: 0.6 }); }   // the number plate
-        lampHead(g, c, h, 1, CREST.y);
+        lampHead(g, c, h, d, CREST.y);
         const q = c.pt(h);
         if (c.depth(h) > 1) c.lamps.push({ x: q[0], y: q[1] + s * 0.08, s: c.scaleAt(h), i: l.z });
     }
+    // is p, on the low ground upstream, hidden from the eye by the left bank's crest and slope?
+    const underCrest = (c, p) => {
+        const E = c.eye, yL = (x) => (x < -CREST.x1 || x > -21.5 ? -1e9 : x < -CREST.x0 ? CREST.y : PLAIN + ((CREST.y - PLAIN) * (-21.5 - x)) / (CREST.x0 - 21.5));
+        for (let i = 1; i < 40; i++) { const t = i / 40, x = E[0] + (p[0] - E[0]) * t, y = E[1] + (p[1] - E[1]) * t; if (y < yL(x) - 0.03) return true; }
+        return false;
+    };
     // the steps down the levee's river slope to the low ground, and the lamp at their foot
     function stair(g, c) {
         const z = STAIR.z, w = STAIR.w, top = [-CREST.x0, CREST.y, z], foot = [-21.5, PLAIN, z], ctr = [-23.8, 4.7, z];
@@ -1668,7 +1728,7 @@ const Town = (() => {
         line(g, c, L, ph, pc2, clamp(ls * 0.12, 1, 20), { taper: false });
         line(g, c, [L[0], L[1] + 4.35, L[2]], hh, pc2, clamp(ls * 0.07, 1, 12), { taper: false });
         lampHead(g, c, hh, 1, PLAIN);
-        if (c.depth(hh) > 1) { const qq = c.pt(hh); c.lamps.push({ x: qq[0], y: qq[1] + ls * 0.08, s: c.scaleAt(hh), i: 999 }); }
+        if (c.depth(hh) > 1 && !underCrest(c, hh)) { const qq = c.pt(hh); c.lamps.push({ x: qq[0], y: qq[1] + ls * 0.08, s: c.scaleAt(hh), i: 999 }); }
     }
 
     // ------------------------------------------------------------------ the baseball ground
@@ -1681,11 +1741,141 @@ const Town = (() => {
     const fld = (d, a) => { const v = dirOf(a); return [HOME[0] + v[0] * d, HOME[1] + v[1] * d]; };
     const BASES = { home: HOME, first: fld(BASE, DIA + 45), second: fld(BASE * Math.SQRT2, DIA), third: fld(BASE, DIA - 45), mound: fld(18.44, DIA) };
     const FY = PLAIN + 0.02;
+    // The rest of the low ground, upstream and down of the ball ground: a footpath along the
+    // levee's foot, reeds in clumps along the water's edge, a few trees, and a football pitch
+    // further up with its two goals and its worn lines. (Things standing up, the farthest first.)
+    const PTREES = [[-15, -118, 6.5], [-17.5, -82, 5.5], [-14, -286, 7], [-16.5, -332, 6], [-9, -418, 7.5], [-17, -505, 6.5], [-12.5, -566, 7]];
+    const PITCH = { x: 8, z0: -392, z1: -302, w: 46 };
+    function plainN(g, c) {
+        const up = [0, 1, 0], r = P.rng('plainN'), y = PLAIN + 0.02, items = [];
+        const edge = (z) => OFF(z) - 21.6;   // where the grass meets the low revetment's top
+        // the footpath: a pale band of trodden earth, its edges broken by the grass
+        for (let z = -600; z < -24; z += 10) {
+            const zb = Math.min(z + 10.2, -24), ctr = [-20.4, y, (z + zb) / 2];
+            if (c.depth(ctr) < 3 || !inFrame(c, ctr, 300)) continue;
+            const s = c.scaleAt(ctr), col = lit(c, mix(T.earth, T.grass, 0.25), up, ctr);
+            area(g, c.poly([[-21.15, y, z], [-21.15, y, zb], [-19.65, y, zb], [-19.65, y, z]]), col, { seed: 'fp' + z, wob: s > 8 ? 0.6 : 0.2, flat: s < 4 });
+            if (s > 7) for (let k = 0; k < 10; k++) { const e = c.pt([r() < 0.5 ? -21.15 : -19.65, y, lerp(z, zb, r())]); P.dab(g, e[0], e[1], s * (0.2 + r() * 0.4), s * 0.06, 0, lit(c, T.grass, up, ctr), { alpha: 0.7, seed: k + z }); }
+        }
+        // the football pitch: its lines worn to a ghost, the goalmouths worn to the earth
+        { const P2 = PITCH, ctr = [P2.x, y, (P2.z0 + P2.z1) / 2];
+            if (c.depth(ctr) > 3 && inFrame(c, ctr, 800)) {
+                const s = c.scaleAt(ctr), chalk = mix(lit(c, pc('#f4f0ea'), up, ctr), lit(c, T.grass, up, ctr), 0.55), w = clamp(s * 0.1, 0.6, 3);
+                for (const zz of [P2.z0, P2.z1]) area(g, c.poly([[P2.x - 5, y, zz], [P2.x + 5, y, zz], [P2.x + 4, y, zz + (zz < -350 ? 7 : -7)], [P2.x - 4, y, zz + (zz < -350 ? 7 : -7)]]), lit(c, mix(T.earth, T.grass, 0.4), up, ctr), { seed: 'gm' + zz, wob: 0.6 });
+                const X0 = P2.x - P2.w / 2, X1 = P2.x + P2.w / 2, zm = (P2.z0 + P2.z1) / 2;
+                for (const [a, b] of [[[X0, P2.z0], [X1, P2.z0]], [[X1, P2.z0], [X1, P2.z1]], [[X1, P2.z1], [X0, P2.z1]], [[X0, P2.z1], [X0, P2.z0]], [[X0, zm], [X1, zm]]]) line(g, c, [a[0], y, a[1]], [b[0], y, b[1]], chalk, w, { taper: false, alpha: 0.55, dry: 0.6 });
+                const ring = Array.from({ length: 24 }, (_, i) => [P2.x + Math.cos((i / 24) * 6.283) * 9, y, zm + Math.sin((i / 24) * 6.283) * 9]);
+                for (let i = 0; i < 24; i++) line(g, c, ring[i], ring[(i + 1) % 24], chalk, w, { taper: false, alpha: 0.5, dry: 0.6 });
+                for (const zz of [P2.z0, P2.z1]) items.push({ p: [P2.x, y, zz], draw: () => goal(g, c, P2.x, zz, zz < zm ? 1 : -1) });
+            }
+        }
+        // reeds along the water, in clumps; none along the ball ground's outfield
+        for (let z = -598; z < -30; z += 7) {
+            const sd = Math.round(z * 7), k = h01(sd + 5);
+            if (k < 0.3 || (z > -262 && z < -140)) continue;
+            const x1 = edge(z), x0 = x1 - (1.5 + 3 * h01(sd + 6)), zl = 4 + 3 * h01(sd + 7);
+            items.push({ p: [(x0 + x1) / 2, y, z + zl / 2], draw: () => reeds(g, c, x0, x1, z, z + zl, sd) });
+        }
+        for (const [x, z, h] of PTREES) items.push({ p: [x, y, z], draw: () => tree(g, c, { x, z, h, y0: PLAIN, seed: 7000 + Math.round(-z) }) });
+        items.sort((a, b) => c.dist(b.p) - c.dist(a.p));
+        for (const it of items) if (c.depth(it.p) > 1.5 && inFrame(c, it.p, 200)) it.draw();
+    }
+    // a clump of reeds on the low ground: its dark mass, and the stems and plumes along its top
+    function reeds(g, c, x0, x1, z0, z1, sd) {
+        const ctr = [(x0 + x1) / 2, PLAIN, (z0 + z1) / 2], s = c.scaleAt(ctr), hgt = 1.6 + 0.8 * h01(sd + 8), r = P.rng('reeds' + sd);
+        const dk = lit(c, mix(T.grassDark, T.leafDark, 0.5), [0, 0.6, 0.4], ctr), md = lit(c, mix(T.grass, T.wood[0], 0.35), [0, 0.8, 0.2], ctr), lt = lit(c, mix(T.grassLit, T.wood[0], 0.4), [0, 1, 0], ctr);
+        const n = 14, base = [], top = [];
+        for (let i = 0; i <= n; i++) { const u = i / n, z = lerp(z0, z1, u), xm = lerp(x0, x1, 0.5), e = Math.sin(u * 3.1416) ** 0.6; base.push(c.pt([xm, PLAIN, z])); top.push(c.pt([xm + (h01(sd + 40 + i) - 0.5) * (x1 - x0) * 0.6, PLAIN + hgt * e * (i % 2 ? 0.55 + 0.3 * h01(sd + 20 + i) : 0.85 + 0.25 * h01(sd + 20 + i)), z])); }
+        const mass = [...top, ...base.slice().reverse()];
+        if (P.bbox(mass).w < 1) return;
+        area(g, mass, mix(dk, md, 0.3), { seed: 'rd' + sd, wob: s > 6 ? 0.9 : 0.4 });
+        const ns = Math.round(clamp(s * 1.2, 4, 46));
+        for (let k = 0; k < ns; k++) {
+            const u = r(), i = Math.min(n - 1, Math.floor(u * n)), f = u * n - i, b = mid(base[i], base[i + 1], f), t2 = mid(top[i], top[i + 1], f), h = (b[1] - t2[1]) * (0.8 + 0.45 * r()), ln = (r() - 0.5) * h * 0.35;
+            P.stroke(g, [[b[0], b[1]], [b[0] + ln * 0.4, b[1] - h * 0.6], [b[0] + ln, b[1] - h]], clamp(s * 0.03, 0.6, 2), r() < 0.5 ? md : dk, { t0: 1, t1: 0.15, alpha: 0.85, seed: k });
+            if (r() < 0.35) P.dab(g, b[0] + ln, b[1] - h, Math.max(1, s * 0.05), Math.max(1.6, s * 0.16), ln / Math.max(1, h), lt, { alpha: 0.8, seed: k + 100 });   // a plume
+        }
+    }
+    // a football goal: posts and bar in white pipe, the net's frame running back to the ground
+    function goal(g, c, x, z, dir) {
+        const ctr = [x, PLAIN + 1.2, z], s = c.scaleAt(ctr), col = lit(c, pc('#eae6e2'), [0, 0.3, -dir], ctr), sh = tone(col, -0.12, 0.08), w = clamp(s * 0.12, 0.8, 4), hw = 3.66, y0 = PLAIN, y1 = PLAIN + 2.44, b = z - dir * 1.8;
+        for (const xx of [x - hw, x + hw]) { line(g, c, [xx, y1, z], [xx, y1 - 0.4, b], sh, w * 0.6, { taper: false }); line(g, c, [xx, y1 - 0.4, b], [xx, y0, b], sh, w * 0.6, { taper: false }); }
+        line(g, c, [x - hw, y1 - 0.4, b], [x + hw, y1 - 0.4, b], sh, w * 0.6, { taper: false });
+        for (let k = 1; k < 8; k++) line(g, c, [x - hw + (2 * hw * k) / 8, y1, z], [x - hw + (2 * hw * k) / 8, y1 - 0.4, b], sh, w * 0.25, { taper: false, alpha: 0.5 });
+        for (const xx of [x - hw, x + hw]) line(g, c, [xx, y0, z], [xx, y1, z], col, w, { taper: false });
+        line(g, c, [x - hw - 0.06, y1, z], [x + hw + 0.06, y1, z], col, w, { taper: false });
+    }
+    // A high-tension line crossing the valley upstream (night only): lattice towers on either
+    // bank and out over the land, their cables sagging across the river, a red light on each top.
+    // And beyond it a road bridge over the river, its lamps in a row and in the water.
+    const PYLONS = [[-266, 0], [-56, -160], [154, -320], [364, -480]];
+    // (a silhouette against the night sky: darker than the sky behind it, a little of the haze far off)
+    const silN = (c, p) => mix(tgt('#26263f'), NIGHT_HAZE, 0.4 * (1 - Math.exp(-c.dist(p) / 700)));
+    const PYH = 58, PYARMS = [[0.66, 0.3], [0.78, 0.34], [0.9, 0.26]];   // (arms: height and half-span, of the tower's height)
+    const pyAt = (i, side, a) => { const [x, z] = PYLONS[i], ang = Math.atan2(PYLONS[Math.min(3, i + 1)][1] - PYLONS[Math.max(0, i - 1)][1], PYLONS[Math.min(3, i + 1)][0] - PYLONS[Math.max(0, i - 1)][0]), nx = -Math.sin(ang), nz = Math.cos(ang); return [x + nx * side * a[1] * PYH, GROUND + a[0] * PYH, z + nz * side * a[1] * PYH]; };
+    function pylon(g, c, i) {
+        const [x, z] = PYLONS[i], foot = [x, GROUND, z], top = [x, GROUND + PYH, z];
+        if (c.depth(foot) < 20 || !inFrame(c, top, 300)) return;
+        const s = c.scaleAt(foot), col = silN(c, top), w = clamp(s * 0.25, 0.7, 3);
+        const leg = (k, h) => { const b = 0.11 * PYH * (1 - h) ** 1.6 + 0.9; return [x + (k & 1 ? b : -b), GROUND + h * PYH, z + (k & 2 ? b : -b)]; };
+        for (let k = 0; k < 4; k++) line(g, c, leg(k, 0), leg(k, 0.97), col, w, { taper: false });
+        for (let j = 0; j < 9; j++) {   // the lattice: a cross on each face between two girths
+            const h0 = j / 9 * 0.97, h1 = (j + 1) / 9 * 0.97;
+            for (const [a, b] of [[0, 1], [1, 3], [3, 2], [2, 0]]) { line(g, c, leg(a, h0), leg(b, h1), col, w * 0.5, { taper: false }); line(g, c, leg(b, h0), leg(a, h1), col, w * 0.5, { taper: false }); line(g, c, leg(a, h1), leg(b, h1), col, w * 0.6, { taper: false }); }
+        }
+        for (const a of PYARMS) for (const sd of [-1, 1]) {   // the arms, with their strings of insulators
+            const e = pyAt(i, sd, a), r0 = [x, e[1], z];
+            line(g, c, r0, e, col, w * 0.9, { taper: false });
+            line(g, c, [x, e[1] + PYH * 0.05, z], e, col, w * 0.5, { taper: false });
+            line(g, c, e, [e[0], e[1] - 2.2, e[2]], col, w * 0.7, { taper: false });
+        }
+        line(g, c, [x, GROUND + PYH * 0.97, z], top, col, w * 0.8, { taper: false });
+        const q = c.pt(top);
+        P.dab(g, q[0], q[1], Math.max(1.6, s * 0.5), Math.max(1.6, s * 0.5), 0, T.red);
+        if (LIGHTS) P.glow(g, q[0], q[1], Math.max(8, s * 4), Math.max(8, s * 4), T.red, 0.45, 'screen');
+    }
+    function cables(g, c, i) {
+        const col = silN(c, [(PYLONS[i][0] + PYLONS[i + 1][0]) / 2, PYH, (PYLONS[i][1] + PYLONS[i + 1][1]) / 2]);
+        g.save();
+        g.strokeStyle = css(col, 0.9);
+        g.lineCap = 'round';
+        for (const a of PYARMS) for (const sd of [-1, 1]) {
+            const A = pyAt(i, sd, a), B = pyAt(i + 1, sd, a);
+            A[1] -= 2.2; B[1] -= 2.2;
+            const pts = [];
+            for (let k = 0; k <= 24; k++) { const u = k / 24, p = [lerp(A[0], B[0], u), lerp(A[1], B[1], u) - 4 * 11 * u * (1 - u), lerp(A[2], B[2], u)]; if (c.depth(p) > 2) pts.push(c.pt(p)); }
+            if (pts.length < 2) continue;
+            g.lineWidth = clamp(c.scaleAt([(A[0] + B[0]) / 2, A[1], (A[2] + B[2]) / 2]) * 0.05, 0.8, 1.8);
+            g.beginPath();
+            pts.forEach((q, k) => (k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+            g.stroke();
+        }
+        g.restore();
+    }
+    const RBR = { z: -712, x0: -40, x1: 160, y: 10.5 };
+    function roadBridge(g, c) {
+        const { z, x0, x1, y } = RBR, m = [(x0 + x1) / 2, y, z];
+        if (c.depth(m) < 30 || !inFrame(c, m, 900)) return;
+        const s = c.scaleAt(m), deck = lit(c, T.concrete, [0, 0, 1], m), dk = tone(deck, -0.1, 0.08);
+        const yf = (x) => y - 8 * (smooth(x0 + 40, x0, x) + smooth(x1 - 40, x1, x));   // (its ramps down to the roads)
+        for (const xp of [24, 64, 104]) { const q = map(c, [OFF(z) + xp - 44 - 1.2, 0, z - 0.6], [2.4, 0, 0], [0, y - 1.2, 0]); poly(g, rect(q, 0, 1, 0, 1), dk); }   // piers (in the river and on the low ground)
+        const pts = [], pb = [];
+        for (let k = 0; k <= 40; k++) { const x = lerp(x0, x1, k / 40); pts.push(c.pt([x, yf(x) + 1.1, z])); pb.push(c.pt([x, yf(x) - 0.6, z])); }
+        poly(g, pts.concat(pb.reverse()), deck);
+        for (let k = 0; k <= 40; k++) { const x = lerp(x0, x1, k / 40); line(g, c, [x, yf(x) + 1.1, z], [x + (x1 - x0) / 40, yf(x + (x1 - x0) / 40) + 1.1, z], tone(deck, 0.06), Math.max(0.7, s * 0.12), { taper: false }); }
+        for (let x = x0 + 10; x < x1 - 5; x += 22) {   // its lamps
+            const h = [x, yf(x) + 6, z], q = c.pt(h);
+            line(g, c, [x, yf(x) + 1.1, z], h, dk, Math.max(0.6, s * 0.1), { taper: false });
+            P.dab(g, q[0], q[1], Math.max(1.3, s * 0.4), Math.max(1.1, s * 0.25), 0, TUBE);
+            if (LIGHTS) P.glow(g, q[0], q[1] + 1, Math.max(6, s * 3), Math.max(5, s * 2.4), LAMPC, 0.35, 'screen');
+        }
+    }
     function field(g, c) {
         const ctr = [BASES.mound[0], FY, BASES.mound[1]];
         if (c.depth(ctr) < -40 || !inFrame(c, ctr, 1400)) return;
         const P3 = (xz, y = FY) => [xz[0], y, xz[1]], s = c.scaleAt(ctr) || 1, up = [0, 1, 0], r = P.rng('field');
-        const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), ed = tone(earth, -0.08, 0.06), el = tone(earth, 0.06, -0.04);
+        // (at night the grade triples a small difference: the marks in the earth stay near its value)
+        const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), ed = c.night ? tone(earth, -0.03, 0.025) : tone(earth, -0.08, 0.06), el = c.night ? tone(earth, 0.03, -0.015) : tone(earth, 0.06, -0.04);
         // the worn earth: the infield's fan, a skin round home, the mound
         const fan = [P3(fld(4.5, DIA + 180))];
         for (let i = 0; i <= 24; i++) fan.push(P3(fld(i === 0 || i === 24 ? 30 : 36.5 + 1.4 * P.n1(7, i * 0.6), DIA - 49 + (98 * i) / 24)));
@@ -1705,8 +1895,16 @@ const Town = (() => {
             const q = c.pt(p3);
             P.dab(g, q[0], q[1], sc * (0.15 + r() * 0.5), sc * (0.04 + r() * 0.1), r() * 0.3 - 0.15, r() < 0.55 ? ed : el, { alpha: 0.35 + r() * 0.3, seed: k });
         }
-        for (const b of [BASES.first, BASES.second, BASES.third, HOME, BASES.mound]) for (let k = 0; k < 18; k++) { const m = [b[0] + (r() - 0.5) * 3.2, b[1] + (r() - 0.5) * 3.2], p3 = P3(m), q = c.pt(p3), sc = c.scaleAt(p3); if (c.depth(p3) > 0.5) P.dab(g, q[0], q[1], sc * (0.2 + r() * 0.35), sc * (0.06 + r() * 0.1), r(), k % 3 ? ed : tone(ed, -0.04, 0.04), { alpha: 0.5, seed: 90 + k }); }
-        for (let k = 0; k < 14; k++) { const m = fld(6 + r() * 30, DIA + (r() - 0.5) * 80), p3 = P3(m), q = c.pt(p3), sc = c.scaleAt(p3); if (c.depth(p3) > 0.5) P.dab(g, q[0], q[1], sc * (0.4 + r() * 0.6), sc * (0.1 + r() * 0.12), 0, mix(gr, earth, 0.2), { alpha: 0.8, seed: 200 + k }); }
+        for (const b of [BASES.first, BASES.second, BASES.third, HOME, BASES.mound]) for (let k = 0; k < 18; k++) { const m = [b[0] + (r() - 0.5) * 3.2, b[1] + (r() - 0.5) * 3.2], p3 = P3(m), q = c.pt(p3), sc = c.scaleAt(p3); if (c.depth(p3) > 0.5) P.dab(g, q[0], q[1], sc * (0.2 + r() * 0.35), sc * (0.06 + r() * 0.1), r(), k % 3 ? ed : tone(ed, -0.04, 0.04), { alpha: c.night ? 0.3 : 0.5, seed: 90 + k }); }
+        for (let k = 0; k < 14; k++) {
+            const m = fld(6 + r() * 30, DIA + (r() - 0.5) * 80), p3 = P3(m), q = c.pt(p3), sc = c.scaleAt(p3), wd = sc * (0.4 + r() * 0.6), ht = sc * (0.1 + r() * 0.12);
+            if (c.depth(p3) <= 0.5) continue;
+            if (c.night && sc > 5) {   // (near, at night: a tuft of blades, not a blot)
+                const tc = mix(gr, earth, 0.3);
+                P.dab(g, q[0], q[1], wd * 0.8, ht * 0.5, 0, tc, { alpha: 0.45, seed: 200 + k });
+                for (let j = 0; j < 14; j++) { const bx = q[0] + (r() - 0.5) * wd, h = sc * (0.05 + r() * 0.1), ln = (r() - 0.5) * h; P.stroke(g, [[bx, q[1] + (r() - 0.5) * ht * 0.4], [bx + ln * 0.4, q[1] - h * 0.6], [bx + ln, q[1] - h]], clamp(sc * 0.012, 0.8, 2.2), j % 3 ? tc : tone(tc, 0.04), { t0: 1, t1: 0.1, alpha: 0.85, seed: 220 + k * 20 + j }); }
+            } else P.dab(g, q[0], q[1], wd, ht, 0, mix(gr, earth, 0.2), { alpha: 0.8, seed: 200 + k });
+        }
         // the white lines, faded: the foul lines out to the grass and on, the batter's boxes, the catcher's
         const chalk = mix(lit(c, pc('#f4f0ea'), up, ctr), earth, 0.38), cw = (p3) => clamp(c.scaleAt(p3) * 0.07, 0.6, 9);
         const chalkLine = (a3, b3, seed) => {
@@ -2464,12 +2662,23 @@ const Town = (() => {
         // (at night: the farther bank first; a bank is a wall only seen from low over the river; the
         // low ground's things after the left bank's levee, whichever side we are on)
         const fromRiverN = (side) => side * c.eye[0] < CREST.x0 && c.eye[1] < CREST.y + 1.5;
+        const onCrest = c.night && c.eye[0] > -CREST.x1 - 1.5 && c.eye[0] < -CREST.x0 + 0.5 && c.eye[1] > CREST.y - 0.1 && c.eye[1] < CREST.y + 3 && c.eye[2] < -15;
         const stageN = (far, z0, z1) => {
             const dL = Math.abs(c.eye[0] + 27.7), dR = Math.abs(c.eye[0] - 27.7 - OFF(c.eye[2]));
             for (const side of dL > dR ? [-1, 1] : [1, -1]) {
                 const own = items.filter((it) => it.far === far && it.side === side && !it.plain);
+                // (standing on the left bank's crest we look down over its edge: the low ground's
+                // things go under the crest, which hides what lies close under it)
+                if (side < 0 && !far && onCrest) {
+                    levee(g, c, side, z0, z1, false, 'plain');
+                    plainN(g, c);
+                    field(g, c);
+                    for (const it of items.filter((it) => it.plain)) it.draw();
+                    levee(g, c, side, z0, z1, false, 'bank'); ground(g, c, side, far, z0, z1); for (const it of own) it.draw();
+                    continue;
+                }
                 if (fromRiverN(side)) { for (const it of own) it.draw(); levee(g, c, side, z0, z1, true); } else { levee(g, c, side, z0, z1); ground(g, c, side, far, z0, z1); for (const it of own) it.draw(); }
-                if (side < 0 && !far) { field(g, c); for (const it of items.filter((it) => it.plain)) it.draw(); }
+                if (side < 0 && !far) { plainN(g, c); field(g, c); for (const it of items.filter((it) => it.plain)) it.draw(); }
             }
         };
         if (c.night && !LIGHTS && back) c.wins = [];
@@ -2481,14 +2690,20 @@ const Town = (() => {
             pl(HOME[0] - 4, HOME[1] - 4, () => backstop(g, c));
             for (const b of BENCHES) pl(b.c[0], b.c[1], () => bench(g, c, b));
             pl(BOARD.c[0], BOARD.c[1], () => scoreboard(g, c));
+            for (let i = 0; i < PYLONS.length; i++) {
+                const [x, z] = PYLONS[i], k = i;
+                put(x, z, () => pylon(g, c, k));
+                if (i < PYLONS.length - 1) put((x + PYLONS[i + 1][0]) / 2, (z + PYLONS[i + 1][1]) / 2, () => cables(g, c, k), -40);
+            }
+            put(60, RBR.z, () => roadBridge(g, c), 30);
         }
         put(CHIMNEY.x, CHIMNEY.z, () => chimney(g, c));
         for (const th of street(g, c)) put(th.x, th.z, () => { if (inFrame(c, [th.x, GROUND, th.z], 80)) th.draw(); }, -4);
-        for (const L of LINES) {
+        for (const L of linesOf(c)) {
             let i = 0;
             for (let z = L.z[0]; z <= L.z[1]; z += L.z[2], i++) {
                 const k = i, zz = z;
-                put(L.x, zz, () => pole(g, c, L, zz, k));
+                if (!(L.open && zz + L.z[2] > L.z[1])) put(L.x, zz, () => pole(g, c, L, zz, k));
                 if (zz + L.z[2] <= L.z[1]) put(L.x, zz + L.z[2] / 2, () => wires(g, c, L, zz, zz + L.z[2]), -2);
             }
         }
@@ -2508,10 +2723,10 @@ const Town = (() => {
         if (fore) {
             railway(g, c, 'fore');
             if (c.night) bridgeLights(g, c);
-            if (c.night) stageN(false, -330, RAIL.z + 6); else stage(false, -330, RAIL.z + 6);
+            if (c.night) stageN(false, -600, RAIL.z + 6); else stage(false, -330, RAIL.z + 6);
             if (view !== 'sky') harbour(g, c, false, fromRiver);   // seen from the river, a bank's boats lie in front of its wall
             if (c.night && c.dist([-26.4, 8.4, 147]) < 45) underViaduct(g, c);
-            if (c.night && VIEWS[view].near && c.dist([TOP[0], 7.5, TOP[1]]) < 12) pathNear(g, c, TOP[1] - 4, TOP[1] + 4);
+            if (c.night && VIEWS[view].near && c.dist([TOP[0], 7.5, TOP[1]]) < 12) pathNear(g, c, TOP[1] - 6, TOP[1] + 8);
         }
         tooth(g, 'town/' + view + part, 9);
     }

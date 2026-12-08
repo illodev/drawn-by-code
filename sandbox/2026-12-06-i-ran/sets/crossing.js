@@ -60,11 +60,12 @@
 //              seen past the coin parking: from the doors the road is open to about z −171)
 //   'run'      chorus 1, bar 77: low (0.7 m) on the road at z −160, back down it to the store;
 //              painted PAD (15 %) beyond the frame each side, for the lead's push-in
-//   'bridge'   chorus 1, bar 79: from the crossing on a long lens, low behind his right shoulder
-//              (him in the lower left, head and shoulders), up at the footbridge's span against
-//              the stars; marks: akane on its deck at the east rail (akaneY: the deck's height;
-//              draw her with cam('bridge', akaneY)), riku looking up at her (rikuPsi); alarm A's X,
-//              its floodlight and its barrier in the lower right (they blink when a train is due)
+//   'bridge'   chorus 1, bar 79: from the road just past the crossing on a long lens, low behind
+//              his right shoulder (him in the lower left, head and shoulders), up at the
+//              footbridge's span against the stars; marks: akane on its deck at the east rail
+//              (akaneY: the deck's height; draw her with cam('bridge', akaneY)), riku looking up at
+//              her (rikuPsi); alarm A (its X, floodlight and raised arm) up the right edge, in
+//              front of the bridge with the overhead line east of it (fore's near layer)
 //
 // THE CLOCK: night(t) = smoothstep(B(32), B(51), t). Each view is painted twice, at dusk and at
 // night (each one cached sprite, the sky left out), and the two are laid one over the other as
@@ -79,7 +80,8 @@
 //                                       and 'mat' the walkman and headphones on the mat)
 //   Crossing.fore(g, env, view, t, o)   what stands in front of him (crossing: his side's
 //                                       barrier, the train, our side's barrier and alarm; bridge:
-//                                       the near parapet and girder, over her on the deck)
+//                                       the near parapet and girder, over her on the deck, and
+//                                       what stands between us and it: the overhead line, alarm A)
 //   Crossing.trainLight(view, X, t, o)  the train windows' light on him: { col, k } at screen x
 //   Crossing.doorLight(view, X, t, o)   the store's light on him when the doors open
 //   Crossing.alarmLight(view, X, t, o)  the red lamps on him while they blink: { col, k, side }
@@ -97,7 +99,9 @@
 //        trainIn (when its nose comes in), speed, cars, doorAt (when the doors start to open;
 //        without it the film's own timeline: open B(57) − 0.45, shut on B(57), open again
 //        B(73) − 0.2), walkman: { at, gone } (when the walkman lands on the mat, default
-//        B(73) + 2/12, and from when it is no longer there, default never) or false (none),
+//        B(73) + 2/12, and from when it is no longer there, default never; held: t → the walkman's
+//        frame in her hand from gone on, or null: the lead is drawn from its plug there to the
+//        headphones, which stay lying on the mat) or false (none),
 //        between(g, c) (painted in the sky, behind everything the set stands), night
 //        (overrides the clock), halos: false, life: false (the paintings alone) }
 const Crossing = (() => {
@@ -122,7 +126,7 @@ const Crossing = (() => {
     // to x1, z0 to z1, walked at y; its girders gd deep, its parapet rail high; at each end a
     // landing land long to the west and a flight sw wide and run long down to the path by the fence
     const FOOT = { x0: -20.4, x1: -18.6, z0: -127.8, z1: -112.2, y: 6.75, gd: 0.72, rail: 1.0, sw: 1.5, land: 1.7, run: 10.8 };
-    FOOT.lamps = [[FOOT.x1 + 0.03, FOOT.y + FOOT.rail + 0.2, -117.2], [FOOT.x0 - 0.03, FOOT.y + FOOT.rail + 0.2, -122.8]];
+    FOOT.lamps = [[FOOT.x1 + 0.03, FOOT.y + 2.4, -122.9], [FOOT.x0 - 0.03, FOOT.y + 2.4, -116.5]];
     const LIGHT = { x: 2000, z: -1000 };
     // the dome's azimuth is the road's heading + DOME (the avenue's and road.js's: the sun went down
     // up the road, behind the avenue; the green light came down inland, where the town's sky view looks)
@@ -142,12 +146,14 @@ const Crossing = (() => {
         // low on the road in front of him, between the store and the crossing, back down the road
         // to the store; painted with a margin of PAD round the frame (the lead pushes it in)
         run: { eye: [-0.6, 0.7, -160], yaw: 180, f: 1000, cy: 560, marks: { riku: [-0.6, -164.2] } },
-        // from the crossing, up at the footbridge (FOOT) over the line on a long lens: low (0.86 m)
-        // behind his right shoulder (him in the lower left, head and shoulders, looking up at her),
-        // she at the east rail near its north end, the rail at her waist, under the stars (her face
-        // 16° up from the eye), alarm A's X and floodlight in the lower right. akaneY: the deck's
-        // height (cam('bridge', akaneY) is the camera to draw her with)
-        bridge: { eye: [6.5, 0.86, -119], yaw: -82, f: 4000, cy: 1480, marks: { akane: [-18.75, -114.6], akaneY: 6.75, akanePsi: 1.772, riku: [2.27, -118.91], rikuPsi: -1.369 } },
+        // from the road just past the crossing, up at the footbridge (FOOT) over the line on a long
+        // lens: low (0.7 m) behind his right shoulder (him in the lower left, head and shoulders,
+        // looking up at her), she at the east rail in the middle, the rail at her waist, her legs
+        // through the mesh, a lamp on its post above her, the stars (her face 17.7° up from the eye,
+        // 23.4 m off; she faces him, the eye 1.5° to her left of that); alarm A's X, floodlight and
+        // raised arm up the right edge. akaneY: the deck's height (cam('bridge', akaneY) is the
+        // camera to draw her with)
+        bridge: { eye: [3.5, 0.7, -114.15], yaw: -109.09, f: 3850, cy: 1596, marks: { akane: [-18.75, -121.4], akaneY: 6.75, akanePsi: 1.283, riku: [-0.13, -115.88], rikuPsi: -1.859 } },
     };
     // (a painting's margin round the frame, as a share of it, for a view the lead moves)
     const PAD = { run: 0.15 };
@@ -396,7 +402,14 @@ const Crossing = (() => {
                 const u = i / n, p = lerp3(a, b, u);
                 p[1] -= drop * 4 * u * (1 - u);
                 if (prev) {
-                    const s0 = c.seg(prev, p);
+                    // (o.xmin: only what lies at x >= xmin, the part of a wire in front of something)
+                    let q0 = prev, q1 = p;
+                    if (o.xmin != null) {
+                        if (q0[0] < o.xmin && q1[0] < o.xmin) { prev = p; continue; }
+                        if (q0[0] < o.xmin) q0 = lerp3(q0, q1, (o.xmin - q0[0]) / (q1[0] - q0[0]));
+                        else if (q1[0] < o.xmin) q1 = lerp3(q0, q1, (o.xmin - q0[0]) / (q1[0] - q0[0]));
+                    }
+                    const s0 = c.seg(q0, q1);
                     const s = s0 && clipSeg(s0[0], s0[1]);
                     if (s) P.rule(g, s[0], s[1], col, clamp((wm * c.F) / Math.max(c.near, c.depth(p)), o.min ?? 0.6, o.max ?? 4), { seed: (o.seed ?? 'w') + i, alpha: o.alpha ?? 1, dry: 0.04, wob: 0.15, over: 0.4, taper: false });
                 }
@@ -1259,11 +1272,14 @@ const Crossing = (() => {
         block(T, 4.8, 5.5, 0, 1.3, -124.3, -123.9, { top: '#aab0a8', x: '#8f958d', z: '#9ea49c' }, { seed: 'relay' });
         T.text3('キケン', [4.9, 1.0, -124.31], [0.14, 0, 0], [0, -0.16, 0], '#b8402c', { seed: 'kiken' });
     }
-    // the overhead line: masts every 50 m beside the tracks, their arms, the wires
+    // the overhead line: masts every 50 m beside the tracks, their arms, the wires. o.east: only
+    // what stands at x >= east (what passes in front of the footbridge, for the view under it)
     function catenary(T, o = {}) {
-        const { c } = T, up = [0, 1, 0], gl = (col, x, z) => T.L(col, [0, 0, -1], [x, 3, z]);
+        const { c } = T, up = [0, 1, 0], gl = (col, x, z) => T.L(col, [0, 0, -1], [x, 3, z]), E = o.east;
         const MASTS = o.masts ?? [-162, -112, -62, -12.5, 37.5, 87.5, 137.5];
+        const cut = (a, b) => { if (E == null) return [a, b]; if (a[0] < E && b[0] < E) return null; const k = (E - a[0]) / (b[0] - a[0]); return [a[0] < E ? lerp3(a, b, k) : a, b[0] < E ? lerp3(a, b, k) : b]; };
         for (const mx of MASTS) {
+            if (E != null && mx < E) continue;
             for (const zm of [-115.1, -124.9]) {
                 const p = [mx, 0, zm];
                 if (!T.on([mx, 3, zm], 600)) continue;
@@ -1278,13 +1294,15 @@ const Crossing = (() => {
         for (const tz of RAIL.track) {
             for (let i = 0; i < MASTS.length - 1; i++) {
                 const a = MASTS[i], b = MASTS[i + 1];
-                T.sag([a, 6.3, tz], [b, 6.3, tz], 0.5, '#2d3440', 0.025, { seed: 'msg' + tz + a, n: 8, max: 2.4 });
-                T.L3([a, RAIL.wire, tz + (i % 2 ? 0.15 : -0.15)], [b, RAIL.wire, tz + (i % 2 ? -0.15 : 0.15)], '#2d3440', 0.022, { seed: 'cw' + tz + a, n: 8, max: 2.2, dry: 0, wob: 0.05, taper: false });
-                for (let k = 1; k < 6; k++) { const x = lerp(a, b, k / 6), dy = 0.5 * 4 * (k / 6) * (1 - k / 6); T.L3([x, 6.3 - dy, tz], [x, RAIL.wire, tz], '#2d3440', 0.01, { seed: 'dr' + tz + x.toFixed(1), max: 1.2, alpha: 0.8 }); }
+                if (E != null && b < E) continue;
+                T.sag([a, 6.3, tz], [b, 6.3, tz], 0.5, '#2d3440', 0.025, { seed: 'msg' + tz + a, n: 8, max: 2.4, xmin: E });
+                const cw = cut([a, RAIL.wire, tz + (i % 2 ? 0.15 : -0.15)], [b, RAIL.wire, tz + (i % 2 ? -0.15 : 0.15)]);
+                if (cw) T.L3(cw[0], cw[1], '#2d3440', 0.022, { seed: 'cw' + tz + a, n: 8, max: 2.2, dry: 0, wob: 0.05, taper: false });
+                for (let k = 1; k < 6; k++) { const x = lerp(a, b, k / 6), dy = 0.5 * 4 * (k / 6) * (1 - k / 6); if (E != null && x < E) continue; T.L3([x, 6.3 - dy, tz], [x, RAIL.wire, tz], '#2d3440', 0.01, { seed: 'dr' + tz + x.toFixed(1), max: 1.2, alpha: 0.8 }); }
             }
         }
         // the feeder along the masts' tops
-        for (const zm of [-115.1, -124.9]) for (let i = 0; i < MASTS.length - 1; i++) T.sag([MASTS[i], 7.5, zm], [MASTS[i + 1], 7.5, zm], 0.9, '#2d3440', 0.03, { seed: 'fd' + zm + i, n: 8, max: 2.6 });
+        for (const zm of [-115.1, -124.9]) for (let i = 0; i < MASTS.length - 1; i++) { if (E != null && MASTS[i + 1] < E) continue; T.sag([MASTS[i], 7.5, zm], [MASTS[i + 1], 7.5, zm], 0.9, '#2d3440', 0.03, { seed: 'fd' + zm + i, n: 8, max: 2.6, xmin: E }); }
     }
 
     // ------------------------------------------------------------------ the footbridge
@@ -1346,7 +1364,7 @@ const Crossing = (() => {
                     T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), clamp(0.55 - s2 * sp * 0.08, 0.25, 0.55));
                 } else {
                     // (the wire's own shade over what is behind it, then the wires)
-                    T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), 0.08);
+                    T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), 0.13);
                     const nd = Math.ceil((w + h) / sp);
                     for (let k = 1; k < nd; k++) {
                         for (const sg of [1, -1]) {
@@ -1354,7 +1372,7 @@ const Crossing = (() => {
                             const d = k * sp, p0 = sg > 0 ? (d < w ? [d, 0] : [w, d - w]) : (d < w ? [w - d, 0] : [0, d - w]), p1 = sg > 0 ? (d < h ? [0, d] : [d - h, h]) : (d < h ? [w, d] : [w - (d - h), h]);
                             const q = (pp) => { const u = pp[0] / w; return [lerp(pa[0], pb[0], u), lerp(pa[1], pb[1], u) + pp[1], lerp(pa[2], pb[2], u)]; };
                             if (Math.abs(p0[0] - p1[0]) < 1e-3 && Math.abs(p0[1] - p1[1]) < 1e-3) continue;
-                            T.L3(q(p0), q(p1), Lc(F.mesh, n, pm), 0.0035, { seed: seed + 'm' + i + '/' + k + sg, alpha: 0.55, max: 1.6, min: 0.7, wob: 0.1, dry: 0.1, taper: false });
+                            T.L3(q(p0), q(p1), Lc(F.mesh, n, pm), 0.0035, { seed: seed + 'm' + i + '/' + k + sg, alpha: 0.7, max: 1.6, min: 0.95, wob: 0.1, dry: 0.1, taper: false });
                         }
                     }
                 }
@@ -1459,7 +1477,8 @@ const Crossing = (() => {
             if (part === 'near') girderFace(B0.x1, [1, 0, 0], 'ge');
             parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe');
         } else if (part === 'all') parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe');
-        // the lamps: a fitting on a short arm over each side's rail, its tube facing the deck
+        // the lamps: a fitting on a post up from each side's rail and a short arm over the deck, its
+    // tube facing down (above a walker's head: the light falls on her from over the rail)
         for (const [i, p] of FOOT.lamps.entries()) {
             const east = p[0] > B0.x1 - 0.1;
             if ((east && !near) || (!east && !back)) continue;
@@ -2240,10 +2259,12 @@ const Crossing = (() => {
         if (c.cy + 4 < H + m) g.fillRect(-m, c.cy + 4, W + 2 * m, H - c.cy + m);
     }
     const NSTARS = (() => { const r = P.rng('crossing/stars'); return Array.from({ length: 420 }, (_, i) => ({ az: r() * 360 - 180, el: Math.asin(0.05 + r() * 0.95) / DEG, s: 0.6 + r() * r() * 1.6, i })); })();
+    // (a long lens sees a few degrees of sky: the faint stars a wide view leaves out fill it)
+    const NFINE = (() => { const r = P.rng('crossing/fine-stars'); return Array.from({ length: 3200 }, (_, i) => ({ az: r() * 360 - 180, el: Math.asin(0.05 + r() * 0.95) / DEG, s: 0.45 + r() * r() * 0.7, i: 1000 + i })); })();
     function stars(g, c, t, a) {
         if (a < 0.02) return;
         const v = skyOf(c), dd = Math.floor(t * 12 + 1e-6), mx = padOf(c.name) * W + 10, my = padOf(c.name) * H + 10;
-        for (const s of NSTARS) {
+        for (const s of c.F > 2500 ? NSTARS.concat(NFINE) : NSTARS) {
             const da = ((s.az - v.yaw + 540) % 360) - 180;
             if (Math.abs(da) > 70) continue;
             const [x, y] = Sky.project(v, s.az, s.el);
@@ -2300,7 +2321,8 @@ const Crossing = (() => {
                 c.nearGlows = c.nearGlows ?? { 0: [], 1: [] };
                 c.nearGlows[mode] = [];
                 GLOWS_TO = c.nearGlows;
-                try { footbridge(T, 'near'); } finally { GLOWS_TO = null; }
+                // (and what stands between us and the bridge: the overhead line east of it, alarm A)
+                try { footbridge(T, 'near'); catenary(T, { east: FOOT.x1 }); alarm(T, ALARMS[0]); } finally { GLOWS_TO = null; }
                 tooth(g, 'crossing/bridge-near' + mode, 9);
                 return;
             }
@@ -2356,7 +2378,7 @@ const Crossing = (() => {
         RPOLES.forEach((p, i) => put([Road.POLE_X, 2, p.z], () => poleDress(T, p, i), -0.3));
         if (withRoad) for (const l of SLAMPS) put(tubeOf(l), () => lampTube(T, l), -0.6);
         VENDS.forEach((v, k) => put([v.x, 0, v.z], () => vend(T, v, k), -0.3));
-        for (const a of ALARMS) if (view === 'crossing' ? a.id === 'B' : view === 'night' ? a.id !== 'A' : true) put([a.x, 0, a.z], () => alarm(T, a), -0.2);
+        for (const a of ALARMS) if (view === 'crossing' ? a.id === 'B' : view === 'night' || view === 'bridge' ? a.id !== 'A' : true) put([a.x, 0, a.z], () => alarm(T, a), -0.2);
         put([-4, 0, -207], () => storeFront(T, view === 'front' ? 'shell' : 'all'), 3);
         // (in the 'mat' view the store is behind the eye: the mat under it, and the pavement up close)
         if (view === 'mat') put([-8.1, 0, -205.2], () => { paveClose(T); doorMat(T); storeSpill(T); }, 50);
@@ -3186,12 +3208,13 @@ const Crossing = (() => {
     const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const unit3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
     const rot3 = (v, ax, an) => { const c = Math.cos(an), s = Math.sin(an), k = unit3(ax), d = dot3(k, v), x = cross3(k, v); return [v[0] * c + x[0] * s + k[0] * d * (1 - c), v[1] * c + x[1] * s + k[1] * d * (1 - c), v[2] * c + x[2] * s + k[2] * d * (1 - c)]; };
-    // where they are at t: null before they fall or once gone
+    // where they are at t: null before they fall; from gone on (she has picked the walkman up)
+    // wp is null and gone true, and the headphones still lie where they fell
     function matState(t, o = {}) {
         if (o.walkman === false) return null;
         const w = o.walkman ?? {}, at = w.at ?? B(73) + 2 / 12, gone = w.gone ?? Infinity;
         const T0 = Math.sqrt((2 * (WALKMAN.from[1] - 0.05)) / GRAV), T1 = Math.sqrt((2 * (PHONES.from[1] - 0.04)) / GRAV);
-        if (t < at - Math.max(T0, T1) || t >= gone) return null;
+        if (t < at - Math.max(T0, T1)) return null;
         const tt = twos(t, at);
         // the walkman: falling (tumbling over), then the bounce, then still
         let wp, wyaw, roll = 0, hop = 0;
@@ -3219,7 +3242,8 @@ const Crossing = (() => {
             const k = clamp((tt - at) / 0.25);
             pp = [PHONES.x, MATY, PHONES.z]; pyaw = PHONES.yaw; spring = k < 1 ? Math.sin(Math.PI * 2 * k) * (1 - k) : 0;
         }
-        return { wp, wyaw, roll, hop, pp, pyaw, hang, spring, landed: tt >= at };
+        if (t >= gone) wp = null;
+        return { wp, wyaw, roll, hop, pp, pyaw, hang, spring, landed: tt >= at, gone: t >= gone };
     }
     // the walkman's frame (cast/walkman.js: o the middle of its back's top edge, U across, D down
     // its height, N out of its face): lying on its back, yaw the way its foot points, its top
@@ -3357,13 +3381,22 @@ const Crossing = (() => {
             return { cord: res[-1]?.low ?? cups[0].Cc, cups };
         });
     }
+    // (the plug's height on the walkman lying still on the mat)
+    let PLUGY = null;
+    const lyingPlugY = () => {
+        if (PLUGY === null) { const f = walkmanFrame([WALKMAN.x, MATY, WALKMAN.z], WALKMAN.yaw, 0, 0); PLUGY = Walkman.plug({ o: f.o, U: f.U, D: f.D, N: f.N }).at[1]; }
+        return PLUGY;
+    };
     function matThings(g, c, view, t, o) {
         const st = matState(t, o);
         if (!st) return;
         const L = (col, k) => under(view, col, WALKMAN.x, WALKMAN.z, t, k, 0.1);
         const LV = [0.15, 0.75, -0.65];
-        // the walkman
+        // the walkman (from gone on in her hand: she draws it; o.walkman.held(t) is its frame there,
+        // and the lead runs from its plug, up in the air at her hand, down to the mat)
         let plugAt = null, plugDir = null, wf = null;
+        const held = st.gone && o.walkman && typeof o.walkman.held === 'function' ? o.walkman.held(t) : null;
+        if (held && typeof Walkman !== 'undefined' && Walkman.plug) { const pl = Walkman.plug(held); if (pl) { plugAt = pl.at; plugDir = pl.dir; } }
         if (st.wp && typeof Walkman !== 'undefined' && Walkman.draw) {
             wf = walkmanFrame(st.wp, st.wyaw, st.roll, st.hop);
             const m = c.P({ x: wf.ctr[0], y: wf.ctr[1], z: wf.ctr[2] });
@@ -3381,7 +3414,10 @@ const Crossing = (() => {
             const r = phones(g, c, st.pp, st.pyaw, st.hang, st.spring, L, 'ph');
             if (plugAt && r) {
                 const a = plugAt, e = r.cord, mid = [(a[0] + e[0]) / 2 + 0.06, MATY + 0.004 + 0.12 * st.hang, (a[2] + e[2]) / 2 - 0.05];
-                const ctl = [a, add3(a, plugDir, 0.025), [lerp(a[0], mid[0], 0.6), MATY + 0.005 + 0.06 * st.hang, lerp(a[2], mid[2], 0.6) + 0.04], mid, [lerp(mid[0], e[0], 0.5) - 0.04, MATY + 0.004, lerp(mid[2], e[2], 0.5) + 0.05], e];
+                // (lifted in her hand, it hangs from the plug to the mat: the third point drops most of
+                // the way; lying, a stays on the mat and this is the lying lead)
+                const rest = held ? lyingPlugY() : a[1], drop = Math.max(0, a[1] - rest), hangY = MATY + 0.005 + 0.06 * st.hang + drop * 0.22;
+                const ctl = [a, add3(a, plugDir, 0.025), [lerp(a[0], mid[0], 0.6 - 0.35 * clamp(drop / 0.3)), hangY, lerp(a[2], mid[2], 0.6 - 0.35 * clamp(drop / 0.3)) + 0.04], mid, [lerp(mid[0], e[0], 0.5) - 0.04, MATY + 0.004, lerp(mid[2], e[2], 0.5) + 0.05], e];
                 const dense = [];
                 for (let i = 0; i < ctl.length - 1; i++) {
                     const p0 = ctl[Math.max(0, i - 1)], p1 = ctl[i], p2 = ctl[i + 1], p3 = ctl[Math.min(ctl.length - 1, i + 2)];
@@ -3427,9 +3463,6 @@ const Crossing = (() => {
             matThings(g, c, view, t, o);
         } else if (view === 'mat') {
             matThings(g, c, view, t, o);
-        } else if (view === 'bridge') {
-            arms(g, c, t, ['A']);
-            signal(g, c, ALARMS[0], t, n);
         }
     }
 
@@ -3461,9 +3494,11 @@ const Crossing = (() => {
             lay(g, env, view, n, 'far');
             if (life) { arms(g, c, t, ['A']); signal(g, c, ALARMS[0], t, n); }
         } else if (view === 'bridge') {
-            // the deck's near girder and parapet, in front of her at its rail
+            // the deck's near girder and parapet, in front of her at its rail; the overhead line
+            // east of the bridge and alarm A, in front of it (its arm and lamps live over its post)
             lay(g, env, view, n, 'near');
             halos(g, c, n, 'near');
+            if (life) { arms(g, c, t, ['A']); signal(g, c, ALARMS[0], t, n); }
         }
     }
 
@@ -3572,8 +3607,10 @@ const Crossing = (() => {
     return {
         VIEWS, under, PLAN: { ROAD, RAIL, GATE, XBAR, STORE, ST, LIGHT, ALARMS, LOTS: RLOTS, POLES: RPOLES, LAMPS: SLAMPS, VENDS, TR, FOOT, PARK, WALKMAN, PHONES }, cam, back, fore,
         trainLight, doorLight, alarmLight, trainAt, night, armDeg, warn, doorOpen, greenAt, paintView,
-        // (where the walkman and the headphones are at t: { wp, wyaw, roll, hop, pp, pyaw, hang, spring, landed } or null)
-        matState,
+        // (where the walkman and the headphones are at t: { wp, wyaw, roll, hop, pp, pyaw, hang, spring,
+        // landed, gone } or null; from gone on wp is null and the headphones still lie; walkmanFrame(wp,
+        // wyaw, roll, hop): the walkman's frame { o, U, D, N, ctr } there, the kind o.walkman.held returns)
+        matState, walkmanFrame,
         // (the night's grade, for another set's night paintings and colours to match these)
         nightGrade, nightCol,
         // (our painters for another set's camera: see paintFor)

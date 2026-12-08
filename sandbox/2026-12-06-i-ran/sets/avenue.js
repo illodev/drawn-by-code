@@ -74,6 +74,8 @@ const Avenue = (() => {
         // cannot have both the sign in the frame and the feet of whoever walks out to 6 m from the
         // lens: f 1050 with the horizon at 770 has both.)
         title: { eye: [-0.4, 1.45, -6.5], f: 1050, cx: 720, cy: 770, out: true },
+        // the outro's wide (bars 165–168): intro A's camera, the avenue at dawn (see the morning)
+        dawn: { eye: [-0.7, 1.5, 0], f: 1150, cx: 690, cy: 610, hour: 'dawn' },
     };
     // (a 1980s–90s paint catalogue: earthy, a little greyed; the arcade's roof a milky
     // fibreglass, shades the paint darker and warm-neutral, never lavender: see videoshop.js)
@@ -405,27 +407,160 @@ const Avenue = (() => {
     // light would come out as patches: such planes are painted in the hour's light without the
     // lights, and what the lamps lay on them is laid over after as a glow; see house and floor)
     function plainLit(E, fn) {
-        const S = E.S, l0 = S.light, l1 = S.lightD, f = HOURS[S.hour].light(false);
+        const S = E.S, l0 = S.light, l1 = S.lightD, f = HOURS[S.hour].plain ?? HOURS[S.hour].light(false);
         S.light = f; S.lightD = f; S.plain = true;
         try { fn(); } finally { S.light = l0; S.lightD = l1; S.plain = false; }
     }
     // the lit arches' light on a side's fronts between z0 and z1: a soft pool on the wall under each
     // lamp, brightest a little below it (laid with screen, clipped to the front)
-    function lampsOnWall(E, side, z0, z1) {
+    function lampsOnWall(E, side, z0, z1, a = 0.62) {
         const { g, c, S } = E, q = wallQ(c, side, z0, z1, 0, EAVE);
         within(g, rect(q, 0, 1, 0, 1), () => {
             for (let i = 0; i <= NB; i++) {
                 if (!S.lampOn(i) || ribZ(i) < z0 - NIGHT.reach || ribZ(i) > z1 + NIGHT.reach) continue;
                 const p = [side * HALF, 3.3, ribZ(i)], sc = S.sAt(p[2], p[0], p[1]), [x, y] = c.pt(p);
-                P.glow(g, x, y, sc * NIGHT.reach * 0.95, sc * 2.8, NLAMP, 0.62, 'screen');
+                P.glow(g, x, y, sc * NIGHT.reach * 0.95, sc * 2.8, NLAMP, a, 'screen');
             }
         });
     }
+
+    // ------------------------------------------------------------------ the avenue at dawn (the outro)
+    // The morning after chorus 2's night: every shutter still down but the greengrocer's (L0, up
+    // first, his stall half set out), the roof's lamps all still on, going off arch by arch, and the
+    // shops waking one after another. The roof's plastic lets in the morning, pale and a little cool.
+    // The sun is just up, low, straight down the avenue from its far mouth and a little from the
+    // right: its rays come in nearly level (DAWN.ray: per metre they travel towards us, 8 cm to the
+    // left and 6 cm down), so they lie on the paving in a long gold tongue (the whole width at the far
+    // mouth, a strip under the left row near us), light the left row's fronts at a graze, banded by
+    // the shadows of the columns before them (each column's falls 1 to 3 m nearer us), and leave the
+    // right row in the cool. Whatever stands in them throws a shadow many metres long towards us.
+    // (Intro A's far mouth looks at the sunset; the outro's sun comes in by it all the same: the
+    // morning walks in by the door the evening went out of. One constant turns it: DAWN.ray.)
+    // A big plane in the sun (a front of the left row, the paving) is painted twice, out of the sun
+    // and in it, and the second laid over the first through the sun's shape on it, its shadows cut
+    // out (inSun); a small thing takes the sun by where it stands (sunAt).
+    const DAWN = {
+        ray: [-0.08, -0.06],
+        amb: pc('#9eafd2'), gold: pc('#ffcd88'), haze: pc('#f7dbbb'), bounce: pc('#f2c9a0'),
+        // open from the first drawing: the greengrocer
+        open0: ['L0'],
+    };
+    const RX = -DAWN.ray[0], RY = -DAWN.ray[1], CX0 = HALF - 0.16 - COL, CX1 = HALF - 0.16 + COL;   // a row's columns' faces, from the middle
+    // How much of the sun reaches a place of the plan (0…1): its ray, followed back to the far mouth,
+    // must come in under the arch (and the gate's sign hung in it) and inside the right jamb, and miss
+    // the columns of both rows on the way.
+    function sunAt(x, y, z) {
+        const s = Math.max(0, END - z), xm = x + RX * s, ym = y + RY * s;
+        let k = (1 - smooth(HALF - 0.04, HALF + 0.04, xm)) * (1 - smooth(-0.1, 0.1, ym - roofY(clamp(xm, -HALF, HALF)) + 0.7));
+        if (k <= 0) return 0;
+        for (const side of [-1, 1]) {
+            // the ray crosses the line of a row's columns (x between xa and xb) from s0 to s1 metres back
+            const xa = side < 0 ? -CX1 : CX0, xb = side < 0 ? -CX0 : CX1;
+            if (x >= xb) continue;
+            const s0 = Math.max(0, (xa - x) / RX), s1 = Math.min(s, (xb - x) / RX);
+            if (s1 < s0) continue;
+            const za = z + s0, zb = z + s1;
+            for (let i = Math.max(0, Math.floor((za - Z0 - COL) / BAY)); i <= Math.min(NB, Math.ceil((zb - Z0 + COL) / BAY)); i++) {
+                const zc = ribZ(i), e = Math.min(zb - (zc - COL), (zc + COL) - za);
+                if (e > 0 && y < EAVE + 0.5 - RY * (zc - z)) return 0;
+            }
+        }
+        return k;
+    }
+    // the lamps still on at dawn: what they lay on a place (all the arches; weak against the morning)
+    function dawnLamps(x, y, z) {
+        let w = 0;
+        const R2 = NIGHT.reach * NIGHT.reach;
+        for (let i = Math.max(0, Math.floor((z - Z0) / BAY) - 2); i <= Math.min(NB, Math.ceil((z - Z0) / BAY) + 2); i++) for (const side of [-1, 1]) {
+            const dx = x - side * (HALF - 0.96), dy = (y - 4.71) * 0.8, dzz = z - ribZ(i);
+            w += Math.exp(-(dx * dx + dy * dy + dzz * dzz) / R2);
+        }
+        return clamp(0.45 * w);
+    }
+    // the dawn's light on a paint: the roof's pale morning from above, the sun where it reaches (sun
+    // 'full': as if it reached everywhere, for the second painting of a plane in the sun; false: none),
+    // the lamps with lights, and the morning's air down the avenue's length, gold towards the far mouth
+    const dawnLight = (lights, sun = true) => (col, z, k = 0, y = 1.2, x) => {
+        const v = 0.78 + 0.08 * k + 0.06 * clamp(y / 6);
+        let out = mix([col[0] * v * 0.95, col[1] * v * 0.97, col[2] * v * 1.05], DAWN.amb, 0.2 - 0.03 * k);
+        const s = sun === 'full' ? 1 : sun && x !== undefined ? sunAt(x, y, z) : 0;
+        if (s > 0) out = mix(out, mix(mul(col, 1.12), DAWN.gold, 0.38), s * clamp(0.72 + 0.1 * k, 0.45, 0.85));
+        if (lights) { const w = dawnLamps(x ?? 0, y, z); if (w > 0.003) out = mix(out, mix(mul(col, 1.02), NLAMP, 0.3), 0.32 * w); }
+        return mix(out, DAWN.haze, 0.5 * smooth(16, END + 8, z));
+    };
+    const DLIGHTS = [dawnLight(false), dawnLight(true)];
+    // A plane in the sun: paint(E2) paints it on a spare canvas as if the sun reached all of it, and
+    // that is laid over what is painted already through the sun's shape (polys, screen polygons),
+    // less the shadows cast on it (cuts), their edges a little soft.
+    let sunSpare = null, sunMask = null;
+    function inSun(E, paint, polys, cuts = []) {
+        const { g, c, S } = E, cv = g.canvas, m = g.getTransform();
+        if (!polys.length) return;
+        const grab = (cvs) => { if (!cvs) cvs = document.createElement('canvas'); if (cvs.width !== cv.width || cvs.height !== cv.height) { cvs.width = cv.width; cvs.height = cv.height; } const x = cvs.getContext('2d', { willReadFrequently: true }); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.filter = 'none'; x.clearRect(0, 0, cvs.width, cvs.height); x.setTransform(m); return [cvs, x]; };
+        let o, k;
+        [sunSpare, o] = grab(sunSpare);
+        const S2 = { ...S, light: HOURS.dawn.sunlit, lightD: HOURS.dawn.sunlit, plain: true };
+        paint(Object.assign(tools(o, c, S2), { put: E.put, x0: E.x0, tag: E.tag }));
+        [sunMask, k] = grab(sunMask);
+        k.fillStyle = '#fff';
+        // (the sun's edges: soft by its own size over the metres from what cuts it, a few px)
+        k.filter = `blur(${Math.max(0.6, 1.6 * m.a).toFixed(2)}px)`;
+        for (const p of polys) { const q = boxed(p, 900); if (q.length > 2) { P.path(k, q); k.fill(); } }
+        k.filter = 'none';
+        if (cuts.length) {
+            k.globalCompositeOperation = 'destination-out';
+            k.filter = `blur(${Math.max(0.6, 1.2 * m.a).toFixed(2)}px)`;
+            for (const p of cuts) { const q = boxed(p, 900); if (q.length > 2) { P.path(k, q); k.fill(); } }
+            k.filter = 'none';
+            k.globalCompositeOperation = 'source-over';
+        }
+        o.setTransform(1, 0, 0, 1, 0, 0);
+        o.globalCompositeOperation = 'destination-in';
+        o.drawImage(sunMask, 0, 0);
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(sunSpare, 0, 0);
+        g.restore();
+    }
+    // the sun's lit stripes on the left row's wall between z0 and z1: between the columns' shadows,
+    // each up to where the arch's shadow comes down on it ([[za, zb], …] and ytop(z))
+    const wallTop = (z) => { const s = Math.max(0, END - z), xm = -HALF + RX * s; return xm > HALF ? -1 : Math.min(EAVE, roofY(clamp(xm, -HALF, HALF)) - 0.7 - RY * s); };
+    function sunStripes(z0, z1) {
+        const a = HALF - CX1, b = HALF - CX0, bands = [];
+        for (let i = 0; i <= NB; i++) bands.push([ribZ(i) - COL - b / RX, ribZ(i) + COL - a / RX]);
+        const out = [];
+        let z = z0;
+        for (const [ba, bb] of bands) { if (bb <= z) continue; if (ba >= z1) break; if (ba > z) out.push([z, Math.min(ba, z1)]); z = Math.max(z, bb); if (z >= z1) break; }
+        if (z < z1) out.push([z, z1]);
+        return out;
+    }
+    function sunOnWall(E, s, D) {
+        if (s.side * RX > 0) return;            // the rays go towards −x: only the left row faces them
+        const { c } = E, x = s.side * HALF, polys = [];
+        for (const [za, zb] of sunStripes(s.z0, s.z1)) {
+            const n = Math.max(2, Math.ceil((zb - za) / 0.5)), top = [];
+            for (let j = 0; j <= n; j++) { const z = lerp(za, zb, j / n); top.push([x, Math.max(0, wallTop(z)), z]); }
+            polys.push(c.poly([[x, -0.05, za], [x, -0.05, zb], ...top.reverse()]));
+        }
+        inSun(E, (E2) => house(E2, s, D), polys);
+    }
+    // what the right row takes back from the lit paving and the left row: a warm glow low on its fronts
+    function bounceOnWall(E, s, clip = null) {
+        if (s.side * RX < 0) return;
+        const { g, c } = E, q = wallQ(c, s.side, s.z0, s.z1, 0, EAVE);
+        P.veil(g, boxed(clip ?? rect(q, 0, 1, 0, 1)), q(0.5, 0), q(0.5, 0.45), DAWN.bounce, 0.16 * smooth(8, 50, (s.z0 + s.z1) / 2) + 0.06, 0, { op: 'screen' });
+    }
     // The hours a view can be painted at besides the dusk and the evening (paintView's o.hour):
-    // light(lights) the light on a paint, glowing what gives light of its own, lamp(arch) whether
-    // its lamps are on, shop(s, o) the shop as it is then (shut: its shutter down)
+    // light(lights) the light on a paint, plain the light of a big plane (see plainLit), glowing what
+    // gives light of its own, lamp(arch) whether its lamps are on, shop(s, o) the shop as it is then
+    // (shut: its shutter down; woke: it has opened this morning, nothing set out yet)
     const HOURS = {
         night: { light: (lights) => NLIGHTS[lights ? 1 : 0], figure: (lights) => nightLight(lights, false), glowing: (col) => col, lamp: NIGHT.lamp, shop: (s) => ({ ...s, shut: true, last: false, hour: 'night' }) },
+        dawn: {
+            light: (lights) => DLIGHTS[lights ? 1 : 0], plain: dawnLight(false, false), sunlit: dawnLight(false, 'full'), figure: (lights) => dawnLight(lights),
+            glowing: (col, z) => mix(col, DAWN.haze, 0.45 * smooth(16, END + 8, z)), lamp: () => 1,
+            shop: (s, o) => { const open = (o.open ?? DAWN.open0).includes(s.id); return { ...s, shut: !open, last: false, hour: 'dawn', woke: open && !DAWN.open0.includes(s.id) }; },
+        },
     };
 
     // ------------------------------------------------------------------ painting a view
@@ -438,7 +573,7 @@ const Avenue = (() => {
     function paintView(g, view, L, o = {}) {
         const hour = o.hour ?? null;
         const c = o.cam ?? cam(view), eve = L === 1 && !hour, v = c.view;
-        if (!eve && !o.cam && !hour) { c.units = []; c.lamps = []; c.live = []; }
+        if (!eve && !o.cam && (!hour || (!o.lights && !o.only))) { c.units = []; c.lamps = []; c.live = []; }
         // Depth: how far a place of the plan is along the camera's axis. A paint or a size asked
         // for by z alone is taken at x (default the middle) and y: looking down the avenue the
         // depth is z whatever they are.
@@ -455,7 +590,10 @@ const Avenue = (() => {
         const lightD = hour ? light : (col, z, k, y = 1.2, x) => light(col, z, k, y, undefined, dz(z, x, y));
         const S = { eve, light, lightD, glowing, inside, sAt, dz, unit: (u) => { if (hour) return; if (o.units) o.units.push({ ...u, d: dz(u.z, u.x ?? E.x0, 1) }); else if (!eve) c.units.push({ ...u, d: dz(u.z, u.x ?? E.x0, 1) }); }, live: (l) => { if (!eve && !o.cam && !hour) c.live.push(l); } };
         // (the hour: which lamps are on, whether this is the painting with the lights)
-        if (hour) Object.assign(S, { hour, lights: !!o.lights, lampOn: HOURS[hour].lamp, open: o.open ?? (() => 0) });
+        // (at dawn the painting without the lights has every lamp off; o.stall(k, tier): which of the
+        // greengrocer's crates are out yet; o.only: 'curtains' (the shutters of the shops in o.rolls
+        // alone) or 'fronts' (everything that stands before the fronts, the fronts left out))
+        if (hour) Object.assign(S, { hour, lights: !!o.lights, lampOn: hour === 'dawn' && !o.lights ? () => 0 : HOURS[hour].lamp, stall: o.stall ?? null, only: o.only ?? null, rolls: o.rolls ?? [] });
         const E = tools(g, c, S);
         // Something to paint at its depth: key is a place of the plan [x, y, z], or its z alone (at
         // E.x0 across: while a shop is dressed, the middle of the band before its front); 1e3 or
@@ -476,13 +614,13 @@ const Avenue = (() => {
 
         // (the floor alone, between two z: a strip of the ground of a pan)
         if (o.floor) { within(g, c.poly([[-HALF - 0.6, 0, o.floor[0]], [HALF + 0.6, 0, o.floor[0]], [HALF + 0.6, 0, o.floor[1]], [-HALF - 0.6, 0, o.floor[1]]]), () => floor(E)); return; }
-        if (!o.sink) {
+        if (!o.sink && !o.only) {
             if (c.shows([[-HALF, 0, END], [HALF, APEX, END]])) mouth(E);
             floor(E);
             if (v.out) outside(E);
             if (c.shows([[-HALF, EAVE - 0.35, Z0 - 0.5], [HALF, APEX, END]])) roof(E);
         }
-        if (!c.along || v.out) gates(E);
+        if ((!c.along || v.out) && o.only !== 'curtains') gates(E);
         for (const s0 of SHOPS) {
             if (v.skip?.includes(s0.id)) continue;
             // (at an hour every shop is shut, as it was left: its stalls in, its shutter down)
@@ -492,9 +630,14 @@ const Avenue = (() => {
             const D = DRESS[s.kind] ?? plain({}), xf = s.side * HALF, xo = s.side * (HALF - (c.along ? 1.6 : 0.5)), xi = s.side * (HALF + 3.6);
             // a house goes under whatever stands before it: at the far end of its front, as the view goes
             const zk = c.depth([xf, 0, s.z1]) >= c.depth([xf, 0, s.z0]) ? s.z1 : s.z0;
-            E.put([xf, 0, zk], () => house(E, s, D), 1, [[Math.min(xo, xi), 0, s.z0], [Math.max(xo, xi), EAVE + 0.1, s.z1]]);
+            // (at dawn a house's piece is known by its shop: its shutter may roll up, see the morning)
+            E.tag = hour === 'dawn' ? 'house/' + s.id : null;
+            if (o.only !== 'fronts' && (o.only !== 'curtains' || S.rolls.includes(s.id))) E.put([xf, 0, zk], () => house(E, s, D), 1, [[Math.min(xo, xi), 0, s.z0], [Math.max(xo, xi), EAVE + 0.1, s.z1]]);
+            E.tag = null;
+            if (o.only === 'curtains') continue;
             E.x0 = s.side * (HALF - 0.7);
-            if (D.out && !(hour && s.shut)) D.out(E, s);
+            // (a shop that has just opened has nothing set out yet)
+            if (D.out && !(hour && (s.shut || s.woke)) && o.only !== 'curtains') D.out(E, s);
             E.x0 = 0;
             E.tag = 'sign';
             for (const [k, sg] of s.signs.entries()) {
@@ -503,12 +646,14 @@ const Avenue = (() => {
             }
             E.tag = null;
         }
-        for (let i = 0; i <= NB; i++) for (const side of [-1, 1]) {
-            const x = side * (HALF - 0.16), xr = side * (HALF - 1.45);
-            E.put([x, 2, ribZ(i) + 0.01], () => column(E, i, side), 0, [[Math.min(x, xr) - 0.1, 0, ribZ(i) - 0.25], [Math.max(x, xr) + 0.1, EAVE, ribZ(i) + 0.35]]);
+        if (o.only !== 'curtains') {
+            for (let i = 0; i <= NB; i++) for (const side of [-1, 1]) {
+                const x = side * (HALF - 0.16), xr = side * (HALF - 1.45);
+                E.put([x, 2, ribZ(i) + 0.01], () => column(E, i, side), 0, [[Math.min(x, xr) - 0.1, 0, ribZ(i) - 0.25], [Math.max(x, xr) + 0.1, EAVE, ribZ(i) + 0.35]]);
+            }
+            hangings(E);
+            furniture(E);
         }
-        hangings(E);
-        furniture(E);
         if (o.sink) return o.sink(items, E);
         items.sort((a, b) => b.z - a.z || b.first - a.first);
         for (const it of items) it.draw();
@@ -523,23 +668,26 @@ const Avenue = (() => {
         const { g, c } = E, q = faceQ(c, -HALF, HALF, 0, APEX, END), az = Sky.SUN - 6, n = 14;
         const arch = [q(0, 0), q(1, 0)];
         for (let i = 0; i <= n; i++) { const x = HALF - (2 * HALF * i) / n; arch.push(c.pt([x, roofY(x), END])); }
-        const sky = [0, 3, 7, 13, 21].map((el) => Sky.at(az, el));
+        // (at dawn: the sky just after sunrise, pale gold low and peach above, the sun itself just behind
+        // the right jamb; the street against it, cool and soft, its windows dark, the road taking the glare)
+        const dawn = E.S.hour === 'dawn';
+        const sky = dawn ? ['#fff3d2', '#fde4b6', '#f7d2ad', '#ecc6b2', '#dcc1bd'].map(pc) : [0, 3, 7, 13, 21].map((el) => Sky.at(az, el));
         P.grade(g, arch, q(0.5, 0.12), q(0.5, 1), sky, { seed: 'av/mouth', flat: true });
         within(g, arch, () => {
-            const far = pc('#869bb8'), near = pc('#708aab'), warm = pc('#ffe6c8'), ink = mix(near, T.deep, 0.55);
-            P.glow(g, ...q(0.42, 0.24), 80, 44, warm, 0.5, 'source-over');
+            const far = pc(dawn ? '#b2a9b6' : '#869bb8'), near = pc(dawn ? '#9a91a3' : '#708aab'), warm = pc(dawn ? '#fff4d8' : '#ffe6c8'), ink = mix(near, T.deep, 0.55);
+            P.glow(g, ...q(dawn ? 0.9 : 0.42, 0.24), dawn ? 120 : 80, 44, warm, dawn ? 0.8 : 0.5, 'source-over');
             // the hill behind the town, the houses across the street under their roofs, a window or two lit
-            poly(g, [q(0, 0.2), q(0, 0.37), q(0.2, 0.43), q(0.45, 0.34), q(0.7, 0.41), q(1, 0.35), q(1, 0.2)], mix(far, pc('#d8b6c6'), 0.55));
+            poly(g, [q(0, 0.2), q(0, 0.37), q(0.2, 0.43), q(0.45, 0.34), q(0.7, 0.41), q(1, 0.35), q(1, 0.2)], mix(far, pc(dawn ? '#e6cdc6' : '#d8b6c6'), 0.55));
             [[-0.02, 0.2, 0.3, 0.37], [0.2, 0.37, 0.25, 0.32], [0.37, 0.53, 0.22, 0.29], [0.62, 0.8, 0.3, 0.38], [0.8, 1.02, 0.25, 0.33]].forEach(([u0, u1, v0, v1], i) => {
                 const col = mix(far, near, 0.2 + 0.25 * (i % 3)), r = P.rng('av/mh' + i);
                 poly(g, rect(q, u0, u1, 0.15, v0), col);
                 poly(g, [q(u0 - 0.015, v0), q(u1 + 0.015, v0), q(u1 - 0.035, v1), q(u0 + 0.035, v1)], mix(col, T.deep, 0.32));
-                for (let k = 0; k < 4; k++) { const u = lerp(u0 + 0.03, u1 - 0.06, r()), v = lerp(0.19, v0 - 0.045, r()); if (r() < 0.55) poly(g, rect(q, u, u + 0.032, v, v + 0.026), r() < 0.6 ? warm : pc('#c6e9e2')); }
+                for (let k = 0; k < 4; k++) { const u = lerp(u0 + 0.03, u1 - 0.06, r()), v = lerp(0.19, v0 - 0.045, r()); if (r() < 0.55) { const w = r() < 0.6; if (!dawn || k === 1) poly(g, rect(q, u, u + 0.032, v, v + 0.026), dawn ? mix(col, warm, 0.5) : w ? warm : pc('#c6e9e2')); } }
             });
             // the road, its kerb and the bars of a crossing
-            poly(g, rect(q, 0, 1, 0, 0.16), mix(far, pc('#d8b6c6'), 0.42));
-            poly(g, rect(q, 0, 1, 0.04, 0.1), mix(near, pc('#c6a8ae'), 0.35));
-            for (let k = 0; k < 7; k++) poly(g, rect(q, 0.2 + k * 0.09, 0.25 + k * 0.09, 0.048, 0.092), pc('#f1dfe3'), 0.85);
+            poly(g, rect(q, 0, 1, 0, 0.16), dawn ? pc('#ead2bd') : mix(far, pc('#d8b6c6'), 0.42));
+            poly(g, rect(q, 0, 1, 0.04, 0.1), dawn ? pc('#f6e0c4') : mix(near, pc('#c6a8ae'), 0.35));
+            for (let k = 0; k < 7; k++) poly(g, rect(q, 0.2 + k * 0.09, 0.25 + k * 0.09, 0.048, 0.092), pc(dawn ? '#fff4de' : '#f1dfe3'), 0.85);
             // a van parked across the way
             poly(g, [q(0.08, 0.1), q(0.08, 0.2), q(0.115, 0.225), q(0.25, 0.225), q(0.25, 0.1)], pc('#e9dfe6'));
             poly(g, rect(q, 0.12, 0.18, 0.17, 0.212), near, 0.85);
@@ -553,7 +701,9 @@ const Avenue = (() => {
             for (const [v0, v1] of [[0.8, 0.72], [0.745, 0.69], [0.66, 0.6]]) { rule(g, q(0, v0 + 0.05), q(0.57, v0 - 0.02), ink, 0.7, { alpha: 0.8 }); rule(g, q(0.57, v0 - 0.02), q(1, v1 + 0.06), ink, 0.7, { alpha: 0.8 }); }
             rule(g, q(0.88, 0.1), q(0.88, 0.5), ink, 1.2, { dry: 0 });
             rule(g, q(0.88, 0.5), q(0.82, 0.52), ink, 1, { dry: 0 });
-            P.glow(g, ...q(0.82, 0.505), 8, 8, warm, 0.95, 'source-over');
+            if (!dawn) P.glow(g, ...q(0.82, 0.505), 8, 8, warm, 0.95, 'source-over');
+            // the sun, just behind the right jamb: its glare spilling round it into the mouth
+            if (dawn) { P.glow(g, ...q(1.08, 0.3), 70, 70, pc('#fffbea'), 0.95, 'screen'); P.glow(g, ...q(1.0, 0.28), 26, 120, pc('#fff3cf'), 0.5, 'screen'); }
         });
         // the back of the gate's sign: a board in a frame of angle iron, hung from the arch by two stays
         const z = END - 0.5, st = mix(pc('#708aab'), T.deep, 0.5), bq = faceQ(c, -2.2, 2.2, 6.1, 7.05, z);
@@ -569,6 +719,16 @@ const Avenue = (() => {
     // of feet down the middle; and, the tiles being glazed, what lies on them of the lights.
     function floor(E) {
         if (E.S.hour === 'night' && E.S.lights && !E.S.plain) { plainLit(E, () => floor(E)); return; }
+        // (at dawn: out of the sun, then in it through its tongue, the shadows cut out; the lamps' pools, weak)
+        if (E.S.hour === 'dawn' && !E.S.plain) {
+            const { g, c, S } = E;
+            plainLit(E, () => floor(E));
+            sunOnGround(E);
+            if (S.lights) within(g, c.poly([[-HALF, 0, c.along ? 1.2 : -0.6], [HALF, 0, c.along ? 1.2 : -0.6], [HALF, 0, END], [-HALF, 0, END]]), () => {
+                for (let i = 0; i <= NB; i++) for (const side of [-1, 1]) groundGlow(E, [side * 2.64, ribZ(i)], 2.2, 2.0, NLAMP, 0.26);
+            });
+            return;
+        }
         // (looking across, the paving runs out to the mouth we came in by, under the gates; every
         // shape is cut at the near plane, every mark that would be behind the camera is left out)
         const { g, c, S } = E, along = c.along, out = c.view.out, zn = out ? -0.4 : along ? 3.4 : -0.6, z6 = along && !out ? 3.6 : 0, f = (x, z) => c.pt([x, 0, z]);
@@ -652,7 +812,7 @@ const Avenue = (() => {
         }
         // what the lights lay on the glaze: the mouth's long smear, each open shop's spill and,
         // in the evening, a pool under every pair of lamps and the far lamps mirrored
-        if (along) P.veil(g, [f(-1.4, END), f(1.4, END), f(2.6, 6), f(-2.6, 6)], f(0, END), f(0, 9), pc('#ffe3d0'), S.eve ? 0.32 : 0.55, 0);
+        if (along) P.veil(g, [f(-1.4, END), f(1.4, END), f(2.6, 6), f(-2.6, 6)], f(0, END), f(0, 9), S.hour === 'dawn' ? DAWN.gold : pc('#ffe3d0'), S.eve ? 0.32 : S.hour === 'dawn' ? 0.62 : 0.55, 0);
         // (at an hour the shops are as the hour has them: shut, no spill)
         for (const s of SHOPS) if (!s.shut && s.z0 < 44 && !S.hour) {
             const x0 = s.side * (HALF - 0.1), x1 = s.side * (HALF - 2.5), zm = (s.z0 + s.z1) / 2;
@@ -723,6 +883,36 @@ const Avenue = (() => {
     // Panels between the purlins (the dusk seen through milky plastic, dirty along the gutters,
     // some yellowed, one or two replaced), the purlins, the lattice arches from the far one, the
     // gutter beam along each eave with the cables clipped to it.
+    // The sun on the paving at dawn: the tongue of it (a floor point is lit where its ray, followed
+    // back, comes in inside the right jamb: x < HALF − RX·(END − z)), less the shadows that what stands
+    // in it throws towards us (CASTERS: boxes of the plan, each swept along the rays from its foot to
+    // as far as its top reaches).
+    function casters(E) {
+        const out = [];
+        // the left row's columns
+        for (let i = 0; i <= NB; i++) out.push({ x0: -CX1, x1: -CX0, z0: ribZ(i) - COL, z1: ribZ(i) + COL, h: 6 });
+        // the greengrocer's stall, tier by tier, and the board at its near end
+        const s = SHOPS.find((h) => h.id === 'L0'), A = (a, d) => [-(HALF - d), s.z0 + a];
+        for (const [d0, d1, top] of [[0.12, 0.52, 0.95], [0.52, 0.92, 0.72], [0.92, 1.3, 0.5]]) {
+            const p0 = A(2.2, d0), p1 = A(2.2 + 3 * 0.5625 + 0.52, d1);
+            out.push({ x0: Math.min(p0[0], p1[0]), x1: Math.max(p0[0], p1[0]), z0: p0[1], z1: p1[1], h: top + 0.08 });
+        }
+        const b = A(2.2, 0.94);
+        out.push({ x0: b[0] - 0.31, x1: b[0] + 0.31, z0: b[1] - 0.15, z1: b[1] - 0.02, h: 0.44 });
+        return out;
+    }
+    const swept = (q) => {
+        const T = q.h / RY, dx = -RX * T, pts = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]];
+        return P.hull(pts.concat(pts.map(([x, z]) => [x + dx, z - T]))).map(([x, z]) => [x, 0, z]);
+    };
+    function sunOnGround(E) {
+        const { c } = E, zn = c.along ? 1.2 : -0.6, xb = (z) => HALF - RX * (END - z);
+        if (xb(END) < -HALF) return;
+        const za = Math.max(zn, END - (2 * HALF) / RX), tongue = [[-HALF, 0, za], [Math.max(-HALF, xb(za)), 0, za], [HALF, 0, END], [-HALF, 0, END]];
+        const cuts = casters(E).map((q) => c.poly(swept(q))).filter((p) => p.length > 2);
+        inSun(E, (E2) => floor(E2), [c.poly(tongue)], cuts);
+    }
+
     const SEG = 10;
     const arcPt = (j, k = 0) => { const a = Math.asin(HALF / RAD) * (2 * j / SEG - 1), R = RAD - k; return [R * Math.sin(a), CTR + R * Math.cos(a)]; };
     function roof(E) {
@@ -732,9 +922,10 @@ const Avenue = (() => {
             if (z1 <= zn) continue;
             for (let j = 0; j < SEG; j++) {
                 const [xa, ya] = arcPt(j), [xb, yb] = arcPt(j + 1), r = P.rng('av/panel' + i + '/' + j), roll = r(), old = roll < 0.16, fresh = roll > 0.955, up = 1 - Math.abs(j + 0.5 - SEG / 2) / (SEG / 2);
-                const day = mix(tone(fresh ? T.panelNew : old ? mix(T.panel, T.panelOld, 0.85) : T.panel, (r() - 0.5) * 0.085 + 0.03 * up), pc('#f3cfd6'), 0.5 * (1 - Math.exp(-zm / 60)));
+                const day = mix(tone(fresh ? T.panelNew : old ? mix(T.panel, T.panelOld, 0.85) : T.panel, (r() - 0.5) * 0.085 + 0.03 * up), S.hour === 'dawn' ? DAWN.haze : pc('#f3cfd6'), 0.5 * (1 - Math.exp(-zm / 60)));
                 // in the evening the lamps outshine the sky behind the plastic: it goes violet, warmed from below near the eaves
-                const col = S.eve ? mix(mix(mix([day[0] * 0.62, day[1] * 0.58, day[2] * 0.8], T.shade, 0.3), T.lamp, 0.22 * (1 - up) * (1 - up)), T.hazeEve, 0.3 * (1 - Math.exp(-zm / 50))) : day;
+                // (at dawn the plastic is lit by the morning sky: pale and cool overhead, gold towards the far mouth)
+                const col = S.hour === 'dawn' ? mix(mix(day, pc('#c9d1e2'), 0.4), DAWN.haze, 0.7 * (1 - Math.exp(-zm / 35))) : S.eve ? mix(mix(mix([day[0] * 0.62, day[1] * 0.58, day[2] * 0.8], T.shade, 0.3), T.lamp, 0.22 * (1 - up) * (1 - up)), T.hazeEve, 0.3 * (1 - Math.exp(-zm / 50))) : day;
                 const pts = [c.pt([xa, ya, z0]), c.pt([xb, yb, z0]), c.pt([xb, yb, z1]), c.pt([xa, ya, z1])];
                 area(g, pts, col, { seed: 'av/pn' + i + '/' + j, drift: 0.015, streak: 0.5, wob: 0.3 });
                 if (zm > 40) continue;
@@ -824,16 +1015,17 @@ const Avenue = (() => {
         for (const dx of [-0.24, 0.24]) {
             const p = c.pt([lx + dx, by - 0.34, z]), r = 0.19 * S.sAt(z, lx + dx, by - 0.34);
             rule(g, c.pt([lx + dx, by, z]), [p[0], p[1] - r], st, w * 0.6, { dry: 0 });
-            if (on && (!S.hour || S.lights)) P.glow(g, p[0], p[1], r * 3.2, r * 3.2, S.hour === 'night' ? NLAMP : T.lamp, S.hour === 'night' ? 0.4 : 0.55, 'screen');
+            if (on && (!S.hour || S.lights)) P.glow(g, p[0], p[1], r * 3.2, r * 3.2, S.hour === 'night' ? NLAMP : T.lamp, S.hour === 'night' ? 0.4 : S.hour === 'dawn' ? 0.7 : 0.55, 'screen');
             P.path(g, P.oval(p[0], p[1], r, r * 1.04, r > 18 ? 32 : 16));
-            g.fillStyle = css(on ? (S.hour === 'night' ? mix(T.globeOn, NLAMP, 0.5) : S.glowing(T.globeOn, z, lx + dx, by)) : L(T.globe, 4.7, 0.5));
+            // (a lamp still on in the morning light is a warm white, not a light against the dark)
+            g.fillStyle = css(on ? (S.hour === 'night' ? mix(T.globeOn, NLAMP, 0.5) : S.hour === 'dawn' ? pc('#fff1c8') : S.glowing(T.globeOn, z, lx + dx, by)) : L(T.globe, 4.7, 0.5));
             g.fill();
             if (!on && r > 4) {
                 poly(g, P.oval(p[0], p[1] + r * 0.42, r * 0.9, r * 0.58, 12).filter((q2) => q2[1] > p[1] + r * 0.2), L(T.glass, 4.7, -0.2), 0.45);
                 P.path(g, P.oval(p[0] - r * 0.25, p[1] - r * 0.3, r * 0.42, r * 0.34, 10)); g.fillStyle = css(L(T.white, 4.7, 0.8), 0.6); g.fill();
             }
             if (r > 3) poly(g, [[p[0] - r * 0.4, p[1] - r * 0.92], [p[0] + r * 0.4, p[1] - r * 0.92], [p[0] + r * 0.3, p[1] - r * 1.2], [p[0] - r * 0.3, p[1] - r * 1.2]], st);
-            if (!S.eve) c.lamps.push({ bay: i, side, z, x: p[0], y: p[1], r });
+            if (!S.eve && !S.lights) c.lamps.push({ bay: i, side, z, x: p[0], y: p[1], r });
         }
     }
 
@@ -1036,8 +1228,10 @@ const Avenue = (() => {
             E.fill(F.quad(a0, a1, 0, 0.13), E.L(T.tin, pm, 0.1));
             for (const a of [lerp(a0, a1, 0.2), lerp(a0, a1, 0.8)]) E.fill(F.quad(a - 0.05, a + 0.05, 0.035, 0.1), E.L(T.steelDark, pm, -0.3));
         }
-        for (const a of [a0, a1]) E.fill(F.quad(a - 0.035, a + 0.035, 0, top), E.L(T.tin, pm, -0.2));     // the guides
-        F.box(a0 - 0.08, a1 + 0.08, 0, 0.2, top, top + 0.3, T.tin, { k: -0.1 });                             // the shutter box
+        if (o.box !== false) {
+            for (const a of [a0, a1]) E.fill(F.quad(a - 0.035, a + 0.035, 0, top), E.L(T.tin, pm, -0.2));     // the guides
+            F.box(a0 - 0.08, a1 + 0.08, 0, 0.2, top, top + 0.3, T.tin, { k: -0.1 });                             // the shutter box
+        }
         if (o.slot !== false && sc > 40) {
             const a = lerp(a0, a1, o.slotAt ?? 0.3);
             E.fill(F.quad(a - 0.17, a + 0.17, 0.96, 1.1), E.L(T.tin, pm, 0.4));
@@ -1207,6 +1401,21 @@ const Avenue = (() => {
     // fascia over it, and the family's floor above with what years have hung on it.
     function house(E, s, D) {
         if (E.S.hour === 'night' && E.S.lights && !E.S.plain) { plainLit(E, () => house(E, s, D)); lampsOnWall(E, s.side, s.z0, s.z1); return; }
+        // (at dawn: painted out of the sun, then in it through its stripes on the left row; the right
+        // row takes the lit paving's warmth low on its fronts; the lamps' light laid on, weak)
+        if (E.S.hour === 'dawn' && !E.S.plain) {
+            plainLit(E, () => house(E, s, D));
+            sunOnWall(E, s, D);
+            bounceOnWall(E, s, E.S.only === 'curtains' ? frameOf(E, s).quad(0.3, s.z1 - s.z0 - 0.3, 0, 2.42).map(E.pt) : null);
+            if (E.S.lights) lampsOnWall(E, s.side, s.z0, s.z1, 0.3);
+            return;
+        }
+        if (E.S.only === 'curtains') {
+            // (the shutter alone, for a shop whose shutter rolls up: see dawnBack)
+            const F = frameOf(E, s), SP = SHUTTERS[s.id] ?? {};
+            if (s.shut) shutter(E, s, F, 0.3, F.len - 0.3, 2.42, { notice: D.notice, col: SP.col ? T[SP.col] ?? SP.col : D.shutter, slotAt: D.slotAt, noticeAt: D.noticeAt, paint: SP.paint, box: false });
+            return;
+        }
         const { g, c, S } = E, F = frameOf(E, s), A = F.A, zm = F.zm, xf = s.side * HALF, sc = S.sAt(zm, xf, 3), len = F.len, wall = T.walls[s.wall % T.walls.length], key = 'av/' + s.id, r = P.rng(key);
         const q = wallQ(c, s.side, s.z0, s.z1, 0, EAVE), pmU = A(len / 2, 4.6, 0), glo = (col) => S.glowing(col, zm, xf, 3);
         grade(g, rect(q, 0, 1, 0, 1), q(0.5, 0), q(0.5, 1), [0.5, 1.8, 3.4, 4.4, 5.3, 6].map((y) => S.lightD(wall, zm, 0, y, xf)), { seed: key, drift: 0.022, wob: 0.5, streak: 0.7, dir: Math.PI / 2 });
@@ -1229,6 +1438,13 @@ const Avenue = (() => {
             const SP = s.hour ? SHUTTERS[s.id] ?? {} : {};
             shutter(E, s, F, 0.3, len - 0.3, 2.42, { notice: D.notice, col: SP.col ? T[SP.col] ?? SP.col : D.shutter, slotAt: D.slotAt, noticeAt: D.noticeAt, paint: SP.paint });
         } else D.front(E, s, F, D);
+        // (a shop open at dawn has just rolled its shutter up into its box: the guides and the box over the opening)
+        if (s.hour === 'dawn' && !s.shut) {
+            const pm = A(len / 2, 1.3, 0);
+            for (const a of [0.3, len - 0.3]) E.fill(F.quad(a - 0.035, a + 0.035, 0, 2.42), E.L(T.tin, pm, -0.2));
+            F.box(0.22, len - 0.22, 0, 0.2, 2.42, 2.72, T.tin, { k: -0.1 });
+            E.fill(F.quad(0.3, len - 0.3, 2.38, 2.42), E.L(T.tin, pm, 0.1));        // the bottom bar, up under the box
+        }
         // the fascia: a box sign along the front, its underside, its near end
         const f0 = 0.1, f1 = len - 0.1, fq = F.wq(f0, f1, FASCIA[0], FASCIA[1], 0.14), fpts = rect(fq, 0, 1, 0, 1), lit = s.flit && S.eve, pf = A(len / 2, 3.05, 0.14);
         const fb = T[s.fb ?? 'cream'], ff = T[s.ff ?? 'navy'];
@@ -1239,7 +1455,7 @@ const Avenue = (() => {
         else area(g, fpts, E.L(s.flit ? mix(fb, T.shutter, 0.3) : fb, pf, 0.15), { seed: key + '/f', flat: sc < 40, drift: 0.02, streak: 0.5 });
         if (s.name && sc > 9) {
             const n = E.text.width(s.name), ch = 0.62, cw = Math.min(0.5 / len, 0.84 / n);
-            E.text(fq, s.name, { u: 0.5 - (n * cw) / 2, v: 0.5 + ch / 2, cw, ch, col: lit ? glo(ff) : E.L(s.shut ? mix(ff, fb, 0.5) : ff, pf, 0), w: clamp(sc * 0.035, 0.9, 6), seed: key, min: 1.5 });
+            E.text(fq, s.name, { u: 0.5 - (n * cw) / 2, v: 0.5 + ch / 2, cw, ch, col: lit ? glo(ff) : E.L(s.shut && s.hour !== 'dawn' ? mix(ff, fb, 0.5) : ff, pf, 0), w: clamp(sc * 0.035, 0.9, 6), seed: key, min: 1.5 });
         }
         if (sc > 30) {
             // the grime a fascia gathers: streaks from its top edge; on a painted board, the paint lifting
@@ -1255,7 +1471,7 @@ const Avenue = (() => {
             const a0 = ((k + 0.2 + r() * 0.08) / n) * len, a1 = ((k + 0.8 - r() * 0.08) / n) * len, y0 = 4.1 + r() * 0.2;
             const kind = D.upper ? kinds[k % kinds.length] : kinds[Math.floor(r() * kinds.length)];
             // (at night nothing is out to air: where the futon or the washing hung, the storm shutters are drawn or a lamp is on)
-            upperWindow(E, s, F, a0, a1, y0, 5.45, s.hour === 'night' ? ({ futon: 'board', wash: 'lit' })[kind] ?? kind : kind, r);
+            upperWindow(E, s, F, a0, a1, y0, 5.45, s.hour === 'night' ? ({ futon: 'board', wash: 'lit' })[kind] ?? kind : s.hour === 'dawn' ? ({ futon: 'sash', wash: 'board' })[kind] ?? kind : kind, r);
         }
         if (D.old && sc > 30) E.text(F.wq(0.3, len - 0.3, 3.5, 4.0), D.old, { u: 0.08, v: 0.95, cw: Math.min(0.2, 0.8 / E.text.width(D.old)), ch: 0.9, col: E.L(mix(T.navy, wall, 0.45), pmU, 0), alpha: 0.5, bold: 0.12, min: 1.5 });
         if (D.ac !== false) aircon(E, s, F, D.ac ?? (len - 1.25 - r() * 0.4), 3.52);
@@ -1786,6 +2002,8 @@ const Avenue = (() => {
                 const cells = [];
                 for (let k = 3; k >= 0; k--) tiers.forEach((t, ti) => cells.push([k, ti]));
                 for (const [k, ti] of E.far(cells, ([k, ti]) => A(a0 + k * W0 + 0.26, tiers[ti][2] / 2, (tiers[ti][0] + tiers[ti][1]) / 2))) {
+                    // (at dawn some are not out yet: S.stall says which are)
+                    if (S.stall && !S.stall(k, ti)) continue;
                     const [d0, d1, top] = tiers[ti];
                     const b0 = a0 + k * W0, b1 = b0 + 0.52, gd = goods[ti][k], P0 = A(b0, 0, d0), P1 = A(b1, top, d1), x0 = Math.min(P0[0], P1[0]) + 0.03, x1 = Math.max(P0[0], P1[0]) - 0.03, z0 = P0[2] + 0.03, z1 = P1[2] - 0.03;
                     const base = top - 0.22, ns = Math.max(1, Math.round(base / 0.3));
@@ -2687,6 +2905,7 @@ const Avenue = (() => {
      * What the painting asks to be drawn live (c.live) gets s = { sign(unit), on(unit id), lamp(bay), eve (0…1), tv }.
      */
     function back(g, env, view, t = 0, o = {}) {
+        if (VIEWS[view]?.hour === 'dawn') return dawnBack(g, env, view, t, o);
         const c = cam(view), box = { x: 0, y: 0, w: W, h: H };
         // (both paintings go through the same gouache, so a unit laid from one over the other matches;
         // a view behind a close-up is then softened as a long lens focused on the cast softens it)
@@ -2787,6 +3006,167 @@ const Avenue = (() => {
         }
         for (const l of c.live) l.draw(g, t, st);
     }
+    // ------------------------------------------------------------------ the morning (the outro, bars 165–173)
+    // Three shots of the avenue waking (the shots are the outro's: segments/outro.js):
+    //   wide    bars 165–168: view 'dawn', intro A's camera down the avenue (18.5–24 s): the roof's
+    //           lamps go off arch by arch from the far mouth to us, far shutters roll up (the bakery,
+    //           the tea and tobacco shop, the butcher), the cat sits on the paving in the sun
+    //   row     bars 168–170: rig 'adawn' at the walk's pace past the left row in the sun: the
+    //           chemist's, the fishmonger's and the café's shutters roll up one after another on the beats
+    //   grocer  bars 170–173: rig 'adawn' at the greengrocer's (L0): he brings a crate out to his
+    //           stall; the cat watches
+    // OUT() is the timetable (Song's bars, so it is made on first use).
+    let OUTC = null;
+    function OUT() {
+        if (OUTC) return OUTC;
+        const bt = (bar, beat = 0) => Song.B(bar) + (beat * (Song.B(bar + 1) - Song.B(bar))) / 4, beat = (Song.B(169) - Song.B(165)) / 16;
+        OUTC = {
+            bt, beat,
+            shots: { wide: [Song.B(165), Song.B(168)], row: [Song.B(168), Song.B(170)], grocer: [Song.B(170), Song.B(173)] },
+            // the arch whose lamps go off at off[i]: the far ones two to a beat, the near ones one a beat
+            lampOff: Array.from({ length: NB + 1 }, (_, i) => (i >= 6 ? bt(165, 1 + (13 - i) * 0.5) : bt(165, 6 + (5 - i)))),
+            // the shutters that roll up: which, when, over how long (on the beats; on twos)
+            rolls: [['L10', bt(165, 2)], ['L8', bt(165, 5)], ['R3', bt(167, 0)], ['L4', bt(168, 1)], ['L3', bt(168, 3)], ['L2', bt(169, 1)]].map(([id, t0]) => ({ id, t0, dur: 1.5 * beat })),
+            // the first train, heard and not seen: the cat's ear turns to it
+            train: bt(167, 2),
+            // the camera of the row and of the grocer's (rig 'adawn', its z at t)
+            z: {
+                row: (t) => 19.5 - SPEED * (Song.twos(t, Song.B(168)) - Song.B(168)),
+                grocer: (t) => 4.95 + 0.12 * (Song.twos(t, Song.B(170)) - Song.B(170)),
+            },
+        };
+        return OUTC;
+    }
+    const ROLL_TOP = 2.42;
+    // how high a rolling shutter's foot is at t (0: down … ROLL_TOP: up in its box): a shove, then it runs up and slows into the box
+    function rollY(id, t) {
+        const r = OUT().rolls.find((q) => q.id === id);
+        if (!r) return DAWN.open0.includes(id) ? ROLL_TOP : 0;
+        const tt = Song.twos(t, r.t0), u = clamp((tt - r.t0) / r.dur);
+        return u <= 0 ? 0 : ROLL_TOP * (1 - (1 - u) ** 2.2);
+    }
+    // how far the lamps of arch i are on at t: on, a drawing half on, off
+    const lampAt = (i, t) => { const t0 = OUT().lampOff[i]; return t < t0 - 1e-6 ? 1 : Song.twos(t, t0) - t0 < 1 / 12 - 1e-6 ? 0.5 : 0; };
+    // the greengrocer's stall: the crates out at the shot's start (the top row of the middle tier's far
+    // end is still to come: he brings it out in bar 171) and once he has set it down
+    const STALL = { missing: [[3, 1], [2, 0], [3, 0]], brought: [3, 1] };
+    const stallAt = (done) => (k, ti) => !STALL.missing.some(([a, b]) => a === k && b === ti && !(done && a === STALL.brought[0] && b === STALL.brought[1]));
+    const DAWN_OPEN = () => [...DAWN.open0, ...OUT().rolls.map((r) => r.id)];
+    // a long shadow on the paving: prof [[y, half width], …] of what casts it (from its foot up, its width
+    // across the rays), stood at [x, z]; cut to the sun's tongue, laid as the sun taken away (multiply)
+    function longShadow(g, c, x, z, prof, o = {}) {
+        const L = [], R = [];
+        for (const [y, w] of prof) { const T = y / RY, cx = x - RX * T, cz = z - T; L.push([cx - w, 0, cz]); R.push([cx + w, 0, cz]); }
+        const pts = c.poly([...L, ...R.reverse()]), zn = c.along ? 1.2 : -0.6, xb = (zz) => HALF - RX * (END - zz), za = Math.max(zn, END - (2 * HALF) / RX);
+        if (pts.length < 3) return;
+        within(g, c.poly([[-HALF, 0, za], [Math.max(-HALF, xb(za)), 0, za], [HALF, 0, END], [-HALF, 0, END]]), () => {
+            g.save();
+            g.globalCompositeOperation = 'multiply';
+            g.filter = `blur(${(Math.max(0.6, (o.soft ?? 1.2) * g.getTransform().a)).toFixed(2)}px)`;
+            P.path(g, pts);
+            g.fillStyle = css(pc('#d3daed'), o.a ?? 1);
+            g.fill();
+            g.restore();
+        });
+    }
+    // the cat's outline as the sun sees it (from in front), for its shadow
+    const CAT_PROF = [[0, 0.1], [0.08, 0.115], [0.16, 0.1], [0.24, 0.075], [0.3, 0.055], [0.33, 0.075], [0.4, 0.07], [0.43, 0.06], [0.45, 0.025], [0.47, 0.012]];
+    // the light on a figure at dawn where it stands
+    const dawnFig = (x, z, y = 0.9) => { const f = HOURS.dawn.figure(false); return (col, k = 0) => f(pc(col), z, k, y, x); };
+    const figCamOf = (c) => { const f = (x, y, z) => { const p = c.P({ x, y, z }); return [p.x, p.y, p.s]; }; f.eye = c.eye; f.fwd = c.fwd; return f; };
+    // the cat: on the paving in the first sun by the greengrocer's, its back to us, facing the light
+    const CAT_D = { x: -1.35, z: 6.3 };
+    function dawnCat(g, c, t, o = {}) {
+        const td = Song.twos(t), x = o.x ?? CAT_D.x, z = o.z ?? CAT_D.z, cam = figCamOf(c);
+        longShadow(g, c, x, z, CAT_PROF.map(([y, w]) => [y, w * (o.size ?? 1)]));
+        const up = o.up ?? 0, tr = OUT().train, heard = td >= tr + 1 / 12 - 1e-6 && td < tr + 10 / 12 - 1e-6, flick = Math.max(0, Math.sin(td * 2.3 + 0.7)) ** 3;
+        Mob.cat(g, cam, x, z, dawnFig(x, z, 0.3), { psi: o.psi ?? 0.1, tail: flick, up, ear: heard ? 1 : 0, look: heard ? 0.35 : o.look ?? 0, shade: -1 });
+    }
+    // The wide (view 'dawn'): painted as five pictures of the one view (each made once): A every
+    // shutter down but the greengrocer's, lamps off; B the same with the lamps on (what it adds to A
+    // is laid on through each lit arch's bay, as light); O the shops of OUT().rolls open; C their
+    // shutters alone; F whatever stands before the fronts. A shutter rolling up shows O below its
+    // foot, and above it its own slats (C) slid up by as much, under what stands before it (F).
+    const DLT = new Map();
+    function dawnBack(g, env, view, t, o = {}) {
+        const c = cam(view), box = { x: 0, y: 0, w: W, h: H }, k = env.k, rolls = OUT().rolls, ids = rolls.map((r) => r.id);
+        const pic = (key, po) => Motion.sprite('avenue/' + view + '/' + key, box, k, (gg) => { paintView(gg, view, 1, { hour: 'dawn', stall: stallAt(false), ...po }); P.gouache(gg, 1); });
+        const A = pic('a', {}), B = pic('b', { lights: true }), O = pic('o', { open: DAWN_OPEN() });
+        const key = view + '@' + k.toFixed(4);
+        if (!DLT.has(key)) {
+            // what the lamps add: B less A, where it is more (a light, laid with 'lighter')
+            const cv = document.createElement('canvas');
+            cv.width = A.canvas.width; cv.height = A.canvas.height;
+            const x = cv.getContext('2d', { willReadFrequently: true }), da = A.canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data, img = B.canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height), db = img.data;
+            for (let i = 0; i < db.length; i += 4) { for (let j = 0; j < 3; j++) db[i + j] = Math.max(0, db[i + j] - da[i + j]); db[i + 3] = 255; }
+            x.putImageData(img, 0, 0);
+            DLT.set(key, cv);
+        }
+        const LT = DLT.get(key);
+        A.draw(g);
+        // the shutters rolling up
+        const front = (s, a0, a1, y0, y1) => c.poly([[s.side * HALF, y0, s.z0 + a0], [s.side * HALF, y0, s.z0 + a1], [s.side * HALF, y1, s.z0 + a1], [s.side * HALF, y1, s.z0 + a0]]);
+        const clipTo = (pts, fn) => { if (pts.length < 3) return; g.save(); P.path(g, pts); g.clip(); fn(); g.restore(); };
+        for (const r of rolls) {
+            const yb = rollY(r.id, t), s = SHOPS.find((h) => h.id === r.id), len = s.z1 - s.z0;
+            if (yb <= 0) continue;
+            clipTo(front(s, -0.02, len + 0.02, -0.06, 2.76), () => O.draw(g));
+            if (yb >= ROLL_TOP - 1e-3) continue;
+            const C = pic('c', { only: 'curtains', rolls: ids }), Fr = pic('f', { only: 'fronts' });
+            // (its slats slid up by yb, strip by strip along the front: each strip by its own scale)
+            const n = Math.max(4, Math.ceil((len - 0.6) / 0.25));
+            for (let j = 0; j < n; j++) {
+                const a0 = 0.3 + ((len - 0.6) * j) / n, a1 = 0.3 + ((len - 0.6) * (j + 1)) / n, zm = s.z0 + (a0 + a1) / 2, dy = (c.F * yb) / c.depth([s.side * HALF, 1.2, zm]);
+                clipTo(front(s, a0 - 0.004, a1 + 0.004, yb, ROLL_TOP), () => { g.save(); g.translate(0, -dy); C.draw(g); g.restore(); });
+            }
+            clipTo(front(s, 0, len, 0, 2.8), () => Fr.draw(g));
+        }
+        // the lamps still on: their light through each lit arch's bay (the far ones inside the near ones)
+        const on = Array.from({ length: NB + 1 }, (_, i) => lampAt(i, t));
+        if (on.some((v) => v > 0)) {
+            const cv = g.canvas;
+            if (!spare) spare = document.createElement('canvas');
+            if (spare.width !== cv.width || spare.height !== cv.height) { spare.width = cv.width; spare.height = cv.height; }
+            const m = spare.getContext('2d');
+            m.setTransform(1, 0, 0, 1, 0, 0);
+            m.globalCompositeOperation = 'source-over';
+            m.clearRect(0, 0, spare.width, spare.height);
+            m.setTransform(g.getTransform());
+            m.filter = `blur(${Math.max(1, Math.round(16 * env.k))}px)`;
+            for (let i = 0; i <= NB; i++) {
+                if (on[i] <= 0.01) continue;
+                const z0 = Math.max(0.9, ribZ(i) - BAY * 0.75), z1 = ribZ(i) + BAY * 0.75, e = (z) => { const s = c.F / c.depth([0, 3.6, z]), ctr = c.pt([0, 3.6, z]); return [ctr[0], ctr[1], 5.6 * s, 6.2 * s]; };
+                const [x, y, rx, ry] = e(z0), [x2, y2, rx2, ry2] = e(z1);
+                m.beginPath();
+                m.ellipse(x, y, rx, ry, 0, 0, 6.2832);
+                if (i < NB) m.ellipse(x2, y2, rx2 * 0.8, ry2 * 0.8, 0, 0, 6.2832);
+                m.fillStyle = `rgba(255,255,255,${on[i]})`;
+                m.fill('evenodd');
+            }
+            m.filter = 'none';
+            m.globalCompositeOperation = 'source-in';
+            m.setTransform(1, 0, 0, 1, 0, 0);
+            m.drawImage(LT, 0, 0, spare.width, spare.height);
+            g.save();
+            g.setTransform(1, 0, 0, 1, 0, 0);
+            g.globalCompositeOperation = 'lighter';
+            g.drawImage(spare, 0, 0);
+            g.restore();
+            // each lit lamp throws a star, as lights do through this film's filter
+            for (const l of c.lamps) if (on[l.bay] > 0 && l.r > 6) CelFilm.sparkle(g, l.x, l.y, l.r * (2.2 + 1.0 * on[l.bay]), t, { color: '#fff3d6', rot: 0.4, alpha: 0.4 * on[l.bay], twinkle: 0.25, seed: l.bay * 2 + (l.side > 0 ? 1 : 0) });
+        }
+        // the sun's glare at the far mouth's right edge, a star through the filter
+        {
+            const p = c.pt([HALF - 0.05, 1.3, END]);
+            CelFilm.sparkle(g, p[0] + 4, p[1], 70, t, { color: '#fff6dc', rot: 0.4, alpha: 0.55, twinkle: 0.15, seed: 77 });
+        }
+        if (o.life === false) return c;
+        // the cat on the paving in the sun: it looks up when the lamps over it go off
+        const after = (t0) => (t >= t0 + 2 / 12 - 1e-6 ? 1 : t >= t0 + 1 / 12 - 1e-6 ? 0.5 : 0);
+        if (o.cat !== false) dawnCat(g, c, t, { up: after(OUT().lampOff[1]) });
+        return c;
+    }
+
     /** The view's units, the farthest first (the dusk painting is made if it has not been yet). */
     function units(env, view) {
         Motion.sprite('avenue/' + view + '/0', { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintView(gg, view, 0); P.gouache(gg, 1); });
@@ -3005,6 +3385,42 @@ const Avenue = (() => {
         mix: () => 1,
         grade: gradeOf(),
     });
+    // The morning past the left row (rig 'adawn': the walk's camera from the right row's side of the
+    // paving, looking −x at the fronts in the sun; +z is to screen right): its two paintings are the
+    // avenue as the morning starts (L 0: only the greengrocer open) and once the shops of OUT().rolls
+    // are open (L 1); a house whose shutter rolls up is drawn from both (pieceDraw), the rest from the second.
+    RIGS.adawn = { name: 'adawn', x: 3.0, y: 1.2, f: 1000, cx: 720, cy: 540, near: 1.0, look: -1, split: 2.4, worlds: ['adawn'], chunk: 4 };
+    const DAWN_SPAN = [0, 27];
+    WORLDS.push({
+        name: 'adawn', signAt: 2.0,
+        spans: (rig) => (rig.name === 'adawn' ? [DAWN_SPAN] : []),
+        items: (g, c, L, units, sink) => hourItems(g, c, 'dawn', units, sink, null, { open: L ? DAWN_OPEN() : DAWN.open0, stall: stallAt(false) }),
+        ground: (g, c, L, z0, z1) => { hourGround(g, c, 'dawn', z0, z1, null); return false; },
+        mix: () => 1,
+        pieceDraw: (out, pb, sets, mo, t, st) => dawnPiece(out, pb, sets, mo, t, st),
+        onGround: (g, rig, c, t) => dawnOnGround(g, rig, c, t),
+        live: (rig, zc, t) => dawnLive(rig, zc, t),
+    });
+    function dawnPiece(out, pb, sets, mo, t, st) {
+        if (!pb.tag || !pb.tag.startsWith('house/')) return false;
+        const id = pb.tag.slice(6), r = OUT().rolls.find((q) => q.id === id);
+        if (!r) return false;
+        const yb = rollY(id, t), pa = sets[0]?.byId.get(pb.world + '/' + pb.id), rig = st.rig, c = st.c;
+        const draw = (p, dy = 0) => { out.save(); out.transform(mo.ka, 0, mo.b, 1, rig.cx * (1 - mo.ka) + mo.a - mo.b * rig.cy, -dy); out.drawImage(p.canvas, p.x, p.y, p.w, p.h); out.restore(); };
+        if (yb <= 0 && pa) { draw(pa); return true; }
+        draw(pb);
+        if (yb >= ROLL_TOP - 1e-3 || !pa) return true;
+        // the shutter above its foot: the one painted down, slid up by yb (a front is square to the rig: one shift)
+        const s = SHOPS.find((h) => h.id === id), x = s.side * HALF, dy = (c.F * yb) / c.depth([x, 1.2, s.z0]);
+        out.save();
+        P.path(out, c.poly([[x, yb, s.z0 + 0.296], [x, yb, s.z1 - 0.296], [x, ROLL_TOP, s.z1 - 0.296], [x, ROLL_TOP, s.z0 + 0.296]]));
+        out.clip();
+        draw(pa, dy);
+        out.restore();
+        return true;
+    }
+    function dawnOnGround(g, rig, c, t) {}
+    function dawnLive(rig, zc, t) { return []; }
 
     // ------------------------------------------------------------------ the life of the walk past the right row
     // The old stationer (R0, closing down) pulls the open section of his front down for the last
@@ -3202,14 +3618,15 @@ const Avenue = (() => {
         for (const w of WORLDS) if (w.live) for (const l of w.live(rig, zc, t, st)) if (inLayer(l.d)) lives.push(l);
         if (layer !== 'fore' && !o.noSky) for (const w of WORLDS) if (w.sky) w.sky(out, env, rig, c, t, st);
         const mixes = new Map(WORLDS.map((w) => [w.name, clamp(w.mix ? w.mix(t, st) : 1)]));
-        const sets = [0, 1].map((L) => ([...mixes.values()].some((m) => (L ? m > 0 : m < 1)) ? piecesOf(rig, L, env) : null));
+        // (a world that draws some pieces itself from both paintings needs the first one too)
+        const sets = [0, 1].map((L) => ([...mixes.values()].some((m) => (L ? m > 0 : m < 1)) || (!L && WORLDS.some((w) => w.pieceDraw)) ? piecesOf(rig, L, env) : null));
         // ground first: each strip sheared to the camera's z
         if (layer !== 'fore' && !o.noGround) for (let i = 0; i < (sets[1] ?? sets[0]).ground.length; i++) {
             for (const L of [0, 1]) {
                 const set = sets[L], m = mixes.get((sets[1] ?? sets[0]).ground[i].world);
                 if (!set) continue;
                 const a = L ? m : 1;
-                if (a <= 0) continue;
+                if (a <= 0 || (L === 0 && m >= 1 && sets[1])) continue;
                 const p = set.ground[i];
                 if (!p) continue;
                 const kk = ((zc - p.zs) * rig.look) / rig.y;
@@ -3236,6 +3653,8 @@ const Avenue = (() => {
             // How the piece moves from where it was painted (see MOVES): u' = ka·(u − cx) + cx + a + b·(v − cy)
             const mo = moveOf(rig, pb, zc);
             if (!mo) continue;
+            // (a world may draw a piece itself from both its paintings: a shutter rolling up)
+            if (wd?.pieceDraw && wd.pieceDraw(out, pb, sets, mo, t, st)) continue;
             const X = (u, v) => mo.ka * (u - rig.cx) + rig.cx + mo.a + mo.b * (v - rig.cy);
             const xs = [X(pb.x, pb.y), X(pb.x, pb.y + pb.h), X(pb.x + pb.w, pb.y), X(pb.x + pb.w, pb.y + pb.h)];
             if (Math.min(...xs) > W + 20 || Math.max(...xs) < -20) continue;
@@ -3272,5 +3691,11 @@ const Avenue = (() => {
     // a paint under an hour's light at a place, before any grade: (col, z, k, y, x) → paint
     // (for a figure: its paints keep their own colour)
     const hourLight = (hour, lights = false) => { const f = HOURS[hour].figure(lights); return (col, z, k = 0, y = 1.2, x = 0) => f(pc(col), z, k, y, x); };
-    return { VIEWS, SHOPS, HALF, EAVE, APEX, BAY, END, NB, ribZ, T, cam, back, units, at, under, hourLight, NIGHT, RIGS, sideBack, sideZ, sideCam, sidePrepare, kit };
+    return {
+        VIEWS, SHOPS, HALF, EAVE, APEX, BAY, END, NB, ribZ, T, cam, back, units, at, under, hourLight, NIGHT, RIGS, sideBack, sideZ, sideCam, sidePrepare, kit,
+        // the morning (the outro): its shots' times, the rig's z for the row and the grocer's, its timetable
+        get DAWN_SHOTS() { return OUT().shots; },
+        dawnZ: (t) => (t < OUT().shots.grocer[0] ? OUT().z.row(t) : OUT().z.grocer(t)),
+        dawnOut: () => OUT(),
+    };
 })();
