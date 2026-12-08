@@ -1312,7 +1312,7 @@ const Crossing = (() => {
                     T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), clamp(0.55 - s2 * sp * 0.08, 0.25, 0.55));
                 } else {
                     // (the wire's own shade over what is behind it, then the wires)
-                    T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), 0.2);
+                    T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), 0.08);
                     const nd = Math.ceil((w + h) / sp);
                     for (let k = 1; k < nd; k++) {
                         for (const sg of [1, -1]) {
@@ -1320,7 +1320,7 @@ const Crossing = (() => {
                             const d = k * sp, p0 = sg > 0 ? (d < w ? [d, 0] : [w, d - w]) : (d < w ? [w - d, 0] : [0, d - w]), p1 = sg > 0 ? (d < h ? [0, d] : [d - h, h]) : (d < h ? [w, d] : [w - (d - h), h]);
                             const q = (pp) => { const u = pp[0] / w; return [lerp(pa[0], pb[0], u), lerp(pa[1], pb[1], u) + pp[1], lerp(pa[2], pb[2], u)]; };
                             if (Math.abs(p0[0] - p1[0]) < 1e-3 && Math.abs(p0[1] - p1[1]) < 1e-3) continue;
-                            T.L3(q(p0), q(p1), Lc(F.mesh, n, pm), 0.0035, { seed: seed + 'm' + i + '/' + k + sg, alpha: 0.75, max: 1.6, min: 0.8, wob: 0.1, dry: 0.1, taper: false });
+                            T.L3(q(p0), q(p1), Lc(F.mesh, n, pm), 0.0035, { seed: seed + 'm' + i + '/' + k + sg, alpha: 0.55, max: 1.6, min: 0.7, wob: 0.1, dry: 0.1, taper: false });
                         }
                     }
                 }

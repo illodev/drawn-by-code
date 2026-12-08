@@ -154,6 +154,7 @@ const AkaneFig = (() => {
         const view = o.view ?? 'over';
         if (view === 'akane') return turnFig(g, cam, x, z, L, o);
         if (view === 'mat') return matFig(g, cam, x, z, L, o);
+        if (view === 'stop') return stopFig(g, cam, x, z, L, o);
         // the line of a small figure is thin, as rikufig's: its full weight down to 380 px tall
         const h = cam(x, (o.y ?? 0) + 0.9, z)[2] * 1.62, k = clamp((h * 0.0062) / (Cel.LINE * 0.9), 0.3, 1);
         const run = FRONT[view] ? () => stopFig(g, cam, x, z, L, { ...o, view, small: h < 300, tiny: h < 80 }) : () => figure(g, cam, x, z, L, o, view);
@@ -1825,9 +1826,9 @@ const AkaneFig = (() => {
         const kp = [wm[0] + MAT.from[0], wm[1] + MAT.from[1]];
         // out of the doors: the back figure, a step nearer us, then at the walkman
         if (key < 2) return figure(g, cam, kp[0] - (key ? 0 : 0.05), kp[1] - (key ? 0 : 0.32), L, { ...o, psi: o.psi ?? 0.2 }, 'over');
-        const K = MK[key], O = cam(kp[0], MAT.eyeY, kp[1]), s = O[2] / 1000, F = cam(kp[0], 0, kp[1]), W = cam(wm[0] - 0.053, 0.045, wm[1] + 0.015);
+        const K = MK[key], O = cam(kp[0], MAT.eyeY, kp[1]), s = O[2] / 1000, F = cam(kp[0], 0, kp[1]), W = cam(wm[0] - 0.025, 0.045, wm[1] + 0.008);
         const X0 = O[0] + 22 * s, Y0 = O[1], toK = (q) => [(q[0] - X0) / s, (q[1] - Y0) / s];
-        // (W: where the set draws the walkman's middle, measured on its frame: 5 cm to our left of the mark)
+        // (W: where the set draws the walkman's middle, measured on its frame: a little to our left of the mark)
         const yMat = (F[1] - Y0) / s, wk = toK(W);
         const Cm = Akane.C, keep = { ...Cm };
         try {
