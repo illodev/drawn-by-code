@@ -325,7 +325,7 @@ Cue words are song.js's WORDS (`cloud`, `beam`, `nearer`, `aurora`).
 
 | Bars (s) | Shot | View | What happens |
 |---|---|---|---|
-| 89–91 (146.67–149.96) | The cloud | town `ground` (new: from the bank's slope, down at the ground) | She stands in the middle of the empty ground holding his walkman. The round cloud slides in and stops right above her on the cue word, then lights up from inside. |
+| 89–91 (146.67–149.96) | The cloud | town `ground` (new: from the bank's slope, down at the ground) | She stands in the middle of the empty ground holding his walkman. The round cloud slides in from the cut and stops right above her on the cue word `head` (148.52 s), then lights up from inside by bar 91. |
 | 91–94 (149.96–154.88) | The beam | `ground`, lower and closer | On the cue word a column of light comes down from the cloud onto her: motes rising in it, her hair and skirt lifting. |
 | 94–96 (154.88–158.17) | Her face in the light | close on her | Lit from above, eyes closed; they open, towards him. |
 | 96–97 (158.17–159.83) | His face | close on him | Lit by her from below the bank, his hair blown back. |
