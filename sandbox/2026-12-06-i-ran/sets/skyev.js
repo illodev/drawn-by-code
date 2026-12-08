@@ -345,7 +345,7 @@ const SkyEv = (() => {
     // its frosted bloom is weaker against the pale sky
     // (laid with 'lighten': on the pale morning cloud its outer, rosier paints would darken the
     // cloud in a ring; light from inside only ever lightens it)
-    const inner = (hour, k) => (hour === 'dawn' ? { reach: 0.34 * k, alpha: clamp(0.25 + 0.65 * k), bloom: 0.45, op: 'lighten', starA: 0.6 } : {});
+    const inner = (hour, k) => (hour === 'dawn' ? { reach: 0.28 * k, alpha: clamp(0.25 + 0.65 * k), bloom: 0.45, op: 'lighten', starA: 0.6 } : {});
     // The rounds lit by a lamp inside the cloud, low in its middle. Every round in front of the lamp
     // is a ball of cotton with the light behind it: thin at its edge, thick in its middle, so its
     // rim burns and its body is a shade darker (the silver lining of a backlit cumulus, here from
@@ -1147,7 +1147,7 @@ const SkyEv = (() => {
         // little to their right, lights the crown and the face towards us; the underside is in the
         // cool shade, a slate mauve just off the sky; the crown's rim, where the light grazes it, the
         // brightest. Every paint inside the print's range: see LITP)
-        dawn: { c: ['#77708a', '#958a9c', '#b09e9f', '#cfa98e', '#d8b898', '#dab89c'], L: [0.3, -0.85, 0.35], glow: 0.18, hour: 'dawn' },
+        dawn: { c: ['#77708a', '#958a9c', '#b09e9f', '#cfa98e', '#d8b898', '#dab89c'], L: [0.3, -0.85, 0.22], glow: 0.18, hour: 'dawn' },
         rice: { c: ['#9c9caa', '#b7b8c4', '#d9dadf', '#f3f2ec', '#ffffff', '#cdd6e2'], L: [-0.38, -0.9, 0.1], glow: 0, hour: 'day' },
         sea: { c: ['#5d5368', '#816c78', '#c08a7a', '#f2a873', '#ffd6a0', '#9a8aa0'], L: [-0.86, 0.22, 0.46], glow: 0.12, hour: 'dawn' },
         mountain: { c: ['#1d2236', '#2b3049', '#454b68', '#6b7290', '#a2a9c0', '#3f4766'], L: [-0.45, -0.7, 0.4], glow: 0.15, hour: 'night' },

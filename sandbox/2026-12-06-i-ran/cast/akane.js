@@ -201,8 +201,8 @@ const Akane = (() => {
     // LIFT_LOCKS: the root [x, y] behind the mass's edge at rest, the width there, the length, the
     // curl at the tip at full lift (rad), the side (+1 screen-right).
     const LIFT_LOCKS = [
-        { r: [116, 118], w: 40, L: 225, c: 1.95, s: 1 }, { r: [118, 186], w: 44, L: 245, c: 1.45, s: 1 }, { r: [120, 254], w: 46, L: 255, c: 1.0, s: 1 }, { r: [122, 322], w: 46, L: 255, c: 0.6, s: 1 },
-        { r: [-92, 108], w: 40, L: 225, c: 2.05, s: -1 }, { r: [-94, 176], w: 44, L: 245, c: 1.5, s: -1 }, { r: [-96, 244], w: 46, L: 255, c: 1.05, s: -1 }, { r: [-98, 312], w: 46, L: 255, c: 0.62, s: -1 },
+        { r: [92, 112], w: 40, L: 250, c: 1.95, s: 1 }, { r: [94, 180], w: 44, L: 270, c: 1.45, s: 1 }, { r: [96, 248], w: 46, L: 280, c: 1.0, s: 1 }, { r: [98, 316], w: 46, L: 280, c: 0.6, s: 1 },
+        { r: [-70, 102], w: 40, L: 250, c: 2.05, s: -1 }, { r: [-72, 170], w: 44, L: 270, c: 1.5, s: -1 }, { r: [-74, 238], w: 46, L: 280, c: 1.05, s: -1 }, { r: [-76, 306], w: 46, L: 280, c: 0.62, s: -1 },
     ];
     const LONG = (spec) => spec.map((p) => (p[1] >= 429 ? [p[0], 720, p[2]] : p)), LIFT_CAP = 0.35;
     function liftLocks(g, hs, ph, st) {
@@ -223,7 +223,7 @@ const Akane = (() => {
             const low = K.s > 0 ? A : B, high = K.s > 0 ? B : A;
             const shape = [[...A[0], 1], ...A.slice(1, n), [...A[n], 1], ...B.slice(1, n).reverse(), [...B[0], 1]];
             const shd = low.slice(1).map((p, j) => [p[0] + (M[j + 1][0] - p[0]) * 0.45, p[1] + (M[j + 1][1] - p[1]) * 0.45]);
-            const lit = high.slice(5, 12), litIn = lit.map((p, j) => [p[0] + (M[j + 5][0] - p[0]) * 0.28, p[1] + (M[j + 5][1] - p[1]) * 0.28]);
+            const lit = high.slice(7, 12), litIn = lit.map((p, j) => [p[0] + (M[j + 7][0] - p[0]) * 0.16, p[1] + (M[j + 7][1] - p[1]) * 0.16]);
             Cel.piece(g, {
                 shape, fill: C.hair, seed: 'll' + i,
                 shade: [[[...low.slice(1), ...shd.reverse()], C.hairDark], [[...lit, ...litIn.reverse()], C.hairLight]],
