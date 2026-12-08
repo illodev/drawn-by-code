@@ -1550,7 +1550,7 @@ const Mob = (() => {
                 // its outer side, the fingers across its front
                 const Hd = K.head, Cc = add(Hd, [-0.122, -0.12, 0.07 - 0.04 * hb]), ax = unit([0.55, 1, -0.2]), nc = ortho([-0.85, 0, 0.5], ax), uc = cross3(ax, nc);
                 const atW = (C, u, n) => sub(add(C, mul(n, -CAN_AT[2])), mul(u, CAN_AT[0]));
-                if (l <= 0) { const u = unit(mix3(h.u, ut, r)), n = ortho(mix3(h.n, nt, r), u); h = { w: mix3(h.w, add(atW(Ct, ut, nt), [0, 0.06 * Math.sin(Math.PI * r), 0.05 * Math.sin(Math.PI * r)]), r), u, n, sw: mix3(h.sw, [-0.6, 0.25, 0.4], r), pose: Hand3.blend(SIT_SLACK, CAN_GRIP, smooth(0.6, 1, r)) }; }
+                if (l <= 0) { const u = unit(mix3(h.u, ut, r)), n = ortho(mix3(h.n, nt, r), u); h = { w: mix3(h.w, add(atW(Ct, ut, nt), [0, 0.06 * Math.sin(Math.PI * r), 0.05 * Math.sin(Math.PI * r)]), r), u, n, sw: mix3(h.sw, [-0.6, 0.25, 0.4], r), pose: Hand3.blend(SIT_SLACK, CAN_GRIP, smooth(0.3, 1, r)) }; }
                 else { const u = unit(mix3(ut, uc, l)), n = ortho(mix3(nt, nc, l), u); h = { w: add(mix3(atW(Ct, ut, nt), atW(Cc, uc, nc), l), [0, 0.05 * Math.sin(Math.PI * l), 0.12 * Math.sin(Math.PI * l)]), u, n, sw: mix3([-0.6, 0.25, 0.4], [-0.25, -1, 0.55], l), pose: CAN_GRIP }; }
                 if (r >= 1 || l > 0) can = true;
             }
@@ -1614,9 +1614,11 @@ const Mob = (() => {
     }
 
     // ------------------------------------------------------------------ Riku standing (verse 2) and the pivot (bar 104)
-    // his hands hanging at his thighs: relaxed (the hands skill's row, cast/rikufig.js's RELAX),
-    // the palms to his thighs, the backs out (each its own side: index [0] his left, [1] his right)
-    const STAND_HAND = { index: [16, 24, 12, 0.5], middle: [17, 25, 12, 0], ring: [18, 26, 13, -0.5], little: [20, 27, 13, -1], thumb: { out: 22, down: 20, nail: [0, 0.75, 0.66], bend: [8, 10] } };
+    // his hands hanging at his thighs: relaxed and loosely curled, the fingers together (the hands
+    // skill's row; cast/rikufig.js's LOOSE: with RELAX's straighter fingers, seen from behind at
+    // the pivot's camera, they hung apart as a rake), the palms to his thighs, the backs out
+    // (each its own side: index [0] his left, [1] his right)
+    const STAND_HAND = { index: [24, 34, 18, 0], middle: [28, 38, 20, 0], ring: [32, 42, 20, -0.5], little: [36, 44, 20, -1.5], thumb: { out: 26, down: 22, nail: [0, 0.75, 0.66], bend: [10, 14] } };
     const hangArms = (B, K) => [0, 1].map((i) => {
         const sd = i ? 1 : -1, S = [K.sho[i][0] - sd * 0.022, K.sho[i][1], K.sho[i][2]], w = add(S, [sd * 0.045, -0.505, 0.035]), u = unit([sd * 0.04, -1, 0.1]), n = ortho([sd, 0, -0.25], u);
         return { e: elbowAt(S, w, B.upper, B.fore, [sd * 0.25, 0, -1]), w, fist: { u, n, open: 1 }, pose: STAND_HAND };

@@ -1031,7 +1031,7 @@ const SkyEv = (() => {
             g.beginPath();
             g.moveTo(-20, -20);
             g.lineTo(W + 20, -20);
-            g.lineTo(W + 20, cut[2] + (cut[2] - cut[1]) * ((W + 20 - cut[2] === 0 ? 0 : 1) * 0));
+            g.lineTo(W + 20, cut[2]);
             g.lineTo(xc + w * 0.6, cut[2]);
             g.lineTo(xc, cut[1]);
             g.lineTo(xc - w * 0.6, cut[0]);
