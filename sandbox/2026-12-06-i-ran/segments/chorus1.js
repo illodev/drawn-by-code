@@ -36,7 +36,7 @@
     function runner(g, c, w, L, o = {}) {
         const cam = camOf(c);
         o = { phones: false, walkman: false, ...o };
-        if (typeof RikuFig !== 'undefined' && RikuFig.run) return RikuFig.run(g, cam, w.x, w.z, L, { psi: w.psi, ph: w.ph, ...o });
+        if (typeof RikuFig !== 'undefined' && RikuFig.run) return RikuFig.run(g, cam, w.x, w.z, L, { psi: w.psi, ph: w.ph, camera: c, ...o });
         Mob.draw(g, cam, 'riku', w.x, w.z, L, { psi: w.psi, ph: w.ph, stride: 1.4, shade: 1, ...o });
     }
     // Akane where a shot puts her: her figure when it is in, the kit's stand-in until then
@@ -104,7 +104,8 @@
         speedLines(g, t);
         if (!closeCam) closeCam = CelPaint.camera({ eye: [-1.6, 1.25, 0], target: [0, 1.15, 0], f: 1500, cx: W / 2 - 60, cy: H / 2 });
         const tt = twos(t, T74), ph = ((tt - T74) * RUN) / (2 * RSTRIDE);
-        const L = (col) => (typeof Crossing !== 'undefined' && Crossing.nightCol ? Crossing.nightCol(col) : CelPaint.C(col));
+        // lit as he is on the road at that moment (the road's night and its lamps sweeping over him), as in the next shot
+        const w = runAt(t), L = typeof Road !== 'undefined' && Road.light ? Road.light(RX, w.z, 1, t) : (col) => CelPaint.C(col);
         runner(g, closeCam, { x: 0, z: 0, ph, psi: 0 }, L);
     }
 
@@ -154,7 +155,7 @@
     function atCrossing(g, t, env) {
         const c = Crossing.cam('crossing'), tt = twos(t, T78);
         const d = tt < SKID ? (tt - T78) * RUN : (SKID - T78) * RUN + RUN * 0.18 * (1 - Math.exp(-(tt - SKID) / 0.18));
-        const w = { x: RX, z: Z0 + d, ph: d / (2 * RSTRIDE), psi: 0 }, AK = [0.3, -116.4];
+        const w = { x: RX, z: Z0 + d, ph: Math.min(d, (SKID - T78) * RUN) / (2 * RSTRIDE), psi: 0 }, AK = [0.3, -116.4];   // (the legs freeze where the skid starts: the figure's skid is a pose on that phase)
         const o = { riku: [w.x, w.z], noTrain: true, akane: AK };
         Crossing.back(g, env, 'crossing', t, o);
         akane(g, c, AK[0], AK[1], crossL('crossing', AK[0], AK[1], t), { view: 'crossing', t, psi: Math.PI, hold: 'walkman' });
@@ -171,161 +172,145 @@
         Crossing.fore(g, env, 'bridge', t, {});
     }
 
-    // ------------------------------------------------------------------ bar 80: the painted still
-    // The band drops out and the frame is a painting (the «harmony» frame of 1980s–90s anime: the
-    // last drawing repainted by the background painter, the line kept, the cels modelled in
-    // gouache): the night sky over the roofs, her eyes vast across it with the stars in them, and
-    // him small at the bottom right in mid-stride, looking back. Painted once, then held with a
-    // slow push-in and the stars' twinkle on twos (a still that does not move reads as a fault).
-    const SKY = ['#10143a', '#222a62', '#43407e', '#7a5a8e', '#c98a8c'];
-    function sky(g) {
-        const gr = g.createLinearGradient(0, 0, 0, H);
-        SKY.forEach((c, i) => gr.addColorStop([0, 0.38, 0.62, 0.8, 0.93][i], c));
-        g.fillStyle = gr;
-        g.fillRect(0, 0, W, H);
-    }
-    // her eyes across the sky: her close-up (cast/akane.js, the style test's drawing) at about nine
-    // times the eyes' size, cut to a soft band round the eyes and laid on in the sky's light
-    let eyeCv = null;
-    function eyesInSky(g, k) {
-        const s = 9.6, ox = W / 2 + 7.25 * s, oy = 330 + 8 * s, cv = g.canvas;
-        if (!eyeCv || eyeCv.width !== cv.width) { eyeCv = document.createElement('canvas'); eyeCv.width = cv.width; eyeCv.height = cv.height; }
-        const e = eyeCv.getContext('2d');
+    // ------------------------------------------------------------------ bar 80: postcard 1
+    // The band's stop: the frame becomes a painting (the 90s «harmony»: the last drawing repainted
+    // by the background painter, the cel modelled in paint). The road at night from the crossing,
+    // down to the store where she is (crossing.js's 'road'); in the sky between the eaves her face
+    // as a vision, light in the sky and nothing solid (no fill, no outline of the head, the stars
+    // through it, stars in her irises, the lights of her eyes the two brightest stars); him in the
+    // foreground running towards us, looking back over his shoulder at it. Painted once, held with
+    // a slow push-in, her eyes' stars twinkling on twos (a still that does not move reads as a fault).
+    const FACE = { x: 760, y: 196, s: 3.4 };       // her eyes' line in the sky: the near eye's inner corner, the scale
+    const RIKU80 = { x: 0.62, z: -123.9 };         // where he runs, 2.4 m from the road view's eye (the postcard's hero: knees to hair)
+    let faceCv = null;
+    const scratch = (cv) => {
+        if (!faceCv || faceCv.width !== cv.width || faceCv.height !== cv.height) { faceCv = document.createElement('canvas'); faceCv.width = cv.width; faceCv.height = cv.height; }
+        const e = faceCv.getContext('2d');
         e.setTransform(1, 0, 0, 1, 0, 0);
         e.globalCompositeOperation = 'source-over';
-        e.clearRect(0, 0, cv.width, cv.height);
-        e.setTransform(g.getTransform());
-        Akane.close(e, ox, oy, s, { detail: 1, open: 1, look: [0, 0], lightT: T80 });
-        // only the eyes: a feathered ellipse round each (lid, lashes, brow's end), the rest of
-        // her (skin, hair) gone, and the skin inside the ellipses keyed out to the sky
-        e.globalCompositeOperation = 'destination-in';
-        e.save();
-        e.setTransform(1, 0, 0, 1, 0, 0);
-        const m = g.getTransform(), sc = Math.hypot(m.a, m.b), mk = document.createElement('canvas');
-        mk.width = cv.width; mk.height = cv.height;
-        const mg = mk.getContext('2d');
-        mg.setTransform(m);
-        for (const [cx, cy, rx, ry] of [[26, 0, 36, 42], [-49.5, 0, 27, 40]]) {
-            const rg = mg.createRadialGradient(0, 0, 0, 0, 0, 1);
-            rg.addColorStop(0, 'rgba(0,0,0,1)');
-            rg.addColorStop(0.62, 'rgba(0,0,0,1)');
-            rg.addColorStop(1, 'rgba(0,0,0,0)');
-            mg.save();
-            mg.translate(ox + cx * s, oy + cy * s);
-            mg.scale(rx * s, ry * s);
-            mg.fillStyle = rg;
-            mg.fillRect(-1, -1, 2, 2);
-            mg.restore();
-        }
-        e.drawImage(mk, 0, 0);
-        const im = e.getImageData(0, 0, cv.width, cv.height), px = im.data, sk = CelPaint.C(Akane.C.skin), sh = CelPaint.C(Akane.C.skinShade);
+        e.globalAlpha = 1;
+        e.filter = 'none';
+        e.clearRect(0, 0, faceCv.width, faceCv.height);
+        return e;
+    };
+    // the vision: her close-up (cast/akane.js, the style test's drawing), mapped from its values
+    // onto the night sky's lights (dark → nothing, light → a pale blue-violet glow), faded out from
+    // her eyes so no edge of her head is ever seen, softened, and laid on the sky with screen
+    const GLOW = [[0.0, [0, 0, 0]], [0.4, [16, 18, 52]], [0.75, [74, 80, 156]], [0.92, [150, 156, 228]], [1.0, [232, 234, 255]]];
+    function faceInSky(g) {
+        const cv = g.canvas, m = g.getTransform(), e = scratch(cv), { x, y, s } = FACE;
+        e.setTransform(m);
+        Akane.close(e, x, y, s, { detail: 1, open: 1, look: [0.15, 0.05], lightT: T80, hair: { amt: 6, phase: 0.3 } });
+        const im = e.getImageData(0, 0, cv.width, cv.height), px = im.data, sc = Math.hypot(m.a, m.b);
+        const sk = CelPaint.C(Akane.C.skin), sh = CelPaint.C(Akane.C.skinShade);
+        const cx = (x - 7 * s) * sc + m.e, cy = (y + 6 * s) * sc + m.f, rx = 150 * s * sc, ry = 120 * s * sc;
         for (let i = 0; i < px.length; i += 4) {
             if (!px[i + 3]) continue;
-            const d = Math.min(Math.hypot(px[i] - sk[0], px[i + 1] - sk[1], px[i + 2] - sk[2]), Math.hypot(px[i] - sh[0], px[i + 1] - sh[1], px[i + 2] - sh[2]));
-            const a = Math.max(0, Math.min(1, (d - 14) / 40));
-            px[i + 3] = Math.round(px[i + 3] * a);
+            const j = i / 4, X = j % cv.width, Y = (j - X) / cv.width;
+            const d = Math.hypot((X - cx) / rx, (Y - cy) / ry), fade = d < 0.22 ? 1 : d > 1 ? 0 : Math.pow(1 - (d - 0.22) / 0.78, 1.8);
+            // her skin only a breath of light (the face is there, faintly); her eyes and hair carry the vision
+            const ds = Math.min(Math.hypot(px[i] - sk[0], px[i + 1] - sk[1], px[i + 2] - sk[2]), Math.hypot(px[i] - sh[0], px[i + 1] - sh[1], px[i + 2] - sh[2]));
+            const skin = 0.72 + 0.28 * clamp((ds - 12) / 40);
+            const l = (0.3 * px[i] + 0.59 * px[i + 1] + 0.11 * px[i + 2]) / 255;
+            let k = 1; while (k < GLOW.length - 1 && GLOW[k][0] < l) k++;
+            const [l0, c0] = GLOW[k - 1], [l1, c1] = GLOW[k], u = clamp((l - l0) / (l1 - l0));
+            px[i] = lerp(c0[0], c1[0], u); px[i + 1] = lerp(c0[1], c1[1], u); px[i + 2] = lerp(c0[2], c1[2], u);
+            px[i + 3] = Math.round(px[i + 3] * fade * skin);
         }
         e.putImageData(im, 0, 0);
-        // in the sky's own blues, so they are a vision in it and not a picture laid on it
-        e.globalCompositeOperation = 'source-atop';
-        e.fillStyle = 'rgba(72,82,172,0.38)';
-        e.fillRect(0, 0, cv.width, cv.height);
-        e.restore();
         g.save();
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalAlpha = 0.3 * k;
-        g.drawImage(eyeCv, 0, 0);
-        g.globalAlpha = 0.5 * k;
         g.globalCompositeOperation = 'screen';
-        g.drawImage(eyeCv, 0, 0);
+        g.filter = `blur(${(1.4 * sc).toFixed(2)}px)`;
+        g.globalAlpha = 0.66;
+        g.drawImage(faceCv, 0, 0);
+        g.filter = 'none';
         g.restore();
-        // the lights in her eyes as two stars
-        for (const [E, size] of [[Akane.EYE_NEAR, 240], [Akane.EYE_FAR, 170]]) {
-            const l = E.lights[0];
-            CelFilm.sparkle(g, ox + (E.iris.x + l.x) * s, oy + (E.iris.y + l.y) * s, size, T80, { seed: 7, alpha: 0.8 * k, thick: 0.06, core: 0.3 });
-        }
-    }
-    const STARS = Array.from({ length: 220 }, (_, i) => ({ x: hh(i + 0.17) * W, y: hh(i + 0.61) * H * 0.7, r: 0.6 + 1.6 * hh(i + 0.43) ** 3, a: 0.4 + 0.6 * hh(i + 0.07) }));
-    function stars(g, tw) {
-        for (const [i, s] of STARS.entries()) {
-            const a = s.a * (tw ? 0.75 + 0.25 * Math.sin(i * 1.7 + tw * 2.3) : 1);
-            g.fillStyle = `rgba(240,236,255,${a.toFixed(3)})`;
-            g.beginPath();
-            g.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-            g.fill();
-        }
-    }
-    // the town along the bottom: roofs, a water tank, poles and their wires, a few lit windows
-    function town(g) {
-        const r = (i) => hh(i + 0.123);
-        const ink = '#0d1030', far = '#1b1f4a';
-        g.fillStyle = far;
-        g.beginPath();
-        g.moveTo(0, H);
-        let x = 0;
-        for (let i = 0; x < W; i++) { const w = 60 + 90 * r(i), h = 820 + 60 * r(i + 50); g.lineTo(x, h); g.lineTo(x + w * 0.5, h - 22 * r(i + 9)); g.lineTo(x + w, h); x += w; }
-        g.lineTo(W, H);
-        g.fill();
-        g.fillStyle = ink;
-        g.beginPath();
-        g.moveTo(0, H);
-        x = -30;
-        for (let i = 0; x < W; i++) { const w = 110 + 150 * r(i + 20), h = 890 + 70 * r(i + 70); g.lineTo(x, h); g.lineTo(x + w * 0.5, h - 40 - 30 * r(i + 31)); g.lineTo(x + w, h); x += w + 6; }
-        g.lineTo(W, H);
-        g.fill();
-        for (let i = 0; i < 26; i++) {
-            const wx = 40 + r(i + 300) * (W - 80), wy = 920 + r(i + 400) * 120;
-            g.fillStyle = `rgba(255,214,150,${(0.55 + 0.4 * r(i + 500)).toFixed(2)})`;
-            g.fillRect(wx, wy, 10, 13);
-        }
-        // the water tank on its legs, and the poles with their sagging wires
-        g.fillStyle = ink;
-        g.fillRect(210, 760, 120, 80);
-        for (const lx of [222, 312]) g.fillRect(lx, 838, 7, 70);
-        g.strokeStyle = ink;
-        g.lineWidth = 4;
-        const poles = [80, 520, 980, 1380];
-        for (const px of poles) { g.fillRect(px - 5, 640, 10, 420); g.fillRect(px - 38, 668, 76, 6); }
-        g.lineWidth = 1.4;
-        for (let k = 0; k < 3; k++) {
-            g.beginPath();
-            for (let i = 0; i < poles.length - 1; i++) {
-                const a = poles[i], b = poles[i + 1], y = 670 + k * 2;
-                g.moveTo(a - 30 + k * 30, y);
-                g.quadraticCurveTo((a + b) / 2, y + 60, b - 30 + k * 30, y);
+        // stars in her irises: small ones scattered in each, as the night's are
+        g.save();
+        g.globalCompositeOperation = 'screen';
+        for (const [E, n] of [[Akane.EYE_NEAR, 26], [Akane.EYE_FAR, 16]]) {
+            const I = E.iris;
+            for (let i = 0; i < n; i++) {
+                const a = hh(i * 3.1 + n) * Math.PI * 2, r = Math.sqrt(hh(i * 5.7 + n)) * 0.86;
+                const X = x + (I.x + Math.cos(a) * I.rx * r) * s, Y = y + (I.y + Math.sin(a) * I.ry * r) * s, rr = 0.7 + 2.2 * hh(i * 1.3 + n) ** 3;
+                g.fillStyle = `rgba(238,236,255,${(0.45 + 0.5 * hh(i * 2.9 + n)).toFixed(2)})`;
+                g.beginPath(); g.arc(X, Y, rr, 0, Math.PI * 2); g.fill();
             }
-            g.stroke();
+        }
+        g.restore();
+    }
+    // the lights of her eyes, two stars with their crosses (redrawn live: they twinkle)
+    function eyeStars(g, k = 1) {
+        const { x, y, s } = FACE;
+        for (const [E, size] of [[Akane.EYE_NEAR, 110], [Akane.EYE_FAR, 78]]) {
+            const l = E.lights[0];
+            CelFilm.sparkle(g, x + (E.iris.x + l.x) * s, y + (E.iris.y + l.y) * s, size * k, T80, { seed: 7, alpha: 0.85, thick: 0.06, core: 0.3 });
         }
     }
-    // him in the foreground, mid-stride, looking back over his left shoulder
-    let stillCam = null;
-    function him(g) {
-        if (!stillCam) stillCam = CelPaint.camera({ eye: [3.4, 0.9, 0], target: [0, 1.0, 1.0], f: 1100, cx: W / 2, cy: H / 2 + 80 });
-        const L = (col) => CelPaint.C(col);
-        runner(g, stillCam, { x: -0.35, z: 0.4, ph: 0.3, psi: Math.PI / 2 + 0.5 }, L, { look: 1 });
+    // The harmony on a cel: the figure drawn flat, then modelled in paint over its own shape: the
+    // store's light behind him laid as a warm rim on his top and left edges, the night's cold fill
+    // deepening down his body to his feet, and the background painter's gouache on it all.
+    // the rim: his shape minus itself moved away from the light (the store, down the road at the
+    // frame's middle: to his left on screen), so only the edges that face it catch it
+    const RIM = [-2.2, 0.9];
+    let celCv = null;
+    function harmony(g, drawCel) {
+        const cv = g.canvas, m = g.getTransform(), sc = Math.hypot(m.a, m.b);
+        if (!celCv || celCv.width !== cv.width) { celCv = document.createElement('canvas'); celCv.width = cv.width; celCv.height = cv.height; }
+        const e = celCv.getContext('2d');
+        e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = 'source-over'; e.clearRect(0, 0, cv.width, cv.height);
+        e.setTransform(m);
+        drawCel(e);
+        // the rim: his shape minus itself moved away from the light, lit warm
+        const rim = scratch(cv);
+        rim.drawImage(celCv, 0, 0);
+        rim.globalCompositeOperation = 'source-in';
+        rim.fillStyle = 'rgb(255,196,128)';
+        rim.fillRect(0, 0, cv.width, cv.height);
+        rim.globalCompositeOperation = 'destination-out';
+        rim.drawImage(celCv, RIM[0] * sc, RIM[1] * sc);
+        // the fill: a cold shade down his body, multiplied onto the cel
+        e.setTransform(1, 0, 0, 1, 0, 0);
+        e.globalCompositeOperation = 'source-atop';
+        const bb = { y0: 0, y1: cv.height };
+        const gr = e.createLinearGradient(0, bb.y0 + cv.height * 0.35, 0, bb.y1);
+        gr.addColorStop(0, 'rgba(40,46,96,0)');
+        gr.addColorStop(1, 'rgba(40,46,96,0.42)');
+        e.fillStyle = gr;
+        e.fillRect(0, 0, cv.width, cv.height);
+        e.globalCompositeOperation = 'source-over';
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(celCv, 0, 0);
+        g.globalCompositeOperation = 'screen';
+        g.filter = `blur(${(0.6 * sc).toFixed(2)}px)`;
+        g.globalAlpha = 0.55;
+        g.drawImage(faceCv, 0, 0);
+        g.restore();
     }
-    function painting(g) {
-        sky(g);
-        stars(g, 0);
-        eyesInSky(g, 1);
-        town(g);
+    // him: running towards us down the road's middle, looking back over his left shoulder
+    function him(g) {
+        const c = Crossing.cam('road'), w = { x: RIKU80.x, z: RIKU80.z, ph: 0.3, psi: 0 };   // heading +z: at the camera
+        harmony(g, (e) => runner(e, c, w, crossL('road', w.x, w.z, T80), { look: 1, lookYaw: 2.3 }));
+    }
+    function painting(g, env) {
+        Crossing.back(g, env, 'road', T80, { between: (gg) => faceInSky(gg) });
+        Crossing.fore(g, env, 'road', T80, {});
         him(g);
-        CelPaint.gouache(g, 2);
+        CelPaint.gouache(g, 1);
     }
     function postcard(g, t, env) {
         const u = (t - T80) / (T81 - T80), z = 1 + 0.025 * u, tw = Math.floor((twos(t, T80) - T80) * 12);
-        const sp = Motion.sprite('i-ran/chorus1/postcard', { x: 0, y: 0, w: W, h: H }, env.k ?? 1, painting);
+        const sp = Motion.sprite('i-ran/chorus1/postcard', { x: 0, y: 0, w: W, h: H }, env.k ?? 1, (gg) => painting(gg, env));
         g.save();
-        g.translate(W * 0.62, H * 0.45);
+        g.translate(W * 0.5, H * 0.3);
         g.scale(z, z);
-        g.translate(-W * 0.62, -H * 0.45);
+        g.translate(-W * 0.5, -H * 0.3);
         sp.draw(g);
-        g.restore();
-        // the stars twinkle on twos over the painting
-        g.save();
+        // her eyes' stars twinkle on twos
         g.globalCompositeOperation = 'screen';
-        g.globalAlpha = 0.35;
-        stars(g, tw + 1);
+        eyeStars(g, 0.9 + 0.12 * Math.sin(tw * 1.9));
         g.restore();
     }
 
@@ -337,7 +322,7 @@
         [T77, T78, 'Towards us', run, () => has('run')],
         [T78, T79, 'At the crossing', atCrossing, () => has('crossing')],
         [T79, T80, 'The footbridge', bridge, () => has('bridge')],
-        [T80, T81, 'Postcard 1', postcard, () => typeof Akane !== 'undefined'],
+        [T80, T81, 'Postcard 1', postcard, () => typeof Akane !== 'undefined' && has('road')],
     ].filter((s) => s[4]());
     Seg.chorus1 = {
         from: T73, to: T81,
@@ -348,6 +333,6 @@
             else Stage.leader.draw(g, t, env);
         },
         post: () => ({}),
-        dev: { runAt, speedLines, painting },
+        dev: { runAt, speedLines, painting, FACE, RIKU80 },
     };
 })();
