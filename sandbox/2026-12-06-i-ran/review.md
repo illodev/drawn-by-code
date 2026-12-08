@@ -1277,3 +1277,32 @@ The three new grips need references:
 - the left hand letting go.
 
 I asked the user for them.
+
+**The user on the second pass.** They cropped the sheets themselves:
+
+> «The headphones are detached. The T-shirt's collar doesn't go round the whole shirt. The
+> T-shirt's sleeve isn't integrated with the shirt. The arm inside the T-shirt has a cut, and
+> it looks as if the arm doesn't connect to the body. The shelf scene: trousers and T-shirt
+> wrong, walkman wrong, the arm overlaid on the T-shirt; in other words, everything wrong. In
+> general there's still a lot missing. And another thing: I can't say anything about the
+> animation, because you don't show it to me.»
+
+What each one points at:
+- **The headphones.** The cup in his hand at the collar has no band joining it to the other cup.
+- **The collar.** The ribbed ring stops at the near shoulder: only its front half is drawn.
+  I passed it on a 2× crop of the front alone.
+- **The sleeve.** It is a shape with its own outline stuck on the body. The style already
+  says why: one outline round the body and its sleeves (round 8).
+- **The raised arm.** It ends in a rounded stump inside the sleeve's opening, so it reads
+  as unplugged from the body.
+- **#05.**
+  - The jeans are flat: not the hip view's jeans seen from behind.
+  - The walkman is still the crowd kit's box.
+  - The hanging arm is pasted over the shirt.
+
+Two errors of mine:
+- **I passed the collar on part of it.** I checked the front at 2× and never followed the ring round.
+- **I showed stills of a shot whose whole point is a movement.** The 24–42 s stretch is now
+  rendered as it stands and sent to the user moving, with the figure still under repair.
+
+The agent has the list, the style's round 8 lessons and the hip view's jeans as the bar for #05.

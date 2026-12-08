@@ -530,3 +530,4 @@ showing anything:
   every round. A filter over a finished painting only takes away; compare it in full-size
   crops at several strengths (off, 1, half, full) on the busiest parts of every set before
   choosing, and keep the weakest that does the job. Radius 1 kept them all.
+- 2026-12-08 · i-ran round 13 · A figure rebuilt from scratch by an agent, from a brief that gave it the best view as the bar, brought back three faults this skill already names: a sleeve with its own outline stuck on the body («the sleeve isn't integrated with the shirt»); a bare arm ending in a rounded stump inside its sleeve («it looks as if the arm doesn't connect to the body»); a collar that is only its front half («it doesn't go round the whole shirt»). A bar says how good; it doesn't say how things join. Give the agent this skill's lessons to read before it draws, and check every ring and every edge all the way round: the collar was passed on a 2× crop of its front.

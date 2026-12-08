@@ -224,6 +224,254 @@ const RikuFig = (() => {
     })();
     const PRINT = { y: 1.305, x: 0.004 };
 
+    // ================================================================== the bare arm
+    // The arm out of the sleeve is drawn the way cast/hand3.js draws a hand (whose steps it keeps to
+    // itself): pieces in the camera's metres melted into one skin, a ray cast for every unit of the
+    // frame, the outline and the lines where one part passes in front of another traced from the
+    // samples, the shade one shape where the light, smoothed over a few centimetres of skin, turns
+    // from it. Its pieces are an arm's, not tubes (see limbOf in draw). They come in two groups, the
+    // upper arm and the forearm with the olecranon, each melted within itself and the two only a
+    // little into each other: the fold's crease and the elbow's point stay sharp.
+    const Limb = (() => {
+        const KU = 0.014, KF = 0.011, KJ = 0.0045, BIG = 1e3;
+        const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+        // a round cone from a (radius ra) to b (rb)
+        const cone = (a, b, ra, rb, grp) => {
+            const ba = sub(b, a), l2 = dot(ba, ba) || 1e-12, rr = ra - rb, a2 = l2 - rr * rr, il2 = 1 / l2, [ax, ay, az] = a, [bx, by, bz] = ba, sr = Math.sign(rr);
+            const d = (x, y, z) => {
+                const px = x - ax, py = y - ay, pz = z - az, yy = px * bx + py * by + pz * bz, zz = yy - l2;
+                const vx = px * l2 - bx * yy, vy = py * l2 - by * yy, vz = pz * l2 - bz * yy, x2 = vx * vx + vy * vy + vz * vz, y2 = yy * yy * l2, z2 = zz * zz * l2, k = sr * rr * rr * x2;
+                if (Math.sign(zz) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - rb;
+                if (Math.sign(yy) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - ra;
+                return (Math.sqrt(x2 * a2 * il2) + yy * rr) * il2 - ra;
+            };
+            return { d, grp, c: mul(add(a, b), 0.5), R: Math.sqrt(l2) / 2 + Math.max(ra, rb), key: [a, b, ra, rb] };
+        };
+        // an ellipsoid (a muscle's belly): centre c, axes ax (three units), half sizes r
+        const ell = (c, ax, r, grp) => {
+            const [u, v, w] = ax;
+            const d = (x, y, z) => {
+                const px = x - c[0], py = y - c[1], pz = z - c[2], q0 = px * u[0] + py * u[1] + pz * u[2], q1 = px * v[0] + py * v[1] + pz * v[2], q2 = px * w[0] + py * w[1] + pz * w[2];
+                const k0 = Math.hypot(q0 / r[0], q1 / r[1], q2 / r[2]), k1 = Math.hypot(q0 / (r[0] * r[0]), q1 / (r[1] * r[1]), q2 / (r[2] * r[2]));
+                return (k0 * (k0 - 1)) / (k1 || 1e-9);
+            };
+            return { d, grp, c, R: Math.max(...r), key: [c, u, v, r] };
+        };
+        const M = { g: 0 };
+        const map = (P, list, x, y, z) => {
+            let du = BIG, df = BIG;
+            for (let q = 0; q < list.length; q++) { const p = P[list[q]], d = p.d(x, y, z); if (p.grp) df = smin(df, d, KF); else du = smin(du, d, KU); }
+            M.g = du < df ? 0 : 1;
+            return smin(du, df, KJ);
+        };
+        // the samples: id 1 skin (g its group) or 0 nothing, how far, the light (smoothed), the
+        // way the skin faces us; and where between two samples their difference lies
+        function picture(P, cam, Lt, frame) {
+            const E = cam.eye, f = cam.f, [fx0, fy0, fx1, fy1] = frame ?? [-12, -12, 1452, 1092];
+            let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+            const scr = P.map((p) => {
+                const c = p.c, R = p.R + 0.006, z = c[2] - E[2], dz = Math.max(0.05, z - R * 0.5), X = cam.cx + (f * (c[0] - E[0])) / z, Y = cam.cy - (f * (c[1] - E[1])) / z, rr = R * (f / dz) * 1.08 + 2, dc = len(sub(c, E));
+                x0 = Math.min(x0, X - rr); x1 = Math.max(x1, X + rr); y0 = Math.min(y0, Y - rr); y1 = Math.max(y1, Y + rr);
+                return { X, Y, rr, near: dc - R, far: dc + R };
+            });
+            x0 = Math.floor(Math.max(x0, fx0)); y0 = Math.floor(Math.max(y0, fy0)); x1 = Math.ceil(Math.min(x1, fx1)); y1 = Math.ceil(Math.min(y1, fy1));
+            const w = Math.max(1, x1 - x0), h = Math.max(1, y1 - y0), TS = 12, tw = Math.ceil(w / TS), th = Math.ceil(h / TS);
+            const tiles = Array.from({ length: tw * th }, () => []);
+            scr.forEach((p, i) => {
+                const a = Math.max(0, Math.floor((p.X - p.rr - x0) / TS)), b = Math.min(tw - 1, Math.floor((p.X + p.rr - x0) / TS)), c = Math.max(0, Math.floor((p.Y - p.rr - y0) / TS)), d = Math.min(th - 1, Math.floor((p.Y + p.rr - y0) / TS));
+                for (let j = c; j <= d; j++) for (let k = a; k <= b; k++) tiles[k + j * tw].push(i);
+            });
+            const bounds = tiles.map((list) => { let near = 1e9, far = 0; for (const i of list) { near = Math.min(near, scr[i].near); far = Math.max(far, scr[i].far); } return [near, far]; });
+            const id = new Uint8Array(w * h), grp = new Uint8Array(w * h), depth = new Float32Array(w * h), lit = new Float32Array(w * h), nv = new Float32Array(w * h);
+            const C = { t: 0, g: 0, dx: 0, dy: 0, dz: 0 }, e = 0.0003;
+            const cast = (X, Y, tile) => {
+                const list = tiles[tile];
+                if (!list.length) return 0;
+                const [near, far] = bounds[tile];
+                let dx = (X - cam.cx) / f, dy = -(Y - cam.cy) / f, dz = 1;
+                const dl = Math.hypot(dx, dy, 1);
+                dx /= dl; dy /= dl; dz /= dl;
+                C.dx = dx; C.dy = dy; C.dz = dz;
+                let t = Math.max(0.01, near);
+                for (let st = 0; st < 96 && t < far; st++) {
+                    const d = map(P, list, E[0] + dx * t, E[1] + dy * t, E[2] + dz * t);
+                    if (d < 0.00012) { C.t = t; C.g = M.g; return 1; }
+                    t += d * 0.9;
+                }
+                return 0;
+            };
+            const tileOf = (i, j) => Math.min(tw - 1, Math.floor(i / TS)) + Math.min(th - 1, Math.floor(j / TS)) * tw;
+            for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+                const q = i + j * w, tile = tileOf(i, j);
+                if (!cast(x0 + i + 0.5, y0 + j + 0.5, tile)) continue;
+                const list = tiles[tile], t = C.t, px = E[0] + C.dx * t, py = E[1] + C.dy * t, pz = E[2] + C.dz * t;
+                id[q] = 1; grp[q] = C.g; depth[q] = t;
+                const gx = map(P, list, px + e, py, pz) - map(P, list, px - e, py, pz), gy = map(P, list, px, py + e, pz) - map(P, list, px, py - e, pz), gz = map(P, list, px, py, pz + e) - map(P, list, px, py, pz - e), gl = Math.hypot(gx, gy, gz) || 1;
+                lit[q] = (gx * Lt[0] + gy * Lt[1] + gz * Lt[2]) / gl;
+                nv[q] = -(gx * C.dx + gy * C.dy + gz * C.dz) / gl;
+            }
+            // the light smoothed over about a centimetre of skin, each group on its own (a cel painter's
+            // one shape for the shade, not a wave on every swell)
+            let ds = 0, dn = 0;
+            for (let q = 0; q < w * h; q++) if (id[q]) { ds += depth[q]; dn++; }
+            if (globalThis.LIMB_DBG) { let mn = 9, mx = -9, n1 = 0; for (let q = 0; q < w * h; q++) if (id[q]) { mn = Math.min(mn, lit[q]); mx = Math.max(mx, lit[q]); if (grp[q]) n1++; } console.log('PRE', mn, mx, n1, ds / dn, f); }
+            if (dn) {
+                const r = Math.max(2, Math.round((0.012 * f) / (ds / dn))), out = new Float32Array(w * h);
+                for (const gg of [0, 1]) {
+                    const val = new Float32Array(w * h), cnt = new Float32Array(w * h);
+                    for (let q = 0; q < w * h; q++) if (id[q] && grp[q] === gg) { val[q] = lit[q]; cnt[q] = 1; }
+                    const pass = (horiz) => {
+                        const lines = horiz ? h : w, n = horiz ? w : h, st = horiz ? 1 : w, v2 = new Float32Array(w * h), c2 = new Float32Array(w * h);
+                        for (let l = 0; l < lines; l++) {
+                            const base = horiz ? l * w : l;
+                            let sv = 0, sc = 0;
+                            for (let k = 0; k < Math.min(n, r + 1); k++) { sv += val[base + k * st]; sc += cnt[base + k * st]; }
+                            for (let k = 0; k < n; k++) {
+                                v2[base + k * st] = sv; c2[base + k * st] = sc;
+                                const a1 = k + r + 1, s1 = k - r;
+                                if (a1 < n) { sv += val[base + a1 * st]; sc += cnt[base + a1 * st]; }
+                                if (s1 >= 0) { sv -= val[base + s1 * st]; sc -= cnt[base + s1 * st]; }
+                            }
+                        }
+                        val.set(v2); cnt.set(c2);
+                    };
+                    pass(true); pass(false); pass(true); pass(false);
+                    for (let q = 0; q < w * h; q++) if (id[q] && grp[q] === gg && cnt[q] > 0) out[q] = val[q] / cnt[q];
+                }
+                lit.set(out);
+            }
+            // where, between two neighbouring samples that differ, the change is (found by halving)
+            const tv = new Float32Array(w * h).fill(-1), thz = new Float32Array(w * h).fill(-1);
+            const between = (a, b, vert) => {
+                const fa = id[a] === 1, fb = id[b] === 1, ta = depth[a], tb = depth[b], i = a % w, j = (a - i) / w, tile = tileOf(i, j);
+                let lo = 0, hi = 1;
+                for (let k = 0; k < 5; k++) {
+                    const m = (lo + hi) / 2, c = cast(x0 + i + 0.5 + (vert ? 0 : m), y0 + j + 0.5 + (vert ? m : 0), tile);
+                    const likeA = fa !== fb ? (c === 1) === fa : c === 1 && Math.abs(C.t - ta) < Math.abs(C.t - tb);
+                    if (likeA) lo = m; else hi = m;
+                }
+                return (lo + hi) / 2;
+            };
+            const same = (a, b) => id[a] === id[b] && Math.abs(depth[a] - depth[b]) < 0.0012;
+            const tauV = (i, j) => { const q = i + j * w; if (tv[q] < 0) tv[q] = same(q, q + 1) ? 0.5 : between(q, q + 1, false); return tv[q]; };
+            const tauH = (i, j) => { const q = i + j * w; if (thz[q] < 0) thz[q] = same(q, q + w) ? 0.5 : between(q, q + w, true); return thz[q]; };
+            return { x0, y0, w, h, id, grp, depth, lit, nv, foot: (z) => z / f, tauV, tauH };
+        }
+        // ink between two neighbouring samples: where the skin stops, where one part passes in front of another
+        const inkBetween = (B, a, b) => {
+            const fa = B.id[a] === 1, fb = B.id[b] === 1;
+            if (!fa && !fb) return 0;
+            if (fa !== fb) return 1;
+            const za = B.depth[a], zb = B.depth[b], slope = B.foot((za + zb) / 2) / Math.max(0.12, Math.min(B.nv[a], B.nv[b]));
+            return Math.abs(za - zb) > 0.0022 + 2.4 * slope ? 1 : 0;
+        };
+        const soften = (pts, closed, passes) => {
+            let Pp = pts;
+            for (let k = 0; k < passes; k++) {
+                const n = Pp.length, Q = new Array(n);
+                for (let i = 0; i < n; i++) {
+                    if (!closed && (i === 0 || i === n - 1)) { Q[i] = Pp[i]; continue; }
+                    const a = Pp[(i - 1 + n) % n], b = Pp[(i + 1) % n];
+                    Q[i] = [(a[0] + 2 * Pp[i][0] + b[0]) / 4, (a[1] + 2 * Pp[i][1] + b[1]) / 4];
+                }
+                Pp = Q;
+            }
+            return Pp;
+        };
+        const thin = (pts, closed) => pts.filter((p, i) => i % 2 === 0 || (!closed && i === pts.length - 1));
+        // the lines: paths along the lattice between samples, from the ends and junctions, then the rings
+        function inkOf(B) {
+            const { w, h } = B, W1 = w + 1, Vv = new Uint8Array(W1 * h), Hz = new Uint8Array(w * (h + 1));
+            for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+                const q = i + j * w;
+                if (i + 1 < w && inkBetween(B, q, q + 1)) Vv[i + 1 + j * W1] = 1;
+                if (j + 1 < h && inkBetween(B, q, q + w)) Hz[i + (j + 1) * w] = 1;
+            }
+            const has = (i, j, d) => (d === 0 ? j > 0 && Vv[i + (j - 1) * W1] : d === 1 ? i < w && Hz[i + j * w] : d === 2 ? j < h && Vv[i + j * W1] : i > 0 && Hz[i - 1 + j * w]);
+            const take = (i, j, d) => { if (d === 0) Vv[i + (j - 1) * W1] = 0; else if (d === 1) Hz[i + j * w] = 0; else if (d === 2) Vv[i + j * W1] = 0; else Hz[i - 1 + j * w] = 0; };
+            const deg = (i, j) => (has(i, j, 0) ? 1 : 0) + (has(i, j, 1) ? 1 : 0) + (has(i, j, 2) ? 1 : 0) + (has(i, j, 3) ? 1 : 0);
+            const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0], paths = [], deg0 = new Uint8Array(W1 * (h + 1));
+            for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) deg0[i + j * W1] = deg(i, j);
+            const mid = (i, j, d) => (d === 0 ? [i - 0.5 + B.tauV(i - 1, j - 1), j - 0.5] : d === 2 ? [i - 0.5 + B.tauV(i - 1, j), j + 0.5] : d === 1 ? [i + 0.5, j - 0.5 + B.tauH(i, j - 1)] : [i - 0.5, j - 0.5 + B.tauH(i - 1, j - 1)]);
+            const walk = (i, j, d) => {
+                const i0 = i, j0 = j, pts = deg0[i + j * W1] > 2 ? [[i, j]] : [];
+                for (;;) {
+                    pts.push(mid(i, j, d));
+                    take(i, j, d);
+                    i += DX[d]; j += DY[d];
+                    const n = deg(i, j);
+                    if (n !== 1 || deg0[i + j * W1] !== 2) {
+                        if (deg0[i + j * W1] > 2) pts.push([i, j]);
+                        return { pts, free: [deg0[i0 + j0 * W1] === 1, deg0[i + j * W1] === 1], closed: i === i0 && j === j0 && deg0[i + j * W1] === 2 };
+                    }
+                    d = has(i, j, 0) ? 0 : has(i, j, 1) ? 1 : has(i, j, 2) ? 2 : 3;
+                }
+            };
+            for (let pass = 0; pass < 2; pass++) for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) {
+                if (!deg(i, j) || (pass === 0 && deg0[i + j * W1] === 2)) continue;
+                for (let d = 0; d < 4; d++) if (has(i, j, d)) paths.push(walk(i, j, d));
+            }
+            return paths.filter((p) => p.pts.length > 7).map((p) => ({ ...p, pts: thin(soften(p.pts, p.closed, 2), p.closed).map(([x, y]) => [B.x0 + x, B.y0 + y]) }));
+        }
+        // the outline of a set of samples as closed paths
+        function shapesOf(B, inside, tau) {
+            const { w, h } = B, W1 = w + 1, next = new Map(), key = (i, j) => i + j * W1, inq = (i, j) => i >= 0 && j >= 0 && i < w && j < h && inside(i + j * w);
+            const T = (i, j, vert) => (i < 0 || j < 0 || (vert ? j + 1 >= h : i + 1 >= w) ? 0.5 : tau(i, j, vert));
+            const put = (a, b, x, y) => { const l = next.get(a); if (l) l.push([b, x, y]); else next.set(a, [[b, x, y]]); };
+            for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+                if (!inside(i + j * w)) continue;
+                if (!inq(i, j - 1)) put(key(i, j), key(i + 1, j), i + 0.5, j - 0.5 + T(i, j - 1, true));
+                if (!inq(i + 1, j)) put(key(i + 1, j), key(i + 1, j + 1), i + 0.5 + T(i, j, false), j + 0.5);
+                if (!inq(i, j + 1)) put(key(i + 1, j + 1), key(i, j + 1), i + 0.5, j + 0.5 + T(i, j, true));
+                if (!inq(i - 1, j)) put(key(i, j + 1), key(i, j), i - 0.5 + T(i - 1, j, false), j + 0.5);
+            }
+            const out = [];
+            for (const [start] of next) {
+                for (;;) {
+                    const l0 = next.get(start);
+                    if (!l0 || !l0.length) break;
+                    const pts = [];
+                    let at = start;
+                    for (;;) {
+                        const l = next.get(at);
+                        if (!l || !l.length) break;
+                        const [to, x, y] = l.pop();
+                        pts.push([x, y]);
+                        at = to;
+                        if (at === start) break;
+                    }
+                    if (pts.length > 5) out.push(thin(soften(pts, true, 2), true).map(([x, y]) => [B.x0 + x, B.y0 + y]));
+                }
+            }
+            return out;
+        }
+        const kept = new Map(), rnd = (v) => (Array.isArray(v) ? v.map(rnd) : Math.round(v * 2e4) / 2e4);
+        function drawing(P, cam, Lt, o = {}) {
+            const key = JSON.stringify([P.map((p) => [p.grp, rnd(p.key)]), cam.f, cam.cx, cam.cy, rnd(Lt), o.frame, o.shadeAt]);
+            if (kept.has(key)) return kept.get(key);
+            const B = picture(P, cam, Lt, o.frame); if (globalThis.LIMB_DBG) { let mn = 9, mx = -9, n = 0; for (let q = 0; q < B.w * B.h; q++) if (B.id[q]) { n++; mn = Math.min(mn, B.lit[q]); mx = Math.max(mx, B.lit[q]); } console.log('LIMB', n, mn, mx, JSON.stringify(Lt), B.x0, B.y0, B.w, B.h); }
+            const th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
+            const R = {
+                skin: shapesOf(B, (q) => B.id[q] === 1, edge),
+                shade: shapesOf(B, (q) => B.id[q] === 1 && B.lit[q] < th, (i, j, v) => { const a = i + j * B.w, b = v ? a + B.w : a + 1; return B.id[a] && B.id[b] ? clamp((th - B.lit[a]) / (B.lit[b] - B.lit[a] || 1)) : edge(i, j, v); }),
+                ink: inkOf(B),
+            };
+            if (kept.size > 24) kept.delete(kept.keys().next().value);
+            kept.set(key, R);
+            return R;
+        }
+        const trace = (g, shapes) => { g.beginPath(); for (const s of shapes) { g.moveTo(s[0][0], s[0][1]); for (let i = 1; i < s.length; i++) g.lineTo(s[i][0], s[i][1]); g.closePath(); } };
+        /** Draws the pieces P (camera metres) from cam ({ eye, f, cx, cy }); o: light, fill, shade, ink, seed. */
+        function draw(g, P, cam, o = {}) {
+            const R = drawing(P, cam, unit(o.light ?? [-0.35, 0.8, -0.5]), o);
+            trace(g, R.skin); g.fillStyle = o.fill; g.fill('evenodd');
+            g.save(); trace(g, R.skin); g.clip('evenodd'); trace(g, R.shade); g.fillStyle = o.shade; g.fill('evenodd'); g.restore();
+            R.ink.forEach((p, i) => Cel.stroke(g, p.closed ? p.pts.concat([p.pts[0]]) : p.pts, { w: Cel.LINE, color: o.ink, seed: (o.seed ?? 'lb') + i, taper: [p.free[0] ? 0.16 : 0, p.free[1] ? 0.16 : 0], tip: 0.3 }));
+            return R;
+        }
+        return { cone, ell, draw };
+    })();
+
     // ================================================================== the figure
     function draw(g, cam, x, z, L, o = {}) {
         const q = opts(o), psi = q.psi, Rg = Mob.rig('riku', cam, x, z, q), K = Rg.K, B = Rg.B;
@@ -557,14 +805,66 @@ const RikuFig = (() => {
         // a cast/hand3.js arm (A.hand) drawn whole: the hand, the forearm and the bare upper arm up
         // into the sleeve as one skin, its elbow one round joint, its shade one shape from the light
         // (the PLAY close-up's paints); without the upper arm (bare 0) for the forearm alone
-        const handArm = (A, bare, o2 = {}) => Hand3.draw(g, V.arm({ ...A.hand, bare }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: A.behind ?? [], ...o2 });
+        // The bare arm's pieces (Limb), built in his metres and carried into the camera's. J the
+        // shoulder, E the elbow, W the wrist; ua down the upper arm, fa down the forearm; out the
+        // side of the elbow's point square to the upper arm, outF the forearm's back (away from the
+        // fold), inn and innF the fold's side; v0 the forearm's side towards the thumb at the wrist.
+        //   - the upper arm: its core narrowing to the elbow, the biceps' belly in front running
+        //     into the fold's crease by its tendon, the triceps' behind flattening into the tendon
+        //     that ends on the olecranon;
+        //   - the elbow's point: the olecranon, just past the joint on the forearm's back, where
+        //     the upper arm's back line and the forearm's meet (a corner, rounded by a centimetre);
+        //   - the forearm: the ulna's straight back line from that point to the wrist's
+        //     little-finger side; in front, the flexors' bulk swelling just past the elbow inside
+        //     the fold, then the radius' side tapering to the wrist's thumb side. Widest about 4 cm
+        //     past the elbow (6.4 cm deep there), about 0.65 of that at the wrist, where its last
+        //     22 % is cast/hand3.js's own forearm, so its hand joins it as one skin.
+        const limbOf = (A, foreOnly = false) => {
+            const H = A.hand, K3 = H.size ?? 1, E = A.E, W = A.W, J = A.J, ua = A.ua, Lr = A.Lr, fa = unit(sub(W, E)), Lf = len(sub(W, E));
+            const out = A.back, inn = mul(out, -1), outF = perp(add(ua, mul(out, 0.5)), fa), innF = mul(outF, -1), hU = unit(cross(ua, out)), hF = unit(cross(fa, outF));
+            const v0 = ownDir(H.frame.v0), cp = (p) => V.pt(world(p)), cd = (d) => V.dir(worldDir(d));
+            const P3 = (...t) => t.reduce((s, [d, k]) => add(s, mul(d, k)), [0, 0, 0]);
+            const cn = (a, b, ra, rb, gp) => Limb.cone(cp(a), cp(b), ra, rb, gp), el = (c, ax, r, gp) => Limb.ell(cp(c), ax.map(cd), r, gp);
+            const top = slvOf(A).hem - 0.045, O = P3([E, 1], [fa, -0.011], [outF, 0.0175]);
+            const U1 = P3([E, 1], [fa, 0.06], [outF, 0.0125]), Um = P3([E, 1], [fa, 0.45 * Lf], [outF, 0.0055], [v0, -0.004]), Ud = P3([E, 1], [fa, 0.78 * Lf], [v0, -0.0038 * K3]);
+            const Rm = P3([E, 1], [fa, 0.45 * Lf], [innF, 0.003], [v0, 0.004]), Rd = P3([E, 1], [fa, 0.78 * Lf], [v0, 0.0038 * K3]);
+            const fore = [
+                cn(O, U1, 0.0095, 0.0125, 1), cn(U1, Um, 0.0125, 0.013, 1), cn(Um, Ud, 0.013, 0.0166 * K3, 1),
+                el(P3([E, 1], [fa, 0.062], [innF, 0.0115]), [fa, innF, hF], [0.066, 0.0225, 0.026], 1),
+                cn(P3([E, 1], [fa, 0.025], [innF, 0.004]), Rm, 0.019, 0.0175, 1), cn(Rm, Rd, 0.0175, 0.0166 * K3, 1),
+                cn(Rd, P3([W, 1], [v0, 0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1), cn(Ud, P3([W, 1], [v0, -0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1),
+            ];
+            if (foreOnly) return fore;
+            if (globalThis.LIMB_DBG) { const sc = (p) => { const c = cp(p); return [Math.round(V.cam.cx + V.cam.f * c[0] / c[2]), Math.round(V.cam.cy - V.cam.f * c[1] / c[2]), +c[2].toFixed(3)]; }; const nb = cd(unit(cross(ua, fa))); console.log('GEOM', JSON.stringify({ own: [J, E, W].map((p) => p.map((x) => +x.toFixed(3))), eye: eye.map((x) => +x.toFixed(2)), J: sc(J), E: sc(E), W: sc(W), O: sc(O), nbz: nb.map((x) => +x.toFixed(2)), ang: Math.round(Math.acos(dot(mul(ua, -1), fa)) * 57.3), out: cd(out).map((x) => +x.toFixed(2)), outF: cd(outF).map((x) => +x.toFixed(2)) })); }
+            const C1 = P3([J, 1], [ua, Lr - 0.07], [out, 0.001]);
+            return [
+                cn(P3([J, 1], [ua, top]), C1, 0.029, 0.0225, 0), cn(C1, P3([E, 1], [ua, -0.02], [inn, 0.004]), 0.0225, 0.016, 0),
+                el(P3([J, 1], [ua, 0.57 * Lr], [inn, 0.0105]), [ua, inn, hU], [0.075, 0.0215, 0.024], 0),
+                cn(P3([J, 1], [ua, Lr - 0.055], [inn, 0.012]), P3([E, 1], [ua, -0.004], [inn, 0.006]), 0.013, 0.009, 0),
+                el(P3([J, 1], [ua, 0.43 * Lr], [out, 0.0085]), [ua, out, hU], [0.095, 0.0235, 0.027], 0),
+                cn(P3([J, 1], [ua, Lr - 0.075], [out, 0.012]), O, 0.0175, 0.0085, 0),
+                ...fore,
+            ];
+        };
+        // boxes round cast/hand3.js's own forearm up to its last quarter: it goes behind them, so
+        // only its hand and that quarter (the same skin as the Limb's there) are drawn over the Limb
+        const foreBoxes = (A) => {
+            const H = A.hand, E = H.elbow, W = H.wrist, fa = unit(sub(W, E)), L = len(sub(W, E)), v0 = H.frame.v0, w0 = H.frame.w0;
+            const box = (t0, t1, hv, hw) => V.box({ c: add(E, mul(fa, (t0 + t1) / 2)), ax: [fa, v0, w0], h: [(t1 - t0) / 2, hv, hw] });
+            return [box(-0.04, 0.45 * L, 0.031, 0.029), box(0.45 * L, 0.76 * L, 0.0275, 0.025)];
+        };
+        // the bare arm (or its forearm alone) and its hand
+        const handArm = (A, foreOnly = false) => {
+            if (globalThis.LIMB_DBG !== 2) Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : '') });
+            if (globalThis.LIMB_DBG !== 1) Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...(A.behind ?? []), ...(globalThis.LIMB_DBG === 3 ? [] : foreBoxes(A))] });
+        };
         const armWhole = (A, withHand = false) => {
             const Sv = slvOf(A), whole = withHand && A.hand && V;
             if (!whole) { if (A.draw && !front) A.draw(g); else if (A.pocket) pocketFore(A); }
             const S = mesh(sleeveAt(A), 18, 48, boneC(A, -0.27 * HEMT, Sv.hem)), SU = cells(S), SF = cells(S, (j, i) => S.cf[j][i]);
             // the sleeve's outline and its inside, the arm out of it, then the sleeve's outside over it
             solid([SU], lit('sleeveIn', 0));
-            if (whole) handArm(A, A.Lr - Sv.hem + 0.035);
+            if (whole) handArm(A);
             else {
                 const M = mesh(armAt(A), 18, 32, boneC(A, HEMT - 0.05, A.Lr + 0.018)), MU = cells(M);
                 solid([MU], lit('skin'));
@@ -595,7 +895,7 @@ const RikuFig = (() => {
                 if (len(sub(eye, fm)) < len(sub(eye, sc0)) - 0.005) {
                     const fa = unit(sub(A.W, A.E)), c0 = X(add(A.E, mul(fa, 0.06))), c1 = X(add(A.E, mul(fa, 0.2))), d = unit([c1[0] - c0[0], c1[1] - c0[1], 0]), nx = [-d[1], d[0]], B = 1e4;
                     g.save(); g.clip(pathOf([[c0[0] + nx[0] * B, c0[1] + nx[1] * B], [c0[0] + nx[0] * B + d[0] * B, c0[1] + nx[1] * B + d[1] * B], [c0[0] - nx[0] * B + d[0] * B, c0[1] - nx[1] * B + d[1] * B], [c0[0] - nx[0] * B, c0[1] - nx[1] * B]]), 'nonzero');
-                    handArm(A, 0);
+                    handArm(A, true);
                     g.restore();
                 }
             }
@@ -1392,7 +1692,7 @@ const RikuFig = (() => {
             const pose = st.drop > 0 ? Hand3.blend(heldPose, LOOSE, kT) : Hand3.blend(Hand3.POSES.open, heldPose, st.reach);
             // the elbow: down by his side at the neck, out and a little forward as the hand goes up
             // to his ear (low: the sleeve hangs from the shoulder, not ballooning), down again
-            const swivel = lerp3(lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, [1, -0.5, 0.15]), kG), S.dir(1.3, [0.3, -1, -0.2]), st.drop);
+            const swivel = lerp3(lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, globalThis.SWV ?? [1, -0.5, 0.15]), kG), S.dir(1.3, [0.3, -1, -0.2]), st.drop);
             out[1] = Hand3.place({ shoulder: sh, wrist: A.wrist, u: A.u, w: A.w, pose, side: 'right', ...ARM, swivel });
             // left: from under the bag up the front of his chest to its cup (the elbow stays at his
             // side, the bag pinned under the upper arm), steadying it as it starts up, back under the bag
