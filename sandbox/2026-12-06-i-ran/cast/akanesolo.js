@@ -1843,7 +1843,7 @@
     };
     // a fist round a stick, its four fingers stepped (each a little more closed than the one above
     // it), the thumb straight up along the stick
-    const STICK = { index: [58, 84, 52, 3], middle: [66, 90, 56, 0], ring: [73, 93, 56, -2], little: [80, 95, 54, -5], thumb: { out: 47, down: 26, nail: [0.4, 0, -0.92], bend: [6, 10] } };
+    const STICK = { index: [58, 84, 52, 3], middle: [66, 90, 56, 0], ring: [73, 93, 56, -2], little: [80, 95, 54, -5], thumb: { out: 44, down: 26, nail: [0.4, 0, -0.92], bend: [14, 20] } };
     // ---- sit: on the roof's deck against the tank stand's low tie, knees up, beside him; lean:
     // her head drops onto his shoulder (to her right)
     const SITL = (sd) => ({ hip: [sd * 0.085, 0.1, 0], knee: [sd * 0.1, 0.4, 0.33], ankle: [sd * 0.09, 0.075, 0.52], toe: unit([sd * 0.1, -0.05, 1]), top: [0, 1, 0] });

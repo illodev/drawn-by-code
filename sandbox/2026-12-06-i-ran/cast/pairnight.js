@@ -592,7 +592,7 @@
         };
         const opts = { ...q, phones: false, walkman: false, camera: camOfC(c), turn: o.turn ?? 0.05, face: o.face ?? q.face, grip: (cups, at) => { const a = grip(cups, at), l = left ? left(cups, at) : [null, null]; return [l[0], a[1]]; } };
         RikuFig.draw(g, camF, RX, RIKU_AT.z, Lf, opts);
-        if (!hand || true) { return; }
+        if (!hand) { drawStick(); return; }
         // (drawn on a sheet of its own, the fist's skin cut out of it: the union of the hand's
         // pieces, which overlap)
         const sheet = new OffscreenCanvas(g.canvas.width, g.canvas.height), h = sheet.getContext('2d');

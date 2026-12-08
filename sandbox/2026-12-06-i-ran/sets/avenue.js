@@ -3635,12 +3635,15 @@ const Avenue = (() => {
     // leave slivers of skin between dark bands (a fork): there the lines between the fingers
     // pressed together are drawn as an animator draws a small hand's, one fine line between each
     // pair from the tips up their last two joints, fading out towards the knuckles, the back of
-    // the hand one piece.
+    // the hand one piece. (Specks of skin, and pinholes through it, a fiftieth of the hand's area
+    // or less, are left out: a knuckle's top peeking over a rim, inked round, is a dark ring.)
     function inkHand(g, R, o, small) {
         const trace = (S) => { g.beginPath(); for (const q of S) { g.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) g.lineTo(q[i][0], q[i][1]); g.closePath(); } };
-        trace(R.skin); g.fillStyle = o.fill; g.fill('evenodd');
-        g.save(); trace(R.skin); g.clip('evenodd'); trace(R.shade); g.fillStyle = o.shade; g.fill('evenodd'); g.restore();
-        R.skin.forEach((q, i) => Cel.stroke(g, q.concat([q[0]]), { w: Cel.LINE, color: o.ink, seed: o.seed + 'o' + i, taper: [0, 0], tip: 1 }));
+        const area = (q) => Math.abs(q.reduce((a, p, i) => { const r = q[(i + 1) % q.length]; return a + p[0] * r[1] - r[0] * p[1]; }, 0) / 2), A0 = Math.max(0, ...R.skin.map(area));
+        const skin = R.skin.filter((q) => area(q) >= 0.02 * A0);
+        trace(skin); g.fillStyle = o.fill; g.fill('evenodd');
+        g.save(); trace(skin); g.clip('evenodd'); trace(R.shade); g.fillStyle = o.shade; g.fill('evenodd'); g.restore();
+        skin.forEach((q, i) => Cel.stroke(g, q.concat([q[0]]), { w: Cel.LINE, color: o.ink, seed: o.seed + 'o' + i, taper: [0, 0], tip: 1 }));
         const lenOf = (q) => q.reduce((l, p, i) => (i ? l + Math.hypot(p[0] - q[i - 1][0], p[1] - q[i - 1][1]) : 0), 0);
         R.ink.forEach((p, i) => {
             if (p.outline >= 0.5) return;

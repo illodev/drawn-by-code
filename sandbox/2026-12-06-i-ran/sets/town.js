@@ -3388,7 +3388,7 @@ const Town = (() => {
             const pc2 = litN(c, mix(T.frame, T.violet, 0.3), n, ctr), hh = 1.15;
             for (let u = 0; u <= L + 0.01; u += L / Math.max(1, Math.round(L / 2))) line(g, c, [x, GROUND, z0 + u], [x, GROUND + hh, z0 + u], pc2, clamp(s * 0.05, 0.8, 2), { taper: false });
             line(g, c, [x, GROUND + hh, z0], [x, GROUND + hh, z1], pc2, clamp(s * 0.04, 0.8, 1.6), { taper: false });
-            if (s > 10) for (let u = 0.25; u < L; u += 0.25) { rule(g, q(u / L, 0), q((u + 0.5) / L, hh), pc2, 0.6, { alpha: 0.18, taper: false }); rule(g, q(u / L, 0), q((u - 0.5) / L, hh), pc2, 0.6, { alpha: 0.18, taper: false }); }
+            if (s > 10) for (let u = 0; u <= L + 0.01; u += 0.25) { if (u + 0.5 <= L) rule(g, q(u / L, 0), q((u + 0.5) / L, hh), pc2, 0.6, { alpha: 0.18, taper: false }); if (u >= 0.5) rule(g, q(u / L, 0), q((u - 0.5) / L, hh), pc2, 0.6, { alpha: 0.18, taper: false }); }
         } else {   // a hedge, clipped square, its leaves and its gaps
             const dk = litN(c, mix(T.leafDark, T.violet, 0.2), n, ctr), md = litN(c, T.leaf, n, ctr), hh = 1.3 + h01(sd + 5) * 0.3;
             poly(g, rect(q, 0, 1, 0, hh), dk);
