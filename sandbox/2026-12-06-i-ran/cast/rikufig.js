@@ -266,7 +266,21 @@ const RikuFig = (() => {
         };
         // the samples: id 1 skin (g its group) or 0 nothing, how far, the light (smoothed), the
         // way the skin faces us; and where between two samples their difference lies
-        function picture(P, cam, Lt, frame) {
+        // (boxes: things the limb goes behind, { c, ax, h } in the camera's metres; a ray that meets
+        // one before the skin sees no skin there, so the limb's outline follows the thing's edge)
+        const boxHit = (b, dx, dy, dz, E) => {
+            let lo = 0, hi = 1e9;
+            for (let k = 0; k < 3; k++) {
+                const a = b.ax[k], o = (E[0] - b.c[0]) * a[0] + (E[1] - b.c[1]) * a[1] + (E[2] - b.c[2]) * a[2], d = dx * a[0] + dy * a[1] + dz * a[2];
+                if (Math.abs(d) < 1e-9) { if (Math.abs(o) > b.h[k]) return 1e9; continue; }
+                let t0 = (-b.h[k] - o) / d, t1 = (b.h[k] - o) / d;
+                if (t0 > t1) [t0, t1] = [t1, t0];
+                lo = Math.max(lo, t0); hi = Math.min(hi, t1);
+                if (lo > hi) return 1e9;
+            }
+            return lo;
+        };
+        function picture(P, cam, Lt, frame, boxes = []) {
             const E = cam.eye, f = cam.f, [fx0, fy0, fx1, fy1] = frame ?? [-12, -12, 1452, 1092];
             let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
             const scr = P.map((p) => {
@@ -295,7 +309,7 @@ const RikuFig = (() => {
                 let t = Math.max(0.01, near);
                 for (let st = 0; st < 96 && t < far; st++) {
                     const d = map(P, list, E[0] + dx * t, E[1] + dy * t, E[2] + dz * t);
-                    if (d < 0.00012) { C.t = t; C.g = M.g; return 1; }
+                    if (d < 0.00012) { for (const b of boxes) if (boxHit(b, dx, dy, dz, E) < t) return 0; C.t = t; C.g = M.g; return 1; }
                     t += d * 0.9;
                 }
                 return 0;
@@ -446,9 +460,9 @@ const RikuFig = (() => {
         }
         const kept = new Map(), rnd = (v) => (Array.isArray(v) ? v.map(rnd) : Math.round(v * 2e4) / 2e4);
         function drawing(P, cam, Lt, o = {}) {
-            const key = JSON.stringify([P.map((p) => [p.grp, rnd(p.key)]), cam.f, cam.cx, cam.cy, rnd(Lt), o.frame, o.shadeAt]);
+            const key = JSON.stringify([P.map((p) => [p.grp, rnd(p.key)]), cam.f, cam.cx, cam.cy, rnd(Lt), o.frame, o.shadeAt, rnd((o.behind ?? []).map((b) => [b.c, b.ax, b.h]))]);
             if (kept.has(key)) return kept.get(key);
-            const B = picture(P, cam, Lt, o.frame);
+            const B = picture(P, cam, Lt, o.frame, o.behind ?? []);
             const th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
             const R = {
                 skin: shapesOf(B, (q) => B.id[q] === 1, edge),
@@ -776,7 +790,12 @@ const RikuFig = (() => {
         // the sleeves' weight draws a soft fold from the back of each armpit in over the shoulder blade
         for (const A of arms) folds.push({ pts: [[1.282, A.sd * 0.158], [1.24, A.sd * 0.13], [1.2, A.sd * 0.104], [1.17, A.sd * 0.09]], h: 0.0042, w: 0.013, line: true });
         // an arm reaching forward (the door's bar) pulls the back from its armpit in towards the spine
-        for (const A of arms) if (A.W[2] - A.J[2] > 0.12 && A.raise <= 0.1) folds.push({ pts: [[1.236, A.sd * 0.152], [1.19, A.sd * 0.1], [1.14, A.sd * 0.05], [1.1, A.sd * 0.02]], h: 0.0065, w: 0.016, line: true });
+        // (and a second, higher one across the shoulder blade towards the other side's, the cloth
+        // drawn taut over the blade)
+        for (const A of arms) if (A.W[2] - A.J[2] > 0.12 && A.raise <= 0.1) {
+            folds.push({ pts: [[1.236, A.sd * 0.152], [1.19, A.sd * 0.1], [1.14, A.sd * 0.05], [1.1, A.sd * 0.02]], h: 0.0065, w: 0.016, line: true });
+            folds.push({ pts: [[1.262, A.sd * 0.148], [1.232, A.sd * 0.092], [1.198, A.sd * 0.034], [1.168, -A.sd * 0.024]], h: 0.0048, w: 0.013, line: true });
+        }
         // the blousing over the belt: pointed gathers rising from the lip, of different heights
         for (const [px, hh, dx, a] of [[-0.128, 0.04, -0.012, 0.004], [-0.098, 0.062, -0.008, 0.0048], [-0.052, 0.034, -0.002, 0.0036], [-0.012, 0.05, 0.002, 0.0042], [0.034, 0.03, 0.004, 0.0034], [0.07, 0.07, 0.01, 0.005], [0.118, 0.044, 0.012, 0.004]]) folds.push({ pts: [[0.962, px], [0.962 + hh * 0.55, px + dx * 0.45], [0.962 + hh, px + dx]], h: a, w: 0.0085, line: true, from: 0 });
         // a fold's height at a place on the back: the nearest point of its crest, tapered at both ends
@@ -923,8 +942,9 @@ const RikuFig = (() => {
         };
         // the bare arm (or its forearm alone) and its hand
         const handArm = (A, foreOnly = false) => {
-            Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : '') });
-            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...(typeof A.behind === 'function' ? A.behind() : A.behind ?? []), ...foreBoxes(A)] });
+            const things = typeof A.behind === 'function' ? A.behind() : A.behind ?? [];
+            Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
+            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
         };
         // A sleeve and the arm out of it. Its inside first (where the camera sees into it, between
         // the rim and the arm), the arm coming out from deep inside it, its outside over the arm;
@@ -1489,7 +1509,9 @@ const RikuFig = (() => {
             // (from behind, the half of the back turned to the light's side keeps its light: one shade,
             // down the far side, not a column down each)
             const guard = (n, v) => (front ? 0 : 0.6 * Math.max(0, n[0] * sg(Lo[0])) + 0.5 * smooth(-0.1, 0.35, Math.sin(v * TAU) * sg(Lo[0])));
-            shirtShade = field(tee, (j, i) => guard(teeP.n[j][i], i / tee.nv) + Math.min(dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + 0.13));
+            // (the guard keeps the big shade off the lit half; a fold's own shade, where its side turns
+            // from the light, shows there too: the pull from an armpit, the drape off a shoulder blade)
+            shirtShade = field(tee, (j, i) => Math.min(guard(teeP.n[j][i], i / tee.nv) + dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + (front ? 0.13 : 0.1)));
             shirtU = TU;
             paint(shirtShade, shd, TU);
             // in front: the folds the raised arms pull, their crests
@@ -1505,7 +1527,7 @@ const RikuFig = (() => {
             // the folds' crests
             for (const [k, F] of folds.entries()) {
                 if (!F.line) continue;
-                const uv = F.pts.map(([y, px]) => { let lo = 0, hi = 1; for (let s = 0; s < 22; s++) { const m = (lo + hi) / 2; if (crow(TEE, m)[0] > y) lo = m; else hi = m; } const u = (lo + hi) / 2, a = crow(TEE, u)[1]; return [u, (Math.asin(clamp(px / a, -1, 1)) / TAU + 1) % 1]; });
+                const uv = F.pts.map(([y, px]) => { let lo = 0, hi = 1; for (let s = 0; s < 22; s++) { const m = (lo + hi) / 2; if (crow(TEE, m)[0] > y) lo = m; else hi = m; } const u = (lo + hi) / 2, a = crow(TEE, u)[1]; return [u, (sg(px) * Math.asin(Math.abs(clamp(px / a, -1, 1)) ** (1 / EX))) / TAU]; });
                 for (const r of onLine(tee, F.from === 0 ? uv : uv.slice(0, -1).concat([uv[uv.length - 1]]), 0.03)) line(F.from === 0 ? r : r.slice(0, Math.max(2, r.length - 2)), 'f' + k, 0.9);
             }
             // the side seams, from the armpit down, where we see them; the shoulder seams
