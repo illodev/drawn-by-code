@@ -615,6 +615,9 @@ const RikuFig = (() => {
         Cel.optical(opt0 * k);
         try { return drawFig(g, cam, x, z, L, o); } finally { Cel.optical(opt0); }
     }
+    // Running (chorus 1): his figure on the crowd rig's run, skid and look back, his fists on its
+    // arms (cast/mob.js, Mob.runFig: o.ph, stride, skid, look… and anything draw takes; o.camera for the hands)
+    const run = (g, cam, x, z, L, o = {}) => draw(g, cam, x, z, L, Mob.runFig(x, z, o));
     function drawFig(g, cam, x, z, L, o = {}) {
         const q = opts(o), psi = q.psi, Rg = Mob.rig('riku', cam, x, z, q), B = Rg.B;
         // (his shoulders 2.2 cm narrower each side than the crowd kit's: the joints in towards the
@@ -998,11 +1001,12 @@ const RikuFig = (() => {
         if (o.arms) for (const i of [0, 1]) if (o.arms[i]) arms[i] = { i, J: K.sho[i], E: own(o.arms[i].e), W: own(o.arms[i].w), draw: o.arms[i].draw };
         // a shot that puts his hands on the headphones' cups: o.grip(the cups in the world, { shoulder,
         // left: the left arm the bag gives, at/dir: his body's points
-        // and directions in the world }) → [left, right], each a cast/hand3.js arm or null
+        // and directions in the world }) → [left, right], each a cast/hand3.js arm or null (an arm's
+        // .behind: boxes in the camera's axes its hand goes behind, Hand3's o.behind)
         if (o.grip) {
             const cw = cupsF.map((C) => ({ c: world(C.c), n: worldDir(C.n), a: worldDir(C.a), b: worldDir(C.b), r: CUP.r, shell: CUP.shell }));
             const got = o.grip(cw, { shoulder: [world(K.sho[0]), world(K.sho[1])], left: leftHand, at: (px, py, pz) => world(T(px, py, pz)), dir: (py, d) => worldDir(turn(py, unit(d))) });
-            for (const i of [0, 1]) if (got[i]) { arms[i] = { i, J: K.sho[i], E: own(got[i].elbow), W: own(got[i].wrist), hand: got[i] }; if (i === 0) leftHand = null; }
+            for (const i of [0, 1]) if (got[i]) { arms[i] = { i, J: K.sho[i], E: own(got[i].elbow), W: own(got[i].wrist), hand: got[i], behind: got[i].behind }; if (i === 0) leftHand = null; }
         }
         const front = eye[2] > 0.2;                                  // the camera in front of him
         for (const A of arms) {
@@ -2024,7 +2028,7 @@ const RikuFig = (() => {
             const Rh = mul(rotInv(ownDir(o.camera.right), 1, 0), MIR), Uh = rotInv(ownDir(o.camera.up), 1, 0), p0 = X(at(ECs)), pu = X(at(add(ECs, mul(Rh, 0.01)))), pv = X(at(add(ECs, mul(Uh, -0.01))));
             return [(pu[0] - p0[0]) / 10, (pu[1] - p0[1]) / 10, (pv[0] - p0[0]) / 10, (pv[1] - p0[1]) / 10, p0[0], p0[1]];
         };
-        const CM = front && o.camera ? card() : null;
+        const CM = (front || yawE < 1.05) && o.camera ? card() : null;
         const onCard = (p) => [CM[0] * p[0] + CM[2] * p[1] + CM[4], CM[1] * p[0] + CM[3] * p[1] + CM[5]];
         const faceShape = () => { const p = new Path2D(); Cel.path(F2.face.map((q) => [q[0], q[1]])).forEach((q, k) => { const r = onCard(q); if (k) p.lineTo(r[0], r[1]); else p.moveTo(r[0], r[1]); }); p.closePath(); return p; };
         // the head's shadow under the jaw on the neck: the jaw's line carried down along the light
@@ -2317,10 +2321,11 @@ const RikuFig = (() => {
             cord();
             if (o.bag && ni === 0) { leftHandDraw(); bag(); }
             armWhole(nearA, true);
-            if (HV === 'side') sideHead(); else if (HV === 'front') { frontBack(); frontFace(); } else { if (front) { faceSkin(); hairOnFace(); faceFeatures(); hairFront(); } else { faceSide(); } }
+            // (the head turned back to a camera behind his side, as the run's look back turns it: its face, not its back)
+            if (HV === 'side') sideHead(); else if (HV === 'front') { frontBack(); frontFace(); } else { if (front || yawE < 1.05) { faceSkin(); hairOnFace(); faceFeatures(); hairFront(); } else { faceSide(); } }
             bandPart(true);
             cupsPass(true);
-            if (HV !== 'side' && !front) { ears(); hair(); }
+            if (HV !== 'side' && !front && yawE >= 1.05) { ears(); hair(); }
             return { psi, K };
         }
         if (front) {
@@ -2694,8 +2699,8 @@ const RikuFig = (() => {
     // its far half, out of sight, and the arm would be one flat band. A cel painter puts the shade
     // on the side turned from the light as a band down the arm whatever the light's height and
     // depth (his arms in the phones shot): the arm (not the hand) is shaded by that light laid
-    // nearly flat across the picture (Hand3's o.armLight), which leaves a band about a third of
-    // its width on the side away from the light
+    // nearly flat across the picture (Hand3's o.armLight), and a third of it is in shade whichever
+    // way the swing turns it (o.armBand), the band on the side away from the light
     const hipArmLight = (d) => unit([d[0], d[1] * 0.15, d[2] * 0.3]);
     function hipDraw(g, o, H, pose) {
         const cam = o.cam, V = Hand3.view(cam), Lc = o.L ?? Walkman.LIGHT, css = (c, k) => P.css(Lc(P.C(c), k));
@@ -2718,7 +2723,7 @@ const RikuFig = (() => {
         Cel.fill(g, hp, css(HEX.sleeveIn, -0.4));
         // the arm: bare from the hem down, one skin
         const bare = len(sub(A.elbow, add(H.sh, mul(ua, HIPSLV.hem)))) + 0.03;
-        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV), armLight: hipArmLight(V.dir(Walkman.LV)) });
+        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV), armLight: hipArmLight(V.dir(Walkman.LV)), armBand: 0.32 });
         g.save(); g.fillStyle = css(HEX.shirt, 0.3); g.fill(cloth, 'evenodd');
         // its shade: the side turned from the light, a hard cel edge along the arm
         const Lw = unit(Walkman.LV), sh = [];
@@ -2780,5 +2785,319 @@ const RikuFig = (() => {
         return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, H, Hand3.blend(WALK_HAND, TAP, smooth(0, 0.8, k)));
     }
 
-    return { draw, walk, face, CLOSE, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
+
+    // ================================================================ verse 1: the store
+    // segments/verse1.js (bars 57–73), in the views of sets/konbini.js. cam is the view's camera as
+    // the lead's camOf gives it ((x, y, z) → [X, Y, s] with .eye); the hands are drawn through the
+    // view's own CelPaint camera, Konbini.cam(view).
+    //   store(g, cam, x, z, L, { view, t, d, psi, take, env })   'enter' (the walk, the take, the
+    //                                                             opening) and 'stop' (held, still)
+    //   eyes(g, cam, x, z, L, { t, from })                      'eyes': his face over the magazine
+    //   overHands(g, c, pose, L, o)                              his hands on the magazine he holds,
+    //                                                             drawn after Konbini.fore
+    //   slip(g, cam, x, z, L, { t, from })                      'feet': the trainer slides back
+    // Where he reads: his eye where the view 'over' has it (Konbini.VIEWS.over.eye: 0.78, 1.6,
+    // 1.62), facing down the aisle to her (+z, psi 0). Konbini.held(lower) is the magazine in his
+    // hands there and Konbini.fallen starts from held(1), so 'over', 'eyes', 'stop' and 'feet' are
+    // one pose seen four ways. The headphones are round his neck in the store (chorus 1 tears them
+    // off his neck at the door) and the shop's bag is under his left arm, as on the walk.
+    const READ = { x: 0.77, z: 1.535, psi: 0 }, READ_STANCE = { psi: 0, on: 0.55, turn: 0 };
+    // The store's light: the tubes over the aisle (x 0.95, a row every 1.5 m: the nearest just ahead
+    // of him and a little to his right), so his lit side is up, ahead and towards the gondola and his
+    // shade towards the window. If the caller's L does not take k (it gives the paint as it is), the
+    // store's own: the lit side the paint itself, the side turned away darker and a little cool (the
+    // tubes' white come back off the cream walls).
+    const STORE = { light: [0.3, 0.9, 0.45], cool: [176, 190, 190] };
+    function storeL(L) {
+        const a = L([150, 150, 150], 0.3), b = L([150, 150, 150], -0.5);
+        if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) > 3) return L;
+        return (col, k = 0) => { const kk = clamp(k, -1, 1), v = kk >= 0 ? 1 + 0.03 * kk : 1 + 0.3 * kk; return P.mix(col.map((c) => c * v), STORE.cool, kk < 0 ? -0.2 * kk : 0); };
+    }
+    const nowK = (g) => (g && g.getTransform ? Math.hypot(g.getTransform().a, g.getTransform().b) : 1);
+
+    // THE HOLD: his two hands on the open magazine (the grips table's «holding a flat thing by its
+    // lower corner to read it», .claude/skills/hands, and its study, cast/hands.js EDGE_HOLD). Each
+    // hand holds its half by the lower outer corner as for a handshake: the palm to the half's
+    // fore-edge, the knuckles' row beside the edge just above the corner; the index (on top, lifted
+    // a little) and the middle finger bent at the knuckle across the half's outside (the cover),
+    // their backs out; the ring and little fingers folded under the foot edge, the little finger in
+    // front of the ring finger's tip; the thumb up the edge and over onto the page he reads.
+    // Handedness: he faces +z, so his right is +x; Konbini's half R (E_R ≈ +x) is on his right and
+    // his RIGHT hand holds it, his LEFT hand half L. For a right hand cast/hand3.js puts the thumb at
+    // v = u × w: with u (the hand's way) through the page away from him and up the edge, and w (the
+    // back of the hand) out along E_R, v comes out up the edge: the thumb up, as the study's (a LEFT
+    // hand seen from in front, its thumb up too). The left hand is the mirror (v = w × u, w along E_L).
+    // Seen from in front of him ('eyes') the index and middle lie across the cover with their backs
+    // to us and the folded two show under the edge, the thumb hidden behind the page; from behind
+    // him ('stop') the thumb on the page and the edge of the hand, the fingers hidden.
+    // References: the study EDGE_HOLD (a left hand, from in front); from in front, a man reading a
+    // newspaper (Unsplash, https://images.unsplash.com/photo-1603614486387-276f74fcbe2a: his left
+    // hand on our right, the fingers round the edge onto the outside, their backs and knuckles to
+    // us, the thumb inside); from the reader's eye, Burst's «two hands hold a book open to read»
+    // (the thumbs across the pages towards the spine, the fingers behind).
+    // The numbers, in the half's own frame (Konbini.spreadAt: E out to the fore-edge, S up the
+    // spine, N off the page towards him), fitted by a search (every pad on its face, no bone in the
+    // paper): the hand's way u = −N + 1.0 S; the index knuckle 3.5 cm up the edge from the corner,
+    // 1.2 cm out from it and 0.6 cm off the cover. The index's pad then lies on the cover 7 cm in
+    // from the edge (2 mm off it: lifted), the middle's along the foot edge, the ring and little
+    // under it, the thumb's pad on the page 4 cm in and 6.5 cm up.
+    const HOLD = { index: [72, 14, 6, 3], middle: [88, 16, 8, 0], ring: [86, 96, 58, -2], little: [84, 96, 52, -6], thumb: { out: 38, down: 22, nail: [-0.8, 0.3, 0.4], bend: [6, 10] } };
+    const HOLD_AT = { u: 1.0, up: 0.035, out: 0.012, off: 0.006 };
+    // the hold on any edge of a flat thing: at (where the index knuckle goes along the edge), out
+    // (from the thing out past the edge), along (the edge's way the thumb goes), face (the normal of
+    // the face the thumb lies on), t (the thing's thickness); the thumb's side is the hand's own
+    // (v = u × w for a right hand, w × u for a left one), so if it comes out against `along` the
+    // edge is taken the other way
+    function edgeGrip(at, out, along, face, side, t = Konbini.MAG.t) {
+        const way = (al) => { const u = perp(add(mul(face, -1), mul(al, HOLD_AT.u)), out); return { u, v: side === 'right' ? cross(u, out) : cross(out, u) }; };
+        let { u, v } = way(along);
+        if (dot(v, along) < 0) ({ u, v } = way(mul(along, -1)));
+        const kn = mul(Hand3.FINGERS.index.at, 0.97), k = add(add(at, mul(out, HOLD_AT.out)), mul(face, -(t + HOLD_AT.off)));
+        return { wrist: sub(k, add(add(mul(u, kn[0]), mul(v, kn[1])), mul(out, kn[2]))), u, w: out, side };
+    }
+    function holdHand(geo, i, up = HOLD_AT.up) {
+        const hf = geo.halves[i], S = unit(geo.S);
+        return edgeGrip(add(geo.at(hf, 1, 0, 0), mul(S, up)), unit(hf.E), S, hf.N, i ? 'right' : 'left');
+    }
+    // the arms to it, [left, right]: the elbows down by his sides and a little out and back
+    const yawDir = (d, psi) => { const c = Math.cos(psi), s = Math.sin(psi); return [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c]; };
+    function holdArms(geo, sho, psi = 0, pose = HOLD, boxes, grips) {
+        return [0, 1].map((i) => armTo(grips?.[i] ?? holdHand(geo, i), sho[i], psi, pose, boxes));
+    }
+    function armTo(h, sh, psi, pose, boxes) {
+        const B = Mob.BUILD.riku, sd = h.side === 'right' ? 1 : -1;
+        const A = Hand3.place({ shoulder: sh, wrist: h.wrist, u: h.u, w: h.w, pose: h.pose ?? pose, side: h.side, upper: B.upper, fore: B.fore, size: 0.97, swivel: h.swivel ?? yawDir([sd * 0.5, -1, -0.2], psi) });
+        if (boxes) A.behind = boxes;
+        return A;
+    }
+    // his shoulders where he stands, as the figure has them (the crowd rig's, in by SHO_IN)
+    function shouldersAt(x, z, o) {
+        const q = opts(o), K0 = Mob.rig('riku', (X, Y) => [X, Y, 1], x, z, q).K, m = mul(add(K0.sho[0], K0.sho[1]), 0.5);
+        return K0.sho.map((p) => { const d = sub(m, p), h = Math.hypot(d[0], d[2]) || 1, q2 = [p[0] + (d[0] / h) * SHO_IN, p[1], p[2] + (d[2] / h) * SHO_IN], w = yawDir([q2[0], 0, q2[2]], q.psi); return [x + w[0], q2[1], z + w[2]]; });
+    }
+    // the magazine's halves as boxes the hands go behind (Hand3's o.behind), three to a half so the
+    // pages' bow is followed
+    function magBoxes(geo, V) {
+        const M = Konbini.MAG, out = [];
+        for (const hf of geo.halves) {
+            const E = unit(hf.E), S = unit(geo.S), N = hf.N;
+            for (const [s0, s1] of [[0, 0.45], [0.45, 0.75], [0.75, 1]]) out.push(V.box({ c: geo.at(hf, (s0 + s1) / 2, 0.5, M.t / 2), ax: [E, S, N], h: [((s1 - s0) / 2) * M.w + 0.002, M.h / 2 + 0.001, M.t / 2 + 0.0008] }));
+        }
+        return out;
+    }
+    // drawn on a canvas of its own and laid on g softened (out of focus as the magazine is: Konbini
+    // blurs it 10 px in 'over' and 5 in 'eyes'); the scratch canvas is cleared and drawn afresh
+    let softCv = null;
+    function softly(g, px, fn) {
+        if (!px || !g || !g.canvas || typeof document === 'undefined') return fn(g);
+        const cv = g.canvas;
+        if (!softCv || softCv.width !== cv.width || softCv.height !== cv.height) { softCv = document.createElement('canvas'); softCv.width = cv.width; softCv.height = cv.height; }
+        const sg = softCv.getContext('2d');
+        sg.setTransform(1, 0, 0, 1, 0, 0); sg.filter = 'none'; sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over'; sg.clearRect(0, 0, cv.width, cv.height);
+        sg.setTransform(g.getTransform());
+        const out = fn(sg);
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.filter = `blur(${(px * nowK(g)).toFixed(2)}px)`; g.drawImage(softCv, 0, 0); g.restore();
+        return out;
+    }
+    const SOFT = { over: 10, eyes: 5 };
+    /**
+     * His two hands on the magazine he holds open (the hold above), for a view that sees the hands
+     * in front of the magazine: call it after Konbini.fore. c: the view's camera (Konbini.cam(view),
+     * or the lead's camOf of it with o.view); pose: the magazine's (Konbini.held(lower)); L: the
+     * store's light on a paint. Each forearm and hand is one skin; where the magazine is between the
+     * camera and the hand (the thumbs, seen from in front) it is hidden. Softened as the magazine is
+     * in that view (o.soft overrides). Returns the two arms (Hand3's), [left, right].
+     */
+    function overHands(g, c, pose, L, o = {}) {
+        const C = c && c.right ? c : Konbini.cam(o.view ?? (c && c.view) ?? 'over'), V = Hand3.view(C), Ls = storeL(L ?? ((col) => col)), geo = Konbini.spreadAt(pose ?? Konbini.held(C.view === 'eyes' ? 0.7 : 1));
+        const arms = holdArms(geo, shouldersAt(READ.x, READ.z, READ_STANCE), READ.psi, o.hand ?? HOLD), boxes = magBoxes(geo, V);
+        const css = (col, k) => P.css(Ls(P.C(col), k));
+        softly(g, o.soft ?? SOFT[C.view] ?? 0, (gg) => {
+            for (const A of arms) Hand3.draw(gg, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'mh' + A.side, light: V.dir(STORE.light), behind: boxes });
+        });
+        return arms;
+    }
+
+    // 'eyes' (bars 62–64, 102.13–105.42 s): close on his face from his front right, over the top of
+    // the magazine (held at 0.7). His eyes go up to her, back down to the page, up again and held:
+    // on twos, each look two drawings (the irises half way, then there), the lids lowered on the
+    // page, the head a little less bowed when he looks up. (The hands are drawn after Konbini.fore:
+    // overHands.)
+    const LOOK = { page: { look: [1.5, 7], shut: 0.32, nod: 0.2 }, her: { look: [0, -1.5], shut: 0, nod: 0.14 }, at: [[0, 0], [1, 1], [3, 0], [5, 1]] };
+    function gazeAt(b, bl) {
+        const dr = 1 / 12 / bl;   // (a drawing on twos, in beats)
+        let k = 0;
+        for (const [at, to] of LOOK.at) { if (b < at) break; k = b < at + dr ? (k + to) / 2 : to; }
+        return k;
+    }
+    function eyes(g, cam, x, z, L, o = {}) {
+        const from = o.from ?? Song.B(62), t = o.t ?? from, tt = Song.twos(t, from), bl = (Song.B(63) - Song.B(62)) / 4, k = gazeAt((tt - from) / bl, bl);
+        const A = LOOK.page, Bq = LOOK.her, pose = Konbini.held(0.7), C = Konbini.cam('eyes'), V = Hand3.view(C);
+        return draw(g, cam, READ.x, READ.z, storeL(L), {
+            ...READ_STANCE, camera: C, light: STORE.light, hp: { k: 0 }, bag: true, nod: lerp(A.nod, Bq.nod, k),
+            face: { look: [lerp(A.look[0], Bq.look[0], k), lerp(A.look[1], Bq.look[1], k)], shut: lerp(A.shut, Bq.shut, k) },
+            grip: (cw, Bd) => holdArms(Konbini.spreadAt(pose), Bd.shoulder, 0, HOLD, magBoxes(Konbini.spreadAt(pose), V)),
+        });
+    }
+
+    // 'stop' (bars 70–72): time stopped, nothing moves: he stands where he reads, the magazine open
+    // in both hands under his chin (held(1)), looking at her down the aisle; seen from by the
+    // gondola's near end, from behind him and a little to his right (the view's camera sees his
+    // back, the magazine's right fore-edge past his side, his right thumb on its page). Konbini paints
+    // no magazine in 'stop': it is painted here, before him (o.env: the scene's env, for the
+    // magazine's sprite; without it the scale is read off g).
+    function stopped(g, cam, L, o) {
+        const C = Konbini.cam('stop'), V = Hand3.view(C), pose = Konbini.held(1), geo = Konbini.spreadAt(pose);
+        Konbini.magazine(g, o.env ?? { k: nowK(g) }, 'stop', { pose });
+        return draw(g, cam, READ.x, READ.z, storeL(L), { ...READ_STANCE, camera: C, light: STORE.light, hp: { k: 0 }, bag: true, nod: 0.1, floor: true, grip: (cw, B) => holdArms(geo, B.shoulder, 0, HOLD, magBoxes(geo, V)) });
+    }
+    /**
+     * Riku in the store's views of verse 1, as segments/verse1.js calls him (its riku()):
+     * store(g, cam, x, z, L, { view, t, d, psi, still, take, env }).
+     *   'enter' (bars 57–59): x, z, d (metres walked), psi as the segment's rikuAt has them; take: the
+     *           time he takes the magazine (Song.B(58, 3)).
+     *   'stop'  (bars 70–72): where he reads (x, z, psi are not used).
+     */
+    function store(g, cam, x, z, L, o = {}) {
+        if (o.view === 'stop') return stopped(g, cam, L, o);
+        return enterShot(g, cam, x, z, L, o);
+    }
+
+    // ---- 'enter' (bars 57–59, 93.92–97.17 s), from in front of her mark back down the aisle. He
+    // comes up the aisle towards us from the doors a step a beat (from ENTER.in along the line to
+    // ENTER.to, as the segment's rikuAt), the fifth step shorter and slower: he slows at the rack. He
+    // turns to it (to his left), leans in, and his right hand takes the monthly (Konbini's copy, its
+    // spine at the +z edge: the rack's front copy at z = ENTER.copy.z) by its spine on bar 58's third
+    // beat (o.take); he lifts it out of the tier upright, its cover to him, and turns back up the
+    // aisle with it before his chest; his left hand takes its left edge low, the front cover is
+    // turned over to the right (a magazine bound on the right opens to the right: his right hand
+    // leaves the spine and catches the cover's edge low) and by the cut he holds it open in both
+    // hands, reading (held(0)), as 'over' opens on.
+    // The take: the hold's grip on the copy's spine edge (the palm to the spine, the thumb on the
+    // cover, the fingers round onto its back, the hand pointing into the tier and up), half way up.
+    // The rack's front copy stays painted in the tier (the copy behind it is the same cover).
+    // (references: for the hold, as above; for the cover turned over, Burst's «hands hold a novel
+    // and turn the page» (https://burst.shopifycdn.com/photos/hands-hold-a-novel-and-turn-the-page.jpg:
+    // the turning hand's thumb under the leaf's edge, the leaf curving over); none found for taking a
+    // magazine off a sloping tier, so that hand is built as a body (the hands skill, 4b) on the
+    // hold's grip.)
+    const ENTER = { in: [0.6, -1.6], to: [0.8, 1.7], last: 0.4, take: [0.62, 1.56], copy: { z: 1.611, D: 0.026, a: 19.6 * Math.PI / 180, t: 0.013 } };
+    const STEPM = 0.62;
+    // the copy on the tier: its cover's lower corner at the spine (o), up its face (up), its normal (n)
+    function rackCopy() {
+        const R = ENTER.copy, c1 = Math.cos(R.a), s1 = Math.sin(R.a), M = Konbini.MAG;
+        return { o: [0.194 + c1 * R.D, 0.797 + s1 * R.D, R.z + M.w / 2], up: [-s1, c1, 0], n: [c1, s1, 0], t: R.t };
+    }
+    const qq = (h) => qOf(unit(h.u), perp(h.w, unit(h.u)));
+    function mixGrip(a, b, k) {
+        if (k <= 0) return a;
+        if (k >= 1) return b;
+        const q = slerp(qq(a), qq(b), k);
+        return { wrist: lerp3(a.wrist, b.wrist, k), u: unit(qRot(q, [1, 0, 0])), w: unit(qRot(q, [0, 1, 0])), side: b.side, pose: Hand3.blend(a.pose ?? HOLD, b.pose ?? HOLD, k), swivel: a.swivel && b.swivel ? lerp3(a.swivel, b.swivel, k) : b.swivel ?? a.swivel };
+    }
+    const gripOf = (A) => A && { wrist: A.wrist, u: A.frame.u, w: A.frame.w, side: A.side, pose: A.pose, swivel: sub(A.elbow, A.shoulder) };
+    // his right hand hanging at his side, easy (RELAX): the palm in, the thumb forward
+    const hangR = (sh, psi) => ({ wrist: add(sh, yawDir([0.035, -0.525, 0.035], psi)), u: yawDir([0.04, -1, 0.08], psi), w: yawDir([1, 0, -0.15], psi), side: 'right', pose: RELAX, swivel: yawDir([0.3, -1, -0.25], psi) });
+    // the closed magazine upright before his chest, its cover to him, the spine on his right
+    // (spreadAt with open 0: the halves both along N from the spine; psi = his heading + 90° turns the
+    // cover, half R's outside, to face him)
+    function chestPose(x, z, psi) { const f = yawDir([0.09, 0, 0.3], psi); return { C: [x + f[0], 1.3, z + f[2]], beta: Math.PI / 2, psi: psi + Math.PI / 2, open: 0, bow: 0 }; }
+    // the right hand on the closed magazine's spine, half way up (the hold's grip: the thumb on the
+    // cover, half R's outside)
+    function spineGrip(geo) {
+        const R = geo.halves[1], S = unit(geo.S), M = Konbini.MAG, A = mul(R.N, -1);
+        return edgeGrip(geo.at(R, 0, 0.42, M.t), mul(unit(R.E), -1), S, A, 'right', 2 * M.t);
+    }
+    function enterState(t, o) {
+        const T0 = Song.B(57), take = o.take ?? Song.B(58, 3), bl = (Song.B(58) - Song.B(57)) / 4, tt = Song.twos(t, T0);
+        const bb = (tt - T0) / bl, b = (tt - take) / bl;
+        const [ix, iz] = ENTER.in, [rx, rz] = ENTER.to, Lp = Math.hypot(rx - ix, rz - iz), psiW = Math.atan2(rx - ix, rz - iz);
+        // a step a beat to the fourth, then the fifth, shorter, eased out
+        const e = smooth(4, 5.4, bb), d = bb <= 4 ? STEPM * bb : 4 * STEPM + ENTER.last * e, ph = bb <= 4 ? bb / 2 : 2 + 0.5 * e;
+        const u = Math.min(1, d / Lp), at = [ix + (rx - ix) * u, iz + (rz - iz) * u];
+        if (bb < 5.4 - 1e-6) return { walk: true, x: at[0], z: at[1], psi: psiW, ph, b };
+        // turned to the rack and stepped in to it; then back to where he reads
+        const kIn = smooth(-0.9, -0.25, b), kOut = smooth(0.3, 1.05, b);
+        const p0 = lerp3([at[0], 0, at[1]], [ENTER.take[0], 0, ENTER.take[1]], kIn), p = lerp3(p0, [READ.x, 0, READ.z], kOut);
+        return { walk: false, x: p[0], z: p[2], psi: -Math.PI / 2 * kIn * (1 - kOut), b };
+    }
+    function enterShot(g, cam, x0, z0, L, o) {
+        const C = Konbini.cam('enter'), V = Hand3.view(C), Ls = storeL(L), t = o.t ?? 0, s = enterState(t, o), b = s.b;
+        const base = { camera: C, light: STORE.light, hp: { k: 0 }, bag: true, floor: true };
+        if (s.walk) return draw(g, cam, s.x, s.z, Ls, { ...base, walk: { ph: s.ph, stride: 2 * STEPM }, psi: s.psi });
+        // the magazine: in the tier until the take, then in his right hand, then opened
+        const kLift = smooth(0, 0.4, b), kOpen = smooth(1.05, 1.7, b), chest = chestPose(s.x, s.z, s.psi);
+        let pose = null;
+        if (b > 0.01) {
+            const R = rackCopy(), spine0 = add(add(R.o, mul(R.up, Konbini.MAG.h / 2)), mul(R.n, 0.03)), from = { ...chest, C: spine0 };
+            pose = { ...chest, C: lerp3(from.C, chest.C, kLift) };
+            if (kOpen > 0) { const h0 = Konbini.held(0); pose = { C: lerp3(chest.C, h0.C, kOpen), beta: lerp(Math.PI / 2, h0.beta, kOpen), psi: s.psi + (1 - kOpen) * Math.PI / 2, open: h0.open * kOpen, bow: h0.bow * kOpen }; }
+        }
+        const geo = pose && Konbini.spreadAt(pose);
+        // the right hand: hanging, reaching to the copy's spine (from a beat before the take), on it,
+        // the magazine's spine in it, then off it to the turned cover's edge
+        const R = rackCopy(), rackGrip = { ...edgeGrip(add(R.o, mul(R.up, 0.13)), [0, 0, 1], R.up, R.n, 'right', R.t), swivel: yawDir([0.55, -0.6, -0.6], s.psi) };
+        const grips = (Bd) => {
+            const sh = Bd.shoulder;
+            let right = mixGrip(hangR(sh[1], s.psi), rackGrip, smooth(-0.75, -0.05, b));
+            if (geo) right = kOpen > 0 ? mixGrip({ ...spineGrip(Konbini.spreadAt(chestPose(s.x, s.z, s.psi))), swivel: yawDir([0.6, -1, -0.3], s.psi) }, holdHand(geo, 1), smooth(0.1, 0.9, kOpen)) : { ...spineGrip(geo), swivel: yawDir([0.6, -1, -0.3], s.psi) };
+            const kL = smooth(0.55, 1.05, b), left = kL > 0 && geo ? mixGrip(gripOf(Bd.left) ?? holdHand(geo, 0), holdHand(geo, 0), kL) : null;
+            return [left, right];
+        };
+        const lean = 0.07 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.5, b)), stoop = 0.22 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.6, b));
+        const boxes = geo ? magBoxes(geo, V) : null;
+        const fig = { ...base, psi: s.psi, on: 0.6, turn: 0, lean, stoop, nod: 0.1 + 0.1 * kOpen, grip: (cw, Bd) => grips(Bd).map((h) => h && armTo(h, h.side === 'right' ? Bd.shoulder[1] : Bd.shoulder[0], s.psi, HOLD, boxes)) };
+        if (!geo) return draw(g, cam, s.x, s.z, Ls, fig);
+        // the magazine before or behind him as it is nearer the camera than his chest or not, and the
+        // hands drawn again over it where they are in front of it
+        const env = o.env ?? { k: nowK(g) }, chestP = [s.x + yawDir([0, 0, 0.12], s.psi)[0], 1.25, s.z + yawDir([0, 0, 0.12], s.psi)[2]];
+        const front = len(sub(C.eye, geo.at(geo.halves[0], 0.5, 0.5))) < len(sub(C.eye, chestP));
+        if (!front) Konbini.magazine(g, env, 'enter', { pose });
+        let arms = null;
+        const out = draw(g, cam, s.x, s.z, Ls, { ...fig, grip: (cw, Bd) => (arms = fig.grip(cw, Bd)) });
+        if (front) {
+            Konbini.magazine(g, env, 'enter', { pose });
+            const css = (col, k) => P.css(Ls(P.C(col), k));
+            for (const A of arms ?? []) if (A) Hand3.draw(g, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'eh' + A.side, light: V.dir(STORE.light), behind: boxes });
+        }
+        return out;
+    }
+
+    // 'feet' (bar 72, 118.54–120.21 s): low on the floor in front of his trainers. Time runs again:
+    // his right trainer slides back on the waxed floor (0.24 m over a beat and a quarter from just
+    // after the downbeat), his weight drops onto the left leg and he stoops; the magazine leaves his
+    // hands (Konbini.fallen at fall 0.2, painted in Konbini.fore) and lands open in front of him; a
+    // bead of sweat falls past, near the lens, and splashes on the floor.
+    const SWEAT = { x: 0.93, z: 2.25, y0: 0.62, from: 0.85, to: 1.75, r: 0.0065 };
+    function slip(g, cam, x, z, L, o = {}) {
+        const from = o.from ?? Song.B(72), t = o.t ?? from, tt = Song.twos(t, from), bl = (Song.B(73) - Song.B(72)) / 4, b = (tt - from) / bl;
+        const k = smooth(0.15, 1.4, b), Ls = storeL(L);
+        const out = draw(g, cam, READ.x, READ.z, Ls, { psi: 0, feet: [[-0.1, 0.03], [0.105, -0.01 - 0.24 * k]], on: lerp(0.3, -0.75, k), turn: 0, stoop: 0.08 * k, camera: Konbini.cam('feet'), light: STORE.light, hp: { k: 0 }, bag: true, floor: true });
+        sweat(g, cam, b);
+        return out;
+    }
+    // the bead: a drop of water with a light in it and a streak over it as it falls, then a splash
+    function sweat(g, cam, b) {
+        const S = SWEAT, u = (b - S.from) / (S.to - S.from);
+        if (u < 0 || u > 1.25) return;
+        const INK = P.css(P.mix(P.C(Cel.INK), [120, 150, 160], 0.4)), y = S.y0 * (1 - Math.min(1, u) ** 1.6);
+        const p = cam(S.x, Math.max(0.004, y), S.z), r = S.r * p[2];
+        if (u <= 1) {
+            const top = cam(S.x, y + 0.05, S.z), tail = [p[0], p[1] - r * 2.6];
+            Cel.line(g, [[top[0], top[1]], [p[0], p[1] - r]], { w: Cel.FINE * 0.7, color: 'rgba(225, 240, 244, 0.55)', taper: [0.9, 0], tip: 0.2, seed: 'sw/s' });
+            const pts = [];
+            for (let i = 0; i <= 20; i++) { const a = (i / 20) * TAU, sy = Math.sin(a), cx = Math.cos(a); pts.push([p[0] + r * cx * (sy < 0 ? 1 + 0.7 * sy : 1), sy < 0 ? p[1] + (tail[1] - p[1]) * -sy * 0.95 + r * sy * 0.05 : p[1] + r * sy]); }
+            Cel.fill(g, pts, 'rgba(214, 236, 242, 0.85)');
+            Cel.line(g, pts, { w: Cel.FINE * 0.8, color: INK, taper: [0, 0], tip: 1, seed: 'sw/o' });
+            Cel.fill(g, Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * TAU; return [p[0] - r * 0.35 + r * 0.22 * Math.cos(a), p[1] - r * 0.1 + r * 0.3 * Math.sin(a)]; }), '#ffffff');
+        } else {
+            // the splash: a flattened ring on the floor and three drops thrown up
+            const q = (u - 1) / 0.25, ring = [];
+            for (let i = 0; i <= 20; i++) { const a = (i / 20) * TAU, c = cam(S.x + 0.012 * (1 + q) * Math.cos(a), 0.002, S.z + 0.012 * (1 + q) * Math.sin(a)); ring.push([c[0], c[1]]); }
+            Cel.line(g, ring, { w: Cel.FINE * 0.7, color: INK, taper: [0, 0], tip: 1, seed: 'sw/r' });
+            for (const [dx, h] of [[-0.012, 0.012], [0.004, 0.018], [0.014, 0.01]]) { const c = cam(S.x + dx * (1 + q), h * Math.sin(Math.PI * Math.min(1, 0.35 + q)), S.z); Cel.fill(g, Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU; return [c[0] + r * 0.3 * Math.cos(a), c[1] + r * 0.3 * Math.sin(a)]; }), 'rgba(214, 236, 242, 0.9)'); }
+        }
+    }
+
+    return { draw, run, walk, face, CLOSE, store, eyes, overHands, slip, HOLD, READ, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
 })();

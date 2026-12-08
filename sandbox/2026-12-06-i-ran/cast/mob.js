@@ -339,10 +339,12 @@ const Mob = (() => {
         const A0 = 0.26, A1 = -1.0, PA = 0.03, PB = 0.08, BACK = o.back ?? -0.43;
         const rot = (a, x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
         // the ankle of a foot that is down (q its time down), were the foot flat: it goes back
-        // under the body at the body's speed; the foot rocks on its heel, then on its ball
+        // under the body at the body's speed; the foot rocks on its heel, then on its ball and on
+        // over the trainer's rockered toe to its tip as the heel goes up (the shoe is drawn stiff:
+        // turned on its ball alone, its toe would go into the ground)
         const flat = (q) => BACK - 0.13 + S * (D - q);
         const heel = (q, a) => { const [x, y] = rot(a, 0.055, B.ank); return [flat(q) - 0.055 + x, y]; };
-        const ball = (q, a) => { const [x, y] = rot(a, -0.13, B.ank); return [flat(q) + 0.13 + x, y]; };
+        const ball = (q, a) => { const [x, y] = rot(a, -(0.13 + 0.075 * smooth(0.15, 0.9, -a)), B.ank); return [flat(q) + 0.13 + x, y]; };
         const down = (q) => {
             if (q < PA) { const a = A0 * (1 - q / PA) ** 2; return { a, at: heel(q, a) }; }
             if (q < PB) return { a: 0, at: [flat(q), B.ank] };
@@ -384,7 +386,7 @@ const Mob = (() => {
             return { h, knee: k.knee, ank: k.ank, a: sg + herm(keys, u, 3), air: true };
         };
         // the shoulders turn against the hips, and with the look back to his left
-        const yawC = -(o.counter ?? 0.16) * Math.cos(TAU * ph) + 0.55 * look, listC = -0.5 * Hq.list, fz = (y) => (y - B.hipY) * Math.tan(o.lean ?? 0.2), sw = B.sh - 0.03;
+        const yawC = -(o.counter ?? 0.16) * Math.cos(TAU * ph) + 0.55 * look, listC = -0.5 * Hq.list, fz = (y) => (y - B.hipY) * Math.tan(o.lean ?? 0.26), sw = B.sh - 0.03;
         const K = { B, dy, ph, run: true, pel: [Hq.sway, pelY, 0], yawP: Hq.yawP, yawC, list: Hq.list, listC, drop: B.hj * Hq.list, chest: [Hq.sway * 0.5, fz(B.armY)], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
         // what hangs from the body follows it late: up as the body starts to fall, out to the side
         K.lagX = 0.014 * Math.sin(TAU * (ph - 0.1)); K.lagY = Math.cos(2 * TAU * (ph - 0.46)) * bounce;
@@ -394,49 +396,59 @@ const Mob = (() => {
             K.sho.push([Hq.sway * 0.5 + sd * sw * Math.cos(yawC), B.shY - 0.012 + dy + sd * sw * listC, fz(B.shY) + sd * sw * Math.sin(yawC)]);
             K.top.push(K.sho[i]);
         }
-        K.head = [Hq.sway * 0.3, B.H - B.head / 2 + dy, fz(B.shY) + 0.03];
+        K.head = [Hq.sway * 0.3, B.H - B.head / 2 + dy, fz(B.shY) + 0.035 * (1 - look)];
         K.armAt = [0, 1].map((i) => armRun(B, K.sho[i], i, ph, yawC, o.pump ?? 1));
         return K;
     }
     // A running arm: forward against its leg (the right arm comes forward as the left foot lands),
     // the elbow about square, a little more closed in front (the fist up at the chest, in towards
-    // the middle) and more open behind (the elbow up and back and out, the fist past the hip);
+    // the middle) and more open behind (the elbow up and back and out, the fist past the hip and
+    // in under it, so from behind the bend shows: the elbow out, the forearm going in);
     // the fist loose, the back of the hand out to its side and a little up, the thumb's side up,
     // the wrist straight. The whole arm swings in the chest's turn.
     function armRun(B, s, i, ph, yawC, pump) {
         const sd = i ? 1 : -1, c = -sd * Math.cos(TAU * (ph - 0.04)), f = Math.sign(c) * Math.abs(c) ** 0.75, fw = Math.max(0, f), bk = Math.max(0, -f);
-        const al = -0.13 + 0.66 * pump * f, be = lerp(1.32, 1.78, (f + 1) / 2), ab = 0.1 + 0.12 * bk, fo = al + be, ga = 0.36 * fw - 0.1 * bk;
+        const al = -0.2 + 0.72 * pump * f, be = lerp(1.15, 1.62, smooth(0, 1, (f + 1) / 2)), ab = 0.1 + 0.26 * bk, fo = al + be, ga = 0.14 * fw + 0.1 * bk;
         const fa = yawed(unit([-sd * Math.sin(ga), -Math.cos(fo) * Math.cos(ga), Math.sin(fo) * Math.cos(ga)]), yawC);
         const e = add(s, mul(yawed([sd * Math.sin(ab), -Math.cos(al) * Math.cos(ab), Math.sin(al) * Math.cos(ab)], yawC), B.upper)), w = add(e, mul(fa, B.fore));
         const n0 = yawed([sd * Math.cos(0.25), Math.sin(0.25), 0], yawC), n = unit(sub(n0, mul(fa, dot(n0, fa))));
         return { e, w, fist: { u: fa, n, open: 0 } };
     }
     // A skid (bars 78 and 79): from the run at ph the foot in front plants far ahead and slides on
-    // its heel, the other comes down ahead of the hips too with its knee deep; the body is thrown
-    // back over them, the arms flung out, the hands open. o.skid (0…1) goes from the run's drawing
-    // to the skid's (two or three drawings on twos: 0.4, 0.75, 1, then it holds while the body
-    // slides to a stop: the caller's x, z); o.lead: the foot in front (0 the left, 1 the right; by
-    // default the one in front at ph).
+    // its heel, the leg nearly straight and out to its side, the other comes down wide of the hips
+    // with its knee deep; the hips drop and turn, the lead foot's side forward (a skid turns the
+    // body side-on to the way it slides), and the body is thrown back over them (about 30°) and
+    // to the other side, the head kept up; the arms flung out (the lead foot's side out to its
+    // side and a little back, the hand up; the other forward and up: it goes on where the run was
+    // taking it), the hands open. The legs spread wide and the arms out make its shape from any
+    // side, from behind too, where the lean back is lost in depth. o.skid (0…1) goes from the
+    // run's drawing to the skid's (two or three drawings on twos: 0.4, 0.75, 1, then it holds
+    // while the body slides to a stop: the caller's x, z); o.lead: the foot in front (0 the left,
+    // 1 the right; by default the one in front at ph).
     function skid(B, ph, o) {
         const k = smooth(0, 1, clamp(o.skid)), K0 = run(B, ph, { ...o, skid: 0 }), lead = o.lead ?? (K0.ank[1][2] > K0.ank[0][2] ? 1 : 0), sl = lead ? 1 : -1;
-        const hip0 = B.thigh + B.shin + B.ank, pelY = 0.745, yawP = 0.14 * sl, yawC = -0.12 * sl, sw = B.sh - 0.03, back = -0.12, dy1 = pelY - hip0;
+        const hip0 = B.thigh + B.shin + B.ank, pelY = 0.67, yawP = 0.42 * sl, yawC = 0.26 * sl, sw = B.sh - 0.03, back = -0.24, dy1 = pelY - hip0, lx = -0.05 * sl;
+        // (the back as long as standing, leaning back: the shoulders lower than its upright height)
+        const shY = pelY + Math.sqrt((B.shY - 0.012 - B.hipY) ** 2 - back * back);
         // the skid's own drawing: the front foot on its heel, toes up; the other flat, under the knee
-        const feet = [0, 1].map((i) => (i === lead ? { at: [sl * 0.07, 0.089, 0.5], a: 0.45 } : { at: [-sl * 0.085, B.ank, 0.14], a: 0 }));
+        const feet = [0, 1].map((i) => (i === lead ? { at: [sl * 0.17, 0.089, 0.55], a: 0.5 } : { at: [-sl * 0.2, B.ank, 0.04], a: 0 }));
         const m = (a, b) => mix3(a, b, k);
         const K = { ...K0, skid: k, dy: lerp(K0.dy, dy1, k), pel: m(K0.pel, [0, pelY, 0]), yawP: lerp(K0.yawP, yawP, k), yawC: lerp(K0.yawC, yawC, k), list: K0.list * (1 - k), listC: K0.listC * (1 - k), drop: K0.drop * (1 - k), chest: [K0.chest[0] * (1 - k), lerp(K0.chest[1], back * 0.78, k)], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
         K.lagX = K0.lagX * (1 - k); K.lagY = lerp(K0.lagY, -1, k);
         for (const i of [0, 1]) {
             const sd = i ? 1 : -1, h = m(K0.hip[i], [sd * B.hj * Math.cos(yawP), pelY, sd * B.hj * Math.sin(yawP)]), q = kneeOf(h, m(K0.ank[i], feet[i].at), B.thigh, B.shin, sd);
             K.hip.push(h); K.knee.push(q.knee); K.ank.push(q.ank); K.foot.push({ a: lerp(K0.foot[i].a, feet[i].a, k), yaw: sd * 0.07, air: k < 0.5 ? K0.foot[i].air : false });
-            K.sho.push(m(K0.sho[i], [sd * sw * Math.cos(yawC), B.shY - 0.012 + dy1, back + sd * sw * Math.sin(yawC)]));
+            K.sho.push(m(K0.sho[i], [lx + sd * sw * Math.cos(yawC), shY, back + sd * sw * Math.sin(yawC)]));
             K.top.push(K.sho[i]);
         }
-        K.head = m(K0.head, [0, B.H - B.head / 2 + dy1 + 0.01, back + 0.05]);
-        // the arms flung out to keep him up: the lead foot's side out and a little back, the other
-        // out and forward, the elbows easy, the palms down, the fingers spread
+        K.head = m(K0.head, [lx * 1.2, shY + 0.228, back + 0.06]);
+        // the arms flung out: the lead foot's side out to its side and a little back, the hand a
+        // little over the elbow; the other out to its side and forward, the hand at the chest's
+        // height (out of the face's way when he looks back); the elbows easy, the palms out and down, the fingers
+        // spread
         K.armAt = [0, 1].map((i) => {
             const sd = i ? 1 : -1, A = K0.armAt[i], ld = i === lead, s = K.sho[i];
-            const u = unit(ld ? [sd * 0.75, 0.15, 0.2] : [sd * 0.35, 0.1, 0.9]), e1 = add(s, mul(unit(ld ? [sd * 0.8, -0.45, -0.25] : [sd * 0.55, -0.3, 0.6]), B.upper)), w1 = add(e1, mul(u, B.fore));
+            const u = unit(ld ? [sd * 0.75, 0.4, -0.3] : [sd * 0.75, 0.25, 0.6]), e1 = add(s, mul(unit(ld ? [sd * 0.85, -0.2, -0.45] : [sd * 0.75, -0.35, 0.55]), B.upper)), w1 = add(e1, mul(u, B.fore));
             const w = m(A.w, w1), e = elbowAt(s, w, B.upper, B.fore, sub(m(A.e, e1), s)), fu = unit(sub(w, e)), n0 = m(A.fist.n, [0, 1, 0]);
             return { e, w, fist: { u: fu, n: unit(sub(n0, mul(fu, dot(n0, fu)))), open: k } };
         });
@@ -1411,10 +1423,14 @@ const Mob = (() => {
     // right: the thumb is on top. In the set's axes (x right, y up, z into the picture, which is
     // left-handed) that is cast/hand3.js's v = u × w for side 'right' (u the fingers, w the back of
     // the hand: forward × right = up), and the left hand is its mirror (v = w × u: up again).
-    // RUN_FIST: loose, not clenched (a runner's): the fingers curled round an empty space, their
-    // tips just short of the palm, the little finger curled the most; the thumb lying on the side
-    // of the index's middle bone, its nail up and out.
-    const RUN_FIST = { index: [54, 78, 40, 3], middle: [60, 84, 42, 0], ring: [64, 88, 42, -3], little: [68, 86, 40, -6], thumb: { out: 10, down: 26, nail: [0.25, 0.85, 0.45], bend: [16, 22] } };
+    // RUN_FIST: loose, not clenched (a runner's): the fingers curled right in, their tips resting
+    // lightly on the palm, the little finger curled the most; the thumb along the index's side
+    // and across the front of its middle bone, its tip at the middle finger's and no further (past
+    // the fist it reads as a pointing finger), its nail out to its side. Fitted so its outline has
+    // no hole from any of the shots' views (from the side, in front, behind; checked on the
+    // drawing's skin loops at 0.8, 3 and 6 m): a gap between the thumb and the index, or between
+    // the fingertips and the palm, the size of a few pixels in the frame draws as an ink spot.
+    const RUN_FIST = { index: [74, 110, 70, 3], middle: [78, 112, 74, 0], ring: [80, 112, 74, -3], little: [82, 112, 72, -6], thumb: { out: 20, down: 20, nail: [0, 0.8, 0.2], bend: [20, 40] } };
     // the skid's hands, flung out: open, the fingers spread, the thumb out
     const RUN_OPEN = { index: [8, 10, 4, 10], middle: [8, 12, 6, 2], ring: [10, 14, 6, -6], little: [12, 16, 8, -14], thumb: { out: 46, down: 16, nail: [0, 0.7, 0.7], bend: [6, 10] } };
     /**
@@ -1427,7 +1443,7 @@ const Mob = (() => {
      * light, phones, walkman, nod, turn, face, floor…).
      */
     function runFig(x, z, o = {}) {
-        const { ph = 0, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, ...rest } = o;
+        const { ph = 0, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookYaw = 1.7, ...rest } = o;
         const R = { ph, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look }, B = BUILD.riku, K = run(B, ph, R);
         const psi = o.psi ?? 0, c = Math.cos(psi), s = Math.sin(psi);
         const W = (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], Wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
@@ -1439,7 +1455,7 @@ const Mob = (() => {
         // the look back: the head turned on round to ~100° off his way over the left shoulder (the
         // figure turns it 0.3 of the chest's turn; this is the rest); in the skid it lifts a little
         const lk = clamp(look ?? 0);
-        return { ...rest, psi, walk: { run: R }, grip, turn: (o.turn ?? 0) + lk * (1.75 - 0.3 * K.yawC), nod: o.nod ?? -0.1 * (K.skid ?? 0) };
+        return { ...rest, psi, walk: { run: R }, grip, turn: (o.turn ?? 0) + lk * (lookYaw - 0.3 * K.yawC), nod: o.nod ?? -0.1 * (K.skid ?? 0) };
     }
 
     /** A standing or walking figure's skeleton (K: joints in its own frame) and its frame on the shot's camera (F.S: own frame → [X, Y, s, depth]): for a body drawn by its own file. */

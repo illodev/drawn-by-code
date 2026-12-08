@@ -4,10 +4,11 @@
 //   0–4 s    'over'  : her back at the aisle's end, reading (the view from konbini.js when it is
 //                       there, else a camera of this sheet's own: his eye at 1.58 m down the window
 //                       aisle, f 1500)
-//   4–6 s    'akane' : the turn (105.42–107.08 s of the film, its own time)
-//   6–9 s    'aisle' : time stopped, her hair alone in its wind
-//   9–10 s   model sheet: from behind, large
-//   10–11 s  model sheet: from in front, large
+//   4–6 s    'akane' : the turn, at the film's own pace (105.42–107.08 s, then its close-up);
+//                       its drawings one by one: dev/akane-v1/turn.js
+//   6–9 s    'stop'  : time stopped, her hair alone in its wind
+//   9–10 s   model sheet: from behind, large (the 3D figure)
+//   10–11 s  model sheet: 'stop' from in front, large
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/akane-v1/scene.js --at 1,5,7.5,9.5,10.5 --size 1440
 (() => {
@@ -29,7 +30,7 @@
     Motion.scene({
         fps: 24, duration: 11, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/akane.js', DIR + 'sets/konbini.js', DIR + 'cast/akanefig.js'],
-        shots: [[0, 4, 'over'], [4, 6, 'akane'], [6, 9, 'aisle'], [9, 10, 'sheet · back'], [10, 11, 'sheet · front']],
+        shots: [[0, 4, 'over'], [4, 6, 'akane'], [6, 9, 'stop'], [9, 10, 'sheet · back'], [10, 11, 'sheet · front']],
         draw(g, t, env) {
             Cel.begin(g, env);
             if (t < 4) {
@@ -41,21 +42,23 @@
                 return;
             }
             if (t < 6) {
-                const T64 = B(64), T65 = B(65), tt = T64 + (t - 4) * ((T65 - T64) / 2);
+                const tt = B(64) + (t - 4);
                 Konbini.back(g, env, 'akane', tt, {});
-                AkaneFig.draw(g, camOf(Konbini.cam('akane')), AK[0], AK[1], L, { view: 'akane', t: tt, turn: Math.min(1, (Cel.twos(tt, T64) - T64) / (T65 - T64)) });
+                AkaneFig.draw(g, camOf(Konbini.cam('akane')), AK[0], AK[1], L, { view: 'akane', t: tt });
                 return;
             }
             if (t < 9) {
                 const tt = B(70) + (t - 6);
-                Konbini.back(g, env, 'aisle', tt, { flick: 0 });
-                AkaneFig.draw(g, camOf(Konbini.cam('aisle')), AK[0], AK[1], L, { view: 'aisle', t: tt, hairWind: 1, stopped: true });
+                Konbini.back(g, env, 'stop', tt, { stopped: true, flick: 0 });
+                AkaneFig.draw(g, camOf(Konbini.cam('stop')), AK[0], AK[1], L, { view: 'stop', t: tt, hairWind: 1, stopped: true });
+                Konbini.fore(g, env, 'stop', tt, { stopped: true });
                 return;
             }
             g.fillStyle = '#d6dccd'; g.fillRect(0, 0, 1440, 1080);
             g.fillStyle = '#b9c0ad'; g.fillRect(0, 1040, 1440, 40);
             const behind = t < 10;
-            AkaneFig.draw(g, camOf(sheetCam(behind)), AK[0], AK[1], L, { view: behind ? 'over' : 'aisle', t: B(59) + (t - 9), back: behind, psi: behind ? 0 : Math.PI });
+            if (behind) AkaneFig.draw(g, camOf(sheetCam(true)), AK[0], AK[1], L, { view: 'over', t: B(59) + (t - 9), back: true, psi: 0 });
+            else AkaneFig.draw(g, camOf(sheetCam(false, 600)), AK[0], AK[1], L, { view: 'stop', t: B(70) + (t - 10), to: [AK[0], AK[1] + 5] });
         },
         post(ctx, t, env) {
             if (FINISH && t < 9) CelFilm.post(ctx, t, env, { look: 'print' });

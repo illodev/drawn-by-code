@@ -16,9 +16,9 @@
 //     seams, stitching and strand lines are lines ON the surface, drawn where it faces us;
 //   - what overhangs something casts its shadow on it (the sleeve's band on the arm, the skirt's
 //     hem on the calves).
-// Her face is never built here: from in front she is her close-up itself (view 'aisle', and the
-// turn's last drawings), and from behind only the cheek's edge, her left ear and the end of a lash
-// show past her hair.
+// Her face is never built in 3D: from in front, and through the turn, she is drawn in 2D on her
+// close-up's construction ('akane', 'stop'); from behind only the cheek's edge, her left ear and the
+// end of a lash show past her hair.
 //
 //   AkaneFig.draw(g, cam, x, z, L, o)
 //     cam: the shot's camera, (x, y, z) → [X, Y, s] in the frame's units (s: px a metre there),
@@ -27,37 +27,31 @@
 //     o:
 //       view       'over'  her back to us, reading the box at her chest, her head bent over it
 //                          (the whole figure from the body up, seen from cam);
-//                  'akane' the turn (bars 64–65): see turn. Drawn where her close-up stands as the
-//                          gust takes her up, not at her mark (AkaneFig.at('akane'));
-//                  'aisle' time stopped, facing him: above the waist she is her close-up itself
-//                          (cast/akane.js, the box in her left hand) set on her at the shot's scale;
-//                          skirt, legs, sandals, her hair's ends and her far arm drawn here.
+//                  'akane' the turn (bars 64–65): authored drawings on her close-up's construction,
+//                          drawn where her close-up stands as the gust takes her up
+//                          (AkaneFig.at('akane')); the hold until 16 frames before 107.08 s, then a
+//                          new drawing every two frames landing on gaze.js's close-up. See 'the turn'.
+//                  'stop'  time stopped (bars 70–72), facing him: her whole figure drawn for its
+//                          size (about 350 px tall). See 'stop'.
 //                  anything else: the 'over' pose seen from wherever cam is.
-//       t          the film's time (s): hair, breath and turn change drawing on twos (the breath
-//                  on threes) on their own clocks from it.
-//       turn       'akane' only, 0…1 over 105.42 → 107.08 s (already on twos): she holds the
-//                  reading pose, then her head lifts and begins to turn to us while the lock slides
-//                  off her shoulder; from AkaneFig.TURN_CLOSE (0.86) on she is her close-up
-//                  exactly as gaze.js draws it at 107.08 (Akane.close at (880, 415, 1.75), lids
-//                  0.52, eyes on the box, the box in her left hand).
-//       at         [x, y, s]: where that close-up stands, if not (880, 415, 1.75).
-//       hairWind   0…1, 'aisle': the time stop's wind: her hair alone moves, in slow waves down its
-//                  strands (on twos, as if under water); 0 still.
-//       draught    0…1 (1 in 'over' and the turn): the fridges' cold draught on the hair's ends.
+//       t          the film's time (s): hair, breath and the turn change drawing on twos (the
+//                  breath on threes) on their own clocks from it.
+//       key        'akane': the drawing to show (0 the hold … 7, 8 the close-up), for a model sheet.
+//       at         'akane': [x, y, s] where that close-up stands, if not (880, 415, 1.75).
+//       face       'akane': the close-up's options over its defaults (lids 0.52, eyes on the box).
+//       to         'stop': the point on the floor she faces ([x, z], default [0.7, 1.7]: him).
+//       hairWind   0…1, 'stop' (default 1): her hair alone moves, in slow waves down its strands
+//                  (on twos, as if under water); 0 still.
+//       draught    0…1 (1 in 'over' and the hold): the fridges' cold draught on the hair's ends.
 //       breathe    0…1 (default 1): the rise of her shoulders, on threes.
-//       stopped    true: time has stopped (no breath, no draught; only hairWind moves her hair).
-//       face       'aisle' and the turn's close-up: the close-up's own options over the defaults
-//                  ('aisle': { open: 1, look: [−3, −1] }, eyes on him; e.g. { open, look, mouth }).
-//       three      'aisle': how far she is turned from the camera towards screen-left (rad, 0.62:
-//                  her close-up's three quarters).
+//       stopped    true: time has stopped (no breath, no draught).
 //       psi        her heading (rad, 0 facing +z, the fridges): overrides the view's.
-//       bow, roll, yaw, lockOff, letGo: the pose's parts (the head bowed forward, rolled, turned
+//       bow, roll, yaw, lockOff, letGo: the 3D pose's parts (the head bowed forward, rolled, turned
 //                  to her left; the lock 0 on her shoulder … 1 slid off; her right hand 0 on the
-//                  box … 1 hanging), set by the views; for a model sheet.
-//       figure     true: in 'aisle', the 3D figure instead of the close-up (a model sheet).
+//                  box … 1 hanging); for a model sheet.
 //       light      the way to the light in the world (default: the tubes, from above and behind her).
-//   Returns { psi, h } (h: her height in px), or { close: true } for the turn's close-up drawings.
-//   AkaneFig.at(view): where the close-up stands in that view. AkaneFig.BUILD, HEX, TURN_CLOSE.
+//   Returns { psi, h } (h: her height in px); in 'akane' { key } ({ close: true } on the close-up).
+//   AkaneFig.at(view): where the close-up stands in that view. AkaneFig.BUILD, HEX.
 const AkaneFig = (() => {
     const P = CelPaint, TAU = Math.PI * 2;
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
@@ -151,32 +145,14 @@ const AkaneFig = (() => {
         },
     };
 
-    // ------------------------------------------------------------------ her close-up, carried whole
-    // In 'aisle' she stands as at the end of the style test (her close-up: cast/akane.js, three
-    // quarters facing screen-left, the box in her left hand), so above the waist she IS that
-    // drawing, set on her at the shot's scale; her skirt, legs and sandals, the ends of her hair
-    // and the rest of her far arm are drawn here under the same light. These outlines are the
-    // close-up's own (keep them in step with cast/akane.js): its torso and its near arm raised to
-    // the box (body units), the place of that hand (Hands.EDGE_HOLD carried to HOLD), the body's
-    // offset under the head, the sides of the long hair and of the far arm.
-    const CU = {
-        BODY: { x: 6.25, y: -87.2, s: 1.075 },
-        TORSO: [[-17, 168], [-44, 177], [-70, 188], [-86, 200], [-80, 236], [-74, 270], [-78, 298], [-73, 330], [-60, 372], [-52, 410], [-50, 470], [-52, 600], [96, 600], [92, 470], [90, 410], [96, 360], [104, 300], [108, 250], [112, 204], [80, 188], [38, 172]],
-        ARM_NEAR_HOLD: [[145.8, 300], [149, 350], [156, 410], [166, 462], [172, 492], [126, 502], [122, 462], [112, 410], [106, 350], [104.2, 304]],
-        HOLD: { to: [72, 396], k: 140 / 128, turn: 0 },
-        waist: 30,        // the middle of its torso at the waist (head units)
-        cut: 425,         // above this the close-up is drawn whole (its long hair ends in a straight edge at 430)
-    };
-
     // ------------------------------------------------------------------ the drawing
-    // Where her close-up stands in 'akane' as the gust takes her up (segments/gaze.js at 107.08 s),
-    // and the point of her that the turn's drawings put there (her chest's middle, 1.25 m up, is
-    // at the close-up's (21, 182))
-    const AT = { akane: [880, 415, 1.75] }, AT_PT = [21, 182];
+    // Where her close-up stands in 'akane' as the gust takes her up (segments/gaze.js at 107.08 s):
+    // the turn's drawings are drawn there
+    const AT = { akane: [880, 415, 1.75] };
     const at = (view) => AT[view];
     function draw(g, cam, x, z, L, o = {}) {
         const view = o.view ?? 'over';
-        if (view === 'akane') return turning(g, cam, x, z, L, o);
+        if (view === 'akane') return turnFig(g, cam, x, z, L, o);
         if (view === 'stop') return stopFig(g, cam, x, z, L, o);
         // the line of a small figure is thin, as rikufig's: its full weight down to 380 px tall
         const h = cam(x, 0.9, z)[2] * 1.62, k = clamp((h * 0.0062) / (Cel.LINE * 0.9), 0.3, 1);
@@ -186,39 +162,9 @@ const AkaneFig = (() => {
         try { return figure(g, cam, x, z, L, o, view); } finally { Cel.optical(opt0); }
     }
 
-    // 'akane': she holds the reading pose, then turns her head and body towards us on twos (her head
-    // leading, the lock sliding off her shoulder, her right hand leaving the box), and the last
-    // drawings are her close-up exactly as the gust takes her up. Her figure is set where that
-    // close-up stands: the shot's camera, its picture moved and scaled so her chest lands on the
-    // close-up's and her head is its size.
-    const TURN_CLOSE = 0.86;
-    function turning(g, cam, x, z, L, o) {
-        const turn = clamp(o.turn ?? 0), A3 = o.at ?? AT.akane, t = o.t ?? 0;
-        if (turn >= TURN_CLOSE) {
-            Akane.close(g, A3[0], A3[1], A3[2], { open: 0.52, look: [1.5, 5], lightT: t, hold: 'box', ...(o.face ?? {}) });
-            return { close: true };
-        }
-        const P0 = cam(x, 1.25, z), Ph = cam(x, BUILD.eyeY, z), k = (A3[2] * 1000) / Ph[2], A = [A3[0] + AT_PT[0] * A3[2], A3[1] + AT_PT[1] * A3[2]];
-        const fit = (X3, Y3, Z3) => { const r = cam(X3, Y3, Z3); return [A[0] + k * (r[0] - P0[0]), A[1] + k * (r[1] - P0[1]), r[2] * k]; };
-        fit.eye = cam.eye; fit.fwd = cam.fwd;
-        const u = smooth(0.5, TURN_CLOSE, turn);
-        const pose = {
-            psi: 0,                                                  // her body holds
-            yaw: 0.2 * u,                                            // her head begins to turn to us
-            bow: lerp(Q0.bow, 0.18, smooth(0.45, 0.8, turn)),        // lifting from the box
-            lockOff: smooth(0.5, 0.84, turn),                        // the lock slides off her shoulder
-            letGo: 0,
-        };
-        return draw(g, fit, x, z, L, { ...o, view: 'turn', back: true, ...pose, psi: o.psi ?? pose.psi });
-    }
-    const Q0 = POSE.read;
     function figure(g, cam, x, z, L, o, view) {
         const t = o.t ?? 0, Q = POSE.read;
-        const psi = o.psi ?? (view === 'aisle' ? (() => {
-            // as her close-up stands: three quarters, turned from the camera towards screen-left
-            const d = unit([cam.eye[0] - x, 0, cam.eye[2] - z]), f = cam.fwd ?? [-d[0], 0, -d[2]], r = unit([f[2], 0, -f[0]]), th = o.three ?? 0.62;
-            return Math.atan2(d[0] * Math.cos(th) - r[0] * Math.sin(th), d[2] * Math.cos(th) - r[2] * Math.sin(th));
-        })() : 0);
+        const psi = o.psi ?? 0;
         const cP = Math.cos(psi), sP = Math.sin(psi);
         const world = (p) => [x + p[0] * cP + p[2] * sP, p[1], z - p[0] * sP + p[2] * cP];
         const worldDir = (d) => [d[0] * cP + d[2] * sP, d[1], -d[0] * sP + d[2] * cP];
@@ -498,7 +444,7 @@ const AkaneFig = (() => {
         const notchY = (v) => 1.003 + 0.04 * (2 * v - 1) ** 2;
         const tipY = (v) => { const [k, f] = lockOf(v), d = Math.abs(f - 0.5) * 2; return notchY(v) - LOCKL[k] * (1 - d) ** 1.15; };
         // the draught and the time stop's wind move the hair's lower half (on twos)
-        const dr = still ? 0 : (o.draught ?? (view === 'over' || view === 'turn' ? 1 : 0));
+        const dr = still ? 0 : (o.draught ?? (view === 'over' ? 1 : 0));
         const wind = o.hairWind ?? 0;
         const sway = (u, v) => {
             const kk = smooth(0.34, 1, u) ** 1.15, [lk, lf] = lockOf(v), q = lk + lf, ph = tw * 3.1 + lk * 1.9;
@@ -822,85 +768,7 @@ const AkaneFig = (() => {
             });
         };
 
-        // ---------------------------------------------------------------- 'aisle': her close-up on her
-        const drawClose = () => {
-            const lg = legs.map((l, i) => [l, feet[i]]).sort((a, b) => (len(sub(eye, a[0].c(0.5))) < len(sub(eye, b[0].c(0.5))) ? 1 : -1));
-            for (const [l, ft] of lg) drawLeg(l, ft);
-            // the close-up's units on her: s px a millimetre at her head; its origin on her eye line,
-            // its torso's middle over the middle of her waist
-            const s = pj([0, BUILD.eyeY, 0])[2] / 1000, W0 = X([0, 1.0, 0]), E0 = X([0, BUILD.eyeY, 0]);
-            const ox = W0[0] - CU.waist * s, oy = E0[1], m0 = g.getTransform();
-            const st = { open: 1, look: [-3, -1], hold: 'box', lightT: t, ...(o.face ?? {}) };
-            if (wind) { const ph = tw * 1.1; st.hair = { amt: wind * (20 + 11 * Math.sin(ph)), phase: ph * 1.6 }; }
-            const a = st.hair ? Math.min(1.15, Math.abs(st.hair.amt) / 60) : 0;
-            const B2H = (q) => [CU.BODY.x + CU.BODY.s * q[0], CU.BODY.y + CU.BODY.s * q[1]];
-            // a polygon pushed out by e (its line's outer half stays inside)
-            const grow = (P2, e) => P2.map((q, i) => {
-                const pa = P2[(i - 1 + P2.length) % P2.length], pb = P2[(i + 1) % P2.length];
-                let ar = 0; for (let k = 0; k < P2.length; k++) { const A2 = P2[k], B3 = P2[(k + 1) % P2.length]; ar += A2[0] * B3[1] - B3[0] * A2[1]; }
-                const sgn = ar > 0 ? 1 : -1, n1 = [q[1] - pa[1], pa[0] - q[0]], n2 = [pb[1] - q[1], q[0] - pb[0]], l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1;
-                const nx = n1[0] / l1 + n2[0] / l2, ny = n1[1] / l1 + n2[1] / l2, ln = Math.hypot(nx, ny) || 1;
-                return [q[0] - (sgn * e * nx) / ln, q[1] - (sgn * e * ny) / ln];
-            });
-            const poly = (P2) => pathOf(P2);   // wound as the rect is, so a union stays a union under 'nonzero'
-            const forearm = Hands.carry(Hands.EDGE_HOLD, CU.HOLD)(Hands.EDGE_HOLD.fills[0]).map((q) => [q[0], q[1]]);
-            const nearArm = [CU.ARM_NEAR_HOLD, forearm].map((P2) => grow(P2.map(B2H), 1.8 / s));
-            const inC = (fn) => { g.save(); g.translate(ox, oy); g.scale(s, s); fn(); g.restore(); };
-            // under it: the ends of her long hair below its edge, and her far arm down behind the skirt
-            inC(() => { hairEnds(a, st.hair); farArm(); });
-            // the close-up above the cut, its torso (the skirt goes over it) and its near arm
-            g.save(); g.translate(ox, oy); g.scale(s, s);
-            const keep = new Path2D(); keep.rect(-600, -600, 1200, 600 + CU.cut);
-            keep.addPath(poly(CU.TORSO.map(B2H))); nearArm.forEach((P2) => keep.addPath(poly(P2)));
-            g.clip(keep, 'nonzero'); g.setTransform(m0);
-            Akane.close(g, ox, oy, s, st);
-            g.restore();
-            drawSkirt();
-            // her near elbow and forearm come in front of the skirt's top
-            g.save(); g.translate(ox, oy); g.scale(s, s);
-            const arm2 = new Path2D(); nearArm.forEach((P2) => arm2.addPath(poly(P2)));
-            g.clip(arm2, 'nonzero'); g.setTransform(m0);
-            Akane.close(g, ox, oy, s, st);
-            g.restore();
-            // the close-up's frame cuts her near arm at the elbow (its upper arm and the forearm that
-            // comes with the hand both end in straight edges there): round the elbow off
-            inC(() => {
-                const cap = [[162, 436], [171, 445], [173, 470], [174, 492], [168, 505], [152, 511], [136, 508], [126, 501], [125, 488], [140, 470], [155, 452]].map(B2H);
-                Cel.fill(g, cap.map((q) => [q[0], q[1], 1]), HEX.skin);
-                Cel.line(g, cap.slice(1, 8), { w: Cel.LINE, seed: 'elb', taper: [0.05, 0.05] });
-            });
-        };
-        // The ends of the long hair, in the close-up's units: its sides go on from the close-up's
-        // (x −117.5 and 133.5 at its cut, pushed screen-right by a gust as its BACK_GUST is), then
-        // part into six locks of their own lengths; the middle is in the shade, as its BACK_SHADE.
-        const hairEnds = (a, hair) => {
-            const ph = hair?.phase ?? 0, xf = (y) => -117.6 + a * 60 + (y - 400) * -0.02, xn = (y) => 133.5 + a * lerp(70, 106, clamp((y - 350) / 80)) + (y - 400) * 0.02;
-            const TIP = [[0, 446, 0], [0.17, 470, 0.5], [0.34, 440, 0], [0.5, 494, 0.5], [0.66, 444, 0], [0.82, 482, 0.5], [1, 452, 0]];
-            const at = (f, y) => lerp(xf(y), xn(y), f);
-            const pts = [[xf(360), 360, 1], [xf(400), 400]];
-            for (let k = 0; k < TIP.length; k++) {
-                const [f, y] = TIP[k], ys = y + (k % 2 ? 0 : 0), dx = a * 26 * ((y - 425) / 70) * (1 + 0.3 * Math.sin(ph - k));
-                pts.push([at(f, ys) + dx + (k % 2 ? 4 * Math.sin(k * 1.7) : 0), ys - Math.abs(a) * 6 * ((y - 425) / 70), 1]);
-                if (k < TIP.length - 1) { const fm = (f + TIP[k + 1][0]) / 2, ym = (y + TIP[k + 1][1]) / 2 - 10; pts.push([at(fm, ym) + a * 14, ym]); }
-            }
-            pts.push([xn(400), 400], [xn(360), 360, 1]);
-            const sh = [[at(0.1, 360) + 22, 360], [at(0.12, 440) + 24, 440], [at(0.5, 500), 500], [at(0.9, 440) - 20, 440], [at(0.88, 360) - 18, 360]];
-            Cel.piece(g, { shape: pts, fill: HEX.hair, seed: 'he', shade: [[sh, HEX.hairDark]], line: { w: Cel.LINE } });
-            Cel.line(g, [[xn(380) - 8, 380], [xn(420) - 10 + a * 8, 420], [at(0.86, 452) + a * 16, 452]], { w: Cel.FINE, color: HEX.strand, seed: 'he1', taper: [0.3, 0.5], tip: 0.15 });
-            Cel.line(g, [[xf(380) + 7, 380], [xf(430) + 8, 430]], { w: Cel.FINE, color: HEX.strand, seed: 'he2', taper: [0.3, 0.5], tip: 0.15 });
-        };
-        // the rest of her far (right) arm, hanging, from where the close-up cuts it to behind the skirt
-        const farArm = () => {
-            const wf = (bx) => (bx < -70 ? -70 + (bx + 70) * 1.35 : bx);
-            const outer = [[-100, 340], [-99, 400], [-95, 470], [-93, 600], [-92, 660]].map(([bx, by]) => [wf(bx), by]);
-            const inner = [[-73, 340], [-73, 400], [-71, 470], [-69, 600], [-70, 660]].map(([bx, by]) => [wf(bx), by]);
-            const B2H = (q) => [CU.BODY.x + CU.BODY.s * q[0], CU.BODY.y + CU.BODY.s * q[1]];
-            const shape = [...outer.map(B2H).map((q, i) => (i === 0 ? [q[0], q[1], 1] : q)), [B2H([-86, 676])[0], B2H([-86, 676])[1]], ...inner.reverse().map(B2H).map((q, i, arr) => (i === arr.length - 1 ? [q[0], q[1], 1] : q))];
-            Cel.piece(g, { shape, fill: HEX.skin, seed: 'fa', line: { w: Cel.LINE } });
-        };
-
         // ---------------------------------------------------------------- the picture, back to front
-        if (view === 'aisle' && !o.figure) { drawClose(); return { psi, h: sc * BUILD.H }; }
         if (fromBehind) {
             drawBox();
             for (const A of arms) drawArm(A);
@@ -1085,7 +953,7 @@ const AkaneFig = (() => {
         const col = (n) => P.css(L(P.C(HEX[n] ?? n), 0.3)), ink = P.css(P.mix(P.C(Cel.INK), L(P.C(Cel.INK), 0), 0.5));
         const S = STOP, C = Akane.C;
         // her hair alone moves, slowly, as under water: on twos, a wave every 4.6 s
-        const ph = (o.hairWind ?? 1) ? tw * (TAU / 4.6) : 0, amp = 30 * (o.hairWind ?? 1);
+        const ph = (o.hairWind ?? 1) ? tw * (TAU / 4.6) : 0, amp = 38 * (o.hairWind ?? 1);
         const fl = (spec, y0, len0, k = 1) => float(spec, y0, len0, -8, 130, ph, amp * k);
         g.save();
         g.translate(O[0], O[1]);
@@ -1099,8 +967,18 @@ const AkaneFig = (() => {
         const back = fl(S.back, 40, 470);
         pc(back, 'hair', 'bh', { shade: [[fl(S.backShade, 40, 470), col('hairDark')], [S.backLight, col('hairLight')]],
             inside: (gg) => S.backLines.forEach((l, i) => Cel.line(gg, fl(l, 40, 470), { w: Cel.FINE * 0.8, color: col('strand'), seed: 'sbl' + i, taper: [0.3, 0.3], tip: 0.2 })) });
-        // her hands hold the box by its lower corners (Hands.EDGE_HOLD, a left hand seen from in
-        // front; flipped, her right one), so her forearms come to us from elbows a little out
+        // Her hands hold the box by its lower corners, the box at her chest facing us. The hands
+        // skill, step by step: the view, from her body and the camera, is from in front and a
+        // little (11°) to her left, the hands at chest height under the eye line, so we see the
+        // backs of the fingers across the box's front, the thumbs behind it. The reference for that
+        // grip from that side is Hands.EDGE_HOLD (traced on a study of hands holding a book: a left
+        // hand seen from in front, holding a flat thing by its lower corner); her left hand is it
+        // at the box's lower right corner, her right hand its mirror at the lower left. Handedness:
+        // left hand, forearm from below-right, palm on the box (away from us), fingers across its
+        // front to screen-left: thumb behind the box, hidden; right hand, forearm from below-left,
+        // palm on the box, fingers to screen-right: thumb behind, hidden (N × F and F × N agree with
+        // the mirror). At 37 px a hand keeps its contour, the knuckle line and no nails, under a
+        // lighter line (see handcheck.jpg in dev/akane-v1/).
         const BOX = { x: SX, y: 214, w: 102, h: 107, d: 7, rot: 0 };
         const kH = (140 / 128) * 1.075, H = Hands.EDGE_HOLD, cr = [H.corner[0] - H.at[0], H.corner[1] - H.at[1]];
         const hands = [1, -1].map((sd) => {
@@ -1222,5 +1100,551 @@ const AkaneFig = (() => {
         return { psi: Math.atan2(f[0], f[2]), h: s * 1580, s, origin: [O[0], O[1]], hands: hands.map((h) => ({ wrist: [O[0] + h.T.to[0] * s, O[1] + h.T.to[1] * sy] })) };
     }
 
-    return { draw, at, BUILD, HEX, TURN_CLOSE };
+
+    // ------------------------------------------------------------------ 'akane': the turn
+    // Bars 64–65. She holds, reading, her back to us (three quarters from behind), then turns to us
+    // on twos over the bar's last 16 frames, her head leading and her body following, and lands on
+    // her close-up exactly as segments/gaze.js draws it at 107.08 s (Akane.close at (880, 415, 1.75),
+    // lids 0.52, eyes on the box, the box in her left hand). Every drawing is authored here on the
+    // close-up's construction and in its units (1 ≈ 1 mm; the origin the near eye's inner corner in
+    // the close-up; the head turns about the vertical through x = 8).
+    //
+    // The drawings, each on screen for two frames from 16 frames before 107.08 s (her head's angle
+    // from facing us / her body's):
+    //   K0  the hold   137° / 137°  her head bowed over the box; her cheek's edge and her ear only;
+    //                               the draught in the hair's ends (on twos)
+    //   K1  back 3/4   122° / 134°  head lifting; the ear a third of the way across the skull, the
+    //                               jaw a line from the lobe down to the chin, the tip of a lash past
+    //                               the cheek, the fringe's tips standing past the forehead
+    //   K2  lost prof. 105° / 128°  the brow and the nose's point on the contour, the eye behind the
+    //                               cheek with only its lashes past it, the jaw from the ear to the
+    //                               chin; the ear halfway across the head
+    //   K3  profile     88° / 118°  the eye a wedge, half shut, looking down, set back from the nose;
+    //                               the ear behind the middle of the head; the hair swings out behind
+    //   K4  3/4         66° / 100°  a blink; the far eye hidden behind the bridge, the nose's point
+    //                               and the lips still on the far contour; the hair at its widest
+    //   K5  3/4         48° /  55°  the far eye a narrow slit past the bridge, the nose's tick under
+    //                               its inner corner; the box rising into the frame
+    //   K6–K8 close-up  35° /  12°  the head and body have landed, the box is up; the long hair swings
+    //                               back (the close-up's own gust drawing, 34, 16, 6 at its tips)
+    //   (107.08 s: gaze.js's close-up)
+    // The body lags the head until K4 and squares up after it (the close-up's body is more
+    // frontal than its head). K1–K3 are drawn point by point; K4–K5 are the close-up's head turned
+    // (see headWarp) on bodies drawn for their angle.
+    // Where the ear goes, when the far eye shows and how the jaw and the fringe move were read off
+    // a head scan turned through these angles (the LeePerrySmith scan rendered at 137, 122, 105, 88,
+    // 66, 48 and 35°) and set on the close-up's measures; the profile's line is a girl's (mob.js).
+    // Her left hand and the box are low, under the frame, until K5 (from behind they are hidden
+    // by her and her hair anyway): she brings the box up to read as she squares up to it, so the
+    // only grip in the turn is the close-up's own (Hands.EDGE_HOLD from in front), and in K5 only
+    // the box's top shows, the hand still under the frame's edge.
+    const C = Akane.C;
+    // the head bowed: the drawing above the neck turned about its top, the long hair's fall
+    // straight below
+    const PIV = [0, 82];
+    const bowPts = (spec, a) => (a ? spec.map((p) => {
+        const w = clamp((150 - p[1]) / 90), c = Math.cos(a * w), s = Math.sin(a * w), dx = p[0] - PIV[0], dy = p[1] - PIV[1];
+        return [PIV[0] + dx * c - dy * s, PIV[1] + dx * s + dy * c, p[2]];
+    }) : spec);
+    // the fridges' draught in the hair's ends (on twos): the points move with their depth down the fall
+    const drift = (spec, y0, L, amt, ph) => (amt ? spec.map((p) => {
+        const d = clamp((p[1] - y0) / L), k = d * d;
+        return [p[0] + amt * k * Math.sin(ph - d * 2.2), p[1], p[2]];
+    }) : spec);
+    const TK = {};
+    // ---- K1: three quarters from behind
+    TK[1] = {
+        th: 122, bow: -0.1,
+        hair: [[-14, -152], [20, -151], [56, -142], [90, -118], [112, -80], [123, -34], [127, 10], [128, 60], [131, 120], [136, 200], [143, 300], [150, 430, 1],
+            [-44, 430, 1], [-45, 330], [-43, 240], [-40, 170], [-33, 122], [-24, 92], [-19, 62], [-20, 42], [-22, 22], [-24, 2], [-27, -10], [-34, -22], [-46, -29], [-58, -30],
+            [-62, -14, 1], [-66, -26], [-72, -34], [-80, -8, 1], [-84, -24], [-92, -40], [-102, -52], [-104, -76], [-90, -112], [-54, -142]],
+        hairShade: [[[38, -40], [84, -20], [124, 30], [150, 430], [70, 430], [52, 240], [30, 100], [8, 40]]],
+        hairLight: [[[-82, -110, 1], [-52, -136], [-12, -146, 1], [-48, -128]], [[34, -142, 1], [74, -124], [98, -96, 1], [72, -114]], [[-96, -62, 1], [-92, -86], [-84, -98, 1], [-88, -80]]],
+        hairLines: [[[-30, -60], [-34, 20], [-30, 120], [-34, 260], [-38, 400]], [[6, -110], [4, 10], [10, 150], [6, 300], [10, 420]], [[48, -100], [50, 40], [58, 200], [60, 360]],
+            [[86, -80], [92, 40], [100, 180], [106, 330]], [[114, -40], [118, 80], [124, 220], [132, 380]], [[-14, 60], [-12, 180], [-18, 330]], [[-62, -70], [-70, -40]]],
+        tuft: [[-6, -143, 1], [-7.5, -156], [-15, -166], [-28, -170, 1], [-19.5, -162.5], [-14.5, -153], [-13.5, -143, 1]],
+        torso: [[-18, 94], [-46, 102], [-70, 112], [-82, 134], [-84, 220], [-82, 320], [-80, 430, 1], [40, 430, 1], [40, 94, 1]],
+        torsoShade: [[[-52, 118], [-40, 170], [-44, 240], [-46, 430], [-62, 430], [-60, 240], [-58, 170]]],
+        sleeve: [[-56, 104, 1], [-80, 108], [-104, 124], [-120, 152], [-124, 184], [-119, 214, 1], [-96, 222], [-74, 228, 1], [-66, 206], [-62, 170], [-58, 136]],
+        sleeveShade: [[[-74, 228], [-66, 206], [-62, 170], [-72, 174], [-84, 202], [-100, 222]]],
+        sleeveLines: [[[-66, 112], [-88, 118], [-106, 136]], [[-114, 196], [-116, 210]], [[-102, 204], [-102, 218]], [[-88, 210], [-87, 222]], [[-122, 170], [-120, 186]]],
+        cuff: [[-120, 210, 1], [-73, 224, 1], [-72, 236, 1], [-121, 222, 1]],
+        arm: [[-117, 220, 1], [-118, 280], [-117, 340], [-114, 400], [-110, 440, 1], [-80, 440, 1], [-80, 400], [-78, 340], [-76, 280], [-76, 230, 1]],
+        armShade: [[[-118, 222], [-76, 234], [-76, 246], [-118, 236]]],
+        lock: [[-22, 48, 1], [-36, 78], [-56, 100], [-82, 112], [-108, 136], [-122, 170], [-124, 220], [-121, 258, 1], [-116, 236], [-114, 196], [-110, 164], [-96, 140], [-72, 126], [-50, 116], [-32, 98], [-19, 72, 1]],
+        lockShade: [[[-124, 200], [-121, 258], [-118, 236], [-117, 200]]],
+        lockLines: [[[-40, 96], [-72, 118], [-104, 146], [-116, 186], [-118, 226]]],
+        collar: [[[-16, 88, 1], [-30, 96], [-48, 104], [-58, 116], [-50, 124], [-30, 118], [-14, 108, 1]]],
+        skin: [[-50, -40], [-61, -22], [-63, -4], [-61, 14], [-57, 30], [-50, 46], [-42, 59], [-35, 68], [-30, 73, 1], [-25, 80], [-20, 92], [-17, 110, 1], [20, 110, 1], [20, -40, 1]],
+        jaw: [[-22, 46], [-24, 57], [-27, 66], [-30, 72]],
+        neckShade: [[-22, 46], [-24, 57], [-30, 72], [-24, 80], [-20, 92], [-12, 98], [0, 60], [-6, 40]],
+        ear: [[-25, 2, 1], [-30, -1], [-35, 6], [-36.5, 19], [-34, 31], [-29, 39], [-23.5, 35, 1]],
+        earLines: [[[-30, 7], [-32, 17], [-30, 28]]],
+        lash: [[-52, 3], [-59, 6], [-67, 11]],
+        blush: [-49, 36, 2],
+        wisp: null,                          // (in front of the ear, so from behind it is hidden by it)
+        clip: Cel.move([[64, -37], [67, -44], [74, -46], [79, -41], [85, -43], [90, -37], [88, -30], [80, -27], [72, -26], [65, -28], [62, -32]], -112, 0),
+    };
+    // ---- K0: the hold, K1 with the head bowed over the box and turned a little further away
+    TK[0] = { ...TK[1], th: 137, bow: -0.3, lash: null, blush: null, jaw: null,
+        skin: [[-46, -40], [-55, -22], [-57, -4], [-55, 14], [-51, 30], [-45, 44], [-37, 56], [-30, 64, 1], [-24, 74], [-19, 90], [-17, 110, 1], [20, 110, 1], [20, -40, 1]],
+    };
+
+
+    // ---- K3: profile (her head 88°, her body 118°). The face's line is a girl's profile measured
+    // like the mob's (cast/mob.js SIDE.faceF) and set on the close-up's measures (the nose's point 37
+    // under the eye line, the mouth 54, the chin 72); the eye in profile is the close-up's height, its
+    // front edge upright and the iris against it, set back from the nose.
+    const EYE_SIDE = {
+        upper: [[-62.5, 4], [-62.5, -11.2], [-60.1, -21.6], [-53.7, -27.2], [-44.9, -25.6], [-36.9, -19.2], [-32.1, -9.6]],
+        lower: [[-62.5, 4], [-61.7, 16.8], [-57.7, 26.4], [-52.1, 29.6], [-44.9, 25.6], [-37.7, 11.2], [-32.1, -9.6]],
+        shut: [[-62.5, 12], [-61, 19], [-57, 24.5], [-50.5, 26.5], [-44, 24], [-37.5, 16], [-32.1, 5]],
+        iris: { x: -54, y: 1, rx: 7.5, ry: 21.5 }, pupil: { rx: 0.5, ry: 0.5 }, col: Akane.C, shadow: 0,
+        lights: [{ x: -2.5, y: -10, rx: 2.4, ry: 6, rot: -0.2 }, { x: 2, y: 10, rx: 1.2, ry: 2.2 }],
+        lash: (u) => 0.45 + 0.55 * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.75)), lashW: 4.4, flickW: 1.5,
+        flicks: [[[-36, -20], [-27, -26]], [[-33, -12], [-24, -14]]],
+        shutLashes: [[[-36, 14], [-29, 18]]],
+        lowerLine: [[-55, 28.5], [-45, 25], [-38, 14]],
+    };
+    TK[3] = {
+        th: 88, bow: 0,
+        hair: [[-60, -120], [-20, -148], [20, -152], [60, -142], [96, -118], [122, -80], [134, -34], [136, 10], [141, 60], [151, 130], [170, 200], [198, 262], [232, 320, 1], [206, 326], [214, 380, 1], [190, 384], [196, 430, 1],
+            [60, 430, 1], [48, 340], [36, 250], [28, 170], [22, 110], [21, 62], [27, 40], [30, 18], [29, 0], [25, -12], [12, -26], [-6, -34], [-22, -38], [-44, -40],
+            [-62, -19, 1], [-66, -38], [-80, -25, 1], [-82, -46], [-91, -40, 1], [-88, -66], [-80, -96]],
+        hairShade: [[[100, -20], [134, -34], [136, 10], [141, 60], [152, 130], [172, 200], [200, 262], [232, 320], [206, 326], [214, 380], [190, 384], [196, 430], [124, 430], [112, 300], [100, 150], [88, 40]]],
+        hairLight: [[[-56, -118, 1], [-14, -142], [26, -145, 1], [-12, -134]], [[50, -136, 1], [88, -116], [112, -86, 1], [86, -106]], [[-82, -78, 1], [-74, -100], [-62, -112, 1], [-70, -96]]],
+        hairLines: [[[-40, -110], [-62, -72], [-74, -48]], [[0, -128], [-22, -88], [-32, -50]], [[60, -122], [48, -72], [38, -34]], [[100, -92], [98, -30], [104, 40], [116, 140], [136, 250], [166, 340]],
+            [[62, -36], [60, 60], [70, 180], [88, 300], [106, 420]], [[34, 120], [44, 240], [62, 380]], [[124, 0], [132, 100], [152, 190], [182, 270]]],
+        tuft: [[-6, -143, 1], [-7.5, -156], [-15, -166], [-28, -170, 1], [-19.5, -162.5], [-14.5, -153], [-13.5, -143, 1]],
+        torso: [[-36, 96], [-60, 104], [-78, 120], [-87, 150], [-86, 190], [-80, 235], [-75, 300], [-76, 360], [-78, 430, 1], [100, 430, 1], [100, 96, 1]],
+        torsoShade: [[[-86, 190], [-80, 235], [-76, 262], [-58, 250], [-60, 214], [-72, 200]], [[22, 120], [40, 200], [50, 300], [60, 430], [40, 430], [30, 300], [22, 200]]],
+        collar: [[[-14, 92, 1], [-32, 97], [-52, 104], [-70, 114], [-76, 125], [-58, 129], [-38, 121], [-18, 110, 1]]],
+        sleeve: [[-10, 100, 1], [-36, 102], [-60, 114], [-76, 140], [-80, 176], [-75, 204, 1], [-46, 214], [-16, 209, 1], [-8, 180], [-6, 140]],
+        sleeveShade: [[[-16, 209], [-8, 180], [-6, 140], [-20, 152], [-30, 190], [-42, 212]]],
+        sleeveLines: [[[-14, 108], [-40, 110], [-62, 126]], [[-70, 188], [-71, 200]], [[-56, 198], [-56, 210]], [[-40, 199], [-39, 211]], [[-78, 158], [-78, 174]]],
+        cuff: [[-77, 198, 1], [-16, 204, 1], [-15, 216, 1], [-78, 210, 1]],
+        arm: [[-66, 208, 1], [-68, 280], [-66, 350], [-62, 440, 1], [-29, 440, 1], [-28, 350], [-25, 280], [-18, 212, 1]],
+        armShade: [[[-68, 210], [-18, 214], [-18, 226], [-68, 224]]],
+        lock: [[24, 34, 1], [10, 64], [-14, 90], [-44, 102], [-72, 114], [-92, 134], [-100, 170], [-101, 215], [-95, 260, 1], [-90, 236], [-89, 200], [-88, 168], [-80, 144], [-62, 128], [-36, 116], [-8, 104], [14, 82], [30, 50, 1]],
+        lockShade: [[[-101, 200], [-95, 260], [-92, 236], [-92, 200]]],
+        lockLines: [[[14, 62], [-20, 98], [-60, 120], [-88, 150], [-94, 200], [-94, 236]]],
+        neck: [[-40, 64, 1], [-38, 84], [-42, 102], [-48, 114, 1], [16, 114, 1], [18, 30, 1]],
+        neckShade: [[-44, 70], [-28, 68], [-10.5, 62], [8, 49.5], [12.5, 39], [24, 40], [24, 72], [0, 80], [-30, 80]],
+        skin: [[-56, -70], [-71, -43.5], [-74, -26.5], [-71.5, -13], [-69, -2.5], [-71.5, 12], [-76.5, 28], [-80.5, 36, 1], [-75, 41.5], [-70.5, 44, 1], [-71, 49.5], [-68.5, 53.5, 1], [-70, 57], [-67, 61], [-66.5, 65.5], [-60.5, 70], [-47.5, 71], [-28, 68], [-10.5, 62], [0.5, 56.5], [8, 49.5], [12.5, 39, 1], [30, 0], [20, -70]],
+        eye: EYE_SIDE, look: [-2, 5],
+        brow: [[-72, -33], [-63, -38.5], [-52, -39.5], [-42, -36]],
+        mouth: [[-69, 53.8], [-65, 55], [-61.5, 54.4]],
+        blush: [-46, 34, 3],
+        ear: [[4, -5, 1], [10.5, -10.5], [20, -8], [26, 2], [26, 18.5], [21.5, 33.5], [16, 43], [11, 41.5], [8, 32.5], [5.5, 16.5, 1]],
+        earLines: [[[8, -2], [15, -4.5], [21, 2], [21.5, 16.5], [18, 30.5]], [[8.5, 10], [14, 14.5], [14.5, 26]]],
+        wisp: [[-14, -36, 1], [-12, -8], [-9, 16], [-4, 36, 1], [-2, 14], [0, -10], [4, -34, 1]],
+        clip: Cel.move([[64, -37], [67, -44], [74, -46], [79, -41], [85, -43], [90, -37], [88, -30], [80, -27], [72, -26], [65, -28], [62, -32]], -58, 0),
+        clipDx: -58,
+    };
+
+
+    // ---- K2: lost profile (her head 105°, her body 128°): the brow and the nose's point on the
+    // contour, the eye behind the cheek with only its lashes past it, a long jaw line from the ear
+    // down to the chin; the ear halfway across the head
+    TK[2] = {
+        ...TK[3], th: 105, eye: null, mouth: [[-59.5, 54.5], [-56.5, 55.4]],
+        lash: [[-53, -1], [-61, 1.5], [-70, 6]], lash2: [[-56, -7], [-66, -9.5]],
+        brow: [[-62, -36], [-55, -39.5], [-46, -38.5]], blush: [-46, 32, 2],
+        hair: [[-60, -120], [-20, -148], [20, -152], [60, -142], [96, -118], [122, -80], [132, -34], [134, 10], [137, 60], [144, 130], [156, 200], [172, 262], [194, 318, 1], [176, 326], [182, 380, 1], [164, 384], [170, 430, 1],
+            [30, 430, 1], [24, 340], [16, 250], [10, 170], [6, 110], [4, 62], [6, 42], [8, 20], [8, 0], [4, -12], [-8, -26], [-24, -34], [-38, -38], [-50, -38],
+            [-60, -18, 1], [-64, -36], [-76, -22, 1], [-80, -44], [-92, -38, 1], [-92, -62], [-84, -96]],
+        hairShade: [[[100, -20], [132, -34], [134, 10], [137, 60], [144, 130], [156, 200], [172, 262], [194, 318], [176, 326], [182, 380], [164, 384], [170, 430], [110, 430], [100, 300], [90, 150], [80, 40]]],
+        hairLines: [[[-40, -110], [-62, -72], [-74, -48]], [[0, -128], [-22, -88], [-32, -50]], [[60, -122], [46, -72], [30, -34]], [[100, -92], [98, -30], [104, 40], [112, 140], [128, 250], [150, 340]],
+            [[50, -36], [48, 60], [56, 180], [70, 300], [86, 420]], [[20, 120], [28, 240], [42, 380]], [[124, 0], [128, 100], [142, 190], [164, 270]]],
+        torso: [[-30, 94], [-56, 102], [-76, 116], [-88, 140], [-92, 180], [-88, 235], [-84, 300], [-84, 360], [-86, 430, 1], [100, 430, 1], [100, 94, 1]],
+        torsoShade: [[[-92, 184], [-88, 235], [-84, 258], [-66, 248], [-70, 210], [-80, 198]], [[-10, 120], [4, 200], [14, 300], [24, 430], [6, 430], [-4, 300], [-12, 200]]],
+        collar: [[[-12, 90, 1], [-30, 96], [-50, 104], [-66, 114], [-70, 124], [-52, 127], [-34, 119], [-16, 108, 1]]],
+        sleeve: [[-28, 102, 1], [-54, 104], [-80, 118], [-98, 144], [-102, 178], [-96, 206, 1], [-66, 216], [-36, 210, 1], [-28, 182], [-26, 142]],
+        sleeveShade: [[[-36, 210], [-28, 182], [-26, 142], [-40, 152], [-50, 190], [-62, 214]]],
+        sleeveLines: [[[-32, 108], [-58, 110], [-80, 126]], [[-90, 188], [-91, 200]], [[-76, 198], [-76, 210]], [[-60, 199], [-59, 211]], [[-100, 158], [-100, 174]]],
+        cuff: [[-98, 200, 1], [-36, 206, 1], [-35, 218, 1], [-99, 212, 1]],
+        arm: [[-93, 210, 1], [-95, 280], [-93, 350], [-89, 440, 1], [-56, 440, 1], [-55, 350], [-51, 280], [-42, 214, 1]],
+        armShade: [[[-95, 212], [-42, 216], [-42, 228], [-95, 226]]],
+        lock: [[2, 34, 1], [-10, 62], [-32, 88], [-60, 104], [-86, 120], [-104, 146], [-110, 190], [-108, 240], [-102, 264, 1], [-98, 236], [-97, 196], [-96, 160], [-86, 138], [-62, 122], [-36, 108], [-14, 90], [4, 72], [10, 46, 1]],
+        lockShade: [[[-110, 200], [-102, 264], [-99, 236], [-99, 200]]],
+        lockLines: [[[-8, 62], [-40, 98], [-80, 124], [-102, 160], [-104, 210], [-104, 240]]],
+        neck: [[-34, 66, 1], [-32, 84], [-36, 102], [-44, 114, 1], [16, 114, 1], [16, 30, 1]],
+        neckShade: [[-38, 70], [-30, 68], [-18, 60], [-8, 50], [-4, 42], [16, 42], [16, 72], [-4, 80], [-30, 80]],
+        skin: [[-50, -70], [-62, -44], [-65, -28], [-62, -14], [-59, -4], [-61, 8], [-64, 20], [-69, 32, 1], [-64, 37], [-62, 44], [-60, 52], [-56, 60], [-50, 67], [-42, 72, 1], [-30, 68], [-18, 60], [-8, 50], [-4, 42, 1], [14, 0], [6, -70]],
+        ear: [[4, -5, 1], [10.5, -10.5], [20, -8], [26, 2], [26, 18.5], [21.5, 33.5], [16, 43], [11, 41.5], [8, 32.5], [5.5, 16.5, 1]].map((p) => [-5 + (p[0] - 15) * 0.85, p[1], p[2]]),
+        earLines: [[[8, -2], [15, -4.5], [21, 2], [21.5, 16.5], [18, 30.5]], [[8.5, 10], [14, 14.5], [14.5, 26]]].map((l) => l.map((p) => [-5 + (p[0] - 15) * 0.85, p[1]])),
+        wisp: [[-32, -36, 1], [-30, -8], [-27, 16], [-22, 36, 1], [-20, 14], [-18, -10], [-14, -34, 1]],
+        clip: Cel.move([[64, -37], [67, -44], [74, -46], [79, -41], [85, -43], [90, -37], [88, -30], [80, -27], [72, -26], [65, -28], [62, -32]], -83, 0), clipDx: -83,
+    };
+
+    // one drawing of the turn, in the close-up's units (g already set where the close-up stands)
+    function turnKey(g, K, st) {
+        const b = (spec) => bowPts(spec, K.bow ?? 0);
+        const dr = (spec) => drift(spec, 120, 310, st.draught ?? 0, st.ph ?? 0);
+        const hairOf = (spec) => dr(b(spec));
+        const pc = (shape, fill, seed, more = {}) => Cel.piece(g, { shape, fill, seed: 'tk' + seed, ...more });
+        const ln = (pts, seed, o = {}) => Cel.line(g, pts, { w: Cel.FINE, seed: 'tl' + seed, taper: [0.3, 0.4], ...o });
+        // the neck (and from behind the face's edge with it) under the dress's neckline
+        pc(b(K.neck ?? K.skin), C.skin, 'nk', { shade: K.neckShade ? [[b(K.neckShade), C.skinShade]] : [] });
+        // the body: her left arm and its sleeve on our side, the collar
+        pc(K.torso, C.dress, 'to', { shade: K.torsoShade.map((s) => [s, C.dressShade]) });
+        pc(K.arm, C.skin, 'ar', { shade: (K.armShade ?? []).map((s) => [s, C.skinShade]) });
+        pc(K.sleeve, C.dress, 'sl', { shade: (K.sleeveShade ?? []).map((s) => [s, C.dressShade]) });
+        K.sleeveLines.forEach((l, i) => ln(l, 'sl' + i));
+        pc(K.cuff, C.collar, 'cu', { line: { w: Cel.FINE } });
+        K.collar.forEach((s, i) => pc(s, C.collar, 'co' + i, { line: { w: Cel.FINE } }));
+        // the neck, the face and what is on it
+        if (K.neck) pc(b(K.skin), C.skin, 'sk');
+        if (K.jaw) ln(b(K.jaw), 'jw', { taper: [0.5, 0.2] });
+        if (K.lash) ln(b(K.lash), 'la', { w: Cel.LINE * 1.5, color: Cel.INK, taper: [0.2, 0.9], tip: 0.1 });
+        if (K.lash2) ln(b(K.lash2), 'la2', { w: Cel.LINE, color: Cel.INK, taper: [0.2, 0.9], tip: 0.1 });
+        if (K.brow) Cel.line(g, b(K.brow), { wLocal: Math.max(Cel.local(g, Cel.FINE), 1.9), profile: (u) => 0.55 + 0.6 * Math.sin(Math.PI * Math.min(1, 0.1 + u)), color: C.strand, seed: 'tkbw', taper: [0.15, 0.4], tip: 0.3 });
+        if (K.mouth) ln(b(K.mouth), 'mo', { taper: [0.25, 0.25] });
+        if (K.eye) Cel.eye(g, K.eye, { noBrow: true, open: K.open ?? 0.52, look: K.look ?? [0, 5], lightT: st.t });
+        if (K.blush) Cel.blush(g, ...b([K.blush.slice(0, 2)])[0], { color: C.blush, n: K.blush[2], len: 5.5, gap: 4.5, wLocal: Math.max(Cel.local(g, Cel.FINE * 1.15), 0.95) });
+        // the lock over her shoulder, from under the hair
+        pc(dr(b(K.lock)), C.hair, 'lk', { shade: K.lockShade.map((s) => [dr(b(s)), C.hairDark]) });
+        K.lockLines.forEach((l, i) => ln(dr(b(l)), 'lk' + i, { color: C.strand, tip: 0.15 }));
+        // the hair: the crown's strand, then the mass with the long hair falling from it
+        pc(b(K.tuft), C.hair, 'tf', { line: { w: Cel.FINE } });
+        pc(hairOf(K.hair), C.hair, 'hr', {
+            shade: [...K.hairShade.map((s) => [hairOf(s), C.hairDark]), ...K.hairLight.map((s) => [b(s), C.hairLight])],
+            inside: (gg) => K.hairLines.forEach((l, i) => Cel.line(gg, hairOf(l), { w: Cel.FINE, color: C.strand, seed: 'th' + i, taper: [0.3, 0.3], tip: 0.2 })),
+        });
+        // her ear in front of the hair tucked behind it, the wisp before it, the clip
+        pc(b(K.ear), C.skin, 'er');
+        K.earLines.forEach((l, i) => ln(b(l), 'er' + i, { taper: [0.3, 0.3] }));
+        if (K.wisp) pc(b(K.wisp), C.hair, 'wp');
+        pc(b(K.clip), C.clip, 'cp', { line: { w: Cel.FINE }, shade: [[b(Cel.move([[60, -31], [72, -29.5], [91, -33], [91, -22], [60, -22]], K.clipDx ?? -112, 0)), C.clipShade]] });
+    }
+
+    // ---- K4 … K5: the close-up's own head (cast/akane.js, carried here; keep in step with it)
+    // turned away from us about the vertical through x = 8. Each part of the face lies on its own
+    // surface, measured on the close-up (the eyes' inner corners at (±20.5, depth 43), their outer
+    // ones at (±71, 26.5), the nose's point 64.5 forward, the ear at (81, −5): x to her left, depth
+    // forward), so a turn moves each point by what its depth says; the hair is a shell 130 round,
+    // the far cheek's line a silhouette 83 round.
+    const CUH = (() => {
+        const wideN = (spec) => spec.map((q) => (q[0] > 99 ? [99 + (q[0] - 99) * 1.3, q[1], q[2]] : q));
+        const FACE = [[-58, -72], [-72, -44], [-75, -12], [-74.5, 8], [-70, 30], [-58, 50], [-39, 65.5], [-18, 72.5], [4, 69.5], [29, 61], [52, 48], [65, 34], [70, 8], [70, -32], [52, -70], [0, -82]];
+        const EAR = [[66, 4, 1], [73, -5], [83, 0], [87, 16], [83, 33], [74, 43], [66, 37, 1]];
+        const BACK_SHADE = [[-70, 44], [-74, 120], [-84, 220], [-92, 430], [110, 430], [102, 220], [94, 120], [96, 40], [60, 20], [-40, 30]];
+        const LOCK_FAR = [[-74, -46, 1], [-86, -22], [-93, 8], [-94, 34], [-89, 54], [-81, 66, 1], [-77, 44], [-73, 20], [-70, -4], [-68, -30, 1]];
+        const WISP = [[54, -40, 1], [56.5, -12], [59.5, 12], [63, 34, 1], [66.5, 10], [69.5, -14], [72, -40, 1]];
+        const CLIP = [[64, -37], [67, -44], [74, -46], [79, -41], [85, -43], [90, -37], [88, -30], [80, -27], [72, -26], [65, -28], [62, -32]];
+        const FRINGE_EDGE = [
+                [-80, -52], [-73, -38], [-64.5, -21, 1],
+                [-58, -34], [-54, -50], [-52, -61, 1],
+                [-45, -44], [-39, -26], [-36, -12, 1], [-32, -24], [-30, -36, 1], [-26.5, -20], [-21, -3, 1], [-15.5, -20], [-13, -35, 1], [-9, -22], [-4, -9, 1],
+                [3, -24], [12, -46], [20, -65, 1],
+                [32, -52], [41, -36], [46, -20, 1], [50, -32], [53, -45, 1], [57.5, -28], [61, -12, 1], [65, -28], [70, -40], [80, -36],
+            ];
+        const CAP_TOP = [[112, -42], [113, -70], [94, -110], [58, -139], [20, -149], [-14, -150], [-56, -139], [-90, -108], [-106, -66], [-104, -44]];
+        const STRANDS = [
+                [[-52, -61], [-53, -84], [-45, -108]], [[-30, -36], [-31, -58], [-27, -80]],
+                [[-13, -35], [-12, -58], [-9, -80]], [[20, -65], [22, -90], [27, -113]], [[53, -45], [61, -68], [64, -92]],
+            ];
+        const LIGHTS = [
+                [[-95, -78, 1], [-83, -108], [-56, -132, 1], [-65, -111], [-79, -88]],
+                [[-36, -134, 1], [-8, -143], [26, -139, 1], [-6, -130]],
+                [[45, -135, 1], [76, -121], [99, -93, 1], [77, -107], [60, -121]],
+                [[108, -30, 1], [114, 20], [110, 74, 1], [104, 20]],
+            ];
+        const LIGHTS2 = [
+                [[-88, -64, 1], [-80, -85], [-66, -101, 1], [-73, -87], [-82, -70]],
+                [[-20, -124, 1], [0, -128.5], [18, -125, 1], [0, -122.5]],
+                [[65, -107, 1], [82, -97], [93, -80, 1], [81, -91], [70, -100]],
+            ];
+        const FLOW = [
+                [[-40, -122], [-46, -94], [-45, -70]], [[-21, -128], [-23, -100], [-21.5, -66], [-21, -34]],
+                [[40, -124], [43, -96], [45.5, -66], [46, -44]], [[70, -106], [69, -82], [64, -56], [61.5, -36]],
+                [[-33, -30], [-35, -22], [-35.5, -16]], [[-7, -28], [-5.5, -20], [-4.5, -14]], [[43, -40], [45, -31], [45.5, -25]],
+                [[88, -86], [92, -64], [90, -48]], [[-86, -70], [-90, -52], [-87, -42]],
+            ];
+        const STRAND_SHADE = [
+                [[-36, -12, 1], [-32.5, -23], [-30, -36, 1], [-33.6, -27], [-35.6, -18]],
+                [[-21, -3, 1], [-16, -19], [-13, -35, 1], [-17.2, -24], [-20.2, -10]],
+                [[-4, -9, 1], [2.5, -23], [12, -46], [20, -65, 1], [8.5, -44], [-0.5, -24]],
+                [[46, -20, 1], [49.6, -31], [53, -45, 1], [49, -36], [46.6, -26]],
+                [[61, -12, 1], [64.6, -27], [70, -40], [80, -36, 1], [69, -34.5], [64, -24]],
+            ];
+        const TUFTS = [
+                [[19, -143, 1], [20.5, -156], [28, -166], [41, -170, 1], [32.5, -162.5], [27.5, -153], [26.5, -143, 1]],
+            ];
+        const BACK_LINES = [
+                [[112, -30], [116, 40], [112, 110], [116, 190], [124, 262], [130, 340]], [[101, 28], [104, 86], [101, 150], [104, 214]],
+                [[-101, -18], [-105, 44], [-100, 104], [-104, 176], [-110, 262]], [[-92, 64], [-95, 124], [-99, 204]], [[-84, 150], [-88, 220], [-93, 300]],
+            ];
+        const BACK_TOP = [[-14, -152], [20, -151], [56, -142], [90, -118], [112, -80]], BACK_FAR = [[-110, 10], [-112, -24], [-108, -66], [-90, -112], [-54, -142]];
+        const BACK_REST = [...BACK_TOP,
+                [122, -34], [125, 10], [124, 34], [123, 56, 1], [122.5, 64], [122, 72, 1], [120, 104], [120, 150, 1], [120, 158], [120.5, 168, 1], [123, 210], [127, 256, 1], [128, 266], [129, 284, 1], [132.5, 345], [134, 430, 1],
+                [-118, 430, 1], [-116, 320], [-110, 220], [-104, 150], [-104, 100], [-107, 50], ...BACK_FAR];
+        const BACK_GUST = [...BACK_TOP,
+                [124, -34], [131, 8], [156, 36], [194, 50, 1], [162, 72], [134, 74, 1], [172, 116], [240, 146, 1], [190, 170], [146, 174, 1], [192, 226], [264, 246, 1], [214, 276], [166, 290, 1], [200, 352], [240, 430, 1],
+                [-58, 430, 1], [-64, 320], [-76, 220], [-88, 150], [-98, 100], [-106, 50], ...BACK_FAR];
+        const TIPS = [8, 12, 16];
+        const NECK = [[-7, 60, 1], [-6, 80], [-9, 98, 1], [42, 100, 1], [39, 80], [38, 50, 1]];
+        const TORSO = [[-17, 168, 1], [-44, 177], [-70, 188], [-86, 200, 1], [-80, 236], [-74, 270, 1], [-78, 298], [-73, 330], [-60, 372], [-52, 410], [-50, 470], [-52, 600, 1], [96, 600, 1], [92, 470], [90, 410], [96, 360], [104, 300, 1], [108, 250], [112, 204, 1], [80, 188], [38, 172, 1]];
+        const SLEEVE_NEAR = wideN([[80, 188, 1], [104, 195], [127, 211], [141, 238], [143, 268], [137, 292, 1], [100, 301, 1], [97, 272], [101, 242], [99, 214]]);
+        const CUFF_NEAR = wideN([[139, 288, 1], [99, 297.5, 1], [100, 309, 1], [140, 299.5, 1]]);
+        const ARM_NEAR = wideN([[135, 300, 1], [137, 360], [135, 430], [129, 500], [125, 600, 1], [97, 600, 1], [99, 500], [101, 430], [103, 360], [103, 304, 1]]);
+        const ARM_NEAR_HOLD = [[145.8, 300, 1], [149, 350], [156, 410], [166, 462], [172, 492, 1], [126, 502, 1], [122, 462], [112, 410], [106, 350], [104.2, 304, 1]];
+        const LOCK_NEAR = [[78, 22, 1], [88, 60], [97, 110], [101, 160], [99, 200], [95, 232, 1], [92, 214, 1], [88, 236], [83, 256, 1], [82, 215], [79, 170], [73, 122], [65, 80], [58, 44, 1]];
+        const LOCK_NEAR_SHADE = [[97, 110], [101, 160], [99, 200], [95, 232, 1], [93.5, 200], [94, 160], [90.5, 112]];
+        const LOCK_NEAR_LINES = [[[70, 58], [78, 108], [84, 162], [86, 214]], [[80, 52], [88, 100], [91, 140]]];
+        const COLLAR_L = [[-18, 164, 1], [-38, 172], [-56, 186], [-60, 200], [-44, 208], [-20, 210], [-4, 204, 1], [-12, 186]];
+        const COLLAR_R = [[38, 170, 1], [60, 178], [80, 194], [82, 210], [58, 220], [22, 220], [-4, 204, 1], [20, 190]];
+        const BOW = [
+        [[-5, 207, 1], [-24, 196], [-31, 208], [-23, 220, 1]], [[-3, 207, 1], [18, 198], [25, 210], [16, 222, 1]],
+        [[-7, 210, 1], [-12, 226], [-17, 240, 1], [-12.5, 238, 1], [-9, 245, 1], [-5, 228], [-2, 214, 1]], [[-2, 211, 1], [3, 228], [8, 243, 1], [11.5, 238, 1], [16, 238, 1], [9, 224], [3, 212, 1]],
+        ];
+        return { FACE, EAR, BACK_SHADE, LOCK_FAR, WISP, CLIP, FRINGE_EDGE, CAP_TOP, STRANDS, LIGHTS, LIGHTS2, FLOW, STRAND_SHADE, TUFTS, BACK_LINES, BACK_REST, BACK_GUST, TIPS,
+            NECK, TORSO, SLEEVE_NEAR, CUFF_NEAR, ARM_NEAR, ARM_NEAR_HOLD, LOCK_NEAR, LOCK_NEAR_SHADE, LOCK_NEAR_LINES, COLLAR_L, COLLAR_R, BOW };
+    })();
+    const DEG = Math.PI / 180, TH0 = 35 * DEG;
+    const SURF = {
+        eyeN: (xo) => 43 - 0.327 * (xo - 20.5), eyeF: (xo) => 43 - 0.327 * (-xo - 20.5),
+        browN: (xo) => 48 - 0.327 * (xo - 20.5), browF: (xo) => 48 - 0.327 * (-xo - 20.5),
+        nose: () => 62, mouth: () => 45, face: (xo) => 50 * Math.sqrt(Math.max(0, 1 - (xo / 90) ** 2)) - 10,
+        ear: () => -5, clip: () => -10, wisp: () => 10, fringe: (xo) => 62 - 0.0045 * xo * xo,
+    };
+    // the warp from the close-up (35°) to th degrees: w(group, spec), group a surface's name, 'shell',
+    // 'farc', or a function of the point giving one
+    function headWarp(thDeg) {
+        const th = thDeg * DEG, c = Math.cos(th), s = Math.sin(th), d = th - TH0;
+        const cyl = (x, R) => 8 + R * Math.sin(Math.asin(clamp((x - 8) / R, -1, 1)) - d);
+        // the hair's shell: an ellipse 132 across and 113 deep about (−10, −14.5), fitted on the close-up
+        // and the profile; its outline is carried to the new one, the points inside it in proportion
+        const shellC = 8 - 10.2 * c + 14.5 * s, shellK = Math.sqrt(132 * 132 * c * c + 113.5 * 113.5 * s * s) / 126;
+        const px = (x, grp) => {
+            if (!d) return x;
+            if (grp === 'shell') return shellC + (x - 8) * shellK;
+            if (grp === 'farc') return cyl(x, 83);
+            const zf = SURF[grp];
+            let xo = (x - 8) / Math.cos(TH0);
+            for (let i = 0; i < 10; i++) xo = (x - 8 + zf(xo) * Math.sin(TH0)) / Math.cos(TH0);
+            return 8 + xo * c - zf(xo) * s;
+        };
+        const w = (grp, spec) => (d ? spec.map((p) => [px(p[0], typeof grp === 'function' ? grp(p) : grp), p[1], p[2]]) : spec);
+        w.x = px;
+        // the front hair: on the forehead in the middle, on the shell at the sides
+        w.front = (spec) => spec.map((p) => { const u = clamp((Math.abs(p[0] - 8) - 58) / 28); return [lerp(px(p[0], 'fringe'), px(p[0], 'shell'), u), p[1], p[2]]; });
+        // an eye and its brow
+        w.eye = (E, ge, gb) => {
+            const m = (sp) => sp && w(ge, sp), k = (px(E.iris.x + 3, ge) - px(E.iris.x - 3, ge)) / 6;
+            return { ...E, upper: m(E.upper), lower: m(E.lower), shut: m(E.shut), lowerLine: m(E.lowerLine), crease: m(E.crease), brow: E.brow && w(gb, E.brow),
+                flicks: E.flicks?.map(m), shutLashes: E.shutLashes?.map(m), iris: { ...E.iris, x: px(E.iris.x, ge), rx: E.iris.rx * k },
+                lights: E.lights?.map((h) => ({ ...h, x: h.x * k, rx: h.rx * Math.max(0.6, k) })) };
+        };
+        return w;
+    }
+    // the long hair's fall: points below the neck carried sideways (far edge by L, near by R), and
+    // the swing behind the turn (the close-up's gust drawing, its locks out to screen-right)
+    const fall = (spec, L, R, yL = [30, 220]) => spec.map((p) => { const u = p[0] < 10 ? smooth(yL[0], yL[1], p[1]) : smooth(30, 220, p[1]); return [p[0] + u * (p[0] < 10 ? L : R), p[1], p[2]]; });
+    function cuHair(g, w, st) {
+        const a = st.swing ? Math.min(1.15, st.swing / 60) : 0, ph = st.ph ?? 0;
+        const top = (p) => (p[1] < 60 ? 'shell' : null);
+        const wb = (spec) => fall(w((p) => top(p) ?? 'shell', spec).map((q, i) => (spec[i][1] < 60 ? q : [lerp(q[0], spec[i][0], smooth(40, 110, spec[i][1])), q[1], q[2]])), st.fallL ?? 0, st.fallR ?? 0, st.fallY);
+        CUH.TUFTS.forEach((t, i) => Cel.piece(g, { shape: w('shell', t), fill: C.hair, seed: 'ctf' + i, line: { w: Cel.FINE } }));
+        let shape = Cel.mix(CUH.BACK_REST, CUH.BACK_GUST, a);
+        if (a) CUH.TIPS.forEach((k, i) => {
+            const dx = a * 9 * Math.sin(ph + i * 2.1), dy = a * 13 * Math.sin(ph * 0.8 + i * 1.3 + 1);
+            shape[k] = [shape[k][0] + dx, shape[k][1] + dy, 1];
+            for (const j of [k - 1, k + 1]) shape[j] = [shape[j][0] + dx * 0.5, shape[j][1] + dy * 0.5];
+        });
+        shape = wb(shape);
+        Cel.piece(g, {
+            shape, fill: C.hair, seed: 'cbh',
+            shade: [[wb(CUH.BACK_SHADE), C.hairDark], [wb(CUH.LIGHTS[3]), C.hairLight]],
+            inside: (gg) => CUH.BACK_LINES.forEach((l, i) => Cel.line(gg, wb(l), { w: Cel.FINE, color: C.strand, seed: 'cbs' + i, taper: [0.3, 0.3], tip: 0.2 })),
+        });
+        Cel.fill(g, w('shell', [[19.6, -143, 1], [19.9, -149, 1], [26.6, -149, 1], [25.9, -143, 1]]), C.hair);
+        return shape;
+    }
+    function cuFace(g, w, st) {
+        const fg = (p) => (p[1] < -40 ? 'fringe' : p[0] > -17 ? 'face' : 'farc');
+        Cel.piece(g, { shape: w('ear', CUH.EAR), fill: C.skin, seed: 'cer' });
+        Cel.line(g, w('ear', [[73, 3], [80, 10], [80, 24], [73, 33]]), { w: Cel.FINE, seed: 'cer1', taper: [0.25, 0.3] });
+        Cel.line(g, w('ear', [[75, 13], [77, 20], [74.5, 27]]), { w: Cel.FINE, seed: 'cer2', taper: [0.4, 0.4] });
+        const face = st.face ?? w(fg, CUH.FACE);
+        Cel.piece(g, { shape: face, fill: C.skin, seed: 'cfc' });
+        g.save();
+        Cel.within(g, face, () => {
+            const bw = Math.max(Cel.local(g, Cel.FINE), 1.9), prof = (u) => 0.55 + 0.6 * Math.sin(Math.PI * Math.min(1, 0.1 + u));
+            if (!st.noFar) Cel.line(g, w('browF', Akane.EYE_FAR.brow), { wLocal: bw, profile: prof, color: C.strand, seed: 'cbwf', taper: [0.15, 0.4], tip: 0.3 });
+            else if (st.farBrow) Cel.line(g, st.farBrow, { wLocal: bw, profile: prof, color: C.strand, seed: 'cbwf', taper: [0.4, 0.15], tip: 0.3 });
+            Cel.line(g, w('browN', Akane.EYE_NEAR.brow), { wLocal: bw, profile: prof, color: C.strand, seed: 'cbwn', taper: [0.15, 0.4], tip: 0.3 });
+            if (!st.noNose) Cel.line(g, w('nose', [[-27, 32.5], [-31, 39.5, 1], [-27, 40.8]]), { w: Cel.FINE, seed: 'cns', taper: [0.4, 0.2] });
+            Cel.line(g, st.mouth ?? w('mouth', [[-24, 54], [-17, 55.8], [-10, 53.6]]), { w: Cel.FINE, seed: 'cmo', taper: [0.25, 0.25] });
+            Cel.line(g, w('mouth', [[-19.5, 61.4], [-16.6, 62.2], [-13.6, 61.2]]), { w: Cel.FINE * 0.8, color: C.mouth, seed: 'clp', taper: [0.4, 0.4] });
+            const bw2 = Math.max(Cel.local(g, Cel.FINE * 1.15), 0.95);
+            Cel.blush(g, w.x(37, 'face'), 41, { color: C.blush, n: 3, len: 7, gap: 5 * (st.blushK ?? 1), wLocal: bw2 });
+            if (!st.noFar) Cel.blush(g, w.x(-58, 'farc'), 38, { color: C.blush, n: 2, len: 6.5, gap: 4.5, wLocal: bw2 });
+            const es = { noBrow: true, open: st.open ?? 0.52, look: st.look ?? [1.5, 5], lightT: st.t };
+            if (!st.noFar) Cel.eye(g, w.eye(Akane.EYE_FAR, 'eyeF', 'browF'), { ...es, look: [es.look[0] * 0.7, es.look[1]] });
+            Cel.eye(g, w.eye(Akane.EYE_NEAR, 'eyeN', 'browN'), es);
+        });
+        g.restore();
+    }
+    function cuFront(g, w, st) {
+        const f = w.front;
+        if (!st.noFar) Cel.piece(g, { shape: w('shell', CUH.LOCK_FAR), fill: C.hair, seed: 'clf' });
+        Cel.piece(g, { shape: w('wisp', CUH.WISP), fill: C.hair, seed: 'cwp' });
+        const edge = f(CUH.FRINGE_EDGE);
+        Cel.fill(g, [...w('shell', CUH.CAP_TOP).map((p) => [p[0], p[1], 1]), ...edge], C.hair);
+        CUH.STRAND_SHADE.forEach((sh) => Cel.fill(g, f(sh), C.hairDark));
+        CUH.LIGHTS.slice(0, 3).forEach((l) => Cel.fill(g, f(l), C.hairLight));
+        CUH.LIGHTS2.forEach((l) => Cel.fill(g, f(l), C.hairLight));
+        Cel.line(g, edge, { seed: 'cfr' });
+        CUH.STRANDS.forEach((s, i) => Cel.line(g, f(s), { w: Cel.FINE, color: C.strand, seed: 'cfs' + i, taper: [0.05, 0.7], tip: 0.15 }));
+        CUH.FLOW.forEach((s, i) => Cel.line(g, f(s), { w: Cel.FINE, color: C.strand, seed: 'cfl' + i, taper: [0.35, 0.5], tip: 0.12 }));
+        Cel.piece(g, { shape: w('clip', CUH.CLIP), fill: C.clip, shade: [[w('clip', [[60, -31], [72, -29.5], [91, -33], [91, -22], [60, -22]]), C.clipShade]], seed: 'ccp', line: { w: Cel.FINE } });
+    }
+
+    // the close-up's body parts (its own units) in the head's, moved by dx and narrowed by kx about cx
+    const inHead = (spec, dx = 0, kx = 1, cx = 0) => spec.map((p) => { const x = p[0] * 1.075 + 6.25; return [cx + (x - cx) * kx + dx, p[1] * 1.075 - 87.2, p[2]]; });
+    // the lock over her near shoulder: its root goes with her head (r), its fall with her body (b)
+    const lockAt = (spec, r, bdx) => spec.map((p) => [p[0] + lerp(r, bdx, clamp((p[1] - 40) / 120)), p[1], p[2]]);
+    const PK = {};
+    // ---- K4: three quarters, 66° (her body 100°): a blink; the far eye behind the bridge, the end
+    // of its brow showing; the nose's point and the lips on the far contour; the hair at the end of
+    // its swing
+    PK[4] = {
+        th: 66, swing: 50, fallL: 140, fallR: 50, fallY: [-40, 60], open: 0, noFar: true, noNose: true,
+        faceFar: [[-50, -72], [-56, -44], [-58, -28], [-55, -14], [-51, -2], [-52, 12], [-55, 26], [-59, 35, 1], [-54, 40], [-51, 44, 1], [-52, 49], [-49, 53, 1], [-50, 57], [-47, 62], [-45, 67], [-39, 72], [-28, 75]],
+        mouth: [[-48.5, 53.6], [-42, 55.2], [-36, 54]],
+        body: {
+            torso: [[-30, 92], [-54, 100], [-72, 114], [-84, 140], [-86, 180], [-80, 230], [-74, 300], [-75, 360], [-78, 430, 1], [72, 430, 1], [70, 330], [66, 240], [66, 170], [56, 118], [34, 98]],
+            torsoShade: [[[-86, 184], [-80, 230], [-76, 256], [-56, 246], [-58, 210], [-70, 196]], [[40, 120], [58, 130], [66, 170], [66, 240], [70, 330], [72, 430], [50, 430], [48, 300], [44, 200]]],
+            collar: [[[-4, 90, 1], [-24, 95], [-46, 102], [-66, 112], [-74, 124], [-56, 129], [-34, 121], [-10, 108, 1]]],
+            ribbon: [[-70, 117], [-80, 121], [-85, 134], [-79, 141], [-71, 131]],
+            sleeve: [[20, 100, 1], [-6, 102], [-30, 114], [-46, 140], [-50, 176], [-45, 204, 1], [-16, 214], [14, 209, 1], [22, 180], [24, 140]],
+            sleeveShade: [[[14, 209], [22, 180], [24, 140], [10, 152], [0, 190], [-12, 212]]],
+            sleeveLines: [[[16, 108], [-10, 110], [-32, 126]], [[-40, 188], [-41, 200]], [[-26, 198], [-26, 210]], [[-10, 199], [-9, 211]], [[-48, 158], [-48, 174]]],
+            cuff: [[-47, 198, 1], [14, 204, 1], [15, 216, 1], [-48, 210, 1]],
+            arm: [[-43, 208, 1], [-45, 280], [-43, 350], [-39, 440, 1], [-6, 440, 1], [-5, 350], [-1, 280], [8, 212, 1]],
+            armShade: [[[-45, 210], [8, 214], [8, 226], [-45, 224]]],
+            neck: [[-30, 66, 1], [-28, 84], [-32, 102], [-38, 114, 1], [44, 114, 1], [46, 30, 1]],
+            neckShade: [[-34, 72], [-10, 70], [20, 60], [40, 46], [46, 40], [46, 70], [10, 82], [-26, 82]],
+            lock: [[46, 30, 1], [32, 62], [8, 88], [-24, 100], [-54, 112], [-78, 130], [-90, 166], [-92, 214], [-88, 258, 1], [-84, 234], [-82, 196], [-80, 164], [-70, 140], [-46, 122], [-16, 110], [16, 94], [40, 72], [54, 46, 1]],
+            lockShade: [[[-92, 200], [-88, 258], [-85, 236], [-85, 200]]],
+            lockLines: [[[36, 62], [0, 96], [-44, 116], [-78, 150], [-86, 200], [-86, 236]]],
+        },
+    };
+    // ---- K5: three quarters, 48° (her body 55°): the far eye a narrow slit past the bridge
+    PK[5] = {
+        th: 48, swing: 45, fallL: 30, fallR: 0, fallY: [-30, 60], box: [-34, 118],
+        body: {
+            farSleeve: [[-50, 102, 1], [-68, 108], [-86, 124], [-95, 146], [-90, 162, 1], [-80, 150], [-70, 130], [-58, 116]],
+            torso: [[-20, 92], [-40, 96], [-62, 106], [-80, 124], [-88, 156], [-88, 200], [-82, 250], [-76, 300], [-74, 360], [-76, 430, 1], [112, 430, 1], [112, 140], [92, 106], [50, 94]],
+            torsoShade: [[[48, 140], [56, 200], [52, 300], [56, 430], [112, 430], [112, 140]], [[-88, 204], [-66, 216], [-46, 220], [-34, 212], [-44, 230], [-74, 234]]],
+            torsoLines: [[[-26, 144], [-40, 190], [-50, 240], [-50, 320], [-48, 430]], [[-16, 146], [-28, 190], [-38, 250], [-38, 430]], [[-40, 150], [-56, 200], [-62, 260], [-60, 430]]],
+            buttons: [[-34, 194], [-48, 241], [-50, 289]],
+            collar: [[[-22, 130, 1], [-40, 134], [-56, 128], [-60, 114], [-50, 100], [-32, 93], [-24, 110, 1]], [[-22, 130, 1], [8, 145], [46, 145], [66, 135], [64, 120], [46, 104], [26, 95], [-2, 112, 1]]],
+            collarShade: [[-4, 139], [40, 139], [62, 130], [66, 135], [46, 145], [8, 145]],
+            bow: { dx: -24, kx: 0.8 },
+            sleeve: inHead(CUH.SLEEVE_NEAR, -45, 0.85, 125), sleeveShade: [inHead(CUH.SLEEVE_NEAR.length ? [[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]].map((q) => (q[0] > 99 ? [99 + (q[0] - 99) * 1.3, q[1]] : q)) : [], -45, 0.85, 125)],
+            sleeveLines: [[[102, 204], [120, 222], [127, 246]], [[128, 277], [130, 289]], [[114, 283], [115, 294]], [[104, 286], [104.5, 296]], [[112, 200], [124, 214], [133, 232]]].map((l) => inHead(l, -45, 0.85, 125)),
+            cuff: inHead(CUH.CUFF_NEAR, -45, 0.85, 125), arm: inHead(CUH.ARM_NEAR, -45, 0.85, 125),
+            neck: [[-19, 60, 1], [-18, 80], [-21, 98, 1], [31, 100, 1], [28, 80], [27, 50, 1]],
+            lock: lockAt(CUH.LOCK_NEAR, -11, -42), lockShade: [lockAt(CUH.LOCK_NEAR_SHADE, -11, -42)], lockLines: CUH.LOCK_NEAR_LINES.map((l) => lockAt(l, -11, -42)),
+        },
+    };
+    function portBody(g, B) {
+        const pc = (shape, fill, seed, more = {}) => Cel.piece(g, { shape, fill, seed: 'pb' + seed, ...more });
+        const ln = (pts, seed, o = {}) => Cel.line(g, pts, { w: Cel.FINE, seed: 'pl' + seed, taper: [0.3, 0.4], ...o });
+        pc(B.neck, C.skin, 'nk', { shade: B.neckShade ? [[B.neckShade, C.skinShade]] : [] });
+        if (B.farSleeve) pc(B.farSleeve, C.dress, 'fs', { shade: [[B.farSleeve.slice(3, 7), C.dressShade]] });
+        pc(B.torso, C.dress, 'to', { shade: B.torsoShade.map((s) => [s, C.dressShade]) });
+        (B.torsoLines ?? []).forEach((l, i) => ln(l, 'tl' + i, { taper: [0.2, 0], color: i ? C.dressShade : Cel.INK }));
+        (B.buttons ?? []).forEach(([bx, by], i) => { pc(Cel.ellipse(bx, by, 3, 4.2, 0, 8), C.collar, 'bt' + i, { line: { w: Cel.FINE } }); });
+        pc(B.arm, C.skin, 'ar', { shade: (B.armShade ?? []).map((s) => [s, C.skinShade]) });
+        pc(B.sleeve, C.dress, 'sl', { shade: (B.sleeveShade ?? []).map((s) => [s, C.dressShade]) });
+        B.sleeveLines.forEach((l, i) => ln(l, 'sl' + i));
+        pc(B.cuff, C.collar, 'cu', { line: { w: Cel.FINE } });
+        B.collar.forEach((s, i) => pc(s, C.collar, 'co' + i, { shade: i === 1 && B.collarShade ? [[B.collarShade, C.collarShade]] : [] }));
+        if (B.ribbon) pc(B.ribbon, C.ribbon, 'rb', { line: { w: Cel.FINE } });
+        if (B.bow) {
+            const bw = (sp) => inHead(sp, B.bow.dx, B.bow.kx, 2);
+            CUH.BOW.forEach((bb, i) => pc(bw(bb), i > 1 ? C.ribbonShade : C.ribbon, 'bw' + i, { line: { w: Cel.FINE } }));
+            const k = bw([[-4, 208]])[0];
+            pc(Cel.ellipse(k[0], k[1], 4.5 * B.bow.kx * 1.075, 5.4, 0, 8), C.ribbon, 'kn', { line: { w: Cel.FINE } });
+        }
+        pc(B.lock, C.hair, 'lk', { shade: B.lockShade.map((s) => [s, C.hairDark]) });
+        B.lockLines.forEach((l, i) => ln(l, 'lk' + i, { color: C.strand, tip: 0.15 }));
+    }
+
+    // the box of biscuits in her left hand (cast/akane.js's holdBox, carried: keep in step with it),
+    // without the hand, moved by (dx, dy) in the close-up's body units: in K5 it is still rising,
+    // its top coming into the frame from below, the hand under the frame's edge
+    function boxRising(g, dx, dy) {
+        const H = { to: [72 + dx, 396 + dy], k: 140 / 128, turn: 0 }, B0 = { rot: -0.07, w: 95, h: 100, deep: 7 };
+        const [c] = Hands.carry(Hands.EDGE_HOLD, H)([Hands.EDGE_HOLD.corner]);
+        const cr0 = Math.cos(B0.rot), sr0 = Math.sin(B0.rot);
+        const boxAt = () => ({ ...B0, x: c[0] - (B0.w / 2 * cr0 - B0.h / 2 * sr0), y: c[1] - (B0.w / 2 * sr0 + B0.h / 2 * cr0) });
+        g.save();
+        g.translate(6.25, -87.2);
+        g.scale(1.075, 1.075);
+        const BOX = boxAt();
+        // the box: its front to us, its top and its right side showing its thickness
+        g.save();
+        g.translate(BOX.x, BOX.y);
+        g.rotate(BOX.rot);
+        const w = BOX.w / 2, h = BOX.h / 2, d = BOX.deep;
+        Cel.piece(g, { shape: [[-w + 2.5, -h - 6, 1], [w + d, -h - 6, 1], [w, -h, 1], [-w, -h, 1]], fill: C.boxShade, seed: 'bxt', line: { w: Cel.FINE } });
+        Cel.piece(g, {
+            shape: [[w, -h, 1], [w + d, -h - 6, 1], [w + d, h - 5, 1], [w, h, 1]], fill: C.boxShade, seed: 'bxs', line: { w: Cel.FINE },
+            shade: [[[[w, -h], [w + d, -h - 6], [w + d, -h + 20], [w, -h + 27]], C.boxInk], [[[w, h - 9], [w + d, h - 13], [w + d, h - 5], [w, h]], C.boxInk]],
+        });
+        Cel.piece(g, {
+            shape: [[-w, -h, 1], [w, -h, 1], [w, h, 1], [-w, h, 1]], fill: C.box, seed: 'bx',
+            shade: [[[[-w, -h], [w, -h], [w, -h + 27], [-w, -h + 27]], C.boxBand], [[[-w, h - 9], [w, h - 9], [w, h], [-w, h]], C.boxBand]],
+            inside: (gg) => {
+                // the name in the band, a strawberry, a splash of milk and a small line of print
+                if (typeof CelPaint !== 'undefined') {
+                    CelPaint.letter(gg, 'イチゴ', { o: [-w + 7, -h + 4.5], u: [18, 0], v: [0, 18] }, { col: '#fff6e6', w: 2.3, seed: 'ichigo', gap: 0.1 });
+                }
+                Cel.fill(gg, [[-44, 10], [-34, -1], [-22, 2], [-12, -7], [0, 1], [6, 12], [-2, 23], [-18, 26], [-36, 23]], '#fffaf0');
+                Cel.piece(gg, { shape: [[-34, -6, 1], [-24, -10], [-14, -6, 1], [-12, 6], [-17, 17], [-24, 22], [-31, 17], [-36, 6]], fill: C.berry, seed: 'by', line: { w: Cel.FINE }, shade: [[[[-17, -6], [-12, 6], [-17, 17], [-24, 22], [-21, 12], [-19, 2]], C.berryShade]] });
+                for (const [sx, sy] of [[-29, 0], [-23, 3], [-27, 9], [-21, 12], [-31, 7], [-25, 16]]) Cel.fill(gg, Cel.ellipse(sx, sy, 0.9, 1.3, 0.2, 6), '#ffe9a8');
+                Cel.piece(gg, { shape: [[-24, -9, 1], [-32, -12], [-29, -6, 1], [-24, -7.5, 1], [-19, -6, 1], [-16, -12], [-24, -9, 1]], fill: C.leaf, seed: 'lf', line: { w: Cel.FINE * 0.8 } });
+                Cel.line(gg, [[-24, -9], [-23, -14]], { w: Cel.FINE, color: C.leaf, seed: 'stk' });
+                if (typeof CelPaint !== 'undefined') CelPaint.letter(gg, 'ビスケット', { o: [-w + 7, h - 21], u: [9.5, 0], v: [0, 10] }, { col: C.boxInk, w: 1.2, seed: 'bisuketto', gap: 0.08 });
+            },
+        });
+        g.restore();
+        g.restore();
+    }
+    function portKey(g, P, st) {
+        const w = headWarp(P.th);
+        cuHair(g, w, { swing: P.swing, ph: st.ph, fallL: P.fallL, fallR: P.fallR, fallY: P.fallY });
+        portBody(g, P.body);
+        const fg = (p) => (p[1] < -40 ? 'fringe' : p[0] > -17 ? 'face' : 'farc');
+        const face = P.faceFar ? [...P.faceFar, ...w('face', [[4, 69.5], [29, 61], [52, 48], [65, 34], [70, 8], [70, -32]]), ...w('fringe', [[52, -70], [0, -82]])] : null;
+        cuFace(g, w, { face, open: P.open, noFar: P.noFar, noNose: P.noNose, farBrow: P.farBrow, mouth: P.mouth, t: st.t });
+        cuFront(g, w, { noFar: P.noFar });
+        if (P.box) boxRising(g, P.box[0], P.box[1]);
+    }
+
+    // which drawing at t: K0 until 16 frames before 107.08 s, then one every two frames
+    const T65 = () => (typeof Song !== 'undefined' ? Song.B(65) : 2570 / 24);
+    const turnIndex = (t) => { const k = Math.round((t - T65()) * 24) + 16; return k < 0 ? 0 : Math.min(8, 1 + (k >> 1)); };
+    function turnFig(g, cam, x, z, L, o) {
+        const t = o.t ?? 0, i = o.key ?? turnIndex(t), A3 = o.at ?? AT.akane, tw = Cel.twos(t);
+        const face = { open: 0.52, look: [1.5, 5], lightT: t, hold: 'box', ...(o.face ?? {}) };
+        // the hair swinging back behind the turn as it settles (the close-up's own gust drawing)
+        const SETTLE = { 6: 34, 7: 16, 8: 6 };
+        if (i >= 6 || (!TK[i] && !PK[i])) {
+            Akane.close(g, A3[0], A3[1], A3[2], SETTLE[i] ? { ...face, hair: { amt: SETTLE[i], phase: 1.2 + i * 0.9 } } : face);
+            return { close: true, key: i };
+        }
+        g.save();
+        g.translate(A3[0], A3[1]);
+        g.scale(A3[2], A3[2]);
+        if (PK[i]) portKey(g, PK[i], { ph: 1.2 + i * 0.9, t });
+        else turnKey(g, TK[i], { draught: i === 0 ? (o.draught ?? 1) * 7 : 0, ph: tw * (TAU / 2.3), t });
+        g.restore();
+        return { key: i };
+    }
+    return { draw, at, BUILD, HEX };
 })();

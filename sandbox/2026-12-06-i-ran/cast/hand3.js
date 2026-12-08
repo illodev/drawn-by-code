@@ -385,6 +385,18 @@ const Hand3 = (() => {
                 };
                 pass(true); pass(false); pass(true); pass(false);
                 for (let q = 0; q < w * h; q++) if (wt[q] > 0 && cnt[q] > 0) lit[q] += (val[q] / cnt[q] - lit[q]) * wt[q];
+                // (o.armBand: the share of the arm's skin in shade, kept the same as the arm turns
+                // under the light, as a painter keeps the band's width from drawing to drawing: the
+                // arm's light is moved so that share of it falls under the shade's mark)
+                if (o.armBand) {
+                    const vals = [];
+                    for (let q = 0; q < w * h; q++) if (wt[q] > 0.99) vals.push(lit[q]);
+                    if (vals.length > 20) {
+                        vals.sort((p1, p2) => p1 - p2);
+                        const s2 = (o.shadeAt ?? 0.08) - vals[Math.min(vals.length - 1, Math.floor(vals.length * o.armBand))];
+                        for (let q = 0; q < w * h; q++) if (wt[q] > 0) lit[q] += s2 * wt[q];
+                    }
+                }
             }
         }
         // Where, between two neighbouring samples that differ, the change is: the share of the
@@ -520,7 +532,7 @@ const Hand3 = (() => {
      * ink. Kept by what it is of (the same arm from the same camera is the same drawing).
      */
     function drawing(arm, cam, o = {}) {
-        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
+        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.armBand, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
         const model = build(arm), B = picture(model, cam, o), th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
         const R = {

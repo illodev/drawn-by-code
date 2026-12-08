@@ -350,5 +350,242 @@ const Sky = (() => {
         if (o.between) o.between(g);
         for (const c of CLOUDS) if (c.near) drawCloud(g, env, v, c, t);
     }
-    return { SUN, CLOUDS, at, project, dome, place, back, within, tones, pc };
+
+    // ------------------------------------------------------------------ the night
+    // The same dome two hours later (the link and verse 2: the town at night). Its paints are the
+    // crossing's night sky (sets/crossing.js NSKY), written for how they must look after the
+    // print finish and turned back through it (CelFilm.paint), laid by ELEVATION instead of by
+    // screen height so that every view of the town, the tilt-up included, cuts the same dome: deep
+    // indigo overhead, violet lower, the last pink-violet band and the town's glow along the
+    // horizon (a little higher and warmer where the sun went down). Over it: a faint Milky Way,
+    // the stars (twinkling on twos), a few thin clouds lit from below by the town that drift LEFT
+    // with the wind, and one small round cloud, a puffy ball lit from below, that crosses them to
+    // the RIGHT, slowly, against the wind (ROUND; o.round moves it, or hides it).
+    //
+    // A view here may carry its own projection (the town's tilt-up is a cylinder, not a pinhole):
+    // v.proj(az, el) → [X, Y], v.dome(X, Y) → [az, el], v.top (its painting's top edge, Y).
+    const tgt = (hex) => P.C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'print') : hex);
+    const NBED = [[0, '#c49384'], [0.8, '#b07d88'], [2.6, '#8a6386'], [5.8, '#5e4a7a'], [9.8, '#40396c'], [17, '#2f3160'], [27, '#262a52'], [46, '#21254b'], [90, '#1b1e40']];
+    let NB = null;
+    /** The night sky's paint at a point of the dome (already as it must be painted for the print finish). */
+    function nightAt(az, el) {
+        NB = NB ?? NBED.map(([e, h]) => [e, tgt(h)]);
+        // towards where the sun went down the band climbs a little higher
+        const da = Math.abs(((az - SUN + 540) % 360) - 180), k = 1 - smooth(30, 130, da), e = Math.max(0, el) * (1 - 0.28 * k);
+        let i = 0;
+        while (i < NB.length - 2 && NB[i + 1][0] < e) i++;
+        return mix(NB[i][1], NB[i + 1][1], clamp((e - NB[i][0]) / (NB[i + 1][0] - NB[i][0])));
+    }
+    const projOf = (v) => v.proj ?? ((az, el) => project(v, az, el));
+    const domeOf = (v) => v.dome ?? ((X, Y) => dome(v, X, Y));
+    const unit = (az, el) => [Math.cos(el * DEG) * Math.sin(az * DEG), Math.sin(el * DEG), Math.cos(el * DEG) * Math.cos(az * DEG)];
+    // the Milky Way: a band round the great circle whose pole is MWP, laid low and faint
+    const MWP = unit(-150, 18);
+    const band = (az, el) => { const d = unit(az, el), s = d[0] * MWP[0] + d[1] * MWP[1] + d[2] * MWP[2]; return Math.exp(-((s / 0.13) ** 2)); };
+    const MWC = tgt('#4b4d7e');
+    function nightBed(g, v) {
+        const top = v.top ?? -40, q = 6, x0 = -40, w = Math.ceil((W + 80) / q), h = Math.ceil((v.cy + 90 - top) / q), dm = domeOf(v), sd = P.seedOf('milky');
+        const t = document.createElement('canvas');
+        t.width = w;
+        t.height = h;
+        const tg = t.getContext('2d'), im = tg.createImageData(w, h), d = im.data;
+        for (let y = 0, i = 0; y < h; y++) {
+            for (let x = 0; x < w; x++, i += 4) {
+                const [az, el] = dm(x0 + (x + 0.5) * q, top + (y + 0.5) * q);
+                let c = nightAt(az, el);
+                const b = band(az, el) * smooth(6, 30, el);
+                if (b > 0.01) c = mix(c, MWC, 0.2 * b * (0.55 + 0.45 * P.n2(sd, az / 9, el / 5)) * (0.7 + 0.3 * P.n2(sd + 3, az / 2.5, el / 2)));
+                d[i] = c[0];
+                d[i + 1] = c[1];
+                d[i + 2] = c[2];
+                d[i + 3] = 255;
+            }
+        }
+        tg.putImageData(im, 0, 0);
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(t, x0, top, w * q, h * q);
+        P.streaks(g, { x: x0, y: top, w: W + 80, h: v.cy + 60 - top }, {
+            seed: 'nsky/' + v.name, n: 240, len: 420, w: 15, dir: 0, spread: 0.015, a: 0.2,
+            cols: (x, y, r) => { const [az, el] = dm(x, y + (r() - 0.5) * 60); return tone(nightAt(az, el), (r() - 0.5) * 0.03); },
+        });
+        // the band's dust of stars too faint to twinkle, and its darker lanes
+        const r = P.rng('milky/' + v.name), pj = projOf(v);
+        for (let i = 0; i < 2600; i++) {
+            const az = r() * 360 - 180, el = Math.asin(r()) / DEG, b = band(az, el), k = r();
+            if (k > b || el < 8) continue;
+            const [x, y] = pj(az, el);
+            if (x < -5 || x > W + 5 || y < top - 5 || y > v.cy) continue;
+            P.dab(g, x, y, 1.6 + r() * 1.4, 1.6 + r() * 1.4, 0, '#d9d6e6', { alpha: 0.25 + 0.35 * r() * b, seed: i });
+        }
+        P.mottle(g, 'nsky/' + v.name, { amp: 6 });
+    }
+    const NSTARS = (() => { const r = P.rng('town/night-stars'); return Array.from({ length: 900 }, (_, i) => ({ az: r() * 360 - 180, el: Math.asin(0.02 + r() * 0.98) / DEG, s: 0.55 + r() * r() * 1.7, hue: r(), i })); })();
+    function nightStars(g, v, t, a = 1) {
+        const pj = projOf(v), dd = Math.floor(t * 12 + 1e-6), top = v.top ?? 0;
+        for (const s of NSTARS) {
+            const da = ((s.az - v.yaw + 540) % 360) - 180;
+            if (Math.abs(da) > (v.proj ? 110 : 70) && s.el < 50) continue;
+            if (!v.proj && Math.abs(da) > 70) continue;
+            const [x, y] = pj(s.az, s.el);
+            if (!(x > -10 && x < W + 10 && y > top - 10 && y < v.cy - 3)) continue;
+            const out = smooth(2, 14, s.el) * (0.45 + 0.55 * smooth(8, 40, Math.abs(((s.az - SUN + 540) % 360) - 180)) + 0.3 * smooth(20, 50, s.el));
+            const tw = P.rng('nst' + s.i + '/' + dd)() < 0.14 ? 0.4 : 1, al = Math.min(1, a * out * tw);
+            if (al < 0.04) continue;
+            const col = s.hue < 0.1 ? '#d6e2ff' : s.hue > 0.92 ? '#ffe9cc' : '#f4f1e6';
+            P.dab(g, x, y, 3 * s.s, 3 * s.s, 0, col, { alpha: 0.9 * al, seed: s.i });
+            if (s.s > 1.8) CelFilm.sparkle(g, x, y, 13 * s.s, t, { color: '#fff4ea', alpha: 0.65 * al, twinkle: 0.5, seed: s.i });
+        }
+    }
+    // Thin clouds, high: long dry strokes with a lighter edge underneath where the town lights
+    // them. az, el: their middle; w, h in degrees; v: their drift, degrees of azimuth a second
+    // (to the LEFT, with the wind).
+    const NCLOUDS = [
+        { az: 14, el: 47, w: 30, h: 2.6, seed: 'nc-a', v: 2.4 },
+        { az: 46, el: 62, w: 24, h: 2.1, seed: 'nc-b', v: 2.8 },
+        { az: 66, el: 38, w: 36, h: 3.0, seed: 'nc-c', v: 2.2 },
+        { az: -10, el: 31, w: 34, h: 2.4, seed: 'nc-d', v: 2.0 },
+        { az: 28, el: 76, w: 20, h: 1.8, seed: 'nc-e', v: 3.2 },
+        { az: 30, el: 21, w: 44, h: 1.8, seed: 'nc-f', v: 1.6 },
+        { az: 80, el: 18, w: 30, h: 1.6, seed: 'nc-g', v: 1.6 },
+        { az: 186, el: 16, w: 40, h: 1.8, seed: 'nc-h', v: 1.6 },
+        { az: 160, el: 27, w: 28, h: 2.2, seed: 'nc-i', v: 2.0 },
+    ];
+    const NCT = { body: tgt('#363866'), low: tgt('#57507c'), lit: tgt('#7a6488'), dark: tgt('#262a52') };
+    function thin(g, w, h, o) {
+        const r = P.rng(o.seed);
+        for (let k = 0; k < 7; k++) {
+            const x0 = (r() - 0.5) * w * 0.55, y0 = (r() - 0.5) * h * 0.8, l = w * (0.35 + r() * 0.4), up = (r() - 0.5) * h * 0.5, th = h * (0.22 + r() * 0.3);
+            const pts = [[x0 - l / 2, y0], [x0, y0 + up * 0.4], [x0 + l / 2, y0 + up]];
+            P.stroke(g, pts, th, NCT.body, { t0: 0.03, t1: 0.03, alpha: 0.55 + r() * 0.25, seed: o.seed + k });
+            P.stroke(g, pts.map((p) => [p[0], p[1] + th * 0.3]), th * 0.45, k % 2 ? NCT.low : NCT.lit, { t0: 0.04, t1: 0.04, alpha: 0.4 + r() * 0.25, seed: o.seed + 'l' + k });
+        }
+        for (let k = 0; k < 5; k++) {   // the wisps combed out of it
+            const x0 = (r() - 0.5) * w * 0.9, y0 = (r() - 0.5) * h, l = w * (0.12 + r() * 0.2);
+            P.stroke(g, [[x0 - l / 2, y0], [x0 + l / 2, y0 + (r() - 0.5) * h * 0.3]], h * (0.06 + r() * 0.08), NCT.body, { t0: 0.02, t1: 0.02, alpha: 0.45, seed: o.seed + 'w' + k });
+        }
+    }
+    // The round cloud: a little ball of rounds lit from below by the town's glow (its belly warm,
+    // its top cold and nearly the sky), painted as one surface in five paints as the cumulus is.
+    // R: its radius in logical units. (Also for the sky's events: Sky.puff.)
+    const RT = { deep: tgt('#2b2f5c'), sh: tgt('#3e3c6c'), mid: tgt('#5e4c7c'), lit: tgt('#8c6280'), hi: tgt('#c48a86'), rim: tgt('#6c6a9a') };
+    function puff(g, R, o = {}) {
+        const r = P.rng(o.seed ?? 'round'), sd = P.seedOf(o.seed ?? 'round'), K = o.k ?? 1, c = o.c ?? RT, L = o.L ?? [0.18, 0.9, 0.42];
+        const box = o.box ?? { x: -R * 1.5, y: -R * 1.4, w: R * 3, h: R * 2.8 }, puffs = [];
+        puffs.push({ x: 0, y: R * 0.05, rx: R * 0.86, ry: R * 0.74, rz: R * 0.8, z: 0 });
+        for (let k = 0; k < 10; k++) {   // the heads round its top half
+            const a = -Math.PI * (0.04 + 0.92 * ((k + 0.5 + (r() - 0.5) * 0.4) / 10)), dd = R * (0.44 + 0.14 * r()), rad = R * (0.3 + 0.17 * r());
+            puffs.push({ x: Math.cos(a) * dd * 1.12, y: Math.sin(a) * dd * 0.92 - R * 0.06, rx: rad * 1.08, ry: rad, rz: rad, z: R * (0.22 + 0.1 * r()) });
+        }
+        for (let k = 0; k < 6; k++) {    // flatter rounds along its belly
+            const a = Math.PI * (0.12 + 0.76 * ((k + 0.5) / 6)), dd = R * (0.5 + 0.1 * r()), rad = R * (0.22 + 0.08 * r());
+            puffs.push({ x: Math.cos(a) * dd * 1.1, y: Math.sin(a) * dd * 0.6 + R * 0.1, rx: rad * 1.4, ry: rad * 0.7, rz: rad, z: R * 0.25 });
+        }
+        for (const p of puffs.slice(1, 11)) for (let k = 0; k < 3; k++) {   // the cauliflower on the heads
+            const a = -Math.PI * (0.1 + 0.8 * r()), rad = p.ry * (0.3 + 0.2 * r());
+            puffs.push({ x: p.x + Math.cos(a) * p.rx * 0.78, y: p.y + Math.sin(a) * p.ry * 0.78, rx: rad * 1.1, ry: rad, rz: rad, z: p.z + p.rz * 0.3 });
+        }
+        const pw = Math.max(2, Math.ceil(box.w * K)), ph = Math.max(2, Math.ceil(box.h * K)), N = pw * ph, sig = R * 0.05;
+        const zb = new Float32Array(N).fill(-1e9), cov = new Float32Array(N), ax = new Float32Array(N), ay = new Float32Array(N), az = new Float32Array(N);
+        const each = (fn) => {
+            for (const p of puffs) {
+                const x0 = Math.max(0, Math.floor((p.x - p.rx - box.x) * K)), x1 = Math.min(pw - 1, Math.ceil((p.x + p.rx - box.x) * K));
+                const y0 = Math.max(0, Math.floor((p.y - p.ry - box.y) * K)), y1 = Math.min(ph - 1, Math.ceil((p.y + p.ry - box.y) * K));
+                for (let py = y0; py <= y1; py++) {
+                    const dy = (box.y + (py + 0.5) / K - p.y) / p.ry;
+                    for (let px = x0; px <= x1; px++) {
+                        const dx = (box.x + (px + 0.5) / K - p.x) / p.rx, d2 = dx * dx + dy * dy;
+                        if (d2 < 1) fn(p, py * pw + px, dx, dy, Math.sqrt(1 - d2), d2);
+                    }
+                }
+            }
+        };
+        each((p, i, dx, dy, s, d2) => { const z = p.z + p.rz * s, e = (1 - Math.sqrt(d2)) * Math.min(p.rx, p.ry) * K + 0.5; if (z > zb[i]) zb[i] = z; if (e > cov[i]) cov[i] = e; });
+        each((p, i, dx, dy, s) => { const wt = Math.exp((p.z + p.rz * s - zb[i]) / sig); ax[i] += (wt * dx * p.rz) / p.rx; ay[i] += (wt * dy * p.rz) / p.ry; az[i] += wt * s; });
+        const t = document.createElement('canvas');
+        t.width = pw;
+        t.height = ph;
+        const tg = t.getContext('2d'), im = tg.createImageData(pw, ph), d = im.data;
+        const Rs = [c.deep, c.sh, c.mid, c.lit, c.hi], TH = [0.26, 0.44, 0.62, 0.8], SW = 0.03, ln = Math.hypot(L[0], L[1], L[2]);
+        for (let py = 0, i = 0; py < ph; py++) {
+            for (let px = 0; px < pw; px++, i++) {
+                if (cov[i] <= 0) continue;
+                const X = box.x + (px + 0.5) / K, Y = box.y + (py + 0.5) / K, nl = Math.hypot(ax[i], ay[i], az[i]) || 1, nx = ax[i] / nl, ny = ay[i] / nl, nz = az[i] / nl;
+                const T = 0.5 + 0.5 * (nx * L[0] + ny * L[1] + nz * L[2]) / ln + 0.05 * P.n2(sd, X / (R * 0.22), Y / (R * 0.16)) + 0.015 * P.n2(sd + 5, X / (R * 0.06), Y / (R * 0.06));
+                let col = Rs[0];
+                for (let j = 0; j < 4; j++) { const u = smooth(TH[j] - SW, TH[j] + SW, T); if (u > 0) col = mix(col, Rs[j + 1], u); }
+                const edge = 1 - nz;
+                if (ny < -0.2) col = mix(col, c.rim, 0.35 * smooth(0.55, 0.95, edge));   // the sky's cold light on its crown's edge
+                const a = clamp(cov[i] * 0.8 + 0.9 * P.n2(sd + 3, X / 6, Y / 6)), j4 = i * 4;
+                d[j4] = col[0];
+                d[j4 + 1] = col[1];
+                d[j4 + 2] = col[2];
+                d[j4 + 3] = Math.round(255 * a);
+            }
+        }
+        tg.putImageData(im, 0, 0);
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(t, box.x, box.y, box.w, box.h);
+    }
+    // its way across the sky: over the viaduct for the tilt-up (bars 87–89), drifting to the right
+    const B87 = typeof Song !== 'undefined' && Song.B ? Song.B(87) : 143.33;
+    const ROUND = { at: (t) => ({ az: 19 + 3.0 * (t - B87), el: 60 }), d: 5.4, seed: 'round' };
+    const roundOf = (t, o) => (o.round === false ? null : { ...ROUND.at(t), d: ROUND.d, seed: ROUND.seed, ...(typeof o.round === 'function' ? o.round(t) : o.round ?? {}) });
+    /** Where the round cloud is on a view's frame at t: { x, y (its middle), R (its radius), az, el, d, seed } or null. */
+    function roundAt(v, t, o = {}) {
+        const q = roundOf(t, o);
+        if (!q) return null;
+        const [x, y] = projOf(v)(q.az, q.el), R = (q.d / 2) * v.f * DEG;
+        if (x < -R * 2 || x > W + R * 2 || y < (v.top ?? 0) - R * 2 || y > v.cy) return null;
+        return { ...q, x, y, R };
+    }
+    const roundSprite = (env, v, q) => { const R = Math.round(q.R), box = { x: -R * 1.5, y: -R * 1.4, w: R * 3, h: R * 2.8 }; return Motion.sprite('sky/night/' + v.name + '/' + q.seed + '/' + R, box, env.k, (gg) => puff(gg, R, { seed: q.seed, box, k: env.k })); };
+    /** Light inside the round cloud, as within() does for the dusk clouds. */
+    function roundWithin(g, env, v, t, fn, o = {}, op = 'source-over') {
+        const q = roundAt(v, t, o);
+        if (!q) return;
+        const sp = roundSprite(env, v, q), b = sp.box, K = env.k;
+        if (!lamp) lamp = document.createElement('canvas');
+        lamp.width = sp.canvas.width;
+        lamp.height = sp.canvas.height;
+        const gg = lamp.getContext('2d');
+        gg.setTransform(K, 0, 0, K, -(q.x + b.x) * K, -(q.y + b.y) * K);
+        fn(gg, q);
+        gg.setTransform(1, 0, 0, 1, 0, 0);
+        gg.globalCompositeOperation = 'destination-in';
+        gg.drawImage(sp.canvas, 0, 0);
+        gg.globalCompositeOperation = 'source-over';
+        g.save();
+        g.globalCompositeOperation = op;
+        g.drawImage(lamp, q.x + b.x, q.y + b.y, b.w, b.h);
+        g.restore();
+    }
+    /**
+     * The night sky of a view at t (bed, Milky Way, stars, thin clouds, the round cloud). o:
+     *   round     false to leave the round cloud out; { az, el, d } (degrees) or (t) => {…} to put it
+     *             somewhere else than its way across the tilt-up (ROUND)
+     *   between   (g) => {} drawn after the thin clouds and before the round cloud
+     *   stars     0…1, how bright the stars are (1)
+     */
+    function night(g, env, v, t = 0, o = {}) {
+        const top = v.top ?? -40;
+        Motion.sprite('sky/night/bed/' + v.name, { x: -40, y: top, w: W + 80, h: v.cy + 90 - top }, env.k, (gg) => nightBed(gg, v)).draw(g);
+        nightStars(g, v, t, o.stars ?? 1);
+        const pj = projOf(v);
+        for (const c of NCLOUDS) {
+            const az = c.az - c.v * t, [x, y] = pj(az, c.el), s = v.f * DEG, w = c.w * s * Math.cos(c.el * DEG) ** 0.5, h = c.h * s;
+            const da = ((az - v.yaw + 540) % 360) - 180;
+            if (Math.abs(da) > 100 || x + w < -40 || x - w > W + 40 || y < top - h * 2 || y > v.cy) continue;
+            const box = { x: -w * 0.75, y: -h * 1.6, w: w * 1.5, h: h * 3.2 };
+            g.save();
+            g.translate(x, y);
+            Motion.sprite('sky/night/' + v.name + '/' + c.seed, box, env.k, (gg) => thin(gg, w, h, { seed: c.seed })).draw(g);
+            g.restore();
+        }
+        if (o.between) o.between(g);
+        const q = roundAt(v, t, o);
+        if (q) { g.save(); g.translate(q.x, q.y); roundSprite(env, v, q).draw(g); g.restore(); }
+    }
+    return { SUN, CLOUDS, at, project, dome, place, back, within, tones, pc, night, nightAt, puff, ROUND, roundAt, roundWithin, NCLOUDS };
 })();

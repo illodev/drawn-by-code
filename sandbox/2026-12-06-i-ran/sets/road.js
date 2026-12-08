@@ -2041,7 +2041,20 @@ const Road = (() => {
             }
         }
     }
+    // (the night of the pans: the crossing's grade keeps each paint's own colour, and our ground's
+    // warm greys and beiges, right for the dusk, come out of it a neutral grey beside its cool
+    // asphalt, the same road a different night; and darker, as its light has the ground take no
+    // more than a wall does where crossing.js's has it take the sky's too. In the night painting
+    // of a rig's camera, the ground's paints keep a third of their colour, take its asphalt's
+    // cast and an eighth more light)
+    const ASPHN = (() => { const a = pc('#5d6168'), y = 0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]; return a.map((v) => v / y); })();
+    const coolG = (col) => { col = pc(col); const y = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]; return col.map((v, j) => clamp(1.12 * (y * ASPHN[j] + (v - y) * 0.35), 0, 255)); };
     function ground(E, z0, z1) {
+        if (E.night && E.c.view?.rig && !E.cooled) {
+            const L0 = E.L, I0 = E.I;
+            E.L = (col, ...a) => L0(coolG(col), ...a); E.I = (col, ...a) => I0(coolG(col), ...a); E.cooled = true;
+            try { return ground(E, z0, z1); } finally { E.L = L0; E.I = I0; E.cooled = false; }
+        }
         const { g } = E, za = Math.max(z0, z1), zb = Math.min(z0, z1), quad = (x0, x1, a, b, y = 0) => [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]];
         const zm = (za + zb) / 2, pm = [0, 0, zm];
         // the far field first: a dull ground under the far town, out to the haze
@@ -2120,9 +2133,10 @@ const Road = (() => {
             items.push({ z: c.depth(p), draw, first, p, box, zkey: false, x0: 0, tag: E.tag, id: id0 + '#' + n, mv: opt.mv, at: opt.at });
         };
         if (o.floor) {
-            // (the run's strips past the station road's end are the T's ground)
+            // (the run's strips: ours, then crossing.js's past the railway, the T's)
             const a = Math.max(...o.floor), b = Math.min(...o.floor);
-            if (isRun(c) && b < RUN.T) { if (a > RUN.T) ground(E, a, RUN.T); tGround(E, Math.min(a, RUN.T), b); } else ground(E, a, b);
+            if (isRun(c)) return runGround(g, c, L, o, a, b);
+            ground(E, a, b);
             return;
         }
         if (!o.sink && !o.only) ground(E, 0, -126);
@@ -2143,9 +2157,10 @@ const Road = (() => {
             }, 0, [[-HALF - 2, 5, nx.z], [HALF + 3, 10.6, P0.z]]);
         });
         backPoles(E);
-        farTown(E, 8, -150);
+        // (the run's far town past the railway is crossing.js's grid)
+        farTown(E, 8, isRun(c) ? RUN.lot : -150);
         if (v.rig) railside(E);
-        if (isRun(c)) runside(E);
+        if (isRun(c)) { runside(E); if (o.sink) xItems(g, c, L, o.lg, items); }
         // the near end of the avenue, far up the road (seen from the crossing): its mouth lit warm
         if (c.fwd[2] > 0.9) E.put([0, 2.5, 0.2], () => {
             const Q = (u, v) => [lerp(-HALF, HALF, u), lerp(0, 4.6, v), 0.2], R3 = (u0, u1, v0, v1) => [Q(u0, v0), Q(u1, v0), Q(u1, v1), Q(u0, v1)], pm = [0, 2, 0.2];
@@ -2306,22 +2321,27 @@ const Road = (() => {
     const nightCol = (col) => (XN() ? XN().nightCol(col) : col);
     // a canvas through the grade (k: its pixels per unit). The grade's neighbourhood is a share of
     // its canvas's width (LCR px of a frame W wide): a narrower canvas, a piece, is graded inside
-    // one a frame wide; a wider one, a strip of the ground, in frame-wide tiles that overlap
-    let GT = null;
-    function gradeNight(g, k) {
+    // one a frame wide; a wider one, a strip of the ground, in frame-wide tiles that overlap.
+    // light: the same canvas painted with its lights (crossing.js's paintings and pools are made
+    // twice): what they add is laid over the graded painting as light, as nightGrade does
+    let GT = null, GL = null;
+    function gradeNight(g, k, light = null) {
         const X = XN();
         if (!X) return;
         const cv = g.canvas, w = cv.width, h = cv.height, fw = Math.round(W * k);
-        if (Math.abs(w - fw) <= 1) { X.nightGrade(g); return; }
+        if (Math.abs(w - fw) <= 1) { X.nightGrade(g, undefined, light); return; }
         GT = GT ?? document.createElement('canvas');
         GT.width = fw; GT.height = h;
         const tg = GT.getContext('2d', { willReadFrequently: true }), M = Math.ceil(6 * k) + 2;
+        let lt = null;
+        if (light) { GL = GL ?? document.createElement('canvas'); GL.width = fw; GL.height = h; lt = GL.getContext('2d', { willReadFrequently: true }); }
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none';
         for (let x0 = 0; ; x0 += fw - 2 * M) {
             const tw = Math.min(fw, w - x0), last = x0 + fw >= w, a = x0 === 0 ? 0 : M, b = last ? tw : fw - M;
             tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, fw, h);
             tg.drawImage(cv, x0, 0, tw, h, 0, 0, tw, h);
-            X.nightGrade(tg);
+            if (lt) { lt.setTransform(1, 0, 0, 1, 0, 0); lt.clearRect(0, 0, fw, h); lt.drawImage(light.canvas, x0, 0, tw, h, 0, 0, tw, h); }
+            X.nightGrade(tg, undefined, lt);
             g.clearRect(x0 + a, 0, b - a, h);
             g.drawImage(GT, a, 0, b - a, h, x0 + a, 0, b - a, h);
             if (last) break;
@@ -2362,14 +2382,18 @@ const Road = (() => {
     // for the stretch past the crossing (z −121 … −207), painted at night only. The station road's
     // lots there are crossing.js's plan (Crossing.PLAN: LOTS, POLES, LAMPS, VENDS, XBAR), painted
     // by our painters as its own views have them painted (lent to PLAN and POLES while the rig's
-    // pieces are made). What only this camera sees is ours and in the rig's paintings only, so
-    // that nothing in the crossing's views changes: the poles' dress and the far machines' faces
-    // as crossing.js has them (its poleDress, vend), the T's ground, and the town behind the lots
-    // and the T's far row (stand-ins, in our manner, for crossing.js's grid until it hands its own
-    // over: runside's 'grid' and 'trow' items).
-    const RUN = { z0: -121, z1: -207, T: -194.8 };
-    RIGS.run = { ...RIGS.side, name: 'run', worlds: ['road'] };
+    // pieces are made); what crossing.js stands there is its own (Crossing.paintFor: the grid's
+    // houses, the T's shops, the store, the drinks machines, the poles' dress, the lamps' tubes,
+    // the T's ground with the night's pools), each painting made with its lights and without them
+    // and graded as crossing.js grades its own. Nothing in the crossing's views changes: what only
+    // this camera sees (bar 75's dressing: runside, shopDress, the cat) is in the rig's paintings.
+    const RUN = { z0: -121, z1: -207, T: -194.8, lot: -112, bed: -124.5 };
+    // (its pieces from z −110, so that at the crossing the far rows still have their ground; its
+    // strips of ground 4 m long: crossing.js's painters clip to a frame and 400 px round it; its
+    // stations every half metre, for the paintings of the store and the T made for one place each)
+    RIGS.run = { ...RIGS.side, name: 'run', worlds: ['road'], chunk: 4, step: 0.5 };
     const XP = () => (typeof Crossing !== 'undefined' && Crossing.PLAN ? Crossing.PLAN : null);
+    const XF = () => (typeof Crossing !== 'undefined' && Crossing.paintFor ? Crossing : null);
     const isRun = (c) => c.view?.rig === 'run';
     function lent(c, fn) {
         const X = XP();
@@ -2382,26 +2406,74 @@ const Road = (() => {
     // the street lamps past the crossing (crossing.js's), and every lamp a figure on the road takes
     const runLamps = () => (XP() ? XP().LAMPS.filter((l) => l.z < -124) : []);
     const allLamps = () => [...LAMPS, ...runLamps()];
-    const XB = () => XP()?.XBAR ?? { far: -194.8, kerbN: -197, kerbS: -203.4, front: -206 };
-    // the poles' adverts (crossing.js's ADS, by the pole's place among its poles)
-    const ADS = [['ハリ', '#2f5f8c'], ['ジュク', '#b8402c'], ['イシャ', '#3e7a5a'], ['ソバ', '#6d3a2c'], ['カメラ', '#2f4f7a'], ['フトン', '#7a4a8c']];
+    // crossing.js's painters paint with a camera a frame wide (they clip to the frame and 400 px
+    // round it); the rig's pieces are painted on a scratch wider by its pad each side: they paint
+    // with the rig's camera at the frame's own centre, shifted onto the scratch
+    function xcam(c) {
+        const c0 = K.sideCam(RIGS[c.view.rig], c.eye[2]);
+        return [c0, c.cx - c0.cx];
+    }
+    const shifted = (g, dx, fn) => () => { g.save(); g.translate(dx, 0); try { fn(); } finally { g.restore(); } };
+    // what crossing.js stands along the run, as items of ours (with light(): the same painted with
+    // its lights on lg). Not its catenary nor the lamps by the crossing (ours, as the walk has
+    // them), nor the grid's houses this side of the railway (our far town). A house moves as its
+    // face to us does (its depth is its near face's, x = const: exact); the store and the houses
+    // at the T, too near and too deep to move as one, are painted again every half metre of the
+    // camera's way past them, each painting drawn only there (mv.within)
+    function xItems(g, c, L, lg, items) {
+        const X = XF();
+        if (!X || !L) return;
+        const [c0, dx] = xcam(c), lit = new Map(), { XBAR } = XP();
+        const keep = (it) => it.id !== 'crossing/catenary' && !(it.id.startsWith('crossing/lamp/') && Number(it.id.slice(14)) > -124) && !(it.id.startsWith('crossing/lot/') && it.box[1][2] > RUN.lot);
+        if (lg) X.paintFor(lg, c0, L, { ground: false, lights: true, sink: (its) => { for (const it of its) lit.set(it.id, it.draw); } });
+        X.paintFor(g, c0, L, { ground: false, lights: !lg, sink: (its) => {
+            for (const it of its) {
+                if (!keep(it)) continue;
+                const lt = lit.get(it.id), lot = it.id.startsWith('crossing/lot/'), store = it.id === 'crossing/store';
+                const xn = it.box[0][0] + 1, zm = (it.box[0][2] + it.box[1][2]) / 2;
+                const p = store ? [0.5, 1, XBAR.front] : lot && xn > RIG_X + 1 ? [xn, it.p[1], it.p[2]] : it.p;
+                const base = { draw: shifted(g, dx, it.draw), light: lt ? shifted(lg, dx, lt) : undefined, first: it.first ?? 0, p, box: it.box, zkey: false, x0: 0, tag: null };
+                if (store || (lot && zm < -190 && xn > RIG_X + 1 && xn - RIG_X < 25)) {
+                    // (the camera's way while it is in the frame, from the store's door)
+                    const hi = Math.min(-186, it.box[1][2] - 1 + 0.75 * (it.box[1][0] - 1 - RIG_X));
+                    for (let zs = RUN.z1; zs <= hi + 1e-6; zs += 0.5) {
+                        const mv = { within: [zs - 0.25, zs + 0.25], ...(store ? { zw: XBAR.front } : {}) };
+                        if (c.eye[2] === zs) items.push({ ...base, z: c.depth(p), id: it.id + '@' + zs, at: zs, mv });
+                    }
+                    continue;
+                }
+                items.push({ ...base, z: c.depth(p), id: it.id });
+            }
+        } });
+    }
+    // a strip of the run's ground: the station road's (ours) to the T, a dull earth under what
+    // stands past it (and, from the last strip, out to the haze), crossing.js's ground over it cut
+    // to the strip on the ground's own plane (the pools are laid on with 'screen': a sliver of them
+    // past the strip's ground would be a bright seam) (the T, the store's pavement, the markings;
+    // past the railway's bed: the crossing itself is ours); on lg the same with crossing.js's pools
+    // of the night's lights
+    function runGround(g, c, L, o, a, b) {
+        const X = XF(), last = b <= RUN.z1 + 0.01, quad = (x0, x1, za, zb, y = 0) => [[x0, y, za], [x1, y, za], [x1, y, zb], [x0, y, zb]];
+        const paint = (gg, lights) => {
+            const E = kitFor(gg, c, L, o);
+            if (b < RUN.T) { const za = Math.min(a, RUN.T), zb = last ? -600 : b; E.fill(quad(-400, 400, za, zb), E.L(pc('#8c8f86'), [30, 0, (za + zb) / 2], 0.1)); }
+            if (a > RUN.T) ground(E, a, Math.max(b, RUN.T));
+            if (!X || b > RUN.bed) return;
+            const [c0, dx] = xcam(c), q = K.boxed(c.poly(quad(-400, 400, Math.min(a, RUN.bed), last ? -600 : b)));
+            if (q.length < 3) return;
+            gg.save();
+            P.path(gg, q); gg.clip();
+            shifted(gg, dx, () => X.paintFor(gg, c0, L, { ground: true, lights, sink: () => {} }))();
+            gg.restore();
+        };
+        paint(g, !o.lg);
+        if (!o.lg || !X) return false;
+        paint(o.lg, true);
+        return true;
+    }
     function runside(E) {
         const X = XP();
         if (!X) return;
-        // the town behind the lots (a stand-in for crossing.js's grid), to the T
-        farTown(E, -150, RUN.T + 2);
-        X.POLES.forEach((P0, i) => {
-            E.put([POLE_X - 0.2, 0.6, P0.z], () => poleGuard(E, P0, i), 0, [[POLE_X - 0.3, 0, P0.z - 0.3], [POLE_X + 0.2, 1.2, P0.z + 0.3]]);
-            for (const sg of [1, -1]) {
-                const zp = P0.z + sg * 0.135;
-                E.put([POLE_X, 2.9, zp], () => poleAd(E, P0, i, sg), 1, [[POLE_X - 0.25, 2.2, zp - 0.05], [POLE_X + 0.25, 3.7, zp + 0.05]], { mv: { zw: zp }, at: zp + sg * 0.72 * (POLE_X - RIG_X) });
-            }
-        });
-        for (const v of X.VENDS) if (v.x > 0 && v.face[0] < 0) {
-            const A = faceOf(1, HALF, v.z + 0.49);
-            E.put([v.x + 0.36, 0.9, v.z], () => vending(E, A, 0, 0.98, HALF - v.x, { body: v.body, band: v.band, word: v.word, bin: false }), 0, [[v.x - 0.1, 0, v.z - 0.6], [v.x + 0.8, 2, v.z + 0.6]]);
-        }
-        tRow(E);
         for (const L of X.LOTS) if (L.s > 0 && L.kind === 'shop' && L.z1 < -170) shopDress(E, L);
     }
     // Bar 75's stretch (z −185 → −175), the best dressed: the rice shop's shutter down with its
@@ -2467,77 +2539,7 @@ const Road = (() => {
         const lit = (col, kk = 0) => L(pc(col), [cat.x, cat.y + 0.3, cat.z], kk);
         Mob.cat(g, cam0, cat.x, cat.z, lit, { psi: cat.psi, up: near, look: look * 0.8, ear: Math.floor(tt * 12) % 17 < 2 ? 0.8 : 0, tail: Math.sin(tt * 2.6) * 0.4 + near * 0.5, size: cat.size, fur: cat.fur, furDark: cat.furDark });
     }
-    // a pole's guard round its foot (yellow and black, chipped), on the face to the road
-    function poleGuard(E, P0, i) {
-        const z = P0.z, x = POLE_X, pm = [x, 0.6, z], sc = E.sc(pm), R = (y) => 0.17 - 0.06 * (y / POLE_H);
-        for (let y = 0.12, k = 0; y < 1.0; y += 0.13, k++) {
-            const r0 = R(y) + 0.012, xf = x - r0;
-            E.fill([[xf, y, z + r0], [xf, y + 0.065, z - r0], [xf, y + 0.195, z - r0], [xf, y + 0.13, z + r0]], E.L(k % 2 ? pc('#2a2a30') : pc('#e6c13c'), pm, 0.3));
-        }
-        if (sc > 25) for (let k = 0; k < 7; k++) { const p = E.pt([x - 0.19, 0.2 + P.h1(i, k + 9) * 0.75, z + (P.h1(i, k) - 0.5) * 0.24]); P.dab(E.g, p[0], p[1], sc * 0.025, sc * 0.018, 0, E.L(pc('#9a948a'), pm, 0), { alpha: 0.8, seed: 'pg' + i + k }); }
-    }
-    // an advert's plate banded round the pole, one to each way along the road: its name in a
-    // column under its colour, the number at its foot, the two straps, a rust run from them
-    function poleAd(E, P0, i, sg) {
-        const z = P0.z + sg * 0.135, x = POLE_X, pm = [x, 2.9, z];
-        if (!E.sees(pm, [0, 0, sg])) return;
-        const [txt, col] = ADS[i % ADS.length], sc = E.sc(pm), y0 = 2.25, y1 = 3.65, pw = 0.2;
-        const q = E.lr((u, v) => E.pt([x - pw + 2 * pw * u, lerp(y0, y1, v), z]));
-        grade(E.g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(pc('#ece6d2'), pm, 0.4), E.L(pc('#ddd6c2'), pm, 0.2)], { seed: 'rd/ad' + i + sg, flat: sc < 30, streak: 0.4 });
-        poly(E.g, rect(q, 0, 1, 0.74, 1), E.L(pc(col), pm, 0.3));
-        const n = [...txt].length, ch = Math.min(0.16, 0.62 / n);
-        E.text(q, txt, { u: 0.5 - 0.17, v: 0.7, cw: 0.34, ch, down: true, col: E.L(pc(col), pm, 0.1), bold: 0.15, min: 1.6 });
-        if (sc > 30) E.text(q, String(20 + (i % 9)) + '-' + String(40 + ((i * 7) % 60)), { u: 0.12, v: 0.12, cw: 0.13, ch: 0.06, col: E.L(pc('#3a3a42'), pm, 0), min: 1.4 });
-        for (const v of [0.05, 0.95]) rule(E.g, q(-0.06, v), q(1.06, v), E.L(pc('#5d6064'), pm, 0), clamp(sc * 0.02, 0.6, 3), { dry: 0 });
-        if (sc > 20) rule(E.g, q(0.8, 0.0), q(0.83, -0.25), E.L(pc('#8a5a44'), pm, 0), clamp(sc * 0.01, 0.5, 1.6), { alpha: 0.5, dry: 0.5 });
-    }
-    // the T's ground: the station road's mouth, the pavements at its corners, the road across with
-    // its edge lines, the store's pavement, the far field beyond (crossing.js paints its own)
-    function tGround(E, za, zb) {
-        const { far, kerbN, kerbS, front } = XB(), quad = (x0, x1, a, b, y = 0) => [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]];
-        const band = (a, b, fn) => { const p = Math.min(za, a), q2 = Math.max(zb, b); if (p > q2) fn(p, q2); };
-        E.fill(quad(-400, 400, za, zb), E.L(pc('#8c8f86'), [30, 0, (za + zb) / 2], 0.1));
-        band(far, kerbN, (a, b) => {
-            E.fill(quad(-400, 400, a, b), E.L(pc('#c9c1b8'), [8, 0, (a + b) / 2], 0.2));
-            E.fill(quad(-HALF, HALF, a, b, 0.002), E.L(C.tar, [0, 0, (a + b) / 2], 0.2));
-            for (let x = HALF + 0.9; x < 60; x += 0.9) E.line([x, 0.003, a], [x, 0.003, b], E.L(pc('#a99f98'), [x, 0, a], -0.3), w(E, [x, 0, a], 0.01, 0.4, 1.4), { alpha: 0.5 });
-            if (a > -196.4 && b < -196.85) E.fill(quad(0.1, LINE - 0.2, -196.4, -196.85, 0.005), E.L(C.lineW, [1.5, 0, -196.6], 0.3), 0.95);
-        });
-        band(kerbN, kerbS, (a, b) => {
-            E.fill(quad(-400, 400, a, b, 0.001), E.L(C.tar, [10, 0, (a + b) / 2], 0.2));
-            for (const ze of [kerbN - 0.3, kerbS + 0.3]) if (ze < a && ze > b) E.fill(quad(-400, 400, ze + 0.075, ze - 0.075, 0.004), E.L(C.lineW, [10, 0, ze], 0.3), 0.9);
-            const r = P.rng('rd/tg' + Math.round(a));
-            for (let k = 0; k < 120; k++) { const x = lerp(-10, 60, r()), z = lerp(a, b, r()), pp = [x, 0, z], ss = E.sc(pp); if (ss > 8 && E.vis(pp)) { const p = E.pt(pp); P.dab(E.g, p[0], p[1], ss * (0.2 + 0.3 * r()), ss * 0.05, 0, E.L(mix(C.tar, r() < 0.5 ? T.white : T.deep, 0.3), pp, 0.2), { alpha: 0.2, seed: k }); } }
-        });
-        band(kerbS, front, (a, b) => E.fill(quad(-400, 400, a, b, 0.002), E.L(pc('#d9d2c6'), [0, 0, (a + b) / 2], 0.25)));
-    }
-    // the T's far row (a stand-in for crossing.js's shops along the road across, x 15…60, their
-    // backs to us over its north kerb): three blocks, flat-roofed, a lit window or two
-    function tRow(E) {
-        const { far } = XB(), zb = far - 9;
-        [[15.3, 26.0, 5.9, 0], [26.3, 38.0, 8.9, 3], [38.3, 50.0, 5.9, 6]].forEach(([xf, xb, h, wl], k) => {
-            bldg(E, { s: 1, xf, xb, za: far, zb, h, top: h, wall: WALLS[(wl + 2) % WALLS.length], seed: 'trow' + k, endWin: true, noEnd: -1 });
-        });
-    }
-    // the run's lights on the ground, as crossing.js lays its pools: a few soft-edged bands one
-    // inside the other, brightest under the light (the lamps' yellow-green, the machines' white)
-    const POOLC = pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint('#a2b472', 'print') : '#a2b472'), POOLW = pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint('#c6d0a0', 'print') : '#c6d0a0'), VENDC = pc('#dff0ee');
-    function runPools(g, c, t) {
-        const X = XP();
-        if (!X) return;
-        const list = [];
-        for (const l of runLamps()) { const on = lampOn(l.i, t), x = l.x - l.arm + 0.25; if (on > 0) list.push([x - 0.6, l.z, 4.6, POOLC, 0.6 * on], [x - 0.3, l.z, 1.9, POOLW, 0.4 * on]); }
-        for (const v of X.VENDS) list.push([v.x + v.face[0] * 1.1, v.z + v.face[2] * 1.1, 1.7, VENDC, 0.34]);
-        const near = list.filter(([x, z, R]) => Math.abs(z - c.eye[2]) < R + 12);
-        if (!near.length) return;
-        P.soft(g, 16, (gg) => {
-            for (const [x, z, R, col, a] of near) for (const [k, al] of [[1, 0.3], [0.74, 0.42], [0.5, 0.55], [0.28, 0.7]]) {
-                const q = K.boxed(c.poly(Array.from({ length: 40 }, (_, i) => [x + Math.cos((i / 40) * 6.283) * R * k, 0.03, z + Math.sin((i / 40) * 6.283) * R * k * 1.1])));
-                if (q.length < 3) continue;
-                P.path(gg, q); gg.fillStyle = css(col, 0.42 * a * al); gg.fill();
-            }
-        }, { op: 'screen' });
-    }
+    const VENDC = pc('#dff0ee');
     // the light a figure takes on the road from what is lit near it: the street lamps (crossing.js's
     // under(): exp(−d²/40) of each tube, half of it at most) and the drinks machines (their reach
     // 2.6 m, the front's white light), as [lamp, machine] weights
@@ -2634,13 +2636,13 @@ const Road = (() => {
     const SPANS = [[-24, -0.4], [-117, -79]];
     // what each of the avenue's rigs sees of the road (the reels' insert: bar 33 just past the
     // mouth, bar 45 by the bicycle park, where Z holds at −103.4)
-    const RIG_SPANS = { side: SPANS, reels: [[-9, -0.4], [-110, -97]], run: [[RUN.z1, RUN.z0]] };
+    const RIG_SPANS = { side: SPANS, reels: [[-9, -0.4], [-110, -97]], run: [[RUN.z1, -110]] };
     WORLDS.push({
         name: 'road', signAt: 2.0,
         // (the run's stretch is painted at night only)
         spans: (rig, L) => (rig.name === 'run' && !L ? [] : RIG_SPANS[rig.name] ?? []),
-        items: (g, c, L, units, sink) => lent(c, () => paintRoad(g, c, L, { sink, units })),
-        ground: (g, c, L, z0, z1) => lent(c, () => paintRoad(g, c, L, { floor: [z0, z1] })),
+        items: (g, c, L, units, sink, lg) => lent(c, () => paintRoad(g, c, L, { sink, units, lg })),
+        ground: (g, c, L, z0, z1, lg) => lent(c, () => paintRoad(g, c, L, { floor: [z0, z1], lg })),
         mix: (t, st) => st?.night ?? night(t),
         grade: gradeNight,
         pieceMix: (pb, t) => (pb.tag === 'win' ? winMix(pb.id, pb.zs, t) : pb.tag === 'winb' ? winbMix(pb.id, t) : undefined),
@@ -2654,15 +2656,15 @@ const Road = (() => {
         },
         onGround: (g, rig, c, t) => {
             if (!RIG_SPANS[rig.name]) return;
-            for (const l of rig.name === 'run' ? runLamps() : LAMPS) if (Math.abs(l.z - c.eye[2]) < 14) lampPool(g, c, l, lampOn(l.i, t));
-            if (rig.name === 'run') runPools(g, c, t);
+            // (the run's lamps past the crossing are crossing.js's: their pools are in its ground)
+            for (const l of LAMPS) if (Math.abs(l.z - c.eye[2]) < 14) lampPool(g, c, l, lampOn(l.i, t));
         },
         live: (rig, zc, t) => {
             if (!RIG_SPANS[rig.name] || zc > 4) return [];
             const out = [], d = (x) => (x - rig.x) * rig.look, c0 = sideCamFor(rig, zc), L = lightOf(c0, 1);
             const mixL = (col, p, k) => mix(lightOf(c0, 0)(col, p, k), nightCol(L(col, p, k)), night(t));
             if (zc > -26 && zc < 6) out.push({ d: d(HALF - TV.d) - 0.02, draw: (g, c) => screens(g, c, t) });
-            for (const l of rig.name === 'run' ? runLamps() : LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
+            for (const l of LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
             for (const cat of CATS) if (Math.abs(cat.z - zc) < 12 && (cat.at !== null ? t >= B(40) : t < B(40))) out.push({ d: d(cat.x) + 0.08, draw: (g, c) => catLive(g, c, cat, t, mixL) });
             if (rig.name === 'run' && Math.abs(RUN_CAT.z - zc) < 12) out.push({ d: d(RUN_CAT.x) - 0.05, draw: (g, c) => runCat(g, c, zc, t, mixL) });
             out.push({ d: d(BACK.x) - 0.1, draw: (g, c) => gullsLive(g, c, t, zc + 16, zc - 22) });

@@ -41,11 +41,25 @@ const Town = (() => {
     const RIVER = 20, REV = { x: 22.6, y: 3.2 }, CREST = { x0: 26, x1: 29.5, y: 7.5 }, FOOT = 36, ROAD = 41, GROUND = 0.8, SHORE = 285;
     const RAIL = { z: 150, y: 12, top: 19, half: 2.7, end: 23, panel: 4.6, deck: 10.8 };
     const CHIMNEY = { x: -70, z: 110, h: 23 };
+    // (the night views: see THE NIGHT below. marks: where the figures are, [x, z, y] in the
+    // plan's metres, y the floor they are on; riku in 'under' is where his hips are as he sits
+    // with his back against the machine's front, and run the line he runs in along)
+    const SIT = [-26.08, 146.66, 7.5], AKANE = [5.5, -185.2, 2.05], TOP = [-26.2, -204, 7.5];
     const VIEWS = {
         sky: { eye: [-27.5, 9.1, -60], yaw: -62, f: 1500, cy: 965 },
         mouth: { eye: [-6, 3.2, 40], yaw: 0, f: 1500, cy: 660 },
         bank: { eye: [-30, 15, 10], yaw: -5, f: 1500, cy: 470 },
+        under: { eye: [-29.1, 8.5, 141.4], yaw: 32, f: 1000, cy: 610, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.3, 145.9, 7.5]] } },
+        under2: { eye: [-26.78, 8.2, 144.75], yaw: 12, f: 1300, cy: 590, night: true, marks: { riku: SIT } },
+        tray: { eye: [-26.47, 7.86, 146.12], yaw: 4, f: 1450, cy: 470, night: true, marks: { riku: SIT } },
+        path: { eye: [-26.08, 8.34, 146.62], yaw: 174, f: 1100, cy: 560, night: true, marks: {} },
+        ground: { eye: [-28, 9.4, -212.5], yaw: 30, f: 1000, cy: 470, night: true, marks: { akane: AKANE, riku: TOP } },
+        ground2: { eye: [-4.1, 3.3, -191.2], yaw: 59, f: 1150, cy: 640, night: true, marks: { akane: AKANE, riku: TOP } },
+        // the tilt-up from 'under' (bars 87–89): the same eye and lens on a painting as tall as the
+        // tilt, in a cylinder's projection (TILT px slid by o.tilt 0…1)
+        tilt: { eye: [-29.1, 8.5, 141.4], yaw: 32, f: 1000, cy: 610, night: true, cyl: true, top: -960, marks: { riku: SIT } },
     };
+    const TILT = 905;
     const T = {
         walls: ['#f3d9cf', '#ecd3b8', '#d6dbd3', '#e7dadc', '#f2e4d6', '#c5cdd9', '#e9c6b6'].map(pc),
         wood: ['#a58a93', '#967a80'].map(pc),
@@ -66,8 +80,10 @@ const Town = (() => {
     function cam(view) {
         if (!cams[view]) {
             const v = VIEWS[view], a = v.yaw * DEG;
-            const c = P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(a), v.eye[1], v.eye[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy });
+            const c = v.cyl ? cylinder(v) : P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(a), v.eye[1], v.eye[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy });
             c.view = { name: view, yaw: v.yaw, f: v.f, cy: v.cy };
+            if (v.cyl) Object.assign(c.view, { proj: c.proj, dome: c.dome, top: v.top });
+            if (v.night) { c.night = true; c.top = v.top ?? 0; c.marks = v.marks; c.wins = []; c.refl = []; c.moths = null; }
             c.switches = [];   // windows that come on while we watch: { quad, at }
             c.lamps = [];      // street lamps: { x, y, s }
             c.perch = [];      // where a gull can sit: [x, y, scale]
@@ -75,8 +91,50 @@ const Town = (() => {
         }
         return cams[view];
     }
+    // The tilt's camera: a cylinder round the camera's level right-left axis, so that a frame
+    // tilted up by e degrees is the strip of the painting e·f·DEG higher (the tall painting a
+    // pan-up slides over). Verticals stay vertical, level lines bow. The same API as a pinhole
+    // camera's; polygons are cut finely before they are projected, so their edges bow too.
+    function cylinder(v) {
+        const E = v.eye, F = v.f, cx = W / 2, cy = v.cy, near = 0.1, a = v.yaw * DEG;
+        const fw = [Math.sin(a), 0, Math.cos(a)], rt = [Math.cos(a), 0, -Math.sin(a)], up = [0, 1, 0];
+        const cc = (p) => { const x = p[0] - E[0], y = p[1] - E[1], z = p[2] - E[2]; return [x * rt[0] + z * rt[2], y, x * fw[0] + z * fw[2]]; };
+        const proj = (q) => [cx + (F * q[0]) / Math.max(1e-6, Math.hypot(q[1], q[2])), cy - F * Math.atan2(q[1], q[2])];
+        const pt = (p) => { const q = cc(p); if (q[2] < 1e-3) q[2] = 1e-3; return proj(q); };
+        const depth = (p) => { const q = cc(p); return q[2] < 0 ? q[2] : Math.hypot(q[1], q[2]); };
+        const Pm = (p) => { const q = cc([p.x, p.y ?? 0, p.z]), s = proj(q), d = Math.hypot(q[1], q[2]); return { x: s[0], y: s[1], s: F / d, depth: q[2] < 0 ? q[2] : d }; };
+        function poly(pts3) {
+            const cs = pts3.map(cc), cl = [], out = [];
+            for (let i = 0; i < cs.length; i++) {
+                const A = cs[i], B = cs[(i + 1) % cs.length], ia = A[2] >= near, ib = B[2] >= near;
+                if (ia) cl.push(A);
+                if (ia !== ib) { const t = (near - A[2]) / (B[2] - A[2]); cl.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, near]); }
+            }
+            for (let i = 0; i < cl.length; i++) {
+                const A = cl[i], B = cl[(i + 1) % cl.length], pa = proj(A), pb = proj(B), n = Math.min(48, Math.max(1, Math.ceil(Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) / 24)));
+                out.push(pa);
+                for (let k = 1; k < n; k++) out.push(proj([lerp(A[0], B[0], k / n), lerp(A[1], B[1], k / n), lerp(A[2], B[2], k / n)]));
+            }
+            return out;
+        }
+        function seg(a3, b3) {
+            let A = cc(a3), B = cc(b3);
+            if (A[2] < near && B[2] < near) return null;
+            if (A[2] < near) A = [A[0] + (B[0] - A[0]) * ((near - A[2]) / (B[2] - A[2])), A[1] + (B[1] - A[1]) * ((near - A[2]) / (B[2] - A[2])), near];
+            if (B[2] < near) B = [B[0] + (A[0] - B[0]) * ((near - B[2]) / (A[2] - B[2])), B[1] + (A[1] - B[1]) * ((near - B[2]) / (A[2] - B[2])), near];
+            return [proj(A), proj(B)];
+        }
+        // the ray through a point of the painting, in the world
+        const ray = (X, Y) => { const e = (cy - Y) / F, q = (X - cx) / F, s = 1 / Math.hypot(q, 1), d = [q * s, s * Math.sin(e), s * Math.cos(e)]; return [d[0] * rt[0] + d[2] * fw[0], d[1], d[0] * rt[2] + d[2] * fw[2]]; };
+        const ground = (X, Y, y0 = 0) => { const w = ray(X, Y), t = (y0 - E[1]) / w[1]; return [E[0] + w[0] * t, y0, E[2] + w[2] * t]; };
+        const projAE = (az, el) => { const d = (az - v.yaw) * DEG, e = el * DEG; return proj([Math.cos(e) * Math.sin(d), Math.sin(e), Math.cos(e) * Math.cos(d)]); };
+        const domeXY = (X, Y) => { const w = ray(X, Y); return [Math.atan2(w[0], w[2]) / DEG, Math.asin(clamp(w[1], -1, 1)) / DEG]; };
+        return { eye: E, fwd: fw, right: rt, up, F, cx, cy, horizon: cy, near, cyl: true, pt, P: Pm, cc, depth, dist: (p) => Math.hypot(p[0] - E[0], p[1] - E[1], p[2] - E[2]), poly, seg, ground, proj: projAE, dome: domeXY, scaleAt: (p) => F / Math.max(1e-3, depth(p)) };
+    }
     const azOf = (c, p) => Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / DEG;
-    const airy = (c, col, p, k = 1) => mix(col, Sky.at(azOf(c, p), 0.8), (1 - Math.exp(-c.dist(p) / 640)) * k);
+    const airy = (c, col, p, k = 1) => (c.night ? (NLIT.has(col) ? col : litN(c, col, [0, 0, 0], p)) : mix(col, Sky.at(azOf(c, p), 0.8), (1 - Math.exp(-c.dist(p) / 640)) * k));
+    // (a paint used as it is at dusk, through the night's light at night)
+    const nn = (c, col, p) => (c.night ? airy(c, col, p) : col);
     // Designed, not computed: a face is lighter and warmer the more it looks at where the sun
     // went down, and the more it looks away the deeper it goes, into a dusk brown (not a
     // lavender: a pale violet shade is what dates a background to the 2010s; a 90s dusk puts the
@@ -84,14 +142,89 @@ const Town = (() => {
     const SUNV = [Math.sin(Sky.SUN * DEG) * 0.95, 0.3, Math.cos(Sky.SUN * DEG) * 0.95];
     const DUSK = pc('#4a3b3d');
     function lit(c, col, n, p, vk = 1) {
+        if (c.night) return litN(c, col, n, p);
         const k = clamp((n[0] * SUNV[0] + n[1] * SUNV[1] + n[2] * SUNV[2]) * 0.62 + 0.48);
         return airy(c, mix(mix(mul(col, 0.5 + 0.52 * k), DUSK, (1 - k) * 0.42 * vk), T.warm, k * 0.24), p);
     }
+
+    // ------------------------------------------------------------------ the night
+    // (the link and verse 2: bars 81–105) The same plan at night, painted as sets/crossing.js
+    // paints its night so that the two are one night: every paint at 0.4–0.5 of its value,
+    // cooled, an indigo tint over it and a blue-violet haze with distance (a wall turned to where
+    // the sun went down keeps a little more, what faces up takes the sky's); the lamps' light on
+    // what stands near them (NL); the painting made twice, without its lights and with them, the
+    // first put through the crossing's night grade (Crossing.nightGrade: the value onto a ramp of
+    // blue-greys, the bright kept as painted) and what the lights add laid over it as light. So a
+    // night view needs sets/crossing.js loaded (without it the painting is left ungraded). Only
+    // the views marked night use any of this: the dusk views are painted as they always were.
+    const XN = () => (typeof Crossing !== 'undefined' && Crossing.nightGrade ? Crossing : null);
+    const tgt = (hex) => P.C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'print') : hex);
+    const NIGHT_TINT = pc('#2e3656'), NIGHT_HAZE = pc('#4b5478'), HAZE = 130;
+    // the lamps' fluorescent tubes green-white (the crossing's), the windows warm or cool, the
+    // drinks machine's cold white-green
+    const LAMPC = tgt('#a6b898'), TUBE = tgt('#c0c4a2'), WINW = pc('#ffd796'), WINC = pc('#e6efd6'), POOLC = tgt('#9cb050'), POOLW = tgt('#b4c060');
+    const VENDC = pc('#e3f0ec'), VENDL = pc('#dcf5ee');
+    let LIGHTS = true;   // false while a night painting is made without its lights
+    const NLIT = new WeakSet();
+    function litN(c, col, n, p, k = 1) {
+        col = P.C(col);
+        const d = Math.max(0.5, c.dist(p)), nl = Math.hypot(n[0], n[1], n[2]) || 1, ny = n[1] / nl, tw = (n[0] * SUNV[0] + n[2] * SUNV[2]) / (nl * 0.95);
+        const kk = clamp(0.45 * ny + 0.16 * tw - (ny < -0.3 ? 0.3 : 0), -1, 1), hy = clamp(p[1] / 8);
+        const v0 = (0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw + 0.07 * Math.max(0, ny)) * k;
+        let v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], NIGHT_TINT, 0.36 - 0.06 * kk);
+        if (LIGHTS) {
+            let lamp = 0, lc = LAMPC, best = 0;
+            for (const q of nightLights()) {
+                const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d2 = dx * dx + dy * dy + dz * dz;
+                if (d2 > q[3] * q[3] * 6) continue;
+                const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * Math.sqrt(d2) + 1e-6)) * 0.75 + 0.25), e = q[4] * f * Math.exp(-d2 / (q[3] * q[3]));
+                if (e > best) { best = e; lc = q[5]; }
+                lamp += e;
+            }
+            if (lamp > 0.01) v = mix(v, mul(mix(col, lc, 0.3), 0.85), clamp(lamp) * 0.6);
+        }
+        const out = mix(v, NIGHT_HAZE, 0.7 * (1 - Math.exp(-d / HAZE)));
+        NLIT.add(out);
+        return out;
+    }
+    // THE NIGHT'S PLAN. What stands only at night (no dusk view sees any of it): the river bends
+    // to the right upstream of z −15 (by OFF(z), 64 m from z −125 on), its right bank and the
+    // houses on it going with it, and the low ground left between the water and the left bank's
+    // levee (y 1.9) holds the town's baseball ground; a lamp on the left crest every 36 m or so
+    // upstream of z 20, a flight of steps down to the ground with a lamp at its foot; under the
+    // viaduct, a drinks machine against the abutment's landward face, its back to the wall, its
+    // front to the path upstream (the path's rail stops short of it).
+    const OFF = (z) => 64 * smooth(-15, -125, z), PLAIN = 1.9;
+    const xL = (z) => -RIVER + OFF(z), xR = (z) => RIVER + OFF(z);
+    const onWater = (x, z) => (z < SHORE ? x > xL(z) && x < xR(z) : z < SHORE + 60 ? Math.abs(x) < RIVER : true);
+    const CLAMPS = [-238, -202, -166, -130, -94, -50, -14, 14].map((z) => ({ x: -(CREST.x1 + 0.3), z }));
+    const MACH = { x0: -26.9, x1: -25.9, z: 147.0, d: 0.72, h: 1.83, y: CREST.y };
+    const STAIR = { z: -201.4, w: 1.6, lamp: [-20.7, PLAIN, -200.2] };
+    let NLS = null;
+    // the night's lights that light what stands near them: [x, y, z, reach (m), strength, colour]
+    function nightLights() {
+        if (NLS) return NLS;
+        NLS = [];
+        for (const L of LINES) {
+            if (!L.lamp) continue;
+            for (let z = L.z[0], i = 0; z <= L.z[1]; z += L.z[2], i++) if (i % L.lamp === 0) NLS.push([L.x + (L.x < 0 ? 1.3 : -1.3), GROUND + POLE - 4.3, z, 7, 0.9, LAMPC]);
+        }
+        for (const l of CLAMPS) NLS.push([l.x + 1, CREST.y + 4.5, l.z, 6.5, 0.9, LAMPC]);
+        NLS.push([STAIR.lamp[0] + 0.9, PLAIN + 4.3, STAIR.lamp[2], 7, 0.9, LAMPC]);
+        NLS.push([(MACH.x0 + MACH.x1) / 2, MACH.y + 1.2, MACH.z - 0.35, 2.6, 1.7, VENDC]);
+        for (let i = 0, n = Math.round((2 * RAIL.end) / RAIL.panel); i <= n; i += 2) NLS.push([-RAIL.end + i * RAIL.panel, RAIL.y + 1.2, RAIL.z - RAIL.half - 0.3, 2.2, 0.6, WINW]);
+        return NLS;
+    }
+    // what stands on the right bank upstream goes with the river at night
+    let TOWNN = null;
+    const townOf = (c) => (c.night ? (TOWNN = TOWNN ?? TOWN.map((b) => (b.x > 0 && b.z < -15 ? { ...b, x: b.x + OFF(b.z) } : b))) : TOWN);
+    // the frame the painting covers (the tilt's painting is taller than a frame)
+    let FY0 = 0;
     // A polygon cut to the frame's neighbourhood: a corner behind the camera lands millions of
     // units away, and a brush that walks an edge that long never comes back.
     function boxed(pts, m = 400) {
         let out = pts;
-        for (const [ax, k, sg] of [[0, -m, 1], [0, W + m, -1], [1, -m, 1], [1, H + m, -1]]) {
+        for (const [ax, k, sg] of [[0, -m, 1], [0, W + m, -1], [1, FY0 - m, 1], [1, H + m, -1]]) {
             const inp = out, n = inp.length;
             out = [];
             for (let i = 0; i < n; i++) {

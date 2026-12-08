@@ -2666,24 +2666,33 @@ const Avenue = (() => {
     /** The walk's camera z at t (it keeps Riku in the middle): out of the avenue, passing the gate's pier in bar 32. */
     const sideZ = (t) => 1.5 - SPEED * (t - Song.B(32));
     const WORLDS = [], WORLDS_ALL = WORLDS;
-    let scratch = null;
+    let scratch = null, lscratch = null;
     // the tight bounds of what was painted on the scratch inside a box of it (logical), as a sprite
-    // (grade: what the world does to its night painting's pieces after the gouache, if anything)
-    function cut(sg, env, x0, y0, x1, y1, grade = null) {
+    // (grade: what the world does to its night painting's pieces after the gouache, if anything;
+    // lsg: the same thing painted with its lights on a second scratch, handed to grade with it, the
+    // piece's bounds being those of both)
+    function cut(sg, env, x0, y0, x1, y1, grade = null, lsg = null) {
         const k = env.k, cw = sg.canvas.width, ch = sg.canvas.height;
         const X0 = clamp(Math.floor(x0 * k), 0, cw), Y0 = clamp(Math.floor(y0 * k), 0, ch), X1 = clamp(Math.ceil(x1 * k), 0, cw), Y1 = clamp(Math.ceil(y1 * k), 0, ch);
         if (X1 - X0 < 1 || Y1 - Y0 < 1) return null;
-        const d = sg.getImageData(X0, Y0, X1 - X0, Y1 - Y0).data, w = X1 - X0;
+        const w = X1 - X0;
         let a = w, b = Y1 - Y0, e = -1, f = -1;
-        for (let y = 0; y < Y1 - Y0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 2) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y; }
+        for (const s of lsg ? [sg, lsg] : [sg]) {
+            const d = s.getImageData(X0, Y0, X1 - X0, Y1 - Y0).data;
+            for (let y = 0; y < Y1 - Y0; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 2) { if (x < a) a = x; if (x > e) e = x; if (y < b) b = y; if (y > f) f = y; }
+        }
         if (e < 0) return null;
-        const pc0 = document.createElement('canvas');
-        pc0.width = e - a + 3; pc0.height = f - b + 3;
-        const pg = pc0.getContext('2d', { willReadFrequently: true });
-        pg.drawImage(sg.canvas, X0 + a - 1, Y0 + b - 1, pc0.width, pc0.height, 0, 0, pc0.width, pc0.height);
-        pg.setTransform(k, 0, 0, k, 0, 0);
-        P.gouache(pg, 1);
-        if (grade) grade(pg, k);
+        const crop = (s) => {
+            const cv = document.createElement('canvas');
+            cv.width = e - a + 3; cv.height = f - b + 3;
+            const cg = cv.getContext('2d', { willReadFrequently: true });
+            cg.drawImage(s.canvas, X0 + a - 1, Y0 + b - 1, cv.width, cv.height, 0, 0, cv.width, cv.height);
+            cg.setTransform(k, 0, 0, k, 0, 0);
+            P.gouache(cg, 1);
+            return cg;
+        };
+        const pg = crop(sg), pc0 = pg.canvas;
+        if (grade) grade(pg, k, lsg ? crop(lsg) : null);
         return { canvas: pc0, x: (X0 + a - 1) / k, y: (Y0 + b - 1) / k, w: pc0.width / k, h: pc0.height / k };
     }
     // the screen box (on the scratch) of a box of the plan, with a margin
@@ -2704,7 +2713,14 @@ const Avenue = (() => {
         if (!scratch) scratch = document.createElement('canvas');
         scratch.width = Math.ceil((W + 2 * PAD) * k); scratch.height = Math.ceil(H * k);
         const sg = scratch.getContext('2d', { willReadFrequently: true });
-        const clear = () => { sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over'; sg.filter = 'none'; sg.clearRect(0, 0, scratch.width, scratch.height); sg.setTransform(k, 0, 0, k, 0, 0); };
+        const wipe = (s) => { s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1; s.globalCompositeOperation = 'source-over'; s.filter = 'none'; s.clearRect(0, 0, s.canvas.width, s.canvas.height); s.setTransform(k, 0, 0, k, 0, 0); };
+        const clear = () => wipe(sg);
+        // (a world whose night painting is made twice, without its lights and with them, as the
+        // crossing's is: the second on this scratch. Its ground(…, lg) says it painted lg by
+        // returning true; an item carries light(), its painting with its lights on lg)
+        if (L && !lscratch) lscratch = document.createElement('canvas');
+        if (L) { lscratch.width = scratch.width; lscratch.height = scratch.height; }
+        const lg = L ? lscratch.getContext('2d', { willReadFrequently: true }) : null;
         FW = W + 2 * PAD; FH = H;
         try {
             for (const world of WORLDS) {
@@ -2719,12 +2735,13 @@ const Avenue = (() => {
                 for (const [za, zb] of spans) {
                     // the ground, strip by strip (a low eye's strips are shorter: the frame's bottom row
                     // is close, and a strip must be painted wide enough there to cover it from any z it is seen from)
-                    const chunk = Math.min(CHUNK, (1.8 * (rig.cx + PAD) * rig.y) / (H - rig.cy));
+                    const chunk = Math.min(rig.chunk ?? CHUNK, (1.8 * (rig.cx + PAD) * rig.y) / (H - rig.cy));
                     for (let z0 = za; z0 < zb - 1e-6; z0 += chunk) {
                         const z1 = Math.min(zb, z0 + chunk), zs = (z0 + z1) / 2, c = sideCam(rig, zs, PAD);
                         clear();
-                        world.ground(sg, c, L, z0, z1);
-                        const pc0 = cut(sg, env, 0, Math.max(0, rig.cy - 40), W + 2 * PAD, H, nightGr);
+                        if (lg) wipe(lg);
+                        const lit = world.ground(sg, c, L, z0, z1, lg) === true && nightGr;
+                        const pc0 = cut(sg, env, 0, Math.max(0, rig.cy - 40), W + 2 * PAD, H, nightGr, lit ? lg : null);
                         if (pc0) out.ground.push({ ...pc0, x: pc0.x - PAD, zs, z0, z1, world: world.name });
                     }
                     // the items: each painted from the station where it is in the middle of the frame
@@ -2742,33 +2759,36 @@ const Avenue = (() => {
                     };
                     const paint = (c, zs, it, units) => {
                         clear();
-                        const n0 = units.length;
+                        const n0 = units.length, lit = !!(nightGr && it.light);
                         it.draw();
+                        if (lit) { wipe(lg); it.light(); }
                         const pb = screenBox(c, it.box ?? [[it.p[0] - 1.5, 0, it.p[2] - 1.5], [it.p[0] + 1.5, Math.max(3.5, it.p[1] + 1.5), it.p[2] + 1.5]], 160);
-                        const pc0 = cut(sg, env, Math.max(0, pb[0]), Math.max(0, pb[1]), Math.min(W + 2 * PAD, pb[2]), Math.min(H, pb[3]), nightGr);
+                        const pc0 = cut(sg, env, Math.max(0, pb[0]), Math.max(0, pb[1]), Math.min(W + 2 * PAD, pb[2]), Math.min(H, pb[3]), nightGr, lit ? lg : null);
                         if (!pc0) return null;
                         return { ...pc0, x: pc0.x - PAD, zs, d: depthOf(c, it), first: it.first, id: it.id, tag: it.tag, mv: it.mv, world: world.name, units: units.slice(n0).map((u) => ({ ...u, c: [u.c[0] - PAD, u.c[1]] })) };
                     };
                     const got = new Map(), redo = new Map();
-                    for (let zs = za; zs <= zb + 1e-6; zs += STEP) {
+                    // (a rig may paint its items from stations closer together: rig.step)
+                    const step = rig.step ?? STEP;
+                    for (let zs = za; zs <= zb + 1e-6; zs += step) {
                         const c = sideCam(rig, zs, PAD), units = [];
                         world.items(sg, c, L, units, (items) => {
                             for (const it of items) {
                                 if (got.has(it.id)) continue;
                                 const st = stationOf(it);
                                 if (homeOf(st)[0] !== za) continue;
-                                if (Math.abs(st - zs) > STEP / 2 + 1e-6 && !(st < za && zs === za) && !(st > zb && zs + STEP > zb + 1e-6)) continue;
+                                if (Math.abs(st - zs) > step / 2 + 1e-6 && !(st < za && zs === za) && !(st > zb && zs + step > zb + 1e-6)) continue;
                                 const pce = paint(c, zs, it, units);
                                 if (!pce) { got.set(it.id, null); continue; }
                                 got.set(it.id, pce);
                                 // (a thing whose painting is centred elsewhere, as a long awning is, is painted again from there)
                                 if (it.tag !== 'sign' && it.at === undefined && !it.mv) { const zm = zs - (rig.look * (pce.x + pce.w / 2 - rig.cx) * pce.d) / rig.f; if (Math.abs(zm - zs) > 0.9) redo.set(it.id, zm); }
                             }
-                        });
+                        }, lg);
                     }
                     for (const [id, zm] of redo) {
                         const zs = Math.round(zm * 4) / 4, c = sideCam(rig, zs, PAD), units = [];
-                        world.items(sg, c, L, units, (items) => { const it = items.find((i) => i.id === id); if (it) { const pce = paint(c, zs, it, units); if (pce) got.set(id, pce); } });
+                        world.items(sg, c, L, units, (items) => { const it = items.find((i) => i.id === id); if (it) { const pce = paint(c, zs, it, units); if (pce) got.set(id, pce); } }, lg);
                     }
                     for (const pce of got.values()) if (pce) out.items.push(pce);
                 }
@@ -2942,8 +2962,11 @@ const Avenue = (() => {
     // 1/depth is linear in v on it, so u' = u + Δz·f·(p + q·(v − cy)). A face square to the road
     // (z = zw, piece.mv.zw: a side wall, a gable end) scales about the middle of the frame:
     // u' − cx = (u − cx)·(zc − zw)/(zs − zw), and is gone once the camera is level with it.
+    // (piece.mv.within [z0, z1]: a piece painted for the camera between z0 and z1 alone, one of
+    // several paintings of a thing too deep and too near to move as one, is not drawn elsewhere)
     function moveOf(rig, pb, zc) {
         const dz = (zc - pb.zs) * rig.look, mv = pb.mv;
+        if (mv && mv.within && (zc < mv.within[0] || zc >= mv.within[1])) return null;
         if (mv && mv.zw !== undefined) {
             const ka = (zc - mv.zw) / (pb.zs - mv.zw);
             return ka > 0.004 ? { ka, a: 0, b: 0 } : null;
