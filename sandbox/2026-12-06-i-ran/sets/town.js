@@ -1410,7 +1410,7 @@ const Town = (() => {
                 if (Math.round(x / 12) % 2 === 0) { const col = airy(c, T.ink, [px, R.top, far]); line(g, c, [px, R.y, far + 0.4], [px, R.y + 6.4, far + 0.4], col, Math.max(1, s * 0.16), { taper: false }); line(g, c, [px, R.y + 5.6, far + 0.4], [px, R.y + 5.6, R.z - 0.6], col, Math.max(0.8, s * 0.1), { taper: false }); }
             }
             // the pier in the river and the two abutments on the banks
-            for (const [px, wd] of [[0, 2.4], [-R.end - 1.2, 3.4], [R.end + 1.2, 3.4]]) {
+            for (const [px, wd] of c.night ? [[0, 2.4], [(TP.x0 + TP.x1) / 2, TP.x1 - TP.x0], [R.end + 1.2, 3.4]] : [[0, 2.4], [-R.end - 1.2, 3.4], [R.end + 1.2, 3.4]]) {   // (at night the left bank's is the slim pier the 'under' views stand by)
                 const p = [px, 5, R.z], q = map(c, [px - wd / 2, px ? 2.5 : 0, near - 0.5], [wd, 0, 0], [0, R.deck - (px ? 2.5 : 0), 0]), col = conc(p, [0, 0, -1]);
                 area(g, rect(q, 0, 1, 0, 1), col, { seed: 'pier' + px, wob: 0.4 });
                 poly(g, rect(q, 0, 0.28, 0, 1), tone(col, -0.08, 0.07));
@@ -1829,11 +1829,14 @@ const Town = (() => {
     }
 
     // ------------------------------------------------------------------ under the viaduct
-    // The bank's abutment where the path goes under the viaduct: its landward face to the right of
-    // the path, its upstream face; the deck's underside overhead; the first column across the path;
-    // the drinks machine on the path with its right side against the abutment, its front up the
-    // path; a can bin beside it. Painted for the views that stand there (under, under2, tray, tilt).
-    const AB = { x: -25.9, x1: -22.5, z0: 146.8, z1: 153.2, top: RAIL.deck };
+    // Where the path goes under the viaduct (at night only): the approach span over the crest
+    // carried by a portal on the crest's river edge (two columns under its girders, a crosshead
+    // under the deck: AB, the near column z0…z1, the far one z2…z3), the truss's slim pier down the
+    // bank (TP), the deck's underside overhead, the first column across the path; the drinks
+    // machine on the path with its side to the near column, its front up the path; a can bin
+    // beside it. Painted for the views that stand there (under, under2, tray, tilt).
+    const AB = { x: -25.88, x1: -24.98, z0: 147.45, z1: 148.35, z2: 151.65, z3: 152.55, top: RAIL.deck };
+    const TP = { x0: -23.6, x1: -22.4, z0: RAIL.z - RAIL.half, z1: RAIL.z + RAIL.half, top: RAIL.y - 0.6 };
     const slopeY = (x) => clamp(CREST.y - ((x + CREST.x0) * (CREST.y - REV.y)) / (CREST.x0 - REV.x), REV.y, CREST.y);
     function concrete(g, c, q, U, V, col, seed, s, o = {}) {
         // a concrete face (q: u 0…1 along, v 0…1 up; U, V its size in metres): the board-marked
@@ -1860,73 +1863,91 @@ const Town = (() => {
         const ctr = [AB.x, 9, 150];
         if (c.depth(ctr) < -5 || c.dist(ctr) > 60) return;
         const s = c.scaleAt([AB.x, 9, AB.z0 + 1]) || 40, conc = (p, n) => lit(c, pc('#b9b3bd'), n, p);
+        const near = RAIL.z - RAIL.half, far = RAIL.z + RAIL.half, XA = -35, X1 = TP.x0;
         // the first column across the path, and its shadow side
-        const cx = -(RAIL.end + 9), cq = map(c, [cx - 0.8, GROUND, RAIL.z - RAIL.half + 0.6], [1.6, 0, 0], [0, RAIL.deck - GROUND, 0]);
-        if (sees(c, [cx, 6, RAIL.z - RAIL.half + 0.6], [0, 0, -1])) concrete(g, c, cq, 1.6, RAIL.deck - GROUND, conc([cx, 9, 148], [0, 0, -1]), 'col1', c.scaleAt([cx, 9, 148]), { foot: false });
-        const cs = map(c, [cx + 0.8, GROUND, RAIL.z - RAIL.half + 0.6], [0, 0, 4.2], [0, RAIL.deck - GROUND, 0]);
+        const cx = -(RAIL.end + 9), cq = map(c, [cx - 0.8, GROUND, near + 0.6], [1.6, 0, 0], [0, RAIL.deck - GROUND, 0]);
+        if (sees(c, [cx, 6, near + 0.6], [0, 0, -1])) concrete(g, c, cq, 1.6, RAIL.deck - GROUND, conc([cx, 9, 148], [0, 0, -1]), 'col1', c.scaleAt([cx, 9, 148]), { foot: false });
+        const cs = map(c, [cx + 0.8, GROUND, near + 0.6], [0, 0, 4.2], [0, RAIL.deck - GROUND, 0]);
         if (sees(c, [cx + 0.8, 6, RAIL.z], [1, 0, 0])) concrete(g, c, cs, 4.2, RAIL.deck - GROUND, conc([cx + 0.8, 9, 150], [1, 0, 0]), 'col1s', c.scaleAt([cx + 0.8, 9, 150]), { foot: false });
-        // the deck's underside: its slab between two girders and the cross-beams, the drain pipes
-        const dk = conc([-27, AB.top, 150], [0, -1, 0]), near = RAIL.z - RAIL.half, far = RAIL.z + RAIL.half, XA = -35;
-        poly(g, c.poly([[XA, AB.top, near], [-22.5, AB.top, near], [-22.5, AB.top, far], [XA, AB.top, far]]), dk);
+        // the approach span's underside: its slab between two girders, the joints of its boards
+        const dk = conc([-27, AB.top, 150], [0, -1, 0]);
+        poly(g, c.poly([[XA, AB.top, near], [X1, AB.top, near], [X1, AB.top, far], [XA, AB.top, far]]), dk);
         const ul = (x0, z0, x1, z1, col, w) => line(g, c, [x0, AB.top - 0.01, z0], [x1, AB.top - 0.01, z1], col, w, { taper: false });
-        for (let x = XA; x <= -22.5; x += 1.5) ul(x, near, x, far, tone(dk, -0.06, 0.05), clamp(c.scaleAt([x, AB.top, 150]) * 0.03, 0.7, 3));
+        for (let x = XA; x <= X1; x += 1.5) ul(x, near, x, far, tone(dk, -0.06, 0.05), clamp(c.scaleAt([x, AB.top, 150]) * 0.03, 0.7, 3));
         for (const z of [near + 1.1, far - 1.1]) {   // the girders: a deep beam under each rail
-            poly(g, c.poly([[XA, AB.top, z - 0.3], [-22.5, AB.top, z - 0.3], [-22.5, AB.top - 0.7, z - 0.3], [XA, AB.top - 0.7, z - 0.3]]), tone(dk, -0.08, 0.05));
-            poly(g, c.poly([[XA, AB.top - 0.7, z - 0.3], [-22.5, AB.top - 0.7, z - 0.3], [-22.5, AB.top - 0.7, z + 0.3], [XA, AB.top - 0.7, z + 0.3]]), tone(dk, -0.03, 0.03));
-            for (const zz of [z - 0.3, z + 0.3]) line(g, c, [XA, AB.top - 0.7, zz], [-22.5, AB.top - 0.7, zz], tone(dk, -0.1, 0.06), clamp(c.scaleAt([-27, AB.top, z]) * 0.04, 0.8, 4), { taper: false });
+            poly(g, c.poly([[XA, AB.top, z - 0.3], [X1, AB.top, z - 0.3], [X1, AB.top - 0.7, z - 0.3], [XA, AB.top - 0.7, z - 0.3]]), tone(dk, -0.08, 0.05));
+            poly(g, c.poly([[XA, AB.top - 0.7, z - 0.3], [X1, AB.top - 0.7, z - 0.3], [X1, AB.top - 0.7, z + 0.3], [XA, AB.top - 0.7, z + 0.3]]), tone(dk, -0.03, 0.03));
+            for (const zz of [z - 0.3, z + 0.3]) line(g, c, [XA, AB.top - 0.7, zz], [X1, AB.top - 0.7, zz], tone(dk, -0.1, 0.06), clamp(c.scaleAt([-27, AB.top, z]) * 0.04, 0.8, 4), { taper: false });
+        }
+        // the truss's pier down the bank: its landward face under the deck, its upstream face
+        const tl = conc([TP.x0, 7, 150], [-1, 0, 0]), tu = conc([TP.x0 + 0.6, 7, TP.z0], [0, 0, -1]);
+        const bot = (x0, x1, n = 8) => Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n), slopeY(lerp(x0, x1, i / n)) - 0.3]);
+        if (sees(c, [TP.x0, 8, 150], [-1, 0, 0])) {
+            const q = map(c, [TP.x0, 0, far], [0, 0, TP.z0 - far], [0, 1, 0]), y0 = slopeY(TP.x0) - 0.3;
+            concrete(g, c, map(c, [TP.x0, y0, far], [0, 0, TP.z0 - far], [0, AB.top - y0, 0]), TP.z1 - TP.z0, AB.top - y0, tl, 'tpland', c.scaleAt([TP.x0, 8, 150]), { foot: false });
+        }
+        if (sees(c, [TP.x0 + 0.6, 8, TP.z0], [0, 0, -1])) {
+            const y0 = REV.y - 0.4, V = TP.top - y0, uq = map(c, [TP.x0, y0, TP.z0], [TP.x1 - TP.x0, 0, 0], [0, V, 0]);
+            const shape = [...bot(TP.x0, TP.x1).map(([x, y]) => [(x - TP.x0) / (TP.x1 - TP.x0), (y - y0) / V]), [1, 1], [0, 1]];
+            concrete(g, c, uq, TP.x1 - TP.x0, V, tu, 'tpup', c.scaleAt([TP.x0 + 0.6, 8, TP.z0]), { shape, foot: false });
+            // the bearing shelf under the truss's end, and the water's old mark on it
+            line(g, c, [TP.x0 - 0.05, TP.top, TP.z0 - 0.05], [TP.x1 + 0.05, TP.top, TP.z0 - 0.05], tone(tu, 0.05), clamp(s * 0.08, 1, 8), { taper: false });
+            poly(g, c.poly([[TP.x0, 4.6, TP.z0 - 0.01], [TP.x1, 4.6, TP.z0 - 0.01], [TP.x1, 5.4, TP.z0 - 0.01], [TP.x0, 5.4, TP.z0 - 0.01]]), tone(tu, -0.06, 0.05), 0.5);
         }
         // the deck's face over the path, from below: its soffit's edge and the drip groove
-        const fq = map(c, [XA, AB.top, near], [-22.5 - XA, 0, 0], [0, RAIL.y + 1 - AB.top, 0]), fc = conc([-28, 12, near], [0, 0, -1]);
-        if (sees(c, [-28, 12, near], [0, 0, -1])) concrete(g, c, fq, -22.5 - XA, RAIL.y + 1 - AB.top, fc, 'deckface', c.scaleAt([-28, 12, near]), { foot: false, long: 0.8 });
-        line(g, c, [XA, AB.top - 0.02, near + 0.05], [-22.5, AB.top - 0.02, near + 0.05], tone(fc, 0.06), clamp(s * 0.02, 0.8, 3), { taper: false });
-        // the drain pipe down the abutment's corner, the cable tray under the deck
+        const fq = map(c, [XA, AB.top, near], [X1 - XA, 0, 0], [0, RAIL.y + 1 - AB.top, 0]), fc = conc([-28, 12, near], [0, 0, -1]);
+        if (sees(c, [-28, 12, near], [0, 0, -1])) concrete(g, c, fq, X1 - XA, RAIL.y + 1 - AB.top, fc, 'deckface', c.scaleAt([-28, 12, near]), { foot: false, long: 0.8 });
+        line(g, c, [XA, AB.top - 0.02, near + 0.05], [X1, AB.top - 0.02, near + 0.05], tone(fc, 0.06), clamp(s * 0.02, 0.8, 3), { taper: false });
+        // the portal that carries the span over the crest's river edge: two columns under the
+        // girders and the crosshead between them, under the deck
         const pc2 = lit(c, pc('#9aa7b4'), [-0.7, 0, -0.7], [AB.x, 9, AB.z0]);
-        // the abutment's upstream face, down the slope to the revetment
-        const ufq = map(c, [AB.x, 2.5, AB.z0], [AB.x1 - AB.x, 0, 0], [0, AB.top - 2.5, 0]);
-        if (sees(c, [-24.2, 8, AB.z0], [0, 0, -1])) {
-            const shape = [];
-            for (let i = 0; i <= 10; i++) shape.push([i / 10, (slopeY(lerp(AB.x, AB.x1, i / 10)) - 2.5) / (AB.top - 2.5)]);
-            shape.push([1, 1], [0, 1]);
-            concrete(g, c, ufq, AB.x1 - AB.x, AB.top - 2.5, conc([-24.2, 8, AB.z0], [0, 0, -1]), 'abup', c.scaleAt([-24.2, 8, AB.z0]), { shape, foot: false });
-            // the slope's grass against it
-            const gp = [];
-            for (let i = 0; i <= 12; i++) { const x = lerp(AB.x, AB.x1, i / 12); gp.push([x, slopeY(x) + 0.12, AB.z0 - 0.02]); }
-            for (let i = 12; i >= 0; i--) { const x = lerp(AB.x, AB.x1, i / 12); gp.push([x, slopeY(x) - 1.5, AB.z0 - 0.02]); }
-            const gcol = lit(c, T.grass, [-0.78, 0.62, 0], [-24, 6, AB.z0]);
-            poly(g, c.poly(gp), gcol);
-            const rr = P.rng('abgrass');
-            for (let k = 0; k < 160; k++) {
-                const x = lerp(AB.x, AB.x1, rr()), p3 = [x, slopeY(x) + 0.02, AB.z0 - 0.05 - rr() * 0.3], qq = c.pt(p3), sc = c.scaleAt(p3), h = sc * (0.1 + rr() * 0.35), ln = (rr() - 0.4) * h * 0.6, kk = rr();
-                if (c.depth(p3) < 0.5) continue;
-                P.stroke(g, [[qq[0], qq[1]], [qq[0] + ln * 0.4, qq[1] - h * 0.6], [qq[0] + ln, qq[1] - h]], clamp(sc * 0.025, 1, 5), kk < 0.4 ? tone(gcol, -0.1, 0.06) : kk < 0.85 ? gcol : tone(gcol, 0.08), { t0: 1, t1: 0.1, alpha: 0.95, seed: k });
+        const colm = (z0, z1, key) => {
+            const ln = [-1, 0, 0], up = [0, 0, -1];
+            if (sees(c, [AB.x, 9, (z0 + z1) / 2], ln)) {
+                const y0 = slopeY(AB.x) - 0.1, V = AB.top - 0.75 - y0;
+                concrete(g, c, map(c, [AB.x, y0, z1], [0, 0, z0 - z1], [0, V, 0]), z1 - z0, V, conc([AB.x, 9, z0], ln), key + 'l', c.scaleAt([AB.x, 9, z0]), { foot: false });
             }
-        }
-        // its landward face, to the right of the path under the deck
-        const lq = map(c, [AB.x, CREST.y, AB.z1], [0, 0, AB.z0 - AB.z1], [0, AB.top - CREST.y, 0]);
-        if (sees(c, [AB.x, 9, 150], [-1, 0, 0])) {
-            const lc = conc([AB.x, 9, 150], [-1, 0, 0]), sl = c.scaleAt([AB.x, 9, AB.z0 + 1]);
-            concrete(g, c, lq, AB.z1 - AB.z0, AB.top - CREST.y, lc, 'abland', sl);
-            // what is written on it, sprayed and painted out, and a notice
-            if (sl > 20) {
-                const gq = map(c, [AB.x - 0.01, CREST.y + 1.1, 149.4], [0, 0, 2.6], [0, 1.2, 0]);
-                poly(g, rect(gq, 0, 1, 0, 1), tone(lc, -0.04, 0.03), 0.8);   // the painted-out patch, a different grey
-                poly(g, rect(gq, 0.08, 0.6, 0.15, 0.85), tone(lc, -0.07, 0.05), 0.5);
-                const nq = map(c, [AB.x - 0.02, CREST.y + 1.35, 151.2], [0, 0, 0.42], [0, 0.56, 0]);
-                poly(g, rect(nq, 0, 1, 0, 1), lit(c, pc('#f1ece2'), [-1, 0, 0], [AB.x, 9, 151]));
-                for (const v of [0.78, 0.62, 0.48, 0.34, 0.2]) rule(g, nq(0.12, v), nq(v === 0.78 ? 0.88 : 0.75, v), lit(c, v === 0.78 ? T.sign[0] : T.ink, [-1, 0, 0], [AB.x, 9, 151]), clamp(sl * 0.012, 0.8, 2.4), { alpha: 0.7 });
-                for (const [u, v] of [[0.06, 0.94], [0.94, 0.94], [0.06, 0.06], [0.94, 0.06]]) { const m = nq(u, v); P.dab(g, m[0], m[1], 1.5, 1.5, 0, T.ink); }
+            if (sees(c, [(AB.x + AB.x1) / 2, 9, z0], up)) {
+                const y0 = slopeY(AB.x1) - 0.2, V = AB.top - 0.75 - y0, q = map(c, [AB.x, y0, z0], [AB.x1 - AB.x, 0, 0], [0, V, 0]);
+                const shape = [...bot(AB.x, AB.x1, 4).map(([x, y]) => [(x - AB.x) / (AB.x1 - AB.x), (y + 0.2 - y0) / V]), [1, 1], [0, 1]];
+                concrete(g, c, q, AB.x1 - AB.x, V, conc([AB.x + 0.45, 9, z0], up), key + 'u', c.scaleAt([AB.x + 0.45, 9, z0]), { shape, foot: false });
+                line(g, c, [AB.x, slopeY(AB.x), z0], [AB.x, AB.top - 0.75, z0], tone(conc([AB.x, 9, z0], [-0.7, 0, -0.7]), 0.03), clamp(s * 0.03, 1, 4), { taper: false, alpha: 0.6 });
             }
-            // the drain pipe down its far corner, its brackets
-            line(g, c, [AB.x - 0.12, AB.top - 0.2, AB.z1 - 0.3], [AB.x - 0.12, CREST.y, AB.z1 - 0.3], pc2, clamp(sl * 0.1, 1.2, 14), { taper: false });
-            for (const y of [8.4, 9.6]) line(g, c, [AB.x - 0.2, y, AB.z1 - 0.3], [AB.x, y, AB.z1 - 0.3], tone(pc2, -0.1), clamp(sl * 0.04, 1, 6), { taper: false });
-            // the joint where the face meets the deck, and its drip line
-            line(g, c, [AB.x, AB.top - 0.05, AB.z0], [AB.x, AB.top - 0.05, AB.z1], tone(lc, -0.12, 0.08), clamp(sl * 0.03, 1, 4), { taper: false });
-        }
-        // the corner where the two faces meet: a chamfer catching the light
-        line(g, c, [AB.x, slopeY(AB.x), AB.z0], [AB.x, AB.top, AB.z0], tone(conc([AB.x, 9, AB.z0], [-0.7, 0, -0.7]), 0.025), clamp(s * 0.035, 1, 4), { taper: false, alpha: 0.7 });
-        // the cable trough under the deck's edge
+        };
+        colm(AB.z2, AB.z3, 'pdn');
+        // the crosshead: its landward face and its end, under the deck
+        const hy0 = AB.top - 0.75;
+        if (sees(c, [AB.x, hy0 + 0.3, 150], [-1, 0, 0])) concrete(g, c, map(c, [AB.x, hy0, far], [0, 0, near - far], [0, 0.75, 0]), far - near, 0.75, conc([AB.x, hy0, 150], [-1, 0, 0]), 'head', c.scaleAt([AB.x, hy0, 150]), { foot: false });
+        poly(g, c.poly([[AB.x, hy0, near], [AB.x1, hy0, near], [AB.x1, AB.top, near], [AB.x, AB.top, near]]), conc([AB.x + 0.45, hy0, near], [0, 0, -1]));
+        poly(g, c.poly([[AB.x, hy0, near], [AB.x1, hy0, near], [AB.x1, hy0, far], [AB.x, hy0, far]]), tone(conc([AB.x, hy0, 150], [0, -1, 0]), -0.04, 0.03));
+        // the cable trough along the deck's edge, its brackets
         line(g, c, [XA, AB.top - 0.25, near + 0.35], [AB.x, AB.top - 0.25, near + 0.35], tone(pc2, -0.05), clamp(s * 0.12, 1, 10), { taper: false });
         for (let x = XA + 1; x < AB.x; x += 2) line(g, c, [x, AB.top, near + 0.35], [x, AB.top - 0.25, near + 0.35], tone(pc2, -0.12), clamp(s * 0.03, 0.8, 3), { taper: false });
+        colm(AB.z0, AB.z1, 'pup');
+        // on the near column's face: the patch where something sprayed was painted out, a notice,
+        // the drain pipe from the deck down its far edge with its brackets
+        const up = [0, 0, -1], fc2 = conc([AB.x + 0.45, 9, AB.z0], up), sl = c.scaleAt([AB.x + 0.45, 9, AB.z0]);
+        if (sees(c, [AB.x + 0.45, 9, AB.z0], up) && sl > 14) {
+            const gq = map(c, [AB.x + 0.06, CREST.y + 0.7, AB.z0 - 0.01], [0.8, 0, 0], [0, 1.3, 0]);
+            poly(g, rect(gq, 0, 1, 0, 1), tone(fc2, -0.035, 0.03), 0.85);
+            poly(g, rect(gq, 0.1, 0.75, 0.2, 0.8), tone(fc2, -0.06, 0.05), 0.45);
+            const nq = map(c, [AB.x + 0.2, CREST.y + 1.55, AB.z0 - 0.02], [0.5, 0, 0], [0, 0.36, 0]);
+            poly(g, rect(nq, 0, 1, 0, 1), lit(c, pc('#f1ece2'), up, [AB.x + 0.45, 9, AB.z0]));
+            poly(g, rect(nq, 0, 1, 0.74, 1), lit(c, T.sign[0], up, [AB.x + 0.45, 9, AB.z0]));
+            for (const v of [0.56, 0.4, 0.24]) rule(g, nq(0.1, v), nq(v === 0.24 ? 0.6 : 0.9, v), lit(c, T.ink, up, [AB.x + 0.45, 9, AB.z0]), clamp(sl * 0.012, 0.8, 2.4), { alpha: 0.7 });
+            for (const [u, v] of [[0.05, 0.94], [0.95, 0.94], [0.05, 0.06], [0.95, 0.06]]) { const m = nq(u, v); P.dab(g, m[0], m[1], 1.6, 1.6, 0, T.ink); }
+            line(g, c, [AB.x1 - 0.12, AB.top, AB.z0 - 0.14], [AB.x1 - 0.12, slopeY(AB.x1 - 0.12) + 0.3, AB.z0 - 0.14], pc2, clamp(sl * 0.1, 1.2, 14), { taper: false });
+            for (const y of [8.2, 9.6]) line(g, c, [AB.x1 - 0.12, y, AB.z0], [AB.x1 - 0.12, y, AB.z0 - 0.2], tone(pc2, -0.12), clamp(sl * 0.04, 1, 6), { taper: false });
+            const m = c.pt([AB.x1 - 0.12, slopeY(AB.x1 - 0.12) + 0.3, AB.z0 - 0.14]);
+            P.dab(g, m[0], m[1] + sl * 0.03, sl * 0.12, sl * 0.04, 0, tone(fc2, -0.1, 0.06), { alpha: 0.6 });   // the wet under its mouth
+        }
+        // the slope's grass round the columns' feet
+        const gcol = lit(c, T.grass, [-0.78, 0.62, 0], [-24, 6, AB.z0]), rr = P.rng('abgrass');
+        for (const z of [AB.z0 - 0.05, AB.z2 - 0.05]) for (let k = 0; k < 70; k++) {
+            const x = lerp(AB.x - 0.1, AB.x1 + 0.3, rr()), p3 = [x, slopeY(x) + 0.02, z - rr() * 0.4], qq = c.pt(p3), sc = c.scaleAt(p3), h = sc * (0.1 + rr() * 0.3), ln = (rr() - 0.4) * h * 0.6, kk = rr();
+            if (c.depth(p3) < 0.5 || sc < 8) continue;
+            P.stroke(g, [[qq[0], qq[1]], [qq[0] + ln * 0.4, qq[1] - h * 0.6], [qq[0] + ln, qq[1] - h]], clamp(sc * 0.025, 1, 5), kk < 0.4 ? tone(gcol, -0.1, 0.06) : kk < 0.85 ? gcol : tone(gcol, 0.08), { t0: 1, t1: 0.1, alpha: 0.95, seed: k });
+        }
     }
     // THE DRINKS MACHINE, our own (no maker's name on it): a white cabinet in a deep blue surround,
     // a lit header, the window with two rows of sample cans each over its price and its button,
@@ -2078,11 +2099,11 @@ const Town = (() => {
     function machineLight(g, c) {
         if (!LIGHTS) return;
         const M = MACH, y = M.y, s = c.scaleAt([(M.x0 + M.x1) / 2, y + 1, M.z]);
-        for (const [reach, sp, al] of [[5.2, 1.7, 0.13], [3.6, 1.1, 0.18], [2.3, 0.6, 0.24], [1.2, 0.25, 0.32]]) {
+        for (const [reach, sp, al] of [[4.6, 1.5, 0.07], [3.2, 1.0, 0.1], [2.1, 0.55, 0.15], [1.1, 0.25, 0.22]]) {
             const fanq = [[M.x0 + 0.05, y + 0.02, M.z - 0.02], [M.x1 - 0.02, y + 0.02, M.z - 0.02], [Math.min(-25.95, M.x1 + sp * 0.2), y + 0.02, M.z - reach], [M.x0 - sp, y + 0.02, M.z - reach]];
             wash(g, c, fanq, VENDC, al, clamp(reach * s * 0.07, 2, 70));
         }
-        wash(g, c, [[AB.x, slopeY(AB.x) + 0.05, AB.z0 - 0.01], [-24.6, slopeY(-24.6), AB.z0 - 0.01], [-24.6, 9.8, AB.z0 - 0.01], [AB.x, 10.2, AB.z0 - 0.01]], VENDC, 0.32, clamp(s * 0.25, 3, 80));
+        wash(g, c, [[AB.x, slopeY(AB.x) + 0.05, AB.z0 - 0.01], [AB.x1, slopeY(AB.x1), AB.z0 - 0.01], [AB.x1, 9.4, AB.z0 - 0.01], [AB.x, 9.9, AB.z0 - 0.01]], VENDC, 0.16, clamp(s * 0.25, 3, 80));
         wash(g, c, [[M.x0 - 0.8, AB.top - 0.01, M.z - 1.6], [AB.x + 0.3, AB.top - 0.01, M.z - 1.6], [AB.x + 0.3, AB.top - 0.01, M.z + 0.6], [M.x0 - 0.8, AB.top - 0.01, M.z + 0.6]], VENDC, 0.22, clamp(s * 0.35, 3, 90));
         wash(g, c, [[M.x0 - 1.2, AB.top, RAIL.z - RAIL.half - 0.01], [AB.x + 0.3, AB.top, RAIL.z - RAIL.half - 0.01], [AB.x + 0.3, AB.top + 1.1, RAIL.z - RAIL.half - 0.01], [M.x0 - 1.2, AB.top + 1.1, RAIL.z - RAIL.half - 0.01]], VENDC, 0.25, clamp(s * 0.3, 3, 90));
         const hq = c.pt([(M.x0 + M.x1) / 2, y + 1.72, M.z - 0.02]), wq = c.pt([(M.x0 + M.x1) / 2, y + 1.3, M.z - 0.02]);
@@ -2100,9 +2121,11 @@ const Town = (() => {
     }
     function underViaduct(g, c) {
         abutment(g, c);
-        machineLight(g, c);
+        // the crest and the bank's slope this side of the machine stand in front of the piers' feet
+        if (c.eye[2] < MACH.z) levee(g, c, -1, -330 + 12 * Math.floor((Math.max(-330, c.eye[2] - 40) + 330) / 12), MACH.z - 0.15);
         if (VIEWS[c.view.name].near) pathNear(g, c, 143, 147.8);
         else if (c.dist([-27.7, 7.5, 145]) < 9) pathNear(g, c, 138.5, 147.8);
+        machineLight(g, c);
         canBin(g, c);
         machine(g, c);
         railEnd(g, c);

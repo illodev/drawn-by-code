@@ -2,7 +2,8 @@
 // way of drawing her (cast/akane.js: the paints, the hair's tones and streaks, the dress's one shade,
 // the collar's stitching, the puffed sleeve's gathers and white band) carried to the whole figure,
 // the way cast/rikufig.js carries the boy's. Global: AkaneFig. Needs Cel, CelPaint, Akane (her
-// paints and her close-up), Hands (her left hand on the box, seen from in front).
+// paints and her close-up), Hands (her left hand on the box, seen from in front); for 'mat' and
+// 'bridge' it reads the marks of Crossing.VIEWS when the set is there.
 //
 // Every part of her is a SURFACE in her own metres ([right, up, forward] from between her feet),
 // seen through the shot's camera:
@@ -33,6 +34,14 @@
 //                          new drawing every two frames landing on gaze.js's close-up. See 'the turn'.
 //                  'stop'  time stopped (bars 70–72), facing him: her whole figure drawn for its
 //                          size (about 350 px tall). See 'stop'.
+//                  'crossing', 'bridge', 'ground', 'ground2': the same figure from in front,
+//                          standing with his walkman in both hands at her waist (o.hold 'walkman'
+//                          or o.walkman), facing o.psi; hair and skirt stir in the night air on
+//                          twos; below 300 px the fine inner lines go, the line thins with her size.
+//                          'bridge' stands her on the footbridge's deck (marks.akaneY) when cam is
+//                          the set's own (eye above the ground), and lifts her hair.
+//                  'mat'   bar 76 (o.kneel 0…1 on twos): out of the doors, kneeling for the
+//                          walkman, her left hand closing on it, the look up the road. See 'mat'.
 //                  anything else: the 'over' pose seen from wherever cam is.
 //       t          the film's time (s): hair, breath and the turn change drawing on twos (the
 //                  breath on threes) on their own clocks from it.
@@ -50,8 +59,14 @@
 //                  to her left; the lock 0 on her shoulder … 1 slid off; her right hand 0 on the
 //                  box … 1 hanging); for a model sheet.
 //       light      the way to the light in the world (default: the tubes, from above and behind her).
+//       y          the front views: the height of the floor she stands on (m), if cam is not lowered.
+//       lift       0…1, the front views: the beam's updraft lifting her hair and skirt (verse 2).
+//       look       the front views: her irises' offset (default [-2, 0]; 'bridge' [-2, 3.5], down to him).
+//       kneel      'mat': 0…1 over bar 76. walkmanAt: 'mat', where the walkman lies if the set has no mark.
 //   Returns { psi, h } (h: her height in px); in 'akane' { key } ({ close: true } on the close-up).
 //   AkaneFig.at(view): where the close-up stands in that view. AkaneFig.BUILD, HEX.
+//   AkaneFig.face(g, env, t, { open, back }): her face in the beam's light (verse 2, bars 94–96).
+//   AkaneFig.MAT.gone: when her hand has the walkman (the set's lying one goes then).
 const AkaneFig = (() => {
     const P = CelPaint, TAU = Math.PI * 2;
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;

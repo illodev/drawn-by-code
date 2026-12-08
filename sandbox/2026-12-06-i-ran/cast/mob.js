@@ -450,8 +450,10 @@ const Mob = (() => {
         // forward and a little up, the hand out in front at the shoulder's height (higher reads
         // as a wave from behind, and a level upper arm as half a T); the other back and lower,
         // the upper arm down, out and back, the elbow bent about 35° so the forearm comes up
-        // level and out (bent in every view, never a straight line); both with the chest's turn;
-        // the hands open, the fingers loose, palms down
+        // level and out (bent in every view, never a straight line); both turned with the chest
+        // (so from three quarters behind on the lead side, the dev view at 4–6 s, the lead arm
+        // is hidden behind him; from the film's skid cameras, bars 78 and 79, both read); the
+        // hands open, the fingers loose, palms down
         K.armAt = [0, 1].map((i) => {
             const sd = i ? 1 : -1, A = K0.armAt[i], ld = i === lead, s = K.sho[i];
             const u = yawed(unit(ld ? [sd * 0.5, 0.2, 0.85] : [sd * 0.9, 0.05, -0.35]), yawC), e1 = add(s, mul(yawed(unit(ld ? [sd * 0.9, -0.2, 0.4] : [sd * 0.75, -0.5, -0.42]), yawC), B.upper)), w1 = add(e1, mul(u, B.fore));

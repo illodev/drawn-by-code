@@ -122,7 +122,9 @@
     // Low by the doors, up the road: she kneels for the walkman in the foreground; far up the
     // road he is still running.
     function mat(g, t, env) {
-        const w = runAt(t), o = { riku: [RX, w.z] };
+        // the walkman leaves the mat when her hand has it (her figure's own time for that)
+        const w = runAt(t), gone = typeof AkaneFig !== 'undefined' && AkaneFig.MAT ? AkaneFig.MAT.gone : T76 + 0.73;
+        const o = { riku: [RX, w.z], walkman: { at: T73 + 2 / 12, gone } };
         Crossing.back(g, env, 'mat', t, o);
         runner(g, Crossing.cam('mat'), { ...w, x: RX, psi: 0 }, crossL('mat', RX, w.z, t));
         const k = clamp((twos(t, T76) - T76) / (T77 - T76));

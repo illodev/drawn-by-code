@@ -2821,6 +2821,10 @@ const RikuFig = (() => {
         return (col, k = 0) => { const kk = clamp(k, -1, 1), v = kk >= 0 ? 1 + 0.03 * kk : 1 + 0.3 * kk; return P.mix(col.map((c) => c * v), STORE.cool, kk < 0 ? -0.2 * kk : 0); };
     }
     const nowK = (g) => (g && g.getTransform ? Math.hypot(g.getTransform().a, g.getTransform().b) : 1);
+    // A nail only where a fingertip is 14 px across or more in the 1440 frame: smaller, its outline
+    // closes into a dark mark (V: Hand3.view of the shot's camera, A: the arm in the world, col: the
+    // nail's paint). (A tip is 1.1 cm across.)
+    const nailAt = (V, A, col) => { const z = V.pt(A.wrist)[2]; return z > 0 && (0.011 * V.cam.f) / z >= 14 ? col : undefined; };
 
     // THE HOLD: his two hands on the open magazine (the grips table's «holding a flat thing by its
     // lower corner to read it», .claude/skills/hands, and its study, cast/hands.js EDGE_HOLD). Each
@@ -2922,14 +2926,39 @@ const RikuFig = (() => {
      */
     function overHands(g, c, pose, L, o = {}) {
         const C = c && c.right ? c : Konbini.cam(o.view ?? (c && c.view) ?? 'over'), V = Hand3.view(C), Ls = storeL(L ?? ((col) => col)), geo = Konbini.spreadAt(pose ?? Konbini.held(C.view === 'eyes' ? 0.7 : 1));
-        const arms = holdArms(geo, shouldersAt(READ.x, READ.z, READ_STANCE), READ.psi, o.hand ?? HOLD), boxes = o.boxes === false ? [] : magBoxes(geo, V);
+        const arms = holdArms(geo, shouldersAt(READ.x, READ.z, READ_STANCE), READ.psi, o.hand ?? HOLD), boxes = magBoxes(geo, V);
         const css = (col, k) => P.css(Ls(P.C(col), k));
+        const paint = (A) => ({ fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: nailAt(V, A, css('#f9e7e2', 0.5)), seed: 'mh' + A.side, light: V.dir(STORE.light) });
+        const foot = footBand(g, C, geo);
         softly(g, o.soft ?? SOFT[C.view] ?? 0, (gg) => {
-            for (const A of arms) Hand3.draw(gg, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'mh' + A.side, light: V.dir(STORE.light), behind: boxes });
+            // where the magazine's corner is in front of the crook of a hand (the thumb and its root
+            // behind the page) the back cover's white foot shows inside the hand's outline, and its
+            // barcode there reads as a hole through the hand: the foot is laid there plain, in its own
+            // paint (read off the painted magazine), under the hand as it shows
+            if (foot) {
+                for (const A of arms) Hand3.draw(gg, V.arm(A), V.cam, { ...paint(A), nail: undefined });
+                gg.save(); gg.globalCompositeOperation = 'source-in'; gg.fillStyle = foot.col;
+                gg.beginPath(); foot.quad.forEach(([x, y], i) => (i ? gg.lineTo(x, y) : gg.moveTo(x, y))); gg.closePath(); gg.fill();
+                gg.globalCompositeOperation = 'destination-in'; gg.beginPath(); foot.quad.forEach(([x, y], i) => (i ? gg.lineTo(x, y) : gg.moveTo(x, y))); gg.closePath(); gg.fill();
+                gg.restore();
+            }
+            for (const A of arms) Hand3.draw(gg, V.arm(A), V.cam, { ...paint(A), behind: boxes });
         });
         return arms;
     }
-
+    // The back cover's white foot (Konbini: half L's outside, its lower 18 %, the barcode at its outer
+    // end) as the camera sees it near the fore-edge, where his left hand holds it: its outline on the
+    // screen and its paint as painted (a pixel of it half way along, clear of the hand and of the
+    // print). None if the camera sees the pages of that half, or the frame cannot be read.
+    function footBand(g, C, geo) {
+        const hf = geo.halves[0], M = Konbini.MAG;
+        if (!g || !g.getImageData || dot(hf.N, sub(C.eye, geo.at(hf, 0.5, 0.5))) > 0) return null;
+        const pt = (s, v) => C.pt(geo.at(hf, s, v, M.t)), quad = [pt(0.55, -0.01), pt(1.01, -0.01), pt(1.01, 0.18), pt(0.55, 0.18)];
+        const q = pt(0.5, 0.15), m = g.getTransform(), X = Math.round(m.a * q[0] + m.c * q[1] + m.e), Y = Math.round(m.b * q[0] + m.d * q[1] + m.f);
+        if (X < 0 || Y < 0 || X >= g.canvas.width || Y >= g.canvas.height) return null;
+        const d = g.getImageData(X, Y, 1, 1).data;
+        return { quad, col: `rgb(${d[0]}, ${d[1]}, ${d[2]})` };
+    }
     // 'eyes' (bars 62–64, 102.13–105.42 s): close on his face from his front right, over the top of
     // the magazine (held at 0.7). His eyes go up to her, back down to the page, up again and held:
     // on twos, each look two drawings (the irises half way, then there), the lids lowered on the

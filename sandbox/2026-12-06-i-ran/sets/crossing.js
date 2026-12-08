@@ -1,6 +1,7 @@
 // i-ran · the level crossing, the night road and the convenience store's front, painted as a
 // 1990s anime background. Global: Crossing. Needs CelPaint, CelFilm, Song, sets/sky.js (Sky),
-// sets/konbini.js (Konbini), sets/avenue.js (Avenue: its kit) and sets/road.js (Road) loaded first.
+// sets/konbini.js (Konbini), sets/avenue.js (Avenue: its kit) and sets/road.js (Road) loaded first;
+// cast/walkman.js (Walkman) for the walkman dropped on the mat (without it, the headphones alone).
 //
 // One plan in metres seen by five cameras, as sets/town.js and sets/konbini.js are: the station
 // road, the railway, the houses, the poles and the store are the same in every view. The station
@@ -33,7 +34,14 @@
 //   the T: the road ends at a road across (kerbs z −197 and −203.4), and across it the
 //     convenience store faces up the road: its front is sets/konbini.js's window wall turned
 //     into this frame (x = kz − 5, z = −206 − kx: a rotation, so a camera here is the same
-//     camera in the store's frame)
+//     camera in the store's frame). Its doors at x −8.85…−7.25, the mat before them 1.5 m deep
+//     (to z −204.5). On the road's west corner at the T (x < −3.6, z −194.8…−186.15) an open coin
+//     parking (PARK: road.js paints nothing there, we do), so that the road is seen from the
+//     doors up past it (the 'mat' view); on its east corner the chemist's
+//   the footbridge (FOOT): a pedestrian bridge over the tracks beside the crossing, west of the
+//     road: its deck x −20.4…−18.6 at y 6.75 from z −127.8 to −112.2, steel girders, a roofless
+//     deck with mesh parapets 1.2 m high and two lamps on them, its stairs down both sides
+//     towards −x along the line
 //   the town round it: a grid of lanes and houses, the river far off towards +x (where the
 //     green light comes down, at x +2000, z −1000), hills
 //
@@ -43,15 +51,33 @@
 //              the train comes through between us and him
 //   'night'    bars 51–53: wide down the road over the crossing; the barriers rise
 //   'road'     bars 53–55: down the road from behind him to the store at its end
-//   'front'    bars 55–57: the store's front; the doors open on 93.91
+//   'front'    bars 55–57: the store's front; the doors open on 93.91 and shut behind him on
+//              B(57); chorus 1 (bar 73): they open again at B(73) − 0.2 and he comes out, the
+//              walkman and the headphones dropped on the mat (o.walkman)
+//   'mat'      chorus 1, bar 76: low (0.4 m) on the mat in the doorway, up the road: the mat, the
+//              walkman and the headphones in the foreground; marks: akane (where she kneels,
+//              akanePsi her heading), walkman, phones (where they lie), riku (far up the road,
+//              seen past the coin parking: from the doors the road is open to about z −171)
+//   'run'      chorus 1, bar 77: low (0.7 m) on the road at z −160, back down it to the store;
+//              painted PAD (15 %) beyond the frame each side, for the lead's push-in
+//   'bridge'   chorus 1, bar 79: low by the footbridge's stairs, up at its span against the
+//              stars; marks: akane on its deck at the east rail (akaneY: the deck's height; draw
+//              her with cam('bridge', akaneY)), riku in the foreground looking up (rikuPsi)
 //
 // THE CLOCK: night(t) = smoothstep(B(32), B(51), t). Each view is painted twice, at dusk and at
 // night (each one cached sprite, the sky left out), and the two are laid one over the other as
 // the clock says; the sky is the town's dusk dome (Sky) under the night sky (NSKY).
 //
-//   Crossing.back(g, env, view, t, o)   everything behind Riku, with its small life
+//   Crossing.cam(view, lift = 0)        the view's camera (P.camera, the avenue's kind; .view the
+//                                       VIEWS entry with its marks); lift: the same camera lowered
+//                                       by that many metres, to stand a figure on something that
+//                                       high (the footbridge's deck) with a kit that stands
+//                                       everyone at y = 0
+//   Crossing.back(g, env, view, t, o)   everything behind Riku, with its small life (in 'front'
+//                                       and 'mat' the walkman and headphones on the mat)
 //   Crossing.fore(g, env, view, t, o)   what stands in front of him (crossing: his side's
-//                                       barrier, the train, our side's barrier and alarm)
+//                                       barrier, the train, our side's barrier and alarm; bridge:
+//                                       the near parapet and girder, over her on the deck)
 //   Crossing.trainLight(view, X, t, o)  the train windows' light on him: { col, k } at screen x
 //   Crossing.doorLight(view, X, t, o)   the store's light on him when the doors open
 //   Crossing.alarmLight(view, X, t, o)  the red lamps on him while they blink: { col, k, side }
@@ -66,8 +92,12 @@
 //                                       shops, the store, vending machines, poles, lamps, the
 //                                       catenary; o.sink(items) hands them back (see paintFor)
 //   o: { riku: [x, z] (where he is, for the light; the train's phase follows it), noTrain,
-//        trainIn (when its nose comes in), speed, cars, doorAt (when the doors start to open),
-//        night (overrides the clock), halos: false, life: false (the paintings alone) }
+//        trainIn (when its nose comes in), speed, cars, doorAt (when the doors start to open;
+//        without it the film's own timeline: open B(57) − 0.45, shut on B(57), open again
+//        B(73) − 0.2), walkman: { at, gone } (when the walkman lands on the mat, default
+//        B(73) + 2/12, and from when it is no longer there, default never) or false (none),
+//        between(g, c) (painted in the sky, behind everything the set stands), night
+//        (overrides the clock), halos: false, life: false (the paintings alone) }
 const Crossing = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
     const { clamp, lerp, mix, mul, tone, css } = P, pc = Sky.pc;
@@ -113,7 +143,7 @@ const Crossing = (() => {
         // low on the path along the line's fence, by the footbridge's stairs (FOOT), up at its span
         // against the stars: she at its rail on the deck (her feet akaneY up: cam('bridge', akaneY)
         // is the camera to draw her with), he in the foreground looking up at her
-        bridge: { eye: [-13.3, 0.45, -126.2], yaw: -62, f: 760, cy: 1150, marks: { akane: [-18.74, -120.4], akaneY: 6.75, akanePsi: Math.PI / 2, riku: [-15.6, -125.4], rikuPsi: Math.atan2(-3.25, 5.0) } },
+        bridge: { eye: [-13.3, 0.45, -126.2], yaw: -62, f: 760, cy: 1150, marks: { akane: [-18.7, -120.4], akaneY: 6.75, akanePsi: Math.PI / 2, riku: [-15.6, -125.4], rikuPsi: Math.atan2(-3.25, 5.0) } },
     };
     // (a painting's margin round the frame, as a share of it, for a view the lead moves)
     const PAD = { run: 0.15 };
@@ -3533,8 +3563,10 @@ const Crossing = (() => {
     }
 
     return {
-        VIEWS, under, PLAN: { ROAD, RAIL, GATE, XBAR, STORE, ST, LIGHT, ALARMS, LOTS: RLOTS, POLES: RPOLES, LAMPS: SLAMPS, VENDS, TR }, cam, back, fore,
+        VIEWS, under, PLAN: { ROAD, RAIL, GATE, XBAR, STORE, ST, LIGHT, ALARMS, LOTS: RLOTS, POLES: RPOLES, LAMPS: SLAMPS, VENDS, TR, FOOT, PARK, WALKMAN, PHONES }, cam, back, fore,
         trainLight, doorLight, alarmLight, trainAt, night, armDeg, warn, doorOpen, greenAt, paintView,
+        // (where the walkman and the headphones are at t: { wp, wyaw, roll, hop, pp, pyaw, hang, spring, landed } or null)
+        matState,
         // (the night's grade, for another set's night paintings and colours to match these)
         nightGrade, nightCol,
         // (our painters for another set's camera: see paintFor)
