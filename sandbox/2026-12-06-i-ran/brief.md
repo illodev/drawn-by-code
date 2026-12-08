@@ -299,3 +299,48 @@ frame).
   on the tracks holding it; on the footbridge.
 - **The lead:** the block (`segments/chorus1.js`), the speed lines, the postcard's painting,
   the cuts and the joins.
+
+## Link, staged (round 17: bars 81–89, 133.46–146.67 s)
+
+Where: the town at the river's mouth (`sets/town.js`, its plan in metres), at night. He has run
+to the river and along the left bank's crest path (x 26…29.5, y 7.5) to where the railway's
+viaduct crosses over it (z ≈ 150, the rails at y 12): under the viaduct a drinks machine stands
+lit against a pier, the river beyond the path's rail, the red truss bridge over the water.
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 81–83 (133.46–136.79) | Under the bridge | town `under` (new: on the crest path under the viaduct, the machine against the pier) | He runs in along the path, slows in three strides and drops back against the machine, sliding down it to sit on the path, legs out, head back, panting on the beat (his shoulders heave); the machine's cold light on him, moths at its top. |
+| 83–84 (136.79–138.42) | The can | insert on the machine's tray, low | On bar 83's downbeat the jolt drops a can into the tray with a clunk; it rocks and settles. |
+| 84–86 (138.42–141.71) | Nobody | `under`, closer (waist up) | He fishes the can out and holds it against his cheek, eyes shut; on bar 85 he looks back along the path. |
+| 86–87 (141.71–143.33) | The bank | town `path` (new: his eye line along the crest path the way he came) | The empty path under its few lamps, the grass stirring, the river black with the town's lights in it. Nobody. |
+| 87–89 (143.33–146.67) | The cloud | `under`, tilting up (one camera) | He leans his head back; the camera tilts up past the viaduct's underside and edge to the night sky: stars, a few thin clouds drifting left with the wind, and one small round cloud crossing them to the right, against it. |
+
+## Verse 2, staged (round 18: bars 89–105, 146.67–173.00 s)
+
+Where: the riverside baseball ground on the flood plain under the left bank (the town's plan): a
+chain-link backstop, two benches, a scoreboard of painted boards, the diamond's worn earth,
+the grass to the water; the bank's slope and the town's lit windows above it; downstream the red
+truss bridge. He stands at the top of the bank's slope; she is in the middle of the ground.
+Cue words are song.js's WORDS (`cloud`, `beam`, `nearer`, `aurora`).
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 89–91 (146.67–149.96) | The cloud | town `ground` (new: from the bank's slope, down at the ground) | She stands in the middle of the empty ground holding his walkman. The round cloud slides in and stops right above her on the cue word, then lights up from inside. |
+| 91–94 (149.96–154.88) | The beam | `ground`, lower and closer | On the cue word a column of light comes down from the cloud onto her: motes rising in it, her hair and skirt lifting. |
+| 94–96 (154.88–158.17) | Her face in the light | close on her | Lit from above, eyes closed; they open, towards him. |
+| 96–97 (158.17–159.83) | His face | close on him | Lit by her from below the bank, his hair blown back. |
+| 97–99 (159.83–163.13) | Nearer | low behind him on the bank | The cloud glides his way; the edge of its light comes up the grass to his trainers; he steps back. |
+| 99–102 (163.13–168.04) | The aurora | the widest: high over the river, upstream | On the cue word the sky opens in green and magenta curtains over the roofs and the power lines: the widest painting of the film, the two of them tiny on the ground. |
+| 102–104 (168.04–171.33) | Reflections | three inserts | The aurora in the river (bar 102); in the windows of the last train crossing the red bridge (103, first half); in his eyes (103, second half, held). |
+| 104–105 (171.33–173.00) | The pivot | low at his feet | His trainer turns in the dust, and he is off (chorus 2). |
+
+**Who draws what (link and verse 2):**
+- **The river at night (an agent, `sets/town.js`):** the night painting of the town's plan; the
+  views `under` (with the drinks machine and its can insert), `path` and `ground`; the
+  riverside baseball ground; the night sky with its stars and the round cloud, for the tilt-up.
+- **The sky's events (an agent, later):** the cloud lit from inside, the beam, the aurora's
+  curtains and their reflections.
+- **Riku and Akane (their agents, after chorus 1):** his slump, sitting and panting, the can held
+  to his cheek (a hand check), the look back; standing, stepping back, his lit face and eyes, the
+  pivot. Her standing with the walkman, the beam lifting her hair and skirt, her face in the light.
+- **The lead:** the blocks (`segments/link.js`, `segments/verse2.js`), cuts and joins.
