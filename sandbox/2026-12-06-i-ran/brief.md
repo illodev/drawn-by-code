@@ -156,3 +156,71 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 Bars 65–70 of the film (107.1–115.3 s, 8.2 s): «the gust», «her eyes», «his face», «the
 rings». Both characters in close-up, the convenience store behind them, the effect the song
 is about, the finish. What is approved there does not change later.
+
+## Intro B, staged (round 14: bars 25–57, 41.92–93.91 s)
+
+Where he goes: out of the video shop he turns right, which is towards the avenue's near
+mouth (z = 0 in `sets/avenue.js`). He leaves the covered avenue by that mouth into the
+station road. The road runs on along the same axis (towards −z), past houses, an electronics
+shop and the little station, to a level crossing. Beyond the crossing it ends at the
+convenience store (`sets/konbini.js`), which faces up the road. Every pan has him walking
+**screen-right** in profile, so the direction never flips.
+
+The pans are one camera, set to his side (the 1990s anime pan: he walks in place, and the
+painted background slides behind him at his walking speed, with the nearer things faster):
+- the eye is 2.4 m to his right, at 1.2 m, looking straight across the road at its left
+  side, with f ≈ 1000;
+- he walks 0.6 m right of the centre line;
+- what slides past behind him is the avenue's left fronts, then the road's left side.
+
+He takes a step on every beat (about 147.7 BPM), with a stride of about 0.62 m.
+
+**Intro B:**
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 25–29 (41.92–48.41) | Title | avenue `down`, signs and lamps lit | He steps off the paving outside the video shop and walks towards us. On bar 25's downbeat `I RAN` stamps in, on bar 27 `(SO FAR AWAY)`, on bar 28 `アイ・ラン 遠くまで` under it. By 48.4 he is about 4 m from the lens. |
+| 29–31 (48.41–51.64) | The walk | avenue side pan | In profile, a step on every beat. Behind him a grocer lowers his shutter with a hooked pole (bar 30), and a mother passes the other way with a child licking an ice lolly. Credit: `主題歌 «I Ran (So Far Away)» A Flock of Seagulls`. |
+| 31 (51.64–53.25) | Trainers | low insert | His white trainers on the paving, a step on every beat. |
+| 32–33 (53.25–54.88) | Out of the avenue | the same pan | The roof ends at the near mouth: the gate's sign passes over him, the dusk sky opens and the road begins. |
+| 33 (54.88–56.51) | Reels | the walkman's `hip` view | The reels turn; his hand swings past. |
+| 34 (56.51–58.13) | The station road | road side pan | Houses and walls, a cat on a wall, gulls on the wires. Credit: `作画 illodev x Claude`. |
+| 35 (58.13–59.75) | His face | three-quarter close-up (#08's head) | Eyes closed, he nods on the beat, a lock of hair bouncing on twos. |
+| 36 (59.75–61.37) | The road | road side pan | The green light hangs low over the roofs ahead. He doesn't look up. |
+
+**The omens:** the guitar answers on every odd bar, and each answer is one omen. He notices
+nothing but the tape.
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 37 (61.37–63.00) | The televisions | road pan at the electronics shop | Every screen in its window snaps to snow on the downbeat at once: a weather map, a baseball game, a cartoon cat, a test card. |
+| 38 | walk | road pan | |
+| 39 (64.60–66.22) | The station clock | insert on the station's front | Its hands spin, then stop at the right time. |
+| 40 | walk | road pan, past the station | |
+| 41 (67.85–69.47) | The cats | three cats, one per beat | One on a wall, one on a roof, one under a bicycle: each lifts its head to the sky. |
+| 42 | walk | road pan | |
+| 43 (71.10–72.73) | The lamps | along the road, towards us, him small | The street lamps go out in a row towards us, one per beat, and come back. |
+| 44 | walk | road pan | |
+| 45 (74.37–76.00) | The tape | the walkman, close | The reels slow and the picture wobbles. He taps the walkman twice with two fingers, and it runs again. |
+| 46 | walk | road pan | |
+| 47 (77.62–79.26) | The light comes down | wide over the roofs | The green light sinks over the town towards the river while the sky darkens. Tiny, he walks on along the road. |
+| 48 | walk | road pan, dusk turning to night | |
+
+**Night falls:**
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 49–51 (80.89–84.13) | The level crossing | from across the tracks | The signal's lamps blink in turn and the barriers come down. He stops at the barrier, nodding. On bar 50 the train comes through between us and him, and its lit windows strobe across him. |
+| 51–53 (84.13–87.37) | Night | wide down the road over the crossing | The train is gone and the barriers rise. It is night now, with stars. He crosses. |
+| 53–55 (87.37–90.66) | The convenience store | down the road to its end, from behind him | At the end the store glows and lights the road. He walks towards it, small. |
+| 55–57 (90.66–93.91) | The doors | the store's front | He comes up to the doors. On the verse's first beat (93.91) they slide open, and the white light spills out on him. |
+
+**Who draws what:**
+- **Sets (two agents):**
+  - one does the avenue's side pan and the station road (its pan, the televisions, the
+    station and its clock, the cats, the lamps);
+  - one does the level crossing and its train, the night road, the convenience store's front
+    and the wide of the light coming down.
+- **Riku (the figure's agent, after its current round):** his walk from the front and in
+  profile, the trainers, his face nodding, the tap on the walkman.
+- **The lead:** the title, the credits, the reels, the block's file, its cuts and its joins.
