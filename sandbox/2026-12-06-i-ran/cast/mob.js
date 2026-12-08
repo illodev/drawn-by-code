@@ -275,6 +275,178 @@ const Mob = (() => {
         K.head = [Q.sway * 0.35, B.H - B.head / 2 + dy, lean * 2.2];
         return bendUp(K, B, o.stoop);
     }
+
+    // ------------------------------------------------------------------ the run
+    // A run at phase ph, in cycles as the walk's: the right foot lands at 0, the left at 0.5. At
+    // one step a beat a cycle is two beats, so ph = (beats since a right foot landed) / 2, and the
+    // body goes o.stride metres a cycle (4.0: a step of 2.0 m, 4.9 m/s at the song's 147.7 bpm).
+    // Unlike the walk there is a time with no foot down. Each foot is down for o.duty of a cycle:
+    // it lands on its heel a little ahead of the hips with the knee a little bent, the knee gives
+    // as the weight comes over it, the heel lifts and the foot leaves from its toes well behind,
+    // in line with the shin. In the air the heel kicks up behind, the knee drives through and up
+    // (o.lift), the shin swings out and the foot comes back down under the knee. The hips are
+    // lowest as the knee gives and highest in the air between the steps; the body leans forward
+    // from the feet (o.lean, rad), the head level on it; the shoulders turn against the hips; the
+    // arms pump against the legs (o.pump), bent about square, the fists loose (K.armAt: each
+    // arm's elbow, wrist and fist, which the figure's cast/hand3.js hands and the crowd's mitts
+    // are drawn on).
+    // Looked at (references, not kept in the repo):
+    //   - Muybridge's runners on a zoopraxiscope disc (Descriptive Zoopraxography, 1893; Wikimedia
+    //     Commons, «Descriptive Zoopraxography Athletes Running Animated 13»), every phase;
+    //   - a man running on a red track, side-on (Unsplash photo-1728532483490-708f6562b738);
+    //   - runners in an indoor race, three quarters from behind (photo-1771451835970-d586f2cf624a);
+    //   - a road race from in front (photo-1613936360976-8f35cf0e5461) and from behind
+    //     (photo-1760315972424-1637530daead).
+    // What was taken from them:
+    //   - in the air both feet are well off the ground and far apart: the one behind folded up,
+    //     its heel high and its shin about level; the one in front with the knee up and the shin
+    //     hanging from it, reaching out only just before it lands;
+    //   - it lands on the heel a little ahead of the hips, under the knee, never far out in
+    //     front, and leaves from the toes well behind them, the leg and the foot one straight line;
+    //   - the elbows stay about square: in front the fist comes up to the chest and in towards
+    //     the middle, behind the elbow goes up and back and the fist passes the hip, out from it;
+    //   - the trunk tipped forward, the head level, the shoulders down.
+    // And the 1990s TV anime's run, on twos: a few strong drawings a step (the contact, the down,
+    // the push off, up in the air), the body lowest on the down and highest in the air, the foot
+    // behind kicked up. At one step a beat (0.81 s a cycle) twos give about ten drawings a
+    // cycle, five a step: two with the foot down, three in the air.
+    // o.skid (0…1): from the run at ph into a skid (skid below); o.look (0…1): the shoulders
+    // turned back to his left (the figure turns the head: runFig).
+    // The leg in the air: [its share of the swing, the thigh (deg forward of straight down), the
+    // knee's bend (deg), the foot (deg up from square to the shin), 1 where o.lift raises the knee].
+    const RUN_AIR = [[0.18, -16, 80, -36, 0], [0.36, 4, 114, -32, 0], [0.56, 38, 108, -20, 1], [0.73, 56, 80, -6, 1], [0.87, 46, 36, 2, 1]];
+    // a cubic through keys [[u, …values], …] at u, of value c (its slopes from the neighbours)
+    const herm = (keys, u, c) => {
+        let j = 0;
+        while (j < keys.length - 2 && keys[j + 1][0] < u) j++;
+        const k0 = keys[j], k1 = keys[j + 1], h = k1[0] - k0[0], t = clamp((u - k0[0]) / h), t2 = t * t, t3 = t2 * t;
+        const slope = (m) => { const a = keys[Math.max(0, m - 1)], b = keys[Math.min(keys.length - 1, m + 1)]; return (b[c] - a[c]) / (b[0] - a[0]); };
+        return (2 * t3 - 3 * t2 + 1) * k0[c] + (t3 - 2 * t2 + t) * slope(j) * h + (-2 * t3 + 3 * t2) * k1[c] + (t3 - t2) * slope(j + 1) * h;
+    };
+    // a direction turned about the vertical by a (as the chest's yaw turns the shoulders' line)
+    const yawed = (v, a) => [v[0] * Math.cos(a) - v[2] * Math.sin(a), v[1], v[0] * Math.sin(a) + v[2] * Math.cos(a)];
+    // an elbow between a shoulder and a wrist, towards sw (as cast/hand3.js's)
+    const elbowAt = (S, W, U, F, sw) => {
+        const d0 = sub(W, S), d = Math.min(len(d0), (U + F) * 0.995), dir = unit(d0), x = (U * U - F * F + d * d) / (2 * d), h = Math.sqrt(Math.max(0, U * U - x * x));
+        return add(S, add(mul(dir, x), mul(unit(sub(sw, mul(dir, dot(sw, dir)))), h)));
+    };
+    function run(B, ph, o = {}) {
+        if (o.skid > 0) return skid(B, ph, o);
+        const S = o.stride ?? 4.0, D = o.duty ?? 0.22, lift = o.lift ?? 1, look = clamp(o.look ?? 0), bounce = o.bounce ?? 1;
+        const LL = B.thigh + B.shin, hip0 = LL + B.ank, base = 0.035, DEG = Math.PI / 180;
+        // the foot's pitch as it lands (toes up) and as it leaves (heel up); flat from PA to PB of
+        // a cycle; the ball's place behind the hips as it leaves
+        const A0 = 0.26, A1 = -1.0, PA = 0.03, PB = 0.08, BACK = o.back ?? -0.43;
+        const rot = (a, x, y) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+        // the ankle of a foot that is down (q its time down), were the foot flat: it goes back
+        // under the body at the body's speed; the foot rocks on its heel, then on its ball
+        const flat = (q) => BACK - 0.13 + S * (D - q);
+        const heel = (q, a) => { const [x, y] = rot(a, 0.055, B.ank); return [flat(q) - 0.055 + x, y]; };
+        const ball = (q, a) => { const [x, y] = rot(a, -0.13, B.ank); return [flat(q) + 0.13 + x, y]; };
+        const down = (q) => {
+            if (q < PA) { const a = A0 * (1 - q / PA) ** 2; return { a, at: heel(q, a) }; }
+            if (q < PB) return { a: 0, at: [flat(q), B.ank] };
+            const a = A1 * ((q - PB) / (D - PB)) ** 1.5;
+            return { a, at: ball(q, a) };
+        };
+        // the hips at a phase: their turn (a leg going forward takes its hip with it), their list
+        // (the side of the leg in the air drops) and a little sway over the foot that is down
+        const hips = (p) => {
+            const yawP = (o.twist ?? 0.1) * Math.cos(TAU * p) + 0.12 * look, m = Math.sin(TAU * (p + 0.14)), sway = 0.012 * m, list = 0.05 * m;
+            return { yawP, sway, list, at: (i, y) => { const sd = i ? 1 : -1; return [sway + sd * B.hj * Math.cos(yawP), y + sd * B.hj * list, sd * B.hj * Math.sin(yawP)]; } };
+        };
+        const qOf = (i, p) => ((((p - (i ? 0 : 0.5)) % 1) + 1) % 1);       // a leg's own time from its landing
+        // how high the pelvis can be over a foot that is down, the leg at k of its length
+        const reach = (Hq, i, q, k) => { const sd = i ? 1 : -1, f = down(q), h = Hq.at(i, 0), dz = f.at[0] - h[2], dx = sd * base - h[0]; return f.at[1] + Math.sqrt(Math.max(0.04, (LL * k) ** 2 - dz * dz - dx * dx)) - h[1]; };
+        // the pelvis: landing with the knee a little bent, sinking as it gives, rising to the push
+        // off with the leg straight, then thrown up in the air and falling to the next landing
+        const yTD = reach(hips(0), 1, 0, 0.985), yTO = reach(hips(D), 1, D, 0.996);
+        const pelvis = (p) => {
+            const s = (((2 * p) % 1) + 1) % 1, Hq = hips(p);
+            let y;
+            if (s < 2 * D) { const w = s / (2 * D); y = lerp(yTD, yTO, w) - 0.02 * bounce * Math.sin(Math.PI * w); }
+            else { const w = (s - 2 * D) / (1 - 2 * D); y = lerp(yTO, yTD, w) + 0.24 * bounce * w * (1 - w); }
+            for (const i of [0, 1]) { const q = qOf(i, p); if (q < D) y = Math.min(y, reach(Hq, i, q, 0.997)); }
+            return y;
+        };
+        // a leg as angles in its own upright plane: the thigh from straight down (forward +), the
+        // knee's bend, the foot from square to the shin (toes up +)
+        const angles = (h, kn, an, a) => { const th = Math.atan2(kn[2] - h[2], h[1] - kn[1]), sg = Math.atan2(an[2] - kn[2], kn[1] - an[1]); return [th, th - sg, a - sg]; };
+        const Hq = hips(ph), pelY = pelvis(ph), dy = pelY - hip0;
+        const leg = (i) => {
+            const sd = i ? 1 : -1, q = qOf(i, ph), h = Hq.at(i, pelY);
+            if (q < D) { const f = down(q), k = kneeOf(h, [sd * base, f.at[1], f.at[0]], B.thigh, B.shin, sd); return { h, knee: k.knee, ank: k.ank, a: f.a, air: false }; }
+            // in the air: from the angles it left the ground with to those it lands with, through RUN_AIR's
+            const at = (pe, qe) => { const he = hips(pe).at(i, pelvis(pe)), f = down(qe), k = kneeOf(he, [sd * base, f.at[1], f.at[0]], B.thigh, B.shin, sd); return angles(he, k.knee, k.ank, f.a); };
+            const keys = [[0, ...at(D + (i ? 0 : 0.5), D)], ...RUN_AIR.map(([u, th, kb, fa, l]) => [u, th * DEG * (l ? lift : 1), kb * DEG, fa * DEG]), [1, ...at(i ? 0 : 0.5, 0)]];
+            const u = (q - D) / (1 - D), th = herm(keys, u, 1), kb = herm(keys, u, 2), sg = th - kb;
+            const an = [sd * base, h[1] - B.thigh * Math.cos(th) - B.shin * Math.cos(sg), h[2] + B.thigh * Math.sin(th) + B.shin * Math.sin(sg)], k = kneeOf(h, an, B.thigh, B.shin, sd);
+            return { h, knee: k.knee, ank: k.ank, a: sg + herm(keys, u, 3), air: true };
+        };
+        // the shoulders turn against the hips, and with the look back to his left
+        const yawC = -(o.counter ?? 0.16) * Math.cos(TAU * ph) + 0.55 * look, listC = -0.5 * Hq.list, fz = (y) => (y - B.hipY) * Math.tan(o.lean ?? 0.2), sw = B.sh - 0.03;
+        const K = { B, dy, ph, run: true, pel: [Hq.sway, pelY, 0], yawP: Hq.yawP, yawC, list: Hq.list, listC, drop: B.hj * Hq.list, chest: [Hq.sway * 0.5, fz(B.armY)], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
+        // what hangs from the body follows it late: up as the body starts to fall, out to the side
+        K.lagX = 0.014 * Math.sin(TAU * (ph - 0.1)); K.lagY = Math.cos(2 * TAU * (ph - 0.46)) * bounce;
+        for (const i of [0, 1]) {
+            const sd = i ? 1 : -1, L = leg(i);
+            K.hip.push(L.h); K.knee.push(L.knee); K.ank.push(L.ank); K.foot.push({ a: L.a, yaw: sd * 0.07, air: L.air });
+            K.sho.push([Hq.sway * 0.5 + sd * sw * Math.cos(yawC), B.shY - 0.012 + dy + sd * sw * listC, fz(B.shY) + sd * sw * Math.sin(yawC)]);
+            K.top.push(K.sho[i]);
+        }
+        K.head = [Hq.sway * 0.3, B.H - B.head / 2 + dy, fz(B.shY) + 0.03];
+        K.armAt = [0, 1].map((i) => armRun(B, K.sho[i], i, ph, yawC, o.pump ?? 1));
+        return K;
+    }
+    // A running arm: forward against its leg (the right arm comes forward as the left foot lands),
+    // the elbow about square, a little more closed in front (the fist up at the chest, in towards
+    // the middle) and more open behind (the elbow up and back and out, the fist past the hip);
+    // the fist loose, the back of the hand out to its side and a little up, the thumb's side up,
+    // the wrist straight. The whole arm swings in the chest's turn.
+    function armRun(B, s, i, ph, yawC, pump) {
+        const sd = i ? 1 : -1, c = -sd * Math.cos(TAU * (ph - 0.04)), f = Math.sign(c) * Math.abs(c) ** 0.75, fw = Math.max(0, f), bk = Math.max(0, -f);
+        const al = -0.13 + 0.66 * pump * f, be = lerp(1.32, 1.78, (f + 1) / 2), ab = 0.1 + 0.12 * bk, fo = al + be, ga = 0.36 * fw - 0.1 * bk;
+        const fa = yawed(unit([-sd * Math.sin(ga), -Math.cos(fo) * Math.cos(ga), Math.sin(fo) * Math.cos(ga)]), yawC);
+        const e = add(s, mul(yawed([sd * Math.sin(ab), -Math.cos(al) * Math.cos(ab), Math.sin(al) * Math.cos(ab)], yawC), B.upper)), w = add(e, mul(fa, B.fore));
+        const n0 = yawed([sd * Math.cos(0.25), Math.sin(0.25), 0], yawC), n = unit(sub(n0, mul(fa, dot(n0, fa))));
+        return { e, w, fist: { u: fa, n, open: 0 } };
+    }
+    // A skid (bars 78 and 79): from the run at ph the foot in front plants far ahead and slides on
+    // its heel, the other comes down ahead of the hips too with its knee deep; the body is thrown
+    // back over them, the arms flung out, the hands open. o.skid (0…1) goes from the run's drawing
+    // to the skid's (two or three drawings on twos: 0.4, 0.75, 1, then it holds while the body
+    // slides to a stop: the caller's x, z); o.lead: the foot in front (0 the left, 1 the right; by
+    // default the one in front at ph).
+    function skid(B, ph, o) {
+        const k = smooth(0, 1, clamp(o.skid)), K0 = run(B, ph, { ...o, skid: 0 }), lead = o.lead ?? (K0.ank[1][2] > K0.ank[0][2] ? 1 : 0), sl = lead ? 1 : -1;
+        const hip0 = B.thigh + B.shin + B.ank, pelY = 0.745, yawP = 0.14 * sl, yawC = -0.12 * sl, sw = B.sh - 0.03, back = -0.12, dy1 = pelY - hip0;
+        // the skid's own drawing: the front foot on its heel, toes up; the other flat, under the knee
+        const feet = [0, 1].map((i) => (i === lead ? { at: [sl * 0.07, 0.089, 0.5], a: 0.45 } : { at: [-sl * 0.085, B.ank, 0.14], a: 0 }));
+        const m = (a, b) => mix3(a, b, k);
+        const K = { ...K0, skid: k, dy: lerp(K0.dy, dy1, k), pel: m(K0.pel, [0, pelY, 0]), yawP: lerp(K0.yawP, yawP, k), yawC: lerp(K0.yawC, yawC, k), list: K0.list * (1 - k), listC: K0.listC * (1 - k), drop: K0.drop * (1 - k), chest: [K0.chest[0] * (1 - k), lerp(K0.chest[1], back * 0.78, k)], hip: [], knee: [], ank: [], foot: [], sho: [], top: [] };
+        K.lagX = K0.lagX * (1 - k); K.lagY = lerp(K0.lagY, -1, k);
+        for (const i of [0, 1]) {
+            const sd = i ? 1 : -1, h = m(K0.hip[i], [sd * B.hj * Math.cos(yawP), pelY, sd * B.hj * Math.sin(yawP)]), q = kneeOf(h, m(K0.ank[i], feet[i].at), B.thigh, B.shin, sd);
+            K.hip.push(h); K.knee.push(q.knee); K.ank.push(q.ank); K.foot.push({ a: lerp(K0.foot[i].a, feet[i].a, k), yaw: sd * 0.07, air: k < 0.5 ? K0.foot[i].air : false });
+            K.sho.push(m(K0.sho[i], [sd * sw * Math.cos(yawC), B.shY - 0.012 + dy1, back + sd * sw * Math.sin(yawC)]));
+            K.top.push(K.sho[i]);
+        }
+        K.head = m(K0.head, [0, B.H - B.head / 2 + dy1 + 0.01, back + 0.05]);
+        // the arms flung out to keep him up: the lead foot's side out and a little back, the other
+        // out and forward, the elbows easy, the palms down, the fingers spread
+        K.armAt = [0, 1].map((i) => {
+            const sd = i ? 1 : -1, A = K0.armAt[i], ld = i === lead, s = K.sho[i];
+            const u = unit(ld ? [sd * 0.75, 0.15, 0.2] : [sd * 0.35, 0.1, 0.9]), e1 = add(s, mul(unit(ld ? [sd * 0.8, -0.45, -0.25] : [sd * 0.55, -0.3, 0.6]), B.upper)), w1 = add(e1, mul(u, B.fore));
+            const w = m(A.w, w1), e = elbowAt(s, w, B.upper, B.fore, sub(m(A.e, e1), s)), fu = unit(sub(w, e)), n0 = m(A.fist.n, [0, 1, 0]);
+            return { e, w, fist: { u: fu, n: unit(sub(n0, mul(fu, dot(n0, fu)))), open: k } };
+        });
+        return K;
+    }
+
+    // A figure's pose from its options: running (o.run: { ph, stride, … }, or true with o.ph),
+    // walking (o.ph) or standing.
+    const poseOf = (B, o) => (o.run ? run(B, o.run.ph ?? o.ph ?? 0, o.run === true ? o : o.run) : o.ph === undefined ? stand(B, o) : walk(B, o.ph, o));
+
     // Standing, the weight on one leg (o.on: 1 the right): that hip is higher and out, the
     // other leg is easy, its knee a little bent and its foot ahead and turned out.
     function stand(B, o = {}) {
@@ -305,6 +477,8 @@ const Mob = (() => {
     // goes round in front of the waist (carrying); strap: the hand up at a strap, at the
     // chest; pocket: the elbow out and back, the wrist into a front pocket.
     function armOf(B, K, i, mode, q = {}) {
+        // (an arm the skeleton solved itself: the run's, the skid's, the look back's; a fist on it)
+        if (K.armAt) return { e: K.armAt[i].e, w: K.armAt[i].w, hand: true, fist: !(K.armAt[i].fist.open > 0.5), bent: true };
         const sd = i ? 1 : -1, s0 = K.sho[i], U = B.upper, Fo = B.fore;
         // shelf: the hand up at a shelf in front of the chest, the elbow out to the side and
         // lower than the hand. From behind the body hides the forearm and the hand: only the
@@ -476,7 +650,7 @@ const Mob = (() => {
 
     // ------------------------------------------------------------------ a person
     function person(g, cam, x, z, L, o) {
-        const B = BUILD[o.build ?? 'woman'], psi = o.psi ?? 0, F = frame(cam, x, z, psi), K = o.ph === undefined ? stand(B, o) : walk(B, o.ph, o);
+        const B = BUILD[o.build ?? 'woman'], psi = o.psi ?? 0, F = frame(cam, x, z, psi), K = poseOf(B, o);
         const root = F.S([0, 0, 0]), s0 = root[2], sd = o.shade ?? -1, dy = K.dy, back = Math.cos(F.view) > 0;
         begin(L, B.H * s0);
         const col = (c, d) => paint(c ?? d);
@@ -1205,13 +1379,72 @@ const Mob = (() => {
     }
     /** Where a standing or walking figure's shoulders are, in the world's metres: [its left, its right]. An arm hangs from there. */
     function shoulders(who, x, z, o = {}) {
-        const q = { ...(typeof who === 'string' ? CAST[who] : who), ...o }, B = BUILD[q.build ?? 'woman'], K = q.ph === undefined ? stand(B, q) : walk(B, q.ph, q);
+        const q = { ...(typeof who === 'string' ? CAST[who] : who), ...o }, B = BUILD[q.build ?? 'woman'], K = poseOf(B, q);
         return K.sho.map(frame({ eye: [0, 0, 0] }, x, z, q.psi ?? 0).W);
+    }
+
+    // ------------------------------------------------------------------ Riku running (cast/rikufig.js)
+    // His hands running, as cast/hand3.js poses (per finger [knuckle, middle joint, last joint,
+    // spread] in degrees; the thumb's inner bone out and down, the way its nail faces, its two
+    // joints). The views first, from the body and the shot's camera (each arm swings in the
+    // chest's upright plane, the forearm about square to the upper arm, the wrist straight, the
+    // palm to his middle and the back of the hand out to his side and a little up):
+    //   - side-on from his left (bars 74, 75: he runs screen-left): the near fist (his left) shows
+    //     the back of the hand and the knuckles' row, the curled fingers' backs going down and
+    //     under, the thumb on top along the index; the far one (his right) shows past his chest in
+    //     front, its palm side: the fingertips curled into the palm, the thumb on top;
+    //   - from in front (bar 77): the fists come at the camera at the front of their swing, the
+    //     curled fingers' middle bones to us in a row, the thumb across the top; at the back of
+    //     the swing they are beside the hips, by their thumb's side;
+    //   - from behind (bar 78): the elbows come up at us, the fists at the back of their swing
+    //     seen from under the little finger's side and the back of the hand; in front they are
+    //     hidden by his back.
+    // References of those views (looked at, not kept): side-on, a man running on a red track
+    // (Unsplash photo-1728532483490-708f6562b738: the near fist behind, its back and knuckles;
+    // the far fist in front of the chest, thumb on top, fingers curled into the palm); from in
+    // front, a road race (photo-1613936360976-8f35cf0e5461: the fists at the waist and chest,
+    // the curled fingers' middle bones to us, the thumbs on top); from behind, a road race
+    // (photo-1760315972424-1637530daead) and an indoor race (photo-1771451835970-d586f2cf624a:
+    // the elbow up behind, the fist below it from the little finger's side, the back of the hand).
+    // Handedness, checked against a real right hand held so: the right hand, the forearm going
+    // forward from the elbow, the palm to his left (his middle), the back of the hand to his
+    // right: the thumb is on top. In the set's axes (x right, y up, z into the picture, which is
+    // left-handed) that is cast/hand3.js's v = u × w for side 'right' (u the fingers, w the back of
+    // the hand: forward × right = up), and the left hand is its mirror (v = w × u: up again).
+    // RUN_FIST: loose, not clenched (a runner's): the fingers curled round an empty space, their
+    // tips just short of the palm, the little finger curled the most; the thumb lying on the side
+    // of the index's middle bone, its nail up and out.
+    const RUN_FIST = { index: [54, 78, 40, 3], middle: [60, 84, 42, 0], ring: [64, 88, 42, -3], little: [68, 86, 40, -6], thumb: { out: 10, down: 26, nail: [0.25, 0.85, 0.45], bend: [16, 22] } };
+    // the skid's hands, flung out: open, the fingers spread, the thumb out
+    const RUN_OPEN = { index: [8, 10, 4, 10], middle: [8, 12, 6, 2], ring: [10, 14, 6, -6], little: [12, 16, 8, -14], thumb: { out: 46, down: 16, nail: [0, 0.7, 0.7], bend: [6, 10] } };
+    /**
+     * Riku running, as cast/rikufig.js's draw options (RikuFig.run calls it): his figure on the
+     * run's skeleton, his arms on its K.armAt with cast/hand3.js hands (RUN_FIST; the skid's
+     * RUN_OPEN), the look back's head. x, z: where he is (his pelvis); o: ph (cycles: the right
+     * foot lands at 0, the left at 0.5; at one step a beat ph = beats / 2), stride (metres a
+     * cycle: 4.0), duty, lean, lift, pump, twist, counter, bounce, back (run), skid (0…1), lead
+     * (skid), look (0…1), and anything RikuFig.draw takes (psi, camera — needed for the hands —,
+     * light, phones, walkman, nod, turn, face, floor…).
+     */
+    function runFig(x, z, o = {}) {
+        const { ph = 0, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, ...rest } = o;
+        const R = { ph, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look }, B = BUILD.riku, K = run(B, ph, R);
+        const psi = o.psi ?? 0, c = Math.cos(psi), s = Math.sin(psi);
+        const W = (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], Wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
+        // (both hands on the skeleton's arms, from his own shoulders: the elbow where the run put it)
+        const grip = (cups, at) => K.armAt.map((A, i) => Hand3.place({
+            shoulder: at.shoulder[i], wrist: W(A.w), u: Wd(A.fist.u), w: Wd(A.fist.n), pose: A.fist.open > 0 ? Hand3.blend(RUN_FIST, RUN_OPEN, A.fist.open) : RUN_FIST,
+            side: i ? 'right' : 'left', upper: B.upper, fore: B.fore, size: 0.97, swivel: sub(W(A.e), at.shoulder[i]),
+        }));
+        // the look back: the head turned on round to ~100° off his way over the left shoulder (the
+        // figure turns it 0.3 of the chest's turn; this is the rest); in the skid it lifts a little
+        const lk = clamp(look ?? 0);
+        return { ...rest, psi, walk: { run: R }, grip, turn: (o.turn ?? 0) + lk * (1.75 - 0.3 * K.yawC), nod: o.nod ?? -0.1 * (K.skid ?? 0) };
     }
 
     /** A standing or walking figure's skeleton (K: joints in its own frame) and its frame on the shot's camera (F.S: own frame → [X, Y, s, depth]): for a body drawn by its own file. */
     function rig(who, cam, x, z, o = {}) {
-        const q = { ...(typeof who === 'string' ? CAST[who] : who), ...o }, B = BUILD[q.build ?? 'woman'], K = q.ph === undefined ? stand(B, q) : walk(B, q.ph, q), F = frame(cam, x, z, q.psi ?? 0);
+        const q = { ...(typeof who === 'string' ? CAST[who] : who), ...o }, B = BUILD[q.build ?? 'woman'], K = poseOf(B, q), F = frame(cam, x, z, q.psi ?? 0);
         return { B, K, F, s0: F.S([0, 0, 0])[2] };
     }
 

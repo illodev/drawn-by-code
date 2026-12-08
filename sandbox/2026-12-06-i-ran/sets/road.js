@@ -2402,6 +2402,70 @@ const Road = (() => {
             E.put([v.x + 0.36, 0.9, v.z], () => vending(E, A, 0, 0.98, HALF - v.x, { body: v.body, band: v.band, word: v.word, bin: false }), 0, [[v.x - 0.1, 0, v.z - 0.6], [v.x + 0.8, 2, v.z + 0.6]]);
         }
         tRow(E);
+        for (const L of X.LOTS) if (L.s > 0 && L.kind === 'shop' && L.z1 < -170) shopDress(E, L);
+    }
+    // Bar 75's stretch (z −185 → −175), the best dressed: the rice shop's shutter down with its
+    // name painted across it, its bench before it (the shop's cat on it), the delivery bicycle with
+    // a sack in its basket, the pots; the chemist's still open, its packs stacked out front
+    function shopDress(E, L) {
+        const za = L.z0 - 0.2, zb = L.z1 + 0.2, l2 = za - zb, A = faceOf(1, HALF + 0.2, za), A0 = faceOf(1, HALF, L.z0), seed = 'sd' + L.seed;
+        if (L.shut) {
+            E.put(A(l2 / 2, 1.3, 0.03), () => {
+                const pm = A(l2 / 2, 1.3, 0), sc = E.sc(pm), q = qOf(E, A, 0.3, l2 - 0.3, 0.02, 2.5, 0.012), g = E.g;
+                // the name painted across the shutter, a red band under it, the slats' joints over the paint
+                poly(g, rect(q, 0.16, 0.84, 0.4, 0.45), E.L(pc('#c4453b'), pm, 0.3), 0.95);
+                const nm = '山田米店', cw = 0.1, ch = 0.3;
+                E.text(q, nm, { u: 0.5 - (cw * E.text.width(nm)) / 2, v: 0.85, cw, ch, col: E.L(pc('#1f3a8c'), pm, 0.2), bold: 0.17, seed: seed + 'n' });
+                if (sc > 10) for (let v = 0.5; v < 0.85; v += 0.075 / 2.48) rule(g, q(0.28, v), q(0.72, v), E.L(T.joint, pm, -0.4), clamp(sc * 0.008, 0.4, 1.4), { alpha: 0.35, dry: 0.1, seed: v });
+                // its bottom bar with the two grips, the padlock
+                E.box(A(0.3, 0.02, 0.05), A(l2 - 0.3, 0.1, 0), T.tin, {});
+                for (const a of [l2 * 0.3, l2 * 0.7]) E.box(A(a - 0.12, 0.06, 0.09), A(a + 0.12, 0.09, 0.05), T.steelDark, {});
+                if (sc > 20) { const lp = E.pt(A(l2 / 2, 0.08, 0.08)); P.dab(g, lp[0], lp[1], sc * 0.045, sc * 0.055, 0, E.L(pc('#b8933c'), pm, 0.4), { seed: seed + 'lk' }); }
+                // the enamel plate on the pillar: お米, red on white
+                const eq = qOf(E, A, 0.05, 0.27, 1.15, 2.15, 0.012);
+                poly(g, rect(eq, 0, 1, 0, 1), E.L(pc('#f1ede2'), pm, 0.35));
+                E.text(eq, 'お米', { u: 0.18, v: 0.9, cw: 0.64, ch: 0.36, down: true, col: E.L(pc('#c4453b'), pm, 0.2), bold: 0.14, min: 1.6 });
+                if (sc > 25) for (const v of [0.04, 0.96]) { const sp = eq(0.5, v); P.dab(g, sp[0], sp[1], sc * 0.012, sc * 0.012, 0, E.L(T.steelDark, pm, 0), { seed: seed + v }); }
+                // the meter on the far pillar, the rust run from the shutter's box
+                E.box(A(l2 - 0.27, 1.5, 0.14), A(l2 - 0.05, 1.85, 0.02), pc('#c9ccc4'), {});
+                if (sc > 18) for (const a of [0.9, 3.1, 5.6]) E.line(A(a, 2.5, 0.013), A(a + 0.03, 1.2 + (a % 1), 0.013), E.L(pc('#8a5a44'), pm, -0.2), clamp(sc * 0.012, 0.5, 2), { alpha: 0.4, dry: 0.5 });
+            }, 0, [[HALF + 0.1, 0, zb - 0.1], [HALF + 0.25, 2.6, za + 0.1]]);
+            // the bench before it, the cat's (drawn live), and the delivery bicycle, a sack in its basket
+            const bz = L.z0 - 3.0;
+            E.put([HALF - 0.4, 0.3, bz], () => bench(E, HALF - 0.6, HALF - 0.2, bz + 0.75, bz - 0.75), 0, [[HALF - 0.7, 0, bz - 0.9], [HALF - 0.1, 0.6, bz + 0.9]]);
+            const kz = L.z0 - 5.4;
+            E.put([HALF - 0.5, 0.5, kz - 0.7], () => K.bicycle(E, [HALF - 0.48, 0, kz], -Math.PI / 2 - 0.05, pc('#2f4f7a'), { r: 0.33, load: pc('#e9e2cf') }), 0, [[HALF - 1.0, 0, kz - 1.6], [HALF - 0.1, 1.3, kz + 0.3]]);
+            E.put(A0(1.0, 0.4, 0.3), () => pots(E, A0, 0.4, 1.7, seed + 'p'), 0, [[HALF - 0.6, 0, L.z0 - 2], [HALF, 0.9, L.z0]]);
+        } else {
+            // packs of tissues and paper stacked on a low stand out front, the yellow price cards on them
+            const pz = L.z0 - 1.6;
+            E.put([HALF - 0.25, 0.5, pz], () => {
+                const pm = [HALF - 0.25, 0.5, pz], sc = E.sc(pm), r = P.rng(seed + 'pk');
+                E.box([HALF - 0.55, 0, pz + 0.9], [HALF - 0.05, 0.12, pz - 0.9], T.steel, {});
+                for (let row = 0; row < 3; row++) for (let a = -0.85; a < 0.8; a += 0.3 + r() * 0.06) {
+                    const y0 = 0.12 + row * 0.24, col = [pc('#f4f1ea'), pc('#f0c9d2'), pc('#c9dcef'), pc('#f3e6b8')][Math.floor(r() * 4)];
+                    E.box([HALF - 0.5 + row * 0.04, y0, pz + a + 0.27], [HALF - 0.1, y0 + 0.23, pz + a], col, { k: 0.1 });
+                    if (sc > 20 && r() < 0.6) { const q = qOf(E, faceOf(1, HALF - 0.5 + row * 0.04, pz + a + 0.25), 0.03, 0.22, y0 + 0.05, y0 + 0.17, 0.003); poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#2f8fc8'), pm, 0.2), 0.8); }
+                    if (sc > 20 && r() < 0.35) { const q = qOf(E, faceOf(1, HALF - 0.5 + row * 0.04, pz + a + 0.2), 0, 0.14, y0 + 0.12, y0 + 0.22, 0.006); poly(E.g, rect(q, 0, 1, 0, 1), E.G(pc('#f6d23a'), pm)); }
+                }
+            }, 0, [[HALF - 0.7, 0, pz - 1], [HALF, 0.9, pz + 1]]);
+        }
+    }
+    // a backless wooden bench, its planks and its four legs
+    function bench(E, x0, x1, z0, z1) {
+        const pm = [(x0 + x1) / 2, 0.4, (z0 + z1) / 2], sc = E.sc(pm);
+        for (const [z, d] of [[z0 - 0.1, 1], [z1 + 0.1, -1]]) for (const x of [x0 + 0.06, x1 - 0.06]) E.box([x - 0.03, 0, z - 0.03 * d], [x + 0.03, 0.4, z - 0.09 * d], C.woodDark, {});
+        E.box([x0, 0.4, z0], [x1, 0.45, z1], C.woodPale, {});
+        if (sc > 20) for (const u of [0.33, 0.66]) E.line([lerp(x0, x1, u), 0.452, z0], [lerp(x0, x1, u), 0.452, z1], E.L(C.woodDark, pm, -0.3), clamp(sc * 0.008, 0.5, 1.6), { dry: 0 });
+    }
+    // the rice shop's cat on its bench, its head following him as he runs past (on twos)
+    const RUN_CAT = { x: HALF - 0.4, y: 0.45, z: -178.15, psi: 0.2, fur: '#e9aa72', furDark: '#b8693e', size: 1.15 };
+    function runCat(g, c, zc, t, L) {
+        const cat = RUN_CAT, tt = twos(t), look = clamp((cat.z - zc) / 1.6, -1, 1), near = 1 - smooth(1.5, 5, Math.abs(cat.z - zc));
+        const cam0 = (x, y, z) => { const p = c.P({ x, y: y + cat.y, z }); return [p.x, p.y, p.s]; };
+        cam0.eye = [c.eye[0], c.eye[1] - cat.y, c.eye[2]]; cam0.fwd = c.fwd;
+        const lit = (col, kk = 0) => L(pc(col), [cat.x, cat.y + 0.3, cat.z], kk);
+        Mob.cat(g, cam0, cat.x, cat.z, lit, { psi: cat.psi, up: near, look: look * 0.8, ear: Math.floor(tt * 12) % 17 < 2 ? 0.8 : 0, tail: Math.sin(tt * 2.6) * 0.4 + near * 0.5, size: cat.size, fur: cat.fur, furDark: cat.furDark });
     }
     // a pole's guard round its foot (yellow and black, chipped), on the face to the road
     function poleGuard(E, P0, i) {
@@ -2455,19 +2519,25 @@ const Road = (() => {
             bldg(E, { s: 1, xf, xb, za: far, zb, h, top: h, wall: WALLS[(wl + 2) % WALLS.length], seed: 'trow' + k, endWin: true, noEnd: -1 });
         });
     }
-    // the run's lights on the ground: the lamps' pools past the crossing and the machines'
+    // the run's lights on the ground, as crossing.js lays its pools: a few soft-edged bands one
+    // inside the other, brightest under the light (the lamps' yellow-green, the machines' white)
+    const POOLC = pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint('#a2b472', 'print') : '#a2b472'), POOLW = pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint('#c6d0a0', 'print') : '#c6d0a0'), VENDC = pc('#dff0ee');
     function runPools(g, c, t) {
         const X = XP();
         if (!X) return;
-        for (const v of X.VENDS) {
-            const m = c.P({ x: v.x + v.face[0] * 1.1, y: 0, z: v.z + v.face[2] * 1.1 });
-            if (m.depth < 0.5 || m.x < -600 || m.x > W + 600) continue;
-            const q = c.P({ x: v.x + v.face[0] * 1.1, y: 0, z: v.z + v.face[2] * 1.1 - 1.7 }), rx = Math.max(20, Math.abs(q.x - m.x));
-            P.glow(g, m.x, m.y, rx, Math.max(6, rx * 0.16), VENDC, 0.3, 'screen');
-            P.glow(g, m.x, m.y, rx * 0.5, Math.max(4, rx * 0.08), pc('#f4fbff'), 0.2, 'screen');
-        }
+        const list = [];
+        for (const l of runLamps()) { const on = lampOn(l.i, t), x = l.x - l.arm + 0.25; if (on > 0) list.push([x - 0.6, l.z, 4.6, POOLC, 0.6 * on], [x - 0.3, l.z, 1.9, POOLW, 0.4 * on]); }
+        for (const v of X.VENDS) list.push([v.x + v.face[0] * 1.1, v.z + v.face[2] * 1.1, 1.7, VENDC, 0.34]);
+        const near = list.filter(([x, z, R]) => Math.abs(z - c.eye[2]) < R + 12);
+        if (!near.length) return;
+        P.soft(g, 16, (gg) => {
+            for (const [x, z, R, col, a] of near) for (const [k, al] of [[1, 0.3], [0.74, 0.42], [0.5, 0.55], [0.28, 0.7]]) {
+                const q = K.boxed(c.poly(Array.from({ length: 40 }, (_, i) => [x + Math.cos((i / 40) * 6.283) * R * k, 0.03, z + Math.sin((i / 40) * 6.283) * R * k * 1.1])));
+                if (q.length < 3) continue;
+                P.path(gg, q); gg.fillStyle = css(col, 0.42 * a * al); gg.fill();
+            }
+        }, { op: 'screen' });
     }
-    const VENDC = pc('#dff0ee');
     // the light a figure takes on the road from what is lit near it: the street lamps (crossing.js's
     // under(): exp(−d²/40) of each tube, half of it at most) and the drinks machines (their reach
     // 2.6 m, the front's white light), as [lamp, machine] weights
@@ -2475,6 +2545,8 @@ const Road = (() => {
         let lamp = 0, vend = 0;
         for (const l of allLamps()) { const on = lampOn(l.i, t); if (on > 0) lamp += on * Math.exp(-((l.x - l.arm + 0.25 - x) ** 2 + (l.z - z) ** 2) / 40); }
         const X = XP();
+        // (a shop still open lights the road from its front: its light along the front, 5 m out)
+        if (X) for (const L of X.LOTS) if (L.kind === 'shop' && !L.shut) { const zz = clamp(z, L.z1 + 0.5, L.z0 - 0.5), d2 = (L.s * (HALF + 0.2) - x) ** 2 + (zz - z) ** 2 * 4; vend += 0.4 * Math.exp(-d2 / 25); }
         if (X) for (const v of X.VENDS) { const fx = v.x + v.face[0] * 0.8, fz = v.z + v.face[2] * 0.8, d2 = (fx - x) ** 2 + (fz - z) ** 2, front = (x - v.x) * v.face[0] + (z - v.z) * v.face[2]; if (front > 0) vend += 0.7 * Math.exp(-d2 / (2.6 * 2.6)); }
         return [lamp, vend];
     }
@@ -2482,7 +2554,7 @@ const Road = (() => {
     // ------------------------------------------------------------------ the run's smear
     // At running speed the pan smears what it passes, as the 90s cels of a fast pan were blurred:
     // each layer along the run by as far as it slides in a share of a drawing (o.smear seconds,
-    // default 1/24: half a drawing on twos), so the nearer the layer the longer its smear; the lamps'
+    // default 1/48: a quarter of a drawing on twos, ~21 px on the fronts across the road at 6 m/s), so the nearer the layer the longer its smear; the lamps'
     // light streaks with the layer it is in; the ground by its rows (each row is a depth); the sky
     // not at all. The pieces are drawn band by band (Avenue's sideBack, o.band), each band on its
     // own canvas, smeared, laid on.
@@ -2536,7 +2608,7 @@ const Road = (() => {
         src.restore();
     }
     function runPan(g, env, t, o, layer) {
-        const rig = RIGS[o.rig ?? 'run'], zc = o.z ?? Z(t), v = Math.abs(o.run), tau = o.smear ?? 1 / 24, k = env.k, ga = rig.f * v * tau;
+        const rig = RIGS[o.rig ?? 'run'], zc = o.z ?? Z(t), v = Math.abs(o.run), tau = o.smear ?? 1 / 48, k = env.k, ga = rig.f * v * tau;
         const base = { ...o, z: zc, layer: 'all' };
         let c = null;
         if (layer !== 'fore') {
@@ -2592,6 +2664,7 @@ const Road = (() => {
             if (zc > -26 && zc < 6) out.push({ d: d(HALF - TV.d) - 0.02, draw: (g, c) => screens(g, c, t) });
             for (const l of rig.name === 'run' ? runLamps() : LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
             for (const cat of CATS) if (Math.abs(cat.z - zc) < 12 && (cat.at !== null ? t >= B(40) : t < B(40))) out.push({ d: d(cat.x) + 0.08, draw: (g, c) => catLive(g, c, cat, t, mixL) });
+            if (rig.name === 'run' && Math.abs(RUN_CAT.z - zc) < 12) out.push({ d: d(RUN_CAT.x) - 0.05, draw: (g, c) => runCat(g, c, zc, t, mixL) });
             out.push({ d: d(BACK.x) - 0.1, draw: (g, c) => gullsLive(g, c, t, zc + 16, zc - 22) });
             // the platform's lamp and the name board's, the car park's beyond the line
             if (zc < -84) out.push({ d: d(PLAT.top + 0.4) - 0.3, draw: (g, c) => railLights(g, c, t) });
@@ -2692,7 +2765,7 @@ const Road = (() => {
         return (col, k = 0) => {
             let v = l1(pc(col), [x, y, z], k);
             if (lamp > 0.003) v = mix(v, mix(pc(col), LAMPC, 0.15), clamp(lamp * 0.5 * (0.75 + 0.25 * k)));
-            if (vend > 0.003) v = mix(v, mix(pc(col), VENDC, 0.3), clamp(vend * 0.6));
+            if (vend > 0.003) v = mix(v, mix(pc(col), VENDC, 0.12), clamp(vend * 0.45));
             return mix(l0(pc(col), [x, y, z], k), nightCol(v), n);
         };
     }

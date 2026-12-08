@@ -357,6 +357,13 @@ const Hand3 = (() => {
                 wt[q] = u * u * (3 - 2 * u);
                 if (wt[q] > 0) { dsum += t; dn++; }
             }
+            // (o.armLight: the arm's own light for its cel shade, the hand keeping o.light: a light
+            // from our side and above leaves a hanging arm one flat band, where a painter still puts
+            // a band of shade on its side away from the light)
+            if (o.armLight) {
+                const La = unit(o.armLight);
+                for (let q = 0; q < w * h; q++) if (wt[q] > 0) lit[q] += (nx[q] * La[0] + ny[q] * La[1] + nz[q] * La[2] - lit[q]) * wt[q];
+            }
             if (dn) {
                 // a box blur of the arm's samples only, twice across and twice down (about a Gaussian)
                 const r = Math.max(2, Math.round((0.03 * f) / (dsum / dn))), val = new Float32Array(w * h), cnt = new Float32Array(w * h);
@@ -513,7 +520,7 @@ const Hand3 = (() => {
      * ink. Kept by what it is of (the same arm from the same camera is the same drawing).
      */
     function drawing(arm, cam, o = {}) {
-        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
+        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
         const model = build(arm), B = picture(model, cam, o), th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
         const R = {
