@@ -118,7 +118,7 @@ const Avenue = (() => {
             { kind: 'soba', w: 8, wall: 4, make: 'mortar', name: 'ソバ', fb: 'cream', ff: 'navy', signs: [{ t: 'ソバ', u: 0.3, y: 3.4, h: 1.3, w: 0.6, bg: 'lantern', fg: 'white', shape: 'lantern' }] },
         ],
         R: [
-            { kind: 'closed', w: 5.1, wall: 5, make: 'mortar', name: 'カメヤ ブングテン', fb: 'cream', ff: 'navy', shut: true, signs: [] },
+            { kind: 'closed', w: 5.1, wall: 5, make: 'mortar', name: 'カメヤ ブングテン', fb: 'cream', ff: 'navy', shut: true, last: true, signs: [] },
             { kind: 'video', w: 4.8, wall: 3, make: 'tile', name: 'レンタル ビデオ', fb: 'white', ff: 'pink', flit: true, signs: [{ t: 'ビデオ', u: 0.62, y: 3.15, h: 2.5, w: 0.8, bg: 'navy', fg: 'pink', shape: 'neon' }] },
             { kind: 'tv', w: 4.2, wall: 2, make: 'siding', name: 'デンキ', fb: 'yellow', ff: 'blue', flit: true, signs: [{ t: 'テレビ', u: 0.35, y: 3.5, h: 2.0, w: 0.66, bg: 'white', fg: 'blue', shape: 'box' }] },
             { kind: 'butcher', w: 4.4, wall: 0, make: 'mortar', name: '肉 コロッケ', fb: 'red', ff: 'white', flit: true, signs: [{ t: 'コロッケ', u: 0.3, y: 3.0, h: 2.2, w: 0.6, bg: 'yellow', fg: 'red', shape: 'box' }, { t: '肉', u: 0.75, y: 4.4, h: 1.0, w: 0.95, bg: 'red', fg: 'white', shape: 'round' }] },
@@ -133,6 +133,9 @@ const Avenue = (() => {
             { kind: 'sushi', w: 8, wall: 2, make: 'mortar', name: 'スシ', fb: 'white', ff: 'navy', signs: [{ t: 'スシ', u: 0.3, y: 3.6, h: 1.5, w: 0.7, bg: 'white', fg: 'navy', shape: 'box' }] },
         ],
     };
+    // the stationer's last evening (R0, the title and the walk's views only): the section of his
+    // front between a0 and a1 (metres along it from its near end) is still open
+    const LAST = { a0: 0.3, a1: 2.4 };
     const SHOPS = [];
     for (const [key, side, start] of [['L', -1, 2.0], ['R', 1, 2.5]]) {
         let z = start;
@@ -1051,7 +1054,18 @@ const Avenue = (() => {
         grade(g, rect(q, 0, 1, 0, 1), q(0.5, 0), q(0.5, 1), [0.5, 1.8, 3.4, 4.4, 5.3, 6].map((y) => S.lightD(wall, zm, 0, y, xf)), { seed: key, drift: 0.022, wob: 0.5, streak: 0.7, dir: Math.PI / 2 });
         (MAKE[s.make] ?? MAKE.mortar)(E, s, F, r, wall);
         // the front
-        if (s.shut) {
+        if (s.shut && s.last && (c.view.rig || c.view.name === 'title')) {
+            // its last evening (intro B): the far section is down with the notice on it, the near
+            // one still open on the shop he is emptying, its shutter up in its box (the shutter
+            // itself is drawn live: the old man pulls it down in bar 30, see stationerLive)
+            E.fill(F.quad(0, len, 0, 0.3), E.L(mix(wall, T.tar, 0.3), A(len / 2, 0.2, 0), -0.2), 0.6);
+            shutter(E, s, F, LAST.a1 + 0.15, len - 0.3, 2.42, { notice: D.notice, col: D.shutter, slotAt: 0.5, noticeAt: 0.5 });
+            const Dl = { ...D, ...D.last };
+            room(E, s, F, [F.quad(LAST.a0, LAST.a1, 0, 2.42)], Dl);
+            F.box(LAST.a0 - 0.08, LAST.a1 + 0.08, 0, 0.2, 2.42, 2.72, T.tin, { k: -0.1 });                             // the shutter's box
+            E.fill(F.flat(LAST.a0, LAST.a1, 0, 0.12, 0.005), E.L(T.tin, A(1.3, 0.3, 0), 0.2), 0.7);                     // the sill
+            if (Dl.out) Dl.out(E, s);
+        } else if (s.shut) {
             E.fill(F.quad(0, len, 0, 0.3), E.L(mix(wall, T.tar, 0.3), A(len / 2, 0.2, 0), -0.2), 0.6);
             shutter(E, s, F, 0.3, len - 0.3, 2.42, { notice: D.notice, col: D.shutter, slotAt: D.slotAt, noticeAt: D.noticeAt });
         } else D.front(E, s, F, D);
@@ -2067,7 +2081,16 @@ const Avenue = (() => {
         out: (E, s) => { const F = frameOf(E, s); for (const fn of o.outs ?? []) fn(E, s, F); } });
     const pastel = [T.white, T.pink, T.blue, T.green, T.yellow];
     Object.assign(DRESS, {
-        closed: plain({ notice: 'ヘイテン', old: 'ブング', upper: ['board', 'sash'], ac: false, vent: false, outs: [] }),
+        // (last: the inside of its open section on its last evening, the shelves half cleared and the stock boxed up)
+        closed: plain({ notice: 'ヘイテン', old: 'ブング', upper: ['board', 'sash'], ac: false, vent: false, outs: [],
+            last: { seed: 'stationer', stock: 'box', rows: 4, cols: [T.white, T.blue, T.pink, T.yellow, T.card, T.green], wall: T.cream, floor: T.card, tubes: [1.35], dep: 3.0,
+                in: (R, E) => {
+                    const F = R.F, col = [T.card, mix(T.card, T.wood, 0.4), T.card], lit = { lit: (c2, p, k) => R.I(c2, k) };
+                    [[0.45, 1.0, -0.95, -0.5, 0, 0.42], [0.5, 0.95, -0.9, -0.55, 0.42, 0.78], [1.2, 1.75, -1.6, -1.1, 0, 0.5], [1.85, 2.3, -0.7, -0.3, 0, 0.36]].forEach(([a0, a1, d0, d1, y0, y1], i) => F.box(a0, a1, d0, d1, y0, y1, col[i % 3], lit));
+                    // the glass counter with what is left in it, the till on it
+                    F.box(0.4, 2.3, -2.55, -2.1, 0, 0.9, T.glass, lit);
+                    F.box(1.6, 1.95, -2.5, -2.2, 0.9, 1.08, T.tin, lit);
+                } } }),
         drugs: plain({ glazed: true, seed: 'drugs', cols: pastel, dado: T.white, base: T.white, upper: ['sash', 'wash'], outs: [oStand(1.5, 2.6, 0.12, 0.7, 0.62, { cols: pastel, goods: 0.26, pitch: 0.2, skirt: T.white }), oStand(2.9, 3.9, 0.12, 0.6, 0.8, { legs: true, cols: [T.blue, T.white, T.orange], goods: 0.22, pitch: 0.13, skirt: T.pink }), oNobori(1.0, 0.95, 'セール', 'red', 'white')] }),
         toys: plain({ seed: 'toys', outs: [oStand(0.5, 1.7, 0.15, 0.85, 0.5, { round: true, goods: 0.3, pitch: 0.24, skirt: T.yellow, cols: [T.red, T.blue, T.yellow, T.green, T.pink] }), (E, s, F) => E.put(s.z0 + 2.2, () => { for (const a of [2.7, 2.2]) { F.box(a, a + 0.42, 0.1, 0.5, 0, 0.75, T.red, {}); E.ball(F.A(a + 0.21, 0.98, 0.3), 0.2, T.glass, {}); E.ball(F.A(a + 0.21, 0.94, 0.3), 0.13, [T.yellow, T.blue][a > 2.5 ? 0 : 1], { shine: false }); } }), oNobori(3.5, 0.9, 'オモチャ', 'yellow', 'red')] }),
         barber: plain({ glazed: true, seed: 'barber', cols: [T.white, T.blue, T.tin], rows: 2, dado: T.blue, upper: ['sash', 'lit'], outs: [(E, s, F) => E.put(s.z0 + 1.5, () => {
@@ -2415,7 +2438,7 @@ const Avenue = (() => {
                     S.unit({ id: 'end-1/tobacco', kind: 'box', z: ZE, x: tp[0], p: at((ta0 + ta1) / 2, 2.2, 0.06), polys: [rect(pq, 0, 1, 0, 1), rect(tq, 0, 1, 0, 1)], c: pq(0.5, 0.5), r: 0.5 * sc, len: 0.4 * sc, col: css(T.red), shop: null });
                     E.fill(quadA(ta0 - 0.15, ta1 + 0.15, 2.48, 2.52, 0.4), O(T.tin, 0.5, 0.4));
                     E.fill(quadA(ta0 - 0.15, ta1 + 0.15, 2.48, 2.56, 0), O(T.steelDark, -0.2));
-                    // the shop's sign standing out from the corner over the road, lettered on both faces: タバコ 塩
+                    // the shop's sign standing out from the corner over the road, lettered on both faces: タバコ, シオ (salt)
                     {
                         const sx = -HALF - 0.12, sz0 = ZE - 0.12, sz1 = ZE - 0.78, sy0 = 3.25, sy1 = 5.05, sp = [sx, (sy0 + sy1) / 2, (sz0 + sz1) / 2], ss = E.sc(sp);
                         E.line([sx, 5.2, ZE], [sx, 5.2, sz1 + 0.05], O(T.steelDark, 0), w(0.02), { dry: 0 });
@@ -2426,8 +2449,8 @@ const Avenue = (() => {
                             poly(g, rect(lq, 0, 1, 0, 1), eve ? S.glowing(T.white, ZE, sx, 4) : O(T.white, 0.2));
                             poly(g, rect(lq, 0, 1, 0.66, 1), eve ? S.glowing(T.red, ZE, sx, 4.6) : O(T.red, 0.2));
                             E.text(lq, 'タバコ', { u: 0.14, v: 0.62, cw: 0.72, ch: 0.19, down: true, col: eve ? S.glowing(T.red, ZE, sx, 3.8) : O(T.red, 0), bold: 0.15, min: 1.4 });
-                            E.text(lq, '塩', { u: 0.16, v: 0.97, cw: 0.68, ch: 0.28, down: true, col: eve ? S.glowing(T.white, ZE, sx, 4.7) : O(T.white, 0.3), bold: 0.15, min: 1.4 });
-                            if (eve) S.unit({ id: 'end-1/sign/' + name, kind: 'box', z: (sz0 + sz1) / 2, x: sx, p: sp, polys: [rect(lq, 0, 1, 0, 1)], c: lq(0.5, 0.5), r: 0.5 * ss, len: 0.3 * ss, col: css(T.red), shop: null });
+                            E.text(lq, 'シオ', { u: 0.2, v: 0.97, cw: 0.6, ch: 0.15, down: true, col: eve ? S.glowing(T.white, ZE, sx, 4.7) : O(T.white, 0.3), bold: 0.15, min: 1.4 });
+                            S.unit({ id: 'end-1/sign/' + name, kind: 'box', z: (sz0 + sz1) / 2, x: sx, p: sp, polys: [rect(lq, 0, 1, 0, 1)], c: lq(0.5, 0.5), r: 0.5 * ss, len: 0.3 * ss, col: css(T.red), shop: null });
                         } });
                     }
                     // the meters: the electricity's dial under its glass, the gas meter below, their pipes
@@ -2611,7 +2634,8 @@ const Avenue = (() => {
 
     // ------------------------------------------------------------------ the walk seen from the side
     // A RIG is a camera that tracks along z beside the walk, level, looking straight across (look
-    // −1: at the left row, from the right of the walk; +1 the other way). Its painting is not one
+    // +1: at the right row, x > 0, from the walker's right as he walks out towards −z, so he walks
+    // screen-right and shows his right side; −1 the other way). Its painting is not one
     // picture but PIECES: every item of the plan (a house, a stall, a sign, a column) is painted
     // once, as the rig sees it when the item is in the middle of the frame, into a sprite of its
     // own, and the ground in strips 6 m long. On screen a piece slides by f·Δz/d, the nearer the
@@ -2624,10 +2648,11 @@ const Avenue = (() => {
     //   soft: px of softness (a low lens focused on the feet)
     const RIGS = {
         // the walk out of the avenue and down the station road (intro B, bars 29–48): the eye 2.4 m
-        // to the right of the walker (who keeps 0.6 m right of the middle), at 1.2 m
-        side: { name: 'side', x: 3.0, y: 1.2, f: 1000, cx: 720, cy: 540, near: 1.0, look: -1, split: 2.4 },
-        // the trainers' insert (bar 31): 0.3 m up, 1 m to the right of his feet, the paving sliding
-        low: { name: 'low', x: 1.6, y: 0.3, f: 1000, cx: 720, cy: 400, near: 0.4, look: -1, split: 1.0, soft: 5 },
+        // to the right of the walker (who keeps 0.6 m right of the middle: x = −0.6, as he walks
+        // towards −z), at 1.2 m, looking +x at the right row and then the road's houses beyond it
+        side: { name: 'side', x: -3.0, y: 1.2, f: 1000, cx: 720, cy: 540, near: 1.0, look: 1, split: 2.4 },
+        // the trainers' insert (bar 31): 0.3 m up, 1 m to the right of his feet (x −0.6), the paving sliding
+        low: { name: 'low', x: -1.6, y: 0.3, f: 1000, cx: 720, cy: 400, near: 0.4, look: 1, split: 1.0, soft: 5 },
     };
     const PAD = 1200, STEP = 1, CHUNK = 6, SPEED = 0.62 * 147.7 / 60;   // the walk: a step a beat, 0.62 m a step
     // (the sky's azimuth of the plan's +z: the avenue's far mouth looks at the sunset, see mouth())
@@ -2677,8 +2702,8 @@ const Avenue = (() => {
         const clear = () => { sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over'; sg.filter = 'none'; sg.clearRect(0, 0, scratch.width, scratch.height); sg.setTransform(k, 0, 0, k, 0, 0); };
         FW = W + 2 * PAD; FH = H;
         try {
-            for (const world of WORLDS) {
-                const [za, zb] = world.span(rig);
+            for (const world of WORLDS) for (const [za, zb] of (world.spans ? world.spans(rig) : [world.span(rig)])) {
+                if (!(zb > za)) continue;
                 // the ground, strip by strip
                 for (let z0 = za; z0 < zb - 1e-6; z0 += CHUNK) {
                     const z1 = Math.min(zb, z0 + CHUNK), zs = (z0 + z1) / 2, c = sideCam(rig, zs, PAD);
@@ -2732,6 +2757,7 @@ const Avenue = (() => {
             }
         } finally { FW = W; FH = H; }
         out.items.sort((a, b) => b.d - a.d || b.first - a.first);
+        out.byId = new Map(out.items.map((p) => [p.world + '/' + p.id, p]));
         PIECES.set(key, out);
         return out;
     }
@@ -2746,25 +2772,26 @@ const Avenue = (() => {
         onGround: (g, rig, c) => glaze(g, rig, c),
     });
 
-    // ------------------------------------------------------------------ the life of the walk past the left row
-    // The greengrocer pulls the near half of his shutter down (the section without the stall
-    // before it, a 0.28…2.15 along his front) with a hooked pole on bar 30: hooked in the ring of
-    // its bottom bar, one long pull over three beats, his hands sliding down with it; it is down
-    // by bar 32, when he stands with the pole upright beside it. A mother and her girl with an ice
-    // lolly go by the other way through bars 29–30. Everything on twos, in the avenue's evening
-    // light. His hands and hers are Hand3's: the grip (fitted on the counter's date-stamp handle,
-    // a fist round an upright handle with the thumb's side up) closed round a 3 cm pole, a 7 mm stick.
-    const SH = { z0: 2.0 + 0.28, z1: 2.0 + 2.15, top: 2.5, x: -HALF + 0.012 };
+    // ------------------------------------------------------------------ the life of the walk past the right row
+    // The old stationer (R0, closing down) pulls the open section of his front down for the last
+    // time with a hooked pole on bar 30: hooked in the ring of its bottom bar, one long pull over
+    // three beats, his hands sliding down the pole with it; it is down by bar 32, when he stands
+    // with the pole upright beside it, his head bowed. A mother and her girl with an ice lolly go
+    // by the other way through bars 29–30. Everything on twos, in the avenue's evening light.
+    // His hands and hers are Hand3's: the grip (fitted on the counter's date-stamp handle, a fist
+    // round an upright handle with the thumb's side up) closed round a 3 cm pole, a 7 mm stick.
+    const SH = { z0: 2.5 + LAST.a0, z1: 2.5 + LAST.a1, top: 2.42, x: HALF - 0.012 };
     const shutterY = (t) => {
         const b = Song.B(30), beat = (Song.B(31) - b) / 4, tt = Song.twos(t, b);
-        if (tt < b) return 2.46;
-        if (tt < Song.B(31)) { const u = clamp((tt - b - beat * 0.25) / (beat * 2.75)); return lerp(2.46, 1.28, 1 - (1 - u) * (1 - u)); }
-        return tt < Song.B(32) ? lerp(1.28, 0, smooth(Song.B(31), Song.B(31) + beat * 2, tt)) : 0;
+        if (tt < b) return 2.4;
+        // (the pole brings it down to where a hand reaches its bar; the rest is pushed down by hand, in bar 31)
+        if (tt < Song.B(31)) { const u = clamp((tt - b - beat * 0.25) / (beat * 2.75)); return lerp(2.4, 1.45, 1 - (1 - u) * (1 - u)); }
+        return tt < Song.B(32) ? lerp(1.45, 0, smooth(Song.B(31), Song.B(31) + beat * 2, tt)) : 0;
     };
     const avLight = (x, z, y = 1) => (col, k = 0) => under(col, 1, x, z, y, k);
     // the shutter's section, from its bottom bar up into its box (a drawing on the plan, on twos)
     function shutterLive(g, c, t) {
-        const yb = shutterY(t), x = SH.x, L = avLight(x + 0.3, (SH.z0 + SH.z1) / 2, 1.5);
+        const yb = shutterY(t), x = SH.x, L = avLight(x - 0.3, (SH.z0 + SH.z1) / 2, 1.5);
         const q = (u, y) => c.pt([x, y, lerp(SH.z0, SH.z1, u)]), cs = (col, k) => L(col, k);
         if (yb < SH.top - 0.02) {
             const pts = [q(0, yb), q(1, yb), q(1, SH.top), q(0, SH.top)], top = c.pt([x, SH.top, SH.z0]), bot = c.pt([x, yb, SH.z0]);
@@ -2778,14 +2805,16 @@ const Avenue = (() => {
             P.rule(g, q(0, yb + 0.002), q(1, yb + 0.002), cs(T.deep, -0.6), 2.2, { dry: 0 });
             const rp = q(0.62, yb + 0.05), sc = c.F / c.depth([x, yb, SH.z0]);
             P.path(g, P.oval(rp[0], rp[1], sc * 0.03, sc * 0.03, 10)); g.lineWidth = Math.max(1, sc * 0.008); g.strokeStyle = css(cs(T.steelDark, 0.2)); g.stroke();
+            // the two locks at its foot, once it is down
+            if (yb < 0.02) for (const u of [0.2, 0.8]) P.area(g, [q(u - 0.03, 0.03), q(u + 0.03, 0.03), q(u + 0.03, 0.09), q(u - 0.03, 0.09)], L(T.steelDark, -0.3), { flat: true });
         }
         // the guides each side, which stay
         for (const u of [0, 1]) { const a = q(u, 0), b = q(u, SH.top); P.rule(g, a, b, cs(T.tin, -0.2), Math.max(2, c.F / c.depth([x, 1, SH.z0]) * 0.05), { dry: 0 }); }
-        // under the bar, the shade it throws in on the shop's floor
+        // under the bar, the shade it throws on the shop's floor
         if (yb > 0.05 && yb < SH.top - 0.02) P.veil(g, [q(0, 0), q(1, 0), q(1, yb), q(0, yb)], q(0.5, yb), q(0.5, 0), L(T.deep, -0.6), 0.12, 0);
     }
     // a figure's light and a camera of the figures' kind for a rig's camera
-    const figCam = (c) => { const f = (x, y, z) => { const p = c.P({ x, y, z }); return [p.x, p.y, p.s]; }; f.eye = c.eye; return f; };
+    const figCam = (c) => { const f = (x, y, z) => { const p = c.P({ x, y, z }); return [p.x, p.y, p.s]; }; f.eye = c.eye; f.fwd = c.fwd; return f; };
     const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k], unit3 = (a) => { const l = Math.hypot(...a) || 1; return mul3(a, 1 / l); };
     const SKIN = pc('#efbda3');
     // a hand of Hand3's gripping a rod: p a point of the rod's axis, dir the way the thumb points
@@ -2798,86 +2827,94 @@ const Avenue = (() => {
         const wrist = sub3(sub3(p, mul3(u, Hand3.GRIP.u)), mul3(w, Hand3.GRIP.w));
         return Hand3.place({ shoulder, wrist, u, w, pose: Hand3.POSES.grip, side, upper: B.upper, fore: B.fore, size: B.size ?? 1.05 });
     }
-    function drawHand(g, c, arm, L, seed) {
+    function drawHand(g, c, arm, L, seed, skin = SKIN) {
         const V = Hand3.view(c);
-        Hand3.draw(g, V.arm(arm), V.cam, { fill: css(L(SKIN, 0.2)), shade: css(L(SKIN, -0.8)), ink: css(L(pc('#5a4048'), 0)), seed, light: V.dir([0.3, -1, 0.4]) });
+        Hand3.draw(g, V.arm(arm), V.cam, { fill: css(L(skin, 0.2)), shade: css(L(skin, -0.8)), ink: css(L(pc('#5a4048'), 0)), seed, light: V.dir([-0.3, -1, 0.4]) });
     }
-    function grocerLive(g, c, t) {
-        const tt = Song.twos(t), zp = (SH.z0 + SH.z1) / 2 + 0.35, yb = shutterY(t), done = tt >= Song.B(32) - 0.01;
-        const gx = -HALF + 0.72, gz = zp + 0.12, psi = done ? -Math.PI / 2 + 1.1 : -Math.PI / 2 + 0.75, L = avLight(gx, gz, 1.2), cam = figCam(c);
-        const B = { upper: 0.295, fore: 0.255, size: 1.08 };
-        const [sl, sr] = Mob.shoulders('grocer', gx, gz, { psi });
+    // The stationer: he stands before the section's near half (towards the mouth), half facing it
+    // and half towards the ring, the pole slanting up from his hands to it: the right hand high
+    // (thumb up the pole), the left below; his hands go down with the bar. When it is down he
+    // stands the pole on its foot beside him, on our side, and stays, his head bowed.
+    const OLD_SKIN = pc('#e8b49b');
+    function stationerLive(g, c, t) {
+        const tt = Song.twos(t), yb = shutterY(t), done = tt >= Song.B(32) - 0.01;
+        const gx = HALF - 0.75, gz = SH.z0 + 0.22, psi = done ? Math.PI / 2 - 0.25 : Math.PI / 2 - 0.55, L = avLight(gx, gz, 1.2), cam = figCam(c);
+        const B = { upper: 0.29, fore: 0.25, size: 1.04 };
+        const bow = done ? 0.35 : 0.12;
+        const [sl, sr] = Mob.shoulders('stationer', gx, gz, { psi, stoop: bow });
         // the pole: hooked in the ring while he pulls; when it is down, standing on its foot beside him
         let hook, foot;
-        if (!done) { hook = [SH.x + 0.06, yb + 0.05, lerp(SH.z0, SH.z1, 0.62)]; const hand = [gx - 0.32, Math.max(0.85, yb - 0.5), zp - 0.06]; foot = add3(hand, mul3(unit3(sub3(hand, hook)), 0.55)); }
-        else { foot = [gx - 0.3, 0, gz - 0.28]; hook = [gx - 0.36, 1.95, gz - 0.3]; }
+        if (!done) { hook = [SH.x - 0.06, yb + 0.05, lerp(SH.z0, SH.z1, 0.62)]; const hand = [gx + 0.24, clamp(yb - 0.85, 0.8, 1.5), gz + 0.32]; foot = add3(hand, mul3(unit3(sub3(hand, hook)), 0.4)); }
+        else { foot = [gx + 0.02, 0, gz - 0.42]; hook = [gx + 0.08, 1.95, gz - 0.47]; }
         const ax = unit3(sub3(hook, foot)), at = (s) => add3(foot, mul3(ax, s)), plen = Math.hypot(...sub3(hook, foot));
-        const sTop = done ? 1.42 : plen - 0.52, sLow = sTop - 0.3;
+        const sTop = done ? 1.2 : Math.min(plen - 0.3, 0.72), sLow = sTop - 0.32;
         const heading = [Math.sin(psi), 0, Math.cos(psi)], rightOf = [Math.cos(psi), 0, -Math.sin(psi)];
         const R = gripOn(at(sTop), ax, add3(rightOf, mul3(heading, -0.3)), 'right', sr, B), Lh = gripOn(at(sLow), ax, add3(mul3(rightOf, -1), mul3(heading, -0.3)), 'left', sl, B);
         const pole = () => {
-            const a = c.pt(foot), b = c.pt(hook), w = Math.max(1.5, c.F / c.depth(hook) * 0.03);
+            const a = c.pt(foot), b = c.pt(hook), w = Math.max(1.5, c.F / c.depth(hook) * 0.028);
             P.rule(g, a, b, L(pc('#c9b48e'), 0.2), w, { dry: 0 });
             P.rule(g, a, b, L(pc('#8a7356'), -0.4), w * 0.35, { dry: 0, alpha: 0.6 });
             // the hook: a bent iron at its top
-            const h2 = c.pt(add3(hook, [0.05, 0.06, 0])), h3 = c.pt(add3(hook, [0.09, 0.0, 0]));
+            const h2 = c.pt(add3(hook, [-0.05, 0.06, 0])), h3 = c.pt(add3(hook, [-0.09, 0.0, 0]));
             P.stroke(g, [b, h2, h3], w * 0.8, L(T.steelDark, 0), { t0: 1, t1: 0.6 });
         };
         // (what is beyond his body from here goes down first: the pole and a hand on the wall's
         // side of him are behind him, the near hand over him)
         const dB = c.depth([gx, 1.2, gz]), far = (p) => c.depth(p) > dB + 0.04;
-        const body = () => Mob.draw(g, cam, 'grocer', gx, gz, L, { psi, armAt: [{ e: Lh.elbow, w: Lh.wrist, own: true }, { e: R.elbow, w: R.wrist, own: true }], up: done ? 0 : 0.5, shade: 1 });
-        const hands = [[Lh, 'grL'], [R, 'grR']];
-        for (const [h, sd] of hands) if (far(h.wrist)) drawHand(g, c, h, L, sd);
+        const body = () => Mob.draw(g, cam, 'stationer', gx, gz, L, { psi, armAt: [{ e: Lh.elbow, w: Lh.wrist, own: true }, { e: R.elbow, w: R.wrist, own: true }], up: done ? -0.3 : 0.35, stoop: bow, shade: 1 });
+        const hands = [[Lh, 'stL'], [R, 'stR']];
+        for (const [h, sd] of hands) if (far(h.wrist)) drawHand(g, c, h, L, sd, OLD_SKIN);
         if (far(at(sTop))) pole();
         body();
         if (!far(at(sTop))) pole();
-        for (const [h, sd] of hands) if (!far(h.wrist)) drawHand(g, c, h, L, sd);
+        for (const [h, sd] of hands) if (!far(h.wrist)) drawHand(g, c, h, L, sd, OLD_SKIN);
     }
-    // the mother and her girl, going the other way (towards +z) a little inside the stalls
+    // the mother and her girl, going the other way (towards +z) a little inside the right row's stalls
     const MOM = { t0: 48.2, z0: 3.4, v: 1.15 };
     function passersLive(g, c, t) {
-        const tt = Song.twos(t), d = MOM.v * (tt - MOM.t0), zm = MOM.z0 + d, zk = zm + 0.25, xm = -1.55, xk = -1.05, cam = figCam(c);
+        const tt = Song.twos(t), d = MOM.v * (tt - MOM.t0), zm = MOM.z0 + d, zk = zm + 0.25, xm = 1.55, xk = 1.05, cam = figCam(c);
         if (zm < c.eye[2] - 9 || zm > c.eye[2] + 9) return;
-        Mob.draw(g, cam, 'mother', xm, zm, avLight(xm, zm), { psi: 0.45, ph: d / 1.3, stride: 1.3, shade: -1 });
+        Mob.draw(g, cam, 'mother', xm, zm, avLight(xm, zm), { psi: -0.45, ph: d / 1.3, stride: 1.3, shade: -1 });
         // the girl: her right hand up at her mouth with the lolly, the stick in her fist
-        const Bk = { upper: 0.18, fore: 0.155, size: 0.66 }, ph = d / 0.95, bob = 0.012 * Math.cos(ph * Math.PI * 4), psi = 0.5;
+        const Bk = { upper: 0.18, fore: 0.155, size: 0.66 }, ph = d / 0.95, bob = 0.012 * Math.cos(ph * Math.PI * 4), psi = -0.5;
         const [sl, sr] = Mob.shoulders('child', xk, zk, { psi, ph, stride: 0.95 });
-        const mouth = [xk + 0.02, 0.93 + bob, zk + 0.16], stick = [0, -1, 0.25];
-        const fist = add3(mouth, [0.0, -0.12, -0.03]);
-        const R = gripOn(fist, mul3(stick, -1), [1, 0, -0.2], 'right', sr, Bk);
+        const mouth = [xk - 0.07, 0.93 + bob, zk + 0.14], stick = [0, -1, 0.25];
+        const fist = add3(mouth, [-0.02, -0.12, -0.03]);
+        const R = gripOn(fist, mul3(stick, -1), [-0.2, 0, -1], 'right', sr, Bk);
         const L = avLight(xk, zk);
         Mob.draw(g, cam, 'child', xk, zk, L, { psi, ph, stride: 0.95, armAt: [null, { e: R.elbow, w: R.wrist, own: true }], shade: -1 });
         // the lolly: a bar of pale green ice on its stick, a lick out of its top corner, a drip
         const top = add3(fist, [0, 0.05, 0.0]), tip = add3(fist, [0, 0.16, 0.02]), s0 = c.F / c.depth(top);
         const a = c.pt(add3(fist, [0, -0.02, 0])), b = c.pt(top), e = c.pt(tip);
         P.rule(g, a, b, L(pc('#e6cfa4'), 0.3), Math.max(1, s0 * 0.008), { dry: 0 });
-        const wv = s0 * 0.022, bar = [[b[0] - wv, b[1]], [b[0] + wv, b[1]], [e[0] + wv * 0.9, e[1] + wv * 0.4], [e[0] + wv * 0.2, e[1] - wv * 0.3], [e[0] - wv, e[1]]];
+        const wv = s0 * 0.022, bar = [[b[0] - wv, b[1]], [b[0] + wv, b[1]], [e[0] + wv, e[1]], [e[0] - wv * 0.2, e[1] - wv * 0.3], [e[0] - wv * 0.9, e[1] + wv * 0.4]];
         P.path(g, bar); g.fillStyle = css(L(pc('#a8dcb4'), 0.4)); g.fill();
-        P.path(g, [[b[0] - wv, b[1]], [b[0] - wv * 0.3, b[1]], [e[0] - wv * 0.3, e[1]], [e[0] - wv, e[1]]]); g.fillStyle = css(L(pc('#a8dcb4'), -0.5)); g.fill();
+        P.path(g, [[b[0] + wv * 0.3, b[1]], [b[0] + wv, b[1]], [e[0] + wv, e[1]], [e[0] + wv * 0.3, e[1]]]); g.fillStyle = css(L(pc('#a8dcb4'), -0.5)); g.fill();
+        const dr = [b[0] - wv * 0.6, b[1] + s0 * 0.012];
+        P.dab(g, dr[0], dr[1], wv * 0.25, wv * 0.4, 0, L(pc('#c4ecd0'), 0.5), { seed: 'drip' });
         drawHand(g, c, R, L, 'kidR');
     }
     function avenueLife(rig, zc, t) {
         if (rig.name !== 'side' || zc > 14 || zc < -9) return [];
-        const c0 = (x) => rig.x - x;   // depth of a place at x
+        const c0 = (x) => (x - rig.x) * rig.look;   // depth of a place at x
         return [
             { d: c0(SH.x) - 0.01, draw: (g, c) => shutterLive(g, c, t) },
-            { d: c0(-HALF + 0.72), draw: (g, c) => grocerLive(g, c, t) },
-            { d: c0(-1.55), draw: (g, c) => passersLive(g, c, t) },
+            { d: c0(HALF - 0.75), draw: (g, c) => stationerLive(g, c, t) },
+            { d: c0(1.55), draw: (g, c) => passersLive(g, c, t) },
         ];
     }
-    // the glazed paving under the left row: what the lit fronts lay on it, mirrored (on ones, as the paving slides)
+    // the glazed paving under the row a rig looks at: what its lit fronts lay on it, mirrored (on ones, as the paving slides)
     function glaze(g, rig, c) {
-        if (rig.look !== -1) return;
-        const zc = c.eye[2];
+        const sd = rig.look, zc = c.eye[2];
         g.save();
-        P.path(g, c.poly([[-3.0, 0, Math.max(-0.4, zc - 12)], [rig.x - 0.6, 0, Math.max(-0.4, zc - 12)], [rig.x - 0.6, 0, zc + 12], [-3.0, 0, zc + 12]]));
+        P.path(g, c.poly([[sd * 3.0, 0, Math.max(-0.4, zc - 12)], [rig.x + sd * 0.6, 0, Math.max(-0.4, zc - 12)], [rig.x + sd * 0.6, 0, zc + 12], [sd * 3.0, 0, zc + 12]]));
         g.clip();
-        for (const s of SHOPS) if (s.side < 0 && !s.shut && s.z1 > zc - 8 && s.z0 < zc + 8) {
+        for (const s of SHOPS) if (s.side === sd && (!s.shut || s.last) && s.z1 > zc - 8 && s.z0 < zc + 8) {
             // the open front's light, mirrored and drawn out down the tiles
-            const top = c.pt([-HALF, -2.4, (s.z0 + s.z1) / 2]), foot = c.pt([-HALF, 0, (s.z0 + s.z1) / 2]), wpx = (c.F / c.depth([-HALF, 0, 0]) * (s.z1 - s.z0)) / 2;
-            P.glow(g, foot[0], (foot[1] + top[1]) / 2, wpx * 0.85, (top[1] - foot[1]) * 0.6, T.inside, 0.22, 'screen');
-            if (s.flit) { const f = c.pt([-HALF + 0.14, -3.05, (s.z0 + s.z1) / 2]); P.glow(g, f[0], f[1], wpx * 0.8, c.F / c.depth([-HALF, 0, 0]) * 0.5, T[s.fb ?? 'cream'], 0.18, 'screen'); }
+            const z0 = s.last ? s.z0 + LAST.a0 : s.z0, z1 = s.last ? s.z0 + LAST.a1 : s.z1, zm = (z0 + z1) / 2;
+            const top = c.pt([sd * HALF, -2.4, zm]), foot = c.pt([sd * HALF, 0, zm]), wpx = (c.F / c.depth([sd * HALF, 0, zm]) * (z1 - z0)) / 2;
+            P.glow(g, foot[0], (foot[1] + top[1]) / 2, wpx * 0.85, (top[1] - foot[1]) * 0.6, T.inside, s.last ? 0.14 : 0.22, 'screen');
+            if (s.flit) { const f = c.pt([sd * (HALF - 0.14), -3.05, zm]); P.glow(g, f[0], f[1], wpx * 0.8, c.F / c.depth([sd * HALF, 0, zm]) * 0.5, T[s.fb ?? 'cream'], 0.18, 'screen'); }
         }
         g.restore();
     }
@@ -2934,7 +2971,8 @@ const Avenue = (() => {
         list.sort((a, b) => b.d - a.d || (a.piece && b.piece ? a.i - b.i : 0));
         for (const e of list) {
             if (!e.piece) { e.l.draw(out, c, st); continue; }
-            const pb = base.items[e.i], m = mixes.get(pb.world), sh = (rig.f * (zc - pb.zs) * rig.look) / pb.d;
+            // (a world may mix a piece on its own clock: a window that comes on)
+            const pb = base.items[e.i], wd = WORLDS.find((w) => w.name === pb.world), m = clamp(wd?.pieceMix ? wd.pieceMix(pb, t, st) ?? mixes.get(pb.world) : mixes.get(pb.world)), sh = (rig.f * (zc - pb.zs) * rig.look) / pb.d;
             const x = pb.x + sh;
             if (x > W + 20 || x + pb.w < -20) continue;
             for (const L of [0, 1]) {
@@ -2942,7 +2980,7 @@ const Avenue = (() => {
                 if (!set) continue;
                 const a = L ? m : 1;
                 if (a <= 0 || (L === 0 && m >= 1)) continue;
-                const p = L === (sets[1] ? 1 : 0) ? pb : set.items.find((q) => q.id === pb.id);
+                const p = L === (sets[1] ? 1 : 0) ? pb : set.byId.get(pb.world + '/' + pb.id);
                 if (!p) continue;
                 out.save();
                 out.globalAlpha = a;
