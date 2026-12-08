@@ -1,6 +1,8 @@
 // i-ran · dev · his hands in the store, sharp: the 'eyes' view of bar 62 with neither the magazine nor
 // the hands out of focus (0–1 s), for looking at the hold at full resolution; and the 'stop' view of
-// bar 70 enlarged ×5 about his right hand (1–2 s), for seeing its shape. For the hand check only.
+// bar 70 enlarged ×5 about his right hand (1–1.5 s), for seeing its shape; the same on plain grey
+// with no set (1.5–1.75 s), and with no film finish either (1.75–1.9 s: the paints as laid), and the
+// magazine alone there (1.9–2 s). For the hand check only.
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/riku-store/hands.js --at 0.1,1.1 --size 2880
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';

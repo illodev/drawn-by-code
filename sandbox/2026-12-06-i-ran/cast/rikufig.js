@@ -2387,7 +2387,9 @@ const RikuFig = (() => {
             if (FC.mouth !== 'open') Cel.line(g, S2.lip, { w: FW * 0.85, color: lit('mouth', 0), seed: 'sml', taper: [0.35, 0.35], tip: 0.12 });
             Cel.eye(g, { ...S2.eye, col: eyeCol }, { noBrow: true, open, look: FC.look ?? [0, 0] });
             g.restore();
-            // the hair
+            // the hair (in the wind, its still shape's fill under it behind the fringe: where the
+            // wind pulls its edge back from the ear the scalp stays covered)
+            if (o.hairWind > 0) { g.save(); g.beginPath(); g.rect(-400, -400, 440, 800); g.clip(); Cel.fill(g, S2.mass, H.base); g.restore(); }
             Cel.piece(g, { shape: WH(S2.mass), fill: H.base, line: { w: LW, color: INK }, seed: 'shm', shade: S2.under.map((sh) => [WH(sh), H.dark]) });
             Cel.within(g, WH(S2.mass), () => S2.tuftShade.forEach((sh) => Cel.fill(g, WH(sh), H.dark)));
             S2.lights.forEach((l) => Cel.fill(g, WH(l), H.light));

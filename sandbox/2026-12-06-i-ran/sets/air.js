@@ -491,7 +491,7 @@ const Air = (() => {
     const WORLD = { sv: SV_TOWN, azOff: 0, grid: () => grid(), top: 18 };
 
     // ---------------------------------------------------------------- the light on the town
-    const SHADE_T = pc('#3e4c68'), GOLD = pc('#ffbe72'), WARMSH = pc('#5f5560');
+    const SHADE_T = pc('#3e4c68'), GOLD = pc('#ffbe72'), WARMSH = pc('#5f5560'), COOL = pc('#334063');
     // a face's paint at dawn: the shade is the paint taken down into a cool slate (more of the
     // sky's blue on what faces up), the sun's light a strong warm gold on what faces it; the air
     // takes it with distance into the horizon's own colour (gold towards the sun, peach across)
@@ -499,12 +499,13 @@ const Air = (() => {
         col = P.C(col);
         const ny = n[1], ndl = dot(n, WORLD.sv);
         let v = mix(mul(col, 0.56 + 0.12 * ny), mix(SHADE_T, WARMSH, 0.2), 0.34 - 0.1 * ny);
-        if (sun > 0 && ndl > 0) v = mix(v, mix(mul(col, 1.12), GOLD, 0.42), clamp(ndl * 3.2) * sun);
+        if (WORLD.cool) v = mix(v, mix(mul(col, 0.5), COOL, 0.6), WORLD.cool * (1 - 0.4 * Math.max(0, ny)));   // (the road world from high up: the streets still in the night's blue)
+        if (sun > 0 && ndl > 0) v = mix(v, mix(mul(col, 1.12 + 0.3 * (WORLD.cool ?? 0)), GOLD, 0.42 + 0.2 * (WORLD.cool ?? 0)), clamp(ndl * 3.2) * sun);
         const d = c.dist(p), az = Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / DEG + WORLD.azOff;
         // the air, and the morning's mist lying low in the streets (it lifts the far rows' feet
         // into the light, so each row of roofs stands dark against the one behind)
         const mist = (WORLD.mist ?? 0) * Math.exp(-Math.max(0, p[1] - 0.8) / 2.6) * smooth(25, 160, d);
-        return mix(v, dawnAt(az, 0.6), clamp(0.88 * (1 - Math.exp(-d / (WORLD.haze ?? 900))) + mist));
+        return mix(v, WORLD.hazeCol ?? dawnAt(az, 0.6), clamp(0.88 * (1 - Math.exp(-d / (WORLD.haze ?? 900))) + mist));
     }
     // a rim of the low sun along an edge whose other face is lit and turned from us
     const rimCol = (c, col, p) => litTown(c, mix(P.C(col), GOLD, 0.5), WORLD.sv, p, 1);
@@ -1761,7 +1762,8 @@ const Air = (() => {
         for (let i = 0; i < N; i++) {
             const u0 = a0 + ((-2 * a0) * i) / N, u1 = a0 + ((-2 * a0) * (i + 1)) / N, n = norm([Math.sin((u0 + u1) / 2), Math.cos((u0 + u1) / 2), 0]);
             const q = [at(u0, A.z0), at(u0, A.z1), at(u1, A.z1), at(u1, A.z0)], ndl = dot(n, sv);
-            const base = pc('#b9c6c9'), col = ndl > 0.05 ? mix(litTown(c, base, n, q[0], 1), pc('#ffd79a'), 0.25 * clamp(ndl * 3)) : litTown(c, base, n, q[0], 0);
+            // (translucent panels: the lit half glows gold through, the other takes the sky's blue)
+            const base = pc('#c4d0d2'), col = ndl > 0.05 ? mix(litTown(c, base, n, q[0], 1), pc('#ffe2a8'), 0.5 * clamp(ndl * 4)) : mix(litTown(c, base, n, q[0], 0), pc('#8b9bc4'), 0.3);
             T.Q(q, col, { flat: true, seed: 'arc' + i });
         }
         // the ribs every bay, the purlins along it, the gutters each side
@@ -1836,18 +1838,67 @@ const Air = (() => {
         [['#e46f2c', 0], ['#f2efe6', 0.33], ['#3f9a63', 0.66]].forEach(([col, k]) => T.F([[S.x0, y + 0.1, S.z1 + k * 0.9], [S.x1, y + 0.1, S.z1 + k * 0.9], [S.x1, y, S.z1 + (k + 0.33) * 0.9], [S.x0, y, S.z1 + (k + 0.33) * 0.9]], litTown(c, pc(col), [0, 1, -0.3], [b.x, y, cz], 1)));
         for (let i = 0; i < 3; i++) box(T, [S.x0 + 1 + i * 1.6, S.h + 0.55, S.z0 + 0.8], 1.0, 0.7, 0.8, TK.ac, 'sac' + i, { fan: true });
     }
+    // the night's lights not yet out: the street lamps with their pools on the road, a window
+    // here and there (somebody up early), the station's platform lamps, the level crossing's red
+    function roadLamps(T) {
+        const { c, g } = T, warm = pc('#ffd9a0'), pool = pc('#ffcf8f');
+        const lamp = (x, z, h = 6, side = 1) => {
+            const foot = [x, 0, z], head = [x - side * 1.0, h, z], q = c.pt(head), s = c.scaleAt(head);
+            if (!T.on(head, 40)) return;
+            T.R(foot, [x, h, z], litTown(c, TK.pole, [-side, 0, 0], foot, 0), Math.max(0.8, s * 0.12), { taper: false });
+            T.R([x, h, z], head, litTown(c, TK.pole, [0, 1, 0], foot, 0), Math.max(0.8, s * 0.09), { taper: false });
+            const gp = c.pt([x - side * 1.0, 0.05, z]);
+            P.glow(g, gp[0], gp[1], s * 3.2, s * 2.4, pool, 0.32, 'screen');
+            P.glow(g, q[0], q[1], s * 0.9 + 2, s * 0.9 + 2, warm, 0.8, 'screen');
+            P.dab(g, q[0], q[1], Math.max(1.6, s * 0.35), Math.max(1.2, s * 0.22), 0, pc('#fff6e4'));
+        };
+        // the station road's lamps where road.js and crossing.js put them (on their poles, the arm over the road)
+        const L = (typeof Crossing !== 'undefined' && Crossing.PLAN && Crossing.PLAN.LAMPS) || [];
+        const LR = typeof Road !== 'undefined' && Road.LAMPS ? Road.LAMPS : [];
+        const seen = new Set();
+        for (const l of LR.concat(L)) { if (seen.has(l.z)) continue; seen.add(l.z); lamp(l.x, l.z, l.y, Math.sign(l.x) || 1); }
+        if (!seen.size) for (let z = -192; z < 0; z += 23) lamp(4.6, z, 4.25, 1);
+        for (let x = -120; x < 140; x += 26) lamp(x, RD.T.n + 0.6, 6, 1);
+        for (const x of [-106, -78, -50, -22, 20, 48, 76, 104]) for (let z = -180; z < 40; z += 48) lamp(x + 1.8, z, 5, 1);
+        for (let x = RD.PLAT.x0 + 4; x < RD.PLAT.x0 + 60; x += 8) { const p = [x, 3.8, (RD.PLAT.z0 + RD.PLAT.z1) / 2], q = c.pt(p), s = c.scaleAt(p); P.glow(g, q[0], q[1], s * 2.2, s * 1.6, pc('#e8f4ff'), 0.4, 'screen'); P.dab(g, q[0], q[1], Math.max(1.4, s * 0.5), Math.max(1, s * 0.16), 0, pc('#f4fbff')); }
+        for (const sx of [-1, 1]) { const p = [sx * 4.6, 2.8, RD.RAIL.bed[0] - 0.4], q = c.pt(p), s = c.scaleAt(p); P.glow(g, q[0], q[1], s * 1.4, s * 1.4, pc('#ff5a3c'), 0.5, 'screen'); P.dab(g, q[0], q[1], Math.max(1.4, s * 0.3), Math.max(1.4, s * 0.3), 0, pc('#ff8a6a')); }
+        // the store open all night: its glass front's white light spilling over the forecourt
+        {
+            const S = RD.STORE, fp = c.pt([(S.x0 + S.x1) / 2, 0.05, S.z1 + 1.8]), s = c.scaleAt([(S.x0 + S.x1) / 2, 0.05, S.z1 + 1.8]);
+            P.glow(g, fp[0], fp[1], s * 7.5, s * 3.2, pc('#e6f6ff'), 0.45, 'screen', -0.7);
+            P.glow(g, fp[0], fp[1], s * 4, s * 1.6, pc('#ffffff'), 0.35, 'screen', -0.7);
+            T.R([S.x0, 3.05, S.z1 + 0.95], [S.x1, 3.05, S.z1 + 0.95], pc('#fbfff8'), Math.max(1, s * 0.12), { taper: false, dry: 0 });
+            const sg = c.pt([S.x1 - 0.4, 5.4, S.z1 - 0.2]); P.glow(g, sg[0], sg[1], s * 1.2, s * 1.2, pc('#ffe9c8'), 0.6, 'screen');   // (the sign on its pole)
+        }
+        // windows lit behind their curtains, on the walls that face us
+        for (const b of roadHouses()) {
+            if (b.r[5] < 0.84 || !T.on([b.x, 2, b.z])) continue;
+            const fl = b.r[6] < 0.5 || b.floors < 2 ? 1.6 : 4.4, x = b.x + (b.r[7] - 0.5) * b.w * 0.6, z = b.z - b.d / 2 - 0.06;
+            if (!T.sees([0, 0, -1], [x, fl, z])) continue;
+            const win = [[x - 0.45, fl - 0.5, z], [x + 0.45, fl - 0.5, z], [x + 0.45, fl + 0.55, z], [x - 0.45, fl + 0.55, z]];
+            T.F(win, pc(b.r[4] < 0.5 ? '#ffd48e' : '#ffe8bd'));
+            const q = c.pt([x, fl, z]), s = c.scaleAt([x, fl, z]);
+            P.glow(g, q[0], q[1], s * 1.6, s * 1.3, pc('#ffc879'), 0.35, 'screen');
+        }
+    }
     function avenueBack(g, env, t, o) {
         const v = VIEWS.avenue, c = cam('avenue');
         const sp = Motion.sprite('air/avenue/all', { x: -20, y: -20, w: W + 40, h: H + 40 }, env.k, (gg) => {
-            WORLD.sv = sunVec(AZ_ROAD); WORLD.azOff = AZ_ROAD; WORLD.grid = () => roadGrid(); WORLD.haze = 1400; WORLD.mist = 0.18; WORLD.top = 16;
+            WORLD.sv = sunVec(AZ_ROAD); WORLD.azOff = AZ_ROAD; WORLD.grid = () => roadGrid(); WORLD.haze = 1100; WORLD.mist = 0.12; WORLD.top = 16; WORLD.cool = 0.7; WORLD.hazeCol = pc('#7d86a8');
             const T = tools(gg, c, [-80, -80, W + 80, H + 80]);
             roadGround(T);
             const items = roadHouses().filter((b) => T.on([b.x, b.hgt, b.z], 120)).map((b) => ({ d: c.depth([b.x, b.hgt, b.z]), draw: () => (b.flat ? flatBlock(T, { ...b, wallC: b.wallC }) : gableHouse(T, { ...b, roofC: b.roofC, wallC: b.wallC })) }));
+            for (const b of roadHouses()) if (b.treeNext || b.r[3] > 0.78) { const tb = { x: b.x + (b.r[1] - 0.5) * b.w * 0.5, z: b.z - b.d / 2 - 1.6, h: 5 + b.r[2] * 4, seed: 'rt' + b.seed }; if (T.on([tb.x, tb.h, tb.z], 40)) items.push({ d: c.depth([tb.x, tb.h, tb.z]), draw: () => treeTop(T, tb) }); }
             items.push({ d: c.depth([0, 7, 30]) - 20, draw: () => arcade(T) });
             items.push({ d: c.depth([-4, 4, -209]), draw: () => storeTop(T) });
             items.sort((a, b) => b.d - a.d);
             for (const it of items) it.draw();
-            WORLD.sv = SV_TOWN; WORLD.azOff = 0; WORLD.grid = () => grid(); WORLD.top = 18;
+            roadLamps(T);
+            // the air between us and the far rows: the morning's haze, warm where the sun comes in (right)
+            const hz = gg.createLinearGradient(W * 0.25, H, W * 0.85, -H * 0.1);
+            hz.addColorStop(0, css(pc('#7d86a8'), 0)); hz.addColorStop(0.55, css(pc('#a99ab4'), 0.12)); hz.addColorStop(1, css(pc('#f3c9a4'), 0.42));
+            gg.fillStyle = hz; gg.fillRect(-40, -40, W + 80, H + 80);
+            WORLD.sv = SV_TOWN; WORLD.azOff = 0; WORLD.grid = () => grid(); WORLD.top = 18; WORLD.cool = 0; WORLD.mist = 0.18; WORLD.haze = 900; WORLD.hazeCol = null;
             P.gouache(gg, 1);
         });
         sp.draw(g);
@@ -1861,30 +1912,34 @@ const Air = (() => {
     // above: it passes a few metres under the lens (big, tumbling, the headphones whipping on
     // their lead behind it), drops away down the frame and lands on the store's mat (where the
     // outro finds it: Crossing.PLAN.WALKMAN, the headphones at PHONES) two frames before bar 155.
-    const FALLK = { near: 3.6, side: 0.45, spin: 7.2, pow: 1.75 };
+    // (drawn as an animator would: its way on the screen a curve from the frame's top edge to the
+    // mat, its distance from the lens growing as a fall's, so it is big and fast going past us
+    // and small and slow far down; the point in the world is the one on that ray at that distance)
+    const FALLK = { near: 2.1, spin: 7.2, pow: 2.3, S: [1000, -70], C: [800, 380] };
     function fallAt(t) {
         if (t < B(153)) return null;
         const c = cam('avenue'), X = typeof Crossing !== 'undefined' && Crossing.PLAN ? Crossing.PLAN : null;
-        const mat = X && X.WALKMAN ? [X.WALKMAN.x, 0.04, X.WALKMAN.z] : [RD.MAT[0], 0.04, RD.MAT[1]], ph = X && X.PHONES ? [X.PHONES[0], 0.03, X.PHONES[1]] : [-7.45, 0.03, -205.1];
+        const mat = X && X.WALKMAN ? [X.WALKMAN.x, 0.04, X.WALKMAN.z] : [RD.MAT[0], 0.04, RD.MAT[1]], ph = X && X.PHONES ? [X.PHONES.x, 0.03, X.PHONES.z] : [-7.45, 0.03, -205.1];
         const t0 = B(154), tL = B(155) - 2 / 12, T = tL - t0, tw = twos(t, t0);
-        const p0 = add(add(c.eye, sc3(c.fwd, FALLK.near)), sc3(c.right, FALLK.side));
+        const E = c.pt(mat), dE = c.depth(mat), S = FALLK.S, C = FALLK.C;
         const at = (tt) => {
             const u = (tt - t0) / T;
-            if (u >= 1) return mat;
-            if (u < 0) return add(p0, [0, -u * 14, -u * 3]);   // (in bar 153, still above the lens, coming down)
-            const e = Math.pow(u, FALLK.pow), h = lerp(p0[1], mat[1], e);
-            return [lerp(p0[0], mat[0], u) + Math.sin(u * 7) * 0.4 * (1 - u), h, lerp(p0[2], mat[2], u)];
+            if (u >= 1) return { q: E, d: dE, p: mat };
+            if (u < 0) return { q: [S[0] + u * 900, S[1] + u * 1800], d: FALLK.near, p: null };   // (in bar 153: still above the frame)
+            const k = 1 - Math.pow(1 - u, 1.7), d = FALLK.near + (dE - FALLK.near) * Math.pow(u, FALLK.pow);
+            const q = [(1 - k) * (1 - k) * S[0] + 2 * k * (1 - k) * C[0] + k * k * E[0], (1 - k) * (1 - k) * S[1] + 2 * k * (1 - k) * C[1] + k * k * E[1]];
+            return { q, d, p: null };
         };
-        const p = at(tw), q = c.pt(p), sc = c.scaleAt(p), landed = tw >= tL - 1e-6;
+        const A = at(tw), q = A.q, sc = c.f / A.d, landed = tw >= tL - 1e-6;
         let rot = landed ? -0.6 : 1.1 + FALLK.spin * (tw - t0), lead;
         if (landed) { const r2 = c.pt(ph); lead = [r2[0] - q[0], r2[1] - q[1]]; }
         else {
             // the headphones trail on their lead behind its way down, whipping from side to side
-            const q2 = c.pt(at(tw + 0.06)), vx = q2[0] - q[0], vy = q2[1] - q[1], vl = Math.hypot(vx, vy) || 1, L = 0.75 * sc, wob = Math.sin((tw - t0) * 11) * 0.35;
+            const q2 = at(tw + 0.05).q, vx = q2[0] - q[0], vy = q2[1] - q[1], vl = Math.hypot(vx, vy) || 1, L = 0.7 * sc, wob = Math.sin((tw - t0) * 11) * 0.45;
             lead = [(-vx / vl) * L + (-vy / vl) * L * wob, (-vy / vl) * L + (vx / vl) * L * wob];
         }
         const glint = landed ? Math.max(0, 1 - (tw - tL) * 6) : Math.max(0, Math.cos(rot * 2)) ** 8;
-        return { x: q[0], y: q[1], s: sc, rot, lead, landed, glint, at: p };
+        return { x: q[0], y: q[1], s: sc, rot, lead, landed, glint };
     }
     // the avenue's life: pigeons wheeling over the station, a scooter on the road, the landing
     function avenueLive(g, t, c) {

@@ -2010,13 +2010,13 @@ const AkaneFig = (() => {
     // straight above), the column's glow behind her and motes rising in it. Her eyes are shut;
     // from o.open (bar 95) they open on twos in four drawings and look up to screen-left, to him
     // at the top of the bank. o.back(g) paints what is behind her.
-    const BEAM = { light: [250, 247, 255], cool: [236, 236, 252], shade: '#ece4ee', chin: '#e4d9e4' };
+    const BEAM = { light: [252, 250, 253], cool: [236, 238, 248], shade: '#ece4ee', chin: '#e4d9e4' };
     const hex2 = (c) => '#' + c.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
     function beamCol(c) {
         if (typeof c !== 'string' || c[0] !== '#') return c;
         const a = P.C(c), Lt = BEAM.light, m = a.map((v, i) => (v * Lt[i]) / 255);
         // warm paints cooled, not turned violet: the light's own tint at a few per cent, no greying
-        return hex2(m.map((v, i) => v + (BEAM.cool[i] - v) * 0.07));
+        return hex2(m.map((v, i) => v + (BEAM.cool[i] - v) * 0.05));
     }
     const OPEN = [0.12, 0.26, 0.4, 0.52];
     function face(g, env, t, o = {}) {
@@ -2043,8 +2043,8 @@ const AkaneFig = (() => {
             for (const n of Object.keys(C0)) C0[n] = beamCol(C0[n]);
             // the updraft (o.lift, else the beam's own strength): the fringe, the side locks and the
             // long hair rise and spread from her face's middle, on twos, on a slow wave
-            const lift = clamp(o.lift ?? o.events?.beam ?? 1);
-            var HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (44 + 8 * Math.sin(tw * 1.3)) };
+            const lift = Math.floor(clamp(o.lift ?? o.events?.beam ?? 1) * 12 + 1e-6) / 12;   // (in twelfths: as it grows, a step at most every two frames)
+            var HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (92 + 14 * Math.sin(tw * 1.3)) };
             Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL });
         } finally { Object.assign(C0, keep); }
         // the light from straight above: the fringe's shade on her forehead and lids, the shade under her chin

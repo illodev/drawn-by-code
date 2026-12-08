@@ -59,8 +59,9 @@
 //   SkyEv.cloudPath(view, ev) → { az, el, d, p, belly, foot, R }: the cloud on its way in verse 2
 //       (ev.cloud.k 0→1: in from the left of the ground view's frame, against the wind, to stop
 //       right above her mark, a small overshoot and settle; then ev.cloud.to 0→1: CLOUD.toward of
-//       the way to above his mark). p is its middle, belly the bottom of it, foot the ground under
-//       it (metres); the rest is o.round for Sky.
+//       the way to above his mark, coming CLOUD.stoop metres lower so that it stays in the slope
+//       view's frame). p is its middle, belly the bottom of it, foot the ground under it (metres);
+//       the rest is o.round for Sky.
 //   SkyEv.glow(g, env, view, t, ev, o) → the cloud lit from inside, drawn over the frame (via
 //       Sky.roundWithin, with the same o.round): for a cloud that Sky.night drew (o.round from
 //       cloudPath or roundOver). The warm-white core, the cloud's rounds lit from within (their
@@ -74,7 +75,10 @@
 //       the light on the grass round it. ev.beam brings it down from the cloud (its head
 //       descends; it is not faded in); the pool spreads as the head lands. part: 'back' (the pool,
 //       the far half of the column and its motes: before the figure), 'front' (the near half: after
-//       it), 'all' (default). r: its radius (1.4 m).
+//       it), 'all' (default). r: its radius (1.4 m). hour 'dawn' (or ev.hour): warmer and painted
+//       on as a veil (its rims, core and motes showing), as added light would clip it to a flat slab
+//       on the pale sky. SkyEv.beamState(ev, o) → { from, foot, r, hour, down, fall, S, spread, Rp,
+//       to, landed }: where the column is at ev (for a segment that needs its foot or its pool).
 //   SkyEv.beamLight(c, ev, [x, y, z], o) → (col, k, base) → colour: how a figure standing at that
 //       point is lit by the column and its pool (cold white from above; k −1…1 as Mob's L takes
 //       it; base: the colour Town.under gave, which it is mixed into). Use as
@@ -116,12 +120,25 @@
 //       metre there). o: { R (0.95 m), a, tilt }.
 //   SkyEv.inside(g, env, t, k, o) → the aurora seen from inside, from the front, as they run
 //       through its last curtains at sunrise: curtains coming from behind the camera, passing the
-//       runners and going away into the distance. k 0…1: how much aurora is left (it fades in the
-//       sunrise). o: { part: 'back' | 'front' | 'all', depth (the runners', 6 m), speed (4.9 m/s),
-//       t0 }. SkyEv.insideLight(t, k, o) → { col, a }: the wash on the runners at that moment.
-//   SkyEv.white(g, k, o) → the beam goes out: the frame whitens from the column outwards
-//       (k 0→0.42), holds (→0.55), then thins into the morning sky drawn under it (→1). o: { x }.
-//   SkyEv.CLOUD, SkyEv.groundY(x, z) (the night plan's ground near the baseball ground).
+//       runners and going away into the distance; every other one hangs low (its mint lower edge
+//       just under their feet: they run through it), the others higher, its edge over their heads.
+//       Within 3.2 m of the lens a curtain is out of focus (laid frosted only, a veil). k 0…1: how
+//       much aurora is left (it fades in the sunrise). o: { part: 'back' | 'front' | 'all', depth
+//       (the runners', 6 m), speed (4.9 m/s), t0, f (900), cy (520): the shot's focal length and
+//       horizon row }. SkyEv.insideLight(t, k, o) → { col, mag, a }: the wash on the runners at that
+//       moment (from the low curtains they pass through).
+//   SkyEv.white(g, k, o) → the beam goes out: the picture blooms (a defocused copy over it, its
+//       light added) and whitens from the column outwards (k 0→0.42), holds (→0.55), then thins
+//       into the morning sky drawn under it (→1). o: { x }. NOTE under the 'print' finish full
+//       white lands as the print's cream (about #dabaa0), not #ffffff: that is the film's white.
+//   SkyEv.litPuff(g, R, { seed, box, k, pal, light, wide }) → the round cloud painted lit from
+//       inside, into a sprite (as Sky.puff; box as SkyEv.WIDE makes it, pal five colours light to
+//       shade, light: only what is brighter than the rose, for the frosted pass). SkyEv.WIDE (1.3):
+//       how much wider than tall the round cloud is (Sky.puff's o.wide).
+//   SkyEv.CLOUD (h, R, seed, in, rise, toward, stoop, bob, column, pool), SkyEv.CURTAINS (the four
+//   curtains, in km: azimuth a0, distance D, half-span S, base and top heights hb/ht, folds A/L/w,
+//   seed, its share of k (open), unroll direction, gain), SkyEv.WORLDS (round()'s six worlds: paints, light direction,
+//   glow, hour), SkyEv.groundY(x, z) (the night plan's ground near the baseball ground).
 const SkyEv = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180, TAU = Math.PI * 2;
     const { clamp, lerp, mix, css } = P;
@@ -362,7 +379,6 @@ const SkyEv = (() => {
                 // (the rounds' shade is cel, two hard joins; the light in the middle is airbrushed, two soft ones)
                 let col = Rs[0];
                 for (let j = 0; j < 4; j++) { const sw = j < 2 ? SW : 0.075; const u = smooth(TH[j] - sw, TH[j] + sw, T); if (u > 0) col = mix(col, Rs[j + 1], u); }
-                if (o.tmap) col = o.tmap === 'out' ? [clamp(out * 0.5 + 0.5) * 255, clamp(fall) * 255, clamp(hot) * 255] : [clamp(T) * 255, clamp(T) * 255, clamp(T) * 255];
                 // (o.light: only the light in it, for the frosted pass: what is brighter than the rose)
                 const a = clamp(cov[i] * 0.8 + 0.9 * P.n2(sd + 3, X / 6, Y / 6)) * (o.light ? smooth(0.42, 0.95, T) : 1), j4 = i * 4;
                 d[j4] = col[0];

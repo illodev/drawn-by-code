@@ -112,7 +112,7 @@ const Night = (() => {
     const LOCAL = {
         '.': '46,84 54,84 54,92 46,92 46,84', '・': '44,44 56,44 56,56 44,56 44,44', "'": '52,8 46,30', '/': '72,8 28,92', '-': '24,52 76,52', '!': '50,10 50,66|50,82 50,90',
         '★': '50,6 61,38 95,38 67,58 78,92 50,71 22,92 33,58 5,38 39,38 50,6', '♥': '50,90 14,52 12,30 26,14 42,16 50,30 58,16 74,14 88,30 86,52 50,90',
-        '→': '10,50 88,50|64,26 88,50 64,74', '↓': '50,8 50,90|26,66 50,90 74,66', '¥': '22,10 50,50 78,10|50,50 50,92|26,56 74,56|26,72 74,72',
+        '→': '10,50 88,50|64,26 88,50 64,74', '←': '90,50 12,50|36,26 12,50 36,74', '↓': '50,8 50,90|26,66 50,90 74,66', '¥': '22,10 50,50 78,10|50,50 50,92|26,56 74,56|26,72 74,72',
         A: '12,90 50,10 88,90|26,62 74,62', B: '24,90 24,10 60,10 74,22 72,40 56,50 24,50|56,50 76,62 76,80 62,90 24,90', C: '78,24 62,12 38,12 22,30 20,60 34,86 58,92 78,80',
         D: '24,10 24,90 56,90 76,72 78,30 58,10 24,10', E: '74,12 28,12 28,90 76,90|28,50 66,50', F: '74,12 28,12 28,90|28,50 64,50', G: '78,24 62,12 38,12 22,30 20,60 34,86 58,92 78,80 78,56 56,56',
         H: '24,10 24,90|76,10 76,90|24,50 76,50', I: '50,10 50,90|32,10 68,10|32,90 68,90', K: '26,10 26,90|76,10 28,58|44,46 78,90', L: '28,10 28,90 76,90', M: '14,90 18,10 50,64 82,10 86,90',
@@ -1670,19 +1670,21 @@ const Night = (() => {
     // the preview's frame guide: the print's corner brackets, the shot count, four boxes ticked
     // off as the shots are taken, «ハイ ポーズ!» (white, a little soft, as on the booth's monitor)
     function guide(g, t, o = {}) {
-        const at = flashTimes(o), taken = at.filter((t0) => t >= t0).length, m = 84, L = 86, col = BT.guide;
-        P.soft(g, 1.2, (gg) => {
-            gg.strokeStyle = css(col, 0.9); gg.lineWidth = 6; gg.lineCap = 'square';
+        const at = flashTimes(o), taken = at.filter((t0) => t >= t0).length, m = 84, L = 86, shot = clamp(Math.max(1, taken), 1, 4);
+        // drawn twice: a dark edge under the white (the monitor's lettering), then the white
+        const draw = (gg, col, a, wk) => {
+            gg.strokeStyle = css(col, a); gg.lineWidth = 6 * wk; gg.lineCap = 'square'; gg.lineJoin = 'miter';
             for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [W - m, H - m, -1, -1], [m, H - m, 1, -1]]) { gg.beginPath(); gg.moveTo(x, y + sy * L); gg.lineTo(x, y); gg.lineTo(x + sx * L, y); gg.stroke(); }
-            write(gg, 'ハイ ポーズ!', { o: [m + 30, m + 22], u: [40, 0], v: [0, 40] }, { col, w: 4.5, alpha: 0.9, seed: 'pose' });
-            const shot = clamp(Math.max(1, taken), 1, 4);
-            write(gg, shot + '/4', { o: [W - m - 30 - 3.3 * 44, m + 20], u: [44, 0], v: [0, 44] }, { col, w: 5, alpha: 0.9, seed: 'gdn' });
+            write(gg, 'ハイ ポーズ!', { o: [m + 30, m + 22], u: [40, 0], v: [0, 40] }, { col, w: 4.5 * wk, alpha: a, seed: 'pose' });
+            write(gg, shot + '/4', { o: [W - m - 30 - 3.3 * 44, m + 20], u: [44, 0], v: [0, 44] }, { col, w: 5 * wk, alpha: a, seed: 'gdn' });
             for (let i = 0; i < 4; i++) {
                 const x = W / 2 - 2 * 46 + i * 46 + 8, y = H - m - 34;
-                gg.lineWidth = 3.5; gg.strokeStyle = css(col, 0.9); gg.strokeRect(x, y, 30, 22);
-                if (i < taken) { gg.fillStyle = css(col, 0.85); gg.fillRect(x + 5, y + 5, 20, 12); }
+                gg.lineWidth = 3.5 * wk; gg.strokeStyle = css(col, a); gg.strokeRect(x, y, 30, 22);
+                if (i < taken) { gg.fillStyle = css(col, a); gg.fillRect(x + 5, y + 5, 20, 12); }
             }
-        });
+        };
+        P.soft(g, 2.5, (gg) => draw(gg, C('#2a2440'), 0.35, 1.9));
+        P.soft(g, 1.1, (gg) => draw(gg, BT.guide, 0.92, 1));
     }
     function backBooth(g, env, view, t, o) {
         const c = cam(view);
@@ -1766,9 +1768,9 @@ const Night = (() => {
             write(g, '★', { o: [q[0] - s / 2, q[1] - s / 2], u: [s, 0], v: [0, s] }, { col: r() < 0.5 ? BT.yellow : C('#ffffff'), w: s * 0.08, seed: 'pst' + i });
         }
         // the blue band down the left with the name in it, written downwards
-        K.grade([[-0.21, 1.2, -0.0008], [-0.162, 1.2, -0.0008], [-0.162, 0.6, -0.0008], [-0.21, 0.6, -0.0008]], [-0.21, 1, 0], [-0.162, 1, 0], [tone(BT.band, 0.04), BT.band, BT.bandShade], { seed: 'band', dir: Math.PI / 2 });
-        for (const x of [-0.21, -0.162]) K.line([x, 1.2, -0.001], [x, 0.6, -0.001], C('#ffffff'), 2.5, { taper: false, alpha: 0.85 });
-        { const top = c.pt([-0.186, 1.02, -0.001]), s = c.scaleAt([-0.186, 0.9, 0]), cw = s * 0.03;
+        K.grade([[-0.172, 1.2, -0.0008], [-0.13, 1.2, -0.0008], [-0.13, 0.6, -0.0008], [-0.172, 0.6, -0.0008]], [-0.172, 1, 0], [-0.13, 1, 0], [tone(BT.band, 0.04), BT.band, BT.bandShade], { seed: 'band', dir: Math.PI / 2 });
+        for (const x of [-0.172, -0.13]) K.line([x, 1.2, -0.001], [x, 0.6, -0.001], C('#ffffff'), 2.5, { taper: false, alpha: 0.85 });
+        { const top = c.pt([-0.151, 1.03, -0.001]), s = c.scaleAt([-0.151, 0.9, 0]), cw = s * 0.026;
             write(g, 'フォトポッケ', { o: [top[0] - cw / 2, top[1]], u: [cw, 0], v: [0, cw] }, { col: C('#fff6ea'), w: cw * 0.13, vertical: true, gap: 0.12, seed: 'pnm' }); }
         // the slot: a chrome bezel, the dark mouth, a lip of light on the bezel's top edge
         const bz = [[-0.045, 1.009, -0.001], [0.045, 1.009, -0.001], [0.045, 0.977, -0.001], [-0.045, 0.977, -0.001]];
@@ -1818,8 +1820,16 @@ const Night = (() => {
             flat(g, qq, BT.paper);
             const iq = quad(...qq), cols = [[BT.skyLight, C('#f2c8b0'), C('#4a3a44')], [C('#f0a0b8'), C('#f6d0b8'), C('#5a3a3a')], [BT.yellow, C('#f2c8b0'), C('#3a3a4a')]][i];
             flat(g, qr(iq, 0.1, 0.1, 0.9, 0.9), cols[0]);
-            for (const u of [0.35, 0.65]) { const p = iq(u, 0.5), sz = Math.hypot(qq[1][0] - qq[0][0], qq[1][1] - qq[0][1]) * 0.12; P.dab(g, p[0], p[1] - sz * 0.6, sz * 0.9, sz * 0.9, 0, cols[2], { seed: 'sh' + i + u }); P.dab(g, p[0], p[1], sz * 0.75, sz * 0.85, 0, cols[1], { seed: 'sf' + i + u }); }
-            P.veil(g, qr(iq, 0.1, 0.1, 0.9, 0.9), iq(0, 0), iq(1, 1), C('#ffffff'), 0.35, 0, {});
+            // two tiny people: shoulders, hair, faces (too small for features)
+            g.save(); P.path(g, qr(iq, 0.1, 0.1, 0.9, 0.9)); g.clip();
+            [0.36, 0.64].forEach((u, j) => {
+                const sz = Math.hypot(qq[1][0] - qq[0][0], qq[1][1] - qq[0][1]) * 0.27, sp = iq(u, 0.98), hp = iq(u, 0.42), fp = iq(u, 0.5);
+                P.dab(g, sp[0], sp[1], sz * 1.5, sz * 0.9, 0, [C('#e8eef4'), C('#4a4a6a'), C('#d85a6a')][(i + j) % 3], { seed: 'ss' + i + j });
+                P.dab(g, hp[0], hp[1], sz * 1.0, sz * 1.05, 0, cols[2], { seed: 'sh' + i + j });
+                P.dab(g, fp[0], fp[1] + sz * 0.1, sz * 0.72, sz * 0.8, 0, cols[1], { seed: 'sf' + i + j });
+            });
+            g.restore();
+            P.veil(g, qr(iq, 0.1, 0.1, 0.9, 0.9), iq(0, 0), iq(0.6, 0.6), C('#ffffff'), 0.3, 0, {});
             if (i === 1) flat(g, [qq[2], iq(0.8, 0), iq(1, 0.3)], tone(BT.paperShade, -0.05));   // a corner lifting
         });
         // the panel's seam and its screws, the corner trim (chrome) and its light
@@ -1870,9 +1880,9 @@ const Night = (() => {
                 // the sharp line of the arcade's lamps on it
                 gg.save(); gg.globalCompositeOperation = 'screen';
                 const sv = 0.3 + 0.25 * st.tilt;
-                P.rule(gg, S(-0.1, sv - 0.06), S(1.1, sv + 0.04), C('#ffffff'), wpx * 0.5, { alpha: 0.16, taper: false });
-                P.rule(gg, S(-0.1, sv + 0.22), S(1.1, sv + 0.3), C('#ffffff'), wpx * 0.06, { alpha: 0.22, taper: false });
-                P.rule(gg, S(-0.1, sv + 0.36), S(1.1, sv + 0.42), C('#fff0f6'), wpx * 0.12, { alpha: 0.1, taper: false });
+                P.soft(gg, wpx * 0.08, (g2) => { P.path(g2, [S(-0.1, sv - 0.2), S(1.1, sv - 0.1), S(1.1, sv + 0.02), S(-0.1, sv - 0.08)]); g2.fillStyle = 'rgba(255,255,255,0.3)'; g2.fill(); });
+                P.rule(gg, S(-0.1, sv + 0.06), S(1.1, sv + 0.16), C('#ffffff'), wpx * 0.035, { alpha: 0.5, taper: false });
+                P.rule(gg, S(-0.1, sv + 0.36), S(1.1, sv + 0.46), C('#fff0f6'), wpx * 0.14, { alpha: 0.12, taper: false });
                 gg.restore();
             },
         });

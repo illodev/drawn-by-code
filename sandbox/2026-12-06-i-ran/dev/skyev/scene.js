@@ -180,20 +180,9 @@
             Mob.draw(g, camOf(c, m[2]), 'girl', m[0], m[1], (col, k) => SkyEv.beamLight(c, ev, [m[0], m[2], m[1]])(col, k, CelPaint.mix(CelPaint.C(col), CelPaint.C('#a9a4a6'), 0.35)), { psi: -2.3, shade: 1 });
             SkyEv.beam(g, env, c, t, ev, { part: 'front' });
         }],
-        // (the cloud's two paintings large, unfinished: Sky.puff and the lit one, for checking the paint)
-        [39, 40, 'cloud paintings', (g, env) => {
-            g.fillStyle = '#2a2c55';
-            g.fillRect(0, 0, W, H);
-            const R = 150, box = { x: -R * 1.5 * SkyEv.WIDE, y: -R * 1.4, w: R * 3 * SkyEv.WIDE, h: R * 2.8 };
-            const at = (x, y, sp) => { g.save(); g.translate(x, y); sp.draw(g); g.restore(); };
-            at(360, 290, Motion.sprite('dev/skyev/bigpuff', box, env.k, (gg) => Sky.puff(gg, R, { seed: 'round', box, k: env.k, wide: SkyEv.WIDE })));
-            at(1080, 290, Motion.sprite('dev/skyev/biglit', box, env.k, (gg) => SkyEv.litPuff(gg, R, { seed: 'round', box, k: env.k })));
-            at(720, 790, Motion.sprite('dev/skyev/biglit2', box, env.k, (gg) => SkyEv.litPuff(gg, R, { seed: 'round', box, k: env.k, tmap: 'T' })));
-            at(360, 790, Motion.sprite('dev/skyev/biglit3', box, env.k, (gg) => SkyEv.litPuff(gg, R, { seed: 'round', box, k: env.k, tmap: 'out' })));
-        }],
     ];
     Motion.scene({
-        fps: 24, duration: 40, logical: [W, H],
+        fps: 24, duration: 39, logical: [W, H],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'cast/clerk.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/videoshop.js', DIR + 'cast/walkman.js', DIR + 'cast/rikufig.js', DIR + 'cast/akanefig.js',
@@ -207,6 +196,6 @@
             if (!s) { g.fillStyle = '#222'; g.fillRect(0, 0, W, H); return; }
             s[3](g, env, t);
         },
-        post(ctx, t, env) { if (t < 39) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
     });
 })();

@@ -158,7 +158,7 @@ const Crossing = (() => {
         // side's barrier and the near track, looking back across the barrier at the two of them
         // three-quarter on: she in the middle, he a step along to the right; the arm down across
         // in front of them at their hips (drawn on the road side of its post in this view), the
-        // road behind them to the store. The last train passes between the camera's back and the
+        // houses along the road's west side behind them. The last train passes between the camera's back and the
         // track (unseen: its windows' light strobes across them on twos, light()). Marks: where
         // they stand, the way they face (psi, from +z towards +x: 0 the tracks)
         barrier: { eye: [0.5, 1.05, -123.35], yaw: 217, f: 1800, cy: 690, marks: { akane: [-0.55, -125.0], akanePsi: 0.12, riku: [-1.35, -125.2], rikuPsi: 0.2 } },
@@ -1363,8 +1363,9 @@ const Crossing = (() => {
     // its stringers on a column at mid-flight. Painted the pale green of the town's footbridges and
     // worn: rust weeping from the bolts and the girders' feet, the rails' paint rubbed through.
     // (Outside every view of intro B; the chorus's 'bridge' view looks up at it from the east.)
-    // part: 'all'; or, for the view from below, 'back' (everything but its near side) and 'near'
-    // (the east girder's face and the east parapet, which stand in front of her on the deck).
+    // part: 'all'; or, for the view from below, 'back' (everything but its near side), 'mesh' (the
+    // east parapet's wires, laid behind her) and 'near' (the east girder's face and the east
+    // parapet, which stand in front of her on the deck: its mesh only a veil over her).
     const FOOTC = { paint: '#a3bdaf', shade: '#7f9a8d', light: '#c9dccf', rust: '#8a5a3c', steel: '#5c6660', mesh: '#3c4542', conc: '#9c9a92' };
     function footbridge(T, part = 'all') {
         const { c } = T, F = FOOTC, B0 = FOOT, Y = B0.y, yb = Y - B0.gd, near = part !== 'back', back = part !== 'near';
@@ -1398,8 +1399,11 @@ const Crossing = (() => {
             if (e[1] > y1) T.Q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], Lc(F.light, [0, 1, 0], m), { seed: seed + 't', flat: true, wob: 0.2 });
         };
         // a parapet along a line from a to b (its foot; y of a and b may differ: a flight's), on the
-        // side n faces: posts, the top rail, the mesh panels in their frames
-        const parapet = (a, b, n, seed) => {
+        // side n faces: posts, the top rail, the mesh panels in their frames. layer: 'all'; or, for
+        // a parapet a figure stands behind, 'mesh' (its wires alone, laid behind the figure) and
+        // 'front' (over the figure: the mesh as a veil, its shade and hairline wires, then the
+        // frames, posts and rails; at her distance a 3 mm wire is under half a pixel)
+        const parapet = (a, b, n, seed, layer = 'all') => {
             const len = Math.hypot(b[0] - a[0], b[2] - a[2]), np = Math.max(1, Math.round(len / 1.95)), H = B0.rail;
             const at = (u, h) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + h, lerp(a[2], b[2], u)];
             const m = at(0.5, H / 2), sc = sz(m);
@@ -1409,10 +1413,12 @@ const Crossing = (() => {
                 const u0 = i / np + 0.012, u1 = (i + 1) / np - 0.012, pa = at(u0, 0.12), pb = at(u1, 0.12), h = H - 0.2;
                 const sp = 0.075, pm = at((u0 + u1) / 2, H / 2), s2 = sz(pm), w = Math.hypot(pb[0] - pa[0], pb[2] - pa[2]);
                 if (s2 * sp < 3.2) {
-                    T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), clamp(0.55 - s2 * sp * 0.08, 0.25, 0.55));
+                    if (layer !== 'mesh') T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), clamp(0.55 - s2 * sp * 0.08, 0.25, 0.55));
                 } else {
-                    // (the wire's own shade over what is behind it, then the wires)
-                    T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), 0.13);
+                    // (the wire's own shade over what is behind it, then the wires; split, the wires
+                    // behind the figure and over it the shade and the same wires as hairlines)
+                    if (layer !== 'mesh') T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), 0.13);
+                    const wo = layer === 'front' ? { alpha: 0.2, max: 0.75, min: 0.5 } : { alpha: layer === 'mesh' ? 0.66 : 0.7, max: 1.6, min: 0.95 };
                     const nd = Math.ceil((w + h) / sp);
                     for (let k = 1; k < nd; k++) {
                         for (const sg of [1, -1]) {
@@ -1420,14 +1426,16 @@ const Crossing = (() => {
                             const d = k * sp, p0 = sg > 0 ? (d < w ? [d, 0] : [w, d - w]) : (d < w ? [w - d, 0] : [0, d - w]), p1 = sg > 0 ? (d < h ? [0, d] : [d - h, h]) : (d < h ? [w, d] : [w - (d - h), h]);
                             const q = (pp) => { const u = pp[0] / w; return [lerp(pa[0], pb[0], u), lerp(pa[1], pb[1], u) + pp[1], lerp(pa[2], pb[2], u)]; };
                             if (Math.abs(p0[0] - p1[0]) < 1e-3 && Math.abs(p0[1] - p1[1]) < 1e-3) continue;
-                            T.L3(q(p0), q(p1), Lc(F.mesh, n, pm), 0.0035, { seed: seed + 'm' + i + '/' + k + sg, alpha: 0.7, max: 1.6, min: 0.95, wob: 0.1, dry: 0.1, taper: false });
+                            T.L3(q(p0), q(p1), Lc(F.mesh, n, pm), 0.0035, { seed: seed + 'm' + i + '/' + k + sg, ...wo, wob: 0.1, dry: 0.1, taper: false });
                         }
                     }
                 }
                 // the panel's frame of flat bar
+                if (layer === 'mesh') continue;
                 if (s2 > 8) for (const [p, q] of [[pa, pb], [[pa[0], pa[1] + h, pa[2]], [pb[0], pb[1] + h, pb[2]]]]) T.L3(p, q, Lc(F.paint, n, pm, 0.95), 0.025, { seed: seed + 'fb' + i + p[1].toFixed(2), max: 5, wob: 0.1 });
             }
             // the kick plate along the foot, the posts, the top rail with its light along it
+            if (layer === 'mesh') return;
             T.Q([at(0, 0), at(1, 0), at(1, 0.11), at(0, 0.11)], Lc(F.paint, n, m), { seed: seed + 'k', flat: true, wob: 0.2 });
             for (let i = 0; i <= np; i++) T.L3(at(i / np, 0), at(i / np, H), Lc(F.paint, n, at(i / np, H / 2)), 0.055, { seed: seed + 'p' + i, max: 9, wob: 0.1 });
             T.L3(at(0, H), at(1, H), Lc(F.paint, [0, 1, 0], m, 1.05), 0.055, { n: np, seed: seed + 'tr', max: 9, wob: 0.06, taper: false });
@@ -1503,6 +1511,8 @@ const Crossing = (() => {
             column(xa + 0.25, (za + zb) / 2, 0, yb + 0.3, 0.14, seed + 'c');
             parapet([xa, Y, outer], [B0.x0, Y, outer], [0, 0, outer < (za + zb) / 2 ? -1 : 1], seed + 'po');
         };
+        // (the view from below: the near parapet's mesh alone, laid behind her)
+        if (part === 'mesh') { parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe', 'mesh'); return; }
         if (back) {
             flight(B0.z0, B0.z0 + B0.sw, 'fs');
             flight(B0.z1 - B0.sw, B0.z1, 'fn');
@@ -1523,7 +1533,7 @@ const Crossing = (() => {
         }
         if (near && (part === 'near' || c.eye[0] <= B0.x1)) {
             if (part === 'near') girderFace(B0.x1, [1, 0, 0], 'ge');
-            parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe');
+            parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe', part === 'near' ? 'front' : 'all');
         } else if (part === 'all') parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe');
         // the lamps: a fitting on a post up from each side's rail and a short arm over the deck, its
     // tube facing down (above a walker's head: the light falls on her from over the rail)
@@ -2392,6 +2402,7 @@ const Crossing = (() => {
         if (part === 'props') { storeFront(T, 'props'); tooth(g, 'crossing/props' + mode, 9); return; }
         if (part !== 'back') {
             if (view === 'bridge') {
+                if (part === 'mesh') { footbridge(T, 'mesh'); return; }
                 if (part !== 'near') return;
                 c.nearGlows = c.nearGlows ?? { 0: [], 1: [] };
                 c.nearGlows[mode] = [];
@@ -3578,6 +3589,8 @@ const Crossing = (() => {
         if (o.between && !FIGS.has(view)) o.between(g, c);
         lay(g, env, view, n);
         if (o.halos !== false) halos(g, c, n);
+        // (the bridge's near parapet: its mesh behind her, the veil of it and its rails over her: fore)
+        if (view === 'bridge') lay(g, env, view, n, 'mesh');
         if (life && (view === 'crossing' || view === 'night')) redGround(g, c, t, ['A', 'B', 'C', 'D']);
         if (life) live(g, env, view, t, o, n);
         // the front's props stand on the pavement before the glass: over the doors' leaves

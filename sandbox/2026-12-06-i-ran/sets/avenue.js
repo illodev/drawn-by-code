@@ -2626,7 +2626,7 @@ const Avenue = (() => {
     // mouth: a steel-framed bed on two spoked wheels, low pipe rails, the handle's two shafts and its
     // bar resting on a stand. On it what is left of the morning's delivery: three crates, the near
     // corner empty (the crate he carries to the stall in bar 170 came off it).
-    const CART = { x: -2.62, z0: 8.95, z1: 10.25, y: 0.42, w: 0.45, r: 0.29 };
+    const CART = { x: -2.62, z0: 8.75, z1: 10.05, y: 0.42, w: 0.45, r: 0.29 };
     function handcart(E) {
         const { g } = E, { x, z0, z1, y, w, r } = CART, zm = (z0 + z1) / 2, pm = [x, 0.5, zm], sc = E.sc(pm);
         const steel = E.L(mix(T.steel, T.tin, 0.5), pm, 0.2), dk = E.L(T.tyre, pm, -0.55), lw = clamp(sc * 0.022, 0.8, 4.5);
@@ -3132,7 +3132,8 @@ const Avenue = (() => {
             // the camera of the row and of the grocer's (rig 'adawn', its z at t)
             z: {
                 row: (t) => 19.5 - SPEED * (Song.twos(t, Song.B(168)) - Song.B(168)),
-                grocer: (t) => 4.95 + 0.12 * (Song.twos(t, Song.B(170)) - Song.B(170)),
+                // (it opens on the handcart and drifts back with him to the stall)
+                grocer: (t) => 5.8 - 0.12 * (Song.twos(t, Song.B(170)) - Song.B(170)),
             },
         };
         return OUTC;
@@ -3164,7 +3165,7 @@ const Avenue = (() => {
             g.globalCompositeOperation = 'multiply';
             g.filter = `blur(${(Math.max(0.6, (o.soft ?? 1.2) * g.getTransform().a)).toFixed(2)}px)`;
             P.path(g, pts);
-            g.fillStyle = css(pc('#d3daed'), o.a ?? 1);
+            g.fillStyle = css(pc('#bdc7e0'), o.a ?? 1);
             g.fill();
             g.restore();
         });
@@ -3589,8 +3590,9 @@ const Avenue = (() => {
         crate(E, [b.x0, b.y0, b.z0], [b.x1, b.y1, b.z1], T.card, 'card', { mark: T.blue, walls: true });
     }
     function grocerHand(g, c, arm, L, seed, behind = []) {
+        // (a hand a few dozen pixels long: Hand3's small hand, its outline and its longest lines only)
         const V = Hand3.view(c);
-        Hand3.draw(g, V.arm(arm), V.cam, { fill: css(L(SKIN, 0.2)), shade: css(L(SKIN, -0.8)), ink: css(L(pc('#5a4048'), 0)), seed, light: V.dir([0.12, 0.45, 1]), behind: behind.map(V.box) });
+        Hand3.draw(g, V.arm({ ...arm, few: true }), V.cam, { fill: css(L(SKIN, 0.2)), shade: css(L(SKIN, -0.8)), ink: css(L(pc('#5a4048'), 0)), seed, light: V.dir([0.12, 0.45, 1]), behind: behind.map(V.box) });
     }
     function grocerLive(g, c, t) {
         const G = grocerAt(t), b = G.box, Lf = dawnFig(GR.x, G.z, 1.0), cam = figCamOf(c), E = liveTools(g, c);

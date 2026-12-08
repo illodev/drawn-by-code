@@ -4085,7 +4085,14 @@ const Konbini = (() => {
             }
         } else if (u.kind === 'cup' || u.kind === 'cone') {
             const E = c.eye, n = 26, ring = (y, r) => T.ring([u.x, y, u.z], [r, 0, 0], [0, 0, r], n);
-            const front = (pts) => pts.filter((p) => (p[0] - u.x) * (E[0] - u.x) + (p[2] - u.z) * (E[2] - u.z) > -1e-4);
+            // the half of a ring that faces the eye, in order round the ring (one unbroken run)
+            const front = (pts) => {
+                const n = pts.length, ok = pts.map((p) => (p[0] - u.x) * (E[0] - u.x) + (p[2] - u.z) * (E[2] - u.z) > -1e-4), s0 = ok.findIndex((v, i) => v && !ok[(i - 1 + n) % n]);
+                if (s0 < 0) return ok[0] ? pts.slice() : [];
+                const out = [];
+                for (let i = 0; i < n && ok[(s0 + i) % n]; i++) out.push(pts[(s0 + i) % n]);
+                return out;
+            };
             const sideBand = (ya, yb, ra, rb, col, seed) => {
                 const A = front(ring(ya, ra)), B = front(ring(yb, rb)).reverse();
                 if (A.length < 2) return;
@@ -4095,6 +4102,11 @@ const Konbini = (() => {
             sideBand(u.y1 - 0.004, yb, rTop, rBot, ice(L.body, u.y0), 'ch/cs' + name + u.k);
             // (a cup's printed side: the line's colour, a pale band round its top with the word on it)
             if (u.kind === 'cup') sideBand(u.y1 - 0.004, u.y1 - 0.022, rTop, rTop * 0.95, ice(L.band, u.y1 - 0.01), 'ch/cb' + name + u.k);
+            // and its picture, printed on the side that faces us (only where a cup is big enough to show it)
+            if (u.kind === 'cup' && c.scaleAt([u.x, u.y0, u.z]) > 900) {
+                const dx = E[0] - u.x, dz = E[2] - u.z, l = Math.hypot(dx, dz) || 1, rm = (rTop + rBot) / 2 + 0.001, m = c.P({ x: u.x + (dx / l) * rm, y: (u.y0 + u.y1 - 0.022) / 2, z: u.z + (dz / l) * rm });
+                if (m.depth > 0.12) pic(g, L.pic, m.x, m.y, 0.011 * m.s, L, 'ch/cp' + name + u.k);
+            }
             if (u.kind === 'cone') sideBand(u.y1 - 0.034, u.y1 - 0.04, rTop * 0.93, rTop * 0.9, ice(L.hi, u.y1 - 0.04), 'ch/cg' + name + u.k);
             // its two edges as the eye sees them, so a row of cups reads as cups and not as a band
             {
@@ -4189,7 +4201,7 @@ const Konbini = (() => {
             const life = 14, ph = (tw + Math.floor(R(i, 1) * life)) % life, u = ph / life, born = Math.floor((tw + Math.floor(R(i, 1) * life)) / life);
             const z = lerp(CIN.z0 + 0.06, CIN.z1 - 0.3, P.h1(9200 + i, born)), xs = 2.98 - 0.1 * P.h1(9300 + i, born);
             const x = lerp(xs, x0 - 0.12, u), y = u < 0.6 ? 0.77 + 0.08 * Math.sin((u / 0.6) * Math.PI * 0.5) : 0.85 - 0.5 * ((u - 0.6) / 0.4) ** 1.6;
-            const r = (0.035 + 0.05 * u) * (0.8 + 0.4 * R(i, 2)), a = 0.7 * Math.sin(Math.PI * u) ** 0.7 * k;
+            const r = (0.035 + 0.05 * u) * (0.8 + 0.4 * R(i, 2)), a = 0.6 * Math.sin(Math.PI * u) ** 0.7 * k;
             blobs.push({ x, y, z: z + 0.04 * Math.sin(tw * 0.7 + i), r, a });
         }
         blobs.sort((p, q) => c.depth([q.x, q.y, q.z]) - c.depth([p.x, p.y, p.z]));
