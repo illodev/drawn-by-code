@@ -2916,6 +2916,19 @@ const RikuFig = (() => {
         return out;
     }
     const SOFT = { over: 10, eyes: 5 };
+    // a layer drawn on a canvas of its own (cleared, in g's transform) and laid on g as it is
+    const scratchCv = {};
+    function scratch(g, id, fn) {
+        if (!g || !g.canvas || typeof document === 'undefined') return;
+        const cv = g.canvas;
+        let sc = scratchCv[id];
+        if (!sc || sc.width !== cv.width || sc.height !== cv.height) { sc = scratchCv[id] = document.createElement('canvas'); sc.width = cv.width; sc.height = cv.height; }
+        const sg = sc.getContext('2d');
+        sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalCompositeOperation = 'source-over'; sg.globalAlpha = 1; sg.filter = 'none'; sg.clearRect(0, 0, sc.width, sc.height);
+        sg.setTransform(g.getTransform());
+        sg.save(); fn(sg); sg.restore();
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(sc, 0, 0); g.restore();
+    }
     /**
      * His two hands on the magazine he holds open (the hold above), for a view that sees the hands
      * in front of the magazine: call it after Konbini.fore. c: the view's camera (Konbini.cam(view),
@@ -2935,13 +2948,14 @@ const RikuFig = (() => {
             // behind the page) the back cover's white foot shows inside the hand's outline, and its
             // barcode there reads as a hole through the hand: the foot is laid there plain, in its own
             // paint (read off the painted magazine), under the hand as it shows
-            if (foot) {
-                for (const A of arms) Hand3.draw(gg, V.arm(A), V.cam, { ...paint(A), nail: undefined });
-                gg.save(); gg.globalCompositeOperation = 'source-in'; gg.fillStyle = foot.col;
-                gg.beginPath(); foot.quad.forEach(([x, y], i) => (i ? gg.lineTo(x, y) : gg.moveTo(x, y))); gg.closePath(); gg.fill();
-                gg.globalCompositeOperation = 'destination-in'; gg.beginPath(); foot.quad.forEach(([x, y], i) => (i ? gg.lineTo(x, y) : gg.moveTo(x, y))); gg.closePath(); gg.fill();
-                gg.restore();
-            }
+            if (foot) scratch(gg, 'foot', (pg) => {
+                for (const A of arms) Hand3.draw(pg, V.arm(A), V.cam, { ...paint(A), nail: undefined });
+                pg.globalCompositeOperation = 'source-in'; pg.fillStyle = foot.col;
+                pg.beginPath(); foot.quad.forEach(([x, y], i) => (i ? pg.lineTo(x, y) : pg.moveTo(x, y))); pg.closePath(); pg.fill();
+                // the cover's foot edge and fore-edge, inked where they cross in front of the hand
+                pg.globalCompositeOperation = 'source-atop';
+                Cel.line(pg, foot.edge, { w: Cel.FINE, color: P.css(Ls(P.C(Cel.INK), 0)), taper: [0, 0], tip: 1, seed: 'mh/foot' });
+            });
             for (const A of arms) Hand3.draw(gg, V.arm(A), V.cam, { ...paint(A), behind: boxes });
         });
         return arms;
@@ -2954,10 +2968,11 @@ const RikuFig = (() => {
         const hf = geo.halves[0], M = Konbini.MAG;
         if (!g || !g.getImageData || dot(hf.N, sub(C.eye, geo.at(hf, 0.5, 0.5))) > 0) return null;
         const pt = (s, v) => C.pt(geo.at(hf, s, v, M.t)), quad = [pt(0.55, -0.01), pt(1.01, -0.01), pt(1.01, 0.18), pt(0.55, 0.18)];
+        const edge = [...Array.from({ length: 10 }, (_, i) => pt(0.55 + (0.45 * i) / 9, 0)), ...Array.from({ length: 6 }, (_, i) => pt(1, (0.2 * (i + 1)) / 6))];
         const q = pt(0.5, 0.15), m = g.getTransform(), X = Math.round(m.a * q[0] + m.c * q[1] + m.e), Y = Math.round(m.b * q[0] + m.d * q[1] + m.f);
         if (X < 0 || Y < 0 || X >= g.canvas.width || Y >= g.canvas.height) return null;
         const d = g.getImageData(X, Y, 1, 1).data;
-        return { quad, col: `rgb(${d[0]}, ${d[1]}, ${d[2]})` };
+        return { quad, edge, col: `rgb(${d[0]}, ${d[1]}, ${d[2]})` };
     }
     // 'eyes' (bars 62–64, 102.13–105.42 s): close on his face from his front right, over the top of
     // the magazine (held at 0.7). His eyes go up to her, back down to the page, up again and held:

@@ -1,4 +1,4 @@
-// i-ran · dev · verse 1's store with Riku's figure (dev/riku-store: segments/verse1.js's copy with his hands after fore). Copied from
+// i-ran · dev · verse 1's store with Riku's figure (dev/riku-store: the film's segments/verse1.js and sets/konbini.js, at 2880 for the hand checks). Copied from
 // i-ran · dev · intro B as the film has it, with the crossing's set loaded: Riku's figure (RikuFig.walk,
 // reelsArm, tapArm) in the lead's shots, rendered here apart from the lead's own stills (a copy of
 // dev/introb/scene.js).
@@ -17,9 +17,9 @@
         fps: 24, duration: 304.5, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
-            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'cast/clerk.js', DIR + 'dev/riku-store/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/videoshop.js', DIR + 'sets/crossing.js', DIR + 'cast/walkman.js', DIR + 'cast/rikufig.js',
+            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'cast/clerk.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/videoshop.js', DIR + 'sets/crossing.js', DIR + 'cast/walkman.js', DIR + 'cast/rikufig.js', DIR + 'cast/akanefig.js',
             DIR + 'segments/seg.js', DIR + 'segments/board.js', DIR + 'segments/places.js', DIR + 'segments/gaze.js',
-            DIR + 'segments/open.js', DIR + 'segments/shop.js', DIR + 'segments/b1-intro-a.js', DIR + 'segments/counter.js', DIR + 'segments/street.js', DIR + 'segments/introb.js', DIR + 'dev/riku-store/verse1.js',
+            DIR + 'segments/open.js', DIR + 'segments/shop.js', DIR + 'segments/b1-intro-a.js', DIR + 'segments/counter.js', DIR + 'segments/street.js', DIR + 'segments/introb.js', DIR + 'segments/verse1.js',
         ],
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }, { family: 'Anton', src: 'fonts/Anton-latin.woff2' }, { family: 'Titan One', src: 'fonts/TitanOne-latin.woff2' }],
         audio: { mix: 'private/song.mp3' },

@@ -1,0 +1,233 @@
+// i-ran · the solo (bars 113–133, 186.21–219.04 s): the town at night as she wants to see it,
+// place by place, two bars each, cut on the guitar's phrases (every phrase starts on an odd bar
+// line), ending at first light over the baseball ground. Staged in brief.md («Solo, staged»).
+// The solo is instrumental: every place has one thing she does, and the cuts follow the guitar.
+//
+// This file is the block: its cuts (from Song.B), the order of the layers in each place, the
+// beats the figures act on, and the photo strip's four pictures (drawn from the four booth poses).
+// The places are sets/night.js's (the carriage, the crane game, the photo booth, the rooftop) and
+// the existing sets' (journey's pier, the video shop, the store's ice-cream chest, the crossing,
+// the town's ground at dawn); the figures are cast/akanefig.js's and cast/rikufig.js's. A shot
+// whose place or figures are not drawn yet is left out (the film shows the leader there): the
+// film never shows a stand-in.
+//
+// Needs Cel, CelPaint, Song, Seg/Stage; Night, Journey, VideoShop, Konbini, Crossing, Town,
+// RikuFig, AkaneFig when they are in.
+(() => {
+    const B = Song.B, twos = Song.twos;
+    const T = (n) => B(n);
+    const beat = (B(117) - B(113)) / 16;
+    const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+    const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
+    const camOf = (c) => {
+        const f = (x, y, z) => { const p = c.pt ? c.pt([x, y, z]) : c.P({ x, y, z }); return c.pt ? [p[0], p[1], c.scaleAt([x, y, z])] : [p.x, p.y, p.s]; };
+        f.eye = c.eye; f.fwd = c.fwd; return f;
+    };
+    // a global by name, seen also when it is a top-level const (not on window)
+    const G = (name) => { try { return eval(`typeof ${name} !== 'undefined' ? ${name} : null`); } catch (e) { return null; } };
+    const fn = (obj, key) => { const o = G(obj); return o && typeof o[key] === 'function' ? o[key].bind(o) : null; };
+    const view = (obj, v) => { const o = G(obj); return !!o && !!o.VIEWS && !!o.VIEWS[v]; };
+    // a set's light for a figure at a point, as the figures take it: (col, k) → colour
+    const lightOf = (obj, v, x, y, z, t) => {
+        const o = G(obj), f = o && (o.light ?? o.under);
+        if (!f) return (col) => CelPaint.C(col);
+        const r = f.length >= 6 ? (col, k) => f(v, col, x, z, y, t, k) : f(v, x, y, z, t);
+        return typeof r === 'function' ? r : (col) => CelPaint.C(col);
+    };
+    const marks = (obj, v) => G(obj)?.VIEWS?.[v]?.marks ?? {};
+
+    // ------------------------------------------------------------------ 113–115: the headphones
+    // On the pier's end, closer and lower than postcard 2. She has come down the beam: she crouches
+    // in front of him and holds the walkman out in both hands; he takes it on bar 113's third beat;
+    // she tilts her head at the headphones; on bar 114 he lifts them over her ears, his hands either
+    // side of her head, her hair under the band (a hand check before it renders).
+    const PH = { take: B(113, 2), tilt: B(113, 3), lift: B(114), on: B(114, 2) };
+    function headphones(g, t, env) {
+        const v = 'pierClose', c = Journey.back(g, env, v, t, {}) ?? Journey.cam(v), m = marks('Journey', v);
+        const tt = twos(t, T(113));
+        const ka = { take: smooth(PH.take - beat * 0.5, PH.take, tt), tilt: smooth(PH.tilt, PH.tilt + beat, tt), on: smooth(PH.lift, PH.on, tt) };
+        const ar = m.akane ?? [0.4, 0.6, -2.4], rr = m.riku ?? [0, 0, 0];
+        AkaneFig.draw(g, camOf(c), ar[0], ar[1], lightOf('Journey', v, ar[0], 0, ar[1], t), { view: 'crouch', t, psi: ar[2], holdOut: 1 - ka.take, tilt: ka.tilt, phones: ka.on });
+        RikuFig.kneel(g, camOf(c), rr[0], rr[1], lightOf('Journey', v, rr[0], 0, rr[1], t), { psi: rr[2] ?? 0, camera: c, take: ka.take, phonesTo: ka.on, phonesTarget: 'akane' });
+        Journey.fore?.(g, env, v, t, {});
+    }
+
+    // ------------------------------------------------------------------ 115–117: her first music
+    // Close on her (the approved close-up, at night, his headphones on): her eyes go wide on the
+    // solo's first note; the rings in her irises spin once outwards; a lock of hair lifts on
+    // every beat (on twos between).
+    function firstMusic(g, t, env) {
+        const t0 = T(115), tt = twos(t, t0), b = (tt - t0) / beat;
+        AkaneFig.face(g, env, t, { light: 'night', phones: 1, wide: smooth(0, 0.5, b), rings: clamp((b - 0.5) / 2), lockBeat: b, back: 'night' });
+    }
+
+    // ------------------------------------------------------------------ 117–119: the last train
+    // Inside the carriage side-on to the window: she kneels on the seat facing the glass, her hands
+    // on it; the town's lights slide across the glass and her face; he sits beside her, looking at
+    // her. The sweeps are the set's (Night.trainLight) and light both figures.
+    function train(g, t, env) {
+        const v = 'train', m = marks('Night', v), a = m.akane ?? [0, 0], r = m.riku ?? [0.7, 0];
+        const between = (gg) => {
+            const c = Night.cam(v);
+            RikuFig.sit(gg, camOf(c), r[0], r[1], lightOf('Night', v, r[0], 0.45, r[1], t), { psi: m.rikuPsi ?? 0, t, look: 'akane', camera: c, seat: true });
+            AkaneFig.draw(gg, camOf(c), a[0], a[1], lightOf('Night', v, a[0], 0.45, a[1], t), { view: 'window', t, phones: 1, psi: m.akanePsi ?? Math.PI });
+        };
+        Night.back(g, env, v, t, { between });
+        Night.fore(g, env, v, t, {});
+    }
+
+    // ------------------------------------------------------------------ 119–121: the crane game
+    // From inside the glass case among the prizes: her face pressed to the glass, his hand on the
+    // joystick; the claw comes down on a plush gull, lifts it, drops it on bar 120's downbeat
+    // (the set's claw). She laughs from the drop on.
+    function crane(g, t, env) {
+        const v = 'crane', c = Night.cam(v), m = marks('Night', v), laugh = smooth(T(120), T(120) + beat, twos(t, T(119)));
+        const between = (gg) => {
+            AkaneFig.pressed?.(gg, c, t, { at: m.face, laugh, phones: 1, light: lightOf('Night', v, 0, 1.2, 0, t) });
+            RikuFig.joystick?.(gg, c, t, { at: m.stick, light: lightOf('Night', v, 0, 0.9, 0, t) });
+        };
+        Night.back(g, env, v, t, { between });
+        Night.fore(g, env, v, t, { face: m.face });
+    }
+
+    // ------------------------------------------------------------------ 121–123: the photo booth
+    // Four flashes on the four beats of bar 121, a pose each: she startled; she copying his peace
+    // sign; she trying on his frown; the two of them laughing. On bar 122 the strip drops out of the
+    // slot and we see the four pictures in it: each is the booth view at its pose, frozen at its
+    // flash, printed into the strip's quads.
+    const FLASH = [0, 1, 2, 3].map((k) => B(121, k));
+    const poseAt = (t) => FLASH.reduce((a, f, i) => (t >= f - 1e-6 ? i : a), 0);
+    function boothFrame(g, t, env, pose) {
+        const v = 'booth', m = marks('Night', v), c = Night.cam(v), L = (x) => lightOf('Night', v, x, 0.9, 0, t);
+        const between = (gg) => {
+            RikuFig.booth(gg, camOf(c), m.riku?.[0] ?? 0.25, m.riku?.[1] ?? 0, L(0.25), { pose, t, camera: c });
+            AkaneFig.booth(gg, camOf(c), m.akane?.[0] ?? -0.25, m.akane?.[1] ?? 0, L(-0.25), { pose, t, phones: 1 });
+        };
+        Night.back(g, env, v, t, { between, pose });
+        Night.fore(g, env, v, t, { pose });
+    }
+    function booth(g, t, env) {
+        if (t < T(122)) return boothFrame(g, t, env, poseAt(t));
+        // the strip: each picture is the booth's frame at its flash, painted once
+        const pics = FLASH.map((f, i) => Motion.sprite(`i-ran/solo/booth${i}`, { x: 0, y: 0, w: 1440, h: 1080 }, env.k ?? 1, (gg) => {
+            Cel.begin?.(gg, env);
+            boothFrame(gg, f + 1 / 24, env, i);
+        }));
+        Night.back(g, env, 'strip', t, {
+            frame: (gg, i, quad) => Motion.quad(gg, pics[i].canvas, quad, 8),
+        });
+        Night.fore(g, env, 'strip', t, {});
+    }
+
+    // ------------------------------------------------------------------ 123–125: the video shop
+    // The shop's shelves at night: she sits on the floor among piles of tapes with three television
+    // sets on at once in front of her (three of our own cartoons), the headphones on, the shop's cat
+    // on her lap; he leans on the shelf watching her watch.
+    function videoNight(g, t, env) {
+        const v = 'night', m = VideoShop.VIEWS[v].marks ?? {}, c = VideoShop.cam?.(v) ?? VideoShop.at?.(v);
+        const between = (gg) => {
+            RikuFig.lean?.(gg, camOf(c), m.riku?.[0] ?? 0.8, m.riku?.[1] ?? 3.6, lightOf('VideoShop', v, 0.8, 1, 3.6, t), { t, look: 'akane', camera: c });
+            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 3, lightOf('VideoShop', v, 0, 0.4, 3, t), { view: 'floor', t, phones: 1, cat: 1 });
+        };
+        VideoShop.back(g, env, v, t, { between });
+        VideoShop.fore?.(g, env, v, t, {});
+    }
+
+    // ------------------------------------------------------------------ 125–127: the ice-cream chest
+    // By the store's counter: she slides the chest's lid and the cold breathes out white over her
+    // face; she picks two ice lollies and holds one up to him (a hand check).
+    const CH = { slide: [B(125), B(125, 2)], pick: B(126), up: B(126, 2) };
+    function chest(g, t, env) {
+        const v = 'chest', c = Konbini.cam(v), m = marks('Konbini', v), tt = twos(t, T(125));
+        const o = { lid: smooth(CH.slide[0], CH.slide[1], tt), breath: smooth(CH.slide[1] - beat, CH.slide[1] + beat * 2, tt) * (1 - smooth(CH.up, CH.up + beat * 3, tt)), taken: tt >= CH.pick };
+        const between = (gg) => {
+            RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, lightOf('Konbini', v, 0, 1, 0, t), { t, look: 'akane', camera: c });
+            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, lightOf('Konbini', v, 0, 1, 0, t), { view: 'chest', t, phones: 1, lid: o.lid, pick: smooth(CH.pick - beat, CH.pick, tt), holdUp: smooth(CH.up - beat * 0.5, CH.up, tt) });
+        };
+        Konbini.back(g, env, v, t, { ...o, between });
+        Konbini.fore(g, env, v, t, o);
+    }
+
+    // ------------------------------------------------------------------ 127–129: the crossing
+    // At the barrier at their height, eating the lollies; the last train passes and its windows
+    // strobe light across their faces on twos (the set's train and its light).
+    function crossing(g, t, env) {
+        const v = 'barrier', c = Crossing.cam(v), m = marks('Crossing', v), L = (x, z) => (col, k) => Crossing.light ? Crossing.light(v, col, x, z, 1.2, t, k) : CelPaint.C(col);
+        const between = (gg) => {
+            RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, L(m.riku?.[0] ?? 0, m.riku?.[1] ?? 0), { t, lolly: 1, camera: c });
+            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, L(m.akane?.[0] ?? 0, m.akane?.[1] ?? 0), { view: 'barrier', t, phones: 1, lolly: 1 });
+        };
+        Crossing.back(g, env, v, t, { between, train: { at: B(127, 2) } });
+        Crossing.fore(g, env, v, t, { train: { at: B(127, 2) } });
+    }
+
+    // ------------------------------------------------------------------ 129–131: the rooftop
+    // Side by side against the water tank's legs, the town below; the aurora thins as the east
+    // turns pale; on bar 130 her head drops onto his shoulder.
+    function roof(g, t, env) {
+        const v = 'roof', m = marks('Night', v), dawn = smooth(T(129), T(131), t), lean = smooth(B(130), B(130, 2), twos(t, T(129)));
+        const between = (gg) => {
+            const c = Night.cam(v);
+            RikuFig.sit(gg, camOf(c), m.riku?.[0] ?? 0.3, m.riku?.[1] ?? 0, lightOf('Night', v, 0.3, 0.5, 0, t), { psi: m.rikuPsi ?? 0, t, ground: true, camera: c, shoulder: lean });
+            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? -0.3, m.akane?.[1] ?? 0, lightOf('Night', v, -0.3, 0.5, 0, t), { view: 'sit', t, phones: 1, lean });
+        };
+        Night.back(g, env, v, t, { between, dawn });
+        Night.fore(g, env, v, t, { dawn });
+    }
+
+    // ------------------------------------------------------------------ 131–133: first light
+    // The town's ground at dawn: she looks up, over the baseball ground the round cloud is waiting,
+    // lit from inside; then close on the two of them: she takes the headphones off and gives them
+    // back to him (bar 132).
+    function firstLight(g, t, env) {
+        if (t < T(132)) {
+            const v = 'groundDawn', c = Town.back(g, env, v, t, { dawn: 1 }) ?? Town.cam(v), m = marks('Town', v);
+            G('SkyEv')?.round?.(g, env, ...(m.cloud ?? [720, 200]), t, { world: 'dawn', size: 2 });
+            const a = m.akane ?? [5.5, -185.2], r = m.riku ?? [6.2, -185.4], y0 = m.y ?? 0;
+            const cam = (x, y, z) => camOf(c)(x, y + y0, z);
+            RikuFig.stand(g, cam, r[0], r[1], lightOf('Town', v, r[0], 1, r[1], t), { t, look: 'up', camera: c });
+            AkaneFig.draw(g, cam, a[0], a[1], lightOf('Town', v, a[0], 1, a[1], t), { view: 'ground', t, phones: 1, lookUp: smooth(T(131), B(131, 2), twos(t, T(131))) });
+            Town.fore?.(g, env, v, t, { dawn: 1 });
+            return;
+        }
+        const k = smooth(T(132), B(132, 3), twos(t, T(132)));
+        AkaneFig.face(g, env, t, { light: 'dawn', phones: 1 - k, giveBack: k, two: true, back: 'dawn' });
+    }
+
+    // ------------------------------------------------------------------ the shots
+    const ready = {
+        headphones: () => view('Journey', 'pierClose') && !!fn('AkaneFig', 'draw') && !!fn('RikuFig', 'kneel'),
+        firstMusic: () => !!fn('AkaneFig', 'face') && !!G('AkaneFig')?.FACE?.night,
+        train: () => view('Night', 'train') && !!fn('RikuFig', 'sit'),
+        crane: () => view('Night', 'crane') && !!fn('AkaneFig', 'pressed') && !!fn('RikuFig', 'joystick'),
+        booth: () => view('Night', 'booth') && view('Night', 'strip') && !!fn('AkaneFig', 'booth') && !!fn('RikuFig', 'booth'),
+        videoNight: () => view('VideoShop', 'night') && !!fn('RikuFig', 'lean'),
+        chest: () => view('Konbini', 'chest') && !!fn('RikuFig', 'stand'),
+        crossing: () => view('Crossing', 'barrier') && !!fn('RikuFig', 'stand'),
+        roof: () => view('Night', 'roof') && !!fn('RikuFig', 'sit'),
+        firstLight: () => view('Town', 'groundDawn') && !!fn('RikuFig', 'stand') && !!fn('AkaneFig', 'face'),
+    };
+    const SHOTS = [
+        [T(113), T(115), 'The headphones', headphones, ready.headphones],
+        [T(115), T(117), 'Her first music', firstMusic, ready.firstMusic],
+        [T(117), T(119), 'The last train', train, ready.train],
+        [T(119), T(121), 'The crane game', crane, ready.crane],
+        [T(121), T(123), 'The photo booth', booth, ready.booth],
+        [T(123), T(125), 'The video shop', videoNight, ready.videoNight],
+        [T(125), T(127), 'The ice-cream chest', chest, ready.chest],
+        [T(127), T(129), 'The crossing', crossing, ready.crossing],
+        [T(129), T(131), 'The rooftop', roof, ready.roof],
+        [T(131), T(133), 'First light', firstLight, ready.firstLight],
+    ].filter((s) => { try { return s[4](); } catch (e) { return false; } });
+    Seg.solo = {
+        from: T(113), to: T(133),
+        shots: SHOTS.map(([a, b, name]) => [a, b, name]),
+        draw(g, t, env) {
+            const s = SHOTS.find(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
+            if (s) s[3](g, t, env);
+            else Stage.leader.draw(g, t, env);
+        },
+        post: () => ({}),
+        dev: { PH, FLASH, CH, poseAt, ready },
+    };
+})();

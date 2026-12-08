@@ -14,6 +14,8 @@
 //    10–11 the hand check's fists from their shots' eyes, five times nearer
 //    11–12 the crowd's runner (Mob.draw with o.run): side, front, behind, and a cycle with a skid
 //    12–13 the skid's held drawing (skid 1) from four sides: his left, in front, behind, his right
+//    13–14 (e''') bar 79's skid and look from the film's own camera (sets/crossing.js 'bridge':
+//              low, 0.45 m, behind his right at 38°, f 760, the horizon under the frame)
 // He runs in place (the camera runs with him); the floor's marks slide by at his speed, so his
 // planted foot stays put on them. One step a beat (2.0 m), on twos: ph = beats / 2.
 //
@@ -80,6 +82,9 @@
         // quarters from behind his left; the right foot lands as the skid starts (chorus 1's ph 0),
         // so it leads: the body turns to his left, the side he looks back over
         skidlook: (g, t, t0) => skidShot(g, t, t0, 0.42, cam([-2.7, 1.25, -1.5], [0, 0.9, 0], 1000, 720, 560), true, 1 - 0.42 / BEAT / 2),
+        // (e''') bar 79's own camera, put in his frame: sets/crossing.js's 'bridge' eye is 2.44 m
+        // from him, 1.49 m to his right and 1.93 m behind, 0.45 m up, looking 29° left of his way
+        skid79: (g, t, t0) => skidShot(g, t, t0, 0.42, cam([1.49, 0.45, -1.925], [0.31, 0.45, 0.2], 760, 720, 1150), true, 1 - 0.42 / BEAT / 2),
         // (f) the look back, full figure, three quarters from behind his left (35° behind his side):
         // running away, his face turned back to us over his left shoulder
         look: (g, t, t0) => { const ph = 0.38, c = cam([-2.7, 1.25, -1.5], [0, 0.95, 0], 1000, 720, 560); ground(g, c, ph * 2 * STEP, [0, 1]); riku(g, c, { ph, look: Math.min(1, (t - t0) * 2) }); },
@@ -168,9 +173,9 @@
             g.strokeStyle = '#8f9bd0'; g.lineWidth = 2; g.strokeRect(px, py, 720, 540);
         });
     }
-    const SHOTS = [[0, 1, 'side'], [1, 2, 'close'], [2, 3, 'front'], [3, 4, 'back'], [4, 6, 'skid'], [6, 7, 'look'], [7, 8, 'fists'], [8, 9, 'skid78'], [9, 10, 'skidlook'], [10, 11, 'fistzoom'], [11, 12, 'crowd'], [12, 13, 'skidpose']];
+    const SHOTS = [[0, 1, 'side'], [1, 2, 'close'], [2, 3, 'front'], [3, 4, 'back'], [4, 6, 'skid'], [6, 7, 'look'], [7, 8, 'fists'], [8, 9, 'skid78'], [9, 10, 'skidlook'], [10, 11, 'fistzoom'], [11, 12, 'crowd'], [12, 13, 'skidpose'], [13, 14, 'skid79']];
     Motion.scene({
-        fps: 24, duration: 13, logical: [1440, 1080],
+        fps: 24, duration: 14, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js',

@@ -2725,7 +2725,7 @@ const Road = (() => {
      */
     function back(g, env, view, t = 0, o = {}) {
         if (view === 'pan') {
-            const z = o.z ?? Z(t), rig = o.rig ?? (z < RUN.z0 ? 'run' : 'side');
+            const z = o.z ?? Z(t), rig = o.rig ?? panRig(z, o);
             if (o.run) return runPan(g, env, t, { ...o, z, rig }, 'back');
             return Avenue.sideBack(g, env, rig, t, { ...o, z, layer: o.layer ?? 'back' });
         }
@@ -2758,10 +2758,13 @@ const Road = (() => {
         }
         return c;
     }
+    // which of the avenue's rigs the pan is: in the avenue shut for the night (o.shut), Avenue's
+    // 'anight'; past the crossing, 'run'; else the walk's 'side'
+    const panRig = (z, o) => (o.shut && z > -0.4 ? 'anight' : z < RUN.z0 ? 'run' : 'side');
     /** What is in front of the figures: the pan's near layer (nothing for the other views). */
     function fore(g, env, view, t = 0, o = {}) {
         if (view === 'pan') {
-            const z = o.z ?? Z(t), rig = o.rig ?? (z < RUN.z0 ? 'run' : 'side');
+            const z = o.z ?? Z(t), rig = o.rig ?? panRig(z, o);
             if (o.run) return runPan(g, env, t, { ...o, z, rig }, 'fore');
             return Avenue.sideBack(g, env, rig, t, { ...o, z, layer: 'fore' });
         }
@@ -2779,7 +2782,8 @@ const Road = (() => {
     // At night the street lamps near it light it (as crossing.js's under() has them: towards the
     // paint's own colour, a little of the tube's, half at most under a lamp) and so do the drinks
     // machines it passes in front of (their white light, close to); then the night's grade.
-    function figLight(x, z, y = 1, t = 0) {
+    function figLight(x, z, y = 1, t = 0, o = {}) {
+        if (o.shut && z > -0.4) return avenueNight(x, z, y);
         const pc0 = { eye: [x - 2.4, 1.2, z], dist: () => 2.4 }, l0 = lightOf(pc0, 0), l1 = lightOf(pc0, 1), n = night(t), [lamp, vend] = n > 0.01 ? nearLight(x, z, t) : [0, 0];
         // (the figure is drawn over the paintings after their grade: its night paint goes through it too)
         return (col, k = 0) => {
@@ -2790,5 +2794,16 @@ const Road = (() => {
         };
     }
     const LAMPC = pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint('#a6b898', 'print') : '#a6b898');
-    return { night, Z, back, fore, cam, VIEWS, light: figLight, lampOn, clockTime, greenAt, PLAN, LAMPS, POLES, CATS, CLOCK, STATION, TVS, TV, SPANS, HALF, LINE, POLE_X, paint: paintRoad };
+    // a figure's light in the avenue shut for the night (Avenue's hour 'night'): the night's light
+    // through the grade, and what the lamps and the drinks machine add laid over it, as the
+    // painting has them (nightGrade's light)
+    function avenueNight(x, z, y) {
+        const L0 = Avenue.hourLight('night', false), L1 = Avenue.hourLight('night', true);
+        return (col, k = 0) => {
+            col = pc(col);
+            const a = L0(col, z, k, y, x), b = L1(col, z, k, y, x), base = nightCol(a);
+            return base.map((v, j) => clamp(v + Math.max(0, b[j] - a[j]) * 1.1, 0, 255));
+        };
+    }
+    return { night, Z, back, fore, cam, VIEWS, light: figLight, gradeNight, lampOn, clockTime, greenAt, PLAN, LAMPS, POLES, CATS, CLOCK, STATION, TVS, TV, SPANS, HALF, LINE, POLE_X, paint: paintRoad };
 })();

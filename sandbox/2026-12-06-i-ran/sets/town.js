@@ -51,13 +51,13 @@ const Town = (() => {
         mouth: { eye: [-6, 3.2, 40], yaw: 0, f: 1500, cy: 660 },
         bank: { eye: [-30, 15, 10], yaw: -5, f: 1500, cy: 470 },
         // bars 81–89: under the viaduct
-        under: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 610, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
+        under: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 680, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
         tray: { eye: [-26.27, 7.86, 146.14], yaw: 2, f: 1450, cy: 470, night: true, near: true, marks: { riku: SIT } },
         under2: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1300, cy: 590, night: true, near: true, marks: { riku: SIT } },
         path: { eye: [-26.62, 8.3, 146.5], yaw: 176, f: 1100, cy: 560, night: true, marks: { riku: SIT } },
         // the tilt-up from 'under' (bars 87–89): the same eye and lens on a painting as tall as the
         // tilt, in a cylinder's projection (o.tilt 0…1 slides it TILT px)
-        tilt: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 610, night: true, cyl: true, top: -960, marks: { riku: SIT } },
+        tilt: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 680, night: true, cyl: true, top: -960, marks: { riku: SIT } },
         // bars 89–105: the ground
         ground: { eye: [-27.4, 9.3, -223], yaw: 38, f: 1000, cy: 430, night: true, marks: { akane: AKANE, riku: TOP } },
         ground2: { eye: [-3, 3.0, -208.5], yaw: 46, f: 1150, cy: 600, night: true, marks: { akane: AKANE, riku: TOP } },
@@ -172,7 +172,9 @@ const Town = (() => {
     // the lamps' fluorescent tubes green-white (the crossing's), the windows warm or cool, the
     // drinks machine's cold white-green
     const LAMPC = tgt('#a6b898'), TUBE = tgt('#c0c4a2'), WINW = pc('#ffd796'), WINC = pc('#e6efd6'), POOLC = tgt('#9cb050'), POOLW = tgt('#b4c060');
-    const VENDC = pc('#e3f0ec'), VENDL = pc('#dcf5ee');
+    // (the drinks machine's tube light, cold white with green in it, as it must land after the finish)
+    // (the print's white is a cream: a cold light lands as a pale green-grey, like the crossing's tubes)
+    const VENDC = tgt('#a4b69a'), VENDL = tgt('#bec6a8');
     let LIGHTS = true;   // false while a night painting is made without its lights
     const NLIT = new WeakSet();
     function litN(c, col, n, p, k = 1) {
@@ -181,7 +183,7 @@ const Town = (() => {
         const kk = clamp(0.45 * ny + 0.16 * tw - (ny < -0.3 ? 0.3 : 0), -1, 1), hy = clamp(p[1] / 8);
         // (under the viaduct's deck the sky's light is mostly shut out)
         const oc = p[1] < RAIL.deck + 0.2 && p[0] > -37 && p[0] < -22.4 ? smooth(RAIL.z - RAIL.half - 2.2, RAIL.z - RAIL.half + 0.4, p[2]) * smooth(RAIL.z + RAIL.half + 2.2, RAIL.z + RAIL.half - 0.4, p[2]) : 0;
-        const v0 = (0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw + 0.07 * Math.max(0, ny)) * k * (1 - 0.42 * oc);
+        const v0 = (0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw + 0.07 * Math.max(0, ny)) * k * (1 - 0.32 * oc);
         let v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], NIGHT_TINT, 0.36 - 0.06 * kk);
         if (LIGHTS) {
             let lamp = 0, lc = LAMPC, best = 0;
@@ -192,7 +194,7 @@ const Town = (() => {
                 if (e > best) { best = e; lc = q[5]; }
                 lamp += e;
             }
-            if (lamp > 0.01) v = mix(v, mul(mix(col, lc, 0.3), 0.85), clamp(lamp) * (lc === VENDC ? 0.78 : 0.6));
+            if (lamp > 0.01) v = lc === VENDC ? mix(v, mul(mix(col, lc, 0.55), 0.8), clamp(lamp) * 0.78) : mix(v, mul(mix(col, lc, 0.3), 0.85), clamp(lamp) * 0.6);
         }
         const out = mix(v, NIGHT_HAZE, 0.7 * (1 - Math.exp(-d / HAZE)));
         NLIT.add(out);
@@ -222,7 +224,7 @@ const Town = (() => {
         }
         for (const l of CLAMPS) NLS.push([l.x + 1, CREST.y + 4.5, l.z, 6.5, 0.9, LAMPC]);
         NLS.push([STAIR.lamp[0] + 0.9, PLAIN + 4.3, STAIR.lamp[2], 7, 0.9, LAMPC]);
-        NLS.push([(MACH.x0 + MACH.x1) / 2, MACH.y + 1.2, MACH.z - 0.35, 3.3, 2.0, VENDC]);
+        NLS.push([(MACH.x0 + MACH.x1) / 2, MACH.y + 1.2, MACH.z - 0.35, 2.4, 2.2, VENDC]);
         for (let i = 0, n = Math.round((2 * RAIL.end) / RAIL.panel); i <= n; i += 2) NLS.push([-RAIL.end + i * RAIL.panel, RAIL.y + 1.2, RAIL.z - RAIL.half - 0.3, 2.2, 0.6, WINW]);
         return NLS;
     }
@@ -261,7 +263,19 @@ const Town = (() => {
     const mid = (a, b, u = 0.5) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
     // a ruled line, unless one of its ends is a point behind the camera thrown far off the frame
     const rule = (g, a, b, col, w, o) => { if (Math.abs(a[0]) + Math.abs(a[1]) + Math.abs(b[0]) + Math.abs(b[1]) < 3e4) P.rule(g, a, b, col, w, o); };
-    const line = (g, c, a3, b3, col, w, o) => { const s = c.seg(a3, b3); if (s) rule(g, s[0], s[1], col, w, o); };
+    // (at night a line that runs from behind the camera is cut to the frame's neighbourhood first:
+    // the rail beside us, the deck over us)
+    const clipSeg = (a, b, m = 400) => {
+        let t0 = 0, t1 = 1;
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        for (const [p, q] of [[-dx, a[0] + m], [dx, W + m - a[0]], [-dy, a[1] - FY0 + m], [dy, H + m - a[1]]]) {
+            if (Math.abs(p) < 1e-9) { if (q < 0) return null; continue; }
+            const r = q / p;
+            if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+        }
+        return [[a[0] + dx * t0, a[1] + dy * t0], [a[0] + dx * t1, a[1] + dy * t1]];
+    };
+    const line = (g, c, a3, b3, col, w, o) => { let s = c.seg(a3, b3); if (s && c.night) s = clipSeg(s[0], s[1]); if (s) rule(g, s[0], s[1], col, w, o); };
     const sees = (c, p, n) => (c.eye[0] - p[0]) * n[0] + (c.eye[1] - p[1]) * n[1] + (c.eye[2] - p[2]) * n[2] > 0;
     const inFrame = (c, p, m = 300) => { if (c.depth(p) < 6) return false; const q = c.pt(p); return q[0] > -m && q[0] < W + m && q[1] < H + m * 2; };
 
@@ -1253,7 +1267,7 @@ const Town = (() => {
                 if (pts.length < 3) continue;
                 const bb = P.bbox(pts);
                 if (bb.x > W + 40 || bb.x + bb.w < -40 || bb.y > H + 40 || bb.w * bb.h < 1) continue;
-                const s = c.depth(ctr) > 2 ? c.scaleAt(ctr) : 60, col = lit(c, st.col, n, ctr, st.kind === 'grass' ? 0.35 : 1), seed = st.kind + side + z, r = P.rng(seed);
+                const s = c.depth(ctr) > 2 ? c.scaleAt(ctr) : 60, col = lit(c, st.col, n, ctr, st.kind === 'grass' ? 0.35 : c.night && st.kind === 'path' ? 0.62 : 1), seed = st.kind + side + z, r = P.rng(seed);
                 const q = (u, vv) => { const zz = lerp(za, zb, u); return c.pt([X(lerp(ux(st.a[0], zz), ux(st.b[0], zz), vv), zz), lerp(st.a[1], st.b[1], vv), zz]); };
                 const safe = c.night ? [[st.a, za], [st.a, zb], [st.b, za], [st.b, zb]].every(([e, zz]) => c.depth([X(ux(e[0], zz), zz), e[1], zz]) > 0.25) : c.depth([ctr[0], ctr[1], za]) > 3;
                 area(g, pts, col, { seed, wob: s > 10 ? 0.7 : 0.2, flat: s < 4, drift: st.kind === 'grass' ? 0.045 : 0.025, dir: 1.2 });
@@ -1862,7 +1876,7 @@ const Town = (() => {
     function abutment(g, c) {
         const ctr = [AB.x, 9, 150];
         if (c.depth(ctr) < -5 || c.dist(ctr) > 60) return;
-        const s = c.scaleAt([AB.x, 9, AB.z0 + 1]) || 40, conc = (p, n) => lit(c, pc('#b9b3bd'), n, p);
+        const s = c.scaleAt([AB.x, 9, AB.z0 + 1]) || 40, conc = (p, n) => lit(c, pc('#a9a5b0'), n, p);
         const near = RAIL.z - RAIL.half, far = RAIL.z + RAIL.half, XA = -35, X1 = TP.x0;
         // the first column across the path, and its shadow side
         const cx = -(RAIL.end + 9), cq = map(c, [cx - 0.8, GROUND, near + 0.6], [1.6, 0, 0], [0, RAIL.deck - GROUND, 0]);
@@ -1885,6 +1899,17 @@ const Town = (() => {
         if (sees(c, [TP.x0, 8, 150], [-1, 0, 0])) {
             const q = map(c, [TP.x0, 0, far], [0, 0, TP.z0 - far], [0, 1, 0]), y0 = slopeY(TP.x0) - 0.3;
             concrete(g, c, map(c, [TP.x0, y0, far], [0, 0, TP.z0 - far], [0, AB.top - y0, 0]), TP.z1 - TP.z0, AB.top - y0, tl, 'tpland', c.scaleAt([TP.x0, 8, 150]), { foot: false });
+            // what was sprayed on it, painted out in three greys that do not match; the water's
+            // old line; the drain pipe from the deck down its far end, its brackets
+            const pq = (z0, z1, y0, y1) => c.poly([[TP.x0 - 0.01, y0, z0], [TP.x0 - 0.01, y0, z1], [TP.x0 - 0.01, y1, z1], [TP.x0 - 0.01, y1, z0]]);
+            poly(g, pq(148.1, 150.6, 6.3, 7.9), tone(tl, 0.035, -0.02), 0.85);
+            poly(g, pq(149.6, 151.9, 5.9, 7.2), tone(tl, -0.03, 0.03), 0.8);
+            poly(g, pq(150.9, 152.2, 7.0, 8.5), tone(tl, 0.02, 0.02), 0.7);
+            const ink = tone(tl, -0.07, 0.05), rr = P.rng('tags');
+            for (let k = 0; k < 5; k++) { const z = 148.3 + rr() * 3.4, y = 6.5 + rr() * 1.4; line(g, c, [TP.x0 - 0.02, y, z], [TP.x0 - 0.02, y + 0.3 + rr() * 0.4, z + 0.3 + rr() * 0.6], ink, clamp(c.scaleAt([TP.x0, y, z]) * 0.05, 1, 5), { alpha: 0.35, wob: 1.2 }); }
+            const pz = far - 0.25, pp = lit(c, pc('#9aa7b4'), [-1, 0, 0], [TP.x0, 8, pz]);
+            line(g, c, [TP.x0 - 0.12, AB.top, pz], [TP.x0 - 0.12, slopeY(TP.x0) + 0.2, pz], pp, clamp(c.scaleAt([TP.x0, 8, pz]) * 0.11, 1.2, 12), { taper: false });
+            for (const y of [6.6, 8.2, 9.8]) line(g, c, [TP.x0, y, pz], [TP.x0 - 0.18, y, pz], tone(pp, -0.12, 0.06), clamp(c.scaleAt([TP.x0, y, pz]) * 0.04, 1, 4), { taper: false });
         }
         if (sees(c, [TP.x0 + 0.6, 8, TP.z0], [0, 0, -1])) {
             const y0 = REV.y - 0.4, V = TP.top - y0, uq = map(c, [TP.x0, y0, TP.z0], [TP.x1 - TP.x0, 0, 0], [0, V, 0]);
@@ -2104,11 +2129,15 @@ const Town = (() => {
             wash(g, c, fanq, VENDC, al, clamp(reach * s * 0.07, 2, 70));
         }
         wash(g, c, [[AB.x, slopeY(AB.x) + 0.05, AB.z0 - 0.01], [AB.x1, slopeY(AB.x1), AB.z0 - 0.01], [AB.x1, 9.4, AB.z0 - 0.01], [AB.x, 9.9, AB.z0 - 0.01]], VENDC, 0.16, clamp(s * 0.25, 3, 80));
+        // on the truss pier's face across from it, on the crosshead over it (falling away with distance)
+        for (const [dz, al] of [[3.2, 0.06], [2.0, 0.08], [1.0, 0.1]]) wash(g, c, [[TP.x0 - 0.01, slopeY(TP.x0), TP.z0], [TP.x0 - 0.01, slopeY(TP.x0), TP.z0 + dz], [TP.x0 - 0.01, AB.top, TP.z0 + dz * 0.6], [TP.x0 - 0.01, AB.top, TP.z0]], VENDC, al, clamp(s * 0.4, 3, 90));
+        wash(g, c, [[AB.x - 0.01, AB.top - 0.75, RAIL.z - RAIL.half], [AB.x - 0.01, AB.top - 0.75, RAIL.z - RAIL.half + 2.4], [AB.x - 0.01, AB.top, RAIL.z - RAIL.half + 1.6], [AB.x - 0.01, AB.top, RAIL.z - RAIL.half]], VENDC, 0.14, clamp(s * 0.2, 3, 60));
         wash(g, c, [[M.x0 - 0.8, AB.top - 0.01, M.z - 1.6], [AB.x + 0.3, AB.top - 0.01, M.z - 1.6], [AB.x + 0.3, AB.top - 0.01, M.z + 0.6], [M.x0 - 0.8, AB.top - 0.01, M.z + 0.6]], VENDC, 0.22, clamp(s * 0.35, 3, 90));
         wash(g, c, [[M.x0 - 1.2, AB.top, RAIL.z - RAIL.half - 0.01], [AB.x + 0.3, AB.top, RAIL.z - RAIL.half - 0.01], [AB.x + 0.3, AB.top + 1.1, RAIL.z - RAIL.half - 0.01], [M.x0 - 1.2, AB.top + 1.1, RAIL.z - RAIL.half - 0.01]], VENDC, 0.25, clamp(s * 0.3, 3, 90));
         const hq = c.pt([(M.x0 + M.x1) / 2, y + 1.72, M.z - 0.02]), wq = c.pt([(M.x0 + M.x1) / 2, y + 1.3, M.z - 0.02]);
         P.glow(g, hq[0], hq[1], s * 0.85, s * 0.3, VENDL, 0.45, 'screen');
         P.glow(g, wq[0], wq[1], s * 0.9, s * 0.55, VENDC, 0.25, 'screen');
+        P.glow(g, wq[0], wq[1] + s * 0.2, s * 1.7, s * 1.25, VENDC, 0.16, 'screen');   // the air round it, lit
     }
     // the rail's last panels before the machine (drawn again over it: they stand nearer)
     function railEnd(g, c, z0 = 136) {
@@ -2133,7 +2162,8 @@ const Town = (() => {
     // the near path at full size: its earth, the grit, the grass along its edges (the close views)
     function pathNear(g, c, z0, z1, x0 = -CREST.x1, x1 = -CREST.x0) {
         const r = P.rng('pathnear/' + c.view.name), up = [0, 1, 0];
-        for (let k = 0; k < 900; k++) {
+        const inFrame = (c, p3, m) => { const q = c.pt(p3); return q[0] > -m && q[0] < W + m && q[1] > FY0 - m && q[1] < H + m; };   // (near: the town's own wants 6 m)
+        for (let k = 0; k < 2400; k++) {
             const p3 = [lerp(x0, x1, r()), CREST.y + 0.005, lerp(z0, z1, r())];
             if (c.depth(p3) < 0.25 || !inFrame(c, p3, 40)) continue;
             const q = c.pt(p3), sc = c.scaleAt(p3), col = lit(c, T.earth, up, p3), kk = r();
@@ -2185,6 +2215,21 @@ const Town = (() => {
         if (LIGHTS) lightsInWater(g, c);
         rule(g, [-40, v.cy + 1], [W + 40, v.cy + 1], Sky.nightAt(v.yaw, 0.3), 1.4, { alpha: 0.5, taper: false });
     }
+    // whether the water at w is seen from the eye, past the banks' crests and slopes and the piers
+    // under the viaduct (for what is drawn live over the painting: the lights' shimmer in it)
+    const bankY = (x, z) => {
+        const d = (x < OFF(z) ? -1 : 1) * (x - OFF(z));
+        return d < RIVER ? 0 : d < REV.x ? (REV.y * (d - RIVER)) / (REV.x - RIVER) : d < CREST.x0 ? REV.y + ((CREST.y - REV.y) * (d - REV.x)) / (CREST.x0 - REV.x) : CREST.y;
+    };
+    function waterSeen(c, w) {
+        const E = c.eye;
+        for (let i = 1; i < 40; i++) {
+            const t = i / 40, x = E[0] + (w[0] - E[0]) * t, y = E[1] + (w[1] - E[1]) * t, z = E[2] + (w[2] - E[2]) * t;
+            if (y < bankY(x, z) - 0.05) return false;
+            if (Math.abs(z - RAIL.z) < RAIL.half && y < RAIL.deck && ((x > TP.x0 && x < TP.x1) || (-x > TP.x0 && -x < TP.x1) || (x > AB.x && x < AB.x1 && ((z > AB.z0 && z < AB.z1) || (z > AB.z2 && z < AB.z3))))) return false;
+        }
+        return true;
+    }
     function lightsInWater(g, c) {
         const v = c.view, r = P.rng('nrefl/' + v.name), out = [];
         const src = [];
@@ -2204,7 +2249,7 @@ const Town = (() => {
                 if (!gq || !onWater(gq[0], gq[2])) continue;
                 const a = k * (0.35 + 0.5 * r()) * (1 - 0.6 * Math.abs(u - 0.45));
                 P.stroke(g, [[X - wd / 2, Y], [X + wd / 2, Y + (r() - 0.5)]], th, mix(col, waterAt(c, X, Y), 0.2 + 0.3 * u), { t0: 0.15, t1: 0.15, alpha: a, seed: sd + i });
-                if (out.length < 900 && r() < 0.35) out.push([X, Y, wd, th, col]);
+                if (out.length < 900 && r() < 0.35 && waterSeen(c, gq)) out.push([X, Y, wd, th, col]);
             }
         }
         c.refl = out;

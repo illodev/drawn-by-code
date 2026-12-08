@@ -566,8 +566,11 @@ const Hand3 = (() => {
     function drawing(arm, cam, o = {}) {
         const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, arm.few ?? 0, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.armBand, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
-        // (Lh: the hand's length on the screen, px; a small hand's gaps are closed, up to 15% of it
-        // across, less as it grows, none from 130 px)
+        // (Lh: the hand's length on the screen, px; a small hand's gaps are closed, up to 15% of
+        // it across, less as it grows, none from 130 px: an open hand's fingers then part by one
+        // line each, as a drawn mitten's, not by slivers of sky drawn as two lines each, which
+        // makes the fingers so thin they read as claws, nor by holes and rings)
+        const open = arm.pose && ORDER.reduce((s, k) => s + arm.pose[k][0] + arm.pose[k][1], 0) / (2 * ORDER.length) < 60;
         const Lh = (cam.f * 0.18 * (arm.size ?? 1)) / Math.max(0.05, arm.wrist[2] - (cam.eye?.[2] ?? 0)), kx = Math.min(1, Math.max(0, (Lh - 50) / 80)), rc = arm.few ? 0.15 * Lh * (1 - kx * kx * (3 - 2 * kx)) : 0;
         const model = build(arm), B0 = picture(model, cam, o), B = rc >= 1 ? closeGaps(B0, rc) : B0, th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
         const R = {
@@ -586,17 +589,21 @@ const Hand3 = (() => {
             const lenOf = (p) => { let l = 0; for (let k = 1; k < p.length; k++) l += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); return l; };
             const area = (q) => { let a = 0; for (let k = 0; k < q.length; k++) { const p = q[k], r = q[(k + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; } return a / 2; };
             const A0 = R.skin.reduce((m, q) => (Math.abs(area(q)) > Math.abs(m) ? area(q) : m), 0);
-            R.skin = R.skin.filter((q) => { const a = area(q); return Math.sign(a) === Math.sign(A0) || Math.abs(a) > (0.15 * Lh) ** 2; });
-            const keep = Lh < 50 ? 1 : Lh < 100 ? 2 : Lh < 180 ? 4 : 99;
+            R.skin = R.skin.filter((q) => { const a = area(q); return Math.sign(a) === Math.sign(A0) || Math.abs(a) > (0.2 * Lh) ** 2; });
+            // (an open hand keeps the three lines between its four fingers, side by side)
+            const keep = open ? (Lh < 180 ? 4 : 99) : Lh < 50 ? 1 : Lh < 100 ? 2 : Lh < 180 ? 4 : 99;
             // (a line that curls back on itself is a dot; one that runs beside a longer one, closer
             // than a twenty-fifth of the hand, makes a dark band with it)
             const chord = (p) => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]), m = 0.04 * Lh;
             const boxOf = (p) => p.reduce((b, [x, y]) => [Math.min(b[0], x - m), Math.min(b[1], y - m), Math.max(b[2], x + m), Math.max(b[3], y + m)], [1e9, 1e9, -1e9, -1e9]);
             const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
             const inner = [];
-            for (const p of R.ink.filter((p) => p.outline < 0.5 && !p.closed && lenOf(p.pts) >= 0.12 * Lh && chord(p.pts) >= 0.5 * lenOf(p.pts)).sort((a, b) => lenOf(b.pts) - lenOf(a.pts))) {
+            for (const p of R.ink.filter((p) => p.outline < 0.5 && !p.closed && lenOf(p.pts) >= (open ? 0.2 : 0.12) * Lh && chord(p.pts) >= 0.5 * lenOf(p.pts)).sort((a, b) => lenOf(b.pts) - lenOf(a.pts))) {
                 if (inner.length >= keep) break;
-                if (Lh < 100 && inner.some((q) => meets(boxOf(q.pts), boxOf(p.pts)))) continue;
+                if (Lh < 100 && !open && inner.some((q) => meets(boxOf(q.pts), boxOf(p.pts)))) continue;
+                // (an open hand's lines between its fingers lie side by side a finger apart; one that
+                // runs within 6% of the hand of a longer one for most of its length is a wedge)
+                if (open && inner.some((q) => p.pts.filter(([x, y]) => q.pts.some(([a, b]) => (a - x) ** 2 + (b - y) ** 2 < (0.06 * Lh) ** 2)).length > 0.5 * p.pts.length)) continue;
                 inner.push(p);
             }
             R.ink = R.ink.filter((p) => (p.outline >= 0.5 && !(p.closed && lenOf(p.pts) < 0.6 * Lh)) || inner.includes(p));

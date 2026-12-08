@@ -171,11 +171,14 @@ const Akane = (() => {
 
     // Hair in the wind: the drawing of a lock bent by a gust. Points move with their distance
     // down the lock (y0 the root, L its length): the tip leads, the wave travels down it.
+    // (h.lift: an updraft from below, in units at the tips: the ends rise and spread from the
+    // face's middle, on h.phase's wave; none unless asked for)
     const sway = (spec, y0, L, h) => {
-        if (!h || !h.amt) return spec;
+        if (!h || (!h.amt && !h.lift)) return spec;
+        const amt = h.amt ?? 0, lift = h.lift ?? 0;
         return spec.map((p) => {
-            const d = Math.max(0, (p[1] - y0) / L), k = Math.pow(d, 1.5);
-            return [p[0] + h.amt * k * (0.75 + 0.25 * Math.sin((h.phase ?? 0) - d * 2.4)), p[1] - Math.abs(h.amt) * 0.22 * k * d, p[2]];
+            const d = Math.max(0, (p[1] - y0) / L), k = Math.pow(d, 1.5), up = lift * k, side = Math.max(-1, Math.min(1, (p[0] + 17) / 100));
+            return [p[0] + amt * k * (0.75 + 0.25 * Math.sin((h.phase ?? 0) - d * 2.4)) + up * side * 0.45, p[1] - Math.abs(amt) * 0.22 * k * d - up * (0.75 + 0.25 * Math.sin((h.phase ?? 0) - d * 2.4)), p[2]];
         });
     };
     // The long hair in a gust (the wind comes from screen-left): the same contour with its lee
@@ -192,27 +195,28 @@ const Akane = (() => {
     const TIPS = [8, 12, 16]; // the locks' tips in those specs (their two edges are the points either side)
     function back(g, st) {
         const h = st.hair, a = h ? Math.min(1.15, Math.abs(h.amt) / 60) : 0;
-        const ph = h?.phase ?? 0, hs = a < 0.03 ? null : { amt: h.amt * 0.9, phase: ph };
+        const ph = h?.phase ?? 0, hs = a < 0.03 && !h?.lift ? null : { amt: (h.amt ?? 0) * 0.9, phase: ph, lift: (h.lift ?? 0) * 1.3 };
         // the tufts first: the mass's own paint joins their roots to it
         TUFTS.forEach((t, i) => Cel.piece(g, { shape: sway(t, -140, 30, hs && { amt: hs.amt * 0.1, phase: ph + i }), fill: C.hair, seed: 'tf' + i, line: { w: Cel.FINE } }));
         let shape = BACK_HAIR;
         if (hs) {
-            shape = Cel.mix(BACK_REST, BACK_GUST, a);
+            shape = a < 0.03 ? BACK_HAIR : Cel.mix(BACK_REST, BACK_GUST, a);
             // the tips flutter, each on its own beat; the edges beside a tip follow it by half
-            TIPS.forEach((k, i) => {
+            if (a >= 0.03) TIPS.forEach((k, i) => {
                 const dx = a * 9 * Math.sin(ph + i * 2.1), dy = a * 13 * Math.sin(ph * 0.8 + i * 1.3 + 1);
                 shape[k] = [shape[k][0] + dx, shape[k][1] + dy, 1];
                 for (const j of [k - 1, k + 1]) shape[j] = [shape[j][0] + dx * 0.5, shape[j][1] + dy * 0.5];
             });
         }
         const sw = (spec) => sway(spec, 10, 260, hs);
+        if (hs && hs.lift) shape = sway(shape, 10, 260, { lift: hs.lift, phase: ph });
         Cel.piece(g, {
             shape, fill: C.hair, seed: 'bh',
             shade: [[sw(BACK_SHADE), C.hairDark], [sw(LIGHTS[3]), C.hairLight]],
             inside: (gg) => BACK_LINES.forEach((l, i) => Cel.line(gg, sw(l), { w: Cel.FINE, color: C.strand, seed: 'bs' + i, taper: [0.3, 0.3], tip: 0.2 })),
         });
         Cel.fill(g, [[19.6, -143, 1], [19.9, -149, 1], [26.6, -149, 1], [25.9, -143, 1]], C.hair); // the tuft's root, without the mass's line across it
-        if (!hs) return;
+        if (!hs || a < 0.03) return;
         // one strand down the middle of each lock, from inside the mass towards its tip
         TIPS.forEach((k, i) => {
             const tip = shape[k], up = shape[k - 1], lo = shape[k + 1], r0 = shape[k - 2], r1 = shape[k + 2];
@@ -284,7 +288,7 @@ const Akane = (() => {
         g.restore();
         // the tendon's line on the neck, and the lock that falls forward over the near shoulder
         Cel.line(g, [[31, 64], [29, 74], [26, 82]], { w: Cel.FINE, seed: 'nk1', taper: [0.3, 0.5] });
-        const hl = st.hair && { amt: st.hair.amt * 0.5, phase: (st.hair.phase ?? 0) + 0.6 };
+        const hl = st.hair && { amt: (st.hair.amt ?? 0) * 0.5, phase: (st.hair.phase ?? 0) + 0.6, lift: (st.hair.lift ?? 0) * 0.9 };
         Cel.piece(g, { shape: sway(LOCK_NEAR, 40, 200, hl), fill: C.hair, seed: 'ln', shade: [[sway(LOCK_NEAR_SHADE, 40, 200, hl), C.hairDark]] });
         LOCK_NEAR_LINES.forEach((l, i) => Cel.line(g, sway(l, 40, 200, hl), { w: Cel.FINE, color: C.strand, seed: 'ln' + i, taper: [0.3, 0.5], tip: 0.15 }));
         if (st.hold === 'box') {
@@ -373,7 +377,7 @@ const Akane = (() => {
         Cel.eye(g, EYE_NEAR, es);
     }
     function front(g, st) {
-        const hf = st.hair && { ...st.hair, amt: st.hair.amt * 0.2 };
+        const hf = st.hair && { ...st.hair, amt: (st.hair.amt ?? 0) * 0.2, lift: (st.hair.lift ?? 0) * 0.45 };
         const edge = sway(FRINGE_EDGE, -62, 60, hf);
         // the cap of hair over the forehead: its outer side lies on the mass behind, so only the
         // fringe's edge is inked

@@ -938,8 +938,10 @@ const AkaneFig = (() => {
             });
             Cel.line(g, iris, { closed: true, w: Cel.FINE * 0.55, color: C.ring, press: 0, seed: 'ir' });
             // the lights come from the upper left on both eyes
-            Cel.fill(g, Cel.ellipse(ix - I.rx * 0.42, iy - I.ry * 0.42, I.rx * 0.46, I.ry * 0.34, -0.3, 10), cc('#ffffff'));
-            Cel.fill(g, Cel.ellipse(ix + I.rx * 0.4, iy + I.ry * 0.46, I.rx * 0.22, I.ry * 0.14, 0, 8), cc('#ffffff'));
+            // (st.mir: the drawing is mirrored, so the lights are drawn the other way round to stay upper left)
+            const q = st.mir ? -1 : 1;
+            Cel.fill(g, Cel.ellipse(ix - q * I.rx * 0.42, iy - I.ry * 0.42, I.rx * 0.46, I.ry * 0.34, -0.3 * q, 10), cc('#ffffff'));
+            Cel.fill(g, Cel.ellipse(ix + q * I.rx * 0.4, iy + I.ry * 0.46, I.rx * 0.22, I.ry * 0.14, 0, 8), cc('#ffffff'));
         });
         Cel.line(g, E.lowerLine.slice(1), { w: Cel.FINE * 0.7, color: ink, seed: 'lo', taper: [0.3, 0.3], tip: 0.2 });
         Cel.line(g, E.upper, { w: Cel.LINE, color: ink, profile: (u) => 0.45 + 0.85 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + u * 0.82)), 0.6), seed: 'lash', taper: [0.1, 0.05], tip: 0.35, press: 0.05 });
@@ -1058,6 +1060,13 @@ const AkaneFig = (() => {
         g.save();
         g.translate(O[0], O[1]);
         g.scale(s, sy);
+        // A camera on her right (ground, ground2: about 10°; the footbridge) sees her turned the
+        // other way: the drawing mirrored about her middle, all but what has a side of its own:
+        // her clip stays on her left temple (here the far one), the walkman keeps its face, the
+        // eyes' lights stay upper left
+        const cd = cam.eye ? [cam.eye[0] - x, cam.eye[2] - z] : [f[0], f[2]], mir = view !== 'stop' && cd[0] * R[0] + cd[1] * R[2] > 0.05 * Math.hypot(cd[0], cd[1]);
+        const unMir = (fn) => { if (!mir) return fn(); g.save(); g.translate(2 * SX, 0); g.scale(-1, 1); try { return fn(); } finally { g.restore(); } };
+        if (mir) { g.translate(2 * SX, 0); g.scale(-1, 1); }
         const pc = (shape, fill, seed, more = {}) => Cel.piece(g, { shape, fill: col(fill), seed: 'sf' + seed, line: { w: Cel.LINE, color: ink }, ...more });
         const ln = (pts, seed, w = Cel.FINE, color = ink, taper = [0.3, 0.4], tip = 0.15) => Cel.line(g, pts, { w, color, seed: 'sl' + seed, taper, tip });
 
@@ -1171,7 +1180,7 @@ const AkaneFig = (() => {
         ln(S.mouth, 'mo', Cel.FINE * 0.85, ink, [0.25, 0.25]);
         if (!small) Cel.blush(g, 34, 40, { color: col('blush'), n: 2, len: 9, gap: 6, w: Cel.FINE * 0.8 });
         if (!small) Cel.blush(g, -62, 40, { color: col('blush'), n: 2, len: 9, gap: 6, w: Cel.FINE * 0.8 });
-        const est = { look: o.look ?? (view === 'bridge' ? [-2, 3.5] : [-2, 0]) };
+        const est = { look: o.look ?? (view === 'bridge' ? [-2, 3.5] : [-2, 0]), mir };
         const ecc = view === 'stop' ? undefined : (c) => P.css(L(P.C(c), 0.3));
         eyeSmall(g, SEF, est, ink, ecc);
         eyeSmall(g, SE, est, ink, ecc);
@@ -1187,7 +1196,8 @@ const AkaneFig = (() => {
         Cel.line(g, edge, { w: Cel.LINE, color: ink, seed: 'sfr' });
         if (!small) S.flow.forEach((l, i) => ln(fl(l, -64, 70, 0.12), 'fw' + i, Cel.FINE * 0.75, col('strand'), [0.35, 0.5], 0.12));
         // the outline of the head over the top (the mass's own line is behind the cap)
-        pc(S.clip, 'clip', 'cp', { line: { w: Cel.FINE, color: ink }, shade: [[[[60, -31], [72, -29.5], [91, -33], [91, -22], [60, -22]], col('clipShade')]] });
+        if (mir) pc(Cel.move(S.clip.map((p) => [62 + (p[0] - 62) * 0.8, p[1]]), -166, 2), 'clip', 'cpm', { line: { w: Cel.FINE, color: ink } });
+        else pc(S.clip, 'clip', 'cp', { line: { w: Cel.FINE, color: ink }, shade: [[[[60, -31], [72, -29.5], [91, -33], [91, -22], [60, -22]], col('clipShade')]] });
         // the lock over her near shoulder
         const lk = fl(S.lockNear, 30, 230, 0.6);
         pc(lk, 'hair', 'ln', { shade: [[fl(S.lockNearShade, 30, 230, 0.6), col('hairDark')]] });
@@ -1195,7 +1205,7 @@ const AkaneFig = (() => {
         if (WK) {
             // the forearms, the walkman, the hands under it
             for (const sd of [-1, 1]) pc(limb(WKA.el(sd), WKA.wr(sd), 19, 15, sd), 'skin', 'fa' + sd);
-            walkmanSmall(g, col, ink, tiny);
+            unMir(() => walkmanSmall(g, col, ink, tiny));
             for (const sd of [-1, 1]) cradle(g, sd, col, ink, small);
             g.restore();
             return { psi: Math.atan2(f[0], f[2]), h: s * 1580, s, origin: [O[0], O[1]], hands: [-1, 1].map((sd) => ({ wrist: [O[0] + WKA.wr(sd)[0] * s, O[1] + WKA.wr(sd)[1] * sy] })) };
@@ -1767,13 +1777,13 @@ const AkaneFig = (() => {
     // straight above), the column's glow behind her and motes rising in it. Her eyes are shut;
     // from o.open (bar 95) they open on twos in four drawings and look up to screen-left, to him
     // at the top of the bank. o.back(g) paints what is behind her.
-    const BEAM = { light: [238, 234, 255], shade: '#e2dcef', chin: '#d8d1e8' };
+    const BEAM = { light: [250, 247, 255], cool: [236, 236, 252], shade: '#ece4ee', chin: '#e4d9e4' };
     const hex2 = (c) => '#' + c.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
     function beamCol(c) {
         if (typeof c !== 'string' || c[0] !== '#') return c;
         const a = P.C(c), Lt = BEAM.light, m = a.map((v, i) => (v * Lt[i]) / 255);
-        const y = 0.3 * m[0] + 0.59 * m[1] + 0.11 * m[2], d = m.map((v) => v + (y - v) * 0.12);
-        return hex2(d.map((v, i) => v + (Lt[i] - v) * 0.1));
+        // warm paints cooled, not turned violet: the light's own tint at a few per cent, no greying
+        return hex2(m.map((v, i) => v + (BEAM.cool[i] - v) * 0.07));
     }
     const OPEN = [0.12, 0.26, 0.4, 0.52];
     function face(g, env, t, o = {}) {
@@ -1798,12 +1808,21 @@ const AkaneFig = (() => {
         const C0 = Akane.C, keep = { ...C0 };
         try {
             for (const n of Object.keys(C0)) C0[n] = beamCol(C0[n]);
-            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: { amt: 9 * Math.sin(tw * 1.1), phase: tw * 0.8 } });
+            // the updraft (o.lift, else the beam's own strength): the fringe, the side locks and the
+            // long hair rise and spread from her face's middle, on twos, on a slow wave
+            const lift = clamp(o.lift ?? o.events?.beam ?? 1);
+            var HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (44 + 8 * Math.sin(tw * 1.3)) };
+            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL } });
         } finally { Object.assign(C0, keep); }
         // the light from straight above: the fringe's shade on her forehead and lids, the shade under her chin
         g.save(); g.translate(X, Y); g.scale(SC, SC);
         g.globalCompositeOperation = 'multiply';
-        const E = CUH.FRINGE_EDGE, band = [...E.map((p) => [p[0], p[1] + 2]), ...[...E].reverse().map((p) => [p[0] + 1, p[1] + 7 + (p[2] ? 1.5 : 0)])];
+        // (the fringe's shade follows the fringe as the updraft lifts it: cast/akane.js's sway)
+        const hf = { amt: HL.amt * 0.2, phase: HL.phase, lift: HL.lift * 0.45 };
+        const E = CUH.FRINGE_EDGE.map((p) => {
+            const d = Math.max(0, (p[1] + 62) / 60), k = Math.pow(d, 1.5), up = hf.lift * k, side = clamp((p[0] + 17) / 100, -1, 1), w = Math.sin(hf.phase - d * 2.4);
+            return [p[0] + hf.amt * k * (0.75 + 0.25 * w) + up * side * 0.45, p[1] - Math.abs(hf.amt) * 0.22 * k * d - up * (0.75 + 0.25 * w), p[2]];
+        }), band = [...E.map((p) => [p[0], p[1] + 2]), ...[...E].reverse().map((p) => [p[0] + 1, p[1] + 7 + (p[2] ? 1.5 : 0)])];
         Cel.within(g, CUH.FACE, () => Cel.fill(g, band, BEAM.shade));
         Cel.within(g, CUH.NECK, () => Cel.fill(g, [[-20, 72.5], [4, 69.5], [29, 61], [52, 48], [52, 96], [-20, 96]], BEAM.chin));
         g.restore();

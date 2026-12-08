@@ -140,10 +140,10 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | 133–135 «hand» | The hand | The beam comes down on her. His hand goes to her cheek. |
 | 135–140 «disappearing» | She fades | Under his fingers she goes pale and clear, the dawn showing through her; motes of her rise up the beam; his hand closes on light. |
 | 141–143 «again» | Again | He steps into the beam and reaches up, his trainers leaving the ground. |
-| 143–148 «floating» | Floating | Her hand takes his. They float up the column of light, slowly turning, the town falling away under their feet; the walkman slips from his belt and falls. |
+| 143–148 «floating» | Floating | Her hand takes his. They float up the column of light, slowly turning, the town falling away under their feet. |
 | 148–149 pickup | | They look at each other; she starts to run on the air. |
 | **Chorus 3** | | **They run across the sky** |
-| 149–157 | With her | Hand in hand they run on nothing, over the roofs and the wires, through the curtains of the aurora, along the tops of the clouds; the gulls fall in beside them; the avenue of the walk goes by far below, seen from above. |
+| 149–157 | With her | Hand in hand they run on nothing, over the roofs and the wires, through the curtains of the aurora, along the tops of the clouds; the gulls fall in beside them; the avenue of the walk goes by far below, seen from above, and the walkman slips from his belt and falls to it. |
 | 157–163 | So far away | Higher: the coast, the islands, the line between night and day on the curve of the world. On the last line he looks at her and laughs: he does not want to get away. |
 | 164 stop | White | The beam goes out: the frame is white, then the empty morning sky. |
 | **Outro** | | **Morning** |
@@ -405,3 +405,76 @@ are new.
   sitting against the tank, her head on his shoulder; the headphones given back.
 - **The lead:** the block (`segments/solo.js`), the cuts on the guitar's phrases, the strip's
   four pictures (drawn from the four poses), the lights sliding over the glass.
+
+## Verse 3, staged (round 21: bars 133–149, 219.04–245.42 s)
+
+Where: the riverside baseball ground at first light (the town's plan), where the solo left them,
+the round cloud waiting over it. He has his walkman and headphones back. Cue words are song.js's
+WORDS (`hand`, `face`, `vanishing`, `hand-2`, `again`, `floating`, `light`, `light-2`).
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 133–134 (219.04–220.71) | The beam | town `groundDawn` (new: the ground at first light, low, the two of them in the middle) | On the downbeat the beam drops from the cloud onto her: the column of light, motes rising, her hair and skirt lifting. He stands at its edge, half lit. On the cue word `hand` his right hand comes up. |
+| 134–135 (220.71–222.38) | The hand | close two-shot, side-on, both in profile | His palm comes to her cheek on `face` (220.9): the back of his hand towards us, the fingers along her cheek towards her ear. She leans her cheek into it and closes her eyes (a hand check). |
+| 135–138 (222.38–227.31) | She fades | the same two-shot, a slow push-in | From `vanishing` (222.71) she pales and goes clear from her edges inwards, the dawn showing through her: first the ends of her hair and her skirt, then her arms, then her face last. Wherever she has gone clear, motes of her rise up the beam. Her hair lifts. At the end only her face is left under his hand, eyes closed, smiling. |
+| 138–139 (227.31–228.96) | Light in his hand | insert on his hand | The last of her is motes between his fingers. The fingers close on light, which leaks out between them and rises (a hand check). |
+| 139–141 (228.96–232.25) | Alone | low behind him, up the beam | He stands alone in the column, head back. The motes climb to the cloud; the morning is all round it. |
+| 141–142 (232.25–233.92) | Again | low at his side | On `hand-2` (232.89) he reaches up into the light, his right hand open; on `again` (233.73) he steps in. |
+| 142–143 (233.92–235.54) | Off the ground | insert on his trainers | His trainers leave the dust; dust and motes rise with them. |
+| 143–145 (235.54–238.83) | Her hand | up the beam, from below his hand | On `floating` (235.81) her hand comes down out of the light and takes his: palm to palm, her fingers over the back of his hand (a hand check). She is whole again, in the light above him. |
+| 145–147 (238.83–242.13) | Floating | wide, the ground and the town below | They float up the column hand in hand, slowly turning; the ground, the bank and the town fall away under their feet. On `light-2` (241.01) the beam brightens. |
+| 147–149 (242.13–245.42) | The look | close two-shot in the air | They look at each other. On bar 148's pickup (243.79) she grins and starts to run on the air: her foot pushes on nothing, and a ring of light spreads under it. |
+
+## Chorus 3, staged (round 22: bars 149–165, 245.42–271.83 s)
+
+Where: the sky over the town at sunrise, then higher and higher. They run screen-left hand in
+hand, one step a beat at his pace, on nothing: a ring of light spreads under every footfall. She
+is a half step ahead, pulling him.
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 149–151 (245.42–248.75) | Over the roofs | side-on at their height, 20 m up, tracking | The river town's roofs at sunrise slide by below: water tanks, laundry, antennas, the river. |
+| 151–153 (248.75–252.04) | The wires | low from a rooftop, up at them | They cross over a street's forest of power lines. The wires slide past in front, and sparrows burst off them as the two pass. |
+| 153–154 (252.04–253.67) | The walkman slips | insert at his hip, side-on | The walkman's clip slides off his belt. The headphones' lead tugs them off his neck and both fall away. |
+| 154–155 (253.67–255.33) | The avenue from above | top-down, high over the covered avenue | Far below, the avenue of the walk, its arched roof catching the first sun, and the store at its end. The walkman tumbles down towards the store's forecourt, the orange headphones trailing, and lands there. |
+| 155–157 (255.33–258.67) | Through the aurora | from the front, towards us | They run at us through the aurora's last curtains; green and magenta wash over them and fade in the sunrise. Gulls fall in beside them, one on each side. |
+| 157–159 (258.67–261.96) | The cloud tops | side-on above the clouds | They run along the tops of clouds lit gold, their feet kicking up wisps. The gulls drop away. |
+| 159–161 (261.96–265.25) | The coast | very wide, high | Below them the coast, the bay and the islands in the morning. The two of them are tiny, crossing it. |
+| 161–163 (265.25–268.54) | The curve of the world | the widest | The line between night and day on the curve of the world. They are tiny against it, still running, under a slow push-in. |
+| 163–164 (268.54–270.17) | He laughs | close on him, then on her | On the last line he looks at her and laughs: he does not want to get away. She laughs back. |
+| 164–165 (270.17–271.83) | White | | The beam's light goes out: on the downbeat the frame whitens to white, then the white thins into the empty morning sky. |
+
+## Outro, staged (round 23: bars 165–185, 271.83–304.96 s)
+
+Where: the avenue and the store in the morning. Instrumental, then the fade.
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 165–167 (271.83–275.13) | The shutters | the avenue at dawn (avenue.js's side view) | The avenue wakes: the grocer rolls up his shutter (intro B's grocer), the cat stretches on its wall, the roof's lamps go out one by one. |
+| 167–169 (275.13–278.42) | The first train | the level crossing at dawn (crossing.js) | The bars come down and the first train crosses, its windows nearly empty in the morning light. |
+| 169–173 (278.42–285.00) | The store in the morning | the store front at dawn (crossing.js `front`) | The night has gone out of its sign; a delivery crate stands by the doors; the doors slide open for nobody and close. Low on the pavement, small in the foreground, something orange. |
+| 173–177 (285.00–291.63) | The walkman | low on the pavement by the store | The walkman lies where it fell, the orange headphones beside it, its reels still turning. A gull lands beside it and looks at it, head tilted. The closing credits roll up one side. |
+| 177–181 (291.63–298.33) | The gull | the same, closer | The gull pecks once at a headphone pad. The tape runs out: the PLAY key pops up and the reels stop. The credits roll on. |
+| 181–185 (298.33–304.96) | つづく | from the pavement up to the sky, one camera | The camera rises to the morning sky: one small round cloud going away. `つづく`, and the signature `illodev x Claude`. The fade. |
+
+(The walkman's fall moved from verse 3 to chorus 3, bar 153, over the avenue, so that it lands
+by the store where the outro finds it.)
+
+**Who draws what (verse 3, chorus 3, outro):**
+- **The sky's events (an agent, `sets/skyev.js`, global SkyEv):** the round cloud lit from
+  inside, the beam and its motes, the aurora's curtains (verse 2, chorus 2's crest, chorus 3's
+  passage through them), the light ring under a footfall on air, the fade's motes, the white.
+- **The town at first light (the town agent, after its night views):** `groundDawn` and its
+  inserts (the hand, the trainers), the views up the beam, the floating wide.
+- **The air (an agent, `sets/air.js`):** the roofs from 20 m up at sunrise, the wires from a
+  rooftop, the avenue from above with the store, the cloud tops, the coast and the islands, the
+  curve of the world.
+- **The morning (the road and crossing agents):** the avenue at dawn, the crossing at dawn with
+  the first train, the store front at dawn and the pavement where the walkman lies.
+- **Riku and Akane (their agents):** the hand on her cheek, the fade (her figure going clear
+  from the edges in), the hand closing on light, reaching up, the trainers lifting off, the hands
+  joining, floating hand in hand and turning, running on air hand in hand (side-on and from the
+  front), the laughing closes; the walkman slipping off his belt. Every hand a hand check.
+- **The gull (cast/gull.js):** landing, looking with its head tilted, pecking.
+- **The lead:** the blocks (`segments/verse3.js`, `segments/chorus3.js`, `segments/outro.js`),
+  the cuts and joins, the credits, `つづく` and the signature.

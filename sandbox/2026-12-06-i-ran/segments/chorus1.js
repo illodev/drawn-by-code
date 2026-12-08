@@ -127,8 +127,8 @@
         const o = { riku: [RX, w.z], walkman: { at: T73 + 2 / 12, gone } };
         Crossing.back(g, env, 'mat', t, o);
         runner(g, Crossing.cam('mat'), { ...w, x: RX, psi: 0 }, crossL('mat', RX, w.z, t));
-        const k = clamp((twos(t, T76) - T76) / (T77 - T76));
-        akane(g, Crossing.cam('mat'), -7.6, -204.4, crossL('mat', -7.6, -204.4, t), { view: 'mat', t, kneel: k, psi: 0.2 });
+        const k = clamp((twos(t, T76) - T76) / (T77 - T76)), M = Crossing.VIEWS.mat.marks, A = M.akane;
+        akane(g, Crossing.cam('mat'), A[0], A[1], crossL('mat', A[0], A[1], t), { view: 'mat', t, kneel: k, psi: M.akanePsi ?? 0.25 });
         Crossing.fore(g, env, 'mat', t, o);
     }
 
@@ -167,9 +167,10 @@
 
     // ------------------------------------------------------------------ bar 79: the footbridge
     function bridge(g, t, env) {
-        const c = Crossing.cam('bridge'), m = c.view?.marks ?? {};
+        const c = Crossing.cam('bridge'), m = Crossing.VIEWS.bridge.marks ?? {};
         Crossing.back(g, env, 'bridge', t, {});
-        if (m.akane) akane(g, c, m.akane[0], m.akane[1], crossL('bridge', m.akane[0], m.akane[1], t), { view: 'bridge', t, psi: m.akanePsi ?? 0 });
+        // she stands on the deck: her figure through the camera lifted by the deck's height
+        if (m.akane) akane(g, Crossing.cam('bridge', m.akaneY ?? 0), m.akane[0], m.akane[1], crossL('bridge', m.akane[0], m.akane[1], t), { view: 'bridge', t, psi: m.akanePsi ?? 0, y: m.akaneY });
         if (m.riku) runner(g, c, { x: m.riku[0], z: m.riku[1], ph: 0, psi: m.rikuPsi ?? 0 }, crossL('bridge', m.riku[0], m.riku[1], t), { skid: clamp((twos(t, T79) - T79) / 0.6), look: 1 });
         Crossing.fore(g, env, 'bridge', t, {});
     }
