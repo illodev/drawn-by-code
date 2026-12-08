@@ -42,22 +42,30 @@ const Town = (() => {
     const RAIL = { z: 150, y: 12, top: 19, half: 2.7, end: 23, panel: 4.6, deck: 10.8 };
     const CHIMNEY = { x: -70, z: 110, h: 23 };
     // (the night views: see THE NIGHT below. marks: where the figures are, [x, z, y] in the
-    // plan's metres, y the floor they are on; riku in 'under' is where his hips are as he sits
-    // with his back against the machine's front, and run the line he runs in along)
-    const SIT = [-26.08, 146.66, 7.5], AKANE = [5.5, -185.2, 2.05], TOP = [-26.2, -204, 7.5];
+    // plan's metres, y the floor they stand or sit on. riku in 'under' is where his hips are as he
+    // sits with his back against the machine's front (the tray on his left), run the line he runs
+    // in along; on the ground akane stands on the pitcher's mound, riku at the top of the bank)
+    const SIT = [-26.62, 146.66, 7.5], AKANE = [5.54, -199.8, 2.05], TOP = [-26.2, -204, 7.5];
     const VIEWS = {
         sky: { eye: [-27.5, 9.1, -60], yaw: -62, f: 1500, cy: 965 },
         mouth: { eye: [-6, 3.2, 40], yaw: 0, f: 1500, cy: 660 },
         bank: { eye: [-30, 15, 10], yaw: -5, f: 1500, cy: 470 },
-        under: { eye: [-29.1, 8.5, 141.4], yaw: 32, f: 1000, cy: 610, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.3, 145.9, 7.5]] } },
-        under2: { eye: [-26.78, 8.2, 144.75], yaw: 12, f: 1300, cy: 590, night: true, marks: { riku: SIT } },
-        tray: { eye: [-26.47, 7.86, 146.12], yaw: 4, f: 1450, cy: 470, night: true, marks: { riku: SIT } },
-        path: { eye: [-26.08, 8.34, 146.62], yaw: 174, f: 1100, cy: 560, night: true, marks: {} },
-        ground: { eye: [-28, 9.4, -212.5], yaw: 30, f: 1000, cy: 470, night: true, marks: { akane: AKANE, riku: TOP } },
-        ground2: { eye: [-4.1, 3.3, -191.2], yaw: 59, f: 1150, cy: 640, night: true, marks: { akane: AKANE, riku: TOP } },
+        // bars 81–89: under the viaduct
+        under: { eye: [-29.1, 8.5, 141.4], yaw: 32, f: 1000, cy: 610, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
+        tray: { eye: [-26.27, 7.86, 146.14], yaw: 2, f: 1450, cy: 470, night: true, near: true, marks: { riku: SIT } },
+        under2: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1300, cy: 590, night: true, near: true, marks: { riku: SIT } },
+        path: { eye: [-26.62, 8.3, 146.5], yaw: 176, f: 1100, cy: 560, night: true, marks: { riku: SIT } },
         // the tilt-up from 'under' (bars 87–89): the same eye and lens on a painting as tall as the
-        // tilt, in a cylinder's projection (TILT px slid by o.tilt 0…1)
+        // tilt, in a cylinder's projection (o.tilt 0…1 slides it TILT px)
         tilt: { eye: [-29.1, 8.5, 141.4], yaw: 32, f: 1000, cy: 610, night: true, cyl: true, top: -960, marks: { riku: SIT } },
+        // bars 89–105: the ground
+        ground: { eye: [-27.4, 9.3, -223], yaw: 38, f: 1000, cy: 430, night: true, marks: { akane: AKANE, riku: TOP } },
+        ground2: { eye: [-3, 3.0, -208.5], yaw: 46, f: 1150, cy: 600, night: true, marks: { akane: AKANE, riku: TOP } },
+        slope: { eye: [-28.9, 8.0, -207.4], yaw: 62, f: 1100, cy: 560, night: true, marks: { akane: AKANE, riku: TOP } },
+        wide: { eye: [26, 32, -48], yaw: 196, f: 820, cy: 720, night: true, marks: { akane: AKANE, riku: TOP } },
+        river: { eye: [-4.2, 2.6, -52], yaw: 60, f: 1100, cy: 160, night: true, marks: {} },
+        viaduct: { eye: [-3, 2.8, 108], yaw: 6, f: 1000, cy: 640, night: true, train: true, marks: {} },
+        feet: { eye: [-27.85, 7.73, -202.55], yaw: 132, f: 1300, cy: 420, night: true, near: true, marks: { riku: TOP, akane: AKANE } },
     };
     const TILT = 905;
     const T = {
@@ -83,7 +91,7 @@ const Town = (() => {
             const c = v.cyl ? cylinder(v) : P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(a), v.eye[1], v.eye[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy });
             c.view = { name: view, yaw: v.yaw, f: v.f, cy: v.cy };
             if (v.cyl) Object.assign(c.view, { proj: c.proj, dome: c.dome, top: v.top });
-            if (v.night) { c.night = true; c.top = v.top ?? 0; c.marks = v.marks; c.wins = []; c.refl = []; c.moths = null; }
+            if (v.night) { c.night = true; c.top = v.top ?? 0; c.marks = v.marks; c.wins = []; c.refl = []; c.lamps = []; }
             c.switches = [];   // windows that come on while we watch: { quad, at }
             c.lamps = [];      // street lamps: { x, y, s }
             c.perch = [];      // where a gull can sit: [x, y, scale]
@@ -97,9 +105,10 @@ const Town = (() => {
     // camera's; polygons are cut finely before they are projected, so their edges bow too.
     function cylinder(v) {
         const E = v.eye, F = v.f, cx = W / 2, cy = v.cy, near = 0.1, a = v.yaw * DEG;
+        let SH = 0;   // (how far the tilt has slid the painting down: Town.back sets it)
         const fw = [Math.sin(a), 0, Math.cos(a)], rt = [Math.cos(a), 0, -Math.sin(a)], up = [0, 1, 0];
         const cc = (p) => { const x = p[0] - E[0], y = p[1] - E[1], z = p[2] - E[2]; return [x * rt[0] + z * rt[2], y, x * fw[0] + z * fw[2]]; };
-        const proj = (q) => [cx + (F * q[0]) / Math.max(1e-6, Math.hypot(q[1], q[2])), cy - F * Math.atan2(q[1], q[2])];
+        const proj = (q) => [cx + (F * q[0]) / Math.max(1e-6, Math.hypot(q[1], q[2])), cy + SH - F * Math.atan2(q[1], q[2])];
         const pt = (p) => { const q = cc(p); if (q[2] < 1e-3) q[2] = 1e-3; return proj(q); };
         const depth = (p) => { const q = cc(p); return q[2] < 0 ? q[2] : Math.hypot(q[1], q[2]); };
         const Pm = (p) => { const q = cc([p.x, p.y ?? 0, p.z]), s = proj(q), d = Math.hypot(q[1], q[2]); return { x: s[0], y: s[1], s: F / d, depth: q[2] < 0 ? q[2] : d }; };
@@ -125,11 +134,11 @@ const Town = (() => {
             return [proj(A), proj(B)];
         }
         // the ray through a point of the painting, in the world
-        const ray = (X, Y) => { const e = (cy - Y) / F, q = (X - cx) / F, s = 1 / Math.hypot(q, 1), d = [q * s, s * Math.sin(e), s * Math.cos(e)]; return [d[0] * rt[0] + d[2] * fw[0], d[1], d[0] * rt[2] + d[2] * fw[2]]; };
+        const ray = (X, Y) => { const e = (cy + SH - Y) / F, q = (X - cx) / F, s = 1 / Math.hypot(q, 1), d = [q * s, s * Math.sin(e), s * Math.cos(e)]; return [d[0] * rt[0] + d[2] * fw[0], d[1], d[0] * rt[2] + d[2] * fw[2]]; };
         const ground = (X, Y, y0 = 0) => { const w = ray(X, Y), t = (y0 - E[1]) / w[1]; return [E[0] + w[0] * t, y0, E[2] + w[2] * t]; };
         const projAE = (az, el) => { const d = (az - v.yaw) * DEG, e = el * DEG; return proj([Math.cos(e) * Math.sin(d), Math.sin(e), Math.cos(e) * Math.cos(d)]); };
         const domeXY = (X, Y) => { const w = ray(X, Y); return [Math.atan2(w[0], w[2]) / DEG, Math.asin(clamp(w[1], -1, 1)) / DEG]; };
-        return { eye: E, fwd: fw, right: rt, up, F, cx, cy, horizon: cy, near, cyl: true, pt, P: Pm, cc, depth, dist: (p) => Math.hypot(p[0] - E[0], p[1] - E[1], p[2] - E[2]), poly, seg, ground, proj: projAE, dome: domeXY, scaleAt: (p) => F / Math.max(1e-3, depth(p)) };
+        return { setShift: (d) => { SH = d; }, eye: E, fwd: fw, right: rt, up, F, cx, cy, horizon: cy, near, cyl: true, pt, P: Pm, cc, depth, dist: (p) => Math.hypot(p[0] - E[0], p[1] - E[1], p[2] - E[2]), poly, seg, ground, proj: projAE, dome: domeXY, scaleAt: (p) => F / Math.max(1e-3, depth(p)) };
     }
     const azOf = (c, p) => Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / DEG;
     const airy = (c, col, p, k = 1) => (c.night ? (NLIT.has(col) ? col : litN(c, col, [0, 0, 0], p)) : mix(col, Sky.at(azOf(c, p), 0.8), (1 - Math.exp(-c.dist(p) / 640)) * k));
@@ -283,9 +292,10 @@ const Town = (() => {
     const DRAPES = [[], [[0, 0.44]], [[0.56, 1]], [[0, 0.26], [0.74, 1]], [[0, 1]], [[0, 0.5]], [[0.5, 1]]];
     const CURTAIN = ['#f4ede6', '#f1cfd6', '#cfe6d8', '#d3dcf0', '#f3e2b4'].map(pc);
     function opening(g, q, u0, u1, v0, v1, o) {
-        poly(g, rect(q, u0, u1, v0, v1), o.on ? mix(T.litDeep, T.lit, 0.45) : mul(o.glass, 0.84));
-        if (o.s > 4.5) poly(g, rect(q, u0, u1, lerp(v0, v1, 0.45), v1), o.on ? T.lit : o.glass);   // lighter above: the lamp, or the sky in the glass
-        if (o.drape && o.s > 5.5) for (const [a, b] of o.drape.spans) poly(g, rect(q, lerp(u0, u1, a), lerp(u0, u1, b), lerp(v0, v1, 0.03), lerp(v0, v1, 0.97)), o.on ? mix(T.litDeep, o.drape.col, 0.3) : o.drape.col, o.on ? 0.62 : 0.85);
+        const L1 = o.lc ?? T.lit, L0 = o.lc ? mul(o.lc, 0.82) : T.litDeep;
+        poly(g, rect(q, u0, u1, v0, v1), o.on ? mix(L0, L1, 0.45) : mul(o.glass, 0.84));
+        if (o.s > 4.5) poly(g, rect(q, u0, u1, lerp(v0, v1, 0.45), v1), o.on ? L1 : o.glass);   // lighter above: the lamp, or the sky in the glass
+        if (o.drape && o.s > 5.5) for (const [a, b] of o.drape.spans) poly(g, rect(q, lerp(u0, u1, a), lerp(u0, u1, b), lerp(v0, v1, 0.03), lerp(v0, v1, 0.97)), o.on ? mix(L0, o.drape.col, 0.3) : o.drape.col, o.on ? 0.62 : 0.85);
         if (o.s < 9) return;
         const w = clamp(o.s * 0.045, 0.9, 2.3);
         rule(g, q(u0, v1), q(u1, v1), o.frame, w);
@@ -295,7 +305,7 @@ const Town = (() => {
         rule(g, q((u0 + u1) / 2, v0), q((u0 + u1) / 2, v1), o.frame, w * 0.8);
         if (o.s > 18) {
             rule(g, q(u0, lerp(v0, v1, 0.52)), q(u1, lerp(v0, v1, 0.52)), o.frame, w * 0.6, { alpha: 0.7 });
-            if (o.on) poly(g, rect(q, lerp(u0, u1, 0.04), lerp(u0, u1, 0.3), lerp(v0, v1, 0.04), lerp(v0, v1, 0.96)), T.litDeep, 0.55);   // a curtain drawn half across
+            if (o.on) poly(g, rect(q, lerp(u0, u1, 0.04), lerp(u0, u1, 0.3), lerp(v0, v1, 0.04), lerp(v0, v1, 0.96)), L0, 0.55);   // a curtain drawn half across
         }
     }
     // One wall. f: { n, o, U } its outward normal, its bottom-left corner seen from outside and
@@ -327,12 +337,14 @@ const Town = (() => {
         for (let fl = 0; fl < b.floors; fl++) {
             const balcony = fl > 0 && (b.flat ? f.n[2] !== 0 || r() < 0.5 : r() < 0.4) && s > 5;
             for (let i = 0; i < nx; i++) {
-                const skip = r() < (b.flat ? 0.06 : 0.2), j0 = r() * 0.08, j1 = r() * 0.08, tall = fl === 0 && r() < 0.34, on0 = r() < isLit, sw = r(), turns = !on0 && sw < 0.1 && s > 6.5, on = on0 || (turns && c.litAll);
+                const skip = r() < (b.flat ? 0.06 : 0.2), j0 = r() * 0.08, j1 = r() * 0.08, tall = fl === 0 && r() < 0.34, on0 = r() < (c.night ? 0.5 : isLit), sw = r(), turns = !on0 && sw < 0.1 && s > 6.5, on = on0 || (turns && (c.litAll || c.night));
                 const cv = x(), ck = x(), sb = x();
                 if (skip) continue;
                 const u0 = (i + 0.17 + j0) / nx, u1 = (i + 0.83 - j1) / nx, v0 = (fl * fh + (tall || balcony ? 0.22 : 0.95)) / hgt, v1 = (fl * fh + 2.12) / hgt;
-                opening(g, q, u0, u1, v0, v1, { on, glass, frame, s, drape: { spans: DRAPES[Math.floor(cv * DRAPES.length)], col: airy(c, mix(CURTAIN[Math.floor(ck * CURTAIN.length)], glass, 0.28), ctr) } });
-                if (turns && !c.litAll) c.switches.push({ quad: rect(q, u0 - 0.02, u1 + 0.02, v0 - 0.02, v1 + 0.02), at: sw / 0.1, part: c.part });
+                const lc = c.night && on ? winOf(b.seed * 131 + fl * 17 + i) : undefined;
+                opening(g, q, u0, u1, v0, v1, { on, glass, frame, s, lc, drape: { spans: DRAPES[Math.floor(cv * DRAPES.length)], col: airy(c, mix(CURTAIN[Math.floor(ck * CURTAIN.length)], glass, 0.28), ctr) } });
+                if (turns && !c.litAll && !c.night) c.switches.push({ quad: rect(q, u0 - 0.02, u1 + 0.02, v0 - 0.02, v1 + 0.02), at: sw / 0.1, part: c.part });
+                if (lc && !LIGHTS) c.wins.push({ p: [f.o[0] + f.U[0] * (u0 + u1) / 2 + f.n[0] * 0.05, f.o[1] + hgt * (v0 + v1) / 2, f.o[2] + f.U[2] * (u0 + u1) / 2 + f.n[2] * 0.05], w: (u1 - u0) * len, h: (v1 - v0) * hgt, col: lc, n: f.n });
                 if (s > 9 && !balcony && !tall) {   // the sill, and the stains that run from its ends
                     rule(g, q(u0 - 0.1 * Um, v0), q(u1 + 0.1 * Um, v0), frame, clamp(s * 0.07, 1, 3.2));
                     for (const us of [u0 - 0.1 * Um, u1 + 0.02 * Um]) poly(g, rect(q, us, us + 0.09 * Um, v0 - (0.35 + sb * 0.6) * Vm, v0 - 0.04 * Vm), dark, 0.3);
@@ -345,8 +357,8 @@ const Town = (() => {
                 if (!b.flat && tall && s > 6) {   // a door: its leaf, its step, a little tiled roof over it
                     poly(g, rect(q, u0 - 0.12 * Um, u1 + 0.12 * Um, 0, 0.2 * Vm), tone(col, 0.07, -0.04));
                     if (ck < 0.55) {
-                        poly(g, rect(q, u0, lerp(u0, u1, 0.5), v0, v1), mix(T.wood[1], col, 0.25));
-                        if (s > 10) poly(g, rect(q, lerp(u0, u1, 0.1), lerp(u0, u1, 0.4), lerp(v0, v1, 0.55), lerp(v0, v1, 0.88)), on ? T.lit : glass);
+                        poly(g, rect(q, u0, lerp(u0, u1, 0.5), v0, v1), mix(nn(c, T.wood[1], ctr), col, 0.25));
+                        if (s > 10) poly(g, rect(q, lerp(u0, u1, 0.1), lerp(u0, u1, 0.4), lerp(v0, v1, 0.55), lerp(v0, v1, 0.88)), on ? lc ?? T.lit : glass);
                     }
                     const ya = 2.5, yb = 2.24, o = 0.62, a0 = u0 - 0.2 * Um, a1 = u1 + 0.2 * Um, rc = lit(c, T.roofs[b.roof], [f.n[0] * 0.4, 0.9, f.n[2] * 0.4], ctr);
                     poly(g, [q3(a0, ya), q3(a1, ya), q3(a1, yb, o), q3(a0, yb, o)], rc);
@@ -458,8 +470,8 @@ const Town = (() => {
         if (s > 6 && b.seed % 5 === 2) {   // a skylight
             const u0 = 0.56, u1 = u0 + 1.1 / ul, v0 = 0.36, v1 = v0 + 1.0 / vl;
             poly(g, rect(q, u0 - 0.1 / ul, u1 + 0.1 / ul, v0 - 0.1 / vl, v1 + 0.1 / vl), mix(T.frame, col, 0.35));
-            poly(g, rect(q, u0, u1, v0, v1), mix(T.glass, col, 0.2));
-            poly(g, rect(q, u0, lerp(u0, u1, 0.45), lerp(v0, v1, 0.4), v1), mix(T.glass, T.glint, 0.4), 0.7);
+            poly(g, rect(q, u0, u1, v0, v1), mix(nn(c, T.glass, ctr), col, 0.2));
+            poly(g, rect(q, u0, lerp(u0, u1, 0.45), lerp(v0, v1, 0.4), v1), nn(c, mix(T.glass, T.glint, 0.4), ctr), 0.7);
         }
         if (s > 6 && b.seed % 5 === 3 && pl.n[0] + pl.n[2] < 0.2) {   // the stove's flue with its cap
             const a = p3(0.7, 0.55), fc = airy(c, mix(T.frame, T.violet, 0.35), a), top = [a[0], a[1] + 1.1, a[2]], w = clamp(s * 0.14, 1, 4);
@@ -467,15 +479,15 @@ const Town = (() => {
             line(g, c, [top[0] - 0.28, top[1], top[2]], [top[0] + 0.28, top[1], top[2]], fc, w, { taper: false });
             for (const dx of [-0.28, 0.28]) line(g, c, [top[0] + dx, top[1] - 0.22, top[2]], [top[0] + dx, top[1] + 0.22, top[2]], fc, w * 0.9, { taper: false });
         }
-        rule(g, q(0, 0), q(1, 0), mix(lt, T.frame, 0.35), clamp(s * 0.09, 1, 3));             // the eaves' tile ends catch the sky
+        rule(g, q(0, 0), q(1, 0), mix(lt, nn(c, T.frame, ctr), 0.35), clamp(s * 0.09, 1, 3));             // the eaves' tile ends catch the sky
         rule(g, q(0, 0), q(0, 1), lt, clamp(s * 0.06, 0.9, 2.2));
         rule(g, q(1, 0), q(1, 1), lt, clamp(s * 0.06, 0.9, 2.2));
         // a solar water heater on a slope that looks at the sun: its dark glass and its tank
         if (s > 8 && pl.n[2] + pl.n[0] > 0.2 && b.seed % 4 === 1) {
             const u0 = 0.3, u1 = u0 + 2 / ul, v0 = 0.28, v1 = v0 + 1.25 / vl;
             poly(g, rect(q, u0, u1, v0, v1), mix(T.ink, col, 0.25));
-            poly(g, rect(q, u0 + 0.1 / ul, u1 - 0.1 / ul, v0 + 0.08 / vl, lerp(v0, v1, 0.5)), mix(T.glass, col, 0.3), 0.8);
-            rule(g, q(u0, v1), q(u1, v1), mix(T.frame, col, 0.2), clamp(s * 0.3, 1.5, 9), { taper: false });
+            poly(g, rect(q, u0 + 0.1 / ul, u1 - 0.1 / ul, v0 + 0.08 / vl, lerp(v0, v1, 0.5)), mix(nn(c, T.glass, ctr), col, 0.3), 0.8);
+            rule(g, q(u0, v1), q(u1, v1), mix(nn(c, T.frame, ctr), col, 0.2), clamp(s * 0.3, 1.5, 9), { taper: false });
         }
     }
     // A TV aerial: a mast and a yagi. Every aerial in town points at the same transmitter.
@@ -653,11 +665,12 @@ const Town = (() => {
                 const P3 = (u, y) => [px, y, b.z + dz * u];
                 for (let u = -half; u <= half + 1e-6; u += (2 * half) / Math.max(2, Math.round(half))) { line(g, c, P3(u, top), P3(u, yb), ink, lw * 1.1, { taper: false }); line(g, c, P3(u, ya), [px - river * 1.1, top, b.z + dz * u], ink, lw * 0.8, { taper: false }); }
                 if (s > 7) { line(g, c, P3(-half, top + 0.55), P3(half, top + 0.55), ink, lw * 0.8, { taper: false }); for (let u = -half; u < half - 0.1; u += (2 * half) / Math.max(2, Math.round(half))) line(g, c, P3(u, top), P3(u + (2 * half) / Math.max(2, Math.round(half)), ya), ink, lw * 0.6, { taper: false }); }
-                const facing = sees(c, P3(0, ya), [river, 0, 0]), pcol = lit(c, T.sign[bg], [river, 0, 0], ctr);
+                const facing = sees(c, P3(0, ya), [river, 0, 0]), neon = c.night && b.seed % 2 === 0, pcol = neon ? mix(T.sign[bg], WINW, 0.15) : lit(c, T.sign[bg], [river, 0, 0], ctr);
                 poly(g, [P3(-half, ya), P3(half, ya), P3(half, yb), P3(-half, yb)].map((p) => c.pt(p)), facing ? pcol : mix(pcol, ink, 0.55));
                 if (facing) {
                     const cell = (i) => { const u = -half + 0.3 + i * cw, o = c.pt(P3(u + cw * 0.08, yb - 0.25)), e = c.pt(P3(u + cw * 0.92, yb - 0.25)), d = c.pt(P3(u + cw * 0.08, ya + 0.25)); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; };
-                    P.letter(g, txt, cell, { col: airy(c, T.sign[fg], ctr), w: clamp(s * 0.11, 1, 4.2) });
+                    P.letter(g, txt, cell, { col: neon ? T.sign[fg] : airy(c, T.sign[fg], ctr), w: clamp(s * 0.11, 1, 4.2) });
+                    if (neon && LIGHTS) { const m = c.pt(P3(0, (ya + yb) / 2)); P.glow(g, m[0], m[1], s * (half + 1.5), s * (cw + 1.6), mix(T.sign[bg], WINW, 0.3), 0.32, 'screen'); }
                     for (const y of [ya, yb]) line(g, c, P3(-half, y), P3(half, y), airy(c, mix(T.sign[fg], T.sign[bg], 0.3), ctr), clamp(s * 0.06, 0.8, 2.2), { taper: false });
                 }
             }
@@ -678,7 +691,7 @@ const Town = (() => {
         const e0 = b.axis === 'z' ? [b.x, yR, b.z - hd - og] : [b.x - hw - og, yR, b.z], e1 = b.axis === 'z' ? [b.x, yR, b.z + hd + og] : [b.x + hw + og, yR, b.z];
         const rc = lit(c, T.roofs[b.roof], [0, 1, 0], e0);
         line(g, c, [e0[0], e0[1] - 0.12, e0[2]], [e1[0], e1[1] - 0.12, e1[2]], tone(rc, -0.12, 0.1), clamp(s * 0.26, 1.2, 9), { taper: false });
-        line(g, c, e0, e1, mix(tone(rc, 0.12, -0.1), T.warm, 0.2), clamp(s * 0.13, 1, 4.5), { taper: false });
+        line(g, c, e0, e1, c.night ? tone(rc, 0.1, -0.06) : mix(tone(rc, 0.12, -0.1), T.warm, 0.2), clamp(s * 0.13, 1, 4.5), { taper: false });
         if (s > 10) for (const e of [e0, e1]) { const p = c.pt(e); P.dab(g, p[0], p[1] - s * 0.06, s * 0.27, s * 0.32, 0, tone(rc, -0.14, 0.1)); }
         if (s > 4.5 && b.seed % 10 < 7) { const u = 0.25 + (b.seed % 5) * 0.12; aerial(g, c, [lerp(e0[0], e1[0], u), yR, lerp(e0[2], e1[2], u)], 2.4 + (b.seed % 3) * 0.5, s, b.seed); }
         if (s > 4) c.perch.push([...c.pt([lerp(e0[0], e1[0], 0.7), yR, lerp(e0[2], e1[2], 0.7)]), s]);
@@ -768,7 +781,7 @@ const Town = (() => {
         for (let i = 0, n = Math.max(3, Math.round(w * 5)); i < n; i++) {
             const q = c.pt([p[0] + (r() - 0.5) * 0.3, p[1] + 0.34 + r() * 0.5, p[2] + (r() - 0.5) * w]);
             P.dab(g, q[0], q[1], s * (0.2 + r() * 0.16), s * (0.16 + r() * 0.12), r() * 3, airy(c, [T.leafDark, T.leaf, T.leafLit][i % 3], p), { seed: i });
-            if (s > 12 && r() < 0.4) P.dab(g, q[0], q[1] - s * 0.08, s * 0.09, s * 0.08, 0, T.cloth[1 + Math.floor(r() * 3)], { seed: i + 50 });
+            if (s > 12 && r() < 0.4) P.dab(g, q[0], q[1] - s * 0.08, s * 0.09, s * 0.08, 0, nn(c, T.cloth[1 + Math.floor(r() * 3)], p), { seed: i + 50 });
         }
     }
 
@@ -778,19 +791,20 @@ const Town = (() => {
         for (const [x, z, hue] of [[-38.7, 52, 0], [-38.6, 77, 2], [-38.7, 104, 1], [-38.6, 128, 3], [38.7, 96, 1]]) things.push({ x, z, draw: () => {
             const p = [x, GROUND + 0.28, z], col = [pc('#f2efe9'), pc('#e58f8a'), pc('#9fc3c9'), pc('#f1dc9a')][hue], ink = airy(c, T.ink, p), s = c.scaleAt(p);
             for (const dz of [-1.05, 1.1]) for (const dx of [-0.72, 0.72]) { const w = c.pt([x + dx, GROUND + 0.3, z + dz]); P.dab(g, w[0], w[1], s * 0.3, s * 0.62, 0, ink); }
-            solid(g, c, p, 1.5, 3.5, 0.72, col, (q, n) => { if (n[2] < 0) { for (const u of [0.14, 0.86]) { const l = q(u, 0.62); P.dab(g, l[0], l[1], s * 0.3, s * 0.18, 0, T.red); } poly(g, rect(q, 0.3, 0.7, 0.2, 0.5), mix(T.frame, col, 0.3)); } });
+            solid(g, c, p, 1.5, 3.5, 0.72, col, (q, n) => { if (n[2] < 0) { for (const u of [0.14, 0.86]) { const l = q(u, 0.62); P.dab(g, l[0], l[1], s * 0.3, s * 0.18, 0, nn(c, T.red, p)); } poly(g, rect(q, 0.3, 0.7, 0.2, 0.5), nn(c, mix(T.frame, col, 0.3), p)); } });
             solid(g, c, [x, GROUND + 1, z - 0.25], 1.36, 1.9, 0.56, mix(T.glass, T.ink, 0.35), (q) => rule(g, q(0, 0), q(1, 0), col, Math.max(1, s * 0.1), { taper: false }));
             poly(g, [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => c.pt([x + i * 0.62, GROUND + 1.565, z - 0.25 + j * 0.8])), lit(c, col, [0, 1, 0], p));
         } });
         for (const [x, z, k] of [[-41.35, 64, 0], [-41.35, 65.2, 1], [-41.4, 118, 1], [41.4, 88, 0]]) things.push({ x, z, draw: () => {
-            const p = [x, GROUND, z], s = c.scaleAt(p);
+            const p = [x, GROUND, z], s = c.scaleAt(p), vl = c.night ? VENDC : T.lit;
             solid(g, c, p, 0.72, 1.02, 1.84, k ? pc('#e9eef0') : pc('#f2d2d0'), (q, n) => {
                 if (n[0] === 0) return;
-                poly(g, rect(q, 0.08, 0.92, 0.42, 0.93), T.lit);
+                poly(g, rect(q, 0.08, 0.92, 0.42, 0.93), vl);
                 for (let rr = 0; rr < 3; rr++) for (let i = 0; i < 6; i++) { const u = 0.14 + i * 0.13, v = 0.47 + rr * 0.155; poly(g, rect(q, u, u + 0.09, v, v + 0.11), T.sign[(i * 3 + rr * 5 + k) % 4], 0.9); }
-                poly(g, rect(q, 0.2, 0.8, 0.1, 0.2), mix(T.ink, T.frame, 0.3));
+                poly(g, rect(q, 0.2, 0.8, 0.1, 0.2), nn(c, mix(T.ink, T.frame, 0.3), p));
                 const m = mid(q(0.5, 0.5), q(0.5, 0.9));
-                P.glow(g, m[0], m[1] + s * 0.7, s * 2.4, s * 2, T.lit, 0.42, 'screen');
+                if (!c.night) P.glow(g, m[0], m[1] + s * 0.7, s * 2.4, s * 2, T.lit, 0.42, 'screen');
+                else if (LIGHTS) { pool(g, c, [x - Math.sign(x) * 0.9, GROUND, z], 2.2, VENDC, 0.8); P.glow(g, m[0], m[1] + s * 0.4, s * 2.2, s * 1.8, VENDC, 0.4, 'screen'); }
             });
         } });
         things.push({ x: -26.6, z: 41, draw: () => {
@@ -800,7 +814,7 @@ const Town = (() => {
             poly(g, rect(q, 0, 1, 0, 1), lit(c, pc('#f4eee9'), [0, 0, -1], p));
             if (s > 12) {
                 const cell = (i) => { const o = q(0.1 + i * 0.27, 0.86), e = q(0.1 + (i + 1) * 0.27, 0.86), d = q(0.1 + i * 0.27, 0.36); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; };
-                P.letter(g, 'キケン', cell, { col: T.sign[0], w: clamp(s * 0.045, 1, 2.6) });
+                P.letter(g, 'キケン', cell, { col: nn(c, T.sign[0], p), w: clamp(s * 0.045, 1, 2.6) });
                 for (const v of [0.24, 0.13]) rule(g, q(0.12, v), q(0.88, v), ink, 1, { alpha: 0.6, dry: 0.3 });
             }
         } });
@@ -808,7 +822,7 @@ const Town = (() => {
         for (const [x, z, col] of [[-38.5, 31, '#cfe0e6'], [38.6, 122, '#f2efe9']]) things.push({ x, z, draw: () => {
             const p = [x, GROUND + 0.3, z], body = pc(col), ink = airy(c, T.ink, p), s = c.scaleAt(p);
             for (const dz of [-1.05, 1.0]) for (const dx of [-0.66, 0.66]) { const w = c.pt([x + dx, GROUND + 0.3, z + dz]); P.dab(g, w[0], w[1], s * 0.28, s * 0.6, 0, ink); }
-            solid(g, c, [x, GROUND + 0.3, z - 0.45], 1.4, 2.2, 0.42, mix(body, T.concrete, 0.35), (q, n) => { if (n[2] < 0) for (const u of [0.12, 0.88]) { const l = q(u, 0.5); P.dab(g, l[0], l[1], s * 0.2, s * 0.16, 0, T.red); } });
+            solid(g, c, [x, GROUND + 0.3, z - 0.45], 1.4, 2.2, 0.42, mix(body, T.concrete, 0.35), (q, n) => { if (n[2] < 0) for (const u of [0.12, 0.88]) { const l = q(u, 0.5); P.dab(g, l[0], l[1], s * 0.2, s * 0.16, 0, nn(c, T.red, p)); } });
             for (let k = 0; k < 3; k++) solid(g, c, [x - 0.3 + k * 0.3, GROUND + 0.72, z - 0.9 + k * 0.5], 0.5, 0.42, 0.34, [pc('#e8c58a'), pc('#bfd3c0'), pc('#e8c58a')][k]);   // crates on its bed
             solid(g, c, [x, GROUND + 0.3, z + 1.05], 1.4, 1.0, 1.25, body, (q, n) => { if (n[2] < 0 || n[0]) poly(g, rect(q, 0.1, 0.9, 0.52, 0.9), mix(T.glass, T.ink, 0.3)); });
         } });
@@ -820,17 +834,17 @@ const Town = (() => {
         things.push({ x: -41.75, z: 71, draw: () => {
             const p = [-41.75, GROUND, 71], s = c.scaleAt(p);
             line(g, c, p, [p[0], GROUND + 0.7, p[2]], airy(c, T.pole, p), Math.max(1.2, s * 0.14), { taper: false });
-            solid(g, c, [p[0], GROUND + 0.7, p[2]], 0.46, 0.5, 0.62, T.sign[0], (q, n) => { if (n[0] > 0) { poly(g, rect(q, 0.12, 0.88, 0.62, 0.74), mix(T.ink, T.sign[0], 0.3)); poly(g, rect(q, 0.2, 0.8, 0.14, 0.42), T.frame); } });
+            solid(g, c, [p[0], GROUND + 0.7, p[2]], 0.46, 0.5, 0.62, T.sign[0], (q, n) => { if (n[0] > 0) { poly(g, rect(q, 0.12, 0.88, 0.62, 0.74), nn(c, mix(T.ink, T.sign[0], 0.3), p)); poly(g, rect(q, 0.2, 0.8, 0.14, 0.42), nn(c, T.frame, p)); } });
         } });
         for (const [x, z] of [[-41.5, 66.4], [-41.55, 119.2], [41.5, 89.2]]) things.push({ x, z, draw: () => solid(g, c, [x, GROUND, z], 0.5, 0.5, 0.82, pc('#9fb7c9'), (q) => poly(g, rect(q, 0.2, 0.8, 0.7, 0.86), mix(T.ink, pc('#9fb7c9'), 0.4))) });
         for (const [x, z, w, k] of [[-41.9, 49.5, 1.3, 1], [-41.9, 62, 0.9, 2], [-41.95, 75.5, 1.6, 3], [-41.9, 95, 1.1, 4], [-41.9, 107.3, 1.4, 5], [-41.9, 131, 1.0, 6], [41.9, 80, 1.3, 7], [41.9, 104, 1.2, 8]]) things.push({ x, z, draw: () => planter(g, c, [x, GROUND, z], w, k) });
         // a street mirror where the lane comes out, and the bus stop under the bank with its bench
-        things.push({ x: -41.3, z: 40.5, draw: () => { const p = [-41.3, GROUND, 40.5], s = c.scaleAt(p), top = plate(g, c, p, 2.7, 0.36, pc('#f2a45c'), mix(T.glass, T.glint, 0.45)); P.dab(g, top[0] - s * 0.08, top[1] - s * 0.08, s * 0.22, s * 0.14, -0.6, T.glint, { alpha: 0.8 }); } });
+        things.push({ x: -41.3, z: 40.5, draw: () => { const p = [-41.3, GROUND, 40.5], s = c.scaleAt(p), top = plate(g, c, p, 2.7, 0.36, pc('#f2a45c'), mix(T.glass, T.glint, 0.45)); P.dab(g, top[0] - s * 0.08, top[1] - s * 0.08, s * 0.22, s * 0.14, -0.6, nn(c, T.glint, p), { alpha: 0.8 }); } });
         things.push({ x: -36.5, z: 96, draw: () => {
             const p = [-36.5, GROUND, 96], s = c.scaleAt(p), top = plate(g, c, p, 2.4, 0.3, T.frame, T.sign[1]);
             const q = map(c, [p[0], GROUND + 1.25, p[2] - 0.22], [0, 0, 0.44], [0, 0.62, 0]);
             poly(g, rect(q, 0, 1, 0, 1), airy(c, T.frame, p));
-            if (s > 10) { for (const v of [0.25, 0.45, 0.65, 0.82]) rule(g, q(0.12, v), q(0.88, v), airy(c, T.ink, p), 0.9, { alpha: 0.6 }); P.dab(g, top[0], top[1], s * 0.2, s * 0.08, 0, T.frame); }
+            if (s > 10) { for (const v of [0.25, 0.45, 0.65, 0.82]) rule(g, q(0.12, v), q(0.88, v), airy(c, T.ink, p), 0.9, { alpha: 0.6 }); P.dab(g, top[0], top[1], s * 0.2, s * 0.08, 0, nn(c, T.frame, p)); }
             solid(g, c, [p[0] + 0.1, GROUND, p[2] + 2], 0.42, 1.5, 0.42, pc('#8fb3b0'));
             solid(g, c, [p[0] - 0.14, GROUND + 0.42, p[2] + 2], 0.07, 1.5, 0.42, pc('#8fb3b0'));
         } });
@@ -864,14 +878,14 @@ const Town = (() => {
         } });
         for (const [side, z, n] of [[-1, 63, '3'], [1, 111, '3']]) things.push({ x: side * 26.6, z, draw: () => {
             const p = [side * 26.6, CREST.y, z], s = c.scaleAt(p);
-            solid(g, c, p, 0.2, 0.2, 0.85, T.frame, (q, nn) => { poly(g, rect(q, 0, 1, 0.8, 1), T.sign[0]); if (s > 16 && nn[2] < 0) { const o = q(0.2, 0.7), e = q(0.8, 0.7), d = q(0.2, 0.3); P.letter(g, n, { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }, { col: T.ink, w: clamp(s * 0.03, 0.8, 1.6) }); } });
+            solid(g, c, p, 0.2, 0.2, 0.85, T.frame, (q, n2) => { poly(g, rect(q, 0, 1, 0.8, 1), nn(c, T.sign[0], p)); if (s > 16 && n2[2] < 0) { const o = q(0.2, 0.7), e = q(0.8, 0.7), d = q(0.2, 0.3); P.letter(g, n, { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }, { col: nn(c, T.ink, p), w: clamp(s * 0.03, 0.8, 1.6) }); } });
         } });
         for (const [side, z] of [[-1, 90], [1, 73]]) things.push({ x: side * 26.7, z, draw: () => {
             const p = [side * 26.7, CREST.y, z], s = c.scaleAt(p), top = c.pt([p[0], CREST.y + 1.25, z]);
             line(g, c, p, [p[0], CREST.y + 1.5, z], airy(c, T.frame, p), Math.max(1.1, s * 0.08), { taper: false });
             g.setLineDash([]);
             strokeOf(g, Array.from({ length: 16 }, (_, i) => [top[0] + Math.cos((i / 16) * 6.283) * s * 0.3, top[1] + Math.sin((i / 16) * 6.283) * s * 0.3]), airy(c, T.sign[0], p), Math.max(1.4, s * 0.15), true);
-            if (s > 8) for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.5; strokeOf(g, [0, 0.3].map((d) => [top[0] + Math.cos(a + d) * s * 0.3, top[1] + Math.sin(a + d) * s * 0.3]), T.frame, Math.max(1.4, s * 0.15)); }
+            if (s > 8) for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.5; strokeOf(g, [0, 0.3].map((d) => [top[0] + Math.cos(a + d) * s * 0.3, top[1] + Math.sin(a + d) * s * 0.3]), nn(c, T.frame, p), Math.max(1.4, s * 0.15)); }
         } });
         return things;
     }
@@ -899,7 +913,7 @@ const Town = (() => {
         }
         // the shadows
         const sh = [], near = (p, m = 600) => c.depth(p) > 8 && inFrame(c, p, m) && c.scaleAt(p) > 2.6;
-        for (const b of TOWN) {
+        for (const b of c.night ? [] : TOWN) {
             if ((b.z > RAIL.z) !== far || Math.sign(b.x) !== side || !near([b.x, GROUND, b.z])) continue;
             if (b.tree) { const R = b.h * 0.36; sh.push(shadowOf(c, Array.from({ length: 8 }, (_, i) => [b.x + Math.cos(i * 0.785) * R, b.z + Math.sin(i * 0.785) * R]), b.h * 0.7)); continue; }
             const hw = b.w / 2, hd = b.d / 2;
@@ -908,6 +922,7 @@ const Town = (() => {
         for (const L of LINES) for (let z = L.z[0]; z <= L.z[1]; z += L.z[2]) if (Math.sign(L.x) === side && (z > RAIL.z) === far && near([L.x, GROUND, z])) sh.push(shadowOf(c, [[L.x - 0.14, z], [L.x + 0.14, z], [L.x, z + 0.2]], POLE));
         if (!far) for (const [x, z, w, d, h] of [[-38.7, 52, 1.5, 3.5, 1.4], [-38.6, 77, 1.5, 3.5, 1.4], [-38.7, 104, 1.5, 3.5, 1.4], [-38.6, 128, 1.5, 3.5, 1.4], [-38.5, 31, 1.4, 3.3, 1.4], [-41.35, 64.6, 0.72, 2.2, 1.84], [-41.4, 118, 0.72, 1, 1.84], [-36.5, 98, 0.44, 1.5, 0.8]]) if (side < 0 && near([x, GROUND, z])) sh.push(shadowOf(c, [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]], h));
         if (!far && side === Math.sign(CHIMNEY.x) && near([CHIMNEY.x, GROUND, CHIMNEY.z])) sh.push(shadowOf(c, [[CHIMNEY.x - 0.9, CHIMNEY.z], [CHIMNEY.x + 0.9, CHIMNEY.z], [CHIMNEY.x, CHIMNEY.z + 0.9]], CHIMNEY.h));
+        if (c.night) return;
         shade(g, sh, 0.85);
         if (side < 0) for (let z = Math.max(z0, -170); z < Math.min(z1, 276); z += 24) {
             const zb = Math.min(z + 24.2, z1), ctr = [-(FOOT + 1), GROUND, (z + zb) / 2];
@@ -961,7 +976,7 @@ const Town = (() => {
         if (!inFrame(c, top, 200)) return;
         const s = c.scaleAt(p), col = airy(c, T.pole, top), w = Math.max(1.1, s * 0.3), a = c.pt(p), b = c.pt(top);
         rule(g, a, b, col, w, { taper: false, wob: 0.15, dry: 0 });
-        if (s > 9) rule(g, [a[0] + w * 0.28, a[1]], [b[0] + w * 0.24, b[1]], mix(col, T.warm, 0.4), w * 0.3, { taper: false, wob: 0.1 });
+        if (s > 9) rule(g, [a[0] + w * 0.28, a[1]], [b[0] + w * 0.24, b[1]], c.night ? tone(col, 0.06) : mix(col, T.warm, 0.4), w * 0.3, { taper: false, wob: 0.1 });
         for (const [dy, hl] of [[-0.3, 0.85], [-1.45, 0.6]]) {
             line(g, c, [x - hl, top[1] + dy, z], [x + hl, top[1] + dy, z], col, Math.max(1, s * 0.12), { taper: false });
             if (s > 8) for (const k of [-0.8, 0, 0.8]) { const q = c.pt([x + hl * k, top[1] + dy + 0.16, z]); P.dab(g, q[0], q[1], s * 0.16, s * 0.24, 0, mix(T.frame, col, 0.3)); }
@@ -975,7 +990,8 @@ const Town = (() => {
         if (L.lamp && i % L.lamp === 0) {   // a street lamp on an arm over the road
             const dir = x < 0 ? 1 : -1, h = [x + dir * 1.3, top[1] - 4.3, z], q = c.pt(h);
             line(g, c, [x, top[1] - 4.6, z], h, col, Math.max(1, s * 0.09), { taper: false });
-            P.dab(g, q[0], q[1], s * 0.6, s * 0.24, 0, airy(c, T.frame, top));
+            if (c.night) lampHead(g, c, h, dir);
+            else P.dab(g, q[0], q[1], s * 0.6, s * 0.24, 0, airy(c, T.frame, top));
             if (!behindCrest(c, h)) c.lamps.push({ x: q[0], y: q[1] + s * 0.1, s, i });
         }
         if (s > 5) c.perch.push([b[0], b[1], s]);
@@ -1005,8 +1021,8 @@ const Town = (() => {
             for (let X = -30; X <= W + 30; X += 6) { const az = Sky.dome(v, X, v.cy)[0]; pts.push([X, v.cy - v.f * Math.tan(hillEl(L, az) * DEG)]); }
             pts.push([W + 30, v.cy + 6]);
             if (pts.every((p) => p[1] > v.cy - 1.5)) return;
-            const az = v.yaw, col = mix(T.hill, Sky.at(az, 1), L.air);
-            grade(g, pts, [0, v.cy - 70], [0, v.cy], [tone(col, 0.02), col, mix(col, Sky.at(az, 0.5), 0.45)], { seed: 'hill' + li, wob: 0.4, dir: 0.2, streak: 0.5 });
+            const az = v.yaw, col = c.night ? mix(HILLN, Sky.nightAt(az, 1), L.air * 0.45) : mix(T.hill, Sky.at(az, 1), L.air);
+            grade(g, pts, [0, v.cy - 70], [0, v.cy], [tone(col, 0.02), col, mix(col, c.night ? Sky.nightAt(az, 0.5) : Sky.at(az, 0.5), c.night ? 0.25 : 0.45)], { seed: 'hill' + li, wob: 0.4, dir: 0.2, streak: 0.5 });
             // woods on its flanks: darker dabs along the folds
             const r = P.rng('woods' + li);
             for (let i = 0; i < 70; i++) { const X = r() * W, az2 = Sky.dome(v, X, v.cy)[0], hy = v.f * Math.tan(hillEl(L, az2) * DEG); if (hy < 8) continue; P.dab(g, X, v.cy - hy * (0.15 + r() * 0.7), 14 + r() * 26, 4 + r() * 6, 0.2, tone(col, -0.04, 0.05), { alpha: 0.6, seed: i + li * 100 }); }
@@ -1020,10 +1036,10 @@ const Town = (() => {
                 const az = Sky.dome(v, X, v.cy)[0], k = smooth(22, 38, Math.abs(az + 2)), w = wmin * (1 + tr() * 1.6), kind = tr(), hh = hmax * (0.35 + tr() * 0.65) * k, hue = tr(), x0 = X;
                 X += w + tr() * 5;
                 if (k < 0.15 || hh < 2.5) continue;
-                const sky = Sky.at(az, 1), col = mix(mix(T.walls[Math.floor(hue * 7) % 7], T.violet, 0.4), sky, air), win = mix(mix(T.glass, T.violet, 0.3), sky, air * 0.8), on = mix(T.lit, sky, air * 0.35);
+                const sky = c.night ? Sky.nightAt(az, 1) : Sky.at(az, 1), col = c.night ? mix(mix(mix(T.walls[Math.floor(hue * 7) % 7], T.violet, 0.4), HILLN, 0.78), sky, air * 0.4) : mix(mix(T.walls[Math.floor(hue * 7) % 7], T.violet, 0.4), sky, air), win = c.night ? mix(HILLN, sky, air * 0.3) : mix(mix(T.glass, T.violet, 0.3), sky, air * 0.8), on = c.night ? mix(winOf(Math.round(X * 7 + li)), sky, air * 0.25) : mix(T.lit, sky, air * 0.35);
                 if (kind < 0.55) {   // a house: its wall under a roof seen from the side
                     poly(g, [[x0, yb], [x0 + w, yb], [x0 + w, yb - hh * 0.55], [x0, yb - hh * 0.55]], col);
-                    poly(g, [[x0 - 1.5, yb - hh * 0.5], [x0 + w + 1.5, yb - hh * 0.5], [x0 + w * 0.8, yb - hh], [x0 + w * 0.2, yb - hh]], mix(mix(T.roofs[Math.floor(hue * 13) % 6], T.violet, 0.3), sky, air));
+                    poly(g, [[x0 - 1.5, yb - hh * 0.5], [x0 + w + 1.5, yb - hh * 0.5], [x0 + w * 0.8, yb - hh], [x0 + w * 0.2, yb - hh]], c.night ? mix(mix(T.roofs[Math.floor(hue * 13) % 6], HILLN, 0.75), sky, air * 0.4) : mix(mix(T.roofs[Math.floor(hue * 13) % 6], T.violet, 0.3), sky, air));
                     if (hh > 5) for (let i = 0, n = Math.max(1, Math.round(w / 6)); i < n; i++) poly(g, [[x0 + (i + 0.25) * (w / n), yb - hh * 0.42], [x0 + (i + 0.75) * (w / n), yb - hh * 0.42], [x0 + (i + 0.75) * (w / n), yb - hh * 0.2], [x0 + (i + 0.25) * (w / n), yb - hh * 0.2]], tr() < 0.4 ? on : win);
                 } else {             // a block of flats: its floors of windows, the hut and the tank on its roof
                     const top = yb - hh * 1.25, fl = Math.max(2, Math.round((hh * 1.25) / 4.2)), nx = Math.max(2, Math.round(w / 4.5));
@@ -1039,7 +1055,7 @@ const Town = (() => {
             const arms = [[0.62, 0.21], [0.76, 0.25], [0.9, 0.17]];
             g.lineCap = 'round';
             pyl.forEach(([X, h, az], i) => {
-                const col = mix(T.ink, Sky.at(az, 1.5), 0.5 + 0.06 * i), w = clamp(h * 0.022, 0.7, 1.5);
+                const col = c.night ? mix(HILLN, Sky.nightAt(az, 1.5), 0.25 + 0.05 * i) : mix(T.ink, Sky.at(az, 1.5), 0.5 + 0.06 * i), w = clamp(h * 0.022, 0.7, 1.5);
                 for (const sg of [-1, 1]) rule(g, [X + sg * h * 0.13, yb], [X + sg * h * 0.03, yb - h], col, w, { taper: false });
                 for (let k = 0; k < 6; k++) { const a = k / 6, b2 = (k + 1) / 6, wa = lerp(0.13, 0.03, a) * h, wb = lerp(0.13, 0.03, b2) * h; rule(g, [X - wa, yb - h * a], [X + wb, yb - h * b2], col, w * 0.7, { taper: false }); rule(g, [X + wa, yb - h * a], [X - wb, yb - h * b2], col, w * 0.7, { taper: false }); }
                 for (const [ay, aw] of arms) { rule(g, [X - h * aw, yb - h * ay], [X + h * aw, yb - h * ay], col, w * 1.2, { taper: false }); for (const sg of [-1, 1]) rule(g, [X + sg * h * aw, yb - h * ay], [X + sg * h * 0.04, yb - h * (ay + 0.07)], col, w * 0.7, { taper: false }); }
@@ -1059,7 +1075,7 @@ const Town = (() => {
         // the mast on the nearer hill
         const mz = -64, mx = Sky.project(v, mz, 0)[0], my = v.cy - v.f * Math.tan(hillEl(HILLS[1], mz) * DEG);
         if (Math.abs(mz - v.yaw) < 80 && mx > 0 && mx < W) {
-            const col = mix(T.ink, Sky.at(mz, 1), 0.5);
+            const col = c.night ? mix(HILLN, Sky.nightAt(mz, 1), 0.3) : mix(T.ink, Sky.at(mz, 1), 0.5);
             rule(g, [mx, my + 2], [mx, my - 46], col, 1.6, { taper: false });
             for (let k = 0; k < 5; k++) { rule(g, [mx - 5 + k, my - k * 9], [mx + 5 - k, my - k * 9 - 9], col, 0.9); rule(g, [mx + 5 - k, my - k * 9], [mx - 5 + k, my - k * 9 - 9], col, 0.9); }
             c.mast = overBank(c, mx) ? null : [mx, my - 48];
@@ -1068,15 +1084,15 @@ const Town = (() => {
         for (const [a0, a1, el, seed] of [[-47, -9, 0.95, 'cape'], [12.5, 19, 0.36, 'isle']]) {
             const x0 = Sky.project(v, a0, 0)[0], x1 = Sky.project(v, a1, 0)[0];
             if (x1 < -20 || x0 > W + 20 || Math.abs(a0 - v.yaw) > 80) continue;
-            const pts = [[x0, v.cy + 3]], col = mix(T.hill, Sky.at((a0 + a1) / 2, 0.6), 0.55);
+            const pts = [[x0, v.cy + 3]], col = c.night ? mix(HILLN, Sky.nightAt((a0 + a1) / 2, 0.6), 0.3) : mix(T.hill, Sky.at((a0 + a1) / 2, 0.6), 0.55);
             for (let i = 0; i <= 40; i++) { const u = i / 40, e = el * Math.sin(Math.PI * Math.min(1, u * 1.15)) ** 0.7 * (0.75 + 0.25 * P.n1(P.seedOf(seed), u * 7)) * (seed === 'cape' ? 1 - 0.55 * u : 1); pts.push([lerp(x0, x1, u), v.cy - v.f * Math.tan(e * DEG)]); }
             pts.push([x1, v.cy + 3]);
-            grade(g, pts, [0, v.cy - 26], [0, v.cy + 2], [col, mix(col, Sky.at(a1, 0.3), 0.5)], { seed, wob: 0.3, streak: 0.4, dir: 0 });
-            if (seed === 'cape') { const lx = lerp(x0, x1, 0.93), ly = pts[38][1]; rule(g, [lx, ly + 2], [lx, ly - 15], mix(T.frame, col, 0.3), 2.6, { taper: false }); c.light = overBank(c, lx) ? null : [lx, ly - 16]; }
+            grade(g, pts, [0, v.cy - 26], [0, v.cy + 2], [col, mix(col, c.night ? Sky.nightAt(a1, 0.3) : Sky.at(a1, 0.3), c.night ? 0.3 : 0.5)], { seed, wob: 0.3, streak: 0.4, dir: 0 });
+            if (seed === 'cape') { const lx = lerp(x0, x1, 0.93), ly = pts[38][1]; rule(g, [lx, ly + 2], [lx, ly - 15], c.night ? tone(col, 0.05) : mix(T.frame, col, 0.3), 2.6, { taper: false }); c.light = overBank(c, lx) ? null : [lx, ly - 16]; }
         }
         // out at sea: the port's quay across the bay with its cranes, a freighter going out, a sail
         if (Math.abs(v.yaw) < 40) {
-            const sea = (az) => mix(T.ink, Sky.at(az, 0.6), 0.6), X = (az) => Sky.project(v, az, 0)[0], y = v.cy + 0.5;
+            const sea = (az) => (c.night ? mix(HILLN, Sky.nightAt(az, 0.6), 0.25) : mix(T.ink, Sky.at(az, 0.6), 0.6)), X = (az) => Sky.project(v, az, 0)[0], y = v.cy + 0.5;
             const qc = sea(-1.6);
             poly(g, [[X(-2.7), y + 1], [X(-0.55), y + 1], [X(-0.55), y - 2.6], [X(-2.7), y - 2.6]], mix(qc, Sky.at(-1.6, 0.6), 0.25));
             for (const az of [-2.2, -1.55, -0.95]) {
@@ -1097,19 +1113,25 @@ const Town = (() => {
             rule(g, [sx - 24, y - 2], [sx + 24, y - 2], mix(sc, T.sign[0], 0.35), 1, { taper: false, alpha: 0.8 });
             const bx = X(4.6), bc = sea(4.6);
             poly(g, [[bx - 5, y - 1.6], [bx + 5, y - 1.6], [bx + 4, y + 0.6], [bx - 4, y + 0.6]], bc);
-            poly(g, [[bx - 0.5, y - 2], [bx - 0.5, y - 11], [bx + 4.5, y - 2.4]], mix(T.frame, Sky.at(4.6, 1), 0.35));
+            poly(g, [[bx - 0.5, y - 2], [bx - 0.5, y - 11], [bx + 4.5, y - 2.4]], c.night ? mix(bc, Sky.nightAt(4.6, 1), 0.3) : mix(T.frame, Sky.at(4.6, 1), 0.35));
+            if (c.night) {   // the quay's lamps and the freighter's, little points of light
+                for (let k = 0; k < 9; k++) P.dab(g, X(-2.7 + k * 0.27), y - 2.2 - (k % 3) * 0.5, 1.3, 1.3, 0, k % 4 ? WINW : LAMPC);
+                for (const [dx, dy] of [[-20, -5], [-17, -9], [-14, -11], [-16.7, -16.8], [-4, -13.2], [9, -13.2], [20, -2.5], [-8, -2.5], [4, -2.5]]) P.dab(g, sx + dx, y + dy, 1.4, 1.4, 0, dy < -16 ? pc('#ff6a5c') : WINW);
+            }
         }
     }
     // the water's paint at a point of the frame: the sky above it, turned over and deepened, and
     // the nearer the deeper (water seen steeply gives back little of the sky), so the river runs
     // from the glow out at the horizon to a dark slate at our feet
     function waterAt(c, X, Y) {
+        if (c.night) { const v = c.view, [az, el] = (v.dome ?? ((a, b) => Sky.dome(v, a, b)))(X, 2 * v.cy - Y), e = Math.max(0.2, el), k = clamp(e / 20); return mul(mix(Sky.nightAt(az, e * 1.3 + 0.5), WATERN, 0.4 + 0.45 * k), 1 - 0.3 * k); }
         const v = c.view, [az, el] = Sky.dome(v, X, 2 * v.cy - Y), e = Math.max(0.2, el), k = clamp(e / 24);
         return mul(mix(Sky.at(az, e * 1.2 + 0.6), T.water, 0.16 + 0.5 * k), 1 - 0.3 * k);
     }
     // where on the frame the water's glitter gathers: under the sun's glow, or the frame's edge nearest it
     const sunX = (v) => Sky.project(v, clamp(Sky.SUN, v.yaw - 21, v.yaw + 21), 0)[0];
     function water(g, c) {
+        if (c.night) return waterN(g, c);
         const v = c.view, q = 6, y0 = v.cy - 2, w = Math.ceil((W + 80) / q), h = Math.ceil((H + 40 - y0) / q);
         if (h < 2) return;
         const t = document.createElement('canvas');
@@ -1181,6 +1203,14 @@ const Town = (() => {
     }
     // the land, to the horizon: one graded wash from the air into the ground's own colour
     function land(g, c, side) {
+        if (c.night) {   // (at night: the banks follow the river's bend)
+            const v = c.view, zs = [-2500, -700, -400, -260, -200, -160, -135, -115, -95, -75, -55, -40, -28, -15, SHORE];
+            const pts = c.poly([...zs.map((z) => [side < 0 ? xL(z) : xR(z), 0.2, z]), [side * 7000, 0.2, SHORE], [side * 7000, 0.2, -2500]]);
+            if (pts.length < 3) return;
+            const base = litN(c, T.road, [0, 1, 0], [c.eye[0], 0, c.eye[2]], 1), hz = mix(NIGHT_HAZE, Sky.nightAt(v.yaw + side * 20, 1), 0.35);
+            grade(g, pts, [0, v.cy], [0, Math.min(H, v.cy + 620)], [mix(base, hz, 0.85), mix(base, hz, 0.62), mix(base, hz, 0.38), mix(base, hz, 0.15), base], { seed: 'land' + side + v.name, wob: 0, dir: 0, streak: 0.6 });
+            return;
+        }
         const v = c.view, pts = c.poly([[side * RIVER, 0.2, -2500], [side * RIVER, 0.2, SHORE], [side * 7000, 0.2, SHORE], [side * 7000, 0.2, -2500]]);
         if (pts.length < 3) return;
         const hz = Sky.at(v.yaw + side * 20, 0.6);
@@ -1197,21 +1227,33 @@ const Town = (() => {
             { a: [CREST.x1, CREST.y], b: [FOOT, GROUND], col: T.grass, n: [0.72, 0.7], kind: 'grass', land: true },
             { a: [FOOT, GROUND], b: [ROAD, GROUND], col: T.road, n: [0, 1], kind: 'road', land: true },
         ];
-        const step = 12, segs = [];
-        for (let z = z0; z < z1; z += step) segs.push(z);
-        segs.sort((a, b) => Math.abs(b + step / 2 - c.eye[2]) - Math.abs(a + step / 2 - c.eye[2]));
-        for (const z of segs) {
-            const za = z, zb = Math.min(z1, z + step) + 0.15;
-            for (const st of strips) {
-                const n = [side * st.n[0], st.n[1], 0], ctr = [side * (st.a[0] + st.b[0]) / 2, (st.a[1] + st.b[1]) / 2, (za + zb) / 2];
+        // (at night the right bank goes with the river's bend, and upstream of the bend the left
+        // bank's levee stands back from the water behind the low ground: PLAIN)
+        const shx = c.night && side > 0 ? OFF : () => 0, X = (u, z) => side * u + shx(z), ux = (v, z) => (typeof v === 'function' ? v(z) : v);
+        const plain = c.night && side < 0 ? [
+            { a: [(z) => RIVER - OFF(z), 0], b: [(z) => RIVER - OFF(z) + 1.6, PLAIN], col: T.concrete, n: [-0.76, 0.65], kind: 'rev', low: true },
+            { a: [(z) => RIVER - OFF(z) + 1.6, PLAIN], b: [21.5, PLAIN], col: T.grass, n: [0, 1], kind: 'grass', flat: true },
+            { a: [21.5, PLAIN], b: [CREST.x0, CREST.y], col: T.grass, n: [-0.78, 0.62], kind: 'grass' },
+            ...strips.slice(2),
+        ] : null;
+        // (at night, where we stand on the bank, its lengths near us are cut finer)
+        const segs = [], fine = c.night && Math.abs(Math.abs(c.eye[0] - shx(c.eye[2])) - 26) < 12;
+        for (let z = z0; z < z1; z += 12) { if (fine && Math.abs(z + 6 - c.eye[2]) < 22) for (let j = 0; j < 12; j += 2) segs.push([z + j, 2, z]); else segs.push([z, 12, z]); }
+        segs.sort((a, b) => Math.abs(b[0] + b[1] / 2 - c.eye[2]) - Math.abs(a[0] + a[1] / 2 - c.eye[2]));
+        for (const [z, step, zh] of segs) {
+            const head = z === zh;
+            const za = z, zb = Math.min(z1, z + step) + 0.15, zm = (za + zb) / 2, onPlain = plain && zm < -15;
+            for (const st of onPlain ? plain : strips) {
+                const ax = ux(st.a[0], zm), bx = ux(st.b[0], zm), n = [side * st.n[0], st.n[1], 0], ctr = [X((ax + bx) / 2, zm), (st.a[1] + st.b[1]) / 2, (za + zb) / 2];
                 if ((riverOnly && st.land) || !sees(c, ctr, n)) continue;
-                const pts = c.poly([[side * st.a[0], st.a[1], za], [side * st.a[0], st.a[1], zb], [side * st.b[0], st.b[1], zb], [side * st.b[0], st.b[1], za]]);
+                if (st.flat && ax >= bx) continue;
+                const pts = c.poly([[X(ux(st.a[0], za), za), st.a[1], za], [X(ux(st.a[0], zb), zb), st.a[1], zb], [X(ux(st.b[0], zb), zb), st.b[1], zb], [X(ux(st.b[0], za), za), st.b[1], za]]);
                 if (pts.length < 3) continue;
                 const bb = P.bbox(pts);
                 if (bb.x > W + 40 || bb.x + bb.w < -40 || bb.y > H + 40 || bb.w * bb.h < 1) continue;
                 const s = c.depth(ctr) > 2 ? c.scaleAt(ctr) : 60, col = lit(c, st.col, n, ctr, st.kind === 'grass' ? 0.35 : 1), seed = st.kind + side + z, r = P.rng(seed);
-                const q = (u, vv) => c.pt([side * lerp(st.a[0], st.b[0], vv), lerp(st.a[1], st.b[1], vv), lerp(za, zb, u)]);
-                const safe = c.depth([ctr[0], ctr[1], za]) > 3;
+                const q = (u, vv) => { const zz = lerp(za, zb, u); return c.pt([X(lerp(ux(st.a[0], zz), ux(st.b[0], zz), vv), zz), lerp(st.a[1], st.b[1], vv), zz]); };
+                const safe = c.night ? [[st.a, za], [st.a, zb], [st.b, za], [st.b, zb]].every(([e, zz]) => c.depth([X(ux(e[0], zz), zz), e[1], zz]) > 0.25) : c.depth([ctr[0], ctr[1], za]) > 3;
                 area(g, pts, col, { seed, wob: s > 10 ? 0.7 : 0.2, flat: s < 4, drift: st.kind === 'grass' ? 0.045 : 0.025, dir: 1.2 });
                 if (!safe || s < 5) continue;
                 if (st.kind === 'rev') {   // blocks: courses along the river, joints up the slope, the wet foot
@@ -1220,8 +1262,8 @@ const Town = (() => {
                     poly(g, [q(0, 0), q(1, 0), q(1, 0.16), q(0, 0.13)], mix(col, T.leafDark, 0.45), 0.8);
                     rule(g, q(0, 1), q(1, 1), tone(col, 0.07), clamp(s * 0.08, 1, 3));
                     // the mark the high water leaves, what the rain washes down the blocks
-                    const dk = tone(col, -0.08, 0.07), zi = Math.round(z / step), ink = airy(c, T.ink, ctr), lw = clamp(s * 0.05, 0.8, 2);
-                    const slope = Math.hypot(REV.x - RIVER, REV.y), round = (u, vv, rad, n2 = 12) => Array.from({ length: n2 }, (_, i) => q(u + (Math.cos((i / n2) * 6.283) * rad) / (zb - za), vv + (Math.sin((i / n2) * 6.283) * rad) / slope));   // a round lying on the slope
+                    const dk = tone(col, -0.08, 0.07), zi = head ? Math.round(zh / 12) : 0.5, ink = airy(c, T.ink, ctr), lw = clamp(s * 0.05, 0.8, 2);
+                    const slope = st.low ? Math.hypot(1.6, PLAIN) : Math.hypot(REV.x - RIVER, REV.y), round = (u, vv, rad, n2 = 12) => Array.from({ length: n2 }, (_, i) => q(u + (Math.cos((i / n2) * 6.283) * rad) / (zb - za), vv + (Math.sin((i / n2) * 6.283) * rad) / slope));   // a round lying on the slope
                     poly(g, [q(0, 0.13), q(1, 0.16), q(1, 0.27 + r() * 0.07), q(0.5, 0.25 + r() * 0.07), q(0, 0.3)], dk, 0.4);
                     for (let k = 0; k < 6; k++) { const u = r() * 0.95, w = 0.012 + r() * 0.03, v0 = 0.3 + r() * 0.45; poly(g, [q(u, 1), q(u + w, 1), q(u + w * 0.7, v0), q(u + w * 0.2, v0)], dk, 0.28); }
                     if (((zi % 3) + 3) % 3 === 1 && s > 6) {   // a drain's mouth, and the long green stain under it
@@ -1261,10 +1303,10 @@ const Town = (() => {
                     const A = bb.w * bb.h, dk = airy(c, T.grassDark, ctr), lt2 = airy(c, T.grassLit, ctr);
                     for (let k = 0, n2 = Math.round(clamp(A / 2600, 4, 40)); k < n2; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * (1.3 + r() * 2.2), s * (0.07 + r() * 0.1), -0.08 + r() * 0.1, r() < 0.5 ? dk : tone(col, 0.05), { alpha: 0.24, seed: k + z }); }
                     if (s > 9) for (let k = 0, n2 = Math.round(clamp(A / 420, 10, 300)); k < n2; k++) { const p = q(r(), r()), l = Math.min(13, s * (0.1 + r() * 0.2)), k2 = r(); P.stroke(g, [[p[0], p[1]], [p[0] + (r() - 0.5) * l * 1.3, p[1] - l]], clamp(s * 0.05, 1, 2.2), k2 < 0.4 ? dk : k2 < 0.8 ? tone(col, 0.06) : lt2, { t0: 0.9, t1: 0.1, alpha: 0.7, seed: k }); }
-                    if (s > 14) for (let k = 0; k < 12; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * 0.13, s * 0.11, 0, T.cloth[k % 4], { seed: k }); }
+                    if (s > 14) for (let k = 0; k < 12; k++) { const p = q(r(), r()); P.dab(g, p[0], p[1], s * 0.13, s * 0.11, 0, nn(c, T.cloth[k % 4], ctr), { seed: k }); }
                     if (s > 6) {
-                        const zi = Math.round(z / step);
-                        if (((zi % 5) + 5) % 5 === (st.land ? 1 : 3)) {   // where people cut down the bank the grass is worn to the earth
+                        const zi = Math.round(zh / 12);
+                        if (head && ((zi % 5) + 5) % 5 === (st.land ? 1 : 3)) {   // where people cut down the bank the grass is worn to the earth
                             const u0 = 0.15 + r() * 0.2, u1 = u0 + 0.45, w = 0.06, ec = lit(c, mix(T.earth, st.col, 0.3), n, ctr);
                             poly(g, [q(u0, 0), q(u0 + w, 0), q(lerp(u0, u1, 0.5) + w, 0.5), q(u1 + w, 1), q(u1, 1), q(lerp(u0, u1, 0.5) - w * 0.2, 0.5)], ec, 0.8);
                             for (let k = 0; k < 8; k++) { const v = r(), m = q(lerp(u0, u1, v) + (r() < 0.5 ? -0.01 : w + 0.01), v); P.dab(g, m[0], m[1], s * 0.5, s * 0.08, 0, col, { alpha: 0.8, seed: k + 70 }); }
@@ -1272,21 +1314,21 @@ const Town = (() => {
                         for (let k = 0, nk = 2 + Math.floor(r() * 3); k < nk; k++) {   // clumps of taller weeds, some gone to seed
                             const m = q(r(), 0.1 + r() * 0.8), gd = airy(c, T.grassDark, ctr), gt = airy(c, mix(T.grassLit, T.warm, 0.25), ctr);
                             P.dab(g, m[0], m[1], s * 0.9, s * 0.2, 0, gd, { alpha: 0.5, seed: k + 90 });
-                            for (let j = 0; j < 9; j++) { const bx = m[0] + (r() - 0.5) * s * 0.8, h = Math.min(26, s * (0.3 + r() * 0.45)), ln = (r() - 0.5) * h * 0.7; P.stroke(g, [[bx, m[1]], [bx + ln * 0.4, m[1] - h * 0.6], [bx + ln, m[1] - h]], clamp(s * 0.05, 0.9, 2.2), j % 3 ? gd : gt, { t0: 1, t1: 0.15, alpha: 0.9, seed: k * 20 + j }); if (s > 9 && j % 4 === 0) P.dab(g, bx + ln, m[1] - h, s * 0.1, s * 0.1, 0, j % 8 ? T.cloth[3] : T.frame, { seed: j }); }
+                            for (let j = 0; j < 9; j++) { const bx = m[0] + (r() - 0.5) * s * 0.8, h = Math.min(26, s * (0.3 + r() * 0.45)), ln = (r() - 0.5) * h * 0.7; P.stroke(g, [[bx, m[1]], [bx + ln * 0.4, m[1] - h * 0.6], [bx + ln, m[1] - h]], clamp(s * 0.05, 0.9, 2.2), j % 3 ? gd : gt, { t0: 1, t1: 0.15, alpha: 0.9, seed: k * 20 + j }); if (s > 9 && j % 4 === 0) P.dab(g, bx + ln, m[1] - h, s * 0.1, s * 0.1, 0, nn(c, j % 8 ? T.cloth[3] : T.frame, ctr), { seed: j }); }
                         }
                     }
                 } else if (st.kind === 'path') {   // two worn tracks and the grass creeping in
                     for (const vv of [0.3, 0.7]) rule(g, q(0, vv), q(1, vv), tone(col, 0.05), clamp(s * 0.35, 1, 14), { alpha: 0.5 });
                     for (let k = 0; k < 14; k++) { const p = q(r(), r() < 0.5 ? r() * 0.1 : 1 - r() * 0.1), gc = airy(c, r() < 0.5 ? T.grass : T.grassDark, ctr); P.dab(g, p[0], p[1], s * (0.3 + r() * 0.5), s * (0.05 + r() * 0.05), 0, gc, { alpha: 0.75, seed: k }); if (s > 9) for (let j = 0; j < 3; j++) { const l = Math.min(11, s * (0.1 + r() * 0.14)), bx = p[0] + (r() - 0.5) * s * 0.4; P.stroke(g, [[bx, p[1]], [bx + (r() - 0.5) * l, p[1] - l]], clamp(s * 0.05, 1, 2), gc, { t0: 0.9, t1: 0.1, alpha: 0.8, seed: k * 3 + j }); } }
                     if (s > 11) for (let k = 0; k < 40; k++) { const m = q(r(), 0.08 + r() * 0.84); P.dab(g, m[0], m[1], s * 0.06, s * 0.04, 0, r() < 0.5 ? tone(col, 0.09) : tone(col, -0.1, 0.06), { alpha: 0.7, seed: k + 30 }); }
-                    if (side < 0 && s > 4) {   // the low sun lays the rail across the path
+                    if (side < 0 && s > 4 && !c.night) {   // the low sun lays the rail across the path
                         const y = CREST.y + 0.03, xr = side * (CREST.x0 + 0.25), dx = SHD[0] * SHK, dz = SHD[1] * SHK, sh = [];
                         for (const [h, w] of [[1, 0.09], [0.55, 0.07]]) sh.push(boxed(c.poly([[xr + dx * h, y, za + dz * h], [xr + dx * h, y, zb + dz * h], [xr + dx * h - w, y, zb + dz * h], [xr + dx * h - w, y, za + dz * h]])));
                         for (let zz = z; zz < z + step; zz += 2) sh.push(boxed(c.poly([[xr, y, zz], [xr + dx, y, zz + dz], [xr + dx - 0.1, y, zz + dz], [xr - 0.1, y, zz]])));
                         shade(g, sh, 0.75);
                     }
                 } else if (s > 6) {   // the road: its white edge line, mended patches, a manhole
-                    rule(g, q(0, 0.1), q(1, 0.1), mix(T.frame, col, 0.4), clamp(s * 0.1, 0.8, 3), { alpha: 0.8, dry: 0.3 });
+                    rule(g, q(0, 0.1), q(1, 0.1), mix(nn(c, T.frame, ctr), col, 0.4), clamp(s * 0.1, 0.8, 3), { alpha: 0.8, dry: 0.3 });
                     for (let k = 0; k < 2; k++) { const u = r() * 0.7, vv = 0.2 + r() * 0.5; poly(g, [q(u, vv), q(u + 0.1 + r() * 0.2, vv), q(u + 0.1 + r() * 0.2, vv + 0.25), q(u, vv + 0.25)], tone(col, k ? -0.04 : 0.035), 0.6); }
                     if (s > 9) { const m = q(0.3 + r() * 0.4, 0.55); P.dab(g, m[0], m[1], s * 0.7, s * 0.34, 0, tone(col, -0.07, 0.05)); P.dab(g, m[0], m[1], s * 0.5, s * 0.22, 0, tone(col, -0.02)); }
                     rule(g, q(0, 0.97), q(1, 0.97), tone(col, 0.07), clamp(s * 0.08, 0.8, 2.6), { alpha: 0.8 });
@@ -1295,28 +1337,33 @@ const Town = (() => {
                 }
             }
             // the rail along the crest on the river's side, and a flight of steps every so often
-            const pr = [side * (CREST.x0 + 0.25), CREST.y, z + step / 2];
+            const pr = [X(CREST.x0 + 0.25, z + step / 2), CREST.y, z + step / 2];
             if (c.depth(pr) > 4 && inFrame(c, pr, 100)) {
                 const s = c.scaleAt(pr), col = airy(c, mix(T.frame, T.violet, 0.3), pr);
-                if (s > 3.5) {
+                if (s > 3.5 && c.night) {   // (at night: the rail follows the bend, and stops short of the drinks machine under the viaduct)
+                    const xr = (zz) => X(CREST.x0 + 0.25, zz), gap = side < 0 ? [145.4, 153.4] : [1e9, 1e9], spans = [[z, Math.min(z + step, gap[0])], [Math.max(z, gap[1]), z + step]].filter(([a, b]) => b > a + 0.01);
+                    for (const [a, b] of spans) for (const hh of [1, 0.55]) for (let k = 0, nk = OFF(a) !== OFF(b) && side > 0 ? 4 : 1; k < nk; k++) { const z2 = lerp(a, b, k / nk), z3 = lerp(a, b, (k + 1) / nk); line(g, c, [xr(z2), CREST.y + hh, z2], [xr(z3), CREST.y + hh, z3], col, clamp(s * 0.06, 0.8, 2.4), { taper: false }); }
+                    for (let zz = z; zz < z + step; zz += 2) if (zz < gap[0] - 0.01 || zz > gap[1]) line(g, c, [xr(zz), CREST.y, zz], [xr(zz), CREST.y + 1, zz], col, clamp(s * 0.07, 0.8, 2.6), { taper: false });
+                    if (z < gap[0] && z + step > gap[0]) line(g, c, [xr(gap[0]), CREST.y, gap[0]], [xr(gap[0]), CREST.y + 1.05, gap[0]], col, clamp(s * 0.1, 0.9, 3.4), { taper: false });
+                } else if (s > 3.5) {
                     for (const hh of [1, 0.55]) line(g, c, [pr[0], CREST.y + hh, z], [pr[0], CREST.y + hh, z + step], col, clamp(s * 0.06, 0.8, 2.4), { taper: false });
                     for (let zz = z; zz < z + step; zz += 2) line(g, c, [pr[0], CREST.y, zz], [pr[0], CREST.y + 1, zz], col, clamp(s * 0.07, 0.8, 2.6), { taper: false });
                 }
-                if (((Math.round(z / step) % 5) + 5) % 5 === 2 && s > 3) {   // steps down the revetment to the water
+                if (head && ((Math.round(zh / 12) % 5) + 5) % 5 === 2 && s > 3 && !(c.night && side < 0 && z + step / 2 < -15)) {   // steps down the revetment to the water
                     const st2 = lit(c, T.concrete, [-side * 0.78, 0.62, 0], pr);
-                    const qs = (u, vv) => c.pt([side * lerp(RIVER, CREST.x0, vv), lerp(0, CREST.y, vv), z + 3 + u * 2.4]);
+                    const qs = (u, vv) => c.pt([X(lerp(RIVER, CREST.x0, vv), z + 3 + u * 2.4), lerp(0, CREST.y, vv), z + 3 + u * 2.4]);
                     poly(g, [qs(0, 0), qs(1, 0), qs(1, 1), qs(0, 1)], tone(st2, 0.03));
                     for (let k = 1; k < 16; k++) rule(g, qs(0, k / 16), qs(1, k / 16), tone(st2, -0.1, 0.08), clamp(s * 0.05, 0.7, 1.8), { alpha: 0.7 });
                     const rz = z + 3 + (c.eye[2] < z ? 2.4 : 0);
-                    line(g, c, [side * RIVER, 0.9, rz], [side * CREST.x0, CREST.y + 0.9, rz], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
-                    for (const vv of [0, 0.33, 0.66, 1]) line(g, c, [side * lerp(RIVER, CREST.x0, vv), lerp(0, CREST.y, vv), rz], [side * lerp(RIVER, CREST.x0, vv), lerp(0, CREST.y, vv) + 0.9, rz], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
+                    line(g, c, [X(RIVER, rz), 0.9, rz], [X(CREST.x0, rz), CREST.y + 0.9, rz], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
+                    for (const vv of [0, 0.33, 0.66, 1]) line(g, c, [X(lerp(RIVER, CREST.x0, vv), rz), lerp(0, CREST.y, vv), rz], [X(lerp(RIVER, CREST.x0, vv), rz), lerp(0, CREST.y, vv) + 0.9, rz], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
                 }
-                if (!riverOnly && ((Math.round(z / step) % 5) + 5) % 5 === 4 && s > 3) {   // and down the grass to the road, with a handrail
-                    const st2 = lit(c, T.concrete, [side * 0.72, 0.7, 0], pr), ql = (u, vv) => c.pt([side * lerp(CREST.x1, FOOT, vv), lerp(CREST.y, GROUND, vv), z + 5 + u * 1.8]);
+                if (!riverOnly && head && ((Math.round(zh / 12) % 5) + 5) % 5 === 4 && s > 3) {   // and down the grass to the road, with a handrail
+                    const st2 = lit(c, T.concrete, [side * 0.72, 0.7, 0], pr), ql = (u, vv) => c.pt([X(lerp(CREST.x1, FOOT, vv), z + 5 + u * 1.8), lerp(CREST.y, GROUND, vv), z + 5 + u * 1.8]);
                     poly(g, [ql(0, 0), ql(1, 0), ql(1, 1), ql(0, 1)], st2);
                     for (let k = 1; k < 18; k++) rule(g, ql(0, k / 18), ql(1, k / 18), tone(st2, -0.1, 0.08), clamp(s * 0.05, 0.7, 1.8), { alpha: 0.7 });
-                    line(g, c, [side * CREST.x1, CREST.y + 0.9, z + 5], [side * FOOT, GROUND + 0.9, z + 5], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
-                    for (const vv of [0, 0.5, 1]) line(g, c, [side * lerp(CREST.x1, FOOT, vv), lerp(CREST.y, GROUND, vv), z + 5], [side * lerp(CREST.x1, FOOT, vv), lerp(CREST.y, GROUND, vv) + 0.9, z + 5], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
+                    line(g, c, [X(CREST.x1, z + 5), CREST.y + 0.9, z + 5], [X(FOOT, z + 5), GROUND + 0.9, z + 5], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
+                    for (const vv of [0, 0.5, 1]) line(g, c, [X(lerp(CREST.x1, FOOT, vv), z + 5), lerp(CREST.y, GROUND, vv), z + 5], [X(lerp(CREST.x1, FOOT, vv), z + 5), lerp(CREST.y, GROUND, vv) + 0.9, z + 5], col, clamp(s * 0.06, 0.8, 2.2), { taper: false });
                 }
             }
         }
@@ -1326,7 +1373,7 @@ const Town = (() => {
     const steel = (c, p, k = 1) => airy(c, mix(T.steelDark, T.steel, k), p);
     // one side of the truss (zp: its plane): chords, posts, diagonals, gussets
     function truss(g, c, zp, k) {
-        const R = RAIL, s = c.scaleAt([0, R.y, zp]), w = (m) => Math.max(1.1, s * m), n = Math.round((2 * R.end) / R.panel), col = steel(c, [0, R.y, zp], k), lt = mix(col, T.warm, 0.35);
+        const R = RAIL, s = c.scaleAt([0, R.y, zp]), w = (m) => Math.max(1.1, s * m), n = Math.round((2 * R.end) / R.panel), col = steel(c, [0, R.y, zp], k), lt = c.night ? tone(col, 0.07, -0.04) : mix(col, T.warm, 0.35);
         for (let i = 0; i <= n; i++) {
             const x = -R.end + i * R.panel, pier = i === 0 || i === n || i === n / 2;
             line(g, c, [x, R.y - 0.6, zp], [x, R.top, zp], col, w(pier ? 0.46 : 0.3), { taper: false });
@@ -1334,7 +1381,7 @@ const Town = (() => {
             if (s > 7 && (k < 1 || s < 8.5)) for (const y of [R.y - 0.6, R.top]) { const q = c.pt([x, y, zp]); P.dab(g, q[0], q[1], w(1.1), w(0.9), 0, col); }
             else if (s > 7) for (const [y, d] of [[R.y - 0.6, 1], [R.top, -1]]) {   // the gusset where the members meet, and its rivets
                 const pl = [[-1.05, -0.3], [1.05, -0.3], [1.05, 0.4], [0.5, 1.1], [-0.5, 1.1], [-1.05, 0.4]].map(([dx, dy]) => c.pt([x + dx, y + dy * d, zp]));
-                poly(g, pl, mix(col, T.warm, 0.14));
+                poly(g, pl, c.night ? tone(col, 0.03) : mix(col, T.warm, 0.14));
                 strokeOf(g, pl, tone(col, -0.1, 0.08), Math.max(0.8, s * 0.04), true);
                 if (s > 10) for (const [dx, dy] of [[-0.75, 0.05], [-0.25, 0.05], [0.25, 0.05], [0.75, 0.05], [-0.3, 0.6], [0.3, 0.6]]) { const q = c.pt([x + dx, y + dy * d, zp]); P.dab(g, q[0], q[1], Math.max(1.3, s * 0.11), Math.max(1.3, s * 0.11), 0, tone(col, -0.14, 0.1)); }
             }
@@ -1426,7 +1473,7 @@ const Town = (() => {
             if (c.depth(sp) > 8 && inFrame(c, sp, 60) && ss > 4) {
                 line(g, c, sp, [sp[0], R.y + 4.9, sp[2]], ink, Math.max(1, ss * 0.12), { taper: false });
                 poly(g, [[q[0] - ss * 0.3, q[1] - ss * 0.75], [q[0] + ss * 0.3, q[1] - ss * 0.75], [q[0] + ss * 0.3, q[1] + ss * 0.75], [q[0] - ss * 0.3, q[1] + ss * 0.75]], ink);
-                if (side < 0) { P.dab(g, q[0], q[1] + ss * 0.35, ss * 0.3, ss * 0.3, 0, T.red); P.dab(g, q[0], q[1] - ss * 0.3, ss * 0.28, ss * 0.28, 0, mix(ink, T.frame, 0.25)); }
+                if (side < 0) { P.dab(g, q[0], q[1] + ss * 0.35, ss * 0.3, ss * 0.3, 0, T.red); P.dab(g, q[0], q[1] - ss * 0.3, ss * 0.28, ss * 0.28, 0, nn(c, mix(ink, T.frame, 0.25), sp)); if (c.night && LIGHTS) P.glow(g, q[0], q[1] + ss * 0.35, ss * 1.6, ss * 1.6, T.red, 0.5, 'screen'); }
             }
         }
         for (let i = 0, n = Math.round((2 * R.end) / R.panel); i <= n; i += 2) c.perch.push([...c.pt([-R.end + i * R.panel + 1.3, R.top + 0.25, near]), s]);
@@ -1456,7 +1503,7 @@ const Town = (() => {
             if (k < 10) { const p2 = [-16.5 + (u + 0.1) * 7.5 + Math.sin((u + 0.1) * 3.1416) * 1.6, 0, 55 + (u + 0.1) * 15]; if (c.depth(p2) > 8) { const q2 = c.pt(p2); rule(g, q, [(q[0] + q2[0]) / 2, (q[1] + q2[1]) / 2 + sc * 0.12], tone(waterAt(c, q[0], q[1]), -0.14, 0.1), Math.max(0.8, sc * 0.04), { alpha: 0.5 }); rule(g, [(q[0] + q2[0]) / 2, (q[1] + q2[1]) / 2 + sc * 0.12], q2, tone(waterAt(c, q[0], q[1]), -0.14, 0.1), Math.max(0.8, sc * 0.04), { alpha: 0.5 }); } }   // the rope between them, just under the water
             P.dab(g, q[0], q[1] - rr * 0.2, rr * 2, rr * 1.7, 0, col, { seed: k + 10 });
             P.dab(g, q[0] + rr * 0.12, q[1] + rr * 0.2, rr * 1.6, rr * 0.8, 0, tone(col, -0.13, 0.1), { alpha: 0.85, seed: k + 15 });
-            P.dab(g, q[0] - rr * 0.25, q[1] - rr * 0.55, rr * 0.7, rr * 0.45, -0.5, mix(col, T.glint, 0.6), { seed: k + 20 });
+            P.dab(g, q[0] - rr * 0.25, q[1] - rr * 0.55, rr * 0.7, rr * 0.45, -0.5, c.night ? tone(col, 0.08) : mix(col, T.glint, 0.6), { seed: k + 20 });
         }
         if (a[1] > H) return;
         const col = tone(waterAt(c, a[0], a[1] + 30), -0.13, 0.12), len = s * (R.deck + 2);
@@ -1519,7 +1566,7 @@ const Town = (() => {
             const s = c.scaleAt(p), a = c.pt(p), col = airy(c, mix(T.ink, T.wood[0], 0.6), p), h = s * (1.5 + (k % 3) * 0.3);
             P.stroke(g, [[a[0], a[1]], [a[0] + 1, a[1] + h * 0.7], [a[0] - 1, a[1] + h * 1.2]], Math.max(1, s * 0.2), tone(waterAt(c, a[0], a[1]), -0.1, 0.1), { t0: 1, t1: 0.15, alpha: 0.55 });
             rule(g, a, [a[0], a[1] - h], col, Math.max(1.2, s * 0.24), { taper: false });
-            P.dab(g, a[0], a[1] - h, Math.max(1.6, s * 0.3), Math.max(1.2, s * 0.16), 0, mix(col, T.warm, 0.5));
+            P.dab(g, a[0], a[1] - h, Math.max(1.6, s * 0.3), Math.max(1.2, s * 0.16), 0, c.night ? tone(col, 0.08) : mix(col, T.warm, 0.5));
         }
     }
     // the bath house's chimney: a tapering shaft, its dark mouth, two bands
@@ -1533,6 +1580,725 @@ const Town = (() => {
         for (const k of [0.16, 0.24]) { const m = mid(b, a, k), wm = lerp(w1, w0, k); rule(g, [m[0] - wm / 2, m[1]], [m[0] + wm / 2, m[1]], airy(c, T.sign[0], p), Math.max(1.2, s * 0.5), { taper: false }); }
         if (s > 5) for (let k = 0; k < 14; k++) { const m = mid(b, a, 0.3 + k * 0.05); rule(g, [m[0] + lerp(w1, w0, 0.3 + k * 0.05) * 0.2, m[1]], [m[0] + lerp(w1, w0, 0.3 + k * 0.05) * 0.38, m[1]], airy(c, T.ink, p), 1, { alpha: 0.6 }); }
         c.smoke = [b[0], b[1], s];
+    }
+
+    // ------------------------------------------------------------------ the night's pieces
+    const winOf = (n) => (h01(n >>> 0) < 0.32 ? WINC : WINW);
+    const HILLN = tgt('#1d2142'), WATERN = tgt('#141731');
+    // light laid on the ground as a shape of its own: a few soft rings one inside the other,
+    // brightest under the light (only in the painting made with its lights)
+    function pool(g, c, p, R, col, a, sz = 1) {
+        if (!LIGHTS) return;
+        const m = c.P({ x: p[0], y: p[1], z: p[2] });
+        if (m.depth < 0.3) return;
+        for (const [k, al] of [[1, 0.3], [0.74, 0.42], [0.5, 0.55], [0.28, 0.7]]) {
+            const q = boxed(c.poly(Array.from({ length: 40 }, (_, i) => [p[0] + Math.cos((i / 40) * 6.283) * R * k, p[1] + 0.03, p[2] + Math.sin((i / 40) * 6.283) * R * k * sz])));
+            if (q.length < 3) continue;
+            P.soft(g, clamp(R * k * m.s * 0.1, 1.5, 60), (gg) => { P.path(gg, q); gg.fillStyle = css(col, a * al); gg.fill(); }, { op: 'screen' });
+        }
+    }
+    // light on a wall (a quad in the world), soft, as a shape of its own
+    function wash(g, c, pts3, col, a, blur) {
+        if (!LIGHTS) return;
+        const q = boxed(c.poly(pts3));
+        if (q.length < 3) return;
+        P.soft(g, blur, (gg) => { P.path(gg, q); gg.fillStyle = css(col, a); gg.fill(); }, { op: 'screen' });
+    }
+    // a street lamp's head at night: its cover, the green-white tube under it, its halo and its
+    // pool on the ground (y0) under it
+    function lampHead(g, c, h, dir, y0 = GROUND) {
+        const s = c.scaleAt(h), q = c.pt(h);
+        P.dab(g, q[0], q[1] - s * 0.05, s * 0.64, s * 0.2, 0, airy(c, mix(T.pole, T.frame, 0.2), h), { seed: 7 });
+        P.dab(g, q[0], q[1] + s * 0.06, s * 0.5, Math.max(1.2, s * 0.1), 0, TUBE, { seed: 8 });
+        if (!LIGHTS) return;
+        P.glow(g, q[0], q[1] + s * 0.12, s * 2.6, s * 2, LAMPC, 0.4, 'screen');
+        P.glow(g, q[0], q[1] + s * 0.08, s * 0.9, s * 0.5, TUBE, 0.5, 'screen');
+        pool(g, c, [h[0] + dir * 0.3, y0, h[2]], 4.6, POOLC, 0.55);
+        pool(g, c, [h[0] + dir * 0.15, y0, h[2]], 1.9, POOLW, 0.4);
+    }
+    // a lamp on the crest: a steel post at its landward edge, an arm over the path
+    function crestLamp(g, c, l) {
+        const p = [l.x, CREST.y, l.z], top = [l.x, CREST.y + 5.6, l.z], h = [l.x + 1.1, CREST.y + 5.35, l.z];
+        if (!inFrame(c, top, 200) || c.depth(p) < 0.6) return;
+        const s = c.scaleAt(p), col = airy(c, mix(T.pole, T.frame, 0.15), top), w = clamp(s * 0.12, 1, 24);
+        line(g, c, p, top, col, w, { taper: false, wob: 0.1 });
+        if (s > 8) line(g, c, [l.x + 0.04, CREST.y, l.z], [l.x + 0.04, CREST.y + 5.6, l.z], tone(col, 0.07), w * 0.3, { taper: false });
+        line(g, c, [l.x, CREST.y + 5.5, l.z], h, col, w * 0.6, { taper: false });
+        line(g, c, [l.x, CREST.y + 4.9, l.z], [l.x + 0.55, CREST.y + 5.45, l.z], col, w * 0.4, { taper: false });
+        if (s > 10) { const b = c.pt([l.x, CREST.y + 0.35, l.z]); P.dab(g, b[0], b[1], w * 1.8, w * 0.6, 0, tone(col, -0.05)); }   // its base plate
+        if (s > 14) { const m = map(c, [l.x - 0.09, CREST.y + 1.6, l.z - 0.12], [0, 0, 0.24], [0, 0.34, 0]); poly(g, rect(m, 0, 1, 0, 1), airy(c, T.frame, p)); rule(g, m(0.15, 0.7), m(0.85, 0.7), airy(c, T.ink, p), 1, { alpha: 0.6 }); }   // the number plate
+        lampHead(g, c, h, 1, CREST.y);
+        const q = c.pt(h);
+        if (c.depth(h) > 1) c.lamps.push({ x: q[0], y: q[1] + s * 0.08, s: c.scaleAt(h), i: l.z });
+    }
+    // the steps down the levee's river slope to the low ground, and the lamp at their foot
+    function stair(g, c) {
+        const z = STAIR.z, w = STAIR.w, top = [-CREST.x0, CREST.y, z], foot = [-21.5, PLAIN, z], ctr = [-23.8, 4.7, z];
+        if (!inFrame(c, ctr, 300) || c.depth(ctr) < 1) return;
+        const s = c.scaleAt(ctr), col = lit(c, T.concrete, [0.78, 0.62, 0], ctr), dk = tone(col, -0.1, 0.08), n = 14;
+        const q = (u, v) => c.pt([lerp(top[0], foot[0], v), lerp(top[1], foot[1], v), z + u * w]);
+        poly(g, [q(-0.08, 0), q(1.08, 0), q(1.08, 1), q(-0.08, 1)], tone(col, -0.05));
+        for (let k = 0; k < n; k++) { const v0 = k / n, v1 = (k + 0.55) / n; poly(g, [q(0, v0), q(1, v0), q(1, v1), q(0, v1)], tone(col, 0.05)); rule(g, q(0, v0), q(1, v0), dk, clamp(s * 0.05, 0.8, 2), { alpha: 0.8 }); }
+        const rc = airy(c, mix(T.frame, T.violet, 0.3), ctr);
+        for (const u of [-0.05, 1.05]) { line(g, c, [top[0], top[1] + 0.85, z + u * w], [foot[0], foot[1] + 0.85, z + u * w], rc, clamp(s * 0.06, 0.8, 2.4), { taper: false }); for (const v of [0, 0.5, 1]) line(g, c, [lerp(top[0], foot[0], v), lerp(top[1], foot[1], v), z + u * w], [lerp(top[0], foot[0], v), lerp(top[1], foot[1], v) + 0.85, z + u * w], rc, clamp(s * 0.06, 0.8, 2.4), { taper: false }); }
+        // the lamp at their foot
+        const L = STAIR.lamp, ph = [L[0], L[1] + 4.4, L[2]], hh = [L[0] + 0.95, L[1] + 4.2, L[2]], pc2 = airy(c, mix(T.pole, T.frame, 0.15), ph), ls = c.scaleAt(L);
+        line(g, c, L, ph, pc2, clamp(ls * 0.12, 1, 20), { taper: false });
+        line(g, c, [L[0], L[1] + 4.35, L[2]], hh, pc2, clamp(ls * 0.07, 1, 12), { taper: false });
+        lampHead(g, c, hh, 1, PLAIN);
+        if (c.depth(hh) > 1) { const qq = c.pt(hh); c.lamps.push({ x: qq[0], y: qq[1] + ls * 0.08, s: c.scaleAt(hh), i: 999 }); }
+    }
+
+    // ------------------------------------------------------------------ the baseball ground
+    // On the low ground under the left bank, upstream: the town's riverside ground, a diamond of
+    // worn earth with its white lines faded and its bases, a chain-link backstop behind home, a
+    // bench along each line, a scoreboard of painted boards on the third base side, the outfield
+    // grass on to the water. Home is near the levee, the field opens towards the river.
+    const HOME = [-12, -205.5], DIA = 72, BASE = 27.4;
+    const dirOf = (a) => [Math.sin(a * DEG), Math.cos(a * DEG)];
+    const fld = (d, a) => { const v = dirOf(a); return [HOME[0] + v[0] * d, HOME[1] + v[1] * d]; };
+    const BASES = { home: HOME, first: fld(BASE, DIA + 45), second: fld(BASE * Math.SQRT2, DIA), third: fld(BASE, DIA - 45), mound: fld(18.44, DIA) };
+    const FY = PLAIN + 0.02;
+    function field(g, c) {
+        const ctr = [BASES.mound[0], FY, BASES.mound[1]];
+        if (c.depth(ctr) < -40 || !inFrame(c, ctr, 1400)) return;
+        const P3 = (xz, y = FY) => [xz[0], y, xz[1]], s = c.scaleAt(ctr) || 1, up = [0, 1, 0], r = P.rng('field');
+        const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), ed = tone(earth, -0.08, 0.06), el = tone(earth, 0.06, -0.04);
+        // the worn earth: the infield's fan, a skin round home, the mound
+        const fan = [P3(fld(4.5, DIA + 180))];
+        for (let i = 0; i <= 24; i++) fan.push(P3(fld(i === 0 || i === 24 ? 30 : 36.5 + 1.4 * P.n1(7, i * 0.6), DIA - 49 + (98 * i) / 24)));
+        area(g, c.poly(fan), earth, { seed: 'infield', wob: 0.6, drift: 0.04, dir: 0.2 });
+        const ring = (cxz, R, col, a = 1, k = 1) => poly(g, c.poly(Array.from({ length: 28 }, (_, i) => P3([cxz[0] + Math.cos((i / 28) * 6.283) * R, cxz[1] + Math.sin((i / 28) * 6.283) * R * k]))), col, a);
+        ring(HOME, 4.6, earth);
+        // grass creeping in: the infield's grass is long gone except a ragged island and tufts
+        const gr = lit(c, T.grass, up, ctr);
+        const isl = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * 6.283, R = 8.2 + 1.2 * P.n1(3, i * 0.7); const m = fld(15.5, DIA); return P3([m[0] + Math.cos(a) * R, m[1] + Math.sin(a) * R]); });
+        area(g, c.poly(isl), mix(gr, earth, 0.35), { seed: 'isle', wob: 0.8, drift: 0.05 });
+        ring(BASES.mound, 2.7, el);
+        ring(BASES.mound, 1.6, tone(el, 0.03));
+        // footmarks, rake marks, the dug-in places round each base and at home
+        for (let k = 0; k < 260; k++) {
+            const a = DIA - 46 + r() * 92, d = 3 + r() * 33, m = fld(d, a), p3 = P3(m), sc = c.scaleAt(p3);
+            if (c.depth(p3) < 0.5 || sc < 0.8) continue;
+            const q = c.pt(p3);
+            P.dab(g, q[0], q[1], sc * (0.15 + r() * 0.5), sc * (0.04 + r() * 0.1), r() * 0.3 - 0.15, r() < 0.55 ? ed : el, { alpha: 0.35 + r() * 0.3, seed: k });
+        }
+        for (const b of [BASES.first, BASES.second, BASES.third, HOME, BASES.mound]) for (let k = 0; k < 18; k++) { const m = [b[0] + (r() - 0.5) * 3.2, b[1] + (r() - 0.5) * 3.2], p3 = P3(m), q = c.pt(p3), sc = c.scaleAt(p3); if (c.depth(p3) > 0.5) P.dab(g, q[0], q[1], sc * (0.2 + r() * 0.35), sc * (0.06 + r() * 0.1), r(), k % 3 ? ed : tone(ed, -0.04, 0.04), { alpha: 0.5, seed: 90 + k }); }
+        for (let k = 0; k < 14; k++) { const m = fld(6 + r() * 30, DIA + (r() - 0.5) * 80), p3 = P3(m), q = c.pt(p3), sc = c.scaleAt(p3); if (c.depth(p3) > 0.5) P.dab(g, q[0], q[1], sc * (0.4 + r() * 0.6), sc * (0.1 + r() * 0.12), 0, mix(gr, earth, 0.2), { alpha: 0.8, seed: 200 + k }); }
+        // the white lines, faded: the foul lines out to the grass and on, the batter's boxes, the catcher's
+        const chalk = mix(lit(c, pc('#f4f0ea'), up, ctr), earth, 0.38), cw = (p3) => clamp(c.scaleAt(p3) * 0.07, 0.6, 9);
+        const chalkLine = (a3, b3, seed) => {
+            const n = 26;
+            for (let i = 0; i < n; i++) {
+                if (P.n1(P.seedOf(seed), i * 0.9) < -0.55) continue;   // worn through
+                const u0 = i / n, u1 = (i + 1) / n, A = [lerp(a3[0], b3[0], u0), FY + 0.01, lerp(a3[2], b3[2], u0)], B2 = [lerp(a3[0], b3[0], u1), FY + 0.01, lerp(a3[2], b3[2], u1)];
+                line(g, c, A, B2, chalk, cw(A), { taper: false, alpha: 0.5 + 0.3 * (0.5 + 0.5 * P.n1(P.seedOf(seed) + 1, i * 1.7)), dry: 0.5 });
+            }
+        };
+        chalkLine(P3(fld(0.4, DIA + 45)), P3(fld(78, DIA + 45)), 'f1');
+        chalkLine(P3(fld(0.4, DIA - 45)), P3(fld(78, DIA - 45)), 'f3');
+        const bx = (dx, dz, w, d) => { const u = dirOf(DIA), v = [u[1], -u[0]], o = (a, b) => P3([HOME[0] + v[0] * a + u[0] * b, HOME[1] + v[1] * a + u[1] * b]); return [o(dx, dz), o(dx + w, dz), o(dx + w, dz + d), o(dx, dz + d)]; };
+        for (const box of [bx(-1.95, -0.9, 1.2, 1.8), bx(0.75, -0.9, 1.2, 1.8), bx(-0.6, -3.2, 1.2, 1.9)]) for (let k = 0; k < 4; k++) if (k !== 3 || box !== null) line(g, c, box[k], box[(k + 1) % 4], chalk, cw(box[k]), { taper: false, alpha: 0.55, dry: 0.5 });
+        // the plate, the bases, the pitcher's plate
+        const plate = (xz, R, a, shape) => { const u = dirOf(a), v = [u[1], -u[0]]; return c.poly(shape.map(([i, j]) => P3([xz[0] + v[0] * i * R + u[0] * j * R, xz[1] + v[1] * i * R + u[1] * j * R], FY + 0.03))); };
+        const white = lit(c, pc('#efeae4'), up, ctr), dirt = mix(white, earth, 0.3);
+        poly(g, plate(HOME, 0.215, DIA, [[-1, 0], [1, 0], [1, 0.5], [0, 1], [-1, 0.5]]), dirt);
+        poly(g, plate(HOME, 0.215, DIA, [[-0.9, 0.08], [0.9, 0.08], [0.9, 0.45], [0, 0.88], [-0.9, 0.45]]), white);
+        for (const [k, b] of [['first', BASES.first], ['second', BASES.second], ['third', BASES.third]]) {
+            const sq = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+            poly(g, plate(b, 0.2, DIA + 45, sq), tone(white, -0.12, 0.06));                                       // its side, in the dirt
+            poly(g, plate([b[0], b[1] + 0.02], 0.19, DIA + 45, sq), mix(white, earth, k === 'second' ? 0.3 : 0.15));
+            const q = c.pt(P3(b, FY + 0.05)), sc = c.scaleAt(P3(b));
+            if (sc > 6) P.dab(g, q[0] + sc * 0.04, q[1] - sc * 0.02, sc * 0.18, sc * 0.05, 0, tone(white, -0.18, 0.08), { alpha: 0.5, seed: k.length });   // a scuff of earth across it
+        }
+        poly(g, plate(BASES.mound, 0.3, DIA, [[-1, -0.25], [1, -0.25], [1, 0.25], [-1, 0.25]]), mix(white, earth, 0.2));
+        // a ball nobody picked up, the rake left lying by the backstop
+        for (const [m, sd] of [[fld(9, DIA + 70), 1], [fld(24, DIA - 38), 2]]) { const p3 = P3(m, FY + 0.04), q = c.pt(p3), sc = c.scaleAt(p3); if (c.depth(p3) > 0.5) { P.dab(g, q[0], q[1], sc * 0.075, sc * 0.075, 0, white, { seed: sd }); if (sc > 30) P.dab(g, q[0] - sc * 0.01, q[1] - sc * 0.015, sc * 0.03, sc * 0.03, 0, tone(white, 0.06)); } }
+    }
+    // the backstop: three panels of chain-link on steel pipes behind home, boards along its foot
+    const STOP = (() => { const u = dirOf(DIA), v = [u[1], -u[0]], o = (a, b) => [HOME[0] + v[0] * a - u[0] * b, HOME[1] + v[1] * a - u[1] * b]; return [o(-8.5, 3.2), o(-3.6, 6.4), o(3.6, 6.4), o(8.5, 3.2)]; })();
+    function backstop(g, c) {
+        const H5 = 5.4, ctr = [HOME[0] - 4, FY + 2.5, HOME[1] - 4];
+        if (!inFrame(c, ctr, 600) || c.depth(ctr) < 0.5) return;
+        const pipe = airy(c, mix(T.frame, T.violet, 0.4), ctr), mesh = airy(c, mix(T.frame, T.violet, 0.25), ctr), board = lit(c, pc('#6f8a78'), [Math.sin((DIA + 180) * DEG) * -1, 0, Math.cos((DIA + 180) * DEG) * -1], ctr);
+        for (let k = 0; k < 3; k++) {
+            const a = STOP[k], b = STOP[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), s = c.scaleAt([(a[0] + b[0]) / 2, FY + 2, (a[1] + b[1]) / 2]);
+            const q = map(c, [a[0], FY, a[1]], [b[0] - a[0], 0, b[1] - a[1]], [0, 1, 0]);   // u along, v metres up
+            // the boards along its foot, their joints and the ball marks
+            poly(g, rect(q, 0, 1, 0, 0.9), board);
+            if (s > 5) for (let u = 1.2; u < L; u += 1.2) rule(g, q(u / L, 0), q(u / L, 0.9), tone(board, -0.1, 0.08), clamp(s * 0.04, 0.7, 2), { alpha: 0.6 });
+            if (s > 8) { const rr = P.rng('bmarks' + k); for (let j = 0; j < 10; j++) { const m = q(0.1 + rr() * 0.8, 0.2 + rr() * 0.6); P.dab(g, m[0], m[1], s * 0.12, s * 0.1, 0, tone(board, -0.08, 0.06), { alpha: 0.6, seed: j }); } }
+            rule(g, q(0, 0.9), q(1, 0.9), tone(board, 0.07), clamp(s * 0.06, 0.8, 3));
+            // the chain-link: a lattice of fine diagonals, denser where it is seen edge-on
+            const cell = 0.45, n = Math.ceil(L / cell), m = Math.ceil((H5 - 0.9) / cell), al = clamp(0.2 + 6 / Math.max(6, s * cell), 0.2, 0.5), lw = clamp(s * 0.012, 0.45, 1.6);
+            g.save();
+            g.beginPath();
+            P.path(g, boxed(rect(q, 0, 1, 0.9, H5)));
+            g.clip();
+            g.strokeStyle = css(mesh, al);
+            g.lineWidth = lw;
+            g.beginPath();
+            for (let i = -m; i <= n; i++) {
+                const A = q((i * cell) / L, 0.9), B2 = q(((i + m) * cell) / L, 0.9 + m * cell), C2 = q(((i + m) * cell) / L, 0.9), D2 = q((i * cell) / L, 0.9 + m * cell);
+                g.moveTo(A[0], A[1]); g.lineTo(B2[0], B2[1]); g.moveTo(C2[0], C2[1]); g.lineTo(D2[0], D2[1]);
+            }
+            g.stroke();
+            g.restore();
+            // where the net sags and is mended: darker patches of wire
+            if (s > 5) { const rr = P.rng('mend' + k); for (let j = 0; j < 3; j++) { const u = 0.15 + rr() * 0.7, v = 1.5 + rr() * 3; poly(g, rect(q, u, u + 0.6 / L, v, v + 0.5), mesh, 0.12); } }
+            // its rails: top, middle, the bottom one over the boards; the pipes at its ends
+            for (const y of [H5, 3.1, 0.95]) rule(g, q(0, y), q(1, y), pipe, clamp(s * 0.07, 0.9, 5), { taper: false });
+            for (const u of k === 2 ? [0, 0.5, 1] : [0, 0.5]) { rule(g, q(u, 0), q(u, H5 + 0.15), pipe, clamp(s * 0.11, 1, 8), { taper: false }); if (s > 6) rule(g, [q(u, 0)[0] + clamp(s * 0.03, 0.4, 2), q(u, 0)[1]], [q(u, H5)[0] + clamp(s * 0.03, 0.4, 2), q(u, H5)[1]], tone(pipe, 0.08), clamp(s * 0.03, 0.5, 2), { taper: false }); const cap = q(u, H5 + 0.15); P.dab(g, cap[0], cap[1], clamp(s * 0.14, 1.2, 9), clamp(s * 0.08, 1, 6), 0, tone(pipe, 0.05)); }
+        }
+        // the rake against it
+        const a = STOP[1], s = c.scaleAt([a[0], FY, a[1]]), rk = airy(c, pc('#b98f86'), ctr);
+        line(g, c, [a[0] + 1.2, FY, a[1] + 0.4], [a[0] + 1.5, FY + 1.6, a[1] + 0.1], rk, clamp(s * 0.04, 0.8, 3), { taper: false });
+        line(g, c, [a[0] + 1.0, FY + 0.05, a[1] + 0.5], [a[0] + 1.5, FY + 0.05, a[1] + 0.3], airy(c, T.ink, ctr), clamp(s * 0.06, 0.8, 4), { taper: false });
+    }
+    // a bench with its shelter: a plank seat and back on legs, four pipes, a roof of corrugated sheet
+    const BENCHES = [{ at: fld(9.5, DIA - 45), off: 5.2, ang: DIA - 45, face: 1 }, { at: fld(9.5, DIA + 45), off: 5.2, ang: DIA + 45, face: -1 }].map((b) => { const n = dirOf(b.ang + b.face * 90); return { ...b, c: [b.at[0] - n[0] * b.off, b.at[1] - n[1] * b.off], n }; });
+    function bench(g, c, b) {
+        const L = 5, u = dirOf(b.ang), ctr = [b.c[0], FY + 1, b.c[1]];
+        if (!inFrame(c, ctr, 400) || c.depth(ctr) < 0.5) return;
+        const s = c.scaleAt(ctr), P3 = (a, d, y) => [b.c[0] + u[0] * a + b.n[0] * d, FY + y, b.c[1] + u[1] * a + b.n[1] * d], n3 = [b.n[0], 0, b.n[1]];
+        const pipe = airy(c, mix(T.frame, T.violet, 0.4), ctr), wood = lit(c, pc('#b98f86'), [0, 1, 0], ctr), woodF = lit(c, pc('#b98f86'), n3, ctr), roof = lit(c, pc('#9fb3c4'), [b.n[0] * 0.3, 0.95, b.n[1] * 0.3], ctr), lw = clamp(s * 0.05, 0.8, 4);
+        // its back wall: boards of plywood to the roof, so it is a windbreak
+        const wq = map(c, P3(-L / 2, -0.9, 0), [u[0] * L, 0, u[1] * L], [0, 1, 0]), wall = lit(c, pc('#7d9a8a'), n3, ctr);
+        poly(g, rect(wq, 0, 1, 0, 1.9), sees(c, P3(0, -0.9, 1), n3) ? wall : tone(wall, -0.12, 0.08));
+        if (s > 5) for (let k = 1; k < 4; k++) rule(g, wq(k / 4, 0), wq(k / 4, 1.9), tone(wall, -0.1, 0.06), lw * 0.7, { alpha: 0.6 });
+        if (s > 7) { const rr = P.rng('bw' + b.ang); for (let k = 0; k < 6; k++) { const uu = rr() * 0.9; poly(g, rect(wq, uu, uu + 0.04 + rr() * 0.06, 0.4 + rr() * 0.8, 1.9), tone(wall, -0.07, 0.05), 0.35); } }
+        // the roof: the sheet sloping to the front, its corrugations, its edge catching light
+        const rq = (a, d) => c.pt(P3(a, d, d < 0 ? 2.25 : 2.0));
+        const r4 = [rq(-L / 2 - 0.2, -1.05), rq(L / 2 + 0.2, -1.05), rq(L / 2 + 0.2, 0.65), rq(-L / 2 - 0.2, 0.65)];
+        poly(g, r4, c.eye[1] > FY + 2.1 ? roof : tone(roof, -0.14, 0.1));
+        if (s > 5) for (let k = 0; k <= 20; k++) { const a = -L / 2 - 0.2 + (k / 20) * (L + 0.4); rule(g, rq(a, -1.05), rq(a, 0.65), tone(roof, k % 2 ? -0.08 : 0.05, 0.05), clamp(s * 0.03, 0.6, 2.4), { alpha: 0.6 }); }
+        rule(g, r4[3], r4[2], tone(roof, 0.08), clamp(s * 0.06, 0.8, 4), { taper: false });
+        if (s > 7) { const rr = P.rng('rust' + b.ang); for (let k = 0; k < 5; k++) { const a = -L / 2 + rr() * L; P.dab(g, ...rq(a, 0.55), s * (0.2 + rr() * 0.3), s * 0.05, 0, lit(c, pc('#a67a6a'), [0, 1, 0], ctr), { alpha: 0.6, seed: k }); } }
+        for (const a of [-L / 2, L / 2]) for (const d of [-0.9, 0.55]) line(g, c, P3(a, d, 0), P3(a, d, d < 0 ? 2.25 : 2.0), pipe, clamp(s * 0.06, 0.9, 5), { taper: false });
+        // the seat and its back on their legs
+        for (const a of [-2, 0, 2]) { line(g, c, P3(a, -0.3, 0), P3(a, -0.3, 0.42), airy(c, T.ink, ctr), lw, { taper: false }); line(g, c, P3(a, -0.62, 0), P3(a, -0.62, 0.9), airy(c, T.ink, ctr), lw, { taper: false }); }
+        poly(g, [P3(-2.3, -0.55, 0.44), P3(2.3, -0.55, 0.44), P3(2.3, -0.12, 0.44), P3(-2.3, -0.12, 0.44)].map((p) => c.pt(p)), wood);
+        poly(g, [P3(-2.3, -0.12, 0.44), P3(2.3, -0.12, 0.44), P3(2.3, -0.12, 0.38), P3(-2.3, -0.12, 0.38)].map((p) => c.pt(p)), woodF);
+        for (const y of [0.62, 0.82]) poly(g, [P3(-2.3, -0.6, y), P3(2.3, -0.6, y), P3(2.3, -0.6, y + 0.1), P3(-2.3, -0.6, y + 0.1)].map((p) => c.pt(p)), woodF);
+        if (s > 9) for (let k = 0; k < 4; k++) rule(g, c.pt(P3(-2.3 + k * 1.53, -0.5, 0.445)), c.pt(P3(-2.3 + k * 1.53 + 1.2, -0.2, 0.445)), tone(wood, -0.08, 0.05), 1, { alpha: 0.4 });
+        // what is left on it: a plastic crate of balls and a water jug under the seat
+        const cr = P3(1.3, -0.3, 0.44), cq = c.pt(cr);
+        if (b.face > 0) { solid(g, c, cr, 0.42, 0.32, 0.3, pc('#5f8fb4')); if (s > 8) for (let k = 0; k < 4; k++) { const m = c.pt([cr[0] + (k - 1.5) * 0.08, cr[1] + 0.32, cr[2]]); P.dab(g, m[0], m[1], s * 0.065, s * 0.06, 0, lit(c, pc('#efeae4'), [0, 1, 0], cr), { seed: k }); } }
+        else solid(g, c, P3(-1.4, -0.35, 0), 0.26, 0.26, 0.36, pc('#e8c58a'));
+        void cq;
+    }
+    // the scoreboard: boards painted green with a white grid, the innings across the top, the two
+    // sides' names down the left, plates with numbers hung on nails, on two posts
+    const BOARD = { c: [-6, -165], ang: -120, w: 4.2, h: 1.5, y0: 1.1 };   // (ang: the way its face looks, to the bank where people watch from)
+    function scoreboard(g, c) {
+        const B2 = BOARD, u = dirOf(B2.ang - 90), n = dirOf(B2.ang), n3 = [n[0], 0, n[1]], ctr = [B2.c[0], FY + B2.y0 + B2.h / 2, B2.c[1]];
+        if (!inFrame(c, ctr, 400) || c.depth(ctr) < 0.5) return;
+        const s = c.scaleAt(ctr), front = sees(c, ctr, n3), o = [B2.c[0] - u[0] * B2.w / 2, FY, B2.c[1] - u[1] * B2.w / 2], q = map(c, o, [u[0] * B2.w, 0, u[1] * B2.w], [0, 1, 0]);
+        const post = airy(c, mix(T.ink, T.wood[0], 0.5), ctr), paint = lit(c, pc('#3f6b5c'), n3, ctr), white = lit(c, pc('#f1ece2'), n3, ctr), lw = clamp(s * 0.03, 0.7, 3);
+        for (const k of [0.12, 0.88]) { rule(g, q(k, 0), q(k, B2.y0 + B2.h + 0.35), post, clamp(s * 0.1, 1, 9), { taper: false }); }
+        const y0 = B2.y0, y1 = B2.y0 + B2.h;
+        poly(g, rect(q, 0, 1, y0, y1), front ? paint : tone(paint, -0.15, 0.08));
+        if (!front) { for (let k = 1; k < 5; k++) rule(g, q(0, y0 + (k * B2.h) / 5), q(1, y0 + (k * B2.h) / 5), tone(paint, -0.22, 0.1), lw, { alpha: 0.7 }); return; }
+        if (s > 4) for (let k = 1; k < 5; k++) rule(g, q(0, y0 + (k * B2.h) / 5), q(1, y0 + (k * B2.h) / 5), tone(paint, -0.12, 0.08), lw, { alpha: 0.8 });      // the boards' joints
+        const rr = P.rng('sb');
+        if (s > 6) for (let k = 0; k < 14; k++) { const uu = rr() * 0.95, vv = y0 + rr() * B2.h; poly(g, rect(q, uu, uu + (0.05 + rr() * 0.2) / B2.w, vv, vv + 0.03 + rr() * 0.08), rr() < 0.6 ? tone(paint, 0.08, -0.04) : mix(paint, pc('#b9a89a'), 0.5), 0.7); }   // where the paint has flaked to the wood
+        // the grid: a column for the names, nine innings and the total; a row for the innings, two for the sides
+        const c0 = 0.24, cols = 10, cw = (1 - c0 - 0.03) / cols, rows = [y1 - 0.34, y1 - 0.34 - 0.52, y1 - 0.34 - 1.04];
+        for (let i = 0; i <= cols; i++) rule(g, q(c0 + i * cw, y0 + 0.08), q(c0 + i * cw, y1 - 0.06), white, lw * (i === cols - 1 ? 1.6 : 1), { alpha: 0.85, dry: 0.3 });
+        for (const y of [rows[0], rows[1]]) rule(g, q(0.03, y), q(0.97, y), white, lw, { alpha: 0.85, dry: 0.3 });
+        rule(g, q(0.03, y0 + 0.08), q(0.97, y0 + 0.08), white, lw, { alpha: 0.8 });
+        if (s > 9) {
+            const cellAt = (u0, u1, v0, v1) => { const o2 = q(u0, v1), e = q(u1, v1), d = q(u0, v0); return { o: o2, u: [e[0] - o2[0], e[1] - o2[1]], v: [d[0] - o2[0], d[1] - o2[1]] }; };
+            for (let i = 0; i < cols; i++) P.letter(g, i === 9 ? 'ケイ' : String(i + 1), (j) => cellAt(c0 + i * cw + cw * 0.22 + j * cw * 0.3, c0 + i * cw + cw * (i === 9 ? 0.5 : 0.78) + j * cw * 0.3, rows[0] + 0.07, y1 - 0.08), { col: white, w: clamp(s * 0.022, 0.8, 2.4) });
+            for (const [k, name] of [[0, 'カモメ'], [1, 'ヒガシ']]) P.letter(g, name, (j) => cellAt(0.04 + j * 0.06, 0.09 + j * 0.06, rows[k + 1] + 0.1, rows[k] - 0.1), { col: white, w: clamp(s * 0.024, 0.8, 2.6) });
+            // the plates: white with black numbers, hung for the innings that were played
+            const runs = [[0, 2, 1, 0, 0, 3], [1, 0, 0, 2, 0]];
+            runs.forEach((row, k) => row.forEach((nv, i) => {
+                const u0 = c0 + i * cw + cw * 0.14, u1 = c0 + (i + 1) * cw - cw * 0.14, v0 = rows[k + 1] + 0.08, v1 = rows[k] - 0.08, tilt = (rr() - 0.5) * 0.02;
+                poly(g, [q(u0 + tilt, v0), q(u1 + tilt, v0), q(u1, v1), q(u0, v1)], tone(white, -0.03));
+                P.letter(g, String(nv), cellAt(u0 + (u1 - u0) * 0.25, u1 - (u1 - u0) * 0.25, v0 + 0.05, v1 - 0.05), { col: lit(c, T.ink, n3, ctr), w: clamp(s * 0.03, 0.8, 3) });
+                const nl = q((u0 + u1) / 2, v1 + 0.02); P.dab(g, nl[0], nl[1], clamp(s * 0.02, 0.8, 3), clamp(s * 0.02, 0.8, 3), 0, post);
+            }));
+        }
+        // a little roof board over it, and its shade
+        poly(g, rect(q, -0.02, 1.02, y1, y1 + 0.1), tone(paint, 0.06));
+        poly(g, rect(q, 0, 1, y1 - 0.16, y1), tone(paint, -0.12, 0.08), 0.5);
+    }
+
+    // ------------------------------------------------------------------ under the viaduct
+    // The bank's abutment where the path goes under the viaduct: its landward face to the right of
+    // the path, its upstream face; the deck's underside overhead; the first column across the path;
+    // the drinks machine on the path with its right side against the abutment, its front up the
+    // path; a can bin beside it. Painted for the views that stand there (under, under2, tray, tilt).
+    const AB = { x: -25.9, x1: -22.5, z0: 146.8, z1: 153.2, top: RAIL.deck };
+    const slopeY = (x) => clamp(CREST.y - ((x + CREST.x0) * (CREST.y - REV.y)) / (CREST.x0 - REV.x), REV.y, CREST.y);
+    function concrete(g, c, q, U, V, col, seed, s, o = {}) {
+        // a concrete face (q: u 0…1 along, v 0…1 up; U, V its size in metres): the board-marked
+        // formwork's panels and their tie holes, the stains the rain runs down, the damp at its foot
+        const r = P.rng(seed), dk = tone(col, -0.09, 0.07), lt = tone(col, 0.05, -0.03), lw = clamp(s * 0.012, 0.7, 2.6);
+        const shape = o.shape ? o.shape.map(([u, v]) => q(u, v)) : rect(q, 0, 1, 0, 1);
+        area(g, shape, col, { seed, wob: 0.5, drift: 0.05 });
+        if (s < 4) return;
+        g.save();
+        P.path(g, boxed(shape));
+        g.clip();
+        const pw = 1.8, ph = 0.9;
+        for (let u = pw; u < U - 0.1; u += pw) rule(g, q(u / U, 0), q(u / U, 1), dk, lw, { alpha: 0.55, wob: 0.3 });
+        for (let v = ph; v < V - 0.1; v += ph) rule(g, q(0, v / V), q(1, v / V), dk, lw * 0.9, { alpha: 0.45, wob: 0.3 });
+        if (s > 12) for (let v = 0.15; v < V; v += 0.15) if (r() < 0.5) rule(g, q(0, v / V), q(1, v / V), r() < 0.5 ? dk : lt, lw * 0.5, { alpha: 0.18, wob: 0.6 });   // the boards' grain in it
+        if (s > 9) for (let u = pw / 2; u < U; u += pw) for (let v = ph / 2; v < V; v += ph) for (const du of [-0.45, 0.45]) { const m = q((u + du) / U, v / V); P.dab(g, m[0], m[1], clamp(s * 0.03, 1, 6), clamp(s * 0.03, 1, 6), 0, tone(col, -0.14, 0.08), { alpha: 0.8 }); }
+        for (let k = 0, n = Math.round(U * 1.6); k < n; k++) { const uu = r() * 0.97, wd = (0.06 + r() * 0.25) / U, dn = (0.3 + r() * (o.long ?? 1.6)) / V; poly(g, [q(uu, 1), q(uu + wd, 1), q(uu + wd * 0.6, 1 - dn), q(uu + wd * 0.3, 1 - dn * 0.8)], dk, 0.18 + r() * 0.14); }
+        if (o.foot !== false) poly(g, [q(0, 0), q(1, 0), q(1, (0.25 + r() * 0.2) / V), q(0.5, (0.4 + r() * 0.3) / V), q(0, (0.3 + r() * 0.2) / V)], mix(dk, T.leafDark, 0.2), 0.35);
+        if (s > 6) for (let k = 0; k < Math.round(U * 0.8); k++) { const m = q(r(), r()); P.dab(g, m[0], m[1], s * (0.05 + r() * 0.12), s * (0.04 + r() * 0.08), r() * 3, r() < 0.5 ? dk : lt, { alpha: 0.5, seed: k }); }   // chips, blowholes
+        g.restore();
+    }
+    function abutment(g, c) {
+        const ctr = [AB.x, 9, 150];
+        if (c.depth(ctr) < -5 || c.dist(ctr) > 60) return;
+        const s = c.scaleAt([AB.x, 9, AB.z0 + 1]) || 40, conc = (p, n) => lit(c, pc('#cfc6cf'), n, p);
+        // the first column across the path, and its shadow side
+        const cx = -(RAIL.end + 9), cq = map(c, [cx - 0.8, GROUND, RAIL.z - RAIL.half + 0.6], [1.6, 0, 0], [0, RAIL.deck - GROUND, 0]);
+        if (sees(c, [cx, 6, RAIL.z - RAIL.half + 0.6], [0, 0, -1])) concrete(g, c, cq, 1.6, RAIL.deck - GROUND, conc([cx, 9, 148], [0, 0, -1]), 'col1', c.scaleAt([cx, 9, 148]), { foot: false });
+        const cs = map(c, [cx + 0.8, GROUND, RAIL.z - RAIL.half + 0.6], [0, 0, 4.2], [0, RAIL.deck - GROUND, 0]);
+        if (sees(c, [cx + 0.8, 6, RAIL.z], [1, 0, 0])) concrete(g, c, cs, 4.2, RAIL.deck - GROUND, conc([cx + 0.8, 9, 150], [1, 0, 0]), 'col1s', c.scaleAt([cx + 0.8, 9, 150]), { foot: false });
+        // the deck's underside: its slab between two girders and the cross-beams, the drain pipes
+        const dk = conc([-27, AB.top, 150], [0, -1, 0]), near = RAIL.z - RAIL.half, far = RAIL.z + RAIL.half, XA = -35;
+        poly(g, c.poly([[XA, AB.top, near], [-22.5, AB.top, near], [-22.5, AB.top, far], [XA, AB.top, far]]), dk);
+        const ul = (x0, z0, x1, z1, col, w) => line(g, c, [x0, AB.top - 0.01, z0], [x1, AB.top - 0.01, z1], col, w, { taper: false });
+        for (let x = XA; x <= -22.5; x += 1.5) ul(x, near, x, far, tone(dk, -0.06, 0.05), clamp(c.scaleAt([x, AB.top, 150]) * 0.03, 0.7, 3));
+        for (const z of [near + 1.1, far - 1.1]) {   // the girders: a deep beam under each rail
+            poly(g, c.poly([[XA, AB.top, z - 0.3], [-22.5, AB.top, z - 0.3], [-22.5, AB.top - 0.7, z - 0.3], [XA, AB.top - 0.7, z - 0.3]]), tone(dk, -0.08, 0.05));
+            poly(g, c.poly([[XA, AB.top - 0.7, z - 0.3], [-22.5, AB.top - 0.7, z - 0.3], [-22.5, AB.top - 0.7, z + 0.3], [XA, AB.top - 0.7, z + 0.3]]), tone(dk, -0.03, 0.03));
+            for (const zz of [z - 0.3, z + 0.3]) line(g, c, [XA, AB.top - 0.7, zz], [-22.5, AB.top - 0.7, zz], tone(dk, -0.1, 0.06), clamp(c.scaleAt([-27, AB.top, z]) * 0.04, 0.8, 4), { taper: false });
+        }
+        // the deck's face over the path, from below: its soffit's edge and the drip groove
+        const fq = map(c, [XA, AB.top, near], [-22.5 - XA, 0, 0], [0, RAIL.y + 1 - AB.top, 0]), fc = conc([-28, 12, near], [0, 0, -1]);
+        if (sees(c, [-28, 12, near], [0, 0, -1])) concrete(g, c, fq, -22.5 - XA, RAIL.y + 1 - AB.top, fc, 'deckface', c.scaleAt([-28, 12, near]), { foot: false, long: 0.8 });
+        line(g, c, [XA, AB.top - 0.02, near + 0.05], [-22.5, AB.top - 0.02, near + 0.05], tone(fc, 0.06), clamp(s * 0.02, 0.8, 3), { taper: false });
+        // the drain pipe down the abutment's corner, the cable tray under the deck
+        const pc2 = lit(c, pc('#9aa7b4'), [-0.7, 0, -0.7], [AB.x, 9, AB.z0]);
+        // the abutment's upstream face, down the slope to the revetment
+        const ufq = map(c, [AB.x, 2.5, AB.z0], [AB.x1 - AB.x, 0, 0], [0, AB.top - 2.5, 0]);
+        if (sees(c, [-24.2, 8, AB.z0], [0, 0, -1])) {
+            const shape = [];
+            for (let i = 0; i <= 10; i++) shape.push([i / 10, (slopeY(lerp(AB.x, AB.x1, i / 10)) - 2.5) / (AB.top - 2.5)]);
+            shape.push([1, 1], [0, 1]);
+            concrete(g, c, ufq, AB.x1 - AB.x, AB.top - 2.5, conc([-24.2, 8, AB.z0], [0, 0, -1]), 'abup', c.scaleAt([-24.2, 8, AB.z0]), { shape, foot: false });
+            // the slope's grass against it
+            const gp = [];
+            for (let i = 0; i <= 12; i++) { const x = lerp(AB.x, AB.x1, i / 12); gp.push([x, slopeY(x) + 0.12, AB.z0 - 0.02]); }
+            for (let i = 12; i >= 0; i--) { const x = lerp(AB.x, AB.x1, i / 12); gp.push([x, slopeY(x) - 1.5, AB.z0 - 0.02]); }
+            const gcol = lit(c, T.grass, [-0.78, 0.62, 0], [-24, 6, AB.z0]);
+            poly(g, c.poly(gp), gcol);
+            const rr = P.rng('abgrass');
+            for (let k = 0; k < 160; k++) {
+                const x = lerp(AB.x, AB.x1, rr()), p3 = [x, slopeY(x) + 0.02, AB.z0 - 0.05 - rr() * 0.3], qq = c.pt(p3), sc = c.scaleAt(p3), h = sc * (0.1 + rr() * 0.35), ln = (rr() - 0.4) * h * 0.6, kk = rr();
+                if (c.depth(p3) < 0.5) continue;
+                P.stroke(g, [[qq[0], qq[1]], [qq[0] + ln * 0.4, qq[1] - h * 0.6], [qq[0] + ln, qq[1] - h]], clamp(sc * 0.025, 1, 5), kk < 0.4 ? tone(gcol, -0.1, 0.06) : kk < 0.85 ? gcol : tone(gcol, 0.08), { t0: 1, t1: 0.1, alpha: 0.95, seed: k });
+            }
+        }
+        // its landward face, to the right of the path under the deck
+        const lq = map(c, [AB.x, CREST.y, AB.z1], [0, 0, AB.z0 - AB.z1], [0, AB.top - CREST.y, 0]);
+        if (sees(c, [AB.x, 9, 150], [-1, 0, 0])) {
+            const lc = conc([AB.x, 9, 150], [-1, 0, 0]), sl = c.scaleAt([AB.x, 9, AB.z0 + 1]);
+            concrete(g, c, lq, AB.z1 - AB.z0, AB.top - CREST.y, lc, 'abland', sl);
+            // what is written on it, sprayed and painted out, and a notice
+            if (sl > 20) {
+                const gq = map(c, [AB.x - 0.01, CREST.y + 1.1, 149.4], [0, 0, 2.6], [0, 1.2, 0]);
+                poly(g, rect(gq, 0, 1, 0, 1), tone(lc, -0.04, 0.03), 0.8);   // the painted-out patch, a different grey
+                poly(g, rect(gq, 0.08, 0.6, 0.15, 0.85), tone(lc, -0.07, 0.05), 0.5);
+                const nq = map(c, [AB.x - 0.02, CREST.y + 1.35, 151.2], [0, 0, 0.42], [0, 0.56, 0]);
+                poly(g, rect(nq, 0, 1, 0, 1), lit(c, pc('#f1ece2'), [-1, 0, 0], [AB.x, 9, 151]));
+                for (const v of [0.78, 0.62, 0.48, 0.34, 0.2]) rule(g, nq(0.12, v), nq(v === 0.78 ? 0.88 : 0.75, v), lit(c, v === 0.78 ? T.sign[0] : T.ink, [-1, 0, 0], [AB.x, 9, 151]), clamp(sl * 0.012, 0.8, 2.4), { alpha: 0.7 });
+                for (const [u, v] of [[0.06, 0.94], [0.94, 0.94], [0.06, 0.06], [0.94, 0.06]]) { const m = nq(u, v); P.dab(g, m[0], m[1], 1.5, 1.5, 0, T.ink); }
+            }
+            // the drain pipe down its far corner, its brackets
+            line(g, c, [AB.x - 0.12, AB.top - 0.2, AB.z1 - 0.3], [AB.x - 0.12, CREST.y, AB.z1 - 0.3], pc2, clamp(sl * 0.1, 1.2, 14), { taper: false });
+            for (const y of [8.4, 9.6]) line(g, c, [AB.x - 0.2, y, AB.z1 - 0.3], [AB.x, y, AB.z1 - 0.3], tone(pc2, -0.1), clamp(sl * 0.04, 1, 6), { taper: false });
+            // the joint where the face meets the deck, and its drip line
+            line(g, c, [AB.x, AB.top - 0.05, AB.z0], [AB.x, AB.top - 0.05, AB.z1], tone(lc, -0.12, 0.08), clamp(sl * 0.03, 1, 4), { taper: false });
+        }
+        // the corner where the two faces meet: a chamfer catching the light
+        line(g, c, [AB.x, slopeY(AB.x), AB.z0], [AB.x, AB.top, AB.z0], tone(conc([AB.x, 9, AB.z0], [-0.7, 0, -0.7]), 0.06), clamp(s * 0.05, 1, 6), { taper: false });
+        // the cable trough under the deck's edge
+        line(g, c, [XA, AB.top - 0.25, near + 0.35], [-22.5, AB.top - 0.25, near + 0.35], tone(pc2, -0.05), clamp(s * 0.12, 1, 10), { taper: false });
+        for (let x = XA + 1; x < -23; x += 2) line(g, c, [x, AB.top, near + 0.35], [x, AB.top - 0.25, near + 0.35], tone(pc2, -0.12), clamp(s * 0.03, 0.8, 3), { taper: false });
+    }
+    // THE DRINKS MACHINE, our own (no maker's name on it): a white cabinet in a deep blue surround,
+    // a lit header, the window with two rows of sample cans each over its price and its button,
+    // a lit poster of the cider below on the left, the coin unit on the right, the tray at the
+    // bottom behind its smoked flap (drawn live: o.can), the coin return cup, the kick plate.
+    // u: 0…1 across its front from its left (x0) to its right (x1); v: metres up from its foot.
+    const VM = { body: pc('#e9eef1'), blue: pc('#2d62a6'), navy: pc('#1f3f73'), steel: pc('#aeb8c2'), dark: pc('#2a3040'), led: pc('#ff5a48'), green: pc('#7de4b0') };
+    const CANS = [
+        { body: '#6cc3ea', band: '#f6f8fa', mark: '#1f3f73', name: 'サイダー' },   // the cider: sky blue, a white wave, navy letters
+        { body: '#8a5a44', band: '#efe0c8', mark: '#2a1e18', name: 'コーヒー' },
+        { body: '#3f8f5f', band: '#f2f4ea', mark: '#1e4a30', name: 'オチャ' },
+        { body: '#f2a03c', band: '#fff4d6', mark: '#b2401c', name: 'オレンジ' },
+        { body: '#f4f4f0', band: '#3d7fc4', mark: '#1f3f73', name: 'スポーツ' },
+        { body: '#d9c2a2', band: '#7a4a7a', mark: '#4a2a4a', name: 'ミルクティー' },
+        { body: '#7a4a8c', band: '#f0e6f4', mark: '#3a1f48', name: 'グレープ' },
+        { body: '#d94a3c', band: '#f6f0e6', mark: '#5a1a14', name: 'ソーダ' },
+    ].map((k) => ({ ...k, body: pc(k.body), band: pc(k.band), mark: pc(k.mark) }));
+    const ROWS = [{ v0: 1.395, cans: [0, 1, 2, 3, 4, 5, 6, 7], price: ['120', '120', '110', '120', '120', '120', '120', '120'] }, { v0: 1.095, cans: [1, 0, 4, 2, 5, 3, 7, 6], price: ['120', '120', '120', '110', '120', '120', '120', '120'] }];
+    // a sample can standing, in a box w × h on the screen at (x, y) (its foot's middle)
+    function sampleCan(g, x, y, w, h, k, lift = 0) {
+        const K = CANS[k], body = K.body, band = K.band, rim = pc('#dfe4ea');
+        poly(g, [[x - w / 2, y], [x + w / 2, y], [x + w / 2, y - h], [x - w / 2, y - h]], body);
+        if (k === 0) { P.stroke(g, [[x - w / 2, y - h * 0.42], [x, y - h * 0.5], [x + w / 2, y - h * 0.38]], h * 0.2, band, { t0: 0, t1: 0, seed: 3 }); }
+        else poly(g, [[x - w / 2, y - h * 0.34], [x + w / 2, y - h * 0.34], [x + w / 2, y - h * 0.56], [x - w / 2, y - h * 0.56]], band);
+        poly(g, [[x - w * 0.3, y - h * 0.4], [x + w * 0.3, y - h * 0.4], [x + w * 0.3, y - h * 0.5], [x - w * 0.3, y - h * 0.5]], K.mark, 0.85);
+        if (w > 18) P.letter(g, K.name.slice(0, 3), (i) => ({ o: [x - w * 0.36 + i * w * 0.24, y - h * 0.53], u: [w * 0.2, 0], v: [0, h * 0.11] }), { col: k === 4 ? band : pc('#f6f8fa'), w: clamp(w * 0.03, 0.5, 1.4) });
+        poly(g, [[x - w / 2, y - h], [x + w / 2, y - h], [x + w * 0.44, y - h - h * 0.06], [x - w * 0.44, y - h - h * 0.06]], rim);
+        poly(g, [[x - w / 2, y], [x + w / 2, y], [x + w * 0.45, y + h * 0.03], [x - w * 0.45, y + h * 0.03]], tone(rim, -0.1));
+        poly(g, [[x - w / 2, y], [x - w * 0.3, y], [x - w * 0.3, y - h], [x - w / 2, y - h]], tone(body, -0.1, 0.06), 0.55);    // round: its side away from the tube
+        poly(g, [[x + w * 0.12, y], [x + w * 0.24, y], [x + w * 0.24, y - h], [x + w * 0.12, y - h]], pc('#ffffff'), 0.35 + lift);   // the tube's highlight down it
+    }
+    function machine(g, c) {
+        const M = MACH, y = M.y, ctr = [(M.x0 + M.x1) / 2, y + 1, M.z];
+        if (c.depth(ctr) < 0.2) return;
+        const s = c.scaleAt([ctr[0], y + 0.9, M.z]), W1 = M.x1 - M.x0, fn = [0, 0, -1];
+        const q = map(c, [M.x0, y, M.z], [W1, 0, 0], [0, 1, 0]);   // u across, v metres up
+        const lw = clamp(s * 0.004, 0.6, 3), body = lit(c, VM.body, fn, ctr), blue = lit(c, VM.blue, fn, ctr), navy = lit(c, VM.navy, fn, ctr), dark = lit(c, VM.dark, fn, ctr);
+        const R = (u0, u1, v0, v1) => rect(q, u0, u1, v0, v1);
+        // its left side (from where we stand on the path we see it): white, a blue band, louvres, stickers
+        if (sees(c, [M.x0, y + 1, M.z + M.d / 2], [-1, 0, 0])) {
+            const sq = map(c, [M.x0, y, M.z + M.d], [0, 0, -M.d], [0, 1, 0]), sd = lit(c, VM.body, [-1, 0, 0], [M.x0, y + 1, M.z + 0.3]), ss = c.scaleAt([M.x0, y + 1, M.z + 0.3]);
+            poly(g, rect(sq, 0, 1, 0, M.h), sd);
+            poly(g, rect(sq, 0, 1, 1.02, 1.16), lit(c, VM.blue, [-1, 0, 0], [M.x0, y + 1, M.z]));
+            poly(g, rect(sq, 0, 1, 0, 0.08), lit(c, VM.dark, [-1, 0, 0], [M.x0, y + 0.1, M.z]));
+            if (ss > 30) {
+                for (let k = 0; k < 7; k++) rule(g, sq(0.15, 0.16 + k * 0.035), sq(0.6, 0.16 + k * 0.035), tone(sd, -0.14, 0.08), clamp(ss * 0.006, 0.7, 2.4));   // the louvres
+                poly(g, rect(sq, 0.68, 0.86, 1.3, 1.44), lit(c, pc('#f3d36a'), [-1, 0, 0], [M.x0, y + 1.4, M.z]));                             // a caution sticker
+                rule(g, sq(0.7, 1.4), sq(0.84, 1.4), lit(c, T.ink, [-1, 0, 0], [M.x0, y + 1.4, M.z]), 1, { alpha: 0.7 });
+                poly(g, rect(sq, 0.1, 0.34, 0.66, 0.78), lit(c, pc('#f6f6f2'), [-1, 0, 0], [M.x0, y + 0.7, M.z]));                           // the operator's plate
+                for (const v of [0.75, 0.72, 0.69]) rule(g, sq(0.13, v), sq(0.31, v), lit(c, T.ink, [-1, 0, 0], [M.x0, y + 0.7, M.z]), 0.8, { alpha: 0.6 });
+                const rr = P.rng('mside');
+                for (let k = 0; k < 9; k++) { const u = rr(), v = rr() * 0.5; P.dab(g, ...sq(u, v), ss * (0.02 + rr() * 0.05), ss * 0.012, 0, tone(sd, -0.12, 0.08), { alpha: 0.5, seed: k }); }   // scuffs low down
+                for (let k = 0; k < 4; k++) { const u = 0.1 + rr() * 0.8; poly(g, rect(sq, u, u + 0.01, 0.1, 0.1 + 0.3 + rr() * 0.6), tone(sd, -0.06, 0.05), 0.4); }   // rust from the foot up
+            }
+            rule(g, sq(1, 0), sq(1, M.h), tone(sd, 0.06), clamp(ss * 0.006, 0.8, 3), { taper: false });
+        }
+        // the front: the surround, the panels
+        poly(g, R(0, 1, 0, M.h), blue);
+        poly(g, R(0, 1, 0, 0.08), dark);                                                                // the kick plate
+        poly(g, R(0.035, 0.965, 0.995, 1.6), mix(VENDL, VM.body, 0.2));                                   // the window's back, lit by its tube
+        poly(g, R(0.035, 0.965, 1.64, 1.8), VENDL);                                                       // the header, lit
+        poly(g, R(0.035, 0.965, 0.62, 0.97), body);                                                       // the lower panel
+        // the header: a blue wave across its foot, the word over it
+        P.stroke(g, [q(0.035, 1.665), q(0.3, 1.69), q(0.6, 1.66), q(0.965, 1.685)], s * 0.03, mix(VM.blue, VENDL, 0.15), { t0: 0, t1: 0, seed: 21 });
+        if (s > 60) P.letter(g, 'ドリンク', (i) => { const o = q(0.27 + i * 0.12, 1.785), e = q(0.27 + i * 0.12 + 0.1, 1.785), d = q(0.27 + i * 0.12, 1.7); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: VM.navy, w: clamp(s * 0.009, 1, 3.4) });
+        // the window: two rows of samples on their shelves, each with its price and its button
+        for (const row of ROWS) {
+            const shelf = row.v0 - 0.012;
+            poly(g, R(0.04, 0.96, shelf - 0.075, shelf), mix(VM.body, VENDL, 0.4));                     // the price rail
+            rule(g, q(0.04, shelf), q(0.96, shelf), tone(mix(VM.body, VENDL, 0.4), -0.1), lw);
+            row.cans.forEach((k, i) => {
+                const um = 0.08 + i * 0.12, a = q(um, row.v0), sw = s * 0.064 * W1, sh = s * 0.124;
+                if (s > 25) sampleCan(g, a[0], a[1], sw, sh, k); else poly(g, R(um - 0.03, um + 0.03, row.v0, row.v0 + 0.12), CANS[k].body);
+                if (s > 40) {
+                    poly(g, R(um - 0.045, um + 0.045, shelf - 0.042, shelf - 0.008), pc('#fbfbf6'));           // its price on a white tag
+                    P.letter(g, row.price[i], (j) => { const o = q(um - 0.03 + j * 0.022, shelf - 0.012), e = q(um - 0.03 + j * 0.022 + 0.018, shelf - 0.012), d = q(um - 0.03 + j * 0.022, shelf - 0.038); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: pc('#d8362e'), w: clamp(s * 0.0035, 0.6, 1.8) });
+                    poly(g, R(um - 0.03, um + 0.03, shelf - 0.07, shelf - 0.05), (row.v0 > 1.3 && i === 6) ? pc('#ff6a5c') : pc('#d9f2ff'));   // the button (one sold out: its red lamp)
+                    rule(g, q(um - 0.03, shelf - 0.05), q(um + 0.03, shelf - 0.05), pc('#ffffff'), Math.max(0.6, lw * 0.6), { alpha: 0.7 });
+                } else poly(g, R(um - 0.03, um + 0.03, shelf - 0.07, shelf - 0.05), pc('#d9f2ff'));
+            });
+        }
+        // the glass over it: its frame, the tube's light lying across it in two long smears
+        for (const [u0, u1] of [[0.1, 0.3], [0.52, 0.6]]) poly(g, [q(u0, 0.995), q(u0 + 0.06, 0.995), q(u1 + 0.06, 1.6), q(u1, 1.6)], pc('#ffffff'), 0.13);
+        for (const [a, b] of [[[0.035, 0.995], [0.965, 0.995]], [[0.965, 0.995], [0.965, 1.6]], [[0.965, 1.6], [0.035, 1.6]], [[0.035, 1.6], [0.035, 0.995]]]) rule(g, q(...a), q(...b), tone(blue, -0.1, 0.06), clamp(s * 0.012, 1, 5), { taper: false });
+        rule(g, q(0.035, 1.64), q(0.965, 1.64), tone(blue, -0.12, 0.06), clamp(s * 0.008, 0.8, 4), { taper: false });
+        // the lower panel: the cider's poster lit from behind, the coin unit
+        poly(g, R(0.06, 0.55, 0.65, 0.95), mix(pc('#bfe7f7'), VENDL, 0.25));
+        if (s > 30) {
+            const a = q(0.2, 0.68), sw = s * 0.12, sh = s * 0.23;
+            P.dab(g, ...q(0.2, 0.8), sw * 1.3, sh * 0.9, 0, pc('#ffffff'), { alpha: 0.5, seed: 4 });
+            sampleCan(g, a[0], a[1], sw, sh, 0, 0.2);
+            const rr = P.rng('fizz');
+            for (let k = 0; k < 14; k++) { const m = q(0.08 + rr() * 0.45, 0.66 + rr() * 0.28), rad = s * (0.004 + rr() * 0.01); P.dab(g, m[0], m[1], rad * 2, rad * 2, 0, pc('#ffffff'), { alpha: 0.75, seed: k }); }
+            if (s > 60) P.letter(g, 'サイダー', (i) => { const o = q(0.33, 0.93 - i * 0.06), e = q(0.39, 0.93 - i * 0.06), d = q(0.33, 0.88 - i * 0.06); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: VM.navy, w: clamp(s * 0.006, 0.8, 2.4), vertical: true });
+        }
+        const st = lit(c, VM.steel, fn, ctr);
+        poly(g, R(0.6, 0.94, 0.65, 0.95), st);
+        if (s > 25) {
+            poly(g, R(0.83, 0.85, 0.84, 0.92), dark);                                                 // the coin slot
+            poly(g, R(0.81, 0.87, 0.835, 0.925), tone(st, 0.08), 0.6);
+            poly(g, R(0.83, 0.85, 0.84, 0.92), dark);
+            poly(g, R(0.64, 0.79, 0.86, 0.9), pc('#160c0c'));                                         // the display: what has been put in
+            if (s > 80) P.letter(g, '0', { o: q(0.765, 0.895), u: [s * 0.012 * W1, 0], v: [0, s * 0.03] }, { col: VM.led, w: clamp(s * 0.003, 0.6, 1.6) });
+            poly(g, R(0.64, 0.8, 0.74, 0.78), dark);                                                  // the bill slot, its green lamp
+            poly(g, R(0.645, 0.795, 0.755, 0.765), VM.green, 0.8);
+            P.dab(g, ...q(0.88, 0.7), s * 0.025, s * 0.025, 0, tone(st, 0.1));                         // the return lever
+            P.dab(g, ...q(0.88, 0.7), s * 0.016, s * 0.016, 0, tone(st, -0.08, 0.06));
+        }
+        // the tray's opening and its insides (the flap is drawn live over it), the coin return cup
+        poly(g, R(0.42, 0.94, 0.085, 0.4), tone(blue, 0.04));                                           // its bezel
+        poly(g, R(0.44, 0.92, 0.1, 0.38), lit(c, VM.dark, fn, ctr));
+        poly(g, R(0.44, 0.92, 0.1, 0.17), lit(c, VM.steel, [0, 0.8, -0.6], ctr));                        // the floor it lands on, sloping down to us
+        if (s > 120) for (let k = 1; k < 9; k++) rule(g, q(0.44 + k * 0.053, 0.1), q(0.44 + k * 0.053, 0.168), tone(lit(c, VM.steel, [0, 0.8, -0.6], ctr), -0.1, 0.05), Math.max(0.7, s * 0.002), { alpha: 0.7 });   // its ribs
+        rule(g, q(0.44, 0.38), q(0.92, 0.38), tone(blue, 0.1), clamp(s * 0.006, 0.8, 3), { taper: false });   // the hinge's bar
+        poly(g, R(0.08, 0.2, 0.28, 0.37), tone(blue, 0.05));
+        poly(g, R(0.09, 0.19, 0.29, 0.345), lit(c, VM.dark, fn, ctr));
+        if (s > 120) poly(g, R(0.09, 0.19, 0.29, 0.3), lit(c, VM.steel, [0, 1, 0], ctr));
+        // its edges and its feet, the dirt along its foot
+        for (const u of [0, 1]) rule(g, q(u, 0), q(u, M.h), tone(blue, -0.08, 0.05), clamp(s * 0.006, 0.8, 3), { taper: false });
+        rule(g, q(0, M.h), q(1, M.h), tone(blue, 0.08), clamp(s * 0.008, 0.8, 3.5), { taper: false });
+        if (s > 60) { const rr = P.rng('mfoot'); for (let k = 0; k < 10; k++) { const u = rr(); P.dab(g, ...q(u, 0.02 + rr() * 0.04), s * (0.01 + rr() * 0.03), s * 0.006, 0, tone(dark, 0.08), { alpha: 0.5, seed: k }); } }
+    }
+    // the bin for empty cans beside it: a blue box with a round mouth and its word
+    function canBin(g, c) {
+        const p = [-27.38, CREST.y, MACH.z + 0.2], s = c.scaleAt(p);
+        if (c.depth(p) < 0.3 || !inFrame(c, p, 200)) return;
+        const col = pc('#4f86c4');
+        solid(g, c, p, 0.46, 0.4, 0.82, col, (q, n, ss) => {
+            if (n[2] >= 0 || ss < 20) return;
+            poly(g, rect(q, 0.08, 0.92, 0.42, 0.7), lit(c, pc('#f4f2ec'), n, p));
+            P.letter(g, 'アキカン', (i) => { const o = q(0.13 + i * 0.2, 0.66), e = q(0.13 + i * 0.2 + 0.16, 0.66), d = q(0.13 + i * 0.2, 0.47); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: lit(c, VM.navy, n, p), w: clamp(ss * 0.004, 0.7, 2) });
+            const m = q(0.5, 0.86); P.dab(g, m[0], m[1], ss * 0.09, ss * 0.06, 0, lit(c, VM.dark, n, p)); P.dab(g, m[0], m[1] - ss * 0.01, ss * 0.11, ss * 0.075, 0, lit(c, tone(col, 0.1), n, p), { alpha: 0.4 });
+            const rr = P.rng('bin'); for (let k = 0; k < 6; k++) { const u = rr(); poly(g, rect(q, u, u + 0.03, 0, 0.1 + rr() * 0.25), lit(c, tone(col, -0.15, 0.06), n, p), 0.5); }
+        });
+        // two cans that did not go in, lying on the path
+        for (const [dx, dz, k, a] of [[0.38, -0.35, 1, 0.4], [0.2, -0.6, 3, -1.1]]) {
+            const m = [p[0] + dx, CREST.y + 0.033, p[2] + dz], q = c.pt(m), sc = c.scaleAt(m);
+            if (c.depth(m) < 0.3 || sc < 4) continue;
+            g.save(); g.translate(q[0], q[1]); g.rotate(a * 0.3);
+            const cc = lit(c, CANS[k].body, [0, 1, 0], m);
+            poly(g, [[-sc * 0.06, -sc * 0.033], [sc * 0.06, -sc * 0.033], [sc * 0.06, sc * 0.02], [-sc * 0.06, sc * 0.02]], cc);
+            poly(g, [[-sc * 0.06, -sc * 0.012], [sc * 0.06, -sc * 0.012], [sc * 0.06, sc * 0.002], [-sc * 0.06, sc * 0.002]], lit(c, CANS[k].band, [0, 1, 0], m));
+            P.dab(g, sc * 0.06, -sc * 0.006, sc * 0.012, sc * 0.03, 0, lit(c, pc('#cfd6de'), [1, 0, 0], m));
+            g.restore();
+        }
+    }
+    // what the machine's light does: a fan of it up the path, on the abutment beside it, on the
+    // deck's face and underside over it, the halo round its header and window (lights pass)
+    function machineLight(g, c) {
+        if (!LIGHTS) return;
+        const M = MACH, y = M.y, s = c.scaleAt([(M.x0 + M.x1) / 2, y + 1, M.z]);
+        for (const [reach, sp, al] of [[5.2, 1.7, 0.13], [3.6, 1.1, 0.18], [2.3, 0.6, 0.24], [1.2, 0.25, 0.32]]) {
+            const fanq = [[M.x0 + 0.05, y + 0.02, M.z - 0.02], [M.x1 - 0.02, y + 0.02, M.z - 0.02], [Math.min(-25.95, M.x1 + sp * 0.2), y + 0.02, M.z - reach], [M.x0 - sp, y + 0.02, M.z - reach]];
+            wash(g, c, fanq, VENDC, al, clamp(reach * s * 0.07, 2, 70));
+        }
+        wash(g, c, [[AB.x, slopeY(AB.x) + 0.05, AB.z0 - 0.01], [-24.6, slopeY(-24.6), AB.z0 - 0.01], [-24.6, 9.8, AB.z0 - 0.01], [AB.x, 10.2, AB.z0 - 0.01]], VENDC, 0.32, clamp(s * 0.25, 3, 80));
+        wash(g, c, [[M.x0 - 0.8, AB.top - 0.01, M.z - 1.6], [AB.x + 0.3, AB.top - 0.01, M.z - 1.6], [AB.x + 0.3, AB.top - 0.01, M.z + 0.6], [M.x0 - 0.8, AB.top - 0.01, M.z + 0.6]], VENDC, 0.22, clamp(s * 0.35, 3, 90));
+        wash(g, c, [[M.x0 - 1.2, AB.top, RAIL.z - RAIL.half - 0.01], [AB.x + 0.3, AB.top, RAIL.z - RAIL.half - 0.01], [AB.x + 0.3, AB.top + 1.1, RAIL.z - RAIL.half - 0.01], [M.x0 - 1.2, AB.top + 1.1, RAIL.z - RAIL.half - 0.01]], VENDC, 0.25, clamp(s * 0.3, 3, 90));
+        const hq = c.pt([(M.x0 + M.x1) / 2, y + 1.72, M.z - 0.02]), wq = c.pt([(M.x0 + M.x1) / 2, y + 1.3, M.z - 0.02]);
+        P.glow(g, hq[0], hq[1], s * 0.85, s * 0.3, VENDL, 0.45, 'screen');
+        P.glow(g, wq[0], wq[1], s * 0.9, s * 0.55, VENDC, 0.25, 'screen');
+    }
+    // the rail's last panels before the machine (drawn again over it: they stand nearer)
+    function railEnd(g, c, z0 = 136) {
+        const x = -(CREST.x0 + 0.25), pr = [x, CREST.y, 143], s = c.scaleAt(pr), col = airy(c, mix(T.frame, T.violet, 0.3), pr), ze = 145.4;
+        if (c.depth(pr) < 0.2) return;
+        for (const hh of [1, 0.55]) line(g, c, [x, CREST.y + hh, z0], [x, CREST.y + hh, ze], col, clamp(s * 0.06, 0.8, 9), { taper: false });
+        for (let zz = Math.ceil(z0 / 2) * 2; zz < ze; zz += 2) line(g, c, [x, CREST.y, zz], [x, CREST.y + 1, zz], col, clamp(s * 0.07, 0.8, 10), { taper: false });
+        line(g, c, [x, CREST.y, ze], [x, CREST.y + 1.05, ze], col, clamp(s * 0.1, 0.9, 14), { taper: false });
+        if (s > 40) { const t = c.pt([x, CREST.y + 1.05, ze]); P.dab(g, t[0], t[1], s * 0.06, s * 0.03, 0, tone(col, 0.06)); }
+    }
+    function underViaduct(g, c) {
+        abutment(g, c);
+        machineLight(g, c);
+        if (VIEWS[c.view.name].near) pathNear(g, c, 143, 147.8);
+        canBin(g, c);
+        machine(g, c);
+        railEnd(g, c);
+    }
+    // the near path at full size: its earth, the grit, the grass along its edges (the close views)
+    function pathNear(g, c, z0, z1, x0 = -CREST.x1, x1 = -CREST.x0) {
+        const r = P.rng('pathnear/' + c.view.name), up = [0, 1, 0];
+        for (let k = 0; k < 900; k++) {
+            const p3 = [lerp(x0, x1, r()), CREST.y + 0.005, lerp(z0, z1, r())];
+            if (c.depth(p3) < 0.25 || !inFrame(c, p3, 40)) continue;
+            const q = c.pt(p3), sc = c.scaleAt(p3), col = lit(c, T.earth, up, p3), kk = r();
+            if (sc < 30) continue;
+            if (kk < 0.6) P.dab(g, q[0], q[1], sc * (0.006 + r() * 0.012), sc * (0.004 + r() * 0.008), r() * 3, kk < 0.3 ? tone(col, -0.12, 0.06) : tone(col, 0.07), { alpha: 0.8, seed: k });   // grit and small stones
+            else if (kk < 0.68) { P.dab(g, q[0], q[1], sc * 0.02, sc * 0.012, r() * 3, tone(col, 0.1), { seed: k }); P.dab(g, q[0] + sc * 0.004, q[1] + sc * 0.004, sc * 0.016, sc * 0.008, 0, tone(col, -0.12, 0.05), { alpha: 0.6, seed: k + 1 }); }
+            else if (kk < 0.72) P.dab(g, q[0], q[1], sc * (0.03 + r() * 0.05), sc * 0.006, r() * 3, lit(c, mix(T.wood[0], T.leafDark, 0.4), up, p3), { alpha: 0.8, seed: k });   // a twig, a dry leaf
+        }
+        // the grass that creeps in from its edges
+        for (const xe of [x0, x1]) for (let k = 0; k < 240; k++) {
+            const zz = lerp(z0, z1, r()), p3 = [xe + (xe < -27 ? 1 : -1) * r() ** 2 * 0.5, CREST.y, zz];
+            if (c.depth(p3) < 0.25 || !inFrame(c, p3, 40)) continue;
+            const q = c.pt(p3), sc = c.scaleAt(p3), h = sc * (0.03 + r() * 0.12), ln = (r() - 0.5) * h * 0.8, kk = r();
+            if (sc < 25) continue;
+            P.stroke(g, [[q[0], q[1]], [q[0] + ln * 0.4, q[1] - h * 0.6], [q[0] + ln, q[1] - h]], clamp(sc * 0.006, 0.8, 4), lit(c, kk < 0.4 ? T.grassDark : kk < 0.85 ? T.grass : T.grassLit, [0.3, 0.8, 0], p3), { t0: 1, t1: 0.1, alpha: 0.9, seed: k });
+        }
+    }
+    // ------------------------------------------------------------------ the night's water
+    // The river black: the night sky turned over in it and deepened, darkest at our feet; long
+    // dark troughs and the sky's faint crests; and, in the painting made with its lights, every
+    // light that stands over the water lying in it as a column of short level dashes broken by the
+    // ripples, longer towards us, only where there is water under them.
+    function waterN(g, c) {
+        const v = c.view, q = 6, y0 = v.cy - 2, top = Math.max(y0, FY0), w = Math.ceil((W + 80) / q), h = Math.ceil((H + 40 - top) / q);
+        if (h < 2) return;
+        const t = document.createElement('canvas');
+        t.width = w;
+        t.height = h;
+        const tg = t.getContext('2d'), im = tg.createImageData(w, h), d = im.data;
+        for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) { const col = waterAt(c, -40 + (x + 0.5) * q, top + (y + 0.5) * q); d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255; }
+        tg.putImageData(im, 0, 0);
+        g.imageSmoothingEnabled = true;
+        g.drawImage(t, -40, top, w * q, h * q);
+        const r = P.rng('nwater/' + v.name), span = H - v.cy;
+        for (let i = 0; i < 1300; i++) {
+            const u = r() ** 1.9, Y = v.cy + 3 + u * span, X = r() * (W + 200) - 100, l = (6 + u * 170) * (0.4 + r()), wd = 0.8 + u * 6 * r(), col = waterAt(c, X, Y), k = r();
+            P.stroke(g, [[X - l / 2, Y], [X, Y + (r() - 0.5) * wd], [X + l / 2, Y]], wd, k < 0.55 ? tone(col, -0.05, 0.06) : tone(col, 0.05, -0.02), { t0: 0.05, t1: 0.05, alpha: 0.45 + r() * 0.35, seed: i });
+        }
+        for (let i = 0; i < 140; i++) {
+            const u = 0.3 + r() * 0.7, Y = v.cy + 3 + u * span, X = r() * (W + 200) - 100, l = (60 + u * 200) * (0.5 + r()), wd = 2 + u * 5, col = waterAt(c, X, Y);
+            P.stroke(g, [[X - l / 2, Y + wd], [X, Y + wd * 1.4], [X + l / 2, Y + wd]], wd * 1.3, tone(col, -0.06, 0.06), { t0: 0.2, t1: 0.2, alpha: 0.5, seed: i + 2000 });
+            P.stroke(g, [[X - l * 0.4, Y], [X, Y - wd * 0.3], [X + l * 0.4, Y]], wd * 0.6, mix(col, Sky.nightAt(v.yaw, 6), 0.5), { t0: 0.2, t1: 0.2, alpha: 0.5, seed: i + 2100 });
+        }
+        // the glow along the horizon lying on the far water
+        for (let i = 0; i < 160; i++) {
+            const u = r() ** 2 * 0.25, Y = v.cy + 2 + u * span, X = r() * (W + 100) - 50, l = (20 + u * 300) * (0.5 + r());
+            P.stroke(g, [[X - l / 2, Y], [X + l / 2, Y]], 0.8 + u * 6, mix(waterAt(c, X, Y), Sky.nightAt(v.yaw, 0.5), 0.6), { t0: 0.1, t1: 0.1, alpha: 0.35 + r() * 0.3, seed: i + 4000 });
+        }
+        if (LIGHTS) lightsInWater(g, c);
+        rule(g, [-40, v.cy + 1], [W + 40, v.cy + 1], Sky.nightAt(v.yaw, 0.3), 1.4, { alpha: 0.5, taper: false });
+    }
+    function lightsInWater(g, c) {
+        const v = c.view, r = P.rng('nrefl/' + v.name), out = [];
+        const src = [];
+        for (const q of nightLights()) if (q[5] !== VENDC) src.push([q[0], q[1], q[2], 0.5, q[5] === WINW ? mix(WINW, LAMPC, 0.4) : TUBE, 1]);
+        for (const w of c.wins) src.push([w.p[0], w.p[1], w.p[2], Math.max(0.5, w.w * 0.6), w.col, 0.75]);
+        for (const b of NAV) src.push([b[0], b[1], b[2], 0.3, b[3], 1.2]);
+        for (const [x, y, z, sz, col, k] of src) {
+            const M = [x, -y, z];
+            if (c.depth(M) < 2 || c.depth([x, 0, z]) < 2) continue;
+            const mq = c.pt(M), bq = c.pt([x, 0, z]), sc = c.scaleAt(M);
+            if (mq[0] < -60 || mq[0] > W + 60 || bq[1] > H + 20) continue;
+            const len = Math.max(4, (mq[1] - bq[1]) * 1.5), n = Math.round(clamp(len / Math.max(2, sc * 0.25), 3, 26)), sd = Math.round(x * 13 + z * 7);
+            for (let i = 0; i < n; i++) {
+                const u = r(), Y = bq[1] + len * (0.15 + 0.85 * u), X = mq[0] + (r() - 0.5) * sc * sz * 1.2, wd = sc * sz * (0.6 + 2.2 * r()) * (0.6 + u), th = Math.max(0.8, Math.min(6, len * 0.04) * (0.5 + r()));
+                if (Y < v.cy + 1 || Y > H + 10) continue;
+                const gq = c.ground(X, Y, 0);
+                if (!gq || !onWater(gq[0], gq[2])) continue;
+                const a = k * (0.35 + 0.5 * r()) * (1 - 0.6 * Math.abs(u - 0.45));
+                P.stroke(g, [[X - wd / 2, Y], [X + wd / 2, Y + (r() - 0.5)]], th, mix(col, waterAt(c, X, Y), 0.2 + 0.3 * u), { t0: 0.15, t1: 0.15, alpha: a, seed: sd + i });
+                if (out.length < 900 && r() < 0.35) out.push([X, Y, wd, th, col]);
+            }
+        }
+        c.refl = out;
+    }
+    // the bridge's lights at night: a lamp on every other post of its walkway, the channel's
+    // lights under its spans (green in the middle of each, red at the pier) [x, y, z, colour]
+    const NAV = [[-11.5, RAIL.y - 0.9, RAIL.z - RAIL.half - 0.2, pc('#7de4b0')], [11.5, RAIL.y - 0.9, RAIL.z - RAIL.half - 0.2, pc('#7de4b0')], [0, RAIL.y - 1.2, RAIL.z - RAIL.half - 0.6, pc('#ff6a5c')]];
+    function bridgeLights(g, c) {
+        const R = RAIL, near = R.z - R.half;
+        for (let i = 0, n = Math.round((2 * R.end) / R.panel); i <= n; i += 2) {
+            const x = -R.end + i * R.panel, p = [x, R.y + 1.15, near - 0.25];
+            if (c.depth(p) < 1 || !inFrame(c, p, 40)) continue;
+            const s = c.scaleAt(p), q = c.pt(p), col = airy(c, T.pole, p);
+            line(g, c, [x, R.y + 0.55, near - 0.1], [x, R.y + 1.2, near - 0.1], col, Math.max(1, s * 0.06), { taper: false });
+            P.dab(g, q[0], q[1], Math.max(1.6, s * 0.16), Math.max(1.4, s * 0.12), 0, WINW, { seed: i });
+            if (LIGHTS) { P.glow(g, q[0], q[1], s * 1.6, s * 1.3, WINW, 0.4, 'screen'); c.lamps.push({ x: q[0], y: q[1], s: s * 0.5, i: 500 + i }); }
+        }
+        for (const [x, y, z, col] of NAV) {
+            const p = [x, y, z];
+            if (c.depth(p) < 1 || !inFrame(c, p, 40)) continue;
+            const s = c.scaleAt(p), q = c.pt(p);
+            P.dab(g, q[0], q[1], Math.max(2, s * 0.22), Math.max(2, s * 0.22), 0, col);
+            if (LIGHTS) P.glow(g, q[0], q[1], s * 1.8, s * 1.8, col, 0.5, 'screen');
+        }
+    }
+
+    // ------------------------------------------------------------------ the can (Town.can)
+    // Our cider: a sky-blue can with a white wave round it and the word in navy, bubbles rising
+    // in the blue, a silver top. Drawn lying on its side, its axis level on the screen: (x, y) its
+    // middle, L its length, D its diameter in pixels, roll (radians) how far it has turned about
+    // its axis (the label goes round), col(paint) → paint as it is lit where it lies.
+    function can(g, x, y, L, D, roll = 0, col = (k) => k, o = {}) {
+        const K = CANS[0], r = D / 2, top = o.topRight ? 1 : -1;
+        g.save();
+        g.translate(x, y);
+        if (o.tilt) g.rotate(o.tilt);
+        const body = col(K.body), band = col(K.band), mark = col(K.mark), rim = col(pc('#d9dfe6')), rimD = col(pc('#8d97a3'));
+        g.beginPath(); g.rect(-L / 2, -r, L, D); g.clip();
+        g.fillStyle = css(body); g.fillRect(-L / 2, -r, L, D);
+        // the label round it: a band at angle a (0 faces us) lies at y = r·sin(a) and shows while cos(a) > 0
+        const at = (a) => -r * Math.sin(a + roll);
+        for (const [a0, a1, c2] of [[-0.25, 0.55, band]]) {
+            for (let k = 0; k < 3; k++) {
+                const ph = a0 + k * 2.1, y0 = at(ph), y1 = at(ph + (a1 - a0));
+                if (Math.cos(ph + roll) < -0.1 && Math.cos(ph + a1 - a0 + roll) < -0.1) continue;
+                P.stroke(g, [[-L / 2, y0], [-L * 0.1, y0 + (y1 - y0) * 0.6], [L / 2, y1]], Math.max(1, Math.abs(y1 - y0) * 0.9 + D * 0.08), c2, { t0: 0, t1: 0, alpha: 0.95, seed: k });
+            }
+        }
+        const ym = at(1.2);
+        if (Math.cos(1.2 + roll) > 0.15 && D > 18) {
+            P.letter(g, K.name, (i) => ({ o: [-L * 0.3 + i * L * 0.13, ym - D * 0.14], u: [L * 0.1, 0], v: [0, D * 0.26 * Math.cos(1.2 + roll)] }), { col: mark, w: clamp(D * 0.05, 0.8, 2.6) });
+        }
+        const rr = P.rng('canbub');
+        for (let k = 0; k < 16; k++) { const a = rr() * 6.283, yy = at(a); if (Math.cos(a + roll) < 0.2) { rr(); continue; } const xx = (rr() - 0.5) * L * 0.85; P.dab(g, xx, yy, D * 0.05, D * 0.05 * Math.max(0.3, Math.cos(a + roll)), 0, band, { alpha: 0.8, seed: k }); }
+        // round: dark along its foot, the machine's light along its top, the highlight
+        const gr = g.createLinearGradient(0, -r, 0, r);
+        gr.addColorStop(0, css(pc('#ffffff'), 0.28)); gr.addColorStop(0.22, css(pc('#ffffff'), 0.06)); gr.addColorStop(0.55, css(pc('#000000'), 0)); gr.addColorStop(1, css(pc('#0a0c18'), 0.55));
+        g.fillStyle = gr; g.fillRect(-L / 2, -r, L, D);
+        g.fillStyle = css(pc('#ffffff'), 0.55); g.fillRect(-L / 2, -r * 0.72, L, Math.max(1, D * 0.06));
+        g.restore();
+        // its two ends: the silver rims, the top with its tab towards (top) one side
+        g.save(); g.translate(x, y); if (o.tilt) g.rotate(o.tilt);
+        for (const e of [-1, 1]) {
+            const ex = e * L / 2;
+            P.dab(g, ex, 0, Math.max(2, D * 0.16), D * 1.0, 0, e === top ? rim : rimD, { seed: 5 + e });
+            P.dab(g, ex + e * D * 0.02, 0, Math.max(1.5, D * 0.1), D * 0.84, 0, e === top ? tone(rim, 0.08) : tone(rimD, -0.05), { seed: 7 + e });
+        }
+        g.restore();
+    }
+    // the can's way after it drops (o.can.at): it lands with a clunk, rocks on its side, settles
+    function canPose(t, at) {
+        const tt = Math.floor((t - at) * 12 + 1e-6) / 12;
+        if (tt < 0) return null;
+        const rock = 0.55 * Math.exp(-4.2 * tt) * Math.cos(2 * Math.PI * 2.6 * tt);
+        return { tt, roll: rock + 0.15, dx: rock * 0.033, lift: tt < 1 / 12 ? 0.012 : 0, tilt: tt < 1 / 12 ? -0.06 : tt < 2 / 12 ? 0.03 : 0, jolt: 0.012 * Math.exp(-7 * tt) * Math.cos(2 * Math.PI * 4 * tt) };
+    }
+    // a figure's or a live thing's paint as the night painting has it where it stands: the
+    // painting's grade on it without the lights, and what the lights add over it
+    function nightPaint(c, col, n, p, k = 1) {
+        LIGHTS = false;
+        let a;
+        try { a = litN(c, col, n, p, k); } finally { LIGHTS = true; }
+        const b = litN(c, col, n, p, k), X = XN(), ga = X ? X.nightCol(a) : a;
+        return [0, 1, 2].map((j) => clamp(ga[j] + Math.max(0, b[j] - a[j]) * 1.1, 0, 255));
+    }
+    // the tray's live part: the can when it is there, and the smoked flap over it
+    function trayLive(g, c, t, o) {
+        const M = MACH, y = M.y, q = map(c, [M.x0, y, M.z], [M.x1 - M.x0, 0, 0], [0, 1, 0]), s = c.scaleAt([(M.x0 + M.x1) / 2, y + 0.25, M.z]);
+        if (c.depth([(M.x0 + M.x1) / 2, y + 0.25, M.z]) < 0.2 || s < 30) return;
+        const at = o.can?.at ?? (typeof Song !== 'undefined' && Song.B ? Song.B(83) : 0), pose = o.can === false ? null : canPose(t, at), gone = o.can?.taken !== undefined && t >= o.can.taken;
+        const um = 0.46, cz = M.z + 0.12;
+        if (pose && !gone) {
+            const cx = M.x0 + 0.68 + pose.dx, cy = y + 0.12 + 0.033 + pose.lift, a = c.pt([cx, cy, cz]), sc = c.scaleAt([cx, cy, cz]);
+            const L = sc * 0.122, D = sc * 0.066, col = (k) => mix(nightPaint(c, k, [0, 0.6, -0.8], [cx, cy, cz], 1.1), mul(k, 0.55), 0.35);
+            P.dab(g, a[0], a[1] + D * 0.5, L * 0.6, D * 0.14, 0, nightPaint(c, VM.dark, [0, 1, 0], [cx, y + 0.12, cz]), { alpha: 0.8 });   // its shadow on the tray's floor
+            can(g, a[0], a[1], L, D, pose.roll, col, { tilt: pose.tilt });
+        }
+        // the flap: smoked plastic hung from its hinge, swinging a little when the can lands
+        const j = pose && !gone ? pose.jolt : 0, top = 0.38, bot = 0.115, fz = M.z - 0.004 - j;
+        const fq = (u, v) => c.pt([M.x0 + (M.x1 - M.x0) * u, y + v, v === top ? M.z - 0.004 : fz]);
+        const smoke = nightPaint(c, pc('#3a4256'), [0, 0, -1], [M.x0 + 0.68, y + 0.25, M.z]), edge = nightPaint(c, pc('#7f8aa0'), [0, 0, -1], [M.x0 + 0.68, y + 0.25, M.z], 1.2);
+        poly(g, [fq(0.445, top), fq(0.915, top), fq(0.915, bot), fq(0.445, bot)], smoke, 0.62);
+        poly(g, [fq(0.48, top - 0.02), fq(0.58, top - 0.02), fq(0.52, bot + 0.02), fq(0.46, bot + 0.02)], pc('#ffffff'), 0.07);   // the light lying across it
+        poly(g, [fq(0.72, top - 0.02), fq(0.75, top - 0.02), fq(0.69, bot + 0.02), fq(0.66, bot + 0.02)], pc('#ffffff'), 0.06);
+        rule(g, fq(0.445, top), fq(0.915, top), edge, clamp(s * 0.004, 0.8, 4), { taper: false });
+        rule(g, fq(0.445, bot), fq(0.915, bot), edge, clamp(s * 0.005, 0.8, 5), { taper: false, alpha: 0.9 });
+        if (s > 200) { const a = fq(0.63, bot + 0.035), b = fq(0.73, bot + 0.035); rule(g, a, b, edge, clamp(s * 0.006, 1, 6), { taper: false, alpha: 0.8 }); rule(g, [a[0], a[1] + s * 0.004], [b[0], b[1] + s * 0.004], smoke, clamp(s * 0.004, 1, 4), { taper: false }); }   // the finger's grip
+        if (s > 120) { const rr = P.rng('flapdust'); for (let k = 0; k < 10; k++) { const m = fq(0.46 + rr() * 0.44, bot + 0.02 + rr() * 0.22); P.dab(g, m[0], m[1], s * 0.003, s * 0.003, 0, edge, { alpha: 0.4, seed: k }); } }   // scratches, dust
+    }
+    // moths round the header, on twos: pale flecks that bat at the light
+    function moths(g, c, t) {
+        const M = MACH, tt = twos(t), s = c.scaleAt([(M.x0 + M.x1) / 2, M.y + 1.7, M.z]);
+        if (c.depth([(M.x0 + M.x1) / 2, M.y + 1.7, M.z]) < 0.3 || s < 25) return;
+        const col = mix(VENDL, pc('#c9b9a2'), 0.35);
+        for (let i = 0; i < 6; i++) {
+            const ph = h01(i * 71 + 3) * 6.283, sp = 1.3 + h01(i * 13) * 1.6;
+            const x = (M.x0 + M.x1) / 2 + 0.45 * Math.sin(tt * sp + ph) + 0.1 * Math.sin(tt * 7.1 + i), yy = M.y + 1.72 + 0.12 * Math.sin(tt * sp * 1.7 + ph * 2) + 0.05 * Math.sin(tt * 9.3 + i * 2), z = M.z - 0.05 - 0.18 * (0.5 + 0.5 * Math.sin(tt * sp * 0.7 + ph));
+            const q = c.pt([x, yy, z]), sc = c.scaleAt([x, yy, z]), wing = Math.floor(tt * 12 + i) % 2 ? 1 : 0.45, r = Math.max(1.4, sc * 0.012);
+            P.dab(g, q[0] - r * 0.9, q[1], r * 1.5, r * wing, -0.4, col, { alpha: 0.85, seed: i });
+            P.dab(g, q[0] + r * 0.9, q[1], r * 1.5, r * wing, 0.4, col, { alpha: 0.85, seed: i + 9 });
+            P.dab(g, q[0], q[1] + r * 0.2, r * 0.45, r * 0.9, 0, tone(col, -0.2, 0.05), { seed: i + 19 });
+        }
     }
 
     // ------------------------------------------------------------------ one view's painting
@@ -1552,7 +2318,27 @@ const Town = (() => {
                 if (fromRiver(side)) { for (const it of own) it.draw(); levee(g, c, side, z0, z1, true); } else { levee(g, c, side, z0, z1); ground(g, c, side, far, z0, z1); for (const it of own) it.draw(); }
             }
         };
-        for (const b of TOWN) put(b.x, b.z, () => (b.tree ? tree(g, c, b) : building(g, c, b)));
+        // (at night: the farther bank first; a bank is a wall only seen from low over the river; the
+        // low ground's things after the left bank's levee, whichever side we are on)
+        const fromRiverN = (side) => side * c.eye[0] < CREST.x0 && c.eye[1] < CREST.y + 1.5;
+        const stageN = (far, z0, z1) => {
+            const dL = Math.abs(c.eye[0] + 27.7), dR = Math.abs(c.eye[0] - 27.7 - OFF(c.eye[2]));
+            for (const side of dL > dR ? [-1, 1] : [1, -1]) {
+                const own = items.filter((it) => it.far === far && it.side === side && !it.plain);
+                if (fromRiverN(side)) { for (const it of own) it.draw(); levee(g, c, side, z0, z1, true); } else { levee(g, c, side, z0, z1); ground(g, c, side, far, z0, z1); for (const it of own) it.draw(); }
+                if (side < 0 && !far) { field(g, c); for (const it of items.filter((it) => it.plain)) it.draw(); }
+            }
+        };
+        if (c.night && !LIGHTS && back) c.wins = [];
+        for (const b of townOf(c)) put(b.x, b.z, () => (b.tree ? tree(g, c, b) : building(g, c, b)));
+        if (c.night) {
+            for (const l of CLAMPS) put(l.x, l.z, () => crestLamp(g, c, l));
+            const pl = (x, z, draw) => items.push({ far: false, side: -1, plain: true, d: Math.hypot(x - c.eye[0], z - c.eye[2]), draw });
+            pl(-24, STAIR.z, () => stair(g, c));
+            pl(HOME[0] - 4, HOME[1] - 4, () => backstop(g, c));
+            for (const b of BENCHES) pl(b.c[0], b.c[1], () => bench(g, c, b));
+            pl(BOARD.c[0], BOARD.c[1], () => scoreboard(g, c));
+        }
         put(CHIMNEY.x, CHIMNEY.z, () => chimney(g, c));
         for (const th of street(g, c)) put(th.x, th.z, () => { if (inFrame(c, [th.x, GROUND, th.z], 80)) th.draw(); }, -4);
         for (const L of LINES) {
@@ -1572,14 +2358,17 @@ const Town = (() => {
             land(g, c, -1);
             land(g, c, 1);
             if (view !== 'sky') harbour(g, c, true, (sd) => !fromRiver(sd));
-            stage(true, RAIL.z + 6, SHORE);
+            if (c.night) stageN(true, RAIL.z + 6, SHORE); else stage(true, RAIL.z + 6, SHORE);
             railway(g, c, 'back');
             if (view !== 'sky') reflections(g, c);
         }
         if (fore) {
             railway(g, c, 'fore');
-            stage(false, -330, RAIL.z + 6);
+            if (c.night) bridgeLights(g, c);
+            if (c.night) stageN(false, -330, RAIL.z + 6); else stage(false, -330, RAIL.z + 6);
             if (view !== 'sky') harbour(g, c, false, fromRiver);   // seen from the river, a bank's boats lie in front of its wall
+            if (c.night && c.dist([-26.4, 8.4, 147]) < 45) underViaduct(g, c);
+            if (c.night && VIEWS[view].near && c.dist([TOP[0], 7.5, TOP[1]]) < 12) pathNear(g, c, TOP[1] - 4, TOP[1] + 4);
         }
         tooth(g, 'town/' + view + part, 9);
     }
@@ -1681,6 +2470,7 @@ const Town = (() => {
      */
     function back(g, env, view, t = 0, o = {}) {
         const c = cam(view), box = { x: 0, y: 0, w: W, h: H };
+        if (c.night) return backN(g, env, view, t, o);
         Sky.back(g, env, c.view, t, o);
         const sp = (part, on) => Motion.sprite('town/' + view + '/' + part + (on ? '/lit' : ''), box, env.k, (gg) => { paintView(gg, view, part, on); P.gouache(gg, 1); });
         // a window that has come on shows the same painting with its lamp lit, through its own hole
@@ -1704,5 +2494,143 @@ const Town = (() => {
         } else { sp('all', false).draw(g); lights('all'); }
         if (o.life !== false) live(g, env, view, t, o);
     }
-    return { VIEWS, RAIL, CHIMNEY, cam, back, train, T };
+    // ------------------------------------------------------------------ the night's views
+    // a night view's painting: made without its lights and graded as the crossing's night is, then
+    // what its lights add laid over it as light (Crossing.nightGrade; without crossing.js the
+    // painting with its lights, ungraded)
+    function nightSprite(env, view, part) {
+        const c = cam(view), top = c.top ?? 0;
+        return Motion.sprite('town/' + view + '/' + part + '/night', { x: 0, y: top, w: W, h: H - top }, env.k, (gg) => {
+            FY0 = top;
+            if (c.setShift) c.setShift(0);
+            try {
+                const lc = document.createElement('canvas');
+                lc.width = gg.canvas.width;
+                lc.height = gg.canvas.height;
+                const lg = lc.getContext('2d');
+                lg.setTransform(gg.getTransform());
+                LIGHTS = false;
+                try {
+                    // (a view with the train in it is painted in two parts: the near part's windows
+                    // must be known before the far part's water is painted with their lights in it)
+                    if (part === 'back') { const sc = document.createElement('canvas'); sc.width = 8; sc.height = 8; paintView(gg, view, 'back'); const keep = c.wins; paintView(sc.getContext('2d'), view, 'fore'); c.wins = keep.concat(c.wins); }
+                    else paintView(gg, view, part);
+                } finally { LIGHTS = true; }
+                P.gouache(gg, 1);
+                paintView(lg, view, part);
+                P.gouache(lg, 1);
+                const X = XN();
+                if (X) X.nightGrade(gg, undefined, lg);
+                else { gg.save(); gg.setTransform(1, 0, 0, 1, 0, 0); gg.drawImage(lc, 0, 0); gg.restore(); }
+            } finally { FY0 = 0; }
+        });
+    }
+    // what stands in front of the figures, painted and graded the same way (Town.fore)
+    function foreSprite(env, view) {
+        const c = cam(view), top = c.top ?? 0;
+        return Motion.sprite('town/' + view + '/front/night', { x: 0, y: top, w: W, h: H - top }, env.k, (gg) => {
+            FY0 = top;
+            if (c.setShift) c.setShift(0);
+            try {
+                const lc = document.createElement('canvas');
+                lc.width = gg.canvas.width;
+                lc.height = gg.canvas.height;
+                const lg = lc.getContext('2d');
+                lg.setTransform(gg.getTransform());
+                LIGHTS = false;
+                try { front(gg, c, view); } finally { LIGHTS = true; }
+                front(lg, c, view);
+                const X = XN();
+                if (X) X.nightGrade(gg, undefined, lg);
+                else { gg.save(); gg.setTransform(1, 0, 0, 1, 0, 0); gg.drawImage(lc, 0, 0); gg.restore(); }
+            } finally { FY0 = 0; }
+        });
+    }
+    // what is nearer than the figures: under the viaduct the rail's last panels (he sits beyond
+    // them) and the machine's left edge; on the bank, tall grass at the frame's foot
+    function front(g, c, view) {
+        if (c.dist([-26.4, 8.4, 147]) < 45) { railEnd(g, c, 138); return; }
+        const r = P.rng('front/' + view);
+        if (view === 'ground' || view === 'slope' || view === 'feet') {
+            for (let k = 0; k < (view === 'feet' ? 70 : 140); k++) {
+                const X = r() * (W + 80) - 40, Y = H + 10 + r() * 20, h = (view === 'feet' ? 60 : 90) * (0.5 + r()), ln = (r() - 0.5) * h * 0.7, kk = r();
+                const col = litN(c, kk < 0.45 ? T.grassDark : kk < 0.85 ? T.grass : T.grassLit, [0, 0.6, -0.4], [c.eye[0] + c.fwd[0] * 1.2, c.eye[1] - 0.8, c.eye[2] + c.fwd[2] * 1.2]);
+                P.stroke(g, [[X, Y], [X + ln * 0.4, Y - h * 0.6], [X + ln, Y - h]], 3 + r() * 4, col, { t0: 1, t1: 0.1, alpha: 0.95, seed: k });
+                if (r() < 0.15) P.dab(g, X + ln, Y - h, 5, 9, ln / h, litN(c, mix(T.grassLit, T.wood[0], 0.4), [0, 1, 0], [c.eye[0], c.eye[1] - 1, c.eye[2]]), { seed: k + 300 });
+            }
+        }
+    }
+    // the night's small life: a star on the near lamps, the buoys' and the bridge's lights, the
+    // mast and the beacons, the moths round the machine, the can and its flap, the lights' columns
+    // shivering in the water, the bath house's smoke
+    function liveN(g, env, view, t, o) {
+        const c = cam(view), tt = twos(t), d = Math.floor(t * 12 + 1e-6);
+        for (const L of c.lamps) if (L.s > 1.3) CelFilm.sparkle(g, L.x, L.y, clamp(L.s * 1.7, 8, 70), t, { color: '#f2f6e4', alpha: 0.5, twinkle: 0.35, seed: Math.round(L.i) });
+        if (c.mast && Math.floor(t / 0.75) % 2 === 0) { P.glow(g, c.mast[0], c.mast[1], 10, 10, T.red, 0.9, 'screen'); P.dab(g, c.mast[0], c.mast[1], 3.2, 3.2, 0, T.red); }
+        for (const [x, y, side] of c.beacons ?? []) if (Math.floor((t + (side > 0 ? 0.6 : 0)) / 0.5) % 4 === 0) { const col = side < 0 ? T.red : pc('#c4fcd8'); P.glow(g, x, y, 14, 14, col, 0.85, 'screen'); P.dab(g, x, y, 3.2, 3.2, 0, mix(col, T.glint, 0.5)); }
+        if (c.light) { const ph = (t % 5) / 5, k = Math.max(0, 1 - Math.abs(ph - 0.5) * 9); if (k > 0) { P.glow(g, c.light[0], c.light[1], 10 + 30 * k, 6 + 10 * k, T.glint, 0.9 * k, 'screen'); P.dab(g, c.light[0], c.light[1], 3, 3, 0, T.glint, { alpha: k }); } }
+        for (const [x, z, cone] of [[8.5, 86, false], [-7.5, 124, true]]) {   // the buoys' lights, each its own rhythm
+            const p = [x, cone ? 1.9 : 1.6, z];
+            if (c.depth(p) < 8 || !inFrame(c, p, 40) || Math.floor(t / (cone ? 0.9 : 1.3)) % 2) continue;
+            const q = c.pt(p), sc = c.scaleAt(p), col = cone ? pc('#7de4b0') : T.red;
+            P.glow(g, q[0], q[1], sc * 2.2, sc * 2.2, col, 0.7, 'screen'); P.dab(g, q[0], q[1], Math.max(2, sc * 0.2), Math.max(2, sc * 0.2), 0, mix(col, T.glint, 0.4));
+        }
+        if (c.smoke) {
+            const [x, y, s] = c.smoke;
+            for (let i = 0; i < 9; i++) {
+                const age = (tt * 0.16 + i / 9) % 1, n = Math.floor(tt * 0.16 + i / 9), sd = i * 131 + n * 17;
+                const px = x - s * (0.4 + age * 9) * (0.7 + 0.5 * h01(sd)) - s * 2.2 * age * age, py = y - s * (0.6 + age * 7.5), rad = s * (0.7 + age * 2.4);
+                P.dab(g, px, py, rad * 1.5, rad, h01(sd + 3) * 3, mix(tgt('#4a4a74'), Sky.nightAt(c.view.yaw, 8), 0.3 + 0.5 * age), { alpha: 0.6 * (1 - age) ** 1.2, seed: sd });
+            }
+        }
+        // the lights' columns in the water shiver: some of their dashes flare and others go out, on threes
+        const R = c.refl ?? [];
+        for (let i = 0; i < R.length; i++) {
+            const k = h01(i * 31 + Math.floor((d + (i % 3)) / 3) * 977);
+            if (k > 0.22) continue;
+            const [X, Y, wd, th, col] = R[i], dx = (h01(i * 7 + d) - 0.5) * wd * 0.6;
+            P.stroke(g, [[X + dx - wd * 0.4, Y], [X + dx + wd * 0.4, Y]], th, k < 0.1 ? mix(col, T.glint, 0.4) : waterAt(c, X, Y), { t0: 0.15, t1: 0.15, alpha: 0.8, seed: i });
+        }
+        if (c.dist([-26.4, 8.4, 147]) < 45) { moths(g, c, t); trayLive(g, c, t, o); }
+    }
+    function backN(g, env, view, t, o) {
+        const c = cam(view), dy = c.cyl ? TILT * clamp(o.tilt ?? 0) : 0;
+        if (c.setShift) c.setShift(0);
+        g.save();
+        g.translate(0, dy);
+        Sky.night(g, env, c.view, t, o);
+        if (VIEWS[view].train) { nightSprite(env, view, 'back').draw(g); if (o.train !== undefined) train(g, env, view, o.train); nightSprite(env, view, 'fore').draw(g); }
+        else nightSprite(env, view, 'all').draw(g);
+        if (o.life !== false) liveN(g, env, view, t, o);
+        g.restore();
+        if (c.setShift) c.setShift(dy);
+        return { cam: c, dy };
+    }
+    /** What stands in front of the figures in a night view (the rail's end under the viaduct, near grass on the bank). */
+    function fore(g, env, view, t = 0, o = {}) {
+        const c = cam(view);
+        if (!c.night) return;
+        const dy = c.cyl ? TILT * clamp(o.tilt ?? 0) : 0;
+        if (c.setShift) c.setShift(0);
+        g.save();
+        g.translate(0, dy);
+        foreSprite(env, view).draw(g);
+        g.restore();
+        if (c.setShift) c.setShift(dy);
+    }
+    /**
+     * How a figure is lit at night where it stands, on the same grade as the painting: (x, z) on
+     * floor y in the view's camera; k −1…1, how much a part of it turns to the nearest light;
+     * ev the sky's events (verse 2: the beam's light is the sky-events agent's to add).
+     */
+    function under(view, col, x, z, y = 7.5, t = 0, k = 0, ev) {
+        const c = cam(view), p = [x, y + 0.9, z], cc = P.C(col);
+        let best = null, be = 0;
+        for (const q of nightLights()) { const d2 = (q[0] - x) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - z) ** 2, e = q[4] * Math.exp(-d2 / (q[3] * q[3])); if (e > be) { be = e; best = q; } }
+        const te = [c.eye[0] - x, 0, c.eye[2] - z], tl = Math.hypot(te[0], te[2]) || 1, n = [te[0] / tl * 0.5, 0.45, te[2] / tl * 0.5];
+        if (best) { const lx = best[0] - x, ly = best[1] - p[1], lz = best[2] - z, ll = Math.hypot(lx, ly, lz) || 1; n[0] += (lx / ll) * k * 0.8; n[1] += (ly / ll) * k * 0.8; n[2] += (lz / ll) * k * 0.8; }
+        void ev;
+        return nightPaint(c, cc, n, p);
+    }
+    return { VIEWS, RAIL, CHIMNEY, TILT, MACH, BASES, cam, back, fore, under, train, can, T };
 })();

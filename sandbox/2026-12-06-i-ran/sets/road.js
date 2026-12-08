@@ -2046,9 +2046,14 @@ const Road = (() => {
     // asphalt, the same road a different night; and darker, as its light has the ground take no
     // more than a wall does where crossing.js's has it take the sky's too. In the night painting
     // of a rig's camera, the ground's paints keep a third of their colour, take its asphalt's
-    // cast and an eighth more light)
+    // cast and are lifted: our tar half as light again (measured against its asphalt at the T),
+    // the light paints less, so that the pavements keep their shades)
     const ASPHN = (() => { const a = pc('#5d6168'), y = 0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]; return a.map((v) => v / y); })();
-    const coolG = (col) => { col = pc(col); const y = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]; return col.map((v, j) => clamp(1.12 * (y * ASPHN[j] + (v - y) * 0.35), 0, 255)); };
+    const coolG = (col) => {
+        col = pc(col);
+        const y = Math.max(1, 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]), yl = 255 * (1 - Math.pow(1 - Math.min(y, 255) / 255, 2.07)), k = yl / y;
+        return col.map((v, j) => clamp(yl * ASPHN[j] + (v - y) * 0.35 * k, 0, 255));
+    };
     function ground(E, z0, z1) {
         if (E.night && E.c.view?.rig && !E.cooled) {
             const L0 = E.L, I0 = E.I;
@@ -2530,14 +2535,15 @@ const Road = (() => {
         E.box([x0, 0.4, z0], [x1, 0.45, z1], C.woodPale, {});
         if (sc > 20) for (const u of [0.33, 0.66]) E.line([lerp(x0, x1, u), 0.452, z0], [lerp(x0, x1, u), 0.452, z1], E.L(C.woodDark, pm, -0.3), clamp(sc * 0.008, 0.5, 1.6), { dry: 0 });
     }
-    // the rice shop's cat on its bench, its head following him as he runs past (on twos)
-    const RUN_CAT = { x: HALF - 0.4, y: 0.45, z: -178.15, psi: 0.2, fur: '#e9aa72', furDark: '#b8693e', size: 1.15 };
-    function runCat(g, c, zc, t, L) {
+    // the rice shop's cat on its bench, its head following him as he runs past (on twos): a white
+    // shop cat with a red patch and a black one, its back to the road, in the lamp's light (as he
+    // takes it: figLight), pale against the shutter so that it reads at speed
+    const RUN_CAT = { x: HALF - 0.4, y: 0.45, z: -178.15, psi: 0.2, size: 1.3 };
+    function runCat(g, c, zc, t) {
         const cat = RUN_CAT, tt = twos(t), look = clamp((cat.z - zc) / 1.6, -1, 1), near = 1 - smooth(1.5, 5, Math.abs(cat.z - zc));
         const cam0 = (x, y, z) => { const p = c.P({ x, y: y + cat.y, z }); return [p.x, p.y, p.s]; };
         cam0.eye = [c.eye[0], c.eye[1] - cat.y, c.eye[2]]; cam0.fwd = c.fwd;
-        const lit = (col, kk = 0) => L(pc(col), [cat.x, cat.y + 0.3, cat.z], kk);
-        Mob.cat(g, cam0, cat.x, cat.z, lit, { psi: cat.psi, up: near, look: look * 0.8, ear: Math.floor(tt * 12) % 17 < 2 ? 0.8 : 0, tail: Math.sin(tt * 2.6) * 0.4 + near * 0.5, size: cat.size, fur: cat.fur, furDark: cat.furDark });
+        Mob.cat(g, cam0, cat.x, cat.z, figLight(cat.x, cat.z, cat.y + 0.3, t), { psi: cat.psi, up: near, look: look * 0.8, ear: Math.floor(tt * 12) % 17 < 2 ? 0.8 : 0, tail: Math.sin(tt * 2.6) * 0.4 + near * 0.5, size: cat.size, coat: 'calico' });
     }
     const VENDC = pc('#dff0ee');
     // the light a figure takes on the road from what is lit near it: the street lamps (crossing.js's
@@ -2621,16 +2627,25 @@ const Road = (() => {
             for (let y = rig.cy - 8; y < H; y += 18) smearRows(gg, y * k, (y + 18) * k, (ga * Math.max(0, y + 9 - rig.cy)) / rig.y / rig.f * k);
             g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(gg.canvas, 0, 0); g.restore();
         }
-        const bands = layer === 'fore' ? [[0, rig.split]] : RUN_BANDS;
+        const bands = layer === 'fore' ? [[0, rig.split]] : RUN_BANDS, dc = (RUN_CAT.x - rig.x) * rig.look - 0.05;
         for (const [d0, d1] of bands) {
             const bg = smCanvas(1, g);
-            c = Avenue.sideBack(bg, env, rig.name, t, { ...base, band: [d0, d1], noSky: true, noGround: true });
-            const dm = d1 > 1e8 ? 2 * d0 : Math.sqrt(Math.max(0.6, d0) * d1);
-            smearRows(bg, 0, H * k, Math.min(260, ga / dm) * k);
+            CAT_OWN = true;
+            try { c = Avenue.sideBack(bg, env, rig.name, t, { ...base, band: [d0, d1], noSky: true, noGround: true }); } finally { CAT_OWN = false; }
+            const dm = d1 > 1e8 ? 2 * d0 : Math.sqrt(Math.max(0.6, d0) * d1), len = Math.min(260, ga / dm) * k;
+            smearRows(bg, 0, H * k, len);
             g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bg.canvas, 0, 0); g.restore();
+            // (the cat over its band, smeared a third as much: the eye catches it as he passes)
+            if (rig.name === 'run' && dc >= d0 && dc < d1 && Math.abs(RUN_CAT.z - zc) < 12) {
+                const cg = smCanvas(1, g);
+                runCat(cg, K.sideCam(rig, zc), zc, t);
+                smearRows(cg, 0, H * k, len / 3);
+                g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cg.canvas, 0, 0); g.restore();
+            }
         }
         return c;
     }
+    let CAT_OWN = false;
 
     // ------------------------------------------------------------------ the road as a world of the avenue's rigs
     const SPANS = [[-24, -0.4], [-117, -79]];
@@ -2666,7 +2681,7 @@ const Road = (() => {
             if (zc > -26 && zc < 6) out.push({ d: d(HALF - TV.d) - 0.02, draw: (g, c) => screens(g, c, t) });
             for (const l of LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
             for (const cat of CATS) if (Math.abs(cat.z - zc) < 12 && (cat.at !== null ? t >= B(40) : t < B(40))) out.push({ d: d(cat.x) + 0.08, draw: (g, c) => catLive(g, c, cat, t, mixL) });
-            if (rig.name === 'run' && Math.abs(RUN_CAT.z - zc) < 12) out.push({ d: d(RUN_CAT.x) - 0.05, draw: (g, c) => runCat(g, c, zc, t, mixL) });
+            if (rig.name === 'run' && !CAT_OWN && Math.abs(RUN_CAT.z - zc) < 12) out.push({ d: d(RUN_CAT.x) - 0.05, draw: (g, c) => runCat(g, c, zc, t) });
             out.push({ d: d(BACK.x) - 0.1, draw: (g, c) => gullsLive(g, c, t, zc + 16, zc - 22) });
             // the platform's lamp and the name board's, the car park's beyond the line
             if (zc < -84) out.push({ d: d(PLAT.top + 0.4) - 0.3, draw: (g, c) => railLights(g, c, t) });

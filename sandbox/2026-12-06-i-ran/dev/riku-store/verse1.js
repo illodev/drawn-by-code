@@ -53,7 +53,7 @@
     function enter(g, t, env) {
         riku.env = env;
         const door = Math.max(0, 1 - (twos(t, T57) - T57) / 0.6);   // (sliding shut behind him)
-        set(g, env, 'enter', t, { door }, () => riku(g, 'enter', t, rikuAt(t), { take: B(58, 3) }));
+        set(g, env, 'enter', t, { door }, () => riku(g, 'enter', t, rikuAt(t), { take: B(58, 2) }));
     }
     // 97.17–102.13 s: over the magazine, her back at the aisle's end. He reads with it up (its top
     // at his eye line) and lowers it on the cue word (song.js WORDS 'girl', 99.17 s) in three

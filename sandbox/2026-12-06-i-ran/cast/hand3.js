@@ -428,7 +428,7 @@ const Hand3 = (() => {
     function inkBetween(B, a, b) {
         const A = B.id[a], C = B.id[b], fa = A < 250, fb = C < 250;
         if (!fa && !fb) return 0;
-        if (fa !== fb) return (fa ? C : A) === 254 ? 0 : 1;
+        if (fa !== fb) return (fa ? C : A) === 254 ? 0 : 2;     // (2: the outline, against what is round it)
         const za = B.depth[a], zb = B.depth[b], foot = B.foot((za + zb) / 2), slope = foot / Math.max(0.12, Math.min(B.nv[a], B.nv[b]));
         if (Math.abs(za - zb) > 0.0022 + 2.4 * slope) return 1;
         const ga = A >> 3, gb = C >> 3;
@@ -457,8 +457,8 @@ const Hand3 = (() => {
         const { w, h } = B, W1 = w + 1, V = new Uint8Array(W1 * h), Hz = new Uint8Array(w * (h + 1));
         for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
             const q = i + j * w;
-            if (i + 1 < w && inkBetween(B, q, q + 1)) V[i + 1 + j * W1] = 1;
-            if (j + 1 < h && inkBetween(B, q, q + w)) Hz[i + (j + 1) * w] = 1;
+            if (i + 1 < w) V[i + 1 + j * W1] = inkBetween(B, q, q + 1);
+            if (j + 1 < h) Hz[i + (j + 1) * w] = inkBetween(B, q, q + w);
         }
         // the lattice's corners: (i, j) with its four ways out: 0 up, 1 right, 2 down, 3 left
         const has = (i, j, d) => (d === 0 ? j > 0 && V[i + (j - 1) * W1] : d === 1 ? i < w && Hz[i + j * w] : d === 2 ? j < h && V[i + j * W1] : i > 0 && Hz[i - 1 + j * w]);
@@ -468,17 +468,20 @@ const Hand3 = (() => {
         for (let j = 0; j <= h; j++) for (let i = 0; i <= w; i++) deg0[i + j * W1] = deg(i, j);
         // the place of change on the piece of lattice that leaves corner (i, j) the way d
         const mid = (i, j, d) => (d === 0 ? [i - 0.5 + B.tauV(i - 1, j - 1), j - 0.5] : d === 2 ? [i - 0.5 + B.tauV(i - 1, j), j + 0.5] : d === 1 ? [i + 0.5, j - 0.5 + B.tauH(i, j - 1)] : [i - 0.5, j - 0.5 + B.tauH(i - 1, j - 1)]);
+        const at = (i, j, d) => (d === 0 ? V[i + (j - 1) * W1] : d === 1 ? Hz[i + j * w] : d === 2 ? V[i + j * W1] : Hz[i - 1 + j * w]);
         const walk = (i, j, d) => {
             const i0 = i, j0 = j, pts = deg0[i + j * W1] > 2 ? [[i, j]] : [];
+            let pieces = 0, rim = 0;            // (its pieces, and how many of them are the outline)
             for (;;) {
                 pts.push(mid(i, j, d));
+                pieces++; if (at(i, j, d) === 2) rim++;
                 take(i, j, d);
                 i += DX[d]; j += DY[d];
                 const n = deg(i, j);
                 // (it goes on only through a corner that never was a junction)
                 if (n !== 1 || deg0[i + j * W1] !== 2) {
                     if (deg0[i + j * W1] > 2) pts.push([i, j]);
-                    return { pts, free: [deg0[i0 + j0 * W1] === 1, deg0[i + j * W1] === 1], closed: i === i0 && j === j0 && deg0[i + j * W1] === 2 };
+                    return { pts, free: [deg0[i0 + j0 * W1] === 1, deg0[i + j * W1] === 1], closed: i === i0 && j === j0 && deg0[i + j * W1] === 2, outline: rim / pieces };
                 }
                 d = has(i, j, 0) ? 0 : has(i, j, 1) ? 1 : has(i, j, 2) ? 2 : 3;
             }
@@ -532,7 +535,7 @@ const Hand3 = (() => {
      * ink. Kept by what it is of (the same arm from the same camera is the same drawing).
      */
     function drawing(arm, cam, o = {}) {
-        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.armBand, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
+        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, arm.few ?? 0, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.armBand, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
         const model = build(arm), B = picture(model, cam, o), th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
         const R = {
@@ -543,6 +546,22 @@ const Hand3 = (() => {
             nails: shapesOf(B, (q) => B.nail[q] === 1, (i, j, v) => { const a = i + j * B.w, b = v ? a + B.w : a + 1; return B.id[a] < 250 && B.id[b] < 250 ? 0.5 : edge(i, j, v); }),
             ink: inkOf(B),
         };
+        // a hand small in the frame (arm.few, set by the figure that holds it): its outline and
+        // only its longest lines inside, by its size on the screen (a fist a few dozen pixels
+        // across inked crease by crease is a dark knot), no small holes through it, no specks of
+        // shade and no nails (at that size a gap, a speck or a nail is an ink spot)
+        if (arm.few) {
+            const Lh = (cam.f * 0.18 * (arm.size ?? 1)) / Math.max(0.05, arm.wrist[2] - (cam.eye?.[2] ?? 0));
+            const lenOf = (p) => { let l = 0; for (let k = 1; k < p.length; k++) l += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); return l; };
+            const area = (q) => { let a = 0; for (let k = 0; k < q.length; k++) { const p = q[k], r = q[(k + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; } return a / 2; };
+            const A0 = R.skin.reduce((m, q) => (Math.abs(area(q)) > Math.abs(m) ? area(q) : m), 0);
+            R.skin = R.skin.filter((q) => { const a = area(q); return Math.sign(a) === Math.sign(A0) || Math.abs(a) > (0.15 * Lh) ** 2; });
+            const keep = Lh < 50 ? 1 : Lh < 100 ? 2 : Lh < 180 ? 4 : 99;
+            const inner = R.ink.filter((p) => p.outline < 0.5 && lenOf(p.pts) >= 0.12 * Lh).sort((a, b) => lenOf(b.pts) - lenOf(a.pts)).slice(0, keep);
+            R.ink = R.ink.filter((p) => (p.outline >= 0.5 && !(p.closed && lenOf(p.pts) < 0.6 * Lh)) || inner.includes(p));
+            R.shade = R.shade.filter((q) => Math.abs(area(q)) > (0.08 * Lh) ** 2);
+            if (Lh < 200) R.nails = [];
+        }
         if (o.shadow) {
             // its shadow on the wall behind it: every sample goes along the light to the wall and back to the screen
             const S = o.shadow, Ls = unit(S.light ?? [0.3, -0.62, 0.72]), E = cam.eye, pad = 260, w = B.w + 2 * pad, h = B.h + 2 * pad, m = new Uint8Array(w * h);

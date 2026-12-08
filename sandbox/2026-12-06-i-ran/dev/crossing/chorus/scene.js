@@ -17,6 +17,9 @@
         audio: { mix: 'private/song.mp3' },
 
         setup() {
+            // stand-ins: Riku's run figure (cast/rikufig.js) is another agent's work in progress; while
+            // it is, chorus 1 draws him as the crowd kit's runner (chorus1.js's fallback)
+            if (typeof RikuFig !== 'undefined' && RikuFig.run && !globalThis.DBC_RIKUFIG) RikuFig.run = undefined;
             const film = Board.film();
             this.shots = film.list; // the review's and the player's shot list: whatever is registered
             return { film };

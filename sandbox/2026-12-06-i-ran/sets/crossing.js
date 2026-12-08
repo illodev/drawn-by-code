@@ -86,6 +86,11 @@ const Crossing = (() => {
     const XBAR = { far: -194.8, kerbN: -197, kerbS: -203.4, front: -206 };
     const STORE = { x0: -9.7, x1: 1.75, z0: -212.4, h: 4.3 };
     const ST = { plat: [-116.75, -113.75], px: [5.6, 92], ph: 1.1, top: 12.4, name: 'カモメ' };
+    // the footbridge where the grid's lane at x −22 meets the line (footbridge()): its deck from x0
+    // to x1, z0 to z1, walked at y; its girders gd deep, its parapet rail high; at each end a
+    // landing land long to the west and a flight sw wide and run long down to the path by the fence
+    const FOOT = { x0: -20.4, x1: -18.6, z0: -127.8, z1: -112.2, y: 6.75, gd: 0.72, rail: 1.2, sw: 1.5, land: 1.7, run: 10.8 };
+    FOOT.lamps = [[FOOT.x1 + 0.03, FOOT.y + FOOT.rail + 0.2, -123.6], [FOOT.x0 - 0.03, FOOT.y + FOOT.rail + 0.2, -116.4]];
     const LIGHT = { x: 2000, z: -1000 };
     // the dome's azimuth is the road's heading + DOME (the avenue's and road.js's: the sun went down
     // up the road, behind the avenue; the green light came down inland, where the town's sky view looks)
@@ -99,13 +104,30 @@ const Crossing = (() => {
         night: { eye: [-2.6, 6.5, -97], yaw: 160, f: 900, cy: 430, marks: { riku: [-0.6, -116] } },
         road: { eye: [0.3, 1.5, -121.5], yaw: 180, f: 1150, cy: 560, marks: { riku: [-0.6, -129] } },
         front: { eye: [-4.4, 1.35, -200.2], yaw: 202, f: 1100, cy: 560, marks: { riku: [-8.15, -205.2] } },
+        // chorus 1: low in the store's open doorway, up the road; she kneels for the walkman on the
+        // mat in the foreground, he runs away far up the road (walkman: where it lies, WALKMAN)
+        mat: { eye: [-7.75, 0.4, -205.85], yaw: 0, f: 860, cy: 470, marks: { riku: [-0.6, -176], akane: [-8.2, -204.75], akanePsi: 0.25, walkman: [-7.8, -204.55], phones: [-7.45, -205.1] } },
+        // low on the road in front of him, between the store and the crossing, back down the road
+        // to the store; painted with a margin of PAD round the frame (the lead pushes it in)
+        run: { eye: [-0.6, 0.7, -160], yaw: 180, f: 1000, cy: 560, marks: { riku: [-0.6, -164.2] } },
+        // low on the path along the line's fence, by the footbridge's stairs (FOOT), up at its span
+        // against the stars: she at its rail on the deck (her feet akaneY up: cam('bridge', akaneY)
+        // is the camera to draw her with), he in the foreground looking up at her
+        bridge: { eye: [-13.3, 0.45, -126.2], yaw: -62, f: 760, cy: 1150, marks: { akane: [-18.85, -120.4], akaneY: 6.75, akanePsi: Math.PI / 2, riku: [-15.6, -125.4], rikuPsi: Math.atan2(-3.25, 5.0) } },
     };
+    // (a painting's margin round the frame, as a share of it, for a view the lead moves)
+    const PAD = { run: 0.15 };
+    const padOf = (view) => PAD[view] ?? 0;
     const cams = {};
-    // (the avenue's kind of camera, so that road.js's painters can paint into it)
-    function cam(view) {
-        if (!cams[view]) {
-            const v = VIEWS[view], a = v.yaw * DEG;
-            const c = K.makeCam('crossing/' + view, { eye: v.eye, target: [v.eye[0] + Math.sin(a), v.eye[1], v.eye[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy, near: 0.3 });
+    // (the avenue's kind of camera, so that road.js's painters can paint into it). lift: the same
+    // camera lowered by that many metres, to draw a figure standing that high up (on the
+    // footbridge's deck) with a figure kit that stands everyone on the ground
+    function cam(view, lift = 0) {
+        const key = view + (lift ? '@' + lift : '');
+        if (!cams[key]) {
+            const v = VIEWS[view], a = v.yaw * DEG, e = [v.eye[0], v.eye[1] - lift, v.eye[2]];
+            const c = K.makeCam('crossing/' + key, { eye: e, target: [e[0] + Math.sin(a), e[1], e[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy, near: 0.3, marks: v.marks, lift });
+            if (lift) return (cams[key] = c);
             c.name = view;
             c.yaw = v.yaw + DOME;   // the sky dome's azimuth of the view's heading
             c.marks = v.marks;
@@ -113,9 +135,9 @@ const Crossing = (() => {
             // the green light's rim: in the roofs' view, while it is low over the town, the faces
             // turned towards it take a faint green edge (lit(): c.rim, a level unit vector to it)
             if (view === 'roofs') { const dx = LIGHT.x - v.eye[0], dz = LIGHT.z - v.eye[2], l = Math.hypot(dx, dz); c.rim = [dx / l, 0, dz / l]; }
-            cams[view] = c;
+            cams[key] = c;
         }
-        return cams[view];
+        return cams[key];
     }
 
     // ------------------------------------------------------------------ air and light
@@ -246,7 +268,7 @@ const Crossing = (() => {
                 SY[j] = SY[j - W1] + ry; SA[j] = SA[j - W1] + ra;
             }
         }
-        const R = Math.max(2, Math.round(LCR * (w / W))), o = [0, 0, 0];
+        const R = Math.max(2, Math.round(LCR * (GK ?? w / W))), o = [0, 0, 0];
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
         for (let y = 0; y < h; y++) {
             const y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
@@ -379,7 +401,7 @@ const Crossing = (() => {
             const R = Math.min(rm * m.s, o.cap ?? 170);
             const h = { x: m.x, y: m.y, rx: R * (o.sx ?? 1), ry: R * (o.sy ?? 1), col, a, star: o.star ?? 0, seed: o.seed ?? 0 };
             // (a camera not ours, paintFor()'s, has no live halos: they are painted in place)
-            if (c.glows && c.name !== 'roofs' && c.name !== 'night') { c.glows[mode].push(h); return; }
+            if (c.glows && c.name !== 'roofs' && c.name !== 'night') { (GLOWS_TO ?? c.glows)[mode].push(h); return; }
             if (!LIGHTS) return;
             P.glow(g, h.x, h.y, h.rx, h.ry, h.col, h.a, 'screen');
             if (h.star && h.rx > 3) CelFilm.sparkle(g, h.x, h.y, Math.min(160, h.rx * 4), 0, { color: '#fffbe8', alpha: 0.35, twinkle: 0, seed: h.seed });
@@ -466,7 +488,9 @@ const Crossing = (() => {
                 let w = 6 + r() * 5;
                 if (z - w < end + 4.5) w = z - end;
                 const z1 = z - w, roll = r(), wall = Math.floor(r() * 10), roof = Math.floor(r() * 8), seed = 'x' + Math.round(z * 10) * s;
-                if (z1 <= end + 0.01) out.push({ kind: 'shop', s, z0: z, z1, wall, roof, shut: false, name: s > 0 ? 'クスリ' : 'パン', seed });
+                // (the T's corners: the chemist's on the east; on the west an open coin parking, so that
+                // from the store's doors the road can be seen up past it: the 'mat' view)
+                if (z1 <= end + 0.01) out.push(s > 0 ? { kind: 'shop', s, z0: z, z1, wall, roof, shut: false, name: 'クスリ', seed } : { kind: 'park', s, z0: z, z1, seed });
                 else if (roll < 0.56) out.push({ kind: 'home', s, z0: z, z1, back: 1.6 + r() * 3, deep: 7 + r() * 3, floors: r() < 0.6 ? 2 : 1, wall, roof, gate: 0.6 + r() * (w - 2.5), pine: r() < 0.4 ? w * (0.5 + r() * 0.3) : null, name: RNAMES[Math.floor(r() * RNAMES.length)], hedge: r() < 0.5, seed });
                 else if (roll < 0.72) out.push({ kind: 'shop', s, z0: z, z1, wall, roof, shut: r() < 0.6, name: ['タバコ', 'コメ', 'サケ', 'クリーニング', 'パン'][Math.floor(r() * 5)], seed });
                 else if (roll < 0.86) out.push({ kind: 'garage', s, z0: z, z1, wall, roof, seed });
@@ -478,6 +502,7 @@ const Crossing = (() => {
         for (const L of out) if (L.kind === 'shop' && L.name === 'タバコ') L.name = 'サケ';
         return out;
     })();
+    const PARK = RLOTS.find((L) => L.kind === 'park');
     const RLAMPS = [[-135.6, 5], [-158.6, 6], [-181.6, 7]].map(([z, i]) => ({ i, z, x: Road.POLE_X, y: 4.25, arm: 0.85 }));
     const RPOLES = [-135.6, -147, -158.6, -170, -181.6, -192.2].map((z, i) => ({ z, lamp: RLAMPS.find((l) => l.z === z), tx: i % 3 === 1 }));
     // the street lamps our views see (road.js's near the crossing, and ours)
@@ -635,6 +660,143 @@ const Crossing = (() => {
         // (A: along the front from za, out of it towards the road)
         const q = (u, v, dd = 0) => [sx * (d.xf - dd), v, d.za - u];
         aircon(T, q, n, b1 - 1.05, 3.1, ctr, s, 'rfa' + L.seed);
+    }
+    // The T's west corner: an open coin parking (the road from the store's doors is seen up past
+    // it). In from the road (u, metres from the road's edge) and along it (z): the gutter's lids,
+    // the asphalt with its cracks, patches and oil; three bays nose-in, their lines and numbers, a
+    // lock plate in each (the steel flap that rises under a parked car, down: no car tonight),
+    // the wheel stops; the block walls at the back and on the north side; the pay machine in the
+    // back corner; on the corner the sign on its pole, a light box, and the lamp over the lot.
+    const PARKC = { asph: '#55595f', patch: '#4a4e54', line: '#e6e4da', lid: '#a8a79e', wall: '#b1b0a5', cap: '#cfcec3', steel: '#6c7378', plate: '#5c6166', yel: '#e2b632', box: '#2f62a8', machine: '#98a3aa', lamp: '#eef6e8' };
+    function parkLot(T, L) {
+        const { c, mode } = T, sx = L.s, H0 = Road.HALF, up = [0, 1, 0], za = L.z1, zb = L.z0, U1 = 8.5;
+        const X = (u) => sx * (H0 + u), P3 = (u, y, z) => [X(u), y, z], zm = (za + zb) / 2;
+        const ctr = P3(4, 0.5, zm);
+        if (!T.on(ctr, 900) || c.depth(ctr) < -12) return;
+        const s = T.S(ctr), Lg = (col, u, z, k = 1) => T.L(col, up, P3(u, 0, z), k), r = P.rng('park' + L.seed);
+        const gq = (u0, u1, z0, z1, y = 0.004) => [P3(u0, y, z0), P3(u1, y, z0), P3(u1, y, z1), P3(u0, y, z1)];
+        const facing = [-sx, 0, 0];   // the faces that look back to the road
+        // the ground: the gutter's concrete lids along the road, the asphalt
+        T.Q(gq(0, 0.32, za, zb, 0.006), Lg(PARKC.lid, 0.15, zm), { seed: 'pklid', drift: 0.04, wob: 0, streak: 0.5 });
+        if (s > 12) for (let z = za + 0.6; z < zb; z += 0.6) T.L3(P3(0.02, 0.007, z), P3(0.3, 0.007, z), Lg('#6f6e68', 0.15, z), 0.012, { seed: 'pkj' + z.toFixed(1), max: 2, alpha: 0.7 });
+        if (s > 30) for (let z = za + 0.3; z < zb; z += 0.6) for (const du of [0.1, 0.22]) T.dab3(P3(du, 0.008, z), 0.025, 0.012, Lg('#45443f', du, z), { seed: 'pkh' + z.toFixed(1) + du, alpha: 0.8 });
+        T.Q(gq(0.32, U1, za, zb), Lg(PARKC.asph, 4, zm), { seed: 'pkas', drift: 0.05, wob: 0, streak: 1.1, len: 90, dir: 0.4 });
+        // patches of newer asphalt, the cracks, the oil where the cars stand, tyre marks
+        for (let k = 0; k < 4; k++) {
+            const u0 = 0.6 + r() * 6, z0 = lerp(za + 0.3, zb - 1.6, r()), du = 0.8 + r() * 1.4, dz = 0.6 + r() * 1.2;
+            T.Q(gq(u0, u0 + du, z0, z0 + dz, 0.005), Lg(PARKC.patch, u0, z0), { seed: 'pkp' + k, drift: 0.04, wob: 0.5, streak: 0.8 });
+        }
+        if (s > 10) for (let k = 0; k < 9; k++) {
+            let u = 0.5 + r() * 7.5, z = lerp(za, zb, r()), a = r() * 6.3;
+            const pts = [];
+            for (let j = 0; j < 6; j++) { pts.push([u, z]); a += (r() - 0.5) * 1.2; u += Math.cos(a) * 0.25; z += Math.sin(a) * 0.25; }
+            for (let j = 0; j < pts.length - 1; j++) T.L3(P3(pts[j][0], 0.006, pts[j][1]), P3(pts[j + 1][0], 0.006, pts[j + 1][1]), Lg('#2e3136', u, z), 0.008, { seed: 'pkc' + k + j, max: 2, alpha: 0.75, wob: 0.4, dry: 0.2 });
+        }
+        // the bays: lines across, a number at the head, a lock plate, the wheel stops
+        const nb = 3, b0 = za + 0.45, bw = (zb - 0.35 - b0) / nb, ua = 1.4, ub = 6.4;
+        for (let i = 0; i <= nb; i++) {
+            const z = b0 + i * bw;
+            T.F(gq(ua, ub, z - 0.06, z + 0.06, 0.007), Lg(PARKC.line, 3.5, z, 1.05), 0.85);
+            if (s > 18) for (let k = 0; k < 6; k++) { const u = ua + r() * (ub - ua); T.dab3(P3(u, 0.008, z + (r() - 0.5) * 0.08), 0.05 + r() * 0.1, 0.02, Lg(PARKC.asph, u, z), { seed: 'pkw' + i + k, rot: 0, alpha: 0.5 }); }
+        }
+        for (let i = 0; i < nb; i++) {
+            const zc = b0 + (i + 0.5) * bw;
+            // oil: the dark under where the engines stand, and the tyres' tracks in and out
+            T.dab3(P3(ua + 0.9, 0.006, zc), 0.55, 0.35, Lg('#2d3034', ua + 1, zc), { seed: 'pko' + i, rot: 0.2, alpha: 0.35 });
+            T.dab3(P3(ub - 1.3, 0.006, zc + 0.1), 0.4, 0.3, Lg('#2a2d31', ub - 1, zc), { seed: 'pko2' + i, rot: 0.5, alpha: 0.3 });
+            if (s > 14) for (const dz of [-0.75, 0.75]) T.L3(P3(0.4, 0.006, zc + dz * 0.8), P3(ub - 0.4, 0.006, zc + dz), Lg('#3b3e43', 3, zc), 0.16, { seed: 'pkt' + i + dz, max: 14, alpha: 0.22, dry: 0.5, n: 3 });
+            // the number, painted at the head of the bay (read from the road)
+            const ch = 0.55, cw = 0.38;
+            // (read facing into the lot: the reader's right is [0, 0, −sx], down is back to the road)
+            T.text3(String(i + 1), P3(ub - 0.15, 0.008, zc + (sx * cw) / 2), [0, 0, -sx * cw], [-sx * ch, 0, 0], Lg(PARKC.line, ub, zc, 1.05), { seed: 'pkn' + i, wk: 0.16 });
+            // the lock plate: a steel plate, its flap's lip striped yellow and black
+            const pu0 = 3.0, pu1 = 3.75, pz0 = zc - 0.42, pz1 = zc + 0.42;
+            T.Q(gq(pu0, pu1, pz0, pz1, 0.03), Lg(PARKC.plate, pu0, zc, 1.05), { seed: 'pkl' + i, flat: true, wob: 0.15 });
+            if (s > 20) {
+                for (let k = 0; k < 6; k++) { const z0 = pz0 + (k / 6) * (pz1 - pz0); T.F(gq(pu1 - 0.12, pu1, z0, z0 + (pz1 - pz0) / 12, 0.032), Lg(PARKC.yel, pu1, z0, 1.1), 1); T.F(gq(pu1 - 0.12, pu1, z0 + (pz1 - pz0) / 12, z0 + (pz1 - pz0) / 6, 0.032), Lg('#26282b', pu1, z0), 1); }
+                for (const z of [pz0 + 0.06, pz1 - 0.06]) T.dab3(P3(pu0 + 0.08, 0.034, z), 0.02, 0.02, Lg('#9aa1a6', pu0, z, 1.2), { seed: 'pkb' + i + z });
+                T.L3(P3(pu0, 0.031, pz0), P3(pu0, 0.031, pz1), Lg('#30343a', pu0, zc), 0.015, { seed: 'pke' + i, max: 2 });
+            }
+            // the wheel stops: concrete with a yellow band
+            for (const dz of [-0.5, 0.5]) {
+                const z0 = zc + dz - 0.3, z1 = zc + dz + 0.3, u0 = ub - 0.75, u1 = ub - 0.6;
+                block(T, Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1)), 0, 0.1, z0, z1, { top: Lg('#b9b7ad', u0, zc, 1.05), x: T.L('#a2a097', facing, P3(u0, 0.05, zc)), z: T.L('#a9a79e', [0, 0, 1], P3(u0, 0.05, zc)) }, { seed: 'pks' + i + dz });
+                if (s > 25) T.F(gq(u0, u1, z0 + 0.22, z1 - 0.22, 0.102), Lg(PARKC.yel, u0, zc, 1.1), 0.9);
+            }
+        }
+        // the walls: at the back, and on the north side along the next lot
+        const wall = (a, b, hgt, n, seed) => {
+            const mid = lerp3(a, b, 0.5);
+            T.Q([a, b, [b[0], hgt, b[2]], [a[0], hgt, a[2]]], T.L(PARKC.wall, n, mid), { seed, drift: 0.04, flat: s < 6, streak: 0.5, dir: Math.PI / 2 });
+            T.L3([a[0], hgt, a[2]], [b[0], hgt, b[2]], T.L(PARKC.cap, n, mid, 1.1), 0.07, { seed: seed + 'c', max: 6 });
+            if (s > 12) {
+                const len = Math.hypot(b[0] - a[0], b[2] - a[2]);
+                for (let y = 0.2; y < hgt - 0.05; y += 0.2) T.L3([a[0], y, a[2]], [b[0], y, b[2]], T.L('#8d8c82', n, mid), 0.008, { seed: seed + 'r' + y.toFixed(1), max: 1.6, alpha: 0.55, n: 2 });
+                for (let k = 0; k < len * 2.5; k++) { const v = r(), y = 0.2 * Math.floor(r() * (hgt / 0.2)); const p = lerp3(a, b, v); T.L3([p[0], y, p[2]], [p[0], y + 0.2, p[2]], T.L('#8d8c82', n, mid), 0.008, { seed: seed + 'v' + k, max: 1.6, alpha: 0.45 }); }
+                for (let k = 0; k < len * 1.5; k++) { const p = lerp3(a, b, r()); T.L3([p[0], hgt - 0.02, p[2]], [p[0], hgt - 0.3 - r() * 0.6, p[2]], T.L('#7d7c74', n, mid), 0.03, { seed: seed + 'd' + k, max: 5, alpha: 0.25, dry: 0.5 }); }
+            }
+        };
+        wall(P3(U1, 0, za), P3(U1, 0, zb), 1.2, facing, 'pkwb');
+        wall(P3(1.0, 0, zb), P3(U1, 0, zb), 1.2, [0, 0, -1], 'pkwn');
+        // weeds at the walls' feet and in the gutter's joints
+        if (s > 10) for (let k = 0; k < 40; k++) {
+            const atBack = r() < 0.6, u = atBack ? U1 - 0.05 - r() * 0.15 : 1.0 + r() * 7.4, z = atBack ? lerp(za, zb, r()) : zb - 0.05 - r() * 0.12, h = 0.08 + r() * 0.25;
+            for (let j = 0; j < 3; j++) T.L3(P3(u, 0, z), P3(u + (r() - 0.5) * 0.12, h * (0.6 + r() * 0.4), z + (r() - 0.5) * 0.12), Lg(r() < 0.3 ? '#8a8a5a' : '#556b45', u, z), 0.012, { seed: 'pkg' + k + j, max: 2.5, alpha: 0.85 });
+        }
+        // the pay machine in the back corner, its face to the road
+        {
+            const u0 = 7.1, u1 = 7.52, z0 = zb - 0.95, z1 = zb - 0.45, hh = 1.38, n = facing, mz = (z0 + z1) / 2, p = P3(u0, 0.8, mz);
+            block(T, Math.min(X(u0), X(u1)), Math.max(X(u0), X(u1)), 0, hh, z0, z1, { top: T.L('#b8c0c5', up, p), x: T.L(PARKC.machine, n, p), z: T.L(mix(C(PARKC.machine), C('#5a6268'), 0.25), [0, 0, -1], p) }, { seed: 'pkm' });
+            block(T, Math.min(X(u0 - 0.06), X(u1 + 0.02)), Math.max(X(u0 - 0.06), X(u1 + 0.02)), hh, hh + 0.06, z0 - 0.04, z1 + 0.04, T.L('#6f7a82', up, p, 1.05), { seed: 'pkmh' });
+            if (T.sees(p, n) && s > 8) {
+                const fq = (z0f, z1f, y0, y1) => [P3(u0 - 0.004, y0, z0f), P3(u0 - 0.004, y0, z1f), P3(u0 - 0.004, y1, z1f), P3(u0 - 0.004, y1, z0f)];
+                T.F(fq(z0 + 0.06, z1 - 0.06, 1.0, 1.22), mode ? pc('#9fe0b2') : T.L('#5a7a68', n, p), 1);
+                if (s > 25) T.text3('0', P3(u0 - 0.006, 1.18, z0 + 0.1), [0, 0, 0.05], [0, -0.12, 0], mode ? pc('#2d5a3c') : T.L('#2a3a30', n, p), { seed: 'pkd', wk: 0.2 });
+                for (let i = 0; i < 3; i++) T.F(fq(z0 + 0.08 + i * 0.12, z0 + 0.16 + i * 0.12, 0.86, 0.93), T.L(['#e6e4da', '#e6e4da', '#d8463e'][i], n, p, 1.1), 1);
+                T.F(fq(z0 + 0.12, z1 - 0.12, 0.72, 0.76), T.L('#2c2f33', n, p), 1);
+                T.F(fq(z0 + 0.1, z1 - 0.1, 0.42, 0.52), T.L(PARKC.yel, n, p, 1.05), 1);
+                T.F(fq(z0 + 0.14, z1 - 0.14, 0.45, 0.49), T.L('#2c2f33', n, p), 1);
+                T.halo(P3(u0 - 0.05, 1.11, mz), 0.35, '#bff2cf', mode ? 0.25 : 0, { seed: 77 });
+            }
+        }
+        // the sign on its pole at the corner: a light box with the P, 24H under it, the rates plate
+        {
+            const pu = 0.45, pz = za + 0.5, top = 3.35, base = P3(pu, 0, pz);
+            T.L3(base, P3(pu, top, pz), T.L(PARKC.steel, facing, P3(pu, 1.5, pz), 1.05), 0.075, { seed: 'pkpole', max: 12 });
+            if (s > 14) T.L3(P3(pu + 0.02, 0, pz), P3(pu + 0.02, top, pz), T.L('#9aa2a8', [0, 0, -1], P3(pu, 1.5, pz), 1.2), 0.02, { seed: 'pkpl', max: 3, alpha: 0.7 });
+            const bu0 = pu + 0.05, bu1 = pu + 0.82, by0 = 2.25, by1 = 3.2, bz0 = pz - 0.08, bz1 = pz + 0.08;
+            for (const [zf, nz] of [[bz0, -1], [bz1, 1]]) {
+                const n = [0, 0, nz], p = P3((bu0 + bu1) / 2, (by0 + by1) / 2, zf);
+                if (!T.sees(p, n)) continue;
+                const fq = (u0, u1, y0, y1, d = 0) => [P3(u0, y0, zf + nz * d), P3(u1, y0, zf + nz * d), P3(u1, y1, zf + nz * d), P3(u0, y1, zf + nz * d)];
+                const lit = (col, k = 1) => (mode ? mul(C(col), 1.0) : T.L(col, n, p, k));
+                T.Q(fq(bu0, bu1, by0, by1), lit('#f1f0ea'), { seed: 'pkbx' + nz, flat: true, wob: 0.15 });
+                T.F(fq(bu0 + 0.05, bu1 - 0.05, by0 + 0.3, by1 - 0.05, 0.002), lit(PARKC.box), 1);
+                // the P: its reader's right is [-n.z, 0, n.x]
+                const right = [-n[2], 0, n[0]], w0 = (bu1 - bu0) * 0.5, ox = (bu0 + bu1) / 2;
+                const o3 = add3(P3(ox, by1 - 0.12, zf + nz * 0.004), right, -w0 * 0.5);
+                T.text3('P', o3, right.map((v) => v * w0), [0, -0.5, 0], lit('#f8f8f2', 1.2), { seed: 'pkP' + nz, wk: 0.22 });
+                const o4 = add3(P3(ox, by0 + 0.24, zf + nz * 0.004), right, -0.27);
+                T.text3('24H', o4, right.map((v) => v * 0.16), [0, -0.17, 0], lit('#2f62a8', 1.1), { seed: 'pk24' + nz, gap: 0.12, wk: 0.16 });
+                T.L3(P3(bu0, by0, zf + nz * 0.003), P3(bu1, by0, zf + nz * 0.003), T.L('#3a3f45', n, p), 0.03, { seed: 'pkbe' + nz, max: 3 });
+                // the rates plate under it on the pole
+                const pq = fq(bu0 + 0.08, bu1 - 0.12, 1.55, 1.95, 0.03);
+                T.Q(pq, T.L('#ecebe4', n, p, 1.05), { seed: 'pkr' + nz, flat: true, wob: 0.15 });
+                if (s > 30) {
+                    const o5 = add3(P3(ox - 0.02, 1.9, zf + nz * 0.034), right, -0.26);
+                    T.text3('30分', o5, right.map((v) => v * 0.1), [0, -0.12, 0], T.L('#2c2f33', n, p), { seed: 'pkr1' + nz, gap: 0.1, wk: 0.15 });
+                    const o6 = add3(P3(ox - 0.02, 1.74, zf + nz * 0.034), right, -0.26);
+                    T.text3('100円', o6, right.map((v) => v * 0.1), [0, -0.12, 0], T.L('#c8402e', n, p), { seed: 'pkr2' + nz, gap: 0.1, wk: 0.15 });
+                }
+                T.halo(p, 1.0, '#d6e6ff', mode ? 0.28 : 0, { seed: 78 + nz });
+            }
+            // the lamp over the lot on the pole's top: its arm, the head, its light
+            const lp = P3(pu + 0.75, top + 0.05, pz);
+            T.L3(P3(pu, top, pz), lp, T.L(PARKC.steel, up, lp, 1.05), 0.04, { seed: 'pkarm', max: 5 });
+            T.L3(P3(pu + 0.6, top + 0.02, pz), P3(pu + 0.95, top + 0.02, pz), mode ? pc(PARKC.lamp) : T.L('#c9cfc8', [0, -1, 0], lp), 0.07, { seed: 'pklamp', max: 8 });
+            T.halo(lp, 1.6, LAMPC, mode ? 0.3 : 0, { sy: 0.8, seed: 79 });
+            T.halo(lp, 0.5, TUBE, mode ? 0.5 : 0, { star: mode ? 1 : 0, seed: 80 });
+        }
     }
     // the front of a house: the stucco's patches and the rain's runs; the balcony upstairs with
     // the laundry pole and what hangs on it (a futon over the rail some days); the porch under
@@ -1085,6 +1247,190 @@ const Crossing = (() => {
         for (const zm of [-115.1, -124.9]) for (let i = 0; i < MASTS.length - 1; i++) T.sag([MASTS[i], 7.5, zm], [MASTS[i + 1], 7.5, zm], 0.9, '#2d3440', 0.03, { seed: 'fd' + zm + i, n: 8, max: 2.6 });
     }
 
+    // ------------------------------------------------------------------ the footbridge
+    // Where the grid's lane at x −22 meets the railway (no level crossing there) a steel footbridge
+    // carries walkers over the line (FOOT): a deck 1.8 m wide and 6.75 m up, over the overhead line,
+    // spanning the fenced strip on two portal frames of round columns; its sides plate girders
+    // with stiffeners and bolted splices, a parapet each side of posts, a round top rail and wire
+    // mesh panels in flat-bar frames, a lamp on the parapet each side; at each end a landing to
+    // the west and a straight flight of 24 steps down along the line to the path by the fence,
+    // its stringers on a column at mid-flight. Painted the pale green of the town's footbridges and
+    // worn: rust weeping from the bolts and the girders' feet, the rails' paint rubbed through.
+    // (Outside every view of intro B; the chorus's 'bridge' view looks up at it from the east.)
+    // part: 'all'; or, for the view from below, 'back' (everything but its near side) and 'near'
+    // (the east girder's face and the east parapet, which stand in front of her on the deck).
+    const FOOTC = { paint: '#a3bdaf', shade: '#7f9a8d', light: '#c9dccf', rust: '#8a5a3c', steel: '#5c6660', mesh: '#3c4542', conc: '#9c9a92' };
+    function footbridge(T, part = 'all') {
+        const { c } = T, F = FOOTC, B0 = FOOT, Y = B0.y, yb = Y - B0.gd, near = part !== 'back', back = part !== 'near';
+        if (c.shows && !c.shows([[B0.x0 - B0.land - B0.run - 1, 0, B0.z0 - 1], [B0.x1 + 1, Y + 2, B0.z1 + 1]], 120)) return;
+        const Lc = (col, n, p, k = 1) => T.L(col, n, p, k), sz = (p) => T.S(p);
+        const right = c.right ?? [1, 0, 0];
+        // a round column from a up to b (a billboard: its lit side, its shade side), its footing
+        const column = (x, z, y0, y1, r, seed) => {
+            const p = [x, (y0 + y1) / 2, z], sc = sz(p);
+            if (sc < 0.5) return;
+            const side = (u0, u1, col, k) => T.F([[x + right[0] * r * u0, y0, z + right[2] * r * u0], [x + right[0] * r * u1, y0, z + right[2] * r * u1], [x + right[0] * r * u1, y1, z + right[2] * r * u1], [x + right[0] * r * u0, y1, z + right[2] * r * u0]], Lc(col, [right[0] * (u0 + u1) / 2, 0, right[2] * (u0 + u1) / 2], p, k), 1);
+            side(-1, 1, F.paint, 0.95);
+            side(0.35, 1, F.shade, 0.85);
+            side(-0.75, -0.35, F.light, 1.05);
+            if (sc > 25) {
+                // the rust run down from the cap's bolts, the paint scuffed at the foot
+                for (let k = 0; k < 3; k++) { const u = -0.6 + k * 0.5 + (P.h1(k, x) - 0.5) * 0.2; T.L3([x + right[0] * r * u, y1 - 0.1, z + right[2] * r * u], [x + right[0] * r * u, y1 - 0.6 - P.h1(k, z) * 1.2, z + right[2] * r * u], Lc(F.rust, [0, 0, 1], p, 0.9), 0.012, { seed: seed + 'r' + k, alpha: 0.35, max: 3, taper: [0, 0.8] }); }
+                T.F([[x - 0.32, 0.02, z - 0.32], [x + 0.32, 0.02, z - 0.32], [x + 0.32, 0.02, z + 0.32], [x - 0.32, 0.02, z + 0.32]], Lc(F.conc, [0, 1, 0], [x, 0, z]), 1);
+                block(T, x - 0.3, x + 0.3, 0, 0.22, z - 0.3, z + 0.3, { top: F.conc, x: mul(C(F.conc), 0.85), z: mul(C(F.conc), 0.92) }, { seed: seed + 'f' });
+                T.L3([x - right[0] * r, 0.24, z - right[2] * r], [x + right[0] * r, 0.24, z + right[2] * r], Lc(F.rust, [0, 1, 0], [x, 0.3, z]), 0.03, { seed: seed + 'b', alpha: 0.5, max: 4 });
+            }
+        };
+        // a box beam: the faces it shows (with the underside, seen from below)
+        const beam = (x0, x1, y0, y1, z0, z1, col, seed) => {
+            const e = c.eye, m = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2];
+            if (e[1] < y0) T.Q([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], Lc(F.shade, [0, -1, 0], m, 0.8), { seed: seed + 'u', flat: true, wob: 0.2 });
+            if (e[0] > x1) T.Q([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], Lc(col, [1, 0, 0], m), { seed: seed + 'e', flat: true, wob: 0.2 });
+            if (e[0] < x0) T.Q([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], Lc(col, [-1, 0, 0], m), { seed: seed + 'w', flat: true, wob: 0.2 });
+            if (e[2] > z1) T.Q([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], Lc(col, [0, 0, 1], m), { seed: seed + 'n', flat: true, wob: 0.2 });
+            if (e[2] < z0) T.Q([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], Lc(col, [0, 0, -1], m), { seed: seed + 's', flat: true, wob: 0.2 });
+            if (e[1] > y1) T.Q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], Lc(F.light, [0, 1, 0], m), { seed: seed + 't', flat: true, wob: 0.2 });
+        };
+        // a parapet along a line from a to b (its foot; y of a and b may differ: a flight's), on the
+        // side n faces: posts, the top rail, the mesh panels in their frames
+        const parapet = (a, b, n, seed) => {
+            const len = Math.hypot(b[0] - a[0], b[2] - a[2]), np = Math.max(1, Math.round(len / 1.95)), H = B0.rail;
+            const at = (u, h) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u) + h, lerp(a[2], b[2], u)];
+            const m = at(0.5, H / 2), sc = sz(m);
+            if (sc < 0.4) return;
+            // the mesh: diamonds of wire, seen through; fine where it is small on the screen
+            for (let i = 0; i < np; i++) {
+                const u0 = i / np + 0.012, u1 = (i + 1) / np - 0.012, pa = at(u0, 0.12), pb = at(u1, 0.12), h = H - 0.2;
+                const sp = 0.075, pm = at((u0 + u1) / 2, H / 2), s2 = sz(pm), w = Math.hypot(pb[0] - pa[0], pb[2] - pa[2]);
+                if (s2 * sp < 3.2) {
+                    T.F([pa, pb, [pb[0], pb[1] + h, pb[2]], [pa[0], pa[1] + h, pa[2]]], Lc(F.mesh, n, pm), clamp(0.55 - s2 * sp * 0.08, 0.25, 0.55));
+                } else {
+                    const nd = Math.ceil((w + h) / sp);
+                    for (let k = 1; k < nd; k++) {
+                        for (const sg of [1, -1]) {
+                            // a diagonal across the panel: from the bottom edge or the left side to the top or the right side
+                            const d = k * sp, p0 = sg > 0 ? (d < w ? [d, 0] : [w, d - w]) : (d < w ? [w - d, 0] : [0, d - w]), p1 = sg > 0 ? (d < h ? [0, d] : [d - h, h]) : (d < h ? [w, d] : [w - (d - h), h]);
+                            const q = (pp) => { const u = pp[0] / w; return [lerp(pa[0], pb[0], u), lerp(pa[1], pb[1], u) + pp[1], lerp(pa[2], pb[2], u)]; };
+                            if (Math.abs(p0[0] - p1[0]) < 1e-3 && Math.abs(p0[1] - p1[1]) < 1e-3) continue;
+                            T.L3(q(p0), q(p1), Lc(F.mesh, n, pm), 0.0035, { seed: seed + 'm' + i + '/' + k + sg, alpha: 0.8, max: 1.6, min: 0.5, wob: 0.1, dry: 0.1, taper: false });
+                        }
+                    }
+                }
+                // the panel's frame of flat bar
+                if (s2 > 8) for (const [p, q] of [[pa, pb], [[pa[0], pa[1] + h, pa[2]], [pb[0], pb[1] + h, pb[2]]]]) T.L3(p, q, Lc(F.paint, n, pm, 0.95), 0.025, { seed: seed + 'fb' + i + p[1].toFixed(2), max: 5, wob: 0.1 });
+            }
+            // the kick plate along the foot, the posts, the top rail with its light along it
+            T.Q([at(0, 0), at(1, 0), at(1, 0.11), at(0, 0.11)], Lc(F.paint, n, m), { seed: seed + 'k', flat: true, wob: 0.2 });
+            for (let i = 0; i <= np; i++) T.L3(at(i / np, 0), at(i / np, H), Lc(F.paint, n, at(i / np, H / 2)), 0.055, { seed: seed + 'p' + i, max: 9, wob: 0.1 });
+            T.L3(at(0, H), at(1, H), Lc(F.paint, [0, 1, 0], m, 1.05), 0.055, { n: np, seed: seed + 'tr', max: 9, wob: 0.06, taper: false });
+            if (sc > 12) {
+                T.L3(at(0, H + 0.022), at(1, H + 0.022), Lc(F.light, [0, 1, 0], m, 1.15), 0.014, { n: np, seed: seed + 'tl', max: 3, alpha: 0.85, dry: 0.3, taper: false });
+                // the paint rubbed through to the rust where hands go
+                for (let k = 0; k < np * 2; k++) { const u = (k + P.h1(k, seed.length)) / (np * 2); T.dab3(at(u, H + 0.01), 0.05 + 0.08 * P.h1(k, 3), 0.012, Lc(F.rust, [0, 1, 0], at(u, H)), { seed: seed + 'rb' + k, alpha: 0.5 }); }
+            }
+        };
+        // a girder's outer face from z0 to z1 at x, facing n: the web, the stiffeners, the splices,
+        // the rust weeping from them, the deck's edge along its top
+        const girderFace = (x, n, seed) => {
+            const p = [x, (yb + Y) / 2, (B0.z0 + B0.z1) / 2], sc = sz([x, Y, c.eye[2]]);
+            T.Q([[x, yb, B0.z0], [x, yb, B0.z1], [x, Y + 0.05, B0.z1], [x, Y + 0.05, B0.z0]], Lc(F.paint, n, p), { seed: seed + 'w', drift: 0.04, wob: 0.15, dir: Math.PI / 2 });
+            T.L3([x, Y + 0.05, B0.z0], [x, Y + 0.05, B0.z1], Lc(F.light, [0, 1, 0], p, 1.1), 0.035, { n: 8, seed: seed + 'lip', max: 5, taper: false });
+            T.L3([x, yb + 0.02, B0.z0], [x, yb + 0.02, B0.z1], Lc(F.shade, [0, -1, 0], p, 0.8), 0.05, { n: 8, seed: seed + 'fl', max: 6, taper: false });
+            if (sc < 6) return;
+            for (let z = B0.z0 + 0.98; z < B0.z1 - 0.3; z += 1.95) {
+                T.L3([x, yb + 0.04, z], [x, Y - 0.02, z], Lc(F.shade, n, [x, Y - 0.3, z], 0.85), 0.018, { seed: seed + 'st' + z.toFixed(1), max: 3 });
+                T.L3([x, yb + 0.04, z + 0.03], [x, Y - 0.02, z + 0.03], Lc(F.light, n, [x, Y - 0.3, z], 1.1), 0.008, { seed: seed + 'sl' + z.toFixed(1), max: 1.6, alpha: 0.7 });
+                // rust weeping down from the stiffener's top bolts
+                T.L3([x, Y - 0.05, z + 0.06], [x, Y - 0.25 - 0.35 * P.h1(Math.round(z * 10), 5), z + 0.06], Lc(F.rust, n, [x, Y, z], 0.9), 0.01, { seed: seed + 'rr' + z.toFixed(1), alpha: 0.4, max: 2.4, taper: [0, 0.9] });
+            }
+            // the splices at the third points: plates with rows of bolts
+            for (const u of [1 / 3, 2 / 3]) {
+                const z = lerp(B0.z0, B0.z1, u);
+                T.Q([[x, yb + 0.08, z - 0.22], [x, yb + 0.08, z + 0.22], [x, Y - 0.08, z + 0.22], [x, Y - 0.08, z - 0.22]], Lc(F.paint, n, [x, Y - 0.3, z], 1.04), { seed: seed + 'sp' + u, flat: true, wob: 0.15 });
+                if (sc > 18) for (let i = 0; i < 4; i++) for (let j = 0; j < 5; j++) T.dab3([x, yb + 0.14 + j * 0.11, z - 0.15 + i * 0.1], 0.011, 0.011, Lc(F.steel, n, [x, Y, z]), { seed: seed + 'bt' + u + i + j, alpha: 0.9 });
+            }
+            // the plate: what the bridge is called, on the near end of its girder
+            if (sc > 22) {
+                const z = B0.z0 + 1.4;
+                T.Q([[x, Y - 0.52, z], [x, Y - 0.52, z + 0.9], [x, Y - 0.2, z + 0.9], [x, Y - 0.2, z]], Lc('#e8ece4', n, [x, Y, z], 1.1), { seed: seed + 'pl', flat: true, wob: 0.1 });
+                const dir = n[0] > 0 ? [0, 0, 0.2] : [0, 0, -0.2], o3 = n[0] > 0 ? [x + 0.002 * n[0], Y - 0.24, z + 0.07] : [x + 0.002 * n[0], Y - 0.24, z + 0.83];
+                T.text3('ホドウキョウ', o3, dir.map((v) => v * 0.6), [0, -0.2, 0], Lc('#2f4a3e', n, [x, Y, z]), { seed: seed + 'pt', gap: 0.05 });
+            }
+        };
+        // the soffit seen from below: the deck's underside between the girders, the floor beams
+        const soffit = () => {
+            if (c.eye[1] >= yb) return;
+            const m = [(B0.x0 + B0.x1) / 2, yb, (B0.z0 + B0.z1) / 2];
+            T.Q([[B0.x0, yb + 0.25, B0.z0], [B0.x1, yb + 0.25, B0.z0], [B0.x1, yb + 0.25, B0.z1], [B0.x0, yb + 0.25, B0.z1]], Lc(F.shade, [0, -1, 0], m, 0.7), { seed: 'fbs', flat: true, wob: 0.1 });
+            for (let z = B0.z0 + 0.98; z < B0.z1 - 0.3; z += 1.95) T.Q([[B0.x0, yb + 0.06, z - 0.08], [B0.x1, yb + 0.06, z - 0.08], [B0.x1, yb + 0.06, z + 0.08], [B0.x0, yb + 0.06, z + 0.08]], Lc(F.paint, [0, -1, 0], [m[0], yb, z], 0.8), { seed: 'fbb' + z.toFixed(1), flat: true, wob: 0.1 });
+            for (const x of [B0.x0 + 0.06, B0.x1 - 0.06]) T.Q([[x - 0.12, yb, B0.z0], [x + 0.12, yb, B0.z0], [x + 0.12, yb, B0.z1], [x - 0.12, yb, B0.z1]], Lc(F.shade, [0, -1, 0], [x, yb, m[2]], 0.85), { seed: 'fbf' + x, flat: true, wob: 0.1 });
+            // a pipe along under it (the lamps' conduit)
+            T.L3([B0.x1 - 0.35, yb + 0.12, B0.z0], [B0.x1 - 0.35, yb + 0.12, B0.z1], Lc(F.steel, [0, -1, 0], m), 0.03, { n: 6, seed: 'fbc', max: 4, taper: false });
+        };
+        // a flight: from its top at x = xt (y = Y) down to its foot at xt − run, between za and zb
+        const flight = (za, zb, seed) => {
+            const xt = B0.x0 - B0.land, xf = xt - B0.run, dep = 0.32, mz = (za + zb) / 2, slope = [B0.run, -Y, 0], up = [Y, B0.run, 0];
+            const sp = (x, z, d = 0) => [x, Y * (x - xf) / B0.run - d, z];
+            // the soffit (its underside, seen from below) and the stringers' faces
+            if (c.eye[1] < Y) T.Q([sp(xt, za, dep), sp(xt, zb, dep), sp(xf, zb, dep), sp(xf, za, dep)], Lc(F.shade, mul(up, -1), sp((xt + xf) / 2, mz), 0.75), { seed: seed + 'so', flat: true, wob: 0.15 });
+            for (const [z, nz] of [[za, -1], [zb, 1]]) {
+                if ((c.eye[2] - z) * nz <= 0) continue;
+                T.Q([sp(xt, z, dep), sp(xf, z, dep), sp(xf, z, -0.04), sp(xt, z, -0.04)], Lc(F.paint, [0, 0, nz], sp((xt + xf) / 2, z)), { seed: seed + 'sg' + nz, flat: true, wob: 0.15 });
+                // the steps' edges along the stringer's top: the nosing of each of its 24 steps
+                const s0 = sz(sp((xt + xf) / 2, z));
+                if (s0 > 10) for (let i = 1; i < 24; i++) { const x = xf + (B0.run * i) / 24, yy = (Y * i) / 24; T.L3([x, yy, z], [x + B0.run / 24, yy, z], Lc(F.steel, [0, 1, 0], [x, yy, z]), 0.012, { seed: seed + 'ns' + nz + i, max: 2, alpha: 0.8 }); }
+            }
+            // the treads, seen from above or from below as a sawtooth against the sky
+            const s1 = sz(sp((xt + xf) / 2, mz));
+            if (s1 > 6 && c.eye[1] > Y * 0.5) for (let i = 0; i < 24; i++) { const x = xf + (B0.run * i) / 24, yy = (Y * (i + 1)) / 24; T.F([[x, yy, za], [x + B0.run / 24, yy, za], [x + B0.run / 24, yy, zb], [x, yy, zb]], Lc(F.conc, [0, 1, 0], [x, yy, mz]), 1); }
+            // its column at mid-flight, its parapets
+            column(lerp(xt, xf, 0.5), mz, 0, Y * 0.5 - dep, 0.14, seed + 'c');
+            parapet(sp(xt, za), sp(xf, za), [0, 0, -1], seed + 'pa');
+            parapet(sp(xt, zb), sp(xf, zb), [0, 0, 1], seed + 'pb');
+        };
+        // the landing at each end: a short deck to the west, its parapets
+        const landing = (za, zb, outer, seed) => {
+            const xa = B0.x0 - B0.land;
+            beam(xa, B0.x0, yb + 0.3, Y, za, zb, F.paint, seed + 'b');
+            column(xa + 0.25, (za + zb) / 2, 0, yb + 0.3, 0.14, seed + 'c');
+            parapet([xa, Y, outer], [B0.x0, Y, outer], [0, 0, outer < (za + zb) / 2 ? -1 : 1], seed + 'po');
+        };
+        if (back) {
+            flight(B0.z0, B0.z0 + B0.sw, 'fs');
+            flight(B0.z1 - B0.sw, B0.z1, 'fn');
+            landing(B0.z0, B0.z0 + B0.sw, B0.z0, 'ls');
+            landing(B0.z1 - B0.sw, B0.z1, B0.z1, 'ln');
+            // the portal frames: two columns and a cap beam under each end of the deck
+            for (const [z, id] of [[B0.z0 + 0.35, 's'], [B0.z1 - 0.35, 'n']]) {
+                for (const x of [B0.x0 + 0.22, B0.x1 - 0.22]) column(x, z, 0, yb - 0.35, 0.17, 'fc' + id + x);
+                beam(B0.x0 - 0.15, B0.x1 + 0.15, yb - 0.38, yb, z - 0.2, z + 0.2, F.paint, 'cap' + id);
+            }
+            // the far parapet (between the landings), the far girder's face, the ends
+            if (c.eye[0] < B0.x0) girderFace(B0.x0, [-1, 0, 0], 'gw');
+            soffit();
+            parapet([B0.x0, Y, B0.z0 + B0.sw], [B0.x0, Y, B0.z1 - B0.sw], [-1, 0, 0], 'pw');
+            parapet([B0.x0, Y, B0.z0], [B0.x1, Y, B0.z0], [0, 0, -1], 'ps');
+            parapet([B0.x0, Y, B0.z1], [B0.x1, Y, B0.z1], [0, 0, 1], 'pn');
+            if (c.eye[0] > B0.x1 && part === 'all') girderFace(B0.x1, [1, 0, 0], 'ge');
+        }
+        if (near && (part === 'near' || c.eye[0] <= B0.x1)) {
+            if (part === 'near') girderFace(B0.x1, [1, 0, 0], 'ge');
+            parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe');
+        } else if (part === 'all') parapet([B0.x1, Y, B0.z0], [B0.x1, Y, B0.z1], [1, 0, 0], 'pe');
+        // the lamps: a fitting on a short arm over each side's rail, its tube facing the deck
+        for (const [i, p] of FOOT.lamps.entries()) {
+            const east = p[0] > B0.x1 - 0.1;
+            if ((east && !near) || (!east && !back)) continue;
+            const sd = east ? -1 : 1, q = [p[0] + sd * 0.25, p[1], p[2]];
+            T.L3([p[0], Y + B0.rail, p[2]], [p[0], p[1], p[2]], Lc(F.paint, [sd, 0, 0], p), 0.05, { seed: 'flp' + i, max: 7 });
+            T.L3([p[0], p[1], p[2]], q, Lc(F.paint, [0, 1, 0], p), 0.04, { seed: 'fla' + i, max: 6 });
+            block(T, q[0] - 0.12, q[0] + 0.12, q[1] - 0.06, q[1] + 0.04, q[2] - 0.3, q[2] + 0.3, { top: F.light, x: F.paint, z: F.paint }, { seed: 'flh' + i });
+            if (c.eye[1] < q[1]) T.Q([[q[0] - 0.08, q[1] - 0.061, q[2] - 0.27], [q[0] + 0.08, q[1] - 0.061, q[2] - 0.27], [q[0] + 0.08, q[1] - 0.061, q[2] + 0.27], [q[0] - 0.08, q[1] - 0.061, q[2] + 0.27]], T.mode ? TUBE : Lc('#dfe4dc', [0, -1, 0], q, 1.1), { seed: 'flt' + i, flat: true, wob: 0.1 });
+            T.halo([q[0], q[1] - 0.08, q[2]], 1.9, LAMPC, T.mode ? 0.3 : 0.06, { sy: 0.8, seed: 340 + i });
+            T.halo([q[0], q[1] - 0.08, q[2]], 0.5, TUBE, T.mode ? 0.5 : 0.15, { star: T.mode ? 1 : 0, seed: 350 + i });
+        }
+    }
+
     // ------------------------------------------------------------------ the crossing's gear
     // An alarm: a pole striped at its foot, the X of yellow and black boards (its back plain grey
     // from behind), the two red lamps in their hoods on a black board (on both faces), the arrows'
@@ -1251,7 +1597,8 @@ const Crossing = (() => {
         { x: 2.9, z: -146.4, face: [-1, 0, 0], word: 'ジュース', body: '#e9e6dc', band: '#c94a3a' },
         { x: 2.9, z: -147.45, face: [-1, 0, 0], word: 'コーヒー', body: '#3e5f8c', band: '#e9e2cf' },
         { x: -2.9, z: -178.2, face: [1, 0, 0], word: 'ドリンク', body: '#e9e6dc', band: '#3f7fb5' },
-        { x: -4.95, z: -195.6, face: [0, 0, -1], word: 'ドリンク', body: '#e9e6dc', band: '#c94a3a' },
+        // (at the coin parking's north end by the road, out of the line from the store's doors up the road)
+        { x: -4.0, z: -187.2, face: [1, 0, 0], word: 'ドリンク', body: '#e9e6dc', band: '#c94a3a' },
     ];
     NLIGHTS = [
         ...SLAMPS.map((l) => [...tubeOf(l), 6.5, 0.9]),
@@ -1260,6 +1607,10 @@ const Crossing = (() => {
         [-4, 1.2, -202.6, 6, 0.95], [-8, 1.0, -203.2, 3.6, 0.55],
         // the crossing's floodlights (on alarms A and C), on the deck and the road by it
         ...ALARMS.filter((a) => a.flood).map((a) => [a.x - Math.sign(a.x) * 0.5, 3.6, a.z, 6.5, 0.85]),
+        // the footbridge's two lamps on its parapet, over its deck
+        ...FOOT.lamps.map((p) => [p[0], p[1] - 0.15, p[2], 4.2, 0.8]),
+        // the coin parking's lamp, over the lot at the T's corner
+        ...(PARK ? [[PARK.s * (Road.HALF + 2.6), 3.3, PARK.z1 + 2.2, 5.0, 0.7]] : []),
     ];
     function vend(T, v, k) {
         const { c } = T, n = v.face, w = 0.98, d = 0.72, h = 1.83;
@@ -1649,9 +2000,7 @@ const Crossing = (() => {
         T.Q(wq(dx0 - fr, dx1 + fr, DOOR.y1, DOOR.y1 + 0.06, 0.012), alu, { seed: 'dft', flat: true, wob: 0.2 });
         T.Q(wq((dx0 + dx1) / 2 - 0.22, (dx0 + dx1) / 2 + 0.22, DOOR.y1 + 0.06, DOOR.y1 + 0.15, 0.04), L('#2d3134'), { seed: 'sensor', flat: true, wob: 0.15 });
         T.dab3([(dx0 + dx1) / 2 + 0.15, DOOR.y1 + 0.1, zs + 0.045], 0.02, 0.02, '#ff5a46', { seed: 'sensdot' });
-        // the mat before the door, its name worn
-        T.Q([[dx0 + 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + 0.95], [dx0 + 0.05, 0.035, zs + 0.95]], T.L('#4d5c55', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'mat', drift: 0.06, flat: false, streak: 0.6 });
-        T.text3('ミドリ', [dx1 - 0.32, 0.036, zs + 0.3], [-0.3, 0, 0], [0, 0, 0.32], T.L('#8fb8a2', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'matn', gap: 0.12, alpha: 0.7 });
+        doorMat(T);
         // the light of each pane laid on the pavement, and the door's, a little brighter
         if (mode && LIGHTS) {
             for (const p of [...panes, door]) {
@@ -1668,6 +2017,93 @@ const Crossing = (() => {
             T.text3('デンワ', [x + 0.44, 1.66, zs + 0.31], [-0.12, 0, 0], [0, -0.13, 0], L('#3f7a52'), { seed: 'phw', gap: 0.06 });
         }
         T.halo([dx0 - 0.4, 1.2, zs + 0.4], 1.8, STOREC, mode ? 0.18 : 0.08, { sx: 1.5, seed: 33 });
+    }
+    // The mat up close (the low view by the doors): a rubber-backed mat of looped pile, its ribs
+    // running out from the door, a border of bare rubber bevelled down to the pavement, the pile
+    // flattened and paler where everyone steps, grit and a few dark stains in it.
+    const MAT = 1.5;
+    // the mat before the door, its name worn (MAT: 1.5 m out from the glass; up close, matClose)
+    function doorMat(T) {
+        const { DOOR } = KP(), zs = XBAR.front, dx0 = fromKz(DOOR.z0), dx1 = fromKz(DOOR.z1);
+        T.Q([[dx0 + 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + MAT], [dx0 + 0.05, 0.035, zs + MAT]], T.L('#4d5c55', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'mat', drift: 0.06, flat: false, streak: 0.6 });
+        if (T.S([dx0, 0, zs + 1]) > 300) matClose(T, dx0 + 0.05, dx1 - 0.05, zs + 0.05, zs + MAT);
+        T.text3('ミドリ', [dx1 - 0.32, 0.036, zs + 0.45], [-0.3, 0, 0], [0, 0, 0.32], T.L('#8fb8a2', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'matn', gap: 0.12, alpha: 0.7 });
+    }
+    // the store's pavement seen from low on its mat: square concrete tiles of 30 cm, each a tone
+    // of its own, their joints, the grit and the gum and a crack; the kerb's granite, its bevel
+    // catching the store's light; the T's asphalt, its stones, near the eye
+    function paveClose(T) {
+        const { c } = T, up = [0, 1, 0], Lg = (col, x, z, k = 1) => T.L(col, up, [x, 0, z], k), r = P.rng('pavec');
+        const { DOOR } = KP(), mx0 = fromKz(DOOR.z0) + 0.05, mx1 = fromKz(DOOR.z1) - 0.05, zs = XBAR.front, zk = XBAR.kerbS, ts = 0.3, y = 0.031;
+        const xa = Math.max(STORE.x0 - 4, c.eye[0] - 9), xb = Math.min(STORE.x1 + 2, c.eye[0] + 9);
+        const underMat = (x, z) => x > Math.min(mx0, mx1) - 0.02 && x < Math.max(mx0, mx1) + 0.02 && z < zs + MAT + 0.02;
+        // the tiles' own tones
+        for (let x = Math.floor(xa / ts) * ts; x < xb; x += ts) for (let z = zs; z < zk - 0.01; z += ts) {
+            const z1 = Math.min(zk, z + ts), xm = x + ts / 2, zm = (z + z1) / 2;
+            if (underMat(xm, zm) || T.S([xm, 0, zm]) < 25) continue;
+            const v = P.h1(Math.round(x / ts) * 131 + Math.round((z - zs) / ts), 5), col = v < 0.3 ? '#7f817b' : v < 0.7 ? '#91928b' : '#9d9d95';
+            T.F([[x + 0.004, y, z + 0.004], [x + ts - 0.004, y, z + 0.004], [x + ts - 0.004, y, z1 - 0.004], [x + 0.004, y, z1 - 0.004]], Lg(col, xm, zm), 0.35);
+        }
+        // the joints, across and along (a dark line and the lit lip beside it)
+        for (let z = zs + ts; z < zk; z += ts) T.L3([xa, y + 0.001, z], [xb, y + 0.001, z], Lg('#5f605b', c.eye[0], z), 0.007, { seed: 'pvz' + z.toFixed(2), n: 8, max: 3, alpha: 0.7, wob: 0.2 });
+        for (let x = Math.floor(xa / ts) * ts; x < xb; x += ts) {
+            const z0 = underMat(x, zs + 0.1) ? zs + MAT : zs;
+            if (z0 < zk) T.L3([x, y + 0.001, z0], [x, y + 0.001, zk], Lg('#5f605b', x, (z0 + zk) / 2), 0.007, { seed: 'pvx' + x.toFixed(2), n: 4, max: 3, alpha: 0.7, wob: 0.2 });
+        }
+        // grit, gum, a few stains; a crack across two tiles
+        for (let k = 0; k < 420; k++) {
+            const x = lerp(xa, xb, r()), z = lerp(zs, zk, r()), kind = r();
+            if (underMat(x, z)) continue;
+            const sz = kind < 0.85 ? 0.004 + r() * 0.008 : 0.015 + r() * 0.02, col = kind < 0.5 ? '#6a6b66' : kind < 0.85 ? '#b4b4ac' : '#55565a';
+            T.dab3([x, y + 0.002, z], sz, sz * (0.5 + r() * 0.4), Lg(col, x, z), { seed: 'pvg' + k, rot: r() * 3, alpha: kind < 0.85 ? 0.7 : 0.5, min: 0.6 });
+        }
+        for (let k = 0; k < 6; k++) { const x = lerp(xa + 1, xb - 1, r()), z = lerp(zs + 1.6, zk - 0.2, r()), sz = 0.08 + r() * 0.15; T.dab3([x, y + 0.0015, z], sz, sz * 0.6, Lg('#6c6d68', x, z), { seed: 'pvs' + k, rot: r() * 3, alpha: 0.22 }); }
+        {
+            let x = c.eye[0] + 1.4, z = zs + 1.75;
+            for (let j = 0; j < 7; j++) { const nx = x + 0.08 + r() * 0.06, nz = z + (r() - 0.4) * 0.09; T.L3([x, y + 0.002, z], [nx, y + 0.002, nz], Lg('#4f504c', x, z), 0.004, { seed: 'pvc' + j, max: 2, alpha: 0.8, wob: 0.4 }); x = nx; z = nz; }
+        }
+        // the kerb: granite, a light bevel on its top edge, its joints every metre
+        T.Q([[xa, 0.06, zk - 0.16], [xb, 0.06, zk - 0.16], [xb, 0.06, zk], [xa, 0.06, zk]], Lg('#a9a8a0', c.eye[0], zk, 1.05), { seed: 'pvk', drift: 0.04, wob: 0, streak: 0.5 });
+        T.Q([[xa, 0.06, zk], [xb, 0.06, zk], [xb, 0, zk + 0.02], [xa, 0, zk + 0.02]], T.L('#8e8d86', [0, 0.3, 1], [c.eye[0], 0.03, zk], 0.9), { seed: 'pvkf', drift: 0.04, wob: 0, flat: true });
+        T.L3([xa, 0.062, zk - 0.005], [xb, 0.062, zk - 0.005], Lg('#d6d5cc', c.eye[0], zk, 1.15), 0.012, { seed: 'pvkb', n: 6, max: 3, alpha: 0.8 });
+        for (let x = Math.ceil(xa); x < xb; x += 1) T.L3([x, 0.061, zk - 0.16], [x, 0.061, zk], Lg('#6d6c66', x, zk), 0.006, { seed: 'pvkj' + x, max: 2, alpha: 0.7 });
+        // the T's asphalt up close: its stones, light and dark, thinning with distance
+        for (let k = 0; k < 1600; k++) {
+            const x = lerp(c.eye[0] - 7, c.eye[0] + 7, r()), z = lerp(zk + 0.05, XBAR.kerbN, r() ** 1.6), m = c.P({ x, y: 0, z });
+            if (m.depth < 1 || m.s < 40 || m.x < -10 || m.x > W + 10) continue;
+            const sz = 0.006 + r() * 0.012, kind = r();
+            T.dab3([x, 0.002, z], sz, sz * 0.7, Lg(kind < 0.55 ? '#7a7e84' : kind < 0.85 ? '#43464b' : '#9a9b98', x, z), { seed: 'pva' + k, rot: r() * 3, alpha: 0.6, min: 0.6 });
+        }
+    }
+    function matClose(T, x0, x1, z0, z1) {
+        const { c } = T, y = 0.036, up = [0, 1, 0], Lm = (col, x, z, k = 1) => T.L(col, up, [x, 0, z], k), bd = 0.035;
+        const r = P.rng('matc');
+        // the border: bare rubber, its outer bevel catching the store's light along the front edge
+        for (const [a, b] of [[[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]]]) {
+            const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = -dz / l, nz = dx / l;
+            T.F([[a[0], y, a[1]], [b[0], y, b[1]], [b[0] - nx * bd, y, b[1] - nz * bd], [a[0] - nx * bd, y, a[1] - nz * bd]], Lm('#2f3a36', m[0], m[1]), 1);
+            T.L3([a[0] + nx * 0.004, y - 0.004, a[1] + nz * 0.004], [b[0] + nx * 0.004, y - 0.004, b[1] + nz * 0.004], Lm('#6c7a72', m[0], m[1], 1.1), 0.004, { seed: 'mbv' + m[0].toFixed(2) + m[1].toFixed(2), n: 6, max: 3, alpha: 0.8 });
+        }
+        const ix0 = x0 + bd, ix1 = x1 - bd, iz0 = z0 + bd, iz1 = z1 - bd;
+        // the worn path: paler, flattened pile from the door straight out, widest by the door
+        T.F([[ix0 + 0.35, y + 0.0005, iz0], [ix1 - 0.3, y + 0.0005, iz0], [ix1 - 0.4, y + 0.0005, iz1], [ix0 + 0.45, y + 0.0005, iz1]], Lm('#6e7d74', (ix0 + ix1) / 2, (iz0 + iz1) / 2), 0.22);
+        T.F([[ix0 + 0.5, y + 0.0006, iz0 + 0.1], [ix1 - 0.45, y + 0.0006, iz0 + 0.1], [ix1 - 0.55, y + 0.0006, iz0 + 0.8], [ix0 + 0.6, y + 0.0006, iz0 + 0.8]], Lm('#7d8a80', (ix0 + ix1) / 2, iz0 + 0.4), 0.18);
+        // the ribs: a dark groove every 12 mm, the crest of each rib lighter beside it
+        for (let x = ix0 + 0.006, i = 0; x < ix1; x += 0.012, i++) {
+            const w = 0.0012 + 0.0006 * P.h1(i, 3), jog = (P.h1(i, 7) - 0.5) * 0.004;
+            T.L3([x + jog, y + 0.001, iz0], [x - jog, y + 0.001, iz1], Lm('#27302c', x, (iz0 + iz1) / 2), w, { seed: 'mrg' + i, n: 5, max: 2.2, alpha: 0.75, wob: 0.25, dry: 0.15, taper: false });
+            if (i % 2 === 0) T.L3([x + 0.005 + jog, y + 0.0012, iz0 + 0.02], [x + 0.005 - jog, y + 0.0012, iz1 - 0.02], Lm('#71837a', x, (iz0 + iz1) / 2, 1.05), 0.0014, { seed: 'mrc' + i, n: 5, max: 1.6, alpha: 0.45, wob: 0.3, dry: 0.4, taper: false });
+        }
+        // grit, crumbs of leaf, a few dark stains
+        for (let k = 0; k < 260; k++) {
+            const x = lerp(ix0, ix1, r()), z = lerp(iz0, iz1, r()), kind = r(), sz = 0.0015 + r() * r() * 0.006;
+            const col = kind < 0.6 ? '#a7aba2' : kind < 0.85 ? '#8a7a62' : '#c9c6bc';
+            T.dab3([x, y + 0.002, z], sz, sz * (0.5 + r() * 0.5), Lm(col, x, z), { seed: 'mgr' + k, rot: r() * 3, alpha: 0.75, min: 0.6 });
+        }
+        for (let k = 0; k < 5; k++) {
+            const x = lerp(ix0 + 0.1, ix1 - 0.1, r()), z = lerp(iz0 + 0.1, iz1 - 0.1, r()), sz = 0.03 + r() * 0.05;
+            T.dab3([x, y + 0.0015, z], sz, sz * (0.5 + r() * 0.3), Lm('#26302b', x, z), { seed: 'mst' + k, rot: r() * 3, alpha: 0.3 });
+        }
     }
     // outside, standing on the pavement before the glass: the bins, the ashtray, the capsule
     // machines, bicycles, a board
@@ -1740,20 +2176,21 @@ const Crossing = (() => {
         NSKYC = NSKYC ?? NSKY.map(([u, h]) => [u, tgt(h)]);
         const gr = g.createLinearGradient(0, 0, 0, c.cy + 4);
         for (const [u, col] of NSKYC) gr.addColorStop(u, css(col, n));
+        const m = 0.2 * W;
         g.fillStyle = gr;
-        g.fillRect(-20, -20, W + 40, c.cy + 24);
+        g.fillRect(-m, -m, W + 2 * m, c.cy + 4 + m);
         g.fillStyle = css(NSKYC[NSKYC.length - 1][1], n);
-        g.fillRect(-20, c.cy + 4, W + 40, H - c.cy + 20);
+        if (c.cy + 4 < H + m) g.fillRect(-m, c.cy + 4, W + 2 * m, H - c.cy + m);
     }
     const NSTARS = (() => { const r = P.rng('crossing/stars'); return Array.from({ length: 420 }, (_, i) => ({ az: r() * 360 - 180, el: Math.asin(0.05 + r() * 0.95) / DEG, s: 0.6 + r() * r() * 1.6, i })); })();
     function stars(g, c, t, a) {
         if (a < 0.02) return;
-        const v = skyOf(c), dd = Math.floor(t * 12 + 1e-6);
+        const v = skyOf(c), dd = Math.floor(t * 12 + 1e-6), mx = padOf(c.name) * W + 10, my = padOf(c.name) * H + 10;
         for (const s of NSTARS) {
             const da = ((s.az - v.yaw + 540) % 360) - 180;
             if (Math.abs(da) > 70) continue;
             const [x, y] = Sky.project(v, s.az, s.el);
-            if (x < -10 || x > W + 10 || y < -10 || y > v.cy - 4) continue;
+            if (x < -mx || x > W + mx || y < -my || y > v.cy - 4) continue;
             const out = smooth(4, 16, s.el) * (0.35 + 0.65 * smooth(20, 90, Math.abs(((s.az - Sky.SUN + 540) % 360) - 180)));
             const tw = P.rng('ntw' + s.i + '/' + dd)() < 0.16 ? 0.35 : 1, al = a * out * tw;
             if (al < 0.04) continue;
@@ -1801,6 +2238,15 @@ const Crossing = (() => {
         const c = cam(view), T = tk(g, c, mode);
         if (part === 'props') { storeFront(T, 'props'); tooth(g, 'crossing/props' + mode, 9); return; }
         if (part !== 'back') {
+            if (view === 'bridge') {
+                if (part !== 'near') return;
+                c.nearGlows = c.nearGlows ?? { 0: [], 1: [] };
+                c.nearGlows[mode] = [];
+                GLOWS_TO = c.nearGlows;
+                try { footbridge(T, 'near'); } finally { GLOWS_TO = null; }
+                tooth(g, 'crossing/bridge-near' + mode, 9);
+                return;
+            }
             for (const a of ALARMS) if ((part === 'far' && a.id === 'A') || (part === 'near' && (a.id === 'C' || a.id === 'D'))) alarm(T, a);
             return;
         }
@@ -1843,6 +2289,7 @@ const Crossing = (() => {
         // paints a roof's slope to the road only: from a walker's eye nothing else of it shows)
         if (wide) for (const L of [...Road.PLAN, ...RLOTS]) { const b = slopeOf(L); if (b) { put([L.s * (b.xb + 0.4), b.h, (b.za + b.zb) / 2], () => roadSlope(T, b, false), 0.5); put([L.s * (b.xf - 0.2), b.h, (b.za + b.zb) / 2], () => roadSlope(T, b, true), -0.6); } }
         if (withRoad) for (const L of RLOTS) {
+            if (L.kind === 'park') { put([L.s * (Road.HALF + 4), 0.5, (L.z0 + L.z1) / 2], () => parkLot(T, L), 1); continue; }
             if (L.kind === 'shop' && L.z1 <= XBAR.far + 0.01) continue;
             const d = rlotDims(L);
             for (const [ze, sg] of [[d.za, 1], [d.zb, -1]]) put([L.s * (d.xf + 0.6), d.h / 2, ze], () => rlotDress(T, L, ze, sg), -0.05);
@@ -1854,7 +2301,10 @@ const Crossing = (() => {
         VENDS.forEach((v, k) => put([v.x, 0, v.z], () => vend(T, v, k), -0.3));
         for (const a of ALARMS) if (view === 'crossing' ? a.id === 'B' : view === 'night' ? a.id !== 'A' : true) put([a.x, 0, a.z], () => alarm(T, a), -0.2);
         put([-4, 0, -207], () => storeFront(T, view === 'front' ? 'shell' : 'all'), 3);
+        // (in the 'mat' view the store is behind the eye: the mat under it, and the pavement up close)
+        if (view === 'mat') put([-8.1, 0, -205.2], () => { paveClose(T); doorMat(T); }, 50);
         put([0, 6, RAIL.z], () => catenary(T, wide ? { masts: [-112, -62, -12.5, 37.5, 87.5, 137.5, 187.5, 237.5, 287.5, 337.5, 387.5] } : {}), 30);
+        put([(FOOT.x0 + FOOT.x1) / 2, FOOT.y, (FOOT.z0 + FOOT.z1) / 2], () => footbridge(T, view === 'bridge' ? 'back' : 'all'), view === 'bridge' ? -2 : 0);
         items.sort((a, b) => b.d - a.d || b.first - a.first);
         for (const it of items) it.draw();
         tooth(g, 'crossing/' + view + mode, 9);
@@ -1884,6 +2334,9 @@ const Crossing = (() => {
         RPOLES.forEach((pl, i) => put('pole/' + i, [Road.POLE_X, 2, pl.z], [[Road.POLE_X - 1.5, 0, pl.z - 0.6], [Road.POLE_X + 1.2, 11, pl.z + 0.6]], () => poleDress(T, pl, i)));
         for (const l of SLAMPS) { const tp = tubeOf(l); put('lamp/' + l.z, tp, [[tp[0] - 0.5, tp[1] - 0.3, tp[2] - 0.5], [tp[0] + 0.5, tp[1] + 0.3, tp[2] + 0.5]], () => lampTube(T, l)); }
         put('catenary', [0, 6, RAIL.z], [[c.eye[0] - 400, 0, -125.5], [c.eye[0] + 400, 8, -114.5]], () => catenary(T, {}), 30);
+        put('footbridge', [(FOOT.x0 + FOOT.x1) / 2, FOOT.y, (FOOT.z0 + FOOT.z1) / 2], [[FOOT.x0 - FOOT.land - FOOT.run, 0, FOOT.z0], [FOOT.x1, FOOT.y + FOOT.rail + 0.5, FOOT.z1]], () => footbridge(T, 'all'));
+        // (the T's west corner, which road.js does not paint: the coin parking)
+        if (PARK) { const H0 = Road.HALF, xa = PARK.s * H0, xb = PARK.s * (H0 + 8.6); put('park', [PARK.s * (H0 + 4), 0.5, (PARK.z0 + PARK.z1) / 2], [[Math.min(xa, xb), 0, PARK.z1], [Math.max(xa, xb), 4, PARK.z0]], () => parkLot(T, PARK), 1); }
         if (o.sink) { o.sink(items.map(({ z, ...it }) => it)); return; }
         items.sort((a, b) => b.z - a.z || b.first - a.first);
         for (const it of items) it.draw();
@@ -1914,6 +2367,7 @@ const Crossing = (() => {
         };
         for (const l of SLAMPS) { const [x, , z] = tubeOf(l); pool(x - 0.6, z, 4.6, POOLC, 0.6); pool(x - 0.3, z, 1.9, POOLW, 0.4); }
         for (const v of VENDS) pool(v.x + v.face[0] * 1.1, v.z + v.face[2] * 1.1, 1.7, '#e3f0ec', 0.34);
+        if (PARK) pool(PARK.s * (Road.HALF + 2.4), PARK.z1 + 2.4, 3.2, POOLC, 0.45, 1.2);
         // the store's white light out of its window wall, across its pavement and the road at the T
         // to the far kerb (what pulls him there): a fan from the glass, brightest at the glass
         const zg = XBAR.front + 0.1, xa = STORE.x0 + 0.6, xb = STORE.x1 - 0.4;
@@ -1929,7 +2383,7 @@ const Crossing = (() => {
         t.width = cv.width;
         t.height = cv.height;
         const tg = t.getContext('2d');
-        P.mottle(tg, seed, { amp, k: cv.width / W });
+        P.mottle(tg, seed, { amp, k: GK ?? cv.width / W });
         tg.globalCompositeOperation = 'destination-in';
         tg.drawImage(cv, 0, 0);
         g.save();
@@ -1938,32 +2392,42 @@ const Crossing = (() => {
         g.drawImage(t, 0, 0);
         g.restore();
     }
-    const BOX = { x: 0, y: 0, w: W, h: H };
+    // (the frame, and the margin round it of a view the lead moves: PAD)
+    const boxOf = (view) => { const p = padOf(view); return { x: -p * W, y: -p * H, w: W * (1 + 2 * p), h: H * (1 + 2 * p) }; };
+    // the scale of the painting being made (its canvas is wider than the frame where it has a margin)
+    let GK = null;
     // (a night painting is made twice, without its lights and with them: the first is graded and
     // what the lights add, the second less the first, is laid over it as light: nightGrade())
-    const painting = (env, view, mode, part = 'back') => Motion.sprite('crossing/' + view + '/' + part + '/' + mode, BOX, env.k, (gg) => {
-        const range = view === 'front' ? [100, 180] : undefined;
-        if (!mode || part !== 'back') { paintView(gg, view, mode, part); P.gouache(gg, 1); if (mode) nightGrade(gg, range); return; }
-        const lc = document.createElement('canvas');
-        lc.width = gg.canvas.width; lc.height = gg.canvas.height;
-        const lg = lc.getContext('2d');
-        lg.setTransform(gg.getTransform());
-        LIGHTS = false;
-        try { paintView(gg, view, mode, part); } finally { LIGHTS = true; }
-        P.gouache(gg, 1);
-        paintView(lg, view, mode, part);
-        P.gouache(lg, 1);
-        nightGrade(gg, range, lg);
+    const painting = (env, view, mode, part = 'back') => Motion.sprite('crossing/' + view + '/' + part + '/' + mode, boxOf(view), env.k, (gg) => {
+        GK = env.k;
+        try {
+            const range = view === 'front' ? [100, 180] : undefined;
+            if (!mode || part !== 'back') { paintView(gg, view, mode, part); P.gouache(gg, 1); if (mode) nightGrade(gg, range); return; }
+            const lc = document.createElement('canvas');
+            lc.width = gg.canvas.width; lc.height = gg.canvas.height;
+            const lg = lc.getContext('2d');
+            lg.setTransform(gg.getTransform());
+            LIGHTS = false;
+            try { paintView(gg, view, mode, part); } finally { LIGHTS = true; }
+            P.gouache(gg, 1);
+            paintView(lg, view, mode, part);
+            P.gouache(lg, 1);
+            nightGrade(gg, range, lg);
+        } finally { GK = null; }
     });
     // lay a painting at dusk and at night as the clock says
     function lay(g, env, view, n, part = 'back') {
         if (n < 0.998) painting(env, view, 0, part).draw(g);
         if (n > 0.002) { g.save(); g.globalAlpha = n < 0.998 ? n : 1; painting(env, view, 1, part).draw(g); g.restore(); }
     }
-    function halos(g, c, n) {
+    // (the halos of a view's lamps, laid live over its painting; which 'near': those of its near layer)
+    let GLOWS_TO = null;
+    function halos(g, c, n, which) {
+        const set = which === 'near' ? c.nearGlows : c.glows;
+        if (!set) return;
         for (const [mode, k] of [[0, 1 - n], [1, n]]) {
             if (k < 0.01) continue;
-            for (const h of c.glows[mode]) {
+            for (const h of set[mode]) {
                 P.glow(g, h.x, h.y, h.rx, h.ry, h.col, h.a * k, 'screen');
                 if (h.star && h.rx > 3) CelFilm.sparkle(g, h.x, h.y, Math.min(160, h.rx * 4), 0, { color: '#fffbe8', alpha: 0.35 * k, twinkle: 0, seed: h.seed });
             }
@@ -2607,7 +3071,16 @@ const Crossing = (() => {
     }
 
     // ------------------------------------------------------------------ the store's doors
-    const doorOpen = (t, o = {}) => { const at = o.doorAt ?? B(57) - 0.45; return ease((twos(t, at) - at) / 0.45); };
+    // (they open for him on bar 57, 93.47–93.92 s, slide shut behind him from 93.92 s over 0.6 s as
+    // verse 1 has it from inside, stay shut through the verse and open again for him on his way out,
+    // from B(73) − 0.2; o.doorAt: an opening of the caller's own, shut until then)
+    const DOOR_T = () => ({ open: B(57) - 0.45, shut: B(57), again: B(73) - 0.2 });
+    const doorOpen = (t, o = {}) => {
+        const op = (at) => ease((twos(t, at) - at) / 0.45);
+        if (o.doorAt != null) return op(o.doorAt);
+        const d = DOOR_T();
+        return Math.max(op(d.open) * (1 - clamp((twos(t, d.shut) - d.shut) / 0.6)), op(d.again));
+    };
     function doors(g, c, t, o) {
         const { DOOR } = KP(), zs = XBAR.front - 0.02, u = doorOpen(t, o), T = tk(g, c, 1, true);
         const dx0 = fromKz(DOOR.z0), dx1 = fromKz(DOOR.z1), w = (dx1 - dx0) / 2, y1 = DOOR.y1;
@@ -2637,6 +3110,239 @@ const Crossing = (() => {
         g.restore();
     }
 
+    // ------------------------------------------------------------------ the walkman on the mat
+    // Torn off him on bar 73 (the doors' edge caught the headphones' cord as he squeezed out): the
+    // walkman (cast/walkman.js's drawing, lying on its back, its top end propped up a few degrees by
+    // the belt clip under it) and the headphones beside it on the mat, the lead between them. They
+    // drop from his hip and his neck and land at `at` (o.walkman.at, by default bar 73 + 2/12 s);
+    // the walkman bounces once (2.5 cm, two drawings) and lies still; the band of the headphones
+    // springs once. They lie there till o.walkman.gone (when she picks them up); o.walkman false:
+    // not there. Drawn live, as cels over the painting, in the light of where they lie (under()).
+    const WALKMAN = { x: -7.8, z: -204.55, yaw: 0.55, from: [-7.95, 0.85, -205.1], fromYaw: 1.25 };
+    const PHONES = { x: -7.45, z: -205.1, yaw: -0.5, from: [-7.7, 1.35, -205.3], fromYaw: 0.9 };
+    const MATY = 0.036, GRAV = 9.8, WM = { HW: 0.044, HT: 0.112, DEP: 0.03 };
+    // the headphones' parts (cast/riku.js's cup and paints): the pad's radius, the shell's, the
+    // pad's thickness, the shell's rim and back behind the pad's face; the band's radius lying free
+    const CUP = { r: 0.0224, rs: 0.0251, pad: 0.008, rim: 0.003, back: 0.0095 }, BAND = 0.072;
+    const PH = { foam: '#f08c3a', foamShade: '#c9642a', foamLight: '#f9b168', foamPore: '#a14c1f', shell: '#3a3a44', shellLight: '#6f7180', band: '#b9bcc6', bandShade: '#7c8090', vinyl: '#2c2c33', vinylLight: '#5c5c66', cord: '#2a2a31', cordLight: '#6c6c78' };
+    const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const unit3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const rot3 = (v, ax, an) => { const c = Math.cos(an), s = Math.sin(an), k = unit3(ax), d = dot3(k, v), x = cross3(k, v); return [v[0] * c + x[0] * s + k[0] * d * (1 - c), v[1] * c + x[1] * s + k[1] * d * (1 - c), v[2] * c + x[2] * s + k[2] * d * (1 - c)]; };
+    // where they are at t: null before they fall or once gone
+    function matState(t, o = {}) {
+        if (o.walkman === false) return null;
+        const w = o.walkman ?? {}, at = w.at ?? B(73) + 2 / 12, gone = w.gone ?? Infinity;
+        const T0 = Math.sqrt((2 * (WALKMAN.from[1] - 0.05)) / GRAV), T1 = Math.sqrt((2 * (PHONES.from[1] - 0.04)) / GRAV);
+        if (t < at - Math.max(T0, T1) || t >= gone) return null;
+        const tt = twos(t, at);
+        // the walkman: falling (tumbling over), then the bounce, then still
+        let wp, wyaw, roll = 0, hop = 0;
+        if (tt < at) {
+            const u = clamp(1 - (at - tt) / T0);
+            wp = [lerp(WALKMAN.from[0], WALKMAN.x - 0.05, u), lerp(WALKMAN.from[1], 0.05, u * u), lerp(WALKMAN.from[2], WALKMAN.z - 0.06, u)];
+            wyaw = lerp(WALKMAN.fromYaw, WALKMAN.yaw + 0.25, u); roll = 1.1 * (1 - u);
+            if (u <= 0) wp = null;
+        } else {
+            const tb = 0.15, k = clamp((tt - at) / tb), d = tt - at;
+            hop = k < 1 ? 0.025 * 4 * k * (1 - k) : 0;
+            wp = [lerp(WALKMAN.x - 0.05, WALKMAN.x, k), MATY, lerp(WALKMAN.z - 0.06, WALKMAN.z, k)];
+            wyaw = lerp(WALKMAN.yaw + 0.25, WALKMAN.yaw, k);
+            roll = k < 1 ? 0.18 * Math.sin(Math.PI * k) : 0;
+            if (d > 10) roll = 0;
+        }
+        // the headphones: falling (the band hanging, turning), then lying, the band springing once
+        let pp, pyaw, hang = 0, spring = 0;
+        if (tt < at) {
+            const u = clamp(1 - (at - tt) / T1);
+            pp = [lerp(PHONES.from[0], PHONES.x, u), lerp(PHONES.from[1], MATY, u * u), lerp(PHONES.from[2], PHONES.z, u)];
+            pyaw = lerp(PHONES.fromYaw, PHONES.yaw, u); hang = 1 - u;
+            if (u <= 0) pp = null;
+        } else {
+            const k = clamp((tt - at) / 0.25);
+            pp = [PHONES.x, MATY, PHONES.z]; pyaw = PHONES.yaw; spring = k < 1 ? Math.sin(Math.PI * 2 * k) * (1 - k) : 0;
+        }
+        return { wp, wyaw, roll, hop, pp, pyaw, hang, spring, landed: tt >= at };
+    }
+    // the walkman's frame (cast/walkman.js: o the middle of its back's top edge, U across, D down
+    // its height, N out of its face): lying on its back, yaw the way its foot points, its top
+    // end propped up by the clip, rolled while it tumbles
+    function walkmanFrame(p, yaw, roll, hop) {
+        let D = [Math.sin(yaw), 0, Math.cos(yaw)], U = [-Math.cos(yaw), 0, Math.sin(yaw)], N = [0, 1, 0];
+        if (roll) { U = rot3(U, D, roll); N = rot3(N, D, roll); }
+        const th = 0.1, D2 = unit3(add3(mul(D, Math.cos(th)), N, -Math.sin(th))), N2 = cross3(U, D2);
+        const ctr = [p[0], p[1] + hop + (WM.HT / 2) * Math.sin(th) + (WM.DEP / 2) * Math.cos(th) + Math.abs(roll) * 0.03, p[2]];
+        return { o: add3(add3(ctr, D2, -WM.HT / 2), N2, -WM.DEP / 2), U, D: D2, N: N2, ctr };
+    }
+    // a small prop's line: thinner as it is smaller on the screen (as cast/rikufig.js does for a
+    // small figure), so that its outline does not eat it
+    function propLine(g, px, fn) {
+        const k = clamp(px / (Cel.LINE * 30), 0.25, 1);
+        if (k > 0.999 || !g.canvas) return fn();
+        const m = g.getTransform(), opt0 = (Cel.local(g, 1) * Math.hypot(m.a, m.b)) / (g.canvas.width / W);
+        Cel.optical(opt0 * k);
+        try { return fn(); } finally { Cel.optical(opt0); }
+    }
+    // one cup of the headphones: Cc the pad's face centre, n out of the foam, a towards the yoke
+    function phoneCup(g, c, Cc, n, a, L, seed) {
+        const b = cross3(n, a), at = (d) => add3(Cc, n, -d), pc3 = (p) => c.pt(p);
+        const ring = (ctr, r, m = 24) => Array.from({ length: m }, (_, i) => { const th = (i / m) * Math.PI * 2; return pc3(add3(add3(ctr, a, r * Math.cos(th)), b, r * Math.sin(th))); });
+        const facing = dot3(n, unit3([c.eye[0] - Cc[0], c.eye[1] - Cc[1], c.eye[2] - Cc[2]]));
+        const shell = P.hull([...ring(at(CUP.rim), CUP.rs), ...ring(at(CUP.back), CUP.rs * 0.97)]).map((q) => [q[0], q[1]]);
+        const pad = P.hull([...ring(Cc, CUP.r), ...ring(at(CUP.pad), CUP.r * 0.98)]).map((q) => [q[0], q[1]]);
+        const o = pc3(Cc), pa = pc3(add3(Cc, a, CUP.r)), pb = pc3(add3(Cc, b, CUP.r));
+        const ua = [pa[0] - o[0], pa[1] - o[1]], ub = [pb[0] - o[0], pb[1] - o[1]];
+        const A = ua[0] * ua[0] + ub[0] * ub[0], Bq = ua[0] * ua[1] + ub[0] * ub[1], Dq = ua[1] * ua[1] + ub[1] * ub[1];
+        const tr = (A + Dq) / 2, df = Math.sqrt(Math.max(0, ((A - Dq) / 2) ** 2 + Bq * Bq)), E = { x: o[0], y: o[1], rx: Math.sqrt(tr + df), ry: Math.sqrt(Math.max(0, tr - df)), rot: 0.5 * Math.atan2(2 * Bq, A - Dq) };
+        const css3 = (name, k) => css(L(C(PH[name]), k));
+        // the yoke: the slider's housing on the shell's rim towards the band
+        const yoke = () => {
+            const top = add3(at(0.006), a, CUP.rs - 0.002), cs = [];
+            for (const sa of [0, 0.013]) for (const sb of [-0.0042, 0.0042]) for (const sn of [-0.0035, 0.0035]) cs.push(pc3(add3(add3(top, a, sa), add3(mul(b, sb), n, sn))));
+            Cel.piece(g, { shape: P.hull(cs).map((q) => [q[0], q[1]]), fill: css3('shell', 0.3), seed: seed + 'y', line: { w: Cel.FINE } });
+        };
+        const foam = () => Cel.piece(g, {
+            shape: pad, fill: css3('foam', 0.3), seed: seed + 'f', line: { w: Cel.FINE },
+            shade: [
+                [Cel.ellipse(E.x + E.rx * 0.55, E.y + E.ry * 0.62, E.rx * 1.0, E.ry * 0.9, E.rot + 0.4, 14), css3('foamShade', -0.4)],
+                [Cel.ellipse(E.x - E.rx * 0.34, E.y - E.ry * 0.38, E.rx * 0.36, E.ry * 0.26, E.rot - 0.5, 10), css3('foamLight', 0.6)],
+            ],
+            inside: (gg) => {
+                if (E.rx < 9 || facing < 0.1) return;
+                // the foam's pores: small uneven dabs, darker in its shade
+                const r = P.rng(seed + 'pores'), cn = Math.cos(E.rot + 0.4), sn = Math.sin(E.rot + 0.4), m = Math.round(clamp(E.rx * E.ry / 18, 8, 70));
+                for (let i = 0; i < m; i++) {
+                    const an = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.92, px = E.x + Math.cos(an) * E.rx * d, py = E.y + Math.sin(an) * E.ry * d, q = 0.4 + r() * r() * 1.0;
+                    const ex = px - (E.x + E.rx * 0.55), ey = py - (E.y + E.ry * 0.62);
+                    const inShade = ((ex * cn + ey * sn) / E.rx) ** 2 + ((-ex * sn + ey * cn) / (E.ry * 0.9)) ** 2 < 1;
+                    gg.fillStyle = inShade ? css3('foamPore', -0.4) : r() < 0.25 ? css3('foamLight', 0.6) : css3('foamShade', -0.2);
+                    gg.beginPath(); gg.ellipse(px, py, q * 1.1, q * 0.75, r() * 3, 0, Math.PI * 2); gg.fill();
+                }
+            },
+        });
+        if (facing >= 0) {
+            yoke();
+            // the shell, its light a sliver inside the rim on the side towards the light (the store's,
+            // behind and above: the far side of the rim on the screen)
+            const rim = ring(at(CUP.rim), CUP.rs * 0.93, 32), inn = ring(at(CUP.rim), CUP.rs * 0.78, 32), lit = (q) => -(q[1] - E.y);
+            const sel = rim.map((q, i) => [q, inn[i], lit(q)]).filter((z) => z[2] > E.ry * 0.25);
+            const sliver = sel.length > 2 ? [...sel.map((z) => z[0]), ...sel.map((z) => z[1]).reverse()] : null;
+            Cel.piece(g, { shape: shell, fill: css3('shell', 0.3), seed: seed + 's', shade: sliver ? [[sliver, css3('shellLight', 0.5)]] : [] });
+            foam();
+        } else {
+            foam();
+            Cel.piece(g, { shape: shell, fill: css3('shell', -0.3), seed: seed + 's' });
+            yoke();
+        }
+        return { E, yokeAt: add3(add3(at(0.006), a, CUP.rs + 0.011), n, 0), low: add3(at(0.004), a, -CUP.rs) };
+    }
+    // the headphones lying on the mat: the band on its side in a loose arc, the cups at its ends
+    // turned up, a little towards each other; while falling the band hangs from where it was torn
+    function phones(g, c, p, yaw, hang, spring, L, seed) {
+        const fa = [Math.sin(yaw), 0, Math.cos(yaw)], fb = [Math.cos(yaw), 0, -Math.sin(yaw)], up = [0, 1, 0];
+        // the band's plane: lying (hang 0) or hanging (hang 1)
+        const tilt = lerp(0.18, 1.35, hang), bA = unit3(add3(mul(fa, Math.cos(tilt)), up, Math.sin(tilt)));
+        const half = 0.6 * Math.PI + 0.05 * spring;
+        const lift = (q) => q;
+        const band = [];
+        for (let i = 0; i <= 24; i++) {
+            const ph = -half + (2 * half * i) / 24;
+            band.push(lift(add3(add3(p, fb, BAND * Math.sin(ph)), bA, -BAND * Math.cos(ph) * 0.92)));
+        }
+        // lifted so that the lowest of it rests on the mat
+        const minY = Math.min(...band.map((q) => q[1]));
+        const dy = p[1] + 0.004 - minY;
+        for (const q of band) q[1] += dy;
+        const ends = [band[0], band[band.length - 1]];
+        const cups = ends.map((e, i) => {
+            const sd = i ? 1 : -1, toward = unit3([p[0] - e[0], 0, p[2] - e[2]]);
+            const n = unit3(add3(add3(up, toward, 0.32 + 0.1 * spring), fa, -0.1 * hang));
+            const aDir = unit3(add3(bA, n, -dot3(bA, n)));
+            const Cc = add3(add3(e, aDir, -(CUP.rs + 0.011)), n, CUP.back * 0.9);
+            Cc[1] = Math.max(Cc[1], MATY + CUP.back + 0.006 * (1 - hang));
+            return { Cc, n, a: aDir, sd };
+        });
+        const pts = band.map((q) => c.pt(q)), ppx = Math.hypot(pts[0][0] - pts[24][0], pts[0][1] - pts[24][1]);
+        return propLine(g, ppx * 0.7, () => {
+            const sc = c.P({ x: p[0], y: p[1], z: p[2] }).s, wd = Math.max(1, 0.006 * sc);
+            // the cord's end at the left cup and the band's shadow on the mat first
+            if (!hang) {
+                const sh = band.map((q) => c.pt([q[0] + 0.012, MATY + 0.001, q[2] + 0.03]));
+                Cel.line(g, sh, { w: wd * 1.2, color: 'rgba(10,12,24,0.35)', taper: [0.2, 0.2], tip: 0.5, press: 0, seed: seed + 'bs' });
+                for (const cp of cups) { const m = c.P({ x: cp.Cc[0] + 0.02, y: MATY, z: cp.Cc[2] + 0.035 }); P.dab(g, m.x, m.y, 0.032 * m.s, 0.014 * m.s, 0, '#0b0d18', { alpha: 0.35, seed: seed + 'cs' + cp.sd }); }
+            }
+            // the far cup, the band, the near cup (by depth)
+            const order = cups.slice().sort((u, v) => c.depth(v.Cc) - c.depth(u.Cc));
+            const drawBand = () => {
+                // the steel strip on its edge: its top edge bright, its face in the band's paint
+                Cel.line(g, pts, { w: wd + Cel.LINE * 0.9, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: seed + 'bo' });
+                Cel.line(g, pts, { w: wd, color: css(L(C(PH.band), 0.3)), taper: [0, 0], tip: 1, press: 0, seed: seed + 'bf' });
+                Cel.line(g, pts.map(([x, y]) => [x, y - wd * 0.3]).slice(2, -2), { w: wd * 0.35, color: css(L(C('#eef0f4'), 0.6)), taper: [0.2, 0.2], tip: 0.3, press: 0, seed: seed + 'bl' });
+                // the vinyl pad over its middle
+                const mid = pts.slice(9, 16);
+                Cel.line(g, mid, { w: wd * 2.2 + Cel.LINE * 0.9, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: seed + 'vo' });
+                Cel.line(g, mid, { w: wd * 2.2, color: css(L(C(PH.vinyl), 0.2)), taper: [0, 0], tip: 1, press: 0, seed: seed + 'vf' });
+                Cel.line(g, mid.map(([x, y]) => [x, y - wd * 0.6]).slice(1, -1), { w: wd * 0.5, color: css(L(C(PH.vinylLight), 0.5)), taper: [0.3, 0.3], tip: 0.3, press: 0, seed: seed + 'vl' });
+                // the sliders: thin steel out of each end of the band into the yoke, notched
+                for (const cp of cups) {
+                    const e = cp.sd < 0 ? band[0] : band[24], y = add3(add3(cp.Cc, cp.a, CUP.rs + 0.011), cp.n, -0.006);
+                    const s0 = c.pt(e), s1 = c.pt(y);
+                    Cel.line(g, [s0, s1], { w: wd * 0.55 + Cel.FINE * 0.8, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: seed + 'so' + cp.sd });
+                    Cel.line(g, [s0, s1], { w: wd * 0.55, color: css(L(C(PH.band), 0.5)), taper: [0, 0], tip: 1, press: 0, seed: seed + 'sf' + cp.sd });
+                }
+            };
+            const res = {};
+            order.forEach((cp, i) => {
+                if (i === 1) drawBand();
+                res[cp.sd] = phoneCup(g, c, cp.Cc, cp.n, cp.a, L, seed + cp.sd);
+            });
+            if (order.length < 2) drawBand();
+            return { cord: res[-1]?.low ?? cups[0].Cc, cups };
+        });
+    }
+    function matThings(g, c, view, t, o) {
+        const st = matState(t, o);
+        if (!st) return;
+        const L = (col, k) => under(view, col, WALKMAN.x, WALKMAN.z, t, k, 0.1);
+        const LV = [0.15, 0.75, -0.65];
+        // the walkman
+        let plugAt = null, plugDir = null, wf = null;
+        if (st.wp && typeof Walkman !== 'undefined' && Walkman.draw) {
+            wf = walkmanFrame(st.wp, st.wyaw, st.roll, st.hop);
+            const m = c.P({ x: wf.ctr[0], y: wf.ctr[1], z: wf.ctr[2] });
+            if (m.depth > 0.3) {
+                // its shadow on the mat: soft, thrown forward by the store's light
+                const sm = c.P({ x: st.wp[0] + 0.02, y: MATY, z: st.wp[2] + 0.04 });
+                if (st.landed) P.dab(g, sm.x, sm.y, 0.07 * sm.s, 0.035 * sm.s, 0, '#0b0d18', { alpha: 0.4 - st.hop * 6, seed: 'wms' });
+                propLine(g, 0.11 * m.s, () => Walkman.draw(g, c, { o: wf.o, U: wf.U, D: wf.D, N: wf.N }, { L, LV, t, play: 0, spin: 0 }));
+                const pl = Walkman.plug ? Walkman.plug({ o: wf.o, U: wf.U, D: wf.D, N: wf.N }) : null;
+                if (pl) { plugAt = pl.at; plugDir = pl.dir; }
+            }
+        }
+        // the headphones, and the lead from the plug to the left cup
+        if (st.pp) {
+            const r = phones(g, c, st.pp, st.pyaw, st.hang, st.spring, L, 'ph');
+            if (plugAt && r) {
+                const a = plugAt, e = r.cord, mid = [(a[0] + e[0]) / 2 + 0.06, MATY + 0.004 + 0.12 * st.hang, (a[2] + e[2]) / 2 - 0.05];
+                const ctl = [a, add3(a, plugDir, 0.025), [lerp(a[0], mid[0], 0.6), MATY + 0.005 + 0.06 * st.hang, lerp(a[2], mid[2], 0.6) + 0.04], mid, [lerp(mid[0], e[0], 0.5) - 0.04, MATY + 0.004, lerp(mid[2], e[2], 0.5) + 0.05], e];
+                const dense = [];
+                for (let i = 0; i < ctl.length - 1; i++) {
+                    const p0 = ctl[Math.max(0, i - 1)], p1 = ctl[i], p2 = ctl[i + 1], p3 = ctl[Math.min(ctl.length - 1, i + 2)];
+                    for (let k = 0; k < 8; k++) { const u = k / 8; dense.push(p1.map((_, j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * u + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u * u + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * u * u * u))); }
+                }
+                dense.push(e);
+                for (const q of dense) q[1] = Math.max(q[1], MATY + 0.002);
+                const pts = dense.map((q) => c.pt(q)), sc = c.P({ x: mid[0], y: mid[1], z: mid[2] }).s, wd = Math.max(0.8, 0.0028 * sc);
+                propLine(g, sc * 0.1, () => {
+                    if (!st.hang) Cel.line(g, dense.map((q) => c.pt([q[0] + 0.006, MATY + 0.001, q[2] + 0.014])), { w: wd * 1.3, color: 'rgba(10,12,24,0.3)', taper: [0.2, 0.2], tip: 0.4, press: 0, seed: 'cds' });
+                    Cel.line(g, pts, { w: wd + Cel.LINE * 0.9, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: 'cdo' });
+                    Cel.line(g, pts, { w: wd, color: css(L(C(PH.cord), 0.2)), taper: [0, 0], tip: 1, press: 0, seed: 'cdf' });
+                    Cel.line(g, pts.map(([x, y]) => [x - wd * 0.2, y - wd * 0.25]).slice(3, -3), { w: wd * 0.3, color: css(L(C(PH.cordLight), 0.5)), taper: [0.15, 0.15], tip: 0.3, press: 0.2, seed: 'cdl' });
+                });
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ the small life
     const moth = (g, c, p, t, k) => {
         const dd = Math.floor(t * 12 + 1e-6), r = P.rng('moth' + k + '/' + dd), m = c.P({ x: p[0] + (r() - 0.5) * 0.9, y: p[1] - 0.2 + (r() - 0.5) * 0.6, z: p[2] + (r() - 0.5) * 0.9 });
@@ -2661,6 +3367,9 @@ const Crossing = (() => {
         } else if (view === 'front') {
             doors(g, c, t, o);
             for (let k = 0; k < 4; k++) moth(g, c, [-4 + (k - 1.5) * 2.4, 3.2, XBAR.front + 0.6], t, 900 + k);
+            matThings(g, c, view, t, o);
+        } else if (view === 'mat') {
+            matThings(g, c, view, t, o);
         }
     }
 
@@ -2671,6 +3380,8 @@ const Crossing = (() => {
         nightSky(g, c, n);
         if (life) stars(g, c, t, smooth(0.3, 0.9, n));
         if (life) green(g, c, t, 'sky');
+        // o.between(g, c): whatever a shot paints in the sky, behind everything the set stands
+        if (o.between) o.between(g, c);
         lay(g, env, view, n);
         if (o.halos !== false) halos(g, c, n);
         if (life && (view === 'crossing' || view === 'night')) redGround(g, c, t, ['A', 'B', 'C', 'D']);
@@ -2689,6 +3400,10 @@ const Crossing = (() => {
         } else if (view === 'night') {
             lay(g, env, view, n, 'far');
             if (life) { arms(g, c, t, ['A']); signal(g, c, ALARMS[0], t, n); }
+        } else if (view === 'bridge') {
+            // the deck's near girder and parapet, in front of her at its rail
+            lay(g, env, view, n, 'near');
+            halos(g, c, n, 'near');
         }
     }
 
@@ -2740,15 +3455,58 @@ const Crossing = (() => {
 
     // the light a figure takes where it stands (x, z), as Mob's L wants it: (paint, k) → paint,
     // k −1 turned away … 1 facing; the dusk and night of the views, the street lamps near it
-    const LAMPS = [...SLAMPS.map(tubeOf), [ST.top + 0.4, ST.ph + 3.2, ST.plat[1] - 1.15]];
+    const LAMPS = [...SLAMPS.map(tubeOf), [ST.top + 0.4, ST.ph + 3.2, ST.plat[1] - 1.15], ...FOOT.lamps, ...(PARK ? [[PARK.s * (Road.HALF + 1.2), 3.4, PARK.z1 + 0.5]] : [])];
+    // (a figure's light at night is worked out as the finish will show it, and turned back into a
+    // paint (CelFilm.paint). Two lights: the night's own (the sky's and the windows'), which every
+    // figure takes a share of so that it is painted lighter than the dark round it (LAMB): the
+    // paint's value by day, a little lower, and a colour half its own by day and half the one the
+    // night's grade gives it (the grade's blue: his olive shirt a sage, his jeans a blue-grey); and
+    // the lamps' and the store's green-white where they reach: the paint as it prints by day, a
+    // quarter of its colour given up to its value, a tint of the tubes' light over it. Mixing the
+    // raw paint into the night's dark paint before the grade made the grade keep its colour and
+    // push it (KEEP), and the finish turned the shirt a fluorescent lime)
+    const FILM = typeof CelFilm !== 'undefined' && CelFilm.grade && CelFilm.paint;
+    const look = (c) => (FILM ? C(CelFilm.grade(c.map((v) => clamp(v / 255)), LOOK)) : c);
+    const unlook = (c) => (FILM ? C(CelFilm.paint(c.map((v) => clamp(v / 255)), LOOK)) : c);
+    const luma = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+    const LAMB = 0.4, AMBV = 0.8, AMBN = 0.5, LITS = new Map();
+    // a light on a paint (cached: a figure has few paints): [its colour as it prints, how much of
+    // the paint's colour goes, how much of the light's comes, value]: the lamps' green-white tubes,
+    // the store's white through its open doors
+    const FLIGHT = { lamp: [C('#c4d2b8'), 0.25, 0.18, 0.88], store: [C('#eef3e6'), 0.2, 0.24, 1.0] };
+    function lampLit(col, kind = 'lamp') {
+        const key = kind + col.map(Math.round).join(',');
+        let o = LITS.get(key);
+        if (!o) {
+            const [lc, ds, tn, vl] = FLIGHT[kind], L = look(col), Y = luma(L);
+            o = unlook(mul(mix(mix(L, [Y, Y, Y], ds), lc, tn), vl));
+            if (LITS.size > 4096) LITS.clear();
+            LITS.set(key, o);
+        }
+        return o;
+    }
+    // the night's own light on a paint: d its paint by day, nc the same through the night's grade
+    function ambLit(d, nc) {
+        const L = look(d), Ln = look(nc), Y = luma(L), Yn = Math.max(8, luma(Ln)), Yt = Y * AMBV;
+        return unlook(L.map((v, j) => Yt + lerp(v - Y, ((Ln[j] - Yn) * Yt) / Yn, AMBN)));
+    }
     function under(view, col, x, z, t, k = 0, y = 1) {
         const c = cam(view), n = night(t), p = [x, y, z], nrm = [SUNV[0] * k, 0.4, SUNV[2] * k];
-        let v = lit(c, 1, col, nrm, p), lamp = 0;
+        let lamp = 0;
         for (const q of LAMPS) lamp += Math.exp(-(((q[0] - x) ** 2 + (q[2] - z) ** 2) / 40));
         if (Math.abs(z - XBAR.front) < 9 && x > STORE.x0 - 3 && x < STORE.x1 + 3) lamp += 1.2 * Math.exp(-Math.abs(z - XBAR.front) / 3);
-        v = mix(v, mix(C(col), LAMPC, 0.15), clamp(lamp * 0.5 * (0.75 + 0.25 * k)));
+        const cc = C(col), u = clamp(lamp * 0.5 * (0.75 + 0.25 * k)), nc = nightCol(lit(c, 1, cc, nrm, p, 1, 0));
+        let v = mix(nc, ambLit(cc, nc), clamp(LAMB + 0.1 * k));
+        if (u > 0.001) v = mix(v, lampLit(cc), u);
+        // the store's light out of its open doors on what stands before them, from bar 65 on (in
+        // intro B, bars 55–57, the lead lays it over him as strips: doorLight)
+        if (t > B(65) && (view === 'front' || view === 'mat')) {
+            const { DOOR } = KP(), xm = (fromKz(DOOR.z0) + fromKz(DOOR.z1)) / 2, dz = Math.max(0, z - XBAR.front), sg = 0.7 + 0.45 * dz;
+            const kd = doorOpen(t) * Math.exp(-dz / 2.4) * Math.exp(-(((x - xm) / sg) ** 2)) * (0.8 + 0.2 * k);
+            if (kd > 0.01) v = mix(v, lampLit(cc, 'store'), clamp(kd));
+        }
         // (a figure is drawn over the paintings after their grade: its paint goes through it too)
-        return mix(lit(c, 0, col, nrm, p), nightCol(v), n);
+        return mix(lit(c, 0, cc, nrm, p), v, n);
     }
 
     return {

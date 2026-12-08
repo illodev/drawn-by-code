@@ -574,7 +574,7 @@ const Sky = (() => {
         nightStars(g, v, t, o.stars ?? 1);
         const pj = projOf(v);
         for (const c of NCLOUDS) {
-            const az = c.az - c.v * t, [x, y] = pj(az, c.el), s = v.f * DEG, w = c.w * s * Math.cos(c.el * DEG) ** 0.5, h = c.h * s;
+            const az = c.az - c.v * (t - B87), [x, y] = pj(az, c.el), s = v.f * DEG, w = c.w * s * Math.cos(c.el * DEG) ** 0.5, h = c.h * s;
             const da = ((az - v.yaw + 540) % 360) - 180;
             if (Math.abs(da) > 100 || x + w < -40 || x - w > W + 40 || y < top - h * 2 || y > v.cy) continue;
             const box = { x: -w * 0.75, y: -h * 1.6, w: w * 1.5, h: h * 3.2 };

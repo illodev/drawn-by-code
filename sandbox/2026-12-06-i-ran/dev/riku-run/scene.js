@@ -11,6 +11,9 @@
 //    7–8   the fists alone, big (the hand check's model sheet): from his side, in front, behind
 //    8–9   (e') the skid from bar 78's camera (high, 12 m behind, a long lens)
 //    9–10  (e'') bar 79's skid with the look back, three quarters from behind his left
+//    10–11 the hand check's fists from their shots' eyes, five times nearer
+//    11–12 the crowd's runner (Mob.draw with o.run): side, front, behind, and a cycle with a skid
+//    12–13 the skid's held drawing (skid 1) from four sides: his left, in front, behind, his right
 // He runs in place (the camera runs with him); the floor's marks slide by at his speed, so his
 // planted foot stays put on them. One step a beat (2.0 m), on twos: ph = beats / 2.
 //
@@ -120,9 +123,54 @@
             g.fillStyle = '#333'; g.font = '22px monospace'; g.fillText(name, px + 14, py + 34);
         });
     }
-    const SHOTS = [[0, 1, 'side'], [1, 2, 'close'], [2, 3, 'front'], [3, 4, 'back'], [4, 6, 'skid'], [6, 7, 'look'], [7, 8, 'fists'], [8, 9, 'skid78'], [9, 10, 'skidlook']];
+    // ---- the fists of the hand check's frames, from their shots' own eyes but five times nearer
+    // (the close shot's twice)
+    // (the same drawing, magnified as a drawing, not as pixels): [label, shot eye, t in its shot, arm]
+    function fistZoom(g, t) {
+        g.fillStyle = '#cbbfae'; g.fillRect(0, 0, 1440, 1080);
+        const B = Mob.BUILD.riku, Z = [
+            ['a 0.42: far (right)', [-2.9, 1.2, 0], 0.42, 1], ['b 1.25: far (right)', [-1.75, 1.25, 0.05], 0.25, 1, 0.5],
+            ['c 2.42: right', [0.25, 0.6, 4.0], 0.42, 1], ['c 2.67: left', [0.25, 0.6, 4.0], 0.67, 0],
+            ['d 3.33: left', [0.3, 1.2, -4.0], 0.33, 0], ['d 3.42: right', [0.3, 1.2, -4.0], 0.42, 1],
+        ];
+        Z.forEach(([name, E, tt, i, near = 0.2], j) => {
+            const ph = runAt(tt, 0).ph, K = Mob.run(B, ph, {}), A = K.armAt[i], W = A.w, sh = K.sho[i], px = 480 * (j % 3), py = 540 * Math.floor(j / 3);
+            const eye = [W[0] + (E[0] - W[0]) * near, W[1] + (E[1] - W[1]) * near, W[2] + (E[2] - W[2]) * near], c = cam(eye, [W[0], eye[1], W[2]], 1100, px + 240, py + 290 + 1100 * (W[1] - eye[1]) / Math.hypot(W[0] - eye[0], W[2] - eye[2]));
+            const V = Hand3.view(c), arm = Hand3.place({ shoulder: sh, wrist: W, u: A.fist.u, w: A.fist.n, pose: Mob.RUN_FIST, side: i ? 'right' : 'left', upper: B.upper, fore: B.fore, size: 0.97, swivel: [A.e[0] - sh[0], A.e[1] - sh[1], A.e[2] - sh[2]] });
+            g.save(); g.beginPath(); g.rect(px, py, 480, 540); g.clip();
+            Hand3.draw(g, V.arm(arm), V.cam, { fill: '#f3d2b8', shade: '#d9a98c', seed: 'fz' + j, light: V.dir([-0.4, 0.75, -0.55]) });
+            g.restore();
+            g.strokeStyle = '#8a7f70'; g.lineWidth = 2; g.strokeRect(px, py, 480, 540);
+            g.fillStyle = '#333'; g.font = '22px monospace'; g.fillText(name, px + 14, py + 34);
+        });
+    }
+    // ---- the crowd's runner (Mob.draw with o.run, the kit's own figure and fists): from his
+    // side, in front, behind, two drawings each; under them the side's cycle small and a skid
+    function crowd(g, t) {
+        g.fillStyle = '#2d3a72'; g.fillRect(0, 0, 1440, 1080);
+        const L = (col, k) => L0(col, k);
+        [[-3, 1.2, 0], [0.3, 0.8, 4], [0.3, 1.2, -4]].forEach((e, j) => {
+            const c = cam(e, [0, 0.9, 0], 900, 240 + 480 * j, 520);
+            for (const ph of [0.1, 0.6]) { const o = (ph < 0.5 ? -0.4 : 0.4) * (j ? 1 : 0), w = (ph < 0.5 ? 0.6 : -0.6) * (j ? 0 : 1); Mob.draw(g, camOf(c), 'riku', o, w, L, { psi: 0, run: { ph, stride: 4 }, shade: 1 }); }
+        });
+        for (let k = 0; k < 6; k++) { const c = cam([-3, 1.2, 0], [0, 0.9, 0], 420, 130 + 236 * k, 960); Mob.draw(g, camOf(c), 'riku', 0, 0, L, { psi: 0, run: { ph: k / 6, skid: k === 5 ? 1 : 0 }, shade: 1 }); }
+    }
+    // ---- the skid's held drawing (skid 1, the left foot leading and the right) from four sides,
+    // a quarter of the frame each: his left side, in front, behind, three quarters from his right
+    function skidPose(g, t) {
+        const E = [[-3.2, 1.1, 0.1], [0.2, 1.1, 3.2], [0.3, 1.3, -3.2], [2.4, 1.1, 2.2]];
+        E.forEach((e, j) => {
+            const px = 720 * (j % 2), py = 540 * Math.floor(j / 2), c = cam(e, [0, 0.8, 0], 560, px + 360, py + 300);
+            g.save(); g.beginPath(); g.rect(px, py, 720, 540); g.clip();
+            ground(g, c, 0, [0, 1]);
+            riku(g, c, { ph: t < 12.5 ? 0.5 : 0, skid: 1 });
+            g.restore();
+            g.strokeStyle = '#8f9bd0'; g.lineWidth = 2; g.strokeRect(px, py, 720, 540);
+        });
+    }
+    const SHOTS = [[0, 1, 'side'], [1, 2, 'close'], [2, 3, 'front'], [3, 4, 'back'], [4, 6, 'skid'], [6, 7, 'look'], [7, 8, 'fists'], [8, 9, 'skid78'], [9, 10, 'skidlook'], [10, 11, 'fistzoom'], [11, 12, 'crowd'], [12, 13, 'skidpose']];
     Motion.scene({
-        fps: 24, duration: 10, logical: [1440, 1080],
+        fps: 24, duration: 13, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js',
@@ -133,6 +181,9 @@
             Cel.begin(g, env);
             const s = SHOTS.find(([a, b]) => t >= a - 1e-6 && t < b - 1e-6) ?? SHOTS[SHOTS.length - 1];
             if (s[2] === 'fists') return fists(g, t);
+            if (s[2] === 'fistzoom') return fistZoom(g, t);
+            if (s[2] === 'crowd') return crowd(g, t);
+            if (s[2] === 'skidpose') return skidPose(g, t);
             VIEWS[s[2]](g, t, s[0]);
         },
         post(ctx, t, env) { if (!globalThis.__raw) CelFilm.post(ctx, t, env, { look: 'print' }); },
