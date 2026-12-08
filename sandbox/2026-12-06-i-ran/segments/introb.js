@@ -7,7 +7,7 @@
 // Riku is his figure's (cast/rikufig.js). A shot whose parts are not in yet is left out of
 // SHOTS, so the film shows black leader there.
 //
-// Needs Cel, CelPaint, CelFilm, Song, Seg/Stage, Avenue, Road, Mob, Walkman, RikuFig.
+// Needs Cel, CelPaint, CelFilm, Song, Seg/Stage, Avenue, Road, Crossing, Mob, Walkman, RikuFig.
 (() => {
     const P = CelPaint, { clamp, ease } = Stage, B = Song.B, twos = Song.twos;
     const T25 = B(25), T29 = B(29), T57 = B(57);
@@ -231,11 +231,11 @@
     // the hip view's lens); until the set has it, the walk's own pan magnified to that lens.
     const T33 = B(33), T34 = B(34);
     let scratch = null;   // (a scratch canvas, cleared and painted afresh every frame: nothing carried over)
-    function stepAt(t) {
-        const ph = (twos(t, T33) - T33) / beatLen, u = ph - Math.floor(ph);
+    function stepAt(t, from = T33) {
+        const ph = (twos(t, from) - from) / beatLen, u = ph - Math.floor(ph);
         // lowest a little after the strike (u 0.12), highest through the passing; the hips turn
         // towards the leg that swings, one way on one beat and the other way on the next
-        return { sink: 0.5 + 0.5 * Math.cos((u - 0.12) * 2 * Math.PI), turn: (Math.floor(ph) % 2 ? 1 : -1) * Math.sin(Math.PI * u) };
+        return { sink: 0.5 + 0.5 * Math.cos((u - 0.12) * 2 * Math.PI), turn: (Math.floor(ph) % 2 ? 1 : -1) * Math.sin(Math.PI * u), beats: ph };
     }
     function roadBehind(g, env, t) {
         if (Avenue.RIGS && Avenue.RIGS.reels) { Avenue.sideBack(g, env, 'reels', t, { layer: 'back' }); return; }
@@ -258,12 +258,15 @@
         g.drawImage(scratch, 0, 0, 1440, 1080);
         g.restore();
     }
-    function reelsShot(g, t, env) {
-        const { sink, turn } = stepAt(t), z = typeof Road !== 'undefined' ? Road.Z(t) : 0;
-        const st = { ...Walkman.state(t, T25), back: false, L: typeof Road !== 'undefined' ? Road.light(-0.6, z, 0.95, t) : undefined };
+    /** The walkman at his hip as he walks (o.from: the shot's first beat; o.spin: the reels' turn, in seconds of running; o.tap: the arm's tap instead of its swing). */
+    function hipWalk(g, t, env, o = {}) {
+        const from = o.from ?? T33, { sink, turn, beats } = stepAt(t, from), z = Road.Z(t);
+        const st = { ...Walkman.state(t, T25), back: false, L: Road.light(-0.6, z, 0.95, t) };
+        if (o.spin !== undefined) st.spin = o.spin;
         g.save();
         g.translate(0, -7 * sink);
-        roadBehind(g, env, t);
+        if (Avenue.RIGS.reels) Avenue.sideBack(g, env, 'reels', t, { z, layer: 'back' });
+        else roadBehind(g, env, t);
         g.restore();
         g.save();
         // (about his belt, under the walkman's top: the hips' turn reads as a small tilt there)
@@ -271,13 +274,169 @@
         g.rotate(0.007 * turn);
         g.translate(-640, -660 + 16 * sink);
         const fr = Walkman.hip(g, env, t, st).frame;
-        // his right arm swinging past between us and the walkman, a beat a swing (his figure's:
-        // cast/rikufig.js, in the walkman's camera, under the same bob as the rest of him)
-        if (typeof RikuFig !== 'undefined' && RikuFig.reelsArm) RikuFig.reelsArm(g, env, t, { frame: fr, cam: Walkman.cam(), L: st.L, beats: (twos(t, T33) - T33) / beatLen, from: T33 });
+        // his right arm swinging past between us and the walkman, a beat a swing, or tapping it
+        // (his figure's: cast/rikufig.js, in the walkman's camera, under the same bob as the rest of him)
+        const arm = { frame: fr, cam: Walkman.cam(), L: st.L, beats, from };
+        if (o.tap && typeof RikuFig !== 'undefined' && RikuFig.tapArm) RikuFig.tapArm(g, env, t, arm);
+        else if (typeof RikuFig !== 'undefined' && RikuFig.reelsArm) RikuFig.reelsArm(g, env, t, arm);
         g.restore();
     }
+    const reelsShot = (g, t, env) => hipWalk(g, t, env, { from: T33 });
 
-    const SHOTS = [[T25, T29, 'Title', titleShot], [T33, T34, 'Reels', reelsShot]];
+    // ------------------------------------------------------------------ 74.37–76.00 s: the tape (bar 45)
+    // The same close-up ten bars on: the reels slow on the first two beats and the picture
+    // wobbles with them (the frame drawn back in rows, each pushed sideways on a slow wave, as
+    // the tape's wow would bend it); he taps the walkman twice with two fingers, on the third and
+    // fourth beats, and on the second tap the reels catch and run, the picture settles.
+    const T45 = B(45), T46 = B(46);
+    // how fast the reels turn (1 = running), and the seconds of running they have turned through
+    function tapeSpeed(t) {
+        const u = (t - T45) / beatLen;
+        if (u < 0) return 1;
+        if (u < 2) return 1 - 0.82 * Math.sin((Math.PI / 4) * u);   // (down to 0.18 by the second beat)
+        if (u < 3.2) return 0.18 - 0.08 * (u - 2) / 1.2;
+        if (u < 3.4) return 0.1 + 0.9 * (u - 3.2) / 0.2;             // (the second tap: they catch)
+        return 1;
+    }
+    function tapeSpin(t) {
+        const tt = twos(t, T45), base = tt - T25 - 0.09, n = Math.max(0, Math.round((tt - T45) * 48));
+        let lost = 0;
+        for (let i = 0; i < n; i++) lost += (1 - tapeSpeed(T45 + (i + 0.5) / 48)) / 48;
+        return base - lost;
+    }
+    function wobbleOf(t) {
+        const u = (twos(t, T45) - T45) / beatLen;
+        return u < 0 ? 0 : u < 2 ? Math.sin((Math.PI / 4) * u) : u < 3.3 ? 1 : Math.max(0, 1 - (u - 3.3) / 0.5);
+    }
+    let rows = null;
+    function tapeShot(g, t, env) {
+        const w = wobbleOf(t);
+        if (w <= 0.001) { hipWalk(g, t, env, { from: T45, spin: tapeSpin(t), tap: true }); return; }
+        const k = env.k, Wd = Math.round(1440 * k), Hd = Math.round(1080 * k);
+        if (!rows) rows = document.createElement('canvas');
+        if (rows.width !== Wd || rows.height !== Hd) { rows.width = Wd; rows.height = Hd; }
+        const rg = rows.getContext('2d');
+        rg.setTransform(1, 0, 0, 1, 0, 0);
+        rg.clearRect(0, 0, Wd, Hd);
+        rg.setTransform(k, 0, 0, k, 0, 0);
+        hipWalk(rg, t, env, { from: T45, spin: tapeSpin(t), tap: true });
+        const tt = twos(t, T45), N = 54, h = 1080 / N;
+        for (let i = 0; i < N; i++) {
+            const y = i * h, dx = w * (14 * Math.sin(y / 170 + tt * 5.1) + 5 * Math.sin(y / 53 - tt * 8.3));
+            g.drawImage(rows, 0, Math.round(y * k), Wd, Math.round(h * k) + 1, dx - 16 * w, y, 1440 + 32 * w, h + 1 / k);
+        }
+    }
+
+    // ------------------------------------------------------------------ the walk's pans (bars 29–48)
+    // The 1990s side pan: the eye 2.4 m to his right at 1.2 m, looking across at the right row
+    // (Avenue's rig 'side', its z the walk's: Road.Z), so he walks in place screen-right and the
+    // painting slides behind him at his speed, the nearer things faster. Out of the avenue's
+    // mouth on bar 32 the same pan runs on into the station road (Road.back 'pan' is the same
+    // rig over both sets). The credits stand on the side he walks away from.
+    const RX = -0.6, SPEED = Avenue.kit.SPEED;
+    const camOf = (c) => { const f = (x, y, z) => { const p = c.P({ x, y, z }); return [p.x, p.y, p.s]; }; f.eye = c.eye; f.fwd = c.fwd; return f; };
+    const lightAt = (x, z, t) => (z > -0.4 ? (col, k) => Avenue.under(col, 1, x, z, 1, k) : Road.light(x, z, 1, t));
+    // Riku walking in a view: his figure's walk when it is in (cast/rikufig.js), the kit's stand-in until then
+    // (dist null: he stands)
+    function walker(g, c, x, z, psi, dist, L, view, t) {
+        if (typeof RikuFig !== 'undefined' && RikuFig.walk) return RikuFig.walk(g, c, x, z, L, { psi, dist, view, t });
+        Mob.draw(g, camOf(c), 'riku', x, z, L, dist === null ? { psi, shade: 1 } : { psi, ph: dist / (2 * STRIDE), stride: 2 * STRIDE, shade: 1 });
+    }
+    function panShot(g, t, env) {
+        const zc = Road.Z(t), c = Road.back(g, env, 'pan', t);
+        walker(g, c, RX, zc, Math.PI + 0.12, twos(t) * SPEED, lightAt(RX, zc, t), 'side', t);
+        Road.fore(g, env, 'pan', t);
+        for (const cr of CREDITS) credit(g, t, cr);
+    }
+    // bar 31: the trainers on the paving, low (Avenue's rig 'low', 0.3 m up, 1 m from his feet)
+    function trainersShot(g, t, env) {
+        const zc = Avenue.sideZ(t), c = Avenue.sideBack(g, env, 'low', t, { z: zc, layer: 'back' });
+        walker(g, c, RX, zc, Math.PI + 0.12, twos(t) * SPEED, lightAt(RX, zc, t), 'low', t);
+        Avenue.sideBack(g, env, 'low', t, { z: zc, layer: 'fore' });
+    }
+    // bar 39: the station's clock, its hands spinning and stopping right (sets/road.js 'clock')
+    const clockShot = (g, t, env) => { Road.back(g, env, 'clock', t); };
+    // bar 43: up the road from the crossing, the lamps going out towards us one a beat, him small
+    function lampsShot(g, t, env) {
+        const c = Road.back(g, env, 'lamps', t), z = Road.Z(t);
+        walker(g, c, RX, z, Math.PI, twos(t) * SPEED, Road.light(RX, z, 1, t), 'lamps', t);
+    }
+
+    // ------------------------------------------------------------------ night falls (bars 47, 49–57)
+    // sets/crossing.js: the wide over the roofs as the green light sinks (47), the level crossing
+    // from across the tracks with the train between us and him (49–51), the night wide over the
+    // crossing as the barriers rise (51–53), down the road behind him to the store (53–55), the
+    // store's front and its doors opening on the verse's first beat (55–57). Where he is in each:
+    function nightAt(view, t) {
+        const tt = twos(t), lerp = (a, b, u) => a + (b - a) * u;
+        if (view === 'roofs') { const d = (tt - B(47)) * SPEED; return { x: RX, z: -93 - d, psi: Math.PI, d }; }
+        if (view === 'crossing') { const d = Math.min(1.8, (tt - B(49)) * SPEED); return { x: RX, z: -112.8 - d, psi: Math.PI, d, still: d >= 1.8 }; }
+        if (view === 'night') { const d = Math.max(0, (tt - (B(51) + 1.0)) * SPEED); return { x: RX, z: -114.6 - d, psi: Math.PI, d, still: d <= 0 }; }
+        if (view === 'road') { const d = (tt - B(53)) * SPEED; return { x: RX, z: -124.5 - d, psi: Math.PI, d }; }
+        const a = [-4.2, -203.6], b = [-8.15, -205.2], len = Math.hypot(b[0] - a[0], b[1] - a[1]), u = Math.min(1, Math.max(0, ((tt - (B(55) + 0.6)) * SPEED) / len));
+        return { x: lerp(a[0], b[0], u), z: lerp(a[1], b[1], u), psi: u < 1 ? Math.atan2(b[0] - a[0], b[1] - a[1]) : Math.PI, d: u * len, still: u >= 1 };
+    }
+    // the lights that cross him (the train's windows, the alarm's red lamps, the store's doors),
+    // laid over his figure only: strips of their colour across the frame, cut to his shape
+    let mask = null, litCv = null;
+    const likeCanvas = (cv, old) => { if (old && old.width === cv.width && old.height === cv.height) return old; const n = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; return n; };
+    function nightRiku(g, env, view, t, o) {
+        const c = Crossing.cam(view), w = nightAt(view, t), L = (col, k) => Crossing.under(view, col, w.x, w.z, t, k);
+        const fig = (gg) => walker(gg, c, w.x, w.z, w.psi, w.still ? null : w.d, L, view, t);
+        fig(g);
+        const p = c.P({ x: w.x, y: 0.9, z: w.z }), half = 0.5 * p.s, o2 = { ...o, riku: [w.x, w.z] }, strips = [];
+        for (let X = p.x - half; X < p.x + half; X += 6) {
+            for (const f of [Crossing.trainLight, Crossing.doorLight, Crossing.alarmLight]) {
+                const l = f(view, X + 3, t, o2);
+                if (l.k > 0.01) strips.push([X, l]);
+            }
+        }
+        if (!strips.length) return;
+        const cv = g.canvas;
+        mask = likeCanvas(cv, mask);
+        litCv = likeCanvas(cv, litCv);
+        const mg = mask.getContext('2d'), yg = litCv.getContext('2d');
+        for (const q of [mg, yg]) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, cv.width, cv.height); q.setTransform(g.getTransform()); }
+        fig(mg);
+        for (const [X, l] of strips) { yg.fillStyle = `rgba(${l.col[0]},${l.col[1]},${l.col[2]},${(0.45 * l.k).toFixed(3)})`; yg.fillRect(X, 0, 6, 1080); }
+        yg.setTransform(1, 0, 0, 1, 0, 0);
+        yg.globalCompositeOperation = 'destination-in';
+        yg.drawImage(mask, 0, 0);
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(litCv, 0, 0);
+        g.restore();
+    }
+    const nightShot = (view) => (g, t, env) => {
+        const o = { riku: (({ x, z }) => [x, z])(nightAt(view, t)) };
+        Crossing.back(g, env, view, t, o);
+        nightRiku(g, env, view, t, o);
+        Crossing.fore(g, env, view, t, o);
+    };
+
+    // (each shot names the set it needs beyond the avenue: one not loaded yet is left out, and its
+    // bars show the leader)
+    const SET = (name) => typeof globalThis[name] !== 'undefined' || (name === 'Road' ? typeof Road !== 'undefined' : name === 'Crossing' ? typeof Crossing !== 'undefined' : false);
+    const SHOTS = [
+        [T25, T29, 'Title', titleShot],
+        [T29, B(31), 'The walk', panShot, 'Road'],
+        [B(31), B(32), 'Trainers', trainersShot, 'Road'],
+        [B(32), T33, 'Out of the avenue', panShot, 'Road'],
+        [T33, T34, 'Reels', reelsShot, 'Road'],
+        [T34, B(39), 'The station road', panShot, 'Road'],      // (35 his face, 37 the televisions: in the pan until the face is in)
+        [B(39), B(40), 'The station clock', clockShot, 'Road'],
+        [B(40), B(43), 'Past the station', panShot, 'Road'],     // (41 the cats)
+        [B(43), B(44), 'The lamps', lampsShot, 'Road'],
+        [B(44), T45, 'The road', panShot, 'Road'],
+        [T45, T46, 'The tape', tapeShot, 'Road'],
+        [T46, B(47), 'The road', panShot, 'Road'],
+        [B(47), B(48), 'The light comes down', nightShot('roofs'), 'Crossing'],
+        [B(48), B(49), 'Dusk to night', panShot, 'Road'],
+        [B(49), B(51), 'The level crossing', nightShot('crossing'), 'Crossing'],
+        [B(51), B(53), 'Night', nightShot('night'), 'Crossing'],
+        [B(53), B(55), 'The convenience store', nightShot('road'), 'Crossing'],
+        [B(55), T57, 'The doors', nightShot('front'), 'Crossing'],
+    ].filter(([, , , , need]) => !need || SET(need));
     Seg.introb = {
         from: T25, to: T57,
         shots: SHOTS.map(([a, b, name]) => [a, b, name]),
