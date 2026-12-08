@@ -1018,7 +1018,10 @@ const AkaneFig = (() => {
         const t = o.t ?? 0, tw = Cel.twos(t), view = o.view ?? 'stop';
         // which way she faces: o.to (a point on the ground), else o.psi (outside the time stop)
         const to = o.to ?? (view !== 'stop' && o.psi != null ? [x + Math.sin(o.psi), z + Math.cos(o.psi)] : [0.7, 1.7]);
-        const f = unit([to[0] - x, 0, to[1] - z]), R = [f[2], 0, -f[0]], y0 = o.y ?? 0;
+        // (on the footbridge she stands on its deck: with the set's own camera, not the one lowered
+        // for her (Crossing.cam('bridge', akaneY), whose eye is below the ground), lift her there)
+        const deck = view === 'bridge' && o.y == null && cam.eye && cam.eye[1] > 0 && typeof Crossing !== 'undefined' ? Crossing.VIEWS?.bridge?.marks?.akaneY ?? 0 : 0;
+        const f = unit([to[0] - x, 0, to[1] - z]), R = [f[2], 0, -f[0]], y0 = o.y ?? deck;
         // the near eye's inner corner on her eye line: 16 mm to her left of her face's middle, 7.5 cm forward
         const O = cam(x - 0.016 * R[0] + 0.075 * f[0], y0 + BUILD.eyeY, z - 0.016 * R[2] + 0.075 * f[2]), F0 = cam(x, y0, z);
         const s = O[2] / 1000, sy = (F0[1] - O[1]) / (BUILD.eyeY * 1000);
@@ -1878,7 +1881,7 @@ const AkaneFig = (() => {
         turnKey(g, KK, { t: o.t ?? 0 });
         if (K.arm === 'reach') {
             const d0 = unit([wk[0] - sh[0], wk[1] - sh[1], 0]);
-            const hw = [wk[0] - d0[0] * (K.hover ? 60 : 44), wk[1] - d0[1] * (K.hover ? 60 : 44) - (K.hover ? 30 : 4)];
+            const hw = [wk[0] - d0[0] * (K.hover ? 60 : 62), wk[1] - d0[1] * (K.hover ? 60 : 62) - (K.hover ? 30 : 2)];
             const el = [lerp(sh[0], hw[0], 0.5) - 30, lerp(sh[1], hw[1], 0.5) + 6];
             pc(limb(sh, el, 22, 20, -1), C.skin, 'ra');
             pc(limb(el, hw, 20, 15, -1), C.skin, 'rf');

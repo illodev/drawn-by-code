@@ -527,6 +527,35 @@ const Hand3 = (() => {
         return out;
     }
 
+    // A small hand's gaps closed (arm.few): the skin's mask grown by r pixels and shrunk back,
+    // so a gap between two fingers, or the thumb and the index, narrower than 2r is skin (at
+    // that size it is no gap but a dark knot of ink). A closed sample takes the piece, depth and
+    // light of the nearest skin sample (the line between two fingers is then drawn where they
+    // meet, one line); its edges sit half-way between the samples.
+    function closeGaps(B, r) {
+        const { w, h, id } = B, n = w * h, skin = (q) => id[q] < 250;
+        // the nearest sample of a set to every sample (two sweeps, each passing on its neighbours' nearest)
+        const nearest = (inSet) => {
+            const src = new Int32Array(n).fill(-1), d2 = new Float64Array(n).fill(Infinity);
+            for (let q = 0; q < n; q++) if (inSet(q)) { src[q] = q; d2[q] = 0; }
+            const try1 = (q, p) => { const s = src[p]; if (s < 0) return; const dx = (q % w) - (s % w), dy = ((q / w) | 0) - ((s / w) | 0), d = dx * dx + dy * dy; if (d < d2[q]) { d2[q] = d; src[q] = s; } };
+            for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const q = i + j * w; if (i) try1(q, q - 1); if (j) { try1(q, q - w); if (i) try1(q, q - w - 1); if (i < w - 1) try1(q, q - w + 1); } }
+            for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) { const q = i + j * w; if (i < w - 1) try1(q, q + 1); if (j < h - 1) { try1(q, q + w); if (i < w - 1) try1(q, q + w + 1); if (i) try1(q, q + w - 1); } }
+            return { src, d2 };
+        };
+        const S = nearest(skin), grown = (q) => S.d2[q] <= r * r, O = nearest((q) => !grown(q));
+        const filled = new Uint8Array(n);
+        for (let q = 0; q < n; q++) {
+            if (skin(q) || id[q] === 254 || O.d2[q] <= r * r || S.src[q] < 0) continue;
+            const s = S.src[q];
+            filled[q] = 1; id[q] = id[s]; B.depth[q] = B.depth[s]; B.lit[q] = B.lit[s]; B.nv[q] = B.nv[s]; B.kn[q] = B.kn[s]; B.nx[q] = B.nx[s]; B.ny[q] = B.ny[s]; B.nz[q] = B.nz[s]; B.nail[q] = 0;
+        }
+        const tV = B.tauV, tH = B.tauH;
+        B.tauV = (i, j) => (filled[i + j * w] || filled[i + 1 + j * w] ? 0.5 : tV(i, j));
+        B.tauH = (i, j) => (filled[i + j * w] || filled[i + (j + 1) * w] ? 0.5 : tH(i, j));
+        return B;
+    }
+
     // ------------------------------------------------------------------ the drawing
     const kept = new Map();
     const round = (v) => Math.round(v * 2e4) / 2e4;
@@ -537,7 +566,10 @@ const Hand3 = (() => {
     function drawing(arm, cam, o = {}) {
         const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, arm.few ?? 0, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.armBand, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
-        const model = build(arm), B = picture(model, cam, o), th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
+        // (Lh: the hand's length on the screen, px; a small hand's gaps are closed, up to 15% of it
+        // across, less as it grows, none from 130 px)
+        const Lh = (cam.f * 0.18 * (arm.size ?? 1)) / Math.max(0.05, arm.wrist[2] - (cam.eye?.[2] ?? 0)), kx = Math.min(1, Math.max(0, (Lh - 50) / 80)), rc = arm.few ? 0.15 * Lh * (1 - kx * kx * (3 - 2 * kx)) : 0;
+        const model = build(arm), B0 = picture(model, cam, o), B = rc >= 1 ? closeGaps(B0, rc) : B0, th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
         const R = {
             model, box: [B.x0, B.y0, B.w, B.h],
             skin: shapesOf(B, (q) => B.id[q] < 250, edge),
@@ -551,7 +583,6 @@ const Hand3 = (() => {
         // across inked crease by crease is a dark knot), no small holes through it, no specks of
         // shade and no nails (at that size a gap, a speck or a nail is an ink spot)
         if (arm.few) {
-            const Lh = (cam.f * 0.18 * (arm.size ?? 1)) / Math.max(0.05, arm.wrist[2] - (cam.eye?.[2] ?? 0));
             const lenOf = (p) => { let l = 0; for (let k = 1; k < p.length; k++) l += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); return l; };
             const area = (q) => { let a = 0; for (let k = 0; k < q.length; k++) { const p = q[k], r = q[(k + 1) % q.length]; a += p[0] * r[1] - r[0] * p[1]; } return a / 2; };
             const A0 = R.skin.reduce((m, q) => (Math.abs(area(q)) > Math.abs(m) ? area(q) : m), 0);
