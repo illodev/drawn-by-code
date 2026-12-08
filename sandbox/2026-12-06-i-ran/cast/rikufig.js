@@ -661,8 +661,10 @@ const RikuFig = (() => {
         Cel.line(g, c.slice(2, 9), { w, color: ink, seed: seed + 'c', taper: [0.35, 0.2], tip: 0.2 });
         // (the lashes' tail: two flicks out past the cheek, up and forward)
         // (at the upper lid's height, below the fringe's tips, so they stand clear of the hair)
-        Cel.line(g, [[xAt(-14) - 4, -14], [xAt(-14) + 10, -17], [xAt(-14) + 20, -23]], { w: w * 2.2, color: ink, seed: seed + 'l1', taper: [0, 0.8], tip: 0.3 });
-        Cel.line(g, [[xAt(-5) - 4, -5], [xAt(-5) + 9, -7], [xAt(-5) + 17, -11]], { w: w * 1.8, color: ink, seed: seed + 'l2', taper: [0, 0.8], tip: 0.3 });
+        // (long and thick enough to survive the film's softening at a head 70 px tall: each about
+        // a fifth of the face's width, the upper one a lash's mass more than a hair)
+        Cel.line(g, [[xAt(-16) - 6, -14], [xAt(-16) + 14, -19], [xAt(-16) + 30, -30]], { w: w * 3.4, color: ink, seed: seed + 'l1', taper: [0, 0.75], tip: 0.35 });
+        Cel.line(g, [[xAt(-4) - 6, -4], [xAt(-4) + 12, -7], [xAt(-4) + 25, -14]], { w: w * 2.6, color: ink, seed: seed + 'l2', taper: [0, 0.75], tip: 0.35 });
     }
     // The hair streaming back in the run's wind (bar 74's close, in profile): the card's hair
     // pulled back behind the crown and the fringe's tips laid back, k the wind, ph the run's phase
@@ -1323,6 +1325,14 @@ const RikuFig = (() => {
         // the seam, the hem's turn-up and stitching, the folds.
         const armWhole = (A, withHand = false) => {
             const Sv = slvOf(A), whole = withHand && A.hand && V, S = sleeveMesh(A), SU = cells(S), sf = faced(S), SF = cells(S, sf);
+            // (swung across his chest at us, as in the postcard's twist, o.nearArm: the sleeve and
+            // the arm cast a shadow on the shirt under them, so they stand off his chest)
+            const across = A.afterTee && front && o.nearArm !== undefined;
+            if (across && shirtU) {
+                const d = 0.012 * sc, Mq = mesh(armAt(A), 12, 16, boneC(A, 0.02, A.Lr + 0.018));
+                g.save(); g.clip(shirtU, 'nonzero'); g.translate(d * 0.35, d); g.fillStyle = P.css(L(P.mix(P.C(HEX.shirtShade), P.C(Cel.INK), 0.35), -0.5));
+                g.fill(SU, 'nonzero'); g.fill(cells(Mq), 'nonzero'); g.restore();
+            }
             if (!whole) { if (A.draw && !front) A.draw(g); else if (A.pocket) pocketFore(A); }
             // its outline against what is behind it (not where it is sewn on: the shirt's own goes on there)
             outer([SU], [SU, cells(tee)]);
@@ -1344,7 +1354,6 @@ const RikuFig = (() => {
             // (swung across his chest at us, as in the postcard's twist, o.nearArm: its whole edge
             // over the shirt from the shoulder's cap down, the half of it turned to his body in
             // the shirt's shade, so it reads as a tube, and a crease down that inner side)
-            const across = A.afterTee && front && o.nearArm !== undefined;
             if (A.afterTee && shirtU) outer([cells(S, (j) => j >= (across ? 3 : freeRow(A)))], [SU], shirtU);
             if (across) {
                 const cc = T(0, 1.2, 0), inw = (j, i) => dot(S.n[j][i], unit(sub(cc, S.p[j][i])));

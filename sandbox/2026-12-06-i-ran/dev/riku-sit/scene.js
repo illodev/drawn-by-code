@@ -21,7 +21,6 @@
             const L = (col, k) => Road.light(-0.6, -170, 1, Song.B(75.5))(col, k), s0 = tt >= 306.6 ? 306.6 : 305.6;
             return RikuFig.run(g, camOf(closeCam), 0, 0, L, { psi: 0, ph: ((tt - 305) / BEAT) / 2, camera: closeCam, phones: false, walkman: false, mouth: 'open', hairWind: 1, sweat: tt - s0 });
         }
-        globalThis.__noRedraw = false; globalThis.__noLimb = t >= 308.9 && t < 308.95; globalThis.__noH3 = t >= 308.95;
         const c = Crossing.cam('road'), x = 0.62, z = -123.9, T80 = Song.B(80);
         Crossing.back(g, env, 'road', T80, {});
         RikuFig.run(g, camOf(c), x, z, (col, k) => Crossing.under('road', col, x, z, T80, k), { psi: 0, ph: 0.3, camera: c, phones: false, walkman: false, look: 1, lookYaw: 2.3, postcard: t < 308 ? true : { ph: [0.62, 0.7, 0.78, 0.86][Math.min(3, Math.floor((t - 308) * 4 + 1e-6))] } });

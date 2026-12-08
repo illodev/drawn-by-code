@@ -2083,12 +2083,13 @@ const Town = (() => {
     // the mound and the earth round it close up (the inserts at first light): grit, stones with
     // their shadows, the prints of studs and trainers, at their own sizes where they lie
     function moundNear(g, c) {
-        const r = P.rng('moundnear/' + c.view.name), up = [0, 1, 0], E = c.eye, F = c.fwd, M = BASES.mound;
+        const r = P.rng('moundnear/' + c.view.name), up = [0, 1, 0], E = c.eye, F = c.fwd, M = BASES.mound, ru = [-Math.sin(DIA * DEG), -Math.cos(DIA * DEG)];
         const fl = Math.hypot(F[0], F[2]) || 1, fx = F[0] / fl, fz = F[2] / fl;
         const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, [M[0], AKANE[2], M[1]]);
         for (let k = 0; k < 2600; k++) {
             const d = 0.4 + r() ** 1.5 * 7, side = (r() - 0.5) * d * 1.7, x = E[0] + fx * d + fz * side, z = E[2] + fz * d - fx * side, y = moundY(x, z), p3 = [x, y + 0.003, z], kk = r();
             if (Math.hypot(x - M[0], z - M[1]) > 2.75 || c.depth(p3) < 0.3) continue;
+            if (Math.abs((x - M[0]) * ru[0] + (z - M[1]) * ru[1]) < 0.1 && Math.abs((x - M[0]) * ru[1] - (z - M[1]) * ru[0]) < 0.34) continue;   // (not on the rubber)
             const q = c.pt(p3), sc = c.scaleAt(p3);
             if (q[0] < -30 || q[0] > W + 30 || q[1] > H + 30 || q[1] < -30) continue;
             if (kk < 0.8) P.dab(g, q[0], q[1], sc * (0.004 + r() * 0.01), sc * (0.003 + r() * 0.006), r() * 3, r() < 0.5 ? tone(earth, -0.035, 0.025) : tone(earth, 0.035), { alpha: 0.75, seed: k });   // grit

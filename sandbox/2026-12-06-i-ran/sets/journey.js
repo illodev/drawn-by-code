@@ -363,7 +363,7 @@ const Journey = (() => {
     // kilometre post (white concrete, its top painted red, its numerals) as it ends
     function dawnFore(E) {
         E.put('d/fore-grass', [-1.85, 0.6, 1.0], () => foreGrass(E, -1.85, 1.0, { seed: 'dfg', n: 110, h: 1.3, blade: 0.016, lean: 0.25, dew: true, plume: 0.25, cols: [DP.grassDark, DP.grass, DP.grassLit], rim: pc('#ffe2b8') }), [[-2.1, 0, 0.6], [-1.6, 1.5, 1.5]]);
-        E.put('d/fore-post', [-1.8, 0.5, 7.3], () => forePost(E, -1.8, 7.3, { w: 0.13, h: 0.95, col: pc('#cfccd8'), top: [pc('#b8403e'), 0.1], text: '24.8', textV: 0.8, k: -0.9, litSide: -1 }), [[-1.9, 0, 7.2], [-1.6, 1.0, 7.4]]);
+        E.put('d/fore-post', [-1.8, 0.5, 7.3], () => forePost(E, -1.8, 7.3, { w: 0.13, h: 0.95, col: pc('#eeeaf0'), top: [pc('#b8403e'), 0.1], text: '24.8', textV: 0.8, k: -0.6, litSide: -1 }), [[-1.9, 0, 7.2], [-1.6, 1.0, 7.4]]);
     }
 
     // ------------------------------------------------------------------ the worlds

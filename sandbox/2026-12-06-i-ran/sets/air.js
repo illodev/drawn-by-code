@@ -1217,7 +1217,7 @@ const Air = (() => {
         { kind: 'bar', az: 262, el: 3, w: 24, h: 1.4 }, { kind: 'cirrus', az: 320, el: 26, w: 30, h: 5 }, { kind: 'heap', az: 345, el: 10, w: 6, h: 2.4 },
     ];
     function skyPaint(g, c, azOff, o = {}) {
-        domeBed(g, c, { azOff, x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, seed: o.seed });
+        domeBed(g, c, { azOff, x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, seed: o.seed, at: o.at });
         // the sun's aureole when it is near the frame
         const sp = domePt(c, SUN.az, SUN.el, azOff);
         if (sp[0] > -600 && sp[0] < W + 600 && c.depth(add(c.eye, sc3(sunVec(azOff), 100))) > 0) {
@@ -1982,9 +1982,507 @@ const Air = (() => {
         for (const [dx, dy, w] of [[1, 0, 1], [0, 1, 1], [0.7, 0.7, 0.55], [0.7, -0.7, 0.55]]) P.rule(g, [f.x - dx * L * w, f.y - dy * L * w], [f.x + dx * L * w, f.y + dy * L * w], pc('#fffaf0'), Math.max(0.8, L * 0.06), { alpha: 0.9 * k, taper: true, dry: 0 });
     }
 
+
+    // ==================================================================================== THE SEA OF CLOUD
+    // A layer of cumulus tops far under the eye, to the horizon (the view from an aircraft over a
+    // stratocumulus deck at sunrise: rounded heads packed in rows, each row half hiding the one
+    // behind, smaller and greyer with distance, merging into one textured floor near the horizon,
+    // where the air's haze takes them; the faces turned to the low sun gold, the rest lilac-grey
+    // with the sky's blue in their shade; under the sun a glare on the tops). Built as rows of
+    // rounds in the world (a head every R metres, R growing with distance so the far rows merge
+    // into the floor they become), projected, and lit as one surface (volume()).
+    //   o: { H (m under the eye), R (m, a head's radius near), d0, d1 (m), seed, azOff, curve (true:
+    //   the Earth's drop, d²/2R), k (sprite scale), box, warm (how much of the near side the sun
+    //   reaches: 0 backlit, 1 side lit) }
+    const REARTH = 6.371e6;
+    function seaOfCloud(g, c, o) {
+        const r = P.rng(o.seed ?? 'air/sea'), H0 = o.H ?? 900, R0 = o.R ?? 120, azOff = o.azOff ?? 0, puffs = [];
+        const d0 = o.d0 ?? 1500, d1 = o.d1 ?? Math.min(90000, Math.sqrt(2 * REARTH * H0) * 0.95), box = o.box ?? { x: -20, y: 0, w: W + 40, h: H + 20 };
+        const L = cloudLight(c, azOff), hz = (az) => dawnAt(az, 0.4);
+        for (let d = d0, row = 0; d < d1; row++) {
+            const R = R0 * Math.max(1, d / (o.grow ?? 3500)), span = d * ((W / 2 + 80) / c.f) * 1.15, n = Math.ceil((2 * span) / (R * 1.5));
+            for (let i = 0; i <= n; i++) {
+                const x = c.eye[0] - span + (2 * span * (i + 0.5 * (row % 2) + (r() - 0.5) * 0.7)) / n, z = d + (r() - 0.5) * R * 0.9, drop = o.curve === false ? 0 : (z * z) / (2 * REARTH);
+                const rad = R * (0.6 + 0.7 * r()), y = c.eye[1] - H0 - drop + rad * (0.25 * r() - 0.1) + R * 0.5 * P.n2(7, x / (R * 9), z / (R * 9));
+                const ctr = [x, y, c.eye[2] + z], q = c.pt(ctr), sc = c.scaleAt(ctr), rx = rad * sc * 1.25, ry = rad * sc;
+                if (q[0] + rx < box.x || q[0] - rx > box.x + box.w || q[1] + ry < box.y || q[1] - ry > box.y + box.h) continue;
+                const az = Math.atan2(x - c.eye[0], z) / DEG + azOff, da = Math.abs(((az - SUN.az + 540) % 360) - 180);
+                const pal = seaPaints(da, o.warm ?? 0), zz = -c.f * Math.log(d / 1000) * 1.0;
+                const air = clamp((1 - Math.exp(-d / (o.haze ?? 30000))) * 1.05), rim = 0.25 + 0.75 * (1 - smooth(8, 70, da));
+                const base = { c: pal, air: hz(az), airK: air, rim, hs: R * sc * 3 };
+                puffs.push({ x: q[0], y: q[1], rx, ry, rz: ry, z: zz, ...base });
+                // a head or two on it (the cauliflower tops)
+                const heads = rx > 6 ? 1 + Math.floor(r() * 2.4) : 0;
+                for (let k = 0; k < heads; k++) {
+                    const a = (r() - 0.5) * 2.4, hr = rad * (0.35 + 0.25 * r()), hp = [x + Math.sin(a) * rad * 0.6, y + rad * (0.45 + 0.2 * r()), c.eye[2] + z + (r() - 0.6) * rad * 0.4], hq = c.pt(hp), hsc = c.scaleAt(hp);
+                    puffs.push({ x: hq[0], y: hq[1], rx: hr * hsc * 1.2, ry: hr * hsc, rz: hr * hsc, z: zz + rad * sc * 0.3, ...base });
+                }
+            }
+            d += R * (0.95 + 0.25 * r());
+        }
+        // (far first: volume() sorts by z itself; the order only breaks ties)
+        volume(g, puffs, box, { k: o.k ?? 1, L, c: cloudPaints(SUN.az + 90, -1), seed: o.seed ?? 'air/sea', h: o.h ?? 160, rim: 0.4, shd: 0.18, th: [0.24, 0.42, 0.62, 0.86] });
+        return puffs.length;
+    }
+    // the sea's five paints: its shade takes the zenith's blue (lilac-grey, never lilac), its light
+    // the low sun's gold, warmest towards the sun (da: degrees from the sun's azimuth)
+    function seaPaints(da, warm = 0) {
+        const k = Math.max(1 - smooth(10, 80, da), warm);
+        return [mix(pc('#6f7590'), pc('#7a6f86'), k * 0.6), mix(pc('#959bb4'), pc('#a993a2'), k), mix(pc('#cdbfc4'), pc('#e8b48f'), k), mix(pc('#f2dcc4'), pc('#ffcf92'), k), mix(pc('#fff4e2'), pc('#fff0cc'), k)];
+    }
+    // the glare of the low sun on the cloud tops under it, and the haze along the horizon
+    function seaGlare(g, c, azOff, H0) {
+        const sp = domePt(c, SUN.az, SUN.el, azOff), hy = c.cy + c.f * Math.sqrt((2 * H0) / REARTH) * 1.0;
+        if (sp[0] < -900 || sp[0] > W + 900) return;
+        P.glow(g, sp[0], hy + 30, 520, 120, pc('#ffd9a8'), 0.5, 'screen');
+        P.glow(g, sp[0], hy + 14, 240, 40, pc('#fff1d6'), 0.55, 'screen');
+        P.glow(g, sp[0], hy + 140, 180, 220, pc('#ffcf96'), 0.22, 'screen');
+    }
+
+    // ==================================================================================== AURORA
+    // They run towards us from the front at their height, through the aurora's last curtains at
+    // sunrise. The curtains are sets/skyev.js's (SkyEv.inside, called with this view's lens: o =
+    // VIEWS.aurora.ins); here: the camera in front of them and a little under their eyes (1.1 m
+    // over their feet), a 45 mm-equivalent lens (f 1800 on the 1440 frame), the two at 4.6 m (full
+    // figure, about 60% of the frame's height); the sky behind them with the sun just risen behind
+    // them on the left, out of the frame (its glow and the lens's ghosts in), over a sea of cloud
+    // far below (they run 2 km over its tops); their light: the low sun
+    // behind them on the left as a rim, the curtains' green and magenta as the fill on their fronts.
+    // (The view from an airliner over a stratocumulus deck at sunrise; the aurora's colours as
+    // SkyEv has them: NPS «The Colors of the Aurora».)
+    VIEWS.aurora = {
+        name: 'aurora', bars: [155, 157], world: 'sky', eye: [0, 1.1, 0], yaw: 0, pitch: 0, f: 1800, cy: 500, run: [0, 0, 0], azOff: 186,
+        marks: { run: [0.25, 4.6, 0] }, figHaze: 0.03, keyK: 1.15, sea: 2000,
+        ins: { f: 1800, cy: 500, depth: 4.6 },
+        wash(t) {
+            const k = 1 - smooth(B(155), B(157), t);
+            if (typeof SkyEv !== 'undefined' && SkyEv.insideLight) { const w = SkyEv.insideLight(t, k, { depth: 4.6 }); return { col: mix(pc(w.col), pc(w.mag), 0.3), k: clamp(0.18 * k + w.a) }; }
+            return { col: mix(pc('#62cc9c'), pc('#c4609c'), 0.3 + 0.2 * Math.sin(t * 3)), k: 0.3 * k };
+        },
+    };
+    function auroraBack(g, env, t, o) {
+        const v = VIEWS.aurora, c = cam('aurora');
+        Motion.sprite('air/aurora/sky', { x: -20, y: -20, w: W + 40, h: H + 40 }, env.k, (gg) => {
+            // (the sky a little bluer up and away from the sun than the town's dome has it: we are 2 km up)
+            const at = (az, el) => { const da = Math.abs(((az - SUN.az + 540) % 360) - 180); return mix(dawnAt(az, el), pc('#9db2cf'), 0.45 * smooth(3, 15, el) * smooth(18, 60, da)); };
+            skyPaint(gg, c, v.azOff, { seed: 'aur', clouds: AURORA_CLOUDS, at });
+            seaOfCloud(gg, c, { H: v.sea, R: 110, d0: 4800, seed: 'air/aur/sea', azOff: v.azOff, warm: 0, box: { x: -20, y: c.cy + 10, w: W + 40, h: H - c.cy + 20 } });
+            seaGlare(gg, c, v.azOff, v.sea);
+            P.gouache(gg, 1);
+        }).draw(g);
+        // the sun: its disc burning through the haze, and its light breathing on the tops (on twos)
+        const sp = domePt(c, SUN.az, SUN.el, v.azOff), tw = twos(t), br = 0.92 + 0.08 * Math.sin(tw * 5.3);
+        P.glow(g, sp[0], sp[1], 300, 230, pc('#ffd59a'), 0.35 * br, 'screen');
+        P.glow(g, sp[0], sp[1], 46, 46, pc('#fff8ea'), 0.95, 'screen');
+        P.dab(g, sp[0], sp[1], 26, 26, 0, pc('#fffaf0'));
+        if (o.between) o.between(g);
+    }
+    // the far cumulus on the horizon and the high cloud (az, el in the dome; the sun at 158)
+    const AURORA_CLOUDS = [
+        { kind: 'bar', az: 196, el: 1.2, w: 14, h: 0.7, warm: 0.5 }, { kind: 'bar', az: 214, el: 2.1, w: 10, h: 0.6, warm: 0.3 }, { kind: 'bar', az: 150, el: 1.4, w: 16, h: 0.9, warm: 0.9 },
+        { kind: 'bar', az: 170, el: 6.5, w: 12, h: 0.9, warm: 0.8 }, { kind: 'cirrus', az: 176, el: 14, w: 22, h: 4 }, { kind: 'cirrus', az: 152, el: 19, w: 18, h: 3 },
+    ];
+    // in front of the lens: wisps of cloud streaming past us out of the frame's middle, and the
+    // sun's ghosts in the lens (the period's flare: rounds of tint strung through the middle)
+    function auroraFore(g, env, t, o) {
+        const v = VIEWS.aurora, c = cam('aurora'), tw = twos(t), sp = domePt(c, SUN.az, SUN.el, v.azOff);
+        for (let i = 0; i < 6; i++) {
+            const ph = (tw - B(155)) * 0.55 + i / 6, u = ph - Math.floor(ph), seed = Math.floor(ph) * 7 + i, rr = P.rng('aw' + seed);
+            const ang = rr() * 6.283, dist = 0.08 + 1.2 * u * u, sz = 40 + 900 * u * u;
+            const x = W / 2 + Math.cos(ang) * dist * W * 0.7, y = c.cy + 120 + Math.sin(ang) * dist * H * 0.6, a = 0.22 * Math.sin(Math.PI * u) * (0.6 + 0.4 * rr());
+            P.glow(g, x, y, sz * (1.4 + rr()), sz * 0.45, mix(pc('#fde3cf'), pc('#c9d4ea'), rr()), a, 'source-over', ang * 0.25);
+        }
+        const dx = W / 2 - sp[0], dy = H / 2 - sp[1];
+        [[0.45, 34, '#a9e8c8', 0.1], [0.8, 18, '#ffd4a0', 0.14], [1.25, 60, '#d9a6d6', 0.07], [1.55, 26, '#bfe9d4', 0.1], [1.9, 90, '#ffe4b8', 0.05]].forEach(([k, R, col, a]) => {
+            P.glow(g, sp[0] + dx * k, sp[1] + dy * k, R, R, pc(col), a, 'screen');
+            g.save(); g.globalCompositeOperation = 'screen'; g.strokeStyle = css(pc(col), a * 0.8); g.lineWidth = 1.5; g.beginPath(); g.arc(sp[0] + dx * k, sp[1] + dy * k, R * 0.8, 0, 6.283); g.stroke(); g.restore();
+        });
+    }
+
+
+    // ==================================================================================== CLOUDTOPS
+    // Side-on, at their height, along the top of a bank of cumulus they run on: its billows gold on
+    // the faces the low sun finds (behind us on the left), lilac-grey in their shade, rolling past
+    // under their feet at running speed; they run along its rim, and past the rim the air drops away
+    // to the sea of cloud far below, with the towers of cumulus rising out of it here and there
+    // (cumulus congestus at sunrise seen from a mountain or a cockpit: rounded heads, sharp lit
+    // edges, soft shaded bellies, the far ones bluer). The camera goes with them (o.z: the run's
+    // distance, as the lead's runAt(t).d); the bank's top slides at their speed, the towers slowly,
+    // the sea and the sky stay. Air.kick: the wisp a foot tears off the top as it lands.
+    VIEWS.cloudtops = {
+        name: 'cloudtops', bars: [157, 159], world: 'sky', eye: [-4.5, 1.0, 0], yaw: 90, pitch: 0, f: 1000, cy: 498, run: [0, 0, 1], azOff: 198,
+        marks: { run: [0, 0.4, 0] }, sMid: 72, sMar: 10, sea: 1500, figHaze: 0.02,
+    };
+    const TOPPAL = ['#8a86a2', '#b2a5b8', '#e8c4aa', '#ffd9a4', '#fff4e0'].map(pc);
+    // the bank's top under the run line: its billows (world rounds, x across, y up, z along)
+    function bankBillows(z0, z1, seed) {
+        const r = P.rng(seed), out = [];
+        for (let z = z0; z < z1;) {
+            const R = 0.45 + 0.75 * r(), rimTop = -0.12 - 0.25 * r() + 0.12 * Math.sin(z * 0.7);
+            // the rim's head (they run on it) and the slope down towards us, row by row
+            out.push({ c: [0.55 + 0.4 * r(), rimTop - R, z], R });
+            for (let k = 1, x = 0.4 - R, y = rimTop - R * 0.4; k < 5; k++) {
+                const rr = R * (0.7 + 0.6 * r());
+                out.push({ c: [x - rr * 0.5, y - rr * (0.9 + 0.3 * r()), z + (r() - 0.5) * R], R: rr });
+                x -= rr * 1.1; y -= rr * (0.55 + 0.3 * r());
+            }
+            // small heads on the top (the cauliflower)
+            for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) { const rr = R * (0.28 + 0.2 * r()); out.push({ c: [0.2 + (r() - 0.5) * R, rimTop - rr * 0.55, z + (r() - 0.5) * R * 1.4], R: rr }); }
+            z += R * (1.05 + 0.4 * r());
+        }
+        // every head carries smaller heads on its upper side, and those smaller still (a cumulus is
+        // rounds on rounds: the cauliflower; none of it a smooth ball)
+        const n0 = out.length;
+        for (let i = 0; i < n0; i++) {
+            const b = out[i];
+            for (let k = 0, n = 7 + Math.floor(r() * 5); k < n; k++) {
+                const a = -Math.PI * (0.04 + 0.92 * ((k + r() * 0.8) / n)), rr = b.R * (0.24 + 0.24 * r()), tz = (r() - 0.5) * 1.2;
+                const h = { c: [b.c[0] - Math.abs(Math.cos(tz)) * b.R * 0.35, b.c[1] - Math.sin(a) * b.R * 0.82, b.c[2] + Math.cos(a) * b.R * 0.85], R: rr, wide: 1.15 };
+                out.push(h);
+                if (rr > 0.22 && r() < 0.7) out.push({ c: [h.c[0] - rr * 0.3, h.c[1] + rr * 0.75, h.c[2] + (r() - 0.5) * rr], R: rr * (0.35 + 0.2 * r()), wide: 1.2 });
+            }
+        }
+        return out;
+    }
+    function paintRounds(g, c, rounds, box, o = {}) {
+        const L = cloudLight(c, o.azOff ?? 0), puffs = [];
+        for (const b of rounds) {
+            if (c.depth(b.c) < 0.3) continue;
+            const q = c.pt(b.c), sc = c.scaleAt(b.c), rx = b.R * sc * (b.wide ?? 1.08), ry = b.R * sc;
+            if (q[0] + rx < box.x || q[0] - rx > box.x + box.w || q[1] + ry < box.y || q[1] - ry > box.y + box.h) continue;
+            puffs.push({ x: q[0], y: q[1], rx, ry, rz: ry, z: -c.f * Math.log(c.depth(b.c)), c: b.pal ?? o.pal ?? TOPPAL, air: o.air, airK: b.airK ?? o.airK ?? 0, rim: o.rim ?? 0.35, hs: (o.hs ?? 3) * sc });
+        }
+        if (puffs.length) volume(g, puffs, box, { k: o.k ?? 1, L, c: o.pal ?? TOPPAL, seed: o.seed ?? 'air/rounds', h: o.h ?? 120, rim: o.rim ?? 0.35, shd: 0.2, th: [0.22, 0.4, 0.6, 0.84] });
+    }
+    // a tower of cumulus (pile()) standing at world point p, w × h metres, lit as the view's sun
+    function tower(g, c, p, w, h, seed, o = {}) {
+        const q = c.pt(p), sc = c.scaleAt(p), W2 = w * sc, H2 = h * sc;
+        if (q[0] + W2 < -200 || q[0] - W2 > W + 200) return;
+        const puffs = pile(W2, H2, seed, { floor: 0.25, wide: 0.34, base: false });
+        const box = { x: -W2 * 0.6, y: -H2 * 1.15, w: W2 * 1.2, h: H2 * 1.35 };
+        for (const u of puffs) { u.air = o.air; u.airK = o.airK ?? 0; }
+        g.save(); g.translate(q[0], q[1]);
+        volume(g, puffs, box, { k: clamp(300 / Math.max(W2, H2), 0.6, 2), L: cloudLight(c, o.azOff ?? 0), c: o.pal ?? TOPPAL, seed, h: H2, rim: 0.3, shd: 0.22 });
+        g.restore();
+    }
+    // the towers past the rim: [x (m across), z (m along), y of their foot, w, h]
+    const CT_TOWERS = [[420, -153, -380, 280, 440], [900, -95, -600, 600, 770], [650, 339, -500, 380, 530], [1400, 264, -800, 800, 910], [320, 261, -300, 160, 280], [1100, -686, -700, 600, 740]];
+    function cloudtopsBack(g, env, t, o) {
+        const v = VIEWS.cloudtops, s = clamp(runOf('cloudtops', t, o), v.sMid - v.sMar, v.sMid + v.sMar), cm = cam('cloudtops', v.sMid), hz = dawnAt(v.azOff + 90, 0.5);
+        // the sky, the far towers on the horizon, the sea of cloud (they are too far to move)
+        Motion.sprite('air/cloudtops/sky', { x: -20, y: -20, w: W + 40, h: H + 40 }, env.k, (gg) => {
+            skyPaint(gg, cm, v.azOff, { seed: 'ctop', clouds: CT_CLOUDS });
+            seaOfCloud(gg, cm, { H: v.sea, R: 90, d0: 1800, seed: 'air/ct/sea', azOff: v.azOff, warm: 0.5, box: { x: -20, y: cm.cy - 30, w: W + 40, h: H - cm.cy + 50 } });
+            P.gouache(gg, 1);
+        }).draw(g);
+        // the towers, sliding slowly (painted with the camera at the shot's middle)
+        const tw = strip(env, 'cloudtops/towers', cm, 300, v.sMar, -20, H + 20, (gg) => {
+            for (const [x, z, y, w, h] of CT_TOWERS.slice().sort((a, b) => b[0] - a[0])) tower(gg, cm, [x, y + cm.eye[1], cm.eye[2] + z - 40], w, h, 'air/ct/tw' + x, { azOff: v.azOff, air: hz, airK: clamp(x / 1400) });
+        });
+        slideDraw(g, tw, (v.f * (s - v.sMid)) / 300);
+        // the bank's top: the rim they run on and its billows down to us
+        const bk = strip(env, 'cloudtops/bank', cm, 4.5, v.sMar, cm.cy + 60, H + 20, (gg, bx) => {
+            const zr = zSpan(cm, 6, (bx[2] - bx[0] - W) / 2);
+            paintRounds(gg, cm, bankBillows(zr[0] - 2, zr[1] + 2, 'air/ct/bank'), { x: bx[0], y: bx[1], w: bx[2] - bx[0], h: bx[3] - bx[1] }, { azOff: v.azOff, seed: 'air/ct/bank', h: 260, hs: 2 });
+        });
+        slideDraw(g, bk, (v.f * (s - v.sMid)) / 4.5);
+        if (o.between) o.between(g);
+    }
+    const CT_CLOUDS = [
+        { kind: 'heap', az: 280, el: 1.6, w: 9, h: 3.0 }, { kind: 'heap', az: 300, el: 1.2, w: 6, h: 2.2 }, { kind: 'heap', az: 262, el: 1.4, w: 7, h: 2.6, warm: 0.4 },
+        { kind: 'bar', az: 292, el: 5, w: 22, h: 1.2 }, { kind: 'cirrus', az: 286, el: 16, w: 30, h: 5 }, { kind: 'cirrus', az: 262, el: 21, w: 24, h: 4 },
+    ];
+    // the kick: where a foot lands on the cloud's top it tears a wisp off that curls up and back and
+    // thins out (screen x, y of the foot, s px a metre, age s since it landed; drawn on twos)
+    function kick(g, x, y, s, age, o = {}) {
+        if (age < 0 || age > 0.9) return;
+        const u = Math.floor(age * 12) / 12 / 0.9, r = P.rng('kick' + (o.seed ?? 0)), back = o.back ?? 1;
+        for (let i = 0; i < 7; i++) {
+            const a = (r() - 0.5) * 1.4, sp = 0.4 + r() * 0.8, px = x + back * (0.25 + 1.2 * u * sp) * s * (0.6 + Math.cos(a) * 0.4), py = y - (0.08 + 0.55 * Math.sqrt(u) * sp) * s + Math.sin(a) * 0.1 * s;
+            const R = (0.1 + 0.25 * u + 0.1 * r()) * s, al = (1 - u) * (0.55 + 0.3 * r());
+            // (each tuft a little volume: its shaded belly first, then its lit top, an airbrushed halo)
+            P.glow(g, px, py, R * 1.5, R * 0.9, mix(TOPPAL[4], TOPPAL[3], r()), al * 0.5, 'source-over', a * 0.3);
+            P.dab(g, px + R * 0.12, py + R * 0.2, R * 0.75, R * 0.5, a * 0.3, TOPPAL[1], { alpha: al * 0.75, seed: 'ks' + i + (o.seed ?? 0) });
+            P.dab(g, px - R * 0.06, py - R * 0.08, R * 0.62, R * 0.42, a * 0.3, TOPPAL[r() < 0.5 ? 4 : 3], { alpha: al * 0.95, seed: 'kd' + i + (o.seed ?? 0) });
+        }
+        // the first drawing: a little crown of spray round the foot
+        if (u < 0.2) for (let i = 0; i < 5; i++) { const a = -Math.PI * (0.15 + 0.7 * (i / 4)); P.rule(g, [x + Math.cos(a) * 0.08 * s, y + Math.sin(a) * 0.05 * s], [x + Math.cos(a) * 0.3 * s, y + Math.sin(a) * 0.22 * s], TOPPAL[4], Math.max(1, 0.03 * s), { alpha: 0.8 * (1 - u * 5), taper: true }); }
+    }
+    function cloudtopsFore(g, env, t, o) {
+        const v = VIEWS.cloudtops, c = cam('cloudtops'), s = clamp(runOf('cloudtops', t, o), v.sMid - v.sMar, v.sMid + v.sMar), m = v.marks.run;
+        const beat = (B(153) - B(149)) / 16, tw = twos(t), sc = c.scaleAt([m[0], 0, m[1]]);
+        // their footfalls (his on the beat, hers half a beat before; she runs half a metre nearer the rim)
+        for (const [dx, lead, sd] of [[0, 0, 1], [-0.5, 0.5, 2]]) {
+            const k0 = Math.floor((tw - B(149)) / beat + lead);
+            for (let k = k0 - 1; k <= k0; k++) {
+                const t0 = B(149) + (k - lead) * beat, age = tw - t0;
+                if (age < 0 || t0 < B(157) - 0.5) continue;
+                const foot = c.pt([m[0] + dx * 0.4, -0.12, m[1] + 0.15]), slid = (v.f * SPEED * age) / 4.5;
+                kick(g, foot[0] + slid, foot[1], sc, age, { seed: k * 3 + sd });
+            }
+        }
+        // shreds of cloud going past the lens, out of focus
+        for (let i = 0; i < 3; i++) {
+            const ph = (s * 0.11 + i / 3) % 1, x = -300 + ph * (W + 600), y = H - 80 - i * 90, rr = P.rng('ctf' + i);
+            P.glow(g, x, y, 260 + 120 * rr(), 70 + 40 * rr(), TOPPAL[4], 0.18, 'source-over');
+        }
+    }
+
+
+    // ==================================================================================== COAST
+    // Very wide and very high (1.8 km up): the coast at sunrise as from an aircraft's window. The
+    // view's own plan, in metres (x ahead, z to the left: they run screen-left, as in every
+    // side-on view): the bay in the foreground and to the left with its islands, the open sea to the
+    // horizon on the left; the shore from under us up to the left; the river's mouth in the middle
+    // distance with the town round it, small (the river town of the other views: its river, its
+    // levees, its railway's viaduct across the plain), the river winding back to the right through
+    // flooded rice fields that mirror the sky, the hills behind in layers of haze. The sun just
+    // risen ahead on the left, out of the frame: the sea's sheen spreads under it towards the left
+    // horizon, the hills' faces turned to it gold, the river and the paddies shining. Under us the
+    // last of the sea of cloud breaking up, sliding slowly by (they run 4.8 m/s, 300 m above it).
+    // (Looked at: aerial photographs of the Japanese coast at sunrise, e.g. the Sagami bay and the
+    // Boso coast from a descending airliner; how a river plain's paddies flash in a low sun.)
+    VIEWS.coast = {
+        name: 'coast', bars: [159, 161], world: 'sky', eye: [0, 1800, 0], yaw: 90, pitch: -20, f: 1000, cy: 540, run: [0, 0, 1], azOff: 113,
+        marks: { run: [60, 0, 1802] }, sMid: 88, sMar: 10, figHaze: 0.06,
+    };
+    const CO = {
+        shore: (x) => -400 + 0.55 * (x - 1500) - 1800 * Math.exp(-(((x - 5600) / 2300) ** 2)) + 1400 * Math.exp(-(((x - 10800) / 1600) ** 2)) + 140 * P.n1(91, x / 700) + 60 * P.n1(92, x / 170),
+        mouth: [6200, 0],
+        river: null,
+        islands: [[3300, 1500, 240, 70], [4400, 2900, 150, 45], [8600, 3600, 460, 160], [12800, 6800, 700, 240], [2500, 2700, 90, 30], [16500, 9800, 900, 300], [9900, 2300, 120, 40]],
+        ridges: [{ x: 14500, h: 520, s: 3, span: 2600 }, { x: 21000, h: 900, s: 5, span: 3600 }, { x: 31000, h: 1400, s: 7, span: 5200 }, { x: 48000, h: 2100, s: 9, span: 8000 }],
+    };
+    CO.mouth[1] = CO.shore(CO.mouth[0]);
+    {
+        const [mx, mz] = CO.mouth, pts = [];
+        const key = [[mx, mz], [6900, mz - 700], [7600, mz - 1400], [8900, mz - 2000], [10400, mz - 2300], [12200, mz - 3300], [14500, mz - 4300], [17000, mz - 5600], [22000, mz - 7400]];
+        for (let i = 0; i < key.length - 1; i++) for (let k = 0; k < 12; k++) {
+            const u = k / 12, a = key[i], b = key[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / len, nz = (b[0] - a[0]) / len, mw = 0.18 * len * Math.sin(u * Math.PI * 2 + i * 1.7) * (i > 0 ? 1 : 0.3);
+            pts.push([lerp(a[0], b[0], u) + nx * mw, lerp(a[1], b[1], u) + nz * mw]);
+        }
+        pts.push(key[key.length - 1]);
+        CO.river = pts;
+    }
+    // distance from (x, z) to the river's line, and how far up it is (0 at the mouth)
+    function riverAt(x, z) {
+        let best = 1e9, up = 0, acc = 0;
+        const R = CO.river;
+        for (let i = 0; i < R.length - 1; i++) {
+            const a = R[i], b = R[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz, u = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / L2), px = a[0] + u * dx, pz = a[1] + u * dz, d = Math.hypot(x - px, z - pz);
+            if (d < best) { best = d; up = acc + u * Math.sqrt(L2); }
+            acc += Math.sqrt(L2);
+        }
+        return { d: best, up };
+    }
+    const ridgeY = (Rg, z) => Rg.h * (0.45 + 0.35 * (0.5 + 0.5 * P.n1(Rg.s, z / Rg.span)) + 0.2 * (0.5 + 0.5 * P.n1(Rg.s + 1, z / (Rg.span * 0.27))));
+    // the plain and the sea, sampled every q units of the frame (a ray to the ground, the Earth's curve in)
+    function coastBed(g, c, azOff, o = {}) {
+        const q = 3, x0 = -20, y0 = Math.floor(o.y0 ?? 100), w = Math.ceil((W + 40) / q), h = Math.ceil((H + 20 - y0) / q), cv = document.createElement('canvas');
+        cv.width = w; cv.height = h;
+        const tg = cv.getContext('2d'), im = tg.createImageData(w, h), d = im.data, sv = sunVec(azOff), Hh = c.eye[1];
+        const FIELD = ['#6f7f55', '#7d8a5a', '#8a7f62', '#65775a', '#93896a', '#71815f', '#7a8a62', '#857c5e', '#5f714f'].map(pc), SEA = pc('#3f5a78'), SEAD = pc('#33496a'), SAND = pc('#d8c7a8'), TOWN = pc('#9a948c');
+        for (let j = 0, i = 0; j < h; j++) for (let k = 0; k < w; k++, i += 4) {
+            const X = x0 + (k + 0.5) * q, Y = y0 + (j + 0.5) * q, r = c.ray(X, Y), dh = Math.hypot(r[0], r[2]), tn = -r[1] / dh;
+            const disc = tn * tn - (2 * Hh) / REARTH;
+            if (tn <= 0 || disc <= 0) { d[i + 3] = 0; continue; }
+            const dist = REARTH * (tn - Math.sqrt(disc)), x = c.eye[0] + (r[0] / dh) * dist, z = c.eye[2] + (r[2] / dh) * dist;
+            const az = Math.atan2(r[0], r[2]) / DEG + azOff, el = Math.atan(tn) / DEG, sc = c.f / Math.max(1, dist);
+            let col;
+            const sh = CO.shore(x), isl = CO.islands.find((I) => Math.hypot(x - I[0], z - I[1]) < I[2] * (1 + 0.25 * P.n1(I[0], Math.atan2(z - I[1], x - I[0]) * 2)));
+            if (z > sh && !isl) {
+                // the sea: its body, the sky in it (more at a grazing look), the sun's sheen spread by the chop
+                const wob = 0.6 * P.n2(13, x / 260, z / 90) + 0.4 * P.n2(14, x / 60, z / 25);
+                const F = 0.04 + 0.96 * Math.pow(1 - Math.sin(Math.atan(tn)), 5);
+                // (the wind's slicks: long calm streaks that hold more of the sky; the chop between them darker)
+                const slick = smooth(0.25, 0.7, P.n2(15, x / 2600, z / 520) + 0.25 * P.n2(16, x / 700, z / 160));
+                col = mix(mix(SEA, SEAD, smooth(0, 3000, z - sh) * 0.6 + 0.25 * (1 - slick)), dawnAt(az, el * 0.6 + 2 + wob * 2), clamp(0.16 + F * 1.1 + 0.08 * wob + 0.18 * slick));
+                if (z - sh < 400) col = mix(col, pc('#5d7f86'), 0.35 * (1 - (z - sh) / 400));   // (the shallows, greener)
+                const rv = [r[0], -r[1], r[2]], ang = Math.acos(clamp(dot(norm(rv), sv), -1, 1)) / DEG;
+                col = mix(col, pc('#ffe2b0'), clamp(0.6 * Math.exp(-((ang / 22) ** 2)) * (0.7 + 0.3 * slick) + 0.5 * Math.exp(-((ang / 5) ** 2)) * (0.5 + 0.5 * wob)));
+                if (z - sh < 25 + 10 * wob) col = mix(col, pc('#f4efe4'), 0.7);   // (the surf along the shore)
+            } else if (isl) {
+                const rr = Math.hypot(x - isl[0], z - isl[1]) / isl[2], nrm = norm([(x - isl[0]) / isl[2], 1.2 * (1 - rr) + 0.3, (z - isl[1]) / isl[2]]), lit = Math.max(0, dot(nrm, sv));
+                col = mix(mix(pc('#40584a'), pc('#5d6b4a'), 0.5 + 0.5 * P.n2(isl[0], x / 60, z / 60)), pc('#e0b87e'), clamp(lit * 2.2) * 0.7);
+                if (rr > 0.9) col = mix(col, pc('#efe8dc'), 0.6);
+            } else {
+                const rv = riverAt(x, z), rw = 45 + 90 * Math.exp(-rv.up / 1500);
+                const tdist = Math.hypot((x - CO.mouth[0]) / 1500, (z - (CO.mouth[1] - 700)) / 1150);
+                if (rv.d < rw) {
+                    const rvv = [r[0], -r[1], r[2]], ang = Math.acos(clamp(dot(norm(rvv), sv), -1, 1)) / DEG;
+                    col = mix(mix(dawnAt(az, el + 3), pc('#f6d6a6'), 0.4), pc('#fff0cc'), clamp(Math.exp(-((ang / 30) ** 2)) * 0.95));
+                } else if (rv.d < rw + 30) col = mix(pc('#a7ae84'), pc('#c9c09a'), 0.5);   // (the levees' grass and their crest roads)
+                else if (z > sh - 60) col = SAND;
+                else if (tdist < 1 + 0.25 * P.n1(5, Math.atan2(z - CO.mouth[1], x - CO.mouth[0]) * 3)) {
+                    // the town: blocks of roofs between streets, a glint where a roof turns to the sun
+                    const bx = Math.floor(x / 34), bz = Math.floor(z / 26), hsh = P.h1(bx * 7 + 3, bz * 13 + 1);
+                    col = hsh < 0.25 ? pc('#5f5f68') : hsh < 0.5 ? pc('#8a6e62') : hsh < 0.8 ? pc('#b6aea2') : pc('#d8cfc0');
+                    if ((Math.abs((x % 34 + 34) % 34) < 6 || Math.abs((z % 26 + 26) % 26) < 5)) col = mix(col, pc('#6e6a70'), 0.7);
+                    if (hsh > 0.9) col = mix(col, pc('#ffe2b4'), 0.85);   // (a roof turned to the sun)
+                    col = mix(col, pc('#c9b9b0'), 0.25 * smooth(0.6, 1, tdist));   // (the mist round its edge)
+                } else {
+                    // the paddies: a patchwork of fields, a third of them flooded (they hold the sky)
+                    const u = x * 0.86 + z * 0.5, fi = Math.floor(u / 110), v = -x * 0.5 + z * 0.86 + P.h1(fi, 9) * 70, fj = Math.floor(v / (55 + 40 * P.h1(fi, 4))), hh = P.h1(fi * 31 + 5, fj * 17 + 3);
+                    const vi = Math.floor(x / 650), vj = Math.floor(z / 650), vh = P.h1(vi * 5 + 1, vj * 9 + 2), vd = Math.hypot(x - (vi + 0.5) * 650, z - (vj + 0.5) * 650);
+                    if (vh < 0.22 && vd < 110 + 60 * P.h1(vi, vj)) {   // a village: its roofs in their trees
+                        const hv = P.h1(Math.floor(x / 18) * 3, Math.floor(z / 14) * 7);
+                        col = hv < 0.35 ? pc('#3f5243') : hv < 0.6 ? pc('#6c6366') : hv < 0.92 ? pc('#a89c90') : pc('#ffdcb0');
+                    } else if (hh < 0.2) {
+                        const rvv = [r[0], -r[1], r[2]], ang = Math.acos(clamp(dot(norm(rvv), sv), -1, 1)) / DEG;
+                        col = mix(mix(mix(dawnAt(az, el + 4), pc('#c9b39a'), 0.35), FIELD[0], 0.42), pc('#ffdcaa'), clamp(Math.exp(-((ang / 18) ** 2)) * 0.8));
+                    } else col = mix(FIELD[Math.floor(hh * 977) % FIELD.length], FIELD[Math.floor(hh * 131) % FIELD.length], 0.5 + 0.5 * P.n2(3, x / 40, z / 40));
+                    const fv = v / (55 + 40 * P.h1(fi, 4)), edge = Math.min((u / 110 - fi), 1 - (u / 110 - fi)) * 110 < 4 || Math.min(fv - fj, 1 - (fv - fj)) * 60 < 3;
+                    if (edge && sc > 0.08) col = mix(col, P.h1(fi, fj * 3) < 0.15 ? pc('#33473a') : pc('#4f5a44'), 0.5);   // (the dikes, some with a line of trees)
+                    col = mix(col, mix(SHADE_T, FIELD[1], 0.4), 0.18);
+                }
+            }
+            // the air: to the horizon's colour
+            col = mix(col, dawnAt(az, 0.3), clamp((1 - Math.exp(-dist / 26000)) * 1.02));
+            d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
+        }
+        tg.putImageData(im, 0, 0);
+        g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+        g.drawImage(cv, x0, y0, w * q, h * q);
+    }
+    // the hills: ridges standing on the plain, far to near, each hazier than the one before it
+    function coastRidges(g, c, azOff) {
+        const sv = sunVec(azOff);
+        CO.ridges.slice().reverse().forEach((Rg, li) => {
+            const pts = [], zs = [];
+            const half = Rg.x * 0.95;
+            for (let z = -half; z <= half; z += Rg.span / 22) {
+                if (z > CO.shore(Rg.x) - 400) break;
+                const drop = (Rg.x * Rg.x) / (2 * REARTH);
+                pts.push(c.pt([Rg.x, ridgeY(Rg, z) * smooth(CO.shore(Rg.x) - 300, CO.shore(Rg.x) - 4000, z) - drop, z])); zs.push(z);
+            }
+            if (pts.length < 3) return;
+            const base = c.pt([Rg.x, -(Rg.x * Rg.x) / (2 * REARTH) - 40, zs[zs.length - 1]]), base0 = c.pt([Rg.x, -(Rg.x * Rg.x) / (2 * REARTH) - 40, zs[0]]);
+            const poly = pts.concat([[base[0], base[1] + 6], [base0[0], base0[1] + 6]]);
+            const az = 90 + azOff, air = clamp(1 - Math.exp(-Rg.x / 24000)), body = mix(pc('#44544f'), dawnAt(az, 0.6), air), lo = mix(body, dawnAt(az, 0.1), 0.45);
+            P.grade(g, poly, [0, Math.min(...pts.map((p) => p[1]))], [0, base[1]], [tone(body, -0.02), body, lo], { seed: 'cr' + li, wob: 0.3, dir: 0.1, streak: 0.5 });
+            // the faces turned to the sun (to the left, ahead): gold along the ridge where it falls leftwards
+            g.save(); P.path(g, poly); g.clip();
+            for (let i = 0; i < pts.length - 1; i++) {
+                const a = pts[i], b = pts[i + 1];
+                if (a[1] > b[1] + 0.2) { const gl = mix(body, GOLD, 0.55 * (1 - air * 0.6)); P.rule(g, [a[0], a[1] + 1.5], [b[0], b[1] + 1.5], gl, 2.4, { alpha: 0.75, seed: i + li * 50 }); P.dab(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 7, Math.abs(b[0] - a[0]) * 0.45 + 2, 5, 0, gl, { alpha: 0.3 }); }
+            }
+            // the mist lying in its feet
+            P.glow(g, (base[0] + base0[0]) / 2, base[1] - 4, W * 0.7, 26, dawnAt(az, 0.4), 0.55, 'source-over');
+            g.restore();
+        });
+    }
+    // the town's lines over the bed: the levees along the river, the viaduct across the plain, a road along the shore
+    function coastLines(g, c, azOff) {
+        const T = tools(g, c, [-40, 0, W + 40, H + 40]);
+        const R = CO.river;
+        for (const side of [-1, 1]) {
+            const pts = [];
+            for (let i = 0; i < 40 && i < R.length - 1; i++) { const a = R[i], b = R[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = -(b[1] - a[1]) / len, nz = (b[0] - a[0]) / len, rw = 30 + 70 * Math.exp(-(i * 120) / 1500) + 25; pts.push(c.pt([a[0] + nx * rw * side, 4, a[1] + nz * rw * side])); }
+            P.stroke(g, pts, 1.6, mix(pc('#9aa47c'), GOLD, 0.3), { alpha: 0.8, seed: 'lev' + side, t0: 0, t1: 0 });
+        }
+        // the railway on its viaduct, a straight line across the plain through the town
+        const ry = (x) => CO.mouth[1] - 900 + (x - CO.mouth[0]) * -0.15;
+        T.R([2500, 8, ry(2500)], [14000, 8, ry(14000)], pc('#cfc6b6'), 1.4, { alpha: 0.8, taper: false });
+        // the coast road along the shore
+        const rp = [];
+        for (let x = 1700; x < 16000; x += 150) rp.push(c.pt([x, 1, CO.shore(x) - 160]));
+        P.stroke(g, rp, 1.1, pc('#b8ae9e'), { alpha: 0.7, seed: 'croad', t0: 0, t1: 0 });
+        // the breakwater and the harbour at the mouth, a lighthouse's white dot
+        const [mx, mz] = CO.mouth;
+        T.R([mx - 300, 3, mz + 40], [mx - 120, 3, mz + 420], pc('#e6e0d4'), 1.6, { taper: false });
+        T.R([mx + 260, 3, mz + 30], [mx + 60, 3, mz + 380], pc('#e6e0d4'), 1.6, { taper: false });
+        const lh = c.pt([mx - 120, 12, mz + 420]); P.dab(g, lh[0], lh[1], 1.6, 2.2, 0, pc('#fbf6ec'));
+        // the sea's ripples: short strokes lighter (the sky higher up in them) and darker, finer far off
+        {
+            const r = P.rng('co/rip'), sv = sunVec(azOff);
+            for (let i = 0; i < 2600; i++) {
+                const X = r() * W, Y = c.cy - c.f * Math.tan(-VIEWS.coast.pitch * DEG) + 6 + r() * (H - 160), ry = c.ray(X, Y);
+                if (ry[1] >= -1e-3) continue;
+                const t = -c.eye[1] / ry[1], x = c.eye[0] + ry[0] * t, z = c.eye[2] + ry[2] * t;
+                if (z < CO.shore(x) + 30 || CO.islands.some((I) => Math.hypot(x - I[0], z - I[1]) < I[2] * 1.3)) continue;
+                const sc = c.f / t, len = clamp(sc * (20 + r() * 50), 2, 40), up = r() < 0.55, az = Math.atan2(ry[0], ry[2]) / DEG + azOff;
+                const col = up ? mix(dawnAt(az, 12 + r() * 20), pc('#ffe6c0'), 0.2) : pc('#2f4362');
+                P.rule(g, [X - len / 2, Y], [X + len / 2, Y + (r() - 0.5) * 0.5], col, clamp(sc * 3, 0.6, 2.2), { alpha: (up ? 0.45 : 0.35) * (1 - clamp(t / 30000)), dry: 0.3, seed: i });
+            }
+        }
+        // islands: wooded cones in contour layers, lit on the sun's side (ahead, left), rock and surf at the waterline
+        const svh = norm([sunVec(azOff)[0], 0, sunVec(azOff)[2]]);
+        for (const I of CO.islands) {
+            const s0 = c.scaleAt([I[0], 0, I[1]]);
+            if (I[2] * s0 < 2) continue;
+            const air = clamp(1 - Math.exp(-I[0] / 26000)), hz = dawnAt(90 + azOff, 0.6), ring = (k, y, sh = [0, 0]) => {
+                const out = [];
+                for (let a = 0; a < 6.2832; a += 0.2) { const w = 1 + 0.22 * P.n1(I[0], a * 2); out.push(c.pt([I[0] + Math.cos(a) * I[2] * k * w + sh[0], y, I[1] + Math.sin(a) * I[2] * k * w + sh[1]])); }
+                return out;
+            };
+            // the surf, then the rock, then the woods ring on ring up to the top
+            P.path(g, ring(1.12, 0)); g.fillStyle = css(mix(pc('#e9ece6'), hz, air), 0.55); g.fill();
+            P.path(g, ring(1.0, 0)); g.fillStyle = css(mix(pc('#8c7f6e'), hz, air)); g.fill();
+            for (let k = 0; k < 6; k++) {
+                const kk = 0.96 - k * 0.15, y = I[3] * (1 - kk * kk) + 4, base = mix(mix(pc('#2f4638'), pc('#41573f'), k / 6), hz, air);
+                const pts = ring(kk, y);
+                P.path(g, pts); g.fillStyle = css(base); g.fill();
+                g.save(); P.path(g, pts); g.clip();
+                const lit = ring(kk, y, [svh[0] * I[2] * 0.35, svh[2] * I[2] * 0.35]);
+                g.globalCompositeOperation = 'source-atop';
+                P.path(g, ring(kk, y).map((p, i) => [p[0] * 2 - lit[i][0], p[1] * 2 - lit[i][1]]));
+                g.fillStyle = css(mix(mix(pc('#c7a26b'), pc('#8f9a5c'), 0.3), hz, air), 0.85); g.fill('evenodd');
+                g.restore();
+            }
+        }
+    }
+    // the clouds under us: the sea of cloud breaking up into heaps 300 m under them, sliding by
+    const CO_PUFFS = (() => {
+        const r = P.rng('air/co/puffs'), out = [];
+        for (let i = 0; out.length < 11 && i < 200; i++) {
+            const x = 1600 + r() * 3600, z = (r() - 0.5) * 5200, y = 850 + r() * 250, t = (1800 - y) / 1800;
+            if (Math.hypot(x - 6200 * t, z - 505 * t) < 900 + 500 * t) continue;   // (keep the town and the mouth clear)
+            out.push([x, z, y, 35 + r() * 70]);
+        }
+        return out;
+    })();
+    function coastBack(g, env, t, o) {
+        const v = VIEWS.coast, s = clamp(runOf('coast', t, o), v.sMid - v.sMar, v.sMid + v.sMar), cm = cam('coast', v.sMid);
+        Motion.sprite('air/coast/all', { x: -20, y: -20, w: W + 40, h: H + 40 }, env.k, (gg) => {
+            const hz = cm.cy - cm.f * Math.tan((Math.atan(Math.sqrt((2 * cm.eye[1]) / REARTH)) - v.pitch * DEG * -1) * -1);
+            skyPaint(gg, cm, v.azOff, { seed: 'coast', clouds: CO_CLOUDS, y1: H * 0.45 });
+            coastBed(gg, cm, v.azOff, { y0: 60 });
+            coastRidges(gg, cm, v.azOff);
+            coastLines(gg, cm, v.azOff);
+            P.gouache(gg, 1);
+        }).draw(g);
+        // the heaps under us (painted once at the shot's middle; they are near enough to slide)
+        const sp = strip(env, 'coast/puffs', cm, 1800, v.sMar, 0, H + 20, (gg, bx) => {
+            for (const [x, z, y, R] of CO_PUFFS.slice().sort((a, b) => b[0] - a[0])) {
+                const rounds = [], r = P.rng('cop' + x);
+                for (let k = 0; k < 9; k++) rounds.push({ c: [x + (r() - 0.5) * R, y + r() * R * 0.5, cm.eye[2] + z + (r() - 0.5) * R * 2.2], R: R * (0.35 + 0.35 * r()), wide: 1.2 });
+                for (let k = 0; k < 7; k++) rounds.push({ c: [x - R * 0.2 + (r() - 0.5) * R, y + R * 0.6 + r() * R * 0.25, cm.eye[2] + z + (r() - 0.5) * R * 1.6], R: R * (0.18 + 0.15 * r()), wide: 1.15 });
+                paintRounds(gg, cm, rounds, { x: bx[0], y: bx[1], w: bx[2] - bx[0], h: bx[3] - bx[1] }, { azOff: v.azOff, seed: 'cop' + x, h: 160, hs: R * 0.02, pal: TOPPAL, rim: 0.5 });
+            }
+        });
+        slideDraw(g, sp, (v.f * (s - v.sMid)) / 1800);
+        coastLive(g, t, cm, v);
+        if (o.between) o.between(g);
+    }
+    const CO_CLOUDS = [{ kind: 'bar', az: 150, el: 2.2, w: 26, h: 1.4, warm: 0.9 }, { kind: 'bar', az: 205, el: 1.2, w: 24, h: 1.0, warm: 0.3 }, { kind: 'cirrus', az: 190, el: 10, w: 30, h: 4 }, { kind: 'heap', az: 230, el: 1.0, w: 6, h: 2 }];
+    // boats on the bay drawing their wakes (moving: the second thing that moves), gulls far under us
+    function coastLive(g, t, c, v) {
+        const tw = twos(t);
+        [[2600, -100, 0.9, 6], [4200, 1200, -0.6, 4], [7100, 900, 1.2, 8], [3600, 600, 0.4, 3]].forEach(([x, z, dir, spd], i) => {
+            const zz = z + (tw - B(159)) * spd * 5 * Math.sign(dir), p = [x + (tw - B(159)) * spd * 3 * dir, 0, zz], q = c.pt(p), sc = c.scaleAt(p);
+            if (z > CO.shore(x) + 100 || true) {
+                // its wake: a V opening behind it, 120 m long
+                const back = c.pt([p[0] - 120 * dir * 0.5, 0, zz - 120 * Math.sign(dir)]), vx = back[0] - q[0], vy = back[1] - q[1], vl = Math.hypot(vx, vy) || 1;
+                for (const sd of [-1, 1]) P.rule(g, q, [back[0] + (sd * -vy / vl) * vl * 0.3, back[1] + (sd * vx / vl) * vl * 0.3], pc('#e9eef0'), 0.8, { alpha: 0.55, taper: true });
+                P.rule(g, q, back, pc('#dfe8ea'), 1.2, { alpha: 0.4, taper: true });
+                P.dab(g, q[0], q[1], Math.max(1.4, sc * 14), Math.max(1, sc * 5), Math.atan2(vy, vx), pc('#f4f1ea'));
+            }
+        });
+    }
+
     // ==================================================================================== DISPATCH
-    const BACKS = { roofs: roofsBack, wires: wiresBack, avenue: avenueBack };
-    const FORES = { wires: wiresFore, avenue: avenueFore };
+    const BACKS = { roofs: roofsBack, wires: wiresBack, avenue: avenueBack, aurora: auroraBack, cloudtops: cloudtopsBack, coast: coastBack };
+    const FORES = { wires: wiresFore, avenue: avenueFore, aurora: auroraFore, cloudtops: cloudtopsFore };
     function back(g, env, view, t, o = {}) {
         const f = BACKS[view];
         if (!f) throw new Error('Air: no view ' + view);
@@ -1999,5 +2497,5 @@ const Air = (() => {
         const v = VIEWS[view], m = v.marks.run, c = cam(view), q = c.P({ x: m[0], y: m[2] ?? 0, z: m[1] });
         return { x: q.x, y: q.y, s: q.s };
     }
-    return { _: { sunlit, houses, WORLD, heightAt, litTown, TW, TR },  VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: fallAt, kick: (x, t) => (typeof KICK !== 'undefined' ? KICK(x, t) : () => {}) };
+    return { _: { sunlit, houses, WORLD, heightAt, litTown, TW, TR },  VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: fallAt, kick };
 })();

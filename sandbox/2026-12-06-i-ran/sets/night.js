@@ -1962,14 +1962,15 @@ const Night = (() => {
             const kk = clamp(0.45 * ny + 0.12 * ne - (ny < -0.3 ? 0.3 : 0), -1, 1), v0 = (0.42 + 0.07 * kk + 0.07 * Math.max(0, ny)) * k;
             v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], RN.tint, 0.34 - 0.06 * kk);
         } else {
-            const v0 = (0.7 + 0.07 * Math.max(0, ny) + 0.06 * Math.max(0, ne) - (ny < -0.3 ? 0.1 : 0)) * k;
-            v = mix(mul(col, v0), RN.slate, 0.22 - 0.07 * Math.max(0, ny) - 0.06 * Math.max(0, ne));
+            // (a little under the town's first light, and cooler: the print's finish warms it)
+            const v0 = (0.64 + 0.07 * Math.max(0, ny) + 0.08 * Math.max(0, ne) - (ny < -0.3 ? 0.1 : 0)) * k;
+            v = mix(mul(col, v0), RN.slate, 0.3 - 0.07 * Math.max(0, ny) - 0.08 * Math.max(0, ne));
             if (ny > 0) v = mix(v, mul(mix(col, RN.skyl, 0.45), 0.84), 0.18 * ny);
             if (ne > 0) v = mix(v, mul(mix(col, RN.eglow, 0.4), 0.92), 0.32 * ne);
         }
         if (RLIGHTS) {
             const dx = BULB[0] - p[0], dy = BULB[1] - p[1], dz = BULB[2] - p[2], d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2) + 1e-6;
-            const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * d)) * 0.75 + 0.25), e = (RMODE === 'night' ? 0.95 : 0.4) * f * Math.exp(-d2 / 9);
+            const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * d)) * 0.75 + 0.25), e = (RMODE === 'night' ? 0.95 : 0.4) * f * Math.exp(-d2 / 20);
             if (e > 0.01) v = mix(v, mul(mix(col, RN.lamp, 0.4), 0.9), clamp(e) * 0.65);
         }
         return v;
@@ -2009,7 +2010,7 @@ const Night = (() => {
         if (sg) sg = clipSeg(sg[0], sg[1]);
         if (!sg) return;
         const [sa, sb] = sg;
-        P.rule(K.g, sa, sb, base, w, { taper: false, wob: 0.15, dry: o.dry ?? 0.08 });
+        P.rule(K.g, sa, sb, base, w, { taper: false, wob: 0, dry: o.dry ?? 0 });
         if (w > 2.2) {
             // the lit edge: on the side the light comes from (the sky at night, the east at dawn)
             const L = RMODE === 'night' ? [0, 1, 0] : [EASTR[0] * 0.7, 0.7, EASTR[2] * 0.7], s0 = c.pt(m), s1 = c.pt([m[0] + L[0] * 0.05, m[1] + L[1] * 0.05, m[2] + L[2] * 0.05]);
@@ -2036,7 +2037,15 @@ const Night = (() => {
         // the far deck in the air's colour a little, the near warmer (a glaze by distance)
         for (let z = z0 + 1; z < z1; z += 1) {
             K.line(dk(x0, z), dk(x1, z), rl(RC.lap, [0, 1, 0], [0, 0, z]), Math.max(1, 0.03 * K.sc(dk((x0 + x1) / 2, z))), { taper: false, alpha: 0.75, wob: 0.3 });
-            K.line(dk(x0, z + 0.03), dk(x1, z + 0.03), rl(RC.bubble, [0, 1, 0], [0, 0, z]), Math.max(0.8, 0.008 * K.sc(dk((x0 + x1) / 2, z))), { taper: false, alpha: 0.4 });
+            K.line(dk(x0, z + 0.03), dk(x1, z + 0.03), rl(RC.bubble, [0, 1, 0], [0, 0, z]), Math.max(1, 0.012 * K.sc(dk((x0 + x1) / 2, z))), { taper: false, alpha: 0.7 });
+        }
+        // cracks in the sheet (fine wavy lines), dirt along the upstands' feet
+        { const rc = rr('crack'); for (let i = 0; i < 9; i++) { let x = x0 + 0.5 + rc() * (x1 - x0 - 1), z = z0 + 0.5 + rc() * (z1 - z0 - 1); const pts = []; for (let k = 0; k < 6; k++) { pts.push(c.pt(dk(x, z))); x += (rc() - 0.5) * 0.3; z += 0.08 + rc() * 0.1; } if (c.depth(dk(x, z)) > 0.6) P.stroke(g, pts, 1.1, rl(RC.stain, [0, 1, 0], dk(x, z)), { alpha: 0.6 }); } }
+        // the bulb's shadows of the stand's legs, long across the deck (at night, in its light)
+        if (RLIGHTS && RMODE === 'night') {
+            const sh = (p) => { const k = BULB[1] / (BULB[1] - p[1]); return dk(BULB[0] + (p[0] - BULB[0]) * k, BULB[2] + (p[2] - BULB[2]) * k); };
+            for (const x of STAND.xs) for (const zz of STAND.zs) { const a = sh([x, 0.3, zz]), b = sh([x, 1.5, zz]); let sg = c.seg(a, b); if (sg) sg = clipSeg(sg[0], sg[1]); if (sg) P.rule(g, sg[0], sg[1], rl(RC.stain, [0, 1, 0], a), Math.max(2, 0.09 * c.scaleAt(a)), { taper: true, alpha: 0.55 }); }
+            for (const zz of STAND.zs) { const a = sh([STAND.xs[0], 0.45, zz]), b = sh([STAND.xs[1], 0.45, zz]); let sg = c.seg(a, b); if (sg) sg = clipSeg(sg[0], sg[1]); if (sg) P.rule(g, sg[0], sg[1], rl(RC.stain, [0, 1, 0], a), Math.max(1.5, 0.05 * c.scaleAt(a)), { taper: false, alpha: 0.45 }); }
         }
         // patches of newer sheet, their edges sealed
         [[-0.4, 1.2, 0.8, 0.6, RC.patch], [1.4, 3.0, 0.9, 0.7, RC.patchNew], [-3.8, 3.6, 1.2, 0.8, RC.patch], [-0.2, -2.2, 1.4, 0.9, RC.patchNew], [2.0, -1.0, 0.7, 0.6, RC.patch]].forEach(([x, z, w, d, col], i) => {
@@ -2170,9 +2179,15 @@ const Night = (() => {
         const ac = [-3.38, -2.68, 0.1, 0.72, -1.55, -0.75];
         rbox(K, c, [ac[0], ac[1], 0, 0.1, ac[4], ac[5]], RC.stand, { flat: true, seed: 'acstand' });
         const fa = rbox(K, c, ac, RC.ac, { seed: 'ac', streak: 0.3 });
-        if (fa[3]) { const fq = faceQ(c, [ac[1] + 0.003, 0.66, -1.5], [0, 0, 0.5], [0, -0.52, 0]), ctr = fq(0.45, 0.5), s = c.scaleAt([ac[1], 0.4, -1.25]);
-            P.dab(g, ctr[0], ctr[1], s * 0.42, s * 0.42, 0, rl(C('#5a5664'), [1, 0, 0], [ac[1], 0.4, -1.25]), { seed: 'fan' });
-            for (let k = 0; k < 5; k++) { g.beginPath(); g.ellipse(ctr[0], ctr[1], s * 0.04 * (k + 1), s * 0.04 * (k + 1), 0, 0, Math.PI * 2); g.strokeStyle = css(rl(RC.ac, [1, 0, 0], [ac[1], 0.4, -1.25]), 0.8); g.lineWidth = Math.max(1, s * 0.008); g.stroke(); } }
+        if (fa[3]) {
+            // the fan's round grille on its face (in the face's own perspective), rings and spokes
+            const P3 = (u, v) => [ac[1] + 0.003, 0.41 + v * 0.22, -1.2 + u * 0.22], ring = (rad) => { const pts = []; for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push(c.pt(P3(Math.cos(a) * rad, Math.sin(a) * rad))); } return pts; };
+            const cc = rl(C('#4c4a58'), [1, 0, 0], P3(0, 0)), lc = rl(RC.ac, [1, 0, 0], P3(0, 0));
+            flat(g, ring(1), cc);
+            for (let k = 1; k <= 4; k++) P.stroke(g, ring(k / 4), 1.2, lc, { alpha: 0.8 });
+            for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI; P.rule(g, c.pt(P3(Math.cos(a), Math.sin(a))), c.pt(P3(-Math.cos(a), -Math.sin(a))), lc, 1.2, { alpha: 0.8 }); }
+            const lq = faceQ(c, [ac[1] + 0.003, 0.7, -1.5], [0, 0, 0.14], [0, -0.04, 0]); flat(g, qr(lq, 0, 0, 1, 1), rl(C('#5a7ac4'), [1, 0, 0], P3(0, 0)));
+        }
         rod(K, c, [-3.0, 0.5, -1.5], [-3.0, 0.5, -1.62], 0.03, RC.alu);
     }
     // the tank and its stand. part 'near' gives the rods that pass in front of the cast in 'roof'
@@ -2192,6 +2207,16 @@ const Night = (() => {
         for (let y = 0.3; y < T + STAND.h + 0.5; y += 0.3) out.push({ a: [lx - 0.2, y, lz], b: [lx + 0.2, y, lz], d: 0.025, ladder: true });
         for (const p of out) p.near = (p.a[2] >= zb - 0.01 && p.b[2] >= zb - 0.01) || (p.a[0] >= xb - 0.01 && p.b[0] >= xb - 0.01);
         return out;
+    }
+    // a leg of the stand: an angle 75 × 75, its two flanges lit each by its own normal, rust at
+    // its foot and the bolted joints of the ties
+    function leg(K, c, rd) {
+        const h = rd.d / 2, { x, z } = rd, y0 = rd.a[1], y1 = rd.b[1], g = K.g;
+        rbox(K, c, [x - h, x + h, y0, y1, z - h, z + h], RC.stand, { flat: true, k: 1 });
+        const ed = c.eye[0] > x ? x + h : x - h, ez = c.eye[2] > z ? z + h : z - h;
+        K.line([ed, y0, ez], [ed, y1, ez], rl(tone(RC.stand, 0.1), [0, 1, 0], [x, 1, z]), Math.max(1, 0.012 * K.sc([x, 1, z])), { taper: false, alpha: 0.8 });
+        for (const y of [0.45, 1.35]) { const p = [ed, y, ez]; if (c.depth(p) < 0.3) continue; const q = c.pt(p), s = c.scaleAt(p); P.dab(g, q[0], q[1], s * 0.1, s * 0.12, 0, rl(RC.stand, [0, 0, -1], p), { seed: 'gus' + x + z + y }); P.dab(g, q[0], q[1], s * 0.02, s * 0.02, 0, rl(RC.rust, [0, 0, -1], p), { seed: 'bo' + x + z + y }); }
+        K.line([x, y0 + 0.02, ez], [x, y0 + 0.25, ez], rl(RC.rust, [0, 0, -1], [x, y0, z]), Math.max(1, 0.05 * K.sc([x, y0, z])), { alpha: 0.5 });
     }
     function tank(K, c) {
         const g = K.g, { cx, cz, R, top: y0, h } = STAND, y1 = y0 + h, N = 64;
@@ -2242,19 +2267,56 @@ const Night = (() => {
         const g = K.g, A = [LAUNDRY.x0, 0, LAUNDRY.z], Bp = [LAUNDRY.x1, 0, LAUNDRY.z], Y = LAUNDRY.y;
         for (const p of [A, Bp]) { rod(K, c, [p[0], 0, p[2]], [p[0], Y + 0.05, p[2]], 0.05, RC.post); rod(K, c, [p[0], Y, p[2] - 0.3], [p[0], Y, p[2] + 0.3], 0.04, RC.post); rbox(K, c, [p[0] - 0.14, p[0] + 0.14, 0, 0.1, p[2] - 0.14, p[2] + 0.14], C('#7a7484'), { flat: true }); }
         rod(K, c, [A[0] - 0.2, Y + 0.02, A[2] - 0.2], [Bp[0] + 0.2, Y + 0.02, Bp[2] - 0.2], 0.035, RC.pole);
-        // the towel over the pole (folded over it, hanging both sides, a little blown)
-        const tz = 4.9, tx0 = 2.05, tx1 = 2.55, sway = 0.05;
-        const tw = [[tx0, Y + 0.02, tz], [tx1, Y + 0.02, tz], [tx1 + sway, Y - 0.55, tz + 0.08], [tx0 + sway, Y - 0.58, tz + 0.08]];
-        K.paint(tw, rl(RC.towel, [0, 0, -1], [2.3, Y - 0.3, tz]), { seed: 'towel', streak: 0.8, dir: Math.PI / 2 });
-        for (let k = 1; k < 4; k++) K.line([lerp(tx0, tx1, k / 4), Y, tz], [lerp(tx0, tx1, k / 4) + sway, Y - 0.56, tz + 0.08], rl(tone(RC.towel, -0.08), [0, 0, -1], [2.3, Y, tz]), Math.max(1, 0.012 * K.sc([2.3, Y, tz])), { alpha: 0.6 });
-        K.line([tx0 + sway, Y - 0.52, tz + 0.08], [tx1 + sway, Y - 0.5, tz + 0.08], rl(C('#f6f0f0'), [0, 0, -1], [2.3, Y, tz]), Math.max(1, 0.02 * K.sc([2.3, Y, tz])), { taper: false, alpha: 0.8 });
-        // the pinch hanger: a ring of pegs on its hook, two socks
-        const hp = [2.85, Y - 0.02, 4.98];
+        // the towel over the pole: its back half hanging a little lower than the front, a white
+        // band near its hem, its folds; the pinch hanger beside it with a pair of socks
+        const pz = LAUNDRY.z - 0.2, tx0 = LAUNDRY.x0 + 0.45, tx1 = tx0 + 0.5, Lc = [tx0 + 0.25, Y - 0.3, pz];
+        const layer = (dz, len, col, seed) => {
+            const top = (u) => [lerp(tx0, tx1, u), Y + 0.01, pz + dz], bot = (u) => [lerp(tx0, tx1, u) + 0.03 * Math.sin(u * 7), Y - len + 0.025 * Math.sin(u * 9 + 1), pz + dz + 0.04];
+            const pts = []; for (let k = 0; k <= 8; k++) pts.push(top(k / 8)); for (let k = 8; k >= 0; k--) pts.push(bot(k / 8));
+            K.paint(pts, rl(col, [0, 0, -1], Lc), { seed, streak: 0.6, dir: Math.PI / 2 });
+            for (let k = 1; k < 6; k++) { const u = k / 6; K.line(top(u), bot(u), rl(tone(col, -0.09), [0, 0, -1], Lc), Math.max(1, 0.02 * K.sc(Lc)), { alpha: 0.5 }); }
+            const b0 = (u) => { const a = top(u), b = bot(u); return [lerp(a[0], b[0], 0.82), lerp(a[1], b[1], 0.82), lerp(a[2], b[2], 0.82)]; }, b1 = (u) => { const a = top(u), b = bot(u); return [lerp(a[0], b[0], 0.88), lerp(a[1], b[1], 0.88), lerp(a[2], b[2], 0.88)]; };
+            const band = []; for (let k = 0; k <= 8; k++) band.push(b0(k / 8)); for (let k = 8; k >= 0; k--) band.push(b1(k / 8));
+            K.fill(band, rl(C('#f8f2ee'), [0, 0, -1], Lc), 0.9);
+        };
+        layer(0.03, 0.62, tone(RC.towel, -0.05), 'towelB');
+        layer(-0.02, 0.5, RC.towel, 'towelF');
+        const hp = [tx1 + 0.35, Y - 0.02, pz];
         K.line(hp, [hp[0], Y - 0.18, hp[2]], rl(RC.alu, [0, 0, -1], hp), Math.max(1, 0.01 * K.sc(hp)), { taper: false });
         const ring = []; for (let k = 0; k <= 16; k++) { const a = (k / 16) * Math.PI * 2; ring.push([hp[0] + Math.cos(a) * 0.15, Y - 0.2, hp[2] + Math.sin(a) * 0.15]); }
         const rp = ring.map((p) => c.pt(p)); P.stroke(g, rp, Math.max(1, 0.012 * K.sc(hp)), rl(RC.peg, [0, 1, 0], hp));
         for (let k = 0; k < 8; k++) { const p = ring[k * 2], q = c.pt(p), s = c.scaleAt(p); P.dab(g, q[0], q[1] + s * 0.02, s * 0.02, s * 0.05, 0, rl(RC.peg, [0, 0, -1], p), { seed: 'peg' + k }); }
         for (const [k, len] of [[3, 0.24], [11, 0.2]]) { const p = ring[k], a = c.pt([p[0], p[1] - 0.02, p[2]]), b = c.pt([p[0] + 0.02, p[1] - len, p[2]]), s = c.scaleAt(p); Cel.piece(g, { shape: [[a[0] - s * 0.03, a[1], 1], [a[0] + s * 0.03, a[1], 1], [b[0] + s * 0.03, b[1]], [b[0] + s * 0.07, b[1] + s * 0.03], [b[0] - s * 0.03, b[1] + s * 0.035]], fill: css(rl(RC.sock, [0, 0, -1], p)), line: false, seed: 'sock' + k }); }
+    }
+    // a yellow beer crate (someone's seat up here) with a can left on it
+    function crate(K, c) {
+        const g = K.g, [x, , z] = CRATE, b = [x - 0.23, x + 0.23, 0, 0.3, z - 0.17, z + 0.17];
+        const f = rbox(K, c, b, C('#f2c234'), { seed: 'crate', streak: 0.2 });
+        // its lattice: the side faces' openings darker, the top's grid
+        for (const [i, pts] of Object.entries(f)) {
+            const q = quad(...K.poly(pts).slice(0, 4));
+            if (K.poly(pts).length < 4) continue;
+            const dark = rl(C('#8a5a20'), [0, 0, -1], [x, 0.15, z]);
+            if (i === '0') { for (let k = 1; k < 5; k++) { P.rule(g, q(k / 5, 0.05), q(k / 5, 0.95), dark, 1.2, { alpha: 0.7 }); P.rule(g, q(0.05, k / 5), q(0.95, k / 5), dark, 1.2, { alpha: 0.7 }); } continue; }
+            for (let k = 0; k < 4; k++) flat(g, qr(q, 0.08 + k * 0.23, 0.3, 0.08 + k * 0.23 + 0.15, 0.62), dark, 0.75);
+        }
+        const cp = [x + 0.05, 0.3, z - 0.02];
+        rod(K, c, cp, [cp[0], 0.42, cp[2]], 0.066, C('#d8dce2'));
+        const q = c.pt([cp[0], 0.36, cp[2]]), s = c.scaleAt(cp); P.dab(g, q[0], q[1], s * 0.05, s * 0.045, 0, rl(C('#d84a4a'), [0, 0, -1], cp), { seed: 'can' });
+    }
+    // a broom leaning on the right upstand, its bristles splayed
+    function broom(K, c) {
+        const a = [4.3, 0.05, 2.0], b = [4.44, 1.25, 2.4];
+        rod(K, c, [a[0], 0.2, a[2] + 0.07], b, 0.025, C('#c8a878'));
+        const g = K.g, pts = [a, [a[0] + 0.02, 0.24, a[2] + 0.05], [a[0] + 0.03, 0.24, a[2] + 0.11], [a[0] + 0.03, 0.02, a[2] + 0.2]].map((p) => c.pt(p));
+        if (pts.every((p) => isFinite(p[0]))) { flat(g, pts, rl(C('#c89a4a'), [-1, 0, 0], a)); for (let k = 0; k < 6; k++) P.rule(g, lerp2(pts[1], pts[2], k / 5), lerp2(pts[0], pts[3], k / 5), rl(C('#8a6a30'), [-1, 0, 0], a), 1, { alpha: 0.6 }); }
+    }
+    const lerp2 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+    // a garden hose in coils by the hut
+    function hose(K, c) {
+        const g = K.g, [x, , z] = [-3.0, 0, -0.6];
+        for (let k = 0; k < 4; k++) { const rad = 0.22 - k * 0.025, pts = []; for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push(c.pt([x + Math.cos(a) * rad, 0.03 + k * 0.025, z + Math.sin(a) * rad])); } P.stroke(g, pts, Math.max(1.2, 0.025 * K.sc([x, 0, z])), rl(C('#4c9a5c'), [0, 1, 0], [x, 0, z])); }
+        P.stroke(g, [c.pt([x + 0.22, 0.03, z]), c.pt([x + 0.6, 0.02, z + 0.3]), c.pt([x + 0.7, 0.02, z + 0.9])], Math.max(1.2, 0.025 * K.sc([x, 0, z])), rl(C('#4c9a5c'), [0, 1, 0], [x, 0, z]));
     }
     function vent(K, c) {
         const g = K.g, p = VENT;
@@ -2298,7 +2360,23 @@ const Night = (() => {
             const a = (ROOF.head) * RD, corners = [[b.x - b.w / 2, b.z - b.d / 2], [b.x + b.w / 2, b.z - b.d / 2], [b.x + b.w / 2, b.z + b.d / 2], [b.x - b.w / 2, b.z + b.d / 2]];
             void a;
             const col = silAt(b.p), top = corners.map(([x, z]) => fromTownR([x, b.h, z])), bot = corners.map(([x, z]) => fromTownR([x, 0, z]));
-            for (let i = 0; i < 4; i++) K.fill([top[i], top[(i + 1) % 4], bot[(i + 1) % 4], bot[i]], tone(col, i % 2 ? 0.015 : -0.01));
+            const eT = toTownR(c.eye), NRM = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+            for (let i = 0; i < 4; i++) {
+                const [ax, az] = corners[i], [bx, bz] = corners[(i + 1) % 4], mx = (ax + bx) / 2, mz = (az + bz) / 2;
+                if (NRM[i][0] * (eT[0] - mx) + NRM[i][1] * (eT[2] - mz) <= 0) continue;
+                const fc = tone(col, i % 2 ? 0.02 : -0.01);
+                K.fill([top[i], top[(i + 1) % 4], bot[(i + 1) % 4], bot[i]], fc);
+                // its floors (the slab edges a hair lighter) and its windows, dark or lit
+                for (let y = 2.9; y < b.h - 0.5; y += 2.9) K.line(fromTownR([ax, y, az]), fromTownR([bx, y, bz]), tone(fc, 0.035), 1, { taper: false, alpha: 0.8 });
+                const L = Math.hypot(bx - ax, bz - az), nw = Math.floor(L / 3);
+                for (let fl = 0; fl < Math.floor(b.h / 2.9) - 0.5; fl++) for (let k = 0; k < nw; k++) {
+                    const u0 = (k + 0.3) / nw, u1 = (k + 0.7) / nw, y0 = fl * 2.9 + 0.9, y1 = y0 + 1.2, P3 = (u, y) => fromTownR([lerp(ax, bx, u), y, lerp(az, bz, u)]);
+                    const on = RMODE === 'night' && ((fl * 7 + k * 3 + Math.round(b.x)) % 11 === 0);
+                    K.fill([P3(u0, y1), P3(u1, y1), P3(u1, y0), P3(u0, y0)], on ? C('#ffd796') : tone(fc, -0.025), on ? 1 : 0.8);
+                }
+                // the rail along its roof
+                K.line(fromTownR([ax, b.h + 1.1, az]), fromTownR([bx, b.h + 1.1, bz]), tone(fc, 0.02), 1, { taper: false, alpha: 0.8 });
+            }
             K.fill(top, tone(col, 0.02));
             // its parapet's rail, a tank on one, lit windows on the face that looks at us
             const tp = fromTownR([b.x, b.h + 1.0, b.z]);
@@ -2338,7 +2416,7 @@ const Night = (() => {
             add([-6.0, 0.3, 0.5], () => onions(K, c));
         }
         for (const x of STAND.xs) for (const z of STAND.zs) { const nr = z >= STAND.zs[1] - 0.01 || x >= STAND.xs[1] - 0.01; add([x, 0.15, z], () => plinth(K, c, x, z), nr); }
-        for (const rd of standRods()) add([(rd.a[0] + rd.b[0]) / 2, (rd.a[1] + rd.b[1]) / 2, (rd.a[2] + rd.b[2]) / 2], () => rod(K, c, rd.a, rd.b, rd.d, rd.ladder ? RC.ladder : RC.stand), rd.near);
+        for (const rd of standRods()) add([(rd.a[0] + rd.b[0]) / 2, (rd.a[1] + rd.b[1]) / 2, (rd.a[2] + rd.b[2]) / 2], () => (rd.leg ? leg(K, c, rd) : rod(K, c, rd.a, rd.b, rd.d, rd.ladder ? RC.ladder : RC.stand)), rd.near);
         items.sort((a, b) => b.d - a.d);
         for (const it of items) if ((part === 'fore') === near(it)) it.fn();
         if (part === 'back') mottleKeep(g, 'night/roof/' + view, { amp: 9 });

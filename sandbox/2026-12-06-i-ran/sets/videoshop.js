@@ -2965,7 +2965,7 @@ const VideoShop = (() => {
                     // (a screen's light falls off as 1/d here, not 1/d²: the painter's pool reaches the
                     // shelves; the window's is a broad soft source and keeps 1/d²; a ceiling gets little of a
                     // screen that faces across the room)
-                    e += Lt.win ? (lam * lob * lob * Lt.d0 * Lt.d0) / (dd * dd) : (lam * Math.pow(lob, 1.5) * Lt.d0 * (hit.n[1] < -0.5 ? 0.35 : 1)) / dd;
+                    e += Lt.win ? (hit.n[1] > 0.5 ? (lam * lob * lob * Lt.d0 * Lt.d0) / (dd * dd) : 0) : (lam * Math.pow(lob, 1.5) * Lt.d0 * (hit.n[1] < -0.5 ? 0.35 : 1)) / dd;
                 }
                 vals[li][k] = e / Lt.pts.length;
             });
@@ -3204,7 +3204,7 @@ const VideoShop = (() => {
     function exitSign(g, c, glowOnly = false) {
         const X = NI.exit, h2 = X.h / 2, w2 = X.w / 2, z = X.z + X.d / 2;
         const q = quad(c.pt([X.x + w2, X.y + h2, z]), c.pt([X.x - w2, X.y + h2, z]), c.pt([X.x - w2, X.y - h2, z]), c.pt([X.x + w2, X.y - h2, z])), mid = q(0.5, 0.5), s = c.scaleAt([X.x, X.y, z]);
-        if (glowOnly) { P.glow(g, mid[0], mid[1], 0.9 * s, 0.5 * s, pc('#7cf0a4'), 0.4, 'screen'); return; }
+        if (glowOnly) { P.glow(g, mid[0], mid[1], 0.5 * s, 0.24 * s, pc('#7cf0a4'), 0.22, 'screen'); return; }
         for (const sx of [-0.4, 0.4]) R3(g, c, [X.x + sx * X.w, X.y + h2, X.z], [X.x + sx * X.w, ROOM.ceil, X.z], T.aluShade, 1.2, { seed: 'vn/ch' + sx });
         flat(g, qr(q, -0.03, -0.08, 1.03, 1.08), pc('#e8efe4'));
         flat(g, qr(q, 0, 0, 1, 1), pc('#2fae62'));
@@ -3411,7 +3411,7 @@ const VideoShop = (() => {
     }
 
     // ---------------------------------------------- assembly
-    const NIGHT_FILL = pc('#323b5c'), WIN_TINT = [62, 86, 140], GAIN = 0.72;
+    const NIGHT_FILL = pc('#323b5c'), WIN_TINT = [62, 86, 140], GAIN = 0.88;
     // a layer's paint, the night's (its paint times the fill, the window's cold light added) and,
     // set by set, the paint where that set's light falls (its mask)
     function nightSet(env, key, paint) {
