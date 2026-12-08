@@ -755,7 +755,7 @@ const RikuFig = (() => {
             const a = onSeat(...PKT.in), b = onSeat(...PKT.out), ac = unit(sub(b, a)), Fr = seatFrame(0.85, -0.082), n = dot(Fr.n, [0, 0, -1]) > 0 ? Fr.n : mul(Fr.n, -1);
             const ax0 = perp(ac, n), ax1 = cross(n, ax0), up = dot(ax1, [0, 1, 0]) > 0 ? ax1 : mul(ax1, -1), mid = lerp3(a, b, 0.5), hh = (mid[1] - PKT.bot) / 2;
             const c = add(add(mid, mul(up, -hh)), mul(n, 0.0035));
-            return V.box({ c: world(c), ax: [ax0, up, n].map(worldDir), h: [len(sub(b, a)) / 2 + 0.004, hh, 0.0185] });
+            return V.box({ c: world(c), ax: [ax0, up, n].map(worldDir), h: [len(sub(b, a)) / 2 - 0.001, hh, 0.0185] });
         };
         // ---------------------------------------------------------------- the arms' bones
         const U = B.upper, FO = B.fore, JL = K.sho[0], JR = K.sho[1];
@@ -1922,6 +1922,7 @@ const RikuFig = (() => {
         belt();
         const pocketA = arms.find((A) => A.pocketBack && A.hand && V);
         if (pocketA) pocketUnder(pocketA);
+        if (pocketA) console.log("DBG eye", JSON.stringify(eye.map((q) => +q.toFixed(3))), JSON.stringify(pocketA.E.map((q) => +q.toFixed(3))), JSON.stringify(pocketA.W.map((q) => +q.toFixed(3))), JSON.stringify(Lo.map((q) => +q.toFixed(3))));
         if (dot(rot([0, 0, 1]), unit(sub(eye, K.head))) > -0.72) faceSide();
         shirt();
         // (from behind only the collar's back half shows, over the nape: its front half is behind
@@ -1960,7 +1961,7 @@ const RikuFig = (() => {
     const LOOSE = { index: [24, 34, 18, 1], middle: [28, 38, 20, 0], ring: [32, 42, 20, -1.5], little: [36, 44, 20, -4], thumb: { out: 30, down: 22, nail: [0, 0.75, 0.66], bend: [10, 14] } };
     // the hand in a back pocket: the fingers together and straight, a little curled round the
     // buttock; the thumb out of the pocket along its outer edge, flat on the denim
-    const POCKET_POSE = { index: [12, 12, 6, 1], middle: [12, 12, 6, 0], ring: [14, 14, 7, -1.5], little: [16, 16, 8, -3], thumb: { out: 22, down: 2, nail: [0, 0.4, 0.9], bend: [4, 6] } };
+    const POCKET_POSE = { index: [12, 12, 6, 1], middle: [12, 12, 6, 0], ring: [14, 14, 7, -1.5], little: [16, 16, 8, -3], thumb: { out: 34, down: 2, nail: [0, 0.4, 0.9], bend: [4, 8] } };
     const twos = (t, at = 0) => at + Math.floor((t - at) * 12 + 1e-6) / 12;
     const camFn = (C) => { const f = (x, y, z) => { const q = C.P({ x, y, z }); return [q.x, q.y, q.s]; }; f.eye = C.eye; return f; };
     const PHONES = { x: 2.0, z: 10.0, stance: { on: 1, psi: 0, turn: -0.17 } };

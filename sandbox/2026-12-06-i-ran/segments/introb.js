@@ -149,6 +149,38 @@
             word(g, TITLE.jp, { reveal: Math.min(1, k / n) });
         }
     }
+    // ------------------------------------------------------------------ the credits
+    // An anime opening's credits: the role small in Japanese, the name under it in Latin
+    // letters, white with a thin ink line, set beside the walker in the part of the frame he is
+    // walking away from. They come in over two drawings, hold, and go over two.
+    const CREDITS = [
+        { at: B(29, 1), to: B(31), role: '主題歌', name: '«I Ran (So Far Away)»', by: 'A Flock of Seagulls' },
+        { at: B(34, 1), to: B(35), role: '作画', name: 'illodev x Claude' },
+    ];
+    function credit(g, t, c, x = 150, y = 760) {
+        if (t < c.at - 1e-6 || t >= c.to - 1e-6) return;
+        const din = Math.floor((twos(t, c.at) - c.at) * 12 + 1e-6), dout = Math.floor((c.to - twos(t, c.at)) * 12 + 1e-6);
+        const a = Math.min(1, (din + 1) / 2, dout / 2);
+        if (a <= 0) return;
+        g.save();
+        g.globalAlpha = a;
+        g.textAlign = 'left';
+        g.lineJoin = 'round';
+        const line = (str, size, font, yy, track = 0) => {
+            g.font = `${size}px ${font}`;
+            if ('letterSpacing' in g) g.letterSpacing = `${track * size}px`;
+            g.strokeStyle = TITLE.ink;
+            g.lineWidth = size * 0.16;
+            g.strokeText(str, x, yy);
+            g.fillStyle = '#fffaf0';
+            g.fillText(str, x, yy);
+        };
+        line(c.role, 34, '"IPAGothic", sans-serif', y, 0.3);
+        line(c.name, 46, '"Anton", sans-serif', y + 58, 0.06);
+        if (c.by) line(c.by, 46, '"Anton", sans-serif', y + 112, 0.06);
+        g.restore();
+    }
+
     // the frame's shake on the stamp: three drawings, dying
     function shake(t) {
         const at = TITLE.at.main;
@@ -194,6 +226,6 @@
             else Stage.leader.draw(g, t, env);
         },
         post: () => ({}),
-        dev: { TITLE, word, title, rikuAt },
+        dev: { TITLE, word, title, rikuAt, CREDITS, credit },
     };
 })();
