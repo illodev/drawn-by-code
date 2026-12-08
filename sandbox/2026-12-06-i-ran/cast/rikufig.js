@@ -139,9 +139,11 @@ const RikuFig = (() => {
     // back of the hand and the knuckles are what shows from behind, the thumb hidden in front)
     const CUP_POSE = { index: [20, 84, 52, 2], middle: [22, 88, 54, 0], ring: [25, 88, 52, -2], little: [29, 84, 50, -5], thumb: { out: 26, down: 12, nail: [0, 0.55, 0.83], bend: [8, 16] } };
     const WL0 = [-0.279, 1.07, -0.03], UL0 = [0.16, -1, 0.26], BL0 = [-1, 0.14, 0.02];
-    // the hand swinging with the walk (see the walking arm in draw): the fingers loosely curled
-    // and together, each a little more than the one before, the thumb easy along the index
-    const WALK_HAND = { index: [22, 40, 20, 1], middle: [26, 46, 22, 0], ring: [30, 50, 22, -1], little: [34, 52, 22, -2.5], thumb: { out: 16, down: 22, nail: [0, 0.75, 0.66], bend: [12, 16] } };
+    // the hand swinging with the walk (see the walking arm in draw): a loose fist, the fingers
+    // together and curled under (the knuckles and the backs of the first joints show, the tips
+    // tucked toward the palm, as in the reference), each a little more than the one before, the
+    // thumb easy along the index
+    const WALK_HAND = { index: [32, 66, 30, 1], middle: [36, 72, 32, 0], ring: [40, 76, 32, -1], little: [44, 78, 30, -2.5], thumb: { out: 16, down: 22, nail: [0, 0.75, 0.66], bend: [12, 16] } };
 
     // The head, in metres from the kit's head centre (x his right, y up, z his face). The hair is a
     // mass a little bigger than the skull down to its hem (HEM: latitude by angle from the back: low
@@ -2028,7 +2030,10 @@ const RikuFig = (() => {
         };
         // the hair's shadow on his forehead: the cap and the locks over the face carried along the
         // light (the hair stands off the skin), inside the face
-        const fringeCap = () => [...F2.capTop.map((q) => [q[0], q[1], 1]), ...F2.fringe];
+        // (o.lock: [dx, dy] on the card, the long lock over his near cheek swung by the step; its
+        // neighbours go a little with it)
+        const FRG = !o.lock ? F2.fringe : F2.fringe.map((q, i) => { const k = [0, 0, 0, 0, 0, 0, 0.2, 0.55, 1, 0.55, 0.2][i] ?? 0; return k ? [q[0] + o.lock[0] * k, q[1] + o.lock[1] * k, ...q.slice(2)] : q; });
+        const fringeCap = () => [...F2.capTop.map((q) => [q[0], q[1], 1]), ...FRG];
         const hairOnFace = () => {
             const d = X(sub(at(ECs), mul(Lo, 0.011))), d0 = X(at(ECs));
             g.save(); g.clip(faceShape(), 'nonzero'); g.translate(d[0] - d0[0], d[1] - d0[1]); g.transform(...CM);
@@ -2057,7 +2062,7 @@ const RikuFig = (() => {
             const fl = (sp, seed) => Cel.line(g, sp, { w: FW, color: H.hl, seed, taper: [0.02, 0.7], tip: 0.5 });
             F2.tuftLines.forEach((sp, i) => fl(sp, 'tl' + i));
             F2.strands.forEach((sp, i) => fl(sp, 'fs' + i));
-            const e = F2.fringe, n = e.length;
+            const e = FRG, n = e.length;
             Cel.line(g, e.slice(0, 4), { w: LW, color: H.hl, seed: 'fra' });
             Cel.line(g, e.slice(3, n - 3), { w: LW, color: INK, seed: 'fr' });
             Cel.line(g, e.slice(n - 4), { w: LW, color: H.hl, seed: 'frb' });
@@ -2439,6 +2444,84 @@ const RikuFig = (() => {
         return { x, z, psi, ph: walking ? w.ph : undefined };
     }
 
+    // Riku in a set's view, as segments/introb.js calls him (its `walker`): RikuFig.walk(g, c, x, z,
+    // L, { psi, dist, view, t }). c is the set's camera (Avenue's, Road's or Crossing's kind:
+    // c.P({ x, y, z }) → { x, y, s }, c.eye, c.fwd, c.right); dist the metres he has walked (its
+    // phase: a step each 0.62 m, his right heel down at dist 0, 1.24, …), or null: he stands, his
+    // weight easing between his legs over two bars. Either way the headphones are on and he nods
+    // on every beat (on twos), the walkman's lead to his ear, the bag at his left hip.
+    // A view's light (VIEWS_LIGHT: its way in the world, for his cels' shade, and whether a rim):
+    //   the dusk walk (side, low, lamps, roofs): the avenue's roof and the lit fronts ahead
+    //   the crossing and the night wide: the floodlights and lamps overhead
+    //   the road and the store's front: the store's white light ahead of him, so from behind he
+    //   is in his shade with a thin light rim on his outline on the side towards it (o.rim: 0…1
+    //   to set it, 0 for none; the rim is inside his line, which stays)
+    const VIEWS_LIGHT = {
+        side: { light: [-0.5, 0.75, -0.3] }, low: { light: [-0.5, 0.75, -0.3] }, lamps: { light: [-0.3, 0.8, -0.4] }, roofs: { light: [-0.3, 0.8, -0.4] },
+        crossing: { light: [0.25, 0.9, -0.3] }, night: { light: [0.1, 0.9, -0.35] },
+        road: { light: [0.1, 0.5, -1], rim: 0.75, store: () => [-4, 2.2, -206.5] }, front: { light: [0.25, 0.45, -1], rim: 1, store: (x, z) => [x, 1.5, z - 4] },
+    };
+    const RIM = { col: [236, 243, 255] };
+    let rimCv = null;   // (scratch canvases, cleared and drawn afresh every frame: nothing carried over)
+    function walk(g, c, x, z, L, o = {}) {
+        const cam = (X, Y, Z) => { const p = c.P({ x: X, y: Y, z: Z }); return [p.x, p.y, p.s]; };
+        cam.eye = c.eye; cam.fwd = c.fwd;
+        const t = o.t ?? 0, V = VIEWS_LIGHT[o.view] ?? VIEWS_LIGHT.side, standing = o.dist === null || o.dist === undefined;
+        const bars = Song.barAt(Song.twos(t)), on = 0.7 + 0.3 * Math.cos(Math.PI * (bars - 25));
+        const pose = standing ? { on, turn: 0 } : { walk: { ph: o.dist / (2 * STEP), stride: 2 * STEP } };
+        const opt = { bag: true, hp: { k: 1 }, light: V.light, camera: c, ...pose, psi: o.psi ?? Math.PI, nod: nodAt(Song.twos(t), standing ? 0.07 : 0.04) };
+        const rim = o.rim ?? V.rim ?? 0;
+        if (!rim || !g || !g.canvas || typeof document === 'undefined') return draw(g, cam, x, z, L, opt);
+        // the figure on a canvas of its own, its rim cut from it, both laid on g
+        const cv = g.canvas, Wd = cv.width, Hd = cv.height;
+        if (!rimCv || rimCv[0].width !== Wd || rimCv[0].height !== Hd) rimCv = [0, 1, 2].map(() => { const n = document.createElement('canvas'); n.width = Wd; n.height = Hd; return n; });
+        const [fc, rc, tc] = rimCv, fg = fc.getContext('2d'), rg = rc.getContext('2d'), tg = tc.getContext('2d');
+        for (const q of [fg, rg, tg]) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, Wd, Hd); }
+        fg.setTransform(g.getTransform());
+        const out = draw(fg, cam, x, z, L, opt);
+        // its size and the way to the store's light on the screen (device pixels)
+        const M = g.getTransform(), dev = (p) => [M.a * p[0] + M.c * p[1] + M.e, M.b * p[0] + M.d * p[1] + M.f];
+        const ft = dev(cam(x, 0, z)), hd = dev(cam(x, 1.6, z)), hpx = Math.hypot(hd[0] - ft[0], hd[1] - ft[1]);
+        const st = V.store ? V.store(x, z) : null, sp = st ? c.P({ x: st[0], y: st[1], z: st[2] }) : null, sd = sp ? dev([sp.x, sp.y]) : [hd[0], hd[1] - 100];
+        let d = [sd[0] - hd[0], sd[1] - hd[1]]; const dl = Math.hypot(d[0], d[1]) || 1; d = [d[0] / dl, d[1] / dl];
+        // (backlit: the rim runs round the top and both sides, widest towards the light)
+        const rot = (v, a) => [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)];
+        const lw = Math.max(0.8, Math.min(2.2, hpx * 0.0062)), inset = lw * 0.9, r = Math.max(1.1, Math.min(3, hpx * 0.0075));
+        const dirs = [[d, 1], [rot(d, 0.9), 0.6], [rot(d, -0.9), 0.6]];
+        tg.drawImage(fc, -(inset + r) * d[0], -(inset + r) * d[1]);
+        tg.globalCompositeOperation = 'destination-in';
+        for (const [v, k] of dirs.slice(1)) tg.drawImage(fc, -(inset + r * k) * v[0], -(inset + r * k) * v[1]);
+        rg.fillStyle = `rgb(${RIM.col.join(',')})`; rg.fillRect(0, 0, Wd, Hd);
+        rg.globalCompositeOperation = 'destination-in'; rg.drawImage(fc, 0, 0); rg.drawImage(fc, -inset * d[0], -inset * d[1]);
+        rg.globalCompositeOperation = 'destination-out'; rg.drawImage(tc, 0, 0);
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fc, 0, 0); g.globalAlpha = Math.min(1, rim) * 0.75; g.drawImage(rc, 0, 0); g.restore();
+        return out;
+    }
+
+    // Bar 35: his face close as he walks along the station road, eyes shut, a small smile, nodding
+    // on every beat (down on the beat, up between, on twos); #08's three-quarter head, from his
+    // right and in front (40° round from his front), the camera riding with him and taking two
+    // thirds of his step's bob, so his head still bobs a little a step a beat in the frame; the
+    // long lock of his fringe over his near cheek swung by each step, late (it drops after the
+    // heel strike, springs back through the passing).
+    // o: { from (default Song.B(35)), x, z (where he walks; default the pans': −0.6, Road.Z(t)),
+    // L ((col, k) → rgb; default the road's light there), back(g, env, t): the street behind him
+    // (default: none, the caller paints it) }. Returns the camera (CelPaint.camera).
+    const CLOSE = { yaw: 40, d: 1.05, y: 1.54, f: 2000, cx: 640, cy: 380 };
+    function face(g, env, t, o = {}) {
+        const from = o.from ?? Song.B(35), tt = Song.twos(t, from), w = walkAt(tt, 25);
+        const x = o.x ?? -0.6, z = o.z ?? (typeof Road !== 'undefined' && Road.Z ? Road.Z(t) : 0), a = (CLOSE.yaw * Math.PI) / 180;
+        // (the operator keeps his face in frame: the camera takes two thirds of the head's bob)
+        const hy = Mob.rig('riku', (X, Y, Z) => [X, Y, 1], x, z, { psi: Math.PI, ph: w.ph, stride: w.stride }).K.head[1], y = CLOSE.y + 0.65 * (hy - 1.525);
+        const C = P.camera({ eye: [x - CLOSE.d * Math.sin(a), y, z - CLOSE.d * Math.cos(a)], target: [x, y - 0.03, z], f: CLOSE.f, cx: CLOSE.cx, cy: CLOSE.cy });
+        const L = o.L ?? (typeof Road !== 'undefined' && Road.light ? Road.light(x, z, 1.5, t) : (c) => c);
+        if (o.back) o.back(g, env, t, C);
+        // the lock: down and in after each heel strike, back out through the passing
+        const u = w.beats - Math.floor(w.beats), b = Math.sin(TAU * (u - 0.18)) * Math.exp(-1.2 * u);
+        draw(g, camFn(C), x, z, L, { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: C, light: [-0.5, 0.75, -0.3], hp: { k: 1 }, nod: nodAt(tt, 0.1), face: { shut: 1, mouth: 'smile' }, lock: [-2.5 * b, 7 * b] });
+        return C;
+    }
+
     const PHONES = { x: 2.0, z: 10.0, stance: { on: 1, psi: 0, turn: -0.17 } };
     function phonesState(s) {
         const sp = (a, b) => smooth(a, b, s);
@@ -2527,21 +2610,31 @@ const RikuFig = (() => {
     // upper arm and forearm; the green sleeve's hem round the upper arm; drawn over the walkman,
     // which it passes in front of (outside it: the arm hangs out from the shoulder far enough to
     // clear the walkman's face by 3 cm).
-    // HANDEDNESS: his RIGHT hand seen from his right: it hangs with the palm to his thigh, so the
-    // back of the hand faces us (w: out of his side, +x, towards the camera), the fingers point
-    // down and the thumb's side (v = u × w for a right hand) is towards his front, +z, the
-    // screen's right. References: for the swing, Unsplash «Man walks beside a textured wall with a
-    // red sign» (https://images.unsplash.com/photo-1781765751641-34ae7bf28014, mirrored: the hand
-    // at each end of its swing, forearm hanging, back of the hand and the knuckles to us, the
-    // fingers loosely curled under, the thumb along the index at the front); for the tap,
-    // Unsplash «person tapping on traditional drum instrument»
-    // (https://images.unsplash.com/photo-1551752480-6ecf175fcd51, the player's left hand mirrored:
-    // the back of the hand, the fingers down onto the skin behind them, each finger's two joint
-    // creases, the nails nearly face on where the tips meet it, the thumb along the side).
+    // HANDEDNESS: his RIGHT hand seen from his right. Swinging, it hangs with the palm to his
+    // thigh, so the back of the hand faces us (w: out of his side, +x, towards the camera), the
+    // fingers point down and the thumb's side (v = u × w for a right hand) is towards his front,
+    // +z, the screen's right. (From the walkman's camera the hand stays under the frame's bottom
+    // edge all through the swing: the wrist is at 0.79–0.84 m, the frame's bottom at the arm's
+    // depth about 0.84 m; what shows is the upper arm and the forearm, cut by the frame.) Tapping,
+    // the elbow comes forward and the hand back onto the walkman from in front: the back of the
+    // hand still to us, the fingers pointing down and back (towards his back, the screen's left)
+    // onto the door, so the thumb's side is down and to his front, the thumb tucked under there.
+    // References: for the swing, Unsplash «Man walks beside a textured wall with a red sign»
+    // (https://images.unsplash.com/photo-1781765751641-34ae7bf28014, mirrored: the hand at each end
+    // of its swing, forearm hanging, back of the hand and the knuckles to us, the fingers loosely
+    // curled under, the thumb along the index at the front); for the tap, Unsplash «person tapping
+    // on traditional drum instrument» (https://images.unsplash.com/photo-1551752480-6ecf175fcd51,
+    // the player's left hand mirrored: the back of the hand, the fingers bent down at the knuckles
+    // onto the skin, each finger's two joint creases, the nails nearly face on where the tips meet
+    // it, the thumb along the side).
+    // The sleeve: from the walkman's low camera (0.92 m, 0.55 m from the arm) the hem (1.18 m) is
+    // just above the frame's top at the arm's depth (1.17 m): at the top edge we see up into the
+    // sleeve, its inside round the arm; when the elbow comes forward for the tap the sleeve's
+    // cloth and hem enter at the top right.
     const HIPSLV = { hem: 0.158, r: 0.047, sag: 0.01 };
-    // tapping: index and middle out and nearly straight, the ring and little fingers curled under
-    // out of the way, the thumb tucked along the index
-    const TAP = { index: [10, 14, 6, 2], middle: [12, 16, 8, -2], ring: [56, 84, 46, -3], little: [60, 86, 46, -7], thumb: { out: 12, down: 34, nail: [0, 0.8, 0.6], bend: [14, 22] } };
+    // tapping: index and middle out, bent down at the knuckles and a little at the joints, the ring
+    // and little fingers curled under out of the way, the thumb tucked along the index
+    const TAP = { index: [45, 20, 8, 2], middle: [47, 22, 10, -2], ring: [70, 84, 46, -3], little: [72, 86, 46, -7], thumb: { out: 6, down: 46, nail: [0, 0.8, 0.6], bend: [28, 34] } };
     const hipBody = () => { const B = Mob.BUILD.riku; return { B, sh: Mob.shoulders('riku', Walkman.RIKU.x, Walkman.RIKU.z, Walkman.POSE)[1] }; };
     const faceOf = (fr) => { const n = fr.N[0] >= 0 ? fr.N : mul(fr.N, -1), S = Walkman.SIZE; return { n, at: (u, v) => add(add(add(fr.o, mul(fr.U, u)), mul(fr.D, v)), mul(n, S.d)) }; };
     const rotX = (d, a) => [d[0], d[1] * Math.cos(a) - d[2] * Math.sin(a), d[1] * Math.sin(a) + d[2] * Math.cos(a)];
@@ -2558,11 +2651,22 @@ const RikuFig = (() => {
         const lag = 0.9 * (al(ph - 0.07) - a), u = unit(add(rotX(fa, lag), [-0.07, 0, 0])), w = [1, 0.05 * Math.sign(-a), 0];
         return { sh, B, wrist: W, u, w, swivel: [0.35, -0.15, -1] };
     }
+    // The tap's hand: the index and middle fingertips' pads on the door's window, the fingers bent
+    // down at the knuckles onto it (45°), the hand in line with the forearm, its back out to us,
+    // pointing down and back along the door; the elbow forward of his hip at his lowest rib
+    // (1.14 m, 23 cm in front of the shoulder), the forearm across his front to the walkman
+    // (D: { uf: the hand's way in the walkman's frame [out, down, along], at: the door's point,
+    // swivel }). Chosen by a search over the hand's ways with the wrist within its range
+    // (flexion −40…60°, deviation ±20°), the pads on the door and the fingers at most 45° off it
+    // (so they read from the camera), the elbow outside his body, lowest elbow first: with the
+    // fingers straight down onto the door the elbow goes up level with the shoulder; from behind
+    // (a hand to a back pocket) the fingers point into the door and read as a fist.
     function hipTap(fr, lift, B, sh, D = {}) {
-        const F = faceOf(fr), n = F.n, u = unit(add(D.dir ?? [0, -1, 0.25], mul(n, -(D.k ?? 0.55)))), w0 = unit(add(n, [0, 0.45, 0])), w = unit(sub(w0, mul(u, dot(w0, u)))), v = cross(u, w);
-        const tip = Hand3.local(TAP, 0.97).tips.index, end = tip.at, on = F.at(...(D.at ?? [0.004, 0.04])), to = add(on, mul(n, tip.r * 0.9 + lift));
+        const F = faceOf(fr), n = F.n, [a, b, c] = D.uf ?? [0.494, 0.59, -0.633], u = unit(add(add(mul(n, a), mul(fr.D, b)), mul(fr.U, c)));
+        const w = unit(sub(n, mul(u, dot(n, u)))), v = cross(u, w);
+        const tip = Hand3.local(TAP, 0.97).tips.index, end = tip.at, on = F.at(...(D.at ?? [0.004, 0.05])), to = add(on, mul(n, tip.r * 0.9 + lift));
         const wrist = sub(to, add(add(mul(u, end[0]), mul(v, end[1])), mul(w, end[2])));
-        return { sh, B, wrist, u, w, swivel: D.swivel ?? [0.75, -0.45, -0.5] };
+        return { sh, B, wrist, u, w, swivel: D.swivel ?? [-0.36, 0, 0.93] };
     }
     // the arm and its sleeve, drawn: placed (Hand3.place's input), the pose
     function hipDraw(g, o, H, pose) {
@@ -2605,8 +2709,16 @@ const RikuFig = (() => {
         return A;
     }
     /** Bar 33, the reels: his right arm swinging past between us and the walkman (o: { frame, cam, L, beats (since from, on twos), from }). */
+    // The arm's beats: on twos (the shot's, o.beats) at the ends of the swing, on ones through the
+    // middle of it, where the arm crosses the walkman fastest (an in-between drawing on every
+    // frame there, so it never jumps the width of the walkman in one drawing)
+    function armBeats(t, o, from) {
+        const two = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from)), bl = (Song.bar(Song.barAt(from) + 1) - Song.bar(Song.barAt(from))) / 4;
+        const one = two + (t - Song.twos(t, from)) / bl, ph1 = (4 * (Song.barAt(from) - 25) + one) / 2;
+        return Math.abs(Math.sin(TAU * (ph1 - 0.03))) > 0.55 ? one : two;
+    }
     function reelsArm(g, env, t, o = {}) {
-        const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(33), beats = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from));
+        const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(33), beats = armBeats(t, o, from);
         const ph = (4 * (Song.barAt(from) - 25) + beats) / 2;
         return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, hipSwing(fr, ph), WALK_HAND);
     }
@@ -2616,17 +2728,26 @@ const RikuFig = (() => {
      * beats, [2, 3]), then goes back to the swing. o as reelsArm's.
      */
     function tapArm(g, env, t, o = {}) {
-        const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(45), beats = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from)), taps = o.taps ?? [2, 3];
-        const ph = (4 * (Song.barAt(from) - 25) + beats) / 2, S = hipSwing(fr, ph);
-        // in from a beat before the first tap, out half a beat after the last
-        const k = smooth(taps[0] - 1.0, taps[0] - 0.3, beats) * (1 - smooth(taps[taps.length - 1] + 0.35, taps[taps.length - 1] + 1.1, beats));
+        const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(45), two = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from)), taps = o.taps ?? [2, 3];
+        // (on ones while it swings, as reelsArm; on twos while the hand is at the walkman)
+        const b1 = armBeats(t, o, from), beats = two < taps[0] - 1.05 || two > taps[taps.length - 1] + 0.3 ? b1 : two;
+        const phAt = (b) => (4 * (Song.barAt(from) - 25) + b) / 2, ph = phAt(beats), last = taps[taps.length - 1];
+        // in from the forward end of the swing a beat before the first tap (the swing held there
+        // while the elbow bends and the hand comes back onto the walkman), out after the last back
+        // into the swing (the shot is cut on the bar: the default taps leave as it ends)
+        const phF = Math.floor(phAt(taps[0] - 0.5) - 0.53) + 0.53, k = smooth(taps[0] - 1.05, taps[0] - 0.35, beats) * (1 - smooth(last + 0.3, last + 1.2, beats));
+        const S = hipSwing(fr, beats < taps[0] ? Math.min(ph, phF) : ph);
         if (k <= 0.001) return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, S, WALK_HAND);
         // the fingertips 2.5 cm off the door between the taps, on it at each
         const dt = Math.min(...taps.map((b) => Math.abs(beats - b))), lift = 0.025 * Math.pow(smooth(0, 0.42, dt), 0.8);
         const Tp = hipTap(fr, lift, S.B, S.sh, o.dev), q = slerp(qOf(unit(S.u), perp(S.w, unit(S.u))), qOf(Tp.u, perp(Tp.w, Tp.u)), k);
-        const H = { sh: S.sh, B: S.B, wrist: lerp3(S.wrist, Tp.wrist, k), u: unit(qRot(q, [1, 0, 0])), w: unit(qRot(q, [0, 1, 0])), swivel: unit(lerp3(S.swivel, Tp.swivel, k)) };
+        // (the elbow goes from where the swing has it, behind the arm's line, to where the tap has
+        // it, in front of him: its place is blended, not the side it bends to, so it never flips)
+        const elbow = (H) => Hand3.place({ shoulder: H.sh, wrist: H.wrist, u: H.u, w: H.w, pose: WALK_HAND, side: 'right', upper: H.B.upper, fore: H.B.fore, size: 0.97, swivel: H.swivel }).elbow;
+        const E = lerp3(elbow(S), elbow(Tp), k);
+        const H = { sh: S.sh, B: S.B, wrist: lerp3(S.wrist, Tp.wrist, k), u: unit(qRot(q, [1, 0, 0])), w: unit(qRot(q, [0, 1, 0])), swivel: sub(E, S.sh) };
         return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, H, Hand3.blend(WALK_HAND, TAP, smooth(0, 0.8, k)));
     }
 
-    return { draw, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
+    return { draw, walk, face, CLOSE, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
 })();

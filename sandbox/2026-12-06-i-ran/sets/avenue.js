@@ -2705,61 +2705,68 @@ const Avenue = (() => {
         const clear = () => { sg.setTransform(1, 0, 0, 1, 0, 0); sg.globalAlpha = 1; sg.globalCompositeOperation = 'source-over'; sg.filter = 'none'; sg.clearRect(0, 0, scratch.width, scratch.height); sg.setTransform(k, 0, 0, k, 0, 0); };
         FW = W + 2 * PAD; FH = H;
         try {
-            for (const world of WORLDS) for (const [za, zb] of (world.spans ? world.spans(rig) : [world.span(rig)])) {
-                if (!(zb > za)) continue;
-                // the ground, strip by strip (a low eye's strips are shorter: the frame's bottom row
-                // is close, and a strip must be painted wide enough there to cover it from any z it is seen from)
-                const chunk = Math.min(CHUNK, (1.8 * (rig.cx + PAD) * rig.y) / (H - rig.cy));
-                for (let z0 = za; z0 < zb - 1e-6; z0 += chunk) {
-                    const z1 = Math.min(zb, z0 + chunk), zs = (z0 + z1) / 2, c = sideCam(rig, zs, PAD);
-                    clear();
-                    world.ground(sg, c, L, z0, z1);
-                    const pc0 = cut(sg, env, 0, Math.max(0, rig.cy - 40), W + 2 * PAD, H);
-                    if (pc0) out.ground.push({ ...pc0, x: pc0.x - PAD, zs, z0, z1, world: world.name });
+            for (const world of WORLDS) {
+                const spans = (world.spans ? world.spans(rig) : [world.span(rig)]).filter(([za, zb]) => zb > za);
+                // (an item belongs to one span: the one its station is in, else the nearest. Painted in
+                // two, its two copies share an id, and the dusk painting of one was drawn with the
+                // other's move: a ghost of it, elsewhere)
+                const homeOf = (st) => { let h = null, e0 = Infinity; for (const sp of spans) { const e = Math.abs(clamp(st, sp[0], sp[1]) - st); if (e < e0 - 1e-9) { e0 = e; h = sp; } } return h; };
+                for (const [za, zb] of spans) {
+                    // the ground, strip by strip (a low eye's strips are shorter: the frame's bottom row
+                    // is close, and a strip must be painted wide enough there to cover it from any z it is seen from)
+                    const chunk = Math.min(CHUNK, (1.8 * (rig.cx + PAD) * rig.y) / (H - rig.cy));
+                    for (let z0 = za; z0 < zb - 1e-6; z0 += chunk) {
+                        const z1 = Math.min(zb, z0 + chunk), zs = (z0 + z1) / 2, c = sideCam(rig, zs, PAD);
+                        clear();
+                        world.ground(sg, c, L, z0, z1);
+                        const pc0 = cut(sg, env, 0, Math.max(0, rig.cy - 40), W + 2 * PAD, H);
+                        if (pc0) out.ground.push({ ...pc0, x: pc0.x - PAD, zs, z0, z1, world: world.name });
+                    }
+                    // the items: each painted from the station where it is in the middle of the frame
+                    const stationOf = (it) => {
+                        if (it.at !== undefined) return it.at;
+                        if (it.tag === 'sign') return it.p[2] + (world.signAt ?? 2.0) * -rig.look;
+                        const b = it.box;
+                        return b ? (b[0][2] + b[1][2]) / 2 : it.p[2];
+                    };
+                    const depthOf = (c, it) => {
+                        if (!it.zkey || !it.box) return c.depth(it.zkey ? [it.x0, 1, it.p[2]] : it.p);
+                        let d = 1e9;
+                        for (const x of [it.box[0][0], it.box[1][0]]) d = Math.min(d, c.depth([x, 0, it.p[2]]));
+                        return d;
+                    };
+                    const paint = (c, zs, it, units) => {
+                        clear();
+                        const n0 = units.length;
+                        it.draw();
+                        const pb = screenBox(c, it.box ?? [[it.p[0] - 1.5, 0, it.p[2] - 1.5], [it.p[0] + 1.5, Math.max(3.5, it.p[1] + 1.5), it.p[2] + 1.5]], 160);
+                        const pc0 = cut(sg, env, Math.max(0, pb[0]), Math.max(0, pb[1]), Math.min(W + 2 * PAD, pb[2]), Math.min(H, pb[3]));
+                        if (!pc0) return null;
+                        return { ...pc0, x: pc0.x - PAD, zs, d: depthOf(c, it), first: it.first, id: it.id, tag: it.tag, mv: it.mv, world: world.name, units: units.slice(n0).map((u) => ({ ...u, c: [u.c[0] - PAD, u.c[1]] })) };
+                    };
+                    const got = new Map(), redo = new Map();
+                    for (let zs = za; zs <= zb + 1e-6; zs += STEP) {
+                        const c = sideCam(rig, zs, PAD), units = [];
+                        world.items(sg, c, L, units, (items) => {
+                            for (const it of items) {
+                                if (got.has(it.id)) continue;
+                                const st = stationOf(it);
+                                if (homeOf(st)[0] !== za) continue;
+                                if (Math.abs(st - zs) > STEP / 2 + 1e-6 && !(st < za && zs === za) && !(st > zb && zs + STEP > zb + 1e-6)) continue;
+                                const pce = paint(c, zs, it, units);
+                                if (!pce) { got.set(it.id, null); continue; }
+                                got.set(it.id, pce);
+                                // (a thing whose painting is centred elsewhere, as a long awning is, is painted again from there)
+                                if (it.tag !== 'sign' && it.at === undefined && !it.mv) { const zm = zs - (rig.look * (pce.x + pce.w / 2 - rig.cx) * pce.d) / rig.f; if (Math.abs(zm - zs) > 0.9) redo.set(it.id, zm); }
+                            }
+                        });
+                    }
+                    for (const [id, zm] of redo) {
+                        const zs = Math.round(zm * 4) / 4, c = sideCam(rig, zs, PAD), units = [];
+                        world.items(sg, c, L, units, (items) => { const it = items.find((i) => i.id === id); if (it) { const pce = paint(c, zs, it, units); if (pce) got.set(id, pce); } });
+                    }
+                    for (const pce of got.values()) if (pce) out.items.push(pce);
                 }
-                // the items: each painted from the station where it is in the middle of the frame
-                const stationOf = (it) => {
-                    if (it.at !== undefined) return it.at;
-                    if (it.tag === 'sign') return it.p[2] + (world.signAt ?? 2.0) * -rig.look;
-                    const b = it.box;
-                    return b ? (b[0][2] + b[1][2]) / 2 : it.p[2];
-                };
-                const depthOf = (c, it) => {
-                    if (!it.zkey || !it.box) return c.depth(it.zkey ? [it.x0, 1, it.p[2]] : it.p);
-                    let d = 1e9;
-                    for (const x of [it.box[0][0], it.box[1][0]]) d = Math.min(d, c.depth([x, 0, it.p[2]]));
-                    return d;
-                };
-                const paint = (c, zs, it, units) => {
-                    clear();
-                    const n0 = units.length;
-                    it.draw();
-                    const pb = screenBox(c, it.box ?? [[it.p[0] - 1.5, 0, it.p[2] - 1.5], [it.p[0] + 1.5, Math.max(3.5, it.p[1] + 1.5), it.p[2] + 1.5]], 160);
-                    const pc0 = cut(sg, env, Math.max(0, pb[0]), Math.max(0, pb[1]), Math.min(W + 2 * PAD, pb[2]), Math.min(H, pb[3]));
-                    if (!pc0) return null;
-                    return { ...pc0, x: pc0.x - PAD, zs, d: depthOf(c, it), first: it.first, id: it.id, tag: it.tag, mv: it.mv, world: world.name, units: units.slice(n0).map((u) => ({ ...u, c: [u.c[0] - PAD, u.c[1]] })) };
-                };
-                const got = new Map(), redo = new Map();
-                for (let zs = za; zs <= zb + 1e-6; zs += STEP) {
-                    const c = sideCam(rig, zs, PAD), units = [];
-                    world.items(sg, c, L, units, (items) => {
-                        for (const it of items) {
-                            if (got.has(it.id)) continue;
-                            const st = stationOf(it);
-                            if (Math.abs(st - zs) > STEP / 2 + 1e-6 && !(st < za && zs === za) && !(st > zb && zs + STEP > zb + 1e-6)) continue;
-                            const pce = paint(c, zs, it, units);
-                            if (!pce) { got.set(it.id, null); continue; }
-                            got.set(it.id, pce);
-                            // (a thing whose painting is centred elsewhere, as a long awning is, is painted again from there)
-                            if (it.tag !== 'sign' && it.at === undefined && !it.mv) { const zm = zs - (rig.look * (pce.x + pce.w / 2 - rig.cx) * pce.d) / rig.f; if (Math.abs(zm - zs) > 0.9) redo.set(it.id, zm); }
-                        }
-                    });
-                }
-                for (const [id, zm] of redo) {
-                    const zs = Math.round(zm * 4) / 4, c = sideCam(rig, zs, PAD), units = [];
-                    world.items(sg, c, L, units, (items) => { const it = items.find((i) => i.id === id); if (it) { const pce = paint(c, zs, it, units); if (pce) got.set(id, pce); } });
-                }
-                for (const pce of got.values()) if (pce) out.items.push(pce);
             }
         } finally { FW = W; FH = H; }
         out.items.sort((a, b) => b.d - a.d || b.first - a.first);

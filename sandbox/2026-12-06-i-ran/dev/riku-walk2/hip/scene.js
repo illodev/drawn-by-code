@@ -9,7 +9,6 @@
     const DIR = 'sandbox/2026-12-06-i-ran/';
     const B = (n, k) => Song.B(n, k), twos = (t, a) => Song.twos(t, a);
     let scratch = null;
-    const DBG = true;
     const beatLen = () => (Song.bar(29) - Song.bar(25)) / 16;
     function stepAt(t, from) {
         const ph = (twos(t, from) - from) / beatLen(), u = ph - Math.floor(ph);
@@ -24,27 +23,13 @@
         Road.back(sg, env, 'pan', t, { layer: 'back' });
         g.save(); g.filter = `blur(${(16 * k).toFixed(1)}px)`; g.translate(720, 703); g.scale(2.28, 2.28); g.translate(-720, -540); g.drawImage(scratch, 0, 0, 1440, 1080); g.restore();
     }
-    // (tuning: variants of the tap's placement, each held at the first tap, at 76.0 + 0.25·i)
-    const VARS = [
-        {},
-        { at: [0.004, 0.04], dir: [0, -1, 0.25], k: 0.9, swivel: [0.75, -0.45, -0.5] },
-        { at: [0.004, 0.04], dir: [0, -1, 0.5], k: 0.55, swivel: [0.6, -0.6, -0.5] },
-        { at: [0.004, 0.04], dir: [0, -1, 0.0], k: 0.7, swivel: [0.9, -0.3, -0.3] },
-    ];
-    function hip(g, env, t, from, tap, dev) {
+    function hip(g, env, t, from, tap) {
         const { sink, turn, beats } = stepAt(t, from), z = Road.Z(t);
         const st = { ...Walkman.state(t, B(25)), back: false, L: Road.light(-0.6, z, 0.95, t) };
         g.save(); g.translate(0, -7 * sink); roadBehind(g, env, t); g.restore();
         g.save(); g.translate(640, 660); g.rotate(0.007 * turn); g.translate(-640, -660 + 16 * sink);
         const fr = Walkman.hip(g, env, t, st).frame, arm = { frame: fr, cam: Walkman.cam(), L: st.L, beats, from };
-        const A = tap ? RikuFig.tapArm(g, env, t, arm) : RikuFig.reelsArm(g, env, t, arm);
-        if (DBG && A) {
-            const c = Walkman.cam(), F = fr, pts = { sh: A.shoulder, el: A.elbow, wr: A.wrist, wo: F.o };
-            g.font = '22px monospace'; g.fillStyle = '#ff0';
-            let yy = 30;
-            for (const k in pts) { const p = pts[k], q = c.fn(...p); g.fillRect(q[0] - 5, q[1] - 5, 10, 10); g.fillText(k + ' ' + p.map((v) => v.toFixed(3)).join(',') + ' -> ' + q[0].toFixed(0) + ',' + q[1].toFixed(0), 20, (yy += 26)); }
-            g.fillText('beats ' + beats.toFixed(3) + ' N ' + F.N.map((v) => v.toFixed(2)).join(','), 20, (yy += 26));
-        }
+        if (tap) RikuFig.tapArm(g, env, t, arm); else RikuFig.reelsArm(g, env, t, arm);
         g.restore();
     }
     Motion.scene({
@@ -58,7 +43,6 @@
             Cel.begin(g, env);
             if (t >= B(33) - 1e-6 && t < B(34) - 1e-6) hip(g, env, t, B(33), false);
             else if (t >= B(45) - 1e-6 && t < B(46) - 1e-6) hip(g, env, t, B(45), true);
-            else if (t >= B(46) - 1e-6 && t < 77) { const i = Math.min(3, Math.floor((t - B(46)) * 4)), t0 = B(45) + 2 * beatLen(); hip(g, env, t0, B(45), true, VARS[i]); }
             else { g.fillStyle = '#222'; g.fillRect(0, 0, 1440, 1080); }
         },
         post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },

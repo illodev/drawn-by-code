@@ -53,7 +53,8 @@
 //     vent, a smoke detector (CLOCK, SIGN, MIRROR, VENT)
 //   magazine rack x 0…0.42 (newspaper rail to 0.50), z −1.0…4.3, 1.10 high: a sloping tier
 //     of monthlies over a deck of weeklies. Painted in the view 'riku' only: in the other
-//     two it would stand between the camera and the cast.
+//     two it would stand between the camera and the cast. (Also in the views of verse 1,
+//     and over 'aisle' in its time stop.)
 //   PLANNED, NOT PAINTED: a hot-drinks cabinet x 0.05…0.50, z 4.5…5.0, 1.42 high.
 //
 // THE STOCK. A shelf is stocked as a shop stocks it (faceShelf): two or three lines to a
@@ -77,7 +78,31 @@
 //   o.car    0…1: a car goes down the far lane behind its headlights (through the glass
 //            only; right to left in 'riku'). Moths circle the street lamp whenever it shows.
 //   o.life   false: the painting alone.
-// fore() is empty: nothing of the store stands in front of the cast in these views.
+// fore(g, env, view, t, o) paints what stands in front of the cast: nothing in the three views
+// above; in those of verse 1 the magazine, and in 'aisle' with o.stopped the hanging petal.
+//
+// VERSE 1 (segments/verse1.js; the code is under «verse 1» at the end). Four views more:
+//   'enter' (1.15, 1.45, 3.7) back down the window aisle to the doors, from just in front of
+//           her mark: the window wall and rack on screen-RIGHT (facing −z puts +x on the
+//           left), the gondola on the left, the doors far off on the right, the entrance's
+//           corner (a copier, baskets, umbrellas, a calendar) straight ahead.
+//           o.door 0 shut … 1 open: the two glass leaves, parted.
+//   'over'  his eye over the magazine's top, down the aisle to her back at the fridges.
+//   'eyes'  close on his face from his front right, the window and the night behind him,
+//           the painting softened (VIEWS.eyes.soft px; o.soft overrides); the magazine's
+//           covers in the fore under where his nose is.
+//   'feet'  on the floor (0.14 m up) behind his trainers, back down the aisle to the doors:
+//           the waxed floor with what stands on it reflected and dragged, the dust and the
+//           things lost under the kick plates; the magazine falls in and lies open.
+//   o.magazine (fore, in 'over', 'eyes', 'feet'): { lower 0…1 (held; 'over' default 1,
+//           'eyes' 0.7), fall 0…1 ('feet': held → falls → slaps → lies), drop, land,
+//           soft } or false for none. Konbini.held(lower), Konbini.fallen(fall) give its pose
+//           and Konbini.spreadAt(pose).corners its corners in metres (for the hands that
+//           hold it); Konbini.magazine(g, env, view, { pose | lower, soft }) paints it.
+//   In 'aisle': o.stopped (bars 70–72): the tube's blink, what hangs, the moths held; the
+//           rack laid over (o.rack, default with o.stopped); a can of soda tipping in the air
+//           by the rack with its spray (o.can { at, tilt } or false) and a petal near the
+//           lens (o.petal { at, rot, size } or false, in fore). The clock is the caller's.
 //
 // FROM THE STREET (sets/crossing.js paints the front): interior(g, c) paints the inside for a
 // camera outside the glass (x < 0), with the near end none of the three views sees: its wall,
@@ -113,6 +138,11 @@ const Konbini = (() => {
         akane: { eye: [0.35, 1.5, 3.5], yaw: 52, f: 1400, cy: 480, marks: { akane: [0.95, 4.15] }, flick: [2, 4] },
         riku: { eye: [1.42, 1.65, 2.25], yaw: 235, f: 1400, cy: 440, marks: { riku: [0.8, 1.7] }, flick: null },
         aisle: { eye: [0.72, 1.2, -0.8], yaw: 7, f: 1120, cy: 520, marks: { riku: [0.66, 0.9], akane: [0.95, 4.15] }, flick: [0, 3] },
+        // verse 1 (see «verse 1» below): soft is how soft the painting is behind the cast (px)
+        enter: { eye: [1.15, 1.45, 3.7], yaw: 183, f: 1000, cy: 520, marks: { riku: [0.8, 1.7] }, flick: null },
+        over: { eye: [0.78, 1.6, 1.62], yaw: 4, f: 1500, cy: 340, marks: { akane: [0.95, 4.15] }, flick: null },
+        eyes: { eye: [1.46, 1.6, 2.55], yaw: 216, f: 2400, cy: 360, marks: { riku: [0.8, 1.7] }, flick: null, soft: 16 },
+        feet: { eye: [1.02, 0.14, 2.8], yaw: 191, f: 1300, cy: 330, marks: { riku: [0.8, 1.7] }, flick: null },
     };
     const HEIGHT = { akane: 1.58, riku: 1.72 };
     const cams = {};
@@ -122,6 +152,7 @@ const Konbini = (() => {
             const c = P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG), v.eye[1], v.eye[2] + Math.cos(v.yaw * DEG)], f: v.f, cx: W / 2, cy: v.cy });
             c.view = view;
             c.marks = v.marks;
+            c.soft = v.soft ?? 0;
             cams[view] = c;
         }
         return cams[view];
@@ -1261,11 +1292,13 @@ const Konbini = (() => {
     const twos = (t) => Math.floor(t * 12 + 1e-6);
     function flickLevel(t, o) {
         if (o.flick !== undefined) return clamp(o.flick);
+        if (o.stopped) return 0;
         const k = twos(t), n = Math.floor(k / 37), ph = k - n * 37, s0 = 5 + Math.floor(P.h1(977, n) * 22), pat = [1, 0.3, 0.85, 0, 0.55, 1, 0.25];
         return ph >= s0 && ph < s0 + pat.length ? pat[ph - s0] : 0;
     }
     function live(g, env, view, t, o) {
         const c = cam(view), fl = VIEWS[view].flick, lv = fl ? flickLevel(t, o) : 0;
+        if (view === 'aisle' && (o.rack ?? o.stopped)) rackOver(g, env, view);
         if (lv > 0.01) {
             const x = TUBES.rows[fl[0]], z = TUBES.z[fl[1]], h = TUBES.len / 2, s = c.seg([x, TUBES.y, z - h], [x, TUBES.y, z + h]);
             if (s) {
@@ -1283,7 +1316,8 @@ const Konbini = (() => {
         for (const h of hangers(view)) {
             // the wind runs down the aisle from the fridges' end (towards −z): in 'akane' that is
             // screen-right, the way the girl's hair goes, so the feet of what hangs go right
-            const sp = Motion.sprite('konbini/hang/' + view + '/' + h.key, h.box, env.k, h.paint), a = -h.amp * gust * (1 + h.flut * Math.sin(k * h.w + h.ph));
+            // (time stopped: caught mid-swing, unless a gust is given)
+            const sp = Motion.sprite('konbini/hang/' + view + '/' + h.key, h.box, env.k, h.paint), a = o.stopped && o.gust === undefined ? -h.amp * 0.5 * (1 + h.flut * Math.sin(h.ph)) : -h.amp * gust * (1 + h.flut * Math.sin(k * h.w + h.ph));
             if (Math.abs(a) < 1e-4) sp.draw(g);
             else {
                 g.save();
@@ -1296,6 +1330,8 @@ const Konbini = (() => {
         }
         clock(g, env, view, o.clock ?? 21 * 3600 + 47 * 60 + t);
         street(g, env, view, t, o);
+        if (view === 'aisle' && o.stopped && o.can !== false) stoppedCan(g, env, c, o.can || {});
+        if (PAINT1[view]) live1(g, env, view, t, o);
     }
     // The street's own life, seen through the glass (so clipped to the panes, less the
     // posters and the rack): a moth or two round the street lamp, on twos; and with o.car
@@ -1303,7 +1339,7 @@ const Konbini = (() => {
     function street(g, env, view, t, o) {
         const c = cam(view), car = o.car, driving = car !== undefined && car > 0 && car < 1, hd = c.P({ x: LAMP.hx, y: LAMP.hy, z: LAMP.z });
         const moths = hd.depth > 1 && hd.x > -40 && hd.x < W + 40 && hd.y > -40 && hd.y < H + 40;
-        if (c.eye[0] < 0.05 || (!driving && !moths)) return;
+        if (c.eye[0] < 0.05 || c.soft || (!driving && !moths)) return;
         const trace = (q) => {
             if (q.length < 3) return;
             g.moveTo(q[0][0], q[0][1]);
@@ -1317,7 +1353,7 @@ const Konbini = (() => {
         g.beginPath();
         g.rect(-100, -100, W + 200, H + 200);
         for (const [za, zb, ya, yb] of POSTERS) trace(c.poly([[0.006, ya, za], [0.006, ya, zb], [0.006, yb, zb], [0.006, yb, za]]));
-        if (view === 'riku') trace(c.poly([[0.03, 0, RACK.z0], [0.03, 0, RACK.z1], [0.03, 1.1, RACK.z1], [0.03, 1.1, RACK.z0]]));
+        if (view === 'riku' || PAINT1[view] || (view === 'aisle' && (o.rack ?? o.stopped))) trace(c.poly([[0.03, 0, RACK.z0], [0.03, 0, RACK.z1], [0.03, 1.1, RACK.z1], [0.03, 1.1, RACK.z0]]));
         g.clip('evenodd');
         if (driving) {
             const zc = lerp(11, -34, car), xs = -6.7, xl = -7.5, fill = (pts3, col) => {
@@ -1381,7 +1417,7 @@ const Konbini = (() => {
             }
         }
         if (moths) {
-            const k = twos(t);
+            const k = o.stopped ? 1201 : twos(t);
             g.fillStyle = 'rgba(255,244,214,0.92)';
             for (let i = 0; i < 2; i++) {
                 const a = k * (0.83 + 0.37 * i) + i * 2.1 + 5 * P.n1(4111 + i, k * 0.29), rr = (0.14 + 0.3 * P.n1(4127 + i, k * 0.21)) * hd.s;
@@ -2245,14 +2281,14 @@ const Konbini = (() => {
         }
         T.Q([[0.092, 1.068, z0], [0.092, 1.068, z1], [0.19, 0.79, z1], [0.19, 0.79, z0]], T.L('#8a8779', [0.14, 0.93, zm], 'front', 0.9), { seed: 'rk/slope', drift: 0.03, dir: al, wob: 0.3 });
         for (const it of byDist(S.up, 0.15, 0.95)) {
-            const ln = it.ln, D = ln.d * it.copies, o3 = [0.194 + c1 * D, 0.797 + s1 * D, it.z - ln.w / 2];
+            const ours = o.ours !== undefined && it.z === o.ours, ln = ours ? OURS : it.ln, D = ln.d * it.copies, o3 = [0.194 + c1 * D, 0.797 + s1 * D, it.z - ln.w / 2];
             if (c.depth([o3[0], 0.95, it.z - ln.w]) < 0.25 || c.depth([o3[0], 0.95, it.z + ln.w]) < 0.25) continue;
             const F = P.frame(c, o3, [0, 0, ln.w], [-s1 * ln.h, c1 * ln.h, 0], [-c1 * D, -s1 * D, 0]);
             if (T.out(F)) continue;
             // its shade on the board, on the side away from the tubes
             const za = it.z - ln.w / 2 + 0.01, zb = it.z + ln.w / 2 + 0.024, hs = ln.h * 0.99;
             T.Q([[0.193, 0.797, za], [0.193, 0.797, zb], [0.193 - s1 * hs, 0.797 + c1 * hs, zb], [0.193 - s1 * hs, 0.797 + c1 * hs, za]], '#4a473e', { seed: it.seed + 'sh', flat: true, wob: 0.5, alpha: 0.42 });
-            P.item(g, F, spec(c, ln, it, [0.15, 0.95, it.z], 1, key(it.z), mute), it.seed);
+            P.item(g, F, spec(c, ln, it, [0.15, 0.95, it.z], 1, key(it.z), mute), ours ? 'ours' : it.seed);
             // the copies behind the front one: their top edges
             for (let k = 1; k < it.copies; k++) {
                 const a = F.p(0.02, 1, k / it.copies), b = F.p(0.98, 1, k / it.copies);
@@ -2396,6 +2432,11 @@ const Konbini = (() => {
         const c = cam(view);
         g.fillStyle = '#b9bfae';
         g.fillRect(0, 0, W, H);
+        if (PAINT1[view]) {
+            PAINT1[view](g, c);
+            P.mottle(g, 'konbini/' + view, { amp: 16 });
+            return;
+        }
         shell(g, c);
         walls(g, c);
         windowWall(g, c);
@@ -2412,11 +2453,29 @@ const Konbini = (() => {
     //   o: { gust: 0…1, clock: seconds since midnight, car: 0…1, flick: 0…1,
     //        life: false for the painting alone }
     function back(g, env, view, t = 0, o = {}) {
-        Motion.sprite('konbini/back/' + view, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => { paintBack(gg, view); P.gouache(gg, 1); }).draw(g);
+        const box = { x: 0, y: 0, w: W, h: H }, sp = Motion.sprite('konbini/back/' + view, box, env.k, (gg) => { paintBack(gg, view); P.gouache(gg, 1); });
+        const soft = o.soft ?? cam(view).soft;
+        if (soft > 0) Motion.sprite('konbini/back/' + view + '/soft' + soft, box, env.k, (gg) => soften(gg, sp.canvas, soft * env.k)).draw(g);
+        else sp.draw(g);
         if (o.life !== false) live(g, env, view, t, o);
     }
-    // Whatever stands in front of the cast: nothing in these three views.
-    function fore(g, env, view, t = 0) {}
+    // Whatever stands in front of the cast: nothing in the three views of the style test, unless
+    // time is stopped in 'aisle' (a petal hangs by the lens); the magazine in 'over', 'eyes' and
+    // 'feet' (o.magazine, see «the magazine»).
+    function fore(g, env, view, t = 0, o = {}) {
+        if (view === 'aisle' && o.stopped && o.petal !== false) stoppedPetal(g, env, cam(view), o.petal || {});
+        const m = o.magazine;
+        if (m === false) return;
+        if (view === 'over' || view === 'eyes') magazine(g, env, view, { lower: m?.lower ?? (view === 'over' ? 1 : 0.7), soft: m?.soft ?? (view === 'over' ? 10 : 5) });
+        if (view === 'feet' && m && m.fall !== undefined) {
+            const pose = fallen(m.fall, m);
+            if (pose.state === 'held') return;
+            const c = cam(view);
+            magShadow(g, env, c, pose);
+            magPuff(g, c, pose);
+            magazine(g, env, view, { pose, soft: m.soft ?? (pose.state === 'falling' ? 2 : 0) });
+        }
+    }
 
     // ------------------------------------------------------------------ seen from the street
     // The store as a camera in the street sees it (sets/crossing.js paints the front round it:
@@ -2545,5 +2604,948 @@ const Konbini = (() => {
         rackBack(g, c);
     }
 
-    return { VIEWS, HEIGHT, PLAN: { CEIL, FAR, RACK, GON, FR, WIN, TUBES, CLOCK, SIGN, MIRROR, VENT, LAMP, POSTERS, DOOR, COUNTER, ENDWALL }, cam, back, fore, clock, grid, standins, interior, tapeStrip };
+
+    // ================================================================== verse 1
+    // Bars 57–73 (segments/verse1.js): four views more, each a camera in the plan with its own
+    // painting, the automatic doors from inside, the magazine he reads, and the time stop in
+    // 'aisle'. Nothing of the three views above changes: their paintings, life and fore are as
+    // they were whenever none of the options below is given.
+    const v3 = {
+        add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
+        sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+        k: (a, k) => [a[0] * k, a[1] * k, a[2] * k],
+        dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+        cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+        unit: (a) => {
+            const l = Math.hypot(a[0], a[1], a[2]) || 1;
+            return [a[0] / l, a[1] / l, a[2] / l];
+        },
+    };
+    const trace = (g, q) => {
+        if (q.length < 3) return;
+        g.moveTo(q[0][0], q[0][1]);
+        for (let k = 1; k < q.length; k++) g.lineTo(q[k][0], q[k][1]);
+        g.closePath();
+    };
+    // a sprite over the screen box of pts (logical units), padded, kept to the frame's neighbourhood
+    function spriteOver(key, pts, pad, env, fn) {
+        const bb = P.bbox(pts), x0 = Math.max(-200, Math.floor(bb.x - pad)), y0 = Math.max(-200, Math.floor(bb.y - pad));
+        const x1 = Math.min(W + 200, Math.ceil(bb.x + bb.w + pad)), y1 = Math.min(H + 200, Math.ceil(bb.y + bb.h + pad));
+        if (x1 - x0 < 2 || y1 - y0 < 2) return null;
+        return Motion.sprite(key, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, env.k, fn);
+    }
+    // A painting behind a close-up, as a long lens focused on the cast softens it (the manner of
+    // sets/avenue.js's 'hip'): blurred by px, and what is light in it blurred again and screened
+    // over it, so a lamp stays a glowing shape and does not go grey. The edges are padded with
+    // copies of the edge rows first, so the blur does not pull the dark in from outside.
+    function soften(gg, src, px) {
+        const w = src.width, h = src.height, m = Math.ceil(px * 3) + 2;
+        const pad = document.createElement('canvas');
+        pad.width = w + 2 * m;
+        pad.height = h + 2 * m;
+        const p = pad.getContext('2d');
+        p.drawImage(src, m, m);
+        p.drawImage(src, 0, 0, w, 1, m, 0, w, m);
+        p.drawImage(src, 0, h - 1, w, 1, m, h + m, w, m);
+        p.drawImage(src, 0, 0, 1, h, 0, m, m, h);
+        p.drawImage(src, w - 1, 0, 1, h, w + m, m, m, h);
+        for (const [sx, sy, dx, dy] of [[0, 0, 0, 0], [w - 1, 0, w + m, 0], [0, h - 1, 0, h + m], [w - 1, h - 1, w + m, h + m]]) p.drawImage(src, sx, sy, 1, 1, dx, dy, m, m);
+        gg.save();
+        gg.setTransform(1, 0, 0, 1, 0, 0);
+        gg.filter = `blur(${px}px)`;
+        gg.drawImage(pad, -m, -m);
+        gg.filter = `brightness(0.54) contrast(12.3) blur(${px * 1.8}px)`;
+        gg.globalCompositeOperation = 'screen';
+        gg.globalAlpha = 0.45;
+        gg.drawImage(pad, -m, -m);
+        gg.restore();
+    }
+
+    // ------------------------------------------------------------------ the doors, from inside
+    // The near end of the window wall as the views 'enter' and 'feet' see it down the aisle: the
+    // wall's return between the end wall and the door, the door's aluminium frame with the
+    // sensor on its head, the track in the floor and the mat inside it, the night street through
+    // the opening (painted once: doorway()); the two glass leaves are laid live over it with
+    // o.door (doorLeaves()). They hang just outside the glass line (x −0.025) and part from the
+    // middle: the one towards the end wall slides behind the wall's return, the other behind
+    // the first pane, as sets/crossing.js has them from the street.
+    function doorway(g, c) {
+        if (c.eye[0] < 0.05 || c.eye[2] < DOOR.z0) return;
+        const T = tools(g, c), { z0, z1, y1, frame: fr } = DOOR, alu = '#9aa29a', zm = (z0 + z1) / 2;
+        // the street through the opening, and the night's cold in the air of it
+        const op = c.poly([[0, 0, z0], [0, 0, z1], [0, y1, z1], [0, y1, z0]]);
+        if (op.length > 2) {
+            g.save();
+            P.path(g, op);
+            g.clip();
+            outside(g, c);
+            const a = c.pt([0, y1, zm]), b = c.pt([0, 0, zm]);
+            P.veil(g, op, a, b, '#9fb4c4', 0.05, 0.16);
+            g.restore();
+        }
+        // the window wall's return between the end wall and the door, the strip between the
+        // door and the first mullion (the window's bottom rail stops at the door)
+        T.Q([[0, 0, -4], [0, 0, z0 - fr], [0, WIN.y1, z0 - fr], [0, WIN.y1, -4]], T.L('#c9cab4', [0, 1.2, -3.9], 'side', 0.96), { seed: 'dw/return', drift: 0.03, dir: Math.PI / 2, wob: 0.3 });
+        T.L3([0.002, 0, -4], [0.002, WIN.y1, -4], '#8f927f', 0.01, { seed: 'dw/corner', alpha: 0.7, max: 3 });
+        T.Q([[0, 0, -4], [0, 0, z0 - fr], [0, 0.1, z0 - fr], [0, 0.1, -4]], T.L('#8e9383', [0, 0.05, -3.9]), { seed: 'dw/skirt', flat: true, wob: 0.25 });
+        // the frame: two jambs, a head, the reveal of the near jamb (the one the aisle looks at)
+        const jamb = (za, zb, id) => {
+            T.Q([[0.045, 0, za], [0.045, 0, zb], [0.045, y1 + fr, zb], [0.045, y1 + fr, za]], T.L(alu, [0, 1.1, za], 'side'), { seed: 'dw/j' + id, wob: 0.25, drift: 0.03, streak: 1.2, len: 160, bw: 4, dir: Math.PI / 2 });
+            T.L3([0.046, 0, zb], [0.046, y1 + fr, zb], '#dfe6dc', 0.006, { seed: 'dw/jl' + id, n: 3, alpha: 0.85, max: 2.6 });
+            T.L3([0.046, 0, za], [0.046, y1 + fr, za], '#545b55', 0.006, { seed: 'dw/jd' + id, n: 3, alpha: 0.8, max: 2.6 });
+        };
+        jamb(z0 - fr, z0, 'a');
+        jamb(z1, z1 + fr, 'b');
+        T.Q([[0, 0, z0], [0.045, 0, z0], [0.045, y1, z0], [0, y1, z0]], T.L('#7d857e', [0, 1.1, z0], 'side', 0.9), { seed: 'dw/reveal', flat: true, wob: 0.2 });
+        T.Q([[0, 0, z1 + fr], [0, 0, -2.13], [0, WIN.y1, -2.13], [0, WIN.y1, z1 + fr]], T.L(alu, [0, 1.1, -2.2], 'side', 0.92), { seed: 'dw/stub', flat: true, wob: 0.25 });
+        T.Q([[0.045, y1, z0 - fr], [0.045, y1, z1 + fr], [0.045, y1 + fr, z1 + fr], [0.045, y1 + fr, z0 - fr]], T.L(alu, [0, y1, zm], 'front', 1.02), { seed: 'dw/head', wob: 0.25, flat: true });
+        T.L3([0.046, y1, z0 - fr], [0.046, y1, z1 + fr], '#4f5650', 0.007, { seed: 'dw/hd', n: 3, alpha: 0.85, max: 2.6 });
+        T.L3([0.046, y1 + fr, z0 - fr], [0.046, y1 + fr, z1 + fr], '#dfe6dc', 0.005, { seed: 'dw/hl', n: 3, alpha: 0.8, max: 2.2 });
+        // the sensor on the head: a grey box with a dark window and a red pilot light
+        const sx = 0.05, sy = y1 + 0.005;
+        T.Q([[sx + 0.07, sy, zm - 0.11], [sx + 0.07, sy, zm + 0.11], [sx + 0.07, sy + 0.06, zm + 0.11], [sx + 0.07, sy + 0.06, zm - 0.11]], T.L('#c9cdc2', [sx, sy, zm]), { seed: 'dw/sen', flat: true, wob: 0.2 });
+        if (c.eye[2] > zm + 0.11) T.Q([[sx, sy, zm + 0.11], [sx + 0.07, sy, zm + 0.11], [sx + 0.07, sy + 0.06, zm + 0.11], [sx, sy + 0.06, zm + 0.11]], T.L('#9da397', [sx, sy, zm], 'side'), { seed: 'dw/sens', flat: true, wob: 0.2 });
+        T.Q([[sx + 0.071, sy + 0.012, zm - 0.07], [sx + 0.071, sy + 0.012, zm + 0.07], [sx + 0.071, sy + 0.036, zm + 0.07], [sx + 0.071, sy + 0.036, zm - 0.07]], '#2e3436', { seed: 'dw/senw', flat: true, wob: 0.15 });
+        const pl = c.P({ x: sx + 0.072, y: sy + 0.046, z: zm + 0.085 });
+        if (pl.depth > 0.3) P.dab(g, pl.x, pl.y, Math.max(1.2, 0.012 * pl.s), Math.max(1.2, 0.012 * pl.s), 0, '#e0483a', { seed: 'dw/led' });
+        // the track in the floor across the opening, and the mat inside it: dark ribbed rubber
+        // with a border, trodden pale down the middle, one corner lifting
+        T.Q([[-0.06, 0.002, z0], [0.05, 0.002, z0], [0.05, 0.002, z1], [-0.06, 0.002, z1]], T.L('#8f968e', [0, 0, zm], 'top', 0.95), { seed: 'dw/track', flat: true, wob: 0.2 });
+        T.L3([-0.005, 0.003, z0], [-0.005, 0.003, z1], '#3c423f', 0.012, { seed: 'dw/groove', n: 3, alpha: 0.9, max: 3 });
+        T.L3([0.05, 0.003, z0], [0.05, 0.003, z1], '#d9ded4', 0.004, { seed: 'dw/trackl', n: 3, alpha: 0.8, max: 2 });
+        const mx0 = 0.09, mx1 = 1.25, mz0 = z0 + 0.06, mz1 = z1 - 0.06, my = 0.006;
+        if (c.eye[1] > my) {
+            T.Q([[mx0, my, mz0], [mx1, my, mz0], [mx1, my, mz1], [mx0, my, mz1]], T.L('#4d5a52', [0.6, 0, zm], 'top', 0.9), { seed: 'dw/mat', drift: 0.04, wob: 0.4, streak: 1, dir: T.ang([0.6, 0, mz0], [0.6, 0, mz1]) });
+            T.Q([[mx0 + 0.06, my + 0.001, mz0 + 0.06], [mx1 - 0.06, my + 0.001, mz0 + 0.06], [mx1 - 0.06, my + 0.001, mz1 - 0.06], [mx0 + 0.06, my + 0.001, mz1 - 0.06]], T.L('#3c4740', [0.6, 0, zm], 'top', 0.9), { seed: 'dw/mati', drift: 0.03, wob: 0.3 });
+            for (let x = mx0 + 0.1; x < mx1 - 0.08; x += 0.045) T.L3([x, my + 0.002, mz0 + 0.07], [x, my + 0.002, mz1 - 0.07], '#56635a', 0.006, { seed: 'dw/rib' + x.toFixed(3), alpha: 0.55, max: 2.2, min: 0.5, n: 2 });
+            T.Q([[0.35, my + 0.002, mz0 + 0.12], [0.9, my + 0.002, mz0 + 0.12], [0.95, my + 0.002, mz1 - 0.12], [0.3, my + 0.002, mz1 - 0.12]], '#6d776e', { seed: 'dw/trod', flat: true, wob: 0.6, alpha: 0.32 });
+            T.Q([[mx1 - 0.16, my + 0.002, mz1], [mx1, my + 0.002, mz1], [mx1, my + 0.03, mz1 - 0.13]], T.L('#6c776f', [1.2, 0.02, mz1], 'top', 1.05), { seed: 'dw/curl', flat: true, wob: 0.2 });
+            const r = P.rng('dw/grit');
+            for (let k = 0; k < 16; k++) {
+                const p = c.P({ x: mx0 + 0.1 + r() * (mx1 - mx0 - 0.2), y: my + 0.003, z: mz0 + 0.1 + r() * (mz1 - mz0 - 0.2) });
+                if (p.depth > 0.3) P.dab(g, p.x, p.y, Math.max(0.8, 0.012 * p.s), Math.max(0.6, 0.005 * p.s), 0, r() < 0.5 ? '#7b766a' : '#2f3631', { seed: 'dw/gr' + k, alpha: 0.7 });
+            }
+        }
+        // the night in the waxed floor in front of the opening
+        const fq = c.poly([[0.02, 0.001, z0], [1.4, 0.001, z0], [1.4, 0.001, z1], [0.02, 0.001, z1]]);
+        if (fq.length > 2) P.veil(g, fq, c.pt([0.02, 0, zm]), c.pt([1.4, 0, zm]), '#23324a', 0.28, 0);
+    }
+    // the leaves at u (0 shut … 1 open), laid live: glass that holds a little of the store's
+    // light, an aluminium frame lit from above, the frosted band at hip height, the word ジドウ on
+    // its outside face (read backwards from in here). Seen where the opening and the first pane
+    // show them, and not through what stands in front (the rack, the mullion).
+    function doorLeaves(g, c, u) {
+        if (c.eye[0] < 0.05 || c.eye[2] < DOOR.z0) return;
+        const { z0, z1, y1 } = DOOR, w = (z1 - z0) / 2, x = -0.025, alu = '#a7aea4';
+        const where = [c.poly([[0, 0, z0], [0, 0, z1], [0, y1, z1], [0, y1, z0]]), c.poly([[0, WIN.y0, -2.07], [0, WIN.y0, -0.13], [0, 2.155, -0.13], [0, 2.155, -2.07]])];
+        P.soft(g, 0, (gg) => {
+            gg.beginPath();
+            for (const q of where) trace(gg, q);
+            gg.clip();
+            const T = tools(gg, c);
+            const leaf = (za, zb, id) => {
+                const q = c.poly([[x, 0.02, za], [x, 0.02, zb], [x, y1, zb], [x, y1, za]]);
+                if (q.length < 3) return;
+                P.path(gg, q);
+                gg.fillStyle = 'rgba(214,226,222,0.13)';
+                gg.fill();
+                T.L3([x, 0.25, za + 0.1], [x, 1.95, zb - 0.22], '#f2f6ee', 0.03, { seed: 'lf/r' + id, alpha: 0.18, max: 6 });
+                T.Q([[x, 0.98, za], [x, 0.98, zb], [x, 1.04, zb], [x, 1.04, za]], '#e6ece6', { seed: 'lf/band' + id, flat: true, wob: 0.15, alpha: 0.32 });
+                for (const [a, b, ya, yb, f] of [[za, za + 0.045, 0.02, y1, 'side'], [zb - 0.045, zb, 0.02, y1, 'side'], [za, zb, 0.02, 0.14, 'front'], [za, zb, y1 - 0.06, y1, 'front']]) {
+                    T.Q([[x, ya, a], [x, ya, b], [x, yb, b], [x, yb, a]], T.L(alu, [x, (ya + yb) / 2, a], f), { seed: 'lf/f' + id + a.toFixed(2) + ya, flat: true, wob: 0.15 });
+                }
+                T.L3([x - 0.001, 0.14, za + 0.045], [x - 0.001, 0.14, zb - 0.045], '#eef2ea', 0.005, { seed: 'lf/bl' + id, alpha: 0.85, max: 2 });
+                T.L3([x - 0.001, y1 - 0.06, za + 0.045], [x - 0.001, y1 - 0.06, zb - 0.045], '#4f5650', 0.005, { seed: 'lf/td' + id, alpha: 0.85, max: 2 });
+                T.L3([x - 0.001, 0.14, zb - 0.045], [x - 0.001, y1 - 0.06, zb - 0.045], '#5a615b', 0.005, { seed: 'lf/sd' + id, alpha: 0.8, max: 2 });
+                T.text3('ジドウ', [x - 0.002, 1.42, zb - 0.18], [0, 0, -0.1], [0, -0.11, 0], '#3a3a42', { seed: 'jd' + id, gap: 0.05, alpha: 0.6 });
+            };
+            leaf(z0 - w * u, z0 + w - w * u, 'L');
+            leaf(z0 + w + w * u, z1 + w * u, 'R');
+            // what stands between: the rack's front, top and far end, the first mullion
+            gg.globalCompositeOperation = 'destination-out';
+            gg.fillStyle = '#000';
+            for (const q of [c.poly([[0.5, 0, RACK.z0], [0.5, 0, RACK.z1], [0.5, 1.12, RACK.z1], [0.5, 1.12, RACK.z0]]), c.poly([[0, 1.12, RACK.z0], [0.5, 1.12, RACK.z0], [0.5, 1.12, RACK.z1], [0, 1.12, RACK.z1]]), c.poly([[0, 0, RACK.z0], [0.5, 0, RACK.z0], [0.5, 1.12, RACK.z0], [0, 1.12, RACK.z0]]), c.poly([[0.05, 0, -2.13], [0.05, 0, -2.07], [0.05, 2.3, -2.07], [0.05, 2.3, -2.13]]), c.poly([[0, 0, -2.07], [0.05, 0, -2.07], [0.05, 2.3, -2.07], [0, 2.3, -2.07]])]) {
+                if (q.length < 3) continue;
+                gg.beginPath();
+                trace(gg, q);
+                gg.fill();
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ the magazine
+    // The monthly he takes from the rack: our own, ミモザ («mimosa»), the December number, A4
+    // (0.21 × 0.285), bound on the right; on its cover a girl in a cream coat and a red scarf on
+    // ice blue under a red masthead. Three states, all from its corners in the world:
+    //   on the rack's sloping tier, face out, the copy at z ≈ 1.7 in front of his mark (rack()
+    //   paints it there when asked, o.ours: the views of verse 1 ask);
+    //   open, held to read (held(lower)): from his side the spread's two pages (an outfit
+    //   feature, and a page of things to buy), from the other side its covers;
+    //   falling from his hands and lying open on the floor (fallen(fall)).
+    // magazine(g, env, view, o) paints it in any view from such a pose; spreadAt(pose) gives its
+    // corners and spine in metres, for the hands that hold it.
+    const OURS = line('mag', 'ミモザ', 0.21, 0.285, 0.013, '#a9c9d6', '#fbf4e2', '#d0473a', 0, 5, { hair: '#2c2430', dress: '#efe6d2' });
+    const MAG = { w: 0.21, h: 0.285, t: 0.0065 };
+    let OURZ = null;
+    const oursZ = () => {
+        if (OURZ === null) OURZ = stock().rack.up.reduce((best, it) => (Math.abs(it.z - 1.7) < Math.abs(best - 1.7) ? it.z : best), 99);
+        return OURZ;
+    };
+    // A pose: C the middle of its spine, beta how far the spine rises from level (0 lying, 90°
+    // upright), psi its heading (0: the head towards +z), open (1 flat, less: each half turned up
+    // towards the inside by (1 − open) × 90°), bow (how far the pages belly out from the spine, m).
+    function spreadAt(pose) {
+        const cb = Math.cos(pose.beta), sb = Math.sin(pose.beta), cp = Math.cos(pose.psi), spp = Math.sin(pose.psi);
+        const S = v3.k([spp * cb, sb, cp * cb], MAG.h), N = [-spp * sb, cb, -cp * sb], A = v3.unit(v3.cross(N, S));
+        const foot = v3.sub(pose.C, v3.k(S, 0.5)), phi = (1 - (pose.open ?? 1)) * Math.PI / 2, bow = pose.bow ?? 0;
+        const half = (id, h) => {
+            const E = v3.k(v3.add(v3.k(A, h * Math.cos(phi)), v3.k(N, Math.sin(phi))), MAG.w), Nh = v3.add(v3.k(N, Math.cos(phi)), v3.k(A, -h * Math.sin(phi)));
+            return { id, h, E, N: Nh, bow: bow * (pose.flap?.[id] ?? 1) };
+        };
+        const geo = { foot, S, N, A, halves: [half('L', -1), half('R', 1)] };
+        // a point of a half: s from the spine (0) to the fore-edge (1), v from foot (0) to head (1),
+        // d into the half from its inside face (0) to its outside face (MAG.t)
+        geo.at = (hf, s, v, d = 0) => {
+            const lift = hf.bow * (1 - (1 - s) * (1 - s));
+            return v3.add(v3.add(v3.add(foot, v3.k(S, v)), v3.k(hf.E, s)), v3.k(hf.N, lift - d));
+        };
+        geo.corners = { headL: geo.at(geo.halves[0], 1, 1), headR: geo.at(geo.halves[1], 1, 1), footR: geo.at(geo.halves[1], 1, 0), footL: geo.at(geo.halves[0], 1, 0), spineHead: v3.add(foot, S), spineFoot: foot };
+        return geo;
+    }
+    // held open to read, in his two hands, under his eyes (he stands on his mark, facing down
+    // the aisle): its top tipped 25° away from him. lower 0…1: the top edge from his eye line (0)
+    // down to under his chin (1), where the view 'over' has it on the frame's lower third.
+    function held(lower = 1) {
+        const u = clamp(lower), beta = 65 * DEG, head = [0.8, 1.589 - 0.065 * u, 1.94 - 0.015 * u];
+        const S = [0, Math.sin(beta) * MAG.h, Math.cos(beta) * MAG.h];
+        return { C: v3.sub(head, v3.k(S, 0.5)), beta, psi: 0, open: 0.84, bow: 0.024 };
+    }
+    // dropped: it leaves his hands at fall = DROP[0], tips forward as it falls and hits the floor
+    // open at DROP[1] (the slap: its halves bounce and settle by DROP[2]); then it lies open, head
+    // towards the aisle's far end, at LAND. fall runs 0…1 over bar 72 (1.67 s: from 0.2 to 0.5 is
+    // the half second a drop from his hands takes).
+    const DROP = [0.2, 0.5, 0.64], LAND = { x: 0.7, z: 2.12, psi: 0.42 };
+    function fallen(fall, o = {}) {
+        const d = o.drop ?? DROP, L = { ...LAND, ...(o.land ?? {}) }, h0 = held(1);
+        if (fall <= d[0]) return { ...h0, state: 'held' };
+        if (fall < d[1]) {
+            const k = (fall - d[0]) / (d[1] - d[0]), kk = k * k;
+            return {
+                C: [lerp(h0.C[0], L.x, k), lerp(h0.C[1], 0.012, kk), lerp(h0.C[2], L.z, k)],
+                beta: lerp(h0.beta, -0.05, Math.min(1, kk * 1.05)), psi: lerp(0, L.psi, k),
+                open: 0.84 - 0.1 * Math.sin(k * 7.5), bow: 0.024 + 0.012 * Math.sin(k * 5), state: 'falling', k,
+            };
+        }
+        const k = clamp((fall - d[1]) / (d[2] - d[1])), b = k >= 1 ? 0 : Math.exp(-4 * k) * Math.abs(Math.cos(k * 7.8));
+        return { C: [L.x, 0.006, L.z], beta: 0, psi: L.psi, open: 1 - 0.26 * b, bow: 0.012 + 0.03 * b, flap: { L: 1 + b, R: 1 - 0.5 * b }, state: k >= 1 ? 'lying' : 'landing', k };
+    }
+
+    // The spread painted from its pose, for camera c. Each half shows its inside (the pages) or its
+    // outside (a cover), whichever looks at the camera; the far half first. Page and cover are laid
+    // out in their own coordinates (a 0…1 left to right as one reads it or sees it, b 0…1 foot to
+    // head), mapped onto the bellied paper, so that print and pictures bend with it. How much is
+    // drawn follows its size on screen: glyphs where a character is 7 px or more, else dashes.
+    const PAPER = '#f4efe2', ICE = '#a9c9d6', RED = '#d0473a', INK = '#3a3840';
+    const KANA = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワンガギグゲゴザジズゼゾダデドバビブベボパピプペポーッャュョ';
+    function paintSpread(g, c, geo, o = {}) {
+        const E = c.eye, mid = (hf) => geo.at(hf, 0.5, 0.5);
+        const order = geo.halves.slice().sort((p, q) => c.dist(mid(q)) - c.dist(mid(p)));
+        for (const hf of order) {
+            const inside = v3.dot(hf.N, v3.sub(E, mid(hf))) > 0, d = inside ? 0 : MAG.t;
+            const sOf = inside ? (hf.id === 'R' ? (a) => a : (a) => 1 - a) : (hf.id === 'R' ? (a) => 1 - a : (a) => a);
+            const W3 = (a, b) => geo.at(hf, clamp(sOf(a)), clamp(b), d);
+            const M = (a, b) => c.pt(W3(a, b));
+            // the light on this face: from the tubes above, by which way it looks
+            const n = inside ? hf.N : v3.k(hf.N, -1), kf = 0.8 + 0.22 * clamp(n[1]) - 0.1 * clamp(-n[1]);
+            const L = (col, b = 0.5) => lit(c, col, W3(0.5, b), 'front', kf);
+            const subdiv = (pts) => {
+                const out = [];
+                for (let i = 0; i < pts.length; i++) {
+                    const p = pts[i], q = pts[(i + 1) % pts.length], k = Math.max(1, Math.ceil(Math.max(Math.abs(q[0] - p[0]), Math.abs(q[1] - p[1])) / 0.05));
+                    for (let j = 0; j < k; j++) out.push(M(lerp(p[0], q[0], j / k), lerp(p[1], q[1], j / k)));
+                }
+                return out;
+            };
+            const off = (pts) => {
+                const bb = P.bbox(pts);
+                return bb.x > W + 30 || bb.y > H + 30 || bb.x + bb.w < -30 || bb.y + bb.h < -30;
+            };
+            const R = (pts, col, op = {}) => {
+                const q = subdiv(pts);
+                if (q.length < 3 || off(q)) return;
+                P.area(g, q, L(col, pts[0][1]), { flat: true, wob: 0.2, ...op, seed: op.seed ?? 'mg' + hf.id + pts[0][0].toFixed(3) + pts[0][1].toFixed(3) });
+            };
+            const box = (a0, b0, a1, b1, col, op) => R([[a0, b0], [a1, b0], [a1, b1], [a0, b1]], col, op);
+            const ov = (ca, cb, ra, rb, col, op, nn = 14) => R(Array.from({ length: nn }, (_, i) => [ca + Math.cos((i / nn) * Math.PI * 2) * ra, cb + Math.sin((i / nn) * Math.PI * 2) * rb]), col, op);
+            const pxm = (a, b) => {
+                const p = M(a, b), q = M(Math.min(1, a + 0.02), b), r = M(a, Math.min(1, b + 0.02));
+                return Math.max(Math.hypot(q[0] - p[0], q[1] - p[1]) / (0.02 * MAG.w), Math.hypot(r[0] - p[0], r[1] - p[1]) / (0.02 * MAG.h));
+            };
+            const Ln = (a0, b0, a1, b1, col, wm, op = {}) => {
+                const p = M(a0, b0), q = M(a1, b1);
+                if (off([p, q])) return;
+                P.rule(g, p, q, L(col), clamp(wm * pxm((a0 + a1) / 2, (b0 + b1) / 2), op.min ?? 0.5, op.max ?? 9), { seed: op.seed ?? 'mgl' + a0.toFixed(3) + b0.toFixed(3), alpha: op.alpha ?? 1, dry: op.dry ?? 0.1, over: 0 });
+            };
+            // lettering: size in metres; vertical runs down the page
+            const TX = (str, a, b, size, col, op = {}) => {
+                const ca = size / MAG.w, cb = size / MAG.h, gap = op.gap ?? 0.1, n = [...str].length;
+                const cell = (i) => {
+                    const aa = op.vertical ? a : a + i * ca * (1 + gap), bb = op.vertical ? b - i * cb * (1 + gap) : b, p = M(aa, bb), q = M(aa + ca, bb), r = M(aa, bb - cb);
+                    return { o: p, u: [q[0] - p[0], q[1] - p[1]], v: [r[0] - p[0], r[1] - p[1]] };
+                };
+                const c0 = cell(0), cl = cell(n - 1), hpx = Math.hypot(c0.v[0], c0.v[1]);
+                if (off([c0.o, cl.o])) return;
+                if (hpx < 5) {
+                    Ln(a + (op.vertical ? ca / 2 : 0), b - (op.vertical ? 0 : cb / 2), op.vertical ? a + ca / 2 : a + n * ca * (1 + gap), op.vertical ? b - n * cb * (1 + gap) : b - cb / 2, col, size * 0.5, { alpha: 0.75, dry: 0.3 });
+                    return;
+                }
+                P.letter(g, str, (i) => cell(i), { col: L(col), w: clamp(hpx * (op.wk ?? 0.11), 0.5, 7), seed: op.seed ?? str + a.toFixed(2), alpha: op.alpha ?? 1 });
+            };
+            // columns of body text, set vertically, read from the right: n columns from a1 leftwards
+            const body = (a1, a0, b1, b0, seed, size = 0.0034) => {
+                const pitch = (size * 1.35) / MAG.w, rr = P.rng('mag/body' + seed), rows = Math.floor((b1 - b0) / ((size * 1.08) / MAG.h));
+                for (let a = a1 - size / MAG.w; a >= a0; a -= pitch) {
+                    const len = rr() < 0.12 ? Math.floor(rows * (0.3 + rr() * 0.5)) : rows;
+                    const hpx = (size * pxm(a, b1));
+                    if (hpx < 7) {
+                        Ln(a + size / MAG.w / 2, b1, a + size / MAG.w / 2, b1 - len * ((size * 1.08) / MAG.h), INK, size * 0.42, { alpha: 0.55, dry: 0.45, seed: 'mgb' + seed + a.toFixed(3) });
+                        continue;
+                    }
+                    let str = '';
+                    for (let k = 0; k < len; k++) str += KANA[Math.floor(rr() * KANA.length)];
+                    TX(str, a, b1, size, INK, { vertical: true, gap: 0.08, seed: 'mgt' + seed + a.toFixed(3), wk: 0.1, alpha: 0.9 });
+                }
+            };
+            // a girl's head and shoulders as the style draws heads: a wide round face, tall eyes set
+            // low with a heavy upper lash, a nose of one tick, hair in pointed strands with a band of
+            // light on the crown, a shade under the fringe and under the jaw. (ca, cb) is the face's
+            // centre on the page, u its half-width in metres; k.turn turns it a little (−1…1)
+            const girl = (ca, cb, u, k = {}) => {
+                const tn = k.turn ?? 0, G = (x, y) => [ca + ((x + tn * 0.12 * (1 - Math.abs(x))) * u) / MAG.w, cb + (y * u) / MAG.h];
+                const Rg = (pts, col, sd, op = {}) => R(pts.map(([x, y]) => G(x, y)), col, { seed: 'mg/g' + k.seed + sd, ...op });
+                const Og = (x, y, rx, ry, col, sd, n = 12, op = {}) => Rg(Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * rx, y + Math.sin((i / n) * Math.PI * 2) * ry]), col, sd, op);
+                const Lg = (x0, y0, x1, y1, col, w, sd, op = {}) => {
+                    const p = G(x0, y0), q = G(x1, y1);
+                    Ln(p[0], p[1], q[0], q[1], col, w * u, { seed: 'mg/gl' + k.seed + sd, ...op });
+                };
+                const SK = '#f0c9a4', SKS = '#dfa98a', HR = k.hair ?? '#2c2430', HRL = k.hairLight ?? '#5b4a66', HRD = '#17121a';
+                // the hair behind, to the shoulders, in points
+                const arc = (rx, y0, ry, n = 9) => Array.from({ length: n }, (_, i) => [rx * Math.cos((i / (n - 1)) * Math.PI), y0 + ry * Math.sin((i / (n - 1)) * Math.PI)]);
+                Rg([[-1.32, -0.5], [-1.28, -1.3], [-1.12, -1.85], [-0.98, -1.5], [-0.86, -1.95], [-0.7, -1.35], [0.7, -1.35], [0.86, -1.95], [0.98, -1.5], [1.12, -1.85], [1.28, -1.3], [1.32, -0.5], ...arc(1.24, 0.3, 1.16)], HR, 'hb');
+                // the neck and the shade the jaw throws on it
+                Rg([[-0.3, -0.6], [0.3, -0.6], [0.34, -1.75], [-0.34, -1.75]], SK, 'nk');
+                Rg([[-0.31, -0.7], [0.31, -0.7], [0.33, -1.02], [0, -1.22], [-0.33, -1.02]], SKS, 'nks');
+                if (k.body) k.body(G, Rg, Og, Lg);
+                // the face
+                Rg([[-1, 0.55], [-1.02, 0.0], [-0.92, -0.46], [-0.62, -0.84], [-0.24, -1.04], [0, -1.08], [0.24, -1.04], [0.62, -0.84], [0.92, -0.46], [1.02, 0.0], [1, 0.55], [0.6, 0.95], [-0.6, 0.95]], SK, 'fc');
+                // the fringe's shade on the forehead
+                Rg([[-1, 0.55], [-0.95, 0.05], [-0.8, 0.38], [-0.62, 0.0], [-0.48, 0.42], [-0.3, 0.12], [-0.16, 0.46], [0.0, 0.18], [0.14, 0.48], [0.3, 0.12], [0.45, 0.44], [0.62, 0.04], [0.8, 0.42], [0.96, 0.08], [1, 0.55], [0.6, 0.95], [-0.6, 0.95]], SKS, 'fs', { alpha: 0.85 });
+                // the eyes: white, a tall iris to the lash, its pupil, a light low in it, two glints;
+                // the heavy upper lash with its flick, a fine lower lash, the brow
+                for (const sx of [-1, 1]) {
+                    const ex = sx * 0.4, ey = -0.14;
+                    Og(ex, ey, 0.21, 0.23, '#fbf8f2', 'ew' + sx, 14);
+                    Og(ex + sx * 0.03, ey - 0.01, 0.14, 0.215, k.iris ?? '#5a3442', 'ei' + sx, 14);
+                    Og(ex + sx * 0.03, ey - 0.12, 0.1, 0.08, k.irisLight ?? '#a5606e', 'eil' + sx, 10);
+                    Og(ex + sx * 0.03, ey + 0.02, 0.075, 0.12, '#24141c', 'ep' + sx, 10);
+                    Og(ex - 0.05, ey + 0.08, 0.05, 0.06, '#ffffff', 'eh' + sx, 8);
+                    Og(ex + 0.07, ey - 0.13, 0.025, 0.025, '#ffffff', 'eh2' + sx, 6);
+                    Rg([[ex - sx * 0.25, ey + 0.06], [ex - sx * 0.08, ey + 0.24], [ex + sx * 0.14, ey + 0.26], [ex + sx * 0.3, ey + 0.13], [ex + sx * 0.38, ey - 0.02], [ex + sx * 0.26, ey + 0.08], [ex + sx * 0.12, ey + 0.17], [ex - sx * 0.06, ey + 0.17], [ex - sx * 0.22, ey + 0.03]].map(([x, y]) => [x, y]), '#22161e', 'el' + sx);
+                    Lg(ex - sx * 0.12, ey - 0.25, ex + sx * 0.16, ey - 0.23, '#6a4248', 0.025, 'ell' + sx, { alpha: 0.8 });
+                    Lg(ex - sx * 0.16, ey + 0.46, ex + sx * 0.2, ey + 0.43, HR, 0.04, 'eb' + sx, { alpha: 0.9 });
+                }
+                // the nose's tick, the mouth and its lower lip, the blush in hatches
+                Lg(0.05, -0.38, 0.0, -0.47, SKS, 0.05, 'ns');
+                Lg(-0.1, -0.69, 0.1, -0.68, k.lip ?? '#b8404a', 0.04, 'mo');
+                Og(0.0, -0.75, 0.07, 0.025, '#e9a49c', 'lip', 8, { alpha: 0.8 });
+                for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) Lg(sx * 0.62 - 0.08 + i * 0.07, -0.38, sx * 0.62 - 0.12 + i * 0.07, -0.47, '#ee8f90', 0.025, 'bl' + sx + i, { alpha: 0.75 });
+                // the side locks down the cheeks, and the fringe in points over the brow
+                for (const sx of [-1, 1]) Rg([[sx * 0.98, 0.6], [sx * 1.12, -0.15], [sx * 1.06, -0.9], [sx * 0.94, -1.38], [sx * 0.88, -0.86], [sx * 0.84, -0.3], [sx * 0.76, 0.42]], HR, 'sl' + sx);
+                Rg([...arc(1.14, 0.38, 1.1).reverse(), [1.02, 0.02], [0.86, 0.5], [0.72, 0.12], [0.56, 0.56], [0.4, 0.2], [0.26, 0.62], [0.1, 0.26], [-0.04, 0.64], [-0.2, 0.28], [-0.36, 0.6], [-0.52, 0.16], [-0.68, 0.56], [-0.84, 0.08], [-0.96, 0.52], [-1.06, -0.02]], HR, 'fr');
+                // strands drawn into it, and the band of light on the crown
+                for (const [x0, x1, y1] of [[-0.5, -0.84, 0.1], [-0.2, -0.52, 0.18], [0.1, -0.2, 0.3], [0.3, 0.1, 0.28], [0.5, 0.4, 0.22], [0.7, 0.72, 0.14]]) Lg(x0, 1.3, x1, y1 + 0.08, HRD, 0.03, 'st' + x0, { alpha: 0.7 });
+                const band = [];
+                for (let i = 0; i <= 12; i++) {
+                    const x = -0.82 + i * (1.64 / 12);
+                    band.push([x, 1.16 - 0.3 * x * x]);
+                }
+                for (let i = 12; i >= 0; i--) {
+                    const x = -0.82 + i * (1.64 / 12);
+                    band.push([x + (i % 2 ? 0.03 : 0), (i % 2 ? 0.94 : 1.04) - 0.3 * x * x]);
+                }
+                Rg(band, HRL, 'hl', { alpha: 0.85 });
+            };
+            // the paper, or the cover's board, and its edges
+            box(0, 0, 1, 1, inside ? PAPER : o.coverBody ?? ICE, { flat: false, drift: 0.02, streak: 0.4, wob: 0.15, seed: 'mg/base' + hf.id + inside });
+            if (inside && hf.id === 'R') {
+                // an outfit for the cold: a photograph of a girl in a cream coat on a winter street at
+                // dusk, the headline down its right, columns of text under it, the page's number
+                box(0.06, 0.3, 0.7, 0.94, '#8ea4b8', { seed: 'mg/sky' });
+                box(0.06, 0.3, 0.7, 0.55, '#c3b4a3', { seed: 'mg/street' });
+                R([[0.06, 0.55], [0.06, 0.82], [0.17, 0.82], [0.17, 0.74], [0.27, 0.74], [0.27, 0.6], [0.6, 0.6], [0.6, 0.86], [0.7, 0.86], [0.7, 0.55]], '#5d6878', { seed: 'mg/bldg' });
+                for (const [wa, wb] of [[0.09, 0.76], [0.13, 0.7], [0.21, 0.66], [0.63, 0.8], [0.63, 0.7], [0.66, 0.62]]) box(wa, wb, wa + 0.025, wb + 0.03, '#f0d79a', { seed: 'mg/w' + wa + wb });
+                const fx = 0.38;
+                R([[fx - 0.13, 0.3], [fx - 0.1, 0.66], [fx - 0.05, 0.71], [fx + 0.05, 0.71], [fx + 0.1, 0.66], [fx + 0.14, 0.3]], '#ece2cc', { seed: 'mg/coat' });
+                R([[fx + 0.04, 0.3], [fx + 0.08, 0.64], [fx + 0.1, 0.66], [fx + 0.14, 0.3]], '#cfc2a6', { seed: 'mg/coatsh' });
+                R([[fx - 0.07, 0.7], [fx + 0.07, 0.7], [fx + 0.06, 0.64], [fx + 0.02, 0.6], [fx + 0.03, 0.47], [fx - 0.01, 0.47], [fx - 0.02, 0.62], [fx - 0.07, 0.65]], '#c8452e', { seed: 'mg/scarf' });
+                girl(fx, 0.775, 0.0105, { seed: 'ph', turn: 0.4 });
+                box(fx + 0.12, 0.38, fx + 0.2, 0.47, '#d9a441', { seed: 'mg/bag' });
+                Ln(fx + 0.13, 0.47, fx + 0.16, 0.51, '#7a5a2a', 0.0016);
+                Ln(fx + 0.16, 0.51, fx + 0.19, 0.47, '#7a5a2a', 0.0016);
+                Ln(0.06, 0.94, 0.7, 0.94, '#ffffff', 0.0008, { alpha: 0.6 });
+                TX('フユノコーデ', 0.78, 0.93, 0.02, RED, { vertical: true, gap: 0.06, wk: 0.13 });
+                TX('マチアルキ', 0.735, 0.91, 0.007, INK, { vertical: true, gap: 0.1 });
+                TX('3900円', 0.5, 0.36, 0.0042, '#ffffff', { gap: 0.05 });
+                body(0.94, 0.06, 0.26, 0.06, 'R1');
+                body(0.95, 0.88, 0.6, 0.32, 'R2');
+                TX('48', 0.9, 0.03, 0.004, INK);
+                TX('ミモザ 12', 0.74, 0.985, 0.0032, '#8a8a90');
+            } else if (inside) {
+                // things to buy: a band, four little photographs in a grid with their prices, text
+                box(0.05, 0.9, 0.95, 0.955, ICE, { seed: 'mg/band' });
+                TX('マチアルキ', 0.08, 0.948, 0.011, '#fbf4e2', { gap: 0.08, wk: 0.13 });
+                TX('ミモザ 12', 0.06, 0.985, 0.0032, '#8a8a90');
+                const cells = [[0.53, 0.5, '#e9dccf', 'bag'], [0.06, 0.5, '#d6e1e4', 'boots'], [0.53, 0.1, '#efe0c6', 'scarf'], [0.06, 0.1, '#dde5d6', 'rouge']];
+                cells.forEach(([a0, b0, bg, what], k) => {
+                    const a1 = a0 + 0.41, b1 = b0 + 0.3, ca = (a0 + a1) / 2, cb = (b0 + b1) / 2 + 0.02;
+                    box(a0, b0 + 0.06, a1, b1, bg, { seed: 'mg/c' + k });
+                    if (what === 'bag') {
+                        box(ca - 0.12, cb - 0.08, ca + 0.12, cb + 0.06, '#8a5a3a', { seed: 'mg/bag2' });
+                        box(ca - 0.12, cb - 0.08, ca + 0.12, cb - 0.05, '#6a4028', { seed: 'mg/bag2s' });
+                        Ln(ca - 0.07, cb + 0.06, ca - 0.04, cb + 0.13, '#5a3a22', 0.003);
+                        Ln(ca - 0.04, cb + 0.13, ca + 0.04, cb + 0.13, '#5a3a22', 0.003);
+                        Ln(ca + 0.04, cb + 0.13, ca + 0.07, cb + 0.06, '#5a3a22', 0.003);
+                        box(ca - 0.02, cb + 0.0, ca + 0.02, cb + 0.025, '#d9b45a', { seed: 'mg/clasp' });
+                    } else if (what === 'boots') {
+                        for (const dx of [-0.07, 0.06]) {
+                            R([[ca + dx - 0.04, cb + 0.1], [ca + dx + 0.03, cb + 0.1], [ca + dx + 0.03, cb - 0.06], [ca + dx + 0.1, cb - 0.08], [ca + dx + 0.1, cb - 0.11], [ca + dx - 0.04, cb - 0.11]], '#4a3328', { seed: 'mg/boot' + dx });
+                            Ln(ca + dx - 0.04, cb - 0.1, ca + dx + 0.1, cb - 0.1, '#2a1c16', 0.002);
+                        }
+                    } else if (what === 'scarf') {
+                        R([[ca - 0.14, cb + 0.08], [ca + 0.13, cb + 0.1], [ca + 0.1, cb - 0.02], [ca + 0.03, cb - 0.12], [ca - 0.04, cb - 0.12], [ca - 0.02, cb - 0.01]], '#c8452e', { seed: 'mg/sc' });
+                        for (let j = 0; j < 4; j++) Ln(ca - 0.12 + j * 0.07, cb + 0.085, ca - 0.1 + j * 0.07, cb - 0.0, '#8a2a24', 0.0025, { alpha: 0.8 });
+                        Ln(ca - 0.13, cb + 0.04, ca + 0.11, cb + 0.055, '#f0d0a0', 0.0015, { alpha: 0.7 });
+                    } else {
+                        R([[ca - 0.02, cb - 0.1], [ca + 0.03, cb - 0.1], [ca + 0.03, cb + 0.02], [ca - 0.02, cb + 0.02]], '#d6b25a', { seed: 'mg/lip' });
+                        R([[ca - 0.015, cb + 0.02], [ca + 0.025, cb + 0.02], [ca + 0.025, cb + 0.08], [ca + 0.0, cb + 0.1], [ca - 0.015, cb + 0.07]], '#c8303a', { seed: 'mg/lipb' });
+                        Ln(ca - 0.01, cb - 0.09, ca - 0.01, cb + 0.01, '#f6e6a8', 0.0015, { alpha: 0.8 });
+                    }
+                    TX(['5800円', '8900円', '2900円', '1500円'][k], a0, b0 + 0.045, 0.0042, RED, { gap: 0.05 });
+                    Ln(a0 + 0.2, b0 + 0.03, a1, b0 + 0.03, INK, 0.0012, { alpha: 0.5, dry: 0.4 });
+                    Ln(a0, b0 + 0.012, a1 - 0.1, b0 + 0.012, INK, 0.0012, { alpha: 0.5, dry: 0.4 });
+                });
+                TX('49', 0.06, 0.03, 0.004, INK);
+            } else if (hf.id === 'R') {
+                // the front cover: the girl close, the masthead, cover lines, the price
+                box(0.0, 0.0, 1, 0.76, ICE, { seed: 'mg/fc', streak: 0.5, flat: false, drift: 0.03 });
+                ov(0.52, 0.4, 0.4, 0.34, '#c4dbe3', { seed: 'mg/fcglow', alpha: 0.7 });
+                // her coat to the page's foot (a high collar, its shade), a red scarf round her neck
+                // with its end and fringe down the front, then her head
+                girl(0.5, 0.47, 0.043, {
+                    seed: 'fc', turn: -0.25,
+                    body: (G, Rg, Og, Lg) => {
+                        Rg([[-3.4, -4], [-3.2, -2.6], [-2.5, -1.9], [-1.2, -1.55], [1.2, -1.55], [2.5, -1.9], [3.2, -2.6], [3.4, -4]], '#ece2cc', 'coat');
+                        Rg([[1.0, -1.6], [2.5, -1.9], [3.2, -2.6], [3.4, -4], [1.7, -4], [1.4, -2.6]], '#d3c6aa', 'coats');
+                        Rg([[-1.5, -1.5], [-0.9, -0.95], [-0.55, -1.5], [-0.9, -2.6], [-1.7, -2.2]], '#f4ecda', 'collarl');
+                        Rg([[1.5, -1.5], [0.9, -0.95], [0.55, -1.5], [0.9, -2.6], [1.7, -2.2]], '#ddd0b4', 'collarr');
+                        Lg(-0.4, -2.4, -0.2, -4, '#b9ab8c', 0.05, 'seam');
+                        Rg([[-0.95, -1.0], [0.95, -1.0], [1.05, -1.45], [0.6, -1.85], [-0.6, -1.85], [-1.05, -1.45]], '#c8452e', 'scarf');
+                        Rg([[0.15, -1.6], [0.62, -1.6], [0.75, -3.4], [0.3, -3.45]], '#c8452e', 'scarfend');
+                        Rg([[0.42, -1.65], [0.62, -1.6], [0.75, -3.4], [0.56, -3.42]], '#a8352a', 'scarfends');
+                        for (let i = 0; i < 6; i++) Lg(0.3 + i * 0.09, -3.43, 0.29 + i * 0.09, -3.62, '#c8452e', 0.04, 'fringe' + i);
+                        for (const x of [-0.6, -0.2, 0.2, 0.6]) Lg(x, -1.05, x * 1.05, -1.8, '#9c2f26', 0.035, 'sfold' + x, { alpha: 0.7 });
+                        Lg(-0.95, -1.25, 0.95, -1.2, '#e9725c', 0.03, 'slight', { alpha: 0.7 });
+                    },
+                });
+                box(0, 0.76, 1, 1, RED, { seed: 'mg/mast' });
+                TX('ミモザ', 0.08, 0.97, 0.05, '#fbf4e2', { gap: 0.1, wk: 0.15 });
+                box(0.84, 0.86, 0.96, 0.95, '#fbf4e2', { seed: 'mg/no' });
+                TX('12', 0.855, 0.935, 0.012, RED, { gap: 0.1 });
+                TX('フユノコーデ', 0.07, 0.72, 0.02, '#fbf4e2', { vertical: true, gap: 0.06, wk: 0.14 });
+                TX('100', 0.7, 0.3, 0.024, '#f1d75a', { gap: 0.05, wk: 0.16 });
+                TX('マチアルキ', 0.66, 0.68, 0.009, '#2f4a6a', { gap: 0.08 });
+                ov(0.85, 0.6, 0.07, 0.05, '#e8473a', { seed: 'mg/dot' });
+                TX('480円', 0.8, 0.615, 0.008, '#fff6da', { gap: 0.05 });
+                box(0.04, 0.03, 0.26, 0.08, '#fbf4e2', { seed: 'mg/pricebox' });
+                TX('480円', 0.06, 0.07, 0.008, INK, { gap: 0.05 });
+                // the gloss: a slant of the tubes' light across it
+                R([[0.12, 1], [0.34, 1], [0.16, 0], [0, 0], [0, 0.3]], '#ffffff', { seed: 'mg/gloss', alpha: 0.1 });
+            } else {
+                // the back cover: a lipstick's advertisement over a white foot with the barcode
+                box(0, 0.18, 1, 1, '#8a2a34', { seed: 'mg/bc', streak: 0.5, flat: false, drift: 0.03 });
+                ov(0.6, 0.6, 0.38, 0.3, '#a5343f', { seed: 'mg/bcglow', alpha: 0.7 });
+                R([[0.42, 0.3], [0.56, 0.26], [0.76, 0.7], [0.62, 0.74]], '#d6b25a', { seed: 'mg/bcl' });
+                R([[0.62, 0.74], [0.76, 0.7], [0.82, 0.86], [0.75, 0.92], [0.68, 0.88]], '#c8303a', { seed: 'mg/bcb' });
+                Ln(0.47, 0.31, 0.66, 0.72, '#f6e6a8', 0.003, { alpha: 0.8 });
+                TX('ベニ', 0.12, 0.92, 0.05, '#fbf4e2', { vertical: true, gap: 0.08, wk: 0.14 });
+                TX('フユノイロ', 0.28, 0.9, 0.011, '#f0c0b0', { vertical: true, gap: 0.08 });
+                box(0, 0, 1, 0.18, PAPER, { seed: 'mg/bcfoot' });
+                for (let k = 0; k < 26; k++) {
+                    const a = 0.62 + k * 0.011, wd = [0.0012, 0.0024, 0.0008, 0.0018][(k * 7) % 4];
+                    Ln(a, 0.045, a, 0.135, '#22222a', wd, { dry: 0, alpha: 0.95 });
+                }
+                TX('480円', 0.08, 0.1, 0.007, INK, { gap: 0.05 });
+                Ln(0.08, 0.06, 0.4, 0.06, INK, 0.0012, { alpha: 0.5, dry: 0.4 });
+            }
+            // the spine's strip (outside) or the gutter's shade (inside)
+            if (inside) {
+                const g0 = hf.id === 'R' ? [0, 0.06] : [0.94, 1];
+                R([[g0[0], 0], [g0[1], 0], [g0[1], 1], [g0[0], 1]], '#7c776a', { seed: 'mg/gut' + hf.id, alpha: 0.28 });
+                // the gloss of the paper: the tubes in it
+                R([[0.1, 0.62], [0.9, 0.7], [0.9, 0.78], [0.1, 0.7]], '#ffffff', { seed: 'mg/sheen' + hf.id, alpha: 0.08 });
+            } else {
+                const sp = hf.id === 'R' ? [0.969, 1] : [0, 0.031];
+                box(sp[0], 0, sp[1], 1, hf.id === 'R' ? RED : '#8a2a34', { seed: 'mg/spine' + hf.id });
+                if (hf.id === 'R') TX('ミモザ', 0.972, 0.9, 0.0045, '#fbf4e2', { vertical: true });
+            }
+            // the edges of the pages: head, fore-edge and foot, where they look at the camera
+            const edge = (pts3, col, seed) => {
+                const q = c.poly(pts3);
+                if (q.length > 2 && !off(q)) P.area(g, q, L(col), { flat: true, wob: 0.1, seed });
+            };
+            const head = v3.dot(geo.S, v3.sub(E, geo.at(hf, 0.5, 1))) > 0, foot = v3.dot(geo.S, v3.sub(E, geo.at(hf, 0.5, 0))) < 0, fore = v3.dot(hf.E, v3.sub(E, geo.at(hf, 1, 0.5))) > 0;
+            const strip = (fn, n, seed) => {
+                for (let i = 0; i < n; i++) {
+                    const a = fn(i / n, 0), b = fn((i + 1) / n, 0), cc = fn((i + 1) / n, MAG.t), dd = fn(i / n, MAG.t);
+                    edge([a, b, cc, dd], '#e9e2cf', seed + i);
+                }
+                // the leaves' edges, a few fine lines along it
+                for (const f of [0.25, 0.5, 0.75]) {
+                    const p0 = c.pt(fn(0, MAG.t * f)), p1 = c.pt(fn(1, MAG.t * f));
+                    if (!off([p0, p1])) P.rule(g, p0, p1, '#c9bfa6', 0.7, { seed: seed + 'l' + f, alpha: 0.55, dry: 0.3, over: 0 });
+                }
+                const c0 = c.pt(fn(0, MAG.t)), c1 = c.pt(fn(1, MAG.t));
+                if (!off([c0, c1])) P.rule(g, c0, c1, inside ? '#b8402c' : '#efe6d2', 0.9, { seed: seed + 'cv', alpha: 0.8, over: 0 });
+            };
+            if (head) strip((u, dd) => geo.at(hf, u, 1, dd), 6, 'mg/eh' + hf.id);
+            if (foot) strip((u, dd) => geo.at(hf, u, 0, dd), 6, 'mg/ef' + hf.id);
+            if (fore) strip((u, dd) => geo.at(hf, 1, u, dd), 6, 'mg/ee' + hf.id);
+        }
+    }
+    // The magazine in a view, as its own sprite (one per pose): soft by o.soft px (a lens focused
+    // past it). o: { pose, soft, gouache }.
+    function magazine(g, env, view, o = {}) {
+        const c = cam(view), pose = o.pose ?? held(o.lower ?? 1), geo = spreadAt(pose);
+        const pts = [];
+        for (const hf of geo.halves) for (const s of [0, 0.5, 1]) for (const v of [0, 0.5, 1]) for (const d of [0, MAG.t]) {
+            const p = geo.at(hf, s, v, d);
+            if (c.depth(p) > 0.05) pts.push(c.pt(p));
+        }
+        if (pts.length < 3) return null;
+        const soft = o.soft ?? 0, pad = 24 + soft * 4, bb = P.bbox(pts);
+        const box = { x: Math.floor(Math.max(-pad, bb.x - pad)), y: Math.floor(Math.max(-pad, bb.y - pad)) };
+        box.w = Math.ceil(Math.min(W + pad, bb.x + bb.w + pad) - box.x);
+        box.h = Math.ceil(Math.min(H + pad, bb.y + bb.h + pad) - box.y);
+        if (box.w < 2 || box.h < 2) return null;
+        const key = 'konbini/mag/' + view + '/' + [pose.C, pose.beta, pose.psi, pose.open, pose.bow, pose.flap?.L ?? 1, pose.flap?.R ?? 1].flat().map((v) => v.toFixed(4)).join(',');
+        const sharp = Motion.sprite(key, box, env.k, (gg) => {
+            paintSpread(gg, c, geo, o);
+            if (o.gouache !== false) P.gouache(gg, 1);
+        });
+        const sp = soft > 0 ? Motion.sprite(key + '/soft' + soft, box, env.k, (gg) => {
+            gg.save();
+            gg.setTransform(1, 0, 0, 1, 0, 0);
+            gg.filter = `blur(${(soft * env.k).toFixed(2)}px)`;
+            gg.drawImage(sharp.canvas, 0, 0);
+            gg.restore();
+        }) : sharp;
+        sp.draw(g);
+        return geo;
+    }
+    // in 'feet': the shade it throws as it falls, the slap's puff of dust, its contact shade lying
+    function magShadow(g, env, c, pose) {
+        const geo = spreadAt({ ...pose, C: [pose.C[0], 0.001, pose.C[2]], beta: 0, open: 1, bow: 0 });
+        const q = c.poly([geo.corners.footL, geo.corners.footR, geo.corners.headR, geo.corners.headL]);
+        if (q.length < 3) return;
+        const hgt = Math.max(0, pose.C[1]), a = pose.state === 'lying' || pose.state === 'landing' ? 0.5 : clamp(0.42 - hgt * 0.5, 0, 0.42), blur = 2 + hgt * 40;
+        const key = 'konbini/magsh/' + c.view + '/' + [pose.C, pose.psi].flat().map((v) => v.toFixed(3)).join(',') + '/' + a.toFixed(3);
+        const sp = spriteOver(key, q, blur * 3 + 4, env, (gg) => P.soft(gg, blur, (g2) => {
+            P.path(g2, q);
+            g2.fillStyle = `rgba(30,28,22,${a.toFixed(3)})`;
+            g2.fill();
+        }));
+        if (sp) sp.draw(g);
+    }
+    function magPuff(g, c, pose) {
+        if (pose.state !== 'landing' || pose.k > 0.7) return;
+        const k = pose.k, r = P.rng('puff'), geo = spreadAt({ ...pose, open: 1, bow: 0 });
+        const ring = [geo.corners.footL, geo.corners.footR, geo.corners.headR, geo.corners.headL];
+        for (let i = 0; i < 14; i++) {
+            const e = ring[i % 4], f = ring[(i + 1) % 4], u = r(), p = [lerp(e[0], f[0], u), 0.01 + k * 0.03 * r(), lerp(e[2], f[2], u)];
+            const out = v3.unit(v3.sub(p, pose.C)), q = c.P({ x: p[0] + out[0] * (0.02 + k * 0.08), y: p[1] + k * 0.02, z: p[2] + out[2] * (0.02 + k * 0.08) });
+            if (q.depth > 0.1) P.dab(g, q.x, q.y, (0.03 + 0.05 * k) * q.s, (0.012 + 0.02 * k) * q.s, 0, '#cfc8b2', { seed: 'puff' + i, alpha: 0.32 * (1 - k / 0.7) });
+        }
+    }
+
+    // ------------------------------------------------------------------ the waxed floor ('feet')
+    // Seen from 15 cm above it, the lino goes to a dark mirror: olive-grey, the far end's light at
+    // the horizon, long smears of what stands on it (the gondola's bottom shelf, the rack's white
+    // rails, the counter) under each thing, and the tubes' sheen pulled down the middle of the
+    // aisle. The reflection is painted, as the world is, by a camera mirrored in the floor (its
+    // picture flipped about the horizon), then dragged towards us: wax is no mirror.
+    function waxFloor(g, c) {
+        const T = tools(g, c), Z0 = -4, Z1 = FR.z;
+        const fl = c.poly([[0, 0, Z0], [FAR, 0, Z0], [FAR, 0, Z1], [0, 0, Z1]]);
+        if (fl.length < 3) return;
+        P.grade(g, fl, [W / 2, c.cy], [W / 2, H + 40], ['#8d8a74', '#7a7662', '#68634f', '#5f5a46', '#58533f', '#524c3a'], { seed: 'wax', dir: Math.PI / 2, streak: 1.5, len: 260, bw: 6, drift: 0.05, wob: 0, join: 0.6 });
+        const m = g.getTransform(), cv = g.canvas, mc = document.createElement('canvas');
+        mc.width = cv.width;
+        mc.height = cv.height;
+        const mg = mc.getContext('2d');
+        mg.setTransform(m);
+        const cm = P.camera({ eye: [c.eye[0], -c.eye[1], c.eye[2]], target: [c.eye[0] + c.fwd[0], -c.eye[1], c.eye[2] + c.fwd[2]], f: c.F, cx: c.cx, cy: c.cy });
+        cm.view = c.view;
+        cm.marks = {};
+        walls(mg, cm);
+        nearEnd(mg, cm);
+        windowWall(mg, cm);
+        doorway(mg, cm);
+        entrance(mg, cm);
+        rack(mg, cm, { mute: 0.1 });
+        gondola(mg, cm);
+        // flipped about the horizon, a near copy sharp and the rest dragged down in longer and
+        // longer drips; clear at the horizon, where the wax is a mirror at that angle, going to
+        // the floor's own colour towards us
+        const rc = document.createElement('canvas');
+        rc.width = cv.width;
+        rc.height = cv.height;
+        const rg = rc.getContext('2d');
+        rg.setTransform(1, 0, 0, -1, 0, 2 * c.cy * m.d);
+        rg.filter = `blur(${(1.2 * m.d).toFixed(2)}px)`;
+        rg.globalAlpha = 0.55;
+        rg.drawImage(mc, 0, 0);
+        rg.filter = `blur(${(2.2 * m.d).toFixed(2)}px)`;
+        for (let i = 1; i < 10; i++) {
+            rg.globalAlpha = 0.2 * (1 - i / 12);
+            rg.drawImage(mc, 0, -i * i * 1.7 * m.d);
+        }
+        rg.setTransform(1, 0, 0, 1, 0, 0);
+        rg.filter = 'none';
+        rg.globalAlpha = 1;
+        rg.globalCompositeOperation = 'destination-in';
+        const fade = rg.createLinearGradient(0, c.cy * m.d, 0, H * m.d);
+        fade.addColorStop(0, 'rgba(0,0,0,1)');
+        fade.addColorStop(0.3, 'rgba(0,0,0,0.62)');
+        fade.addColorStop(1, 'rgba(0,0,0,0.18)');
+        rg.fillStyle = fade;
+        rg.fillRect(0, 0, rc.width, rc.height);
+        g.save();
+        P.path(g, fl);
+        g.clip();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(rc, 0, 0);
+        g.restore();
+        g.save();
+        P.path(g, fl);
+        g.clip();
+        // the tubes' sheen: long soft smears down the middle of the aisle, one to each tube, broken
+        // where one tube ends and the next begins; brightest near us
+        P.soft(g, 10, (gg) => {
+            for (const z of TUBES.z) {
+                for (const [x, al] of [[TUBES.rows[0], 0.72], [TUBES.rows[0] - 0.22, 0.22], [TUBES.rows[0] + 0.22, 0.22]]) {
+                    const a = c.P({ x, y: 0, z: z - 0.55 }), b = c.P({ x, y: 0, z: z + 0.55 });
+                    if (a.depth < 0.25 || b.depth < 0.25) continue;
+                    const far = a.depth > b.depth ? a : b, near = a.depth > b.depth ? b : a, len = near.y - far.y;
+                    const wN = 0.1 * near.s, wF = 0.1 * far.s, tail = len * 4;
+                    const q = [[far.x - wF, far.y], [far.x + wF, far.y], [near.x + wN * 1.3, near.y + tail], [near.x - wN * 1.3, near.y + tail]];
+                    P.veil(gg, q, [far.x, far.y], [near.x, near.y + tail], '#eef2e0', al * clamp(1.6 / far.depth, 0.25, 1), 0, { mid: al * 0.8, midAt: 0.35 });
+                }
+            }
+        }, { op: 'screen' });
+        // a broad sheen where the near floor takes the whole ceiling's light
+        P.veil(g, fl, [W / 2, H], [W / 2, c.cy + 60], '#cfd3bf', 0.14, 0);
+        // the joints between the tiles, faint in the wax; buffing swirls; heel marks
+        for (let x = 0.5; x <= 1.51; x += 0.5) T.L3([x, 0.001, -4], [x, 0.001, c.eye[2]], '#423f31', 0.006, { n: 8, alpha: 0.38, seed: 'wj' + x, max: 2.4, min: 0.5 });
+        for (let z = -3.5; z < c.eye[2]; z += 0.5) if (c.depth([1, 0, z]) < 4.5) T.L3([0.42, 0.001, z], [1.52, 0.001, z], '#423f31', 0.006, { n: 4, alpha: 0.34, seed: 'wz' + z, max: 2.4, min: 0.4 });
+        const r = P.rng('wax/marks');
+        for (let i = 0; i < 26; i++) {
+            const x = 0.5 + r() * 0.95, z = c.eye[2] - 0.35 - r() * 3.2, rad = 0.1 + r() * 0.25, a0 = r() * 6, pts = [];
+            for (let k = 0; k <= 8; k++) {
+                const p = c.P({ x: x + Math.cos(a0 + k * 0.16) * rad, y: 0.001, z: z + Math.sin(a0 + k * 0.16) * rad });
+                if (p.depth > 0.2) pts.push([p.x, p.y]);
+            }
+            if (pts.length > 2) P.stroke(g, pts, Math.max(0.6, 0.004 * c.scaleAt([x, 0, z])), r() < 0.5 ? '#9a967e' : '#464232', { seed: 'swirl' + i, alpha: 0.12 + r() * 0.1 });
+        }
+        for (let i = 0; i < 18; i++) {
+            const x = 0.55 + r() * 0.85, z = c.eye[2] - 0.3 - r() * 2.6, dz = 0.04 + r() * 0.12, dx = (r() - 0.5) * 0.08;
+            T.L3([x, 0.001, z], [x + dx, 0.001, z + dz], r() < 0.35 ? '#a7a38c' : '#3b3729', 0.006 + r() * 0.01, { alpha: 0.2 + r() * 0.25, seed: 'heel' + i, dry: 0.5, max: 6, min: 0.5 });
+        }
+        g.restore();
+    }
+    // Under the shelves, where the mop does not reach: a grey rim of dust along each kick plate,
+    // fluff, a hair, a bottle cap, a 1-yen coin, a crushed receipt, a twist tie, a lost price tag.
+    function litter(g, c) {
+        const T = tools(g, c), r = P.rng('litter');
+        for (const [x, side, z0, z1, id] of [[0.4, 1, RACK.z0, c.eye[2] - 0.2, 'rk'], [GON.x0 + 0.02, -1, GON.z0, c.eye[2] - 0.2, 'gn']]) {
+            // the dust line itself, in the corner of floor and kick
+            T.L3([x + side * 0.004, 0.002, z0], [x + side * 0.004, 0.002, z1], '#8c8775', 0.012, { n: 10, alpha: 0.55, dry: 0.5, seed: 'dl' + id, max: 7, min: 0.6 });
+            T.L3([x + side * 0.012, 0.001, z0], [x + side * 0.012, 0.001, z1], '#2e2b22', 0.01, { n: 10, alpha: 0.4, dry: 0.3, seed: 'dd' + id, max: 6, min: 0.5 });
+            // fluff: loose tangles of grey fibre, soft-edged, not lumps
+            P.soft(g, 0.9, (gg) => {
+                for (let i = 0; i < 22; i++) {
+                    const z = z0 + r() * (z1 - z0), p = c.P({ x: x + side * (0.008 + r() * 0.03), y: 0.004, z });
+                    if (p.depth < 0.25 || p.x < -40 || p.x > W + 40) continue;
+                    const s = (0.006 + r() * 0.016) * p.s;
+                    P.dab(gg, p.x, p.y - s * 0.25, s * 1.3, s * 0.45, 0, '#8f8a76', { seed: 'fl' + id + i, alpha: 0.22 });
+                    for (let k = 0; k < 4; k++) {
+                        const a0 = r() * 6.28, pts = [];
+                        for (let j = 0; j < 5; j++) {
+                            const a = a0 + j * 0.75, rr = s * (0.5 + 0.3 * (j / 5));
+                            pts.push([p.x + Math.cos(a) * rr * 1.5, p.y - s * 0.3 + Math.sin(a) * rr * 0.5]);
+                        }
+                        P.stroke(gg, pts, Math.max(0.5, s * 0.1), k % 2 ? '#bdb8a3' : '#8f8a76', { seed: 'fb' + id + i + k, alpha: 0.6 });
+                    }
+                }
+            });
+        }
+        // a few things lost under the rack's kick and by the gondola's
+        const thing = (x, z, fn) => {
+            const p = c.P({ x, y: 0.002, z });
+            if (p.depth > 0.25 && p.x > -60 && p.x < W + 60) fn(p, p.s);
+        };
+        thing(0.47, 1.25, (p, s) => {
+            P.dab(g, p.x, p.y + 0.004 * s, 0.032 * s, 0.01 * s, 0, '#2c2a22', { seed: 'cap/sh', alpha: 0.45 });
+            P.dab(g, p.x, p.y, 0.03 * s, 0.012 * s, 0, '#c9463c', { seed: 'cap' });
+            P.dab(g, p.x - 0.004 * s, p.y - 0.003 * s, 0.016 * s, 0.005 * s, 0, '#ef8a78', { seed: 'cap/l', alpha: 0.8 });
+        });
+        thing(0.53, 0.7, (p, s) => {
+            P.dab(g, p.x, p.y, 0.02 * s, 0.007 * s, 0, '#b9bdb6', { seed: 'yen' });
+            P.dab(g, p.x - 0.003 * s, p.y - 0.001 * s, 0.009 * s, 0.003 * s, 0, '#eef0ea', { seed: 'yen/l', alpha: 0.9 });
+        });
+        thing(1.44, 1.1, (p, s) => {
+            P.area(g, [[p.x - 0.03 * s, p.y], [p.x - 0.01 * s, p.y - 0.018 * s], [p.x + 0.02 * s, p.y - 0.012 * s], [p.x + 0.035 * s, p.y + 0.002 * s], [p.x + 0.01 * s, p.y + 0.008 * s]], '#ece8da', { seed: 'receipt', flat: true, wob: 0.4 });
+            P.rule(g, [p.x - 0.02 * s, p.y - 0.004 * s], [p.x + 0.02 * s, p.y - 0.006 * s], '#8a8a8e', Math.max(0.5, 0.0015 * s), { seed: 'receipt/l', alpha: 0.7 });
+            P.rule(g, [p.x - 0.01 * s, p.y - 0.012 * s], [p.x + 0.005 * s, p.y + 0.004 * s], '#bdb8a6', Math.max(0.5, 0.002 * s), { seed: 'receipt/c', alpha: 0.8 });
+        });
+        thing(1.47, 0.45, (p, s) => P.stroke(g, [[p.x - 0.03 * s, p.y], [p.x, p.y - 0.004 * s], [p.x + 0.02 * s, p.y + 0.003 * s], [p.x + 0.035 * s, p.y - 0.002 * s]], Math.max(0.6, 0.003 * s), '#d9b240', { seed: 'tie' }));
+        thing(0.5, 1.95, (p, s) => P.stroke(g, [[p.x - 0.05 * s, p.y + 0.002 * s], [p.x - 0.01 * s, p.y - 0.003 * s], [p.x + 0.03 * s, p.y + 0.001 * s], [p.x + 0.06 * s, p.y - 0.004 * s]], Math.max(0.5, 0.0012 * s), '#2a2420', { seed: 'hair', alpha: 0.8 }));
+        thing(1.43, 1.75, (p, s) => {
+            P.area(g, [[p.x - 0.022 * s, p.y - 0.004 * s], [p.x + 0.02 * s, p.y - 0.008 * s], [p.x + 0.024 * s, p.y + 0.004 * s], [p.x - 0.018 * s, p.y + 0.007 * s]], '#f1da6c', { seed: 'losttag', flat: true, wob: 0.3 });
+            P.rule(g, [p.x - 0.012 * s, p.y - 0.001 * s], [p.x + 0.01 * s, p.y - 0.003 * s], '#3a3a42', Math.max(0.5, 0.002 * s), { seed: 'losttag/p', alpha: 0.8 });
+        });
+        // the rack's foot: a soft shade along its kick, which gondola() gives the gondola
+        const sh = c.poly([[0.4, 0.001, RACK.z0], [0.4, 0.001, RACK.z1], [0.62, 0.001, RACK.z1], [0.62, 0.001, RACK.z0]]);
+        if (sh.length > 2) P.veil(g, sh, c.pt([0.4, 0, 1]), c.pt([0.62, 0, 1]), '#2e2b22', 0.4, 0);
+    }
+
+    // ------------------------------------------------------------------ the time stop ('aisle')
+    // From bar 70 to 72 everything holds but her hair (o.stopped): a can of soda knocked off the
+    // rack's cap by the gust hangs tipping in mid-air with its spray held in droplets over its
+    // shadow; a petal from the gust hangs near the lens (fore); what swings is caught mid-swing;
+    // the moths hold still round the lamp. The clock's hands are the caller's (o.clock: give a
+    // fixed time), and the tube's blink is held out unless o.flick says otherwise.
+    //   o.can   { at: [x, y, z], tilt (radians) } or false (default with o.stopped: by the rack)
+    //   o.petal { at: [x, y, z], rot, size } or false
+    const CAN = { at: [0.28, 1.24, 1.0], tilt: 0.95 }, PETAL = { at: [0.48, 1.3, -0.17], rot: 0.7, size: 0.018 };
+    // where its shade falls: on the rack's cap when it hangs over the rack, else on the floor
+    const canShadeAt = (at) => [at[0] + 0.03, at[0] < RACK.front ? RACK.top + 0.004 : 0.002, at[2] + 0.02];
+    function stoppedCan(g, env, c, o) {
+        const at = o.at ?? CAN.at, tl = o.tilt ?? CAN.tilt, m = c.P({ x: at[0], y: at[1], z: at[2] }), sa = canShadeAt(at), fs = c.P({ x: sa[0], y: sa[1], z: sa[2] });
+        if (m.depth < 0.3) return;
+        const r = 0.3 * m.s, pts = [[m.x - r, m.y - r], [m.x + r, m.y + r]];
+        if (fs.depth > 0.3) pts.push([fs.x - 0.2 * fs.s, fs.y - 0.08 * fs.s], [fs.x + 0.2 * fs.s, fs.y + 0.08 * fs.s]);
+        const sp = spriteOver('konbini/stopcan/' + c.view + '/' + at.join(',') + '/' + tl, pts, 20, env, (gg) => paintCan(gg, c, at, tl));
+        if (sp) sp.draw(g);
+    }
+    function paintCan(g, c, at, tl) {
+        const ln = LINES.sooda, cs = Math.cos(tl), sn = Math.sin(tl);
+        // its shade below it, soft for the height it hangs at
+        const sa = canShadeAt(at), fs = c.P({ x: sa[0], y: sa[1], z: sa[2] }), hgt = at[1] - sa[1];
+        if (fs.depth > 0.3) P.soft(g, 2 + hgt * 8, (gg) => P.dab(gg, fs.x, fs.y, (0.06 + hgt * 0.1) * fs.s, (0.025 + hgt * 0.03) * fs.s, 0, '#2e2b22', { seed: 'can/sh', alpha: clamp(0.5 - hgt * 0.5, 0.2, 0.45) }));
+        // tipped about z, over towards the aisle
+        const U = [ln.w * cs, -ln.w * sn, 0], V = [ln.h * sn, ln.h * cs, 0], Wd = [0, 0, ln.d];
+        const o3 = v3.sub(at, v3.add(v3.add(v3.k(U, 0.5), v3.k(V, 0.5)), v3.k(Wd, 0.5)));
+        const F = P.frame(c, o3, U, V, Wd);
+        P.item(g, F, { ...spec(c, ln, { dl: 0, dh: 0, seed: 'stopcan' }, at, 1.04, 'left'), turn: -18 }, 'stopcan');
+        // the spray out of its mouth, held: a curl of soda and drops along it, each with a light
+        const mouth = v3.add(at, v3.k(V, 0.5)), dir = v3.unit(v3.add(v3.k(V, 1), [0.04, 0.03, -0.02])), r = P.rng('can/spray');
+        const curl = [];
+        for (let k = 0; k <= 7; k++) {
+            const t = k / 7, p = v3.add(mouth, [dir[0] * 0.16 * t + 0.02 * t * t, dir[1] * 0.16 * t - 0.09 * t * t, dir[2] * 0.16 * t]);
+            curl.push(c.pt(p));
+        }
+        const sc = c.scaleAt(mouth), mp = c.pt(mouth);
+        P.dab(g, mp[0], mp[1], 0.022 * sc, 0.016 * sc, 0, '#eef6f6', { seed: 'can/foam', alpha: 0.85 });
+        P.stroke(g, curl, Math.max(1.4, 0.018 * sc), '#bcd6de', { seed: 'can/curl', alpha: 0.7, t0: 0.9, t1: 0.15 });
+        P.stroke(g, curl, Math.max(1, 0.008 * sc), '#e4f0f2', { seed: 'can/curlm', alpha: 0.8, t0: 0.8, t1: 0.1 });
+        P.stroke(g, curl.slice(1, 5), Math.max(0.8, 0.004 * sc), '#ffffff', { seed: 'can/curll', alpha: 0.9, t0: 0.6, t1: 0.2 });
+        for (let i = 0; i < 18; i++) {
+            const t = 0.25 + r() * 0.95, p = v3.add(mouth, [dir[0] * 0.17 * t + 0.03 * t * t + (r() - 0.5) * 0.04, dir[1] * 0.17 * t - 0.12 * t * t + (r() - 0.5) * 0.03, dir[2] * 0.17 * t + (r() - 0.5) * 0.04]), q = c.P({ x: p[0], y: p[1], z: p[2] });
+            if (q.depth < 0.3) continue;
+            const s = (0.005 + r() * 0.008) * q.s;
+            P.dab(g, q.x, q.y, s, s * 1.15, 0, '#b4ccd6', { seed: 'drop' + i, alpha: 0.9 });
+            P.dab(g, q.x - s * 0.18, q.y - s * 0.22, s * 0.38, s * 0.38, 0, '#ffffff', { seed: 'dropl' + i, alpha: 0.9 });
+        }
+    }
+    function stoppedPetal(g, env, c, o) {
+        const at = o.at ?? PETAL.at, rot = o.rot ?? PETAL.rot, sz = o.size ?? PETAL.size, m = c.P({ x: at[0], y: at[1], z: at[2] });
+        if (m.depth < 0.15) return;
+        const R = sz * m.s, sp = spriteOver('konbini/stoppetal/' + c.view + '/' + [at, rot, sz].flat().join(','), [[m.x - R, m.y - R], [m.x + R, m.y + R]], 8, env, (gg) => paintPetal(gg, m, R, rot));
+        if (sp) sp.draw(g);
+    }
+    function paintPetal(g, m, R, rot) {
+        const cr = Math.cos(rot), sr = Math.sin(rot);
+        // a cherry petal with its notch, turned a little out of the picture's plane (squashed across)
+        const shape = [[0, -1], [0.5, -0.45], [0.46, 0.5], [0.1, 0.86], [0, 0.66], [-0.1, 0.86], [-0.46, 0.5], [-0.5, -0.45]];
+        const at2 = ([x, y]) => [m.x + (x * 0.7 * cr - y * sr) * R, m.y + (x * 0.7 * sr + y * cr) * R];
+        P.soft(g, Math.max(0.6, R * 0.1), (gg) => {
+            P.area(gg, shape.map(at2), '#fcd3dc', { seed: 'petal', flat: true, wob: 0.3 });
+            P.area(gg, [[0, -1], [0.5, -0.45], [0.46, 0.5], [0.1, 0.86], [0.06, 0.2], [0.12, -0.4]].map(at2), '#f6b6c6', { seed: 'petal/sh', flat: true, wob: 0.2 });
+            P.rule(gg, at2([0, -0.85]), at2([0.02, 0.55]), '#eea2b6', Math.max(0.6, R * 0.04), { seed: 'petal/v', alpha: 0.7 });
+            P.rule(gg, at2([-0.4, -0.3]), at2([-0.42, 0.4]), '#fff2f4', Math.max(0.6, R * 0.06), { seed: 'petal/l', alpha: 0.8 });
+        });
+    }
+
+
+    // ------------------------------------------------------------------ the entrance's corner
+    // The bit of the near end wall between the doors and the counter (x 0…1.9), which only the
+    // views of verse 1 look at: a coin copier with its «コピー 10円» card on the wall over it, a
+    // stack of baskets by the doors, a stand of clear umbrellas against the glass short of the rack, a
+    // calendar. (crossing.js's interior() does not paint it: from the street it stays bare.)
+    // (the wall faces +z: its lettering runs towards −x, so it reads from inside)
+    function entrance(g, c) {
+        const T = tools(g, c), z = -4, zw = z + 0.004;
+        if (c.eye[2] < -3.3) return;
+        const box = (x0, x1, y0, y1, z0, z1, col, seed, op = {}) => {
+            if (c.eye[1] > y1) T.Q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], T.L(col, [x0, y1, z1], 'top'), { seed: seed + 't', flat: true, wob: 0.25 });
+            if (c.eye[0] > x1) T.Q([[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], T.L(col, [x1, y0, z1], 'side', 0.9), { seed: seed + 's', flat: true, wob: 0.25 });
+            if (c.eye[0] < x0) T.Q([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], T.L(col, [x0, y0, z1], 'side', 0.9), { seed: seed + 'sl', flat: true, wob: 0.25 });
+            T.Q([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], T.L(col, [x0, (y0 + y1) / 2, z1]), { seed: seed + 'f', wob: 0.25, drift: 0.02, streak: 0.5, ...op });
+        };
+        // the calendar: a picture of a mountain in snow over the month's grid, a pin
+        const cal = (x0, x1, y0, y1) => [[x0, y0, zw], [x1, y0, zw], [x1, y1, zw], [x0, y1, zw]];
+        T.Q(cal(0.28, 0.6, 1.3, 1.82), T.L('#f3efe2', [0.44, 1.5, z]), { seed: 'ent/cal', flat: true, wob: 0.25 });
+        T.Q(cal(0.3, 0.58, 1.58, 1.8), '#8eb0c8', { seed: 'ent/cals', flat: true, wob: 0.2 });
+        T.Q([[0.3, 1.58, zw + 0.001], [0.39, 1.7, zw + 0.001], [0.44, 1.66, zw + 0.001], [0.5, 1.76, zw + 0.001], [0.58, 1.62, zw + 0.001], [0.58, 1.58, zw + 0.001]], '#f6f6f2', { seed: 'ent/calm', flat: true, wob: 0.3 });
+        T.Q([[0.3, 1.58, zw + 0.002], [0.58, 1.58, zw + 0.002], [0.58, 1.6, zw + 0.002], [0.3, 1.6, zw + 0.002]], '#5d7a66', { seed: 'ent/calg', flat: true, wob: 0.2 });
+        T.text3('12', [0.57, 1.56, zw + 0.002], [-0.03, 0, 0], [0, -0.04, 0], '#c8452e', { seed: 'ent/caln' });
+        for (let r = 0; r < 4; r++) T.L3([0.31, 1.47 - r * 0.042, zw + 0.002], [0.57, 1.47 - r * 0.042, zw + 0.002], '#8a8a8e', 0.008, { seed: 'ent/calr' + r, alpha: 0.6, dry: 0.4, max: 1.6 });
+        T.L3([0.44, 1.83, zw + 0.004], [0.44, 1.84, zw + 0.004], '#c8452e', 0.014, { seed: 'ent/pin', max: 3 });
+        // the copier: a cream cabinet, its glass lid, a panel of keys and a green read-out, a
+        // paper tray at its side, the coin box bolted on its door side; the card over it
+        const X0 = 0.98, X1 = 1.7, Z0 = -4, Z1 = -3.42, Y1 = 0.96;
+        box(X0, X1, 0, 0.1, Z0, Z1 - 0.03, '#6e7468', 'cp/kick', { flat: true });
+        box(X0, X1, 0.1, Y1, Z0, Z1, '#d7d4c2', 'cp/body');
+        box(X0, X1, Y1, Y1 + 0.08, Z0, Z1 - 0.04, '#bdbaa8', 'cp/lid');
+        T.Q([[X0 + 0.04, 0.4, Z1 + 0.002], [X1 - 0.04, 0.4, Z1 + 0.002], [X1 - 0.04, 0.64, Z1 + 0.002], [X0 + 0.04, 0.64, Z1 + 0.002]], T.L('#c6c3b0', [1.3, 0.5, Z1]), { seed: 'cp/drawer1', flat: true, wob: 0.2 });
+        T.Q([[X0 + 0.04, 0.14, Z1 + 0.002], [X1 - 0.04, 0.14, Z1 + 0.002], [X1 - 0.04, 0.36, Z1 + 0.002], [X0 + 0.04, 0.36, Z1 + 0.002]], T.L('#c6c3b0', [1.3, 0.25, Z1]), { seed: 'cp/drawer2', flat: true, wob: 0.2 });
+        for (const y of [0.62, 0.34]) T.L3([1.22, y, Z1 + 0.004], [1.46, y, Z1 + 0.004], '#7b7a6c', 0.014, { seed: 'cp/hdl' + y, max: 4 });
+        T.Q([[X0 + 0.04, Y1 - 0.12, Z1 + 0.002], [X1 - 0.04, Y1 - 0.12, Z1 + 0.002], [X1 - 0.04, Y1 - 0.02, Z1 + 0.002], [X0 + 0.04, Y1 - 0.02, Z1 + 0.002]], T.L('#9da39a', [1.3, Y1, Z1]), { seed: 'cp/panel', flat: true, wob: 0.2 });
+        T.Q([[1.06, Y1 - 0.1, Z1 + 0.004], [1.24, Y1 - 0.1, Z1 + 0.004], [1.24, Y1 - 0.05, Z1 + 0.004], [1.06, Y1 - 0.05, Z1 + 0.004]], '#7fd29a', { seed: 'cp/lcd', flat: true, wob: 0.15 });
+        const kc = ['#e9e6d8', '#e9e6d8', '#e9e6d8', '#e8a23c', '#4bb36a'];
+        for (let k = 0; k < 5; k++) T.L3([1.32 + k * 0.06, Y1 - 0.07, Z1 + 0.005], [1.35 + k * 0.06, Y1 - 0.07, Z1 + 0.005], kc[k], 0.022, { seed: 'cp/key' + k, max: 5 });
+        T.L3([X0, Y1 + 0.08, Z1 - 0.04], [X1, Y1 + 0.08, Z1 - 0.04], '#eeeee2', 0.008, { seed: 'cp/lidl', max: 2.4 });
+        box(X1, X1 + 0.16, 0.66, 0.7, Z0 + 0.12, Z1 - 0.12, '#bdbaa8', 'cp/tray');
+        box(X0 - 0.14, X0, 0.7, 1.0, Z1 - 0.2, Z1 - 0.02, '#5a6f86', 'cp/coin');
+        T.text3('10円', [X0 - 0.015, 0.97, Z1 - 0.018], [-0.035, 0, 0], [0, -0.04, 0], '#f3efe2', { seed: 'cp/coinl', gap: 0.05 });
+        T.L3([X0 - 0.09, 0.86, Z1 - 0.017], [X0 - 0.05, 0.86, Z1 - 0.017], '#1e2228', 0.01, { seed: 'cp/slot', max: 3 });
+        T.Q(cal(1.06, 1.62, 1.3, 1.6), T.L('#fbf8ee', [1.34, 1.45, z]), { seed: 'cp/card', flat: true, wob: 0.25 });
+        T.text3('コピー', [1.58, 1.57, zw + 0.002], [-0.1, 0, 0], [0, -0.12, 0], '#c8452e', { seed: 'cp/word', gap: 0.08 });
+        T.text3('10円', [1.28, 1.4, zw + 0.002], [-0.045, 0, 0], [0, -0.06, 0], '#2f4f7a', { seed: 'cp/price', gap: 0.05 });
+        for (const [x, y] of [[1.06, 1.6], [1.62, 1.6], [1.06, 1.3], [1.62, 1.3]]) T.L3([x - 0.02, y, zw + 0.003], [x + 0.02, y, zw + 0.003], '#e9d79a', 0.014, { seed: 'cp/tape' + x + y, alpha: 0.85, max: 4 });
+        // the baskets, stacked by the doors: each rim a band, the slots in the side, the handles
+        const B0 = 0.42, B1 = 0.84, BZ0 = -3.98, BZ1 = -3.62, n = 7, bh = 0.07;
+        for (let i = 0; i < n; i++) {
+            const y0 = i * bh, y1 = y0 + bh;
+            T.Q([[B0, y0, BZ1], [B1, y0, BZ1], [B1, y1, BZ1], [B0, y1, BZ1]], T.L('#c8473c', [0.6, y0, BZ1], 'front', 1 - (n - i) * 0.02), { seed: 'bk/f' + i, flat: true, wob: 0.2 });
+            if (c.eye[0] > B1) T.Q([[B1, y0, BZ0], [B1, y0, BZ1], [B1, y1, BZ1], [B1, y1, BZ0]], T.L('#a83a32', [B1, y0, BZ1], 'side'), { seed: 'bk/s' + i, flat: true, wob: 0.2 });
+            T.L3([B0, y1 - 0.004, BZ1 + 0.002], [B1, y1 - 0.004, BZ1 + 0.002], '#e2685a', 0.01, { seed: 'bk/rim' + i, max: 3 });
+            T.L3([B0, y0 + 0.004, BZ1 + 0.002], [B1, y0 + 0.004, BZ1 + 0.002], '#7e2822', 0.008, { seed: 'bk/rd' + i, max: 2.4, alpha: 0.7 });
+        }
+        const top = n * bh;
+        if (c.eye[1] > top) T.Q([[B0, top, BZ0], [B1, top, BZ0], [B1, top, BZ1], [B0, top, BZ1]], T.L('#8e3028', [0.6, top, -3.8], 'top'), { seed: 'bk/in', flat: true, wob: 0.2 });
+        for (let k = 0; k < 7; k++) T.L3([B0 + 0.04 + k * 0.055, top - 0.055, BZ1 + 0.003], [B0 + 0.04 + k * 0.055, top - 0.02, BZ1 + 0.003], '#6a201c', 0.012, { seed: 'bk/slot' + k, alpha: 0.7, max: 3 });
+        T.L3([B0 + 0.06, top, BZ1 - 0.02], [B0 + 0.1, top + 0.12, BZ1 - 0.06], '#3a3c40', 0.012, { seed: 'bk/h1', max: 3 });
+        T.L3([B0 + 0.1, top + 0.12, BZ1 - 0.06], [B1 - 0.1, top + 0.12, BZ1 - 0.06], '#3a3c40', 0.012, { seed: 'bk/h2', max: 3 });
+        T.L3([B1 - 0.1, top + 0.12, BZ1 - 0.06], [B1 - 0.06, top, BZ1 - 0.02], '#3a3c40', 0.012, { seed: 'bk/h3', max: 3 });
+        // the umbrellas, clear vinyl, furled in a wire stand against the glass by the doors
+        const U = [0.06, 0.3, -1.4, -1.18];   // (clear of where the open leaf slides, z −2.25…−1.45)
+        for (let k = 0; k < 4; k++) {
+            const x = U[0] + 0.04 + (k % 2) * 0.12, zz = U[2] + 0.05 + Math.floor(k / 2) * 0.1, lean = 0.05 + k * 0.012;
+            T.L3([x, 0.04, zz], [x - lean * 0.4, 0.86, zz + lean], '#c9ccc4', 0.008, { seed: 'um/sh' + k, max: 2.4 });
+            T.Q([[x - 0.035, 0.12, zz], [x + 0.03, 0.12, zz], [x - lean * 0.35 + 0.025, 0.78, zz + lean * 0.9], [x - lean * 0.35 - 0.025, 0.78, zz + lean * 0.9]], T.L('#e6ecec', [x, 0.5, zz]), { seed: 'um/c' + k, flat: true, wob: 0.3, alpha: 0.55 });
+            T.L3([x - lean * 0.4, 0.86, zz + lean], [x - lean * 0.4 + 0.03, 0.9, zz + lean], k % 2 ? '#f3efe2' : '#3a3c40', 0.016, { seed: 'um/hd' + k, max: 4 });
+        }
+        box(U[0], U[1], 0.0, 0.32, U[2], U[3], '#8a8f88', 'um/stand', { flat: true, alpha: 0.5 });
+        T.L3([U[0], 0.32, U[3]], [U[1], 0.32, U[3]], '#d9dcd2', 0.008, { seed: 'um/rim', max: 2.4 });
+        T.L3([U[0], 0.16, U[3]], [U[1], 0.16, U[3]], '#d9dcd2', 0.006, { seed: 'um/mid', max: 2, alpha: 0.8 });
+        // their shades on the floor
+        for (const [x0, x1, z0, z1] of [[X0, X1, Z1, Z1 + 0.08], [B0, B1, BZ1, BZ1 + 0.06]]) {
+            const sh = c.poly([[x0, 0.001, z0], [x1, 0.001, z0], [x1, 0.001, z1], [x0, 0.001, z1]]);
+            if (sh.length > 2) P.veil(g, sh, c.pt([x0, 0, z0]), c.pt([x0, 0, z1]), '#2e2b22', 0.45, 0);
+        }
+    }
+
+    // ------------------------------------------------------------------ the four paintings
+    const PAINT1 = {
+        // 'enter': down the window aisle from just in front of her mark, back to the doors. The
+        // window wall and the rack along it on the right, the night through the glass, the
+        // gondola's facings on the left, the end wall with the counter and its cigarettes far off,
+        // the doors at the far end of the window wall.
+        enter(g, c) {
+            shell(g, c);
+            walls(g, c);
+            nearEnd(g, c);
+            windowWall(g, c);
+            doorway(g, c);
+            entrance(g, c);
+            rack(g, c, { ours: oursZ() });
+            tubes(g, c);
+            fittings(g, c);
+            gondola(g, c, { dx: 2.03, topOnly: true, mute: 0.3 });
+            gondola(g, c);
+        },
+        // 'over': at his eye over the magazine's top, down the aisle to her back; the fridges'
+        // cold light behind her, the gondola's far bays on the right, the rack's far end low left
+        over(g, c) {
+            shell(g, c);
+            walls(g, c);
+            windowWall(g, c);
+            rack(g, c, { ours: oursZ() });
+            fridge(g, c);
+            tubes(g, c);
+            fittings(g, c);
+            gondola(g, c, { dx: 2.03, topOnly: true, mute: 0.3 });
+            gondola(g, c);
+        },
+        // 'eyes': behind his head the window and the night street, the rack's cap under it; the
+        // whole of it softened (VIEWS.eyes.soft) as a long lens focused on his face softens it
+        eyes(g, c) {
+            g.fillStyle = '#16202c';
+            g.fillRect(0, 0, W, H);
+            shell(g, c);
+            walls(g, c);
+            windowWall(g, c);
+            rack(g, c, { ours: oursZ() });
+        },
+        // 'feet': on the floor at his trainers, down the aisle to the doors
+        feet(g, c) {
+            shell(g, c);
+            waxFloor(g, c);
+            walls(g, c);
+            nearEnd(g, c);
+            windowWall(g, c);
+            doorway(g, c);
+            entrance(g, c);
+            rack(g, c, { ours: oursZ() });
+            gondola(g, c);
+            litter(g, c);
+        },
+    };
+    // the rack laid over a view that leaves it out ('aisle'), for the time stop
+    function rackOver(g, env, view) {
+        const c = cam(view);
+        Motion.sprite('konbini/rack/' + view, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => {
+            rack(gg, c, { ours: oursZ() });
+            P.gouache(gg, 1);
+        }).draw(g);
+    }
+    // the life of the four views of verse 1, after the painting
+    function live1(g, env, view, t, o) {
+        const c = cam(view);
+        if (view === 'enter' || view === 'feet') doorLeaves(g, c, clamp(o.door ?? 0));
+    }
+
+    return { VIEWS, HEIGHT, PLAN: { CEIL, FAR, RACK, GON, FR, WIN, TUBES, CLOCK, SIGN, MIRROR, VENT, LAMP, POSTERS, DOOR, COUNTER, ENDWALL }, cam, back, fore, clock, grid, standins, interior, tapeStrip,
+        magazine, held, fallen, spreadAt, MAG };
 })();
