@@ -814,12 +814,20 @@ const Air = (() => {
     function treeTop(T, b) {
         const { c, g } = T, s = c.scaleAt([b.x, b.h, b.z]);
         if (s < 0.6) return;
-        const r = P.rng('tree' + b.seed), R = b.h * 0.42, n = Math.round(clamp(s * 1.5, 6, 70));
+        // the trunk (a low view sees it), the crown's mass in its own shade, then the clumps of leaves
+        // over its surface, lit by their own normals (from above this is still a round crown; from the
+        // side a crown standing on its trunk, not a scatter of dabs in the air)
+        const r = P.rng('tree' + b.seed), R = b.h * 0.42, C = [b.x, b.h - R * 0.75, b.z], n = Math.round(clamp(s * 3, 8, 160));
+        T.R([b.x, TP.GROUND, b.z], [b.x, C[1] - R * 0.4, b.z], litTown(c, pc('#5c4c42'), [-1, 0, 0], [b.x, 1, b.z], 0), clamp(s * 0.22, 0.8, 7), { taper: false });
+        const cq = c.pt(C);
+        P.dab(g, cq[0], cq[1], s * R * 1.85, s * R * 1.55, 0, litTown(c, TK.leafDark, [0, 1, 0], C, 0), { seed: 'tm' + b.seed });
         for (let i = 0; i < n; i++) {
-            const a = r() * 6.283, rr = Math.sqrt(r()) * R, y = b.h - R * 0.5 + (r() - 0.3) * R * 0.8, p3 = [b.x + Math.cos(a) * rr, y, b.z + Math.sin(a) * rr], q = c.pt(p3);
-            const nrm = norm([Math.cos(a), 0.6 + (y - (b.h - R)) / R, Math.sin(a)]), lit = dot(nrm, WORLD.sv) > 0 && i % 3 === 0 ? sunlit(p3, WORLD.sv) : 0;
-            const col = litTown(c, i % 4 === 0 ? TK.leafDark : TK.leaf, nrm, p3, 0);
-            P.dab(g, q[0], q[1], s * (0.7 + r() * 0.9), s * (0.5 + r() * 0.6), r() * 3, lit ? mix(col, litTown(c, TK.leafLit, nrm, p3, 1), 0.8) : col, { seed: i + b.seed });
+            const a = r() * 6.283, e = Math.asin(r() * 1.6 - 0.6), dir = [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)];
+            if (dot(dir, sub(c.eye, C)) < -0.2 * R) continue;   // (the far side of the crown)
+            const p3 = add(C, sc3(dir, R * (0.7 + 0.25 * r()))), q = c.pt(p3);
+            const lit = dot(dir, WORLD.sv) > 0 && i % 3 === 0 ? sunlit(p3, WORLD.sv) : 0;
+            const col = litTown(c, i % 4 === 0 ? TK.leafDark : TK.leaf, dir, p3, 0);
+            P.dab(g, q[0], q[1], s * (0.6 + r() * 0.8), s * (0.45 + r() * 0.5), r() * 3, lit ? mix(col, litTown(c, TK.leafLit, dir, p3, 1), 0.8) : col, { seed: i + b.seed });
         }
     }
 
