@@ -146,8 +146,15 @@
     const unit3 = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }, cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     function pressArm(s, press, fr) {
         const k = Walkman.key('play', press, fr), B = Mob.BUILD.riku, sh = Mob.shoulders('riku', Walkman.RIKU.x, Walkman.RIKU.z, Walkman.POSE)[1];
-        const u = unit3(HAND_U), v = cross3(u, HAND_W), w = cross3(v, u), pad = Hand3.local(KEY, 0.97).pads.index, up = aboveAt(s);
-        const to = [k.top[0], k.top[1] + up, k.top[2]], wrist = [0, 1, 2].map((j) => to[j] - (u[j] * pad[0] + v[j] * pad[1] + w[j] * pad[2]));
+        // the index's lowest point on the key's top: the centre of its round end goes its radius
+        // above the key (a little less, the flesh gives), over the front part of the key (60% of
+        // the way from its middle to its front edge). Two faults made it miss («the finger
+        // doesn't press the button»): the pad's point put there sank the finger's end 4 mm into
+        // the walkman, over its face; and on the key's middle, from this camera below the
+        // walkman's top, the finger sat over the key's receding side, past the ▶ on its front.
+        const u = unit3(HAND_U), v = cross3(u, HAND_W), w = cross3(v, u), tip = Hand3.local(KEY, 0.97).tips.index, end = tip.at, up = aboveAt(s);
+        const on = [0, 1, 2].map((j) => k.top[j] + (k.front[j] - k.top[j]) * 0.6 - k.u[j] * 0.0025);   // (and 2.5 mm to the ▶'s side of its middle)
+        const to = [on[0], on[1] + up + tip.r * 0.9, on[2]], wrist = [0, 1, 2].map((j) => to[j] - (u[j] * end[0] + v[j] * end[1] + w[j] * end[2]));
         return Hand3.place({ shoulder: sh, wrist, u: HAND_U, w: HAND_W, pose: KEY, side: 'right', upper: B.upper, fore: B.fore, size: 0.97, swivel: [1, 0.1, -0.35] });
     }
     function play(g, t, env) {
@@ -156,7 +163,18 @@
         const jolt = t >= FILL ? 0.025 * Math.exp(-(t - FILL) * 9) : 0, K0 = Walkman.key('play', 0), kp = Walkman.cam().fn(...K0.top);
         Stage.camera(g, 1 + jolt, kp[0], kp[1], 0, 0, () => {
             const fr = Walkman.hip(g, env, t, st).frame, V = Hand3.view(Walkman.cam()), L = (c, k) => CelPaint.css(Walkman.LIGHT(CelPaint.C(c), k));
+            // the finger is on the key, half the walkman's depth behind its face: the casing
+            // hides whatever of it is lower than its top (the keys stand above the casing and
+            // their fronts stay over the fingertip)
+            const sil = Walkman.silhouette(fr);
+            g.save();
+            g.beginPath();
+            g.rect(-4000, -4000, 9000, 9000);
+            sil.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+            g.closePath();
+            g.clip('evenodd');
             Hand3.draw(g, V.arm({ ...pressArm(s, st.play, fr), bare: 0.12 }), V.cam, { fill: L(Riku.C.skin, 0.3), shade: L(Riku.C.skinShade, 0.3), nail: L('#f9e7e2', 0.5), seed: 'ph', light: V.dir(Walkman.LV) });
+            g.restore();
         });
     }
 
@@ -170,5 +188,6 @@
         },
         post: () => ({}),
         doorAt,
+        pressArm,   // (for dev/play-press: the arm at the press)
     };
 })();

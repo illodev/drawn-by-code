@@ -707,10 +707,19 @@ const RikuFig = (() => {
             const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, [-0.6, -0.1, -1])) });
             arms[0] = { i: 0, J: JL, E: own(A.elbow), W };
             leftHand = A;
+            // (from behind the arm and its hand round the bag's corner are one skin, drawn with the arm)
+            if (V && eye[2] <= 0.2) { arms[0].hand = A; arms[0].behind = () => [bagBox()]; }
         } else if (!o.walk) {
-            // standing, his left hand in the front pocket of his jeans: the elbow out and back
-            const W = [K.pel[0] - 0.122, K.pel[1] - 0.004, 0.085], d0 = sub(W, JL), d = Math.min(len(d0), (U + FO) * 0.99), dir = unit(d0), a = (U * U - FO * FO + d * d) / (2 * d), h = Math.sqrt(Math.max(0, U * U - a * a));
-            arms[0] = { i: 0, J: JL, E: add(JL, add(mul(dir, a), mul(perp([-0.55, 0, -1], dir), h))), W, pocket: true };
+            // standing, his left arm hangs relaxed by his side: the elbow a little bent, the hand loose
+            // (cast/hand3.js's relaxed pose), the palm to his thigh; one skin from the sleeve to the
+            // fingertips. (Without a camera for the hand, the old way: the hand in his pocket.)
+            if (V) {
+                const W = add(JL, turn(1.1, [-0.035, -0.5, 0.06])), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1.1, unit([-0.02, -1, 0.12]))), w: worldDir(turn(1.1, [-1, 0, 0.1])), pose: LOOSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, [-0.25, -1, -0.35])) });
+                arms[0] = { i: 0, J: JL, E: own(A.elbow), W: own(A.wrist), hand: A };
+            } else {
+                const W = [K.pel[0] - 0.122, K.pel[1] - 0.004, 0.085], d0 = sub(W, JL), d = Math.min(len(d0), (U + FO) * 0.99), dir = unit(d0), a = (U * U - FO * FO + d * d) / (2 * d), h = Math.sqrt(Math.max(0, U * U - a * a));
+                arms[0] = { i: 0, J: JL, E: add(JL, add(mul(dir, a), mul(perp([-0.55, 0, -1], dir), h))), W, pocket: true };
+            }
         } else { const a = armSwing(B, K, 0); arms[0] = { i: 0, J: JL, E: a.e, W: a.w }; }
         if (o.arm) arms[1] = { i: 1, J: JR, E: own(o.arm.e), W: own(o.arm.w), draw: o.arm.draw, hand: o.arm.hand };
         else if (!o.walk) arms[1] = { i: 1, J: JR, E: add(JR, [0.03, -0.28, 0.0]), W: add(JR, [0.04, -0.525, 0.03]) };
@@ -760,6 +769,8 @@ const RikuFig = (() => {
                 folds.push({ pts: [[1.208, sd * 0.162], [1.176, sd * 0.146], [1.15, sd * 0.14]], h: 0.006, w: 0.014, line: true });
             } else folds.push({ pts: [[1.232, sd * 0.157], [1.17, sd * 0.142], [1.11, sd * 0.138]], h: 0.006, w: 0.016, line: true });
         }
+        // the blousing over the belt: short folds standing up from the tuck, strongest at the belt
+        for (const [px, h] of [[-0.1, 0.006], [-0.052, 0.0075], [0.006, 0.006], [0.058, 0.0075], [0.108, 0.006]]) folds.push({ pts: [[0.99, px], [1.025, px + 0.004], [1.062, px + 0.007]], h, w: 0.011, line: true, from: 0 });
         // the cloth hanging from each shoulder blade to the tuck: a long soft drape
         for (const sd of [-1, 1]) folds.push({ pts: [[1.2, sd * 0.098], [1.12, sd * 0.106], [1.04, sd * 0.1], [0.99, sd * 0.108]], h: 0.008, w: 0.022, line: true, from: 1 });
         // the sleeves' weight draws a soft fold from the back of each armpit in over the shoulder blade
@@ -913,7 +924,7 @@ const RikuFig = (() => {
         // the bare arm (or its forearm alone) and its hand
         const handArm = (A, foreOnly = false) => {
             Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : '') });
-            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...(A.behind ?? []), ...foreBoxes(A)] });
+            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...(typeof A.behind === 'function' ? A.behind() : A.behind ?? []), ...foreBoxes(A)] });
         };
         // A sleeve and the arm out of it. Its inside first (where the camera sees into it, between
         // the rim and the arm), the arm coming out from deep inside it, its outside over the arm;
@@ -931,7 +942,6 @@ const RikuFig = (() => {
                 const M = mesh(armAt(A), 22, 32, boneC(A, 0.02, A.Lr + 0.018)), MU = cells(M);
                 solid([MU], lit('skin'));
                 paint(lightK(M, 0.12), skinSh, MU);
-                line(elbowLine(A), 'el' + A.i, 0.8);
             }
             paint(SF, lit('shirt'));
             // (from behind, the sleeve on the light's side keeps its light: its inner half, turned
@@ -985,7 +995,6 @@ const RikuFig = (() => {
             const MU = cells(M);
             solid([MU], lit('skin'));
             paint(lightK(M, 0.12), skinSh, MU);
-            line(elbowLine(A), 'elp' + A.i, 0.7);
         };
 
         // ---------------------------------------------------------------- the bag
@@ -1031,7 +1040,7 @@ const RikuFig = (() => {
         };
         const bagBox = () => { const c = T(BAG.x - BAG.th / 2, (BAG.y0 + BAG.top) / 2, (BAG.c0 + BAG.c1) / 2), ax = [turn(1.06, [1, 0, 0]), [0, 1, 0], turn(1.06, [0, 0, 1])]; return V.box({ c: world(c), ax: ax.map(worldDir), h: [BAG.th / 2 + 0.002, (BAG.top - BAG.y0) / 2 + 0.004, (BAG.c1 - BAG.c0) / 2 + 0.01] }); };
         const skinPaint = { fill: lit('skin'), shade: skinSh, nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
-        const leftHandDraw = () => { if (leftHand && V) Hand3.draw(g, V.arm(leftHand), V.cam, { ...skinPaint, seed: 'lh', light: V.dir(LW3), behind: [bagBox()] }); };
+        const leftHandDraw = () => { if (leftHand && V && !arms[0].hand) Hand3.draw(g, V.arm(leftHand), V.cam, { ...skinPaint, seed: 'lh', light: V.dir(LW3), behind: [bagBox()] }); };
 
         // ---------------------------------------------------------------- the jeans
         const seatAt = (u, v, out = 0) => {
@@ -1066,13 +1075,21 @@ const RikuFig = (() => {
             });
             paint(SU, jn);
             paint(lightK(seat, 0.06), jd, SU);
+            // the fades: where the denim faces the light most (the seat's round, the backs of the
+            // thighs) it is worn a tone lighter, a crisp shape as the genre paints it
+            const jl = lit('jeansLight'), fade = (M, k, f) => field(M, (j, i) => k - dot(M.n[j][i], Lo) + 0.05 * Math.sin((j / M.nu) * f + (i / M.nv) * 9));
+            paint(fade(seat, 0.62, 11), jl, SU);
+            order.forEach((l, k) => { paint(fade(l.M, 0.6, 17), jl, LU[k]); twill(LU[k], l.M); });
             // the walkman's shadow on his hip (it stands off it a little; the light carries it over)
             if (wm) paint(pathOf(castX(wm.box, 0.018)), jd, SU);
             twill(SU, seat);
             // the seat seam, the yoke's V, the back pockets, the fold under each buttock
             const sv = (y, px) => { const R = crow(SEAT, 0); void R; let lo = 0, hi = 1; for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (crow(SEAT, m)[0] > y) lo = m; else hi = m; } const u = (lo + hi) / 2, a = crow(SEAT, u)[1]; return [u, (Math.asin(clamp(px / a, -1, 1)) / TAU + 1) % 1]; };
             const seamLine = (pts, seed, m = 1.0) => { for (const r of onLine(seat, pts.map(([y, px]) => sv(y, px)), 0.02)) line(r, seed, m); };
-            const stitch = (pts, seed, out = 0) => { const sp = pj(K.pel)[2]; for (const r of onLine(seat, pts.map(([y, px]) => sv(y, px + out)), 0.04)) dashes(r, 0.0024 * sp, 0.0013 * sp, stitchJ, FW * 1.15, seed); };
+            // (the genre's stitching: a dashed thread of the gold, heavier than a real thread, and
+            // never under 3 px a dash, or at a small size it melts into the seam's line)
+            const spJ = pj(K.pel)[2], dOn = Math.max(0.0024 * spJ, 3), dOff = Math.max(0.0013 * spJ, 2), dW = Math.max(FW * 1.15, Cel.local(g, 1.3));
+            const stitch = (pts, seed, out = 0) => { for (const r of onLine(seat, pts.map(([y, px]) => sv(y, px + out)), 0.04)) dashes(r, dOn, dOff, stitchJ, dW, seed); };
             seamLine([[0.955, 0.0], [0.9, 0.0], [0.85, 0.001], [0.808, 0.0]], 'jss', 1.05);
             seamLine([[0.932, -0.15], [0.912, -0.08], [0.896, 0.0], [0.912, 0.08], [0.932, 0.15]], 'jy', 1.05);
             for (const d of [0.004, 0.0075]) { stitch([[0.932 - d, -0.15], [0.912 - d, -0.08], [0.896 - d, 0.0], [0.912 - d, 0.08], [0.932 - d, 0.15]], 'jys' + d); stitch([[0.888, d], [0.85, d], [0.812, d]], 'jsst' + d); }
@@ -1084,12 +1101,17 @@ const RikuFig = (() => {
                 stitch([[0.879, sd * 0.034], [0.884, sd * 0.08], [0.89, sd * 0.13]], 'pkh' + sd);
                 for (const d of [0, 0.006]) stitch([[0.856 - d, sd * 0.042], [0.845 - d, sd * 0.06], [0.853 - d, sd * 0.08], [0.845 - d, sd * 0.1], [0.858 - d, sd * 0.119]], 'pka' + sd + d);
                 seamLine([[0.812, sd * 0.012], [0.806, sd * 0.05], [0.802, sd * 0.09], [0.806, sd * 0.12]], 'gf' + sd, 0.9);
+                // the rivets at the pocket's top corners (copper, a spark of light on each)
+                for (const px of [0.033, 0.131]) { const q = seat.f(...sv(px > 0.1 ? 0.897 : 0.886, sd * px)); if (!seat.front(...sv(0.89, sd * px), 0.05)) continue; const c = X(q), rr = Math.max(Cel.local(g, 1.6), 0.0022 * spJ); Cel.piece(g, { shape: Array.from({ length: 10 }, (_, k) => [c[0] + rr * Math.cos((k / 10) * TAU), c[1] + rr * Math.sin((k / 10) * TAU)]), fill: lit('rivet'), line: fine(0.6), seed: 'rv' + sd + px }); }
             }
             // the near leg's side seam and the creases behind its knee
             for (const l of order) {
                 const sd = l.i ? 1 : -1, uk = (l.Lg.l1 + 0.06) / l.Lg.Lt;
                 for (const r of onLine(l.M, [[0.12, 0.25], [0.4, 0.25], [0.7, 0.25], [1, 0.25]].map(([u, v]) => [u, sd > 0 ? v : 0.75]), 0.05)) line(r, 'jm' + l.i, 0.85);
                 for (const [du, w] of [[-0.03, 0.1], [0.0, 0.13], [0.03, 0.08]]) for (const r of onLine(l.M, [[uk + du, 0.5 - w], [uk + du - 0.012, 0.5], [uk + du, 0.5 + w]].map(([u, v]) => [u, (v + 0.5) % 1]), 0.05)) line(r, 'jk' + l.i + du, 0.75);
+                // the side seam's stitching beside it, and the hem stacking on the shoe: short folds
+                for (const r of onLine(l.M, [[0.14, 0.235], [0.5, 0.235], [0.95, 0.235]].map(([u, v]) => [u, sd > 0 ? v : 0.765]), 0.05)) dashes(r, dOn, dOff, stitchJ, dW, 'jms' + l.i);
+                for (const [u0, w, ph] of [[0.93, 0.14, 0], [0.955, 0.1, 0.3], [0.975, 0.12, 0.6]]) for (const r of onLine(l.M, [[u0, ph - w], [u0 - 0.008, ph], [u0, ph + w]].map(([u, v]) => [u, ((v % 1) + 1) % 1]), 0.05)) line(r, 'jh' + l.i + u0, 0.7);
             }
         };
         const twill = (clip, M) => {
@@ -1692,7 +1714,8 @@ const RikuFig = (() => {
         belt();
         if (dot(rot([0, 0, 1]), unit(sub(eye, K.head))) > -0.72) faceSide();
         shirt();
-        collar();
+        // (from behind only the collar's back half shows, over the nape: its front half is behind
+        // the neck and the head)
         neck();
         collar('front');
         if (wm && wm.faces) walkman();
@@ -1743,6 +1766,11 @@ const RikuFig = (() => {
         const C = camOf(Avenue.VIEWS.phones);
         const blend = (A, Bq, u) => ({ wrist: lerp3(A.wrist, Bq.wrist, u), u: unit(lerp3(A.u, Bq.u, u)), w: unit(lerp3(A.w, Bq.w, u)) });
         // the hand on a cup's shell (on his ear): the palm on it, the fingers up and back over its rim
+        // (reference: Burst stock photo «woman wears headphones with one hand up smiling»,
+        // https://burst.shopifycdn.com/photos/woman-wears-headphones-with-one-hand-up-smiling.jpg ,
+        // front three-quarters: the right hand cradles the cup on the ear from below and behind,
+        // the palm to the shell, the fingers along its back towards the band, the wrist straight
+        // under it; the back of the hand turned out, away from the head)
         // (the palm over the shell's back, the fingers curled up over its top rim to the hair
         // above the ear, the thumb along its front rim)
         const on = (i, Cp) => { const sd = i ? 1 : -1, u = unit(add(mul(Cp.a, 0.75), mul(Cp.b, sd * 0.66))); return { wrist: add(add(Cp.c, mul(Cp.n, -(Cp.shell + 0.018))), mul(u, -0.05)), u, w: mul(Cp.n, -1) }; };
@@ -1756,7 +1784,13 @@ const RikuFig = (() => {
         };
         // the hand on its cup as the cup goes up: the neck's grip turning into the ear's
         const kG = smooth(0.15, 0.85, st.k);
-        const held = (i, cups) => blend(neckG(i, cups[i]), on(i, cups[i]), kG);
+        // (from the one grip to the other by the shortest turn of the hand, never through a palm
+        // turned to the camera: the hand's frame turns as one, the wrist within its range)
+        const turnTo = (A, Bq, u) => { const q = slerp(qOf(A.u, perp(A.w, A.u)), qOf(Bq.u, perp(Bq.w, Bq.u)), u); return { wrist: lerp3(A.wrist, Bq.wrist, u), u: unit(qRot(q, [1, 0, 0])), w: unit(qRot(q, [0, 1, 0])) }; };
+        // (halfway the hand holds the cup from its outer side, the fingers up towards the band, the
+        // palm to the cup and his head, the back of the hand out: never the palm to the camera)
+        const midG = (i, cups) => { const Cp = cups[i], outw = unit(sub(Cp.c, lerp3(cups[0].c, cups[1].c, 0.5))), u = unit(add([0, 1, 0], mul(Cp.a, 0.5))), N = neckG(i, Cp), O = on(i, Cp); return { wrist: lerp3(N.wrist, O.wrist, 0.5), u, w: perp(outw, u) }; };
+        const held = (i, cups) => (kG < 0.5 ? turnTo(neckG(i, cups[i]), midG(i, cups), kG / 0.5) : turnTo(midG(i, cups), on(i, cups[i]), (kG - 0.5) / 0.5));
         const heldPose = Hand3.blend(CUPN, CUPG, kG);
         const grip = (cups, S) => {
             const out = [null, null], sh = S.shoulder[1];
@@ -1764,7 +1798,7 @@ const RikuFig = (() => {
             // his ear, then down and out round his shoulder towards the walkman
             const rest = { wrist: add(sh, [0.045, -0.53, 0.035]), u: [0.05, -1, 0.12], w: [1, 0, 0.15] }, G = held(1, cups);
             const down = { wrist: add(sh, [0.035, -0.45, 0.085]), u: [0.06, -1, 0.2], w: [1, 0.05, -0.1] };
-            let A = blend(rest, G, st.reach);
+            let A = turnTo(rest, G, st.reach);
             A.wrist = add(A.wrist, mul(S.dir(1.2, [0.2, 0, 1]), 0.1 * Math.sin(Math.PI * st.reach)));
             // (dropping, the hand turns loose at once, the fingers trailing down after the wrist, so
             // in passing it never lies on his shoulder)
@@ -1772,7 +1806,7 @@ const RikuFig = (() => {
             // hangs from it relaxed: the fingers in a loose curl, trailing along the forearm, the palm
             // to his body)
             const kT = smooth(0, 0.35, st.drop), kP = smooth(0, 0.12, st.drop);
-            if (st.drop > 0) { const R = blend(G, down, kT); A = { wrist: lerp3(G.wrist, down.wrist, st.drop), u: R.u, w: R.w }; A.wrist = add(A.wrist, mul(S.dir(1.3, [1, -0.1, -0.25]), 0.12 * Math.sin(Math.PI * Math.min(1, st.drop * 1.3)))); }
+            if (st.drop > 0) { const R = turnTo(G, down, kT); A = { wrist: lerp3(G.wrist, down.wrist, st.drop), u: R.u, w: R.w }; A.wrist = add(A.wrist, mul(S.dir(1.3, [1, -0.1, -0.25]), 0.12 * Math.sin(Math.PI * Math.min(1, st.drop * 1.3)))); }
             const pose = st.drop > 0 ? Hand3.blend(heldPose, LOOSE, kP) : Hand3.blend(Hand3.POSES.open, heldPose, st.reach);
             // the elbow: down by his side at the neck, out and a little forward as the hand goes up
             // to his ear (low: the sleeve hangs from the shoulder, not ballooning), down again
@@ -1785,21 +1819,8 @@ const RikuFig = (() => {
             }
             // left: from under the bag up the front of his chest to its cup (the elbow stays at his
             // side, the bag pinned under the upper arm), steadying it as it starts up, back under the bag
-            if (S.left && st.reach > 0 && st.letL < 1) {
-                const L0 = S.left, up = st.reach < 1, u2 = up ? st.reach : 1 - st.letL, bagG = { wrist: L0.wrist, u: L0.frame.u, w: L0.frame.w };
-                let A2 = blend(bagG, held(0, cups), u2), pose = Hand3.blend(L0.pose, heldPose, u2);
-                // (going back it lets go of the cup and drops loose, the fingers down, then slides
-                // under the bag's corner again)
-                if (!up) {
-                    const H0 = held(0, cups), loose = { wrist: lerp3(H0.wrist, L0.wrist, 0.45), u: S.dir(1.2, [0.1, -0.85, 0.5]), w: S.dir(1.2, [-1, 0.1, 0.25]) }, k1 = smooth(0, 0.45, st.letL), k2 = smooth(0.45, 1, st.letL);
-                    A2 = k2 > 0 ? blend(loose, bagG, k2) : blend(H0, loose, k1);
-                    pose = k2 > 0 ? Hand3.blend(LOOSE, L0.pose, k2) : Hand3.blend(heldPose, LOOSE, k1);
-                }
-                // (up the front of his chest, clear of it)
-                A2.wrist = add(A2.wrist, mul(S.dir(1.2, [-0.1, 0, 1]), 0.09 * Math.sin(Math.PI * u2)));
-                const sw = lerp3(S.dir(1.1, [-0.6, -0.1, -1]), S.dir(1.3, [-0.4, -1, 0.1]), smooth(0, 0.5, u2));
-                out[0] = Hand3.place({ shoulder: S.shoulder[0], wrist: A2.wrist, u: A2.u, w: A2.w, pose, side: 'left', ...ARM, swivel: sw });
-            }
+            // left: it keeps the bag under his arm, pressed to his side, the whole shot: only the
+            // right hand handles the headphones (one-handed, the far cup comes up with the band)
             return out;
         };
         const L = (typeof Walkman !== 'undefined' && Walkman.LIGHT) || ((c) => c);

@@ -216,6 +216,11 @@ one tube on it, however well it is drawn.
 - **In 3D scenes** draw the hand in the prop's projected frame (the affine map of the
   prop's surface at the grip), so it stays on the prop at every camera. Keep the arm's IK
   target on the hand's wrist point.
+- **A fingertip pressing a small key** («the finger doesn't press the button», i-ran #09) needs three things:
+  - **The finger's lowest surface on the key's top.** That means the centre of the round end, raised by its radius. The pad's point sits inside the flesh, and putting it on the key sank the end 4 mm into the object.
+  - **Aim where the key shows.** From a camera level with the object's top, the key's middle projects over its receding side. Aim at the key's front part, so its face, with its sign, shows under the fingertip and is seen to go down.
+  - **Clip the hand by the casing's outline.** Whatever of the finger is lower than the casing's top is behind its face. Leave the key out of the clip: the key stays in front of the finger.
+  - **Check at 4×** on the hover frame and the press frame side by side.
 
 ## The hand check sheet
 

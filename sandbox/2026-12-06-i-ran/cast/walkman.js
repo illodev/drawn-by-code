@@ -926,5 +926,14 @@ const Walkman = (() => {
         return { frame: fr, cam: c };
     }
 
-    return { draw, hip, cam, frame, key, plug, state, body, surface: (rows = 'jeans', o = {}) => surface(rows === 'shirt' ? SHIRT : rows === 'jeans' ? JEANS : rows, body(o), cam()), RINGS: { JEANS, SHIRT, BELT }, VIEW, RIKU, POSE, PLACE, KEYS, HEX, SIZE: { w: 2 * HW, h: HT, d: DEP }, LIGHT, LV };
+    /** The casing's outline on the screen (its front and back faces hulled; the keys stand above
+     *  it and are not in it): what it hides of a thing behind its front face, such as a finger
+     *  on a key, which sits half the walkman's depth behind the face. */
+    function silhouette(fr = frame(), c = cam()) {
+        const pts = [];
+        for (const [u, v] of rrect(-HW, HW, 0, HT, RC, 3)) for (const w of [0, DEP]) { const q = proj(c, loc(fr, u, v, w)); pts.push([q[0], q[1]]); }
+        return P.hull(pts).map((q) => [q[0], q[1]]);
+    }
+
+    return { draw, hip, cam, frame, key, plug, state, body, silhouette, surface: (rows = 'jeans', o = {}) => surface(rows === 'shirt' ? SHIRT : rows === 'jeans' ? JEANS : rows, body(o), cam()), RINGS: { JEANS, SHIRT, BELT }, VIEW, RIKU, POSE, PLACE, KEYS, HEX, SIZE: { w: 2 * HW, h: HT, d: DEP }, LIGHT, LV };
 })();

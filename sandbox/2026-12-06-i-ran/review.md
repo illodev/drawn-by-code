@@ -1355,3 +1355,20 @@ element-by-element list against the hip view.
   - #05's left arm hanging loose, with no line across the elbow;
   - only the back half of the collar from behind;
   - the jeans built as the hip view's jeans seen from behind.
+
+**PLAY: «When he presses the walkman, the finger doesn't press the button.» Fixed (mine).**
+Two faults:
+- **The finger sank into the walkman.** The index's pad point went on the key's top, but the
+  pad sits inside the flesh. The end of the finger sank 4 mm into the walkman and was drawn
+  over its face.
+- **It aimed at the wrong part of the key.** The target was the key's middle. From a camera
+  just below the walkman's top, that is over the key's receding side, past the ▶ on its face.
+
+Now:
+- the finger's lowest surface (the round end's centre plus its radius) goes on the key,
+  over the front part of the key;
+- the casing's outline clips the hand, so it hides whatever of the finger is lower than its
+  top (`Walkman.silhouette`).
+
+At 4× the fingertip sits on the ▶ key, and the key's face shows under it as it goes down.
+The lesson is in the hands skill. `dev/play-press` marks the key's top and the fingertip.
