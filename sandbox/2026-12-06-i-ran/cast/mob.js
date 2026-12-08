@@ -113,6 +113,8 @@ const Mob = (() => {
         // chin is 1.26 of it in the lost profile's units. With his hair he stands 1.74 m.
         riku: { H: 1.69, head: 0.25, headW: 0.18, neck: 0.052, neckY: 1.408, sh: 0.164, shY: 1.338, armY: 1.242, chest: [0.14, 0.094], waistY: 0.955, waist: [0.118, 0.088], hipY: 0.88, hip: [0.15, 0.108], hj: 0.078, crotchY: 0.795, thigh: 0.425, shin: 0.415, ank: 0.072, upper: 0.285, fore: 0.248, limb: 0.8, foot: 0.255 },
         granny: { H: 1.47, head: 0.22, headW: 0.16, neck: 0.05, neckY: 1.22, sh: 0.162, shY: 1.153, armY: 1.065, chest: [0.158, 0.118], waistY: 0.93, waist: [0.148, 0.115], hipY: 0.8, hip: [0.178, 0.125], hj: 0.07, crotchY: 0.7, thigh: 0.36, shin: 0.35, ank: 0.068, upper: 0.25, fore: 0.215, limb: 0.8, foot: 0.215 },
+        // a girl of six: 1.12 m, her head a larger share of her (five heads tall)
+        child: { H: 1.12, head: 0.205, headW: 0.155, neck: 0.035, neckY: 0.905, sh: 0.11, shY: 0.86, armY: 0.79, chest: [0.095, 0.07], waistY: 0.68, waist: [0.088, 0.068], hipY: 0.59, hip: [0.1, 0.078], hj: 0.05, crotchY: 0.52, thigh: 0.27, shin: 0.25, ank: 0.05, upper: 0.18, fore: 0.155, limb: 0.48, foot: 0.16 },
     };
     // A limb's half widths down its bones, [share of the bone, outer side, inner side]: bare
     // legs (the reference's girl), trousers, arms.
@@ -1056,6 +1058,14 @@ const Mob = (() => {
         schoolboy: { build: 'boy', legs: 'trousers', trousers: 'gakuran', wear: 'jacket', top: 'gakuran', sleeve: 'long', arms: 'swing', hair: 'short', shoe: 'loafer', shoeCol: 'shoeDark', soleCol: 'shoeDark', taper: 0.92 },
         // a man from the office, his briefcase in his hand
         salaryman: { build: 'man', legs: 'trousers', trousers: 'suit', wear: 'jacket', lapels: true, top: 'suit', sleeve: 'long', arms: ['swing', 'carry'], case: true, hair: 'short', shoe: 'loafer', shoeCol: 'shoeDark', soleCol: 'shoeDark', taper: 0.9 },
+        // the greengrocer closing up (intro B, bar 30): a white vest under a work shirt open over it,
+        // work trousers, sandals; his arms are solved outside (armAt) on the hooked pole he pulls the
+        // shutter down by, and his hands are the shot's own (Hand3's grip round the pole)
+        grocer: { build: 'man', legs: 'trousers', trousers: 'navy', wear: 'tee', top: 'white', sleeve: 'short', sleeveLen: 0.85, loose: 0.03, hair: 'short', shoe: 'sandal', shoeCol: 'sandal', soleCol: 'shoeDark', taper: 0.95 },
+        // a mother going home the other way, her shopping bag on her arm
+        mother: { build: 'woman', wear: 'blouse', collar: true, top: 'sage', sleeve: 'short', skirt: 'navy', hem: 0.45, flare: 0.12, pleat: 0.02, arms: ['swing', 'front'], bag: 1, bagCol: 'canvas', hair: 'pony', shoe: 'flat', shoeCol: 'shoe', soleCol: 'shoeDark' },
+        // her girl, licking an ice lolly: its stick in her right fist at her mouth (armAt, Hand3's grip)
+        child: { build: 'child', wear: 'dress', top: 'pink', sleeve: 'cap', hem: 0.36, flare: 0.22, arms: 'swing', hair: 'bob', socks: true, shoe: 'sandal', shoeCol: 'rust', stride: 0.6 },
     };
     // Riku, the film's boy, as the video shop shows him: from behind. His paints are his
     // close-up's (cast/riku.js), which are already the paints and not what they land on.

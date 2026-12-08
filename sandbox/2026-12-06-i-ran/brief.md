@@ -162,16 +162,17 @@ is about, the finish. What is approved there does not change later.
 Where he goes: out of the video shop he turns right, which is towards the avenue's near
 mouth (z = 0 in `sets/avenue.js`). He leaves the covered avenue by that mouth into the
 station road. The road runs on along the same axis (towards −z), past houses, an electronics
-shop and the little station, to a level crossing. Beyond the crossing it ends at the
-convenience store (`sets/konbini.js`), which faces up the road. Every pan has him walking
-**screen-right** in profile, so the direction never flips.
+shop and the little station (all on its right as he walks, x > 0), to a level crossing.
+Beyond the crossing it ends at the convenience store (`sets/konbini.js`), which faces up the
+road. Every pan has him walking **screen-right** in profile, his right side and the walkman to
+us, so the direction never flips.
 
 The pans are one camera, set to his side (the 1990s anime pan: he walks in place, and the
 painted background slides behind him at his walking speed, with the nearer things faster):
-- the eye is 2.4 m to his right, at 1.2 m, looking straight across the road at its left
-  side, with f ≈ 1000;
-- he walks 0.6 m right of the centre line;
-- what slides past behind him is the avenue's left fronts, then the road's left side.
+- the eye is 2.4 m to his right, at 1.2 m, looking straight across at the avenue's right
+  fronts (+x), with f ≈ 1000;
+- he walks 0.6 m left of the centre line (x = −0.6);
+- what slides past behind him is the avenue's right fronts, then the road's right side.
 
 He takes a step on every beat (about 147.7 BPM), with a stride of about 0.62 m.
 
@@ -180,7 +181,7 @@ He takes a step on every beat (about 147.7 BPM), with a stride of about 0.62 m.
 | Bars (s) | Shot | View | What happens |
 |---|---|---|---|
 | 25–29 (41.92–48.41) | Title | avenue `down`, signs and lamps lit | He steps off the paving outside the video shop and walks towards us. On bar 25's downbeat `I RAN` stamps in, on bar 27 `(SO FAR AWAY)`, on bar 28 `アイ・ラン 遠くまで` under it. By 48.4 he is about 4 m from the lens. |
-| 29–31 (48.41–51.64) | The walk | avenue side pan | In profile, a step on every beat. Behind him a grocer lowers his shutter with a hooked pole (bar 30), and a mother passes the other way with a child licking an ice lolly. Credit: `主題歌 «I Ran (So Far Away)» A Flock of Seagulls`. |
+| 29–31 (48.41–51.64) | The walk | avenue side pan | In profile, a step on every beat. Behind him the old stationer next to the video shop pulls his shutter down for the last time with a hooked pole (bar 30: the shop is closing down), and a mother passes the other way with a child licking an ice lolly. Credit: `主題歌 «I Ran (So Far Away)» A Flock of Seagulls`. |
 | 31 (51.64–53.25) | Trainers | low insert | His white trainers on the paving, a step on every beat. |
 | 32–33 (53.25–54.88) | Out of the avenue | the same pan | The roof ends at the near mouth: the gate's sign passes over him, the dusk sky opens and the road begins. |
 | 33 (54.88–56.51) | Reels | the walkman's `hip` view | The reels turn; his hand swings past. |

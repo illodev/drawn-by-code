@@ -105,7 +105,7 @@ const RikuFig = (() => {
 
     // ------------------------------------------------------------------ the build, in his own metres
     // Heights of the standing build the garments are authored on: the pelvis' joints, the shoulders'.
-    const PEL_Y = 0.906, SHO_Y = 1.326;
+    const PEL_Y = 0.906, SHO_Y = 1.326, SHO_IN = 0.022;
     // How much lower than the crowd kit's (Mob) his head sits on his shoulders, and how far forward:
     // the model sheet's short neck (cast/riku.js: the collar half the near eye's width under the chin)
     const FIT = { drop: 0.03, fwd: 0.025 };
@@ -116,7 +116,7 @@ const RikuFig = (() => {
     // The T-shirt's body, collar to the lip it blouses into over the belt: [y, half width, behind,
     // in front]. It drops from the collar over the shoulders' round, is loose to the armpits and
     // hangs straight from the shoulder blades to the tuck.
-    const TEE = [[1.418, 0.061, 0.05, 0.056], [1.412, 0.087, 0.058, 0.061], [1.404, 0.113, 0.066, 0.067], [1.394, 0.136, 0.074, 0.073], [1.38, 0.155, 0.082, 0.081], [1.362, 0.169, 0.088, 0.089], [1.34, 0.177, 0.094, 0.096], [1.312, 0.181, 0.098, 0.102], [1.276, 0.179, 0.101, 0.107], [1.242, 0.173, 0.103, 0.111], [1.19, 0.167, 0.104, 0.112], [1.13, 0.162, 0.102, 0.109], [1.07, 0.158, 0.1, 0.104], [1.02, 0.157, 0.101, 0.103], [0.99, 0.161, 0.107, 0.107], [0.972, 0.159, 0.111, 0.106], [0.961, 0.151, 0.108, 0.102]];
+    const TEE = [[1.418, 0.061, 0.05, 0.056], [1.412, 0.087, 0.058, 0.061], [1.404, 0.109, 0.066, 0.067], [1.394, 0.127, 0.074, 0.073], [1.38, 0.141, 0.082, 0.081], [1.362, 0.151, 0.088, 0.089], [1.34, 0.157, 0.094, 0.096], [1.312, 0.16, 0.098, 0.102], [1.276, 0.161, 0.101, 0.107], [1.242, 0.162, 0.103, 0.111], [1.19, 0.162, 0.104, 0.112], [1.13, 0.162, 0.102, 0.109], [1.07, 0.158, 0.1, 0.104], [1.02, 0.157, 0.101, 0.103], [0.99, 0.161, 0.107, 0.107], [0.972, 0.159, 0.111, 0.106], [0.961, 0.151, 0.108, 0.102]];
     // The shirt's gathers over the belt from behind: [across (his right +), height, lean] (m).
     const BLOUSE = [[-0.118, 0.046, -0.01], [-0.066, 0.068, -0.004], [-0.014, 0.042, 0.002], [0.04, 0.072, 0.008], [0.094, 0.05, 0.012]];
     // The jeans' seat, the waistband's top to under the buttocks.
@@ -489,7 +489,10 @@ const RikuFig = (() => {
 
     // ================================================================== the figure
     function draw(g, cam, x, z, L, o = {}) {
-        const q = opts(o), psi = q.psi, Rg = Mob.rig('riku', cam, x, z, q), K = Rg.K, B = Rg.B;
+        const q = opts(o), psi = q.psi, Rg = Mob.rig('riku', cam, x, z, q), B = Rg.B;
+        // (his shoulders 2.2 cm narrower each side than the crowd kit's: the joints in towards the
+        // neck along the shoulder line; the shirt's TEE is cut to match)
+        const K = (() => { const K0 = Rg.K, m = mul(add(K0.sho[0], K0.sho[1]), 0.5); return { ...K0, sho: K0.sho.map((p) => { const d = sub(m, p), h = Math.hypot(d[0], d[2]) || 1; return [p[0] + (d[0] / h) * SHO_IN, p[1], p[2] + (d[2] / h) * SHO_IN]; }) }; })();
         const cP = Math.cos(psi), sP = Math.sin(psi);
         const world = (p) => [x + p[0] * cP + p[2] * sP, p[1], z - p[0] * sP + p[2] * cP];
         const worldDir = (d) => [d[0] * cP + d[2] * sP, d[1], -d[0] * sP + d[2] * cP];
@@ -515,7 +518,13 @@ const RikuFig = (() => {
             }
             if (dr && run.length > 1) Cel.line(g, run, { w, color, taper: [0, 0], tip: 1, press: 0, seed: seed + k });
         };
-        const stitchT = P.css(L(P.mix(P.C(HEX.shirtShade), P.C(Cel.INK), 0.3), 0.3)), stitchJ = P.css(L(P.C(HEX.stitch), 0.45)), stitchB = P.css(L(P.C(HEX.beltStitch), 0.5));
+        // The jeans' paints: the hip close-up's (its lit and shade values, cast/walkman.js under the
+        // avenue's light) run through this shot's light (its tint, its passing glow; not its shading
+        // again), so the same grey-blue jeans in every shot, as each shot lights the shirt; on the
+        // avenue, its own light.
+        const hipL = typeof Walkman !== 'undefined' && Walkman.LIGHT, jC = (n, k) => { const c = P.C(HEX[n]); return hipL && L !== hipL ? L(hipL(c, k), 0) : L(c, k); }, jPaint = (n, k) => P.css(jC(n, k));
+        const jLit = (n, k = 0.3) => jPaint(n, k), jDim = (n, k = -0.5) => jPaint(n, k);
+        const stitchT = P.css(L(P.mix(P.C(HEX.shirtShade), P.C(Cel.INK), 0.3), 0.3)), stitchJ = jPaint('stitch', 0.45), stitchB = P.css(L(P.C(HEX.beltStitch), 0.5));
 
         // ---------------------------------------------------------------- surfaces
         // f(u, v) → a point in his metres; the grid's normals from the surface itself (outward from
@@ -574,8 +583,22 @@ const RikuFig = (() => {
             g.save(); if (clip) g.clip(clip, 'nonzero'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(OFF, 0, 0); g.restore();
         };
         // where val(j, i) < 0 on the cells that face us: cut along val = 0 inside each cell
-        const field = (M, val, pick = (j, i) => M.cf[j][i]) => {
+        // (isle: a shape smaller than that share of the mesh's points, cut off from the rest, is
+        // dropped: a cel shade is one shape with a hard edge, never a stray blot)
+        const field = (M, val, pick = (j, i) => M.cf[j][i], isle = 0) => {
             const V = M.p.map((row, j) => row.map((_, i) => val(j, i))), path = new Path2D();
+            if (isle > 0) {
+                // (joined only through the points we see: round the back, out of sight, two shapes
+                // can meet that are apart on the screen)
+                const nj = V.length, ni = V[0].length, seen = V.map((r) => r.map(() => false)), lim = isle * nj * ni;
+                const pk = (a, b) => a >= 0 && a < M.nu && pick(a, ((b % M.nv) + M.nv) % M.nv), shown = (a, b) => pk(a - 1, b - 1) || pk(a - 1, b) || pk(a, b - 1) || pk(a, b);
+                for (let j0 = 0; j0 < nj; j0++) for (let i0 = 0; i0 < ni; i0++) {
+                    if (seen[j0][i0] || V[j0][i0] >= 0 || !shown(j0, i0)) continue;
+                    const comp = [[j0, i0]]; seen[j0][i0] = true;
+                    for (let q = 0; q < comp.length; q++) { const [a, b] = comp[q]; for (const [c, d] of [[a + 1, b], [a - 1, b], [a, (b + 1) % ni], [a, (b - 1 + ni) % ni]]) if (c >= 0 && c < nj && !seen[c][d] && V[c][d] < 0 && shown(c, d)) { seen[c][d] = true; comp.push([c, d]); } }
+                    if (comp.length < lim) for (const [a, b] of comp) V[a][b] = 1e-4;
+                }
+            }
             for (let j = 0; j < M.nu; j++) for (let i = 0; i < M.nv; i++) {
                 if (!pick(j, i)) continue;
                 const ix = [[j, i], [j, i + 1], [j + 1, i + 1], [j + 1, i]], vs = ix.map(([a, b]) => V[a][b]), xs = ix.map(([a, b]) => M.s[a][b]);
@@ -587,7 +610,21 @@ const RikuFig = (() => {
             }
             return path;
         };
-        const lightK = (M, k, wob = null) => field(M, (j, i) => dot(M.n[j][i], Lo) - k + (wob ? wob(j / M.nu, i / M.nv) : 0));
+        // the cells that face us, with the small patches turned away inside them counted in: a
+        // dent the arm presses into a sleeve turns a few cells from us, and through the hole they
+        // leave its inside would show as a dark blot (cloth there is still its outside to the eye;
+        // the inside shows only through the opening at the mesh's last row, the hem)
+        const faced = (M, share = 0.03) => {
+            const seen = M.cf.map((r) => r.map(() => false)), fill = M.cf.map((r) => r.slice()), nu = M.nu, nv = M.nv;
+            for (let j0 = 0; j0 < nu; j0++) for (let i0 = 0; i0 < nv; i0++) {
+                if (seen[j0][i0] || M.cf[j0][i0]) continue;
+                const comp = [[j0, i0]]; let edge = false; seen[j0][i0] = true;
+                for (let q = 0; q < comp.length; q++) { const [a, b] = comp[q]; if (a === nu - 1) edge = true; for (const [c, d] of [[a + 1, b], [a - 1, b], [a, (b + 1) % nv], [a, (b - 1 + nv) % nv]]) if (c >= 0 && c < nu && !seen[c][d] && !M.cf[c][d]) { seen[c][d] = true; comp.push([c, d]); } }
+                if (!edge && comp.length < share * nu * nv) for (const [a, b] of comp) fill[a][b] = true;
+            }
+            return (j, i) => fill[j][i];
+        };
+        const lightK = (M, k, wob = null, isle = 0, pick = undefined) => field(M, (j, i) => dot(M.n[j][i], Lo) - k + (wob ? wob(j / M.nu, i / M.nv) : 0), pick, isle);
         // a line on a surface through (u, v) points (made dense), in runs where it faces us
         const onLine = (M, uv, k = 0.02, n = 6) => {
             const pts = [];
@@ -738,14 +775,14 @@ const RikuFig = (() => {
         // y 0.9; its bottom at 0.79) with the hand in it: n the seat's way out there, up and across
         // along it; the middle knuckle on the mouth's hem 1.1 cm out (the fingers' depth over the
         // seat), the fingers down it and in (u), the back of the hand out (n).
-        const PKT = { in: [0.889, -0.03], out: [0.9, -0.133], bot: 0.79, knuck: [0.8952, -0.088] };
+        const PKT = { in: [0.889, -0.03], out: [0.9, -0.133], bot: 0.79, knuck: [0.899, -0.088] };
         const seatFrame = (y, px) => {
             const p = onSeat(y, px), up = unit(sub(onSeat(y + 0.01, px), onSeat(y - 0.01, px))), ac = unit(sub(onSeat(y, px + 0.01), onSeat(y, px - 0.01)));
             return { p, up, ac, n: unit(cross(up, ac)) };
         };
         const pocketHand = () => {
             const Fr = seatFrame(0.86, -0.08), n = dot(Fr.n, [0, 0, -1]) > 0 ? Fr.n : mul(Fr.n, -1);
-            const u = perp(add(mul(Fr.up, -1), mul(Fr.ac, 0.3)), n), v = cross(n, u), sz = 0.97;
+            const u = perp(add(mul(Fr.up, -1), mul(Fr.ac, 0.16)), n), v = cross(n, u), sz = 0.97;
             const Mk = onSeat(PKT.knuck[0], PKT.knuck[1], 0.011);
             return { n, u, v, Mk, W: sub(Mk, add(add(mul(u, 0.086 * sz), mul(v, 0.0065 * sz)), mul(n, 0.005 * sz))) };
         };
@@ -754,8 +791,8 @@ const RikuFig = (() => {
         const pocketBox = () => {
             const a = onSeat(...PKT.in), b = onSeat(...PKT.out), ac = unit(sub(b, a)), Fr = seatFrame(0.85, -0.082), n = dot(Fr.n, [0, 0, -1]) > 0 ? Fr.n : mul(Fr.n, -1);
             const ax0 = perp(ac, n), ax1 = cross(n, ax0), up = dot(ax1, [0, 1, 0]) > 0 ? ax1 : mul(ax1, -1), mid = lerp3(a, b, 0.5), hh = (mid[1] - PKT.bot) / 2;
-            const c = add(add(mid, mul(up, -hh)), mul(n, 0.0035));
-            return V.box({ c: world(c), ax: [ax0, up, n].map(worldDir), h: [len(sub(b, a)) / 2 - 0.001, hh, 0.0185] });
+            const c = add(add(mid, mul(up, -hh)), mul(n, 0.012));
+            return V.box({ c: world(c), ax: [ax0, up, n].map(worldDir), h: [len(sub(b, a)) / 2 - 0.001, hh, 0.028] });
         };
         // ---------------------------------------------------------------- the arms' bones
         const U = B.upper, FO = B.fore, JL = K.sho[0], JR = K.sho[1];
@@ -981,18 +1018,25 @@ const RikuFig = (() => {
             // front, the triceps one behind)
             const top = 0.03, O = P3([E, 1], [fa, -0.01], [outF, 0.0145]);
             const Ud = P3([E, 1], [fa, 0.78 * Lf], [v0, -0.0038 * K3]), Rd = P3([E, 1], [fa, 0.78 * Lf], [v0, 0.0038 * K3]);
+            // (built, not a stick: under the elbow the flexors' belly inside and the
+            // brachioradialis' along the thumb's side make the forearm's widest part, a third wider
+            // than the wrist, then it tapers into cast/hand3.js's wrist)
             const fore = [
                 cn(O, Ud, 0.0085, 0.0166 * K3, 1),
-                el(P3([E, 1], [fa, 0.08], [innF, 0.0075]), [fa, innF, hF], [0.08, 0.0175, 0.0205], 1),
-                cn(P3([E, 1], [fa, 0.03], [innF, 0.003]), Rd, 0.0165, 0.0166 * K3, 1),
+                el(P3([E, 1], [fa, 0.078], [innF, 0.008]), [fa, innF, hF], [0.086, 0.0192, 0.0222], 1),
+                el(P3([E, 1], [fa, 0.065], [v0, 0.005], [outF, 0.001]), [fa, perp(v0, fa), unit(cross(fa, perp(v0, fa)))], [0.07, 0.0145, 0.0172], 1),
+                cn(P3([E, 1], [fa, 0.03], [innF, 0.003]), Rd, 0.0175, 0.0166 * K3, 1),
                 cn(Rd, P3([W, 1], [v0, 0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1), cn(Ud, P3([W, 1], [v0, -0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1),
             ];
             if (foreOnly) return fore;
+            // (the deltoid fills the sleeve: the arm comes out of the hem as thick as the sleeve
+            // allows, the biceps and the triceps carry that down to above the elbow)
             return [
-                cn(P3([J, 1], [ua, top]), P3([E, 1], [ua, -0.02], [inn, 0.003]), 0.0235, 0.0145, 0),
-                el(P3([J, 1], [ua, 0.58 * Lr], [inn, 0.007]), [ua, inn, hU], [0.08, 0.0175, 0.0195], 0),
+                cn(P3([J, 1], [ua, top]), P3([E, 1], [ua, -0.02], [inn, 0.003]), 0.0245, 0.0145, 0),
+                el(P3([J, 1], [ua, 0.055], [out, 0.004]), [ua, out, hU], [0.075, 0.029, 0.03], 0),
+                el(P3([J, 1], [ua, 0.58 * Lr], [inn, 0.007]), [ua, inn, hU], [0.085, 0.019, 0.021], 0),
                 cn(P3([J, 1], [ua, Lr - 0.05], [inn, 0.009]), P3([E, 1], [ua, -0.004], [inn, 0.005]), 0.011, 0.008, 0),
-                el(P3([J, 1], [ua, 0.42 * Lr], [out, 0.006]), [ua, out, hU], [0.1, 0.0185, 0.0205], 0),
+                el(P3([J, 1], [ua, 0.42 * Lr], [out, 0.006]), [ua, out, hU], [0.105, 0.0205, 0.0225], 0),
                 cn(P3([J, 1], [ua, Lr - 0.07], [out, 0.01]), O, 0.0145, 0.0085, 0),
                 ...fore,
             ];
@@ -1016,11 +1060,13 @@ const RikuFig = (() => {
         // edge where it hangs in front of the body (drawn after the shirt), the rim over the arm,
         // the seam, the hem's turn-up and stitching, the folds.
         const armWhole = (A, withHand = false) => {
-            const Sv = slvOf(A), whole = withHand && A.hand && V, S = sleeveMesh(A), SU = cells(S), SF = cells(S, (j, i) => S.cf[j][i]);
+            const Sv = slvOf(A), whole = withHand && A.hand && V, S = sleeveMesh(A), SU = cells(S), sf = faced(S), SF = cells(S, sf);
             if (!whole) { if (A.draw && !front) A.draw(g); else if (A.pocket) pocketFore(A); }
             // its outline against what is behind it (not where it is sewn on: the shirt's own goes on there)
             outer([SU], [SU, cells(tee)]);
-            paint(SU, lit('sleeveIn', 0));
+            // (its inside is seen only through the hem: by the armhole the cap's own cloth fills it)
+            paint(cells(S, (j) => j < 0.35 * S.nu), lit('shirt'));
+            paint(cells(S, (j) => j >= 0.35 * S.nu), lit('sleeveIn', 0));
             if (whole) handArm(A);
             else {
                 const M = mesh(armAt(A), 22, 32, boneC(A, 0.02, A.Lr + 0.018)), MU = cells(M);
@@ -1030,7 +1076,7 @@ const RikuFig = (() => {
             paint(SF, lit('shirt'));
             // (from behind, the sleeve on the light's side keeps its light: its inner half, turned
             // to the body, would be a dark column between his lit back and its lit outside)
-            paint(lightK(S, front ? KC - 0.12 : KC + 0.05 - (A.sd * Lo[0] > 0 ? 0.55 : 0), (u, v) => 0.03 * Math.sin(u * 9 + v * 4)), dim('shirtShade'), SF);
+            paint(lightK(S, front ? KC - 0.12 : KC + 0.05 - (A.sd * Lo[0] > 0 ? 0.55 : 0), (u, v) => 0.03 * Math.sin(u * 9 + v * 4), 0.02, sf), dim('shirtShade'), SF);
             // hanging in front of the body: its edge there, from under the armpit down
             if (A.afterTee && shirtU) outer([cells(S, (j) => j >= freeRow(A))], [SU], shirtU);
             // the hem: its edge where we see it, the turn-up pressed above it and its stitching
@@ -1134,8 +1180,11 @@ const RikuFig = (() => {
             const dirAt = (t) => unit(sub(along(Math.min(Lt, t + 0.04)), along(Math.max(0, t - 0.04))));
             const f = (u, v) => {
                 const t = u * Lt, c = along(t), d = dirAt(t), e1 = perp([sd, 0, 0], d), e2 = cross(d, e1), a = v * TAU;
-                const r = tab([[0, 0.088], [0.2, 0.084], [0.38, 0.076], [0.52, 0.068], [0.7, 0.064], [1, 0.062]], u);
-                return add(c, add(mul(e1, r * Math.cos(a) * 1.02), mul(e2, r * Math.sin(a))));
+                // (not a tube: full at the seat, tapering to the knee, the calf a little fuller, the
+                // hem a little wider again where it breaks on the shoe; wider across than deep at the
+                // thigh)
+                const r = tab([[0, 0.091], [0.12, 0.088], [0.28, 0.078], [0.44, 0.0675], [0.54, 0.061], [0.64, 0.0625], [0.76, 0.064], [0.9, 0.0615], [0.96, 0.066], [1, 0.07]], u), wx = 1 + 0.06 * (1 - smooth(0, 0.5, u));
+                return add(c, add(mul(e1, r * Math.cos(a) * wx), mul(e2, r * Math.sin(a))));
             };
             return { f, c: (u) => along(u * Lt), Lt, l1 };
         };
@@ -1144,19 +1193,20 @@ const RikuFig = (() => {
             const order = legs[0].d < legs[1].d ? [legs[0], legs[1]] : [legs[1], legs[0]];     // far (smaller) first
             const SU = cells(seat), LU = order.map((l) => cells(l.M));
             solid([SU, ...LU], null);
-            const jn = lit('jeans'), jd = dim('jeansShade');
+            // (as the hip close-up paints them: the lit denim flat, and the shade one hard-edged cel
+            // shape a tone down, its edge straight down each leg's side away from the light with a few
+            // sharp teeth where the cloth folds; on the seat the round of each buttock; no fades, no
+            // soft patches)
+            const jn = jLit('jeans'), jd = jDim('jeansShade');
+            const teeth = (u, i) => { const f = (u * 5.3 + i * 0.41) % 1; return 0.13 * Math.max(0, 1 - Math.abs(f - 0.5) / 0.06) ** 1.5 - 0.02 * Math.sin(u * 3.1 + i); };
             order.forEach((l, k) => {
                 if (k) solid([LU[k]], null);
                 paint(LU[k], jn);
-                paint(lightK(l.M, 0.06, (u, v) => 0.05 * Math.sin(u * 19 + l.i * 2) * Math.cos(v * TAU)), jd, LU[k]);
+                paint(lightK(l.M, 0.08, (u) => teeth(u, l.i)), jd, LU[k]);
             });
             paint(SU, jn);
             paint(lightK(seat, 0.06), jd, SU);
-            // the fades: where the denim faces the light most (the seat's round, the backs of the
-            // thighs) it is worn a tone lighter, a crisp shape as the genre paints it
-            const jl = lit('jeansLight'), fade = (M, k, f) => field(M, (j, i) => k - dot(M.n[j][i], Lo) + 0.05 * Math.sin((j / M.nu) * f + (i / M.nv) * 9));
-            paint(fade(seat, 0.62, 11), jl, SU);
-            order.forEach((l, k) => { paint(fade(l.M, 0.6, 17), jl, LU[k]); twill(LU[k], l.M); });
+            order.forEach((l, k) => twill(LU[k], l.M));
             // the walkman's shadow on his hip (it stands off it a little; the light carries it over)
             if (wm) paint(pathOf(castX(wm.box, 0.018)), jd, SU);
             twill(SU, seat);
@@ -1173,9 +1223,14 @@ const RikuFig = (() => {
                 const pk = [[0.889, 0.03], [0.894, 0.08], [0.9, 0.133], [0.84, 0.131], [0.802, 0.126], [0.788, 0.08], [0.8, 0.035], [0.84, 0.031], [0.889, 0.03]].map(([y, px]) => [y, sd * px]);
                 seamLine(pk, 'pk' + sd, 1.1);
                 seamLine([[0.875, sd * 0.032], [0.88, sd * 0.08], [0.886, sd * 0.132]], 'ph' + sd, 0.85);
-                stitch([[0.872, sd * 0.036], [0.842, sd * 0.035], [0.806, sd * 0.038], [0.795, sd * 0.08], [0.807, sd * 0.121], [0.842, sd * 0.126], [0.882, sd * 0.127]], 'pks' + sd);
-                stitch([[0.879, sd * 0.034], [0.884, sd * 0.08], [0.89, sd * 0.13]], 'pkh' + sd);
-                for (const d of [0, 0.006]) stitch([[0.856 - d, sd * 0.042], [0.845 - d, sd * 0.06], [0.853 - d, sd * 0.08], [0.845 - d, sd * 0.1], [0.858 - d, sd * 0.119]], 'pka' + sd + d);
+                // (double rows, far enough apart to stay two lines at this size)
+                const gp = Math.max(0.0042, 2.6 / spJ);
+                for (const [d, e] of [[0, 'a'], [gp, 'b']]) {
+                    stitch([[0.872, sd * (0.036 + d)], [0.842, sd * (0.035 + d)], [0.806 + d * 0.6, sd * (0.038 + d)], [0.795 + d, sd * 0.08], [0.807 + d * 0.6, sd * (0.121 - d)], [0.842, sd * (0.126 - d)], [0.881, sd * (0.127 - d)]], 'pks' + sd + e);
+                    stitch([[0.8785 + d * 0.9, sd * 0.034], [0.8835 + d * 0.9, sd * 0.08], [0.8895 + d * 0.9, sd * 0.13]], 'pkh' + sd + e);
+                }
+                // (the arcuate's two rows only where they stay two; small, one row, a step finer)
+                for (const d of spJ > 700 ? [0, 0.006] : [0.003]) stitch([[0.856 - d, sd * 0.042], [0.845 - d, sd * 0.06], [0.853 - d, sd * 0.08], [0.845 - d, sd * 0.1], [0.858 - d, sd * 0.119]], 'pka' + sd + d);
                 seamLine([[0.812, sd * 0.012], [0.806, sd * 0.05], [0.802, sd * 0.09], [0.806, sd * 0.12]], 'gf' + sd, 0.9);
                 // the rivets at the pocket's top corners (copper, a spark of light on each)
                 for (const px of [0.033, 0.131]) { const q = seat.f(...sv(px > 0.1 ? 0.897 : 0.886, sd * px)); if (!seat.front(...sv(0.89, sd * px), 0.05)) continue; const c = X(q), rr = Math.max(Cel.local(g, 1.6), 0.0022 * spJ); Cel.piece(g, { shape: Array.from({ length: 10 }, (_, k) => [c[0] + rr * Math.cos((k / 10) * TAU), c[1] + rr * Math.sin((k / 10) * TAU)]), fill: lit('rivet'), line: fine(0.6), seed: 'rv' + sd + px }); }
@@ -1186,7 +1241,7 @@ const RikuFig = (() => {
             // three folds, each an ink crest with a hard wedge of shade under it; the hem stacking on
             // the shoe. (Places on a leg: u down it, v round it; which v is its back, its inside,
             // worked out from the mesh itself.)
-            const jSh = dim('jeansShade'), allJ = new Path2D(); allJ.addPath(SU); LU.forEach((p2) => allJ.addPath(p2));
+            const jSh = jDim('jeansShade'), allJ = new Path2D(); allJ.addPath(SU); LU.forEach((p2) => allJ.addPath(p2));
             const dense = (pts, k = 5) => { const out = []; for (let a = 0; a < pts.length - 1; a++) for (let b = 0; b < k; b++) out.push([lerp(pts[a][0], pts[a + 1][0], b / k), lerp(pts[a][1], pts[a + 1][1], b / k)]); out.push(pts[pts.length - 1]); return out; };
             const legFold = (M, crest, wMax, prof, clip, seed, m = 0.8, taper = [0.3, 0.4], col = jSh) => {
                 const P2 = dense(crest), n = P2.length - 1, mid = P2[n >> 1];
@@ -1216,8 +1271,8 @@ const RikuFig = (() => {
             }
         };
         const twill = (clip, M) => {
-            const R = Motion.rng('rft'), col = P.css(L(P.C(HEX.jeansLight), 0.5));
-            g.save(); g.clip(clip, 'nonzero'); g.lineCap = 'round'; g.strokeStyle = col; g.globalAlpha = 0.4; g.lineWidth = Cel.local(g, 0.8);
+            const R = Motion.rng('rft'), col = jPaint('jeansLight', 0.5);
+            g.save(); g.clip(clip, 'nonzero'); g.lineCap = 'round'; g.strokeStyle = col; g.globalAlpha = 0.3; g.lineWidth = Cel.local(g, 0.8);
             g.beginPath();
             for (let k = 0; k < 260; k++) { const u = R() * 0.95, v = R(); if (!M.front(u, v, 0.05)) continue; const a = X(M.f(u, v)), b = X(M.f(Math.min(1, u + 0.03), v + 0.006)); g.moveTo(a[0], a[1]); g.lineTo(lerp(a[0], b[0], 0.5), lerp(a[1], b[1], 0.5)); }
             g.stroke(); g.restore();
@@ -1231,7 +1286,7 @@ const RikuFig = (() => {
         // tips, where the panel goes back to the seat in a crease.
         const pocketBits = (A) => {
             const H = A.hand, PH = A.pocketBack, sz = H.size ?? 1, loc = Hand3.local(H.pose, sz);
-            const fingers = ['index', 'middle', 'ring', 'little'].map((f) => ({ k: own(Hand3.onHand(H, Hand3.FINGERS[f].at.map((q) => q * sz))), t: own(Hand3.onHand(H, loc.tips[f])) }));
+            const fingers = ['index', 'middle', 'ring', 'little'].map((f) => ({ k: own(Hand3.onHand(H, Hand3.FINGERS[f].at.map((q) => q * sz))), t: own(Hand3.onHand(H, loc.tips[f].at)) }));
             // (where a point of the hand is on the seat: its height and how far across)
             const onS = (p) => [p[1], (() => { const A2 = axis(p[1]), c = Math.cos(A2.yaw), s2 = Math.sin(A2.yaw); return (p[0] - A2.x) * c + (p[2] - A2.z) * s2; })()];
             const xs = fingers.map((f) => onS(f.k)[1]), x0 = Math.min(...xs) - 0.012, x1 = Math.max(...xs) + 0.012, xc = (x0 + x1) / 2, hw = (x1 - x0) / 2;
@@ -1246,41 +1301,31 @@ const RikuFig = (() => {
             const B2 = pocketBits(A), { bow, hemY, xsA, at } = B2;
             // the slit: the hem lifted (bow) over the seat's own line a little higher
             const top = xsA.map((px) => at(hemY(px) + 0.0045 * bow(px) / 0.017, px, 0)), low = xsA.map((px) => at(hemY(px), px, bow(px)));
-            Cel.fill(g, [...top, ...low.reverse()], P.css(L(P.C(HEX.jeansIn), -0.8)));
-            // the creases pulled from the corners and from the hem's ends to the fingers
-            const sh = dim('jeansShade', -0.6);
-            for (const [pts, seed] of [[[[0.795, -0.036], [0.818, -0.045], [0.84, B2.xc + B2.hw * 0.9]], 'pc1'], [[[0.795, -0.127], [0.818, -0.118], [0.84, B2.xc - B2.hw * 0.9]], 'pc2'], [[[0.872, -0.034], [0.862, B2.xc + B2.hw + 0.004]], 'pc3']]) {
-                const P2 = pts.map(([y, px]) => at(y, px, 0.002));
-                Cel.line(g, P2, { w: FW * 2.2, color: sh, taper: [0.4, 0.2], tip: 0.2, press: 0, seed: seed + 's' });
-                line(P2, seed, 0.75, INK, [0.5, 0.3]);
-            }
+            Cel.fill(g, [...top, ...low.reverse()], jPaint('jeansIn', -0.8));
         };
         const pocketOver = (A) => {
-            const B2 = pocketBits(A), { bow, hemY, xsA, at, fingers, onS, away } = B2, jn = lit('jeans'), sh = dim('jeansShade');
-            // the fingers' shapes through the panel, from under the hem band down to the tips
-            const yb = (px) => hemY(px) - 0.0135;
-            fingers.forEach((f, k) => {
-                const [yk, xk] = onS(f.k), [yt, xt] = onS(f.t), y0 = Math.min(yb(xk), yk), r = 0.0085;
-                const ys = Array.from({ length: 7 }, (_, j) => lerp(y0, yt + 0.004, j / 6)), xAt = (y) => lerp(xk, xt, (y0 - y) / Math.max(0.01, y0 - yt));
-                // its shade: the strip on its side away from the light, ending round at the tip
-                const a = ys.map((y) => at(y, xAt(y) - away * r * 0.1, 0.012)), b = ys.map((y, j) => at(y, xAt(y) + away * r * (1.05 - 0.6 * (j / 6) ** 3), 0.006));
-                paint(pathOf([...a, ...b.reverse()]), sh);
-                // the crease between it and the next
-                if (k < 3) { const [yk2, xk2] = onS(fingers[k + 1].k), [yt2, xt2] = onS(fingers[k + 1].t); const m = ys.slice(0, 6).map((y, j) => at(y, (xAt(y) + lerp(xk2, xt2, j / 6)) / 2, 0.006)); line(m, 'pf' + k, 0.8, INK, [0.1, 0.5]); void yk2; void yt2; }
-            });
-            // the tips' row: the panel going back to the seat under them, a crease with its shade
-            const tipRow = fingers.map((f) => onS(f.t)).map(([y, px]) => [y - 0.006, px]);
-            const tr = tipRow.map(([y, px]) => at(y, px, 0.004));
-            Cel.line(g, tr, { w: FW * 2, color: sh, taper: [0.3, 0.3], tip: 0.3, press: 0, seed: 'pts' });
-            line(tr, 'ptl', 0.7, INK, [0.3, 0.3]);
+            const B2 = pocketBits(A), { bow, hemY, xsA, at, fingers, onS, away } = B2, jn = jLit('jeans'), sh = jDim('jeansShade');
+            // the fingers through the panel: where it leaves the hem band it lies over them, a short
+            // crease down between each two, with a sliver of shade on its side away from the light
+            const yb = (px) => hemY(px) - 0.0135, F2 = fingers.map((f) => ({ k: onS(f.k), t: onS(f.t) })).sort((a, b) => a.k[1] - b.k[1]);
+            for (let k = 0; k < F2.length - 1; k++) {
+                const a2 = F2[k], b2 = F2[k + 1], dir = (q) => [q.t[0] - q.k[0], q.t[1] - q.k[1]], d = [(dir(a2)[0] + dir(b2)[0]) / 2, (dir(a2)[1] + dir(b2)[1]) / 2], dl = Math.hypot(...d);
+                const x0 = (a2.k[1] + b2.k[1]) / 2, y0 = yb(x0) - 0.001, L2 = 0.022 - 0.004 * Math.abs(k - 1), pts = [0, 0.5, 1].map((q) => [y0 + (d[0] / dl) * L2 * q, x0 + (d[1] / dl) * L2 * q]);
+                paint(pathOf([...pts.map(([y, px]) => at(y, px, 0.008)), ...pts.slice().reverse().map(([y, px], j) => at(y, px + away * 0.0032 * Math.sin((Math.PI * (2 - j)) / 2.4) ** 0.6, 0.008))]), sh);
+                line(pts.map(([y, px]) => at(y, px, 0.008)), 'pf' + k, 0.6, INK, [0.1, 0.7]);
+            }
             // the hem band stretched across the hand: denim, its shade under the fold, its edges, its stitching
             const hb = xsA.map((px) => at(hemY(px), px, bow(px))), lb = xsA.map((px) => at(yb(px), px, bow(px) * 0.7));
             Cel.fill(g, [...hb, ...lb.slice().reverse()], jn);
-            Cel.fill(g, [...xsA.map((px) => at(hemY(px) - 0.0035, px, bow(px) * 0.95)), ...lb.slice().reverse()], P.mix(P.C(jn), P.C(sh), 0.35) && P.css(P.mix(P.C(L(P.C(HEX.jeans), 0.3)), P.C(L(P.C(HEX.jeansShade), -0.5)), 0.4)));
+            Cel.fill(g, [...xsA.map((px) => at(hemY(px) - 0.0035, px, bow(px) * 0.95)), ...lb.slice().reverse()], P.css(P.mix(jC('jeans', 0.3), jC('jeansShade', -0.5), 0.4)));
             line(hb, 'phb', 1.1, INK, [0.05, 0.05]);
             line(lb, 'phl', 0.8, INK, [0.1, 0.1]);
             const spJ = pj(K.pel)[2], dOn = Math.max(0.0024 * spJ, 3), dOff = Math.max(0.0013 * spJ, 2), dW = Math.max(FW * 1.15, Cel.local(g, 1.3)), gap = Math.max(0.0042, 2.6 / spJ);
             for (const d of [0.0032, 0.0032 + gap]) dashes(xsA.map((px) => at(hemY(px) - Math.min(d, 0.012), px, bow(px) * 0.9)), dOn, dOff, stitchJ, dW, 'phs' + d);
+            // the band pulled taut over the knuckles: a crease either side, from its corner in
+            for (const [px0, px1, seed] of [[PKT.in[1] - 0.006, B2.xc + B2.hw + 0.002, 'pb1'], [PKT.out[1] + 0.007, B2.xc - B2.hw - 0.002, 'pb2']]) line([at(hemY(px0) - 0.009, px0, bow(px0)), at(hemY(px1) - 0.004, px1, bow(px1) * 0.95)], seed, 0.55, INK, [0.6, 0.2]);
+            // the rivets at its ends, on it again
+            for (const px of [PKT.in[1] - 0.003, PKT.out[1] + 0.002]) { const c = at(hemY(px) - 0.0035, px, 0.001), rr = Math.max(Cel.local(g, 1.6), 0.0022 * spJ); Cel.piece(g, { shape: Array.from({ length: 10 }, (_, k) => [c[0] + rr * Math.cos((k / 10) * TAU), c[1] + rr * Math.sin((k / 10) * TAU)]), fill: lit('rivet'), line: fine(0.6), seed: 'prv' + px }); }
         };
         // the belt: a leather band on the waistband; its loops of denim over it
         const beltAt = (u, v) => { const y = lerp(BELT.top, BELT.bot, u), w = crow(SEAT, (0.975 - y) / (0.975 - 0.8)), th = v * TAU, [px, pz] = secXZ(w[1] + BELT.out, w[2] + BELT.out, w[3] + BELT.out, th); return T(px, y, pz); };
@@ -1296,7 +1341,7 @@ const RikuFig = (() => {
                 const th = Math.asin(px / 0.145), v = (th / TAU + 1) % 1;
                 if (!M.front(0.5, v, 0.05)) continue;
                 const lq = (dx, y) => { const w = crow(SEAT, (0.975 - y) / 0.175), t2 = Math.asin(clamp((px + dx) / (w[1] + 0.008), -1, 1)), [qx, qz] = secXZ(w[1] + 0.008, w[2] + 0.008, w[3] + 0.008, t2); return X(T(qx, y, qz)); };
-                Cel.piece(g, { shape: [lq(-0.0065, 0.964), lq(0.0065, 0.964), lq(0.0065, 0.92), lq(-0.0065, 0.92)], fill: lit('jeans'), line: fine(1.05), seed: 'lp' + px, shade: [[[lq(0.002, 0.97), lq(0.012, 0.97), lq(0.012, 0.91), lq(0.002, 0.91)], dim('jeansShade')]] });
+                Cel.piece(g, { shape: [lq(-0.0065, 0.964), lq(0.0065, 0.964), lq(0.0065, 0.92), lq(-0.0065, 0.92)], fill: jLit('jeans'), line: fine(1.05), seed: 'lp' + px, shade: [[[lq(0.002, 0.97), lq(0.012, 0.97), lq(0.012, 0.91), lq(0.002, 0.91)], jDim('jeansShade')]] });
                 for (const yy of [0.923, 0.9255]) Cel.line(g, [lq(-0.0048, yy), lq(0.0048, yy)], { w: FW * 1.1, color: stitchJ, taper: [0, 0], tip: 1, press: 0, seed: 'lb' + px + yy });
             }
         };
@@ -1485,7 +1530,7 @@ const RikuFig = (() => {
         const SLIDE = 0.024;
         const bandPart = (vis) => {
             // (its ends go with their cups; between, what the neck, the head or the chest hides)
-            const PT = band.pts, Nb = band.Nb, hid = PT.map((q, k) => (Math.min(band.arc[k], band.arc[PT.length - 1] - band.arc[k]) < SLIDE + 0.012 && hpK < 0.5 ? cupHid(cupsF[band.arc[k] < band.arc[PT.length - 1] / 2 ? 0 : 1]) : hidden(q.p, CHESTB))), runs = [];
+            const PT = band.pts, Nb = band.Nb, hid = PT.map((q, k) => { const end = Math.min(band.arc[k], band.arc[PT.length - 1] - band.arc[k]) < SLIDE + 0.012, C = cupsF[band.arc[k] < band.arc[PT.length - 1] / 2 ? 0 : 1]; return end && hpK < 0.5 ? cupHid(C) : (end && farBehind(C)) || hidden(q.p, CHESTB); }), runs = [];
             const arcL = [0]; for (let k = 1; k < PT.length; k++) arcL.push(arcL[k - 1] + len(sub(PT[k].p, PT[k - 1].p)));
             const Lt = arcL[arcL.length - 1], inSlide = (k) => arcL[k] < SLIDE - 0.004 || Lt - arcL[k] < SLIDE - 0.004;
             let run = [];
@@ -1693,7 +1738,7 @@ const RikuFig = (() => {
             const guard = (n, v) => (front ? 0 : 0.6 * Math.max(0, n[0] * sg(Lo[0])) + 0.5 * smooth(-0.1, 0.35, Math.sin(v * TAU) * sg(Lo[0])));
             // (from behind the big shade is drawn as a cel painter lays it, backShade(): the field
             // would leave spots where a fold's side turns from the light)
-            shirtShade = front ? field(tee, (j, i) => guard(teeP.n[j][i], i / tee.nv) + Math.min(dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + 0.13)) : backShade();
+            shirtShade = front ? field(tee, (j, i) => guard(teeP.n[j][i], i / tee.nv) + Math.min(dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + 0.13), undefined, 0.0027) : backShade();
             shirtU = TU;
             paint(shirtShade, shd, TU);
             if (!front) backCloth(TU, shd);
@@ -1922,7 +1967,6 @@ const RikuFig = (() => {
         belt();
         const pocketA = arms.find((A) => A.pocketBack && A.hand && V);
         if (pocketA) pocketUnder(pocketA);
-        if (pocketA) console.log("DBG eye", JSON.stringify(eye.map((q) => +q.toFixed(3))), JSON.stringify(pocketA.E.map((q) => +q.toFixed(3))), JSON.stringify(pocketA.W.map((q) => +q.toFixed(3))), JSON.stringify(Lo.map((q) => +q.toFixed(3))));
         if (dot(rot([0, 0, 1]), unit(sub(eye, K.head))) > -0.72) faceSide();
         shirt();
         // (from behind only the collar's back half shows, over the nape: its front half is behind
@@ -1959,9 +2003,14 @@ const RikuFig = (() => {
     const CUPG = { index: [20, 30, 16, 4], middle: [22, 32, 16, 0], ring: [26, 34, 16, -3], little: [30, 36, 16, -7], thumb: { out: 30, down: 30, nail: [0, 0.75, 0.66], bend: [12, 18] } };
     // the left hand going back down to the bag: loose, the fingers down and a little forward
     const LOOSE = { index: [24, 34, 18, 1], middle: [28, 38, 20, 0], ring: [32, 42, 20, -1.5], little: [36, 44, 20, -4], thumb: { out: 30, down: 22, nail: [0, 0.75, 0.66], bend: [10, 14] } };
+    // a relaxed hand hanging: the fingers together in an easy curl, each a little more than the
+    // one before it, the thumb easy along the index
+    const RELAX = { index: [16, 24, 12, 0.5], middle: [17, 25, 12, 0], ring: [18, 26, 13, -0.5], little: [20, 27, 13, -1], thumb: { out: 22, down: 20, nail: [0, 0.75, 0.66], bend: [8, 10] } };
     // the hand in a back pocket: the fingers together and straight, a little curled round the
     // buttock; the thumb out of the pocket along its outer edge, flat on the denim
-    const POCKET_POSE = { index: [12, 12, 6, 1], middle: [12, 12, 6, 0], ring: [14, 14, 7, -1.5], little: [16, 16, 8, -3], thumb: { out: 34, down: 2, nail: [0, 0.4, 0.9], bend: [4, 8] } };
+    // the hand let go as the arm drops: the fingers together, curled a little more than hanging
+    const SLACK = { index: [24, 32, 16, 0.5], middle: [26, 34, 16, 0], ring: [28, 36, 17, -0.5], little: [30, 37, 18, -1], thumb: { out: 18, down: 24, nail: [0, 0.75, 0.66], bend: [10, 14] } };
+    const POCKET_POSE = { index: [16, 22, 12, 1], middle: [16, 22, 12, 0], ring: [18, 24, 12, -1.5], little: [20, 26, 14, -3], thumb: { out: 46, down: -8, nail: [0, 0.4, 0.9], bend: [4, 8] } };
     const twos = (t, at = 0) => at + Math.floor((t - at) * 12 + 1e-6) / 12;
     const camFn = (C) => { const f = (x, y, z) => { const q = C.P({ x, y, z }); return [q.x, q.y, q.s]; }; f.eye = C.eye; return f; };
     const PHONES = { x: 2.0, z: 10.0, stance: { on: 1, psi: 0, turn: -0.17 } };
@@ -2012,25 +2061,31 @@ const RikuFig = (() => {
             // right: from hanging at his side (swinging forward past his hip) to its cup, with it to
             // his ear, then down and out round his shoulder towards the walkman
             const rest = { wrist: add(sh, [0.045, -0.53, 0.035]), u: [0.05, -1, 0.12], w: [1, 0, 0.15] }, G = held(1, cups);
-            const down = { wrist: add(sh, [0.035, -0.45, 0.085]), u: [0.06, -1, 0.2], w: [1, 0.05, -0.1] };
             let A = turnTo(rest, G, st.reach);
             A.wrist = add(A.wrist, mul(S.dir(1.2, [0.2, 0, 1]), 0.1 * Math.sin(Math.PI * st.reach)));
-            // (dropping, the hand turns loose at once, the fingers trailing down after the wrist, so
-            // in passing it never lies on his shoulder)
-            // (the wrist leads the fall, out round his shoulder and not towards the camera; the hand
-            // hangs from it relaxed: the fingers in a loose curl, trailing along the forearm, the palm
-            // to his body)
-            const kT = smooth(0, 0.35, st.drop), kP = smooth(0, 0.12, st.drop);
-            if (st.drop > 0) { const R = turnTo(G, down, kT); A = { wrist: lerp3(G.wrist, down.wrist, st.drop), u: R.u, w: R.w }; A.wrist = add(A.wrist, mul(S.dir(1.3, [1, -0.1, -0.25]), 0.12 * Math.sin(Math.PI * Math.min(1, st.drop * 1.3)))); }
-            const pose = st.drop > 0 ? Hand3.blend(heldPose, LOOSE, kP) : Hand3.blend(Hand3.POSES.open, heldPose, st.reach);
             // the elbow: down by his side at the neck, out and a little forward as the hand goes up
-            // to his ear (low: the sleeve hangs from the shoulder, not ballooning), down again
-            const swivel = lerp3(lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, [1, -0.5, 0.15]), kG), S.dir(1.3, [0.14, -1, -0.15]), st.drop);
-            out[1] = Hand3.place({ shoulder: sh, wrist: A.wrist, u: A.u, w: A.w, pose, side: 'right', ...ARM, swivel });
+            // to his ear (low: the sleeve hangs from the shoulder, not ballooning)
+            const swUp = lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, [1, -0.5, 0.15]), kG);
+            const pose = Hand3.blend(Hand3.POSES.open, heldPose, st.reach);
+            out[1] = Hand3.place({ shoulder: sh, wrist: A.wrist, u: A.u, w: A.w, pose, side: 'right', ...ARM, swivel: swUp });
+            // Dropping (st.drop): the arm comes down from the ear in an arc out to his side, never
+            // across his chest or up past his ear. The wrist runs on one curve from the cup out past
+            // his shoulder and down to his hip (its height only ever falls); the elbow leads, swung
+            // down and back first, so the forearm trails it and falls out and down. The hand goes
+            // slack as it leaves the cup: the fingers together in an easy curl, the wrist bent a
+            // little so they droop below the forearm's line, the back of the hand out; it turns from
+            // its grip on the cup by the shortest turn over the first drawings, so it never swings
+            // its fingers across his face.
             if (st.drop > 0) {
-                const fa = unit(sub(out[1].wrist, out[1].elbow)), wOut = perp(S.dir(1.3, [1, 0, 0.1]), fa), uL = unit(add(add(fa, mul(wOut, -0.3)), [0, -0.25, 0])), k = smooth(0, 0.2, st.drop);
-                const u2 = unit(lerp3(A.u, uL, k)), w2 = perp(lerp3(A.w, wOut, k), u2);
-                out[1] = Hand3.place({ shoulder: sh, wrist: A.wrist, u: u2, w: w2, pose, side: 'right', ...ARM, swivel });
+                const A0 = out[1], sd = S.dir(1.3, [1, 0, 0]), fw = S.dir(1.3, [0, 0, 1]), up = [0, 1, 0], reach = (ARM.upper + ARM.fore) * 0.985;
+                const W0 = A0.wrist, W1 = add(sh, mul(unit(add(add(mul(sd, 0.12), mul(up, -1)), mul(fw, 0.05))), reach));
+                const out_ = unit(sub(sd, mul(fw, 0.35))), Cw = add(add(sh, mul(out_, 0.27)), mul(up, -0.1));
+                const t = smooth(0, 0.75, st.drop), Wd = add(add(mul(W0, (1 - t) * (1 - t)), mul(Cw, 2 * t * (1 - t))), mul(W1, t * t));
+                const sw = unit(lerp3(swUp, add(add(mul(up, -1), mul(sd, 0.35)), mul(fw, -0.35)), smooth(0, 0.3, st.drop)));
+                const B0 = Hand3.place({ shoulder: sh, wrist: Wd, u: A.u, w: A.w, pose: RELAX, side: 'right', ...ARM, swivel: sw }), fa = unit(sub(B0.wrist, B0.elbow));
+                const uT = unit(add(fa, mul(perp(add(mul(out_, 0.6), mul(up, -1)), fa), 0.85))), H = turnTo({ wrist: Wd, u: A.u, w: A.w }, { wrist: Wd, u: uT, w: perp(add(out_, mul(fw, 0.25)), uT) }, smooth(0, 0.3, st.drop));
+                out[1] = Hand3.place({ shoulder: sh, wrist: Wd, u: H.u, w: H.w, pose: Hand3.blend(heldPose, SLACK, smooth(0, 0.14, st.drop)), side: 'right', ...ARM, swivel: sw });
+
             }
             // left: from under the bag up the front of his chest to its cup (the elbow stays at his
             // side, the bag pinned under the upper arm), steadying it as it starts up, back under the bag
@@ -2042,5 +2097,5 @@ const RikuFig = (() => {
         return draw(g, camFn(C), PHONES.x, PHONES.z, L, { ...PHONES.stance, bag: true, camera: C, light: Walkman.LV, nod: st.nod, hp: { k: st.k, kf: st.kf }, face: { shut: st.shut, mouth: st.mouth }, grip, kCloth: o.kCloth ?? -0.1, probe: o.probe });
     }
 
-    return { draw, phones, phonesState, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, FIT, COL };
+    return { draw, phones, phonesState, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
 })();

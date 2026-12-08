@@ -78,6 +78,12 @@
 //            only; right to left in 'riku'). Moths circle the street lamp whenever it shows.
 //   o.life   false: the painting alone.
 // fore() is empty: nothing of the store stands in front of the cast in these views.
+//
+// FROM THE STREET (sets/crossing.js paints the front): interior(g, c) paints the inside for a
+// camera outside the glass (x < 0), with the near end none of the three views sees: its wall,
+// the counter with the register and a steamer of buns, the cigarettes behind it (COUNTER),
+// and the rack's back under the glass. DOOR is the automatic doors' opening at the near end
+// of the window wall, ENDWALL where the front ends past it.
 const Konbini = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
     const { clamp, lerp, mix, mul, tone } = P;
@@ -2412,5 +2418,132 @@ const Konbini = (() => {
     // Whatever stands in front of the cast: nothing in these three views.
     function fore(g, env, view, t = 0) {}
 
-    return { VIEWS, HEIGHT, PLAN: { CEIL, FAR, RACK, GON, FR, WIN, TUBES, CLOCK, SIGN, MIRROR, VENT, LAMP, POSTERS }, cam, back, fore, clock, grid, standins };
+    // ------------------------------------------------------------------ seen from the street
+    // The store as a camera in the street sees it (sets/crossing.js paints the front round it:
+    // the glass, the door's leaves, the fascia, the pavement). Nothing here is painted in the
+    // three views above, none of which sees the near end of the store, so they stay as they were.
+    //   DOOR     the automatic doors at the near end of the window wall: two glass leaves that
+    //            part from the middle of the opening z0…z1 (head y1); open, each slides out over
+    //            what is beside it (the corner pier, the first pane)
+    //   COUNTER  along the near end wall (z = −4), the register at its window end
+    //   ENDWALL  the store's outside corner: the front runs on to z = −4.7 past the door
+    const DOOR = { z0: -3.85, z1: -2.25, y1: 2.2, frame: 0.055 };
+    const COUNTER = { x0: 1.9, x1: 5.4, z0: -4, z1: -3.3, top: 0.95 };
+    const ENDWALL = -4.7;
+    // the inside's near end: its wall, the counter, the register and the steamer on it, the
+    // cigarettes on the wall behind it, the door to the back room
+    function nearEnd(g, c) {
+        const T = tools(g, c), z = -4, zw = z + 0.004, K = COUNTER;
+        if (c.eye[2] < z) return;
+        const ew = c.poly([[0, 0, z], [FAR, 0, z], [FAR, CEIL, z], [0, CEIL, z]]);
+        if (ew.length > 2) P.grade(g, ew, c.pt([3, CEIL, z]), c.pt([3, 0.8, z]), ['#bcc2ad', '#c6c9b3', '#cdceb8', '#c6c5ae'], { seed: 'end/wall', dir: 0, streak: 1.1, drift: 0.022, len: 120 });
+        const q = (y0, y1) => [[0, y0, zw], [FAR, y0, zw], [FAR, y1, zw], [0, y1, zw]];
+        T.Q(q(2.4, 2.53), T.L('#6aa08c', [3, 2.45, z], 'front', 0.95), { seed: 'end/band', drift: 0.03, dir: T.ang([0, 2.45, z], [FAR, 2.45, z]), wob: 0.4, streak: 0.8 });
+        T.Q(q(2.35, 2.375), T.L('#d2a640', [3, 2.36, z], 'front', 0.95), { seed: 'end/bandm', flat: true, wob: 0.3 });
+        T.L3([0, 2.53, zw], [FAR, 2.53, zw], '#97beac', 0.006, { seed: 'end/bandl', n: 3, alpha: 0.8, max: 2.4 });
+        // the door to the back room, a little window in it, its kick plate scuffed
+        const dq = (x0, x1, y0, y1, dz = 0) => [[x0, y0, zw + dz], [x1, y0, zw + dz], [x1, y1, zw + dz], [x0, y1, zw + dz]];
+        T.Q(dq(5.52, 6.02, 0, 2.02), T.L('#a9ae98', [5.8, 1, z]), { seed: 'end/door', drift: 0.03, dir: Math.PI / 2, wob: 0.3 });
+        T.Q(dq(5.62, 5.92, 1.38, 1.72, 0.002), '#5d6a62', { seed: 'end/doorw', flat: true, wob: 0.3 });
+        T.Q(dq(5.52, 6.02, 0, 0.22, 0.002), T.L('#8f9483', [5.8, 0.1, z]), { seed: 'end/kick', flat: true, wob: 0.3 });
+        T.L3([5.52, 2.02, zw + 0.003], [6.02, 2.02, zw + 0.003], '#7d8272', 0.012, { seed: 'end/dh', max: 3 });
+        T.L3([5.58, 0.98, zw + 0.004], [5.66, 0.98, zw + 0.004], '#d7dccd', 0.018, { seed: 'end/knob', max: 4 });
+        // the cigarettes: a lit cabinet of packs in rows behind the counter
+        const cx0 = 2.15, cx1 = 5.25, cy0 = 1.22, cy1 = 2.12;
+        T.Q(dq(cx0 - 0.04, cx1 + 0.04, cy0 - 0.05, cy1 + 0.06, 0.004), T.L('#7d8476', [3.7, 1.7, z]), { seed: 'cig/case', flat: true, wob: 0.3 });
+        T.Q(dq(cx0, cx1, cy0, cy1, 0.006), '#e6ecdc', { seed: 'cig/back', drift: 0.03, wob: 0.3, streak: 0.5 });
+        const PACK = ['#f2efe6', '#c7493a', '#2f4f7a', '#e6d27a', '#3e7a5a', '#f2efe6', '#8a3a3a', '#d8d2c0', '#5a7fa6', '#e9b44c'], rc = P.rng('cig');
+        for (let row = 0; row < 4; row++) {
+            const y0 = cy0 + 0.04 + row * 0.22, y1 = y0 + 0.16;
+            for (let x = cx0 + 0.03; x < cx1 - 0.06; x += 0.066) {
+                const col = PACK[Math.floor(rc() * PACK.length)], hx = x + 0.056;
+                T.Q(dq(x, hx, y0, y1, 0.01), T.L(col, [x, y0, z], 'front', 1.05), { seed: 'cig/p' + row + x.toFixed(3), flat: true, wob: 0.2 });
+                if (rc() < 0.7) T.Q(dq(x + 0.008, hx - 0.008, y0 + 0.07, y0 + 0.1, 0.012), T.L(rc() < 0.5 ? '#f6f4ea' : '#2b2c33', [x, y0, z]), { seed: 'cig/l' + row + x.toFixed(3), flat: true, wob: 0.15 });
+            }
+            T.L3([cx0, y0 - 0.012, zw + 0.03], [cx1, y0 - 0.012, zw + 0.03], '#f6f8ee', 0.014, { seed: 'cig/rail' + row, n: 3, max: 3 });
+            T.L3([cx0, y0 - 0.026, zw + 0.03], [cx1, y0 - 0.026, zw + 0.03], '#6d7469', 0.008, { seed: 'cig/raild' + row, n: 3, max: 2.4, alpha: 0.8 });
+        }
+        // the counter: its front and its end towards the window, a jade kick, the top's lip
+        const fr = c.poly([[K.x0, 0, K.z1], [K.x1, 0, K.z1], [K.x1, K.top, K.z1], [K.x0, K.top, K.z1]]);
+        if (fr.length > 2) P.grade(g, fr, c.pt([3, K.top, K.z1]), c.pt([3, 0, K.z1]), [T.L('#dad7c4', [3, 0.8, K.z1]), T.L('#cfccb8', [3, 0.4, K.z1])], { seed: 'ct/front', dir: 0, drift: 0.02, streak: 0.8 });
+        if (c.eye[0] < K.x0) T.Q([[K.x0, 0, K.z0], [K.x0, 0, K.z1], [K.x0, K.top, K.z1], [K.x0, K.top, K.z0]], T.L('#c3c0ab', [K.x0, 0.5, -3.6], 'side'), { seed: 'ct/end', drift: 0.025, wob: 0.3 });
+        T.Q([[K.x0, 0, K.z1 + 0.002], [K.x1, 0, K.z1 + 0.002], [K.x1, 0.12, K.z1 + 0.002], [K.x0, 0.12, K.z1 + 0.002]], T.L('#5f8f7c', [3, 0.1, K.z1]), { seed: 'ct/kick', flat: true, wob: 0.3 });
+        T.Q([[K.x0, K.top - 0.1, K.z1 + 0.003], [K.x1, K.top - 0.1, K.z1 + 0.003], [K.x1, K.top - 0.085, K.z1 + 0.003], [K.x0, K.top - 0.085, K.z1 + 0.003]], '#d2a640', { seed: 'ct/stripe', flat: true, wob: 0.25 });
+        if (c.eye[1] > K.top) T.Q([[K.x0 - 0.03, K.top, K.z0], [K.x1, K.top, K.z0], [K.x1, K.top, K.z1 + 0.03], [K.x0 - 0.03, K.top, K.z1 + 0.03]], T.L('#e2e4d6', [3, K.top, -3.6], 'top'), { seed: 'ct/top', drift: 0.02, wob: 0.3, streak: 0.6 });
+        T.L3([K.x0 - 0.03, K.top, K.z1 + 0.03], [K.x1, K.top, K.z1 + 0.03], '#f6f7ee', 0.01, { seed: 'ct/lip', n: 4, max: 3 });
+        T.L3([K.x0 - 0.03, K.top - 0.03, K.z1 + 0.03], [K.x1, K.top - 0.03, K.z1 + 0.03], '#8f907e', 0.008, { seed: 'ct/lipd', n: 4, max: 2.4, alpha: 0.8 });
+        // the register: a cream box, its drawer, a display on a stalk turned to the customer
+        const R = [2.15, 2.6, -3.95, -3.5], ry = K.top + 0.24;
+        const box = (x0, x1, z0, z1, y0, y1, col, seed) => {
+            if (c.eye[1] > y1) T.Q([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], T.L(col, [x0, y1, z0], 'top'), { seed: seed + 't', flat: true, wob: 0.25 });
+            if (c.eye[2] > z1) T.Q([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], T.L(col, [x0, y0, z1]), { seed: seed + 'f', flat: true, wob: 0.25 });
+            if (c.eye[0] < x0) T.Q([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], T.L(col, [x0, y0, z0], 'side'), { seed: seed + 's', flat: true, wob: 0.25 });
+        };
+        box(R[0], R[1], R[2], R[3], K.top, ry, '#e0dcc6', 'reg');
+        T.L3([R[0] + 0.03, K.top + 0.06, R[3] + 0.002], [R[1] - 0.03, K.top + 0.06, R[3] + 0.002], '#8c8a78', 0.008, { seed: 'reg/dr', max: 2.4 });
+        box(R[0] + 0.12, R[1] - 0.05, R[2] + 0.12, R[3] - 0.05, ry, ry + 0.04, '#3d403f', 'reg/keys');
+        T.L3([2.38, ry, -3.62], [2.38, ry + 0.2, -3.5], '#4a4d4a', 0.02, { seed: 'reg/stalk', max: 4 });
+        box(2.26, 2.5, -3.52, -3.47, ry + 0.17, ry + 0.27, '#2f3532', 'reg/disp');
+        T.Q([[2.28, ry + 0.19, -3.468], [2.48, ry + 0.19, -3.468], [2.48, ry + 0.25, -3.468], [2.28, ry + 0.25, -3.468]], '#8fd6a6', { seed: 'reg/digits', flat: true, wob: 0.15 });
+        // the steamer of buns: a warm glass box with its own light, a sign on its roof
+        const S = [3.05, 3.6, -3.95, -3.45], sy = K.top + 0.42;
+        box(S[0], S[1], S[2], S[3], K.top, K.top + 0.06, '#b9bba8', 'stm/base');
+        const gq = c.poly([[S[0], K.top + 0.06, S[3]], [S[1], K.top + 0.06, S[3]], [S[1], sy, S[3]], [S[0], sy, S[3]]]);
+        if (gq.length > 2) {
+            P.area(g, gq, '#f4d9a2', { seed: 'stm/glass', drift: 0.04, wob: 0.25, streak: 0.4 });
+            for (let k = 0; k < 6; k++) {
+                const m = c.P({ x: S[0] + 0.09 + (k % 3) * 0.17, y: K.top + 0.12 + Math.floor(k / 3) * 0.14, z: S[3] - 0.15 });
+                if (m.depth > 0.3) P.dab(g, m.x, m.y, 0.12 * m.s, 0.075 * m.s, 0, k % 2 ? '#fbf3e2' : '#f1e3c6', { seed: 'stm/bun' + k });
+            }
+            T.L3([S[0], K.top + 0.2, S[3]], [S[1], K.top + 0.2, S[3]], '#c9a66a', 0.006, { seed: 'stm/shelf', max: 2 });
+        }
+        box(S[0], S[1], S[2], S[3], sy, sy + 0.03, '#c94a3a', 'stm/roof');
+        T.Q([[S[0] + 0.02, sy + 0.03, S[3] - 0.01], [S[1] - 0.02, sy + 0.03, S[3] - 0.01], [S[1] - 0.02, sy + 0.135, S[3] - 0.01], [S[0] + 0.02, sy + 0.135, S[3] - 0.01]], '#c94a3a', { seed: 'stm/sign', flat: true, wob: 0.2 });
+        T.text3('ニクマン', [S[0] + 0.05, sy + 0.12, S[3] - 0.012], [0.1, 0, 0], [0, -0.075, 0], '#f6efe0', { seed: 'stm/word', gap: 0.12 });
+        // what else is on the counter: a tray for the change, a rack of lighters, a charity box
+        box(2.8, 2.98, -3.6, -3.42, K.top, K.top + 0.015, '#4e6f8f', 'ct/tray');
+        box(4.0, 4.3, -3.95, -3.8, K.top, K.top + 0.18, '#d8d4c2', 'ct/lighters');
+        const lr = P.rng('ct/lighters');
+        for (let k = 0; k < 6; k++) T.L3([4.03 + k * 0.045, K.top + 0.06, -3.795], [4.03 + k * 0.045, K.top + 0.16, -3.795], ['#d9564a', '#4a8fc9', '#e9c94c', '#5fae7a'][Math.floor(lr() * 4)], 0.018, { seed: 'ct/lt' + k, max: 4 });
+        box(4.6, 4.78, -3.6, -3.45, K.top, K.top + 0.2, '#e9e6d6', 'ct/charity');
+        T.Q([[4.6, K.top + 0.08, -3.448], [4.78, K.top + 0.08, -3.448], [4.78, K.top + 0.15, -3.448], [4.6, K.top + 0.15, -3.448]], '#d2a640', { seed: 'ct/charl', flat: true, wob: 0.2 });
+    }
+    // the magazine rack from the street: its back panel under the glass and the tops of the
+    // monthlies leaning over its cap
+    function rackBack(g, c) {
+        const T = tools(g, c), z0 = RACK.z0, z1 = RACK.z1, x = 0.03;
+        if (c.eye[0] > x || (c.depth([x, 0.8, z0]) < 0.2 && c.depth([x, 0.8, z1]) < 0.2)) return;
+        const al = T.ang([x, 0.6, z0], [x, 0.6, z1]), r = P.rng('rk/back');
+        // the monthlies' tops over the cap, leaning into the store
+        for (let z = z0 + 0.04; z < z1 - 0.2;) {
+            const w = 0.18 + r() * 0.06, h = 0.05 + r() * 0.05, col = ['#e7dfc9', '#d9796a', '#7da6c7', '#e8cf72', '#9fc29a', '#e5b0bc', '#f1ede2'][Math.floor(r() * 7)];
+            T.Q([[x + 0.12, 1.1, z], [x + 0.12, 1.1, z + w], [x + 0.17, 1.1 + h, z + w], [x + 0.17, 1.1 + h, z]], T.L(col, [0.15, 1.12, z], 'front', 0.92), { seed: 'rk/b/top' + z.toFixed(2), flat: true, wob: 0.2 });
+            z += w + 0.012;
+        }
+        T.Q([[x, 0, z0], [x, 0, z1], [x, 1.1, z1], [x, 1.1, z0]], T.L('#cfd2c0', [x, 0.6, 1.6], 'front', 0.96), { seed: 'rk/b/panel', drift: 0.03, dir: al, wob: 0.3, streak: 1 });
+        T.Q([[x - 0.002, 0, z0], [x - 0.002, 0, z1], [x - 0.002, 0.1, z1], [x - 0.002, 0.1, z0]], T.L('#8e9383', [x, 0.05, 1.6]), { seed: 'rk/b/kick', flat: true, wob: 0.3 });
+        T.L3([x - 0.003, 1.1, z0], [x - 0.003, 1.1, z1], '#f3f4e8', 0.01, { seed: 'rk/b/cap', n: 5, max: 3 });
+        T.L3([x - 0.003, 1.075, z0], [x - 0.003, 1.075, z1], '#9a9e8e', 0.008, { seed: 'rk/b/capd', n: 5, max: 2.4, alpha: 0.8 });
+        for (let z = z0 + 1.06; z < z1; z += 1.06) T.L3([x - 0.003, 0.1, z], [x - 0.003, 1.07, z], '#a6ab9a', 0.008, { seed: 'rk/b/j' + z.toFixed(2), alpha: 0.7, max: 2.4 });
+        for (let k = 0; k < 14; k++) {
+            const zz = z0 + r() * (z1 - z0), y = 0.12 + r() * 0.5, l = 0.04 + r() * 0.12;
+            T.L3([x - 0.003, y, zz], [x - 0.003, y + (r() - 0.5) * 0.02, zz + l], r() < 0.5 ? '#e9ebdf' : '#9da190', 0.006, { seed: 'rk/b/s' + k, alpha: 0.35, dry: 0.5, max: 2, min: 0.5 });
+        }
+    }
+    // The inside as a camera in the street sees it through the glass (x < 0): the room, the
+    // near end with the counter, the fridges, the tubes, both gondolas, the rack's back. The
+    // caller clips it to the panes and the door and lays the glass over it.
+    function interior(g, c) {
+        shell(g, c);
+        walls(g, c);
+        nearEnd(g, c);
+        fridge(g, c);
+        tubes(g, c);
+        fittings(g, c);
+        gondola(g, c, { dx: 2.03, mute: 0.15 });
+        gondola(g, c);
+        rackBack(g, c);
+    }
+
+    return { VIEWS, HEIGHT, PLAN: { CEIL, FAR, RACK, GON, FR, WIN, TUBES, CLOCK, SIGN, MIRROR, VENT, LAMP, POSTERS, DOOR, COUNTER, ENDWALL }, cam, back, fore, clock, grid, standins, interior, tapeStrip };
 })();

@@ -194,7 +194,7 @@
     // until the set has it, its 'down' view). Riku sets off from the video shop on the beat and
     // walks towards us, a step on every beat.
     const VIEW = () => (Avenue.VIEWS.title ? 'title' : 'down');
-    const FROM = [2.0, 9.6], TO = [0.6, -0.3], STRIDE = 0.62, NEAR_DOWN = 3.2;   // (the 'down' view's eye is at z = 0: the stand-in stops short of it)
+    const FROM = [2.0, 9.6], TO = [-0.6, -0.3], STRIDE = 0.62, NEAR_DOWN = 3.2;   // (the 'down' view's eye is at z = 0: the stand-in stops short of it)
     const beatLen = (Song.bar(29) - Song.bar(25)) / 16;
     function rikuAt(t) {
         const td = Math.max(0, t - T25), v = STRIDE / beatLen, len = Math.hypot(TO[0] - FROM[0], TO[1] - FROM[1]), u = Math.min(1, (v * td) / len);
