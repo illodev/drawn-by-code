@@ -1801,7 +1801,7 @@ const AkaneFig = (() => {
     //   .12 knelt, looking down at it · .22 leaning, her left hand reaching · .32 the hand closed
     //   on it (the set's walkman goes at MAT.gone: pass it as o.walkman.gone) · .44 upright, it
     //   in her lap · .6 and .76 the look up the road after him, her head coming up in two
-    const MAT = { from: [0.15, -0.25], eyeY: 0.74, keys: [0, 0.06, 0.12, 0.22, 0.32, 0.44, 0.6, 0.76] };
+    const MAT = { from: [0.15, -0.25], eyeY: 0.7, keys: [0, 0.06, 0.12, 0.22, 0.32, 0.44, 0.6, 0.76] };
     MAT.gone = typeof Song !== 'undefined' ? Song.B(76) + 0.44 * (Song.B(77) - Song.B(76)) : Infinity;
     const MK = {
         2: { lean: 0, bow: -0.3, arm: 'bent' }, 3: { lean: 1, bow: -0.36, arm: 'reach', hand: 'open', hover: 1 }, 4: { lean: 1, bow: -0.36, arm: 'reach', hand: 'closed' },
@@ -1850,8 +1850,8 @@ const AkaneFig = (() => {
             pc([[fx - 27, ym - 52, 1], [fx + 27, ym - 52, 1], [fx + 28, ym - 42, 1], [fx - 28, ym - 42, 1]], hc('sandal'), 'sp' + sd, { line: { w: Cel.FINE } });
         }
         // the skirt spread over her calves on the mat, gathered at the waist, folds from the hips
-        const sk = [[-96, 360, 1], [-122, 440], [-150, 520], [-176, 600], [-192, ym - 60], [-196, ym - 22, 1], [-150, ym - 20], [-112, ym - 34], [-100, ym - 56, 1], [-60, ym - 62], [-22, ym - 56],
-            [4, ym - 60], [40, ym - 62], [64, ym - 56, 1], [96, ym - 34], [140, ym - 20], [172, ym - 24, 1], [166, ym - 80], [152, 560], [130, 470], [104, 400], [70, 360, 1]];
+        const sk = [[-96, 360, 1], [-130, 420], [-164, 480], [-184, 540], [-192, ym - 70], [-204, ym - 22, 1], [-160, ym - 8], [-118, ym - 26], [-100, ym - 56, 1], [-60, ym - 62], [-22, ym - 56],
+            [4, ym - 60], [40, ym - 62], [64, ym - 56, 1], [96, ym - 26], [140, ym - 8], [180, ym - 22, 1], [172, ym - 80], [160, 530], [134, 450], [104, 400], [70, 360, 1]];
         pc(sk, C.dress, 'sk', {
             line: { w: Cel.LINE }, shade: [[[[60, 380], [112, 440], [146, 540], [166, ym - 80], [172, ym - 24], [120, ym - 22], [100, 560], [70, 430]], C.dressShade], [[[-150, 560], [-118, 600], [-104, ym - 56], [-130, ym - 26], [-192, ym - 24], [-182, 620]], C.dressShade]],
             inside: (gg) => [[[-60, 430], [-84, 560], [-100, ym - 58]], [[30, 430], [44, 560], [64, ym - 58]], [[-20, 440], [-22, 560], [-22, ym - 58]], [[-126, 520], [-160, ym - 40]], [[100, 480], [128, ym - 36]]]
@@ -1882,7 +1882,7 @@ const AkaneFig = (() => {
             // the sleeve over the shoulder (the lean moved it)
             pc(KK.sleeve, C.dress, 'sv', { line: { w: Cel.LINE } });
             pc(KK.cuff, C.collar, 'cf', { line: { w: Cel.FINE } });
-            const d = unit([hw[0] - el[0], hw[1] - el[1], 0]), n = [d[1], -d[0]], H = K.hand === 'open' ? MH.open : MH.closed;
+            const d = unit([d0[0] * 0.7 + (hw[0] - el[0]) * 0.3 / Math.hypot(hw[0] - el[0], hw[1] - el[1]), d0[1] * 0.7 + (hw[1] - el[1]) * 0.3 / Math.hypot(hw[0] - el[0], hw[1] - el[1]), 0]), n = [d[1], -d[0]], H = K.hand === 'open' ? MH.open : MH.closed;
             const at = (q) => [hw[0] - d[0] * 6 + d[0] * q[0] + n[0] * q[1], hw[1] - d[1] * 6 + d[1] * q[0] + n[1] * q[1], q[2]];
             pc(H.map(at), C.skin, 'hd', { line: { w: Cel.LINE }, shade: [[[[0, 10], [40, 16], [70, 14], [72, 22], [40, 32], [0, 23]].map(at), C.skinShade]] });
             (K.hand === 'open' ? MH.openLines : MH.closedLines).forEach((l, i) => Cel.line(g, l.map(at), { w: Cel.FINE * 0.8, color: ink, seed: 'mkh' + i, taper: [0.3, 0.4], tip: 0.2 }));

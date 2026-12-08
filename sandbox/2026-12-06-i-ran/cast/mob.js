@@ -446,13 +446,14 @@ const Mob = (() => {
         K.head = m(K0.head, [lx * 1.2, shY + 0.228, back + 0.06]);
         // the arms thrown out for balance, never straight (a straight level pair is a T-pose, an
         // aeroplane): out to the sides first (balance), the lead foot's side forward and up, the
-        // elbow bent about 35° and the forearm going on up, the hand out in front over the
-        // shoulder; the other back and lower, the upper arm down and back, the elbow bent about
+        // elbow bent about 40° and the forearm going on forward and up, the hand out in front a
+        // hand above the shoulder (higher reads as a wave from behind); the other back and lower,
+        // the upper arm down, out and back, the elbow bent about
         // 35° so the forearm comes up level and out (bent in every view, never a straight
         // line); both with the chest's turn; the hands open, the fingers loose, palms down
         K.armAt = [0, 1].map((i) => {
             const sd = i ? 1 : -1, A = K0.armAt[i], ld = i === lead, s = K.sho[i];
-            const u = yawed(unit(ld ? [sd * 0.5, 0.45, 0.75] : [sd * 0.9, 0.05, -0.35]), yawC), e1 = add(s, mul(yawed(unit(ld ? [sd * 0.9, 0.15, 0.35] : [sd * 0.75, -0.5, -0.42]), yawC), B.upper)), w1 = add(e1, mul(u, B.fore));
+            const u = yawed(unit(ld ? [sd * 0.45, 0.3, 0.85] : [sd * 0.9, 0.05, -0.35]), yawC), e1 = add(s, mul(yawed(unit(ld ? [sd * 0.9, 0.1, 0.4] : [sd * 0.75, -0.5, -0.42]), yawC), B.upper)), w1 = add(e1, mul(u, B.fore));
             const w = m(A.w, w1), e = elbowAt(s, w, B.upper, B.fore, sub(m(A.e, e1), s)), fu = unit(sub(w, e)), n0 = m(A.fist.n, [0, 1, 0]);
             return { e, w, fist: { u: fu, n: unit(sub(n0, mul(fu, dot(n0, fu)))), open: k } };
         });
