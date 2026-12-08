@@ -153,6 +153,22 @@ const Road = (() => {
         };
         const E = tools(g, c, S);
         E.Lf = Lf;
+        // a stroke through points of the plan, cut where it passes behind the near plane (a wire
+        // that runs past the camera would otherwise project to points a million pixels off)
+        E.stroke3 = (pts3, wd, col, so) => {
+            const nr = Math.max(c.near, 0.05), runs = [];
+            let run = [];
+            for (let i = 0; i < pts3.length; i++) {
+                const p = pts3[i], d = c.depth(p);
+                if (i > 0) {
+                    const q = pts3[i - 1], dq = c.depth(q);
+                    if ((d >= nr) !== (dq >= nr)) { const u = (nr - dq) / (d - dq); run.push(c.pt([q[0] + (p[0] - q[0]) * u, q[1] + (p[1] - q[1]) * u, q[2] + (p[2] - q[2]) * u])); if (d < nr) { runs.push(run); run = []; } }
+                }
+                if (d >= nr) run.push(c.pt(p));
+            }
+            runs.push(run);
+            for (const r of runs) if (r.length > 1) P.stroke(g, r, wd, col, so);
+        };
         E.night = L;
         return E;
     }
@@ -204,8 +220,8 @@ const Road = (() => {
     function pine(E, p, h, seed) {
         const { g } = E, r = P.rng('rd/pn' + seed), sc = E.sc(p);
         const trunk = [p, [p[0] + 0.15, p[1] + h * 0.35, p[2] - 0.2], [p[0] - 0.1, p[1] + h * 0.7, p[2] + 0.1], [p[0] + 0.2, p[1] + h, p[2]]];
-        P.stroke(g, trunk.map(E.pt), clamp(sc * 0.16, 1, 30), E.L(C.bark, p, -0.2), { t0: 1, t1: 0.45, seed: 'pt' + seed });
-        P.stroke(g, trunk.map(E.pt), clamp(sc * 0.05, 0.6, 9), E.L(mix(C.bark, T.white, 0.3), p, 0.3), { t0: 0.6, t1: 0.3, alpha: 0.5, seed: 'pt2' + seed });
+        E.stroke3(trunk, clamp(sc * 0.16, 1, 30), E.L(C.bark, p, -0.2), { t0: 1, t1: 0.45, seed: 'pt' + seed });
+        E.stroke3(trunk, clamp(sc * 0.05, 0.6, 9), E.L(mix(C.bark, T.white, 0.3), p, 0.3), { t0: 0.6, t1: 0.3, alpha: 0.5, seed: 'pt2' + seed });
         const tiers = [[0.45, 1.1, -0.5], [0.66, 0.85, 0.45], [0.85, 0.75, -0.25], [1.0, 0.62, 0.2]];
         for (const [u, R, off] of tiers) {
             const c0 = [p[0] + 0.1, p[1] + h * u, p[2] + off], cp = E.pt(c0), Rx = R * sc, Ry = R * sc * 0.38;
@@ -720,6 +736,7 @@ const Road = (() => {
             for (let i = 0; i < stakes.length - 1; i++) {
                 const a0 = stakes[i], a1 = stakes[i + 1], pts = [];
                 for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(E.pt(A(lerp(a0, a1, u), 0.6 - 0.1 * Math.sin(u * Math.PI), -0.06))); }
+                if (E.c.depth(A(a0, 0.6, -0.06)) < 0.3 || E.c.depth(A(a1, 0.6, -0.06)) < 0.3) continue;
                 P.stroke(E.g, pts, clamp(sc * 0.02, 0.8, 3), E.L(pc('#e8c43a'), pm, 0.2), { t0: 1, t1: 1 });
                 if (sc > 20) for (let k = 0; k < 10; k += 2) rule(E.g, pts[k], pts[k + 1], E.L(T.ink, pm, 0), clamp(sc * 0.02, 0.8, 3), { dry: 0, alpha: 0.85 });
             }
@@ -783,7 +800,7 @@ const Road = (() => {
         // the persimmon, its fruit
         E.put([s * 25.5, 2.5, -12.4], () => {
             const p = [s * 25.5, 0, -12.4], r = P.rng('rd/kaki'), sc = E.sc(p);
-            P.stroke(E.g, [p, [s * 25.4, 1.4, -12.3], [s * 25.6, 2.6, -12.6]].map(E.pt), clamp(sc * 0.18, 1, 14), E.L(C.bark, p, -0.2), { t0: 1, t1: 0.5 });
+            E.stroke3([p, [s * 25.4, 1.4, -12.3], [s * 25.6, 2.6, -12.6]], clamp(sc * 0.18, 1, 14), E.L(C.bark, p, -0.2), { t0: 1, t1: 0.5 });
             for (const [k, col] of [[1, C.pineDark], [0.8, C.pine], [0.55, C.hedgeLit]]) for (let i = 0; i < 40; i++) { const a = r() * 6.28, rr = Math.sqrt(r()) * k, q = E.pt([s * 25.5, 3.1 + Math.sin(a) * rr * 1.2, -12.4 + Math.cos(a) * rr * 1.9]); P.dab(E.g, q[0], q[1], sc * 0.3, sc * 0.18, r(), E.L(col, p, 0.2), { alpha: 0.9, seed: i }); }
             for (let i = 0; i < 12; i++) { const a = r() * 6.28, rr = 0.3 + r() * 0.7, q = E.pt([s * 25.4, 3.0 + Math.sin(a) * rr, -12.4 + Math.cos(a) * rr * 1.6]); P.dab(E.g, q[0], q[1], sc * 0.09, sc * 0.09, 0, E.L(pc('#f08a3c'), p, 0.3), { seed: i + 99 }); }
         }, 0, [[s * 24, 0, -15], [s * 27, 4.6, -10]]);
@@ -1309,8 +1326,8 @@ const Road = (() => {
         const pm = [x, ys[0], (z0 + z1) / 2];
         for (const [y, dx, d] of ys.map((y, i) => [y, [-0.6, 0.6, -0.3, 0.3, 0][i % 5], dd * (1 + 0.15 * (i % 3))])) {
             const a = [x + dx, y, z0], b = [x + dx, y, z1], pts = [];
-            for (let k = 0; k <= 16; k++) pts.push(E.pt(sag(a, b, k / 16, d)));
-            P.stroke(E.g, pts, w(E, pm, 0.02, 0.6, 2.2), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.9 });
+            for (let k = 0; k <= 16; k++) pts.push(sag(a, b, k / 16, d));
+            E.stroke3(pts, w(E, pm, 0.02, 0.6, 2.2), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.9 });
         }
     }
 
@@ -1328,8 +1345,8 @@ const Road = (() => {
             E.put([BACK.x, BACK.y, (za + zb) / 2], () => {
                 const pm = [BACK.x, BACK.y, (za + zb) / 2];
                 for (const [dx, y, d] of [[-0.6, BACK.y + 0.06, 0.55], [0, BACK.y + 0.06, 0.62], [0.6, BACK.y + 0.06, 0.5], [0, BACK.y + 0.76, 0.45]]) {
-                    const pts = []; for (let k = 0; k <= 20; k++) pts.push(E.pt(sag([BACK.x + dx, y, za], [BACK.x + dx, y, zb], k / 20, d)));
-                    P.stroke(E.g, pts, w(E, pm, 0.022, 0.6, 2), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.85 });
+                    const pts = []; for (let k = 0; k <= 20; k++) pts.push(sag([BACK.x + dx, y, za], [BACK.x + dx, y, zb], k / 20, d));
+                    E.stroke3(pts, w(E, pm, 0.022, 0.6, 2), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.85 });
                 }
             }, 0, [[BACK.x - 1, BACK.y - 1, zb], [BACK.x + 1, BACK.y + 1, za]]);
         }
@@ -1476,7 +1493,7 @@ const Road = (() => {
             if (nx) E.put([POLE_X, 9, (P0.z + nx.z) / 2], () => {
                 wires(E, P0.z, nx.z, POLE_X, [10.3, 10.3, 9.55, 9.55, 6.4]);
                 const pm = [POLE_X, 8, P0.z];
-                for (const [tx, ty, dz] of [[-HALF - 1.6, 5.4, -2.5], [HALF + 2.8, 5.2, 3.0]]) { const a = [POLE_X, 9.4, P0.z], b = [tx, ty, P0.z + dz], pts = []; for (let k = 0; k <= 10; k++) pts.push(E.pt(sag(a, b, k / 10, 0.25))); P.stroke(E.g, pts, w(E, pm, 0.015, 0.5, 1.6), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.8 }); }
+                for (const [tx, ty, dz] of [[-HALF - 1.6, 5.4, -2.5], [HALF + 2.8, 5.2, 3.0]]) { const a = [POLE_X, 9.4, P0.z], b = [tx, ty, P0.z + dz], pts = []; for (let k = 0; k <= 10; k++) pts.push(sag(a, b, k / 10, 0.25)); E.stroke3(pts, w(E, pm, 0.015, 0.5, 1.6), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.8 }); }
             }, 0, [[-HALF - 2, 5, nx.z], [HALF + 3, 10.6, P0.z]]);
         });
         backPoles(E);
@@ -1638,7 +1655,7 @@ const Road = (() => {
     // 'lamps' (bar 43): from the road by the crossing up the road to the avenue, the lamps in a row.
     const VIEWS = {
         clock: { eye: [CLOCK.x - 3.3, CLOCK.y - 0.7, CLOCK.z + 0.5], target: [CLOCK.x, CLOCK.y + 0.05, CLOCK.z], level: false, f: 2350, cx: 720, cy: 540, near: 0.3, winAt: B(39) },
-        lamps: { eye: [-0.3, 1.5, -112.5], target: [-0.3, 1.62, 0], level: false, f: 1100, cx: 720, cy: 590, near: 0.3, winAt: B(43) },
+        lamps: { eye: [-0.3, 1.5, -113.6], target: [-0.3, 1.62, 0], level: false, f: 1100, cx: 720, cy: 590, near: 0.3, winAt: B(43) },
     };
     const cams = {};
     /** A view's camera (for the figures drawn on it). */
