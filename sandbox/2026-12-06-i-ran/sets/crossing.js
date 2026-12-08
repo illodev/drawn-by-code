@@ -1875,7 +1875,10 @@ const Crossing = (() => {
     function storeFront(T, which = 'all') {
         const { c, g, mode } = T, { WIN, DOOR, ENDWALL, POSTERS } = KP(), zs = XBAR.front, n = [0, 0, 1];
         const ctr = [-4, 1.5, zs], s = T.S(ctr), L = (col, k, p = ctr) => T.L(col, n, p, k);
-        if (!T.on(ctr, 900)) return;
+        // (culled by the front's extent, not its middle: a camera beside the glass, as the run's
+        // rig passing it, has the middle behind it while the near end is in the frame)
+        const ends = [[STORE.x0, 0, zs], [STORE.x1, 0, zs], [STORE.x1, STORE.h, zs], [STORE.x0, STORE.h, zs], [STORE.x0, 0, zs + 1.5], [STORE.x1, 0, zs + 1.5]];
+        if (!ends.some((p) => T.on(p, 900)) && !T.on(ctr, 900)) return;
         const { panes, door } = storeGlass(), X0 = STORE.x0, X1 = STORE.x1, Hs = STORE.h;
         const wq = (xa, xb, ya, yb, dz = 0) => [[xa, ya, zs + dz], [xb, ya, zs + dz], [xb, yb, zs + dz], [xa, yb, zs + dz]];
         const dx0 = fromKz(DOOR.z0), dx1 = fromKz(DOOR.z1);
