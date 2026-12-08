@@ -113,9 +113,9 @@
     // The walk's pan, the same camera, the other way: he runs screen-left up the road between the
     // store and the crossing (sets/road.js paints those lots for the pan).
     function road(g, t, env) {
-        const w = runAt(t), c = Road.back(g, env, 'pan', t, { z: w.z, run: true });
+        const w = runAt(t), c = Road.back(g, env, 'pan', t, { z: w.z, run: RUN });
         runner(g, c, { ...w, x: RX, psi: 0 }, Road.light(RX, w.z, 1, t));
-        Road.fore(g, env, 'pan', t, { z: w.z, run: true });
+        Road.fore(g, env, 'pan', t, { z: w.z, run: RUN });
     }
 
     // ------------------------------------------------------------------ bar 76: she picks it up

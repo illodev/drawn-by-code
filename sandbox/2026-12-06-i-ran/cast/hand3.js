@@ -588,7 +588,17 @@ const Hand3 = (() => {
             const A0 = R.skin.reduce((m, q) => (Math.abs(area(q)) > Math.abs(m) ? area(q) : m), 0);
             R.skin = R.skin.filter((q) => { const a = area(q); return Math.sign(a) === Math.sign(A0) || Math.abs(a) > (0.15 * Lh) ** 2; });
             const keep = Lh < 50 ? 1 : Lh < 100 ? 2 : Lh < 180 ? 4 : 99;
-            const inner = R.ink.filter((p) => p.outline < 0.5 && lenOf(p.pts) >= 0.12 * Lh).sort((a, b) => lenOf(b.pts) - lenOf(a.pts)).slice(0, keep);
+            // (a line that curls back on itself is a dot; one that runs beside a longer one, closer
+            // than a twenty-fifth of the hand, makes a dark band with it)
+            const chord = (p) => Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]), m = 0.04 * Lh;
+            const boxOf = (p) => p.reduce((b, [x, y]) => [Math.min(b[0], x - m), Math.min(b[1], y - m), Math.max(b[2], x + m), Math.max(b[3], y + m)], [1e9, 1e9, -1e9, -1e9]);
+            const meets = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+            const inner = [];
+            for (const p of R.ink.filter((p) => p.outline < 0.5 && !p.closed && lenOf(p.pts) >= 0.12 * Lh && chord(p.pts) >= 0.5 * lenOf(p.pts)).sort((a, b) => lenOf(b.pts) - lenOf(a.pts))) {
+                if (inner.length >= keep) break;
+                if (Lh < 100 && inner.some((q) => meets(boxOf(q.pts), boxOf(p.pts)))) continue;
+                inner.push(p);
+            }
             R.ink = R.ink.filter((p) => (p.outline >= 0.5 && !(p.closed && lenOf(p.pts) < 0.6 * Lh)) || inner.includes(p));
             R.shade = R.shade.filter((q) => Math.abs(area(q)) > (0.08 * Lh) ** 2);
             if (Lh < 200) R.nails = [];

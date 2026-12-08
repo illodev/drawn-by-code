@@ -1798,13 +1798,13 @@ const AkaneFig = (() => {
     // the store's doorway, behind her and 24° to her left: her back in three quarters, the clip's
     // side, the turn's K0 (the head and the body to the hips) on a kneeling body of the same
     // construction (the skirt spread on the mat, the soles of her sandals under its hem). She
-    // kneels a quarter metre behind the walkman and 15 cm to its right (MAT.from), so that her
+    // kneels 20 cm behind the walkman and 25 cm to its right (MAT.from), so that her
     // left hand, nearest it and us, shows past her side as it closes on it. The drawings:
     //   0–.06 out of the doors (the back figure a step nearer us) · .06–.12 at the walkman
     //   .12 knelt, looking down at it · .22 leaning, her left hand reaching · .32 the hand closed
     //   on it (the set's walkman goes at MAT.gone: pass it as o.walkman.gone) · .44 upright, it
     //   in her lap · .6 and .76 the look up the road after him, her head coming up in two
-    const MAT = { from: [0.15, -0.25], eyeY: 0.67, keys: [0, 0.06, 0.12, 0.22, 0.32, 0.44, 0.6, 0.76] };
+    const MAT = { from: [0.25, -0.2], eyeY: 0.67, keys: [0, 0.06, 0.12, 0.22, 0.32, 0.44, 0.6, 0.76] };
     MAT.gone = typeof Song !== 'undefined' ? Song.B(76) + 0.44 * (Song.B(77) - Song.B(76)) : Infinity;
     const MK = {
         2: { lean: 0, bow: -0.3, arm: 'bent' }, 3: { lean: 1, bow: -0.36, arm: 'reach', hand: 'open', hover: 1 }, 4: { lean: 1, bow: -0.36, arm: 'reach', hand: 'closed' },
@@ -1881,7 +1881,7 @@ const AkaneFig = (() => {
         turnKey(g, KK, { t: o.t ?? 0 });
         if (K.arm === 'reach') {
             const d0 = unit([wk[0] - sh[0], wk[1] - sh[1], 0]);
-            const hw = [wk[0] - d0[0] * (K.hover ? 60 : 62), wk[1] - d0[1] * (K.hover ? 60 : 62) - (K.hover ? 30 : 2)];
+            const hw = [wk[0] - d0[0] * (K.hover ? 60 : 62) - d0[1] * 8, wk[1] - d0[1] * (K.hover ? 60 : 62) - (K.hover ? 30 : 2) + d0[0] * 8];
             const el = [lerp(sh[0], hw[0], 0.5) - 30, lerp(sh[1], hw[1], 0.5) + 6];
             pc(limb(sh, el, 22, 20, -1), C.skin, 'ra');
             pc(limb(el, hw, 20, 15, -1), C.skin, 'rf');

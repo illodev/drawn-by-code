@@ -107,14 +107,14 @@
         const W0 = WORLDS.find((w) => t >= w.from - 1e-6 && t < w.to - 1e-6) ?? WORLDS[WORLDS.length - 1];
         const w = runAt(t), dz = (twos(t, W0.from) - W0.from) * RUN;
         let c;
-        if (W0.world === 'avenue') c = Road.back(g, env, 'pan', t, { z: -60 + dz, run: true, night: 1 });
+        if (W0.world === 'avenue') c = Road.back(g, env, 'pan', t, { z: -60 + dz, run: RUN, night: 1 });
         else c = J().back(g, env, W0.world, t, { z: dz, d: w.d }) ?? J().cam(W0.world, dz);
         roundCloud(g, env, t, W0.world);
         const M = J()?.MARKS?.[W0.world] ?? {}, line = M.line ?? [0, 0], x = line[0], z = line[1] + dz;
         const L = W0.world === 'avenue' ? Road.light(-0.6, -60 + dz, 1, t) : J().light(W0.world, x, z, 0, t);
         if (W0.akane && M.akane) akane(g, c, M.akane, J().light(W0.world, M.akane[0], M.akane[1], 0, t), t);
         runner(g, c, W0.world === 'avenue' ? -0.6 : x, W0.world === 'avenue' ? -60 + dz : z, L, w.ph, W0.wear);
-        if (W0.world === 'avenue') Road.fore(g, env, 'pan', t, { z: -60 + dz, run: true });
+        if (W0.world === 'avenue') Road.fore(g, env, 'pan', t, { z: -60 + dz, run: RUN });
         else if (J().fore) J().fore(g, env, W0.world, t, { z: dz });
     }
 

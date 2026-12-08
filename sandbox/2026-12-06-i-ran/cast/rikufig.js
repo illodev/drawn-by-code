@@ -2922,7 +2922,7 @@ const RikuFig = (() => {
      */
     function overHands(g, c, pose, L, o = {}) {
         const C = c && c.right ? c : Konbini.cam(o.view ?? (c && c.view) ?? 'over'), V = Hand3.view(C), Ls = storeL(L ?? ((col) => col)), geo = Konbini.spreadAt(pose ?? Konbini.held(C.view === 'eyes' ? 0.7 : 1));
-        const arms = holdArms(geo, shouldersAt(READ.x, READ.z, READ_STANCE), READ.psi, o.hand ?? HOLD), boxes = magBoxes(geo, V);
+        const arms = holdArms(geo, shouldersAt(READ.x, READ.z, READ_STANCE), READ.psi, o.hand ?? HOLD), boxes = o.boxes === false ? [] : magBoxes(geo, V);
         const css = (col, k) => P.css(Ls(P.C(col), k));
         softly(g, o.soft ?? SOFT[C.view] ?? 0, (gg) => {
             for (const A of arms) Hand3.draw(gg, V.arm(A), V.cam, { fill: css(HEX.skin, 0.3), shade: css(R0.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'mh' + A.side, light: V.dir(STORE.light), behind: boxes });

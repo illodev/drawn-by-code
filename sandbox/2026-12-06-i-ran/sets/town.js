@@ -179,7 +179,9 @@ const Town = (() => {
         col = P.C(col);
         const d = Math.max(0.5, c.dist(p)), nl = Math.hypot(n[0], n[1], n[2]) || 1, ny = n[1] / nl, tw = (n[0] * SUNV[0] + n[2] * SUNV[2]) / (nl * 0.95);
         const kk = clamp(0.45 * ny + 0.16 * tw - (ny < -0.3 ? 0.3 : 0), -1, 1), hy = clamp(p[1] / 8);
-        const v0 = (0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw + 0.07 * Math.max(0, ny)) * k;
+        // (under the viaduct's deck the sky's light is mostly shut out)
+        const oc = p[1] < RAIL.deck + 0.2 && p[0] > -37 && p[0] < -22.4 ? smooth(RAIL.z - RAIL.half - 2.2, RAIL.z - RAIL.half + 0.4, p[2]) * smooth(RAIL.z + RAIL.half + 2.2, RAIL.z + RAIL.half - 0.4, p[2]) : 0;
+        const v0 = (0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw + 0.07 * Math.max(0, ny)) * k * (1 - 0.42 * oc);
         let v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], NIGHT_TINT, 0.36 - 0.06 * kk);
         if (LIGHTS) {
             let lamp = 0, lc = LAMPC, best = 0;
@@ -190,7 +192,7 @@ const Town = (() => {
                 if (e > best) { best = e; lc = q[5]; }
                 lamp += e;
             }
-            if (lamp > 0.01) v = mix(v, mul(mix(col, lc, 0.3), 0.85), clamp(lamp) * 0.6);
+            if (lamp > 0.01) v = mix(v, mul(mix(col, lc, 0.3), 0.85), clamp(lamp) * (lc === VENDC ? 0.78 : 0.6));
         }
         const out = mix(v, NIGHT_HAZE, 0.7 * (1 - Math.exp(-d / HAZE)));
         NLIT.add(out);
@@ -220,7 +222,7 @@ const Town = (() => {
         }
         for (const l of CLAMPS) NLS.push([l.x + 1, CREST.y + 4.5, l.z, 6.5, 0.9, LAMPC]);
         NLS.push([STAIR.lamp[0] + 0.9, PLAIN + 4.3, STAIR.lamp[2], 7, 0.9, LAMPC]);
-        NLS.push([(MACH.x0 + MACH.x1) / 2, MACH.y + 1.2, MACH.z - 0.35, 2.6, 1.7, VENDC]);
+        NLS.push([(MACH.x0 + MACH.x1) / 2, MACH.y + 1.2, MACH.z - 0.35, 3.3, 2.0, VENDC]);
         for (let i = 0, n = Math.round((2 * RAIL.end) / RAIL.panel); i <= n; i += 2) NLS.push([-RAIL.end + i * RAIL.panel, RAIL.y + 1.2, RAIL.z - RAIL.half - 0.3, 2.2, 0.6, WINW]);
         return NLS;
     }
@@ -1319,8 +1321,9 @@ const Town = (() => {
                     }
                 } else if (st.kind === 'path') {   // two worn tracks and the grass creeping in
                     for (const vv of [0.3, 0.7]) rule(g, q(0, vv), q(1, vv), tone(col, 0.05), clamp(s * 0.35, 1, 14), { alpha: 0.5 });
-                    for (let k = 0; k < 14; k++) { const p = q(r(), r() < 0.5 ? r() * 0.1 : 1 - r() * 0.1), gc = airy(c, r() < 0.5 ? T.grass : T.grassDark, ctr); P.dab(g, p[0], p[1], s * (0.3 + r() * 0.5), s * (0.05 + r() * 0.05), 0, gc, { alpha: 0.75, seed: k }); if (s > 9) for (let j = 0; j < 3; j++) { const l = Math.min(11, s * (0.1 + r() * 0.14)), bx = p[0] + (r() - 0.5) * s * 0.4; P.stroke(g, [[bx, p[1]], [bx + (r() - 0.5) * l, p[1] - l]], clamp(s * 0.05, 1, 2), gc, { t0: 0.9, t1: 0.1, alpha: 0.8, seed: k * 3 + j }); } }
-                    if (s > 11) for (let k = 0; k < 40; k++) { const m = q(r(), 0.08 + r() * 0.84); P.dab(g, m[0], m[1], s * 0.06, s * 0.04, 0, r() < 0.5 ? tone(col, 0.09) : tone(col, -0.1, 0.06), { alpha: 0.7, seed: k + 30 }); }
+                    const pk = c.night ? Math.min(1, 14 / s) : 1;   // (at night, near, the grit at its own size)
+                    for (let k = 0; k < 14; k++) { const p = q(r(), r() < 0.5 ? r() * 0.1 : 1 - r() * 0.1), gc = airy(c, r() < 0.5 ? T.grass : T.grassDark, ctr); P.dab(g, p[0], p[1], s * (0.3 + r() * 0.5) * (c.night ? Math.sqrt(pk) : 1), s * (0.05 + r() * 0.05) * (c.night ? Math.sqrt(pk) : 1), 0, gc, { alpha: 0.75, seed: k }); if (s > 9) for (let j = 0; j < 3; j++) { const l = Math.min(11, s * (0.1 + r() * 0.14)), bx = p[0] + (r() - 0.5) * s * 0.4; P.stroke(g, [[bx, p[1]], [bx + (r() - 0.5) * l, p[1] - l]], clamp(s * 0.05, 1, 2), gc, { t0: 0.9, t1: 0.1, alpha: 0.8, seed: k * 3 + j }); } }
+                    if (s > 11) for (let k = 0; k < 40; k++) { const m = q(r(), 0.08 + r() * 0.84); P.dab(g, m[0], m[1], s * 0.06 * pk, s * 0.04 * pk, 0, r() < 0.5 ? tone(col, 0.09) : tone(col, -0.1, 0.06), { alpha: c.night ? 0.45 : 0.7, seed: k + 30 }); }
                     if (side < 0 && s > 4 && !c.night) {   // the low sun lays the rail across the path
                         const y = CREST.y + 0.03, xr = side * (CREST.x0 + 0.25), dx = SHD[0] * SHK, dz = SHD[1] * SHK, sh = [];
                         for (const [h, w] of [[1, 0.09], [0.55, 0.07]]) sh.push(boxed(c.poly([[xr + dx * h, y, za + dz * h], [xr + dx * h, y, zb + dz * h], [xr + dx * h - w, y, zb + dz * h], [xr + dx * h - w, y, za + dz * h]])));
@@ -1848,7 +1851,7 @@ const Town = (() => {
         for (let v = ph; v < V - 0.1; v += ph) rule(g, q(0, v / V), q(1, v / V), dk, lw * 0.9, { alpha: 0.45, wob: 0.3 });
         if (s > 12) for (let v = 0.15; v < V; v += 0.15) if (r() < 0.5) rule(g, q(0, v / V), q(1, v / V), r() < 0.5 ? dk : lt, lw * 0.5, { alpha: 0.18, wob: 0.6 });   // the boards' grain in it
         if (s > 9) for (let u = pw / 2; u < U; u += pw) for (let v = ph / 2; v < V; v += ph) for (const du of [-0.45, 0.45]) { const m = q((u + du) / U, v / V); P.dab(g, m[0], m[1], clamp(s * 0.03, 1, 6), clamp(s * 0.03, 1, 6), 0, tone(col, -0.14, 0.08), { alpha: 0.8 }); }
-        for (let k = 0, n = Math.round(U * 1.6); k < n; k++) { const uu = r() * 0.97, wd = (0.06 + r() * 0.25) / U, dn = (0.3 + r() * (o.long ?? 1.6)) / V; poly(g, [q(uu, 1), q(uu + wd, 1), q(uu + wd * 0.6, 1 - dn), q(uu + wd * 0.3, 1 - dn * 0.8)], dk, 0.18 + r() * 0.14); }
+        for (let k = 0, n = Math.round(U * 1.6); k < n; k++) { const uu = r() * 0.97, wd = (0.06 + r() * 0.25) / U, dn = (0.3 + r() * (o.long ?? 1.6)) / V; poly(g, c.night ? [q(uu, 1), q(uu + wd, 1), q(uu + wd * 0.92, 1 - dn * 0.7), q(uu + wd * 0.7, 1 - dn), q(uu + wd * 0.25, 1 - dn * 0.9), q(uu + wd * 0.06, 1 - dn * 0.55)] : [q(uu, 1), q(uu + wd, 1), q(uu + wd * 0.6, 1 - dn), q(uu + wd * 0.3, 1 - dn * 0.8)], dk, c.night ? 0.1 + r() * 0.1 : 0.18 + r() * 0.14); }
         if (o.foot !== false) poly(g, [q(0, 0), q(1, 0), q(1, (0.25 + r() * 0.2) / V), q(0.5, (0.4 + r() * 0.3) / V), q(0, (0.3 + r() * 0.2) / V)], mix(dk, T.leafDark, 0.2), 0.35);
         if (s > 6) for (let k = 0; k < Math.round(U * 0.8); k++) { const m = q(r(), r()); P.dab(g, m[0], m[1], s * (0.05 + r() * 0.12), s * (0.04 + r() * 0.08), r() * 3, r() < 0.5 ? dk : lt, { alpha: 0.5, seed: k }); }   // chips, blowholes
         g.restore();
@@ -1856,7 +1859,7 @@ const Town = (() => {
     function abutment(g, c) {
         const ctr = [AB.x, 9, 150];
         if (c.depth(ctr) < -5 || c.dist(ctr) > 60) return;
-        const s = c.scaleAt([AB.x, 9, AB.z0 + 1]) || 40, conc = (p, n) => lit(c, pc('#cfc6cf'), n, p);
+        const s = c.scaleAt([AB.x, 9, AB.z0 + 1]) || 40, conc = (p, n) => lit(c, pc('#b9b3bd'), n, p);
         // the first column across the path, and its shadow side
         const cx = -(RAIL.end + 9), cq = map(c, [cx - 0.8, GROUND, RAIL.z - RAIL.half + 0.6], [1.6, 0, 0], [0, RAIL.deck - GROUND, 0]);
         if (sees(c, [cx, 6, RAIL.z - RAIL.half + 0.6], [0, 0, -1])) concrete(g, c, cq, 1.6, RAIL.deck - GROUND, conc([cx, 9, 148], [0, 0, -1]), 'col1', c.scaleAt([cx, 9, 148]), { foot: false });
@@ -1920,10 +1923,10 @@ const Town = (() => {
             line(g, c, [AB.x, AB.top - 0.05, AB.z0], [AB.x, AB.top - 0.05, AB.z1], tone(lc, -0.12, 0.08), clamp(sl * 0.03, 1, 4), { taper: false });
         }
         // the corner where the two faces meet: a chamfer catching the light
-        line(g, c, [AB.x, slopeY(AB.x), AB.z0], [AB.x, AB.top, AB.z0], tone(conc([AB.x, 9, AB.z0], [-0.7, 0, -0.7]), 0.06), clamp(s * 0.05, 1, 6), { taper: false });
+        line(g, c, [AB.x, slopeY(AB.x), AB.z0], [AB.x, AB.top, AB.z0], tone(conc([AB.x, 9, AB.z0], [-0.7, 0, -0.7]), 0.025), clamp(s * 0.035, 1, 4), { taper: false, alpha: 0.7 });
         // the cable trough under the deck's edge
-        line(g, c, [XA, AB.top - 0.25, near + 0.35], [-22.5, AB.top - 0.25, near + 0.35], tone(pc2, -0.05), clamp(s * 0.12, 1, 10), { taper: false });
-        for (let x = XA + 1; x < -23; x += 2) line(g, c, [x, AB.top, near + 0.35], [x, AB.top - 0.25, near + 0.35], tone(pc2, -0.12), clamp(s * 0.03, 0.8, 3), { taper: false });
+        line(g, c, [XA, AB.top - 0.25, near + 0.35], [AB.x, AB.top - 0.25, near + 0.35], tone(pc2, -0.05), clamp(s * 0.12, 1, 10), { taper: false });
+        for (let x = XA + 1; x < AB.x; x += 2) line(g, c, [x, AB.top, near + 0.35], [x, AB.top - 0.25, near + 0.35], tone(pc2, -0.12), clamp(s * 0.03, 0.8, 3), { taper: false });
     }
     // THE DRINKS MACHINE, our own (no maker's name on it): a white cabinet in a deep blue surround,
     // a lit header, the window with two rows of sample cans each over its price and its button,

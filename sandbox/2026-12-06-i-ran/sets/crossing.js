@@ -113,7 +113,7 @@ const Crossing = (() => {
         // low on the path along the line's fence, by the footbridge's stairs (FOOT), up at its span
         // against the stars: she at its rail on the deck (her feet akaneY up: cam('bridge', akaneY)
         // is the camera to draw her with), he in the foreground looking up at her
-        bridge: { eye: [-13.3, 0.45, -126.2], yaw: -62, f: 760, cy: 1150, marks: { akane: [-18.85, -120.4], akaneY: 6.75, akanePsi: Math.PI / 2, riku: [-15.6, -125.4], rikuPsi: Math.atan2(-3.25, 5.0) } },
+        bridge: { eye: [-13.3, 0.45, -126.2], yaw: -62, f: 760, cy: 1150, marks: { akane: [-18.74, -120.4], akaneY: 6.75, akanePsi: Math.PI / 2, riku: [-15.6, -125.4], rikuPsi: Math.atan2(-3.25, 5.0) } },
     };
     // (a painting's margin round the frame, as a share of it, for a view the lead moves)
     const PAD = { run: 0.15 };
