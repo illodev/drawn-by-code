@@ -2689,6 +2689,11 @@ const RikuFig = (() => {
         return { sh, B, wrist, u, w, swivel: D.swivel ?? [-0.36, 0, 0.93] };
     }
     // the arm and its sleeve, drawn: placed (Hand3.place's input), the pose
+    // the arm's cel shade at the hip: the light comes from his front and above (Walkman.LV), so on
+    // the arm hanging at his side the line between light and shade runs down its far half; a cel
+    // painter puts it on the side turned from the light as a band along the arm, as on his arms in
+    // the phones shot: every sample turned more than about 70° from the light is in shade
+    const HIP_SHADE = 0.34;
     function hipDraw(g, o, H, pose) {
         const cam = o.cam, V = Hand3.view(cam), Lc = o.L ?? Walkman.LIGHT, css = (c, k) => P.css(Lc(P.C(c), k));
         const A = Hand3.place({ shoulder: H.sh, wrist: H.wrist, u: H.u, w: H.w, pose, side: 'right', upper: H.B.upper, fore: H.B.fore, size: 0.97, swivel: H.swivel });
@@ -2710,7 +2715,7 @@ const RikuFig = (() => {
         Cel.fill(g, hp, css(HEX.sleeveIn, -0.4));
         // the arm: bare from the hem down, one skin
         const bare = len(sub(A.elbow, add(H.sh, mul(ua, HIPSLV.hem)))) + 0.03;
-        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV) });
+        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV), shadeAt: HIP_SHADE });
         g.save(); g.fillStyle = css(HEX.shirt, 0.3); g.fill(cloth, 'evenodd');
         // its shade: the side turned from the light, a hard cel edge along the arm
         const Lw = unit(Walkman.LV), sh = [];
