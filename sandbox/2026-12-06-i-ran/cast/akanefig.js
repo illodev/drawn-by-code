@@ -98,7 +98,6 @@ const AkaneFig = (() => {
         dress: AC.dress, dressShade: AC.dressShade, collar: AC.collar, collarShade: AC.collarShade, ribbon: AC.ribbon, ribbonShade: AC.ribbonShade,
         clip: AC.clip, clipShade: AC.clipShade, mouth: AC.mouth, blush: AC.blush, nail: AC.nail,
         box: AC.box, boxShade: AC.boxShade, boxBand: AC.boxBand, boxInk: AC.boxInk, berry: AC.berry, berryShade: AC.berryShade, leaf: AC.leaf,
-        nail: '#f8e6e2',
         sandal: '#fbf7ee', sandalShade: '#d5d7e3', sole: '#efe3cf', soleShade: '#c9b597', soleEdge: '#a98f74',
         dressIn: '#7cc9bc',      // the inside of the skirt and the sleeves, where the eye sees into them
         hairIn: '#6c3027',       // the hair's underside, seen behind her from in front
@@ -427,48 +426,80 @@ const AkaneFig = (() => {
         let DT = null;
         if (DRP > 0 && PO?.legs) {
             const NT = 160, NS = 44;
-            // the body under the cloth: the seat, the thighs, the shins, the feet, the floor
+            // The cloth falls from the waist under its own weight: at each height it stands out as
+            // far as the widest of what is under it there and above (it slides over the seat, the
+            // thighs, the knees, and drops straight from them), never closer in than the skirt
+            // hangs on its own; at the floor it runs out a little way and the rest of its length
+            // is taken up in folds. At the back, tucked under her (o.pose.skirt.tuck), it follows
+            // her seat round under it and ends there, so the soles of her feet show beneath.
             const hipC = lerp3(PO.legs[0].hip, PO.legs[1].hip, 0.5), seat = { c: add(hipC, [0, -0.012, -0.045]), r: [0.152, 0.098, 0.112] };
             const caps = [];
-            for (const Lp of PO.legs) caps.push([Lp.hip, Lp.knee, 0.07, 0.05], [Lp.knee, Lp.ankle, 0.046, 0.03], [Lp.ankle, add(Lp.ankle, mul(unit(Lp.toe), 0.17)), 0.034, 0.022]);
-            const capD = (p, [a, b, ra, rb]) => { const ba = sub(b, a), h = clamp(dot(sub(p, a), ba) / dot(ba, ba)); return len(sub(p, add(a, mul(ba, h)))) - lerp(ra, rb, h); };
-            const ellD = (p) => { const q = [(p[0] - seat.c[0]) / seat.r[0], (p[1] - seat.c[1]) / seat.r[1], (p[2] - seat.c[2]) / seat.r[2]]; return (len(q) - 1) * 0.1; };
-            const sdf = (p) => { let d = Math.min(ellD(p), p[1]); for (const c of caps) d = Math.min(d, capD(p, c)); return d; };
-            const grad = (p) => { const e = 1e-3; return unit([sdf(add(p, [e, 0, 0])) - sdf(add(p, [-e, 0, 0])), sdf(add(p, [0, e, 0])) - sdf(add(p, [0, -e, 0])), sdf(add(p, [0, 0, e])) - sdf(add(p, [0, 0, -e]))]); };
-            const CLR = 0.011, FLOOR = SKP.floor ?? 0.06;
+            for (const Lp of PO.legs) caps.push([Lp.hip, Lp.knee, 0.075, 0.052], [Lp.knee, Lp.ankle, 0.048, 0.03], [Lp.ankle, add(Lp.ankle, mul(unit(Lp.toe), 0.17)), 0.036, 0.024]);
+            const CLR = 0.011, FLOOR = SKP.floor ?? 0.06, YF = CLR;
+            const Cw = TB([0, SKY[0], 0]);
+            // how far out (from the waist's middle, along r) the seat reaches at the height y, and the legs
+            const seatAt = (r, y) => {
+                const s = 1 - ((y - seat.c[1]) / seat.r[1]) ** 2;
+                if (s <= 0) return -1;
+                const a = seat.r[0] * Math.sqrt(s), b = seat.r[2] * Math.sqrt(s);
+                return (seat.c[0] - Cw[0]) * r[0] + (seat.c[2] - Cw[2]) * r[2] + Math.hypot(a * r[0], b * r[2]);
+            };
+            const legsAt = (r, y) => {
+                let m = -1;
+                for (const [a, b, ra, rb] of caps) for (let k = 0; k <= 14; k++) {
+                    const t2 = k / 14, cy = lerp(a[1], b[1], t2), rr = lerp(ra, rb, t2), dy = y - cy;
+                    if (Math.abs(dy) >= rr) continue;
+                    m = Math.max(m, (lerp(a[0], b[0], t2) - Cw[0]) * r[0] + (lerp(a[2], b[2], t2) - Cw[2]) * r[2] + Math.sqrt(rr * rr - dy * dy));
+                }
+                return m;
+            };
+            // a line of cloth down from the waist: its points, laid out again evenly along it
+            const column = (W0, r, Ls, standR, tuck) => {
+                const pts = [W0.slice()], DY = 0.003;
+                let s = 0, y = W0[1], rho = Math.hypot(W0[0] - Cw[0], W0[2] - Cw[2]), m = -1, prev = W0;
+                const yEnd = tuck ? seat.c[1] - 0.8 * seat.r[1] : -1;
+                while (s < Ls && y > YF) {
+                    const y2 = Math.max(YF, y - DY);
+                    m = Math.max(m, seatAt(r, y2), tuck ? -1 : legsAt(r, y2));
+                    // tucked: round under the seat, not straight down from it
+                    const under = tuck && y2 < seat.c[1] ? seatAt(r, y2) : m;
+                    const rho2 = Math.max(standR(s), under + CLR, tuck && y2 < seat.c[1] ? 0 : rho);
+                    const q = [Cw[0] + rho2 * r[0], y2, Cw[2] + rho2 * r[2]], d = len(sub(q, prev));
+                    if (s + d > Ls) { pts.push(lerp3(prev, q, (Ls - s) / d)); s = Ls; break; }
+                    s += d; pts.push(q); prev = q; rho = rho2; y = y2;
+                    if (tuck && y2 <= yEnd) break;
+                }
+                // on the floor: out a little way along it, the rest of its length in folds
+                if (!tuck && s < Ls) { const run = Math.min(Ls - s, FLOOR), q = [prev[0] + r[0] * run, YF, prev[2] + r[2] * run]; pts.push(q); }
+                const cum = [0];
+                for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));
+                const T = cum[cum.length - 1] || 1, out = [];
+                let j = 0;
+                for (let i = 0; i <= NS; i++) {
+                    const want = (i / NS) * T;
+                    while (j < pts.length - 2 && cum[j + 1] < want) j++;
+                    const seg = cum[j + 1] - cum[j] || 1;
+                    out.push(lerp3(pts[j], pts[j + 1] ?? pts[j], clamp((want - cum[j]) / seg)));
+                }
+                return out;
+            };
             const cols = [];
             for (let it = 0; it < NT; it++) {
                 const v = it / NT, th = v * TAU;
-                // the column's length: the standing skirt's down this line
+                // the column's length and how far out it hangs on its own: the standing skirt's
                 let Ls = 0, q0 = skirtAt(0, v);
-                for (let k = 1; k <= 12; k++) { const q1 = skirtAt(k / 12, v); Ls += len(sub(q1, q0)); q0 = q1; }
-                const rad = unit(rB([Math.sin(th), 0, -Math.cos(th)])), radH = unit([rad[0], 0, rad[2]]);
+                const sR = [[0, Math.hypot(...secXZ(SKIRT[0][1], SKIRT[0][2], SKIRT[0][3], th))]];
+                for (let k = 1; k <= 12; k++) { const q1 = skirtAt(k / 12, v), [, a, bk, fr] = crow(SKIRT, k / 12); Ls += len(sub(q1, q0)); q0 = q1; sR.push([Ls, Math.hypot(...secXZ(a, bk, fr, th))]); }
+                const standR = (s) => { let i = 0; while (i < sR.length - 2 && sR[i + 1][0] < s) i++; return lerp(sR[i][1], sR[i + 1][1], clamp((s - sR[i][0]) / (sR[i + 1][0] - sR[i][0] || 1))); };
+                const W0 = TB(skirtAt(0, v)), rh = [W0[0] - Cw[0], 0, W0[2] - Cw[2]], r = len(rh) > 1e-4 ? unit(rh) : unit([Math.sin(th), 0, -Math.cos(th)]);
+                const free = column(W0, r, Ls, standR, false);
                 // at the back the cloth is tucked under her as she sits back on her heels
-                const back = smooth(1.15, 0.45, Math.abs(Math.atan2(Math.sin(th), Math.cos(th)))) * (SKP.tuck ?? 1);
-                let p = TB(skirtAt(0, v)), d = unit(rB(sub(skirtAt(0.06, v), skirtAt(0, v)))), run = 0;
-                const raw = [p], ds = Ls / (NS * 2);
-                for (let i = 1; i <= NS * 2; i++) {
-                    let dn = unit(add(mul(d, 0.62), [0, -0.38, 0]));
-                    if (back > 0 && p[1] < 0.15 && p[2] < hipC[2] - 0.02) dn = unit(add(dn, mul([0, -0.2, 1], 0.9 * back)));
-                    let q = add(p, mul(dn, ds)), hit = false;
-                    for (let k = 0; k < 5; k++) { const dd = sdf(q) - CLR; if (dd >= 0) break; hit = true; q = sub(q, mul(grad(q), dd)); }
-                    if (hit) {
-                        let st = sub(q, p);
-                        if (len(st) < ds * 0.35) { const n = grad(q); st = add(st, mul(unit(sub(radH, mul(n, dot(radH, n)))), ds * 0.5)); }
-                        d = unit(st);
-                    } else d = unit(sub(q, p));
-                    // on the floor it runs out only so far: the rest of its length is taken up in its
-                    // folds (the line ends there, and is laid out again over what it reached)
-                    if (p[1] < CLR + 0.006) { run += ds; if (run > FLOOR) break; }
-                    p = add(p, mul(d, ds));
-                    raw.push(p);
-                }
-                const pts = [];
-                for (let i = 0; i <= NS; i++) { const f2 = (i / NS) * (raw.length - 1), i0 = Math.min(raw.length - 2, Math.floor(f2)); pts.push(lerp3(raw[i0], raw[i0 + 1], f2 - i0)); }
-                cols.push(pts);
+                const wt = smooth(1.25, 0.35, Math.abs(Math.atan2(Math.sin(th), Math.cos(th)))) * (SKP.tuck ?? 1);
+                const tk = wt > 0.001 ? column(W0, r, Ls, standR, true) : null;
+                cols.push(tk ? free.map((q, i) => lerp3(q, tk[i], wt)) : free);
             }
             // smoothed round her (neighbouring lines that met the body differently)
-            for (let pass = 0; pass < 3; pass++) {
+            for (let pass = 0; pass < 2; pass++) {
                 const prev = cols.map((c) => c.map((q) => q.slice()));
                 for (let it = 0; it < NT; it++) for (let i = 1; i <= NS; i++) {
                     const a = prev[(it + NT - 1) % NT][i], b = prev[it][i], c2 = prev[(it + 1) % NT][i];
@@ -639,12 +670,17 @@ const AkaneFig = (() => {
         // Leaning forward, the hair's free part hangs from her nape (its weight, not her back): the
         // locks at her sides slide off her shoulders and fall straight past them, the middle ones
         // stay lying on her back (o.pose.hang: how much, 1 by default)
+        // Bowing further, it parts down her back at the cleft nearest the middle (PART_V) and each
+        // half slides away to its side, so the back of her dress shows between them.
         const NAPE = TB(up0([0, 1.36, -0.085]));
-        const hang = (p, s, w) => {
+        const PART_V = 0.405, PART = PO ? smooth(0.2, 0.6, ln0) * (PO.part ?? 1) : 0, sideW = rB([1, 0, 0]);
+        const hang = (p, s, w, v) => {
             if (!PO || ln0 < 0.03) return p;
             const side = smooth(0.42, 0.9, Math.abs(s)), k = ln0 * (PO.hang ?? 1) * (0.2 + 0.8 * side) * smooth(0.04, 0.45, w);
             const r = sub(p, NAPE), c = Math.cos(k), sn = Math.sin(k);
-            return add(NAPE, [r[0], r[1] * c + r[2] * sn, -r[1] * sn + r[2] * c]);
+            const q = add(NAPE, [r[0], r[1] * c + r[2] * sn, -r[1] * sn + r[2] * c]);
+            if (!PART || v == null) return q;
+            return add(q, mul(sideW, (v < PART_V ? -1 : 1) * PART * 0.04 * (1 - 0.6 * smooth(0.3, 0.8, Math.abs(s))) * smooth(0.16, 0.5, w)));
         };
         const UH = 0.3;                                            // the share of the rows over the head
         const LAT0 = -0.3;                                         // where the fall leaves the shell
@@ -672,7 +708,7 @@ const AkaneFig = (() => {
             const top2 = hd(top), kd = 1 - smooth(0, 0.32, w), sw = sway(u, v);
             // (carried by the upper body as it lies on her back; the head's own turn and bow carry its top)
             const pT = TB([x2, up0([0, y, 0], 1)[1], z2]), tT = TB(top);
-            return hang([pT[0] + (top2[0] - tT[0]) * kd + sw[0], pT[1] + (top2[1] - tT[1]) * kd + sw[1], pT[2] + (top2[2] - tT[2]) * kd + sw[2]], s, w);
+            return hang([pT[0] + (top2[0] - tT[0]) * kd + sw[0], pT[1] + (top2[1] - tT[1]) * kd + sw[1], pT[2] + (top2[2] - tT[2]) * kd + sw[2]], s, w, v);
         };
         const sheetSide = (u, v) => { const a = lerp(A0, A1, v); return hdDir([Math.sin(a), u < UH ? 0.7 : 0, -Math.cos(a) - 0.25]); };
         const sheet = mesh(sheetAt, 58, 112, null, sheetSide);
@@ -785,7 +821,9 @@ const AkaneFig = (() => {
         const drawSkirt = () => {
             const U = cells(skirt, (j, i) => skirt.cf[j][i]);
             // the inside of the far hem, where we see into it from above
-            const IU = cells(skirt, (j, i) => !skirt.cf[j][i] && j > skirt.nu - 4);
+            // (posed, from low behind as she walks past: all of its inside, where the eye sees up into
+            // it between the hems, in its shade over the legs)
+            const IU = cells(skirt, (j, i) => !skirt.cf[j][i] && (PO || j > skirt.nu - 4));
             solid([U, IU], D.in);
             paint(U, D.base);
             paint(lightK(skirt, 0.05), D.sh, U);
@@ -924,7 +962,9 @@ const AkaneFig = (() => {
             }
         };
         const drawSheet = () => {
-            const front = (j, i) => sheet.cf[j][i], backF = (j, i) => !sheet.cf[j][i];
+            // (parted: the cells across the parting are not hair)
+            const gap = (j, i) => PART > 0.02 && i === Math.floor(PART_V * sheet.nv) && j >= Math.ceil((UH + 0.17 * (1 - UH)) * sheet.nu);
+            const front = (j, i) => sheet.cf[j][i] && !gap(j, i), backF = (j, i) => !sheet.cf[j][i] && !gap(j, i);
             const U = cells(sheet, front), UB = cells(sheet, backF);
             const capU = cells(cap, (j, i) => cap.cf[j][i]);
             solid([U, UB, capU], H.base);
@@ -2028,8 +2068,9 @@ const AkaneFig = (() => {
     //   .45           lifting it (MAT.gone: the set's lying walkman goes; hers is in her hand,
     //                 where MAT.held(t) says, for the set to run the lead to the headphones)
     //   .5            upright on her heels, holding it at her left side, looking at it
-    //   .6 · .7       the look up the road after him: she rises off her heels, her body turns to
-    //                 her right, her head comes up and tilts back, the hair swings
+    //   .6 · .7       the look up the road after him: her upper body comes up out of the bow and
+    //                 turns to her right, her head tilts back, the hair swings (she stays on her
+    //                 heels: risen on her knees her head would leave the top of the frame)
     //   .8 → 1        held there, the hair settling on twos
     //
     // Her left hand, by the hands skill. The view, from the body: she kneels facing up the road
@@ -2086,8 +2127,6 @@ const AkaneFig = (() => {
     // the toes in a little
     const SEIZA = (sd, hy = 0.22, hz = 0) => ({ hip: [sd * 0.085, hy, hz], knee: [sd * 0.07, 0.055, 0.36], ankle: [sd * 0.072, 0.078, -0.02], toe: unit([-sd * 0.1, -0.2, -0.97]), top: unit([0, -0.98, 0.2]) });
     const SQUAT = (sd) => ({ hip: [sd * 0.085, 0.36, -0.02], knee: [sd * 0.08, 0.32, 0.36], ankle: [sd * 0.075, 0.14, 0.03], toe: [Math.sin(sd * 0.12) * Math.cos(-28 * DEG), Math.sin(-28 * DEG), Math.cos(sd * 0.12) * Math.cos(-28 * DEG)], top: [0, Math.cos(28 * DEG), Math.sin(28 * DEG)] });
-    // risen off the heels (the look up): the knees where they were, the hips up over them
-    const RISE = (sd, hy) => { const hz = 0.36 - Math.sqrt(Math.max(0, 0.39 ** 2 - (hy - 0.055) ** 2)); return SEIZA(sd, hy, hz); };
     const HANDS_LAP = [{ W: [0.1, 0.29, 0.2], hand: { u: [0.05, -0.35, 1], w: [0.15, 1, 0.3], pose: 'flat', swivel: [0.5, -0.2, -1] } }, { W: [-0.1, 0.29, 0.2], hand: { u: [-0.05, -0.35, 1], w: [-0.15, 1, 0.3], pose: 'flat', swivel: [-0.5, -0.2, -1] } }];
     // the drawings: k at which each starts, its pose (o.pose and the head's), where the left
     // hand is (hold: on the walkman, its grip 0 open … 1 closed; lift: the walkman carried)
@@ -2102,14 +2141,14 @@ const AkaneFig = (() => {
             [0.15, walk(W4, 0.0, 0.02, -0.02, [-0.004, -0.03], 0.9)],
             [0.2, walk(W5, 0.0, 0.04, 0.04, [0, 0.025], 0.5)],
             [0.25, { pose: { drop: 0.84 - 0.36, dz: -0.02, lean: 0.62, side: 0.04, legs: [SQUAT(1), SQUAT(-1)], skirt: { drape: 1, tuck: 0, floor: 0.04 }, arms: [{ W: [0.1, 0.34, 0.36], hand: { u: [0.1, -0.6, 1], w: [0.3, 1, 0.3], pose: 'open', swivel: [0.6, -0.3, -1] } }, { W: [-0.1, 0.34, 0.36], hand: { u: [-0.1, -0.6, 1], w: [-0.3, 1, 0.3], pose: 'open', swivel: [-0.6, -0.3, -1] } }] }, bow: 0.25, yaw: 0.1, draught: 0.8 }],
-            [0.3, { pose: { drop: 0.62, lean: 0.22, side: 0.03, twist: -0.06, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 1 }, arms: HANDS_LAP }, bow: 0.48, yaw: 0.28, draught: 0.4 }],
-            [0.35, { pose: { drop: 0.6, lean: 0.42, side: 0.2, twist: -0.2, legs: [SEIZA(1, 0.24), SEIZA(-1, 0.24)], skirt: { drape: 1, tuck: 1 }, arms: [HANDS_LAP[0], { hold: 0.2, lift: 0, over: 0.04 }] }, bow: 0.38, yaw: 0.3, draught: 0.3 }],
-            [0.4, { pose: { drop: 0.6, lean: 0.44, side: 0.22, twist: -0.22, legs: [SEIZA(1, 0.24), SEIZA(-1, 0.24)], skirt: { drape: 1, tuck: 1 }, arms: [HANDS_LAP[0], { hold: 1, lift: 0, over: 0 }] }, bow: 0.36, yaw: 0.3, draught: 0.2 }],
-            [0.45, { pose: { drop: 0.61, lean: 0.34, side: 0.15, twist: -0.18, legs: [SEIZA(1, 0.23), SEIZA(-1, 0.23)], skirt: { drape: 1, tuck: 1 }, arms: [HANDS_LAP[0], { hold: 1, lift: 1 }] }, bow: 0.38, yaw: 0.3, draught: 0.3 }],
-            [0.5, { pose: { drop: 0.62, lean: 0.1, side: 0.02, twist: -0.1, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 1 }, arms: [HANDS_LAP[0], { hold: 1, lift: 2 }] }, bow: 0.5, yaw: 0.36, draught: 0.4 }],
-            [0.6, { pose: { drop: 0.84 - 0.3, dz: 0.057, lean: -0.02, side: -0.04, twist: 0.2, legs: [RISE(1, 0.3), RISE(-1, 0.3)], skirt: { drape: 1, tuck: 0.3 }, arms: [{ ...HANDS_LAP[0], W: [0.12, 0.34, 0.24] }, { hold: 1, lift: 3 }] }, bow: -0.08, yaw: -0.2, draught: 1.1, lash: true }],
-            [0.7, { pose: { drop: 0.84 - 0.36, dz: 0.117, lean: -0.06, side: -0.05, twist: 0.3, legs: [RISE(1, 0.36), RISE(-1, 0.36)], skirt: { drape: 1, tuck: 0 }, arms: [{ ...HANDS_LAP[0], W: [0.13, 0.38, 0.3] }, { hold: 1, lift: 4 }] }, bow: -0.3, yaw: -0.36, draught: 1.3, lash: true }],
-            [0.8, { pose: { drop: 0.84 - 0.36, dz: 0.117, lean: -0.06, side: -0.05, twist: 0.3, legs: [RISE(1, 0.36), RISE(-1, 0.36)], skirt: { drape: 1, tuck: 0 }, arms: [{ ...HANDS_LAP[0], W: [0.13, 0.38, 0.3] }, { hold: 1, lift: 4 }] }, bow: -0.3, yaw: -0.36, draught: 0.7, lash: true }],
+            [0.3, { pose: { drop: 0.62, lean: 0.22, side: 0.03, twist: -0.06, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 0.45 }, arms: HANDS_LAP }, bow: 0.48, yaw: 0.28, draught: 0.4 }],
+            [0.35, { pose: { drop: 0.6, lean: 0.68, side: 0.36, twist: -0.27, legs: [SEIZA(1, 0.24), SEIZA(-1, 0.24)], skirt: { drape: 1, tuck: 0.45 }, arms: [HANDS_LAP[0], { hold: 0.2, lift: 0, over: 0.04 }] }, bow: 0.38, yaw: 0.3, draught: 0.3 }],
+            [0.4, { pose: { drop: 0.6, lean: 0.75, side: 0.4, twist: -0.3, legs: [SEIZA(1, 0.24), SEIZA(-1, 0.24)], skirt: { drape: 1, tuck: 0.45 }, arms: [HANDS_LAP[0], { hold: 1, lift: 0, over: 0 }] }, bow: 0.36, yaw: 0.3, draught: 0.2 }],
+            [0.45, { pose: { drop: 0.61, lean: 0.6, side: 0.3, twist: -0.25, legs: [SEIZA(1, 0.23), SEIZA(-1, 0.23)], skirt: { drape: 1, tuck: 0.45 }, arms: [HANDS_LAP[0], { hold: 1, lift: 1 }] }, bow: 0.38, yaw: 0.3, draught: 0.3 }],
+            [0.5, { pose: { drop: 0.62, lean: 0.1, side: 0.02, twist: -0.1, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 0.45 }, arms: [HANDS_LAP[0], { hold: 1, lift: 2 }] }, bow: 0.5, yaw: 0.36, draught: 0.4 }],
+            [0.6, { pose: { drop: 0.6, lean: 0.04, side: -0.03, twist: 0.22, legs: [SEIZA(1, 0.24), SEIZA(-1, 0.24)], skirt: { drape: 1, tuck: 0.45 }, arms: [{ ...HANDS_LAP[0], W: [0.12, 0.3, 0.2] }, { hold: 1, lift: 3 }] }, bow: -0.12, yaw: -0.3, draught: 1.1, lash: true }],
+            [0.7, { pose: { drop: 0.59, lean: -0.07, side: -0.05, twist: 0.34, legs: [SEIZA(1, 0.25), SEIZA(-1, 0.25)], skirt: { drape: 1, tuck: 0.45 }, arms: [{ ...HANDS_LAP[0], W: [0.13, 0.31, 0.21] }, { hold: 1, lift: 4 }] }, bow: -0.38, yaw: -0.42, draught: 1.3, lash: true }],
+            [0.8, { pose: { drop: 0.59, lean: -0.07, side: -0.05, twist: 0.34, legs: [SEIZA(1, 0.25), SEIZA(-1, 0.25)], skirt: { drape: 1, tuck: 0.45 }, arms: [{ ...HANDS_LAP[0], W: [0.13, 0.31, 0.21] }, { hold: 1, lift: 4 }] }, bow: -0.38, yaw: -0.42, draught: 0.7, lash: true }],
         ];
         // the walk's places (along her heading, m behind the knelt spot): each stance foot stays
         // where it was put down (the right heel from contact to passing, its ball to the next
@@ -2145,7 +2184,7 @@ const AkaneFig = (() => {
     const frameTo = (F, ctr, R) => ({ ...F, ctr, U: R(F.U), D: R(F.D), N: R(F.N) });
     // where the walkman is in her hand: carried up from the mat (lift 1), held at her left side
     // (2), and as she rises (3, 4); her metres for the places
-    const LIFT = [null, { up: 0.09, tilt: 0.25 }, { at: [-0.27, 0.36, 0.13], tilt: 0.45 }, { at: [-0.27, 0.42, 0.19], tilt: 0.5 }, { at: [-0.26, 0.47, 0.25], tilt: 0.55 }];
+    const LIFT = [null, { up: 0.09, tilt: 0.25 }, { at: [-0.27, 0.36, 0.13], tilt: 0.45 }, { at: [-0.26, 0.38, 0.15], tilt: 0.5 }, { at: [-0.25, 0.42, 0.19], tilt: 0.55 }];
     function heldFrame(lift, S) {
         const F = lying();
         if (!lift) return F;
@@ -2168,6 +2207,16 @@ const AkaneFig = (() => {
         if (!A || !A.lift) return null;
         const F = heldFrame(A.lift, matSpot(o));
         return { o: sub(sub(F.ctr, mul(F.D, F.SZ.h / 2)), mul(F.N, F.SZ.d / 2)), U: F.U, D: F.D, N: F.N, ctr: F.ctr };
+    };
+    // Her skin in the store's light out of the doors: as light as the set's light makes it, but
+    // still skin (warm, cooled a little towards the light), not the lavender the night grade turns
+    // a pale paint (the close-up's rule, beamCol); the same for the cream soles of her sandals
+    const WARM = new Set(['skin', 'skinShade', 'nail', 'blush', 'mouth', 'sole', 'soleShade', 'soleEdge'].map((n) => P.C(HEX[n]).map(Math.round).join()));
+    const skinKept = (L) => (col, k) => {
+        const v = L(col, k), c = typeof col === 'string' ? P.C(col) : col;
+        if (!Array.isArray(c) || !WARM.has(c.slice(0, 3).map(Math.round).join())) return v;
+        const Y = (a) => 0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2], s = Y(v) / Math.max(1, Y(c));
+        return c.slice(0, 3).map((x, i) => x * s + (v[i] - x * s) * 0.18);
     };
     function matFig(g, cam, x, z, L, o) {
         const k = clamp(o.kneel ?? 0), D = MK[matKey(k)][1], S = matSpot(o);
@@ -2195,10 +2244,10 @@ const AkaneFig = (() => {
             const pose3 = Hand3.blend(Hand3.POSES.open, Hand3.POSES.drag, A.hold);
             const box = { c: F.ctr, ax: [F.U, F.D, F.N], h: [F.SZ.w / 2, F.SZ.h / 2, F.SZ.d / 2] };
             const before = A.lift ? (gg) => drawWalkman(gg, C3, F, o.t ?? 0) : null;
-            return { W: own(W), hand: { u: S.ownDir(dirWm(F, GRIP.u)), w: S.ownDir(back), pose: pose3, swivel: [-0.9, 0.05, -0.45], behind: [box], before } };
+            return { W: own(W), hand: { u: S.ownDir(dirWm(F, GRIP.u)), w: S.ownDir(back), pose: pose3, swivel: (A.lift ?? 0) >= 2 ? [-0.4, -1, -0.55] : [-0.9, 0.05, -0.45], behind: [box], before } };
         });
         return {
-            ...figure(g, cam, at[0], at[2], L, { t: o.t, psi: S.psi, pose, bow: D.bow, yaw: D.yaw, roll: D.roll ?? 0.02, draught: D.draught, light: MAT.light, lash: D.lash }, 'mat'),
+            ...figure(g, cam, at[0], at[2], skinKept(L), { t: o.t, psi: S.psi, pose, bow: D.bow, yaw: D.yaw, roll: D.roll ?? 0.02, draught: D.draught, light: MAT.light, lash: D.lash }, 'mat'),
             key: matKey(k), gone: MAT.gone,
         };
     }

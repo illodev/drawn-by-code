@@ -221,6 +221,8 @@ const Town = (() => {
         .concat([-580, -544, -508, -472, -436, -400, -364, -328, -292, -256, -220, -184, -148].map((z) => ({ x: CREST.x1 + 0.3 + OFF(z), z, dir: -1 })));
     const MACH = { x0: -26.9, x1: -25.9, z: 147.0, d: 0.72, h: 1.83, y: CREST.y };
     const STAIR = { z: -201.4, w: 1.6, lamp: [-20.7, PLAIN, -200.2] };
+    // (lamps along the low ground's footpath, up and down from the ball ground, their arms over the path)
+    const PLAMPS = [-574, -514, -452, -392, -334, -276, -128, -70].map((z) => [-21.3, PLAIN, z]);
     let NLS = null;
     // the night's lights that light what stands near them: [x, y, z, reach (m), strength, colour]
     function nightLights() {
@@ -231,7 +233,7 @@ const Town = (() => {
             for (let z = L.z[0], i = 0; z <= L.z[1] - (L.open ? 1 : 0); z += L.z[2], i++) if (i % L.lamp === 0) NLS.push([L.x + (L.x < 0 ? 1.3 : -1.3), GROUND + POLE - 4.3, z, 7, 0.9, LAMPC]);
         }
         for (const l of CLAMPS) NLS.push([l.x + l.dir, CREST.y + 4.5, l.z, 6.5, 0.9, LAMPC]);
-        NLS.push([STAIR.lamp[0] + 0.9, PLAIN + 4.3, STAIR.lamp[2], 7, 0.9, LAMPC]);
+        for (const L of [STAIR.lamp, ...PLAMPS]) NLS.push([L[0] + 0.9, PLAIN + 4.3, L[2], 7, 0.9, LAMPC]);
         NLS.push([(MACH.x0 + MACH.x1) / 2, MACH.y + 1.2, MACH.z - 0.35, 2.4, 2.2, VENDC]);
         for (let i = 0, n = Math.round((2 * RAIL.end) / RAIL.panel); i <= n; i += 2) NLS.push([-RAIL.end + i * RAIL.panel, RAIL.y + 1.2, RAIL.z - RAIL.half - 0.3, 2.2, 0.6, WINW]);
         for (let x = RBR.x0 + 10; x < RBR.x1 - 5; x += 22) NLS.push([x, RBR.y + 6, RBR.z, 3, 0.6, LAMPC]);
@@ -1723,12 +1725,17 @@ const Town = (() => {
         for (let k = 0; k < n; k++) { const v0 = k / n, v1 = (k + 0.55) / n; poly(g, [q(0, v0), q(1, v0), q(1, v1), q(0, v1)], tone(col, 0.05)); rule(g, q(0, v0), q(1, v0), dk, clamp(s * 0.05, 0.8, 2), { alpha: 0.8 }); }
         const rc = airy(c, mix(T.frame, T.violet, 0.3), ctr);
         for (const u of [-0.05, 1.05]) { line(g, c, [top[0], top[1] + 0.85, z + u * w], [foot[0], foot[1] + 0.85, z + u * w], rc, clamp(s * 0.06, 0.8, 2.4), { taper: false }); for (const v of [0, 0.5, 1]) line(g, c, [lerp(top[0], foot[0], v), lerp(top[1], foot[1], v), z + u * w], [lerp(top[0], foot[0], v), lerp(top[1], foot[1], v) + 0.85, z + u * w], rc, clamp(s * 0.06, 0.8, 2.4), { taper: false }); }
-        // the lamp at their foot
-        const L = STAIR.lamp, ph = [L[0], L[1] + 4.4, L[2]], hh = [L[0] + 0.95, L[1] + 4.2, L[2]], pc2 = airy(c, mix(T.pole, T.frame, 0.15), ph), ls = c.scaleAt(L);
+        plainLamp(g, c, STAIR.lamp, 999);   // the lamp at their foot
+    }
+    // a lamp on the low ground: a post, an arm towards the river, its head and its pool
+    function plainLamp(g, c, L, i) {
+        const ph = [L[0], L[1] + 4.4, L[2]], hh = [L[0] + 0.95, L[1] + 4.2, L[2]];
+        if (c.depth(L) < 1 || !inFrame(c, ph, 200)) return;
+        const pc2 = airy(c, mix(T.pole, T.frame, 0.15), ph), ls = c.scaleAt(L);
         line(g, c, L, ph, pc2, clamp(ls * 0.12, 1, 20), { taper: false });
         line(g, c, [L[0], L[1] + 4.35, L[2]], hh, pc2, clamp(ls * 0.07, 1, 12), { taper: false });
         lampHead(g, c, hh, 1, PLAIN);
-        if (c.depth(hh) > 1 && !underCrest(c, hh)) { const qq = c.pt(hh); c.lamps.push({ x: qq[0], y: qq[1] + ls * 0.08, s: c.scaleAt(hh), i: 999 }); }
+        if (c.depth(hh) > 1 && !underCrest(c, hh)) { const qq = c.pt(hh); c.lamps.push({ x: qq[0], y: qq[1] + ls * 0.08, s: c.scaleAt(hh), i }); }
     }
 
     // ------------------------------------------------------------------ the baseball ground
@@ -1749,18 +1756,35 @@ const Town = (() => {
     function plainN(g, c) {
         const up = [0, 1, 0], r = P.rng('plainN'), y = PLAIN + 0.02, items = [];
         const edge = (z) => OFF(z) - 21.6;   // where the grass meets the low revetment's top
+        // the grass mown in long bands along the levee, every other band a shade lighter, and
+        // rougher, darker grass left along the water (each a shade apart: the grade triples it)
+        for (let z = -600; z < -30; z += 30) {
+            const zb = Math.min(z + 30.5, -30), ctr = [0, y, (z + zb) / 2];
+            if (c.depth([-20, y, zb]) < 3 && c.depth([edge(z), y, z]) < 3) continue;
+            const gr = lit(c, T.grass, up, [(-21 + edge(z)) / 2, y, (z + zb) / 2]);
+            for (let x0 = -21.2, b = 0; x0 < Math.max(edge(z), edge(zb)) - 9; x0 += 6.5, b++) {
+                if (b % 2) continue;
+                const xa = Math.min(x0 + 6.5, edge(z) - 9), xb = Math.min(x0 + 6.5, edge(zb) - 9);
+                if (xa <= x0 + 0.5 && xb <= x0 + 0.5) continue;
+                const q = [[x0, y, z], [x0, y, zb], [Math.max(x0, xb), y, zb], [Math.max(x0, xa), y, z]];
+                if (!inFrame(c, [x0 + 3, y, (z + zb) / 2], 900)) continue;
+                area(g, c.poly(q), tone(gr, 0.016, -0.01), { seed: 'mow' + z + '/' + b, wob: 0.3, flat: true, alpha: 0.7 });
+            }
+            const rq = [[edge(z) - 9, y, z], [edge(zb) - 9, y, zb], [edge(zb) - 1, y, zb], [edge(z) - 1, y, z]];
+            if (inFrame(c, [edge(z) - 5, y, (z + zb) / 2], 900)) area(g, c.poly(rq), tone(gr, -0.018, 0.01), { seed: 'rough' + z, wob: 0.9, flat: true, alpha: 0.75 });
+        }
         // the footpath: a pale band of trodden earth, its edges broken by the grass
         for (let z = -600; z < -24; z += 10) {
             const zb = Math.min(z + 10.2, -24), ctr = [-20.4, y, (z + zb) / 2];
             if (c.depth(ctr) < 3 || !inFrame(c, ctr, 300)) continue;
-            const s = c.scaleAt(ctr), col = lit(c, mix(T.earth, T.grass, 0.25), up, ctr);
+            const s = c.scaleAt(ctr), col0 = lit(c, mix(T.earth, T.grass, 0.25), up, ctr), col = s < 10 ? mix(col0, tone(col0, 0.05, -0.02), smooth(10, 5, s)) : col0;
             area(g, c.poly([[-21.15, y, z], [-21.15, y, zb], [-19.65, y, zb], [-19.65, y, z]]), col, { seed: 'fp' + z, wob: s > 8 ? 0.6 : 0.2, flat: s < 4 });
             if (s > 7) for (let k = 0; k < 10; k++) { const e = c.pt([r() < 0.5 ? -21.15 : -19.65, y, lerp(z, zb, r())]); P.dab(g, e[0], e[1], s * (0.2 + r() * 0.4), s * 0.06, 0, lit(c, T.grass, up, ctr), { alpha: 0.7, seed: k + z }); }
         }
         // the football pitch: its lines worn to a ghost, the goalmouths worn to the earth
         { const P2 = PITCH, ctr = [P2.x, y, (P2.z0 + P2.z1) / 2];
             if (c.depth(ctr) > 3 && inFrame(c, ctr, 800)) {
-                const s = c.scaleAt(ctr), chalk = mix(lit(c, pc('#f4f0ea'), up, ctr), lit(c, T.grass, up, ctr), 0.55), w = clamp(s * 0.1, 0.6, 3);
+                const s = c.scaleAt(ctr), chalk = mix(lit(c, pc('#f4f0ea'), up, ctr), lit(c, T.grass, up, ctr), 0.45), w = clamp(s * 0.1, 1.1, 3);
                 for (const zz of [P2.z0, P2.z1]) area(g, c.poly([[P2.x - 5, y, zz], [P2.x + 5, y, zz], [P2.x + 4, y, zz + (zz < -350 ? 7 : -7)], [P2.x - 4, y, zz + (zz < -350 ? 7 : -7)]]), lit(c, mix(T.earth, T.grass, 0.4), up, ctr), { seed: 'gm' + zz, wob: 0.6 });
                 const X0 = P2.x - P2.w / 2, X1 = P2.x + P2.w / 2, zm = (P2.z0 + P2.z1) / 2;
                 for (const [a, b] of [[[X0, P2.z0], [X1, P2.z0]], [[X1, P2.z0], [X1, P2.z1]], [[X1, P2.z1], [X0, P2.z1]], [[X0, P2.z1], [X0, P2.z0]], [[X0, zm], [X1, zm]]]) line(g, c, [a[0], y, a[1]], [b[0], y, b[1]], chalk, w, { taper: false, alpha: 0.55, dry: 0.6 });
@@ -1777,6 +1801,7 @@ const Town = (() => {
             items.push({ p: [(x0 + x1) / 2, y, z + zl / 2], draw: () => reeds(g, c, x0, x1, z, z + zl, sd) });
         }
         for (const [x, z, h] of PTREES) items.push({ p: [x, y, z], draw: () => tree(g, c, { x, z, h, y0: PLAIN, seed: 7000 + Math.round(-z) }) });
+        PLAMPS.forEach((L, i) => items.push({ p: L, draw: () => plainLamp(g, c, L, 900 + i) }));
         items.sort((a, b) => c.dist(b.p) - c.dist(a.p));
         for (const it of items) if (c.depth(it.p) > 1.5 && inFrame(c, it.p, 200)) it.draw();
     }
@@ -1895,7 +1920,8 @@ const Town = (() => {
         if (c.depth(ctr) < -40 || !inFrame(c, ctr, 1400)) return;
         const P3 = (xz, y = FY) => [xz[0], y, xz[1]], s = c.scaleAt(ctr) || 1, up = [0, 1, 0], r = P.rng('field');
         // (at night the grade triples a small difference: the marks in the earth stay near its value)
-        const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), ed = c.night ? tone(earth, -0.03, 0.025) : tone(earth, -0.08, 0.06), el = c.night ? tone(earth, 0.03, -0.015) : tone(earth, 0.06, -0.04);
+        // (seen from far at night the haze would take the worn earth into the grass: it is kept apart)
+        const fr = c.night ? smooth(10, 5, s) : 0, earth = mix(lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), tone(lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), 0.055, 0), fr), ed = c.night ? tone(earth, -0.03, 0.025) : tone(earth, -0.08, 0.06), el = c.night ? tone(earth, 0.03, -0.015) : tone(earth, 0.06, -0.04);
         // the worn earth: the infield's fan, a skin round home, the mound
         const fan = [P3(fld(4.5, DIA + 180))];
         for (let i = 0; i <= 24; i++) fan.push(P3(fld(i === 0 || i === 24 ? 30 : 36.5 + 1.4 * P.n1(7, i * 0.6), DIA - 49 + (98 * i) / 24)));
@@ -1960,7 +1986,9 @@ const Town = (() => {
     function backstop(g, c) {
         const H5 = 5.4, ctr = [HOME[0] - 4, FY + 2.5, HOME[1] - 4];
         if (!inFrame(c, ctr, 600) || c.depth(ctr) < 0.5) return;
-        const pipe = airy(c, mix(T.frame, T.violet, 0.4), ctr), mesh = airy(c, mix(T.frame, T.violet, 0.25), ctr), board = lit(c, pc('#6f8a78'), [Math.sin((DIA + 180) * DEG) * -1, 0, Math.cos((DIA + 180) * DEG) * -1], ctr);
+        // (from far at night, a dark silhouette over the earth, as the pylons stand against the sky)
+        const fr = c.night ? 0.55 * smooth(12, 5, c.scaleAt(ctr)) : 0, sil = (col) => (fr ? mix(col, tgt('#26263f'), fr) : col);
+        const pipe = sil(airy(c, mix(T.frame, T.violet, 0.4), ctr)), mesh = sil(airy(c, mix(T.frame, T.violet, 0.25), ctr)), board = sil(lit(c, pc('#6f8a78'), [Math.sin((DIA + 180) * DEG) * -1, 0, Math.cos((DIA + 180) * DEG) * -1], ctr));
         for (let k = 0; k < 3; k++) {
             const a = STOP[k], b = STOP[k + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]), s = c.scaleAt([(a[0] + b[0]) / 2, FY + 2, (a[1] + b[1]) / 2]);
             const q = map(c, [a[0], FY, a[1]], [b[0] - a[0], 0, b[1] - a[1]], [0, 1, 0]);   // u along, v metres up

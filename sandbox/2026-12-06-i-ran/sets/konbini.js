@@ -2298,6 +2298,15 @@ const Konbini = (() => {
             const za = it.z - ln.w / 2 + 0.01, zb = it.z + ln.w / 2 + 0.024, hs = ln.h * 0.99;
             T.Q([[0.193, 0.797, za], [0.193, 0.797, zb], [0.193 - s1 * hs, 0.797 + c1 * hs, zb], [0.193 - s1 * hs, 0.797 + c1 * hs, za]], '#4a473e', { seed: it.seed + 'sh', flat: true, wob: 0.5, alpha: 0.42 });
             P.item(g, F, spec(c, ln, it, [0.15, 0.95, it.z], 1, key(it.z), mute), ours ? 'ours' : it.seed);
+            // ours: its front cover painted over the block as magazine() paints the copy in his
+            // hands (paintSpread on one closed half R whose outside is this face, spine at +z), so
+            // the copy he takes off the tier is the one he holds
+            if (ours) {
+                const n = [c1, s1, 0], foot = v3.sub([o3[0], o3[1], it.z + ln.w / 2], v3.k(n, MAG.t)), Sv = [-s1 * MAG.h, c1 * MAG.h, 0], Nv = v3.k(n, -1);
+                const hf = { id: 'R', h: 1, E: [0, 0, -MAG.w], N: Nv, bow: 0 }, gs = { foot, S: Sv, N: Nv, A: [0, 0, -1], halves: [hf] };
+                gs.at = (h, s, v, d = 0) => v3.add(v3.add(v3.add(foot, v3.k(Sv, v)), v3.k(h.E, s)), v3.k(h.N, -d));
+                paintSpread(g, c, gs);
+            }
             // the copies behind the front one: their top edges
             for (let k = 1; k < it.copies; k++) {
                 const a = F.p(0.02, 1, k / it.copies), b = F.p(0.98, 1, k / it.copies);
@@ -3573,6 +3582,626 @@ const Konbini = (() => {
         if (view === 'enter' || view === 'feet') doorLeaves(g, c, clamp(o.door ?? 0));
     }
 
+    // >>> solo · the ice-cream chest >>>
+    // ================================================================== the solo: the ice-cream chest
+    // Bars 125–127 (segments/solo.js, 205.83–209.13 s): the same store at night, at the chest
+    // freezer by the counter, from inside it. Nothing of the other views changes: the chest stands
+    // where none of them looks (behind the gondola from 'enter' and 'feet', behind 'aisle', 'stop'
+    // and the rest), and interior() (the store from the street) does not paint it.
+    //
+    // REFERENCES FOLLOWED (looked at, not copied; nothing kept in the repo): photographs of the
+    // flat ice-cream cases of Japanese convenience stores of the late 1980s–90s (アイスケース, the
+    // makers' flat open-top freezers on castors) and their makers' brochures:
+    //   · a white enamelled cabinet some 0.85 high, a kick plinth, a stainless rim, and a lid of two
+    //     flat glass panes in aluminium frames that ride in plastic tracks on the long sides, each
+    //     pane half the length, one on a higher track so it slides over the other; a pull bar at
+    //     each pane's outer end; a sticker on the glass asking you to close the lid;
+    //   · inside, a pale blue-white liner with rime that builds up thickest just under the rim and
+    //     in the corners (a white crust with a crystalline lower edge, grey-blue where it is thick);
+    //     chromed wire dividers into compartments; the makers' open-topped display cartons stood
+    //     in them, printed front and sides, filled with the line they hold (lollies lying in layers
+    //     with their crimped ends out, cups standing in rows, cones in a row of paper sleeves,
+    //     multipack boxes laid flat); price cards clipped to the dividers; a dial thermometer;
+    //   · opened in a warm room, the cold air pours over the rim as a low white vapour that rolls
+    //     and falls down the outside and is gone in a second or two.
+    // Every brand, picture and word on the stock is our own (the maker ユキヤ, the lines below).
+    //
+    // THE PLAN: the chest x 2.5…3.2, z −2.75…−1.5 (its long side along the aisle), rim 0.86 up,
+    // walls 0.065 thick, between the gondola's near end and the counter (COUNTER front z −3.3).
+    // Its lid: pane A over z −2.75…−2.105 on the upper track, pane B over −2.145…−1.5 on the lower;
+    // A slides +z over B by CHEST.slide × o.lid. Compartments: three bands across x (her side, the
+    // middle, the camera's) by four along z, one display carton to each.
+    //
+    // THE VIEW 'chest': the eye inside the chest among the cartons on the far side from her (its
+    // eye 0.72 up, under the rim), tilted up 22°, a wide lens (f 700): the cartons against her wall with
+    // their fronts to us at the bottom, the rim across the frame, and through the opening her face
+    // leaning over it, him behind her by the counter's corner, the counter with its register and
+    // the cigarettes, the copier, the doors to the night street.
+    //   marks: akane [2.2, −2.42] (0.3 from the chest's side, facing +x into it: VIEWS.chest.face
+    //          gives each one's heading, rad, 0 = +z, π/2 = +x), riku [1.45, −2.75] (behind her on
+    //          her right, between her and the doors, the night street behind him)
+    //   back(g, env, 'chest', t, o) lays the store, the chest's inside (its walls and rime, the
+    //     cartons on her side), then
+    //     o.between(g, cam): the cast, CLIPPED to what is outside the chest (the opening: whatever
+    //       of them is below the rim is hidden by the chest's walls, as it should be), then
+    //     o.inside(g, cam): what is inside the chest nearer than her wall (her hand when she
+    //       reaches in), not clipped.
+    //   fore(g, env, 'chest', t, o): the cartons nearer the eye, the two panes, the vapour.
+    //   o.lid    0 shut … 1 open: how far the near pane (A, the one between the eye and her) is slid
+    //   o.breath 0…1: the cold vapour rolling out over her rim and down, changing drawing on twos
+    //   o.taken  true: two lollies gone from the top of the row against her wall
+    //            (Konbini.chest.taken: where they lay, for her hand)
+    //   Konbini.chestLight(x, y, z, t, o) → L(col, k): the store's tubes and the chest's cold light
+    //     from below (with L.dir, the way to that light, for a figure's o.light).
+    const CHEST = { x0: 2.5, x1: 3.2, z0: -2.75, z1: -1.5, top: 0.86, wall: 0.065, well: 0.3, pane: 0.645, slide: 0.6, trackA: 0.902, trackB: 0.884 };
+    const CIN = { x0: CHEST.x0 + CHEST.wall, x1: CHEST.x1 - CHEST.wall, z0: CHEST.z0 + CHEST.wall, z1: CHEST.z1 - CHEST.wall };
+    VIEWS.chest = { eye: [3.08, 0.72, -2.0], yaw: 236, pitch: 22, f: 700, cy: 540, marks: { akane: [2.2, -2.42], riku: [1.45, -2.75] }, face: { akane: Math.PI / 2, riku: 1.16 }, flick: null };
+    // the store behind the opening: its near end, the window wall and the doors, the ceiling
+    PAINT1.chest = (g, c) => {
+        shell(g, c);
+        walls(g, c);
+        nearEnd(g, c);
+        windowWall(g, c);
+        doorway(g, c);
+        entrance(g, c);
+        tubes(g, c);
+        nearTubes(g, c);
+        fittings(g, c);
+    };
+    // the plan's rows of tubes carried on over the near end (centred at z −2.4, as the rows step
+    // every 1.5 from −0.9): the light over the counter and the doors that the views of the far
+    // end never needed. Only this view paints them.
+    function nearTubes(g, c) {
+        const T = tools(g, c), h = TUBES.len / 2, z = -2.4;
+        for (const x of TUBES.rows) {
+            if (c.depth([x, CEIL, z - h]) < 0.2 && c.depth([x, CEIL, z + h]) < 0.2) continue;
+            const m = c.P({ x, y: CEIL, z });
+            if (m.depth > 0.3) P.glow(g, m.x, m.y, 1.5 * m.s, 0.55 * m.s, '#f4faea', 0.42, 'screen', T.ang([x, CEIL, z - h], [x, CEIL, z + h]));
+            T.Q([[x - 0.065, 2.545, z - h - 0.04], [x + 0.065, 2.545, z - h - 0.04], [x + 0.065, 2.545, z + h + 0.04], [x - 0.065, 2.545, z + h + 0.04]], '#eef2e6', { seed: 'nch' + x, wob: 0.3, flat: true });
+            const sx = c.eye[0] < x ? -1 : 1;
+            T.Q([[x + sx * 0.065, 2.545, z - h - 0.04], [x + sx * 0.065, 2.545, z + h + 0.04], [x + sx * 0.065, CEIL, z + h + 0.04], [x + sx * 0.065, CEIL, z - h - 0.04]], '#c2cabd', { seed: 'ncs' + x, wob: 0.3, flat: true });
+            const s = c.seg([x, TUBES.y, z - h], [x, TUBES.y, z + h]);
+            if (s) P.tube(g, s[0], s[1], clamp(0.036 * c.scaleAt([x, TUBES.y, z]), 1.6, 26), { seed: 'ntube' + x });
+        }
+    }
+    // the chest's paints, as the store's tubes light them through the glass: cold, and darker the
+    // deeper in the well a thing is
+    const IC = { liner: '#e4eef1', linerDeep: '#b3c7cf', frost: '#f4f9f8', frostMid: '#dbe9ee', frostShade: '#a9c0cc', rim: '#e9ede6', rimShade: '#a9b2ae', track: '#8d9796', trackDark: '#58625f', alu: '#c3cbc8', aluShade: '#7f8a89', aluDark: '#4c5654', wire: '#dfe6e6', wireShade: '#7d8c92', card: '#2d2a33' };
+    const FACEK = { top: 1.06, front: 0.95, side: 0.8, under: 0.6 };
+    const ice = (col, y, face = 'front') => {
+        const c0 = P.C(col), k = (FACEK[face] ?? 1) * (1 - 0.3 * clamp((CHEST.top - y) / 0.5)), v = [c0[0] * k, c0[1] * k, c0[2] * k];
+        return mix(v, [v[0] * 0.92 + 10, v[1] * 0.98 + 14, v[2] + 22], 0.35);
+    };
+    // the lines in the chest (our own), each in its maker's display carton
+    const ICES = {
+        soda: { kind: 'bar', word: 'ソーダ ボー', sub: 'ソーダ アジ', body: '#78bfe3', band: '#f4f6ef', ink: '#1e4a86', hi: '#ffffff', accent: '#e4504a', pic: 'cloud', price: '60円' },
+        ichigo: { kind: 'cup', word: 'イチゴ ミルク', sub: 'ミルク タップリ', body: '#f0a1b5', band: '#fbeef0', ink: '#b02d3e', hi: '#fff7f2', accent: '#d8363f', pic: 'berry', price: '120円' },
+        cone: { kind: 'cone', word: 'チョコ コーン', sub: 'パリパリ チョコ', body: '#c63a31', band: '#f2e2c2', ink: '#fbf1dc', hi: '#f6d77a', accent: '#5a3324', pic: 'cone', price: '150円' },
+        mikan: { kind: 'cup', word: 'ミカン コオリ', sub: 'カジツ イリ', body: '#f2993a', band: '#fff2d4', ink: '#28468a', hi: '#fffbe8', accent: '#4e9a52', pic: 'mikan', price: '100円' },
+        azuki: { kind: 'pack', word: 'アズキ バー', sub: '6ポン イリ', body: '#7b3036', band: '#f1e3c6', ink: '#f6ebd4', hi: '#e7c36a', accent: '#c9a04a', pic: 'beans', price: '298円' },
+        monaka: { kind: 'flat', word: 'バニラ モナカ', sub: 'サクサク', body: '#d6b153', band: '#6b3f2a', ink: '#4f2a1b', hi: '#fbf1d0', accent: '#f6efdc', pic: 'wafer', price: '120円' },
+        yuki: { kind: 'pack', word: 'ユキ ダマ', sub: '2コ イリ', body: '#eef1ee', band: '#3d6fae', ink: '#2b4c86', hi: '#ffffff', accent: '#e05a6a', pic: 'flake', price: '130円' },
+    };
+    // three bands across x (her wall, the middle, the eye's), four compartments along z
+    const BANDS = [[CIN.x0, 2.76], [2.765, 2.95], [2.955, CIN.x1]], COMPS = [CIN.z0, -2.405, -2.125, -1.845, CIN.z1];
+    const STOCKED = [['soda', 'ichigo', 'yuki', 'monaka'], ['cone', 'mikan', 'soda', 'azuki'], ['azuki', 'monaka', 'ichigo', 'cone']];
+    // how high each band's cartons stand (their floor and rim): her side piled to the load line
+    const CARTON = [[0.6, 0.735], [0.47, 0.6], [0.44, 0.58]];
+    const TAKEN = [1, 2];   // the two lollies she takes: the 2nd and 3rd of the top layer in her row
+
+    // a 2D painting cached on its own canvas, to be laid on a face in the world
+    const LABELS = new Map();
+    function label(key, w, h, paint) {
+        if (!LABELS.has(key)) {
+            const cv = document.createElement('canvas');
+            cv.width = w;
+            cv.height = h;
+            paint(cv.getContext('2d'), w, h);
+            LABELS.set(key, cv);
+        }
+        return LABELS.get(key);
+    }
+    // lettering on a label: one or two outlines under the ink
+    const say = (g, str, x, y, ch, col, o = {}) => {
+        const cell = { o: [x, y], u: [ch * (o.aspect ?? 0.92), 0], v: [0, ch] }, seed = o.seed ?? str;
+        if (o.edge) P.letter(g, str, cell, { col: o.edge, w: ch * (o.ew ?? 0.34), seed, gap: o.gap ?? 0.06 });
+        P.letter(g, str, cell, { col, w: ch * (o.w ?? 0.15), seed, gap: o.gap ?? 0.06 });
+    };
+    const sayW = (str, ch, o = {}) => [...str].reduce((a, s) => a + (s === ' ' ? 0.5 : 1 + (o.gap ?? 0.06)), 0) * ch * (o.aspect ?? 0.92);
+    // the pictures on the packs
+    function pic(g, kind, x, y, r, L, seed) {
+        const R = P.rng(seed);
+        if (kind === 'cloud') {
+            for (const [dx, dy, k] of [[-0.55, 0.15, 0.55], [0.55, 0.12, 0.6], [0, -0.2, 0.72], [-0.2, 0.3, 0.6], [0.3, 0.32, 0.55]]) P.area(g, P.oval(x + dx * r, y + dy * r, k * r, k * r * 0.92, 18), '#f8fbf8', { seed: seed + dx, wob: 0.5, flat: true });
+            P.area(g, P.oval(x + 0.1 * r, y + 0.55 * r, 1.05 * r, 0.16 * r, 16), '#cfe3ee', { seed: seed + 'sh', flat: true, wob: 0.3 });
+            for (const s of [-1, 1]) {
+                P.dab(g, x + s * 0.28 * r, y, 0.11 * r, 0.16 * r, 0, '#22324a', { seed: seed + 'e' + s });
+                P.dab(g, x + s * 0.28 * r - 0.03 * r, y - 0.04 * r, 0.04 * r, 0.05 * r, 0, '#ffffff', { seed: seed + 'g' + s });
+                P.dab(g, x + s * 0.5 * r, y + 0.2 * r, 0.2 * r, 0.11 * r, 0, '#f2a2b0', { seed: seed + 'c' + s, alpha: 0.9 });
+            }
+            P.stroke(g, [[x - 0.12 * r, y + 0.22 * r], [x, y + 0.3 * r], [x + 0.12 * r, y + 0.22 * r]], Math.max(1, 0.05 * r), '#22324a', { seed: seed + 'm' });
+            P.area(g, [[x + 0.95 * r, y - 0.55 * r], [x + 1.05 * r, y - 0.3 * r], [x + 0.95 * r, y - 0.22 * r], [x + 0.85 * r, y - 0.3 * r]], '#4a9ad0', { seed: seed + 'd', flat: true, wob: 0.3 });
+        } else if (kind === 'berry') {
+            const body = [[x, y + 0.95 * r], [x - 0.62 * r, y + 0.25 * r], [x - 0.8 * r, y - 0.25 * r], [x - 0.5 * r, y - 0.6 * r], [x, y - 0.55 * r], [x + 0.5 * r, y - 0.6 * r], [x + 0.8 * r, y - 0.25 * r], [x + 0.62 * r, y + 0.25 * r]];
+            P.area(g, body, '#d8303c', { seed: seed + 'b', wob: 0.8, flat: true });
+            P.area(g, [[x - 0.45 * r, y - 0.42 * r], [x - 0.15 * r, y - 0.5 * r], [x - 0.3 * r, y + 0.1 * r], [x - 0.55 * r, y]], '#ef6a6a', { seed: seed + 'h', wob: 0.5, flat: true });
+            for (let i = 0; i < 16; i++) P.dab(g, x + (R() - 0.5) * 1.1 * r, y + (R() - 0.35) * 1.0 * r * (1 - 0.3 * R()), 0.07 * r, 0.1 * r, 0.3, '#f7d86a', { seed: seed + 's' + i });
+            for (let i = 0; i < 5; i++) {
+                const a = -Math.PI / 2 + (i - 2) * 0.55;
+                P.area(g, [[x, y - 0.5 * r], [x + Math.cos(a - 0.25) * 0.42 * r, y - 0.55 * r + Math.sin(a - 0.25) * 0.3 * r], [x + Math.cos(a) * 0.55 * r, y - 0.55 * r + Math.sin(a) * 0.36 * r], [x + Math.cos(a + 0.25) * 0.42 * r, y - 0.55 * r + Math.sin(a + 0.25) * 0.3 * r]], '#3f8a44', { seed: seed + 'l' + i, flat: true, wob: 0.3 });
+            }
+            // the milk round it
+            P.area(g, P.oval(x - 0.9 * r, y + 0.75 * r, 0.55 * r, 0.25 * r, 14), '#fdf8f2', { seed: seed + 'm1', flat: true, wob: 0.6 });
+            P.area(g, P.oval(x + 0.85 * r, y + 0.8 * r, 0.45 * r, 0.22 * r, 14), '#fdf8f2', { seed: seed + 'm2', flat: true, wob: 0.6 });
+        } else if (kind === 'mikan') {
+            P.area(g, P.oval(x, y, 0.85 * r, 0.78 * r, 22), '#f07a1e', { seed: seed + 'o', flat: true, wob: 0.4 });
+            P.area(g, P.oval(x - 0.25 * r, y - 0.22 * r, 0.32 * r, 0.24 * r, 12), '#f8ad55', { seed: seed + 'h', flat: true, wob: 0.4 });
+            for (let i = 0; i < 14; i++) P.dab(g, x + (R() - 0.5) * 1.3 * r, y + (R() - 0.5) * 1.2 * r, 0.06 * r, 0.06 * r, 0, '#d8620f', { seed: seed + 'p' + i, alpha: 0.8 });
+            P.area(g, [[x + 0.05 * r, y - 0.72 * r], [x + 0.7 * r, y - 1.05 * r], [x + 0.95 * r, y - 0.8 * r], [x + 0.4 * r, y - 0.62 * r]], '#3e8a42', { seed: seed + 'l', flat: true, wob: 0.3 });
+            P.rule(g, [x + 0.1 * r, y - 0.7 * r], [x + 0.75 * r, y - 0.88 * r], '#2a6a30', Math.max(1, 0.05 * r), { seed: seed + 'v' });
+            // ice chips
+            for (let i = 0; i < 4; i++) P.area(g, [[x - 1.1 * r + i * 0.2 * r, y + 0.9 * r], [x - 0.95 * r + i * 0.2 * r, y + 0.7 * r], [x - 0.82 * r + i * 0.2 * r, y + 0.95 * r]], '#e9f6fb', { seed: seed + 'i' + i, flat: true, wob: 0.2 });
+        } else if (kind === 'cone') {
+            P.area(g, [[x - 0.45 * r, y - 0.2 * r], [x + 0.45 * r, y - 0.2 * r], [x, y + 1.05 * r]], '#e0b46a', { seed: seed + 'w', flat: true, wob: 0.3 });
+            for (let i = -3; i <= 3; i++) {
+                P.rule(g, [x + i * 0.13 * r, y - 0.2 * r], [x + i * 0.13 * r + 0.3 * r, y + 0.55 * r], '#b5823e', Math.max(1, 0.035 * r), { seed: seed + 'x' + i, alpha: 0.8 });
+                P.rule(g, [x + i * 0.13 * r, y - 0.2 * r], [x + i * 0.13 * r - 0.3 * r, y + 0.55 * r], '#b5823e', Math.max(1, 0.035 * r), { seed: seed + 'y' + i, alpha: 0.8 });
+            }
+            P.area(g, [[x - 0.55 * r, y - 0.15 * r], [x - 0.5 * r, y - 0.55 * r], [x - 0.2 * r, y - 0.8 * r], [x + 0.15 * r, y - 0.9 * r], [x + 0.5 * r, y - 0.6 * r], [x + 0.55 * r, y - 0.15 * r]], '#5a3022', { seed: seed + 'c', wob: 0.6, flat: true });
+            P.stroke(g, [[x - 0.35 * r, y - 0.5 * r], [x, y - 0.68 * r], [x + 0.3 * r, y - 0.45 * r]], Math.max(1, 0.08 * r), '#8a5034', { seed: seed + 'hl' });
+            for (let i = 0; i < 6; i++) P.dab(g, x + (R() - 0.5) * 0.8 * r, y - (0.3 + R() * 0.45) * r, 0.07 * r, 0.04 * r, R() * 3, ['#f2d46a', '#e05050', '#7fc0e0'][i % 3], { seed: seed + 'sp' + i });
+        } else if (kind === 'beans') {
+            P.area(g, [[x - 0.95 * r, y - 0.32 * r], [x + 0.95 * r, y - 0.32 * r], [x + 0.95 * r, y + 0.32 * r], [x - 0.95 * r, y + 0.32 * r]], '#5c2a2c', { seed: seed + 'bar', wob: 0.4, flat: true });
+            P.rule(g, [x - 0.85 * r, y - 0.22 * r], [x + 0.85 * r, y - 0.22 * r], '#8a4a46', Math.max(1, 0.06 * r), { seed: seed + 'hl' });
+            P.rule(g, [x + 0.95 * r, y], [x + 1.45 * r, y], '#e8d6b0', Math.max(1.2, 0.14 * r), { seed: seed + 'st' });
+            for (let i = 0; i < 9; i++) P.dab(g, x + (R() - 0.5) * 1.7 * r, y + (R() - 0.5) * 0.5 * r, 0.16 * r, 0.11 * r, R() * 3, '#3e1a1c', { seed: seed + 'b' + i });
+            for (let i = 0; i < 7; i++) {
+                const bx = x - 0.9 * r + i * 0.3 * r, by = y + 0.62 * r + (i % 2) * 0.08 * r;
+                P.dab(g, bx, by, 0.2 * r, 0.14 * r, 0.4, '#6b2226', { seed: seed + 'a' + i });
+                P.dab(g, bx - 0.03 * r, by - 0.03 * r, 0.06 * r, 0.03 * r, 0.4, '#c77a6e', { seed: seed + 'ah' + i });
+            }
+        } else if (kind === 'wafer') {
+            P.area(g, [[x - 1.0 * r, y - 0.55 * r], [x + 1.0 * r, y - 0.55 * r], [x + 1.0 * r, y + 0.55 * r], [x - 1.0 * r, y + 0.55 * r]], '#d39a52', { seed: seed + 'w', wob: 0.3, flat: true });
+            for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) P.area(g, [[x - 0.92 * r + i * 0.38 * r, y - 0.47 * r + j * 0.33 * r], [x - 0.6 * r + i * 0.38 * r, y - 0.47 * r + j * 0.33 * r], [x - 0.6 * r + i * 0.38 * r, y - 0.2 * r + j * 0.33 * r], [x - 0.92 * r + i * 0.38 * r, y - 0.2 * r + j * 0.33 * r]], '#e9b96c', { seed: seed + 'c' + i + j, flat: true, wob: 0.2 });
+            P.area(g, [[x - 1.0 * r, y - 0.08 * r], [x + 1.0 * r, y - 0.08 * r], [x + 1.0 * r, y + 0.1 * r], [x - 1.0 * r, y + 0.1 * r]], '#fbf3dc', { seed: seed + 'ice', wob: 0.5, flat: true });
+        } else if (kind === 'flake') {
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2, ex = x + Math.cos(a) * r, ey = y + Math.sin(a) * r, lw = Math.max(1, 0.1 * r);
+                P.rule(g, [x, y], [ex, ey], '#3d6fae', lw, { seed: seed + 'a' + i, dry: 0 });
+                for (const k of [0.45, 0.72]) {
+                    const mx = x + Math.cos(a) * r * k, my = y + Math.sin(a) * r * k, l = r * (0.36 - k * 0.25);
+                    for (const s of [-1, 1]) P.rule(g, [mx, my], [mx + Math.cos(a + s * 0.9) * l, my + Math.sin(a + s * 0.9) * l], '#3d6fae', lw * 0.8, { seed: seed + 'b' + i + k + s, dry: 0 });
+                }
+            }
+            for (const [dx, dy] of [[-1.6, 0.4], [1.5, -0.3]]) {
+                P.area(g, P.oval(x + dx * r * 0.8, y + dy * r + 0.6 * r, 0.42 * r, 0.4 * r, 16), '#fbfbf6', { seed: seed + 'd' + dx, flat: true, wob: 0.4 });
+                P.rule(g, [x + dx * r * 0.8 - 0.3 * r, y + dy * r + 0.75 * r], [x + dx * r * 0.8 + 0.3 * r, y + dy * r + 0.75 * r], '#d6d9d2', Math.max(1, 0.05 * r), { seed: seed + 'dd' + dx });
+            }
+        }
+    }
+    // a carton's printed front (or side): its maker's design for the line
+    function cartonArt(name, side) {
+        const L = ICES[name], w = side ? 300 : 480, h = side ? 220 : 240;
+        return label('chest/carton/' + name + (side ? '/side' : ''), w, h, (g) => {
+            const s = 'ct' + name + (side ? 's' : '');
+            P.grade(g, [[0, 0], [w, 0], [w, h], [0, h]], [0, 0], [0, h], [tone(L.body, 0.04), L.body, tone(L.body, -0.05)], { seed: s, flat: false, wob: 0, drift: 0.03 });
+            // the band along the top, the maker's mark, the perforation to tear the top off
+            P.area(g, [[0, 0], [w, 0], [w, h * 0.17], [0, h * 0.19]], L.band, { seed: s + 'band', flat: true, wob: 0.2 });
+            const mk = [w * 0.12, h * 0.095];
+            P.area(g, P.oval(mk[0], mk[1], w * 0.085, h * 0.07, 16), '#2f5b9a', { seed: s + 'mk', flat: true, wob: 0.2 });
+            say(g, 'ユキヤ', mk[0] - w * 0.06, mk[1] - h * 0.035, h * 0.07, '#fbf8ee', { seed: s + 'mkw', aspect: 0.62, w: 0.17 });
+            for (let x = w * 0.24; x < w * 0.98; x += w * 0.03) P.rule(g, [x, h * 0.22], [x + w * 0.015, h * 0.22], tone(L.body, -0.25), 1.4, { seed: s + 'p' + x.toFixed(0), dry: 0, alpha: 0.7 });
+            if (!side) {
+                const ch = h * 0.2, tw = sayW(L.word, ch);
+                say(g, L.word, w * 0.38 - Math.min(tw, w * 0.6) * 0.0, h * 0.3, Math.min(ch, (w * 0.58) / (tw / ch)), L.ink, { seed: s + 'w', edge: L.hi, ew: 0.32, w: 0.16 });
+                say(g, L.sub, w * 0.4, h * 0.58, h * 0.085, L.ink, { seed: s + 'sub', w: 0.15 });
+                pic(g, L.pic, w * 0.2, h * 0.58, h * 0.25, L, s + 'pic');
+                // the price, in a burst
+                const bx = w * 0.86, by = h * 0.7, br = h * 0.17, pts = [];
+                for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2, k = i % 2 ? 0.74 : 1; pts.push([bx + Math.cos(a) * br * k, by + Math.sin(a) * br * k]); }
+                P.area(g, pts, L.accent === '#f6efdc' ? '#d8363f' : '#f6d24a', { seed: s + 'burst', flat: true, wob: 0.2 });
+                const pw = sayW(L.price, h * 0.07);
+                say(g, L.price, bx - pw / 2, by - h * 0.035, h * 0.07, '#b0262e', { seed: s + 'pr', w: 0.2, aspect: 0.8 });
+                // the small print and a barcode
+                for (let i = 0; i < 3; i++) P.rule(g, [w * 0.4, h * (0.75 + i * 0.05)], [w * (0.66 - 0.06 * i), h * (0.75 + i * 0.05)], L.ink, 1.6, { seed: s + 'fp' + i, dry: 0.3, alpha: 0.7 });
+                P.area(g, [[w * 0.05, h * 0.83], [w * 0.2, h * 0.83], [w * 0.2, h * 0.96], [w * 0.05, h * 0.96]], '#f8f6ee', { seed: s + 'bc', flat: true, wob: 0.1 });
+                for (let i = 0; i < 16; i++) P.rule(g, [w * (0.06 + i * 0.0085), h * 0.845], [w * (0.06 + i * 0.0085), h * 0.935], '#2a2a30', i % 3 ? 1 : 2, { seed: s + 'bl' + i, dry: 0 });
+            } else {
+                say(g, L.word, w * 0.08, h * 0.32, h * 0.13, L.ink, { seed: s + 'w', edge: L.hi, ew: 0.3, w: 0.16 });
+                pic(g, L.pic, w * 0.72, h * 0.72, h * 0.18, L, s + 'pic');
+                for (let i = 0; i < 4; i++) P.rule(g, [w * 0.08, h * (0.62 + i * 0.07)], [w * (0.5 - 0.05 * i), h * (0.62 + i * 0.07)], L.ink, 1.4, { seed: s + 'fp' + i, dry: 0.3, alpha: 0.65 });
+            }
+            // handled cardboard: scuffed corners, a crease, frost on its top edge
+            P.rule(g, [w * 0.62, 0], [w * 0.6, h], tone(L.body, -0.12), 2, { seed: s + 'cr', dry: 0.5, alpha: 0.35 });
+            P.veil(g, [[0, 0], [w, 0], [w, h], [0, h]], [0, 0], [0, h], '#203040', 0, 0.22);
+        });
+    }
+    // one unit's own wrapper or lid: a lolly's crimped end, a cup's lid, a cone's cap, a pack's face
+    function unitArt(name, part) {
+        const L = ICES[name];
+        if (part === 'end') return label('chest/end/' + name, 120, 60, (g, w, h) => {
+            P.area(g, [[0, 0], [w, 0], [w, h], [0, h]], L.body, { seed: 'en' + name, flat: true, wob: 0 });
+            P.area(g, [[0, h * 0.38], [w, h * 0.38], [w, h * 0.62], [0, h * 0.62]], L.band, { seed: 'enb' + name, flat: true, wob: 0.2 });
+            for (let x = 4; x < w; x += 9) P.rule(g, [x, 2], [x, h - 2], tone(L.body, -0.2), 2, { seed: 'cr' + name + x, dry: 0, alpha: 0.55 });
+            P.rule(g, [0, 3], [w, 3], '#ffffff', 2.5, { seed: 'enh' + name, dry: 0.3, alpha: 0.6 });
+            P.veil(g, [[0, 0], [w, 0], [w, h], [0, h]], [0, 0], [0, h], '#1c2c3a', 0, 0.35);
+        });
+        if (part === 'lid') return label('chest/lid/' + name, 200, 200, (g, w, h) => {
+            P.area(g, P.oval(w / 2, h / 2, w * 0.49, h * 0.49, 28), L.band, { seed: 'ld' + name, flat: true, wob: 0.1 });
+            P.area(g, P.oval(w / 2, h / 2, w * 0.43, h * 0.43, 28), L.body, { seed: 'ldb' + name, flat: true, wob: 0.1 });
+            pic(g, L.pic, w * 0.5, h * 0.42, w * 0.2, L, 'ldp' + name);
+            say(g, L.word.split(' ')[0], w * 0.5 - sayW(L.word.split(' ')[0], w * 0.1) / 2, h * 0.7, w * 0.1, L.ink, { seed: 'ldw' + name, edge: L.hi, ew: 0.3 });
+            P.area(g, P.oval(w * 0.3, h * 0.25, w * 0.12, h * 0.05, 10), '#ffffff', { seed: 'ldh' + name, flat: true, alpha: 0.45, wob: 0.2 });
+        });
+        return label('chest/face/' + name, 320, 120, (g, w, h) => {
+            P.area(g, [[0, 0], [w, 0], [w, h], [0, h]], L.body, { seed: 'pf' + name, flat: true, wob: 0 });
+            P.area(g, [[0, h * 0.74], [w, h * 0.74], [w, h], [0, h]], L.band, { seed: 'pfb' + name, flat: true, wob: 0.1 });
+            say(g, L.word, w * 0.3, h * 0.2, h * 0.32, L.ink, { seed: 'pfw' + name, edge: L.hi, ew: 0.3 });
+            pic(g, L.pic, w * 0.14, h * 0.42, h * 0.3, L, 'pfp' + name);
+            P.veil(g, [[0, 0], [w, 0], [w, h], [0, h]], [0, 0], [0, h], '#1c2c3a', 0, 0.25);
+        });
+    }
+    // a label laid on a flat face in the world: o3 its top-left, u3 along its top, v3 down it (m)
+    function lay(g, c, src, o3, u3, v3, n = 6) {
+        const at = (u, v) => c.pt([o3[0] + u3[0] * u + v3[0] * v, o3[1] + u3[1] * u + v3[1] * v, o3[2] + u3[2] * u + v3[2] * v]);
+        for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) if (c.depth([o3[0] + u3[0] * u + v3[0] * v, o3[1] + u3[1] * u + v3[1] * v, o3[2] + u3[2] * u + v3[2] * v]) < 0.12) return;
+        let q = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
+        // (seen from its back the label would read mirrored: then run it the other way along u)
+        if ((q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]) < 0) return lay(g, c, src, [o3[0] + u3[0], o3[1] + u3[1], o3[2] + u3[2]], [-u3[0], -u3[1], -u3[2]], v3, n);
+        const bl = (u, v) => [(q[0][0] * (1 - u) + q[1][0] * u) * (1 - v) + (q[3][0] * (1 - u) + q[2][0] * u) * v, (q[0][1] * (1 - u) + q[1][1] * u) * (1 - v) + (q[3][1] * (1 - u) + q[2][1] * u) * v];
+        Motion.quad(g, src, q, n, null, { bend: (u, v) => { const p = at(u, v), b = bl(u, v); return [p[0] - b[0], p[1] - b[1]]; } });
+    }
+    // a world box's faces that look at the eye, each in the chest's light: faces(face) → colour
+    function box3(g, c, x0, x1, y0, y1, z0, z1, col, seed, o = {}) {
+        const T = tools(g, c), E = c.eye, out = {};
+        const fq = {
+            top: [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]],
+            xp: [[x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [x1, y0, z0]],
+            zn: [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0]],
+            zp: [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1]],
+        };
+        const vis = { top: E[1] > y1, xp: E[0] > x1, zn: E[2] < z0, zp: E[2] > z1 };
+        for (const k of ['zn', 'zp', 'xp', 'top']) {
+            if (!vis[k] || (o.skip && o.skip.includes(k))) continue;
+            const face = k === 'top' ? 'top' : k === 'xp' ? 'front' : 'side', cc = typeof col === 'function' ? col(k) : col;
+            T.Q(fq[k], ice(cc, (y0 + y1) / 2, face), { seed: seed + k, flat: true, wob: o.wob ?? 0.25 });
+            out[k] = fq[k];
+        }
+        return out;
+    }
+    // the rime on one of the liner's walls: a crust under the rim with a crystalline lower edge,
+    // thicker in the corners. along(s) → the wall's top edge at s (0…1), n its normal, down 'y'
+    function rime(g, c, a, b, n, seed, o = {}) {
+        const T = tools(g, c), R = P.rng(seed), N = 46, top = CHEST.top - 0.004, pts = [], low = [];
+        const th = (s) => (o.th ?? 0.05) * (0.55 + 0.45 * P.n1(P.seedOf(seed), s * 7) + 0.9 * Math.max(0, 1 - s * 6) ** 2 + 0.9 * Math.max(0, s * 6 - 5) ** 2);
+        for (let i = 0; i <= N; i++) {
+            const s = i / N, x = a[0] + (b[0] - a[0]) * s, z = a[2] + (b[2] - a[2]) * s, d = th(s) * (0.75 + 0.5 * R());
+            pts.push([x + n[0] * 0.006, top, z + n[2] * 0.006]);
+            low.push([x + n[0] * 0.012, top - d, z + n[2] * 0.012]);
+        }
+        const crust = pts.concat(low.slice().reverse());
+        // its shade on the liner just under it, the crust, its lit top, the crystals' edge
+        const sh = low.map((p) => [p[0] - n[0] * 0.006, p[1] - 0.018, p[2] - n[2] * 0.006]);
+        T.Q(low.concat(sh.slice().reverse()), ice(IC.linerDeep, top - 0.05), { seed: seed + 'sh', flat: true, wob: 0.4, alpha: 0.55 });
+        T.Q(crust, ice(IC.frostMid, top - 0.02), { seed: seed + 'cr', wob: 0.8, drift: 0.05, streak: 0.6 });
+        const mid = pts.map((p, i) => [p[0] + n[0] * 0.004, (p[1] + low[i][1]) / 2 + 0.006, p[2] + n[2] * 0.004]);
+        T.Q(pts.concat(mid.slice().reverse()), ice(IC.frost, top), { seed: seed + 'hi', wob: 0.9, flat: true });
+        for (let i = 0; i < N; i += 1) {
+            if (R() < 0.35) continue;
+            const p = low[i], l = 0.006 + R() * 0.02, q = [p[0] + n[0] * 0.003, p[1] - l, p[2] + n[2] * 0.003], s = c.seg(p, q);
+            if (s) P.rule(g, s[0], s[1], ice(R() < 0.6 ? IC.frost : IC.frostShade, p[1]), Math.max(0.8, 0.004 * c.scaleAt(p)), { seed: seed + 'ic' + i, dry: 0.2, taper: true });
+        }
+        for (let i = 0; i < 26; i++) {
+            const s = R(), p = [a[0] + (b[0] - a[0]) * s + n[0] * 0.014, top - R() * th(s), a[2] + (b[2] - a[2]) * s + n[2] * 0.014], m = c.P({ x: p[0], y: p[1], z: p[2] });
+            if (m.depth > 0.12) P.dab(g, m.x, m.y, 0.006 * m.s, 0.004 * m.s, R() * 3, R() < 0.5 ? '#ffffff' : IC.frostShade, { seed: seed + 'sp' + i, alpha: 0.8 });
+        }
+    }
+    // the chest's inside, behind the cast: the liner's walls with their rime, the wire dividers,
+    // the price cards, the thermometer and the cartons on her side
+    function chestInside(g, c, o = {}) {
+        const T = tools(g, c), { x0, x1, z0, z1 } = CIN, top = CHEST.top, fl = CHEST.well;
+        const wall = (pts, face, seed) => {
+            const q = c.poly(pts);
+            if (q.length > 2) P.grade(g, q, c.pt([(pts[0][0] + pts[1][0]) / 2, top, (pts[0][2] + pts[1][2]) / 2]), c.pt([(pts[0][0] + pts[1][0]) / 2, 0.5, (pts[0][2] + pts[1][2]) / 2]), [ice(IC.liner, top, face), ice(IC.liner, 0.72, face), ice(IC.linerDeep, 0.6, face)], { seed, dir: 0, drift: 0.03, streak: 0.5, wob: 0.3 });
+        };
+        wall([[x0, top, z1], [x0, top, z0], [x0, fl, z0], [x0, fl, z1]], 'front', 'ch/w/her');
+        wall([[x0, top, z0], [x1, top, z0], [x1, fl, z0], [x0, fl, z0]], 'side', 'ch/w/end');
+        wall([[x1, top, z0], [x1, top, z1], [x1, fl, z1], [x1, fl, z0]], 'side', 'ch/w/mine');
+        // the corner where her wall meets the end: a shade down it
+        T.L3([x0 + 0.002, top, z0 + 0.002], [x0 + 0.002, 0.55, z0 + 0.002], ice(IC.linerDeep, 0.7), 0.01, { seed: 'ch/corner', alpha: 0.6, max: 6 });
+        rime(g, c, [x0, top, z1], [x0, top, z0], [1, 0, 0], 'ch/rime/her', { th: 0.048 });
+        rime(g, c, [x0, top, z0], [x1, top, z0], [0, 0, 1], 'ch/rime/end', { th: 0.056 });
+        rime(g, c, [x1, top, z0], [x1, top, z1], [-1, 0, 0], 'ch/rime/mine', { th: 0.04 });
+        // the rim's inner lip: a rolled stainless edge over the liner
+        for (const [a, b, n] of [[[x0, top, z1], [x0, top, z0], [1, 0, 0]], [[x0, top, z0], [x1, top, z0], [0, 0, 1]], [[x1, top, z0], [x1, top, z1], [-1, 0, 0]]]) {
+            T.L3([a[0] + n[0] * 0.001, top, a[2] + n[2] * 0.001], [b[0] + n[0] * 0.001, top, b[2] + n[2] * 0.001], ice(IC.rimShade, top, 'under'), 0.006, { seed: 'ch/lip' + a[0] + a[2], n: 6, max: 7 });
+            T.L3([a[0] + n[0] * 0.002, top - 0.006, a[2] + n[2] * 0.002], [b[0] + n[0] * 0.002, top - 0.006, b[2] + n[2] * 0.002], ice('#f8fbf8', top), 0.003, { seed: 'ch/lipl' + a[0] + a[2], n: 6, max: 4, alpha: 0.85 });
+        }
+        // a dial thermometer hooked over the end wall's lip, near her corner
+        {
+            const tx = x0 + 0.16, ty = top - 0.075, tz = z0 + 0.012, m = c.P({ x: tx, y: ty, z: tz });
+            if (m.depth > 0.15) {
+                const ring = T.ring([tx, ty, tz], [0.028, 0, 0], [0, 0.028, 0], 22), face = T.ring([tx, ty, tz + 0.002], [0.023, 0, 0], [0, 0.023, 0], 22);
+                T.L3([tx, ty + 0.028, tz], [tx, top + 0.006, tz - 0.01], ice(IC.aluShade, top), 0.004, { seed: 'ch/th/hook', max: 5 });
+                T.Q(ring, ice('#d24a3c', ty), { seed: 'ch/th/r', flat: true, wob: 0.15 });
+                T.Q(face, ice('#f6f4ea', ty), { seed: 'ch/th/f', flat: true, wob: 0.1 });
+                for (let k = 0; k < 9; k++) {
+                    const a = Math.PI * (1.2 - k * 0.175), p = [tx + Math.cos(a) * 0.019, ty + Math.sin(a) * 0.019, tz + 0.003], q = [tx + Math.cos(a) * 0.015, ty + Math.sin(a) * 0.015, tz + 0.003];
+                    T.L3(p, q, '#2c2c34', 0.0012, { seed: 'ch/th/t' + k, max: 3, min: 0.6 });
+                }
+                T.text3('-20', [tx - 0.011, ty - 0.004, tz + 0.003], [0.007, 0, 0], [0, -0.009, 0], '#2c2c34', { seed: 'ch/th/n', gap: 0.05 });
+                T.L3([tx, ty, tz + 0.004], [tx + Math.cos(-0.5) * 0.017, ty + Math.sin(-0.5) * 0.017, tz + 0.004], '#c23a30', 0.0016, { seed: 'ch/th/needle', max: 3 });
+            }
+        }
+        // the cartons on her side, then the wire dividers and their price cards
+        for (let ci = 0; ci < 4; ci++) carton(g, c, 0, ci, { taken: o.taken && ci === 0 });
+        dividers(g, c, 0);
+    }
+    // the cartons nearer the eye than her hand ever goes (the middle and the eye's bands)
+    function chestNear(g, c) {
+        for (let b = 1; b < 3; b++) {
+            for (let ci = 3; ci >= 0; ci--) carton(g, c, b, ci, {});
+            dividers(g, c, b);
+        }
+    }
+    // the wire between compartments of band b, and the price cards clipped to it
+    function dividers(g, c, b) {
+        const T = tools(g, c), [xa, xb] = BANDS[b], yt = CARTON[b][1] + 0.05;
+        for (let k = 1; k < COMPS.length - 1; k++) {
+            const z = COMPS[k];
+            T.L3([xa, yt, z], [xb, yt, z], ice(IC.wire, yt, 'top'), 0.004, { seed: 'ch/dv' + b + k, max: 6 });
+            for (let x = xa + 0.03; x < xb; x += 0.05) T.L3([x, yt, z], [x, CARTON[b][0], z], ice(IC.wireShade, yt - 0.05), 0.0025, { seed: 'ch/dvv' + b + k + x.toFixed(2), max: 4, alpha: 0.85 });
+            // a card on the wire: the line's price, or «new»
+            const name = STOCKED[b][k - 1], L = ICES[name], cx = xb - 0.06, cw = 0.07, chh = 0.045, z0 = z - 0.002;
+            const art = label('chest/pop/' + name + b, 140, 90, (gg, w, h) => {
+                P.area(gg, [[0, 0], [w, 0], [w, h], [0, h]], '#fbf8ec', { seed: 'pop' + name, flat: true, wob: 0 });
+                P.area(gg, [[0, 0], [w, 0], [w, h * 0.32], [0, h * 0.32]], b === 0 && k === 1 ? '#d8363f' : L.body, { seed: 'popb' + name, flat: true, wob: 0.1 });
+                const top = b === 0 && k === 1 ? '新発売' : L.word.split(' ')[0];
+                say(gg, top, w * 0.08, h * 0.05, h * 0.22, '#fbf8ec', { seed: 'popt' + name + b, w: 0.18 });
+                say(gg, L.price, w * 0.1, h * 0.45, h * 0.36, '#c0262e', { seed: 'popp' + name + b, w: 0.2, aspect: 0.82 });
+            });
+            lay(g, c, art, [cx - cw / 2, yt + 0.012, z0], [cw, 0, 0], [0, -chh, 0], 4);
+            const clip = c.P({ x: cx, y: yt + 0.014, z: z0 });
+            if (clip.depth > 0.12) P.dab(g, clip.x, clip.y, 0.012 * clip.s, 0.006 * clip.s, 0, ice('#3c8a5a', yt), { seed: 'ch/clip' + b + k });
+        }
+    }
+    // one display carton, band b compartment ci, and the line it holds
+    function carton(g, c, b, ci, o = {}) {
+        const name = STOCKED[b][ci], L = ICES[name], [bx0, bx1] = BANDS[b], xa = bx0 + 0.006, xb = bx1 - 0.008, za = COMPS[ci] + 0.008, zb = COMPS[ci + 1] - 0.008, [y0, y1] = CARTON[b];
+        const T = tools(g, c), E = c.eye, R = P.rng('ch/ct' + b + ci), th = 0.004;
+        if (c.depth([(xa + xb) / 2, y1, (za + zb) / 2]) < 0.12 && c.depth([xa, y1, za]) < 0.12) return;
+        // its far wall's inside, seen over its front, and the stock in it
+        T.Q([[xa + th, y1, za], [xa + th, y1, zb], [xa + th, y0 + 0.05, zb], [xa + th, y0 + 0.05, za]], ice(tone(L.body, -0.18), y1 - 0.06, 'side'), { seed: 'ch/ctin' + b + ci, flat: true, wob: 0.2 });
+        const fill = units(b, ci);
+        for (const u of fill) if (!(o.taken && u.taken)) unit(g, c, name, u);
+        if (o.taken) for (const u of fill) if (u.taken) {
+            // where it lay: the shadowed hollow, the one below showing its top
+            const m = c.P({ x: u.x, y: u.y1, z: u.z });
+            if (m.depth > 0.12) P.dab(g, m.x, m.y, u.w * m.s * 0.9, 0.012 * m.s, 0, ice('#2a3a48', u.y1 - 0.1), { seed: 'ch/gap' + u.k, alpha: 0.5 });
+        }
+        // the carton: its sides (printed), its front (printed), its rim
+        const front = [[xb, y1, za], [xb, y1, zb], [xb, y0, zb], [xb, y0, za]];
+        if (E[2] < za) lay(g, c, cartonArt(name, true), [xa, y1, za], [xb - xa, 0, 0], [0, y0 - y1, 0], 5);
+        if (E[2] > zb) lay(g, c, cartonArt(name, true), [xb, y1, zb], [xa - xb, 0, 0], [0, y0 - y1, 0], 5);
+        if (E[0] > xb) {
+            T.Q(front, ice(L.body, (y0 + y1) / 2), { seed: 'ch/ctf' + b + ci, flat: true, wob: 0.1 });
+            lay(g, c, cartonArt(name, false), [xb + 0.001, y1, zb], [0, 0, za - zb], [0, y0 - y1, 0], 8);
+            // its torn-off top's ragged edge and the frost along it
+            const tear = [];
+            for (let i = 0; i <= 10; i++) tear.push([xb + 0.002, y1 - 0.004 - (i % 2) * 0.004 * R(), zb + ((za - zb) * i) / 10]);
+            T.Q(tear.concat([[xb + 0.002, y1 + 0.001, za], [xb + 0.002, y1 + 0.001, zb]]), ice('#efe6d0', y1, 'top'), { seed: 'ch/tear' + b + ci, flat: true, wob: 0.2 });
+            for (let i = 0; i < 9; i++) {
+                const z = za + R() * (zb - za), m = c.P({ x: xb + 0.003, y: y1 - R() * 0.01, z });
+                if (m.depth > 0.12) P.dab(g, m.x, m.y, (0.004 + R() * 0.006) * m.s, 0.003 * m.s, 0, '#f6fbfb', { seed: 'ch/fr' + b + ci + i, alpha: 0.75 });
+            }
+        }
+        T.L3([xb, y1, za], [xb, y1, zb], ice('#f6f0e0', y1, 'top'), 0.003, { seed: 'ch/ctl' + b + ci, max: 5 });
+    }
+    // the units a carton holds, laid out: lollies in layers with their ends to +x, cups and cones
+    // standing in rows, packs and flat bars laid in a pile; a few out of true, as a shop's are
+    const UNITS = {};
+    function units(b, ci) {
+        const key = b + '/' + ci;
+        if (UNITS[key]) return UNITS[key];
+        const name = STOCKED[b][ci], L = ICES[name], [bx0, bx1] = BANDS[b], xa = bx0 + 0.012, xb = bx1 - 0.014, za = COMPS[ci] + 0.014, zb = COMPS[ci + 1] - 0.014, [y0, y1] = CARTON[b];
+        const R = P.rng('ch/u' + key), out = [];
+        if (L.kind === 'bar' || L.kind === 'flat') {
+            const w = L.kind === 'bar' ? 0.044 : 0.066, h = L.kind === 'bar' ? 0.019 : 0.024, n = Math.floor((zb - za) / (w + 0.004)), layers = Math.round((y1 + 0.045 - y0) / h);
+            for (let ly = 0; ly < layers; ly++) for (let i = 0; i < n; i++) {
+                const z = za + (i + 0.5) * ((zb - za) / n) + (R() - 0.5) * 0.006, yb = y0 + ly * h, topLayer = ly === layers - 1;
+                if (topLayer && R() < 0.12) continue;   // one gone already
+                out.push({ kind: L.kind, x0: xa + (R() * 0.012), x1: xb - (R() * 0.01), z, w: w * (0.94 + 0.06 * R()), y0: yb, y1: yb + h * (0.92 + 0.08 * R()), k: ly * 10 + i, taken: b === 0 && ci === 0 && topLayer && TAKEN.includes(i), tilt: (R() - 0.5) * 0.004 });
+            }
+        } else if (L.kind === 'cup' || L.kind === 'cone') {
+            const r = L.kind === 'cup' ? 0.038 : 0.033, nz = Math.floor((zb - za) / (2 * r + 0.004)), nx = Math.floor((xb - xa) / (2 * r + 0.004)), h = L.kind === 'cup' ? 0.06 : 0.07;
+            const tiers = L.kind === 'cup' ? 2 : 1;
+            for (let tr = 0; tr < tiers; tr++) for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) {
+                if (tr === tiers - 1 && R() < 0.15) continue;
+                const yb = y1 - 0.075 + tr * h + (L.kind === 'cone' ? 0.02 : 0);
+                out.push({ kind: L.kind, x: xa + r + ix * (2 * r + 0.004) + (R() - 0.5) * 0.006, z: za + r + iz * (2 * r + 0.004) + (R() - 0.5) * 0.006, r, y0: yb, y1: yb + h, k: tr * 100 + ix * 10 + iz, tilt: (R() - 0.5) * 0.01 });
+            }
+        } else {
+            const d = 0.16, w = Math.min(0.12, zb - za - 0.01), h = 0.045, layers = Math.round((y1 + 0.04 - y0) / h);
+            for (let ly = 0; ly < layers; ly++) out.push({ kind: 'pack', x0: xa + 0.004 + R() * 0.008, x1: Math.min(xb, xa + d), z: (za + zb) / 2 + (R() - 0.5) * 0.02, w, y0: y0 + ly * h, y1: y0 + (ly + 1) * h - 0.002, k: ly });
+        }
+        // far first: by x (her wall first), then down to up
+        out.sort((p, q) => ((p.x ?? p.x0) - (q.x ?? q.x0)) || (p.y0 - q.y0));
+        return (UNITS[key] = out);
+    }
+    function unit(g, c, name, u) {
+        const L = ICES[name], T = tools(g, c);
+        if (u.kind === 'bar' || u.kind === 'flat') {
+            const z0 = u.z - u.w / 2, z1 = u.z + u.w / 2, f = box3(g, c, u.x0, u.x1, u.y0, u.y1 + u.tilt, z0, z1, (k) => (k === 'top' ? L.body : tone(L.body, -0.05)), 'ch/b' + name + u.k, { wob: 0.15 });
+            if (f.xp) lay(g, c, unitArt(name, 'end'), [u.x1 + 0.0005, u.y1 + u.tilt, z1], [0, 0, z0 - z1], [0, u.y0 - u.y1 - u.tilt, 0], 3);
+            if (f.top && c.scaleAt([u.x1, u.y1, u.z]) > 900) {
+                T.L3([u.x0 + 0.02, u.y1 + 0.0005, u.z], [u.x1 - 0.015, u.y1 + 0.0005, u.z], ice(L.band, u.y1, 'top'), u.w * 0.3, { seed: 'ch/bs' + name + u.k, max: 30, alpha: 0.9 });
+                const m = c.P({ x: u.x1 - 0.04, y: u.y1, z: u.z });
+                if (m.depth > 0.12) P.dab(g, m.x, m.y, 0.018 * m.s, 0.006 * m.s, 0, ice('#ffffff', u.y1, 'top'), { seed: 'ch/bh' + name + u.k, alpha: 0.7 });
+            }
+        } else if (u.kind === 'cup' || u.kind === 'cone') {
+            const E = c.eye, n = 26, ring = (y, r) => T.ring([u.x, y, u.z], [r, 0, 0], [0, 0, r], n);
+            const front = (pts) => pts.filter((p) => (p[0] - u.x) * (E[0] - u.x) + (p[2] - u.z) * (E[2] - u.z) > -1e-4);
+            const sideBand = (ya, yb, ra, rb, col, seed) => {
+                const A = front(ring(ya, ra)), B = front(ring(yb, rb)).reverse();
+                if (A.length < 2) return;
+                T.Q(A.concat(B), col, { seed, flat: true, wob: 0.1 });
+            };
+            const rTop = u.r, rBot = u.r * (u.kind === 'cup' ? 0.8 : 0.35), yb = u.kind === 'cone' ? u.y0 - 0.06 : u.y0;
+            sideBand(u.y1 - 0.004, yb, rTop, rBot, ice(u.kind === 'cone' ? L.body : L.band, u.y0), 'ch/cs' + name + u.k);
+            sideBand(u.y1 - 0.012, u.y1 - 0.03, rTop * 0.98, rTop * 0.93, ice(L.body, u.y1 - 0.02), 'ch/cb' + name + u.k);
+            if (u.kind === 'cone') sideBand(u.y1 - 0.034, u.y1 - 0.04, rTop * 0.93, rTop * 0.9, ice(L.hi, u.y1 - 0.04), 'ch/cg' + name + u.k);
+            if (E[1] > u.y1) {
+                const rim = ring(u.y1 + u.tilt, rTop * 1.03);
+                T.Q(rim, ice(L.band, u.y1, 'top'), { seed: 'ch/cr' + name + u.k, flat: true, wob: 0.1 });
+                if (c.scaleAt([u.x, u.y1, u.z]) > 700) lay(g, c, unitArt(name, 'lid'), [u.x - rTop * 0.92, u.y1 + u.tilt + 0.0008, u.z - rTop * 0.92], [0, 0, rTop * 1.84], [rTop * 1.84, 0, 0], 4);
+                else T.Q(ring(u.y1 + u.tilt + 0.0005, rTop * 0.85), ice(L.body, u.y1, 'top'), { seed: 'ch/cl' + name + u.k, flat: true, wob: 0.1 });
+                // the frost on the lid's edge
+                const fz = front(rim);
+                if (fz.length > 3) T.L3(fz[0], fz[fz.length - 1], '#f4fafa', 0.002, { seed: 'ch/cf' + name + u.k, alpha: 0.5, max: 3 });
+            }
+        } else {
+            const z0 = u.z - u.w / 2, z1 = u.z + u.w / 2, f = box3(g, c, u.x0, u.x1, u.y0, u.y1, z0, z1, (k) => (k === 'top' ? L.body : tone(L.body, -0.04)), 'ch/p' + name + u.k, { wob: 0.12 });
+            if (f.xp) lay(g, c, unitArt(name, 'face'), [u.x1 + 0.0005, u.y1, z1], [0, 0, z0 - z1], [0, u.y0 - u.y1, 0], 4);
+            if (f.top) T.L3([u.x0 + 0.01, u.y1 + 0.0005, z0 + 0.01], [u.x1 - 0.01, u.y1 + 0.0005, z0 + 0.01], ice(L.band, u.y1, 'top'), 0.012, { seed: 'ch/pt' + name + u.k, max: 10, alpha: 0.8 });
+        }
+    }
+
+    // ------------------------------------------------------------------ the lid, live
+    // The two panes: glass that holds a little of the store's light, misted and rimed along its
+    // frame on the inside, an aluminium frame with a pull bar at the pane's outer end, and on A
+    // the sticker that asks for the lid to be closed (its back to us, the print showing through).
+    function panes(g, c, lid) {
+        const T = tools(g, c), { x0, x1, z0, z1, pane, slide, trackA, trackB } = CHEST, xa = x0 + 0.012, xb = x1 - 0.012;
+        const one = (za, zb, y, id, pull) => {
+            const q = c.poly([[xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb]]);
+            if (q.length < 3) return;
+            // the glass: a cold sheen, the tubes' long reflections in it
+            P.path(g, q);
+            g.fillStyle = 'rgba(206,228,236,0.16)';
+            g.fill();
+            g.save();
+            P.path(g, q);
+            g.clip();
+            for (const [u, w, a] of [[0.3, 0.05, 0.16], [0.42, 0.018, 0.22], [0.75, 0.035, 0.12]]) {
+                const z = za + (zb - za) * u;
+                T.Q([[xa, y, z], [xb, y, z + 0.08], [xb, y, z + 0.08 + w], [xa, y, z + w]], '#f4fbfb', { seed: 'ch/gl' + id + u, flat: true, wob: 0.3, alpha: a });
+            }
+            // mist along the frame, in three steps, and the rime in the corners
+            for (const [d, a] of [[0.06, 0.16], [0.04, 0.22], [0.022, 0.32]]) {
+                const inner = [[xa + d, y, za + d], [xb - d, y, za + d], [xb - d, y, zb - d], [xa + d, y, zb - d]], outer = [[xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb]];
+                const qi = c.poly(inner), qo = c.poly(outer);
+                if (qi.length > 2 && qo.length > 2) {
+                    g.beginPath();
+                    trace(g, qo);
+                    trace(g, qi);
+                    g.fillStyle = `rgba(236,244,246,${a})`;
+                    g.fill('evenodd');
+                }
+            }
+            g.restore();
+            // the frame: four bars, their undersides lit by the chest, a dark joint inside
+            const bar = (pts, seed) => T.Q(pts, ice(IC.alu, y, 'under'), { seed, flat: true, wob: 0.1 });
+            const fw = 0.022, fy = y - 0.016;
+            bar([[xa, fy, za], [xb, fy, za], [xb, fy, za + fw], [xa, fy, za + fw]], 'ch/fa' + id);
+            bar([[xa, fy, zb - fw], [xb, fy, zb - fw], [xb, fy, zb], [xa, fy, zb]], 'ch/fb' + id);
+            bar([[xa, fy, za], [xa + fw, fy, za], [xa + fw, fy, zb], [xa, fy, zb]], 'ch/fc' + id);
+            bar([[xb - fw, fy, za], [xb, fy, za], [xb, fy, zb], [xb - fw, fy, zb]], 'ch/fd' + id);
+            for (const [a, b] of [[[xa + fw, fy, za + fw], [xb - fw, fy, za + fw]], [[xa + fw, fy, zb - fw], [xb - fw, fy, zb - fw]], [[xa + fw, fy, za + fw], [xa + fw, fy, zb - fw]], [[xb - fw, fy, za + fw], [xb - fw, fy, zb - fw]]]) T.L3(a, b, ice(IC.aluDark, y), 0.002, { seed: 'ch/fj' + id + a[0] + a[2], max: 3, alpha: 0.8 });
+            // the pull bar on top at the outer end, dark through the glass
+            const pz = pull < 0 ? za + 0.045 : zb - 0.045;
+            T.Q([[xa + 0.12, y + 0.004, pz - 0.012], [xb - 0.12, y + 0.004, pz - 0.012], [xb - 0.12, y + 0.004, pz + 0.012], [xa + 0.12, y + 0.004, pz + 0.012]], '#465254', { seed: 'ch/pull' + id, flat: true, wob: 0.15, alpha: 0.55 });
+            if (id === 'A') {
+                // the sticker, from behind: white paper, its print reversed and faint
+                const sx0 = 2.72, sx1 = 2.98, sz0 = za + 0.28, sz1 = za + 0.38;
+                T.Q([[sx0, y + 0.001, sz0], [sx1, y + 0.001, sz0], [sx1, y + 0.001, sz1], [sx0, y + 0.001, sz1]], '#eef0e8', { seed: 'ch/stk', flat: true, wob: 0.15, alpha: 0.92 });
+                T.text3('フタ ヲ シメテネ', [sx1 - 0.015, y + 0.0015, sz1 - 0.02], [-0.028, 0, 0], [0, 0, -0.03], '#b0403c', { seed: 'ch/stkw', gap: 0.06, mirror: true, alpha: 0.45 });
+            }
+        };
+        const zA = z0 + slide * lid;
+        one(zA, zA + pane, trackA, 'A', -1);
+        one(z1 - pane, z1, trackB, 'B', 1);
+        // the tracks the panes ride in, along both long sides
+        for (const x of [x0 + 0.012, x1 - 0.012]) T.L3([x, CHEST.top + 0.012, z0], [x, CHEST.top + 0.012, z1], ice(IC.track, CHEST.top, 'under'), 0.02, { seed: 'ch/tr' + x, n: 8, max: 40 });
+    }
+    // The cold breath of the open chest (o.breath 0…1): white vapour that wells up over the
+    // cartons, rolls to her rim and over it, and falls away outside; a new drawing every two frames.
+    function breath(g, c, t, k) {
+        const tw = Math.floor(t * 12 + 1e-6), R = (i, j) => P.h1(9100 + i, j), x0 = CIN.x0;
+        const blobs = [];
+        for (let i = 0; i < 16; i++) {
+            // each puff is born over the cartons and travels to her rim (−x), rising a little, then over and down
+            const life = 14, ph = (tw + Math.floor(R(i, 1) * life)) % life, u = ph / life, born = Math.floor((tw + Math.floor(R(i, 1) * life)) / life);
+            const z = lerp(CIN.z0 + 0.06, CIN.z1 - 0.3, P.h1(9200 + i, born)), xs = 2.98 - 0.1 * P.h1(9300 + i, born);
+            const x = lerp(xs, x0 - 0.12, u), y = u < 0.6 ? 0.77 + 0.08 * Math.sin((u / 0.6) * Math.PI * 0.5) : 0.85 - 0.5 * ((u - 0.6) / 0.4) ** 1.6;
+            const r = (0.035 + 0.05 * u) * (0.8 + 0.4 * R(i, 2)), a = 0.42 * Math.sin(Math.PI * u) ** 0.7 * k;
+            blobs.push({ x, y, z: z + 0.04 * Math.sin(tw * 0.7 + i), r, a });
+        }
+        blobs.sort((p, q) => c.depth([q.x, q.y, q.z]) - c.depth([p.x, p.y, p.z]));
+        for (const b of blobs) {
+            const m = c.P({ x: b.x, y: b.y, z: b.z });
+            if (m.depth < 0.12 || b.a < 0.01) continue;
+            P.glow(g, m.x, m.y, b.r * m.s * 1.6, b.r * m.s * 1.05, '#f2f8fa', b.a, 'source-over', 0.2 * Math.sin(b.x * 40));
+            P.glow(g, m.x - b.r * m.s * 0.3, m.y - b.r * m.s * 0.25, b.r * m.s * 0.7, b.r * m.s * 0.45, '#ffffff', b.a * 0.6, 'source-over');
+        }
+        // the low sheet of it lying over her row and spilling at the rim
+        const p = c.P({ x: x0 + 0.06, y: 0.8, z: -2.3 }), q = c.P({ x: x0 + 0.02, y: CHEST.top + 0.01, z: -2.3 });
+        if (p.depth > 0.12) P.glow(g, p.x, p.y, 0.55 * p.s, 0.06 * p.s, '#eef6f8', 0.3 * k, 'source-over');
+        if (q.depth > 0.12) for (let i = 0; i < 5; i++) {
+            const zz = -2.62 + i * 0.22 + 0.03 * Math.sin(tw * 0.9 + i * 2), m = c.P({ x: x0 - 0.01, y: CHEST.top + 0.012 + 0.01 * ((tw + i) % 3), z: zz });
+            if (m.depth > 0.12) P.glow(g, m.x, m.y, 0.07 * m.s, 0.025 * m.s, '#f6fafb', 0.45 * k, 'source-over');
+        }
+    }
+    // the screen region outside the chest, as the eye inside sees it: through the opening
+    const opening = (c) => c.poly([[CIN.x0, CHEST.top, CIN.z0], [CIN.x1, CHEST.top, CIN.z0], [CIN.x1, CHEST.top, CIN.z1], [CIN.x0, CHEST.top, CIN.z1]]);
+    function chestBack(g, env, t, o) {
+        const c = cam('chest'), box = { x: 0, y: 0, w: W, h: H }, taken = !!o.taken;
+        Motion.sprite('konbini/chest/in' + (taken ? '/taken' : ''), box, env.k, (gg) => { chestInside(gg, c, { taken }); P.gouache(gg, 1); }).draw(g);
+        if (o.between) {
+            g.save();
+            g.beginPath();
+            trace(g, opening(c));
+            g.clip();
+            o.between(g, c);
+            g.restore();
+        }
+        if (o.inside) o.inside(g, c);
+    }
+    function chestFore(g, env, t, o) {
+        const c = cam('chest'), box = { x: 0, y: 0, w: W, h: H };
+        Motion.sprite('konbini/chest/near', box, env.k, (gg) => { chestNear(gg, c); P.gouache(gg, 1); }).draw(g);
+        panes(g, c, clamp(o.lid ?? 0));
+        const k = clamp(o.breath ?? 0);
+        if (k > 0.01) breath(g, c, t, k);
+    }
+    /**
+     * The light on the cast at the chest: the store's tubes as the cast's paints already are, and
+     * from below the chest's cold, blue-white light, as much as the near pane is open, falling off
+     * over a metre and a half from the opening. L(col, k): k −1 turned from the chest … 1 facing it.
+     * L.dir: the way to the chest from (x, y, z), for a figure's o.light.
+     */
+    function chestLight(x, y, z, t = 0, o = {}) {
+        const lid = clamp(o.lid ?? 1), zc = CHEST.z0 + CHEST.slide * lid * 0.5 + 0.1, cx = (CIN.x0 + CIN.x1) / 2, p = [cx, CHEST.top - 0.05, zc];
+        const d = Math.hypot(x - p[0], y - p[1], z - p[2]), near = clamp(1 - (d - 0.25) / 1.5), u = clamp(0.15 + 0.85 * lid) * near * near;
+        const L = (col, k = 0) => {
+            const c0 = P.C(col), kk = clamp(k, -1, 1);
+            let v = kk < 0 ? mix(c0, [c0[0] * 0.9, c0[1] * 0.93, c0[2] * 0.97], -kk * 0.6) : c0;
+            const w = u * clamp((kk + 0.35) / 1.35);
+            if (w > 0) v = mix(v, [v[0] * 0.8 + 34, v[1] * 0.93 + 40, v[2] + 56], 0.75 * w);
+            return [clamp(v[0], 0, 255), clamp(v[1], 0, 255), clamp(v[2], 0, 255)];
+        };
+        const dl = Math.hypot(p[0] - x, p[1] - y, p[2] - z) || 1;
+        L.dir = [(p[0] - x) / dl, (p[1] - y) / dl, (p[2] - z) / dl];
+        return L;
+    }
+    // what a shot needs to know of the chest: the plan, where the two taken lollies lay
+    const chestInfo = {
+        PLAN: { ...CHEST, inner: CIN, bands: BANDS, comps: COMPS },
+        taken: () => units(0, 0).filter((u) => u.taken).map((u) => [(u.x0 + u.x1) / 2, (u.y0 + u.y1) / 2, u.z]),
+        opening,
+    };
+    // <<< solo · the ice-cream chest <<<
+
     return { VIEWS, HEIGHT, PLAN: { CEIL, FAR, RACK, GON, FR, WIN, TUBES, CLOCK, SIGN, MIRROR, VENT, LAMP, POSTERS, DOOR, COUNTER, ENDWALL }, cam, back, fore, clock, grid, standins, interior, tapeStrip,
-        magazine, held, fallen, spreadAt, MAG };
+        magazine, held, fallen, spreadAt, MAG,
+        chestLight, chest: chestInfo };   // the solo: «the ice-cream chest»
 })();

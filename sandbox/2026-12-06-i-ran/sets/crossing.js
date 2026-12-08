@@ -142,7 +142,7 @@ const Crossing = (() => {
         front: { eye: [-4.4, 1.35, -200.2], yaw: 202, f: 1100, cy: 560, marks: { riku: [-8.15, -205.2] } },
         // chorus 1: low in the store's open doorway, up the road; she kneels for the walkman on the
         // mat in the foreground, he runs away far up the road (walkman: where it lies, WALKMAN)
-        mat: { eye: [-7.75, 0.4, -205.85], yaw: 0, f: 860, cy: 470, marks: { riku: [-0.6, -176], akane: [-8.2, -204.75], akanePsi: 0.25, walkman: [-7.8, -204.55], phones: [-7.45, -205.1] } },
+        mat: { eye: [-7.75, 0.4, -205.85], yaw: 0, f: 860, cy: 540, marks: { riku: [-0.6, -176], akane: [-8.2, -204.75], akanePsi: 0.25, walkman: [-7.8, -204.55], phones: [-7.45, -205.1] } },
         // low on the road in front of him, between the store and the crossing, back down the road
         // to the store; painted with a margin of PAD round the frame (the lead pushes it in)
         run: { eye: [-0.6, 0.7, -160], yaw: 180, f: 1000, cy: 560, marks: { riku: [-0.6, -164.2] } },
@@ -154,9 +154,19 @@ const Crossing = (() => {
         // raised arm up the right edge. akaneY: the deck's height (cam('bridge', akaneY) is the
         // camera to draw her with)
         bridge: { eye: [3.5, 0.7, -114.15], yaw: -109.09, f: 3850, cy: 1596, marks: { akane: [-18.75, -121.4], akaneY: 6.75, akanePsi: 1.283, riku: [-0.13, -115.88], rikuPsi: -1.859 } },
+        // the solo, bars 127–129: at their height (1.05 m) inside the crossing, between the store
+        // side's barrier and the near track, looking back across the barrier at the two of them
+        // three-quarter on: she in the middle, he a step along to the right; the arm down across
+        // in front of them at their hips (drawn on the road side of its post in this view), the
+        // road behind them to the store. The last train passes between the camera's back and the
+        // track (unseen: its windows' light strobes across them on twos, light()). Marks: where
+        // they stand, the way they face (psi, from +z towards +x: 0 the tracks)
+        barrier: { eye: [0.5, 1.05, -123.35], yaw: 217, f: 1800, cy: 690, marks: { akane: [-0.55, -125.0], akanePsi: 0.12, riku: [-1.35, -125.2], rikuPsi: 0.2 } },
     };
     // (a painting's margin round the frame, as a share of it, for a view the lead moves)
     const PAD = { run: 0.15 };
+    // (the views made for figures or props in front of the set: o.between is painted over the set)
+    const FIGS = new Set(['barrier']);
     const padOf = (view) => PAD[view] ?? 0;
     const cams = {};
     // (the avenue's kind of camera, so that road.js's painters can paint into it). lift: the same
@@ -1596,8 +1606,8 @@ const Crossing = (() => {
     // the arm at an angle (degrees: 90 up, 0 down) about its pivot beside the housing
     function arm(T, a, deg, o = {}) {
         if (!a.arm) return;
-        const { c } = T, x = a.x + a.arm * 0.42 + a.arm * 0.2, z = a.z, fz = c.eye[2] < z ? -1 : 1, an = deg * DEG, dir = a.arm;
-        const at = (u, v) => [x + dir * (Math.cos(an) * u - Math.sin(an) * v * dir * dir), PIV + Math.sin(an) * u + Math.cos(an) * v, z + fz * 0.24];
+        const { c } = T, x = a.x + a.arm * 0.42 + a.arm * 0.2, z = a.z, fz = c.eye[2] < z ? -1 : 1, an = deg * DEG, dir = a.arm, dz = o.dz ?? fz * 0.24;
+        const at = (u, v) => [x + dir * (Math.cos(an) * u - Math.sin(an) * v * dir * dir), PIV + Math.sin(an) * u + Math.cos(an) * v, z + dz];
         const L = (col, k = 1) => T.L(col, [0, 0, fz], [x, 1, z], k * (T.mode ? 2.1 : 1.2));
         const s = T.S([x, 1, z]);
         // the counterweight behind the pivot, the hub
@@ -1607,6 +1617,16 @@ const Crossing = (() => {
         for (let k = 0; k < n; k++) {
             const u0 = k * seg, u1 = (k + 1) * seg, w0 = lerp(0.07, 0.042, u0 / ARM), w1 = lerp(0.07, 0.042, u1 / ARM);
             T.Q([at(u0, -w0), at(u1 + 0.01, -w1), at(u1 + 0.01, w1), at(u0, w0)], L(k % 2 ? BLK : YEL, k % 2 ? 1 : 1.05), { seed: 'as' + a.id + k, flat: true, wob: s > 40 ? 0.25 : 0 });
+        }
+        // (o.lit(x): a light from beside it, 0…1, laid along it stripe by stripe: the solo's train)
+        if (o.lit) {
+            for (let k = 0; k < n; k++) {
+                const u0 = k * seg, u1 = (k + 1) * seg, kk = o.lit(at((u0 + u1) / 2, 0)[0]);
+                if (kk < 0.02) continue;
+                const w0 = lerp(0.07, 0.042, u0 / ARM), w1 = lerp(0.07, 0.042, u1 / ARM), q = boxed(c.poly([at(u0, -w0), at(u1 + 0.01, -w1), at(u1 + 0.01, w1), at(u0, w0)]));
+                if (q.length < 3) continue;
+                T.g.save(); T.g.globalCompositeOperation = 'screen'; P.path(T.g, q); T.g.fillStyle = css(TLIGHT, 0.55 * kk); T.g.fill(); T.g.restore();
+            }
         }
         T.L3(at(0, 0.06), at(ARM, 0.038), L('#fff2c2', 1.2), 0.008, { seed: 'al' + a.id, alpha: 0.55, max: 2.2 });
         T.L3(at(0, -0.065), at(ARM, -0.04), L('#3a3a40', 0.6), 0.008, { seed: 'ad' + a.id, alpha: 0.5, max: 2.2 });
@@ -2517,17 +2537,31 @@ const Crossing = (() => {
     // the warning runs from before bar 49 till the train is gone; the lamps change on the beat;
     // the arms come down over bar 49 (a little bounce at the bottom) and rise after the train
     const BEAT = () => (B(50) - B(49)) / 4;
-    const warn = (t) => t > B(49) - 0.6 && t < B(51) + 0.25;
-    function armDeg(t) {
-        const d0 = B(49) + 0.2, d1 = B(49) + 1.15, u0 = B(51) + 0.45, u1 = B(51) + 1.7;
+    // A run of the crossing: when the lamps blink (w0…w1, turn about on the beat from ph), when the
+    // arms come down (d0…d1) and go up again (u0…u1). The film's own (bars 49–51), or one for a
+    // train given by o.train.at: the solo's last train past the barrier (at: its nose at the two
+    // of them; the arms long down, up again after its tail) or, o.dawn, the outro's first train
+    // (at: its nose into the frame; the arms come down as the shot opens, just before it)
+    const SOLO = { speed: 36 };
+    function runOf(o = {}) {
+        const at = o.train?.at;
+        if (at == null) return { w0: B(49) - 0.6, w1: B(51) + 0.25, d0: B(49) + 0.2, d1: B(49) + 1.15, u0: B(51) + 0.45, u1: B(51) + 1.7, ph: B(49) };
+        const v = o.train.speed ?? (o.dawn ? TR.speed : SOLO.speed), cars = o.train.cars ?? TR.cars, pass = (cars * TR.car + (cars - 1) * TR.gap + (o.dawn ? 24 : 6)) / v;
+        const lead = o.dawn ? 1.05 : 6;
+        return { w0: at - lead - 0.45, w1: at + pass + 0.5, d0: at - lead, d1: at - lead + 0.95, u0: at + pass + 0.7, u1: at + pass + 1.95, ph: at - lead - 0.45 };
+    }
+    const warn = (t, o) => { const r = runOf(o); return t > r.w0 && t < r.w1; };
+    const phaseOf = (t, o) => Math.floor((twos(t) - runOf(o).ph) / BEAT() + 100) % 2;
+    function armDeg(t, o) {
+        const { d0, d1, u0, u1 } = runOf(o);
         if (t < d0) return 90;
         if (t < d1) { const u = (t - d0) / (d1 - d0); return 90 * (1 - ease(u)); }
         if (t < u0) { const k = t - d1; return Math.max(0, 3.5 * Math.exp(-k * 5) * Math.sin(k * 18)); }
         return 90 * ease((t - u0) / (u1 - u0));
     }
-    function signal(g, c, a, t, n) {
-        if (!warn(t)) return;
-        const T = tk(g, c, 1, true), ph = Math.floor((twos(t) - B(49)) / BEAT() + 100) % 2, fz = c.eye[2] < a.z ? -1 : 1;
+    function signal(g, c, a, t, n, o) {
+        if (!warn(t, o)) return;
+        const T = tk(g, c, 1, true), ph = phaseOf(t, o), fz = c.eye[2] < a.z ? -1 : 1;
         for (const sd of [-1, 1]) {
             if ((sd < 0) !== (ph === 0)) continue;
             const p = [a.x + sd * 0.32, LAMPY, a.z + fz * 0.14], m = c.P({ x: p[0], y: p[1], z: p[2] });
@@ -2544,15 +2578,16 @@ const Crossing = (() => {
         if (m2.depth > 0.5) P.dab(g, m2.x, m2.y, 0.16 * m2.s, 0.1 * m2.s, 0, '#ff7a3a', { seed: a.id + 'ar', alpha: ph ? 0.95 : 0.8 });
     }
     // which of an alarm's two lamps is lit (−1, 1), or 0 when they are not blinking
-    const litSide = (t) => (warn(t) ? (Math.floor((twos(t) - B(49)) / BEAT() + 100) % 2 === 0 ? -1 : 1) : 0);
-    function arms(g, c, t, ids) {
-        const T = tk(g, c, 1, true), deg = armDeg(twos(t)), sd = litSide(t);
-        for (const a of ALARMS) if (ids.includes(a.id)) arm(T, a, deg, { red: sd ? (sd === a.arm ? 1 : 0.55) : 0 });
+    const litSide = (t, o) => (warn(t, o) ? (phaseOf(t, o) === 0 ? -1 : 1) : 0);
+    // (ao: the arm's own options: dz its offset from the post towards +z, train its light on it)
+    function arms(g, c, t, ids, o, ao = {}) {
+        const T = tk(g, c, 1, true), deg = armDeg(twos(t), o), sd = litSide(t, o);
+        for (const a of ALARMS) if (ids.includes(a.id)) arm(T, a, deg, { ...ao, red: sd ? (sd === a.arm ? 1 : 0.55) : 0 });
     }
     // the lit lamps' red on the ground while they blink: a pool on the road and the deck under
     // each alarm, glints along the rails' heads near it (drawn over the painting, under the train)
-    function redGround(g, c, t, ids) {
-        const sd = litSide(t);
+    function redGround(g, c, t, ids, o) {
+        const sd = litSide(t, o);
         if (!sd) return;
         for (const a of ALARMS) {
             if (!ids.includes(a.id)) continue;
@@ -3014,8 +3049,8 @@ const Crossing = (() => {
         }
         // the crossing's red lamps catch the side, in turn; speed lines across it all
         const x0 = X(nose, c.F / (ZN - ez)), x1 = X(nose + st.len, c.F / (ZN - ez)), ya = Y(TR.side, c.F / (ZN - ez)), yb = Y(0.2, c.F / (ZN - ez));
-        if (warn(t)) {
-            const ph = Math.floor((twos(t) - B(49)) / BEAT() + 100) % 2;
+        if (warn(t, o)) {
+            const ph = phaseOf(t, o);
             g.save();
             g.beginPath(); g.rect(Math.max(-10, x0), ya, Math.min(W + 10, x1) - Math.max(-10, x0), yb - ya); g.clip();
             for (const a of [ALARMS[2], ALARMS[3]]) { const m = c.P({ x: a.x + (ph ? 0.32 : -0.32), y: LAMPY, z: ZN }); P.glow(g, m.x, m.y, 340, 240, '#ff3a24', 0.4, 'screen'); }
@@ -3463,26 +3498,32 @@ const Crossing = (() => {
             matThings(g, c, view, t, o);
         } else if (view === 'mat') {
             matThings(g, c, view, t, o);
+        } else if (view === 'barrier') {
+            lastWash(g, c, t, o);
         }
     }
 
     // ------------------------------------------------------------------ the layers
     function back(g, env, view, t, o = {}) {
+        if (view === 'barrier') o = soloO(o);
         const c = cam(view), n = o.night ?? night(t), life = o.life !== false;
         Sky.back(g, env, skyOf(c), t);
         nightSky(g, c, n);
         if (life) stars(g, c, t, smooth(0.3, 0.9, n));
         if (life) green(g, c, t, 'sky');
-        // o.between(g, c): whatever a shot paints in the sky, behind everything the set stands
-        if (o.between) o.between(g, c);
+        // o.between(g, c): whatever a shot paints in the sky, behind everything the set stands (in
+        // the views made for figures, FIGS, it is painted over the set instead, before fore)
+        if (o.between && !FIGS.has(view)) o.between(g, c);
         lay(g, env, view, n);
         if (o.halos !== false) halos(g, c, n);
         if (life && (view === 'crossing' || view === 'night')) redGround(g, c, t, ['A', 'B', 'C', 'D']);
         if (life) live(g, env, view, t, o, n);
         // the front's props stand on the pavement before the glass: over the doors' leaves
         if (view === 'front') lay(g, env, view, n, 'props');
+        if (o.between && FIGS.has(view)) o.between(g, c);
     }
     function fore(g, env, view, t, o = {}) {
+        if (view === 'barrier') o = soloO(o);
         const c = cam(view), n = o.night ?? night(t), life = o.life !== false;
         if (view === 'crossing') {
             lay(g, env, view, n, 'far');
@@ -3499,7 +3540,68 @@ const Crossing = (() => {
             lay(g, env, view, n, 'near');
             halos(g, c, n, 'near');
             if (life) { arms(g, c, t, ['A']); signal(g, c, ALARMS[0], t, n); }
+        } else if (view === 'barrier') {
+            // the arms down across in front of them, on the road side of their posts, in the
+            // train's light and the lamps' red; alarm D's red from beyond the right edge
+            if (life) {
+                arms(g, c, t, ['C', 'D'], o, { dz: -0.24, lit: (x) => lastLight(x, PIV, GATE.near - 0.24, t, o) });
+                redEdge(g, c, t, o);
+            }
         }
+    }
+
+    // ------------------------------------------------------------------ the solo's last train
+    // (the barrier view) It runs towards −x on the near track at o.train.speed (SOLO.speed, m/s)
+    // and its nose passes the middle of the two of them at o.train.at (bar 127's third beat).
+    // Between the camera's back and the track it is not seen: only its light. Its nose x on the
+    // drawing that holds t (on twos)
+    function lastTrain(t, o = {}) {
+        const m = VIEWS.barrier.marks, xr = (m.akane[0] + m.riku[0]) / 2, tr = o.train ?? {}, at = tr.at ?? Song.B(127, 2), v = tr.speed ?? SOLO.speed, cars = tr.cars ?? TR.cars;
+        const len = cars * TR.car + (cars - 1) * TR.gap, tt = twos(t, at);
+        return { nose: xr - v * (tt - at), len, cars, v, at, xr };
+    }
+    // its light at a point on the road side, 0…1: before it, its headlight down the track; then
+    // each lit window of the near side throws a soft-edged patch across the road, wider the
+    // farther from the side (the windows' light falls from 1.95–2.85 m and covers a standing
+    // figure from the knees up), the pillars and doors between them dark: on twos, a strobe
+    function lastLight(x, y, z, t, o = {}) {
+        const st = lastTrain(t, o), dz = Math.max(0.1, ZN - z), d = st.nose - x;
+        if (d > 0.4) return 0.5 * smooth(70, 4, d) ** 2 * Math.exp(-dz / 6);
+        if (d < -st.len - 2) return 0;
+        let k = 0;
+        const sg = 0.22 + dz * 0.2;
+        for (let j = 0; j < st.cars; j++) {
+            const x0 = st.nose + j * (TR.car + TR.gap);
+            if (x < x0 - 4 || x > x0 + TR.car + 4) continue;
+            for (const [a, b, y0, , cut] of carWindows(kindOf(j, st.cars))) if (cut && y0 < 2.0) k += (erf((x0 + b - x) / sg) - erf((x0 + a - x) / sg)) / 2;
+        }
+        return clamp(k * 1.15) * Math.exp(-dz / 9) * (y > 2.6 ? Math.exp(-(y - 2.6) / 1.5) : 1);
+    }
+    // the light it throws over the painting: a wash of the windows' white from the right (where
+    // the train runs past the camera), banded as the windows are, on twos
+    function lastWash(g, c, t, o) {
+        const xs = [], N = 14;
+        for (let i = 0; i <= N; i++) {
+            const X = -40 + (i / N) * (W + 80), p = worldX(c, X, GATE.near - 1.2);
+            xs.push([clamp((X + 40) / (W + 80)), p.ok ? lastLight(p.x, 1.4, GATE.near - 1.2, t, o) : 0]);
+        }
+        if (xs.every(([, k]) => k < 0.01)) return;
+        const gr = g.createLinearGradient(-40, 0, W + 40, 0);
+        for (const [u, k] of xs) gr.addColorStop(u, css(TLIGHT, 0.2 * k * (0.55 + 0.45 * u)));
+        g.save();
+        g.globalCompositeOperation = 'screen';
+        g.fillStyle = gr;
+        g.fillRect(-40, -40, W + 80, H + 80);
+        g.restore();
+    }
+    // alarm D's lamps, out of the frame to the right: their red over the right edge, in turn
+    function redEdge(g, c, t, o) {
+        const sd = litSide(t, o);
+        if (!sd) return;
+        const a = ALARMS[3], m = c.P({ x: a.x + sd * 0.32, y: LAMPY, z: a.z });
+        if (m.depth < 0.3) return;
+        const x = Math.min(m.x, W + 260);
+        P.glow(g, x, m.y, 520, 420, '#ff3a24', sd > 0 ? 0.2 : 0.13, 'screen');
     }
 
     // ------------------------------------------------------------------ light on Riku
@@ -3543,8 +3645,8 @@ const Crossing = (() => {
     }
     // the crossing's red lamps on him while they blink (crossing and night views)
     function alarmLight(view, X, t, o = {}) {
-        if (!warn(t) || (view !== 'crossing' && view !== 'night')) return { col: LAMPR, k: 0 };
-        const ph = Math.floor((twos(t) - B(49)) / BEAT() + 100) % 2;
+        if (!warn(t, o) || (view !== 'crossing' && view !== 'night')) return { col: LAMPR, k: 0 };
+        const ph = phaseOf(t, o);
         return { col: LAMPR, k: 0.2, side: ph ? 1 : -1 };
     }
 
@@ -3568,7 +3670,7 @@ const Crossing = (() => {
     // a light on a paint (cached: a figure has few paints): [its colour as it prints, how much of
     // the paint's colour goes, how much of the light's comes, value]: the lamps' green-white tubes,
     // the store's white through its open doors
-    const FLIGHT = { lamp: [C('#c4d2b8'), 0.25, 0.18, 0.88], store: [C('#eef3e6'), 0.2, 0.24, 1.0] };
+    const FLIGHT = { lamp: [C('#c4d2b8'), 0.25, 0.18, 0.88], store: [C('#eef3e6'), 0.2, 0.24, 1.0], train: [C('#e4eedc'), 0.22, 0.26, 1.02], red: [C('#ff5a44'), 0.35, 0.42, 0.86] };
     function lampLit(col, kind = 'lamp') {
         const key = kind + col.map(Math.round).join(',');
         let o = LITS.get(key);
@@ -3603,9 +3705,30 @@ const Crossing = (() => {
         // (a figure is drawn over the paintings after their grade: its paint goes through it too)
         return mix(lit(c, 0, cc, nrm, p), v, n);
     }
+    // the solo's barrier view runs its own crossing: o with its train (bar 127's third beat)
+    const soloO = (o = {}) => ({ ...o, train: { at: Song.B(127, 2), ...(o.train ?? {}) } });
+    // The light a figure takes where it stands, as the segments ask for it: light(view, col, x, z,
+    // y, t, k[, o]) → paint; k −1 turned away … 1 facing the light. under()'s; in 'barrier' over it
+    // the last train's windows strobing across them (lastLight, on twos) and the red of the lamp
+    // lit on each near alarm's post, in turn
+    function light(view, col, x, z, y, t, k, o) {
+        k = k ?? 0;
+        y = y ?? 1.2;
+        let v = under(view, col, x, z, t, k, y);
+        if (view !== 'barrier') return v;
+        o = soloO(o);
+        const cc = C(col), kt = lastLight(x, y, z, t, o);
+        if (kt > 0.005) v = mix(v, lampLit(cc, 'train'), clamp(kt * (0.62 + 0.38 * k)));
+        const sd = litSide(t, o);
+        if (sd) for (const a of [ALARMS[2], ALARMS[3]]) {
+            const d = Math.hypot(a.x + sd * 0.32 - x, LAMPY - y, a.z - z), w = 0.42 * Math.exp(-d / 2.8) * (0.55 + 0.45 * k);
+            if (w > 0.01) v = mix(v, lampLit(cc, 'red'), clamp(w));
+        }
+        return v;
+    }
 
     return {
-        VIEWS, under, PLAN: { ROAD, RAIL, GATE, XBAR, STORE, ST, LIGHT, ALARMS, LOTS: RLOTS, POLES: RPOLES, LAMPS: SLAMPS, VENDS, TR, FOOT, PARK, WALKMAN, PHONES }, cam, back, fore,
+        VIEWS, under, light, PLAN: { ROAD, RAIL, GATE, XBAR, STORE, ST, LIGHT, ALARMS, LOTS: RLOTS, POLES: RPOLES, LAMPS: SLAMPS, VENDS, TR, FOOT, PARK, WALKMAN, PHONES }, cam, back, fore,
         trainLight, doorLight, alarmLight, trainAt, night, armDeg, warn, doorOpen, greenAt, paintView,
         // (where the walkman and the headphones are at t: { wp, wyaw, roll, hop, pp, pyaw, hang, spring,
         // landed, gone } or null; from gone on wp is null and the headphones still lie; walkmanFrame(wp,

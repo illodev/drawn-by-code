@@ -2240,10 +2240,63 @@ const Avenue = (() => {
             poly(E.g, rect(q, 0.06, 0.94, 0.52, 0.95), R.I(T.blue, 0.2));
             for (let k = 0; k < 4; k++) rule(E.g, q(0.1, 0.1 + k * 0.1), q(0.9, 0.1 + k * 0.1), R.I(T.ink, 0), 0.7, { alpha: 0.6 });
         },
+        // Inside (what shows when the stall is not out yet, as at dawn): the fridge at the far end,
+        // the steel counter with its white board, the scale and the knife, foam boxes stacked by the
+        // door, a blue bucket, a hose coiled on its hook.
         in(R, E) {
-            const lit = inLit(E.S);
-            R.F.box(R.F.len - 0.9, R.F.len - 0.14, -1.7, -0.8, 0, 1.85, T.tin, { lit, on: (name, q) => { if (name === 'front') { rule(E.g, q(0.5, 0.02), q(0.5, 0.98), R.I(T.ink, 0), 1, { alpha: 0.6 }); rule(E.g, q(0.42, 0.45), q(0.42, 0.6), R.I(T.white, 0.5), 1.4, {}); } } });
-            R.F.box(0.6, 2.4, -1.5, -0.9, 0, 0.85, T.tin, { lit });
+            const lit = inLit(E.S), g = E.g, len = R.F.len, A = R.A;
+            const sub = (q, u0, u1, v0, v1) => (u, v) => q(lerp(u0, u1, u), lerp(v0, v1, v));
+            // the fridge: two doors of brushed steel meeting in the middle, their long handles, the grille over them, the market's calendar
+            R.F.box(len - 0.9, len - 0.14, -1.7, -0.8, 0, 1.85, T.tin, { lit, on: (name, q, pts, aisle, pm) => {
+                if (name === 'top' || name === 'bottom') return;
+                const sc = E.sc(pm), w = clamp(sc * 0.012, 0.6, 2.2), ink = lit(mix(T.tin, T.deep, 0.55), pm, -0.4);
+                if (!aisle) { for (let k = 0; k < 3; k++) rule(g, q(0.2, 0.12 + k * 0.05), q(0.8, 0.12 + k * 0.05), ink, w * 0.7, { alpha: 0.5, dry: 0 }); return; }
+                if (sc > 50) for (let k = 0; k < 9; k++) rule(g, q(0.05 + k * 0.1, 0.05), q(0.07 + k * 0.1, 0.85), lit(T.white, pm, 0.5), w * 0.6, { alpha: 0.16, dry: 0.5, seed: k });
+                rule(g, q(0.5, 0.04), q(0.5, 0.87), ink, w, { alpha: 0.75, dry: 0 });
+                for (const v of [0.04, 0.87]) rule(g, q(0.02, v), q(0.98, v), ink, w, { alpha: 0.6, dry: 0 });
+                for (let k = 0; k < 4; k++) rule(g, q(0.08, 0.9 + k * 0.022), q(0.92, 0.9 + k * 0.022), ink, w * 0.7, { alpha: 0.6, dry: 0 });
+                for (const u of [0.44, 0.56]) { rule(g, q(u, 0.4), q(u, 0.68), lit(T.white, pm, 0.6), w * 2.2, { dry: 0 }); rule(g, q(u + 0.012, 0.4), q(u + 0.012, 0.68), ink, w * 0.8, { alpha: 0.6, dry: 0 }); }
+                if (sc > 30) sheet(E, sub(q, 0.1, 0.36, 0.5, 0.78), pm, 1.6, [['魚市場', 0.16, 'blue'], ['12', 0.3, 'red']], { lit, k: 0.3 });
+                if (sc > 30) for (const [u, col] of [[0.72, T.red], [0.8, T.yellow], [0.68, T.green]]) { const p = q(u, 0.62 - (u - 0.68) * 1.5); P.dab(g, p[0], p[1], sc * 0.018, sc * 0.018, 0, lit(col, pm, 0.1)); }
+            } });
+            // the counter: steel, two cupboard doors and a kick plate; the white board on it, the knife, the scale
+            R.F.box(0.6, 2.4, -1.5, -0.9, 0, 0.85, T.tin, { lit, on: (name, q, pts, aisle, pm) => {
+                if (name === 'top' || name === 'bottom') return;
+                const sc = E.sc(pm), w = clamp(sc * 0.012, 0.6, 2.2), ink = lit(mix(T.tin, T.deep, 0.55), pm, -0.4);
+                poly(g, rect(q, 0, 1, 0, 0.08), lit(T.deep, pm, -0.5), 0.55);
+                rule(g, q(0, 0.97), q(1, 0.97), lit(T.white, pm, 0.6), w * 1.4, { alpha: 0.8, dry: 0 });
+                if (!aisle) return;
+                for (const [u0, u1] of [[0.06, 0.48], [0.52, 0.94]]) { for (const [a, b] of [[q(u0, 0.14), q(u1, 0.14)], [q(u1, 0.14), q(u1, 0.86)], [q(u1, 0.86), q(u0, 0.86)], [q(u0, 0.86), q(u0, 0.14)]]) rule(g, a, b, ink, w * 0.8, { alpha: 0.6, dry: 0 }); rule(g, q(u0 + (u1 - u0) * 0.42, 0.72), q(u0 + (u1 - u0) * 0.58, 0.72), lit(T.white, pm, 0.6), w * 1.6, { dry: 0 }); }
+                if (sc > 50) for (let k = 0; k < 7; k++) rule(g, q(0.08 + k * 0.13, 0.16), q(0.09 + k * 0.13, 0.84), lit(T.white, pm, 0.5), w * 0.5, { alpha: 0.14, dry: 0.5, seed: k + 20 });
+            } });
+            R.F.box(0.75, 1.75, -1.45, -0.98, 0.85, 0.89, T.white, { lit, k: 0.2, on: (name, q, pts, aisle, pm) => {
+                if (name !== 'top' || E.sc(pm) < 40) return;
+                for (let k = 0; k < 5; k++) rule(g, q(0.1 + k * 0.17, 0.2), q(0.3 + k * 0.15, 0.7), lit(T.glass, pm, -0.1), 0.7, { alpha: 0.35, dry: 0.4, seed: k });
+            } });
+            {
+                const a = A(0.95, 0.895, -1.08), b = A(1.4, 0.895, -1.12), h = A(1.55, 0.9, -1.12), pm = A(1.2, 0.9, -1.1), w = E.wd(pm, 0.018, 0.8, 4);
+                E.line(a, b, lit(T.tin, pm, 0.6), w * 1.3, { dry: 0 });
+                E.line(b, h, lit(T.woodDark, pm, -0.2), w * 1.6, { dry: 0 });
+            }
+            R.F.box(1.95, 2.3, -1.4, -1.0, 0.85, 0.99, T.white, { lit, k: 0.1 });
+            {
+                const p = A(2.12, 1.08, -1.0), [x, y] = E.pt(p), r = 0.075 * E.sc(p);
+                R.F.box(2.02, 2.22, -1.3, -1.05, 0.99, 1.16, T.white, { lit, k: 0.1 });
+                if (r > 2) { poly(g, P.oval(x, y, r, r, 14), lit(T.paper, p, 0.5)); P.path(g, P.oval(x, y, r, r, 14)); g.lineWidth = Math.max(0.6, r * 0.12); g.strokeStyle = css(lit(T.red, p, 0)); g.stroke(); rule(g, [x, y], [x + r * 0.5, y - r * 0.6], lit(T.ink, p, 0), Math.max(0.6, r * 0.08), { dry: 0 }); }
+                R.F.box(1.98, 2.26, -1.38, -1.02, 1.16, 1.18, T.tin, { lit, k: 0.3 });
+            }
+            // the foam boxes he will fill with ice, stacked inside the door; the bucket; the hose
+            for (let k = 0; k < 3; k++) crate(E, A(2.65 + k * 0.01, 0.24 * k, -0.25), A(3.25 + k * 0.01, 0.24 * k + 0.24, -0.75), T.foam, 'foam', { lit, mark: k === 1 ? T.blue : null });
+            for (let k = 0; k < 2; k++) crate(E, A(3.35, 0.24 * k, -0.3), A(3.85, 0.24 * k + 0.24, -0.7), T.foam, 'foam', { lit, mark: k ? null : T.red });
+            E.cyl(A(0.38, 0, -0.55), 0.15, 0.17, 0.3, T.plastic, { lit, top: T.ice });
+            {
+                const c0 = A(0.3, 1.55, -3.38), pm = c0, sc = E.sc(pm);
+                if (sc > 20) {
+                    const ring = (r, k) => Array.from({ length: 15 }, (_, i) => { const t = (i / 14) * Math.PI * 2; return E.pt([c0[0], c0[1] - r + Math.cos(t) * r * 0.9 - 0.02 * k, c0[2] + Math.sin(t) * r * 0.75]); });
+                    for (let k = 0; k < 3; k++) P.stroke(g, ring(0.22 - k * 0.015, k), E.wd(pm, 0.022, 0.7, 3), lit(mix(T.green, T.navy, 0.3), pm, -0.1 + 0.15 * k), { t0: 1, t1: 1, seed: k });
+                    E.line(A(0.3, 1.55, -3.38), A(0.3, 1.6, -3.38), lit(T.tin, pm, 0), E.wd(pm, 0.03, 0.8, 3), { dry: 0 });
+                }
+            }
         },
         out(E, s) {
             const F = frameOf(E, s), A = F.A, { g, S } = E;

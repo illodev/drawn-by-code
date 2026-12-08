@@ -18,11 +18,14 @@
     const SHOTS = [
         [0, 1, page('train', () => Song.B(117, 1))],
         [1, 2, page('window', () => Song.B(117, 3))],
+        [2, 3, page('crane', () => Song.B(119, 2.5))],
         // running: the train, 4 s from bar 117
-        [2, 6, page('train', (t) => Song.B(117) + (t - 2))],
+        [3, 7, page('train', (t) => Song.B(117) + (t - 3))],
+        // running: the claw, 4 s from bar 119
+        [7, 11, page('crane', (t) => Song.B(119) - 0.2 + (t - 7))],
     ];
     Motion.scene({
-        fps: 24, duration: 6, logical: [1440, 1080],
+        fps: 24, duration: 11, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/gull.js',
             DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/night.js'],

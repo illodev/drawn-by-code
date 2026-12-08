@@ -359,8 +359,9 @@ const SkyEv = (() => {
                 const fall = Math.exp(-((r2 / 1.0) ** 2)), hot = Math.exp(-((r2 / 0.3) ** 2));
                 const rim = (0.1 + 0.28 * fall) * smooth(0.25, 0.95, 1 - sf[i]);     // the round in front: thin at its rim, thick in its middle
                 const T = 0.16 + 0.3 * fall + 0.32 * hot + rim + 0.04 * (smooth(-0.3, 0.6, out) - 1) + 0.035 * P.n2(sd + 21, X / (R * 0.2), Y / (R * 0.15)) + 0.012 * P.n2(sd + 25, X / (R * 0.06), Y / (R * 0.06));
+                // (the rounds' shade is cel, two hard joins; the light in the middle is airbrushed, two soft ones)
                 let col = Rs[0];
-                for (let j = 0; j < 4; j++) { const u = smooth(TH[j] - SW, TH[j] + SW, T); if (u > 0) col = mix(col, Rs[j + 1], u); }
+                for (let j = 0; j < 4; j++) { const sw = j < 2 ? SW : 0.075; const u = smooth(TH[j] - sw, TH[j] + sw, T); if (u > 0) col = mix(col, Rs[j + 1], u); }
                 if (o.tmap) col = o.tmap === 'out' ? [clamp(out * 0.5 + 0.5) * 255, clamp(fall) * 255, clamp(hot) * 255] : [clamp(T) * 255, clamp(T) * 255, clamp(T) * 255];
                 // (o.light: only the light in it, for the frosted pass: what is brighter than the rose)
                 const a = clamp(cov[i] * 0.8 + 0.9 * P.n2(sd + 3, X / 6, Y / 6)) * (o.light ? smooth(0.42, 0.95, T) : 1), j4 = i * 4;
@@ -394,8 +395,9 @@ const SkyEv = (() => {
     function lightUp(g, env, x, y, Rp, seed, k, t, hour = 'night', o = {}) {
         if (k <= 0.01) return;
         const R = Math.round(Rp), pal = hour === 'dawn' ? 'dawn' : 'night';
-        // the front of the light: out from the lamp, its outer third soft
-        const reach = R * WIDE * (0.25 + 1.6 * smooth(0, 0.85, k)), core = clamp(0.35 + 1.2 * k);
+        // the front of the light: out from the lamp, its outer third soft (o.reach 0…1 overrides how
+        // far it has got and o.alpha how strong it is: a cloud that has been glowing all along)
+        const reach = R * WIDE * (0.25 + 1.6 * smooth(0, 0.85, o.reach ?? k)), core = clamp(o.alpha ?? 0.35 + 1.2 * k);
         const lay = (name, light) => {
             const lx = layer(name, g);
             lx.save();
@@ -461,11 +463,13 @@ const SkyEv = (() => {
     // along it. Seen from the town the line is an arc that comes down to the horizon at its ends
     // (the Earth's curve), and where a fold turns the sheet edge-on it is brighter (more of it along
     // the line of sight). Each curtain unrolls along its line from one end (dir) in its share of k.
+    // Three hang up the river (the wide view's sky, the train's windows), one down it (the river
+    // view's water and the views looking downstream).
     const CURTAINS = [
         { a0: 203, D: 290, S: 950, hb: 104, ht: 265, A: [46, 16], L: [210, 74], w: [0.14, -0.33], seed: 11, open: [0, 0.55], dir: 1, gain: 1 },
         { a0: 186, D: 620, S: 1200, hb: 100, ht: 240, A: [70, 26], L: [300, 110], w: [-0.1, 0.25], seed: 23, open: [0.16, 0.7], dir: -1, gain: 0.85 },
         { a0: 222, D: 150, S: 650, hb: 108, ht: 230, A: [24, 9], L: [120, 46], w: [0.2, -0.4], seed: 37, open: [0.32, 0.86], dir: 1, gain: 0.7 },
-        { a0: 52, D: 400, S: 900, hb: 102, ht: 235, A: [52, 18], L: [230, 80], w: [0.12, -0.28], seed: 53, open: [0.22, 0.76], dir: -1, gain: 0.8 },
+        { a0: 58, D: 230, S: 700, hb: 100, ht: 240, A: [36, 13], L: [160, 58], w: [0.12, -0.28], seed: 53, open: [0.22, 0.76], dir: -1, gain: 1.05 },
     ];
     const EARTH = 6371;
     // the paints of its light (scene light, laid additively): jade green over a mint-white lower edge,
@@ -608,33 +612,29 @@ const SkyEv = (() => {
         frost(g, lx, Math.max(2, w * 0.03), 'screen', 0.6);
     }
 
-    // the river's water on screen for a night view of the town: per column, the run of rows whose
-    // ground ray meets the water (cached per view)
+    // the river's water on screen for a night view of the town: per column 6 units wide, the runs of
+    // rows whose ground ray meets the water (the river in front, the reaches far off), cached per view
     const WATER = {};
     function waterPath(c) {
         const key = c.view?.name ?? 'cam';
         if (WATER[key]) return WATER[key];
-        const top = [], bot = [];
-        for (let X = -8; X <= W + 8; X += 6) {
-            let y0 = null, y1 = null;
-            for (let Y = Math.max(0, Math.ceil(c.cy) + 1); Y <= H + 4; Y += 3) {
+        const runs = [];
+        for (let X = -6; X <= W + 6; X += 6) {
+            let y0 = null;
+            for (let Y = Math.max(0, Math.ceil(c.cy) + 1); Y <= H + 6; Y += 3) {
                 const w = rayOf(c, X, Y);
-                if (w[1] >= -1e-6) continue;
-                const t = -c.eye[1] / w[1], px = c.eye[0] + w[0] * t, pz = c.eye[2] + w[2] * t;
-                if (onWater(px, pz)) { if (y0 === null) y0 = Y; y1 = Y; } else if (y0 !== null) break;
+                let wet = false;
+                if (w[1] < -1e-6) { const t = -c.eye[1] / w[1]; wet = onWater(c.eye[0] + w[0] * t, c.eye[2] + w[2] * t); }
+                if (wet && y0 === null) y0 = Y;
+                if ((!wet || Y + 3 > H + 6) && y0 !== null) { runs.push([X, y0, Y]); y0 = null; }
             }
-            if (y0 !== null) { top.push([X, y0]); bot.push([X, y1]); } else { top.push([X, null]); bot.push([X, null]); }
         }
-        return (WATER[key] = { top, bot });
+        return (WATER[key] = runs);
     }
     function clipWater(g, c, rect) {
         g.beginPath();
         if (rect) { g.rect(rect[0], rect[1], rect[2], rect[3]); return; }
-        const { top, bot } = waterPath(c);
-        let run = [];
-        const flush = () => { if (run.length > 1) { g.moveTo(run[0][0], run[0][1]); for (const p of run) g.lineTo(p[0], p[1]); for (let i = run.length - 1; i >= 0; i--) g.lineTo(run[i][0], run[i][2] + 3); g.closePath(); } run = []; };
-        for (let i = 0; i < top.length; i++) { if (top[i][1] === null) flush(); else run.push([top[i][0], top[i][1], bot[i][1]]); }
-        flush();
+        for (const [X, y0, y1] of waterPath(c)) g.rect(X - 3.5, y0 - 1.5, 7, y1 - y0 + 1.5);
     }
     /** The curtains mirrored in the river for camera c (a night town view), broken into level ripples. */
     function auroraRefl(g, env, c, t, k, rect) {
@@ -646,7 +646,7 @@ const SkyEv = (() => {
         lx.save();
         lx.translate(0, 2 * v.cy);
         lx.scale(1, -1);
-        curtains(lx, v, t, k, { a: 0.9 });
+        curtains(lx, v, t, k, { a: 2.2 });
         lx.restore();
         // into ripples: level slices, each pushed sideways on its own (on twos) and stretched a little
         // down (a rippled mirror smears a light down towards us); every so often a slice is dark
@@ -657,18 +657,27 @@ const SkyEv = (() => {
         for (let i = 0; Y < src.height; i++) {
             const depth = (Y / kk - v.cy) / Math.max(1, H - v.cy), hgt = Math.max(1, Math.round((1.5 + 7 * depth * depth) * kk));
             const sd = Math.floor(Y / Math.max(1, hgt)) + i * 7;
-            const dx = (h01(sd, d >> 1, 3) - 0.5) * (4 + 26 * depth) * kk, dark = h01(sd, d >> 1, 5) < 0.16 ? 0.35 : 1;
-            out.globalAlpha = dark * (0.75 + 0.25 * h01(sd, 9));
+            const dx = (h01(sd, d, 3) - 0.5) * (6 + 50 * depth) * kk, dark = h01(sd, d, 5) < 0.28 ? 0.22 : 1;
+            out.globalAlpha = dark * (0.7 + 0.3 * h01(sd, 9));
             const sy = Math.max(0, Y - Math.round(hgt * 0.6));
             out.drawImage(src, 0, sy, src.width, hgt * 1.5, dx, Y, src.width, hgt);
             Y += hgt;
+        }
+        // the water between the ripples: level dashes of dark where the surface tilts away from the
+        // sky, longer and thicker near us, a new set every drawing
+        out.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 260; i++) {
+            const yy = v.cy + (H - v.cy) * h01(i, d, 21) ** 0.8, depth = (yy - v.cy) / Math.max(1, H - v.cy);
+            const L = (20 + 180 * h01(i, d, 22)) * (0.4 + depth) * kk, hh = (1 + 5 * depth * depth) * kk;
+            out.globalAlpha = 0.45 + 0.45 * h01(i, d, 23);
+            out.fillRect(h01(i, d, 24) * src.width - L / 2, yy * kk, L, hh);
         }
         out.restore();
         g.save();
         clipWater(g, c, rect);
         g.clip();
-        paste(g, out, 'lighter', 0.55);
-        frost(g, out, 16, 'screen', 0.4);
+        paste(g, out, 'lighter', 0.75);
+        frost(g, out, 16, 'screen', 0.5);
         g.restore();
     }
     /** The aurora in the last train's lit windows (Town's train geometry, read from sets/town.js). */
@@ -677,7 +686,7 @@ const SkyEv = (() => {
         const c = camOf(view), R = Town.RAIL, zs = R.z - 1.45, y0 = R.y + 0.95, y1 = R.y + 3.75, CAR = 20, CARS = 4;
         const lx = layer('win', g);
         // what the glass gives back: the sky behind us, up the river, mirrored side to side
-        auroraPatch(lx, 0, 0, W, H * 0.7, t, k, { az: (c.view.yaw + 180) % 360, el0: 2, el1: 40, a: 1.3 });
+        auroraPatch(lx, 0, 0, W, H * 0.7, t, k, { az: (c.view.yaw + 180) % 360, el0: 2, el1: 40, a: 3.2 });
         g.save();
         g.beginPath();
         for (let kc = 0; kc < CARS; kc++) {
@@ -691,10 +700,20 @@ const SkyEv = (() => {
             }
         }
         g.clip();
-        // the glass takes the light as a colour over its own lightness ('color'), so the lit glass
-        // turns green and rose where the curtains are and a dark bar of the truss in front stays dark
-        paste(g, lx, 'color', 0.6);
-        paste(g, lx, 'screen', 0.3);
+        // the glass gives back the curtains over the carriage's own light: its yellow is filtered
+        // through them (multiplied by the curtains laid on white: green and rose where they are, the
+        // lamp's yellow where they are not), their rays added on top; a dark bar of the truss in
+        // front of a window stays dark under the multiply
+        const mx = layer('winMul', g);
+        mx.save();
+        mx.setTransform(1, 0, 0, 1, 0, 0);
+        mx.fillStyle = '#fff';
+        mx.fillRect(0, 0, mx.canvas.width, mx.canvas.height);
+        mx.globalAlpha = 0.85;
+        mx.drawImage(lx.canvas, 0, 0);
+        mx.restore();
+        paste(g, mx, 'multiply', 1);
+        paste(g, lx, 'screen', 0.45);
         g.restore();
     }
     /** The aurora's light: its green and magenta, where they come from, and a tint for a figure. */
@@ -799,7 +818,9 @@ const SkyEv = (() => {
         let Rp = CLOUD.pool * (0.35 + 0.65 * spread);
         if (to > 0 && !o.to && typeof Town !== 'undefined') {
             const B = markOf('riku'), A = markOf('akane'), dx = A[0] - B[0], dz = A[2] - B[2], dl = Math.hypot(dx, dz) || 1;
-            const toes = [B[0] + (dx / dl) * 0.3, B[2] + (dz / dl) * 0.3], reach = Math.hypot(toes[0] - foot[0], toes[1] - foot[2]);
+            // (to where his toes will be once he has stepped back from it: segments/verse2.js steps him
+            // 0.7 m back on 'nearer', so the edge crosses where he stood and stops at his trainers)
+            const toes = [B[0] - (dx / dl) * 0.55, B[2] - (dz / dl) * 0.55], reach = Math.hypot(toes[0] - foot[0], toes[1] - foot[2]);
             Rp = lerp(Rp, reach, smooth(0, 1, to));
         }
         return { from, foot, r, hour, down, fall, yF, S, spread, Rp, to, landed: o.landed ?? ev.landed };
@@ -814,8 +835,9 @@ const SkyEv = (() => {
         const Rp = B.Rp, e = rho + br * (0.6 + Rp * 0.04);
         // (as the cloud glides his way the light spreads and flattens: a broad light with an edge
         // that crosses the ground)
-        const pool = B.spread * smooth(Rp + 0.35, Rp * (0.5 + 0.4 * B.to), e) * (0.32 + 0.33 * B.to + (0.68 - 0.3 * B.to) * Math.exp(-((rho / (Rp * (0.55 + 0.3 * B.to))) ** 2)));
-        return [disc * B.S, pool * (0.4 + 0.6 * B.S)];
+        const ew = lerp(0.35, 0.16, B.to);
+        const pool = B.spread * smooth(Rp + ew, lerp(Rp * 0.5, Rp - 0.9, B.to), e) * (0.32 + 0.5 * B.to + (0.68 - 0.45 * B.to) * Math.exp(-((rho / (Rp * (0.55 + 0.3 * B.to))) ** 2)));
+        return [disc * B.S, pool * (0.4 + 0.6 * B.S) * (1 + 0.6 * B.to)];
     }
     const PL = {};
     function pool(g, c, B, t) {
@@ -881,6 +903,8 @@ const SkyEv = (() => {
                 if (c.depth(p) < 0.6) continue;
                 const s = c.scaleAt(p), Q = c.pt(p);
                 if (Q[0] < -10 || Q[0] > W + 10 || Q[1] < c.cy || Q[1] > H + 10 || s < 3) continue;
+                const vis = hitGround(c, Q[0], Q[1] - 0.5);   // hidden behind nearer ground (the crest's edge)?
+                if (vis && c.depth(vis) < c.depth(p) - 0.4) continue;
                 if (h01(gi, gj, 9) > 0.25 + 0.6 * L) continue;   // only the tips the light picks out, more of them near the column
                 const hb = (0.035 + 0.05 * h01(gi, gj, 4)) * s, sway = (h01(gi, gj, 5 + (d >> 1)) - 0.5) * 0.3 * hb * (0.4 + B.S);
                 const lean = (h01(gi, gj, 6) - 0.5) * 0.5 * hb, lw = clamp(s * 0.012, 0.5, 2.2);
@@ -1070,11 +1094,11 @@ const SkyEv = (() => {
     // Each world's hour: the paints of the cloud as they land (deep, sh, mid, lit, hi, rim) and where
     // its light comes from ([right, down, towards us]), how much it glows from inside by default.
     const WORLDS = {
-        avenue: { c: ['#2c2c4a', '#3f3a5e', '#68506c', '#a07272', '#dfa48a', '#5d5f86'], L: [0.1, 0.92, 0.38], glow: 0.35, hour: 'night' },
-        dawn: { c: ['#7d7f98', '#a3a1b0', '#d4b8b0', '#f2d2b6', '#fff1d8', '#c8c6cf'], L: [-0.55, 0.5, 0.62], glow: 0.18, hour: 'dawn' },
-        rice: { c: ['#8d9aae', '#a9b5c6', '#d2d8df', '#f1f1ec', '#ffffff', '#c3d2e2'], L: [-0.25, -0.85, 0.46], glow: 0, hour: 'day' },
+        avenue: { c: ['#2c2c4a', '#3f3a5e', '#68506c', '#a07272', '#dfa48a', '#5d5f86'], L: [0.1, 0.92, 0.38], glow: 0.3, hour: 'night' },
+        dawn: { c: ['#7d7f98', '#a3a1b0', '#d4b8b0', '#f2d2b6', '#fff1d8', '#c8c6cf'], L: [-0.62, 0.55, 0.3], glow: 0.18, hour: 'dawn' },
+        rice: { c: ['#8d9aae', '#a9b5c6', '#d2d8df', '#f1f1ec', '#ffffff', '#c3d2e2'], L: [-0.3, -0.88, 0.28], glow: 0, hour: 'day' },
         sea: { c: ['#5d5368', '#816c78', '#c08a7a', '#f2a873', '#ffd6a0', '#9a8aa0'], L: [-0.86, 0.22, 0.46], glow: 0.12, hour: 'dawn' },
-        mountain: { c: ['#1d2236', '#2b3049', '#454b68', '#6b7290', '#a2a9c0', '#3f4766'], L: [-0.45, -0.7, 0.55], glow: 0.45, hour: 'night' },
+        mountain: { c: ['#1d2236', '#2b3049', '#454b68', '#6b7290', '#a2a9c0', '#3f4766'], L: [-0.45, -0.7, 0.4], glow: 0.3, hour: 'night' },
         pier: { c: ['#262a48', '#38375a', '#5b4a6a', '#8e6878', '#cf9888', '#555a80'], L: [0.12, 0.9, 0.4], glow: 0.85, hour: 'night' },
     };
     function round(g, env, x, y, t, o = {}) {
@@ -1087,7 +1111,7 @@ const SkyEv = (() => {
         g.translate(x, yy);
         baseSprite(env, R, seed, { key, c: pal, L: Wd.L }).draw(g);
         g.restore();
-        if (k > 0.01) lightUp(g, env, x, yy, R, seed, k * (Wd.hour === 'night' ? 1 : 0.55), t, hour);
+        if (k > 0.01) lightUp(g, env, x, yy, R, seed, k * (Wd.hour === 'night' ? 1 : 0.55), t, hour, { reach: 1, alpha: clamp(k * 1.15) });
     }
 
     // ------------------------------------------------------------------ motes of her

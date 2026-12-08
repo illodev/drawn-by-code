@@ -18,6 +18,8 @@
                 const cam = (x, y, z) => { const p = c.P({ x, y, z }); return [p.x, p.y, p.s]; };
                 cam.eye = c.eye; cam.fwd = c.fwd;
                 g.save(); g.translate(720, 540); g.scale(5, 5); g.translate(-735, -700);
+                // (1.5–2 s: the same on plain grey, no set, to see the page's and the hand's edges)
+                if (t >= 1.5) { g.fillStyle = '#7a7a80'; g.fillRect(0, 0, 1440, 1080); if (t >= 1.9) Konbini.magazine(g, env, 'stop', { pose: Konbini.held(1) }); else RikuFig.store(g, cam, 0.7, 1.7, L, { view: 'stop', t: tt, still: true, env }); g.restore(); return; }   // (1.9–2 s: the magazine alone)
                 Konbini.back(g, env, 'stop', tt, { clock: 0, flick: 0, stopped: true });
                 RikuFig.store(g, cam, 0.7, 1.7, L, { view: 'stop', t: tt, still: true, env });
                 Konbini.fore(g, env, 'stop', tt, { stopped: true });
@@ -32,6 +34,6 @@
             Konbini.fore(g, env, 'eyes', tt, { magazine: { soft: 0 } });
             RikuFig.overHands(g, c, Konbini.held(0.7), L, { soft: 0 });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (t < 1.75 || t >= 2) CelFilm.post(ctx, t, env, { look: 'print' }); },   // (1.75–2 s: the grey view with no film look, for its raw paints)
     });
 })();

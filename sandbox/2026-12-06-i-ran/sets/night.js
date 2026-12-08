@@ -83,6 +83,15 @@ const Night = (() => {
         }
         return [[a[0] + dx * t0, a[1] + dy * t0], [a[0] + dx * t1, a[1] + dy * t1]];
     };
+    // the paint's mottle (P.mottle) on a painting with holes in it: soft-light would fill the
+    // holes with its grey, so the painting's own alpha is put back after it
+    function mottleKeep(g, seed, o) {
+        const cv = g.canvas, cp = document.createElement('canvas');
+        cp.width = cv.width; cp.height = cv.height;
+        cp.getContext('2d').drawImage(cv, 0, 0);
+        P.mottle(g, seed, o);
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(cp, 0, 0); g.restore();
+    }
     // a camera's toolkit: polygons and lines from metres, painted
     function kit(g, c) {
         const pt = (p) => c.pt(p);
@@ -1051,8 +1060,467 @@ const Night = (() => {
         }
     }
 
+    // ================================================================== 2. THE CRANE GAME
+    // A one-player crane game of the 1990s (a UFO-catcher kind of cabinet: the published double
+    // machines are 1.68 m wide, 0.86 deep and 1.99 high, so one booth's case is about 0.8 × 0.8),
+    // a cabinet of our own make («ミナト»). THE PLAN (cabinet metres: x across the front, positive
+    // to the player's LEFT, so that from inside, looking out, it runs to the screen's left; y up
+    // from the arcade's floor; z from the front glass (0) back into the case (+), the player and
+    // the arcade at −z):
+    //   the case: x −0.40…0.40, z 0…0.80; its floor (the prize field) at 0.88 under a heap of
+    //     plush rising to the back; the front glass from 0.95 to 1.78 between two aluminium posts
+    //     that carry the edge lights (a row of coloured bulbs each, chasing); glass sides; the
+    //     light box over it all (1.84: a diffuser over two tubes) and under it the gantry: two
+    //     rails along x at z 0.05 and 0.75 (y 1.79), the bridge between them and its carriage
+    //   the chute: the front-left corner (x 0.14…0.38, z 0.02…0.26), a hole down into the
+    //     cabinet with clear acrylic walls 0.14 high on its two inner sides, printed «GET!»
+    //   the claw: a housing 0.11 across and 0.12 tall on its cable, three prongs 0.14 long with
+    //     rubber tips; its home over the chute at 1.60
+    //   outside, under the glass: the control panel's top (0.90, sloping out to z −0.32) with the
+    //     joystick (x −0.12, z −0.18; its red ball 1.0 high) and the drop button (x −0.25); the
+    //     arcade beyond her: machines' lit fronts, its lamps, out of focus
+    //   the cast (marks): her face pressed to the glass (x 0.0, 1.30), his hand on the ball
+    // VIEW 'crane': from inside the case, low among the prizes at the back right (eye 1.0 high),
+    // looking out and a little up through the glass at her face; the claw comes down between.
+    const CR = {
+        half: 0.4, depth: 0.8, floor: 0.88, glass: [0.95, 1.78], top: 1.84, rail: 1.79,
+        chute: { x0: 0.14, x1: 0.38, z0: 0.02, z1: 0.26, wall: 1.02 },
+        stick: [-0.12, 0.9, -0.18], knob: 1.0, button: [-0.25, 0.9, -0.15],
+        home: [0.26, 1.6, 0.14], target: [0.0, 0.12], face: [0.0, 1.3, -0.02], mouth: [0.0, 1.255, 0],
+    };
+    const CT = Object.fromEntries(Object.entries({
+        alu: '#c9ccc6', aluLight: '#eef0ea', aluShade: '#8e938e', aluDark: '#5f6460', frame: '#d84f6a', frameShade: '#9c3048',
+        box: '#f4f2e4', boxShade: '#c9c6b4', rail: '#a9aca6', floor: '#5d4a7a', acr: '#dff4f2', acrEdge: '#9ad6d2',
+        panel: '#2f3e72', panelLight: '#4c5c96', panelPrint: '#f0d060', ball: '#e04848', ballLight: '#ff9a8a', button: '#f2b030',
+        housing: '#d8dce0', housingShade: '#9aa0a8', band: '#d84f6a', prong: '#d9b45a', prongShade: '#a6843a', tip: '#8a3a44',
+        cable: '#4a4a52', ink: '#3a3236', glare: '#ffffff',
+    }).map(([k, v]) => [k, C(v)]));
+    // the plush: our own round animals and the film's gull as a plush (colours as they land)
+    const PLUSH = {
+        gull: { body: '#f6efe6', shade: '#d6c8c8', wing: '#a8b4c6', wingShade: '#8999af', beak: '#f2c46a', foot: '#ee9a80', eye: '#2c2a34' },
+        chick: { body: '#f4d468', shade: '#d4a844', beak: '#ec8a48', cheek: '#ee9a7a', eye: '#2c2a34' },
+        cat: { body: '#ec9a58', shade: '#c4723c', stripe: '#c86a36', belly: '#f6dcc0', nose: '#d4606a', eye: '#2c2a34' },
+        bunny: { body: '#f0b4b0', shade: '#cc8a8c', ear: '#f6d2c8', nose: '#c45a6a', eye: '#2c2a34' },
+        bear: { body: '#a8744c', shade: '#7c5034', muzzle: '#e6c8a0', nose: '#3a2a2c', eye: '#2c2a34' },
+        whale: { body: '#6c9ac4', shade: '#4c7aa4', belly: '#e6eef0', eye: '#2c2a34', spout: '#bfe0ec' },
+        seal: { body: '#c4c8ce', shade: '#9ca2ac', spot: '#a4aab4', nose: '#3a3438', eye: '#2c2a34' },
+    };
+    const CVIEWS = {
+        crane: { kind: 'crane', eye: [-0.12, 1.12, 0.66], target: [0.02, 1.24, 0.0], f: 860, cx: 720, cy: 540, marks: { akane: CR.face, riku: [CR.stick[0], CR.knob, CR.stick[2]] } },
+    };
+    // the heap's top over the case's floor (higher at the back and in the right-hand corner)
+    const heap = (x, z) => CR.floor + 0.01 + 0.13 * smooth(0.04, 0.7, z) + 0.025 * P.n2(31, x * 6, z * 6) + 0.025 * smooth(0.1, 0.35, -x) * smooth(0.1, 0.3, z);
+    let PILE = null;
+    function pile() {
+        if (PILE) return PILE;
+        const r = P.rng('crane/pile'), out = [], kinds = ['chick', 'cat', 'bunny', 'bear', 'whale', 'seal', 'gull', 'chick', 'bunny', 'cat'];
+        for (let row = 0; row < 7; row++) for (let col = 0; col < 6; col++) {
+            const x = -0.36 + col * 0.145 + (row % 2) * 0.07 + (r() - 0.5) * 0.04, z = 0.03 + row * 0.11 + (r() - 0.5) * 0.04, rad = 0.055 + r() * 0.03;
+            const kind = kinds[Math.floor(r() * kinds.length)], turn = (r() - 0.5) * 1.6 + (r() < 0.18 ? Math.PI : 0), tilt = (r() - 0.5) * 0.7, seed = out.length;
+            if (x > CR.chute.x0 - 0.04 && z < CR.chute.z1 + 0.04) continue;          // the chute
+            if (Math.hypot(x - CR.target[0], z - CR.target[1]) < 0.13) continue;     // the gull's place
+            if (Math.abs(x) > CR.half - 0.03) continue;
+            out.push({ kind, x, z, y: heap(x, z) + rad * 0.55, r: rad, turn, tilt, seed });
+        }
+        // a second layer on the heap at the back
+        for (let k = 0; k < 9; k++) {
+            const x = -0.34 + r() * 0.5, z = 0.45 + r() * 0.3, rad = 0.05 + r() * 0.025;
+            out.push({ kind: kinds[Math.floor(r() * kinds.length)], x, z, y: heap(x, z) + rad * 1.4, r: rad, turn: (r() - 0.5) * 1.4, tilt: (r() - 0.5) * 0.8, seed: out.length });
+        }
+        return (PILE = out);
+    }
+    // One plush, painted (the heap's, without a line): a round body lit from the light box above,
+    // its pile's fuzz round the edge, the face's features by kind, a tag on some. In screen
+    // terms: q its centre, R its radius on screen, turn (0 faces the camera), tilt (roll).
+    function plushPaint(g, kind, q, R, turn, tilt, seed) {
+        const K = PLUSH[kind], col = (k) => C(K[k]), r = P.rng('plush' + seed), face = Math.cos(turn) > 0.15, side = Math.sin(turn);
+        g.save();
+        g.translate(q[0], q[1]);
+        g.rotate(tilt);
+        const ry = kind === 'whale' || kind === 'seal' ? R * 0.78 : R * 0.92, rx = kind === 'whale' || kind === 'seal' ? R * 1.18 : R;
+        // ears and tails behind the body
+        if (kind === 'bunny') for (const sx of [-1, 1]) { const ex = sx * R * 0.38 - side * R * 0.2; P.dab(g, ex, -R * 1.15, R * 0.42, R * 1.05, sx * 0.18, col('body'), { seed: seed * 7 + sx }); P.dab(g, ex, -R * 1.12, R * 0.2, R * 0.75, sx * 0.18, col('ear'), { seed: seed * 7 + sx + 2 }); }
+        if (kind === 'cat') for (const sx of [-1, 1]) flat(g, [[sx * R * 0.82 - side * R * 0.15, -R * 0.35], [sx * R * 0.62 - side * R * 0.15, -R * 1.08], [sx * R * 0.18 - side * R * 0.15, -R * 0.72]], col('body'));
+        if (kind === 'bear') for (const sx of [-1, 1]) { P.dab(g, sx * R * 0.66 - side * R * 0.15, -R * 0.74, R * 0.5, R * 0.5, 0, col('body'), { seed: seed + sx }); P.dab(g, sx * R * 0.66 - side * R * 0.15, -R * 0.72, R * 0.26, R * 0.26, 0, col('muzzle'), { seed: seed + sx + 3 }); }
+        if (kind === 'whale') flat(g, [[rx * 0.85, -R * 0.1], [rx * 1.35, -R * 0.55], [rx * 1.25, -R * 0.05], [rx * 1.4, R * 0.35], [rx * 0.9, R * 0.15]], col('shade'));
+        // the body: its paint, the shade under it (the light is above), a light on its crown
+        P.dab(g, 0, 0, rx * 2, ry * 2, 0, col('body'), { seed: seed * 3 });
+        g.save();
+        g.beginPath(); g.ellipse(0, 0, rx * 0.98, ry * 0.98, 0, 0, Math.PI * 2); g.clip();
+        P.dab(g, R * 0.12, ry * 0.62, rx * 2.1, ry * 1.1, 0.1, col('shade'), { seed: seed * 3 + 1, alpha: 0.85 });
+        P.dab(g, -R * 0.15, -ry * 0.55, rx * 1.0, ry * 0.55, -0.2, tone(col('body'), 0.06), { seed: seed * 3 + 2, alpha: 0.7 });
+        if (kind === 'cat') for (let k = -1; k <= 1; k++) P.rule(g, [k * R * 0.3 - side * R * 0.3, -ry * 0.95], [k * R * 0.26 - side * R * 0.3, -ry * 0.55], col('stripe'), R * 0.1, { alpha: 0.9 });
+        if ((kind === 'whale' || kind === 'cat' || kind === 'seal') && face) P.dab(g, -side * R * 0.3, ry * 0.45, rx * 1.2, ry * 0.7, 0, kind === 'seal' ? col('spot') : col('belly'), { seed: seed * 3 + 4, alpha: kind === 'seal' ? 0.5 : 1 });
+        g.restore();
+        // the fuzz: short strokes out from the rim
+        for (let k = 0; k < 26; k++) {
+            const a = (k / 26) * Math.PI * 2 + r() * 0.2, x0 = Math.cos(a) * rx * 0.94, y0 = Math.sin(a) * ry * 0.94, L = R * (0.06 + r() * 0.06);
+            P.rule(g, [x0, y0], [x0 + Math.cos(a) * L, y0 + Math.sin(a) * L], Math.sin(a) > 0.3 ? col('shade') : col('body'), Math.max(0.7, R * 0.05), { alpha: 0.85, over: 0 });
+        }
+        // the face, turned with the plush
+        if (face) {
+            const fx = -side * R * 0.42, sq = Math.cos(turn), ey = kind === 'whale' || kind === 'seal' ? -ry * 0.05 : -ry * 0.08, es = R * 0.12;
+            for (const sx of [-1, 1]) { const ex = fx + sx * R * 0.33 * sq; P.dab(g, ex, ey, es * sq + 0.8, es * 1.25, 0, col('eye'), { seed: seed + sx * 5 }); P.dab(g, ex - es * 0.25, ey - es * 0.35, es * 0.4, es * 0.4, 0, C('#f4f0e8'), { seed: seed + sx * 5 + 1 }); }
+            if (kind === 'chick') { flat(g, [[fx - R * 0.12, ey + R * 0.18], [fx + R * 0.12, ey + R * 0.18], [fx, ey + R * 0.36]], col('beak')); for (const sx of [-1, 1]) P.dab(g, fx + sx * R * 0.52 * sq, ey + R * 0.25, R * 0.22, R * 0.14, 0, col('cheek'), { seed: seed + sx * 9, alpha: 0.8 }); }
+            if (kind === 'cat' || kind === 'bunny') { P.dab(g, fx, ey + R * 0.2, R * 0.12, R * 0.09, 0, col('nose'), { seed: seed + 11 }); P.rule(g, [fx - R * 0.1, ey + R * 0.32], [fx, ey + R * 0.27], col('eye'), Math.max(0.6, R * 0.03)); P.rule(g, [fx, ey + R * 0.27], [fx + R * 0.1, ey + R * 0.32], col('eye'), Math.max(0.6, R * 0.03)); }
+            if (kind === 'bear') { P.dab(g, fx, ey + R * 0.3, R * 0.5, R * 0.38, 0, col('muzzle'), { seed: seed + 12 }); P.dab(g, fx, ey + R * 0.22, R * 0.16, R * 0.11, 0, col('nose'), { seed: seed + 13 }); }
+            if (kind === 'seal') { P.dab(g, fx, ey + R * 0.2, R * 0.13, R * 0.09, 0, col('nose'), { seed: seed + 14 }); for (const sx of [-1, 1]) for (let k = 0; k < 2; k++) P.rule(g, [fx + sx * R * 0.12, ey + R * (0.24 + k * 0.06)], [fx + sx * R * 0.4, ey + R * (0.2 + k * 0.12)], col('shade'), Math.max(0.5, R * 0.02)); }
+            if (kind === 'whale') { P.rule(g, [fx - R * 0.25, ey + R * 0.25], [fx + R * 0.25, ey + R * 0.27], col('eye'), Math.max(0.6, R * 0.03)); for (const sx of [-1, 0, 1]) P.dab(g, fx + sx * R * 0.12, -ry * 1.12 - Math.abs(sx) * R * 0.05, R * 0.1, R * 0.22, sx * 0.4, col('spout'), { seed: seed + 15 + sx }); }
+            if (kind === 'gull') gullFace(g, fx, ey, R, sq, seed, false);
+        }
+        if (kind === 'gull') for (const sx of [-1, 1]) P.dab(g, sx * rx * 0.86 - side * R * 0.2, R * 0.1, R * 0.5, R * 0.8, sx * 0.4, C(PLUSH.gull.wing), { seed: seed + sx * 21 });
+        // a tag on its loop of thread, on some
+        if (r() < 0.35) { const tx = rx * 0.7, ty = ry * 0.2; P.rule(g, [tx, ty], [tx + R * 0.1, ty + R * 0.25], C('#e6e0d0'), Math.max(0.5, R * 0.02)); flat(g, [[tx + R * 0.02, ty + R * 0.25], [tx + R * 0.26, ty + R * 0.2], [tx + R * 0.3, ty + R * 0.5], [tx + R * 0.06, ty + R * 0.55]], C('#e2483c')); }
+        g.restore();
+    }
+    function gullFace(g, fx, ey, R, sq, seed, ink) {
+        const K = PLUSH.gull;
+        for (const sx of [-1, 1]) { const ex = fx + sx * R * 0.3 * sq; P.dab(g, ex, ey, R * 0.12 * sq + 0.8, R * 0.15, 0, C(K.eye), { seed: seed + sx * 5 }); P.dab(g, ex - R * 0.03, ey - R * 0.05, R * 0.05, R * 0.05, 0, C('#f8f4ec'), { seed: seed + sx * 5 + 1 }); }
+        flat(g, [[fx - R * 0.17, ey + R * 0.12], [fx + R * 0.17, ey + R * 0.12], [fx + R * 0.05, ey + R * 0.36], [fx - R * 0.05, ey + R * 0.36]], C(K.beak));
+        P.rule(g, [fx - R * 0.15, ey + R * 0.2], [fx + R * 0.15, ey + R * 0.2], tone(C(K.beak), -0.15), Math.max(0.6, R * 0.025));
+        if (ink) for (const pts of [[[fx - R * 0.17, ey + R * 0.12], [fx, ey + R * 0.38], [fx + R * 0.17, ey + R * 0.12]]]) Cel.line(g, pts.map((p) => [p[0], p[1]]), { w: Cel.FINE });
+    }
+    // The plush gull the claw takes: a cel (it moves), drawn in its own frame: R its radius on
+    // screen, rot its roll (it tumbles when it falls), squash (0: round; on landing it squashes)
+    function gullCel(g, q, R, rot, squash = 0, seed = 7) {
+        const K = PLUSH.gull, sy = 1 - squash * 0.25, sxk = 1 + squash * 0.2;
+        g.save();
+        g.translate(q[0], q[1]);
+        g.rotate(rot);
+        g.scale(sxk, sy);
+        const E = (x, y, rx, ry, rr = 0) => Cel.ellipse(x * R, y * R, rx * R, ry * R, rr, 14);
+        // the feet behind, then the wings, the body, the face
+        for (const sx of [-1, 1]) Cel.piece(g, { shape: E(sx * 0.32, 0.86, 0.22, 0.13), fill: K.foot, line: { w: Cel.FINE }, seed: 'gf' + sx });
+        for (const sx of [-1, 1]) Cel.piece(g, { shape: E(sx * 0.86, 0.12, 0.3, 0.52, sx * 0.45), fill: K.wing, shade: [[E(sx * 0.9, 0.3, 0.26, 0.36, sx * 0.45), K.wingShade]], line: { w: Cel.FINE }, seed: 'gw' + sx });
+        Cel.piece(g, { shape: E(0, 0, 0.95, 0.9), fill: K.body, shade: [[E(0.18, 0.55, 0.95, 0.5, 0.1), K.shade]], seed: 'gb' });
+        // the wing tips' black (as the real gull's), a seam down the front
+        for (const sx of [-1, 1]) Cel.piece(g, { shape: E(sx * 1.02, 0.5, 0.12, 0.16, sx * 0.45), fill: '#39485d', line: { w: Cel.FINE }, seed: 'gt' + sx });
+        Cel.line(g, [[0, -0.86 * R], [0.04 * R, -0.5 * R], [0, -0.3 * R]], { w: Cel.FINE, color: '#9a8a90' });
+        gullFace(g, 0, -0.1 * R, R, 1, seed, true);
+        // its tag
+        Cel.piece(g, { shape: [[0.62 * R, 0.45 * R, 1], [0.9 * R, 0.38 * R, 1], [0.95 * R, 0.72 * R, 1], [0.66 * R, 0.78 * R, 1]], fill: '#e2483c', line: { w: Cel.FINE }, seed: 'gtag' });
+        g.restore();
+    }
+
+    // ---- the claw's run (the play), in cabinet metres. o.claw overrides any of its times
+    // (seconds of film time) and places: { start, over, down, grab, up, drop, chute, home,
+    // target: [x, z], win (true: it carries the gull to the chute and lets it fall in) }.
+    function clawRun(o = {}) {
+        const k = o.claw ?? {}, beat = (B(120) - B(119)) / 4;
+        return {
+            start: k.start ?? B(119), over: k.over ?? B(119) + beat * 1.2, down: k.down ?? B(119) + beat * 2.2, grab: k.grab ?? B(119) + beat * 2.7,
+            up: k.up ?? B(119) + beat * 3.4, drop: k.drop ?? B(120), chute: k.chute ?? B(120) + beat * 1.4, home: k.home ?? B(120) + beat * 2.6,
+            target: k.target ?? CR.target, win: !!k.win, beat,
+        };
+    }
+    const ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
+    // the claw at t: its housing's centre, how far open its prongs are (0 shut … 1 wide), its
+    // swing on the cable (radians, in x and z), and the gull: held, falling or lying
+    function clawAt(t, o = {}) {
+        const R = clawRun(o), T = twos(t), tg = R.target, gz = heap(tg[0], tg[1]), gR = 0.085;
+        const hx = CR.home[0], hz = CR.home[2], top = CR.home[1], low = gz + gR * 1.55 + 0.07;
+        let x = hx, z = hz, y = top, open = 0.25, sw = [0, 0];
+        const carry = (u) => [lerp(tg[0], hx, u), lerp(tg[1], hz, u)];
+        if (T < R.start) { /* at home */ }
+        else if (T < R.over) { const u = ease((T - R.start) / (R.over - R.start)); x = lerp(hx, tg[0], u); z = lerp(hz, tg[1], u); sw = [0.18 * Math.sin(u * Math.PI) , 0.08 * Math.sin(u * Math.PI)]; open = 0.25; }
+        else if (T < R.down) { const u = ease((T - R.over) / (R.down - R.over)); x = tg[0]; z = tg[1]; y = lerp(top, low, u); open = lerp(0.25, 1, clamp(u * 1.6)); sw = [-0.1 * Math.exp(-u * 3) * Math.cos(u * 9), 0]; }
+        else if (T < R.grab) { const u = ease((T - R.down) / (R.grab - R.down)); x = tg[0]; z = tg[1]; y = low; open = lerp(1, 0.3, u); }
+        else if (T < R.up) { const u = ease((T - R.grab) / (R.up - R.grab)); x = tg[0]; z = tg[1]; y = lerp(low, top - 0.06, u); open = 0.3; sw = [0.04 * Math.sin(u * 7), 0]; }
+        else if (T < R.chute) { const u = ease((T - R.up) / (R.chute - R.up)); [x, z] = carry(u); y = top - 0.06 + 0.06 * u; open = T < R.drop ? 0.3 : lerp(0.3, 0.75, clamp((T - R.drop) / (R.beat * 0.25))); sw = [-0.14 * Math.sin(u * Math.PI), -0.06 * Math.sin(u * Math.PI)]; }
+        else if (T < R.home) { const u = (T - R.chute) / (R.home - R.chute); x = hx; z = hz; y = top; open = u < 0.5 ? lerp(0.75, 1, u * 2) : lerp(1, 0.25, (u - 0.5) * 2); sw = [0.08 * Math.exp(-u * 3) * Math.cos(u * 10), 0]; }
+        // the gull
+        let gull;
+        const held = (yy) => [x + Math.sin(sw[0]) * 0.02, yy - 0.1 - gR * 0.55, z];
+        if (T < R.grab + R.beat * 0.2) gull = { p: [tg[0], gz + gR * 0.8, tg[1]], rot: -0.15, squash: 0, state: 'lying' };
+        else if (T < R.drop || (R.win && T < R.chute)) gull = { p: held(y), rot: -0.15 + 0.2 * Math.sin(T * 9) * (T < R.up ? 0.3 : 1), squash: 0, state: 'held' };
+        else {
+            // let go: it falls from where it was, tumbling, bounces once on the heap and settles
+            const t0 = R.win ? R.chute : R.drop, u0 = R.win ? 1 : ease((t0 - R.up) / (R.chute - R.up)), [x0, z0] = carry(u0);
+            const y0 = (R.win ? top : top - 0.06 + 0.06 * u0) - 0.12 - gR * 0.6, tau = T - t0, gg = 9.8;
+            if (R.win) {
+                const yy = y0 - 0.5 * gg * tau * tau;
+                gull = { p: [x0, yy, z0], rot: -0.15 + tau * 7, squash: 0, state: yy < CR.floor - 0.2 ? 'gone' : 'falling' };
+            } else {
+                const yl = heap(x0 - 0.04, z0 + 0.02) + gR * 0.8, t1 = Math.sqrt(2 * Math.max(0.01, y0 - yl) / gg), v1 = gg * t1 * 0.3, t2 = (2 * v1) / gg;
+                let yy, rot, sq = 0, dx = 0;
+                if (tau < t1) { yy = y0 - 0.5 * gg * tau * tau; rot = -0.15 + tau * 6; dx = -tau * 0.06; }
+                else if (tau < t1 + t2) { const s2 = tau - t1; yy = yl + v1 * s2 - 0.5 * gg * s2 * s2; rot = -0.15 + t1 * 6 + s2 * 3; sq = s2 < 0.05 ? 1 - s2 / 0.05 : 0; dx = -t1 * 0.06 - s2 * 0.12; }
+                else { const s3 = tau - t1 - t2; yy = yl; rot = -0.15 + t1 * 6 + t2 * 3 + (0.5 - (-0.15 + t1 * 6 + t2 * 3)) * ease(s3 / 0.4); sq = s3 < 0.06 ? 0.5 * (1 - s3 / 0.06) : 0; dx = -t1 * 0.06 - t2 * 0.12 - 0.02 * ease(s3 / 0.3); }
+                gull = { p: [x0 + dx, yy, z0], rot, squash: sq, state: tau < t1 + t2 ? 'falling' : 'lying' };
+            }
+        }
+        return { x, y, z, open, sw, gull, R };
+    }
+    // the claw drawn: its cable from the gantry, the housing, the three prongs (each a cel)
+    function clawDraw(g, c, st, mid) {
+        const hx = st.x + Math.sin(st.sw[0]) * (CR.rail - st.y) * 0.4, hz = st.z + Math.sin(st.sw[1]) * (CR.rail - st.y) * 0.4, y = st.y;
+        const P0 = c.pt([st.x, CR.rail - 0.03, st.z]), Hc = c.pt([hx, y + 0.07, hz]), s = c.scaleAt([hx, y, hz]);
+        // the cable (two lines: it is a twisted wire), the carriage's pulley at the top
+        Cel.line(g, [P0, Hc], { w: 2.2, color: css(CT.cable) });
+        P.dab(g, P0[0], P0[1], s * 0.05, s * 0.03, 0, CT.aluDark);
+        // the prongs: three, around the housing's bottom; the far ones first
+        const prongs = [0, 1, 2].map((i) => {
+            const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3, ca = Math.cos(a), sa = Math.sin(a), op = 0.15 + st.open * 0.65;
+            const pts3 = [];
+            for (let k = 0; k <= 6; k++) {
+                const u = k / 6, out = 0.035 + Math.sin(u * Math.PI * 0.9) * 0.1 * op + u * 0.02 - u * u * 0.06 * (1 - op * 0.6), dn = 0.02 + u * 0.13;
+                pts3.push([hx + ca * out, y - 0.06 - dn, hz + sa * out]);
+            }
+            return { pts3, d: c.depth(pts3[3]) };
+        }).sort((a, b) => b.d - a.d);
+        const drawProng = (pr) => {
+            const pts = pr.pts3.map((p) => c.pt(p)), w = s * 0.022, L = [], Rr = [];
+            for (let i = 0; i < pts.length; i++) {
+                const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1, ww = w * (1 - i / pts.length * 0.35);
+                L.push([pts[i][0] - (dy / l) * ww, pts[i][1] + (dx / l) * ww, 1]);
+                Rr.push([pts[i][0] + (dy / l) * ww, pts[i][1] - (dx / l) * ww, 1]);
+            }
+            const shape = L.concat(Rr.reverse()).map((p) => [p[0], p[1]]);
+            Cel.piece(g, { shape, fill: css(CT.prong), shade: [[Rr.map((p) => [p[0], p[1]]).concat(pts.slice().reverse().map((p) => [p[0], p[1]])), css(CT.prongShade)]], seed: 'pr' + pr.d.toFixed(2) });
+            const tp = pts[pts.length - 1];
+            Cel.piece(g, { shape: Cel.ellipse(tp[0], tp[1], w * 0.85, w * 0.75, 0, 10), fill: css(CT.tip), line: { w: Cel.FINE }, seed: 'tip' });
+        };
+        const hd = c.depth([hx, y, hz]);
+        prongs.filter((p) => p.d > hd).forEach(drawProng);
+        // the housing: a short drum with a coloured band, its cap, a maker's plate
+        const top2 = c.pt([hx, y + 0.06, hz]), bot = c.pt([hx, y - 0.06, hz]), rx = s * 0.055, ry = rx * 0.32;
+        const body = [[top2[0] - rx, top2[1], 1], [top2[0] + rx, top2[1], 1], [bot[0] + rx * 0.92, bot[1], 1], [bot[0] - rx * 0.92, bot[1], 1]];
+        Cel.piece(g, {
+            shape: body, fill: css(CT.housing),
+            shade: [[[[top2[0] + rx * 0.3, top2[1]], [top2[0] + rx, top2[1]], [bot[0] + rx * 0.92, bot[1]], [bot[0] + rx * 0.25, bot[1]]], css(CT.housingShade)],
+                [[[top2[0] - rx, lerp(top2[1], bot[1], 0.45)], [top2[0] + rx, lerp(top2[1], bot[1], 0.45)], [bot[0] + rx * 0.95, lerp(top2[1], bot[1], 0.72)], [bot[0] - rx * 0.95, lerp(top2[1], bot[1], 0.72)]], css(CT.band)]],
+            inside: (gg) => { P.rule(gg, [top2[0] - rx * 0.6, top2[1] + 3], [bot[0] - rx * 0.6, bot[1] - 3], CT.aluLight, rx * 0.15, { alpha: 0.8 }); fitText(gg, quad([top2[0] - rx * 0.5, lerp(top2[1], bot[1], 0.47)], [top2[0] + rx * 0.3, lerp(top2[1], bot[1], 0.47)], [bot[0] + rx * 0.3, lerp(top2[1], bot[1], 0.7)], [bot[0] - rx * 0.5, lerp(top2[1], bot[1], 0.7)]), 'ミナト', 0, 0, 1, 1, C('#fff4e8'), { seed: 'mnt' }); },
+            seed: 'housing',
+        });
+        Cel.piece(g, { shape: Cel.ellipse(top2[0], top2[1], rx, ry, 0, 16), fill: css(CT.aluLight), shade: [[Cel.ellipse(top2[0] + rx * 0.2, top2[1] + ry * 0.2, rx * 0.8, ry * 0.7, 0, 12), css(CT.alu)]], seed: 'cap' });
+        Cel.piece(g, { shape: Cel.ellipse(bot[0], bot[1], rx * 0.92, ry * 0.92, 0, 16), fill: css(CT.housingShade), line: { w: Cel.FINE }, seed: 'base' });
+        if (mid) mid();
+        prongs.filter((p) => p.d <= hd).forEach(drawProng);
+    }
+    // the light box's glow and the edge lights' chase: bulbs up both front posts and along the
+    // top rail, lit in a running pattern on twos (pink, white, cyan)
+    function edgeLights(g, c, t) {
+        const n = 14, step = Math.floor(twos(t) * 12), cols = [C('#ff7aa8'), C('#fff2d8'), C('#7ae4e6')];
+        const spots = [];
+        for (const x of [-CR.half, CR.half]) for (let k = 0; k < n; k++) spots.push([x, lerp(CR.glass[0] + 0.04, CR.glass[1] - 0.03, k / (n - 1)), -0.01]);
+        for (let k = 1; k < 13; k++) spots.push([lerp(CR.half, -CR.half, k / 13), CR.glass[1] + 0.025, -0.01]);
+        spots.forEach((p, i) => {
+            if (c.depth(p) < 0.05) return;
+            const q = c.pt(p), s = c.scaleAt(p), on = (i + step) % 4 === 0 || (i + step) % 4 === 2 && (i % 3 === 0), col = cols[i % 3];
+            P.dab(g, q[0], q[1], s * 0.016, s * 0.016, 0, on ? col : mix(col, C('#5a4a5a'), 0.55), { seed: i });
+            if (on) { P.glow(g, q[0], q[1], s * 0.05, s * 0.05, col, 0.5, 'screen'); P.dab(g, q[0] - s * 0.003, q[1] - s * 0.003, s * 0.007, s * 0.007, 0, C('#ffffff'), { seed: i + 99 }); }
+        });
+    }
+    // ---- the paintings (each cached for the view)
+    // the arcade beyond the glass, out of focus: the other machines' lit fronts and marquees in a
+    // row behind her, the lamps on its dark ceiling, the carpet; and in focus under the glass,
+    // the control panel's top with the joystick and the drop button
+    function paintArcade(g, view) {
+        const c = cam(view), K = kit(g, c), r = P.rng('arcade');
+        // the arcade's dark: ceiling and walls (navy, a violet haze where the machines glow)
+        P.grade(g, [[0, 0], [W, 0], [W, H], [0, H]], [0, 0], [0, H], [C('#1e1c3a'), C('#2a2448'), C('#3a2a52'), C('#2a2040')], { seed: 'arc/bg', wob: 0, streak: 0.3 });
+        P.soft(g, 14, (gg) => {
+            // the machines' lit fronts in a row behind her (3–6 m), their marquees over them
+            for (let i = 0; i < 9; i++) {
+                const x = -2.4 + i * 0.62 + (r() - 0.5) * 0.1, z = -3.2 - (i % 3) * 0.9, w = 0.5, hue = i % 4;
+                const front = [C('#4a7ac4'), C('#c4487a'), C('#e0a040'), C('#40b0a8')][hue], mq = [C('#f6e080'), C('#ff8ab0'), C('#9ae8f0'), C('#fff0d8')][hue];
+                const body = K.poly([[x - w / 2, 0.0, z], [x + w / 2, 0.0, z], [x + w / 2, 1.85, z], [x - w / 2, 1.85, z]]);
+                if (body.length >= 3) flat(gg, body, mix(front, C('#20203a'), 0.45));
+                const scr = K.poly([[x - w * 0.36, 1.05, z + 0.01], [x + w * 0.36, 1.05, z + 0.01], [x + w * 0.36, 1.5, z + 0.01], [x - w * 0.36, 1.5, z + 0.01]]);
+                if (scr.length >= 3) flat(gg, scr, mix(front, C('#ffffff'), 0.25));
+                const m = K.poly([[x - w / 2, 1.85, z], [x + w / 2, 1.85, z], [x + w / 2, 2.1, z], [x - w / 2, 2.1, z]]);
+                if (m.length >= 3) flat(gg, m, mq);
+            }
+            // the ceiling's lamps in rows, and a strip of neon along the far wall
+            for (let i = 0; i < 18; i++) { const p = [-3 + (i % 6) * 1.2, 3.0, -2 - Math.floor(i / 6) * 2.2], q = c.pt(p), s = c.scaleAt(p); if (c.depth(p) > 0.3) P.dab(gg, q[0], q[1], s * 0.3, s * 0.12, 0, C('#fff2d0'), { seed: i }); }
+            const n1 = c.seg([-4, 2.5, -7], [4, 2.5, -7]);
+            if (n1) P.rule(gg, n1[0], n1[1], C('#ff5a9a'), 8, { taper: false });
+        });
+        // the bokeh: round discs of the brightest lights, soft-edged with a brighter rim
+        for (let i = 0; i < 46; i++) {
+            const p = [-3 + r() * 6, 0.6 + r() * 2.4, -2.5 - r() * 4], q = c.pt(p);
+            if (c.depth(p) < 0.5) continue;
+            const R0 = 14 + r() * 26, col = [C('#ff8ab0'), C('#9ae8f0'), C('#f6e080'), C('#fff0d8'), C('#b08af0')][Math.floor(r() * 5)];
+            g.save();
+            g.globalCompositeOperation = 'screen';
+            const grd = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], R0);
+            grd.addColorStop(0, css(col, 0.14)); grd.addColorStop(0.8, css(col, 0.2)); grd.addColorStop(0.93, css(col, 0.28)); grd.addColorStop(1, css(col, 0));
+            g.fillStyle = grd;
+            g.beginPath(); g.arc(q[0], q[1], R0, 0, Math.PI * 2); g.fill();
+            g.restore();
+        }
+        // the cabinet's own front under the glass: the panel's top, sloping out to the player
+        const pz0 = 0, pz1 = -0.32, py0 = 0.9, py1 = 0.86, X0 = -CR.half - 0.03, X1 = CR.half + 0.03;
+        K.grade([[X0, py0, pz0], [X1, py0, pz0], [X1, py1, pz1], [X0, py1, pz1]], [0, py0, pz0], [0, py1, pz1], [CT.panel, CT.panelLight], { seed: 'crane/panel' });
+        // its printed arrows and instructions (yellow on navy), and the rim
+        const pq = faceQ(c, [X1, py0 - 0.005, -0.04], [X0 - X1, 0, 0], [0, -0.03, -0.24]);
+        fitText(g, pq, 'レバー デ イドウ', 0.55, 0.05, 0.95, 0.3, CT.panelPrint, { seed: 'pnl1' });
+        fitText(g, pq, 'ボタン デ キャッチ', 0.05, 0.05, 0.45, 0.3, CT.panelPrint, { seed: 'pnl2' });
+        for (const [u, v, ch] of [[0.62, 0.55, '←'], [0.8, 0.55, '→']]) { const a = pq(u, v), b = pq(u + 0.1, v); P.rule(g, ch === '→' ? a : b, ch === '→' ? b : a, CT.panelPrint, 3); const tip = ch === '→' ? b : a, d = ch === '→' ? -1 : 1; flat(g, [tip, [tip[0] + d * 8, tip[1] - 6], [tip[0] + d * 8, tip[1] + 6]], CT.panelPrint); }
+        K.line([X0, py0, pz0], [X1, py0, pz0], CT.aluLight, 3, { taper: false });
+        K.line([X0, py1, pz1], [X1, py1, pz1], CT.aluShade, 4, { taper: false });
+        // the drop button: a round dome, lit from inside, in its chrome ring
+        const bq = c.pt([CR.button[0], CR.button[1] + 0.012, CR.button[2]]), bs = c.scaleAt(CR.button);
+        P.dab(g, bq[0], bq[1] + bs * 0.006, bs * 0.085, bs * 0.04, 0, CT.aluShade, { seed: 'bring' });
+        P.dab(g, bq[0], bq[1], bs * 0.07, bs * 0.034, 0, CT.button, { seed: 'bdome' });
+        P.glow(g, bq[0], bq[1], bs * 0.09, bs * 0.05, CT.button, 0.5, 'screen');
+        P.dab(g, bq[0] - bs * 0.015, bq[1] - bs * 0.008, bs * 0.025, bs * 0.01, 0, C('#fff2c8'), { seed: 'bhi' });
+        // the joystick: its rubber boot, the shaft, the red ball (his hand will be on it)
+        const sb = c.pt(CR.stick), sk = c.pt([CR.stick[0], CR.knob, CR.stick[2]]), ss = c.scaleAt(CR.stick);
+        P.dab(g, sb[0], sb[1], ss * 0.07, ss * 0.028, 0, C('#2a2830'), { seed: 'boot' });
+        P.dab(g, sb[0], sb[1] - ss * 0.006, ss * 0.045, ss * 0.018, 0, C('#3e3a44'), { seed: 'boot2' });
+        P.rule(g, sb, sk, CT.aluShade, ss * 0.012, { taper: false });
+        P.rule(g, [sb[0] - ss * 0.003, sb[1]], [sk[0] - ss * 0.003, sk[1]], CT.aluLight, ss * 0.004, { taper: false });
+        P.dab(g, sk[0], sk[1], ss * 0.045, ss * 0.045, 0, CT.ball, { seed: 'ball' });
+        P.dab(g, sk[0] - ss * 0.01, sk[1] - ss * 0.012, ss * 0.016, ss * 0.012, -0.5, CT.ballLight, { seed: 'ballhi' });
+        P.mottle(g, 'night/crane/arcade', { amp: 10 });
+        P.gouache(g, 1);
+    }
+    // the case: its frame, its light box and rails, the side glass, the chute, the heap beyond
+    // the claw (all that is farther from the camera than z = SPLIT)
+    const SPLIT = 0.22;
+    function paintCase(g, view, near) {
+        const c = cam(view), K = kit(g, c), { fill, line } = K;
+        if (!near) {
+            // the light box: its diffuser (glowing) and the frame round it
+            K.grade([[CR.half, CR.top, 0], [-CR.half, CR.top, 0], [-CR.half, CR.top, CR.depth], [CR.half, CR.top, CR.depth]], [0, CR.top, 0], [0, CR.top, 0.5], [C('#fffaf0'), C('#f2ecdc')], { seed: 'crane/box', streak: 0.2 });
+            for (const z of [0.25, 0.55]) { const a = c.pt([CR.half - 0.05, CR.top - 0.005, z]), b = c.pt([-CR.half + 0.05, CR.top - 0.005, z]); P.glow(g, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.abs(b[0] - a[0]) * 0.6, 40, C('#ffffff'), 0.5, 'screen'); }
+            fill([[CR.half + 0.02, CR.top + 0.02, -0.01], [-CR.half - 0.02, CR.top + 0.02, -0.01], [-CR.half - 0.02, CR.glass[1], -0.01], [CR.half + 0.02, CR.glass[1], -0.01]], CT.frame);
+            line([CR.half + 0.02, CR.glass[1], -0.012], [-CR.half - 0.02, CR.glass[1], -0.012], CT.frameShade, 3, { taper: false });
+            // the gantry's two rails along the front and back (the bridge moves with the claw)
+            for (const z of [0.05, 0.75]) { line([CR.half, CR.rail, z], [-CR.half, CR.rail, z], CT.rail, Math.max(2, c.scaleAt([0, CR.rail, z]) * 0.02), { taper: false }); line([CR.half, CR.rail - 0.008, z], [-CR.half, CR.rail - 0.008, z], CT.aluDark, Math.max(1, c.scaleAt([0, CR.rail, z]) * 0.006), { taper: false }); }
+            // the side glass (the left side as we see it is x = +half): a tint and its edges
+            for (const x of [CR.half, -CR.half]) {
+                const sp = K.poly([[x, CR.floor, 0], [x, CR.top, 0], [x, CR.top, CR.depth], [x, CR.floor, CR.depth]]);
+                if (sp.length >= 3) { P.veil(g, sp, c.pt([x, CR.top, 0.4]), c.pt([x, CR.floor, 0.4]), C('#bfe6ec'), 0.12, 0.05); }
+                line([x, CR.floor, 0.6], [x, CR.top, 0.6], CT.alu, Math.max(2, c.scaleAt([x, 1.3, 0.6]) * 0.02), { taper: false });
+            }
+            // the front posts (in front of the side glass), with the coloured strip on their face
+            for (const x of [CR.half, -CR.half]) {
+                const s = c.scaleAt([x, 1.3, 0]);
+                line([x, CR.floor, 0.0], [x, CR.top + 0.02, 0.0], CT.alu, s * 0.04, { taper: false });
+                line([x - Math.sign(x) * 0.012, CR.floor, -0.005], [x - Math.sign(x) * 0.012, CR.top + 0.02, -0.005], CT.frame, s * 0.012, { taper: false });
+                line([x + Math.sign(x) * 0.012, CR.floor, 0.002], [x + Math.sign(x) * 0.012, CR.top + 0.02, 0.002], CT.aluLight, s * 0.006, { taper: false });
+            }
+            // the front's bottom rail under the glass, with its rubber seal
+            fill([[CR.half, CR.glass[0], 0], [-CR.half, CR.glass[0], 0], [-CR.half, CR.floor, 0], [CR.half, CR.floor, 0]], CT.aluShade);
+            line([CR.half, CR.glass[0], 0.002], [-CR.half, CR.glass[0], 0.002], CT.aluLight, 3, { taper: false });
+            line([CR.half, CR.glass[0] + 0.006, 0.0], [-CR.half, CR.glass[0] + 0.006, 0.0], C('#2c2a30'), 2, { taper: false });
+            // the chute: the dark hole, its acrylic walls with their printed band and edges
+            const ch = CR.chute;
+            fill([[ch.x0, CR.floor + 0.01, ch.z0], [ch.x1, CR.floor + 0.01, ch.z0], [ch.x1, CR.floor + 0.01, ch.z1], [ch.x0, CR.floor + 0.01, ch.z1]], C('#1e1a2a'));
+            for (const [a, b] of [[[ch.x0, ch.z0], [ch.x0, ch.z1]], [[ch.x0, ch.z1], [ch.x1, ch.z1]]]) {
+                const pane = [[a[0], CR.floor, a[1]], [b[0], CR.floor, b[1]], [b[0], ch.wall, b[1]], [a[0], ch.wall, a[1]]];
+                const pp = K.poly(pane);
+                if (pp.length < 3) continue;
+                flat(g, pp, CT.acr, 0.22);
+                const bq = (u, v) => c.pt([lerp(a[0], b[0], u), lerp(ch.wall - 0.01, ch.wall - 0.05, v), lerp(a[1], b[1], u)]);
+                flat(g, [bq(0, 0), bq(1, 0), bq(1, 1), bq(0, 1)], C('#e8487a'), 0.85);
+                fitText(g, bq, 'GET!', 0.15, 0.1, 0.85, 0.9, C('#fff6e0'), { seed: 'get' + a[0] });
+                line([a[0], ch.wall, a[1]], [b[0], ch.wall, b[1]], CT.acrEdge, Math.max(2, c.scaleAt([a[0], ch.wall, a[1]]) * 0.008), { taper: false });
+                line([b[0], CR.floor, b[1]], [b[0], ch.wall, b[1]], CT.acrEdge, 2, { taper: false, alpha: 0.8 });
+                P.rule(g, c.pt([lerp(a[0], b[0], 0.2), ch.wall - 0.01, lerp(a[1], b[1], 0.2)]), c.pt([lerp(a[0], b[0], 0.35), CR.floor + 0.02, lerp(a[1], b[1], 0.35)]), C('#ffffff'), 2, { alpha: 0.6 });
+            }
+        }
+        // the heap: the plush farther than the split (or the near ones), far to near; the ones
+        // right by the lens painted soft (out of focus)
+        const items = pile().filter((p) => (near ? p.z >= SPLIT : p.z < SPLIT) && c.depth([p.x, p.y, p.z]) > 0.17).sort((a, b) => c.depth([b.x, b.y, b.z]) - c.depth([a.x, a.y, a.z]));
+        for (const p of items) {
+            const d = c.depth([p.x, p.y, p.z]), q = c.pt([p.x, p.y, p.z]), R = p.r * c.F / d;
+            if (q[0] < -R * 2 || q[0] > W + R * 2 || q[1] < -R * 2 || q[1] > H + R * 2) continue;
+            // (the camera sits in a hollow of the heap: nothing near it in the middle of the view)
+            if (d < 0.36 && q[0] > W * 0.2 && q[0] < W * 0.8) continue;
+            // its shadow on the heap under it
+            P.dab(g, q[0] + R * 0.1, q[1] + R * 0.75, R * 2.1, R * 0.6, 0, C('#3a2a4a'), { alpha: 0.35, seed: p.seed + 400 });
+            const blur = d < 0.22 ? (0.22 - d) * 90 : 0;
+            if (blur > 0.5) P.soft(g, blur, (gg) => plushPaint(gg, p.kind, q, R, p.turn, p.tilt, p.seed));
+            else plushPaint(g, p.kind, q, R, p.turn, p.tilt, p.seed);
+        }
+        mottleKeep(g, 'night/crane/case' + (near ? 'n' : ''), { amp: 8 });
+        P.gouache(g, 1);
+    }
+    // the glass's own (static): its stickers read from inside (backwards), fingermarks, the print
+    // of a palm, a wiped arc, dust along the bottom, the light box's tubes caught in it
+    function paintGlass(g, view) {
+        const c = cam(view), r = P.rng('crane/glass'), gp = boxed(c.poly([[CR.half, CR.glass[0], 0], [-CR.half, CR.glass[0], 0], [-CR.half, CR.glass[1], 0], [CR.half, CR.glass[1], 0]]));
+        g.save();
+        P.path(g, gp);
+        g.clip();
+        P.veil(g, gp, c.pt([0, CR.glass[1], 0]), c.pt([0, CR.glass[0], 0]), C('#cfe8ec'), 0.1, 0.04);
+        // the tubes' reflection: two soft bars near the top, and the glare's diagonal streaks
+        for (const y of [1.66, 1.71]) { const a = c.pt([0.3, y, 0]), b = c.pt([-0.3, y, 0]); P.soft(g, 6, (gg) => P.rule(gg, a, b, C('#ffffff'), 7, { alpha: 0.28 })); }
+        for (const [x0, w] of [[0.28, 0.05], [0.2, 0.02], [-0.3, 0.035]]) { const a = c.pt([x0, CR.glass[1], 0]), b = c.pt([x0 - 0.18, CR.glass[0], 0]); P.soft(g, 4, (gg) => P.rule(gg, a, b, C('#ffffff'), c.scaleAt([x0, 1.3, 0]) * w, { alpha: 0.1 })); }
+        // fingermarks and a palm where hands have leaned, a wiped arc
+        for (let k = 0; k < 7; k++) {
+            const p = [(r() - 0.5) * 0.6, 1.05 + r() * 0.5, 0], q = c.pt(p), s = c.scaleAt(p);
+            P.soft(g, 2.5, (gg) => { for (let j = 0; j < 4; j++) { gg.beginPath(); gg.ellipse(q[0] + (j - 1.5) * s * 0.018, q[1] - Math.abs(j - 1.5) * s * 0.008, s * 0.007, s * 0.011, (j - 1.5) * 0.15, 0, Math.PI * 2); gg.fillStyle = 'rgba(230,236,232,0.1)'; gg.fill(); } });
+        }
+        { const q = c.pt([0.22, 1.15, 0]), s = c.scaleAt([0.22, 1.15, 0]); P.soft(g, 3, (gg) => { gg.beginPath(); gg.ellipse(q[0], q[1], s * 0.04, s * 0.05, 0.2, 0, Math.PI * 2); gg.fillStyle = 'rgba(230,236,232,0.14)'; gg.fill(); }); }
+        for (let k = 0; k < 60; k++) { const p = [(r() - 0.5) * 0.78, CR.glass[0] + r() * 0.06, 0], q = c.pt(p); P.dab(g, q[0], q[1], 1.2 + r() * 2, 1 + r() * 1.5, 0, C('#e6e2d8'), { alpha: 0.3, seed: k }); }
+        g.restore();
+        // the stickers (on the outside: we read them backwards), in the glass's corners
+        const st = (x, y, w, h, bg, lines, seed) => {
+            const q = faceQ(c, [x, y, -0.001], [-w, 0, 0], [0, -h, 0]), Q = (u, v) => q(1 - u, v);
+            flat(g, qr(q, 0, 0, 1, 1), C(bg));
+            lines.forEach(([txt, v0, v1, col], i) => { g.save(); const a = q(1, v0), b = q(0, v0); g.translate((a[0] + b[0]) / 2, 0); g.scale(-1, 1); g.translate(-(a[0] + b[0]) / 2, 0); fitText(g, q, txt, 0.08, v0, 0.92, v1, C(col), { seed: seed + i }); g.restore(); });
+            void Q;
+        };
+        st(0.385, 1.42, 0.12, 0.075, '#f6e8a0', [['1カイ 100円', 0.08, 0.5, '#c43a3a'], ['6カイ 500円', 0.55, 0.92, '#2e3a6a']], 'stk1');
+        st(-0.27, 1.12, 0.11, 0.045, '#e8487a', [['★ ニンキ ★', 0.15, 0.85, '#fff6e0']], 'stk2');
+    }
+    // her breath on the glass: a soft round fog at her mouth (o.face, a screen point, default
+    // her mark's mouth), growing as she breathes out and clearing as she breathes in; o.breath
+    // (0…1) sets it; by default a breath every ~1.2 s from bar 119
+    function breathAt(t, o = {}) {
+        if (o.breath !== undefined) return clamp(o.breath);
+        const ph = (((t - B(119)) / 1.23) % 1 + 1) % 1;
+        return ph < 0.35 ? ease(ph / 0.35) : 1 - ease((ph - 0.35) / 0.65) * 0.85;
+    }
+    function fog(g, c, t, o = {}) {
+        const k = breathAt(t, o), m = o.face ?? (() => { const p = c.pt(CR.mouth); return { x: p[0], y: p[1] }; })(), s = c.scaleAt(CR.mouth), R = s * (0.035 + 0.05 * k);
+        if (k < 0.02) return;
+        P.soft(g, R * 0.35, (gg) => {
+            gg.beginPath(); gg.ellipse(m.x, m.y, R * 1.15, R, 0, 0, Math.PI * 2); gg.fillStyle = css(C('#e8eef0'), 0.4 * k); gg.fill();
+            gg.beginPath(); gg.ellipse(m.x, m.y - R * 0.1, R * 0.7, R * 0.55, 0, 0, Math.PI * 2); gg.fillStyle = css(C('#f4f8f8'), 0.25 * k); gg.fill();
+        });
+    }
+    // the bridge of the gantry over the claw (it rides the two rails), and its carriage
+    function gantry(g, c, st) {
+        const a = c.pt([st.x, CR.rail - 0.02, 0.05]), b = c.pt([st.x, CR.rail - 0.02, 0.75]), s = c.scaleAt([st.x, CR.rail, 0.3]);
+        P.rule(g, a, b, CT.aluShade, s * 0.03, { taper: false });
+        P.rule(g, [a[0], a[1] - s * 0.008], [b[0], b[1] - s * 0.008], CT.aluLight, s * 0.008, { taper: false });
+        const cq = c.pt([st.x, CR.rail - 0.035, st.z]);
+        P.dab(g, cq[0], cq[1], s * 0.09, s * 0.05, 0, CT.aluDark, { seed: 'carr' });
+        P.dab(g, cq[0], cq[1] - s * 0.01, s * 0.07, s * 0.025, 0, CT.alu, { seed: 'carr2' });
+    }
+    function backCrane(g, env, view, t, o) {
+        const c = cam(view), st = clawAt(t, o);
+        Motion.sprite('night/crane/arcade/' + view, FULL, env.k, (gg) => paintArcade(gg, view)).draw(g);
+        if (o.between) o.between(g, c);
+        Motion.sprite('night/crane/glass/' + view, FULL, env.k, (gg) => paintGlass(gg, view)).draw(g);
+        fog(g, c, t, o);
+        Motion.sprite('night/crane/case/' + view, FULL, env.k, (gg) => paintCase(gg, view, false)).draw(g);
+        edgeLights(g, c, t);
+        gantry(g, c, st);
+        // the claw, and the gull (behind or before the claw's housing as it hangs)
+        const gu = st.gull, gq = c.pt(gu.p), gR = 0.085 * c.F / Math.max(0.05, c.depth(gu.p));
+        if (gu.state !== 'gone' && gu.state !== 'held') gullCel(g, gq, gR, gu.rot, gu.squash);
+        clawDraw(g, c, st, gu.state === 'held' ? () => gullCel(g, gq, gR, gu.rot, 0) : null);
+        return c;
+    }
+    function foreCrane(g, env, view, t, o) {
+        Motion.sprite('night/crane/near/' + view, FULL, env.k, (gg) => paintCase(gg, view, true)).draw(g);
+    }
+    // the light on a point: inside the case, the light box's white from above; outside (her
+    // face, his hand), the case's cold white through the glass with the edge lights' pink
+    function craneLight(x, y, z, t, o = {}) {
+        if (z >= 0) return { col: C('#fffaf0'), k: 0.9, mul: [1.04, 1.03, 1.0], add: [18, 16, 12] };
+        const step = Math.floor(twos(t) * 12), chase = 0.5 + 0.5 * ((step % 4) === 0 ? 1 : 0);
+        return { col: C('#e8f4f4'), k: 0.55, mul: [0.98, 0.98, 1.04], add: [22 + 10 * chase, 18, 26 + 6 * chase], edge: C('#ff7aa8'), edgeK: 0.25 * chase };
+    }
+
     // ================================================================== (placeholders filled below)
-    const VIEWS = { ...TVIEWS };
+    const VIEWS = { ...TVIEWS, ...CVIEWS };
     const cams = {};
     function cam(view) {
         if (cams[view]) return cams[view];
@@ -1086,19 +1554,25 @@ const Night = (() => {
     function back(g, env, view, t = 0, o = {}) {
         const v = VIEWS[view];
         if (v.kind === 'train') return backTrain(g, env, view, t, o);
+        if (v.kind === 'crane') return backCrane(g, env, view, t, o);
     }
     function fore(g, env, view, t = 0, o = {}) {
         const v = VIEWS[view];
         if (v.kind === 'train') straps(g, view, t, o);
+        if (v.kind === 'crane') foreCrane(g, env, view, t, o);
     }
     function light(view, x, y, z, t = 0, o = {}) {
         const v = VIEWS[view];
         if (v.kind === 'train') return trainLight(x, y, z, t, o);
+        if (v.kind === 'crane') return craneLight(x, y, z, t, o);
         return { col: [255, 255, 255], k: 0, mul: [1, 1, 1], add: [0, 0, 0] };
     }
 
     return {
         VIEWS, cam, at, back, fore, light,
+        // the train
+        // the crane game
+        clawAt, breathAt, CRANE: CR,
         // the train
         trainLight, trainX, sway, toTown, TRAIN: { SEAT, WINS, WY, GZ, RACK, STRAP, TUBES, PANEL, DOOR, RUN, TRUSS, glass: glassOf },
     };
