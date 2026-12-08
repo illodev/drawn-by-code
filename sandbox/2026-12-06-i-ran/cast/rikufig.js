@@ -152,7 +152,7 @@ const RikuFig = (() => {
         for (let k = 0; k < 11; k++) {
             const th = -2.4 + k * 0.48 + jit(k, 0.06), side = Math.abs(th) > 1.15, v = hemOf(th) + (side ? 0.45 : 0.36);
             const hang = side ? 0.014 + jit(k + 5, 0.006) : 0.032 + jit(k + 9, 0.01) + (k % 3 === 1 ? 0.012 : 0);
-            out.push([th, v, side ? sg(th) * (0.6 + jit(k + 2, 0.12)) : th * 0.22 + jit(k + 3, 0.16), dv(th, v), hang, side ? 0.022 : 0.026 + jit(k + 4, 0.004), side ? 0.024 : 0.008, jit(k + 11, 0.35), 0]);
+            out.push([th, v, side ? sg(th) * (0.75 + jit(k + 2, 0.12)) : th * 0.22 + jit(k + 3, 0.16), dv(th, v), side ? hang + 0.01 : hang, side ? 0.022 : 0.024 + jit(k + 4, 0.004), side ? 0.042 : 0.008, jit(k + 11, 0.35), 0]);
         }
         for (let k = 0; k < 8; k++) {
             const th = -2.25 + k * 0.643 + jit(k + 20, 0.07), v = 0.78 - 0.08 * Math.abs(th) + jit(k + 21, 0.05);
@@ -1133,14 +1133,39 @@ const RikuFig = (() => {
                 // the rivets at the pocket's top corners (copper, a spark of light on each)
                 for (const px of [0.033, 0.131]) { const q = seat.f(...sv(px > 0.1 ? 0.897 : 0.886, sd * px)); if (!seat.front(...sv(0.89, sd * px), 0.05)) continue; const c = X(q), rr = Math.max(Cel.local(g, 1.6), 0.0022 * spJ); Cel.piece(g, { shape: Array.from({ length: 10 }, (_, k) => [c[0] + rr * Math.cos((k / 10) * TAU), c[1] + rr * Math.sin((k / 10) * TAU)]), fill: lit('rivet'), line: fine(0.6), seed: 'rv' + sd + px }); }
             }
-            // the near leg's side seam and the creases behind its knee
-            for (const l of order) {
-                const sd = l.i ? 1 : -1, uk = (l.Lg.l1 + 0.06) / l.Lg.Lt;
-                for (const r of onLine(l.M, [[0.12, 0.25], [0.4, 0.25], [0.7, 0.25], [1, 0.25]].map(([u, v]) => [u, sd > 0 ? v : 0.75]), 0.05)) line(r, 'jm' + l.i, 0.85);
-                for (const [du, w] of [[-0.03, 0.1], [0.0, 0.13], [0.03, 0.08]]) for (const r of onLine(l.M, [[uk + du, 0.5 - w], [uk + du - 0.012, 0.5], [uk + du, 0.5 + w]].map(([u, v]) => [u, (v + 0.5) % 1]), 0.05)) line(r, 'jk' + l.i + du, 0.75);
-                // the side seam's stitching beside it, and the hem stacking on the shoe: short folds
-                for (const r of onLine(l.M, [[0.14, 0.235], [0.5, 0.235], [0.95, 0.235]].map(([u, v]) => [u, sd > 0 ? v : 0.765]), 0.05)) dashes(r, dOn, dOff, stitchJ, dW, 'jms' + l.i);
-                for (const [u0, w, ph] of [[0.93, 0.14, 0], [0.955, 0.1, 0.3], [0.975, 0.12, 0.6]]) for (const r of onLine(l.M, [[u0, ph - w], [u0 - 0.008, ph], [u0, ph + w]].map(([u, v]) => [u, ((v % 1) + 1) % 1]), 0.05)) line(r, 'jh' + l.i + u0, 0.7);
+            // Each leg from behind, as the genre draws jeans: the outer seam with its stitching; under
+            // the seat the curved crease of each buttock with the seat's round in shade over it; the
+            // inner thigh in shade from the crotch down (the other leg is beside it); behind the knee
+            // three folds, each an ink crest with a hard wedge of shade under it; the hem stacking on
+            // the shoe. (Places on a leg: u down it, v round it; which v is its back, its inside,
+            // worked out from the mesh itself.)
+            const jSh = dim('jeansShade'), allJ = new Path2D(); allJ.addPath(SU); LU.forEach((p2) => allJ.addPath(p2));
+            const dense = (pts, k = 5) => { const out = []; for (let a = 0; a < pts.length - 1; a++) for (let b = 0; b < k; b++) out.push([lerp(pts[a][0], pts[a + 1][0], b / k), lerp(pts[a][1], pts[a + 1][1], b / k)]); out.push(pts[pts.length - 1]); return out; };
+            const legFold = (M, crest, wMax, prof, clip, seed, m = 0.8, taper = [0.3, 0.4], col = jSh) => {
+                const P2 = dense(crest), n = P2.length - 1, mid = P2[n >> 1];
+                if (!M.front(mid[0], mid[1], 0.05)) return;
+                if (wMax) { const A2 = P2.map(([u, v]) => X(M.f(u, v))), B2 = P2.map(([u, v], j) => X(M.f(u + wMax * prof(j / n), v))); paint(pathOf([...A2, ...B2.reverse()]), col, clip); }
+                for (const r of onLine(M, P2, 0.05, 1)) line(r, seed, m, INK, taper);
+            };
+            for (const [k, l] of order.entries()) {
+                const M = l.M, f = l.Lg.f, vb = f(0.5, 0.25)[2] < f(0.5, 0.75)[2] ? 0.25 : 0.75, vi = Math.abs(f(0.5, 0)[0]) < Math.abs(f(0.5, 0.5)[0]) ? 0 : 0.5, vo = vi ? 0 : 0.5;
+                const si = sg(((vi - vb + 1.5) % 1) - 0.5), uk = (l.Lg.l1 + 0.06) / l.Lg.Lt;
+                const uAt = (y) => { let lo = 0, hi = 1; for (let s2 = 0; s2 < 22; s2++) { const m2 = (lo + hi) / 2; if (l.Lg.c(m2)[1] > y) lo = m2; else hi = m2; } return (lo + hi) / 2; };
+                // the outer seam and its stitching, a little round towards the back
+                const vs = vo - si * 0.03;
+                for (const r of onLine(M, [[0.16, vs], [0.4, vs], [0.7, vs], [0.97, vs]], 0.05)) line(r, 'jm' + l.i, 0.85);
+                for (const r of onLine(M, [[0.17, vs - si * 0.018], [0.5, vs - si * 0.018], [0.95, vs - si * 0.018]], 0.05)) dashes(r, dOn, dOff, stitchJ, dW, 'jms' + l.i);
+                // the inner thigh in shade, widest at the crotch, gone by the knee
+                const uc = uAt(0.772), IN1 = [], IN2 = [];
+                for (let j = 0; j <= 16; j++) { const u = lerp(uc, uk + 0.02, j / 16), w = 0.1 * Math.min(1, j / 2.5) ** 0.6 * (1 - j / 16) ** 0.8 + 0.01 * Math.sin(j * 1.7) * (1 - j / 16); IN1.push(X(f(u, vi))); IN2.push(X(f(u, vi - si * Math.max(0, w)))); }
+                paint(pathOf([...IN1, ...IN2.reverse()]), jSh, LU[k]);
+                // the buttock's crease: a smile under the seat, its round in shade over it
+                const u0 = uAt(0.788);
+                legFold(M, [[u0 + 0.004, vb + si * 0.17], [u0 + 0.011, vb + si * 0.06], [u0 + 0.006, vb - si * 0.05], [u0 - 0.012, vb - si * 0.13]], -0.016, (s2) => Math.sin(Math.PI * s2) ** 0.7, allJ, 'jg' + l.i, 0.9);
+                // behind the knee: three folds, a hard wedge of shade under each
+                for (const [du, a0, a1, dip] of [[-0.04, 0.11, -0.12, 0.008], [-0.008, 0.14, -0.1, 0.014], [0.03, 0.08, -0.09, 0.009]]) legFold(M, [[uk + du, vb + si * a0], [uk + du + dip, vb + si * (a0 + a1) * 0.4], [uk + du + 0.002, vb + si * a1]], 0.016, (s2) => Math.sin(Math.PI * s2) ** 0.75, LU[k], 'jk' + l.i + du, 0.8);
+                // the hem stacking on the shoe: short folds
+                for (const [u0h, w, ph] of [[0.93, 0.14, 0], [0.955, 0.1, 0.3], [0.975, 0.12, 0.6]]) for (const r of onLine(M, [[u0h, ph - w], [u0h - 0.008, ph], [u0h, ph + w]].map(([u, v]) => [u, ((v % 1) + 1) % 1]), 0.05)) line(r, 'jh' + l.i + u0h, 0.7);
             }
         };
         const twill = (clip, M) => {
@@ -1269,7 +1294,10 @@ const RikuFig = (() => {
         // light in the darker one, its piece of the light's broken band across the back of the head,
         // its edges in the hair's line from a third of the way to the tip (where it lies over the
         // next); the cowlick at the crown
-        const cap = mesh((u, t) => { const th = -Math.PI + TAU * t, v = lerp(hemV(th), Math.PI / 2 - 0.002, u); return at(egg(HAIR, th, v)); }, 16, 56, () => at(HAIR.c));
+        // (over the nape the under-layer stops higher than the locks: their points hang over the skin
+        // with the nape showing between them)
+        const capHem = (th) => hemV(th) + 0.13 * smooth(1.5, 0.3, Math.abs(Math.atan2(Math.sin(th), Math.cos(th))));
+        const cap = mesh((u, t) => { const th = -Math.PI + TAU * t, v = lerp(capHem(th), Math.PI / 2 - 0.002, u); return at(egg(HAIR, th, v)); }, 16, 56, () => at(HAIR.c));
         const hair = () => {
             const vis = clumps.filter((l) => l.face > -0.4), capU = cells(cap);
             const lockU = new Path2D(); for (const l of vis) wound(lockU, l.poly.map((p) => [p[0], p[1]]));
@@ -1281,49 +1309,24 @@ const RikuFig = (() => {
                     const shade = l.lt < -0.2;
                     Cel.fill(g, l.poly, shade ? H.dark : H.base);
                     if (!shade && l.lt < 0.6) Cel.fill(g, l.half, H.dark);
-                    // the light: where the clump crosses the band (the back of the crown), a sliver
-                    // along it on its lit side, pointed at both ends
-                    if (!shade && l.lt > -0.1 && layer === 2) {
-                        const ks = [];
-                        const n1 = l.C.length - 1;
-                        for (let k = 0; k <= n1; k++) { const [, vq] = thv(l.C[k]); if ((layer === 2 ? k > n1 * (0.28 + 0.06 * Math.sin(l.idx * 2.3)) && k < n1 * 0.68 : vq > -0.05 + 0.07 * Math.sin(l.idx * 3.1) && vq < 0.42 + 0.06 * Math.sin(l.idx * 1.7)) && k > 1 && k < n1 - 2) ks.push(k); }
+                    // the shine, as the front view's: where a lit clump of the crown or the back crosses
+                    // the band of light round the back of the head, a blue-grey needle along it on its
+                    // lit side, pointed at both ends; each clump its own, so the band is a ring of
+                    // separate needles following the locks
+                    if (layer >= 1) {
+                        const ks = [], n1 = l.C.length - 1, j1 = 0.05 * Math.sin(l.idx * 3.1), j2 = 0.05 * Math.sin(l.idx * 1.7 + 1);
+                        for (let k = 2; k < n1 - 2; k++) { const [, vq] = thv(l.C[k]), inBand = layer === 2 ? k > n1 * (0.3 + j1) && k < n1 * (0.74 + j2) : vq > 0.2 + j1 && vq < 0.62 + j2; if (inBand && ltL(l.Nm[k]) > -0.55 && seesL(l.C[k], l.Nm[k], 0.0)) ks.push(k); else if (ks.length) break; }
                         if (ks.length >= 3) {
-                            // (a needle along the clump on its lit side, pointed at both ends)
-                            const k0 = ks[0], k1 = ks[ks.length - 1], E = l.E[1 - l.away], e0 = [], e1 = [];
-                            for (let k = k0; k <= k1; k++) { const u = (k - k0) / (k1 - k0), wv = Math.sin(Math.PI * u) ** 0.85; e0.push(XH(lerp3(l.C[k], E[k], 0.5 - 0.24 * wv))); e1.push(XH(lerp3(l.C[k], E[k], 0.5 + 0.24 * wv))); }
+                            const k0 = ks[0], k1 = ks[ks.length - 1], E = l.E[1 - l.away], e0 = [], e1 = [], wd = layer === 2 ? 0.3 : 0.24;
+                            for (let k = k0; k <= k1; k++) { const u = (k - k0) / (k1 - k0), wv = Math.sin(Math.PI * u) ** 0.9; e0.push(XH(lerp3(l.C[k], E[k], 0.52 - wd * wv))); e1.push(XH(lerp3(l.C[k], E[k], 0.52 + wd * wv))); }
                             Cel.fill(g, [...e0, ...e1.reverse()], H.light);
                         }
                     }
                     for (const E of l.E) { const run = []; for (let k = Math.round(l.C.length * 0.3); k < l.C.length - 1; k++) run.push(XH(E[k])); run.push(XH(l.C[l.C.length - 1])); line(run, 'hl' + l.idx + run.length, 0.95, H.hl, [0.35, 0.05]); }
                 }
             }
-            // the light's band across the back of the head (the model sheet's slate light): one
-            // piece round the head where both the light and we reach it, its upper edge gently
-            // waved, its lower edge in teeth pointing down the hair, fanning with it, tapered at
-            // both ends
-            {
-                const vb = 0.4, ok = (th) => seesL(egg(HAIR, th, vb), eggN(HAIR, th, vb), 0.15) && ltL(eggN(HAIR, th, vb)) > 0.02;
-                let best = null, run = null;
-                for (let th = -2.3; th <= 2.3001; th += 0.04) { if (ok(th)) { run = run ? [run[0], th] : [th, th]; if (!best || run[1] - run[0] > best[1] - best[0]) best = run.slice(); } else run = null; }
-                if (best && best[1] - best[0] > 0.5) {
-                    // (in three pieces, broken where two clumps part; each tapered to a point)
-                    const [ta, tb] = best, nT = Math.max(4, Math.round((tb - ta) / 0.27)), cuts = [0, 0.37, 0.71, 1];
-                    g.save(); g.clip(all, 'nonzero');
-                    for (let p2 = 0; p2 < 3; p2++) {
-                        const top = [], bot = [], a0 = cuts[p2] + 0.012, a1 = cuts[p2 + 1] - 0.012;
-                        for (let k = 0; k <= 40; k++) {
-                            const u = lerp(a0, a1, k / 40), th = lerp(ta, tb, u), env = Math.sin(Math.PI * (k / 40)) ** 0.45 * Math.sin(Math.PI * u) ** 0.3, f = (u * nT) % 1, kt = Math.floor(u * nT);
-                            const tooth = (1 - Math.abs(2 * f - 1)) ** 4 * (0.2 + 0.08 * Math.sin(kt * 2.3 + 0.4)), spike = (1 - Math.abs(2 * ((f + 0.5) % 1) - 1)) ** 6 * 0.05;
-                            const vt = vb + (0.1 + 0.018 * Math.sin(th * 5 + 1) + spike) * env, vbm = vb - (0.0 + tooth) * env;
-                            top.push(XH(egg(HAIR, th, vt, 0.007))); bot.push(XH(egg(HAIR, th + 0.1 * th * (vb - vbm), vbm, 0.007)));
-                        }
-                        Cel.fill(g, [...top, ...bot.reverse()], H.light);
-                    }
-                    g.restore();
-                }
-            }
             // the cowlick at the crown: two thin tips standing up and back
-            for (const [dt, ln, w, bk] of [[0.0, 0.02, 0.0075, 0.016], [0.17, 0.014, 0.0055, 0.008]]) {
+            for (const [dt, ln, w, bk] of [[0.0, 0.03, 0.009, 0.022], [0.2, 0.021, 0.0068, 0.012], [-0.16, 0.016, 0.0055, 0.008]]) {
                 const t0 = WHORL[0] + 0.15 + dt, r0 = egg(HAIR, t0, 1.2), up = eggN(HAIR, t0, 1.2), e0 = [], e1 = [];
                 if (!seesL(r0, up, -0.3)) continue;
                 for (let k = 0; k < 6; k++) { const s2 = k / 6, p = add(add(r0, mul(up, ln * s2)), [0, 0, -(bk * s2 * s2 + 0.01 * s2)]), ww = w * (1 - s2); e0.push(XH(add(p, [ww, 0, 0]))); e1.push(XH(add(p, [-ww, 0, 0]))); }
@@ -1558,6 +1561,16 @@ const RikuFig = (() => {
             const CS1 = [], CS2 = [];
             for (let k = 0; k <= 32; k++) { const v = lerp(-0.2, 0.2, k / 32), q = collarAt(0, v), w = Math.sin(Math.PI * (k / 32)) ** 0.5; CS1.push(X(q)); CS2.push(X(add(q, [far * 0.003 * w, -0.0065 * w, -0.001 * w]))); }
             paint(pathOf([...CS1, ...CS2.reverse()]), shd, TU);
+            // the near shoulder blade's lower edge: a soft crescent of shade under it, its edge drawn
+            // thin (the blade's round under the cloth, seen in the light)
+            const nb = blades.find((b) => sg(b.px) === -far);
+            if (nb) {
+                const nx = -far, bx = Math.abs(nb.px), by = nb.y, cr = [[by - 0.012, nx * (bx + 0.034)], [by - 0.036, nx * (bx + 0.012)], [by - 0.046, nx * (bx - 0.012)], [by - 0.04, nx * (bx - 0.036)]];
+                const E1 = [], E2 = [];
+                for (let k = 0; k <= 20; k++) { const u2 = k / 20, q = crow(cr, u2), w = 0.005 * Math.sin(Math.PI * u2) ** 0.9; E1.push(XB(q[0], q[1])); E2.push(XB(q[0] - w, q[1] - nx * w * 0.3)); }
+                const m = tBk(...cr[1]);
+                if (tee.front(m[0], m[1], 0.05)) { paint(pathOf([...E1, ...E2.reverse()]), shd, TU); line(E1.slice(2, 18), 'nbl', 0.55, P.css(L(P.mix(P.C(HEX.shirtShade), P.C(Cel.INK), 0.45), -0.2)), [0.5, 0.6]); }
+            }
             for (const [k, F] of folds.entries()) if (F.line) bkFold(F, k, TU, shd);
         };
         const shirt = () => {
