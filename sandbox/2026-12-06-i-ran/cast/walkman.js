@@ -182,7 +182,7 @@ const Walkman = (() => {
         const faceSeen = E[2] > DEP, topSeen = E[1] < 0, backSeen = E[2] < 0;
         const mm = S(0, HT / 2, DEP)[2] / 1000;          // screen units to a millimetre, at its face
         const dir = (a, b, cc) => add(add(mul(fr.U, a), mul(fr.D, b)), mul(fr.N, cc));
-        const tone = (n) => dot(n, LV);                   // how a face of it takes the light
+        const LVs = st.LV ? unit(st.LV) : LV, tone = (n) => dot(n, LVs);   // how a face of it takes the light (st.LV: another shot's light)
         const play = clamp(st.play ?? 0), spin = Math.max(0, st.spin ?? 0), t = st.t ?? 0;
         const travel = (name) => KEYS[name].travel * clamp(name === 'play' ? play : st.keys?.[name] ?? 0);
         const plane = (pts, w) => pts.map(([u, v, k]) => X(u, v, w, k));

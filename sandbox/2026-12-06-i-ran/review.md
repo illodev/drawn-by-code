@@ -1236,3 +1236,27 @@ the hands skill already names.
 the headphones close-up (#08) with its own machinery. The walkman is `Walkman.draw` at
 every size. The lesson is in
 `style-cel-anime`, under «Detail»: one bar for the whole film, the best-finished view.
+
+**The rebuild, first pass (`cast/rikufig.js`), not at the bar.** The hip view's agent
+built Riku again from scratch:
+- the back views (#05, #07);
+- #08 with the approved three-quarter head as a card, a 3D body, headphones and Hand3 arms.
+
+The user saw its stills:
+
+> «He has a giraffe neck.» «And the orthopaedic arm.» «And the T-shirt's broken collar.»
+
+Measured at 1:1 beside the hip view:
+- **The neck.**
+  - The style's head table puts the collar 0.55 W under the chin (W = the near eye's width). In #08 it is about 1.45 W, 2.6 times too long.
+  - From behind, a thin column about 27% of the head's width shows between the hair and the collar: a mushroom on a stick.
+- **The raised arm.** Two tubes with parallel edges, a straight-edged shade patch, an elbow cap, a wrist that doesn't narrow and a stiff bell sleeve.
+- **The collar.** A pale skin wedge under the ribbed band reads as a tear.
+- **Also short of the hip view:**
+  - the back views' hair is a mop with straight streaks, not pointed locks;
+  - the shirt is flat, with no seams, folds or stitched hems;
+  - the headphones are flat orange buttons;
+  - the hands are patches with sausage fingers.
+
+The agent is fixing all of it, and the measurements go in its report. Nothing reaches the
+user until the crops pass.

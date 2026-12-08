@@ -103,7 +103,8 @@
         const W = walkAt(s), L = lightAt(W.x, W.z), A = rightArm(s, W, deg), V = Hand3.view(C);
         const skin = { fill: P.css(L(P.C(Riku.C.skin), 0.3)), shade: P.css(L(P.C(Riku.C.skin), -0.9)), nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
         const draw = (gg) => Hand3.draw(gg, V.arm(A), V.cam, { ...skin, seed: 'rw', light: V.dir(LIGHT7) });
-        RikuBack.draw(g, cam, W.x, W.z, L, { psi: W.psi, walk: { ph: W.ph, stride: STRIDE }, bag: true, camera: C, light: LIGHT7, arm: { e: A.elbow, w: A.wrist, draw } });
+        // (the figure is cast/rikufig.js's once the scene loads it, the old one's until then)
+        (typeof RikuFig !== 'undefined' ? RikuFig : RikuBack).draw(g, cam, W.x, W.z, L, { psi: W.psi, walk: { ph: W.ph, stride: STRIDE }, bag: true, camera: C, light: LIGHT7, arm: { e: A.elbow, w: A.wrist, draw } });
     }
     function door(g, t, env) {
         const s = twos(t, T7) - T7, st = VideoShop.door.state(t, DOOR), W = walkAt(s);
@@ -114,8 +115,10 @@
         if (!out) riku7(g, s, st.door);
         VideoShop.door.ticks(g, st.t, st.door, st.bell);
     }
+    // (cast/rikufig.js draws the whole shot: the avenue panned onto him, him, the hands)
     function phones(g, t, env) {
-        Stage.leader.draw(g, t, env);
+        if (typeof RikuFig !== 'undefined') RikuFig.phones(g, t, env, { from: T8 });
+        else Stage.leader.draw(g, t, env);
     }
     // ---- #09 · PLAY. His right hand comes down along his side onto the walkman's top and the
     // index presses PLAY on the fill. Worked out from his body and this camera (on his right):

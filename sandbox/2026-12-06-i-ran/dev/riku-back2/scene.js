@@ -10,7 +10,7 @@
         fps: 24, duration: TIMES.length, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
-            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'cast/clerk.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/videoshop.js', DIR + 'cast/walkman.js',
+            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'cast/clerk.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/videoshop.js', DIR + 'cast/walkman.js', DIR + 'cast/rikufig.js',
             DIR + 'segments/seg.js', DIR + 'segments/board.js', DIR + 'segments/places.js', DIR + 'segments/gaze.js',
             DIR + 'segments/open.js', DIR + 'segments/shop.js', DIR + 'segments/b1-intro-a.js', DIR + 'segments/counter.js', DIR + 'segments/street.js',
         ],
@@ -18,6 +18,7 @@
         setup() { return { film: Board.film() }; },
         draw(g, t, env) {
             Cel.begin(g, env);
+            RikuBack.draw = RikuFig.draw;          // the film's door shot, with this figure in the old one's place
             const k = Math.min(TIMES.length - 1, Math.floor(t)), T = TIMES[k];
             if (T < 27) { wall(g, T, env); return; }
             env.state.film.segAt(T).draw(g, T, env);
@@ -40,6 +41,6 @@
         Mob.cat(g, raised(cam, S.y), S.x, S.z, lightAt(pass, S.x, 0.25), { coat: 'calico', size: 0.88, psi: 0, look: 0, up: 0, ear: 0, tail: 0, side: 1, shade: 1 });
         const tt = twos(t, T0), arm = Seg.shop.armAt(tt), L = lightAt(pass, RIKU.x, 0.35);
         Hand3.draw(g, arm, VideoShop.VIEWS.wall, { ...skin(L), seed: 'rw', light: LIGHT });
-        RikuBack.draw(g, cam, RIKU.x, RIKU.z, L, { ...standing(t), arm: { e: arm.elbow, w: arm.wrist } });
+        RikuFig.draw(g, cam, RIKU.x, RIKU.z, L, { ...standing(t), arm: { e: arm.elbow, w: arm.wrist } });
     }
 })();
