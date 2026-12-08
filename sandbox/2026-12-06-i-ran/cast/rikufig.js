@@ -126,9 +126,17 @@ const RikuFig = (() => {
     // in it) pinned under his left arm, in his metres from the body's axis: its inner sheet against
     // his side at x, from z0 behind his back to z1 past his belly; the cases from c0 to c1, up to top.
     const BAG = { x: -0.171, y0: 1.0, y1: 1.23, z0: -0.14, z1: 0.16, th: 0.092, top: 1.128, c0: -0.096, c1: 0.11 };
-    // his left hand under the bag's front corner (the grip the film already has)
-    const CUP_POSE = { index: [26, 62, 34, 3], middle: [28, 66, 36, 0], ring: [32, 68, 36, -3], little: [36, 70, 34, -7], thumb: { out: 46, down: 6, nail: [0, 0.55, 0.83], bend: [6, 10] } };
-    const WL0 = [-0.232, 1.004, 0.074], UL0 = [0.12, 0.3, 0.95], BL0 = [-0.42, -0.9, 0.08];
+    // His left hand hooked round the bag's bottom edge from outside: the palm flat on the bag's
+    // outer side low down, the back of the hand out, the fingers down over the edge and curled in
+    // under it, the thumb forward along the side; the forearm down along the bag to it from the
+    // elbow, which is back and out, the upper arm pinning the bag to his ribs.
+    // (reference: a surfer from behind carrying a board under his arm, Unsplash «topless man
+    // carrying white surfboard in beach during daytime», _UmLYV_9gR0,
+    // https://images.unsplash.com/photo-1486432155089-343c871b640f : the forearm along the board's
+    // outer face, the wrist bent in at its lower rail, the fingers curled round under it; the
+    // back of the hand and the knuckles are what shows from behind, the thumb hidden in front)
+    const CUP_POSE = { index: [20, 84, 52, 2], middle: [22, 88, 54, 0], ring: [25, 88, 52, -2], little: [29, 84, 50, -5], thumb: { out: 26, down: 12, nail: [0, 0.55, 0.83], bend: [8, 16] } };
+    const WL0 = [-0.279, 1.07, -0.03], UL0 = [0.16, -1, 0.26], BL0 = [-1, 0.14, 0.02];
 
     // The head, in metres from the kit's head centre (x his right, y up, z his face). The hair is a
     // mass a little bigger than the skull down to its hem (HEM: latitude by angle from the back: low
@@ -802,10 +810,10 @@ const RikuFig = (() => {
         // as well as a CelPaint camera)
         const V = o.camera ? Hand3.view(o.camera.right ? o.camera : { eye: o.camera.eye, right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], F: o.camera.f, cx: o.camera.cx, cy: o.camera.cy }) : null;
         if (o.bag) {
-            const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, [-0.6, -0.1, -1])) });
+            const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, [-0.5, -0.25, -1])) });
             arms[0] = { i: 0, J: JL, E: own(A.elbow), W };
             leftHand = A;
-            // (from behind the arm and its hand round the bag's corner are one skin, drawn with the arm)
+            // (from behind the arm and its hand round the bag's bottom edge are one skin, drawn with the arm)
             if (V && eye[2] <= 0.2) { arms[0].hand = A; arms[0].behind = () => [bagBox()]; }
         } else if (!o.walk) {
             // standing, his left hand is in his back pocket: the four fingers in it to the knuckles,
@@ -1064,9 +1072,10 @@ const RikuFig = (() => {
             if (!whole) { if (A.draw && !front) A.draw(g); else if (A.pocket) pocketFore(A); }
             // its outline against what is behind it (not where it is sewn on: the shirt's own goes on there)
             outer([SU], [SU, cells(tee)]);
-            // (its inside is seen only through the hem: by the armhole the cap's own cloth fills it)
-            paint(cells(S, (j) => j < 0.55 * S.nu), lit('shirt'));
-            paint(cells(S, (j) => j >= 0.55 * S.nu), lit('sleeveIn', 0));
+            // (its inside is seen only through the hem's opening, the ring of its edge on the screen;
+            // anywhere else, as through the armhole the body fills, the cloth is its outside)
+            paint(SU, lit('shirt'));
+            paint(SU, lit('sleeveIn', 0), pathOf(Array.from({ length: 48 }, (_, k) => X(S.f(1, k / 48)))));
             if (whole) handArm(A);
             else {
                 const M = mesh(armAt(A), 22, 32, boneC(A, 0.02, A.Lr + 0.018)), MU = cells(M);
@@ -2083,12 +2092,9 @@ const RikuFig = (() => {
                 const t = smooth(0, 0.75, st.drop), Wd = add(add(mul(W0, (1 - t) * (1 - t)), mul(Cw, 2 * t * (1 - t))), mul(W1, t * t));
                 const sw = unit(lerp3(swUp, add(add(mul(up, -1), mul(sd, 0.35)), mul(fw, -0.35)), smooth(0, 0.3, st.drop)));
                 const B0 = Hand3.place({ shoulder: sh, wrist: Wd, u: A.u, w: A.w, pose: RELAX, side: 'right', ...ARM, swivel: sw }), fa = unit(sub(B0.wrist, B0.elbow));
-                const uT = unit(add(fa, mul(perp(add(mul(out_, 0.6), mul(up, -1)), fa), 0.85))), H = turnTo({ wrist: Wd, u: A.u, w: A.w }, { wrist: Wd, u: uT, w: perp(add(out_, mul(fw, 0.25)), uT) }, smooth(0, 0.3, st.drop));
+                const uT = unit(add(fa, mul(perp(add(mul(out_, 0.8), mul(up, -1)), fa), 1.25))), H = turnTo({ wrist: Wd, u: A.u, w: A.w }, { wrist: Wd, u: uT, w: perp(add(out_, mul(fw, 0.25)), uT) }, smooth(0.03, 0.34, st.drop));
                 out[1] = Hand3.place({ shoulder: sh, wrist: Wd, u: H.u, w: H.w, pose: Hand3.blend(heldPose, SLACK, smooth(0, 0.14, st.drop)), side: 'right', ...ARM, swivel: sw });
-
             }
-            // left: from under the bag up the front of his chest to its cup (the elbow stays at his
-            // side, the bag pinned under the upper arm), steadying it as it starts up, back under the bag
             // left: it keeps the bag under his arm, pressed to his side, the whole shot: only the
             // right hand handles the headphones (one-handed, the far cup comes up with the band)
             return out;

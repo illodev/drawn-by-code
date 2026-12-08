@@ -45,7 +45,8 @@
 //       look (−1…1: its head turned to screen left … right), ear (±1: that ear turns)
 //   Mob.sheetCam(X, Y, S, dist)         a camera for a model sheet: the floor point (0, 0) at
 //       (X, Y), S units to the metre there, seen from eye height at dist metres
-// cam: (x, y, z) → [X, Y, s] in the frame's units, with cam.eye = [x, y, z].
+// cam: (x, y, z) → [X, Y, s] in the frame's units, with cam.eye = [x, y, z] (and cam.fwd, the
+// unit direction it looks in, for a camera that does not look down +z).
 // L: the light, (paint, k) → paint with k how the surface takes it (−1 turned away … 1
 // facing), or a number for a sheet with no place in it (0 dusk … 1 lamps).
 const Mob = (() => {
@@ -134,8 +135,15 @@ const Mob = (() => {
         const c = Math.cos(psi), s = Math.sin(psi);
         const D = (p) => [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c];
         const W = (p) => { const d = D(p); return [x + d[0], d[1], z + d[2]]; };
-        const S = (p) => { const w = W(p), q = cam(w[0], w[1], w[2]); return [q[0], q[1], q[2], w[2]]; };
-        return { W, D, S, eye: cam.eye };
+        // (the 4th value is the depth that orders the parts: the world's z for a camera looking
+        // down +z, or the distance along cam.fwd when the camera gives it, as one looking across does)
+        const fw = cam.fwd, e = cam.eye;
+        const S = fw ? (p) => { const w = W(p), q = cam(w[0], w[1], w[2]); return [q[0], q[1], q[2], (w[0] - e[0]) * fw[0] + (w[1] - e[1]) * fw[1] + (w[2] - e[2]) * fw[2]]; }
+            : (p) => { const w = W(p), q = cam(w[0], w[1], w[2]); return [q[0], q[1], q[2], w[2]]; };
+        // view: the heading as the camera sees it (0 its back to us, π its face), which picks the
+        // drawings (back, lost profile, side, front); psi itself places it in the world
+        const view = fw ? psi - Math.atan2(fw[0], fw[2]) : psi;
+        return { W, D, S, eye: cam.eye, view };
     }
     function sheetCam(X0, Y0, S, dist = 9) {
         const cam = (x, y, z) => { const k = dist / (dist + z); return [X0 + S * k * x, Y0 - 1.5 * S + S * k * (1.5 - y), S * k]; };
@@ -469,7 +477,7 @@ const Mob = (() => {
     // ------------------------------------------------------------------ a person
     function person(g, cam, x, z, L, o) {
         const B = BUILD[o.build ?? 'woman'], psi = o.psi ?? 0, F = frame(cam, x, z, psi), K = o.ph === undefined ? stand(B, o) : walk(B, o.ph, o);
-        const root = F.S([0, 0, 0]), s0 = root[2], sd = o.shade ?? -1, dy = K.dy, back = Math.cos(psi) > 0;
+        const root = F.S([0, 0, 0]), s0 = root[2], sd = o.shade ?? -1, dy = K.dy, back = Math.cos(F.view) > 0;
         begin(L, B.H * s0);
         const col = (c, d) => paint(c ?? d);
         const depth = (p) => F.W(p)[2];
@@ -813,14 +821,14 @@ const Mob = (() => {
         // only: 'head', 'walkman' or both — those alone, on a body drawn by its own file (cast/rikuback.js)
         if (o.only) {
             if (o.only.includes('walkman')) walkman();
-            if (o.only.includes('head')) headOf(g, F, B, K, o, { sd, dy, s0, psi, collar: R(neckY, neckA, 0.05, { tilt }) }).head();
+            if (o.only.includes('head')) headOf(g, F, B, K, o, { sd, dy, s0, psi: F.view, collar: R(neckY, neckA, 0.05, { tilt }) }).head();
             return;
         }
         armsAt(false);
         // ---- the legs, the far one first; then the clothes in the order they lie on each other
         const hemLine = trousers ? null : skirtRings(B.hipY, hemY, 3).pop().near.map(xy);
         order.forEach((i, j) => leg(i, j === 0));
-        const HN = headOf(g, F, B, K, o, { sd, dy, s0, psi, collar: R(neckY, neckA, 0.05, { tilt }) });
+        const HN = headOf(g, F, B, K, o, { sd, dy, s0, psi: F.view, collar: R(neckY, neckA, 0.05, { tilt }) });
         HN.neck();
         const sunk = stp > 0.3 && back;      // bent right over: the head is beyond the back
         if (sunk) HN.head();
@@ -1058,10 +1066,11 @@ const Mob = (() => {
         schoolboy: { build: 'boy', legs: 'trousers', trousers: 'gakuran', wear: 'jacket', top: 'gakuran', sleeve: 'long', arms: 'swing', hair: 'short', shoe: 'loafer', shoeCol: 'shoeDark', soleCol: 'shoeDark', taper: 0.92 },
         // a man from the office, his briefcase in his hand
         salaryman: { build: 'man', legs: 'trousers', trousers: 'suit', wear: 'jacket', lapels: true, top: 'suit', sleeve: 'long', arms: ['swing', 'carry'], case: true, hair: 'short', shoe: 'loafer', shoeCol: 'shoeDark', soleCol: 'shoeDark', taper: 0.9 },
-        // the greengrocer closing up (intro B, bar 30): a white vest under a work shirt open over it,
-        // work trousers, sandals; his arms are solved outside (armAt) on the hooked pole he pulls the
-        // shutter down by, and his hands are the shot's own (Hand3's grip round the pole)
-        grocer: { build: 'man', legs: 'trousers', trousers: 'navy', wear: 'tee', top: 'white', sleeve: 'short', sleeveLen: 0.85, loose: 0.03, hair: 'short', shoe: 'sandal', shoeCol: 'sandal', soleCol: 'shoeDark', taper: 0.95 },
+        // the old stationer closing his shop for the last time (intro B, bar 30): a beige cardigan
+        // over a shirt, grey slacks, sandals, white hair cut short, a stoop; his arms are solved
+        // outside (armAt) on the hooked pole he pulls the shutter down by, and his hands are the
+        // shot's own (Hand3's grip round the pole)
+        stationer: { build: 'man', legs: 'trousers', trousers: '#77726f', wear: 'jacket', top: 'sand', sleeve: 'long', loose: 0.03, hair: 'short', hairCol: 'grey', shoe: 'sandal', shoeCol: 'sandal', soleCol: 'shoeDark', taper: 0.95, stoop: 0.12 },
         // a mother going home the other way, her shopping bag on her arm
         mother: { build: 'woman', wear: 'blouse', collar: true, top: 'sage', sleeve: 'short', skirt: 'navy', hem: 0.45, flare: 0.12, pleat: 0.02, arms: ['swing', 'front'], bag: 1, bagCol: 'canvas', hair: 'pony', shoe: 'flat', shoeCol: 'shoe', soleCol: 'shoeDark' },
         // her girl, licking an ice lolly: its stick in her right fist at her mouth (armAt, Hand3's grip)
@@ -1100,7 +1109,7 @@ const Mob = (() => {
     // the cat meets the paving with, so it cannot float), the floor dark under it, its tail
     // lying on the paving round to its side, its head on top with the ears.
     function cat(g, cam, x, z, L, o = {}) {
-        const psi = o.psi ?? 0, F = frame(cam, x, z, psi), s0 = F.S([0, 0, 0])[2], sd = o.shade ?? -1, up = o.up ?? 0, tl = o.tail ?? 0, er = o.ear ?? 0, k = o.size ?? 1, side = o.side ?? 1, back = Math.cos(psi) > 0;
+        const psi = o.psi ?? 0, F = frame(cam, x, z, psi), s0 = F.S([0, 0, 0])[2], sd = o.shade ?? -1, up = o.up ?? 0, tl = o.tail ?? 0, er = o.ear ?? 0, k = o.size ?? 1, side = o.side ?? 1, back = Math.cos(F.view) > 0;
         begin(L, 1.05 * s0);
         BIG = s0 > 60;
         // coat: 'tabby' (bands across its back), or 'calico' (white, with a red patch and a black one: a shop's cat); look (−1…1): its head turned to screen left or right

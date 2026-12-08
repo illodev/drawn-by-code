@@ -25,7 +25,6 @@
         draw(g, t, env) {
             Cel.begin(g, env);
             env.state.film.segAt(t).draw(g, t, env);
-            if (globalThis.__dbg) { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; g.fillRect(0, 0, 2880, 40); g.fillStyle = '#000'; g.font = '16px monospace'; g.fillText(globalThis.__dbg, 4, 26); g.restore(); globalThis.__dbg = null; }
         },
     });
 })();
