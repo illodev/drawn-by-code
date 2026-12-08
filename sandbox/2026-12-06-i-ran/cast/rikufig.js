@@ -1065,8 +1065,8 @@ const RikuFig = (() => {
             // its outline against what is behind it (not where it is sewn on: the shirt's own goes on there)
             outer([SU], [SU, cells(tee)]);
             // (its inside is seen only through the hem: by the armhole the cap's own cloth fills it)
-            paint(cells(S, (j) => j < 0.35 * S.nu), lit('shirt'));
-            paint(cells(S, (j) => j >= 0.35 * S.nu), lit('sleeveIn', 0));
+            paint(cells(S, (j) => j < 0.55 * S.nu), lit('shirt'));
+            paint(cells(S, (j) => j >= 0.55 * S.nu), lit('sleeveIn', 0));
             if (whole) handArm(A);
             else {
                 const M = mesh(armAt(A), 22, 32, boneC(A, 0.02, A.Lr + 0.018)), MU = cells(M);
