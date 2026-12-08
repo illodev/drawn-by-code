@@ -46,8 +46,11 @@
 //                                       barrier, the train, our side's barrier and alarm)
 //   Crossing.trainLight(view, X, t, o)  the train windows' light on him: { col, k } at screen x
 //   Crossing.doorLight(view, X, t, o)   the store's light on him when the doors open
-//   o: { riku: [x, z] (where he is, for the light), noTrain, trainIn, trainOut, cars,
-//        doorAt (when the doors start to open), life: false (the paintings alone) }
+//   Crossing.alarmLight(view, X, t, o)  the red lamps on him while they blink: { col, k, side }
+//   Crossing.under(view, col, x, z, t, k)  the light a figure takes where it stands (Mob's L)
+//   o: { riku: [x, z] (where he is, for the light; the train's phase follows it), noTrain,
+//        trainIn (when its nose comes in), speed, cars, doorAt (when the doors start to open),
+//        night (overrides the clock), halos: false, life: false (the paintings alone) }
 const Crossing = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
     const { clamp, lerp, mix, mul, tone, css } = P, pc = Sky.pc;
@@ -73,8 +76,8 @@ const Crossing = (() => {
 
     // eye, heading (degrees from +z towards +x), focal length and horizon (logical units)
     const VIEWS = {
-        roofs: { eye: [-40, 26, -20], yaw: 135, f: 1100, cy: 560, marks: { riku: [-0.6, -104] } },
-        crossing: { eye: [1.6, 3.4, -133.5], yaw: 0, f: 1900, cy: 380, marks: { riku: [-0.6, -114.6] } },
+        roofs: { eye: [1.0, 17, -66], yaw: 150, f: 760, cy: 470, marks: { riku: [-0.6, -95.5] } },
+        crossing: { eye: [1.6, 4.0, -133.5], yaw: 0, f: 1900, cy: 300, marks: { riku: [-0.6, -114.6] } },
         night: { eye: [-2.6, 6.5, -97], yaw: 160, f: 900, cy: 430, marks: { riku: [-0.6, -116] } },
         road: { eye: [0.3, 1.5, -121.5], yaw: 180, f: 1150, cy: 560, marks: { riku: [-0.6, -129] } },
         front: { eye: [-4.4, 1.35, -200.2], yaw: 202, f: 1100, cy: 560, marks: { riku: [-8.15, -205.2] } },
@@ -115,7 +118,9 @@ const Crossing = (() => {
     // the more it looks where the sun went down, deeper (a dusk brown, never a lavender) the more
     // it looks away. At night (mode 1): the sky's light from above, a little of the afterglow, the
     // rest a deep navy; the air takes both towards the horizon's colour.
-    function lit(c, mode, col, n, p, k = 1) {
+    // (lamps: how much of the local lamps it takes, 1 all; the train, painted once and moving
+    // past them, takes a share of the crossing's floodlights spread along its length)
+    function lit(c, mode, col, n, p, k = 1, lamps = 1) {
         col = C(col);
         const d = c.dist(p);
         if (!mode) {
@@ -133,7 +138,7 @@ const Crossing = (() => {
             const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d2 = dx * dx + dy * dy + dz * dz;
             if (d2 > q[3] * q[3] * 6) continue;
             const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * Math.sqrt(d2) + 1e-6)) * 0.75 + 0.25);
-            lamp += q[4] * f * Math.exp(-d2 / (q[3] * q[3]));
+            lamp += lamps * q[4] * f * Math.exp(-d2 / (q[3] * q[3]));
         }
         if (lamp > 0.01) v = mix(v, mul(mix(col, q5(lamp), 0.18), 0.9 * Math.min(1.25, k)), clamp(lamp) * 0.8);
         return mix(v, nightAt(azOf(c, p), 1.2), clamp((1 - Math.exp(-d / 320)) * 0.85));
@@ -228,7 +233,17 @@ const Crossing = (() => {
         };
         const dab3 = (p, wm, hm, col, o = {}) => { const m = c.P({ x: p[0], y: p[1], z: p[2] }); if (m.depth < 0.3) return null; P.dab(g, m.x, m.y, Math.max(o.min ?? 0.8, wm * m.s), Math.max(o.min ?? 0.8, hm * m.s), o.rot ?? 0, col, { alpha: o.alpha, seed: o.seed }); return m; };
         // a halo laid live over the painting (a lamp, a lit sign): world point, radius in metres
-        const halo = (p, rm, col, a = 0.5, o = {}) => { const m = c.P({ x: p[0], y: p[1], z: p[2] }); if (m.depth > 0.5) c.glows[mode].push({ x: m.x, y: m.y, rx: rm * m.s * (o.sx ?? 1), ry: rm * m.s * (o.sy ?? 1), col, a, star: o.star ?? 0, seed: o.seed ?? 0 }); };
+        // (in the views from above the roofs, 'roofs' and 'night', the halos are painted in place,
+        // so that the roofs nearer the eye hide the lamps behind them; in the others they are laid
+        // live, smooth over the paper)
+        const halo = (p, rm, col, a = 0.5, o = {}) => {
+            const m = c.P({ x: p[0], y: p[1], z: p[2] });
+            if (m.depth <= 0.5) return;
+            const h = { x: m.x, y: m.y, rx: rm * m.s * (o.sx ?? 1), ry: rm * m.s * (o.sy ?? 1), col, a, star: o.star ?? 0, seed: o.seed ?? 0 };
+            if (c.name !== 'roofs' && c.name !== 'night') { c.glows[mode].push(h); return; }
+            P.glow(g, h.x, h.y, h.rx, h.ry, h.col, h.a, 'screen');
+            if (h.star && h.rx > 3) CelFilm.sparkle(g, h.x, h.y, Math.min(160, h.rx * 4), 0, { color: '#fffbe8', alpha: 0.35, twinkle: 0, seed: h.seed });
+        };
         return { g, c, mode, L, S, Q, F, G, L3, sag, sees, on, text3, dab3, halo };
     }
     // a box in the world: o its low corner (x0, y0, z0), sizes; paints the faces that look at
@@ -359,6 +374,8 @@ const Crossing = (() => {
             if (s < 2.2) continue;
             // a darker band at the foot (the splash of the rain), the eaves' shade along the top
             if (s > 5) T.F([q(0, 0), q(f.len, 0), q(f.len, 0.45), q(0, 0.45)], mul(col, 0.82), 0.7);
+            // the siding of half the houses: lap boards, a shadow line under each
+            if (s > 12 && hv(11) < 0.5 && b.kind !== 'station' && b.kind !== 'apt') for (let v = 0.6; v < b.h - 0.1; v += 0.24) T.L3(q(0.05, v), q(f.len - 0.05, v), mul(col, 0.78), 0.012, { seed: 'sd' + b.id + sd + v.toFixed(2), alpha: 0.55, max: 1.4, wob: 0.1 });
             if (s > 3) {
                 const a = c.pt(q(f.len / 2, b.h)), bb = c.pt(q(f.len / 2, b.h - 0.7));
                 P.veil(g, boxed(c.poly([q(0, b.h - 0.7), q(f.len, b.h - 0.7), q(f.len, b.h), q(0, b.h)])), a, bb, mul(col, 0.55), 0.55, 0);
@@ -405,7 +422,8 @@ const Crossing = (() => {
             T.F([q(u0, v0), q(u0 + (u1 - u0) * (0.18 + k * 0.25), v0), q(u0 + (u1 - u0) * (0.12 + k * 0.2), v1), q(u0, v1)], cc, 0.85);
             if (k > 0.4) T.F([q(u1 - (u1 - u0) * 0.22, v0), q(u1, v0), q(u1, v1), q(u1 - (u1 - u0) * 0.16, v1)], cc, 0.85);
             if (s > 9 && P.h1(id, 6) < 0.35) T.dab3(q((u0 + u1) / 2 + 0.1, (v0 + v1) / 2), 0.25, 0.5, mix(lc, '#5a4636', 0.6), { seed: 'fig' + id, alpha: 0.5 });
-            if (s > 5) T.halo(q((u0 + u1) / 2, (v0 + v1) / 2), (u1 - u0) * 0.6, lc, mode ? 0.12 : 0.05);
+            // its glow, painted in place so that the roofs nearer the eye cover it
+            if (s > 5) { const m = c.P({ x: q((u0 + u1) / 2, 0)[0], y: (v0 + v1) / 2, z: q((u0 + u1) / 2, 0)[2] }); if (m.depth > 0.5) P.glow(g, m.x, m.y, (u1 - u0) * 0.6 * m.s, (u1 - u0) * 0.6 * m.s, lc, mode ? 0.12 : 0.05, 'screen'); }
         } else {
             const sc = boxed(c.poly(pts));
             if (sc.length > 2) P.grade(g, sc, c.pt(q(u0, v1)), c.pt(q(u1, v0)), [mix(glass, '#6f7f96', 0.2), glass, mul(glass, 0.8)], { seed: 'wg' + id, flat: s < 12, wob: 0.3 });
@@ -749,6 +767,14 @@ const Crossing = (() => {
         xb(1);
         xb(-1);
         T.dab3([x, XY, z + fz * 0.1], 0.07, 0.07, L('#55565a'), { seed: 'xc' + a.id });
+        // on the posts with an arm, a floodlight on a short bracket aimed down at the deck
+        if (a.arm) {
+            const lx = x - Math.sign(x) * 0.5, ly = 3.72;
+            T.L3([x, 3.68, z], [lx, ly + 0.04, z], L('#8f938e'), 0.035, { seed: 'flb' + a.id, max: 4 });
+            block(T, lx - 0.13, lx + 0.13, ly - 0.05, ly + 0.07, z - 0.09, z + 0.09, { top: L('#a9ada8', 1.1), x: L('#7d817d'), z: L('#8d918c') }, { seed: 'flh' + a.id, flat: true });
+            T.F([[lx - 0.11, ly - 0.052, z + fz * 0.08], [lx + 0.11, ly - 0.052, z + fz * 0.08], [lx + 0.11, ly - 0.02, z + fz * 0.08], [lx - 0.11, ly - 0.02, z + fz * 0.08]], T.mode ? '#fff4d8' : L('#d9dcd2', 1.2), 1);
+            T.halo([lx, ly - 0.08, z + fz * 0.1], 0.55, LAMPC, T.mode ? 0.4 : 0.1, { sy: 0.7, star: T.mode ? 1 : 0, seed: 600 + a.id.charCodeAt(0) });
+        }
         // the bell on top: a grey drum with its grille
         block(T, x - 0.14, x + 0.14, 3.98, 4.22, z - 0.12, z + 0.12, { top: L('#9ea2a0', 1.2), x: L('#8a8e8c'), z: L('#9a9e9b') }, { seed: 'bell' + a.id });
         if (s > 30) for (let k = 0; k < 4; k++) T.L3([x - 0.1, 4.02 + k * 0.05, z + fz * 0.125], [x + 0.1, 4.02 + k * 0.05, z + fz * 0.125], '#4a4d4f', 0.008, { seed: 'gr' + a.id + k, max: 2 });
@@ -865,6 +891,8 @@ const Crossing = (() => {
         ...[8.1, 12.6, 17.1, 21.6, 26.1].map((x) => [x, 3.6, -115.25, 3.6, 0.75]),
         [5.0, 2.9, -114.0, 3.2, 0.8], [4.6, 1.5, -108, 3.5, 0.7], [7.2, 2.0, -113.7, 2.6, 0.6],
         [-4, 1.2, -202.6, 6, 0.95], [-8, 1.0, -203.2, 3.6, 0.55],
+        // the crossing's floodlights (on alarms A and C), on the deck and the road by it
+        ...ALARMS.filter((a) => a.arm).map((a) => [a.x - Math.sign(a.x) * 0.5, 3.6, a.z, 6.5, 0.85]),
     ];
     function vend(T, v, k) {
         const { c } = T, n = v.face, w = 0.98, d = 0.72, h = 1.83;
@@ -941,16 +969,33 @@ const Crossing = (() => {
         }
     }
     // a shrub or a tree's crown: dabs of leaf from dark to lit, an edge that breaks up
+    // a shrub or a garden tree's crown: a dark mass with a scalloped edge, lit clumps on its
+    // upper half (each with a lighter top), leaf flecks catching the light along its top edge
     function bush(T, p, R, seed) {
         const { c, g } = T, m = c.P({ x: p[0], y: p[1], z: p[2] });
         if (m.depth < 1) return;
         const r = P.rng(seed), Rs = R * m.s;
         if (Rs < 1.5) return;
         const base = T.L('#5f7f62', [0, 0.5, -0.5], p), dark = T.L('#3f5a4a', [0, 0, 1], p), light = T.L('#8aa577', [0, 1, 0], p);
-        P.dab(g, m.x, m.y, Rs * 2, Rs * 1.6, 0, dark, { seed: seed + 'b' });
-        for (let k = 0; k < Math.min(40, 6 + Rs * 0.6); k++) {
-            const a = r() * 6.283, d = Math.sqrt(r()) * Rs * 0.85, x = m.x + Math.cos(a) * d, y = m.y + Math.sin(a) * d * 0.8, sz = Rs * (0.25 + r() * 0.3);
-            P.dab(g, x, y, sz, sz * 0.8, r() * 3, y < m.y - Rs * 0.2 ? light : y < m.y + Rs * 0.2 ? base : dark, { seed: seed + k, alpha: 0.95 });
+        const blob = (cx, cy, rad, ph, col, id) => {
+            if (rad < 7) { P.dab(g, cx, cy, rad * 2, rad * 1.64, 0, col, { seed: seed + id }); return; }
+            const N = Math.round(clamp(rad * 0.7, 12, 44)), pts = [];
+            for (let i = 0; i < N; i++) {
+                const th = (i / N) * 6.283, rr = rad * (0.8 + 0.1 * Math.sin(4 * th + ph) + 0.1 * Math.abs(Math.sin(7 * th + ph * 2)));
+                pts.push([cx + Math.cos(th) * rr, cy + Math.sin(th) * rr * 0.82]);
+            }
+            P.area(g, pts, col, { seed: seed + id, wob: 0.8, step: 8, drift: 0.04, streak: 0.5 });
+        };
+        blob(m.x, m.y, Rs, r() * 6, dark, 'm');
+        const nC = Rs < 12 ? 2 : Rs < 40 ? 3 : 5;
+        for (let k = 0; k < nC; k++) {
+            const cx = m.x + (r() - 0.5) * Rs * 1.0, cy = m.y - Rs * (0.05 + r() * 0.3), rad = Rs * (0.36 + r() * 0.18);
+            blob(cx, cy, rad, r() * 6, base, 'c' + k);
+            blob(cx - rad * 0.12, cy - rad * 0.28, rad * 0.6, r() * 6, light, 'l' + k);
+        }
+        if (Rs > 14) for (let k = 0; k < Math.min(26, Rs * 0.3); k++) {
+            const th = Math.PI * (1.08 + r() * 0.84), x = m.x + Math.cos(th) * Rs * (0.78 + r() * 0.12), y = m.y + Math.sin(th) * Rs * 0.66, sz = Rs * (0.05 + r() * 0.05);
+            P.dab(g, x, y, sz * 1.4, sz, r() * 3, r() < 0.6 ? light : base, { seed: seed + 'f' + k, alpha: 0.9 });
         }
     }
     function park(T, b) {
@@ -965,7 +1010,7 @@ const Crossing = (() => {
         T.L3([xr + sd * 0.3, 0, pz], [xr + sd * 0.3, 2.9, pz], L('#8a8e8c'), 0.07, { seed: 'pps', max: 5 });
         T.Q([[xr + sd * 0.25, 2.15, pz - 0.45], [xr + sd * 0.25, 2.15, pz + 0.45], [xr + sd * 0.25, 3.05, pz + 0.45], [xr + sd * 0.25, 3.05, pz - 0.45]], L('#2f5f9c', 1.2), { seed: 'ppb', flat: true, wob: 0.2 });
         T.text3('P', [xr + sd * 0.24, 2.95, pz + sd * 0.25], [0, 0, -sd * 0.5], [0, -0.7, 0], L('#f2f2ea', 1.3), { seed: 'P', gap: 0 });
-        T.halo([xr + sd * 0.1, 2.6, pz], 1.2, '#cfe0ff', T.mode ? 0.25 : 0.1, { seed: 401 });
+        T.halo([xr + sd * 0.1, 2.6, pz], 0.6, '#cfe0ff', T.mode ? 0.18 : 0.08, { seed: 401 });
     }
     // a small car parked, nose to the road: a body, its glass, wheels' shadows
     function car(T, p, col, seed) {
@@ -1010,7 +1055,7 @@ const Crossing = (() => {
         T.L3([xr0 + 0.25, 0, pz1 - 0.2], [xr0 + 0.25, 3.1, pz1 - 0.2], Lr('#6a7078', [-1, 0, 0]), 0.06, { seed: 'rlp', max: 5 });
         T.L3([xr0 + 0.25, 3.05, pz1 - 0.2], [xr0 + 0.75, 3.05, pz1 - 0.2], Lr('#6a7078', [-1, 0, 0]), 0.04, { seed: 'rla', max: 4 });
         T.dab3([xr0 + 0.75, 2.97, pz1 - 0.2], 0.3, 0.08, LAMPC, { seed: 'rlb' });
-        T.halo([xr0 + 0.75, 2.95, pz1 - 0.2], 1.3, LAMPC, T.mode ? 0.4 : 0.15, { sy: 0.8, seed: 79 });
+        T.halo([xr0 + 0.75, 2.95, pz1 - 0.2], 0.8, LAMPC, T.mode ? 0.32 : 0.12, { sy: 0.8, seed: 79 });
         T.Q([[xr0 + 0.02, 1.35, zr + 0.055], [xr0 + 0.42, 1.35, zr + 0.055], [xr0 + 0.42, 1.68, zr + 0.055], [xr0 + 0.02, 1.68, zr + 0.055]], Lr('#eeece0', [0, 0, -1], 1.25), { seed: 'rgb', flat: true, wob: 0.2 });
         T.text3('カモメ', [xr0 + 0.07, 1.62, zr + 0.05], [0.11, 0, 0], [0, -0.12, 0], '#2b2c33', { seed: 'rgn', gap: 0.08 });
         // the fence along its back, the canopy on its posts, the lamps under it
@@ -1024,7 +1069,7 @@ const Crossing = (() => {
         if (c.eye[0] < cx0) T.Q([[cx0, cy, cz0], [cx0, cy, cz1], [cx0, cy + 0.55, cz1], [cx0, cy + 0.3, cz0]], L('#b9b6a8', [-1, 0, 0], [cx0, cy, -115]), { seed: 'cend', flat: true });
         for (let x = cx0 + 1.5; x < cx1; x += 4.5) {
             T.L3([x - 0.5, cy - 0.04, (cz0 + cz1) / 2], [x + 0.5, cy - 0.04, (cz0 + cz1) / 2], LAMPC, 0.06, { seed: 'pl' + x, max: 5 });
-            T.halo([x, cy - 0.1, (cz0 + cz1) / 2], 1.1, LAMPC, T.mode ? 0.3 : 0.12, { sy: 0.6, seed: x });
+            T.halo([x, cy - 0.1, (cz0 + cz1) / 2], 0.7, LAMPC, T.mode ? 0.25 : 0.1, { sy: 0.6, seed: x });
         }
         // the name board near the platform's end, on two posts, facing the track
         const nx = 7.6, ny0 = ph + 1.3, ny1 = ph + 2.05, nz = pz0 + 0.9;
@@ -1032,7 +1077,7 @@ const Crossing = (() => {
         T.Q([[nx - 0.85, ny0, nz - 0.03], [nx + 0.85, ny0, nz - 0.03], [nx + 0.85, ny1, nz - 0.03], [nx - 0.85, ny1, nz - 0.03]], L('#f1f0e6', [0, 0, -1], [nx, 2, nz], 1.3), { seed: 'nb', flat: true, wob: 0.2 });
         T.F([[nx - 0.85, ny0 + 0.06, nz - 0.035], [nx + 0.85, ny0 + 0.06, nz - 0.035], [nx + 0.85, ny0 + 0.16, nz - 0.035], [nx - 0.85, ny0 + 0.16, nz - 0.035]], L('#3f7f9a', [0, 0, -1], [nx, 2, nz], 1.2), 1);
         T.text3(ST.name, [nx - 0.62, ny1 - 0.08, nz - 0.04], [0.32, 0, 0], [0, -0.36, 0], '#2b2c33', { seed: 'stname', gap: 0.12 });
-        T.halo([nx, ny1 + 0.2, nz - 0.2], 1.2, LAMPC, T.mode ? 0.3 : 0.12, { seed: 77 });
+        T.halo([nx, ny1 + 0.2, nz - 0.2], 0.7, LAMPC, T.mode ? 0.22 : 0.1, { seed: 77 });
         // a bench and a bin under the canopy
         block(T, 12.2, 14, ph, ph + 0.45, pz1 - 0.9, pz1 - 0.45, { top: L('#7aa0b8', [0, 1, 0], [13, ph, -114]), x: L('#5f7f95', [-1, 0, 0], [13, ph, -114]), z: L('#6a8ca2', [0, 0, -1], [13, ph, -114]) }, { seed: 'bench' });
         block(T, 15.7, 16.2, ph, ph + 0.7, pz1 - 0.8, pz1 - 0.35, { top: L('#5a8a6c', [0, 1, 0], [16, ph, -114]), x: L('#4a7a5c', [-1, 0, 0], [16, ph, -114]), z: L('#55856a', [0, 0, -1], [16, ph, -114]) }, { seed: 'bin' });
@@ -1049,7 +1094,7 @@ const Crossing = (() => {
             }
             T.Q([q(6.2, ph + 2.25), q(8.2, ph + 2.25), q(8.2, ph + 2.6), q(6.2, ph + 2.6)], Lh('#f1f0e6', 1.3), { seed: 'pds', flat: true, wob: 0.2 });
             T.text3('カイサツ', q(6.35, ph + 2.53), [0.38, 0, 0], [0, -0.26, 0], '#2b2c33', { seed: 'kaisatsu', gap: 0.1 });
-            T.halo([7.2, ph + 1.2, ST.z0 - 0.4], 1.6, '#ffe3b0', T.mode ? 0.3 : 0.12, { seed: 80 });
+            T.halo([7.2, ph + 1.2, ST.z0 - 0.4], 1.0, '#ffe3b0', T.mode ? 0.18 : 0.08, { seed: 80 });
             const m = c.P({ x: 8.9, y: ph + 2.45, z: ST.z0 - 0.15 });
             if (m.depth > 1) { P.dab(T.g, m.x, m.y, 0.42 * m.s, 0.42 * m.s, 0, Lh('#f4f2e8', 1.4), { seed: 'clk' }); P.rule(T.g, [m.x, m.y], [m.x, m.y - 0.13 * m.s], '#2b2c33', Math.max(0.7, 0.02 * m.s), { seed: 'ch' }); P.rule(T.g, [m.x, m.y], [m.x + 0.09 * m.s, m.y + 0.04 * m.s], '#2b2c33', Math.max(0.7, 0.025 * m.s), { seed: 'cm' }); }
         }
@@ -1059,7 +1104,7 @@ const Crossing = (() => {
             for (const zz of [-110.5, -109.25, -108, -106.75, -105.5]) T.L3(q(zz, 0), q(zz, 2.4), T.L('#7a7f86', n, [ST.x0, 1, -108]), 0.06, { seed: 'stm' + zz, max: 4 });
             T.Q([q(-110.2, 2.6), q(-105.8, 2.6), q(-105.8, 3.2), q(-110.2, 3.2)], T.L('#f1f0e6', n, [ST.x0, 3, -108], 1.4), { seed: 'stb', flat: true });
             T.text3(ST.name + 'エキ', [ST.x0 - 0.02, 3.1, -105.95], [0, 0, -0.6], [0, -0.42, 0], '#2b2c33', { seed: 'stn2', gap: 0.15 });
-            T.halo([ST.x0 - 0.5, 1.4, -108], 2.2, '#ffe3b0', T.mode ? 0.28 : 0.12, { seed: 78 });
+            T.halo([ST.x0 - 0.5, 1.4, -108], 1.2, '#ffe3b0', T.mode ? 0.2 : 0.08, { seed: 78 });
         }
     }
     ST.name = 'カモメ';
@@ -1205,8 +1250,16 @@ const Crossing = (() => {
         for (const [x, col] of [[fromKz(WIN.mull[1]) + 0.3, '#d9564a'], [fromKz(WIN.mull[1]) + 0.82, '#4a8fc9']]) {
             block(T, x, x + 0.46, 0, 0.75, zs + 0.06, zs + 0.5, { top: col, x: mul(C(col), 0.8), z: col }, { seed: 'gac' + x, k: 1.2 });
             const m = c.P({ x: x + 0.23, y: 0.98, z: zs + 0.28 });
-            if (m.depth > 0.3) { P.dab(g, m.x, m.y, 0.45 * m.s, 0.45 * m.s, 0, T.L('#6f7c7a', n, [x, 1, zs]), { seed: 'rim' + x, alpha: 0.6 }); P.dab(g, m.x, m.y, 0.41 * m.s, 0.41 * m.s, 0, T.L('#dfe8e6', n, [x, 1, zs], 1.2), { seed: 'dome' + x, alpha: 0.6 }); P.dab(g, m.x - 0.13 * m.s, m.y - 0.14 * m.s, 0.1 * m.s, 0.055 * m.s, -0.6, '#ffffff', { seed: 'dhl' + x, alpha: 0.75 }); for (let k = 0; k < 6; k++) P.dab(g, m.x + (P.h1(k, x) - 0.5) * 0.25 * m.s, m.y + (0.02 + P.h1(k, x + 1) * 0.12) * m.s, 0.09 * m.s, 0.09 * m.s, 0, ['#f1d34a', '#e96a5a', '#7ac0e9', '#f6f2e8'][k % 4], { seed: 'cap' + k + x }); }
+            if (m.depth > 0.3) { P.dab(g, m.x, m.y, 0.45 * m.s, 0.45 * m.s, 0, T.L('#9aa6a4', n, [x, 1, zs]), { seed: 'rim' + x, alpha: 0.45 }); P.dab(g, m.x, m.y, 0.41 * m.s, 0.41 * m.s, 0, T.L('#e6eeec', n, [x, 1, zs], 1.25), { seed: 'dome' + x, alpha: 0.7 }); P.dab(g, m.x - 0.13 * m.s, m.y - 0.14 * m.s, 0.1 * m.s, 0.055 * m.s, -0.6, '#ffffff', { seed: 'dhl' + x, alpha: 0.75 }); for (let k = 0; k < 6; k++) P.dab(g, m.x + (P.h1(k, x) - 0.5) * 0.25 * m.s, m.y + (0.02 + P.h1(k, x + 1) * 0.12) * m.s, 0.09 * m.s, 0.09 * m.s, 0, ['#f1d34a', '#e96a5a', '#7ac0e9', '#f6f2e8'][k % 4], { seed: 'cap' + k + x }); }
             T.F(wq(x + 0.08, x + 0.38, 0.35, 0.55, 0.505), L('#f6f2e4', 1.2), 1);
+            T.text3('100円', [x + 0.34, 0.52, zs + 0.507], [-0.055, 0, 0], [0, -0.07, 0], '#c9443a', { seed: 'gp' + x, gap: 0.08 });
+            // the coin handle, a silver dial with its grip, and the chute under it
+            const md = c.P({ x: x + 0.23, y: 0.24, z: zs + 0.51 });
+            if (md.depth > 0.3 && md.s > 30) {
+                P.dab(g, md.x, md.y, 0.15 * md.s, 0.15 * md.s, 0, L('#c9cdd0', 1.2), { seed: 'gd' + x });
+                P.rule(g, [md.x - 0.06 * md.s, md.y], [md.x + 0.06 * md.s, md.y], L('#6d7275'), 0.025 * md.s, { seed: 'gg' + x });
+            }
+            T.F(wq(x + 0.15, x + 0.31, 0.05, 0.13, 0.505), L('#2a2c30'), 1);
         }
         bicycle(T, [fromKz(WIN.mull[0]) + 0.6, zs + 0.9], -0.08, '#7a9fb8', 'bk1');
         bicycle(T, [fromKz(WIN.mull[0]) + 1.25, zs + 0.95], 0.06, '#c9b28a', 'bk2');
@@ -1263,9 +1316,12 @@ const Crossing = (() => {
         for (const cl of NCLOUDS) {
             const [cx, cy] = Sky.project(v, cl.az, cl.el), sw = cl.w * v.f * DEG, sh = cl.h * v.f * DEG;
             if (cx + sw < -100 || cx - sw > W + 100 || Math.abs(((cl.az - v.yaw + 540) % 360) - 180) > 80) continue;
-            const r = P.rng(cl.seed), pts = [];
-            for (let k = 0; k <= 16; k++) pts.push([cx - sw / 2 + (sw * k) / 16, cy - sh * (0.35 + 0.65 * Math.sin((Math.PI * k) / 16) * (0.6 + r() * 0.5))]);
-            for (let k = 16; k >= 0; k--) pts.push([cx - sw / 2 + (sw * k) / 16, cy + sh * 0.12 * (r() - 0.3)]);
+            const r = P.rng(cl.seed), pts = [], N = 40, ph = [r() * 6.3, r() * 6.3, r() * 6.3];
+            for (let k = 0; k <= N; k++) {
+                const u = k / N, env = Math.pow(Math.sin(Math.PI * u), 0.6), lump = 0.55 + 0.25 * Math.sin(u * 9 + ph[0]) + 0.15 * Math.sin(u * 23 + ph[1]) + 0.08 * Math.sin(u * 47 + ph[2]);
+                pts.push([cx - sw / 2 + sw * u, cy - sh * env * Math.max(0.15, lump) * 1.25]);
+            }
+            for (let k = N; k >= 0; k--) { const u = k / N; pts.push([cx - sw / 2 + sw * u + sh * 0.6 * Math.sin(u * 5 + ph[2]), cy + sh * 0.18 * Math.pow(Math.sin(Math.PI * u), 0.5) * (0.6 + 0.4 * Math.sin(u * 13 + ph[0]))]); }
             const base = mix(nightAt(cl.az, cl.el), '#0b1322', 0.45);
             P.area(g, pts, base, { seed: cl.seed, wob: 2, step: 10, drift: 0.05, dir: 0, streak: 1.2 });
             P.rule(g, [cx - sw * 0.45, cy - sh * 0.02], [cx + sw * 0.42, cy - sh * 0.04], mix(nightAt(cl.az, 1), '#6a6670', 0.4), Math.max(1.2, sh * 0.12), { seed: cl.seed + 'l', alpha: 0.7, dry: 0.3 });
@@ -1377,7 +1433,7 @@ const Crossing = (() => {
             if (m.depth < 0.5) return;
             P.soft(g, Math.max(2, R * m.s * 0.35), (gg) => { P.path(gg, q); gg.fillStyle = css(col, a); gg.fill(); }, { op: 'screen' });
         };
-        for (const p of POLES) if (p.lamp) pool(p.x - p.sd * 1.3, p.z, 4.5, LAMPC, 0.2);
+        for (const p of POLES) if (p.lamp) pool(p.x - p.sd * 1.3, p.z, 5.5, LAMPC, 0.26);
         for (const v of VENDS) pool(v.x + v.face[0] * 1.2, v.z + v.face[2] * 1.2, 1.6, '#e3f0ec', 0.22);
         pool(-3.6, -203, 7, STOREC, 0.2);
         pool(-3.6, -199, 10, STOREC, 0.08);
@@ -1441,9 +1497,8 @@ const Crossing = (() => {
             if (R > 4) CelFilm.sparkle(g, m.x, m.y, R * 7, t, { color: '#ffb8a0', alpha: 0.7, twinkle: 0.2, seed: a.id.charCodeAt(0) + sd });
         }
         // the arrow pointing the way the train runs (towards −x)
-        const arx = a.x + (c.eye[2] < a.z ? -1 : 1) * 0.14 * (fz < 0 ? 1 : -1), m2 = c.P({ x: a.x - 0.14 * (fz < 0 ? 1 : -1) * 0 - 0.14, y: 2.13, z: a.z + fz * 0.115 });
+        const m2 = c.P({ x: a.x - 0.14, y: 2.13, z: a.z + fz * 0.115 });
         if (m2.depth > 0.5) P.dab(g, m2.x, m2.y, 0.16 * m2.s, 0.1 * m2.s, 0, '#ff7a3a', { seed: a.id + 'ar', alpha: ph ? 0.95 : 0.8 });
-        void arx;
     }
     function arms(g, c, t, ids) {
         const T = tk(g, c, 1), deg = armDeg(twos(t));
@@ -1460,8 +1515,13 @@ const Crossing = (() => {
     // and the cab are drawn live in perspective. It moves on twos, 5.25 m a drawing.
     const TR = { car: 20, gap: 1, cars: 4, half: 1.4, y0: 1.0, side: 3.72, eave: 3.94, speed: 63, top: 4.55 };
     const ZN = RAIL.track[1] - TR.half, ZFO = RAIL.track[1] + TR.half, ZFI = ZFO - 0.07;   // near side, far side outside / inside
-    const DOORS = [[3.2, 4.5], [9.35, 10.65], [15.5, 16.8]];
-    const WINS = [[5.0, 6.6], [7.0, 8.6], [11.15, 12.75], [13.15, 14.75]];
+    // Three doors and three wide windows a side. The train is phase-locked so that a gap between
+    // cars crosses the line from the eye to Riku every fourth drawing; on the three drawings
+    // between, that line falls 4.75, 10.0 and 15.25 m along a car (GLIMPSE), so a window stands
+    // on each of them, both sides, with no one sitting in it: he is glimpsed through the car.
+    const DOORS = [[2.3, 3.6], [6.6, 7.9], [11.85, 13.15]];
+    const WINS = [[4.0, 5.6], [9.2, 10.8], [14.45, 16.05]], ENDW = [0.5, 1.9];
+    const GLIMPSE = [4.75, 10.0, 15.25];
     const SILL = 1.95, WTOP = 2.85, SASH = 2.64, DWIN = [1.98, 2.86];
     const IVORY = pc('#ece4d0'), TEAL = pc('#2c6a70'), TRED = pc('#c8543e'), TROOF = pc('#7a7d80');
     const TLIGHT = pc('#eef4e0');
@@ -1469,7 +1529,7 @@ const Crossing = (() => {
     function carWindows(kind) {
         const out = [];
         for (const [a, b] of WINS) out.push([a, b, SILL, WTOP, 1]);
-        if (kind !== 'cab') out.push([0.7, 2.5, SILL, WTOP, 1]);
+        if (kind !== 'cab') out.push([ENDW[0], ENDW[1], SILL, WTOP, 1]);
         if (kind !== 'tail') out.push([17.5, 19.3, SILL, WTOP, 1]);
         for (const [a, b] of DOORS) { const m = (a + b) / 2; out.push([a + 0.11, m - 0.09, DWIN[0], DWIN[1], 1], [m + 0.09, b - 0.11, DWIN[0], DWIN[1], 1]); }
         if (kind === 'cab') out.push([0.45, 1.35, 2.0, 2.86, 0], [1.62, 2.2, 2.05, 2.86, 0]);
@@ -1488,7 +1548,7 @@ const Crossing = (() => {
     // the near side of a car, painted in its own frame: X = u·px, Y = (TR.top − y)·px
     function paintSide(g, kind, px, c) {
         const X = (u) => u * px, Y = (y) => (TR.top - y) * px, n = [0, 0, -1], p = [c.eye[0], 2, ZN];
-        const L = (col, k = 1) => lit(c, 1, col, n, p, k * 1.35);
+        const L = (col, k = 1) => lit(c, 1, col, n, p, k * 1.35, 0.45);
         const seed = 'tr/' + kind, r = P.rng(seed);
         const quad = (u0, u1, y0, y1) => [[X(u0), Y(y1)], [X(u1), Y(y1)], [X(u1), Y(y0)], [X(u0), Y(y0)]];
         // the roof's things that peek over the eaves: the air conditioners, the ventilators
@@ -1607,7 +1667,7 @@ const Crossing = (() => {
             P.letter(g, 'ドア', (i) => ({ o: [X(a + 0.15) + i * 0.09 * px, Y(1.97)], u: [0.08 * px, 0], v: [0, 0.09 * px] }), { col: '#3a3232', w: 0.01 * px, seed: seed + 'dw' + a });
         }
         // the long seats between the doors and at the ends: the backs, the cushion's edge
-        const runs = [[0.25, 3.0], [4.7, 9.15], [10.85, 15.3], [17.0, 19.75]];
+        const runs = [[0.25, 2.1], [3.8, 6.4], [8.1, 11.65], [13.35, 19.75]];
         for (const [a, b] of runs) {
             P.area(g, quad(a, b, 1.58, 2.02), SEAT, { seed: seed + 's' + a, flat: false, wob: 0.15, drift: 0.04, dir: 0, streak: 0.5 });
             P.rule(g, [X(a), Y(1.6)], [X(b), Y(1.6)], tone(SEAT, 0.12), 0.04 * px, { seed: seed + 'se' + a, alpha: 0.8 });
@@ -1615,7 +1675,7 @@ const Crossing = (() => {
             for (let u = a + 0.47; u < b - 0.2; u += 0.47) P.rule(g, [X(u), Y(1.62)], [X(u), Y(1.98)], tone(SEAT, -0.07), 0.012 * px, { seed: seed + 'sv' + u, alpha: 0.5 });
         }
         // the windows: the blinds rolled up at their heads, cut out
-        const wins = [...WINS, [0.7, 2.5], [17.5, 19.3]];
+        const wins = [...WINS, ENDW, [17.5, 19.3]];
         for (const [a, b] of wins) P.area(g, quad(a - 0.05, b + 0.05, WTOP - 0.1, WTOP + 0.06), pc('#d9cdb0'), { seed: seed + 'bl' + a, flat: true, wob: 0 });
         for (const [a, b] of wins) { g.save(); g.globalCompositeOperation = 'destination-out'; rrect(g, X(a), Y(WTOP - 0.1), X(b), Y(SILL), 0.05 * px); g.fill(); g.restore(); rrect(g, X(a), Y(WTOP - 0.1), X(b), Y(SILL), 0.05 * px); g.strokeStyle = css('#b9bdb4'); g.lineWidth = 0.05 * px; g.stroke(); }
         for (const [a, b] of DOORS) { const m = (a + b) / 2; for (const [u0, u1] of [[a + 0.11, m - 0.09], [m + 0.09, b - 0.11]]) { g.save(); g.globalCompositeOperation = 'destination-out'; rrect(g, X(u0), Y(DWIN[1]), X(u1), Y(DWIN[0]), 0.05 * px); g.fill(); g.restore(); } }
@@ -1644,7 +1704,7 @@ const Crossing = (() => {
             if (!standing && r() < 0.3) P.area(g, quad(u - 0.17, u + 0.17, 1.6, 1.82), pc(['#7a5a3a', '#2a2a30', '#c9b28a'][k % 3]), { seed: seed + 'bag' + k, flat: true, wob: 0.3 });
         };
         let k = 0;
-        for (const [a, b] of runs) for (let u = a + 0.26; u < b - 0.2; u += 0.47) if (r() < 0.62) person(u + (r() - 0.5) * 0.06, 1.58, false, k++);
+        for (const [a, b] of runs) for (let u = a + 0.26; u < b - 0.2; u += 0.47) if (r() < 0.62 && !GLIMPSE.some((q) => Math.abs(u - q) < 0.6)) person(u + (r() - 0.5) * 0.06, 1.58, false, k++);
         for (const [a, b] of DOORS) if (r() < 0.75) person(r() < 0.5 ? a + 0.28 : b - 0.28, 0, true, k++);
         // the straps over the seats and the posters hung in the aisle
         for (const [a, b] of runs) for (let u = a + 0.2; u < b - 0.1; u += 0.36) {
@@ -1724,14 +1784,21 @@ const Crossing = (() => {
             g.drawImage(sp.inside.canvas, X(cr.x0, pf), Y(TR.top, pf), sp.inside.box.w, sp.inside.box.h);
             g.restore();
             // the smear: the side as it was a drawing ago, faint, behind it in the direction it came from
+            // (kept off the windows themselves, so that what is seen through them stays clear)
+            g.save();
+            g.beginPath();
+            g.rect(-20, -20, W + 40, H + 40);
+            for (const [a, b, y0, y1, cut] of carWindows(cr.kind)) if (cut) { const x0 = X(cr.x0 + a, pn), x1 = X(cr.x0 + b, pn); if (x1 < -10 || x0 > W + 10) continue; g.rect(x0, Y(y1, pn), x1 - x0, (y1 - y0) * pn); }
+            g.clip('evenodd');
             for (const [dx, a] of [[st.step * 0.5, 0.16], [st.step * 0.25, 0.22]]) { g.save(); g.globalAlpha = a; g.drawImage(sp.side.canvas, X(cr.x0 + dx, pn), Y(TR.top, pn), sp.side.box.w, sp.side.box.h); g.restore(); }
+            g.restore();
             g.drawImage(sp.side.canvas, X(cr.x0, pn), Y(TR.top, pn), sp.side.box.w, sp.side.box.h);
             // the windows' light breathing out onto the night
             for (const [a, b, y0, y1, cut] of carWindows(cr.kind)) {
                 if (!cut) continue;
                 const xm = X(cr.x0 + (a + b) / 2, pn);
                 if (xm < -200 || xm > W + 200) continue;
-                P.glow(g, xm, Y((y0 + y1) / 2, pn), (b - a) * pn * 0.9, (y1 - y0) * pn * 1.1, TLIGHT, 0.22, 'screen');
+                P.glow(g, xm, Y((y0 + y1) / 2, pn), (b - a) * pn * 0.9, (y1 - y0) * pn * 1.1, TLIGHT, 0.14, 'screen');
                 const xa = X(cr.x0 + b, pn), xb = X(cr.x0 + b + st.step * 0.55, pn), ya = Y(y1 - 0.06, pn), yb = Y(y0 + 0.06, pn);
                 if (xb > 0 && xa < W) { const gr = g.createLinearGradient(xa, 0, xb, 0); gr.addColorStop(0, css(TLIGHT, 0.26)); gr.addColorStop(1, css(TLIGHT, 0)); g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = gr; g.fillRect(xa, ya, xb - xa, yb - ya); g.restore(); }
             }
@@ -1767,7 +1834,7 @@ const Crossing = (() => {
         const ex = c.eye[0], T = tk(g, c, 1);
         const face = (x, sd, cab) => {   // sd: −1 the face looks towards −x
             if ((ex - x) * sd <= 0) return;
-            const n = [sd, 0, 0], p = [x, 2, RAIL.track[1]], L = (col, k = 1) => lit(c, 1, col, n, p, k * 1.3);
+            const n = [sd, 0, 0], p = [x, 2, RAIL.track[1]], L = (col, k = 1) => lit(c, 1, col, n, p, k * 1.3, 0.45);
             const q = (z, y) => [x, y, z], zc = RAIL.track[1];
             T.Q([q(ZN, TR.y0), q(ZFO, TR.y0), q(ZFO, TR.side), q(zc + 0.9, TR.eave + 0.08), q(zc - 0.9, TR.eave + 0.08), q(ZN, TR.side)], L(IVORY, cab ? 1 : 0.85), { seed: 'ef' + cr.k + sd, flat: true, wob: 0.2 });
             T.F([q(ZN, TR.y0), q(ZFO, TR.y0), q(ZFO, 1.8), q(ZN, 1.8)], L(TEAL, cab ? 1 : 0.85), 1);

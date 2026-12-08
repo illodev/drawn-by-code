@@ -104,7 +104,8 @@ const Road = (() => {
     const POLES = LAMPS.map((l) => l.z).concat([-19, -42, -65, -88.6, -112.4].map((z) => z)).map((z) => ({ z, lamp: LAMPS.find((l) => l.z === z) }));
     // the back street's tall poles the gulls' wires hang from, at x = 16
     const BACK = { x: 16, y: 8.1, poles: [8, -14, -36, -58, -80, -102] };
-    const CLOCK = { x: 0, y: 3.55, z: -92.75, r: 0.34, h: 5, m: 47 };   // x set from the station's front below
+    const STATION = { xf: HALF + 2.6, z0: -88.6, z1: -96.6, h: 3.0, porch: 1.0, pz0: -91.35, pz1: -94.15, apex: 4.7 };
+    const CLOCK = { x: STATION.xf - STATION.porch - 0.09, y: 3.55, z: -92.75, r: 0.34, h: 5, m: 47 };   // in the porch's gable
     const CATS = [
         { id: 'wall34', x: HALF + 0.11, y: 1.42, z: -6.9, psi: Math.PI / 2, coat: 'tabby', size: 1.0, at: null },
         { id: 'wall', x: HALF + 0.11, y: 1.22, z: -96.8, psi: Math.PI / 2 - 0.2, coat: 'calico', size: 1.0, at: 1 },
@@ -226,48 +227,104 @@ const Road = (() => {
     }
 
     // ------------------------------------------------------------------ the houses
-    // A gabled roof along the road over a box [xa, xb] × [za, zb] from its eaves at y0, the
-    // ridge rising by rise; tiles in courses and ribs, the ridge's cap, the eave's line of tile ends
-    function roof(E, s, xa, xb, za, zb, y0, rise, col, seed, o = {}) {
-        const { g } = E, ov = o.over ?? 0.45, xf = s * (Math.min(Math.abs(xa), Math.abs(xb)) - ov), xk = s * (Math.max(Math.abs(xa), Math.abs(xb)) + ov), xr = (xf + xk) / 2;
-        const z0 = Math.max(za, zb) + ov * 0.6, z1 = Math.min(za, zb) - ov * 0.6, yr = y0 + rise;
-        const front = [[xf, y0, z0], [xf, y0, z1], [xr, yr, z1], [xr, yr, z0]], pm = [lerp(xf, xr, 0.5), y0 + rise / 2, (z0 + z1) / 2], sc = E.sc(pm);
-        const back = [[xk, y0, z0], [xk, y0, z1], [xr, yr, z1], [xr, yr, z0]];
-        const sees = (n, p) => E.sees(p, n);
-        const nF = [-s * 0.5, 0.86, 0], nB = [s * 0.5, 0.86, 0];
-        const q = (u, v) => E.pt([lerp(xf, xr, v), lerp(y0, yr, v), lerp(z0, z1, u)]);
-        // the gable ends (the near one, towards the camera), its bargeboards
-        for (const ze of [z0, z1]) {
-            if (!E.sees([xr, y0, ze], [0, 0, ze === z0 ? 1 : -1])) continue;
-            E.fill([[xf, y0, ze], [xk, y0, ze], [xr, yr, ze]], E.L(mix(col, T.deep, 0.35), [xr, y0 + rise / 3, ze], -0.4));
-            E.line([xf, y0 - 0.02, ze], [xr, yr + 0.05, ze], E.L(C.woodDark, pm, 0), w(E, pm, 0.06, 0.8, 7), { dry: 0 });
-            E.line([xk, y0 - 0.02, ze], [xr, yr + 0.05, ze], E.L(C.woodDark, pm, 0), w(E, pm, 0.06, 0.8, 7), { dry: 0 });
+    // A building is painted as pieces, each moving as the walk's pan moves it (Avenue's MOVES): its
+    // front (the face to the road: it slides), its two ends (square to the road: they scale about
+    // the frame's middle and are painted from where they are seen best), its roof's slope to the
+    // road (sheared, as the ground is). From a walker's eye nothing else of it shows.
+    const RIG_X = -3.0;   // where the walk's eye is, across the road (Avenue's rig 'side')
+    // b: { s, xf (its front, out from the middle), xb (its back), za (its end towards the mouth), zb,
+    //      h (the eaves), top (the front's top, if a parapet), wall, seed,
+    //      roof: { rise, col, over, aerial } (a gable roof, its ridge along the road),
+    //      front(A, len): dresses the front (A: faceOf the front from za), end(Z, ze, sg): an end }
+    function bldg(E, b) {
+        const { s, xf, xb, za, zb, h } = b, len = za - zb, A = faceOf(s, xf, za), dn = xf - RIG_X;
+        const rf = b.roof, ov = rf?.over ?? 0.45, top = b.top ?? h, yr = h + (rf?.rise ?? 0);
+        E.put([s * xf, h / 2, (za + zb) / 2], () => {
+            if (!b.holes) facade(E, A, 0, len, 0, top, b.wall, b.seed);
+            b.front?.(A, len);
+        }, 1, [[s * xf - 0.3, 0, zb - 0.1], [s * xf + 0.3, top + 0.4, za + 0.1]]);
+        for (const [ze, sg] of [[za, 1], [zb, -1]]) {
+            if (b.noEnd === sg) continue;
+            E.put([s * (xf + 0.6), h / 2, ze], () => endFace(E, b, ze, sg), 2, [[s * xf, 0, ze - 0.3], [s * (xb + ov), yr + 0.4, ze + 0.3]], { mv: { zw: ze }, at: ze + sg * 0.72 * dn });
         }
-        if (sees(nB, back[0])) grade(g, back.map(E.pt), E.pt([xk, y0, (z0 + z1) / 2]), E.pt([xr, yr, (z0 + z1) / 2]), [E.L(col, pm, 0.2), E.L(col, pm, 0.5)], { seed: 'rd/rb' + seed, drift: 0.03, streak: 0.5 });
-        if (sees(nF, front[0])) {
-            grade(g, front.map(E.pt), q(0.5, 0), q(0.5, 1), [E.L(col, pm, 0.05), E.L(col, pm, 0.45), E.L(mix(col, T.white, 0.12), pm, 0.75)], { seed: 'rd/rf' + seed, drift: 0.03, streak: 0.6, dir: Math.PI / 2 });
-            const len = Math.abs(z0 - z1), run = Math.hypot(xr - xf, rise);
-            if (sc > 10) {
-                // courses along the road, each a dark line under a lit lip
-                for (let v = 0.09; v < 0.97; v += 0.26 / run) { const a = q(0, v), b = q(1, v); rule(g, a, b, E.L(mix(col, T.deep, 0.55), pm, -0.4), clamp(sc * 0.012, 0.5, 2), { alpha: 0.6, dry: 0.15, seed: v }); if (sc > 30) rule(g, q(0, v + 0.04 / run), q(1, v + 0.04 / run), E.L(mix(col, T.white, 0.3), pm, 0.6), clamp(sc * 0.008, 0.4, 1.4), { alpha: 0.4, dry: 0.4, seed: v + 9 }); }
-                // the ribs down the slope
-                if (sc > 26) for (let u = 0.3 / len; u < 1; u += 0.3 / len) rule(g, q(u, 0.02), q(u, 0.97), E.L(mix(col, T.deep, 0.4), pm, -0.2), clamp(sc * 0.008, 0.4, 1.4), { alpha: 0.35, dry: 0.3, seed: u });
-                // patches of other tiles, the lichen
-                const r = P.rng('rd/rt' + seed);
-                for (let k = 0; k < Math.round(len * 0.8); k++) { const u = r(), v = 0.1 + r() * 0.8; poly(g, rect(q, u, u + 0.3 / len, v, v + 0.26 / run), E.L(tone(col, (r() - 0.5) * 0.12, 0.05), pm, 0.3), 0.7); }
-            }
-            // the eave: a row of round tile ends, the gutter under it
-            E.line([xf, y0, z0], [xf, y0, z1], E.L(mix(col, T.deep, 0.6), pm, -0.5), w(E, pm, 0.09, 1, 10), { dry: 0 });
-            if (sc > 22) for (let a = 0; a < len; a += 0.3) { const p = E.pt([xf, y0 + 0.02, z0 - a]); P.dab(g, p[0], p[1], sc * 0.07, sc * 0.06, 0, E.L(col, [xf, y0, z0 - a], 0.2), { alpha: 0.9 }); }
-            E.line([xf - s * 0.08, y0 - 0.09, z0], [xf - s * 0.08, y0 - 0.09, z1], E.L(T.tin, pm, 0.2), w(E, pm, 0.07, 0.8, 8), { dry: 0 });
+        if (rf) {
+            const xe = xf - ov, xr = (xf + xb) / 2, x1 = s * xe, x2 = s * xr;
+            E.put([x1, h, (za + zb) / 2], () => roofSlope(E, b), 0, [[Math.min(x1, x2) - 0.2, h - 0.3, zb - ov], [Math.max(x1, x2) + 0.2, yr + (rf.aerial ? 2.6 : 0.4), za + ov]], { mv: { plane: [yr - h, -(x2 - x1), (yr - h) * x1 - (x2 - x1) * h] } });
         }
-        // the ridge and its cap, the end tiles
-        E.line([xr, yr + 0.04, z0 + 0.1], [xr, yr + 0.04, z1 - 0.1], E.L(mix(col, T.deep, 0.3), pm, 0.3), w(E, [xr, yr, (z0 + z1) / 2], 0.16, 1.2, 16), { dry: 0 });
-        for (const ze of [z0 + 0.1, z1 - 0.1]) { const p = E.pt([xr, yr + 0.1, ze]), ss = E.sc([xr, yr, ze]); P.dab(g, p[0], p[1], ss * 0.17, ss * 0.2, 0, E.L(mix(col, T.deep, 0.4), [xr, yr, ze], 0.1), { alpha: 0.95 }); }
-        if (o.aerial && sc > 8) {
-            const ap = [xr, yr, lerp(z0, z1, 0.3)], top = [xr, yr + 2.2, ap[2]];
-            E.line(ap, top, E.L(C.wire, ap, 0), w(E, ap, 0.025, 0.6, 3), { dry: 0 });
-            for (const [y, l] of [[1.7, 0.9], [1.95, 0.7], [2.15, 0.5]]) E.line([xr - 0.0, yr + y, ap[2] - l / 2], [xr, yr + y, ap[2] + l / 2], E.L(C.wire, ap, 0), w(E, ap, 0.018, 0.5, 2.4), { dry: 0 });
+    }
+    // a wall's face: its paint as the light takes it, the rain run down from its top, its footing
+    function facade(E, A, a0, a1, y0, y1, col, seed) {
+        const { g } = E, pm = A((a0 + a1) / 2, (y0 + y1) / 2), sc = E.sc(pm), q = qOf(E, A, a0, a1, y0, y1), r = P.rng('rd/fc' + seed);
+        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(col, A(a0, y1), 0.12), E.L(col, pm, 0.02), E.L(col, A(a0, y0), -0.1)], { seed: 'rd/fc' + seed, drift: 0.025, streak: 0.5, wob: 0.4 });
+        if (sc < 8) return;
+        const len = a1 - a0;
+        for (let k = 0; k < Math.round(len * 1.3); k++) { const a = a0 + r() * len; E.line(A(a, y1 - 0.04, 0.003), A(a, y1 - 0.3 - r() * 1.6, 0.003), E.L(mix(col, T.tar, 0.45), pm, -0.3), clamp(sc * (0.03 + 0.04 * r()), 0.6, 8), { alpha: 0.13 + 0.12 * r(), dry: 0.5, seed: k }); }
+        E.fill([A(a0, y0, 0.004), A(a1, y0, 0.004), A(a1, y0 + 0.28, 0.004), A(a0, y0 + 0.28, 0.004)], E.L(mix(col, C.tarDark, 0.35), pm, -0.2), 0.75);
+        if (sc > 30) for (let k = 0; k < Math.round(len * 2); k++) { const a = a0 + r() * len, y = y0 + 0.3 + r() * (y1 - y0 - 0.5), p = E.pt(A(a, y, 0.003)); P.dab(g, p[0], p[1], sc * (0.05 + 0.08 * r()), sc * (0.03 + 0.05 * r()), r() * 3, E.L(mix(col, r() < 0.5 ? T.white : T.tar, 0.18), pm, 0), { alpha: 0.35, seed: k }); }
+    }
+    // An end of a building (z = ze, facing sg·z): its wall, the gable over it with its bargeboards
+    // and the roof's verge, the rain down it, a small frosted window, the gas meter
+    function endFace(E, b, ze, sg) {
+        const { g } = E, { s, xf, xb, h } = b, rf = b.roof, ov = rf?.over ?? 0.45, xr = (xf + xb) / 2, yr = h + (rf?.rise ?? 0), top = b.top ?? h;
+        const Z = (x, y, d = 0) => [s * x, y, ze + sg * d], pm = Z((xf + xb) / 2, h / 2);
+        if (!E.sees(pm, [0, 0, sg])) return;
+        const sc = E.sc(pm), col = b.wall, r = P.rng('rd/ef' + b.seed + sg);
+        const q = E.lr((u, v) => E.pt(Z(lerp(xf, xb, u), lerp(0, top, v))));
+        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(col, Z(xf, top), -0.15), E.L(col, pm, -0.3), E.L(col, Z(xf, 0), -0.4)], { seed: 'rd/ef' + b.seed + sg, drift: 0.03, streak: 0.5, wob: 0.4 });
+        if (rf) {
+            E.fill([Z(xf, h - 0.01), Z(xb, h - 0.01), Z(xr, yr - 0.08)], E.L(col, Z(xr, h + 0.5), -0.25));
+            // the verge: the roof's edge in section, its tiles' ends, and the bargeboards under it
+            const vt = 0.14, rc = rf.col;
+            E.fill([Z(xf - ov, h - 0.05, 0.25), Z(xr, yr, 0.25), Z(xb + ov, h - 0.05, 0.25), Z(xb + ov, h + vt - 0.05, 0.25), Z(xr, yr + vt, 0.25), Z(xf - ov, h + vt - 0.05, 0.25)], E.L(mix(rc, T.deep, 0.25), pm, 0.1));
+            for (const xe of [xf - ov, xb + ov]) E.line(Z(xe, h - 0.06, 0.26), Z(xr, yr - 0.02, 0.26), E.L(C.woodDark, pm, -0.1), w(E, pm, 0.07, 0.8, 8), { dry: 0 });
+            if (sc > 22) for (let u = 0.04; u < 1; u += 0.06) for (const xe of [xf - ov, xb + ov]) { const p = E.pt(Z(lerp(xe, xr, u), lerp(h - 0.05, yr, u) + vt * 0.6, 0.27)); P.dab(g, p[0], p[1], sc * 0.06, sc * 0.05, 0, E.L(rc, pm, 0.3), { alpha: 0.9, seed: u * 100 + xe }); }
+        } else if (b.top) E.box(Z(xf - 0.05, top, 0.02), Z(xb + 0.05, top + 0.12, -0.12), C.cap, {});
+        if (sc < 8) return;
+        for (let k = 0; k < Math.round((xb - xf) * 1.1); k++) { const x = lerp(xf, xb, r()); E.line(Z(x, top - 0.03, 0.003), Z(x, top - 0.3 - r() * 1.5, 0.003), E.L(mix(col, T.tar, 0.5), pm, -0.4), clamp(sc * (0.03 + 0.04 * r()), 0.6, 7), { alpha: 0.14 + 0.12 * r(), dry: 0.5, seed: k }); }
+        E.fill([Z(xf, 0, 0.004), Z(xb, 0, 0.004), Z(xb, 0.28, 0.004), Z(xf, 0.28, 0.004)], E.L(mix(col, C.tarDark, 0.4), pm, -0.4), 0.8);
+        if (b.endWin !== false && xb - xf > 3) {
+            const x0 = xf + 1.2 + r() * Math.max(0, xb - xf - 3.4), wq = E.lr((u, v) => E.pt(Z(x0 + 0.6 * u, 1.3 + 0.7 * v, 0.01)));
+            poly(g, rect(wq, 0, 1, 0, 1), E.night ? mix(C.lit, C.glassNight, 0.55) : E.L(mix(C.glassDusk, T.white, 0.35), pm, 0.2));
+            for (const [a2, b2] of [[wq(0, 0), wq(1, 0)], [wq(1, 0), wq(1, 1)], [wq(1, 1), wq(0, 1)], [wq(0, 1), wq(0, 0)]]) rule(g, a2, b2, E.L(C.sash, pm, 0), w(E, pm, 0.035, 0.6, 4), { dry: 0 });
+            if ((b.top ?? h) > 4.5) { const wq2 = E.lr((u, v) => E.pt(Z(x0 + 0.6 * u, 3.9 + 0.8 * v, 0.01))); poly(g, rect(wq2, 0, 1, 0, 1), E.L(mix(C.glassDusk, T.white, 0.2), pm, 0.1)); for (const [a2, b2] of [[wq2(0, 0), wq2(1, 0)], [wq2(1, 0), wq2(1, 1)], [wq2(1, 1), wq2(0, 1)], [wq2(0, 1), wq2(0, 0)]]) rule(g, a2, b2, E.L(C.sash, pm, 0), w(E, pm, 0.035, 0.6, 4), { dry: 0 }); }
+        }
+        E.line(Z(xf + 0.12, top, 0.06), Z(xf + 0.12, 0.05, 0.06), E.L(T.tin, pm, -0.1), w(E, pm, 0.06, 0.6, 6), { dry: 0 });
+        b.end?.(Z, ze, sg);
+    }
+    // The slope of a gable roof towards the road (its ridge along the road): tiles in courses with
+    // their ribs, patches of other tiles, the eave's row of round tile ends, the gutter under it,
+    // the ridge's cap, a television aerial
+    function roofSlope(E, b) {
+        const { g } = E, { s, xf, xb, za, zb, h, seed } = b, rf = b.roof, col = rf.col, ov = rf.over ?? 0.45;
+        const xe = s * (xf - ov), xr = s * (xf + xb) / 2, y0 = h, yr = h + rf.rise, z0 = za + ov * 0.6, z1 = zb - ov * 0.6;
+        const pm = [lerp(xe, xr, 0.5), y0 + rf.rise / 2, (z0 + z1) / 2], sc = E.sc(pm), len = z0 - z1, run = Math.hypot(xr - xe, rf.rise);
+        const q = (u, v) => E.pt([lerp(xe, xr, v), lerp(y0, yr, v), lerp(z0, z1, u)]);
+        if (!E.sees(pm, [-s * rf.rise, Math.abs(xr - xe), 0]) && E.eye[1] < y0) { /* (seen from under the eave: only its edge) */ }
+        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 0), q(0.5, 1), [E.L(col, pm, 0.05), E.L(col, pm, 0.45), E.L(mix(col, T.white, 0.12), pm, 0.75)], { seed: 'rd/rf' + seed, drift: 0.03, streak: 0.6, dir: Math.PI / 2 });
+        if (sc > 10) {
+            for (let v = 0.09; v < 0.97; v += 0.26 / run) { rule(g, q(0, v), q(1, v), E.L(mix(col, T.deep, 0.55), pm, -0.4), clamp(sc * 0.012, 0.5, 2), { alpha: 0.6, dry: 0.15, seed: v }); if (sc > 30) rule(g, q(0, v + 0.04 / run), q(1, v + 0.04 / run), E.L(mix(col, T.white, 0.3), pm, 0.6), clamp(sc * 0.008, 0.4, 1.4), { alpha: 0.4, dry: 0.4, seed: v + 9 }); }
+            if (sc > 26) for (let u = 0.3 / len; u < 1; u += 0.3 / len) rule(g, q(u, 0.02), q(u, 0.97), E.L(mix(col, T.deep, 0.4), pm, -0.2), clamp(sc * 0.008, 0.4, 1.4), { alpha: 0.35, dry: 0.3, seed: u });
+            const r = P.rng('rd/rt' + seed);
+            for (let k = 0; k < Math.round(len * 0.8); k++) { const u = r(), v = 0.1 + r() * 0.8; poly(g, rect(q, u, u + 0.3 / len, v, v + 0.26 / run), E.L(tone(col, (r() - 0.5) * 0.12, 0.05), pm, 0.3), 0.7); }
+            for (let k = 0; k < Math.round(len * 0.6); k++) { const u = r(), v = r() * 0.9, p = q(u, v); P.dab(g, p[0], p[1], sc * (0.2 + 0.3 * r()), sc * (0.06 + 0.06 * r()), 0, E.L(mix(col, C.moss, 0.5), pm, 0.2), { alpha: 0.25, seed: k }); }
+        }
+        // the eave's tile ends, its gutter, a bracket now and then
+        E.line([xe, y0, z0], [xe, y0, z1], E.L(mix(col, T.deep, 0.6), pm, -0.5), w(E, pm, 0.09, 1, 10), { dry: 0 });
+        if (sc > 18) for (let a = 0; a < len; a += 0.3) { const p = E.pt([xe, y0 + 0.02, z0 - a]); P.dab(g, p[0], p[1], sc * 0.075, sc * 0.065, 0, E.L(col, [xe, y0, z0 - a], 0.2), { alpha: 0.95, seed: a * 10 }); if (sc > 40) P.dab(g, p[0], p[1], sc * 0.03, sc * 0.03, 0, E.L(mix(col, T.deep, 0.5), [xe, y0, z0 - a], -0.3), { alpha: 0.8, seed: a * 10 + 1 }); }
+        const gx = xe - s * 0.08;
+        E.line([gx, y0 - 0.1, z0], [gx, y0 - 0.1, z1], E.L(T.tin, pm, 0.2), w(E, pm, 0.09, 0.8, 9), { dry: 0 });
+        E.line([gx, y0 - 0.14, z0], [gx, y0 - 0.14, z1], E.L(mix(T.tin, T.deep, 0.4), pm, -0.4), w(E, pm, 0.03, 0.5, 3), { dry: 0 });
+        if (sc > 20) for (let a = 0.5; a < len; a += 0.9) E.line([gx, y0 - 0.14, z0 - a], [xe, y0 - 0.02, z0 - a], E.L(T.steelDark, pm, 0), w(E, pm, 0.015, 0.4, 2), { dry: 0 });
+        // the ridge and its cap
+        E.line([xr, yr + 0.04, z0 + 0.1], [xr, yr + 0.04, z1 - 0.1], E.L(mix(col, T.deep, 0.3), pm, 0.3), w(E, [xr, yr, (z0 + z1) / 2], 0.18, 1.2, 18), { dry: 0 });
+        if (sc > 16) for (let a = 0.15; a < len; a += 0.32) { const p = E.pt([xr, yr + 0.07, z0 - a]); P.dab(g, p[0], p[1], sc * 0.05, sc * 0.03, 0, E.L(mix(col, T.white, 0.2), [xr, yr, z0 - a], 0.6), { alpha: 0.5, seed: a * 7 }); }
+        for (const ze of [z0 + 0.1, z1 - 0.1]) { const p = E.pt([xr, yr + 0.1, ze]), ss = E.sc([xr, yr, ze]); P.dab(g, p[0], p[1], ss * 0.17, ss * 0.2, 0, E.L(mix(col, T.deep, 0.4), [xr, yr, ze], 0.1), { alpha: 0.95, seed: ze }); }
+        if (rf.aerial && sc > 6) {
+            const ap = [xr, yr, lerp(z0, z1, 0.3)], top = [xr, yr + 2.3, ap[2]], wc = E.L(C.wire, ap, 0);
+            E.line(ap, top, wc, w(E, ap, 0.03, 0.7, 3), { dry: 0 });
+            E.line([xr, yr + 1.9, ap[2]], [xr, yr + 1.9, ap[2] - 1.4], wc, w(E, ap, 0.025, 0.6, 2.5), { dry: 0 });
+            for (let k = 0; k < 7; k++) { const z = ap[2] - 0.2 * k, l = 0.6 - 0.05 * k; E.line([xr - l / 2, yr + 1.9, z], [xr + l / 2, yr + 1.9, z], wc, w(E, ap, 0.015, 0.5, 2), { dry: 0 }); }
+            E.line(top, [xr + s * 1.2, yr, ap[2] + 0.6], wc, w(E, ap, 0.008, 0.4, 1.2), { alpha: 0.7, dry: 0 });
         }
     }
     // A window on a face (A, as faceOf), a0…a1 along, y0…y1: an aluminium sash, frosted or with
@@ -275,6 +332,7 @@ const Road = (() => {
     function windowOn(E, A, a0, a1, y0, y1, seed, o = {}) {
         const { g } = E, pm = A((a0 + a1) / 2, (y0 + y1) / 2, 0), sc = E.sc(pm), r = P.rng('rd/wn' + seed), q = qOf(E, A, a0, a1, y0, y1, -0.04);
         const lit = E.night && !o.dark, cur = C.curtain[Math.floor(r() * C.curtain.length)], drape = r();
+        if (o.litOnly && !lit) return;
         const sky = E.L(E.night ? C.glassNight : C.glassDusk, pm, 0.6);
         if (lit) {
             grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [mix(C.lit, T.white, 0.25), C.lit, C.litDeep], { seed: 'rd/wl' + seed, flat: sc < 40 });
@@ -303,35 +361,44 @@ const Road = (() => {
     function home(E, L) {
         const { s, z0, z1 } = L, len = z0 - z1, A0 = faceOf(s, HALF, z0), seed = 'h' + (L.seed ?? z0);
         const xf = HALF + L.back, xb = xf + L.deep, hgt = L.floors === 2 ? 5.6 : 2.9, wall = WALLS[L.wall % WALLS.length], rf = ROOFS[L.roof % ROOFS.length];
-        const za = z0 - 0.6, zb = z1 + 0.6, Ah = faceOf(s, xf, za), hl = za - zb;
-        // the house: its walls, its windows (each its own piece), its roof
-        E.put([s * xf, 2, (za + zb) / 2], () => {
-            E.box([s * xf, 0, za], [s * xb, hgt, zb], wall, { brush: true, seed: 'rd/hw' + seed });
-            const pm = Ah(hl / 2, hgt / 2), sc = E.sc(pm), q = qOf(E, Ah, 0, hl, 0, hgt);
-            if (sc > 8) {
-                // rain from the eaves, the footing, a down pipe, the meter, the gas cylinders
-                const r = P.rng('rd/hs' + seed);
-                for (let k = 0; k < Math.round(hl * 1.2); k++) { const a = r() * hl; E.line(Ah(a, hgt - 0.05, 0.003), Ah(a, hgt - 0.4 - r() * 1.4, 0.003), E.L(mix(wall, T.tar, 0.5), pm, -0.3), clamp(sc * (0.03 + 0.04 * r()), 0.6, 7), { alpha: 0.16 + 0.12 * r(), dry: 0.5 }); }
-                E.fill([Ah(0, 0, 0.004), Ah(hl, 0, 0.004), Ah(hl, 0.3, 0.004), Ah(0, 0.3, 0.004)], E.L(mix(wall, C.tarDark, 0.35), pm, -0.2), 0.8);
-                E.line(Ah(hl - 0.25, hgt, 0.08), Ah(hl - 0.25, 0.05, 0.08), E.L(T.tin, pm, 0), w(E, pm, 0.06, 0.6, 6), { dry: 0 });
-                E.box(Ah(0.5, 1.5, 0.1), Ah(0.78, 1.85, 0), T.tin, {});
-                for (const a of [1.0, 1.32]) E.cyl(Ah(a, 0, 0.25), 0.15, 0.15, 1.15, pc('#9fb4c4'), { top: T.tin });
-            }
-            // the entrance: a glazed sliding door under a little hood, its light
-            const ea = Math.min(hl - 1.2, 1.6);
-            E.box(Ah(ea - 0.1, 0, 0.02), Ah(ea + 1.0, 2.05, 0), C.woodDark, {});
-            const dq = qOf(E, Ah, ea, ea + 0.9, 0.05, 1.95, -0.01);
-            if (sc > 12) { poly(E.g, rect(dq, 0.05, 0.95, 0.04, 0.96), E.night ? mix(C.lit, C.woodPale, 0.4) : E.L(C.glassDusk, pm, 0.3)); for (let v = 0.2; v < 1; v += 0.2) rule(E.g, dq(0, v), dq(1, v), E.L(C.woodDark, pm, 0), w(E, pm, 0.02, 0.5, 3), { dry: 0 }); rule(E.g, dq(0.5, 0), dq(0.5, 1), E.L(C.woodDark, pm, 0), w(E, pm, 0.03, 0.5, 3), { dry: 0 }); }
-            E.box(Ah(ea - 0.25, 2.1, 0.55), Ah(ea + 1.15, 2.16, 0), rf, {});
-            roof(E, s, xf, xb, za, zb, hgt, 1.7 + (L.floors === 2 ? 0.2 : 0), rf, seed, { aerial: L.floors === 2 || L.z0 > -10 });
-        }, 2, [[s * xf, 0, zb - 1], [s * (xb + 1), hgt + 2.5, za + 1]]);
-        // its windows on the road's side
-        const n = Math.max(1, Math.floor((hl - 2.8) / 1.9));
+        const za = z0 - 0.6, zb = z1 + 0.6, hl = za - zb;
+        const wins = [], n = Math.max(1, Math.floor((hl - 2.8) / 1.9));
         for (let fl = 0; fl < L.floors; fl++) for (let i = 0; i < n + (fl ? 1 : 0); i++) {
             const a0 = fl ? 0.5 + i * ((hl - 1.0) / (n + 1)) : 2.8 + i * 1.9, a1 = a0 + 1.3, y0 = fl ? 3.4 : 0.85, y1 = fl ? 4.6 : 1.95;
-            if (a1 > hl - 0.3) continue;
+            if (a1 < hl - 0.3) wins.push({ a0, a1, y0, y1, k: seed + fl + i, frost: fl === 0 && i === 0, box: fl ? 0 : 1 });
+        }
+        const ea = Math.min(hl - 1.2, 1.6);
+        bldg(E, {
+            s, xf, xb, za, zb, h: hgt, wall, seed, roof: { rise: 1.7 + (L.floors === 2 ? 0.2 : 0), col: rf, aerial: L.floors === 2 || z0 > -10 },
+            front: (Ah) => {
+                const pm = Ah(hl / 2, hgt / 2), sc = E.sc(pm);
+                if (sc > 8) {
+                    E.line(Ah(hl - 0.25, hgt, 0.08), Ah(hl - 0.25, 0.05, 0.08), E.L(T.tin, pm, 0), w(E, pm, 0.06, 0.6, 6), { dry: 0 });
+                    E.box(Ah(0.5, 1.5, 0.1), Ah(0.78, 1.85, 0), T.tin, {});
+                    for (const a of [1.0, 1.32]) E.cyl(Ah(a, 0, 0.25), 0.15, 0.15, 1.15, pc('#9fb4c4'), { top: T.tin });
+                }
+                // the entrance: a glazed sliding door under a little hood
+                E.box(Ah(ea - 0.1, 0, 0.02), Ah(ea + 1.0, 2.05, 0), C.woodDark, {});
+                const dq = qOf(E, Ah, ea, ea + 0.9, 0.05, 1.95, -0.01);
+                if (sc > 12) { poly(E.g, rect(dq, 0.05, 0.95, 0.04, 0.96), E.night ? mix(C.lit, C.woodPale, 0.4) : E.L(C.glassDusk, pm, 0.3)); for (let v = 0.2; v < 1; v += 0.2) rule(E.g, dq(0, v), dq(1, v), E.L(C.woodDark, pm, 0), w(E, pm, 0.02, 0.5, 3), { dry: 0 }); rule(E.g, dq(0.5, 0), dq(0.5, 1), E.L(C.woodDark, pm, 0), w(E, pm, 0.03, 0.5, 3), { dry: 0 }); }
+                E.box(Ah(ea - 0.25, 2.1, 0.55), Ah(ea + 1.15, 2.16, 0), rf, {});
+                for (const u of wins) windowOn(E, Ah, u.a0, u.a1, u.y0, u.y1, u.k, { frost: u.frost, box: u.box, dark: true });
+                if (L.floors === 2 && sc > 10) {   // the upstairs: a balcony's rail with the washing on its pole
+                    const b0 = 0.4, b1 = Math.min(hl - 0.4, 4.2);
+                    E.box(Ah(b0, 3.0, 0.75), Ah(b1, 3.08, 0), C.sash, {});
+                    for (let a = b0; a <= b1; a += 0.12) E.line(Ah(a, 3.08, 0.74), Ah(a, 3.95, 0.74), E.L(C.sash, pm, 0.2), w(E, pm, 0.012, 0.4, 2), { dry: 0 });
+                    E.line(Ah(b0, 3.95, 0.74), Ah(b1, 3.95, 0.74), E.L(C.sash, pm, 0.3), w(E, pm, 0.035, 0.5, 4), { dry: 0 });
+                    const rr = P.rng('rd/wash' + seed);
+                    E.line(Ah(b0 + 0.2, 4.6, 0.45), Ah(b1 - 0.2, 4.6, 0.45), E.L(T.tin, pm, 0.2), w(E, pm, 0.025, 0.5, 3), { dry: 0 });
+                    for (let a = b0 + 0.4; a < b1 - 0.4; a += 0.35 + rr() * 0.3) { const ww = 0.25 + rr() * 0.3, hh = 0.35 + rr() * 0.45, col = [T.white, pc('#c7d6e8'), pc('#efc9c1'), pc('#e8e0b8'), pc('#9fb0c8')][Math.floor(rr() * 5)]; E.fill([Ah(a, 4.6, 0.45), Ah(a + ww, 4.6, 0.45), Ah(a + ww - 0.02, 4.6 - hh, 0.45), Ah(a + 0.02, 4.6 - hh, 0.45)], E.L(col, pm, 0.15)); }
+                }
+            },
+        });
+        // its windows on the road's side, each lit on its own time (the night painting only)
+        for (const u of wins) {
             E.tag = 'win';
-            E.put(Ah((a0 + a1) / 2, (y0 + y1) / 2, 0.06), () => windowOn(E, Ah, a0, a1, y0, y1, seed + fl + i, { frost: fl === 0 && i === 0, box: fl ? 0 : 1 }), 0, [[s * (xf - 0.2), y0 - 0.2, z0 - a1 - 0.6 - (za - z0)], [s * (xf + 0.1), y1 + 0.2, za - a0 + 0.1]]);
+            const Ah = faceOf(s, xf, za);
+            E.put(Ah((u.a0 + u.a1) / 2, (u.y0 + u.y1) / 2, 0.06), () => windowOn(E, Ah, u.a0, u.a1, u.y0, u.y1, u.k, { frost: u.frost, box: u.box, litOnly: true }), 0, [[s * (xf - 0.2), u.y0 - 0.2, za - u.a1 - 0.2], [s * (xf + 0.1), u.y1 + 0.2, za - u.a0 + 0.2]]);
             E.tag = null;
         }
         // the wall along the line, its gate, what grows over it
@@ -339,7 +406,6 @@ const Road = (() => {
             const g0 = L.gate, g1 = L.gate + 1.1, h = 1.35;
             if (g0 > 0.1) blockWall(E, A0, 0, g0, h, seed + 'a', { open: len > 5 });
             if (g1 < len - 0.1) blockWall(E, A0, g1, len, h, seed + 'b', { open: len > 5 });
-            // the gate's posts, its name plate and post box, a steel lattice gate half open
             const pm = A0(g0 + 0.55, 0.9), sc = E.sc(pm);
             for (const a of [g0 - 0.25, g1]) E.box(A0(a, 0, 0.04), A0(a + 0.25, h + 0.25, -0.25), C.cap, {});
             const nq = qOf(E, A0, g0 - 0.21, g0 - 0.04, 0.9, 1.3, 0.045);
@@ -348,10 +414,10 @@ const Road = (() => {
             E.box(A0(g1 + 0.02, 1.0, 0.12), A0(g1 + 0.23, 1.3, 0.04), pc('#c9584f'), {});
             if (sc > 20) for (let a = g0 + 0.05; a < g0 + 0.6; a += 0.08) E.line(A0(a, 0.08, -0.02), A0(a, 1.15, -0.02), E.L(pc('#3f4a57'), pm, 0.1), w(E, pm, 0.018, 0.5, 3), { dry: 0 });
             E.line(A0(g0 + 0.05, 1.15, -0.02), A0(g0 + 0.6, 1.15, -0.02), E.L(pc('#3f4a57'), pm, 0.1), w(E, pm, 0.03, 0.5, 4), { dry: 0 });
-            if (L.hedge) { if (g0 > 0.4) hedge(E, A0, 0.1, g0 - 0.3, h + 0.05, h + 0.75, seed + 'a'); if (g1 < len - 0.6) hedge(E, A0, g1 + 0.3, len - 0.1, h + 0.05, h + 0.7, seed + 'b'); }
-            // the gutter's lids before it
-            gutter(E, s, z0, z1);
+            // (the path inside the gate, up to the door: stepping stones)
         }, 1, [[s * (HALF - 0.6), 0, z1 - 0.3], [s * (HALF + 0.4), 2.4, z0 + 0.3]]);
+        // the hedge in the garden behind the wall, over its top (a cat on the wall sits before it)
+        if (L.hedge) E.put(A0(len / 2, 1.6, -0.22), () => { const g0 = L.gate, g1 = L.gate + 1.1, h = 1.35; if (g0 > 0.4) hedge(E, A0, 0.1, g0 - 0.3, h + 0.05, h + 0.75, seed + 'a'); if (g1 < len - 0.6) hedge(E, A0, g1 + 0.3, len - 0.1, h + 0.05, h + 0.7, seed + 'b'); }, 1, [[s * (HALF + 0.1), 1.2, z1 - 0.3], [s * (HALF + 0.5), 2.3, z0 + 0.3]]);
         if (L.pine) E.put([s * (HALF + 1.2), 2, z0 - L.pine], () => pine(E, [s * (HALF + 1.3), 0, z0 - L.pine], 3.6, seed), 1, [[s * (HALF + 0.1), 0, z0 - L.pine - 2], [s * (HALF + 2.6), 4.2, z0 - L.pine + 2]]);
         for (const [a, d, col] of L.bikes ?? []) E.put(A0(a, 0.5, 0.35), () => K.bicycle(E, A0(a, 0, 0.32 + d), s > 0 ? Math.PI / 2 + 0.06 : -Math.PI / 2 - 0.06, T[col], { r: 0.31 }), 0, [[s * (HALF - 0.9), 0, z0 - a - 1.4], [s * (HALF - 0.1), 1.2, z0 - a + 0.4]]);
     }
@@ -364,3 +430,1285 @@ const Road = (() => {
             if (sc > 40) for (const u of [0.35, 0.65]) { const p = E.pt([s * (HALF - 0.17), 0.006, z - 0.6 * u]); P.dab(g, p[0], p[1], E.sc([s * HALF, 0, z]) * 0.03, E.sc([s * HALF, 0, z]) * 0.012, 0, E.L(C.lidDark, pm, -0.5), { alpha: 0.8 }); }
         }
     }
+
+    // ------------------------------------------------------------------ the electronics shop 田中デンキ
+    // Built to the line, two storeys behind a flat parapet front. Its display window holds a rack of
+    // televisions, each on its own channel (drawn live: see TVS); the shop behind is lit by its tubes.
+    const TV = { z0: -7.8, z1: -11.6, d: -0.42, win: [0.12, 2.62, 0.45, 2.3], door: [2.74, 3.7] };
+    // the sets on the rack: a along the front from its near end, y, the screen inside the cabinet
+    const TVS = (() => {
+        const out = [], chs = ['weather', 'ball', 'cat', 'test', 'cat', 'weather', 'ball', 'test', 'cat', 'ball', 'weather'];
+        const rows = [[0.47, 3, 0.74, 0.62, 0.25, 'wood'], [1.12, 4, 0.56, 0.47, 0.2, 'black'], [1.62, 4, 0.52, 0.43, 0.24, 'silver']];
+        let i = 0;
+        for (const [y, n, cw, chh, a0, kind] of rows) for (let k = 0; k < n; k++) {
+            const a = a0 + k * (cw + 0.04) + (n === 3 ? 0.02 : 0), sw = cw * (kind === 'wood' ? 0.66 : 0.72), sh = chh * 0.72;
+            out.push({ i, kind, cab: [a, a + cw, y, y + chh], scr: [a + (kind === 'wood' ? 0.05 : (cw - sw) / 2), a + (kind === 'wood' ? 0.05 : (cw - sw) / 2) + sw, y + chh * 0.17, y + chh * 0.17 + sh], ch: chs[i % chs.length] });
+            i++;
+        }
+        return out;
+    })();
+    function tvShop(E, L) {
+        const { s, z0, z1 } = L, len = z0 - z1, xf = HALF, xb = HALF + 8, wall = pc('#d7cfc2'), A = faceOf(s, xf, z0);
+        bldg(E, {
+            s, xf, xb, za: z0, zb: z1, h: 6.0, top: 6.45, wall, seed: 'tv', endWin: false, holes: true,
+            front: (A2) => tvFront(E, A2, len),
+            end: (Z, ze, sg) => {
+                const pm = Z(xf + 3, 3), sc = E.sc(pm);
+                if (sg > 0 && sc > 6) {   // the side towards the house: the shop's own advertisement painted on it, faded
+                    const q = E.lr((u, v) => E.pt(Z(lerp(xf + 1.4, xf + 6.2, u), lerp(3.2, 5.6, v), 0.004)));
+                    poly(E.g, rect(q, 0, 1, 0, 1), E.L(mix(pc('#e9e1cf'), wall, 0.35), pm, -0.2), 0.9);
+                    poly(E.g, rect(q, 0, 1, 0.78, 1), E.L(mix(pc('#4f7fbf'), wall, 0.3), pm, -0.2), 0.9);
+                    E.text(q, 'カラーテレビ', { u: 0.06, v: 0.72, cw: 0.13, ch: 0.42, col: E.L(mix(pc('#c8473d'), wall, 0.3), pm, -0.1), bold: 0.15 });
+                    E.text(q, '田中デンキ', { u: 0.22, v: 0.24, cw: 0.11, ch: 0.2, col: E.L(mix(T.ink, wall, 0.4), pm, -0.1), bold: 0.12 });
+                }
+                if (sg < 0 && sc > 6) {   // the side over the vacant lot: an air conditioner's outdoor unit on a bracket, its pipes
+                    E.box(Z(xf + 1.0, 3.3, 0.35), Z(xf + 1.8, 3.9, 0.05), pc('#dcdad2'), { k: -0.2 });
+                    E.line(Z(xf + 1.0, 3.6, 0.1), Z(xf + 0.6, 3.6, 0.02), E.L(pc('#e8e2d4'), pm, 0), w(E, pm, 0.05, 0.6, 5), { dry: 0 });
+                    E.line(Z(xf + 0.6, 3.6, 0.02), Z(xf + 0.6, 4.6, 0.02), E.L(pc('#e8e2d4'), pm, 0), w(E, pm, 0.05, 0.6, 5), { dry: 0 });
+                    const fq = E.lr((u, v) => E.pt(Z(lerp(xf + 1.05, xf + 1.5, u), lerp(3.35, 3.85, v), 0.36)));
+                    if (sc > 20) for (let k = 0; k < 6; k++) rule(E.g, fq(0.1, 0.15 + k * 0.14), fq(0.9, 0.15 + k * 0.14), E.L(T.deep, pm, -0.4), 1, { alpha: 0.5 });
+                }
+            },
+        });
+        // the interior beyond the glass: its back wall with the shelves of boxed goods, the counter
+        E.put([s * (xf + 3.0), 1.2, (z0 + z1) / 2], () => tvInside(E, A, len), 0, [[s * (xf + 0.5), 0, z1], [s * (xf + 3.1), 2.4, z0]]);
+        // its ceiling with the tubes (seen from under it through the top of the window)
+        E.put([s * (xf + 0.6), 2.35, (z0 + z1) / 2], () => {
+            const q = (u, v) => E.pt([s * lerp(xf, xf + 3.0, v), 2.35, lerp(z0, z1, u)]), pm = [s * (xf + 1.5), 2.35, (z0 + z1) / 2];
+            poly(E.g, rect(q, 0, 1, 0, 1), E.I(pc('#e9e6da'), pm, 0.2));
+            for (const v of [0.25, 0.65]) { rule(E.g, q(0.08, v), q(0.92, v), C.tube, w(E, pm, 0.05, 1, 6), { dry: 0 }); P.glow(E.g, ...q(0.5, v), w(E, pm, 1.6, 20, 240), w(E, pm, 0.3, 6, 60), C.tube, 0.5, 'screen'); }
+        }, 0, [[s * xf, 2.3, z1], [s * (xf + 3.0), 2.4, z0]], { mv: { plane: [0, 1, 2.35] } });
+        // the rack of televisions in the window (their screens are drawn live, at this depth)
+        E.put([s * (xf - TV.d), 1.2, (z0 + z1) / 2], () => tvRack(E, A), 0, [[s * (xf + 0.3), 0.3, z1], [s * (xf + 1.0), 2.3, z0]]);
+        // its projecting sign, lettered on both faces (each face square to the road)
+        for (const sg of [1, -1]) {
+            const zs = z0 - len + 0.12 + (sg > 0 ? 0.06 : 0);
+            E.put([s * (xf - 0.35), 4.5, zs], () => {
+                const Z = (d, y) => [s * (xf - d), y, zs], q = E.lr((u, v) => E.pt(Z(lerp(0.08, 0.78, u), lerp(3.4, 5.7, v)))), pm = Z(0.4, 4.5);
+                if (!E.sees(pm, [0, 0, sg])) return;
+                poly(E.g, rect(q, 0, 1, 0, 1), E.G(pc('#f4efe2'), pm));
+                poly(E.g, rect(q, 0, 1, 0.86, 1), E.G(pc('#cf4a3f'), pm));
+                poly(E.g, rect(q, 0, 1, 0, 0.06), E.G(pc('#cf4a3f'), pm));
+                E.text(q, 'デンキ', { u: 0.2, v: 0.8, cw: 0.6, ch: 0.23, down: true, col: E.G(pc('#2c4f93'), pm), bold: 0.16 });
+                for (const [a2, b2] of [[q(0, 0), q(1, 0)], [q(1, 0), q(1, 1)], [q(1, 1), q(0, 1)], [q(0, 1), q(0, 0)]]) rule(E.g, a2, b2, E.L(T.steelDark, pm, 0), w(E, pm, 0.03, 0.6, 3), { dry: 0 });
+                E.line(Z(0, 3.6), Z(0.08, 3.6), E.L(T.steelDark, pm, 0), w(E, pm, 0.03, 0.6, 3), { dry: 0 });
+                E.line(Z(0, 5.5), Z(0.08, 5.5), E.L(T.steelDark, pm, 0), w(E, pm, 0.03, 0.6, 3), { dry: 0 });
+            }, 0, [[s * (xf - 0.8), 3.3, zs - 0.1], [s * xf, 5.8, zs + 0.1]], { mv: { zw: zs }, at: zs + sg * 0.72 * 6.4 });
+        }
+        E.tag = 'win';
+        E.put(A(1.5, 4.6, 0.02), () => { if (E.night) windowOn(E, A, 0.6, 2.4, 4.0, 5.2, 'tv-up', { litOnly: true }); }, 0, [[s * (xf - 0.3), 3.8, z0 - 2.6], [s * (xf + 0.1), 5.4, z0 - 0.4]]);
+        E.tag = null;
+    }
+    function tvFront(E, A, len) {
+        const { g } = E, pm = A(len / 2, 1.5), sc = E.sc(pm), [w0, w1, wy0, wy1] = TV.win, [d0, d1] = TV.door;
+        // the plinth under the window, in small blue-grey tiles
+        const pq = qOf(E, A, w0, w1, 0, wy0, 0.002);
+        poly(g, rect(pq, 0, 1, 0, 1), E.L(pc('#8d9aa8'), pm, 0));
+        if (sc > 30) { for (let v = 0.25; v < 1; v += 0.25) rule(g, pq(0, v), pq(1, v), E.L(T.white, pm, 0.3), 0.8, { alpha: 0.35 }); for (let u = 0; u < 1; u += 0.025) rule(g, pq(u, 0), pq(u, 1), E.L(T.white, pm, 0.3), 0.7, { alpha: 0.3 }); }
+        // the window and the door are holes in the front: what is inside shows through (the frame only)
+        const fr = E.L(pc('#c9ced2'), pm, 0.3), fw = w(E, pm, 0.05, 0.8, 7);
+        // the front's paint round them (left, between, right, above)
+        // (the front's paint round them: above, and the piers left, between and right)
+        const wall = pc('#d7cfc2'), fill = (a0, a1, y0, y1) => facade(E, A, a0, a1, y0, y1, wall, 'tv' + a0 + y0);
+        fill(0, len, wy1, 6.45); fill(0, w0, 0, wy1); fill(w1, d0, 0, wy1); fill(d1, len, 0, wy1);
+        for (const [a0, a1, y0, y1] of [[w0, w1, wy0, wy1], [d0, d1, 0.02, wy1]]) {
+            const q = qOf(E, A, a0, a1, y0, y1, 0.01);
+            for (const [a2, b2] of [[q(0, 0), q(1, 0)], [q(1, 0), q(1, 1)], [q(1, 1), q(0, 1)], [q(0, 1), q(0, 0)]]) rule(g, a2, b2, fr, fw, { dry: 0 });
+            rule(g, q(0.5, 0), q(0.5, 1), fr, fw * 0.7, { dry: 0 });
+            // a sheen across the glass, the sky's in it
+            poly(g, [q(0.08, 1), q(0.3, 1), q(0.12, 0), q(-0.05, 0)].map((p) => p), E.L(T.white, pm, 0.6), 0.07);
+        }
+        // the door's lettering: the shop's hours on a card, a sticker
+        const dq = qOf(E, A, d0, d1, 0.02, wy1, 0.012);
+        poly(g, rect(dq, 0.1, 0.4, 0.55, 0.68), E.L(T.paper, pm, 0.3));
+        E.text(dq, '9ー7', { u: 0.12, v: 0.66, cw: 0.08, ch: 0.1, col: E.L(T.ink, pm, 0), min: 1.4 });
+        // the shutter's box over them, the fascia with the shop's name, its lamps
+        E.box(A(0, wy1 + 0.02, 0.18), A(len, wy1 + 0.26, 0), pc('#b9bcbf'), {});
+        const fq = qOf(E, A, 0.05, len - 0.05, 2.62, 3.32, 0.04);
+        E.box(A(0.02, 2.6, 0.06), A(len - 0.02, 3.34, 0), pc('#e9e4d8'), {});
+        poly(g, rect(fq, 0, 1, 0, 1), E.G(pc('#f6f1e4'), pm));
+        poly(g, rect(fq, 0, 1, 0, 0.12), E.G(pc('#2d5aa6'), pm));
+        E.text(fq, '田中デンキ', { u: 0.07, v: 0.88, cw: 0.165, ch: 0.66, col: E.G(pc('#c4372f'), pm), bold: 0.15 });
+        for (const u of [0.15, 0.5, 0.85]) { const a = lerp(0.05, len - 0.05, u); E.line(A(a, 3.36, 0.02), A(a, 3.5, 0.3), E.L(T.steelDark, pm, 0), w(E, pm, 0.02, 0.5, 2), { dry: 0 }); E.box(A(a - 0.07, 3.42, 0.36), A(a + 0.07, 3.5, 0.24), T.steelDark, {}); }
+        // upstairs: its window (the curtains drawn), a flower box, the parapet's cap
+        windowOn(E, A, 0.6, 2.4, 4.0, 5.2, 'tv-up', { dark: true, box: 0 });
+        E.box(A(0.55, 3.82, 0.22), A(2.45, 4.0, 0), pc('#7f6a5e'), {});
+        if (sc > 14) { const r = P.rng('rd/tvfl'); for (let k = 0; k < 14; k++) { const p = E.pt(A(0.65 + r() * 1.7, 4.02 + r() * 0.12, 0.12)); P.dab(g, p[0], p[1], sc * 0.09, sc * 0.06, 0, E.L(r() < 0.3 ? pc('#d9705e') : C.hedge, A(1.5, 4, 0.1), 0.2), { alpha: 0.9, seed: k }); } }
+        E.box(A(-0.02, 6.38, 0.05), A(len + 0.02, 6.5, -0.2), C.cap, {});
+        E.line(A(len - 0.12, 6.4, 0.06), A(len - 0.12, 0.05, 0.06), E.L(T.tin, pm, 0), w(E, pm, 0.055, 0.6, 6), { dry: 0 });
+    }
+    // what is inside the shop: the back wall's shelves of boxes, the counter with its till, a fan on a stand
+    function tvInside(E, A, len) {
+        const { g } = E, X = 3.0, pm = A(len / 2, 1.2, -X), sc = E.sc(pm), r = P.rng('rd/tvin');
+        const q = qOf(E, A, -0.2, len + 0.2, 0, 2.35, -X);
+        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.I(pc('#e6e1d5'), pm, 0.2), E.I(pc('#ddd6c8'), pm, 0), E.I(pc('#c9c1b3'), pm, -0.2)], { seed: 'rd/tvin', flat: sc < 20 });
+        // shelves on the back wall, the boxes on them: rice cookers, radio-cassettes, fans
+        for (const y of [0.6, 1.15, 1.7]) {
+            E.box(A(-0.1, y - 0.03, -X + 0.42), A(len + 0.1, y, -X), pc('#b9b4aa'), { lit: E.I });
+            for (let a = 0.05; a < len - 0.2; ) {
+                const bw = 0.22 + r() * 0.3, bh = 0.18 + r() * 0.3, col = [pc('#e8e3d6'), pc('#c9d6e4'), pc('#e9c7a0'), pc('#d8584d'), pc('#9fb6cf'), T.white][Math.floor(r() * 6)];
+                E.box(A(a, y, -X + 0.36), A(a + bw, y + bh, -X + 0.04), col, { lit: E.I });
+                if (sc > 20) { const bq = qOf(E, A, a, a + bw, y, y + bh, -X + 0.361); poly(g, rect(bq, 0.12, 0.88, 0.55, 0.75), E.I(mix(col, T.deep, 0.5), pm, 0), 0.8); }
+                a += bw + 0.04;
+            }
+        }
+        // the counter on the right, its glass top, a till and a calendar on the wall behind
+        E.box(A(2.5, 0, -1.6), A(len, 0.95, -2.2), pc('#9a8274'), { lit: E.I });
+        E.box(A(2.7, 0.95, -1.75), A(3.05, 1.18, -2.05), pc('#5e6168'), { lit: E.I });
+        const cq = qOf(E, A, 1.0, 1.45, 1.75, 2.25, -X + 0.002);
+        poly(g, rect(cq, 0, 1, 0, 1), E.I(T.paper, pm, 0.3));
+        poly(g, rect(cq, 0, 1, 0.55, 1), E.I(pc('#7fa3c9'), pm, 0.1));
+        if (sc > 25) for (let k = 0; k < 20; k++) { const u = 0.1 + (k % 5) * 0.18, v = 0.1 + Math.floor(k / 5) * 0.11; poly(g, rect(cq, u, u + 0.08, v, v + 0.06), E.I(T.ink, pm, 0), 0.5); }
+        // a fan on its stand by the door, turned to the street
+        const fp = A(3.2, 0, -0.9), fc = A(3.2, 1.15, -0.9);
+        E.line(fp, fc, E.I(T.steel, pm, 0), w(E, pm, 0.025, 0.6, 3), { dry: 0 });
+        E.cyl(fp, 0.16, 0.14, 0.05, pc('#cfd8e0'), { lit: E.I });
+        const [fx, fy] = E.pt(fc), fr = E.sc(fc) * 0.2;
+        P.path(g, P.oval(fx, fy, fr * 0.55, fr, 16)); g.fillStyle = css(E.I(pc('#bfd3e6'), fc, 0), 0.6); g.fill();
+        g.lineWidth = Math.max(0.6, fr * 0.06); g.strokeStyle = css(E.I(T.steel, fc, 0.3)); g.stroke();
+    }
+    // the rack in the window: its steel shelves and the cabinets (their screens are dark here: TVS live)
+    function tvRack(E, A) {
+        const { g } = E, d = TV.d, pm = A(1.3, 1.2, d), sc = E.sc(pm);
+        // a black cloth over the low stage, the rack's uprights and shelves
+        E.box(A(0.12, 0.3, d + 0.05), A(2.62, 0.47, d - 0.5), pc('#3e3a44'), {});
+        for (const a of [0.15, 2.58]) E.line(A(a, 0.47, d + 0.01), A(a, 2.12, d + 0.01), E.L(T.steel, pm, 0.2), w(E, pm, 0.03, 0.6, 4), { dry: 0 });
+        for (const y of [1.1, 1.6, 2.1]) E.box(A(0.12, y - 0.025, d + 0.04), A(2.62, y, d - 0.5), pc('#aeb3b8'), {});
+        for (const t of TVS) {
+            const [a0, a1, y0, y1] = t.cab, col = t.kind === 'wood' ? pc('#8a6a55') : t.kind === 'black' ? pc('#3c3a40') : pc('#b9bcc2');
+            E.box(A(a0, y0, d), A(a1, y1, d - 0.42), col, {});
+            const q = qOf(E, A, a0, a1, y0, y1, d + 0.002);
+            if (t.kind === 'wood' && sc > 14) {   // the woodgrain, the speaker's cloth on the right, the knobs
+                const r = P.rng('rd/wg' + t.i);
+                for (let k = 0; k < 8; k++) { const v = r(); rule(g, q(0, v), q(1, v + (r() - 0.5) * 0.05), E.L(mix(col, T.deep, 0.35), pm, -0.2), 0.7, { alpha: 0.4, dry: 0.5, seed: k }); }
+                poly(g, rect(q, 0.76, 0.95, 0.12, 0.88), E.L(pc('#5b4a44'), pm, -0.2));
+                if (sc > 30) for (let v = 0.18; v < 0.85; v += 0.07) rule(g, q(0.77, v), q(0.94, v), E.L(pc('#7a6658'), pm, 0), 0.6, { alpha: 0.6 });
+                for (const v of [0.78, 0.6]) { const p = q(0.855, v); P.dab(g, p[0], p[1], sc * 0.045, sc * 0.045, 0, E.L(pc('#c9c6c0'), pm, 0.4), { seed: v * 10 }); }
+            } else if (sc > 14) {   // a plastic set: the bezel round the screen, a row of buttons under it, the mark
+                poly(g, rect(q, 0.08, 0.92, 0.04, 0.13), E.L(mix(col, T.deep, 0.25), pm, -0.1));
+                for (let k = 0; k < 5; k++) { const p = q(0.55 + k * 0.07, 0.085); P.dab(g, p[0], p[1], sc * 0.018, sc * 0.012, 0, E.L(pc('#d8dde2'), pm, 0.4), { seed: k }); }
+                const p = q(0.2, 0.085); P.dab(g, p[0], p[1], sc * 0.012, sc * 0.012, 0, pc('#ff6a50'), { seed: 'pw' });
+                poly(g, rect(q, 0.4, 0.6, 0.94, 0.97), E.L(pc('#e8e8e8'), pm, 0.4), 0.8);
+            }
+            // the screen, off: dark green-grey glass (TVS draws over it)
+            const sq = qOf(E, A, t.scr[0], t.scr[1], t.scr[2], t.scr[3], d + 0.003);
+            poly(g, rect(sq, -0.03, 1.03, -0.04, 1.04), E.L(mix(col, T.deep, 0.45), pm, -0.3));
+            poly(g, rect(sq, 0, 1, 0, 1), E.L(pc('#3d4a48'), pm, 0));
+            // a price card on its top
+            if (sc > 18) { const pq = qOf(E, A, a0 + 0.05, a0 + 0.2, y1, y1 + 0.09, d - 0.05); poly(g, rect(pq, 0, 1, 0, 1), E.L(T.paper, pm, 0.4)); E.text(pq, ['29800', '19800', '39800', '14800'][t.i % 4], { u: 0.06, v: 0.8, cw: 0.17, ch: 0.5, col: E.L(pc('#c4372f'), pm, 0), min: 1.2 }); }
+        }
+        // radio-cassettes on the top shelf, their two speakers each
+        for (const [a, col] of [[0.35, pc('#2f2f35')], [1.25, pc('#b9bcc2')], [1.95, pc('#c84a3e')]]) {
+            E.box(A(a, 2.1, d - 0.05), A(a + 0.5, 2.27, d - 0.25), col, {});
+            if (sc > 20) for (const u of [0.2, 0.8]) { const p = E.pt(A(a + 0.5 * u, 2.185, d - 0.049)); P.dab(g, p[0], p[1], sc * 0.11, sc * 0.11, 0, E.L(T.deep, pm, -0.4), { seed: a + u }); P.dab(g, p[0], p[1], sc * 0.04, sc * 0.04, 0, E.L(T.steel, pm, 0.3), { seed: a + u + 1 }); }
+        }
+    }
+    // The screens, drawn live (on twos, at the rack's depth): each on its channel; on bar 37's
+    // downbeat every one goes to snow at once (a white flash for a drawing, then the noise)
+    const SNOW = [];
+    function snowCanvas(i) {
+        if (SNOW[i]) return SNOW[i];
+        const cv = document.createElement('canvas'); cv.width = 72; cv.height = 54;
+        const cg = cv.getContext('2d'), im = cg.createImageData(72, 54), r = P.rng('snow' + i);
+        for (let k = 0; k < 72 * 54; k++) { const row = Math.floor(k / 72), v = Math.floor(40 + 215 * Math.pow(r(), 1.6) * (0.85 + 0.15 * Math.sin(row * 0.9 + i))); im.data[k * 4] = v; im.data[k * 4 + 1] = v; im.data[k * 4 + 2] = Math.min(255, v + 8); im.data[k * 4 + 3] = 255; }
+        cg.putImageData(im, 0, 0);
+        return (SNOW[i] = cv);
+    }
+    function screens(g, c, t) {
+        const tt = twos(t), n = Math.floor(tt * 12 + 1e-6), A = faceOf(1, HALF, TV.z0), snow = tt >= B(37) - 1e-6, flash = snow && tt < B(37) + 1 / 12 + 1e-6;
+        for (const s of TVS) {
+            const [a0, a1, y0, y1] = s.scr, d = TV.d + 0.006;
+            const o = c.pt(A(a0, y1, d)), ex = c.pt(A(a1, y1, d)), ey = c.pt(A(a0, y0, d));
+            const ux = [ex[0] - o[0], ex[1] - o[1]], vy = [ey[0] - o[0], ey[1] - o[1]];
+            if (Math.max(o[0], ex[0]) < -20 || Math.min(o[0], ex[0]) > W + 20) continue;
+            g.save();
+            g.transform(ux[0], ux[1], vy[0], vy[1], o[0], o[1]);
+            const rr = 0.09;
+            g.beginPath(); g.moveTo(rr, 0); g.lineTo(1 - rr, 0); g.quadraticCurveTo(1, 0, 1, rr * 1.3); g.lineTo(1, 1 - rr * 1.3); g.quadraticCurveTo(1, 1, 1 - rr, 1); g.lineTo(rr, 1); g.quadraticCurveTo(0, 1, 0, 1 - rr * 1.3); g.lineTo(0, rr * 1.3); g.quadraticCurveTo(0, 0, rr, 0); g.closePath();
+            g.clip();
+            if (flash) { g.fillStyle = '#f4f8ff'; g.fillRect(0, 0, 1, 1); }
+            else if (snow) { g.imageSmoothingEnabled = false; g.drawImage(snowCanvas((n + s.i * 5) % 8), 0, 0, 1, 1); g.imageSmoothingEnabled = true; g.fillStyle = 'rgba(190,205,230,0.12)'; g.fillRect(0, 0, 1, 1); }
+            else CHANNELS[s.ch](g, n + s.i * 3, s.i);
+            // the tube: scanlines, its corners darker, the glass's highlight
+            const px = Math.hypot(...vy);
+            if (px > 18) { g.fillStyle = 'rgba(0,0,0,0.16)'; for (let y = 0; y < 1; y += 2.2 / px) g.fillRect(0, y, 1, 0.9 / px); }
+            const vg = g.createRadialGradient(0.5, 0.5, 0.2, 0.5, 0.5, 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(10,20,30,0.5)'); g.fillStyle = vg; g.fillRect(0, 0, 1, 1);
+            g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.moveTo(0.05, 0.05); g.lineTo(0.55, 0.05); g.lineTo(0.2, 0.45); g.lineTo(0.05, 0.4); g.fill();
+            g.restore();
+        }
+        // their light on the glass and the pavement before the window
+        const m = c.pt(A(1.35, 1.25, 0)), sc = c.F / c.depth(A(1.35, 1.25, 0));
+        P.glow(g, m[0], m[1], sc * 1.6, sc * 0.9, snow ? pc('#dfe8ff') : pc('#bcd4ff'), snow ? 0.22 : 0.14, 'screen');
+    }
+    // figures in a screen's unit square (P.letter's strokes, so they need no font)
+    const digits = (g, str, x, y, cw, ch, col, lw) => P.letter(g, str, { o: [x, y], u: [cw, 0], v: [0, ch] }, { col, w: lw, jitter: 0.01 });
+    // the channels, drawn in the screen's unit square (u right, v down); k: the drawing's number
+    const CHANNELS = {
+        // the weather: the sea, islands of our own, the isobars, a sun, a cloud with its rain, the temperature
+        weather(g, k, i) {
+            const sea = g.createLinearGradient(0, 0, 0, 1); sea.addColorStop(0, '#3d6fc0'); sea.addColorStop(1, '#2b56a3'); g.fillStyle = sea; g.fillRect(0, 0, 1, 1);
+            g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 0.012;
+            for (const r0 of [0.18, 0.3, 0.42]) { g.beginPath(); g.ellipse(0.22, 0.75, r0 * 1.3, r0, -0.4, 0, Math.PI * 2); g.stroke(); }
+            g.fillStyle = '#76b86c';
+            for (const [x, y, a, b, rot] of [[0.62, 0.3, 0.2, 0.07, -0.7], [0.48, 0.52, 0.17, 0.06, -0.4], [0.33, 0.66, 0.1, 0.05, -0.2], [0.78, 0.13, 0.08, 0.06, -0.3]]) { g.beginPath(); g.ellipse(x, y, a, b, rot, 0, Math.PI * 2); g.fill(); }
+            const blink = (k >> 2) % 2;
+            g.fillStyle = '#ffb347'; g.beginPath(); g.arc(0.6, 0.32, 0.07, 0, Math.PI * 2); g.fill();
+            if (blink) { g.strokeStyle = '#ffd27a'; g.lineWidth = 0.02; for (let a = 0; a < 6.28; a += 0.785) { g.beginPath(); g.moveTo(0.6 + Math.cos(a) * 0.09, 0.32 + Math.sin(a) * 0.09); g.lineTo(0.6 + Math.cos(a) * 0.12, 0.32 + Math.sin(a) * 0.12); g.stroke(); } }
+            g.fillStyle = '#f2f4f8'; for (const [x, y, r] of [[0.4, 0.55, 0.06], [0.46, 0.52, 0.075], [0.52, 0.56, 0.055]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+            g.strokeStyle = '#9fd0ff'; g.lineWidth = 0.014; for (const x of [0.41, 0.46, 0.51]) { g.beginPath(); g.moveTo(x, 0.62 + 0.02 * blink); g.lineTo(x - 0.02, 0.68 + 0.02 * blink); g.stroke(); }
+            g.fillStyle = '#ffe14a'; g.fillRect(0.74, 0.72, 0.2, 0.18); digits(g, '24', 0.76, 0.74, 0.07, 0.13, '#c4372f', 0.022);
+            g.fillStyle = '#1d3c78'; g.fillRect(0, 0, 1, 0.12); g.fillStyle = '#ffffff'; g.fillRect(0.05, 0.04, 0.3, 0.04);
+        },
+        // the night game, from behind the pitcher: the stripes of the outfield, the diamond, the score in its corner
+        ball(g, k, i) {
+            g.fillStyle = '#3f9a55'; g.fillRect(0, 0, 1, 1);
+            g.fillStyle = '#4aa860'; for (let x = 0; x < 1; x += 0.2) g.fillRect(x, 0, 0.1, 1);
+            g.fillStyle = '#c69468'; g.beginPath(); g.moveTo(0.5, 0.3); g.lineTo(0.9, 0.62); g.lineTo(0.5, 1.05); g.lineTo(0.1, 0.62); g.closePath(); g.fill();
+            g.fillStyle = '#3f9a55'; g.beginPath(); g.moveTo(0.5, 0.42); g.lineTo(0.75, 0.62); g.lineTo(0.5, 0.86); g.lineTo(0.25, 0.62); g.closePath(); g.fill();
+            g.fillStyle = '#d4a275'; g.beginPath(); g.ellipse(0.5, 0.62, 0.07, 0.04, 0, 0, 6.28); g.fill();
+            g.fillStyle = '#ffffff'; for (const [x, y] of [[0.5, 0.33], [0.86, 0.62], [0.14, 0.62], [0.5, 0.97]]) g.fillRect(x - 0.015, y - 0.01, 0.03, 0.02);
+            const wind = (k >> 3) % 2;   // the pitcher: set, then his leg up
+            g.fillStyle = '#f4f4f4'; g.fillRect(0.485, 0.5, 0.03, 0.08); g.beginPath(); g.arc(0.5, 0.485, 0.018, 0, 6.28); g.fill();
+            if (wind) { g.fillRect(0.51, 0.54, 0.04, 0.015); g.fillRect(0.46, 0.5, 0.03, 0.012); }
+            g.fillStyle = '#9aa3b3'; g.fillRect(0.47, 0.88, 0.025, 0.06); g.fillStyle = '#2b2b33'; g.fillRect(0.5, 0.9, 0.03, 0.05);
+            g.fillStyle = 'rgba(12,14,30,0.85)'; g.fillRect(0.03, 0.04, 0.36, 0.2);
+            digits(g, '3', 0.23, 0.065, 0.05, 0.07, '#ffe14a', 0.016); digits(g, '1', 0.23, 0.155, 0.05, 0.07, '#ffe14a', 0.016);
+            g.fillStyle = '#ffffff'; g.fillRect(0.06, 0.075, 0.12, 0.04); g.fillRect(0.06, 0.165, 0.12, 0.04);
+            for (let j = 0; j < 3; j++) { g.fillStyle = j < 2 ? '#5fe07a' : '#555'; g.beginPath(); g.arc(0.31 + j * 0.0, 0.08 + j * 0.05, 0.012, 0, 6.28); g.fill(); }
+        },
+        // our own cartoon cat: a round orange tabby in a blue scarf, waving, on a dotted pink ground
+        cat(g, k, i) {
+            g.fillStyle = '#ffe3ea'; g.fillRect(0, 0, 1, 1);
+            g.fillStyle = '#ffc2cf'; for (let y = 0.05; y < 1; y += 0.15) for (let x = ((y * 20) % 2 ? 0.08 : 0.15); x < 1; x += 0.15) { g.beginPath(); g.arc(x, y, 0.025, 0, 6.28); g.fill(); }
+            const bob = ((k >> 1) % 2) * 0.025, wave = (k >> 2) % 2;
+            g.save(); g.translate(0.5, 0.58 + bob);
+            g.fillStyle = '#f39a3c'; g.strokeStyle = '#4a2a1e'; g.lineWidth = 0.018;
+            g.beginPath(); g.ellipse(0, 0.32, 0.26, 0.2, 0, 0, 6.28); g.fill(); g.stroke();   // its body
+            g.save(); g.rotate(wave ? -0.5 : -0.1); g.beginPath(); g.ellipse(0.27, 0.12, 0.06, 0.13, 0.4, 0, 6.28); g.fill(); g.stroke(); g.restore();   // the paw it waves
+            for (const m of [-1, 1]) { g.beginPath(); g.moveTo(m * 0.12, -0.2); g.lineTo(m * 0.3, -0.36); g.lineTo(m * 0.29, -0.1); g.closePath(); g.fill(); g.stroke(); }
+            g.beginPath(); g.ellipse(0, -0.03, 0.31, 0.25, 0, 0, 6.28); g.fill(); g.stroke();   // its head
+            g.fillStyle = '#c96a22'; for (const x of [-0.06, 0, 0.06]) { g.beginPath(); g.moveTo(x - 0.02, -0.27); g.lineTo(x + 0.02, -0.27); g.lineTo(x, -0.16); g.fill(); }
+            g.fillStyle = '#fff6ea'; g.beginPath(); g.ellipse(0, 0.08, 0.15, 0.1, 0, 0, 6.28); g.fill();
+            g.fillStyle = '#2a1a16'; for (const m of [-1, 1]) { g.beginPath(); g.ellipse(m * 0.11, -0.05, 0.045, 0.065, 0, 0, 6.28); g.fill(); }
+            g.fillStyle = '#ffffff'; for (const m of [-1, 1]) { g.beginPath(); g.arc(m * 0.11 + 0.015, -0.08, 0.017, 0, 6.28); g.fill(); }
+            g.fillStyle = '#e8687a'; g.beginPath(); g.moveTo(-0.025, 0.03); g.lineTo(0.025, 0.03); g.lineTo(0, 0.06); g.fill();
+            g.strokeStyle = '#4a2a1e'; g.lineWidth = 0.01; for (const m of [-1, 1]) for (const dy of [0.06, 0.1]) { g.beginPath(); g.moveTo(m * 0.13, dy); g.lineTo(m * 0.3, dy + (dy - 0.08) * 1.5); g.stroke(); }
+            g.fillStyle = '#3f74c9'; g.fillRect(-0.24, 0.18, 0.48, 0.07);
+            g.restore();
+        },
+        // the test card: bars, the reversed strip, the black and white blocks
+        test(g, k, i) {
+            const top = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'], mid = ['#0000c0', '#131313', '#c000c0', '#131313', '#00c0c0', '#131313', '#c0c0c0'];
+            for (let j = 0; j < 7; j++) { g.fillStyle = top[j]; g.fillRect(j / 7, 0, 1 / 7 + 0.002, 0.67); g.fillStyle = mid[j]; g.fillRect(j / 7, 0.67, 1 / 7 + 0.002, 0.08); }
+            for (const [x0, x1, col] of [[0, 0.18, '#00214c'], [0.18, 0.36, '#ffffff'], [0.36, 0.54, '#32006a'], [0.54, 1, '#131313']]) { g.fillStyle = col; g.fillRect(x0, 0.75, x1 - x0 + 0.002, 0.25); }
+        },
+    };
+
+    // ------------------------------------------------------------------ the vacant lot
+    // For sale: weeds (goldenrod and grasses), a rope fence on stakes, the agent's board; at its
+    // corner on the road a telephone box and a drinks machine, both lit; behind it the allotments
+    // (rows of cabbages and leeks, a cucumber frame, a tin shed), so over it the sky and the light show.
+    function vacant(E, L) {
+        const { s, z0, z1 } = L, len = z0 - z1, A = faceOf(s, HALF, z0);
+        // the telephone box and the drinks machine at the corner
+        E.put(A(0.7, 1.1, -0.1), () => phoneBox(E, A, 0.22, 1.05, -0.08), 0, [[s * (HALF + 0.05), 0, z0 - 1.15], [s * (HALF + 1.0), 2.4, z0 - 0.15]]);
+        E.put(A(1.65, 0.9, -0.18), () => vending(E, A, 1.18, 2.12, -0.18), 0, [[s * (HALF + 0.15), 0, z0 - 2.2], [s * (HALF + 0.95), 2.0, z0 - 1.1]]);
+        // the rope fence along the line, on its stakes
+        E.put(A(4, 0.4, -0.05), () => {
+            const pm = A(4, 0.4), sc = E.sc(pm), stakes = [2.35, 3.6, 4.85, len - 0.1];
+            for (const a of stakes) { E.box(A(a - 0.03, 0, -0.03), A(a + 0.03, 0.72, -0.09), C.woodPale, {}); }
+            for (let i = 0; i < stakes.length - 1; i++) {
+                const a0 = stakes[i], a1 = stakes[i + 1], pts = [];
+                for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push(E.pt(A(lerp(a0, a1, u), 0.6 - 0.1 * Math.sin(u * Math.PI), -0.06))); }
+                P.stroke(E.g, pts, clamp(sc * 0.02, 0.8, 3), E.L(pc('#e8c43a'), pm, 0.2), { t0: 1, t1: 1 });
+                if (sc > 20) for (let k = 0; k < 10; k += 2) rule(E.g, pts[k], pts[k + 1], E.L(T.ink, pm, 0), clamp(sc * 0.02, 0.8, 3), { dry: 0, alpha: 0.85 });
+            }
+        }, 0, [[s * (HALF - 0.1), 0, z1], [s * (HALF + 0.1), 0.8, z0 - 2.2]]);
+        // the agent's board, on two posts, set back a little
+        E.put(A(4.3, 1.1, -0.7), () => {
+            const pm = A(4.3, 1.1, -0.7), sc = E.sc(pm);
+            for (const a of [3.85, 4.75]) E.box(A(a - 0.03, 0, -0.66), A(a + 0.03, 0.75, -0.72), C.woodDark, {});
+            E.box(A(3.7, 0.72, -0.64), A(4.9, 1.55, -0.68), T.white, {});
+            const q = qOf(E, A, 3.7, 4.9, 0.72, 1.55, -0.639);
+            poly(E.g, rect(q, 0, 1, 0.82, 1), E.L(pc('#c8473d'), pm, 0.1));
+            E.text(q, '売', { u: 0.06, v: 0.78, cw: 0.24, ch: 0.38, col: E.L(pc('#c8473d'), pm, 0), bold: 0.16 });
+            E.text(q, 'ヤマダ', { u: 0.38, v: 0.7, cw: 0.15, ch: 0.2, col: E.L(T.ink, pm, 0), bold: 0.13 });
+            E.text(q, '33ー0612', { u: 0.06, v: 0.3, cw: 0.105, ch: 0.18, col: E.L(T.ink, pm, 0), bold: 0.13 });
+            if (sc > 16) for (let k = 0; k < 5; k++) E.line(A(3.72 + k * 0.28, 1.54, -0.639), A(3.72 + k * 0.28 + 0.05, 1.1 + 0.1 * Math.sin(k * 3), -0.639), E.L(T.rust, pm, 0), clamp(sc * 0.02, 0.6, 3), { alpha: 0.2, dry: 0.5 });
+        }, 0, [[s * (HALF + 0.5), 0, z0 - 5], [s * (HALF + 0.9), 1.7, z0 - 3.6]]);
+        // the weeds, in bands across the lot (each at its own depth)
+        for (const [x0, x1, k] of [[HALF + 0.2, HALF + 1.6, 0], [HALF + 1.6, HALF + 3.6, 1], [HALF + 3.6, HALF + 6, 2], [HALF + 6, 12, 3]]) {
+            E.put([s * x0, 0.5, (z0 + z1) / 2], () => weeds(E, s, x0, x1, z0 - (k ? 0.1 : 2.3), z1 + 0.1, 'v' + k, k === 3 ? 0.9 : 1.15), 0, [[s * x0, 0, z1], [s * x1, 1.6, z0]]);
+        }
+        // the back: a low wire fence, then the allotments
+        E.put([s * 12, 0.5, (z0 + z1) / 2], () => {
+            const pm = [s * 12, 0.5, (z0 + z1) / 2];
+            for (let z = z0; z >= z1 - 0.01; z -= 1.5) E.line([s * 12, 0, z], [s * 12, 0.95, z], E.L(T.steelDark, pm, 0), w(E, pm, 0.03, 0.5, 3), { dry: 0 });
+            for (const y of [0.35, 0.65, 0.92]) E.line([s * 12, y, z0], [s * 12, y, z1], E.L(T.steel, pm, 0.2), w(E, pm, 0.01, 0.4, 1.4), { dry: 0, alpha: 0.8 });
+        }, 0, [[s * 11.9, 0, z1], [s * 12.1, 1, z0]]);
+        allotments(E, s, z0 + 0.6, z1 - 0.8);
+    }
+    // weeds over a patch: goldenrod in flower over a mat of grasses, foxtails, a few dry stalks
+    function weeds(E, s, x0, x1, z0, z1, seed, ht = 1.1) {
+        const { g } = E, r = P.rng('rd/wd' + seed), pm = [s * (x0 + x1) / 2, 0.4, (z0 + z1) / 2], sc = E.sc(pm);
+        const n = Math.round((z0 - z1) * (x1 - x0) * (sc > 40 ? 9 : 5));
+        const base = [];
+        for (let i = 0; i <= 14; i++) { const z = lerp(z0, z1, i / 14); base.push(E.pt([s * x0, 0.25 + 0.2 * r(), z])); }
+        base.push(E.pt([s * x0, 0, z1]), E.pt([s * x0, 0, z0]));
+        area(g, base, E.L(C.weedDark, pm, -0.1), { seed: 'rd/wb' + seed, wob: 1, drift: 0.05 });
+        const list = [];
+        for (let k = 0; k < n; k++) list.push([lerp(x0, x1, r()), lerp(z0, z1, r()), r(), r(), r(), r()]);
+        list.sort((a, b) => E.c.depth([s * b[0], 0, b[1]]) - E.c.depth([s * a[0], 0, a[1]]));
+        for (const [x, z, a, b, c2, d2] of list) {
+            const p0 = [s * x, 0, z], kind = a < 0.22 ? 'gold' : a < 0.4 ? 'fox' : a < 0.48 ? 'dry' : 'grass', h = (kind === 'gold' ? 0.8 + 0.5 * b : kind === 'fox' ? 0.5 + 0.3 * b : 0.25 + 0.4 * b) * ht;
+            const lean = (c2 - 0.5) * 0.3, top = [s * x, h, z + lean], ss = E.sc(p0), pts = [E.pt(p0), E.pt([s * x, h * 0.55, z + lean * 0.4]), E.pt(top)];
+            if (kind === 'grass') { for (let j = 0; j < 3; j++) { const zz = z + (j - 1) * 0.06; P.stroke(g, [E.pt([s * x, 0, zz]), E.pt([s * x, h * 0.6, zz + (j - 1) * 0.1]), E.pt([s * x, h * (0.8 + 0.2 * d2), zz + (j - 1) * 0.22 + lean])], clamp(ss * 0.03, 0.6, 5), E.L(d2 < 0.5 ? C.weed : C.weedDark, p0, 0.2 + 0.3 * j / 3), { t0: 1, t1: 0.1 }); } continue; }
+            P.stroke(g, pts, clamp(ss * 0.018, 0.5, 4), E.L(kind === 'dry' ? C.weedDry : C.weedDark, p0, 0), { t0: 1, t1: 0.4 });
+            if (kind === 'gold') {
+                // its leaves up the stem, its plume of yellow flowers, bent at the top
+                for (let j = 1; j < 5; j++) { const p = E.pt([s * x, h * j / 6, z + lean * j / 6]); P.dab(g, p[0] + (j % 2 ? 1 : -1) * ss * 0.04, p[1], ss * 0.09, ss * 0.025, (j % 2 ? -0.5 : 0.5), E.L(C.weed, p0, 0.1), { alpha: 0.9, seed: x * 100 + j }); }
+                for (let j = 0; j < 7; j++) { const u = 0.72 + j * 0.045, p = E.pt([s * x, h * u, z + lean * u + (j % 2 ? 0.04 : -0.04)]); P.dab(g, p[0], p[1], ss * 0.07, ss * 0.045, 0.5, E.L(j > 4 ? pc('#f3d36a') : pc('#d9b64a'), p0, 0.5), { alpha: 0.95, seed: x * 50 + j }); }
+            } else if (kind === 'fox') { const p = pts[2], p2 = E.pt([s * x, h * 0.85, z + lean * 0.85]); P.stroke(g, [p2, p], clamp(ss * 0.05, 0.8, 7), E.L(C.weedDry, p0, 0.5), { t0: 0.6, t1: 0.3 }); }
+        }
+    }
+    // the allotments behind the lot: furrows (in the ground), rows of crops each at its own depth,
+    // a cucumber frame of bamboo, a tin shed with a blue drum, a persimmon at the back
+    function allotments(E, s, z0, z1) {
+        const rows = [[13.4, 'cabbage'], [15.0, 'leek'], [16.8, 'frame'], [18.6, 'cabbage'], [20.2, 'leek'], [22.0, 'aubergine']];
+        for (const [x, kind] of rows) E.put([s * x, 0.4, (z0 + z1) / 2], () => cropRow(E, s, x, z0, z1, kind), 0, [[s * (x - 0.4), 0, z1], [s * (x + 0.4), 2.2, z0]]);
+        // the shed
+        bldg(E, { s, xf: 23.5, xb: 25.6, za: -14.0, zb: -16.4, h: 2.1, wall: pc('#a9b4b8'), seed: 'ashed', roof: { rise: 0.35, col: pc('#8d9aa3'), over: 0.2 }, endWin: false,
+            front: (A, len) => { const pm = A(1.2, 1), sc = E.sc(pm), q = qOf(E, A, 0, len, 0, 2.1, 0.002); if (sc > 12) for (let u = 0.04; u < 1; u += 0.05) rule(E.g, q(u, 0), q(u, 1), E.L(mix(pc('#a9b4b8'), T.deep, 0.3), pm, -0.2), 0.8, { alpha: 0.5 }); E.box(A(0.7, 0, 0.01), A(1.6, 1.8, 0), pc('#8e979c'), {}); for (let k = 0; k < 4; k++) E.line(A(0.2 + k * 0.6, 2.05, 0.003), A(0.25 + k * 0.6, 0.8 + k * 0.2, 0.003), E.L(T.rust, pm, 0), w(E, pm, 0.04, 0.6, 4), { alpha: 0.4, dry: 0.4 }); } });
+        E.put([s * 23.0, 0.45, -16.9], () => E.cyl([s * 23.0, 0, -16.9], 0.29, 0.29, 0.88, pc('#3f76c4'), { top: pc('#2f5a9a') }), 0, [[s * 22.6, 0, -17.3], [s * 23.4, 1, -16.5]]);
+        // the persimmon, its fruit
+        E.put([s * 25.5, 2.5, -12.4], () => {
+            const p = [s * 25.5, 0, -12.4], r = P.rng('rd/kaki'), sc = E.sc(p);
+            P.stroke(E.g, [p, [s * 25.4, 1.4, -12.3], [s * 25.6, 2.6, -12.6]].map(E.pt), clamp(sc * 0.18, 1, 14), E.L(C.bark, p, -0.2), { t0: 1, t1: 0.5 });
+            for (const [k, col] of [[1, C.pineDark], [0.8, C.pine], [0.55, C.hedgeLit]]) for (let i = 0; i < 40; i++) { const a = r() * 6.28, rr = Math.sqrt(r()) * k, q = E.pt([s * 25.5, 3.1 + Math.sin(a) * rr * 1.2, -12.4 + Math.cos(a) * rr * 1.9]); P.dab(E.g, q[0], q[1], sc * 0.3, sc * 0.18, r(), E.L(col, p, 0.2), { alpha: 0.9, seed: i }); }
+            for (let i = 0; i < 12; i++) { const a = r() * 6.28, rr = 0.3 + r() * 0.7, q = E.pt([s * 25.4, 3.0 + Math.sin(a) * rr, -12.4 + Math.cos(a) * rr * 1.6]); P.dab(E.g, q[0], q[1], sc * 0.09, sc * 0.09, 0, E.L(pc('#f08a3c'), p, 0.3), { seed: i + 99 }); }
+        }, 0, [[s * 24, 0, -15], [s * 27, 4.6, -10]]);
+    }
+    function cropRow(E, s, x, z0, z1, kind) {
+        const { g } = E, r = P.rng('rd/crop' + x), pm = [s * x, 0.3, (z0 + z1) / 2], sc = E.sc(pm);
+        if (kind === 'frame') {
+            // bamboo poles crossed in an A along the row, a pole along their tops, the vines on the net
+            for (let z = z0; z >= z1; z -= 0.9) { for (const m of [-1, 1]) E.line([s * (x + m * 0.35), 0, z], [s * (x - m * 0.08), 1.9, z], E.L(pc('#c9b27a'), pm, 0.2), w(E, pm, 0.025, 0.6, 3), { dry: 0 }); }
+            E.line([s * x, 1.82, z0], [s * x, 1.82, z1], E.L(pc('#c9b27a'), pm, 0.2), w(E, pm, 0.025, 0.6, 3), { dry: 0 });
+            const n = Math.round((z0 - z1) * 22);
+            for (let k = 0; k < n; k++) { const z = lerp(z0, z1, r()), y = 0.2 + r() * 1.55, p = E.pt([s * (x - 0.3 + 0.3 * y / 1.9), y, z]); P.dab(g, p[0], p[1], sc * (0.1 + 0.06 * r()), sc * (0.08 + 0.05 * r()), r() * 3, E.L(r() < 0.3 ? C.hedgeLit : C.hedge, pm, 0.2 + y / 4), { alpha: 0.9, seed: k }); if (r() < 0.06) P.dab(g, p[0], p[1] + sc * 0.08, sc * 0.03, sc * 0.12, 0, E.L(C.pineDark, pm, 0), { seed: k + 500 }); }
+            return;
+        }
+        for (let z = z0 - 0.2; z > z1 + 0.2; z -= kind === 'leek' ? 0.12 : 0.45) {
+            const p = [s * (x + (r() - 0.5) * 0.1), 0, z], q = E.pt(p), ss = E.sc(p);
+            if (kind === 'cabbage') { for (const [k, col, dy] of [[1, C.hedgeDark, 0], [0.75, pc('#8fb38a'), -0.05], [0.45, pc('#b8d0a0'), -0.09]]) P.dab(g, q[0], q[1] - ss * (0.14 + dy), ss * 0.42 * k, ss * 0.26 * k, 0, E.L(col, p, 0.3), { alpha: 0.95, seed: z * 10 + k }); }
+            else if (kind === 'leek') { for (let j = 0; j < 3; j++) P.stroke(g, [q, E.pt([p[0], 0.35, z + (j - 1) * 0.05]), E.pt([p[0], 0.6 + 0.15 * r(), z + (j - 1) * 0.12])], clamp(ss * 0.035, 0.6, 5), E.L(j ? C.weed : pc('#e3eadb'), p, 0.3), { t0: 1, t1: 0.3 }); }
+            else { E.line(p, [p[0], 0.75, z], E.L(pc('#c9b27a'), p, 0.2), clamp(ss * 0.015, 0.5, 2), { dry: 0 }); for (let j = 0; j < 5; j++) { const pp = E.pt([p[0], 0.2 + j * 0.12, z + (j % 2 ? 0.1 : -0.1)]); P.dab(g, pp[0], pp[1], ss * 0.16, ss * 0.09, (j % 2 ? 0.4 : -0.4), E.L(C.hedgeDark, p, 0.2), { alpha: 0.9, seed: z * 30 + j }); } const f = E.pt([p[0], 0.3, z + 0.08]); P.dab(g, f[0], f[1], ss * 0.06, ss * 0.12, 0.3, E.L(pc('#5b3c6e'), p, 0.4), { seed: z * 7 }); }
+        }
+    }
+    // The telephone box: a cream frame round four panes of glass, the light in its roof, the band
+    // with the handset's sign, inside on its shelf the green telephone and the directory under it
+    function phoneBox(E, A, a0, a1, d) {
+        const { g } = E, d1 = d - (a1 - a0), pm = A((a0 + a1) / 2, 1.2, d), sc = E.sc(pm), H2 = 2.22, cream = pc('#ece4cf');
+        const glass = (q) => { poly(g, rect(q, 0, 1, 0.04, 0.92), mix(E.L(pc('#a8c4c8'), pm, 0.3), C.tube, 0.35), 0.38); };
+        // the back panes and the far side first (seen through the front), then the phone, then the near panes
+        const faces = [['back', (u, v) => E.pt(A(lerp(a0, a1, u), lerp(0, H2, v), d1))], ['near', (u, v) => E.pt(A(a0, lerp(0, H2, v), lerp(d, d1, u)))], ['far', (u, v) => E.pt(A(a1, lerp(0, H2, v), lerp(d1, d, u)))]];
+        E.fill([A(a0, 0.02, d), A(a1, 0.02, d), A(a1, 0.02, d1), A(a0, 0.02, d1)], E.G(mix(cream, C.tube, 0.4), pm), 0.9);
+        for (const [, f] of faces) glass(E.lr(f));
+        // the shelf, the telephone (green, its handset on its cradle), the directory hung under it
+        E.box(A(a0 + 0.08, 1.0, d1 + 0.32), A(a1 - 0.08, 1.04, d1 + 0.02), cream, { lit: (c, p, k) => E.G(c, p) });
+        E.box(A(a0 + 0.2, 1.04, d1 + 0.28), A(a1 - 0.2, 1.38, d1 + 0.06), C.phone, { lit: (c, p, k) => mix(E.G(c, p), C.tube, 0.1) });
+        if (sc > 14) {
+            const hq = qOf(E, A, a0 + 0.22, a1 - 0.22, 1.38, 1.46, d1 + 0.18);
+            poly(g, rect(hq, 0, 1, 0, 1), E.G(mix(C.phone, T.deep, 0.2), pm));
+            const kq = qOf(E, A, a0 + 0.2, a1 - 0.2, 1.04, 1.38, d1 + 0.281);
+            for (let k = 0; k < 12; k++) { const p = kq(0.3 + (k % 3) * 0.18, 0.2 + Math.floor(k / 3) * 0.13); P.dab(g, p[0], p[1], sc * 0.018, sc * 0.014, 0, E.G(T.white, pm), { seed: k }); }
+            poly(g, rect(kq, 0.75, 0.92, 0.55, 0.85), E.G(pc('#2f6b3e'), pm));
+            E.box(A(a0 + 0.25, 0.7, d1 + 0.12), A(a1 - 0.25, 0.95, d1 + 0.04), pc('#e3c54b'), { lit: (c, p) => E.G(c, p) });
+        }
+        // the frame: corner posts, the roof with its light and the band, the door's handle
+        const post = (a, dd) => E.box(A(a - 0.03, 0, dd + 0.03), A(a + 0.03, H2, dd - 0.03), cream, {});
+        post(a1, d1); post(a0, d1);
+        for (const [, f] of faces) { const q = E.lr(f); for (const v of [0.04, 0.46, 0.92]) rule(g, q(0, v), q(1, v), E.L(cream, pm, 0.1), w(E, pm, 0.035, 0.6, 4), { dry: 0 }); }
+        glass(qOf(E, A, a0, a1, 0, H2, d));
+        const fq = qOf(E, A, a0, a1, 0, H2, d);
+        for (const v of [0.04, 0.46, 0.92]) rule(g, fq(0, v), fq(1, v), E.L(cream, pm, 0.2), w(E, pm, 0.035, 0.6, 4), { dry: 0 });
+        rule(g, fq(0.15, 0.4), fq(0.15, 0.55), E.L(T.steel, pm, 0.3), w(E, pm, 0.025, 0.6, 3), { dry: 0 });
+        post(a0, d); post(a1, d);
+        E.box(A(a0 - 0.05, H2, d + 0.05), A(a1 + 0.05, H2 + 0.22, d1 - 0.05), cream, {});
+        const bq = qOf(E, A, a0 - 0.05, a1 + 0.05, H2 + 0.03, H2 + 0.19, d + 0.051);
+        poly(g, rect(bq, 0, 1, 0, 1), E.G(pc('#5fae6e'), pm));
+        if (sc > 16) { // the handset's sign: a white receiver
+            const c0 = bq(0.5, 0.5), ww = Math.hypot(...[bq(1, 0.5)[0] - bq(0, 0.5)[0], 0]) * 0.18;
+            P.stroke(g, [[c0[0] - ww, c0[1] + ww * 0.25], [c0[0] - ww * 0.6, c0[1] - ww * 0.35], [c0[0] + ww * 0.6, c0[1] - ww * 0.35], [c0[0] + ww, c0[1] + ww * 0.25]], Math.max(1, ww * 0.35), pc('#ffffff'), { t0: 1, t1: 1 });
+        }
+        S_unit(E, { p: A((a0 + a1) / 2, 1.6, d), c: E.pt(A((a0 + a1) / 2, 1.6, d)), r: sc * 0.6, col: css(C.tube) });
+    }
+    // The drinks machine: white with a red crown, its window of dummy cans in three rows on a lit
+    // ground, the buttons under them (a red one sold out), the coin panel, the flap at its foot
+    function vending(E, A, a0, a1, d) {
+        const { g } = E, d1 = d - 0.72, pm = A((a0 + a1) / 2, 1.0, d), sc = E.sc(pm), Hm = 1.83;
+        E.box(A(a0, 0, d), A(a1, Hm, d1), (n) => (n === 'top' ? pc('#c9c6c0') : pc('#eeeae2')), {});
+        const q = qOf(E, A, a0, a1, 0, Hm, d + 0.002);
+        poly(g, rect(q, 0, 1, 0.86, 1), E.L(pc('#d2463d'), pm, 0.2));
+        poly(g, rect(q, 0.05, 0.95, 0.42, 0.84), E.G(pc('#f6f6ee'), pm));
+        const r = P.rng('rd/vend'), cols = [pc('#d8463e'), pc('#2f5fb0'), pc('#f2c23c'), pc('#3f9a55'), pc('#f0f0f0'), pc('#7b4a2e'), pc('#e07a2e'), pc('#5bb8d6')];
+        for (let row = 0; row < 3; row++) {
+            const v0 = 0.45 + row * 0.13;
+            for (let k = 0; k < 7; k++) {
+                const u0 = 0.08 + k * 0.122, col = cols[Math.floor(r() * cols.length)];
+                poly(g, rect(q, u0, u0 + 0.08, v0 + 0.03, v0 + 0.11), E.G(col, pm));
+                if (sc > 30) poly(g, rect(q, u0 + 0.01, u0 + 0.025, v0 + 0.035, v0 + 0.105), E.G(T.white, pm), 0.5);
+                const b = q(u0 + 0.04, v0 + 0.012); P.dab(g, b[0], b[1], sc * 0.03, sc * 0.015, 0, E.G(r() < 0.12 ? pc('#ff5a4a') : pc('#a6f0a0'), pm), { seed: row * 10 + k });
+            }
+        }
+        // the coin panel, the change cup, the flap
+        poly(g, rect(q, 0.68, 0.92, 0.2, 0.38), E.L(pc('#c7c9cc'), pm, 0.1));
+        if (sc > 20) { const p = q(0.8, 0.32); P.dab(g, p[0], p[1], sc * 0.04, sc * 0.008, 0, E.L(T.deep, pm, 0), { seed: 'slot' }); poly(g, rect(q, 0.72, 0.88, 0.22, 0.26), E.G(pc('#ff6a3c'), pm), 0.7); }
+        poly(g, rect(q, 0.1, 0.62, 0.06, 0.16), E.L(pc('#2a2a30'), pm, -0.3));
+        poly(g, rect(q, 0.1, 0.62, 0.14, 0.16), E.L(pc('#5a5a62'), pm, 0.2));
+        S_unit(E, { p: A((a0 + a1) / 2, 1.2, d), c: q(0.5, 0.63), r: sc * 0.5, col: css(pc('#eef6ff')) });
+        // a rubbish bin for the cans beside it
+        E.cyl(A(a1 + 0.25, 0, d - 0.2), 0.2, 0.2, 0.75, pc('#3f74c4'), { top: pc('#2b4f8a') });
+    }
+
+    // ------------------------------------------------------------------ the old house
+    // Two storeys of dark weatherboard and plaster close to the line: a wooden lattice over the
+    // window by the door, the sliding door of frosted panes, the little tiled roof between the
+    // floors (its own sheared piece), upstairs a rail and a bamboo blind half down, pots at its foot.
+    function oldHouse(E, L) {
+        const { s, z0, z1 } = L, xf = HALF + 0.35, za = z0 - 0.3, zb = z1 + 0.3, len = za - zb, board = pc('#7d6158'), plaster = pc('#e6dccb'), tile = pc('#5f6878');
+        bldg(E, {
+            s, xf, xb: xf + 7, za, zb, h: 5.3, wall: plaster, seed: 'old', roof: { rise: 1.5, col: tile, aerial: true },
+            front: (A) => {
+                const { g } = E, pm = A(len / 2, 1.5), sc = E.sc(pm), r = P.rng('rd/old');
+                // the weatherboard of the lower storey: boards overlapping, each its shade under it
+                const bq = qOf(E, A, 0, len, 0, 2.7, 0.003);
+                grade(g, rect(bq, 0, 1, 0, 1), bq(0.5, 1), bq(0.5, 0), [E.L(board, pm, 0.05), E.L(board, pm, -0.1)], { seed: 'rd/oldb', drift: 0.04, streak: 0.6 });
+                if (sc > 12) for (let y = 0.3; y < 2.7; y += 0.18) rule(g, bq(0, y / 2.7), bq(1, y / 2.7), E.L(mix(board, T.deep, 0.5), pm, -0.4), clamp(sc * 0.012, 0.5, 2.2), { alpha: 0.7, dry: 0.2, seed: y });
+                if (sc > 12) for (let a = 0.9; a < len; a += 0.9) rule(g, bq(a / len, 0), bq(a / len, 1), E.L(mix(board, T.deep, 0.4), pm, -0.3), clamp(sc * 0.03, 0.6, 4), { dry: 0, alpha: 0.8 });
+                // the window by the door behind its lattice
+                const wq = qOf(E, A, 0.3, 2.1, 0.75, 2.05, 0.01);
+                poly(g, rect(wq, 0, 1, 0, 1), E.night ? mix(C.litDeep, C.woodDark, 0.25) : E.L(mix(C.glassDusk, C.woodDark, 0.35), pm, 0.1));
+                const lq = qOf(E, A, 0.25, 2.15, 0.7, 2.1, 0.13);
+                for (let u = 0.02; u < 1; u += 0.045) rule(g, lq(u, 0), lq(u, 1), E.L(pc('#6b4f45'), pm, 0.1), clamp(sc * 0.035, 0.6, 5), { dry: 0 });
+                for (const v of [0, 1]) rule(g, lq(0, v), lq(1, v), E.L(pc('#5d443c'), pm, 0), clamp(sc * 0.06, 0.8, 7), { dry: 0 });
+                // the door: frosted panes in a wooden frame, its step
+                const dq = qOf(E, A, 2.45, 3.55, 0.12, 2.05, 0.02);
+                poly(g, rect(dq, 0, 1, 0, 1), E.night ? mix(C.lit, plaster, 0.45) : E.L(mix(T.white, C.glassDusk, 0.35), pm, 0.25));
+                if (sc > 10) { for (let v = 0.25; v < 1; v += 0.25) rule(g, dq(0, v), dq(1, v), E.L(C.woodDark, pm, 0), w(E, pm, 0.03, 0.5, 3), { dry: 0 }); for (const u of [0, 0.5, 1]) rule(g, dq(u, 0), dq(u, 1), E.L(C.woodDark, pm, 0), w(E, pm, 0.05, 0.6, 5), { dry: 0 }); }
+                E.box(A(2.35, 0, 0.35), A(3.65, 0.12, 0), pc('#b5aca4'), {});
+                // the name plate, the milk box, the meter
+                const nq = qOf(E, A, 3.72, 3.88, 1.35, 1.75, 0.02);
+                poly(g, rect(nq, 0, 1, 0, 1), E.L(C.woodPale, pm, 0.2));
+                E.text(nq, '古川', { u: 0.16, v: 0.94, cw: 0.68, ch: 0.43, down: true, col: E.L(T.ink, pm, 0), bold: 0.14, min: 1.6 });
+                E.box(A(3.75, 0.95, 0.2), A(3.98, 1.2, 0.02), pc('#e9e2cf'), {});
+                // upstairs: two windows, a rail before them, a bamboo blind half down on one
+                for (const [a0, a1, k] of [[0.5, 2.0, 0], [2.6, 4.0, 1]]) {
+                    windowOn(E, A, a0, a1, 3.35, 4.6, 'old' + k, { dark: true });
+                    const rq = qOf(E, A, a0 - 0.1, a1 + 0.1, 3.3, 3.85, 0.18);
+                    for (let u = 0; u <= 1.001; u += 0.1) rule(g, rq(u, 0), rq(u, 1), E.L(C.woodDark, pm, 0.1), w(E, pm, 0.025, 0.5, 3), { dry: 0 });
+                    rule(g, rq(0, 1), rq(1, 1), E.L(C.woodDark, pm, 0.2), w(E, pm, 0.05, 0.6, 5), { dry: 0 });
+                    if (k) { const sq = qOf(E, A, a0, a1, 3.9, 4.62, 0.05); poly(g, rect(sq, 0, 1, 0, 1), E.L(pc('#c9ad7c'), pm, 0.1)); if (sc > 16) for (let v = 0.05; v < 1; v += 0.07) rule(g, sq(0, v), sq(1, v), E.L(pc('#a68a5e'), pm, -0.1), 0.7, { alpha: 0.6 }); }
+                }
+                if (sc > 10) for (let k = 0; k < 8; k++) { const a = r() * len; E.line(A(a, 2.65, 0.004), A(a, 1.2 + r(), 0.004), E.L(T.deep, pm, -0.4), clamp(sc * 0.03, 0.5, 4), { alpha: 0.12, dry: 0.5 }); }
+            },
+        });
+        // the little roof between the floors
+        const xe = s * (xf - 0.75), x2 = s * xf;
+        E.put([xe, 2.7, (za + zb) / 2], () => {
+            const q = (u, v) => E.pt([lerp(xe, x2, v), lerp(2.62, 2.95, v), lerp(za + 0.1, zb - 0.1, u)]), pm = [xe, 2.75, (za + zb) / 2], sc = E.sc(pm);
+            grade(E.g, rect(q, 0, 1, 0, 1), q(0.5, 0), q(0.5, 1), [E.L(tile, pm, 0), E.L(tile, pm, 0.4)], { seed: 'rd/hisashi', drift: 0.03, streak: 0.5, dir: Math.PI / 2 });
+            if (sc > 12) for (let u = 0; u < 1; u += 0.3 / len) rule(E.g, q(u, 0), q(u, 1), E.L(mix(tile, T.deep, 0.4), pm, -0.2), clamp(sc * 0.01, 0.5, 2), { alpha: 0.5 });
+            E.line([xe, 2.62, za + 0.1], [xe, 2.62, zb - 0.1], E.L(mix(tile, T.deep, 0.5), pm, -0.4), w(E, pm, 0.07, 0.8, 8), { dry: 0 });
+            if (sc > 18) for (let a = 0; a < len; a += 0.28) { const p = E.pt([xe, 2.64, za - a]); P.dab(E.g, p[0], p[1], sc * 0.06, sc * 0.05, 0, E.L(tile, pm, 0.3), { alpha: 0.9, seed: a * 9 }); }
+            // under it, its brackets
+            for (let a = 0.4; a < len; a += 1.5) E.line([x2, 2.3, za - a], [lerp(x2, xe, 0.8), 2.6, za - a], E.L(C.woodDark, pm, -0.2), w(E, pm, 0.05, 0.6, 5), { dry: 0 });
+        }, 0, [[Math.min(xe, x2) - 0.1, 2.2, zb], [Math.max(xe, x2) + 0.1, 3.0, za]], { mv: { plane: [0.33, -(x2 - xe), 0.33 * xe - (x2 - xe) * 2.62] } });
+        E.tag = 'win';
+        const Aw = faceOf(s, xf, za);
+        for (const [a0, a1, k] of [[0.5, 2.0, 0], [2.6, 4.0, 1]]) E.put(Aw((a0 + a1) / 2, 4, 0.06), () => windowOn(E, Aw, a0, a1, 3.35, 4.6, 'old' + k, { litOnly: true }), 0, [[s * (xf - 0.2), 3.2, za - a1 - 0.2], [s * (xf + 0.1), 4.8, za - a0 + 0.2]]);
+        E.tag = null;
+        E.put(Aw(1.5, 0.3, 0.3), () => pots(E, Aw, 0.2, 2.2, 'old'), 0, [[s * (xf - 0.6), 0, za - 2.4], [s * xf, 1, za]]);
+        E.put(Aw(4.3, 0.5, 0.45), () => K.bicycle(E, Aw(4.6, 0, 0.42), s > 0 ? Math.PI / 2 + 0.1 : -Math.PI / 2, T.green, { r: 0.31, basket: true }), 0, [[s * (xf - 1.0), 0, za - 4.9], [s * xf, 1.2, za - 3.2]]);
+    }
+
+    // ------------------------------------------------------------------ the other lots
+    // a small shop to the line: two storeys, its shutter down or its front open and lit, its board
+    function shop(E, L) {
+        const { s, z0, z1 } = L, len = z0 - z1, seed = 'sh' + L.seed, wall = WALLS[L.wall % WALLS.length], rf = ROOFS[L.roof % ROOFS.length];
+        const za = z0 - 0.2, zb = z1 + 0.2, l2 = za - zb;
+        bldg(E, {
+            s, xf: HALF + 0.2, xb: HALF + 8.5, za, zb, h: 5.6, wall, seed, roof: { rise: 1.6, col: rf, aerial: true },
+            front: (A) => {
+                const { g } = E, pm = A(l2 / 2, 1.2), sc = E.sc(pm), a0 = 0.3, a1 = l2 - 0.3;
+                if (L.shut) shutterOn(E, A, a0, a1, 2.5, seed);
+                else {
+                    const q = qOf(E, A, a0, a1, 0.05, 2.5, 0.003);
+                    poly(g, rect(q, 0, 1, 0, 1), E.I(pc('#efe6d2'), pm, 0.2));
+                    const r = P.rng('rd/sp' + seed);
+                    for (let k = 0; k < 4; k++) { const v = 0.2 + k * 0.2; poly(g, rect(q, 0.05, 0.95, v, v + 0.03), E.I(pc('#b9b4aa'), pm, 0)); for (let u = 0.07; u < 0.92; u += 0.04 + r() * 0.05) poly(g, rect(q, u, u + 0.03, v + 0.03, v + 0.03 + 0.1 * (0.5 + r())), E.I([pc('#d8463e'), pc('#2f5fb0'), pc('#f2c23c'), T.white, pc('#7b4a2e')][Math.floor(r() * 5)], pm, 0.1), 0.95); }
+                    S_unit(E, { p: A(l2 / 2, 1.3, 0), c: q(0.5, 0.55), r: sc * l2 * 0.35, col: css(T.inside) });
+                }
+                // its board over the front, the name on it
+                E.box(A(0.1, 2.6, 0.12), A(l2 - 0.1, 3.3, 0), pc('#f3ecdc'), {});
+                const bq = qOf(E, A, 0.1, l2 - 0.1, 2.6, 3.3, 0.121), nm = L.name ?? 'タバコ', red = nm === 'タバコ';
+                poly(g, rect(bq, 0, 1, 0, 1), (L.shut ? E.L : E.G)(red ? pc('#c8473d') : pc('#f3ecdc'), pm));
+                const cw = Math.min(0.8 / E.text.width(nm), 0.16);
+                E.text(bq, nm, { u: 0.5 - (cw * E.text.width(nm)) / 2, v: 0.85, cw, ch: 0.7, col: (L.shut ? E.L : E.G)(red ? T.white : pc('#2d5aa6'), pm), bold: 0.15 });
+                windowOn(E, A, 0.6, Math.min(2.2, l2 - 0.4), 3.6, 4.7, seed + 'u', { dark: true, box: 1 });
+                if (l2 > 4.2) windowOn(E, A, 2.8, Math.min(4.2, l2 - 0.4), 3.6, 4.7, seed + 'v', { dark: true });
+                E.line(A(l2 - 0.15, 5.5, 0.06), A(l2 - 0.15, 0.05, 0.06), E.L(T.tin, pm, 0), w(E, pm, 0.055, 0.6, 6), { dry: 0 });
+                if (red && !L.shut) { const cq = qOf(E, A, a0, a0 + 0.9, 0.9, 1.1, 0.2); poly(g, rect(cq, 0, 1, 0, 1), E.I(pc('#c8473d'), pm, 0.2)); }
+            },
+        });
+        E.tag = 'win';
+        const Aw = faceOf(s, HALF + 0.2, za);
+        E.put(Aw(1.4, 4.1, 0.06), () => windowOn(E, Aw, 0.6, Math.min(2.2, l2 - 0.4), 3.6, 4.7, seed + 'u', { litOnly: true, box: 1 }), 0, [[s * (HALF - 0.1), 3.4, za - 2.4], [s * (HALF + 0.4), 4.9, za - 0.4]]);
+        E.tag = null;
+        if (L.corner) {   // the tobacco shop's red sign out over the road, and its machine
+            E.put([s * (HALF - 0.3), 3.0, z0 - 0.4], () => {
+                const p = [s * (HALF - 0.55), 3.0, z0 - 0.4], q = E.lr((u, v) => E.pt([s * lerp(HALF + 0.1, HALF - 1.1, u), lerp(2.7, 3.25, v), z0 - 0.4]));
+                poly(E.g, rect(q, 0, 1, 0, 1), E.G(pc('#c8473d'), p));
+                E.text(q, 'タバコ', { u: 0.12, v: 0.84, cw: 0.24, ch: 0.68, col: E.G(T.white, p), bold: 0.16 });
+            }, 0, [[s * (HALF - 1.2), 2.6, z0 - 0.5], [s * (HALF + 0.2), 3.4, z0 - 0.3]]);
+            E.put([s * (HALF - 0.3), 0.9, z0 - 3], () => vending(E, faceOf(s, HALF, z0), 2.6, 3.5, 0.6), 0, [[s * (HALF - 0.8), 0, z0 - 3.6], [s * HALF, 2, z0 - 2.5]]);
+        }
+    }
+    // a shutter down over a front: its slats, the box, a notice taped on it
+    function shutterOn(E, A, a0, a1, top, seed) {
+        const { g } = E, pm = A((a0 + a1) / 2, top / 2), sc = E.sc(pm), q = qOf(E, A, a0, a1, 0.02, top, 0.01);
+        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(T.shutter, pm, 0.2), E.L(T.shutter, pm, -0.05)], { seed: 'rd/shut' + seed, drift: 0.02, streak: 0.4 });
+        if (sc > 8) for (let v = 0.03; v < 1; v += 0.075 / top * 1.0) rule(g, q(0, v), q(1, v), E.L(T.joint, pm, -0.4), clamp(sc * 0.008, 0.4, 1.4), { alpha: 0.45, dry: 0.1, seed: v });
+        E.box(A(a0 - 0.05, top, 0.25), A(a1 + 0.05, top + 0.28, 0), T.tin, {});
+        if (sc > 12) { const r = P.rng('rd/note' + seed), u = 0.2 + r() * 0.5; poly(g, rect(q, u, u + 0.12, 0.45, 0.62), E.L(T.paper, pm, 0.3)); }
+    }
+    // a house behind its carport: the steel posts and the corrugated roof, a little car under it
+    function garage(E, L) {
+        const { s, z0, z1 } = L, len = z0 - z1, seed = 'g' + L.seed, wall = WALLS[L.wall % WALLS.length], rf = ROOFS[L.roof % ROOFS.length];
+        home(E, { ...L, kind: 'home', back: 5.2, deep: 7, floors: 2, gate: 0.4, pine: null, hedge: false, seed: seed, name: '上田' });
+        const A = faceOf(s, HALF, z0);
+        E.put(A(len / 2, 2.2, -2.5), () => {
+            const pm = A(len / 2, 2.2, -2.5), sc = E.sc(pm);
+            for (const a of [0.6, len - 0.6]) E.line(A(a, 0, -0.5), A(a, 2.3, -0.5), E.L(T.steel, pm, 0.2), w(E, pm, 0.06, 0.6, 6), { dry: 0 });
+            E.fill([A(0.3, 2.35, -0.4), A(len - 0.3, 2.35, -0.4), A(len - 0.3, 2.45, -5.0), A(0.3, 2.45, -5.0)], E.L(pc('#c9d6cf'), pm, -0.4), 0.8);
+            E.line(A(0.3, 2.35, -0.4), A(len - 0.3, 2.35, -0.4), E.L(T.steel, pm, 0.3), w(E, pm, 0.08, 0.6, 7), { dry: 0 });
+            // the car: a small white box of a car, its windows, its wheels
+            const c0 = -1.4, c1 = -4.6, a0 = len / 2 - 0.75, a1 = len / 2 + 0.75;
+            E.box(A(a0, 0.25, c0), A(a1, 0.95, c1), pc('#eceae4'), {});
+            E.box(A(a0 + 0.08, 0.95, c0 - 0.6), A(a1 - 0.08, 1.5, c1 + 0.4), pc('#e4e2dc'), {});
+            const wq = qOf(E, A, a0 + 0.12, a1 - 0.12, 1.0, 1.45, c0 - 0.59);
+            poly(E.g, rect(wq, 0, 1, 0, 1), E.L(C.glassDusk, pm, 0.3));
+            for (const a of [a0 + 0.2, a1 - 0.2]) { const p = E.pt(A(a, 0.25, c0 - 0.01)); P.dab(E.g, p[0], p[1], sc * 0.2, sc * 0.08, 0, E.L(T.tyre, pm, -0.4), { seed: a }); }
+            const lq = qOf(E, A, a0, a1, 0.55, 0.75, c0 + 0.001);
+            for (const u of [0.1, 0.9]) { const p = lq(u, 0.5); P.dab(E.g, p[0], p[1], sc * 0.09, sc * 0.06, 0, E.L(pc('#f4e9c8'), pm, 0.4), { seed: u }); }
+        }, 0, [[s * HALF, 0, z1], [s * (HALF + 5.2), 2.6, z0]]);
+    }
+
+    // ------------------------------------------------------------------ the flats コーポ大川
+    // Two storeys of flats with their doors to the road: the walkway along the upper floor with its
+    // panelled rail (its own piece, a metre out), the steel stair up to it at the near end, the
+    // kitchen windows with their bars, a lamp over each door, the meters, the bicycles below.
+    const FLATS = { z0: -80.0, z1: -88.0, xf: HALF + 2.4 };
+    function flats(E, L) {
+        const { s } = L, { xf } = FLATS, za = FLATS.z0 - 0.4, zb = FLATS.z1 + 0.4, len = za - zb, wall = pc('#e5d9c4'), A = faceOf(s, xf, za);
+        const doors = [];
+        for (let i = 0; i < 4; i++) doors.push(1.4 + i * 1.6);
+        bldg(E, {
+            s, xf, xb: xf + 7, za, zb, h: 5.7, wall, seed: 'flats', roof: { rise: 0.9, col: pc('#7c8aa3'), over: 0.5, aerial: true },
+            front: (Af) => {
+                const { g } = E, pm = Af(len / 2, 2.8), sc = E.sc(pm);
+                for (const y0 of [0, 2.9]) for (const a of doors) {
+                    // the door, its number, the kitchen window with bars beside it, the meter box, the lamp
+                    E.box(Af(a, y0, 0.02), Af(a + 0.8, y0 + 1.95, 0), pc('#7f8fa6'), {});
+                    const dq = qOf(E, Af, a, a + 0.8, y0, y0 + 1.95, 0.021);
+                    if (sc > 14) { const p = dq(0.85, 0.48); P.dab(g, p[0], p[1], sc * 0.03, sc * 0.03, 0, E.L(T.steel, pm, 0.4), { seed: a + y0 }); poly(g, rect(dq, 0.3, 0.7, 0.8, 0.88), E.L(T.white, pm, 0.3)); E.text(dq, String((y0 ? 200 : 100) + doors.indexOf(a) + 1), { u: 0.33, v: 0.875, cw: 0.11, ch: 0.06, col: E.L(T.ink, pm, 0), min: 1.2 }); }
+                    windowOn(E, Af, a + 0.95, a + 1.45, y0 + 1.0, y0 + 1.6, 'fl' + a + y0, { dark: true, frost: true, bars: true });
+                    E.box(Af(a - 0.35, y0 + 1.2, 0.1), Af(a - 0.1, y0 + 1.55, 0), pc('#d8d6cf'), {});
+                }
+            },
+            end: (Z, ze, sg) => { if (sg < 0) { const pm = Z(xf + 3, 3), q = E.lr((u, v) => E.pt(Z(lerp(xf + 2.2, xf + 4.6, u), lerp(4.1, 4.9, v), 0.01))); if (E.sc(pm) > 8) { poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#f2ede0'), pm, 0)); E.text(q, 'コーポ大川', { u: 0.04, v: 0.85, cw: 0.18, ch: 0.7, col: E.L(pc('#2d5aa6'), pm, 0), bold: 0.12 }); } } },
+        });
+        // the walkway and its rail, a metre out from the front (a front of its own)
+        const xw = xf - 1.1, Aw = faceOf(s, xw, za);
+        E.put([s * xw, 3.4, (za + zb) / 2], () => {
+            const { g } = E, pm = Aw(len / 2, 3.4), sc = E.sc(pm);
+            E.fill([Aw(0, 2.75, 0), Aw(len, 2.75, 0), Aw(len, 2.75, -1.1), Aw(0, 2.75, -1.1)], E.L(pc('#c9c2b6'), pm, -0.6));
+            E.box(Aw(0, 2.75, 0.02), Aw(len, 2.9, -0.02), pc('#d9d2c4'), {});
+            const q = qOf(E, Aw, 0, len, 2.9, 3.95, 0.02);
+            poly(g, rect(q, 0, 1, 0, 1), E.L(pc('#cfd6dc'), pm, 0.1), 0.92);
+            if (sc > 10) for (let u = 0; u <= 1.001; u += 1 / Math.round(len / 1.2)) rule(g, q(u, 0), q(u, 1), E.L(T.steel, pm, 0.1), w(E, pm, 0.04, 0.6, 4), { dry: 0 });
+            rule(g, q(0, 1), q(1, 1), E.L(T.steel, pm, 0.3), w(E, pm, 0.06, 0.6, 6), { dry: 0 });
+            // the ceiling lamps under the walkway (lit from dusk) and those under the eaves
+            for (const a of doors) for (const y of [2.72, 5.62]) {
+                const p = Aw(a + 0.4, y, y > 5 ? -1.05 : -0.6), pp = E.pt(p);
+                P.dab(g, pp[0], pp[1], sc * 0.14, sc * 0.06, 0, pc('#fff3d6'), { seed: a + y });
+                S_unit(E, { p, c: pp, r: sc * 0.25, col: css(pc('#ffe9c2')) });
+            }
+            // a board with the name on the rail's end
+            const nq = qOf(E, Aw, 0.15, 1.5, 3.2, 3.65, 0.03);
+            poly(g, rect(nq, 0, 1, 0, 1), E.L(pc('#f4efe2'), pm, 0.2));
+            E.text(nq, 'コーポ大川', { u: 0.06, v: 0.85, cw: 0.17, ch: 0.7, col: E.L(pc('#2d5aa6'), pm, 0), bold: 0.12 });
+        }, 0, [[s * (xw - 0.1), 2.6, zb], [s * (xw + 1.2), 4.1, za]]);
+        // the stair at the near end, up along the front to the walkway
+        E.put([s * (xw + 0.3), 1.5, za - 0.6], () => {
+            const pm = Aw(0.6, 1.5), sc = E.sc(pm), st = (u) => Aw(lerp(-0.3, 1.9, u), lerp(0, 2.75, u), 0);
+            E.line(st(0), st(1), E.L(T.steelDark, pm, 0.1), w(E, pm, 0.08, 0.8, 7), { dry: 0 });
+            for (let k = 1; k < 13; k++) { const u = k / 13; E.line(st(u), Aw(lerp(-0.3, 1.9, u), lerp(0, 2.75, u), -0.9), E.L(pc('#c9c2b6'), pm, 0.2), w(E, pm, 0.04, 0.6, 4), { dry: 0 }); }
+            E.line(Aw(-0.3, 0.9, 0.02), Aw(1.9, 3.65, 0.02), E.L(T.steel, pm, 0.3), w(E, pm, 0.04, 0.6, 4), { dry: 0 });
+            for (let k = 0; k <= 5; k++) { const u = k / 5; E.line(Aw(lerp(-0.3, 1.9, u), lerp(0, 2.75, u), 0.02), Aw(lerp(-0.3, 1.9, u), lerp(0.9, 3.65, u), 0.02), E.L(T.steel, pm, 0.2), w(E, pm, 0.025, 0.5, 3), { dry: 0 }); }
+        }, 0, [[s * (xw - 0.1), 0, za - 2.2], [s * (xw + 1.0), 3.8, za + 0.5]]);
+        E.tag = 'win';
+        for (const y0 of [0, 2.9]) for (const a of doors) E.put(A(a + 1.2, y0 + 1.3, 0.06), () => windowOn(E, A, a + 0.95, a + 1.45, y0 + 1.0, y0 + 1.6, 'fl' + a + y0, { litOnly: true, frost: true, bars: true }), 0, [[s * (xf - 0.2), y0 + 0.9, za - a - 1.6], [s * (xf + 0.1), y0 + 1.7, za - a - 0.8]]);
+        E.tag = null;
+        // bicycles parked along the front below
+        for (const [a, col] of [[2.0, 'red'], [3.1, 'blue'], [5.6, 'cream']]) E.put(A(a, 0.5, 0.9), () => K.bicycle(E, A(a, 0, 1.0), s > 0 ? Math.PI / 2 - 0.1 : -Math.PI / 2, T[col] ?? T.red, { r: 0.31 }), 0, [[s * (xf - 1.5), 0, za - a - 1.4], [s * (xf - 0.5), 1.2, za - a + 0.4]]);
+    }
+
+    // ------------------------------------------------------------------ the station カモメ
+    // A single storey of cream boards under a slate-blue roof, its long side to the road behind a
+    // concrete forecourt; in the middle a porch with its own gable to the road, the clock in the
+    // gable and the name board on its beam; under the porch the glazed doors, beside them the
+    // ticket window, the timetable, posters, a bench; a red post box at the forecourt's edge.
+    function station(E, L) {
+        const { s } = L, { xf, z0, z1, h } = STATION, len = z0 - z1, wall = pc('#e9dfc8'), A = faceOf(s, xf, z0);
+        bldg(E, {
+            s, xf, xb: xf + 6, za: z0, zb: z1, h, wall, seed: 'station', roof: { rise: 1.6, col: pc('#6c7891'), over: 0.6 },
+            front: (Af) => {
+                const { g } = E, pm = Af(len / 2, 1.5), sc = E.sc(pm), r = P.rng('rd/stn');
+                // boards: vertical battens over the cream, a dark skirting
+                const q = qOf(E, Af, 0, len, 0, h, 0.003);
+                if (sc > 10) for (let u = 0.02; u < 1; u += 0.3 / len) rule(g, q(u, 0.12), q(u, 1), E.L(mix(wall, T.deep, 0.2), pm, -0.1), clamp(sc * 0.02, 0.5, 3), { alpha: 0.5, dry: 0 });
+                poly(g, rect(q, 0, 1, 0, 0.12), E.L(pc('#7a8190'), pm, -0.1));
+                // the doors under the porch: two leaves of glass in steel, lit inside
+                const pa0 = z0 - STATION.pz0, pa1 = z0 - STATION.pz1;
+                const dq = qOf(E, Af, pa0 + 0.35, pa1 - 0.35, 0.02, 2.2, 0.01);
+                poly(g, rect(dq, 0, 1, 0, 1), mix(E.I(pc('#f2ead6'), pm, 0.2), C.tube, 0.2));
+                if (sc > 10) { // the hall beyond: a notice board, the bench, the gate to the platform
+                    poly(g, rect(dq, 0.1, 0.42, 0.5, 0.75), E.I(pc('#c9b28f'), pm, 0));
+                    for (let k = 0; k < 6; k++) poly(g, rect(dq, 0.12 + (k % 3) * 0.1, 0.2 + (k % 3) * 0.1, 0.53 + Math.floor(k / 3) * 0.1, 0.61 + Math.floor(k / 3) * 0.1), E.I([T.white, pc('#e8b4a0'), pc('#a8c8e0')][k % 3], pm, 0.2));
+                    poly(g, rect(dq, 0.55, 0.95, 0.15, 0.24), E.I(pc('#8a6a55'), pm, 0));
+                    for (const [a2, b2] of [[dq(0, 0), dq(1, 0)], [dq(1, 0), dq(1, 1)], [dq(1, 1), dq(0, 1)], [dq(0, 1), dq(0, 0)], [dq(0.5, 0), dq(0.5, 1)]]) rule(g, a2, b2, E.L(T.steelDark, pm, 0.2), w(E, pm, 0.05, 0.6, 5), { dry: 0 });
+                }
+                S_unit(E, { p: Af((pa0 + pa1) / 2, 1.2, 0), c: dq(0.5, 0.5), r: sc * 0.9, col: css(C.tube) });
+                // the ticket window to the right of the doors, its little sign
+                const ta0 = pa1 + 0.4, tq = qOf(E, Af, ta0, ta0 + 1.2, 0.95, 1.75, 0.01);
+                poly(g, rect(tq, 0, 1, 0, 1), mix(E.I(pc('#f2ead6'), pm, 0.2), C.tube, 0.15));
+                poly(g, rect(tq, 0, 1, 0, 0.12), E.L(T.steel, pm, 0.2));
+                for (const [a2, b2] of [[tq(0, 0), tq(1, 0)], [tq(1, 0), tq(1, 1)], [tq(1, 1), tq(0, 1)], [tq(0, 1), tq(0, 0)]]) rule(g, a2, b2, E.L(T.steelDark, pm, 0.2), w(E, pm, 0.04, 0.6, 4), { dry: 0 });
+                if (sc > 16) { const fp = tq(0.35, 0.45); P.dab(g, fp[0], fp[1], sc * 0.18, sc * 0.22, 0, E.I(pc('#5d6b8a'), pm, 0), { seed: 'clerk' }); P.dab(g, fp[0], fp[1] - sc * 0.22, sc * 0.1, sc * 0.11, 0, E.I(pc('#e8b49b'), pm, 0), { seed: 'clerkh' }); }
+                S_unit(E, { p: Af(ta0 + 0.6, 1.3, 0), c: tq(0.5, 0.5), r: sc * 0.5, col: css(C.tube) });
+                const kq = qOf(E, Af, ta0 + 0.2, ta0 + 1.0, 1.85, 2.15, 0.02);
+                poly(g, rect(kq, 0, 1, 0, 1), E.L(pc('#2d5aa6'), pm, 0.1));
+                E.text(kq, 'キップ', { u: 0.12, v: 0.85, cw: 0.24, ch: 0.7, col: E.L(T.white, pm, 0.2), bold: 0.14 });
+                // the timetable (rows of figures) and the posters on the left of the porch
+                const ttq = qOf(E, Af, 0.6, 1.6, 0.9, 2.0, 0.015);
+                poly(g, rect(ttq, 0, 1, 0, 1), E.L(T.white, pm, 0.2));
+                poly(g, rect(ttq, 0, 1, 0.88, 1), E.L(pc('#2d5aa6'), pm, 0.1));
+                if (sc > 18) for (let row = 0; row < 8; row++) for (let k = 0; k < 4; k++) E.text(ttq, String(10 + ((row * 7 + k * 13) % 50)), { u: 0.06 + k * 0.23, v: 0.84 - row * 0.1, cw: 0.07, ch: 0.07, col: E.L(row % 2 ? pc('#c4372f') : T.ink, pm, 0), min: 1 });
+                for (const [a, col, col2] of [[1.85, pc('#e8a85e'), pc('#3f74c9')], [2.55, pc('#9fd0c4'), pc('#d8463e')]]) {
+                    const pq = qOf(E, Af, a, a + 0.55, 1.05, 1.85, 0.015);
+                    poly(g, rect(pq, 0, 1, 0, 1), E.L(col, pm, 0.2));
+                    poly(g, rect(pq, 0.1, 0.9, 0.35, 0.8), E.L(mix(col, T.white, 0.4), pm, 0.3));
+                    P.dab(g, ...pq(0.5, 0.58), sc * 0.15, sc * 0.15, 0, E.L(col2, pm, 0.1), { seed: a });
+                    poly(g, rect(pq, 0.1, 0.9, 0.08, 0.22), E.L(col2, pm, 0.1));
+                }
+                // its windows each side, a lamp over the doors
+                windowOn(E, Af, len - 1.9, len - 0.5, 1.0, 2.1, 'stn-w', { dark: true, frost: true });
+                if (sc > 8) for (let k = 0; k < 10; k++) { const a = r() * len; E.line(Af(a, h - 0.05, 0.004), Af(a, h - 0.4 - r(), 0.004), E.L(T.deep, pm, -0.4), clamp(sc * 0.03, 0.5, 4), { alpha: 0.1, dry: 0.5 }); }
+            },
+        });
+        // the porch: its ceiling (seen from under it), its gable with the clock, the posts
+        const xp = xf - STATION.porch, pz0 = STATION.pz0, pz1 = STATION.pz1;
+        E.put([s * (xp + 0.5), 2.95, (pz0 + pz1) / 2], () => {
+            const q = (u, v) => E.pt([s * lerp(xp - 0.15, xf, v), 2.95, lerp(pz0 + 0.15, pz1 - 0.15, u)]), pm = [s * (xp + 0.5), 2.95, (pz0 + pz1) / 2], sc = E.sc(pm);
+            poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#d9cdb4'), pm, -0.5));
+            if (sc > 12) for (let u = 0.1; u < 1; u += 0.1) rule(E.g, q(u, 0), q(u, 1), E.L(C.woodDark, pm, -0.4), 0.8, { alpha: 0.5 });
+            const lp = q(0.5, 0.5); P.dab(E.g, lp[0], lp[1], sc * 0.22, sc * 0.08, 0, C.tube, { seed: 'porchlamp' });
+            S_unit(E, { p: pm, c: lp, r: sc * 0.4, col: css(C.tube) });
+        }, 0, [[s * (xp - 0.2), 2.9, pz1 - 0.2], [s * xf, 3.0, pz0 + 0.2]], { mv: { plane: [0, 1, 2.95] } });
+        E.put([s * xp, 3.6, (pz0 + pz1) / 2], () => porchGable(E, s, !E.noHands), 0, [[s * (xp - 0.3), 0, pz1 - 0.4], [s * (xp + 0.2), STATION.apex + 0.4, pz0 + 0.4]]);
+        // the bench before the front, a red post box at the forecourt's edge, a sand bucket
+        E.put(A(1.5, 0.45, 0.6), () => {
+            const pm = A(1.5, 0.45, 0.6);
+            E.box(A(0.8, 0.42, 0.75), A(2.4, 0.47, 0.4), pc('#8fb0c8'), {});
+            E.box(A(0.8, 0.47, 0.42), A(2.4, 0.85, 0.38), pc('#8fb0c8'), {});
+            for (const a of [0.9, 2.3]) E.line(A(a, 0, 0.7), A(a, 0.42, 0.7), E.L(T.steelDark, pm, 0), w(E, pm, 0.03, 0.6, 3), { dry: 0 });
+        }, 0, [[s * (xf - 0.8), 0, z0 - 2.6], [s * (xf - 0.3), 0.9, z0 - 0.6]]);
+        E.put([s * (HALF + 0.5), 0.7, z0 - 0.6], () => {
+            const p = [s * (HALF + 0.5), 0, z0 - 0.6], sc = E.sc(p), red = pc('#d4433a');
+            E.cyl(p, 0.2, 0.2, 1.05, red, { top: red });
+            const top = [p[0], 1.05, p[2]], tp = E.pt(top); P.dab(E.g, tp[0], tp[1], sc * 0.42, sc * 0.16, 0, E.L(mix(red, T.white, 0.1), top, 0.5), { seed: 'pbtop' });
+            const sq = E.lr((u, v) => E.pt([p[0] - s * 0.2, lerp(0.78, 0.86, v), p[2] + lerp(0.12, -0.12, u)]));
+            poly(E.g, rect(sq, 0, 1, 0, 1), E.L(T.deep, p, -0.5));
+            const pq = E.lr((u, v) => E.pt([p[0] - s * 0.201, lerp(0.45, 0.65, v), p[2] + lerp(0.1, -0.1, u)]));
+            poly(E.g, rect(pq, 0, 1, 0, 1), E.L(T.white, p, 0.2), 0.9);
+        }, 0, [[s * (HALF + 0.2), 0, z0 - 0.9], [s * (HALF + 0.8), 1.3, z0 - 0.3]]);
+        // the block wall at the forecourt's far end (a cat sits on it, bar 41)
+        E.put(A(len + 0.75, 0.6, 0), () => blockWall(E, faceOf(s, HALF, z1 - 0.6), 0, 1.0, 1.1, 'stnw', {}), 0, [[s * (HALF - 0.2), 0, z1 - 1.7], [s * (HALF + 0.3), 1.3, z1 - 0.5]]);
+        E.tag = 'win';
+        E.put(A(len - 1.2, 1.5, 0.06), () => windowOn(E, A, len - 1.9, len - 0.5, 1.0, 2.1, 'stn-w', { litOnly: true, frost: true }), 0, [[s * (xf - 0.2), 0.8, z1 + 0.3], [s * (xf + 0.1), 2.3, z1 + 2.1]]);
+        E.tag = null;
+    }
+    // the porch's gable to the road: its boards, the bargeboards, the clock in it (o.hands: paint the
+    // hands at 5:47; the insert draws them live), the beam with the name board, the posts
+    function porchGable(E, s, hands) {
+        const { g } = E, xp = STATION.xf - STATION.porch, pz0 = STATION.pz0, pz1 = STATION.pz1, y0 = 2.95, ya = STATION.apex, zm = (pz0 + pz1) / 2;
+        const G = (z, y, d = 0) => [s * (xp - d), y, z], pm = G(zm, 3.6), sc = E.sc(pm), cream = pc('#efe6cf');
+        // the gable's triangle of boards
+        E.fill([G(pz0, y0), G(pz1, y0), G(zm, ya)], E.L(cream, pm, 0.1));
+        if (sc > 14) for (let z = pz0 - 0.12; z > pz1; z -= 0.12) { const yt = ya - (Math.abs(z - zm) / ((pz0 - pz1) / 2)) * (ya - y0); E.line(G(z, y0, 0.002), G(z, yt, 0.002), E.L(mix(cream, T.deep, 0.18), pm, -0.1), clamp(sc * 0.006, 0.4, 1.4), { alpha: 0.6, dry: 0.2 }); }
+        // the bargeboards and the roof's edge over them
+        for (const ze of [pz0 + 0.25, pz1 - 0.25]) {
+            E.line(G(ze, y0 - 0.08, 0.06), G(zm, ya + 0.12, 0.06), E.L(mix(pc('#6c7891'), T.deep, 0.3), pm, 0.2), w(E, pm, 0.16, 1.2, 14), { dry: 0 });
+            E.line(G(ze, y0 - 0.12, 0.08), G(zm, ya + 0.02, 0.08), E.L(C.woodDark, pm, 0.1), w(E, pm, 0.08, 0.8, 8), { dry: 0 });
+        }
+        const ap = E.pt(G(zm, ya + 0.12, 0.07)); P.dab(g, ap[0], ap[1], sc * 0.14, sc * 0.12, 0, E.L(mix(pc('#6c7891'), T.deep, 0.4), pm, 0.2), { seed: 'apex' });
+        // the beam with the name board
+        E.box(G(pz0 + 0.05, y0 - 0.32, 0.12), G(pz1 - 0.05, y0 + 0.02, -0.02), C.woodDark, {});
+        const nq = E.lr((u, v) => E.pt(G(lerp(pz0 - 0.25, pz1 + 0.25, u), lerp(y0 - 0.3, y0 - 0.02, v), 0.121)));
+        poly(g, rect(nq, 0, 1, 0, 1), E.L(T.white, pm, 0.3));
+        E.text(nq, 'カモメ', { u: 0.2, v: 0.88, cw: 0.19, ch: 0.76, col: E.L(T.ink, pm, 0), bold: 0.15 });
+        // the posts
+        for (const z of [pz0 - 0.05, pz1 + 0.05]) E.box(G(z + 0.08, 0, 0.08), G(z - 0.08, y0 - 0.3, -0.08), C.woodDark, {});
+        clockFace(E, s, hands ? { h: CLOCK.h, m: CLOCK.m } : null);
+    }
+    // The clock: a round steel case on the gable, a white face with its minute ticks and figures,
+    // the glass's shine; its hands (at h:m) if asked
+    function clockFace(E, s, hm) {
+        const { g } = E, { x, y, z, r } = CLOCK, C0 = [s * x, y, z], sc = E.sc(C0);
+        const at = (a, rr, d = 0) => [s * (x - d), y + Math.cos(a) * rr, z - Math.sin(a) * rr * s * (E.eye[0] < x * s ? 1 : -1)];
+        // (a is clockwise from twelve as we face it: from the road the face's right is −z)
+        const ring = (rr, d) => Array.from({ length: 40 }, (_, i) => E.pt(at((i / 40) * Math.PI * 2, rr, d)));
+        P.path(g, ring(r * 1.16, 0.05)); g.fillStyle = css(E.L(pc('#3d4350'), C0, 0)); g.fill();
+        P.path(g, ring(r * 1.1, 0.07)); g.fillStyle = css(E.L(pc('#b9bec6'), C0, 0.3)); g.fill();
+        P.path(g, ring(r, 0.08)); g.fillStyle = css(E.night ? mix(pc('#f6f1e2'), C.lit, 0.25) : E.L(pc('#f6f2e8'), C0, 0.5)); g.fill();
+        const ink = E.night ? pc('#2b2b33') : E.L(pc('#24242c'), C0, 0);
+        for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, big = i % 5 === 0; rule(g, E.pt(at(a, r * (big ? 0.8 : 0.88), 0.081)), E.pt(at(a, r * 0.94, 0.081)), ink, Math.max(0.5, sc * r * (big ? 0.045 : 0.015)), { dry: 0 }); }
+        if (sc * r > 18) for (let i = 1; i <= 12; i++) {
+            const a = (i / 12) * Math.PI * 2, c = E.pt(at(a, r * 0.66, 0.081)), str = String(i), cw = sc * r * 0.14, ch = sc * r * 0.2, wdt = cw * str.length * 1.05;
+            P.letter(g, str, { o: [c[0] - wdt / 2, c[1] - ch / 2], u: [cw, 0], v: [0, ch] }, { col: ink, w: Math.max(0.6, sc * r * 0.028), seed: 'clk' + i, jitter: 0.008 });
+        }
+        if (hm) clockHands(g, (p) => E.pt(p), at, sc, hm.h, hm.m, ink);
+        // the glass's shine
+        const sh = [E.pt(at(-0.9, r * 0.9, 0.09)), E.pt(at(-0.5, r * 0.95, 0.09)), E.pt(at(-0.7, r * 0.45, 0.09))];
+        P.path(g, sh); g.fillStyle = css(T.white, 0.18); g.fill();
+        // the bracket under it
+        E.box([s * (x - 0.02), y - r * 1.3, z + 0.05], [s * (x + 0.06), y - r * 1.1, z - 0.05], T.steelDark, {});
+    }
+    // the hands at h:m (fractional), on a face given by at(angle, radius, d)
+    function clockHands(g, pt, at, sc, h, m, ink) {
+        const { r } = CLOCK, am = (m / 60) * Math.PI * 2, ah = ((h % 12) / 12 + m / 720) * Math.PI * 2;
+        const hand = (a, len, tail, wd) => { const p0 = pt(at(a + Math.PI, r * tail, 0.085)), p1 = pt(at(a, r * len, 0.085)); P.stroke(g, [p0, p1], Math.max(0.8, sc * r * wd), ink, { t0: 1, t1: 0.55 }); };
+        hand(ah, 0.52, 0.12, 0.085);
+        hand(am, 0.8, 0.14, 0.06);
+        const c = pt(at(0, 0, 0.086)); P.dab(g, c[0], c[1], sc * r * 0.1, sc * r * 0.1, 0, ink, { seed: 'hub' });
+    }
+
+    // ------------------------------------------------------------------ the bicycle park and the verge
+    // A rack of bicycles parked slantwise along the line (a cat under one), behind them the shed
+    // with its corrugated roof on steel posts (a cat on its edge), more bicycles in its shade.
+    const SHED = { xf: HALF + 1.4, xb: HALF + 5.0, z0: -98.2, z1: -105.4, yf: 2.25, yb: 2.7 };
+    const BIKES = [[-98.6, 'silver'], [-99.25, 'red'], [-99.95, 'blue'], [-100.6, 'cream'], [-101.3, 'silver'], [-102.0, 'green'], [-102.7, 'red'], [-103.5, 'navy'], [-104.3, 'silver']];
+    function bikes(E, L) {
+        const { s, z0, z1 } = L, A = faceOf(s, HALF, z0);
+        // the rack's rail
+        E.put([s * (HALF + 0.95), 0.3, (z0 + z1) / 2], () => {
+            const pm = [s * (HALF + 0.95), 0.3, (z0 + z1) / 2];
+            E.line([s * (HALF + 0.95), 0.32, z0 - 0.6], [s * (HALF + 0.95), 0.32, z1 + 1.4], E.L(T.steel, pm, 0.3), w(E, pm, 0.04, 0.6, 4), { dry: 0 });
+            for (let z = z0 - 0.6; z > z1 + 1.3; z -= 1.4) E.line([s * (HALF + 0.95), 0, z], [s * (HALF + 0.95), 0.32, z], E.L(T.steelDark, pm, 0), w(E, pm, 0.035, 0.6, 3), { dry: 0 });
+        }, 0, [[s * (HALF + 0.9), 0, z1], [s * (HALF + 1.0), 0.4, z0]]);
+        BIKES.forEach(([z, col], i) => E.put([s * (HALF + 0.5), 0.5, z], () => K.bicycle(E, [s * (HALF + 0.25), 0, z + 0.25], s > 0 ? -0.55 : Math.PI + 0.55, T[col] ?? T.steel, { r: 0.31, basket: i % 3 !== 1 }), 0, [[s * (HALF + 0.1), 0, z - 0.6], [s * (HALF + 1.4), 1.2, z + 0.6]]));
+        // the shed: its roof (seen from under it) on its posts, the bicycles in its shade, its tube
+        const { xf, xb, yf, yb } = SHED, sz0 = SHED.z0, sz1 = SHED.z1;
+        E.put([s * xf, yf, (sz0 + sz1) / 2], () => {
+            const q = (u, v) => E.pt([s * lerp(xf - 0.2, xb, v), lerp(yf, yb, v), lerp(sz0 + 0.2, sz1 - 0.2, u)]), pm = [s * (xf + 1), yf, (sz0 + sz1) / 2], sc = E.sc(pm);
+            const see = E.eye[1] < yf;
+            poly(E.g, rect(q, 0, 1, 0, 1), E.L(see ? pc('#a9b8bd') : pc('#c9d2d0'), pm, see ? -0.5 : 0.4));
+            if (sc > 8) for (let u = 0; u < 1; u += 0.09 / (sz0 - sz1)) rule(E.g, q(u, 0), q(u, 1), E.L(mix(pc('#a9b8bd'), T.deep, 0.3), pm, -0.5), clamp(sc * 0.01, 0.4, 1.6), { alpha: 0.45 });
+            E.line([s * (xf - 0.2), yf, sz0 + 0.2], [s * (xf - 0.2), yf, sz1 - 0.2], E.L(T.steel, pm, 0.2), w(E, pm, 0.07, 0.8, 7), { dry: 0 });
+            for (let k = 0; k < 6; k++) E.line([s * (xf - 0.2), yf - 0.01, sz0 - 1 - k * 1.1], [s * (xf - 0.2), yf - 0.4 - 0.3 * (k % 2), sz0 - 1.1 - k * 1.1], E.L(T.rust, pm, 0), w(E, pm, 0.03, 0.5, 3), { alpha: 0.35, dry: 0.4 });
+            const tp = q(0.5, 0.3); P.dab(E.g, tp[0], tp[1], sc * 0.6, sc * 0.05, 0, C.tube, { seed: 'shedtube' });
+            S_unit(E, { p: [s * (xf + 1), yf, (sz0 + sz1) / 2], c: tp, r: sc * 0.6, col: css(C.tube) });
+        }, 0, [[s * (xf - 0.3), yf - 0.4, sz1], [s * (xb + 0.1), yb + 0.1, sz0]], { mv: { plane: [yb - yf, -(s * xb - s * (xf - 0.2)), (yb - yf) * s * (xf - 0.2) - (s * xb - s * (xf - 0.2)) * yf] } });
+        E.put([s * xf, 1.1, (sz0 + sz1) / 2], () => {
+            const pm = [s * xf, 1.1, (sz0 + sz1) / 2];
+            for (let z = sz0; z >= sz1 - 0.01; z -= 2.4) E.line([s * xf, 0, z], [s * xf, yf, z], E.L(T.steel, pm, 0.1), w(E, pm, 0.07, 0.7, 7), { dry: 0 });
+        }, 0, [[s * (xf - 0.1), 0, sz1], [s * (xf + 0.1), yf, sz0]]);
+        const r = P.rng('rd/shedbikes');
+        for (let z = sz0 - 0.4; z > sz1 + 0.3; z -= 0.55) { const col = ['silver', 'navy', 'red', 'cream', 'green'][Math.floor(r() * 5)]; E.put([s * (xf + 0.8), 0.5, z], () => K.bicycle(E, [s * (xf + 0.4), 0, z], s > 0 ? 0.15 : Math.PI, mix(T[col] ?? T.steel, T.deep, 0.35), { r: 0.31, basket: false }), 0, [[s * (xf + 0.2), 0, z - 0.6], [s * (xf + 2.2), 1.2, z + 0.6]]); }
+        // the back of the shed: a wall of corrugated sheet
+        E.put([s * xb, 1.3, (sz0 + sz1) / 2], () => {
+            const A2 = faceOf(s, xb, sz0), len = sz0 - sz1, pm = A2(len / 2, 1.2), q = qOf(E, A2, 0, len, 0, yb, 0.001), sc = E.sc(pm);
+            poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#9fb0b6'), pm, -0.5));
+            if (sc > 8) for (let u = 0; u < 1; u += 0.1 / len) rule(E.g, q(u, 0), q(u, 1), E.L(T.deep, pm, -0.4), 0.8, { alpha: 0.3 });
+        }, 0, [[s * (xb - 0.1), 0, sz1], [s * (xb + 0.1), yb, sz0]]);
+    }
+    // shrubs on the grass, the railway's fence along z = −115.5, the warning sign for the crossing
+    function verge(E, L) {
+        const { s, z0, z1 } = L;
+        for (const [x, z, R, k] of [[HALF + 1.2, -107.2, 0.8, 0], [HALF + 2.6, -109.0, 1.1, 1], [HALF + 0.9, -111.2, 0.7, 2], [HALF + 4.2, -112.8, 1.3, 3], [HALF + 7.5, -108.6, 1.4, 4]]) {
+            E.put([s * x, 0.6, z], () => shrub(E, [s * x, 0, z], R, 'vg' + k), 0, [[s * (x - R), 0, z - R], [s * (x + R), R * 1.4, z + R]]);
+        }
+        // the fence: concrete posts, three steel rails, the mesh, from the line out (square to the road)
+        const zw = -115.5;
+        E.put([s * (HALF + 6), 0.7, zw], () => {
+            const pm = [s * (HALF + 6), 0.7, zw], sc = E.sc(pm);
+            const q = (u, v) => E.pt([s * lerp(HALF + 0.2, 60, u), lerp(0, 1.3, v), zw]);
+            poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#6f7e6c'), pm, -0.3), 0.28);
+            for (const v of [0.1, 0.55, 1]) rule(E.g, q(0, v), q(1, v), E.L(T.steel, pm, 0.2), w(E, pm, 0.03, 0.5, 3), { dry: 0 });
+            for (let x = HALF + 0.2; x < 60; x += 2) E.box([s * (x - 0.06), 0, zw - 0.06], [s * (x + 0.06), 1.4, zw + 0.06], C.lid, {});
+        }, 0, [[s * HALF, 0, zw - 0.2], [s * 60, 1.5, zw + 0.2]], { mv: { zw }, at: zw + 6 });
+        // the sign: a yellow diamond with a train on it, on its pole by the line
+        E.put([s * (HALF - 0.15), 2.0, -108.5], () => {
+            const p = [s * (HALF - 0.15), 0, -108.5], sc = E.sc(p);
+            E.line(p, [p[0], 2.6, p[2]], E.L(T.steel, p, 0.2), w(E, p, 0.05, 0.6, 5), { dry: 0 });
+            const c0 = [p[0], 2.35, p[2]], dm = (a, b) => E.pt([p[0] - s * 0.03, c0[1] + b, p[2] - a]);
+            const pts = [dm(0, 0.42), dm(0.42, 0), dm(0, -0.42), dm(-0.42, 0)];
+            P.path(E.g, pts); E.g.fillStyle = css(E.L(pc('#f2cf3c'), c0, 0.3)); E.g.fill();
+            E.g.lineWidth = Math.max(1, sc * 0.03); E.g.strokeStyle = css(E.L(T.ink, c0, 0)); E.g.stroke();
+            if (sc > 10) { const lo = [dm(-0.2, -0.12), dm(0.2, -0.12), dm(0.2, 0.06), dm(0.08, 0.06), dm(0.08, 0.14), dm(-0.2, 0.14)]; P.path(E.g, lo); E.g.fillStyle = css(E.L(T.ink, c0, 0)); E.g.fill(); }
+        }, 0, [[s * (HALF - 0.7), 0, -109], [s * (HALF + 0.4), 2.9, -108]]);
+    }
+    function shrub(E, p, R, seed) {
+        const { g } = E, r = P.rng('rd/sb' + seed), sc = E.sc(p);
+        for (const [k, col, dy] of [[1, C.hedgeDark, 0.2], [0.85, C.hedge, 0], [0.55, C.hedgeLit, -0.25]]) for (let i = 0; i < 34; i++) {
+            const a = r() * 6.28, rr = Math.sqrt(r()) * k, q = E.pt([p[0], R * 0.55 + Math.sin(a) * rr * R * 0.55 - dy * R * 0.3, p[2] + Math.cos(a) * rr * R]);
+            P.dab(g, q[0], q[1], sc * R * 0.32, sc * R * 0.2, r() * 3, E.L(col, p, -dy * 2), { alpha: 0.92, seed: i });
+        }
+    }
+
+    // ------------------------------------------------------------------ poles, lamps, wires
+    // A concrete pole: tapered, its step bolts, the crossarms and their insulators, a transformer on
+    // some, and on the lamps' the arm out over the road with the lamp (its tube is drawn live).
+    const POLE_H = 10.5;
+    function pole(E, P0) {
+        const { g } = E, z = P0.z, x = POLE_X, p = [x, 0, z], sc = E.sc([x, 2, z]), r = P.rng('rd/pole' + z);
+        E.cyl(p, 0.17, 0.11, POLE_H, C.pole, { top: C.poleDark, n: 10 });
+        if (sc > 12) { for (let k = 0; k < 6; k++) { const y = 0.4 + r() * 3; E.line([x - 0.15, y, z + 0.05], [x - 0.15, y - 0.3 - r() * 0.6, z + 0.05], E.L(T.tar, p, 0), clamp(sc * 0.02, 0.5, 3), { alpha: 0.15, dry: 0.5 }); } E.fill([[x - 0.17, 1.0, z + 0.1], [x - 0.17, 1.0, z - 0.1], [x - 0.15, 1.6, z - 0.09], [x - 0.15, 1.6, z + 0.09]], E.L(pc('#e8e4d4'), p, 0.2)); }
+        for (let y = 2.4; y < POLE_H - 0.6; y += 0.45) E.line([x - 0.14, y, z], [x - 0.36, y, z + (y * 7 % 2 > 1 ? 0.1 : -0.1)], E.L(T.steelDark, p, 0), w(E, [x, y, z], 0.025, 0.4, 2.5), { dry: 0 });
+        for (const [y, l] of [[POLE_H - 0.35, 1.6], [POLE_H - 1.1, 1.3]]) {
+            E.box([x - l / 2, y - 0.05, z - 0.05], [x + l / 2, y + 0.05, z + 0.05], C.poleDark, {});
+            for (const u of [-0.45, -0.15, 0.15, 0.45]) { const ip = [x + u * l, y + 0.12, z]; E.cyl([ip[0], y + 0.05, z], 0.04, 0.03, 0.12, pc('#e9e4dc'), { n: 8 }); }
+        }
+        if (P0.tx) E.cyl([x + 0.35, POLE_H - 3.2, z], 0.24, 0.24, 0.9, pc('#9aa3a8'), { top: pc('#7f878c'), n: 10 });
+        if (P0.lamp) {
+            const l = P0.lamp, ay = l.y, tip = [x - l.arm, ay + 0.15, z];
+            E.line([x - 0.1, ay - 0.15, z], [x - 0.5, ay + 0.2, z], E.L(C.pole, p, 0.2), w(E, [x, ay, z], 0.05, 0.6, 5), { dry: 0 });
+            E.line([x - 0.5, ay + 0.2, z], tip, E.L(C.pole, p, 0.2), w(E, [x, ay, z], 0.05, 0.6, 5), { dry: 0 });
+            E.line([x - 0.1, ay + 0.35, z], [x - 0.5, ay + 0.2, z], E.L(C.pole, p, 0.2), w(E, [x, ay, z], 0.03, 0.5, 3), { dry: 0 });
+            // the lamp's housing: a shallow white cover, open under it (the tube is live)
+            E.box([tip[0] - 0.55, ay - 0.02, z - 0.11], [tip[0] + 0.05, ay + 0.12, z + 0.11], C.lampHead, {});
+            E.fill([[tip[0] - 0.53, ay - 0.021, z - 0.08], [tip[0] + 0.03, ay - 0.021, z - 0.08], [tip[0] + 0.03, ay - 0.021, z + 0.08], [tip[0] - 0.53, ay - 0.021, z + 0.08]], E.L(pc('#cfd8d4'), p, -0.3));
+        }
+        // a notice plate, the number on it
+        if (sc > 18) { const q = E.lr((u, v) => E.pt([x - 0.13, lerp(2.0, 2.3, v), z + lerp(0.07, -0.07, u)])); poly(g, rect(q, 0, 1, 0, 1), E.L(T.white, p, 0.2)); E.text(q, String(30 + Math.round(-z / 3)), { u: 0.1, v: 0.8, cw: 0.38, ch: 0.5, col: E.L(T.ink, p, 0), min: 1 }); }
+    }
+    // the wires from pole to pole (a sag in each), on the road's line of poles at x = POLE_X
+    const sag = (a, b, u, d) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - d * 4 * u * (1 - u), lerp(a[2], b[2], u)];
+    function wires(E, z0, z1, x, ys, dd = 0.35) {
+        const pm = [x, ys[0], (z0 + z1) / 2];
+        for (const [y, dx, d] of ys.map((y, i) => [y, [-0.6, 0.6, -0.3, 0.3, 0][i % 5], dd * (1 + 0.15 * (i % 3))])) {
+            const a = [x + dx, y, z0], b = [x + dx, y, z1], pts = [];
+            for (let k = 0; k <= 16; k++) pts.push(E.pt(sag(a, b, k / 16, d)));
+            P.stroke(E.g, pts, w(E, pm, 0.02, 0.6, 2.2), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.9 });
+        }
+    }
+
+    // ------------------------------------------------------------------ the back street and the far town
+    // tall poles along x = 16 behind the houses, their wires at 8 m (the gulls sit on them)
+    function backPoles(E) {
+        for (const z of BACK.poles) E.put([BACK.x, 4, z], () => {
+            const p = [BACK.x, 0, z];
+            E.cyl(p, 0.2, 0.13, BACK.y + 1.2, C.pole, { n: 8 });
+            E.box([BACK.x - 0.8, BACK.y - 0.05, z - 0.05], [BACK.x + 0.8, BACK.y + 0.05, z + 0.05], C.poleDark, {});
+            E.box([BACK.x - 0.6, BACK.y + 0.65, z - 0.05], [BACK.x + 0.6, BACK.y + 0.75, z + 0.05], C.poleDark, {});
+        }, 0, [[BACK.x - 1, 0, z - 0.5], [BACK.x + 1, BACK.y + 1.3, z + 0.5]]);
+        for (let i = 0; i < BACK.poles.length - 1; i++) {
+            const za = BACK.poles[i], zb = BACK.poles[i + 1];
+            E.put([BACK.x, BACK.y, (za + zb) / 2], () => {
+                const pm = [BACK.x, BACK.y, (za + zb) / 2];
+                for (const [dx, y, d] of [[-0.6, BACK.y + 0.06, 0.55], [0, BACK.y + 0.06, 0.62], [0.6, BACK.y + 0.06, 0.5], [0, BACK.y + 0.76, 0.45]]) {
+                    const pts = []; for (let k = 0; k <= 20; k++) pts.push(E.pt(sag([BACK.x + dx, y, za], [BACK.x + dx, y, zb], k / 20, d)));
+                    P.stroke(E.g, pts, w(E, pm, 0.022, 0.6, 2), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.85 });
+                }
+            }, 0, [[BACK.x - 1, BACK.y - 1, zb], [BACK.x + 1, BACK.y + 1, za]]);
+        }
+    }
+    // the far town: low roofs over roofs at x 28–60 in chunks of 8 m (each at its own depth), aerials,
+    // a few trees, the bathhouse's chimney; gaps over the single storeys where the light shows
+    const FAR = { x0: 27, chunk: 8 };
+    function farTown(E, z0, z1) {
+        for (let za = z0; za > z1; za -= FAR.chunk) {
+            const zb = za - FAR.chunk;
+            if (za < -116 && zb > -124.5) continue;
+            for (const [band, x0] of [[0, 27], [1, 40]]) E.put([x0, 3, (za + zb) / 2], () => farChunk(E, za, zb, band, x0), 0, [[x0, 0, zb], [x0 + 14, 14, za]]);
+        }
+        E.put([46, 8, -38], () => {
+            const p = [46, 0, -38], sc = E.sc(p), col = pc('#b7a49a');
+            E.cyl(p, 0.75, 0.5, 21, col, { top: T.deep, n: 10 });
+            for (const y of [6, 12, 18]) E.line([45.2, y, -38], [46.8, y, -38], E.L(mix(col, T.deep, 0.4), p, 0), w(E, [46, y, -38], 0.15, 0.6, 3), { alpha: 0.6 });
+            const t = E.pt([46, 21, -38]); P.dab(E.g, t[0], t[1] - sc * 0.6, sc * 1.6, sc * 0.6, -0.3, E.L(pc('#c9c1cc'), p, 0.4), { alpha: 0.35, seed: 'smoke' });
+        }, 0, [[45, 0, -39], [47, 22, -37]]);
+    }
+    function farChunk(E, za, zb, band, x0) {
+        const r = P.rng('rd/far' + band + '/' + za), list = [];
+        for (let z = za; z > zb; ) {
+            const wz = 5 + r() * 5, tall = band === 1 && r() < 0.45, xf = x0 + r() * 3, d = 6 + r() * 3, h = tall ? 5.6 : 2.8, rise = 1.4 + r() * 0.4;
+            list.push({ xf, xb: xf + d, za: z, zb: z - wz, h, rise, wall: WALLS[Math.floor(r() * WALLS.length)], roof: ROOFS[Math.floor(r() * ROOFS.length)], win: r(), tree: r() < 0.25, k: list.length });
+            z -= wz + 0.8 + r() * 2.5;
+        }
+        for (const b of list) {
+            const pm = [b.xf, b.h / 2, (b.za + b.zb) / 2], q = qOf(E, faceOf(1, b.xf, b.za), 0, b.za - b.zb, 0, b.h, 0);
+            if (b.tree) { const tp = [b.xf - 1.5, 0, b.za + 1]; for (let i = 0; i < 26; i++) { const a = r() * 6.28, rr = Math.sqrt(r()), p = E.pt([tp[0], 3.4 + Math.sin(a) * rr * 2.2, tp[2] + Math.cos(a) * rr * 2.6]); P.dab(E.g, p[0], p[1], E.sc(tp) * 1.1, E.sc(tp) * 0.7, r(), E.L(i % 3 ? C.pineDark : C.pine, tp, 0.2), { alpha: 0.95, seed: i }); } }
+            poly(E.g, rect(q, 0, 1, 0, 1), E.L(b.wall, pm, -0.05));
+            const xr = b.xf + (b.xb - b.xf) / 2, ov = 0.4;
+            E.fill([[b.xf - ov, b.h, b.za + 0.3], [b.xf - ov, b.h, b.zb - 0.3], [xr, b.h + b.rise, b.zb - 0.3], [xr, b.h + b.rise, b.za + 0.3]], E.L(b.roof, pm, 0.35));
+            E.line([b.xf - ov, b.h, b.za + 0.3], [b.xf - ov, b.h, b.zb - 0.3], E.L(mix(b.roof, T.deep, 0.5), pm, -0.3), w(E, pm, 0.12, 0.6, 3), { dry: 0 });
+            E.line([xr, b.h + b.rise, b.za + 0.3], [xr, b.h + b.rise, b.zb - 0.3], E.L(mix(b.roof, T.deep, 0.3), pm, 0.2), w(E, pm, 0.15, 0.6, 3), { dry: 0 });
+            // windows: dark at dusk, some lit in the night painting
+            for (let k = 0; k < (b.h > 4 ? 2 : 1); k++) for (let u = 0.15; u < 0.85; u += 0.35) {
+                const lit = E.night && P.rng('fw' + b.k + za + k + u)() < 0.55, v0 = k ? 0.62 : 0.3;
+                poly(E.g, rect(q, u, u + 0.16, v0, v0 + 0.2), lit ? mix(C.lit, C.litDeep, 0.3) : E.L(C.glassDusk, pm, 0.3), lit ? 1 : 0.85);
+            }
+            if (r() < 0.6) { const ap = [xr, b.h + b.rise, b.za - 1]; E.line(ap, [xr, b.h + b.rise + 1.8, ap[2]], E.L(C.wire, pm, 0), w(E, pm, 0.04, 0.5, 1.2), { dry: 0 }); E.line([xr, b.h + b.rise + 1.6, ap[2]], [xr, b.h + b.rise + 1.6, ap[2] - 1.2], E.L(C.wire, pm, 0), w(E, pm, 0.04, 0.5, 1.2), { dry: 0 }); }
+        }
+    }
+
+    // ------------------------------------------------------------------ the ground
+    // Between z0 and z1, everything level: the asphalt with its repairs and cracks, the white edge
+    // lines, manholes, the gutters' lids, the lots' ground (the forecourt's concrete, the vacant
+    // lot's earth, the allotments' furrows, the shop's floor lit by its tubes, the verge's grass),
+    // the far fields under the far town.
+    const MANHOLES = [[1.0, -14.5], [-0.8, -38.0], [1.1, -61.0], [-0.9, -84.2], [0.9, -104.6]];
+    function ground(E, z0, z1) {
+        const { g } = E, za = Math.max(z0, z1), zb = Math.min(z0, z1), quad = (x0, x1, a, b, y = 0) => [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]];
+        const zm = (za + zb) / 2, pm = [0, 0, zm];
+        // the far field first: a dull ground under the far town, out to the haze
+        E.fill(quad(HALF, 400, za, zb), E.L(pc('#8c8f86'), [30, 0, zm], 0.1));
+        E.fill(quad(-400, -HALF, za, zb), E.L(pc('#8c8f86'), [-30, 0, zm], 0.1));
+        // the lots' ground on the pans' side
+        for (const L of PLAN) {
+            if (L.s < 0 || L.z1 > za || L.z0 < zb) continue;
+            const a = Math.min(za, L.z0), b = Math.max(zb, L.z1), s = L.s;
+            if (L.kind === 'vacant') {
+                E.fill(quad(HALF, 12, a, b), E.L(C.earth, [7, 0, (a + b) / 2], 0.2));
+                E.fill(quad(12, 27.5, a + 0.6, b - 0.8), E.L(mix(C.earth, T.deep, 0.15), [18, 0, (a + b) / 2], 0.15));
+                // the furrows in the allotments, the path between them
+                for (let x = 12.6; x < 27; x += 0.8) E.line([x, 0.004, a + 0.6], [x, 0.004, b - 0.8], E.L(mix(C.earth, T.deep, 0.35), [x, 0, (a + b) / 2], -0.3), w(E, [x, 0, (a + b) / 2], 0.18, 0.6, 12), { alpha: 0.6, dry: 0.3, seed: x });
+                const r = P.rng('rd/lotg' + a);
+                for (let k = 0; k < 220; k++) { const x = lerp(HALF, 12, r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 6) P.dab(g, p[0], p[1], ss * (0.3 + 0.3 * r()), ss * (0.05 + 0.05 * r()), 0, E.L(r() < 0.6 ? C.weedDark : C.weed, [x, 0, z], 0.1), { alpha: 0.7, seed: k }); }
+            } else if (L.kind === 'station' || L.kind === 'bikes' || L.kind === 'flats') {
+                const xr = L.kind === 'station' ? STATION.xf : L.kind === 'flats' ? FLATS.xf : SHED.xb;
+                E.fill(quad(HALF, xr, a, b), E.L(pc('#cfc6bc'), [HALF + 1, 0, (a + b) / 2], 0.25));
+                for (let z = Math.floor(a); z > b; z -= 2) E.line([HALF, 0.003, z], [xr, 0.003, z], E.L(pc('#a99f98'), [HALF + 1, 0, z], -0.3), w(E, [HALF + 1, 0, z], 0.01, 0.4, 1.4), { alpha: 0.6 });
+                if (L.kind === 'station') E.fill(quad(STATION.xf - STATION.porch - 0.1, STATION.xf, Math.min(a, STATION.pz0), Math.max(b, STATION.pz1), 0.06), E.L(pc('#d9d0c4'), [STATION.xf - 0.5, 0, STATION.pz0], 0.3));
+            } else if (L.kind === 'verge') {
+                E.fill(quad(HALF, 60, a, b), E.L(pc('#93a77f'), [8, 0, (a + b) / 2], 0.2));
+                const r = P.rng('rd/verge' + a);
+                for (let k = 0; k < 260; k++) { const x = lerp(HALF, 20, r() * r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 6) P.dab(g, p[0], p[1], ss * (0.25 + 0.3 * r()), ss * 0.06, 0, E.L(r() < 0.5 ? C.weed : C.weedDark, [x, 0, z], 0.2), { alpha: 0.6, seed: k }); }
+            } else if (L.kind === 'tv') {
+                E.fill(quad(HALF, HALF + 3.0, a, b), E.I(pc('#d9d4c6'), [HALF + 1.5, 0, (a + b) / 2], 0.3));
+                for (let x = HALF + 0.3; x < HALF + 3; x += 0.3) E.line([x, 0.003, a], [x, 0.003, b], E.I(pc('#b9b2a4'), [x, 0, a], 0), w(E, [x, 0, a], 0.01, 0.4, 1.2), { alpha: 0.5 });
+            } else E.fill(quad(HALF, HALF + 0.6, a, b), E.L(pc('#c9c1b8'), [HALF + 0.3, 0, (a + b) / 2], 0.2));
+        }
+        // (the crossing's corridor beyond the fence: bare ballast, the crossing's own set paints it)
+        if (zb < -115.5) E.fill(quad(HALF + 0.2, 400, Math.min(za, -115.5), Math.max(zb, -124.5)), E.L(pc('#9c958f'), [30, 0, -120], 0));
+        // the asphalt, its repairs and cracks, the grain
+        const xa = HALF - 0.35;
+        grade(g, E.c.poly(quad(-xa, xa, za, zb)), E.pt([0, 0, za]), E.pt([0, 0, zb]), [E.L(C.tar, pm, 0.25), E.L(C.tar, pm, 0.2)], { seed: 'rd/tar' + za, drift: 0.02, streak: 0.4, flat: true });
+        const r = P.rng('rd/asph' + Math.round(za));
+        for (let k = 0; k < Math.round((za - zb) * 0.5); k++) {
+            const x = (r() - 0.5) * 5.6, z = lerp(za, zb, r()), lw = 0.6 + r() * 1.8, ll = 0.8 + r() * 3;
+            E.fill(quad(x - lw / 2, x + lw / 2, z, z - ll, 0.002), E.L(mix(C.tar, r() < 0.5 ? T.deep : T.white, 0.12), [x, 0, z], 0.2), 0.55);
+        }
+        for (let k = 0; k < Math.round((za - zb) * 0.8); k++) {
+            const x = (r() - 0.5) * 6, z = lerp(za, zb, r()), pts = [];
+            for (let j = 0; j < 5; j++) pts.push(E.pt([x + (r() - 0.5) * 0.6 * j, 0.003, z - j * 0.25]));
+            if (E.sc([x, 0, z]) > 30) P.stroke(g, pts, clamp(E.sc([x, 0, z]) * 0.008, 0.4, 2), E.L(C.tarDark, [x, 0, z], -0.3), { t0: 0.6, t1: 0.2, alpha: 0.6 });
+        }
+        if (E.sc([0, 0, zm]) > 20) for (let k = 0; k < Math.round((za - zb) * 60); k++) { const x = (r() - 0.5) * 2 * xa, z = lerp(za, zb, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 50) P.dab(g, p[0], p[1], ss * 0.025, ss * 0.012, 0, E.L(mix(C.tar, r() < 0.5 ? T.white : T.deep, 0.25), [x, 0, z], 0.2), { alpha: 0.6, seed: k }); }
+        // the edge lines, worn
+        for (const sd of [-1, 1]) {
+            E.fill(quad(sd * LINE - 0.075, sd * LINE + 0.075, za, zb, 0.004), E.L(C.lineW, [sd * LINE, 0, zm], 0.3), 0.92);
+            for (let k = 0; k < Math.round((za - zb) * 1.2); k++) { const z = lerp(za, zb, r()); E.fill(quad(sd * LINE - 0.08, sd * LINE + 0.08, z, z - 0.1 - r() * 0.4, 0.005), E.L(C.tar, [sd * LINE, 0, z], 0.2), 0.45); }
+        }
+        // the stop line before the crossing (on the lane towards it)
+        if (za > -114.8 && zb < -114.4) E.fill(quad(0.1, LINE - 0.2, -114.4, -114.85, 0.005), E.L(C.lineW, [1.5, 0, -114.6], 0.3), 0.95);
+        // the manholes: an iron lid in its ring, a pattern cast on it
+        for (const [x, z] of MANHOLES) {
+            if (z > za + 0.4 || z < zb - 0.4) continue;
+            const ring = (R) => Array.from({ length: 24 }, (_, i) => E.pt([x + Math.cos((i / 24) * 6.283) * R, 0.004, z + Math.sin((i / 24) * 6.283) * R]));
+            P.path(g, ring(0.36)); g.fillStyle = css(E.L(pc('#8a8682'), [x, 0, z], 0.2)); g.fill();
+            P.path(g, ring(0.3)); g.fillStyle = css(E.L(pc('#5f5b5c'), [x, 0, z], 0.1)); g.fill();
+            if (E.sc([x, 0, z]) > 40) for (let i = 0; i < 6; i++) { const a = (i / 6) * 3.14; P.rule(g, E.pt([x + Math.cos(a) * 0.28, 0.005, z + Math.sin(a) * 0.28]), E.pt([x - Math.cos(a) * 0.28, 0.005, z - Math.sin(a) * 0.28]), E.L(pc('#77726f'), [x, 0, z], 0.3), 1, { alpha: 0.6 }); }
+        }
+        for (const s of [1, -1]) gutter(E, s, za, zb);
+    }
+
+    // ------------------------------------------------------------------ painting a view
+    // c: a camera of the avenue's kind; L: 0 dusk, 1 night. o: sink(items, E) (the pieces of a pan:
+    // the items are handed over instead of painted), units (what the lit things declare), floor
+    // [z0, z1] (the ground alone, a strip of a pan), only: 'win' (the lit windows alone), noHands
+    function paintRoad(g, c, L, o = {}) {
+        const E = kitFor(g, c, L, o), v = c.view, items = [], seen = new Map();
+        E.tag = null;
+        E.noHands = !!o.noHands;
+        E.put = (p, draw, first = 0, box, opt = {}) => {
+            const id0 = (E.tag ?? '') + '|' + p.map((u) => u.toFixed(3)).join(',') + '|' + first, n = seen.get(id0) ?? 0;
+            seen.set(id0, n + 1);
+            if (o.only && E.tag !== o.only) return;
+            if (!opt.at && v.near && c.depth(p) < v.near) return;
+            if (!c.shows(box ?? [[p[0] - 1.5, 0, p[2] - 1.5], [p[0] + 1.5, Math.max(3.5, p[1] + 1.5), p[2] + 1.5]])) return;
+            items.push({ z: c.depth(p), draw, first, p, box, zkey: false, x0: 0, tag: E.tag, id: id0 + '#' + n, mv: opt.mv, at: opt.at });
+        };
+        if (o.floor) { ground(E, o.floor[0], o.floor[1]); return; }
+        if (!o.sink && !o.only) ground(E, 0, -126);
+        for (const Lt of PLAN) {
+            const xs = Lt.s * HALF, xe = Lt.s * (HALF + (Lt.kind === 'vacant' ? 28 : 12));
+            if (!c.shows([[Math.min(xs, xe), 0, Lt.z1], [Math.max(xs, xe), 9, Lt.z0]])) continue;
+            ({ home, tv: tvShop, vacant, old: oldHouse, shop, garage, flats, station, bikes, verge })[Lt.kind]?.(E, Lt);
+        }
+        // the road's poles and their wires, the drops to the houses
+        const ps = POLES.slice().sort((a, b) => b.z - a.z);
+        ps.forEach((P0, i) => {
+            E.put([POLE_X, 2, P0.z], () => pole(E, { ...P0, tx: i % 3 === 1 }), 0, [[POLE_X - 1.5, 0, P0.z - 0.4], [POLE_X + 1, POLE_H + 0.3, P0.z + 0.4]]);
+            const nx = ps[i + 1];
+            if (nx) E.put([POLE_X, 9, (P0.z + nx.z) / 2], () => {
+                wires(E, P0.z, nx.z, POLE_X, [10.3, 10.3, 9.55, 9.55, 6.4]);
+                const pm = [POLE_X, 8, P0.z];
+                for (const [tx, ty, dz] of [[-HALF - 1.6, 5.4, -2.5], [HALF + 2.8, 5.2, 3.0]]) { const a = [POLE_X, 9.4, P0.z], b = [tx, ty, P0.z + dz], pts = []; for (let k = 0; k <= 10; k++) pts.push(E.pt(sag(a, b, k / 10, 0.25))); P.stroke(E.g, pts, w(E, pm, 0.015, 0.5, 1.6), E.L(C.wire, pm, 0), { t0: 1, t1: 1, alpha: 0.8 }); }
+            }, 0, [[-HALF - 2, 5, nx.z], [HALF + 3, 10.6, P0.z]]);
+        });
+        backPoles(E);
+        farTown(E, 8, -150);
+        // the near end of the avenue, far up the road (seen from the crossing): its mouth lit warm
+        if (c.fwd[2] > 0.9) E.put([0, 2.5, 0.2], () => {
+            const Q = (u, v) => [lerp(-HALF, HALF, u), lerp(0, 4.6, v), 0.2], R3 = (u0, u1, v0, v1) => [Q(u0, v0), Q(u1, v0), Q(u1, v1), Q(u0, v1)], pm = [0, 2, 0.2];
+            E.fill(R3(-0.15, 1.15, 0, 1.25), E.L(pc('#a99aa8'), pm, 0));
+            E.fill(R3(0.05, 0.95, 0, 0.92), mix(T.inside, C.lit, 0.4));
+            P.glow(E.g, ...E.pt(Q(0.5, 0.4)), E.sc(pm) * 4, E.sc(pm) * 2.5, C.lit, 0.4, 'screen');
+            E.fill(R3(-0.2, 1.2, 1.15, 1.3), E.L(pc('#7c7f95'), pm, 0.3));
+        }, 0, [[-HALF - 1, 0, 0], [HALF + 1, 6, 0.4]]);
+        if (o.sink) return o.sink(items, E);
+        items.sort((a, b) => b.z - a.z || b.first - a.first);
+        for (const it of items) it.draw();
+    }
+
+    // ------------------------------------------------------------------ what comes on, and when
+    const hash = (str) => P.rng(str)();
+    /** When a window (an item tagged 'win', at z) comes on: through bars 34–39 near the mouth, 36–47 near the station. */
+    const winOnAt = (id, z) => (z > -40 ? lerp(B(34), B(40), hash('won' + id)) : lerp(B(36), B(47), hash('won' + id)));
+    function winMix(id, z, t) {
+        const tt = twos(t), t0 = winOnAt(id, z);
+        if (tt < t0) return 0;
+        // (a tube in a kitchen starts with a flicker: on, off, on)
+        if (hash('wfl' + id) < 0.35) { const k = Math.floor((tt - t0) * 12 + 1e-6); if (k === 1) return 0; }
+        return 1;
+    }
+    /** A street lamp's light (0…1) at t: on at its time in the dusk with a tube's flicker; in bar 43 out in a row towards the crossing, one a beat, and back together. */
+    const LAMP_ON = [B(36, 1.5), B(37, 3), B(38, 2), B(39, 1), B(39, 3)], LAMP_OUT = [B(43, 0), B(43, 0), B(43, 1), B(43, 2), B(43, 3)], LAMP_BACK = B(43, 3.5);
+    function lampOn(i, t) {
+        const tt = twos(t);
+        if (tt < LAMP_ON[i]) return 0;
+        const k = Math.floor((tt - LAMP_ON[i]) * 12 + 1e-6);
+        let on = k === 1 ? 0 : k === 2 ? 0.45 : 1;
+        if (tt >= LAMP_OUT[i] && tt < LAMP_BACK) on = 0;
+        else if (tt >= LAMP_BACK && tt < LAMP_BACK + 0.34) on = [0.35, 0, 1, 0.5][Math.floor((tt - LAMP_BACK) * 12 + 1e-6)] ?? 1;
+        return on;
+    }
+    // a lamp's pool of light on the road, and its tube with the halo round it
+    function lampPool(g, c, l, on) {
+        if (on <= 0.01) return;
+        const lx = l.x - l.arm + 0.25, R = 3.6, p0 = [lx, 0, l.z];
+        if (c.depth(p0) < 0.5) return;
+        const q = [[lx, 0, l.z - R], [lx, 0, l.z + R], [lx - R, 0, l.z], [lx + R, 0, l.z]].filter((p) => c.depth(p) > 0.3).map((p) => c.pt(p));
+        if (q.length < 2) return;
+        const m = c.pt(p0), rx = Math.max(...q.map((p) => Math.abs(p[0] - m[0]))), ry = Math.max(...q.map((p) => Math.abs(p[1] - m[1])));
+        P.glow(g, m[0], m[1], rx, Math.max(ry, rx * 0.08), C.tube, 0.34 * on, 'screen');
+        P.glow(g, m[0], m[1], rx * 0.5, Math.max(ry * 0.5, rx * 0.05), pc('#fbfff4'), 0.22 * on, 'screen');
+    }
+    function lampHead(g, c, l, on, k = 1) {
+        const hp = [l.x - l.arm + 0.25, l.y - 0.03, l.z];
+        if (c.depth(hp) < 0.5) return;
+        const [x, y] = c.pt(hp), sc = c.F / c.depth(hp);
+        if (x < -400 || x > W + 400 || y < -400) return;
+        if (on > 0.01) {
+            P.glow(g, x, y, sc * 2.2, sc * 1.6, C.tube, 0.35 * on * k, 'screen');
+            P.glow(g, x, y, sc * 0.7, sc * 0.4, pc('#ffffff'), 0.55 * on * k, 'screen');
+        }
+        // the tube itself, under the cover (seen from below)
+        const a = c.pt([hp[0] - 0.24, hp[1], hp[2]]), b = c.pt([hp[0] + 0.24, hp[1], hp[2]]);
+        P.rule(g, a, b, on > 0.01 ? mix(C.tube, pc('#ffffff'), 0.5 * on) : pc('#8f9796'), Math.max(1, sc * 0.05), { dry: 0 });
+        if (on > 0.5 && sc > 60) CelFilm.sparkle(g, x, y, sc * 0.9, 0, { color: '#f4fff0', alpha: 0.5 * on, twinkle: 0, seed: l.i });
+    }
+    // the cats: one on the house's wall in bar 34; three in bar 41, each lifting its head on its own beat
+    function catLive(g, c, cat, t, L) {
+        const tt = twos(t), k = cat.at === null ? 0 : smooth(0, 2 / 12, tt - B(41, cat.at)), ear = cat.at === null ? (Math.floor(tt * 12) % 23 < 2 ? 1 : 0) : (tt > B(41, cat.at) && tt < B(41, cat.at) + 3 / 12 ? 1 : 0);
+        const cam0 = (x, y, z) => { const p = c.P({ x, y: y + cat.y, z }); return [p.x, p.y, p.s]; };
+        cam0.eye = [c.eye[0], c.eye[1] - cat.y, c.eye[2]]; cam0.fwd = c.fwd;
+        const lit = (col, kk = 0) => L(pc(col), [cat.x, cat.y + 0.3, cat.z], kk);
+        Mob.cat(g, cam0, cat.x, cat.z, lit, { psi: cat.psi, up: k, ear: ear * 0.8, tail: Math.sin(tt * 3 + cat.z) * 0.5, size: cat.size, coat: cat.coat, fur: cat.fur, furDark: cat.furDark, look: k * 0.3 });
+    }
+    // the gulls on the back street's wires: still, a head turned now and then (on twos)
+    function gullsLive(g, c, t, z0, z1) {
+        const tt = twos(t);
+        for (const [z, wi, dir] of GULLS) {
+            if (z > z0 || z < z1) continue;
+            const pi = BACK.poles.findIndex((pz, i) => pz >= z && BACK.poles[i + 1] < z);
+            if (pi < 0) continue;
+            const za = BACK.poles[pi], zb = BACK.poles[pi + 1], u = (za - z) / (za - zb), dx = [-0.6, 0, 0.6][wi], d = [0.55, 0.62, 0.5][wi];
+            const p = sag([BACK.x + dx, BACK.y + 0.06, za], [BACK.x + dx, BACK.y + 0.06, zb], u, d), dd = c.depth(p);
+            if (dd < 2) continue;
+            const [x, y] = c.pt(p), size = (0.48 * c.F) / dd, flip = Math.floor(tt * 1.3 + z * 7) % 5 === 0 ? -1 : 1;
+            if (x < -40 || x > W + 40) continue;
+            Gull.sit(g, x, y, size, dir * flip);
+        }
+    }
+    // the green light, low ahead: the crossing's own clock for it when that set is loaded, else the same
+    const LIGHT = { x: 2000, z: -1000 };
+    function greenAt(t) {
+        if (typeof Crossing !== 'undefined' && Crossing.greenAt) return Crossing.greenAt(t);
+        const y = t < B(47) ? 300 : t < B(48) ? lerp(300, 40, smooth(B(47), B(48), t)) : lerp(40, -120, clamp((t - B(48)) / (B(50) - B(48))));
+        return { p: [LIGHT.x, y, LIGHT.z], glow: 1 - smooth(B(51), B(53) + 0.6, t) * 0.85 };
+    }
+    const GREEN = pc('#7de4b0'), PALE = pc('#d9ffe6');
+    function greenLight(g, c, t) {
+        if (t < B(33)) return;
+        const L = greenAt(twos(t)), m = c.P({ x: L.p[0], y: L.p[1], z: L.p[2] });
+        if (m.depth < 10 || m.x < -900 || m.x > W + 900) return;
+        const br = 1 + 0.07 * Math.sin(t * 5.2), hor = c.cy;
+        const y = Math.min(m.y, hor + 6);
+        P.glow(g, m.x, y, 520 * L.glow, 300 * L.glow, GREEN, 0.22 * L.glow, 'source-over');
+        P.glow(g, m.x, y, 190 * br, 160 * br, GREEN, 0.32 * L.glow, 'source-over');
+        if (m.y < hor + 10) {
+            P.glow(g, m.x, m.y, 70 * br, 70 * br, GREEN, 0.9, 'source-over');
+            P.dab(g, m.x, m.y, 14, 14, 0, PALE, { seed: 1 });
+            CelFilm.sparkle(g, m.x, m.y, 92, t, { color: '#b4ffd6', rot: 0.5 + 0.2 * Math.sin(t * 1.3), twinkle: 0.35, seed: 3 });
+        }
+    }
+    // the night coming over the sky: a veil from the top, the first stars of our own
+    const STARS = (() => { const r = P.rng('road-stars'); return Array.from({ length: 90 }, (_, i) => ({ u: r(), v: r() * r(), s: 0.7 + r() * 1.1, i })); })();
+    function nightSky(g, v, t) {
+        const n = night(t);
+        if (n <= 0.01) return;
+        const gr = g.createLinearGradient(0, 0, 0, v.cy + 20);
+        gr.addColorStop(0, css(pc('#1c2346'), 0.82 * n)); gr.addColorStop(0.6, css(pc('#2b3560'), 0.62 * n)); gr.addColorStop(1, css(pc('#46507a'), 0.42 * n));
+        g.fillStyle = gr; g.fillRect(-20, -20, W + 40, v.cy + 40);
+        const d = Math.floor(t * 6 + 1e-6);
+        for (const s of STARS) {
+            const x = s.u * W, y = s.v * (v.cy - 120), a = smooth(0.3, 0.9, n) * (P.rng('rtw' + s.i + '/' + d)() < 0.15 ? 0.4 : 1);
+            if (a < 0.02) continue;
+            P.dab(g, x, y, 3.6 * s.s, 3.6 * s.s, 0, pc('#fff6ee'), { alpha: 0.9 * a, seed: s.i });
+        }
+    }
+
+    // ------------------------------------------------------------------ the road as a world of the avenue's rigs
+    const SPANS = [[-24, -0.4], [-117, -79]];
+    WORLDS.push({
+        name: 'road', signAt: 2.0,
+        spans: (rig) => (rig.name === 'side' ? SPANS : []),
+        items: (g, c, L, units, sink) => paintRoad(g, c, L, { sink, units }),
+        ground: (g, c, L, z0, z1) => paintRoad(g, c, L, { floor: [z0, z1] }),
+        mix: (t, st) => st?.night ?? night(t),
+        pieceMix: (pb, t) => (pb.tag === 'win' ? winMix(pb.id, pb.zs, t) : undefined),
+        sky: (g, env, rig, c, t) => {
+            if (rig.name !== 'side' || c.eye[2] > 6) return;
+            const v = { name: 'road-' + rig.name, yaw: AZ_Z + 90 * rig.look, f: rig.f, cy: rig.cy };
+            Sky.back(g, env, v, t);
+            nightSky(g, v, t);
+            greenLight(g, c, t);
+        },
+        onGround: (g, rig, c, t) => { if (rig.name === 'side') for (const l of LAMPS) if (Math.abs(l.z - c.eye[2]) < 14) lampPool(g, c, l, lampOn(l.i, t)); },
+        live: (rig, zc, t) => {
+            if (rig.name !== 'side' || zc > 4) return [];
+            const out = [], d = (x) => (x - rig.x) * rig.look, c0 = sideCamFor(rig, zc), L = lightOf(c0, 1);
+            const mixL = (col, p, k) => mix(lightOf(c0, 0)(col, p, k), L(col, p, k), night(t));
+            if (zc > -26 && zc < 6) out.push({ d: d(HALF - TV.d) - 0.02, draw: (g, c) => screens(g, c, t) });
+            for (const l of LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
+            for (const cat of CATS) if (Math.abs(cat.z - zc) < 12 && (cat.at !== null ? t >= B(40) : t < B(40))) out.push({ d: d(cat.x) + 0.08, draw: (g, c) => catLive(g, c, cat, t, mixL) });
+            out.push({ d: d(BACK.x) - 0.1, draw: (g, c) => gullsLive(g, c, t, zc + 16, zc - 22) });
+            return out;
+        },
+    });
+    const sideCamFor = (rig, zc) => K.sideCam(rig, zc);
+
+    // ------------------------------------------------------------------ the views
+    // 'clock' (bar 39): close on the station's clock from the road, looking up at it; its hands
+    // spin (three hours round in three beats, slowing) and stop at 5:47 on the fourth with a jolt.
+    // 'lamps' (bar 43): from the road by the crossing up the road to the avenue, the lamps in a row.
+    const VIEWS = {
+        clock: { eye: [CLOCK.x - 3.3, CLOCK.y - 0.7, CLOCK.z + 0.5], target: [CLOCK.x, CLOCK.y + 0.05, CLOCK.z], level: false, f: 2350, cx: 720, cy: 540, near: 0.3, winAt: B(39) },
+        lamps: { eye: [-0.3, 1.5, -112.5], target: [-0.3, 1.62, 0], level: false, f: 1100, cx: 720, cy: 590, near: 0.3, winAt: B(43) },
+    };
+    const cams = {};
+    /** A view's camera (for the figures drawn on it). */
+    function cam(view) { return (cams[view] = cams[view] ?? makeCam(view, VIEWS[view])); }
+    function skyOf(view) {
+        const c = cam(view), yaw = AZ_Z + Math.atan2(c.fwd[0], c.fwd[2]) / DEG, pitch = Math.asin(c.fwd[1]);
+        // (a long lens keeps the sky's own: its clouds are painted for the walk's lenses)
+        return { name: 'road-' + view, yaw, f: Math.min(c.F, 1150), cy: c.cy + c.F * Math.tan(pitch) };
+    }
+    function clockTime(t) {
+        const tt = twos(t), u = clamp((tt - B(39)) / (B(39, 3) - B(39))), e = 1 - Math.pow(1 - u, 3);
+        let T = 5 * 60 + CLOCK.m + 180 * (e - 1);
+        if (tt >= B(39, 3)) { const k = Math.floor((tt - B(39, 3)) * 12 + 1e-6); T += [1.2, -0.5, 0.2][k] ?? 0; }
+        return { h: Math.floor(T / 60), m: T - 60 * Math.floor(T / 60) };
+    }
+    /**
+     * The road at t in a view, everything behind the figures:
+     *   'pan'    the walk's pan (Avenue's rig 'side' on the road's z, Road.Z(t)); o as Avenue.sideBack
+     *            (o.layer 'back' | 'fore' | 'all', default 'back'; o.z the camera's z; o.rig)
+     *   'clock'  the insert on the station's clock (bar 39), its hands live
+     *   'lamps'  up the road from the crossing (bar 43), its lamps live
+     * Returns the camera, for the figures.
+     */
+    function back(g, env, view, t = 0, o = {}) {
+        if (view === 'pan') return Avenue.sideBack(g, env, o.rig ?? 'side', t, { ...o, z: o.z ?? Z(t), layer: o.layer ?? 'back' });
+        const c = cam(view), v = VIEWS[view], n = o.night ?? night(t);
+        Sky.back(g, env, skyOf(view), t);
+        nightSky(g, skyOf(view), t);
+        greenLight(g, c, t);
+        const paint = (L, only) => (gg) => { paintRoad(gg, c, L, { noHands: view === 'clock', only }); P.gouache(gg, 1); };
+        Motion.sprite('road/' + view + '/0', { x: 0, y: 0, w: W, h: H }, env.k, paint(0)).draw(g);
+        if (n > 0) { g.save(); g.globalAlpha = n; Motion.sprite('road/' + view + '/1', { x: 0, y: 0, w: W, h: H }, env.k, paint(1)).draw(g); g.restore(); }
+        // the windows lit by the view's time (they came on one by one before it)
+        const wins = Motion.sprite('road/' + view + '/win', { x: 0, y: 0, w: W, h: H }, env.k, (gg) => {
+            const keep = [];
+            paintRoad(gg, c, 1, { only: 'win', sink: (items) => { for (const it of items) if (winOnAt(it.id, it.box ? (it.box[0][2] + it.box[1][2]) / 2 : it.p[2]) <= v.winAt) keep.push(it); } });
+            keep.sort((a, b) => b.z - a.z).forEach((it) => it.draw());
+            P.gouache(gg, 1);
+        });
+        wins.draw(g);
+        if (view === 'clock') {
+            const { h, m } = clockTime(t), at = (a, rr, d = 0) => [CLOCK.x - d, CLOCK.y + Math.cos(a) * rr, CLOCK.z - Math.sin(a) * rr], sc = c.F / c.depth([CLOCK.x, CLOCK.y, CLOCK.z]);
+            const ink = mix(pc('#24242c'), pc('#2b2b33'), n);
+            // the hands' shadow on the face, then the hands
+            g.save(); g.globalAlpha = 0.18; clockHands(g, (p) => { const q = c.pt(p); return [q[0] + sc * 0.012, q[1] + sc * 0.016]; }, at, sc, h, m, pc('#000000')); g.restore();
+            clockHands(g, (p) => c.pt(p), at, sc, h, m, ink);
+        }
+        if (view === 'lamps') {
+            for (const l of LAMPS) lampPool(g, c, l, lampOn(l.i, t));
+            for (const l of LAMPS) lampHead(g, c, l, lampOn(l.i, t), 1.2);
+        }
+        return c;
+    }
+    /** What is in front of the figures: the pan's near layer (nothing for the other views). */
+    function fore(g, env, view, t = 0, o = {}) {
+        if (view === 'pan') return Avenue.sideBack(g, env, o.rig ?? 'side', t, { ...o, z: o.z ?? Z(t), layer: 'fore' });
+        return cam(view);
+    }
+    /** The walk's camera z at t: the avenue's pan out of the mouth to bar 40, then from z −91 by the station, the walk's clock held through bars 45 and 47 (other shots). */
+    const WALK_BARS = [40, 41, 42, 43, 44, 46, 48];
+    function Z(t) {
+        if (t < B(40)) return K.sideZ(t);
+        let s = 0;
+        for (const n of WALK_BARS) s += clamp(t - B(n), 0, B(n + 1) - B(n));
+        return -91 - SPEED * s;
+    }
+    /** A figure's light on the road at (x, y, z) at t (the dusk's and the night's mixed), as (col, k) → paint. */
+    function figLight(x, z, y = 1, t = 0) {
+        const pc0 = { eye: [x - 2.4, 1.2, z], dist: () => 2.4 }, l0 = lightOf(pc0, 0), l1 = lightOf(pc0, 1), n = night(t);
+        return (col, k = 0) => mix(l0(pc(col), [x, y, z], k), l1(pc(col), [x, y, z], k), n);
+    }
+    return { night, Z, back, fore, cam, VIEWS, light: figLight, lampOn, clockTime, greenAt, PLAN, LAMPS, POLES, CATS, CLOCK, STATION, TVS, TV, SPANS, HALF, LINE, POLE_X, paint: paintRoad };
+})();

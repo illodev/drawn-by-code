@@ -14,7 +14,7 @@
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/riku-walk2/scene.js --at 45,49.5 --size 1440
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/riku-walk2/scene.js --from 48.41 --to 54.9 --size 960
 (() => {
-    const DIR = 'sandbox/2026-12-06-i-ran/';
+    const DIR = 'sandbox/2026-12-06-i-ran/', DBG = false;
     const B = (n, k) => Song.B(n, k);
     // the walk: a step a beat (147.7 BPM), 0.62 m a step, so a cycle (two steps) is 1.24 m; his
     // right heel strikes on bar 25's downbeat and on every other beat after it
@@ -64,6 +64,7 @@
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }, { family: 'Anton', src: 'fonts/Anton-latin.woff2' }],
         draw(g, t, env) {
             Cel.begin(g, env);
+            globalThis.__dbg = DBG;
             SHOTS = SHOTS ?? list();
             const s = SHOTS.find(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
             if (!s) { g.fillStyle = '#222'; g.fillRect(0, 0, 1440, 1080); return; }

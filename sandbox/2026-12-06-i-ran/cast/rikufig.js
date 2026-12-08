@@ -75,6 +75,8 @@ const RikuFig = (() => {
         jeans: '#adc0d6', jeansShade: '#8fa3c3', jeansLight: '#cad7e6', jeansIn: '#6c7f9e', stitch: '#b46d28', rivet: '#b97b4c',
         belt: '#5c4038', beltShade: '#44302c', beltStitch: '#a28466', beltEdge: '#36272a',
         paper: '#c3a27c', paperShade: '#a1825f', paperEdge: '#6b5446', mark: '#dfa6ae', label: '#f4eee0', band: '#3e4a70',
+        // the trainers: white leather, a cream cupsole on a grey rubber outsole, a navy heel tab
+        trainer: '#f4f0e9', trainerShade: '#c2c3d2', midsole: '#efe4d0', midsoleShade: '#c6b79c', outsole: '#a9a4a6', outsoleShade: '#7f7a80', heelTab: '#3e4a70', lace: '#f8f5ef',
     };
     HEX.sleeveIn = '#5d7c45';
     Object.assign(HEX, { hairLine: R0.hairLine, mouth: R0.mouth, print: R0.print, printShade: R0.printShade, foamPore: R0.foamPore, foamLight: R0.foamLight, steelLight: '#e6e8ee' });
@@ -137,6 +139,9 @@ const RikuFig = (() => {
     // back of the hand and the knuckles are what shows from behind, the thumb hidden in front)
     const CUP_POSE = { index: [20, 84, 52, 2], middle: [22, 88, 54, 0], ring: [25, 88, 52, -2], little: [29, 84, 50, -5], thumb: { out: 26, down: 12, nail: [0, 0.55, 0.83], bend: [8, 16] } };
     const WL0 = [-0.279, 1.07, -0.03], UL0 = [0.16, -1, 0.26], BL0 = [-1, 0.14, 0.02];
+    // the hand swinging with the walk (see the walking arm in draw): the fingers loosely curled
+    // and together, each a little more than the one before, the thumb easy along the index
+    const WALK_HAND = { index: [22, 40, 20, 1], middle: [26, 46, 22, 0], ring: [30, 50, 22, -1], little: [34, 52, 22, -2.5], thumb: { out: 16, down: 22, nail: [0, 0.75, 0.66], bend: [12, 16] } };
 
     // The head, in metres from the kit's head centre (x his right, y up, z his face). The hair is a
     // mass a little bigger than the skull down to its hem (HEM: latitude by angle from the back: low
@@ -233,6 +238,71 @@ const RikuFig = (() => {
         return [W1, W2, BD].map((sh) => sh.map(([x, y, c]) => [(-(x + 12) * (x < -12 ? 1.2 : 1.6)) / 1000, ((y - 200) * 1.15) / 1000, c]));
     })();
     const PRINT = { y: 1.305, x: 0.004 };
+
+    // His head in PROFILE, his right side (the walk's pans): a drawing of its own, in the approved
+    // head's units (millimetres; the near eye of the three-quarter head is 47 wide) and on its
+    // landmarks (cast/riku.js: the eye line, the nose's point 40 under it, the mouth 58, the chin
+    // 82, the hair's top 150 over it, the ear from just over the eye line to the nose's point),
+    // built on the film's own profile (cast/mob.js SIDE) at the hero's size. x forward from the
+    // ear's middle, y down from the eye line. It lies in the head's own middle plane, so it bows
+    // and turns with the head, and the cups and the band (3D) sit where its ear is.
+    //   - the face: forehead, a brow ridge, the bridge's notch, a nose of one small point, the
+    //     lips, the notch under them, a small chin, the jaw straight back to under the lobe;
+    //   - the eye a WEDGE open to the front, the iris against its front edge, under the heaviest
+    //     line of the face (the lash, its tail flicked back past the corner), a crease, a brow;
+    //   - the ear behind the middle of the head, its rim, its fold and its bowl;
+    //   - the neck from the jaw (the throat, a hint of the larynx) and the nape, into the collar;
+    //   - the hair its own shape: the fringe in pointed strands standing off the forehead, a
+    //     sideburn's point before the ear, the hair round the ear's top, the back in pointed tufts
+    //     flicking out and down to the nape, a lick at the crown; the underside's dark, the slate
+    //     band of light across the crown in needles along the hair's fall, the partings.
+    const SIDEH = {
+        face: [[62, -96], [80, -78], [91, -58], [96, -40], [97.5, -30], [96, -21], [92.5, -12], [89.5, -5, 1], [91, 4], [95, 15], [100, 27], [104.5, 36], [107.5, 41, 1], [103, 44.6], [97, 46.4, 1], [96.6, 50], [97.6, 53.8, 1], [95.2, 57], [92.8, 58.6, 1], [95.2, 61.4], [95.8, 64.4, 1], [93, 67.8], [90.2, 70.4, 1], [91.4, 75], [89.6, 80], [84, 84.6], [74, 86.8], [58, 85], [42, 79], [28, 70.5], [16, 58.5], [8, 46, 1], [-6, 30], [-14, 0], [-8, -60], [20, -100]],
+        // where the outline is drawn: from the forehead under the fringe to the jaw's end
+        line: [1, 32],
+        neck: [[42, 76, 1], [33, 90], [24, 103], [19.5, 110], [17.5, 115, 1], [14, 122], [6, 140], [0, 158], [-108, 158], [-100, 128], [-88, 100], [-72, 70], [-58, 44, 1], [-30, 30], [0, 40]],
+        // (its two lines: the throat with the larynx's bump, the nape)
+        throat: [[38, 80], [30, 92], [24.5, 101.5], [21, 108], [17.6, 114], [14.4, 121], [8, 136]], nape: [[-60, 42], [-74, 70], [-89, 100], [-98, 126]],
+        jawShade: [[74, 86.8], [58, 85], [42, 79], [28, 70.5], [16, 58.5], [8, 46], [-4, 52], [-2, 78], [12, 96], [30, 102], [48, 98], [62, 93]],
+        napeShade: [[-58, 44], [-72, 70], [-88, 100], [-100, 128], [-108, 158], [-86, 158], [-78, 120], [-66, 84], [-48, 54]],
+        ear: [[9, -6, 1], [3, -11.5], [-6, -12.5], [-13, -7], [-16.5, 3.5], [-17, 16], [-14.5, 28], [-8.5, 37], [-1.5, 42.5], [5, 41.5], [8.6, 35, 1]],
+        earIn: [[[3.5, -5.5], [-5.5, -6.5], [-11, 0.5], [-12.5, 13], [-10.2, 25], [-5.5, 32.5]], [[1.5, 1], [-4.5, 6.5], [-6.8, 16], [-4, 25.5], [0.5, 29]], [[7.4, 12], [3.6, 15], [3.8, 20.5], [7.2, 22.5]], [[-2.5, 35.5], [2.5, 37]]],
+        earShade: [[2.5, 2.5, 1], [-3.5, 8.5], [-5.6, 17.5], [-2.6, 25.6], [3, 27.5, 1], [5.4, 20.5], [4.6, 10]],
+        eye: {
+            upper: [[85.7, 5.8], [85.9, -5], [84.6, -15], [79, -20], [72, -19.5], [65.5, -14], [60.5, -5.5]],
+            lower: [[85.7, 5.8], [85, 13.5], [82, 18.6], [76.6, 21], [70.8, 18.4], [65, 10], [60.5, -5.5]],
+            shut: [[85.7, 8.5], [84.8, 12.4], [82.4, 15.6], [78, 17.6], [72, 16.6], [66, 11.6], [60.5, 3.5]],
+            iris: { x: 80.4, y: 1.2, rx: 6.6, ry: 18.6 }, pupil: { rx: 0.42, ry: 0.46 }, shadow: 4,
+            lights: [{ x: 0.6, y: -7.6, rx: 2.4, ry: 4.4, rot: -0.2 }, { x: -1.8, y: 9.4, rx: 1.1, ry: 1.5 }],
+            lash: (u) => 0.5 + 0.5 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.8)), 0.7), lashW: 3.6, flickW: 1.5,
+            flicks: [[[61, -5.2], [56.5, -9.6], [52.5, -11.6]]], shutLashes: [[[61, 3.6], [56.5, 5.4], [53, 5.2]]],
+            lowerLine: [[73, 20.6], [67, 15], [62.6, 7]], crease: [[83.6, -23.6], [77, -26.4], [69.6, -25.8], [63.4, -21.2]],
+        },
+        brow: [[96.5, -31], [88, -34.8], [77, -35.8], [66, -32.8], [57.5, -27.4]], browW: 5.2,
+        nostril: [[100.6, 37.6], [97.8, 39.2], [97.4, 42.6]],
+        mouth: [[92.8, 58.6], [89, 59.3], [85.4, 58.9]], lip: [[94.6, 63.2], [91.8, 64]],
+        // the hair, from the fringe's top strand round the front, under the temple, the sideburn,
+        // over the ear, down behind it to the nape, up the back and over the crown. Few strands and
+        // big ones, as the three-quarter head has them: four in the fringe, standing off the
+        // forehead and falling to the brow and the eye's top; a sideburn's point before the ear;
+        // two at the nape lying on the neck; four flicking back off the back of the head, each
+        // larger than the one under it; a lick at the crown.
+        mass: [[112, -64, 1], [102, -56], [107, -42, 1], [97, -40], [99, -25, 1], [90, -36], [85, -21, 1], [79, -36], [70, -27, 1], [64, -42], [52, -45], [40, -41], [30, -33], [24, -21], [20, -4], [18, 15, 1], [12, -4], [7, -14], [-1, -20], [-11, -20], [-19, -12], [-23, 4], [-26, 22], [-31, 42], [-38, 62], [-46, 82, 1], [-56, 60], [-66, 70], [-78, 96, 1], [-84, 66], [-94, 58], [-116, 72, 1], [-106, 38], [-138, 30, 1], [-119, 2], [-144, -24, 1], [-121, -46], [-138, -82, 1], [-111, -100], [-96, -122], [-72, -140], [-44, -153], [-17, -159], [-9, -175, 1], [2, -160], [22, -158], [46, -150], [68, -136], [88, -116], [102, -96], [110, -80]],
+        // the underside's dark: behind the ear and at the nape, under the lowest tufts, its upper
+        // edge in points
+        under: [[[-21, -4, 1], [-23, 4], [-26, 22], [-31, 42], [-38, 62], [-46, 82, 1], [-56, 60], [-66, 70], [-78, 96, 1], [-84, 66], [-94, 58], [-116, 72, 1], [-106, 38], [-118, 26, 1], [-98, 24], [-92, 6, 1], [-78, 18], [-66, 2, 1], [-54, 14], [-42, -6, 1], [-34, 6]],
+            [[52, -45, 1], [40, -41], [30, -33], [24, -21], [20, -4], [18, 15, 1], [26, -6], [34, -22], [44, -30, 1]]],
+        // each strand's side away from the light: the fringe's, the back tufts' undersides
+        tuftShade: [[[107, -42, 1], [97, -40], [99, -25, 1], [90, -36], [85, -21, 1], [82, -36], [92, -50], [101, -54]], [[-138, 30, 1], [-119, 2], [-144, -24, 1], [-124, -34], [-112, -10], [-108, 12]], [[-138, -82, 1], [-111, -100], [-104, -88], [-114, -72]]],
+        // the partings, out from the crown's whorl along the fall to the valleys between strands
+        lines: [[[-30, -142], [-64, -120], [-98, -86], [-121, -46]], [[-26, -136], [-60, -102], [-90, -50], [-119, 2]], [[-20, -132], [-44, -92], [-66, -40], [-94, 58]], [[-14, -134], [-26, -96], [-40, -50], [-56, 60]], [[-8, -142], [22, -138], [56, -118], [86, -88], [97, -40]], [[-4, -134], [26, -116], [56, -84], [79, -36]], [[64, -66], [70, -44]], [[92, -76], [99, -56]]],
+        // the slate band of light across the crown, a needle along each lock
+        lights: [[[-40, -136, 1], [-62, -120], [-80, -100], [-92, -80, 1], [-74, -98], [-56, -116]], [[-14, -140, 1], [-24, -124], [-30, -104, 1], [-20, -122]], [[10, -142, 1], [8, -126], [6, -106, 1], [3, -124]], [[30, -138, 1], [36, -122], [38, -102, 1], [31, -121]], [[52, -128, 1], [62, -112], [68, -94, 1], [58, -111]], [[72, -114, 1], [84, -98], [90, -84, 1], [80, -97]]],
+        // where the cups sit worn (the ear's middle) and the card's place on the head (metres)
+        earAt: [0, 16],
+    };
+    // the card's point → the head's own metres (x his right; the card lies on the near side)
+    const sideP = (X, Y, sd = 1) => [sd * 0.068, -0.01 - Y / 1000, 0.006 + X / 1000];
 
     // ================================================================== the bare arm
     // The arm out of the sleeve is drawn the way cast/hand3.js draws a hand (whose steps it keeps to
@@ -530,7 +600,11 @@ const RikuFig = (() => {
         // avenue's light) run through this shot's light (its tint, its passing glow; not its shading
         // again), so the same grey-blue jeans in every shot, as each shot lights the shirt; on the
         // avenue, its own light.
-        const hipL = typeof Walkman !== 'undefined' && Walkman.LIGHT, jC = (n, k) => { const c = P.C(HEX[n]); return hipL && L !== hipL ? L(hipL(c, k), 0) : L(c, k); }, jPaint = (n, k) => P.css(jC(n, k));
+        // (the avenue's light is told by what it does to a grey: within a few levels of the hip
+        // view's, it is the same light, and the jeans take it once, not twice)
+        const hipL = typeof Walkman !== 'undefined' && Walkman.LIGHT, gq = [128, 128, 128];
+        const sameL = !hipL || L === hipL || (() => { const a = L(gq, 0.3), b = hipL(gq, 0.3); return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 30; })();
+        const jC = (n, k) => { const c = P.C(HEX[n]); return sameL ? L(c, k) : L(hipL(c, k), 0); }, jPaint = (n, k) => P.css(jC(n, k));
         const jLit = (n, k = 0.3) => jPaint(n, k), jDim = (n, k = -0.5) => jPaint(n, k);
         const stitchT = P.css(L(P.mix(P.C(HEX.shirtShade), P.C(Cel.INK), 0.3), 0.3)), stitchJ = jPaint('stitch', 0.45), stitchB = P.css(L(P.C(HEX.beltStitch), 0.5));
 
@@ -678,6 +752,11 @@ const RikuFig = (() => {
         // head) is laid there as a card square to the camera, its units millimetres
         const EC = [0.037, -0.01, 0.085];
         if (o.measure) return { eye: pj(at(EC)) };
+        // The head's view from this camera, by its own yaw (a head has one drawing a view): from in
+        // front under 22°, the approved three-quarter to 60°, the profile to 126°, from behind past
+        // that (o.view forces one)
+        const hF0 = rot([0, 0, 1]), toE0 = sub(eye, at([0, 0, 0])), yawE = Math.acos(clamp(dot(unit([hF0[0], 0, hF0[2]]), unit([toE0[0], 0, toE0[2]])), -1, 1));
+        const HV = o.view ?? (yawE < 0.38 ? 'front' : yawE < 1.05 ? 'q' : yawE < 2.2 ? 'side' : 'back');
 
         // ---------------------------------------------------------------- the headphones: where they are
         // Each cup: c where its foam meets its shell, n the way the foam faces, a the way to its
@@ -700,7 +779,7 @@ const RikuFig = (() => {
         const cupAt = (sd, k) => {
             const c0 = T(sd * CUP.x, CUP.y, CUP.z), n0 = unit(turn(CUP.y, [-sd * 0.35, 0.8, 0.5])), a0 = perp(turn(CUP.y, [0, 0.3, -1]), n0);
             if (k <= 0) return { c: c0, n: n0, a: a0, b: cross(n0, a0) };
-            const c1 = at(CAMH ? earOnCard(sd === nearSd) : [sd * 0.101, -0.016, -0.004]), n1 = unit(rot([-sd, 0, 0])), a1 = perp(rot([sd * 0.1, 1, -0.06]), n1);
+            const c1 = at(HV === 'side' ? (() => { const q = sideP(SIDEH.earAt[0], SIDEH.earAt[1]); return [sd * 0.099, q[1], q[2]]; })() : CAMH ? earOnCard(sd === nearSd) : [sd * 0.101, -0.016, -0.004]), n1 = unit(rot([-sd, 0, 0])), a1 = perp(rot([sd * 0.1, 1, -0.06]), n1);
             const q = slerp(qOf(n0, a0), qOf(n1, a1), k), n = unit(qRot(q, [1, 0, 0])), a = perp(qRot(q, [0, 1, 0]), n), sw = Math.sin(Math.PI * k);
             return { c: add(lerp3(c0, c1, k), turn(1.45, [sd * 0.06 * sw, 0.015 * sw, -0.01 * sw])), n, a, b: cross(n, a) };
         };
@@ -810,7 +889,7 @@ const RikuFig = (() => {
         // as well as a CelPaint camera)
         const V = o.camera ? Hand3.view(o.camera.right ? o.camera : { eye: o.camera.eye, right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], F: o.camera.f, cx: o.camera.cx, cy: o.camera.cy }) : null;
         if (o.bag) {
-            const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, [-0.5, -0.25, -1])) });
+            const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, o.walk ? [-0.62, -0.62, -0.5] : [-0.5, -0.25, -1])) });
             arms[0] = { i: 0, J: JL, E: own(A.elbow), W };
             leftHand = A;
             // (from behind the arm and its hand round the bag's bottom edge are one skin, drawn with the arm)
@@ -837,7 +916,20 @@ const RikuFig = (() => {
         } else { const a = armSwing(B, K, 0); arms[0] = { i: 0, J: JL, E: a.e, W: a.w }; }
         if (o.arm) arms[1] = { i: 1, J: JR, E: own(o.arm.e), W: own(o.arm.w), draw: o.arm.draw, hand: o.arm.hand };
         else if (!o.walk) arms[1] = { i: 1, J: JR, E: add(JR, [0.03, -0.28, 0.0]), W: add(JR, [0.04, -0.525, 0.03]) };
-        else { const a = armSwing(B, K, 1); arms[1] = { i: 1, J: JR, E: a.e, W: a.w }; }
+        else if (V) {
+            // walking: his right arm swings free against its leg, round his hip and the walkman on
+            // it (the elbow and the wrist a little out from his side), the hand relaxed: the
+            // fingers loosely curled and together, the thumb along the index, the palm to his
+            // thigh, the back of the hand out and a little back, so from his side its back and its
+            // thumb's side show; the wrist eased forward
+            // (reference: a young man walking past a peeling wall, seen from his side, Unsplash «Man
+            // walks beside a textured wall with a red sign», https://images.unsplash.com/photo-1781765751641-34ae7bf28014 :
+            // the near hand at the back of its swing, the forearm hanging, the back of the hand and
+            // the knuckles to us, the fingers curled under, the thumb tucked along the front)
+            const a = armSwing(B, K, 1), out = [0.034, 0, 0], Wr = add(add(a.w, out), [0.022, 0, 0]), fa = unit(sub(Wr, add(a.e, out)));
+            const A = Hand3.place({ shoulder: world(JR), wrist: world(Wr), u: worldDir(unit(add(fa, [0, 0, 0.14]))), w: worldDir(unit([1, 0, -0.36])), pose: WALK_HAND, side: 'right', upper: U, fore: FO, size: 0.97, swivel: worldDir([0.35, -0.25, -1]) });
+            arms[1] = { i: 1, J: JR, E: own(A.elbow), W: own(A.wrist), hand: A };
+        } else { const a = armSwing(B, K, 1); arms[1] = { i: 1, J: JR, E: a.e, W: a.w }; }
         // a shot that builds both arms (Hand3): their elbows and wrists, their forearms drawn by it
         if (o.arms) for (const i of [0, 1]) if (o.arms[i]) arms[i] = { i, J: K.sho[i], E: own(o.arms[i].e), W: own(o.arms[i].w), draw: o.arms[i].draw };
         // a shot that puts his hands on the headphones' cups: o.grip(the cups in the world, { shoulder,
@@ -1181,10 +1273,86 @@ const RikuFig = (() => {
         const skinPaint = { fill: lit('skin'), shade: skinSh, nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
         const leftHandDraw = () => { if (leftHand && V && !arms[0].hand) Hand3.draw(g, V.arm(leftHand), V.cam, { ...skinPaint, seed: 'lh', light: V.dir(LW3), behind: [bagBox()] }); };
 
+        // ---------------------------------------------------------------- the trainers
+        // White leather low-tops on a cream cupsole, each on its foot as the walk plants, rolls and
+        // lifts it (Mob's foot: pitched by a about its heel or its ball, turned out by yaw). In the
+        // foot's own frame: s along it from the heel's back (0) to the toe (1), w across from the
+        // inner sole edge (−1) over the top (0) to the outer one (+1). The pieces: the outsole (grey
+        // rubber, the tread's ticks on its edge), the midsole (cream, its stitching, the toe spring),
+        // the upper over the last (the heel counter, the quarters, the eyestay with five eyelets a
+        // side and the laces across it, the toe cap with its perforations, a navy heel tab); the
+        // shade a cool grey; the jeans' hem stacks over the collar.
+        const TR = { L: 0.285, back: -0.017, spring: 0.014 };
+        const TRW_L = [[0, 0.036], [0.3, 0.039], [0.5, 0.042], [0.68, 0.049], [0.85, 0.046], [1, 0.034]], TRW_M = [[0, 0.033], [0.3, 0.031], [0.45, 0.029], [0.66, 0.046], [0.85, 0.045], [1, 0.036]];
+        const TR_TH = [[0, 0.03], [0.4, 0.026], [0.75, 0.02], [1, 0.019]], TR_H = [[0, 0.083], [0.1, 0.087], [0.2, 0.08], [0.3, 0.09], [0.38, 0.098], [0.5, 0.088], [0.65, 0.071], [0.8, 0.057], [0.92, 0.047], [1, 0.035]];
+        const trainer = (i) => {
+            const sdI = i ? 1 : -1, ft = K.foot[i], a = ft.a, ty = ft.yaw;
+            const d0 = [Math.sin(ty), 0, Math.cos(ty)], d = [d0[0] * Math.cos(a), Math.sin(a), d0[2] * Math.cos(a)], up = [-d0[0] * Math.sin(a), Math.cos(a), -d0[2] * Math.sin(a)], lat = [sdI * Math.cos(ty), 0, -sdI * Math.sin(ty)];
+            const O = sub(sub(K.ank[i], mul(d, 0.055)), mul(up, B.ank)), at = (xi, eta, ze) => add(O, add(mul(d, xi), add(mul(lat, eta), mul(up, ze))));
+            const xiS = (s) => TR.back + s * TR.L;
+            const rnd = (s) => Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, s / 0.11)) ** 2)) * Math.sqrt(Math.max(0, 1 - Math.max(0, (s - 0.84) / 0.16) ** 2));
+            const hwL = (s) => tab(TRW_L, s) * rnd(s), hwM = (s) => tab(TRW_M, s) * rnd(s);
+            const zb = (s) => TR.spring * smooth(0.7, 1, s) ** 1.4 + 0.004 * (1 - smooth(0, 0.07, s)), zt = (s) => zb(s) + tab(TR_TH, s);
+            const ctr = at(xiS(0.5), 0, 0.03), side = (f) => (u, v) => sub(f(u, v), ctr);
+            // the sole's wall: round the outline (v: the heel, out along the outer side to the toe,
+            // back along the inner), from the ground (u 0) to its top edge (u 1), a little full
+            const loop = (v) => { const lt = v < 0.5, q = lt ? v * 2 : 2 - v * 2, s = (1 - Math.cos(Math.PI * q)) / 2; return { s, e: lt ? 1 : -1 }; };
+            const soleF = (u, v) => { const { s, e } = loop(v), hw = e > 0 ? hwL(s) : hwM(s); return at(xiS(s), e * (hw + 0.0015 * Math.sin(Math.PI * u)), lerp(zb(s), zt(s), u)); };
+            // the upper: s along, v across (w = 2v − 1) over the top, a little in from the sole's edge
+            const upF = (u, v) => { const s = u, an = (v * 2 - 1) * (Math.PI / 2), sn = Math.sin(an), cs = Math.cos(an), hw = Math.max(0, (sn > 0 ? hwL(s) : hwM(s)) - 0.0028); return at(xiS(s), sn * hw * (1 - 0.1 * cs ** 3), zt(s) + (tab(TR_H, s) - zt(s)) * cs ** 0.75); };
+            const SM = mesh(soleF, 6, 64, null, side(soleF)), UM = mesh(upF, 28, 24, null, side(upF));
+            const sp = sc * TR.L, big = sp > 60, huge = sp > 150;
+            const wv = (w) => (w + 1) / 2, onUp = (pts, k = 0.05) => onLine(UM, pts.map(([s, w]) => [s, wv(w)]), k);
+            // the sole: the outsole's band and the midsole over it, each lit and shaded
+            const SU = solid([cells(SM)], lit('midsole'));
+            paint(lightK(SM, 0.12), dim('midsoleShade'), SU);
+            const OU = cells(SM, (j) => j < 2);
+            paint(OU, lit('outsole', 0.2), SU);
+            paint(lightK(SM, 0.12, null, 0, (j, i2) => j < 2 && SM.cf[j][i2]), dim('outsoleShade'), OU);
+            // (its underside, when the foot lifts it towards us)
+            const bot = Array.from({ length: 40 }, (_, k) => SM.f(0, k / 40)), bn = mul(up, -1);
+            if (dot(bn, sub(eye, at(xiS(0.5), 0, 0))) > 0.02) { const bp = pathOf(bot.map(X)); solid([bp], dim('outsoleShade')); if (big) for (let k = 1; k < 6; k++) line([X(at(xiS(k / 6), -hwM(k / 6) * 0.8, 0)), X(at(xiS(k / 6 + 0.02), hwL(k / 6) * 0.8, 0))], 'trt' + i + k, 0.6); }
+            if (big) {
+                for (const r of onLine(SM, Array.from({ length: 33 }, (_, k) => [0.333, k / 32]), 0.04, 3)) line(r, 'tro' + i, 0.7);
+                // the midsole's stitching, the tread's ticks on the outsole's edge
+                const dOn = Math.max(0.0035 * sc, 2.4), dOff = Math.max(0.0022 * sc, 1.6);
+                for (const r of onLine(SM, Array.from({ length: 33 }, (_, k) => [0.68, k / 32]), 0.04, 3)) dashes(r, dOn, dOff, dim('midsoleShade', -0.3), Math.max(FW, Cel.local(g, 1.1)), 'trs' + i);
+                if (huge) for (let k = 0; k < 48; k++) { const v = (k + 0.5) / 48; if (SM.front(0.15, v, 0.1)) line([X(SM.f(0.02, v)), X(SM.f(0.3, v))], 'trk' + i + k, 0.45); }
+            }
+            // the upper
+            const UU = solid([cells(UM)], lit('trainer'));
+            paint(lightK(UM, 0.1), dim('trainerShade'), UU);
+            // the heel tab, navy, on the counter's top at the back
+            const tab3 = [];
+            for (let k = 0; k <= 8; k++) tab3.push([0.0, lerp(-0.34, 0.34, k / 8)]);
+            for (let k = 8; k >= 0; k--) tab3.push([0.07, lerp(-0.22, 0.22, k / 8)]);
+            if (UM.front(0.03, 0.5, -0.3)) { g.save(); g.clip(UU, 'nonzero'); Cel.piece(g, { shape: tab3.map(([s, w]) => X(upF(s, wv(w)))), fill: lit('heelTab'), line: fine(0.8), seed: 'trh' + i }); g.restore(); }
+            if (!big) return;
+            const seam = (pts, seed, m = 0.8) => { for (const r of onUp(pts)) line(r, seed + i, m); };
+            // the toe cap, the eyestay (its front's U), the quarters' seams, the heel counter's
+            seam([[0.7, -1], [0.75, -0.62], [0.795, 0], [0.75, 0.62], [0.7, 1]], 'trc', 0.85);
+            seam([[0.33, -0.46], [0.5, -0.43], [0.63, -0.38], [0.675, 0], [0.63, 0.38], [0.5, 0.43], [0.33, 0.46]], 'tre', 0.8);
+            for (const e of [-1, 1]) { seam([[0.33, e * 0.47], [0.3, e * 0.75], [0.31, e * 1]], 'trq' + e, 0.7); seam([[0.06, e * 0.36], [0.13, e * 0.62], [0.2, e * 0.98]], 'trb' + e, 0.75); }
+            // the eyelets and the laces across them (lifted off the tongue a little)
+            const lift = (s, w, h) => add(upF(s, wv(w)), mul(up, h));
+            const EY = [0.37, 0.43, 0.49, 0.55, 0.61];
+            EY.forEach((s, k) => {
+                if (!UM.front(s, 0.5, 0.05)) return;
+                const s2 = s + (k % 2 ? -0.008 : 0.008), bar = [[s - 0.009, -0.31], [s2 - 0.009, 0.31], [s2 + 0.009, 0.31], [s + 0.009, -0.31]].map(([a2, w]) => X(lift(a2, w, 0.0035)));
+                Cel.piece(g, { shape: bar, fill: lit('lace'), line: fine(0.7), seed: 'trl' + i + k, shade: [[[bar[0], bar[1], lerp2(bar[1], bar[2], 0.45), lerp2(bar[0], bar[3], 0.45)], dim('trainerShade')]] });
+                for (const e of [-1, 1]) if (UM.front(s, wv(e * 0.36), 0.05)) { const c = X(upF(s, wv(e * 0.36))), rr = Math.max(Cel.local(g, 1.1), 0.0028 * sc); Cel.piece(g, { shape: Array.from({ length: 8 }, (_, q) => [c[0] + rr * Math.cos((q / 8) * TAU), c[1] + rr * 0.8 * Math.sin((q / 8) * TAU)]), fill: dim('trainerShade', -0.6), line: fine(0.5), seed: 'trey' + i + k + e }); }
+            });
+            // the toe cap's perforations, in rows
+            if (huge) for (const [s, ws] of [[0.85, [-0.5, -0.25, 0, 0.25, 0.5]], [0.9, [-0.38, -0.13, 0.13, 0.38]], [0.945, [-0.25, 0, 0.25]]]) for (const w of ws) { if (!UM.front(s, wv(w), 0.1)) continue; const c = X(upF(s, wv(w))), rr = Math.max(Cel.local(g, 0.8), 0.0014 * sc); Cel.fill(g, Array.from({ length: 6 }, (_, q) => [c[0] + rr * Math.cos((q / 6) * TAU), c[1] + rr * Math.sin((q / 6) * TAU)]), dim('trainerShade', -0.4)); }
+        };
+        const lerp2 = (a2, b2, u) => [lerp(a2[0], b2[0], u), lerp(a2[1], b2[1], u)];
+
         // ---------------------------------------------------------------- the jeans
         // a leg: a tube down the thigh and the shin (the bend at the knee eased), room in the denim
+        // (the hem 2 cm past the ankle, so it breaks over the trainer's collar)
+        const HEM_PAST = 0.02;
         const legAt = (i) => {
-            const H = K.hip[i], Kn = K.knee[i], An = K.ank[i], l1 = len(sub(Kn, H)), l2 = len(sub(An, Kn)), Lt = l1 + l2 + 0.06, sd = i ? 1 : -1;
+            const H = K.hip[i], Kn = K.knee[i], An = K.ank[i], l1 = len(sub(Kn, H)), l2 = len(sub(An, Kn)), Lt = l1 + l2 + 0.06 + HEM_PAST, sd = i ? 1 : -1;
             const along = (t) => { const tt = t - 0.06; if (tt < l1) return add(H, mul(unit(sub(Kn, H)), tt)); return add(Kn, mul(unit(sub(An, Kn)), tt - l1)); };
             const dirAt = (t) => unit(sub(along(Math.min(Lt, t + 0.04)), along(Math.max(0, t - 0.04))));
             const f = (u, v) => {
@@ -1201,6 +1369,8 @@ const RikuFig = (() => {
             const legs = [0, 1].map((i) => { const Lg = legAt(i); return { i, Lg, M: mesh(Lg.f, 30, 36, Lg.c), d: pj(K.knee[i])[2] }; });
             const order = legs[0].d < legs[1].d ? [legs[0], legs[1]] : [legs[1], legs[0]];     // far (smaller) first
             const SU = cells(seat), LU = order.map((l) => cells(l.M));
+            // (the far trainer under everything; the near one over the far leg, under its own hem)
+            if (o.shoes !== false) trainer(order[0].i);
             solid([SU, ...LU], null);
             // (as the hip close-up paints them: the lit denim flat, and the shade one hard-edged cel
             // shape a tone down, its edge straight down each leg's side away from the light with a few
@@ -1209,6 +1379,7 @@ const RikuFig = (() => {
             const jn = jLit('jeans'), jd = jDim('jeansShade');
             const teeth = (u, i) => { const f = (u * 5.3 + i * 0.41) % 1; return 0.13 * Math.max(0, 1 - Math.abs(f - 0.5) / 0.06) ** 1.5 - 0.02 * Math.sin(u * 3.1 + i); };
             order.forEach((l, k) => {
+                if (k && o.shoes !== false) trainer(l.i);
                 if (k) solid([LU[k]], null);
                 paint(LU[k], jn);
                 paint(lightK(l.M, 0.08, (u) => teeth(u, l.i)), jd, LU[k]);
@@ -1914,6 +2085,56 @@ const RikuFig = (() => {
             else if (A.draw) A.draw(g);
         };
 
+        // ---------------------------------------------------------------- the head in profile (SIDEH)
+        // The card in the head's middle plane on the side we see: its units on the screen as a
+        // canvas transform (x forward, y down), so it bows and turns with the head.
+        const CMs = HV === 'side' ? (() => { const p0 = X(at(sideP(0, 0, nearSd))), px = X(at(sideP(10, 0, nearSd))), py = X(at(sideP(0, 10, nearSd))); return [(px[0] - p0[0]) / 10, (px[1] - p0[1]) / 10, (py[0] - p0[0]) / 10, (py[1] - p0[1]) / 10, p0[0], p0[1]]; })() : null;
+        // the neck from the jaw and the nape into the collar, the jaw's shadow on it, its side away
+        // from the light (the collar's ring hides its foot)
+        const sideNeck = () => {
+            g.save(); g.clip(overCollar(), 'nonzero'); g.transform(...CMs);
+            Cel.fill(g, SIDEH.neck, lit('skin'));
+            Cel.within(g, SIDEH.neck, () => { Cel.fill(g, SIDEH.jawShade, skinSh); Cel.fill(g, SIDEH.napeShade, skinSh); });
+            Cel.line(g, SIDEH.throat, { w: LW, color: INK, seed: 'sth', taper: [0.05, 0.1], tip: 0.2 });
+            Cel.line(g, SIDEH.nape, { w: LW, color: INK, seed: 'snp', taper: [0.05, 0.1], tip: 0.2 });
+            g.restore();
+            g.save(); g.clip(cells(neckM), 'nonzero'); paint(beyond(nearArc((v) => add(collarAt(1, v), [0, 0.007 + 0.002 * Math.sin(v * 17), 0])), false), skinSh); g.restore();
+        };
+        // the face, the ear, the features, the hair; then (the caller) the band and the near cup
+        const sideHead = () => {
+            const H = hairPaint(), S2 = SIDEH;
+            // (the hair's shadow on the forehead and the temple: its shape carried along the light,
+            // inside the face)
+            const d = X(sub(at([0, 0, 0.09]), mul(Lo, 0.01))), d0 = X(at([0, 0, 0.09]));
+            g.save(); g.transform(...CMs);
+            Cel.fill(g, S2.face, lit('skin'));
+            g.restore();
+            g.save();
+            g.translate(d[0] - d0[0], d[1] - d0[1]); g.transform(...CMs);
+            Cel.within(g, S2.face, () => Cel.fill(g, S2.mass, skinSh));
+            g.restore();
+            g.save(); g.transform(...CMs);
+            Cel.line(g, S2.face.slice(S2.line[0], S2.line[1] + 1), { w: LW, color: INK, seed: 'sfo', taper: [0.25, 0.15], tip: 0.2 });
+            // the ear: its rim's outline (its front runs into the cheek, no line), its bowl
+            Cel.fill(g, S2.ear, lit('skin'));
+            Cel.within(g, S2.ear, () => Cel.fill(g, S2.earShade, skinSh));
+            Cel.line(g, S2.ear, { w: LW, color: INK, seed: 'sea', taper: [0.3, 0.3], tip: 0.2 });
+            S2.earIn.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: INK, seed: 'sei' + i, taper: [[0.2, 0.35], [0.3, 0.3], [0.2, 0.3], [0.3, 0.3]][i], tip: 0.12 }));
+            // the features
+            const by = -2.2 * shut, open = 0.94 * (1 - shut);
+            Cel.line(g, Cel.move(S2.brow, 0, by), { wLocal: Math.max(Cel.local(g, Cel.LINE), S2.browW), profile: (u) => browW(1 - u), color: lit('hairDark', 0), seed: 'sbw', taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
+            Cel.line(g, S2.nostril, { w: FW * 0.9, color: INK, seed: 'sns', taper: [0.3, 0.4], tip: 0.2 });
+            Cel.line(g, S2.mouth, { w: FW, color: INK, seed: 'smo', taper: [0.1, 0.5], tip: 0.2 });
+            Cel.line(g, S2.lip, { w: FW * 0.85, color: lit('mouth', 0), seed: 'sml', taper: [0.35, 0.35], tip: 0.12 });
+            Cel.eye(g, { ...S2.eye, col: eyeCol }, { noBrow: true, open, look: FC.look ?? [0, 0] });
+            // the hair
+            Cel.piece(g, { shape: S2.mass, fill: H.base, line: { w: LW, color: INK }, seed: 'shm', shade: S2.under.map((sh) => [sh, H.dark]) });
+            Cel.within(g, S2.mass, () => S2.tuftShade.forEach((sh) => Cel.fill(g, sh, H.dark)));
+            S2.lights.forEach((l) => Cel.fill(g, l, H.light));
+            S2.lines.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: H.hl, seed: 'sl' + i, taper: [0.02, 0.7], tip: 0.5 }));
+            g.restore();
+        };
+
         // (a probe for the shot's checks: the chin, the collar under it, the near eye's width, in pixels)
         if (o.probe && CM) {
             // (the chin's lowest point; the collar's top edge at the front of the neck, its lowest on
@@ -1925,6 +2146,35 @@ const RikuFig = (() => {
             return { chin, eyeW, frontW: (front - chin[1]) / eyeW, farW: (far - chin[1]) / eyeW, pxm: sc };
         }
         // ================================================================ in order, far to near
+        // From his side (the camera within 40° of it): the far arm, then the bag pinned between it
+        // and his side, the legs, the shirt, the walkman on the near hip and its lead, the neck and
+        // the collar, the near arm swinging in front of all of it, the head and the headphones.
+        if (Math.abs(eye[0]) > Math.abs(eye[2]) * 1.2) {
+            const ni = eye[0] > 0 ? 1 : 0, nearA = arms[ni], farA = arms[1 - ni];
+            nearA.afterTee = true; farA.afterTee = false;
+            // (his left arm, clamping the bag to his ribs, is all behind his body from his right:
+            // only the bag's corners show, before and behind him)
+            if (o.bag && ni === 1) bag(); else armWhole(farA, true);
+            cupsPass(false);
+            bandPart(false);
+            cord(false);
+            if (wm && !wm.faces) walkman();
+            jeans();
+            belt();
+            shirt();
+            if (wm && wm.faces) walkman();
+            collar();
+            if (HV === 'side') sideNeck(); else neck();
+            collar('front');
+            cord();
+            if (o.bag && ni === 0) { leftHandDraw(); bag(); }
+            armWhole(nearA, true);
+            if (HV === 'side') sideHead(); else { if (front) { faceSkin(); hairOnFace(); faceFeatures(); hairFront(); } else { faceSide(); } }
+            bandPart(true);
+            cupsPass(true);
+            if (HV !== 'side' && !front) { ears(); hair(); }
+            return { psi, K };
+        }
         if (front) {
             // the camera on one side of him: that side's arm the near one
             const ni = eye[0] > 0 ? 1 : 0, nearA = arms[ni], farA = arms[1 - ni], below = (y) => pj(T(0, y, 0))[1] > 1160;
@@ -1943,18 +2193,16 @@ const RikuFig = (() => {
             const nearLow = nearA.E[1] < 1.2, nearWhole = !!(nearA.hand && V);
             if (nearLow && !nearWhole) armWhole(nearA);
             collar();
-            hairBack();
+            if (HV !== 'side') hairBack();
             // (the far cup behind the head's mid-plane: the neck, the face and the hair go over it)
             cupsPass(false, (C) => farBehind(C) && !crossesE(eye, C.c, CHEST));
-            neck();
+            if (HV === 'side') sideNeck(); else neck();
             collar('front');
             cord();
             if (farA.hand && !onShell(farA)) handDraw(farA);
             cupsPass(false, (C) => !farBehind(C) && !crossesE(eye, C.c, CHEST));
-            faceSkin();
-            hairOnFace();
-            faceFeatures();
-            hairFront();
+            if (HV === 'side') sideHead();
+            else { faceSkin(); hairOnFace(); faceFeatures(); hairFront(); }
             bandPart(true);
             cupsPass(true, (C, k) => k !== ni);
             if (farA.hand && onShell(farA)) handDraw(farA);
@@ -1976,20 +2224,20 @@ const RikuFig = (() => {
         belt();
         const pocketA = arms.find((A) => A.pocketBack && A.hand && V);
         if (pocketA) pocketUnder(pocketA);
-        if (dot(rot([0, 0, 1]), unit(sub(eye, K.head))) > -0.72) faceSide();
+        if (HV !== 'side' && dot(rot([0, 0, 1]), unit(sub(eye, K.head))) > -0.72) faceSide();
         shirt();
         // (from behind only the collar's back half shows, over the nape: its front half is behind
         // the neck and the head)
-        neck();
+        if (HV === 'side') sideNeck(); else neck();
         collar('front');
         if (wm && wm.faces) walkman();
         if (o.bag && !bagBehind) { leftHandDraw(); bag(); }
         for (const A of arms) if (A.over) armWhole(A, true);
         if (pocketA) pocketOver(pocketA);
+        if (HV === 'side') sideHead();
         bandPart(true);
         cupsPass(true);
-        ears();
-        hair();
+        if (HV !== 'side') { ears(); hair(); }
         return { psi, K };
     }
 

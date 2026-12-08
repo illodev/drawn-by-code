@@ -14,7 +14,7 @@
     // Riku's place and heading in each shot (on twos), and how far he has walked (for the stride)
     const where = (view, t) => {
         const tt = Song.twos(t);
-        if (view === 'roofs') { const d = (tt - B(47)) * SPEED; return { x: RX, z: -96 - d, psi: Math.PI, d }; }
+        if (view === 'roofs') { const d = (tt - B(47)) * SPEED; return { x: RX, z: -93 - d, psi: Math.PI, d }; }
         if (view === 'crossing') { const d = Math.min(1.8, (tt - B(49)) * SPEED); return { x: RX, z: -112.8 - d, psi: Math.PI, d, still: d >= 1.8 }; }
         if (view === 'night') { const d = Math.max(0, (tt - (B(51) + 1.0)) * SPEED); return { x: RX, z: -114.6 - d, psi: Math.PI, d, still: d <= 0 }; }
         if (view === 'road') { const d = (tt - B(53)) * SPEED; return { x: RX, z: -124.5 - d, psi: Math.PI, d }; }
