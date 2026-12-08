@@ -37,6 +37,10 @@
         const r = f.length >= 6 ? (col, k) => f(v, col, x, z, y, t, k) : f(v, x, y, z, t);
         return typeof r === 'function' ? r : (col) => CelPaint.C(col);
     };
+    // From the pier (bar 114) to first light's give-back (bar 132) his headphones are on her and his
+    // walkman goes with them: every call of his in between draws him without (RikuFig's stand and sit
+    // default to wearing them, as in the earlier blocks).
+    const BARE = { phones: false, walkman: false };
     const marks = (obj, v) => G(obj)?.VIEWS?.[v]?.marks ?? {};
 
     // ------------------------------------------------------------------ 113–115: the headphones
@@ -56,7 +60,7 @@
         const ao = { view: 'crouch', t, psi: ar[2], holdOut: 1 - ka.take, tilt: ka.tilt, phones: ka.on >= 1 ? 1 : 0 };
         const held = AkaneFig.HELD?.(ar[0], ar[1], ao), ears = AkaneFig.EARS?.(ar[0], ar[1], ao);
         AkaneFig.draw(g, camOf(c), ar[0], ar[1], Journey.light(v, ar[0], ar[1], 0, t), ao);
-        RikuFig.kneel(g, camOf(c), rr[0], rr[1], Journey.light(v, rr[0], rr[1], 0, t), { psi: rr[2] ?? 0, camera: c, take: ka.take, walkmanAt: held, phonesTo: ka.on, phonesAt: ears });
+        RikuFig.kneel(g, camOf(c), rr[0], rr[1], Journey.light(v, rr[0], rr[1], 0, t), { psi: rr[2] ?? 0, t, camera: c, take: ka.take, clip: smooth(PH.take + beat * 0.25, PH.lift - beat * 0.25, tt), walkmanAt: held, phonesTo: ka.on, phonesAt: ears });
         Journey.fore?.(g, env, v, t, {});
     }
 
@@ -78,7 +82,7 @@
         const between = (gg) => {
             const c = Night.cam(v);
             // he sits on the bench (seat: its top's height); she kneels on it (her knees' ground lifted to the top)
-            RikuFig.sit(gg, camOf(c), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.45, r.z, t), { psi: m.rikuPsi ?? 0, t, look: 'akane', camera: c, seat: r.y });
+            RikuFig.sit(gg, camOf(c), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.45, r.z, t), { psi: m.rikuPsi ?? Math.PI, t, look: [a.x, a.y + 0.75, a.z], camera: c, seat: r.y, ...BARE });
             AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.45, a.z, t), { view: 'window', t, phones: 1, psi: m.akanePsi ?? Math.PI, y: a.y });
         };
         Night.back(g, env, v, t, { between });
@@ -141,7 +145,7 @@
         const tv = (x, y, z) => VideoShop.tvLight?.(x, y, z, t) ?? ((col) => CelPaint.C(col));
         const between = (gg) => {
             const [rx, rz] = m.riku, [ax, az] = m.akane;
-            RikuFig.lean(gg, camOf(c), rx, rz, tv(rx, 1.2, rz), { t, psi: face.riku, look: [ax, 0.8, az], lean: V0.lean, camera: c });
+            RikuFig.lean(gg, camOf(c), rx, rz, tv(rx, 1.2, rz), { t, psi: face.riku, look: [ax, 0.8, az], lean: V0.lean, camera: c, ...BARE });
             AkaneFig.draw(gg, camOf(c), ax, az, tv(ax, 0.5, az), { view: 'floor', t, psi: face.akane, phones: 1, camera: c });
         };
         VideoShop.back(g, env, v, t, { between });
@@ -161,7 +165,7 @@
         const face = Konbini.VIEWS[v].face ?? {}, [rx, rz] = m.riku, [ax, az] = m.akane;
         const ao = { view: 'chest', t, psi: face.akane, phones: 1, lid: o.lid, pick: smooth(CH.pick - beat, CH.pick, tt), holdUp: smooth(CH.up - beat * 0.5, CH.up, tt), camera: c };
         const between = (gg) => {
-            RikuFig.stand(gg, camOf(c), rx, rz, cold(rx, 1.4, rz), { t, psi: face.riku, look: [ax, 1.5, az], camera: c });
+            RikuFig.stand(gg, camOf(c), rx, rz, cold(rx, 1.4, rz), { t, psi: face.riku, look: [ax, 1.5, az], camera: c, ...BARE });
             AkaneFig.draw(gg, camOf(c), ax, az, cold(ax, 1.4, az), ao);
         };
         const inside = (gg) => AkaneFig.draw(gg, camOf(c), ax, az, cold(ax, 0.8, az), { ...ao, layer: 'inside' });
@@ -175,7 +179,7 @@
     function crossing(g, t, env) {
         const v = 'barrier', c = Crossing.cam(v), m = marks('Crossing', v), L = (x, z) => (col, k) => Crossing.light ? Crossing.light(v, col, x, z, 1.2, t, k) : CelPaint.C(col);
         const between = (gg) => {
-            RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, L(m.riku?.[0] ?? 0, m.riku?.[1] ?? 0), { t, lolly: 1, camera: c });
+            RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, L(m.riku?.[0] ?? 0, m.riku?.[1] ?? 0), { t, lolly: 1, look: [m.akane?.[0] ?? 0, 1.45, m.akane?.[1] ?? 0], camera: c, ...BARE });
             AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, L(m.akane?.[0] ?? 0, m.akane?.[1] ?? 0), { view: 'barrier', t, phones: 1, lolly: 1 });
         };
         Crossing.back(g, env, v, t, { between, train: { at: B(127, 2) } });
@@ -190,7 +194,7 @@
         const between = (gg) => {
             const c = Night.cam(v);
             const r = nightAt(m.riku, [0.3, 0, 0]), a = nightAt(m.akane, [-0.3, 0, 0]);
-            RikuFig.sit(gg, camOf(c, r.y), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.5, r.z, t), { psi: m.rikuPsi ?? 0, t, ground: true, camera: c, shoulder: lean });
+            RikuFig.sit(gg, camOf(c, r.y), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.5, r.z, t), { psi: m.rikuPsi ?? 0, t, ground: true, camera: c, shoulder: lean, ...BARE });
             AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.5, a.z, t), { view: 'sit', t, phones: 1, lean, psi: m.akanePsi });
         };
         Night.back(g, env, v, t, { between, dawn });
@@ -208,7 +212,7 @@
             const c = Town.back(g, env, v, t, S ? S.sky(env, v, t, ev, { dawn: 1, events: ev }) : { dawn: 1 }) ?? Town.cam(v), m = marks('Town', v);
             // (Town's dawn marks are [x, z, y], y the mound's top; he faces her, PSI_D)
             const a = m.akane, r = m.riku, y0 = m.y ?? a[2] ?? 0, cam = camOf(c, y0), psi = Math.atan2(a[0] - r[0], a[1] - r[1]);
-            RikuFig.stand(g, cam, r[0], r[1], lightOf('Town', v, r[0], y0 + 1, r[1], t), { t, psi, look: 'up', camera: c });
+            RikuFig.stand(g, cam, r[0], r[1], lightOf('Town', v, r[0], y0 + 1, r[1], t), { t, psi, look: 'up', camera: c, ...BARE });
             AkaneFig.draw(g, cam, a[0], a[1], lightOf('Town', v, a[0], y0 + 1, a[1], t), { view: 'groundDawn', t, phones: 1, y: y0, camera: c, lookUp: smooth(T(131), B(131, 2), twos(t, T(131))) });
             Town.fore?.(g, env, v, t, { dawn: 1 });
             return;

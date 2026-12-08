@@ -19,7 +19,7 @@
     const view = (obj, v) => { const o = G(obj); return !!o && !!o.VIEWS && !!o.VIEWS[v]; };
     const camOf = (c, y0 = 0) => {
         const f = (x, y, z) => { const p = c.pt ? c.pt([x, y + y0, z]) : c.P({ x, y: y + y0, z }); return c.pt ? [p[0], p[1], c.scaleAt([x, y + y0, z])] : [p.x, p.y, p.s]; };
-        f.eye = c.eye; f.fwd = c.fwd; return f;
+        f.eye = c.eye; f.fwd = c.fwd; f.y0 = y0; return f;
     };
 
     // ------------------------------------------------------------------ the clocks
