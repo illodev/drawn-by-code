@@ -225,3 +225,44 @@ nothing but the tape.
 - **Riku (the figure's agent, after its current round):** his walk from the front and in
   profile, the trainers, his face nodding, the tap on the walkman.
 - **The lead:** the title, the credits, the reels, the block's file, its cuts and its joins.
+
+## Verse 1, staged (round 15: bars 57–73, 93.92–120.21 s)
+
+Where: the convenience store at the road's end (`sets/konbini.js`, its plan in metres: x from
+the front window's glass into the store, z along the window aisle from the door's end to the
+fridges). He comes in by the doors at the near end of the window wall (z ≈ −3…−2.1), turns
+into the window aisle (x 0.42–1.52) and stops at the magazine rack along the glass (x 0–0.42,
+z −1.0…4.3), at about z 1.7. She is at the aisle's far end by the fridges (0.95, 4.15), her
+back to the door, facing the fridges, reading the back of a box of strawberry biscuits she
+has taken from the gondola on her right. The night street is behind the glass, the video
+shop's sign across it. Bars 65–70 are the style test (`segments/gaze.js`), already approved;
+the shots round it lead into it and out of it.
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 57–59 (93.92–97.17) | The aisle | `riku` (in the aisle by the gondola, looking back towards the door and the window) | Fluorescent calm, a hum. The doors close behind him; he walks up the aisle towards us, a step a beat, slows at the rack, and on bar 58's third beat takes a monthly from the sloping tier with his right hand, opens it with both. |
+| 59–62 (97.17–102.13) | Her back | `over` (new: at his eye, just over the magazine's top edge, down the aisle) | The open magazine fills the lower half of the frame, soft. On bar 59's downbeat he lowers it a hand's width: at the aisle's end a girl stands quite still with her back to us, her head bent over the box. Nothing moves but the end of her hair in the fridges' draught and the tubes' flicker. |
+| 62–64 (102.13–105.42) | The second look | `eyes` (new: close on his face from down the aisle, the window and the night street behind him) | His eyes over the magazine: up to her, back down to the page, up again and held. |
+| 64–65 (105.42–107.08) | She turns | `akane` (the style test's own) | Her head begins to turn towards us, a lock sliding off her shoulder; on 107.08 the doors open behind him and the gust is the style test's first shot. |
+| 65–70 (107.08–115.25) | The style test | (`segments/gaze.js`) | The gust, her eyes, his face, the rings. |
+| 70–72 (115.25–118.54) | Time stops | `aisle` (the wide down the aisle, both in it) | Everything stopped: a can he knocked off the rack's end hangs in mid-air, the clock's second hand stands still, the tubes don't flicker, a petal from the gust hangs; only her hair moves, slowly, on its own wind. |
+| 72–73 (118.54–120.21) | The slip | `feet` (new: low on the floor at his trainers, the floor's reflections) | His trainer slides back on the floor, the magazine drops into frame and lands open, a bead of sweat falls past. On 120.21 (chorus 1) he is gone. |
+
+**Who draws what:**
+- **The set (one agent):**
+  - the new views `over`, `eyes` and `feet`, each painted at the style test's bar;
+  - the doors at the near end, so the `riku` view sees them close behind him;
+  - the time stop's props: the can in mid-air, the clock's still hand, a petal;
+  - the magazine itself, as a prop with its own drawing: the cover of a monthly of our own,
+    open pages, falling.
+- **Riku (the figure's agent, after intro B):**
+  - his walk up the aisle from the front;
+  - taking the magazine and holding it open with both hands (a hand check);
+  - his eyes over it;
+  - the slip.
+- **Akane (an agent):**
+  - her back with the box, standing still;
+  - the head beginning to turn;
+  - her hair moving alone in the time stop.
+- **The lead:** the block (`segments/verse1.js`), its cuts, the joins with intro B's doors
+  and the style test.
