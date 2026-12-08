@@ -2450,7 +2450,7 @@ const Air = (() => {
             // it, far to near, with the towers among them; the light from the low sun ahead on the left,
             // kept a little to the side so their faces to us read as vapour, not as a wall of shade
             const L = norm([-0.7, -0.6, -0.42]), box = { x: -20, y: c.cy + 10, w: W + 40, h: H - c.cy + 20 };
-            seaOfCloud(gg, c, { H: v.deck, R: 110, d0: 5200, seed: 'air/aur/deck', azOff: v.azOff, pal: AUR_DECK, flat: 2.3, heads: false, L, k: 0.6, haze: 24000, rimK: 0.4, th: [0.2, 0.38, 0.58, 0.82], box });
+            seaOfCloud(gg, c, { H: v.deck, R: 110, d0: 5200, seed: 'air/aur/deck', azOff: v.azOff, pal: AUR_DECK, flat: 1.7, L, k: 0.6, haze: 24000, rimK: 0.6, th: [0.2, 0.38, 0.58, 0.82], box });
             heapField(gg, c, { seed: 'aur', z0: 2900, z1: 45000, cell: 1300, fill: [0.42, 0.8], clump: 0.6, h: [260, 1450], Hd: v.deck, azOff: v.azOff, L, towers: AUR_TOWERS });
             seaGlare(gg, c, v.azOff, v.sea);
             P.gouache(gg, 1);

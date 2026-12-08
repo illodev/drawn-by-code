@@ -87,7 +87,9 @@
     function aurora(g, t, env) {
         const v = 'aurora', k = 1 - 0.5 * smooth(T(155), T(157), t), t0 = T(155);
         const wl = SkyEv.insideLight ? SkyEv.insideLight(t, k, { t0 }) : null;
-        const tint = wl ? (col) => CelPaint.mix(col, CelPaint.C(wl.col), wl.a) : null;
+        // (the curtains' light on them is a coloured light: it multiplies each paint, so a dark thing
+        // stays dark (his black hair must not go green) and the light paints take the mint)
+        const tint = wl ? (col) => { const w = CelPaint.C(wl.col), a = Math.min(0.45, wl.a), c0 = CelPaint.C(col); return c0.map((u, i) => Math.max(0, Math.min(255, u * (1 - a) + u * (w[i] / 255) * a * 1.25))); } : null;
         const run = runAt(t);
         Air.back(g, env, v, t, {
             z: run.d, run: RUN,

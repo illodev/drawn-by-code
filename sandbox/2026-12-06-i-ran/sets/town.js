@@ -3356,7 +3356,45 @@ const Town = (() => {
         }
         items.sort((a, b) => b.d - a.d);
         for (const it of items) it.draw();
+        if (L.town && L.x1 >= -55) for (const b of townOf(c)) if (!b.tree && b.x >= L.x0 && b.x < L.x1) rearFence(g, c, b);
         tooth(g, 'town/' + c.view.name, 9);
+    }
+    // What stands between a house of the first row and the plots under the bank, on its side to
+    // the river (the side the crest looks at): a wall of blocks with a shrub over it, a fence of
+    // boards, a mesh on posts with what grows behind it, or a hedge.
+    function rearFence(g, c, b) {
+        const sd = b.seed * 7 + 31, x = b.x + b.w / 2 + 1 + h01(sd) * 0.7, z0 = b.z - b.d / 2 - 0.4 - h01(sd + 1) * 0.5, z1 = b.z + b.d / 2 + 0.4 + h01(sd + 2) * 0.8, ctr = [x, GROUND + 0.7, (z0 + z1) / 2];
+        if (c.depth(ctr) < 8 || !inFrame(c, ctr, 300)) return;
+        const s = c.scaleAt(ctr), kind = Math.floor(h01(sd + 3) * 4), n = [1, 0, 0], L = z1 - z0, lw = clamp(s * 0.05, 0.7, 1.6);
+        const q = map(c, [x, GROUND, z0], [0, 0, L], [0, 1, 0]);   // u along it, v metres up
+        const shrubs = (k, v) => { for (let i = 0; i < k; i++) bush(g, c, [x - 0.5, GROUND + v + h01(sd + 40 + i) * 0.4, lerp(z0 + 0.6, z1 - 0.6, h01(sd + 50 + i))], 0.55 + h01(sd + 60 + i) * 0.35, b.seed * 9 + i); };
+        if (kind === 0) {   // blocks, their courses, a coping on top, the rain's stains
+            shrubs(1 + Math.floor(h01(sd + 4) * 2), 1.1);
+            const col = litN(c, mix(T.concrete, T.walls[b.wall], 0.25), n, ctr), dk = tone(col, -0.1, 0.08), hh = 1.2;
+            poly(g, rect(q, 0, 1, 0, hh), col);
+            if (s > 9) for (let v = 0.2; v < hh; v += 0.2) rule(g, q(0, v), q(1, v), dk, lw * 0.6, { alpha: 0.35, taper: false });
+            if (s > 14) for (let r2 = 0; r2 < 6; r2++) for (let u = (r2 % 2) * 0.2; u < L; u += 0.4) rule(g, q(u / L, r2 * 0.2), q(u / L, r2 * 0.2 + 0.2), dk, lw * 0.5, { alpha: 0.25, taper: false });
+            for (let k = 0; k < 4; k++) { const u = h01(sd + 10 + k) * 0.95; poly(g, rect(q, u, u + (0.15 + h01(sd + 14 + k) * 0.3) / L, hh - 0.2 - h01(sd + 18 + k) * 0.7, hh), dk, 0.3); }
+            poly(g, rect(q, -0.01, 1.01, hh, hh + 0.08), tone(col, 0.07));
+        } else if (kind === 1) {   // boards on two rails, weathered, the posts showing at the joints
+            const col = litN(c, mix(T.wood[0], T.walls[b.wall], 0.2), n, ctr), dk = tone(col, -0.12, 0.08), hh = 1.5;
+            poly(g, rect(q, 0, 1, 0, hh), col);
+            for (let u = 0.12; u < L; u += 0.12 + h01(sd + Math.round(u * 10)) * 0.04) rule(g, q(u / L, 0.03), q(u / L, hh - 0.02), dk, lw * 0.55, { alpha: 0.5, taper: false });
+            for (let u = 0; u <= L; u += 1.8) poly(g, rect(q, u / L, (u + 0.09) / L, 0, hh + 0.06), tone(col, -0.06, 0.05));
+            for (let k = 0; k < 3; k++) { const u = h01(sd + 20 + k) * 0.9; poly(g, rect(q, u, u + 0.08 / L, 0.1, hh - 0.1), tone(col, 0.05), 0.5); }
+            rule(g, q(0, hh), q(1, hh), tone(col, 0.06), lw, { taper: false });
+        } else if (kind === 2) {   // a mesh on posts, a rail along its top, the garden's green behind it
+            shrubs(2 + Math.floor(h01(sd + 4) * 2), 0.5);
+            const pc2 = litN(c, mix(T.frame, T.violet, 0.3), n, ctr), hh = 1.15;
+            for (let u = 0; u <= L + 0.01; u += L / Math.max(1, Math.round(L / 2))) line(g, c, [x, GROUND, z0 + u], [x, GROUND + hh, z0 + u], pc2, clamp(s * 0.05, 0.8, 2), { taper: false });
+            line(g, c, [x, GROUND + hh, z0], [x, GROUND + hh, z1], pc2, clamp(s * 0.04, 0.8, 1.6), { taper: false });
+            if (s > 10) for (let u = 0.25; u < L; u += 0.25) { rule(g, q(u / L, 0), q((u + 0.5) / L, hh), pc2, 0.6, { alpha: 0.18, taper: false }); rule(g, q(u / L, 0), q((u - 0.5) / L, hh), pc2, 0.6, { alpha: 0.18, taper: false }); }
+        } else {   // a hedge, clipped square, its leaves and its gaps
+            const dk = litN(c, mix(T.leafDark, T.violet, 0.2), n, ctr), md = litN(c, T.leaf, n, ctr), hh = 1.3 + h01(sd + 5) * 0.3;
+            poly(g, rect(q, 0, 1, 0, hh), dk);
+            for (let i = 0, nn2 = Math.round(L * 7); i < nn2; i++) { const u = h01(sd + 100 + i), v = h01(sd + 200 + i) * hh, p = q(u, v); P.dab(g, p[0], p[1], s * (0.3 + h01(sd + 300 + i) * 0.25), s * (0.22 + h01(sd + 400 + i) * 0.15), h01(sd + 500 + i) * 3, v > hh * 0.6 ? md : tone(dk, 0.03), { alpha: 0.9, seed: sd + i }); }
+            poly(g, rect(q, 0, 1, hh - 0.08, hh + 0.04), tone(md, 0.04), 0.7);
+        }
     }
     // a painting made as the night's are: without its lights and with them, graded (a painting wider
     // than the frame is graded a frame's width at a time, overlapped, so that its local contrast

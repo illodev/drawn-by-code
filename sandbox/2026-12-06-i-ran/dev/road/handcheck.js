@@ -4,7 +4,7 @@
 // Pabon, seen from his right side and mirrored; kept in private/refs/, out of the repo): the hand
 // hooked over the rim at the crate's back end, the fingers pressed together and curled down the
 // wall's outer face, the thumb inside. Seen from the shot's side (the rig 'adawn' looks −x at him,
-// a little above the rim), from in front of him (the thumb's side) and from above; and the hand
+// a little above the rim), from in front of him (the thumb's side) and from inside the crate; and the hand
 // once he has let go, from the shot's side. The crate: 0.40 × 0.52 × 0.22, open.
 // The shot's frames with their crops are the other half of the check (dev/road/dawn.js, { grocer: true }).
 //
@@ -18,7 +18,6 @@
             DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js'],
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }],
         draw(g, t, env) {
-            globalThis.__FI = 1;
             const P = CelPaint, G = Avenue.grocerGrip(), C = G.CRATE, H = G.HOLD;
             g.fillStyle = '#efe6d8'; g.fillRect(0, 0, 1440, 1080);
             // the crate in the wall's frame: he faces −z, the near (+x, his left) wall's outer face at
@@ -31,10 +30,10 @@
             const slab = (c, h) => ({ c, ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h });
             const walls = [slab([-T / 2, y0 / 2, 0], [T / 2, C.h / 2, C.l / 2]), slab([x0 + T / 2, y0 / 2, 0], [T / 2, C.h / 2, C.l / 2]), slab([x0 / 2, y0 / 2, z0 + T / 2], [C.w / 2, C.h / 2, T / 2]), slab([x0 / 2, y0 / 2, z1 - T / 2], [C.w / 2, C.h / 2, T / 2]), slab([x0 / 2, y0 + T / 2, 0], [C.w / 2, T / 2, C.l / 2])];
             const views = [
-                ['the grip, from the shot\'s side (+x, a little above the rim)', [0.9, 0.06, zk], H.grip],
-                ['the grip, from in front of him (−z): the thumb\'s side', [0.3, 0.14, -0.5], H.grip],
-                ['the grip, from above: the thumb inside', [0.28, 0.62, zk + 0.05], H.grip],
-                ['let go (bar 172), from the shot\'s side', [0.9, 0.06, zk], H.free],
+                [['the grip, from the shot\'s side', '(+x, a little above the rim)'], [0.9, 0.06, zk], H.grip],
+                [['the grip, from in front of him (−z):', 'the thumb\'s side'], [0.3, 0.14, -0.5], H.grip],
+                [['the grip, from inside the crate:', 'the thumb on the inner face'], [-0.32, 0.3, zk - 0.3], H.grip],
+                [['let go (bar 172),', 'from the shot\'s side'], [0.9, 0.06, zk], H.free],
             ];
             views.forEach(([label, eye, hold], i) => {
                 const cx = 180 + i * 360, cy = 470, c = P.camera({ eye, target: [-0.03, -0.02, zk], level: false, f: 1500, cx, cy });
@@ -45,9 +44,11 @@
                 faces.sort((a, b) => c.depth(mid(b)) - c.depth(mid(a)));
                 for (const f of faces) { P.path(g, c.poly(f)); g.fillStyle = '#e2b98c'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#7a5a44'; g.stroke(); }
                 const V = Hand3.view(c), L = (k) => P.css(P.mix(G.SKIN, k < 0 ? P.C('#8a5a5a') : P.C('#fff4ea'), Math.abs(k) * 0.3));
-                Hand3.draw(g, V.arm({ ...arm(hold), bare: 0.12 }), V.cam, { fill: L(0.2), shade: L(-0.8), ink: '#5a4048', seed: 'hc' + i, light: V.dir([0.12, 0.45, 1]), behind: walls.map(V.box), frontInk: globalThis.__FI ?? 0 });
+                // (inked as the film inks it, Avenue's inkHand: one contour round the hand, its lines inside)
+                const o = { fill: L(0.2), shade: L(-0.8), ink: '#5a4048', seed: 'hc' + i, light: V.dir([0.12, 0.45, 1]), behind: walls.map(V.box) };
+                G.inkHand(g, Hand3.drawing(V.arm({ ...arm(hold), bare: 0.12 }), V.cam, o), o, false);
                 g.restore();
-                g.fillStyle = '#3d3a44'; g.font = '20px Hand'; g.fillText(label, i * 360 + 14, 940);
+                g.fillStyle = '#3d3a44'; g.font = '20px Hand'; label.forEach((l, k) => g.fillText(l, i * 360 + 14, 940 + k * 24));
             });
             g.fillStyle = '#3d3a44'; g.font = '26px Hand';
             g.fillText('the greengrocer\'s left hand · hooked over the rim at the back end, fingers pressed together down the outside, thumb inside (Pexels 13834295, mirrored)', 20, 40);

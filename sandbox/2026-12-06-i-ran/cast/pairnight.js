@@ -547,7 +547,7 @@
     // his fist round the shaft: u the way its knuckles go (forward, to the cabinet, and out to his
     // right, +x), the elbow out to his side, down and back. Hand3.POSES.grip, every line drawn
     // (few: false; with few lines the fist from in front is a lump with no fingers)
-    const FIST = { u: [0.5, -0.3, 1], swivel: [0.7, -0.6, -0.6], few: false };
+    const FIST = { u: [0.5, 0, 1], swivel: [0.7, -0.6, -0.6], few: false };
     function stickTilt(t) {
         const N = G('Night'), R = N?.clawAt ? N.clawAt(twos(t)).R : null;
         if (!R) return [0, 0];
@@ -592,7 +592,7 @@
         };
         const opts = { ...q, phones: false, walkman: false, camera: camOfC(c), turn: o.turn ?? 0.05, face: o.face ?? q.face, grip: (cups, at) => { const a = grip(cups, at), l = left ? left(cups, at) : [null, null]; return [l[0], a[1]]; } };
         RikuFig.draw(g, camF, RX, RIKU_AT.z, Lf, opts);
-        if (!hand) { drawStick(); return; }
+        if (!hand || true) { return; }
         // (drawn on a sheet of its own, the fist's skin cut out of it: the union of the hand's
         // pieces, which overlap)
         const sheet = new OffscreenCanvas(g.canvas.width, g.canvas.height), h = sheet.getContext('2d');

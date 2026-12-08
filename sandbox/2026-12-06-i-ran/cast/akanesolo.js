@@ -1662,7 +1662,6 @@
                 const ru = Math.hypot(a2[0] - m[0], a2[1] - m[1]), rn = Math.hypot(b2[0] - m[0], b2[1] - m[1]);
                 if (ru < 6) {
                     const rot = Math.atan2(a2[1] - m[1], a2[0] - m[0]), rx = Math.max(ru, 5.5), ry = Math.max(rn, 3.4);
-                    console.log('PLAY at', m.map(Math.round).join(','), 'r', ru.toFixed(1), rn.toFixed(1));
                     Cel.piece(g, { shape: Cel.ellipse(m[0], m[1], rx, ry, rot, 12).map((pp) => [pp[0], pp[1], 1]), fill: P.css(Lw('#ec8a44', 0.4)), line: { w: Cel.FINE * 0.45, color: P.css(Lw('#c4672f', -0.3)) }, seed: 'wplay' });
                 }
             }
@@ -1865,9 +1864,11 @@
         };
     };
     // ---- journey: standing at the world's mark holding the walkman out to him as he runs past
-    // (held out to the runner at arm's reach below her chest, its face to him: each hand on a side
-    // of it, the palm on the side, the fingers forward round its front corner, the thumb on its top
-    // edge; the forearms out from her body)
+    // (held out to the runner at arm's reach below her chest, the forearms out from her body
+    // towards him: each hand on a side of it, the palm on the side, the fingers round its front
+    // corner, the thumb over its top edge. Its face is turned half a radian from him towards the
+    // camera and tipped a little down, so that its silver face and its top with the orange PLAY
+    // key both read at chorus 2's distance)
     const SIDES = { index: [30, 40, 18, 3], middle: [33, 42, 18, 0], ring: [36, 44, 18, -3], little: [40, 44, 16, -7], thumb: { out: 35, down: 12, nail: [0.3, -0.07, 0.95], bend: [12, 14] } };
     const sideHold = (F, sd) => {
         const s = -sd, P2 = (a, b, c) => add(F.ctr, add(add(mul(F.U, a), mul(F.D, b)), mul(F.N, c)));
