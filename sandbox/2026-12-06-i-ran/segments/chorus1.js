@@ -333,6 +333,6 @@
             else Stage.leader.draw(g, t, env);
         },
         post: () => ({}),
-        dev: { runAt, speedLines, painting, FACE, RIKU80 },
+        dev: { runAt, speedLines, painting, harmony, FACE, RIKU80 },
     };
 })();
