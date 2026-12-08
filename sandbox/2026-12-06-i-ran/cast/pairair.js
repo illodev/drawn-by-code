@@ -71,7 +71,22 @@
     };
     // where she runs from his mark: ahead of him and to his right
     const PAIR = { ahead: 0.8, right: 0.6, lag: 0.25 };
-    const herMark = (x, z, psi) => { const F = frameAt(x, z, psi), p = F.world([PAIR.right, 0, PAIR.ahead]); return [p[0], p[2]]; };
+    const herMark = (x, z, psi, st = null) => { const F = frameAt(x, z, psi), p = F.world([st?.right ?? PAIR.right, 0, st?.ahead ?? PAIR.ahead]); return [p[0], p[2]]; };
+    // The staging for the shot's camera. From their side she is PAIR's distance ahead and the run
+    // is the rig's. From in front (the camera ahead of them: the aurora) a run reads only by what
+    // comes at the camera, so: she is 0.45 m ahead (nearer the camera she is lower in the frame:
+    // her feet stay in it); the knees lift higher (the thighs come up at us, the heel kicks up
+    // behind), the arms pump harder and the shoulders turn further against the hips (the fists
+    // cross in front of the chest), the body leans further into the run; and both are lit from in
+    // front (above, a little from the left), as her face's card is, so her figure's hair and her
+    // card's are one paint.
+    function stageOf(R, x, z, psi) {
+        const e = R?.fn?.eye ? frameAt(x, z, psi).own(R.fn.eye) : null, front = !!e && e[2] > Math.abs(e[0]);
+        if (!front) return { front, ahead: PAIR.ahead, right: PAIR.right, his: {}, her: {} };
+        return { front, ahead: 0.45, right: 0.6, his: { lift: 1.5, pump: 1.55, lean: 0.36, counter: 0.3, twist: 0.18 }, her: { lift: 1.5, pump: 1.45, lean: 0.32, counter: 0.26, twist: 0.14, body: 0.3 } };
+    }
+    // the light from in front of them: towards the camera, up, a little from the screen's left
+    const frontLight = (C, eye, at) => unit(add(add(mul(unit(sub(eye, at)), 0.7), [0, 0.65, 0]), mul(C?.right ?? [1, 0, 0], -0.35)));
 
     // ------------------------------------------------------------------ the camera
     // The block hands a camera function lifted to the view's height (the runners' feet at y = 0)
@@ -98,16 +113,16 @@
     // ------------------------------------------------------------------ the two runs
     // his: the crowd rig's run on his build (what Mob.runFig hands RikuFig.draw)
     const RB = () => Mob.BUILD.riku;
-    const hisRun = (ph, o = {}) => Mob.run(RB(), ph, { ph, stride: o.stride ?? 4.0, lean: o.lean, pump: o.pump });
+    const hisRun = (ph, o = {}) => Mob.run(RB(), ph, { ph, stride: o.stride ?? 4.0, lean: o.lean, pump: o.pump, lift: o.lift, counter: o.counter, twist: o.twist });
     // hers: the same run on her build (cast/akanefig.js: 1.58 m, the hip joints 0.085 out at
     // 0.84, her bones), a quarter cycle on (her steps half a step before his); a lighter arm
     const AB = () => ({ ...Mob.BUILD.girl, H: 1.58, hipY: 0.84, hj: 0.085, thigh: 0.39, shin: 0.378, ank: 0.072, sh: 0.14, shY: 1.3, armY: 1.2, head: 0.23, upper: 0.265, fore: 0.232 });
-    const herRun = (ph, o = {}) => Mob.run(AB(), ph + PAIR.lag, { ph: ph + PAIR.lag, stride: o.stride ?? 4.0, lean: 0.22, pump: 0.85, twist: 0.08, counter: 0.12 });
+    const herRun = (ph, o = {}, h = {}) => Mob.run(AB(), ph + PAIR.lag, { ph: ph + PAIR.lag, stride: o.stride ?? 4.0, lean: h.lean ?? 0.22, pump: h.pump ?? 0.85, twist: h.twist ?? 0.08, counter: h.counter ?? 0.12, lift: h.lift });
     // her body's pose from the rig (the 'pose' AkaneFig's figure takes), and the transform it
     // makes of her standing body (her figure's TB: lowered, swung, twisted, leaned about the hips)
-    function herPose(K) {
+    function herPose(K, h = {}) {
         const pelY = (K.hip[0][1] + K.hip[1][1]) / 2;
-        return { drop: 0.84 - pelY, dx: K.pel[0], dz: 0, lean: 0.2, side: 0, twist: -0.7 * K.yawC };
+        return { drop: 0.84 - pelY, dx: K.pel[0], dz: 0, lean: h.body ?? 0.2, side: 0, twist: -0.7 * K.yawC };
     }
     function herTB(PO) {
         const PIV = [0, 0.84, 0], PIV1 = [PO.dx ?? 0, 0.84 - (PO.drop ?? 0), PO.dz ?? 0], tw = PO.twist ?? 0, sd = PO.side ?? 0, ln = PO.lean ?? 0;
@@ -147,8 +162,8 @@
      * pose, side, upper, fore, size, swivel, in the world), e (the grip's axes) }.
      */
     function HANDS_JOIN(ph, x, z, psi = 0, o = {}) {
-        const Fh = frameAt(x, z, psi), am = herMark(x, z, psi), Fa = frameAt(am[0], am[1], psi);
-        const Kh = hisRun(ph, o), Ka = herRun(ph, o), PO = herPose(Ka), { TB } = herTB(PO);
+        const st = o.stage ?? stageOf(null, x, z, psi), Fh = frameAt(x, z, psi), am = herMark(x, z, psi, st), Fa = frameAt(am[0], am[1], psi);
+        const Kh = hisRun(ph, { ...o, ...st.his }), Ka = herRun(ph, o, st.her), PO = herPose(Ka, st.her), { TB } = herTB(PO);
         const Sh = Fh.world(Kh.sho[1]), Sa = Fa.world(TB(HER_SHO(-1)));
         // the grip's axes: e1 from his shoulder towards hers (her pull), flattened; e2 up
         const d = sub(Sa, Sh), e1 = unit([d[0], d[1] * 0.35, d[2]]), e2 = perp([0, 1, 0], e1), e3 = cross(e1, e2);
@@ -172,7 +187,7 @@
         return {
             at: J, own: Fh.own(J), her: { shoulder: Sa, wrist: W.a, u: ua, w: wa, pose: Ga.pose, side: 'left', upper: HER_ARM.upper, fore: HER_ARM.fore, size: sizeA, swivel: Fh.dir([-0.15, 0.55, -0.5]) },
             his: { shoulder: Sh, wrist: W.h, u: uh, w: wh, pose: Gh.pose, side: 'right', upper: B.upper, fore: B.fore, size, swivel: Fh.dir([0.5, -0.8, -0.4]) },
-            e: [e1, e2, e3], Kh, Ka, PO, herAt: am,
+            e: [e1, e2, e3], Kh, Ka, PO, herAt: am, stage: st,
         };
     }
     // a hand's bones as boxes (for the other hand to go behind where they are in front of it)
@@ -190,10 +205,11 @@
     // ------------------------------------------------------------------ him
     const baseRun = RikuFig.run;
     function handRun(g, cam, x, z, L, o = {}) {
-        const psi = o.psi ?? 0, R = rig(cam, o, x, z), C = R.C, J = HANDS_JOIN(o.ph ?? 0, x, z, psi, o);
+        const psi = o.psi ?? 0, R = rig(cam, o, x, z), C = R.C, st = stageOf(R, x, z, psi), J = HANDS_JOIN(o.ph ?? 0, x, z, psi, { ...o, stage: st });
         // (o.view is an Air view here; RikuFig.draw reads its own o.view as the head's: not passed on)
         const { view, hand, y0, ...rest } = o;
-        const q = Mob.runFig(x, z, { ...rest, camera: C ?? o.camera, psi, light: o.light ?? lightOf(o) });
+        const light = o.light ?? (st.front ? frontLight(C, R.fn.eye, J.at) : lightOf(o));
+        const q = Mob.runFig(x, z, { ...rest, ...st.his, camera: C ?? o.camera, psi, light });
         const grip0 = q.grip, V = C ? Hand3.view(C) : null;
         const herArm = Hand3.place(J.her), herBox = handBoxes(herArm);
         q.grip = (cups, at) => {
@@ -468,6 +484,12 @@
     // front of her head (its origin the near eye's inner corner, 16 mm to her left of the face's
     // middle and 75 mm forward), the fringe lifted by the run's wind (on twos); the long hair is
     // the figure's.
+    // her figure's hair paints as her face card paints its hair (from in front: one paint, lit as the card is)
+    const oneHair = (L) => {
+        const HX = AkaneFig.HEX ?? {}, key = (c) => c.slice(0, 3).map(Math.round).join(), hair = P.C(HX.hair ?? Akane.C.hair);
+        const same = new Set(['hair', 'hairIn'].filter((n) => HX[n]).map((n) => key(P.C(HX[n]))));
+        return (col, k) => { const c = typeof col === 'string' ? P.C(col) : col; return Array.isArray(c) && same.has(key(c)) ? L(hair, 0.3) : L(col, k); };
+    };
     function frontCard(g, pj, Hd, L, o) {
         const S = STOP, C = Akane.C, ph = twos(o.t ?? 0) * (TAU / 3.2);
         const col = (n, k = 0.3) => P.css(L(P.C(C[n] ?? n), k)), ink = P.css(P.mix(P.C(Cel.INK), L(P.C(Cel.INK), 0), 0.5));
@@ -488,6 +510,10 @@
         const est = { look: o.look ?? [-1, 0], mir: false }, ecc = (c) => P.css(L(P.C(c), 0.3));
         eyeSmall(g, SEF, est, ink, ecc);
         eyeSmall(g, SE, est, ink, ecc);
+        // the hair in front: the far lock, the wisp, the cap and its fringe, the clip, then the lock
+        // over her near shoulder (her figure's own drawing from in front, stopFig's)
+        pc(fl(S.lockFar, -46, 120, 0.4), 'hair', 'lf');
+        pc(fl(S.wisp, -40, 76, 0.5), 'hair', 'wp');
         const edge = fl(S.fringe, -64, 70, 1);
         Cel.fill(g, [...fl(S.tuft, -150, 30, 0.3).map((p) => [p[0], p[1], 1])], col('hair'));
         Cel.line(g, fl(S.tuft, -150, 30, 0.3).slice(1, -1), { w: Cel.FINE, color: ink, seed: 'pftf', taper: [0.05, 0.05] });
@@ -499,6 +525,9 @@
         Cel.line(g, S.cap, { w: Cel.LINE, color: ink, seed: 'pfcp', taper: [0.1, 0.1] });
         if (!small) S.flow.forEach((l, i) => ln(fl(l, -64, 70, 1), 'fw' + i, Cel.FINE * 0.75, col('strand'), [0.35, 0.5], 0.12));
         pc(S.clip, 'clip', 'cp', { line: { w: Cel.FINE, color: ink }, shade: [[[[60, -31], [72, -29.5], [91, -33], [91, -22], [60, -22]], col('clipShade')]] });
+        const lk = fl(S.lockNear, 30, 230, 0.6);
+        pc(lk, 'hair', 'ln', { shade: [[fl(S.lockNearShade, 30, 230, 0.6), col('hairDark')]] });
+        if (!small) ln(fl(S.lockNearLine, 30, 230, 0.6), 'lnl', Cel.FINE * 0.75, col('strand'), [0.3, 0.5]);
         g.restore();
     }
 
@@ -509,7 +538,7 @@
     let OVER = null;
     function airRun(g, cam, x, z, L0, o = {}) {
         const psi = o.psi ?? 0, t = o.t ?? 0, R = rig(cam, o, x, z), C = R.C, ph = o.ph ?? 0, L = keepSkin(L0);
-        const J = HANDS_JOIN(ph, x, z, psi, o), [xa, za] = J.herAt, Fa = frameAt(xa, za, psi), Ka = J.Ka, PO = J.PO, H = herTB(PO), { TB } = H;
+        const st = stageOf(R, x, z, psi), J = HANDS_JOIN(ph, x, z, psi, { ...o, stage: st }), [xa, za] = J.herAt, Fa = frameAt(xa, za, psi), Ka = J.Ka, PO = J.PO, H = herTB(PO), { TB } = H;
         const tw = twos(t), wind = o.hair ?? 1;
         // the legs: the rig's joints; the toes along the foot's pitch, a little out
         const legs = [1, 0].map((i) => {
@@ -544,8 +573,9 @@
         let fn = R.fn;
         if (side && eyeOwn[2] < 0.02) { fn = (X, Y, Z) => R.fn(X, Y, Z); fn.eye = Fa.world([eyeOwn[0], eyeOwn[1], 0.02]); fn.fwd = R.fn.fwd; }
         const ho = { bow: -0.12, roll: 0, yaw: o.yaw ?? 0 };
-        const fo = { view: 'air', t, psi, light: lightOf(o), breathe: 0, draught: 0, stopped: false, hairWind: 2.2 * wind, ...ho };
-        const out = AkaneFig.draw(g, fn, xa, za, L, { ...fo, pose });
+        const fo = { view: 'air', t, psi, light: o.light ?? (st.front ? frontLight(C, R.fn.eye, J.at) : lightOf(o)), breathe: 0, draught: 0, stopped: false, hairWind: 2.2 * wind, ...ho };
+        // (from in front her figure's hair, its outside and its underside, is the card's one paint)
+        const out = AkaneFig.draw(g, fn, xa, za, st.front ? oneHair(L) : L, { ...fo, pose });
         // Side-on from her left, her far (right) sleeve is behind her body, but the figure draws
         // both sleeves over the bodice: its white band would sit on her chest. So the picture round
         // that sleeve's lower half is drawn again with the far arm raised the other way (its sleeve

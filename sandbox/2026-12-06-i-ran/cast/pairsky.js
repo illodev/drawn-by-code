@@ -549,12 +549,12 @@ const PairSky = (() => {
         // square to the two-shot's line, a little under the hand and close: the hand right of the
         // middle, the forearm out of the frame's lower left within a hand's length (no more of him)
         const { arm, S } = lightArm(0.5), y0 = S.y0, c0 = Hand3.onHand(arm, [0.07, 0, 0]), fa = unit(sub(arm.wrist, arm.elbow));
-        const eye = add(add(c0, mul(S.toCam, 0.46)), [0, -0.07, 0]), aim = add(c0, mul(fa, -0.07)), d = unit(sub(aim, eye));
-        return { eye: [eye[0], eye[1] + y0, eye[2]], yaw: Math.atan2(d[0], d[2]) / DEG, pitch: Math.asin(d[1]) / DEG, f: 1500, mark: [c0[0], c0[2], c0[1] + y0] };
+        const eye = add(add(c0, mul(S.toCam, 0.46)), [0, -0.07, 0]), aim = add(add(c0, mul(fa, -0.1)), [0, -0.03, 0]), d = unit(sub(aim, eye));
+        return { eye: [eye[0], eye[1] + y0, eye[2]], yaw: Math.atan2(d[0], d[2]) / DEG, pitch: Math.asin(d[1]) / DEG, f: 2200, mark: [c0[0], c0[2], c0[1] + y0] };
     }
     RikuFig.handLight = function (g, env, t, o = {}) {
         const c = env && env.cam ? env.cam : Town.cam('handDawn'), close = clamp(o.close ?? 0), tt = twos(t);
-        const { arm, S } = lightArm(close), y0 = S.y0, rc = rigCam(c, y0), V = Hand3.view(rc), va = V.arm({ ...arm, bare: 0.1 });
+        const { arm, S } = lightArm(close), y0 = S.y0, rc = rigCam(c, y0), V = Hand3.view(rc), va = V.arm({ ...arm, bare: 0 });
         const L = o.light ?? lightAt('handDawn', S.G.RC[0], S.G.RC[2], y0, t, evAt(t)), sk = rikuSkin(L);
         const X = (p) => rc.pt(p), sc = (p) => rc.scaleAt(p);
         const tips = Hand3.build(arm).tips, palm = Hand3.onHand(arm, [0.07 - 0.02 * close, 0, -0.02]), Pc = X(palm), s0 = sc(palm);
@@ -650,8 +650,8 @@ const PairSky = (() => {
     })();
     const REACH_OPEN = { index: [8, 10, 6, 6], middle: [8, 10, 6, 0], ring: [10, 12, 6, -5], little: [12, 14, 8, -11], thumb: { out: 42, down: 22, nail: [0, 0.75, 0.66], bend: [8, 10] } };
     // the clasp: his fingers bent round the edge of her hand; hers round the edge of his
-    const CLASP_HIS = { index: [46, 44, 22, 2], middle: [50, 48, 24, 0], ring: [54, 50, 24, -2], little: [56, 52, 24, -5], thumb: { out: 30, down: 34, nail: [0, 0.7, 0.7], bend: [12, 18] } };
-    const CLASP_HER = { index: [34, 58, 40, 2], middle: [38, 62, 42, 0], ring: [42, 64, 42, -2], little: [46, 64, 40, -5], thumb: { out: 26, down: 30, nail: [0, 0.7, 0.7], bend: [14, 22] } };
+    const CLASP_HIS = { index: [46, 44, 22, 2], middle: [50, 48, 24, 0], ring: [54, 50, 24, -2], little: [56, 52, 24, -5], thumb: { out: 18, down: 46, nail: [0, 0.6, 0.8], bend: [14, 20] } };
+    const CLASP_HER = { index: [26, 70, 50, 2], middle: [28, 74, 52, 0], ring: [32, 76, 52, -2], little: [36, 74, 48, -5], thumb: { out: 26, down: 30, nail: [0, 0.7, 0.7], bend: [14, 22] } };
     function upArms(k) {
         const cam = UP.c(), toCam = unit(sub(UP.eye, UP.C)), clasp = smooth(0.72, 1, k), reach = smooth(0, 0.72, k);
         // his: up, the fingers to the light, the back of the hand to us; on the clasp the fingers close
@@ -660,8 +660,8 @@ const PairSky = (() => {
         const vH = his.frame.v;
         // hers: down from the light, her palm to his (her back away from us), her fingers across his palm
         // towards its little finger's edge and down
-        const uA = unit(add(mul(uH, -0.72), mul(vH, -0.62))), wA = unit(sub(mul(toCam, -1), mul(uA, dot(mul(toCam, -1), uA))));
-        const contact = add(add(UP.C, mul(toCam, -0.026)), mul(vH, 0.02));
+        const uA = unit(add(mul(uH, -0.5), mul(vH, -0.86))), wA = unit(sub(mul(toCam, -1), mul(uA, dot(mul(toCam, -1), uA))));
+        const contact = add(add(add(UP.C, mul(toCam, -0.026)), mul(vH, -0.02)), mul(uH, 0.01));
         const from = add(contact, [0.06, 0.42, 0.12]), at = lerp3(from, contact, smooth(0, 1, reach));
         const shA = add(at, [0.12, 0.62, 0.22]);
         const her = Hand3.place({ shoulder: shA, wrist: sub(at, mul(uA, 0.05)), u: uA, w: wA, pose: Hand3.blend(REACH_OPEN, CLASP_HER, clasp), side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: [-0.3, 0.6, 0.4] });
@@ -710,8 +710,8 @@ const PairSky = (() => {
         uH = unit(uH);
         const wH = unit(sub(out, mul(uH, dot(out, uH))));
         const his = Hand3.place({ shoulder: shR, wrist: sub(C, mul(uH, 0.075)), u: uH, w: wH, pose: o.hisPose ?? CLASP_HIS, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: o.size ?? 1, swivel: o.swR ?? [0.4, -1, -0.2] });
-        const vH = his.frame.v, uA = unit(add(mul(uH, -0.72), mul(vH, -0.62))), wA = unit(sub(mul(wH, -1), mul(uA, dot(mul(wH, -1), uA))));
-        const contact = add(add(C, mul(wH, -0.026)), mul(vH, 0.02));
+        const vH = his.frame.v, uA = unit(add(mul(uH, -0.5), mul(vH, -0.86))), wA = unit(sub(mul(wH, -1), mul(uA, dot(mul(wH, -1), uA))));
+        const contact = add(add(add(C, mul(wH, -0.026)), mul(vH, -0.02)), mul(uH, 0.01));
         const her = Hand3.place({ shoulder: shA, wrist: sub(contact, mul(uA, 0.05)), u: uA, w: wA, pose: o.herPose ?? CLASP_HER, side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: o.swA ?? [-0.4, -1, -0.2] });
         return { his, her };
     }
@@ -728,7 +728,7 @@ const PairSky = (() => {
     function floatPlaces(o) {
         const M0 = marks(), Cn = [(M0.A[0] + M0.R[0]) / 2, 0, (M0.A[2] + M0.R[2]) / 2], b = FLOAT_TURN0 - (o.turn ?? 0);
         const d0 = M0.toR, cs = Math.cos(b), sn = Math.sin(b), d = [d0[0] * cs + d0[2] * sn, 0, -d0[0] * sn + d0[2] * cs];
-        const A = add(Cn, mul(d, -0.29)), R = add(Cn, mul(d, 0.29)), side = rightOf(mul(d, -1));
+        const A = add(Cn, mul(d, -0.35)), R = add(Cn, mul(d, 0.35)), side = rightOf(mul(d, -1));
         return { Cn, d, A, R, side, psiA: psiOf(d), psiR: psiOf(mul(d, -1)), y0: M0.y0 };
     }
     const floatY = (o, t, who) => (o.rise ?? 0) + 0.035 * Math.sin(TAU * (twos(t) / 3.2 + (who ? 0.15 : 0)));
@@ -740,7 +740,7 @@ const PairSky = (() => {
     const FLOAT_LIGHT = [0.25, 0.9, -0.3];
     function rikuFloatQ(Fp, rc) {
         const eyeA = add(Fp.A, [0, 1.42, 0]);
-        return Mob.standFig(Fp.R[0], Fp.R[2], { psi: Fp.psiR, camera: rc, look: eyeA, feet: [[-0.08, 0.0], [0.09, 0.05]], foot0: { a: -0.62, lift: 0.02 }, foot1: { ank: [0.09, Mob.BUILD.riku.ank + 0.05, 0.05], a: -0.5, yaw: 0.2 } });
+        return Mob.standFig(Fp.R[0], Fp.R[2], { psi: Fp.psiR, camera: rc, look: eyeA, feet: [[-0.08, -0.02], [0.09, 0.05]], foot0: { a: -0.7, lift: 0.03 }, foot1: { ank: [0.09, Mob.BUILD.riku.ank + 0.1, -0.02], a: -0.6, yaw: 0.2 } });
     }
     RikuFig.float = function (g, c, t, o = {}) {
         const Fp = floatPlaces(o), yR = Fp.y0 + floatY(o, t, 0), rc = rigCam(c, yR), q = rikuFloatQ(Fp, rc), H = floatHands(Fp, q);
@@ -760,8 +760,8 @@ const PairSky = (() => {
         const pose = {
             noBox: true, camera: rc, lean: -0.03, twist: 0, side: 0,
             legs: [
-                { hip: [0.085, 0.84, 0], knee: [0.07, 0.46, 0.035 + 0.01 * sw], ankle: [0.07, 0.1, -0.05], toe: unit([0, -0.78, 0.62]), top: unit([0, 0.62, 0.78]) },
-                { hip: [-0.085, 0.84, 0], knee: [-0.06, 0.47, 0.07 - 0.01 * sw], ankle: [-0.065, 0.15, -0.07], toe: unit([0, -0.82, 0.57]), top: unit([0, 0.57, 0.82]) },
+                { hip: [0.085, 0.84, 0], knee: [0.07, 0.47, 0.06 + 0.01 * sw], ankle: [0.07, 0.12, -0.06], toe: unit([0, -0.85, 0.52]), top: unit([0, 0.52, 0.85]) },
+                { hip: [-0.085, 0.84, 0], knee: [-0.06, 0.5, 0.13 - 0.01 * sw], ankle: [-0.065, 0.22, -0.06], toe: unit([0, -0.9, 0.44]), top: unit([0, 0.44, 0.9]) },
             ],
             arms: [
                 { E: [0.165, 1.04, -0.02], W: [0.19, 0.83, 0.04] },
@@ -801,7 +801,7 @@ const PairSky = (() => {
         const R = rikuPose(t, { hand: 1, stance: { lean: 0.02 } }, S0, () => null);
         const H = airHands(R, step);
         const L = o.light ?? inLight;
-        const grip = (cups, at) => { const b = R.q.grip ? R.q.grip(cups, at) : [null, null]; return [b[0], H.his]; };
+        const grip = (cups, at) => { const b = R.q.grip ? R.q.grip(cups, at) : [null, null]; return [b[0], { ...H.his, few: true }]; };
         const drawR = (gg) => RikuFig.draw(gg, S0.cam, R.x, R.z, L, { ...R.q, grip, camera: R.rc, t, light: AIR_LIGHT, face: { mouth: 'smile', look: [3, 1] } });
         return { R, H, L, drawR, cam: S0.c };
     }
@@ -820,7 +820,7 @@ const PairSky = (() => {
         g.save(); g.transform(...S.CF.M); cardDraw(g, st, 'noArm'); g.restore();
         const rr = rikuAir(g, env, t, { light: RIKU_AIR && RIKU_AIR.t === t ? RIKU_AIR.L : o.rikuLight }, step);
         const V = Hand3.view(rr.cam), her = rr.H.her;
-        const herDraw = (c) => { Hand3.draw(c, V.arm({ ...her, bare: 0.21 }), V.cam, { ...akaneSkin(L), seed: 'ha', light: V.dir(AIR_LIGHT) }); c.save(); c.transform(...S.CF.M); cardDraw(c, st, 'sleeve'); c.restore(); };
+        const herDraw = (c) => { Hand3.draw(c, V.arm({ ...her, bare: 0.21, few: true }), V.cam, { ...akaneSkin(L), seed: 'ha', light: V.dir(AIR_LIGHT) }); c.save(); c.transform(...S.CF.M); cardDraw(c, st, 'sleeve'); c.restore(); };
         const hull = armHull(rr.H.his, rr.cam, 0);
         const hisDraw = (c) => { c.save(); c.beginPath(); hull.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.clip(); rr.drawR(c); c.restore(); };
         holding(g, V.cam, [{ arm: V.arm({ ...rr.H.his, bare: 0 }), draw: hisDraw }, { arm: V.arm({ ...her, bare: 0.21 }), draw: herDraw }]);

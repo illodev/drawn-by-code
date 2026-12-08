@@ -1277,84 +1277,133 @@ const SkyEv = (() => {
     }
 
     // ------------------------------------------------------------------ inside the aurora
-    // The last curtains at sunrise, from the front, as the two run at us through them: the camera
-    // goes back with them (they stay at depth `depth`), so the curtains, still in the air, come out
-    // of the lens, slide back to them, pass them and go away into the distance. A curtain is a
-    // sheet across the path, folded (brighter where a fold turns it edge-on), its lower edge (the
-    // bright mint line) a little under their feet, its rays going up out of the frame: far, a band
-    // with its magenta tops and fine rays; near, only its green foot and broad rays, out of focus
-    // (laid frosted, never sharp, as a veil in front of the lens is). On the pale sunrise its colour
-    // is painted on (source-over), the edge's light added.
-    const INS = { f: 900, cy: 520, edge: -1.6, top: 22, step: 11 };
-    function insideSheets(t, o) {
-        const v = o.speed ?? 4.9, tt = twos(t), t0 = o.t0 ?? 0, travel = (tt - t0) * v, out = [];
-        const j0 = Math.floor(travel / (INS.step * 0.5)) - 1;
-        for (let j = j0; j <= j0 + 9; j++) {
-            const dep = j * INS.step * 0.5 + 3 * (h01(j, 31) - 0.5) - travel + 2;   // its depth now (two curtains a step: one low, one high)
-            if (dep < 0.3 || dep > 48) continue;
-            out.push({ j, dep });
+    // The last curtains at sunrise, from the front, as the two run at us through them; the camera
+    // goes back with them (they stay at depth o.depth), so the world slides away from the lens: the
+    // far curtains sink slowly towards the horizon and the near ones go away fast.
+    //   - Read by value, not hue (after the print finish a pale green and a pale pink on a pale gold
+    //     sky are one haze): the sky up there is still the night's, a deep blue-violet laid over the
+    //     dawn down to just above the horizon's glow, and the curtains' light is added on it, so a
+    //     curtain is a bright thing on a dark ground and there is dark sky between curtains.
+    //   - Each curtain as it is (NPS «The Colors of the Aurora»): a tall sheet folded along its length
+    //     (where a fold turns it edge-on, more of it lies along the line of sight: a brighter band),
+    //     a sharp bright mint lower edge, its rays combed upwards out of it, green going to a rose
+    //     magenta and violet at their tops, which fray out.
+    //   - Far curtains (four, set out across the sky at 36 to 170 m, their edges above the horizon)
+    //     and two low ones the two run through (their edges at their feet): the first is crossing
+    //     them as the shot opens, the second comes out of the lens and passes them late in it. In
+    //     front of them a curtain is out of focus (laid frosted only, a veil).
+    // k 1 → 0.5 over the shot: the night above and the curtains fade together; at 0.5 every curtain
+    // still stands off its sky.
+    const INS = { f: 900, cy: 520, speed: 4.9 };
+    // far curtains in the frame's terms at t0 (so that they sit the same through any lens): cx, hw
+    // across (shares of the width), the lower edge's row (share of the height), its folds' depth (share
+    // of its distance), and how bright
+    const INS_FAR = [
+        { z0: 170, cx: -0.3, hw: 0.4, edge: 0.27, A: 0.22, Lf: 0.16, seed: 1, gain: 0.75 },
+        { z0: 105, cx: 0.3, hw: 0.36, edge: 0.33, A: 0.26, Lf: 0.15, seed: 2, gain: 0.85 },
+        { z0: 62, cx: -0.08, hw: 0.34, edge: 0.385, A: 0.3, Lf: 0.14, seed: 3, gain: 0.95 },
+        { z0: 36, cx: 0.36, hw: 0.26, edge: 0.43, A: 0.3, Lf: 0.13, seed: 4, gain: 1 },
+    ];
+    // the low ones they run through: when (s after t0) each crosses them, where across (m), its half
+    // length (m), its rays' length (m)
+    const INS_PASS = [
+        { tc: 0.55, cx: 0.8, hw: 9, len: 13, A: 1.3, Lf: 2.2, seed: 5, gain: 1 },
+        { tc: 2.3, cx: -1.2, hw: 10, len: 15, A: 1.5, Lf: 2.6, seed: 6, gain: 1 },
+    ];
+    // the curtains at t: each with its world geometry (metres from the eye: x across, z deep, e the
+    // lower edge's height, top its rays' top) and its depth now
+    function insideSheets(t, o = {}) {
+        const v = o.speed ?? INS.speed, tt = twos(t), t0 = o.t0 ?? 0, travel = (tt - t0) * v, f = o.f ?? INS.f, cy = o.cy ?? INS.cy, depth = o.depth ?? 6;
+        const out = [];
+        for (const C of INS_FAR) {
+            const z0 = C.z0, m = z0 / f;   // metres a pixel at its distance at t0
+            const e = (cy - C.edge * H) * m, top = e + (cy + 260) * m * 1.25;
+            out.push({ ...C, far: true, low: false, x0: C.cx * W * m, hw: C.hw * W * m, e, top, A: C.A * z0, L: C.Lf * z0, dep: z0 + travel });
+        }
+        for (const C of INS_PASS) {
+            const dep = depth + v * (tt - (t0 + C.tc));
+            if (dep < 0.25) continue;
+            const e = -(o.feet ?? 1.1) - 0.05;
+            out.push({ ...C, far: false, low: true, x0: C.cx, e, top: e + C.len, L: C.Lf, dep });
         }
         return out.sort((a, b) => b.dep - a.dep);
     }
-    // one curtain: a folded ribbon hw metres to either side of cx, its lower edge at `edge` metres
-    // from the eye (every other one hangs below their feet, so that they run through it), `len`
-    // metres of rays above it; its ends fray out
+    // one curtain into lx: a ribbon along s from -hw to hw, folded in depth (A, wavelength L) and
+    // turning back on itself across (so a fold seen edge-on piles up light), drawn as thin strips of
+    // the curtain's light (ramp) from its rays' tops down to its edge
     function sheet(lx, S, tt, k, f, cy, near) {
-        const rp = ramp(true), sd = S.j * 17;
-        const cx = (h01(S.j, 41) - 0.5) * 16, hw = 7 + 9 * h01(S.j, 42), low = S.j % 2 === 0;
-        const n = Math.round(clamp((2 * hw * f) / Math.max(0.5, S.dep) / 3, 80, near ? 300 : 900));   // (strips about 3 units wide)
-        const edge0 = low ? INS.edge - 0.4 * h01(S.j, 43) : 1.2 + 4.5 * h01(S.j, 43), len = 9 + 9 * h01(S.j, 44);
-        const a0 = k * smooth(0.3, 2.4, S.dep) * (1 - smooth(14, 36, S.dep)) * (0.7 + 0.3 * h01(S.j, 1)) * (low ? 1 : 0.6);
+        const rp = ramp(false), sd = S.seed * 131;
+        const sx = (W * S.dep) / f, n = Math.round(clamp(((2 * S.hw) / sx) * W / 2.5, 90, 700));   // (strips about 2.5 px wide)
+        const fold = (s) => S.A * (0.75 * Math.sin(s / S.L + S.seed * 1.7 + tt * 0.35) + 0.25 * Math.sin(s / (S.L * 0.43) - S.seed + tt * 0.6));
+        const wig = (s) => S.L * 0.9 * Math.sin(s / (S.L * 1.3) + S.seed * 2.3 + tt * 0.25);   // (along: it turns back on itself)
+        const a0 = k * S.gain * (near ? 0.5 : 1) * (S.far ? 1 : smooth(0.25, 1.6, S.dep) * (1 - smooth(30, 60, S.dep)));
         if (a0 < 0.01) return;
-        const fold = (x) => 1.1 * Math.sin(x / 2.6 + S.j * 1.3 + tt * 0.5) + 0.45 * Math.sin(x / 1.1 - S.j + tt * 0.9);
         let prev = null;
         for (let i = 0; i <= n; i++) {
-            const x = cx - hw + (2 * hw * i) / n, dz = fold(x), dd = Math.max(0.3, S.dep + dz), X = W / 2 + (f * x) / dd;
-            const edge = edge0 + 0.3 * Math.sin(x / 2.1 + S.j * 2.1 + tt * 0.7), ends = smooth(hw, hw * 0.6, Math.abs(x - cx));
-            const top = edge + len * (0.7 + 0.3 * (0.5 + 0.5 * P.n1(sd, x / 2.4 + tt * 0.6))) * (0.55 + 0.45 * ends);
-            const yB = cy - (f * edge) / dd, yT = cy - (f * top) / dd;
+            const s = -S.hw + (2 * S.hw * i) / n, x = S.x0 + s + wig(s), z = Math.max(0.3, S.dep + fold(s));
+            const X = W / 2 + (f * x) / z, ends = smooth(S.hw, S.hw * 0.55, Math.abs(s));
+            const e = S.e + (S.far ? 0.012 : 0.04) * (S.top - S.e) * Math.sin(s / (S.L * 0.37) + S.seed + tt * 0.8);
+            const top = e + (S.top - e) * (0.62 + 0.38 * (0.5 + 0.5 * P.n1(sd, s / (S.L * 0.3) + tt * 0.4))) * (0.5 + 0.5 * ends);
+            const yB = cy - (f * e) / z, yT = cy - (f * top) / z;
             if (prev && Math.abs(X - prev.X) < W) {
-                const xl = Math.min(X, prev.X), wd = Math.abs(X - prev.X) + 0.8;
-                if (xl < W + 4 && xl + wd > -4 && yT < H && yB > 0) {
-                    // a fold turned edge-on: more of the sheet along the ray, brighter
-                    const tilt = clamp(Math.hypot(1, (dz - prev.dz) / ((2 * hw) / n)), 1, 2.6);
-                    // (the finest rays only while they are wider than a few strips: far off they would alias into a barcode)
-                    const fine = 0.23 * (1 - smooth(10, 26, S.dep));
-                    const ray = 0.35 + (0.65 - fine) * (0.5 + 0.5 * P.n1(sd + 1, x / 0.5 - tt * 1.2)) ** 2 + fine * (0.5 + 0.5 * P.n1(sd + 2, x / 0.17 + tt * 2));
-                    lx.globalAlpha = clamp(a0 * ray * tilt * ends * 0.85);
-                    lx.drawImage(rp, xl, yT, wd, yB - yT);
+                const xl = Math.min(X, prev.X), wd = Math.abs(X - prev.X) + 0.7;
+                if (xl < W + 4 && xl + wd > -4 && yT < H && Math.max(yB, prev.yB) > 0) {
+                    // edge-on, brighter: how much more of the sheet lies in this strip than face-on
+                    const flat = ((2 * S.hw) / n) * (f / z), tilt = clamp(flat / Math.max(0.3, Math.abs(X - prev.X)), 1, 3.2);
+                    const px = (f / z) * S.L * 0.06, fine = 0.22 * smooth(3, 8, px);   // (the finest rays only where they are wider than a few strips)
+                    const ray = 0.3 + (0.7 - fine) * (0.5 + 0.5 * P.n1(sd + 1, s / (S.L * 0.05) - tt * 1.1)) ** 2 + fine * (0.5 + 0.5 * P.n1(sd + 2, s / (S.L * 0.018) + tt * 2));
+                    lx.globalAlpha = clamp(a0 * ray * ends * (0.45 + 0.55 * (tilt - 1) / 2.2 + 0.45));
+                    const y1 = Math.max(yB, prev.yB) + 1;
+                    lx.drawImage(rp, xl, yT, wd, y1 - yT);
                 }
             }
-            prev = { X, dz };
+            prev = { X, yB };
         }
+    }
+    // the night still up there: a deep blue-violet over the dawn, down to just above the horizon's glow
+    function nightAbove(g, cy, k) {
+        const a = 0.45 + 0.4 * k, gr = g.createLinearGradient(0, 0, 0, cy - 20);
+        gr.addColorStop(0, css(tgt('#2b2d5c'), 0.86 * a));
+        gr.addColorStop(0.45, css(tgt('#383b6c'), 0.78 * a));
+        gr.addColorStop(0.78, css(tgt('#4f4f7c'), 0.5 * a));
+        gr.addColorStop(1, css(tgt('#6a6688'), 0));
+        g.save();
+        g.fillStyle = gr;
+        g.fillRect(-20, -20, W + 40, cy);
+        g.restore();
     }
     function inside(g, env, t, k, o = {}) {
         if (!(k > 0.001)) return;
-        const part = o.part ?? 'all', depth = o.depth ?? 6, tt = twos(t), f = o.f ?? INS.f, cy = o.cy ?? INS.cy, NEAR = 3.2;
+        const part = o.part ?? 'all', depth = o.depth ?? 6, tt = twos(t), f = o.f ?? INS.f, cy = o.cy ?? INS.cy;
         const lx = layer('inside', g), nx = layer('insideNear', g);
-        let anyNear = 0;
-        for (const S of insideSheets(t, o)) {
-            if ((part === 'back' && S.dep < depth) || (part === 'front' && S.dep >= depth)) continue;
-            if (S.dep < NEAR) { sheet(nx, S, tt, k, f, cy, true); anyNear = Math.max(anyNear, 1 - smooth(0.3, NEAR, S.dep)); }
-            else sheet(lx, S, tt, k, f, cy, false);
+        let anyNear = 0, anyBack = false;
+        for (const S of insideSheets(t, { ...o, depth })) {
+            const front = S.dep < depth;
+            if ((part === 'back' && front) || (part === 'front' && !front)) continue;
+            if (front) { sheet(nx, S, tt, k, f, cy, true); anyNear = Math.max(anyNear, 1 - smooth(0.4, depth, S.dep)); }
+            else { sheet(lx, S, tt, k, f, cy, false); anyBack = true; }
         }
-        // the sheets in focus: painted on, their light added, a frosted copy for the glow
-        paste(g, lx, 'source-over', 0.85);
-        paste(g, lx, 'lighter', 0.35);
-        frost(g, lx, 22, 'screen', 0.45);
-        // the ones at the lens: out of focus, a veil
+        if (part !== 'front') nightAbove(g, cy, k);
+        // the curtains behind them: their light added, and a frosted copy of it for the glow (the
+        // period's second, out-of-focus pass)
+        if (anyBack) {
+            paste(g, lx, 'lighter', 0.95);
+            frost(g, lx, 14, 'screen', 0.55);
+            frost(g, lx, 60, 'screen', 0.35);
+        }
+        // in front of them, at the lens: out of focus, a veil
         if (anyNear > 0) {
-            frost(g, nx, 14 + 40 * anyNear, 'source-over', 0.85);
-            frost(g, nx, 40 + 60 * anyNear, 'screen', 0.4);
+            frost(g, nx, 10 + 40 * anyNear, 'screen', 0.8);
+            frost(g, nx, 50 + 60 * anyNear, 'screen', 0.35);
         }
     }
-    /** The wash of the curtains on the runners (at their depth) at t: { col, a }. */
+    /** The wash of the curtains on the runners (at their depth) at t: { col, mag, a }. */
     function insideLight(t, k, o = {}) {
         const depth = o.depth ?? 6;
         let a = 0;
-        for (const S of insideSheets(t, o)) if (S.j % 2 === 0) a += Math.exp(-(((S.dep - depth) / 1.2) ** 2)) * (0.6 + 0.4 * h01(S.j, 1));   // (the low ones, that they run through)
+        for (const S of insideSheets(t, { ...o, depth })) if (S.low) a += Math.exp(-(((S.dep - depth) / 1.4) ** 2));   // (the low ones, that they run through)
         const g2 = drawingOf(t) % 2;
-        return { col: g2 ? '#59c896' : '#6cd2a2', mag: '#c4609c', a: clamp(a * k * 0.35) };
+        return { col: g2 ? '#59c896' : '#6cd2a2', mag: '#c4609c', a: clamp((0.12 + a * 0.4) * k) };
     }
 
     // ------------------------------------------------------------------ the white

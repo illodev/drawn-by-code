@@ -245,10 +245,12 @@
         // the underside in the light: along its inner edge, from the root up to litU of it
         const m = Math.max(3, Math.round(litU * n)), lit = [], litIn = [];
         for (let j = 0; j <= m; j++) { lit.push(inner[j]); const f = 1 - 1.5 * (1 - j / m) ** 0.8; litIn.push([mid[j][0] + nrm[j][0] * wd(j / n) * f, mid[j][1] + nrm[j][1] * wd(j / n) * f]); }
-        // the night sky's blue along its top, from a third of the way to near the tip
-        const j0 = Math.round(n * (0.36 + 0.06 * hash(i, 43))), j1 = Math.round(n * (0.6 + 0.08 * hash(i, 47))), sh = [], shIn = [];
-        for (let j = j0; j <= j1; j++) { const u = (j - j0) / (j1 - j0), w2 = 0.85 * Math.sin(Math.PI * u) ** 0.7; sh.push(outer[j]); shIn.push([outer[j][0] + nrm[j][0] * wd(j / n) * 2 * w2, outer[j][1] + nrm[j][1] * wd(j / n) * 2 * w2]); }
-        return { shape, lit: [[...lit[0], 1], ...lit.slice(1), ...litIn.reverse().slice(0, -1)], sheen: [[...sh[0], 1], ...sh.slice(1, -1), [...sh[sh.length - 1], 1], ...shIn.reverse().slice(1, -1)], mid, outer };
+        // the night sky's blue on it across his crown: a stretch of the lock across its whole width,
+        // pointed at both ends (the outer edge's run longer than the inner's), so the locks' stretches
+        // make one jagged band round his head
+        const u0 = 0.4 + 0.05 * hash(i, 43), u1 = 0.56 + 0.06 * hash(i, 47), J = (u) => Math.round(u * n);
+        const sh = outer.slice(J(u0), J(u1) + 1), shIn = inner.slice(J(u0 + 0.05), J(u1 - 0.04) + 1).reverse();
+        return { shape, lit: [[...lit[0], 1], ...lit.slice(1), ...litIn.reverse().slice(0, -1)], sheen: [[...sh[0], 1], ...sh.slice(1, -1), [...sh[sh.length - 1], 1], ...shIn], mid, outer };
     }
     // the whole hair at one drawing
     function gustOf(k, tw) {
@@ -294,7 +296,7 @@
         return {
             ink: toCss(P.mix(C(Cel.INK), lightOf(S)(C(Cel.INK), 0), 0.5)), hl: toCss(C(R0.hairLine)),
             // the skin in the light; its shades multiplied violet (hers); its lights towards the beam's white
-            skin: toCss(skin), skinSh: toCss(mulC(skin, BEAM.shade)), skinDeep: toCss(mulC(mulC(skin, BEAM.shade), [0.9, 0.88, 0.96])), skinLt: toCss(P.mix(skin, BEAM.rim, 0.62 * S)),
+            skin: toCss(skin), skinSh: toCss(mulC(skin, [0.7, 0.66, 0.86])), skinDeep: toCss(mulC(mulC(skin, BEAM.shade), [0.9, 0.88, 0.96])), skinLt: toCss(P.mix(skin, BEAM.rim, 0.75 * S)),
             // the hair in the night (the crown, the mass), its light band the night sky's blue on it;
             // what faces down in the column's light (the fringe's underside, the locks' lower edges)
             hair: toCss(nt(R0.hair)), hairDk: toCss(mulC(nt(R0.hair), [0.7, 0.7, 0.8])), sheen: toCss(P.mix(nt(R0.hairLight), [78, 86, 136], 0.8)),

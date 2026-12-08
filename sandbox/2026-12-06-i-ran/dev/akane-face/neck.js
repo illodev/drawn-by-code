@@ -4,7 +4,7 @@
     const camOf = (c) => { const f = (x, y, z) => { const p = c.pt([x, y, z]); return [p[0], p[1], c.scaleAt([x, y, z])]; }; f.eye = c.eye; f.fwd = c.fwd; return f; };
     const plain = () => (col) => (Array.isArray(col) ? col : CelPaint.C(col));
     const P = [
-        { psi: 0, bow: 0, ey: 1.35 }, { psi: 0, bow: 0.4, ey: 1.35 }, { psi: 0.7, bow: 0.4, ey: 1.35 }, { psi: 0, bow: 0.6, ey: 1.6 },
+        { psi: Math.PI, bow: 0, ey: 1.35 }, { psi: Math.PI + 0.9, bow: 0.4, ey: 1.45 }, { psi: Math.PI - 1.2, bow: 0.4, ey: 1.35 }, { psi: Math.PI - 0.7, bow: 0.6, ey: 1.7 },
     ];
     Motion.scene({
         fps: 24, duration: 4, logical: [1440, 1080],
