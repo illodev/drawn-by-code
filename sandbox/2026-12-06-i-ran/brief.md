@@ -371,3 +371,37 @@ runs screen-left all through, as in chorus 1, at the same pace (a step of 2.0 m 
 - **The sky's events (their agent):** the aurora over the crest path; the round cloud's glow.
 - **The lead:** the block (`segments/chorus2.js`), the three-coloured shadows, the cuts on the bar
   lines, postcard 2's painting.
+
+## Solo, staged (round 20: bars 113–133, 186.21–219.04 s)
+
+Where: the pier where postcard 2 left him, then the town at night as she wants to see it, place
+by place, two bars each, cut on the guitar's phrases; it ends at first light over the baseball
+ground. The solo is instrumental: the cuts follow the guitar, every place has one thing she does.
+The places already built come back seen with her (the video shop, the store, the crossing); four
+are new.
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 113–115 (186.21–189.50) | The headphones | journey `pier`, closer and lower than postcard 2 | She has come down the beam onto the pier's end: she crouches in front of him and holds the walkman out in both hands. He takes it (bar 113's third beat); she tilts her head at the headphones; on bar 114 he lifts them over her ears, his hands on either side of her head (a hand check: two hands, a pair of headphones, her hair under the band). |
+| 115–117 (189.50–192.75) | Her first music | close on her (the style test's close-up, at night, the headphones on) | The solo starts in her: her eyes go wide; their rings (the 'hypnotize' rings) spin once outwards; her hair lifts in time, a lock on every beat. |
+| 117–119 (192.75–196.04) | The last train | new: inside a local train's carriage at night, side-on to the window | She kneels on the bench seat facing the window in his headphones, her hands on the glass; the town's lights slide across the glass and across her face; the aurora in the window's top. He sits beside her, looking at her, not out. |
+| 119–121 (196.04–199.29) | The crane game | new: an arcade's crane game, from inside the glass case among the prizes | Her face pressed to the glass, his hand on the joystick; the claw comes down on a plush gull, lifts it, drops it on bar 120's downbeat. She laughs. |
+| 121–123 (199.29–202.58) | The photo booth | new: the booth's own camera, then its strip | Four flashes on the beats of bar 121: four poses (she startled, she copying his peace sign, she trying on his frown, the two of them laughing); on bar 122 the strip drops out of the slot and we see the four pictures in it. |
+| 123–125 (202.58–205.83) | The video shop | videoshop.js, its shelves at night | She sits on the floor among piles of tapes with three televisions on at once in front of her (three different cartoons, ours: no real show), the headphones on; he leans on the shelf watching her watch. The shop's cat on her lap. |
+| 125–127 (205.83–209.13) | The ice-cream chest | konbini.js, the chest by the counter | She slides the chest's lid and the cold breathes out white over her face; she picks two ice lollies and holds one up to him. |
+| 127–129 (209.13–212.42) | The crossing | crossing.js `crossing`, at their height | The two of them at the barrier, eating the lollies; the last train passes and its windows strobe light across their faces on twos. |
+| 129–131 (212.42–215.67) | The rooftop | new: a flat roof by a water tank above the river town | Sitting side by side against the water tank's legs, the town below; the aurora thins as the east turns pale. Her head drops onto his shoulder. |
+| 131–133 (215.67–219.04) | First light | town `ground` at dawn, then close on the two of them | She looks up: over the baseball ground the round cloud is waiting, lit from inside. She takes the headphones off and gives them back to him. |
+
+**Who draws what:**
+- **The solo's new places (an agent, `sets/night.js`):** the carriage interior (its seats,
+  straps, the window with the town sliding past), the arcade's crane game from inside, the photo
+  booth (its curtain, its camera, the strip's four frames), the rooftop with its water tank.
+- **The existing sets (their agents):** the video shop at night with its three televisions; the
+  store's ice-cream chest; the crossing at their height; the ground at dawn.
+- **Akane and Riku (their agents):** crouching with the walkman held out; the headphones put on
+  her (a hand check); her eyes' rings and hair on the beat; kneeling at the window; the claw's
+  joystick; the four booth poses; sitting among the tapes; the lid and the lollies (a hand check);
+  sitting against the tank, her head on his shoulder; the headphones given back.
+- **The lead:** the block (`segments/solo.js`), the cuts on the guitar's phrases, the strip's
+  four pictures (drawn from the four poses), the lights sliding over the glass.
