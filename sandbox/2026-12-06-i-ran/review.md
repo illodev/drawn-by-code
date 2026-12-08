@@ -1372,3 +1372,27 @@ Now:
 
 At 4× the fingertip sits on the ▶ key, and the key's face shows under it as it goes down.
 The lesson is in the hands skill. `dev/play-press` marks the key's top and the fingertip.
+
+**Riku's fifth pass, judged at 1:1 (1440 stills of 25.5, 34.54, 35.42, 37.3, 38.75).**
+- **Fixed in this pass:**
+  - the left hand holds the bag through #07 and #08;
+  - the headphones go on one-handed, turning through a grip with the palm on the band, so the
+    hand is no longer dislocated;
+  - #05's left arm hangs with no line across the elbow;
+  - from behind, only the back half of the collar shows.
+- **Still below the hip view's bar:**
+  - the back of the shirt is a plain green field, and the blousing above the belt reads as
+    stains, not cloth;
+  - the hair from behind is a dark helmet, not the front view's pointed locks;
+  - the jeans are pale and flat in #05 and nearly black in #07, though they are the same
+    jeans;
+  - #05's hanging hand is a splayed claw, and its arm is a stick of one width;
+  - in #07 the bag hand is hidden under the bag;
+  - the shoulders are 2.5 cm too wide on each side;
+  - the far cup doesn't trail the band.
+- **Round 6 for the agent:** each of these, as a cel-anime drawing of that view (fold lines
+  with hard shade wedges, the crown's clumps and shine, one jeans colour lit per shot, a
+  traced relaxed hand). Delivered as a sheet of 1:1 crops beside the hip view and #08's
+  front, and an updated hand check of whole frames.
+- **The film now draws #05 with the same figure** (`RikuFig.draw` in `segments/shop.js`), so
+  every view of Riku comes from one file. Checked pixel for pixel against the dev film.
