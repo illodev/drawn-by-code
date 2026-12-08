@@ -2078,6 +2078,586 @@ const AkaneFig = (() => {
         g.restore();
         return { open };
     }
+    // ================================================================== her face in the solo
+    // The solo's two close-ups (segments/solo.js), the approved close-up (Akane.close) with his
+    // headphones on her: AkaneFig.face(g, env, t, o) with o.light 'night' or 'dawn' (or o.phones /
+    // o.giveBack given) comes here.
+    //   bars 115–117, «Her first music»: { light: 'night', phones: 1, wide, rings, lockBeat, back: 'night' }
+    //     at night by the pier, the headphones on (the band over her hair, the near pad on her ear,
+    //     the far one hidden behind her head): on the solo's first note her eyes go wide (the lids
+    //     right up, the irises and pupils drawn in, the brows up, the mouth a little open); the
+    //     'hypnotize' rings travel once out through her irises (o.rings 0→1: they come up, run out
+    //     to the iris's edge and go); a lock of her hair lifts on every beat (o.lockBeat, beats
+    //     since the shot began: the near lock, the far lock, the near lock, the tuft at her crown,
+    //     each one flung up on its beat and falling back over it, in drawings on twos), and all of
+    //     it stirs a little in time.
+    //   bars 132–133, «First light»: { light: 'dawn', phones: 1 − k, giveBack: k, two: true, back: 'dawn' }
+    //     close on the two of them at first light: she takes the headphones off with both hands
+    //     on the cups (up off her ears, up over her fringe, forward and down to her chest) and
+    //     holds them out to him, the band towards him. two: true frames her right of the middle,
+    //     smaller, with room on the left for him, and draws his right shoulder from behind at the
+    //     frame's left edge (two: 'room' leaves him out for whoever draws him).
+    //     AkaneFig.GIVE(t, k): where the headphones are on the frame, for his hand to come to.
+    // o.back: 'night' (the sky over the sea at night, the aurora in it, the horizon low behind
+    // her), 'dawn' (the ground at first light: the town's 'twoDawn' painting, as close as the
+    // lens is long), or (g) => {} to paint it.
+    //
+    // THE RIG. The close-up is a drawing, but headphones that come off and arms that rise are
+    // things in space, so the drawing is given a body its own points sit on (as cast/riku.js's
+    // close-up is): the camera at the origin looking down +z (x right, y up), the near eye's inner
+    // corner RIG_D in front of it, where a unit of the drawing is a millimetre (her head is 228
+    // units from the crown to the chin, a girl's 0.23 m). W3(u, v, z) is the drawing's point (u, v)
+    // put at the depth z. Her head is turned 35° from the camera to the left of the screen, her
+    // body 30°: FH, FB the ways they face, LH, LB her left (the near side). The near ear is the
+    // drawing's ear; the far one is behind her head. Her hair is an ellipsoid fitted to the
+    // drawing's outline round her head (what the band lies on and goes behind).
+    //
+    // THE HANDS (hands skill). The view, from the body: she faces screen-left towards him, three
+    // quarters to the camera, which is in front of her and to her left at her eyes' height. Both
+    // hands hold the cups from outside, the same grip from the first drawing to the last: the palm
+    // flat on the cup's shell, the fingers over its front rim (towards her face when it is on her
+    // ear, towards him when she holds it out), the thumb behind on its back rim. Handedness (Hand3:
+    // a right hand's thumb at u × w, a left one's at w × u): her left hand on the near cup, w = her
+    // left (the back of the hand outwards), u = forward and up: w × u = up and back, the thumb on
+    // the cup's back rim, hidden behind it from here ✓; her right hand on the far cup, w = her
+    // right, the same u: u × w = up and back ✓. So the camera sees the back of her left hand and
+    // its fingers curling round the near cup's front rim towards her cheek, and of her right hand,
+    // beyond her head, the fingers round the far cup's rim. Held out, the cups face each other at
+    // her chest with the band up and towards him, the fingers round their front rims (towards him
+    // and us), the thumbs behind.
+    // References (kept outside the repo): on her ears, Burst's «Woman adjusting headphones at
+    // mic» (a woman in three quarters facing screen-left, both hands on the cups, the near hand's
+    // back to us, its fingers over the cup towards her face, the far hand's fingers round the far
+    // cup beside her temple); held out, Pexels 7681111 and 8866819 (a headset held by both cups in
+    // front of the chest, the band up, the fingers wrapped round the cups' front rims, the thumbs
+    // behind). Those are seen from in front of the holder, this shot from 35° to her side: the
+    // hands are Hand3's bodies (cast/hand3.js) in that grip, seen from the shot's own camera.
+    const SOLO = (() => {
+        const RIG_D = 1.8, F_U = 1000 * RIG_D, RD = Math.PI / 180, UP = [0, 1, 0];
+        const W3 = (u, v, z) => [(u * z) / F_U, (-v * z) / F_U, z];
+        const U2 = (p) => [(F_U * p[0]) / p[2], (-F_U * p[1]) / p[2]];
+        const yawed = (deg) => { const a = deg * RD; return { F: [-Math.sin(a), 0, -Math.cos(a)], L: [Math.cos(a), 0, -Math.sin(a)] }; };
+        const { F: FH, L: LH } = yawed(35), { F: FB, L: LB } = yawed(30);
+        const sq = (v, n) => unit(sub(v, mul(n, dot(v, n))));
+        const nlerp = (a, b, u) => unit(lerp3(a, b, u));
+        const ease = (u) => smooth(0, 1, u);
+        // the head: its middle between the ears, the ears 0.136 m apart; the hair round it
+        const ZH = RIG_D + 0.077, HALF = 0.068;
+        const EARN = W3(77, 18, ZH - HALF * Math.sin(35 * RD)), HC = sub(EARN, mul(LH, HALF)), EARF = sub(HC, mul(LH, HALF));
+        const HAIR = { c: add(HC, [0, 0.03, 0.004]), ax: [LH, UP, FH], r: [0.106, 0.13, 0.118] };
+        // the body: the shoulders' joints 0.3 m apart under the sleeves' tops; the chest a box
+        // (what the far arm goes behind)
+        const MID = W3(14, 150, RIG_D + 0.1), SHO = { near: add(MID, mul(LB, 0.15)), far: sub(MID, mul(LB, 0.15)) };
+        const ARM = { upper: 0.265, fore: 0.232, size: 0.92, hem: 0.088 };   // (her figure's: akanefig's ARM)
+        const TORSO = { c: add(MID, [0, -0.2, 0]), ax: [LB, UP, FB], h: [0.118, 0.2, 0.08] };
+        // his headphones (cast/riku.js's): a foam pad's face of radius r at C, the pad 8 mm thick
+        // behind it, the shell's rim 3 mm and its back 9.5 mm behind the face
+        const CUP = { r: 0.0224, rs: 0.0251, pad: 0.008, rim: 0.003, back: 0.0095 };
+        const PH0 = { foam: '#f08c3a', foamShade: '#c9642a', foamLight: '#f9b168', foamPore: '#a14c1f', shell: '#3a3a44', shellLight: '#6f7180', band: '#b9bcc6', bandShade: '#7c8090' };
+        const phPaints = () => (typeof Riku !== 'undefined' && Riku.C ? Riku.C : PH0);
+
+        // ---------------------------------------------------------------- the hair the band lies on
+        const inHair = (p, k = 1) => { const q = sub(p, HAIR.c); return Math.hypot(...HAIR.ax.map((e, i) => dot(q, e) / (HAIR.r[i] * k))); };
+        const onHair = (p, k) => { const rho = inHair(p, k); return rho < 1 ? add(HAIR.c, mul(sub(p, HAIR.c), 1 / rho)) : p; };
+        // hidden: the sight line from the camera to p goes through the hair first
+        function hidden(p) {
+            const Ax = HAIR.ax.map((e, i) => mul(e, 1 / (HAIR.r[i] * 0.985))), P = Ax.map((e) => dot(p, e)), Cs = Ax.map((e) => dot(HAIR.c, e));
+            const pp = dot(P, P), pc = dot(P, Cs), D = pc * pc - pp * (dot(Cs, Cs) - 1);
+            return D > 0 && (pc - Math.sqrt(D)) / pp < 1 - 0.004 / len(p);
+        }
+
+        // ---------------------------------------------------------------- where the headphones are
+        // The headphones as one thing: M the middle between the cups' faces, X from the far cup to
+        // the near one, sep (each face that far from M), d the way the band stands from the line
+        // between the hinges, hb how far. Worn: the faces on her ears, the band over her hair,
+        // leaning back a little. The give-back (k), in her head's axes [left, up, forward] from the
+        // middle of her head:
+        //   0 → .12   worn; her hands come up to the cups
+        //   .12 → .3  off her ears: pulled apart and up
+        //   .3 → .46  up over her fringe (the band clears her hair)
+        //   .46 → .62 forward, past her face on her far side
+        //   .62 → .8  down to her chest, in front of her
+        //   .8 → 1    held out to him, the band towards him
+        const KEYS = [
+            // k, left, up, forward, sep, d (left, up, forward), hb
+            [0, 0, 0, 0, HALF + 0.005, 0, 0.978, -0.208, 0.13],
+            [0.12, 0, 0, 0, HALF + 0.005, 0, 0.978, -0.208, 0.13],
+            [0.3, 0, 0.06, -0.01, 0.093, 0, 0.99, -0.12, 0.12],
+            [0.46, -0.01, 0.13, 0.1, 0.092, 0, 0.96, 0.28, 0.12],
+            [0.62, -0.03, 0.03, 0.32, 0.086, 0, 0.9, 0.44, 0.12],
+            [0.8, -0.03, -0.165, 0.32, 0.082, 0, 0.8, 0.6, 0.12],
+            [1, -0.035, -0.15, 0.39, 0.082, 0, 0.74, 0.67, 0.12],
+        ];
+        const headDir = (l, u, f) => add(add(mul(LH, l), mul(UP, u)), mul(FH, f));
+        function phonesAt(k) {
+            k = clamp(k);
+            let i = 0;
+            while (i < KEYS.length - 2 && KEYS[i + 1][0] <= k) i++;
+            const u = (k - KEYS[i][0]) / (KEYS[i + 1][0] - KEYS[i][0] || 1);
+            // (along a Catmull-Rom through the keys, eased between each two)
+            const row = crow(KEYS.map((r) => r.slice(1)), (i + ease(u)) / (KEYS.length - 1));
+            const [l, up, f, sep, dl, du, df, hb] = row;
+            return { M: add(HC, headDir(l, up, f)), X: LH, sep, d: unit(headDir(dl, du, df)), hb, k };
+        }
+        // the cups' frames: C the foam's face, n out of the foam (towards the other cup), a towards
+        // the hinge (the band's way), b = n × a
+        function cupsOf(Q) {
+            const out = {};
+            for (const [side, s] of [['near', 1], ['far', -1]]) {
+                const C = add(Q.M, mul(Q.X, s * Q.sep)), n = mul(Q.X, -s), a = sq(Q.d, n);
+                out[side] = { C, n, a, b: cross(n, a), r: CUP.r, rs: CUP.rs, side };
+            }
+            return out;
+        }
+        // the band from hinge to hinge, on the hair where it would go into it; split into runs seen
+        // and hidden
+        function bandOf(Q, F) {
+            const hinge = (c) => add(add(c.C, mul(c.n, -0.006)), mul(c.a, c.rs + 0.0115));
+            const Hn = hinge(F.near), Hf = hinge(F.far), M = lerp3(Hn, Hf, 0.5), ax = sub(Hn, M), d = sq(Q.d, unit(ax));
+            const pts = [];
+            for (let i = 0; i <= 48; i++) {
+                const f = (i / 48) * Math.PI;
+                pts.push(onHair(add(add(M, mul(ax, Math.cos(f))), mul(d, Q.hb * Math.sin(f))), 1.03));
+            }
+            const runs = [];
+            pts.forEach((p, i) => {
+                const front = !hidden(p), q = U2(p), last = runs[runs.length - 1];
+                if (!last || last.front !== front) { if (last) last.pts.push(q); runs.push({ front, pts: last ? [last.pts[last.pts.length - 2], q] : [q] }); } else last.pts.push(q);
+            });
+            return { pts, runs, apex: pts[24] };
+        }
+
+        // ---------------------------------------------------------------- drawing the headphones
+        // (cast/riku.js's drawing of the same headphones, carried over: the paints and marks are its)
+        const ring = (F, c, r, m = 20) => Array.from({ length: m }, (_, i) => { const t = (i / m) * TAU; return U2(add(c, add(mul(F.a, r * Math.cos(t)), mul(F.b, r * Math.sin(t))))); });
+        function ellipseOf(F, c, r) {
+            const o = U2(c), A0 = U2(add(c, mul(F.a, r))), B0 = U2(add(c, mul(F.b, r))), pa = [A0[0] - o[0], A0[1] - o[1]], pb = [B0[0] - o[0], B0[1] - o[1]];
+            const A = pa[0] * pa[0] + pb[0] * pb[0], B = pa[0] * pa[1] + pb[0] * pb[1], D = pa[1] * pa[1] + pb[1] * pb[1];
+            const tr = (A + D) / 2, df = Math.sqrt(Math.max(0, ((A - D) / 2) ** 2 + B * B)), rot = 0.5 * Math.atan2(2 * B, A - D);
+            return { x: o[0], y: o[1], rx: Math.sqrt(tr + df), ry: Math.sqrt(Math.max(0, tr - df)), rot };
+        }
+        function hull(pts) {
+            const Pp = pts.map((p) => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+            const lo = [], hi = [];
+            for (const p of Pp) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+            for (let i = Pp.length - 1; i >= 0; i--) { const p = Pp[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+            return lo.slice(0, -1).concat(hi.slice(0, -1));
+        }
+        const drum = (F, c0, r0, c1, r1) => hull([...ring(F, c0, r0, 24), ...ring(F, c1, r1, 24)]);
+        const sliver = (a, b) => { const s = [...a.map((p) => [p[0], p[1]]), ...[...b].reverse().map((p) => [p[0], p[1]])]; s[0][2] = 1; s[a.length - 1][2] = 1; s[a.length][2] = 1; s[s.length - 1][2] = 1; return s; };
+        const seg = (x0, y0, x1, y1) => [[x0, y0], [(x0 + x1) / 2, (y0 + y1) / 2], [x1, y1]];
+        function cup3(g, F, C, L, seed, o = {}) {
+            const toCam = unit(mul(F.C, -1)), facing = dot(F.n, toCam);
+            const at = (dd) => add(F.C, mul(F.n, -dd));
+            const yoke = () => {
+                // the slider's housing and the hinge on the shell's top
+                const top = add(at(0.006), mul(F.a, F.rs - 0.002)), w2 = 0.0042, d2 = 0.0035, hgt = 0.013, cs = [];
+                for (const sa of [0, hgt]) for (const sb of [-w2, w2]) for (const sn of [-d2, d2]) cs.push(U2(add(add(top, mul(F.a, sa)), add(mul(F.b, sb), mul(F.n, sn)))));
+                Cel.piece(g, { shape: hull(cs), fill: C.shell, shade: [[hull(cs.filter((_, i) => i % 2 === (facing > 0 ? 1 : 0))), C.shellLight]], seed: seed + 'h', line: { w: Cel.FINE } });
+            };
+            const relief = () => {
+                // the strain relief under the cup, where the lead comes out
+                const bot = add(at(0.005), mul(F.a, -F.rs + 0.001)), tip = add(bot, mul(F.a, -0.008));
+                const p = [U2(add(bot, mul(F.b, -0.0024))), U2(add(bot, mul(F.b, 0.0024))), U2(add(tip, mul(F.b, 0.0017))), U2(add(tip, mul(F.b, -0.0017)))];
+                Cel.piece(g, { shape: [[...p[0], 1], [...p[1], 1], p[2], p[3]], fill: C.shell, seed: seed + 'r', line: { w: Cel.FINE } });
+            };
+            const shell = drum(F, at(CUP.rim), F.rs, at(CUP.back), F.rs * 0.97), pad = drum(F, F.C, F.r, at(CUP.pad), F.r * 0.98), E = ellipseOf(F, F.C, F.r);
+            const foam = (shape) => Cel.piece(g, {
+                shape, fill: C.foam, seed: seed + 'f', line: { w: Cel.FINE },
+                shade: [
+                    [Cel.ellipse(E.x + E.rx * 0.62, E.y + E.ry * 0.6, E.rx * 1.02, E.ry * 0.92, E.rot + 0.5, 14), C.foamShade],
+                    [Cel.ellipse(E.x - E.rx * 0.36, E.y - E.ry * 0.4, E.rx * 0.36, E.ry * 0.25, E.rot - 0.6, 10), C.foamLight],
+                ],
+                inside: () => {
+                    if (!L.fine || facing < 0.08) return;
+                    // the foam's pores: small uneven dabs, darker where the pad turns from the light
+                    const r = Motion.rng(seed), c = Math.cos(E.rot + 0.5), s = Math.sin(E.rot + 0.5), n = Math.round(46 * clamp(facing * 1.6));
+                    for (let i = 0; i < n; i++) {
+                        const a = r() * TAU, dd = Math.sqrt(r()) * 0.93, px = E.x + Math.cos(a) * E.rx * dd, py = E.y + Math.sin(a) * E.ry * dd, q = 0.45 + r() * r() * 1.1;
+                        const ex = px - (E.x + E.rx * 0.62), ey = py - (E.y + E.ry * 0.6);
+                        const inShade = Math.pow((ex * c + ey * s) / (E.rx * 1.02), 2) + Math.pow((-ex * s + ey * c) / (E.ry * 0.92), 2) < 1;
+                        g.fillStyle = inShade ? C.foamPore : r() < 0.22 ? C.foamLight : C.foamShade;
+                        g.beginPath();
+                        g.ellipse(px, py, q * 1.15 * clamp(E.rx / E.ry + 0.2), q * 0.8, r() * 3.1, 0, TAU);
+                        g.fill();
+                    }
+                },
+            });
+            // the shell's light: a sliver inside its rim on the side towards the light (upper left)
+            const rimLight = (c, rr) => {
+                const pts = ring(F, c, rr * 0.93, 32), q = ring(F, c, rr * 0.8, 32), litv = (p) => -(p[0] - E.x) * 0.55 - (p[1] - E.y) * 0.83;
+                const idx = pts.map((p) => litv(p) > (E.rx + E.ry) * 0.18), s0 = idx.findIndex((v, i) => v && !idx[(i + 31) % 32]);
+                if (s0 < 0) return null;
+                const run = [], inn = [];
+                for (let i = 0; i < 32; i++) { const j = (s0 + i) % 32; if (!idx[j]) break; run.push(pts[j]); inn.push(q[j]); }
+                return run.length > 2 ? sliver(run, inn) : null;
+            };
+            if (facing >= 0) {
+                yoke();
+                const lt = rimLight(at(CUP.rim), F.rs);
+                Cel.piece(g, { shape: shell, fill: C.shell, seed: seed + 's', shade: lt ? [[lt, C.shellLight]] : [] });
+                relief();
+                foam(pad);
+            } else {
+                // from behind: the pad's orange round the shell, then the shell's back with its boss and vents
+                foam(pad);
+                relief();
+                const rimBack = ring(F, at(CUP.back), F.rs * 0.97, 24), boss = ring(F, at(CUP.back + 0.0015), F.rs * 0.42, 16), bossE = ellipseOf(F, at(CUP.back + 0.0015), F.rs * 0.42);
+                const lt = rimLight(at(CUP.back), F.rs * 0.97);
+                Cel.piece(g, {
+                    shape: shell, fill: C.shell, seed: seed + 's',
+                    shade: [...(lt ? [[lt, C.shellLight]] : []), [Cel.ellipse(bossE.x + bossE.rx * 0.25, bossE.y + bossE.ry * 0.3, bossE.rx, bossE.ry, bossE.rot, 12), C.shellLight]],
+                    inside: () => {
+                        if (!L.mid) return;
+                        Cel.line(g, rimBack, { closed: true, w: Cel.FINE * 0.8, color: C.shellLight, seed: seed + 'be', taper: [0, 0], tip: 1, press: 0 });
+                        if (L.fine) for (let i = 0; i < 12; i++) {
+                            const a = (i / 12) * TAU + 0.2, rr = (k) => U2(add(at(CUP.back + 0.0005), add(mul(F.a, F.rs * k * Math.cos(a)), mul(F.b, F.rs * k * Math.sin(a)))));
+                            const p0 = rr(0.55), p1 = rr(0.76);
+                            Cel.line(g, seg(p0[0], p0[1], p1[0], p1[1]), { w: Cel.FINE * 0.9, color: '#1c1c22', seed: seed + 'v' + i, taper: [0.25, 0.25], tip: 0.5, press: 0 });
+                        }
+                    },
+                });
+                Cel.line(g, boss, { closed: true, w: Cel.FINE * 0.9, seed: seed + 'bb', press: 0 });
+                yoke();
+            }
+        }
+        // a run of the band as a strip of steel on the drawing (its slider by the hinge, notched)
+        function bandStrip(g, C, L, Pts, seed, o = {}) {
+            if (Pts.length < 2) return;
+            const W = o.w ?? 4.2, Q = Cel.path(Pts.map((p) => [p[0], p[1]]));
+            const off = (side, k) => Q.map((p, i) => { const a = Q[Math.max(0, i - 1)], b = Q[Math.min(Q.length - 1, i + 1)], tx = b[0] - a[0], ty = b[1] - a[1], tl = Math.hypot(tx, ty) || 1; return [p[0] - (ty / tl) * side * W * k, p[1] + (tx / tl) * side * W * k]; });
+            const A = off(1, 0.5), B = off(-1, 0.5), shape = [...A.map((p, i) => [p[0], p[1], i === 0 || i === A.length - 1 ? 1 : 0]), ...B.reverse().map((p, i) => [p[0], p[1], i === 0 || i === B.length - 1 ? 1 : 0])];
+            // its lower side in the steel's shade, its upper side catching the light
+            const lowSide = off(1, 0)[0][1] > A[0][1] ? 1 : -1, sh = off(lowSide, 0.5), mid = off(lowSide, 0.05);
+            Cel.piece(g, { shape, fill: C.band, shade: [[[...sh, ...mid.reverse()].map((p, i, r) => [p[0], p[1], i === 0 || i === r.length - 1 || i === sh.length - 1 || i === sh.length ? 1 : 0]), C.bandShade]], seed, line: { w: Cel.FINE } });
+            if (!L.mid) return;
+            const litl = off(-lowSide, 0.16);
+            if (litl.length > 6) Cel.line(g, litl.filter((_, i) => i % 3 === 0 || i === litl.length - 1), { w: Cel.FINE * 0.8, color: '#ffffff', seed: seed + 'l', taper: [0.3, 0.4], tip: 0.1, press: 0 });
+            if (L.fine && o.notches) {
+                const pl = Cel.path(Pts.map((p) => [p[0], p[1]]));
+                for (let i = 0; i < o.notches; i++) {
+                    const u = (0.1 + i * 0.075 + (i % 2) * 0.012) * (o.slider ?? 1), q = Cel.along(pl, o.from === 'end' ? 1 - u : u);
+                    Cel.line(g, seg(q[0] - q[2] * W * 0.45, q[1] - q[3] * W * 0.45, q[0] + q[2] * W * 0.45, q[1] + q[3] * W * 0.45), { w: Cel.FINE * 0.8, seed: seed + 'n' + i, taper: [0.2, 0.3], tip: 0.4 });
+                }
+            }
+        }
+        // Where the band lies on her hair the hair bulges round it: a few locks lie over its edges
+        // from under it, and the hair just beside it catches the light as it rises.
+        function pressed(g, C, L, run, w, worn) {
+            if (!run || run.length < 8 || worn <= 0) return;
+            const Pp = Cel.path(run.map((p) => [p[0], p[1]]));
+            const at = (t) => Cel.along(Pp, t), hw = w / 2, mid = at(0.5), cx = [10, -40], outer = Math.sign((mid[0] - cx[0]) * mid[2] + (mid[1] - cx[1]) * mid[3]) || 1;
+            const lock = (q, side, len, lean, seed) => {
+                const nx = q[2] * side, ny = q[3] * side, tx = -q[3], ty = q[2];
+                const b0 = [q[0] + nx * (hw + 3.5) - tx * 5, q[1] + ny * (hw + 3.5) - ty * 5], b1 = [q[0] + nx * (hw + 3.5) + tx * 5, q[1] + ny * (hw + 3.5) + ty * 5];
+                const tip = [q[0] + nx * (hw - len * worn) + tx * lean, q[1] + ny * (hw - len * worn) + ty * lean];
+                const shp = [[...b0, 1], [lerp(b0[0], tip[0], 0.6) + tx * 0.6, lerp(b0[1], tip[1], 0.6) + ty * 0.6], [...tip, 1], [lerp(b1[0], tip[0], 0.55) - tx * 0.4, lerp(b1[1], tip[1], 0.55) - ty * 0.4], [...b1, 1]];
+                Cel.fill(g, shp, C.hair);
+                Cel.line(g, shp.slice(1, 4), { w: Cel.FINE, seed, taper: [0.15, 0.15], tip: 0.3 });
+            };
+            if (L.mid) {
+                const a = [], b = [];
+                for (let i = 0; i <= 10; i++) {
+                    const q = at(0.15 + (i / 10) * 0.65), sw = Math.sin((i / 10) * Math.PI);
+                    a.push([q[0] + q[2] * outer * (hw + 0.8), q[1] + q[3] * outer * (hw + 0.8)]);
+                    b.push([q[0] + q[2] * outer * (hw + 0.8 + 2.6 * sw * worn), q[1] + q[3] * outer * (hw + 0.8 + 2.6 * sw * worn)]);
+                }
+                Cel.fill(g, [...a.map((p, i) => [p[0], p[1], i === 0 || i === a.length - 1 ? 1 : 0]), ...b.reverse().map((p, i, r) => [p[0], p[1], i === 0 || i === r.length - 1 ? 1 : 0])], C.hairLight);
+            }
+            lock(at(0.34), -outer, hw * 0.9, -4, 'pk0');
+            lock(at(0.58), outer, hw * 1.1, 3, 'pk1');
+            lock(at(0.8), -outer, hw, -4.5, 'pk2');
+        }
+        // the leads: from each cup's strain relief, joining at a bead, on down to his walkman
+        // (towards him, out of the frame at the bottom left: to, on the drawing)
+        function leads(g, C, F, to, sw) {
+            const foot = (c) => U2(add(add(c.C, mul(c.n, -0.005)), mul(c.a, -c.rs - 0.008)));
+            const a = foot(F.near), b = foot(F.far), bead = [lerp(a[0], b[0], 0.45) - 10, Math.max(a[1], b[1]) + 70 + 14 * sw];
+            const cord = (spec, seed) => Cel.line(g, spec, { wLocal: 1.9, color: C.shell, press: 0, taper: [0, 0], tip: 1, seed });
+            cord([a, [a[0] - 2, lerp(a[1], bead[1], 0.45)], [lerp(a[0], bead[0], 0.7), lerp(a[1], bead[1], 0.85)], bead], 'ld0');
+            cord([b, [b[0] + 2, lerp(b[1], bead[1], 0.45)], [lerp(b[0], bead[0], 0.7), lerp(b[1], bead[1], 0.85)], bead], 'ld1');
+            cord([bead, [lerp(bead[0], to[0], 0.3), lerp(bead[1], to[1], 0.5) + 30], [lerp(bead[0], to[0], 0.7), lerp(bead[1], to[1], 0.8) + 18], to], 'ld2');
+            Cel.piece(g, { shape: Cel.ellipse(bead[0], bead[1], 3.3, 4.5, 0.6, 10), fill: C.shell, seed: 'ldb', line: { w: Cel.FINE } });
+        }
+
+        // ---------------------------------------------------------------- her arms
+        // Hand3's poses. The cup's grip (cast/rikuarms.js's): the palm flat on the shell's back,
+        // the knuckles at its rim, the fingers bent over the rim and fanned along it, the thumb out
+        // along the back rim and in against it. Hanging: relaxed, a little curled.
+        const GRIP = { index: [58, 46, 22, 10], middle: [62, 48, 22, 1], ring: [64, 48, 22, -8], little: [66, 46, 20, -17], thumb: { out: 48, down: 30, nail: [0.2, 0.55, 0.8], bend: [18, 24] } };
+        const HANG = { index: [16, 22, 10, 4], middle: [18, 26, 12, 0], ring: [20, 28, 12, -3], little: [22, 30, 12, -8], thumb: { out: 30, down: 30, nail: [0, 0.75, 0.66], bend: [12, 14] } };
+        const REACH = { index: [30, 40, 20, 4], middle: [34, 44, 22, 0], ring: [38, 46, 22, -4], little: [42, 46, 20, -9], thumb: { out: 30, down: 36, nail: [0.1, 0.7, 0.7], bend: [14, 18] } };
+        // the point of the palm that lies on the cup's back (Hand3's own axes, metres at size 1)
+        const PALM = [0.05, -0.002, -0.014];
+        const vOf = (side, u, w) => (side === 'left' ? cross(w, u) : cross(u, w));
+        const SIDE = { near: { S: SHO.near, side: 'left', out: LB, sg: 1 }, far: { S: SHO.far, side: 'right', out: mul(LB, -1), sg: -1 } };
+        // the hand on a cup: the back of the hand outwards (the cup's back), the fingers forward over
+        // its front rim and up a little
+        function onCup(side, c, Q) {
+            const Sd = SIDE[side], w = unit(mul(c.n, -1)), u = sq(add(mul(FH, 0.8), mul(Q.d, 0.55)), w), v = vOf(Sd.side, u, w), K = ARM.size;
+            const back = add(c.C, mul(c.n, -CUP.back - 0.0008));
+            const wrist = sub(back, add(add(mul(u, PALM[0] * K), mul(v, PALM[1] * K)), mul(w, PALM[2] * K)));
+            return { wrist, u, w, pose: GRIP };
+        }
+        function hanging(side) {
+            const Sd = SIDE[side];
+            return { wrist: add(add(Sd.S, mul(UP, -0.44)), mul(FB, 0.03)), u: unit(add(mul(UP, -1), mul(FB, 0.1))), w: Sd.out, pose: HANG };
+        }
+        // the elbow's way (Hand3's swivel): hanging, down; the hands at her head, out to her sides
+        // and down; held out at her chest, down at her sides and a little out
+        const swivelOf = (side, W) => {
+            const Sd = SIDE[side], h = ease((W[1] - Sd.S[1] + 0.02) / 0.16);
+            return unit(lerp3(add(add(mul(UP, -1), mul(Sd.out, 0.28)), mul(FB, -0.12)), add(add(mul(UP, -0.55), mul(Sd.out, 0.85)), mul(FB, 0.05)), h));
+        };
+        function mixHand(A, B, u, arc = 0) {
+            const e = ease(u);
+            return { wrist: add(lerp3(A.wrist, B.wrist, e), mul(FB, arc * Math.sin(Math.PI * e))), u: nlerp(A.u, B.u, e), w: nlerp(A.w, B.w, e), pose: Hand3.blend(A.pose, B.pose, e) };
+        }
+        // both hands at k: up from hanging to the cups by .12, on the cups from there
+        function handsAt(k, F, Q) {
+            const out = {};
+            for (const side of ['near', 'far']) {
+                const on = onCup(side, F[side], Q);
+                if (k >= 0.12) { out[side] = on; continue; }
+                const mid = { wrist: add(add(SIDE[side].S, mul(UP, -0.12)), add(mul(FB, 0.12), mul(SIDE[side].out, 0.06))), u: unit(add(mul(UP, 0.7), mul(FB, 0.7))), w: SIDE[side].out, pose: REACH };
+                out[side] = k < 0.06 ? mixHand(hanging(side), mid, k / 0.06, 0.04) : mixHand(mid, on, (k - 0.06) / 0.06, 0.02);
+            }
+            return out;
+        }
+        // the puffed sleeve round the top of a raised arm: from the armhole (fixed to her body) out
+        // along the upper arm, gathered into the white cuff (ARM.hem down the arm)
+        function sleeveOf(side, E) {
+            const Sd = SIDE[side], S = Sd.S, ua = unit(sub(E, S));
+            const hb = sq(Math.abs(dot(ua, FB)) < 0.85 ? FB : UP, ua), hc = cross(ua, hb);
+            const ringAt = (c, r, rb = r) => Array.from({ length: 28 }, (_, i) => { const t = (i / 28) * TAU; return add(c, add(mul(hb, rb * Math.cos(t)), mul(hc, r * Math.sin(t)))); });
+            const holeC = add(add(S, mul(UP, 0.006)), mul(Sd.out, -0.008));
+            const hole = Array.from({ length: 28 }, (_, i) => { const t = (i / 28) * TAU; return add(holeC, add(mul(UP, 0.048 * Math.cos(t)), mul(FB, 0.042 * Math.sin(t)))); });
+            const puff = ringAt(add(S, mul(ua, 0.045)), 0.05, 0.047), hemC = add(S, mul(ua, ARM.hem)), hem = ringAt(hemC, 0.037), cuff = ringAt(add(hemC, mul(ua, 0.012)), 0.036);
+            return { ua, hb, hc, hole, puff, hem, cuff, hemC, box: { c: add(S, mul(ua, (ARM.hem + 0.006) / 2)), ax: [ua, hb, hc], h: [(ARM.hem + 0.016) / 2, 0.034, 0.034] } };
+        }
+        function drawSleeve(g, side, SL, D, L) {
+            const toCam = unit(mul(SL.hemC, -1)), opens = dot(SL.ua, toCam) > 0.1;
+            const body = hull([...SL.hole.map(U2), ...SL.puff.map(U2), ...SL.hem.map(U2)]), band = hull([...SL.hem.map(U2), ...SL.cuff.map(U2)]);
+            // the shade: the underside of the puff (below the line from the armhole to the cuff)
+            const a = U2(SL.hole[0]), b = U2(SL.hemC), under = U2(add(SL.hemC, mul(UP, -0.05)));
+            const dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.hypot(dx, dy) || 1, nx = -dy / dl, ny = dx / dl, sg = (under[0] - b[0]) * nx + (under[1] - b[1]) * ny > 0 ? 1 : -1;
+            const sh = [[a[0] - dx + nx * sg * 4, a[1] - dy + ny * sg * 4, 1], [b[0] + dx + nx * sg * 4, b[1] + dy + ny * sg * 4, 1], [b[0] + dx + nx * sg * 200, b[1] + dy + ny * sg * 200, 1], [a[0] - dx + nx * sg * 200, a[1] - dy + ny * sg * 200, 1]];
+            Cel.piece(g, { shape: body, fill: D.dress, shade: [[sh, D.dressShade]], seed: 'sl' + side });
+            if (L.mid) {
+                // the gathers: short lines from the armhole and up from the cuff
+                const H2 = SL.hem.map(U2), P2 = SL.puff.map(U2);
+                for (let i = 0; i < 28; i += 4) {
+                    const p = SL.hem[i];
+                    if (dot(sub(p, SL.hemC), toCam) < 0.004) continue;
+                    const q = H2[i], r = P2[(i + 1) % 28];
+                    Cel.line(g, [q, [lerp(q[0], r[0], 0.45), lerp(q[1], r[1], 0.45)]], { w: Cel.FINE, seed: 'sg' + side + i, taper: [0.1, 0.6], tip: 0.3 });
+                }
+            }
+            if (opens) Cel.piece(g, { shape: SL.cuff.map(U2), fill: D.dressShade, seed: 'si' + side, line: { w: Cel.FINE } });
+            Cel.piece(g, { shape: band, fill: D.collar, shade: [[[...SL.cuff.map(U2)].map((p) => [p[0], p[1] + 1.2]), D.collarShade]], seed: 'cb' + side, line: { w: Cel.FINE } });
+        }
+
+        // ---------------------------------------------------------------- the lights
+        // her paints (cast/akane.js's) relit: 'night' as the pier's lamp lights her where she
+        // crouches in the shot before (Journey.light at its mark), 'dawn' as the town's first light
+        // lights her on the ground (Town.light, 'twoDawn', at her mark); her skin keeps its warmth
+        // (skinKept). Without the sets, the paints as they are.
+        function lightOf(name, t) {
+            let L = null;
+            if (name === 'night' && typeof Journey !== 'undefined' && Journey.light && Journey.MARKS?.pierClose) {
+                const m = Journey.MARKS.pierClose.akane ?? [0.3, 5.3];
+                L = Journey.light('pierClose', m[0], m[1], 0, t);
+            } else if (name === 'dawn' && typeof Town !== 'undefined' && Town.light && Town.VIEWS?.twoDawn) {
+                const m = Town.VIEWS.twoDawn.marks.akane;   // ([x, z, y]: y the ground under her)
+                L = Town.light('twoDawn', m[0], m[2] ?? 0, m[1], t, { dawn: 1 });
+            }
+            if (!L) return (hex) => hex;
+            const K = skinKept(L);
+            return (hex, k = 0.35) => (typeof hex === 'string' && hex[0] === '#' ? hex2(K(hex, k)) : hex);
+        }
+
+        // ---------------------------------------------------------------- what is behind her
+        // 'night': the sky over the sea from the pier, the camera low and tipped up so the sky
+        // stands behind her head: the night dome (sets/sky.js) with the aurora's curtains in it
+        // (SkyEv.aurora), the sea's black water under the horizon. 'dawn': the wide's own place,
+        // the ground at first light (Town 'twoDawn', where the two of them stand), seen through a
+        // longer lens from the same side: the set painted into a scratch canvas, the point above
+        // her mark at her head's height put where her head is, magnified and out of focus (as
+        // segments/verse2.js's close-ups keep the wide behind the figure); a sky of that hour if
+        // the town is not there.
+        const VIEW = { night: { name: 'akaneMusic', yaw: 196, f: 1250, cy: 1010 }, dawn: { name: 'akaneGive', yaw: -18, f: 1700, cy: 880 } };
+        let SOFT = null;
+        function soft(g, env, paint, from, to, s, px) {
+            const k = env.k ?? 1, Wc = Math.round(1440 * k), Hc = Math.round(1080 * k);
+            if (!SOFT) SOFT = document.createElement('canvas');
+            if (SOFT.width !== Wc || SOFT.height !== Hc) { SOFT.width = Wc; SOFT.height = Hc; }
+            const sg = SOFT.getContext('2d');
+            sg.setTransform(1, 0, 0, 1, 0, 0);
+            sg.clearRect(0, 0, Wc, Hc);
+            sg.setTransform(k, 0, 0, k, 0, 0);
+            paint(sg);
+            const sx = clamp(from[0], to[0] / s, 1440 - (1440 - to[0]) / s), sy = clamp(from[1], to[1] / s, 1080 - (1080 - to[1]) / s);
+            g.save();
+            g.filter = `blur(${(px * k).toFixed(1)}px)`;
+            g.translate(to[0], to[1]);
+            g.scale(s, s);
+            g.translate(-sx, -sy);
+            g.drawImage(SOFT, 0, 0, 1440, 1080);
+            g.restore();
+        }
+        function backOf(g, env, t, o) {
+            if (typeof o.back === 'function') return o.back(g);
+            if (o.back === 'night') {
+                const v = VIEW.night;
+                if (typeof Sky !== 'undefined' && Sky.night) {
+                    Sky.night(g, env, v, t, { round: false, between: (gg) => { if (typeof SkyEv !== 'undefined' && SkyEv.aurora) SkyEv.aurora(gg, env, v, t, 1, { cut: false }); } });
+                } else { g.fillStyle = '#1d2140'; g.fillRect(0, 0, 1440, 1080); }
+                // the sea under the horizon: black water, a little lighter where it meets the sky
+                const gr = g.createLinearGradient(0, v.cy, 0, 1080);
+                gr.addColorStop(0, '#24263f'); gr.addColorStop(0.3, '#16172a'); gr.addColorStop(1, '#0e0f1c');
+                g.fillStyle = gr;
+                g.fillRect(-10, v.cy, 1460, 1080 - v.cy + 10);
+                return;
+            }
+            if (o.back === 'dawn') {
+                if (typeof Town !== 'undefined' && Town.VIEWS?.twoDawn && Town.back && Town.cam) {
+                    const S = typeof SkyEv !== 'undefined' ? SkyEv : null, ev = { cloud: { k: 1, glow: 1, to: 0 }, beam: 0, aurora: 0, hour: 'dawn', t: Cel.twos(t) };
+                    const m = Town.VIEWS.twoDawn.marks.akane, c = Town.cam('twoDawn'), q = c.pt([m[0], (m[2] ?? 0) + 1.42, m[1]]);
+                    soft(g, env, (sg) => Town.back(sg, env, 'twoDawn', t, S && S.sky ? S.sky(env, 'twoDawn', t, ev, { dawn: 1, events: ev }) : { dawn: 1 }), q, o.at, 2.6, 9);
+                    return;
+                }
+                const v = VIEW.dawn;
+                if (typeof Sky !== 'undefined' && Sky.dawn) Sky.dawn(g, env, v, t, {});
+                else { g.fillStyle = '#a99aa6'; g.fillRect(0, 0, 1440, 1080); }
+            }
+        }
+
+        // ---------------------------------------------------------------- his shoulder
+        // From behind his right shoulder at the frame's left edge (two: true): the olive T-shirt
+        // over the shoulder and the top of his arm, the ribbed collar's edge, his nape's hair. Out
+        // of the frame's left edge; out of focus it is not: the period drew a foreground figure
+        // in line like the rest.
+        const SHOULDER = { at: [-40, 1080], top: [150, 690] };
+        function hisShoulder(g, lit) {
+            const C0 = { shirt: '#86a766', shirtShade: '#6c8e50', rib: '#75965b', hair: '#16161d', hairDark: '#0b0b10', skin: '#f2d3c4', skinShade: '#dcb2a2', ...(typeof Riku !== 'undefined' && Riku.C ? Riku.C : {}) };
+            const shirt = lit(C0.shirt), shade = lit(C0.shirtShade, -0.3), rib = lit(C0.rib), hair = lit(C0.hair, 0.2), skin = lit(C0.skin);
+            // his neck and nape, then the shoulder's round in front of it
+            Cel.piece(g, { shape: [[-60, 560, 1], [40, 548], [96, 580], [112, 650], [104, 760, 1], [-60, 760, 1]], fill: skin, seed: 'rkn', shade: [[[[60, 560], [112, 650], [104, 760], [60, 760]], lit(C0.skinShade, -0.2)]] });
+            Cel.piece(g, { shape: [[-60, 420, 1], [10, 404], [70, 420], [100, 470], [108, 540], [96, 600, 1], [70, 586], [36, 590], [-60, 600, 1]], fill: hair, seed: 'rkh', shade: [[[[60, 420], [100, 470], [108, 540], [96, 600], [60, 600]], lit(C0.hairDark, -0.2)]] });
+            Cel.piece(g, { shape: [[-60, 700, 1], [60, 664], [150, 676], [228, 716], [282, 790], [312, 900], [330, 1090, 1], [-60, 1090, 1]], fill: shirt, seed: 'rks', shade: [[[[-60, 720], [80, 700], [180, 760], [250, 860], [290, 1090], [-60, 1090]], shade]] });
+            Cel.piece(g, { shape: [[-60, 694, 1], [60, 660], [128, 668, 1], [122, 682], [62, 678], [-60, 712, 1]], fill: rib, seed: 'rkr', line: { w: Cel.FINE } });
+            Cel.line(g, [[200, 742], [236, 800], [252, 868]], { w: Cel.FINE, seed: 'rkf', taper: [0.2, 0.6], tip: 0.2 });
+        }
+
+        // ---------------------------------------------------------------- the shot
+        const LAYOUT = { one: [880, 415, 1.75], two: [935, 470, 1.42] };
+        function lockLift(b) {
+            // a lock flung up on every beat, falling back over it, in drawings on twos
+            if (b == null || b < 0) return null;
+            const i = Math.floor(b + 1e-6), u = b - i, k = Math.exp(-3.2 * u) * (1 - Math.exp(-40 * (u + 0.04)));
+            return { which: ['near', 'far', 'near', 'tuft'][i % 4], k, i, u };
+        }
+        function face(g, env, t, o = {}) {
+            const tw = Cel.twos(t), two = !!o.two, [X, Y, SC] = two ? LAYOUT.two : LAYOUT.one;
+            const give = clamp(o.giveBack ?? 0), worn = clamp(o.phones ?? (o.giveBack != null ? 1 - give : 1));
+            backOf(g, env, t, { ...o, at: [X, Y] });
+            const lit = lightOf(o.light ?? 'night', t);
+            // ---- her paints, relit for the hour
+            const C0 = Akane.C, keep = { ...C0 };
+            const PC = phPaints(), PL = {};
+            for (const n of Object.keys(PH0)) PL[n] = lit(PC[n] ?? PH0[n], /Shade|Pore/.test(n) ? -0.2 : 0.35);
+            PL.hair = lit(C0.hair); PL.hairLight = lit(C0.hairLight);
+            const DL = { dress: lit(C0.dress), dressShade: lit(C0.dressShade, -0.2), collar: lit(C0.collar), collarShade: lit(C0.collarShade, -0.2) };
+            // ---- the headphones: on her (worn), or on their way off (the give-back)
+            const Q = o.giveBack != null ? phonesAt(give) : phonesAt(0), F = cupsOf(Q), band = bandOf(Q, F);
+            const arms = o.giveBack != null;
+            const H = arms ? handsAt(give, F, Q) : null;
+            const zl = 1 / Cel.local(g, 1);
+            // ---- her face: the eyes wide on the first note, the rings, the hair on the beat
+            const wide = clamp(o.wide ?? 0), rg = o.rings, beat = lockLift(o.lockBeat);
+            const st = {
+                open: lerp(o.light === 'dawn' ? 0.6 : 0.56, 1, wide), wide: wide * 0.8, look: two ? [-4, 0.5] : [lerp(-1.5, -2.5, wide), lerp(0, -1.5, wide)], lightT: t,
+                brow: [0, -5.5 * wide], mouth: wide > 0.5 ? 'open' : 'soft',
+                hair: { amt: (o.lockBeat != null ? 3 : 1.5) * Math.sin(tw * 1.7), phase: tw * 1.4, lift: o.lockBeat != null ? 4 * (beat ? beat.k : 0) : 0 },
+            };
+            if (rg != null && rg > 0 && rg < 1) {
+                // the rings: they come up from the pupil, run out once through the iris and go
+                st.rings = Math.min(1, Math.sin(Math.PI * rg) * 1.6);
+                st.ringT = rg * 2.6;
+            }
+            if (beat) {
+                const L0 = { near: { amt: 6 * beat.k, phase: tw * 1.4 + 0.6, lift: 46 * beat.k }, far: { amt: -4 * beat.k, phase: tw * 1.4, lift: 30 * beat.k }, tuft: { amt: 3 * beat.k, phase: tw * 2, lift: 14 * beat.k } };
+                st.locks = { [beat.which]: L0[beat.which] };
+            }
+            const SL = {}, A3 = {};
+            if (arms) {
+                st.noArms = { near: true, far: true };
+                for (const side of ['near', 'far']) {
+                    const h = H[side];
+                    A3[side] = Hand3.place({ shoulder: SIDE[side].S, wrist: h.wrist, u: h.u, w: h.w, pose: h.pose, side: SIDE[side].side, upper: ARM.upper, fore: ARM.fore, size: ARM.size, swivel: swivelOf(side, h.wrist) });
+                    SL[side] = sleeveOf(side, A3[side].elbow);
+                }
+            }
+            const cam = { eye: [0, 0, 0], f: F_U * SC, cx: X, cy: Y };
+            const skinP = { fill: lit(C0.skin), shade: lit(C0.skinShade, -0.2), nail: lit(C0.nail), ink: Cel.INK };
+            const undo = (gg, fn) => { gg.save(); gg.scale(1 / SC, 1 / SC); gg.translate(-X, -Y); fn(); gg.restore(); };
+            const L = { z: zl * SC, mid: zl * SC >= 0.8, fine: zl * SC >= 1.5 };
+            const cupBox = (c) => ({ c: add(c.C, mul(c.n, -0.005)), ax: [c.n, c.a, c.b], h: [0.0065, c.rs, c.rs] });
+            const drawArm = (gg, side, behind) => undo(gg, () => Hand3.draw(gg, { ...A3[side], bare: Math.max(0.02, len(sub(SL[side].hemC, A3[side].elbow)) + 0.01) }, cam, {
+                ...skinP, seed: 'ag' + side, light: unit([-0.6, 0.6, -0.5]), shadeAt: 0.2, behind,
+            }));
+            // where the cups and the arms go among her layers: the far cup and arm before her face
+            // (her face and hair cover them), the near ones over all of her
+            const farBefore = (gg) => {
+                if (arms) drawSleeve(gg, 'far', SL.far, DL, L);
+            };
+            const farMid = (gg) => {
+                cup3(gg, F.far, PL, L, 'pf');
+                if (arms) drawArm(gg, 'far', [TORSO, SL.far.box, cupBox(F.far)]);
+            };
+            st.over = { back: farBefore, body: (gg) => { farMid(gg); if (arms) drawSleeve(gg, 'near', SL.near, DL, L); } };
+            try {
+                for (const n of Object.keys(C0)) C0[n] = lit(C0[n], /Shade|Dark|strand|pupil|ring/.test(n) ? -0.2 : 0.35);
+                Akane.close(g, X, Y, SC, st);
+                g.save(); g.translate(X, Y); g.scale(SC, SC);
+                // the band: what of it is seen, over her hair; the locks it presses down
+                const bw = 4.6;
+                band.runs.forEach((r, i) => { if (r.front && r.pts.length > 1) bandStrip(g, PL, L, r.pts, 'bd' + i, { w: bw, notches: i === 0 ? 6 : 0, slider: 0.5 }); });
+                const r0 = band.runs[0];
+                if (r0 && r0.front) pressed(g, PL, L, r0.pts, bw, ease((worn - 0.6) / 0.4));
+                // the leads, then the near cup over everything, and the near hand over it
+                leads(g, PL, F, two ? [-430, 520] : [-60, 470], Math.sin(tw * 2.1));
+                cup3(g, F.near, PL, L, 'pn');
+                g.restore();
+                if (arms) drawArm(g, 'near', [SL.near.box, cupBox(F.near)]);
+                if (two && o.two !== 'room') hisShoulder(g, lit);
+            } finally { Object.assign(C0, keep); }
+            const ap = U2(band.apex);
+            if (o.debug && arms) {
+                const S2 = (p) => { const q = U2(p); return [X + SC * q[0], Y + SC * q[1]]; };
+                const dots = [];
+                for (const side of ['near', 'far']) dots.push([side + ' S', SIDE[side].S], [side + ' E', A3[side].elbow], [side + ' W', A3[side].wrist], [side + ' C', F[side].C]);
+                g.save(); g.font = '18px monospace';
+                for (const [n, p] of dots) { const q = S2(p); g.fillStyle = n.startsWith('near') ? '#ff2050' : '#2050ff'; g.fillRect(q[0] - 5, q[1] - 5, 10, 10); g.fillText(n, q[0] + 8, q[1] - 6); }
+                g.restore();
+                console.log('dbg', JSON.stringify(dots.map(([n, p]) => [n, p.map((v) => +v.toFixed(3)), S2(p).map(Math.round)])));
+            }
+            return { open: st.open, give: [X + SC * ap[0], Y + SC * ap[1]] };
+        }
+        /**
+         * AkaneFig.GIVE(t, k): where the headphones are on the frame at the give-back's k (the shot
+         * as solo.js frames it, two: true): { x, y } the band's middle (where his hand takes them),
+         * s the frame's pixels a metre there, near / far the cups' middles, band the band's points.
+         */
+        function GIVE(t, k) {
+            const [X, Y, SC] = LAYOUT.two, Q = phonesAt(clamp(k)), F = cupsOf(Q), B = bandOf(Q, F);
+            const S = (p) => { const q = U2(p); return [X + SC * q[0], Y + SC * q[1]]; };
+            const ap = S(B.apex);
+            return { x: ap[0], y: ap[1], s: (F_U * SC) / B.apex[2], near: S(F.near.C), far: S(F.far.C), band: B.pts.map(S), shoulder: SHOULDER };
+        }
+        const FACE = { beam: { light: 'beam' }, night: { light: 'night', back: 'night', at: LAYOUT.one }, dawn: { light: 'dawn', back: 'dawn', at: LAYOUT.two } };
+        return { face, GIVE, FACE, phonesAt, cupsOf, bandOf, U2, W3, HC, HAIR, SHO, LAYOUT };
+    })();
     // ------------------------------------------------------------------ 'mat': she kneels for the walkman
     // Chorus 1, bar 76 (125.17–126.83 s; o.kneel 0…1 over the bar, on twos: a drawing every 0.05).
     // The camera is low (0.4 m) in the store's open doorway looking up the road: she comes out of
@@ -2296,5 +2876,5 @@ const AkaneFig = (() => {
         const o = sub(sub(F.ctr, mul(F.D, F.SZ.h / 2)), mul(F.N, F.SZ.d / 2));
         Walkman.draw(g, c, { o, U: F.U, D: F.D, N: F.N }, { L, LV: [0.15, 0.75, -0.65], t, play: 0, spin: 0 });
     }
-    return { draw, face, at, BUILD, HEX, MAT };
+    return { draw, face, at, BUILD, HEX, MAT, FACE: SOLO.FACE, GIVE: SOLO.GIVE };
 })();

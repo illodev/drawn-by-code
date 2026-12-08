@@ -705,9 +705,36 @@ const RikuFig = (() => {
     };
     // Sitting (the link): slumped against the drinks machine, the can (cast/mob.js, Mob.sitFig:
     // o.drop, turn, pant, can, eyes, look, headBack… and anything draw takes; o.camera for the hands)
-    const sit = (g, cam, x, z, L, o = {}) => draw(g, cam, x, z, L, Mob.sitFig(x, z, { ...o, camera: onRig(o.camera, cam), proj: cam, paint: L }));
-    // Standing (verse 2, the top of the bank): the hands hanging; o.step 0…0.7 m his step back (Mob.standFig)
-    const stand = (g, cam, x, z, L, o = {}) => draw(g, cam, x, z, L, Mob.standFig(x, z, { ...o, camera: onRig(o.camera, cam) }));
+    // (a segment's projection that lifts his floor without saying by how much (no .y0), or a bare
+    // one (no .eye): the lift measured on the shot's camera o.camera, its eye and fwd taken from it;
+    // a look's world point brought down by it)
+    const rigCam = (cam, c, x, z) => {
+        if (!c || (cam.eye && cam.y0 !== undefined)) return cam;
+        const Py = (y) => (c.pt ? c.pt([x, y, z])[1] : c.P({ x, y, z }).y), want = cam(x, 0, z)[1];
+        let a = 0, fa = Py(0) - want, b = 1, fb = Py(1) - want;
+        for (let k = 0; k < 8 && Math.abs(fb) > 1e-3 && fb !== fa; k++) { const n = b - (fb * (b - a)) / (fb - fa); a = b; fa = fb; b = n; fb = Py(b) - want; }
+        const f = (X, Y, Z) => cam(X, Y, Z);
+        f.eye = cam.eye ?? c.eye; f.fwd = cam.fwd ?? c.fwd; f.y0 = Math.abs(Py(0) - want) < 1e-3 ? 0 : b;
+        return f;
+    };
+    const lookIn = (look, y0) => (Array.isArray(look) && look.length === 3 ? [look[0], look[1] - y0, look[2]] : look);
+    // (dir: the light's direction is the shot's paint's, L.dir, where it has one: the video shop's screens)
+    const figOn = (fig, dir = false) => (g, cam, x, z, L, o = {}) => {
+        const cm = rigCam(cam, o.camera, x, z), y0 = cm.y0 ?? 0;
+        return draw(g, cm, x, z, L, fig(x, z, { ...o, look: lookIn(o.look, y0), y0, camera: onRig(o.camera, cm), proj: cm, paint: L, light: o.light ?? (dir ? L.dir : undefined) }));
+    };
+    // (o.seat: on a bench, its top's height; o.look: a world point, 'akane'; o.ground, o.shoulder,
+    // o.shoulderAt: the roof, her head coming down on his left shoulder)
+    const sit = figOn(Mob.sitFig);
+    // Standing (verse 2, the top of the bank): the hands hanging; o.step 0…0.7 m his step back; the
+    // solo's and verse 3's look, lookUp, reach, reachUp (step then forward), lolly (Mob.standFig)
+    const stand = figOn(Mob.standFig);
+    // Kneeling (the solo's pier, bars 113–115: take, clip, walkmanAt, phonesTo, phonesAt; postcard 2:
+    // hands 'boards') (Mob.kneelFig)
+    const kneel = figOn(Mob.kneelFig);
+    // Leaning his shoulder on an upright, watching her (the video shop at night: o.lean { upright,
+    // y0, y1, side }, o.look) (Mob.leanFig)
+    const lean = figOn(Mob.leanFig, true);
     // The pivot (bar 104), low at his trainers (the town's 'feet' view, c): standing where the
     // step back left him (marks.riku, 0.7 m back from it, facing her), his right trainer turns
     // in the dust on o.at and he is off to his right on the run (Mob.pivotAt); the dust on twos.
@@ -949,13 +976,28 @@ const RikuFig = (() => {
         // (the far cup is not held: the band drags it up after the near hand, a drawing or two
         // behind, o.hp.kf; each cup's k by its side)
         const hpKf = clamp(o.hp?.kf ?? hpK), cupK = (sd) => (sd === nearSd ? hpK : hpKf);
-        const cupAt = (sd, k) => {
+        const cupAt0 = (sd, k) => {
             const c0 = T(sd * CUP.x, CUP.y, CUP.z), n0 = unit(turn(CUP.y, [-sd * 0.35, 0.8, 0.5])), a0 = perp(turn(CUP.y, [0, 0.3, -1]), n0);
             if (k <= 0) return { c: c0, n: n0, a: a0, b: cross(n0, a0) };
             const c1 = at(HV === 'side' ? (() => { const q = sideP(SIDEH.earAt[0], SIDEH.earAt[1]); return [sd * 0.099, q[1], q[2]]; })() : CAMH && HV === 'q' ? earOnCard(sd === nearSd) : [sd * 0.101, -0.016, -0.004]), n1 = unit(rot([-sd, 0, 0])), a1 = perp(rot([sd * 0.1, 1, -0.06]), n1);
             const q = slerp(qOf(n0, a0), qOf(n1, a1), k), n = unit(qRot(q, [1, 0, 0])), a = perp(qRot(q, [0, 1, 0]), n), sw = Math.sin(Math.PI * k);
             return { c: add(lerp3(c0, c1, k), turn(1.45, [sd * 0.06 * sw, 0.015 * sw, -0.01 * sw])), n, a, b: cross(n, a) };
         };
+        // Carried off his head onto someone else's (o.hp.to { ears: [the one on his left, on his right]
+        // (world points), crown, k 0…1 }, the solo's pier): up onto his own ears as o.hp.k puts them
+        // there (k to 0.4), lifted up and forward off his head (0.4 to 0.6), then out and down to
+        // hers, each cup turning from his ear to hers and closing on it from just outside (0.55 to 1)
+        const HT = o.hp?.to;
+        const cupTo = (sd, C) => {
+            const kk = clamp(HT.k), k2 = smooth(0.4, 0.6, kk), k3 = smooth(0.55, 1, kk);
+            if (k2 <= 0) return C;
+            const up = add(cupAt0(sd, 1).c, [sd * 0.035, 0.13, 0.14]);
+            const E = own(HT.ears[sd < 0 ? 0 : 1]), Eo = own(HT.ears[sd < 0 ? 1 : 0]), n1 = unit(sub(Eo, E)), a1 = perp(sub(own(HT.crown), E), n1), c1 = sub(E, mul(n1, 0.012)), cO = add(sub(c1, mul(n1, 0.04)), [0, 0.03, 0]);
+            const cA = lerp3(C.c, up, k2), c = k3 < 0.8 ? lerp3(cA, cO, smooth(0, 0.8, k3)) : lerp3(cO, c1, smooth(0.8, 1, k3));
+            const q = slerp(qOf(C.n, C.a), qOf(n1, a1), k3), n = unit(qRot(q, [1, 0, 0])), a = perp(qRot(q, [0, 1, 0]), n);
+            return { c, n, a, b: cross(n, a) };
+        };
+        const cupAt = (sd, k, home = false) => (HT && !home ? cupTo(sd, cupAt0(sd, k)) : cupAt0(sd, k));
         const cupsF = [cupAt(-1, cupK(-1)), cupAt(1, cupK(1))];
         const yoke = (C) => add(add(C.c, mul(C.a, CUP.r + 0.002)), mul(C.n, -CUP.shell * 0.45));
         // (seen from in front, what is on the far side of the head's mid-plane, the plane through its
@@ -983,14 +1025,17 @@ const RikuFig = (() => {
         const BW = 0.00225;
         const inEgg = (q, E, m) => { const d = [(q[0] - E.c[0]) / (E.a + m), (q[1] - E.c[1]) / (E.b + m), (q[2] - E.c[2]) / (E.d + m)]; return Math.hypot(...d); };
         const band = (() => {
-            const ends = (k, kf = k) => { const L0 = yoke(cupAt(-1, nearSd < 0 ? k : kf)), R0 = yoke(cupAt(1, nearSd > 0 ? k : kf)); return { O: lerp3(L0, R0, 0.5), e1: unit(sub(R0, L0)), h: len(sub(R0, L0)) / 2 }; };
-            const E0 = ends(0), E1 = ends(1), Ek = hpK > 0 || hpKf > 0 ? ends(hpK, hpKf) : E0;
+            const ends = (k, kf = k, home = false) => { const L0 = yoke(cupAt(-1, nearSd < 0 ? k : kf, home)), R0 = yoke(cupAt(1, nearSd > 0 ? k : kf, home)); return { O: lerp3(L0, R0, 0.5), e1: unit(sub(R0, L0)), h: len(sub(R0, L0)) / 2 }; };
+            const E0 = ends(0, 0, true), E1 = ends(1, 1, true), Ek = HT || hpK > 0 || hpKf > 0 ? ends(hpK, hpKf) : E0;
             // (from in front the hair is the approved drawing's, lower than the egg: the band lies on it)
             const HB = eye[2] > 0.2 ? { ...HAIR, a: HAIR.a - 0.004, b: HAIR.b - 0.016 } : HAIR;
             const M0 = T(0, 1.424, -0.063), M1 = at([0, HB.c[1] + HB.b + 0.004, HB.c[2] - 0.012]);
-            const d0 = perp(sub(M0, E0.O), E0.e1), d1 = perp(sub(M1, E1.O), E1.e1), dk = perp(lerp3(d0, d1, hpK), Ek.e1);
+            const d0 = perp(sub(M0, E0.O), E0.e1), d1 = perp(sub(M1, E1.O), E1.e1);
+            let dk = perp(lerp3(d0, d1, hpK), Ek.e1);
             let r = lerp(dot(sub(M0, E0.O), d0), dot(sub(M1, E1.O), d1), hpK);
             if (hpK > 0.02) for (let k = 0; k < 50 && inEgg(atInv(add(Ek.O, mul(dk, r))), HB, 0.01) < 1; k++) r += 0.004;
+            // (carried off to someone else: its top lifted off his crown, then over theirs)
+            if (HT) { const kk = clamp(HT.k), k2 = smooth(0.4, 0.6, kk), k3 = smooth(0.55, 1, kk); if (k2 > 0) { const Mb = add(Ek.O, mul(dk, r)), M = lerp3(lerp3(Mb, add(Mb, [0, 0.13, 0.14]), k2), add(own(HT.crown), [0, 0.014, 0]), k3); dk = perp(sub(M, Ek.O), Ek.e1); r = dot(sub(M, Ek.O), dk); } }
             const pts = [];
             for (let i = 0; i <= 40; i++) {
                 const th = (i / 40) * Math.PI;
@@ -1947,7 +1992,7 @@ const RikuFig = (() => {
         // foam's shade a crisp crescent away from the light, its light a smaller one, its pores.
         const FOAMP = [[0, 0.86], [0.002, 0.95], [0.0045, 1.0], [0.0075, 0.99], [0.0098, 0.92], [0.0112, 0.78], [0.0118, 0.45], [0.0118, 0]];
         const SHELLP = [[0.0022, 1.0], [0.0012, 1.08], [-0.0012, 1.1], [-0.005, 1.08], [-0.0088, 1.0], [-0.0115, 0.84], [-0.0128, 0.55], [-0.0132, 0]];
-        const cupDraw = (C, sd) => {
+        const cupDraw0 = (C, sd) => {
             if (o.phones === false) return;
             const ring = (prof) => (u, v) => { const [t, rr] = crow(prof, u), a = v * TAU; return add(add(C.c, mul(C.n, t)), add(mul(C.a, rr * CUP.r * Math.cos(a)), mul(C.b, rr * CUP.r * Math.sin(a)))); };
             const fF = ring(FOAMP), fS = ring(SHELLP), mF = add(C.c, mul(C.n, 0.004)), mS = add(C.c, mul(C.n, -0.005));
@@ -1990,6 +2035,18 @@ const RikuFig = (() => {
         };
         // the cups the head, the neck or the chest hides (vis false) or those in front (true)
         // (from behind, round his neck, his shoulders hide them)
+        // (a cup on the far side of someone's head, o.hp.to.occ { c (world), r [across, up] }: their
+        // head, drawn before him, goes over it)
+        const occPath = (C) => {
+            const oc = HT && HT.occ;
+            if (!oc) return null;
+            const hc = own(oc.c);
+            if (len(sub(eye, C.c)) <= len(sub(eye, hc))) return null;
+            const p0 = pj(hc), P2 = new Path2D();
+            P2.rect(-1e4, -1e4, 2e4, 2e4); P2.ellipse(p0[0], p0[1], oc.r[0] * p0[2], oc.r[1] * p0[2], 0, 0, TAU);
+            return P2;
+        };
+        const cupDraw = (C, sd) => { const oc = occPath(C); if (!oc) return cupDraw0(C, sd); g.save(); g.clip(oc, 'evenodd'); cupDraw0(C, sd); g.restore(); };
         const cupHid = (C) => hidden(C.c) || farBehind(C) || (!front && hpK < 0.3);
         const cupsPass = (vis, pick = () => true) => cupsF.forEach((C, k) => { if (cupHid(C) !== vis && pick(C, k)) cupDraw(C, k ? 1 : -1); });
         // the collar: a ribbed band round the neckline, sewn to the shirt
@@ -3408,5 +3465,5 @@ const RikuFig = (() => {
         }
     }
 
-    return { draw, run, sit, stand, pivot, walk, face, CLOSE, store, eyes, overHands, slip, HOLD, READ, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
+    return { draw, run, sit, stand, kneel, lean, pivot, walk, face, CLOSE, store, eyes, overHands, slip, HOLD, READ, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
 })();

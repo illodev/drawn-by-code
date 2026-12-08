@@ -835,13 +835,13 @@ const Air = (() => {
         // the trunk (a low view sees it), the crown's mass in its own shade, then the clumps of leaves
         // over its surface, lit by their own normals (from above this is still a round crown; from the
         // side a crown standing on its trunk, not a scatter of dabs in the air)
-        const r = P.rng('tree' + b.seed), R = b.h * 0.42, C = [b.x, b.h - R * 0.75, b.z], n = Math.round(clamp(s * 3, 8, 160));
+        const r = P.rng('tree' + b.seed), R = b.h * 0.42, C = [b.x, b.h - R * 0.75, b.z], n = Math.round(clamp(s * 5, 14, 220)), toEye = norm(sub(c.eye, C));
         T.R([b.x, TP.GROUND, b.z], [b.x, C[1] - R * 0.4, b.z], litTown(c, pc('#5c4c42'), [-1, 0, 0], [b.x, 1, b.z], 0), clamp(s * 0.22, 0.8, 7), { taper: false });
         const cq = c.pt(C);
-        P.dab(g, cq[0], cq[1], s * R * 1.85, s * R * 1.55, 0, litTown(c, TK.leafDark, [0, 1, 0], C, 0), { seed: 'tm' + b.seed });
+        P.dab(g, cq[0], cq[1], s * R * 1.8, s * R * 1.5, 0, litTown(c, mix(TK.leaf, TK.leafDark, 0.6), toEye, C, 0), { seed: 'tm' + b.seed });
         for (let i = 0; i < n; i++) {
             const a = r() * 6.283, e = Math.asin(r() * 1.6 - 0.6), dir = [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)];
-            if (dot(dir, sub(c.eye, C)) < -0.2 * R) continue;   // (the far side of the crown)
+            if (dot(dir, toEye) < -0.15) continue;   // (the far side of the crown)
             const p3 = add(C, sc3(dir, R * (0.7 + 0.25 * r()))), q = c.pt(p3);
             const lit = dot(dir, WORLD.sv) > 0 && i % 3 === 0 ? sunlit(p3, WORLD.sv) : 0;
             const col = litTown(c, i % 4 === 0 ? TK.leafDark : TK.leaf, dir, p3, 0);
@@ -2950,6 +2950,19 @@ const Air = (() => {
         const at = (az, el) => mix(dawnAt(az, el), pc('#6f9cd0'), 0.35 * smooth(10, 50, el));
         domeBed(gg, c, { azOff: 0, x0: -40, y0: MN.top - 40, x1: W + 40, y1: MN.bot + 40, seed: 'morning', at });
         MORN_CLOUDS.forEach((q, i) => domeCloud(gg, c, q, 0, 'air/mn/' + i));
+        // the moon still up in the day (a waning gibbous sets west-north-west in the morning, the way
+        // we look): pale, the sky's blue through it, lit on the right where the sun is, its seas faint
+        {
+            const m = c.pt([Math.sin(50 * DEG) * Math.cos(54 * DEG), Math.sin(54 * DEG), Math.cos(50 * DEG) * Math.cos(54 * DEG)]), R = 15, sky = at(50, 54);
+            gg.save();
+            gg.beginPath(); gg.arc(m[0], m[1], R, 0, 6.283); gg.clip();
+            gg.fillStyle = css(mix(sky, pc('#f4f1ea'), 0.62)); gg.fillRect(m[0] - R, m[1] - R, 2 * R, 2 * R);
+            for (const [dx, dy, rx, ry] of [[-3, -4, 6, 4], [3, 2, 4, 5], [-5, 5, 3, 3], [5, -6, 3, 2]]) P.dab(gg, m[0] + dx, m[1] + dy, rx * 2, ry * 2, 0.3, mix(sky, pc('#cdd2d8'), 0.5), { alpha: 0.6, seed: 'mare' + dx });
+            // (the dark part, the sky's own blue: the crescent between the left limb and the terminator)
+            gg.fillStyle = css(sky, 0.82);
+            gg.beginPath(); gg.arc(m[0], m[1], R + 1, -Math.PI / 2, Math.PI / 2, true); gg.ellipse(m[0], m[1], R * 0.42, R + 1, 0, Math.PI / 2, -Math.PI / 2, false); gg.closePath(); gg.fill();
+            gg.restore();
+        }
         // birds: a loose line of them far off, crossing
         if (!o.soft) {
             // the town at the frame's foot while the camera is still low (morningTown), then the
@@ -3044,7 +3057,7 @@ const Air = (() => {
         KEYS.forEach((k, i) => { WORLD[k] = save[i]; });
     }
     function morningBack(g, env, t, o) {
-        const v = VIEWS.morning, tw = twos(t), soft = !!o.soft;
+        const v = VIEWS.morning, tw = twos(t), soft = !!o.soft, at0 = (az, el) => mix(dawnAt(az, el), pc('#6f9cd0'), 0.35 * smooth(10, 50, el));
         const pitch = o.rise !== undefined ? lerp(6, 40, o.rise) : v.pitch, dy = v.f * pitch * DEG;
         const c = panoCam(v.azOff, v.f, W / 2, v.cy);
         const sp = Motion.sprite('air/morning/' + (soft ? 'soft' : 'sharp'), { x: -20, y: MN.top - 20, w: W + 40, h: MN.bot - MN.top + 40 }, env.k, (gg) => {
@@ -3066,6 +3079,18 @@ const Air = (() => {
             const p = c.pt([Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), Math.cos(az * DEG) * Math.cos(el * DEG)]);
             g.save(); g.translate(p[0] + (tw - B(163)) * (6 + i * 1.5), p[1]); if (soft) g.filter = 'blur(6px)'; hs.draw(g); g.restore();
         });
+        // a jet very high, its contrail catching the sun (gold on the side towards it), lengthening on
+        // twos and spreading and fading behind
+        if (!soft) {
+            const head = [W * 0.92 - (tw - B(163)) * 9, MN.top + 240 + (tw - B(163)) * 1.2], dir = [0.985, -0.17], L = 520;
+            for (let k = 0; k < 10; k++) {
+                const u0 = k / 10, u1 = (k + 1) / 10, a = [head[0] + dir[0] * L * u0, head[1] + dir[1] * L * u0], b = [head[0] + dir[0] * L * u1, head[1] + dir[1] * L * u1];
+                P.rule(g, a, b, mix(pc('#f6efe4'), at0(72, 60), 0.25 + 0.5 * u0), 2.2 + u0 * 5, { alpha: 0.75 * (1 - u0 * 0.85), taper: false, dry: 0.3, seed: 'ct' + k });
+                if (k < 6) P.rule(g, [a[0], a[1] + 1.2 + u0 * 2], [b[0], b[1] + 1.2 + u1 * 2], pc('#ffdcae'), 1 + u0, { alpha: 0.5 * (1 - u0), taper: false });
+            }
+            P.glow(g, head[0], head[1], 5, 3, pc('#fff8ec'), 0.8, 'screen');
+            P.rule(g, [head[0] - 3, head[1]], [head[0] + 3, head[1] - 0.5], pc('#e9e6e0'), 1.6, { taper: false });
+        }
         // a line of birds far off, crossing from the left
         if (!soft) for (let i = 0; i < 7; i++) {
             const x = -80 + ((tw - B(163)) * 45 + i * 26) % (W + 200), y = v.cy - 520 + Math.sin(i * 1.7) * 14 + i * 5, fl = Math.floor(tw * 12 + i) % 2;

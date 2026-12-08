@@ -52,7 +52,10 @@
 //   SkyEv.sky(env, view, t, ev, o) → o for Town.back(g, env, view, t, o): the round cloud placed
 //       by cloudPath, the aurora (ev.aurora), the cloud's halo and its light from inside, all in
 //       the sky's layer (behind the town's painting). Sky's own round cloud is turned off (round:
-//       false) because this one draws it, lit. o is merged in (t0, dur, train, events…).
+//       false) because this one draws it, lit. o is merged in (t0, dur, train, events…). With
+//       ev.hour 'dawn' the cloud is the 'dawn' world's (round()'s paints and light, as sets/sky.js's
+//       Sky.dawn paints it) and its light from inside stays low in its belly, laid with 'lighten'.
+//       At first light the two stand at the view's own marks (the town's RIKU_D for him).
 //   SkyEv.roundOver(view, [x, y, z], t, o) → { az, el, d } (Sky.night's o.round): the round cloud
 //       right above the world point [x, y, z] (metres; NOTE the town's marks are [x, z, y]), its
 //       middle o.h metres over it (CLOUD.h, 17), seen from view's eye; d is its size for the view.
@@ -107,7 +110,7 @@
 //       up catches it: a faint green over the roofs and the ground, a share only).
 //   SkyEv.round(g, env, x, y, t, { world, size, glow }) → the small round cloud in screen space,
 //       lit for a world's hour: 'avenue' (night, the street's light under it), 'dawn' (first light
-//       on its lower side), 'rice' (noon: white, a slate base), 'sea' (sunset: the sun low on the
+//       from upstream on its crown, a cool slate underside; every paint inside the print's range), 'rice' (noon: white, a slate base), 'sea' (sunset: the sun low on the
 //       left), 'mountain' (night, only the moon), 'pier' (night, glowing). size 1 is 34 units of
 //       radius. glow 0…1: its light from inside (each world has its own default).
 //   SkyEv.motes(g, c, t, o) → motes of light rising: her fade's. o: { from: [[x, y, z], …] or
@@ -1147,7 +1150,7 @@ const SkyEv = (() => {
         // little to their right, lights the crown and the face towards us; the underside is in the
         // cool shade, a slate mauve just off the sky; the crown's rim, where the light grazes it, the
         // brightest. Every paint inside the print's range: see LITP)
-        dawn: { c: ['#77708a', '#958a9c', '#b09e9f', '#cfa98e', '#d8b898', '#dab89c'], L: [0.3, -0.85, 0.22], glow: 0.18, hour: 'dawn' },
+        dawn: { c: ['#77708a', '#958a9c', '#b09e9d', '#cfa98e', '#d8b898', '#d9b89c'], L: [0.3, -0.85, 0.22], glow: 0.18, hour: 'dawn' },
         rice: { c: ['#9c9caa', '#b7b8c4', '#d9dadf', '#f3f2ec', '#ffffff', '#cdd6e2'], L: [-0.38, -0.9, 0.1], glow: 0, hour: 'day' },
         sea: { c: ['#5d5368', '#816c78', '#c08a7a', '#f2a873', '#ffd6a0', '#9a8aa0'], L: [-0.86, 0.22, 0.46], glow: 0.12, hour: 'dawn' },
         mountain: { c: ['#1d2236', '#2b3049', '#454b68', '#6b7290', '#a2a9c0', '#3f4766'], L: [-0.45, -0.7, 0.4], glow: 0.15, hour: 'night' },

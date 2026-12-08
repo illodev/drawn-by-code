@@ -274,7 +274,7 @@ const PairSky = (() => {
             const id = L.getImageData(x0, y0, x1 - x0, y1 - y0), d = id.data, w = x1 - x0;
             // device → logical → card: the inverse of T then of M
             const dT = T.a * T.d - T.b * T.c, dM = M[0] * M[3] - M[1] * M[2];
-            const thr = f * 1.03, pale = 0.18 + 0.5 * f, thin = 1 - 0.32 * f;
+            const thr = f * 0.9, pale = 0.1 + 0.3 * f, thin = 1 - 0.2 * f;
             for (let j = 0; j < y1 - y0; j++) for (let i = 0; i < w; i++) {
                 const k = (j * w + i) * 4, a = d[k + 3];
                 if (!a) continue;
@@ -322,12 +322,14 @@ const PairSky = (() => {
     // the shot's camera: Town's 'twoDawn' (proposed: 1.6 m from them, see the report)
     const twoCam = () => Town.cam('twoDawn');
     // her pose at a moment: bow, lean, the card's place
-    function akClose(o, t) {
-        const M0 = marks(), c = twoCam(), y0 = M0.y0, A = [M0.A[0], 0, M0.A[2]], fwdA = M0.toR, toCam = (() => { const s = rightOf(fwdA), e = sub(c.eye, [A[0], c.eye[1], A[2]]); return dot(s, e) > 0 ? s : mul(s, -1); })();
+    // the stage of a close two-shot: the camera, her mark, his, the floor (the dawn one by default)
+    const dawnStage = () => { const M0 = marks(); return { c: twoCam(), A: [M0.A[0], 0, M0.A[2]], RC: M0.RC, y0: M0.y0, fwdA: M0.toR, view: 'twoDawn' }; };
+    function akClose(o, t, G = dawnStage()) {
+        const c = G.c, y0 = G.y0, A = G.A, fwdA = G.fwdA, toCam = (() => { const s = rightOf(fwdA), e = sub(c.eye, [A[0], c.eye[1], A[2]]); return dot(s, e) > 0 ? s : mul(s, -1); })();
         const cam = camOf(c, y0), CF = cardFrame(cam, A, fwdA, toCam);
         const ln = clamp(o.lean ?? 0), tt = twos(t);
-        const Q = cardPose({ bow: 0.07 * ln, lean: -0.05 * ln, drift: 5, ph: tt * (TAU / 2.2), lift: 0.35 });
-        return { c, cam, y0, A, fwdA, toCam, CF, Q, ln };
+        const Q = cardPose({ bow: o.bow ?? 0.07 * ln, lean: o.tilt ?? -0.05 * ln, drift: 5, ph: tt * (TAU / 2.2), lift: o.lift ?? 0.35 });
+        return { c, cam, y0, A, fwdA, toCam, CF, Q, ln, G };
     }
     // his right arm at hand k (0 short of her, 1 on her cheek) from his shoulder (rig metres)
     function rikuArm(sh, k, S) {
@@ -347,16 +349,18 @@ const PairSky = (() => {
     // the events the block gives the sky (verse3.js events(t)), for a figure's light called without one
     const evAt = (t) => ({ cloud: { k: 1, glow: 1, to: 0 }, beam: 1, dawn: 1, aurora: 0, t: twos(t), hour: 'dawn', landed: B(133) + beat() * 1.5 });
     // Riku in the close two-shot: where he stands, his pose, his right arm built to her cheek
-    function rikuPose(t, o, S) {
-        const M0 = marks(), RC = M0.RC, x = RC[0], z = RC[2], psi = psiOf(sub([M0.A[0], 0, M0.A[2]], [x, 0, z]));
-        const rc = rigCam(S.c, S.y0), k = o.hand ?? handAt(t), q = Mob.standFig(x, z, { psi, camera: rc, lean: 0.03 });
-        return { x, z, psi, rc, k, q, arm: rikuArm(rikuShoulder(x, z, q), k, S) };
+    function rikuPose(t, o, S, armOf = (sh, k) => rikuArm(sh, k, S)) {
+        const RC = S.G.RC, x = RC[0], z = RC[2], psi = psiOf(sub(S.A, [x, 0, z]));
+        // (he looks at her eyes: her card's eye in the world)
+        const eyeW = S.CF.world(...S.Q.pt([-48, 0]));
+        const rc = rigCam(S.c, S.y0), k = o.hand ?? handAt(t), q = Mob.standFig(x, z, { psi, camera: rc, lean: 0.03, look: [eyeW[0], eyeW[1], eyeW[2]], ...(o.stance ?? {}) });
+        return { x, z, psi, rc, k, q, arm: armOf(rikuShoulder(x, z, q), k) };
     }
     let RIKU_L = null;   // (his light as the block gave it this frame: AkaneFig draws his hand again with it)
     function rikuClose(g, env, t, o, S, R = rikuPose(t, o, S)) {
-        const L = o.light ?? RIKU_L ?? lightAt('twoDawn', R.x, R.z, S.y0, t, evAt(t));
-        const grip = (cups, at) => { const b = R.q.grip ? R.q.grip(cups, at) : [null, null]; return [b[0], R.arm]; };
-        RikuFig.draw(g, S.cam, R.x, R.z, L, { ...R.q, grip, camera: R.rc, t, nod: 0.2, face: { shut: 0.32, look: [3, 3] } });
+        const L = o.light ?? RIKU_L ?? lightAt(S.G.view ?? 'twoDawn', R.x, R.z, S.y0, t, evAt(t));
+        const grip = (cups, at) => { const b = R.q.grip ? R.q.grip(cups, at) : [null, null]; return [o.left ? o.left(at.shoulder[0]) : b[0], R.arm]; };
+        RikuFig.draw(g, S.cam, R.x, R.z, L, { ...R.q, grip, camera: R.rc, t, face: o.face ?? { shut: 0.32, look: [3, 2] } });
         return { L, arm: R.arm };
     }
     // the screen hull round his forearm and hand (for drawing them again over her)

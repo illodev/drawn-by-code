@@ -80,7 +80,6 @@
     function beamDown(g, t, env) {
         const v = 'groundDawn', c = Town.cam(v), m = Town.VIEWS[v].marks ?? {}, ev = events(t);
         town(g, env, v, t);
-        SkyEv.glow?.(g, env, v, t, ev);
         column(g, env, c, t, {}, (gg) => pair(gg, v, t, {}, { reach: smooth(HAND, HAND + beat * 1.5, twos(t, HAND)) }));
         Town.fore?.(g, env, v, t, { dawn: 1 });
     }
@@ -109,7 +108,6 @@
     function alone(g, t, env) {
         const v = 'upBeam', c = Town.cam(v), m = Town.VIEWS[v].marks ?? {}, ev = events(t);
         town(g, env, v, t);
-        SkyEv.glow?.(g, env, v, t, ev);
         const R = m.riku ?? [0, 0, 0], h = (i, n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
         // the last of her climbing to the cloud: motes from low in the column, round it and up
         const from = (i) => [R[0] + (h(i, 1) - 0.5) * 0.8, (R[2] ?? 0) + 0.3 + 1.6 * h(i, 2), R[1] + (h(i, 3) - 0.5) * 0.8];

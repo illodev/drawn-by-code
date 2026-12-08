@@ -2376,12 +2376,14 @@ const Journey = (() => {
                 pts.push([W + 40, H]);
                 P.area(g, pts, col, { flat: true, wob: 0.2 });
             }
-            for (let k = 0; k < 70; k++) { const u = 820 + r() * 560, v = 560 + r() * 50; P.dab(g, u, v, 1.3 + r(), 1.2, 0, r() < 0.7 ? pc('#ffd79a') : pc('#d8f0ff'), { alpha: 0.85, seed: k }); if (r() < 0.2) P.glow(g, u, v, 8, 6, pc('#ffc98a'), 0.25, 'screen'); }
+            // (the village's lights below are live: mountainLive)
             P.gouache(g, 1);
         },
         ground: (E, z0, z1) => mountainGround(E, z0, z1),
+        onGround: (g, c) => mountainPool(g, c),
         items: (E) => mountainItems(E),
         live: (rig, zc, t) => mountainLive(zc, t),
+        fore: (E) => mountainFore(E),
     };
     function mountainGround(E, z0, z1) {
         const { g } = E, r = P.rng('jmg' + z0), pm = [0.2, 0, (z0 + z1) / 2];
@@ -2399,11 +2401,73 @@ const Journey = (() => {
         // a patched pothole, a manhole's lid
         if (r() < 0.5) { const z = z0 + r() * (z1 - z0), x = -0.9 + r() * 1.2; E.fill([[x, 0.002, z], [x + 0.35, 0.002, z + 0.06], [x + 0.32, 0.002, z + 0.45], [x - 0.03, 0.002, z + 0.4]], E.L(tone(MP.asphalt, -0.05, 0.02), pm, 0), 0.5); }
     }
+    // The lamp's pool on the asphalt, laid over the ground on the frame (as the road's lamps' are,
+    // sets/road.js lampPool): its light spread round the foot of the lamp's head, hottest at the road's
+    // edge under it, the edge line shining in it; over the night's grade, so that it reads there too.
+    function mountainPool(g, c) {
+        const h = MW.head, p0 = [1.0, 0, h[2]];
+        if (c.depth(p0) < 0.5) return;
+        const m = c.pt(p0), qs = [[1.0, 0, h[2] - 4.2], [1.0, 0, h[2] + 4.2], [-1.4, 0, h[2]]].map((p) => c.pt(p));
+        const rx = Math.max(...qs.map((q) => Math.abs(q[0] - m[0]))), ry = Math.abs(qs[2][1] - m[1]);
+        const e = c.pt([MW.rail - 0.2, 0, h[2]])[1];
+        g.save(); g.beginPath(); g.rect(-60, e - 1, W + 120, H - e + 60); g.clip();
+        P.glow(g, m[0], m[1] + ry * 0.2, rx, ry * 1.1, pc('#ffd58e'), 0.4, 'screen');
+        P.glow(g, m[0], m[1] + ry * 0.12, rx * 0.55, ry * 0.6, pc('#ffeec4'), 0.34, 'screen');
+        P.glow(g, m[0], m[1] + 4, rx * 0.25, ry * 0.22, pc('#fffaf0'), 0.3, 'screen');
+        const la = c.pt([mEdge(h[2]) - 0.39, 0.003, h[2] - 3.5]), lb = c.pt([mEdge(h[2]) - 0.39, 0.003, h[2] + 3.5]);
+        const gr = g.createLinearGradient(la[0], 0, lb[0], 0); gr.addColorStop(0, 'rgba(255,246,220,0)'); gr.addColorStop(0.5, 'rgba(255,246,220,0.55)'); gr.addColorStop(1, 'rgba(255,246,220,0)');
+        g.globalCompositeOperation = 'screen'; g.strokeStyle = gr; g.lineWidth = Math.max(1.5, c.F / c.depth([1, 0, h[2]]) * 0.08); g.beginPath(); g.moveTo(la[0], la[1]); g.lineTo(lb[0], lb[1]); g.stroke();
+        g.restore();
+    }
+    // the village far down in the valley: its windows and street lamps in clusters (warm, a few cold
+    // mercury ones), a string of lamps along the valley road, a car's lights moving on it; some of them
+    // twinkling in the air on twos
+    const VALLEY = (() => {
+        const r = P.rng('jmv'), out = [];
+        for (const [cu, cv, n, wu] of [[900, 566, 26, 120], [1120, 580, 34, 150], [1330, 572, 22, 90], [760, 590, 10, 60]]) for (let k = 0; k < n; k++) { const a = (r() - 0.5) * 2, b = r() - 0.5; out.push({ u: cu + a * wu, v: cv + b * 18 + a * 6, s: 1.6 + r() * 1.8, col: r() < 0.75 ? '#ffd28e' : r() < 0.6 ? '#e6f2ff' : '#ffb070', ph: r() }); }
+        for (let k = 0; k < 14; k++) { const u = 700 + k * 52 + r() * 8; out.push({ u, v: 592 + (u - 1000) * 0.03 + r() * 2, s: 2.2, col: '#ffb45e', ph: r(), road: true }); }
+        return out;
+    })();
+    function valleyLights(g, t) {
+        const tt = Math.round(twos(t) * 12);
+        for (const L of VALLEY) {
+            const tw = 0.75 + 0.25 * Math.sin(L.ph * 40 + tt * (0.7 + L.ph));
+            P.glow(g, L.u, L.v, L.s * 4.5, L.s * 3.5, pc(L.col), 0.28 * tw, 'screen');
+            P.dab(g, L.u, L.v, L.s * 1.2, L.s, 0, pc(L.col), { alpha: 0.95 * tw });
+            P.dab(g, L.u, L.v, L.s * 0.55, L.s * 0.5, 0, pc('#fffaf0'), { alpha: 0.9 * tw });
+        }
+    }
+    // the mountain's near things: a delineator (a white post, its amber reflector) as the bar starts,
+    // a clump of bamboo grass as it ends, both in the lamp's light from up the road
+    function mountainFore(E) {
+        E.put('m/fore-post', [-1.8, 0.55, 1.1], () => forePost(E, -1.8, 1.1, { w: 0.085, h: 1.0, col: pc('#eae8e2'), k: 0.1, litSide: -1, disc: [pc('#ffaa2a'), 1.13, 0.05], top: [pc('#3a3a40'), 0.05] }), [[-1.9, 0, 0.95], [-1.6, 1.25, 1.25]]);
+        E.put('m/fore-sasa', [-1.85, 0.6, 7.3], () => foreSasa(E, -1.85, 7.3), [[-2.2, 0, 6.6], [-1.5, 1.4, 8.0]]);
+    }
+    // a clump of bamboo grass close by: lance leaves on thin canes, fanned out from their nodes, a
+    // pale rim on each leaf where the lamp catches it, the withered white margins of the old leaves
+    function foreSasa(E, x, z) {
+        const { g, c } = E, r = P.rng('jmfs'), pm = [x, 0.8, z], s = E.sc(pm), dk = E.L(MP.sasa, pm, -0.6), md = E.L(MP.sasa, pm, 0), lt = E.L(MP.sasaLit, pm, 0.6);
+        for (let k = 0; k < 9; k++) {
+            const zz = z + (r() - 0.5) * 0.6, hh = 0.9 + r() * 0.45, lean = (r() - 0.5) * 0.3, b = [x, 0, zz], tp = [x, hh, zz + lean];
+            E.stroke3([b, [x, hh * 0.6, zz + lean * 0.4], tp], Math.max(1.2, s * 0.008), E.L(pc('#7a7048'), pm, -0.2), { t0: 1, t1: 0.6, seed: k });
+            for (let j = 0; j < 4; j++) {
+                const y = hh * (0.55 + j * 0.15), p = [x, y, zz + lean * (y / hh)], q = c.pt(p);
+                for (let m = 0; m < 3; m++) {
+                    const a = (r() < 0.5 ? -1 : 1) * (0.3 + r() * 0.9) + Math.PI * (r() < 0.5 ? 0 : 1), l = s * (0.18 + r() * 0.08), wd = s * 0.04, ex = q[0] + Math.cos(a) * l, ey = q[1] + Math.abs(Math.sin(a)) * l * 0.35 + l * 0.12;
+                    const col = r() < 0.35 ? dk : r() < 0.7 ? md : lt;
+                    P.dab(g, (q[0] + ex) / 2, (q[1] + ey) / 2, l, wd, Math.atan2(ey - q[1], ex - q[0]), col, { seed: k * 40 + j * 3 + m });
+                    P.stroke(g, [[q[0] + (ex - q[0]) * 0.15, q[1] + (ey - q[1]) * 0.15 - wd * 0.3], [ex, ey - wd * 0.1]], Math.max(0.7, wd * 0.18), r() < 0.4 ? pc('#f2ecd8') : E.L(MP.sasaLit, pm, 1), { alpha: 0.8, t0: 0.3, t1: 0.05 });
+                }
+            }
+        }
+    }
     function mountainItems(E) {
         // ---- cedars down the slope, black against the stars (on the left), and the near ones' trunks
         const r = P.rng('jmc');
         const cedars = [];
         for (let i = 0; i < 16; i++) cedars.push({ x: 5 + r() * 16, z: 9.5 + r() * 26, top: 9 + r() * 9, foot: -5 - r() * 4, w: 1.2 + r() * 0.8, seed: i });
+        // (and three close behind the lamp, on the slope just below the road: its light on their tiers)
+        cedars.push({ x: 5.2, z: 9.6, top: 11.5, foot: -3.8, w: 1.35, seed: 16 }, { x: 7.4, z: 11.8, top: 13.5, foot: -4.6, w: 1.5, seed: 17 }, { x: 4.6, z: 12.6, top: 9.8, foot: -3.4, w: 1.2, seed: 18 });
         for (const cd of cedars) E.put('m/cedar' + cd.seed, [cd.x, 4, cd.z], (K) => K.above(MW.rail, () => cedar(K, cd)), [[cd.x - cd.w * 1.6, cd.foot, cd.z - cd.w * 1.6], [cd.x + cd.w * 1.6, cd.top, cd.z + cd.w * 1.6]]);
         // ---- the curve's rail, its chevrons
         E.put('m/curve', [6, 0.6, 16], (K) => curveRail(K), [[MW.rail, 0, MW.bend], [20, 2.2, 24]], { at: 13 });
@@ -2426,34 +2490,47 @@ const Journey = (() => {
         // and down to its tips, its lower edge in tufts of needles; the sky's faint light along its
         // upper edge, needles stroked over it; where the lamp reaches, a warm rim along the edges
         // that face it (its undersides, the tiers being above it) and the needles there warmed
-        // (on the lamp's painting only: at night the grade lays that over)
-        const h = MW.head, n = 11 + Math.floor(r() * 4), ht = (cd.top - crownLo) / n, hq = c.pt(h);
-        for (let i = 0; i < n; i++) {
-            const t = (i + 0.5) / n, y = lerp(cd.top, crownLo, t), rad = cd.w * (0.14 + 0.86 * Math.pow(t, 0.85)) * (0.85 + 0.3 * r()), pt = [cd.x, y, cd.z], q = c.pt(pt), R = rad * s, th = ht * s * 1.3;
-            const dr = th * (0.3 + r() * 0.25), top = [q[0], q[1] - th * 0.5], tL = [q[0] - R, q[1] + dr], tR = [q[0] + R * (0.85 + r() * 0.3), q[1] + dr * (0.75 + r() * 0.5)];
+        // (on the lamp's painting only: at night the grade lays that over). The lowest tier first, so
+        // that each tier's tufts hang over the one below.
+        const h = MW.head, n = 11 + Math.floor(r() * 4), ht = (cd.top - crownLo) / n;
+        for (let i = n - 1; i >= 0; i--) {
+            const t = (i + 0.5) / n, y = lerp(cd.top, crownLo, t), rad = cd.w * (0.14 + 0.86 * Math.pow(t, 0.85)) * (0.75 + 0.5 * r()), pt = [cd.x, y, cd.z], q = c.pt(pt), R = rad * s, th = ht * s * (1.2 + r() * 0.3);
+            const top = [q[0] + (r() - 0.5) * R * 0.1, q[1] - th * 0.5], tL = [q[0] - R * (0.8 + r() * 0.35), q[1] + th * (0.25 + r() * 0.3)], tR = [q[0] + R * (0.8 + r() * 0.35), q[1] + th * (0.25 + r() * 0.3)];
             const upper = (tip, u) => [lerp(top[0], tip[0], u), top[1] + (tip[1] - top[1]) * (0.35 * u + 0.65 * u * u)];
             const out = [top];
             for (let j = 1; j <= 6; j++) out.push(upper(tR, j / 6));
-            const nt = Math.max(5, Math.round((tR[0] - tL[0]) / Math.max(5, s * 0.22)));
-            for (let j = 1; j < nt; j++) { const u = j / nt, x = lerp(tR[0], tL[0], u), yb = lerp(tR[1], tL[1], u) - th * 0.22 * Math.sin(Math.PI * u); out.push([x + (r() - 0.5) * 3, yb + (j % 2 ? th * (0.08 + r() * 0.14) : -th * (0.02 + r() * 0.06))]); }
+            // the lower edge: the sprays hang in lobes, needles bristling along their bottoms
+            const nl = 2 + Math.floor((tR[0] - tL[0]) / Math.max(18, th * 0.9)), lw = (tR[0] - tL[0]) / nl;
+            for (let j = 0; j < nl; j++) {
+                const x0 = tR[0] - j * lw, yb = lerp(tR[1], tL[1], (j + 0.5) / nl) - th * 0.2 * Math.sin(Math.PI * (j + 0.5) / nl), dep2 = th * (0.1 + r() * 0.16);
+                for (let m = 1; m <= 6; m++) { const u = m / 6, x = x0 - lw * u, yy = yb + dep2 * Math.sin(Math.PI * u) + (m % 2 ? 1 : -1) * Math.max(1.5, th * 0.035); out.push([x, yy]); }
+            }
             out.push(tL);
             for (let j = 5; j >= 1; j--) out.push(upper(tL, j / 6));
             poly(g, out, E.L(MP.cedar, pt, -0.75));
-            // the upper edge in the sky's light, the needles over the tier
-            P.stroke(g, [...Array(7)].map((_, j) => upper(tL, 1 - j / 6)).concat([...Array(6)].map((_, j) => upper(tR, (j + 1) / 6))).map(([a, b]) => [a, b + th * 0.06]), Math.max(1, th * 0.12), E.L(MP.cedar, pt, -0.25), { t0: 0.2, t1: 0.2, alpha: 0.7, seed: cd.seed * 50 + i });
-            const nn = Math.min(160, Math.round((R * th) / 90) + 8);
+            const fz = cd.z > h[2] ? -1 : 1, tipF = fz < 0 ? tR : tL, dl = Math.hypot(cd.x - h[0], y - h[1], cd.z + fz * rad - h[2]), la = 1.2 / (1 + (dl / 7) ** 2);
+            if (E.lit && la > 0.04) {
+                // the lamp's side of the tier warmed, fading across it
+                g.save(); P.path(g, out); g.clip();
+                const gr = g.createLinearGradient(tipF[0], 0, lerp(tipF[0], q[0], 1.3), 0); gr.addColorStop(0, css(pc('#ffcf8a'), Math.min(0.75, la * 0.7))); gr.addColorStop(1, css(pc('#ffcf8a'), 0));
+                g.fillStyle = gr; g.fillRect(Math.min(tL[0], tR[0]) - 4, top[1] - 4, Math.abs(tR[0] - tL[0]) + 8, th * 1.4 + 8); g.restore();
+            }
+            // the upper edge in the sky's faint light, the needles stroked over the tier
+            P.stroke(g, [...Array(7)].map((_, j) => upper(tL, 1 - j / 6)).concat([...Array(6)].map((_, j) => upper(tR, (j + 1) / 6))).map(([a, b]) => [a, b + th * 0.05]), Math.max(1, th * 0.09), E.L(MP.cedarLit, pt, -0.2), { t0: 0.15, t1: 0.15, alpha: 0.75, seed: cd.seed * 50 + i });
+            const nn = Math.min(170, Math.round((R * th) / 80) + 10);
             for (let k = 0; k < nn; k++) {
-                const u = r(), side = r() < 0.5 ? -1 : 1, tip = side < 0 ? tL : tR, e = upper(tip, u), x0 = e[0], y0 = e[1] + r() * (lerp(top[1], tip[1], u) + th * 0.25 - e[1] + th * 0.2), l = s * (0.08 + r() * 0.08);
-                P.stroke(g, [[x0, y0], [x0 + side * l * 0.6, y0 + l * 0.55]], Math.max(0.8, s * 0.012), E.L(r() < 0.5 ? MP.cedar : MP.cedarLit, pt, r() < 0.5 ? -0.5 : -0.95), { t0: 0.6, t1: 0.1, alpha: 0.75, seed: k + i * 200 + cd.seed });
+                const u = r(), side = r() < 0.5 ? -1 : 1, tip = side < 0 ? tL : tR, e = upper(tip, u), x0 = e[0], y0 = e[1] + th * (0.05 + r() * 0.45) * (1 - 0.4 * u), l = s * (0.07 + r() * 0.08), lt = r() < 0.45;
+                P.stroke(g, [[x0, y0], [x0 + side * l * 0.6, y0 + l * 0.6]], Math.max(0.8, s * 0.012), lt ? E.L(MP.cedarLit, pt, -0.45) : E.L(pc('#1e2c28'), pt, -0.6), { t0: 0.6, t1: 0.1, alpha: lt ? 0.7 : 0.8, seed: k + i * 200 + cd.seed });
             }
             if (E.lit) {
-                const fz = cd.z > h[2] ? -1 : 1, tip = fz < 0 ? tR : tL, dl = Math.hypot(cd.x - h[0], y - h[1], cd.z + fz * rad - h[2]), a = 0.95 / (1 + (dl / 5.5) ** 2);
+                // (its own random numbers: the lamp's painting must not move the tiers' shapes)
+                const rl = P.rng('jmcl' + cd.seed + '/' + i), tip = tipF, a = la;
                 if (a > 0.04) {
                     const below = y > h[1], lc = pc('#ffd496'), edge = [];
-                    for (let j = 0; j <= 6; j++) { const u = j / 6; edge.push(below ? [lerp(tip[0], q[0], u * 0.6), lerp(tip[1], q[1] + dr * 0.4, u * 0.6) + th * 0.06] : upper(tip, 1 - u * 0.6)); }
-                    P.stroke(g, edge, Math.max(1.2, s * 0.03), lc, { t0: 0.9, t1: 0.1, alpha: a, seed: 'jmr' + cd.seed + i });
-                    P.dab(g, tip[0], tip[1], Math.max(2, s * 0.08), Math.max(1.5, s * 0.05), 0, lc, { alpha: a * 0.8 });
-                    for (let k = 0; k < nn * 0.4; k++) { const u = r() * 0.5, e = below ? [lerp(tip[0], q[0], u), lerp(tip[1], q[1], u) + th * 0.1] : upper(tip, 1 - u), l = s * (0.06 + r() * 0.06); P.stroke(g, [[e[0], e[1]], [e[0] - fz * l * 0.6, e[1] + l * 0.5]], Math.max(0.8, s * 0.01), lc, { t0: 0.6, t1: 0.1, alpha: a * (0.4 + r() * 0.4), seed: k + i * 300 }); }
+                    for (let j = 0; j <= 6; j++) { const u = j / 6; edge.push(below ? [lerp(tip[0], q[0], u * 0.6), lerp(tip[1], q[1] + th * 0.3, u * 0.6) + th * 0.08] : upper(tip, 1 - u * 0.6)); }
+                    P.stroke(g, edge, Math.max(2, s * 0.045), lc, { t0: 0.9, t1: 0.1, alpha: Math.min(1, a), seed: 'jmr' + cd.seed + i });
+                    P.dab(g, tip[0], tip[1], Math.max(2, s * 0.09), Math.max(1.5, s * 0.05), 0, lc, { alpha: Math.min(1, a) * 0.8 });
+                    for (let k = 0; k < nn * 0.4; k++) { const u = rl() * 0.5, e = below ? [lerp(tip[0], q[0], u), lerp(tip[1], q[1], u) + th * 0.12] : upper(tip, 1 - u), l = s * (0.06 + rl() * 0.06); P.stroke(g, [[e[0], e[1]], [e[0] - fz * l * 0.6, e[1] + l * 0.5]], Math.max(0.8, s * 0.012), lc, { t0: 0.6, t1: 0.1, alpha: Math.min(1, a) * (0.5 + rl() * 0.4), seed: k + i * 300 }); }
                 }
             }
         }
@@ -2477,9 +2554,10 @@ const Journey = (() => {
     }
     function sasa(E, za, zb) {
         // bamboo grass: a low thicket of lance leaves on thin stems, the near leaves catching the lamp
-        const { g } = E, r = P.rng('jms' + za);
+        // (in thickets and low gaps along the road, so that the valley's lights show over it here and there)
+        const { g } = E, r = P.rng('jms' + za), top = (z) => 0.32 + 0.58 * smooth(-0.3, 0.5, P.n1(P.seedOf('jmsh'), z / 2.6));
         for (let k = 0; k < (zb - za) * 60; k++) {
-            const p = [1.5 + r() * 0.9, 0.25 + r() * 0.62, lerp(za, zb, r())], q = E.c.pt(p), s = E.sc(p), a = -0.4 + (r() - 0.5) * 1.6, l = s * (0.13 + r() * 0.08);
+            const z = lerp(za, zb, r()), p = [1.5 + r() * 0.9, 0.2 + r() * (top(z) - 0.2), z], q = E.c.pt(p), s = E.sc(p), a = -0.4 + (r() - 0.5) * 1.6, l = s * (0.13 + r() * 0.08);
             const col = E.L(r() < 0.6 ? MP.sasa : MP.sasaLit, p, r() < 0.4 ? 0.4 : -0.3);
             P.stroke(g, [[q[0], q[1]], [q[0] + Math.cos(a) * l * 0.5, q[1] + Math.sin(a) * l * 0.5 - l * 0.08], [q[0] + Math.cos(a) * l, q[1] + Math.sin(a) * l]], Math.max(1, s * 0.035), col, { t0: 0.3, t1: 0.05, seed: k });
             if (r() < 0.3) rule(g, q, [q[0] + (r() - 0.5) * 3, q[1] + s * 0.5], E.L(pc('#6a6448'), p, -0.4), Math.max(0.6, s * 0.006), { alpha: 0.7 });
@@ -2550,6 +2628,7 @@ const Journey = (() => {
                     P.dab(g, m[0], m[1], ms * 0.012, ms * 0.026, -a, pc('#fffaf0'), { alpha: 0.6 });
                 }
             } },
+            { d: 1600, draw: (g) => valleyLights(g, t) },
             { d: 1500, draw: (g) => { const u = 1000 + ((tt * 25) % 400), v = 596 + ((tt * 25) % 400) * 0.03; P.dab(g, u, v, 2, 1.4, 0, pc('#fff2c8'), { alpha: 0.9 }); P.glow(g, u - 6, v, 10, 4, pc('#ffe0a0'), 0.4, 'screen'); } },
             // the reflectors on the rail flashing back the lamp as the eye passes them
             { d: dep(MW.rail) - 0.1, draw: (g, c) => { for (let z = Math.ceil((zc - 8) / 4) * 4; z < zc + 8; z += 4) { const p = [MW.rail + 0.06, 1.02, z], q = c.pt(p), s = c.F / c.depth(p), dl = Math.hypot(p[0] - h[0], p[2] - h[2]), a = clamp(1.4 - Math.abs(q[0] - 720) / 500) * clamp(1.2 - dl / 9); if (a > 0.05) P.glow(g, q[0], q[1], s * 0.12, s * 0.12, pc('#ffb45a'), 0.7 * a, 'screen'); } } },

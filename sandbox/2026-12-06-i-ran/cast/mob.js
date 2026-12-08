@@ -1536,6 +1536,12 @@ const Mob = (() => {
             K.top.push(K.sho[i]);
         }
         K.head = [0, shY + 0.235 - 0.03 * hb, shz + lerp(0.045, -0.03, hb)];
+        // (o.meet, the roof: where her temple rests, his own frame: his left shoulder's top goes up
+        // and over to it, at most 7 cm, the right a third as far, the head with them)
+        if (o.meet) {
+            const top = add(K.sho[0], [0.042, 0.052, 0]), dm = sub(o.meet.at, top), d = mul(len(dm) > 0.07 ? mul(unit(dm), 0.07) : dm, o.meet.k ?? 1);
+            K.sho[0] = add(K.sho[0], d); K.top[0] = K.sho[0]; K.sho[1] = add(K.sho[1], mul(d, 0.33)); K.top[1] = K.sho[1]; K.head = add(K.head, mul(d, 0.5));
+        }
         // the arms: hanging while he stands; slack, the hands on the path beside his hips, as he sits
         const U = B.upper, F = B.fore, S = K.sho.map((q, i) => [q[0] - (i ? 1 : -1) * 0.022, q[1], q[2]]);
         const reachTo = (Sh, w) => { const d = sub(w, Sh), m = (U + F) * 0.97; return len(d) > m ? add(Sh, mul(unit(d), m)) : w; };
@@ -1582,7 +1588,7 @@ const Mob = (() => {
      * the can in his hand.
      */
     function sitFig(x, z, o = {}) {
-        const { t = 0, drop = 1, pant = 0, headBack = 0, turn = 1, can, eyes, look = 0, from, tilt, proj, paint, wall, seat, ground, shoulder = 0, y0, ...rest } = o;
+        const { t = 0, drop = 1, pant = 0, headBack = 0, turn = 1, can, eyes, look = 0, from, tilt, proj, paint, wall, seat, ground, shoulder = 0, shoulderAt, y0, ...rest } = o;
         const tt = Math.floor(t * 12 + 1e-6) / 12, B = BUILD.riku, psi = o.psi ?? 0;
         const toOwn = (p) => { const c = Math.cos(psi), s = Math.sin(psi), ax = p[0] - x, az = p[2] - z; return [ax * c - az * s, p[1], ax * s + az * c]; };
         // the machine's front and its tray, when he sits at its foot (sets/town.js's MACH)
@@ -1594,6 +1600,8 @@ const Mob = (() => {
         const fo = from ? toOwn([from[0], 0, from[1]]) : null;
         const cn = can ? (can.held ? { lift: 1 } : { reach: can.reach !== undefined ? clamp((tt - can.reach) / ((can.grab ?? can.reach + 0.4) - can.reach)) : 0, lift: can.grab !== undefined ? clamp((tt - can.grab) / ((can.cheek ?? can.grab + 0.8) - can.grab)) : 0 }) : null;
         const S = seat !== undefined ? { seat } : { drop: from ? smooth(0.35, 1, drop) : drop, pant, headBack, home, at: fo ? [fo[0], fo[2]] : undefined, wall: wz, tray, can: cn };
+        // (the roof: her temple's rest, o.shoulderAt (the world), met by his left shoulder as her head comes down)
+        if (o.shoulderAt && shoulder > 0 && seat === undefined) { const q = toOwn([o.shoulderAt[0], o.shoulderAt[1] - (y0 ?? 0), o.shoulderAt[2]]); S.meet = { at: q, k: smooth(0, 1, clamp(shoulder)) }; }
         const K = sit(B, S), c = Math.cos(psiB), s = Math.sin(psiB);
         // (his frame turns with him while he turns round: the pose's points are about his hips' mark)
         const W = (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], Wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
@@ -1866,10 +1874,11 @@ const Mob = (() => {
             if (i === 1 && inHand && p <= 0) arm.late = walkmanHeld(A);
             return arm;
         });
-        const nod = boards ? 0.6 : (aim ? aim.nod : 0.2) + 0.08;
+        // (the headphones' way: up onto his own ears by 0.4 (o.hp.k), off his head, onto hers by 1; RikuFig.draw's o.hp.to)
+        const kk = clamp((p - 0.3) / 0.56), nod = boards ? 0.6 : (aim ? aim.nod : 0.2) + 0.08;
         return {
             ...rest, psi, walk: { kneel: S }, grip: o.camera ? grip : undefined, turn: boards ? 0 : aim ? aim.turn : 0, nod, walkman: onBelt,
-            phones: p >= 1 ? false : rest.phones, hp: p > 0 && p < 1 ? { to: { ears: byS, crown, k: clamp((p - 0.3) / 0.56), occ: { c: headC, r: [0.1, 0.135] } } } : rest.hp,
+            phones: p >= 1 ? false : rest.phones, hp: p > 0 && p < 1 ? { k: smooth(0, 0.4, kk), kf: smooth(0, 0.4, kk), to: { ears: byS, crown, k: kk, occ: { c: headC, r: [0.1, 0.135] } } } : rest.hp,
         };
     }
 

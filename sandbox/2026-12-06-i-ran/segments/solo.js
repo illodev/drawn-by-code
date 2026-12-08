@@ -35,7 +35,11 @@
         const o = G(obj), f = o && (o.light ?? o.under);
         if (!f) return (col) => CelPaint.C(col);
         const r = f.length >= 6 ? (col, k) => f(v, col, x, z, y, t, k) : f(v, x, y, z, t);
-        return typeof r === 'function' ? r : (col) => CelPaint.C(col);
+        if (typeof r === 'function') return r;
+        // (sets/night.js gives the light at a place as { mul, add } on a paint: a paint times mul plus
+        // add, the added light weaker on the side turned from it, k 0 lit … 1 in shade)
+        if (r && r.mul && r.add) return (col, k = 0) => { const c = CelPaint.C(col), a = 1 - 0.6 * k; return c.map((u, i) => Math.max(0, Math.min(255, u * r.mul[i] + r.add[i] * a))); };
+        return (col) => CelPaint.C(col);
     };
     // From the pier (bar 114) to first light's give-back (bar 132) his headphones are on her and his
     // walkman goes with them: every call of his in between draws him without (RikuFig's stand and sit

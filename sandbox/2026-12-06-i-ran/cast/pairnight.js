@@ -81,11 +81,21 @@
     // call is dropped), a replacement for its last argument(s), or nothing (drawn as it is). The
     // kit's own functions call each other directly, so only the drawing's calls come through here.
     function intercept(rule, fn) {
-        const keep = { piece: Cel.piece, line: Cel.line, fill: Cel.fill, within: Cel.within };
+        const keep = { piece: Cel.piece, line: Cel.line, fill: Cel.fill, within: Cel.within, eye: Cel.eye };
         Cel.piece = (g, o) => { const r = rule('piece', o && o.seed, g, o, keep); if (r === false) return; return keep.piece(g, r ?? o); };
         Cel.line = (g, pts, o = {}) => { const r = rule('line', o.seed, g, { pts, o }, keep); if (r === false) return; return keep.line(g, r ? r.pts : pts, r ? r.o : o); };
         Cel.fill = (g, shape, col) => { const r = rule('fill', null, g, { shape, col }, keep); if (r === false) return; return keep.fill(g, r ? r.shape : shape, r ? r.col : col); };
+        Cel.eye = (g, E, st) => { const r = rule('eye', null, g, { E, st }, keep); if (r === false) return; return keep.eye(g, r ? r.E : E, r ? r.st : st); };
         try { return fn(); } finally { Object.assign(Cel, keep); }
+    }
+    // A shut eye laughing: the lid's line an arch (the genre's «^»), its corners where the shut
+    // lid's are and its middle raised by h of the eye's width; one flick at the outer corner,
+    // down and out along the arch
+    function arched(E, h = 0.3) {
+        const P = E.shut, a = P[0], b = P[P.length - 1], W = Math.abs(b[0] - a[0]), dir = Math.sign(b[0] - a[0]);
+        const shut = P.map((p, i) => { const u = i / (P.length - 1); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - W * h * Math.sin(Math.PI * u) + 1.5, ...p.slice(2)]; });
+        const e = shut[shut.length - 1];
+        return { ...E, shut, shutLashes: [[[e[0] - dir * 1.5, e[1] - 1.5], [e[0] + dir * 4.5, e[1] + 4]]] };
     }
     // a closed shape pushed out by d (its own units), as a dense polyline
     function grow(spec, d) {
@@ -148,7 +158,8 @@
     /**
      * Akane.close at (X, Y, s) as authored, with o: arms ['near', 'far'] (the hanging arms left
      * out: a raised one is drawn after, clipped out of the sleeve), brow { knit, lift }, mouth
-     * ('laugh' | 'pout' | 'grin' | 'o'), phones (the headphones on her head), mirror (facing right).
+     * ('laugh' | 'pout' | 'grin' | 'o'), laughEyes (shut eyes as arches), phones (the headphones on
+     * her head), mirror (facing right).
      * Returns the sleeves drawn ({ near, far }: [shape, transform] each) to clip a raised arm by.
      */
     function akaneDraw(g, X, Y, s, st, o = {}) {
@@ -164,6 +175,8 @@
                 // the headphones go on before the clip: over her hair, under the clip
                 if (o.phones && seed === 'cp') akanePhones(gg, keep);
                 if (seed === 'mo' && m === 'laugh') return mouthLaugh(gg, keep);
+            } else if (kind === 'eye') {
+                if (o.laughEyes) return { E: arched(a.E), st: a.st };
             } else if (kind === 'line') {
                 if (o.phones && (seed === 'er1' || seed === 'er2')) return false;
                 if (seed === 'bw' && o.brow) {
@@ -254,7 +267,8 @@
     /**
      * Riku.close at (X, Y, s) as authored without his headphones (they are on her head), with o:
      * arms ['near'] (the hanging near arm left out: a raised one is drawn after, clipped out of
-     * the sleeve), brow { knit, lift }, mouth ('laugh' | 'frown' | his own), mirror (facing left).
+     * the sleeve), brow { knit, lift }, mouth ('laugh' | 'frown' | his own), laughEyes (shut eyes as
+     * arches), mirror (facing left).
      * Returns { near: [[shape, transform]] }: the near sleeve.
      */
     function rikuDraw(g, X, Y, s, st, o = {}) {
@@ -266,6 +280,8 @@
                 if (seed === 'bd' && a.shade) return { ...a, shade: a.shade.filter((sh) => { const p = sh[0][0]; return !(sh[0].length > 10 && Math.abs(p[0] + 67.5) < 3 && Math.abs(p[1] - 142) < 6); }) };
                 if (seed === 'an' && arms.includes('near')) return false;
                 if (seed === 'mo' && m === 'laugh') return laugh(gg, keep);
+            } else if (kind === 'eye') {
+                if (o.laughEyes) return { E: arched(a.E), st: a.st };
             } else if (kind === 'line') {
                 if (isPhoneSeed(seed)) return false;
                 if (seed === 'an1' && arms.includes('near')) return false;
@@ -297,8 +313,9 @@
     // ------------------------------------------------------------------ the hands' poses
     // (Hand3: [knuckle, middle, last joint, spread to the thumb's side] per finger, degrees)
     // The V: index and middle straight and apart (about 30° between them), ring and little folded
-    // into the palm, the thumb across them, its tip on the ring finger's middle joint.
-    const V = { index: [2, 4, 2, 14], middle: [2, 4, 2, -14], ring: [82, 100, 54, -4], little: [86, 98, 50, -9], thumb: { out: 22, down: 44, nail: [0.35, 0.15, -0.92], bend: [26, 28] } };
+    // into the palm, the thumb across them, its pad on the ring finger's middle bone (fitted by a
+    // search: the pad there, no bone of the thumb into the folded fingers or the palm's pad).
+    const V = { index: [2, 4, 2, 14], middle: [2, 4, 2, -14], ring: [82, 100, 54, -4], little: [86, 98, 50, -9], thumb: { out: 22, down: 60, nail: [-0.2, 0.7, -0.7], bend: [60, 18] } };
     // A palm pressed flat on glass: the fingers straight and a little apart, their pads on it, the
     // thumb out at the palm's height
     const PRESS = { index: [2, 3, 1, 8], middle: [2, 3, 1, 1], ring: [3, 4, 2, -6], little: [4, 5, 2, -13], thumb: { out: 48, down: 0, nail: [0, 0.45, 0.89], bend: [4, 6] } };
@@ -326,21 +343,21 @@
     //     grins at the camera, used to it
     //   1 the peace signs: his V beside his cheek, hers copying it on her side (a hand check)
     //   2 his frown, and she trying it on: brows knit, his mouth a flat line turned down, hers a pout
-    //   3 the two of them laughing, eyes shut, leaning in to each other
+    //   3 the two of them laughing, eyes shut in arches, each leaning in to the other from the hips
     const BOOTH = {
         eye: { akane: 0.71, riku: 0.75 },                       // the eye line over the bench, sitting
         lean: [0.0, 0.05, 0.06, 0.07],                          // towards the camera
         akane: [
             { dy: -0.012, dz: 0.02, st: { open: 1, wide: true, look: [4, -1] }, brow: { knit: -5, lift: 6 }, mouth: 'o' },
             { st: { open: 1, look: [4.5, 0] }, brow: { lift: 1 }, mouth: 'grin', arm: 'V' },
-            { st: { open: 0.82, look: [4, 1] }, brow: { knit: 7, lift: -1 }, mouth: 'pout' },
-            { dy: -0.01, tilt: -0.07, st: { open: 0 }, brow: { lift: 3 }, mouth: 'laugh' },
+            { st: { open: 0.8, look: [5, 1.5] }, brow: { knit: 8, lift: -1.5 }, mouth: 'pout' },
+            { lean: 0.05, st: { open: 0 }, brow: { lift: 3 }, mouth: 'laugh', laughEyes: true },
         ],
         riku: [
             { st: { look: [-4, 0], mouth: 'smile' } },
             { st: { look: [-4.5, 0], mouth: 'smile' }, arm: 'V' },
             { st: { look: [-4, 0.5], open: 0.86 }, brow: { knit: 6, lift: -1.5 }, mouth: 'frown' },
-            { dy: -0.008, st: { shut: 1, tilt: 1 }, mouth: 'laugh' },
+            { lean: 0.045, st: { shut: 1 }, mouth: 'laugh', laughEyes: true },
         ],
     };
     // where a figure's drawing goes: the origin (X, Y), its scale, and whether it is mirrored
@@ -349,34 +366,66 @@
         const zf = z - BOOTH.lean[pose] + (D.dz ?? 0), ye = seat + BOOTH.eye[who] + (D.dy ?? 0);
         const q = c.pt([x, ye, zf]), s = c.F / (zf * 1000);
         const mirror = who === 'akane' ? x < 0 : x > 0, dir = mirror ? -1 : 1, neck = who === 'akane' ? AK.neck : RK.neck;
-        return { pose, D, X: q[0] - dir * neck * s, Y: q[1], s, zf, ye, mirror, dir, seat };
+        // (the hips, on the bench at the mark: what a lean turns the drawing about)
+        const hip = c.pt([x, seat + 0.08, zf + 0.04]);
+        return { pose, D, X: q[0] - dir * neck * s, Y: q[1], s, zf, ye, mirror, dir, seat, hip };
     }
     // a point of a drawing (its units) on the frame, as placed
     const onFrame = (Pl, p) => [Pl.X + Pl.dir * p[0] * Pl.s, Pl.Y + p[1] * Pl.s];
-    // The V beside the face, on the drawing's near side (the outer side of the picture): the
-    // shoulder where the drawing's is, the palm to the camera beside the cheek
+    // The V beside the face, on the drawing's near side (the outer side of the picture). The
+    // shoulder is where the drawing's is (on the camera's ray through it, 4 cm behind the face);
+    // the hand beside the cheek (hers out past the headphones' cup), the palm to the camera, the
+    // fingers up and a little out; the elbow down and forward, in front of the chest under the
+    // shoulder: the upper arm goes down from the sleeve, the forearm comes up in front of it.
+    const VAT = { riku: { out: 0.13, dy: -0.012, dz: -0.05 }, akane: { out: 0.15, dy: -0.006, dz: -0.05 } };
     function boothV(who, Pl, c, side) {
-        const A = ARMS[who], K = A.size, sho2 = onFrame(Pl, (who === 'akane' ? AK : RK).sho.near);
+        const A = ARMS[who], K = A.size, sho2 = onFrame(Pl, (who === 'akane' ? AK : RK).sho.near), at = VAT[who];
         const shoulder = unproject(c, sho2[0], sho2[1], { z: Pl.zf + 0.04 });
         // out: the way from the face to the hand on the screen (towards the picture's edge)
         const out = who === 'akane' ? Pl.dir : -Pl.dir;
         const face = unproject(c, ...onFrame(Pl, [who === 'akane' ? -17 : 17, 20]), { z: Pl.zf });
-        const u = unit([out * 0.26, 1, -0.06]), w = unit([out * 0.12, 0.05, 1]);
-        const palm = add(face, [out * (who === 'akane' ? 0.118 : 0.13), -0.012, -0.045]);
+        const u = unit([out * 0.22, 1, -0.08]), w = unit([out * 0.1, 0.06, 1]);
+        const palm = add(face, [out * at.out, at.dy, at.dz]);
         const wrist = wristAt(palm, u, w, side, K, [0.05, -0.002, -0.014]);
-        return Hand3.place({ shoulder, wrist, u, w, pose: V, side, upper: A.upper, fore: A.fore, size: K, swivel: [out * 0.45, -1, -0.35] });
+        return Hand3.place({ shoulder, wrist, u, w, pose: V, side, upper: A.upper, fore: A.fore, size: K, swivel: [-out * 0.4, -1, -0.6] });
     }
+    // a closed polyline pushed out by d (px), turned to go round the same way as all the others
+    function offsetPoly(Q, d) {
+        const n = Q.length;
+        let A = 0;
+        for (let i = 0; i < n; i++) { const a = Q[i], b = Q[(i + 1) % n]; A += a[0] * b[1] - b[0] * a[1]; }
+        const P = A > 0 ? Q : [...Q].reverse();
+        return P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty) || 1; return [p[0] + (ty * d) / l, p[1] - (tx * d) / l]; });
+    }
+    /**
+     * A Hand3 arm on the close-up. rec: the sleeve's shapes ([shape, transform]) it comes out of.
+     * o.split: the forearm comes up in front of the sleeve (a bent arm whose elbow is out in front):
+     * the arm is drawn once clipped out of the sleeve (the upper arm under it), then again over it
+     * inside the forearm's and the hand's own outline only.
+     */
     function drawArm(g, arm, c, who, rec, o = {}) {
-        const A = ARMS[who], cam = { eye: [0, 0, 0], f: c.F, cx: c.cx, cy: c.cy }, H = Hand3.view(c);
-        g.save();
-        if (rec && rec.length) clipOut(g, rec);
-        Hand3.draw(g, H.arm({ ...arm, bare: o.bare ?? 0.14 }), H.cam, {
+        const A = ARMS[who], H = Hand3.view(c);
+        const opts = {
             fill: A.skin(), shade: A.shade(), nail: typeof A.nail === 'function' ? A.nail() : A.nail, seed: o.seed ?? 'pn' + who,
             light: H.dir(o.light ?? [-0.3, 0.55, -0.78]), shadeAt: o.shadeAt ?? 0.22, behind: o.behind,
-        });
+        };
+        const whole = H.arm({ ...arm, bare: o.bare ?? 0.14 });
+        g.save();
+        if (rec && rec.length) clipOut(g, rec);
+        Hand3.draw(g, whole, H.cam, opts);
         g.restore();
-        void cam;
+        if (o.split && rec && rec.length) {
+            const fore = Hand3.drawing(H.arm({ ...arm, bare: 0 }), H.cam, opts);
+            g.save();
+            g.beginPath();
+            for (const Q of fore.skin) { if (Q.length < 3) continue; const R = offsetPoly(Q, Cel.LINE * 0.75); g.moveTo(R[0][0], R[0][1]); for (let i = 1; i < R.length; i++) g.lineTo(R[i][0], R[i][1]); g.closePath(); }
+            g.clip('nonzero');
+            Hand3.draw(g, whole, H.cam, opts);
+            g.restore();
+        }
     }
+    // the lean of the laugh: the drawing turned about the hips by D.lean (rad) towards the other
+    const leanIn = (g, Pl, a) => { if (!a) return; g.translate(Pl.hip[0], Pl.hip[1]); g.rotate(a); g.translate(-Pl.hip[0], -Pl.hip[1]); };
 
     AkaneFig.booth = function (g, cam, x, z, L, o = {}) {
         const c = o.camera ?? G('Night')?.cam('booth');
@@ -385,10 +434,10 @@
         const side = Pl.mirror ? 'right' : 'left';
         lit([AC, RC], Lt, () => {
             g.save();
-            // (the laugh leans her towards him: the drawing turned about the neck's foot)
-            if (D.tilt) { const pv = onFrame(Pl, [AK.neck, 100]); g.translate(pv[0], pv[1]); g.rotate(D.tilt * Pl.dir); g.translate(-pv[0], -pv[1]); }
-            const rec = akaneDraw(g, Pl.X, Pl.Y, Pl.s, { lightT: o.t, ...D.st }, { mirror: Pl.mirror, brow: D.brow, mouth: D.mouth, phones: o.phones ?? 1, arms: D.arm ? ['near'] : [] });
-            if (D.arm === 'V') drawArm(g, boothV('akane', Pl, c, side), c, 'akane', rec.near, { light: [-0.2, 0.45, -0.87] });
+            // (she faces the way her drawing does: towards him is −dir on the screen)
+            leanIn(g, Pl, -(D.lean ?? 0) * Pl.dir);
+            const rec = akaneDraw(g, Pl.X, Pl.Y, Pl.s, { lightT: o.t, ...D.st }, { mirror: Pl.mirror, brow: D.brow, mouth: D.mouth, laughEyes: D.laughEyes, phones: o.phones ?? 1, arms: D.arm ? ['near'] : [] });
+            if (D.arm === 'V') drawArm(g, boothV('akane', Pl, c, side), c, 'akane', rec.near, { light: [-0.2, 0.45, -0.87], bare: ARMS.akane.upper - 0.03, split: true });
             g.restore();
         });
     };
@@ -398,8 +447,11 @@
         const Pl = boothPlace('riku', c, x, z, o), D = Pl.D, Lt = nightLight('booth', x, Pl.ye, Pl.zf, o.t ?? 0);
         const side = Pl.mirror ? 'left' : 'right';
         lit([RC], Lt, () => {
-            const rec = rikuDraw(g, Pl.X, Pl.Y, Pl.s, { lightT: o.t, ...D.st }, { mirror: Pl.mirror, brow: D.brow, mouth: D.mouth, arms: D.arm ? ['near'] : [] });
-            if (D.arm === 'V') drawArm(g, boothV('riku', Pl, c, side), c, 'riku', rec.near, { light: [-0.2, 0.45, -0.87] });
+            g.save();
+            leanIn(g, Pl, (D.lean ?? 0) * Pl.dir);
+            const rec = rikuDraw(g, Pl.X, Pl.Y, Pl.s, { lightT: o.t, ...D.st }, { mirror: Pl.mirror, brow: D.brow, mouth: D.mouth, laughEyes: D.laughEyes, arms: D.arm ? ['near'] : [] });
+            if (D.arm === 'V') drawArm(g, boothV('riku', Pl, c, side), c, 'riku', rec.near, { light: [-0.2, 0.45, -0.87], bare: ARMS.riku.upper - 0.03, split: true });
+            g.restore();
         });
     };
 
