@@ -3091,8 +3091,11 @@ const RikuFig = (() => {
     const hangR = (sh, psi) => ({ wrist: add(sh, yawDir([0.035, -0.525, 0.035], psi)), u: yawDir([0.04, -1, 0.08], psi), w: yawDir([1, 0, -0.15], psi), side: 'right', pose: RELAX, swivel: yawDir([0.3, -1, -0.25], psi) });
     // the closed magazine upright before his chest, its cover to him, the spine on his right
     // (spreadAt with open 0: the halves both along N from the spine; psi = his heading + 90° turns the
-    // cover, half R's outside, to face him)
-    function chestPose(x, z, psi) { const f = yawDir([0.09, 0, 0.3], psi); return { C: [x + f[0], 1.3, z + f[2]], beta: Math.PI / 2, psi: psi + Math.PI / 2, open: 0, bow: 0 }; }
+    // cover, half R's outside, to face him). Low (its top at 1.24 m, below his chin; his eye is at
+    // 1.50): he carries it by its top (THE TAKE) with his forearm level and looks down at the cover;
+    // it rises to his eyes as it opens. (At 1.3 his hand on the top was before his mouth and his
+    // arm went over his face.)
+    function chestPose(x, z, psi) { const f = yawDir([0.09, 0, 0.3], psi); return { C: [x + f[0], 1.1, z + f[2]], beta: Math.PI / 2, psi: psi + Math.PI / 2, open: 0, bow: 0 }; }
     function enterState(t, o) {
         const T0 = Song.B(57), take = o.take ?? Song.B(58, 2), bl = (Song.B(58) - Song.B(57)) / 4, tt = Song.twos(t, T0);
         const bb = (tt - T0) / bl, b = (tt - take) / bl;
@@ -3132,7 +3135,7 @@ const RikuFig = (() => {
         };
         const lean = 0.07 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.5, b)), stoop = 0.22 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.6, b));
         const boxes = geo ? magBoxes(geo, V) : [copyBox(R, V)];
-        const fig = { ...base, psi: s.psi, on: 0.6, turn: 0, lean, stoop, nod: 0.1 + 0.1 * kOpen, grip: (cw, Bd) => grips(Bd).map((h) => h && armTo(h, h.side === 'right' ? Bd.shoulder[1] : Bd.shoulder[0], s.psi, HOLD, boxes)) };
+        const fig = { ...base, psi: s.psi, on: 0.6, turn: 0, lean, stoop, nod: 0.1 + 0.1 * kOpen, grip: (cw, Bd) => grips(Bd).map((h) => { const A = h && armTo(h, h.side === 'right' ? Bd.shoulder[1] : Bd.shoulder[0], s.psi, HOLD, boxes); if (A && h.side === 'right' && Math.abs(b) < 0.3) console.log('DBG', JSON.stringify({ b, sh: A.shoulder, el: A.elbow, wr: A.wrist, u: A.frame.u, w: A.frame.w })); return A; }) };
         if (!geo) return draw(g, cam, s.x, s.z, Ls, fig);
         // the magazine before or behind him as it is nearer the camera than his chest or not, and the
         // hands drawn again over it where they are in front of it

@@ -2802,7 +2802,8 @@ const Road = (() => {
         return (col, k = 0) => {
             col = pc(col);
             const a = L0(col, z, k, y, x), b = L1(col, z, k, y, x), base = nightCol(a);
-            return base.map((v, j) => clamp(v + Math.max(0, b[j] - a[j]) * 1.1, 0, 255));
+            // (a figure stands in the light, where a wall only takes its edge: what the lamps add, half as much again)
+            return base.map((v, j) => clamp(v + Math.max(0, b[j] - a[j]) * 1.65, 0, 255));
         };
     }
     return { night, Z, back, fore, cam, VIEWS, light: figLight, gradeNight, lampOn, clockTime, greenAt, PLAN, LAMPS, POLES, CATS, CLOCK, STATION, TVS, TV, SPANS, HALF, LINE, POLE_X, paint: paintRoad };

@@ -7,8 +7,8 @@
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     const B = (n, k) => Song.B(n, k), RX = -0.6, RUN = 4.92;
-    // bar 107: from camera z 5 at its downbeat, at the run's pace (on twos); after bar 108 a tour on to z 26
-    const Z0 = 5;
+    // bar 107: from camera z 6.5 at its downbeat, at the run's pace (on twos); after bar 108 a tour on to z 26
+    const Z0 = 6.5;
     const zAt = (t) => Z0 + (Song.twos(t, B(107)) - B(107)) * RUN;
     const camOf = (c) => { const f = (x, y, z) => { const p = c.P({ x, y, z }); return [p.x, p.y, p.s]; }; f.eye = c.eye; f.fwd = c.fwd; return f; };
     Motion.scene({

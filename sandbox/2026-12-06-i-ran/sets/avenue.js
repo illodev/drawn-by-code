@@ -676,7 +676,7 @@ const Avenue = (() => {
         const night = S.hour === 'night' && S.lights;
         if (night) within(g, quad(-HALF, HALF, zn, END), () => {
             const V = NIGHT.vend;
-            groundGlow(E, [V.p[0] - 0.9, V.p[2]], 1.4, 1.0, NVEND, 0.3);
+            groundGlow(E, [V.p[0] - 0.9, V.p[2]], 1.5, 1.1, NVEND, 0.5);
             for (let i = 0; i <= NB; i++) if (S.lampOn(i)) for (const side of [-1, 1]) groundGlow(E, [side * 2.64, ribZ(i)], 2.6, 2.4, NLAMP, 0.62);
         });
         if (S.eve && !along) within(g, quad(-HALF, HALF, zn, END), () => {
@@ -1253,7 +1253,9 @@ const Avenue = (() => {
         const kinds = D.upper ?? (sc > 26 ? ['sash', 'lit', 'futon', 'sash', 'wash', 'board', 'sash', 'lit'] : ['sash', 'lit', 'sash']), n = len > 4.3 ? 2 : 1 + (r() < 0.5 ? 1 : 0);
         for (let k = 0; k < n; k++) {
             const a0 = ((k + 0.2 + r() * 0.08) / n) * len, a1 = ((k + 0.8 - r() * 0.08) / n) * len, y0 = 4.1 + r() * 0.2;
-            upperWindow(E, s, F, a0, a1, y0, 5.45, D.upper ? kinds[k % kinds.length] : kinds[Math.floor(r() * kinds.length)], r);
+            const kind = D.upper ? kinds[k % kinds.length] : kinds[Math.floor(r() * kinds.length)];
+            // (at night nothing is out to air: where the futon or the washing hung, the storm shutters are drawn or a lamp is on)
+            upperWindow(E, s, F, a0, a1, y0, 5.45, s.hour === 'night' ? ({ futon: 'board', wash: 'lit' })[kind] ?? kind : kind, r);
         }
         if (D.old && sc > 30) E.text(F.wq(0.3, len - 0.3, 3.5, 4.0), D.old, { u: 0.08, v: 0.95, cw: Math.min(0.2, 0.8 / E.text.width(D.old)), ch: 0.9, col: E.L(mix(T.navy, wall, 0.45), pmU, 0), alpha: 0.5, bold: 0.12, min: 1.5 });
         if (D.ac !== false) aircon(E, s, F, D.ac ?? (len - 1.25 - r() * 0.4), 3.52);

@@ -470,8 +470,9 @@ const Sky = (() => {
     // R: its radius in logical units. (Also for the sky's events: Sky.puff.)
     const RT = { deep: tgt('#2b2f5c'), sh: tgt('#3e3c6c'), mid: tgt('#5e4c7c'), lit: tgt('#8c6280'), hi: tgt('#c48a86'), rim: tgt('#6c6a9a') };
     function puff(g, R, o = {}) {
-        const r = P.rng(o.seed ?? 'round'), sd = P.seedOf(o.seed ?? 'round'), K = o.k ?? 1, c = o.c ?? RT, L = o.L ?? [0.18, 0.9, 0.42];
-        const box = o.box ?? { x: -R * 1.5, y: -R * 1.4, w: R * 3, h: R * 2.8 }, puffs = [];
+        // (o.wide: how much wider than tall it is: a cumulus sits on a flatter belly, not a ball)
+        const r = P.rng(o.seed ?? 'round'), sd = P.seedOf(o.seed ?? 'round'), K = o.k ?? 1, c = o.c ?? RT, L = o.L ?? [0.18, 0.9, 0.42], WD = o.wide ?? 1;
+        const box = o.box ?? { x: -R * 1.5 * WD, y: -R * 1.4, w: R * 3 * WD, h: R * 2.8 }, puffs = [];
         puffs.push({ x: 0, y: R * 0.05, rx: R * 0.86, ry: R * 0.74, rz: R * 0.8, z: 0 });
         for (let k = 0; k < 10; k++) {   // the heads round its top half
             const a = -Math.PI * (0.04 + 0.92 * ((k + 0.5 + (r() - 0.5) * 0.4) / 10)), dd = R * (0.44 + 0.14 * r()), rad = R * (0.3 + 0.17 * r());
@@ -485,6 +486,7 @@ const Sky = (() => {
             const a = -Math.PI * (0.1 + 0.8 * r()), rad = p.ry * (0.3 + 0.2 * r());
             puffs.push({ x: p.x + Math.cos(a) * p.rx * 0.78, y: p.y + Math.sin(a) * p.ry * 0.78, rx: rad * 1.1, ry: rad, rz: rad, z: p.z + p.rz * 0.3 });
         }
+        if (WD !== 1) for (const p of puffs) { p.x *= WD; p.rx *= 1 + (WD - 1) * 0.6; }
         const pw = Math.max(2, Math.ceil(box.w * K)), ph = Math.max(2, Math.ceil(box.h * K)), N = pw * ph, sig = R * 0.05;
         const zb = new Float32Array(N).fill(-1e9), cov = new Float32Array(N), ax = new Float32Array(N), ay = new Float32Array(N), az = new Float32Array(N);
         const each = (fn) => {
@@ -540,7 +542,8 @@ const Sky = (() => {
         if (x < -R * 2 || x > W + R * 2 || y < (v.top ?? 0) - R * 2 || y > v.cy) return null;
         return { ...q, x, y, R };
     }
-    const roundSprite = (env, v, q) => { const R = Math.round(q.R), box = { x: -R * 1.5, y: -R * 1.4, w: R * 3, h: R * 2.8 }; return Motion.sprite('sky/night/' + v.name + '/' + q.seed + '/' + R, box, env.k, (gg) => puff(gg, R, { seed: q.seed, box, k: env.k })); };
+    const ROUNDW = 1.3;
+    const roundSprite = (env, v, q) => { const R = Math.round(q.R), box = { x: -R * 1.5 * ROUNDW, y: -R * 1.4, w: R * 3 * ROUNDW, h: R * 2.8 }; return Motion.sprite('sky/night/' + v.name + '/' + q.seed + '/' + R, box, env.k, (gg) => puff(gg, R, { seed: q.seed, box, k: env.k, wide: ROUNDW })); };
     /** Light inside the round cloud, as within() does for the dusk clouds. */
     function roundWithin(g, env, v, t, fn, o = {}, op = 'source-over') {
         const q = roundAt(v, t, o);

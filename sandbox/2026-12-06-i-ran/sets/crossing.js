@@ -40,7 +40,7 @@
 //     doors up past it (the 'mat' view); on its east corner the chemist's
 //   the footbridge (FOOT): a pedestrian bridge over the tracks beside the crossing, west of the
 //     road: its deck x −20.4…−18.6 at y 6.75 from z −127.8 to −112.2, steel girders, a roofless
-//     deck with mesh parapets 1.2 m high and two lamps on them, its stairs down both sides
+//     deck with mesh parapets 1.0 m high (at a girl's waist) and two lamps on them, its stairs down both sides
 //     towards −x along the line
 //   the town round it: a grid of lanes and houses, the river far off towards +x (where the
 //     green light comes down, at x +2000, z −1000), hills
@@ -60,9 +60,11 @@
 //              seen past the coin parking: from the doors the road is open to about z −171)
 //   'run'      chorus 1, bar 77: low (0.7 m) on the road at z −160, back down it to the store;
 //              painted PAD (15 %) beyond the frame each side, for the lead's push-in
-//   'bridge'   chorus 1, bar 79: low by the footbridge's stairs, up at its span against the
-//              stars; marks: akane on its deck at the east rail (akaneY: the deck's height; draw
-//              her with cam('bridge', akaneY)), riku in the foreground looking up (rikuPsi)
+//   'bridge'   chorus 1, bar 79: from the crossing on a long lens, low behind his right shoulder
+//              (him in the lower left, head and shoulders), up at the footbridge's span against
+//              the stars; marks: akane on its deck at the east rail (akaneY: the deck's height;
+//              draw her with cam('bridge', akaneY)), riku looking up at her (rikuPsi); alarm A's X,
+//              its floodlight and its barrier in the lower right (they blink when a train is due)
 //
 // THE CLOCK: night(t) = smoothstep(B(32), B(51), t). Each view is painted twice, at dusk and at
 // night (each one cached sprite, the sky left out), and the two are laid one over the other as
@@ -119,8 +121,8 @@ const Crossing = (() => {
     // the footbridge where the grid's lane at x −22 meets the line (footbridge()): its deck from x0
     // to x1, z0 to z1, walked at y; its girders gd deep, its parapet rail high; at each end a
     // landing land long to the west and a flight sw wide and run long down to the path by the fence
-    const FOOT = { x0: -20.4, x1: -18.6, z0: -127.8, z1: -112.2, y: 6.75, gd: 0.72, rail: 1.2, sw: 1.5, land: 1.7, run: 10.8 };
-    FOOT.lamps = [[FOOT.x1 + 0.03, FOOT.y + FOOT.rail + 0.2, -123.6], [FOOT.x0 - 0.03, FOOT.y + FOOT.rail + 0.2, -116.4]];
+    const FOOT = { x0: -20.4, x1: -18.6, z0: -127.8, z1: -112.2, y: 6.75, gd: 0.72, rail: 1.0, sw: 1.5, land: 1.7, run: 10.8 };
+    FOOT.lamps = [[FOOT.x1 + 0.03, FOOT.y + FOOT.rail + 0.2, -117.2], [FOOT.x0 - 0.03, FOOT.y + FOOT.rail + 0.2, -122.8]];
     const LIGHT = { x: 2000, z: -1000 };
     // the dome's azimuth is the road's heading + DOME (the avenue's and road.js's: the sun went down
     // up the road, behind the avenue; the green light came down inland, where the town's sky view looks)
@@ -140,10 +142,12 @@ const Crossing = (() => {
         // low on the road in front of him, between the store and the crossing, back down the road
         // to the store; painted with a margin of PAD round the frame (the lead pushes it in)
         run: { eye: [-0.6, 0.7, -160], yaw: 180, f: 1000, cy: 560, marks: { riku: [-0.6, -164.2] } },
-        // low on the path along the line's fence, by the footbridge's stairs (FOOT), up at its span
-        // against the stars: she at its rail on the deck (her feet akaneY up: cam('bridge', akaneY)
-        // is the camera to draw her with), he in the foreground looking up at her
-        bridge: { eye: [-13.3, 0.45, -126.2], yaw: -62, f: 760, cy: 1150, marks: { akane: [-18.7, -120.4], akaneY: 6.75, akanePsi: Math.PI / 2, riku: [-15.6, -125.4], rikuPsi: Math.atan2(-3.25, 5.0) } },
+        // from the crossing, up at the footbridge (FOOT) over the line on a long lens: low (0.86 m)
+        // behind his right shoulder (him in the lower left, head and shoulders, looking up at her),
+        // she at the east rail near its north end, the rail at her waist, under the stars (her face
+        // 16° up from the eye), alarm A's X and floodlight in the lower right. akaneY: the deck's
+        // height (cam('bridge', akaneY) is the camera to draw her with)
+        bridge: { eye: [6.5, 0.86, -119], yaw: -82, f: 4000, cy: 1480, marks: { akane: [-18.75, -114.6], akaneY: 6.75, akanePsi: 1.772, riku: [2.27, -118.91], rikuPsi: -1.369 } },
     };
     // (a painting's margin round the frame, as a share of it, for a view the lead moves)
     const PAD = { run: 0.15 };
@@ -3423,6 +3427,9 @@ const Crossing = (() => {
             matThings(g, c, view, t, o);
         } else if (view === 'mat') {
             matThings(g, c, view, t, o);
+        } else if (view === 'bridge') {
+            arms(g, c, t, ['A']);
+            signal(g, c, ALARMS[0], t, n);
         }
     }
 

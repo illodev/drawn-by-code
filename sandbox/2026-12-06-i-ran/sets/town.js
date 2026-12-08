@@ -215,7 +215,7 @@ const Town = (() => {
     const OFF = (z) => 64 * smooth(-15, -125, z), PLAIN = 1.9;
     const xL = (z) => -RIVER + OFF(z), xR = (z) => RIVER + OFF(z);
     const onWater = (x, z) => (z < SHORE ? x > xL(z) && x < xR(z) : z < SHORE + 60 ? Math.abs(x) < RIVER : true);
-    const CLAMPS = [-238, -202, -166, -130, -94, -50, -14, 14].map((z) => ({ x: -(CREST.x1 + 0.3), z }));
+    const CLAMPS = [-238, -202, -166, -130, -94, -50, -14, 14, 50, 86, 118].map((z) => ({ x: -(CREST.x1 + 0.3), z }));
     const MACH = { x0: -26.9, x1: -25.9, z: 147.0, d: 0.72, h: 1.83, y: CREST.y };
     const STAIR = { z: -201.4, w: 1.6, lamp: [-20.7, PLAIN, -200.2] };
     let NLS = null;
@@ -1363,7 +1363,7 @@ const Town = (() => {
             if (c.depth(pr) > 4 && inFrame(c, pr, 100)) {
                 const s = c.scaleAt(pr), col = airy(c, mix(T.frame, T.violet, 0.3), pr);
                 if (s > 3.5 && c.night) {   // (at night: the rail follows the bend, and stops short of the drinks machine under the viaduct)
-                    const xr = (zz) => X(CREST.x0 + 0.25, zz), gap = side < 0 ? [145.4, 153.4] : [1e9, 1e9], spans = [[z, Math.min(z + step, gap[0])], [Math.max(z, gap[1]), z + step]].filter(([a, b]) => b > a + 0.01);
+                    const xr = (zz) => X(CREST.x0 + 0.25, zz), gap = side < 0 ? [144.2, 153.4] : [1e9, 1e9], spans = [[z, Math.min(z + step, gap[0])], [Math.max(z, gap[1]), z + step]].filter(([a, b]) => b > a + 0.01);
                     for (const [a, b] of spans) for (const hh of [1, 0.55]) for (let k = 0, nk = OFF(a) !== OFF(b) && side > 0 ? 4 : 1; k < nk; k++) { const z2 = lerp(a, b, k / nk), z3 = lerp(a, b, (k + 1) / nk); line(g, c, [xr(z2), CREST.y + hh, z2], [xr(z3), CREST.y + hh, z3], col, clamp(s * 0.06, 0.8, 2.4), { taper: false }); }
                     for (let zz = z; zz < z + step; zz += 2) if (zz < gap[0] - 0.01 || zz > gap[1]) line(g, c, [xr(zz), CREST.y, zz], [xr(zz), CREST.y + 1, zz], col, clamp(s * 0.07, 0.8, 2.6), { taper: false });
                     if (z < gap[0] && z + step > gap[0]) line(g, c, [xr(gap[0]), CREST.y, gap[0]], [xr(gap[0]), CREST.y + 1.05, gap[0]], col, clamp(s * 0.1, 0.9, 3.4), { taper: false });
@@ -2044,18 +2044,23 @@ const Town = (() => {
         P.stroke(g, [q(0.035, 1.665), q(0.3, 1.69), q(0.6, 1.66), q(0.965, 1.685)], s * 0.03, mix(VM.blue, VENDL, 0.15), { t0: 0, t1: 0, seed: 21 });
         if (s > 60) P.letter(g, 'ドリンク', (i) => { const o = q(0.27 + i * 0.12, 1.785), e = q(0.27 + i * 0.12 + 0.1, 1.785), d = q(0.27 + i * 0.12, 1.7); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: VM.navy, w: clamp(s * 0.009, 1, 3.4) });
         // the window: two rows of samples on their shelves, each with its price and its button
+        // (the window's back is brightest under the tube at its top, a little greyer down each row)
+        if (s > 40) for (const row of ROWS) { const A = q(0.5, row.v0 + 0.2), B = q(0.5, row.v0 - 0.08), gr = g.createLinearGradient(A[0], A[1], B[0], B[1]); gr.addColorStop(0, css(VENDL, 0)); gr.addColorStop(1, css(tone(VENDL, -0.12, 0.04), 0.8)); g.save(); P.path(g, R(0.035, 0.965, row.v0 - 0.09, row.v0 + 0.2)); g.fillStyle = gr; g.fill(); g.restore(); }
+        if (s > 40) poly(g, R(0.035, 0.965, 1.56, 1.6), tone(VM.body, -0.16, 0.05), 0.9);   // the tube's housing along the window's top
         for (const row of ROWS) {
-            const shelf = row.v0 - 0.012;
-            poly(g, R(0.04, 0.96, shelf - 0.075, shelf), mix(VM.body, VENDL, 0.4));                     // the price rail
-            rule(g, q(0.04, shelf), q(0.96, shelf), tone(mix(VM.body, VENDL, 0.4), -0.1), lw);
+            const shelf = row.v0 - 0.012, rail = tone(mix(VM.steel, VENDL, 0.25), -0.04, 0.03);
+            poly(g, R(0.04, 0.96, shelf - 0.08, shelf), rail);                                        // the price rail
+            rule(g, q(0.04, shelf), q(0.96, shelf), tone(rail, -0.2, 0.06), lw * 1.3, { taper: false });
+            rule(g, q(0.04, shelf - 0.08), q(0.96, shelf - 0.08), tone(rail, -0.25, 0.06), lw * 1.3, { taper: false });
             row.cans.forEach((k, i) => {
                 const um = 0.08 + i * 0.12, a = q(um, row.v0), sw = s * 0.064 * W1, sh = s * 0.124;
                 if (s > 25) sampleCan(g, a[0], a[1], sw, sh, k); else poly(g, R(um - 0.03, um + 0.03, row.v0, row.v0 + 0.12), CANS[k].body);
                 if (s > 40) {
                     poly(g, R(um - 0.045, um + 0.045, shelf - 0.042, shelf - 0.008), pc('#fbfbf6'));           // its price on a white tag
                     P.letter(g, row.price[i], (j) => { const o = q(um - 0.03 + j * 0.022, shelf - 0.012), e = q(um - 0.03 + j * 0.022 + 0.018, shelf - 0.012), d = q(um - 0.03 + j * 0.022, shelf - 0.038); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: pc('#d8362e'), w: clamp(s * 0.0035, 0.6, 1.8) });
-                    poly(g, R(um - 0.03, um + 0.03, shelf - 0.07, shelf - 0.05), (row.v0 > 1.3 && i === 6) ? pc('#ff6a5c') : pc('#d9f2ff'));   // the button (one sold out: its red lamp)
-                    rule(g, q(um - 0.03, shelf - 0.05), q(um + 0.03, shelf - 0.05), pc('#ffffff'), Math.max(0.6, lw * 0.6), { alpha: 0.7 });
+                    poly(g, R(um - 0.034, um + 0.034, shelf - 0.074, shelf - 0.046), tone(rail, -0.22, 0.06));   // the button's surround
+                    poly(g, R(um - 0.028, um + 0.028, shelf - 0.07, shelf - 0.05), (row.v0 > 1.3 && i === 6) ? pc('#ff6a5c') : tgt('#8fb8c8'));   // the button (one sold out: its red lamp)
+                    rule(g, q(um - 0.028, shelf - 0.05), q(um + 0.028, shelf - 0.05), VENDL, Math.max(0.6, lw * 0.6), { alpha: 0.8 });
                 } else poly(g, R(um - 0.03, um + 0.03, shelf - 0.07, shelf - 0.05), pc('#d9f2ff'));
             });
         }
@@ -2203,7 +2208,7 @@ const Town = (() => {
     }
     // the rail's last panels before the machine (drawn again over it: they stand nearer)
     function railEnd(g, c, z0 = 136) {
-        const x = -(CREST.x0 + 0.25), pr = [x, CREST.y, 143], s = c.scaleAt(pr), col = airy(c, mix(T.frame, T.violet, 0.3), pr), ze = 145.4;
+        const x = -(CREST.x0 + 0.25), pr = [x, CREST.y, 143], s = c.scaleAt(pr), col = airy(c, mix(T.frame, T.violet, 0.3), pr), ze = 144.2;
         if (c.depth(pr) < 0.2) return;
         for (const hh of [1, 0.55]) line(g, c, [x, CREST.y + hh, z0], [x, CREST.y + hh, ze], col, clamp(s * 0.06, 0.8, 9), { taper: false });
         for (let zz = Math.ceil(z0 / 2) * 2; zz < ze; zz += 2) line(g, c, [x, CREST.y, zz], [x, CREST.y + 1, zz], col, clamp(s * 0.07, 0.8, 10), { taper: false });
