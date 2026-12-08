@@ -133,6 +133,13 @@ Follow this page every time a hand is on screen.
    user as an image. **No render until the user approves the hands in an image.**
 8. **Change only what the user flags.** If they say the thumb is on the wrong side, move
    the thumb and nothing else. Never redesign a grip they already approved.
+   **A note that a pose fails asks for that pose fixed, not for an easier one.**
+   - In i-ran, #05 had Riku's left hand in his pocket. The user said «the hand goes into no
+     pocket», and the lead had the arm hang loose instead.
+   - The user's answer: «the arm looks as if it had gone to sleep, instead of having the
+     hand in the pocket (but done well)».
+   - Fix the failing part (here the pocket, seen from behind) and keep the action. Swap
+     the pose only when the user asks for that.
 
 ## What each common grip shows
 

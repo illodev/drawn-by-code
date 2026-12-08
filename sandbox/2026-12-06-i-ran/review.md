@@ -1396,3 +1396,22 @@ The lesson is in the hands skill. `dev/play-press` marks the key's top and the f
   front, and an updated hand check of whole frames.
 - **The film now draws #05 with the same figure** (`RikuFig.draw` in `segments/shop.js`), so
   every view of Riku comes from one file. Checked pixel for pixel against the dev film.
+
+**The user on round 5, watched moving (#05 at 25.6 s):**
+- «In this scene the jeans still look poor next to the walkman scene.»
+- «And the arm looks as if it had gone to sleep, instead of having the hand in the pocket
+  (but done well).»
+
+**My error.** The user's earlier note was «the hand goes into no pocket», and I briefed
+the agent to let the arm hang. The note asked for the pocket fixed, not removed. This is
+now in the hands skill (step 8).
+
+**To the agent, added to round 6:**
+- **The hand goes back in a pocket.** Traced on a photo of the view from behind. I expect
+  the back pocket, the one that reads from this camera: the fingers in it, the pocket's edge
+  stretched over the knuckles, the thumb outside, the elbow bent out to the side.
+- **The jeans, side by side with the hip view's at 1:1.** #05's fall short in four ways:
+  - the colour is a pale mint blue, not the hip view's grey-blue;
+  - the shade is soft and airbrushed, not hard-edged cel shapes;
+  - the legs are two tubes of one width, with no seat crease, no taper and no stacked hems;
+  - the stitching doesn't read.
