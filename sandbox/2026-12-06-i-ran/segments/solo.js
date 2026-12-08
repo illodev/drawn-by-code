@@ -22,7 +22,7 @@
     // (lift: a figure whose own ground is at height y0 in the set, e.g. kneeling on a bench)
     const camOf = (c, lift = 0) => {
         const f = (x, y, z) => { y += lift; const p = c.pt ? c.pt([x, y, z]) : c.P({ x, y, z }); return c.pt ? [p[0], p[1], c.scaleAt([x, y, z])] : [p.x, p.y, p.s]; };
-        f.eye = c.eye; f.fwd = c.fwd; return f;
+        f.eye = c.eye; f.fwd = c.fwd; f.y0 = lift; return f;
     };
     // Night's marks are [x, y, z] (y the seat's or bench's top); Town's and the others' are [x, z, y?]
     const nightAt = (p, d) => { p = p ?? d; return { x: p[0], y: p[1], z: p[2] }; };
@@ -133,12 +133,16 @@
     // The shop's shelves at night: she sits on the floor among piles of tapes with three television
     // sets on at once in front of her (three of our own cartoons), the headphones on, the shop's cat
     // on her lap; he leans on the shelf watching her watch.
+    // (sets/videoshop.js 'night': marks [x, z], headings VIEWS.night.face (0 = +z), the cat's mark
+    // on her lap at catY (cast/akanesolo.js's 'floor' draws it), and the gondola's end upright he leans on, against his left shoulder;
+    // VideoShop.tvLight is the screens' flickering light at a place, with L.dir)
     function videoNight(g, t, env) {
-        const v = 'night', m = VideoShop.VIEWS[v].marks ?? {}, c = VideoShop.cam?.(v) ?? VideoShop.at?.(v);
-        const tv = (x, y, z, tt) => VideoShop.tvLight?.(x, y, z, tt) ?? ((col) => CelPaint.C(col));
+        const v = 'night', V0 = VideoShop.VIEWS[v], m = V0.marks ?? {}, face = V0.face ?? {}, c = VideoShop.cam(v);
+        const tv = (x, y, z) => VideoShop.tvLight?.(x, y, z, t) ?? ((col) => CelPaint.C(col));
         const between = (gg) => {
-            RikuFig.lean?.(gg, camOf(c), m.riku?.[0] ?? 0.8, m.riku?.[1] ?? 3.6, tv(m.riku?.[0] ?? 0.8, 1.2, m.riku?.[1] ?? 3.6, t), { t, look: 'akane', camera: c });
-            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 3, tv(m.akane?.[0] ?? 0, 0.5, m.akane?.[1] ?? 3, t), { view: 'floor', t, phones: 1, cat: 1 });
+            const [rx, rz] = m.riku, [ax, az] = m.akane;
+            RikuFig.lean(gg, camOf(c), rx, rz, tv(rx, 1.2, rz), { t, psi: face.riku, look: [ax, 0.8, az], lean: V0.lean, camera: c });
+            AkaneFig.draw(gg, camOf(c), ax, az, tv(ax, 0.5, az), { view: 'floor', t, psi: face.akane, phones: 1, camera: c });
         };
         VideoShop.back(g, env, v, t, { between });
         VideoShop.fore?.(g, env, v, t, {});
@@ -152,11 +156,16 @@
         const v = 'chest', c = Konbini.cam(v), m = marks('Konbini', v), tt = twos(t, T(125));
         const o = { lid: smooth(CH.slide[0], CH.slide[1], tt), breath: smooth(CH.slide[1] - beat, CH.slide[1] + beat * 2, tt) * (1 - smooth(CH.up, CH.up + beat * 3, tt)), taken: tt >= CH.pick };
         const cold = (x, y, z) => Konbini.chestLight?.(x, y, z, t, o) ?? ((col) => CelPaint.C(col));
+        // (sets/konbini.js 'chest', seen from inside the chest: o.between is clipped to its opening,
+        // o.inside is not, for her hand reaching in; headings VIEWS.chest.face)
+        const face = Konbini.VIEWS[v].face ?? {}, [rx, rz] = m.riku, [ax, az] = m.akane;
+        const ao = { view: 'chest', t, psi: face.akane, phones: 1, lid: o.lid, pick: smooth(CH.pick - beat, CH.pick, tt), holdUp: smooth(CH.up - beat * 0.5, CH.up, tt), camera: c };
         const between = (gg) => {
-            RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, cold(m.riku?.[0] ?? 0, 1.4, m.riku?.[1] ?? 0), { t, look: 'akane', camera: c });
-            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, cold(m.akane?.[0] ?? 0, 1.4, m.akane?.[1] ?? 0), { view: 'chest', t, phones: 1, lid: o.lid, pick: smooth(CH.pick - beat, CH.pick, tt), holdUp: smooth(CH.up - beat * 0.5, CH.up, tt) });
+            RikuFig.stand(gg, camOf(c), rx, rz, cold(rx, 1.4, rz), { t, psi: face.riku, look: [ax, 1.5, az], camera: c });
+            AkaneFig.draw(gg, camOf(c), ax, az, cold(ax, 1.4, az), ao);
         };
-        Konbini.back(g, env, v, t, { ...o, between });
+        const inside = (gg) => AkaneFig.draw(gg, camOf(c), ax, az, cold(ax, 0.8, az), { ...ao, layer: 'inside' });
+        Konbini.back(g, env, v, t, { ...o, between, inside });
         Konbini.fore(g, env, v, t, o);
     }
 
@@ -197,10 +206,10 @@
             // the round cloud waiting over the ground, lit from inside (where verse 3's beam comes from)
             const v = 'groundDawn', S = G('SkyEv'), ev = { cloud: { k: 1, glow: smooth(T(131), B(131, 2), twos(t, T(131))), to: 0 }, beam: 0, aurora: 0, hour: 'dawn', t: twos(t) };
             const c = Town.back(g, env, v, t, S ? S.sky(env, v, t, ev, { dawn: 1, events: ev }) : { dawn: 1 }) ?? Town.cam(v), m = marks('Town', v);
-            const a = m.akane ?? [5.5, -185.2], r = m.riku ?? [6.2, -185.4], y0 = m.y ?? 0;
-            const cam = (x, y, z) => camOf(c)(x, y + y0, z);
-            RikuFig.stand(g, cam, r[0], r[1], lightOf('Town', v, r[0], 1, r[1], t), { t, look: 'up', camera: c });
-            AkaneFig.draw(g, cam, a[0], a[1], lightOf('Town', v, a[0], 1, a[1], t), { view: 'groundDawn', t, phones: 1, lookUp: smooth(T(131), B(131, 2), twos(t, T(131))) });
+            // (Town's dawn marks are [x, z, y], y the mound's top; he faces her, PSI_D)
+            const a = m.akane, r = m.riku, y0 = m.y ?? a[2] ?? 0, cam = camOf(c, y0), psi = Math.atan2(a[0] - r[0], a[1] - r[1]);
+            RikuFig.stand(g, cam, r[0], r[1], lightOf('Town', v, r[0], y0 + 1, r[1], t), { t, psi, look: 'up', camera: c });
+            AkaneFig.draw(g, cam, a[0], a[1], lightOf('Town', v, a[0], y0 + 1, a[1], t), { view: 'groundDawn', t, phones: 1, y: y0, camera: c, lookUp: smooth(T(131), B(131, 2), twos(t, T(131))) });
             Town.fore?.(g, env, v, t, { dawn: 1 });
             return;
         }

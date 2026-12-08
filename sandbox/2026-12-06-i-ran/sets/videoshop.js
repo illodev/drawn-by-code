@@ -2647,7 +2647,7 @@ const VideoShop = (() => {
     //     towards the camera), running along t = (−0.423, 0.906): the AV rack (0.42 high) with the
     //     21-inch on it and the portable on that, the 14-inch on the floor beside them
     //   piles of tapes on the floor round her, a case open with its cassette out, the remote
-    //   the exit sign hung at [−0.25, 2.27, −1.05], facing the camera
+    //   the exit sign hung at [−0.62, 2.27, −1.05] over the door's side, facing the camera
     //   through the window (x −2.1…0.35, 0.7…2.5 up): the far side of the avenue at night, 7.2 m
     //     off (the bookshop and the café, shutters down, a vending machine lit, the column's
     //     lamps dimmed), as the door view's painting has it by day
@@ -2725,8 +2725,11 @@ const VideoShop = (() => {
                 const sq = ph < 0.08 || ph > 0.92 ? 1 : 0, y = gy - air * h * 0.28, sx = sq ? 1.3 : 0.9 + 0.1 * air, sy = sq ? 0.72 : 1.12 - 0.12 * air, r = h * 0.14;
                 g.fillStyle = 'rgba(40,60,30,0.35)'; g.beginPath(); g.ellipse(x, gy + r * 0.15, r * (1.2 - 0.5 * air), r * 0.22, 0, 0, 7); g.fill();
                 g.save(); g.translate(x, y); g.scale(sx, sy);
-                g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, -r, r, 0, 7); g.fill();
-                g.fillStyle = '#f0a050'; g.beginPath(); g.ellipse(-r * 0.75, -r * 1.55, r * 0.28, r * 0.5, -0.5 - air * 0.6, 0, 7); g.fill(); g.beginPath(); g.ellipse(r * 0.75, -r * 1.55, r * 0.28, r * 0.5, 0.5 + air * 0.6, 0, 7); g.fill();
+                // (a cartoon's own ink line round it, so that it reads against the white clouds)
+                g.strokeStyle = '#3a2630'; g.lineWidth = r * 0.09;
+                g.fillStyle = '#f0a050'; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * r * 0.75, -r * 1.55, r * 0.28, r * 0.5, sd * (0.5 + air * 0.6), 0, 7); g.fill(); g.stroke(); }
+                g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, -r, r, 0, 7); g.fill(); g.stroke();
+                g.fillStyle = '#f0a050';
                 g.beginPath(); g.ellipse(r * 0.35, -r * 0.8, r * 0.32, r * 0.26, 0, 0, 7); g.fill();
                 g.fillStyle = '#2a2430'; for (const ex of [-0.32, 0.28]) { g.beginPath(); g.ellipse(ex * r, -r * 1.15, r * 0.09, r * 0.15, 0, 0, 7); g.fill(); }
                 g.beginPath(); g.arc(0, -r * 0.78, r * 0.1, 0, 7); g.fill();

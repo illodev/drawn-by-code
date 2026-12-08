@@ -2137,17 +2137,26 @@ const Town = (() => {
             ? Array.from({ length: 88 }, (_, i) => { const a = (i / 88) * 6.283, u = i / 4, i0 = Math.floor(u), f = u - i0, e = f * f * (3 - 2 * f), R = lerp(8.2 + 1.2 * P.n1(3, (i0 % 22) * 0.7), 8.2 + 1.2 * P.n1(3, ((i0 + 1) % 22) * 0.7), e) + 0.14 * P.n1(17, i * 0.9); const m = fld(15.5, DIA); return P3([m[0] + Math.cos(a) * R, m[1] + Math.sin(a) * R]); })
             : Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * 6.283, R = 8.2 + 1.2 * P.n1(3, i * 0.7); const m = fld(15.5, DIA); return P3([m[0] + Math.cos(a) * R, m[1] + Math.sin(a) * R]); });
         area(g, c.poly(isl), mix(gr, earth, c.dawn ? 0.12 : 0.35), { seed: 'isle', wob: 0.8, drift: 0.05 });
-        if (c.dawn) {   // the island mown in stripes across the line from home, the last mowing's
+        if (c.dawn) {   // the island mown in stripes along the line from home, the last mowing's
             const ig = mix(gr, earth, 0.12), u = dirOf(DIA), v = [u[1], -u[0]], m = fld(15.5, DIA), iq = boxed(c.poly(isl));
             if (iq.length > 2) {
                 g.save();
                 P.path(g, iq);
                 g.clip();
                 for (let k = -7; k < 7; k += 2) {
-                    const o = (a, b) => P3([m[0] + v[0] * a + u[0] * b, m[1] + v[1] * a + u[1] * b]);
-                    poly(g, c.poly([o(-11, k * 1.5), o(11, k * 1.5), o(11, (k + 1) * 1.5), o(-11, (k + 1) * 1.5)]), tone(ig, 0.045, -0.01), 0.7);
+                    const o = (a, b) => P3([m[0] + u[0] * a + v[0] * b, m[1] + u[1] * a + v[1] * b]);
+                    poly(g, c.poly([o(-11, k * 1.5), o(11, k * 1.5), o(11, (k + 1) * 1.5), o(-11, (k + 1) * 1.5)]), tone(ig, 0.065, -0.015), 0.75);
                 }
                 g.restore();
+            }
+            // the grass's own grain: clumps a shade up or down, thinner and earthier where feet go
+            const rg = P.rng('isle-grain');
+            for (let k = 0; k < 1500; k++) {
+                const a = rg() * 6.283, rr = Math.sqrt(rg()) * 9.4, x = m[0] + Math.cos(a) * rr, z = m[1] + Math.sin(a) * rr, kk = rg(), w = 0.07 + rg() * 0.16, h2 = 0.025 + rg() * 0.05;
+                if (islandR(x, z) > 0.97 || Math.hypot(x - BASES.mound[0], z - BASES.mound[1]) < 2.85) continue;
+                const p3 = P3([x, z]), q = c.pt(p3), sc = c.scaleAt(p3);
+                if (c.depth(p3) < 0.5 || q[0] < -40 || q[0] > W + 40 || q[1] < -40 || q[1] > H + 40) continue;
+                P.dab(g, q[0], q[1], sc * w, sc * h2, rg() * 3, kk < 0.45 ? tone(ig, -0.07, 0.03) : kk < 0.85 ? tone(ig, 0.06) : mix(ig, earth, 0.5), { alpha: 0.4, seed: 500 + k });
             }
         }
         if (c.dawn) moundD(g, c, earthOf(c));

@@ -1,8 +1,9 @@
 // i-ran · dev · the town at first light (sets/town.js's dawn views, the solo's end and verse 3):
 // each view on its own slot of time, with the crowd kit's stand-ins at the views' marks (Riku: Mob
 // 'riku'; Akane: Mob 'girl'), lit by Town.under; the round cloud placed 17 m over her mark as the
-// sky's events place it (SkyEv.roundOver), unlit. The lead's figures and the sky's events (the
-// beam, the motes, the cloud's light) are not here.
+// sky's events place it, drawn by Sky.dawn through o.round (in SkyEv's 'dawn' paints), unlit. In
+// the segments SkyEv.sky draws the cloud instead. The lead's figures and the sky's events (the
+// beam, the motes, the cloud's light) are not here; in the fall the stand-ins cast no shadow.
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/town-dawn/scene.js --at 1,3,5,7,9,11,12.2,13.8 --size 1440
 (() => {
@@ -15,10 +16,10 @@
         const dx = p[0] - c.eye[0], dy = p[1] - c.eye[1], dz = p[2] - c.eye[2], dep = Math.max(0.5, c.depth(p));
         return { az: Math.atan2(dx, dz) / DEG, el: Math.atan2(dy, Math.hypot(dx, dz)) / DEG, d: 6 / dep / DEG, seed: 'round' };
     };
-    const fig = (g, view, who, t, psi, rise = 0) => {
+    const fig = (g, view, who, t, psi, rise = 0, shade = 1) => {
         const c = Town.cam(view, rise), m = Town.VIEWS[view].marks[who];
         if (!m) return;
-        Mob.draw(g, camOf(c, m[2] + rise), who === 'akane' ? 'girl' : 'riku', m[0], m[1], L(view, m[0], m[1], m[2], t), { psi, shade: 1 });
+        Mob.draw(g, camOf(c, m[2] + rise), who === 'akane' ? 'girl' : 'riku', m[0], m[1], L(view, m[0], m[1], m[2], t), { psi, shade });
     };
     const P1 = Math.atan2(-0.951, -0.309), P2 = Math.atan2(0.951, 0.309);   // P2 he faces her, P1 she faces him
     const dawn = (view, t, o = {}) => ({ dawn: 1, round: round(view, o.rise ?? 0), ...o });
@@ -29,7 +30,7 @@
         [6, 8, 'upBeam', (g, env, t) => { Town.back(g, env, 'upBeam', t, dawn('upBeam', t, { t0: 6, dur: 2 })); fig(g, 'upBeam', 'riku', t, P2); }],
         [8, 10, 'side', (g, env, t) => { Town.back(g, env, 'side', t, dawn('side', t, { t0: 8, dur: 2 })); fig(g, 'side', 'riku', t, P2); }],
         [10, 12, 'feetDawn', (g, env, t) => { Town.back(g, env, 'feetDawn', t, dawn('feetDawn', t, { t0: 10, dur: 2, lift: Math.max(0, Math.min(1, t - 10.5)) })); fig(g, 'feetDawn', 'riku', t, P2); }],
-        [12, 14, 'fall', (g, env, t) => { const rise = 2.7 + 3.9 * (t - 12) / 2; Town.back(g, env, 'fall', t, dawn('fall', t, { t0: 12, dur: 2, rise })); fig(g, 'fall', 'riku', t, P2, rise); fig(g, 'fall', 'akane', t, P1, rise); }],
+        [12, 14, 'fall', (g, env, t) => { const rise = 2.7 + 3.9 * (t - 12) / 2; Town.back(g, env, 'fall', t, dawn('fall', t, { t0: 12, dur: 2, rise })); fig(g, 'fall', 'riku', t, P2, rise, 0); fig(g, 'fall', 'akane', t, P1, rise, 0); }],
     ];
     Motion.scene({
         fps: 24, duration: 14, logical: [1440, 1080],
