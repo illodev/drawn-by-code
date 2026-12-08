@@ -1479,3 +1479,42 @@ on bar 28. Two fixes at 1:1:
   - the town's painting functions;
   - the town's small true things;
   - one station shared with the road set.
+
+## Rounds 15–23 (in progress) · the rest of the song, staged and handed out
+
+Every section after intro B is staged in brief.md: verse 1 (round 15), chorus 1 (16), the
+link (17), verse 2 (18), chorus 2 (19), the solo (20), verse 3 (21), chorus 3 (22), the outro
+(23). Each has its block file in `segments/`. A shot whose place or figures are not drawn yet
+is filtered out at load, and the film shows the leader there, never a stand-in. The places
+are split by set among agents:
+- `crossing.js`: chorus 1, the solo's barrier, the outro's dawn;
+- `town.js`: the link, verse 2, verse 3's first light;
+- `journey.js`: chorus 2;
+- `night.js`: the solo's carriage, crane game, photo booth and rooftop;
+- `air.js`: chorus 3;
+- `videoshop.js` and `konbini.js`: the solo's interiors;
+- `skyev.js`: the sky's events.
+
+The figures are split between Riku's agents and Akane's.
+
+**What the lead's reviews sent back so far (none of it shown to the user yet):**
+- **Run fists:** a dark knot from behind; a dark dot on the far fist in the close shot; arms in
+  a T on the skid; a flat paddle for the open hand at the skid's end. All are fixed, and the
+  hand check went to the user (`out/show/handcheck-run.jpg`).
+- **Postcard 1:** her eyes in the sky read as floating eyeballs. She is now light: a gradient
+  map, a skin key, screen. His rim was all round him and read as a sticker; it now faces the
+  store only. His shirt read as neon lime because the close shot used the crossing's grade; it
+  now takes the road's own light.
+- **Akane on the mat:**
+  - grey tube arms (the «orthopedic arm» the user sent back on Riku) and a mitten hand;
+  - two placements of the standing drawing instead of a walk;
+  - a bell for a kneeling body;
+  - the walkman unseen after the pickup.
+  All of it went back.
+- **Akane on the footbridge:** the camera was low by its stairs, so she was 25 px tall behind
+  the parapet. The view is being reframed from further back on a longer lens, with the rail at
+  her waist and him over the shoulder.
+- **The mat's sightline:** from the store's doors the corner shop hid the road where he runs.
+  The corner is now a coin parking, so he can be seen far up the road.
+- **The walkman:** its fall moved from verse 3 to chorus 3, so that it lands by the store,
+  where the outro finds it.

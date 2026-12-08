@@ -108,8 +108,9 @@
         const w = runAt(t), dz = (twos(t, W0.from) - W0.from) * RUN;
         let c;
         if (W0.world === 'avenue') c = Road.back(g, env, 'pan', t, { z: -60 + dz, run: RUN, night: 1 });
-        else c = J().back(g, env, W0.world, t, { z: dz, d: w.d }) ?? J().cam(W0.world, dz);
-        roundCloud(g, env, t, W0.world);
+        // the round cloud goes between the world's far part (sky, ground, distance) and its near one
+        else c = J().back(g, env, W0.world, t, { z: dz, d: w.d, between: (gg) => roundCloud(gg, env, t, W0.world) }) ?? J().cam(W0.world, dz);
+        if (W0.world === 'avenue') roundCloud(g, env, t, W0.world);
         const M = J()?.MARKS?.[W0.world] ?? {}, line = M.line ?? [0, 0], x = line[0], z = line[1] + dz;
         const L = W0.world === 'avenue' ? Road.light(-0.6, -60 + dz, 1, t) : J().light(W0.world, x, z, 0, t);
         if (W0.akane && M.akane) akane(g, c, M.akane, J().light(W0.world, M.akane[0], M.akane[1], 0, t), t);

@@ -125,9 +125,10 @@
     // on her lap; he leans on the shelf watching her watch.
     function videoNight(g, t, env) {
         const v = 'night', m = VideoShop.VIEWS[v].marks ?? {}, c = VideoShop.cam?.(v) ?? VideoShop.at?.(v);
+        const tv = (x, y, z, tt) => VideoShop.tvLight?.(x, y, z, tt) ?? ((col) => CelPaint.C(col));
         const between = (gg) => {
-            RikuFig.lean?.(gg, camOf(c), m.riku?.[0] ?? 0.8, m.riku?.[1] ?? 3.6, lightOf('VideoShop', v, 0.8, 1, 3.6, t), { t, look: 'akane', camera: c });
-            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 3, lightOf('VideoShop', v, 0, 0.4, 3, t), { view: 'floor', t, phones: 1, cat: 1 });
+            RikuFig.lean?.(gg, camOf(c), m.riku?.[0] ?? 0.8, m.riku?.[1] ?? 3.6, tv(m.riku?.[0] ?? 0.8, 1.2, m.riku?.[1] ?? 3.6, t), { t, look: 'akane', camera: c });
+            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 3, tv(m.akane?.[0] ?? 0, 0.5, m.akane?.[1] ?? 3, t), { view: 'floor', t, phones: 1, cat: 1 });
         };
         VideoShop.back(g, env, v, t, { between });
         VideoShop.fore?.(g, env, v, t, {});
@@ -140,9 +141,10 @@
     function chest(g, t, env) {
         const v = 'chest', c = Konbini.cam(v), m = marks('Konbini', v), tt = twos(t, T(125));
         const o = { lid: smooth(CH.slide[0], CH.slide[1], tt), breath: smooth(CH.slide[1] - beat, CH.slide[1] + beat * 2, tt) * (1 - smooth(CH.up, CH.up + beat * 3, tt)), taken: tt >= CH.pick };
+        const cold = (x, y, z) => Konbini.chestLight?.(x, y, z, t, o) ?? ((col) => CelPaint.C(col));
         const between = (gg) => {
-            RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, lightOf('Konbini', v, 0, 1, 0, t), { t, look: 'akane', camera: c });
-            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, lightOf('Konbini', v, 0, 1, 0, t), { view: 'chest', t, phones: 1, lid: o.lid, pick: smooth(CH.pick - beat, CH.pick, tt), holdUp: smooth(CH.up - beat * 0.5, CH.up, tt) });
+            RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, cold(m.riku?.[0] ?? 0, 1.4, m.riku?.[1] ?? 0), { t, look: 'akane', camera: c });
+            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, cold(m.akane?.[0] ?? 0, 1.4, m.akane?.[1] ?? 0), { view: 'chest', t, phones: 1, lid: o.lid, pick: smooth(CH.pick - beat, CH.pick, tt), holdUp: smooth(CH.up - beat * 0.5, CH.up, tt) });
         };
         Konbini.back(g, env, v, t, { ...o, between });
         Konbini.fore(g, env, v, t, o);
