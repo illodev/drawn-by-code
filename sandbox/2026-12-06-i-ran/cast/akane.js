@@ -201,8 +201,8 @@ const Akane = (() => {
     // LIFT_LOCKS: the root [x, y] behind the mass's edge at rest, the width there, the length, the
     // curl at the tip at full lift (rad), the side (+1 screen-right).
     const LIFT_LOCKS = [
-        { r: [103, 150], w: 26, L: 250, c: 2.2, s: 1 }, { r: [106, 230], w: 30, L: 270, c: 1.45, s: 1 }, { r: [112, 300], w: 32, L: 260, c: 0.85, s: 1 },
-        { r: [-87, 140], w: 26, L: 250, c: 2.3, s: -1 }, { r: [-91, 220], w: 30, L: 270, c: 1.55, s: -1 }, { r: [-96, 300], w: 32, L: 260, c: 0.9, s: -1 },
+        { r: [94, 150], w: 44, L: 205, c: 1.75, s: 1 }, { r: [97, 230], w: 48, L: 230, c: 1.2, s: 1 }, { r: [103, 300], w: 50, L: 240, c: 0.72, s: 1 },
+        { r: [-78, 140], w: 44, L: 205, c: 1.85, s: -1 }, { r: [-82, 220], w: 48, L: 230, c: 1.25, s: -1 }, { r: [-87, 300], w: 50, L: 240, c: 0.75, s: -1 },
     ];
     const LONG = (spec) => spec.map((p) => (p[1] >= 429 ? [p[0], 720, p[2]] : p));
     function liftLocks(g, hs, ph, st) {
@@ -212,7 +212,7 @@ const Akane = (() => {
             let [x, y] = sway([K.r], 10, 260, mass)[0];
             for (let j = 0; j <= n; j++) {
                 const u = j / n, a = lam * (K.c * Math.pow(u, 1.4) + 0.24 * u * Math.sin(ph * 0.9 + i * 1.7 - u * 2.6));
-                const dx = K.s * Math.sin(a), dy = Math.cos(a), w = (K.w / 2) * (1 - Math.pow(u, 1.8)) * (1 + 0.2 * Math.sin(Math.PI * u));
+                const dx = K.s * Math.sin(a), dy = Math.cos(a), w = (K.w / 2) * (1 - Math.pow(u, 2.4)) * (1 + 0.15 * Math.sin(Math.PI * u));
                 M.push([x, y]);
                 A.push([x - dy * w, y + dx * w]);
                 B.push([x + dy * w, y - dx * w]);

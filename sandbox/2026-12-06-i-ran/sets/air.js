@@ -2926,43 +2926,10 @@ const Air = (() => {
         MORN_CLOUDS.forEach((q, i) => domeCloud(gg, c, q, 0, 'air/mn/' + i));
         // birds: a loose line of them far off, crossing
         if (!o.soft) {
-            // the roofs at the frame's foot (seen while the camera is low): a gable, an apartment's
-            // flat top with its water tank, a TV mast, the pole with its transformer, the wires
-            const yH = c.cy, sun = 1;
-            const roof = (x0, x1, y, rise, col, lit) => {
-                P.area(gg, [[x0, y], [(x0 + x1) / 2, y - rise], [x1, y], [x1, MN.bot + 40], [x0, MN.bot + 40]], col, { seed: 'mr' + x0, wob: 0.3 });
-                P.area(gg, [[(x0 + x1) / 2, y - rise], [x1, y], [x1, y + 8], [(x0 + x1) / 2, y - rise + 6]], lit, { seed: 'ml' + x0, wob: 0.2 });
-                for (let k = 1; k < 7; k++) { const yy = y - rise + k * rise / 7; P.rule(gg, [x0 + (x1 - x0) * (0.5 - k / 14), yy], [x0 + (x1 - x0) * (0.5 + k / 14), yy], tone(col, -0.08), 1.2, { alpha: 0.5 }); }   // (tile courses)
-            };
-            const RS = pc('#5a5266'), RL = mix(pc('#d89a6e'), GOLD, 0.3), WALL = pc('#8a7f86'), WL = pc('#e7b98c');
-            roof(-60, 300, yH + 70, 70, RS, RL);
-            roof(980, 1320, yH + 95, 60, tone(RS, -0.04), RL);
-            // their ridge caps and the end tiles' rounds catching the sun
-            for (const [x0, x1, y, rise] of [[-60, 300, yH + 70, 70], [980, 1320, yH + 95, 60]]) {
-                P.rule(gg, [x0 + 8, y - 2], [(x0 + x1) / 2, y - rise - 3], tone(RS, 0.06), 4, { taper: false });
-                P.rule(gg, [(x0 + x1) / 2, y - rise - 3], [x1 - 8, y - 2], RL, 4, { taper: false });
-                P.dab(gg, (x0 + x1) / 2, y - rise - 4, 7, 6, 0, RL);
-            }
-            // the apartment's flat top: parapet, the tank on its stand, its stair hut
-            P.area(gg, [[300, yH + 20], [760, yH + 20], [760, MN.bot + 40], [300, MN.bot + 40]], WALL, { seed: 'mapt', wob: 0.2 });
-            P.area(gg, [[700, yH + 20], [760, yH + 20], [760, MN.bot + 40], [700, MN.bot + 40]], WL, { seed: 'maptl', wob: 0.2 });
-            // the stains run down from the parapet, the windows (the sky in their glass, a curtain, a light left on), the laundry pole
-            for (let x = 310; x < 700; x += 23) P.rule(gg, [x, yH + 26], [x + 2, yH + 50 + 30 * P.h1(5, x)], tone(WALL, -0.07), 3, { alpha: 0.4, taper: true });
-            P.rule(gg, [300, yH + 22], [760, yH + 22], tone(WALL, 0.1), 4, { taper: false });
-            for (let x = 320, k = 0; x < 690; x += 46, k++) {
-                P.area(gg, [[x, yH + 60], [x + 26, yH + 60], [x + 26, yH + 96], [x, yH + 96]], k === 3 ? pc('#f2c98a') : mix(pc('#5b5566'), pc('#9fb3cf'), 0.35), { seed: 'mw' + x, wob: 0.15 });
-                if (k % 3 === 1) P.area(gg, [[x, yH + 60], [x + 11, yH + 60], [x + 9, yH + 96], [x, yH + 96]], pc('#d9c9b4'), { seed: 'mc' + x, wob: 0.15 });
-                P.rule(gg, [x - 2, yH + 98], [x + 28, yH + 98], tone(WALL, 0.08), 2, { taper: false });
-            }
-            P.rule(gg, [330, yH + 30], [330, yH - 8], pc('#6c6772'), 2, { taper: false }); P.rule(gg, [395, yH + 30], [395, yH - 8], pc('#6c6772'), 2, { taper: false }); P.rule(gg, [328, yH - 6], [397, yH - 6], pc('#6c6772'), 2, { taper: false });
-            [[338, '#f4efe6'], [356, '#9fb6d3'], [372, '#efd5cf']].forEach(([x, col]) => P.area(gg, [[x, yH - 5], [x + 13, yH - 5], [x + 12, yH + 14], [x + 1, yH + 15]], pc(col), { seed: 'ml' + x, wob: 0.3 }));
-            P.area(gg, [[420, yH - 50], [520, yH - 50], [520, yH + 20], [420, yH + 20]], WALL, { seed: 'mhut', wob: 0.2 });
-            P.area(gg, [[600, yH - 70], [690, yH - 70], [690, yH - 10], [600, yH - 10]], pc('#8d97a6'), { seed: 'mtank', wob: 0.2 });
-            P.area(gg, [[676, yH - 70], [690, yH - 70], [690, yH - 10], [676, yH - 10]], WL, { seed: 'mtankl', wob: 0.2 });
-            for (const x of [608, 682]) P.rule(gg, [x, yH - 10], [x, yH + 20], pc('#4c4756'), 3, { taper: false });
-            // the TV mast on the left roof with its Yagis
-            P.rule(gg, [120, yH + 10], [120, yH - 150], pc('#4c4756'), 3, { taper: false });
-            for (const [y, w] of [[-140, 70], [-110, 56], [-84, 44]]) { P.rule(gg, [120 - w / 2, yH + y], [120 + w / 2, yH + y], pc('#4c4756'), 2, { taper: false }); for (let k = 0; k < 6; k++) { const x = 120 - w / 2 + (k * w) / 5; P.rule(gg, [x, yH + y - 8], [x, yH + y + 8], pc('#4c4756'), 1.2, { taper: false }); } }
+            // the town at the frame's foot while the camera is still low (morningTown), then the
+            // pole and the wires that cross the sky the camera tilts up into
+            morningTown(gg);
+            const yH = c.cy, WL = pc('#e7b98c');
             // the pole at the right with its crossarm, insulators and the transformer's can
             P.area(gg, [[1180, yH - 260], [1196, yH - 260], [1204, MN.bot + 40], [1172, MN.bot + 40]], pc('#8f8d93'), { seed: 'mpole', wob: 0.1 });
             P.area(gg, [[1192, yH - 260], [1196, yH - 260], [1204, MN.bot + 40], [1198, MN.bot + 40]], WL, { seed: 'mpolel', wob: 0.1 });
@@ -2975,6 +2942,47 @@ const Air = (() => {
             const low = wire(yH - 160, yH - 175, 60);
             [0.18, 0.21, 0.27, 0.55].forEach((u, i) => { const k = Math.round(u * 30), p0 = low[k]; P.dab(gg, p0[0], p0[1] - 7, 7, 6, 0, pc('#5c4a42')); P.dab(gg, p0[0] + 5, p0[1] - 12, 4, 4, 0, pc('#5c4a42')); P.rule(gg, [p0[0] - 6, p0[1] - 5], [p0[0] - 13, p0[1] + 2], pc('#5c4a42'), 2); });
         }
+    }
+    // the town under the morning's sky while the camera is still low (the outro's last shot starts
+    // here and tilts up into the sky): the road world's houses round the crossing seen from 9.5 m
+    // over the crossing's street (a third floor's window), looking up the station road (az 72),
+    // the sun far off to the right: the near roofs at the frame's foot with their upper floors, the
+    // rows going off to the horizon in the haze, painted by the painters every other view uses;
+    // past the plan, the far town as a band of roofs and blocks in the haze along the horizon
+    const MORN_EYE = [-6, 9.5, -200.5];
+    function morningTown(gg) {
+        const KEYS = ['sv', 'azOff', 'grid', 'haze', 'mist', 'top', 'cool', 'hazeCol'], save = KEYS.map((k) => WORLD[k]);
+        WORLD.sv = sunVec(AZ_ROAD); WORLD.azOff = AZ_ROAD; WORLD.grid = () => roadGrid(); WORLD.haze = 650; WORLD.mist = 0.1; WORLD.top = 16; WORLD.cool = 0.2; WORLD.hazeCol = null;
+        const v = VIEWS.morning, c = camera({ eye: MORN_EYE, yaw: v.azOff - AZ_ROAD, pitch: 0, f: v.f, cx: W / 2, cy: v.cy });
+        const T = tools(gg, c, [-80, MN.top - 80, W + 80, MN.bot + 80]);
+        // the far town past the plan: roofs and blocks in the haze, a chimney, a pylon line
+        {
+            const r = P.rng('mn/far'), hz = (az, el) => mix(dawnAt(az, el), pc('#7a7488'), 0.28);
+            for (let x = -60; x < W + 60;) {
+                const w = 10 + r() * 26, h = 3 + r() * 9 + (r() < 0.08 ? 16 : 0), az = v.azOff + (x - W / 2) / v.f / DEG, col = hz(az, 0.3 + r() * 0.4);
+                if (r() < 0.6) P.area(gg, [[x, c.cy + 14], [x, c.cy - h * 0.55], [x + w / 2, c.cy - h], [x + w, c.cy - h * 0.55], [x + w, c.cy + 14]], col, { seed: 'mf' + x, wob: 0.2, flat: true });
+                else P.area(gg, [[x, c.cy + 14], [x, c.cy - h], [x + w, c.cy - h], [x + w, c.cy + 14]], tone(col, 0.03), { seed: 'mf' + x, wob: 0.2, flat: true });
+                x += w * (0.55 + r() * 0.4);
+            }
+            const ch = W * 0.16;
+            P.rule(gg, [ch, c.cy + 4], [ch, c.cy - 58], tone(hz(v.azOff - 20, 1), -0.04), 4, { taper: false });
+            for (let k = 0; k < 3; k++) P.rule(gg, [ch - 2, c.cy - 52 + k * 5], [ch + 2, c.cy - 52 + k * 5], pc('#b9706a'), 1.6, { taper: false, alpha: 0.7 });
+            P.glow(gg, ch + 30, c.cy - 66, 40, 9, dawnAt(v.azOff - 18, 2), 0.35, 'source-over', -0.15);   // (its smoke, lying over)
+        }
+        roadGround(T);
+        const items = roadHouses().filter((b) => c.depth([b.x, b.hgt, b.z]) > 3 && c.dist([b.x, 0, b.z]) < 430 && T.on([b.x, b.hgt, b.z], 160))
+            .map((b) => ({ d: c.depth([b.x, b.hgt, b.z]), draw: () => (b.flat ? flatBlock(T, { ...b, wallC: b.wallC }) : gableHouse(T, { ...b, roofC: b.roofC, wallC: b.wallC })) }));
+        for (const b of roadHouses()) if (b.treeNext || b.r[3] > 0.78) {
+            const tb = { x: b.x + (b.r[1] - 0.5) * b.w * 0.5, z: b.z - b.d / 2 - 1.6, h: 5 + b.r[2] * 4, seed: 'rt' + b.seed };
+            if (c.depth([tb.x, tb.h, tb.z]) > 3 && c.dist([tb.x, 0, tb.z]) < 430 && T.on([tb.x, tb.h, tb.z], 60)) items.push({ d: c.depth([tb.x, tb.h, tb.z]), draw: () => treeTop(T, tb) });
+        }
+        items.sort((a, b) => b.d - a.d);
+        for (const it of items) it.draw();
+        // the air: the morning's haze lying in the streets, warm towards the sun (right)
+        const hz = gg.createLinearGradient(0, c.cy - 40, 0, c.cy + 260);
+        hz.addColorStop(0, css(dawnAt(v.azOff + 30, 0.5), 0.35)); hz.addColorStop(0.3, css(dawnAt(v.azOff + 30, 0.5), 0.12)); hz.addColorStop(1, css(dawnAt(v.azOff + 30, 0.5), 0));
+        gg.fillStyle = hz; gg.fillRect(-40, c.cy - 40, W + 80, 300);
+        KEYS.forEach((k, i) => { WORLD[k] = save[i]; });
     }
     function morningBack(g, env, t, o) {
         const v = VIEWS.morning, tw = twos(t), soft = !!o.soft;

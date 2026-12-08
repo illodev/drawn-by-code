@@ -2025,7 +2025,7 @@ const AkaneFig = (() => {
     // they open on twos in four drawings and look up to screen-left, to him at the top of the bank.
     // o.back(g) paints what is behind her (the block paints the column there, out of focus).
     const BEAM = {
-        tint: [0.92, 0.92, 1.0], white: [238, 234, 255], k: 0.3,
+        tint: [0.88, 0.88, 1.0], white: [232, 228, 255], k: 0.36,
         // the shades of a light from above (multiplied over what is there): violet, not brown
         shade: [0.8, 0.74, 0.93], chin: [0.76, 0.7, 0.9], rim: [248, 245, 255],
     };
@@ -2058,8 +2058,8 @@ const AkaneFig = (() => {
         const HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (72 + 12 * Math.sin(tw * 1.3)) };
         try {
             for (const n of Object.keys(C0)) C0[n] = beamCol(C0[n]);
-            const rimOf = (n) => hex2(P.C(C0[n]).map((v, i) => v + (BEAM.rim[i] - v) * 0.6));
-            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL, top: { hair: rimOf('hairLight'), dress: rimOf('dress'), w: 6 } });
+            const rimOf = (n) => hex2(P.C(C0[n]).map((v, i) => v + (BEAM.rim[i] - v) * 0.8));
+            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL, top: { hair: rimOf('hairLight'), dress: rimOf('dress'), w: 7 } });
         } finally { Object.assign(C0, keep); }
         g.save(); g.translate(X, Y); g.scale(SC, SC);
         // the light from straight above: the fringe's shade on her forehead and lids, the shade
