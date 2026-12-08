@@ -180,11 +180,11 @@ He takes a step on every beat (about 147.7 BPM), with a stride of about 0.62 m.
 
 | Bars (s) | Shot | View | What happens |
 |---|---|---|---|
-| 25–29 (41.92–48.41) | Title | avenue `down`, signs and lamps lit | He steps off the paving outside the video shop and walks towards us. On bar 25's downbeat `I RAN` stamps in, on bar 27 `(SO FAR AWAY)`, on bar 28 `アイ・ラン 遠くまで` under it. By 48.4 he is about 4 m from the lens. |
+| 25–29 (41.92–48.41) | Title | avenue `title` (from the road 6.5 m outside the near mouth, down the avenue), signs and lamps lit | He stands where he pressed PLAY, at the video shop's door, small under the title, nodding to the beat. On bar 25's downbeat `I RAN` stamps in, on bar 27 `(SO FAR AWAY)`, on bar 28 `アイ・ラン 遠くまで` under it. On bar 28 he sets off towards us, a step on every beat. (He cannot walk the whole shot: 6.5 s of walking is 10 m, out of the mouth, and the pan on bars 29–32 is the stretch from the shop to the mouth.) |
 | 29–31 (48.41–51.64) | The walk | avenue side pan | In profile, a step on every beat. Behind him the old stationer next to the video shop pulls his shutter down for the last time with a hooked pole (bar 30: the shop is closing down), and a mother passes the other way with a child licking an ice lolly. Credit: `主題歌 «I Ran (So Far Away)» A Flock of Seagulls`. |
 | 31 (51.64–53.25) | Trainers | low insert | His white trainers on the paving, a step on every beat. |
 | 32–33 (53.25–54.88) | Out of the avenue | the same pan | The roof ends at the near mouth: the gate's sign passes over him, the dusk sky opens and the road begins. |
-| 33 (54.88–56.51) | Reels | the walkman's `hip` view | The reels turn; his hand swings past. |
+| 33 (54.88–56.51) | Reels | the walkman's `hip` view, walking (Avenue rig `reels`: the road behind, far out of focus) | The reels turn; he walks on, the figure riding each step, his right arm swinging past between us and the walkman. |
 | 34 (56.51–58.13) | The station road | road side pan | Houses and walls, a cat on a wall, gulls on the wires. Credit: `作画 illodev x Claude`. |
 | 35 (58.13–59.75) | His face | three-quarter close-up (#08's head) | Eyes closed, he nods on the beat, a lock of hair bouncing on twos. |
 | 36 (59.75–61.37) | The road | road side pan | The green light hangs low over the roofs ahead. He doesn't look up. |

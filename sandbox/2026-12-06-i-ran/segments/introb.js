@@ -7,7 +7,7 @@
 // Riku is his figure's (cast/rikufig.js). A shot whose parts are not in yet is left out of
 // SHOTS, so the film shows black leader there.
 //
-// Needs Cel, CelPaint, CelFilm, Song, Seg/Stage, Avenue, Mob.
+// Needs Cel, CelPaint, CelFilm, Song, Seg/Stage, Avenue, Road, Mob, Walkman, RikuFig.
 (() => {
     const P = CelPaint, { clamp, ease } = Stage, B = Song.B, twos = Song.twos;
     const T25 = B(25), T29 = B(29), T57 = B(57);
@@ -191,14 +191,19 @@
 
     // ------------------------------------------------------------------ 41.92–48.41 s: the title
     // The avenue from outside its near mouth, every sign and lamp lit (sets/avenue.js 'title';
-    // until the set has it, its 'down' view). Riku sets off from the video shop on the beat and
-    // walks towards us, a step on every beat.
+    // until the set has it, its 'down' view). Riku stands where he pressed PLAY, at the video
+    // shop's door (the walkman's place, Walkman.RIKU), small under the title and nodding to the
+    // beat while it stamps in; on bar 28 he sets off towards us, a step on every beat, and the
+    // cut on bar 29 picks him up in profile outside the shop. (He cannot walk the whole shot: six
+    // and a half seconds of walking is ten metres, out of the avenue's mouth, and the walk's pan
+    // on bars 29–32 is the stretch from the shop to that mouth.)
     const VIEW = () => (Avenue.VIEWS.title ? 'title' : 'down');
-    const FROM = [2.0, 9.6], TO = [-0.6, -0.3], STRIDE = 0.62, NEAR_DOWN = 3.2;   // (the 'down' view's eye is at z = 0: the stand-in stops short of it)
+    const FROM = [Walkman.RIKU.x, Walkman.RIKU.z], TO = [-0.6, -0.3], STRIDE = 0.62, NEAR_DOWN = 3.2;   // (the 'down' view's eye is at z = 0: the stand-in stops short of it)
+    const SETOFF = B(28);
     const beatLen = (Song.bar(29) - Song.bar(25)) / 16;
     function rikuAt(t) {
-        const td = Math.max(0, t - T25), v = STRIDE / beatLen, len = Math.hypot(TO[0] - FROM[0], TO[1] - FROM[1]), u = Math.min(1, (v * td) / len);
-        return { x: FROM[0] + (TO[0] - FROM[0]) * u, z: FROM[1] + (TO[1] - FROM[1]) * u, ph: (v * td) / STRIDE, psi: Math.atan2(TO[0] - FROM[0], TO[1] - FROM[1]) };
+        const td = Math.max(0, t - SETOFF), v = STRIDE / beatLen, len = Math.hypot(TO[0] - FROM[0], TO[1] - FROM[1]), u = Math.min(1, (v * td) / len);
+        return { x: FROM[0] + (TO[0] - FROM[0]) * u, z: FROM[1] + (TO[1] - FROM[1]) * u, ph: t < SETOFF - 1e-6 ? undefined : (v * td) / STRIDE, psi: Math.atan2(TO[0] - FROM[0], TO[1] - FROM[1]) };
     }
     function titleShot(g, t, env) {
         const view = VIEW(), tt = twos(t, T25), [sx, sy] = shake(t);
@@ -216,7 +221,63 @@
         });
     }
 
-    const SHOTS = [[T25, T29, 'Title', titleShot]];
+    // ------------------------------------------------------------------ 54.88–56.51 s: the reels (bar 33)
+    // Close on the walkman at his right hip as he walks out onto the station road: the walkman's
+    // own drawing of that view (cast/walkman.js `hip`, #09's), the tape running behind its window
+    // and the lead swaying. He walks on, a step a beat: the figure sinks after each heel strike
+    // and rises through the passing, his hips turning a little with each leg, and the camera that
+    // follows his hip lags its bob, so the road behind bobs against him. The road slides by out of
+    // focus at his walking speed: Avenue's rig 'reels' (1 m to his right at the walkman's height,
+    // the hip view's lens); until the set has it, the walk's own pan magnified to that lens.
+    const T33 = B(33), T34 = B(34);
+    let scratch = null;   // (a scratch canvas, cleared and painted afresh every frame: nothing carried over)
+    function stepAt(t) {
+        const ph = (twos(t, T33) - T33) / beatLen, u = ph - Math.floor(ph);
+        // lowest a little after the strike (u 0.12), highest through the passing; the hips turn
+        // towards the leg that swings, one way on one beat and the other way on the next
+        return { sink: 0.5 + 0.5 * Math.cos((u - 0.12) * 2 * Math.PI), turn: (Math.floor(ph) % 2 ? 1 : -1) * Math.sin(Math.PI * u) };
+    }
+    function roadBehind(g, env, t) {
+        if (Avenue.RIGS && Avenue.RIGS.reels) { Avenue.sideBack(g, env, 'reels', t, { layer: 'back' }); return; }
+        // the pan (eye 1.2 m, f 1000, 6.6 m from the fronts) to the hip's lens (eye 0.92 m, f 1800,
+        // 5.2 m from them): 2.28 times as big, its horizon 97 px higher, softened as 'hip' is
+        const k = env.k, W = Math.round(1440 * k), H = Math.round(1080 * k);
+        if (!scratch) scratch = document.createElement('canvas');
+        if (scratch.width !== W || scratch.height !== H) { scratch.width = W; scratch.height = H; }
+        const sg = scratch.getContext('2d');
+        sg.setTransform(1, 0, 0, 1, 0, 0);
+        sg.clearRect(0, 0, W, H);
+        sg.setTransform(k, 0, 0, k, 0, 0);
+        Road.back(sg, env, 'pan', t, { layer: 'back' });
+        const s = 2.28;
+        g.save();
+        g.filter = `blur(${(16 * k).toFixed(1)}px)`;
+        g.translate(720, 703);
+        g.scale(s, s);
+        g.translate(-720, -540);
+        g.drawImage(scratch, 0, 0, 1440, 1080);
+        g.restore();
+    }
+    function reelsShot(g, t, env) {
+        const { sink, turn } = stepAt(t), z = typeof Road !== 'undefined' ? Road.Z(t) : 0;
+        const st = { ...Walkman.state(t, T25), back: false, L: typeof Road !== 'undefined' ? Road.light(-0.6, z, 0.95, t) : undefined };
+        g.save();
+        g.translate(0, -7 * sink);
+        roadBehind(g, env, t);
+        g.restore();
+        g.save();
+        // (about his belt, under the walkman's top: the hips' turn reads as a small tilt there)
+        g.translate(640, 660);
+        g.rotate(0.007 * turn);
+        g.translate(-640, -660 + 16 * sink);
+        const fr = Walkman.hip(g, env, t, st).frame;
+        // his right arm swinging past between us and the walkman, a beat a swing (his figure's:
+        // cast/rikufig.js, in the walkman's camera, under the same bob as the rest of him)
+        if (typeof RikuFig !== 'undefined' && RikuFig.reelsArm) RikuFig.reelsArm(g, env, t, { frame: fr, cam: Walkman.cam(), L: st.L, beats: (twos(t, T33) - T33) / beatLen, from: T33 });
+        g.restore();
+    }
+
+    const SHOTS = [[T25, T29, 'Title', titleShot], [T33, T34, 'Reels', reelsShot]];
     Seg.introb = {
         from: T25, to: T57,
         shots: SHOTS.map(([a, b, name]) => [a, b, name]),
