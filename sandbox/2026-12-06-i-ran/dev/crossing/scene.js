@@ -61,7 +61,6 @@
             DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js'],
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }, { family: 'Anton', src: 'fonts/Anton-latin.woff2' }],
         draw(g, t, env) {
-            window.CROSSING_HIST = 1;
             Cel.begin(g, env);
             const s = SHOTS().find(([a, b]) => t >= a && t < b);
             if (!s) { g.fillStyle = '#222'; g.fillRect(0, 0, 1440, 1080); return; }
