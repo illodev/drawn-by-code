@@ -240,7 +240,7 @@ the shots round it lead into it and out of it.
 
 | Bars (s) | Shot | View | What happens |
 |---|---|---|---|
-| 57–59 (93.92–97.17) | The aisle | `riku` (in the aisle by the gondola, looking back towards the door and the window) | Fluorescent calm, a hum. The doors close behind him; he walks up the aisle towards us, a step a beat, slows at the rack, and on bar 58's third beat takes a monthly from the sloping tier with his right hand, opens it with both. |
+| 57–59 (93.92–97.17) | The aisle | `enter` (new: from just in front of where she stands, back down the window aisle to the doors; she is behind the camera) | Fluorescent calm, a hum. The doors close behind him; he walks up the aisle towards us, a step a beat, slows at the rack, and on bar 58's third beat takes a monthly from the sloping tier with his right hand, opens it with both. |
 | 59–62 (97.17–102.13) | Her back | `over` (new: at his eye, just over the magazine's top edge, down the aisle) | The open magazine fills the lower half of the frame, soft. On bar 59's downbeat he lowers it a hand's width: at the aisle's end a girl stands quite still with her back to us, her head bent over the box. Nothing moves but the end of her hair in the fridges' draught and the tubes' flicker. |
 | 62–64 (102.13–105.42) | The second look | `eyes` (new: close on his face from down the aisle, the window and the night street behind him) | His eyes over the magazine: up to her, back down to the page, up again and held. |
 | 64–65 (105.42–107.08) | She turns | `akane` (the style test's own) | Her head begins to turn towards us, a lock sliding off her shoulder; on 107.08 the doors open behind him and the gust is the style test's first shot. |
@@ -250,8 +250,8 @@ the shots round it lead into it and out of it.
 
 **Who draws what:**
 - **The set (one agent):**
-  - the new views `over`, `eyes` and `feet`, each painted at the style test's bar;
-  - the doors at the near end, so the `riku` view sees them close behind him;
+  - the new views `enter`, `over`, `eyes` and `feet`, each painted at the style test's bar;
+  - the doors at the near end, so the `enter` view sees them close behind him;
   - the time stop's props: the can in mid-air, the clock's still hand, a petal;
   - the magazine itself, as a prop with its own drawing: the cover of a monthly of our own,
     open pages, falling.
