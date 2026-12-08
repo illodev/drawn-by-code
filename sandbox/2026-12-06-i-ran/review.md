@@ -1260,3 +1260,20 @@ Measured at 1:1 beside the hip view:
 
 The agent is fixing all of it, and the measurements go in its report. Nothing reaches the
 user until the crops pass.
+
+**Second pass.** At 1:1, three things now pass:
+- **The neck.** The collar sits 0.58 W under the chin; the style's table says 0.55.
+- **The collar.** It is one closed ring, with no wedge under it.
+- **The back views.** The nape tufts reach the collar, the hair is in clumps, and the shirt has a crisp shade edge.
+
+Three things are still off:
+- **The raised elbow** is a round bulb. With the arm folded it should be the olecranon's corner.
+- **The forearm** hardly narrows to the wrist.
+- **The near shoulder after the drop** reads as a boxy pillar.
+
+The three new grips need references:
+- the fingers hooked over the cup at the collarbone;
+- the palm holding the cup to the ear;
+- the left hand letting go.
+
+I asked the user for them.

@@ -104,7 +104,7 @@
         const skin = { fill: P.css(L(P.C(Riku.C.skin), 0.3)), shade: P.css(L(P.C(Riku.C.skin), -0.9)), nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
         const draw = (gg) => Hand3.draw(gg, V.arm(A), V.cam, { ...skin, seed: 'rw', light: V.dir(LIGHT7) });
         // (the figure is cast/rikufig.js's once the scene loads it, the old one's until then)
-        (typeof RikuFig !== 'undefined' ? RikuFig : RikuBack).draw(g, cam, W.x, W.z, L, { psi: W.psi, walk: { ph: W.ph, stride: STRIDE }, bag: true, camera: C, light: LIGHT7, arm: { e: A.elbow, w: A.wrist, draw } });
+        (typeof RikuFig !== 'undefined' ? RikuFig : RikuBack).draw(g, cam, W.x, W.z, L, { psi: W.psi, walk: { ph: W.ph, stride: STRIDE }, bag: true, camera: C, light: LIGHT7, arm: { e: A.elbow, w: A.wrist, draw, hand: A } });
     }
     function door(g, t, env) {
         const s = twos(t, T7) - T7, st = VideoShop.door.state(t, DOOR), W = walkAt(s);
