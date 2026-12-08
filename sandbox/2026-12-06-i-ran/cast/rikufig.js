@@ -76,7 +76,7 @@ const RikuFig = (() => {
         belt: '#5c4038', beltShade: '#44302c', beltStitch: '#a28466', beltEdge: '#36272a',
         paper: '#c3a27c', paperShade: '#a1825f', paperEdge: '#6b5446', mark: '#dfa6ae', label: '#f4eee0', band: '#3e4a70',
     };
-    HEX.sleeveIn = '#4f6a3a';
+    HEX.sleeveIn = '#5d7c45';
     Object.assign(HEX, { hairLine: R0.hairLine, mouth: R0.mouth, print: R0.print, printShade: R0.printShade, foamPore: R0.foamPore, foamLight: R0.foamLight, steelLight: '#e6e8ee' });
 
     // ------------------------------------------------------------------ the walk and the arms (street.js's numbers)
@@ -233,7 +233,7 @@ const RikuFig = (() => {
     // upper arm and the forearm with the olecranon, each melted within itself and the two only a
     // little into each other: the fold's crease and the elbow's point stay sharp.
     const Limb = (() => {
-        const KU = 0.014, KF = 0.011, KJ = 0.0045, BIG = 1e3;
+        const KU = 0.018, KF = 0.015, KJ = 0.005, BIG = 1e3;
         const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
         // a round cone from a (radius ra) to b (rb)
         const cone = (a, b, ra, rb, grp) => {
@@ -816,7 +816,7 @@ const RikuFig = (() => {
         // towards the shoulder and gathers: rings pushed together towards the hem, and the cloth
         // under the arm falling from the armpit in two long folds (their crests drawn).
         // Rows: [t as a share of the hem's (inside the shoulder: of the hanging hem's), radius, sag].
-        const HEMT = 0.168, SLV = [[-0.36, 0.012, 0], [-0.3, 0.03, 0], [-0.2, 0.042, 0], [-0.1, 0.048, 0], [0, 0.0505, 0.001], [0.24, 0.0525, 0.003], [0.54, 0.0515, 0.006], [0.8, 0.0505, 0.009], [1, 0.0505, 0.011]];
+        const HEMT = 0.158, SLV = [[-0.36, 0.012, 0], [-0.3, 0.028, 0], [-0.2, 0.0385, 0], [-0.1, 0.0435, 0], [0, 0.0455, 0.001], [0.24, 0.0465, 0.003], [0.54, 0.046, 0.006], [0.8, 0.045, 0.009], [1, 0.045, 0.011]];
         const slvOf = (A) => { const rz = raised(A); return { rz, hem: lerp(HEMT, 0.13, rz), ag: Math.atan2(dot(A.gd, A.side2), dot(A.gd, A.back)) }; };
         const sleeveAt = (A) => {
             const Sv = slvOf(A);
@@ -852,7 +852,7 @@ const RikuFig = (() => {
         // it starts deep in the sleeve (its top never shows through the opening)
         const armAt = (A) => (u, v) => {
             const t = lerp(0.02, A.Lr + 0.018, u), a = v * TAU, c = Math.cos(a), x = clamp(t / A.Lr);
-            let r = tab([[0, 0.034], [0.4, 0.0355], [0.62, 0.0345], [0.8, 0.0315], [0.93, 0.0292], [1, 0.0282]], x);
+            let r = tab([[0, 0.0265], [0.4, 0.0272], [0.62, 0.0265], [0.8, 0.0242], [0.93, 0.0222], [1, 0.0212]], x);
             r *= 1 + 0.1 * Math.exp(-(((x - 0.66) / 0.16) ** 2)) * Math.max(0, -c) ** 2 + 0.06 * Math.exp(-(((x - 0.55) / 0.2) ** 2)) * Math.max(0, c) ** 2;
             if (t > A.Lr) r *= Math.sqrt(Math.max(0.02, 1 - ((t - A.Lr) / 0.019) ** 2));
             return ringAt(A, t, r)(v);
@@ -878,23 +878,26 @@ const RikuFig = (() => {
             const v0 = ownDir(H.frame.v0), cp = (p) => V.pt(world(p)), cd = (d) => V.dir(worldDir(d));
             const P3 = (...t) => t.reduce((s, [d, k]) => add(s, mul(d, k)), [0, 0, 0]);
             const cn = (a, b, ra, rb, gp) => Limb.cone(cp(a), cp(b), ra, rb, gp), el = (c, ax, r, gp) => Limb.ell(cp(c), ax.map(cd), r, gp);
-            const top = 0.03, O = P3([E, 1], [fa, -0.011], [outF, 0.0175]);
-            const U1 = P3([E, 1], [fa, 0.06], [outF, 0.0125]), Um = P3([E, 1], [fa, 0.45 * Lf], [outF, 0.0055], [v0, -0.004]), Ud = P3([E, 1], [fa, 0.78 * Lf], [v0, -0.0038 * K3]);
-            const Rm = P3([E, 1], [fa, 0.45 * Lf], [innF, 0.003], [v0, 0.004]), Rd = P3([E, 1], [fa, 0.78 * Lf], [v0, 0.0038 * K3]);
+            // (slim, as Mob.BUILD.riku's arm: the upper arm 2.6 cm across its belly at the most, the
+            // forearm 2.7 under the elbow to 1.8 at the wrist; each piece one straight cone or one
+            // long swell, melted softly, so its outlines are long strokes: the ulna's ridge straight
+            // from the elbow's point to the wrist, the flexors one swell inside, the biceps one in
+            // front, the triceps one behind)
+            const top = 0.03, O = P3([E, 1], [fa, -0.01], [outF, 0.0145]);
+            const Ud = P3([E, 1], [fa, 0.78 * Lf], [v0, -0.0038 * K3]), Rd = P3([E, 1], [fa, 0.78 * Lf], [v0, 0.0038 * K3]);
             const fore = [
-                cn(O, U1, 0.0095, 0.0125, 1), cn(U1, Um, 0.0125, 0.013, 1), cn(Um, Ud, 0.013, 0.0166 * K3, 1),
-                el(P3([E, 1], [fa, 0.062], [innF, 0.0115]), [fa, innF, hF], [0.066, 0.0225, 0.026], 1),
-                cn(P3([E, 1], [fa, 0.025], [innF, 0.004]), Rm, 0.019, 0.0175, 1), cn(Rm, Rd, 0.0175, 0.0166 * K3, 1),
+                cn(O, Ud, 0.0085, 0.0166 * K3, 1),
+                el(P3([E, 1], [fa, 0.08], [innF, 0.0075]), [fa, innF, hF], [0.08, 0.0175, 0.0205], 1),
+                cn(P3([E, 1], [fa, 0.03], [innF, 0.003]), Rd, 0.0165, 0.0166 * K3, 1),
                 cn(Rd, P3([W, 1], [v0, 0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1), cn(Ud, P3([W, 1], [v0, -0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1),
             ];
             if (foreOnly) return fore;
-            const C1 = P3([J, 1], [ua, Lr - 0.07], [out, 0.001]);
             return [
-                cn(P3([J, 1], [ua, top]), C1, 0.029, 0.0225, 0), cn(C1, P3([E, 1], [ua, -0.02], [inn, 0.004]), 0.0225, 0.016, 0),
-                el(P3([J, 1], [ua, 0.57 * Lr], [inn, 0.0105]), [ua, inn, hU], [0.075, 0.0215, 0.024], 0),
-                cn(P3([J, 1], [ua, Lr - 0.055], [inn, 0.012]), P3([E, 1], [ua, -0.004], [inn, 0.006]), 0.013, 0.009, 0),
-                el(P3([J, 1], [ua, 0.43 * Lr], [out, 0.0085]), [ua, out, hU], [0.095, 0.0235, 0.027], 0),
-                cn(P3([J, 1], [ua, Lr - 0.075], [out, 0.012]), O, 0.0175, 0.0085, 0),
+                cn(P3([J, 1], [ua, top]), P3([E, 1], [ua, -0.02], [inn, 0.003]), 0.0235, 0.0145, 0),
+                el(P3([J, 1], [ua, 0.58 * Lr], [inn, 0.007]), [ua, inn, hU], [0.08, 0.0175, 0.0195], 0),
+                cn(P3([J, 1], [ua, Lr - 0.05], [inn, 0.009]), P3([E, 1], [ua, -0.004], [inn, 0.005]), 0.011, 0.008, 0),
+                el(P3([J, 1], [ua, 0.42 * Lr], [out, 0.006]), [ua, out, hU], [0.1, 0.0185, 0.0205], 0),
+                cn(P3([J, 1], [ua, Lr - 0.07], [out, 0.01]), O, 0.0145, 0.0085, 0),
                 ...fore,
             ];
         };
@@ -931,7 +934,7 @@ const RikuFig = (() => {
             paint(SF, lit('shirt'));
             // (from behind, the sleeve on the light's side keeps its light: its inner half, turned
             // to the body, would be a dark column between his lit back and its lit outside)
-            paint(lightK(S, KC + 0.05 - (!front && A.sd * Lo[0] > 0 ? 0.55 : 0), (u, v) => 0.03 * Math.sin(u * 9 + v * 4)), dim('shirtShade'), SF);
+            paint(lightK(S, front ? KC - 0.12 : KC + 0.05 - (A.sd * Lo[0] > 0 ? 0.55 : 0), (u, v) => 0.03 * Math.sin(u * 9 + v * 4)), dim('shirtShade'), SF);
             // hanging in front of the body: its edge there, from under the armpit down
             if (A.afterTee && shirtU) outer([cells(S, (j) => j >= freeRow(A))], [SU], shirtU);
             // the hem: its edge where we see it, the turn-up pressed above it and its stitching
@@ -939,14 +942,14 @@ const RikuFig = (() => {
             const uOf = (t) => uOfS(A, t);
             const u2 = uOf(Sv.hem - 0.019), u3 = uOf(Sv.hem - 0.012), u4 = uOf(Sv.hem - 0.016), sp = pj(S.f(u3, 0.25))[2];
             for (const r of onLine(S, [[u2, 0], [u2, 0.25], [u2, 0.5], [u2, 0.75], [u2, 1]], 0.05, 8)) line(r.slice(1, -1), 'ht' + A.i, 0.6);
-            for (const uu of [u3, u4]) for (const r of onLine(S, [[uu, 0], [uu, 0.25], [uu, 0.5], [uu, 0.75], [uu, 1]], 0.08, 8)) dashes(r.slice(1, -1), 0.0022 * sp, 0.0013 * sp, stitchT, FW * 0.75, 'hs' + A.i + uu);
+            for (const uu of Sv.rz > 0.3 ? [u3] : [u3, u4]) for (const r of onLine(S, [[uu, 0], [uu, 0.25], [uu, 0.5], [uu, 0.75], [uu, 1]], 0.08, 8)) dashes(r.slice(1, -1), 0.0022 * sp, 0.0013 * sp, stitchT, FW * 0.75, 'hs' + A.i + uu);
             // the armhole's seam: from the top of the shoulder in a curve to the armpit
             const sT = seamT(A);
             if (A.afterTee) { g.save(); g.clip(SU, 'nonzero'); shoSeam(shoSide(A)); g.restore(); }
             for (const r of onLine(S, Array.from({ length: 65 }, (_, k) => [uOf(sT(k / 64)), k / 64]), 0.03, 1)) line(r.slice(1, -1), 'ah' + A.i, 0.7);
             // the folds' crests: the two long ones under the arm, the gathered rings when it is up
             for (const [k, dd] of [[0, 0.6], [1, -0.55]].slice(0, Sv.rz > 0.15 ? 2 : 1)) { const v0 = ((((Sv.ag + dd) / TAU) % 1) + 1) % 1; for (const r of onLine(S, [[uOf(sT(v0) + 0.006), (Sv.ag + dd) / TAU], [uOf(Math.max(sT(v0) + 0.02, 0.4 * Sv.hem)), (Sv.ag + dd * 1.05) / TAU], [uOf(0.87 * Sv.hem), (Sv.ag + dd * 1.12) / TAU]].map(([u, v]) => [u, ((v % 1) + 1) % 1]), 0.05)) line(r, 'sf' + A.i + k, 0.8); }
-            if (Sv.rz > 0.3) for (const uu of [uOf(0.4 * Sv.hem), uOf(0.73 * Sv.hem)]) for (const r of onLine(S, [-0.9, -0.45, 0, 0.45, 0.9].map((d) => [uu, (((Sv.ag + d) / TAU) % 1 + 1) % 1]), 0.1, 6)) line(r.slice(1, -1), 'sg' + A.i + uu, 0.7, INK, [0.4, 0.4]);
+            if (Sv.rz > 0.3) for (const uu of [uOf(0.42 * Sv.hem)]) for (const r of onLine(S, [-0.9, -0.45, 0, 0.45, 0.9].map((d) => [uu, (((Sv.ag + d) / TAU) % 1 + 1) % 1]), 0.1, 6)) line(r.slice(1, -1), 'sg' + A.i + uu, 0.7, INK, [0.4, 0.4]);
             // the forearm or the hand in front of the sleeve: over it again
             // (the forearm alone, from 6 cm past the elbow to the fingertips: the elbow's own
             // drawing, melted into the upper arm, is kept)
@@ -973,10 +976,14 @@ const RikuFig = (() => {
         const pocketFore = (A) => {
             const fd = unit(sub(A.W, A.E)), Lf = len(sub(A.W, A.E)), A2 = { J: A.E, ua: fd, back: perp(A.back, fd), gd: [0, 0, 0] };
             A2.side2 = cross(fd, A2.back);
-            const M = mesh((u, v) => ringAt(A2, lerp(-0.01, Lf, u), lerp(0.03, 0.024, u ** 1.3))(v), 10, 24, (u) => add(A.E, mul(fd, lerp(-0.01, Lf, u))));
+            // (tapering as an arm does: the flexors' swell under the elbow, 1.7 cm across at the wrist;
+            // the elbow's point behind where it leaves the upper arm)
+            const rOf = (t, c) => tab([[-0.012, 0.012], [0, 0.0205], [0.04, 0.0245], [0.09, 0.0255], [0.16, 0.0235], [0.24, 0.0185], [0.3, 0.0172]], t) * (1 + 0.12 * Math.exp(-(((t - 0.07) / 0.05) ** 2)) * Math.max(0, -c) ** 2);
+            const M = mesh((u, v) => { const t = lerp(-0.012, Lf, u); return ringAt(A2, t, rOf(t, Math.cos(v * TAU)))(v); }, 14, 28, (u) => add(A.E, mul(fd, lerp(-0.012, Lf, u))));
             const MU = cells(M);
             solid([MU], lit('skin'));
             paint(lightK(M, 0.12), skinSh, MU);
+            line(elbowLine(A), 'elp' + A.i, 0.7);
         };
 
         // ---------------------------------------------------------------- the bag
@@ -1754,18 +1761,26 @@ const RikuFig = (() => {
             // right: from hanging at his side (swinging forward past his hip) to its cup, with it to
             // his ear, then down and out round his shoulder towards the walkman
             const rest = { wrist: add(sh, [0.045, -0.53, 0.035]), u: [0.05, -1, 0.12], w: [1, 0, 0.15] }, G = held(1, cups);
-            const down = { wrist: add(sh, [0.07, -0.44, 0.1]), u: [0.1, -1, 0.25], w: [1, 0.05, -0.1] };
+            const down = { wrist: add(sh, [0.035, -0.45, 0.085]), u: [0.06, -1, 0.2], w: [1, 0.05, -0.1] };
             let A = blend(rest, G, st.reach);
             A.wrist = add(A.wrist, mul(S.dir(1.2, [0.2, 0, 1]), 0.1 * Math.sin(Math.PI * st.reach)));
             // (dropping, the hand turns loose at once, the fingers trailing down after the wrist, so
             // in passing it never lies on his shoulder)
-            const kT = smooth(0, 0.35, st.drop);
-            if (st.drop > 0) { const R = blend(G, down, kT); A = { wrist: lerp3(G.wrist, down.wrist, st.drop), u: R.u, w: R.w }; A.wrist = add(A.wrist, mul(S.dir(1.3, [1, 0, 0.6]), 0.11 * Math.sin(Math.PI * st.drop))); }
-            const pose = st.drop > 0 ? Hand3.blend(heldPose, LOOSE, kT) : Hand3.blend(Hand3.POSES.open, heldPose, st.reach);
+            // (the wrist leads the fall, out round his shoulder and not towards the camera; the hand
+            // hangs from it relaxed: the fingers in a loose curl, trailing along the forearm, the palm
+            // to his body)
+            const kT = smooth(0, 0.35, st.drop), kP = smooth(0, 0.12, st.drop);
+            if (st.drop > 0) { const R = blend(G, down, kT); A = { wrist: lerp3(G.wrist, down.wrist, st.drop), u: R.u, w: R.w }; A.wrist = add(A.wrist, mul(S.dir(1.3, [1, -0.1, -0.25]), 0.12 * Math.sin(Math.PI * Math.min(1, st.drop * 1.3)))); }
+            const pose = st.drop > 0 ? Hand3.blend(heldPose, LOOSE, kP) : Hand3.blend(Hand3.POSES.open, heldPose, st.reach);
             // the elbow: down by his side at the neck, out and a little forward as the hand goes up
             // to his ear (low: the sleeve hangs from the shoulder, not ballooning), down again
-            const swivel = lerp3(lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, [1, -0.5, 0.15]), kG), S.dir(1.3, [0.3, -1, -0.2]), st.drop);
+            const swivel = lerp3(lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, [1, -0.5, 0.15]), kG), S.dir(1.3, [0.14, -1, -0.15]), st.drop);
             out[1] = Hand3.place({ shoulder: sh, wrist: A.wrist, u: A.u, w: A.w, pose, side: 'right', ...ARM, swivel });
+            if (st.drop > 0) {
+                const fa = unit(sub(out[1].wrist, out[1].elbow)), wOut = perp(S.dir(1.3, [1, 0, 0.1]), fa), uL = unit(add(add(fa, mul(wOut, -0.3)), [0, -0.25, 0])), k = smooth(0, 0.2, st.drop);
+                const u2 = unit(lerp3(A.u, uL, k)), w2 = perp(lerp3(A.w, wOut, k), u2);
+                out[1] = Hand3.place({ shoulder: sh, wrist: A.wrist, u: u2, w: w2, pose, side: 'right', ...ARM, swivel });
+            }
             // left: from under the bag up the front of his chest to its cup (the elbow stays at his
             // side, the bag pinned under the upper arm), steadying it as it starts up, back under the bag
             if (S.left && st.reach > 0 && st.letL < 1) {
