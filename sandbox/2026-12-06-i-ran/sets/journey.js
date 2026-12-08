@@ -1805,9 +1805,10 @@ const Journey = (() => {
             // cloudlet's sun side lit (gold and orange near the sun, salmon and rose farther off), its
             // top in the dusk's slate violet, the sky in its thin edges. The upper right is kept clear.
             const clear = (x, y) => x > 930 && y < 360;
-            const Ls = (pt) => { const dx = SUN_UV[0] - pt[0], dy = SUN_UV[1] - pt[1], n = Math.hypot(dx, dy) || 1, l = [(dx / n) * 0.75, Math.max(0.55, dy / n), 0.2], m = Math.hypot(...l); return l.map((x) => x / m); };
+            const Ls = (pt) => { const dx = SUN_UV[0] - pt[0], dy = SUN_UV[1] - pt[1], n = Math.hypot(dx, dy) || 1, l = [(dx / n) * 0.75, Math.max(0.55, dy / n), 0.06], m = Math.hypot(...l); return l.map((x) => x / m); };
             const sunK = (pt) => clamp(1 - Math.hypot(pt[0] - SUN_UV[0], (pt[1] - SUN_UV[1]) * 1.6) / 1000);
-            const scl = (pt) => { const k = sunK(pt); return { deep: mix(pc('#625f7e'), pc('#7c6478'), k), sh: mix(pc('#7e7494'), pc('#9c7484'), k), mid: mix(pc('#b08496'), pc('#d88a7c'), k), lit: mix(pc('#eea098'), pc('#ffbc78'), k), hi: mix(pc('#ffd2c0'), pc('#fff0c0'), k), rim: 0.36, sky: seaSky(pt[0], pt[1]) }; };
+            // (the cloud's body facing us in the shade, mauve; darker against the bright sky low down)
+            const scl = (pt) => { const k = sunK(pt), lo = clamp((pt[1] - 300) / 170) * 0.5; return { deep: mix(mix(pc('#5a5676'), pc('#725c74'), k), pc('#4c4462'), lo), sh: mix(mix(pc('#76698c'), pc('#8e6a80'), k), pc('#62506c'), lo), mid: mix(mix(pc('#a07c94'), pc('#b87a80'), k), pc('#8a6478'), lo), lit: mix(pc('#f29a8c'), pc('#ffae6c'), k), hi: mix(pc('#ffcdb4'), pc('#ffe6a8'), k), rim: 0.4, sky: seaSky(pt[0], pt[1]) }; };
             const band = (seed, y0, y1, size, patches) => skyLayer(g, { seed, y0, y1, size, shrink: 0.55, flat: 0.42, gap: 0.5, step: 0.55, density: 1, clear, L: Ls, k: env.k, patches, c: scl });
             band('js/hi', 120, 280, 96, [[400, 150, 430, 15, -0.03], [720, 214, 330, 13, 0.025], [170, 236, 250, 12, 0.01], [880, 160, 120, 9, 0]]);
             band('js/mid', 290, 430, 120, [[500, 322, 440, 20, -0.02], [130, 362, 290, 17, 0.01], [840, 372, 330, 15, 0.005], [1190, 410, 300, 13, 0], [380, 404, 200, 10, 0]]);

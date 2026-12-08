@@ -1,9 +1,11 @@
 // i-ran · the level crossing, the night road and the convenience store's front, painted as a
 // 1990s anime background. Global: Crossing. Needs CelPaint, CelFilm, Song, sets/sky.js (Sky),
 // sets/konbini.js (Konbini), sets/avenue.js (Avenue: its kit) and sets/road.js (Road) loaded first;
-// cast/walkman.js (Walkman) for the walkman dropped on the mat (without it, the headphones alone).
+// cast/walkman.js (Walkman) for the walkman dropped on the mat and lying on the pavement (without
+// it, the headphones alone); cast/gull.js (Gull) for the outro's gull flying in (without it, it
+// is only seen standing).
 //
-// One plan in metres seen by five cameras, as sets/town.js and sets/konbini.js are: the station
+// One plan in metres seen by all its cameras, as sets/town.js and sets/konbini.js are: the station
 // road, the railway, the houses, the poles and the store are the same in every view. The station
 // road is sets/road.js's: its houses, its little station, its poles and its ground are painted by
 // road.js into our cameras, and so are the houses beyond the crossing (its painters are lent our
@@ -54,8 +56,9 @@
 //   'front'    bars 55–57: the store's front; the doors open on 93.91 and shut behind him on
 //              B(57); chorus 1 (bar 73): they open again at B(73) − 0.2 and he comes out, the
 //              walkman and the headphones dropped on the mat (o.walkman)
-//   'mat'      chorus 1, bar 76: low (0.4 m) on the mat in the doorway, up the road: the mat, the
-//              walkman and the headphones in the foreground; marks: akane (where she kneels,
+//   'mat'      chorus 1, bar 76: low (0.4 m) on the mat in the doorway, up the road (cy 540: her
+//              head well inside the frame): the mat, the walkman and the headphones in the
+//              foreground; marks: akane (where she kneels,
 //              akanePsi her heading), walkman, phones (where they lie), riku (far up the road,
 //              seen past the coin parking: from the doors the road is open to about z −171)
 //   'run'      chorus 1, bar 77: low (0.7 m) on the road at z −160, back down it to the store;
@@ -65,7 +68,36 @@
 //              footbridge's span against the stars; marks: akane on its deck at the east rail
 //              (akaneY: the deck's height; draw her with cam('bridge', akaneY)), riku looking up at
 //              her (rikuPsi); alarm A (its X, floodlight and raised arm) up the right edge, in
-//              front of the bridge with the overhead line east of it (fore's near layer)
+//              front of the bridge with the overhead line east of it (fore's near layer). The near
+//              parapet is split: its mesh is painted in back() (part 'mesh', under her) and fore()
+//              lays only a faint veil of it (hairlines at 0.2, the panels 13 % darker) and then
+//              the solid frames, posts and rails over her
+//   'barrier'  the solo, bars 127–129: at our near barrier across the tracks, the two of them
+//              standing at it (marks akane, riku, their headings), the houses along the road's west
+//              side behind them; the last train passes unseen between us and them (o.train, its
+//              default bar 127 beat 2): its windows' light strobes across them (light()) and the
+//              near alarms' red lamps blink on them. A view for figures (FIGS): o.between is
+//              painted over the set, before fore()
+//
+// THE MORNING (the outro; dawn: true, `like` the night view whose things they paint): the sun
+// 3.5° up the road (SUND), the store's sign unlit, the street lamps out, the shops shuttered
+// (shutWhile), the train nearly empty and its windows unlit; the sky dawnSky, pale gold low to
+// a cool blue overhead with a few long clouds; painted with lit()'s sun and haze, then gouache,
+// then the morning's grade (dawnGrade: a split tone and a little contrast and colour); live
+// drawings in the morning's light (dawnFig) and a bloom of the low sun over all (sunBloom).
+//   'crossingDawn'  bars 168–170: the crossing's camera; the bars come down and the first train
+//              crosses (o.train.at, default bar 168 beat 2: its nose into the frame)
+//   'frontDawn'  bars 173–175: the store's front; a delivery's bread trays by the doors (crates);
+//              the doors open for nobody at o.doorAt and close 1.3 s later (o.doorShut); small
+//              on the pavement the walkman where it fell, one headphone pad up: something orange
+//              (o.walkman: { lying: 'pavement' })
+//   'pavement'  bars 175–177: low (0.3 m) on the store's pavement up the road into the sun: the
+//              walkman on its side, the headphones and the lead (lying()), the gull landing to
+//              their left (gull()), the whole bird in the frame; all of it left of x 930, the
+//              right third left to the road and the far houses for the credits' roll. FIGS
+//   'pavement2'  bars 177–181: the same, closer (0.22 m): the gull's head and breast in from the
+//              left edge, its peck at the pad (bar 178), the PLAY key popping up as the tape runs
+//              out (bar 180). FIGS
 //
 // THE CLOCK: night(t) = smoothstep(B(32), B(51), t). Each view is painted twice, at dusk and at
 // night (each one cached sprite, the sky left out), and the two are laid one over the other as
@@ -87,6 +119,23 @@
 //   Crossing.alarmLight(view, X, t, o)  the red lamps on him while they blink: { col, k, side }
 //   Crossing.under(view, col, x, z, t, k)  the light a figure takes where it stands (Mob's L),
 //                                       already through the night's grade
+//   Crossing.light(view, col, x, z, y, t, k, o)  the same for the segments, any view: in
+//                                       'barrier' with the last train's windows and the alarms'
+//                                       red over it; in the morning's views the morning's light
+//   Crossing.lying(g, c, t, o)          the outro: the walkman where it fell (on its side, a scuff
+//                                       on its corner, a skid behind it), the headphones beside
+//                                       it, the lead in a loose S, their long shadows; o: { stop
+//                                       (bar 180), reels (default t < stop: they turn on twos),
+//                                       playUp (default !reels: PLAY pops up, its lamp out) }
+//   Crossing.gull(g, c, t, o)           the outro's gull: flies in, lands at o.land, looks with its
+//                                       head tilted, steps in, pecks the left pad at o.peck,
+//                                       starts at o.stop (the click of PLAY): head up, wings half
+//                                       open, a hop back; then looks again. Defaults: bar 175
+//                                       beat 2, bar 178, bar 180. Both drawn in c (the view's
+//                                       camera), from o.between
+//   Crossing.LIE                        where they lie: { x, z, gy, phones, phonesYaw, faces, … }
+//   Crossing.dawnFig(c, col, k, p)      the morning's light on a paint at p (k −1 turned from the
+//                                       sun … 1 to it)
 //   Crossing.nightGrade(g[, [lo, hi][, light]])  grades a night painting's canvas in place (once,
 //                                       in its sprite); light: the same painting made with its
 //                                       lights (g without them), whose difference is laid over
@@ -102,8 +151,13 @@
 //        B(73) + 2/12, and from when it is no longer there, default never; held: t → the walkman's
 //        frame in her hand from gone on, or null: the lead is drawn from its plug there to the
 //        headphones, which stay lying on the mat) or false (none),
-//        between(g, c) (painted in the sky, behind everything the set stands), night
-//        (overrides the clock), halos: false, life: false (the paintings alone) }
+//        between(g, c) (painted in the sky, behind everything the set stands; in the views for
+//        figures, FIGS: barrier, pavement, pavement2, over the set, before fore), night
+//        (overrides the clock), halos: false, life: false (the paintings alone),
+//        train: { at, speed, cars } (barrier and the morning: when its nose comes in),
+//        doorShut (the morning: when the doors close again), walkman.lying (the morning's
+//        frontDawn: the walkman and headphones where they fell, drawn by lying()), dawn (set by
+//        the morning's views themselves) }
 const Crossing = (() => {
     const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
     const { clamp, lerp, mix, mul, tone, css } = P, pc = Sky.pc;

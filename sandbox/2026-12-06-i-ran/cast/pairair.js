@@ -382,10 +382,12 @@
     // lifted a little
     const WARMS = new Set(['skin', 'skinShade', 'nail', 'blush', 'mouth'].map((n) => P.C(Akane.C[n]).map(Math.round).join()));
     const keepSkin = (L) => (col, k) => {
-        const v = L(col, k), c = typeof col === 'string' ? P.C(col) : col;
-        if (!Array.isArray(c) || !WARMS.has(c.slice(0, 3).map(Math.round).join())) return v;
-        const Y = (a) => 0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2], s = Math.max(0.86, Y(v) / Math.max(1, Y(c)));
-        return c.slice(0, 3).map((x, i) => Math.min(255, x * s + (v[i] - x * s) * 0.22));
+        const c = typeof col === 'string' ? P.C(col) : col;
+        if (!Array.isArray(c) || !WARMS.has(c.slice(0, 3).map(Math.round).join())) return L(col, k);
+        // (its shade is the shade paint itself, a little darkened, as his skin's is: not the
+        // place's shade on it, which turns a cel shade grey)
+        const v = L(col, Math.max(k, 0.45)), Y = (a) => 0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2], s = clamp(Y(v) / Math.max(1, Y(c)), 0.9, 1.04);
+        return c.slice(0, 3).map((x, i) => Math.min(255, x * s + (v[i] - x * s) * 0.2));
     };
     // her head as her figure poses it: bowed, rolled and turned about the top of the neck, in the
     // body's lean and twist (AkaneFig's figure(): hdDir, hd)
@@ -502,8 +504,15 @@
         // his hand: what her hand goes behind (and her body, for her right arm behind it)
         const hisArm = Hand3.place(J.his), hisBox = handBoxes(hisArm);
         const torso = { c: Fa.world(TB([0, 1.12, 0.0])), ax: [Fa.dir([1, 0, 0]), Fa.dir(unit(sub(TB([0, 1.3, 0]), TB([0, 0.9, 0])))), Fa.dir(unit(sub(TB([0, 1, 1]), TB([0, 1, 0]))))], h: [0.1, 0.2, 0.065] };
-        left.hand.behind = hisBox;
-        right.hand.behind = [torso];
+        // (each arm's top goes in under its sleeve's white band: the bare arm Hand3 draws from the
+        // band down would otherwise be drawn over it)
+        const bandBox = (i, A) => {
+            const sd = i === 0 ? 1 : -1, S = TB(HER_SHO(sd)), h = A.hand, arm = Hand3.place({ shoulder: Fa.world(S), wrist: Fa.world(A.W), u: Fa.dir(unit(h.u)), w: Fa.dir(unit(h.w)), pose: h.pose, side: i === 0 ? 'right' : 'left', upper: HER_ARM.upper, fore: HER_ARM.fore, size: h.size, swivel: Fa.dir(h.swivel) });
+            const ax = unit(sub(Fa.own(arm.elbow), S)), n1 = perp(Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], ax), n2 = cross(ax, n1);
+            return { c: Fa.world(add(S, mul(ax, 0.101))), ax: [Fa.dir(ax), Fa.dir(n1), Fa.dir(n2)], h: [0.0085, 0.0335, 0.0335] };
+        };
+        left.hand.behind = [...hisBox, bandBox(1, left)];
+        right.hand.behind = [torso, bandBox(0, right)];
         const sw = 0.5 + 0.5 * Math.sin(tw * 9.1), sw2 = Math.sin(tw * 6.3 + 1);
         const pose = { ...PO, legs, arms: [right, left], skirt: { swing: [0.012 * sw2, -(0.08 + 0.04 * sw)] }, hang: -3.2, part: 0, camera: C, noBox: true };
         // side-on, a camera a little behind her side is taken as at her side (the figure then draws
