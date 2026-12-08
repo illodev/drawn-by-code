@@ -1,27 +1,30 @@
 // i-ran · the level crossing, the night road and the convenience store's front, painted as a
-// 1990s anime background. Global: Crossing. Needs CelPaint, CelFilm, Song, sets/sky.js (Sky)
-// and sets/konbini.js (Konbini) loaded first.
+// 1990s anime background. Global: Crossing. Needs CelPaint, CelFilm, Song, sets/sky.js (Sky),
+// sets/konbini.js (Konbini), sets/avenue.js (Avenue: its kit) and sets/road.js (Road) loaded first.
 //
 // One plan in metres seen by five cameras, as sets/town.js and sets/konbini.js are: the station
-// road, the railway, the houses, the poles and the store are the same in every view. The manner
-// is the town's and the store's: opaque paint that drifts, edges ruled by hand, many small true
-// things each its own painting; at night the period's darks (deep navy and slate, never a
-// violet), the lights warm in the houses and green-white in the store and the lamps.
+// road, the railway, the houses, the poles and the store are the same in every view. The station
+// road is sets/road.js's: its houses, its little station, its poles and its ground are painted by
+// road.js into our cameras, and so are the houses beyond the crossing (its painters are lent our
+// lots), so that the two sets cannot be told apart. The night is road.js's: its light (an indigo
+// tint, a blue-violet haze with distance), its sky (the dusk dome under an indigo veil, the
+// town's warm glow low down), the lit windows warm, the lamps green-white with their pools.
 //
 // THE PLAN (the road's frame, as the road and the avenue use it: x across the road, y up, z
 // along it; the avenue's near mouth is z = 0, the road runs towards −z):
-//   the station road: asphalt x −3.5…3.5 with white edge lines at ±3.05, a gutter of concrete
-//     covers to ±3.9, the lots' block walls at ±4.5; houses both sides to the T at z = −197.
-//     Walking towards −z, x > 0 is the road's right (the station's side) and Riku keeps to
-//     x = −0.6; traffic keeps left, so each approach's stop line and barrier are on its left
+//   the station road: road.js's (asphalt between white edge lines at ±2.95, the gutter's lids to
+//     ±3.6, the lots from ±3.6), houses both sides to the T at z = −197. Walking towards −z,
+//     x > 0 is the walker's left (the station's side; the camera is left-handed) and Riku keeps
+//     to x = −0.6; traffic keeps left, so the stop line before the crossing is on x > 0
 //   the railway: two tracks along x, centres z −118.25 and −121.75 (narrow gauge), on ballast
-//     from z −123.7 to −116.3, a deck of boards where the road crosses; overhead wires; a
-//     little station on the road's right (x > 0) just short of the crossing, its platform along
-//     the far track from x 6 to 92, its end and steps beside the crossing
-//   the crossing: an alarm on each corner (GATE): the X sign, two red lamps that blink in turn,
-//     a bell, the arrows; a barrier on the left of each approach (the far one at x = −4.25 on
-//     z −115.6, across Riku's lane; ours at x = +4.25 on z −124.4), its striped arm across the
-//     lane coming in
+//     from z −123.7 to −116.3, a deck of concrete panels where the road crosses; overhead wires.
+//     The little station is road.js's (on x > 0 at z −88…−97.5, its front to the road); beside
+//     the crossing only its platform's end: the platform along the far track from x 5.6 to 92,
+//     its ramp down to the road, its fences, a lamp and the name board
+//   the crossing: an alarm on each corner (GATE): the X sign, two red lamps in their hoods that
+//     blink in turn, a bell, the arrows; a barrier beside each, its striped arm across its half
+//     of the road (the far ones on z −115.6, Riku's at x = −4.25 across his path; ours on
+//     z −124.4); floodlights on A (his) and C (ours)
 //   the T: the road ends at a road across (kerbs z −197 and −203.4), and across it the
 //     convenience store faces up the road: its front is sets/konbini.js's window wall turned
 //     into this frame (x = kz − 5, z = −206 − kx: a rotation, so a camera here is the same
@@ -39,7 +42,7 @@
 //
 // THE CLOCK: night(t) = smoothstep(B(32), B(51), t). Each view is painted twice, at dusk and at
 // night (each one cached sprite, the sky left out), and the two are laid one over the other as
-// the clock says; the sky is the town's dusk dome (Sky) under a night dome of our own.
+// the clock says; the sky is the town's dusk dome (Sky) under road.js's indigo veil.
 //
 //   Crossing.back(g, env, view, t, o)   everything behind Riku, with its small life
 //   Crossing.fore(g, env, view, t, o)   what stands in front of him (crossing: his side's
@@ -62,16 +65,17 @@ const Crossing = (() => {
     const C = P.C;
 
     // ------------------------------------------------------------------ the plan
-    const ROAD = { half: 3.5, line: 3.05, gutter: 3.9, lot: 4.5, end: -197 };
+    // (road.js's: the asphalt to ±3.25, the gutter's lids to the lot line at ±3.6)
+    const K = Avenue.kit, ROAD = { half: Road.HALF - 0.35, line: Road.LINE, gutter: Road.HALF, lot: Road.HALF, end: -197 };
     const RAIL = { z: -120, track: [-118.25, -121.75], half: 0.535, top: 0.17, bed: [-123.7, -116.3], deck: [-123.1, -116.9], wire: 5.2 };
     const GATE = { far: -115.6, near: -124.4, x: 4.25 };
     const XBAR = { far: -194.8, kerbN: -197, kerbS: -203.4, front: -206 };
     const STORE = { x0: -9.7, x1: 1.75, z0: -212.4, h: 4.3 };
     const ST = { x0: 5.4, x1: 16.5, z0: -113.2, z1: -102.5, plat: [-116.75, -113.75], px: [5.6, 92], ph: 1.1, ramp: 4.7 };
     const LIGHT = { x: 2000, z: -1000 };
-    // the dome's azimuth is the road's heading + DOME (the sun went down up the road, behind the
-    // avenue; the green light came down inland, where the town's sky view looks)
-    const DOME = 45.6;
+    // the dome's azimuth is the road's heading + DOME (the avenue's and road.js's: the sun went down
+    // up the road, behind the avenue; the green light came down inland, where the town's sky view looks)
+    const DOME = K.AZ_Z;
     const KZ = (x) => x + 5, KX = (z) => -206 - z;   // road → the store's frame
 
     // eye, heading (degrees from +z towards +x), focal length and horizon (logical units)
@@ -99,38 +103,29 @@ const Crossing = (() => {
     // ------------------------------------------------------------------ air and light
     const SUNH = Sky.SUN - DOME, SUNV = [Math.sin(SUNH * DEG) * 0.95, 0.3, Math.cos(SUNH * DEG) * 0.95];
     const azOf = (c, p) => Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / DEG + DOME;
-    const DUSK = pc('#4a3b3d'), WARM = pc('#ffd9c2');
-    const NAVY = pc('#12203a'), SLATE = pc('#2a3548');
-    // the night dome: deep navy overhead, a slate-blue horizon with the town's glow in it, and
-    // where the sun went down the last of the light, a warm grey low over the roofs
-    const NSTOP = [0, 2, 6, 12, 22, 38, 60];
-    const NAWAY = ['#25334a', '#202d44', '#1a273d', '#152236', '#111c2f', '#0d1727', '#0a1220'].map(pc);
-    const NSUN = ['#4f4a58', '#433f52', '#333a4f', '#273248', '#1b263c', '#111b2e', '#0b1424'].map(pc);
-    function nightAt(az, el) {
-        let da = Math.abs(((az - Sky.SUN + 540) % 360) - 180);
-        const k = Math.exp(-((da / 58) ** 2)), e = clamp(el, 0, 60);
-        let i = 0;
-        while (i < NSTOP.length - 2 && NSTOP[i + 1] < e) i++;
-        const u = (e - NSTOP[i]) / (NSTOP[i + 1] - NSTOP[i]);
-        return mix(mix(NAWAY[i], NAWAY[i + 1], u), mix(NSUN[i], NSUN[i + 1], u), k);
-    }
-    // Designed, not computed. At dusk (mode 0) as the town paints it: a face is lighter and warmer
-    // the more it looks where the sun went down, deeper (a dusk brown, never a lavender) the more
-    // it looks away. At night (mode 1): the sky's light from above, a little of the afterglow, the
-    // rest a deep navy; the air takes both towards the horizon's colour.
-    // (lamps: how much of the local lamps it takes, 1 all; the train, painted once and moving
-    // past them, takes a share of the crossing's floodlights spread along its length)
+    // road.js's light, so that its houses and ours are one painting: at dusk a lavender tint and the
+    // dusk sky's haze with distance; at night the paint at 0.4–0.5 of its value, cooled, an indigo
+    // tint over it and a blue-violet haze with distance (the far town melts into the horizon's colour)
+    const DUSK_TINT = pc('#8a86a8'), NIGHT_TINT = pc('#2e3656'), NIGHT_HAZE = pc('#4b5478');
+    // road.js's k (−1 turned away … 1 to the sky) from a face's normal: tops take the sky, faces
+    // towards where the sun went down a little more, undersides the least
+    const kOf = (n) => {
+        const l = Math.hypot(n[0], n[1], n[2]) || 1, ny = n[1] / l, tw = (n[0] * SUNV[0] + n[2] * SUNV[2]) / (l * 0.95);
+        return clamp(0.45 * ny + 0.16 * tw - (ny < -0.3 ? 0.3 : 0), -1, 1);
+    };
+    // (k: a brightness for the paint, 1 as it is; lamps: how much of the local lamps it takes, 1 all;
+    // the train, painted once and moving past them, takes a share of the crossing's floodlights)
     function lit(c, mode, col, n, p, k = 1, lamps = 1) {
         col = C(col);
-        const d = c.dist(p);
+        if (k !== 1) col = mul(col, k);
+        const d = Math.max(0.5, c.dist(p)), kk = kOf(n), hy = clamp(p[1] / 6);
         if (!mode) {
-            const s = clamp((n[0] * SUNV[0] + n[1] * SUNV[1] + n[2] * SUNV[2]) * 0.62 + 0.48);
-            const v = mix(mix(mul(col, (0.5 + 0.52 * s) * k), DUSK, (1 - s) * 0.42), WARM, s * 0.24);
-            return mix(v, Sky.at(azOf(c, p), 0.8), (1 - Math.exp(-d / 640)));
+            const v = 0.84 + 0.09 * kk + 0.04 * hy;
+            const out = mix([col[0] * v * 0.95, col[1] * v * 0.93, col[2] * v * 1.02], DUSK_TINT, 0.16 - 0.04 * kk);
+            return mix(out, Sky.at(azOf(c, p), 1.2), 0.75 * (1 - Math.exp(-d / 150)));
         }
-        const up = clamp(n[1]), tw = clamp((n[0] * SUNV[0] + n[2] * SUNV[2]) / 0.95);
-        let v = mul(col, (0.22 + 0.12 * up + 0.04 * tw) * k);
-        v = mix(v, NAVY, 0.48 - 0.16 * up);
+        const v0 = 0.4 + 0.07 * kk + 0.05 * hy;
+        let v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], NIGHT_TINT, 0.36 - 0.06 * kk);
         // the lamps: what stands near one takes its light, more where it faces it
         const nl = Math.hypot(n[0], n[1], n[2]) || 1;
         let lamp = 0;
@@ -140,11 +135,12 @@ const Crossing = (() => {
             const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * Math.sqrt(d2) + 1e-6)) * 0.75 + 0.25);
             lamp += lamps * q[4] * f * Math.exp(-d2 / (q[3] * q[3]));
         }
-        if (lamp > 0.01) v = mix(v, mul(mix(col, q5(lamp), 0.18), 0.9 * Math.min(1.25, k)), clamp(lamp) * 0.8);
-        return mix(v, nightAt(azOf(c, p), 1.2), clamp((1 - Math.exp(-d / 320)) * 0.85));
+        if (lamp > 0.01) v = mix(v, mul(mix(col, LAMPC, 0.18), 0.86), clamp(lamp) * 0.75);
+        // the green light's rim on what faces it, while it is low over the town (the roofs' view)
+        if (c.rim) { const gl = Math.max(0, (n[0] * c.rim[0] + n[2] * c.rim[2]) / nl); if (gl > 0) v = mix(v, mix(v, GREENC, 0.5), gl * 0.16 * clamp(1 - d / 260)); }
+        return mix(v, NIGHT_HAZE, 0.7 * (1 - Math.exp(-d / 110)));
     }
     const LAMPC = pc('#e9f5df'), WINW = pc('#ffd796'), WINC = pc('#e6efd6'), STOREC = pc('#f1f8ea');
-    const q5 = () => LAMPC;
     // the night's lights that light what is near them: [x, y, z, reach (m), strength]
     let NLIGHTS = [];
 
@@ -1289,54 +1285,23 @@ const Crossing = (() => {
     }
 
     // ------------------------------------------------------------------ the night sky
-    // A bed laid from nightAt over the view's own part of the dome, dragged over with a wide dry
-    // brush; long dark bars of cloud low down, their undersides lit by the town; the stars live.
-    function nightSky(g, c) {
-        const v = c.view, q = 6, x0 = -40, y0 = -40, w = Math.ceil((W + 80) / q), h = Math.ceil((v.cy + 90) / q);
-        const t = document.createElement('canvas');
-        t.width = w;
-        t.height = h;
-        const tg = t.getContext('2d'), im = tg.createImageData(w, h), d = im.data;
-        for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
-            const [az, el] = Sky.dome(v, x0 + (x + 0.5) * q, y0 + (y + 0.5) * q), col = nightAt(az, el);
-            d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = 255;
-        }
-        tg.putImageData(im, 0, 0);
-        g.save();
-        g.imageSmoothingEnabled = true;
-        g.imageSmoothingQuality = 'high';
-        g.drawImage(t, x0, y0, w * q, h * q);
-        g.restore();
-        const box = { x: x0, y: y0, w: W + 80, h: v.cy + 90 };
-        g.save();
-        P.path(g, [[box.x, box.y], [box.x + box.w, box.y], [box.x + box.w, box.y + box.h], [box.x, box.y + box.h]]);
-        g.clip();
-        P.streaks(g, box, { seed: 'nsky/' + v.name, n: 420, len: 220, w: 9, dir: 0.02, spread: 0.04, a: 0.32, cols: (X, Y, r) => { const [az, el] = Sky.dome(v, X, Y); return tone(nightAt(az, el + (r() - 0.5) * 3), (r() - 0.5) * 0.04); } });
-        // the bars of cloud: dark slate, a lit underside where the town's glow catches them
-        for (const cl of NCLOUDS) {
-            const [cx, cy] = Sky.project(v, cl.az, cl.el), sw = cl.w * v.f * DEG, sh = cl.h * v.f * DEG;
-            if (cx + sw < -100 || cx - sw > W + 100 || Math.abs(((cl.az - v.yaw + 540) % 360) - 180) > 80) continue;
-            const r = P.rng(cl.seed), pts = [], N = 40, ph = [r() * 6.3, r() * 6.3, r() * 6.3];
-            for (let k = 0; k <= N; k++) {
-                const u = k / N, env = Math.pow(Math.sin(Math.PI * u), 0.6), lump = 0.55 + 0.25 * Math.sin(u * 9 + ph[0]) + 0.15 * Math.sin(u * 23 + ph[1]) + 0.08 * Math.sin(u * 47 + ph[2]);
-                pts.push([cx - sw / 2 + sw * u, cy - sh * env * Math.max(0.15, lump) * 1.25]);
-            }
-            for (let k = N; k >= 0; k--) { const u = k / N; pts.push([cx - sw / 2 + sw * u + sh * 0.6 * Math.sin(u * 5 + ph[2]), cy + sh * 0.18 * Math.pow(Math.sin(Math.PI * u), 0.5) * (0.6 + 0.4 * Math.sin(u * 13 + ph[0]))]); }
-            const base = mix(nightAt(cl.az, cl.el), '#0b1322', 0.45);
-            P.area(g, pts, base, { seed: cl.seed, wob: 2, step: 10, drift: 0.05, dir: 0, streak: 1.2 });
-            P.rule(g, [cx - sw * 0.45, cy - sh * 0.02], [cx + sw * 0.42, cy - sh * 0.04], mix(nightAt(cl.az, 1), '#6a6670', 0.4), Math.max(1.2, sh * 0.12), { seed: cl.seed + 'l', alpha: 0.7, dry: 0.3 });
-        }
-        g.restore();
+    // road.js's: the dusk dome (Sky) under an indigo veil drawn from the top, the warm low sky of the
+    // town's lights left showing at the horizon; our stars over it, on the dome. (A long lens keeps
+    // the dome's own focal length: its clouds are painted for the walk's lenses, as road.js has it.)
+    const skyOf = (c) => ({ name: 'crossing/' + c.name, yaw: c.view.yaw, f: Math.min(c.F, 1150), cy: c.cy });
+    function veil(g, c, n) {
+        if (n <= 0.01) return;
+        const gr = g.createLinearGradient(0, 0, 0, c.cy + 20);
+        gr.addColorStop(0, css(pc('#1c2346'), 0.82 * n));
+        gr.addColorStop(0.6, css(pc('#2b3560'), 0.62 * n));
+        gr.addColorStop(1, css(pc('#46507a'), 0.42 * n));
+        g.fillStyle = gr;
+        g.fillRect(-20, -20, W + 40, c.cy + 40);
     }
-    const NCLOUDS = [
-        { az: -70, el: 3.2, w: 40, h: 1.6, seed: 'nc1' }, { az: -20, el: 5.5, w: 26, h: 1.2, seed: 'nc2' }, { az: 30, el: 2.4, w: 34, h: 1.0, seed: 'nc3' },
-        { az: 95, el: 4.2, w: 30, h: 1.4, seed: 'nc4' }, { az: 150, el: 6.5, w: 36, h: 1.6, seed: 'nc5' }, { az: -125, el: 7.5, w: 28, h: 1.3, seed: 'nc6' },
-        { az: -160, el: 3.0, w: 44, h: 1.2, seed: 'nc7' }, { az: 200, el: 2.6, w: 30, h: 1.0, seed: 'nc8' },
-    ];
     const NSTARS = (() => { const r = P.rng('crossing/stars'); return Array.from({ length: 420 }, (_, i) => ({ az: r() * 360 - 180, el: Math.asin(0.05 + r() * 0.95) / DEG, s: 0.6 + r() * r() * 1.6, i })); })();
     function stars(g, c, t, a) {
         if (a < 0.02) return;
-        const v = c.view, dd = Math.floor(t * 12 + 1e-6);
+        const v = skyOf(c), dd = Math.floor(t * 12 + 1e-6);
         for (const s of NSTARS) {
             const da = ((s.az - v.yaw + 540) % 360) - 180;
             if (Math.abs(da) > 70) continue;

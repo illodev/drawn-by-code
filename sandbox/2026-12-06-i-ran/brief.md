@@ -129,7 +129,7 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | 104–105 pickup | The pivot | His foot turns in the dust. |
 | **Chorus 2** | | **He runs through a day and a night** |
 | 105–107 «ran» | Under the aurora | The run again, his shadow in three colours. |
-| 107–111 (the chorus's long line) | All night and day | One run cycle, and behind it the world changes on every bar line: the avenue by night, the river at dawn, rice fields at noon, the sea road at sunset, a mountain road by night; he is more ragged in each; and in every sky, small, the round cloud. In two of them she is in the picture too (a bus stop, a crossing), holding his walkman out. |
+| 107–111 (the chorus's long line) | Through a day and a night | One run cycle, and behind it the world changes on every bar line: the avenue by night, the river at dawn, rice fields at noon, the sea road at sunset, a mountain road by night; he is more ragged in each; and in every sky, small, the round cloud. In two of them she is in the picture too (a bus stop, a crossing), holding his walkman out. |
 | 112 stop | Postcard 2 | He is on his knees at the end of a pier, the cloud right above him: a painted still. |
 | **Solo** | | **One night** |
 | 113–115 | The headphones | She crouches and holds out the walkman. He takes it; she tilts her head at it; he puts the headphones on her. |

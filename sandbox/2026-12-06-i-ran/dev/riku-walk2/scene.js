@@ -28,14 +28,12 @@
     // the light his cels are shaded by, the way towards it in the world: the avenue's roof and the
     // lit shops behind the camera, from the upper left of the frame in the pans
     const LIGHT_PAN = [-0.5, 0.75, -0.3];
-    // ---- 41.92–48.41: the title (Avenue 'title'): from the video shop (2.0, 9.6) towards us
-    const FROM = [2.0, 9.6], TO = [-0.6, -0.3];
+    // ---- 41.92–48.41: the title (Avenue 'title'): standing where he pressed PLAY, nodding; from
+    // bar 28 walking towards us (RikuFig.walker: the call the lead's titleShot makes)
     function title(g, env, t) {
         const c = Avenue.cam('title');
         Avenue.back(g, env, 'title', t, { lit: 1 });
-        const w = W(t), d = Math.max(0, w.dist), Lp = Math.hypot(TO[0] - FROM[0], TO[1] - FROM[1]), u = Math.min(1, d / Lp);
-        const x = FROM[0] + (TO[0] - FROM[0]) * u, z = FROM[1] + (TO[1] - FROM[1]) * u, psi = Math.atan2(TO[0] - FROM[0], TO[1] - FROM[1]);
-        RikuFig.draw(g, camOf(c), x, z, avL(x, z), { psi, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: c, light: [-0.4, 0.75, -0.55], hp: { k: 1 }, nod: RikuFig.nodAt(t) });
+        RikuFig.walker(g, camOf(c), { t, camera: c, L: (x, z) => avL(x, z, 0.9) });
     }
     // ---- the pan: he walks in place at the frame's middle, the avenue slides behind him
     function pan(g, env, t) {
@@ -48,15 +46,29 @@
         RikuFig.draw(g, camOf(c), RX, zc, avL(RX, zc), { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: c, light: LIGHT_PAN, hp: { k: 1 } });
         Avenue.sideBack(g, env, 'low', t, { z: zc, layer: 'fore' });
     }
+    // ---- dev only (94–100 s, past the film's 93.91): his heads close, to judge each drawing big:
+    // from in front, 15° to his left, in profile; the avenue's light, a plain ground
+    const close = (yawDeg, walkT = null, d = 1.25, f = 1500, ty = 1.5) => (g, env, t) => {
+        g.fillStyle = '#cbbfae'; g.fillRect(0, 0, 1440, 1080);
+        const a = (yawDeg * Math.PI) / 180, x = 0, z = 0, e = [x - d * Math.sin(a) * -1, 1.45, z - d * Math.cos(a)];
+        const c = CelPaint.camera({ eye: e, target: [x, ty, z], f, cx: 720, cy: 560 });
+        const w = walkT == null ? null : W(walkT);
+        RikuFig.draw(g, camOf(c), x, z, avL(0.0, 2.0), { psi: Math.PI, ...(w ? { walk: { ph: w.ph, stride: w.stride } } : { on: 1 }), bag: true, camera: c, light: [-0.4, 0.75, -0.55], hp: { k: 1 } });
+    };
     let SHOTS = null;
     const list = () => [
         [B(25), B(29), 'title', title],
         [B(29), B(31), 'pan', pan],
         [B(31), B(32), 'trainers', low],
         [B(32), B(35), 'pan', pan],
+        [94, 95, 'front close', close(0)],
+        [95, 96, 'left 15 close', close(-15)],
+        [96, 97, 'profile close', close(90, 50.0)],
+        [97, 98, 'left 40 close', close(-40)],
+        [98, 99, 'front far', close(5, null, 17, 1150, 0.9)],
     ];
     Motion.scene({
-        fps: 24, duration: 94, logical: [1440, 1080],
+        fps: 24, duration: 99, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js',

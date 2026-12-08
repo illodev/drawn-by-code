@@ -2653,6 +2653,9 @@ const Avenue = (() => {
         side: { name: 'side', x: -3.0, y: 1.2, f: 1000, cx: 720, cy: 540, near: 1.0, look: 1, split: 2.4 },
         // the trainers' insert (bar 31): 0.3 m up, 1 m to the right of his feet (x −0.6), the paving sliding
         low: { name: 'low', x: -1.6, y: 0.3, f: 1000, cx: 720, cy: 400, near: 0.4, look: 1, split: 1.0, soft: 5 },
+        // the reels' insert (bar 33, out on the road at dusk): 'hip''s lens and horizon, 1 m to his
+        // right at the walkman's height, looking +x, painted far out of focus as 'hip' is
+        reels: { name: 'reels', x: -1.6, y: 0.92, f: 1800, cx: 720, cy: 800, near: 1.4, look: 1, split: 1.0, soft: 16 },
     };
     const PAD = 1200, STEP = 1, CHUNK = 6, SPEED = 0.62 * 147.7 / 60;   // the walk: a step a beat, 0.62 m a step
     // (the sky's azimuth of the plan's +z: the avenue's far mouth looks at the sunset, see mouth())
@@ -2765,7 +2768,7 @@ const Avenue = (() => {
     // the avenue as a world of the rigs: the left (or right) row from the mouth to the far end
     WORLDS.push({
         name: 'avenue', signAt: 2.0,
-        span: (rig) => [-0.4, Math.min(END, rig.name === 'low' ? 12 : 18)],
+        span: (rig) => [-0.4, Math.min(END, ({ low: 12, reels: 3.5 })[rig.name] ?? 18)],
         items: (g, c, L, units, sink) => paintView(g, null, L, { cam: c, sink, units }),
         ground: (g, c, L, z0, z1) => paintView(g, null, L, { cam: c, floor: [Math.max(-0.4, z0), z1] }),
         mix: () => 1,
@@ -2938,7 +2941,7 @@ const Avenue = (() => {
         return { ka: 1, a: (rig.f * dz) / pb.d, b: 0 };
     }
     /**
-     * The view of a rig ('side' | 'low') at t: the sky if any, the ground strips, and the pieces and
+     * The view of a rig ('side' | 'low' | 'reels') at t: the sky if any, the ground strips, and the pieces and
      * the live things of every world, the farthest first. o:
      *   z        the camera's z (default sideZ(t): the walk out of the avenue)
      *   layer    'back' (what is behind the walker: deeper than the rig's split) | 'fore' (what is in front)

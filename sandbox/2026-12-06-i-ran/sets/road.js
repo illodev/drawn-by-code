@@ -153,6 +153,7 @@ const Road = (() => {
         };
         const E = tools(g, c, S);
         E.Lf = Lf;
+        E.vis = (p) => c.depth(p) > Math.max(c.near, 0.2);
         // a stroke through points of the plan, cut where it passes behind the near plane (a wire
         // that runs past the camera would otherwise project to points a million pixels off)
         E.stroke3 = (pts3, wd, col, so) => {
@@ -187,8 +188,11 @@ const Road = (() => {
         grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(C.block, A(a0, h, 0), 0.25), E.L(C.block, pm, 0.05), E.L(mix(C.block, C.blockDark, 0.4), A(a0, 0.1, 0), -0.1)], { seed: 'rd/bw' + seed, drift: 0.025, streak: 0.5, wob: 0.4 });
         const len = a1 - a0;
         if (sc > 18) {
-            for (let y = 0.2; y < h - 0.05; y += 0.2) E.line(A(a0, y, 0.002), A(a1, y, 0.002), E.L(C.blockDark, pm, -0.2), clamp(sc * 0.008, 0.4, 1.6), { alpha: 0.55, dry: 0.2, seed: y });
-            if (sc > 40) for (let y = 0, row = 0; y < h - 0.05; y += 0.2, row++) for (let a = a0 + (row % 2 ? 0.2 : 0); a < a1; a += 0.4) E.line(A(a, y, 0.002), A(a, Math.min(h - 0.08, y + 0.2), 0.002), E.L(C.blockDark, pm, -0.2), clamp(sc * 0.007, 0.4, 1.3), { alpha: 0.45, dry: 0.3 });
+            const jc = E.L(mix(C.blockDark, T.deep, 0.25), pm, -0.25);
+            for (let y = 0.2; y < h - 0.05; y += 0.2) E.line(A(a0, y, 0.002), A(a1, y, 0.002), jc, clamp(sc * 0.01, 1, 2.2), { alpha: 0.65, dry: 0.2, seed: y });
+            if (sc > 30) for (let y = 0, row = 0; y < h - 0.05; y += 0.2, row++) for (let a = a0 + (row % 2 ? 0.2 : 0); a < a1; a += 0.4) E.line(A(a, y, 0.002), A(a, Math.min(h - 0.08, y + 0.2), 0.002), jc, clamp(sc * 0.009, 0.9, 1.8), { alpha: 0.55, dry: 0.3 });
+            // blocks a shade apart from one another, as a wall of them is
+            if (sc > 30) for (let y = 0, row = 0; y < h - 0.25; y += 0.2, row++) for (let a = a0 + (row % 2 ? 0.2 : 0); a < a1 - 0.4; a += 0.4) { const v = P.rng('bwb' + seed + row + '/' + a.toFixed(1))(); if (v < 0.35) E.fill([A(a + 0.01, y + 0.01, 0.001), A(a + 0.39, y + 0.01, 0.001), A(a + 0.39, y + 0.19, 0.001), A(a + 0.01, y + 0.19, 0.001)], E.L(mix(C.block, v < 0.17 ? T.deep : T.white, 0.12), pm, 0), 0.6); }
         }
         // a course of open blocks (the classic pierced pattern), and through them the garden's dark
         if (o.open && sc > 30) {
@@ -210,11 +214,22 @@ const Road = (() => {
         for (let i = 0; i <= 16; i++) { const a = lerp(a0, a1, i / 16); pts.push(E.pt(A(a, y1 - 0.06 * r(), -0.2))); }
         pts.push(E.pt(A(a1, y0, -0.25)), E.pt(A(a0, y0, -0.25)));
         area(g, pts, E.L(C.hedge, pm, 0), { seed: 'rd/hd' + seed, wob: 0.8, drift: 0.04 });
-        const n = Math.round((a1 - a0) * (y1 - y0) * 26);
-        for (let k = 0; k < n && sc > 14; k++) {
-            const a = lerp(a0, a1, r()), y = lerp(y0 + 0.05, y1 - 0.02, Math.sqrt(r())), p = E.pt(A(a, y, -0.18)), up = (y - y0) / (y1 - y0);
-            P.dab(g, p[0], p[1], sc * (0.05 + 0.04 * r()), sc * (0.035 + 0.025 * r()), r() * 3, E.L(up > 0.75 ? C.hedgeLit : up < 0.3 ? C.hedgeDark : C.hedge, p, up - 0.3), { alpha: 0.85, seed: k });
+        if (sc < 14) return;
+        // the hollows first (the dark inside the clipped mass), then the leaves in clumps, the top's lit
+        const n = Math.round((a1 - a0) * (y1 - y0) * 34);
+        for (let k = 0; k < n; k++) {
+            const a = lerp(a0, a1, r()), y = lerp(y0, y1 - 0.12, r()), p = E.pt(A(a, y, -0.16));
+            P.dab(g, p[0], p[1], sc * (0.06 + 0.05 * r()), sc * (0.03 + 0.03 * r()), r() * 3, E.L(mix(C.hedgeDark, T.deep, 0.3), A(a, y, -0.2), -0.6), { alpha: 0.55, seed: k });
         }
+        const m = Math.round((a1 - a0) * (y1 - y0) * 150);
+        for (let k = 0; k < m; k++) {
+            const a = lerp(a0, a1, r()), up = Math.sqrt(r()), y = lerp(y0 + 0.04, y1 - 0.02, up), cl = r(), p = E.pt(A(a, y, -0.18 - 0.04 * up));
+            const col = up > 0.82 ? (cl < 0.6 ? C.hedgeLit : C.hedge) : up < 0.35 ? (cl < 0.6 ? C.hedgeDark : C.hedge) : cl < 0.2 ? C.hedgeLit : cl < 0.55 ? C.hedgeDark : C.hedge;
+            const sz = sc * (0.025 + 0.025 * r());
+            P.dab(g, p[0], p[1], sz, sz * (0.6 + 0.3 * r()), r() * 3, E.L(col, A(a, y, -0.2), up - 0.25), { alpha: 0.9, seed: k + 7 });
+        }
+        // the sky on its clipped top: a broken light edge
+        if (sc > 40) for (let a = a0 + 0.05; a < a1 - 0.05; a += 0.06 + 0.06 * r()) { const p = E.pt(A(a, y1 - 0.02 - 0.03 * r(), -0.22)); P.dab(g, p[0], p[1], sc * 0.03, sc * 0.012, 0, E.L(mix(C.hedgeLit, T.white, 0.25), A(a, y1, -0.2), 0.4), { alpha: 0.75, seed: a * 100 }); }
     }
     // a pruned pine: a crooked trunk and its foliage in flat clouds, tier on tier
     function pine(E, p, h, seed) {
@@ -274,7 +289,10 @@ const Road = (() => {
         grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(col, A(a0, y1), 0.12), E.L(col, pm, 0.02), E.L(col, A(a0, y0), -0.1)], { seed: 'rd/fc' + seed, drift: 0.025, streak: 0.5, wob: 0.4 });
         if (sc < 8) return;
         const len = a1 - a0;
-        for (let k = 0; k < Math.round(len * 1.3); k++) { const a = a0 + r() * len; E.line(A(a, y1 - 0.04, 0.003), A(a, y1 - 0.3 - r() * 1.6, 0.003), E.L(mix(col, T.tar, 0.45), pm, -0.3), clamp(sc * (0.03 + 0.04 * r()), 0.6, 8), { alpha: 0.13 + 0.12 * r(), dry: 0.5, seed: k }); }
+        for (let k = 0; k < Math.round(len * 2.2); k++) { const a = a0 + r() * len; E.line(A(a, y1 - 0.04, 0.003), A(a, y1 - 0.3 - r() * 1.8, 0.003), E.L(mix(col, T.tar, 0.5), pm, -0.3), clamp(sc * (0.02 + 0.05 * r()), 0.6, 9), { alpha: 0.18 + 0.16 * r(), dry: 0.3, seed: k }); }
+        // the damp's blooms, soft, and the odd crack in the render
+        for (let k = 0; k < Math.round(len * 0.5); k++) { const a = a0 + r() * len, y = y0 + 0.4 + r() * (y1 - y0 - 0.6), p = E.pt(A(a, y, 0.003)); P.dab(g, p[0], p[1], sc * (0.25 + 0.35 * r()), sc * (0.18 + 0.25 * r()), r() * 3, E.L(mix(col, T.tar, 0.35), pm, -0.2), { alpha: 0.1, seed: k + 50 }); }
+        if (sc > 25) for (let k = 0; k < Math.round(len * 0.4); k++) { let a = a0 + 0.2 + r() * (len - 0.4), y = y0 + 0.5 + r() * (y1 - y0 - 0.8); const pts = []; for (let j = 0; j < 6; j++) { pts.push(A(a, y, 0.004)); a += (r() - 0.5) * 0.12; y -= 0.06 + r() * 0.08; } E.stroke3(pts, clamp(sc * 0.006, 0.4, 1.4), E.L(mix(col, T.deep, 0.5), pm, -0.3), { t0: 0.3, t1: 0.1, alpha: 0.6, seed: k }); }
         E.fill([A(a0, y0, 0.004), A(a1, y0, 0.004), A(a1, y0 + 0.28, 0.004), A(a0, y0 + 0.28, 0.004)], E.L(mix(col, C.tarDark, 0.35), pm, -0.2), 0.75);
         if (sc > 30) for (let k = 0; k < Math.round(len * 2); k++) { const a = a0 + r() * len, y = y0 + 0.3 + r() * (y1 - y0 - 0.5), p = E.pt(A(a, y, 0.003)); P.dab(g, p[0], p[1], sc * (0.05 + 0.08 * r()), sc * (0.03 + 0.05 * r()), r() * 3, E.L(mix(col, r() < 0.5 ? T.white : T.tar, 0.18), pm, 0), { alpha: 0.35, seed: k }); }
     }
@@ -296,7 +314,10 @@ const Road = (() => {
             if (sc > 22) for (let u = 0.04; u < 1; u += 0.06) for (const xe of [xf - ov, xb + ov]) { const p = E.pt(Z(lerp(xe, xr, u), lerp(h - 0.05, yr, u) + vt * 0.6, 0.27)); P.dab(g, p[0], p[1], sc * 0.06, sc * 0.05, 0, E.L(rc, pm, 0.3), { alpha: 0.9, seed: u * 100 + xe }); }
         } else if (b.top) E.box(Z(xf - 0.05, top, 0.02), Z(xb + 0.05, top + 0.12, -0.12), C.cap, {});
         if (sc < 8) return;
-        for (let k = 0; k < Math.round((xb - xf) * 1.1); k++) { const x = lerp(xf, xb, r()); E.line(Z(x, top - 0.03, 0.003), Z(x, top - 0.3 - r() * 1.5, 0.003), E.L(mix(col, T.tar, 0.5), pm, -0.4), clamp(sc * (0.03 + 0.04 * r()), 0.6, 7), { alpha: 0.14 + 0.12 * r(), dry: 0.5, seed: k }); }
+        for (let k = 0; k < Math.round((xb - xf) * 2); k++) { const x = lerp(xf, xb, r()); E.line(Z(x, top - 0.03, 0.003), Z(x, top - 0.3 - r() * 1.8, 0.003), E.L(mix(col, T.tar, 0.5), pm, -0.4), clamp(sc * (0.02 + 0.05 * r()), 0.6, 8), { alpha: 0.18 + 0.16 * r(), dry: 0.3, seed: k }); }
+        for (let k = 0; k < Math.round((xb - xf) * 0.6); k++) { const x = lerp(xf + 0.3, xb - 0.3, r()), y = 0.5 + r() * (top - 0.9), p = E.pt(Z(x, y, 0.003)); P.dab(g, p[0], p[1], sc * (0.25 + 0.35 * r()), sc * (0.2 + 0.3 * r()), r() * 3, E.L(mix(col, T.tar, 0.35), pm, -0.4), { alpha: 0.1, seed: k + 50 }); }
+        // the joints of the boards the wall is clad in, or of its render's panels
+        if (sc > 20) for (let y = 0.45; y < top - 0.1; y += b.clad ? 0.18 : 0.9) E.line(Z(xf, y, 0.003), Z(xb, y, 0.003), E.L(mix(col, T.deep, 0.35), pm, -0.4), clamp(sc * (b.clad ? 0.006 : 0.008), 0.4, 1.6), { alpha: b.clad ? 0.5 : 0.3, dry: 0.3, seed: y });
         E.fill([Z(xf, 0, 0.004), Z(xb, 0, 0.004), Z(xb, 0.28, 0.004), Z(xf, 0.28, 0.004)], E.L(mix(col, C.tarDark, 0.4), pm, -0.4), 0.8);
         if (b.endWin !== false && xb - xf > 3) {
             const x0 = xf + 1.2 + r() * Math.max(0, xb - xf - 3.4), wq = E.lr((u, v) => E.pt(Z(x0 + 0.6 * u, 1.3 + 0.7 * v, 0.01)));
@@ -892,10 +913,53 @@ const Road = (() => {
     // Two storeys of dark weatherboard and plaster close to the line: a wooden lattice over the
     // window by the door, the sliding door of frosted panes, the little tiled roof between the
     // floors (its own sheared piece), upstairs a rail and a bamboo blind half down, pots at its foot.
+    // An end wall clad in corrugated tin (an old house's side, x from xf to xb, h high): painted
+    // once and faded, the sheets lapped, rust run down from every lap and gathered at the foot;
+    // a frosted window low, one upstairs, a hood over the kitchen's fan, the gutter's downpipe
+    function tinEnd(E, Z, xf, xb, h, seed) {
+        const { g } = E, pm = Z((xf + xb) / 2, h / 2), sc = E.sc(pm), r = P.rng('rd/tin' + seed), tin = pc('#9a7a70'), rust = pc('#d4834a');
+        const q = E.lr((u, v) => E.pt(Z(lerp(xf, xb, u), lerp(0.22, h, v), 0.01)));
+        grade(g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(tin, Z(xf, h), -0.1), E.L(tin, pm, -0.25), E.L(mix(tin, rust, 0.3), Z(xf, 0.3), -0.35)], { seed: 'rd/tin' + seed, drift: 0.05, streak: 0.7, wob: 0.3 });
+        if (sc < 8) return;
+        // the corrugations, a light crest and its dark trough
+        const step = 0.076 * (sc > 45 ? 1 : sc > 22 ? 2 : 4);
+        if (sc > 14) for (let x = xf + 0.03; x < xb - 0.02; x += step) {
+            E.line(Z(x, 0.24, 0.012), Z(x, h - 0.02, 0.012), E.L(mix(tin, T.deep, 0.55), pm, -0.45), clamp(sc * 0.02, 1.2, 3), { alpha: 0.6, dry: 0.2, seed: x });
+            if (sc > 30) E.line(Z(x + step * 0.45, 0.24, 0.012), Z(x + step * 0.45, h - 0.02, 0.012), E.L(mix(tin, T.white, 0.45), pm, 0.1), clamp(sc * 0.014, 1.1, 2.2), { alpha: 0.45, dry: 0.3, seed: x + 1 });
+        }
+        // the laps of the sheets, and the rust from them and from the nails
+        const laps = [1.95, 3.7];
+        for (const y of laps) { E.line(Z(xf, y - 0.015, 0.013), Z(xb, y - 0.015, 0.013), E.L(mix(tin, T.deep, 0.6), pm, -0.4), clamp(sc * 0.02, 1.2, 3), { alpha: 0.7, dry: 0 }); E.line(Z(xf, y + 0.01, 0.013), Z(xb, y + 0.01, 0.013), E.L(mix(tin, T.white, 0.4), pm, 0.2), clamp(sc * 0.016, 1, 2.5), { alpha: 0.7, dry: 0 }); }
+        for (let k = 0; k < Math.round((xb - xf) * 6); k++) {
+            const x = xf + 0.1 + r() * (xb - xf - 0.2), y0 = [h - 0.05, ...laps][k % 3];
+            E.line(Z(x, y0, 0.014), Z(x, y0 - 0.25 - r() * 1.3, 0.014), E.L(rust, pm, 0.15), clamp(sc * (0.02 + 0.045 * r()), 1.4, 8), { alpha: 0.4 + 0.3 * r(), dry: 0.15, t1: 0.2, seed: k });
+        }
+        for (let k = 0; k < Math.round((xb - xf) * 2); k++) { const x = xf + 0.2 + r() * (xb - xf - 0.4), y = 0.3 + r() * 0.5, p = E.pt(Z(x, y, 0.014)); P.dab(g, p[0], p[1], sc * (0.15 + 0.3 * r()), sc * (0.08 + 0.12 * r()), 0, E.L(mix(rust, T.deep, 0.2), pm, -0.2), { alpha: 0.45, seed: k }); }
+        // the foot: a concrete plinth, splashed
+        E.fill([Z(xf, 0, 0.02), Z(xb, 0, 0.02), Z(xb, 0.24, 0.02), Z(xf, 0.24, 0.02)], E.L(pc('#b3aaa2'), pm, -0.3));
+        // the windows: frosted glass in an aluminium frame (lit inside at night), a rail before the upper one
+        for (const [x0, x1, y0, y1] of [[xf + 2.1, xf + 2.8, 1.25, 1.9], [xf + 1.4, xf + 2.6, 3.95, 4.75]]) {
+            const wq = E.lr((u, v) => E.pt(Z(lerp(x0, x1, u), lerp(y0, y1, v), 0.02)));
+            poly(g, rect(wq, -0.06, 1.06, -0.06, 1.06), E.L(pc('#cfd3d4'), pm, 0.2));
+            poly(g, rect(wq, 0, 1, 0, 1), E.night ? mix(C.lit, C.glassNight, 0.55) : E.L(mix(C.glassDusk, T.white, 0.4), pm, 0.25));
+            if (sc > 16) { rule(g, wq(0.5, 0), wq(0.5, 1), E.L(C.sash, pm, 0), w(E, pm, 0.03, 0.5, 3), { dry: 0 }); P.dab(g, ...wq(0.3, 0.3), sc * 0.12, sc * 0.08, 0, pc('#ffffff'), { alpha: 0.12 }); }
+            if (y0 > 3) { const rq = E.lr((u, v) => E.pt(Z(lerp(x0 - 0.1, x1 + 0.1, u), lerp(y0 - 0.05, y0 + 0.45, v), 0.16))); for (let u = 0; u <= 1.001; u += 0.125) rule(g, rq(u, 0), rq(u, 1), E.L(T.tin, pm, -0.1), w(E, pm, 0.02, 0.5, 3), { dry: 0 }); rule(g, rq(0, 1), rq(1, 1), E.L(T.tin, pm, 0), w(E, pm, 0.035, 0.6, 4), { dry: 0 }); }
+        }
+        // the kitchen fan's hood, its grease run down the tin
+        const hx = xf + 4.6, hq = E.lr((u, v) => E.pt(Z(lerp(hx, hx + 0.36, u), lerp(1.85, 2.2, v), 0.12)));
+        E.line(Z(hx + 0.18, 1.84, 0.02), Z(hx + 0.18, 1.1, 0.02), E.L(mix(rust, T.deep, 0.4), pm, -0.3), clamp(sc * 0.12, 0.6, 14), { alpha: 0.35, dry: 0.7 });
+        poly(g, rect(hq, 0, 1, 0, 1), E.L(T.tin, pm, 0.1));
+        poly(g, rect(hq, 0, 1, 0, 0.25), E.L(mix(T.tin, T.deep, 0.4), pm, -0.3));
+        // the downpipe from the gutter, its brackets
+        const px = xb - 0.15;
+        E.line(Z(px, h, 0.07), Z(px, 0.05, 0.07), E.L(pc('#b9b3a8'), pm, 0.05), w(E, pm, 0.075, 0.7, 7), { dry: 0 });
+        if (sc > 20) for (let y = 0.8; y < h; y += 1.4) E.line(Z(px - 0.06, y, 0.075), Z(px + 0.06, y, 0.075), E.L(T.deep, pm, -0.2), w(E, pm, 0.025, 0.5, 3), { dry: 0 });
+    }
     function oldHouse(E, L) {
         const { s, z0, z1 } = L, xf = HALF + 0.35, za = z0 - 0.3, zb = z1 + 0.3, len = za - zb, board = pc('#7d6158'), plaster = pc('#e6dccb'), tile = pc('#5f6878');
         bldg(E, {
-            s, xf, xb: xf + 7, za, zb, h: 5.3, wall: plaster, seed: 'old', roof: { rise: 1.5, col: tile, aerial: true },
+            s, xf, xb: xf + 7, za, zb, h: 5.3, wall: plaster, seed: 'old', roof: { rise: 1.5, col: tile, aerial: true }, endWin: false,
+            end: (Z, ze, sg) => tinEnd(E, Z, xf, xf + 7, 5.3, 'old' + sg),
             front: (A) => {
                 const { g } = E, pm = A(len / 2, 1.5), sc = E.sc(pm), r = P.rng('rd/old');
                 // the weatherboard of the lower storey: boards overlapping, each its shade under it
@@ -1094,8 +1158,19 @@ const Road = (() => {
                 const { g } = E, pm = Af(len / 2, 1.5), sc = E.sc(pm), r = P.rng('rd/stn');
                 // boards: vertical battens over the cream, a dark skirting
                 const q = qOf(E, Af, 0, len, 0, h, 0.003);
-                if (sc > 10) for (let u = 0.02; u < 1; u += 0.3 / len) rule(g, q(u, 0.12), q(u, 1), E.L(mix(wall, T.deep, 0.2), pm, -0.1), clamp(sc * 0.02, 0.5, 3), { alpha: 0.5, dry: 0 });
-                poly(g, rect(q, 0, 1, 0, 0.12), E.L(pc('#7a8190'), pm, -0.1));
+                if (sc > 10) for (let u = 0.02; u < 1; u += 0.3 / len) {
+                    rule(g, q(u, 0.3), q(u, 1), E.L(mix(wall, T.deep, 0.35), pm, -0.2), clamp(sc * 0.022, 1.1, 3.4), { alpha: 0.75, dry: 0 });
+                    if (sc > 24) rule(g, q(u + 0.012 / len, 0.3), q(u + 0.012 / len, 1), E.L(mix(wall, T.white, 0.4), pm, 0.3), clamp(sc * 0.01, 0.8, 1.6), { alpha: 0.6, dry: 0 });
+                }
+                // the rain down the boards from the eave (the doors and windows go over it)
+                if (sc > 8) for (let k = 0; k < 18; k++) { const a = r() * len; E.line(Af(a, h - 0.05, 0.004), Af(a, h - 0.4 - r() * 1.2, 0.004), E.L(T.deep, pm, -0.4), clamp(sc * (0.02 + 0.04 * r()), 0.8, 5), { alpha: 0.16 + 0.1 * r(), dry: 0.3 }); }
+                // the wainscot: lapped boards stained dark to the rail, scuffed at the foot
+                const wc = pc('#7f6a60'), wq = qOf(E, Af, 0, len, 0.12, h * 0.3, 0.006);
+                grade(g, rect(wq, 0, 1, 0, 1), wq(0.5, 1), wq(0.5, 0), [E.L(wc, pm, 0.05), E.L(mix(wc, T.deep, 0.15), pm, -0.2)], { seed: 'rd/stnwc', drift: 0.03, streak: 0.5 });
+                if (sc > 12) for (let v = 0.2; v < 1; v += 0.2) rule(g, wq(0, v), wq(1, v), E.L(mix(wc, T.deep, 0.45), pm, -0.3), clamp(sc * 0.012, 0.9, 2.2), { alpha: 0.7, dry: 0.2, seed: v });
+                E.box(Af(-0.02, h * 0.3, 0.05), Af(len + 0.02, h * 0.3 + 0.06, 0), pc('#6b5650'), {});
+                for (let k = 0; k < 12 && sc > 12; k++) { const a = r() * len, p = E.pt(Af(a, 0.18 + r() * 0.2, 0.008)); P.dab(g, p[0], p[1], sc * (0.08 + 0.12 * r()), sc * (0.03 + 0.04 * r()), 0, E.L(mix(wc, T.deep, 0.4), pm, -0.3), { alpha: 0.4, seed: k + 30 }); }
+                poly(g, rect(q, 0, 1, 0, 0.12 / h), E.L(pc('#7a8190'), pm, -0.1));
                 // the doors under the porch: two leaves of glass in steel, lit inside
                 const pa0 = z0 - STATION.pz0, pa1 = z0 - STATION.pz1;
                 const dq = qOf(E, Af, pa0 + 0.35, pa1 - 0.35, 0.02, 2.2, 0.01);
@@ -1131,7 +1206,6 @@ const Road = (() => {
                 }
                 // its windows each side, a lamp over the doors
                 windowOn(E, Af, len - 1.9, len - 0.5, 1.0, 2.1, 'stn-w', { dark: true, frost: true });
-                if (sc > 8) for (let k = 0; k < 10; k++) { const a = r() * len; E.line(Af(a, h - 0.05, 0.004), Af(a, h - 0.4 - r(), 0.004), E.L(T.deep, pm, -0.4), clamp(sc * 0.03, 0.5, 4), { alpha: 0.1, dry: 0.5 }); }
             },
         });
         // the porch: its ceiling (seen from under it), its gable with the clock, the posts
@@ -1147,9 +1221,18 @@ const Road = (() => {
         // the bench before the front, a red post box at the forecourt's edge, a sand bucket
         E.put(A(1.5, 0.45, 0.6), () => {
             const pm = A(1.5, 0.45, 0.6);
-            E.box(A(0.8, 0.42, 0.75), A(2.4, 0.47, 0.4), pc('#8fb0c8'), {});
-            E.box(A(0.8, 0.47, 0.42), A(2.4, 0.85, 0.38), pc('#8fb0c8'), {});
-            for (const a of [0.9, 2.3]) E.line(A(a, 0, 0.7), A(a, 0.42, 0.7), E.L(T.steelDark, pm, 0), w(E, pm, 0.03, 0.6, 3), { dry: 0 });
+            const bc = pc('#8fb0c8');
+            // its steel frame: the legs, the arms, then the slats of the seat and of the back
+            for (const a of [0.88, 2.32]) {
+                E.line(A(a, 0, 0.72), A(a, 0.44, 0.72), E.L(T.steelDark, pm, 0), w(E, pm, 0.035, 0.8, 4), { dry: 0 });
+                E.line(A(a, 0, 0.42), A(a, 0.82, 0.42), E.L(T.steelDark, pm, -0.2), w(E, pm, 0.035, 0.8, 4), { dry: 0 });
+                E.line(A(a, 0.62, 0.74), A(a, 0.62, 0.42), E.L(T.steelDark, pm, 0.1), w(E, pm, 0.03, 0.7, 3.5), { dry: 0 });
+            }
+            for (const [d0, d1] of [[0.74, 0.64], [0.62, 0.52], [0.5, 0.41]]) E.box(A(0.8, 0.42, d0), A(2.4, 0.46, d1), bc, {});
+            for (const y of [0.55, 0.7]) E.box(A(0.8, y, 0.43), A(2.4, y + 0.1, 0.4), mix(bc, T.deep, 0.08), {});
+            // an advertisement on its back, as station benches have
+            const bq = E.lr((u, v) => E.pt(A(lerp(1.1, 2.1, u), lerp(0.56, 0.79, v), 0.435)));
+            if (E.sc(pm) > 20) E.text(bq, '山田米店', { u: 0.08, v: 0.86, cw: 0.2, ch: 0.62, col: E.L(pc('#2f4f86'), pm, 0.1), bold: 0.13 });
         }, 0, [[s * (xf - 0.8), 0, z0 - 2.6], [s * (xf - 0.3), 0.9, z0 - 0.6]]);
         E.put([s * (HALF + 0.5), 0.7, z0 - 0.6], () => {
             const p = [s * (HALF + 0.5), 0, z0 - 0.6], sc = E.sc(p), red = pc('#d4433a');
@@ -1173,7 +1256,15 @@ const Road = (() => {
         const G = (z, y, d = 0) => [s * (xp - d), y, z], pm = G(zm, 3.6), sc = E.sc(pm), cream = pc('#efe6cf');
         // the gable's triangle of boards
         E.fill([G(pz0, y0), G(pz1, y0), G(zm, ya)], E.L(cream, pm, 0.1));
-        if (sc > 14) for (let z = pz0 - 0.12; z > pz1; z -= 0.12) { const yt = ya - (Math.abs(z - zm) / ((pz0 - pz1) / 2)) * (ya - y0); E.line(G(z, y0, 0.002), G(z, yt, 0.002), E.L(mix(cream, T.deep, 0.18), pm, -0.1), clamp(sc * 0.006, 0.4, 1.4), { alpha: 0.6, dry: 0.2 }); }
+        if (sc > 14) for (let z = pz0 - 0.12; z > pz1; z -= 0.12) { const yt = ya - (Math.abs(z - zm) / ((pz0 - pz1) / 2)) * (ya - y0); E.line(G(z, y0, 0.002), G(z, yt, 0.002), E.L(mix(cream, T.deep, 0.32), pm, -0.2), clamp(sc * 0.01, 1, 2.4), { alpha: 0.7, dry: 0.2, seed: z }); }
+        // the shade the bargeboards and the roof's edge cast down the boards, the rain's streaks
+        for (const ze of [pz0, pz1]) E.fill([G(ze, y0, 0.003), G(zm, ya, 0.003), G(zm, ya - 0.3, 0.003), G(ze + (zm - ze) * 0.12, y0, 0.003)], E.L(mix(cream, T.deep, 0.45), pm, -0.4), 0.45);
+        if (sc > 14) { const r = P.rng('rd/gbl'); for (let k = 0; k < 14; k++) { const z = lerp(pz0 - 0.3, pz1 + 0.3, r()), yt = ya - (Math.abs(z - zm) / ((pz0 - pz1) / 2)) * (ya - y0) - 0.15; E.line(G(z, yt, 0.004), G(z, yt - 0.3 - r() * 0.7, 0.004), E.L(mix(cream, T.tar, 0.5), pm, -0.3), clamp(sc * (0.015 + 0.03 * r()), 0.8, 5), { alpha: 0.2 + 0.15 * r(), dry: 0.6, seed: k }); } }
+        // a louvred vent high in the gable
+        const vy = 4.02, vq = E.lr((u, v) => E.pt(G(lerp(zm + 0.22, zm - 0.22, u), lerp(vy, vy + 0.3, v), 0.01)));
+        poly(g, rect(vq, -0.08, 1.08, -0.1, 1.1), E.L(C.woodDark, pm, 0));
+        poly(g, rect(vq, 0, 1, 0, 1), E.L(mix(T.deep, C.woodDark, 0.3), pm, -0.5));
+        if (sc > 20) for (let v = 0.12; v < 1; v += 0.22) poly(g, [vq(0, v), vq(1, v), vq(1, v + 0.1), vq(0, v + 0.1)], E.L(mix(cream, C.woodDark, 0.5), pm, 0.2));
         // the bargeboards and the roof's edge over them
         for (const ze of [pz0 + 0.25, pz1 - 0.25]) {
             E.line(G(ze, y0 - 0.08, 0.06), G(zm, ya + 0.12, 0.06), E.L(mix(pc('#6c7891'), T.deep, 0.3), pm, 0.2), w(E, pm, 0.16, 1.2, 14), { dry: 0 });
@@ -1196,6 +1287,9 @@ const Road = (() => {
         const at = (a, rr, d = 0) => [s * (x - d), y + Math.cos(a) * rr, z - Math.sin(a) * rr * s * (E.eye[0] < x * s ? 1 : -1)];
         // (a is clockwise from twelve as we face it: from the road the face's right is −z)
         const ring = (rr, d) => Array.from({ length: 40 }, (_, i) => E.pt(at((i / 40) * Math.PI * 2, rr, d)));
+        // its shadow on the boards (the sky's light from above), the case's side, then its front
+        { const sh0 = ring(r * 1.2, 0.002).map((p) => [p[0] + sc * 0.03, p[1] + sc * 0.07]); P.path(g, sh0); g.fillStyle = css(E.L(pc('#5b5048'), C0, -0.5), 0.38); g.fill(); }
+        P.path(g, ring(r * 1.16, 0.0)); g.fillStyle = css(E.L(pc('#2b3039'), C0, -0.3)); g.fill();
         P.path(g, ring(r * 1.16, 0.05)); g.fillStyle = css(E.L(pc('#3d4350'), C0, 0)); g.fill();
         P.path(g, ring(r * 1.1, 0.07)); g.fillStyle = css(E.L(pc('#b9bec6'), C0, 0.3)); g.fill();
         P.path(g, ring(r, 0.08)); g.fillStyle = css(E.night ? mix(pc('#f6f1e2'), C.lit, 0.25) : E.L(pc('#f6f2e8'), C0, 0.5)); g.fill();
@@ -1397,6 +1491,84 @@ const Road = (() => {
     // lot's earth, the allotments' furrows, the shop's floor lit by its tubes, the verge's grass),
     // the far fields under the far town.
     const MANHOLES = [[1.0, -14.5], [-0.8, -38.0], [1.1, -61.0], [-0.9, -84.2], [0.9, -104.6]];
+    // The road's wear, laid cell by cell (6 m of road each, its own seed), so that a strip of a pan
+    // and a whole view paint the same road: patches of newer and older asphalt with their tarred
+    // seams, a trench made good across a lane, cracks run with tar, oil, the grit of the surface,
+    // a steel grating over the gutter now and then. Everything is cut to z from za down to zb.
+    function asphalt(E, za, zb) {
+        const { g } = E, cut = (a, b) => [Math.min(za, a), Math.max(zb, b)], xa = HALF - 0.35, quad = (x0, x1, a, b, y = 0) => [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]];
+        const seam = (pts, sc, k) => E.stroke3(pts, clamp(sc * 0.03, 0.5, 5), E.L(mix(C.tarDark, T.deep, 0.35), pts[0], -0.3), { t0: 0.9, t1: 0.9, alpha: 0.7, seed: k });
+        const wob = (r, p0, p1, n, amp) => Array.from({ length: n + 1 }, (_, i) => { const u = i / n; return [lerp(p0[0], p1[0], u) + (i && i < n ? (r() - 0.5) * amp : 0), 0.004, lerp(p0[2], p1[2], u) + (i && i < n ? (r() - 0.5) * amp : 0)]; });
+        for (let k = Math.floor(zb / 6); k <= Math.floor(za / 6); k++) {
+            const r = P.rng('rd/asph/' + k), c0 = k * 6, mid = [0, 0, c0 + 3], sc = E.sc(mid);
+            if (sc < 3) continue;
+            // patches: rectangles of other asphalt, darker when newer, sealed round with tar
+            for (let n = 0, N = 1 + Math.floor(r() * 2.2); n < N; n++) {
+                const wx = 0.8 + r() * 1.8, x0 = clamp((r() - 0.5) * 2 * xa, -xa, xa - wx), ll = 1 + r() * 3.2, z0 = c0 + 0.2 + r() * Math.max(0.1, 5.6 - ll), newer = r() < 0.6;
+                const [a, b] = cut(z0 + ll, z0);
+                if (a <= b) continue;
+                const pm2 = [x0 + wx / 2, 0, (a + b) / 2];
+                const jx = () => (r() - 0.5) * 0.08;
+                E.fill([[x0 + jx(), 0.002, a], [x0 + wx + jx(), 0.002, a], [x0 + wx + jx(), 0.002, b], [x0 + jx(), 0.002, b]], E.L(mix(C.tar, newer ? T.deep : T.white, newer ? 0.26 + 0.1 * r() : 0.26), pm2, 0.2), 0.88);
+                if (E.sc(pm2) > 25) {
+                    for (const x of [x0, x0 + wx]) seam(wob(r, [x, 0, a], [x, 0, b], 6, 0.03), E.sc(pm2), n + x);
+                    for (const z of [z0 + ll, z0]) if (z <= za && z >= zb) seam(wob(r, [x0, 0, z], [x0 + wx, 0, z], 5, 0.03), E.sc(pm2), n + z);
+                }
+            }
+            // a trench made good across the lane by the shops (a pipe laid to a house)
+            if (r() < 0.35) {
+                const z0 = c0 + 0.5 + r() * 4.5, x1 = -0.4 + r() * 1.4;
+                const [a, b] = cut(z0 + 0.5, z0);
+                if (a > b) {
+                    const pm2 = [(x1 + xa) / 2, 0, z0];
+                    E.fill(quad(x1, xa, a, b, 0.002), E.L(mix(C.tar, T.white, 0.3), pm2, 0.25), 0.92);
+                    if (E.sc(pm2) > 25) for (const z of [z0 + 0.5, z0]) if (z <= za && z >= zb) seam(wob(r, [x1, 0, z], [xa, 0, z], 8, 0.04), E.sc(pm2), z);
+                }
+            }
+            // cracks, run with tar: mostly along the road, wandering
+            for (let n = 0, N = 2 + Math.floor(r() * 3); n < N; n++) {
+                let x = (r() - 0.5) * 2 * (xa - 0.3), z = c0 + r() * 6;
+                const pts = [], along = r() < 0.7, m = 6 + Math.floor(r() * 8);
+                for (let j = 0; j < m; j++) {
+                    if (z <= za && z >= zb) pts.push([x, 0.004, z]);
+                    else if (pts.length) break;
+                    if (along) { z -= 0.25 + r() * 0.2; x += (r() - 0.5) * 0.16; } else { x += 0.22 + r() * 0.15; z += (r() - 0.5) * 0.16; }
+                }
+                if (pts.length > 2 && E.sc(pts[0]) > 25) E.stroke3(pts, clamp(E.sc(pts[0]) * 0.016, 0.5, 3.2), E.L(mix(C.tarDark, T.deep, 0.3), pts[0], -0.4), { t0: 0.3, t1: 0.3, alpha: 0.75, seed: k * 7 + n });
+            }
+            // oil, where the cars stand to let one another by
+            if (r() < 0.6) {
+                const x = (r() < 0.5 ? -1 : 1) * 1.25 + (r() - 0.5) * 0.4, z = c0 + 0.5 + r() * 5;
+                if (z <= za && z >= zb && E.vis([x, 0, z]) && E.sc([x, 0, z]) > 12) { const p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); P.dab(g, p[0], p[1], ss * 0.5, ss * 0.5 * Math.max(0.12, Math.abs(E.c.fwd[1]) + 0.1), 0, E.L(T.deep, [x, 0, z], 0), { alpha: 0.13, seed: k }); }
+            }
+            // the surface mottled where it has worn to its stones, or been darkened by the wet
+            if (sc > 12) for (let n = 0; n < 30; n++) {
+                const x = (r() - 0.5) * 2 * xa, z = c0 + r() * 6, pale = r() < 0.6, R = 0.2 + 0.45 * r();
+                if (z > za || z < zb) continue;
+                const pp = [x, 0, z], ss = E.sc(pp);
+                if (ss < 12 || ss > 1100 || !E.vis(pp)) continue;
+                const p = E.pt(pp);
+                P.dab(g, p[0], p[1], ss * R, ss * R * (0.12 + 1.1 * Math.abs(E.c.fwd[1])), 0, E.L(mix(C.tar, pale ? T.white : T.deep, 0.35), pp, 0.2), { alpha: 0.2, seed: n + 900 });
+            }
+            // the grit: the stones of the surface, pale and dark, thicker where nobody drives
+            if (sc > 12) for (let n = 0; n < 1600; n++) {
+                const x = (r() - 0.5) * 2 * xa, z = c0 + r() * 6, pale = r() < 0.55, rr = r(), rs = r();
+                if (z > za || z < zb) continue;
+                const pp = [x, 0, z], ss = E.sc(pp);
+                if (ss < 45 || ss > 1100 || !E.vis(pp) || (Math.abs(Math.abs(x) - 1.25) > 0.9 && rr < 0.4)) continue;
+                const p = E.pt(pp);
+                P.dab(g, p[0], p[1], ss * (0.018 + 0.022 * rs), ss * (0.009 + 0.01 * rs) * (1 + 4 * Math.abs(E.c.fwd[1])), 0, E.L(mix(C.tar, pale ? T.white : T.deep, 0.5), pp, 0.2), { alpha: 0.7, seed: n });
+            }
+            // a steel grating over the gutter, every other cell
+            if ((k & 1) === 0) for (const s of [1, -1]) {
+                const z0 = c0 + 2.6 + (s < 0 ? 1.4 : 0), z1 = z0 - 0.6, x0 = s * (HALF - 0.33), x1 = s * (HALF - 0.02);
+                if (z0 > za || z1 < zb) continue;
+                const pm2 = [s * (HALF - 0.17), 0, z0 - 0.3];
+                E.fill(quad(Math.min(x0, x1), Math.max(x0, x1), z0, z1, 0.007), E.L(pc('#5d5a5e'), pm2, -0.1));
+                if (E.sc(pm2) > 30) for (let z = z0 - 0.05; z > z1 + 0.02; z -= 0.05) E.stroke3([[x0, 0.008, z], [x1, 0.008, z]], clamp(E.sc(pm2) * 0.014, 0.4, 2.4), E.L(pc('#8b8689'), pm2, 0.3), { t0: 1, t1: 1, alpha: 0.9 });
+            }
+        }
+    }
     function ground(E, z0, z1) {
         const { g } = E, za = Math.max(z0, z1), zb = Math.min(z0, z1), quad = (x0, x1, a, b, y = 0) => [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]];
         const zm = (za + zb) / 2, pm = [0, 0, zm];
@@ -1413,7 +1585,7 @@ const Road = (() => {
                 // the furrows in the allotments, the path between them
                 for (let x = 12.6; x < 27; x += 0.8) E.line([x, 0.004, a + 0.6], [x, 0.004, b - 0.8], E.L(mix(C.earth, T.deep, 0.35), [x, 0, (a + b) / 2], -0.3), w(E, [x, 0, (a + b) / 2], 0.18, 0.6, 12), { alpha: 0.6, dry: 0.3, seed: x });
                 const r = P.rng('rd/lotg' + a);
-                for (let k = 0; k < 220; k++) { const x = lerp(HALF, 12, r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 6) P.dab(g, p[0], p[1], ss * (0.3 + 0.3 * r()), ss * (0.05 + 0.05 * r()), 0, E.L(r() < 0.6 ? C.weedDark : C.weed, [x, 0, z], 0.1), { alpha: 0.7, seed: k }); }
+                for (let k = 0; k < 220; k++) { const x = lerp(HALF, 12, r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 6 && E.vis([x, 0, z])) P.dab(g, p[0], p[1], ss * (0.3 + 0.3 * r()), ss * (0.05 + 0.05 * r()), 0, E.L(r() < 0.6 ? C.weedDark : C.weed, [x, 0, z], 0.1), { alpha: 0.7, seed: k }); }
             } else if (L.kind === 'station' || L.kind === 'bikes' || L.kind === 'flats') {
                 const xr = L.kind === 'station' ? STATION.xf : L.kind === 'flats' ? FLATS.xf : SHED.xb;
                 E.fill(quad(HALF, xr, a, b), E.L(pc('#cfc6bc'), [HALF + 1, 0, (a + b) / 2], 0.25));
@@ -1422,7 +1594,7 @@ const Road = (() => {
             } else if (L.kind === 'verge') {
                 E.fill(quad(HALF, 60, a, b), E.L(pc('#93a77f'), [8, 0, (a + b) / 2], 0.2));
                 const r = P.rng('rd/verge' + a);
-                for (let k = 0; k < 260; k++) { const x = lerp(HALF, 20, r() * r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 6) P.dab(g, p[0], p[1], ss * (0.25 + 0.3 * r()), ss * 0.06, 0, E.L(r() < 0.5 ? C.weed : C.weedDark, [x, 0, z], 0.2), { alpha: 0.6, seed: k }); }
+                for (let k = 0; k < 260; k++) { const x = lerp(HALF, 20, r() * r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 6 && E.vis([x, 0, z])) P.dab(g, p[0], p[1], ss * (0.25 + 0.3 * r()), ss * 0.06, 0, E.L(r() < 0.5 ? C.weed : C.weedDark, [x, 0, z], 0.2), { alpha: 0.6, seed: k }); }
             } else if (L.kind === 'tv') {
                 E.fill(quad(HALF, HALF + 3.0, a, b), E.I(pc('#d9d4c6'), [HALF + 1.5, 0, (a + b) / 2], 0.3));
                 for (let x = HALF + 0.3; x < HALF + 3; x += 0.3) E.line([x, 0.003, a], [x, 0.003, b], E.I(pc('#b9b2a4'), [x, 0, a], 0), w(E, [x, 0, a], 0.01, 0.4, 1.2), { alpha: 0.5 });
@@ -1430,20 +1602,17 @@ const Road = (() => {
         }
         // (the crossing's corridor beyond the fence: bare ballast, the crossing's own set paints it)
         if (zb < -115.5) E.fill(quad(HALF + 0.2, 400, Math.min(za, -115.5), Math.max(zb, -124.5)), E.L(pc('#9c958f'), [30, 0, -120], 0));
-        // the asphalt, its repairs and cracks, the grain
+        // the asphalt: its tone, the lanes the tyres have polished, then what a town road gathers
         const xa = HALF - 0.35;
         grade(g, E.c.poly(quad(-xa, xa, za, zb)), E.pt([0, 0, za]), E.pt([0, 0, zb]), [E.L(C.tar, pm, 0.25), E.L(C.tar, pm, 0.2)], { seed: 'rd/tar' + za, drift: 0.02, streak: 0.4, flat: true });
+        for (const sd of [-1, 1]) {
+            for (const [x, wd, col, al] of [[0.55, 0.5, T.white, 0.1], [1.95, 0.5, T.white, 0.1], [1.25, 0.7, T.deep, 0.1]]) for (let j = 0; j < 3; j++) {
+                const ww = wd * (1 - j * 0.3);
+                E.fill(quad(sd * x - ww / 2, sd * x + ww / 2, za, zb, 0.001), E.L(mix(C.tar, col, 0.5), [sd * x, 0, zm], 0.2), al);
+            }
+        }
+        asphalt(E, za, zb);
         const r = P.rng('rd/asph' + Math.round(za));
-        for (let k = 0; k < Math.round((za - zb) * 0.5); k++) {
-            const x = (r() - 0.5) * 5.6, z = lerp(za, zb, r()), lw = 0.6 + r() * 1.8, ll = 0.8 + r() * 3;
-            E.fill(quad(x - lw / 2, x + lw / 2, z, z - ll, 0.002), E.L(mix(C.tar, r() < 0.5 ? T.deep : T.white, 0.12), [x, 0, z], 0.2), 0.55);
-        }
-        for (let k = 0; k < Math.round((za - zb) * 0.8); k++) {
-            const x = (r() - 0.5) * 6, z = lerp(za, zb, r()), pts = [];
-            for (let j = 0; j < 5; j++) pts.push(E.pt([x + (r() - 0.5) * 0.6 * j, 0.003, z - j * 0.25]));
-            if (E.sc([x, 0, z]) > 30) P.stroke(g, pts, clamp(E.sc([x, 0, z]) * 0.008, 0.4, 2), E.L(C.tarDark, [x, 0, z], -0.3), { t0: 0.6, t1: 0.2, alpha: 0.6 });
-        }
-        if (E.sc([0, 0, zm]) > 20) for (let k = 0; k < Math.round((za - zb) * 60); k++) { const x = (r() - 0.5) * 2 * xa, z = lerp(za, zb, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 50) P.dab(g, p[0], p[1], ss * 0.025, ss * 0.012, 0, E.L(mix(C.tar, r() < 0.5 ? T.white : T.deep, 0.25), [x, 0, z], 0.2), { alpha: 0.6, seed: k }); }
         // the edge lines, worn
         for (const sd of [-1, 1]) {
             E.fill(quad(sd * LINE - 0.075, sd * LINE + 0.075, za, zb, 0.004), E.L(C.lineW, [sd * LINE, 0, zm], 0.3), 0.92);
@@ -1453,7 +1622,7 @@ const Road = (() => {
         if (za > -114.8 && zb < -114.4) E.fill(quad(0.1, LINE - 0.2, -114.4, -114.85, 0.005), E.L(C.lineW, [1.5, 0, -114.6], 0.3), 0.95);
         // the manholes: an iron lid in its ring, a pattern cast on it
         for (const [x, z] of MANHOLES) {
-            if (z > za + 0.4 || z < zb - 0.4) continue;
+            if (z > za + 0.4 || z < zb - 0.4 || !E.vis([x, 0, z + 0.4]) || !E.vis([x, 0, z - 0.4])) continue;
             const ring = (R) => Array.from({ length: 24 }, (_, i) => E.pt([x + Math.cos((i / 24) * 6.283) * R, 0.004, z + Math.sin((i / 24) * 6.283) * R]));
             P.path(g, ring(0.36)); g.fillStyle = css(E.L(pc('#8a8682'), [x, 0, z], 0.2)); g.fill();
             P.path(g, ring(0.3)); g.fillStyle = css(E.L(pc('#5f5b5c'), [x, 0, z], 0.1)); g.fill();
@@ -1544,14 +1713,17 @@ const Road = (() => {
         P.glow(g, m[0], m[1], rx, Math.max(ry, rx * 0.08), C.tube, 0.34 * on, 'screen');
         P.glow(g, m[0], m[1], rx * 0.5, Math.max(ry * 0.5, rx * 0.05), pc('#fbfff4'), 0.22 * on, 'screen');
     }
-    function lampHead(g, c, l, on, k = 1) {
+    // (k: the glow's strength; min: its least size in px, so that a far lamp still reads as one, a
+    // star of the cross filter on it)
+    function lampHead(g, c, l, on, k = 1, min = 0) {
         const hp = [l.x - l.arm + 0.25, l.y - 0.03, l.z];
         if (c.depth(hp) < 0.5) return;
         const [x, y] = c.pt(hp), sc = c.F / c.depth(hp);
         if (x < -400 || x > W + 400 || y < -400) return;
         if (on > 0.01) {
-            P.glow(g, x, y, sc * 2.2, sc * 1.6, C.tube, 0.35 * on * k, 'screen');
-            P.glow(g, x, y, sc * 0.7, sc * 0.4, pc('#ffffff'), 0.55 * on * k, 'screen');
+            P.glow(g, x, y, Math.max(sc * 2.2, min * 2.2), Math.max(sc * 1.6, min * 1.5), C.tube, 0.35 * on * k, 'screen');
+            P.glow(g, x, y, Math.max(sc * 0.7, min * 0.55), Math.max(sc * 0.4, min * 0.4), pc('#ffffff'), 0.55 * on * k, 'screen');
+            if (min > 0 && sc <= 60) CelFilm.sparkle(g, x, y, Math.max(min * 1.6, sc * 0.9), 0, { color: '#f4fff0', alpha: 0.42 * on, twinkle: 0, seed: l.i });
         }
         // the tube itself, under the cover (seen from below)
         const a = c.pt([hp[0] - 0.24, hp[1], hp[2]]), b = c.pt([hp[0] + 0.24, hp[1], hp[2]]);
@@ -1621,23 +1793,27 @@ const Road = (() => {
 
     // ------------------------------------------------------------------ the road as a world of the avenue's rigs
     const SPANS = [[-24, -0.4], [-117, -79]];
+    // what each of the avenue's rigs sees of the road (the reels' insert: bar 33 just past the
+    // mouth, bar 45 by the bicycle park, where Z holds at −103.4)
+    const RIG_SPANS = { side: SPANS, reels: [[-9, -0.4], [-110, -97]] };
     WORLDS.push({
         name: 'road', signAt: 2.0,
-        spans: (rig) => (rig.name === 'side' ? SPANS : []),
+        spans: (rig) => RIG_SPANS[rig.name] ?? [],
         items: (g, c, L, units, sink) => paintRoad(g, c, L, { sink, units }),
         ground: (g, c, L, z0, z1) => paintRoad(g, c, L, { floor: [z0, z1] }),
         mix: (t, st) => st?.night ?? night(t),
         pieceMix: (pb, t) => (pb.tag === 'win' ? winMix(pb.id, pb.zs, t) : undefined),
         sky: (g, env, rig, c, t) => {
-            if (rig.name !== 'side' || c.eye[2] > 6) return;
-            const v = { name: 'road-' + rig.name, yaw: AZ_Z + 90 * rig.look, f: rig.f, cy: rig.cy };
+            if (!RIG_SPANS[rig.name] || c.eye[2] > 6) return;
+            // (a long lens keeps the sky's own: its clouds are painted for the walk's lenses)
+            const v = { name: 'road-' + rig.name, yaw: AZ_Z + 90 * rig.look, f: Math.min(rig.f, 1150), cy: rig.cy };
             Sky.back(g, env, v, t);
             nightSky(g, v, t);
             greenLight(g, c, t);
         },
-        onGround: (g, rig, c, t) => { if (rig.name === 'side') for (const l of LAMPS) if (Math.abs(l.z - c.eye[2]) < 14) lampPool(g, c, l, lampOn(l.i, t)); },
+        onGround: (g, rig, c, t) => { if (RIG_SPANS[rig.name]) for (const l of LAMPS) if (Math.abs(l.z - c.eye[2]) < 14) lampPool(g, c, l, lampOn(l.i, t)); },
         live: (rig, zc, t) => {
-            if (rig.name !== 'side' || zc > 4) return [];
+            if (!RIG_SPANS[rig.name] || zc > 4) return [];
             const out = [], d = (x) => (x - rig.x) * rig.look, c0 = sideCamFor(rig, zc), L = lightOf(c0, 1);
             const mixL = (col, p, k) => mix(lightOf(c0, 0)(col, p, k), L(col, p, k), night(t));
             if (zc > -26 && zc < 6) out.push({ d: d(HALF - TV.d) - 0.02, draw: (g, c) => screens(g, c, t) });
@@ -1705,7 +1881,7 @@ const Road = (() => {
         }
         if (view === 'lamps') {
             for (const l of LAMPS) lampPool(g, c, l, lampOn(l.i, t));
-            for (const l of LAMPS) lampHead(g, c, l, lampOn(l.i, t), 1.2);
+            for (const l of LAMPS) lampHead(g, c, l, lampOn(l.i, t), 1.3, 16);
         }
         return c;
     }

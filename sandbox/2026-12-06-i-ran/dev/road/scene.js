@@ -1,5 +1,5 @@
 // i-ran · dev · intro B's painted backgrounds from the title to dusk on the station road
-// (sets/avenue.js's 'title', 'side' and 'low' views, sets/road.js), each shot on its own time
+// (sets/avenue.js's 'title' view and rigs 'side', 'low' and 'reels', sets/road.js), each shot on its own time
 // in the film, with a Mob stand-in for Riku (Mob 'riku', walking) where he will be. The lead's
 // cels, credits and lettering are not here.
 //
@@ -23,6 +23,8 @@
         // bars 29–31 and 32: the walk out of the avenue, seen from his right (the rig 'side')
         [B(29), B(31), 'side', (g, env, t) => walkAv(g, env, t)],
         [B(32), B(33), 'side', (g, env, t) => walkRoad(g, env, t)],
+        // bar 33: the reels' insert (the rig 'reels', far out of focus; the lead's walkman close-up goes over it)
+        [B(33), B(34), 'reels', (g, env, t) => Avenue.sideBack(g, env, 'reels', t)],
         // bars 33–39 and 40–49: the walk's pan down the station road (bars 45 and 47 are other shots: here the walk goes on)
         [B(33), B(39), 'pan', (g, env, t) => walkRoad(g, env, t)],
         // bar 39: the station clock's insert

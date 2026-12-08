@@ -302,6 +302,41 @@ const RikuFig = (() => {
         earAt: [0, 16],
     };
     // the card's point → the head's own metres (x his right; the card lies on the near side)
+    // His head from IN FRONT (the title, the crossing: the camera within 22° of his face): a
+    // drawing of its own on the approved head's landmarks and units (millimetres; the eye line y 0,
+    // the nose's point 41 under it, the mouth 60, the chin 86, the hair's top 160 over it), x to
+    // the screen's right from the face's middle. Its eyes are the approved near eye (F2.near), the
+    // one on the screen's right mirrored, 30 apart; the brows the same. It is a card square to the
+    // camera at the bridge of his nose; each part is set off by its depth (dz, millimetres behind
+    // the bridge) as the head turns, so the cheeks and the hair slide against the nose.
+    //   - the face: a wide round face narrowing to a small chin, the shade on the cheek away from
+    //     the light, the fringe's shadow across the forehead;
+    //   - the hair: a dome a little wider than the face, tufts sticking out over the cups and down
+    //     past them by the jaw, a lick at the crown; the fringe over the forehead in eight pointed
+    //     strands to the brows, one between the eyes longer; the slate needles of light on the
+    //     crown, the partings.
+    const FRONTH = (() => {
+        const half = [[0, -96], [36, -92], [60, -74], [70, -48], [72, -20], [72, 2], [70, 22], [64, 40], [55, 55], [43, 68], [29, 78], [15, 84], [6, 86.6]];
+        const face = [...half, ...half.slice(1).reverse().map(([x, y]) => [-x, y])];
+        const mir = (pts, dx = 0) => pts.map((q) => [-q[0] + dx, ...q.slice(1)]);
+        const mv = (pts, dx) => pts.map((q) => [q[0] + dx, ...q.slice(1)]);
+        const E = F2.near, eyeL = { ...E, upper: mv(E.upper, -14), lower: mv(E.lower, -14), shut: mv(E.shut, -14), lowerLine: mv(E.lowerLine, -14), crease: mv(E.crease, -14), brow: mv(E.brow, -14), iris: { ...E.iris, x: E.iris.x - 14 } };
+        const eyeR = { ...E, upper: mir(E.upper, 14), lower: mir(E.lower, 14), shut: mir(E.shut, 14), lowerLine: mir(E.lowerLine, 14), crease: mir(E.crease, 14), brow: mir(E.brow, 14), iris: { ...E.iris, x: -E.iris.x + 14 } };
+        return {
+            face, eyes: [eyeL, eyeR],
+            // the cheek away from the light (for the light from the screen's left; mirrored)
+            shade: [[70, -48, 1], [72, -20], [72, 2], [70, 22], [64, 40], [55, 55], [43, 68], [29, 78], [15, 84, 1], [30, 70], [42, 54], [52, 34], [58, 12], [60, -12], [62, -40]],
+            nose: [[3.5, 33], [5.5, 38.5], [2, 41.5]], noseShade: [[1, 30], [5.5, 38.5], [2, 41.5], [0.5, 37]],
+            mouth: { soft: [[-9, 60.5], [-3, 61.6], [3, 61.6], [9, 60.5]], smile: [[-11.5, 57.4], [-5.5, 60.8], [0, 61.6], [5.5, 60.8], [11.5, 57.4]], lip: [[-4, 67.5], [0, 68], [4, 67.5]] },
+            jaw: half.slice(6).concat(half.slice(7).reverse().map(([x, y]) => [-x, y])),
+            mass: [[0, -160], [26, -157], [52, -148], [74, -132], [92, -110], [104, -84], [110, -58], [126, -42, 1], [109, -32], [112, -8], [128, 6, 1], [106, 10], [104, 30], [113, 54, 1], [96, 40], [88, 56], [86, 72, 1], [78, 50], [72, 30], [60, 40], [0, 52], [-60, 40], [-72, 30], [-78, 50], [-85, 74, 1], [-90, 54], [-98, 38], [-115, 50, 1], [-104, 28], [-108, 8], [-129, 1, 1], [-112, -10], [-110, -34], [-127, -45, 1], [-108, -60], [-104, -86], [-92, -112], [-72, -134], [-50, -149], [-26, -157], [-11, -160], [-4, -177, 1], [3, -161]],
+            under: [[[104, 30, 1], [113, 54], [96, 40], [88, 56], [86, 72], [78, 50], [72, 30], [86, 20]], [[-72, 30, 1], [-78, 50], [-85, 74], [-90, 54], [-98, 38], [-115, 50], [-104, 28], [-88, 20]]],
+            fringe: [[-80, -40], [-86, -78], [-72, -112], [-40, -136], [0, -144], [40, -136], [72, -112], [86, -78], [80, -40], [79, -22, 1], [70, -42], [62, -16, 1], [55, -40], [44, -22, 1], [35, -44], [22, -17, 1], [12, -40], [1, -2, 1], [-7, -40], [-19, -16, 1], [-29, -42], [-41, -21, 1], [-51, -42], [-62, -15, 1], [-71, -40], [-80, -25, 1]],
+            fringeShade: [[[1, -2, 1], [12, -40], [22, -17, 1], [18, -36], [10, -46], [5, -30]], [[-41, -21, 1], [-29, -42], [-19, -16, 1], [-24, -34], [-31, -48], [-37, -36]], [[62, -16, 1], [70, -42], [79, -22, 1], [74, -40], [68, -50], [64, -34]]],
+            lines: [[[-6, -150], [-2, -112], [6, -72], [12, -40]], [[24, -148], [40, -116], [50, -80], [55, -40]], [[-36, -144], [-38, -110], [-32, -74], [-29, -42]], [[70, -120], [86, -94], [96, -64]], [[-70, -122], [-84, -96], [-94, -64]]],
+            lights: [[[-54, -128, 1], [-46, -114], [-40, -98, 1], [-50, -112]], [[-28, -136, 1], [-24, -120], [-22, -102, 1], [-30, -118]], [[-4, -140, 1], [-2, -124], [0, -106, 1], [-6, -122]], [[20, -138, 1], [24, -122], [26, -104, 1], [18, -120]], [[44, -130, 1], [50, -116], [54, -100, 1], [44, -114]]],
+        };
+    })();
     const sideP = (X, Y, sd = 1) => [sd * 0.068, -0.01 - Y / 1000, 0.006 + X / 1000];
 
     // ================================================================== the bare arm
@@ -566,7 +601,18 @@ const RikuFig = (() => {
     })();
 
     // ================================================================== the figure
+    // The line of a small figure is thin, as the crowd kit's is (cast/mob.js: about a 160th of the
+    // figure's height, never under 0.7): his drawn at the hero's weight down to 380 px tall and
+    // thinner below it (the title's 108 px figure, the crossing's), or the outline eats the face.
+    // (Cel.optical scales every line drawn in screen terms; the frame is 1440 logical wide.)
     function draw(g, cam, x, z, L, o = {}) {
+        const h = cam(x, 0.9, z)[2] * 1.69, k = clamp((h * 0.0062) / (Cel.LINE * 0.9), 0.3, 1);
+        if (!g || k > 0.999 || !g.canvas) return drawFig(g, cam, x, z, L, o);
+        const m = g.getTransform(), opt0 = (Cel.local(g, 1) * Math.hypot(m.a, m.b)) / (g.canvas.width / 1440);
+        Cel.optical(opt0 * k);
+        try { return drawFig(g, cam, x, z, L, o); } finally { Cel.optical(opt0); }
+    }
+    function drawFig(g, cam, x, z, L, o = {}) {
         const q = opts(o), psi = q.psi, Rg = Mob.rig('riku', cam, x, z, q), B = Rg.B;
         // (his shoulders 2.2 cm narrower each side than the crowd kit's: the joints in towards the
         // neck along the shoulder line; the shirt's TEE is cut to match)
@@ -757,6 +803,9 @@ const RikuFig = (() => {
         // that (o.view forces one)
         const hF0 = rot([0, 0, 1]), toE0 = sub(eye, at([0, 0, 0])), yawE = Math.acos(clamp(dot(unit([hF0[0], 0, hF0[2]]), unit([toE0[0], 0, toE0[2]])), -1, 1));
         const HV = o.view ?? (yawE < 0.38 ? 'front' : yawE < 1.05 ? 'q' : yawE < 2.2 ? 'side' : 'back');
+        // (the three-quarter card is his right side's; from his left it is drawn mirrored, at his
+        // left eye's inner corner)
+        const MIR = eye[0] < 0 ? -1 : 1, ECs = [MIR * EC[0], EC[1], EC[2]];
 
         // ---------------------------------------------------------------- the headphones: where they are
         // Each cup: c where its foam meets its shell, n the way the foam faces, a the way to its
@@ -770,7 +819,7 @@ const RikuFig = (() => {
         // (the near ear 26 mm behind it, the far one 150, behind the face). In the head's own axes,
         // so the cups bow with it.
         const CAMH = eye[2] > 0.2 && o.camera ? (() => { const R = rotInv(ownDir(o.camera.right), 1, 0), Uq = rotInv(ownDir(o.camera.up), 1, 0), F = rotInv(ownDir(o.camera.fwd), 1, 0); return { R, U: Uq, F, D: len(sub(at(EC), eye)) }; })() : null;
-        const earOnCard = (near) => { const [cx, cy, dz] = near ? [-77, 19, 0.026] : [54, 24, 0.15], m = (0.001 * (CAMH.D + dz)) / CAMH.D; return add(add(EC, add(mul(CAMH.R, cx * m), mul(CAMH.U, -cy * m))), mul(CAMH.F, dz)); };
+        const earOnCard = (near) => { const [cx, cy, dz] = near ? [-77, 19, 0.026] : [54, 24, 0.15], m = (0.001 * (CAMH.D + dz)) / CAMH.D; return add(add(ECs, add(mul(CAMH.R, MIR * cx * m), mul(CAMH.U, -cy * m))), mul(CAMH.F, dz)); };
         const nearSd = eye[0] > 0 ? 1 : -1;
         const hpK = clamp(o.hp?.k ?? 0);
         // (the far cup is not held: the band drags it up after the near hand, a drawing or two
@@ -779,7 +828,7 @@ const RikuFig = (() => {
         const cupAt = (sd, k) => {
             const c0 = T(sd * CUP.x, CUP.y, CUP.z), n0 = unit(turn(CUP.y, [-sd * 0.35, 0.8, 0.5])), a0 = perp(turn(CUP.y, [0, 0.3, -1]), n0);
             if (k <= 0) return { c: c0, n: n0, a: a0, b: cross(n0, a0) };
-            const c1 = at(HV === 'side' ? (() => { const q = sideP(SIDEH.earAt[0], SIDEH.earAt[1]); return [sd * 0.099, q[1], q[2]]; })() : CAMH ? earOnCard(sd === nearSd) : [sd * 0.101, -0.016, -0.004]), n1 = unit(rot([-sd, 0, 0])), a1 = perp(rot([sd * 0.1, 1, -0.06]), n1);
+            const c1 = at(HV === 'side' ? (() => { const q = sideP(SIDEH.earAt[0], SIDEH.earAt[1]); return [sd * 0.099, q[1], q[2]]; })() : CAMH && HV === 'q' ? earOnCard(sd === nearSd) : [sd * 0.101, -0.016, -0.004]), n1 = unit(rot([-sd, 0, 0])), a1 = perp(rot([sd * 0.1, 1, -0.06]), n1);
             const q = slerp(qOf(n0, a0), qOf(n1, a1), k), n = unit(qRot(q, [1, 0, 0])), a = perp(qRot(q, [0, 1, 0]), n), sw = Math.sin(Math.PI * k);
             return { c: add(lerp3(c0, c1, k), turn(1.45, [sd * 0.06 * sw, 0.015 * sw, -0.01 * sw])), n, a, b: cross(n, a) };
         };
@@ -889,7 +938,7 @@ const RikuFig = (() => {
         // as well as a CelPaint camera)
         const V = o.camera ? Hand3.view(o.camera.right ? o.camera : { eye: o.camera.eye, right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], F: o.camera.f, cx: o.camera.cx, cy: o.camera.cy }) : null;
         if (o.bag) {
-            const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, o.walk ? [-0.62, -0.62, -0.5] : [-0.5, -0.25, -1])) });
+            const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, [-0.5, -0.25, -1])) });
             arms[0] = { i: 0, J: JL, E: own(A.elbow), W };
             leftHand = A;
             // (from behind the arm and its hand round the bag's bottom edge are one skin, drawn with the arm)
@@ -1955,14 +2004,17 @@ const RikuFig = (() => {
         // axes are the camera's at rest carried into the head's own, so it turns and bows with the
         // head. M: the card's units on the screen (a canvas transform).
         const card = () => {
-            const Rh = rotInv(ownDir(o.camera.right), 1, 0), Uh = rotInv(ownDir(o.camera.up), 1, 0), p0 = X(at(EC)), pu = X(at(add(EC, mul(Rh, 0.01)))), pv = X(at(add(EC, mul(Uh, -0.01))));
+            const Rh = mul(rotInv(ownDir(o.camera.right), 1, 0), MIR), Uh = rotInv(ownDir(o.camera.up), 1, 0), p0 = X(at(ECs)), pu = X(at(add(ECs, mul(Rh, 0.01)))), pv = X(at(add(ECs, mul(Uh, -0.01))));
             return [(pu[0] - p0[0]) / 10, (pu[1] - p0[1]) / 10, (pv[0] - p0[0]) / 10, (pv[1] - p0[1]) / 10, p0[0], p0[1]];
         };
         const CM = front && o.camera ? card() : null;
         const onCard = (p) => [CM[0] * p[0] + CM[2] * p[1] + CM[4], CM[1] * p[0] + CM[3] * p[1] + CM[5]];
         const faceShape = () => { const p = new Path2D(); Cel.path(F2.face.map((q) => [q[0], q[1]])).forEach((q, k) => { const r = onCard(q); if (k) p.lineTo(r[0], r[1]); else p.moveTo(r[0], r[1]); }); p.closePath(); return p; };
         // the head's shadow under the jaw on the neck: the jaw's line carried down along the light
-        const jawShadow = () => { const pts = F2.jaw.map(([a, b]) => onCard([a + 2.5, b + 15])); return pathOf([...pts, onCard([-70, -40]), onCard([66, -40])]); };
+        const jawShadow = () => {
+            if (HV === 'front' && CMf) { const oc = (q) => [CMf[0] * q[0] + CMf[2] * q[1] + CMf[4], CMf[1] * q[0] + CMf[3] * q[1] + CMf[5]], pts = dzF(FRONTH.jaw, cheekZ).map(([a, b]) => oc([a - awayF * 3, b + 14])); return pathOf([...pts, oc([-70, -40]), oc([70, -40])]); }
+            const pts = F2.jaw.map(([a, b]) => onCard([a + 2.5, b + 15])); return pathOf([...pts, onCard([-70, -40]), onCard([66, -40])]);
+        };
         const FC = o.face ?? {}, shut = clamp(FC.shut ?? 0);
         const eyeCol = Object.fromEntries(Object.entries(R0).map(([k, v]) => [k, typeof v === 'string' && v[0] === '#' ? P.css(L(P.C(v), 0.3)) : v]));
         // the ear, the face and their shades
@@ -1978,7 +2030,7 @@ const RikuFig = (() => {
         // light (the hair stands off the skin), inside the face
         const fringeCap = () => [...F2.capTop.map((q) => [q[0], q[1], 1]), ...F2.fringe];
         const hairOnFace = () => {
-            const d = X(sub(at(EC), mul(Lo, 0.011))), d0 = X(at(EC));
+            const d = X(sub(at(ECs), mul(Lo, 0.011))), d0 = X(at(ECs));
             g.save(); g.clip(faceShape(), 'nonzero'); g.translate(d[0] - d0[0], d[1] - d0[1]); g.transform(...CM);
             Cel.fill(g, fringeCap(), skinSh);
             g.restore();
@@ -2091,6 +2143,81 @@ const RikuFig = (() => {
         const CMs = HV === 'side' ? (() => { const p0 = X(at(sideP(0, 0, nearSd))), px = X(at(sideP(10, 0, nearSd))), py = X(at(sideP(0, 10, nearSd))); return [(px[0] - p0[0]) / 10, (px[1] - p0[1]) / 10, (py[0] - p0[0]) / 10, (py[1] - p0[1]) / 10, p0[0], p0[1]]; })() : null;
         // the neck from the jaw and the nape into the collar, the jaw's shadow on it, its side away
         // from the light (the collar's ring hides its foot)
+        // ---------------------------------------------------------------- the face from in front
+        // FRONTH on its card square to the camera at the bridge (CMf), each part set off by its
+        // depth as the head turns (par: the card's millimetres a point 50 mm behind the bridge
+        // moves by)
+        const BR = [0, -0.01, 0.094];
+        const CMf = HV === 'front' && o.camera ? (() => { const Rh = rotInv(ownDir(o.camera.right), 1, 0), Uh = rotInv(ownDir(o.camera.up), 1, 0), p0 = X(at(BR)), pu = X(at(add(BR, mul(Rh, 0.01)))), pv = X(at(add(BR, mul(Uh, -0.01)))); return [(pu[0] - p0[0]) / 10, (pu[1] - p0[1]) / 10, (pv[0] - p0[0]) / 10, (pv[1] - p0[1]) / 10, p0[0], p0[1]]; })() : null;
+        const parF = CMf ? (() => { const a = X(at(BR)), b = X(at(add(BR, [0, 0, -0.05]))), dx = b[0] - a[0], dy = b[1] - a[1], det = CMf[0] * CMf[3] - CMf[1] * CMf[2]; return [(CMf[3] * dx - CMf[2] * dy) / det, (-CMf[1] * dx + CMf[0] * dy) / det]; })() : [0, 0];
+        // (a part dz millimetres behind the bridge; a face outline's points by how far out they are)
+        const dzF = (pts, dz) => pts.map((q) => { const z = typeof dz === 'function' ? dz(q) : dz; return [q[0] + (parF[0] * z) / 50, q[1] + (parF[1] * z) / 50, ...q.slice(2)]; });
+        const cheekZ = (q) => 8 + 44 * Math.min(1, Math.abs(q[0]) / 72) ** 2;
+        const hairZ = (q) => 30 + 40 * Math.min(1, Math.abs(q[0]) / 110) ** 2;
+        // (the side of the face away from the light: +1 the screen's right)
+        const awayF = CMf ? (() => { const a = X(at(BR)), b = X(at(add(BR, mul(Lo, 0.05)))); return b[0] > a[0] ? -1 : 1; })() : 1;
+        const frontBack = () => {
+            if (!CMf) return;
+            const H = hairPaint(), F = FRONTH, m = dzF(F.mass, hairZ);
+            g.save(); g.transform(...CMf);
+            Cel.piece(g, { shape: m, fill: H.base, line: { w: LW, color: INK }, seed: 'fhm', shade: F.under.map((u) => [dzF(u, hairZ), H.dark]) });
+            g.restore();
+        };
+        const frontFace = () => {
+            if (!CMf) return;
+            const H = hairPaint(), F = FRONTH, fc = dzF(F.face, cheekZ), shut2 = shut, by = -2.2 * shut2, open = 0.94 * (1 - shut2), look = FC.look ?? [0, 0];
+            g.save(); g.transform(...CMf);
+            Cel.fill(g, fc, lit('skin'));
+            Cel.within(g, fc, () => {
+                Cel.fill(g, dzF(F.shade.map((q) => [awayF * q[0], ...q.slice(1)]), cheekZ), skinSh);
+                // the fringe's shadow on the forehead, carried down along the light
+                Cel.fill(g, dzF(F.fringe, 2).map((q) => [q[0] - awayF * 3, q[1] + 7, ...q.slice(2)]), skinSh);
+            });
+            Cel.line(g, fc.slice(4, fc.length - 3), { w: LW, color: INK, seed: 'ffo', taper: [0.2, 0.2], tip: 0.2 });
+            // the features (each at its depth). A small head (under 70 px from crown to chin, the
+            // title's and the crossing's) has the crowd kit's small eyes: the white, a dark iris, a
+            // glint and the lash as one dark cap, no crease, brow or lower line; no nose; the mouth
+            // only past 45 px.
+            const hpx = Math.hypot(CMf[0], CMf[1]) * 250;
+            if (hpx < 70) {
+                const ink = INK, dk = lit('hairDark', 0), wh = P.css(L(P.C(R0.white), 0.5)), ir = P.css(L(P.C(R0.irisDark), 0.2));
+                F.eyes.forEach((E) => {
+                    const up = dzF(shut ? Cel.mix(E.upper, E.shut, shut) : E.upper, 10), lo = dzF(E.lower, 10), I = E.iris, ix = I.x + (parF[0] * 10) / 50, iy = I.y + (parF[1] * 10) / 50;
+                    if (shut < 0.85) {
+                        const hole = [...up, ...lo.slice(1, -1).reverse()];
+                        Cel.fill(g, hole, wh);
+                        Cel.within(g, hole, () => { Cel.fill(g, Cel.ellipse(ix, iy, I.rx * 1.05, I.ry, 0, 12), ir); Cel.fill(g, Cel.ellipse(ix - I.rx * 0.35, iy - I.ry * 0.4, I.rx * 0.45, I.ry * 0.32, 0, 8), wh); });
+                    }
+                    // the lash: a cap along the upper lid, thickest at its outer end
+                    const cap = up.map((q, j) => [q[0], q[1] - 2.5 - 3 * (j / (up.length - 1))]);
+                    Cel.fill(g, [...up, ...cap.reverse()], ink);
+                });
+                if (hpx > 45) Cel.line(g, dzF(F.mouth.soft, 0), { w: Cel.FINE, color: INK, seed: 'fmo', taper: [0.3, 0.3], tip: 0.2 });
+                // (the fringe's strands shorter, to the brows: at this size the face is the skin
+                // that shows under them, and it must show)
+                const fr = dzF(F.fringe.map((q) => [q[0], q[1] < -40 ? q[1] : -40 + (q[1] + 40) * 0.45, ...q.slice(2)]), -4);
+                Cel.piece(g, { shape: fr, fill: H.base, line: { w: LW, color: INK }, seed: 'ffr' });
+                Cel.within(g, fr, () => F.lights.forEach((l) => Cel.fill(g, dzF(l, 0), H.light)));
+                g.restore();
+                return;
+            }
+            F.eyes.forEach((E, k) => {
+                Cel.line(g, Cel.move(dzF(E.brow, 6), 0, by), { wLocal: Math.max(Cel.local(g, Cel.LINE), E.browW), profile: browW, color: lit('hairDark', 0), seed: 'fbw' + k, taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
+                const Ez = { ...E, upper: dzF(E.upper, 10), lower: dzF(E.lower, 10), shut: dzF(E.shut, 10), lowerLine: dzF(E.lowerLine, 10), crease: dzF(E.crease, 10), iris: { ...E.iris, x: E.iris.x + (parF[0] * 10) / 50, y: E.iris.y + (parF[1] * 10) / 50 } };
+                Cel.eye(g, { ...Ez, col: eyeCol }, { noBrow: true, open, look });
+            });
+            Cel.fill(g, dzF(F.noseShade.map((q) => [awayF * q[0], q[1]]), -6), skinSh);
+            Cel.line(g, dzF(F.nose.map((q) => [awayF * q[0], q[1]]), -6), { w: Cel.FINE, color: INK, seed: 'fns', taper: [0.45, 0.25], tip: 0.2 });
+            const mouthC = lit('mouth', 0), sm = (FC.mouth ?? 'soft') === 'smile';
+            Cel.line(g, dzF(sm ? F.mouth.smile : F.mouth.soft, 0), { w: Cel.FINE * 1.1, color: INK, seed: 'fmo', taper: [0.25, 0.25], tip: 0.2 });
+            Cel.line(g, dzF(F.mouth.lip, -1), { w: Cel.FINE * 0.85, color: mouthC, seed: 'fml', taper: [0.35, 0.35], tip: 0.12 });
+            // the fringe over it all
+            const fr = dzF(F.fringe, -4);
+            Cel.piece(g, { shape: fr, fill: H.base, line: { w: LW, color: INK }, seed: 'ffr', shade: F.fringeShade.map((u) => [dzF(u.map((q) => (awayF < 0 ? q : q)), -4), H.dark]) });
+            Cel.within(g, fr, () => F.lights.forEach((l) => Cel.fill(g, dzF(l, 0), H.light)));
+            F.lines.forEach((sp, k) => Cel.line(g, dzF(sp, sp[sp.length - 1][1] < -60 ? 30 : 0), { w: FW, color: H.hl, seed: 'fpl' + k, taper: [0.02, 0.7], tip: 0.5 }));
+            g.restore();
+        };
         const sideNeck = () => {
             g.save(); g.clip(overCollar(), 'nonzero'); g.transform(...CMs);
             Cel.fill(g, SIDEH.neck, lit('skin'));
@@ -2169,7 +2296,7 @@ const RikuFig = (() => {
             cord();
             if (o.bag && ni === 0) { leftHandDraw(); bag(); }
             armWhole(nearA, true);
-            if (HV === 'side') sideHead(); else { if (front) { faceSkin(); hairOnFace(); faceFeatures(); hairFront(); } else { faceSide(); } }
+            if (HV === 'side') sideHead(); else if (HV === 'front') { frontBack(); frontFace(); } else { if (front) { faceSkin(); hairOnFace(); faceFeatures(); hairFront(); } else { faceSide(); } }
             bandPart(true);
             cupsPass(true);
             if (HV !== 'side' && !front) { ears(); hair(); }
@@ -2193,7 +2320,7 @@ const RikuFig = (() => {
             const nearLow = nearA.E[1] < 1.2, nearWhole = !!(nearA.hand && V);
             if (nearLow && !nearWhole) armWhole(nearA);
             collar();
-            if (HV !== 'side') hairBack();
+            if (HV === 'front') frontBack(); else if (HV !== 'side') hairBack();
             // (the far cup behind the head's mid-plane: the neck, the face and the hair go over it)
             cupsPass(false, (C) => farBehind(C) && !crossesE(eye, C.c, CHEST));
             if (HV === 'side') sideNeck(); else neck();
@@ -2202,8 +2329,12 @@ const RikuFig = (() => {
             if (farA.hand && !onShell(farA)) handDraw(farA);
             cupsPass(false, (C) => !farBehind(C) && !crossesE(eye, C.c, CHEST));
             if (HV === 'side') sideHead();
+            else if (HV === 'front') frontFace();
             else { faceSkin(); hairOnFace(); faceFeatures(); hairFront(); }
-            bandPart(true);
+            // (from in front the band shows only over the hair: the egg it is fitted to is fuller
+            // than the drawing's dome, and outside it the band would hang in the air)
+            if (HV === 'front' && CMf) { const pth = new Path2D(); Cel.path(dzF(FRONTH.mass, hairZ)).forEach((q, k) => { const r = [CMf[0] * q[0] + CMf[2] * q[1] + CMf[4], CMf[1] * q[0] + CMf[3] * q[1] + CMf[5]]; if (k) pth.lineTo(r[0], r[1]); else pth.moveTo(r[0], r[1]); }); pth.closePath(); g.save(); g.clip(pth); bandPart(true); g.restore(); }
+            else bandPart(true);
             cupsPass(true, (C, k) => k !== ni);
             if (farA.hand && onShell(farA)) handDraw(farA);
             const nv = !hidden(cupsF[ni].c), over = onShell(nearA);
@@ -2282,6 +2413,31 @@ const RikuFig = (() => {
     // The nod on the beat: the head lowest on each beat (a little after it, the weight of it) and
     // up between; amp in radians (0.05 walking, 0.1 in the close-up). nodAt(t, amp) → draw's o.nod.
     function nodAt(t, amp = 0.05) { const b = 4 * Song.barAt(t), u = b - Math.floor(b) - 0.06; return amp * Math.pow(0.5 + 0.5 * Math.cos(TAU * u), 1.6); }
+
+    // The title (bars 25–29, the avenue's 'title' view): he stands where he pressed PLAY, facing
+    // down the avenue towards us, the headphones on, nodding on every beat with his weight easing
+    // from leg to leg; on bar `setoff`'s downbeat he sets off towards `to`, a step on every beat
+    // (walkAt: the right heel on the set-off's downbeat, the distance from the beats, so his
+    // planted feet stay put). Drawn on twos (the camera is still).
+    //   walker(g, cam, o) → { x, z, psi, ph }
+    //     cam: (x, y, z) → [X, Y, s] with .eye; o: { t, camera (the shot's CelPaint camera),
+    //     L(x, z) → his light there ((col, k) → rgb), light (its way), from [x, z] (default where he
+    //     pressed PLAY, Walkman.RIKU), to [x, z] (default [−0.6, −0.3]), setoff (a bar, default 28),
+    //     nod (its amp, default 0.07 standing, 0.04 walking), and any of draw's options }
+    function walker(g, cam, o = {}) {
+        const T0 = Song.B(25), tt = Song.twos(o.t, T0), set = Song.B(o.setoff ?? 28);
+        const from = o.from ?? [Walkman.RIKU.x, Walkman.RIKU.z], to = o.to ?? [-0.6, -0.3];
+        const Lp = Math.hypot(to[0] - from[0], to[1] - from[1]), psi = o.psi ?? Math.atan2(to[0] - from[0], to[1] - from[1]);
+        const walking = tt >= set - 1e-6, w = walkAt(tt, 25), d = walking ? Math.max(0, w.dist - walkAt(set, 25).dist) : 0, u = Math.min(1, d / Lp);
+        const x = from[0] + (to[0] - from[0]) * u, z = from[1] + (to[1] - from[1]) * u;
+        // (standing: his weight eases from his right leg towards the middle and back over two bars)
+        const bars = Song.barAt(tt), on = 0.7 + 0.3 * Math.cos(Math.PI * (bars - 25));
+        const pose = walking && u < 1 ? { walk: { ph: w.ph, stride: w.stride } } : { on, turn: 0 };
+        const nod = nodAt(tt, o.nod ?? (walking ? 0.04 : 0.07));
+        const { t: _t, from: _f, to: _to, setoff: _s, L: Lf, ...rest } = o;
+        draw(g, cam, x, z, Lf ? Lf(x, z) : (c) => c, { bag: true, hp: { k: 1 }, light: [-0.4, 0.75, -0.55], ...rest, ...pose, psi, nod });
+        return { x, z, psi, ph: walking ? w.ph : undefined };
+    }
 
     const PHONES = { x: 2.0, z: 10.0, stance: { on: 1, psi: 0, turn: -0.17 } };
     function phonesState(s) {
@@ -2364,5 +2520,110 @@ const RikuFig = (() => {
         return draw(g, camFn(C), PHONES.x, PHONES.z, L, { ...PHONES.stance, bag: true, camera: C, light: Walkman.LV, nod: st.nod, hp: { k: st.k, kf: st.kf }, face: { shut: st.shut, mouth: st.mouth }, grip, kCloth: o.kCloth ?? -0.1, probe: o.probe });
     }
 
-    return { draw, phones, phonesState, walkAt, nodAt, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
+    // ================================================================== the hip close-up: bars 33 and 45
+    // His right arm in the walkman's hip view (Walkman.cam(): from his right side level with the
+    // walkman, his front to the screen's right), built as street.js's pressArm is: Hand3 from his
+    // right shoulder (Mob.shoulders('riku', at Walkman.RIKU, Walkman.POSE)[1]) with his build's
+    // upper arm and forearm; the green sleeve's hem round the upper arm; drawn over the walkman,
+    // which it passes in front of (outside it: the arm hangs out from the shoulder far enough to
+    // clear the walkman's face by 3 cm).
+    // HANDEDNESS: his RIGHT hand seen from his right: it hangs with the palm to his thigh, so the
+    // back of the hand faces us (w: out of his side, +x, towards the camera), the fingers point
+    // down and the thumb's side (v = u × w for a right hand) is towards his front, +z, the
+    // screen's right. References: for the swing, Unsplash «Man walks beside a textured wall with a
+    // red sign» (https://images.unsplash.com/photo-1781765751641-34ae7bf28014, mirrored: the hand
+    // at each end of its swing, forearm hanging, back of the hand and the knuckles to us, the
+    // fingers loosely curled under, the thumb along the index at the front); for the tap,
+    // Unsplash «person tapping on traditional drum instrument»
+    // (https://images.unsplash.com/photo-1551752480-6ecf175fcd51, the player's left hand mirrored:
+    // the back of the hand, the fingers down onto the skin behind them, each finger's two joint
+    // creases, the nails nearly face on where the tips meet it, the thumb along the side).
+    const HIPSLV = { hem: 0.158, r: 0.047, sag: 0.01 };
+    // tapping: index and middle out and nearly straight, the ring and little fingers curled under
+    // out of the way, the thumb tucked along the index
+    const TAP = { index: [10, 14, 6, 2], middle: [12, 16, 8, -2], ring: [56, 84, 46, -3], little: [60, 86, 46, -7], thumb: { out: 12, down: 34, nail: [0, 0.8, 0.6], bend: [14, 22] } };
+    const hipBody = () => { const B = Mob.BUILD.riku; return { B, sh: Mob.shoulders('riku', Walkman.RIKU.x, Walkman.RIKU.z, Walkman.POSE)[1] }; };
+    const faceOf = (fr) => { const n = fr.N[0] >= 0 ? fr.N : mul(fr.N, -1), S = Walkman.SIZE; return { n, at: (u, v) => add(add(add(fr.o, mul(fr.U, u)), mul(fr.D, v)), mul(n, S.d)) }; };
+    const rotX = (d, a) => [d[0], d[1] * Math.cos(a) - d[2] * Math.sin(a), d[1] * Math.sin(a) + d[2] * Math.cos(a)];
+    // The swing at walk phase ph (the pans' convention: his right heel on ph's integers, the right
+    // arm back then and forward on the halves), ±18° about the shoulder, the elbow a little more
+    // bent at the forward end, the hand following through late at each end
+    function hipSwing(fr, ph) {
+        const { B, sh } = hipBody(), A = 0.314, al = (p) => -A * Math.cos(TAU * (p - 0.03)) - 0.03, a = al(ph), be = 0.1 + 0.3 * smooth(-A, A, a);
+        const F = faceOf(fr), clear = F.at(0, 0.056)[0] + 0.045;
+        const E0 = add(sh, [0.02, -B.upper * Math.cos(a), B.upper * Math.sin(a)]), W0 = add(E0, [0.03, -B.fore * Math.cos(a + be), B.fore * Math.sin(a + be)]);
+        const W = [Math.max(W0[0], clear), W0[1], W0[2]], fa = unit(sub(W, E0));
+        // (the follow-through: the hand behind the forearm's swing by a few frames' worth, and the
+        // fingers easing towards the thigh)
+        const lag = 0.9 * (al(ph - 0.07) - a), u = unit(add(rotX(fa, lag), [-0.07, 0, 0])), w = [1, 0.05 * Math.sign(-a), 0];
+        return { sh, B, wrist: W, u, w, swivel: [0.35, -0.15, -1] };
+    }
+    function hipTap(fr, lift, B, sh) {
+        const F = faceOf(fr), n = F.n, u = unit(add([0, -1, 0.1], mul(n, -0.42))), w0 = unit(add(n, [0, 0.45, 0])), w = unit(sub(w0, mul(u, dot(w0, u)))), v = cross(u, w);
+        const tip = Hand3.local(TAP, 0.97).tips.index, end = tip.at, on = F.at(0.012, 0.013), to = add(on, mul(n, tip.r * 0.9 + lift));
+        const wrist = sub(to, add(add(mul(u, end[0]), mul(v, end[1])), mul(w, end[2])));
+        return { sh, B, wrist, u, w, swivel: [0.8, -0.1, -0.6] };
+    }
+    // the arm and its sleeve, drawn: placed (Hand3.place's input), the pose
+    function hipDraw(g, o, H, pose) {
+        const cam = o.cam, V = Hand3.view(cam), Lc = o.L ?? Walkman.LIGHT, css = (c, k) => P.css(Lc(P.C(c), k));
+        const A = Hand3.place({ shoulder: H.sh, wrist: H.wrist, u: H.u, w: H.w, pose, side: 'right', upper: H.B.upper, fore: H.B.fore, size: 0.97, swivel: H.swivel });
+        const pj = (p) => { const q = cam.fn(...p); return [q[0], q[1]]; };
+        const ua = unit(sub(A.elbow, H.sh)), e1 = unit(sub([0, 0, 1], mul(ua, ua[2]))), e2 = cross(ua, e1);
+        const ring = (t, r, sag) => Array.from({ length: 33 }, (_, k) => { const a = (k / 32) * TAU, c = Math.cos(a), sn = Math.sin(a); return add(add(H.sh, mul(ua, t)), add(mul(e1, r * c), mul(e2, r * sn - sag * Math.max(0, -sn)))); });
+        const hemR = ring(HIPSLV.hem, HIPSLV.r, HIPSLV.sag), topR = ring(-0.03, HIPSLV.r + 0.004, 0);
+        const LW = Cel.LINE * 0.9, INK = P.css(P.mix(P.C(Cel.INK), Lc(P.C(Cel.INK), 0), 0.5));
+        // the sleeve's inside, seen up through its hem
+        Cel.fill(g, hemR.map(pj), css(HEX.sleeveIn, -0.4));
+        // the arm: bare from the hem down, one skin
+        const bare = len(sub(A.elbow, add(H.sh, mul(ua, HIPSLV.hem)))) + 0.03;
+        Hand3.draw(g, V.arm({ ...A, bare }), V.cam, { fill: css(Riku.C.skin, 0.3), shade: css(Riku.C.skinShade, 0.3), nail: css('#f9e7e2', 0.5), seed: 'hpa', light: V.dir(Walkman.LV) });
+        // the sleeve over its top: the cloth between the two rings, the hem open
+        const hull = P.hull([...hemR, ...topR].map(pj)).map((q) => [q[0], q[1]]), hp = hemR.map(pj);
+        const body = new Path2D(); hull.forEach(([x, y], k) => (k ? body.lineTo(x, y) : body.moveTo(x, y))); body.closePath();
+        const open = new Path2D(); hp.forEach(([x, y], k) => (k ? open.lineTo(x, y) : open.moveTo(x, y))); open.closePath();
+        const cloth = new Path2D(); cloth.addPath(body); cloth.addPath(open);
+        g.save(); g.lineJoin = 'round'; g.lineWidth = Cel.local(g, 2 * LW); g.strokeStyle = INK; g.stroke(body);
+        g.fillStyle = css(HEX.shirt, 0.3); g.fill(cloth, 'evenodd');
+        // its shade: the side turned from the light, a hard cel edge along the arm
+        const Lw = unit(Walkman.LV), sh = [];
+        for (let k = 0; k <= 32; k++) { const a = (k / 32) * TAU, nrm = add(mul(e1, Math.cos(a)), mul(e2, Math.sin(a))); if (dot(nrm, Lw) < -0.05) sh.push(k); }
+        if (sh.length > 1) { const S2 = [...sh.map((k) => pj(topR[k])), ...sh.slice().reverse().map((k) => pj(hemR[k]))]; g.save(); g.clip(cloth, 'evenodd'); Cel.fill(g, S2, css(HEX.shirtShade, -0.5)); g.restore(); }
+        g.restore();
+        // the hem's far edge (inside the opening's top), its fold and its stitching on the side we see
+        const toE = (p) => sub(cam.eye, p), facing = (k) => dot(sub(hemR[k], add(H.sh, mul(ua, HIPSLV.hem))), toE(hemR[k])) > 0;
+        const far = [], near = [], fold = [];
+        for (let k = 0; k <= 32; k++) (facing(k) ? near : far).push(k);
+        if (far.length > 1) Cel.line(g, far.map((k) => pj(hemR[k])), { w: Cel.FINE * 0.9, color: INK, seed: 'hsf', taper: [0.3, 0.3], tip: 0.2 });
+        const hemB = ring(HIPSLV.hem - 0.02, HIPSLV.r + 0.0008, HIPSLV.sag * 0.8);
+        for (let k = 0; k <= 32; k++) if (facing(k)) fold.push(pj(hemB[k]));
+        if (fold.length > 2) Cel.line(g, fold, { w: Cel.FINE * 0.8, color: INK, seed: 'hsb', taper: [0.4, 0.4], tip: 0.2 });
+        if (fold.length > 2) { const st = []; for (let k = 0; k <= 32; k++) if (facing(k)) st.push(pj(ring(HIPSLV.hem - 0.012, HIPSLV.r + 0.001, HIPSLV.sag * 0.9)[k])); for (let k = 0; k < st.length - 1; k += 2) Cel.line(g, [st[k], st[k + 1]], { w: Cel.FINE * 0.9, color: css(HEX.shirtShade, -0.7), taper: [0, 0], tip: 1, press: 0, seed: 'hss' + k }); }
+        return A;
+    }
+    /** Bar 33, the reels: his right arm swinging past between us and the walkman (o: { frame, cam, L, beats (since from, on twos), from }). */
+    function reelsArm(g, env, t, o = {}) {
+        const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(33), beats = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from));
+        const ph = (4 * (Song.barAt(from) - 25) + beats) / 2;
+        return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, hipSwing(fr, Math.round(ph * 8) / 8 === ph ? ph : ph), WALK_HAND);
+    }
+    /**
+     * Bar 45, the tape: from the swing his hand comes over the walkman and taps its door twice with
+     * the index and middle fingertips (o.taps: in beats from o.from, default the third and fourth
+     * beats, [2, 3]), then goes back to the swing. o as reelsArm's.
+     */
+    function tapArm(g, env, t, o = {}) {
+        const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(45), beats = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from)), taps = o.taps ?? [2, 3];
+        const ph = (4 * (Song.barAt(from) - 25) + beats) / 2, S = hipSwing(fr, ph);
+        // in from a beat before the first tap, out half a beat after the last
+        const k = smooth(taps[0] - 1.0, taps[0] - 0.3, beats) * (1 - smooth(taps[taps.length - 1] + 0.35, taps[taps.length - 1] + 1.1, beats));
+        if (k <= 0.001) return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, S, WALK_HAND);
+        // the fingertips 2.5 cm off the door between the taps, on it at each
+        const dt = Math.min(...taps.map((b) => Math.abs(beats - b))), lift = 0.025 * Math.pow(smooth(0, 0.42, dt), 0.8);
+        const Tp = hipTap(fr, lift, S.B, S.sh), q = slerp(qOf(unit(S.u), perp(S.w, unit(S.u))), qOf(Tp.u, perp(Tp.w, Tp.u)), k);
+        const H = { sh: S.sh, B: S.B, wrist: lerp3(S.wrist, Tp.wrist, k), u: unit(qRot(q, [1, 0, 0])), w: unit(qRot(q, [0, 1, 0])), swivel: unit(lerp3(S.swivel, Tp.swivel, k)) };
+        return hipDraw(g, { ...o, cam: o.cam ?? Walkman.cam() }, H, Hand3.blend(WALK_HAND, TAP, smooth(0, 0.8, k)));
+    }
+
+    return { draw, phones, phonesState, walkAt, nodAt, walker, reelsArm, tapArm, TAP, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
 })();
