@@ -51,13 +51,13 @@ const Town = (() => {
         mouth: { eye: [-6, 3.2, 40], yaw: 0, f: 1500, cy: 660 },
         bank: { eye: [-30, 15, 10], yaw: -5, f: 1500, cy: 470 },
         // bars 81–89: under the viaduct
-        under: { eye: [-29.1, 8.5, 141.4], yaw: 32, f: 1000, cy: 610, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
+        under: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 610, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
         tray: { eye: [-26.27, 7.86, 146.14], yaw: 2, f: 1450, cy: 470, night: true, near: true, marks: { riku: SIT } },
         under2: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1300, cy: 590, night: true, near: true, marks: { riku: SIT } },
         path: { eye: [-26.62, 8.3, 146.5], yaw: 176, f: 1100, cy: 560, night: true, marks: { riku: SIT } },
         // the tilt-up from 'under' (bars 87–89): the same eye and lens on a painting as tall as the
         // tilt, in a cylinder's projection (o.tilt 0…1 slides it TILT px)
-        tilt: { eye: [-29.1, 8.5, 141.4], yaw: 32, f: 1000, cy: 610, night: true, cyl: true, top: -960, marks: { riku: SIT } },
+        tilt: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 610, night: true, cyl: true, top: -960, marks: { riku: SIT } },
         // bars 89–105: the ground
         ground: { eye: [-27.4, 9.3, -223], yaw: 38, f: 1000, cy: 430, night: true, marks: { akane: AKANE, riku: TOP } },
         ground2: { eye: [-3, 3.0, -208.5], yaw: 46, f: 1150, cy: 600, night: true, marks: { akane: AKANE, riku: TOP } },
@@ -2102,6 +2102,7 @@ const Town = (() => {
         abutment(g, c);
         machineLight(g, c);
         if (VIEWS[c.view.name].near) pathNear(g, c, 143, 147.8);
+        else if (c.dist([-27.7, 7.5, 145]) < 9) pathNear(g, c, 138.5, 147.8);
         canBin(g, c);
         machine(g, c);
         railEnd(g, c);
