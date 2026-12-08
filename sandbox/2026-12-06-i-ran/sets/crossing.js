@@ -57,8 +57,14 @@
 //   Crossing.alarmLight(view, X, t, o)  the red lamps on him while they blink: { col, k, side }
 //   Crossing.under(view, col, x, z, t, k)  the light a figure takes where it stands (Mob's L),
 //                                       already through the night's grade
-//   Crossing.nightGrade(g[, [lo, hi]])  grades a night painting's canvas in place (once, in its
-//                                       sprite); Crossing.nightCol(col) one colour (0…255)
+//   Crossing.nightGrade(g[, [lo, hi][, light]])  grades a night painting's canvas in place (once,
+//                                       in its sprite); light: the same painting made with its
+//                                       lights (g without them), whose difference is laid over
+//                                       as light; Crossing.nightCol(col) one colour (0…255)
+//   Crossing.paintFor(g, c, mode, o)    our painters for another set's camera of the avenue's
+//                                       kind: the T's ground, then the grid's houses, the T's
+//                                       shops, the store, vending machines, poles, lamps, the
+//                                       catenary; o.sink(items) hands them back (see paintFor)
 //   o: { riku: [x, z] (where he is, for the light; the train's phase follows it), noTrain,
 //        trainIn (when its nose comes in), speed, cars, doorAt (when the doors start to open),
 //        night (overrides the clock), halos: false, life: false (the paintings alone) }
@@ -139,7 +145,7 @@ const Crossing = (() => {
         // (at night a wall turned towards where the sun went down keeps a little of the sky's
         // light and one turned away goes dark: the shadow sides of the houses)
         const nl = Math.hypot(n[0], n[1], n[2]) || 1, tw = (n[0] * SUNV[0] + n[2] * SUNV[2]) / (nl * 0.95);
-        const v0 = 0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw;
+        const v0 = 0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw + 0.07 * Math.max(0, n[1] / nl);   // (and what faces up, the roofs, takes the sky's)
         let v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], NIGHT_TINT, 0.36 - 0.06 * kk);
         // the lamps: what stands near one takes its light, more where it faces it (not while the
         // painting is made without its lights: see painting())
@@ -258,7 +264,7 @@ const Crossing = (() => {
                 if (!A) { d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; continue; }
                 // (premultiplied: the painting graded, and what the lights add over it)
                 const ao = Math.max(ac, al);
-                for (let j = 0; j < 3; j++) d[i + j] = ((globalThis.XDBG ? 0 : o[j] * ac) + Math.max(0, A[i + j] * al - d[i + j] * ac) * LGAIN) / ao;
+                for (let j = 0; j < 3; j++) d[i + j] = (o[j] * ac + Math.max(0, A[i + j] * al - d[i + j] * ac) * LGAIN) / ao;
                 d[i + 3] = ao * 255;
             }
         }
