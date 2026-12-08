@@ -5,7 +5,7 @@
 //
 // HANDEDNESS (worked out from the story and the cameras, as the hands skill asks). She runs on
 // HIS RIGHT: in bar 141 he reaches up with his right hand and in 143–145 her hand takes it, so
-// HIS RIGHT HAND HOLDS HER LEFT. She is half a step ahead (0.55 m ahead, 0.62 m to his right)
+// HIS RIGHT HAND HOLDS HER LEFT. She is half a step ahead (0.8 m ahead, 0.6 m to his right)
 // and pulls him: her left arm reaches back, his right arm reaches forward, and the two hands
 // meet at one point between them, HANDS_JOIN.
 //   - Side-on (roofs, wires, cloud tops: they run screen-left, the camera on their LEFT): he is
@@ -62,7 +62,7 @@
         };
     };
     // where she runs from his mark: ahead of him and to his right
-    const PAIR = { ahead: 0.55, right: 0.62, lag: 0.25 };
+    const PAIR = { ahead: 0.8, right: 0.6, lag: 0.25 };
     const herMark = (x, z, psi) => { const F = frameAt(x, z, psi), p = F.world([PAIR.right, 0, PAIR.ahead]); return [p[0], p[2]]; };
 
     // ------------------------------------------------------------------ the camera

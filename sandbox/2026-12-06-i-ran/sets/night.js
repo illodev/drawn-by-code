@@ -2376,14 +2376,15 @@ const Night = (() => {
         rod(K, c, [cx + R * 0.7, 0.1, cz - R * 0.72], [cx + R * 0.7 + 0.25, 0.08, cz - R * 0.72], 0.06, RC.alu);
         // the supply pipe from the belly down the back-left leg and away along the deck to the hut
         { const px = cx - 0.45, pz = STAND.zs[0] + 0.25, pc = RC.pipe;
-            rod(K, c, [px, y0, pz], [px, 0.12, pz], 0.065, pc);
+            rod(K, c, [px, y0, pz], [px, 0.12, pz], 0.075, pc);
             rod(K, c, [px, 0.12, pz], [px, 0.12, -1.4], 0.065, pc);
             rod(K, c, [px, 0.12, -1.4], [-3.4, 0.12, -1.4], 0.065, pc);
             // its flange under the belly, a gate valve with its red wheel at chest height
             rod(K, c, [px, y0 - 0.02, pz], [px, y0 - 0.06, pz], 0.14, pc);
-            rbox(K, c, [px - 0.06, px + 0.06, 1.0, 1.14, pz - 0.06, pz + 0.06], tone(pc, -0.08), { flat: true });
+            rod(K, c, [px, 1.02, pz], [px, 1.12, pz], 0.1, tone(pc, -0.04));
+            rod(K, c, [px, 1.12, pz], [px, 1.2, pz], 0.025, pc);
             const wq = c.pt([px, 1.2, pz]), ws = c.scaleAt([px, 1.2, pz]);
-            if (c.depth([px, 1.2, pz]) > 0.3) { P.rule(g, [wq[0], wq[1]], [wq[0], wq[1] + ws * 0.07], rl(RC.pipe, [0, 1, 0], [px, 1.2, pz]), Math.max(1, ws * 0.015)); const ring = []; for (let k = 0; k <= 18; k++) { const a = (k / 18) * Math.PI * 2; ring.push([wq[0] + Math.cos(a) * ws * 0.09, wq[1] + Math.sin(a) * ws * 0.03]); } P.stroke(g, ring, Math.max(1.2, ws * 0.018), rl(C('#c84a3c'), [0, 1, 0], [px, 1.2, pz])); } }
+            if (c.depth([px, 1.2, pz]) > 0.3) { const wc = rl(C('#c84a3c'), [0, 1, 0], [px, 1.2, pz]), ring = []; for (let k = 0; k <= 18; k++) { const a = (k / 18) * Math.PI * 2; ring.push([wq[0] + Math.cos(a) * ws * 0.08, wq[1] + Math.sin(a) * ws * 0.08 * clamp(Math.abs(1.2 - c.eye[1]) / 2, 0.15, 0.6)]); } P.stroke(g, ring, Math.max(1.2, ws * 0.016), wc); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; P.rule(g, wq, ring[Math.round(a / (Math.PI * 2) * 18) % 18], wc, Math.max(1, ws * 0.01), { taper: false, wob: 0 }); } } }
     }
     function plinth(K, c, x, z) {
         rbox(K, c, [x - 0.17, x + 0.17, 0, 0.3, z - 0.17, z + 0.17], RC.plinth, { seed: 'pl' + x + z, streak: 0.5 });

@@ -195,18 +195,18 @@ const Akane = (() => {
         [-58, 430, 1], [-64, 320], [-76, 220], [-88, 150], [-98, 100], [-106, 50], ...BACK_FAR];
     const TIPS = [8, 12, 16]; // the locks' tips in those specs (their two edges are the points either side)
     // The long hair in an updraft (st.hair.lift: the beam in verse 2). The mass goes on down out of
-    // the frame and rises only about her shoulders (sway's cap: below that it moves as one), and
-    // three locks a side come away from behind its outer edges and curl out and up, the higher
-    // the further, each on its own beat of the wave: their ends are points, never a cut.
+    // the frame behind her arms and rises only above her shoulders (sway's cap: below that it moves
+    // as one), and four locks a side come out from behind it and her arms and curl out and up, the
+    // higher the further, each on its own beat of the wave: their ends are points, never a cut.
     // LIFT_LOCKS: the root [x, y] behind the mass's edge at rest, the width there, the length, the
     // curl at the tip at full lift (rad), the side (+1 screen-right).
     const LIFT_LOCKS = [
-        { r: [94, 150], w: 44, L: 205, c: 1.75, s: 1 }, { r: [97, 230], w: 48, L: 230, c: 1.2, s: 1 }, { r: [103, 300], w: 50, L: 240, c: 0.72, s: 1 },
-        { r: [-78, 140], w: 44, L: 205, c: 1.85, s: -1 }, { r: [-82, 220], w: 48, L: 230, c: 1.25, s: -1 }, { r: [-87, 300], w: 50, L: 240, c: 0.75, s: -1 },
+        { r: [116, 118], w: 40, L: 225, c: 1.95, s: 1 }, { r: [118, 186], w: 44, L: 245, c: 1.45, s: 1 }, { r: [120, 254], w: 46, L: 255, c: 1.0, s: 1 }, { r: [122, 322], w: 46, L: 255, c: 0.6, s: 1 },
+        { r: [-92, 108], w: 40, L: 225, c: 2.05, s: -1 }, { r: [-94, 176], w: 44, L: 245, c: 1.5, s: -1 }, { r: [-96, 244], w: 46, L: 255, c: 1.05, s: -1 }, { r: [-98, 312], w: 46, L: 255, c: 0.62, s: -1 },
     ];
-    const LONG = (spec) => spec.map((p) => (p[1] >= 429 ? [p[0], 720, p[2]] : p));
+    const LONG = (spec) => spec.map((p) => (p[1] >= 429 ? [p[0], 720, p[2]] : p)), LIFT_CAP = 0.35;
     function liftLocks(g, hs, ph, st) {
-        const lam = Math.min(1.15, hs.lift / 100), mass = { lift: hs.lift, phase: ph, cap: 0.8 };
+        const lam = Math.min(1.15, hs.lift / 100), mass = { lift: hs.lift, phase: ph, cap: LIFT_CAP };
         LIFT_LOCKS.forEach((K, i) => {
             const n = 16, A = [], B = [], M = [];
             let [x, y] = sway([K.r], 10, 260, mass)[0];
@@ -269,11 +269,11 @@ const Akane = (() => {
         }
         // (lifted: the mass carried on down out of the frame, moving as one below her shoulders, and
         // the locks that come away from it drawn first, behind it)
-        const lifted = !!(hs && hs.lift), mass = lifted ? { ...hs, cap: 0.8 } : hs;
+        const lifted = !!(hs && hs.lift), mass = lifted ? { ...hs, cap: LIFT_CAP } : hs;
         const sw = (spec) => sway(lifted ? LONG(spec) : spec, 10, 260, mass);
         if (lifted) {
             liftLocks(g, hs, ph, st);
-            shape = sway(LONG(shape), 10, 260, { lift: hs.lift, phase: ph, cap: 0.8 });
+            shape = sway(LONG(shape), 10, 260, { lift: hs.lift, phase: ph, cap: LIFT_CAP });
         }
         Cel.piece(g, {
             shape, fill: C.hair, seed: 'bh',
@@ -296,7 +296,7 @@ const Akane = (() => {
         // (st.noArms: a side whose arm and sleeve are drawn by whoever raised them)
         if (!st.noArms?.far) {
             Cel.piece(g, { shape: ARM_FAR, fill: C.skin, seed: 'af' });
-            Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf', inside: st.top && ((gg) => rim(gg, SLEEVE_FAR, (st.top.w ?? 6) * 0.7, st.top.dress, true)) });
+            Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf', inside: st.top && ((gg) => rim(gg, SLEEVE_FAR, (st.top.w ?? 6) * 0.9, st.top.dress, true)) });
             Cel.line(g, wideF([[-82, 200], [-95, 217], [-100, 238]]), { w: Cel.FINE, seed: 'sf1', taper: [0.15, 0.5] });
             Cel.line(g, wideF([[-93, 268], [-94, 279]]), { w: Cel.FINE, seed: 'sf2' });
             Cel.line(g, wideF([[-82, 272], [-82, 282]]), { w: Cel.FINE, seed: 'sf3' });
@@ -306,7 +306,7 @@ const Akane = (() => {
         }
         // the dress: flat, one tone of shade under the chest and down the side away from the light
         Cel.piece(g, {
-            shape: TORSO, fill: C.dress, seed: 'bd', inside: st.top && ((gg) => rim(gg, TORSO, (st.top.w ?? 6) * 0.7, st.top.dress, true)),
+            shape: TORSO, fill: C.dress, seed: 'bd', inside: st.top && ((gg) => rim(gg, TORSO, (st.top.w ?? 6) * 0.9, st.top.dress, true)),
             shade: [
                 [[[62, 226], [72, 300], [64, 400], [60, 600], [140, 600], [140, 200]], C.dressShade],
                 [[[-78, 312, 1], [-58, 328], [-32, 331], [-12, 322, 1], [-30, 340], [-60, 342]], C.dressShade],
@@ -332,7 +332,7 @@ const Akane = (() => {
         }
         if (!st.noArms?.near) {
             Cel.piece(g, { shape: st.hold ? ARM_NEAR_HOLD : ARM_NEAR, fill: C.skin, seed: 'an' });
-            Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[wideN([[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]]), C.dressShade]], seed: 'sn', inside: st.top && ((gg) => rim(gg, SLEEVE_NEAR, (st.top.w ?? 6) * 0.7, st.top.dress, true)) });
+            Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[wideN([[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]]), C.dressShade]], seed: 'sn', inside: st.top && ((gg) => rim(gg, SLEEVE_NEAR, (st.top.w ?? 6) * 0.9, st.top.dress, true)) });
             Cel.line(g, wideN([[102, 204], [120, 222], [127, 246]]), { w: Cel.FINE, seed: 'sn1', taper: [0.15, 0.5] });
             Cel.line(g, wideN([[128, 277], [130, 289]]), { w: Cel.FINE, seed: 'sn2' });
             Cel.line(g, wideN([[114, 283], [115, 294]]), { w: Cel.FINE, seed: 'sn3' });

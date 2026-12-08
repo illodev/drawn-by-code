@@ -971,6 +971,8 @@
 
         // ---------------------------------------------------------------- the picture, back to front
         const api = { g, X, pj, hd, hdDir, world, worldDir, own, ownDir, eye, sc, lit, dim, INK, LW, FW, line, mesh, cells, solid, paint, outer, lightK, field, Lo, LW3, arms, fromBehind, PV, HP, TB, rB, up };
+        // (o.onlyArm: that arm alone, e.g. the hand in the chest drawn again over its inside)
+        if (o.onlyArm != null) { const A = arms[o.onlyArm]; if (A) (A.H3 ? drawHand3(A) : drawArm(A)); return { psi, h: sc * BUILD.H }; }
         if (fromBehind) {
             o.before?.(api);
             if (!PO?.noBox) drawBox();
@@ -1365,16 +1367,24 @@
         const E = c.eye, f = c.fwd;
         return P.camera({ eye: [E[0], E[1] - lift, E[2]], target: [E[0] + f[0], E[1] - lift + f[1], E[2] + f[2]], f: c.F, cx: c.cx, cy: c.cy, level: false });
     };
+    // (her ground's height in the set: the bench top, the deck, the mound; the shot passes it as y)
+    const groundY = (view, o) => {
+        if (view === 'window') return o.y ?? 0.44;
+        if (view === 'sit') return o.y ?? 0;
+        if (view === 'groundDawn') return o.y ?? G('Town')?.VIEWS?.groundDawn?.marks?.y ?? 0;
+        return o.y ?? 0;
+    };
     const setCam = (view, o) => {
-        if (o.camera) return lifted(o.camera, o.cameraLift ?? 0);
+        const lift = groundY(view, o);
+        if (o.camera) return lifted(o.camera, lift);
         try {
             if (view === 'crouch') return G('Journey').cam('pierClose');
-            if (view === 'window') return lifted(G('Night').cam('train'), o.y ?? 0.44);
+            if (view === 'window') return lifted(G('Night').cam('train'), lift);
             if (view === 'floor') return G('VideoShop').cam('night');
             if (view === 'chest') return G('Konbini').cam('chest');
             if (view === 'barrier') return G('Crossing').cam('barrier');
-            if (view === 'sit') return lifted(G('Night').cam('roof'), o.y ?? 0);
-            if (view === 'groundDawn') { const T = G('Town'); return lifted(T.cam('groundDawn'), T.VIEWS.groundDawn.marks.y ?? 0); }
+            if (view === 'sit') return lifted(G('Night').cam('roof'), lift);
+            if (view === 'groundDawn') return lifted(G('Town').cam('groundDawn'), lift);
         } catch (e) { return null; }
         return null;
     };
@@ -1574,9 +1584,11 @@
         const w = 0.024, hS = 0.055, hB = 0.085;
         if (o.wrapped) {
             const pts = [[-w - 0.004, hS - 0.035, 1], [w + 0.004, hS - 0.035, 1], [w + 0.004, hS + hB + 0.012, 1], [-w - 0.004, hS + hB + 0.012, 1]].map((q) => [...X(at(q[0], q[1])), 1]);
-            Cel.piece(g, { shape: pts, fill: col(o.wrap ?? '#9fd6ef'), seed: 'lw' + (o.seed ?? ''), line: { w: Cel.FINE }, shade: [[[at(-w - 0.004, hS + hB - 0.01), at(w + 0.004, hS + hB - 0.01), at(w + 0.004, hS + hB + 0.012), at(-w - 0.004, hS + hB + 0.012)].map((p) => [...X(p), 1]), col('#f7f3ea')]] });
-            // the crimp at each end
-            for (const v of [hS - 0.03, hS + hB + 0.007]) Cel.line(g, [X(at(-w, v)), X(at(w, v))], { w: Cel.FINE * 0.7, color: col('#5b7f99', 0), seed: 'lc' + v, taper: [0.1, 0.1] });
+            const band = [hS + 0.02, hS + 0.05].map((v0, i) => [at(-w - 0.004, v0), at(w + 0.004, v0), at(w + 0.004, v0 + 0.022), at(-w - 0.004, v0 + 0.022)].map((p) => [...X(p), 1]))[0];
+            Cel.piece(g, { shape: pts, fill: col('#78bfe3'), seed: 'lw' + (o.seed ?? ''), line: { w: Cel.FINE }, shade: [[band, col('#f4f6ef')]] });
+            // the maker's word on the band (a navy stroke at this size), the crimp at each end
+            if (s > 350) Cel.line(g, [X(at(-w * 0.55, hS + 0.031)), X(at(w * 0.55, hS + 0.031))], { w: Cel.FINE * 0.8, color: col('#1e4a86', 0), seed: 'lt' + (o.seed ?? ''), taper: [0.1, 0.1] });
+            for (const v of [hS - 0.028, hS + hB + 0.005]) Cel.line(g, [X(at(-w - 0.002, v)), X(at(w + 0.002, v))], { w: Cel.FINE * 0.7, color: col('#1e4a86', 0), seed: 'lc' + v, taper: [0.1, 0.1] });
             return;
         }
         // the stick, then the ice: a rounded slab with a bite out of its corner, its light down one side
@@ -1683,11 +1695,12 @@
     // ---- barrier: standing at the barrier eating an ice lolly (her right hand to her mouth)
     V.barrier = (o) => {
         const ph = Cel.twos(o.t ?? 0), bite = 0.5 + 0.5 * Math.sin(ph * 1.6), k = smooth(0.3, 1, bite);
-        // (the palm in front of her chin, turned to her; the fingers round the stick towards her left;
-        // the back of the hand out and forward; the stick up out of the thumb's side, the ice at her
-        // lips at the bite, a little lower and out between)
-        const u = unit([-0.6, 0.1, -0.35]), w0 = [0.45, 0, 0.9], w = unit(sub(w0, mul(u, dot(w0, u))));
-        const palm = lerpA([0.0, 1.19, 0.165], [-0.014, 1.25, 0.13], k);
+        // (the fist in front of her chin, the stick up out of the thumb's side and tilted back to her
+        // lips, the fingers round it towards her left, the back of the hand out; between bites a
+        // little lower and out. The lips are where her drawn head has them: 4.5 cm in front of the
+        // head's axis, not the 3D jaw's 9.6)
+        const top = lerpA([0.0, 1.31, 0.11], [0.0, 1.372, 0.06], k), palm = lerpA([-0.005, 1.19, 0.16], [-0.004, 1.252, 0.122], k);
+        const v = unit(sub(top, palm)), u0 = [-0.6, 0, -0.4], u = unit(sub(u0, mul(v, dot(u0, v)))), w = cross(v, u);
         const W = add(add(palm, mul(u, -0.074)), mul(w, 0.026));
         return {
             pose: { arms: [{ W, hand: { u, w, pose: 'grip', swivel: [0.7, -0.9, -0.2] } }, hang(-1, 0.02)], noBox: true },
@@ -1737,7 +1750,7 @@
     function build(view, x, z, o) {
         const psi = HEAD[view](o), D = V[view](o, x, z, psi), cam = setCam(view, o);
         const c = Math.cos(psi), s = Math.sin(psi), wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
-        const lift = view === 'window' ? (o.y ?? 0.44) : 0;
+        const lift = groundY(view, o);
         const W = (p) => [x + p[0] * c + p[2] * s, p[1] + lift, z - p[0] * s + p[2] * c];
         const held = D.held ? { ctr: W(D.held.ctr), U: wd(D.held.U), D: wd(D.held.D), N: wd(D.held.N) } : null;
         const fo = { t: o.t, psi, pose: { ...D.pose, camera: cam }, bow: D.bow, yaw: D.yaw, roll: D.roll, draught: D.draught, hairWind: D.hairWind, light: o.light ?? wd(LIGHT[view] ?? [-0.3, 0.85, -0.42]) };
@@ -1759,7 +1772,7 @@
     function EARS(x, z, o = {}) {
         const view = o.view ?? 'crouch';
         if (!V[view]) return null;
-        const b = build(view, x, z, o), lift = view === 'window' ? (o.y ?? 0.44) : 0;
+        const b = build(view, x, z, o), lift = groundY(view, o);
         const A = fig3(null, dryCam, x, z, (cc) => cc, { ...b.fo, dry: true }, view);
         const Wl = (p) => { const q = A.world(A.hd(p)); return [q[0], q[1] + lift, q[2]]; };
         return { l: Wl(cupC(-1)), r: Wl(cupC(1)), crown: Wl(bandAt(0.5)), out: { l: A.worldDir(A.hdDir([-1, 0, 0])), r: A.worldDir(A.hdDir([1, 0, 0])) } };
@@ -1788,6 +1801,12 @@
         const H2 = faced ? head2d(LL, st) : null;
         if (H2) fo.head2d = H2;
         if (faced) fo.behind = false;
+        // the chest's inside (o.layer 'inside', unclipped): only her right arm, while its hand is in the chest
+        if (o.layer === 'inside') {
+            if (view !== 'chest' || !(clamp(o.pick ?? 0) > 0.3 && clamp(o.holdUp ?? 0) < 0.5)) return null;
+            fo.onlyArm = 0;
+            fo.head2d = null;
+        }
         // what she holds: the walkman (before her hands: it is in them), the lollies, the cat
         // (the walkman goes in just before the first hand drawn in front of her: an arm on her far
         // side is drawn before her body, behind it)
@@ -1825,14 +1844,14 @@
         const ec = cam.eye ? sub(cam.eye, Wp(palm)) : Wd([0, 0, 1]), ecU = unit(sub(ec, mul(Wd(v), dot(ec, Wd(v)))));
         const nF = unit(add(mul(ecU, 0.7), mul(Wd(mul(w, -1)), 0.3)));
         if (how === 'eat') return drawLolly(g, cam, Wp(add(palm, mul(v, -0.02))), Wd(v), nF, L, { bite: 1, seed: 'e' });
-        drawLolly(g, cam, Wp(add(palm, mul(v, -0.03))), Wd(v), Wd(mul(w, -1)), L, { wrapped: true, seed: 'a', wrap: '#9fd6ef' });
-        drawLolly(g, cam, Wp(add(add(palm, mul(v, -0.025)), mul(w, 0.012))), Wd(unit(add(v, mul(u, 0.25)))), Wd(mul(w, -1)), L, { wrapped: true, seed: 'b', wrap: '#f4b6c2' });
+        drawLolly(g, cam, Wp(add(palm, mul(v, -0.03))), Wd(v), Wd(mul(w, -1)), L, { wrapped: true, seed: 'a' });
+        drawLolly(g, cam, Wp(add(add(palm, mul(v, -0.025)), mul(w, 0.012))), Wd(unit(add(v, mul(u, 0.25)))), Wd(mul(w, -1)), L, { wrapped: true, seed: 'b' });
     }
     // the shop's cat (cast/mob.js) lying on her lap
     function catOn(g, cam, A, b, L, o) {
         const M = G('Mob');
         if (!M?.cat) return;
-        const lap = b.W([0, 0, 0.22]), y0 = 0.27;
+        const NV = G('VideoShop')?.VIEWS?.night, mk = NV?.marks?.cat, lap = mk ? [mk[0], 0, mk[1]] : b.W([0, 0, 0.22]), y0 = NV?.catY ?? 0.27;
         const cc = (x, y, z) => cam(x, y + y0, z);
         cc.eye = cam.eye ? [cam.eye[0], cam.eye[1] - y0, cam.eye[2]] : undefined; cc.fwd = cam.fwd;
         M.cat(g, cc, lap[0], lap[2], L, { psi: b.psi + 1.2, shade: 1, size: 0.6, coat: 'calico' });

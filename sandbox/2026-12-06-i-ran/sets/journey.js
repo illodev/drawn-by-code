@@ -1868,7 +1868,8 @@ const Journey = (() => {
     function seaGlare(g, c, t) {
         const zc = c.eye[2], e = c.pt([0.86, 0, zc])[1], u0 = SUN_UV[0];
         g.save(); g.beginPath(); g.rect(-60, e, W + 120, H - e + 60); g.clip();
-        P.glow(g, u0 + 30, e + 18, 520, 70, pc('#f4c48e'), 0.55);
+        P.glow(g, u0 + 50, e + 34, 700, 130, pc('#f2c492'), 0.75);
+        P.glow(g, u0 + 10, e + 14, 320, 44, pc('#fff0d6'), 0.8);
         P.glow(g, u0 + 160, e + 80, 1200, 320, pc('#ff9a60'), 0.42, 'screen');
         P.glow(g, u0 + 60, e + 30, 700, 120, pc('#ffbe80'), 0.62, 'screen');
         P.glow(g, u0 + 10, e + 12, 330, 44, pc('#ffe8c0'), 0.75, 'screen');
@@ -1879,9 +1880,9 @@ const Journey = (() => {
             const p = [-1.4 + (j + ih(i, j, 3)) * 0.075, 0.002, (i + ih(i, j, 5)) * 0.06];
             if (c.depth(p) < 1.2) continue;
             const q = c.pt(p), dv = q[1] - e, I = Math.exp(-(((q[0] - u0 - dv * 0.4) / (200 + dv * 2.2)) ** 2)) * Math.exp(-dv / 220);
-            if (I < 0.08 || q[0] < -10 || q[0] > W + 10 || q[1] > H + 4) continue;
-            const w = 1.4 + ih(i, j, 9) * 2.6 * (1 + dv / 160);
-            P.dab(g, q[0], q[1], w * 1.8, w * 0.75, 0, pc(ih(i, j, 11) < 0.5 ? '#ffffff' : '#ffe6b8'), { alpha: Math.min(1, I * 1.6) });
+            if (I < 0.15 || q[0] < -10 || q[0] > W + 10 || q[1] > H + 4) continue;
+            const w = 1.2 + ih(i, j, 9) * 2.2 * (1 + dv / 160);
+            P.dab(g, q[0], q[1], w * 3.2, Math.max(0.9, w * 0.45), 0, pc(ih(i, j, 11) < 0.5 ? '#ffffff' : '#ffe6b8'), { alpha: Math.min(1, I * 2.2) });
         }
         g.restore();
     }
@@ -1899,6 +1900,7 @@ const Journey = (() => {
         for (const xr of T.r) E.along('s/rail' + xr, xr, T.y, T.top + 0.02, -60, 60, (K, za, zb) => seaRail(K, xr, za, zb), { dx: 0.1, first: xr });
         E.along('s/shoulder', 1.6, 0, T.y + 0.04, -60, 60, (K, za, zb) => seaShoulder(K, za, zb), { dx: 0.25 });
         E.put('s/deck', [2.3, T.top, (SW.deck[0] + SW.deck[1]) / 2], (K) => seaDeck(K), [[1.2, 0, SW.deck[0]], [3.3, T.top + 0.02, SW.deck[1]]], { mv: { plane: [0, 1, T.top] } });
+        for (let i = 0; i < RAMP.n; i++) { const xa = lerp(RAMP.x0, RAMP.x1, i / RAMP.n), xb = lerp(RAMP.x0, RAMP.x1, (i + 1) / RAMP.n); E.put('s/ramp' + i, [(xa + xb) / 2, 0.15, (SW.deck[0] + SW.deck[1]) / 2], (K) => seaRamp(K, i), [[xa, 0, SW.deck[0]], [xb, T.top + 0.02, SW.deck[1]]]); }
         // ---- the crossing's posts: the far one (its back to us), the near one (its face)
         E.put('s/xfar', [SW.far[0], 1.5, SW.far[1]], (K) => crossingPost(K, SW.far, -1), [[SW.far[0] - 0.6, 0, SW.far[1] - 0.8], [SW.far[0] + 0.6, 4.2, SW.far[1] + 0.8]]);
         E.put('s/xnear', [SW.near[0], 1.5, SW.near[1]], (K) => crossingPost(K, SW.near, 1), [[SW.near[0] - 0.6, 0, SW.near[1] - 0.8], [SW.near[0] + 0.6, 4.2, SW.near[1] + 0.8]]);
@@ -1972,12 +1974,20 @@ const Journey = (() => {
                 const z = lerp(z0, z1, r()), a = (r() - 0.5) * 0.3, l = H * (0.8 + r() * 0.3), b = [x, 0, z];
                 blade([b, top(b, a, l * 0.5), top(b, a, l)], W(0.006), dk, 0.8);
                 for (let j = 0; j < 9; j++) { const p = top(b, a, l * (0.2 + j * 0.065)); leaf(p, Math.PI / 2 + (j % 2 ? 0.9 : -0.9) + a, 0.08, 0.014, j % 3 ? md : dk); }
-                const side = r() < 0.5 ? 1 : -1;
-                for (let j = 0; j < 7; j++) {
-                    const p = top(b, a, l * (0.72 + j * 0.045)), ll = 0.13 - j * 0.012, e = [p[0], p[1] + ll * 0.25, p[2] + side * ll];
-                    E.stroke3([p, [p[0], p[1] + ll * 0.3, p[2] + side * ll * 0.5], e], W(0.003), md, { t0: 0.6, t1: 0.3 });
-                    for (let m = 0; m < 6; m++) { const u = 0.3 + m * 0.13, f = [lerp(p[0], e[0], u), lerp(p[1], e[1], u) + 0.012, lerp(p[2], e[2], u)], q = P2(f); P.dab(g, q[0], q[1], W(0.022), W(0.014), 0, E.L(pc('#c8922a'), f, -0.3), { seed: seed + k + j + m }); P.dab(g, q[0] - W(0.005), q[1] - W(0.005), W(0.012), W(0.007), 0, E.L(pc('#ffd468'), f, 1), { alpha: 0.95, seed: seed + k + j + m + 'l' }); }
+                // the plume: branches longer low down, arching out and over to one side, the florets
+                // crowded along their upper sides (a cone leaning with the wind), its sun side lit
+                const side = r() < 0.5 ? 1 : -1, tp = top(b, a, l);
+                for (let j = 0; j < 11; j++) {
+                    const u = j / 10, p = top(b, a, l * (0.7 + u * 0.3)), ll = 0.05 + 0.13 * (1 - u) * (0.7 + r() * 0.5), sd = j % 3 === 2 ? -side : side;
+                    const m1 = [p[0], p[1] + ll * 0.35, p[2] + sd * ll * 0.5], e = [p[0], p[1] + ll * 0.18 - ll * 0.25 * (1 - u), p[2] + sd * ll];
+                    E.stroke3([p, m1, e], W(0.0025), md, { t0: 0.6, t1: 0.3, seed: seed + k + 'gb' + j });
+                    for (let m = 0; m < 7; m++) {
+                        const v = 0.15 + m * 0.13, f = v < 0.5 ? [lerp(p[0], m1[0], v * 2), lerp(p[1], m1[1], v * 2), lerp(p[2], m1[2], v * 2)] : [lerp(m1[0], e[0], v * 2 - 1), lerp(m1[1], e[1], v * 2 - 1), lerp(m1[2], e[2], v * 2 - 1)], q = P2([f[0], f[1] + 0.01, f[2] + (r() - 0.5) * 0.015]);
+                        P.dab(g, q[0], q[1], W(0.016), W(0.011), r(), E.L(pc('#c08a28'), f, -0.4), { seed: seed + k + j + m });
+                        if (r() < 0.55) P.dab(g, q[0] - W(0.004), q[1] - W(0.004), W(0.009), W(0.006), 0, E.L(pc('#ffd468'), f, 1), { alpha: 0.95, seed: seed + k + j + m + 'l' });
+                    }
                 }
+                const qt = P2(tp); P.dab(g, qt[0], qt[1] - W(0.01), W(0.014), W(0.03), 0, E.L(pc('#c08a28'), tp, -0.3));
             }
         } else if (kind === 'primrose') {
             // straight stems with narrow leaves, the four-petalled yellow flowers open at dusk, buds above them
@@ -2207,14 +2217,20 @@ const Journey = (() => {
             poly(g, rect(q, 0, 1, 0, 0.06), E.L(pc('#5a5658'), pm, -0.6), 0.7);
         }
         for (const xr of T.r) E.fill([[xr - 0.03, T.top + 0.002, d0], [xr + 0.03, T.top + 0.002, d0], [xr + 0.03, T.top + 0.002, d1], [xr - 0.03, T.top + 0.002, d1]], E.L(SP.railTop, pm, 1));
-        // the lane's ramp up to the deck (asphalt, lit from the sky as it slopes, the tyres' dark tracks
-        // up it, its edges' white lines; drawn standing, as it is seen end-on)
-        const q0 = E.faceX(1.2, d0, d1, 0, T.top), sl = pc('#7a7480');
-        area(g, rect(q0, 0, 1, 0, 1), E.L(sl, pm, 0.25), { seed: 'jsde', drift: 0.04, dir: Math.PI / 2 });
-        for (const u of [0.3, 0.7]) poly(g, rect(q0, u - 0.08, u + 0.08, 0, 1), E.L(tone(sl, -0.15), pm, 0), 0.6);
-        for (const u of [0.03, 0.97]) poly(g, rect(q0, u - 0.015, u + 0.015, 0, 1), E.L(SP.line, pm, 0.3), 0.9);
-        rule(g, q0(0, 1), q0(1, 1), E.L(pc('#ffd8a8'), pm, 1), Math.max(1, E.sc(pm) * 0.01), { taper: false, alpha: 0.8 });
-        const rr = P.rng('jsdr'); for (let k = 0; k < 160; k++) { const qq = q0(rr(), rr()); P.dab(g, qq[0], qq[1], 1.5 + rr() * 2, 1 + rr(), 0, E.L(rr() < 0.5 ? tone(sl, 0.15) : tone(sl, -0.15), pm, 0.2), { alpha: 0.7, seed: k }); }
+    }
+    // The lane's ramp up from the road to the deck: asphalt, lit by the sky as it rises away from us,
+    // the tyres' dark tracks up it, its edges' white lines. In four slices across its rise, each its
+    // own piece at its own depth, so that each slides as the ground under it does.
+    const RAMP = { x0: 0.84, x1: 1.2, n: 4 };
+    function seaRamp(E, i) {
+        const T = SW.track, [d0, d1] = SW.deck, { g, c } = E, xa = lerp(RAMP.x0, RAMP.x1, i / RAMP.n), xb = lerp(RAMP.x0, RAMP.x1, (i + 1) / RAMP.n), y = (x) => (T.top * (x - RAMP.x0)) / (RAMP.x1 - RAMP.x0);
+        const pm = [(xa + xb) / 2, y((xa + xb) / 2), (d0 + d1) / 2], sl = pc('#7a7480'), r = P.rng('jsdr' + i);
+        const q = (u, v) => c.pt([lerp(xa, xb, v), y(lerp(xa, xb, v)), lerp(d1, d0, u)]);
+        area(g, rect(q, 0, 1, -0.02, 1.02), E.L(sl, pm, 0.35), { seed: 'jsde' + i, drift: 0.04, dir: 0 });
+        for (const u of [0.3, 0.7]) poly(g, rect(q, u - 0.07, u + 0.07, 0, 1), E.L(tone(sl, -0.14), pm, 0.1), 0.55);
+        for (const u of [0.03, 0.97]) poly(g, rect(q, u - 0.012, u + 0.012, 0, 1), E.L(SP.line, pm, 0.4), 0.9);
+        for (let k = 0; k < 60; k++) { const qq = q(r(), r()); P.dab(g, qq[0], qq[1], 1.5 + r() * 2.5, 1 + r(), 0, E.L(r() < 0.5 ? tone(sl, 0.15) : tone(sl, -0.15), pm, 0.3), { alpha: 0.7, seed: k }); }
+        if (i === RAMP.n - 1) rule(g, q(0, 1), q(1, 1), E.L(pc('#ffd8a8'), pm, 1), Math.max(1, E.sc(pm) * 0.008), { taper: false, alpha: 0.7 });
     }
     function crossingPost(E, at, face) {
         const [x, z] = at, { g, c } = E, pm = [x, 1.5, z], s = E.sc(pm), K = -0.5, Y = SP.yellow, B = SP.black;

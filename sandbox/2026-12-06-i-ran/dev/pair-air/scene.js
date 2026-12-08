@@ -9,6 +9,7 @@
 //   6  the slip, k 0.35                       7  the slip, k 0.8
 //   8  he laughs                              9  she laughs
 //   10 roofs as the block stages it now (the camera 1 m behind his mark)
+//   11 roofs, her shoulder ×3                12 aurora, her head and shoulders ×2.5
 // The side views (0, 2, 3, 4) are staged with the pair's middle level with the camera (dz: the
 // block's o.dz, or the view's mark moved): from 1 m behind they are seen 14–19° from behind.
 //
@@ -35,7 +36,9 @@
         { v: 'roofs', bar: 149.5, o: { dz: -1.27 } }, { v: 'aurora', bar: 155.6, o: { psi: Math.PI } }, { v: 'wires', bar: 151.5, o: { dz: -1.27 } }, { v: 'cloudtops', bar: 157.5, o: { dz: -0.67 } },
         { v: 'roofs', bar: 149.5, o: { dz: -1.27 }, zoom: 3 }, { v: 'aurora', bar: 155.6, o: { psi: Math.PI }, zoom: 3 },
         { slip: 0.35 }, { slip: 0.8 }, { laugh: 'riku' }, { laugh: 'akane' }, { v: 'roofs', bar: 149.5 },
+        { v: 'roofs', bar: 149.5, o: { dz: -1.27 }, zoom: 3, at: (J) => J.her.shoulder }, { v: 'aurora', bar: 155.6, o: { psi: Math.PI }, zoom: 2.5, at: (J) => add3(J.her.shoulder, [0, 0.1, 0]) },
     ];
+    const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
     const RAW = true;
     Motion.scene({
         fps: 24, duration: PAGES.length, logical: [1440, 1080],
@@ -53,7 +56,7 @@
                 const tt = B(p.bar) + (t - i) * 0.5, z = runAt(tt).d;
                 if (p.zoom) {
                     // the hands' place on the frame, then the figures again scaled about it over the sky's colour
-                    const c = Air.cam(p.v), m = Air.VIEWS[p.v].marks.run, J = RikuFig.HANDS_JOIN(runAt(tt).ph, m[0], m[1] + (p.o?.dz ?? 0), p.o?.psi ?? 0), q = c.P({ x: J.at[0], y: J.at[1] + (m[2] ?? 0), z: J.at[2] });
+                    const c = Air.cam(p.v), m = Air.VIEWS[p.v].marks.run, J = RikuFig.HANDS_JOIN(runAt(tt).ph, m[0], m[1] + (p.o?.dz ?? 0), p.o?.psi ?? 0), at = p.at ? p.at(J) : J.at, q = c.P({ x: at[0], y: at[1] + (m[2] ?? 0), z: at[2] });
                     g.fillStyle = '#9fb4c8'; g.fillRect(0, 0, 1440, 1080);
                     g.save(); g.translate(720, 540); g.scale(p.zoom, p.zoom); g.translate(-q.x, -q.y);
                     pair(g, p.v, tt, p.o ?? {});

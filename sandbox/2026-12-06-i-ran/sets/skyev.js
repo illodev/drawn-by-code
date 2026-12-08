@@ -223,8 +223,15 @@ const SkyEv = (() => {
         if (x > -CREST.x1) return CREST.y;
         return Math.max(ROADY, CREST.y - (-CREST.x1 - x) * KL);
     }
-    const marks = () => Town.VIEWS.ground.marks;
-    const markOf = (who) => { const m = marks()[who]; return [m[0], m[2], m[1]]; };   // the town's [x, z, y] → [x, y, z]
+    // where the two stand: at night the ground view's marks (his on the levee's crest); at first light
+    // he stands a step from her on the mound (the town's RIKU_D), as every dawn view's marks have it
+    const viewName = (v) => String((typeof v === 'string' ? v : v?.view?.name) ?? '').split('@')[0];
+    const marks = (view, hour) => {
+        const V = Town.VIEWS;
+        if (hour === 'dawn') return V[viewName(view)]?.marks?.riku ? V[viewName(view)].marks : V.groundDawn?.marks ?? V.ground.marks;
+        return V.ground.marks;
+    };
+    const markOf = (who, view, hour) => { const m = marks(view, hour)[who] ?? Town.VIEWS.ground.marks[who]; return [m[0], m[2], m[1]]; };   // the town's [x, z, y] → [x, y, z]
     // the ray through a screen point of a pinhole camera, in the world
     function rayOf(c, X, Y) {
         const d0 = (X - c.cx) / c.F, d1 = -(Y - c.cy) / c.F, r = c.right, u = c.up, f = c.fwd;
@@ -273,8 +280,8 @@ const SkyEv = (() => {
     // coming down `stoop` metres as it does (it leans in to look at him, and stays in the low
     // slope view's frame).
     const CLOUD = { h: 17, R: 3.0, seed: 'round', in: 46, rise: 2.5, toward: 0.42, stoop: 4.5, bob: 0.14, column: 1.4, pool: 5.2 };
-    function cloudWorld(ev = {}) {
-        const A = markOf('akane'), B = markOf('riku'), a = Town.VIEWS.ground.yaw * DEG, rt = [Math.cos(a), 0, -Math.sin(a)];
+    function cloudWorld(ev = {}, view) {
+        const A = markOf('akane', view, ev.hour), B = markOf('riku', view, ev.hour), a = Town.VIEWS.ground.yaw * DEG, rt = [Math.cos(a), 0, -Math.sin(a)];
         const E = [A[0], PLAIN + CLOUD.h, A[2]];
         const k = clamp(ev.cloud?.k ?? 1), to = clamp(ev.cloud?.to ?? 0), tt = twos(ev.t ?? 0);
         // its way in parts: in fast from the cut, slowing, a hair past her and back (the stall)
@@ -297,7 +304,7 @@ const SkyEv = (() => {
         return domeAt(view, [p[0], p[1] + (o.h ?? CLOUD.h), p[2]], o.R ?? CLOUD.R);
     }
     function cloudPath(view, ev = {}) {
-        const p = cloudWorld(ev), belly = [p[0], p[1] - CLOUD.R * 0.62, p[2]], foot = [p[0], groundY(p[0], p[2]), p[2]];
+        const p = cloudWorld(ev, view), belly = [p[0], p[1] - CLOUD.R * 0.62, p[2]], foot = [p[0], groundY(p[0], p[2]), p[2]];
         return { ...domeAt(view, p), p, belly, foot, R: CLOUD.R };
     }
 
@@ -326,11 +333,19 @@ const SkyEv = (() => {
     }
     // The paints of its light from inside, from the hottest to its darkest, as they land: a warm
     // white core, peach, a rose-tan, a dusty rose in the creases, a mauve-brown where the light
-    // hardly reaches (never a lavender).
+    // hardly reaches (never a lavender). At first light every paint is kept inside the print's range
+    // (its white lands on #dab99f: a paint written lighter than that in any channel clips to it, and
+    // three of them did, so the cloud was one flat cream disc); the core is the print's white itself.
     const LITP = {
         night: ['#fff4dc', '#ffc994', '#e9a184', '#bf7d82', '#7a5a6c'],
-        dawn: ['#fffaf0', '#ffeccd', '#f6d3b2', '#d9b0a2', '#a48a8e'],
+        dawn: ['#dab99f', '#d6ae90', '#c99c88', '#b38a8a', '#8f7a8c'],
     };
+    // how the light from inside is laid at each hour: at night it fills the cloud; at first light it
+    // stays low in its middle (the crown and the underside keep the morning's light and shade) and
+    // its frosted bloom is weaker against the pale sky
+    // (laid with 'lighten': on the pale morning cloud its outer, rosier paints would darken the
+    // cloud in a ring; light from inside only ever lightens it)
+    const inner = (hour, k) => (hour === 'dawn' ? { reach: 0.34 * k, alpha: clamp(0.25 + 0.65 * k), bloom: 0.45, op: 'lighten', starA: 0.6 } : {});
     // The rounds lit by a lamp inside the cloud, low in its middle. Every round in front of the lamp
     // is a ball of cotton with the light behind it: thin at its edge, thick in its middle, so its
     // rim burns and its body is a shade darker (the silver lining of a backlit cumulus, here from
@@ -431,7 +446,7 @@ const SkyEv = (() => {
             lx.restore();
             return lx;
         };
-        paste(g, lay(o.layer ?? 'cloud', false), 'source-over', o.a ?? 1);
+        paste(g, lay(o.layer ?? 'cloud', false), o.op ?? 'source-over', o.a ?? 1);
         const bl = o.bloom ?? 1;
         if (bl > 0) {
             const lx = lay('cloudLight', true);
@@ -440,8 +455,12 @@ const SkyEv = (() => {
         }
         if (o.star === false) return;
         const tw = 0.85 + 0.15 * h01(drawingOf(t), 7);
-        CelFilm.sparkle(g, x + LAMP[0] * R, y + LAMP[1] * R, R * 0.95 * k * tw, t, { color: '#fff4e6', alpha: 0.4 * k, twinkle: 0.4, seed: 4711 });
+        CelFilm.sparkle(g, x + LAMP[0] * R, y + LAMP[1] * R, R * 0.95 * k * tw, t, { color: '#fff4e6', alpha: 0.4 * k * (o.starA ?? 1), twinkle: 0.4, seed: 4711 });
     }
+    // the round cloud as Sky paints it, at night or at first light (the 'dawn' world's paints and light:
+    // sets/sky.js's Sky.dawn paints the same cloud)
+    const worldPal = (Wd) => { const c = Wd.c.map(tgt); return { deep: c[0], sh: c[1], mid: c[2], lit: c[3], hi: c[4], rim: c[5] }; };
+    const hourSprite = (env, R, seed, hour) => (hour === 'dawn' ? baseSprite(env, R, seed, { key: 'dawn', c: worldPal(WORLDS.dawn), L: WORLDS.dawn.L }) : baseSprite(env, R, seed));
     function drawCloud(g, env, v, t, round, glow, hour) {
         const q = Sky.roundAt(v, t, { round });
         if (!q) return null;
@@ -449,9 +468,9 @@ const SkyEv = (() => {
         halo(g, q.x, q.y, R, glow, hour);
         g.save();
         g.translate(q.x, q.y);
-        baseSprite(env, R, q.seed).draw(g);
+        hourSprite(env, R, q.seed, hour).draw(g);
         g.restore();
-        lightUp(g, env, q.x, q.y, R, q.seed, glow, t, hour);
+        lightUp(g, env, q.x, q.y, R, q.seed, glow, t, hour, inner(hour, glow));
         return q;
     }
     /** The cloud lit from inside, over a frame whose sky Sky.night drew with o.round (cloudPath's by default). */
@@ -462,15 +481,16 @@ const SkyEv = (() => {
         const R = Math.round(q.R);
         halo(g, q.x, q.y, R, k * 0.6, hour);
         // the light's painting kept to the cloud as Sky drew it (Sky.roundWithin), then its frosted passes
-        Sky.roundWithin(g, env, v, t, (gg) => lightUp(gg, env, q.x, q.y, R, q.seed, k, t, hour, { bloom: 0, star: false, layer: 'cloudIn' }), { round });
+        const io = inner(hour, k), bl = io.bloom ?? 1;
+        Sky.roundWithin(g, env, v, t, (gg) => lightUp(gg, env, q.x, q.y, R, q.seed, k, t, hour, { ...io, bloom: 0, star: false, layer: 'cloudIn' }), { round });
         const lx = layer('cloudLight', g);
         lx.save();
         lx.translate(q.x, q.y);
         litSprite(env, R, q.seed, hour === 'dawn' ? 'dawn' : 'night', true).draw(lx);
         lx.restore();
-        frost(g, lx, R * 0.3, 'screen', 0.45 * k);
-        frost(g, lx, R * 1.4, 'screen', 0.55 * k);
-        CelFilm.sparkle(g, q.x + LAMP[0] * R, q.y + LAMP[1] * R, R * 0.95 * k, t, { color: '#fff4e6', alpha: 0.4 * k, twinkle: 0.4, seed: 4711 });
+        frost(g, lx, R * 0.3, 'screen', 0.45 * k * bl);
+        frost(g, lx, R * 1.4, 'screen', 0.55 * k * bl);
+        CelFilm.sparkle(g, q.x + LAMP[0] * R, q.y + LAMP[1] * R, R * 0.95 * k, t, { color: '#fff4e6', alpha: 0.4 * k * (io.starA ?? 1), twinkle: 0.4, seed: 4711 });
     }
 
     // ------------------------------------------------------------------ the aurora
@@ -823,10 +843,10 @@ const SkyEv = (() => {
         return (PROF[hour] = c);
     }
     // the column's state at ev: where it hangs, how far down it has come, how strong it is, its pool
-    function beamState(ev = {}, o = {}) {
+    function beamState(ev = {}, o = {}, view) {
         const to = clamp(ev.cloud?.to ?? 0), raw = clamp(ev.beam ?? 0);
         const down = clamp(ev.beamDown ?? (to > 0 ? 1 : raw)), S = clamp(ev.beamA ?? (to > 0 ? raw : raw > 0 ? 1 : 0));
-        const cp = o.from && o.to ? null : cloudWorld(ev);
+        const cp = o.from && o.to ? null : cloudWorld(ev, view);
         const from = o.from ?? [cp[0], cp[1] - CLOUD.R * 0.55, cp[2]], foot = o.to ?? [from[0], groundY(from[0], from[2]), from[2]];
         const r = o.r ?? CLOUD.column, hour = o.hour ?? ev.hour ?? 'night';
         // the head drops out of the belly fast and slows as it comes to the ground (it lands, it does
@@ -837,7 +857,7 @@ const SkyEv = (() => {
         // out until its edge is at his toes (where he stood before he stepped back)
         let Rp = CLOUD.pool * (0.35 + 0.65 * spread);
         if (to > 0 && !o.to && typeof Town !== 'undefined') {
-            const B = markOf('riku'), A = markOf('akane'), dx = A[0] - B[0], dz = A[2] - B[2], dl = Math.hypot(dx, dz) || 1;
+            const B = markOf('riku', view, hour), A = markOf('akane', view, hour), dx = A[0] - B[0], dz = A[2] - B[2], dl = Math.hypot(dx, dz) || 1;
             // (to where his toes will be once he has stepped back from it: segments/verse2.js steps him
             // 0.7 m back on 'nearer', so the edge crosses where he stood and stops at his trainers)
             const toes = [B[0] - (dx / dl) * 0.55, B[2] - (dz / dl) * 0.55], reach = Math.hypot(toes[0] - foot[0], toes[1] - foot[2]);
@@ -969,7 +989,7 @@ const SkyEv = (() => {
     }
     function beam(g, env, c, t, ev = {}, o = {}) {
         c = camOf(c);
-        const B = beamState(ev, o), part = o.part ?? 'all', C = BEAMC[B.hour];
+        const B = beamState(ev, o, c), part = o.part ?? 'all', C = BEAMC[B.hour];
         if (B.S <= 0.002 && B.spread <= 0.002) return;
         const half = part === 'all' ? 1 : 0.5, tt = twos(t), d = drawingOf(t);
         const back = part !== 'front', front = part !== 'back';
@@ -1104,7 +1124,7 @@ const SkyEv = (() => {
     }
     /** How a figure standing at p is lit by the column and its pool: (col, k, base) → colour. */
     function beamLight(c, ev = {}, p = [0, 0, 0], o = {}) {
-        const B = beamState(ev, o), C = BEAMC[B.hour];
+        const B = beamState(ev, o, c), C = BEAMC[B.hour];
         const rho = Math.hypot(p[0] - B.foot[0], p[2] - B.foot[2]);
         const reached = smooth(p[1] + 1.7, p[1] + 0.2, B.yF);   // the head has passed down her
         const inCol = smooth(B.r * 1.05, B.r * 0.7, rho) * reached;
@@ -1123,7 +1143,11 @@ const SkyEv = (() => {
     // its light comes from ([right, down, towards us]), how much it glows from inside by default.
     const WORLDS = {
         avenue: { c: ['#2c2c4a', '#3f3a5e', '#68506c', '#a07272', '#dfa48a', '#5d5f86'], L: [0.1, 0.92, 0.38], glow: 0.3, hour: 'night' },
-        dawn: { c: ['#7d7f98', '#a3a1b0', '#d4b8b0', '#f2d2b6', '#fff1d8', '#c8c6cf'], L: [-0.78, 0.5, 0.1], glow: 0.18, hour: 'dawn' },
+        // (first light: the sun under the horizon upstream (az 158), behind the town's dawn views and a
+        // little to their right, lights the crown and the face towards us; the underside is in the
+        // cool shade, a slate mauve just off the sky; the crown's rim, where the light grazes it, the
+        // brightest. Every paint inside the print's range: see LITP)
+        dawn: { c: ['#77708a', '#958a9c', '#b09e9f', '#cfa98e', '#d8b898', '#dab89c'], L: [0.3, -0.85, 0.35], glow: 0.18, hour: 'dawn' },
         rice: { c: ['#9c9caa', '#b7b8c4', '#d9dadf', '#f3f2ec', '#ffffff', '#cdd6e2'], L: [-0.38, -0.9, 0.1], glow: 0, hour: 'day' },
         sea: { c: ['#5d5368', '#816c78', '#c08a7a', '#f2a873', '#ffd6a0', '#9a8aa0'], L: [-0.86, 0.22, 0.46], glow: 0.12, hour: 'dawn' },
         mountain: { c: ['#1d2236', '#2b3049', '#454b68', '#6b7290', '#a2a9c0', '#3f4766'], L: [-0.45, -0.7, 0.4], glow: 0.15, hour: 'night' },

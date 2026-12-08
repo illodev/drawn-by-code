@@ -210,14 +210,14 @@ const PairSky = (() => {
             pc(HR(K.lock), lit('hair'), 'lk', { shade: K.lockShade.map((s) => [HR(s), lit('hairDark')]) });
             K.lockLines.forEach((l, i) => ln(HR(l), 'lk' + i, { color: lit('strand', 0), tip: 0.15 }));
         }
-        pc(H(K.tuft), lit('hair'), 'tf');
+        if (parts === 'all') pc(H(K.tuft), lit('hair'), 'tf');
         pc(HR(K.hair), lit('hair'), 'hr', {
             shade: [...K.hairShade.map((s) => [HR(s), lit('hairDark')]), ...K.hairLight.map((s) => [H(s), lit('hairLight', 0.5)])],
             inside: (gg) => K.hairLines.forEach((l, i) => Cel.line(gg, HR(l), { w: Cel.FINE, color: lit('strand', 0), seed: 'ph' + i, taper: [0.3, 0.3], tip: 0.2 })),
         });
         pc(H(K.ear), lit('skin'), 'er', { shade: [[H([[8, -4], [16, -7], [22, 2], [22, 20], [17, 34], [12, 30], [10, 14]]), lit('skinShade')]] });
         K.earLines.forEach((l, i) => ln(H(l), 'er' + i, { taper: [0.3, 0.3] }));
-        pc(H(K.wisp), lit('hair'), 'wp');
+        if (parts === 'all') pc(H(K.wisp), lit('hair'), 'wp');
         pc(H(K.clip), lit('clip'), 'cp', { shade: [[H(K.clipShade), lit('clipShade')]] });
     }
     // her card's place: its units (u, v) on a plane square to her heading through her head, s metres
@@ -314,8 +314,8 @@ const PairSky = (() => {
     // (reference: a couple kissing, Unsplash, seen mirrored: her left hand on his right cheek from
     // its back, side-on; the heel at his jaw, the fingers up the cheek to the ear and the temple,
     // the thumb towards the front of the face; the scratchpad's pairsky/ref/cheek_c2.jpg)
-    const CHEEK = { at: [-18, 70], dir: [0.82, -0.57], out: 0.016 };
-    const CHEEK_POSE = { index: [14, 18, 10, 2], middle: [12, 18, 10, -1], ring: [14, 20, 10, -4], little: [16, 22, 12, -8], thumb: { out: 30, down: 6, nail: [0, 0.6, 0.8], bend: [6, 10] } };
+    const CHEEK = { at: [-6, 64], dir: [0.86, -0.5], out: 0.014 };
+    const CHEEK_POSE = { index: [12, 16, 8, 2], middle: [10, 16, 8, -1], ring: [12, 18, 9, -4], little: [14, 20, 10, -8], thumb: { out: 46, down: 10, nail: [0, 0.6, 0.8], bend: [6, 8] } };
     const NEAR_POSE = { index: [24, 30, 14, 3], middle: [28, 34, 16, 0], ring: [32, 38, 18, -4], little: [36, 40, 18, -8], thumb: { out: 24, down: 20, nail: [0, 0.75, 0.66], bend: [10, 14] } };
     // the shot's camera: Town's 'twoDawn' (proposed: 1.6 m from them, see the report)
     const twoCam = () => Town.cam('twoDawn');
@@ -339,16 +339,23 @@ const PairSky = (() => {
         const e = smooth(0, 1, k);
         return Hand3.place({ shoulder: sh, wrist: lerp3(W0, W1, e), u: unit(lerp3(u0, u1, e)), w: unit(lerp3(w0, w1, e)), pose: Hand3.blend(NEAR_POSE, CHEEK_POSE, e), side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: 0.97, swivel: [0, -1, 0] });
     }
-    // Riku in the close two-shot: his whole figure, his right arm built to her cheek
-    function rikuClose(g, env, t, o, S) {
+    // his right shoulder's joint in the world as his figure has it (RikuFig's shoulders 2.2 cm in
+    // towards the neck from the crowd kit's)
+    const rikuShoulder = (x, z, q) => { const S = RikuFig.shoulders(x, z, q), m = mul(add(S[0], S[1]), 0.5), d = sub(m, S[1]), h = Math.hypot(d[0], d[2]) || 1; return [S[1][0] + (d[0] / h) * 0.022, S[1][1], S[1][2] + (d[2] / h) * 0.022]; };
+    // the events the block gives the sky (verse3.js events(t)), for a figure's light called without one
+    const evAt = (t) => ({ cloud: { k: 1, glow: 1, to: 0 }, beam: 1, dawn: 1, aurora: 0, t: twos(t), hour: 'dawn', landed: B(133) + beat() * 1.5 });
+    // Riku in the close two-shot: where he stands, his pose, his right arm built to her cheek
+    function rikuPose(t, o, S) {
         const M0 = marks(), RC = M0.RC, x = RC[0], z = RC[2], psi = psiOf(sub([M0.A[0], 0, M0.A[2]], [x, 0, z]));
-        const c = S.c, cam = S.cam, rc = rigCam(c, S.y0), k = o.hand ?? handAt(t);
-        const L = o.light ?? lightAt('twoDawn', x, z, S.y0, t);
-        const q = Mob.standFig(x, z, { psi, camera: rc, lean: 0.03 });
-        let arm = null;
-        const grip = (cups, at) => { const b = q.grip ? q.grip(cups, at) : [null, null]; arm = rikuArm(at.shoulder[1], k, S); return [b[0], arm]; };
-        RikuFig.draw(g, cam, x, z, L, { ...q, grip, camera: rc, t, nod: 0.2, face: { shut: 0.32, look: [3, 3] } });
-        return arm;
+        const rc = rigCam(S.c, S.y0), k = o.hand ?? handAt(t), q = Mob.standFig(x, z, { psi, camera: rc, lean: 0.03 });
+        return { x, z, psi, rc, k, q, arm: rikuArm(rikuShoulder(x, z, q), k, S) };
+    }
+    let RIKU_L = null;   // (his light as the block gave it this frame: AkaneFig draws his hand again with it)
+    function rikuClose(g, env, t, o, S, R = rikuPose(t, o, S)) {
+        const L = o.light ?? RIKU_L ?? lightAt('twoDawn', R.x, R.z, S.y0, t, evAt(t));
+        const grip = (cups, at) => { const b = R.q.grip ? R.q.grip(cups, at) : [null, null]; return [b[0], R.arm]; };
+        RikuFig.draw(g, S.cam, R.x, R.z, L, { ...R.q, grip, camera: R.rc, t, nod: 0.2, face: { shut: 0.32, look: [3, 3] } });
+        return { L, arm: R.arm };
     }
     // the screen hull round his forearm and hand (for drawing them again over her)
     function armHull(arm, c, y0) {
@@ -370,12 +377,13 @@ const PairSky = (() => {
     const CARD_BOX = [-130, -180, 240, 730];
 
     RikuFig.closeTwo = function (g, env, t, o = {}) {
-        const S = akClose({ lean: 0 }, t);
-        return { arm: rikuClose(g, env, t, o, S) };
+        const S = akClose({ lean: 0 }, t), r = rikuClose(g, env, t, o, S);
+        RIKU_L = { t, L: r.L };
+        return r;
     };
     AkaneFig.closeTwo = function (g, env, t, o = {}) {
         const S = akClose(o, t), c = S.c, y0 = S.y0, f = clamp(o.fade ?? 0), eyes = clamp(o.eyes ?? 1);
-        const L = o.light ?? lightAt('twoDawn', S.A[0], S.A[2], y0, t), pnt = paints(L);
+        const L = o.light ?? lightAt('twoDawn', S.A[0], S.A[2], y0, t, evAt(t)), pnt = paints(L);
         const st = { Q: S.Q, ...pnt, open: 0.8 * eyes, look: [-4, -3], smile: smooth(0.2, 1, 1 - eyes), t };
         const fc = S.Q.pt(FACE_C);
         // her whole card, going
@@ -385,22 +393,21 @@ const PairSky = (() => {
         // fingertips behind her ear
         const k = o.hand ?? handAt(t);
         if (k > 0) {
-            let arm = null;
-            const probe = { save() {}, restore() {} };
-            const M0 = marks(), RC = M0.RC, psi = psiOf(sub([M0.A[0], 0, M0.A[2]], [RC[0], 0, RC[2]]));
-            arm = rikuArm(RikuFig.shoulders(RC[0], RC[2], { psi, walk: { stance: {} } })[1], k, S);
-            const hull = armHull(arm, c, y0);
+            const R = rikuPose(t, { hand: k }, S), hull = armHull(R.arm, c, y0), RL = RIKU_L && RIKU_L.t === t ? RIKU_L.L : undefined;
             g.save();
             g.beginPath(); hull.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.clip();
-            RikuFig.closeTwo(g, env, t, { ...o, hand: k, light: o.rikuLight });
+            rikuClose(g, env, t, { hand: k, light: RL }, S, R);
             g.restore();
             if (k > 0.6) {
+                // (his fingers go behind her ear and in under the hair behind it: the ear and that
+                // hair again over them, from the ear's front edge back)
+                const back = [[6, -220], [320, -220], [320, 900], [6, 900]].map((q) => S.Q.pt(q)).map(([u, v]) => [S.CF.M[0] * u + S.CF.M[2] * v + S.CF.M[4], S.CF.M[1] * u + S.CF.M[3] * v + S.CF.M[5]]);
                 g.save();
                 g.beginPath(); hull.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.clip();
+                g.beginPath(); back.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.clip();
                 fading(g, f, S.CF.M, fc, CARD_BOX, (gg) => { gg.save(); gg.transform(...S.CF.M); cardDraw(gg, st, 'hair'); gg.restore(); });
                 g.restore();
             }
-            void probe;
         }
         // the motes of her, from where she is going
         if (f > 0 || (o.fadeAt && t > Song.word('vanishing'))) {
