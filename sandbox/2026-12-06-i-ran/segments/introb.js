@@ -212,11 +212,17 @@
         Stage.camera(g, 1, 720, 540, sx, sy, () => {
             Avenue.back(g, env, view, t, { lit: true });
             for (const l of Avenue.cam(view).lamps) if (l.r > 6) CelFilm.sparkle(g, l.x, l.y, l.r * 3.4, t, { color: '#fff3d6', rot: 0.4, alpha: 0.45, twinkle: 0.25, seed: l.bay * 2 + (l.side > 0 ? 1 : 0) });
-            // Riku: the stand-in of the kit until his figure walks towards us (cast/rikufig.js)
-            const r = rikuAt(tt);
-            if (view === 'down') r.z = Math.max(r.z, NEAR_DOWN);
-            const L = (col, k) => Avenue.under(col, 1, r.x, r.z, 0.9, k);
-            Mob.draw(g, cam, 'riku', r.x, r.z, L, { psi: r.psi, ph: r.ph, stride: STRIDE, shade: -1 });
+            // Riku: his figure (cast/rikufig.js RikuFig.walker: standing at the door nodding, setting
+            // off towards us on bar 28, a step a beat); the kit's stand-in where it is not loaded
+            if (typeof RikuFig !== 'undefined' && RikuFig.walker && view === 'title') {
+                const c = Avenue.cam(view);
+                RikuFig.walker(g, camOf(c), { t, camera: c, L: (x, z) => (col, k) => Avenue.under(col, 1, x, z, 0.9, k) });
+            } else {
+                const r = rikuAt(tt);
+                if (view === 'down') r.z = Math.max(r.z, NEAR_DOWN);
+                const L = (col, k) => Avenue.under(col, 1, r.x, r.z, 0.9, k);
+                Mob.draw(g, cam, 'riku', r.x, r.z, L, { psi: r.psi, ph: r.ph, stride: STRIDE, shade: -1 });
+            }
             title(g, t, env);
         });
     }
@@ -338,8 +344,14 @@
     const lightAt = (x, z, t) => (z > -0.4 ? (col, k) => Avenue.under(col, 1, x, z, 1, k) : Road.light(x, z, 1, t));
     // Riku walking in a view: his figure's walk when it is in (cast/rikufig.js), the kit's stand-in until then
     // (dist null: he stands)
+    // (his steps land on the beats: the phase is the figure's beat-locked distance, RikuFig.walkAt,
+    // a step a measured beat from bar 25; where he is stays the shot's own, so the two differ only
+    // by a constant and the beats' small wander, a few millimetres a second)
     function walker(g, c, x, z, psi, dist, L, view, t) {
-        if (typeof RikuFig !== 'undefined' && RikuFig.walk) return RikuFig.walk(g, c, x, z, L, { psi, dist, view, t });
+        if (typeof RikuFig !== 'undefined' && RikuFig.walk) {
+            if (dist !== null && RikuFig.walkAt) dist = RikuFig.walkAt(twos(t), 25).dist;
+            return RikuFig.walk(g, c, x, z, L, { psi, dist, view, t });
+        }
         Mob.draw(g, camOf(c), 'riku', x, z, L, dist === null ? { psi, shade: 1 } : { psi, ph: dist / (2 * STRIDE), stride: 2 * STRIDE, shade: 1 });
     }
     function panShot(g, t, env) {
@@ -361,6 +373,30 @@
         const c = Road.back(g, env, 'lamps', t), z = Road.Z(t);
         walker(g, c, RX, z, Math.PI, twos(t) * SPEED, Road.light(RX, z, 1, t), 'lamps', t);
     }
+
+    // bar 35: his face close, eyes shut, nodding on the beat (RikuFig.face: the phones shot's head
+    // in three-quarter), the station road behind him soft: the road's pan painted on a scratch
+    // canvas, blown up and blurred as a long lens's background
+    let faceBg = null;
+    function streetBehind(g, env, t) {
+        const k = env.k ?? 1, Wd = Math.round(1440 * k), Hd = Math.round(1080 * k);
+        faceBg = faceBg ?? document.createElement('canvas');
+        if (faceBg.width !== Wd || faceBg.height !== Hd) { faceBg.width = Wd; faceBg.height = Hd; }
+        const sg = faceBg.getContext('2d');
+        sg.setTransform(1, 0, 0, 1, 0, 0);
+        sg.clearRect(0, 0, Wd, Hd);
+        sg.setTransform(k, 0, 0, k, 0, 0);
+        Road.back(sg, env, 'pan', t, { layer: 'back' });
+        g.save();
+        g.filter = `blur(${(22 * k).toFixed(1)}px)`;
+        g.translate(720, 640);
+        g.scale(1.9, 1.9);
+        g.translate(-720, -560);
+        g.drawImage(faceBg, 0, 0, 1440, 1080);
+        g.restore();
+    }
+    const faceShot = (g, t, env) => { RikuFig.face(g, env, t, { back: streetBehind }); };
+    const FACE = () => typeof RikuFig !== 'undefined' && !!RikuFig.face;
 
     // ------------------------------------------------------------------ night falls (bars 47, 49–57)
     // sets/crossing.js: the wide over the roofs as the green light sinks (47), the level crossing
@@ -423,7 +459,8 @@
         [B(31), B(32), 'Trainers', trainersShot, 'Road'],
         [B(32), T33, 'Out of the avenue', panShot, 'Road'],
         [T33, T34, 'Reels', reelsShot, 'Road'],
-        [T34, B(39), 'The station road', panShot, 'Road'],      // (35 his face, 37 the televisions: in the pan until the face is in)
+        ...(FACE() ? [[T34, B(35), 'The station road', panShot, 'Road'], [B(35), B(36), 'His face', faceShot, 'Road'], [B(36), B(39), 'The road', panShot, 'Road']]
+            : [[T34, B(39), 'The station road', panShot, 'Road']]),      // (37 the televisions: in the pan)
         [B(39), B(40), 'The station clock', clockShot, 'Road'],
         [B(40), B(43), 'Past the station', panShot, 'Road'],     // (41 the cats)
         [B(43), B(44), 'The lamps', lampsShot, 'Road'],
