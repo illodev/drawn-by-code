@@ -408,8 +408,157 @@
     }
 
     // ------------------------------------------------------------------ his eyes, the aurora in them
+    // The same card, square to the camera and level, 11.5 px a millimetre: from his brows to the
+    // top of his nose across the frame, both eyes in it (ECU.c: the card's point at the frame's
+    // middle), the camera easing in 3 % over the shot, on twos. He looks up at the sky, eyes wide.
+    const ECU = { s: 11.5, c: [6, -6], push: 0.03, look: [1.5, -3.8], wide: 0.45, brow: -3 };
+    // The fringe at rest after the gust, its locks still lifted half of the way they hang and
+    // stirring, a new drawing on twos: their tips over his brows, his eyes clear.
+    const FR = HEAD.fringe;
+    function fringeRest(tw) {
+        return FR.map((p, i) => {
+            const d = Math.max(0, p[1] - rootY(p[0])), st = p[2] ? 1.2 * Math.sin(TAU * (tw * 0.9 + hash(i, 61))) : 0.4 * Math.sin(TAU * (tw * 0.7 + hash(i, 67)));
+            const q = [p[0] - 0.12 * d + st, p[1] - 0.5 * d - Math.abs(st) * 0.5];
+            return p[2] ? [...q, 1] : q;
+        });
+    }
+    // the town's roofline as his eye gives it back, under the curtains: across the reflection, as a
+    // fraction of its width → its height above the horizon (fractions of the reflection's height)
+    const ROOFS = [[0, 0.06], [0.08, 0.06], [0.1, 0.13], [0.2, 0.13], [0.22, 0.09], [0.3, 0.09], [0.31, 0.21], [0.35, 0.21], [0.36, 0.11], [0.47, 0.11], [0.5, 0.16], [0.53, 0.11], [0.62, 0.11], [0.63, 0.08], [0.72, 0.08], [0.74, 0.15], [0.81, 0.15], [0.82, 0.07], [1, 0.07]];
+    const WINS = [[0.05, 0.03], [0.14, 0.07], [0.17, 0.04], [0.33, 0.16], [0.33, 0.1], [0.4, 0.06], [0.44, 0.04], [0.57, 0.06], [0.67, 0.04], [0.77, 0.1], [0.79, 0.05], [0.9, 0.03]];
+    function eyePaints(t, k, S) {
+        const AL = typeof SkyEv !== 'undefined' && SkyEv.auroraLight ? SkyEv.auroraLight(t, k) : null;
+        const C = (h) => P.C(h).slice(0, 3), base = (h) => P.mix(nightC(C(h)), beamC(C(h)), 0.62 + 0.15 * S);
+        const tint = (c, kk) => (AL ? P.C(AL.tint(toCss(c), kk)).slice(0, 3) : c), paint = (h, kk = -0.3) => toCss(tint(base(h), kk));
+        const skin = tint(base(R0.skin), -0.3);
+        const eye = Object.fromEntries(Object.entries(R0).filter(([, v]) => typeof v === 'string' && v[0] === '#').map(([n, v]) => [n, paint(v, 0)]));
+        return {
+            ink: toCss(P.mix(C(Cel.INK), nightC(C(Cel.INK)), 0.4)), hl: toCss(C(R0.hairLine)),
+            skin: toCss(skin), top: toCss(tint(base(R0.skin), 1)), socket: toCss(mulC(skin, [0.8, 0.76, 0.92])), socketDeep: toCss(mulC(skin, [0.7, 0.66, 0.86])),
+            hair: toCss(nightC(C(R0.hair))), hairLt: toCss(tint(P.mix(nightC(C(R0.hairLight)), [70, 80, 120], 0.5), 1)), brow: toCss(nightC(C(R0.hairDark))), browHair: toCss(P.mix(nightC(C(R0.hairLight)), [64, 72, 108], 0.5)),
+            eye, win: 'rgba(255, 214, 150, 0.85)', AL,
+        };
+    }
+    // One eye at full detail: the white with the lid's shadow, the iris with its fibres and the
+    // pupil's ring, the sky given back in it (refl), the lights (the curtains in them too), the lash
+    // with its teeth at the outer corner, the lower lid's line, the crease.
+    function eyeECU(g, E, st, PA, refl) {
+        const C = PA.eye, upper = E.upper, look = st.look, I = E.iris, kI = 1 - 0.1 * st.wide;
+        const hole = [...upper.map((p) => [p[0], p[1]]), ...[...E.lower].reverse().slice(1, -1).map((p) => [p[0], p[1]])];
+        hole[0][2] = 1; hole[upper.length - 1][2] = 1;
+        // (the reflection and the lights stay under the lash's line: the hole with its top let down)
+        const inner = [...upper.map((p, i) => [p[0], p[1] + (i && i < upper.length - 1 ? E.lashW * 0.42 : 0)]), ...[...E.lower].reverse().slice(1, -1).map((p) => [p[0], p[1] - 0.5])];
+        inner[0][2] = 1; inner[upper.length - 1][2] = 1;
+        const ix = I.x + look[0], iy = I.y + look[1], rx = I.rx * kI, ry = I.ry * kI, irisSpec = Cel.ellipse(ix, iy, rx, ry, 0, 18);
+        Cel.fill(g, hole, C.white);
+        Cel.within(g, hole, () => {
+            Cel.fill(g, [...upper.map((p) => [p[0], p[1] - 30]), ...upper.map((p) => [p[0], p[1] + E.shadow * 1.3]).reverse()], C.whiteShade);
+            Cel.fill(g, irisSpec, C.iris);
+            Cel.within(g, irisSpec, () => {
+                Cel.fill(g, Cel.ellipse(ix, iy - ry * 0.62, rx * 1.25, ry * 0.95, 0, 16), C.irisDark);
+                Cel.fill(g, Cel.ellipse(ix + rx * 0.05, iy + ry * 0.66, rx * 0.78, ry * 0.36, 0, 14), C.irisLight);
+                // the fibres fanning out from the pupil, the pale ring round it, the pupil
+                const r = Motion.rng('ecu-iris' + I.x), N = 46, pk = 1 - 0.3 * st.wide;
+                for (let i = 0; i < N; i++) {
+                    const a = (i / N) * TAU + (r() - 0.5) * 0.1, c = Math.cos(a), sn = Math.sin(a), r0 = 0.5 + r() * 0.1, r1 = 0.78 + r() * 0.17;
+                    g.globalAlpha = sn < 0.2 ? 0.4 : 0.7;
+                    Cel.line(g, [[ix + c * rx * r0, iy + sn * ry * r0], [ix + c * rx * r1, iy + sn * ry * r1]], { w: Cel.FINE * 0.75, color: sn < 0.2 ? C.pupil : C.iris, press: 0, taper: [0.3, 0.5], tip: 0.2, seed: 'eir' + i });
+                }
+                g.globalAlpha = 1;
+                const P0 = E.pupil;
+                Cel.line(g, Cel.ellipse(ix, iy + ry * 0.02, rx * (P0.rx + 0.08) * pk, ry * (P0.ry + 0.08) * pk, 0, 16), { closed: true, w: Cel.FINE * 1.3, color: C.irisLight, press: 0, seed: 'epr' });
+                Cel.fill(g, Cel.ellipse(ix, iy + ry * 0.02, rx * P0.rx * pk, ry * P0.ry * pk, 0, 14), C.pupil);
+            });
+            Cel.line(g, irisSpec, { closed: true, w: Cel.FINE * 1.8, color: C.ring, press: 0, seed: 'eiris' });
+        });
+        // the sky in it: within the iris, under the lash
+        Cel.within(g, inner, () => Cel.within(g, irisSpec, () => refl(ix, iy, rx, ry, null)));
+        // the lights, the curtains in them too
+        Cel.within(g, inner, () => E.lights.forEach((h, i) => {
+            const tw = 1 + 0.07 * Math.sin(twos(st.lightT) * 9 + i * 2.1), L = Cel.ellipse(ix + h.x, iy + h.y, h.rx * tw, h.ry * tw, h.rot ?? 0, 14);
+            Cel.fill(g, L, '#ffffff');
+            if (i === 0) Cel.within(g, L, () => refl(ix + h.x, iy + h.y, h.rx * tw, h.ry * tw, 'multiply'));
+        }));
+        if (E.lowerLine) Cel.line(g, E.lowerLine, { w: Cel.FINE, color: PA.ink, seed: 'elo', taper: [0.3, 0.25], tip: 0.2 });
+        Cel.line(g, upper, { w: Cel.LINE, wLocal: Math.max(Cel.local(g, Cel.LINE * 1.3), E.lashW), profile: E.lash, color: PA.ink, seed: 'elash', taper: [0.1, 0.06], tip: 0.35, press: 0.05 });
+        // the lash's teeth along its outer third (a boy's: short), the corner's flick
+        const up = Cel.path(upper), dir = Math.sign(upper[upper.length - 1][0] - upper[0][0]);
+        for (const [u, h] of [[0.6, 1.6], [0.7, 2.2], [0.79, 2.6], [0.87, 2.6], [0.94, 2]]) {
+            const q = Cel.along(up, u), [x, y] = q; let nx = q[2], ny = q[3];
+            if ((x - I.x) * nx + (y - I.y) * ny < 0) { nx = -nx; ny = -ny; }
+            Cel.fill(g, [[x - dir * 1.3, y + ny * 0.3, 1], [x + nx * h + dir * h * 0.6, y + ny * h, 1], [x + dir * 1.3, y + ny * 0.3, 1]], PA.ink);
+        }
+        if (E.crease) Cel.line(g, E.crease, { w: Cel.FINE, color: PA.ink, seed: 'ecr', taper: [0.3, 0.3], tip: 0.2 });
+    }
+    // a brow at full detail: its body, the hairs in it (lighter strokes along its growth, from the
+    // inner end out), a few loose hairs past its edges
+    function browECU(g, E, PA, dy, side) {
+        const b = Cel.move(E.brow, 0, dy), path = Cel.path(b), r = Motion.rng('ecu-brow' + side);
+        Cel.line(g, b, { wLocal: E.browW, profile: browW, color: PA.brow, seed: 'ebw' + side, taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
+        for (let i = 0; i < 26; i++) {
+            const u = 0.04 + (i / 26) * 0.9, q = Cel.along(path, u), w = E.browW * browW(u), off = (r() - 0.5) * w * 0.7;
+            const tx = q[2], ty = q[3], nx = -ty, ny = tx, ln = 2.4 + r() * 2.2, ang = 0.35;
+            const p0 = [q[0] + nx * off - tx * ln * 0.5, q[1] + ny * off - ty * ln * 0.5], p1 = [p0[0] + (tx * Math.cos(ang) - ty * Math.sin(ang) * Math.sign(off || 1)) * ln, p0[1] + (ty * Math.cos(ang) + tx * Math.sin(ang) * Math.sign(off || 1)) * ln];
+            Cel.line(g, [p0, p1], { w: Cel.FINE * 0.6, color: PA.browHair, seed: 'ebh' + side + i, taper: [0.2, 0.7], tip: 0.2, press: 0 });
+        }
+        for (const [u, s] of [[0.12, 1], [0.3, -1], [0.55, 1], [0.74, -1]]) {
+            const q = Cel.along(path, u), nx = -q[3] * s, ny = q[2] * s, w = E.browW * browW(u) * 0.5;
+            Cel.line(g, [[q[0] + nx * w * 0.6, q[1] + ny * w * 0.6], [q[0] + nx * (w + 1.6) + q[2] * 2.2, q[1] + ny * (w + 1.6) + q[3] * 2.2]], { w: Cel.FINE * 0.55, color: PA.brow, seed: 'ebl' + side + u, taper: [0.1, 0.8], tip: 0.2, press: 0 });
+        }
+    }
+    /** Bar 103's second half: the aurora in his eyes. */
     function eyesClose(g, env, t, o = {}) {
-        void env; void o; void t;
+        if (RikuFig._dev) o = { ...o, ...RikuFig._dev };
+        const ev = o.events ?? {}, k = o.mirror === false ? 0 : clamp(ev.aurora ?? 1), S = clamp(ev.beam ?? 0), tw = twos(t);
+        const t0 = o.from ?? (typeof Song !== 'undefined' && Song.B ? Song.B(103) + (Song.B(104) - Song.B(103)) / 2 : t), u = clamp((tw - t0) / 0.8);
+        const s = ECU.s * (1 + ECU.push * smooth(0, 1, u)), PA = eyePaints(t, k, S), W = 1440, H = 1080;
+        // a slow blink on twos (o.blink: the second it starts): down in four drawings, up in six
+        const bk = o.blink == null ? 0 : (() => { const q = tw - o.blink; return q < 0 ? 0 : q < 0.17 ? q / 0.17 : q < 0.42 ? 1 - (q - 0.17) / 0.25 : 0; })();
+        g.save();
+        g.fillStyle = PA.skin; g.fillRect(0, 0, W, H);
+        g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-ECU.c[0], -ECU.c[1]);
+        // the skin: what faces up (the brow ridge, the forehead) in the aurora's green; the sockets
+        // under the brows in shade, deeper at the inner corners; the near side turning away
+        Cel.fill(g, HEAD.face, PA.skin);
+        Cel.within(g, HEAD.face, () => {
+            Cel.fill(g, [[-80, -40], [-60, -46], [-40, -50], [-20, -52], [0, -52], [20, -50], [40, -46], [60, -40], [80, -36], [80, -120], [-80, -120]], PA.top);
+            for (const E of [HEAD.near, HEAD.far]) {
+                const cr = E.crease, upS = [...cr.map((p) => [p[0], p[1] - 5]), ...[...E.upper].reverse().map((p) => [p[0], p[1] + 1])];
+                Cel.fill(g, upS, PA.socket);
+            }
+            Cel.fill(g, [[-2, -18, 1], [4, -14], [9, -6], [12, 6], [12, 18, 1], [8, 8], [4, -2], [0, -10]], PA.socket);
+            Cel.fill(g, LIT.near, PA.socket);
+        });
+        // the brows, a little raised
+        browECU(g, HEAD.far, PA, ECU.brow, 'f');
+        browECU(g, HEAD.near, PA, ECU.brow, 'n');
+        Cel.line(g, HEAD.nose, { w: Cel.FINE, color: PA.ink, seed: 'ens', taper: [0.45, 0.25], tip: 0.2 });
+        // the sky in an iris: the curtains above the town's roofline, mirrored left to right as a
+        // cornea gives them back (upright, small), the roofs dark (the iris itself), a few windows;
+        // op 'multiply': into a light (its white takes the curtains' colours)
+        const refl = (cx, cy, rx, ry, op) => {
+            if (!(k > 0.001) || typeof SkyEv === 'undefined') return;
+            const x0 = cx - rx * 1.1, w = rx * 2.2, yT = cy - ry * 1.05, yH = cy + ry * (op ? 0.5 : 0.3), h = yH - yT;
+            g.save();
+            g.translate(cx, 0); g.scale(-1, 1); g.translate(-cx, 0);
+            const roof = [...ROOFS.map(([fx, fh]) => [x0 + fx * w, yH - fh * h]), [x0 + w, yT - 1], [x0, yT - 1]];
+            Cel.within(g, roof, () => SkyEv.auroraPatch(g, x0, yT, w, h, t, k, { op: op ?? 'lighter', az: o.az }));
+            if (!op) for (const [fx, fy] of WINS) Cel.fill(g, Cel.ellipse(x0 + fx * w, yH - fy * h, Math.max(0.18, rx * 0.025), Math.max(0.15, rx * 0.02), 0, 6), PA.win);
+            g.restore();
+        };
+        const look = ECU.look, es = { wide: ECU.wide, lightT: t };
+        const shut = (E) => (bk > 0 ? { ...E, upper: E.upper.map((p, i) => [p[0], lerp(p[1], E.shut[i][1], bk)]) } : E);
+        for (const [E, lk, sd] of [[HEAD.far, [look[0] * 0.7, look[1]], 'f'], [HEAD.near, look, 'n']]) {
+            const Ew = shut(wideOf(E, sd === 'f' ? 2.2 : 2.6));
+            if (bk < 0.85) eyeECU(g, Ew, { ...es, look: lk }, PA, refl);
+            else Cel.line(g, Ew.upper, { w: Cel.LINE, wLocal: E.lashW, profile: E.lash, color: PA.ink, seed: 'eshut' + sd, taper: [0.1, 0.06], tip: 0.35 });
+        }
+        // the fringe over his brows, its tips stirring
+        const fr = fringeRest(tw), cap = [...HEAD.capTop.map((p) => [p[0], p[1], 1]), ...fr];
+        Cel.fill(g, cap, PA.hair);
+        Cel.within(g, cap, () => HEAD.strands.forEach((sp, i) => Cel.line(g, sp, { w: Cel.FINE * 0.9, color: PA.hairLt, seed: 'est' + i, taper: [0.2, 0.6], tip: 0.3 })));
+        Cel.line(g, fr, { w: Cel.LINE, color: PA.ink, seed: 'efr', taper: [0.05, 0.05] });
+        g.restore();
     }
 
     RikuFig.faceLit = faceLit;

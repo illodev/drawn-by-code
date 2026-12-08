@@ -45,7 +45,7 @@
         ['aurora', 155.6, null, { psi: Math.PI, noEv: true }],
         ['morning', 181.05, null, { rise: 0, cloud: { away: 0 }, figs: false }],
     ];
-    const RAW = true;   // (true: the painting without the film's finish, to judge the paint)
+    const RAW = false;   // (true: the painting without the film's finish, to judge the paint)
     Motion.scene({
         fps: 24, duration: PAGES.length, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
