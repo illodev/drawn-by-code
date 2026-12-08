@@ -17,14 +17,21 @@
         
 
         setup() {
-            const md = Mob.draw;
+            // (the lead's swap in segments/shop.js's wall(): instead of Hand3.draw(arm) + RikuBack.draw +
+            // Mob.draw(only walkman, head), one call:
+            //   RikuFig.draw(g, cam, RIKU.x, RIKU.z, L, { ...standing(t), camera: VideoShop.VIEWS.wall,
+            //                arm: { e: arm.elbow, w: arm.wrist, hand: arm } })
+            // so the figure draws his right arm and hand itself, one skin with the rest of him)
+            const md = Mob.draw, hd = Hand3.draw;
             Mob.draw = (g, cam, who, x, z, L, o) => (who === 'riku' && o && o.only ? undefined : md(g, cam, who, x, z, L, o));
-            RikuBack.draw = (...a) => RikuFig.draw(...a);
+            Hand3.draw = (g, arm, view, o) => (o && o.seed === 'rw' ? undefined : hd(g, arm, view, o));
+            RikuBack.draw = (g, cam, x, z, L, o) => { const T0 = Song.INTRO.shimmer2, tt = T0 + Math.floor((globalThis.SHOP_T - T0) * 12 + 1e-6) / 12, arm = Seg.shop.armAt(tt); return RikuFig.draw(g, cam, x, z, L, { ...o, camera: VideoShop.VIEWS.wall, arm: { ...o.arm, hand: arm } }); };
             const film = Board.film();
             this.shots = film.list; // the review's and the player's shot list: whatever is registered
             return { film };
         },
         draw(g, t, env) {
+            globalThis.SHOP_T = t;
             Cel.begin(g, env);
             env.state.film.segAt(t).draw(g, t, env);
         },

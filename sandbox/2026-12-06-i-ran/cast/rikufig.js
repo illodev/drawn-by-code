@@ -700,7 +700,9 @@ const RikuFig = (() => {
         const U = B.upper, FO = B.fore, JL = K.sho[0], JR = K.sho[1];
         const arms = [null, null];
         let leftHand = null;
-        const V = o.camera ? Hand3.view(o.camera) : null;
+        // (a set's plain view, { eye, f, cx, cy } looking down +z as cast/hand3.js draws with, works
+        // as well as a CelPaint camera)
+        const V = o.camera ? Hand3.view(o.camera.right ? o.camera : { eye: o.camera.eye, right: [1, 0, 0], up: [0, 1, 0], fwd: [0, 0, 1], F: o.camera.f, cx: o.camera.cx, cy: o.camera.cy }) : null;
         if (o.bag) {
             const W = T(...WL0), A = Hand3.place({ shoulder: world(JL), wrist: world(W), u: worldDir(turn(1, unit(UL0))), w: worldDir(turn(1, unit(BL0))), pose: CUP_POSE, side: 'left', upper: U, fore: FO, size: 0.97, swivel: worldDir(turn(1.1, [-0.6, -0.1, -1])) });
             arms[0] = { i: 0, J: JL, E: own(A.elbow), W };

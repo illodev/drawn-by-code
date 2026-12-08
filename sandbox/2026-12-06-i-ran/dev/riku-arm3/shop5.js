@@ -15,15 +15,22 @@
         ],
         setup() {
             // the swap, for this scene only: the figure is RikuFig's, the kit draws no walkman or head over it
-            const md = Mob.draw, rb = RikuBack.draw;
+            // (the lead's swap in segments/shop.js's wall(): instead of Hand3.draw(arm) + RikuBack.draw +
+            // Mob.draw(only walkman, head), one call:
+            //   RikuFig.draw(g, cam, RIKU.x, RIKU.z, L, { ...standing(t), camera: VideoShop.VIEWS.wall,
+            //                arm: { e: arm.elbow, w: arm.wrist, hand: arm } })
+            // so the figure draws his right arm and hand itself, one skin with the rest of him)
+            const md = Mob.draw, hd = Hand3.draw;
             Mob.draw = (g, cam, who, x, z, L, o) => (who === 'riku' && o && o.only ? undefined : md(g, cam, who, x, z, L, o));
-            RikuBack.draw = (...a) => (globalThis.OLD_BACK ? rb(...a) : RikuFig.draw(...a));
+            Hand3.draw = (g, arm, view, o) => (o && o.seed === 'rw' ? undefined : hd(g, arm, view, o));
+            RikuBack.draw = (g, cam, x, z, L, o) => { const T0 = Song.INTRO.shimmer2, tt = T0 + Math.floor((globalThis.SHOP_T - T0) * 12 + 1e-6) / 12, arm = Seg.shop.armAt(tt); return RikuFig.draw(g, cam, x, z, L, { ...o, camera: VideoShop.VIEWS.wall, arm: { ...o.arm, hand: arm } }); };
             return {};
         },
         draw(g, t, env) {
             Cel.begin(g, env);
             const k = Math.min(S.length - 1, Math.floor(t));
-            Seg.shop.draw(g, Song.INTRO.shimmer2 + S[k], env);
+            globalThis.SHOP_T = Song.INTRO.shimmer2 + S[k];
+            Seg.shop.draw(g, globalThis.SHOP_T, env);
         },
         post(ctx, t, env) { const k = Math.min(S.length - 1, Math.floor(t)); CelFilm.post(ctx, Song.INTRO.shimmer2 + S[k], env, { look: 'print' }); },
     });
