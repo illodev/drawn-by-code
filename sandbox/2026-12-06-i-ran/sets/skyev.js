@@ -252,8 +252,10 @@ const SkyEv = (() => {
     // Its size in the world: a ball of rounds R metres in Sky.puff's radius (about 2.3 R across),
     // h metres over the ground it stops above. It comes in from the cut along the ground view's
     // right axis (the way it crossed the stars in the tilt-up: to the right, against the wind),
-    // `in` metres, a little higher, and stops over her; then it glides `toward` of the way to him.
-    const CLOUD = { h: 17, R: 3.0, seed: 'round', in: 46, rise: 2.5, toward: 0.42, bob: 0.14, column: 1.4, pool: 5.2 };
+    // `in` metres, a little higher, and stops over her; then it glides `toward` of the way to him,
+    // coming down `stoop` metres as it does (it leans in to look at him, and stays in the low
+    // slope view's frame).
+    const CLOUD = { h: 17, R: 3.0, seed: 'round', in: 46, rise: 2.5, toward: 0.42, stoop: 4.5, bob: 0.14, column: 1.4, pool: 5.2 };
     function cloudWorld(ev = {}) {
         const A = markOf('akane'), B = markOf('riku'), a = Town.VIEWS.ground.yaw * DEG, rt = [Math.cos(a), 0, -Math.sin(a)];
         const E = [A[0], PLAIN + CLOUD.h, A[2]];
@@ -261,7 +263,7 @@ const SkyEv = (() => {
         // its way in parts: in fast from the cut, slowing, a hair past her and back (the stall)
         const u = k + 0.045 * Math.sin(Math.PI * smooth(0.7, 1, k));
         const p = [E[0] - rt[0] * CLOUD.in * (1 - u), E[1] + CLOUD.rise * (1 - k) * (1 - k), E[2] - rt[2] * CLOUD.in * (1 - u)];
-        const E2 = [lerp(E[0], B[0], CLOUD.toward), E[1] + 0.6, lerp(E[2], B[2], CLOUD.toward)];
+        const E2 = [lerp(E[0], B[0], CLOUD.toward), E[1] - CLOUD.stoop, lerp(E[2], B[2], CLOUD.toward)];
         for (let i = 0; i < 3; i++) p[i] = lerp(p[i], E2[i], to);
         // held, it breathes: a slow bob on twos
         p[1] += CLOUD.bob * Math.sin(TAU * tt / 3.3) * smooth(0.9, 1, k);
@@ -810,7 +812,9 @@ const SkyEv = (() => {
         const disc = land * (smooth(B.r * 1.04 + 0.08, B.r * 0.96 - 0.08, rho + br * 0.4) * 0.8 + 0.45 * Math.exp(-(((rho - B.r * 0.92) / 0.1) ** 2)));
         // the pool: strong near the column and falling off, out to an edge the grass breaks up
         const Rp = B.Rp, e = rho + br * (0.6 + Rp * 0.04);
-        const pool = B.spread * smooth(Rp + 0.35, Rp * 0.5, e) * (0.32 + 0.68 * Math.exp(-((rho / (Rp * 0.55)) ** 2)));
+        // (as the cloud glides his way the light spreads and flattens: a broad light with an edge
+        // that crosses the ground)
+        const pool = B.spread * smooth(Rp + 0.35, Rp * (0.5 + 0.4 * B.to), e) * (0.32 + 0.33 * B.to + (0.68 - 0.3 * B.to) * Math.exp(-((rho / (Rp * (0.55 + 0.3 * B.to))) ** 2)));
         return [disc * B.S, pool * (0.4 + 0.6 * B.S)];
     }
     const PL = {};
@@ -932,6 +936,13 @@ const SkyEv = (() => {
         const yF = c.pt([B.foot[0], B.yF, B.foot[2]])[1], xc = bot[0];
         const yT = Math.min(top[1], yF), len = Math.max(1, yF - yT);
         if (xc + w * 2 < 0 || xc - w * 2 > W || yF < -20) return;
+        // where nearer ground hides the column's foot (the crest's edge, seen from behind him): down
+        // each of its edges and its axis, the first screen row whose ray meets ground before the column
+        const depF = c.depth(B.foot), cut = [xc - w * 0.6, xc, xc + w * 0.6].map((X) => {
+            for (let Y = Math.max(c.cy + 1, yT); Y <= yF + 2; Y += 2) { const p = hitGround(c, X, Y); if (p && c.depth(p) < depF - B.r) return Y; }
+            return H + 40;
+        });
+        const hidden = cut.some((y) => y < H + 40);
         const lx = layer('beam', g);
         // the sharp pass: the profile stretched down the column, its top fading out of the belly
         lx.save();
@@ -1013,11 +1024,26 @@ const SkyEv = (() => {
         gx.globalAlpha = 1;
         gx.fillStyle = vg;
         gx.fillRect(xc - gw, yT - 2, gw * 2, len + w);
-        // (the column and its glow: half behind the figure, half in front of it)
+        // (the column and its glow: half behind the figure, half in front of it; cut where the near
+        // ground hides it)
+        g.save();
+        if (hidden) {
+            g.beginPath();
+            g.moveTo(-20, -20);
+            g.lineTo(W + 20, -20);
+            g.lineTo(W + 20, cut[2] + (cut[2] - cut[1]) * ((W + 20 - cut[2] === 0 ? 0 : 1) * 0));
+            g.lineTo(xc + w * 0.6, cut[2]);
+            g.lineTo(xc, cut[1]);
+            g.lineTo(xc - w * 0.6, cut[0]);
+            g.lineTo(-20, cut[0]);
+            g.closePath();
+            g.clip();
+        }
         paste(g, gx, 'screen', half * C.gain);
         paste(g, lx, 'lighter', half * C.gain);
         frost(g, lx, w * 0.35, 'screen', 0.5 * half);
         if (o.motes !== false) beamMotes(g, c, B, t, part);
+        g.restore();
         // where it lands: a ring of light running out over the ground
         if (back && B.landed !== undefined && t >= B.landed) {
             const age = twos(t, B.landed) - B.landed;
