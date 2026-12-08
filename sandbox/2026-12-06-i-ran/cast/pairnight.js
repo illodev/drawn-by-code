@@ -320,14 +320,14 @@
     // A palm pressed flat on glass: the fingers straight and a little apart, their pads on it, the
     // thumb out at the palm's height (not so far out that it reaches her headphones' cup)
     const PRESS = { index: [2, 3, 1, 8], middle: [2, 3, 1, 1], ring: [3, 4, 2, -6], little: [4, 5, 2, -13], thumb: { out: 38, down: 0, nail: [0, 0.45, 0.89], bend: [4, 6] } };
-    // The «wine glass» hold of a ball-top stick (the way most players in Japanese arcades hold
-    // it): the hand palm up under the ball, the shaft between the middle and ring fingers at their
-    // roots, the ball sitting in the hollow of the fingers, which curl up round its front and sides
-    // (their tips below its middle, so its top half stands clear of them); the thumb up its side.
-    const BALL = { index: [46, 60, 30, 10], middle: [48, 62, 30, 6], ring: [50, 62, 30, -12], little: [52, 60, 28, -18], thumb: { out: 40, down: 30, nail: [0, 0.8, 0.6], bend: [14, 20] } };
-    // the ball's centre in the hand's axes (size 1) for a ball of radius r and a hand of size K:
-    // over the fingers' roots between the middle and the ring finger, on the palm's side
-    const BALL_AT = (r, K) => [0.086, -0.003, -0.014 - (r + 0.004) / K];
+    // A hand over a ball-top stick's ball, fingertips on it (the «claw»): the palm a few millimetres
+    // over its top, the middle and ring fingers bent at their middle joints and coming down over
+    // its front to just below its middle, the index and the little finger round its sides, the
+    // thumb along the side away from him. Fitted on Hand3's bones (no finger in the ball, the pads
+    // on it, 8 mm of pad).
+    const BALL = { index: [33, 72, 35, 8], middle: [27, 88, 15, 1], ring: [24, 84, 15, -6], little: [30, 60, 20, -13], thumb: { out: 64, down: 36, nail: [0, 0.9, -0.4], bend: [50, 50] } };
+    // the ball's centre in the hand's axes (size 1) for a ball of radius r and a hand of size K
+    const BALL_AT = (r, K) => [0.07, 0, -0.012 - (r + 0.006) / K];
     const POSES = { V, PRESS, BALL };
     // the point of the hand that lies on what it presses: the skin under the middle of the palm
     // (Hand3's own axes, metres at size 1)
@@ -550,6 +550,9 @@
     const STICK = { len: 0.1, r: 0.0042, ball: 0.02, tilt: 0.33 };
     // where he stands: from the stick, 21 cm to its −x (his right hand at it) and back from the panel
     const RIKU_AT = { dx: -0.21, z: -0.47, psi: 0.32 };
+    // the hand's way over the ball: the fingers towards the cabinet and down, the back of the hand
+    // up along the stick; the elbow out to his side and down
+    const CLAW = { u: [0.15, -0.5, 1], swivel: [0.7, -0.9, -0.3] };
     function stickTilt(t) {
         const N = G('Night'), R = N?.clawAt ? N.clawAt(twos(t)).R : null;
         if (!R) return [0, 0];
@@ -571,11 +574,11 @@
         // ring fingers. Handedness: a right hand's thumb at u × w: u +z, w −y gives +x, the thumb on
         // the ball's side away from him.
         const K = ARMS.riku.size * 1.14;
-        const u0 = [0.2, 0, 1], u = unit(sub(u0, mul(dirS, dot(u0, dirS)))), w = mul(dirS, -1);
+        const u = unit(CLAW.u), w = unit(sub(dirS, mul(u, dot(dirS, u))));
         let hand = null;
         const grip = (cups, at) => {
             const arms = [null, null];
-            arms[1] = hand = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: wristAt(ballC, u, w, 'right', K, BALL_AT(STICK.ball, K)), u, w, pose: BALL, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K, swivel: [0.7, -0.9, -0.3] }), few: true };
+            arms[1] = hand = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: wristAt(ballC, u, w, 'right', K, BALL_AT(STICK.ball, K)), u, w, pose: BALL, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K, swivel: CLAW.swivel }), few: true };
             return arms;
         };
         // (he watches the claw: his eyes on the gull it is after)

@@ -1299,10 +1299,10 @@ const SkyEv = (() => {
     // across (shares of the width), the lower edge's row (share of the height), its folds' depth (share
     // of its distance), and how bright
     const INS_FAR = [
-        { z0: 170, cx: -0.3, hw: 0.4, edge: 0.27, A: 0.22, Lf: 0.16, seed: 1, gain: 0.75 },
-        { z0: 105, cx: 0.3, hw: 0.36, edge: 0.33, A: 0.26, Lf: 0.15, seed: 2, gain: 0.85 },
-        { z0: 62, cx: -0.08, hw: 0.34, edge: 0.385, A: 0.3, Lf: 0.14, seed: 3, gain: 0.95 },
-        { z0: 36, cx: 0.36, hw: 0.26, edge: 0.43, A: 0.3, Lf: 0.13, seed: 4, gain: 1 },
+        { z0: 170, cx: -0.3, hw: 0.4, edge: 0.27, A: 0.22, Lf: 0.05, seed: 1, gain: 0.75 },
+        { z0: 105, cx: 0.3, hw: 0.36, edge: 0.33, A: 0.26, Lf: 0.048, seed: 2, gain: 0.85 },
+        { z0: 62, cx: -0.08, hw: 0.34, edge: 0.385, A: 0.3, Lf: 0.046, seed: 3, gain: 0.95 },
+        { z0: 36, cx: 0.36, hw: 0.26, edge: 0.43, A: 0.3, Lf: 0.045, seed: 4, gain: 1 },
     ];
     // the low ones they run through: when (s after t0) each crosses them, where across (m), its half
     // length (m), its rays' length (m)
@@ -1335,7 +1335,7 @@ const SkyEv = (() => {
         const rp = ramp(false), sd = S.seed * 131;
         const sx = (W * S.dep) / f, n = Math.round(clamp(((2 * S.hw) / sx) * W / 2.5, 90, 700));   // (strips about 2.5 px wide)
         const fold = (s) => S.A * (0.75 * Math.sin(s / S.L + S.seed * 1.7 + tt * 0.35) + 0.25 * Math.sin(s / (S.L * 0.43) - S.seed + tt * 0.6));
-        const wig = (s) => S.L * 0.9 * Math.sin(s / (S.L * 1.3) + S.seed * 2.3 + tt * 0.25);   // (along: it turns back on itself)
+        const wig = (s) => S.L * 1.2 * Math.sin(s / S.L + S.seed * 2.3 + tt * 0.25);   // (along: it turns back on itself)
         const a0 = k * S.gain * (near ? 0.5 : 1) * (S.far ? 1 : smooth(0.25, 1.6, S.dep) * (1 - smooth(30, 60, S.dep)));
         if (a0 < 0.01) return;
         let prev = null;
