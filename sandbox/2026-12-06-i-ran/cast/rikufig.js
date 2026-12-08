@@ -117,6 +117,8 @@ const RikuFig = (() => {
     // in front]. It drops from the collar over the shoulders' round, is loose to the armpits and
     // hangs straight from the shoulder blades to the tuck.
     const TEE = [[1.418, 0.061, 0.05, 0.056], [1.412, 0.087, 0.058, 0.061], [1.404, 0.113, 0.066, 0.067], [1.394, 0.136, 0.074, 0.073], [1.38, 0.155, 0.082, 0.081], [1.362, 0.169, 0.088, 0.089], [1.34, 0.177, 0.094, 0.096], [1.312, 0.181, 0.098, 0.102], [1.276, 0.179, 0.101, 0.107], [1.242, 0.173, 0.103, 0.111], [1.19, 0.167, 0.104, 0.112], [1.13, 0.162, 0.102, 0.109], [1.07, 0.158, 0.1, 0.104], [1.02, 0.157, 0.101, 0.103], [0.99, 0.161, 0.107, 0.107], [0.972, 0.159, 0.111, 0.106], [0.961, 0.151, 0.108, 0.102]];
+    // The shirt's gathers over the belt from behind: [across (his right +), height, lean] (m).
+    const BLOUSE = [[-0.118, 0.046, -0.01], [-0.066, 0.068, -0.004], [-0.014, 0.042, 0.002], [0.04, 0.072, 0.008], [0.094, 0.05, 0.012]];
     // The jeans' seat, the waistband's top to under the buttocks.
     const SEAT = [[0.975, 0.137, 0.102, 0.099], [0.955, 0.141, 0.107, 0.1], [0.93, 0.147, 0.113, 0.1], [0.905, 0.153, 0.12, 0.098], [0.87, 0.157, 0.127, 0.095], [0.835, 0.156, 0.126, 0.09], [0.8, 0.15, 0.116, 0.085]];
     const BELT = { top: 0.956, bot: 0.926, out: 0.0045 };
@@ -772,32 +774,39 @@ const RikuFig = (() => {
         // pinning the bag, the gathers above the tuck; [[y, across], …], height, half width.
         const blades = arms.map((A) => ({ px: A.sd * (0.084 + 0.016 * A.raise), y: 1.262 + 0.008 * A.raise, h: 0.012 + 0.005 * Math.max(0, A.raise) }));
         const folds = [];
+        // (each drawn one, `line`, gets its crest in ink and beside it, on the side turned from the
+        // light, a hard-edged wedge of the shirt's shade `wd` wide at its widest)
         for (const A of arms) {
             const sd = A.sd, r = A.raise;
             if (r > 0.1) {
+                // an arm raised (the reach to the shelf): the cloth drawn up from the armpit in towards
+                // the shoulder blade, two drapes, and the long pull down across the back
                 const k = clamp((r - 0.1) / 0.5);
-                folds.push({ pts: [[1.248, sd * 0.158], [1.2, sd * 0.11], [1.13, sd * 0.045], [1.07, -sd * 0.01]], h: 0.004 + 0.009 * k, w: 0.02, line: k > 0.15 });
-                if (k > 0.35) folds.push({ pts: [[1.196, sd * 0.163], [1.15, sd * 0.132], [1.105, sd * 0.106]], h: 0.007 * k, w: 0.015, line: true });
+                folds.push({ pts: [[1.236, sd * 0.166], [1.252, sd * 0.13], [1.262, sd * 0.1]], h: 0.005 + 0.003 * k, w: 0.012, line: true, wd: 0.007 });
+                folds.push({ pts: [[1.2, sd * 0.164], [1.212, sd * 0.13], [1.214, sd * 0.098]], h: 0.004 + 0.003 * k, w: 0.011, line: true, wd: 0.006 });
+                folds.push({ pts: [[1.17, sd * 0.15], [1.13, sd * 0.09], [1.08, sd * 0.02], [1.05, -sd * 0.03]], h: 0.004 + 0.006 * k, w: 0.018, line: k > 0.15, wd: 0.006 });
             } else if (r < -0.08 || (o.bag && A.i === 0)) {
-                folds.push({ pts: [[1.252, sd * 0.16], [1.232, sd * 0.138], [1.224, sd * 0.114]], h: 0.007, w: 0.013, line: true });
-                folds.push({ pts: [[1.208, sd * 0.162], [1.176, sd * 0.146], [1.15, sd * 0.14]], h: 0.006, w: 0.014, line: true });
-            } else folds.push({ pts: [[1.232, sd * 0.157], [1.17, sd * 0.142], [1.11, sd * 0.138]], h: 0.006, w: 0.016, line: true });
+                // pinning the bag (the elbow out round it): drapes from the armpit up in to the blade,
+                // and the cloth bunched under the armpit
+                folds.push({ pts: [[1.24, sd * 0.166], [1.254, sd * 0.132], [1.26, sd * 0.104]], h: 0.006, w: 0.012, line: true, wd: 0.007 });
+                folds.push({ pts: [[1.208, sd * 0.164], [1.214, sd * 0.13], [1.21, sd * 0.106]], h: 0.005, w: 0.012, line: true, wd: 0.006 });
+                folds.push({ pts: [[1.18, sd * 0.16], [1.15, sd * 0.146], [1.11, sd * 0.14]], h: 0.005, w: 0.014, line: true, wd: 0.005 });
+            } else folds.push({ pts: [[1.232, sd * 0.157], [1.17, sd * 0.142], [1.11, sd * 0.138]], h: 0.006, w: 0.016, line: true, wd: 0.005 });
         }
-        // the blousing over the belt: short folds standing up from the tuck, strongest at the belt
-        for (const [px, h] of [[-0.1, 0.006], [-0.052, 0.0075], [0.006, 0.006], [0.058, 0.0075], [0.108, 0.006]]) folds.push({ pts: [[0.99, px], [1.025, px + 0.004], [1.062, px + 0.007]], h, w: 0.011, line: true, from: 0 });
-        // the cloth hanging from each shoulder blade to the tuck: a long soft drape
-        for (const sd of [-1, 1]) folds.push({ pts: [[1.2, sd * 0.098], [1.12, sd * 0.106], [1.04, sd * 0.1], [0.99, sd * 0.108]], h: 0.008, w: 0.022, line: true, from: 1 });
-        // the sleeves' weight draws a soft fold from the back of each armpit in over the shoulder blade
-        for (const A of arms) folds.push({ pts: [[1.282, A.sd * 0.158], [1.24, A.sd * 0.13], [1.2, A.sd * 0.104], [1.17, A.sd * 0.09]], h: 0.0042, w: 0.013, line: true });
+        // the sleeve's weight: a short fold from the back of each armpit in over the shoulder blade
+        for (const A of arms) folds.push({ pts: [[1.292, A.sd * 0.16], [1.256, A.sd * 0.13], [1.222, A.sd * 0.11]], h: 0.004, w: 0.012, line: true, wd: 0.005 });
+        // the cloth hanging from each shoulder blade's lower point to the tuck: a long soft drape
+        for (const sd of [-1, 1]) folds.push({ pts: [[1.19, sd * 0.094], [1.12, sd * 0.1], [1.05, sd * 0.098], [1.0, sd * 0.104]], h: 0.006, w: 0.02, line: true, from: 1, wd: 0.005 });
         // an arm reaching forward (the door's bar) pulls the back from its armpit in towards the spine
         // (and a second, higher one across the shoulder blade towards the other side's, the cloth
         // drawn taut over the blade)
         for (const A of arms) if (A.W[2] - A.J[2] > 0.12 && A.raise <= 0.1) {
-            folds.push({ pts: [[1.236, A.sd * 0.152], [1.19, A.sd * 0.1], [1.14, A.sd * 0.05], [1.1, A.sd * 0.02]], h: 0.0065, w: 0.016, line: true });
-            folds.push({ pts: [[1.262, A.sd * 0.148], [1.232, A.sd * 0.092], [1.198, A.sd * 0.034], [1.168, -A.sd * 0.024]], h: 0.0048, w: 0.013, line: true });
+            folds.push({ pts: [[1.236, A.sd * 0.152], [1.19, A.sd * 0.1], [1.14, A.sd * 0.05], [1.1, A.sd * 0.02]], h: 0.0065, w: 0.016, line: true, wd: 0.006 });
+            folds.push({ pts: [[1.262, A.sd * 0.148], [1.232, A.sd * 0.092], [1.198, A.sd * 0.034], [1.168, -A.sd * 0.024]], h: 0.0048, w: 0.013, line: true, wd: 0.005 });
         }
-        // the blousing over the belt: pointed gathers rising from the lip, of different heights
-        for (const [px, hh, dx, a] of [[-0.128, 0.04, -0.012, 0.004], [-0.098, 0.062, -0.008, 0.0048], [-0.052, 0.034, -0.002, 0.0036], [-0.012, 0.05, 0.002, 0.0042], [0.034, 0.03, 0.004, 0.0034], [0.07, 0.07, 0.01, 0.005], [0.118, 0.044, 0.012, 0.004]]) folds.push({ pts: [[0.962, px], [0.962 + hh * 0.55, px + dx * 0.45], [0.962 + hh, px + dx]], h: a, w: 0.0085, line: true, from: 0 });
+        // the blousing over the belt: five gathers rising from the lip where the cloth bunches, of
+        // different heights, leaning out towards the sides
+        for (const [px, hh, dx] of BLOUSE) folds.push({ pts: [[0.962, px], [0.962 + hh * 0.55, px + dx * 0.45], [0.962 + hh, px + dx]], h: 0.0045, w: 0.009, line: true, from: 0, wd: 0.016 });
         // a fold's height at a place on the back: the nearest point of its crest, tapered at both ends
         const foldAt = (F, y, px) => {
             let best = 1e9, sAt = 0, tot = 0, side = 0;
@@ -1498,6 +1507,59 @@ const RikuFig = (() => {
                 Cel.within(g, spec, () => { g.fillStyle = dim('printShade', 0); g.fill(shirtShade, 'nonzero'); });
             }
         };
+        // From behind, the back of the shirt as a 90s TV cel is painted: places on it by height and
+        // how far across (his right +); one shade down the side away from the light, its edge round
+        // that side's shoulder blade, in under it and on down to the tuck; each fold an ink crest
+        // with a hard wedge of shade beside it on the side turned from the light; the spine's soft
+        // groove from the collar to between the blades; the blousing's lower lip in shade over the
+        // belt, rising a little at each gather.
+        const tBk = (y, px) => { const u = uOfTee(y), a = crow(TEE, u)[1]; return [u, (sg(px) * Math.asin(Math.min(1, Math.abs(px / a)) ** (1 / EX))) / TAU]; };
+        const onBk = (y, px, out = 0.0006) => { const [u, v] = tBk(y, px); return teeAt(u, v, out); };
+        const XB = (y, px) => X(onBk(y, px));
+        const farSide = () => -sg(Lo[0] || -1);
+        const backShade = () => {
+            const far = farSide(), fb = blades.find((b) => sg(b.px) === far) ?? { px: far * 0.084, y: 1.262 }, bx = Math.abs(fb.px), by = fb.y;
+            const edge = spline([[1.378, 0.15], [1.35, bx + 0.036], [1.316, bx + 0.016], [by + 0.016, bx + 0.004], [by - 0.014, bx - 0.008], [by - 0.036, bx - 0.03], [by - 0.054, bx - 0.052], [by - 0.072, bx - 0.048], [by - 0.098, bx - 0.032], [1.1, bx - 0.028], [1.04, bx - 0.022], [0.99, bx - 0.028], [0.958, bx - 0.02]], 5);
+            const side = []; for (let k = 0; k <= 12; k++) side.push([lerp(0.958, 1.374, k / 12), 0.4]);
+            return pathOf([...edge, ...side].map(([y, ax]) => XB(y, far * ax)));
+        };
+        // a fold from behind: its crest [[y, across], …] in ink, a wedge of shade beside it (wd at
+        // its widest: at the root for one rising from the tuck, else in its middle)
+        const bkFold = (F, k, TU, shd) => {
+            const P2 = []; for (let a = 0; a < F.pts.length - 1; a++) for (let b = 0; b < 6; b++) P2.push([lerp(F.pts[a][0], F.pts[a + 1][0], b / 6), lerp(F.pts[a][1], F.pts[a + 1][1], b / 6)]);
+            P2.push(F.pts[F.pts.length - 1]);
+            const n = P2.length - 1, mid = tBk(...P2[n >> 1]);
+            if (!tee.front(mid[0], mid[1], 0.03)) return;
+            const ty = P2[n][0] - P2[0][0], tx = P2[n][1] - P2[0][1], tl = Math.hypot(ty, tx) || 1;
+            let ny = -tx / tl, nx = ty / tl;
+            if (nx * Lo[0] + ny * Lo[1] > 0) { ny = -ny; nx = -nx; }
+            const prof = (s2) => (F.from === 0 ? (1 - s2) ** 0.85 * Math.min(1, 0.6 + s2 / 0.12) : Math.sin(Math.PI * Math.min(1, s2 * 1.15)) ** 0.6);
+            if (F.wd) {
+                const A2 = P2.map(([y, px]) => XB(y, px)), B2 = P2.map(([y, px], j) => { const w = F.wd * prof(j / n); return XB(y + ny * w, px + nx * w); });
+                paint(pathOf([...A2, ...B2.reverse()]), shd, TU);
+            }
+            const uv = P2.map(([y, px]) => tBk(y, px));
+            for (const r of onLine(tee, uv, 0.03, 1)) line(r, 'bf' + k, F.from === 0 ? 0.95 : 0.85, INK, F.from === 0 ? [0.05, 0.55] : [0.35, 0.45]);
+        };
+        const backCloth = (TU, shd) => {
+            const far = farSide();
+            // the blousing's lip over the belt, its lower round in shade, higher at each gather
+            const bump = (px) => BLOUSE.reduce((t2, [bx]) => t2 + Math.exp(-(((px - bx) / 0.013) ** 2)), 0);
+            const top = [], bot = [];
+            for (let k = 0; k <= 48; k++) { const px = lerp(-0.2, 0.2, k / 48); top.push(XB(0.9765 + 0.0014 * Math.sin(px * 140 + 1) + 0.0045 * bump(px), px)); bot.push(XB(0.955, px)); }
+            paint(pathOf([...top, ...bot.reverse()]), shd, TU);
+            // the spine's groove: a soft valley from the collar to between the blades
+            const sp = [[1.398, 0.0], [1.35, far * 0.0015], [1.3, far * 0.0025], [1.26, far * 0.001], [1.23, 0.0]];
+            const S1 = [], S2 = [];
+            for (let k = 0; k <= 24; k++) { const u2 = k / 24, q = crow(sp, u2), w = 0.0055 * Math.sin(Math.PI * u2) ** 0.8; S1.push(XB(q[0], q[1])); S2.push(XB(q[0], q[1] + far * w)); }
+            paint(pathOf([...S1, ...S2.reverse()]), shd, TU);
+            line(S1.slice(2, 15), 'spn', 0.55, P.css(L(P.mix(P.C(HEX.shirtShade), P.C(Cel.INK), 0.45), -0.2)), [0.5, 0.7]);
+            // the collar's shadow on the back under it (the ribbed ring stands off the cloth)
+            const CS1 = [], CS2 = [];
+            for (let k = 0; k <= 32; k++) { const v = lerp(-0.2, 0.2, k / 32), q = collarAt(0, v), w = Math.sin(Math.PI * (k / 32)) ** 0.5; CS1.push(X(q)); CS2.push(X(add(q, [far * 0.003 * w, -0.0065 * w, -0.001 * w]))); }
+            paint(pathOf([...CS1, ...CS2.reverse()]), shd, TU);
+            for (const [k, F] of folds.entries()) if (F.line) bkFold(F, k, TU, shd);
+        };
         const shirt = () => {
             const TU = cells(tee), SUs = arms.map((A) => cells(sleeveMesh(A)));
             // one outline with the sleeves: none across where they are sewn on
@@ -1509,11 +1571,12 @@ const RikuFig = (() => {
             // (from behind, the half of the back turned to the light's side keeps its light: one shade,
             // down the far side, not a column down each)
             const guard = (n, v) => (front ? 0 : 0.6 * Math.max(0, n[0] * sg(Lo[0])) + 0.5 * smooth(-0.1, 0.35, Math.sin(v * TAU) * sg(Lo[0])));
-            // (the guard keeps the big shade off the lit half; a fold's own shade, where its side turns
-            // from the light, shows there too: the pull from an armpit, the drape off a shoulder blade)
-            shirtShade = field(tee, (j, i) => Math.min(guard(teeP.n[j][i], i / tee.nv) + dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + (front ? 0.13 : 0.1)));
+            // (from behind the big shade is drawn as a cel painter lays it, backShade(): the field
+            // would leave spots where a fold's side turns from the light)
+            shirtShade = front ? field(tee, (j, i) => guard(teeP.n[j][i], i / tee.nv) + Math.min(dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + 0.13)) : backShade();
             shirtU = TU;
             paint(shirtShade, shd, TU);
+            if (!front) backCloth(TU, shd);
             // in front: the folds the raised arms pull, their crests
             for (const [k, F] of ffolds.entries()) {
                 if (!F.line) continue;
@@ -1524,9 +1587,9 @@ const RikuFig = (() => {
             // the lip of the blousing over the belt: its underside in shade
             const lip = []; for (let k = 0; k <= 48; k++) lip.push(k / 48);
             for (const r of onLine(tee, lip.map((v) => [0.985, v]), 0.0, 1)) line(r, 'lip', 1.0);
-            // the folds' crests
+            // the folds' crests (from behind backCloth draws them, with their wedges)
             for (const [k, F] of folds.entries()) {
-                if (!F.line) continue;
+                if (!F.line || !front) continue;
                 const uv = F.pts.map(([y, px]) => { let lo = 0, hi = 1; for (let s = 0; s < 22; s++) { const m = (lo + hi) / 2; if (crow(TEE, m)[0] > y) lo = m; else hi = m; } const u = (lo + hi) / 2, a = crow(TEE, u)[1]; return [u, (sg(px) * Math.asin(Math.abs(clamp(px / a, -1, 1)) ** (1 / EX))) / TAU]; });
                 for (const r of onLine(tee, F.from === 0 ? uv : uv.slice(0, -1).concat([uv[uv.length - 1]]), 0.03)) line(F.from === 0 ? r : r.slice(0, Math.max(2, r.length - 2)), 'f' + k, 0.9);
             }
