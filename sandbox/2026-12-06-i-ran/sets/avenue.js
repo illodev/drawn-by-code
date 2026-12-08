@@ -2651,7 +2651,7 @@ const Avenue = (() => {
         for (const xr of [x - w + 0.08, x + w - 0.08]) pipe([[xr, y - 0.02, z1 - 0.1], [xr, y + 0.12, z1 + 0.62]], 1.1);
         pipe([[x - w + 0.05, y + 0.13, z1 + 0.64], [x + w - 0.05, y + 0.13, z1 + 0.64]], 1.4, E.L(T.tyre, pm, -0.2));
         pipe([[x, y + 0.11, z1 + 0.56], [x, 0, z1 + 0.6]], 0.9);
-        // the crates left on it: two stacks at the handle's end and one at the near end; the near corner by the wall's side is empty
+        // the crates left on it: two stacks at the handle's end and one at the near end by the wall; the near corner on the aisle's side is empty
         const cells = [[x - w + 0.03, x - 0.02, z1 - 0.56, 2, 0], [x + 0.02, x + w - 0.03, z1 - 0.56, 1, 1], [x - w + 0.03, x - 0.02, z0 + 0.04, 1, 2]];
         const goods = [[[T.leaf, mix(T.leaf, T.cream, 0.35)], 0.1, 'ball'], [[T.white], 0.05, 'long'], [[T.red, mix(T.red, T.yellow, 0.3)], 0.045, 'ball']];
         for (const [xa, xb, za, n, gi] of E.far(cells, ([xa, xb, za]) => [(xa + xb) / 2, y + 0.2, za + 0.26])) {

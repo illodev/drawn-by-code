@@ -13,6 +13,7 @@
 //   11–12  curve        (161–163) at the push-in's start        12–13 curve, pushed in
 //   13–14  morning      (164–165, the white's sky)               14–15 morning, the outro's rise and its cloud
 //   15–16  aurora without SkyEv's curtains (to judge the sky under them)
+//   16–17  morning at the outro's last shot's start (rise 0: the roofs and the wires)
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/air/scene.js --at 0.5,1.5 --size 1440
 (() => {
@@ -42,6 +43,7 @@
         ['curve', 161.2, null, { push: 0.05 }], ['curve', 162.8, null, { push: 0.95 }],
         ['morning', 164.6, null], ['morning', 183, null, { rise: 1, cloud: { away: 0.4 }, figs: false }],
         ['aurora', 155.6, null, { psi: Math.PI, noEv: true }],
+        ['morning', 181.05, null, { rise: 0, cloud: { away: 0 }, figs: false }],
     ];
     const RAW = false;   // (true: the painting without the film's finish, to judge the paint)
     Motion.scene({

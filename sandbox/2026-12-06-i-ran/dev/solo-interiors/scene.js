@@ -40,9 +40,7 @@
     const PAGES = [
         ['night · the shop lit by the three sets', 1, night()],
         ['night · empty (the set alone)', 1, night({ empty: true })],
-        ['DEBUG mask 0', 1, (g, env, t) => VideoShop.back(g, env, 'night', t, { debugMask: 0 })],
-        ['DEBUG mask 3', 1, (g, env, t) => VideoShop.back(g, env, 'night', t, { debugMask: 3 })],
-        ['night · running: the pictures change on twos, the light with them', 4, () => night()],
+        ['night · running: the pictures change on twos, the light with them', 4, night()],
         ['chest · open', 1, chest({ lid: 1, breath: 0 })],
         ['chest · shut', 1, chest({ lid: 0, breath: 0 })],
         ['chest · half, breath', 1, chest({ lid: 0.5, breath: 0.9 })],

@@ -3639,7 +3639,8 @@ const Crossing = (() => {
     // the headphones lying on the mat: the band on its side in a loose arc, the cups at its ends
     // turned up, a little towards each other; while falling the band hangs from where it was torn
     // (po: gy the ground's height, MATY on the mat; sh the shadows' offset on it [dx, dz], or
-    // false when the caller lays them)
+    // false when the caller lays them; tilt the band's own; face a bias added to both cups'
+    // normals, faces [left cup's, right cup's] one for each)
     function phones(g, c, p, yaw, hang, spring, L, seed, po = {}) {
         const gy = po.gy ?? MATY, shd = po.sh === undefined ? [0.012, 0.03] : po.sh;
         const fa = [Math.sin(yaw), 0, Math.cos(yaw)], fb = [Math.cos(yaw), 0, -Math.sin(yaw)], up = [0, 1, 0];
@@ -3660,7 +3661,7 @@ const Crossing = (() => {
         const ends = [band[0], band[band.length - 1]];
         const cups = ends.map((e, i) => {
             const sd = i ? 1 : -1, toward = unit3([p[0] - e[0], 0, p[2] - e[2]]);
-            const n = unit3(add3(add3(add3(up, toward, 0.32 + 0.1 * spring), fa, -0.1 * hang), po.face ?? [0, 0, 0], 1));
+            const n = unit3(add3(add3(add3(up, toward, 0.32 + 0.1 * spring), fa, -0.1 * hang), po.faces?.[i] ?? po.face ?? [0, 0, 0], 1));
             const aDir = unit3(add3(bA, n, -dot3(bA, n)));
             const Cc = add3(add3(e, aDir, -(CUP.rs + 0.011)), n, CUP.back * 0.9);
             Cc[1] = Math.max(Cc[1], gy + CUP.back + 0.006 * (1 - hang));
@@ -3818,9 +3819,11 @@ const Crossing = (() => {
             }
         }
         // the headphones and the lead
-        // (lying on the band as on the mat, the band's middle away from us; the cups turned a little
-        // more towards the pavement views than on the mat, so that the pads read from low down)
-        const ph = phones(g, c, pp, LIE.phonesYaw, 0, 0, L, 'lph', { gy: LIE.gy, sh: false, face: [Math.sin(LIE.phonesYaw) * 0.55, 0, Math.cos(LIE.phonesYaw) * 0.55] });
+        // (lying on the band as on the mat, the band's middle away from us: the cup with the lead
+        // turned towards the pavement views, so that its pad reads from low down; the other fallen
+        // back, its pad up to the sky and the road, so that from the store front too it is
+        // «something orange», and towards where the gull lands)
+        const ph = phones(g, c, pp, LIE.phonesYaw, 0, 0, L, 'lph', { gy: LIE.gy, sh: false, faces: [[Math.sin(LIE.phonesYaw) * 0.55, 0, Math.cos(LIE.phonesYaw) * 0.55], [0.15, 0.2, 0.6]] });
         // the walkman, its reels turning till the tape runs out; PLAY pops up then
         const spin = Math.max(0, (reels ? tt : stop) - Song.B(150)), pop = (tt - stop) * 12;
         const play = up ? (pop >= 0 && pop < 1 ? 0.45 : 0) : 1;

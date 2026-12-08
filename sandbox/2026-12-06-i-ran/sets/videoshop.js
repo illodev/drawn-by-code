@@ -2670,7 +2670,7 @@ const VideoShop = (() => {
         lsh: { x0: -2.4, x1: -2.07, z0: 0.9, z1: 4.3, top: 2.05, boards: [0.12, 0.42, 0.72, 1.02, 1.32, 1.62] },
         o: [-1.55, 1.95], n: [0.906, 0.423], t: [-0.423, 0.906],
         cab: { s0: -0.4, s1: 0.4, d0: -0.22, d1: 0.2, h: 0.42 },
-        exit: { x: -0.25, y: 2.27, z: -1.05, w: 0.44, h: 0.16, d: 0.06 },
+        exit: { x: -0.62, y: 2.27, z: -1.05, w: 0.44, h: 0.16, d: 0.06 },
         win: { x0: DOORWIN.x0, x1: DOORWIN.x1, y0: DOORWIN.sill, y1: DOORWIN.head, glass: FRONT.glass },
     };
     // the sets: s along the line, the foot's height, the case's size, how far its front stands out
@@ -2702,7 +2702,7 @@ const VideoShop = (() => {
         // a round dog bouncing over a hill, squashed at each landing (shot 2: the same at sunset)
         bounce: {
             cut: 1.7,
-            tint: (k, tw) => (k ? [255, 178, 120] : [168, 214, 244]),
+            tint: (k, tw) => (k ? [255, 150, 80] : [130, 225, 235]),
             draw(g, w, h, tw, k) {
                 const sky = k ? ['#f39a62', '#f8c98c'] : ['#6fb4e8', '#bfe2f6'];
                 const gr = g.createLinearGradient(0, 0, 0, h);
@@ -2722,7 +2722,7 @@ const VideoShop = (() => {
                 for (let i = 0; i < 9; i++) { const x = (i / 9 + 0.03) * w, y = h * (0.78 + 0.04 * Math.sin(i * 2.1)); g.beginPath(); g.ellipse(x, y, w * 0.02, h * 0.012, 0, 0, 7); g.fill(); }
                 // the dog: a hop every 12 drawings, squashed on the ground, stretched rising
                 const ph = (tw % 12) / 12, air = Math.sin(ph * Math.PI), x = w * (0.2 + 0.6 * ((tw % 48) / 48)), gy = h * 0.66 - (x / w) * h * 0.04;
-                const sq = ph < 0.08 || ph > 0.92 ? 1 : 0, y = gy - air * h * 0.34, sx = sq ? 1.3 : 0.9 + 0.1 * air, sy = sq ? 0.72 : 1.12 - 0.12 * air, r = h * 0.1;
+                const sq = ph < 0.08 || ph > 0.92 ? 1 : 0, y = gy - air * h * 0.28, sx = sq ? 1.3 : 0.9 + 0.1 * air, sy = sq ? 0.72 : 1.12 - 0.12 * air, r = h * 0.14;
                 g.fillStyle = 'rgba(40,60,30,0.35)'; g.beginPath(); g.ellipse(x, gy + r * 0.15, r * (1.2 - 0.5 * air), r * 0.22, 0, 0, 7); g.fill();
                 g.save(); g.translate(x, y); g.scale(sx, sy);
                 g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, -r, r, 0, 7); g.fill();
@@ -2734,21 +2734,21 @@ const VideoShop = (() => {
                 g.restore();
             },
         },
-        // a red tin robot on a starry night, arms going up and down, its bulb blinking (shot 2: it
-        // flies, a rocket's flame under it)
+        // a red tin robot on a teal moon under the stars, arms going up and down, its bulb blinking
+        // (shot 2: it flies through a violet sky, a rocket's flame under it)
         robot: {
             cut: 2.0,
-            tint: (k, tw) => (k ? [255, 186, 110] : [128, 140, 236]),
+            tint: (k, tw) => (k ? [255, 170, 70] : [80, 220, 200]),
             draw(g, w, h, tw, k) {
-                g.fillStyle = k ? '#3b2a78' : '#1f2a6a';
+                g.fillStyle = k ? '#3b2a78' : '#16485a';
                 g.fillRect(0, 0, w, h);
                 for (let i = 0; i < 26; i++) {
                     const x = h1(41, i) * w, y = ((h1(42, i) + (k ? tw * 0.03 : 0)) % 1) * h, on = (tw + i) % 5 !== 0;
                     if (on) { g.fillStyle = '#fff6c8'; g.fillRect(x - 1.5, y - 1.5, 3, 3); }
                 }
-                g.fillStyle = k ? '#5a4a9a' : '#2e3c86';
+                g.fillStyle = k ? '#5a4a9a' : '#2f7a78';
                 g.beginPath(); g.ellipse(w * 0.5, h * 1.05, w * 0.75, h * 0.25, 0, 0, 7); g.fill();
-                const bob = (tw % 4 < 2 ? 0 : 1) * h * 0.012, cx = w * (k ? 0.3 + 0.4 * ((tw % 24) / 24) : 0.5), cy = h * (k ? 0.42 - 0.08 * Math.sin(tw * 0.5) : 0.52) + bob, u = h * 0.1;
+                const bob = (tw % 4 < 2 ? 0 : 1) * h * 0.012, cx = w * (k ? 0.3 + 0.4 * ((tw % 24) / 24) : 0.5), cy = h * (k ? 0.4 - 0.06 * Math.sin(tw * 0.5) : 0.52) + bob, u = h * 0.14;
                 if (k) {
                     const fl = 0.8 + 0.4 * ((tw % 2) ? 1 : 0);
                     g.fillStyle = '#ffb040'; g.beginPath(); g.moveTo(cx - u * 0.5, cy + u * 1.6); g.lineTo(cx + u * 0.5, cy + u * 1.6); g.lineTo(cx, cy + u * (2.6 + fl)); g.fill();
@@ -2773,7 +2773,7 @@ const VideoShop = (() => {
         // figure, sparkles twinkling on the drawings, a white flash at every cut
         sparkle: {
             cut: 1.6,
-            tint: (k, tw) => (tw % 10 === 0 ? [255, 240, 250] : k ? [210, 150, 255] : [255, 150, 205]),
+            tint: (k, tw) => (tw % 10 === 0 ? [255, 235, 250] : k ? [180, 110, 255] : [255, 110, 190]),
             draw(g, w, h, tw, k) {
                 const cx = w * 0.5, cy = h * 0.5, R = Math.hypot(w, h);
                 g.fillStyle = k ? '#7a4ac8' : '#e2509a';
@@ -2963,9 +2963,10 @@ const VideoShop = (() => {
                     if (hit.tv && hit.tv === Lt.tv) continue;
                     if (shadowed(p, q, Lt.tv)) continue;
                     // (a screen's light falls off as 1/d here, not 1/d²: the painter's pool reaches the
-                    // shelves; the window's is a broad soft source and keeps 1/d²; a ceiling gets little of a
-                    // screen that faces across the room)
-                    e += Lt.win ? (hit.n[1] > 0.5 ? (lam * lob * lob * Lt.d0 * Lt.d0) / (dd * dd) : 0) : (lam * Math.pow(lob, 1.5) * Lt.d0 * (hit.n[1] < -0.5 ? 0.35 : 1)) / dd;
+                    // shelves; on the floor it closes faster, 1/d^1.7, so that the empty boards by the lens
+                    // stay in the dark; the window's is a broad soft source and keeps 1/d²; a ceiling gets
+                    // little of a screen that faces across the room)
+                    e += Lt.win ? (hit.n[1] > 0.5 ? (lam * lob * lob * Lt.d0 * Lt.d0) / (dd * dd) : 0) : (lam * Math.pow(lob, 1.5) * Lt.d0 * (hit.n[1] < -0.5 ? 0.35 : 1)) / (hit.n[1] > 0.5 ? Math.pow(dd, 1.7) : dd);
                 }
                 vals[li][k] = e / Lt.pts.length;
             });
@@ -3243,7 +3244,7 @@ const VideoShop = (() => {
             for (let k = 0; k < 5; k++) for (let j = 0; j < 7; j++) flat(g, qr(q, 0.06 + j * 0.13, 0.5 + k * 0.09, 0.14 + j * 0.13, 0.56 + k * 0.09), j === 0 ? T.red : T.ink, 0.6);
         }
         // genre boards hung from the ceiling over the gondola, as the day views' shop has them
-        for (const [x, z, str, col] of [[1.1, 0.55, 'アニメ ・ SF', T.pink], [-1.0, -0.6, 'シンサク', T.red]]) {
+        for (const [x, z, str, col] of [[0.95, -0.3, 'アニメ ・ SF', T.pink], [-1.55, -0.2, 'シンサク', T.red]]) {
             const w2 = 0.42, y0 = 2.05, y1 = 2.24, q = quad(c.pt([x + w2, y1, z]), c.pt([x - w2, y1, z]), c.pt([x - w2, y0, z]), c.pt([x + w2, y0, z]));
             for (const sx of [-0.8, 0.8]) R3(g, c, [x + sx * w2, y1, z], [x + sx * w2, ROOM.ceil, z], T.aluShade, 1, { seed: 'vn/gw' + x + sx });
             flat(g, qr(q, 0, 0, 1, 1), T.paper);
@@ -3264,12 +3265,7 @@ const VideoShop = (() => {
             Q3(g, c, [[x1, y1, FRONT.glass + 0.004], [x0, y1, FRONT.glass + 0.004], [x0, y0, FRONT.glass + 0.004], [x1, y0, FRONT.glass + 0.004]], T.paper, { seed: 'vn/pb' + x0, flat: true, wob: 0.12 });
             Q3(g, c, [[x1 - 0.03, y1 - 0.05, FRONT.glass + 0.005], [x0 + 0.03, y1 - 0.05, FRONT.glass + 0.005], [x0 + 0.03, y1 - 0.2, FRONT.glass + 0.005], [x1 - 0.03, y1 - 0.2, FRONT.glass + 0.005]], T.lilac, { seed: 'vn/pbp' + x0, flat: true, alpha: 0.5 });
         }
-        // the white vinyl letters on the glass, for the street: from in here they read backwards
-        {
-            const y0 = 2.18, y1 = 2.42, x0 = -1.95, x1 = -0.95, q = quad(c.pt([x0, y1, FRONT.glass]), c.pt([x1, y1, FRONT.glass]), c.pt([x1, y0, FRONT.glass]), c.pt([x0, y0, FRONT.glass]));
-            // (q runs right to left on the screen: the word comes out as a mirror image, as it is)
-            textQ(g, 'ビデオ', q, 0.04, 0.05, 0.3, 0.9, { col: T.white, seed: 'vn/vinyl', alpha: 0.85 });
-        }
+        // (the white vinyl letters on the glass: see vinyl(), drawn over the night)
         // the left wall's shelving (behind the sets): uprights, boards, rows of spines, its header
         {
             const fx = L2.x1;
@@ -3367,7 +3363,8 @@ const VideoShop = (() => {
     function paintNightOut(g) {
         const c = cam('night'), A = (X, y, Z) => c.pt([10 - Z, y, X - 6.2]), XF = -3.6;
         const AQ = (z0, z1, y0, y1, X = XF) => quad(A(X, y1, z0), A(X, y1, z1), A(X, y0, z1), A(X, y0, z0));
-        const N = { deep: pc('#1c1e2c'), dark: pc('#22263a'), mid: pc('#2c3248'), wall: pc('#3a425a'), light: pc('#4c556c'), lamp: pc('#ffd9a0'), win: pc('#ffcf88') };
+        // (saturated night blues: the print takes half the blue out of what it is given)
+        const N = { deep: pc('#171d52'), dark: pc('#1f2766'), mid: pc('#2d3778'), wall: pc('#3a4588'), light: pc('#4b579c'), lamp: pc('#ffd9a0'), win: pc('#ffcf88') };
         P.grade(g, rect(-20, -20, W + 20, H + 20), [0, 200], [0, 700], [N.deep, N.dark, N.mid], { seed: 'vn/out/air', drift: 0.02 });
         const shops = [{ z0: 6.6, z1: 10.8, name: '本 ザッシ', sh: N.light }, { z0: 10.8, z1: 15.2, name: 'コーヒー', sh: tone(N.light, -0.06) }, { z0: 15.2, z1: 19.0, name: 'クスリ', sh: N.light }];
         for (const s of shops) {
@@ -3387,7 +3384,7 @@ const VideoShop = (() => {
             P.grade(g, qr(sh, 0, 0, 1, 1), sh(0.5, 0), sh(0.5, 1), [s.sh, tone(s.sh, -0.05), tone(s.sh, -0.12)], { seed: 'vn/out/sh' + s.z0, drift: 0.02 });
             for (let k = 1; k < 30; k++) P.rule(g, sh(0, k / 30), sh(1, k / 30), N.mid, 1, { seed: s.z0 + k, alpha: 0.6, dry: 0.1 });
             flat(g, qr(sh, 0.45, 0.93, 0.55, 0.96), N.deep);
-            titleOn(g, sh, s.name, 0.35, 0.55, pc('#6c7690'), 'vn/out/sn' + s.z0, 0.25, 0.75);
+            titleOn(g, sh, s.name, 0.35, 0.55, pc('#5a66a6'), 'vn/out/sn' + s.z0, 0.25, 0.75);
         }
         // the vending machine by the café, lit, and its light on the shutter and the paving
         {
@@ -3403,7 +3400,16 @@ const VideoShop = (() => {
         for (const Z of [12]) {
             const a = A(-3.48, 0, Z), b = A(-3.48, 6.2, Z);
             P.rule(g, a, b, pc('#3c4a50'), 7, { seed: Z, dry: 0, taper: false });
-            for (const dz of [-0.28, 0.28]) { const p = A(-3.2, 3.55, Z + dz); P.glow(g, p[0], p[1], 34, 34, N.lamp, 0.4, 'screen'); flat(g, P.oval(p[0], p[1], 7, 7, 12), N.lamp); }
+            for (const dz of [-0.28, 0.28]) { const p = A(-3.2, 3.55, Z + dz); P.glow(g, p[0], p[1], 60, 60, N.lamp, 0.55, 'screen'); P.glow(g, p[0], p[1], 22, 22, N.lamp, 0.8, 'screen'); flat(g, P.oval(p[0], p[1], 8, 8, 12), pc('#fff4dc')); }
+        }
+        // the avenue's pendant lamps down its middle, dimmed for the night, and their pools on the paving
+        for (const Z of [9.5, 13.5]) {
+            const p = A(0, 3.35, Z), q = A(0, 0, Z), top = A(0, 6.2, Z);
+            P.rule(g, top, p, N.deep, 1.5, { seed: 'vn/out/pl' + Z, dry: 0 });
+            P.glow(g, q[0], q[1], 90, 18, N.lamp, 0.25, 'screen');
+            P.glow(g, p[0], p[1], 70, 70, N.lamp, 0.45, 'screen');
+            flat(g, P.oval(p[0], p[1] + 4, 13, 9, 12), pc('#fff0d0'));
+            flat(g, P.oval(p[0], p[1] - 3, 15, 5, 12), N.dark);
         }
         // the paving between, where the lamps leave a sheen
         const pv = [A(XF, 0, -20), A(XF, 0, 40), A(3.6, 0, 40), A(3.6, 0, -20)];
@@ -3411,7 +3417,7 @@ const VideoShop = (() => {
     }
 
     // ---------------------------------------------- assembly
-    const NIGHT_FILL = pc('#323b5c'), WIN_TINT = [62, 86, 140], GAIN = 0.88;
+    const NIGHT_FILL = pc('#3e3ca8'), WIN_TINT = [62, 86, 140], GAIN = 1.0;
     // a layer's paint, the night's (its paint times the fill, the window's cold light added) and,
     // set by set, the paint where that set's light falls (its mask)
     function nightSet(env, key, paint) {
@@ -3428,6 +3434,22 @@ const VideoShop = (() => {
             gg.drawImage(room.canvas, 0, 0, W, H);
             gg.globalCompositeOperation = 'multiply';
             gg.fillStyle = css(NIGHT_FILL);
+            gg.fillRect(0, 0, W, H);
+            gg.globalCompositeOperation = 'destination-in';
+            gg.drawImage(room.canvas, 0, 0, W, H);
+            // (a saturated night blue, and drawn a little further towards it: the print lifts its
+            // darks to a green-grey #272a21 and takes half the blue out, so a dark painted at
+            // (26, 28, 45) came out olive; this one comes out the town's night, ~(50, 48, 72))
+            gg.globalCompositeOperation = 'source-atop';
+            gg.fillStyle = css(pc('#1e2070'), 0.25);
+            gg.fillRect(0, 0, W, H);
+            // (and darker going up: nothing lights the ceiling but what the floor and the shelves
+            // give back, so the room closes over the sets like a painter's dark vault)
+            const vg = gg.createLinearGradient(0, 0, 0, H * 0.6);
+            vg.addColorStop(0, 'rgb(105,105,130)');
+            vg.addColorStop(1, '#ffffff');
+            gg.globalCompositeOperation = 'multiply';
+            gg.fillStyle = vg;
             gg.fillRect(0, 0, W, H);
             gg.globalCompositeOperation = 'destination-in';
             gg.drawImage(room.canvas, 0, 0, W, H);
@@ -3487,7 +3509,17 @@ const VideoShop = (() => {
         Motion.quad(g, pic, q, 8, null, { bend });
         g.restore();
         const col = st.tint.map((v) => v / 255), cs = `rgb(${st.tint.join(',')})`;
-        P.glow(g, ctr[0], ctr[1], Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) * 1.1, Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]) * 1.2, st.tint, 0.32 * st.amp, 'screen');
+        const sw = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]), sh = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+        P.glow(g, ctr[0], ctr[1], sw * 1.9, sh * 2.0, st.tint, 0.2 * st.amp, 'screen');
+        P.glow(g, ctr[0], ctr[1], sw * 0.95, sh * 1.0, st.tint, 0.4 * st.amp, 'screen');
+        // the bezel's inner lip, lit by its own picture all round
+        g.save();
+        g.globalCompositeOperation = 'screen';
+        P.stroke(g, outline.concat([outline[0]]), Math.max(1.5, sw * 0.035), mix(st.tint, [0, 0, 0], 0.35), { seed: 'vn/lip' + i, alpha: 0.55 * st.amp });
+        g.restore();
+        // its light lying on the floor in front of it, airbrushed
+        const fp = c.P({ x: tv3(tv.s, 0, tv.front + 0.45)[0], y: 0, z: tv3(tv.s, 0, tv.front + 0.45)[2] });
+        if (fp.depth > 0.3) P.glow(g, fp.x, fp.y, 0.75 * fp.s, 0.16 * fp.s, st.tint, 0.22 * st.amp, 'screen');
         // the sheen on the glass: a curved band of the room's dark across its top corner
         g.save();
         P.path(g, outline);
@@ -3518,18 +3550,37 @@ const VideoShop = (() => {
         flat(g, poly, NIGHT_FILL, 0.18);
         g.restore();
     }
+    // the sets' and the rack's top edges, caught by the window's night and the ceiling: a thin cold
+    // line that keeps their silhouettes off the dark (a painter's rim; static, so one sprite)
+    // the white vinyl letters on the glass, for the street: from in here they read backwards; the
+    // glass is 'out' for the light map, so they are painted as the screens leave them, a cold pale
+    function vinyl(g, c) {
+        const y0 = 2.18, y1 = 2.42, x0 = -1.95, x1 = -0.95, q = quad(c.pt([x0, y1, FRONT.glass]), c.pt([x1, y1, FRONT.glass]), c.pt([x1, y0, FRONT.glass]), c.pt([x0, y0, FRONT.glass]));
+        // (q runs right to left on the screen: the word comes out as a mirror image, as it is)
+        textQ(g, 'ビデオ', q, 0.04, 0.05, 0.3, 0.9, { col: pc('#9ea6dc'), seed: 'vn/vinyl', alpha: 0.7 });
+    }
+    function rims(g, c) {
+        const rim = pc('#9aa4e8');
+        for (const tv of TVS) {
+            const w2 = tv.w / 2, y1 = tv.y0 + tv.h, P3 = (sx, d) => tv3(tv.s + sx, y1, d);
+            R3(g, c, P3(-w2, tv.front), P3(w2, tv.front), rim, 1.4, { alpha: 0.5, seed: 'vn/rim' + tv.id });
+            R3(g, c, P3(w2, tv.front), P3(w2 * 0.8, tv.front - tv.d), rim, 1.1, { alpha: 0.3, seed: 'vn/rims' + tv.id });
+        }
+        const k = NI.cab;
+        R3(g, c, tv3(k.s0, k.h, k.d1), tv3(k.s1, k.h, k.d1), rim, 1.3, { alpha: 0.4, seed: 'vn/rimrack' });
+    }
     function nightBack(g, env, t, o = {}) {
         const c = cam('night');
         Motion.sprite('videoshop/night/out', FULL, env.k, (gg) => { paintNightOut(gg); P.gouache(gg, 1); }).draw(g);
         const set = nightSet(env, 'room', paintNightRoom);
         lightUp(g, env, set, t, 'room');
+        Motion.sprite('videoshop/night/rims', FULL, env.k, (gg) => { rims(gg, c); vinyl(gg, c); }).draw(g);
         const lit = TVS.map((tv, i) => screen(g, c, tv, i, t));
         reflections(g, c, lit);
         deckClock(g, c, t);
         Motion.sprite('videoshop/night/exit', FULL, env.k, (gg) => exitSign(gg, c)).draw(g);
         exitSign(g, c, true);
         if (o.between) o.between(g, c);
-        if (o.debugMask != null) { g.save(); g.globalAlpha = 0.85; g.drawImage(lightMap().masks[o.debugMask], 0, 0, W, H); g.restore(); }   // DEBUG
     }
     function nightFore(g, env, view, t = 0, o = {}) {
         if (view !== 'night') return;

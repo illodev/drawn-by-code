@@ -1,5 +1,5 @@
 // i-ran · the outro (bars 165–185, 271.83–304.96 s): morning. Staged in brief.md («Outro,
-// staged»). The avenue wakes; the first train; the store in the morning with something orange
+// staged»). The avenue wakes; the first train; the greengrocer; the store in the morning with something orange
 // small on the pavement; the walkman where it fell, its reels still turning, a gull lands and looks
 // at it, the closing credits rolling up one side; the tape runs out; the camera rises to the
 // morning sky and one small round cloud going away; つづく and the signature; the fade.
@@ -20,7 +20,7 @@
 
     // ------------------------------------------------------------------ the credits' roll
     // The closing credits of an anime ending: the role small in Japanese, the name under it, rolling
-    // up the frame's right third at a steady speed from bar 173 to bar 181 (intro B's lettering).
+    // up the frame's right third at a steady speed from bar 175 to bar 181 (intro B's lettering).
     const ROLL = [
         { role: '主題歌', name: '«I Ran (So Far Away)»', by: 'A Flock of Seagulls' },
         { role: '原案・演出', name: 'illodev' },
@@ -31,14 +31,14 @@
     function roll(g, t) {
         const credit = Seg.introb?.dev?.credit;
         if (!credit) return;
-        const u = (twos(t, T(173)) - T(173)) / (T(181) - T(173)), y0 = 1080 + 60 - u * (ROLL.length * ROLL_GAP + 1080 + 120);
+        const u = (twos(t, T(175)) - T(175)) / (T(181) - T(175)), y0 = 1080 + 60 - u * (ROLL.length * ROLL_GAP + 1080 + 120);
         g.save();
         // the roll fades in at the bottom and out at the top (a soft band each, as a telecine roll)
         ROLL.forEach((c, i) => {
             const y = y0 + i * ROLL_GAP, a = clamp((1040 - y) / 120) * clamp((y - 60) / 120);
             if (a <= 0) return;
             g.globalAlpha = a;
-            credit(g, (T(173) + T(181)) / 2, { ...c, at: -1, to: 1e9 }, 930, y);
+            credit(g, (T(175) + T(181)) / 2, { ...c, at: -1, to: 1e9 }, 930, y);
         });
         g.restore();
     }
@@ -66,33 +66,46 @@
     }
 
     // ------------------------------------------------------------------ the shots
-    // 165–167: the avenue wakes (the grocer's shutter, the cat, the roof's lamps going out)
+    // 165–168: the avenue wakes, down its length (intro A's camera): the roof's lamps go out from
+    // the far arch to the near one, the bakery's and the tea shop's shutters go up, the cat sits in
+    // the sun; the first train is heard (275.94: the cat's ear turns to it). The set's own timetable
+    // (Avenue.dawnOut()) carries every cue.
     function shutters(g, t, env) {
-        Avenue.back(g, env, 'dawn', t, { t0: T(165), wake: smooth(T(165), T(167), t) });
+        Avenue.back(g, env, 'dawn', t);
         Avenue.fore?.(g, env, 'dawn', t, {});
     }
-    // 167–169: the first train at the crossing
+    // 168–170: the first train at the crossing, its windows nearly empty in the morning light (the
+    // one the cat heard)
     function firstTrain(g, t, env) {
-        Crossing.back(g, env, 'crossingDawn', t, { dawn: 1, train: { at: T(167) + beat * 2 } });
+        Crossing.back(g, env, 'crossingDawn', t, { dawn: 1, train: { at: T(168) + beat * 2 } });
         Crossing.fore(g, env, 'crossingDawn', t, { dawn: 1 });
     }
-    // 169–173: the store in the morning, something orange small on the pavement
+    // 170–173: back on the avenue, side-on: the greengrocer carries a crate from his handcart to the
+    // stall, sets it down, squares it, looks down at the cat watching him. His hands wait on the
+    // user's approval of their hand check (dev/road/hands-grocer.jpg): until then the shot is left out.
+    const GROCER_APPROVED = false;
+    function grocer(g, t, env) {
+        Avenue.sideBack(g, env, 'adawn', t, { z: Avenue.dawnZ(t), grocer: GROCER_APPROVED });
+    }
+    // 173–175: the store in the morning: the night gone out of its sign, the delivery's trays by the
+    // doors, the doors sliding open for nobody and closing; low on the pavement, something orange
     function store(g, t, env) {
-        Crossing.back(g, env, 'frontDawn', t, { dawn: 1, walkman: { at: -1, lying: 'pavement' }, doorAt: T(170) + beat * 2 });
+        Crossing.back(g, env, 'frontDawn', t, { dawn: 1, walkman: { at: -1, lying: 'pavement' }, doorAt: T(173) + beat * 2 });
         Crossing.fore(g, env, 'frontDawn', t, { dawn: 1 });
     }
-    // 173–181: the walkman where it fell; the gull lands, looks, pecks; the tape runs out
-    const GULL = { land: T(174), peck: T(178), stop: T(180) };
+    // 175–181: the walkman where it fell; the gull lands, looks, pecks; the tape runs out; closer
+    // from bar 177; the credits roll up the right third
+    const GULL = { land: T(175) + beat * 2, peck: T(178), stop: T(180) };
     function walkman(g, t, env) {
-        const v = 'pavement', closer = t >= T(177), c = Crossing.cam(closer ? 'pavement2' : v);
-        Crossing.back(g, env, closer ? 'pavement2' : v, t, {
+        const v = t >= T(177) ? 'pavement2' : 'pavement', c = Crossing.cam(v);
+        Crossing.back(g, env, v, t, {
             dawn: 1,
             between: (gg) => {
                 Crossing.lying?.(gg, c, t, { reels: t < GULL.stop, playUp: t >= GULL.stop });
                 Crossing.gull?.(gg, c, t, GULL);
             },
         });
-        Crossing.fore(g, env, closer ? 'pavement2' : v, t, { dawn: 1 });
+        Crossing.fore(g, env, v, t, { dawn: 1 });
         roll(g, t);
     }
     // 181–185: up to the sky, one small round cloud going away; つづく; the signature; the fade
@@ -102,10 +115,11 @@
     }
 
     const SHOTS = [
-        [T(165), T(167), 'The shutters', shutters, () => view('Avenue', 'dawn')],
-        [T(167), T(169), 'The first train', firstTrain, () => view('Crossing', 'crossingDawn')],
-        [T(169), T(173), 'The store in the morning', store, () => view('Crossing', 'frontDawn')],
-        [T(173), T(181), 'The walkman', walkman, () => view('Crossing', 'pavement') && view('Crossing', 'pavement2') && !!fn('Crossing', 'lying') && !!fn('Crossing', 'gull')],
+        [T(165), T(168), 'The avenue wakes', shutters, () => view('Avenue', 'dawn')],
+        [T(168), T(170), 'The first train', firstTrain, () => view('Crossing', 'crossingDawn')],
+        [T(170), T(173), 'The greengrocer', grocer, () => GROCER_APPROVED && !!fn('Avenue', 'sideBack') && !!fn('Avenue', 'dawnZ')],
+        [T(173), T(175), 'The store in the morning', store, () => view('Crossing', 'frontDawn')],
+        [T(175), T(181), 'The walkman', walkman, () => view('Crossing', 'pavement') && view('Crossing', 'pavement2') && !!fn('Crossing', 'lying') && !!fn('Crossing', 'gull')],
         [T(181), END, 'つづく', sky, () => view('Air', 'morning')],
     ].filter((s) => { try { return s[4](); } catch (e) { return false; } });
     Seg.outro = {

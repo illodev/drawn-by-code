@@ -197,7 +197,7 @@ const Akane = (() => {
         const h = st.hair, a = h ? Math.min(1.15, Math.abs(h.amt) / 60) : 0;
         const ph = h?.phase ?? 0, hs = a < 0.03 && !h?.lift ? null : { amt: (h.amt ?? 0) * 0.9, phase: ph, lift: (h.lift ?? 0) * 1.3 };
         // the tufts first: the mass's own paint joins their roots to it
-        TUFTS.forEach((t, i) => Cel.piece(g, { shape: sway(t, -140, 30, hs && { amt: hs.amt * 0.1, phase: ph + i }), fill: C.hair, seed: 'tf' + i, line: { w: Cel.FINE } }));
+        TUFTS.forEach((t, i) => Cel.piece(g, { shape: sway(t, -140, 30, st.locks?.tuft ?? (hs && { amt: hs.amt * 0.1, phase: ph + i })), fill: C.hair, seed: 'tf' + i, line: { w: Cel.FINE } }));
         let shape = BACK_HAIR;
         if (hs) {
             shape = a < 0.03 ? BACK_HAIR : Cel.mix(BACK_REST, BACK_GUST, a);
@@ -228,14 +228,17 @@ const Akane = (() => {
     function body(g, st) {
         g.save();
         inBody(g);
-        Cel.piece(g, { shape: ARM_FAR, fill: C.skin, seed: 'af' });
-        Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf' });
-        Cel.line(g, wideF([[-82, 200], [-95, 217], [-100, 238]]), { w: Cel.FINE, seed: 'sf1', taper: [0.15, 0.5] });
-        Cel.line(g, wideF([[-93, 268], [-94, 279]]), { w: Cel.FINE, seed: 'sf2' });
-        Cel.line(g, wideF([[-82, 272], [-82, 282]]), { w: Cel.FINE, seed: 'sf3' });
-        Cel.line(g, wideF([[-103, 262], [-104, 275]]), { w: Cel.FINE, seed: 'sf4', taper: [0.4, 0.1] });
-        Cel.line(g, wideF([[-78, 196], [-88, 208]]), { w: Cel.FINE, seed: 'sf5', taper: [0.1, 0.6] });
-        Cel.piece(g, { shape: CUFF_FAR, fill: C.collar, seed: 'cf', line: { w: Cel.FINE } });
+        // (st.noArms: a side whose arm and sleeve are drawn by whoever raised them)
+        if (!st.noArms?.far) {
+            Cel.piece(g, { shape: ARM_FAR, fill: C.skin, seed: 'af' });
+            Cel.piece(g, { shape: SLEEVE_FAR, fill: C.dress, seed: 'sf' });
+            Cel.line(g, wideF([[-82, 200], [-95, 217], [-100, 238]]), { w: Cel.FINE, seed: 'sf1', taper: [0.15, 0.5] });
+            Cel.line(g, wideF([[-93, 268], [-94, 279]]), { w: Cel.FINE, seed: 'sf2' });
+            Cel.line(g, wideF([[-82, 272], [-82, 282]]), { w: Cel.FINE, seed: 'sf3' });
+            Cel.line(g, wideF([[-103, 262], [-104, 275]]), { w: Cel.FINE, seed: 'sf4', taper: [0.4, 0.1] });
+            Cel.line(g, wideF([[-78, 196], [-88, 208]]), { w: Cel.FINE, seed: 'sf5', taper: [0.1, 0.6] });
+            Cel.piece(g, { shape: CUFF_FAR, fill: C.collar, seed: 'cf', line: { w: Cel.FINE } });
+        }
         // the dress: flat, one tone of shade under the chest and down the side away from the light
         Cel.piece(g, {
             shape: TORSO, fill: C.dress, seed: 'bd',
@@ -262,16 +265,18 @@ const Akane = (() => {
             Cel.fill(g, Cel.ellipse(bx - 1, by, 0.6, 0.6, 0, 6), Cel.INK);
             Cel.fill(g, Cel.ellipse(bx + 1, by, 0.6, 0.6, 0, 6), Cel.INK);
         }
-        Cel.piece(g, { shape: st.hold ? ARM_NEAR_HOLD : ARM_NEAR, fill: C.skin, seed: 'an' });
-        Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[wideN([[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]]), C.dressShade]], seed: 'sn' });
-        Cel.line(g, wideN([[102, 204], [120, 222], [127, 246]]), { w: Cel.FINE, seed: 'sn1', taper: [0.15, 0.5] });
-        Cel.line(g, wideN([[128, 277], [130, 289]]), { w: Cel.FINE, seed: 'sn2' });
-        Cel.line(g, wideN([[114, 283], [115, 294]]), { w: Cel.FINE, seed: 'sn3' });
-        Cel.line(g, wideN([[138, 268], [139, 284]]), { w: Cel.FINE, seed: 'sn4', taper: [0.4, 0.1] });
-        Cel.line(g, wideN([[104, 286], [104.5, 296]]), { w: Cel.FINE, seed: 'sn5', taper: [0.4, 0.1] });
-        Cel.line(g, wideN([[90, 194], [101, 206]]), { w: Cel.FINE, seed: 'sn6', taper: [0.1, 0.6] });
-        Cel.line(g, wideN([[112, 200], [124, 214], [133, 232]]), { w: Cel.FINE, seed: 'sn7', taper: [0.1, 0.6] });
-        Cel.piece(g, { shape: CUFF_NEAR, fill: C.collar, seed: 'cn', line: { w: Cel.FINE } });
+        if (!st.noArms?.near) {
+            Cel.piece(g, { shape: st.hold ? ARM_NEAR_HOLD : ARM_NEAR, fill: C.skin, seed: 'an' });
+            Cel.piece(g, { shape: SLEEVE_NEAR, fill: C.dress, shade: [[wideN([[112, 212], [125, 250], [119, 280], [99, 301], [142, 298], [148, 240], [130, 204]]), C.dressShade]], seed: 'sn' });
+            Cel.line(g, wideN([[102, 204], [120, 222], [127, 246]]), { w: Cel.FINE, seed: 'sn1', taper: [0.15, 0.5] });
+            Cel.line(g, wideN([[128, 277], [130, 289]]), { w: Cel.FINE, seed: 'sn2' });
+            Cel.line(g, wideN([[114, 283], [115, 294]]), { w: Cel.FINE, seed: 'sn3' });
+            Cel.line(g, wideN([[138, 268], [139, 284]]), { w: Cel.FINE, seed: 'sn4', taper: [0.4, 0.1] });
+            Cel.line(g, wideN([[104, 286], [104.5, 296]]), { w: Cel.FINE, seed: 'sn5', taper: [0.4, 0.1] });
+            Cel.line(g, wideN([[90, 194], [101, 206]]), { w: Cel.FINE, seed: 'sn6', taper: [0.1, 0.6] });
+            Cel.line(g, wideN([[112, 200], [124, 214], [133, 232]]), { w: Cel.FINE, seed: 'sn7', taper: [0.1, 0.6] });
+            Cel.piece(g, { shape: CUFF_NEAR, fill: C.collar, seed: 'cn', line: { w: Cel.FINE } });
+        }
         g.restore();
         Cel.piece(g, { shape: NECK, fill: C.skin, seed: 'nk' });
         g.save();
@@ -288,7 +293,7 @@ const Akane = (() => {
         g.restore();
         // the tendon's line on the neck, and the lock that falls forward over the near shoulder
         Cel.line(g, [[31, 64], [29, 74], [26, 82]], { w: Cel.FINE, seed: 'nk1', taper: [0.3, 0.5] });
-        const hl = st.hair && { amt: (st.hair.amt ?? 0) * 0.5, phase: (st.hair.phase ?? 0) + 0.6, lift: (st.hair.lift ?? 0) * 0.9 };
+        const hl = st.locks?.near ?? (st.hair && { amt: (st.hair.amt ?? 0) * 0.5, phase: (st.hair.phase ?? 0) + 0.6, lift: (st.hair.lift ?? 0) * 0.9 });
         Cel.piece(g, { shape: sway(LOCK_NEAR, 40, 200, hl), fill: C.hair, seed: 'ln', shade: [[sway(LOCK_NEAR_SHADE, 40, 200, hl), C.hairDark]] });
         LOCK_NEAR_LINES.forEach((l, i) => Cel.line(g, sway(l, 40, 200, hl), { w: Cel.FINE, color: C.strand, seed: 'ln' + i, taper: [0.3, 0.5], tip: 0.15 }));
         if (st.hold === 'box') {
@@ -381,8 +386,8 @@ const Akane = (() => {
         const edge = sway(FRINGE_EDGE, -62, 60, hf);
         // the cap of hair over the forehead: its outer side lies on the mass behind, so only the
         // fringe's edge is inked
-        Cel.piece(g, { shape: sway(LOCK_FAR, -46, 130, st.hair && { ...st.hair, amt: st.hair.amt * 0.16 }), fill: C.hair, seed: 'lf' });
-        Cel.piece(g, { shape: sway(WISP, -40, 76, hf && { ...hf, amt: hf.amt * 3 }), fill: C.hair, seed: 'wp' });
+        Cel.piece(g, { shape: sway(LOCK_FAR, -46, 130, st.locks?.far ?? (st.hair && { ...st.hair, amt: st.hair.amt * 0.16 })), fill: C.hair, seed: 'lf' });
+        Cel.piece(g, { shape: sway(WISP, -40, 76, st.locks?.wisp ?? (hf && { ...hf, amt: hf.amt * 3 })), fill: C.hair, seed: 'wp' });
         Cel.fill(g, [...CAP_TOP.map((p) => [p[0], p[1], 1]), ...edge.map((p) => [p[0], p[1], p[2]])], C.hair);
         const swf = (spec) => sway(spec, -62, 60, hf);
         STRAND_SHADE.forEach((sh) => Cel.fill(g, swf(sh), C.hairDark));
@@ -406,13 +411,20 @@ const Akane = (() => {
      * hair moves: time stopped), detail (an extreme close-up: the iris's fibres
      * and the lashes one by one), hold ('box': her left hand holds the box of biscuits in front
      * of her chest; needs Hands).
+     * For a shot that moves her (cast/akanefig.js's solo close-ups; none of these changes the
+     * drawing unless given): locks { near, far, wisp, tuft } (one lock's own gust, { amt, phase,
+     * lift }, in place of the one st.hair gives it), noArms { near, far } (that side's hanging arm,
+     * sleeve and cuff left out: drawn by whoever raised them), over { back(g), body(g) } (drawn
+     * just after the hair's mass and just after the body, in the drawing's units).
      */
     function close(g, x, y, s, st = {}) {
         g.save();
         g.translate(x, y);
         g.scale(s, s);
         back(g, st);
+        if (st.over?.back) st.over.back(g);
         body(g, st);
+        if (st.over?.body) st.over.body(g);
         face(g, st);
         front(g, st);
         g.restore();

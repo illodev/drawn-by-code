@@ -2010,9 +2010,14 @@ const Town = (() => {
     // The ground underfoot when we stand on the ball ground (ground2): the island's grass in
     // blades, the bare earth's grit and stones, footprints; each at its own size where it lies.
     const islandR = (x, z) => { const m = fld(15.5, DIA), a = Math.atan2(z - m[1], x - m[0]), u = (((a / 6.283) % 1) + 1) % 1 * 22, i = Math.floor(u), f = u - i, R = (k) => 8.2 + 1.2 * P.n1(3, (k % 22) * 0.7); return Math.hypot(x - m[0], z - m[1]) / lerp(R(i), R(i + 1), f); };
+    // the ball ground's worn earth; at first light lighter than the grass it lies in (without the
+    // night's grade the two would land at one value, and the print's soft colour blurs a line
+    // between two paints of one value away)
+    const earthOf = (c) => (c.dawn ? mix(mix(T.earth, pc('#c9a48c'), 0.5), pc('#efd9bd'), 0.45) : mix(T.earth, pc('#c9a48c'), 0.5));
     function plainNear(g, c) {
         const r = P.rng('plainnear/' + c.view.name), up = [0, 1, 0], y = PLAIN + 0.02, E = c.eye, F = c.fwd;
-        const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, [E[0], y, E[2]]), gr = mix(lit(c, T.grass, up, [E[0], y, E[2]]), earth, 0.35);
+        const earth = lit(c, earthOf(c), up, [E[0], y, E[2]]), gr = mix(lit(c, T.grass, up, [E[0], y, E[2]]), earth, c.dawn ? 0.12 : 0.35);
+        const kc = c.dawn ? 2.6 : 1;   // (at first light no grade triples the marks' difference)
         for (let k = 0; k < 5200; k++) {
             const d = 1.5 + r() ** 1.6 * 34, side = (r() - 0.5) * d * 1.6, x = E[0] + F[0] * d + F[2] * side, z = E[2] + F[2] * d - F[0] * side, p3 = [x, y, z];
             if (c.depth(p3) < 1) continue;
@@ -2021,10 +2026,10 @@ const Town = (() => {
             const sc = c.scaleAt(p3), dh = Math.hypot(x - HOME[0], z - HOME[1]), ang = Math.atan2(x - HOME[0], z - HOME[1]) / DEG, inFan = dh < 36 && Math.abs(ang - DIA) < 48, onIsle = islandR(x, z) < 0.97, onMound = Math.hypot(x - BASES.mound[0], z - BASES.mound[1]) < 2.8, kk = r();
             if (onMound) continue;
             if (!inFan || (onIsle && kk < 0.75)) {   // grass: a few blades together
-                const h = sc * (0.03 + r() * 0.07), col = r() < 0.5 ? tone(gr, -0.025, 0.02) : tone(gr, 0.03);
+                const h = sc * (0.03 + r() * 0.07), col = r() < 0.5 ? tone(gr, -0.025 * kc, 0.02 * kc) : tone(gr, 0.03 * kc);
                 for (let j = 0; j < 3; j++) { const bx = q[0] + (r() - 0.5) * sc * 0.05, ln = (r() - 0.5) * h * 0.8; P.stroke(g, [[bx, q[1]], [bx + ln * 0.4, q[1] - h * 0.6], [bx + ln, q[1] - h]], clamp(sc * 0.006, 0.7, 2.4), col, { t0: 1, t1: 0.1, alpha: 0.75, seed: k * 3 + j }); }
-            } else if (kk < 0.9) P.dab(g, q[0], q[1], sc * (0.006 + r() * 0.014), sc * (0.004 + r() * 0.008), r() * 3, r() < 0.5 ? tone(earth, -0.04, 0.03) : tone(earth, 0.04), { alpha: 0.7, seed: k });   // grit
-            else { P.dab(g, q[0], q[1], sc * 0.022, sc * 0.013, r() * 3, tone(earth, 0.06), { seed: k }); P.dab(g, q[0] + sc * 0.004, q[1] + sc * 0.005, sc * 0.018, sc * 0.008, 0, tone(earth, -0.05, 0.03), { alpha: 0.6, seed: k + 1 }); }   // a stone and its shadow
+            } else if (kk < 0.9) P.dab(g, q[0], q[1], sc * (0.006 + r() * 0.014), sc * (0.004 + r() * 0.008), r() * 3, r() < 0.5 ? tone(earth, -0.04 * kc, 0.03 * kc) : tone(earth, 0.04 * kc), { alpha: 0.7, seed: k });   // grit
+            else { P.dab(g, q[0], q[1], sc * 0.022, sc * 0.013, r() * 3, tone(earth, 0.06 * kc), { seed: k }); P.dab(g, q[0] + sc * 0.004, q[1] + sc * 0.005, sc * 0.018, sc * 0.008, 0, tone(earth, -0.05 * kc, 0.03 * kc), { alpha: 0.6, seed: k + 1 }); }   // a stone and its shadow
         }
     }
     // The morning's mist (first light): soft veils standing on the river, across it every 16 m,
@@ -2076,28 +2081,37 @@ const Town = (() => {
         // the rubber, worn grey at its front edge, sunk in the earth
         const rub = [[-0.305, -0.076], [0.305, -0.076], [0.305, 0.076], [-0.305, 0.076]].map(([b, a]) => o(a, b, AKANE[2] + 0.012));
         const white = lit(c, pc('#efeae4'), up, ctr);
-        poly(g, c.poly(rub.map((p) => [p[0], p[1] - 0.012, p[2]])), tone(earth, -0.06, 0.03));
-        poly(g, c.poly(rub), mix(white, earth, 0.18));
-        poly(g, c.poly([o(0.05, -0.29, AKANE[2] + 0.013), o(0.05, 0.29, AKANE[2] + 0.013), o(0.072, 0.29, AKANE[2] + 0.013), o(0.072, -0.29, AKANE[2] + 0.013)]), mix(white, earth, 0.45));
+        const ecol = lit(c, earth, up, ctr);
+        poly(g, c.poly(rub.map((p) => [p[0], p[1] - 0.012, p[2]])), tone(mix(white, ecol, 0.55), -0.16, 0.05));   // its side, in shade
+        poly(g, c.poly(rub), mix(white, ecol, 0.16));
+        poly(g, c.poly([o(0.05, -0.29, AKANE[2] + 0.013), o(0.05, 0.29, AKANE[2] + 0.013), o(0.072, 0.29, AKANE[2] + 0.013), o(0.072, -0.29, AKANE[2] + 0.013)]), mix(white, ecol, 0.45));
+        // earth carried onto it by spikes and soles: smears along its front, a few crumbs
+        const rr = P.rng('rubber');
+        for (let k = 0; k < 22; k++) {
+            const a = (rr() - 0.5) * 0.13, b = (rr() - 0.5) * 0.56, q = c.pt(o(a, b, AKANE[2] + 0.014)), sc = c.scaleAt(o(a, b));
+            if (c.depth(o(a, b)) < 0.3) continue;
+            const big = k < 9;
+            P.dab(g, q[0], q[1], sc * (big ? 0.03 + rr() * 0.05 : 0.004 + rr() * 0.006), sc * (big ? 0.008 + rr() * 0.01 : 0.003 + rr() * 0.004), rr() * 0.4 - 0.2, big ? mix(white, ecol, 0.6) : tone(ecol, rr() < 0.5 ? -0.06 : 0.05), { alpha: big ? 0.35 + rr() * 0.25 : 0.8, seed: 300 + k });
+        }
     }
     // the mound and the earth round it close up (the inserts at first light): grit, stones with
     // their shadows, the prints of studs and trainers, at their own sizes where they lie
     function moundNear(g, c) {
         const r = P.rng('moundnear/' + c.view.name), up = [0, 1, 0], E = c.eye, F = c.fwd, M = BASES.mound, ru = [-Math.sin(DIA * DEG), -Math.cos(DIA * DEG)];
         const fl = Math.hypot(F[0], F[2]) || 1, fx = F[0] / fl, fz = F[2] / fl;
-        const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, [M[0], AKANE[2], M[1]]);
+        const earth = lit(c, earthOf(c), up, [M[0], AKANE[2], M[1]]);
         for (let k = 0; k < 2600; k++) {
             const d = 0.4 + r() ** 1.5 * 7, side = (r() - 0.5) * d * 1.7, x = E[0] + fx * d + fz * side, z = E[2] + fz * d - fx * side, y = moundY(x, z), p3 = [x, y + 0.003, z], kk = r();
             if (Math.hypot(x - M[0], z - M[1]) > 2.75 || c.depth(p3) < 0.3) continue;
             if (Math.abs((x - M[0]) * ru[0] + (z - M[1]) * ru[1]) < 0.1 && Math.abs((x - M[0]) * ru[1] - (z - M[1]) * ru[0]) < 0.34) continue;   // (not on the rubber)
             const q = c.pt(p3), sc = c.scaleAt(p3);
             if (q[0] < -30 || q[0] > W + 30 || q[1] > H + 30 || q[1] < -30) continue;
-            if (kk < 0.8) P.dab(g, q[0], q[1], sc * (0.004 + r() * 0.01), sc * (0.003 + r() * 0.006), r() * 3, r() < 0.5 ? tone(earth, -0.035, 0.025) : tone(earth, 0.035), { alpha: 0.75, seed: k });   // grit
-            else if (kk < 0.96) { const R = 0.006 + r() * 0.016; P.dab(g, q[0] + sc * R * 0.3, q[1] + sc * R * 0.35, sc * R * 1.1, sc * R * 0.45, 0, tone(earth, -0.06, 0.03), { alpha: 0.55, seed: k + 1 }); P.dab(g, q[0], q[1], sc * R, sc * R * 0.6, r() * 3, tone(earth, 0.05 + r() * 0.04, -0.02), { seed: k }); }   // a stone, its shadow
+            if (kk < 0.8) P.dab(g, q[0], q[1], sc * (0.004 + r() * 0.01), sc * (0.003 + r() * 0.006), r() * 3, r() < 0.5 ? tone(earth, -0.08, 0.05) : tone(earth, 0.08), { alpha: 0.75, seed: k });   // grit
+            else if (kk < 0.96) { const R = 0.006 + r() * 0.016; P.dab(g, q[0] + sc * R * 0.3, q[1] + sc * R * 0.35, sc * R * 1.1, sc * R * 0.45, 0, tone(earth, -0.13, 0.06), { alpha: 0.6, seed: k + 1 }); P.dab(g, q[0], q[1], sc * R, sc * R * 0.6, r() * 3, tone(earth, 0.1 + r() * 0.06, -0.03), { seed: k }); }   // a stone, its shadow
             else {   // a print of a sole: the heel and the ball, pressed in
                 const a = r() * 6.283, ca = Math.cos(a), sa = Math.sin(a), pr = (u, w2) => c.pt([x + ca * u - sa * w2, y + 0.002, z + sa * u + ca * w2]);
-                for (const [u0, rr] of [[-0.09, 0.042], [0.06, 0.05]]) { const m = pr(u0, 0); P.dab(g, m[0], m[1], sc * rr, sc * rr * 0.55, 0, tone(earth, -0.04, 0.02), { alpha: 0.45, seed: k + 7 }); }
-                for (let j = 0; j < 5; j++) { const m = pr(0.02 + j * 0.025, (j % 2 - 0.5) * 0.03); P.dab(g, m[0], m[1], sc * 0.008, sc * 0.004, 0, tone(earth, -0.07, 0.03), { alpha: 0.5, seed: k + 20 + j }); }
+                for (const [u0, rr] of [[-0.09, 0.042], [0.06, 0.05]]) { const m = pr(u0, 0); P.dab(g, m[0], m[1], sc * rr, sc * rr * 0.55, 0, tone(earth, -0.07, 0.035), { alpha: 0.5, seed: k + 7 }); }
+                for (let j = 0; j < 5; j++) { const m = pr(0.02 + j * 0.025, (j % 2 - 0.5) * 0.03); P.dab(g, m[0], m[1], sc * 0.008, sc * 0.004, 0, tone(earth, -0.12, 0.05), { alpha: 0.55, seed: k + 20 + j }); }
             }
         }
     }
@@ -2108,26 +2122,59 @@ const Town = (() => {
         const P3 = (xz, y = FY) => [xz[0], y, xz[1]], s = c.scaleAt(ctr) || 1, up = [0, 1, 0], r = P.rng('field');
         // (at night the grade triples a small difference: the marks in the earth stay near its value)
         // (seen from far at night the haze would take the worn earth into the grass: it is kept apart)
-        const fr = c.night ? smooth(10, 5, s) : 0, earth = mix(lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), tone(lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, ctr), 0.055, 0), fr), ed = c.night ? tone(earth, -0.03, 0.025) : tone(earth, -0.08, 0.06), el = c.night ? tone(earth, 0.03, -0.015) : tone(earth, 0.06, -0.04);
+        const fr = c.night ? smooth(10, 5, s) : 0, earth = mix(lit(c, earthOf(c), up, ctr), tone(lit(c, earthOf(c), up, ctr), 0.055, 0), fr), ed = c.night && !c.dawn ? tone(earth, -0.03, 0.025) : tone(earth, -0.08, 0.06), el = c.night && !c.dawn ? tone(earth, 0.03, -0.015) : tone(earth, 0.06, -0.04);
         // the worn earth: the infield's fan, a skin round home, the mound
-        const fan = [P3(fld(4.5, DIA + 180))];
-        for (let i = 0; i <= 24; i++) fan.push(P3(fld(i === 0 || i === 24 ? 30 : 36.5 + 1.4 * P.n1(7, i * 0.6), DIA - 49 + (98 * i) / 24)));
+        const fan = [P3(fld(4.5, DIA + 180))], fanR = (k) => (k === 0 || k === 24 ? 30 : 36.5 + 1.4 * P.n1(7, k * 0.6));
+        if (c.dawn) for (let i = 0; i <= 96; i++) { const u = i / 4, k = Math.min(23, Math.floor(u)), f = u - k, e = f * f * (3 - 2 * f); fan.push(P3(fld(lerp(fanR(k), fanR(k + 1), e), DIA - 49 + (98 * i) / 96))); }   // (at first light, seen from over it, its edge eased)
+        else for (let i = 0; i <= 24; i++) fan.push(P3(fld(fanR(i), DIA - 49 + (98 * i) / 24)));
         area(g, c.poly(fan), earth, { seed: 'infield', wob: 0.6, drift: 0.04, dir: 0.2 });
         const ring = (cxz, R, col, a = 1, k = 1) => poly(g, c.poly(Array.from({ length: 28 }, (_, i) => P3([cxz[0] + Math.cos((i / 28) * 6.283) * R, cxz[1] + Math.sin((i / 28) * 6.283) * R * k]))), col, a);
         ring(HOME, 4.6, earth);
         // grass creeping in: the infield's grass is long gone except a ragged island and tufts
         const gr = lit(c, T.grass, up, ctr);
-        const isl = Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * 6.283, R = 8.2 + 1.2 * P.n1(3, i * 0.7); const m = fld(15.5, DIA); return P3([m[0] + Math.cos(a) * R, m[1] + Math.sin(a) * R]); });
-        area(g, c.poly(isl), mix(gr, earth, 0.35), { seed: 'isle', wob: 0.8, drift: 0.05 });
-        if (c.dawn) moundD(g, c, mix(T.earth, pc('#c9a48c'), 0.5));
+        // (at first light seen from over it: its edge eased between the same 22 radii, and ragged)
+        const isl = c.dawn
+            ? Array.from({ length: 88 }, (_, i) => { const a = (i / 88) * 6.283, u = i / 4, i0 = Math.floor(u), f = u - i0, e = f * f * (3 - 2 * f), R = lerp(8.2 + 1.2 * P.n1(3, (i0 % 22) * 0.7), 8.2 + 1.2 * P.n1(3, ((i0 + 1) % 22) * 0.7), e) + 0.14 * P.n1(17, i * 0.9); const m = fld(15.5, DIA); return P3([m[0] + Math.cos(a) * R, m[1] + Math.sin(a) * R]); })
+            : Array.from({ length: 22 }, (_, i) => { const a = (i / 22) * 6.283, R = 8.2 + 1.2 * P.n1(3, i * 0.7); const m = fld(15.5, DIA); return P3([m[0] + Math.cos(a) * R, m[1] + Math.sin(a) * R]); });
+        area(g, c.poly(isl), mix(gr, earth, c.dawn ? 0.12 : 0.35), { seed: 'isle', wob: 0.8, drift: 0.05 });
+        if (c.dawn) {   // the island mown in stripes across the line from home, the last mowing's
+            const ig = mix(gr, earth, 0.12), u = dirOf(DIA), v = [u[1], -u[0]], m = fld(15.5, DIA), iq = boxed(c.poly(isl));
+            if (iq.length > 2) {
+                g.save();
+                P.path(g, iq);
+                g.clip();
+                for (let k = -7; k < 7; k += 2) {
+                    const o = (a, b) => P3([m[0] + v[0] * a + u[0] * b, m[1] + v[1] * a + u[1] * b]);
+                    poly(g, c.poly([o(-11, k * 1.5), o(11, k * 1.5), o(11, (k + 1) * 1.5), o(-11, (k + 1) * 1.5)]), tone(ig, 0.045, -0.01), 0.7);
+                }
+                g.restore();
+            }
+        }
+        if (c.dawn) moundD(g, c, earthOf(c));
         else { ring(BASES.mound, 2.7, el); ring(BASES.mound, 1.6, tone(el, 0.03)); }
         // footmarks, rake marks, the dug-in places round each base and at home
-        for (let k = 0; k < 260; k++) {
+        for (let k = 0, nk = c.dawn ? 620 : 260; k < nk; k++) {
             const a = DIA - 46 + r() * 92, d = 3 + r() * 33, m = fld(d, a), p3 = P3(m), sc = c.scaleAt(p3);
             if (c.depth(p3) < 0.5 || sc < 0.8) continue;
-            if (c.dawn && Math.hypot(m[0] - BASES.mound[0], m[1] - BASES.mound[1]) < 2.8) continue;
+            if (c.dawn && (Math.hypot(m[0] - BASES.mound[0], m[1] - BASES.mound[1]) < 2.8 || islandR(m[0], m[1]) < 0.98)) continue;
             const q = c.pt(p3);
             P.dab(g, q[0], q[1], sc * (0.15 + r() * 0.5), sc * (0.04 + r() * 0.1), r() * 0.3 - 0.15, r() < 0.55 ? ed : el, { alpha: 0.35 + r() * 0.3, seed: k });
+        }
+        // (at first light the infield was dragged last evening: the drag's arcs round the mound, faint
+        // and broken, crossed by the morning's few prints)
+        if (c.dawn) {
+            const M = BASES.mound;
+            for (let R = 3.4, i = 0; R < 19; R += 0.55 + 0.12 * P.n1(41, i), i++) {
+                const n = Math.ceil(R * 3), col = i % 2 ? ed : el;
+                for (let j = 0; j < n; j++) {
+                    const a0 = (j / n) * 6.283, a1 = ((j + 1) / n) * 6.283, nz = P.n1(43 + i * 7, j * 0.45);
+                    if (nz < -0.25) continue;
+                    const A = [M[0] + Math.cos(a0) * R, FY + 0.005, M[1] + Math.sin(a0) * R], B2 = [M[0] + Math.cos(a1) * R, FY + 0.005, M[1] + Math.sin(a1) * R];
+                    const mx = (A[0] + B2[0]) / 2, mz = (A[2] + B2[2]) / 2, dh = Math.hypot(mx - HOME[0], mz - HOME[1]), ang = Math.atan2(mx - HOME[0], mz - HOME[1]) / DEG;
+                    if (!(dh < 35.5 && Math.abs(ang - DIA) < 47) || islandR(mx, mz) < 1.02 || c.depth(A) < 0.5 || c.depth(B2) < 0.5) continue;
+                    line(g, c, A, B2, col, clamp(c.scaleAt(A) * 0.05, 0.7, 6), { taper: false, alpha: 0.32 + 0.28 * (0.5 + 0.5 * nz), dry: 0.6 });
+                }
+            }
         }
         for (const b of c.dawn ? [BASES.first, BASES.second, BASES.third, HOME] : [BASES.first, BASES.second, BASES.third, HOME, BASES.mound]) for (let k = 0; k < 18; k++) { const m = [b[0] + (r() - 0.5) * 3.2, b[1] + (r() - 0.5) * 3.2], p3 = P3(m), q = c.pt(p3), sc = c.scaleAt(p3); if (c.depth(p3) > 0.5) P.dab(g, q[0], q[1], sc * (0.2 + r() * 0.35), sc * (0.06 + r() * 0.1), r(), k % 3 ? ed : tone(ed, -0.04, 0.04), { alpha: c.night ? 0.3 : 0.5, seed: 90 + k }); }
         for (let k = 0; k < 14; k++) {
@@ -3165,7 +3212,7 @@ const Town = (() => {
     function dust(g, c, t, lift) {
         const m = VIEWS[c.view.name.split('@')[0]]?.marks?.riku;
         if (!m) return;
-        const tt = twos(t), earth = withDawn(() => lit(c, mix(T.earth, pc('#c9a48c'), 0.5), [0, 1, 0], [m[0], m[2], m[1]])), lt = mix(earth, pc('#fff3dc'), 0.45);
+        const tt = twos(t), earth = withDawn(() => lit(c, earthOf(c), [0, 1, 0], [m[0], m[2], m[1]])), lt = mix(earth, pc('#fff3dc'), 0.45);
         for (let i = 0; i < 22; i++) {
             const a = h01(i * 31 + 7) * 6.283, R = 0.08 + h01(i * 31 + 8) * 0.32, born = h01(i * 31 + 9) * 0.5, age = clamp((lift - born) / 0.5);
             if (age <= 0) continue;

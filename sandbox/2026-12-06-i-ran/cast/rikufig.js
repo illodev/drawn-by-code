@@ -642,6 +642,16 @@ const RikuFig = (() => {
         const low = top.map(([x, y], k) => [x, y + 0.42 * wd * prof(k / n)]).reverse();
         Cel.piece(g, { shape: [...top, ...low.slice(1, -1)], fill, line: { w, color: ink }, seed });
     }
+    // The jaw dropped in profile (bar 74's close, running hard): the profile card's lower lip,
+    // chin and jaw turned down about the jaw's hinge under the ear (th radians; the points under
+    // the mouth's line, fading out towards the hinge), and the mouth a wedge between the upper
+    // lip's line and that line turned down with them, open at the lips and closed at its corner.
+    const JAW_PIVOT = [8, 22];
+    function jawOpen(S, th) {
+        const turnP = ([x, y, ...r], a) => { const dx = x - JAW_PIVOT[0], dy = y - JAW_PIVOT[1]; return [JAW_PIVOT[0] + dx * Math.cos(a) - dy * Math.sin(a), JAW_PIVOT[1] + dx * Math.sin(a) + dy * Math.cos(a), ...r]; };
+        const jaw = (p) => (p[1] > 58.7 ? turnP(p, th * smooth(18, 45, p[0])) : p), n = S.mouth.length - 1;
+        return { ...S, face: S.face.map(jaw), lip: S.lip.map(jaw), mouthLow: S.mouth.map((p, k) => turnP(p, th * (1 - k / n))) };
+    }
     // The lost profile (his head turned on past his profile, away from the camera: bar 80's look
     // back): the profile card (SIDEH, x forward, y down) cut along his cheek's line, so the nose,
     // the mouth and the front of the eye go behind the cheek; its line, the jaw and the lashes'
@@ -1315,8 +1325,8 @@ const RikuFig = (() => {
         // the bare arm (or its forearm alone) and its hand
         const handArm = (A, foreOnly = false) => {
             const things = typeof A.behind === 'function' ? A.behind() : A.behind ?? [];
-            if (!globalThis.__noLimb) Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, shadeAt: skinPaint.shadeAt, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
-            if (!globalThis.__noH3) Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, nail: nailAt(V, A.hand, skinPaint.nail), seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
+            Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, shadeAt: skinPaint.shadeAt, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
+            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, nail: nailAt(V, A.hand, skinPaint.nail), seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
         };
         // A sleeve and the arm out of it. Its inside first (where the camera sees into it, between
         // the rim and the arm), the arm coming out from deep inside it, its outside over the arm;
@@ -1327,9 +1337,9 @@ const RikuFig = (() => {
             const Sv = slvOf(A), whole = withHand && A.hand && V, S = sleeveMesh(A), SU = cells(S), sf = faced(S), SF = cells(S, sf);
             // (swung across his chest at us, as in the postcard's twist, o.nearArm: the sleeve and
             // the arm cast a shadow on the shirt under them, so they stand off his chest)
-            const across = A.afterTee && front && o.nearArm !== undefined;
+            const across = A.afterTee && front && o.nearArm !== undefined, Mq = across ? mesh(armAt(A), 12, 16, boneC(A, 0.02, A.Lr + 0.018)) : null;
             if (across && shirtU) {
-                const d = 0.012 * sc, Mq = mesh(armAt(A), 12, 16, boneC(A, 0.02, A.Lr + 0.018));
+                const d = 0.012 * sc;
                 g.save(); g.clip(shirtU, 'nonzero'); g.translate(d * 0.35, d); g.fillStyle = P.css(L(P.mix(P.C(HEX.shirtShade), P.C(Cel.INK), 0.35), -0.5));
                 g.fill(SU, 'nonzero'); g.fill(cells(Mq), 'nonzero'); g.restore();
             }
@@ -1354,7 +1364,8 @@ const RikuFig = (() => {
             // (swung across his chest at us, as in the postcard's twist, o.nearArm: its whole edge
             // over the shirt from the shoulder's cap down, the half of it turned to his body in
             // the shirt's shade, so it reads as a tube, and a crease down that inner side)
-            if (A.afterTee && shirtU) outer([cells(S, (j) => j >= (across ? 3 : freeRow(A)))], [SU], shirtU);
+            // (its edge round the hem's far side, behind the arm coming out at us, is under the arm)
+            if (A.afterTee && shirtU) outer([cells(S, (j) => j >= (across ? 3 : freeRow(A)))], across ? [SU, cells(Mq)] : [SU], shirtU);
             if (across) {
                 const cc = T(0, 1.2, 0), inw = (j, i) => dot(S.n[j][i], unit(sub(cc, S.p[j][i])));
                 paint(field(S, (j, i) => 0.1 - inw(j, i), undefined, 0.02), dim('shirtShade'), SF);
@@ -1364,7 +1375,7 @@ const RikuFig = (() => {
                 for (const r of onLine(S, [[uOfS(A, 0.012), va], [uOfS(A, Sv.hem * 0.45), (va + vb) / 2], [uOfS(A, Sv.hem * 0.8), vb]], 0.02, 8)) line(r.slice(1, -1), 'cz' + A.i, 0.75, INK, [0.3, 0.5]);
             }
             // the hem: its edge where we see it, the turn-up pressed above it and its stitching
-            for (const r of onLine(S, [[1, 0], [1, 0.25], [1, 0.5], [1, 0.75], [1, 1]], -0.05, 8)) line(r, 'hm' + A.i, 0.9, INK, [0.1, 0.1]);
+            for (const r of onLine(S, [[1, 0], [1, 0.25], [1, 0.5], [1, 0.75], [1, 1]], across ? 0.05 : -0.05, 8)) line(r, 'hm' + A.i, 0.9, INK, [0.1, 0.1]);
             const uOf = (t) => uOfS(A, t);
             const u2 = uOf(Sv.hem - 0.019), u3 = uOf(Sv.hem - 0.012), u4 = uOf(Sv.hem - 0.016), sp = pj(S.f(u3, 0.25))[2];
             for (const r of onLine(S, [[u2, 0], [u2, 0.25], [u2, 0.5], [u2, 0.75], [u2, 1]], 0.05, 8)) line(r.slice(1, -1), 'ht' + A.i, 0.6);
@@ -1381,7 +1392,7 @@ const RikuFig = (() => {
             // drawing, melted into the upper arm, is kept)
             if (whole) {
                 const fm = lerp3(A.E, A.W, 0.6), sc0 = add(A.J, mul(A.ua, Sv.hem * 0.6));
-                if (len(sub(eye, fm)) < len(sub(eye, sc0)) - 0.005 && !globalThis.__noRedraw) {
+                if (len(sub(eye, fm)) < len(sub(eye, sc0)) - 0.005) {
                     const fa = unit(sub(A.W, A.E)), c0 = X(add(A.E, mul(fa, 0.06))), c1 = X(add(A.E, mul(fa, 0.2))), d = unit([c1[0] - c0[0], c1[1] - c0[1], 0]), nx = [-d[1], d[0]], B = 1e4;
                     g.save(); g.clip(pathOf([[c0[0] + nx[0] * B, c0[1] + nx[1] * B], [c0[0] + nx[0] * B + d[0] * B, c0[1] + nx[1] * B + d[1] * B], [c0[0] - nx[0] * B + d[0] * B, c0[1] - nx[1] * B + d[1] * B], [c0[0] - nx[0] * B, c0[1] - nx[1] * B]]), 'nonzero');
                     handArm(A, true);
@@ -2143,7 +2154,10 @@ const RikuFig = (() => {
         // head. M: the card's units on the screen (a canvas transform).
         const card = () => {
             const Rh = mul(rotInv(ownDir(o.camera.right), 1, 0), MIR), Uh = rotInv(ownDir(o.camera.up), 1, 0), p0 = X(at(ECs)), pu = X(at(add(ECs, mul(Rh, 0.01)))), pv = X(at(add(ECs, mul(Uh, -0.01))));
-            return [(pu[0] - p0[0]) / 10, (pu[1] - p0[1]) / 10, (pv[0] - p0[0]) / 10, (pv[1] - p0[1]) / 10, p0[0], p0[1]];
+            // (o.faceFS: the card shortened down its height, a head laid back seen from in front:
+            // the face's plane turned away from us, its features closer together, the chin up)
+            const fs = o.faceFS ?? 1;
+            return [(pu[0] - p0[0]) / 10, (pu[1] - p0[1]) / 10, ((pv[0] - p0[0]) / 10) * fs, ((pv[1] - p0[1]) / 10) * fs, p0[0], p0[1]];
         };
         const CM = (front || yawE < 1.05) && o.camera ? card() : null;
         const onCard = (p) => [CM[0] * p[0] + CM[2] * p[1] + CM[4], CM[1] * p[0] + CM[3] * p[1] + CM[5]];
@@ -2291,7 +2305,7 @@ const RikuFig = (() => {
         // depth as the head turns (par: the card's millimetres a point 50 mm behind the bridge
         // moves by)
         const BR = [0, -0.01, 0.094];
-        const CMf = HV === 'front' && o.camera ? (() => { const Rh = rotInv(ownDir(o.camera.right), 1, 0), Uh = rotInv(ownDir(o.camera.up), 1, 0), p0 = X(at(BR)), pu = X(at(add(BR, mul(Rh, 0.01)))), pv = X(at(add(BR, mul(Uh, -0.01)))); return [(pu[0] - p0[0]) / 10, (pu[1] - p0[1]) / 10, (pv[0] - p0[0]) / 10, (pv[1] - p0[1]) / 10, p0[0], p0[1]]; })() : null;
+        const CMf = HV === 'front' && o.camera ? (() => { const Rh = rotInv(ownDir(o.camera.right), 1, 0), Uh = rotInv(ownDir(o.camera.up), 1, 0), p0 = X(at(BR)), pu = X(at(add(BR, mul(Rh, 0.01)))), pv = X(at(add(BR, mul(Uh, -0.01)))), fs = o.faceFS ?? 1; return [(pu[0] - p0[0]) / 10, (pu[1] - p0[1]) / 10, ((pv[0] - p0[0]) / 10) * fs, ((pv[1] - p0[1]) / 10) * fs, p0[0], p0[1]]; })() : null;
         const parF = CMf ? (() => { const a = X(at(BR)), b = X(at(add(BR, [0, 0, -0.05]))), dx = b[0] - a[0], dy = b[1] - a[1], det = CMf[0] * CMf[3] - CMf[1] * CMf[2]; return [(CMf[3] * dx - CMf[2] * dy) / det, (-CMf[1] * dx + CMf[0] * dy) / det]; })() : [0, 0];
         // (a part dz millimetres behind the bridge; a face outline's points by how far out they are)
         const dzF = (pts, dz) => pts.map((q) => { const z = typeof dz === 'function' ? dz(q) : dz; return [q[0] + (parF[0] * z) / 50, q[1] + (parF[1] * z) / 50, ...q.slice(2)]; });
@@ -2375,7 +2389,7 @@ const RikuFig = (() => {
         };
         // the face, the ear, the features, the hair; then (the caller) the band and the near cup
         const sideHead = () => {
-            const H = hairPaint(), S2 = SIDEH;
+            const H = hairPaint(), S2 = FC.mouth === 'open' ? jawOpen(SIDEH, 0.15) : SIDEH;
             // (turned on past the profile, the lost profile: the card cut along the cheek, lostClip;
             // o.hairWind: the hair streaming back, windHair)
             const LOST = o.lost ?? smooth(1.8, 2.2, yawE), WH = windHair(o.hairWind ?? 0, K.ph ?? 0);
@@ -2403,7 +2417,12 @@ const RikuFig = (() => {
             g.save(); lostClip(g, LOST);
             Cel.line(g, Cel.move(S2.brow, 0, by), { wLocal: Math.max(Cel.local(g, Cel.LINE), S2.browW), profile: (u) => browW(1 - u), color: lit('hairDark', 0), seed: 'sbw', taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
             Cel.line(g, S2.nostril, { w: FW * 0.9, color: INK, seed: 'sns', taper: [0.3, 0.4], tip: 0.2 });
-            if (FC.mouth === 'open') openMouth(g, S2.mouth, INK, lit('mouth', -0.8), FW, 'smop', (u) => 2.2 * Math.cos((Math.PI / 2) * u) ** 0.7);
+            if (FC.mouth === 'open') {
+                // (the wedge, its tongue low in it, the upper teeth a sliver under the upper lip)
+                const wedge = [...S2.mouth, ...S2.mouthLow.slice(0, -1).reverse()];
+                Cel.piece(g, { shape: wedge, fill: lit('mouth', -0.8), line: { w: FW, color: INK }, seed: 'smop' });
+                Cel.within(g, wedge, () => { Cel.fill(g, [[S2.mouthLow[0][0] + 2, S2.mouthLow[0][1] - 3.5], [S2.mouthLow[1][0], S2.mouthLow[1][1] - 2.5], [S2.mouthLow[2][0] - 1, S2.mouthLow[2][1] + 1], [S2.mouthLow[0][0] + 2, S2.mouthLow[0][1] + 2]], lit('mouth', 0.1)); Cel.fill(g, [[S2.mouth[0][0] + 1, S2.mouth[0][1] - 1], [S2.mouth[1][0], S2.mouth[1][1] - 1], [S2.mouth[1][0], S2.mouth[1][1] + 1.6], [S2.mouth[0][0] - 1, S2.mouth[0][1] + 2]], P.css(L(P.C('#f1ece6'), 0))); });
+            }
             else Cel.line(g, S2.mouth, { w: FW, color: INK, seed: 'smo', taper: [0.1, 0.5], tip: 0.2 });
             if (FC.mouth !== 'open') Cel.line(g, S2.lip, { w: FW * 0.85, color: lit('mouth', 0), seed: 'sml', taper: [0.35, 0.35], tip: 0.12 });
             Cel.eye(g, { ...S2.eye, col: eyeCol }, { noBrow: true, open, look: FC.look ?? [0, 0] });

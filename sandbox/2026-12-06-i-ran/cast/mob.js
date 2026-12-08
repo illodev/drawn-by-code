@@ -1465,7 +1465,7 @@ const Mob = (() => {
      * face, floor…).
      */
     function runFig(x, z, o = {}) {
-        const pc0 = o.postcard ? { ph: 0.54, armPh: 0.54, pump: 1.6, look: 1, lookYaw: 2.3, lookUp: 0.3, lookTwist: 0.8, view: 'side', lost: 1, nearArm: 1, ...(typeof o.postcard === 'object' ? o.postcard : {}) } : {};
+        const pc0 = o.postcard ? { ph: 0.78, armPh: 0.54, pump: 1.6, look: 1, lookYaw: 2.3, lookUp: 0.3, lookTwist: 0.8, view: 'side', lost: 1, nearArm: 1, ...(typeof o.postcard === 'object' ? o.postcard : {}) } : {};
         const { ph = 0, armPh, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookYaw = 1.7, lookUp = 0, lookTwist, mouth, postcard, sweat, ...rest } = { ...o, ...pc0 };
         const R = { ph, armPh, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookTwist }, B = BUILD.riku, K = run(B, ph, R);
         const psi = o.psi ?? 0, c = Math.cos(psi), s = Math.sin(psi);
@@ -1498,6 +1498,10 @@ const Mob = (() => {
     // where the can is in the grip's hand (the hand's axes from the wrist: u along the fingers, v
     // across the palm to the index's side, w out of its back): its axis along v
     const CAN_AT = [0.072, 0.004, -0.046], CAN = { r: 0.033, h: 0.122 };
+    // his left hand on its way into the tray: open, the fingers together and gently curved, the
+    // thumb eased in beside the index (the hands skill's «open hand, relaxed», fingers closed up:
+    // a hand going for something, not a spread one), the palm down to what it will take
+    const REACH_OPEN = { index: [14, 20, 12, 0.5], middle: [16, 22, 12, 0], ring: [18, 24, 14, -0.5], little: [22, 26, 14, -1], thumb: { out: 18, down: 20, nail: [0, 0.75, 0.66], bend: [8, 12] } };
     /**
      * Sitting slumped against a wall behind him (the drinks machine's front under the viaduct):
      * o.drop 0…1 from standing with his back on it to sitting on the path at its foot, his hips
@@ -1543,16 +1547,18 @@ const Mob = (() => {
             let h = slack(i), can = null;
             const c = i === 0 && o.can ? o.can : null;
             if (c && (c.reach > 0 || c.lift > 0)) {
-                const r = smooth(0, 1, clamp(c.reach ?? 0)), l = smooth(0, 1, clamp(c.lift ?? 0));
+                // (the hand is at the can by 0.8 of the reach and closes round it there: its last
+                // drawing before the grab holds the can, so the hand reads as taking it)
+                const r = smooth(0, 1, clamp((c.reach ?? 0) / 0.8)), l = smooth(0, 1, clamp(c.lift ?? 0)), shut = (c.reach ?? 0) >= 0.8 || l > 0;
                 // in the tray: the hand in over the can, the palm on it, the fingers round its far side
                 const Ct = o.tray ?? [-0.4, 0.153, wz - 0.12], ut = unit([0.05, -0.35, -1]), nt = ortho([0, 1, -0.3], ut);
                 // at his cheek: the can upright against it, its top leaning in a little; the hand on
                 // its outer side, the fingers across its front
                 const Hd = K.head, Cc = add(Hd, [-0.122, -0.12, 0.07 - 0.04 * hb]), ax = unit([0.55, 1, -0.2]), nc = ortho([-0.85, 0, 0.5], ax), uc = cross3(ax, nc);
                 const atW = (C, u, n) => sub(add(C, mul(n, -CAN_AT[2])), mul(u, CAN_AT[0]));
-                if (l <= 0) { const u = unit(mix3(h.u, ut, r)), n = ortho(mix3(h.n, nt, r), u); h = { w: mix3(h.w, add(atW(Ct, ut, nt), [0, 0.06 * Math.sin(Math.PI * r), 0.05 * Math.sin(Math.PI * r)]), r), u, n, sw: mix3(h.sw, [-0.6, 0.25, 0.4], r), pose: Hand3.blend(SIT_SLACK, CAN_GRIP, smooth(0.3, 1, r)) }; }
+                if (l <= 0) { const u = unit(mix3(h.u, ut, r)), n = ortho(mix3(h.n, nt, r), u); h = { w: mix3(h.w, add(atW(Ct, ut, nt), [0, 0.06 * Math.sin(Math.PI * r), 0.05 * Math.sin(Math.PI * r)]), r), u, n, sw: mix3(h.sw, [-0.6, 0.25, 0.4], r), pose: shut ? CAN_GRIP : Hand3.blend(SIT_SLACK, REACH_OPEN, smooth(0, 0.6, r)) }; }
                 else { const u = unit(mix3(ut, uc, l)), n = ortho(mix3(nt, nc, l), u); h = { w: add(mix3(atW(Ct, ut, nt), atW(Cc, uc, nc), l), [0, 0.05 * Math.sin(Math.PI * l), 0.12 * Math.sin(Math.PI * l)]), u, n, sw: mix3([-0.6, 0.25, 0.4], [-0.25, -1, 0.55], l), pose: CAN_GRIP }; }
-                if (r >= 1 || l > 0) can = true;
+                if (shut) can = true;
             }
             const w = reachTo(S[i], h.w), e = elbowAt(S[i], w, U, F, h.sw);
             const A = { e, w, fist: { u: h.u, n: h.n, open: 1 }, pose: h.pose };
@@ -1610,7 +1616,8 @@ const Mob = (() => {
         const nod = lerp(lerp(0.14 - 0.06 * clamp(pant), 0.08, ck), -0.04, lk) * (1 - smooth(0, 1, headBack)) - 0.7 * smooth(0, 1, headBack);
         const hTurn = lerp(0.08 * ck, -0.06, lk), hTilt = lerp(-0.16 * ck, 0, lk);
         const face = { ...(o.face ?? {}), ...(eyes === 'shut' ? { shut: 1 } : {}), ...(clamp(pant) > 0.2 && eyes !== 'shut' && !o.face?.mouth ? { mouth: 'open' } : {}) };
-        return { ...rest, psi: psiB, walk: { sit: S }, grip: o.camera ? grip : undefined, turn: hTurn, nod, tilt: hTilt, face };
+        // (laid back, the face card shortened down its height: RikuFig.draw's o.faceFS)
+        return { ...rest, psi: psiB, walk: { sit: S }, grip: o.camera ? grip : undefined, turn: hTurn, nod, tilt: hTilt, face, faceFS: 1 - 0.42 * smooth(0, 1, headBack) };
     }
 
     // ------------------------------------------------------------------ Riku standing (verse 2) and the pivot (bar 104)
@@ -1618,7 +1625,11 @@ const Mob = (() => {
     // skill's row; cast/rikufig.js's LOOSE: with RELAX's straighter fingers, seen from behind at
     // the pivot's camera, they hung apart as a rake), the palms to his thighs, the backs out
     // (each its own side: index [0] his left, [1] his right)
-    const STAND_HAND = { index: [24, 34, 18, 0], middle: [28, 38, 20, 0], ring: [32, 42, 20, -0.5], little: [36, 44, 20, -1.5], thumb: { out: 26, down: 22, nail: [0, 0.75, 0.66], bend: [10, 14] } };
+    // (cast/rikufig.js's RELAX, the approved hanging hand: the curls nearly even from the index to
+    // the little finger, so the fingers stay together, no dark wedges of the ground between them)
+    // the fingers drawn in a little towards the middle one (spreads −4.5, 0, +4, +8°: the knuckles'
+    // row is wider than the tips, so parallel fingers leave a gap between them in a slim hand)
+    const STAND_HAND = { index: [18, 24, 12, -4.5], middle: [17, 25, 12, 0], ring: [19, 26, 13, 4], little: [22, 27, 13, 8], thumb: { out: 22, down: 20, nail: [0, 0.75, 0.66], bend: [8, 10] } };
     const hangArms = (B, K) => [0, 1].map((i) => {
         const sd = i ? 1 : -1, S = [K.sho[i][0] - sd * 0.022, K.sho[i][1], K.sho[i][2]], w = add(S, [sd * 0.045, -0.505, 0.035]), u = unit([sd * 0.04, -1, 0.1]), n = ortho([sd, 0, -0.25], u);
         return { e: elbowAt(S, w, B.upper, B.fore, [sd * 0.25, 0, -1]), w, fist: { u, n, open: 1 }, pose: STAND_HAND };

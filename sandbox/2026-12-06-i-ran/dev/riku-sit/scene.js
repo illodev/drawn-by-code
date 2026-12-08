@@ -23,13 +23,13 @@
         }
         const c = Crossing.cam('road'), x = 0.62, z = -123.9, T80 = Song.B(80);
         Crossing.back(g, env, 'road', T80, {});
-        RikuFig.run(g, camOf(c), x, z, (col, k) => Crossing.under('road', col, x, z, T80, k), { psi: 0, ph: 0.3, camera: c, phones: false, walkman: false, look: 1, lookYaw: 2.3, postcard: t < 308 ? true : { ph: [0.62, 0.7, 0.78, 0.86][Math.min(3, Math.floor((t - 308) * 4 + 1e-6))] } });
+        RikuFig.run(g, camOf(c), x, z, (col, k) => Crossing.under('road', col, x, z, T80, k), { psi: 0, ph: 0.3, camera: c, phones: false, walkman: false, look: 1, lookYaw: 2.3, postcard: true });
     }
     Motion.scene({
         fps: 24, duration: 309, logical: [1440, 1080],
         uses: [
             'styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
-            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'cast/clerk.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/videoshop.js', DIR + 'cast/walkman.js', DIR + 'cast/rikufig.js', DIR + 'cast/akanefig.js',
+            DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js', DIR + 'cast/rikuback.js', DIR + 'cast/clerk.js', DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/skyev.js', DIR + 'sets/journey.js', DIR + 'sets/night.js', DIR + 'sets/air.js', DIR + 'sets/videoshop.js', DIR + 'cast/walkman.js', DIR + 'cast/rikufig.js', DIR + 'cast/akanefig.js',
             DIR + 'segments/seg.js', DIR + 'segments/board.js', DIR + 'segments/places.js', DIR + 'segments/gaze.js',
             DIR + 'segments/open.js', DIR + 'segments/shop.js', DIR + 'segments/b1-intro-a.js', DIR + 'segments/counter.js', DIR + 'segments/street.js', DIR + 'segments/introb.js', DIR + 'segments/verse1.js', DIR + 'segments/chorus1.js', DIR + 'segments/link.js', DIR + 'segments/verse2.js', DIR + 'segments/chorus2.js', DIR + 'segments/solo.js', DIR + 'segments/verse3.js', DIR + 'segments/chorus3.js', DIR + 'segments/outro.js',
         ],

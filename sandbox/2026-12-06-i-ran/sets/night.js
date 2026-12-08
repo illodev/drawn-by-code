@@ -667,36 +667,46 @@ const Night = (() => {
     }
     // the default aurora: a faint green band low in the north-upstream sky, its curtain's hem
     // folding slowly (on twos), rays combed up from it; painted on the sky (in dome degrees)
+    let AURC = null;
     function aurora(g, v, t, a = 1, o = {}) {
         if (a <= 0.01) return;
-        const tt = twos(t), pj = (az, el) => Sky.project(v, az, el), az0 = o.az ?? 180, span = o.span ?? 70, el0 = o.el ?? 3.6, hgt = o.h ?? 11;
+        const tt = twos(t), pj = (az, el) => Sky.project(v, az, el), az0 = o.az ?? 180, span = o.span ?? 70, el0 = o.el ?? 3.6, hgt = o.h ?? 11, N = 180;
         const top = [], hem = [];
-        for (let k = 0; k <= 60; k++) {
-            const az = az0 - span + (2 * span * k) / 60, fold = 1.6 * Math.sin(az * 0.11 + tt * 0.35) + 0.8 * Math.sin(az * 0.27 - tt * 0.6);
+        for (let k = 0; k <= N; k++) {
+            const az = az0 - span + (2 * span * k) / N, fold = 1.6 * Math.sin(az * 0.11 + tt * 0.35) + 0.8 * Math.sin(az * 0.27 - tt * 0.6);
             hem.push(pj(az, el0 + fold));
             top.push(pj(az, el0 + fold + hgt * (0.75 + 0.25 * Math.sin(az * 0.05 + 1))));
         }
         const g1 = tgt('#4fa07a'), g2 = tgt('#8fe0a8'), mg = tgt('#a2608c');
-        g.save();
-        // the band: a glaze from the hem up, strongest just above the hem
-        for (let k = 0; k < 60; k++) {
-            const q = [hem[k], hem[k + 1], top[k + 1], top[k]];
-            const grd = g.createLinearGradient(hem[k][0], hem[k][1], top[k][0], top[k][1]);
+        // the band: a glaze from the hem up, strongest just above the hem, laid in thin strips on
+        // a sheet of its own and brushed soft (no strip's edge may show where the hem folds)
+        const cv = g.canvas;
+        if (!AURC || AURC.width !== cv.width || AURC.height !== cv.height) { AURC = document.createElement('canvas'); AURC.width = cv.width; AURC.height = cv.height; }
+        const ag = AURC.getContext('2d'), m = g.getTransform(), sk = Math.hypot(m.a, m.b);
+        ag.setTransform(1, 0, 0, 1, 0, 0); ag.clearRect(0, 0, cv.width, cv.height); ag.setTransform(m);
+        for (let k = 0; k < N; k++) {
+            const q = [hem[k], [hem[k + 1][0] + 0.6, hem[k + 1][1]], [top[k + 1][0] + 0.6, top[k + 1][1]], top[k]];
+            const hx = (hem[k][0] + hem[k + 1][0]) / 2, hy = (hem[k][1] + hem[k + 1][1]) / 2, tx = (top[k][0] + top[k + 1][0]) / 2, ty = (top[k][1] + top[k + 1][1]) / 2;
+            const grd = ag.createLinearGradient(hx, hy, tx, ty);
             grd.addColorStop(0, css(g2, 0.0));
             grd.addColorStop(0.05, css(g2, 0.42 * a));
             grd.addColorStop(0.3, css(g1, 0.26 * a));
             grd.addColorStop(1, css(g1, 0));
-            g.fillStyle = grd;
-            P.path(g, q);
-            g.fill();
+            ag.fillStyle = grd;
+            P.path(ag, q);
+            ag.fill();
         }
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0); g.filter = 'blur(' + Math.max(1, Math.round(5 * sk)) + 'px)'; g.drawImage(AURC, 0, 0); g.filter = 'none';
+        g.restore();
+        g.save();
         g.globalCompositeOperation = 'screen';
         // a magenta fringe under the hem, very faint
-        for (let k = 0; k < 60; k += 2) P.glow(g, hem[k][0], hem[k][1] + 6, 26, 7, mg, 0.12 * a, 'screen');
+        for (let k = 0; k < N; k += 6) P.glow(g, hem[k][0], hem[k][1] + 6, 26, 7, mg, 0.12 * a, 'screen');
         // the rays: thin strokes up from the hem, brighter at the foot
         const r = P.rng('aurora-rays');
         for (let k = 0; k < 90; k++) {
-            const u = r(), i = Math.floor(u * 60), f = u * 60 - i, A = [lerp(hem[i][0], hem[i + 1][0], f), lerp(hem[i][1], hem[i + 1][1], f)], T2 = [lerp(top[i][0], top[i + 1][0], f), lerp(top[i][1], top[i + 1][1], f)];
+            const u = r(), i = Math.min(N - 1, Math.floor(u * N)), f = u * N - i, A = [lerp(hem[i][0], hem[i + 1][0], f), lerp(hem[i][1], hem[i + 1][1], f)], T2 = [lerp(top[i][0], top[i + 1][0], f), lerp(top[i][1], top[i + 1][1], f)];
             const flick = 0.5 + 0.5 * Math.sin(tt * (2 + r() * 3) + k), L = 0.4 + 0.6 * r();
             P.stroke(g, [A, [lerp(A[0], T2[0], L), lerp(A[1], T2[1], L)]], 1.5 + r() * 2.5, g2, { alpha: (0.08 + 0.14 * flick) * a, t0: 0.8, t1: 0.05, seed: 'ray' + k });
         }
@@ -1948,12 +1958,22 @@ const Night = (() => {
     };
     // the east (the glow low over the sunrise) in roof metres, and the night's tint (sets/town.js)
     const EASTR = (() => { const a = (typeof Sky !== 'undefined' && Sky.DSUN ? Sky.DSUN.az : 158) - ROOF.head, e = 8; return [Math.cos(e * RD) * Math.sin(a * RD), Math.sin(e * RD), Math.cos(e * RD) * Math.cos(a * RD)]; })();
-    const RN = { tint: C('#2e3656'), lamp: C('#ffcf8a'), slate: C('#4c5674'), eglow: C('#f1cd9a'), skyl: C('#a3adc4') };
+    const RN = { tint: C('#2e3656'), lamp: C('#ffcf8a') };
+    // (the morning's paints as they must land after the print, as sets/town.js's first light has them)
+    const RDW = { slate: tgt('#3d4664'), skyl: tgt('#7c869c'), eglow: tgt('#d8b484') };
     /** How far the night has gone towards first light at t: 0…1 (o.dawn overrides). */
     const dawnOf = (t, o = {}) => (o.dawn !== undefined ? clamp(o.dawn) : smooth(B(129), B(131), t));
     // a paint lit on the roof: MODE 'night' (the sky's blue, the hut's bulb) or 'dawn' (the
     // morning's: blue-grey from above, warm from the east; the bulb weak), n the face's normal
     let RMODE = 'night', RLIGHTS = true;
+    // a colour as it must be painted to land on itself after the print (cached by 2-level steps)
+    const TGTC = new Map();
+    const tgtA = (v) => {
+        const k = v.map((x) => Math.round(clamp(x, 0, 255) / 2) * 2), key = k.join(',');
+        let o = TGTC.get(key);
+        if (!o) { o = tgt('#' + k.map((x) => Math.min(255, x).toString(16).padStart(2, '0')).join('')); TGTC.set(key, o); }
+        return o;
+    };
     function rl(col, n, p, k = 1) {
         col = C(col);
         const nl = Math.hypot(n[0], n[1], n[2]) || 1, ny = n[1] / nl, ne = (n[0] * EASTR[0] + n[1] * EASTR[1] + n[2] * EASTR[2]) / nl;
@@ -1963,16 +1983,19 @@ const Night = (() => {
             v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], RN.tint, 0.34 - 0.06 * kk);
         } else {
             // (a little under the town's first light, and cooler: the print's finish warms it)
-            const v0 = (0.64 + 0.07 * Math.max(0, ny) + 0.08 * Math.max(0, ne) - (ny < -0.3 ? 0.1 : 0)) * k;
-            v = mix(mul(col, v0), RN.slate, 0.3 - 0.07 * Math.max(0, ny) - 0.08 * Math.max(0, ne));
-            if (ny > 0) v = mix(v, mul(mix(col, RN.skyl, 0.45), 0.84), 0.18 * ny);
-            if (ne > 0) v = mix(v, mul(mix(col, RN.eglow, 0.4), 0.92), 0.32 * ne);
+            const v0 = (0.66 + 0.07 * Math.max(0, ny) + 0.08 * Math.max(0, ne) - (ny < -0.3 ? 0.1 : 0)) * k;
+            v = mix(mul(col, v0), RDW.slate, 0.3 - 0.07 * Math.max(0, ny) - 0.08 * Math.max(0, ne));
+            if (ny > 0) v = mix(v, mul(mix(col, RDW.skyl, 0.5), 0.86), 0.24 * ny);
+            if (ne > 0) v = mix(v, mul(mix(col, RDW.eglow, 0.4), 0.92), 0.32 * ne);
         }
         if (RLIGHTS) {
             const dx = BULB[0] - p[0], dy = BULB[1] - p[1], dz = BULB[2] - p[2], d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2) + 1e-6;
             const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * d)) * 0.75 + 0.25), e = (RMODE === 'night' ? 0.95 : 0.4) * f * Math.exp(-d2 / 20);
             if (e > 0.01) v = mix(v, mul(mix(col, RN.lamp, 0.4), 0.9), clamp(e) * 0.65);
         }
+        // (at first light most of the way to its own colour after the print: a tar sheet in the
+        // morning twilight is a cool slate, not the tan the print's warm cast would make of it)
+        if (RMODE !== 'night') v = mix(v, tgtA(v), 0.7);
         return v;
     }
     // ---- the pieces, each in the roof's metres through a kit K on camera c
@@ -2020,11 +2043,11 @@ const Night = (() => {
     }
     const rkit = (g, c) => Object.assign(kit(g, c), { g, c });
     const RC = Object.fromEntries(Object.entries({
-        deck: '#8a7f88', lap: '#6c6370', patch: '#615a6a', patchNew: '#7d7688', bubble: '#a69ca4', stain: '#5a5260',
+        deck: '#8a7f88', lap: '#6c6370', patch: '#827985', patchNew: '#7c7586', bubble: '#a69ca4', stain: '#5a5260',
         gravel: '#b9ada8', gravelDark: '#958b94', gravelLight: '#d6ccc4', conc: '#cfc6c2', concShade: '#aaa0a4', coping: '#dcdedb',
         rail: '#a9c6b2', rust: '#a8664c', hut: '#d8cec8', hutStain: '#b8aaa8', door: '#e6dabe', doorFrame: '#b8ac94',
         tank: '#a5c8c3', tankShade: '#86aaa8', stand: '#7c88a8', plinth: '#c9c0bc', ladder: '#8a96b2',
-        alu: '#c9cdd2', pole: '#d6ceb0', post: '#c3cccb', towel: '#ea8f92', sock: '#8eb2e2', peg: '#f2d060',
+        alu: '#c9cdd2', pipe: '#9ea6b0', pole: '#d6ceb0', post: '#c3cccb', towel: '#ea8f92', sock: '#8eb2e2', peg: '#f2d060',
         styro: '#eeece4', soil: '#5c4440', onion: '#80a55c', onionLight: '#a8c878', ac: '#e0ddd4', vent: '#c5c9cd', ink: '#3b3640',
     }).map(([k, v]) => [k, C(v)]));
     const rr = (seed) => P.rng('roof/' + seed);
@@ -2051,7 +2074,9 @@ const Night = (() => {
         [[-0.4, 1.2, 0.8, 0.6, RC.patch], [1.4, 3.0, 0.9, 0.7, RC.patchNew], [-3.8, 3.6, 1.2, 0.8, RC.patch], [-0.2, -2.2, 1.4, 0.9, RC.patchNew], [2.0, -1.0, 0.7, 0.6, RC.patch]].forEach(([x, z, w, d, col], i) => {
             const q = [dk(x, z), dk(x + w, z + 0.05), dk(x + w - 0.04, z + d), dk(x - 0.03, z + d - 0.04)];
             K.paint(q, rl(col, [0, 1, 0], dk(x, z)), { seed: 'patch' + i, streak: 0.5 });
-            const p = K.poly(q); if (p.length > 2) { P.path(g, p); g.strokeStyle = css(rl(RC.stain, [0, 1, 0], dk(x, z)), 0.6); g.lineWidth = Math.max(1, 0.02 * K.sc(dk(x, z))); g.stroke(); }
+            // its sealed edge: a dark bead of mastic round it, the lap's lit lip along its far side
+            const p = K.poly(q); if (p.length > 2) { P.path(g, p); g.closePath(); g.strokeStyle = css(rl(RC.stain, [0, 1, 0], dk(x, z)), 0.45); g.lineWidth = Math.max(1, 0.018 * K.sc(dk(x, z))); g.stroke(); }
+            K.line(q[3], q[2], rl(RC.bubble, [0, 1, 0], q[2]), Math.max(1, 0.012 * K.sc(q[2])), { taper: false, alpha: 0.55 });
         });
         // blisters (a soft round lift with its lit top) and tar stains
         for (let i = 0; i < 26; i++) {
@@ -2062,6 +2087,17 @@ const Night = (() => {
             P.dab(g, q[0], q[1], w, h, 0, rl(RC.bubble, [0, 1, 0], p), { seed: 'bl' + i, alpha: 0.7 });
             P.dab(g, q[0] - w * 0.12, q[1] - h * 0.15, w * 0.45, h * 0.35, 0, rl(tone(RC.bubble, 0.08), [0, 1, 0], p), { seed: 'bh' + i, alpha: 0.7 });
         }
+        // the sheet's mineral grit, seen near: fine pale and dark grains, and a few leaves and a
+        // lost clothes peg the wind brought
+        { const rg = rr('grit');
+            for (let x = x0 + 0.25; x < x1; x += 0.5) for (let z = z0 + 0.25; z < z1; z += 0.5) {
+                const d = c.depth(dk(x, z)); if (d < 0.6 || d > 7) continue;
+                const n = Math.round(clamp(26 / d, 3, 22));
+                for (let i = 0; i < n; i++) { const p = dk(x + (rg() - 0.5) * 0.5, z + (rg() - 0.5) * 0.5), q = c.pt(p), sc = c.scaleAt(p), w = Math.max(1, sc * (0.006 + rg() * 0.008)); P.dab(g, q[0], q[1], w, w * 0.6, 0, rl(rg() < 0.5 ? RC.gravelDark : RC.stain, [0, 1, 0], p), { seed: 'gr' + i, alpha: 0.5 }); }
+            }
+            const LV = ['#9a6a3c', '#7d5a38', '#a8843c'];
+            for (let i = 0; i < 9; i++) { const p = dk(-0.6 + rg() * 3.2, -0.2 + rg() * 2.6), d = c.depth(p); if (d < 0.6) continue; const q = c.pt(p), sc = c.scaleAt(p), fl = clamp(c.eye[1] / Math.max(0.5, d), 0.25, 0.8), a = rg() * Math.PI; P.dab(g, q[0], q[1], sc * 0.06, sc * 0.03 * fl * 2, a, rl(C(LV[i % 3]), [0, 1, 0], p), { seed: 'lf' + i }); P.rule(g, [q[0] - Math.cos(a) * sc * 0.03, q[1] - Math.sin(a) * sc * 0.015], [q[0] + Math.cos(a) * sc * 0.04, q[1] + Math.sin(a) * sc * 0.02], rl(C('#5a4030'), [0, 1, 0], p), 1, { alpha: 0.6 }); }
+            { const p = dk(0.3, 0.9); if (c.depth(p) > 0.6) { const q = c.pt(p), sc = c.scaleAt(p); P.dab(g, q[0], q[1], sc * 0.07, sc * 0.022, 0.3, rl(RC.peg, [0, 1, 0], p), { seed: 'lostpeg' }); P.dab(g, q[0] + sc * 0.02, q[1] - sc * 0.004, sc * 0.02, sc * 0.012, 0.3, rl(tone(RC.peg, -0.2), [0, 1, 0], p), { seed: 'lostpeg2' }); } } }
         // gravel: along every upstand, a bank 0.5 wide, and a spill round the drain
         const stones = (x, z, n, rad, seed) => { const rg = rr(seed); for (let i = 0; i < n; i++) { const a = rg() * Math.PI * 2, d = Math.sqrt(rg()) * rad, p = dk(x + Math.cos(a) * d * 1.4, z + Math.sin(a) * d); if (c.depth(p) < 0.5) continue; const q = c.pt(p), s = c.scaleAt(p), w = s * (0.018 + rg() * 0.022), h = w * clamp(c.eye[1] / Math.max(0.5, c.depth(p)), 0.3, 0.8); const k = rg(); P.dab(g, q[0], q[1], w, h, rg() * 3, rl(k < 0.4 ? RC.gravel : k < 0.75 ? RC.gravelDark : RC.gravelLight, [0, 1, 0], p), { seed: seed + i }); } };
         const band = (ax, az, bx, bz, seed) => { const L = Math.hypot(bx - ax, bz - az), n = Math.ceil(L / 0.35); for (let k = 0; k < n; k++) { const u = (k + 0.5) / n, x = lerp(ax, bx, u), z = lerp(az, bz, u), d = c.dist(dk(x, z)); if (d > 14) continue; stones(x, z, Math.round(clamp(90 / d, 6, 40)), 0.28, seed + k); } };
@@ -2083,7 +2119,9 @@ const Night = (() => {
     // the sky as the puddle shows it at a point of the deck: the reflected ray's colour
     function skyIn(c, p) {
         const d = [p[0] - c.eye[0], -(p[1] - c.eye[1]), p[2] - c.eye[2]], az = ROOF.head + Math.atan2(d[0], d[2]) / RD, el = Math.atan2(d[1], Math.hypot(d[0], d[2])) / RD;
-        return RMODE === 'night' ? Sky.nightAt(az, el) : Sky.dawnAt(az, el);
+        // (the water gives back the sky a little lower and a little paler than it is: the glow
+        // over the town's lights fills a puddle seen this flat)
+        return RMODE === 'night' ? tone(Sky.nightAt(az, el * 0.5), 0.04) : Sky.dawnAt(az, el * 0.7);
     }
     function puddle(K, c, view) {
         const g = K.g, [cx, cz] = PUDDLE, pts = [];
@@ -2098,6 +2136,13 @@ const Night = (() => {
         for (const y of [ROOF.rail, ROOF.mid]) { let sg = c.seg(flip([x0r, y, ROOF.deck[3]]), flip([x1r, y, ROOF.deck[3]])); if (sg) P.rule(g, sg[0], sg[1], rl(RC.ink, [0, 1, 0], [cx, 0, cz]), Math.max(1, 0.03 * c.scaleAt([cx, 0, ROOF.deck[3]])), { taper: false, alpha: 0.55 }); }
         for (let x = -6.5; x <= 4.5; x += 1.5) { const sg = c.seg(flip([x, 0, ROOF.deck[3]]), flip([x, ROOF.rail, ROOF.deck[3]])); if (sg) P.rule(g, sg[0], sg[1], rl(RC.ink, [0, 1, 0], [cx, 0, cz]), Math.max(1, 0.04 * c.scaleAt([x, 0, ROOF.deck[3]])), { taper: false, alpha: 0.5 }); }
         { const sg = c.seg(flip([-6.5, ROOF.up, ROOF.deck[3]]), flip([4.5, ROOF.up, ROOF.deck[3]])), s2 = c.seg(flip([-6.5, 0, ROOF.deck[3]]), flip([4.5, 0, ROOF.deck[3]])); if (sg && s2) flat(g, [sg[0], sg[1], s2[1], s2[0]], rl(RC.concShade, [0, 0, -1], [cx, 0, cz]), 0.7); }
+        // at night: the aurora's rays in it (in the view that faces them), green smears standing
+        // down from the far edge, and two stars; at first light the east's glow in its far half
+        if (RMODE === 'night') {
+            const ra = rr('pud-aur');
+            if (view === 'roof') for (let i = 0; i < 7; i++) { const p0 = [cx - 0.9 + ra() * 1.8, 0.002, cz + 0.25 + ra() * 0.25], a0 = c.pt(p0), s0 = c.scaleAt(p0), L = s0 * (0.08 + ra() * 0.14); P.rule(g, a0, [a0[0], a0[1] + L], tgt('#8fe0a8'), Math.max(1.5, s0 * (0.008 + ra() * 0.01)), { alpha: 0.18 + ra() * 0.2, taper: true }); }
+            for (let i = 0; i < 2; i++) { const p0 = [cx - 0.4 + ra() * 0.8, 0.002, cz - 0.1 + ra() * 0.3], q0 = c.pt(p0); P.dab(g, q0[0], q0[1], 2.4, 2.4, 0, C('#e8ecff'), { seed: 'pst' + i, alpha: 0.7 }); }
+        }
         // the wind's ripples: a few pale dashes across it
         const r = rr('ripple');
         for (let i = 0; i < 9; i++) { const p = [cx + (r() - 0.5) * 1.4, 0.002, cz + (r() - 0.5) * 0.7], q = c.pt(p), s = c.scaleAt(p); P.rule(g, [q[0] - s * 0.12, q[1]], [q[0] + s * 0.12, q[1]], tone(skyIn(c, p), 0.08), Math.max(1, s * 0.006), { alpha: 0.6 }); }
@@ -2215,7 +2260,15 @@ const Night = (() => {
         rbox(K, c, [x - h, x + h, y0, y1, z - h, z + h], RC.stand, { flat: true, k: 1 });
         const ed = c.eye[0] > x ? x + h : x - h, ez = c.eye[2] > z ? z + h : z - h;
         K.line([ed, y0, ez], [ed, y1, ez], rl(tone(RC.stand, 0.1), [0, 1, 0], [x, 1, z]), Math.max(1, 0.012 * K.sc([x, 1, z])), { taper: false, alpha: 0.8 });
-        for (const y of [0.45, 1.35]) { const p = [ed, y, ez]; if (c.depth(p) < 0.3) continue; const q = c.pt(p), s = c.scaleAt(p); P.dab(g, q[0], q[1], s * 0.1, s * 0.12, 0, rl(RC.stand, [0, 0, -1], p), { seed: 'gus' + x + z + y }); P.dab(g, q[0], q[1], s * 0.02, s * 0.02, 0, rl(RC.rust, [0, 0, -1], p), { seed: 'bo' + x + z + y }); }
+        // the ties' joints: a gusset plate bolted on the face the camera sees, its two bolts
+        for (const y of [0.45, 1.35]) {
+            const fx = Math.abs(c.eye[0] - x) > Math.abs(c.eye[2] - z), n = fx ? [Math.sign(c.eye[0] - x), 0, 0] : [0, 0, Math.sign(c.eye[2] - z)], o0 = [x + n[0] * (h + 0.004), y, z + n[2] * (h + 0.004)], tv = fx ? [0, 0, 1] : [1, 0, 0];
+            if (c.depth(o0) < 0.3) continue;
+            const Q = (a, b) => [o0[0] + tv[0] * a, y + b, o0[2] + tv[2] * a], pl = [Q(-0.05, 0.09), Q(0.05, 0.09), Q(0.05, -0.09), Q(-0.05, -0.09)];
+            K.fill(pl, rl(tone(RC.stand, 0.05), n, o0));
+            K.line(pl[0], pl[3], rl(tone(RC.stand, -0.12), n, o0), 1, { taper: false, alpha: 0.7 });
+            for (const b of [0.045, -0.045]) { const q = c.pt(Q(0, b)), s = c.scaleAt(o0); P.dab(g, q[0], q[1], Math.max(1.5, s * 0.022), Math.max(1.5, s * 0.022), 0, rl(RC.rust, n, o0), { seed: 'bo' + x + z + y + b }); }
+        }
         K.line([x, y0 + 0.02, ez], [x, y0 + 0.25, ez], rl(RC.rust, [0, 0, -1], [x, y0, z]), Math.max(1, 0.05 * K.sc([x, y0, z])), { alpha: 0.5 });
     }
     function tank(K, c) {
@@ -2252,9 +2305,15 @@ const Night = (() => {
         rod(K, c, [cx + R * 0.7, y1 - 0.3, cz - R * 0.7], [cx + R * 0.7, 0.1, cz - R * 0.7 - 0.02], 0.06, RC.alu);
         rod(K, c, [cx + R * 0.7, 0.1, cz - R * 0.72], [cx + R * 0.7 + 0.25, 0.08, cz - R * 0.72], 0.06, RC.alu);
         // the supply pipe from the belly down the back-left leg and away along the deck to the hut
-        rod(K, c, [cx - 0.3, y0, cz - 0.4], [STAND.xs[0] + 0.1, 0.12, STAND.zs[0] + 0.1], 0.07, RC.alu);
-        rod(K, c, [STAND.xs[0] + 0.1, 0.12, STAND.zs[0] + 0.1], [STAND.xs[0] + 0.1, 0.12, -1.4], 0.07, RC.alu);
-        rod(K, c, [STAND.xs[0] + 0.1, 0.12, -1.4], [-3.4, 0.12, -1.4], 0.07, RC.alu);
+        { const px = cx - 0.45, pz = STAND.zs[0] + 0.25, pc = RC.pipe;
+            rod(K, c, [px, y0, pz], [px, 0.12, pz], 0.065, pc);
+            rod(K, c, [px, 0.12, pz], [px, 0.12, -1.4], 0.065, pc);
+            rod(K, c, [px, 0.12, -1.4], [-3.4, 0.12, -1.4], 0.065, pc);
+            // its flange under the belly, a gate valve with its red wheel at chest height
+            rod(K, c, [px, y0 - 0.02, pz], [px, y0 - 0.06, pz], 0.14, pc);
+            rbox(K, c, [px - 0.06, px + 0.06, 1.0, 1.14, pz - 0.06, pz + 0.06], tone(pc, -0.08), { flat: true });
+            const wq = c.pt([px, 1.2, pz]), ws = c.scaleAt([px, 1.2, pz]);
+            if (c.depth([px, 1.2, pz]) > 0.3) { P.rule(g, [wq[0], wq[1]], [wq[0], wq[1] + ws * 0.07], rl(RC.pipe, [0, 1, 0], [px, 1.2, pz]), Math.max(1, ws * 0.015)); const ring = []; for (let k = 0; k <= 18; k++) { const a = (k / 18) * Math.PI * 2; ring.push([wq[0] + Math.cos(a) * ws * 0.09, wq[1] + Math.sin(a) * ws * 0.03]); } P.stroke(g, ring, Math.max(1.2, ws * 0.018), rl(C('#c84a3c'), [0, 1, 0], [px, 1.2, pz])); } }
     }
     function plinth(K, c, x, z) {
         rbox(K, c, [x - 0.17, x + 0.17, 0, 0.3, z - 0.17, z + 0.17], RC.plinth, { seed: 'pl' + x + z, streak: 0.5 });
@@ -2291,7 +2350,7 @@ const Night = (() => {
     // a yellow beer crate (someone's seat up here) with a can left on it
     function crate(K, c) {
         const g = K.g, [x, , z] = CRATE, b = [x - 0.23, x + 0.23, 0, 0.3, z - 0.17, z + 0.17];
-        const f = rbox(K, c, b, C('#f2c234'), { seed: 'crate', streak: 0.2 });
+        const f = rbox(K, c, b, C('#e0bc4e'), { seed: 'crate', streak: 0.2 });
         // its lattice: the side faces' openings darker, the top's grid
         for (const [i, pts] of Object.entries(f)) {
             const q = quad(...K.poly(pts).slice(0, 4));
@@ -2350,7 +2409,7 @@ const Night = (() => {
     ];
     function farSil(K, c) {
         const g = K.g, sky = (az, el) => (RMODE === 'night' ? Sky.nightAt(az, el) : Sky.dawnAt(az, el));
-        const silAt = (p) => { const d = c.dist(p), az = ROOF.head + Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / RD, base = RMODE === 'night' ? C('#272842') : C('#3c4058'); return mix(base, sky(az, 1.5), clamp(0.15 + d / 500, 0, 0.6)); };
+        const silAt = (p) => { const d = c.dist(p), az = ROOF.head + Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / RD, base = RMODE === 'night' ? C('#272842') : tgt('#3a4058'); return RMODE === 'night' ? mix(base, sky(az, 1.5), clamp(0.15 + d / 500, 0, 0.6)) : mix(base, sky(az, 1.2), clamp(0.32 + d / 300, 0, 0.72)); };
         const items = FAR.map((b) => ({ ...b, p: fromTownR([b.x, 0, b.z]) })).sort((a, b) => c.dist(b.p) - c.dist(a.p));
         // the bridge's top chord and its diagonals (town x −23…23 at z 150, chord at 19)
         { const P0 = (x, y) => fromTownR([x, y, 150]), col = silAt(P0(0, 15));
@@ -2448,7 +2507,7 @@ const Night = (() => {
         fn(sg);
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = a; g.drawImage(SPARE, 0, 0); g.restore();
     }
-    const AUR = { roof: { az: 168, span: 85, el: 5, h: 17 }, roof2: { az: 0, span: 80, el: 26, h: 16 } };
+    const AUR = { roof: { az: 168, span: 85, el: 5, h: 17 }, roof2: { az: -14, span: 70, el: 9, h: 13 } };
     function townKeys(view) {
         const v = VIEWS[view], n = 'night-' + view, d = 'dawn-' + view;
         if (!Town.VIEWS[n]) {

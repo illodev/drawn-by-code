@@ -122,16 +122,19 @@
         const W0 = WORLDS.find((w) => t >= w.from - 1e-6 && t < w.to - 1e-6) ?? WORLDS[WORLDS.length - 1];
         const w = runAt(t), dz = (twos(t, W0.from) - W0.from) * RUN;
         let c;
-        if (W0.world === 'avenue') c = Road.back(g, env, 'pan', t, { z: -60 + dz, run: RUN, night: 1 });
+        // bar 107: the avenue at night with every shop shuttered (sets/road.js 'pan', o.shut), him
+        // running screen-left up its middle from z 6.5
+        const AZ = 6.5 + dz;
+        if (W0.world === 'avenue') c = Road.back(g, env, 'pan', t, { z: AZ, run: RUN, shut: 1 });
         // the round cloud goes between the world's far part (sky, ground, distance) and its near one
         else c = J().back(g, env, W0.world, t, { z: dz, d: w.d, between: (gg) => roundCloud(gg, env, t, W0.world) }) ?? J().cam(W0.world, dz);
         if (W0.world === 'avenue') roundCloud(g, env, t, W0.world);
         // the journey's camera z is his own z (a bar runs z 0…8.2); she stands at her world's mark as he passes
         const M = J()?.MARKS?.[W0.world] ?? {}, x = J()?.LINE?.x ?? -0.6, z = dz;
-        const L = W0.world === 'avenue' ? Road.light(-0.6, -60 + dz, 1, t) : J().light(W0.world, x, z, 0, t);
+        const L = W0.world === 'avenue' ? Road.light(-0.6, AZ, 1.2, t, { shut: 1 }) : J().light(W0.world, x, z, 0, t);
         if (W0.akane && M.akane) akane(g, c, M.akane, J().light(W0.world, M.akane[0], M.akane[1], 0, t), t);
-        runner(g, c, W0.world === 'avenue' ? -0.6 : x, W0.world === 'avenue' ? -60 + dz : z, L, w.ph, W0.wear);
-        if (W0.world === 'avenue') Road.fore(g, env, 'pan', t, { z: -60 + dz, run: RUN });
+        runner(g, c, W0.world === 'avenue' ? -0.6 : x, W0.world === 'avenue' ? AZ : z, L, w.ph, W0.wear);
+        if (W0.world === 'avenue') Road.fore(g, env, 'pan', t, { z: AZ, run: RUN, shut: 1 });
         else if (J().fore) J().fore(g, env, W0.world, t, { z: dz });
     }
 

@@ -357,6 +357,12 @@ const Journey = (() => {
         for (let j = 0; j < 6; j++) { const u = 0.1 + r() * 0.8, v = r(); P.dab(g, ...q(u, v), s * 0.008, s * 0.006, 0, E.L(tone(o.col, -0.2), pm, k - 0.4), { alpha: 0.7, seed: j }); }
         for (let j = 0; j < 4; j++) { const u = 0.15 + r() * 0.7; rule(g, q(u, 0.97), q(u + (r() - 0.5) * 0.04, 0.6 + r() * 0.3), E.L(tone(o.col, -0.15), pm, k - 0.3), Math.max(1, s * 0.006), { alpha: 0.35, dry: 0.6 }); }
         if (o.text) E.text(q, o.text, { u: 0.2, v: o.textV ?? 0.8, cw: 0.6, ch: (0.6 * w) / h, col: E.L(o.textCol ?? pc('#2e2a30'), pm, k), bold: 0.14, down: true });
+        if (o.ribbon) {
+            // flagging tape tied round it, its two tails blown out along the wind
+            const [rc, ry] = o.ribbon, rcol = E.L(rc, pm, 0.2), a = q(0, ry / h), b = q(1, ry / h), bw = Math.max(2, s * 0.025);
+            rule(g, a, b, rcol, bw, { taper: false });
+            for (const [dl, dv, ph] of [[0.32, 0.04, 0], [0.26, -0.05, 1.7]]) { const pts = []; for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push([b[0] + u * dl * s, b[1] + (dv * u + 0.025 * Math.sin(u * 7 + ph)) * s]); } P.stroke(g, pts, bw * 0.9, rcol, { t0: 0.9, t1: 0.6, seed: 'rb' + ph }); P.stroke(g, pts.map(([x2, y2]) => [x2, y2 - bw * 0.3]), bw * 0.25, E.L(rc, pm, 0.9), { alpha: 0.7, t0: 0.6, t1: 0.3 }); }
+        }
         if (o.refl) { const [rc, ry, rh] = o.refl, a = q(0.18, ry / h), b = q(0.82, (ry + (rh ?? 0.08)) / h); P.area(g, [[a[0], b[1]], [b[0], b[1]], [b[0], a[1]], [a[0], a[1]]], E.L(rc, pm, 0.6), { flat: true }); rule(g, [a[0], b[1] + 1], [b[0], b[1] + 1], pc('#fff6e6'), Math.max(1, s * 0.004), { alpha: 0.8, taper: false }); }
     }
     // the dawn's: a clump of silver grass with the night's dew in it as the bar starts, a river
@@ -364,6 +370,125 @@ const Journey = (() => {
     function dawnFore(E) {
         E.put('d/fore-grass', [-1.85, 0.6, 1.0], () => foreGrass(E, -1.85, 1.0, { seed: 'dfg', n: 110, h: 1.3, blade: 0.016, lean: 0.25, dew: true, plume: 0.25, cols: [DP.grassDark, DP.grass, DP.grassLit], rim: pc('#ffe2b8') }), [[-2.1, 0, 0.6], [-1.6, 1.5, 1.5]]);
         E.put('d/fore-post', [-1.8, 0.5, 7.3], () => forePost(E, -1.8, 7.3, { w: 0.13, h: 0.95, col: pc('#eeeaf0'), top: [pc('#b8403e'), 0.1], text: '24.8', textV: 0.8, k: -0.6, litSide: -1 }), [[-1.9, 0, 7.2], [-1.6, 1.0, 7.4]]);
+    }
+
+    // ------------------------------------------------------------------ weeds
+    // The weeds of a road's verge or its middle strip, between x0 and x1 along za…zb, as country
+    // roads in Japan have them in summer (traits from photographs: white clover in patches with its
+    // round heads, some browned; plantain's rosettes of ribbed leaves with their spikes; a
+    // dandelion's toothed rosette with a flower or a clock; foxtail bending over; fleabane's small
+    // daisies; a stone half sunk with its shade side). o: per { kind: per metre }, cols [dark, mid,
+    // lit], side (the screen side the light comes from: −1 left, 1 right), rim (a backlight's paint:
+    // the edges against the light), shadow [dx, dz] per metre of height (none: no cast shadows)
+    function weeds(E, x0, x1, za, zb, seed, o = {}) {
+        const r = P.rng('wds' + seed), per = o.per ?? { clover: 0.8, plantain: 0.35, dandelion: 0.15, foxtail: 0.45, fleabane: 0.25, stone: 0.12 }, items = [];
+        for (const [kind, n] of Object.entries(per)) { const m = Math.floor((zb - za) * n + r()); for (let i = 0; i < m; i++) items.push({ kind, x: lerp(x0, x1, r()), z: lerp(za, zb, r()), seed: seed + kind + i }); }
+        items.sort((a, b) => b.x - a.x);
+        // (each plant drawn a little larger than life, about its foot, as a background painter does
+        // so that it reads at this distance: o.scale)
+        for (const it of items) { const q = E.c.pt([it.x, 0, it.z]), f = o.scale ?? 1.6; E.g.save(); E.g.translate(q[0], q[1]); E.g.scale(f, f); E.g.translate(-q[0], -q[1]); weed(E, it, o); E.g.restore(); }
+    }
+    function weed(E, it, o) {
+        const { g, c } = E, r = P.rng('wd' + it.seed), p0 = [it.x, 0, it.z], s = E.sc(p0), side = o.side ?? -1, G = o.cols ?? [RP.grassDark, RP.grass, RP.grassLit];
+        const [dk, md, lt] = G.map((cc, i) => E.L(cc, p0, [-0.6, 0.1, 0.7][i])), rim = o.rim ? E.L(o.rim, p0, 1) : null;
+        const pt = (dx, y, dz) => c.pt([it.x + dx, y, it.z + dz]);
+        const shadowOf = (pts3, a = 0.35) => { if (!o.shadow) return; const [sx, sz] = o.shadow, sh = pts3.map(([x, y, z]) => [x + sx * y, 0.002, z + sz * y]); E.stroke3(sh, Math.max(1, s * 0.006), E.L(o.ground ?? RP.earth, p0, -1), { alpha: a, t0: 0.6, t1: 0.3 }); };
+        const stem = (pts3, w, col) => { shadowOf(pts3); E.stroke3(pts3, Math.max(0.8, s * w), col, { t0: 1, t1: 0.5, seed: it.seed + 'st' + pts3.length }); if (rim) E.stroke3(pts3.slice(1).map(([x, y, z]) => [x, y, z + side * 0.002]), Math.max(0.6, s * w * 0.4), rim, { alpha: 0.85, t0: 0.4, t1: 0.2 }); };
+        const leafAt = (a, len, wid, y, col, tilt = 0) => { const b = pt(Math.sin(a) * len * 0.15, y, Math.cos(a) * len * 0.15), e = pt(Math.sin(a) * len, y + tilt * len, Math.cos(a) * len), mx = (b[0] + e[0]) / 2, my = (b[1] + e[1]) / 2, L = Math.hypot(e[0] - b[0], e[1] - b[1]); P.dab(g, mx, my, Math.max(1, L * 0.55), Math.max(0.8, s * wid), Math.atan2(e[1] - b[1], e[0] - b[0]), col, { seed: it.seed + a }); return [b, e]; };
+        if (it.kind === 'clover') {
+            // a patch of trefoils, a few round heads on their stalks
+            const R = 0.06 + r() * 0.08, n = 10 + Math.floor(r() * 10);
+            for (let k = 0; k < n; k++) {
+                const a = r() * 6.28, d = Math.sqrt(r()) * R, q = pt(Math.sin(a) * d * 0.6, 0.015 + r() * 0.02, Math.cos(a) * d), lw = s * 0.013, u = r(), col = E.L(pc(u < 0.35 ? '#3d6646' : u < 0.75 ? '#5a8a56' : '#9cc078'), p0, u < 0.35 ? -0.5 : 0.3);
+                for (let j = 0; j < 3; j++) { const b = j * 2.09 + r(); P.dab(g, q[0] + Math.cos(b) * lw * 0.9, q[1] + Math.sin(b) * lw * 0.45, Math.max(0.8, lw), Math.max(0.7, lw * 0.6), b, col, { seed: it.seed + k + '/' + j }); }
+                if (r() < 0.5) P.dab(g, q[0], q[1] - lw * 0.1, lw * 0.9, lw * 0.3, 0, mix(col, pc('#e8f0d8'), 0.5), { alpha: 0.8, seed: it.seed + 'v' + k });
+            }
+            for (let k = 0, m = 1 + Math.floor(r() * 3); k < m; k++) {
+                const dz = (r() - 0.5) * R * 1.4, h = 0.07 + r() * 0.07, top = [it.x + (r() - 0.5) * 0.03, h, it.z + dz];
+                stem([[it.x, 0.01, it.z + dz * 0.6], [top[0], h * 0.6, it.z + dz * 0.9], top], 0.0025, md);
+                const q = c.pt(top), hr = s * 0.02, brown = r() < 0.3;
+                P.dab(g, q[0], q[1], hr * 1.1, hr, 0, E.L(pc(brown ? '#c8b89a' : '#f2f0e6'), top, 0.5), { seed: it.seed + 'h' + k });
+                P.dab(g, q[0] + side * hr * 0.25, q[1] - hr * 0.3, hr * 0.6, hr * 0.5, 0, E.L(pc('#ffffff'), top, 0.9), { alpha: 0.8, seed: it.seed + 'hh' + k });
+                P.dab(g, q[0] - side * hr * 0.2, q[1] + hr * 0.5, hr * 0.8, hr * 0.35, 0, E.L(pc(brown ? '#8a7258' : '#c9b8a8'), top, -0.4), { alpha: 0.8, seed: it.seed + 'hb' + k });
+            }
+        } else if (it.kind === 'plantain') {
+            // a rosette of broad ribbed leaves lying flat, a spike or two standing out of it
+            const n = 5 + Math.floor(r() * 3);
+            for (let k = 0; k < n; k++) {
+                const a = (k / n) * 6.28 + r() * 0.5, len = 0.07 + r() * 0.05, col = E.L(pc(k % 3 === 0 ? '#3e6a40' : '#5c8a4a'), p0, k % 3 === 0 ? -0.4 : 0.3), [b, e] = leafAt(a, len, 0.026 + r() * 0.01, 0.008, col, 0.3);
+                P.stroke(g, [b, e], Math.max(0.6, s * 0.0025), mix(col, pc('#e6efc8'), 0.4), { alpha: 0.7, t0: 0.3, t1: 0.1, seed: it.seed + 'r' + k });
+            }
+            for (let k = 0, m = 1 + Math.floor(r() * 2); k < m; k++) {
+                const dz = (r() - 0.5) * 0.04, h = 0.14 + r() * 0.12, top = [it.x, h, it.z + dz + 0.02];
+                stem([[it.x, 0.01, it.z + dz], [it.x, h * 0.6, it.z + dz + 0.01], top], 0.003, md);
+                E.stroke3([[top[0], top[1] - 0.05, top[2] - 0.004], top], Math.max(1.2, s * 0.008), E.L(pc('#6e7a52'), top, 0), { t0: 0.6, t1: 0.3 });
+                for (let j = 0; j < 5; j++) E.dab3([top[0], top[1] - 0.01 - r() * 0.03, top[2] + (r() - 0.5) * 0.008], 0.003, 0.003, 0, E.L(pc('#f2ecd8'), top, 0.6), { seed: it.seed + 'a' + j });
+            }
+        } else if (it.kind === 'dandelion') {
+            // its toothed leaves flat in a rosette, a flower or a clock up on a hollow stalk
+            for (let k = 0, n = 6 + Math.floor(r() * 3); k < n; k++) {
+                const a = (k / n) * 6.28 + r() * 0.4, len = 0.07 + r() * 0.05, pts = [];
+                for (let j = 0; j <= 6; j++) { const u = j / 6, w = (j % 2 ? 0.012 : 0.004) * (1 - u * 0.5); pts.push(pt(Math.sin(a) * len * u + Math.cos(a) * w, 0.006 + u * 0.01, Math.cos(a) * len * u - Math.sin(a) * w)); }
+                P.stroke(g, pts, Math.max(1, s * 0.01), k % 2 ? md : dk, { t0: 0.6, t1: 0.1, seed: it.seed + 'd' + k });
+            }
+            const h = 0.1 + r() * 0.12, top = [it.x, h, it.z + 0.01], clock = r() < 0.45;
+            stem([[it.x, 0.01, it.z], [it.x, h * 0.6, it.z + 0.008], top], 0.003, E.L(pc('#8aa070'), top, 0));
+            const q = c.pt(top), hr = s * (clock ? 0.022 : 0.02);
+            if (clock) { P.path(g, P.oval(q[0], q[1], hr, hr, 16)); g.fillStyle = css(E.L(pc('#f4f2ec'), top, 0.5), 0.55); g.fill(); for (let j = 0; j < 14; j++) { const b = (j / 14) * 6.28; P.stroke(g, [[q[0], q[1]], [q[0] + Math.cos(b) * hr, q[1] + Math.sin(b) * hr]], Math.max(0.5, hr * 0.06), pc('#ffffff'), { alpha: 0.8, t0: 0.5, t1: 0.5 }); } }
+            else { for (let j = 0; j < 12; j++) { const b = (j / 12) * 6.28; P.dab(g, q[0] + Math.cos(b) * hr * 0.6, q[1] + Math.sin(b) * hr * 0.35, hr * 0.45, hr * 0.15, b, E.L(pc('#f4c42c'), top, 0.5), { seed: it.seed + 'p' + j }); } P.dab(g, q[0], q[1], hr * 0.5, hr * 0.3, 0, E.L(pc('#e8a21c'), top, 0.3), { seed: it.seed + 'pc' }); }
+        } else if (it.kind === 'foxtail') {
+            // a few stems bending over with their fuzzy heads, the light through the bristles
+            for (let k = 0, n = 2 + Math.floor(r() * 4); k < n; k++) {
+                const dz = (r() - 0.5) * 0.08, h = 0.22 + r() * 0.2, bend = (r() - 0.3) * 0.12, top = [it.x + (r() - 0.5) * 0.04, h, it.z + dz + bend];
+                stem([[it.x, 0, it.z + dz], [it.x, h * 0.65, it.z + dz + bend * 0.3], top], 0.003, k % 2 ? md : dk);
+                const tip = [top[0], top[1] - 0.03, top[2] + bend * 0.5], q = c.pt(top), e = c.pt(tip);
+                P.stroke(g, [q, e], Math.max(1.4, s * 0.012), E.L(o.head ?? pc('#b8c286'), top, 0.2), { t0: 0.7, t1: 0.3, seed: it.seed + 'f' + k });
+                P.stroke(g, [[q[0] + side * s * 0.004, q[1]], [e[0] + side * s * 0.004, e[1]]], Math.max(0.6, s * 0.004), rim ?? lt, { alpha: 0.8, t0: 0.5, t1: 0.3 });
+            }
+            for (let k = 0; k < 4; k++) leafAt(r() * 6.28, 0.1 + r() * 0.08, 0.006, 0.02, k % 2 ? md : dk, 0.6);
+        } else if (it.kind === 'fleabane') {
+            // a stem with side branches, small white daisies with yellow middles
+            const h = 0.3 + r() * 0.22, top = [it.x, h, it.z + (r() - 0.5) * 0.04];
+            stem([[it.x, 0, it.z], [it.x, h * 0.5, it.z + 0.01], top], 0.003, md);
+            for (let k = 0, n = 3 + Math.floor(r() * 4); k < n; k++) {
+                const f = [top[0], top[1] - r() * 0.08, top[2] + (r() - 0.5) * 0.1];
+                E.stroke3([[top[0], top[1] - 0.1, top[2]], f], Math.max(0.6, s * 0.002), md, { t0: 0.6, t1: 0.4 });
+                const q = c.pt(f), hr = s * 0.01;
+                for (let j = 0; j < 10; j++) { const b = (j / 10) * 6.28; P.dab(g, q[0] + Math.cos(b) * hr * 0.6, q[1] + Math.sin(b) * hr * 0.35, hr * 0.42, hr * 0.12, b, E.L(pc('#f8f4f0'), f, 0.6), { seed: it.seed + 'fl' + k + j }); }
+                P.dab(g, q[0], q[1], hr * 0.32, hr * 0.24, 0, E.L(pc('#f0c23a'), f, 0.4), { seed: it.seed + 'fc' + k });
+            }
+            for (let k = 0; k < 3; k++) leafAt(r() * 6.28, 0.05, 0.008, 0.04 + r() * 0.1, md, 0.2);
+        } else if (it.kind === 'stone') {
+            // a stone half sunk: its lit top, the shade side away from the light, the dark where it meets the ground
+            const R = 0.035 + r() * 0.06, H = R * (0.4 + r() * 0.3);
+            const q0 = c.pt([it.x, 0, it.z]), q1 = c.pt([it.x, H, it.z]), rx = s * R, ry = Math.max(2, (q0[1] - q1[1]) + s * R * 0.25);
+            P.dab(g, q0[0] - side * rx * 0.3, q0[1] + ry * 0.12, rx * 1.3, ry * 0.4, 0, E.L(o.ground ?? RP.earth, p0, -1), { alpha: 0.55, seed: it.seed + 'sh' });
+            const stc = pc(['#b4aca2', '#9c968e', '#c2b8a8'][Math.floor(r() * 3)]);
+            P.dab(g, q0[0], q0[1] - ry * 0.45, rx, ry * 0.55, 0, E.L(stc, p0, -0.5), { seed: it.seed + 'b' });
+            P.dab(g, q0[0] + side * rx * 0.25, q0[1] - ry * 0.62, rx * 0.7, ry * 0.36, 0, E.L(stc, p0, 0.6), { seed: it.seed + 't' });
+            if (rx > 5) { P.stroke(g, [[q0[0] - rx * 0.4, q0[1] - ry * 0.5], [q0[0] + rx * 0.1, q0[1] - ry * 0.35]], Math.max(0.6, rx * 0.04), E.L(tone(stc, -0.25), p0, -0.6), { alpha: 0.6 }); for (let j = 0; j < 4; j++) P.dab(g, q0[0] + (r() - 0.5) * rx, q0[1] - ry * (0.3 + r() * 0.4), rx * 0.08, rx * 0.06, 0, E.L(pc('#c8c890'), p0, 0.2), { alpha: 0.7, seed: it.seed + 'l' + j }); }
+        } else if (it.kind === 'susuki') {
+            // silver grass: a fountain of long blades, plumes nodding out of it
+            foreGrass(E, it.x, it.z, { seed: it.seed, n: 22, h: 0.7 + r() * 0.4, blade: 0.006, spread: 0.12, lean: side * -0.3, plume: 0.4, cols: G, rim: o.rim, plumeCol: o.plume });
+        } else if (it.kind === 'goldenrod') {
+            // tall goldenrod: a stiff stem, narrow leaves up it, the flower plume arching at its top
+            const h = 0.6 + r() * 0.35, top = [it.x, h, it.z + side * -0.04];
+            stem([[it.x, 0, it.z], [it.x, h * 0.6, it.z], top], 0.004, dk);
+            for (let k = 0; k < 8; k++) { const y = h * (0.15 + k * 0.08); leafAt((k % 2 ? 1 : -1) * 1.2 + r() * 0.4, 0.05, 0.005, y, md, 0.3); }
+            for (let k = 0; k < 6; k++) { const y = h * (0.78 + k * 0.04), b = [it.x, y, it.z], e = [it.x, y + 0.02, it.z + (k % 2 ? 1 : -1) * (0.05 + k * 0.006)]; E.stroke3([b, e], Math.max(1.2, s * 0.01), E.L(pc('#e4b43a'), b, 0.3), { t0: 0.8, t1: 0.3 }); if (rim) E.stroke3([b, e].map(([x, y2, z]) => [x, y2 + 0.004, z]), Math.max(0.6, s * 0.004), rim, { alpha: 0.9 }); }
+        } else if (it.kind === 'primrose') {
+            // evening primrose: a straight stem, four-petalled yellow flowers opening at dusk
+            const h = 0.45 + r() * 0.3, top = [it.x, h, it.z];
+            stem([[it.x, 0, it.z], [it.x, h * 0.5, it.z + 0.01], top], 0.004, md);
+            for (let k = 0; k < 6; k++) leafAt(r() * 6.28, 0.07, 0.008, h * (0.2 + k * 0.1), dk, 0.3);
+            for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) { const f = [it.x, h - k * 0.06, it.z + (k % 2 ? 0.03 : -0.03)], q = c.pt(f), hr = s * 0.022; for (let j = 0; j < 4; j++) { const b = (j / 4) * 6.28 + 0.6; P.dab(g, q[0] + Math.cos(b) * hr * 0.45, q[1] + Math.sin(b) * hr * 0.3, hr * 0.55, hr * 0.42, b, E.L(pc('#f6dc4a'), f, 0.4), { seed: it.seed + 'pr' + k + j }); } P.dab(g, q[0], q[1], hr * 0.2, hr * 0.2, 0, E.L(pc('#c8a42a'), f, 0), { seed: it.seed + 'pc' + k }); if (rim) P.stroke(g, [[q[0] - hr * 0.6, q[1] - hr * 0.3], [q[0] + hr * 0.6, q[1] - hr * 0.35]], Math.max(0.7, hr * 0.1), rim, { alpha: 0.8 }); }
+        } else if (it.kind === 'dock') {
+            // dock: big leaves at its foot, a rust-red seed spike
+            for (let k = 0; k < 5; k++) leafAt(r() * 6.28, 0.16 + r() * 0.06, 0.03, 0.04, k % 2 ? md : dk, 0.5);
+            const h = 0.5 + r() * 0.3, top = [it.x, h, it.z];
+            stem([[it.x, 0, it.z], [it.x, h * 0.5, it.z], top], 0.004, E.L(pc('#8a5a40'), top, 0));
+            for (let k = 0; k < 14; k++) { const y = h * (0.55 + k * 0.03), q = c.pt([it.x, y, it.z + (r() - 0.5) * 0.03]); P.dab(g, q[0], q[1], s * 0.007, s * 0.005, 0, E.L(pc('#9c4a30'), top, 0.2), { seed: it.seed + 'dk' + k }); }
+        }
     }
 
     // ------------------------------------------------------------------ the worlds
@@ -1022,8 +1147,8 @@ const Journey = (() => {
             skyBed(g, noonSky, 'rice');
             // the summer's towers over the mountains on the left, a lower one in the middle, small
             // ones drifting; the upper right left clear blue
-            const tc = { deep: pc('#8a9fba'), sh: pc('#afc0d6'), mid: pc('#dde5ee'), lit: pc('#f6f6f1'), hi: pc('#ffffff'), rim: 0.18, sky: pc('#a4c3e2') };
-            const Lc = (() => { const l = [-0.45, -0.7, 0.55], n = Math.hypot(...l); return l.map((x) => x / n); })();
+            const tc = { deep: pc('#687ea2'), sh: pc('#93a6c2'), mid: pc('#c2cedd'), lit: pc('#f4f4ef'), hi: pc('#ffffff'), rim: 0.14, sky: pc('#a4c3e2') };
+            const Lc = (() => { const l = [-0.8, -0.52, 0.22], n = Math.hypot(...l); return l.map((x) => x / n); })();
             for (const [x, y, w, h, s] of [[250, 452, 560, 360, 'tower'], [700, 470, 330, 150, 'mid'], [80, 300, 260, 110, 'hi'], [930, 488, 180, 60, 'low'], [520, 250, 170, 60, 'puff']]) {
                 const box = { x: -w * 0.72, y: -h * 1.35 - 12, w: w * 1.44, h: h * 1.55 + 24 };
                 g.save(); g.translate(x, y); cumulus(g, w, h, { seed: 'jr/' + s, L: Lc, c: tc, box, k: env.k, wd: w / 17.45 }); g.restore();
@@ -1049,6 +1174,7 @@ const Journey = (() => {
         ground: (E, z0, z1) => riceGround(E, z0, z1),
         items: (E) => riceItems(E),
         live: (rig, zc, t) => riceLive(zc, t),
+        fore: (E) => riceFore(E),
     };
     // the road (y 0): its middle strip of grass, the rut beside it worn to bare earth with the
     // tread of a small truck in it, the verge; the bay of gravel off it for the bus, its stones,
@@ -1177,7 +1303,43 @@ const Journey = (() => {
                 tufts(K, 0.74, 0.17, a, e, 0, 0.26, [RP.grassDark, RP.grass, RP.grassLit], { seed: 'jrv' + a, n: 40, lean: 0.1, flowers: 3, flowerCol: '#f6e9a0', seedHeads: '#d9cf96' });
                 tufts(K, 0.9, 0.04, a, e, 0, 0.12, [RP.grassDark, RP.grass, RP.grassLit], { seed: 'jrw' + a, n: 30 });
             }
+            // the verge's weeds all along (in front of the kerb too, low there): clover, plantain, a dandelion, foxtail, fleabane, a stone
+            const wo = { side: -1, shadow: [0.27, -0.33], ground: RP.grass }, low = { clover: 1.3, plantain: 0.6, dandelion: 0.3, stone: 0.25 }, all = { clover: 1.1, plantain: 0.5, dandelion: 0.25, foxtail: 0.5, fleabane: 0.3, stone: 0.18 };
+            const bz0 = RW.bay.z0 - 0.3, bz1 = RW.bay.z1 + 0.3;
+            for (const [a, e, per] of [[za, Math.min(zb, bz0), all], [Math.max(za, bz0), Math.min(zb, bz1), low], [Math.max(za, bz1), zb, all]]) if (e > a) weeds(K, 0.46, 0.88, a, e, 'jrvw' + a.toFixed(1), { ...wo, per });
         }, { dx: 0.3 });
+        // ---- the bay's kerb along the road's edge
+        E.along('r/kerb', 0.98, 0, 0.14, RW.bay.z0 - 0.3, RW.bay.z1 + 0.3, (K, za, zb) => riceKerb(K, za, zb), { dx: 0.1 });
+        // ---- the middle strip's weeds where the frame shows it (low: he runs over them)
+        E.along('r/mid', -0.5, 0, 0.3, -30, 40, (K, za, zb) => weeds(K, -0.42, -0.34, za, zb, 'jrmw' + za.toFixed(1), { side: -1, shadow: [0.27, -0.33], ground: RP.grass, per: { clover: 1.4, plantain: 0.7, dandelion: 0.3, stone: 0.15 } }), { dx: 0.2 });
+    }
+    // the kerb between the road and the bus's bay: precast lengths of concrete, their tops in the sun,
+    // the faces to us in a little shade, the joints, chips off the arrises, grass in the joints, the
+    // ends ramped down into the verge
+    // the rice road's near verge: a clump of foxtail and long grass as the bar starts, a surveyor's
+    // stake with its red top and a ribbon of pink tape as it ends
+    function riceFore(E) {
+        E.put('r/fore-weeds', [-1.85, 0.5, 1.3], () => foreGrass(E, -1.85, 1.3, { seed: 'rfg', n: 90, h: 1.05, blade: 0.014, lean: -0.2, heads: 0.3, headCol: pc('#c4cc8a'), cols: [RP.grassDark, RP.grass, RP.grassLit] }), [[-2.1, 0, 0.9], [-1.6, 1.2, 1.7]]);
+        E.put('r/fore-stake', [-1.75, 0.5, 7.4], () => forePost(E, -1.75, 7.4, { w: 0.06, h: 0.92, col: pc('#cdb08a'), top: [pc('#cc3f38'), 0.07], ribbon: [pc('#f06a8a'), 0.78], k: 0.2, litSide: -1 }), [[-1.85, 0, 7.3], [-1.6, 1.0, 7.5]]);
+    }
+    function riceKerb(E, za, zb) {
+        const { g } = E, b = RW.bay, x0 = 0.92, x1 = 1.04, h = 0.12, r = P.rng('jrk' + za), pm = [x0, h, (za + zb) / 2], s = E.sc(pm);
+        const ramp = (z) => h * clamp(Math.min((z - b.z0 + 0.3) / 0.45, (b.z1 + 0.3 - z) / 0.45));
+        for (let z = b.z0 - 0.3; z < b.z1 + 0.3 - 1e-6; z += 0.6) {
+            const z1u = z + 0.6;
+            if (z1u < za - 0.6 || z > zb + 0.6) continue;
+            const ya = ramp(z), yb = ramp(z1u), col = mix(RP.concrete, pc(r() < 0.5 ? '#c8c0b4' : '#dcd6cc'), 0.4);
+            E.fill([[x0, 0, z1u], [x0, yb, z1u], [x0, ya, z], [x0, 0, z]], E.L(col, pm, -0.25));
+            E.fill([[x0, yb, z1u], [x1, yb, z1u], [x1, ya, z], [x0, ya, z]], E.L(col, pm, 0.75));
+            line3(E, [x0 - 0.002, yb, z1u], [x0 - 0.002, ya, z], E.L(pc('#fbf8f0'), pm, 1), Math.max(0.8, s * 0.006), { alpha: 0.8 });
+            // the joint, grime run down the face, chips
+            line3(E, [x0 - 0.002, 0, z1u], [x0 - 0.002, yb, z1u], E.L(pc('#6a645e'), pm, -0.8), Math.max(0.8, s * 0.005), { taper: false });
+            if (yb > 0.05 && r() < 0.6) tufts(E, x0 - 0.01, 0.01, z1u - 0.03, z1u + 0.03, 0, 0.1, [RP.grassDark, RP.grass, RP.grassLit], { seed: 'jrkj' + z, n: 120 });
+            for (let k = 0; k < 3; k++) { const zz = lerp(z, z1u, r()), yy = Math.min(ya, yb) * (0.85 + r() * 0.15); E.dab3([x0 - 0.002, yy, zz], 0.02 + r() * 0.02, 0.012, 0, E.L(tone(col, -0.12), pm, -0.5), { alpha: 0.8, seed: 'kc' + z + k }); }
+            for (let k = 0; k < 2; k++) { const zz = lerp(z, z1u, r()); line3(E, [x0 - 0.002, Math.min(ya, yb) * 0.9, zz], [x0 - 0.002, 0.02, zz + 0.01], E.L(pc('#8a8276'), pm, -0.5), Math.max(0.7, s * 0.006), { alpha: 0.3, dry: 0.5 }); }
+        }
+        // the gravel's dust against its back, the road's grit at its foot
+        line3(E, [x0 - 0.004, 0.004, Math.max(za, b.z0)], [x0 - 0.004, 0.004, Math.min(zb, b.z1)], E.L(RP.earthDark, pm, -0.6), Math.max(0.8, s * 0.008), { alpha: 0.5 });
     }
     function riceMountains(E) {
         const { g, c } = E, r = P.rng('jrm');
@@ -1366,9 +1528,12 @@ const Journey = (() => {
         for (let k2 = 0; k2 < n; k2++) if (r() < 0.5) { const u = r(); rule(g, q(u, 1), q(u, 0.6 + r() * 0.3), tone(E.L(RP.woodDark, pm, k), -0.05), Math.max(0.8, s * 0.015), { alpha: 0.25, dry: 0.5 }); }
     }
     function shelterBack(E) {
-        const S = RW.sh, x = S.x1, pm = [x, 1, (S.z0 + S.z1) / 2], s = E.sc(pm), K = -0.75;
+        const S = RW.sh, x = S.x1, pm = [x, 1, (S.z0 + S.z1) / 2], s = E.sc(pm), K = -1.1, r = P.rng('jrbk');
         const q = E.faceX(x, S.z0, S.z1, 0, S.yB + 0.05);
         boards(E, q, 14, pm, K, 'back', { nails: [0.42, 0.85] });
+        // the weather's tide marks where the rain gets in, the mildew low down
+        for (let i = 0; i < 4; i++) { const u = 0.1 + r() * 0.8, v = 0.15 + r() * 0.6, w = s * (0.12 + r() * 0.15), p = q(u, v); P.dab(E.g, p[0], p[1], w, w * 1.3, 0, E.L(pc('#5a4638'), pm, K), { alpha: 0.28, seed: 'tm' + i }); P.stroke(E.g, [[p[0] - w * 0.8, p[1] + w * 0.9], [p[0], p[1] + w * 1.25], [p[0] + w * 0.8, p[1] + w * 0.85]], Math.max(0.7, s * 0.004), E.L(pc('#4a3a30'), pm, K), { alpha: 0.45, t0: 0.3, t1: 0.3 }); }
+        for (let i = 0; i < 30; i++) { const p = q(r(), r() * 0.16); P.dab(E.g, p[0], p[1], s * 0.012, s * 0.008, 0, E.L(pc('#3e4a3a'), pm, K), { alpha: 0.4, seed: 'md' + i }); }
         // the girts (inside): two horizontal timbers
         for (const v of [0.42, 0.85]) { poly(E.g, rect(q, 0, 1, v - 0.025, v + 0.025), E.L(RP.woodDark, pm, K + 0.1)); rule(E.g, q(0, v + 0.025), q(1, v + 0.025), E.L(RP.woodLit, pm, K + 0.4), Math.max(0.6, s * 0.006), { alpha: 0.7 }); }
         // pinned up: the timetable in its frame, a calendar, a notice and a poster for the new rice
@@ -1395,9 +1560,28 @@ const Journey = (() => {
         card(0.4, 0.55, 0.12, 0.33, pc('#fbf6ea'), 0.3);
         const nq = (u, v) => q(lerp(0.41, 0.54, u), lerp(0.32, 0.13, v));
         for (let i = 0; i < 5; i++) rule(E.g, nq(0.1, 0.15 + i * 0.16), nq(0.6 + 0.3 * ((i * 7) % 3) / 3, 0.15 + i * 0.16), E.L(pc('#4f5a7a'), pm, K), 0.8, { alpha: 0.7, dry: 0.4 });
+        // its lower corner come away and curled: the paper's back, its shadow
+        poly(E.g, [nq(0.62, 1), nq(1, 1), nq(1, 0.7)], E.L(RP.ink, pm, K - 0.3), 0.3);
+        poly(E.g, [nq(0.7, 1), nq(1, 0.74), nq(0.86, 0.9)], E.L(pc('#e6dcc4'), pm, K + 0.1));
+        // the poster's corner torn off, the old ones under it: scraps left with their staples
+        poly(E.g, [pq(0.78, 1), pq(1.01, 1), pq(1.01, 0.8)], E.L(RP.woodDark, pm, K), 1);
+        for (const [u0, v0, u1, v1, col] of [[0.06, 0.18, 0.2, 0.36, '#d8cfb8'], [0.24, 0.1, 0.3, 0.2, '#c4a8a0'], [0.93, 0.58, 0.99, 0.72, '#cfd8c4']]) {
+            const pts = [q(u0, v0)]; for (let k = 1; k <= 6; k++) pts.push(q(lerp(u0, u1, k / 6), v1 + (r() - 0.5) * 0.03)); pts.push(q(u1, v0 + (r() - 0.3) * 0.04));
+            for (let k = 5; k > 0; k--) pts.push(q(lerp(u0, u1, k / 6), v0 + (r() - 0.5) * 0.02));
+            poly(E.g, pts, E.L(pc(col), pm, K + 0.2), 0.9);
+            for (const u of [u0 + 0.01, u1 - 0.015]) rule(E.g, q(u, v1 - 0.02), q(u + 0.01, v1 - 0.02), E.L(pc('#9a9a9e'), pm, K + 0.4), Math.max(0.7, s * 0.004), { taper: false });
+        }
+        // under the roof the inside is darker still: the shade deepening upwards
+        const wq = [q(0, 1), q(1, 1), q(1, 0), q(0, 0)];
+        P.veil(E.g, wq, [0, q(0, 1)[1]], [0, q(0, 0.2)[1]], E.L(pc('#2e2a36'), pm, -1), 0.42, 0.08);
+        // daylight through the gaps between the boards (the glare off the paddy behind), a knot hole
+        for (let i = 1; i < 14; i++) if (hsh('jrgap' + i) < 0.5) { const u = i / 14 + 0.002, v0 = 0.04 + r() * 0.3, v1 = Math.min(0.98, v0 + 0.25 + r() * 0.5); rule(E.g, q(u, v0), q(u, v1), pc('#eef0e2'), Math.max(1.4, s * 0.008), { alpha: 0.9, dry: 0.2, taper: false }); }
+        { const p = q(0.33, 0.27); P.dab(E.g, p[0], p[1], Math.max(1.4, s * 0.012), Math.max(1.6, s * 0.015), 0, pc('#f2f4e8'), { seed: 'knot' }); }
+        // cobwebs in the top corners, catching the light from the open front
+        for (const [cu, dir] of [[0.02, 1], [0.98, -1]]) { const o0 = q(cu, 0.97), L = s * 0.18; for (let k = 0; k < 6; k++) { const a = (k / 5) * (Math.PI / 2); rule(E.g, o0, [o0[0] + dir * Math.cos(a) * L, o0[1] + Math.sin(a) * L], pc('#d8d6dc'), 0.6, { alpha: 0.5, dry: 0.2 }); } for (let ring = 1; ring < 4; ring++) { const pts = []; for (let k = 0; k <= 6; k++) { const a = (k / 6) * (Math.PI / 2), rr = (L * ring) / 4 * (0.92 + 0.1 * (k % 2)); pts.push([o0[0] + dir * Math.cos(a) * rr, o0[1] + Math.sin(a) * rr]); } P.stroke(E.g, pts, 0.6, pc('#d8d6dc'), { alpha: 0.45, t0: 0.5, t1: 0.5 }); } }
     }
     function shelterSide(E, zw, inside, sd) {
-        const S = RW.sh, pm = [(S.x0 + S.x1) / 2, 1, zw], k = inside ? -0.75 : zw === S.z1 ? 0.75 : -0.45;
+        const S = RW.sh, pm = [(S.x0 + S.x1) / 2, 1, zw], k = inside ? -1.05 : zw === S.z1 ? 0.75 : -0.45;
         // (the outside of the left wall faces the sun; the right one's outside and both insides are in shade)
         const top = (x) => lerp(S.yF, S.yB, (x - S.x0) / (S.x1 - S.x0)) - 0.04;
         const q = (u, v) => { const x = sd < 0 ? lerp(S.x0, S.x1, u) : lerp(S.x1, S.x0, u); return E.c.pt([x, v * top(x), zw]); };
@@ -1491,7 +1675,8 @@ const Journey = (() => {
         g.fillStyle = css(E.L(RP.green, pm, 0.4)); g.fillRect(c0[0] - R, c0[1] - R * 0.2, R * 2, R * 0.48);
         g.restore();
         const cell = (u0, v0, cw, ch) => (i) => ({ o: [c0[0] + u0 * R + i * cw * R * 1.05, c0[1] + v0 * R], u: [cw * R, 0], v: [0, ch * R] });
-        P.letter(g, 'バス', cell(-0.42, -0.68, 0.4, 0.38), { col: E.L(RP.green, pm, 0.3), w: Math.max(1, R * 0.07), seed: 'jrs1' });
+        // (バ: the base ハ lettered, its two voicing ticks drawn apart and thin, so that at this size they do not close into パ's ring)
+        { const cb = cell(-0.46, -0.68, 0.4, 0.38), gc = E.L(RP.green, pm, 0.3); P.letter(g, 'ハス', cb, { col: gc, w: Math.max(1, R * 0.07), seed: 'jrs1' }); const o = cb(0); for (const [a, b] of [[[0.86, -0.02], [0.93, 0.16]], [[1.02, -0.04], [1.09, 0.14]]]) P.stroke(g, [[o.o[0] + a[0] * o.u[0], o.o[1] + a[1] * o.v[1]], [o.o[0] + b[0] * o.u[0], o.o[1] + b[1] * o.v[1]]], Math.max(0.9, R * 0.045), gc, { t0: 0.5, t1: 0.9, seed: 'jrsd' + a[0] }); }
         P.letter(g, '米田', cell(-0.44, -0.16, 0.42, 0.4), { col: E.L(pc('#fbf8ee'), pm, 0.6), w: Math.max(1, R * 0.08), seed: 'jrs2' });
         P.letter(g, 'ヨネダ', cell(-0.36, 0.36, 0.22, 0.2), { col: E.L(RP.green, pm, 0.3), w: Math.max(0.8, R * 0.04), seed: 'jrs3' });
         // the timetable board under it: white, a grid of times, faded; a rust run from its bolts

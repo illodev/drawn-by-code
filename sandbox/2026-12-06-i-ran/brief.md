@@ -450,12 +450,16 @@ Where: the avenue and the store in the morning. Instrumental, then the fade.
 
 | Bars (s) | Shot | View | What happens |
 |---|---|---|---|
-| 165–167 (271.83–275.13) | The shutters | the avenue at dawn (avenue.js's side view) | The avenue wakes: the grocer rolls up his shutter (intro B's grocer), the cat stretches on its wall, the roof's lamps go out one by one. |
-| 167–169 (275.13–278.42) | The first train | the level crossing at dawn (crossing.js) | The bars come down and the first train crosses, its windows nearly empty in the morning light. |
-| 169–173 (278.42–285.00) | The store in the morning | the store front at dawn (crossing.js `front`) | The night has gone out of its sign; a delivery crate stands by the doors; the doors slide open for nobody and close. Low on the pavement, small in the foreground, something orange. |
-| 173–177 (285.00–291.63) | The walkman | low on the pavement by the store | The walkman lies where it fell, the orange headphones beside it, its reels still turning. A gull lands beside it and looks at it, head tilted. The closing credits roll up one side. |
-| 177–181 (291.63–298.33) | The gull | the same, closer | The gull pecks once at a headphone pad. The tape runs out: the PLAY key pops up and the reels stop. The credits roll on. |
+| 165–168 (271.83–276.77) | The avenue wakes | the covered avenue at dawn, down its length (intro A's camera, avenue.js `dawn`) | The roof's lamps go out arch by arch, far to near; shutters roll up on the beats (L10, L8, R3: the set's timetable, `Avenue.dawnOut()`); the cat sits in the sun's tongue and its ear turns to the first train, heard and not seen (275.94). |
+| 168–170 (276.77–280.06) | The first train | the level crossing at dawn (crossing.js `crossingDawn`) | The bars are down; the first train crosses two beats in, its windows nearly empty in the morning light; the bars rise. |
+| 170–173 (280.06–285.00) | The greengrocer | the avenue side-on at dawn (avenue.js `adawn`) | He carries a crate from his handcart to the stall, sets it down, squares it, looks down at the cat watching him. **Gated** (`GROCER_APPROVED` in outro.js) until the user approves his hands. |
+| 173–175 (285.00–288.29) | The store in the morning | the store front at dawn (crossing.js `frontDawn`) | The night has gone out of its sign; the delivery's trays by the doors; two beats in, the doors slide open for nobody and close. Low on the pavement, small in the foreground, something orange. |
+| 175–181 (288.29–298.33) | The walkman | low on the pavement by the store (`pavement`, closer as `pavement2` from bar 177) | The walkman lies where it fell, the orange headphones beside it, its reels turning. A gull lands two beats in and looks at it, head tilted; at bar 178 it pecks once at a pad; at bar 180 the tape runs out: the PLAY key pops up and the reels stop. The closing credits roll up the right third throughout. |
 | 181–185 (298.33–304.96) | つづく | from the pavement up to the sky, one camera | The camera rises to the morning sky: one small round cloud going away. `つづく`, and the signature `illodev x Claude`. The fade. |
+
+(Round 24: restaged on the road agent's dawn avenue. The first train stays at the crossing, since
+the cat in the wide hears it; the avenue's second shot down the row is dropped; the store front is
+two bars and the walkman six, so the credits have room.)
 
 (The walkman's fall moved from verse 3 to chorus 3, bar 153, over the avenue, so that it lands
 by the store where the outro finds it.)
