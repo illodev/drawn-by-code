@@ -185,7 +185,7 @@
         const v = 'barrier', c = Crossing.cam(v), m = marks('Crossing', v), L = (x, z) => (col, k) => Crossing.light ? Crossing.light(v, col, x, z, 1.2, t, k) : CelPaint.C(col);
         const between = (gg) => {
             RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, L(m.riku?.[0] ?? 0, m.riku?.[1] ?? 0), { t, lolly: 1, look: [m.akane?.[0] ?? 0, 1.45, m.akane?.[1] ?? 0], camera: c, ...BARE });
-            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, L(m.akane?.[0] ?? 0, m.akane?.[1] ?? 0), { view: 'barrier', t, phones: 1, lolly: 1 });
+            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, L(m.akane?.[0] ?? 0, m.akane?.[1] ?? 0), { view: 'barrier', t, phones: 1, lolly: 1, camera: c });
         };
         Crossing.back(g, env, v, t, { between, train: { at: B(127, 2) } });
         Crossing.fore(g, env, v, t, { train: { at: B(127, 2) } });
