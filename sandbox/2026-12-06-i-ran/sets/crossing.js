@@ -77,7 +77,7 @@ const Crossing = (() => {
         crossing: { eye: [1.6, 3.4, -133.5], yaw: 0, f: 1900, cy: 380, marks: { riku: [-0.6, -114.6] } },
         night: { eye: [-2.6, 6.5, -97], yaw: 160, f: 900, cy: 430, marks: { riku: [-0.6, -116] } },
         road: { eye: [0.3, 1.5, -121.5], yaw: 180, f: 1150, cy: 560, marks: { riku: [-0.6, -129] } },
-        front: { eye: [-4.4, 1.35, -200.2], yaw: 202, f: 1100, cy: 560, marks: { riku: [-7.95, -204.5] } },
+        front: { eye: [-4.4, 1.35, -200.2], yaw: 202, f: 1100, cy: 560, marks: { riku: [-8.15, -205.2] } },
     };
     const cams = {};
     function cam(view) {
@@ -207,7 +207,9 @@ const Crossing = (() => {
         };
         const sees = (p, n) => (c.eye[0] - p[0]) * n[0] + (c.eye[1] - p[1]) * n[1] + (c.eye[2] - p[2]) * n[2] > 0;
         const on = (p, m = 200) => { if (c.depth(p) < 0.3) return false; const q = c.pt(p); return q[0] > -m && q[0] < W + m && q[1] > -m && q[1] < H + m; };
-        // lettering on a plane: o3 the first cell's top-left, u3 one cell right, v3 one cell down
+        // lettering on a plane: o3 the first cell's top-left, u3 one cell right, v3 one cell down.
+        // The camera is left-handed: on a face whose outward normal is n, the reader's right is
+        // [-n.z, 0, n.x] (+x on a face looking towards −z, −x on one looking towards +z).
         const text3 = (str, o3, u3, v3, col, lo = {}) => {
             const gap = lo.gap ?? 0.08, n = [...str].length;
             if (c.depth(o3) < 0.3 || c.depth(add3(o3, u3, n * (1 + gap))) < 0.3) return 0;
@@ -755,7 +757,7 @@ const Crossing = (() => {
             const hx = x + a.arm * 0.42;
             block(T, hx - 0.17, hx + 0.17, 0.16, 1.18, z - 0.2, z + 0.2, { top: L('#c9c7b8', 1.2), x: L('#a8a69a'), z: L(YEL) }, { seed: 'hs' + a.id, flat: s < 25 });
             if (s > 18) for (let k = 0; k < 4; k++) T.F([[hx - 0.17, 0.3 + k * 0.22, z + fz * 0.205], [hx + 0.17, 0.3 + k * 0.22 + 0.1, z + fz * 0.205], [hx + 0.17, 0.3 + k * 0.22 + 0.2, z + fz * 0.205], [hx - 0.17, 0.3 + k * 0.22 + 0.1, z + fz * 0.205]], L(BLK), 1);
-            T.text3('キケン', [hx - 0.14, 1.12, z + fz * 0.21], [0.09, 0, 0], [0, -0.1, 0], L('#b8402c', 1.2), { seed: 'hk' + a.id, gap: 0.05 });
+            T.text3('キケン', [hx + fz * 0.14, 1.12, z + fz * 0.21], [-fz * 0.09, 0, 0], [0, -0.1, 0], L('#b8402c', 1.2), { seed: 'hk' + a.id, gap: 0.05 });
         }
     }
     // the arm at an angle (degrees: 90 up, 0 down) about its pivot beside the housing
@@ -814,9 +816,9 @@ const Crossing = (() => {
             const [txt, col] = ADS[p.i % ADS.length];
             T.Q([[x - 0.2, 2.2, z + fz * 0.18], [x + 0.2, 2.2, z + fz * 0.18], [x + 0.2, 3.6, z + fz * 0.18], [x - 0.2, 3.6, z + fz * 0.18]], L('#e9e4d2', 1.15), { seed: 'ad' + p.i, flat: true, wob: 0.25 });
             T.F([[x - 0.2, 3.25, z + fz * 0.185], [x + 0.2, 3.25, z + fz * 0.185], [x + 0.2, 3.6, z + fz * 0.185], [x - 0.2, 3.6, z + fz * 0.185]], L(col, 1.1), 1);
-            const nn = [...txt].length;
-            T.text3(txt, [x - 0.14, 3.15, z + fz * 0.19], [0.28, 0, 0], [0, -0.26, 0], L(col, 1.1), { seed: 'adt' + p.i, gap: 0.1 });
-            if (nn && s > 14) T.text3('2' + (p.i % 9) + '-' + (40 + p.i * 7) % 100, [x - 0.16, 2.5, z + fz * 0.19], [0.06, 0, 0], [0, -0.1, 0], L('#3a3a42'), { seed: 'adn' + p.i, gap: 0.05 });
+            const nn = [...txt].length, ch = Math.min(0.24, 0.92 / Math.max(1, nn));
+            [...txt].forEach((w, i) => T.text3(w, [x + fz * ch * 0.5, 3.17 - i * ch * 1.08, z + fz * 0.19], [-fz * ch, 0, 0], [0, -ch * 0.92, 0], L(col, 1.1), { seed: 'adt' + p.i + i, gap: 0 }));
+            if (nn && s > 14) T.text3('2' + (p.i % 9) + '-' + (40 + p.i * 7) % 100, [x + fz * 0.16, 2.36, z + fz * 0.19], [-fz * 0.06, 0, 0], [0, -0.09, 0], L('#3a3a42'), { seed: 'adn' + p.i, gap: 0.05 });
         }
         if (p.lamp) {   // the lamp on its arm out over the road: a white housing, a tube under it
             const ax = x - p.sd * 1.3, ay = 5.6;
@@ -824,7 +826,7 @@ const Crossing = (() => {
             T.Q([[ax - 0.36, ay + 0.02, z], [ax + 0.36, ay + 0.02, z], [ax + 0.33, ay + 0.12, z], [ax - 0.33, ay + 0.12, z]], L('#c9ccc2', 1.1), { seed: 'lh' + p.i, flat: true, wob: 0.1 });
             if (c.eye[1] < ay) T.Q([[ax - 0.33, ay, z - 0.09], [ax + 0.33, ay, z - 0.09], [ax + 0.33, ay, z + 0.09], [ax - 0.33, ay, z + 0.09]], LAMPC, { seed: 'ld' + p.i, flat: true, wob: 0.1 });
             T.L3([ax - 0.31, ay - 0.01, z], [ax + 0.31, ay - 0.01, z], '#ffffff', 0.05, { seed: 'lf' + p.i, max: 4, alpha: 0.9 });
-            T.halo([ax, ay - 0.05, z], 1.7, LAMPC, T.mode ? 0.42 : 0.2, { sy: 0.8, seed: p.i });
+            T.halo([ax, ay - 0.05, z], 1.3, LAMPC, T.mode ? 0.32 : 0.16, { sy: 0.8, seed: p.i });
             T.halo([ax, ay - 0.05, z], 0.7, '#ffffff', T.mode ? 0.6 : 0.35, { star: 1, seed: p.i });
         }
     }
@@ -862,12 +864,12 @@ const Crossing = (() => {
         ...VENDS.map((v) => [v.x + v.face[0] * 0.8, 1.2, v.z + v.face[2] * 0.8, 2.6, 0.7]),
         ...[8.1, 12.6, 17.1, 21.6, 26.1].map((x) => [x, 3.6, -115.25, 3.6, 0.75]),
         [5.0, 2.9, -114.0, 3.2, 0.8], [4.6, 1.5, -108, 3.5, 0.7], [7.2, 2.0, -113.7, 2.6, 0.6],
-        [-4, 1.6, -204.5, 7.5, 1.1], [-8, 1.0, -203.5, 4, 0.6],
+        [-4, 1.2, -202.6, 6, 0.95], [-8, 1.0, -203.2, 3.6, 0.55],
     ];
     function vend(T, v, k) {
         const { c } = T, n = v.face, w = 0.98, d = 0.72, h = 1.83;
         // its frame: o at the front-bottom-left (seen from the front), U along the front, V up, D back
-        const U = n[0] ? [0, 0, n[0] > 0 ? -1 : 1] : [n[2] > 0 ? 1 : -1, 0, 0], D = [-n[0], 0, -n[2]];
+        const U = [-n[2], 0, n[0]], D = [-n[0], 0, -n[2]];
         const o = [v.x - U[0] * w / 2, 0, v.z - U[2] * w / 2];
         const at = (u, y, dd = 0) => [o[0] + U[0] * u + D[0] * dd, y, o[2] + U[2] * u + D[2] * dd];
         const L = (col, kk) => T.L(col, n, at(w / 2, 1, 0), kk);
@@ -894,7 +896,7 @@ const Crossing = (() => {
         T.text3(v.word, at(0.12, 1.805, -0.006), [U[0] * 0.16, 0, U[2] * 0.16], [0, -0.065, 0], L('#f8f4e8', 1.3), { seed: 'vword' + k, gap: 0.06 });
         T.F([at(0.66, 0.78), at(0.9, 0.78), at(0.9, 1.0), at(0.66, 1.0)], L(mix(v.body, '#555a60', 0.5)), 1);
         T.F([at(0.12, 0.2), at(0.6, 0.2), at(0.6, 0.42), at(0.12, 0.42)], L('#22252c'), 1);
-        T.halo(at(w / 2, 1.4, -0.3), 1.6, '#e9f3f0', T.mode ? 0.5 : 0.28, { sy: 1.2, seed: k });
+        T.halo(at(w / 2, 1.4, -0.3), 0.95, '#e9f3f0', T.mode ? 0.3 : 0.15, { sy: 1.1, seed: k });
     }
 
     // ------------------------------------------------------------------ walls and yards
@@ -962,7 +964,7 @@ const Crossing = (() => {
         const pz = b.z1 - 1.2, L = (col, k) => T.L(col, n, [xr, 2, pz], k);
         T.L3([xr + sd * 0.3, 0, pz], [xr + sd * 0.3, 2.9, pz], L('#8a8e8c'), 0.07, { seed: 'pps', max: 5 });
         T.Q([[xr + sd * 0.25, 2.15, pz - 0.45], [xr + sd * 0.25, 2.15, pz + 0.45], [xr + sd * 0.25, 3.05, pz + 0.45], [xr + sd * 0.25, 3.05, pz - 0.45]], L('#2f5f9c', 1.2), { seed: 'ppb', flat: true, wob: 0.2 });
-        T.text3('P', [xr + sd * 0.24, 2.95, pz - sd * 0.25], [0, 0, sd * 0.5], [0, -0.7, 0], L('#f2f2ea', 1.3), { seed: 'P', gap: 0 });
+        T.text3('P', [xr + sd * 0.24, 2.95, pz + sd * 0.25], [0, 0, -sd * 0.5], [0, -0.7, 0], L('#f2f2ea', 1.3), { seed: 'P', gap: 0 });
         T.halo([xr + sd * 0.1, 2.6, pz], 1.2, '#cfe0ff', T.mode ? 0.25 : 0.1, { seed: 401 });
     }
     // a small car parked, nose to the road: a body, its glass, wheels' shadows
@@ -1057,7 +1059,7 @@ const Crossing = (() => {
             for (const zz of [-110.5, -109.25, -108, -106.75, -105.5]) T.L3(q(zz, 0), q(zz, 2.4), T.L('#7a7f86', n, [ST.x0, 1, -108]), 0.06, { seed: 'stm' + zz, max: 4 });
             T.Q([q(-110.2, 2.6), q(-105.8, 2.6), q(-105.8, 3.2), q(-110.2, 3.2)], T.L('#f1f0e6', n, [ST.x0, 3, -108], 1.4), { seed: 'stb', flat: true });
             T.text3(ST.name + 'エキ', [ST.x0 - 0.02, 3.1, -105.95], [0, 0, -0.6], [0, -0.42, 0], '#2b2c33', { seed: 'stn2', gap: 0.15 });
-            T.halo([ST.x0 - 0.5, 1.4, -108], 3.0, '#ffe3b0', T.mode ? 0.35 : 0.15, { seed: 78 });
+            T.halo([ST.x0 - 0.5, 1.4, -108], 2.2, '#ffe3b0', T.mode ? 0.28 : 0.12, { seed: 78 });
         }
     }
     ST.name = 'カモメ';
@@ -1084,11 +1086,18 @@ const Crossing = (() => {
         const door = [[fromKz(DOOR.z0), 0.02, zs], [fromKz(DOOR.z1), 0.02, zs], [fromKz(DOOR.z1), DOOR.y1, zs], [fromKz(DOOR.z0), DOOR.y1, zs]];
         return { panes, door };
     }
-    function storeFront(T) {
+    // which: 'all', 'shell' (all but the props on the pavement) or 'props'
+    function storeFront(T, which = 'all') {
         const { c, g, mode } = T, { WIN, DOOR, ENDWALL, POSTERS } = KP(), zs = XBAR.front, n = [0, 0, 1];
         const ctr = [-4, 1.5, zs], s = T.S(ctr), L = (col, k, p = ctr) => T.L(col, n, p, k);
         if (!T.on(ctr, 900)) return;
         const { panes, door } = storeGlass(), X0 = STORE.x0, X1 = STORE.x1, Hs = STORE.h;
+        const wq = (xa, xb, ya, yb, dz = 0) => [[xa, ya, zs + dz], [xb, ya, zs + dz], [xb, yb, zs + dz], [xa, yb, zs + dz]];
+        const dx0 = fromKz(DOOR.z0), dx1 = fromKz(DOOR.z1);
+        if (which !== 'props') storeShell(T, { c, g, mode, WIN, DOOR, ENDWALL, POSTERS, zs, n, ctr, s, L, panes, door, X0, X1, Hs, wq, dx0, dx1 });
+        if (which !== 'shell') storeProps(T, { c, g, WIN, zs, n, L, wq, X0, dx1 });
+    }
+    function storeShell(T, { c, g, mode, WIN, DOOR, ENDWALL, POSTERS, zs, n, ctr, s, L, panes, door, X0, X1, Hs, wq, dx0, dx1 }) {
         // the inside, through the glass
         const clipTo = (polys) => {
             g.beginPath();
@@ -1110,33 +1119,34 @@ const Crossing = (() => {
             const xa = fromKz(z1), xb = fromKz(z0), zz = zs - 0.01;
             T.Q([[xa, y0, zz], [xb, y0, zz], [xb, y1, zz], [xa, y1, zz]], mix('#efeadb', STOREC, 0.3), { seed: 'po' + i, drift: 0.03, wob: 0.6, streak: 0.5 });
             const [w0, ink, ex] = words[i], nn = [...w0].length, cw = Math.min(((xb - xa) * 0.84) / (nn * 1.1), (y1 - y0) * 0.36);
-            T.text3(w0, [xa + (xb - xa) * 0.08, y1 - (y1 - y0) * 0.14, zz - 0.001], [cw, 0, 0], [0, -cw * 1.15, 0], ink, { seed: 'pw' + i, gap: 0.1 });
-            if (ex) T.text3(ex, [xa + (xb - xa) * 0.2, y1 - (y1 - y0) * 0.14 - cw * 1.4, zz - 0.001], [cw * 0.6, 0, 0], [0, -cw * 0.7, 0], '#5a5a66', { seed: 'pe' + i, gap: 0.08 });
+            T.text3(w0, [xb - (xb - xa) * 0.08, y1 - (y1 - y0) * 0.14, zz - 0.001], [-cw, 0, 0], [0, -cw * 1.15, 0], ink, { seed: 'pw' + i, gap: 0.1 });
+            if (ex) T.text3(ex, [xb - (xb - xa) * 0.2, y1 - (y1 - y0) * 0.14 - cw * 1.4, zz - 0.001], [-cw * 0.6, 0, 0], [0, -cw * 0.7, 0], '#5a5a66', { seed: 'pe' + i, gap: 0.08 });
             if (s > 40) for (const [yy, xx] of [[y1, xa], [y1, xb], [y0, xa], [y0, xb]]) { const m = c.P({ x: xx, y: yy, z: zz - 0.002 }); if (m.depth > 0.3) Konbini.tapeStrip(g, m.x, m.y, 0.062 * m.s, 0.02 * m.s, (xx === xa) === (yy === y1) ? 0.7 : -0.7, 'pt' + i + yy + xx); }
         });
         // the walls of the front round the glass: the corner pier, the pier at the far end
-        const wallC = '#d7d6c6', wq = (xa, xb, ya, yb, dz = 0) => [[xa, ya, zs + dz], [xb, ya, zs + dz], [xb, yb, zs + dz], [xa, yb, zs + dz]];
+        const wallC = '#d7d6c6';
         T.Q(wq(X0, fromKz(ENDWALL + 0.7), 0, 2.3), L(wallC, 1.15), { seed: 'sp0', drift: 0.03, dir: Math.PI / 2 });
         T.Q(wq(fromKz(WIN.mull[WIN.mull.length - 1]), X1, 0, 2.3), L(wallC, 1.15), { seed: 'sp1', drift: 0.03, dir: Math.PI / 2 });
         T.Q(wq(X0, X1, 2.25, 2.78), L('#c2c6b0', 1.1), { seed: 'shead', drift: 0.03, dir: 0 });
         T.Q(wq(X0, X1, 3.62, Hs), L('#cfd0c0', 0.95), { seed: 'supper', drift: 0.03, dir: 0, streak: 0.8 });
         T.L3([X0, Hs, zs + 0.05], [X1, Hs, zs + 0.05], L('#e4e5d8', 1.05), 0.1, { seed: 'scope', n: 6, max: 5 });
         if (c.eye[0] < X0) T.Q([[X0, 0, zs], [X0, 0, STORE.z0], [X0, Hs, STORE.z0], [X0, Hs, zs]], T.L(wallC, [-1, 0, 0], [X0, 1.5, zs - 3]), { seed: 'sside', drift: 0.03, dir: Math.PI / 2 });
-        // the fascia: a lightbox, jade over a mustard line, the name in jade on white, 24
+        // the fascia: a lightbox, jade over a mustard line, the name in jade on white, then 24 ジカン
+        // at the corner; read from the street, so laid from high x towards low x
         const fz = zs + 0.32, fy0 = 2.78, fy1 = 3.62, fx0 = X0 - 0.1, fx1 = X1 + 0.1;
         T.Q([[fx0, fy0, fz], [fx1, fy0, fz], [fx1, fy1, fz], [fx0, fy1, fz]], L('#f4f6ea', mode ? 1.9 : 1.35), { seed: 'fas', drift: 0.02, wob: 0.2, streak: 0.4 });
         if (c.eye[1] < fy0) T.Q([[fx0, fy0, zs], [fx1, fy0, zs], [fx1, fy0, fz], [fx0, fy0, fz]], L('#8f938a', 0.8), { seed: 'fsof', flat: true, wob: 0.2 });
         T.Q([[fx0, fy0 + 0.05, fz + 0.002], [fx1, fy0 + 0.05, fz + 0.002], [fx1, fy0 + 0.27, fz + 0.002], [fx0, fy0 + 0.27, fz + 0.002]], L('#6aa08c', mode ? 1.6 : 1.2), { seed: 'fjade', flat: true, wob: 0.2 });
         T.F([[fx0, fy0 + 0.29, fz + 0.002], [fx1, fy0 + 0.29, fz + 0.002], [fx1, fy0 + 0.33, fz + 0.002], [fx0, fy0 + 0.33, fz + 0.002]], L('#d2a640', mode ? 1.5 : 1.15), 1);
-        T.Q([[fx0 + 0.25, fy0 + 0.38, fz + 0.003], [fx0 + 0.95, fy0 + 0.38, fz + 0.003], [fx0 + 0.95, fy1 - 0.06, fz + 0.003], [fx0 + 0.25, fy1 - 0.06, fz + 0.003]], L('#d2a640', mode ? 1.5 : 1.15), { seed: 'f24', flat: true, wob: 0.15 });
-        T.text3('24', [fx0 + 0.32, fy1 - 0.1, fz + 0.004], [0.27, 0, 0], [0, -0.34, 0], '#f8f4e6', { seed: 'f24t', gap: 0.05, wk: 0.16 });
-        T.text3('ミドリ', [fx0 + 3.2, fy1 - 0.08, fz + 0.004], [0.62, 0, 0], [0, -0.42, 0], L('#3f8a70', 1.2), { seed: 'fname', gap: 0.3, wk: 0.15 });
-        T.text3('ジカン', [fx0 + 1.1, fy1 - 0.12, fz + 0.004], [0.17, 0, 0], [0, -0.2, 0], L('#3f8a70', 1.1), { seed: 'fjikan', gap: 0.05 });
-        T.text3('ストア', [fx1 - 2.4, fy1 - 0.16, fz + 0.004], [0.26, 0, 0], [0, -0.26, 0], L('#3f8a70', 1.1), { seed: 'fstore', gap: 0.12 });
+        T.Q([[fx0 + 1.0, fy0 + 0.38, fz + 0.003], [fx0 + 1.7, fy0 + 0.38, fz + 0.003], [fx0 + 1.7, fy1 - 0.06, fz + 0.003], [fx0 + 1.0, fy1 - 0.06, fz + 0.003]], L('#d2a640', mode ? 1.5 : 1.15), { seed: 'f24', flat: true, wob: 0.15 });
+        T.text3('24', [fx0 + 1.63, fy1 - 0.1, fz + 0.004], [-0.27, 0, 0], [0, -0.34, 0], '#f8f4e6', { seed: 'f24t', gap: 0.05, wk: 0.16 });
+        T.text3('ミドリ', [fx0 + 5.3, fy1 - 0.08, fz + 0.004], [-0.62, 0, 0], [0, -0.42, 0], L('#3f8a70', 1.2), { seed: 'fname', gap: 0.3, wk: 0.15 });
+        T.text3('ジカン', [fx0 + 0.88, fy1 - 0.12, fz + 0.004], [-0.17, 0, 0], [0, -0.2, 0], L('#3f8a70', 1.1), { seed: 'fjikan', gap: 0.05 });
+        T.text3('ストア', [fx0 + 2.85, fy1 - 0.16, fz + 0.004], [-0.26, 0, 0], [0, -0.26, 0], L('#3f8a70', 1.1), { seed: 'fstore', gap: 0.12 });
         for (const yy of [fy0, fy1]) T.L3([fx0, yy, fz + 0.005], [fx1, yy, fz + 0.005], L('#9da49a'), 0.04, { seed: 'fe' + yy, n: 6, max: 4 });
         if (c.eye[0] < fx0) T.Q([[fx0, fy0, zs], [fx0, fy0, fz], [fx0, fy1, fz], [fx0, fy1, zs]], L('#b9bfb2', 1.1), { seed: 'fendL', flat: true });
-        T.halo([lerp(fx0, fx1, 0.3), (fy0 + fy1) / 2, fz + 0.2], 3.4, STOREC, mode ? 0.42 : 0.2, { sx: 1.8, sy: 0.6, seed: 31 });
-        T.halo([lerp(fx0, fx1, 0.75), (fy0 + fy1) / 2, fz + 0.2], 3.4, STOREC, mode ? 0.42 : 0.2, { sx: 1.8, sy: 0.6, seed: 32 });
+        T.halo([lerp(fx0, fx1, 0.3), (fy0 + fy1) / 2, fz + 0.2], 2.6, STOREC, mode ? 0.22 : 0.1, { sx: 1.8, sy: 0.5, seed: 31 });
+        T.halo([lerp(fx0, fx1, 0.75), (fy0 + fy1) / 2, fz + 0.2], 2.6, STOREC, mode ? 0.22 : 0.1, { sx: 1.8, sy: 0.5, seed: 32 });
         // the aluminium: the rails, the mullions, the door's frame and its sensor
         const alu = L('#9aa29a', 1.05), aluD = L('#5d625e'), aluL = L('#d3dbd0', 1.2);
         for (const [y0, y1] of [[WIN.y0 - 0.06, WIN.y0], [WIN.y1, WIN.y1 + 0.05]]) {
@@ -1149,7 +1159,7 @@ const Crossing = (() => {
             T.L3([x - 0.03, WIN.y0, zs + 0.013], [x - 0.03, WIN.y1, zs + 0.013], aluL, 0.006, { seed: 'mull' + m, max: 2.6 });
             T.L3([x + 0.032, WIN.y0, zs + 0.013], [x + 0.032, WIN.y1, zs + 0.013], aluD, 0.006, { seed: 'muld' + m, max: 2.6 });
         }
-        const dx0 = fromKz(DOOR.z0), dx1 = fromKz(DOOR.z1), fr = DOOR.frame;
+        const fr = DOOR.frame;
         T.Q(wq(dx0 - fr, dx0, 0, DOOR.y1 + 0.05, 0.012), alu, { seed: 'dfl', flat: true, wob: 0.2 });
         T.Q(wq(dx1, dx1 + fr, 0, DOOR.y1 + 0.05, 0.012), alu, { seed: 'dfr', flat: true, wob: 0.2 });
         T.Q(wq(dx0 - fr, dx1 + fr, DOOR.y1, DOOR.y1 + 0.06, 0.012), alu, { seed: 'dft', flat: true, wob: 0.2 });
@@ -1157,27 +1167,13 @@ const Crossing = (() => {
         T.dab3([(dx0 + dx1) / 2 + 0.15, DOOR.y1 + 0.1, zs + 0.045], 0.02, 0.02, '#ff5a46', { seed: 'sensdot' });
         // the mat before the door, its name worn
         T.Q([[dx0 + 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + 0.95], [dx0 + 0.05, 0.035, zs + 0.95]], T.L('#4d5c55', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'mat', drift: 0.06, flat: false, streak: 0.6 });
-        T.text3('ミドリ', [dx0 + 0.32, 0.036, zs + 0.3], [0.3, 0, 0], [0, 0, 0.32], T.L('#8fb8a2', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'matn', gap: 0.12, alpha: 0.7 });
+        T.text3('ミドリ', [dx1 - 0.32, 0.036, zs + 0.3], [-0.3, 0, 0], [0, 0, 0.32], T.L('#8fb8a2', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'matn', gap: 0.12, alpha: 0.7 });
         // the light of each pane laid on the pavement, and the door's, a little brighter
         if (mode) {
             for (const p of [...panes, door]) {
                 const xa = p[0][0] + 0.15, xb = p[1][0] - 0.15, a = c.pt([(xa + xb) / 2, 0.03, zs]), bq = c.pt([(xa + xb) / 2, 0.03, XBAR.kerbS + 0.3]);
-                P.soft(g, 6, (gg) => P.veil(gg, boxed(c.poly([[xa, 0.035, zs], [xb, 0.035, zs], [xb + 0.4, 0.035, XBAR.kerbS + 0.3], [xa - 0.4, 0.035, XBAR.kerbS + 0.3]])), a, bq, STOREC, 0.42, 0.05), { op: 'screen' });
+                P.soft(g, 6, (gg) => P.veil(gg, boxed(c.poly([[xa, 0.035, zs], [xb, 0.035, zs], [xb + 0.4, 0.035, XBAR.kerbS + 0.3], [xa - 0.4, 0.035, XBAR.kerbS + 0.3]])), a, bq, STOREC, 0.3, 0.05), { op: 'screen' });
             }
-        }
-        // outside: the bins, the ashtray, the phone, the capsule machines, bicycles, a board
-        const bins = [['モエル', '#3f7f5c'], ['カン', '#c9443a'], ['ビン', '#3f6f9a']];
-        bins.forEach(([w, col], i) => {
-            const x = fromKz(WIN.mull[3]) + 0.2 + i * 0.52;
-            block(T, x, x + 0.48, 0, 0.95, zs + 0.08, zs + 0.5, { top: T.L('#d9d9cc', [0, 1, 0], [x, 1, zs]), x: T.L('#bfbfb2', [1, 0, 0], [x, 0.5, zs]), z: T.L('#e2e2d6', n, [x, 0.5, zs], 1.1) }, { seed: 'bin' + i });
-            T.F(wq(x + 0.04, x + 0.44, 0.62, 0.78, 0.505), L(col, 1.1), 1);
-            T.text3(w, [x + 0.07, 0.76, zs + 0.51], [0.1, 0, 0], [0, -0.12, 0], '#f6f2e4', { seed: 'binw' + i, gap: 0.06 });
-            T.F(wq(x + 0.1, x + 0.38, 0.84, 0.9, 0.505), L('#2c2f33'), 1);
-        });
-        {   // the ashtray: a drum on a stem
-            const x = fromKz(WIN.mull[3]) + 1.9, zc = zs + 0.6;
-            T.Q([[x - 0.17, 0, zc], [x + 0.17, 0, zc], [x + 0.17, 0.82, zc], [x - 0.17, 0.82, zc]], T.L('#b9bec0', n, [x, 0.5, zc], 1.1), { seed: 'ash', flat: true });
-            T.F([[x - 0.17, 0.7, zc + 0.01], [x + 0.17, 0.7, zc + 0.01], [x + 0.17, 0.82, zc + 0.01], [x - 0.17, 0.82, zc + 0.01]], L('#c9443a', 1.1), 1);
         }
         {   // the green phone in its little hood on the pier by the door
             const x = X0 + 0.15, zc = zs + 0.22;
@@ -1185,13 +1181,31 @@ const Crossing = (() => {
             T.Q(wq(x + 0.08, x + 0.42, 1.0, 1.42, 0.32), L('#4f9a6a', 1.15), { seed: 'ph', flat: true });
             T.F(wq(x + 0.13, x + 0.2, 1.05, 1.38, 0.33), L('#2f5f45'), 1);
             T.F(wq(x + 0.25, x + 0.38, 1.25, 1.36, 0.33), L('#e9f3d8', 1.3), 1);
-            T.text3('デンワ', [x + 0.06, 1.66, zs + 0.31], [0.12, 0, 0], [0, -0.13, 0], L('#3f7a52'), { seed: 'phw', gap: 0.06 });
+            T.text3('デンワ', [x + 0.44, 1.66, zs + 0.31], [-0.12, 0, 0], [0, -0.13, 0], L('#3f7a52'), { seed: 'phw', gap: 0.06 });
+        }
+        T.halo([dx0 - 0.4, 1.2, zs + 0.4], 1.8, STOREC, mode ? 0.18 : 0.08, { sx: 1.5, seed: 33 });
+    }
+    // outside, standing on the pavement before the glass: the bins, the ashtray, the capsule
+    // machines, bicycles, a board
+    function storeProps(T, { c, g, WIN, zs, n, L, wq, X0, dx1 }) {
+        const bins = [['モエル', '#3f7f5c'], ['カン', '#c9443a'], ['ビン', '#3f6f9a']];
+        bins.forEach(([w, col], i) => {
+            const x = fromKz(WIN.mull[3]) + 0.2 + i * 0.52;
+            block(T, x, x + 0.48, 0, 0.95, zs + 0.08, zs + 0.5, { top: T.L('#d9d9cc', [0, 1, 0], [x, 1, zs]), x: T.L('#bfbfb2', [1, 0, 0], [x, 0.5, zs]), z: T.L('#e2e2d6', n, [x, 0.5, zs], 1.1) }, { seed: 'bin' + i });
+            T.F(wq(x + 0.04, x + 0.44, 0.62, 0.78, 0.505), L(col, 1.1), 1);
+            T.text3(w, [x + 0.24 + (0.1 * ([...w].length * 1.06 - 0.06)) / 2, 0.76, zs + 0.51], [-0.1, 0, 0], [0, -0.12, 0], '#f6f2e4', { seed: 'binw' + i, gap: 0.06 });
+            T.F(wq(x + 0.1, x + 0.38, 0.84, 0.9, 0.505), L('#2c2f33'), 1);
+        });
+        {   // the ashtray: a drum on a stem
+            const x = fromKz(WIN.mull[3]) + 1.9, zc = zs + 0.6;
+            T.Q([[x - 0.17, 0, zc], [x + 0.17, 0, zc], [x + 0.17, 0.82, zc], [x - 0.17, 0.82, zc]], T.L('#b9bec0', n, [x, 0.5, zc], 1.1), { seed: 'ash', flat: true });
+            T.F([[x - 0.17, 0.7, zc + 0.01], [x + 0.17, 0.7, zc + 0.01], [x + 0.17, 0.82, zc + 0.01], [x - 0.17, 0.82, zc + 0.01]], L('#c9443a', 1.1), 1);
         }
         // the capsule machines and two bicycles along the front
         for (const [x, col] of [[fromKz(WIN.mull[1]) + 0.3, '#d9564a'], [fromKz(WIN.mull[1]) + 0.82, '#4a8fc9']]) {
             block(T, x, x + 0.46, 0, 0.75, zs + 0.06, zs + 0.5, { top: col, x: mul(C(col), 0.8), z: col }, { seed: 'gac' + x, k: 1.2 });
             const m = c.P({ x: x + 0.23, y: 0.98, z: zs + 0.28 });
-            if (m.depth > 0.3) { P.dab(g, m.x, m.y, 0.42 * m.s, 0.42 * m.s, 0, T.L('#dfe8e6', n, [x, 1, zs], 1.2), { seed: 'dome' + x, alpha: 0.75 }); for (let k = 0; k < 6; k++) P.dab(g, m.x + (P.h1(k, x) - 0.5) * 0.25 * m.s, m.y + (0.02 + P.h1(k, x + 1) * 0.12) * m.s, 0.09 * m.s, 0.09 * m.s, 0, ['#f1d34a', '#e96a5a', '#7ac0e9', '#f6f2e8'][k % 4], { seed: 'cap' + k + x }); }
+            if (m.depth > 0.3) { P.dab(g, m.x, m.y, 0.45 * m.s, 0.45 * m.s, 0, T.L('#6f7c7a', n, [x, 1, zs]), { seed: 'rim' + x, alpha: 0.6 }); P.dab(g, m.x, m.y, 0.41 * m.s, 0.41 * m.s, 0, T.L('#dfe8e6', n, [x, 1, zs], 1.2), { seed: 'dome' + x, alpha: 0.6 }); P.dab(g, m.x - 0.13 * m.s, m.y - 0.14 * m.s, 0.1 * m.s, 0.055 * m.s, -0.6, '#ffffff', { seed: 'dhl' + x, alpha: 0.75 }); for (let k = 0; k < 6; k++) P.dab(g, m.x + (P.h1(k, x) - 0.5) * 0.25 * m.s, m.y + (0.02 + P.h1(k, x + 1) * 0.12) * m.s, 0.09 * m.s, 0.09 * m.s, 0, ['#f1d34a', '#e96a5a', '#7ac0e9', '#f6f2e8'][k % 4], { seed: 'cap' + k + x }); }
             T.F(wq(x + 0.08, x + 0.38, 0.35, 0.55, 0.505), L('#f6f2e4', 1.2), 1);
         }
         bicycle(T, [fromKz(WIN.mull[0]) + 0.6, zs + 0.9], -0.08, '#7a9fb8', 'bk1');
@@ -1199,10 +1213,9 @@ const Crossing = (() => {
         {   // a board on the pavement: oden, seventy yen
             const x = dx1 + 1.4, zc = zs + 1.5;
             T.Q([[x - 0.3, 0, zc], [x + 0.3, 0, zc], [x + 0.26, 0.9, zc - 0.15], [x - 0.26, 0.9, zc - 0.15]], T.L('#f2efe2', [0, 0.2, 1], [x, 0.5, zc], 1.1), { seed: 'board', flat: true, wob: 0.3 });
-            T.text3('オデン', [x - 0.22, 0.82, zc - 0.13], [0.15, 0, 0], [0, -0.16, 0.025], '#b8402c', { seed: 'oden', gap: 0.06 });
-            T.text3('70円', [x - 0.17, 0.5, zc - 0.07], [0.11, 0, 0], [0, -0.13, 0.02], '#2b2c33', { seed: 'oden70', gap: 0.06 });
+            T.text3('オデン', [x + 0.22, 0.82, zc - 0.13], [-0.15, 0, 0], [0, -0.16, 0.025], '#b8402c', { seed: 'oden', gap: 0.06 });
+            T.text3('70円', [x + 0.17, 0.5, zc - 0.07], [-0.11, 0, 0], [0, -0.13, 0.02], '#2b2c33', { seed: 'oden70', gap: 0.06 });
         }
-        T.halo([dx0 - 0.4, 1.2, zs + 0.4], 2.6, STOREC, mode ? 0.3 : 0.12, { sx: 1.6, seed: 33 });
     }
     // a bicycle standing on its stand: two rings, its frame, a basket
     function bicycle(T, p, lean, col, seed) {
@@ -1321,6 +1334,7 @@ const Crossing = (() => {
     // the crossing's gear that stands in front of Riku ('far' A's post, 'near' C and D).
     function paintView(g, view, mode, part = 'back') {
         const c = cam(view), T = tk(g, c, mode);
+        if (part === 'props') { storeFront(T, 'props'); tooth(g, 'crossing/props' + mode, 9); return; }
         if (part !== 'back') {
             for (const a of ALARMS) if ((part === 'far' && a.id === 'A') || (part === 'near' && (a.id === 'C' || a.id === 'D'))) alarm(T, a);
             return;
@@ -1345,7 +1359,7 @@ const Crossing = (() => {
         for (const p of POLES) put([p.x, 0, p.z], () => pole(T, p), -0.5);
         VENDS.forEach((v, k) => put([v.x, 0, v.z], () => vend(T, v, k), -0.3));
         for (const a of ALARMS) if (view === 'crossing' ? a.id === 'B' : view === 'night' ? a.id !== 'A' : true) put([a.x, 0, a.z], () => alarm(T, a), -0.2);
-        put([-4, 0, -207], () => storeFront(T), 3);
+        put([-4, 0, -207], () => storeFront(T, view === 'front' ? 'shell' : 'all'), 3);
         put([0, 6, RAIL.z], () => catenary(T, wide ? { masts: [-112, -62, -12.5, 37.5, 87.5, 137.5, 187.5, 237.5, 287.5, 337.5, 387.5] } : {}), 30);
         put([0, 8, -60], () => wires(T), view === 'road' || view === 'night' ? 60 : 0);
         items.sort((a, b) => b.d - a.d);
@@ -1366,7 +1380,7 @@ const Crossing = (() => {
         for (const p of POLES) if (p.lamp) pool(p.x - p.sd * 1.3, p.z, 4.5, LAMPC, 0.2);
         for (const v of VENDS) pool(v.x + v.face[0] * 1.2, v.z + v.face[2] * 1.2, 1.6, '#e3f0ec', 0.22);
         pool(-3.6, -203, 7, STOREC, 0.2);
-        pool(-3.6, -199, 10, STOREC, 0.12);
+        pool(-3.6, -199, 10, STOREC, 0.08);
         pool(5.5, -114.2, 3, LAMPC, 0.16);
     }
     function tooth(g, seed, amp) {
@@ -1765,7 +1779,7 @@ const Crossing = (() => {
                 T.F([q(zc - 0.36, 1.1), q(zc + 0.36, 1.1), q(zc + 0.36, 2.95), q(zc - 0.36, 2.95)], L(IVORY, 0.8), 1);
                 T.F([q(zc - 0.25, 2.05), q(zc + 0.25, 2.05), q(zc + 0.25, 2.8), q(zc - 0.25, 2.8)], L('#1a2230'), 1);
                 T.F([q(zc - 0.55, 3.08), q(zc + 0.55, 3.08), q(zc + 0.55, 3.42), q(zc - 0.55, 3.42)], '#101216', 1);
-                T.text3('カイソク', q(zc - 0.48, 3.38), [0, 0, 0.23], [0, -0.26, 0], '#f4f6ea', { seed: 'dest', gap: 0.05 });
+                T.text3('カイソク', q(zc - 0.48 * sd, 3.38), [0, 0, 0.23 * sd], [0, -0.26, 0], '#f4f6ea', { seed: 'dest', gap: 0.05 });
                 const head = sd < 0;   // the front looks towards −x: the way it runs
                 for (const z of [ZN + 0.42, ZFO - 0.42]) {
                     const m = c.P({ x, y: 1.5, z });
@@ -1841,10 +1855,10 @@ const Crossing = (() => {
             const a = dx0 + w - w * u * 1.0, b = dx0 + w + w * u * 1.0;
             const q = boxed(c.poly([[a, 0.02, zs], [b, 0.02, zs], [b, y1, zs], [a, y1, zs]]));
             if (q.length > 2) { g.save(); g.globalCompositeOperation = 'screen'; P.path(g, q); g.fillStyle = css(STOREC, 0.22 * u); g.fill(); g.restore(); }
-            const sp = boxed(c.poly([[a, 0.03, zs], [b, 0.03, zs], [b + 1.2, 0.03, zs + 3.4], [a - 1.2, 0.03, zs + 3.4]]));
-            if (sp.length > 2) { g.save(); g.globalCompositeOperation = 'screen'; P.veil(g, sp, c.pt([(a + b) / 2, 0, zs]), c.pt([(a + b) / 2, 0, zs + 3.4]), STOREC, 0.45 * u, 0); g.restore(); }
+            const sp = boxed(c.poly([[a, 0.03, zs], [b, 0.03, zs], [b + 0.6, 0.03, zs + 3.4], [a - 0.6, 0.03, zs + 3.4]]));
+            if (sp.length > 2) { const ma = c.P({ x: (a + b) / 2, y: 0, z: zs }); P.soft(g, Math.max(3, 0.12 * ma.s), (gg) => P.veil(gg, sp, c.pt([(a + b) / 2, 0, zs]), c.pt([(a + b) / 2, 0, zs + 3.4]), STOREC, 0.4 * u, 0), { op: 'screen' }); }
             const m = c.P({ x: (a + b) / 2, y: 1.2, z: zs + 0.3 });
-            P.glow(g, m.x, m.y, 2.2 * m.s, 1.8 * m.s, STOREC, 0.35 * u, 'screen');
+            P.glow(g, m.x, m.y, 1.2 * m.s, 1.1 * m.s, STOREC, 0.22 * u, 'screen');
         }
         // the two leaves: the left one slides behind the pier, the right one behind the first pane
         const leaf = (x0, x1, id) => {
@@ -1852,7 +1866,7 @@ const Crossing = (() => {
             T.F([[x0, 0.02, zs], [x1, 0.02, zs], [x1, y1, zs], [x0, y1, zs]], '#dfe9e2', 0.1);
             for (const [a, b, ya, yb] of [[x0, x0 + fr, 0.02, y1], [x1 - fr, x1, 0.02, y1], [x0, x1, 0.02, 0.14], [x0, x1, y1 - 0.06, y1]]) T.Q([[a, ya, zs], [b, ya, zs], [b, yb, zs], [a, yb, zs]], alu, { seed: 'lf' + id + a + ya, flat: true, wob: 0.15 });
             T.L3([x0 + 0.08, 0.3, zs], [x1 - 0.2, 2.0, zs], '#f4f8f0', 0.02, { seed: 'lr' + id, alpha: 0.25, max: 3 });
-            T.text3('ジドウ', [x0 + 0.18, 1.42, zs - 0.002], [0.1, 0, 0], [0, -0.11, 0], '#3a3a42', { seed: 'jd' + id, gap: 0.05, alpha: 0.85 });
+            T.text3('ジドウ', [x1 - 0.18, 1.42, zs - 0.002], [-0.1, 0, 0], [0, -0.11, 0], '#3a3a42', { seed: 'jd' + id, gap: 0.05, alpha: 0.85 });
         };
         const clipOut = () => { const q = boxed(c.poly([[dx0, 0, zs], [dx1 + 0.8, 0, zs], [dx1 + 0.8, y1 + 0.05, zs], [dx0, y1 + 0.05, zs]])); g.beginPath(); P.path(g, q); g.clip(); };
         g.save();
@@ -1900,6 +1914,8 @@ const Crossing = (() => {
         lay(g, env, view, n);
         if (o.halos !== false) halos(g, c, n);
         if (life) live(g, env, view, t, o, n);
+        // the front's props stand on the pavement before the glass: over the doors' leaves
+        if (view === 'front') lay(g, env, view, n, 'props');
     }
     function fore(g, env, view, t, o = {}) {
         const c = cam(view), n = o.night ?? night(t), life = o.life !== false;

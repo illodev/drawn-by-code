@@ -1429,3 +1429,21 @@ now in the hands skill (step 8).
     drawing;
   - review: scrub every drawing where something crosses the face or the outline at 2×
     before sending a stretch.
+
+**Riku's sixth pass, judged at 1:1 and moving (24–42 s, rendered from a snapshot at 14bccca):**
+- **#05:**
+  - the left hand is in the back pocket, traced from a photo of that view: the fingers in,
+    the thumb out, the elbow out to the side;
+  - the jeans are the hip view's grey-blue, with hard cel shade, the seat's crease, the
+    stitching and the folds behind the knees;
+  - the shoulders are 2.2 cm narrower each side;
+  - the back has cel structure: shade shapes, the spine, drape folds, blousing in folds.
+- **#07:** the bag hand is seen. The fingers hook under the bag's bottom edge and the arm
+  pins it to the ribs, traced from a photo of a board carried that way.
+- **#08:**
+  - the far cup slides up behind the jaw and cheek, a drawing and a half behind the near
+    hand, and goes behind the head. I checked every drawing from 37.0 to 38.6 at 2×;
+  - the arm drops from the ear in an arc to the side, the elbow leading, the hand slack;
+  - the sleeve's inside no longer shows through the armhole at 39.17.
+- **Sent to the user:** the hand check of whole frames (`dev/riku-arm3/handcheck6.jpg`),
+  for approval before any final render, and the stretch moving with the song.

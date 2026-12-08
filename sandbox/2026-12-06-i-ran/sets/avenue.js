@@ -2714,6 +2714,7 @@ const Avenue = (() => {
                 }
                 // the items: each painted from the station where it is in the middle of the frame
                 const stationOf = (it) => {
+                    if (it.at !== undefined) return it.at;
                     if (it.tag === 'sign') return it.p[2] + (world.signAt ?? 2.0) * -rig.look;
                     const b = it.box;
                     return b ? (b[0][2] + b[1][2]) / 2 : it.p[2];
@@ -2731,7 +2732,7 @@ const Avenue = (() => {
                     const pb = screenBox(c, it.box ?? [[it.p[0] - 1.5, 0, it.p[2] - 1.5], [it.p[0] + 1.5, Math.max(3.5, it.p[1] + 1.5), it.p[2] + 1.5]], 160);
                     const pc0 = cut(sg, env, Math.max(0, pb[0]), Math.max(0, pb[1]), Math.min(W + 2 * PAD, pb[2]), Math.min(H, pb[3]));
                     if (!pc0) return null;
-                    return { ...pc0, x: pc0.x - PAD, zs, d: depthOf(c, it), first: it.first, id: it.id, tag: it.tag, world: world.name, units: units.slice(n0).map((u) => ({ ...u, c: [u.c[0] - PAD, u.c[1]] })) };
+                    return { ...pc0, x: pc0.x - PAD, zs, d: depthOf(c, it), first: it.first, id: it.id, tag: it.tag, mv: it.mv, world: world.name, units: units.slice(n0).map((u) => ({ ...u, c: [u.c[0] - PAD, u.c[1]] })) };
                 };
                 const got = new Map(), redo = new Map();
                 for (let zs = za; zs <= zb + 1e-6; zs += STEP) {
@@ -2745,7 +2746,7 @@ const Avenue = (() => {
                             if (!pce) { got.set(it.id, null); continue; }
                             got.set(it.id, pce);
                             // (a thing whose painting is centred elsewhere, as a long awning is, is painted again from there)
-                            if (it.tag !== 'sign') { const zm = zs - (rig.look * (pce.x + pce.w / 2 - rig.cx) * pce.d) / rig.f; if (Math.abs(zm - zs) > 0.9) redo.set(it.id, zm); }
+                            if (it.tag !== 'sign' && it.at === undefined && !it.mv) { const zm = zs - (rig.look * (pce.x + pce.w / 2 - rig.cx) * pce.d) / rig.f; if (Math.abs(zm - zs) > 0.9) redo.set(it.id, zm); }
                         }
                     });
                 }
@@ -2918,6 +2919,24 @@ const Avenue = (() => {
         }
         g.restore();
     }
+    // MOVES: how a piece painted from the station zs moves on screen when the camera is at zc.
+    // A thing small in depth slides by f·Δz/d. A plane that contains the road's direction (a
+    // front, a roof's slope, the ground: nx·x + ny·y = k, piece.mv.plane) is sheared, exactly:
+    // 1/depth is linear in v on it, so u' = u + Δz·f·(p + q·(v − cy)). A face square to the road
+    // (z = zw, piece.mv.zw: a side wall, a gable end) scales about the middle of the frame:
+    // u' − cx = (u − cx)·(zc − zw)/(zs − zw), and is gone once the camera is level with it.
+    function moveOf(rig, pb, zc) {
+        const dz = (zc - pb.zs) * rig.look, mv = pb.mv;
+        if (mv && mv.zw !== undefined) {
+            const ka = (zc - mv.zw) / (pb.zs - mv.zw);
+            return ka > 0.004 ? { ka, a: 0, b: 0 } : null;
+        }
+        if (mv && mv.plane) {
+            const [nx, ny, k] = mv.plane, K = k - nx * rig.x - ny * rig.y, p = (nx * rig.look) / K, q = -ny / (rig.f * K);
+            return { ka: 1, a: dz * rig.f * p, b: dz * rig.f * q };
+        }
+        return { ka: 1, a: (rig.f * dz) / pb.d, b: 0 };
+    }
     /**
      * The view of a rig ('side' | 'low') at t: the sky if any, the ground strips, and the pieces and
      * the live things of every world, the farthest first. o:
@@ -2972,9 +2991,13 @@ const Avenue = (() => {
         for (const e of list) {
             if (!e.piece) { e.l.draw(out, c, st); continue; }
             // (a world may mix a piece on its own clock: a window that comes on)
-            const pb = base.items[e.i], wd = WORLDS.find((w) => w.name === pb.world), m = clamp(wd?.pieceMix ? wd.pieceMix(pb, t, st) ?? mixes.get(pb.world) : mixes.get(pb.world)), sh = (rig.f * (zc - pb.zs) * rig.look) / pb.d;
-            const x = pb.x + sh;
-            if (x > W + 20 || x + pb.w < -20) continue;
+            const pb = base.items[e.i], wd = WORLDS.find((w) => w.name === pb.world), m = clamp(wd?.pieceMix ? wd.pieceMix(pb, t, st) ?? mixes.get(pb.world) : mixes.get(pb.world));
+            // How the piece moves from where it was painted (see MOVES): u' = ka·(u − cx) + cx + a + b·(v − cy)
+            const mo = moveOf(rig, pb, zc);
+            if (!mo) continue;
+            const X = (u, v) => mo.ka * (u - rig.cx) + rig.cx + mo.a + mo.b * (v - rig.cy);
+            const xs = [X(pb.x, pb.y), X(pb.x, pb.y + pb.h), X(pb.x + pb.w, pb.y), X(pb.x + pb.w, pb.y + pb.h)];
+            if (Math.min(...xs) > W + 20 || Math.max(...xs) < -20) continue;
             for (const L of [0, 1]) {
                 const set = sets[L];
                 if (!set) continue;
@@ -2984,11 +3007,12 @@ const Avenue = (() => {
                 if (!p) continue;
                 out.save();
                 out.globalAlpha = a;
-                out.drawImage(p.canvas, p.x + sh, p.y, p.w, p.h);
+                out.transform(mo.ka, 0, mo.b, 1, rig.cx * (1 - mo.ka) + mo.a - mo.b * rig.cy, 0);
+                out.drawImage(p.canvas, p.x, p.y, p.w, p.h);
                 out.restore();
             }
             // its units' halos, as the evening has them
-            if (m > 0) for (const u of pb.units) P.glow(out, u.c[0] + sh, u.c[1], u.r * 2.4 + (u.len ?? 0), u.r * 2.4, u.col, 0.42 * 0.55 * m, 'screen');
+            if (m > 0) for (const u of pb.units) P.glow(out, X(u.c[0], u.c[1]), u.c[1], u.r * 2.4 * mo.ka + (u.len ?? 0), u.r * 2.4, u.col, 0.42 * 0.55 * m, 'screen');
         }
         if (sp2) {
             g.save();

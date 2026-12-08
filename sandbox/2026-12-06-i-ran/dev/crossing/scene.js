@@ -19,33 +19,38 @@
         if (view === 'night') { const d = Math.max(0, (tt - (B(51) + 1.0)) * SPEED); return { x: RX, z: -114.6 - d, psi: Math.PI, d, still: d <= 0 }; }
         if (view === 'road') { const d = (tt - B(53)) * SPEED; return { x: RX, z: -124.5 - d, psi: Math.PI, d }; }
         // the front: he comes along the store's pavement to the doors and stops before them
-        const a = [-4.2, -203.6], b = [-8.0, -205.0], len = Math.hypot(b[0] - a[0], b[1] - a[1]), d = clamp((tt - (B(55) + 0.6)) * SPEED / len) * len, u = d / len;
+        const a = [-4.2, -203.6], b = [-8.15, -205.2], len = Math.hypot(b[0] - a[0], b[1] - a[1]), d = clamp((tt - (B(55) + 0.6)) * SPEED / len) * len, u = d / len;
         return { x: lerp(a[0], b[0], u), z: lerp(a[1], b[1], u), psi: u < 1 ? Math.atan2(b[0] - a[0], b[1] - a[1]) : Math.PI, d, still: u >= 1 };
     };
-    // the stand-in, drawn on its own layer so that the train's and the doors' light can be laid on it
-    let layer = null;
+    // the stand-in, drawn straight on the frame (its floor shadow multiplies the road); the
+    // train's, the doors' and the alarm's light is laid over the figure only, through a mask of it
+    let mask = null, lay = null;
+    const canvasLike = (cv, old) => { if (old && old.width === cv.width && old.height === cv.height) return old; const n = document.createElement('canvas'); n.width = cv.width; n.height = cv.height; return n; };
     function riku(g, env, view, t, o) {
         const c = Crossing.cam(view), w = where(view, t), L = (col, k) => Crossing.under(view, col, w.x, w.z, t, k);
-        const cv = g.canvas;
-        if (!layer || layer.width !== cv.width || layer.height !== cv.height) { layer = document.createElement('canvas'); layer.width = cv.width; layer.height = cv.height; }
-        const lg = layer.getContext('2d');
-        lg.setTransform(1, 0, 0, 1, 0, 0);
-        lg.clearRect(0, 0, layer.width, layer.height);
-        lg.setTransform(g.getTransform());
-        Mob.draw(lg, camOf(c), 'riku', w.x, w.z, L, w.still ? { psi: w.psi, shade: 1 } : { psi: w.psi, ph: w.d / 1.24, stride: 1.24, shade: 1 });
-        // the light by screen x, in strips, over the figure only
-        const p = c.P({ x: w.x, y: 0.9, z: w.z }), half = 0.5 * p.s, o2 = { ...o, riku: [w.x, w.z] };
-        lg.globalCompositeOperation = 'source-atop';
+        const pose = w.still ? { psi: w.psi, shade: 1 } : { psi: w.psi, ph: w.d / 1.24, stride: 1.24, shade: 1 };
+        Mob.draw(g, camOf(c), 'riku', w.x, w.z, L, pose);
+        const p = c.P({ x: w.x, y: 0.9, z: w.z }), half = 0.5 * p.s, o2 = { ...o, riku: [w.x, w.z] }, strips = [];
         for (let X = p.x - half; X < p.x + half; X += 6) {
             for (const f of [Crossing.trainLight, Crossing.doorLight, Crossing.alarmLight]) {
                 const l = f(view, X + 3, t, o2);
-                if (l.k > 0.01) { lg.fillStyle = `rgba(${l.col[0]},${l.col[1]},${l.col[2]},${(0.45 * l.k).toFixed(3)})`; lg.fillRect(X, 0, 6, 1080); }
+                if (l.k > 0.01) strips.push([X, l]);
             }
         }
-        lg.globalCompositeOperation = 'source-over';
+        if (!strips.length) return;
+        const cv = g.canvas;
+        mask = canvasLike(cv, mask);
+        lay = canvasLike(cv, lay);
+        const mg = mask.getContext('2d'), yg = lay.getContext('2d');
+        for (const q of [mg, yg]) { q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over'; q.clearRect(0, 0, cv.width, cv.height); q.setTransform(g.getTransform()); }
+        Mob.draw(mg, camOf(c), 'riku', w.x, w.z, L, pose);
+        for (const [X, l] of strips) { yg.fillStyle = `rgba(${l.col[0]},${l.col[1]},${l.col[2]},${(0.45 * l.k).toFixed(3)})`; yg.fillRect(X, 0, 6, 1080); }
+        yg.setTransform(1, 0, 0, 1, 0, 0);
+        yg.globalCompositeOperation = 'destination-in';
+        yg.drawImage(mask, 0, 0);
         g.save();
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.drawImage(layer, 0, 0);
+        g.drawImage(lay, 0, 0);
         g.restore();
     }
     const SHOTS = () => [[B(47), B(49), 'roofs'], [B(49), B(51), 'crossing'], [B(51), B(53), 'night'], [B(53), B(55), 'road'], [B(55), B(57) + 1.5, 'front']];
