@@ -8,7 +8,7 @@
         draw(g, t, env) {
             Cel.begin(g, env);
             if (t < 100) Avenue.back(g, env, 'dawn', 272, { life: false });
-            else Avenue.sideBack(g, env, 'adawn', t, { z: Avenue.dawnZ(t) });
+            else Avenue.sideBack(g, env, 'adawn', t, { z: Avenue.dawnZ(t), grocer: true });
         },
     });
 })();

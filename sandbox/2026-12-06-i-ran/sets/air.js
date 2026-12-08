@@ -580,7 +580,7 @@ const Air = (() => {
         const { c, g } = T, x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, e = b.hgt, gy = TP.GROUND, ov = 0.45;
         const ctr = [b.x, e, b.z], s = c.scaleAt(ctr);
         if (s < 0.6) return;
-        const wallC = b.wood ? TK.wood[b.seed % 2] : TW[b.wall], roofC = TR[b.roof];
+        const wallC = b.wallC ?? (b.wood ? TK.wood[b.seed % 2] : TW[b.wall]), roofC = b.roofC ?? TR[b.roof];
         const zr = b.axis === 'z', rise = b.rise, k = rise / ((zr ? b.w : b.d) / 2);
         // walls that face us: [normal, corners (bottom-left, bottom-right, top-right, top-left), gable?]
         const walls = [
@@ -723,7 +723,7 @@ const Air = (() => {
         const { c, g } = T, x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, e = b.hgt, gy = TP.GROUND, pa = 0.55;
         const ctr = [b.x, e, b.z], s = c.scaleAt(ctr);
         if (s < 0.6) return;
-        const wallC = mix(TW[b.wall], TK.concrete, 0.45);
+        const wallC = b.wallC ?? mix(TW[b.wall], TK.concrete, 0.45);
         const walls = [
             [[-1, 0, 0], [[x0, gy, z1], [x0, gy, z0], [x0, e + pa, z0], [x0, e + pa, z1]]],
             [[1, 0, 0], [[x1, gy, z0], [x1, gy, z1], [x1, e + pa, z1], [x1, e + pa, z0]]],
@@ -1401,9 +1401,535 @@ const Air = (() => {
     }
     const T0 = (g, c) => tools(g, c);
 
+
+    // ==================================================================================== WIRES
+    // Over a street of the left bank that runs from the river inland (along x, at z = WIRE.z),
+    // low over the roofs beside it (the eye 10 m up, over a lane between two rows of houses),
+    // looking along it inland (+x) and up: the street's poles both sides carry their 6.6 kV lines,
+    // the low-voltage racks, the telephone cables, the drops to every house, and the town's lines
+    // along z cross it. They run across it (+z, screen-left) 4.5 m over our heads, the camera with
+    // them, so the whole web of wires sweeps past; the sparrows on the wires burst off as they pass.
+    const WS = { z: WIRE.z, south: WIRE.z - 3.4, north: WIRE.z + 3.4, H: 13.6, step: 26 };
+    VIEWS.wires = {
+        name: 'wires', bars: [151, 153], world: 'town', eye: [-93.8, 10.2, 49], yaw: 90, pitch: 20, f: 1050, cy: 540, run: [0, 0, 1], azOff: 0,
+        marks: { run: [-86.5, 50, 14.6] }, pass: 152, sMid: 8, sMar: 9.5, figHaze: 0.04,
+    };
+    // the street's poles: [x, z, side]; the town's lines along z that cross it
+    const WPOLES = [];
+    for (let x = -46; x > -330; x -= WS.step) WPOLES.push([x, WS.south, -1]);
+    for (let x = -59; x > -330; x -= WS.step) WPOLES.push([x, WS.north, 1]);
+    const ZLINES = [{ x: -78.5, zs: [14, 43, 72, 101, 130] }, { x: -66, zs: [-24, 4, 30, 56, 82] }, { x: -40.2, zs: [8, 35, 62, 89] }, { x: -107, zs: [5, 36, 67, 98] }];
+    // the wires of the street, each a list of [a, b, sag, width-k] spans (computed once)
+    let WIRES = null;
+    function wireSpans() {
+        if (WIRES) return WIRES;
+        const out = [], G = TP.GROUND, Hp = WS.H;
+        for (const side of [-1, 1]) {
+            const ps = WPOLES.filter((p) => p[2] === side).map((p) => p[0]).sort((a, b) => b - a), z = side < 0 ? WS.south : WS.north;
+            for (let i = 0; i < ps.length - 1; i++) {
+                const xa = ps[i], xb = ps[i + 1];
+                for (const [dz, dy, sag, k, kind] of [[-0.8, -0.25, 0.5, 1, 'hv'], [0, -0.18, 0.48, 1, 'hv'], [0.8, -0.25, 0.52, 1, 'hv'], [-0.4, -1.7, 0.6, 1.1, 'lv'], [0.4, -1.7, 0.62, 1.1, 'lv'], [0, -2.6, 0.7, 1.3, 'lv'], [0.25 * side, -4.9, 0.9, 2.2, 'tel'], [-0.2 * side, -5.4, 1.0, 1.5, 'tel']])
+                    out.push({ a: [xa, G + Hp + dy, z + dz], b: [xb, G + Hp + dy, z + dz], sag, k, kind, side, i });
+                // the drops: from the rack to the houses on its side, three or four a span
+                const r = P.rng('wdrop' + side + i);
+                for (let j = 0, n = 3 + Math.floor(r() * 2); j < n; j++) {
+                    const u = (j + 0.3 + r() * 0.4) / n, x = lerp(xa, xb, u), from = r() < 0.5 ? [xa, G + Hp - 1.7, z] : [xb, G + Hp - 1.7, z];
+                    out.push({ a: from, b: [x + (r() - 0.5) * 3, G + 5.8 + r() * 1.2, z + side * (4.2 + r() * 1.5)], sag: 0.4, k: 0.9, kind: 'drop', side, i });
+                }
+            }
+        }
+        // spans across the street from pole to pole, and to the town's lines that cross it
+        for (const [x, z] of WPOLES.filter((p) => p[2] < 0).slice(0, 8)) {
+            const n = WPOLES.find((p) => p[2] > 0 && Math.abs(p[0] - (x - 13)) < 1);
+            if (n) out.push({ a: [x, G + WS.H - 1.7, z], b: [n[0], G + WS.H - 1.7, n[1]], sag: 0.5, k: 1, kind: 'lv', side: 0 });
+        }
+        for (const L of ZLINES) for (let i = 0; i < L.zs.length - 1; i++) {
+            const za = L.zs[i], zb = L.zs[i + 1];
+            for (const [dx, dy, sag, k] of [[-0.75, -0.25, 0.45, 1], [0, -0.18, 0.42, 1], [0.75, -0.25, 0.46, 1], [-0.35, -1.55, 0.55, 1.1], [0.35, -1.55, 0.55, 1.1], [0.15, -4.6, 0.75, 1.9]])
+                out.push({ a: [L.x + dx, G + 11.6 + dy, za], b: [L.x + dx, G + 11.6 + dy, zb], sag, k, kind: 'z', side: 0 });
+        }
+        return (WIRES = out);
+    }
+    // a wire's points (a catenary's sag as a parabola), cut where it passes the eye's depth
+    const wirePt = (w, u) => [lerp(w.a[0], w.b[0], u), lerp(w.a[1], w.b[1], u) - w.sag * 4 * u * (1 - u), lerp(w.a[2], w.b[2], u)];
+    function drawWires(g, c, near, far, t) {
+        const sv = WORLD.sv;
+        g.lineCap = 'round';
+        for (const w of wireSpans()) {
+            const N = 24, pts = [];
+            for (let k = 0; k <= N; k++) pts.push(wirePt(w, k / N));
+            let path = [];
+            const flush = () => {
+                if (path.length > 1) {
+                    const mid = path[path.length >> 1], s = c.scaleAt(mid.p);
+                    const col = mix(litTown(c, w.kind === 'drop' ? pc('#2f2e36') : TK.wire, [0, 1, 0], mid.p, 0), litTown(c, pc('#c79a6a'), [0, 1, 0], mid.p, 1), 0.28);
+                    g.strokeStyle = css(col, 0.95);
+                    g.lineWidth = clamp(s * 0.016 * w.k, 0.7, 7 * w.k);
+                    g.beginPath();
+                    path.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+                    g.stroke();
+                    // the sunlit top of a near wire
+                    if (s > 60) { g.strokeStyle = css(litTown(c, pc('#e0b27c'), [0, 1, 0], mid.p, 1), 0.7); g.lineWidth = clamp(s * 0.005 * w.k, 0.5, 2.2); g.beginPath(); path.forEach((q, i) => (i ? g.lineTo(q.x, q.y - s * 0.006) : g.moveTo(q.x, q.y - s * 0.006))); g.stroke(); }
+                }
+                path = [];
+            };
+            // (cut exactly where the wire crosses the depth that splits back from fore, or the eye's plane)
+            const lo = Math.max(near, c.near * 4), inside = (d) => d >= lo && d < far, push = (p) => { const q = c.pt(p); path.push({ x: q[0], y: q[1], p }); };
+            let dPrev = null;
+            for (let k = 0; k <= N; k++) {
+                const d = c.depth(pts[k]);
+                if (dPrev !== null && inside(d) !== inside(dPrev)) {
+                    const edge = (dPrev < lo) !== (d < lo) ? lo : far, u = (edge - dPrev) / (d - dPrev), p = add(pts[k - 1], sc3(sub(pts[k], pts[k - 1]), clamp(u)));
+                    push(p);
+                    if (!inside(d)) flush();
+                }
+                if (inside(d)) push(pts[k]);
+                dPrev = d;
+            }
+            flush();
+        }
+    }
+    // a pole of the street (or of a line along z) with its arms, insulators, transformer
+    function wirePole(T, x, z, along, Hp, i) {
+        const { c, g } = T, G = TP.GROUND, top = [x, G + Hp, z], s = c.scaleAt(top), ax = along === 'x' ? [0, 0, 1] : [1, 0, 0];
+        if (c.depth(top) < 1.5 || s < 0.5) return;
+        const col = litTown(c, TK.pole, [-1, 0, 0], top, 0), w = clamp(s * 0.32, 1, 40), lit = sunlit([x, G + Hp - 0.4, z - 0.25], WORLD.sv);
+        T.R([x, G, z], top, col, w, { taper: false, dry: 0, wob: 0.1 });
+        if (s > 5) {
+            let y0 = G + Hp;
+            for (let y = G + Hp - 0.3; y > G; y -= 0.4) { if (!sunlit([x, y, z - 0.2], WORLD.sv)) break; y0 = y; }
+            if (y0 < G + Hp - 0.2) T.R([x, y0, z - 0.13], [x, G + Hp, z - 0.13], litTown(c, TK.pole, [0, 0, -1], top, 1), w * 0.4, { taper: false, wob: 0.1 });
+            for (let y = G + 2.4; y < G + Hp - 1; y += 0.9) { const sg = Math.round(y / 0.9) % 2 ? 1 : -1; T.R([x, y, z].map((v, k) => v + ax[k] * sg * 0.18), [x, y, z].map((v, k) => v + ax[k] * sg * 0.4), tone(col, -0.15), clamp(s * 0.04, 0.5, 3), { taper: false }); }
+            // the bands: its number plate, an advertisement wrapped round it at eye height
+            if (s > 12) for (let y = G + 1.8; y < G + 3.1; y += 1.3) { const a = [x - 0.18, y, z - 0.18], b2 = [x - 0.18, y + 0.9, z + 0.18]; T.F([a, [x - 0.18, y, z + 0.18], b2, [x - 0.18, y + 0.9, z - 0.18]], litTown(c, y < 2.5 ? pc('#e9e4d6') : pc('#d9a43a'), [-1, 0, 0], a, 0)); }
+        }
+        for (const [dy, hl, kind] of [[-0.3, 1.0, 'pin'], [-1.7, 0.6, 'rack'], [-2.6, 0.35, 'rack']]) {
+            const a = add(top, add(sc3(ax, -hl), [0, dy, 0])), b = add(top, add(sc3(ax, hl), [0, dy, 0])), ac = litTown(c, TK.steel, [0, 0, -1], a, lit);
+            T.R(a, b, ac, clamp(s * 0.1, 0.8, 12), { taper: false, dry: 0 });
+            if (s > 2.5) for (const k of kind === 'pin' ? [-0.8, 0, 0.8] : [-0.6, 0.6]) {
+                const p = add(top, add(sc3(ax, hl * k), [0, dy + (kind === 'pin' ? 0.13 : -0.04), 0])), q = c.pt(p), ic = litTown(c, TK.insul, [0, -0.3, -1], p, lit), r0 = clamp(s * 0.09, 1, 16);
+                P.dab(g, q[0], q[1], r0 * 1.7, r0 * 2.3, 0, ic);
+                if (s > 14) { P.dab(g, q[0] - r0 * 0.3, q[1] - r0 * 0.5, r0 * 0.6, r0 * 0.7, 0, tone(ic, 0.12), { alpha: 0.8 }); for (const yy of [-0.35, 0.2]) P.rule(g, [q[0] - r0 * 0.9, q[1] + yy * r0], [q[0] + r0 * 0.9, q[1] + yy * r0], tone(ic, -0.2), Math.max(0.6, r0 * 0.12), { alpha: 0.6 }); }
+            }
+            if (kind === 'pin' && s > 5) for (const sg of [-1, 1]) T.R(add(top, add(sc3(ax, sg * hl * 0.75), [0, dy, 0])), add(top, [0, dy - 0.75, 0]), ac, clamp(s * 0.04, 0.5, 4), { taper: false });
+        }
+        if (i % 2 === 0) {   // the transformer and its cutouts
+            const tc = add(top, add(sc3(ax, 0.1), [0.45, -3.6, 0])), tw = (dx, dy) => add(tc, [0, dy, 0].map((v, k) => v + ax[k] * dx));
+            const body = litTown(c, TK.trans, [-1, 0, 0], tc, sunlit(tw(0, 0.6), WORLD.sv));
+            T.Q([tw(-0.32, -0.6), tw(0.32, -0.6), tw(0.32, 0.6), tw(-0.32, 0.6)], body, { flat: true });
+            if (s > 4) {
+                T.F([tw(-0.32, -0.6), tw(-0.12, -0.6), tw(-0.12, 0.6), tw(-0.32, 0.6)], tone(body, -0.08, 0.1));
+                for (const yy of [-0.35, -0.1, 0.15]) T.R(tw(-0.32, yy), tw(0.32, yy), tone(body, -0.12), clamp(s * 0.02, 0.4, 2), { alpha: 0.5 });
+                T.R(tw(-0.36, 0.64), tw(0.36, 0.64), tone(body, 0.12), clamp(s * 0.08, 0.6, 6), { taper: false });
+                T.R(tw(-0.25, -0.15), tw(-0.25, -0.15).map((v, k) => v - [1, 0, 0][k] * 0.5), litTown(c, TK.steel, [-1, 0, 0], tc, 0), clamp(s * 0.06, 0.5, 4), { taper: false });   // its bracket to the pole
+                for (const k of [-0.15, 0.15]) { const q = c.pt(tw(k, 0.82)); P.dab(g, q[0], q[1], s * 0.08, s * 0.15, 0, litTown(c, TK.insul, [-1, 0, 0], tc, 0)); }
+                for (const k of [-0.55, 0.55]) { const ct = add(top, add(sc3(ax, k), [0, -1.1, 0])); T.R(ct, add(ct, [0, -0.5, 0]), litTown(c, pc('#d7cfbd'), [-1, 0, 0], ct, lit), clamp(s * 0.07, 0.6, 6), { taper: false }); T.R(add(ct, [0, -0.5, 0]), tw(k * 0.3, 0.82), litTown(c, TK.wire, [-1, 0, 0], ct, 0), clamp(s * 0.02, 0.5, 2)); }
+            }
+        }
+        if (s > 6) {   // the guy wire's yellow guard, a lamp on every third
+            if (i % 3 === 0) { const h = add(top, [0, -5.2, 0].map((v, k) => v + ax[k] * 0)), arm = add(h, [-1.4, 0, 0]); T.R(h, arm, col, clamp(s * 0.07, 0.6, 6), { taper: false }); const q = c.pt(arm); P.dab(g, q[0], q[1], s * 0.55, s * 0.22, 0, litTown(c, pc('#dcd8ce'), [0, -1, 0], arm, 0)); }
+        }
+    }
+    // the sparrows: rows on the near wires; when the two of them pass (bar 152 by default), each
+    // takes off in turn, nearest first, and flies up and away in a curve, flapping on twos
+    function sparrows(view, t, o) {
+        const c = cam(view, 0), tPass = o.pass ?? B(VIEWS[view].pass), out = [], r = P.rng('sparrows');
+        const runX = VIEWS[view].marks.run[0];
+        for (const w of wireSpans()) {
+            if (w.kind === 'drop' || w.kind === 'z') continue;
+            if (Math.abs(lerp(w.a[0], w.b[0], 0.5) - runX) > 30 || w.side === 0) continue;
+            const n = w.kind === 'tel' ? 5 : w.kind === 'lv' ? 4 : 2;
+            for (let i = 0; i < n; i++) {
+                const u = 0.12 + r() * 0.76, p = wirePt(w, u), d = Math.hypot(p[0] - runX, p[2] - WS.z), seed = out.length;
+                out.push({ p, w, dir: r() < 0.5 ? -1 : 1, t0: tPass - 0.1 + d * 0.035 + r() * 0.12, seed, face: r() < 0.5 ? -1 : 1, kind: r() < 0.15 ? 'tree' : 'house' });
+            }
+        }
+        return out;
+    }
+    let SPARROWS = null;
+    function drawSparrows(g, view, t, o, near, far) {
+        const s = runOf(view, t, o), c = cam(view, s), list = SPARROWS ?? (SPARROWS = sparrows(view, t, o)), tw = twos(t);
+        for (const b of list) {
+            const dt = tw - b.t0;
+            let p = b.p, fl = 0, perch = dt < 0;
+            if (!perch) {
+                // up and away from the runners, then levelling off
+                const k = Math.min(dt, 2.2), hd = b.dir;
+                p = add(b.p, [hd * 4.5 * k + 1.2 * k * k, 5.5 * k - 1.0 * k * k, 2.5 * k * b.face]);
+                fl = Math.sin(dt * 12 * Math.PI * 1.0 + b.seed);
+            }
+            const d = c.depth(p);
+            if (d < near || d >= far || d < 0.6) continue;
+            const q = c.pt(p), sc = c.scaleAt(p), L = (col, k) => litTown(c, col, [0, 1, 0], p, k);
+            const len = sc * 0.15;
+            if (len < 0.8) continue;
+            if (perch) {
+                // a round brown body on the wire, its tail down, its head turned on twos
+                const look = (Math.floor(tw * 2 + b.seed) % 3) - 1;
+                P.dab(g, q[0], q[1] - len * 0.42, len * 0.62, len * 0.55, 0, L(pc('#7a5a44'), 0));
+                P.dab(g, q[0] + b.face * len * 0.08, q[1] - len * 0.28, len * 0.4, len * 0.3, 0, L(pc('#d6c7b0'), 0));   // its pale breast
+                P.dab(g, q[0] + b.face * len * 0.22 + look * len * 0.05, q[1] - len * 0.78, len * 0.36, len * 0.34, 0, L(pc('#6a4636'), 0));
+                P.dab(g, q[0] + b.face * len * 0.28 + look * len * 0.05, q[1] - len * 0.72, len * 0.14, len * 0.1, 0, L(pc('#efe7dc'), 0));   // its white cheek
+                P.rule(g, [q[0] - b.face * len * 0.2, q[1] - len * 0.3], [q[0] - b.face * len * 0.45, q[1] + len * 0.15], L(pc('#5a4030'), 0), Math.max(0.8, len * 0.14));
+                if (len > 6) P.dab(g, q[0] + b.face * len * 0.3 + look * len * 0.05, q[1] - len * 0.8, Math.max(0.8, len * 0.06), Math.max(0.8, len * 0.06), 0, pc('#1d1a20'));
+                continue;
+            }
+            // in flight: the body and two wings up or down
+            const wing = len * 0.9, up = fl > 0, ang = Math.atan2(-5.5, b.dir * 4.5);
+            const body = L(pc('#7a5a44'), 0.3);
+            P.dab(g, q[0], q[1], len * 0.7, len * 0.38, ang * 0.3, body);
+            for (const sg of [-1, 1]) P.stroke(g, [[q[0], q[1]], [q[0] + sg * wing * 0.5, q[1] + (up ? -wing * 0.55 : wing * 0.25)], [q[0] + sg * wing, q[1] + (up ? -wing * 0.35 : wing * 0.45)]], Math.max(1, len * 0.28), L(pc('#6a4c3a'), 0.4), { t0: 0.8, t1: 0.2 });
+        }
+    }
+    function wiresRow(g, bx, c, x0, x1) {
+        const T = tools(g, c, bx), zr = zSpan(c, Math.max(8, x1 - c.eye[0]), (bx[2] - bx[0] - W) / 2);
+        WORLD.sv = SV_TOWN; WORLD.azOff = 0; WORLD.grid = () => grid(); WORLD.haze = 520; WORLD.mist = 0.3;
+        const d0 = x0 - c.eye[0], d1 = x1 - c.eye[0];
+        // the street's tarmac where it shows between the rows
+        const st = [[x0, TP.GROUND, WS.south - 0.2], [x0, TP.GROUND, WS.north + 0.2], [x1, TP.GROUND, WS.north + 0.2], [x1, TP.GROUND, WS.south - 0.2]];
+        T.Q(st, litTown(c, TK.asphalt, [0, 1, 0], st[0], 0), { seed: 'wst' + x0, flat: true });
+        townBand(T, d0, d1, zr, {});
+    }
+    function wiresFar(g, bx, c) {
+        const T = tools(g, c, bx), zr = zSpan(c, 200, (bx[2] - bx[0] - W) / 2);
+        WORLD.sv = SV_TOWN; WORLD.azOff = 0; WORLD.grid = () => grid(); WORLD.haze = 520; WORLD.mist = 0.3;
+        fields(T, 380, 2400, zr[0] - 600, zr[1] + 600);
+        townBand(T, 40 - c.eye[0], 480 - c.eye[0], [zr[0] - 200, zr[1] + 200], { via: true });
+        levee(T, 1, zr[0], zr[1]);
+        const pts = boxed(c.poly([[-20, 0, zr[0]], [-20, 0, zr[1]], [20.2, 0, zr[1]], [20.2, 0, zr[0]]]), ...bx);
+        if (pts.length > 2) waterBed(g, c, pts, { col: TK.water, seed: 'wriver' });
+        const strip0 = [[-40.5, TP.GROUND, zr[0]], [-40.5, TP.GROUND, zr[1]], [-36, TP.GROUND, zr[1]], [-36, TP.GROUND, zr[0]]];
+        T.Q(strip0, litTown(c, TK.asphalt, [0, 1, 0], strip0[0], 0), { seed: 'wfoot', flat: true });
+        levee(T, -1, zr[0], zr[1]);
+    }
+    function wiresBack(g, env, t, o) {
+        const v = VIEWS.wires, s = clamp(runOf('wires', t, o), v.sMid - v.sMar, v.sMid + v.sMar), cm = cam('wires', v.sMid), c = cam('wires', s);
+        WORLD.sv = SV_TOWN; WORLD.azOff = 0; WORLD.grid = () => grid(); WORLD.haze = 520; WORLD.mist = 0.3;
+        const sky = Motion.sprite('air/wires/sky', { x: -20, y: -20, w: W + 40, h: H + 40 }, env.k, (gg) => {
+            skyPaint(gg, cm, 0, { x0: -20, y0: -20, x1: W + 20, y1: H + 20, seed: 'wires' });
+            hills(tools(gg, cm, [-60, -60, W + 60, H + 60]), cm.eye[2] - 9000, cm.eye[2] + 9000);
+            P.gouache(gg, 1);
+        });
+        sky.draw(g);
+        // the rows of houses, far to near, each its own strip at its depth (the levee, the river and
+        // the right bank in one strip on the horizon)
+        for (const [xn, xf] of [[-40, 600], [-53, -40], [-69, -53], [-82, -69], [-93, -82]]) {
+            const dref = xn > -41 ? 120 : (xn + xf) / 2 - cm.eye[0];
+            const sp = strip(env, 'wires/row' + xn, cm, dref, v.sMar, -20, H + 20, (gg, bx) => (xn > -41 ? wiresFar(gg, bx, cm) : wiresRow(gg, bx, cm, xn, xf)));
+            slideDraw(g, sp, (v.f * (s - v.sMid)) / dref);
+        }
+        // the poles and the wires behind the two of them, live (they sweep past at every depth)
+        const T = tools(g, c), rd = v.marks.run[0] - c.eye[0];
+        const poles = WPOLES.map(([x, z, side], i) => ({ d: c.depth([x, 8, z]), f: () => wirePole(T, x, z, 'x', WS.H, i) }))
+            .concat(ZLINES.flatMap((L) => L.zs.map((z, i) => ({ d: c.depth([L.x, 8, z]), f: () => wirePole(T, L.x, z, 'z', 11.6, i) }))));
+        poles.filter((p) => p.d >= rd + 1).sort((a, b) => b.d - a.d).forEach((p) => p.f());
+        drawWires(g, c, rd + 1, 1e9, t);
+        drawSparrows(g, 'wires', t, o, rd + 1, 1e9);
+        if (o.between) o.between(g);
+    }
+    function wiresFore(g, env, t, o) {
+        const v = VIEWS.wires, s = clamp(runOf('wires', t, o), v.sMid - v.sMar, v.sMid + v.sMar), c = cam('wires', s), rd = v.marks.run[0] - c.eye[0];
+        WORLD.sv = SV_TOWN; WORLD.azOff = 0; WORLD.grid = () => grid();
+        const T = tools(g, c);
+        const poles = WPOLES.map(([x, z, side], i) => ({ d: c.depth([x, 8, z]), f: () => wirePole(T, x, z, 'x', WS.H, i) }))
+            .concat(ZLINES.flatMap((L) => L.zs.map((z, i) => ({ d: c.depth([L.x, 8, z]), f: () => wirePole(T, L.x, z, 'z', 11.6, i) }))));
+        poles.filter((p) => p.d < rd + 1).sort((a, b) => b.d - a.d).forEach((p) => p.f());
+        drawWires(g, c, 0, rd + 1, t);
+        drawSparrows(g, 'wires', t, o, 0, rd + 1);
+    }
+
+
+    // ==================================================================================== AVENUE
+    // The road's plan (sets/avenue.js, road.js, crossing.js: x across the road, +x on the right of
+    // whoever looks up the avenue, z along it from the avenue's near mouth, +z into the avenue; its
+    // +z at the dome's azimuth AZ_ROAD), from high over the store's back, looking up the road at
+    // the avenue and down: the store's forecourt at the bottom left, the road up the frame past
+    // the crossing and the station to the avenue's arched roof at the top right, lit by the sun
+    // behind us on the right. Nothing moves the camera; the walkman falls (Air.fall).
+    const RD = {
+        HALF: 3.6, AV: { z0: 3, z1: 61.5, eave: 6.2, apex: 8.4, R: 4.045, bay: 4.5, deep: 8.5 }, RAIL: { z: -120, tracks: [-118.25, -121.75], bed: [-123.7, -116.3] },
+        T: { n: -197, s: -203.4 }, STORE: { x0: -9.7, x1: 1.75, z0: -212.4, z1: -206, h: 4.3 }, MAT: [-7.8, -204.55], PLAT: { x0: 5.6, x1: 92, z0: -116.75, z1: -113.75 },
+        STATION: { x0: 6.2, x1: 14.2, z0: -96.6, z1: -88.6, h: 3.0 }, FOOT: { x0: -20.4, x1: -18.6, z0: -127.8, z1: -112.2, y: 6.75 },
+    };
+    VIEWS.avenue = {
+        name: 'avenue', bars: [154, 155], world: 'road', eye: [-6, 90, -228], yaw: -8, pitch: -50, roll: 40, f: 1000, cy: 540, run: [0, 0, 0], azOff: AZ_ROAD,
+        marks: { run: [-5, -226, 86] }, figHaze: 0.1,
+    };
+    // the crossing's town grid, built as sets/crossing.js builds it (same seed, same order), then
+    // the road's lots (road.js's and the crossing's), the avenue's shops, and the town beyond
+    const XWALLS = ['#e4dccb', '#d8cdb9', '#c8ccc8', '#b9a68f', '#dedfd5', '#a8b3b6', '#cbb698', '#d6c4b4', '#bfc6bd', '#e6d7c8'].map(pc);
+    const XROOFS = ['#5a6370', '#4b5261', '#76584b', '#5d6c66', '#40474f', '#866657', '#64707e', '#566a7c'].map(pc);
+    let RDH = null, RDG = null;
+    function roadHouses() {
+        if (RDH) return RDH;
+        const out = [], r = P.rng('crossing/lots'), pick = (a) => a[Math.floor(r() * a.length)];
+        const LZ = [], rg = P.rng('crossing/grid');
+        for (let z = 40; z > -420; z -= 40 + Math.floor(rg() * 3) * 6) LZ.push(z);
+        const LX = [-106, -78, -50, -22, 20, 48, 76, 104, 132, 160, 188, 216, 244, 272, 300, 328, 356, 384, 412];
+        const house = (x0, x1, z0, z1, face, o = {}) => {
+            const floors = o.floors ?? (r() < 0.12 ? 1 : r() < 0.88 ? 2 : 3), flat = o.flat ?? (floors >= 3 && r() < 0.7);
+            const roof = flat ? 'flat' : r() < 0.3 ? 'hip' : 'gable', ridge = o.ridge ?? (r() < 0.65 ? (face[0] === 'x' ? 'z' : 'x') : face[0] === 'x' ? 'x' : 'z'), rise = 1.4 + r() * 0.9;
+            const wall = pick(XWALLS), roofc = pick(XROOFS), lit = r(), tree = r() < 0.35;
+            out.push({ x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, floors, flat, hgt: floors * 2.85 + 0.35, axis: ridge, riseAbs: rise, wallC: wall, roofC: roofc, kind: o.kind ?? 'house', treeNext: tree, seed: 30000 + out.length });
+        };
+        for (let x = -16, k = 0; x > -60; k++) { const w = 6 + r() * 5; house(x - w, x - 0.3, -194.8 + (k % 2 ? 4 : 0) - 9, -194.8, 'z-', { kind: 'shop', floors: 2 + (k % 2), flat: k % 3 === 0 }); x -= w; }
+        for (let x = 15, k = 0; x < 60; k++) { const w = 6 + r() * 5; house(x + 0.3, x + w, -194.8 - 9, -194.8, 'z-', { kind: 'shop', floors: 2, flat: k % 2 === 0 }); x += w; }
+        house(2.4, 9.4, -213, -206.6, 'z+', { kind: 'shop', floors: 2, ridge: 'x' });
+        house(-17.5, -10.6, -214, -206.8, 'z+', { kind: 'house', floors: 2, ridge: 'x' });
+        for (let i = 0; i < LX.length - 1; i++) {
+            const xa = LX[i] + 2.2, xb = LX[i + 1] - 2.2;
+            for (let j = 0; j < LZ.length - 1; j++) {
+                const za = LZ[j] - 2.2, zb = LZ[j + 1] + 2.2;
+                for (const half of [0, 1]) {
+                    const hx0 = half ? (xa + xb) / 2 + 0.3 : xa, hx1 = half ? xb : (xa + xb) / 2 - 0.3;
+                    if (Math.abs((hx0 + hx1) / 2) < 22 && za > -200) continue;
+                    if (hx0 < 1010 && hx1 > 890) continue;
+                    let z = za;
+                    while (z > zb + 4) {
+                        const w = 8 + r() * 6, z0 = Math.max(z - w, zb);
+                        if (z0 < -112 && z > -128) { z = -128; continue; }
+                        if (z - z0 < 4) break;
+                        const big = r() < 0.07;
+                        house(hx0 + 0.6, hx1 - 0.6, z0 + 0.4, z - 0.4, half ? 'x+' : 'x-', big ? { floors: 3 + Math.floor(r() * 2), flat: true, kind: 'apt' } : {});
+                        z = z0;
+                    }
+                }
+            }
+        }
+        // (beyond the crossing's grid: west of its first lane and north of its first street, the same rule)
+        const r2 = P.rng('air/roadgrid');
+        const more = (xa, xb, za, zb) => {
+            for (const half of [0, 1]) {
+                const hx0 = half ? (xa + xb) / 2 + 0.3 : xa, hx1 = half ? xb : (xa + xb) / 2 - 0.3;
+                for (let z = za; z > zb + 4;) {
+                    const w = 8 + r2() * 6, z0 = Math.max(z - w, zb);
+                    if (z0 < -112 && z > -128) { z = -128; continue; }
+                    if (z - z0 < 4) break;
+                    const floors = r2() < 0.12 ? 1 : r2() < 0.9 ? 2 : 3, flat = floors >= 3 && r2() < 0.7;
+                    out.push({ x: (hx0 + hx1) / 2, z: (z0 + z - 0.8) / 2 + 0.4 - 0.4, w: hx1 - hx0 - 1.2, d: z - z0 - 0.8, floors, flat, hgt: floors * 2.85 + 0.35, axis: r2() < 0.6 ? 'z' : 'x', riseAbs: 1.4 + r2() * 0.9, wallC: XWALLS[Math.floor(r2() * 10)], roofC: XROOFS[Math.floor(r2() * 8)], kind: 'house', seed: 40000 + out.length });
+                    z = z0;
+                }
+            }
+        };
+        for (const [xa, xb] of [[-134, -110], [-162, -138], [-190, -166], [-218, -194]]) for (let j = 0; j < LZ.length - 1; j++) more(xa, xb, LZ[j] - 2.2, LZ[j + 1] + 2.2);
+        const LZN = [220, 176, 134, 88, 40];
+        for (let i = 0; i < LX.length - 1; i++) for (let j = 0; j < LZN.length - 1; j++) {
+            const xa = LX[i] + 2.2, xb = LX[i + 1] - 2.2;
+            if (xb > -22 && xa < 20) continue;   // the avenue's own block
+            more(xa, xb, LZN[j] - 2.2, LZN[j + 1] + 2.2);
+        }
+        for (const [xa, xb] of [[-134, -110], [-162, -138]]) for (let j = 0; j < LZN.length - 1; j++) more(xa, xb, LZN[j] - 2.2, LZN[j + 1] + 2.2);
+        // the station road's lots (road.js's, and the crossing's beyond it)
+        const lotsR = typeof Road !== 'undefined' && Road.PLAN ? Road.PLAN : [];
+        const lotsX = typeof Crossing !== 'undefined' && Crossing.PLAN ? Crossing.PLAN.LOTS : [];
+        const r3 = P.rng('air/roadlots');
+        for (const L of lotsR.concat(lotsX)) {
+            const s = L.s, za = Math.min(L.z0, L.z1), zb = Math.max(L.z0, L.z1), w = zb - za;
+            if (w < 2) continue;
+            const wallC = XWALLS[(L.wall ?? Math.floor(r3() * 10)) % 10], roofC = XROOFS[(L.roof ?? Math.floor(r3() * 8)) % 8], seed = 50000 + out.length;
+            if (L.kind === 'home') { const x0 = RD.HALF + (L.back ?? 2), x1 = x0 + (L.deep ?? 8); out.push({ x: (s * x0 + s * x1) / 2, z: (za + zb) / 2, w: x1 - x0, d: w - 0.8, floors: L.floors ?? 2, flat: false, hgt: (L.floors ?? 2) * 2.85 + 0.35, axis: r3() < 0.6 ? 'z' : 'x', riseAbs: 1.6, wallC, roofC, kind: 'home', lot: L, seed }); }
+            else if (L.kind === 'shop' || L.kind === 'flats') { const x0 = RD.HALF + 0.1, x1 = x0 + 9; out.push({ x: s * (x0 + x1) / 2, z: (za + zb) / 2, w: 9, d: w - 0.4, floors: L.kind === 'flats' ? 2 : 2, flat: L.kind === 'flats' || r3() < 0.4, hgt: 6.1, axis: 'x', riseAbs: 1.5, wallC, roofC, kind: L.kind, lot: L, seed }); }
+            else if (L.kind === 'garage') { const x0 = RD.HALF + 0.3, x1 = x0 + 6; out.push({ x: s * (x0 + x1) / 2, z: (za + zb) / 2, w: 6, d: w - 0.6, floors: 1, flat: true, hgt: 2.9, axis: 'x', riseAbs: 0, wallC, roofC, kind: 'garage', lot: L, seed }); }
+            else if (L.kind === 'station') out.push({ x: (RD.STATION.x0 + RD.STATION.x1) / 2 + 2, z: (RD.STATION.z0 + RD.STATION.z1) / 2, w: 12, d: 8, floors: 1, flat: false, hgt: 3.2, axis: 'z', riseAbs: 1.7, wallC: pc('#e8e0cc'), roofC: pc('#5d6c66'), kind: 'station', lot: L, seed });
+            else if (L.kind === 'bikes') out.push({ x: s * (RD.HALF + 4), z: (za + zb) / 2, w: 3.2, d: w - 1, floors: 1, flat: false, hgt: 2.2, axis: 'z', riseAbs: 0.4, wallC, roofC: pc('#8d9aa0'), kind: 'shed', lot: L, seed });
+        }
+        // the avenue's shop houses, two floors, behind the arcade's roof
+        const shops = typeof Avenue !== 'undefined' && Avenue.SHOPS ? Avenue.SHOPS : [];
+        for (const S of shops) { const x0 = RD.HALF, x1 = x0 + RD.AV.deep; out.push({ x: S.side * (x0 + x1) / 2, z: (S.z0 + S.z1) / 2, w: RD.AV.deep, d: S.z1 - S.z0 - 0.1, floors: 2, flat: S.i % 3 === 2, hgt: 6.6, axis: 'x', riseAbs: 1.5, wallC: XWALLS[(S.wall ?? 0) % 10], roofC: XROOFS[(S.i * 3 + (S.side > 0 ? 1 : 0)) % 8], kind: 'avshop', seed: 60000 + out.length }); }
+        for (const b of out) {
+            b.rise = b.flat ? 0 : b.riseAbs ?? 1.5;
+            const k = P.rng('air/rh/' + b.seed);
+            b.r = [k(), k(), k(), k(), k(), k(), k(), k()];
+            b.wall = 0; b.roof = 0;
+        }
+        return (RDH = out);
+    }
+    function roadGrid() {
+        if (RDG) return RDG;
+        const cell = 8, map = new Map(), key = (i, j) => i * 100003 + j;
+        for (const b of roadHouses()) {
+            const hw = b.w / 2 + 0.6, hd = b.d / 2 + 0.6;
+            for (let i = Math.floor((b.x - hw) / cell); i <= Math.floor((b.x + hw) / cell); i++) for (let j = Math.floor((b.z - hd) / cell); j <= Math.floor((b.z + hd) / cell); j++) { const k = key(i, j); if (!map.has(k)) map.set(k, []); map.get(k).push(b); }
+        }
+        return (RDG = { cell, map, key });
+    }
+    // the arcade's barrel of panels on its ribs, gold on the half that faces the sun
+    function arcade(T) {
+        const { c, g } = T, A = RD.AV, ctr = A.apex - A.R, N = 16, sv = WORLD.sv;
+        const at = (a, z) => [Math.sin(a) * RD.HALF, ctr + Math.cos(a) * A.R * 1.0 + (A.eave - (ctr + Math.cos(Math.asin(RD.HALF / A.R)) * A.R)), z];
+        const a0 = -Math.asin(Math.min(1, RD.HALF / A.R));
+        for (let i = 0; i < N; i++) {
+            const u0 = a0 + ((-2 * a0) * i) / N, u1 = a0 + ((-2 * a0) * (i + 1)) / N, n = norm([Math.sin((u0 + u1) / 2), Math.cos((u0 + u1) / 2), 0]);
+            const q = [at(u0, A.z0), at(u0, A.z1), at(u1, A.z1), at(u1, A.z0)], ndl = dot(n, sv);
+            const base = pc('#b9c6c9'), col = ndl > 0.05 ? mix(litTown(c, base, n, q[0], 1), pc('#ffd79a'), 0.25 * clamp(ndl * 3)) : litTown(c, base, n, q[0], 0);
+            T.Q(q, col, { flat: true, seed: 'arc' + i });
+        }
+        // the ribs every bay, the purlins along it, the gutters each side
+        for (let z = A.z0; z <= A.z1 + 0.01; z += A.bay) {
+            const pts = [];
+            for (let i = 0; i <= N; i++) pts.push(c.pt(at(a0 + ((-2 * a0) * i) / N, z)));
+            g.strokeStyle = css(litTown(c, TK.steel, [0, 1, 0], [0, 7, z], 1));
+            g.lineWidth = clamp(c.scaleAt([0, 7, z]) * 0.25, 0.8, 4);
+            g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke();
+        }
+        for (let i = 1; i < N; i += 2) T.R(at(a0 + ((-2 * a0) * i) / N, A.z0), at(a0 + ((-2 * a0) * i) / N, A.z1), litTown(c, TK.steel, [0, 1, 0], [0, 7, 30], 0), 0.8, { alpha: 0.5 });
+        for (const sx of [-1, 1]) T.R([sx * RD.HALF, A.eave, A.z0], [sx * RD.HALF, A.eave, A.z1], litTown(c, TK.steel, [sx, 0.3, 0], [sx * 3.6, 6, 30], sx > 0 ? 1 : 0), 1.6, { taper: false });
+        // the gate at its near mouth: a sign board on the first arch
+        const gq = [[-3.4, 7.0, A.z0 - 0.1], [3.4, 7.0, A.z0 - 0.1], [3.4, 8.5, A.z0 - 0.1], [-3.4, 8.5, A.z0 - 0.1]];
+        T.F(gq, litTown(c, pc('#c6463a'), [0, 0, -1], gq[0], 1));
+    }
+    function roadGround(T) {
+        const { c, g } = T, G = 0;
+        // the land under everything: lanes and yards in the long shadows
+        T.Q([[-400, G, -420], [-400, G, 300], [500, G, 300], [500, G, -420]], litTown(c, TK.lane, [0, 1, 0], [0, 0, -100], 0), { flat: false, seed: 'rg', drift: 0.05 });
+        // the crossing's lanes, a shade lighter
+        const LX = [-106, -78, -50, -22, 20, 48, 76, 104, 132, 160, 188, 216, 244, 272, 300, 328, 356, 384, 412, -134, -162, -190];
+        for (const x of LX) T.F([[x - 2, 0.01, -420], [x + 2, 0.01, -420], [x + 2, 0.01, 300], [x - 2, 0.01, 300]], litTown(c, TK.asphalt, [0, 1, 0], [x, 0, -100], 0.3));
+        // the station road and the T
+        T.Q([[-RD.HALF, 0.02, RD.T.n], [RD.HALF, 0.02, RD.T.n], [RD.HALF, 0.02, 0], [-RD.HALF, 0.02, 0]], litTown(c, TK.asphalt, [0, 1, 0], [0, 0, -100], 0.6), { flat: false, seed: 'road', drift: 0.04, dir: Math.PI / 2 });
+        T.Q([[-300, 0.02, RD.T.s], [300, 0.02, RD.T.s], [300, 0.02, RD.T.n], [-300, 0.02, RD.T.n]], litTown(c, TK.asphalt, [0, 1, 0], [0, 0, -200], 0.6), { flat: false, seed: 'troad', drift: 0.04 });
+        for (const sx of [-1, 1]) T.R([sx * 2.95, 0.03, RD.T.n], [sx * 2.95, 0.03, 0], litTown(c, pc('#f6efe6'), [0, 1, 0], [0, 0, -100], 0.6), 1.2, { alpha: 0.85 });
+        T.R([-300, 0.03, (RD.T.n + RD.T.s) / 2], [300, 0.03, (RD.T.n + RD.T.s) / 2], litTown(c, pc('#f6efe6'), [0, 1, 0], [0, 0, -200], 0.6), 1.2, { alpha: 0.7, dry: 0.5 });
+        // the forecourt, its parking bays, the mat by the doors
+        const fq = [[RD.STORE.x0 - 2, 0.03, RD.STORE.z1], [RD.STORE.x1 + 1, 0.03, RD.STORE.z1], [RD.STORE.x1 + 1, 0.03, RD.T.s], [RD.STORE.x0 - 2, 0.03, RD.T.s]];
+        T.Q(fq, litTown(c, TK.concrete, [0, 1, 0], fq[0], 1), { flat: true, seed: 'fc' });
+        for (let x = RD.STORE.x0 - 1; x < RD.STORE.x1; x += 2.5) T.R([x, 0.04, RD.STORE.z1 - 0.2], [x, 0.04, RD.T.s + 0.4], litTown(c, pc('#f4f1e8'), [0, 1, 0], fq[0], 1), 0.8, { alpha: 0.8 });
+        // the railway: its ballast, sleepers, rails catching the sun, the level crossing
+        const R = RD.RAIL;
+        T.Q([[-400, 0.05, R.bed[0]], [500, 0.05, R.bed[0]], [500, 0.05, R.bed[1]], [-400, 0.05, R.bed[1]]], litTown(c, pc('#9b9088'), [0, 1, 0], [0, 0, R.z], 0.6), { flat: false, seed: 'bed', drift: 0.06 });
+        for (const tz of R.tracks) {
+            for (let x = -400; x < 500; x += 0.6) { const s = c.scaleAt([x, 0.1, tz]); if (s < 0.6) continue; T.R([x, 0.1, tz - 1.1], [x, 0.1, tz + 1.1], litTown(c, pc('#6e5e52'), [0, 1, 0], [x, 0, tz], 0), Math.max(0.5, s * 0.18), { alpha: 0.8, taper: false }); }
+            for (const dz of [-0.535, 0.535]) T.R([-400, 0.2, tz + dz], [500, 0.2, tz + dz], mix(litTown(c, pc('#8c8a8a'), [0, 1, 0], [0, 0, tz], 1), pc('#fff0d0'), 0.55), 1.2, { taper: false, dry: 0 });
+        }
+        // the platform and its canopy along the line, the station on the road
+        const PL = RD.PLAT;
+        T.Q([[PL.x0, 1.1, PL.z0], [PL.x1, 1.1, PL.z0], [PL.x1, 1.1, PL.z1], [PL.x0, 1.1, PL.z1]], litTown(c, TK.concrete, [0, 1, 0], [30, 1, PL.z0], 1), { flat: true, seed: 'plat' });
+        T.R([PL.x0, 1.12, PL.z0 + 0.2], [PL.x1, 1.12, PL.z0 + 0.2], litTown(c, pc('#e8c84a'), [0, 1, 0], [30, 1, PL.z0], 1), 1, { alpha: 0.9 });
+        T.Q([[PL.x0 + 4, 4, PL.z0 + 0.4], [PL.x0 + 40, 4, PL.z0 + 0.4], [PL.x0 + 40, 4, PL.z1 + 0.2], [PL.x0 + 4, 4, PL.z1 + 0.2]], litTown(c, pc('#7d8a8e'), [0, 1, 0], [30, 4, PL.z0], sunlit([20, 4.1, PL.z0], WORLD.sv)), { flat: true, seed: 'canopy' });
+        // the footbridge's deck across the line
+        const F = RD.FOOT;
+        T.Q([[F.x0, F.y, F.z0], [F.x1, F.y, F.z0], [F.x1, F.y, F.z1], [F.x0, F.y, F.z1]], litTown(c, pc('#9fa9ab'), [0, 1, 0], [F.x0, F.y, F.z0], 1), { flat: true, seed: 'foot' });
+        // the coin parking on the T's west corner: white bays, three cars
+        const PK = [[-11, 0.03, -194.8], [-3.6, 0.03, -194.8], [-3.6, 0.03, -186], [-11, 0.03, -186]];
+        T.Q(PK, litTown(c, TK.asphalt, [0, 1, 0], PK[0], 0.8), { flat: true, seed: 'park' });
+        for (let z = -194.5; z < -186; z += 2.6) T.R([-11, 0.04, z], [-6.5, 0.04, z], litTown(c, pc('#f4f1e8'), [0, 1, 0], PK[0], 1), 0.8);
+        [['#c94a3a', -192.9], ['#e8e4da', -187.6]].forEach(([col, z]) => carTop(T, -8.6, z, pc(col)));
+        carTop(T, -18, -200.2, pc('#3f6f8f'), 'x');
+        carTop(T, 40, -199, pc('#e8e4da'), 'x');
+    }
+    // a small car seen from above: its body, its windows, its roof, its long shadow
+    function carTop(T, x, z, col, along = 'z') {
+        const { c, g } = T, hl = 2.0, hw = 0.85, q = (dx, dz, y) => (along === 'z' ? [x + dx, y, z + dz] : [x + dz, y, z + dx]);
+        const sh = [q(-hw, -hl, 0.03), q(hw, -hl, 0.03), q(hw + 1.2, hl + 6, 0.03), q(-hw + 1.2, hl + 6, 0.03)].map((p) => [p[0] - 2 * WORLD.sv[0] / 1, p[1], p[2]]);
+        T.F([q(-hw, -hl, 0.03), q(hw, -hl, 0.03), q(hw, hl, 0.03), q(-hw, hl, 0.03)], litTown(c, pc('#3c3f4c'), [0, 1, 0], q(0, 0, 0), 0), 0.6);
+        T.F([q(-hw, -hl, 1.0), q(hw, -hl, 1.0), q(hw, hl, 1.0), q(-hw, hl, 1.0)], litTown(c, col, [0, 1, 0], q(0, 0, 1), 1));
+        T.F([q(-hw * 0.8, -hl * 0.45, 1.35), q(hw * 0.8, -hl * 0.45, 1.35), q(hw * 0.8, hl * 0.4, 1.35), q(-hw * 0.8, hl * 0.4, 1.35)], litTown(c, pc('#56657a'), [0, 1, 0], q(0, 0, 1), 0));
+        T.F([q(-hw * 0.72, -hl * 0.25, 1.4), q(hw * 0.72, -hl * 0.25, 1.4), q(hw * 0.72, hl * 0.3, 1.4), q(-hw * 0.72, hl * 0.3, 1.4)], litTown(c, col, [0, 1, 0], q(0, 0, 1), 1));
+    }
+    // the store from above: its flat roof, its units and sign box, its walls, its front's canopy
+    function storeTop(T) {
+        const S = RD.STORE, b = { x: (S.x0 + S.x1) / 2, z: (S.z0 + S.z1) / 2, w: S.x1 - S.x0, d: S.z1 - S.z0, floors: 1, flat: true, hgt: S.h, wall: 0, seed: 777, r: [0.9, 0.5, 0.5, 0.2, 0.75, 0.9, 0.9, 0.2] };
+        flatBlock(T, { ...b, wallC: pc('#efece4') });
+        const { c } = T;
+        // the canopy over its front: the chain's stripes (orange, green, cream)
+        const cz = S.z1 + 0.9, y = 3.1;
+        [['#e46f2c', 0], ['#f2efe6', 0.33], ['#3f9a63', 0.66]].forEach(([col, k]) => T.F([[S.x0, y + 0.1, S.z1 + k * 0.9], [S.x1, y + 0.1, S.z1 + k * 0.9], [S.x1, y, S.z1 + (k + 0.33) * 0.9], [S.x0, y, S.z1 + (k + 0.33) * 0.9]], litTown(c, pc(col), [0, 1, -0.3], [b.x, y, cz], 1)));
+        for (let i = 0; i < 3; i++) box(T, [S.x0 + 1 + i * 1.6, S.h + 0.55, S.z0 + 0.8], 1.0, 0.7, 0.8, TK.ac, 'sac' + i, { fan: true });
+    }
+    function avenueBack(g, env, t, o) {
+        const v = VIEWS.avenue, c = cam('avenue');
+        const sp = Motion.sprite('air/avenue/all', { x: -20, y: -20, w: W + 40, h: H + 40 }, env.k, (gg) => {
+            WORLD.sv = sunVec(AZ_ROAD); WORLD.azOff = AZ_ROAD; WORLD.grid = () => roadGrid(); WORLD.haze = 1400; WORLD.mist = 0.18; WORLD.top = 16;
+            const T = tools(gg, c, [-80, -80, W + 80, H + 80]);
+            roadGround(T);
+            const items = roadHouses().filter((b) => T.on([b.x, b.hgt, b.z], 120)).map((b) => ({ d: c.depth([b.x, b.hgt, b.z]), draw: () => (b.flat ? flatBlock(T, { ...b, wallC: b.wallC }) : gableHouse(T, { ...b, roofC: b.roofC, wallC: b.wallC })) }));
+            items.push({ d: c.depth([0, 7, 30]) - 20, draw: () => arcade(T) });
+            items.push({ d: c.depth([-4, 4, -209]), draw: () => storeTop(T) });
+            items.sort((a, b) => b.d - a.d);
+            for (const it of items) it.draw();
+            WORLD.sv = SV_TOWN; WORLD.azOff = 0; WORLD.grid = () => grid(); WORLD.top = 18;
+            P.gouache(gg, 1);
+        });
+        sp.draw(g);
+        avenueLive(g, t, c);
+        if (o.between) o.between(g);
+    }
+
+
+    // ---------------------------------------------------------------- the walkman's fall
+    // It slips off his belt in bar 153 and falls from their height; in bar 154 we see it from
+    // above: it passes a few metres under the lens (big, tumbling, the headphones whipping on
+    // their lead behind it), drops away down the frame and lands on the store's mat (where the
+    // outro finds it: Crossing.PLAN.WALKMAN, the headphones at PHONES) two frames before bar 155.
+    const FALLK = { near: 3.6, side: 0.45, spin: 7.2, pow: 1.75 };
+    function fallAt(t) {
+        if (t < B(153)) return null;
+        const c = cam('avenue'), X = typeof Crossing !== 'undefined' && Crossing.PLAN ? Crossing.PLAN : null;
+        const mat = X && X.WALKMAN ? [X.WALKMAN.x, 0.04, X.WALKMAN.z] : [RD.MAT[0], 0.04, RD.MAT[1]], ph = X && X.PHONES ? [X.PHONES[0], 0.03, X.PHONES[1]] : [-7.45, 0.03, -205.1];
+        const t0 = B(154), tL = B(155) - 2 / 12, T = tL - t0, tw = twos(t, t0);
+        const p0 = add(add(c.eye, sc3(c.fwd, FALLK.near)), sc3(c.right, FALLK.side));
+        const at = (tt) => {
+            const u = (tt - t0) / T;
+            if (u >= 1) return mat;
+            if (u < 0) return add(p0, [0, -u * 14, -u * 3]);   // (in bar 153, still above the lens, coming down)
+            const e = Math.pow(u, FALLK.pow), h = lerp(p0[1], mat[1], e);
+            return [lerp(p0[0], mat[0], u) + Math.sin(u * 7) * 0.4 * (1 - u), h, lerp(p0[2], mat[2], u)];
+        };
+        const p = at(tw), q = c.pt(p), sc = c.scaleAt(p), landed = tw >= tL - 1e-6;
+        let rot = landed ? -0.6 : 1.1 + FALLK.spin * (tw - t0), lead;
+        if (landed) { const r2 = c.pt(ph); lead = [r2[0] - q[0], r2[1] - q[1]]; }
+        else {
+            // the headphones trail on their lead behind its way down, whipping from side to side
+            const q2 = c.pt(at(tw + 0.06)), vx = q2[0] - q[0], vy = q2[1] - q[1], vl = Math.hypot(vx, vy) || 1, L = 0.75 * sc, wob = Math.sin((tw - t0) * 11) * 0.35;
+            lead = [(-vx / vl) * L + (-vy / vl) * L * wob, (-vy / vl) * L + (vx / vl) * L * wob];
+        }
+        const glint = landed ? Math.max(0, 1 - (tw - tL) * 6) : Math.max(0, Math.cos(rot * 2)) ** 8;
+        return { x: q[0], y: q[1], s: sc, rot, lead, landed, glint, at: p };
+    }
+    // the avenue's life: pigeons wheeling over the station, a scooter on the road, the landing
+    function avenueLive(g, t, c) {
+        const tw = twos(t);
+        WORLD.sv = sunVec(AZ_ROAD); WORLD.azOff = AZ_ROAD;
+        for (let i = 0; i < 9; i++) {
+            const a = (tw - B(154)) * 1.1 + i * 0.32, R = 14 + (i % 3) * 1.5, p = [16 + Math.cos(a) * R, 18 + Math.sin(a * 1.7 + i) * 1.2 + (i % 2) * 1.5, -100 + Math.sin(a) * R * 0.7], q = c.pt(p), sc = c.scaleAt(p);
+            const fl = Math.sin(tw * 12 * Math.PI * 0.5 + i * 1.3) > 0, w = sc * 0.35, col = litTown(c, pc('#9aa0aa'), [0, 1, 0], p, 1);
+            P.rule(g, [q[0] - w, q[1] + (fl ? -w * 0.5 : w * 0.2)], [q[0], q[1]], col, Math.max(1, sc * 0.1));
+            P.rule(g, [q[0], q[1]], [q[0] + w, q[1] + (fl ? -w * 0.5 : w * 0.2)], col, Math.max(1, sc * 0.1));
+            P.dab(g, q[0], q[1], sc * 0.3, sc * 0.2, 0, litTown(c, pc('#6e7482'), [0, 1, 0], p, 0));
+            // its shadow on the roofs, long towards the far side
+        }
+        // a newspaper scooter coming down the road, its rider in a white helmet
+        {
+            const z = -40 - (tw - B(154)) * 6.5, p = [1.6, 0.6, z], q = c.pt(p), sc = c.scaleAt(p);
+            P.dab(g, q[0], q[1], sc * 0.6, sc * 1.6, 0.7, litTown(c, pc('#c8463a'), [0, 1, 0], p, 1));
+            const h = c.pt([1.6, 1.4, z + 0.2]);
+            P.dab(g, h[0], h[1], sc * 0.34, sc * 0.34, 0, litTown(c, pc('#f2efe6'), [0, 1, 0], p, 1));
+            const bx = c.pt([1.6, 0.9, z + 0.9]);
+            P.dab(g, bx[0], bx[1], sc * 0.5, sc * 0.45, 0, litTown(c, pc('#e9e0c8'), [0, 1, 0], p, 1));
+        }
+        // the landing: a puff of dust and a glint where it comes down
+        const f = fallAt(t);
+        if (f && f.landed && f.glint > 0) {
+            const k = f.glint;
+            P.glow(g, f.x, f.y, 26 * k + 6, 12 * k + 3, pc('#fff1d0'), 0.6 * k, 'screen');
+            for (let i = 0; i < 5; i++) { const a = i * 1.26 + 0.3; P.dab(g, f.x + Math.cos(a) * (1 - k) * 14, f.y + Math.sin(a) * (1 - k) * 7, 5 * k + 1, 3 * k + 1, 0, pc('#d9d0c2'), { alpha: 0.5 * k }); }
+        }
+        WORLD.sv = SV_TOWN; WORLD.azOff = 0;
+    }
+    function avenueFore(g, env, t, o) {
+        // the sun catching the walkman's chrome as it turns: a little star on it
+        const f = fallAt(t);
+        if (!f || o.glints === false) return;
+        const k = f.landed ? f.glint : f.glint * clamp(f.s / 30, 0.3, 1);
+        if (k < 0.05) return;
+        const L = clamp(f.s * 0.25, 8, 60) * k;
+        P.glow(g, f.x, f.y, L * 1.3, L * 1.3, pc('#ffe9c4'), 0.5 * k, 'screen');
+        for (const [dx, dy, w] of [[1, 0, 1], [0, 1, 1], [0.7, 0.7, 0.55], [0.7, -0.7, 0.55]]) P.rule(g, [f.x - dx * L * w, f.y - dy * L * w], [f.x + dx * L * w, f.y + dy * L * w], pc('#fffaf0'), Math.max(0.8, L * 0.06), { alpha: 0.9 * k, taper: true, dry: 0 });
+    }
+
     // ==================================================================================== DISPATCH
-    const BACKS = { roofs: roofsBack };
-    const FORES = {};
+    const BACKS = { roofs: roofsBack, wires: wiresBack, avenue: avenueBack };
+    const FORES = { wires: wiresFore, avenue: avenueFore };
     function back(g, env, view, t, o = {}) {
         const f = BACKS[view];
         if (!f) throw new Error('Air: no view ' + view);
@@ -1418,5 +1944,5 @@ const Air = (() => {
         const v = VIEWS[view], m = v.marks.run, c = cam(view), q = c.P({ x: m[0], y: m[2] ?? 0, z: m[1] });
         return { x: q.x, y: q.y, s: q.s };
     }
-    return { _: { sunlit, houses, WORLD, heightAt, litTown, TW, TR },  VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: (t) => (typeof FALL !== 'undefined' ? FALL(t) : null), kick: (x, t) => (typeof KICK !== 'undefined' ? KICK(x, t) : () => {}) };
+    return { _: { sunlit, houses, WORLD, heightAt, litTown, TW, TR },  VIEWS, SUN, SPEED, cam, at, back, fore, light: figLight, sunDir, mark, dawnAt, fall: fallAt, kick: (x, t) => (typeof KICK !== 'undefined' ? KICK(x, t) : () => {}) };
 })();

@@ -899,11 +899,15 @@ const Avenue = (() => {
         }
         const b = A(2.2, 0.94);
         out.push({ x0: b[0] - 0.31, x1: b[0] + 0.31, z0: b[1] - 0.15, z1: b[1] - 0.02, h: 0.44 });
+        // the handcart: its bed with the crates on it (the wheels' spokes let the sun through: their rims alone)
+        out.push({ x0: CART.x - CART.w, x1: CART.x + CART.w, z0: CART.z0, z1: CART.z1, y0: CART.y - 0.04, h: CART.y + 0.44 });
+        for (const xw of [CART.x - CART.w - 0.07, CART.x + CART.w + 0.07]) out.push({ x0: xw - 0.02, x1: xw + 0.02, z0: (CART.z0 + CART.z1) / 2 - CART.r, z1: (CART.z0 + CART.z1) / 2 + CART.r, h: 0.1 });
         return out;
     }
+    // (what stands raised, its foot at q.y0, throws its shadow from further off)
     const swept = (q) => {
-        const T = q.h / RY, dx = -RX * T, pts = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]];
-        return P.hull(pts.concat(pts.map(([x, z]) => [x + dx, z - T]))).map(([x, z]) => [x, 0, z]);
+        const pts = [[q.x0, q.z0], [q.x1, q.z0], [q.x1, q.z1], [q.x0, q.z1]], at = (T) => pts.map(([x, z]) => [x - RX * T, z - T]);
+        return P.hull(at((q.y0 ?? 0) / RY).concat(at(q.h / RY))).map(([x, z]) => [x, 0, z]);
     };
     function sunOnGround(E) {
         const { c } = E, zn = c.along ? 1.2 : -0.6, xb = (z) => HALF - RX * (END - z);
@@ -2615,6 +2619,49 @@ const Avenue = (() => {
         // from behind, along its own length, its two wheels were one thin shape)
         E.put([2.05, 1, 7.5], () => bicycle(E, [2.05, 0, 7.5], 0.22, T.blue, { load: T.card }), 0, [[1.0, 0, 6.6], [3.1, 1.4, 8.4]]);
         E.put([2.66, 1, 17.6], () => scooter(E, [2.66, 0, 18.0], 0.873, { text: '肉', col: T.red }), 0, [[1.6, 0, 17.0], [3.7, 1.6, 19.0]]);
+        // at dawn, the greengrocer's handcart from the market, before the bookshop's shutter (see the morning)
+        if (S.hour === 'dawn') E.put([CART.x, 1, CART.z0], () => handcart(E), 0, [[CART.x - 0.75, 0, CART.z0 - 0.1], [CART.x + 0.75, 1.3, CART.z1 + 0.9]]);
+    }
+    // The greengrocer's handcart (a rear-car), parked along the paving with its handle away from the
+    // mouth: a steel-framed bed on two spoked wheels, low pipe rails, the handle's two shafts and its
+    // bar resting on a stand. On it what is left of the morning's delivery: three crates, the near
+    // corner empty (the crate he carries to the stall in bar 170 came off it).
+    const CART = { x: -2.62, z0: 8.95, z1: 10.25, y: 0.42, w: 0.45, r: 0.29 };
+    function handcart(E) {
+        const { g } = E, { x, z0, z1, y, w, r } = CART, zm = (z0 + z1) / 2, pm = [x, 0.5, zm], sc = E.sc(pm);
+        const steel = E.L(mix(T.steel, T.tin, 0.5), pm, 0.2), dk = E.L(T.tyre, pm, -0.55), lw = clamp(sc * 0.022, 0.8, 4.5);
+        const pipe = (pts, k = 1, col = steel) => P.stroke(g, pts.map(E.pt), lw * k, col, { t0: 1, t1: 1 });
+        E.fill([[x - w - 0.12, 0.003, z0 - 0.05], [x + w + 0.12, 0.003, z0 - 0.05], [x + w + 0.12, 0.003, z1 + 0.7], [x - w - 0.12, 0.003, z1 + 0.7]], E.L(T.deep, pm, -0.6), 0.16);
+        const wheel = (xw) => {
+            const c0 = [xw, r, zm], tyre = E.ring(c0, [0, 0, 1], [0, 1, 0], r, 22).map(E.pt), rim = E.ring(c0, [0, 0, 1], [0, 1, 0], r * 0.82, 22).map(E.pt);
+            P.stroke(g, tyre.concat([tyre[0]]), lw * 1.7, dk, { t0: 1, t1: 1 });
+            if (sc > 30) { P.stroke(g, rim.concat([rim[0]]), lw * 0.5, E.L(T.tin, pm, 0.5), { t0: 1, t1: 1 }); for (let j = 0; j < 11; j++) rule(g, E.pt(c0), rim[j * 2], E.L(T.tin, pm, 0.4), lw * 0.18, { alpha: 0.7, dry: 0 }); }
+            P.dab(g, ...E.pt(c0), lw * 1.3, lw * 1.3, 0, E.L(T.tin, pm, 0.3));
+            // the fender over it, and the strut from the bed down to the hub
+            pipe(E.ring(c0, [0, 0, 1], [0, 1, 0], r + 0.04, 10, 0.35, Math.PI - 0.35), 0.9);
+            pipe([[xw, r, zm], [xw + Math.sign(x - xw) * 0.04, y - 0.02, zm - 0.18]], 0.7); pipe([[xw, r, zm], [xw + Math.sign(x - xw) * 0.04, y - 0.02, zm + 0.18]], 0.7);
+        };
+        const xs = [x - w - 0.07, x + w + 0.07].sort((a, b) => Math.abs(b - E.eye[0]) - Math.abs(a - E.eye[0]));
+        wheel(xs[0]);
+        // the bed: a sheet of ply on the steel frame, its edge, the rails
+        E.box([x - w, y - 0.035, z0], [x + w, y, z1], T.wood, { k: 0.1, on: (name, q) => { if (name === 'top' && sc > 30) for (let k = 1; k < 5; k++) rule(g, q(k / 5, 0.02), q(k / 5, 0.98), E.L(T.woodDark, pm, -0.2), lw * 0.3, { alpha: 0.4 }); } });
+        pipe([[x - w, y, z0], [x + w, y, z0], [x + w, y, z1], [x - w, y, z1], [x - w, y, z0]], 0.8);
+        for (const xr of [x - w, x + w]) { pipe([[xr, y + 0.16, z0 + 0.02], [xr, y + 0.16, z1 - 0.02]]); for (const zz of [z0 + 0.03, zm, z1 - 0.03]) pipe([[xr, y, zz], [xr, y + 0.16, zz]], 0.7); }
+        // the handle: two shafts from the bed's far corners, a bar across their ends, and the stand under it
+        for (const xr of [x - w + 0.08, x + w - 0.08]) pipe([[xr, y - 0.02, z1 - 0.1], [xr, y + 0.12, z1 + 0.62]], 1.1);
+        pipe([[x - w + 0.05, y + 0.13, z1 + 0.64], [x + w - 0.05, y + 0.13, z1 + 0.64]], 1.4, E.L(T.tyre, pm, -0.2));
+        pipe([[x, y + 0.11, z1 + 0.56], [x, 0, z1 + 0.6]], 0.9);
+        // the crates left on it: two stacks at the handle's end and one at the near end; the near corner by the wall's side is empty
+        const cells = [[x - w + 0.03, x - 0.02, z1 - 0.56, 2, 0], [x + 0.02, x + w - 0.03, z1 - 0.56, 1, 1], [x - w + 0.03, x - 0.02, z0 + 0.04, 1, 2]];
+        const goods = [[[T.leaf, mix(T.leaf, T.cream, 0.35)], 0.1, 'ball'], [[T.white], 0.05, 'long'], [[T.red, mix(T.red, T.yellow, 0.3)], 0.045, 'ball']];
+        for (const [xa, xb, za, n, gi] of E.far(cells, ([xa, xb, za]) => [(xa + xb) / 2, y + 0.2, za + 0.26])) {
+            for (let k = 0; k < n; k++) crate(E, [xa, y + 0.22 * k, za], [xb, y + 0.22 * k + 0.21, za + 0.52], k === n - 1 && gi !== 1 ? T.wood : T.card, k === n - 1 && gi !== 1 ? 'wood' : 'card', { mark: [T.green, T.orange, T.blue][(gi + k) % 3] });
+            const top = y + 0.22 * n - 0.03, [cols, rr, kind] = goods[gi];
+            if (kind === 'ball') heap(E, xa + 0.03, xb - 0.03, za + 0.03, za + 0.49, top - 0.03, rr, cols, { seed: 'cart' + gi, pile: 0.6, shine: false });
+            else lying(E, xa + 0.04, xb - 0.04, za + 0.03, za + 0.49, top, 6, T.white, T.leaf, { w: 0.07, seed: 'cart' + gi });
+            crate(E, [xa, top - 0.18, za], [xb, top + 0.03, za + 0.52], gi === 1 ? T.card : T.wood, gi === 1 ? 'card' : 'wood', { walls: true, mark: gi === 1 ? T.red : null });
+        }
+        wheel(xs[1]);
     }
 
     // ------------------------------------------------------------------ the mouth we came in by
@@ -3451,8 +3498,8 @@ const Avenue = (() => {
         ground: (g, c, L, z0, z1) => { hourGround(g, c, 'dawn', z0, z1, null); return false; },
         mix: () => 1,
         pieceDraw: (out, pb, sets, mo, t, st) => dawnPiece(out, pb, sets, mo, t, st),
-        onGround: (g, rig, c, t) => dawnOnGround(g, rig, c, t),
-        live: (rig, zc, t) => dawnLive(rig, zc, t),
+        onGround: (g, rig, c, t, st) => dawnOnGround(g, rig, c, t, st),
+        live: (rig, zc, t, st) => dawnLive(rig, zc, t, st),
     });
     function dawnPiece(out, pb, sets, mo, t, st) {
         if (!pb.tag || !pb.tag.startsWith('house/')) return false;
@@ -3472,8 +3519,103 @@ const Avenue = (() => {
         out.restore();
         return true;
     }
-    function dawnOnGround(g, rig, c, t) {}
-    function dawnLive(rig, zc, t) { return []; }
+    // The greengrocer's shot (bars 170–173). The cat has come along the paving and sits before the
+    // stall, its back to us (it faces the shop, −x), watching him. He comes in from screen right
+    // with a crate from his handcart (CART), walks to the stall's far end, stops square to it and
+    // bends to set the crate on the middle tier's last cell, then squares it and looks down at the cat.
+    //
+    // The view of his hands, from the body and the camera (skill hands, step 0). He faces −z (his
+    // left is +x, towards the camera, which looks −x from x 3.0 at hip height): we see his LEFT
+    // side. The crate (0.40 across him, 0.52 along his way, 0.22 high) is held before his belly by
+    // its two side walls near their back end, each hand on the outside of its wall: the four
+    // fingers down the wall's outer face, the thumb over the rim and down inside (a pinch on the
+    // rim, the light box's carry). So:
+    //   - left hand (on the wall nearest us): forearm from the elbow (out at his side, a little
+    //     forward) down and forward to the wrist just above the rim; the back of the hand faces us
+    //     (+x), the fingers point down the wall, the thumb's side is forward (−z) and the thumb
+    //     itself is inside the crate, behind the wall: hidden. Left hand, palm to −x, fingers to
+    //     −y: thumb at N × F = (−x) × (−y) = +z × … on the forward side (v = w × u = (+x) × (−y)
+    //     = −z), thumb hidden.
+    //   - right hand: on the far wall's outside, behind the crate and his body: hidden but for the
+    //     forearm where it passes below his chest (drawn first, everything else over it).
+    // No reference of this view was at hand: the hands are cast/hand3.js's model (step 4b), its
+    // pose RIM below, judged on the hand check sheet before any render (dev/road/dawn.js, { grocer: true }).
+    const GROCER = { build: 'man', legs: 'trousers', trousers: 'navy', wear: 'tee', top: '#ebe5da', loose: 0.03, sleeve: 'short', hair: 'short', hairCol: 'hair', shoe: 'sneaker', shoeCol: 'white', soleCol: 'shoeDark', taper: 0.95 };
+    // (the fingers lie straight down the wall's face, pressed together: a finger that curled towards
+    // the palm would go into the wall)
+    const RIM = { index: [0, 4, 2, 2], middle: [0, 4, 2, 0], ring: [2, 5, 3, -2], little: [4, 6, 3, -5], thumb: { out: 14, down: 64, nail: [0.2, 0.2, -0.95], bend: [18, 16] } };
+    const CRATE = { w: 0.4, l: 0.52, h: 0.22 };
+    const GR = { x: -2.88, zA: 8.45, zB: 6.58, stride: 1.22, rest: { z: 6.15, y: 0.5 }, B: { upper: 0.295, fore: 0.255, size: 1.12 } };
+    const CAT_G = { x: -1.15, z: 5.55 };
+    // where he is at t: his place and pose, the crate's box, his two hands
+    function grocerAt(t) {
+        const O = OUT(), bt = O.bt, td = Song.twos(t), T0 = O.shots.grocer[0], T1 = bt(171, 0), T2 = bt(171, 2), T3 = bt(171, 3), T4 = bt(172, 2);
+        let z = GR.zB, ph, stoop, u;
+        if (td < T1) {
+            // (the walk: steady, slowing over its last stride onto both feet)
+            const k = clamp((td - T0) / (T1 - T0)), e = k < 0.7 ? k / 0.85 : 0.7 / 0.85 + (1 - 0.7 / 0.85) * (1 - (1 - (k - 0.7) / 0.3) ** 2);
+            z = lerp(GR.zA, GR.zB, e); ph = (GR.zA - z) / GR.stride; stoop = 0.05; u = 0;
+        } else { u = smooth(T1, T2, td); stoop = lerp(0.05, 0.82, u); }
+        // (once it is down he squares it, a push of 2 cm to the wall, and stays bent over it)
+        const push = td >= T3 ? 0.02 : 0, look = td >= T4 ? 1 : 0;
+        const o = { psi: Math.PI, ph, stride: GR.stride, stoop };
+        const [sl, sr] = Mob.shoulders(GROCER, GR.x, z, o), shY = (sl[1] + sr[1]) / 2;
+        // the crate: carried against his belly (its back end 0.13 m before his middle), his forearms
+        // about level under it, and lowered onto the cell; it rises and falls with his walk
+        const carry = { zc: z - 0.13 - CRATE.l / 2, y0: shY - 0.585 }, rest = { zc: GR.rest.z, y0: GR.rest.y };
+        const zc = lerp(carry.zc, rest.zc, u), y0 = lerp(carry.y0, rest.y0, u), xc = GR.x - push;
+        const box = { x0: xc - CRATE.w / 2, x1: xc + CRATE.w / 2, y0, y1: y0 + CRATE.h, z0: zc - CRATE.l / 2, z1: zc + CRATE.l / 2 };
+        // each hand on the outside of its wall, about its middle, the wrist just over the rim
+        const hand = (sd) => {
+            const wrist = [xc + sd * (CRATE.w / 2 + 0.021), box.y1 + 0.035, zc + 0.03];
+            return gripRim(wrist, sd, sd > 0 ? sl : sr);
+        };
+        return { z, o: { ...o, turn: look ? -0.45 : 0, up: look ? -0.35 : 0 }, box, L: hand(1), R: hand(-1), u, look };
+    }
+    // an arm whose hand pinches a crate's side wall at the rim: wrist given, the fingers down the
+    // wall's outside (u), the back of the hand out (w); sd +1: the wall at +x (his left hand)
+    function gripRim(wrist, sd, shoulder) {
+        return Hand3.place({ shoulder, wrist, u: [0, -1, 0.12], w: [sd, 0, 0], pose: RIM, side: sd > 0 ? 'left' : 'right', upper: GR.B.upper, fore: GR.B.fore, size: GR.B.size, swivel: [sd * 0.45, -1, 0.05] });
+    }
+    // the crate he carries, with its aubergines (the cell's goods), drawn in the rig's camera
+    function liveTools(g, c) {
+        const dz = (z, x = 0, y = 1.2) => c.depth([x, y, z]), light = HOURS.dawn.light(false);
+        const S = { hour: 'dawn', light, lightD: light, glowing: HOURS.dawn.glowing, inside: light, sAt: (z, x, y) => c.F / Math.max(0.5, dz(z, x, y)), dz, unit() {}, live() {} };
+        return tools(g, c, S);
+    }
+    function carriedCrate(E, b) {
+        crate(E, [b.x0, b.y0, b.z0], [b.x1, b.y1, b.z1], T.card, 'card', { mark: T.blue });
+        lying(E, b.x0 + 0.05, b.x1 - 0.05, b.z0 + 0.03, b.z1 - 0.03, b.y1 - 0.02, 6, T.violet, T.leafDark, { w: 0.06, seed: 'g13' });
+        crate(E, [b.x0, b.y0, b.z0], [b.x1, b.y1, b.z1], T.card, 'card', { mark: T.blue, walls: true });
+    }
+    function grocerHand(g, c, arm, L, seed, behind = []) {
+        const V = Hand3.view(c);
+        Hand3.draw(g, V.arm(arm), V.cam, { fill: css(L(SKIN, 0.2)), shade: css(L(SKIN, -0.8)), ink: css(L(pc('#5a4048'), 0)), seed, light: V.dir([0.12, 0.45, 1]), behind: behind.map(V.box) });
+    }
+    function grocerLive(g, c, t) {
+        const G = grocerAt(t), b = G.box, Lf = dawnFig(GR.x, G.z, 1.0), cam = figCamOf(c), E = liveTools(g, c);
+        // (the walls the thumbs go behind: each a thin solid along the wall)
+        const wall = (sd) => ({ c: [sd > 0 ? b.x1 - 0.003 : b.x0 + 0.003, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: [0.004, CRATE.h / 2, CRATE.l / 2] });
+        const inside = { c: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 0.01, (b.z0 + b.z1) / 2], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: [CRATE.w / 2 - 0.006, CRATE.h / 2 - 0.012, CRATE.l / 2 - 0.006] };
+        grocerHand(g, c, G.R, Lf, 'grR', [wall(-1), inside]);
+        Mob.draw(g, cam, GROCER, GR.x, G.z, Lf, { ...G.o, armAt: [{ e: G.L.elbow, w: G.L.wrist, own: true }, { e: G.R.elbow, w: G.R.wrist, own: true }], shade: -1 });
+        carriedCrate(E, b);
+        grocerHand(g, c, G.L, Lf, 'grL', [wall(1)]);
+    }
+    // his outline as the sun sees it (from the far mouth, along −z): only his feet and shins fall in
+    // the frame (a 1.7 m man's shadow is 28 m long at this sun)
+    const MAN_PROF = [[0, 0.16], [0.25, 0.15], [0.5, 0.16], [0.85, 0.19], [1.1, 0.2], [1.4, 0.24], [1.5, 0.11], [1.72, 0.1]];
+    function dawnOnGround(g, rig, c, t, st) {
+        if (rig.name !== 'adawn' || t < OUT().shots.grocer[0]) return;
+        if (st?.o?.grocer) longShadow(g, c, GR.x, grocerAt(t).z, MAN_PROF);
+    }
+    function dawnLive(rig, zc, t, st) {
+        if (rig.name !== 'adawn' || t < OUT().shots.grocer[0]) return [];
+        const out = [], O = OUT(), td = Song.twos(t), seen = td >= O.bt(172, 2);
+        out.push({ d: rig.x - CAT_G.x, draw: (g, c) => dawnCat(g, c, t, { x: CAT_G.x, z: CAT_G.z, psi: -Math.PI / 2, look: seen ? 0.55 : 0.32, up: seen ? 0.45 : 0.2, size: 1 }) });
+        if (st?.o?.grocer) out.push({ d: rig.x - GR.x, draw: (g, c) => grocerLive(g, c, t) });
+        return out;
+    }
 
     // ------------------------------------------------------------------ the life of the walk past the right row
     // The old stationer (R0, closing down) pulls the open section of his front down for the last

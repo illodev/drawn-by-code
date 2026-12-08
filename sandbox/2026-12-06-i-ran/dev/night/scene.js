@@ -14,18 +14,33 @@
         g.restore();
     };
     const marks = (g, view) => { const m = Night.VIEWS[view].marks || {}; if (m.akane) mark(g, view, m.akane, '#ff4fa0'); if (m.riku) mark(g, view, m.riku, '#40c0ff'); };
-    const page = (view, ft, o = {}) => (g, env, t) => { const T = ft(t); Night.back(g, env, view, T, o); if (o.marks !== false) marks(g, view); Night.fore(g, env, view, T, o); };
+    const page = (view, ft, o = {}) => (g, env, t) => { const T = ft(t); const oo = typeof o === 'function' ? o(env) : o; Night.back(g, env, view, T, oo); if (oo.marks !== false) marks(g, view); Night.fore(g, env, view, T, oo); };
+    // the strip's pictures (DEV ONLY placeholders): the booth's own frame laid in each, with two
+    // blank heads where the cast will be and the shot's number
+    const stripO = (env) => ({
+        frame: (g, i, q) => Night.mapQuad(g, q, (gg) => {
+            Night.back(gg, env, 'booth', Song.B(121, i) + 0.06, {});
+            for (const [x, col] of [[-0.2, '#ff4fa0'], [0.2, '#40c0ff']]) { const p = Night.at('booth', x, 1.32, 0.76); gg.fillStyle = col; gg.globalAlpha = 0.55; gg.beginPath(); gg.ellipse(p.x, p.y, p.s * 0.1, p.s * 0.13, 0, 0, Math.PI * 2); gg.fill(); gg.fillRect(p.x - p.s * 0.2, p.y + p.s * 0.16, p.s * 0.4, p.s * 0.4); gg.globalAlpha = 1; }
+            gg.fillStyle = '#fff'; gg.font = '220px Anton'; gg.fillText(String(i + 1), 60, 260);
+        }),
+    });
     const SHOTS = [
         [0, 1, page('train', () => Song.B(117, 1))],
         [1, 2, page('window', () => Song.B(117, 3))],
         [2, 3, page('crane', () => Song.B(119, 2.5))],
+        [3, 4, page('booth', () => Song.B(121, 1.5))],
+        [4, 5, page('strip', () => Song.B(122, 3.5), stripO)],
         // running: the train, 4 s from bar 117
-        [3, 7, page('train', (t) => Song.B(117) + (t - 3))],
+        [5, 9, page('train', (t) => Song.B(117) + (t - 5))],
         // running: the claw, 4 s from bar 119
-        [7, 11, page('crane', (t) => Song.B(119) - 0.2 + (t - 7))],
+        [9, 13, page('crane', (t) => Song.B(119) - 0.2 + (t - 9))],
+        // running: the four flashes, 2 s from just before bar 121
+        [13, 15, page('booth', (t) => Song.B(121) - 0.15 + (t - 13))],
+        // running: the strip, 2 s from just before bar 122
+        [15, 17, page('strip', (t) => Song.B(122) - 0.1 + (t - 15), stripO)],
     ];
     Motion.scene({
-        fps: 24, duration: 11, logical: [1440, 1080],
+        fps: 24, duration: 17, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/gull.js',
             DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/night.js'],

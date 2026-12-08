@@ -1465,7 +1465,7 @@ const Mob = (() => {
      * face, floor…).
      */
     function runFig(x, z, o = {}) {
-        const pc0 = o.postcard ? { ph: 0.04, look: 1, lookYaw: 2.3, lookUp: 0.3, lookTwist: 0.8, view: 'side', lost: 1, ...(typeof o.postcard === 'object' ? o.postcard : {}) } : {};
+        const pc0 = o.postcard ? { ph: 0.54, pump: 1.6, look: 1, lookYaw: 2.3, lookUp: 0.3, lookTwist: 0.8, view: 'side', lost: 1, nearArm: 1, ...(typeof o.postcard === 'object' ? o.postcard : {}) } : {};
         const { ph = 0, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookYaw = 1.7, lookUp = 0, lookTwist, mouth, postcard, sweat, ...rest } = { ...o, ...pc0 };
         const R = { ph, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookTwist }, B = BUILD.riku, K = run(B, ph, R);
         const psi = o.psi ?? 0, c = Math.cos(psi), s = Math.sin(psi);

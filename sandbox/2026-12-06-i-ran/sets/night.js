@@ -1519,8 +1519,380 @@ const Night = (() => {
         return { col: C('#e8f4f4'), k: 0.55, mul: [0.98, 0.98, 1.04], add: [22 + 10 * chase, 18, 26 + 6 * chase], edge: C('#ff7aa8'), edgeK: 0.25 * chase };
     }
 
-    // ================================================================== (placeholders filled below)
-    const VIEWS = { ...TVIEWS, ...CVIEWS };
+    // ================================================================== 3. THE PHOTO BOOTH
+    // A photo-sticker booth of the mid-1990s, of our own make: «フォト ポッケ» by «ミナト» (the
+    // first booths of 1995 were a cabinet about 1.0 wide and 0.9 deep with the camera, a monitor
+    // and a ring of lamps round them in the front, a printer slot in the side and a curtain
+    // closing the space where you stand; ours prints a strip of four, ¥300 a go). THE PLAN
+    // (booth metres: x across, positive to the camera's right; y up from the floor; z from the
+    // camera's window (0) back to the backdrop):
+    //   the cell: x −0.74…0.74, z 0…1.08, 2.0 high; the camera behind a little window at 1.26,
+    //     the ring of white lamps round it (the steady light and the flash); a padded bench 0.50
+    //     high, z 0.62…0.95; the backdrop: a curtain of printed cloth (a pale sky with clouds and
+    //     stars) on a rail at 1.85 along z 1.06 (under the ceiling's light panel, 1.95); the left wall's laminate with a notice; the
+    //     entrance on the right behind the booth's own curtain (red, its lining towards us)
+    //   the cast (marks, at their hips on the bench): Akane x −0.2, Riku 0.2, z 0.76
+    //   outside: the side panel (the plane z = 0 of a second frame: x along it, positive to the
+    //     right; y up): printed pink with dots and stars, the name in a blue band running down,
+    //     the printer's slot at 1.0 in a chrome bezel with its sign, the price, the mascot (a
+    //     round cat with a camera, ours), stickers other people stuck on it; its corner trim at
+    //     x 0.165 and past it the arcade, out of focus
+    //   the strip: 6.4 × 21.5 cm of glossy card, four pictures 5.6 × 4.2 (the camera's 4:3) on a
+    //     white border with rounded corners, the name and the date stamp at its foot
+    // VIEW 'booth': the booth's camera (level, f 920): the two from the chest up against the
+    //   backdrop, the wall and the curtain at the edges; the preview's frame guide over it
+    //   (corner brackets of the print, the shot count, «ハイ ポーズ!»; o.guide false hides it).
+    //   Four flashes on bar 121's beats (o.flashes: their times), each a white burst over four
+    //   frames (1, 0.62, 0.3, 0.1): Night.boothLight(t) for the cast; fore() burns the frame
+    //   towards white with it (o.burst false leaves that to the lead).
+    // VIEW 'strip': at the side panel, 0.3 m from it: the slot near the top, the strip coming out
+    //   of it on bar 122 (pushed out over 0.4 s, bottom first), then hanging from the rollers
+    //   that keep its top and swinging out and back, settled by bar 122's last beat.
+    //   Night.stripFrames(t) → the four pictures' screen quads [tl, tr, br, bl]; o.frame(g, i,
+    //   quad) paints picture i, clipped to the paper, under its gloss; Night.mapQuad(g, quad, fn)
+    //   maps the whole 1440 × 1080 frame onto a quad (to lay a rendered booth frame in it).
+    const BO = { half: 0.74, lens: 1.26, rail: 1.85, back: 1.06, bench: { y: 0.5, z0: 0.62, z1: 0.95 } };
+    const STRIP = { w: 0.064, h: 0.215, pic: [0.056, 0.042], gap: 0.005, top: 0.012, held: 0.006, slot: [0, 0.992, -0.004], trim: 0.165 };
+    const BT = Object.fromEntries(Object.entries({
+        sky: '#8cbbe0', skyLight: '#b0d2ea', skyShade: '#6e9ccc', cloud: '#f6f2ea', cloudShade: '#d8dee8', star: '#f8d66a', starPink: '#f29ab4',
+        wall: '#f0e2da', wallShade: '#cdb8b4', notice: '#fff8ec', curtain: '#cc3e5c', curtainShade: '#8e2644', curtainLight: '#ea7088', lining: '#e7cfc4', liningShade: '#bc9e98',
+        panel: '#f6b8c8', panelLight: '#fbd4de', panelShade: '#d890a8', panelDark: '#a44a6c', band: '#4f72c6', bandShade: '#34529a',
+        chrome: '#dfe2e2', chromeShade: '#999ea2', chromeDark: '#55585e', slot: '#2a2432', guide: '#ffffff',
+        paper: '#fbf8f2', paperShade: '#e4ddd2', paperEdge: '#cfc6ba', stamp: '#ff7d33', ink: '#3a3236', yellow: '#fbd650',
+        arcade: '#2c2448', arcadeLow: '#3a2c52',
+    }).map(([k, v]) => [k, C(v)]));
+    const BVIEWS = {
+        booth: { kind: 'booth', eye: [0, BO.lens, 0], target: [0, BO.lens, 1], level: true, f: 920, cx: 720, cy: 540, marks: { akane: [-0.2, BO.bench.y, 0.76], riku: [0.2, BO.bench.y, 0.76] } },
+        strip: { kind: 'strip', eye: [-0.035, 0.9, -0.3], target: [0.0, 0.9, 0.0], level: true, f: 1150, cx: 720, cy: 540, marks: {} },
+    };
+    const FULL4 = [[0, 0], [W, 0], [W, H], [0, H]];
+    // the flashes: a burst on each of bar 121's beats, over four film frames
+    const FLASH = [1, 0.62, 0.3, 0.1];
+    const flashTimes = (o = {}) => o.flashes ?? [0, 1, 2, 3].map((k) => B(121, k));
+    function boothFlash(t, o = {}) {
+        let k = 0, n = -1;
+        flashTimes(o).forEach((t0, i) => { const f = Math.floor((t - t0) * 24 + 1e-6); if (f >= 0 && f < FLASH.length && FLASH[f] > k) { k = FLASH[f]; n = i; } });
+        return { k, n };
+    }
+    /** The booth's light on the cast at t: the lamps' steady white, the flash's burst over it.
+     *  { col, k (0…1 the flash), shot (which flash, or −1), mul, add } */
+    function boothLight(t, o = {}) {
+        const { k, n } = boothFlash(t, o);
+        return { col: C('#fffaf2'), k, shot: n, mul: [1.06 + 0.4 * k, 1.05 + 0.4 * k, 1.03 + 0.42 * k], add: [14 + 120 * k, 12 + 118 * k, 10 + 116 * k] };
+    }
+    // the backdrop's cloth at (x, y): it hangs in shallow folds (a few cm deep) from its rail
+    const foldZ = (x) => BO.back - 0.02 * (0.5 + 0.5 * Math.sin(x * 29 + 0.6 + 0.8 * P.n1(41, x * 3))) - 0.006 * P.n1(43, x * 11);
+    // the light the lamps (two panels beside the lens, x ±0.4) give a fold at x, against the
+    // flat cloth's: < 0 where it turns away, > 0 where it turns to them
+    function foldLit(x) {
+        const z = foldZ(x), d = (foldZ(x + 0.003) - foldZ(x - 0.003)) / 0.006, n = Math.hypot(d, 1);
+        let k = 0, k0 = 0;
+        for (const xl of [-0.4, 0.4]) { const dx = x - xl, l = Math.hypot(dx, z); k += (z - d * dx) / (n * l * l * l); k0 += z / (l * l * l); }
+        return k / k0 - 1;
+    }
+    function paintBooth(g, view) {
+        const c = cam(view), K = kit(g, c), r = P.rng('booth');
+        // the backdrop: the cloth (a soft wash, lighter high up), its print, then its folds' light
+        const bd = [[-BO.half, BO.rail, BO.back], [BO.half, BO.rail, BO.back], [BO.half, 0.3, BO.back], [-BO.half, 0.3, BO.back]];
+        K.grade(bd, [0, BO.rail, BO.back], [0, 0.6, BO.back], [BT.skyLight, tone(BT.sky, 0.03), BT.sky, tone(BT.sky, -0.03)], { seed: 'booth/sky', streak: 0.3, dir: Math.PI / 2 });
+        // its print: clouds (a flat-bottomed puff, a shade along the foot, a thin printed edge),
+        // stars, little hearts, the name small between them
+        const cloud = (x, y, k, i) => {
+            const p = [x, y, foldZ(x) - 0.002], q = c.pt(p), s = c.scaleAt(p) * k;
+            const puffs = [[-0.07, -0.005, 0.042], [-0.035, -0.03, 0.05], [0.01, -0.04, 0.058], [0.055, -0.022, 0.046], [0.085, -0.004, 0.034]];
+            const sh = (gg) => { gg.beginPath(); for (const [dx, dy, rr] of puffs) { gg.moveTo(q[0] + dx * s + rr * s, q[1] + dy * s); gg.arc(q[0] + dx * s, q[1] + dy * s, rr * s, 0, Math.PI * 2); } gg.rect(q[0] - 0.105 * s, q[1] - 0.02 * s, 0.22 * s, 0.035 * s); };
+            g.save(); sh(g); g.strokeStyle = css(mix(BT.cloudShade, BT.sky, 0.4), 0.8); g.lineWidth = 2.8; g.stroke();
+            sh(g); g.fillStyle = css(BT.cloud); g.fill();
+            g.clip(); g.beginPath(); g.ellipse(q[0] + 0.01 * s, q[1] + 0.03 * s, 0.14 * s, 0.035 * s, 0, 0, Math.PI * 2); g.fillStyle = css(BT.cloudShade); g.fill(); g.restore();
+        };
+        for (let i = 0; i < 18; i++) {
+            const row = Math.floor(i / 4), x = -0.62 + (i % 4) * 0.4 + (row % 2 ? 0.2 : 0) + (r() - 0.5) * 0.08, y = 0.62 + row * 0.29 + (r() - 0.5) * 0.05;
+            cloud(x, y, 0.85 + r() * 0.3, i);
+        }
+        for (let i = 0; i < 46; i++) {
+            const x = -0.72 + r() * 1.44, y = 0.62 + r() * 1.2, p = [x, y, foldZ(x) - 0.003], q = c.pt(p), s = c.scaleAt(p) * (0.022 + r() * 0.026), kd = r();
+            write(g, kd < 0.15 ? '♥' : '★', { o: [q[0] - s / 2, q[1] - s / 2], u: [s, 0], v: [0, s] }, { col: kd < 0.15 ? BT.starPink : kd < 0.65 ? BT.star : BT.starPink, w: s * 0.08, seed: 'bst' + i });
+        }
+        for (let i = 0; i < 6; i++) { const x = -0.52 + (i % 3) * 0.48 + (i > 2 ? 0.2 : 0), y = 1.07 + (i > 2 ? 0.29 : 0); fitText(g, faceQ(c, [x, y, foldZ(x) - 0.003], [0.18, 0, 0], [0, -0.03, 0]), 'フォト ポッケ', 0, 0, 1, 1, C('#ffffff'), { seed: 'bnm' + i, alpha: 0.8 }); }
+        // the folds: where the cloth turns from the lamps it darkens a little, where it faces
+        // them it lifts (the cloth hangs in waves about 0.2 m apart, 2 cm deep)
+        { const bp = K.poly(bd), xa = c.pt([-BO.half, 1.2, BO.back])[0], xb = c.pt([BO.half, 1.2, BO.back])[0], N = 160;
+            for (const [op, col, k] of [['multiply', C('#56608e'), 0.3], ['screen', C('#fff8ee'), 0.16]]) {
+                const grd = g.createLinearGradient(xa, 0, xb, 0);
+                for (let i = 0; i <= N; i++) {
+                    const d = foldLit(lerp(-BO.half, BO.half, i / N));
+                    grd.addColorStop(i / N, css(col, op === 'multiply' ? k * clamp(-d * 4) : k * clamp(d * 5)));
+                }
+                g.save(); g.globalCompositeOperation = op; P.path(g, bp); g.fillStyle = grd; g.fill(); g.restore();
+            } }
+        // the rail and the cloth's gathered heading on its rings, the ceiling's light panel over
+        { const yr = BO.rail;
+            K.fill([[-BO.half, 2.0, BO.back + 0.05], [BO.half, 2.0, BO.back + 0.05], [BO.half, 2.0, 0.6], [-BO.half, 2.0, 0.6]], C('#fff8ec'));
+            K.grade([[-BO.half, 1.95, BO.back + 0.02], [BO.half, 1.95, BO.back + 0.02], [BO.half, yr + 0.012, BO.back + 0.02], [-BO.half, yr + 0.012, BO.back + 0.02]], [0, 1.95, BO.back], [0, yr, BO.back], [C('#fffaf0'), C('#f2ece0')], { seed: 'ceil' });
+            K.line([-BO.half, yr + 0.012, BO.back + 0.01], [BO.half, yr + 0.012, BO.back + 0.01], BT.chromeShade, 7, { taper: false });
+            K.line([-BO.half, yr + 0.016, BO.back + 0.01], [BO.half, yr + 0.016, BO.back + 0.01], BT.chrome, 2.5, { taper: false });
+            for (let i = 0; i < 16; i++) {
+                const x = -BO.half + 0.05 + i * 0.092, q = c.pt([x, yr + 0.012, foldZ(x)]), s = c.scaleAt([x, yr, BO.back]);
+                P.path(g, [[q[0] - s * 0.012, q[1] - s * 0.002], [q[0] + s * 0.012, q[1] - s * 0.002], [q[0] + s * 0.016, q[1] + s * 0.03], [q[0] - s * 0.016, q[1] + s * 0.03]]);
+                g.fillStyle = css(tone(BT.sky, -0.12), 0.5); g.fill();
+                g.beginPath(); g.ellipse(q[0], q[1], s * 0.011, s * 0.013, 0, 0, Math.PI * 2); g.strokeStyle = css(BT.chromeShade); g.lineWidth = 2.2; g.stroke();
+            } }
+        // the lamps' light: the middle a little brighter, the cloth's foot and corners darker
+        const mid = c.pt([0, 1.25, BO.back]), sB = c.scaleAt([0, 1.25, BO.back]);
+        P.glow(g, mid[0], mid[1], sB * 0.8, sB * 0.6, C('#fff6ea'), 0.22, 'screen');
+        P.veil(g, FULL4, [0, H * 0.55], [0, H], C('#5a4a78'), 0, 0.28, { op: 'multiply' });
+        // the left wall's sliver: laminate, the edge of a notice taped on it, a corner trim
+        K.grade([[-BO.half, 2.0, 0.6], [-BO.half, 2.0, BO.back + 0.05], [-BO.half, 0.3, BO.back + 0.05], [-BO.half, 0.3, 0.6]], [-BO.half, 1.9, 0.9], [-BO.half, 0.6, 0.9], [BT.wall, tone(BT.wall, -0.04), BT.wallShade], { seed: 'booth/wl', dir: Math.PI / 2 });
+        K.line([-BO.half + 0.002, 2.0, BO.back + 0.002], [-BO.half + 0.002, 0.3, BO.back + 0.002], BT.wallShade, 4, { taper: false });
+        const nq = faceQ(c, [-BO.half + 0.002, 1.5, 0.86], [0, 0, 0.17], [0, -0.24, 0]);
+        shade(g, qr(nq, 0.04, 0.03, 1.04, 1.03), C('#6a4a5a'), 0.25, 5);
+        P.area(g, qr(nq, 0, 0, 1, 1), BT.notice, { seed: 'notice', flat: true });
+        fitText(g, nq, 'ポーズ', 0.12, 0.08, 0.9, 0.3, BT.curtain, { seed: 'nt1', aspect: 0.6 });
+        fitText(g, nq, 'キメテ ネ', 0.12, 0.34, 0.9, 0.52, BT.curtain, { seed: 'nt2', aspect: 0.6 });
+        for (const v of [0.62, 0.72, 0.82]) K.line([-BO.half + 0.002, 1.5 - 0.24 * v, 0.88], [-BO.half + 0.002, 1.5 - 0.24 * v, 1.0], BT.curtainLight, 1.6, { taper: false, alpha: 0.6 });
+        { const q = nq(0.5, 0); P.dab(g, q[0], q[1], 16, 7, 0.1, C('#efe8c8'), { seed: 'tape', alpha: 0.75 }); }
+        // the right side: the entrance's curtain (the booth's red), hanging in folds, pulled shut
+        const cx0 = BO.half;
+        K.grade([[cx0, 2.0, 0.6], [cx0, 2.0, BO.back + 0.05], [cx0, 0.3, BO.back + 0.05], [cx0, 0.3, 0.6]], [cx0, 1.9, 0.9], [cx0, 0.6, 0.9], [BT.curtainLight, BT.curtain, tone(BT.curtain, -0.04), BT.curtainShade], { seed: 'booth/cur', dir: Math.PI / 2, streak: 0.8 });
+        for (let i = 0; i < 8; i++) {
+            const z = 0.84 + i * 0.028 + 0.006 * P.n1(7, i), a = K.pt([cx0, 2.0, z]), b = K.pt([cx0, 0.3, z]), s = K.sc([cx0, 1.2, z]);
+            P.soft(g, s * 0.006, (gg) => { gg.beginPath(); gg.moveTo(a[0], a[1]); gg.lineTo(b[0], b[1]); gg.strokeStyle = css(BT.curtainShade, 0.75); gg.lineWidth = s * 0.009; gg.stroke(); });
+            P.rule(g, [a[0] + s * 0.008, a[1]], [b[0] + s * 0.008, b[1]], BT.curtainLight, 1.6, { alpha: 0.7 });
+        }
+        // its hem's stitching and the gap at the floor where the arcade's light comes in
+        K.line([cx0 - 0.001, 1.995, 0.6], [cx0 - 0.001, 1.995, BO.back + 0.05], BT.chromeShade, 5, { taper: false });
+        // the shadow the cloth's folds and the corners hold
+        P.veil(g, [[0, 0], [120, 0], [120, H], [0, H]], [0, 0], [120, 0], C('#4a3a60'), 0.25, 0, { op: 'multiply' });
+        P.veil(g, [[W - 120, 0], [W, 0], [W, H], [W - 120, H]], [W, 0], [W - 120, 0], C('#4a3a60'), 0.25, 0, { op: 'multiply' });
+        P.mottle(g, 'night/booth', { amp: 9 });
+        P.gouache(g, 1);
+    }
+    // the preview's frame guide: the print's corner brackets, the shot count, four boxes ticked
+    // off as the shots are taken, «ハイ ポーズ!» (white, a little soft, as on the booth's monitor)
+    function guide(g, t, o = {}) {
+        const at = flashTimes(o), taken = at.filter((t0) => t >= t0).length, m = 84, L = 86, col = BT.guide;
+        P.soft(g, 1.2, (gg) => {
+            gg.strokeStyle = css(col, 0.9); gg.lineWidth = 6; gg.lineCap = 'square';
+            for (const [x, y, sx, sy] of [[m, m, 1, 1], [W - m, m, -1, 1], [W - m, H - m, -1, -1], [m, H - m, 1, -1]]) { gg.beginPath(); gg.moveTo(x, y + sy * L); gg.lineTo(x, y); gg.lineTo(x + sx * L, y); gg.stroke(); }
+            write(gg, 'ハイ ポーズ!', { o: [m + 30, m + 22], u: [40, 0], v: [0, 40] }, { col, w: 4.5, alpha: 0.9, seed: 'pose' });
+            const shot = clamp(Math.max(1, taken), 1, 4);
+            write(gg, shot + '/4', { o: [W - m - 30 - 3.3 * 44, m + 20], u: [44, 0], v: [0, 44] }, { col, w: 5, alpha: 0.9, seed: 'gdn' });
+            for (let i = 0; i < 4; i++) {
+                const x = W / 2 - 2 * 46 + i * 46 + 8, y = H - m - 34;
+                gg.lineWidth = 3.5; gg.strokeStyle = css(col, 0.9); gg.strokeRect(x, y, 30, 22);
+                if (i < taken) { gg.fillStyle = css(col, 0.85); gg.fillRect(x + 5, y + 5, 20, 12); }
+            }
+        });
+    }
+    function backBooth(g, env, view, t, o) {
+        const c = cam(view);
+        Motion.sprite('night/booth/' + view, FULL, env.k, (gg) => paintBooth(gg, view)).draw(g);
+        // the backdrop takes the flash too (the cast's own light is boothLight)
+        const { k } = boothFlash(t, o);
+        if (k > 0.01) { g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = css(C('#fff4ec'), 0.5 * k); g.fillRect(0, 0, W, H); g.restore(); }
+        if (o.between) o.between(g, c);
+        return c;
+    }
+    function foreBooth(g, env, view, t, o) {
+        const { k } = boothFlash(t, o);
+        // the ring of lamps round the lens: its out-of-focus edge in the frame's corners
+        g.save(); g.globalCompositeOperation = 'screen';
+        const rg = g.createRadialGradient(W / 2, H / 2, H * 0.62, W / 2, H / 2, H * 0.98);
+        rg.addColorStop(0, 'rgba(255,250,240,0)'); rg.addColorStop(0.7, css(C('#fff6ea'), 0.1 + 0.25 * k)); rg.addColorStop(1, css(C('#fff6ea'), 0.18 + 0.3 * k));
+        g.fillStyle = rg; g.fillRect(0, 0, W, H); g.restore();
+        // the flash: the frame burnt towards white for a frame, back over three
+        if (o.burst !== false && k > 0.01) { g.save(); g.globalCompositeOperation = 'screen'; g.fillStyle = css(C('#fffaf2'), 0.62 * k); g.fillRect(0, 0, W, H); g.restore(); }
+        if (o.guide !== false) guide(g, t, o);
+    }
+
+    // ---- the strip, at the side panel
+    // its run: pushed out of the slot (bottom first) from o.strip.out (default bar 122) over
+    // 0.4 s, then hanging from the rollers and swinging out of the panel's plane and back
+    function stripAt(t, o = {}) {
+        const k = o.strip ?? {}, t0 = k.out ?? B(122), T = twos(t), push = k.push ?? 0.4, u = clamp((T - t0) / push), tau = T - t0 - push;
+        const out = u * (1 - STRIP.held / STRIP.h), sw = k.swing ?? 0.42;
+        const env = tau > 0 ? Math.exp(-tau / 0.42) : 0;
+        const tilt = tau > 0 ? sw * env * Math.sin((tau / 0.78) * Math.PI * 2) : 0.05 * u;      // out of the plane (+: its foot towards us)
+        const roll = tau > 0 ? 0.05 * env * Math.sin((tau / 0.78) * Math.PI * 2 + 1.3) : 0;     // a hair of turn in it
+        return { out, tilt, roll, u };
+    }
+    // a point of the strip (u across 0…1, v down its length 0…1) in panel metres
+    function stripPt(st, u, v) {
+        const d = (v - (1 - st.out)) * STRIP.h, x0 = (u - 0.5) * STRIP.w, ca = Math.cos(st.roll), sa = Math.sin(st.roll), cb = Math.cos(st.tilt), sb = Math.sin(st.tilt);
+        const A = [ca, sa, 0], D = [sa * cb, -ca * cb, -sb], bow = -0.0018 * Math.sin(Math.PI * u);
+        return [STRIP.slot[0] + A[0] * x0 + D[0] * d, STRIP.slot[1] + A[1] * x0 + D[1] * d, STRIP.slot[2] + D[2] * d + bow];
+    }
+    const picV = (i) => { const a = (STRIP.top + i * (STRIP.pic[1] + STRIP.gap)) / STRIP.h; return [a, a + STRIP.pic[1] / STRIP.h]; };
+    const PU = [(STRIP.w - STRIP.pic[0]) / 2 / STRIP.w, 1 - (STRIP.w - STRIP.pic[0]) / 2 / STRIP.w];
+    /** The strip's four pictures on the screen at t (view 'strip'): [[tl, tr, br, bl] × 4]. */
+    function stripFrames(t, o = {}) {
+        const c = cam('strip'), st = stripAt(t, o);
+        return [0, 1, 2, 3].map((i) => { const [a, b] = picV(i); return [[PU[0], a], [PU[1], a], [PU[1], b], [PU[0], b]].map(([u, v]) => c.pt(stripPt(st, u, v))); });
+    }
+    /** Lay the whole 1440 × 1080 frame onto a screen quad (tl, tr, br, bl): fn(g) draws in frame
+     *  units and lands in the quad (an affine fit, clipped to it). */
+    function mapQuad(g, q, fn) {
+        g.save();
+        P.path(g, q); g.clip();
+        g.transform((q[1][0] - q[0][0]) / W, (q[1][1] - q[0][1]) / W, (q[3][0] - q[0][0]) / H, (q[3][1] - q[0][1]) / H, q[0][0], q[0][1]);
+        fn(g);
+        g.restore();
+    }
+    // the side panel and the arcade past its corner
+    function paintPanel(g, view) {
+        const c = cam(view), K = kit(g, c), r = P.rng('panel'), TR0 = STRIP.trim;
+        // the arcade past the corner: dark, a machine's lit front and lamps out of focus
+        flat(g, FULL4, BT.arcade);
+        { const x = c.pt([TR0, 0.9, 0])[0];
+            P.grade(g, [[x, 0], [W, 0], [W, H], [x, H]], [0, 0], [0, H], [tone(BT.arcade, -0.02), BT.arcade, BT.arcadeLow], { seed: 'arc/bg' });
+            [['#ff7aa8', 0.25, 0.2], ['#7ae4e6', 0.6, 0.12], ['#fff2c8', 0.4, 0.55], ['#ffb050', 0.8, 0.45], ['#b08aff', 0.15, 0.75], ['#ff7aa8', 0.7, 0.85]].forEach(([col, u, v], i) => {
+                const X = lerp(x + 20, W + 40, u), Y = H * v, R = 46 + 30 * h1(5, i);
+                P.glow(g, X, Y, R * 1.8, R * 1.8, C(col), 0.25, 'screen');
+                P.dab(g, X, Y, R, R, 0, mix(C(col), BT.arcade, 0.45), { seed: 'bk' + i, alpha: 0.5 });
+            }); }
+        // the panel: printed pink, lighter at the top (the arcade's ceiling lamps), its dots
+        const pn = [[-0.4, 1.2, 0], [TR0, 1.2, 0], [TR0, 0.6, 0], [-0.4, 0.6, 0]];
+        K.grade(pn, [0, 1.06, 0], [0, 0.74, 0], [BT.panelLight, BT.panel, tone(BT.panel, -0.03), BT.panelShade], { seed: 'panel/bg', streak: 0.5 });
+        for (let iy = 0; iy < 14; iy++) for (let ix = 0; ix < 16; ix++) {
+            const x = -0.28 + ix * 0.028 + (iy % 2) * 0.014, y = 0.74 + iy * 0.024, p = [x, y, -0.0005];
+            if (x > TR0 - 0.006) continue;
+            if (Math.abs(x) < 0.06 && y > 0.97) continue;
+            const q = c.pt(p), s = c.scaleAt(p);
+            P.dab(g, q[0], q[1], s * 0.0045, s * 0.0045, 0, (ix + iy) % 3 ? C('#ffffff') : BT.panelShade, { seed: ix * 31 + iy, alpha: 0.7 });
+        }
+        for (let i = 0; i < 16; i++) {
+            const x = -0.2 + r() * 0.34, y = 0.76 + r() * 0.27, p = [x, y, -0.0006], q = c.pt(p), s = c.scaleAt(p) * (0.012 + r() * 0.012);
+            if (Math.abs(x) < 0.07 && y > 0.95) continue;
+            write(g, '★', { o: [q[0] - s / 2, q[1] - s / 2], u: [s, 0], v: [0, s] }, { col: r() < 0.5 ? BT.yellow : C('#ffffff'), w: s * 0.08, seed: 'pst' + i });
+        }
+        // the blue band down the left with the name in it, written downwards
+        K.grade([[-0.21, 1.2, -0.0008], [-0.162, 1.2, -0.0008], [-0.162, 0.6, -0.0008], [-0.21, 0.6, -0.0008]], [-0.21, 1, 0], [-0.162, 1, 0], [tone(BT.band, 0.04), BT.band, BT.bandShade], { seed: 'band', dir: Math.PI / 2 });
+        for (const x of [-0.21, -0.162]) K.line([x, 1.2, -0.001], [x, 0.6, -0.001], C('#ffffff'), 2.5, { taper: false, alpha: 0.85 });
+        { const top = c.pt([-0.186, 1.02, -0.001]), s = c.scaleAt([-0.186, 0.9, 0]), cw = s * 0.03;
+            write(g, 'フォトポッケ', { o: [top[0] - cw / 2, top[1]], u: [cw, 0], v: [0, cw] }, { col: C('#fff6ea'), w: cw * 0.13, vertical: true, gap: 0.12, seed: 'pnm' }); }
+        // the slot: a chrome bezel, the dark mouth, a lip of light on the bezel's top edge
+        const bz = [[-0.045, 1.009, -0.001], [0.045, 1.009, -0.001], [0.045, 0.977, -0.001], [-0.045, 0.977, -0.001]];
+        shade(g, K.poly(bz).map((p) => [p[0] + 4, p[1] + 7]), C('#6a3048'), 0.35, 6);
+        K.grade(bz, [0, 1.009, 0], [0, 0.977, 0], [BT.chrome, tone(BT.chrome, -0.05), BT.chromeShade], { seed: 'bezel' });
+        K.fill([[-0.036, 0.996, -0.0015], [0.036, 0.996, -0.0015], [0.036, 0.989, -0.0015], [-0.036, 0.989, -0.0015]], BT.slot);
+        K.line([-0.036, 0.9965, -0.002], [0.036, 0.9965, -0.002], BT.chromeDark, 2.5, { taper: false });
+        K.line([-0.036, 0.9888, -0.002], [0.036, 0.9888, -0.002], tone(BT.chrome, 0.06), 2, { taper: false });
+        K.line([-0.045, 1.0085, -0.0015], [0.045, 1.0085, -0.0015], C('#ffffff'), 2, { taper: false, alpha: 0.85 });
+        for (const [x, y] of [[-0.04, 1.003], [0.04, 1.003], [-0.04, 0.983], [0.04, 0.983]]) { const q = c.pt([x, y, -0.0015]), s = c.scaleAt([x, y, 0]); P.dab(g, q[0], q[1], s * 0.0028, s * 0.0028, 0, BT.chromeDark, { seed: x * 1000 + y }); P.dab(g, q[0] - 1, q[1] - 1, s * 0.0011, s * 0.0011, 0, C('#ffffff'), { seed: x * 999 + y }); }
+        // its sign, on a white label to the right: «トリダシグチ» and an arrow to the slot
+        const sq = faceQ(c, [0.052, 1.008, -0.0012], [0.1, 0, 0], [0, -0.03, 0]);
+        shade(g, qr(sq, 0.03, 0.08, 1.03, 1.1), C('#7a3a58'), 0.25, 4);
+        P.area(g, qr(sq, 0, 0, 1, 1), C('#fffaf2'), { seed: 'sign', flat: true });
+        fitText(g, sq, '←', 0.03, 0.15, 0.2, 0.85, BT.panelDark, { seed: 'arr' });
+        fitText(g, sq, 'トリダシグチ', 0.22, 0.18, 0.97, 0.82, BT.panelDark, { seed: 'tdg' });
+        // the price on a yellow burst, low on the left
+        { const p = [-0.09, 0.815, -0.001], q = c.pt(p), s = c.scaleAt(p), n = 16, pts = [];
+            for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * Math.PI * 2, rr = (i % 2 ? 0.021 : 0.028) * s; pts.push([q[0] + Math.cos(a) * rr * 1.25, q[1] + Math.sin(a) * rr]); }
+            shade(g, pts.map((pp) => [pp[0] + 3, pp[1] + 5]), C('#7a3a58'), 0.25, 4);
+            flat(g, pts, BT.yellow);
+            const pq = faceQ(c, [-0.114, 0.827, -0.0012], [0.048, 0, 0], [0, -0.024, 0]);
+            fitText(g, pq, '1カイ', 0.15, 0.02, 0.85, 0.46, BT.panelDark, { seed: 'p1' });
+            fitText(g, pq, '300円', 0.08, 0.5, 0.92, 0.98, C('#d23c3c'), { seed: 'p300' }); }
+        // the mascot: a round white cat holding a camera, in a star, «ニッコリ!»
+        { const p = [0.098, 0.81, -0.001], q = c.pt(p), s = c.scaleAt(p) * 0.6;
+            write(g, '★', { o: [q[0] - s * 0.075, q[1] - s * 0.08], u: [s * 0.15, 0], v: [0, s * 0.15] }, { col: BT.yellow, w: s * 0.006, seed: 'msb' });
+            const cat = [];
+            for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; cat.push([q[0] + Math.cos(a) * s * 0.036, q[1] + Math.sin(a) * s * 0.031]); }
+            for (const sx of [-1, 1]) Cel.piece(g, { shape: [[q[0] + sx * s * 0.034, q[1] - s * 0.01, 1], [q[0] + sx * s * 0.03, q[1] - s * 0.05, 1], [q[0] + sx * s * 0.008, q[1] - s * 0.028, 1]], fill: '#fbf8f2', line: { w: 1.6, color: css(BT.ink) }, seed: 'ear' + sx });
+            Cel.piece(g, { shape: cat, fill: '#fbf8f2', line: { w: 1.8, color: css(BT.ink) }, seed: 'mcat' });
+            for (const sx of [-1, 1]) { P.dab(g, q[0] + sx * s * 0.013, q[1] - s * 0.006, s * 0.0035, s * 0.006, 0, BT.ink, { seed: 'me' + sx }); P.dab(g, q[0] + sx * s * 0.024, q[1] + s * 0.004, s * 0.006, s * 0.003, 0, BT.starPink, { seed: 'mc' + sx, alpha: 0.8 }); }
+            P.stroke(g, [[q[0] - s * 0.005, q[1] + s * 0.0], [q[0], q[1] + s * 0.004], [q[0] + s * 0.005, q[1]]], 1.4, BT.ink);
+            Cel.piece(g, { shape: [[q[0] - s * 0.024, q[1] + s * 0.01, 1], [q[0] + s * 0.024, q[1] + s * 0.01, 1], [q[0] + s * 0.024, q[1] + s * 0.034, 1], [q[0] - s * 0.024, q[1] + s * 0.034, 1]], fill: css(BT.band), line: { w: 1.6, color: css(BT.ink) }, seed: 'mcam' });
+            P.dab(g, q[0] + s * 0.004, q[1] + s * 0.022, s * 0.009, s * 0.009, 0, BT.chromeDark, { seed: 'mlens' });
+            P.dab(g, q[0] + s * 0.002, q[1] + s * 0.019, s * 0.003, s * 0.003, 0, C('#ffffff'), { seed: 'mlh' });
+            P.dab(g, q[0] - s * 0.016, q[1] + s * 0.015, s * 0.005, s * 0.003, 0, BT.yellow, { seed: 'mfl' });
+            const bq = faceQ(c, [0.072, 0.857, -0.0012], [0.054, 0, 0], [0, -0.015, 0]);
+            P.area(g, qr(bq, 0, 0, 1, 1), C('#ffffff'), { seed: 'bub', flat: true });
+            flat(g, [bq(0.55, 0.95), bq(0.7, 0.95), bq(0.62, 1.4)], C('#ffffff'));
+            fitText(g, bq, 'ニッコリ!', 0.06, 0.12, 0.94, 0.88, BT.curtain, { seed: 'nkr' }); }
+        // stickers other people have stuck on it: little pictures (only colour) with white edges
+        [[-0.1, 0.94, 0.18], [-0.118, 0.9, -0.25], [0.125, 0.945, 0.1]].forEach(([x, y, rot], i) => {
+            const w = 0.03, h = 0.023, ca = Math.cos(rot), sa = Math.sin(rot), o3 = (u, v) => [x + (u - 0.5) * w * ca - (v - 0.5) * h * sa, y + (u - 0.5) * w * sa + (v - 0.5) * h * ca, -0.0012];
+            const qq = [o3(0, 1), o3(1, 1), o3(1, 0), o3(0, 0)].map((p) => c.pt(p));
+            shade(g, qq.map((p) => [p[0] + 2, p[1] + 3]), C('#6a3048'), 0.3, 2);
+            flat(g, qq, BT.paper);
+            const iq = quad(...qq), cols = [[BT.skyLight, C('#f2c8b0'), C('#4a3a44')], [C('#f0a0b8'), C('#f6d0b8'), C('#5a3a3a')], [BT.yellow, C('#f2c8b0'), C('#3a3a4a')]][i];
+            flat(g, qr(iq, 0.1, 0.1, 0.9, 0.9), cols[0]);
+            for (const u of [0.35, 0.65]) { const p = iq(u, 0.5), sz = Math.hypot(qq[1][0] - qq[0][0], qq[1][1] - qq[0][1]) * 0.12; P.dab(g, p[0], p[1] - sz * 0.6, sz * 0.9, sz * 0.9, 0, cols[2], { seed: 'sh' + i + u }); P.dab(g, p[0], p[1], sz * 0.75, sz * 0.85, 0, cols[1], { seed: 'sf' + i + u }); }
+            P.veil(g, qr(iq, 0.1, 0.1, 0.9, 0.9), iq(0, 0), iq(1, 1), C('#ffffff'), 0.35, 0, {});
+            if (i === 1) flat(g, [qq[2], iq(0.8, 0), iq(1, 0.3)], tone(BT.paperShade, -0.05));   // a corner lifting
+        });
+        // the panel's seam and its screws, the corner trim (chrome) and its light
+        K.line([-0.4, 0.745, -0.0008], [TR0, 0.745, -0.0008], BT.panelDark, 2.2, { taper: false, alpha: 0.7 });
+        K.line([-0.4, 0.743, -0.0008], [TR0, 0.743, -0.0008], BT.panelLight, 1.2, { taper: false, alpha: 0.7 });
+        for (const x of [-0.12, 0.05]) { const q = c.pt([x, 0.755, -0.001]), s = c.scaleAt([x, 0.755, 0]); P.dab(g, q[0], q[1], s * 0.0035, s * 0.0035, 0, BT.chromeShade, { seed: x }); P.rule(g, [q[0] - s * 0.0025, q[1]], [q[0] + s * 0.0025, q[1]], BT.chromeDark, 1.4); }
+        K.grade([[TR0, 1.2, -0.012], [TR0 + 0.014, 1.2, -0.004], [TR0 + 0.014, 0.6, -0.004], [TR0, 0.6, -0.012]], [TR0, 1, 0], [TR0 + 0.014, 1, 0], [BT.chromeShade, BT.chrome, C('#ffffff'), BT.chromeShade], { seed: 'trim', dir: Math.PI / 2 });
+        K.line([TR0 + 0.004, 1.2, -0.011], [TR0 + 0.004, 0.6, -0.011], C('#ffffff'), 2, { taper: false, alpha: 0.8 });
+        P.veil(g, FULL4, [0, H * 0.6], [0, H], C('#4a2a50'), 0, 0.22, { op: 'multiply' });
+        P.mottle(g, 'night/strip', { amp: 8 });
+        P.gouache(g, 1);
+    }
+    // the strip (a cel, with the ink line): the paper's rounded corners, the four pictures, the
+    // print on its border, the gloss
+    function stripDraw(g, c, t, o = {}) {
+        const st = stripAt(t, o);
+        if (st.u <= 0.001) return;
+        const S = (u, v) => c.pt(stripPt(st, u, v)), v0 = 1 - st.out;
+        const ru = 0.0045 / STRIP.w, rv = 0.0045 / STRIP.h, outline = [];
+        const corner = (cu, cv, a0) => { for (let k = 0; k <= 5; k++) { const a = a0 + (k / 5) * Math.PI / 2; outline.push(S(cu + Math.cos(a) * ru, cv + Math.sin(a) * rv)); } };
+        outline.push(S(0, v0), S(1, v0));
+        corner(1 - ru, 1 - rv, 0);
+        corner(ru, 1 - rv, Math.PI / 2);
+        const wpx = Math.hypot(S(1, 0.5)[0] - S(0, 0.5)[0], S(1, 0.5)[1] - S(0, 0.5)[1]);
+        // its shadow on the panel: the further it swings out, the further and softer
+        const off = 6 + 30 * Math.max(0, st.tilt);
+        P.soft(g, 5 + 12 * Math.max(0, st.tilt), (gg) => { P.path(gg, outline.map((p) => [p[0] + off * 0.6, p[1] + off])); gg.fillStyle = 'rgba(90,30,60,0.32)'; gg.fill(); });
+        // the back of the card at the slot's mouth when it bows (a sliver of its edge)
+        Cel.piece(g, {
+            shape: outline.map((p) => [p[0], p[1], 1]), fill: css(BT.paper), seed: 'strip', line: { w: 1.6, color: css(C('#8a7a82')) },
+            inside: (gg) => {
+                // the paper's light: a little cooler towards its foot as it swings out
+                P.veil(gg, outline, S(0.5, v0), S(0.5, 1), BT.paperShade, 0, 0.5 + 0.4 * Math.max(0, st.tilt), {});
+                for (let i = 0; i < 4; i++) {
+                    const [a, b] = picV(i), q4 = [S(PU[0], a), S(PU[1], a), S(PU[1], b), S(PU[0], b)];
+                    if (o.frame) { gg.save(); P.path(gg, q4); gg.clip(); o.frame(gg, i, q4); gg.restore(); }
+                    else flat(gg, q4, BT.paperShade);
+                    P.path(gg, q4); gg.strokeStyle = css(BT.paperEdge); gg.lineWidth = 1.1; gg.stroke();
+                }
+                // the foot: the name, two stars, the date stamp in the printer's orange
+                const fq = (u0, va, u1, vb) => quad(S(u0, va), S(u1, va), S(u1, vb), S(u0, vb));
+                const fy = picV(3)[1] + 0.012;
+                fitText(gg, fq(0.16, fy, 0.84, fy + 0.04), 'フォト ポッケ', 0, 0, 1, 1, BT.band, { seed: 'snm' });
+                for (const u of [0.07, 0.93]) { const p = S(u, fy + 0.02), s = wpx * 0.075; write(gg, '★', { o: [p[0] - s / 2, p[1] - s / 2], u: [s, 0], v: [0, s] }, { col: BT.starPink, w: s * 0.08, seed: 'sst' + u }); }
+                fitText(gg, fq(0.5, fy + 0.046, 0.92, fy + 0.072), '8.14', 0, 0, 1, 1, BT.stamp, { seed: 'date', gap: 0.08, align: 'left' });
+                write(gg, '♥', { o: S(0.12, fy + 0.05), u: [wpx * 0.07, 0], v: [0, wpx * 0.07] }, { col: BT.starPink, w: 1.5, seed: 'sh' });
+                // the gloss: a broad soft sheen across the pictures that slides as it swings, and
+                // the sharp line of the arcade's lamps on it
+                gg.save(); gg.globalCompositeOperation = 'screen';
+                const sv = 0.3 + 0.25 * st.tilt;
+                P.rule(gg, S(-0.1, sv - 0.06), S(1.1, sv + 0.04), C('#ffffff'), wpx * 0.5, { alpha: 0.16, taper: false });
+                P.rule(gg, S(-0.1, sv + 0.22), S(1.1, sv + 0.3), C('#ffffff'), wpx * 0.06, { alpha: 0.22, taper: false });
+                P.rule(gg, S(-0.1, sv + 0.36), S(1.1, sv + 0.42), C('#fff0f6'), wpx * 0.12, { alpha: 0.1, taper: false });
+                gg.restore();
+            },
+        });
+        // the card's thickness: a hair of shade down its right edge
+        P.rule(g, S(1, v0), S(1, 1 - rv), BT.paperEdge, 1.6, { taper: false, alpha: 0.9 });
+    }
+    function backStrip(g, env, view, t, o) {
+        const c = cam(view);
+        Motion.sprite('night/strip/' + view, FULL, env.k, (gg) => paintPanel(gg, view)).draw(g);
+        if (o.between) o.between(g, c);
+        stripDraw(g, c, t, o);
+        return c;
+    }
+    // the arcade's light at the side panel (for a hand that takes the strip)
+    function stripLight(x, y, z, t, o = {}) {
+        return { col: C('#f4e8f0'), k: 0.6, mul: [1.0, 0.97, 1.02], add: [16, 8, 18] };
+    }
+
+    // ================================================================== the views, the cameras, the calls
+    const VIEWS = { ...TVIEWS, ...CVIEWS, ...BVIEWS };
     const cams = {};
     function cam(view) {
         if (cams[view]) return cams[view];
@@ -1555,16 +1927,21 @@ const Night = (() => {
         const v = VIEWS[view];
         if (v.kind === 'train') return backTrain(g, env, view, t, o);
         if (v.kind === 'crane') return backCrane(g, env, view, t, o);
+        if (v.kind === 'booth') return backBooth(g, env, view, t, o);
+        if (v.kind === 'strip') return backStrip(g, env, view, t, o);
     }
     function fore(g, env, view, t = 0, o = {}) {
         const v = VIEWS[view];
         if (v.kind === 'train') straps(g, view, t, o);
         if (v.kind === 'crane') foreCrane(g, env, view, t, o);
+        if (v.kind === 'booth') foreBooth(g, env, view, t, o);
     }
     function light(view, x, y, z, t = 0, o = {}) {
         const v = VIEWS[view];
         if (v.kind === 'train') return trainLight(x, y, z, t, o);
         if (v.kind === 'crane') return craneLight(x, y, z, t, o);
+        if (v.kind === 'booth') return boothLight(t, o);
+        if (v.kind === 'strip') return stripLight(x, y, z, t, o);
         return { col: [255, 255, 255], k: 0, mul: [1, 1, 1], add: [0, 0, 0] };
     }
 
@@ -1573,6 +1950,8 @@ const Night = (() => {
         // the train
         // the crane game
         clawAt, breathAt, CRANE: CR,
+        // the photo booth
+        boothLight, stripFrames, stripAt, mapQuad, BOOTH: BO, STRIP,
         // the train
         trainLight, trainX, sway, toTown, TRAIN: { SEAT, WINS, WY, GZ, RACK, STRAP, TUBES, PANEL, DOOR, RUN, TRUSS, glass: glassOf },
     };

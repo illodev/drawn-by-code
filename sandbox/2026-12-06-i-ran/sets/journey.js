@@ -1535,24 +1535,47 @@ const Journey = (() => {
         const d2 = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, I = gain / (1 + d2 / (R * R)), f = 0.75 + 0.25 * clamp(k, -1, 1), c0 = pc(col), b = nightBase(col, p, k);
         return [b[0] + c0[0] * lc[0] / 255 * I * f, b[1] + c0[1] * lc[1] / 255 * I * f, b[2] + c0[2] * lc[2] / 255 * I * f].map((x) => Math.min(255, x));
     };
-    // the night sky: the road's stops (through the print finish), the stars and a faint milky way, the upper right clear of all but stars
+    // The night sky: the road's stops (through the print finish); the glow along the horizon (the
+    // last of the dusk and a town's light, warm and low, strongest at o.glowU); a faint milky way and
+    // the stars; thin clouds: level wisps of stratus low over the horizon, lit from under by the glow
+    // where they are near it and dark against it elsewhere, in two layers, and a few high strands
+    // catching the starlight. The round cloud's place (o.clear, a frame point) is kept clear of them.
     const NSKY = [[0, '#262a52'], [0.4, '#2f3160'], [0.66, '#3a3a68'], [0.82, '#4c4a72'], [0.92, '#62567a'], [0.975, '#7a6580'], [1, '#8c7282']];
+    const printed = (h) => pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(h, 'print') : h);
     function nightSky(g, seed, horizon = CY, o = {}) {
-        const st = NSKY.map(([u, h]) => [u, pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(h, 'print') : h)]);
+        const st = NSKY.map(([u, h]) => [u, printed(h)]);
         const gr = g.createLinearGradient(0, 0, 0, horizon + 4);
         for (const [u, col] of st) gr.addColorStop(u, css(col));
         g.fillStyle = gr; g.fillRect(-40, -40, W + 80, horizon + 44);
         g.fillStyle = css(st[st.length - 1][1]); g.fillRect(-40, horizon, W + 80, H - horizon + 40);
+        // the glow along the horizon, warmest over the town that makes it
+        const gu = o.glowU ?? 1000;
+        P.veil(g, [[-40, horizon - 170], [W + 40, horizon - 170], [W + 40, horizon + 4], [-40, horizon + 4]], [0, horizon - 170], [0, horizon], printed('#94708a'), 0, 0.4);
+        P.glow(g, gu, horizon, 620, 150, printed('#c08a86'), 0.34, 'screen');
+        P.glow(g, gu, horizon, 300, 60, printed('#e0a888'), 0.22, 'screen');
         P.mottle(g, 'jn/' + seed, { amp: 5 });
         const r = P.rng('jn/stars' + seed);
         // the milky way: a soft band from the lower left up across the left half, its dust lanes
-        P.soft(g, 30, (gg) => { gg.save(); gg.translate(260, 330); gg.rotate(-0.95); gg.fillStyle = css(pc('#8a90b8'), 0.16); gg.fillRect(-520, -55, 1040, 110); gg.fillStyle = css(pc('#aab0d0'), 0.12); gg.fillRect(-420, -24, 840, 40); gg.restore(); });
+        P.soft(g, 30, (gg) => { gg.save(); gg.translate(260, 330); gg.rotate(-0.95); gg.fillStyle = css(pc('#8a90b8'), 0.16); gg.fillRect(-520, -55, 1040, 110); gg.fillStyle = css(pc('#aab0d0'), 0.12); gg.fillRect(-420, -24, 840, 40); gg.fillStyle = css(pc('#3a3c66'), 0.2); gg.fillRect(-380, -6, 700, 9); gg.restore(); });
         for (let k = 0; k < 900; k++) { const a = (r() - 0.5) * 1000, b = (r() + r() + r() - 1.5) * 50, x = 260 + a * Math.cos(-0.95) - b * Math.sin(-0.95), y = 330 + a * Math.sin(-0.95) + b * Math.cos(-0.95); if (y < horizon - 6) P.dab(g, x, y, 1.1, 1.1, 0, pc('#dfe2f2'), { alpha: 0.35 + r() * 0.3, seed: k }); }
         for (let k = 0; k < (o.n ?? 420); k++) {
             const x = r() * W, y = Math.pow(r(), 1.25) * (horizon - 20), s = 0.6 + r() * r() * 1.8;
             P.dab(g, x, y, 1.6 * s, 1.6 * s, 0, r() < 0.15 ? pc('#ffe6d0') : r() < 0.3 ? pc('#d8e2ff') : pc('#fbf8f0'), { alpha: 0.55 + 0.4 * r() * smooth(horizon, horizon - 120, y), seed: k });
             if (s > 1.9) for (const [dx, dy] of [[1, 0], [0, 1]]) rule(g, [x - dx * s * 3.5, y - dy * s * 3.5], [x + dx * s * 3.5, y + dy * s * 3.5], pc('#fbf8f0'), 0.6, { alpha: 0.5, dry: 0 });
         }
+        // the thin clouds (over the stars)
+        const clear = o.clear ?? [1160, 168], cr = o.clearR ?? 240, rc = P.rng('jn/cl' + seed);
+        const ok = (u, v, l) => [-0.5, 0, 0.5].every((f) => Math.hypot((u + f * l - clear[0]) / 1.5, v - clear[1]) > cr);
+        for (let layer = 0; layer < 2; layer++) for (let k = 0; k < 16; k++) {
+            const v = horizon - 14 - (layer ? 60 + rc() * 120 : rc() * 70), u = rc() * (W + 300) - 150, l = (layer ? 160 : 220) + rc() * 380, th = (layer ? 3 : 4) + rc() * (layer ? 5 : 8);
+            if (!ok(u, v, l)) continue;
+            const gk = clamp(1 - (horizon - v) / 230) * (0.25 + 0.75 * Math.exp(-(((u - gu) / 650) ** 2)));
+            const body = mix(printed('#272a50'), printed('#5e4c6c'), gk), lit = mix(printed('#46447a'), printed('#d49a96'), gk);
+            const pts = [[u - l / 2, v + (rc() - 0.5) * 3], [u - l * 0.1, v + (rc() - 0.5) * th], [u + l / 2, v + (rc() - 0.5) * th]];
+            P.stroke(g, pts, th, body, { t0: 0.04, t1: 0.04, alpha: 0.8, seed: seed + layer + k });
+            for (let j = 0; j < 3; j++) { const a = rc() * 0.5, b = a + 0.2 + rc() * 0.3, pa = [lerp(pts[0][0], pts[2][0], a), lerp(pts[0][1], pts[2][1], a) + th * 0.3], pb = [lerp(pts[0][0], pts[2][0], b), lerp(pts[0][1], pts[2][1], b) + th * 0.32]; P.stroke(g, [pa, pb], th * 0.35, lit, { t0: 0.1, t1: 0.1, alpha: 0.75, seed: seed + 'l' + layer + k + j }); }
+        }
+        for (let k = 0; k < 9; k++) { const v = 70 + rc() * (horizon * 0.45), u = rc() * W, l = 180 + rc() * 320; if (!ok(u, v, l)) continue; P.stroke(g, [[u - l / 2, v], [u, v - 8 + rc() * 16], [u + l / 2, v + 4]], 1.5 + rc() * 3, printed('#4e4c80'), { alpha: 0.4, t0: 0.05, t1: 0.05, seed: seed + 'h' + k }); }
     }
 
     // =================================================================== MOUNTAIN
@@ -1742,92 +1765,216 @@ const Journey = (() => {
         ];
     }
 
-    // =================================================================== PIER (postcard 2: one still)
-    // The end of a wooden pier at night over black water, from low and a little above (the eye 1.25 m
-    // over the boards, 1.4 m before where the picture's bottom edge cuts them, looking a little down
-    // along it): boards across it with their gaps, two nails at every joist, the worn path down the
-    // middle, a board replaced paler, a split end; the posts at its end corners (the right one a
-    // mooring post with turns of rope and the rope's end coiled on the boards, running over the edge
-    // to the water), a lamp on a post at the left corner with its pool on the boards and its long
-    // broken reflection on the water; the stars, a far shore's few lights low on the left. Where he
-    // kneels: MARKS.pier.riku, near the end, a little right of the middle; above him the sky is clear.
-    const PW = { x: 1.5, end: 6.8, water: -1.45, lamp: [-1.32, 3.05, 6.5], moor: [1.3, 6.55] };
-    const PCAM = { eye: [0.55, 1.25, -1.4], target: [0.15, 0.25, 7.2], f: 1180, cx: CX, cy: CY };
-    let pcam = null;
-    const pierCam = () => (pcam = pcam ?? P.camera(PCAM));
+    // =================================================================== PIER (postcard 2; the solo's opening)
+    // The end of a wooden pier at night over black water, in two fixed views, each painted once:
+    //   'pier'       postcard 2 (bar 112): from low and a little above (the eye 1.25 m over the boards,
+    //                1.4 m before where the picture's bottom edge cuts them), looking along it out to
+    //                sea: he kneels near the end, his back to us, the sky clear above him.
+    //   'pierClose'  the solo's opening (bars 113–115): at their height (the eye 0.9 m: she crouches,
+    //                he kneels), side-on across the pier from beside its right edge: the two of them
+    //                in the middle ground facing each other, the boards running away under them to
+    //                the far curb, the lamp's post beyond them, the black water with the lamp's long
+    //                broken reflection, the horizon low so that the sky above them is wide.
+    // The pier: boards across it (0.16 m, 22 mm gaps) on four joists, two nails at every crossing with
+    // rust run along the grain from them, the worn path down the middle, a board replaced paler, a
+    // split end; curbs along both sides; piles under the end and along the sides, weed at the
+    // waterline; at the end corners the mooring post (turns of rope, the rope's end coiled flat on
+    // the boards) and the lamp's post; a cast-iron bollard, a galvanised bucket an angler left, a rod
+    // rest clamped to the curb, a steel ladder over the left side down to the water; lichen on the
+    // old timber. (Traits taken from photographs of small fishing piers: the bollards' mushroom
+    // heads in chipped black paint, rust bleeding from the nails along the grain, the boards grey
+    // where feet go and green-black at the curbs, pale lichen rosettes and orange specks on curbs
+    // and posts, rope coils flattened by feet, a bucket with a rag and a rope handle.)
+    const PW = { x: 1.5, end: 6.8, water: -1.45, lamp: [-1.32, 3.05, 6.5], moor: [1.3, 6.55], ladder: 3.4, bollard: [1.12, 2.4], bucket: [-0.95, 3.9], rest: 1.2, coil: [0.78, 5.95] };
+    const PCAMS = {
+        pier: { eye: [0.55, 1.25, -1.4], target: [0.15, 0.25, 7.2], f: 1180, cx: CX, cy: CY },
+        pierClose: { eye: [2.9, 0.9, 4.98], target: [-10, 0.9, 4.98], f: 950, cx: CX, cy: 640 },
+    };
+    const STILLS = Object.keys(PCAMS);
+    const pcams = {};
+    const pierCam = (view = 'pier') => (pcams[view] = pcams[view] ?? P.camera(PCAMS[view]));
     const pLit = lampAdd(PW.lamp, LAMPC, 2.2, 1.5);
-    const PP = { board: pc('#9c8676'), boardLit: pc('#c9b29a'), boardDark: pc('#6a584e'), gap: pc('#1e2030'), nail: pc('#4a4040'), rust: pc('#8a5a48'), rope: pc('#c8b088'), post: pc('#8a7466'), water: pc('#2c3550') };
-    function pierSky(g) {
-        const c = pierCam(), hz = c.pt([0, 0, 1e5])[1], r = P.rng('jps');
-        nightSky(g, 'pier', hz, { n: 520 });
-        // the far shore, low on the left: a dark line with a few lights, one blinking (live)
-        const sh = [[-40, hz + 2]]; for (let u = -40; u <= 560; u += 10) sh.push([u, hz - 4 - 6 * Math.max(0, Math.sin(u / 90)) - 2 * P.n1(9, u / 20)]); sh.push([560, hz + 2]);
+    const PP = { board: pc('#a08a78'), boardLit: pc('#cdb79e'), boardDark: pc('#6a584e'), gap: pc('#0b0c14'), nail: pc('#c4beb8'), rust: pc('#9a5a40'), rope: pc('#cdb48a'), post: pc('#8a7466'), water: pc('#2c3550'), lichen: pc('#b4bea4'), xan: pc('#d4a04a'), iron: pc('#34343c') };
+    // the far shore's lights (each [u, v-above-the-horizon, colour]): the same in the sky and in the water
+    const shoreLights = (view) => { const r = P.rng('jpsl' + view), out = []; for (let k = 0; k < 30; k++) out.push([r() * 540, 2 + r() * 4, r() < 0.7 ? '#ffd79a' : '#cfe4ff', r()]); return out; };
+    function pierSky(g, view) {
+        const hz = PCAMS[view].cy;
+        nightSky(g, 'pier-' + view, hz, { n: 520, clear: PIER_MARKS[view].sky, glowU: 260 });
+        // the far shore, low on the left: a dark line of hills with a few lights, one blinking (live)
+        const sh = [[-40, hz + 2]];
+        for (let u = -40; u <= 560; u += 10) sh.push([u, hz - 4 - 6 * Math.max(0, Math.sin(u / 90)) - 2 * P.n1(9, u / 20)]);
+        sh.push([560, hz + 2]);
         P.area(g, sh, pc('#1a1c30'), { flat: true });
-        for (let k = 0; k < 30; k++) { const u = r() * 540, v = hz - 2 - r() * 4; P.dab(g, u, v, 1.4, 1.2, 0, r() < 0.7 ? pc('#ffd79a') : pc('#cfe4ff'), { alpha: 0.85 }); P.rule(g, [u, hz + 2], [u, hz + 8 + r() * 10], pc('#ffd79a'), 1, { alpha: 0.25, dry: 0.3 }); }
+        for (const [u, dv, col] of shoreLights(view)) P.dab(g, u, hz - dv, 1.4, 1.2, 0, pc(col), { alpha: 0.85 });
         P.gouache(g, 1);
     }
-    function pierPaint(g, L) {
-        const c = pierCam(), E = kitFor(g, c, L), r = P.rng('jp');
-        const hz = c.pt([0, 0, 1e5])[1];
-        // the water: black, the stars and the sky's last glow given back faintly, slow ripples
-        P.area(g, [[-40, hz], [W + 40, hz], [W + 40, H + 40], [-40, H + 40]], L(PP.water, [0, PW.water, 30], 0), { seed: 'jp/w', drift: 0.03, dir: 0 });
+    // a rope along points of the plan, d thick: each short length a round body with its lit top,
+    // its shaded underside and the lay of its strands, the farthest lengths first
+    function rope(E, pts3, d, col, k = 0, seed = 'rope') {
+        const { g, c } = E, segs = [];
+        for (let i = 0; i < pts3.length - 1; i++) segs.push([c.depth(pts3[i]), pts3[i], pts3[i + 1], i]);
+        segs.sort((a, b) => b[0] - a[0]);
+        g.lineCap = 'round';
+        for (const [, a, b, i] of segs) {
+            const A = c.pt(a), B = c.pt(b), pm = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w = Math.max(1, E.sc(pm) * d);
+            const line = (dy, ww, cc, al = 1) => { g.lineWidth = ww; g.strokeStyle = css(cc, al); g.beginPath(); g.moveTo(A[0], A[1] + dy); g.lineTo(B[0], B[1] + dy); g.stroke(); };
+            line(0, w * 1.12, E.L(tone(col, -0.35, 0.05), pm, k - 0.6));
+            line(0, w, E.L(col, pm, k));
+            if (w > 2) { line(w * 0.26, w * 0.4, E.L(col, pm, k - 0.8), 0.8); line(-w * 0.24, w * 0.22, E.L(tone(col, 0.12), pm, k + 0.7), 0.85); }
+            // the lay: a dark tick across the body every 2.5 cm or so
+            if (w > 2.6) { const L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.round(L / Math.max(2.5, w * 0.8))), ux = (B[0] - A[0]) / (L || 1), uy = (B[1] - A[1]) / (L || 1); g.lineWidth = Math.max(0.6, w * 0.12); g.strokeStyle = css(E.L(tone(col, -0.3, 0.05), pm, k - 0.4), 0.75); for (let j = 0; j < n; j++) { const t = (j + 0.5) / n, x = lerp(A[0], B[0], t), y = lerp(A[1], B[1], t); g.beginPath(); g.moveTo(x - uy * w * 0.45 - ux * w * 0.25, y + ux * w * 0.45 - uy * w * 0.25); g.lineTo(x + uy * w * 0.45 + ux * w * 0.25, y - ux * w * 0.45 + uy * w * 0.25); g.stroke(); } }
+        }
+    }
+    // lichen on old timber: pale grey-green rosettes, the odd orange speck (at a point of the plan, r metres)
+    function lichen(E, p, rr, seed) {
+        const r = P.rng('jpli' + seed), q = E.c.pt(p), s = E.sc(p), R = Math.max(1.2, rr * s);
+        for (let k = 0; k < 7; k++) { const a = r() * 6.28, d = r() * R; P.dab(E.g, q[0] + Math.cos(a) * d, q[1] + Math.sin(a) * d * 0.5, R * (0.25 + r() * 0.3), R * (0.15 + r() * 0.15), a, E.L(r() < 0.75 ? PP.lichen : PP.xan, p, 0.3), { alpha: 0.85, seed: k }); }
+    }
+    function pierPaint(g, L, view) {
+        const c = pierCam(view), E = kitFor(g, c, L), r = P.rng('jp' + view), hz = PCAMS[view].cy;
+        // the water: black-blue, the horizon's glow given back along the horizon, slow ripples
+        P.area(g, [[-40, hz], [W + 40, hz], [W + 40, H + 40], [-40, H + 40]], L(PP.water, [0, PW.water, 30], 0), { seed: 'jp/w' + view, drift: 0.03, dir: 0 });
+        P.veil(g, [[-40, hz], [W + 40, hz], [W + 40, hz + 70], [-40, hz + 70]], [0, hz], [0, hz + 70], L(pc('#5c5276'), [0, PW.water, 60], 0.4), 0.55, 0);
         for (let k = 0; k < 600; k++) { const v = hz + 2 + Math.pow(r(), 1.6) * (H - hz), u = r() * W, l = 6 + (v - hz) * (0.1 + r() * 0.4); rule(g, [u - l / 2, v], [u + l / 2, v], r() < 0.5 ? pc('#3d4870') : pc('#161a2a'), 0.8 + (v - hz) * 0.008, { alpha: 0.6, dry: 0.3 }); }
-        // the lamp's long reflection on the water beyond the end, broken by the ripples (the deck covers what is nearer)
-        { const [lx, ly, lz] = PW.lamp, hq0 = c.pt([lx + 0.32, ly, lz]); for (let k = 0; k < 60; k++) { const v = hz + 2 + k * 3 + r() * 2, w = (3 + r() * 10) * (1 + (v - hz) / 120); rule(g, [hq0[0] - w + (r() - 0.5) * 8, v], [hq0[0] + w + (r() - 0.5) * 8, v], pLit(pc('#ffe2a0'), [lx, ly, lz], 1), 1.4 + (v - hz) * 0.012, { alpha: Math.max(0.15, 0.85 - k * 0.008), dry: 0.3 }); } }
-        // the piles under the end, standing in the water (seen past the end and between the posts)
-        for (const x of [-1.5, -0.5, 0.5, 1.5]) { const a = c.pt([x, PW.water - 0.3, PW.end + 0.1]), b = c.pt([x, -0.15, PW.end + 0.1]), s = E.sc([x, 0, PW.end]); area(g, [[a[0] - s * 0.1, a[1]], [b[0] - s * 0.1, b[1]], [b[0] + s * 0.1, b[1]], [a[0] + s * 0.1, a[1]]], L(PP.post, [x, -0.8, PW.end], -0.6), { seed: 'jpp' + x, flat: true }); poly(g, [[a[0] - s * 0.11, a[1]], [a[0] + s * 0.11, a[1]], [a[0] + s * 0.11, a[1] - s * 0.25], [a[0] - s * 0.11, a[1] - s * 0.25]], L(pc('#3f4a3e'), [x, -1, PW.end], -0.5), 0.9); }
-        // the boards: across, 0.16 m wide with 18 mm gaps, each its own; the stringer's ends under the end
+        // the far shore's lights given back, long and broken
+        for (const [u, dv, col, q] of shoreLights(view)) for (let j = 0; j < 5; j++) { const v = hz + 3 + j * (2 + dv) + q * 3; rule(g, [u - 1.5 - j * 0.6, v], [u + 1.5 + j * 0.6, v], pc(col), 1, { alpha: 0.4 - j * 0.06, dry: 0.3 }); }
+        // the lamp's long reflection on the water beyond the deck, broken by the ripples (the deck covers what is nearer)
+        { const [lx, ly, lz] = PW.lamp, hq0 = c.pt([lx + 0.32, ly, lz]), sc0 = E.sc([lx, ly, lz]) / 230; for (let k = 0; k < 70; k++) { const v = hz + 2 + k * 3 + r() * 2, w = (3 + r() * 10) * (1 + (v - hz) / 120) * sc0; rule(g, [hq0[0] - w + (r() - 0.5) * 8, v], [hq0[0] + w + (r() - 0.5) * 8, v], pLit(pc('#ffe2a0'), [lx, ly, lz], 1), 1.4 + (v - hz) * 0.012, { alpha: Math.max(0.15, 0.85 - k * 0.008), dry: 0.3 }); } }
+        // the piles: under the end, and along both sides every 2 m, black-green at the waterline
+        const pile = (x, z) => { const a = c.pt([x, PW.water - 0.4, z]), b = c.pt([x, -0.14, z]), s = E.sc([x, -0.6, z]); if (b[1] > H + 40 || a[0] < -60 || a[0] > W + 60) return; area(g, [[a[0] - s * 0.11, a[1]], [b[0] - s * 0.11, b[1]], [b[0] + s * 0.11, b[1]], [a[0] + s * 0.11, a[1]]], L(PP.post, [x, -0.8, z], -0.6), { seed: 'jpp' + x + z, flat: true }); const w0 = c.pt([x, PW.water + 0.35, z]); poly(g, [[a[0] - s * 0.12, a[1]], [a[0] + s * 0.12, a[1]], [w0[0] + s * 0.12, w0[1]], [w0[0] - s * 0.12, w0[1]]], L(pc('#33402f'), [x, -1, z], -0.5), 0.92); rule(g, [w0[0] - s * 0.2, c.pt([x, PW.water, z])[1]], [w0[0] + s * 0.2, c.pt([x, PW.water, z])[1]], L(pc('#5d6c8e'), [x, PW.water, z], 0.3), Math.max(0.8, s * 0.02), { alpha: 0.7 }); };
+        for (const x of [-1.5, -0.5, 0.5, 1.5]) pile(x, PW.end + 0.1);
+        for (const sd of [-1, 1]) for (let z = -1.5; z < PW.end; z += 2) pile(sd * 1.56, z);
+        // the ladder's rails and rungs over the left side, down into the water (the part below the deck)
+        const LZ = [PW.ladder - 0.2, PW.ladder + 0.2], LX = -1.62, steel = pc('#7a7670');
+        for (const z of LZ) line3(E, [LX, 0.05, z], [LX, PW.water - 0.4, z], L(steel, [LX, -0.6, z], -0.2), wdt(E, [LX, -0.6, z], 0.035, 0.8, 6), { taper: false, dry: 0 });
+        for (let y = -0.2; y > PW.water - 0.4; y -= 0.3) { line3(E, [LX, y, LZ[0]], [LX, y, LZ[1]], L(steel, [LX, y, LZ[0]], 0), wdt(E, [LX, y, LZ[0]], 0.025, 0.7, 5), { taper: false, dry: 0 }); line3(E, [LX, y - 0.02, LZ[0]], [LX, y - 0.15 - r() * 0.2, LZ[0] + 0.02], L(PP.rust, [LX, y, LZ[0]], -0.2), wdt(E, [LX, y, LZ[0]], 0.012, 0.6, 2), { alpha: 0.6 }); }
+        // the boards: across, 0.16 m wide with 22 mm gaps, each its own; nails, rust, grain, the worn path
         const joists = [-1.38, -0.46, 0.46, 1.38];
-        for (let z0 = -2.5; z0 < PW.end - 0.05; z0 += 0.178) {
+        for (let z0 = -2.5; z0 < PW.end - 0.05; z0 += 0.182) {
             const z1 = Math.min(PW.end, z0 + 0.16), rr = P.rng('jpb' + z0.toFixed(2)), newer = rr() < 0.06, warp = (rr() - 0.5) * 0.01;
             const base = newer ? mix(PP.boardLit, pc('#e0d2b0'), 0.5) : mix(PP.board, rr() < 0.5 ? PP.boardDark : PP.boardLit, 0.1 + rr() * 0.5);
             const xa = -PW.x - rr() * 0.04, xb = PW.x + rr() * 0.04, pm = [0, 0, (z0 + z1) / 2];
             const q = (u, v) => c.pt([lerp(xa, xb, u), warp * Math.sin(u * 3.14), lerp(z0, z1, v)]);
             area(g, rect(q, 0, 1, 0, 1), L(base, pm, 0.4), { seed: 'jpb/' + z0.toFixed(2), drift: 0.05, dir: 0, streak: 1, wob: 0.2 });
-            // the worn middle (paler, smoother), the grain along it, a knot, the boards' rounded edges
-            poly(g, rect(q, 0.32, 0.68, 0.1, 0.9), L(mix(base, PP.boardLit, 0.25), pm, 0.5), 0.5);
+            // the worn middle (paler, smoother), green-black where the wet stays by the curbs
+            poly(g, rect(q, 0.3, 0.7, 0.1, 0.9), L(mix(base, PP.boardLit, 0.3), pm, 0.5), 0.55);
+            for (const [u0, u1] of [[0, 0.07], [0.93, 1]]) poly(g, rect(q, u0, u1, 0, 1), L(mix(base, pc('#3c4a3a'), 0.45), pm, 0), 0.7);
             const s = E.sc(pm);
-            for (let k = 0; k < 7; k++) { const v = 0.1 + rr() * 0.8, u0 = rr() * 0.6, pts = []; for (let i = 0; i <= 8; i++) pts.push(q(u0 + i * 0.05, v + 0.04 * Math.sin(i * 0.9 + k))); P.stroke(g, pts, Math.max(0.6, s * 0.004), L(tone(base, -0.15, 0.03), pm, 0.2), { t0: 0.5, t1: 0.2, alpha: 0.65, seed: k }); }
+            for (let k = 0; k < 7; k++) { const v = 0.1 + rr() * 0.8, u0 = rr() * 0.6, pts = []; for (let i = 0; i <= 8; i++) pts.push(q(u0 + i * 0.05, v + 0.04 * Math.sin(i * 0.9 + k))); P.stroke(g, pts, Math.max(0.6, s * 0.004), L(tone(base, -0.18, 0.03), pm, 0.2), { t0: 0.5, t1: 0.2, alpha: 0.7, seed: k }); }
             if (rr() < 0.3) { const p = q(rr(), 0.5); P.dab(g, p[0], p[1], s * 0.03, s * 0.012, 0, L(PP.boardDark, pm, 0), { seed: z0 }); }
-            rule(g, q(0, 0.02), q(1, 0.02), L(PP.boardLit, pm, 0.8), Math.max(0.6, s * 0.006), { alpha: 0.6 });
+            // the board's edge towards us lit, the far edge dark
+            rule(g, q(0, 0.03), q(1, 0.03), L(PP.boardLit, pm, 0.9), Math.max(0.7, s * 0.007), { alpha: 0.7 });
+            rule(g, q(0, 0.97), q(1, 0.97), L(PP.boardDark, pm, -0.6), Math.max(0.6, s * 0.005), { alpha: 0.6 });
             if (rr() < 0.12) { const u = rr() < 0.5 ? 0.02 : 0.9; poly(g, [q(u, 0.3), q(u + 0.08, 0.45), q(u, 0.55)], L(PP.gap, pm, 0), 0.9); }
-            // the nails: two at every joist, rust run along the grain from them
-            for (const jx of joists) for (const v of [0.25, 0.75]) { const u = (jx - xa) / (xb - xa), p = q(u, v); P.dab(g, p[0], p[1], Math.max(0.9, s * 0.009), Math.max(0.7, s * 0.006), 0, L(PP.nail, pm, 0), { seed: jx * 10 + v + z0 }); if (rr() < 0.5) rule(g, p, q(u + 0.02 + rr() * 0.03, v), L(PP.rust, pm, 0), Math.max(0.6, s * 0.004), { alpha: 0.5 }); }
-            // the gap to the next board: dark, the joists' tops showing in it
-            if (z1 < PW.end - 0.02) { const gq = (u, v) => c.pt([lerp(xa, xb, u), -0.002, lerp(z1, z1 + 0.018, v)]); poly(g, rect(gq, 0, 1, 0, 1), L(PP.gap, pm, 0)); for (const jx of joists) { const u = (jx - xa) / (xb - xa); poly(g, rect(gq, u - 0.02, u + 0.02, 0, 1), L(PP.boardDark, pm, -0.6)); } }
+            // the nails: two at every joist, each a ring of rust round a grey head with its glint, rust run along the grain
+            for (const jx of joists) for (const v of [0.27, 0.73]) {
+                const u = (jx - xa) / (xb - xa), p = q(u, v), nr = Math.max(1, s * 0.011);
+                if (rr() < 0.55) rule(g, p, q(u + 0.02 + rr() * 0.04, v + (rr() - 0.5) * 0.1), L(PP.rust, pm, 0), Math.max(0.7, s * 0.006), { alpha: 0.6 });
+                P.dab(g, p[0], p[1], nr * 2.4, nr * 1.7, 0, L(mix(PP.rust, PP.boardDark, 0.4), pm, -0.2), { alpha: 0.8, seed: jx * 10 + v + z0 });
+                P.dab(g, p[0], p[1], nr * 1.3, nr * 0.95, 0, L(PP.nail, pm, 0.3), { seed: jx * 10 + v + z0 + 1 });
+                if (nr > 1.6) P.dab(g, p[0] - nr * 0.25, p[1] - nr * 0.2, nr * 0.5, nr * 0.35, 0, L(pc('#f4f0ea'), pm, 0.9), { alpha: 0.9, seed: jx + v });
+            }
+            // lichen on the board's ends by the curbs, now and then
+            if (rr() < 0.25) lichen(E, [(rr() < 0.5 ? -1 : 1) * (PW.x - 0.12), 0.003, (z0 + z1) / 2], 0.05, 'b' + z0.toFixed(2));
+            // the gap to the next board: black, the joists' tops showing in it
+            if (z1 < PW.end - 0.02) { const gq = (u, v) => c.pt([lerp(xa, xb, u), -0.002, lerp(z1, z1 + 0.022, v)]); poly(g, rect(gq, 0, 1, 0, 1), L(PP.gap, pm, -1)); for (const jx of joists) { const u = (jx - xa) / (xb - xa); poly(g, rect(gq, u - 0.02, u + 0.02, 0, 1), L(PP.boardDark, pm, -0.7)); } }
         }
-        // the end's edge timber, and the side curbs
-        const eq = (u, v) => c.pt([lerp(-PW.x - 0.05, PW.x + 0.05, u), lerp(-0.12, 0.06, v), PW.end + 0.02]);
-        area(g, rect(eq, 0, 1, 0, 1), L(PP.post, [0, 0, PW.end], 0.2), { seed: 'jp/end', flat: true });
-        for (const sd of [-1, 1]) { const x = sd * (PW.x - 0.05); E.fill([[x - 0.06, 0.1, -2.5], [x - 0.06, 0.1, PW.end], [x + 0.06, 0.1, PW.end], [x + 0.06, 0.1, -2.5]], L(PP.post, [x, 0.1, 3], 0.5)); E.fill([[x - sd * 0.06, 0, -2.5], [x - sd * 0.06, 0.1, -2.5], [x - sd * 0.06, 0.1, PW.end], [x - sd * 0.06, 0, PW.end]], L(PP.post, [x, 0.05, 3], -0.4)); }
-        // the corner posts: the mooring post with its rope, the lamp's post
-        const post = (x, z, h, k) => { E.box([x - 0.12, 0, z - 0.12], [x + 0.12, h, z + 0.12], (n) => (n === 'top' ? PP.boardLit : PP.post), { k, brush: true }); };
-        post(PW.moor[0], PW.moor[1], 0.62, 0);
-        // the rope: turns round the post (a figure of eight), its end coiled on the boards, and down over the edge
-        const mc = c.pt([PW.moor[0], 0.42, PW.moor[1]]), ms = E.sc([PW.moor[0], 0.4, PW.moor[1]]);
-        for (let k = 0; k < 4; k++) { const y = 0.3 + k * 0.06; P.stroke(g, [c.pt([PW.moor[0] - 0.14, y, PW.moor[1] - 0.05]), c.pt([PW.moor[0], y + 0.03, PW.moor[1] - 0.14]), c.pt([PW.moor[0] + 0.14, y + 0.01, PW.moor[1] - 0.05])], Math.max(1.2, ms * 0.03), L(PP.rope, [PW.moor[0], y, PW.moor[1]], 0.3), { t0: 1, t1: 1, seed: k }); }
-        P.stroke(g, [c.pt([PW.moor[0] + 0.12, 0.33, PW.moor[1]]), c.pt([PW.moor[0] + 0.28, 0.05, PW.moor[1] + 0.12]), c.pt([PW.x + 0.02, 0.03, PW.moor[1] + 0.2])], Math.max(1, ms * 0.028), L(PP.rope, [PW.x, 0, PW.moor[1]], 0.1), { t0: 1, t1: 0.7 });
-        const cc = [PW.moor[0] - 0.45, 0.01, PW.moor[1] - 0.55];
-        for (let k = 0; k < 5; k++) { const rr2 = 0.22 - k * 0.035, pts = []; for (let i = 0; i <= 18; i++) { const a = (i / 18) * 6.3; pts.push(c.pt([cc[0] + Math.cos(a) * rr2, 0.012 + k * 0.012, cc[2] + Math.sin(a) * rr2 * 0.95])); } P.stroke(g, pts, Math.max(1, ms * 0.026), L(PP.rope, cc, 0.3 - k * 0.05), { t0: 1, t1: 1, seed: 'coil' + k }); }
-        void mc;
-        // the lamp: its post, the bracket, the enamel shade, the bulb; its pool on the boards
+        // the end's timber: a lip over the boards' ends; and the side curbs, both with their lichen
+        const eT = (u, v) => c.pt([lerp(-PW.x - 0.05, PW.x + 0.05, u), 0.07, lerp(PW.end, PW.end + 0.1, v)]);
+        area(g, rect(eT, 0, 1, 0, 1), L(PP.post, [0, 0.07, PW.end], 0.6), { seed: 'jp/endt', flat: true });
+        if (c.eye[2] > PW.end) { const eq = (u, v) => c.pt([lerp(-PW.x - 0.05, PW.x + 0.05, u), lerp(-0.12, 0.07, v), PW.end + 0.1]); area(g, rect(eq, 0, 1, 0, 1), L(PP.post, [0, 0, PW.end], 0.2), { seed: 'jp/end', flat: true }); }
+        else { const eq = (u, v) => c.pt([lerp(-PW.x - 0.05, PW.x + 0.05, u), lerp(0, 0.07, v), PW.end]); area(g, rect(eq, 0, 1, 0, 1), L(PP.post, [0, 0, PW.end], -0.3), { seed: 'jp/endi', flat: true }); }
+        for (let k = 0; k < 6; k++) lichen(E, [lerp(-1.3, 1.3, (k + 0.5) / 6) + (r() - 0.5) * 0.3, 0.075, PW.end + 0.05], 0.04, 'e' + k);
+        for (const sd of [-1, 1]) {
+            const x = sd * (PW.x - 0.05);
+            E.fill([[x - 0.06, 0.1, -2.5], [x - 0.06, 0.1, PW.end], [x + 0.06, 0.1, PW.end], [x + 0.06, 0.1, -2.5]], L(PP.post, [x, 0.1, 3], 0.5));
+            const xi = x - sd * 0.06;
+            if ((c.eye[0] - xi) * -sd > 0) E.fill([[xi, 0, -2.5], [xi, 0.1, -2.5], [xi, 0.1, PW.end], [xi, 0, PW.end]], L(PP.post, [x, 0.05, 3], -0.4));
+            for (let z = -2; z < PW.end; z += 0.9 + r() * 0.8) lichen(E, [x, 0.1, z], 0.05, 'c' + sd + z.toFixed(1));
+        }
+        // the lamp's pool on the boards (the lit painting)
+        if (L === pLit) E.pool([PW.lamp[0] + 0.5, 0, PW.lamp[2] - 0.6], 3.4, LAMPC, 0.7, 0.02, [[-PW.x, 0.02, -2.5], [PW.x, 0.02, -2.5], [PW.x, 0.02, PW.end], [-PW.x, 0.02, PW.end]]);
+        // the coil of rope flat on the boards: its shadow away from the lamp, then its turns
+        {
+            const [cx0, cz0] = PW.coil, turns = 5, r0 = 0.06, r1 = 0.24, pts = [];
+            for (let a = 0; a <= turns * 6.2832; a += 0.22) { const rr = r0 + ((r1 - r0) * a) / (turns * 6.2832); pts.push([cx0 + Math.cos(a) * rr, 0.014, cz0 + Math.sin(a) * rr]); }
+            const shd = []; for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; shd.push([cx0 + 0.035 + Math.cos(a) * (r1 + 0.03), 0.003, cz0 - 0.02 + Math.sin(a) * (r1 + 0.03)]); }
+            E.fill(shd, L(PP.gap, [cx0, 0, cz0], -1), 0.55);
+            // (the end leaves the coil and runs to the mooring post)
+            const last = pts[pts.length - 1], tail = [last, [last[0] + 0.12, 0.014, last[2] + 0.12], [PW.moor[0] - 0.16, 0.05, PW.moor[1] - 0.2], [PW.moor[0] - 0.12, 0.3, PW.moor[1] - 0.08]];
+            rope(E, pts, 0.026, PP.rope, 0.2, 'coil');
+            rope(E, tail, 0.026, PP.rope, 0.1, 'tail');
+        }
+        // the things that stand on the boards, the farthest first
         const [lx, ly, lz] = PW.lamp;
-        post(lx, lz, 0.5, 0.1);
-        pipe(E, [lx, 0.5, lz], [lx, ly + 0.2, lz], 0.045, PP.post, { k: 0, seed: 'lp' });
-        pipe(E, [lx, ly + 0.15, lz], [lx + 0.32, ly + 0.15, lz], 0.015, pc('#5a5658'), { seed: 'lb' });
-        const hq = c.pt([lx + 0.32, ly, lz]), hs = E.sc([lx, ly, lz]);
-        P.path(g, [[hq[0] - hs * 0.16, hq[1]], [hq[0] + hs * 0.16, hq[1]], [hq[0] + hs * 0.05, hq[1] - hs * 0.11], [hq[0] - hs * 0.05, hq[1] - hs * 0.11]]); g.fillStyle = css(L(pc('#3f6a60'), [lx, ly, lz], 0.2)); g.fill();
-        P.path(g, P.oval(hq[0], hq[1] + hs * 0.02, hs * 0.05, hs * 0.04, 12)); g.fillStyle = css(pc('#fff6dc')); g.fill();
-        if (L === pLit) E.pool([PW.lamp[0] + 0.5, 0, PW.lamp[2] - 0.6], 3.2, LAMPC, 0.6, 0.02, [[-PW.x, 0.02, -2.5], [PW.x, 0.02, -2.5], [PW.x, 0.02, PW.end], [-PW.x, 0.02, PW.end]]);
+        const post = (x, z, h, k, seed) => { E.box([x - 0.12, 0, z - 0.12], [x + 0.12, h, z + 0.12], (n) => (n === 'top' ? PP.boardLit : PP.post), { k, brush: true, seed }); const s = E.sc([x, h / 2, z]); for (let i = 0; i < 6; i++) { const xx = x + (i - 2.5) * 0.04; line3(E, [xx, 0.02, z - 0.121], [xx, h - 0.03, z - 0.121], L(tone(PP.post, -0.15), [x, h / 2, z], k - 0.2), Math.max(0.6, s * 0.005), { alpha: 0.6 }); } lichen(E, [x, h * 0.6, z - 0.125], 0.06, seed); lichen(E, [x - 0.125, h * 0.3, z], 0.05, seed + 'w'); };
+        const things = [
+            [[PW.moor[0], 0.3, PW.moor[1]], () => {
+                post(PW.moor[0], PW.moor[1], 0.62, 0, 'moor');
+                // the rope's turns round it, a figure of eight
+                for (let k = 0; k < 4; k++) { const y = 0.3 + k * 0.06; rope(E, [[PW.moor[0] - 0.13, y, PW.moor[1] - 0.06], [PW.moor[0] - 0.05, y + 0.02, PW.moor[1] - 0.135], [PW.moor[0] + 0.05, y + 0.03, PW.moor[1] - 0.135], [PW.moor[0] + 0.13, y + 0.01, PW.moor[1] - 0.06]], 0.026, PP.rope, 0.3, 'turn' + k); }
+            }],
+            [[lx, 1.5, lz], () => {
+                post(lx, lz, 0.5, 0.1, 'lamp');
+                pipe(E, [lx, 0.5, lz], [lx, ly + 0.2, lz], 0.045, PP.post, { k: 0, seed: 'lp' });
+                pipe(E, [lx, ly + 0.15, lz], [lx + 0.32, ly + 0.15, lz], 0.015, pc('#5a5658'), { seed: 'lb' });
+                const hq = c.pt([lx + 0.32, ly, lz]), hs = E.sc([lx, ly, lz]);
+                P.path(g, [[hq[0] - hs * 0.16, hq[1]], [hq[0] + hs * 0.16, hq[1]], [hq[0] + hs * 0.05, hq[1] - hs * 0.11], [hq[0] - hs * 0.05, hq[1] - hs * 0.11]]); g.fillStyle = css(L(pc('#3f6a60'), [lx, ly, lz], 0.2)); g.fill();
+                P.path(g, P.oval(hq[0], hq[1] + hs * 0.02, hs * 0.05, hs * 0.04, 12)); g.fillStyle = css(pc('#fff6dc')); g.fill();
+                // a cable stapled down the post, a tin plate with its number
+                line3(E, [lx + 0.05, ly, lz - 0.05], [lx + 0.05, 0.5, lz - 0.05], L(pc('#22222a'), [lx, 1.5, lz], 0), Math.max(0.7, E.sc([lx, 1.5, lz]) * 0.012), { taper: false });
+                E.fill([[lx - 0.05, 1.3, lz - 0.06], [lx + 0.05, 1.3, lz - 0.06], [lx + 0.05, 1.45, lz - 0.06], [lx - 0.05, 1.45, lz - 0.06]], L(pc('#c9ccce'), [lx, 1.4, lz], 0.3));
+            }],
+            [[PW.bollard[0], 0.2, PW.bollard[1]], () => {
+                const [bx, bz] = PW.bollard, p = [bx, 0, bz];
+                E.cyl(p, 0.17, 0.16, 0.03, PP.iron, { k: 0.2 });
+                E.cyl([bx, 0.03, bz], 0.1, 0.085, 0.3, PP.iron, { k: 0.1 });
+                E.cyl([bx, 0.33, bz], 0.15, 0.14, 0.06, PP.iron, { k: 0.3, top: pc('#4a4a52') });
+                // its paint chipped to the rust, a lit edge on its cap
+                const r2 = P.rng('jpbo'); for (let k = 0; k < 14; k++) { const a = Math.PI * (0.3 + r2() * 1.4), y = 0.05 + r2() * 0.32, pp = [bx + Math.cos(a) * 0.095, y, bz - Math.abs(Math.sin(a)) * 0.095]; E.dab3(pp, 0.02 + r2() * 0.02, 0.012, 0, L(PP.rust, pp, 0), { alpha: 0.8, seed: k }); }
+                const cq = c.pt([bx, 0.39, bz]), cs = E.sc([bx, 0.39, bz]); rule(g, [cq[0] - cs * 0.13, cq[1] + cs * 0.01], [cq[0] + cs * 0.05, cq[1] - cs * 0.01], L(pc('#9a9aa6'), [bx, 0.39, bz], 0.9), Math.max(0.7, cs * 0.012), { alpha: 0.8 });
+            }],
+            [[PW.bucket[0], 0.15, PW.bucket[1]], () => {
+                const [bx, bz] = PW.bucket;
+                E.cyl([bx, 0, bz], 0.12, 0.15, 0.28, pc('#9aa0a6'), { k: 0.1, top: pc('#20222c') });
+                // the rim rolled over, the ribs, a dent, a rag hung over the rim, the rope handle
+                const rim = []; for (let i = 0; i <= 24; i++) { const a = (i / 24) * 6.2832; rim.push([bx + Math.cos(a) * 0.15, 0.28, bz + Math.sin(a) * 0.15]); }
+                E.stroke3(rim, wdt(E, [bx, 0.28, bz], 0.014, 0.7, 4), L(pc('#c8ccd0'), [bx, 0.28, bz], 0.6), { t0: 1, t1: 1 });
+                for (const y of [0.08, 0.19]) { const ring2 = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * (0.05 + 0.9 * (i / 12)) + Math.PI; ring2.push([bx + Math.cos(a) * (0.12 + y * 0.1), y, bz + Math.sin(a) * (0.12 + y * 0.1)]); } E.stroke3(ring2, wdt(E, [bx, y, bz], 0.008, 0.6, 3), L(pc('#6f7478'), [bx, y, bz], -0.3), { t0: 1, t1: 1, alpha: 0.7 }); }
+                E.fill([[bx - 0.1, 0.29, bz - 0.11], [bx - 0.02, 0.29, bz - 0.15], [bx - 0.01, 0.12, bz - 0.15], [bx - 0.09, 0.14, bz - 0.12]], L(pc('#8a5a5a'), [bx, 0.2, bz], 0.2));
+                rope(E, [[bx - 0.15, 0.25, bz], [bx - 0.08, 0.36, bz - 0.04], [bx + 0.08, 0.36, bz - 0.04], [bx + 0.15, 0.25, bz]], 0.012, PP.rope, 0.2, 'bh');
+            }],
+            [[1.42, 0.3, PW.rest], () => {
+                // a rod rest: a length of grey pipe lashed to the curb, leaning out over the water
+                const a = [1.4, 0.02, PW.rest], b = [1.47, 0.6, PW.rest + 0.12];
+                pipe(E, a, b, 0.025, pc('#cfcac2'), { k: 0.1, seed: 'rest' });
+                for (const t of [0.15, 0.3]) { const p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; rope(E, [[p[0] - 0.03, p[1], p[2] - 0.03], [p[0] + 0.03, p[1] + 0.01, p[2] - 0.03], [p[0] + 0.03, p[1] + 0.02, p[2] + 0.03]], 0.008, pc('#3a5a8a'), 0, 'lash' + t); }
+                E.dab3(b, 0.05, 0.02, 0, L(pc('#22242c'), b, 0), { seed: 'rmouth' });
+            }],
+            [[-1.5, 0.4, PW.ladder], () => {
+                // the ladder's hoops over the curb (the grab rails)
+                for (const z of LZ) { const pts = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * Math.PI; pts.push([lerp(-1.42, LX, i / 10), 0.1 + Math.sin(a) * 0.62, z]); } pts.push([LX, 0.05, z]); E.stroke3(pts, wdt(E, [-1.5, 0.5, z], 0.035, 0.8, 7), L(steel, [-1.5, 0.5, z], 0.2), { t0: 1, t1: 1 }); E.stroke3(pts.map((p) => [p[0], p[1] + 0.012, p[2]]), wdt(E, [-1.5, 0.5, z], 0.01, 0.6, 2), L(pc('#d8d4cc'), [-1.5, 0.5, z], 0.9), { t0: 1, t1: 1, alpha: 0.7 }); }
+            }],
+        ];
+        for (const [p, fn] of things.map((t) => [c.depth(t[0]), t[1]]).sort((a, b) => b[0] - a[0])) fn(p);
         return { c, hz };
     }
+    // where they are: postcard 2 has him alone (on his knees facing out to sea, his back to us); the
+    // solo's opening has the two of them facing each other across the frame, he kneeling, she
+    // crouching in front of him ([x, z, psi]: psi 0 faces out to sea, π back to the shore)
+    const PIER_MARKS = {
+        pier: { riku: [0.3, 4.65, 0], psi: 0, lamp: PW.lamp, moor: PW.moor },
+        pierClose: { riku: [0.3, 4.65, 0], akane: [0.3, 5.3, Math.PI], lamp: PW.lamp, moor: PW.moor },
+    };
+    // the sky right above them (a point of the frame: where the round cloud goes)
+    for (const v of STILLS) { const m = PIER_MARKS[v], a = m.akane ? [(m.riku[0] + m.akane[0]) / 2, (m.riku[1] + m.akane[1]) / 2] : m.riku; m.sky = [Math.round(pierCam(v).pt([a[0], 1, a[1]])[0]), v === 'pier' ? 175 : 170]; }
     WD.pier = {
         night: true, still: true,
         light: (col, p, k) => (graded() ? nightBase(col, p, k) : pLit(col, p, k)), lightOn: pLit,
         sun: { dir: [0, -1, 0], col: LAMPC, lamp: PW.lamp, shadow: null },
-        // where he kneels (facing out to sea, his back to us), and the clear sky above him (a frame point)
-        marks: { riku: [0.3, 5.45], psi: 0, sky: [1080, 200], lamp: PW.lamp, moor: PW.moor },
+        marks: PIER_MARKS.pier,
     };
+    WD.pierClose = { ...WD.pier, marks: PIER_MARKS.pierClose };
 
     // =================================================================== registration
     const NAMES = ['dawn', 'rice', 'sea', 'mountain'];
@@ -1840,34 +1987,106 @@ const Journey = (() => {
         WORLDS.push({
             name: wName,
             span: () => SPAN,
-            items: (g, c, L, units, sink, lg) => { const E = kits(g, c, L, lg); wd.items(E); sink(E.items, E); },
+            items: (g, c, L, units, sink, lg) => { const E = kits(g, c, L, lg); wd.items(E); if (wd.fore) wd.fore(E); sink(E.items, E); },
             ground: (g, c, L, z0, z1, lg) => { const E = kits(g, c, L, lg); wd.ground(E, z0 - 0.15, z1 + 0.15); if (E.twin) { wd.ground(E.twin, z0 - 0.15, z1 + 0.15); return true; } return false; },
             mix: () => (wd.night && graded() ? 1 : 0),
             grade: wd.night ? gradeN : undefined,
             sky: (g, env, rig, c, t) => Motion.sprite('journey/sky/' + name, { x: 0, y: 0, w: W, h: H }, env.k, (gg) => wd.sky(gg, env)).draw(g),
+            onGround: wd.onGround ? (g, rig, c, t) => wd.onGround(g, c, t) : undefined,
             live: (rig, zc, t) => (wd.live ? wd.live(rig, zc, t) : []),
         });
     }
 
-    // ------------------------------------------------------------------ the pier's still
-    function pierBack(g, env, t) {
+    // ------------------------------------------------------------------ the run's smear
+    // As chorus 1's road is smeared (sets/road.js runPan), so that the cut from the crest path to
+    // these worlds keeps its look of speed: at running speed each layer is smeared along the run by
+    // as far as it slides in a share of a drawing (o.smear seconds, default 1/48: a quarter of a
+    // drawing on twos), the nearer the longer; the ground row by row (a row of the ground is one
+    // depth); the sky and what is fixed on the frame with it (the reflections of far things) not at
+    // all. The pieces are drawn band by band, each band on its own canvas, smeared, laid on.
+    const RUN_BANDS = [[120, 1e9], [FAR, 120], [24, FAR], [14, 24], [9, 14], [6.2, 9], [4.2, 6.2], [RIG.split, 4.2]];
+    let SMC = null;
+    function smCanvas(g) {
+        const cv = (SMC = SMC ?? document.createElement('canvas'));
+        if (cv.width !== g.canvas.width || cv.height !== g.canvas.height) { cv.width = g.canvas.width; cv.height = g.canvas.height; }
+        const cg = cv.getContext('2d');
+        cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over'; cg.filter = 'none';
+        cg.clearRect(0, 0, cv.width, cv.height);
+        cg.setTransform(g.getTransform());
+        return cg;
+    }
+    // a canvas's rows y0…y1 (px) smeared along x by len px: boxes of 1, 2, 4… px averaged in
+    // (premultiplied: the 'lighter' sum of two halves) on a canvas wider by the smear each side,
+    // its edge columns drawn out into the margins (the frame's edges do not fade), centred back
+    const WIDE = [null, null];
+    function wideOf(i, w, h) {
+        const cv = (WIDE[i] = WIDE[i] ?? document.createElement('canvas'));
+        if (cv.width !== w || cv.height < h) { cv.width = w; cv.height = Math.max(h, cv.height); }
+        const cg = cv.getContext('2d');
+        cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over'; cg.filter = 'none';
+        cg.clearRect(0, 0, cv.width, cv.height);
+        return cg;
+    }
+    function smearRows(src, y0, y1, len) {
+        if (len < 1.5) return;
+        const cv = src.canvas, w = cv.width, Y = Math.max(0, Math.floor(y0)), h = Math.min(cv.height, Math.ceil(y1)) - Y;
+        if (h <= 0) return;
+        const M = Math.ceil(len) + 2, WW = w + 2 * M;
+        let A = wideOf(0, WW, h), Bc = wideOf(1, WW, h);
+        A.drawImage(cv, 0, Y, w, h, M, 0, w, h);
+        A.drawImage(cv, 0, Y, 1, h, 0, 0, M, h);
+        A.drawImage(cv, w - 1, Y, 1, h, M + w, 0, M, h);
+        let sum = 0;
+        for (let st = 1; sum < len - 1; st *= 2) {
+            const sh = Math.min(st, len - 1 - sum);
+            Bc.globalCompositeOperation = 'source-over'; Bc.globalAlpha = 1; Bc.clearRect(0, 0, WW, h);
+            Bc.globalAlpha = 0.5; Bc.drawImage(A.canvas, 0, 0, WW, h, 0, 0, WW, h);
+            Bc.globalCompositeOperation = 'lighter'; Bc.drawImage(A.canvas, 0, 0, WW, h, sh, 0, WW, h);
+            [A, Bc] = [Bc, A];
+            sum += sh;
+        }
+        src.save(); src.setTransform(1, 0, 0, 1, 0, 0); src.globalAlpha = 1; src.globalCompositeOperation = 'source-over'; src.filter = 'none';
+        src.clearRect(0, Y, w, h);
+        // (the smear runs both ways from where the layer is at mid-exposure)
+        src.drawImage(A.canvas, M + sum / 2, 0, w, h, 0, Y, w, h);
+        src.restore();
+    }
+    const blit = (g, cg) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cg.canvas, 0, 0); g.restore(); };
+    // how far a layer at 1 m slides in the exposure (px·m): f·v·τ (o.run: m/s, default the run's; 0 or false: none)
+    const smearOf = (o) => { const v = o.run === undefined || o.run === true ? LINE.speed : Math.abs(+o.run || 0); return F * v * (o.smear ?? 1 / 48); };
+    // the bands between d0 and d1, each drawn and smeared by its own length
+    function bandsOn(g, env, rig, t, z, d0, d1, ga) {
+        let c = null;
+        for (const [a, b] of [...RUN_BANDS, [0, RIG.split]]) {
+            if (b <= d0 || a >= d1) continue;
+            const bg = smCanvas(g);
+            c = Avenue.sideBack(bg, env, rig, t, { z, layer: b <= RIG.split ? 'fore' : 'back', band: [Math.max(a, d0), Math.min(b, d1)], noSky: true, noGround: true });
+            const dm = b > 1e8 ? 2 * a : Math.sqrt(Math.max(0.6, a) * b), len = Math.min(260, ga / dm) * env.k;
+            smearRows(bg, 0, H * env.k, len);
+            blit(g, bg);
+        }
+        return c;
+    }
+
+    // ------------------------------------------------------------------ the pier's stills
+    function stillBack(g, env, view, t) {
         const k = env.k, box = { x: 0, y: 0, w: W, h: H };
-        Motion.sprite('journey/pier/sky', box, k, (gg) => pierSky(gg)).draw(g);
-        Motion.sprite('journey/pier/' + (graded() ? 'graded' : 'lit'), box, k, (gg) => {
-            if (!graded()) { pierPaint(gg, pLit); P.gouache(gg, 1); return; }
+        Motion.sprite('journey/' + view + '/sky', box, k, (gg) => pierSky(gg, view)).draw(g);
+        Motion.sprite('journey/' + view + '/' + (graded() ? 'graded' : 'lit'), box, k, (gg) => {
+            if (!graded()) { pierPaint(gg, pLit, view); P.gouache(gg, 1); return; }
             const lc = document.createElement('canvas');
             lc.width = gg.canvas.width; lc.height = gg.canvas.height;
             const lg = lc.getContext('2d', { willReadFrequently: true });
             lg.setTransform(gg.getTransform());
-            pierPaint(gg, nightBase); pierPaint(lg, pLit);
+            pierPaint(gg, nightBase, view); pierPaint(lg, pLit, view);
             P.gouache(gg, 1); P.gouache(lg, 1);
             Road.gradeNight(gg, k, lg);
         }).draw(g);
-        pierLive(g, t);
-        return pierCam();
+        stillLive(g, t, view);
+        return pierCam(view);
     }
-    function pierLive(g, t) {
-        const c = pierCam(), tt = twos(t), [lx, ly, lz] = PW.lamp, h = c.pt([lx + 0.32, ly, lz]), s = c.F / c.depth([lx, ly, lz]), hz = c.pt([0, 0, 1e5])[1];
+    function stillLive(g, t, view) {
+        const c = pierCam(view), tt = twos(t), [lx, ly, lz] = PW.lamp, h = c.pt([lx + 0.32, ly, lz]), s = c.F / c.depth([lx, ly, lz]), hz = PCAMS[view].cy;
         P.glow(g, h[0], h[1] + s * 0.03, s * 1.4, s * 1.1, pc('#ffe9b0'), 0.4, 'screen');
         P.glow(g, h[0], h[1] + s * 0.03, s * 0.35, s * 0.28, pc('#fff8e0'), 0.75, 'screen');
         if (typeof CelFilm !== 'undefined' && CelFilm.sparkle) CelFilm.sparkle(g, h[0], h[1] + s * 0.03, s * 0.8, t, { color: '#fff4dc', alpha: 0.55, twinkle: 0.3, seed: 'jpl' });
@@ -1875,26 +2094,41 @@ const Journey = (() => {
         for (let i = 0; i < 6; i++) { const a = r() * 6.28 + tt * (2 + r() * 3), rad = 0.2 + r() * 0.4, p = [lx + 0.32 + Math.cos(a) * rad, ly - 0.15 + Math.sin(a * 1.4) * rad * 0.5, lz + Math.sin(a) * rad * 0.6], m = c.pt(p), ms = c.F / c.depth(p); P.dab(g, m[0], m[1], ms * 0.02, ms * 0.012, a, pc('#fff0c8'), { alpha: 0.85 }); }
         // a light on the far shore blinking, glints of the lamp in the ripples changing on twos
         if (Math.floor(t * 0.9) % 2 === 0) P.glow(g, 410, hz - 6, 7, 7, pc('#ff7a5a'), 0.7, 'screen');
-        const rr = P.rng('jpg' + Math.round(tt * 12));
-        for (let k = 0; k < 14; k++) { const v = hz + 3 + rr() * 60, u = h[0] + (rr() - 0.5) * (10 + (v - hz) * 0.5); rule(g, [u - 3, v], [u + 3 + rr() * 5, v], pc('#fff2c8'), 1, { alpha: 0.8, dry: 0 }); }
+        const rr = P.rng('jpg' + view + Math.round(tt * 12)), deck = c.pt([-PW.x, 0, lz])[1];
+        for (let k = 0; k < 14; k++) { const v = hz + 3 + rr() * Math.min(60, Math.max(4, deck - hz - 6)), u = h[0] + (rr() - 0.5) * (10 + (v - hz) * 0.5); rule(g, [u - 3, v], [u + 3 + rr() * 5, v], pc('#fff2c8'), 1, { alpha: 0.8, dry: 0 }); }
     }
 
     // ------------------------------------------------------------------ the API
-    const camOf = (world, z = LINE.z0 + 4.1) => (world === 'pier' ? pierCam() : sideCam(RIGS['journey-' + world], z));
+    const camOf = (world, z = LINE.z0 + 4.1) => (STILLS.includes(world) ? pierCam(world) : sideCam(RIGS['journey-' + world], z));
     function back(g, env, world, t = 0, o = {}) {
-        if (world === 'pier') return pierBack(g, env, t);
-        const rig = 'journey-' + world, z = o.z ?? LINE.z0 + LINE.speed * t, part = o.part ?? 'all';
-        if (part === 'far') return Avenue.sideBack(g, env, rig, t, { z, layer: 'back', band: [FAR, 1e9] });
-        if (part === 'near') return Avenue.sideBack(g, env, rig, t, { z, layer: 'back', band: [0, FAR], noSky: true, noGround: true });
-        const c = Avenue.sideBack(g, env, rig, t, { z, layer: 'back', band: [FAR, 1e9] });
-        o.between?.(g, c);
-        Avenue.sideBack(g, env, rig, t, { z, layer: 'back', band: [0, FAR], noSky: true, noGround: true });
-        return c;
+        if (STILLS.includes(world)) return stillBack(g, env, world, t);
+        const rig = 'journey-' + world, z = o.z ?? LINE.z0 + LINE.speed * t, part = o.part ?? 'all', ga = smearOf(o);
+        const far = part !== 'near', near = part !== 'far';
+        let c = null;
+        if (!(ga > 0)) {
+            if (far) c = Avenue.sideBack(g, env, rig, t, { z, layer: 'back', band: [FAR, 1e9] });
+            if (part === 'all') o.between?.(g, c);
+            if (near) c = Avenue.sideBack(g, env, rig, t, { z, layer: 'back', band: [0, FAR], noSky: true, noGround: true });
+            return c;
+        }
+        if (far) {
+            // the sky as it is; the ground smeared row by row; the far bands
+            c = Avenue.sideBack(g, env, rig, t, { z, layer: 'back', band: [-1, -1], noGround: true });
+            const gg = smCanvas(g);
+            Avenue.sideBack(gg, env, rig, t, { z, layer: 'back', band: [-1, -1], noSky: true });
+            for (let y = CY - 8; y < H; y += 18) smearRows(gg, y * env.k, (y + 18) * env.k, ((ga * Math.max(0, y + 9 - CY)) / EY / F) * env.k);
+            blit(g, gg);
+            bandsOn(g, env, rig, t, z, FAR, 1e9, ga);
+        }
+        if (part === 'all') o.between?.(g, c ?? camOf(world, z));
+        if (near) c = bandsOn(g, env, rig, t, z, RIG.split, FAR, ga) ?? c;
+        return c ?? camOf(world, z);
     }
     function fore(g, env, world, t = 0, o = {}) {
-        if (world === 'pier') return pierCam();
-        const z = o.z ?? LINE.z0 + LINE.speed * t;
-        return Avenue.sideBack(g, env, 'journey-' + world, t, { z, layer: 'fore' });
+        if (STILLS.includes(world)) return pierCam(world);
+        const z = o.z ?? LINE.z0 + LINE.speed * t, ga = smearOf(o);
+        if (!(ga > 0)) return Avenue.sideBack(g, env, 'journey-' + world, t, { z, layer: 'fore' });
+        return bandsOn(g, env, 'journey-' + world, t, z, 0, RIG.split, ga) ?? camOf(world, z);
     }
     // a figure's paint where it stands: (col, k) → 0…255 (at night through the crossing's ramp, as its figures are)
     function light(world, x, z, y = 1, t = 0) {
@@ -1902,8 +2136,8 @@ const Journey = (() => {
         if (wd.night) return (col, k = 0) => (graded() ? Crossing.nightCol(wd.lightOn(col, p, k)) : wd.lightOn(col, p, k));
         return (col, k = 0) => wd.light(col, p, k);
     }
-    const prepare = (env, world) => (world === 'pier' ? null : Avenue.sidePrepare(env, 'journey-' + world, WD[world].night && graded() ? 1 : 0));
-    const ALL = [...NAMES, 'pier'], MARKS = {}, SUN = {};
+    const prepare = (env, world) => (STILLS.includes(world) ? null : Avenue.sidePrepare(env, 'journey-' + world, WD[world].night && graded() ? 1 : 0));
+    const ALL = [...NAMES, ...STILLS], MARKS = {}, SUN = {};
     for (const n of ALL) { MARKS[n] = WD[n].marks; SUN[n] = WD[n].sun; }
-    return { back, fore, cam: camOf, light, prepare, MARKS, SUN, LINE, SPAN, FAR, WORLDS: ALL };
+    return { back, fore, cam: camOf, light, prepare, MARKS, SUN, LINE, SPAN, FAR, WORLDS: ALL, STILLS };
 })();

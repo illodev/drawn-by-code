@@ -46,6 +46,10 @@ const Town = (() => {
     // sits with his back against the machine's front (the tray on his left), run the line he runs
     // in along; on the ground akane stands on the pitcher's mound, riku at the top of the bank)
     const SIT = [-26.62, 146.66, 7.5], AKANE = [5.54, -199.8, 2.05], TOP = [-26.2, -204, 7.5];
+    // (first light: RIKU_D a step from her towards second base, facing her (PSI_D, the way he faces
+    // once she has gone: atan2(dx, dz)); RIKU_IN where he steps into the column; HAND_D his right
+    // hand at his chest, held out towards her)
+    const RIKU_D = [6.25, -199.57, 2.05], RIKU_IN = [5.92, -199.68, 2.05], HAND_D = [5.92, -199.68, 3.25], PSI_D = Math.atan2(-0.951, -0.309);
     const VIEWS = {
         sky: { eye: [-27.5, 9.1, -60], yaw: -62, f: 1500, cy: 965 },
         mouth: { eye: [-6, 3.2, 40], yaw: 0, f: 1500, cy: 660 },
@@ -66,6 +70,18 @@ const Town = (() => {
         river: { eye: [-4.2, 2.6, -52], yaw: 60, f: 1100, cy: 160, night: true, marks: {} },
         viaduct: { eye: [-3, 2.8, 108], yaw: 6, f: 1000, cy: 640, night: true, train: true, marks: {} },
         feet: { eye: [-27.85, 7.73, -202.55], yaw: 132, f: 1300, cy: 420, night: true, near: true, marks: { riku: TOP, akane: AKANE } },
+        // bars 131–149: the ground at first light (the solo's end, verse 3), the night's plan in the
+        // morning (FIRST LIGHT below). She on the mound (her verse 2 mark), he a step from her
+        // towards second base, the two facing; every view but upBeam has him on the left and her on
+        // the right, the sunrise's glow behind them. pitch: degrees the camera looks up (down if
+        // negative); fall rises with them (o.rise).
+        groundDawn: { eye: [0.36, 3.2, -180.5], yaw: 165, f: 850, cy: 860, night: true, dawn: true, marks: { akane: AKANE, riku: RIKU_D, y: AKANE[2] } },
+        twoDawn: { eye: [4.85, 3.55, -196.45], yaw: 162, f: 1700, cy: 560, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D } },
+        handDawn: { eye: [5.58, 2.95, -198.63], yaw: 162, f: 1500, cy: 900, night: true, dawn: true, near: true, marks: { riku: RIKU_D, hand: HAND_D } },
+        upBeam: { eye: [9.58, 2.6, -198.49], yaw: -108, pitch: 45, f: 600, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D, rikuPsi: PSI_D } },
+        side: { eye: [5.17, 2.65, -196.24], yaw: 162, pitch: 18, f: 900, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D, step: RIKU_IN, rikuPsi: PSI_D } },
+        feetDawn: { eye: [5.22, 2.35, -198.47], yaw: 150, f: 1300, cy: 420, night: true, dawn: true, near: true, marks: { riku: RIKU_IN, akane: AKANE } },
+        fall: { eye: [10.2, 6.2, -198.36], yaw: -107, pitch: -35, f: 750, night: true, dawn: true, rise: true, marks: { akane: AKANE, riku: RIKU_D } },
     };
     const TILT = 905;
     const T = {
@@ -85,19 +101,48 @@ const Town = (() => {
 
     // ------------------------------------------------------------------ cameras, air, light
     const cams = {};
-    function cam(view) {
-        if (!cams[view]) {
-            const v = VIEWS[view], a = v.yaw * DEG;
-            const c = v.cyl ? cylinder(v) : P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(a), v.eye[1], v.eye[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy });
-            c.view = { name: view, yaw: v.yaw, f: v.f, cy: v.cy };
+    // (fall: rise is how far the camera has risen with them, in metres, kept to a drawing's worth)
+    const riseKey = (view, rise) => (VIEWS[view]?.rise && rise ? Math.round(rise * 100) / 100 : 0);
+    function cam(view, rise = 0) {
+        const rk = riseKey(view, rise), key = rk ? view + '@' + rk : view;
+        if (!cams[key]) {
+            const v = VIEWS[view], a = v.yaw * DEG, eye = rk ? [v.eye[0], v.eye[1] + rk, v.eye[2]] : v.eye;
+            let c;
+            if (v.cyl) c = cylinder(v);
+            else if (v.pitch) c = pitched(v, eye);
+            else c = P.camera({ eye, target: [eye[0] + Math.sin(a), eye[1], eye[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy });
+            c.view = { name: rk ? key : view, yaw: v.yaw, f: v.f, cy: v.pitch ? c.horizon : v.cy };
             if (v.cyl) Object.assign(c.view, { proj: c.proj, dome: c.dome, top: v.top });
+            if (v.pitch) Object.assign(c.view, { proj: c.proj, dome: c.dome, top: 0, pitched: true });
             if (v.night) { c.night = true; c.top = v.top ?? 0; c.marks = v.marks; c.wins = []; c.refl = []; c.lamps = []; }
+            if (v.dawn) { c.dawn = true; c.rise = rk; }
             c.switches = [];   // windows that come on while we watch: { quad, at }
             c.lamps = [];      // street lamps: { x, y, s }
             c.perch = [];      // where a gull can sit: [x, y, scale]
-            cams[view] = c;
+            if (rk) for (const k of Object.keys(cams)) if (k.startsWith(view + '@')) delete cams[k];   // (only the drawing in hand)
+            cams[key] = c;
         }
-        return cams[view];
+        return cams[key];
+    }
+    // A camera that looks up or down (v.pitch degrees) with its frame's middle at the lens's axis:
+    // the CelPaint pinhole, and the sky's dome through it (proj, dome) for Sky; c.horizon is where
+    // the level horizon crosses the frame (off it when the camera looks steeply).
+    function pitched(v, eye) {
+        const a = v.yaw * DEG, e = v.pitch * DEG, d = [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
+        const c = P.camera({ eye, target: [eye[0] + d[0], eye[1] + d[1], eye[2] + d[2]], level: false, f: v.f, cx: W / 2, cy: H / 2 });
+        const r = c.right, u = c.up, f = c.fwd, F = v.f;
+        c.horizon = H / 2 + F * Math.tan(e);
+        c.proj = (az, el) => {
+            const w = [Math.cos(el * DEG) * Math.sin(az * DEG), Math.sin(el * DEG), Math.cos(el * DEG) * Math.cos(az * DEG)];
+            const z = w[0] * f[0] + w[1] * f[1] + w[2] * f[2];
+            if (z < 1e-3) return [-1e5, -1e5];
+            return [W / 2 + (F * (w[0] * r[0] + w[1] * r[1] + w[2] * r[2])) / z, H / 2 - (F * (w[0] * u[0] + w[1] * u[1] + w[2] * u[2])) / z];
+        };
+        c.dome = (X, Y) => {
+            const p = (X - W / 2) / F, q = -(Y - H / 2) / F, w = [p * r[0] + q * u[0] + f[0], p * r[1] + q * u[1] + f[1], p * r[2] + q * u[2] + f[2]], l = Math.hypot(w[0], w[1], w[2]);
+            return [Math.atan2(w[0], w[2]) / DEG, Math.asin(clamp(w[1] / l, -1, 1)) / DEG];
+        };
+        return c;
     }
     // The tilt's camera: a cylinder round the camera's level right-left axis, so that a frame
     // tilted up by e degrees is the strip of the painting e·f·DEG higher (the tall painting a

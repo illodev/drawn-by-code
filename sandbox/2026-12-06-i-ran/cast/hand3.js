@@ -320,7 +320,8 @@ const Hand3 = (() => {
             if (!n) continue;
             for (let j = tj * TS; j < Math.min(h, tj * TS + TS); j++) for (let i = ti * TS; i < Math.min(w, ti * TS + TS); i++) {
                 const q = i + j * w, hid = cast(x0 + i + 0.5, y0 + j + 0.5, tile);
-                if (hid >= 250) { id[q] = hid; continue; }
+                // (a thing in the way keeps how far it is: o.frontInk compares it with the skin beside it)
+                if (hid >= 250) { id[q] = hid; if (hid === 254) depth[q] = C.t; continue; }
                 kn[q] = C.kn;
                 const t = C.t, dx = C.dx, dy = C.dy, dz = C.dz, px = E[0] + dx * t, py = E[1] + dy * t, pz = E[2] + dz * t;
                 const gx = map(D, list, n, px + e, py, pz) - map(D, list, n, px - e, py, pz), gy = map(D, list, n, px, py + e, pz) - map(D, list, n, px, py - e, pz), gz = map(D, list, n, px, py, pz + e) - map(D, list, n, px, py, pz - e), gl = Math.hypot(gx, gy, gz) || 1;
@@ -418,7 +419,7 @@ const Hand3 = (() => {
         const same = (a, b) => (id[a] === id[b] || (id[a] < 250 && id[b] < 250 && id[a] >> 3 === id[b] >> 3)) && Math.abs(depth[a] - depth[b]) < 0.0012;
         const tauV = (i, j) => { const q = i + j * w; if (tv[q] < 0) tv[q] = same(q, q + 1) ? 0.5 : between(q, q + 1, false); return tv[q]; };
         const tauH = (i, j) => { const q = i + j * w; if (thz[q] < 0) thz[q] = same(q, q + w) ? 0.5 : between(q, q + w, true); return thz[q]; };
-        return { x0, y0, w, h, id, depth, lit, nv, nail, kn, nx, ny, nz, foot: (z) => z / f, tauV, tauH };
+        return { x0, y0, w, h, id, depth, lit, nv, nail, kn, nx, ny, nz, foot: (z) => z / f, tauV, tauH, front: !!o.frontInk };
     }
 
     // ------------------------------------------------------------------ from samples to lines
@@ -428,7 +429,11 @@ const Hand3 = (() => {
     function inkBetween(B, a, b) {
         const A = B.id[a], C = B.id[b], fa = A < 250, fb = C < 250;
         if (!fa && !fb) return 0;
-        if (fa !== fb) return (fa ? C : A) === 254 ? 0 : 2;     // (2: the outline, against what is round it)
+        // (2: the outline, against what is round it. Against a thing in the way, none: its own edge
+        // cuts the skin there and it inks that, unless (o.frontInk) the skin is in front of it there,
+        // as a thumb lying on a page with the rest of the hand behind the page beside it: that is the
+        // skin's own outline, against the page)
+        if (fa !== fb) return (fa ? C : A) === 254 ? (B.front && (fa ? B.depth[a] : B.depth[b]) < (fa ? B.depth[b] : B.depth[a]) - 0.002 ? 2 : 0) : 2;
         const za = B.depth[a], zb = B.depth[b], foot = B.foot((za + zb) / 2), slope = foot / Math.max(0.12, Math.min(B.nv[a], B.nv[b]));
         if (Math.abs(za - zb) > 0.0022 + 2.4 * slope) return 1;
         const ga = A >> 3, gb = C >> 3;
@@ -564,7 +569,7 @@ const Hand3 = (() => {
      * ink. Kept by what it is of (the same arm from the same camera is the same drawing).
      */
     function drawing(arm, cam, o = {}) {
-        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, arm.few ?? 0, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.armBand, o.behind, o.frame, o.shadeAt, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
+        const key = JSON.stringify([arm.elbow.map(round), arm.wrist.map(round), arm.bare ?? 0, arm.bare && arm.shoulder ? arm.shoulder.map(round) : 0, arm.frame.u.map(round), arm.frame.v.map(round), arm.pose, arm.size, arm.side, arm.few ?? 0, cam.eye, cam.f, cam.cx, cam.cy, o.light, o.armLight, o.armBand, o.behind, o.frame, o.shadeAt, o.frontInk ?? 0, o.shadow && [o.shadow.on, o.shadow.plane, o.shadow.light, o.shadow.solid]]);
         if (kept.has(key)) return kept.get(key);
         // (Lh: the hand's length on the screen, px; a small hand's gaps are closed, up to 15% of
         // it across, less as it grows, none from 130 px: an open hand's fingers then part by one
@@ -657,7 +662,9 @@ const Hand3 = (() => {
     /**
      * Draws an arm as the camera sees it. o: fill, shade, nail (the paints), ink, seed,
      * light, behind, frame (picture), move [dx, dy] (the drawing slid as a cel is),
-     * shadow { on: z of the wall behind it, color, alpha, light } (laid first).
+     * shadow { on: z of the wall behind it, color, alpha, light } (laid first), shadeAt (the
+     * light under which the skin takes the shade, 0.08), frontInk (the outline also where the
+     * skin lies in front of a thing in `behind` that hides more of the hand beside it).
      */
     function draw(g, arm, cam, o = {}) {
         const R = drawing(arm, cam, o), [dx, dy] = o.move ?? [0, 0];

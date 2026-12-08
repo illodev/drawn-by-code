@@ -192,6 +192,11 @@ const Crossing = (() => {
 
     // ------------------------------------------------------------------ air and light
     const SUNH = Sky.SUN - DOME, SUNV = [Math.sin(SUNH * DEG) * 0.95, 0.3, Math.cos(SUNH * DEG) * 0.95];
+    // The morning (the outro's views): the sun just up where the evening's went down, 3.5° over the
+    // roofs up the road (the avenue's morning: it walks in by the door the evening went out of);
+    // its gold and the morning's haze, as paints before the morning's grade (dawnPx)
+    const SUNEL = 3.5, SUND = [Math.sin(SUNH * DEG) * Math.cos(SUNEL * DEG), Math.sin(SUNEL * DEG), Math.cos(SUNH * DEG) * Math.cos(SUNEL * DEG)];
+    const SUNC = pc('#e2b783'), DHAZE = pc('#d2c3b8');
     const azOf = (c, p) => Math.atan2(p[0] - c.eye[0], p[2] - c.eye[2]) / DEG + DOME;
     // road.js's light, so that its houses and ours are one painting: at dusk a lavender tint and the
     // dusk sky's haze with distance; at night the paint at 0.4–0.5 of its value, cooled, an indigo
@@ -211,7 +216,14 @@ const Crossing = (() => {
         const d = Math.max(0.5, c.dist(p)), kk = kOf(n), hy = clamp(p[1] / 6);
         if (!mode) {
             const v = 0.84 + 0.09 * kk + 0.04 * hy;
-            const out = mix([col[0] * v * 0.95, col[1] * v * 0.93, col[2] * v * 1.02], DUSK_TINT, 0.16 - 0.04 * kk);
+            let out = mix([col[0] * v * 0.95, col[1] * v * 0.93, col[2] * v * 1.02], DUSK_TINT, 0.16 - 0.04 * kk);
+            // (the morning: a face turned to the low sun up the road takes its gold; the painting's
+            // grade (dawnGrade) then turns the whole of it, road.js's houses with ours, to morning)
+            if (DAWN) {
+                const nl = Math.hypot(n[0], n[1], n[2]) || 1, sn = Math.max(0, (n[0] * SUND[0] + n[1] * SUND[1] + n[2] * SUND[2]) / nl);
+                if (sn > 0) out = mix(out, mix(mul(col, 1.08), SUNC, 0.3), clamp(sn * 1.15) * 0.62);
+                return mix(out, DHAZE, 0.62 * (1 - Math.exp(-d / 170)));
+            }
             return mix(out, Sky.at(azOf(c, p), 1.2), 0.75 * (1 - Math.exp(-d / 150)));
         }
         // (at night a wall turned towards where the sun went down keeps a little of the sky's
@@ -343,6 +355,28 @@ const Crossing = (() => {
         g.putImageData(id, 0, 0);
         g.restore();
     }
+    // THE MORNING'S COLOUR. A morning painting is made with the dusk's light (road.js's houses and
+    // ours alike; ours take the low sun's gold on what faces it, lit()) and turned to morning per
+    // colour: the violet the dusk's tint gave taken back out, every value lifted and warmed, a
+    // little of the morning's air over all (a pale morning: low contrast, warm lights, cool greys
+    // in the shade). Live drawings take it per colour (dawnCol, inside the live toolkit).
+    function dawnPx(r, gg, b, o) {
+        const ex = Math.max(0, b - (r + gg) / 2);
+        b -= 0.35 * ex; r += 0.1 * ex;
+        r = r * 1.06 + 22; gg = gg * 1.04 + 18; b = b * 0.98 + 14;
+        o[0] = clamp(lerp(r, 246, 0.08), 0, 255); o[1] = clamp(lerp(gg, 232, 0.08), 0, 255); o[2] = clamp(lerp(b, 214, 0.08), 0, 255);
+        return o;
+    }
+    const dawnCol = (c) => dawnPx(c[0], c[1], c[2], [0, 0, 0]);
+    function dawnGrade(g) {
+        const cv = g.canvas, id = g.getImageData(0, 0, cv.width, cv.height), d = id.data, o = [0, 0, 0];
+        for (let i = 0; i < d.length; i += 4) {
+            if (!d[i + 3]) continue;
+            dawnPx(d[i], d[i + 1], d[i + 2], o);
+            d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2];
+        }
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.putImageData(id, 0, 0); g.restore();
+    }
     // the night sky as it is to look after the finish: deep indigo overhead, violet lower, the last
     // pink-violet band and the town's warm glow along the horizon (stops from the top to cy)
     const NSKY = [[0, '#262a52'], [0.4, '#2f3160'], [0.66, '#40396c'], [0.82, '#5e4a7a'], [0.92, '#8a6386'], [0.975, '#b07d88'], [1, '#c49384']];
@@ -353,6 +387,8 @@ const Crossing = (() => {
     let NLIGHTS = [];
     // false while a night painting is made a second time without its lights (painting())
     let LIGHTS = true;
+    // true while a morning painting is made, or drawn on live (the outro's views: VIEWS[v].dawn)
+    let DAWN = false;
 
     // ------------------------------------------------------------------ drawing tools
     // a polygon cut to the frame's neighbourhood (a corner behind the camera lands far away)
@@ -386,8 +422,9 @@ const Crossing = (() => {
     // (live: drawn over a painting at night, after its grade, so its paints go through the grade
     // themselves; N(col) a paint given as it is)
     function tk(g, c, mode, live = false) {
-        const L = live && mode ? (col, n, p, k) => nightCol(lit(c, mode, col, n, p, k)) : (col, n, p, k) => lit(c, mode, col, n, p, k);
-        const N = (col) => (live && mode ? nightCol(C(col)) : C(col));
+        if (DAWN) mode = 0;
+        const L = live && mode ? (col, n, p, k) => nightCol(lit(c, mode, col, n, p, k)) : live && DAWN ? (col, n, p, k) => dawnCol(lit(c, 0, col, n, p, k)) : (col, n, p, k) => lit(c, mode, col, n, p, k);
+        const N = (col) => (live && mode ? nightCol(C(col)) : live && DAWN ? dawnCol(C(col)) : C(col));
         const S = (p) => c.scaleAt(p);
         const Q = (pts3, col, o = {}) => { const q = boxed(c.poly(pts3)); if (q.length > 2) P.area(g, q, col, o); return q; };
         const F = (pts3, col, a = 1) => { const q = boxed(c.poly(pts3)); if (q.length > 2) { P.path(g, q); g.fillStyle = css(col, a); g.fill(); } return q; };
@@ -453,6 +490,7 @@ const Crossing = (() => {
         // so that the roofs nearer the eye hide the lamps behind them; in the others they are laid
         // live, smooth over the paper)
         const halo = (p, rm, col, a = 0.5, o = {}) => {
+            if (DAWN) return;
             const m = c.P({ x: p[0], y: p[1], z: p[2] });
             if (m.depth <= 0.5) return;
             const R = Math.min(rm * m.s, o.cap ?? 170);
@@ -1618,6 +1656,21 @@ const Crossing = (() => {
             const u0 = k * seg, u1 = (k + 1) * seg, w0 = lerp(0.07, 0.042, u0 / ARM), w1 = lerp(0.07, 0.042, u1 / ARM);
             T.Q([at(u0, -w0), at(u1 + 0.01, -w1), at(u1 + 0.01, w1), at(u0, w0)], L(k % 2 ? BLK : YEL, k % 2 ? 1 : 1.05), { seed: 'as' + a.id + k, flat: true, wob: s > 40 ? 0.25 : 0 });
         }
+        // (close to, as in the solo's barrier view, it reads as the round pipe it is: a light band
+        // along its top, its underside in shade, an ink outline)
+        if (s > 140) {
+            const band = (v0, v1, col, a, op) => {
+                const q = boxed(c.poly([...Array.from({ length: n + 1 }, (_, k) => at(k * seg, lerp(0.07, 0.042, k / n) * v0)), ...Array.from({ length: n + 1 }, (_, k) => at((n - k) * seg, lerp(0.07, 0.042, (n - k) / n) * v1))]));
+                if (q.length < 3) return;
+                T.g.save(); T.g.globalCompositeOperation = op; P.path(T.g, q); T.g.fillStyle = css(col, a); T.g.fill(); T.g.restore();
+            };
+            band(0.28, 0.92, '#fffaf0', 0.2, 'screen');
+            band(-1.0, -0.42, '#1c1a2e', 0.32, 'multiply');
+            for (const v of [-1, 1]) for (let k = 0; k < n; k++) {
+                const sg = clipSeg(c.pt(at(k * seg, lerp(0.07, 0.042, k / n) * v)), c.pt(at((k + 1) * seg + 0.01, lerp(0.07, 0.042, (k + 1) / n) * v)));
+                if (sg) Cel.line(T.g, sg, { w: Cel.LINE, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: 'ao' + a.id + v + k });
+            }
+        }
         // (o.lit(x): a light from beside it, 0…1, laid along it stripe by stripe: the solo's train)
         if (o.lit) {
             for (let k = 0; k < n; k++) {
@@ -1633,7 +1686,9 @@ const Crossing = (() => {
         // its reflectors, red discs along the yellow, catching the lamps
         for (let k = 2; k < n; k += 2) { const u = (k + 0.5) * seg, w = lerp(0.07, 0.042, u / ARM); T.dab3(at(u, 0), w * 0.55, w * 0.55, T.mode ? pc('#ff6a50') : L('#d8443a', 1.2), { seed: 'rf' + a.id + k }); T.dab3(at(u - w * 0.15, w * 0.15), w * 0.2, w * 0.2, pc('#ffd8c8'), { seed: 'rfg' + a.id + k, alpha: 0.7 }); }
         // the tip's red tag, the hub's disc and its bolt
-        T.Q([at(ARM - 0.12, -0.06), at(ARM + 0.02, -0.06), at(ARM + 0.02, 0.06), at(ARM - 0.12, 0.06)], L('#d8443a', 1.2), { seed: 'at' + a.id, flat: true, wob: 0.1 });
+        const tag = [at(ARM - 0.12, -0.047), at(ARM + 0.02, -0.044), at(ARM + 0.02, 0.044), at(ARM - 0.12, 0.047)];
+        T.Q(tag, L('#d8443a', 1.2), { seed: 'at' + a.id, flat: true, wob: 0.1 });
+        if (s > 140) for (let k = 0; k < 4; k++) { const sg = clipSeg(c.pt(tag[k]), c.pt(tag[(k + 1) % 4])); if (sg) Cel.line(T.g, sg, { w: Cel.LINE, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: 'ato' + a.id + k }); }
         const hub = Array.from({ length: 14 }, (_, i) => at(Math.cos((i / 14) * 6.283) * 0.11, Math.sin((i / 14) * 6.283) * 0.11));
         T.Q(hub, L('#6f7276', 1.1), { seed: 'hub' + a.id, flat: true, wob: 0.1 });
         T.dab3(at(0, 0), 0.04, 0.04, L('#2b2c30'), { seed: 'hb' + a.id });
@@ -2499,6 +2554,12 @@ const Crossing = (() => {
     // what the lights add, the second less the first, is laid over it as light: nightGrade())
     const painting = (env, view, mode, part = 'back') => Motion.sprite('crossing/' + view + '/' + part + '/' + mode, boxOf(view), env.k, (gg) => {
         GK = env.k;
+        // (a morning painting: made with the dusk's light and the sun, then turned to morning)
+        if (mode === 'd') {
+            DAWN = true;
+            try { paintView(gg, view, 0, part); P.gouache(gg, 1); dawnGrade(gg); } finally { DAWN = false; GK = null; }
+            return;
+        }
         try {
             const range = view === 'front' ? [100, 180] : undefined;
             if (!mode || part !== 'back') { paintView(gg, view, mode, part); P.gouache(gg, 1); if (mode) nightGrade(gg, range); return; }
@@ -2516,6 +2577,7 @@ const Crossing = (() => {
     });
     // lay a painting at dusk and at night as the clock says
     function lay(g, env, view, n, part = 'back') {
+        if (VIEWS[view].dawn) { painting(env, view, 'd', part).draw(g); return; }
         if (n < 0.998) painting(env, view, 0, part).draw(g);
         if (n > 0.002) { g.save(); g.globalAlpha = n < 0.998 ? n : 1; painting(env, view, 1, part).draw(g); g.restore(); }
     }
@@ -3575,7 +3637,7 @@ const Crossing = (() => {
             if (x < x0 - 4 || x > x0 + TR.car + 4) continue;
             for (const [a, b, y0, , cut] of carWindows(kindOf(j, st.cars))) if (cut && y0 < 2.0) k += (erf((x0 + b - x) / sg) - erf((x0 + a - x) / sg)) / 2;
         }
-        return clamp(k * 1.15) * Math.exp(-dz / 9) * (y > 2.6 ? Math.exp(-(y - 2.6) / 1.5) : 1);
+        return clamp(k * 1.6) * Math.exp(-dz / 14) * (y > 2.6 ? Math.exp(-(y - 2.6) / 1.5) : 1);
     }
     // the light it throws over the painting: a wash of the windows' white from the right (where
     // the train runs past the camera), banded as the windows are, on twos
@@ -3587,7 +3649,7 @@ const Crossing = (() => {
         }
         if (xs.every(([, k]) => k < 0.01)) return;
         const gr = g.createLinearGradient(-40, 0, W + 40, 0);
-        for (const [u, k] of xs) gr.addColorStop(u, css(TLIGHT, 0.2 * k * (0.55 + 0.45 * u)));
+        for (const [u, k] of xs) gr.addColorStop(u, css(TLIGHT, 0.34 * k * (0.5 + 0.5 * u)));
         g.save();
         g.globalCompositeOperation = 'screen';
         g.fillStyle = gr;
@@ -3670,7 +3732,7 @@ const Crossing = (() => {
     // a light on a paint (cached: a figure has few paints): [its colour as it prints, how much of
     // the paint's colour goes, how much of the light's comes, value]: the lamps' green-white tubes,
     // the store's white through its open doors
-    const FLIGHT = { lamp: [C('#c4d2b8'), 0.25, 0.18, 0.88], store: [C('#eef3e6'), 0.2, 0.24, 1.0], train: [C('#e4eedc'), 0.22, 0.26, 1.02], red: [C('#ff5a44'), 0.35, 0.42, 0.86] };
+    const FLIGHT = { lamp: [C('#c4d2b8'), 0.25, 0.18, 0.88], store: [C('#eef3e6'), 0.2, 0.24, 1.0], train: [C('#f1f3f4'), 0.14, 0.24, 1.16], red: [C('#ff5a44'), 0.35, 0.42, 0.86] };
     function lampLit(col, kind = 'lamp') {
         const key = kind + col.map(Math.round).join(',');
         let o = LITS.get(key);
@@ -3718,7 +3780,7 @@ const Crossing = (() => {
         if (view !== 'barrier') return v;
         o = soloO(o);
         const cc = C(col), kt = lastLight(x, y, z, t, o);
-        if (kt > 0.005) v = mix(v, lampLit(cc, 'train'), clamp(kt * (0.62 + 0.38 * k)));
+        if (kt > 0.005) v = mix(v, lampLit(cc, 'train'), clamp(kt * (0.7 + 0.3 * k)));
         const sd = litSide(t, o);
         if (sd) for (const a of [ALARMS[2], ALARMS[3]]) {
             const d = Math.hypot(a.x + sd * 0.32 - x, LAMPY - y, a.z - z), w = 0.42 * Math.exp(-d / 2.8) * (0.55 + 0.45 * k);

@@ -23,8 +23,7 @@
         }
         const c = Crossing.cam('road'), x = 0.62, z = -123.9, T80 = Song.B(80);
         Crossing.back(g, env, 'road', T80, {});
-        { const cc = camOf(c); console.log('DBG eye', JSON.stringify(cc.eye), 'own', JSON.stringify([cc.eye[0] - x, cc.eye[1], cc.eye[2] - z])); }
-        RikuFig.run(g, camOf(c), x, z, (col, k) => Crossing.under('road', col, x, z, T80, k), { psi: 0, ph: 0.3, camera: c, phones: false, walkman: false, look: 1, lookYaw: 2.3, postcard: t >= 308 ? true : [{ ph: 0.54, pump: 1.6 }, { ph: 0.54, pump: 1.6, lookTwist: 0.55 }, { ph: 0.54, pump: 1.9, lookTwist: 0.55 }, { ph: 0.5, pump: 1.6, lookTwist: 0.55 }][Math.min(3, Math.floor((t - 307) * 4 + 1e-6))] });
+        RikuFig.run(g, camOf(c), x, z, (col, k) => Crossing.under('road', col, x, z, T80, k), { psi: 0, ph: 0.3, camera: c, phones: false, walkman: false, look: 1, lookYaw: 2.3, postcard: true });
     }
     Motion.scene({
         fps: 24, duration: 309, logical: [1440, 1080],

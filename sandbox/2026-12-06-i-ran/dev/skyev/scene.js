@@ -135,7 +135,7 @@
         // rings under footfalls on air
         [25, 27, 'air: footfall rings', (g, env, t) => {
             sunrise(g, env);
-            const c = air(), beat = 0.41, run = (twos(t) - 25) * 4.9, x0 = -4 + run * 0.0;
+            const c = air(), beat = 0.41, x0 = 0.6;
             for (let i = 0; i < 6; i++) { const tf = 25 + i * beat; if (t >= tf) SkyEv.ring(g, c, [x0 + (i % 2 ? 0.12 : -0.12), 20.02, 0], tf, t); }
             Mob.draw(g, camOf(c, 20), 'riku', x0, 0, (col, k) => CelPaint.mix(CelPaint.C(col), CelPaint.C('#ffe7c8'), 0.15 + 0.1 * k), { psi: Math.PI / 2, ph: (t - 25) / (2 * beat), stride: 1.4, shade: 1 });
             Mob.draw(g, camOf(c, 20), 'girl', x0 - 1.0, 0.3, (col, k) => CelPaint.mix(CelPaint.C(col), CelPaint.C('#ffe7c8'), 0.15 + 0.1 * k), { psi: Math.PI / 2, ph: (t - 25) / (2 * beat) + 0.5, stride: 1.4, shade: 1 });

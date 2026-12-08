@@ -2928,7 +2928,8 @@ const Konbini = (() => {
                     const len = rr() < 0.12 ? Math.floor(rows * (0.3 + rr() * 0.5)) : rows;
                     const hpx = (size * pxm(a, b1));
                     if (hpx < 7) {
-                        Ln(a + size / MAG.w / 2, b1, a + size / MAG.w / 2, b1 - len * ((size * 1.08) / MAG.h), INK, size * 0.42, { alpha: 0.55, dry: 0.45, seed: 'mgb' + seed + a.toFixed(3) });
+                        // (o.print: a page seen small, each column a grey band as wide as its characters, as text reads from afar)
+                        Ln(a + size / MAG.w / 2, b1, a + size / MAG.w / 2, b1 - len * ((size * 1.08) / MAG.h), INK, size * (o.print ? 0.9 : 0.42), { alpha: o.print ? 0.42 : 0.55, dry: o.print ? 0 : 0.45, seed: 'mgb' + seed + a.toFixed(3) });
                         continue;
                     }
                     let str = '';
@@ -3143,7 +3144,7 @@ const Konbini = (() => {
         }
     }
     // The magazine in a view, as its own sprite (one per pose): soft by o.soft px (a lens focused
-    // past it). o: { pose, soft, gouache }.
+    // past it). o: { pose, soft, gouache, print (the text of a page seen small as grey bands: paintSpread) }.
     function magazine(g, env, view, o = {}) {
         const c = cam(view), pose = o.pose ?? held(o.lower ?? 1), geo = spreadAt(pose);
         const pts = [];
@@ -3157,7 +3158,7 @@ const Konbini = (() => {
         box.w = Math.ceil(Math.min(W + pad, bb.x + bb.w + pad) - box.x);
         box.h = Math.ceil(Math.min(H + pad, bb.y + bb.h + pad) - box.y);
         if (box.w < 2 || box.h < 2) return null;
-        const key = 'konbini/mag/' + view + '/' + [pose.C, pose.beta, pose.psi, pose.open, pose.bow, pose.flap?.L ?? 1, pose.flap?.R ?? 1].flat().map((v) => v.toFixed(4)).join(',');
+        const key = 'konbini/mag/' + view + '/' + [pose.C, pose.beta, pose.psi, pose.open, pose.bow, pose.flap?.L ?? 1, pose.flap?.R ?? 1].flat().map((v) => v.toFixed(4)).join(',') + (o.print ? '/print' : '');
         const sharp = Motion.sprite(key, box, env.k, (gg) => {
             paintSpread(gg, c, geo, o);
             if (o.gouache !== false) P.gouache(gg, 1);
@@ -3617,9 +3618,10 @@ const Konbini = (() => {
     // their fronts to us at the bottom, the rim across the frame, and through the opening her face
     // leaning over it, him behind her by the counter's corner, the counter with its register and
     // the cigarettes, the copier, the doors to the night street.
-    //   marks: akane [2.2, −2.42] (0.3 from the chest's side, facing +x into it: VIEWS.chest.face
-    //          gives each one's heading, rad, 0 = +z, π/2 = +x), riku [1.45, −2.75] (behind her on
-    //          her right, between her and the doors, the night street behind him)
+    //   marks: akane [2.2, −2.62] (0.3 from the chest's side, in front of the open half, facing +x
+    //          into it: VIEWS.chest.face gives each one's heading, rad, 0 = +z, π/2 = +x), riku
+    //          [1.4, −2.2] (behind her, at her left shoulder, by the window: the night street behind him,
+    //          turned to her)
     //   back(g, env, 'chest', t, o) lays the store, the chest's inside (its walls and rime, the
     //     cartons on her side), then
     //     o.between(g, cam): the cast, CLIPPED to what is outside the chest (the opening: whatever
@@ -3635,7 +3637,7 @@ const Konbini = (() => {
     //     from below (with L.dir, the way to that light, for a figure's o.light).
     const CHEST = { x0: 2.5, x1: 3.2, z0: -2.75, z1: -1.5, top: 0.86, wall: 0.065, well: 0.3, pane: 0.645, slide: 0.6, trackA: 0.902, trackB: 0.884 };
     const CIN = { x0: CHEST.x0 + CHEST.wall, x1: CHEST.x1 - CHEST.wall, z0: CHEST.z0 + CHEST.wall, z1: CHEST.z1 - CHEST.wall };
-    VIEWS.chest = { eye: [3.08, 0.72, -2.0], yaw: 236, pitch: 22, f: 700, cy: 540, marks: { akane: [2.2, -2.42], riku: [1.45, -2.75] }, face: { akane: Math.PI / 2, riku: 1.16 }, flick: null };
+    VIEWS.chest = { eye: [3.06, 0.72, -2.3], yaw: 238, pitch: 22, f: 700, cy: 540, marks: { akane: [2.2, -2.62], riku: [1.4, -2.2] }, face: { akane: Math.PI / 2, riku: 1.94 }, flick: null };
     // the store behind the opening: its near end, the window wall and the doors, the ceiling
     PAINT1.chest = (g, c) => {
         shell(g, c);
@@ -3843,13 +3845,25 @@ const Konbini = (() => {
     }
     // a label laid on a flat face in the world: o3 its top-left, u3 along its top, v3 down it (m)
     function lay(g, c, src, o3, u3, v3, n = 6) {
-        const at = (u, v) => c.pt([o3[0] + u3[0] * u + v3[0] * v, o3[1] + u3[1] * u + v3[1] * v, o3[2] + u3[2] * u + v3[2] * v]);
-        for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) if (c.depth([o3[0] + u3[0] * u + v3[0] * v, o3[1] + u3[1] * u + v3[1] * v, o3[2] + u3[2] * u + v3[2] * v]) < 0.12) return;
-        let q = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
-        // (seen from its back the label would read mirrored: then run it the other way along u)
-        if ((q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0]) < 0) return lay(g, c, src, [o3[0] + u3[0], o3[1] + u3[1], o3[2] + u3[2]], [-u3[0], -u3[1], -u3[2]], v3, n);
-        const bl = (u, v) => [(q[0][0] * (1 - u) + q[1][0] * u) * (1 - v) + (q[3][0] * (1 - u) + q[2][0] * u) * v, (q[0][1] * (1 - u) + q[1][1] * u) * (1 - v) + (q[3][1] * (1 - u) + q[2][1] * u) * v];
-        Motion.quad(g, src, q, n, null, { bend: (u, v) => { const p = at(u, v), b = bl(u, v); return [p[0] - b[0], p[1] - b[1]]; } });
+        const W3 = (u, v) => [o3[0] + u3[0] * u + v3[0] * v, o3[1] + u3[1] * u + v3[1] * v, o3[2] + u3[2] * u + v3[2] * v];
+        const at = (u, v) => c.pt(W3(u, v)), dep = (u, v) => c.depth(W3(u, v));
+        const ds = [dep(0, 0), dep(1, 0), dep(1, 1), dep(0, 1)], dmax = Math.max(...ds);
+        if (dmax < 0.12) return;
+        // (seen from its back the label would read mirrored: then run it the other way along u;
+        // judged on a small patch at its deepest corner, which is in front of the eye)
+        const [cu, cv] = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]][ds.indexOf(dmax)], p0 = at(cu, cv), pu = at(cu + 0.05, cv), pv = at(cu, cv + 0.05);
+        if ((pu[0] - p0[0]) * (pv[1] - p0[1]) - (pu[1] - p0[1]) * (pv[0] - p0[0]) < 0) return lay(g, c, src, W3(1, 0), [-u3[0], -u3[1], -u3[2]], v3, n);
+        const sw = src.width, sh = src.height;
+        // a label wholly in front: one map; one that runs past the eye (a carton by the lens): only
+        // its cells in front, each with its own piece of the art (the carton's paint shows under the rest)
+        const m = Math.min(...ds) >= 0.12 ? 1 : 8;
+        for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
+            const u0 = i / m, u1 = (i + 1) / m, v0 = j / m, v1 = (j + 1) / m;
+            if (m > 1 && Math.min(dep(u0, v0), dep(u1, v0), dep(u1, v1), dep(u0, v1)) < 0.1) continue;
+            const q = [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)];
+            const bl = (u, v) => [(q[0][0] * (1 - u) + q[1][0] * u) * (1 - v) + (q[3][0] * (1 - u) + q[2][0] * u) * v, (q[0][1] * (1 - u) + q[1][1] * u) * (1 - v) + (q[3][1] * (1 - u) + q[2][1] * u) * v];
+            Motion.quad(g, src, q, m > 1 ? Math.max(2, Math.ceil(n / 2)) : n, { x: u0 * sw, y: v0 * sh, w: (u1 - u0) * sw, h: (v1 - v0) * sh }, { bend: (u, v) => { const p = at(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v), b = bl(u, v); return [p[0] - b[0], p[1] - b[1]]; } });
+        }
     }
     // a world box's faces that look at the eye, each in the chest's light: faces(face) → colour
     function box3(g, c, x0, x1, y0, y1, z0, z1, col, seed, o = {}) {
@@ -3865,6 +3879,8 @@ const Konbini = (() => {
             if (!vis[k] || (o.skip && o.skip.includes(k))) continue;
             const face = k === 'top' ? 'top' : k === 'xp' ? 'front' : 'side', cc = typeof col === 'function' ? col(k) : col;
             T.Q(fq[k], ice(cc, (y0 + y1) / 2, face), { seed: seed + k, flat: true, wob: o.wob ?? 0.25 });
+            // (a stacked unit's edges, so the stack reads as so many wrapped pieces)
+            if (o.edge) { const f = fq[k]; for (let i = 0; i < 4; i++) T.L3(f[i], f[(i + 1) % 4], ice(tone(cc, -0.4), (y0 + y1) / 2, face), 0.0012, { seed: seed + k + 'e' + i, max: 2.2, min: 0.5, alpha: 0.55 }); }
             out[k] = fq[k];
         }
         return out;
@@ -3882,10 +3898,12 @@ const Konbini = (() => {
         const crust = pts.concat(low.slice().reverse());
         // its shade on the liner just under it, the crust, its lit top, the crystals' edge
         const sh = low.map((p) => [p[0] - n[0] * 0.006, p[1] - 0.018, p[2] - n[2] * 0.006]);
-        T.Q(low.concat(sh.slice().reverse()), ice(IC.linerDeep, top - 0.05), { seed: seed + 'sh', flat: true, wob: 0.4, alpha: 0.55 });
-        T.Q(crust, ice(IC.frostMid, top - 0.02), { seed: seed + 'cr', wob: 0.8, drift: 0.05, streak: 0.6 });
+        T.Q(low.concat(sh.slice().reverse()), ice(IC.linerDeep, top - 0.05), { seed: seed + 'sh', flat: true, wob: 0.4, alpha: 0.12 });
+        T.Q(crust, mix(ice(IC.frostMid, top), '#ffffff', 0.5), { seed: seed + 'cr', wob: 0.8, flat: true });
+        // its underside: a thin bluish edge where the crystals hang
+        T.Q(low.concat(low.map((p) => [p[0] - n[0] * 0.002, p[1] + 0.006, p[2] - n[2] * 0.002]).reverse()), mix(ice(IC.frostShade, top - 0.04), '#ffffff', 0.25), { seed: seed + 'ed', wob: 0.6, flat: true, alpha: 0.7 });
         const mid = pts.map((p, i) => [p[0] + n[0] * 0.004, (p[1] + low[i][1]) / 2 + 0.006, p[2] + n[2] * 0.004]);
-        T.Q(pts.concat(mid.slice().reverse()), ice(IC.frost, top), { seed: seed + 'hi', wob: 0.9, flat: true });
+        T.Q(pts.concat(mid.slice().reverse()), mix(ice(IC.frost, top), '#ffffff', 0.5), { seed: seed + 'hi', wob: 0.9, flat: true });
         for (let i = 0; i < N; i += 1) {
             if (R() < 0.35) continue;
             const p = low[i], l = 0.006 + R() * 0.02, q = [p[0] + n[0] * 0.003, p[1] - l, p[2] + n[2] * 0.003], s = c.seg(p, q);
@@ -3902,11 +3920,38 @@ const Konbini = (() => {
         const T = tools(g, c), { x0, x1, z0, z1 } = CIN, top = CHEST.top, fl = CHEST.well;
         const wall = (pts, face, seed) => {
             const q = c.poly(pts);
-            if (q.length > 2) P.grade(g, q, c.pt([(pts[0][0] + pts[1][0]) / 2, top, (pts[0][2] + pts[1][2]) / 2]), c.pt([(pts[0][0] + pts[1][0]) / 2, 0.5, (pts[0][2] + pts[1][2]) / 2]), [ice(IC.liner, top, face), ice(IC.liner, 0.72, face), ice(IC.linerDeep, 0.6, face)], { seed, dir: 0, drift: 0.03, streak: 0.5, wob: 0.3 });
+            if (q.length > 2) P.grade(g, q, c.pt([(pts[0][0] + pts[1][0]) / 2, top, (pts[0][2] + pts[1][2]) / 2]), c.pt([(pts[0][0] + pts[1][0]) / 2, 0.5, (pts[0][2] + pts[1][2]) / 2]), [ice(IC.liner, top, face), ice(mix(IC.liner, IC.linerDeep, 0.3), 0.72, face), ice(mix(IC.liner, IC.linerDeep, 0.65), 0.6, face)], { seed, dir: 0, drift: 0.015, streak: 0.25, wob: 0.08 });
         };
         wall([[x0, top, z1], [x0, top, z0], [x0, fl, z0], [x0, fl, z1]], 'front', 'ch/w/her');
         wall([[x0, top, z0], [x1, top, z0], [x1, fl, z0], [x0, fl, z0]], 'side', 'ch/w/end');
         wall([[x1, top, z0], [x1, top, z1], [x1, fl, z1], [x1, fl, z0]], 'side', 'ch/w/mine');
+        // the liner's texture: two ribs stamped along every wall, the red load line printed under
+        // the rim with its word, a bloom of frost under the crust and the meltwater that froze down
+        // the end wall (as the inside of a shop's ice-cream case is, a few years old)
+        for (const [a, b, n, face, id] of [[[x0, 0, z1], [x0, 0, z0], [1, 0, 0], 'front', 'her'], [[x0, 0, z0], [x1, 0, z0], [0, 0, 1], 'side', 'end'], [[x1, 0, z0], [x1, 0, z1], [-1, 0, 0], 'side', 'mine']]) {
+            const on = (p, y, d = 0.001) => [p[0] + n[0] * d, y, p[2] + n[2] * d], len = Math.hypot(b[0] - a[0], b[2] - a[2]), du = [(b[0] - a[0]) / len, 0, (b[2] - a[2]) / len];
+            for (const y of [0.7, 0.625]) {
+                T.L3(on(a, y + 0.004), on(b, y + 0.004), ice('#ffffff', y, face), 0.003, { seed: 'ch/rib+' + id + y, max: 4, alpha: 0.7 });
+                T.L3(on(a, y - 0.002), on(b, y - 0.002), ice(IC.linerDeep, y, face), 0.004, { seed: 'ch/rib-' + id + y, max: 5, alpha: 0.55 });
+            }
+            T.L3(on(a, 0.776, 0.0015), on(b, 0.776, 0.0015), ice('#cf3f46', 0.776, face), 0.005, { seed: 'ch/load' + id, max: 6, alpha: 0.85 });
+            // the word reads left to right to whoever faces the wall (the label's own flip does it)
+            for (let s = 0.07; s < len - 0.1; s += 0.36) {
+                const p = on([a[0] + du[0] * s, 0, a[2] + du[2] * s], 0.795, 0.0015);
+                const art = label('chest/load', 220, 40, (gg, w, h) => say(gg, 'ロード ライン', 0, h * 0.08, h * 0.84, '#cf3f46', { seed: 'loadw', w: 0.2 }));
+                lay(g, c, art, p, [du[0] * 0.075, 0, du[2] * 0.075], [0, -0.0135, 0], 3);
+            }
+            const R = P.rng('ch/bloom' + id);
+            for (let k = 0; k < 7; k++) {
+                const s = R() * len, y = top - 0.05 - R() * 0.06, r = 0.012 + R() * 0.03, cx = a[0] + du[0] * s, cz = a[2] + du[2] * s, pts = [];
+                for (let i = 0; i < 9; i++) { const t = (i / 9) * Math.PI * 2, rr = r * (0.7 + 0.5 * R()); pts.push(on([cx + du[0] * Math.cos(t) * rr * 1.6, 0, cz + du[2] * Math.cos(t) * rr * 1.6], y + Math.sin(t) * rr * 0.7, 0.002)); }
+                T.Q(pts, mix(ice(IC.frost, y, face), '#ffffff', 0.7), { seed: 'ch/bl' + id + k, wob: 0.6, flat: true, alpha: 0.4 });
+            }
+            if (id === 'end') for (let k = 0; k < 9; k++) {
+                const s = 0.03 + R() * (len - 0.06), y1 = top - 0.04 - R() * 0.03, y0 = y1 - 0.06 - R() * 0.12, px = a[0] + du[0] * s, pz = a[2] + du[2] * s;
+                T.L3(on([px, 0, pz], y1, 0.002), on([px + du[0] * 0.004, 0, pz + du[2] * 0.004], y0, 0.002), mix(ice(IC.frost, y0, face), '#ffffff', 0.5), 0.003 + R() * 0.003, { seed: 'ch/drip' + k, max: 6, alpha: 0.6 });
+            }
+        }
         // the corner where her wall meets the end: a shade down it
         T.L3([x0 + 0.002, top, z0 + 0.002], [x0 + 0.002, 0.55, z0 + 0.002], ice(IC.linerDeep, 0.7), 0.01, { seed: 'ch/corner', alpha: 0.6, max: 6 });
         rime(g, c, [x0, top, z1], [x0, top, z0], [1, 0, 0], 'ch/rime/her', { th: 0.048 });
@@ -4031,7 +4076,7 @@ const Konbini = (() => {
     function unit(g, c, name, u) {
         const L = ICES[name], T = tools(g, c);
         if (u.kind === 'bar' || u.kind === 'flat') {
-            const z0 = u.z - u.w / 2, z1 = u.z + u.w / 2, f = box3(g, c, u.x0, u.x1, u.y0, u.y1 + u.tilt, z0, z1, (k) => (k === 'top' ? L.body : tone(L.body, -0.05)), 'ch/b' + name + u.k, { wob: 0.15 });
+            const z0 = u.z - u.w / 2, z1 = u.z + u.w / 2, f = box3(g, c, u.x0, u.x1, u.y0, u.y1 + u.tilt, z0, z1, (k) => (k === 'top' ? L.body : tone(L.body, -0.05)), 'ch/b' + name + u.k, { wob: 0.15, edge: true });
             if (f.xp) lay(g, c, unitArt(name, 'end'), [u.x1 + 0.0005, u.y1 + u.tilt, z1], [0, 0, z0 - z1], [0, u.y0 - u.y1 - u.tilt, 0], 3);
             if (f.top && c.scaleAt([u.x1, u.y1, u.z]) > 900) {
                 T.L3([u.x0 + 0.02, u.y1 + 0.0005, u.z], [u.x1 - 0.015, u.y1 + 0.0005, u.z], ice(L.band, u.y1, 'top'), u.w * 0.3, { seed: 'ch/bs' + name + u.k, max: 30, alpha: 0.9 });
@@ -4047,9 +4092,17 @@ const Konbini = (() => {
                 T.Q(A.concat(B), col, { seed, flat: true, wob: 0.1 });
             };
             const rTop = u.r, rBot = u.r * (u.kind === 'cup' ? 0.8 : 0.35), yb = u.kind === 'cone' ? u.y0 - 0.06 : u.y0;
-            sideBand(u.y1 - 0.004, yb, rTop, rBot, ice(u.kind === 'cone' ? L.body : L.band, u.y0), 'ch/cs' + name + u.k);
-            sideBand(u.y1 - 0.012, u.y1 - 0.03, rTop * 0.98, rTop * 0.93, ice(L.body, u.y1 - 0.02), 'ch/cb' + name + u.k);
+            sideBand(u.y1 - 0.004, yb, rTop, rBot, ice(L.body, u.y0), 'ch/cs' + name + u.k);
+            // (a cup's printed side: the line's colour, a pale band round its top with the word on it)
+            if (u.kind === 'cup') sideBand(u.y1 - 0.004, u.y1 - 0.022, rTop, rTop * 0.95, ice(L.band, u.y1 - 0.01), 'ch/cb' + name + u.k);
             if (u.kind === 'cone') sideBand(u.y1 - 0.034, u.y1 - 0.04, rTop * 0.93, rTop * 0.9, ice(L.hi, u.y1 - 0.04), 'ch/cg' + name + u.k);
+            // its two edges as the eye sees them, so a row of cups reads as cups and not as a band
+            {
+                const dx = E[0] - u.x, dz = E[2] - u.z, l = Math.hypot(dx, dz) || 1, px = -dz / l, pz = dx / l;
+                for (const s of [-1, 1]) T.L3([u.x + px * s * rTop, u.y1 - 0.003, u.z + pz * s * rTop], [u.x + px * s * rBot, yb, u.z + pz * s * rBot], ice(tone(u.kind === 'cone' ? L.body : L.band, -0.35), u.y0, 'side'), 0.0022, { seed: 'ch/ce' + name + u.k + s, max: 4, alpha: 0.85 });
+                const lip = front(ring(u.y1 - 0.003, rTop * 1.01));
+                for (let i = 1; i < lip.length; i++) T.L3(lip[i - 1], lip[i], ice(tone(L.band, -0.25), u.y1, 'side'), 0.0016, { seed: 'ch/cli' + name + u.k + i, max: 3, alpha: 0.7 });
+            }
             if (E[1] > u.y1) {
                 const rim = ring(u.y1 + u.tilt, rTop * 1.03);
                 T.Q(rim, ice(L.band, u.y1, 'top'), { seed: 'ch/cr' + name + u.k, flat: true, wob: 0.1 });
@@ -4060,7 +4113,7 @@ const Konbini = (() => {
                 if (fz.length > 3) T.L3(fz[0], fz[fz.length - 1], '#f4fafa', 0.002, { seed: 'ch/cf' + name + u.k, alpha: 0.5, max: 3 });
             }
         } else {
-            const z0 = u.z - u.w / 2, z1 = u.z + u.w / 2, f = box3(g, c, u.x0, u.x1, u.y0, u.y1, z0, z1, (k) => (k === 'top' ? L.body : tone(L.body, -0.04)), 'ch/p' + name + u.k, { wob: 0.12 });
+            const z0 = u.z - u.w / 2, z1 = u.z + u.w / 2, f = box3(g, c, u.x0, u.x1, u.y0, u.y1, z0, z1, (k) => (k === 'top' ? L.body : tone(L.body, -0.04)), 'ch/p' + name + u.k, { wob: 0.12, edge: true });
             if (f.xp) lay(g, c, unitArt(name, 'face'), [u.x1 + 0.0005, u.y1, z1], [0, 0, z0 - z1], [0, u.y0 - u.y1, 0], 4);
             if (f.top) T.L3([u.x0 + 0.01, u.y1 + 0.0005, z0 + 0.01], [u.x1 - 0.01, u.y1 + 0.0005, z0 + 0.01], ice(L.band, u.y1, 'top'), 0.012, { seed: 'ch/pt' + name + u.k, max: 10, alpha: 0.8 });
         }
@@ -4112,20 +4165,23 @@ const Konbini = (() => {
             T.Q([[xa + 0.12, y + 0.004, pz - 0.012], [xb - 0.12, y + 0.004, pz - 0.012], [xb - 0.12, y + 0.004, pz + 0.012], [xa + 0.12, y + 0.004, pz + 0.012]], '#465254', { seed: 'ch/pull' + id, flat: true, wob: 0.15, alpha: 0.55 });
             if (id === 'A') {
                 // the sticker, from behind: white paper, its print reversed and faint
-                const sx0 = 2.72, sx1 = 2.98, sz0 = za + 0.28, sz1 = za + 0.38;
+                const sx0 = 2.55, sx1 = 2.71, sz0 = za + 0.035, sz1 = za + 0.1;
                 T.Q([[sx0, y + 0.001, sz0], [sx1, y + 0.001, sz0], [sx1, y + 0.001, sz1], [sx0, y + 0.001, sz1]], '#eef0e8', { seed: 'ch/stk', flat: true, wob: 0.15, alpha: 0.92 });
-                T.text3('フタ ヲ シメテネ', [sx1 - 0.015, y + 0.0015, sz1 - 0.02], [-0.028, 0, 0], [0, 0, -0.03], '#b0403c', { seed: 'ch/stkw', gap: 0.06, mirror: true, alpha: 0.45 });
+                T.text3('フタ ヲ シメテネ', [sx1 - 0.008, y + 0.0015, sz1 - 0.018], [-0.017, 0, 0], [0, 0, -0.024], '#b0403c', { seed: 'ch/stkw', gap: 0.06, mirror: true, alpha: 0.45 });
             }
         };
         const zA = z0 + slide * lid;
         one(zA, zA + pane, trackA, 'A', -1);
         one(z1 - pane, z1, trackB, 'B', 1);
         // the tracks the panes ride in, along both long sides
-        for (const x of [x0 + 0.012, x1 - 0.012]) T.L3([x, CHEST.top + 0.012, z0], [x, CHEST.top + 0.012, z1], ice(IC.track, CHEST.top, 'under'), 0.02, { seed: 'ch/tr' + x, n: 8, max: 40 });
+        for (const x of [x0 + 0.012, x1 - 0.012]) {
+            T.L3([x, CHEST.top + 0.012, z0], [x, CHEST.top + 0.012, z1], ice('#c9d1cf', CHEST.top, 'under'), 0.012, { seed: 'ch/tr' + x, n: 8, max: 24 });
+            T.L3([x, CHEST.top + 0.006, z0], [x, CHEST.top + 0.006, z1], ice(IC.trackDark, CHEST.top, 'under'), 0.003, { seed: 'ch/trg' + x, n: 8, max: 5, alpha: 0.8 });
+        }
     }
     // The cold breath of the open chest (o.breath 0…1): white vapour that wells up over the
     // cartons, rolls to her rim and over it, and falls away outside; a new drawing every two frames.
-    function breath(g, c, t, k) {
+    function breath(g, env, c, t, k) {
         const tw = Math.floor(t * 12 + 1e-6), R = (i, j) => P.h1(9100 + i, j), x0 = CIN.x0;
         const blobs = [];
         for (let i = 0; i < 16; i++) {
@@ -4133,23 +4189,39 @@ const Konbini = (() => {
             const life = 14, ph = (tw + Math.floor(R(i, 1) * life)) % life, u = ph / life, born = Math.floor((tw + Math.floor(R(i, 1) * life)) / life);
             const z = lerp(CIN.z0 + 0.06, CIN.z1 - 0.3, P.h1(9200 + i, born)), xs = 2.98 - 0.1 * P.h1(9300 + i, born);
             const x = lerp(xs, x0 - 0.12, u), y = u < 0.6 ? 0.77 + 0.08 * Math.sin((u / 0.6) * Math.PI * 0.5) : 0.85 - 0.5 * ((u - 0.6) / 0.4) ** 1.6;
-            const r = (0.035 + 0.05 * u) * (0.8 + 0.4 * R(i, 2)), a = 0.42 * Math.sin(Math.PI * u) ** 0.7 * k;
+            const r = (0.035 + 0.05 * u) * (0.8 + 0.4 * R(i, 2)), a = 0.7 * Math.sin(Math.PI * u) ** 0.7 * k;
             blobs.push({ x, y, z: z + 0.04 * Math.sin(tw * 0.7 + i), r, a });
         }
         blobs.sort((p, q) => c.depth([q.x, q.y, q.z]) - c.depth([p.x, p.y, p.z]));
-        for (const b of blobs) {
-            const m = c.P({ x: b.x, y: b.y, z: b.z });
-            if (m.depth < 0.12 || b.a < 0.01) continue;
-            P.glow(g, m.x, m.y, b.r * m.s * 1.6, b.r * m.s * 1.05, '#f2f8fa', b.a, 'source-over', 0.2 * Math.sin(b.x * 40));
-            P.glow(g, m.x - b.r * m.s * 0.3, m.y - b.r * m.s * 0.25, b.r * m.s * 0.7, b.r * m.s * 0.45, '#ffffff', b.a * 0.6, 'source-over');
-        }
-        // the low sheet of it lying over her row and spilling at the rim
-        const p = c.P({ x: x0 + 0.06, y: 0.8, z: -2.3 }), q = c.P({ x: x0 + 0.02, y: CHEST.top + 0.01, z: -2.3 });
-        if (p.depth > 0.12) P.glow(g, p.x, p.y, 0.55 * p.s, 0.06 * p.s, '#eef6f8', 0.3 * k, 'source-over');
-        if (q.depth > 0.12) for (let i = 0; i < 5; i++) {
-            const zz = -2.62 + i * 0.22 + 0.03 * Math.sin(tw * 0.9 + i * 2), m = c.P({ x: x0 - 0.01, y: CHEST.top + 0.012 + 0.01 * ((tw + i) % 3), z: zz });
-            if (m.depth > 0.12) P.glow(g, m.x, m.y, 0.07 * m.s, 0.025 * m.s, '#f6fafb', 0.45 * k, 'source-over');
-        }
+        // drawn as an anime cold-mist: each puff a cel of white with its shade side (blue-grey,
+        // under and away from the tubes) and a lit crown, a new drawing on every two frames, then
+        // the whole of it softened as an airbrushed mist is (a scratch layer, cleared every frame)
+        const lay2 = Motion.layer(env, 'konbini/chest/breath', (b) => {
+            const puff = (x, y, rx, ry, col, a, seed) => P.area(b, P.oval(x, y, rx, ry, 14), col, { seed, flat: true, wob: 0.45, alpha: clamp(a) });
+            blobs.forEach((bl, i) => {
+                const m = c.P({ x: bl.x, y: bl.y, z: bl.z });
+                if (m.depth < 0.12 || bl.a < 0.01) return;
+                const rx = bl.r * m.s * 1.5, ry = bl.r * m.s * 1.0, sd = 'ch/br' + i + '/' + tw;
+                puff(m.x + rx * 0.18, m.y + ry * 0.3, rx * 0.95, ry * 0.85, '#a8bfcc', bl.a * 0.55, sd + 's');
+                puff(m.x, m.y, rx, ry, '#eef5f8', bl.a, sd + 'b');
+                puff(m.x - rx * 0.25, m.y - ry * 0.3, rx * 0.55, ry * 0.4, '#ffffff', bl.a * 0.85, sd + 'h');
+            });
+            // the low sheet of it lying over her row, and its spill over her rim, falling
+            for (let i = 0; i < 6; i++) {
+                const zz = -2.66 + i * 0.2 + 0.03 * Math.sin(tw * 0.9 + i * 2), yy = CHEST.top + 0.012 - 0.03 * ((tw + i) % 3);
+                const m = c.P({ x: x0 - 0.015, y: yy, z: zz });
+                if (m.depth > 0.12) {
+                    puff(m.x, m.y + 0.012 * m.s, 0.07 * m.s, 0.03 * m.s, '#a8bfcc', 0.4 * k, 'ch/sp' + i + '/' + tw + 's');
+                    puff(m.x, m.y, 0.075 * m.s, 0.028 * m.s, '#f2f8fa', 0.7 * k, 'ch/sp' + i + '/' + tw);
+                }
+            }
+            const p = c.P({ x: x0 + 0.06, y: 0.8, z: -2.3 });
+            if (p.depth > 0.12) P.glow(b, p.x, p.y, 0.55 * p.s, 0.06 * p.s, '#eef6f8', 0.35 * k, 'source-over');
+        });
+        g.save();
+        g.filter = `blur(${(2.2 * env.k).toFixed(2)}px)`;
+        Motion.drawLayer(g, env, lay2);
+        g.restore();
     }
     // the screen region outside the chest, as the eye inside sees it: through the opening
     const opening = (c) => c.poly([[CIN.x0, CHEST.top, CIN.z0], [CIN.x1, CHEST.top, CIN.z0], [CIN.x1, CHEST.top, CIN.z1], [CIN.x0, CHEST.top, CIN.z1]]);
@@ -4171,7 +4243,7 @@ const Konbini = (() => {
         Motion.sprite('konbini/chest/near', box, env.k, (gg) => { chestNear(gg, c); P.gouache(gg, 1); }).draw(g);
         panes(g, c, clamp(o.lid ?? 0));
         const k = clamp(o.breath ?? 0);
-        if (k > 0.01) breath(g, c, t, k);
+        if (k > 0.01) breath(g, env, c, t, k);
     }
     /**
      * The light on the cast at the chest: the store's tubes as the cast's paints already are, and

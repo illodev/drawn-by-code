@@ -170,6 +170,8 @@ const AkaneFig = (() => {
     const at = (view) => AT[view];
     function draw(g, cam, x, z, L, o = {}) {
         const view = o.view ?? 'over';
+        // (at the crossing and on the footbridge too, her skin stays skin in the night's light)
+        if (view === 'crossing' || view === 'bridge') L = skinKept(L);
         if (view === 'akane') return turnFig(g, cam, x, z, L, o);
         if (view === 'mat') return matFig(g, cam, x, z, L, o);
         if (view === 'stop') return stopFig(g, cam, x, z, L, o);
@@ -454,8 +456,15 @@ const AkaneFig = (() => {
                 return m;
             };
             // a line of cloth down from the waist: its points, laid out again evenly along it
+            // (o.pose.skirt.clear: { c: [x, z], r }, a thing on the floor beside her the cloth stops
+            // short of, not lying over it: the walkman under her hand)
+            const CL = SKP.clear, rhoMax = (r) => {
+                if (!CL) return Infinity;
+                const rx = CL.c[0] - Cw[0], rz = CL.c[1] - Cw[2], t2 = rx * r[0] + rz * r[2], pd = Math.abs(rx * r[2] - rz * r[0]), R = CL.r;
+                return t2 > 0 && pd < R ? t2 - Math.sqrt(R * R - pd * pd) : Infinity;
+            };
             const column = (W0, r, Ls, standR, tuck) => {
-                const pts = [W0.slice()], DY = 0.003;
+                const pts = [W0.slice()], DY = 0.003, RM = rhoMax(r);
                 let s = 0, y = W0[1], rho = Math.hypot(W0[0] - Cw[0], W0[2] - Cw[2]), m = -1, prev = W0;
                 const yEnd = tuck ? seat.c[1] - 0.8 * seat.r[1] : -1;
                 while (s < Ls && y > YF) {
@@ -463,14 +472,14 @@ const AkaneFig = (() => {
                     m = Math.max(m, seatAt(r, y2), tuck ? -1 : legsAt(r, y2));
                     // tucked: round under the seat, not straight down from it
                     const under = tuck && y2 < seat.c[1] ? seatAt(r, y2) : m;
-                    const rho2 = Math.max(standR(s), under + CLR, tuck && y2 < seat.c[1] ? 0 : rho);
+                    const rho2 = Math.min(RM, Math.max(standR(s), under + CLR, tuck && y2 < seat.c[1] ? 0 : rho));
                     const q = [Cw[0] + rho2 * r[0], y2, Cw[2] + rho2 * r[2]], d = len(sub(q, prev));
                     if (s + d > Ls) { pts.push(lerp3(prev, q, (Ls - s) / d)); s = Ls; break; }
                     s += d; pts.push(q); prev = q; rho = rho2; y = y2;
                     if (tuck && y2 <= yEnd) break;
                 }
                 // on the floor: out a little way along it, the rest of its length in folds
-                if (!tuck && s < Ls) { const run = Math.min(Ls - s, FLOOR), q = [prev[0] + r[0] * run, YF, prev[2] + r[2] * run]; pts.push(q); }
+                if (!tuck && s < Ls) { const run = Math.max(0, Math.min(Ls - s, FLOOR, RM - rho)), q = [prev[0] + r[0] * run, YF, prev[2] + r[2] * run]; if (run > 1e-3) pts.push(q); }
                 const cum = [0];
                 for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len(sub(pts[i], pts[i - 1])));
                 const T = cum[cum.length - 1] || 1, out = [];
@@ -788,6 +797,12 @@ const AkaneFig = (() => {
             // the skirt's hem casts its shadow on the top of the calf, its edge following the folds
             const hemY = SKIRT[SKIRT.length - 1][0];
             if (!PO) paint(field(l.M, (j, i) => { const q = l.M.p[j][i]; return hemY - 0.04 - 0.008 * Math.sin(Math.atan2(q[0], q[2]) * NF) - q[1]; }), skSh, LU);
+            if (PO) {
+                // posed (the walk seen from low behind, the legs large): the inner side of each leg,
+                // towards the other, in shade, and the crease behind the knee
+                paint(field(l.M, (j, i) => 0.55 - dot(l.M.n[j][i], unit([-l.sd, 0, 0.15]))), skSh, LU);
+                for (const r of onLine(l.f, l.c, [[0.19, -0.08], [0.18, 0], [0.19, 0.08]], 0.04, 6)) line(r, 'kn' + l.sd, 0.7, INK, [0.4, 0.4]);
+            }
             // the straps: round the ankle, up the back of the heel, two across the foot
             const strapRing = (y, r0, w, lean = 0) => (u, v) => {
                 const a = v * TAU, yy = y + lerp(-w / 2, w / 2, u) + lean * Math.cos(a), [hw] = calfAt(yy);
@@ -2140,7 +2155,7 @@ const AkaneFig = (() => {
             [0.1, walk(W3, -0.06, 0.18, -0.2, [0, -0.02], 0.7)],
             [0.15, walk(W4, 0.0, 0.02, -0.02, [-0.004, -0.03], 0.9)],
             [0.2, walk(W5, 0.0, 0.04, 0.04, [0, 0.025], 0.5)],
-            [0.25, { pose: { drop: 0.84 - 0.36, dz: -0.02, lean: 0.62, side: 0.04, legs: [SQUAT(1), SQUAT(-1)], skirt: { drape: 1, tuck: 0, floor: 0.04 }, arms: [{ W: [0.1, 0.34, 0.36], hand: { u: [0.1, -0.6, 1], w: [0.3, 1, 0.3], pose: 'open', swivel: [0.6, -0.3, -1] } }, { W: [-0.1, 0.34, 0.36], hand: { u: [-0.1, -0.6, 1], w: [-0.3, 1, 0.3], pose: 'open', swivel: [-0.6, -0.3, -1] } }] }, bow: 0.25, yaw: 0.1, draught: 0.8 }],
+            [0.25, { pose: { part: 0, drop: 0.84 - 0.36, dz: -0.02, lean: 0.62, side: 0.04, legs: [SQUAT(1), SQUAT(-1)], skirt: { drape: 1, tuck: 0, floor: 0.04 }, arms: [{ W: [0.1, 0.34, 0.36], hand: { u: [0.1, -0.6, 1], w: [0.3, 1, 0.3], pose: 'open', swivel: [0.6, -0.3, -1] } }, { W: [-0.1, 0.34, 0.36], hand: { u: [-0.1, -0.6, 1], w: [-0.3, 1, 0.3], pose: 'open', swivel: [-0.6, -0.3, -1] } }] }, bow: 0.25, yaw: 0.1, draught: 0.8 }],
             [0.3, { pose: { drop: 0.62, lean: 0.22, side: 0.03, twist: -0.06, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 0.45 }, arms: HANDS_LAP }, bow: 0.48, yaw: 0.28, draught: 0.4 }],
             [0.35, { pose: { drop: 0.6, lean: 0.68, side: 0.36, twist: -0.27, legs: [SEIZA(1, 0.24), SEIZA(-1, 0.24)], skirt: { drape: 1, tuck: 0.45 }, arms: [HANDS_LAP[0], { hold: 0.2, lift: 0, over: 0.04 }] }, bow: 0.38, yaw: 0.3, draught: 0.3 }],
             [0.4, { pose: { drop: 0.6, lean: 0.75, side: 0.4, twist: -0.3, legs: [SEIZA(1, 0.24), SEIZA(-1, 0.24)], skirt: { drape: 1, tuck: 0.45 }, arms: [HANDS_LAP[0], { hold: 1, lift: 0, over: 0 }] }, bow: 0.36, yaw: 0.3, draught: 0.2 }],
@@ -2222,6 +2237,9 @@ const AkaneFig = (() => {
         const k = clamp(o.kneel ?? 0), D = MK[matKey(k)][1], S = matSpot(o);
         const C3 = o.camera ?? (typeof Crossing !== 'undefined' ? Crossing.cam('mat') : null);
         const pose = { ...D.pose, camera: C3, noBox: true, arms: D.pose.arms.map((A) => (A ? { ...A } : A)) };
+        // (the skirt stops short of the walkman on the mat while her hand is on it)
+        const A1 = D.pose.arms[1];
+        if (A1 && A1.hold != null && (A1.lift ?? 0) <= 1 && pose.skirt) { const wc = S.own(lying().ctr); pose.skirt = { ...pose.skirt, clear: { c: [wc[0], wc[2]], r: 0.11 } }; }
         const at = S.W([0, 0, 0], D.back ?? 0);
         // the arms: wrists given from the shoulder (Wrel) are put on it; the left hand on the walkman
         const sho = (sd) => {
@@ -2244,7 +2262,7 @@ const AkaneFig = (() => {
             const pose3 = Hand3.blend(Hand3.POSES.open, Hand3.POSES.drag, A.hold);
             const box = { c: F.ctr, ax: [F.U, F.D, F.N], h: [F.SZ.w / 2, F.SZ.h / 2, F.SZ.d / 2] };
             const before = A.lift ? (gg) => drawWalkman(gg, C3, F, o.t ?? 0) : null;
-            return { W: own(W), hand: { u: S.ownDir(dirWm(F, GRIP.u)), w: S.ownDir(back), pose: pose3, swivel: (A.lift ?? 0) >= 2 ? [-0.4, -1, -0.55] : [-0.9, 0.05, -0.45], behind: [box], before } };
+            return { W: own(W), hand: { u: S.ownDir(dirWm(F, GRIP.u)), w: S.ownDir(back), pose: pose3, swivel: (A.lift ?? 0) >= 2 ? [-0.4, -1, -0.55] : [-0.9, 0.05, -0.45], behind: [box], before, few: true } };
         });
         return {
             ...figure(g, cam, at[0], at[2], skinKept(L), { t: o.t, psi: S.psi, pose, bow: D.bow, yaw: D.yaw, roll: D.roll ?? 0.02, draught: D.draught, light: MAT.light, lash: D.lash }, 'mat'),

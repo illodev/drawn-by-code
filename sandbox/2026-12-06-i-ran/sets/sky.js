@@ -451,9 +451,9 @@ const Sky = (() => {
         { az: 186, el: 16, w: 40, h: 1.8, seed: 'nc-h', v: 1.6 },
         { az: 160, el: 27, w: 28, h: 2.2, seed: 'nc-i', v: 2.0 },
     ];
-    const NCT = { body: tgt('#363866'), low: tgt('#57507c'), lit: tgt('#7a6488'), dark: tgt('#262a52') };
+    const NCTN = { body: tgt('#363866'), low: tgt('#57507c'), lit: tgt('#7a6488'), dark: tgt('#262a52') };
     function thin(g, w, h, o) {
-        const r = P.rng(o.seed);
+        const r = P.rng(o.seed), NCT = o.c ?? NCTN;
         for (let k = 0; k < 7; k++) {
             const x0 = (r() - 0.5) * w * 0.55, y0 = (r() - 0.5) * h * 0.8, l = w * (0.35 + r() * 0.4), up = (r() - 0.5) * h * 0.5, th = h * (0.22 + r() * 0.3);
             const pts = [[x0 - l / 2, y0], [x0, y0 + up * 0.4], [x0 + l / 2, y0 + up]];
@@ -590,5 +590,122 @@ const Sky = (() => {
         const q = roundAt(v, t, o);
         if (q) { g.save(); g.translate(q.x, q.y); roundSprite(env, v, q).draw(g); g.restore(); }
     }
-    return { SUN, CLOUDS, at, project, dome, place, back, within, tones, pc, night, nightAt, puff, ROUND, roundAt, roundWithin, NCLOUDS };
+
+    // ------------------------------------------------------------------ first light
+    // The same dome at first light (the solo's end and verse 3, bars 131–149), the sun still under
+    // the horizon where sets/air.js has it rise (azimuth 158, upstream and a little to the right
+    // bank: the summer sun rises in the ENE, the sea is to the west where it set). Laid by elevation
+    // in three profiles round the dome, as air.js's morning is, twenty minutes earlier and greyer:
+    // towards the sunrise a pale gold band low and cream above it; at right angles a peach-rose low;
+    // away from it, over the sea, the Earth's shadow (a blue-grey band on the horizon) under the dusty
+    // rose of the anti-twilight arch; overhead a blue-grey. The last stars where it is still dark,
+    // thin clouds with their undersides lit gold towards the sunrise and rose away from it. Paints
+    // are the cel paints themselves (pc), as the dusk's and air.js's morning are: the print ages them.
+    const DSUN = { az: 158, el: -4 };
+    const DEL = [-3, 0, 2, 5, 9, 15, 24, 36, 55, 90];
+    const DPROF = [
+        ['#a3927f', '#f0cf98', '#f2d8a8', '#ecdab8', '#d9d4c2', '#b9c0c4', '#9babbd', '#8394b0', '#6f81a2', '#5f7196'],
+        ['#8f8a98', '#d0b3a6', '#d4baad', '#cbbcb6', '#b9b6bb', '#a3a9ba', '#8d9bb3', '#7a8ba8', '#6b7d9f', '#5f7196'],
+        ['#545c78', '#5f6885', '#677090', '#8c7a90', '#957f94', '#867f99', '#767d99', '#6c7897', '#647396', '#5f7196'],
+    ].map((r) => r.map(pc));
+    const DGLOW = pc('#fbe6b8');
+    /** The sky's paint at first light at a point of the dome. */
+    function dawnAt(az, el) {
+        const da = Math.abs(((az - DSUN.az + 540) % 360) - 180), e = clamp(el, DEL[0], 90);
+        let i = 0;
+        while (i < DEL.length - 2 && DEL[i + 1] < e) i++;
+        const u = (e - DEL[i]) / (DEL[i + 1] - DEL[i]), row = (k) => mix(DPROF[k][i], DPROF[k][i + 1], u);
+        const c = da < 90 ? mix(row(0), row(1), smooth(0, 90, da)) : mix(row(1), row(2), smooth(90, 180, da));
+        return mix(c, DGLOW, 0.7 * Math.exp(-((da / 16) ** 2)) * Math.exp(-Math.max(0, el) / 3.5));
+    }
+    function dawnBed(g, v) {
+        const top = v.top ?? -40, q = 6, x0 = -40, w = Math.ceil((W + 80) / q), h = Math.ceil((v.cy + 90 - top) / q), dm = domeOf(v);
+        const t = document.createElement('canvas');
+        t.width = w;
+        t.height = h;
+        const tg = t.getContext('2d'), im = tg.createImageData(w, h), d = im.data;
+        for (let y = 0, i = 0; y < h; y++) {
+            for (let x = 0; x < w; x++, i += 4) {
+                const [az, el] = dm(x0 + (x + 0.5) * q, top + (y + 0.5) * q), c = dawnAt(az, el);
+                d[i] = c[0];
+                d[i + 1] = c[1];
+                d[i + 2] = c[2];
+                d[i + 3] = 255;
+            }
+        }
+        tg.putImageData(im, 0, 0);
+        g.imageSmoothingEnabled = true;
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(t, x0, top, w * q, h * q);
+        P.streaks(g, { x: x0, y: top, w: W + 80, h: v.cy + 60 - top }, {
+            seed: 'dsky/' + v.name, n: 260, len: 420, w: 15, dir: 0, spread: 0.015, a: 0.22,
+            cols: (x, y, r) => { const [az, el] = dm(x, y + (r() - 0.5) * 60); return tone(dawnAt(az, el), (r() - 0.5) * 0.035); },
+        });
+        P.mottle(g, 'dsky/' + v.name, { amp: 5 });
+    }
+    // the last stars: only the brightest, only where the sky is still dark
+    const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+    function dawnStars(g, v, t, a = 1) {
+        const pj = projOf(v), dd = Math.floor(t * 12 + 1e-6), top = v.top ?? 0;
+        for (const s of NSTARS) {
+            if (s.s < 1.75) continue;
+            const da = ((s.az - v.yaw + 540) % 360) - 180;
+            if (!v.proj && Math.abs(da) > 70) continue;
+            const [x, y] = pj(s.az, s.el);
+            if (!(x > -10 && x < W + 10 && y > top - 10 && y < v.cy - 3)) continue;
+            const k = clamp((0.53 - lum(dawnAt(s.az, s.el))) / 0.1) * smooth(8, 22, s.el), tw = P.rng('dst' + s.i + '/' + dd)() < 0.18 ? 0.45 : 1, al = Math.min(1, a * k * tw);
+            if (al < 0.05) continue;
+            P.dab(g, x, y, 2.6 * s.s, 2.6 * s.s, 0, '#f6f2ea', { alpha: 0.8 * al, seed: s.i });
+            if (s.s > 2) CelFilm.sparkle(g, x, y, 10 * s.s, t, { color: '#fff6ee', alpha: 0.45 * al, twinkle: 0.5, seed: s.i });
+        }
+    }
+    // thin clouds at first light: grey-violet bodies, their undersides gold towards the sunrise and
+    // rose away from it; they drift left with the wind, slowly (degrees a second)
+    const DCLOUDS = [
+        { az: 150, el: 7, w: 46, h: 2.2, seed: 'dc-a', v: 0.25 },
+        { az: 176, el: 11, w: 30, h: 1.8, seed: 'dc-b', v: 0.3 },
+        { az: 128, el: 16, w: 34, h: 2.4, seed: 'dc-c', v: 0.3 },
+        { az: 196, el: 21, w: 40, h: 2.6, seed: 'dc-d', v: 0.35 },
+        { az: 100, el: 30, w: 30, h: 2.8, seed: 'dc-e', v: 0.4 },
+        { az: 60, el: 44, w: 28, h: 2.4, seed: 'dc-f', v: 0.45 },
+        { az: 20, el: 26, w: 36, h: 2.2, seed: 'dc-g', v: 0.35 },
+        { az: -30, el: 14, w: 42, h: 1.8, seed: 'dc-h', v: 0.3 },
+        { az: -80, el: 34, w: 30, h: 2.6, seed: 'dc-i', v: 0.4 },
+        { az: -130, el: 18, w: 38, h: 2.0, seed: 'dc-j', v: 0.3 },
+        { az: 230, el: 9, w: 40, h: 1.8, seed: 'dc-k', v: 0.25 },
+        { az: 140, el: 62, w: 24, h: 2.2, seed: 'dc-l', v: 0.5 },
+        { az: -10, el: 70, w: 22, h: 2.0, seed: 'dc-m', v: 0.5 },
+    ];
+    const B131 = typeof Song !== 'undefined' && Song.B ? Song.B(131) : 215.67;
+    function dawnTones(az) {
+        const k = smooth(20, 150, Math.abs(((az - DSUN.az + 540) % 360) - 180));
+        return { body: mix(pc('#b3a6ae'), pc('#7d7f9a'), k), low: mix(pc('#d9bcae'), pc('#a58ea2'), k), lit: mix(pc('#f8d7a6'), pc('#cf9fa3'), k) };
+    }
+    // the round cloud at first light: its belly lit gold-rose from under the horizon, its top the sky's blue-grey
+    const RTD = { deep: pc('#6c6f8f'), sh: pc('#8b88a4'), mid: pc('#b29fae'), lit: pc('#e6bfae'), hi: pc('#f6dfc4'), rim: pc('#a5aec6') };
+    const roundSpriteD = (env, v, q) => { const R = Math.round(q.R), box = { x: -R * 1.5 * ROUNDW, y: -R * 1.4, w: R * 3 * ROUNDW, h: R * 2.8 }; return Motion.sprite('sky/dawn/' + v.name + '/' + q.seed + '/' + R, box, env.k, (gg) => puff(gg, R, { seed: q.seed, box, k: env.k, wide: ROUNDW, c: RTD, L: [0.12, 0.88, 0.45] })); };
+    /**
+     * The sky of a view at first light (bed, the last stars, thin clouds, the round cloud only when
+     * o.round places it). o: { round ({ az, el, d } or (t) => {…}; none by default), between, stars }
+     */
+    function dawn(g, env, v, t = 0, o = {}) {
+        const top = v.top ?? -40;
+        Motion.sprite('sky/dawn/bed/' + v.name, { x: -40, y: top, w: W + 80, h: v.cy + 90 - top }, env.k, (gg) => dawnBed(gg, v)).draw(g);
+        dawnStars(g, v, t, o.stars ?? 1);
+        const pj = projOf(v);
+        for (const c of DCLOUDS) {
+            const az = c.az - c.v * (t - B131), [x, y] = pj(az, c.el), s = v.f * DEG, w = c.w * s * Math.cos(c.el * DEG) ** 0.5, h = c.h * s;
+            const da = ((az - v.yaw + 540) % 360) - 180;
+            if ((!v.proj && Math.abs(da) > 100) || x + w < -40 || x - w > W + 40 || y < top - h * 2 || y > v.cy) continue;
+            const box = { x: -w * 0.75, y: -h * 1.6, w: w * 1.5, h: h * 3.2 };
+            g.save();
+            g.translate(x, y);
+            Motion.sprite('sky/dawn/' + v.name + '/' + c.seed, box, env.k, (gg) => thin(gg, w, h, { seed: c.seed, c: dawnTones(c.az) })).draw(g);
+            g.restore();
+        }
+        if (o.between) o.between(g);
+        const q = o.round ? roundAt(v, t, o) : null;
+        if (q) { g.save(); g.translate(q.x, q.y); roundSpriteD(env, v, q).draw(g); g.restore(); }
+    }
+    return { SUN, CLOUDS, at, project, dome, place, back, within, tones, pc, night, nightAt, puff, ROUND, roundAt, roundWithin, NCLOUDS, dawn, dawnAt, DSUN };
 })();

@@ -660,8 +660,9 @@ const RikuFig = (() => {
         const c = cheekOf(k), xAt = (y) => { for (let i = 0; i < c.length - 1; i++) if (y >= c[i][1] && y <= c[i + 1][1]) return lerp(c[i][0], c[i + 1][0], (y - c[i][1]) / (c[i + 1][1] - c[i][1])); return c[0][0]; };
         Cel.line(g, c.slice(2, 9), { w, color: ink, seed: seed + 'c', taper: [0.35, 0.2], tip: 0.2 });
         // (the lashes' tail: two flicks out past the cheek, up and forward)
-        Cel.line(g, [[xAt(-15) - 3, -15], [xAt(-15) + 6, -20], [xAt(-15) + 13, -28]], { w: w * 1.6, color: ink, seed: seed + 'l1', taper: [0, 0.8], tip: 0.3 });
-        Cel.line(g, [[xAt(-6) - 3, -6], [xAt(-6) + 6, -9], [xAt(-6) + 11, -14]], { w: w * 1.3, color: ink, seed: seed + 'l2', taper: [0, 0.8], tip: 0.3 });
+        // (at the upper lid's height, below the fringe's tips, so they stand clear of the hair)
+        Cel.line(g, [[xAt(-14) - 4, -14], [xAt(-14) + 10, -17], [xAt(-14) + 20, -23]], { w: w * 2.2, color: ink, seed: seed + 'l1', taper: [0, 0.8], tip: 0.3 });
+        Cel.line(g, [[xAt(-5) - 4, -5], [xAt(-5) + 9, -7], [xAt(-5) + 17, -11]], { w: w * 1.8, color: ink, seed: seed + 'l2', taper: [0, 0.8], tip: 0.3 });
     }
     // The hair streaming back in the run's wind (bar 74's close, in profile): the card's hair
     // pulled back behind the crown and the fringe's tips laid back, k the wind, ph the run's phase
@@ -1312,7 +1313,7 @@ const RikuFig = (() => {
         // the bare arm (or its forearm alone) and its hand
         const handArm = (A, foreOnly = false) => {
             const things = typeof A.behind === 'function' ? A.behind() : A.behind ?? [];
-            Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
+            Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, shadeAt: skinPaint.shadeAt, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
             Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, nail: nailAt(V, A.hand, skinPaint.nail), seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
         };
         // A sleeve and the arm out of it. Its inside first (where the camera sees into it, between
@@ -1431,7 +1432,9 @@ const RikuFig = (() => {
             }
         };
         const bagBox = () => { const c = T(BAG.x - BAG.th / 2, (BAG.y0 + BAG.top) / 2, (BAG.c0 + BAG.c1) / 2), ax = [turn(1.06, [1, 0, 0]), [0, 1, 0], turn(1.06, [0, 0, 1])]; return V.box({ c: world(c), ax: ax.map(worldDir), h: [BAG.th / 2 + 0.002, (BAG.top - BAG.y0) / 2 + 0.004, (BAG.c1 - BAG.c0) / 2 + 0.01] }); };
-        const skinPaint = { fill: lit('skin'), shade: skinSh, nail: P.css(L(P.C('#f9e7e2'), 0.5)) };
+        // (o.skinShadeAt: the light under which his skin takes its shade, the arms' and the hands' alike;
+        // o.frontInk: a hand's outline also where it lies on a thing that hides the rest of it, Hand3's)
+        const skinPaint = { fill: lit('skin'), shade: skinSh, nail: P.css(L(P.C('#f9e7e2'), 0.5)), shadeAt: o.skinShadeAt, frontInk: o.frontInk };
         const leftHandDraw = () => { if (leftHand && V && !arms[0].hand) Hand3.draw(g, V.arm(leftHand), V.cam, { ...skinPaint, nail: nailAt(V, leftHand, skinPaint.nail), seed: 'lh', light: V.dir(LW3), behind: [bagBox()] }); };
 
         // ---------------------------------------------------------------- the trainers
@@ -2384,12 +2387,13 @@ const RikuFig = (() => {
             if (FC.mouth !== 'open') Cel.line(g, S2.lip, { w: FW * 0.85, color: lit('mouth', 0), seed: 'sml', taper: [0.35, 0.35], tip: 0.12 });
             Cel.eye(g, { ...S2.eye, col: eyeCol }, { noBrow: true, open, look: FC.look ?? [0, 0] });
             g.restore();
-            lostLines(g, LOST, LW, INK, 'slo');
             // the hair
             Cel.piece(g, { shape: WH(S2.mass), fill: H.base, line: { w: LW, color: INK }, seed: 'shm', shade: S2.under.map((sh) => [WH(sh), H.dark]) });
             Cel.within(g, WH(S2.mass), () => S2.tuftShade.forEach((sh) => Cel.fill(g, WH(sh), H.dark)));
             S2.lights.forEach((l) => Cel.fill(g, WH(l), H.light));
             S2.lines.forEach((sp, i) => Cel.line(g, WH(sp), { w: FW, color: H.hl, seed: 'sl' + i, taper: [0.02, 0.7], tip: 0.5 }));
+            // (the lost profile's cheek and lashes over the fringe's edge: they stand out past it)
+            lostLines(g, LOST, LW, INK, 'slo');
             g.restore();
         };
 
@@ -2436,7 +2440,8 @@ const RikuFig = (() => {
         }
         if (front) {
             // the camera on one side of him: that side's arm the near one
-            const ni = eye[0] > 0 ? 1 : 0, nearA = arms[ni], farA = arms[1 - ni], below = (y) => pj(T(0, y, 0))[1] > 1160;
+            // (o.nearArm: a pose that twists one shoulder round at us, the run's postcard, names it)
+            const ni = o.nearArm ?? (eye[0] > 0 ? 1 : 0), nearA = arms[ni], farA = arms[1 - ni], below = (y) => pj(T(0, y, 0))[1] > 1160;
             nearA.afterTee = true; farA.afterTee = false;
             // a hand on its cup's shell is in front of the cup when the shell faces us
             // (and so is one holding it by the rim on the side nearer us)
@@ -2445,6 +2450,9 @@ const RikuFig = (() => {
             // (an arm with .late, a hand up at his face holding something, goes over the face whole:
             // .late(g) first draws what it holds)
             if (!farA.late) armWhole(farA);
+            // (a far hand the chest hides, swung back behind him, goes in with its arm: the shirt over it)
+            const farBack = !!farA.hand && !farA.late && crossesE(eye, farA.W, CHEST);
+            if (farBack) handDraw(farA);
             if (!below(1.0)) { if (wm && !wm.faces) walkman(); jeans(); belt(); if (wm && wm.faces) walkman(); }
             // (what the head, the neck or the chest hides goes in first: they are drawn over it)
             bandPart(false);
@@ -2460,7 +2468,7 @@ const RikuFig = (() => {
             if (HV === 'side') sideNeck(); else neck();
             collar('front');
             cord();
-            if (farA.hand && !onShell(farA) && !farA.late) handDraw(farA);
+            if (farA.hand && !onShell(farA) && !farA.late && !farBack) handDraw(farA);
             cupsPass(false, (C) => !farBehind(C) && !crossesE(eye, C.c, CHEST));
             if (HV === 'side') sideHead();
             else if (HV === 'front') frontFace();
@@ -3111,11 +3119,24 @@ const RikuFig = (() => {
     // fingers round the edge are behind the page and the hand reads as one shape from behind: the
     // wrist, the knuckles' edge along the fore-edge, the thumb lying on the page from its root. (Time
     // is stopped in that shot and it comes after a cut: the hand need not match 'eyes' to the cm.)
-    const STOP_AT = { up: 0.09 };
+    // At 1× that hand is some 30 px and its thumb 4 px across, over a page Konbini lights by how far
+    // it looks up (held up to read, 0.87 of the paper's white): under the print finish the page and
+    // the skin came out the same warm beige and the hand read as an outline on paper. So here the
+    // page is laid as white as the pages lying open in 'feet' (page: a filter on its sprite) with
+    // its columns of text as grey bands (Konbini's print), his skin takes its shade wherever it is
+    // turned from the tubes by more than a little (shadeAt: the tubes are ahead of him and above,
+    // so from behind him the light is on the thumb's top and the hand's upper edge, the rest of it
+    // in the shade tone), and the hand's outline is inked where the thumb lies on the page with the
+    // rest of the hand behind the page beside it (Hand3's frontInk: without it the thumb's upper
+    // edge had no line, and at 1× its tip curled into a hook). The fingers stay out of sight: they
+    // lie on the cover, on the far side of the page from this camera.
+    const STOP_AT = { up: 0.09, shadeAt: 0.45, page: 'brightness(1.2)' };
     function stopped(g, cam, L, o) {
         const C = Konbini.cam('stop'), V = Hand3.view(C), pose = Konbini.held(1), geo = Konbini.spreadAt(pose);
-        Konbini.magazine(g, o.env ?? { k: nowK(g) }, 'stop', { pose });
-        return draw(g, cam, READ.x, READ.z, storeL(L), { ...READ_STANCE, camera: C, light: STORE.light, hp: { k: 0 }, bag: true, nod: 0.1, floor: true, grip: (cw, B) => holdArms(geo, B.shoulder, 0, HOLD, magBoxes(geo, V), [null, holdHand(geo, 1, STOP_AT.up)]) });
+        g.save(); g.filter = STOP_AT.page;
+        Konbini.magazine(g, o.env ?? { k: nowK(g) }, 'stop', { pose, print: true });
+        g.restore();
+        return draw(g, cam, READ.x, READ.z, storeL(L), { ...READ_STANCE, camera: C, light: STORE.light, hp: { k: 0 }, bag: true, nod: 0.1, floor: true, skinShadeAt: STOP_AT.shadeAt, frontInk: true, grip: (cw, B) => holdArms(geo, B.shoulder, 0, HOLD, magBoxes(geo, V), [null, holdHand(geo, 1, STOP_AT.up)]) });
     }
     /**
      * Riku in the store's views of verse 1, as segments/verse1.js calls him (its riku()):

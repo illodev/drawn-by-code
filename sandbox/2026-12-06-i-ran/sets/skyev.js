@@ -476,9 +476,13 @@ const SkyEv = (() => {
     // a dusty rose-magenta at the tops of the rays
     const AUR = { green: [62, 236, 150], edge: [190, 255, 214], mag: [214, 64, 156], rose: [255, 110, 150] };
     // the curtain's light up one ray, from its top (0) to its lower edge (1)
-    let RAMP = null;
-    function ramp() {
-        if (RAMP) return RAMP;
+    // (pale: the same light seen on a sunrise sky: mint, a pink rose, a near-white edge; painted on a
+    // pale ground, a saturated green turns olive)
+    const RAMP = {};
+    const AURP = { green: [140, 232, 182], edge: [232, 255, 240], mag: [236, 132, 186] };
+    function ramp(pale = false) {
+        if (RAMP[pale]) return RAMP[pale];
+        const AC = pale ? AURP : AUR;
         const n = 256, c = document.createElement('canvas');
         c.width = 2;
         c.height = n;
@@ -491,7 +495,7 @@ const SkyEv = (() => {
             const ag = 0.18 * smooth(0.22, 0.6, v) + 0.55 * smooth(0.55, 0.93, v);
             const ae = 0.7 * Math.exp(-(((v - 0.955) / 0.022) ** 2));
             const cut = 1 - smooth(0.975, 0.997, v);
-            const L = [0, 1, 2].map((j) => (AUR.mag[j] * am + AUR.green[j] * ag + AUR.edge[j] * ae) * cut);
+            const L = [0, 1, 2].map((j) => (AC.mag[j] * am + AC.green[j] * ag + AC.edge[j] * ae) * cut);
             const A = clamp(Math.max(L[0], L[1], L[2]) / 255);
             for (let k = 0; k < 2; k++) {
                 const j4 = (i * 2 + k) * 4;
@@ -502,7 +506,7 @@ const SkyEv = (() => {
             }
         }
         x.putImageData(im, 0, 0);
-        return (RAMP = c);
+        return (RAMP[pale] = c);
     }
     const n1 = (sd, x) => P.n1(sd, x);
     // a curtain's state at a point s along it (km) at tt: where it is on the dome, how bright
@@ -781,7 +785,7 @@ const SkyEv = (() => {
     // pale sky.
     const BEAMC = {
         night: { core: [255, 252, 244], body: [196, 222, 255], glow: [110, 170, 236], pool: [150, 186, 236], disc: [255, 250, 236], grass: [214, 242, 196], mote: [255, 246, 226], gain: 1 },
-        dawn: { core: [255, 252, 240], body: [255, 240, 214], glow: [255, 214, 170], pool: [255, 226, 190], disc: [255, 250, 236], grass: [255, 246, 210], mote: [255, 250, 236], gain: 1.25 },
+        dawn: { core: [255, 252, 240], body: [255, 240, 214], glow: [255, 236, 212], pool: [255, 226, 190], disc: [255, 250, 236], grass: [255, 246, 210], mote: [255, 250, 236], gain: 1.25, paint: true },
     };
     // the column's profile across (from one edge to the other): an airbrushed core, a bright rim
     // just inside the matte's edge, the edge itself soft over a few hundredths
@@ -794,7 +798,7 @@ const SkyEv = (() => {
         const x = c.getContext('2d'), im = x.createImageData(n, 2);
         for (let i = 0; i < n; i++) {
             const s = ((i + 0.5) / n) * 2.3 - 1.15, as = Math.abs(s);
-            const core = 0.26 + 0.34 * Math.max(0, 1 - s * s) ** 1.6, rim = 0.5 * Math.exp(-(((as - 0.88) / 0.05) ** 2)), edge = smooth(1.05, 0.96, as);
+            const core = 0.15 + 0.3 * Math.max(0, 1 - s * s) ** 1.6, rim = 0.5 * Math.exp(-(((as - 0.88) / 0.05) ** 2)), edge = smooth(1.05, 0.96, as);
             const a = clamp((core + rim) * edge), wc = clamp(0.55 * Math.max(0, 1 - s * s) ** 3 + 0.7 * rim);
             const L = [0, 1, 2].map((j) => lerp(C.body[j], C.core[j], wc));
             for (let k = 0; k < 2; k++) { const j4 = (k * n + i) * 4; im.data[j4] = L[0]; im.data[j4 + 1] = L[1]; im.data[j4 + 2] = L[2]; im.data[j4 + 3] = Math.round(a * 255); }
@@ -929,17 +933,20 @@ const SkyEv = (() => {
         for (let i = 0; i < N; i++) {
             const life = 3.2 + 2.4 * h01(i, 1), ph = h01(i, 2) * life, age = (tt + ph) % life, gen = Math.floor((tt + ph) / life);
             const u = age / life, y = B.foot[1] + 0.15 + Hc * (0.55 * u + 0.45 * u * u) * (0.75 + 0.3 * h01(i, gen, 3));
-            if (y > B.yF - 0.2) continue;
+            if (y > B.from[1] - 0.3) continue;   // (into the belly: gone)
             const rr = B.r * (0.15 + 0.8 * Math.sqrt(h01(i, gen, 4))), th = TAU * h01(i, gen, 5) + age * (0.6 + 0.8 * h01(i, 6)) * (h01(i, 7) < 0.5 ? 1 : -1);
             const p = [B.foot[0] + Math.cos(th) * rr, y, B.foot[2] + Math.sin(th) * rr], dep = c.depth(p);
             if (dep < 0.5) continue;
             const behind = dep > axisD;
             if ((part === 'back' && !behind) || (part === 'front' && behind)) continue;
-            const s = c.scaleAt(p), Q = c.pt(p), sz = Math.max(1.4, s * (0.035 + 0.05 * h01(i, 8)));
+            const s = c.scaleAt(p), Q = c.pt(p), sz = Math.max(1.6, s * (0.03 + 0.045 * h01(i, 8)));
             const tw = h01(i, d, 9) < 0.2 ? 0.45 : 1, a = B.S * tw * smooth(0, 0.08, u) * (1 - smooth(0.78, 1, u)) * (behind ? 0.8 : 1);
             if (a <= 0.02) continue;
-            P.glow(g, Q[0], Q[1], sz * 3.2, sz * 3.2, C.mote, 0.35 * a, 'lighter');
-            P.dab(g, Q[0], Q[1], sz, sz * 1.15, 0, C.mote, { alpha: 0.9 * a, seed: i * 7 + gen });
+            // (a speck painted on, whiter than the column round it, in a small glow of its own)
+            P.glow(g, Q[0], Q[1], sz * 3, sz * 3, C.mote, 0.3 * a, 'lighter');
+            g.globalCompositeOperation = 'source-over';
+            P.dab(g, Q[0], Q[1], sz, sz * 1.15, 0, C.core, { alpha: 0.95 * a, seed: i * 7 + gen });
+            g.globalCompositeOperation = 'lighter';
             if (sz > 3 && h01(i, gen, 10) < 0.3) CelFilm.sparkle(g, Q[0], Q[1], sz * 4.5, t, { color: '#fff6ea', alpha: 0.6 * a, twinkle: 0.6, seed: i + 31 * gen });
         }
         g.restore();
@@ -1064,7 +1071,12 @@ const SkyEv = (() => {
             g.clip();
         }
         paste(g, gx, 'screen', half * C.gain);
-        paste(g, lx, 'lighter', half * C.gain);
+        if (C.paint) {
+            // (on the pale first-light sky added light would clip the column to a flat slab: it is
+            // painted on as a veil, its rims and core showing, with a little of its light added)
+            paste(g, lx, 'source-over', half);
+            paste(g, lx, 'lighter', half * 0.3);
+        } else paste(g, lx, 'lighter', half * C.gain);
         frost(g, lx, w * 0.35, 'screen', 0.5 * half);
         if (o.motes !== false) beamMotes(g, c, B, t, part);
         g.restore();
@@ -1095,10 +1107,10 @@ const SkyEv = (() => {
     // its light comes from ([right, down, towards us]), how much it glows from inside by default.
     const WORLDS = {
         avenue: { c: ['#2c2c4a', '#3f3a5e', '#68506c', '#a07272', '#dfa48a', '#5d5f86'], L: [0.1, 0.92, 0.38], glow: 0.3, hour: 'night' },
-        dawn: { c: ['#7d7f98', '#a3a1b0', '#d4b8b0', '#f2d2b6', '#fff1d8', '#c8c6cf'], L: [-0.62, 0.55, 0.3], glow: 0.18, hour: 'dawn' },
-        rice: { c: ['#8d9aae', '#a9b5c6', '#d2d8df', '#f1f1ec', '#ffffff', '#c3d2e2'], L: [-0.3, -0.88, 0.28], glow: 0, hour: 'day' },
+        dawn: { c: ['#7d7f98', '#a3a1b0', '#d4b8b0', '#f2d2b6', '#fff1d8', '#c8c6cf'], L: [-0.78, 0.5, 0.1], glow: 0.18, hour: 'dawn' },
+        rice: { c: ['#9c9caa', '#b7b8c4', '#d9dadf', '#f3f2ec', '#ffffff', '#cdd6e2'], L: [-0.38, -0.9, 0.1], glow: 0, hour: 'day' },
         sea: { c: ['#5d5368', '#816c78', '#c08a7a', '#f2a873', '#ffd6a0', '#9a8aa0'], L: [-0.86, 0.22, 0.46], glow: 0.12, hour: 'dawn' },
-        mountain: { c: ['#1d2236', '#2b3049', '#454b68', '#6b7290', '#a2a9c0', '#3f4766'], L: [-0.45, -0.7, 0.4], glow: 0.3, hour: 'night' },
+        mountain: { c: ['#1d2236', '#2b3049', '#454b68', '#6b7290', '#a2a9c0', '#3f4766'], L: [-0.45, -0.7, 0.4], glow: 0.15, hour: 'night' },
         pier: { c: ['#262a48', '#38375a', '#5b4a6a', '#8e6878', '#cf9888', '#555a80'], L: [0.12, 0.9, 0.4], glow: 0.85, hour: 'night' },
     };
     function round(g, env, x, y, t, o = {}) {
@@ -1223,61 +1235,81 @@ const SkyEv = (() => {
 
     // ------------------------------------------------------------------ inside the aurora
     // The last curtains at sunrise, from the front, as the two run at us through them: the camera
-    // goes back with them (they stay at depth `depth`), the curtains come from behind the camera,
-    // pass them and go away. A curtain is a sheet across the frame, folded, its lower edge just
-    // under their feet, its rays going up out of the frame; near, it is a wide wash of colour; far,
-    // a thin band. On the pale sunrise sky its colour is painted on (source-over), only the lower
-    // edge laid as light.
-    const INS = { gap: 7.5, f: 900, cy: 520, edge: -1.4, top: 26 };
+    // goes back with them (they stay at depth `depth`), so the curtains, still in the air, come out
+    // of the lens, slide back to them, pass them and go away into the distance. A curtain is a
+    // sheet across the path, folded (brighter where a fold turns it edge-on), its lower edge (the
+    // bright mint line) a little under their feet, its rays going up out of the frame: far, a band
+    // with its magenta tops and fine rays; near, only its green foot and broad rays, out of focus
+    // (laid frosted, never sharp, as a veil in front of the lens is). On the pale sunrise its colour
+    // is painted on (source-over), the edge's light added.
+    const INS = { f: 900, cy: 520, edge: -1.6, top: 22, step: 11 };
     function insideSheets(t, o) {
         const v = o.speed ?? 4.9, tt = twos(t), t0 = o.t0 ?? 0, travel = (tt - t0) * v, out = [];
-        const j0 = Math.floor((travel - 2) / INS.gap), j1 = Math.ceil((travel + 70) / INS.gap);
-        for (let j = j0; j <= j1; j++) {
-            const dep = j * INS.gap - travel + INS.gap * 0.5;   // its depth now
-            if (dep < 0.4 || dep > 70) continue;
+        const j0 = Math.floor(travel / (INS.step * 0.5)) - 1;
+        for (let j = j0; j <= j0 + 9; j++) {
+            const dep = j * INS.step * 0.5 + 3 * (h01(j, 31) - 0.5) - travel + 2;   // its depth now (two curtains a step: one low, one high)
+            if (dep < 0.3 || dep > 48) continue;
             out.push({ j, dep });
         }
         return out.sort((a, b) => b.dep - a.dep);
     }
+    // one curtain: a folded ribbon hw metres to either side of cx, its lower edge at `edge` metres
+    // from the eye (every other one hangs below their feet, so that they run through it), `len`
+    // metres of rays above it; its ends fray out
+    function sheet(lx, S, tt, k, f, cy, near) {
+        const rp = ramp(true), sd = S.j * 17;
+        const cx = (h01(S.j, 41) - 0.5) * 16, hw = 7 + 9 * h01(S.j, 42), low = S.j % 2 === 0;
+        const n = Math.round(clamp((2 * hw * f) / Math.max(0.5, S.dep) / 3, 80, near ? 300 : 900));   // (strips about 3 units wide)
+        const edge0 = low ? INS.edge - 0.4 * h01(S.j, 43) : 1.2 + 4.5 * h01(S.j, 43), len = 9 + 9 * h01(S.j, 44);
+        const a0 = k * smooth(0.3, 2.4, S.dep) * (1 - smooth(14, 36, S.dep)) * (0.7 + 0.3 * h01(S.j, 1)) * (low ? 1 : 0.6);
+        if (a0 < 0.01) return;
+        const fold = (x) => 1.1 * Math.sin(x / 2.6 + S.j * 1.3 + tt * 0.5) + 0.45 * Math.sin(x / 1.1 - S.j + tt * 0.9);
+        let prev = null;
+        for (let i = 0; i <= n; i++) {
+            const x = cx - hw + (2 * hw * i) / n, dz = fold(x), dd = Math.max(0.3, S.dep + dz), X = W / 2 + (f * x) / dd;
+            const edge = edge0 + 0.3 * Math.sin(x / 2.1 + S.j * 2.1 + tt * 0.7), ends = smooth(hw, hw * 0.6, Math.abs(x - cx));
+            const top = edge + len * (0.7 + 0.3 * (0.5 + 0.5 * P.n1(sd, x / 2.4 + tt * 0.6))) * (0.55 + 0.45 * ends);
+            const yB = cy - (f * edge) / dd, yT = cy - (f * top) / dd;
+            if (prev && Math.abs(X - prev.X) < W) {
+                const xl = Math.min(X, prev.X), wd = Math.abs(X - prev.X) + 0.8;
+                if (xl < W + 4 && xl + wd > -4 && yT < H && yB > 0) {
+                    // a fold turned edge-on: more of the sheet along the ray, brighter
+                    const tilt = clamp(Math.hypot(1, (dz - prev.dz) / ((2 * hw) / n)), 1, 2.6);
+                    // (the finest rays only while they are wider than a few strips: far off they would alias into a barcode)
+                    const fine = 0.23 * (1 - smooth(10, 26, S.dep));
+                    const ray = 0.35 + (0.65 - fine) * (0.5 + 0.5 * P.n1(sd + 1, x / 0.5 - tt * 1.2)) ** 2 + fine * (0.5 + 0.5 * P.n1(sd + 2, x / 0.17 + tt * 2));
+                    lx.globalAlpha = clamp(a0 * ray * tilt * ends * 0.85);
+                    lx.drawImage(rp, xl, yT, wd, yB - yT);
+                }
+            }
+            prev = { X, dz };
+        }
+    }
     function inside(g, env, t, k, o = {}) {
         if (!(k > 0.001)) return;
-        const part = o.part ?? 'all', depth = o.depth ?? 6, tt = twos(t), f = o.f ?? INS.f, cy = o.cy ?? INS.cy, rp = ramp();
-        const lx = layer('inside', g);
-        lx.save();
+        const part = o.part ?? 'all', depth = o.depth ?? 6, tt = twos(t), f = o.f ?? INS.f, cy = o.cy ?? INS.cy, NEAR = 3.2;
+        const lx = layer('inside', g), nx = layer('insideNear', g);
+        let anyNear = 0;
         for (const S of insideSheets(t, o)) {
             if ((part === 'back' && S.dep < depth) || (part === 'front' && S.dep >= depth)) continue;
-            const near = smooth(0.4, 3.5, S.dep), far = 1 - smooth(30, 70, S.dep), a0 = k * near * far * (0.6 + 0.4 * h01(S.j, 1));
-            if (a0 < 0.01) continue;
-            // the sheet across the frame: x from −30 m to 30 m, folded in depth by ±1.5 m
-            const n = 260, sd = S.j * 17;
-            let prev = null;
-            for (let i = 0; i <= n; i++) {
-                const x = -34 + (68 * i) / n, dz = 1.6 * Math.sin(x / 3.1 + S.j * 1.3 + tt * 0.5) + 0.7 * Math.sin(x / 1.2 - S.j + tt * 0.9);
-                const dd = Math.max(0.35, S.dep + dz), X = W / 2 + (f * x) / dd;
-                const yB = cy - (f * INS.edge) / dd, yT = cy - (f * INS.top * (0.65 + 0.35 * (0.5 + 0.5 * P.n1(sd, x / 2.4 + tt * 0.6)))) / dd;
-                if (prev !== null && Math.abs(X - prev) < 200) {
-                    const xl = Math.min(X, prev), wd = Math.abs(X - prev) + 0.8;
-                    if (xl < W + 4 && xl + wd > -4) {
-                        const slope = Math.abs(dz - (prev.dz ?? dz));
-                        const ray = 0.35 + 0.4 * (0.5 + 0.5 * P.n1(sd + 1, x / 0.55 - tt * 1.2)) ** 2 + 0.25 * (0.5 + 0.5 * P.n1(sd + 2, x / 0.2 + tt * 2));
-                        lx.globalAlpha = clamp(a0 * ray * 0.55);
-                        lx.drawImage(rp, xl, yT, wd, yB - yT);
-                    }
-                }
-                prev = X;
-            }
+            if (S.dep < NEAR) { sheet(nx, S, tt, k, f, cy, true); anyNear = Math.max(anyNear, 1 - smooth(0.3, NEAR, S.dep)); }
+            else sheet(lx, S, tt, k, f, cy, false);
         }
-        lx.restore();
-        // on the sunrise the colour is laid on, the edge's light added; a frosted copy for the glow
-        paste(g, lx, 'source-over', 0.55);
+        // the sheets in focus: painted on, their light added, a frosted copy for the glow
+        paste(g, lx, 'source-over', 0.85);
         paste(g, lx, 'lighter', 0.35);
-        frost(g, lx, 30, 'screen', 0.5);
+        frost(g, lx, 22, 'screen', 0.45);
+        // the ones at the lens: out of focus, a veil
+        if (anyNear > 0) {
+            frost(g, nx, 14 + 40 * anyNear, 'source-over', 0.85);
+            frost(g, nx, 40 + 60 * anyNear, 'screen', 0.4);
+        }
     }
     /** The wash of the curtains on the runners (at their depth) at t: { col, a }. */
     function insideLight(t, k, o = {}) {
         const depth = o.depth ?? 6;
         let a = 0;
-        for (const S of insideSheets(t, o)) a += Math.exp(-(((S.dep - depth) / 1.2) ** 2)) * (0.6 + 0.4 * h01(S.j, 1));
+        for (const S of insideSheets(t, o)) if (S.j % 2 === 0) a += Math.exp(-(((S.dep - depth) / 1.2) ** 2)) * (0.6 + 0.4 * h01(S.j, 1));   // (the low ones, that they run through)
         const g2 = drawingOf(t) % 2;
         return { col: g2 ? '#59c896' : '#6cd2a2', mag: '#c4609c', a: clamp(a * k * 0.35) };
     }
@@ -1293,6 +1325,15 @@ const SkyEv = (() => {
         g.save();
         if (k < 0.55) {
             const u = smooth(0, 0.42, k), cw = lerp(W * 0.08, W * 2.2, u ** 1.4);
+            // the picture blooms as it burns: a defocused copy of it laid over it and its light added
+            // again, so the column's edge melts into the white instead of standing as a step
+            if (u > 0.01) {
+                const src = layer('whiteSrc', g);
+                src.setTransform(1, 0, 0, 1, 0, 0);
+                src.drawImage(g.canvas, 0, 0);
+                frost(g, src, 16 + 90 * u, 'source-over', 0.9 * smooth(0, 0.5, u));
+                frost(g, src, 50 + 200 * u, 'lighter', 0.3 * u);
+            }
             const gr = g.createLinearGradient(x - cw, 0, x + cw, 0);
             gr.addColorStop(0, css(WH, 0));
             gr.addColorStop(0.3, css(WH, 0.6 * u));
