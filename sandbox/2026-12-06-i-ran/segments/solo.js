@@ -43,12 +43,12 @@
     // side of her head, her hair under the band (a hand check before it renders).
     const PH = { take: B(113, 2), tilt: B(113, 3), lift: B(114), on: B(114, 2) };
     function headphones(g, t, env) {
-        const v = 'pierClose', c = Journey.back(g, env, v, t, {}) ?? Journey.cam(v), m = marks('Journey', v);
+        const v = 'pierClose', c = Journey.back(g, env, v, t, {}) ?? Journey.cam(v), m = Journey.MARKS?.[v] ?? {};
         const tt = twos(t, T(113));
         const ka = { take: smooth(PH.take - beat * 0.5, PH.take, tt), tilt: smooth(PH.tilt, PH.tilt + beat, tt), on: smooth(PH.lift, PH.on, tt) };
         const ar = m.akane ?? [0.4, 0.6, -2.4], rr = m.riku ?? [0, 0, 0];
-        AkaneFig.draw(g, camOf(c), ar[0], ar[1], lightOf('Journey', v, ar[0], 0, ar[1], t), { view: 'crouch', t, psi: ar[2], holdOut: 1 - ka.take, tilt: ka.tilt, phones: ka.on });
-        RikuFig.kneel(g, camOf(c), rr[0], rr[1], lightOf('Journey', v, rr[0], 0, rr[1], t), { psi: rr[2] ?? 0, camera: c, take: ka.take, phonesTo: ka.on, phonesTarget: 'akane' });
+        AkaneFig.draw(g, camOf(c), ar[0], ar[1], Journey.light(v, ar[0], ar[1], 0, t), { view: 'crouch', t, psi: ar[2], holdOut: 1 - ka.take, tilt: ka.tilt, phones: ka.on });
+        RikuFig.kneel(g, camOf(c), rr[0], rr[1], Journey.light(v, rr[0], rr[1], 0, t), { psi: rr[2] ?? 0, camera: c, take: ka.take, phonesTo: ka.on, phonesTarget: 'akane' });
         Journey.fore?.(g, env, v, t, {});
     }
 
@@ -198,7 +198,7 @@
 
     // ------------------------------------------------------------------ the shots
     const ready = {
-        headphones: () => view('Journey', 'pierClose') && !!fn('AkaneFig', 'draw') && !!fn('RikuFig', 'kneel'),
+        headphones: () => !!G('Journey')?.MARKS?.pierClose && !!fn('AkaneFig', 'draw') && !!fn('RikuFig', 'kneel'),
         firstMusic: () => !!fn('AkaneFig', 'face') && !!G('AkaneFig')?.FACE?.night,
         train: () => view('Night', 'train') && !!fn('RikuFig', 'sit'),
         crane: () => view('Night', 'crane') && !!fn('AkaneFig', 'pressed') && !!fn('RikuFig', 'joystick'),

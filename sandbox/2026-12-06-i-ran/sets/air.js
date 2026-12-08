@@ -1103,3 +1103,94 @@ const Air = (() => {
         T.R([xa, 0.3, TP.SHORE], [xb, 0.3, TP.SHORE], litTown(c, pc('#efe9dc'), [0, 1, 0], [xa, 0, TP.SHORE], 0), 1.4, { alpha: 0.8 });
         T.F([[xa, 0, TP.SHORE - 1], [xb, 0, TP.SHORE - 1], [xb, 2.4, TP.SHORE - 1], [xa, 2.4, TP.SHORE - 1]], litTown(c, pc('#cbc4b4'), [0, 0, -1], [xa, 0, TP.SHORE], 0));
     }
+
+    // ---------------------------------------------------------------- clouds in a dome
+    // A cloud placed by direction (az, el in the world's dome, w and h in degrees): 'bar' a
+    // stratocumulus bar (a flat row of rounds, its belly lit gold by the sun under the horizon's
+    // rim), 'heap' a small cumulus, 'cirrus' combed streaks high up.
+    function domeCloud(g, c, q, azOff, seed) {
+        const p = domePt(c, q.az, q.el, azOff), sc = c.F * DEG, w = q.w * sc, h = q.h * sc;
+        if (c.depth(add(c.eye, sc3([Math.sin((q.az - azOff) * DEG), Math.sin(q.el * DEG), Math.cos((q.az - azOff) * DEG)], 100))) < 1) return;
+        if (p[0] < -w || p[0] > W + w || p[1] < -h * 2 || p[1] > H + h) return;
+        const cols = cloudPaints(q.az, q.el, { warm: q.warm ?? 0 }), L = cloudLight(c, azOff), r = P.rng(seed);
+        if (q.kind === 'cirrus') {
+            const lit = mix(dawnAt(q.az, q.el + 6), pc('#f6d7b4'), 0.55 + 0.4 * (1 - smooth(20, 90, Math.abs(q.az - SUN.az))));
+            for (let i = 0; i < 18; i++) {
+                const x0 = p[0] + (r() - 0.5) * w, y0 = p[1] + (r() - 0.5) * h, l = w * (0.2 + r() * 0.35), b = (r() - 0.5) * h * 0.6;
+                P.stroke(g, [[x0 - l / 2, y0 + b], [x0, y0], [x0 + l / 2, y0 - b * 0.6]], Math.max(1, h * (0.05 + r() * 0.1)), lit, { t0: 0.05, t1: 0.05, alpha: 0.32 + r() * 0.3, seed: seed + i });
+            }
+            return;
+        }
+        const puffs = [];
+        if (q.kind === 'bar') {
+            const n = Math.max(6, Math.round(w / Math.max(4, h * 0.6)));
+            for (let i = 0; i < n; i++) {
+                const u = (i + 0.5) / n - 0.5, rad = h * (0.32 + 0.22 * r()) * (1 - 0.6 * Math.abs(u * 2) ** 2);
+                puffs.push({ x: u * w + (r() - 0.5) * rad * 0.6, y: -rad * 0.5 + (r() - 0.5) * h * 0.15, rx: rad * (1.3 + 0.6 * r()), ry: rad, rz: rad * 0.8, z: h * 0.1 * r(), hs: h * 2.5 });
+                if (r() < 0.6) puffs.push({ x: u * w + (r() - 0.5) * rad, y: -rad * 1.0, rx: rad * 0.7, ry: rad * 0.6, rz: rad * 0.6, z: h * 0.2, hs: h * 2.5 });
+            }
+        } else puffs.push(...pile(w, h, seed, { floor: 0.3, wide: 0.36 }));
+        const box = { x: -w * 0.65, y: -h * 1.35, w: w * 1.3, h: h * 1.6 };
+        g.save();
+        g.translate(p[0], p[1]);
+        // the light comes from under the horizon near the sun: a bar is lit on its belly
+        const Lb = q.kind === 'bar' ? norm([L[0], 0.55, 0.35]) : L;
+        volume(g, puffs, box, { k: 1, L: Lb, c: cols, seed, h: Math.max(h, 8), rim: q.kind === 'bar' ? 0.5 : 0.25, shd: 0.2 });
+        g.restore();
+    }
+    // the clouds of the morning (their places in the town's dome)
+    const MORNING_CLOUDS = [
+        { kind: 'bar', az: 128, el: 2.4, w: 22, h: 1.3, warm: 0.6 }, { kind: 'bar', az: 112, el: 4.2, w: 15, h: 1.0, warm: 0.4 },
+        { kind: 'bar', az: 140, el: 6.5, w: 18, h: 1.4, warm: 0.6 }, { kind: 'bar', az: 96, el: 3.0, w: 9, h: 0.8 },
+        { kind: 'heap', az: 70, el: 7.5, w: 7, h: 3.2 }, { kind: 'heap', az: 84, el: 11, w: 4.5, h: 2.1 }, { kind: 'heap', az: 58, el: 4.6, w: 5, h: 2.0 },
+        { kind: 'cirrus', az: 100, el: 24, w: 30, h: 5 }, { kind: 'cirrus', az: 70, el: 30, w: 22, h: 4 }, { kind: 'cirrus', az: 135, el: 16, w: 26, h: 3 },
+        { kind: 'heap', az: 36, el: 6, w: 6, h: 2.6 }, { kind: 'bar', az: 20, el: 3.5, w: 14, h: 1.1 }, { kind: 'heap', az: 175, el: 9, w: 6, h: 2.4, warm: 0.7 },
+        { kind: 'cirrus', az: 200, el: 20, w: 30, h: 5 }, { kind: 'heap', az: 230, el: 8, w: 7, h: 2.8 }, { kind: 'heap', az: 300, el: 7, w: 5, h: 2.2 },
+        { kind: 'bar', az: 260, el: 3, w: 18, h: 1.2 }, { kind: 'cirrus', az: 320, el: 26, w: 28, h: 4 }, { kind: 'heap', az: 345, el: 10, w: 4, h: 1.8 },
+    ];
+    function skyPaint(g, c, azOff, o = {}) {
+        domeBed(g, c, { azOff, x0: o.x0, y0: o.y0, x1: o.x1, y1: o.y1, seed: o.seed });
+        // the sun's aureole when it is near the frame
+        const sp = domePt(c, SUN.az, SUN.el, azOff);
+        if (sp[0] > -600 && sp[0] < W + 600 && c.depth(add(c.eye, sc3(sunVec(azOff), 100))) > 0) {
+            P.glow(g, sp[0], sp[1], 420, 260, pc('#ffd9a0'), 0.35, 'screen');
+            P.glow(g, sp[0], sp[1], 120, 90, pc('#fff3d8'), 0.6, 'screen');
+        }
+        (o.clouds ?? MORNING_CLOUDS).forEach((q, i) => domeCloud(g, c, q, azOff, 'air/cl/' + (o.seed ?? '') + i));
+    }
+
+    // ---------------------------------------------------------------- the right bank's town
+    function viaduct(T, xa, xb) {
+        const { c, g } = T, z0 = TP.RAILZ - 4.5, y0 = 6.2, y1 = 8.2;
+        if (xb <= xa) return;
+        const fc = [[xa, y0, z0], [xb, y0, z0], [xb, y1, z0], [xa, y1, z0]], n = [0, 0, -1];
+        // the piers under the deck, then the deck's sunlit face, its cornice, the parapet, the masts
+        for (let x = Math.ceil(xa / 20) * 20; x <= xb; x += 20) {
+            const q = [[x - 1, 0.8, z0 + 1.5], [x + 1, 0.8, z0 + 1.5], [x + 1, y0, z0 + 1.5], [x - 1, y0, z0 + 1.5]];
+            T.F(q, litTown(c, TK.concrete, n, q[0], sunlit(add(q[2], [0, -0.6, -0.2]), WORLD.sv) * 0.5));
+        }
+        const lit = 1, deck = litTown(c, TK.concrete, n, fc[0], lit);
+        T.Q(fc, deck, { seed: 'via' + xa, flat: true });
+        T.R([xa, y0 + 0.05, z0], [xb, y0 + 0.05, z0], tone(deck, -0.2, 0.1), 1.2, { alpha: 0.7 });
+        T.R([xa, y1, z0], [xb, y1, z0], tone(deck, 0.12), 1.4, { alpha: 0.9 });
+        T.F([[xa, y1, z0], [xb, y1, z0], [xb, y1, z0 + 9], [xa, y1, z0 + 9]], litTown(c, TK.slab, [0, 1, 0], fc[0], 0.5));
+        for (let x = Math.ceil(xa / 50) * 50; x <= xb; x += 50) {
+            const a = [x, y1, z0 + 0.4], b = [x, y1 + 6.5, z0 + 0.4], col = litTown(c, TK.steel, n, a, 1);
+            T.R(a, b, col, clamp(c.scaleAt(a) * 0.15, 0.6, 2), { taper: false });
+            T.R(b, [x, y1 + 6.2, z0 + 5], col, clamp(c.scaleAt(a) * 0.08, 0.5, 1.4), { taper: false });
+        }
+        for (const dy of [5.6, 5.0]) { const pts = []; for (let x = xa; x <= xb; x += 10) pts.push(c.pt([x, y1 + dy - 0.3 * Math.sin(((x % 50) / 50) * Math.PI), z0 + 3.5])); g.strokeStyle = css(litTown(c, TK.wire, [0, 1, 0], fc[0], 0), 0.7); g.lineWidth = 0.8; g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); }
+    }
+    function townBand(T, d0, d1, zr, o = {}) {
+        const { c } = T, ex = c.eye[0], G = TP.GROUND, xa = ex + d0, xb = ex + d1;
+        const items = houses().filter((b) => { const d = b.x - ex; return d >= d0 && d < d1 && b.z > zr[0] - 12 && b.z < zr[1] + 12; })
+            .map((b) => ({ d: c.depth([b.x, 4, b.z]), draw: () => (b.tree ? treeTop(T, b) : b.flat ? flatBlock(T, b) : gableHouse(T, b)) }));
+        // the viaduct in 20 m pieces among them
+        if (o.via) for (let x = Math.max(30, Math.floor(xa / 20) * 20); x < xb; x += 20) { const x0 = Math.max(x, xa, 30), x1 = Math.min(x + 20, xb); if (x1 > x0) items.push({ d: c.depth([x0, 6, TP.RAILZ - 4.5]), draw: () => viaduct(T, x0, x1) }); }
+        if (o.poles) for (const L of o.poles) items.push({ d: c.depth([L.x, 6, c.eye[2]]) + 0.5, draw: () => poleLine(T, L.x, L.zs, { drops: L.drops }) });
+        items.sort((a, b) => b.d - a.d);
+        // the land under them: lanes and gardens in the shade
+        const ground = [[xa, G, zr[0]], [xa, G, zr[1]], [xb, G, zr[1]], [xb, G, zr[0]]];
+        T.Q(ground, litTown(c, TK.lane, [0, 1, 0], [xa, G, (zr[0] + zr[1]) / 2], 0), { seed: 'gr' + d0, flat: false, drift: 0.05 });
+        for (const it of items) it.draw();
+    }

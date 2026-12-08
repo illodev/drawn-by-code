@@ -156,7 +156,9 @@ const Konbini = (() => {
     function cam(view) {
         if (!cams[view]) {
             const v = VIEWS[view];
-            const c = P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG), v.eye[1], v.eye[2] + Math.cos(v.yaw * DEG)], f: v.f, cx: W / 2, cy: v.cy });
+            // (a view with a pitch — the solo's 'chest' — tilts up by it; the others are level)
+            const c = v.pitch ? P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG) * Math.cos(v.pitch * DEG), v.eye[1] + Math.sin(v.pitch * DEG), v.eye[2] + Math.cos(v.yaw * DEG) * Math.cos(v.pitch * DEG)], level: false, f: v.f, cx: W / 2, cy: v.cy })
+                : P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG), v.eye[1], v.eye[2] + Math.cos(v.yaw * DEG)], f: v.f, cx: W / 2, cy: v.cy });
             c.view = view;
             c.marks = v.marks;
             c.soft = v.soft ?? 0;
@@ -2465,11 +2467,13 @@ const Konbini = (() => {
         if (soft > 0) Motion.sprite('konbini/back/' + view + '/soft' + soft, box, env.k, (gg) => soften(gg, sp.canvas, soft * env.k)).draw(g);
         else sp.draw(g);
         if (o.life !== false) live(g, env, view, t, o);
+        if (view === 'chest') chestBack(g, env, t, o);   // the solo: the chest's inside, the cast between
     }
     // Whatever stands in front of the cast: nothing in the three views of the style test, unless
     // time is stopped in 'aisle' (a petal hangs by the lens); the magazine in 'over', 'eyes' and
     // 'feet' (o.magazine, see «the magazine»).
     function fore(g, env, view, t = 0, o = {}) {
+        if (view === 'chest') return chestFore(g, env, t, o);   // the solo: see «the ice-cream chest»
         if ((view === 'aisle' || view === 'stop') && o.stopped && o.petal !== false) stoppedPetal(g, env, cam(view), o.petal || {});
         const m = o.magazine;
         if (m === false) return;
