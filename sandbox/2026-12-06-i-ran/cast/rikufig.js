@@ -3044,6 +3044,41 @@ const RikuFig = (() => {
         const R = ENTER.copy, c1 = Math.cos(R.a), s1 = Math.sin(R.a), M = Konbini.MAG;
         return { o: [0.194 + c1 * R.D, 0.797 + s1 * R.D, R.z + M.w / 2], up: [-s1, c1, 0], n: [c1, s1, 0], t: R.t };
     }
+    // THE TAKE: his right hand takes the copy off the tier by its top, near the spine corner, as one
+    // takes a magazine from a sloping rack: the web of the hand on the top edge, the thumb flat down
+    // the cover (its pad 4 cm under the top and 5 cm in from the spine), the index, middle and ring
+    // fingers spread over the top edge and down behind the copy (between it and the copy behind it,
+    // their pads 5 cm down), the little finger curled loose in front, by the spine; the wrist
+    // straight, the hand's way down into the copy at 17° below the cover's normal. Handedness: he
+    // faces −x at the rack, so his right is +z, the spine's side; with u into the copy and w (the back
+    // of the hand) up the copy, a right hand's thumb (v = u × w) comes out at −z, away from the spine,
+    // which puts the little finger by the spine and the three fingers between. Seen from the 'enter'
+    // camera (up the aisle, +z, above): the thumb along the cover, the back of the hand on the top
+    // edge, the three fingers going over it and out of sight behind the copy (copyBox), the little
+    // finger by the spine. No photograph of this grip was found; it is worked out from the grip's
+    // anatomy and the tier's measurements (the index knuckle 6 cm in from the spine, 3 cm over the
+    // top edge, 4 mm behind the cover; each finger's knuckle bent until its pad is just behind the
+    // copy, the thumb turned until its pad lies on the cover, no bone through the copy by more than
+    // 0.6 mm). (It was a handshake grip on the spine edge before: from this camera, the back of a
+    // fist with the thumb hooked over.)
+    const TAKE = { index: [43, 24, 10, 8], middle: [47, 22, 10, 1], ring: [41, 24, 12, -7], little: [62, 44, 22, -14], thumb: { out: -2, down: 44, nail: [-0.95, 0, -0.3], bend: [4, 6] } };
+    const TAKE_AT = { al: 0.3, s: 0.06, h: 0.03, d: -0.004 };
+    // F: the closed magazine's cover as a frame: o its lower corner at the spine, up, across (from the
+    // spine to the fore-edge), n (out of the cover). The thumb comes out along across: up × n = across.
+    function takeGrip(F) {
+        const M = Konbini.MAG, u = unit(add(mul(F.n, -Math.cos(TAKE_AT.al)), mul(F.up, -Math.sin(TAKE_AT.al)))), w = perp(F.up, u), v = cross(u, w);
+        const kn = mul(Hand3.FINGERS.index.at, 0.97), k = add(add(add(F.o, mul(F.across, TAKE_AT.s)), mul(F.up, M.h + TAKE_AT.h)), mul(F.n, TAKE_AT.d));
+        return { wrist: sub(k, add(add(mul(u, kn[0]), mul(v, kn[1])), mul(w, kn[2]))), u, w, side: 'right', pose: TAKE };
+    }
+    // the cover's frame of the copy on the tier, and of the magazine in his hand (spreadAt: the cover is
+    // half R's outside; closed, the two halves lie together along N)
+    const rackFrame = (R) => ({ o: R.o, up: R.up, n: R.n, across: [0, 0, -1] });
+    const magFrame = (geo) => { const R = geo.halves[1], M = Konbini.MAG; return { o: geo.at(R, 0, 0, M.t), up: unit(geo.S), n: mul(R.N, -1), across: unit(R.E) }; };
+    // the copy on the tier as a box the hand goes behind (its fingers behind it)
+    function copyBox(R, V) {
+        const M = Konbini.MAG, across = [0, 0, -1];
+        return V.box({ c: add(add(add(R.o, mul(across, M.w / 2)), mul(R.up, M.h / 2)), mul(R.n, -R.t / 2)), ax: [across, R.up, R.n], h: [M.w / 2, M.h / 2, R.t / 2] });
+    }
     const qq = (h) => qOf(unit(h.u), perp(h.w, unit(h.u)));
     function mixGrip(a, b, k) {
         if (k <= 0) return a;
@@ -3058,12 +3093,6 @@ const RikuFig = (() => {
     // (spreadAt with open 0: the halves both along N from the spine; psi = his heading + 90° turns the
     // cover, half R's outside, to face him)
     function chestPose(x, z, psi) { const f = yawDir([0.09, 0, 0.3], psi); return { C: [x + f[0], 1.3, z + f[2]], beta: Math.PI / 2, psi: psi + Math.PI / 2, open: 0, bow: 0 }; }
-    // the right hand on the closed magazine's spine, half way up (the hold's grip: the thumb on the
-    // cover, half R's outside)
-    function spineGrip(geo) {
-        const R = geo.halves[1], S = unit(geo.S), M = Konbini.MAG, A = mul(R.N, -1);
-        return edgeGrip(geo.at(R, 0, 0.42, M.t), mul(unit(R.E), -1), S, A, 'right', 2 * M.t);
-    }
     function enterState(t, o) {
         const T0 = Song.B(57), take = o.take ?? Song.B(58, 2), bl = (Song.B(58) - Song.B(57)) / 4, tt = Song.twos(t, T0);
         const bb = (tt - T0) / bl, b = (tt - take) / bl;
@@ -3090,18 +3119,19 @@ const RikuFig = (() => {
             if (kOpen > 0) { const h0 = Konbini.held(0); pose = { C: lerp3(chest.C, h0.C, kOpen), beta: lerp(Math.PI / 2, h0.beta, kOpen), psi: s.psi + (1 - kOpen) * Math.PI / 2, open: h0.open * kOpen, bow: h0.bow * kOpen }; }
         }
         const geo = pose && Konbini.spreadAt(pose);
-        // the right hand: hanging, reaching to the copy's spine (from a beat before the take), on it,
-        // the magazine's spine in it, then off it to the turned cover's edge
-        const R = rackCopy(), rackGrip = { ...edgeGrip(add(R.o, mul(R.up, 0.13)), [0, 0, 1], R.up, R.n, 'right', R.t), swivel: yawDir([0.55, -0.6, -0.6], s.psi) };
+        // the right hand: hanging, reaching to the copy's top by the spine (from a beat before the
+        // take), taking it by the top (THE TAKE), lifting it so, then off it to the turned half's
+        // lower corner (THE HOLD) as it opens
+        const R = rackCopy(), rackGrip = { ...takeGrip(rackFrame(R)), swivel: yawDir([0.55, -0.6, -0.6], s.psi) };
         const grips = (Bd) => {
             const sh = Bd.shoulder;
             let right = mixGrip(hangR(sh[1], s.psi), rackGrip, smooth(-0.75, -0.05, b));
-            if (geo) right = kOpen > 0 ? mixGrip({ ...spineGrip(Konbini.spreadAt(chestPose(s.x, s.z, s.psi))), swivel: yawDir([0.6, -1, -0.3], s.psi) }, holdHand(geo, 1), smooth(0.1, 0.9, kOpen)) : { ...spineGrip(geo), swivel: yawDir([0.6, -1, -0.3], s.psi) };
+            if (geo) right = mixGrip({ ...takeGrip(magFrame(geo)), swivel: yawDir([0.6, -1, -0.3], s.psi) }, holdHand(geo, 1), smooth(0.1, 0.9, kOpen));
             const kL = smooth(0.55, 1.05, b), left = kL > 0 && geo ? mixGrip(gripOf(Bd.left) ?? holdHand(geo, 0), holdHand(geo, 0), kL) : null;
             return [left, right];
         };
         const lean = 0.07 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.5, b)), stoop = 0.22 * smooth(-0.9, -0.2, b) * (1 - smooth(0.1, 0.6, b));
-        const boxes = geo ? magBoxes(geo, V) : null;
+        const boxes = geo ? magBoxes(geo, V) : [copyBox(R, V)];
         const fig = { ...base, psi: s.psi, on: 0.6, turn: 0, lean, stoop, nod: 0.1 + 0.1 * kOpen, grip: (cw, Bd) => grips(Bd).map((h) => h && armTo(h, h.side === 'right' ? Bd.shoulder[1] : Bd.shoulder[0], s.psi, HOLD, boxes)) };
         if (!geo) return draw(g, cam, s.x, s.z, Ls, fig);
         // the magazine before or behind him as it is nearer the camera than his chest or not, and the

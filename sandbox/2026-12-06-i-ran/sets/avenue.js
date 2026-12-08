@@ -360,7 +360,7 @@ const Avenue = (() => {
     // graded with it through the crossing's grade, twice: without the lights, and with them (the
     // lamps' warm light on the shutters and pools on the paving, the machine's white), what they
     // add laid over the graded painting as light (Crossing.nightGrade). Its HOUR is 'night'.
-    const NTINT = pc('#2e3656'), NLAMP = pc('#f2e4cc'), NVEND = pc('#e4f2ee');
+    const NTINT = pc('#2e3656'), NLAMP = pc('#efe6c2'), NVEND = pc('#e4f2ee');
     const NIGHT = {
         // the arches whose lamps are on (dimmed): the odd ones
         lamp: (i) => (i % 2 === 1 ? 1 : 0),
@@ -384,7 +384,14 @@ const Avenue = (() => {
     }
     // the night's light on a paint (road.js's, without its sky's haze: the roof is over it); with
     // lights, the lamps' and the machine's added
-    const nightLight = (lights) => (col, z, k = 0, y = 1.2, x = 0) => {
+    // (the avenue's paints are warm pastels: through the crossing's grade, which keeps each paint's
+    // own colour, and the print's finish they came out mauve beside the station road's blue-grey
+    // night. At night each keeps a third of its colour and takes the night asphalt's cool cast,
+    // as road.js's ground does; a figure's paints keep theirs: cool false)
+    const NCAST = (() => { const a = pc('#5d6168'), y = 0.299 * a[0] + 0.587 * a[1] + 0.114 * a[2]; return a.map((v) => v / y); })();
+    const coolN = (col) => { const y = 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]; return col.map((v, j) => clamp(y * NCAST[j] + (v - y) * 0.3, 0, 255)); };
+    const nightLight = (lights, cool = true) => (col, z, k = 0, y = 1.2, x = 0) => {
+        if (cool) col = coolN(col);
         const v = 0.4 + 0.07 * k + 0.05 * clamp(y / 6);
         let out = mix([col[0] * v * 0.82, col[1] * v * 0.88, col[2] * v * 1.12], NTINT, 0.36 - 0.06 * k);
         if (!lights) return out;
@@ -410,7 +417,7 @@ const Avenue = (() => {
             for (let i = 0; i <= NB; i++) {
                 if (!S.lampOn(i) || ribZ(i) < z0 - NIGHT.reach || ribZ(i) > z1 + NIGHT.reach) continue;
                 const p = [side * HALF, 3.3, ribZ(i)], sc = S.sAt(p[2], p[0], p[1]), [x, y] = c.pt(p);
-                P.glow(g, x, y, sc * NIGHT.reach * 0.95, sc * 2.6, NLAMP, 0.3, 'screen');
+                P.glow(g, x, y, sc * NIGHT.reach * 0.95, sc * 2.8, NLAMP, 0.62, 'screen');
             }
         });
     }
@@ -418,7 +425,7 @@ const Avenue = (() => {
     // light(lights) the light on a paint, glowing what gives light of its own, lamp(arch) whether
     // its lamps are on, shop(s, o) the shop as it is then (shut: its shutter down)
     const HOURS = {
-        night: { light: (lights) => NLIGHTS[lights ? 1 : 0], glowing: (col) => col, lamp: NIGHT.lamp, shop: (s) => ({ ...s, shut: true, last: false, hour: 'night' }) },
+        night: { light: (lights) => NLIGHTS[lights ? 1 : 0], figure: (lights) => nightLight(lights, false), glowing: (col) => col, lamp: NIGHT.lamp, shop: (s) => ({ ...s, shut: true, last: false, hour: 'night' }) },
     };
 
     // ------------------------------------------------------------------ painting a view
@@ -646,7 +653,8 @@ const Avenue = (() => {
         // what the lights lay on the glaze: the mouth's long smear, each open shop's spill and,
         // in the evening, a pool under every pair of lamps and the far lamps mirrored
         if (along) P.veil(g, [f(-1.4, END), f(1.4, END), f(2.6, 6), f(-2.6, 6)], f(0, END), f(0, 9), pc('#ffe3d0'), S.eve ? 0.32 : 0.55, 0);
-        for (const s of SHOPS) if (!s.shut && s.z0 < 44) {
+        // (at an hour the shops are as the hour has them: shut, no spill)
+        for (const s of SHOPS) if (!s.shut && s.z0 < 44 && !S.hour) {
             const x0 = s.side * (HALF - 0.1), x1 = s.side * (HALF - 2.5), zm = (s.z0 + s.z1) / 2;
             if (!seen(x0, zm) || !seen(x1, zm)) continue;
             // (seen square on, a spill's edges would be ruled: looking across, they are blurred to a glow)
@@ -664,27 +672,51 @@ const Avenue = (() => {
         });
         // (looking across: each pool is the lamps' circle of 1.8 m on the paving, as the camera sees it;
         // at night only the lit arches', wider and dimmer, in the painting with the lights, and the
-        // drinks machine's white before it)
+        // drinks machine's white before it: laid row by row, exactly, see groundGlow)
         const night = S.hour === 'night' && S.lights;
         if (night) within(g, quad(-HALF, HALF, zn, END), () => {
-            const V = NIGHT.vend, ctr = [V.p[0] - 1.0, 0, V.p[2]];
-            if (!seen(ctr[0], ctr[2])) return;
-            const ring = c.poly(E.ring(ctr, [1, 0, 0], [0, 0, 1], 1.6, 16)), [x, y] = f(ctr[0], ctr[2]);
-            if (ring.length < 3) return;
-            const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
-            P.glow(g, x, y, (Math.max(...xs) - Math.min(...xs)) / 2, Math.max(2, (Math.max(...ys) - Math.min(...ys)) / 2), NVEND, 0.34, 'screen');
+            const V = NIGHT.vend;
+            groundGlow(E, [V.p[0] - 0.9, V.p[2]], 1.4, 1.0, NVEND, 0.3);
+            for (let i = 0; i <= NB; i++) if (S.lampOn(i)) for (const side of [-1, 1]) groundGlow(E, [side * 2.64, ribZ(i)], 2.6, 2.4, NLAMP, 0.62);
         });
-        if ((S.eve || night) && !along) within(g, quad(-HALF, HALF, zn, END), () => {
+        if (S.eve && !along) within(g, quad(-HALF, HALF, zn, END), () => {
             for (let i = NB; i >= 0; i--) for (const side of [-1, 1]) {
-                if (night && !S.lampOn(i)) continue;
                 const ctr = [side * 2.64, 0, ribZ(i)];
                 if (!seen(ctr[0], ctr[2]) || !c.shows([[ctr[0] - 1.8, 0, ctr[2] - 1.8], [ctr[0] + 1.8, 0, ctr[2] + 1.8]])) continue;
-                const ring = c.poly(E.ring(ctr, [1, 0, 0], [0, 0, 1], night ? 2.6 : 1.8, 16));
+                const ring = c.poly(E.ring(ctr, [1, 0, 0], [0, 0, 1], 1.8, 16));
                 if (ring.length < 3) continue;
                 const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), [x, y] = f(ctr[0], ctr[2]);
-                P.glow(g, x, y, (Math.max(...xs) - Math.min(...xs)) / 2, Math.max(2, (Math.max(...ys) - Math.min(...ys)) / 2), night ? NLAMP : T.lamp, night ? 0.2 : 0.4, 'screen');
+                P.glow(g, x, y, (Math.max(...xs) - Math.min(...xs)) / 2, Math.max(2, (Math.max(...ys) - Math.min(...ys)) / 2), T.lamp, 0.4, 'screen');
             }
         });
+    }
+    // A pool of light on the paving round [x, z]: rx, rz its reach across and along (m), as a
+    // gaussian, laid with screen. For a rig's camera (level, looking across) each row of the frame
+    // is one x, so the pool is laid row by row, each row a gradient along it: exact, and so the
+    // same in two strips of the ground painted from two stations and sheared to one camera (a pool
+    // drawn as one ellipse on the screen came apart at the strips' joins). Other cameras: an ellipse.
+    const GS = [-2.2, -1.6, -1.1, -0.6, 0, 0.6, 1.1, 1.6, 2.2];
+    function groundGlow(E, [x0, z0], rx, rz, col, a) {
+        const { g, c } = E, ey = c.eye[1], look = Math.sign(c.fwd[0]);
+        if (!c.view.rig || Math.abs(c.fwd[0]) < 0.99) {
+            const [x, y] = c.pt([x0, 0, z0]), s = c.F / Math.max(0.5, c.depth([x0, 0, z0]));
+            if (c.depth([x0, 0, z0]) > 0.5) P.glow(g, x, y, rz * s, Math.max(2, rx * s * 0.3), col, a, 'screen');
+            return;
+        }
+        g.save();
+        g.globalCompositeOperation = 'screen';
+        const step = 2;
+        for (let v = Math.ceil(c.cy) + 1; v < FH + step; v += step) {
+            const d = (c.F * ey) / (v + step / 2 - c.cy), x = c.eye[0] + look * d, k = a * Math.exp(-((x - x0) * (x - x0)) / (rx * rx));
+            if (k < 0.004 || d < c.near) continue;
+            const u0 = c.pt([x, 0, z0])[0], su = (rz * c.F) / d;
+            if (u0 + 2.2 * su < -50 || u0 - 2.2 * su > FW + 50) continue;
+            const grd = g.createLinearGradient(u0 - 2.2 * su, 0, u0 + 2.2 * su, 0);
+            for (const q of GS) grd.addColorStop((q + 2.2) / 4.4, css(col, k * Math.exp(-q * q)));
+            g.fillStyle = grd;
+            g.fillRect(u0 - 2.2 * su, v, 4.4 * su, step);
+        }
+        g.restore();
     }
 
     // ------------------------------------------------------------------ the roof
@@ -3236,6 +3268,7 @@ const Avenue = (() => {
     // the kit, for sets that paint in the avenue's manner and add worlds to its rigs (sets/road.js)
     const kit = { P, T, pc, mix, mul, tone, css, clamp, lerp, smooth, W, H, tools, boxed, area, grade, poly, rule, rect, mid, wallQ, faceQ, cellOn, centre, within, makeCam, sideCam, sideZ, RIGS, WORLDS, SPEED, AZ_Z, STOCK, frameOf: (E, s) => frameOf(E, s), bicycle: (...a) => bicycle(...a), crate: (...a) => crate(...a), card: (...a) => card(...a), sheet: (...a) => sheet(...a), aBoard: (...a) => aBoard(...a), pot: (...a) => pot(...a), shutter: (...a) => shutter(...a), upperWindow: (...a) => upperWindow(...a), aircon: (...a) => aircon(...a), nobori: (...a) => nobori(...a), scooter: (...a) => scooter(...a), shelves: (...a) => shelves(...a), heap: (...a) => heap(...a), lying: (...a) => lying(...a) };
     // a paint under an hour's light at a place, before any grade: (col, z, k, y, x) → paint
-    const hourLight = (hour, lights = false) => { const f = HOURS[hour].light(lights); return (col, z, k = 0, y = 1.2, x = 0) => f(pc(col), z, k, y, x); };
+    // (for a figure: its paints keep their own colour)
+    const hourLight = (hour, lights = false) => { const f = HOURS[hour].figure(lights); return (col, z, k = 0, y = 1.2, x = 0) => f(pc(col), z, k, y, x); };
     return { VIEWS, SHOPS, HALF, EAVE, APEX, BAY, END, NB, ribZ, T, cam, back, units, at, under, hourLight, NIGHT, RIGS, sideBack, sideZ, sideCam, sidePrepare, kit };
 })();

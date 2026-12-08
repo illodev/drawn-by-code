@@ -1812,7 +1812,7 @@ const AkaneFig = (() => {
             // long hair rise and spread from her face's middle, on twos, on a slow wave
             const lift = clamp(o.lift ?? o.events?.beam ?? 1);
             var HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (44 + 8 * Math.sin(tw * 1.3)) };
-            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL } });
+            Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL });
         } finally { Object.assign(C0, keep); }
         // the light from straight above: the fringe's shade on her forehead and lids, the shade under her chin
         g.save(); g.translate(X, Y); g.scale(SC, SC);

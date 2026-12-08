@@ -52,7 +52,7 @@ const Town = (() => {
         bank: { eye: [-30, 15, 10], yaw: -5, f: 1500, cy: 470 },
         // bars 81–89: under the viaduct
         under: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 680, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
-        tray: { eye: [-26.27, 7.86, 146.14], yaw: 2, f: 1450, cy: 470, night: true, near: true, marks: { riku: SIT } },
+        tray: { eye: [-26.24, 7.9, 146.12], yaw: 2, f: 1450, cy: 300, night: true, near: true, marks: { riku: SIT } },
         under2: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1300, cy: 590, night: true, near: true, marks: { riku: SIT } },
         path: { eye: [-26.62, 8.3, 146.5], yaw: 176, f: 1100, cy: 560, night: true, marks: { riku: SIT } },
         // the tilt-up from 'under' (bars 87–89): the same eye and lens on a painting as tall as the
@@ -175,6 +175,7 @@ const Town = (() => {
     // (the drinks machine's tube light, cold white with green in it, as it must land after the finish)
     // (the print's white is a cream: a cold light lands as a pale green-grey, like the crossing's tubes)
     const VENDC = tgt('#a4b69a'), VENDL = tgt('#bec6a8');
+    const tgtA = (k) => tgt('#' + k.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''));   // (a colour as it must land after the finish)
     let LIGHTS = true;   // false while a night painting is made without its lights
     const NLIT = new WeakSet();
     function litN(c, col, n, p, k = 1) {
@@ -187,7 +188,11 @@ const Town = (() => {
         let v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], NIGHT_TINT, 0.36 - 0.06 * kk);
         if (LIGHTS) {
             let lamp = 0, lc = LAMPC, best = 0;
+            // (the machine does not light its own front, nor the ground as flat strips: its pool on
+            // the ground is its washes, shaped, see machineLight)
+            const own = (p[2] >= MACH.z - 0.06 && p[0] > MACH.x0 - 0.05 && p[0] < MACH.x1 + 0.05 && p[1] < MACH.y + MACH.h + 0.1) || ny > 0.9;
             for (const q of nightLights()) {
+                if (own && q[5] === VENDC) continue;
                 const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d2 = dx * dx + dy * dy + dz * dz;
                 if (d2 > q[3] * q[3] * 6) continue;
                 const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * Math.sqrt(d2) + 1e-6)) * 0.75 + 0.25), e = q[4] * f * Math.exp(-d2 / (q[3] * q[3]));
@@ -2090,6 +2095,63 @@ const Town = (() => {
         poly(g, R(0.08, 0.2, 0.28, 0.37), tone(blue, 0.05));
         poly(g, R(0.09, 0.19, 0.29, 0.345), lit(c, VM.dark, fn, ctr));
         if (s > 120) poly(g, R(0.09, 0.19, 0.29, 0.3), lit(c, VM.steel, [0, 1, 0], ctr));
+        // at arm's length (the tray's insert): the light falling off down the panel away from the
+        // window and the poster, its wear (scratches, the shoes' scuffs along its foot), the label
+        // over the tray, a sticker, the kick plate's vents and its feet, the dark under it
+        if (s > 300) {
+            const shade = (pts, v0, v1, a0, a1) => { const A = q(0.5, v0), B = q(0.5, v1), gr = g.createLinearGradient(A[0], A[1], B[0], B[1]); gr.addColorStop(0, css(VM.dark, a0)); gr.addColorStop(1, css(VM.dark, a1)); g.save(); P.path(g, pts); g.fillStyle = gr; g.fill(); g.restore(); };
+            // (the window's and the poster's light runs down the panel from above and dies out at its foot)
+            { const A = q(0.5, 0.64), B = q(0.5, 0.08), gr = g.createLinearGradient(A[0], A[1], B[0], B[1]), hi = mix(blue, mul(mix(VM.blue, VENDC, 0.3), 0.85), 0.75);
+              gr.addColorStop(0, css(hi)); gr.addColorStop(0.55, css(mix(hi, blue, 0.6))); gr.addColorStop(1, css(blue));
+              g.save(); P.path(g, R(0.0, 1, 0.08, 0.64)); g.fillStyle = gr; g.fill(); g.restore();
+              const cup = R(0.08, 0.2, 0.28, 0.37), tr = R(0.42, 0.94, 0.085, 0.4);
+              poly(g, cup, tone(mix(hi, blue, 0.5), 0.05)); poly(g, R(0.09, 0.19, 0.29, 0.345), lit(c, VM.dark, fn, ctr)); poly(g, R(0.09, 0.19, 0.29, 0.3), mix(lit(c, VM.steel, [0, 1, 0], ctr), VENDC, 0.3));
+              poly(g, tr, tone(mix(hi, blue, 0.45), 0.06)); poly(g, R(0.44, 0.92, 0.1, 0.38), lit(c, VM.dark, fn, ctr));
+              // inside it, in depth: its floor sloping down to us with its ribs, its walls, its back
+              // (the light that gets in from above falls on the floor's back half)
+              const X0 = M.x0 + 0.44 * W1, X1 = M.x0 + 0.92 * W1, Zb = M.z + 0.24, fl = mix(lit(c, VM.steel, [0, 1, 0], ctr), VENDC, 0.12), wl = tone(lit(c, VM.dark, fn, ctr), 0.04);
+              g.save(); P.path(g, R(0.44, 0.92, 0.1, 0.38)); g.clip();
+              poly(g, c.poly([[X0, y + 0.38, Zb], [X1, y + 0.38, Zb], [X1, y + 0.13, Zb], [X0, y + 0.13, Zb]]), tone(wl, -0.05, 0.03));
+              for (const [xa, xb] of [[X0, X0], [X1, X1]]) poly(g, c.poly([[xa, y + 0.1, M.z], [xb, y + 0.13, Zb], [xb, y + 0.38, Zb], [xa, y + 0.38, M.z]]), wl);
+              poly(g, c.poly([[X0, y + 0.1, M.z], [X1, y + 0.1, M.z], [X1, y + 0.13, Zb], [X0, y + 0.13, Zb]]), fl);
+              for (let k = 1; k < 10; k++) { const x = lerp(X0, X1, k / 10); line(g, c, [x, y + 0.101, M.z], [x, y + 0.131, Zb], tone(fl, -0.12, 0.05), Math.max(0.8, s * 0.0025), { taper: false, alpha: 0.75 }); line(g, c, [x + 0.006, y + 0.102, M.z], [x + 0.006, y + 0.132, Zb], tone(fl, 0.06), Math.max(0.6, s * 0.0012), { taper: false, alpha: 0.6 }); }
+              const lp = c.poly([[X0, y + 0.115, M.z + 0.1], [X1, y + 0.115, M.z + 0.1], [X1, y + 0.13, Zb], [X0, y + 0.13, Zb]]);
+              if (lp.length > 2) { P.path(g, lp); g.fillStyle = css(VENDL, 0.12); g.fill(); }
+              g.restore();
+              rule(g, q(0.42, 0.4), q(0.94, 0.4), tone(hi, 0.08), Math.max(1, s * 0.003), { taper: false, alpha: 0.8 });
+              rule(g, q(0.42, 0.085), q(0.94, 0.085), tone(blue, -0.1, 0.05), Math.max(1, s * 0.003), { taper: false, alpha: 0.8 }); }
+            const rr = P.rng('mclose'), lw2 = Math.max(0.8, s * 0.0016);
+            for (let k = 0; k < 40; k++) {
+                const u = rr(), v = 0.1 + rr() * 0.5, du = (rr() - 0.5) * 0.08, dv = (rr() - 0.5) * 0.025, lt = rr() < 0.55;
+                if (u > 0.4 && u < 0.96 && v < 0.43) continue;
+                rule(g, q(u, v), q(u + du, v + dv), lt ? tone(blue, 0.12, -0.03) : tone(blue, -0.14, 0.06), lw2 * (lt ? 0.8 : 1.2), { alpha: 0.55, seed: k });
+            }
+            for (let k = 0; k < 9; k++) { const u = 0.03 + rr() * 0.94, v = 0.085 + rr() * 0.05; if (u > 0.4 && u < 0.96) continue; P.dab(g, ...q(u, v), s * (0.012 + rr() * 0.03), s * (0.004 + rr() * 0.004), (rr() - 0.5) * 0.3, tone(blue, -0.2, 0.08), { alpha: 0.5, seed: k + 40 }); }
+            for (let k = 0; k < 5; k++) { const u = 0.04 + rr() * 0.9, v = 0.4 + rr() * 0.18; P.dab(g, ...q(u, v), s * 0.006, s * 0.006, 0, tone(blue, -0.22, 0.1), { alpha: 0.7, seed: k + 60 }); P.dab(g, ...q(u, v - 0.003), s * 0.004, s * 0.003, 0, tone(blue, 0.12), { alpha: 0.5, seed: k + 70 }); }   // chips to the metal
+            // the label over the tray: white letters on navy
+            poly(g, R(0.57, 0.81, 0.418, 0.468), lit(c, VM.navy, fn, ctr));
+            rule(g, q(0.57, 0.468), q(0.81, 0.468), tone(lit(c, VM.navy, fn, ctr), 0.1), lw2, { taper: false, alpha: 0.7 });
+            P.letter(g, 'トリダシ', (i) => { const o = q(0.588 + i * 0.054, 0.46), e = q(0.588 + i * 0.054 + 0.042, 0.46), d = q(0.588 + i * 0.054, 0.426); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: mix(lit(c, pc('#eef0ea'), fn, ctr), pc('#eef0ea'), 0.6), w: clamp(s * 0.0024, 1, 3) });
+            // a sticker the operator left: a white card with a red bar and a few lines, its corner lifting
+            const sk = lit(c, pc('#efece2'), fn, ctr);
+            poly(g, [q(0.06, 0.47), q(0.3, 0.47), q(0.3, 0.56), q(0.075, 0.56), q(0.06, 0.545)], sk);
+            poly(g, R(0.06, 0.3, 0.535, 0.56), lit(c, pc('#c8443a'), fn, ctr), 0.95);
+            P.letter(g, 'コショウ', (i) => { const o = q(0.08 + i * 0.045, 0.557), e = q(0.08 + i * 0.045 + 0.034, 0.557), d = q(0.08 + i * 0.045, 0.538); return { o, u: [e[0] - o[0], e[1] - o[1]], v: [d[0] - o[0], d[1] - o[1]] }; }, { col: sk, w: clamp(s * 0.0014, 0.8, 2) });
+            for (const v of [0.515, 0.497, 0.479]) rule(g, q(0.08, v), q(v === 0.479 ? 0.2 : 0.28, v), lit(c, T.ink, fn, ctr), lw2 * 0.8, { alpha: 0.6 });
+            poly(g, [q(0.06, 0.545), q(0.075, 0.56), q(0.07, 0.548)], tone(sk, -0.15, 0.06));
+            // the kick plate: its vents, its feet, the dark under the machine
+            const kp = lit(c, VM.dark, fn, ctr);
+            for (let k = 0; k < 9; k++) { const u = 0.12 + k * 0.085; poly(g, R(u, u + 0.055, 0.025, 0.05), tone(kp, -0.1, 0.05)); rule(g, q(u, 0.025), q(u + 0.055, 0.025), tone(kp, 0.08), lw2 * 0.7, { taper: false }); }
+            rule(g, q(0, 0.08), q(1, 0.08), tone(kp, 0.1), lw2 * 1.4, { taper: false });
+            for (const u of [0.03, 0.97]) poly(g, R(u - 0.025, u + 0.025, -0.01, 0.012), tone(lit(c, VM.steel, fn, ctr), -0.2, 0.05));
+            // the tray's insides: the back wall dark, the light that gets in along the top, the ribbed floor
+            const ins = lit(c, VM.dark, fn, ctr);
+            poly(g, R(0.44, 0.92, 0.22, 0.38), tone(ins, -0.08, 0.04));
+            const B1 = q(0.5, 0.38), B2 = q(0.5, 0.22), gr = g.createLinearGradient(B1[0], B1[1], B2[0], B2[1]);
+            gr.addColorStop(0, css(VENDL, 0.22)); gr.addColorStop(1, css(VENDL, 0));
+            g.save(); P.path(g, R(0.44, 0.92, 0.22, 0.38)); g.fillStyle = gr; g.fill(); g.restore();
+            for (const u of [0.44, 0.92]) poly(g, [q(u, 0.1), q(u + (u < 0.5 ? 0.03 : -0.03), 0.14), q(u + (u < 0.5 ? 0.03 : -0.03), 0.36), q(u, 0.38)], tone(ins, 0.05), 0.9);   // its side walls going in
+        }
         // its edges and its feet, the dirt along its foot
         for (const u of [0, 1]) rule(g, q(u, 0), q(u, M.h), tone(blue, -0.08, 0.05), clamp(s * 0.006, 0.8, 3), { taper: false });
         rule(g, q(0, M.h), q(1, M.h), tone(blue, 0.08), clamp(s * 0.008, 0.8, 3.5), { taper: false });
@@ -2124,7 +2186,7 @@ const Town = (() => {
     function machineLight(g, c) {
         if (!LIGHTS) return;
         const M = MACH, y = M.y, s = c.scaleAt([(M.x0 + M.x1) / 2, y + 1, M.z]);
-        for (const [reach, sp, al] of [[4.6, 1.5, 0.07], [3.2, 1.0, 0.1], [2.1, 0.55, 0.15], [1.1, 0.25, 0.22]]) {
+        for (const [reach, sp, al] of [[4.6, 1.5, 0.08], [3.2, 1.0, 0.12], [2.1, 0.55, 0.18], [1.1, 0.25, 0.28]]) {
             const fanq = [[M.x0 + 0.05, y + 0.02, M.z - 0.02], [M.x1 - 0.02, y + 0.02, M.z - 0.02], [Math.min(-25.95, M.x1 + sp * 0.2), y + 0.02, M.z - reach], [M.x0 - sp, y + 0.02, M.z - reach]];
             wash(g, c, fanq, VENDC, al, clamp(reach * s * 0.07, 2, 70));
         }
@@ -2175,7 +2237,7 @@ const Town = (() => {
         // the grass that creeps in from its edges
         for (const xe of [x0, x1]) for (let k = 0; k < 240; k++) {
             const zz = lerp(z0, z1, r()), p3 = [xe + (xe < -27 ? 1 : -1) * r() ** 2 * 0.5, CREST.y, zz];
-            if (c.depth(p3) < 0.25 || !inFrame(c, p3, 40)) continue;
+            if (c.depth(p3) < 0.25 || !inFrame(c, p3, 40) || (zz > MACH.z - 0.7 && p3[0] > MACH.x0 - 0.3)) continue;
             const q = c.pt(p3), sc = c.scaleAt(p3), h = sc * (0.03 + r() * 0.12), ln = (r() - 0.5) * h * 0.8, kk = r();
             if (sc < 25) continue;
             P.stroke(g, [[q[0], q[1]], [q[0] + ln * 0.4, q[1] - h * 0.6], [q[0] + ln, q[1] - h]], clamp(sc * 0.006, 0.8, 4), lit(c, kk < 0.4 ? T.grassDark : kk < 0.85 ? T.grass : T.grassLit, [0.3, 0.8, 0], p3), { t0: 1, t1: 0.1, alpha: 0.9, seed: k });
@@ -2306,9 +2368,10 @@ const Town = (() => {
         for (let k = 0; k < 16; k++) { const a = rr() * 6.283, yy = at(a); if (Math.cos(a + roll) < 0.2) { rr(); continue; } const xx = (rr() - 0.5) * L * 0.85; P.dab(g, xx, yy, D * 0.05, D * 0.05 * Math.max(0.3, Math.cos(a + roll)), 0, band, { alpha: 0.8, seed: k }); }
         // round: dark along its foot, the machine's light along its top, the highlight
         const gr = g.createLinearGradient(0, -r, 0, r);
-        gr.addColorStop(0, css(pc('#ffffff'), 0.28)); gr.addColorStop(0.22, css(pc('#ffffff'), 0.06)); gr.addColorStop(0.55, css(pc('#000000'), 0)); gr.addColorStop(1, css(pc('#0a0c18'), 0.55));
+        const hl = o.hl ?? pc('#ffffff');
+        gr.addColorStop(0, css(hl, 0.28)); gr.addColorStop(0.22, css(hl, 0.06)); gr.addColorStop(0.55, css(pc('#000000'), 0)); gr.addColorStop(1, css(pc('#0a0c18'), 0.55));
         g.fillStyle = gr; g.fillRect(-L / 2, -r, L, D);
-        g.fillStyle = css(pc('#ffffff'), 0.55); g.fillRect(-L / 2, -r * 0.72, L, Math.max(1, D * 0.06));
+        g.fillStyle = css(hl, 0.55); g.fillRect(-L / 2, -r * 0.72, L, Math.max(1, D * 0.06));
         g.restore();
         // its two ends: the silver rims, the top with its tab towards (top) one side
         g.save(); g.translate(x, y); if (o.tilt) g.rotate(o.tilt);
@@ -2343,17 +2406,19 @@ const Town = (() => {
         const um = 0.46, cz = M.z + 0.12;
         if (pose && !gone) {
             const cx = M.x0 + 0.68 + pose.dx, cy = y + 0.12 + 0.033 + pose.lift, a = c.pt([cx, cy, cz]), sc = c.scaleAt([cx, cy, cz]);
-            const L = sc * 0.122, D = sc * 0.066, col = (k) => mix(nightPaint(c, k, [0, 0.6, -0.8], [cx, cy, cz], 1.1), mul(k, 0.55), 0.35);
+            const L = sc * 0.122, D = sc * 0.066, col = (k) => mix(nightPaint(c, k, [0, 0.6, -0.8], [cx, cy, cz], 1.1), tgtA(mix(k, VENDL, 0.08)), 0.82);   // (lit by what comes into the tray from the window above)
             P.dab(g, a[0], a[1] + D * 0.5, L * 0.6, D * 0.14, 0, nightPaint(c, VM.dark, [0, 1, 0], [cx, y + 0.12, cz]), { alpha: 0.8 });   // its shadow on the tray's floor
-            can(g, a[0], a[1], L, D, pose.roll, col, { tilt: pose.tilt });
+            can(g, a[0], a[1], L, D, pose.roll, col, { tilt: pose.tilt, hl: VENDL });
         }
         // the flap: smoked plastic hung from its hinge, swinging a little when the can lands
         const j = pose && !gone ? pose.jolt : 0, top = 0.38, bot = 0.115, fz = M.z - 0.004 - j;
         const fq = (u, v) => c.pt([M.x0 + (M.x1 - M.x0) * u, y + v, v === top ? M.z - 0.004 : fz]);
         const smoke = nightPaint(c, pc('#3a4256'), [0, 0, -1], [M.x0 + 0.68, y + 0.25, M.z]), edge = nightPaint(c, pc('#7f8aa0'), [0, 0, -1], [M.x0 + 0.68, y + 0.25, M.z], 1.2);
-        poly(g, [fq(0.445, top), fq(0.915, top), fq(0.915, bot), fq(0.445, bot)], smoke, 0.62);
-        poly(g, [fq(0.48, top - 0.02), fq(0.58, top - 0.02), fq(0.52, bot + 0.02), fq(0.46, bot + 0.02)], pc('#ffffff'), 0.07);   // the light lying across it
-        poly(g, [fq(0.72, top - 0.02), fq(0.75, top - 0.02), fq(0.69, bot + 0.02), fq(0.66, bot + 0.02)], pc('#ffffff'), 0.06);
+        poly(g, [fq(0.445, top), fq(0.915, top), fq(0.915, bot), fq(0.445, bot)], smoke, 0.34);
+        { const A = fq(0.6, top), B = fq(0.6, bot), gr = g.createLinearGradient(A[0], A[1], B[0], B[1]); gr.addColorStop(0, css(VENDL, 0.2)); gr.addColorStop(0.35, css(VENDL, 0.04)); gr.addColorStop(1, css(VENDL, 0)); g.save(); P.path(g, [fq(0.445, top), fq(0.915, top), fq(0.915, bot), fq(0.445, bot)]); g.fillStyle = gr; g.fill(); g.restore(); }   // the window's light caught along its top
+        poly(g, [fq(0.48, top - 0.02), fq(0.58, top - 0.02), fq(0.52, bot + 0.02), fq(0.46, bot + 0.02)], VENDL, 0.13);   // the light lying across it
+        poly(g, [fq(0.6, top - 0.02), fq(0.615, top - 0.02), fq(0.555, bot + 0.02), fq(0.54, bot + 0.02)], VENDL, 0.1);
+        poly(g, [fq(0.72, top - 0.02), fq(0.75, top - 0.02), fq(0.69, bot + 0.02), fq(0.66, bot + 0.02)], VENDL, 0.1);
         rule(g, fq(0.445, top), fq(0.915, top), edge, clamp(s * 0.004, 0.8, 4), { taper: false });
         rule(g, fq(0.445, bot), fq(0.915, bot), edge, clamp(s * 0.005, 0.8, 5), { taper: false, alpha: 0.9 });
         if (s > 200) { const a = fq(0.63, bot + 0.035), b = fq(0.73, bot + 0.035); rule(g, a, b, edge, clamp(s * 0.006, 1, 6), { taper: false, alpha: 0.8 }); rule(g, [a[0], a[1] + s * 0.004], [b[0], b[1] + s * 0.004], smoke, clamp(s * 0.004, 1, 4), { taper: false }); }   // the finger's grip
