@@ -26,7 +26,7 @@
                 const mid = [(M.A[0] + M.RC[0]) / 2, (M.A[2] + M.RC[2]) / 2];
                 Object.assign(Town.VIEWS.twoDawn, { eye: [mid[0] - fw[0] * 1.6, M.y0 + 1.45, mid[1] - fw[2] * 1.6], f: 1700, cy: 420 });
                 const H = PairSky.handPlace ? PairSky.handPlace() : null;
-                if (H) Object.assign(Town.VIEWS.handDawn, { eye: H.eye, f: H.f, cy: H.cy, marks: { ...Town.VIEWS.handDawn.marks, hand: H.mark } });
+                if (H) Object.assign(Town.VIEWS.handDawn, { eye: H.eye, yaw: H.yaw, pitch: H.pitch, f: H.f, marks: { ...Town.VIEWS.handDawn.marks, hand: H.mark } });
             }
             return {};
         },
@@ -95,8 +95,10 @@
     function herHand(g, t, env) {
         const ev = events(t), k = smooth(word('floating') - beat(), word('floating'), twos(t, B(143)));
         inBeam(g, env, t, ev);
+        // (the block's order: hers first; RikuFig.handUp draws the clasp over both. PROPOSED: no
+        // flat light, the column's own: PairSky.inLight, the default)
+        AkaneFig.handDown(g, env, t, { k });
         RikuFig.handUp(g, env, t, { k, clasp: k });
-        AkaneFig.handDown(g, env, t, { k, light: (col) => CelPaint.C(col) });
     }
     function floating(g, t, env) {
         const v = 'fall', ev = events(t), rise = ev.rise;
@@ -109,7 +111,7 @@
     function look(g, t, env) {
         const ev = events(t), T147 = B(147), T148 = B(148), T149 = B(149), push = smooth(T148, T149, t);
         inBeam(g, env, t, ev);
-        RikuFig.airTwo(g, env, t, { look: 1, light: (col) => CelPaint.C(col) });
+        RikuFig.airTwo(g, env, t, { look: 1 });
         const r = AkaneFig.airTwo(g, env, t, { look: 1, grin: smooth(T148 - beat(), T148, twos(t, T147)), step: push });
         if (t >= T148) SkyEv.ring(g, null, r?.foot ?? [760, 980, 240], T148, t);
     }

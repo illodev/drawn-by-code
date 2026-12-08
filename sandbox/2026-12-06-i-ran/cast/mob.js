@@ -1628,9 +1628,11 @@ const Mob = (() => {
         // a look at a point or 'akane' (the solo's train: on the bench, turned to her); on the
         // roof (o.ground, o.shoulder 0…1: her head comes down on his left shoulder, which stays
         // still) his head tips to her a little, onto her hair
-        const aim = typeof look === 'number' ? null : lookOf(frameAt(x, z, psiB), K.head, look), sh = smooth(0, 1, clamp(shoulder));
+        const aim = typeof look === 'number' ? null : lookOf(frameAt(x, z, psiB), K.head, look, 0), sh = smooth(0, 1, clamp(shoulder));
+        // (turned on the seat as far as the head does not go, up to a quarter turn: the pose's frame turns with him)
+        const bodyT = aim ? clamp(aim.body, -0.45, 0.45) : 0, psiS = psiB - bodyT;
         // (laid back, the face card shortened down its height: RikuFig.draw's o.faceFS)
-        return { ...rest, psi: psiB, walk: { sit: S }, grip: o.camera ? grip : undefined, turn: aim ? aim.turn : hTurn + 0.12 * sh, nod: aim ? aim.nod : nod + 0.05 * sh, tilt: hTilt - 0.15 * sh, face, faceFS: 1 - 0.42 * smooth(0, 1, headBack) };
+        return { ...rest, psi: psiS, walk: { sit: S }, grip: o.camera ? (bodyT ? (cups, at) => handsOn(B, K, frameAt(x, z, psiS).W, frameAt(x, z, psiS).Wd)(cups, at) : grip) : undefined, turn: aim ? aim.turn + clamp(aim.body - bodyT, -0.15, 0.15) : hTurn + 0.12 * sh, nod: aim ? aim.nod : nod + 0.05 * sh, tilt: hTilt - 0.15 * sh, face, faceFS: 1 - 0.42 * smooth(0, 1, headBack) };
     }
 
     // ------------------------------------------------------------------ Riku standing (verse 2) and the pivot (bar 104)
@@ -1734,14 +1736,16 @@ const Mob = (() => {
     // A look, o.look: at a world point [x, y, z] (y over his floor) or [x, z] (at his eyes' height);
     // 'up' (high into the sky ahead); 'akane' (to his right and a little down, where she is when no
     // point is given). From the head hd (his own frame) on frame f → { turn (+ the face to his left),
-    // nod (+ down), torso (what the neck does not turn the chest takes, + to its right) }.
-    function lookOf(f, hd, look) {
+    // nod (+ down), torso (+ the chest to its right), body (+ the whole of him to his left) }: the
+    // head turns up to half a radian (RikuFig.draw's head holds together to about there: turned
+    // further, its neck and its card part), the chest a third of one more, the body the rest.
+    function lookOf(f, hd, look, chest = 0.35) {
         if (!look) return null;
-        if (look === 'up') return { turn: 0, nod: -0.75, torso: 0 };
-        if (look === 'akane') return { turn: -0.55, nod: 0.05, torso: 0 };
+        if (look === 'up') return { turn: 0, nod: -0.75, torso: 0, body: 0 };
+        if (look === 'akane') return { turn: -0.45, nod: 0.05, torso: 0, body: 0 };
         const P = look.length === 2 ? [look[0], hd[1], look[1]] : look, d = sub(f.O(P), hd), h = Math.hypot(d[0], d[2]);
-        const yaw = Math.atan2(-d[0], d[2]), turn = clamp(yaw, -1.2, 1.2);
-        return { turn, nod: clamp(-Math.atan2(d[1], Math.max(0.05, h)), -0.9, 0.65), torso: -(yaw - turn) * 0.9 };
+        const yaw = Math.atan2(-d[0], d[2]), turn = clamp(yaw, -0.5, 0.5), tor = clamp(yaw - turn, -chest, chest);
+        return { turn, nod: clamp(-Math.atan2(d[1], Math.max(0.05, h)), -0.9, 0.65), torso: -tor, body: yaw - turn - tor };
     }
     // The solo's and verse 3's hands (cast/hand3.js poses: each finger [knuckle, middle, last,
     // spread° to the thumb's side], the thumb's). References in the scratchpad, cited by each.
@@ -1762,9 +1766,6 @@ const Mob = (() => {
     // over the walkman's face, the fingers round its far edge, the thumb down its near one (ref: a
     // hand taking a cassette player from another's hands, from above)
     const WALKMAN_GRIP = { index: [24, 46, 30, -1], middle: [26, 50, 32, 0], ring: [28, 52, 32, 1.5], little: [32, 54, 30, 3.5], thumb: { out: 44, down: 52, nail: [0, 0.5, 0.86], bend: [10, 16] } };
-    // on a headphone cup's shell, the palm on it, the fingers up its side to the yoke (ref: hands
-    // putting headphones on someone else's head, from the side)
-    const CUP_HOLD = { index: [20, 30, 16, -2], middle: [22, 32, 17, 0], ring: [24, 34, 17, 2], little: [28, 36, 17, 4], thumb: { out: 30, down: 34, nail: [0, 0.68, 0.73], bend: [10, 14] } };
     // flat on the boards, the fingers a little apart, the thumb out (ref: hands flat on a floor,
     // kneeling, the weight on them)
     const FLAT_HAND = { index: [5, 6, 3, 3], middle: [4, 6, 3, 0], ring: [5, 7, 3, -3], little: [7, 8, 4, -7], thumb: { out: 38, down: 8, nail: [0, 0.9, 0.42], bend: [4, 6] } };
@@ -1791,7 +1792,7 @@ const Mob = (() => {
     function kneel(B, o = {}) {
         const sb = smooth(0, 1, clamp(o.sitBack ?? 0)), KN = 0.058, th = lerp(0.06, 0.95, sb), Lt = B.shY - 0.012 - B.hipY;
         const pel = [0, KN + B.thigh * Math.cos(th), 0.015 - B.thigh * Math.sin(th)];
-        const K = { B, dy: pel[1] - (B.thigh + B.shin + B.ank), ph: 0, still: true, pel, yawP: 0, yawC: 0, drop: 0, list: 0, listC: 0, chest: [0, 0], hip: [], knee: [], ank: [], foot: [], sho: [], top: [], lagX: 0, lagY: 0 };
+        const K = { B, dy: pel[1] - (B.thigh + B.shin + B.ank), ph: 0, still: true, kneeling: true, pel, yawP: 0, yawC: 0, drop: 0, list: 0, listC: 0, chest: [0, 0], hip: [], knee: [], ank: [], foot: [], sho: [], top: [], lagX: 0, lagY: 0 };
         // (the ankle 20 cm up: the trainer stands on its toe from there, its sole facing back)
         const AY = 0.2, back = Math.sqrt(B.shin * B.shin - (AY - KN) ** 2);
         const shz = pel[2] + 0.02 + 0.07 * sb, shY = pel[1] + Lt;
@@ -1824,7 +1825,7 @@ const Mob = (() => {
      */
     function kneelFig(x, z, o = {}) {
         const { t, take = 0, clip, walkmanAt, phonesTo = 0, phonesAt, hands, proj, paint, y0 = 0, look, ...rest } = o;
-        const B = BUILD.riku, psi = o.psi ?? 0, f = frameAt(x, z, psi), c0 = Math.cos(psi), s0 = Math.sin(psi), Od = (d) => [d[0] * c0 - d[2] * s0, d[1], d[0] * s0 + d[2] * c0];
+        const B = BUILD.riku, psi = o.psi ?? 0, f = frameAt(x, z, psi);
         const boards = hands === 'boards', tk = clamp(take), p = clamp(phonesTo), cl = clip !== undefined ? clamp(clip) : tk >= 1 ? 1 : 0;
         const S = boards ? { sitBack: 0.5, fold: 1.1 } : { sitBack: 0.22 * (1 - smooth(0, 0.6, tk)) * (1 - smooth(0, 0.3, p)) + 0.1 * smooth(0.2, 1, cl) * (1 - smooth(0, 0.3, p)), fold: 0.08 + 0.1 * Math.sin(Math.PI * tk) * (1 - cl) };
         const K = kneel(B, S), rig = (P) => [P[0], P[1] - y0, P[2]];
@@ -1861,24 +1862,35 @@ const Mob = (() => {
             const oo = sub(sub(Hc, mul(u, 0.056)), mul(n, 0.015)), c = { cc: (q) => { const r = proj(q[0], q[1], q[2]); return [r[0] / r[2], -r[1] / r[2], 1000 / r[2]]; }, cx: 0, cy: 0, F: 1000, eye: o.camera ? o.camera.eye : proj.eye };
             Walkman.draw(g, c, { o: f.W(oo), U: f.Wd(v), D: f.Wd(u), N: f.Wd(n) }, { play: 0, spin: 0, t: 0, L: paint ?? ((col) => col), LV: o.light ?? [-0.8, 0.45, -0.4] });
         };
+        // the hands on the cups (cast/rikufig.js's «Headphones on» grips, RikuFig.CUPN and CUPG, the
+        // same placings): round his neck the fingers hooked over the cup's front rim, the thumb
+        // along its side; from his ears on the palm on the shell, the fingers up over its rim, the
+        // back of the hand out; the hand's frame turning from the one to the other as the cup rises
+        // (ref: Burst «woman wears headphones with one hand up smiling», the approved grip's; and
+        // hands putting headphones on someone else's head, the scratchpad's refs/phones2/)
+        const CUPN = { index: [28, 52, 34, 4], middle: [30, 56, 34, 0], ring: [34, 58, 34, -4], little: [38, 58, 32, -9], thumb: { out: 14, down: 18, nail: [0, 0.8, 0.6], bend: [10, 14] } };
+        const CUPG = { index: [20, 30, 16, 4], middle: [22, 32, 16, 0], ring: [26, 34, 16, -3], little: [30, 36, 16, -7], thumb: { out: 30, down: 30, nail: [0, 0.75, 0.66], bend: [12, 18] } };
+        const onG = (i, Cp) => { const sd = i ? 1 : -1, u = unit(add(mul(Cp.a, 0.75), mul(Cp.b, sd * 0.66))); return { w: add(add(Cp.c, mul(Cp.n, -(Cp.shell + 0.018))), mul(u, -0.05)), u, n: mul(Cp.n, -1) }; };
+        const neckG = (i, Cp) => { const u = unit(add(mul(Cp.n, 0.85), mul(Cp.a, 0.5))), n = unit(add(mul(Cp.a, -0.85), mul(Cp.n, 0.45))), touch = add(add(Cp.c, mul(Cp.a, -(Cp.r + 0.004))), mul(Cp.n, -0.003)); return { w: add(add(touch, mul(u, -0.09)), mul(n, 0.015)), u, n }; };
+        const mixG = (a, b, k) => ({ w: mix3(a.w, b.w, k), u: unit(mix3(a.u, b.u, k)), n: unit(mix3(a.n, b.n, k)) });
+        // (the headphones' way: up onto his own ears by 0.4 (o.hp.k), off his head, onto hers by 1; RikuFig.draw's o.hp.to)
+        const kk = clamp((p - 0.3) / 0.56);
         const grip = (cw, at) => K.armAt.map((A0, i) => {
-            let A = A0;
-            // the hands on the cups: the palm on the shell, the fingers up to the yoke
+            let G = { w: f.W(A0.w), u: f.Wd(A0.fist.u), n: f.Wd(A0.fist.n) }, pose = A0.pose, sw = f.Wd(sub(A0.e, shoOf(K, i)));
             if (p > 0 && !boards) {
-                const C = cw[i], Cc = f.O(C.c), Cn = Od(C.n), Ca = Od(C.a), Sh = shoOf(K, i), sd = i ? 1 : -1;
-                const on = { w: sub(sub(Cc, mul(Cn, 0.026)), mul(Ca, 0.05)), fist: { u: Ca, n: mul(Cn, -1) }, pose: CUP_HOLD };
-                A = armMix(B, Sh, A0, on, hk, [sd, -0.6, -0.3]);
+                const sd = i ? 1 : -1, kG = smooth(0.02, 0.3, kk), H = mixG(neckG(i, cw[i]), onG(i, cw[i]), kG);
+                G = mixG(G, H, hk); pose = Hand3.blend(A0.pose, Hand3.blend(CUPN, CUPG, kG), hk);
+                sw = f.Wd(mix3([sd * 0.5, -1, 0.15], [sd, -0.5, 0.15], kG));
             }
-            const arm = { ...Hand3.place({ shoulder: at.shoulder[i], wrist: f.W(A.w), u: f.Wd(A.fist.u), w: f.Wd(A.fist.n), pose: A.pose, side: i ? 'right' : 'left', upper: B.upper, fore: B.fore, size: 0.97, swivel: sub(f.W(A.e), at.shoulder[i]) }), few: true };
+            const arm = { ...Hand3.place({ shoulder: at.shoulder[i], wrist: G.w, u: G.u, w: G.n, pose, side: i ? 'right' : 'left', upper: B.upper, fore: B.fore, size: 0.97, swivel: sw }), few: true };
             if (p > 0 && p < 1 && V) arm.behind = [headBox()];
-            if (i === 1 && inHand && p <= 0) arm.late = walkmanHeld(A);
+            if (i === 1 && inHand && p <= 0) arm.late = walkmanHeld(A0);
             return arm;
         });
-        // (the headphones' way: up onto his own ears by 0.4 (o.hp.k), off his head, onto hers by 1; RikuFig.draw's o.hp.to)
-        const kk = clamp((p - 0.3) / 0.56), nod = boards ? 0.6 : (aim ? aim.nod : 0.2) + 0.08;
+        const nod = boards ? 0.6 : (aim ? aim.nod : 0.2) + 0.08;
         return {
-            ...rest, psi, walk: { kneel: S }, grip: o.camera ? grip : undefined, turn: boards ? 0 : aim ? aim.turn : 0, nod, walkman: onBelt,
-            phones: p >= 1 ? false : rest.phones, hp: p > 0 && p < 1 ? { k: smooth(0, 0.4, kk), kf: smooth(0, 0.4, kk), to: { ears: byS, crown, k: kk, occ: { c: headC, r: [0.1, 0.135] } } } : rest.hp,
+            floor: 0.85, ...rest, psi, walk: { kneel: S }, grip: o.camera ? grip : undefined, turn: boards ? 0 : aim ? aim.turn : 0, nod, walkman: onBelt,
+            phones: p >= 1 ? false : rest.phones, hp: p > 0 && p < 1 ? { k: smooth(0, 0.4, kk), kf: smooth(0, 0.4, kk), to: { ears: byS, crown, k: kk, occ: { c: headC, r: [0.1, 0.135] } }, neckSide: true } : { ...(rest.hp ?? {}), neckSide: true },
         };
     }
 
@@ -1936,8 +1948,10 @@ const Mob = (() => {
      *   lolly 0…1: eating an ice lolly in his right hand (to his mouth for a bite every bar, on t).
      */
     function standFig(x, z, o = {}) {
-        const { step, feet, foot0, foot1, torso, lean, on, t, look, lookUp = 0, reach = 0, reachUp, lolly: lo = 0, proj, paint, y0, ...rest } = o, B = BUILD.riku, psi = o.psi ?? 0, f = frameAt(x, z, psi);
-        const up = reachUp !== undefined, lu = smooth(0, 1, clamp(lookUp)), aim = lookOf(f, [0, B.H - B.head / 2 - 0.03, 0], look);
+        const { step, feet, foot0, foot1, torso, lean, on, t, look, lookUp = 0, reach = 0, reachUp, lolly: lo = 0, proj, paint, y0, ...rest } = o, B = BUILD.riku;
+        // (a look further round than the head and chest go turns him: psi less the look's body)
+        const aim = lookOf(frameAt(x, z, o.psi ?? 0), [0, B.H - B.head / 2 - 0.03, 0], look), psi = (o.psi ?? 0) - (aim ? aim.body : 0), f = frameAt(x, z, psi);
+        const up = reachUp !== undefined, lu = smooth(0, 1, clamp(lookUp));
         const S = { step: up ? undefined : step, stepIn: up ? clamp(step ?? 0) : undefined, feet, foot0, foot1, torso: torso ?? (aim && aim.torso ? aim.torso : undefined), lean: lean ?? (lu > 0 ? -0.025 * lu : undefined), on };
         const K = stance(B, S), Sr = shoOf(K, 1);
         let held = null, bite = 0;
@@ -1948,9 +1962,10 @@ const Mob = (() => {
             // leaning in; between, held at his chin's height in front of him
             const bt = 60 / 147.7, tt = t !== undefined ? Math.floor(t * 12 + 1e-6) / 12 : 2 * bt, ph = (((tt / (4 * bt)) % 1) + 1) % 1;
             bite = ph < 0.4 ? Math.sin((Math.PI * ph) / 0.4) : 0;
-            const mouth = add(K.head, [0, -0.07, 0.09]), ax = unit(mix3([-0.1, 1, -0.1], [-0.12, 1, -0.5], bite));
-            const tip = mix3(add(K.head, [0.03, -0.21, 0.22]), add(mouth, [0, 0, 0.015]), bite), sc = sub(tip, mul(ax, LOLLY.ice[1])), u = ortho([-0.6, 0.1, 0.8], ax), n = cross3(ax, u);
-            K.armAt[1] = armTo(B, Sr, sub(sc, add(mul(u, STICK_AT[0]), mul(n, STICK_AT[2]))), u, n, [1, -0.7, -0.2], STICK_GRIP);
+            const mouth = add(K.head, [0, -0.07, 0.09]), ax = unit(mix3([-0.12, 1, -0.05], [-0.15, 1, -0.5], bite));
+            const tip = mix3(add(K.head, [0.06, -0.14, 0.25]), add(mouth, [0.01, 0, 0.015]), bite), sc = sub(tip, mul(ax, LOLLY.ice[1])), u = ortho([-0.25, 0.1, 1], ax), n = cross3(ax, u);
+            // (the forearm up from the elbow at his side, the knuckles forward, not across his chest)
+            K.armAt[1] = armTo(B, Sr, sub(sc, add(mul(u, STICK_AT[0]), mul(n, STICK_AT[2]))), u, n, [1, -1, -0.15], STICK_GRIP);
             const A = K.armAt[1], ua = A.fist.u, na = A.fist.n, a = cross3(ua, na);
             held = { c: add(A.w, add(mul(ua, STICK_AT[0]), mul(na, STICK_AT[2]))), a, wd: unit(cross3([0, 0, 1], a)) };
         }
@@ -1968,10 +1983,10 @@ const Mob = (() => {
      * go a quarter of the way, the feet stay out from under him. o.look as stand's. The arms hang.
      */
     function leanFig(x, z, o = {}) {
-        const { t, look, lean: ln = {}, proj, paint, y0, ...rest } = o, B = BUILD.riku, psi = o.psi ?? 0, f = frameAt(x, z, psi);
+        const { t, look, lean: ln = {}, proj, paint, y0, ...rest } = o, B = BUILD.riku;
+        const aim = lookOf(frameAt(x, z, o.psi ?? 0), [0, B.H - B.head / 2 - 0.03, 0], look), psi = (o.psi ?? 0) - (aim ? aim.body : 0), f = frameAt(x, z, psi);
         const U0 = ln.upright ? f.O([ln.upright[0], 0, ln.upright[1]]) : [-0.3, 0, -0.1], sd = Math.abs(U0[0]) > 0.04 ? Math.sign(U0[0]) : ln.side === 'right' ? 1 : -1;
         const sh0 = [sd * (B.sh - 0.03), B.shY - 0.012, 0], toU = [U0[0] - sh0[0], 0, U0[2] - sh0[2]], dU = len(toU), dl = dU > 0.07 ? mul(unit(toU), Math.min(0.3, dU - 0.07)) : [0, 0, 0];
-        const aim = lookOf(f, [0, B.H - B.head / 2 - 0.03, 0], look);
         const S = { feet: [[-0.11 - dl[0] * 0.2, 0.05 - dl[2] * 0.35], [0.11 - dl[0] * 0.2, 0.0 - dl[2] * 0.35]], on: sd * 0.6, torso: aim && aim.torso ? aim.torso : 0, shift: mul(dl, 0.25), shear: mul(dl, 0.75) };
         const K = stance(B, S), head = aim ? { turn: aim.turn, nod: aim.nod } : {};
         return { ...head, phones: false, walkman: false, ...rest, psi, walk: { stance: S }, grip: o.camera ? handsOn(B, K, f.W, f.Wd) : undefined };

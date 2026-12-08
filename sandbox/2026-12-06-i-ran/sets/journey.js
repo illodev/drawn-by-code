@@ -17,50 +17,71 @@
 // own rig ('journey-dawn' …): RIGS.side's lens with only that world in it.
 //
 // THE WORLDS (each one bar, each its own hour and light; the cloud's corner, upper right, is left
-// clear sky in all of them: nothing tall stands there but what passes close by):
+// clear sky in all the run's worlds: nothing tall stands there but what passes close by). Each has
+// its painted sky lit for its hour (Sky's layers: bands, cumulus, mackerel, no flat gradients), one
+// or two near things that pass between the camera and him (Journey.fore), and the ground's own
+// lights drawn on it after its strips (onGround: the sea's glare, the mountain lamp's pool).
 //   'dawn'      the river at dawn, before the sun is up: the left bank's crest path in sets/town.js's
 //               plan (x_town = x + 26.9, y_town = y + 7.5, z_town = z + 112: he runs downstream
 //               along the crest, 34 m short of the railway), looking across the river at the right
-//               bank. The path, the river's rail, the water with mist lying on it, the far bank's
-//               revetment and grass, the roofs under it, the red truss's far span and its pier on
-//               the left, the viaduct going off over the roofs, the hills inland; the sky pale gold
-//               low on the right where the sun will come up, rose higher, a greyed blue overhead.
+//               bank. The path, the river's rail, the water with banks of mist lying on it, the far
+//               bank's revetment, its lamps and the roofs under it given back by the water, the
+//               town's roofs of every kind (tiled hips and gables, sheds, flat blocks with their tanks,
+//               a temple in its grove, the bath's chimney, a fire tower), the red truss's far span and its pier on the left, the hills inland; the sky pale
+//               gold low on the right where the sun will come up, a field of small lit clouds, a
+//               greyed blue overhead with the moon. Near: silver grass with dew, a river kilometre post.
 //   'rice'      rice fields at noon: a raised earth road between flooded paddies, young rice in rows
-//               standing in water that gives back the sky, blue mountains, a heat shimmer over the
-//               far fields; a line of telegraph poles across the paddies, one on the road; a country
-//               bus stop: a wooden shelter with a bench, its round sign on a post, a timetable.
-//   'sea'       the coast road at sunset: a white guard rail on the sea's side, the single track of
-//               a coastal line beyond it, a level crossing where a lane crosses the track to the
-//               shore, the sea to the horizon with the sun on it on the left, a breakwater with its
-//               light, waves breaking on it.
+//               standing in water that gives back the sky, weeds, clover and stones on the verges
+//               and the middle strip, blue mountains, cumulus towering on the left; telegraph
+//               poles across the paddies, one on the road; a country bus stop on a gravel bay with
+//               its kerb: a wooden shelter dark and worn inside with a bench, its round sign on a
+//               post, a timetable. Near: a clump of tall weeds, a surveyor's stake with its tape.
+//   'sea'       the coast road at sunset, the sun low on the sea on the left: the glare on the road,
+//               a galvanised pipe rail on the sea's side, the single track of a coastal line beyond
+//               it (rails, sleeper ends, ballast shoulder) with clumps of weeds of different kinds
+//               against the light, a level crossing where a lane ramps over the track to the shore,
+//               the sea to the horizon, a breakwater with its light; bands of cloud lit from below.
+//               Near: a delineator with its reflector, beach grass with evening primrose.
 //   'mountain'  a mountain road at night: the outer edge of a hairpin's upper leg, its white guard
-//               rail, a lamp on a wooden pole with moths, the convex mirror and the hairpin's sign
-//               where the road turns away on the left, the lower leg below, cedars dark against
-//               the stars.
+//               rail, a lamp on a wooden pole with moths and its pool on the asphalt, the convex
+//               mirror and the hairpin's sign where the road turns away on the left, cedars in
+//               tiers of needles black against the stars with the lamp catching their edges, the
+//               valley's village lights far below on the right. Near: a delineator post, bamboo grass.
 //   'pier'      postcard 2 (bar 112): the end of a wooden pier at night over black water, from low
-//               and a little above: one fixed camera, Journey.cam('pier').
+//               and a little above, looking out to sea: Journey.cam('pier').
+//   'pierClose' the solo's opening (bars 113–115): the same pier side-on at their height (eye 0.9 m),
+//               the lamp behind them, the black water with its reflection: Journey.cam('pierClose').
+//               The pier's two views are fixed cameras, painted once (Journey.STILLS).
 //
 // THE API
 //   Journey.back(g, env, world, t, o)   everything behind the runner. o: z (the camera's z, which
 //       keeps him in the middle: his own z; default LINE.z0 + 4.9·t), part ('all' | 'far' | 'near':
 //       'far' is the sky, the ground and everything deeper than FAR m, 'near' the rest, so that the
-//       round cloud is drawn between them), smear (seconds of exposure: the layers smeared along
-//       the run as chorus 1's road is, the nearer the longer; 0 or absent: none), between(g, c)
-//       (drawn after the far part when part is 'all': the cloud). Returns the camera (a CelPaint
-//       camera, as Avenue.sideBack's) for the figures. 'pier' ignores z and smear.
-//   Journey.fore(g, env, world, t, o)   what stands between the camera and him (o as back)
-//   Journey.cam(world, z)               the camera (the pier's is fixed)
+//       round cloud is drawn between them), between(g, c) (drawn after the far part when part is
+//       'all': the cloud), run (the camera's speed in m/s for the smear: default, or true, the run's
+//       4.9; 0 or false: no smear), smear (the exposure in seconds, default 1/48): the layers are
+//       smeared along the run as chorus 1's road is (sets/road.js runPan), the nearer the longer,
+//       the ground row by row, the sky not at all. Returns the camera (a CelPaint camera, as
+//       Avenue.sideBack's) for the figures. The pier's views ignore z, run and smear.
+//   Journey.fore(g, env, world, t, o)   the near things between the camera and him (o as back,
+//       smeared the same way): draw it after the figures
+//   Journey.cam(world, z)               the camera (the pier's two are fixed)
 //   Journey.light(world, x, z, y, t)    (col, k) → paint: a figure's light where it stands (k: how
 //       the surface takes it, −1 turned away … 1 facing): dawn's soft gold from the bright sky on
 //       the right, noon's white light from above (shade side: shade 1 or −1 as the figure likes,
 //       the sun is overhead and a little behind the camera), sunset's orange from the left (the
 //       second tone on the right: Mob's shade 1), the night's blue through the crossing's grade
-//       with the lamp's pool, the pier's lamp
+//       with the lamp's pool, the pier's lamp. Without sets/crossing.js the night worlds are the
+//       lit paintings as they are (and light() gives the lamp's light ungraded).
 //   Journey.SUN[world]                  { dir (towards the light, world axes), col, shadow: { dx, dz,
 //       a } a cast shadow's direction and length per metre of height on the ground, and its alpha }
 //   Journey.MARKS[world]                { riku: [x, z] (where he is at the bar's middle), akane:
-//       [x, z] (rice, sea: where she stands, he passes her at the bar's middle), … }
+//       [x, z] (rice, sea: where she stands, he passes her at the bar's middle), … }; the pier's
+//       views: riku [x, z, psi], akane (pierClose) [x, z, psi] (psi 0 faces out to sea), lamp,
+//       moor, and sky: [u, v] the point of the frame right above them where the round cloud goes
 //   Journey.LINE                        { x, z0, z1, speed, stride }: his line, the bar's z
+//   Journey.SPAN, Journey.FAR           the camera z the pieces cover; the far/near split in metres
+//   Journey.WORLDS, Journey.STILLS      every world's name; the fixed views ('pier', 'pierClose')
 //   Journey.prepare(env, world)         paints the pieces now (else on the first drawing)
 //
 // REFERENCES looked at (photos, not kept; traits taken are in each world's comments): Japanese
@@ -71,7 +92,8 @@
 // rails); mountain hairpins (the orange-rimmed convex mirror on an orange pole at the bend, the
 // yellow diamond with the hairpin arrow, white W-beam guard rails with round reflectors on their
 // posts, rust run from the bolts); wooden piers (planks across stringers with gaps, two nails at
-// every crossing, piles with weed at the waterline, a mooring post with turns of rope).
+// every crossing, piles with weed at the waterline, a mooring post with turns of rope, bollards in
+// chipped black paint, coils flattened by feet, lichen on the old timber, a rod rest at the curb).
 const Journey = (() => {
     const K = Avenue.kit, P = CelPaint;
     const { pc, mix, mul, tone, css, clamp, lerp, smooth, W, H, tools, boxed, area, grade, poly, rule, rect, mid, sideCam, RIGS, WORLDS } = K;
@@ -1771,7 +1793,7 @@ const Journey = (() => {
     // =================================================================== SEA
     // The coast road at sunset, the sun low over the sea on the left, in front of us: everything that
     // faces us is against the light, in the warm shade (a dusk brown, a slate), with a hot rim on its
-    // left edges and tops; the road shines with the glare. Beyond the white guard rail, the single
+    // left edges and tops; the road shines with the glare. Beyond the galvanised pipe rail, the single
     // track of a coastal line on its ballast; a lane crosses it to the shore at a small level crossing
     // (traits taken from photographs of rural crossings: the post striped black and yellow, the
     // crossbuck of yellow-and-black boards, the two red lamps in black hoods back to back on a bar,
@@ -2443,6 +2465,12 @@ const Journey = (() => {
         E.put('m/fore-post', [-1.8, 0.55, 1.1], () => forePost(E, -1.8, 1.1, { w: 0.085, h: 1.0, col: pc('#eae8e2'), k: 0.1, litSide: -1, disc: [pc('#ffaa2a'), 1.13, 0.05], top: [pc('#3a3a40'), 0.05] }), [[-1.9, 0, 0.95], [-1.6, 1.25, 1.25]]);
         E.put('m/fore-sasa', [-1.85, 0.6, 7.3], () => foreSasa(E, -1.85, 7.3), [[-2.2, 0, 6.6], [-1.5, 1.4, 8.0]]);
     }
+    // a lance-shaped leaf between two points of the frame, wd at its widest (a third of the way out), pointed
+    function lance(g, a, b, wd, col) {
+        const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, side = [], other = [];
+        for (let j = 0; j < 8; j++) { const u = j / 8, w = (wd / 2) * Math.sin(Math.PI * Math.pow(u, 0.63)); const x = a[0] + dx * u, y = a[1] + dy * u; side.push([x + nx * w, y + ny * w]); other.unshift([x - nx * w, y - ny * w]); }
+        poly(g, [...side, b, ...other], col);
+    }
     // a clump of bamboo grass close by: lance leaves on thin canes, fanned out from their nodes, a
     // pale rim on each leaf where the lamp catches it, the withered white margins of the old leaves
     function foreSasa(E, x, z) {
@@ -2455,7 +2483,7 @@ const Journey = (() => {
                 for (let m = 0; m < 3; m++) {
                     const a = (r() < 0.5 ? -1 : 1) * (0.3 + r() * 0.9) + Math.PI * (r() < 0.5 ? 0 : 1), l = s * (0.18 + r() * 0.08), wd = s * 0.04, ex = q[0] + Math.cos(a) * l, ey = q[1] + Math.abs(Math.sin(a)) * l * 0.35 + l * 0.12;
                     const col = r() < 0.35 ? dk : r() < 0.7 ? md : lt;
-                    P.dab(g, (q[0] + ex) / 2, (q[1] + ey) / 2, l, wd, Math.atan2(ey - q[1], ex - q[0]), col, { seed: k * 40 + j * 3 + m });
+                    lance(g, q, [ex, ey], wd, col);
                     P.stroke(g, [[q[0] + (ex - q[0]) * 0.15, q[1] + (ey - q[1]) * 0.15 - wd * 0.3], [ex, ey - wd * 0.1]], Math.max(0.7, wd * 0.18), r() < 0.4 ? pc('#f2ecd8') : E.L(MP.sasaLit, pm, 1), { alpha: 0.8, t0: 0.3, t1: 0.05 });
                 }
             }
@@ -2500,12 +2528,12 @@ const Journey = (() => {
             const out = [top];
             for (let j = 1; j <= 6; j++) out.push(upper(tR, j / 6));
             // the lower edge: the sprays hang in lobes, needles bristling along their bottoms
-            const nl = 2 + Math.floor((tR[0] - tL[0]) / Math.max(18, th * 0.9)), lw = (tR[0] - tL[0]) / nl;
+            const nl = 2 + Math.floor((tR[0] - tL[0]) / Math.max(18, th * 0.9)), lw = (tR[0] - tL[0]) / nl, low = [tR];
             for (let j = 0; j < nl; j++) {
                 const x0 = tR[0] - j * lw, yb = lerp(tR[1], tL[1], (j + 0.5) / nl) - th * 0.2 * Math.sin(Math.PI * (j + 0.5) / nl), dep2 = th * (0.1 + r() * 0.16);
-                for (let m = 1; m <= 6; m++) { const u = m / 6, x = x0 - lw * u, yy = yb + dep2 * Math.sin(Math.PI * u) + (m % 2 ? 1 : -1) * Math.max(1.5, th * 0.035); out.push([x, yy]); }
+                for (let m = 1; m <= 6; m++) { const u = m / 6, x = x0 - lw * u, yy = yb + dep2 * Math.sin(Math.PI * u) + (m % 2 ? 1 : -1) * Math.max(1.5, th * 0.035); out.push([x, yy]); low.push([x, yy]); }
             }
-            out.push(tL);
+            out.push(tL); low.push(tL);
             for (let j = 5; j >= 1; j--) out.push(upper(tL, j / 6));
             // (the tier's mass stays in the night: the lamp reaches only its edges, below)
             const dark = (col, k) => (E.lit ? mix(nightBase(col, pt, k), E.L(col, pt, k), 0.3) : E.L(col, pt, k));
@@ -2513,9 +2541,9 @@ const Journey = (() => {
             const fz = cd.z > h[2] ? -1 : 1, tipF = fz < 0 ? tR : tL, dl = Math.hypot(cd.x - h[0], y - h[1], cd.z + fz * rad - h[2]), la = 1.1 / (1 + (dl / 6.5) ** 2);
             // the upper edge in the sky's faint light, the needles stroked over the tier
             P.stroke(g, [...Array(7)].map((_, j) => upper(tL, 1 - j / 6)).concat([...Array(6)].map((_, j) => upper(tR, (j + 1) / 6))).map(([a, b]) => [a, b + th * 0.05]), Math.max(1, th * 0.09), dark(MP.cedarLit, -0.2), { t0: 0.15, t1: 0.15, alpha: 0.75, seed: cd.seed * 50 + i });
-            const nn = Math.min(170, Math.round((R * th) / 80) + 10);
+            const nn = Math.min(220, Math.round((R * th) / 70) + 12);
             for (let k = 0; k < nn; k++) {
-                const u = r(), side = r() < 0.5 ? -1 : 1, tip = side < 0 ? tL : tR, e = upper(tip, u), x0 = e[0], y0 = e[1] + th * (0.05 + r() * 0.45) * (1 - 0.4 * u), l = s * (0.07 + r() * 0.08), lt = r() < 0.45;
+                const u = r(), side = r() < 0.5 ? -1 : 1, tip = side < 0 ? tL : tR, e = upper(tip, u), x0 = e[0], y0 = e[1] + th * (0.05 + r() * 0.45) * (1 - 0.4 * u), l = s * (0.07 + r() * 0.08), lt = r() < 0.55;
                 P.stroke(g, [[x0, y0], [x0 + side * l * 0.6, y0 + l * 0.6]], Math.max(0.8, s * 0.012), lt ? dark(MP.cedarLit, -0.45) : dark(pc('#1e2c28'), -0.6), { t0: 0.6, t1: 0.1, alpha: lt ? 0.7 : 0.8, seed: k + i * 200 + cd.seed });
             }
             if (E.lit) {
@@ -2523,11 +2551,14 @@ const Journey = (() => {
                 const rl = P.rng('jmcl' + cd.seed + '/' + i), tip = tipF, a = la;
                 if (a > 0.04) {
                     const below = y > h[1], lc = pc('#f6d29a'), edge = [];
-                    for (let j = 0; j <= 6; j++) { const u = j / 6; edge.push(below ? [lerp(tip[0], q[0], u * 0.55), lerp(tip[1], q[1] + th * 0.3, u * 0.55) + th * 0.08] : upper(tip, 1 - u * 0.55)); }
-                    P.stroke(g, edge, Math.max(1.2, s * 0.022), lc, { t0: 0.9, t1: 0.1, alpha: Math.min(1, a), seed: 'jmr' + cd.seed + i });
+                    // (along the lobes' bottoms when the tier hangs above the lamp, else along its top)
+                    const lo = fz < 0 ? low : low.slice().reverse(), nlo = Math.max(3, Math.round(lo.length * 0.2));
+                    if (below) edge.push(...lo.slice(0, nlo).map(([a2, b2]) => [a2, b2 - 1])); else for (let j = 0; j <= 4; j++) edge.push(upper(tip, 1 - (j / 4) * 0.28));
+                    // (a tier lower than the lamp shows us only its lit tip: no line along its top, the needles there)
+                    if (below) P.stroke(g, edge, Math.max(1.2, s * 0.02), lc, { t0: 0.9, t1: 0.2, alpha: Math.min(1, a) * 0.75, seed: 'jmr' + cd.seed + i });
                     for (let k = 0; k < 10 + nn * 0.5; k++) {
-                        const u = Math.pow(rl(), 1.6) * 0.6, e = below ? [lerp(tip[0], q[0], u), lerp(tip[1], q[1] + th * 0.3, u) - th * rl() * 0.25] : upper(tip, 1 - u), l = s * (0.035 + rl() * 0.04);
-                        P.stroke(g, [[e[0], e[1]], [e[0] - fz * l * 0.7, e[1] + l * 0.45]], Math.max(0.8, s * 0.009), lc, { t0: 0.6, t1: 0.1, alpha: Math.min(1, a) * (0.45 + rl() * 0.45) * (1 - u), seed: k + i * 300 });
+                        const u = Math.pow(rl(), 1.6) * 0.2, eb = edge[Math.min(edge.length - 1, Math.floor((u / 0.2) * edge.length))], e = below ? [eb[0], eb[1] - th * rl() * 0.2] : [upper(tip, 1 - u)[0], upper(tip, 1 - u)[1] + th * rl() * 0.25], l = s * (0.035 + rl() * 0.04);
+                        P.stroke(g, [[e[0], e[1]], [e[0] - fz * l * 0.7, e[1] + l * 0.45]], Math.max(0.8, s * 0.009), lc, { t0: 0.6, t1: 0.1, alpha: Math.min(1, a) * (0.45 + rl() * 0.45) * (1 - u * 1.2), seed: k + i * 300 });
                     }
                 }
             }
@@ -2647,13 +2678,15 @@ const Journey = (() => {
     // rust run along the grain from them, the worn path down the middle, a board replaced paler, a
     // split end; curbs along both sides; piles under the end and along the sides, weed at the
     // waterline; at the end corners the mooring post (turns of rope, the rope's end coiled flat on
-    // the boards) and the lamp's post; a cast-iron bollard, a galvanised bucket an angler left, a rod
-    // rest clamped to the curb, a steel ladder over the left side down to the water; lichen on the
-    // old timber. (Traits taken from photographs of small fishing piers: the bollards' mushroom
+    // the boards) and the lamp's post; a cast-iron bollard with a line made fast round its neck and
+    // coiled beside it, a galvanised bucket an angler left, a rod rest lashed to the curb with the
+    // angler's rod in it (its line out to a night float glowing red on the water), a steel ladder
+    // over the left side down to the water; lichen on the old timber. Nails, gaps and lichen are
+    // painted bigger and paler than life so that they survive the night's grade. (Traits taken from photographs of small fishing piers: the bollards' mushroom
     // heads in chipped black paint, rust bleeding from the nails along the grain, the boards grey
     // where feet go and green-black at the curbs, pale lichen rosettes and orange specks on curbs
     // and posts, rope coils flattened by feet, a bucket with a rag and a rope handle.)
-    const PW = { x: 1.5, end: 6.8, water: -1.45, lamp: [-1.32, 3.05, 6.5], moor: [1.3, 6.55], ladder: 3.4, bollard: [1.12, 2.4], bucket: [-0.95, 3.9], rest: 1.2, coil: [0.78, 5.95] };
+    const PW = { x: 1.5, end: 6.8, water: -1.45, lamp: [-1.32, 3.05, 6.5], moor: [1.3, 6.55], ladder: 3.4, bollard: [1.12, 2.4], bucket: [-0.95, 3.9], rest: 3.6, coil: [0.78, 5.95], coil2: [0.55, 1.75] };
     const PCAMS = {
         pier: { eye: [0.55, 1.25, -1.4], target: [0.15, 0.25, 7.2], f: 1180, cx: CX, cy: CY },
         pierClose: { eye: [2.9, 0.9, 4.98], target: [-10, 0.9, 4.98], f: 950, cx: CX, cy: 640 },
@@ -2662,7 +2695,7 @@ const Journey = (() => {
     const pcams = {};
     const pierCam = (view = 'pier') => (pcams[view] = pcams[view] ?? P.camera(PCAMS[view]));
     const pLit = lampAdd(PW.lamp, LAMPC, 2.2, 1.5);
-    const PP = { board: pc('#a08a78'), boardLit: pc('#cdb79e'), boardDark: pc('#6a584e'), gap: pc('#0b0c14'), nail: pc('#c4beb8'), rust: pc('#9a5a40'), rope: pc('#cdb48a'), post: pc('#8a7466'), water: pc('#2c3550'), lichen: pc('#b4bea4'), xan: pc('#d4a04a'), iron: pc('#34343c') };
+    const PP = { board: pc('#a08a78'), boardLit: pc('#cdb79e'), boardDark: pc('#6a584e'), gap: pc('#0b0c14'), nail: pc('#c4beb8'), rust: pc('#9a5a40'), rope: pc('#cdb48a'), post: pc('#8a7466'), water: pc('#2c3550'), lichen: pc('#c4ceb2'), xan: pc('#e0a848'), iron: pc('#34343c') };
     // the far shore's lights (each [u, v-above-the-horizon, colour]): the same in the sky and in the water
     const shoreLights = (view) => { const r = P.rng('jpsl' + view), out = []; for (let k = 0; k < 30; k++) out.push([r() * 540, 2 + r() * 4, r() < 0.7 ? '#ffd79a' : '#cfe4ff', r()]); return out; };
     function pierSky(g, view) {
@@ -2694,9 +2727,17 @@ const Journey = (() => {
         }
     }
     // lichen on old timber: pale grey-green rosettes, the odd orange speck (at a point of the plan, r metres)
-    function lichen(E, p, rr, seed) {
-        const r = P.rng('jpli' + seed), q = E.c.pt(p), s = E.sc(p), R = Math.max(1.2, rr * s);
-        for (let k = 0; k < 7; k++) { const a = r() * 6.28, d = r() * R; P.dab(E.g, q[0] + Math.cos(a) * d, q[1] + Math.sin(a) * d * 0.5, R * (0.25 + r() * 0.3), R * (0.15 + r() * 0.15), a, E.L(r() < 0.75 ? PP.lichen : PP.xan, p, 0.3), { alpha: 0.85, seed: k }); }
+    // (each rosette a pale lobed patch with a paler rim up towards the light and a few dark fruiting
+    // specks; a quarter of them the orange kind; painted paler than life so that they survive the grade;
+    // sq squashes them on a surface seen at a slant: 0.5 on boards and curbs, 1 on a post's face)
+    function lichen(E, p, rr, seed, sq = 0.5) {
+        const r = P.rng('jpli' + seed), q = E.c.pt(p), s = E.sc(p), R = Math.max(1.5, rr * s * 1.3);
+        for (let k = 0; k < 9; k++) {
+            const a = r() * 6.28, d = r() * R, x = q[0] + Math.cos(a) * d, y = q[1] + Math.sin(a) * d * sq, w = R * (0.3 + r() * 0.3), orange = r() < 0.25;
+            P.dab(E.g, x, y, w, w * sq * (0.8 + r() * 0.3), a, E.L(orange ? PP.xan : PP.lichen, p, 0.8), { alpha: 0.9, seed: k });
+            if (w > 3) P.dab(E.g, x - w * 0.12, y - w * sq * 0.12, w * 0.55, w * sq * 0.45, a, E.L(orange ? pc('#f0c070') : pc('#e4ead8'), p, 1), { alpha: 0.8, seed: k + 20 });
+            if (w > 4) for (let j = 0; j < 2; j++) P.dab(E.g, x + (r() - 0.5) * w * 0.5, y + (r() - 0.5) * w * sq * 0.4, Math.max(0.8, w * 0.12), Math.max(0.8, w * 0.1), 0, E.L(orange ? pc('#a0582a') : pc('#4a5040'), p, 0), { alpha: 0.85, seed: k + 40 + j });
+        }
     }
     function pierPaint(g, L, view) {
         const c = pierCam(view), E = kitFor(g, c, L), r = P.rng('jp' + view), hz = PCAMS[view].cy;
@@ -2734,13 +2775,15 @@ const Journey = (() => {
             rule(g, q(0, 0.03), q(1, 0.03), L(PP.boardLit, pm, 0.9), Math.max(0.7, s * 0.007), { alpha: 0.7 });
             rule(g, q(0, 0.97), q(1, 0.97), L(PP.boardDark, pm, -0.6), Math.max(0.6, s * 0.005), { alpha: 0.6 });
             if (rr() < 0.12) { const u = rr() < 0.5 ? 0.02 : 0.9; poly(g, [q(u, 0.3), q(u + 0.08, 0.45), q(u, 0.55)], L(PP.gap, pm, 0), 0.9); }
-            // the nails: two at every joist, each a ring of rust round a grey head with its glint, rust run along the grain
+            // the nails: two at every joist, each a grey head sunk in a dark ring of rust-black wet wood, a
+            // glint on the head, rust run along the grain (painted bigger and darker than life, so that they
+            // survive the night's grade as the dotted lines down the joists a background painter puts in)
             for (const jx of joists) for (const v of [0.27, 0.73]) {
-                const u = (jx - xa) / (xb - xa), p = q(u, v), nr = Math.max(1, s * 0.011);
-                if (rr() < 0.55) rule(g, p, q(u + 0.02 + rr() * 0.04, v + (rr() - 0.5) * 0.1), L(PP.rust, pm, 0), Math.max(0.7, s * 0.006), { alpha: 0.6 });
-                P.dab(g, p[0], p[1], nr * 2.4, nr * 1.7, 0, L(mix(PP.rust, PP.boardDark, 0.4), pm, -0.2), { alpha: 0.8, seed: jx * 10 + v + z0 });
-                P.dab(g, p[0], p[1], nr * 1.3, nr * 0.95, 0, L(PP.nail, pm, 0.3), { seed: jx * 10 + v + z0 + 1 });
-                if (nr > 1.6) P.dab(g, p[0] - nr * 0.25, p[1] - nr * 0.2, nr * 0.5, nr * 0.35, 0, L(pc('#f4f0ea'), pm, 0.9), { alpha: 0.9, seed: jx + v });
+                const u = (jx - xa) / (xb - xa), p = q(u, v), nr = Math.max(1.2, s * 0.013);
+                if (rr() < 0.6) { const u2 = u + 0.025 + rr() * 0.06; rule(g, p, q(u2, v + (rr() - 0.5) * 0.08), L(mix(PP.rust, PP.gap, 0.25), pm, -0.2), Math.max(0.8, s * 0.008), { alpha: 0.65 }); }
+                P.dab(g, p[0], p[1], nr * 3.4, nr * 2.4, 0, L(mix(PP.rust, PP.gap, 0.55), pm, -0.5), { alpha: 0.8, seed: jx * 10 + v + z0 });
+                P.dab(g, p[0], p[1], nr * 1.7, nr * 1.25, 0, L(PP.nail, pm, 0.6), { seed: jx * 10 + v + z0 + 1 });
+                if (nr > 1.5) P.dab(g, p[0] - nr * 0.3, p[1] - nr * 0.22, nr * 0.6, nr * 0.42, 0, L(pc('#f4f0ea'), pm, 1), { alpha: 0.95, seed: jx + v });
             }
             // lichen on the board's ends by the curbs, now and then
             if (rr() < 0.25) lichen(E, [(rr() < 0.5 ? -1 : 1) * (PW.x - 0.12), 0.003, (z0 + z1) / 2], 0.05, 'b' + z0.toFixed(2));
@@ -2758,24 +2801,27 @@ const Journey = (() => {
             E.fill([[x - 0.06, 0.1, -2.5], [x - 0.06, 0.1, PW.end], [x + 0.06, 0.1, PW.end], [x + 0.06, 0.1, -2.5]], L(PP.post, [x, 0.1, 3], 0.5));
             const xi = x - sd * 0.06;
             if ((c.eye[0] - xi) * -sd > 0) E.fill([[xi, 0, -2.5], [xi, 0.1, -2.5], [xi, 0.1, PW.end], [xi, 0, PW.end]], L(PP.post, [x, 0.05, 3], -0.4));
-            for (let z = -2; z < PW.end; z += 0.9 + r() * 0.8) lichen(E, [x, 0.1, z], 0.05, 'c' + sd + z.toFixed(1));
+            for (let z = -2; z < PW.end; z += 0.55 + r() * 0.6) lichen(E, [x + (r() - 0.5) * 0.06, 0.1, z], 0.05 + r() * 0.03, 'c' + sd + z.toFixed(1));
         }
         // the lamp's pool on the boards (the lit painting)
         if (L === pLit) E.pool([PW.lamp[0] + 0.5, 0, PW.lamp[2] - 0.6], 3.4, LAMPC, 0.7, 0.02, [[-PW.x, 0.02, -2.5], [PW.x, 0.02, -2.5], [PW.x, 0.02, PW.end], [-PW.x, 0.02, PW.end]]);
-        // the coil of rope flat on the boards: its shadow away from the lamp, then its turns
-        {
-            const [cx0, cz0] = PW.coil, turns = 5, r0 = 0.06, r1 = 0.24, pts = [];
+        // a coil of rope flat on the boards: its shadow away from the lamp, then its turns from the middle
+        // out (each turn a darker groove against the next), the end leaving it along the given points
+        const coil = ([cx0, cz0], turns, r1, end, seed) => {
+            const r0 = 0.06, pts = [];
             for (let a = 0; a <= turns * 6.2832; a += 0.22) { const rr = r0 + ((r1 - r0) * a) / (turns * 6.2832); pts.push([cx0 + Math.cos(a) * rr, 0.014, cz0 + Math.sin(a) * rr]); }
             const shd = []; for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832; shd.push([cx0 + 0.035 + Math.cos(a) * (r1 + 0.03), 0.003, cz0 - 0.02 + Math.sin(a) * (r1 + 0.03)]); }
             E.fill(shd, L(PP.gap, [cx0, 0, cz0], -1), 0.55);
-            // (the end leaves the coil and runs to the mooring post)
-            const last = pts[pts.length - 1], tail = [last, [last[0] + 0.12, 0.014, last[2] + 0.12], [PW.moor[0] - 0.16, 0.05, PW.moor[1] - 0.2], [PW.moor[0] - 0.12, 0.3, PW.moor[1] - 0.08]];
-            rope(E, pts, 0.026, PP.rope, 0.2, 'coil');
-            rope(E, tail, 0.026, PP.rope, 0.1, 'tail');
-        }
+            const last = pts[pts.length - 1];
+            rope(E, pts, 0.026, PP.rope, 0.2, seed);
+            rope(E, [last, [last[0] + 0.12, 0.014, last[2] + 0.12], ...end], 0.026, PP.rope, 0.1, seed + '/end');
+        };
+        // the one at the end runs to the mooring post; the one by the bollard (postcard 2's near one) to its neck
+        coil(PW.coil, 5, 0.24, [[PW.moor[0] - 0.16, 0.05, PW.moor[1] - 0.2], [PW.moor[0] - 0.12, 0.3, PW.moor[1] - 0.08]], 'coil');
+        coil(PW.coil2, 4, 0.2, [[PW.bollard[0] - 0.2, 0.014, PW.bollard[1] - 0.12], [PW.bollard[0] - 0.13, 0.04, PW.bollard[1] - 0.08]], 'coil2');
         // the things that stand on the boards, the farthest first
         const [lx, ly, lz] = PW.lamp;
-        const post = (x, z, h, k, seed) => { E.box([x - 0.12, 0, z - 0.12], [x + 0.12, h, z + 0.12], (n) => (n === 'top' ? PP.boardLit : PP.post), { k, brush: true, seed }); const s = E.sc([x, h / 2, z]); for (let i = 0; i < 6; i++) { const xx = x + (i - 2.5) * 0.04; line3(E, [xx, 0.02, z - 0.121], [xx, h - 0.03, z - 0.121], L(tone(PP.post, -0.15), [x, h / 2, z], k - 0.2), Math.max(0.6, s * 0.005), { alpha: 0.6 }); } lichen(E, [x, h * 0.6, z - 0.125], 0.06, seed); lichen(E, [x - 0.125, h * 0.3, z], 0.05, seed + 'w'); };
+        const post = (x, z, h, k, seed) => { E.box([x - 0.12, 0, z - 0.12], [x + 0.12, h, z + 0.12], (n) => (n === 'top' ? PP.boardLit : PP.post), { k, brush: true, seed }); const s = E.sc([x, h / 2, z]); for (let i = 0; i < 6; i++) { const xx = x + (i - 2.5) * 0.04; line3(E, [xx, 0.02, z - 0.121], [xx, h - 0.03, z - 0.121], L(tone(PP.post, -0.15), [x, h / 2, z], k - 0.2), Math.max(0.6, s * 0.005), { alpha: 0.6 }); } lichen(E, [x, h * 0.6, z - 0.125], 0.06, seed, 1); lichen(E, [x - 0.125, h * 0.3, z], 0.05, seed + 'w', 1); };
         const things = [
             [[PW.moor[0], 0.3, PW.moor[1]], () => {
                 post(PW.moor[0], PW.moor[1], 0.62, 0, 'moor');
@@ -2801,6 +2847,10 @@ const Journey = (() => {
                 // its paint chipped to the rust, a lit edge on its cap
                 const r2 = P.rng('jpbo'); for (let k = 0; k < 14; k++) { const a = Math.PI * (0.3 + r2() * 1.4), y = 0.05 + r2() * 0.32, pp = [bx + Math.cos(a) * 0.095, y, bz - Math.abs(Math.sin(a)) * 0.095]; E.dab3(pp, 0.02 + r2() * 0.02, 0.012, 0, L(PP.rust, pp, 0), { alpha: 0.8, seed: k }); }
                 const cq = c.pt([bx, 0.39, bz]), cs = E.sc([bx, 0.39, bz]); rule(g, [cq[0] - cs * 0.13, cq[1] + cs * 0.01], [cq[0] + cs * 0.05, cq[1] - cs * 0.01], L(pc('#9a9aa6'), [bx, 0.39, bz], 0.9), Math.max(0.7, cs * 0.012), { alpha: 0.8 });
+                // the near coil's end: up from the boards and once round its neck (the front of the turn; its back is hidden)
+                const lp = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * (i / 12); lp.push([bx - Math.cos(a) * 0.108, 0.19 + 0.04 * (i / 12), bz - Math.sin(a) * 0.108]); }
+                rope(E, [[PW.bollard[0] - 0.13, 0.04, PW.bollard[1] - 0.08], [bx - 0.112, 0.12, bz - 0.03], lp[0]], 0.026, PP.rope, 0.1, 'blead');
+                rope(E, lp, 0.026, PP.rope, 0.2, 'bloop');
             }],
             [[PW.bucket[0], 0.15, PW.bucket[1]], () => {
                 const [bx, bz] = PW.bucket;
@@ -2812,12 +2862,37 @@ const Journey = (() => {
                 E.fill([[bx - 0.1, 0.29, bz - 0.11], [bx - 0.02, 0.29, bz - 0.15], [bx - 0.01, 0.12, bz - 0.15], [bx - 0.09, 0.14, bz - 0.12]], L(pc('#8a5a5a'), [bx, 0.2, bz], 0.2));
                 rope(E, [[bx - 0.15, 0.25, bz], [bx - 0.08, 0.36, bz - 0.04], [bx + 0.08, 0.36, bz - 0.04], [bx + 0.15, 0.25, bz]], 0.012, PP.rope, 0.2, 'bh');
             }],
-            [[1.42, 0.3, PW.rest], () => {
-                // a rod rest: a length of grey pipe lashed to the curb, leaning out over the water
-                const a = [1.4, 0.02, PW.rest], b = [1.47, 0.6, PW.rest + 0.12];
-                pipe(E, a, b, 0.025, pc('#cfcac2'), { k: 0.1, seed: 'rest' });
-                for (const t of [0.15, 0.3]) { const p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; rope(E, [[p[0] - 0.03, p[1], p[2] - 0.03], [p[0] + 0.03, p[1] + 0.01, p[2] - 0.03], [p[0] + 0.03, p[1] + 0.02, p[2] + 0.03]], 0.008, pc('#3a5a8a'), 0, 'lash' + t); }
-                E.dab3(b, 0.05, 0.02, 0, L(pc('#22242c'), b, 0), { seed: 'rmouth' });
+            [[1.5, 0.3, PW.rest], () => {
+                // a rod rest: a length of grey pipe lashed to the curb's outside with blue cord, leaning out over
+                // the water, its top cut into a fork; an angler's rod lies in it, the butt on the boards, the
+                // reel hanging under the handle, the rod out over the water and the line down from its tip
+                const R = PW.rest, a = [1.46, 0.1, R], b = [1.52, 0.56, R + 0.04], rc = pc('#cfcac2');
+                pipe(E, a, b, 0.022, rc, { k: 0.1, seed: 'rest' });
+                line3(E, [a[0] - 0.012, a[1], a[2] - 0.02], [b[0] - 0.012, b[1], b[2] - 0.02], L(pc('#fffaf0'), b, 0.9), wdt(E, b, 0.008, 0.6, 3), { taper: false, alpha: 0.7 });
+                for (const t of [0.1, 0.22]) { const p = [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; rope(E, [[p[0] - 0.035, p[1], p[2] - 0.03], [p[0] + 0.03, p[1] + 0.01, p[2] - 0.03], [p[0] + 0.03, p[1] + 0.02, p[2] + 0.03]], 0.009, pc('#3a5a8a'), 0, 'lash' + t); }
+                for (const sd of [-1, 1]) line3(E, b, [b[0] + sd * 0.035, b[1] + 0.07, b[2]], L(rc, b, sd * 0.4), wdt(E, b, 0.014, 0.7, 5), { taper: false });
+                const B0 = [0.85, 0.04, R - 0.25], F = [b[0], b[1] + 0.045, b[2]], dl = Math.hypot(F[0] - B0[0], F[1] - B0[1], F[2] - B0[2]), u = [(F[0] - B0[0]) / dl, (F[1] - B0[1]) / dl, (F[2] - B0[2]) / dl];
+                const at = (m, dy = 0) => [B0[0] + u[0] * m, B0[1] + u[1] * m + dy, B0[2] + u[2] * m], tip = at(2.7);
+                // the reel under the handle: its foot, the spool side-on, the handle's knob
+                const rq = at(0.3, -0.07);
+                line3(E, at(0.3), rq, L(pc('#3a3a42'), rq, 0), wdt(E, rq, 0.012, 0.7, 4), { taper: false });
+                E.dab3(rq, 0.085, 0.085, 0, L(pc('#2e3038'), rq, 0.1), { seed: 'reel' });
+                E.dab3([rq[0] - 0.01, rq[1] + 0.008, rq[2] - 0.01], 0.055, 0.055, 0, L(pc('#a8aab2'), rq, 0.7), { seed: 'spool' });
+                E.dab3([rq[0] + 0.04, rq[1] - 0.02, rq[2] - 0.03], 0.02, 0.02, 0, L(pc('#c8b890'), rq, 0.5), { seed: 'knob' });
+                // the handle (pale cork), the blank tapering to the tip, its rings
+                pipe(E, B0, at(0.42), 0.016, pc('#b89a6a'), { k: 0.2, seed: 'cork' });
+                E.dab3(B0, 0.035, 0.035, 0, L(pc('#22222a'), B0, 0), { seed: 'butt' });
+                for (let i = 0; i < 6; i++) { const m0 = 0.42 + (i * 2.28) / 6, m1 = m0 + 2.28 / 6, p = at((m0 + m1) / 2); line3(E, at(m0), at(m1), L(pc('#8a8e9c'), p, 0.1), wdt(E, p, 0.013 - i * 0.0016, 0.7, 6), { taper: false, dry: 0 }); line3(E, at(m0, 0.004), at(m1, 0.004), L(pc('#f0ece4'), p, 0.9), wdt(E, p, 0.005 - i * 0.0005, 0.6, 2.5), { taper: false, alpha: 0.85, dry: 0 }); }
+                for (const m of [0.95, 1.45, 1.9, 2.3, 2.62]) { const p = at(m, -0.012); E.dab3(p, 0.02, 0.016, 0, L(pc('#c8ccd4'), p, 0.6), { alpha: 0.9, seed: m }); }
+                // the line: from the tip in a slack curve out to the float on the black water, a night float
+                // whose tip glows red (a lit thing: the same in both paintings), its light broken on the ripples
+                const wq = [tip[0] + 0.9, PW.water, tip[2] + 5.2], ln = [];
+                for (let i = 0; i <= 24; i++) { const t2 = i / 24; ln.push([lerp(tip[0], wq[0], t2), lerp(tip[1], wq[1], t2) - Math.sin(t2 * Math.PI) * 0.6, lerp(tip[2], wq[2], t2)]); }
+                E.stroke3(ln, 1, L(pc('#e4e8f0'), tip, 0.8), { t0: 1, t1: 1, alpha: 0.6 });
+                const fq = c.pt(wq), fs = E.sc(wq);
+                for (let j = 1; j < 6; j++) rule(g, [fq[0] - fs * (0.05 + j * 0.012), fq[1] + j * fs * 0.03], [fq[0] + fs * (0.05 + j * 0.012), fq[1] + j * fs * 0.03], pc('#ff6a50'), Math.max(0.7, fs * 0.008), { alpha: 0.5 - j * 0.07, dry: 0.3 });
+                P.glow(g, fq[0], fq[1] - fs * 0.04, fs * 0.22, fs * 0.16, pc('#ff5a40'), 0.45, 'source-over');
+                P.dab(g, fq[0], fq[1] - fs * 0.04, Math.max(2, fs * 0.035), Math.max(2.4, fs * 0.05), 0, pc('#ffd0b0'), { seed: 'uki' });
             }],
             [[-1.5, 0.4, PW.ladder], () => {
                 // the ladder's hoops over the curb (the grab rails)

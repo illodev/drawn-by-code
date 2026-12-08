@@ -148,6 +148,8 @@ const Akane = (() => {
     // it was and the scale so that the shoulders are as wide as her hair.
     const BODY = { x: 6.25, y: -87.2, s: 1.075 };
     const inBody = (g) => { g.translate(BODY.x, BODY.y); g.scale(BODY.s, BODY.s); };
+    // (a hook drawn from inside the body's units, in the drawing's: st.over.near / far)
+    const unBody = (g, fn) => { g.save(); g.scale(1 / BODY.s, 1 / BODY.s); g.translate(-BODY.x, -BODY.y); fn(g); g.restore(); };
     // an arm and its sleeve made wider outwards from the armpit (the specs were authored thin)
     const wideN = (spec) => spec.map((q) => (q[0] > 99 ? [99 + (q[0] - 99) * 1.3, q[1], q[2]] : q));
     const wideF = (spec) => spec.map((q) => (q[0] < -70 ? [-70 + (q[0] + 70) * 1.35, q[1], q[2]] : q));
@@ -303,7 +305,7 @@ const Akane = (() => {
             Cel.line(g, wideF([[-103, 262], [-104, 275]]), { w: Cel.FINE, seed: 'sf4', taper: [0.4, 0.1] });
             Cel.line(g, wideF([[-78, 196], [-88, 208]]), { w: Cel.FINE, seed: 'sf5', taper: [0.1, 0.6] });
             Cel.piece(g, { shape: CUFF_FAR, fill: C.collar, seed: 'cf', line: { w: Cel.FINE } });
-        }
+        } else if (st.over?.far) unBody(g, st.over.far);
         // the dress: flat, one tone of shade under the chest and down the side away from the light
         Cel.piece(g, {
             shape: TORSO, fill: C.dress, seed: 'bd', inside: st.top && ((gg) => rim(gg, TORSO, (st.top.w ?? 6) * 0.9, st.top.dress, true)),
@@ -341,7 +343,7 @@ const Akane = (() => {
             Cel.line(g, wideN([[90, 194], [101, 206]]), { w: Cel.FINE, seed: 'sn6', taper: [0.1, 0.6] });
             Cel.line(g, wideN([[112, 200], [124, 214], [133, 232]]), { w: Cel.FINE, seed: 'sn7', taper: [0.1, 0.6] });
             Cel.piece(g, { shape: CUFF_NEAR, fill: C.collar, seed: 'cn', line: { w: Cel.FINE } });
-        }
+        } else if (st.over?.near) unBody(g, st.over.near);
         g.restore();
         Cel.piece(g, { shape: NECK, fill: C.skin, seed: 'nk' });
         g.save();
@@ -480,8 +482,10 @@ const Akane = (() => {
      * For a shot that moves her (cast/akanefig.js's solo close-ups; none of these changes the
      * drawing unless given): locks { near, far, wisp, tuft } (one lock's own gust, { amt, phase,
      * lift }, in place of the one st.hair gives it), noArms { near, far } (that side's hanging arm,
-     * sleeve and cuff left out: drawn by whoever raised them), over { back(g), body(g) } (drawn
-     * just after the hair's mass and just after the body, in the drawing's units), top { hair,
+     * sleeve and cuff left out: drawn by whoever raised them), over { back(g), body(g), near(g),
+     * far(g) } (drawn just after the hair's mass, just after the body, and in place of that side's
+     * arm when noArms leaves it out: the far one before the dress, the near one before the neck and
+     * the lock over the near shoulder; all in the drawing's units), top { hair,
      * dress, w } (a light from straight above: a rim of those paints w units wide along the crown,
      * the shoulders and the sleeves' tops). With hair.lift (an updraft) the long hair goes on down
      * out of the frame and three locks a side curl out and up from behind it (LIFT_LOCKS).

@@ -32,7 +32,8 @@
 // sprite laid over it. The small life (lit windows coming on, lamps, beacons, smoke, glints,
 // the train) is drawn live on top: Town.back(g, env, view, t, o).
 const Town = (() => {
-    const P = CelPaint, W = 1440, H = 1080, DEG = Math.PI / 180;
+    const P = CelPaint, H = 1080, DEG = Math.PI / 180;
+    let W = 1440;   // (the frame's width; a wider painting while crest's layers are made, see THE CREST, TRACKED)
     const { clamp, lerp, mix, mul, tone, css } = P, pc = Sky.pc;
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
     const twos = (t) => Math.floor(t * 12 + 1e-6) / 12;
@@ -50,6 +51,10 @@ const Town = (() => {
     // once she has gone: atan2(dx, dz)); RIKU_IN where he steps into the column; HAND_D his right
     // hand at his chest, held out towards her)
     const RIKU_D = [4.83, -200.03, 2.05], RIKU_IN = [5.16, -199.92, 2.05], HAND_D = [5.16, -199.92, 3.25], PSI_D = Math.atan2(0.951, 0.309);
+    // (chorus 2, bars 105–107, 'crest': he runs upstream along the left crest's path on x, from z0
+    // (6 m short of TOP: he passes under the lamp at z −202 a second in), the camera off over the
+    // river's slope (off), up from the path (up), a little ahead of him (ahead); see THE CREST, TRACKED)
+    const CRUN = { x: -27.3, z0: -198, off: 4.6, up: 1.3, ahead: 0.45 };
     const VIEWS = {
         sky: { eye: [-27.5, 9.1, -60], yaw: -62, f: 1500, cy: 965 },
         mouth: { eye: [-6, 3.2, 40], yaw: 0, f: 1500, cy: 660 },
@@ -70,6 +75,11 @@ const Town = (() => {
         river: { eye: [-4.2, 2.6, -52], yaw: 60, f: 1100, cy: 160, night: true, marks: {} },
         viaduct: { eye: [-3, 2.8, 108], yaw: 6, f: 1000, cy: 640, night: true, train: true, marks: {} },
         feet: { eye: [-27.85, 7.73, -202.55], yaw: 132, f: 1300, cy: 420, night: true, near: true, marks: { riku: TOP, akane: AKANE } },
+        // bars 105–107: the crest path side-on at night, tracked (run: the camera at o.z metres along
+        // dir, a painting for each drawing of what is near). marks: run [x, z0] the line he runs on
+        // (his z is z0 + dir·o.z), y the path's height, psi the way he faces, lamp the head of the
+        // crest lamp he passes under ([x, y, z]: its light comes from there)
+        crest: { eye: [CRUN.x + CRUN.off, CREST.y + CRUN.up, CRUN.z0 - CRUN.ahead], yaw: -90, f: 1000, cy: 660, night: true, run: { dir: -1, d0: -1, d1: 18 }, marks: { run: [CRUN.x, CRUN.z0], y: CREST.y, dir: -1, psi: Math.PI, lamp: [-CREST.x1 - 0.3 + 1.1, CREST.y + 5.35, -202] } },
         // bars 131–149: the ground at first light (the solo's end, verse 3), the night's plan in the
         // morning (FIRST LIGHT below). She on the mound (her verse 2 mark), he a step from her
         // towards home (the way he came down from the bank), the two facing. Every view but upBeam
@@ -105,15 +115,17 @@ const Town = (() => {
     const cams = {};
     // (fall: rise is how far the camera has risen with them, in metres, kept to a drawing's worth)
     const riseKey = (view, rise) => (VIEWS[view]?.rise && rise ? Math.round(rise * 100) / 100 : 0);
+    // (crest: how far the camera has tracked with him, in metres, the same way)
+    const runKey = (view, d) => { const R = VIEWS[view]?.run; return R && d ? Math.round(clamp(d, R.d0, R.d1) * 1000) / 1000 : 0; };
     function cam(view, rise = 0) {
-        const rk = riseKey(view, rise), key = rk ? view + '@' + rk : view;
+        const rk = riseKey(view, rise), rn = runKey(view, rise), key = rk ? view + '@' + rk : rn ? view + '@r' + rn : view;
         if (!cams[key]) {
-            const v = VIEWS[view], a = v.yaw * DEG, eye = rk ? [v.eye[0], v.eye[1] + rk, v.eye[2]] : v.eye;
+            const v = VIEWS[view], a = v.yaw * DEG, eye = rk ? [v.eye[0], v.eye[1] + rk, v.eye[2]] : rn ? [v.eye[0], v.eye[1], v.eye[2] + v.run.dir * rn] : v.eye;
             let c;
             if (v.cyl) c = cylinder(v);
             else if (v.pitch) c = pitched(v, eye);
             else c = P.camera({ eye, target: [eye[0] + Math.sin(a), eye[1], eye[2] + Math.cos(a)], f: v.f, cx: W / 2, cy: v.cy });
-            c.view = { name: rk ? key : view, yaw: v.yaw, f: v.f, cy: v.pitch ? c.horizon : v.cy };
+            c.view = { name: rk || rn ? key : view, yaw: v.yaw, f: v.f, cy: v.pitch ? c.horizon : v.cy };
             if (v.cyl) Object.assign(c.view, { proj: c.proj, dome: c.dome, top: v.top });
             if (v.pitch) Object.assign(c.view, { proj: c.proj, dome: c.dome, top: 0, pitched: true });
             if (v.night) { c.night = true; c.top = v.top ?? 0; c.marks = v.marks; c.wins = []; c.refl = []; c.lamps = []; }
@@ -121,7 +133,7 @@ const Town = (() => {
             c.switches = [];   // windows that come on while we watch: { quad, at }
             c.lamps = [];      // street lamps: { x, y, s }
             c.perch = [];      // where a gull can sit: [x, y, scale]
-            if (rk) for (const k of Object.keys(cams)) if (k.startsWith(view + '@')) delete cams[k];   // (only the drawing in hand)
+            if (rk || rn) for (const k of Object.keys(cams)) if (k.startsWith(view + '@')) delete cams[k];   // (only the drawing in hand)
             cams[key] = c;
         }
         return cams[key];

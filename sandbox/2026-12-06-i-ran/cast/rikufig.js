@@ -773,8 +773,15 @@ const RikuFig = (() => {
                 g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = al * (o.floor === true ? 1 : o.floor); Cel.fill(g, pts, FLOOR_SH); g.restore();
             };
             const mid = mul(add(K.ank[0], K.ank[1]), 0.5);
-            ell([mid[0], 0, mid[2] - 0.04], 0.27 + Math.abs(K.ank[0][0] - K.ank[1][0]) * 0.3, 0.15 + Math.abs(K.ank[0][2] - K.ank[1][2]) * 0.4, 0.42);
-            for (const i of [0, 1]) if (!(K.foot && K.foot[i] && K.foot[i].air)) ell([K.ank[i][0], 0, K.ank[i][2] + 0.04], 0.075, 0.15, 0.3);
+            // (kneeling, Mob's kneel: under his knees, his shins and the toes he is on)
+            if (K.kneeling) {
+                const km = mul(add(add(K.knee[0], K.knee[1]), add(K.ank[0], K.ank[1])), 0.25);
+                ell([km[0], 0, km[2]], 0.24, 0.3, 0.4);
+                for (const i of [0, 1]) { ell([K.knee[i][0], 0, K.knee[i][2] - 0.01], 0.06, 0.075, 0.35); ell([K.ank[i][0], 0, K.ank[i][2] + 0.03], 0.045, 0.05, 0.3); }
+            } else {
+                ell([mid[0], 0, mid[2] - 0.04], 0.27 + Math.abs(K.ank[0][0] - K.ank[1][0]) * 0.3, 0.15 + Math.abs(K.ank[0][2] - K.ank[1][2]) * 0.4, 0.42);
+                for (const i of [0, 1]) if (!(K.foot && K.foot[i] && K.foot[i].air)) ell([K.ank[i][0], 0, K.ank[i][2] + 0.04], 0.075, 0.15, 0.3);
+            }
         }
         // paints: lit and in shade (k −0.5, the close-up's), the skin's shade as his hands'
         const lit = (n, k = 0.3) => P.css(L(P.C(HEX[n]), k)), dim = (n, k = -0.5) => P.css(L(P.C(HEX[n]), k));
@@ -1929,7 +1936,7 @@ const RikuFig = (() => {
         };
         const neck = () => {
             const NU = cells(neckM);
-            g.save(); g.clip(overCollar(), 'nonzero');
+            g.save(); g.clip(overCollar(), 'nonzero'); g.clip(underCollar(), 'evenodd');
             solid([NU], lit('skin'));
             paint(lightK(neckM, 0.15), skinSh, NU);
             if (front) paint(jawShadow(), skinSh, NU);
@@ -2047,7 +2054,8 @@ const RikuFig = (() => {
             return P2;
         };
         const cupDraw = (C, sd) => { const oc = occPath(C); if (!oc) return cupDraw0(C, sd); g.save(); g.clip(oc, 'evenodd'); cupDraw0(C, sd); g.restore(); };
-        const cupHid = (C) => hidden(C.c) || farBehind(C) || (!front && hpK < 0.3);
+        // (o.hp.neckSide: from his side, the kneel's, the near cup round his neck shows on his collarbone)
+        const cupHid = (C) => hidden(C.c) || farBehind(C) || (!front && hpK < 0.3 && !(o.hp?.neckSide && eye[2] > -0.15));
         const cupsPass = (vis, pick = () => true) => cupsF.forEach((C, k) => { if (cupHid(C) !== vis && pick(C, k)) cupDraw(C, k ? 1 : -1); });
         // the collar: a ribbed band round the neckline, sewn to the shirt
         // (part 'front': only the side of it that faces us, over the neck once the neck is drawn)
@@ -2057,16 +2065,30 @@ const RikuFig = (() => {
         // faces us (the neck goes down inside the ring; the shirt is in front of it below)
         // (a ring round the neck seen from here: its half nearer us, from its leftmost point on the
         // screen to its rightmost; the region over that, or under it)
-        const nearArc = (f) => {
+        const nearIdx = (f) => {
             const E = Array.from({ length: 96 }, (_, k) => pj(f(k / 96)));
             let iL = 0, iR = 0;
             E.forEach((p, k) => { if (p[0] < E[iL][0]) iL = k; if (p[0] > E[iR][0]) iR = k; });
             const arc = (a, b, st) => { const out = []; for (let k = a; ; k = (k + st + 96) % 96) { out.push(k); if (k === b) break; } return out; };
             const A1 = arc(iL, iR, 1), A2 = arc(iL, iR, -1), near = (A) => A.reduce((t, k) => t + E[k][2], 0) / A.length;
-            return (near(A1) > near(A2) ? A1 : A2).map((k) => [E[k][0], E[k][1]]);
+            return { E, A: near(A1) > near(A2) ? A1 : A2 };
         };
+        const nearArc = (f) => { const { E, A } = nearIdx(f); return A.map((k) => [E[k][0], E[k][1]]); };
         const beyond = (pts, up) => { const pad = 0.06 * sc, a = pts[0], b = pts[pts.length - 1], far = up ? -1e4 : 1e4, d = up ? -pad : pad; return pathOf([...pts, [b[0] + pad, b[1] + d], [b[0] + pad, far], [a[0] - pad, far], [a[0] - pad, a[1] + d]]); };
         const overCollar = () => beyond(nearArc((v) => collarAt(0, v)), true);
+        // (half: cut at the half of the neckline nearer the camera, as cast/akanesolo.js does for her.
+        // The neck's cylinder starts inside the shirt, so the region under the near half of the
+        // collar's top edge, carried 0.6 m down his body and widening, is cut out of it: it goes into
+        // the shirt instead of standing over the collar as a pale box when the head turns or bows.
+        // Used with 'evenodd': everything but that region)
+        const underCollar = () => {
+            const { E, A } = nearIdx((v) => collarAt(1, v));
+            const dn = (k) => { const th = (k / 96) * TAU, [px, pz] = secXZ(0.058, 0.05, 0.055, th); return X(T(px * 1.8, COL.y + COL.h + neckDip(th) - 0.6, pz)); };
+            const poly = [...A.map((k) => [E[k][0], E[k][1]]), dn(A[A.length - 1]), dn(A[0])], ex = new Path2D();
+            ex.rect(-1e5, -1e5, 2e5, 2e5);
+            poly.forEach(([px, py], k) => (k ? ex.lineTo(px, py) : ex.moveTo(px, py))); ex.closePath();
+            return ex;
+        };
         const collar = (part = 'all') => {
             const ca = collarAt, M = collarM, MU = part === 'front' ? cells(M, (j, i) => M.cf[j][i]) : cells(M);
             solid([MU], lit('rib'));
@@ -2436,13 +2458,13 @@ const RikuFig = (() => {
             g.restore();
         };
         const sideNeck = () => {
-            g.save(); g.clip(overCollar(), 'nonzero'); g.transform(...CMs);
+            g.save(); g.clip(overCollar(), 'nonzero'); g.clip(underCollar(), 'evenodd'); g.transform(...CMs);
             Cel.fill(g, SIDEH.neck, lit('skin'));
             Cel.within(g, SIDEH.neck, () => { Cel.fill(g, SIDEH.jawShade, skinSh); Cel.fill(g, SIDEH.napeShade, skinSh); });
             Cel.line(g, SIDEH.throat, { w: LW, color: INK, seed: 'sth', taper: [0.05, 0.1], tip: 0.2 });
             Cel.line(g, SIDEH.nape, { w: LW, color: INK, seed: 'snp', taper: [0.05, 0.1], tip: 0.2 });
             g.restore();
-            g.save(); g.clip(cells(neckM), 'nonzero'); paint(beyond(nearArc((v) => add(collarAt(1, v), [0, 0.007 + 0.002 * Math.sin(v * 17), 0])), false), skinSh); g.restore();
+            g.save(); g.clip(cells(neckM), 'nonzero'); g.clip(underCollar(), 'evenodd'); paint(beyond(nearArc((v) => add(collarAt(1, v), [0, 0.007 + 0.002 * Math.sin(v * 17), 0])), false), skinSh); g.restore();
         };
         // the face, the ear, the features, the hair; then (the caller) the band and the near cup
         const sideHead = () => {
@@ -2592,7 +2614,8 @@ const RikuFig = (() => {
         if (o.bag && bagBehind) { leftHandDraw(); bag(); }
         cupsPass(false);
         bandPart(false);
-        for (const A of arms) if (!A.over) armWhole(A, true);
+        // (an arm's .late, what its hand holds, goes in just before it: the hand over it)
+        for (const A of arms) if (!A.over) { if (A.late) A.late(g); armWhole(A, true); }
         if (wm && !wm.faces) walkman();
         jeans();
         belt();
@@ -2606,7 +2629,7 @@ const RikuFig = (() => {
         collar('front');
         if (wm && wm.faces) walkman();
         if (o.bag && !bagBehind) { leftHandDraw(); bag(); }
-        for (const A of arms) if (A.over) armWhole(A, true);
+        for (const A of arms) if (A.over) { if (A.late) A.late(g); armWhole(A, true); }
         if (pocketA) pocketOver(pocketA);
         if (HV === 'side') sideHead();
         bandPart(true);

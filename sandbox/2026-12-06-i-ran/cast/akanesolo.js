@@ -13,18 +13,22 @@
 //                   (o.facing to turn her).
 //     'floor'       (VideoShop 'night') sitting on her heels among the tapes, the shop's cat (Mob.cat)
 //                   on her lap, her right hand on its back. psi default VIEWS.night.face.akane.
-//     'chest'       (Konbini 'chest') leaning over the ice-cream chest: lid 0…1 (her left hand on the
-//                   near pane's pull bar as it slides), pick 0…1 (her right hand in for the two
-//                   lollies), holdUp 0…1 (she holds them up to him, turning to him). layer: 'inside'
-//                   draws only what is inside the chest (her hand when it reaches in).
-//     'barrier'     (Crossing 'barrier') standing at the barrier eating an ice lolly (lolly 1).
+//     'chest'       (Konbini 'chest') leaning over the ice-cream chest: lid 0…1 (her left palm
+//                   flat on the near pane just past its pull bar, pushing it; past half way she lets
+//                   it coast and the hand comes back to the near rim), pick 0…1 (her right hand in
+//                   for the two soda lollies, Konbini.chest.taken()), holdUp 0…1 (she holds them up
+//                   at her right, turned to him). layer: 'inside' draws only her right arm and hand,
+//                   and only while it is in the chest (pick > 0.3, holdUp < 0.5); otherwise nothing.
+//     'barrier'     (Crossing 'barrier') standing at the barrier eating a soda ice lolly (drawn
+//                   with her, in her right hand; the bite comes and goes with t).
 //     'sit'         (Night 'roof') sitting on the deck against the stand's tie, knees up; lean 0 → 1
 //                   her head drops onto his shoulder (to her right). y: the deck's height if lifted.
 //     'groundDawn'  (Town 'groundDawn') standing on the ground, lookUp 0 → 1 at the round cloud;
 //                   lift 0…1 (the beam lifts her hair and skirt), fade 0…1 (she goes clear from the
 //                   edges inwards).
-//     'journey'     (chorus 2) standing at the mark holding his walkman out to the runner (faces −x,
-//                   the runner's line and the camera; o.facing to turn her).
+//     'journey'     (chorus 2) standing at the mark holding his walkman out to the runner in both
+//                   hands (faces −x whatever psi says; o.facing to turn her). Pass camera: the shot's
+//                   CelPaint camera; without one she is drawn from the camera function's eye.
 //   Every view: t, phones (1: his headphones on her head), camera (the set's CelPaint camera, for
 //   Hand3; default: the view's set camera), light (the way to the light, world).
 //   AkaneFig.HELD(x, z, o) → the walkman's middle in her hands (world [x, y, z], with .frame
@@ -857,10 +861,27 @@
             for (const r of onLine(collarAt, (u, v) => rB([0, 1, 0]), Array.from({ length: 61 }, (_, i) => [0.78, i / 60]), 0.0, 1)) line(r, 'cs', 0.6, lit('collarShade', -0.2), [0.05, 0.05], 0.5);
         };
 
-        const drawNeck = () => {
+        // (half: cut at the half of the neckline nearer the camera. The neck's cylinder starts 5 cm under
+        // the neckline, so below that half of the collar's inner edge it is cut away: it goes into
+        // the dress instead of standing over the collar as a box)
+        const drawNeck = (half) => {
             const U = cells(neck, (j, i) => neck.cf[j][i]);
+            g.save();
+            if (half) {
+                const wv = (v) => ((v % 1) + 1) % 1, ringP = (v) => TB(collarAt0(0, wv(v), 0.002));
+                let v0 = 0, best = 1e9;
+                for (let q = 0; q < 48; q++) { const d = Math.hypot(...sub(ringP(q / 48), eye)); if (d < best) { best = d; v0 = q / 48; } }
+                const vs = []; for (let q = 0; q <= 24; q++) vs.push(v0 - 0.25 + q / 48);
+                const ring = vs.map((v) => X(ringP(v)));
+                const dn = (v) => { const c0 = collarAt0(0, wv(v), 0); return X(TB([c0[0] * 1.8, c0[1] - 0.6, c0[2]])); };
+                const poly = [...ring, dn(vs[vs.length - 1]), dn(vs[0])], ex = new Path2D();
+                ex.rect(-1e5, -1e5, 2e5, 2e5);
+                poly.forEach(([px, py], k) => (k ? ex.lineTo(px, py) : ex.moveTo(px, py))); ex.closePath();
+                g.clip(ex, 'evenodd');
+            }
             solid([U], sk());
             paint(lightK(neck, 0.2), skSh, U);
+            g.restore();
         };
 
         // the hair: the sheet (its back), then over it the clefts between its locks, the head's
@@ -984,7 +1005,7 @@
             const { BU, SUs } = drawBodice();
             sleeves.forEach((S, i) => drawSleeve(S, SUs[i], BU));
             drawCollar();
-            drawNeck();
+            drawNeck(true);
             drawFace();
             drawTuft();
             drawEar();
@@ -1007,7 +1028,7 @@
             const { BU, SUs } = drawBodice(farI);
             sleeves.forEach((S, i) => { if (!farI.includes(i)) drawSleeve(S, SUs[i], BU); });
             drawCollar();
-            drawNeck();
+            drawNeck(true);
             if (H2) H2.front?.(api);
             o.mid?.(api);
             for (const A of arms) if (!far(A)) (A.H3 ? drawHand3(A) : drawArm(A));
@@ -1667,7 +1688,9 @@
     const KNEEL = (sd) => ({ hip: [sd * 0.085, 0.5, 0.03], knee: [sd * 0.085, 0.06, 0.08], ankle: [sd * 0.075, 0.075, -0.3], toe: unit([-sd * 0.08, -0.2, -0.97]), top: unit([0, -0.98, 0.2]) });
     V.window = (o) => {
         const sw = 0.006 * Math.sin(Cel.twos(o.t ?? 0) * 1.7);
-        const glass = (sd) => ({ W: [sd * 0.17, 0.86 + (sd > 0 ? 0.03 : 0), 0.295], hand: { u: [sd * 0.12, 1, 0.02], w: [0, 0, -1], pose: 'flat', swivel: [sd * 0.6, -0.6, -0.5] } });
+        // (the hands wide of her head, so the camera behind her right shoulder sees both past her
+        // hair; the elbows down, not winged out; the left a little higher)
+        const glass = (sd) => ({ W: [sd * 0.25, sd > 0 ? 0.88 : 0.92, 0.295], hand: { u: [sd * 0.15, 1, 0.0], w: [0, 0, -1], pose: 'flat', swivel: [sd * 0.35, -1, -0.35] } });
         return { pose: { part: 0, drop: 0.34, lean: 0.14 + sw, legs: [KNEEL(1), KNEEL(-1)], skirt: { drape: 1, tuck: 0.3 }, arms: [glass(1), glass(-1)], noBox: true }, bow: -0.12, yaw: 0.18, roll: 0.04, draught: 0 };
     };
     // ---- floor: sitting on her heels among the tapes, the shop's cat on her lap, a hand on its back
@@ -1675,7 +1698,9 @@
         const ph = Cel.twos(o.t ?? 0), st = 0.012 * Math.sin(ph * 2.2);
         return {
             pose: { drop: 0.62, lean: 0.06, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 0.45 }, noBox: true,
-                arms: [{ W: [0.05 + st, 0.42, 0.24], hand: { u: [-0.6, -0.25, 0.75], w: [0.1, 1, 0.15], pose: 'flat', swivel: [0.5, -0.3, -1] } },
+                // (the cat sits across her lap facing her right: her right palm lies over its back
+                // behind its shoulders, the fingers down its far side, not round its chest)
+                arms: [{ W: [0.07 + st, 0.5, 0.17], hand: { u: [-0.2, -0.6, 0.78], w: [0.1, 0.8, 0.6], pose: 'flat', swivel: [0.5, -0.3, -1] } },
                     { W: [-0.11, 0.33, 0.25], hand: { u: [0.4, -0.35, 1], w: [-0.3, 1, 0.2], pose: 'open', swivel: [-0.5, -0.3, -1] } }] },
             bow: 0.12, yaw: 0, roll: 0, draught: 0, cat: true,
         };
@@ -1685,19 +1710,26 @@
     V.chest = (o, x, z, psi) => {
         const K = G('Konbini')?.chest?.PLAN, lid = clamp(o.lid ?? 0), pick = clamp(o.pick ?? 0), up = clamp(o.holdUp ?? 0);
         const toOwn = (p) => { const ax = p[0] - x, az = p[2] - z, c = Math.cos(psi), s = Math.sin(psi); return [ax * c - az * s, p[1], ax * s + az * c]; };
-        const zBar = (K?.z0 ?? -2.75) + (K?.slide ?? 0.6) * lid, xBar = (K?.x0 ?? 2.5) + 0.12, yBar = (K?.trackA ?? 0.902) + 0.012;
-        const bar = toOwn([xBar, yBar, zBar]);
-        const left = { W: add(bar, [0.0, 0.04, -0.07]), hand: { u: [0.1, -0.5, 1], w: [-0.2, 1, 0.4], pose: Hand3.blend(Hand3.POSES.flat, Hand3.POSES.drag, 0.6), swivel: [-0.5, -0.4, -1] } };
+        const xBar = (K?.x0 ?? 2.5) + 0.12, yBar = (K?.trackA ?? 0.902) + 0.012;
+        // (the palm flat on the pane just past its pull bar, pushing it along: from inside the chest
+        // the camera sees the palm and five fingers pressed on the glass. Past half way she lets it
+        // coast and the hand comes back to the near rim at her left, so the arm never trails after
+        // the pane over the camera)
+        const LET = 0.55, zPush = (K?.z0 ?? -2.75) + (K?.slide ?? 0.6) * Math.min(lid, LET);
+        const onPane = toOwn([xBar + 0.05, yBar + 0.012, zPush + 0.09]);
+        const pane = { W: onPane, hand: { u: [0.15, -0.03, 1], w: [0, 1, 0.03], pose: 'flat', swivel: [-0.5, -0.4, -1] } };
+        const rim = { W: [-0.21, (K?.top ?? 0.86) + 0.024, 0.3], hand: { u: [0.2, -0.08, 1], w: [0.05, 1, 0.06], pose: 'flat', swivel: [-0.6, -0.4, -1] } };
+        const kr = Math.max(smooth(LET, LET + 0.3, lid), smooth(0, 0.35, pick)), push = smooth(0, LET, lid) * (1 - kr), left = kr <= 0 ? pane : { W: lerpA(pane.W, rim.W, kr), hand: kr < 0.5 ? pane.hand : rim.hand };
         const taken = G('Konbini')?.chest?.taken?.() ?? [[2.62, 0.62, -2.6], [2.62, 0.62, -2.56]];
         const lo = toOwn(taken[0]);
         const reach = { W: add(lo, [0.0, 0.07, -0.08]), hand: { u: [0, -0.8, 0.6], w: [0, 0.6, 0.8], pose: 'pinch', swivel: [0.5, -0.5, -1] } };
-        const rest = { W: [0.16, 0.86, 0.2], hand: { u: [0, -0.7, 0.7], w: [0.6, 0.5, 0.4], pose: 'open', swivel: [0.6, -0.4, -1] } };
+        const rest = { W: [0.17, (K?.top ?? 0.86) + 0.024, 0.3], hand: { u: [-0.2, -0.08, 1], w: [-0.05, 1, 0.06], pose: 'flat', swivel: [0.6, -0.4, -1] } };
         // (held up high at her right, clear of her face: the lollies stand up out of her fist)
         const upW = { W: [0.19, 1.36, 0.24], hand: { u: [-0.35, 0.35, 0.85], w: [0.85, 0.2, 0.2], pose: 'grip', swivel: [0.8, -0.5, -0.3] } };
         const rp = pick < 1 ? (pick > 0 ? { ...reach, W: lerpA(rest.W, reach.W, pick) } : rest) : up > 0 ? { ...upW, W: lerpA(reach.W, upW.W, up), hand: up > 0.5 ? upW.hand : reach.hand } : reach;
-        const lefthand = up > 0.3 ? { W: [-0.17, 0.9, 0.12], hand: { u: [0.1, -0.8, 0.5], w: [-0.6, 0.3, 0.5], pose: 'open', swivel: [-0.6, -0.4, -1] } } : left;
+        const lefthand = left;
         return {
-            pose: { lean: 0.38 - 0.2 * up, twist: -0.32 * lid * (1 - pick) - 0.4 * up, side: 0.12 * lid * (1 - pick), legs: null, arms: [rp, lefthand], noBox: true },
+            pose: { lean: 0.38 - 0.2 * up, twist: -0.32 * push - 0.4 * up, side: 0.12 * push, legs: null, arms: [rp, lefthand], noBox: true },
             bow: 0.45 - 0.5 * up, yaw: 0.5 * up, roll: 0, draught: 0, lollies: pick >= 1 ? (up > 0.5 ? 'up' : 'hand') : null,
         };
     };
@@ -1738,7 +1770,7 @@
     // ---- journey: standing at the world's mark holding the walkman out to him as he runs past
     V.journey = (o) => {
         const F = wmOwn([0, 1.14, 0.4], 0.2);
-        return { pose: { lean: 0.04, arms: armsFromCradle(F), noBox: true }, bow: 0.16, yaw: 0, roll: 0, held: F, draught: 0.6 };
+        return { pose: { lean: 0.04, arms: armsFromCradle(F), noBox: true }, bow: 0.07, yaw: 0, roll: 0, held: F, draught: 0.6 };
     };
 
     // the heading each view takes when the shot gives none (or gives one that turns her from the thing
@@ -1853,8 +1885,10 @@
         const ec = cam.eye ? sub(cam.eye, Wp(palm)) : Wd([0, 0, 1]), ecU = unit(sub(ec, mul(Wd(v), dot(ec, Wd(v)))));
         const nF = unit(add(mul(ecU, 0.7), mul(Wd(mul(w, -1)), 0.3)));
         if (how === 'eat') return drawLolly(g, cam, Wp(add(palm, mul(v, -0.02))), Wd(v), nF, L, { bite: 1, seed: 'e' });
-        drawLolly(g, cam, Wp(add(palm, mul(v, -0.03))), Wd(v), Wd(mul(w, -1)), L, { wrapped: true, seed: 'a' });
-        drawLolly(g, cam, Wp(add(add(palm, mul(v, -0.025)), mul(w, 0.012))), Wd(unit(add(v, mul(u, 0.25)))), Wd(mul(w, -1)), L, { wrapped: true, seed: 'b' });
+        // (the two wrapped bars fanned a little, their broad faces turned to the camera as the
+        // eaten one's is: edge-on they read as two blue blades, not as ice lollies)
+        drawLolly(g, cam, Wp(add(palm, mul(v, -0.03))), Wd(v), nF, L, { wrapped: true, seed: 'a' });
+        drawLolly(g, cam, Wp(add(add(palm, mul(v, -0.025)), mul(w, 0.012))), Wd(unit(add(v, mul(u, 0.3)))), nF, L, { wrapped: true, seed: 'b' });
     }
     // the shop's cat (cast/mob.js) lying on her lap
     function catOn(g, cam, A, b, L, o) {

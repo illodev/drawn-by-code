@@ -95,7 +95,8 @@
         const P = E.shut, a = P[0], b = P[P.length - 1], W = Math.abs(b[0] - a[0]), dir = Math.sign(b[0] - a[0]);
         const shut = P.map((p, i) => { const u = i / (P.length - 1); return [lerp(a[0], b[0], u), lerp(a[1], b[1], u) - W * h * Math.sin(Math.PI * u) + 1.5, ...p.slice(2)]; });
         const e = shut[shut.length - 1];
-        return { ...E, shut, shutLashes: [[[e[0] - dir * 1.5, e[1] - 1.5], [e[0] + dir * 4.5, e[1] + 4]]] };
+        // (the arch is the lash's line: as heavy as the open eye's, his drawn lighter than hers)
+        return { ...E, shut, lashW: Math.max(E.lashW ?? 0, 4.4), shutLashes: [[[e[0] - dir * 1.5, e[1] - 1.5], [e[0] + dir * 4.5, e[1] + 4]]] };
     }
     // a closed shape pushed out by d (its own units), as a dense polyline
     function grow(spec, d) {
@@ -317,11 +318,16 @@
     // search: the pad there, no bone of the thumb into the folded fingers or the palm's pad).
     const V = { index: [2, 4, 2, 14], middle: [2, 4, 2, -14], ring: [82, 100, 54, -4], little: [86, 98, 50, -9], thumb: { out: 22, down: 60, nail: [-0.2, 0.7, -0.7], bend: [60, 18] } };
     // A palm pressed flat on glass: the fingers straight and a little apart, their pads on it, the
-    // thumb out at the palm's height
-    const PRESS = { index: [2, 3, 1, 8], middle: [2, 3, 1, 1], ring: [3, 4, 2, -6], little: [4, 5, 2, -13], thumb: { out: 48, down: 0, nail: [0, 0.45, 0.89], bend: [4, 6] } };
-    // A palm over a ball 35 mm across: the palm on its top, the fingers bent at each joint down
-    // over its far side, spread round it, the thumb down its near side
-    const BALL = { index: [36, 46, 24, 8], middle: [40, 50, 26, 1], ring: [42, 50, 26, -6], little: [44, 48, 24, -13], thumb: { out: 30, down: 46, nail: [0, 0.6, -0.8], bend: [18, 24] } };
+    // thumb out at the palm's height (not so far out that it reaches her headphones' cup)
+    const PRESS = { index: [2, 3, 1, 8], middle: [2, 3, 1, 1], ring: [3, 4, 2, -6], little: [4, 5, 2, -13], thumb: { out: 38, down: 0, nail: [0, 0.45, 0.89], bend: [4, 6] } };
+    // The «wine glass» hold of a ball-top stick (the way most players in Japanese arcades hold
+    // it): the hand palm up under the ball, the shaft between the middle and ring fingers at their
+    // roots, the ball sitting in the hollow of the fingers, which curl up round its front and sides
+    // (their tips below its middle, so its top half stands clear of them); the thumb up its side.
+    const BALL = { index: [46, 60, 30, 10], middle: [48, 62, 30, 6], ring: [50, 62, 30, -12], little: [52, 60, 28, -18], thumb: { out: 40, down: 30, nail: [0, 0.8, 0.6], bend: [14, 20] } };
+    // the ball's centre in the hand's axes (size 1) for a ball of radius r and a hand of size K:
+    // over the fingers' roots between the middle and the ring finger, on the palm's side
+    const BALL_AT = (r, K) => [0.086, -0.003, -0.014 - (r + 0.004) / K];
     const POSES = { V, PRESS, BALL };
     // the point of the hand that lies on what it presses: the skin under the middle of the palm
     // (Hand3's own axes, metres at size 1)
@@ -377,7 +383,9 @@
     // the hand beside the cheek (hers out past the headphones' cup), the palm to the camera, the
     // fingers up and a little out; the elbow down and forward, in front of the chest under the
     // shoulder: the upper arm goes down from the sleeve, the forearm comes up in front of it.
-    const VAT = { riku: { out: 0.13, dy: -0.012, dz: -0.05 }, akane: { out: 0.15, dy: -0.006, dz: -0.05 } };
+    // (the hand held a little towards the lens, as one does in a booth: the elbow then comes down
+    // to the frame's foot, in front of the chest)
+    const VAT = { riku: { out: 0.13, dy: -0.035, dz: -0.1 }, akane: { out: 0.15, dy: -0.03, dz: -0.1 } };
     function boothV(who, Pl, c, side) {
         const A = ARMS[who], K = A.size, sho2 = onFrame(Pl, (who === 'akane' ? AK : RK).sho.near), at = VAT[who];
         const shoulder = unproject(c, sho2[0], sho2[1], { z: Pl.zf + 0.04 });
@@ -387,7 +395,31 @@
         const u = unit([out * 0.22, 1, -0.08]), w = unit([out * 0.1, 0.06, 1]);
         const palm = add(face, [out * at.out, at.dy, at.dz]);
         const wrist = wristAt(palm, u, w, side, K, [0.05, -0.002, -0.014]);
-        return Hand3.place({ shoulder, wrist, u, w, pose: V, side, upper: A.upper, fore: A.fore, size: K, swivel: [-out * 0.4, -1, -0.6] });
+        return Hand3.place({ shoulder, wrist, u, w, pose: V, side, upper: A.upper, fore: A.fore, size: K, swivel: [-out * 0.4, -1, -0.9] });
+    }
+    // clip g to what is under the recorded shapes (each [shape, transform]): below their lowest
+    // edge at every x across them, and beyond them below their end's
+    function underHem(g, rec) {
+        const P = [];
+        for (const [shape, M] of rec) for (const q of Cel.path(shape, true)) P.push([M.a * q[0] + M.c * q[1] + M.e, M.b * q[0] + M.d * q[1] + M.f]);
+        if (P.length < 3) return;
+        const x0 = Math.min(...P.map((q) => q[0])), x1 = Math.max(...P.map((q) => q[0])), n = 24, low = [];
+        for (let i = 0; i <= n; i++) {
+            const xa = x0 + ((x1 - x0) * (i - 0.5)) / n, xb = x0 + ((x1 - x0) * (i + 0.5)) / n, ys = P.filter((q) => q[0] >= xa && q[0] <= xb).map((q) => q[1]);
+            low.push([x0 + ((x1 - x0) * i) / n, ys.length ? Math.max(...ys) : null]);
+        }
+        for (let i = 0; i <= n; i++) if (low[i][1] == null) low[i][1] = low[i - 1]?.[1] ?? low.find((q) => q[1] != null)[1];
+        const M0 = g.getTransform();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.beginPath();
+        g.moveTo(-1e4, low[0][1]);
+        for (const q of low) g.lineTo(q[0], q[1]);
+        g.lineTo(1e5, low[n][1]);
+        g.lineTo(1e5, 1e5);
+        g.lineTo(-1e4, 1e5);
+        g.closePath();
+        g.setTransform(M0);
+        g.clip();
     }
     // a closed polyline pushed out by d (px), turned to go round the same way as all the others
     function offsetPoly(Q, d) {
@@ -411,6 +443,8 @@
         };
         const whole = H.arm({ ...arm, bare: o.bare ?? 0.14 });
         g.save();
+        // (split: the upper arm shows only under the sleeve's hem, never beside the sleeve over the chest)
+        if (o.split && rec && rec.length) underHem(g, rec);
         if (rec && rec.length) clipOut(g, rec);
         Hand3.draw(g, whole, H.cam, opts);
         g.restore();
@@ -457,32 +491,38 @@
 
     // ------------------------------------------------------------------ the crane game
     // Her face on the glass: the drawing set so that her mouth is where the set breathes its fog
-    // (Night.CRANE.mouth), at the scale of a head at the glass; she watches the claw (her eyes on
-    // the gull) and laughs from the drop (o.laugh 0…1, on twos: the eyes go wide as it falls, then
-    // shut in the laugh, the mouth open; her head bobs a little with it on alternate drawings).
-    const CRANE = { hand: { x: 0.168, y: 1.33, z: -0.007 }, sho: -0.13, look: 0.03 };
+    // (Night.CRANE.mouth, kept as far from o.at as the set's mouth is from its face), at the scale
+    // of a head at the glass; she watches the claw (her eyes on the gull) and laughs from the drop
+    // (o.laugh 0…1, on twos: the eyes go wide as it falls, then shut in the laugh, the mouth open;
+    // her head bobs a little with it on alternate drawings).
+    //   Her palms flat on the glass either side of her head at her mouth's height, 20 cm out from
+    // her face's middle; her shoulders 20 cm back from the glass (she leans in over the panel, her
+    // face forward of them), so the elbows come down under the hands to her chest's height, a few
+    // centimetres off the glass, and the forearms go up along it to the hands (the reference: a
+    // woman with both palms on a fogged pane).
+    const CRANE = { hand: { x: 0.21, dy: -0.06, z: -0.007 }, sho: -0.2, swivel: [0.2, -1, -0.4] };
     AkaneFig.pressed = function (g, c, t, o = {}) {
         const N = G('Night'), CR = N?.CRANE;
         if (!CR) return;
-        const at = o.at ?? CR.face, s = c.scaleAt(at) / 1000, mq = c.pt(CR.mouth), k = clamp(o.laugh ?? 0);
+        const at = o.at ?? CR.face, mouth = add(at, sub(CR.mouth, CR.face)), s = c.scaleAt(at) / 1000, mq = c.pt(mouth), k = clamp(o.laugh ?? 0);
         const step = Math.floor(twos(t) * 12 + 1e-6), laughing = k > 0.45, bob = laughing ? (step % 2 ? 1.4 : -0.6) : 0;
         const X = mq[0] - AK.mouth[0] * s, Y = mq[1] - AK.mouth[1] * s + bob * s;
         // her eyes on the gull: the way from her near eye to it on the screen, in a few units
         let look = [-2, 4];
         if (N.clawAt) { const gu = N.clawAt(twos(t)).gull, gq = c.pt(gu.p), ex = X + AK.eye[0] * s, ey = Y + AK.eye[1] * s; look = [clamp((gq[0] - ex) / (s * 40), -5, 5), clamp((gq[1] - ey) / (s * 40), -3, 5)]; }
         const st = k < 0.15 ? { open: 1, look } : !laughing ? { open: 1, wide: true, look: [look[0] * 0.6, look[1] * 0.6] } : { open: 0 };
-        const ex = k < 0.15 ? {} : !laughing ? { brow: { knit: -4, lift: 4 }, mouth: 'o' } : { brow: { lift: 3 }, mouth: 'laugh' };
-        const Lt = o.light && o.light.mul ? o.light : nightLight('crane', 0, 1.3, -0.05, t);
+        const ex = k < 0.15 ? {} : !laughing ? { brow: { knit: -4, lift: 4 }, mouth: 'o' } : { brow: { lift: 3 }, mouth: 'laugh', laughEyes: true };
+        const Lt = o.light && o.light.mul ? o.light : nightLight('crane', at[0], at[1], at[2] - 0.05, t);
         lit([AC, RC], Lt, () => {
             const rec = akaneDraw(g, X, Y, s, { lightT: t, ...st }, { ...ex, phones: o.phones ?? 1, arms: ['near', 'far'] });
             pressMarks(g, X, Y, s, laughing);
-            // her palms on the glass either side of her head
+            // her palms on the glass either side of her head (her left, the drawing's near side, on −x)
             const shoNear = onFrame({ X, Y, s, dir: 1 }, AK.sho.near), shoFar = onFrame({ X, Y, s, dir: 1 }, AK.sho.far);
-            for (const [sd, sh2, hx, recS] of [['left', shoNear, -CRANE.hand.x, rec.near], ['right', shoFar, CRANE.hand.x, rec.far]]) {
-                const shoulder = unproject(c, sh2[0], sh2[1], { z: CRANE.sho }), out = Math.sign(hx);
-                const u = unit([out * 0.16, 1, 0]), w = [0, 0, -1], palm = [hx, CRANE.hand.y + (laughing ? bob * 0.0008 : 0), CRANE.hand.z];
-                const arm = Hand3.place({ shoulder, wrist: wristAt(palm, u, w, sd, ARMS.akane.size), u, w, pose: PRESS, side: sd, upper: ARMS.akane.upper, fore: ARMS.akane.fore, size: ARMS.akane.size, swivel: [out * 0.55, -1, -0.45] });
-                drawArm(g, arm, c, 'akane', recS, { light: [0, 0.35, 0.94], shadeAt: 0.28, seed: 'pp' + sd });
+            for (const [sd, sh2, out, recS] of [['left', shoNear, -1, rec.near], ['right', shoFar, 1, rec.far]]) {
+                const shoulder = unproject(c, sh2[0], sh2[1], { z: CRANE.sho });
+                const u = unit([out * 0.16, 1, 0]), w = [0, 0, -1], palm = [at[0] + out * CRANE.hand.x, at[1] + CRANE.hand.dy + (laughing ? bob * 0.0008 : 0), CRANE.hand.z];
+                const arm = Hand3.place({ shoulder, wrist: wristAt(palm, u, w, sd, ARMS.akane.size), u, w, pose: PRESS, side: sd, upper: ARMS.akane.upper, fore: ARMS.akane.fore, size: ARMS.akane.size, swivel: [out * CRANE.swivel[0], CRANE.swivel[1], CRANE.swivel[2]] });
+                drawArm(g, arm, c, 'akane', recS, { light: [0, 0.35, 0.94], shadeAt: 0.28, seed: 'pp' + sd, bare: ARMS.akane.upper - 0.03 });
             }
         });
     };
@@ -507,8 +547,9 @@
     //   The steering (the claw's run, Night.clawAt): from bar 119 to its «over» the claw travels from
     //   its home over the chute to the gull: he pushes the ball that way (towards −x), on twos; then
     //   lets it come upright for the drop and the rest of the run (the claw goes home by itself).
-    const STICK = { len: 0.1, r: 0.0042, ball: 0.0175, tilt: 0.33 };
-    const RIKU_AT = { x: -0.33, z: -0.47, psi: 0.32 };
+    const STICK = { len: 0.1, r: 0.0042, ball: 0.02, tilt: 0.33 };
+    // where he stands: from the stick, 21 cm to its −x (his right hand at it) and back from the panel
+    const RIKU_AT = { dx: -0.21, z: -0.47, psi: 0.32 };
     function stickTilt(t) {
         const N = G('Night'), R = N?.clawAt ? N.clawAt(twos(t)).R : null;
         if (!R) return [0, 0];
@@ -519,31 +560,48 @@
     RikuFig.joystick = function (g, c, t, o = {}) {
         const N = G('Night'), CR = N?.CRANE;
         if (!CR) return;
-        const base = [CR.stick[0], CR.stick[1], CR.stick[2]], [ax, az] = stickTilt(t);
+        // (o.at: the set's mark for him, [the stick's x, the knob's height, the stick's z])
+        const base = o.at ? [o.at[0], CR.stick[1], o.at[2]] : [CR.stick[0], CR.stick[1], CR.stick[2]], [ax, az] = stickTilt(t), RX = base[0] + RIKU_AT.dx;
         const dirS = unit([Math.sin(ax), Math.cos(ax) * Math.cos(az), Math.sin(az)]), ballC = add(base, mul(dirS, (o.at ? o.at[1] : CR.knob) - base[1]));
         const Lt = o.light && o.light.mul ? o.light : nightLight('crane', base[0], 1.2, -0.4, t), Lf = figLight(Lt);
         const camF = (x, y, z) => { const p = c.pt([x, y, z]); return [p[0], p[1], c.scaleAt([x, y, z])]; };
         camF.eye = c.eye; camF.fwd = c.fwd;
-        // the hand: the palm on the ball's top, the fingers forward (+z) and down over its far side
-        const K = ARMS.riku.size, u = unit([0.05, -0.42, 1]), w = unit([-0.04, 1, 0.42]);
-        const palmAt = add(ballC, [0.002, STICK.ball + 0.004, -0.004]);
+        // the hand: palm up under the ball (BALL), the fingers towards the cabinet and a little to
+        // +x, the back of the hand down along the stick; the shaft goes down between the middle and
+        // ring fingers. Handedness: a right hand's thumb at u × w: u +z, w −y gives +x, the thumb on
+        // the ball's side away from him.
+        const K = ARMS.riku.size * 1.14;
+        const u0 = [0.2, 0, 1], u = unit(sub(u0, mul(dirS, dot(u0, dirS)))), w = mul(dirS, -1);
+        let hand = null;
         const grip = (cups, at) => {
             const arms = [null, null];
-            arms[1] = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: wristAt(palmAt, u, w, 'right', K * 1.14, [0.06, -0.004, -0.016]), u, w, pose: BALL, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K * 1.14, swivel: [0.7, -0.6, -0.6] }), few: true };
+            arms[1] = hand = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: wristAt(ballC, u, w, 'right', K, BALL_AT(STICK.ball, K)), u, w, pose: BALL, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K, swivel: [0.7, -0.9, -0.3] }), few: true };
             return arms;
         };
-        const q = Mob.standFig(RIKU_AT.x, RIKU_AT.z, { psi: RIKU_AT.psi, camera: camOfC(c), t });
+        // (he watches the claw: his eyes on the gull it is after)
+        const gull = N.clawAt ? N.clawAt(twos(t)).gull.p : undefined;
+        const q = Mob.standFig(RX, RIKU_AT.z, { psi: RIKU_AT.psi, camera: camOfC(c), t, look: o.look ?? gull });
         const left = q.grip;
-        // (the stick first: the hand closes over its ball)
+        // (the stick is nearer than he is and farther than his fist: it is drawn after him, clipped
+        // out of the fist's and the forearm's own outline)
         const drawStick = () => {
             const b0 = c.pt(base), b1 = c.pt(ballC), sc = c.scaleAt(ballC);
             Cel.line(g, [b0, [(b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2], b1], { wLocal: Math.max(2, sc * STICK.r * 2), color: P.css(Lf('#c9ccc6')), seed: 'jsh', taper: [0, 0], tip: 1, press: 0 });
             const R = sc * STICK.ball;
             Cel.piece(g, { shape: Cel.ellipse(b1[0], b1[1], R, R, 0, 18), fill: P.css(Lf('#e04848')), seed: 'jbl', line: { w: Cel.FINE }, shade: [[Cel.ellipse(b1[0] + R * 0.35, b1[1] + R * 0.4, R * 0.85, R * 0.8, 0.4, 14), P.css(Lf('#a82c34'))], [Cel.ellipse(b1[0] - R * 0.35, b1[1] - R * 0.42, R * 0.3, R * 0.2, -0.5, 10), P.css(Lf('#ff9a8a'))]] });
         };
-        const opts = { ...q, phones: false, walkman: false, camera: camOfC(c), turn: o.turn ?? 0.05, face: o.face ?? {}, grip: (cups, at) => { const a = grip(cups, at), l = left ? left(cups, at) : [null, null]; return [l[0], a[1]]; } };
+        const opts = { ...q, phones: false, walkman: false, camera: camOfC(c), turn: o.turn ?? 0.05, face: o.face ?? q.face, grip: (cups, at) => { const a = grip(cups, at), l = left ? left(cups, at) : [null, null]; return [l[0], a[1]]; } };
+        RikuFig.draw(g, camF, RX, RIKU_AT.z, Lf, opts);
+        g.save();
+        if (hand) {
+            const H = Hand3.view(c), R = Hand3.drawing(H.arm(hand), H.cam, {});
+            g.beginPath();
+            g.rect(-1e4, -1e4, 3e4, 3e4);
+            for (const Q of R.skin) { if (Q.length < 3) continue; const O = offsetPoly(Q, Cel.LINE * 0.6); g.moveTo(O[0][0], O[0][1]); for (let i = 1; i < O.length; i++) g.lineTo(O[i][0], O[i][1]); g.closePath(); }
+            g.clip('evenodd');
+        }
         drawStick();
-        RikuFig.draw(g, camF, RIKU_AT.x, RIKU_AT.z, Lf, opts);
+        g.restore();
     };
 
     AkaneFig.PAIR = RikuFig.PAIR = { BOOTH, CRANE, STICK, RIKU_AT, POSES, AP, akaneDraw, rikuDraw, boothPlace };

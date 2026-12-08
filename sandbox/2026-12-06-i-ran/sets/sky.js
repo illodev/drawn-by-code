@@ -686,8 +686,8 @@ const Sky = (() => {
     // the round cloud at first light: the paints and the light sets/skyev.js gives it in its 'dawn'
     // world (SkyEv.round, the solo's first light in the same view), so that it is the same cloud
     // from the solo into verse 3
-    const RTDL = [-0.78, 0.5, 0.1];
-    const RTD = { deep: tgt('#7d7f98'), sh: tgt('#a3a1b0'), mid: tgt('#d4b8b0'), lit: tgt('#f2d2b6'), hi: tgt('#fff1d8'), rim: tgt('#c8c6cf') };
+    const RTDL = [0.3, -0.85, 0.22];   // its light, [right, down, towards us]: the sun behind the camera, raised so the crown is lit and the underside in shade
+    const RTD = { deep: tgt('#77708a'), sh: tgt('#958a9c'), mid: tgt('#b09e9d'), lit: tgt('#cfa98e'), hi: tgt('#d8b898'), rim: tgt('#d9b89c') };
     const roundSpriteD = (env, v, q) => { const R = Math.round(q.R), box = { x: -R * 1.5 * ROUNDW, y: -R * 1.4, w: R * 3 * ROUNDW, h: R * 2.8 }; return Motion.sprite('sky/dawn/' + v.name + '/' + q.seed + '/' + R, box, env.k, (gg) => puff(gg, R, { seed: q.seed, box, k: env.k, wide: ROUNDW, c: RTD, L: RTDL })); };
     /**
      * The sky of a view at first light (bed, the last stars, thin clouds, the round cloud only when

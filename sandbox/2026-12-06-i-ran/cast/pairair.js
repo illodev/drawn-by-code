@@ -47,6 +47,14 @@
     const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
     const lerp3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
     const perp = (a, n) => unit(sub(a, mul(n, dot(a, n))));
+    // the convex hull of points on the picture (monotone chain)
+    const hull2 = (P0) => {
+        const P = P0.map((q) => [q[0], q[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+        const lo = [], hi = [];
+        for (const p of P) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+        for (const p of P.slice().reverse()) { while (hi.length > 1 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+        return lo.slice(0, -1).concat(hi.slice(0, -1));
+    };
     const twos = typeof Song !== 'undefined' ? Song.twos : (t, at = 0) => at + Math.floor((t - at) * 12 + 1e-6) / 12;
 
     // ------------------------------------------------------------------ frames
@@ -114,15 +122,24 @@
     const HER_ARM = { upper: 0.265, fore: 0.232, hand: 0.92 };
 
     // ------------------------------------------------------------------ the grip
-    // One pose for both hands: the knuckles a little bent, the middle bones standing square to
-    // the back of the hand, the last ones curled on round; the thumb out along the hook's side.
-    const HOOK = { index: [14, 84, 46, 1], middle: [12, 86, 48, 0], ring: [14, 86, 46, -1], little: [18, 84, 42, -3], thumb: { out: 34, down: 34, nail: [0.2, 0.7, 0.6], bend: [16, 26] } };
-    const HOOK_HER = { index: [16, 86, 48, 1], middle: [14, 88, 50, 0], ring: [16, 88, 48, -1], little: [20, 86, 44, -3], thumb: { out: 30, down: 40, nail: [0.2, 0.7, 0.6], bend: [20, 30] } };
+    // Palm to palm, crossed: her hand on top, palm down, the fingers back towards him and a little
+    // to his left; his under it, palm up, the fingers forward and a little to her right (each
+    // wrist turned some 20° to its thumb's side, inside what a wrist does). Her fingers close down
+    // round the little finger's edge of his hand (the side the camera sees from their left), his
+    // fold up round the far edge of hers, her thumb lies along the near side of his palm, his along
+    // the far side of hers. The poses and the hands' places were found by a search over the two
+    // hands' bones (scratch work, not kept): no bone of one inside the other, every fingertip of
+    // hers on him, his last bones and both thumbs on her.
+    const HOLD = (m, p, d, th) => ({ index: [m - 2, p - 2, d, 2], middle: [m, p, d, 0], ring: [m + 2, p + 2, d, -2], little: [m + 4, p, d - 4, -4], thumb: { out: th[0], down: th[1], nail: [0.2, 0.7, 0.6], bend: [th[2], th[2] + 6] } });
+    const GRIP = {
+        his: { gh: 19.8, rh: 1.4, th: -0.128, pose: HOLD(0, 82.8, 21.1, [9, 13.7, 40]) },
+        her: { ga: 25, ra: -0.3, ta: 0.121, pose: HOLD(43.8, 75.3, 34.9, [7.3, 1.7, 40]) },
+        p: [0.0312, 0.0389, 0.1686],   // her wrist from his: [to his right, up, forward] in the grip's axes
+    };
+    const RAD = Math.PI / 180;
+    const rot = (v, axis, ang) => { const k = unit(axis), c = Math.cos(ang), s = Math.sin(ang); return add(add(mul(v, c), mul(cross(k, v), s)), mul(k, dot(k, v) * (1 - c))); };
     // a hand's frame from u (fingers) and w (back), its v by its side (Hand3.place's)
     const vOf = (u, w, side) => (side === 'left' ? cross(w, u) : cross(u, w));
-    const onFrame = (u, v, w, p) => add(add(mul(u, p[0]), mul(v, p[1])), mul(w, p[2]));
-    // where the middle finger's middle bone is, in the hand's own axes (the hook's contact)
-    const hookAt = (pose, size) => { const b = Hand3.local(pose, size).bones.find((q) => q.g === 2 && q.s === 1); return mul(add(b.a, b.b), 0.5); };
 
     /**
      * Where the hands join and how they hold there, for his run phase ph at his mark (x, z) facing psi:
@@ -135,13 +152,15 @@
         const Sh = Fh.world(Kh.sho[1]), Sa = Fa.world(TB(HER_SHO(-1)));
         // the grip's axes: e1 from his shoulder towards hers (her pull), flattened; e2 up
         const d = sub(Sa, Sh), e1 = unit([d[0], d[1] * 0.35, d[2]]), e2 = perp([0, 1, 0], e1), e3 = cross(e1, e2);
-        const B = RB(), size = 0.97, sizeA = HER_ARM.hand;
-        const uh = unit(add(e1, mul(e2, -0.18))), wh = perp(mul(e2, -1), uh), vh = vOf(uh, wh, 'right');
-        const ua = unit(add(mul(e1, -1), mul(e2, -0.18))), wa = perp(e2, ua), va = vOf(ua, wa, 'left');
-        const mh = hookAt(HOOK, size), ma = hookAt(HOOK_HER, sizeA), gap = 0.0085;
+        const B = RB(), size = 0.97, sizeA = HER_ARM.hand, Gh = GRIP.his, Ga = GRIP.her;
+        // (e3 is to their left: his fingers go forward and right, hers back and left)
+        const uh0 = add(mul(e1, Math.cos(Gh.gh * RAD)), mul(e3, -Math.sin(Gh.gh * RAD))), wh0 = rot(mul(e2, -1), uh0, Gh.rh * RAD);
+        const ua0 = add(mul(e1, -Math.cos(Ga.ga * RAD)), mul(e3, Math.sin(Ga.ga * RAD))), wa0 = rot(e2, ua0, Ga.ra * RAD);
+        const uh = unit(add(uh0, mul(e2, Gh.th))), wh = perp(wh0, uh), ua = unit(add(ua0, mul(e2, Ga.ta))), wa = perp(wa0, ua);
+        const pp = add(add(mul(e3, -GRIP.p[0]), mul(e2, GRIP.p[1])), mul(e1, GRIP.p[2]));
         // the join: between the shoulders, a little nearer hers, low enough for both arms to reach
         // with the elbows easy (each wrist at most 0.9 of its arm's length from its shoulder)
-        const wristsAt = (J) => ({ h: sub(add(J, mul(e1, gap)), onFrame(uh, vh, wh, mh)), a: sub(add(J, mul(e1, -gap)), onFrame(ua, va, wa, ma)) });
+        const wristsAt = (J) => ({ h: sub(J, mul(pp, 0.5)), a: add(J, mul(pp, 0.5)) });
         const J0 = lerp3(Sh, Sa, 0.47);
         let lo = 0.1, hi = 0.75;
         for (let k = 0; k < 24; k++) {
@@ -151,8 +170,8 @@
         // (a little lower than the most the arms allow: the elbows bent, never locked)
         const J = add(J0, [0, -Math.max(0.1, lo - 0.035), 0]), W = wristsAt(J);
         return {
-            at: J, own: Fh.own(J), her: { shoulder: Sa, wrist: W.a, u: ua, w: wa, pose: HOOK_HER, side: 'left', upper: HER_ARM.upper, fore: HER_ARM.fore, size: sizeA, swivel: Fh.dir([-0.15, 0.55, -0.5]) },
-            his: { shoulder: Sh, wrist: W.h, u: uh, w: wh, pose: HOOK, side: 'right', upper: B.upper, fore: B.fore, size, swivel: Fh.dir([0.5, -0.8, -0.4]) },
+            at: J, own: Fh.own(J), her: { shoulder: Sa, wrist: W.a, u: ua, w: wa, pose: Ga.pose, side: 'left', upper: HER_ARM.upper, fore: HER_ARM.fore, size: sizeA, swivel: Fh.dir([-0.15, 0.55, -0.5]) },
+            his: { shoulder: Sh, wrist: W.h, u: uh, w: wh, pose: Gh.pose, side: 'right', upper: B.upper, fore: B.fore, size, swivel: Fh.dir([0.5, -0.8, -0.4]) },
             e: [e1, e2, e3], Kh, Ka, PO, herAt: am,
         };
     }
@@ -186,6 +205,7 @@
         return RikuFig.draw(g, R.fn, x, z, L, q);
     }
     RikuFig.run = (g, cam, x, z, L, o = {}) => (o.hand === 'akane' ? handRun(g, cam, x, z, L, o) : baseRun(g, cam, x, z, L, o));
+    HANDS_JOIN.boxes = handBoxes;
     RikuFig.HANDS_JOIN = HANDS_JOIN;
     AkaneFig.HANDS_JOIN = HANDS_JOIN;
 
@@ -486,6 +506,7 @@
     // her build, the body leaned into it and turned against the hips; her right arm pumping, her
     // left reaching back to his hand; the skirt and the long hair streaming back (the air of the
     // run), all on twos. Her face is a card on her head (profileCard, frontCard).
+    let OVER = null;
     function airRun(g, cam, x, z, L0, o = {}) {
         const psi = o.psi ?? 0, t = o.t ?? 0, R = rig(cam, o, x, z), C = R.C, ph = o.ph ?? 0, L = keepSkin(L0);
         const J = HANDS_JOIN(ph, x, z, psi, o), [xa, za] = J.herAt, Fa = frameAt(xa, za, psi), Ka = J.Ka, PO = J.PO, H = herTB(PO), { TB } = H;
@@ -504,15 +525,16 @@
         // his hand: what her hand goes behind (and her body, for her right arm behind it)
         const hisArm = Hand3.place(J.his), hisBox = handBoxes(hisArm);
         const torso = { c: Fa.world(TB([0, 1.12, 0.0])), ax: [Fa.dir([1, 0, 0]), Fa.dir(unit(sub(TB([0, 1.3, 0]), TB([0, 0.9, 0])))), Fa.dir(unit(sub(TB([0, 1, 1]), TB([0, 1, 0]))))], h: [0.1, 0.2, 0.065] };
-        // (each arm's top goes in under its sleeve's white band: the bare arm Hand3 draws from the
-        // band down would otherwise be drawn over it)
-        const bandBox = (i, A) => {
+        // (each arm's top goes in under its puffed sleeve and the sleeve's white band: the bare arm
+        // Hand3 draws from the band down would otherwise be drawn over them; ax: the upper arm's way)
+        const upperOf = (i, A) => {
             const sd = i === 0 ? 1 : -1, S = TB(HER_SHO(sd)), h = A.hand, arm = Hand3.place({ shoulder: Fa.world(S), wrist: Fa.world(A.W), u: Fa.dir(unit(h.u)), w: Fa.dir(unit(h.w)), pose: h.pose, side: i === 0 ? 'right' : 'left', upper: HER_ARM.upper, fore: HER_ARM.fore, size: h.size, swivel: Fa.dir(h.swivel) });
             const ax = unit(sub(Fa.own(arm.elbow), S)), n1 = perp(Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], ax), n2 = cross(ax, n1);
-            return { c: Fa.world(add(S, mul(ax, 0.101))), ax: [Fa.dir(ax), Fa.dir(n1), Fa.dir(n2)], h: [0.0085, 0.0335, 0.0335] };
+            return { S, ax, n1, n2 };
         };
-        left.hand.behind = [...hisBox, bandBox(1, left)];
-        right.hand.behind = [torso, bandBox(0, right)];
+        const sleeveBox = (i, A) => { const U = upperOf(i, A); return { c: Fa.world(add(U.S, mul(U.ax, 0.045))), ax: [Fa.dir(U.ax), Fa.dir(U.n1), Fa.dir(U.n2)], h: [0.063, 0.046, 0.046] }; };
+        left.hand.behind = [...hisBox, sleeveBox(1, left)];
+        right.hand.behind = [torso, sleeveBox(0, right)];
         const sw = 0.5 + 0.5 * Math.sin(tw * 9.1), sw2 = Math.sin(tw * 6.3 + 1);
         const pose = { ...PO, legs, arms: [right, left], skirt: { swing: [0.012 * sw2, -(0.08 + 0.04 * sw)] }, hang: -3.2, part: 0, camera: C, noBox: true };
         // side-on, a camera a little behind her side is taken as at her side (the figure then draws
@@ -522,10 +544,35 @@
         let fn = R.fn;
         if (side && eyeOwn[2] < 0.02) { fn = (X, Y, Z) => R.fn(X, Y, Z); fn.eye = Fa.world([eyeOwn[0], eyeOwn[1], 0.02]); fn.fwd = R.fn.fwd; }
         const ho = { bow: -0.12, roll: 0, yaw: o.yaw ?? 0 };
-        const out = AkaneFig.draw(g, fn, xa, za, L, {
-            view: 'air', t, psi, pose, light: lightOf(o), breathe: 0, draught: 0, stopped: false,
-            hairWind: 2.2 * wind, ...ho,
-        });
+        const fo = { view: 'air', t, psi, light: lightOf(o), breathe: 0, draught: 0, stopped: false, hairWind: 2.2 * wind, ...ho };
+        const out = AkaneFig.draw(g, fn, xa, za, L, { ...fo, pose });
+        // Side-on from her left, her far (right) sleeve is behind her body, but the figure draws
+        // both sleeves over the bodice: its white band would sit on her chest. So the picture round
+        // that sleeve's lower half is drawn again with the far arm raised the other way (its sleeve
+        // turned up and back over the shoulder, out of there): there her body (or her hair) covers
+        // the band, and where nothing of her is in front of it the first drawing stays.
+        if (g && side && eyeOwn[0] < 0) {
+            const U = upperOf(0, right), pts = [];
+            for (const tt of [0.05, 0.07, 0.09, 0.105, 0.118]) for (let k = 0; k < 18; k++) {
+                const a = (k / 18) * TAU, p = add(add(U.S, mul(U.ax, tt)), add(mul(U.n1, 0.048 * Math.cos(a)), mul(U.n2, 0.048 * Math.sin(a))));
+                pts.push(R.fn(...Fa.world(p)));
+            }
+            const clip = new Path2D();
+            hull2(pts).forEach((q, k) => (k ? clip.lineTo(q[0], q[1]) : clip.moveTo(q[0], q[1])));
+            clip.closePath();
+            const out2 = { W: add(U.S, mul(U.ax, -0.4)), hand: { u: mul(U.ax, -1), w: U.n1, pose: right.hand.pose, swivel: U.n2, size: HER_ARM.hand, few: true } };
+            out2.hand.behind = [torso, sleeveBox(0, out2)];
+            // (drawn aside, kept inside that region with a soft edge, laid over the first drawing)
+            const cv = g.canvas, W0 = cv.width, H0 = cv.height;
+            if (!OVER || OVER.width !== W0 || OVER.height !== H0) OVER = new OffscreenCanvas(W0, H0);
+            const o2 = OVER.getContext('2d');
+            o2.setTransform(1, 0, 0, 1, 0, 0); o2.globalCompositeOperation = 'source-over'; o2.globalAlpha = 1; o2.filter = 'none'; o2.clearRect(0, 0, W0, H0);
+            o2.setTransform(g.getTransform());
+            AkaneFig.draw(o2, fn, xa, za, L, { ...fo, pose: { ...pose, arms: [out2, left] } });
+            o2.globalCompositeOperation = 'destination-in'; o2.filter = 'blur(2px)'; o2.fillStyle = '#000'; o2.fill(clip, 'nonzero');
+            o2.filter = 'none'; o2.globalCompositeOperation = 'source-over';
+            g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(OVER, 0, 0); g.restore();
+        }
         if (g) {
             const Hd = headOf(H, ho), pj = (p) => R.fn(...Fa.world(p)), eyeH = Fa.own(R.fn.eye);
             // (the eye in her head's frame, near enough: her head turns little)
@@ -537,4 +584,89 @@
         return out;
     }
     AkaneFig.airRun = airRun;
+
+    // ------------------------------------------------------------------ the walkman slips (153–154)
+    // An insert at his hip mid-run. The walkman is on his RIGHT hip (cast/rikufig.js, cast/walkman.js:
+    // the same object at the same place round his belt as in the PLAY close-up), so the camera runs
+    // at his right side, level with the belt, and he runs screen-right (the insert's own side; the
+    // block's background is laid mirrored to match). k (0…1 over the slip, the block's): the clip
+    // rides up the belt with his steps, clears it and the walkman tips out off his hip, then drops
+    // away under the frame; the lead goes taut and tugs the headphones off his neck (above the
+    // frame); they come down past his hip on the end of it and are gone. After it the belt is empty.
+    // The headphones are the ones the next shot's fall trails (Crossing.phones), the walkman
+    // Walkman.draw. o: k, ph (his run phase), back(g) (what is behind him, drawn mirrored), t.
+    const SEAT = [[0.975, 0.137, 0.102, 0.099], [0.955, 0.141, 0.107, 0.1], [0.93, 0.147, 0.113, 0.1], [0.905, 0.153, 0.12, 0.098], [0.87, 0.157, 0.127, 0.095], [0.835, 0.156, 0.126, 0.09], [0.8, 0.15, 0.116, 0.085]];
+    const crow = (rows, u) => {
+        const n = rows.length - 1, f = clamp(u) * n, i = Math.min(n - 1, Math.floor(f)), t = f - i;
+        const p0 = rows[Math.max(0, i - 1)], p1 = rows[i], p2 = rows[i + 1], p3 = rows[Math.min(n, i + 2)];
+        return p1.map((_, j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t * t + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * t * t * t));
+    };
+    // the walkman's frame on his belt for a run pose K, in his own metres (rikufig.js's own way:
+    // its body axis between the pelvis and the narrowed shoulders, the belt's section, Walkman.PLACE)
+    function beltFrame(K0) {
+        const PEL_Y = 0.906, SHO_Y = 1.326, SHO_IN = 0.022, EX = 0.9, sg = (v) => (v < 0 ? -1 : 1);
+        const m0 = mul(add(K0.sho[0], K0.sho[1]), 0.5), sho = K0.sho.map((p) => { const d = sub(m0, p), h = Math.hypot(d[0], d[2]) || 1; return [p[0] + (d[0] / h) * SHO_IN, p[1], p[2] + (d[2] / h) * SHO_IN]; });
+        const sC = mul(add(sho[0], sho[1]), 0.5), sSl = (sho[1][1] - sho[0][1]) / (sho[1][0] - sho[0][0]), pC = K0.pel, pSl = (0.8 * (K0.hip[1][1] - K0.hip[0][1])) / (K0.hip[1][0] - K0.hip[0][0]);
+        const axis = (py) => { const u = clamp((py - PEL_Y) / (SHO_Y - PEL_Y)); return { x: lerp(pC[0], sC[0], u), dy: lerp(pC[1] - PEL_Y, sC[1] - SHO_Y, u), z: lerp(pC[2], sC[2], u), sl: lerp(pSl, sSl, u), yaw: lerp(K0.yawP, K0.yawC, u) }; };
+        const T = (px, py, pz) => { const A = axis(py), c = Math.cos(A.yaw), s = Math.sin(A.yaw); return [A.x + px * c - pz * s, py + A.dy + A.sl * px, A.z + px * s + pz * c]; };
+        const secXZ = (a, bk, fr, th) => { const s = Math.sin(th), c = Math.cos(th), b = c >= 0 ? bk : fr; return [a * sg(s) * Math.abs(s) ** EX, -b * sg(c) * Math.abs(c) ** EX]; };
+        const th = Walkman.PLACE.at, yT = Walkman.PLACE.top - 0.003, OUT = 0.0045, wT = crow(SEAT, (0.975 - yT) / 0.175), wF = crow(SEAT, (0.975 - (yT - 0.112)) / 0.175);
+        const at = (w, y, out) => { const [px, pz] = secXZ(w[1] + out, w[2] + out, w[3] + out, th); return T(px, y, pz); };
+        const top = at(wT, yT, OUT + 0.0026), foot = at(wF, yT - 0.112, 0.002), D = unit(sub(foot, top));
+        const tq = (d) => { const [px, pz] = secXZ(wT[1] + OUT, wT[2] + OUT, wT[3] + OUT, th + d); return T(px, yT - 0.05, pz); };
+        const U = perp(sub(tq(0.03), tq(-0.03)), D), N = unit(cross(U, D));
+        return { o: top, U, D, N };
+    }
+    // a frame turned about an axis through a point
+    const turnFr = (fr, c, ax, an) => ({ o: add(c, rot(sub(fr.o, c), ax, an)), U: rot(fr.U, ax, an), D: rot(fr.D, ax, an), N: rot(fr.N, ax, an) });
+    const shift = (fr, d) => ({ ...fr, o: add(fr.o, d) });
+    function hipSlip(g, env, t, o = {}) {
+        if (typeof Walkman === 'undefined') return null;
+        const k = clamp(o.k ?? 0), ph = o.ph ?? 0, v = 'roofs', T2 = typeof Song !== 'undefined' ? (Song.B(153) - Song.B(149)) / 8 : 0.825;
+        // (the block's k is eased; the fall wants its own seconds)
+        const u = 0.5 - Math.sin(Math.asin(clamp(1 - 2 * k, -1, 1)) / 3);
+        const hasAir = typeof Air !== 'undefined' && Air.VIEWS?.[v], m = (hasAir && Air.VIEWS[v].marks?.run) || [0, 0, 0], x = m[0], z = m[1], y0 = m[2] ?? 0;
+        const L = hasAir && Air.light ? keepSkin(Air.light(v, x, y0, z, t)) : (c) => c, LV = hasAir && Air.sunDir ? Air.sunDir(v) : [-0.4, 0.7, -0.5];
+        const F = frameAt(x, z, 0), K = hisRun(ph), fr0 = beltFrame(K);
+        // the camera at his right, level with the belt, running with him (half his bob)
+        const bob = 0.6 * (K.pel[1] - 0.9);
+        const C = P.camera({ eye: F.world([0.8, 0.95 + bob, -0.01]), target: F.world([0, 0.93 + bob, -0.01]), f: 1500, cx: 720, cy: 540 });
+        const cam = (X, Y, Z) => { const q = C.P({ x: X, y: Y, z: Z }); return [q.x, q.y, q.s]; };
+        cam.eye = C.eye; cam.fwd = C.fwd; cam.y0 = 0;
+        if (o.back) { g.save(); g.translate(1440, 0); g.scale(-1, 1); o.back(g); g.restore(); }
+        // the walkman: riding up, tipping out, falling (his frame; the fall's seconds tau)
+        const step = Math.abs(Math.sin(TAU * ph)), rel = 0.4, tau = Math.max(0, u - rel) * T2;
+        let fr = shift(fr0, mul(fr0.D, -(0.034 * smooth(0, 0.3, u) + 0.006 * step * (1 - smooth(0.3, 0.4, u)))));
+        const mid = (f) => add(f.o, add(mul(f.D, 0.056), mul(f.N, 0.015)));
+        fr = turnFr(fr, fr.o, fr.U, -0.5 * smooth(0.28, rel, u));
+        fr = shift(fr, mul(fr0.N, 0.025 * smooth(0.28, rel, u)));
+        if (tau > 0) {
+            const c0 = mid(fr);
+            fr = turnFr(fr, c0, unit(add(fr.U, mul(fr.N, 0.4))), -7.5 * tau);
+            fr = shift(fr, [0.22 * tau, -4.9 * tau * tau, -(0.25 * tau + 2.4 * tau * tau)]);
+        }
+        // the headphones: tugged off his neck once the lead is taut, then down past his hip on its end
+        const NECK = [0.075, 1.385, 0.07], tp = 0.2, tq = Math.max(0, tau - tp);
+        const php = tau > tp ? add(NECK, [0.16 * smooth(0, 0.12, tq), -(1.5 * tq + 4.9 * tq * tq), -(0.4 * tq + 2.4 * tq * tq)]) : null;
+        // him: the run with his right hand forward in hers (she is out of the frame)
+        RikuFig.run(g, cam, x, z, L, { ph, t, camera: C, hand: 'akane', walkman: false, phones: false, psi: 0, light: LV });
+        const W = (p) => F.world(p), wfr = { o: W(fr.o), U: F.dir(fr.U), D: F.dir(fr.D), N: F.dir(fr.N) };
+        // the lead: from the plug up his side to his neck, slack; taut as the walkman falls; then to the headphones
+        const pl = Walkman.plug(wfr), top = php ? W(php) : W(NECK), d = len(sub(top, pl.at)), LEN = 0.62;
+        const sag = Math.sqrt(Math.max(0, LEN * LEN - d * d)) * 0.45;
+        const ctl = add(add(mul(add(pl.at, top), 0.5), mul(F.dir([1, 0, 0]), sag * 0.5)), [0, -sag * 0.6, 0]), lead = [];
+        for (let i = 0; i <= 24; i++) {
+            const s2 = i / 24, a = (1 - s2) * (1 - s2), b = 2 * s2 * (1 - s2), c2 = s2 * s2;
+            lead.push(C.pt([pl.at[0] * a + ctl[0] * b + top[0] * c2, pl.at[1] * a + ctl[1] * b + top[1] * c2, pl.at[2] * a + ctl[2] * b + top[2] * c2]));
+        }
+        const wd = 0.0021 * C.P({ x: pl.at[0], y: pl.at[1], z: pl.at[2] }).s, plugCol = P.css(L(P.C('#3a3a44'), 0.2));
+        Cel.line(g, lead, { w: wd + Cel.LINE * 1.1, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: 'hsl' });
+        Cel.line(g, lead, { w: wd, color: plugCol, taper: [0, 0], tip: 1, press: 0, seed: 'hsl2' });
+        Walkman.draw(g, C, wfr, { play: 0, spin: 0, t, L, LV });
+        if (php && typeof Crossing !== 'undefined' && Crossing.phones) {
+            try { Crossing.phones(g, C, W(php), 0.9 + 5 * tq, 1, 0, L, 'hsp', { gy: -9, sh: false }); } catch (e) { /* (an older crossing.js) */ }
+        }
+        return { cam: C, walkman: wfr, phones: php && W(php) };
+    }
+    RikuFig.hipSlip = hipSlip;
 })();

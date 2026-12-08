@@ -123,9 +123,10 @@ const PairSky = (() => {
         torso: [[-36, 96], [-60, 104], [-78, 120], [-87, 150], [-86, 190], [-80, 235], [-75, 300], [-76, 360], [-78, 420], [-79, 445, 1], [104, 445, 1], [100, 96, 1]],
         torsoShade: [[[-86, 190], [-80, 235], [-76, 262], [-58, 250], [-60, 214], [-72, 200]], [[22, 120], [40, 200], [50, 300], [62, 445], [40, 445], [30, 300], [22, 200]]],
         // (the gathered skirt from the waist seam, its folds falling from the gathers)
-        skirt: [[-80, 445, 1], [-94, 510], [-108, 600], [-124, 720, 1], [152, 720, 1], [132, 600], [110, 500], [104, 445, 1]],
-        skirtShade: [[[66, 445], [104, 445], [110, 500], [132, 600], [152, 720], [96, 720], [80, 600], [70, 500]], [[-80, 445], [-94, 510], [-104, 570], [-88, 560], [-78, 500]]],
-        skirtLines: [[[-58, 450], [-66, 540], [-80, 660]], [[-30, 450], [-34, 560], [-42, 700]], [[2, 450], [4, 580], [6, 720]], [[34, 450], [40, 580], [48, 720]], [[66, 450], [78, 580], [92, 720]]],
+        // (down to its hem a little over the knee, for the shots that show her to the thighs)
+        skirt: [[-80, 445, 1], [-94, 510], [-108, 600], [-124, 720], [-140, 850], [-156, 990, 1], [-122, 1000], [-70, 1006], [-14, 996], [40, 1006], [98, 998], [150, 1004], [180, 990, 1], [166, 850], [152, 720], [132, 600], [110, 500], [104, 445, 1]],
+        skirtShade: [[[66, 445], [104, 445], [110, 500], [132, 600], [152, 720], [166, 850], [180, 990], [150, 1004], [112, 999], [104, 850], [96, 720], [80, 600], [70, 500]], [[-80, 445], [-94, 510], [-104, 570], [-88, 560], [-78, 500]]],
+        skirtLines: [[[-58, 450], [-66, 540], [-80, 660], [-96, 800], [-112, 960]], [[-30, 450], [-34, 560], [-42, 700], [-50, 860], [-58, 980]], [[2, 450], [4, 580], [6, 720], [8, 860], [10, 980]], [[34, 450], [40, 580], [48, 720], [58, 860], [66, 990]], [[66, 450], [78, 580], [92, 720], [108, 860], [122, 985]]],
         seam: [[-79, 445], [-30, 446], [30, 446], [104, 445]],
         collar: [[[-14, 92, 1], [-32, 97], [-52, 104], [-70, 114], [-76, 125], [-58, 129], [-38, 121], [-18, 110, 1]]],
         sleeve: [[-10, 100, 1], [-36, 102], [-60, 114], [-76, 140], [-80, 176], [-75, 204, 1], [-46, 214], [-16, 209, 1], [-8, 180], [-6, 140]],
@@ -177,14 +178,21 @@ const PairSky = (() => {
         const pc = (shape, fill, seed, more = {}) => Cel.piece(g, { shape, fill, seed: 'pk' + seed, line: LN, ...more });
         const ln = (pts, seed, o = {}) => Cel.line(g, pts, { w: Cel.FINE, color: INK, seed: 'pl' + seed, taper: [0.3, 0.4], ...o });
         const H = Q.head, HR = Q.hair, BD = Q.body;
-        if (parts === 'all') {
+        if (parts === 'sleeve') {
+            pc(BD(K.sleeve), lit('dress'), 'sl', { shade: K.sleeveShade.map((s) => [BD(s), lit('dressShade')]) });
+            K.sleeveLines.forEach((l, i) => ln(BD(l), 'sl' + i));
+            pc(BD(K.cuff), lit('collar'), 'cu');
+            return;
+        }
+        const whole = parts === 'all' || parts === 'noArm';
+        if (whole) {
             pc(H(K.neck), lit('skin'), 'nk', { shade: [[H(K.neckShade), lit('skinShade')]] });
             // the skirt under the bodice, its gathers; the bodice, the seam
             pc(BD(K.skirt), lit('dress'), 'sk', { shade: K.skirtShade.map((s) => [BD(s), lit('dressShade')]) });
             K.skirtLines.forEach((l, i) => ln(BD(l), 'skl' + i, { taper: [0.1, 0.5], color: lit('dressShade', -0.2) }));
             pc(BD(K.torso), lit('dress'), 'to', { shade: K.torsoShade.map((s) => [BD(s), lit('dressShade')]) });
             ln(BD(K.seam), 'sm', { taper: [0.05, 0.05] });
-            pc(BD(K.arm), lit('skin'), 'ar', { shade: K.armShade.map((s) => [BD(s), lit('skinShade')]) });
+            if (parts !== 'noArm') pc(BD(K.arm), lit('skin'), 'ar', { shade: K.armShade.map((s) => [BD(s), lit('skinShade')]) });
             pc(BD(K.sleeve), lit('dress'), 'sl', { shade: K.sleeveShade.map((s) => [BD(s), lit('dressShade')]) });
             K.sleeveLines.forEach((l, i) => ln(BD(l), 'sl' + i));
             pc(BD(K.cuff), lit('collar'), 'cu');
@@ -210,14 +218,14 @@ const PairSky = (() => {
             pc(HR(K.lock), lit('hair'), 'lk', { shade: K.lockShade.map((s) => [HR(s), lit('hairDark')]) });
             K.lockLines.forEach((l, i) => ln(HR(l), 'lk' + i, { color: lit('strand', 0), tip: 0.15 }));
         }
-        if (parts === 'all') pc(H(K.tuft), lit('hair'), 'tf');
+        if (whole) pc(H(K.tuft), lit('hair'), 'tf');
         pc(HR(K.hair), lit('hair'), 'hr', {
             shade: [...K.hairShade.map((s) => [HR(s), lit('hairDark')]), ...K.hairLight.map((s) => [H(s), lit('hairLight', 0.5)])],
             inside: (gg) => K.hairLines.forEach((l, i) => Cel.line(gg, HR(l), { w: Cel.FINE, color: lit('strand', 0), seed: 'ph' + i, taper: [0.3, 0.3], tip: 0.2 })),
         });
         pc(H(K.ear), lit('skin'), 'er', { shade: [[H([[8, -4], [16, -7], [22, 2], [22, 20], [17, 34], [12, 30], [10, 14]]), lit('skinShade')]] });
         K.earLines.forEach((l, i) => ln(H(l), 'er' + i, { taper: [0.3, 0.3] }));
-        if (parts === 'all') pc(H(K.wisp), lit('hair'), 'wp');
+        if (whole) pc(H(K.wisp), lit('hair'), 'wp');
         pc(H(K.clip), lit('clip'), 'cp', { shade: [[H(K.clipShade), lit('clipShade')]] });
     }
     // her card's place: its units (u, v) on a plane square to her heading through her head, s metres
@@ -297,7 +305,7 @@ const PairSky = (() => {
     function samples() {
         if (SAMPLES) return SAMPLES;
         const shapes = [K3.hair, K3.skin, K3.neck, K3.torso, K3.skirt, K3.arm, K3.sleeve], out = [];
-        for (let v = -160; v <= 720; v += 9) for (let u = -125; u <= 235; u += 9) if (shapes.some((s) => inside(s, u, v))) out.push([u, v, lastFor(u, v)]);
+        for (let v = -160; v <= 1010; v += 9) for (let u = -160; u <= 235; u += 9) if (shapes.some((s) => inside(s, u, v))) out.push([u, v, lastFor(u, v)]);
         SAMPLES = out;
         return out;
     }
@@ -380,7 +388,7 @@ const PairSky = (() => {
         return lo.slice(0, -1).concat(hi.slice(0, -1));
     }
     // the card's box (units) for the fade
-    const CARD_BOX = [-130, -180, 240, 730];
+    const CARD_BOX = [-170, -180, 250, 1020];
 
     RikuFig.closeTwo = function (g, env, t, o = {}) {
         const S = akClose({ lean: 0 }, t), r = rikuClose(g, env, t, o, S);
@@ -418,5 +426,408 @@ const PairSky = (() => {
         return { fade: f };
     };
 
-    return { camOf, rigCam, ownCam, marks, handAt, fadeAt, lightAt, inLight, twoCam, K3, cardDraw, cardPose, cardFrame, paints, fading, lastFor, samples, rikuArm, akClose, CHEEK };
+    // ================================================================== hands that hold each other
+    // Two or more Hand3 arms drawn so that each shows where it is the nearer: each is drawn on a
+    // layer of its own, and every pixel where they overlap is taken from the one nearer the camera
+    // there (the depths from the arms' own pieces, capsules along their bones, a sample every 2
+    // px, grown by a line's width so an outline goes with its skin). items: [{ arm (in the view's
+    // axes, V.arm(a)), draw(ctx) }]; cam: the view's camera ({ eye: 0, f, cx, cy }).
+    const LAYERS = [];
+    const layerAt = (g, n) => {
+        const W = g.canvas.width, H = g.canvas.height;
+        if (!LAYERS[n] || LAYERS[n].width !== W || LAYERS[n].height !== H) LAYERS[n] = new OffscreenCanvas(W, H);
+        const c = LAYERS[n].getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.setTransform(g.getTransform()); return c;
+    };
+    // a ray from the eye (0) along rd (unit) to a capsule pa–pb of radius r: how far, or −1
+    function capsuleHit(rd, pa, pb, r) {
+        const ba = sub(pb, pa), oa = mul(pa, -1), baba = dot(ba, ba), bard = dot(ba, rd), baoa = dot(ba, oa), rdoa = dot(rd, oa), oaoa = dot(oa, oa);
+        const a = baba - bard * bard, b = baba * rdoa - baoa * bard, c = baba * oaoa - baoa * baoa - r * r * baba;
+        let h = b * b - a * c;
+        if (h >= 0 && a > 1e-12) {
+            const t = (-b - Math.sqrt(h)) / a, y = baoa + t * bard;
+            if (y > 0 && y < baba) return t;
+            const oc = y <= 0 ? oa : mul(pb, -1), bb = dot(rd, oc), cc = dot(oc, oc) - r * r;
+            h = bb * bb - cc;
+            if (h > 0) return -bb - Math.sqrt(h);
+        }
+        return -1;
+    }
+    const ST = 2;      // (logical px a depth sample)
+    function depthOf(arm, cam, R) {
+        const prims = Hand3.build(arm).prims, [x0, y0, w, h] = R, W = Math.ceil(w / ST), H = Math.ceil(h / ST), D = new Float32Array(W * H).fill(1e9);
+        const see = (p) => [cam.cx + (cam.f * p[0]) / p[2], cam.cy - (cam.f * p[1]) / p[2], cam.f / p[2]];
+        for (const p of prims) {
+            if (p.a[2] < 0.02 || p.b[2] < 0.02) continue;
+            const r = (p.ra + p.rb) / 2, A = see(p.a), Bp = see(p.b), m = Math.max(p.ra, p.rb) * Math.max(A[2], Bp[2]) * 1.15 + 2;
+            const i0 = Math.max(0, Math.floor((Math.min(A[0], Bp[0]) - m - x0) / ST)), i1 = Math.min(W - 1, Math.ceil((Math.max(A[0], Bp[0]) + m - x0) / ST));
+            const j0 = Math.max(0, Math.floor((Math.min(A[1], Bp[1]) - m - y0) / ST)), j1 = Math.min(H - 1, Math.ceil((Math.max(A[1], Bp[1]) + m - y0) / ST));
+            for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+                const X = x0 + (i + 0.5) * ST, Y = y0 + (j + 0.5) * ST, rd = unit([(X - cam.cx) / cam.f, -(Y - cam.cy) / cam.f, 1]);
+                const tt = capsuleHit(rd, p.a, p.b, r);
+                if (tt > 0 && tt < D[i + j * W]) D[i + j * W] = tt;
+            }
+        }
+        // grown by about a line's width: the nearest depth round each sample
+        const G = new Float32Array(W * H).fill(1e9), RG = 2;
+        for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+            let m = 1e9;
+            for (let b = Math.max(0, j - RG); b <= Math.min(H - 1, j + RG); b++) for (let a = Math.max(0, i - RG); a <= Math.min(W - 1, i + RG); a++) { const v = D[a + b * W]; if (v < m) m = v; }
+            G[i + j * W] = m;
+        }
+        return { D: G, W, H };
+    }
+    function holding(g, cam, items) {
+        // the region: every arm's pieces on the screen, with a margin
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (const it of items) for (const p of Hand3.build(it.arm).prims) for (const q of [p.a, p.b]) {
+            if (q[2] < 0.02) continue;
+            const X = cam.cx + (cam.f * q[0]) / q[2], Y = cam.cy - (cam.f * q[1]) / q[2], r = (Math.max(p.ra, p.rb) * cam.f) / q[2] + 8;
+            x0 = Math.min(x0, X - r); x1 = Math.max(x1, X + r); y0 = Math.min(y0, Y - r); y1 = Math.max(y1, Y + r);
+        }
+        x0 = Math.max(-20, Math.floor(x0)); y0 = Math.max(-20, Math.floor(y0)); x1 = Math.min(1460, Math.ceil(x1)); y1 = Math.min(1100, Math.ceil(y1));
+        if (!(x1 > x0 && y1 > y0)) return;
+        const R = [x0, y0, x1 - x0, y1 - y0];
+        const maps = items.map((it) => depthOf(it.arm, cam, R));
+        const Ls = items.map((it, n) => { const c = layerAt(g, n); it.draw(c); return c; });
+        const T = g.getTransform(), Wd = g.canvas.width, Hd = g.canvas.height;
+        const X0 = Math.max(0, Math.floor(T.a * x0 + T.e)), Y0 = Math.max(0, Math.floor(T.d * y0 + T.f)), X1 = Math.min(Wd, Math.ceil(T.a * x1 + T.e)), Y1 = Math.min(Hd, Math.ceil(T.d * y1 + T.f));
+        if (X1 > X0 && Y1 > Y0) {
+            const w = X1 - X0, h = Y1 - Y0, ids = Ls.map((c) => c.getImageData(X0, Y0, w, h)), out = ids[0], o = out.data, n = items.length;
+            const { W, H } = maps[0], order = Array.from({ length: n }, (_, k) => k);
+            for (let j = 0; j < h; j++) {
+                const ly = (Y0 + j + 0.5 - T.f) / T.d, sj = Math.min(H - 1, Math.max(0, Math.floor((ly - y0) / ST)));
+                for (let i = 0; i < w; i++) {
+                    const lx = (X0 + i + 0.5 - T.e) / T.a, si = Math.min(W - 1, Math.max(0, Math.floor((lx - x0) / ST))), q = si + sj * W, k = (j * w + i) * 4;
+                    // far to near: each laid over what is under it
+                    order.sort((a, b) => maps[b].D[q] - maps[a].D[q]);
+                    let r = 0, gg = 0, bb = 0, al = 0;
+                    for (const m of order) {
+                        const d = ids[m].data, a = d[k + 3] / 255;
+                        if (!a) continue;
+                        r = d[k] * a + r * (1 - a); gg = d[k + 1] * a + gg * (1 - a); bb = d[k + 2] * a + bb * (1 - a); al = a + al * (1 - a);
+                    }
+                    if (al > 0) { o[k] = r / al; o[k + 1] = gg / al; o[k + 2] = bb / al; o[k + 3] = al * 255; } else o[k + 3] = 0;
+                }
+            }
+            Ls[0].putImageData(out, X0, Y0);
+            for (let m = 1; m < n; m++) Ls[m].clearRect(-1e4, -1e4, 3e4, 3e4);
+        }
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(LAYERS[0], 0, 0);
+        g.restore();
+    }
+    // the paints of a hand: his, hers (Hand3's fill, shade, nail, ink)
+    const rikuSkin = (L) => ({ fill: P.css(L(P.C(RikuFig.HEX.skin), 0.3)), shade: P.css(L(P.C(Riku.C.skinShade), 0.3)), nail: P.css(L(P.C('#f9e7e2'), 0.5)), ink: P.css(P.mix(P.C(Cel.INK), L(P.C(Cel.INK), 0), 0.5)) });
+    const akaneSkin = (L) => ({ fill: P.css(L(P.C(AkaneFig.HEX.skin), 0.3)), shade: P.css(L(P.C(AkaneFig.HEX.skinShade), 0)), nail: P.css(L(P.C(AkaneFig.HEX.nail), 0.5)), ink: P.css(P.mix(P.C(Cel.INK), L(P.C(Cel.INK), 0), 0.5)) });
+    // a soft light (P.glow, added)
+    const bloom = (g, x, y, r, col, a) => { if (a > 0.005 && r > 0.5) P.glow(g, x, y, r, r, col, a, 'lighter'); };
+
+    // ================================================================== the light in his hand (bar 138)
+    // His hand as the close two-shot left it on her cheek (hand 1, her lean 1), a frame of the shot
+    // (rig metres, the two-shot's stage)
+    const T_END = () => B(138);
+    function handEnd() {
+        const S = akClose({ lean: 1 }, T_END()), R = rikuPose(T_END(), { hand: 1 }, S);
+        return { S, R };
+    }
+    // the loose fist round the light (reference: a hand closing on light from its back, the light
+    // between the fingers, Unsplash, the scratchpad's pairsky/ref/closing_light.jpg; mirrored, his
+    // is a right hand): the fingers curled in at every joint, the tips short of the palm, a little
+    // fan between them; the thumb across to the index's middle joint
+    const FIST_LOOSE = { index: [42, 62, 36, 3], middle: [48, 66, 38, 0], ring: [54, 70, 40, -3], little: [60, 72, 40, -7], thumb: { out: 18, down: 40, nail: [0.2, 0.55, 0.8], bend: [18, 26] } };
+    /** The insert's numbers: his arm at close (0 on her cheek's place … 1 the loose fist), in rig metres. */
+    function lightArm(close) {
+        const { S, R } = handEnd(), a0 = R.arm, fr = a0.frame, e = smooth(0, 1, close);
+        // closing, the hand draws back a little towards him and down, the wrist turning the palm up a little
+        const turn = 0.45 * e, u = unit(add(mul(fr.u, Math.cos(turn)), mul(fr.w, Math.sin(turn) * 0.4))), w = unit(add(mul(fr.w, Math.cos(turn)), mul(fr.u, -Math.sin(turn) * 0.4)));
+        const wrist = add(add(a0.wrist, mul(S.fwdA, 0.035 * e)), [0, -0.025 * e, 0]);
+        const arm = Hand3.place({ shoulder: a0.shoulder, wrist, u: lerp3(fr.u, u, 1), w: lerp3(fr.w, w, 1), pose: Hand3.blend(CHEEK_POSE, FIST_LOOSE, e), side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: CHEEK.size, swivel: [0, -1, 0] });
+        return { arm, S, R };
+    }
+    /** A camera on his hand from the two-shot's side (proposed for Town 'handDawn'): { eye, f, cy, mark }. */
+    function handPlace() {
+        // square to the two-shot's line, a little under the hand and close: the hand right of the
+        // middle, the forearm out of the frame's lower left within a hand's length (no more of him)
+        const { arm, S } = lightArm(0.5), y0 = S.y0, c0 = Hand3.onHand(arm, [0.07, 0, 0]), fa = unit(sub(arm.wrist, arm.elbow));
+        const eye = add(add(c0, mul(S.toCam, 0.46)), [0, -0.07, 0]), aim = add(c0, mul(fa, -0.07)), d = unit(sub(aim, eye));
+        return { eye: [eye[0], eye[1] + y0, eye[2]], yaw: Math.atan2(d[0], d[2]) / DEG, pitch: Math.asin(d[1]) / DEG, f: 1500, mark: [c0[0], c0[2], c0[1] + y0] };
+    }
+    RikuFig.handLight = function (g, env, t, o = {}) {
+        const c = env && env.cam ? env.cam : Town.cam('handDawn'), close = clamp(o.close ?? 0), tt = twos(t);
+        const { arm, S } = lightArm(close), y0 = S.y0, rc = rigCam(c, y0), V = Hand3.view(rc), va = V.arm({ ...arm, bare: 0.1 });
+        const L = o.light ?? lightAt('handDawn', S.G.RC[0], S.G.RC[2], y0, t, evAt(t)), sk = rikuSkin(L);
+        const X = (p) => rc.pt(p), sc = (p) => rc.scaleAt(p);
+        const tips = Hand3.build(arm).tips, palm = Hand3.onHand(arm, [0.07 - 0.02 * close, 0, -0.02]), Pc = X(palm), s0 = sc(palm);
+        const WARM = [255, 238, 205], e = smooth(0, 1, close);
+        // the light she has left in his hand: behind his fingers, gathering into the palm as it closes
+        const flick = 0.9 + 0.1 * Math.sin(tt * 9);
+        bloom(g, Pc[0], Pc[1], s0 * lerp(0.22, 0.12, e), WARM, lerp(0.75, 0.5, e) * flick);
+        bloom(g, Pc[0], Pc[1], s0 * lerp(0.08, 0.045, e), [255, 250, 236], lerp(0.85, 0.6, e) * flick);
+        // motes of her between his fingers, rising (fewer once the hand has closed)
+        const gaps = [['index', 'middle'], ['middle', 'ring'], ['ring', 'little'], ['index', 'thumb']];
+        const from = (i, tb) => {
+            const cl = smooth(0, 1, clamp(lightClose(tb, o)));
+            if (cl > 0.85 && h01(i, 31) < 0.6) return null;
+            const gp = gaps[Math.floor(h01(i, 32) * gaps.length)], A = lightArm(cl).arm, T3 = Hand3.build(A).tips;
+            const p = lerp3(T3[gp[0]].pad, T3[gp[1]].pad, 0.5), base = Hand3.onHand(A, [0.06, 0, -0.025]), q = lerp3(base, p, cl > 0.5 ? 0.35 : 0.2 + 0.7 * h01(i, 33));
+            return [q[0], q[1] + y0, q[2]];
+        };
+        SkyEv.motes(g, c, t, { from, t0: B(138) - beat(), rate: 26, life: 1.8, size: 0.0065, top: y0 + 3 });
+        Hand3.draw(g, va, V.cam, { ...sk, seed: 'hl', light: V.dir([0.25, 0.75, 0.6]) });
+        // the light leaking out between the closed fingers, and over the top of the fist
+        if (e > 0.2) {
+            const k = smooth(0.2, 0.9, e);
+            for (const [a, b] of gaps.slice(0, 3)) {
+                const p = lerp3(tips[a].at, tips[b].at, 0.5), q = X(p);
+                bloom(g, q[0], q[1], sc(p) * 0.03, WARM, 0.7 * k * (0.75 + 0.25 * Math.sin(tt * 11 + a.length)));
+            }
+            const top = Hand3.onHand(arm, [0.05, 0.03, -0.01]), q = X(top);
+            bloom(g, q[0], q[1], sc(top) * 0.05, WARM, 0.7 * k);
+        }
+        return { arm };
+    };
+    // the block's clock for the fist (the dev scene's): close at any second, for the motes' births
+    const lightClose = (t, o) => (o.closeAt ? o.closeAt(t) : smooth(B(138) + beat(), B(138) + beat() * 3, twos(t, B(138))));
+
+    // ================================================================== off the ground (bars 142–143)
+    // His trainers leave the mound at `at`: up on his toes a drawing before, then the soles part from
+    // the earth and rise, the toes dropping as the feet hang; dust puffs off the earth where they
+    // were and grains of it and motes rise with them up the beam.
+    const liftAt = (t, at) => { const u = Math.max(0, twos(t, at) - at); return 0.32 * u + 0.62 * u * u; };
+    RikuFig.feetLift = function (g, c, t, o = {}) {
+        const V0 = Town.VIEWS.feetDawn, m = V0.marks.riku, y0 = m[2] ?? 0, x = m[0], z = m[1], at = o.at ?? B(142) + beat();
+        const A = V0.marks.akane ?? Town.VIEWS.twoDawn.marks.akane, psi = psiOf([A[0] - x, 0, A[1] - z]);
+        const tt = twos(t), h = liftAt(t, at), u = Math.max(0, tt - at), toes = tt < at - 0.17 ? 0 : tt < at ? 0.5 : 1;
+        const L = o.light ?? lightAt('feetDawn', x, z, y0, t, evAt(t));
+        // up on his toes, then hanging: the toes drop as he rises
+        const a = toes < 1 ? -0.32 * toes * 2 : -0.32 - 0.3 * smooth(0, 0.6, u);
+        const feet = [[-0.09, 0.02], [0.1, 0.06]];
+        const stance = { feet, foot0: { a, lift: toes > 0 && toes < 1 ? 0.035 : 0.035 * (toes ? 1 : 0) }, foot1: { ank: [0.1, Mob.BUILD.riku.ank + (toes ? 0.035 : 0), 0.06], a: a * 0.9, yaw: 0.26 } };
+        const rc = rigCam(c, y0 + h), q = Mob.standFig(x, z, { psi, camera: rc, reachUp: 1, ...stance });
+        // the dust: puffs off the earth where the soles left it, opening and climbing a little
+        const sole = (sd) => { const f = feet[sd > 0 ? 1 : 0], cs = Math.cos(psi), sn = Math.sin(psi); return [x + f[0] * cs + (f[1] + 0.06) * sn, y0, z - f[0] * sn + (f[1] + 0.06) * cs]; };
+        const dustCol = L(P.C('#f1e2d2'), 0.6), dustSh = L(P.C('#d6c3b4'), 0.2);
+        const puffs = (front) => {
+            if (tt < at) return;
+            for (const sd of [-1, 1]) for (let k = 0; k < 7; k++) {
+                const s = sole(sd), ang = TAU * h01(k + (sd > 0 ? 9 : 0), 41), rr = 0.05 + 0.09 * h01(k, 42), life = 0.9 + 0.5 * h01(k, 43);
+                if (u > life) continue;
+                const ex = 1 - Math.exp(-u / 0.18), p = [s[0] + Math.cos(ang) * rr * ex * 1.6, y0 + 0.02 + (0.05 + 0.1 * h01(k, 44)) * ex + 0.12 * u, s[2] + Math.sin(ang) * rr * ex * 1.6];
+                if ((c.depth(p) < c.depth(s)) !== front) continue;
+                const Q = c.pt(p), R = c.scaleAt(p) * (0.025 + 0.05 * ex) * (0.7 + 0.6 * h01(k, 45)), al = 0.55 * (1 - smooth(0.3, 1, u / life));
+                const lump = Array.from({ length: 14 }, (_, j) => { const an = (j / 14) * TAU, wob = 1 + 0.16 * Math.sin(an * 3 + k) + 0.08 * Math.sin(an * 5 + 2 * k); return [Q[0] + Math.cos(an) * R * wob, Q[1] + Math.sin(an) * R * wob * 0.72]; });
+                g.save(); g.globalAlpha = al;
+                Cel.fill(g, lump, P.css(dustSh));
+                Cel.fill(g, lump.map(([X, Y]) => [X - R * 0.12, Y - R * 0.14]).filter((_, j) => j < 9 || j > 12), P.css(dustCol));
+                g.restore();
+            }
+        };
+        puffs(false);
+        RikuFig.draw(g, camOf(c, y0 + h), x, z, L, { ...q, camera: rc, t });
+        puffs(true);
+        // grains of the earth, and motes, rising with his feet
+        if (tt >= at - 0.05) {
+            const grains = (i, tb) => { if (tb < at) return null; const s = sole(h01(i, 51) < 0.5 ? -1 : 1), an = TAU * h01(i, 52), r = 0.03 + 0.12 * h01(i, 53); return [s[0] + Math.cos(an) * r, y0 + 0.01 + 0.03 * h01(i, 54), s[2] + Math.sin(an) * r]; };
+            SkyEv.motes(g, c, t, { from: grains, t0: at, rate: 40, life: 1.3, size: 0.0045, col: [214, 196, 178], a: 0.8, top: y0 + 2 });
+            const mt = (i, tb) => { const hh = liftAt(tb, at), s = sole(h01(i, 61) < 0.5 ? -1 : 1), an = TAU * h01(i, 62); return [s[0] + Math.cos(an) * 0.12, y0 + hh * 0.9 + 0.02, s[2] + Math.sin(an) * 0.1]; };
+            SkyEv.motes(g, c, t, { from: mt, t0: at - 0.2, rate: 18, life: 1.6, size: 0.006, top: y0 + 3 });
+        }
+        return { lift: h };
+    };
+
+    // ================================================================== her hand (bars 143–145)
+    // Up the column from under his raised hand (a camera of the shot's own, in a frame of its own:
+    // he stands at 0 facing +z; the floor is y 0). His right hand is up in the light, open, the back
+    // of it to us (reference: a hand reaching up seen from below, Unsplash, the scratchpad's
+    // pairsky/ref/up_below.jpg). Hers comes down out of the light, open, palm to us (ref/reach_pair.jpg,
+    // two arms, one from above and one from below), and on contact (k 0.72) the two close on each
+    // other (ref/clasp_h3.jpg, the photo's hands as theirs): palm to palm, her fingers across his
+    // palm and round its little finger's edge onto the back of his hand, his round the edge of hers.
+    const UP = (() => {
+        const Sr = [0.17, 1.34, 0.0], C = [0.21, 2.03, 0.2];
+        const eye = add(C, mul(unit([0.31, -0.51, -0.38]), 0.62)), c = () => ownCam(eye, add(C, [0.0, 0.05, 0]), 1900, 690, 560);
+        return { Sr, C, eye, c };
+    })();
+    const REACH_OPEN = { index: [8, 10, 6, 6], middle: [8, 10, 6, 0], ring: [10, 12, 6, -5], little: [12, 14, 8, -11], thumb: { out: 42, down: 22, nail: [0, 0.75, 0.66], bend: [8, 10] } };
+    // the clasp: his fingers bent round the edge of her hand; hers round the edge of his
+    const CLASP_HIS = { index: [46, 44, 22, 2], middle: [50, 48, 24, 0], ring: [54, 50, 24, -2], little: [56, 52, 24, -5], thumb: { out: 30, down: 34, nail: [0, 0.7, 0.7], bend: [12, 18] } };
+    const CLASP_HER = { index: [34, 58, 40, 2], middle: [38, 62, 42, 0], ring: [42, 64, 42, -2], little: [46, 64, 40, -5], thumb: { out: 26, down: 30, nail: [0, 0.7, 0.7], bend: [14, 22] } };
+    function upArms(k) {
+        const cam = UP.c(), toCam = unit(sub(UP.eye, UP.C)), clasp = smooth(0.72, 1, k), reach = smooth(0, 0.72, k);
+        // his: up, the fingers to the light, the back of the hand to us; on the clasp the fingers close
+        const uH = unit(add([0.04, 1, 0.2], mul(toCam, -0.1))), wH = unit(sub(toCam, mul(uH, dot(toCam, uH))));
+        const his = Hand3.place({ shoulder: UP.Sr, wrist: sub(UP.C, mul(uH, 0.075)), u: uH, w: wH, pose: Hand3.blend(REACH_OPEN, CLASP_HIS, clasp), side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: 1, swivel: [0.6, -0.4, -0.6] });
+        const vH = his.frame.v;
+        // hers: down from the light, her palm to his (her back away from us), her fingers across his palm
+        // towards its little finger's edge and down
+        const uA = unit(add(mul(uH, -0.72), mul(vH, -0.62))), wA = unit(sub(mul(toCam, -1), mul(uA, dot(mul(toCam, -1), uA))));
+        const contact = add(add(UP.C, mul(toCam, -0.026)), mul(vH, 0.02));
+        const from = add(contact, [0.06, 0.42, 0.12]), at = lerp3(from, contact, smooth(0, 1, reach));
+        const shA = add(at, [0.12, 0.62, 0.22]);
+        const her = Hand3.place({ shoulder: shA, wrist: sub(at, mul(uA, 0.05)), u: uA, w: wA, pose: Hand3.blend(REACH_OPEN, CLASP_HER, clasp), side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: [-0.3, 0.6, 0.4] });
+        return { cam, his, her, toCam };
+    }
+    let HER_UP = null;   // (her hand as AkaneFig.handDown drew it this frame: RikuFig.handUp draws the clasp over both)
+    const kUp = (o, t) => clamp(o.k ?? smooth(Song.word('floating') - beat(), Song.word('floating'), twos(t, B(143))));
+    function drawHer(c, V, A, L, t) {
+        Hand3.draw(c, V.arm({ ...A, bare: 0.08 }), V.cam, { ...akaneSkin(L), seed: 'hd', light: V.dir([0.1, 0.9, -0.4]) });
+        // out of the light: her forearm whiter up towards the elbow, where it is still in the glow
+        const e0 = V.pt(A.elbow), w0 = V.pt(A.wrist), see = (p) => [V.cam.cx + (V.cam.f * p[0]) / p[2], V.cam.cy - (V.cam.f * p[1]) / p[2]];
+        const E = see(e0), W = see(w0), gr = c.createLinearGradient(E[0], E[1], W[0], W[1]);
+        gr.addColorStop(0, 'rgba(255,248,236,0.95)'); gr.addColorStop(0.55, 'rgba(255,246,232,0.45)'); gr.addColorStop(1, 'rgba(255,246,232,0)');
+        c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = gr; c.fillRect(-200, -200, 1840, 1480); c.restore();
+    }
+    AkaneFig.handDown = function (g, env, t, o = {}) {
+        const k = kUp(o, t), { cam, her } = upArms(k), V = Hand3.view(cam), L = o.light ?? inLight;
+        // the light she comes down out of
+        const top = V.pt(her.elbow), q = [V.cam.cx + (V.cam.f * top[0]) / top[2], V.cam.cy - (V.cam.f * top[1]) / top[2]];
+        bloom(g, q[0], q[1], 420, [255, 246, 228], 0.55);
+        drawHer(g, V, her, L, t);
+        HER_UP = { t, k, L };
+        return { k };
+    };
+    RikuFig.handUp = function (g, env, t, o = {}) {
+        const k = kUp(o, t), { cam, his, her } = upArms(k), V = Hand3.view(cam), L = o.light ?? inLight;
+        const hisDraw = (c) => Hand3.draw(c, V.arm({ ...his, bare: 0.1 }), V.cam, { ...rikuSkin(L), seed: 'hu', light: V.dir([0.1, 0.9, -0.4]) });
+        if (HER_UP && HER_UP.t === t) holding(g, V.cam, [{ arm: V.arm({ ...his, bare: 0.1 }), draw: hisDraw }, { arm: V.arm({ ...her, bare: 0.08 }), draw: (c) => drawHer(c, V, her, HER_UP.L, t) }]);
+        else hisDraw(g);
+        // where they hold: the light between their palms, and motes off it
+        const cl = smooth(0.72, 1, k);
+        if (cl > 0) {
+            const p = V.pt(UP.C), X = V.cam.cx + (V.cam.f * p[0]) / p[2], Y = V.cam.cy - (V.cam.f * p[1]) / p[2];
+            bloom(g, X, Y, 160, [255, 244, 222], 0.28 * cl);
+        }
+        return { k, clasp: cl };
+    };
+
+    // ================================================================== hand in hand (bars 145–149)
+    // The hold they keep from her hand's shot on: his right hand and her left palm to palm, his in
+    // front with its back to whoever looks from his right side, hers behind it, her fingers across
+    // his palm and round its little finger's edge onto the back of his hand, his round the edge of
+    // hers (the clasp of 'Her hand', at any angle). C: where the palms meet; uH: the way his fingers
+    // go; out: the way the back of his hand faces; shoulders: his right, her left (rig metres).
+    function handInHand(C, uH, out, shR, shA, o = {}) {
+        uH = unit(uH);
+        const wH = unit(sub(out, mul(uH, dot(out, uH))));
+        const his = Hand3.place({ shoulder: shR, wrist: sub(C, mul(uH, 0.075)), u: uH, w: wH, pose: o.hisPose ?? CLASP_HIS, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: o.size ?? 1, swivel: o.swR ?? [0.4, -1, -0.2] });
+        const vH = his.frame.v, uA = unit(add(mul(uH, -0.72), mul(vH, -0.62))), wA = unit(sub(mul(wH, -1), mul(uA, dot(mul(wH, -1), uA))));
+        const contact = add(add(C, mul(wH, -0.026)), mul(vH, 0.02));
+        const her = Hand3.place({ shoulder: shA, wrist: sub(contact, mul(uA, 0.05)), u: uA, w: wA, pose: o.herPose ?? CLASP_HER, side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: o.swA ?? [-0.4, -1, -0.2] });
+        return { his, her };
+    }
+    // a place in her own metres and back (as AkaneFig's figure: x, z her mark, psi her heading)
+    const ownOf = (x, z, psi, p) => { const c = Math.cos(psi), s = Math.sin(psi), ax = p[0] - x, az = p[2] - z; return [ax * c - az * s, p[1], ax * s + az * c]; };
+    const ownDirOf = (psi, d) => { const c = Math.cos(psi), s = Math.sin(psi); return [d[0] * c - d[2] * s, d[1], d[0] * s + d[2] * c]; };
+    const akShoulder = (x, z, psi, sd) => { const c = Math.cos(psi), s = Math.sin(psi), p = [sd * AkaneFig.BUILD.sho, AkaneFig.BUILD.shoY, -0.008]; return [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c]; };
+
+    // ------------------------------------------------------------------ floating (bars 145–147)
+    // Over the ground, facing each other half a metre apart round the column's middle, his right
+    // hand in her left between them at his chest, turning about it as they rise (turn: rad, the pair
+    // turned from where they stood; she starts with her back three-quarters to the 'fall' camera).
+    const FLOAT_TURN0 = 2.36;
+    function floatPlaces(o) {
+        const M0 = marks(), Cn = [(M0.A[0] + M0.R[0]) / 2, 0, (M0.A[2] + M0.R[2]) / 2], b = FLOAT_TURN0 - (o.turn ?? 0);
+        const d0 = M0.toR, cs = Math.cos(b), sn = Math.sin(b), d = [d0[0] * cs + d0[2] * sn, 0, -d0[0] * sn + d0[2] * cs];
+        const A = add(Cn, mul(d, -0.29)), R = add(Cn, mul(d, 0.29)), side = rightOf(mul(d, -1));
+        return { Cn, d, A, R, side, psiA: psiOf(d), psiR: psiOf(mul(d, -1)), y0: M0.y0 };
+    }
+    const floatY = (o, t, who) => (o.rise ?? 0) + 0.035 * Math.sin(TAU * (twos(t) / 3.2 + (who ? 0.15 : 0)));
+    function floatHands(Fp, qR) {
+        const J = add(add(Fp.Cn, mul(Fp.side, 0.2)), [0, 1.02, 0]);
+        const shR = rikuShoulder(Fp.R[0], Fp.R[2], qR), shA = akShoulder(Fp.A[0], Fp.A[2], Fp.psiA, -1);
+        return handInHand(J, add(mul(Fp.d, -0.85), [0, -0.2, 0]), add([0, -1, 0], mul(Fp.side, 0.25)), shR, shA, { swR: add(add(mul(Fp.d, 0.3), [0, -1, 0]), mul(Fp.side, 0.2)), swA: add(add(mul(Fp.d, -0.3), [0, -1, 0]), mul(Fp.side, 0.2)) });
+    }
+    const FLOAT_LIGHT = [0.25, 0.9, -0.3];
+    function rikuFloatQ(Fp, rc) {
+        const eyeA = add(Fp.A, [0, 1.42, 0]);
+        return Mob.standFig(Fp.R[0], Fp.R[2], { psi: Fp.psiR, camera: rc, look: eyeA, feet: [[-0.08, 0.0], [0.09, 0.05]], foot0: { a: -0.62, lift: 0.02 }, foot1: { ank: [0.09, Mob.BUILD.riku.ank + 0.05, 0.05], a: -0.5, yaw: 0.2 } });
+    }
+    RikuFig.float = function (g, c, t, o = {}) {
+        const Fp = floatPlaces(o), yR = Fp.y0 + floatY(o, t, 0), rc = rigCam(c, yR), q = rikuFloatQ(Fp, rc), H = floatHands(Fp, q);
+        const L = o.light ?? lightAt('fall', Fp.R[0], Fp.R[2], yR, t, evAt(t));
+        const grip = (cups, at) => { const b = q.grip ? q.grip(cups, at) : [null, null]; return [b[0], { ...H.his, few: true }]; };
+        RikuFig.draw(g, camOf(c, yR), Fp.R[0], Fp.R[2], L, { ...q, grip, camera: rc, t, light: FLOAT_LIGHT, face: { mouth: 'soft' } });
+        return { at: Fp.R };
+    };
+    AkaneFig.float = function (g, c, t, o = {}) {
+        const Fp = floatPlaces(o), yA = Fp.y0 + floatY(o, t, 1), rc = rigCam(c, yA);
+        // (his hand's place, from his figure as RikuFig.float stands it)
+        const yR = Fp.y0 + floatY(o, t, 0), qR = rikuFloatQ(Fp, rigCam(c, yR)), H = floatHands(Fp, qR);
+        const L = o.light ?? lightAt('fall', Fp.A[0], Fp.A[2], yA, t, evAt(t)), x = Fp.A[0], z = Fp.A[2], psi = Fp.psiA, tt = twos(t);
+        // her left hand: his hold carried to her floor (the two floors bob apart by a centimetre or two)
+        const dy = yR - yA, HA = { ...H.her, shoulder: add(H.her.shoulder, [0, 0, 0]), elbow: add(H.her.elbow, [0, dy, 0]), wrist: add(H.her.wrist, [0, dy, 0]) };
+        const sw = Math.sin(TAU * tt / 2.6);
+        const pose = {
+            noBox: true, camera: rc, lean: -0.03, twist: 0, side: 0,
+            legs: [
+                { hip: [0.085, 0.84, 0], knee: [0.07, 0.46, 0.035 + 0.01 * sw], ankle: [0.07, 0.1, -0.05], toe: unit([0, -0.78, 0.62]), top: unit([0, 0.62, 0.78]) },
+                { hip: [-0.085, 0.84, 0], knee: [-0.06, 0.47, 0.07 - 0.01 * sw], ankle: [-0.065, 0.15, -0.07], toe: unit([0, -0.82, 0.57]), top: unit([0, 0.57, 0.82]) },
+            ],
+            arms: [
+                { E: [0.165, 1.04, -0.02], W: [0.19, 0.83, 0.04] },
+                { W: ownOf(x, z, psi, HA.wrist), hand: { u: ownDirOf(psi, HA.frame.u), w: ownDirOf(psi, HA.frame.w), pose: CLASP_HER, swivel: ownDirOf(psi, add(add(mul(Fp.d, -0.3), [0, -1, 0]), mul(Fp.side, 0.2))), few: true } },
+            ],
+            skirt: { swing: [0, -0.02] },
+        };
+        AkaneFig.draw(g, camOf(c, yA), x, z, L, { view: 'float', t, psi, pose, bow: -0.05, yaw: 0, roll: 0, draught: 0.8, light: FLOAT_LIGHT });
+        return { at: Fp.A };
+    };
+
+    // ------------------------------------------------------------------ the look (bars 147–149)
+    // In the air, side-on (a camera of the shot's own, in a frame of its own: she at 0 facing −x, he
+    // half a metre off facing her, both on a floor of nothing at y 0): the close two-shot again,
+    // their hands held low between them. They look at each other; she grins (grin), then (step
+    // 0…1) leans into a run and pushes off with her back foot: she rises a little and goes forward,
+    // her skirt and hair swinging back; a ring of light spreads under the foot (the block's, at the
+    // foot this returns).
+    const AIR = (() => {
+        const A = [0, 0, 0], RC = [-0.56, 0, 0], fwdA = [-1, 0, 0];
+        const c = () => ownCam([-0.3, 1.32, -2.05], [-0.3, 1.32, 0], 1800, 720, 610);
+        return { A, RC, fwdA, c };
+    })();
+    const airStage = (step = 0) => ({ c: AIR.c(), A: add(AIR.A, [-0.07 * step, 0, 0]), RC: AIR.RC, y0: 0.12 * step, fwdA: AIR.fwdA, view: null });
+    // (his palm up under hers, hers palm down on it, his fingers to her and hers to him, at his hip
+    // between them, a little out towards us: the hold of 'Her hand' brought down to their sides)
+    function airHands(R, step = 0) {
+        const G = airStage(step), C = [(AIR.A[0] + AIR.RC[0]) / 2, 0.97, -0.15];
+        const shR = rikuShoulder(R.x, R.z, R.q), shA = add(add(akShoulder(G.A[0], G.A[2], psiOf(AIR.fwdA), -1), [0, G.y0, 0]), mul(AIR.fwdA, 0.035));
+        return handInHand(C, [0.9, -0.3, 0], [0, -1, -0.25], shR, shA, { swR: [-0.3, -1, -0.2], swA: [0.3, -1, -0.2] });
+    }
+    const AIR_LIGHT = [0.2, 0.85, -0.5];
+    let RIKU_AIR = null;
+    function rikuAir(g, env, t, o, step = 0) {
+        // his stance on his floor (0); his arm to the hold
+        const S0 = akClose({}, t, airStage(0));
+        const R = rikuPose(t, { hand: 1, stance: { lean: 0.02 } }, S0, () => null);
+        const H = airHands(R, step);
+        const L = o.light ?? inLight;
+        const grip = (cups, at) => { const b = R.q.grip ? R.q.grip(cups, at) : [null, null]; return [b[0], H.his]; };
+        const drawR = (gg) => RikuFig.draw(gg, S0.cam, R.x, R.z, L, { ...R.q, grip, camera: R.rc, t, light: AIR_LIGHT, face: { mouth: 'smile', look: [3, 1] } });
+        return { R, H, L, drawR, cam: S0.c };
+    }
+    RikuFig.airTwo = function (g, env, t, o = {}) {
+        const r = rikuAir(g, env, t, o, 0);
+        r.drawR(g);
+        RIKU_AIR = { t, L: r.L };
+        return {};
+    };
+    AkaneFig.airTwo = function (g, env, t, o = {}) {
+        const step = smooth(0, 1, clamp(o.step ?? 0)), grin = clamp(o.grin ?? 0), G = airStage(step);
+        const S = akClose({ lean: 0, tilt: -0.12 * step, bow: 0.02, lift: 0.35 + 0.5 * step }, t, G), y0 = G.y0;
+        const L = o.light ?? inLight, pnt = paints(L);
+        const st = { Q: S.Q, ...pnt, open: 0.8, look: [-5, -1], smile: 0.6, grin, t };
+        // her card without its arm (her left arm is Hand3's, to his hand), then the sleeve again over it
+        g.save(); g.transform(...S.CF.M); cardDraw(g, st, 'noArm'); g.restore();
+        const rr = rikuAir(g, env, t, { light: RIKU_AIR && RIKU_AIR.t === t ? RIKU_AIR.L : o.rikuLight }, step);
+        const V = Hand3.view(rr.cam), her = rr.H.her;
+        const herDraw = (c) => { Hand3.draw(c, V.arm({ ...her, bare: 0.21 }), V.cam, { ...akaneSkin(L), seed: 'ha', light: V.dir(AIR_LIGHT) }); c.save(); c.transform(...S.CF.M); cardDraw(c, st, 'sleeve'); c.restore(); };
+        const hull = armHull(rr.H.his, rr.cam, 0);
+        const hisDraw = (c) => { c.save(); c.beginPath(); hull.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); c.clip(); rr.drawR(c); c.restore(); };
+        holding(g, V.cam, [{ arm: V.arm({ ...rr.H.his, bare: 0 }), draw: hisDraw }, { arm: V.arm({ ...her, bare: 0.21 }), draw: herDraw }]);
+        // her back foot, under the frame (she is cut at the thighs): where it pushes
+        const foot = S.cam(S.A[0] + 0.3, 0.05, S.A[2] + 0.02);
+        return { foot: [foot[0], foot[1], foot[2]] };
+    };
+
+    return { camOf, rigCam, ownCam, marks, handAt, fadeAt, lightAt, inLight, twoCam, K3, cardDraw, cardPose, cardFrame, paints, fading, lastFor, samples, rikuArm, akClose, CHEEK, handPlace, lightArm, upArms, floatPlaces, holding, AIR };
 })();

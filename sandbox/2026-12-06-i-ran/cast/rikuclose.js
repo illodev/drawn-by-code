@@ -1,0 +1,413 @@
+// i-ran · Riku's two close-ups in verse 2 (brief.md, «Verse 2, staged»): his face lit by her from
+// below the bank (bar 96, «His face») and his eyes with the aurora in them (bar 103's second half,
+// «In his eyes»). Adds two functions to the global RikuFig (cast/rikufig.js, loaded before this
+// file; nothing here changes it). Needs Cel, CelPaint, Song, Riku, Mob and RikuFig; Town and SkyEv
+// when they are loaded (the night's grade at his mark on the bank; the aurora).
+//
+//   RikuFig.faceLit(g, env, t, { events, back, flip })
+//     His face close, from low down the bank (the camera at about her height, looking up): head
+//     and shoulders in three quarters, his eyes wide, looking down towards her, his lips parted.
+//     Her column's cold white-violet light comes up from below and in front of him: on the
+//     underside of his chin, nose and brows, under his fringe, on his collar; the top of his head
+//     is in the night's blue shade. His hair is blown back by the air the column pushes out: the
+//     fringe lifted off his forehead, the locks streaming back, a new drawing on twos. No
+//     headphones, no walkman's lead: she has his walkman. back(g) paints what is behind him (the
+//     block's: the night sky over the bank, out of focus); his face is at (640, 380), and he looks
+//     screen right, to where she is in the wide shot (o.flip: the drawing mirrored, screen left).
+//   RikuFig.eyesClose(g, env, t, { events, mirror: 'aurora' })
+//     An extreme close-up across his eyes, from his brows to the top of his nose: the aurora's
+//     green and magenta curtains mirrored small in both irises and their lights (SkyEv.auroraPatch
+//     clipped to each iris, mirrored as a cornea mirrors), with the town's dark roofline and a few
+//     lit windows under them; its light faintly green on his skin from above. o.blink: the second
+//     of one slow blink on twos (none by default).
+//
+// How:
+//   - His body (the T-shirt with its print, the collar's rib, the neck going into it) is
+//     RikuFig.draw's, standing (Mob.standFig), headphones and walkman left off, through this
+//     shot's camera and under this shot's light: L maps every paint to its colour under the
+//     column where a part turns to her and to the night's (Town.under, the wide view's grade at his
+//     mark) where it turns away; o.light is her way (from below and in front), so the shirt's one
+//     shade tone lies on the tops of his shoulders. The skin's shade paint is mapped to the lit
+//     skin (RikuFig puts the head's shadow under the jaw, which a light from below does not cast).
+//   - His head is drawn here on the very card RikuFig.draw lays the approved three-quarter face
+//     on (the near eye's inner corner, square to the camera: found with draw's own measure and
+//     probe), because this shot needs what that drawing has no option for: the hair blown back,
+//     the light from below on the face and the hair, the eyes wide and the brows up. HEAD is that
+//     face's numbers, copied from cast/rikufig.js (F2, itself cast/riku.js's approved head).
+//     RikuFig.draw paints the figure on a scratch canvas and its own hair is cut out of it, so only
+//     the blown hair is seen; the face and the ear are redrawn over its face and ear exactly.
+//   - The eyes' extreme close-up is the same card, much bigger, drawn with the kit's detail (the
+//     iris's fibres, the lids' thickness, the inner corner, brow hairs, the fringe's own strands).
+(() => {
+    if (typeof RikuFig === 'undefined' || typeof Riku === 'undefined') return;
+    const P = CelPaint, TAU = Math.PI * 2, DEG = Math.PI / 180;
+    const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
+    const smooth = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
+    const twos = (t, at = 0) => (typeof Song !== 'undefined' ? Song.twos(t, at) : Cel.twos(t, at));
+    const hash = (i, k = 0) => { const s = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return s - Math.floor(s); };
+    const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const R0 = Riku.C;
+
+    // ------------------------------------------------------------------ the approved head
+    // Millimetres at the near eye, from its inner corner, y down, the face turned to screen right
+    // (the near eye is 47 wide: W). Copied from cast/rikufig.js (F2): keep in step with it.
+    const lash = (u) => 0.42 + 0.58 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.05 + u * 0.72)), 0.8);
+    const browW = (u) => (0.74 + 0.26 * Math.min(1, u / 0.22)) * (1 - 0.8 * Math.pow(Math.max(0, (u - 0.42) / 0.58), 1.25));
+    const HEAD = {
+        near: {
+            upper: [[-1, 7], [-4.5, -4.5], [-12.5, -14.8], [-24, -20.6], [-36, -20.6], [-45, -13], [-48.5, 2.5]],
+            lower: [[-1, 7], [-5, 14.2], [-13, 20], [-25, 22.6], [-36, 21], [-44.5, 13.8], [-48.5, 2.5]],
+            shut: [[-1, 7], [-6, 12], [-14, 16.5], [-25, 18.5], [-36, 17], [-44, 12], [-48.5, 6]],
+            iris: { x: -24.2, y: 0.8, rx: 12.4, ry: 20.2 }, pupil: { rx: 0.46, ry: 0.46 }, shadow: 4.2,
+            lights: [{ x: -4.6, y: -8.6, rx: 4.5, ry: 6.2, rot: -0.3 }, { x: 5, y: 9.6, rx: 2, ry: 2.6 }, { x: -7.6, y: 1.6, rx: 1.05, ry: 1.3 }],
+            lash, lashW: 3.5, flickW: 1.4, flicks: [], shutLashes: [],
+            lowerLine: [[-32, 22.5], [-40.5, 18.4], [-46.5, 10]], crease: [[-13, -23.2], [-24, -26.6], [-36, -26.5], [-45.5, -20.6]],
+            brow: [[2, -26.2], [-10, -31.2], [-27, -33.2], [-42, -30], [-52.5, -23.2]], browW: 5.6,
+        },
+        far: {
+            upper: [[31.5, 6], [34, -5], [39.5, -14.6], [46.5, -19.3], [53.5, -18.2], [58.5, -11], [60.5, 2.5]],
+            lower: [[31.5, 6], [34, 13.2], [40, 19], [47, 21.5], [53.5, 19.8], [58, 13], [60.5, 2.5]],
+            shut: [[31.5, 6], [35, 11], [40.5, 15.5], [47, 17.5], [53.5, 16], [58, 11], [60.5, 6]],
+            iris: { x: 47.3, y: 0.6, rx: 8.4, ry: 19 }, pupil: { rx: 0.46, ry: 0.46 }, shadow: 4,
+            lights: [{ x: -3.2, y: -8.2, rx: 3, ry: 5.8, rot: -0.3 }, { x: 3.4, y: 9.2, rx: 1.45, ry: 2.3 }, { x: -5, y: 1.6, rx: 0.8, ry: 1.1 }],
+            lash, lashW: 3.2, flickW: 1.4, flicks: [], shutLashes: [],
+            lowerLine: [[50, 21], [55.5, 17.3], [59.5, 9.5]], crease: [[38.5, -22.6], [46, -25.4], [53.5, -24.6], [58.8, -19.4]],
+            brow: [[30, -26.2], [39, -31.2], [50, -32.6], [60, -28.4], [65, -22.6]], browW: 5,
+        },
+        face: [[58, -72], [71.5, -44], [74.5, -14], [74, 4], [70, 24], [62, 42], [52, 57.5], [41.5, 70], [31, 78.5], [21.5, 81.5], [12, 80.5], [-6, 76], [-30, 67], [-52.5, 52.5], [-62.5, 39], [-66.8, 22], [-69, 2], [-70, -30], [-52, -70], [0, -82]],
+        ear: [[-66, 4, 1], [-73, -5], [-83, 0], [-87, 16], [-83, 33], [-74, 43], [-66, 37, 1]],
+        earIn: [[[-71, 1.5], [-77.5, 2], [-82.5, 9], [-83.2, 21], [-80, 31]], [[-72.5, 9.5], [-77.5, 15.5], [-77.5, 25.5], [-73, 33.5]], [[-77.5, 15.5], [-78.9, 13.8], [-80.2, 12.2]], [[-68.5, 18], [-71.5, 21], [-69.8, 25.5]]],
+        earShade: [[-70, 3, 1], [-76, 4], [-80.5, 11], [-80.8, 22], [-77.5, 31], [-71, 35, 1], [-72.5, 26], [-74.5, 16], [-73, 8]],
+        farShade: [[66, -40, 1], [61, -22], [59.5, -4], [58.5, 12], [55, 28], [48.5, 44], [39.5, 59], [28.5, 72], [16, 81.5, 1], [31, 78.5], [41.5, 70], [52, 57.5], [62, 42], [70, 24], [74, 4], [74.5, -14], [71.5, -44, 1]],
+        jaw: [[62, 42], [52, 57.5], [41.5, 70], [31, 78.5], [21.5, 81.5], [12, 80.5], [-6, 76], [-30, 67], [-52.5, 52.5], [-62.5, 39], [-66.8, 22]],
+        nose: [[26.6, 30], [29.6, 35.6], [32.6, 41.2, 1], [30.2, 42.3], [27.6, 42.9]],
+        // the fringe, from the tuft over the near ear to the far temple (its strands' tips the
+        // corners), and the cap over the forehead it hangs from; the strands' partings; the shade
+        // under the long strand and under the temple's
+        fringe: [[-97, -36], [-93, -20], [-89.5, -8], [-87, 6, 1], [-83.5, -3], [-80.5, -13, 1], [-77.5, 0], [-73, 15], [-67, 31, 1], [-65, 15], [-63.5, -4], [-62.5, -22, 1], [-60.5, -21], [-56.5, -18.5, 1], [-54, -27], [-50.5, -39], [-47, -52, 1], [-44, -44], [-40, -38, 1], [-37.5, -46], [-33, -57, 1], [-29, -46], [-22, -35], [-13, -25, 1], [-12, -32.5], [-9.5, -40, 1], [-8, -31], [-4, -20, 1], [-3, -24], [-1.5, -28.5, 1], [0.5, -18], [5.5, -8], [13, 0, 1], [16, -9], [19, -21], [20.5, -33, 1], [22.5, -23], [27, -14, 1], [30, -25], [34.5, -41], [38, -56, 1], [41, -47], [45.5, -39.5, 1], [48.5, -46], [52, -52, 1], [55, -40], [57.5, -26], [61.5, -14, 1], [65.5, -22], [67.5, -31, 1], [68, -20], [70.5, -8], [76, 2, 1], [80.5, -9], [83.5, -24], [85, -40]],
+        capTop: [[84, -46], [82, -78], [66, -106], [32, -127], [-10, -138], [-54, -130], [-84, -108], [-104, -72], [-102, -40]],
+        strands: [[[-80.5, -13], [-83.5, -28], [-89, -42]], [[-62.5, -22], [-64.5, -38], [-69.5, -54]], [[-47, -52], [-50, -68], [-49.5, -86], [-44, -104]], [[-33, -57], [-35.5, -72], [-34, -90], [-28, -110]], [[-9.5, -40], [-13, -58], [-14, -78], [-11, -100]], [[-1.5, -28.5], [-2.5, -40], [-4.5, -52]], [[20.5, -33], [20, -52], [17, -72], [12, -90]], [[38, -56], [38, -72], [34, -90], [26, -106]], [[52, -52], [53, -66], [50, -82]], [[67.5, -31], [69, -48], [67, -64]]],
+        fringeShade: [[[20.5, -33, 1], [20, -52], [17, -72, 1], [24.5, -55], [26.5, -38], [24, -24]], [[67.5, -31, 1], [69, -48], [67, -64, 1], [73, -50], [73.5, -33], [70, -22]]],
+        mouth: { soft: [[8.5, 59.6], [13, 60.9], [18, 61.2], [26, 58.9]], smile: [[7.6, 57.4], [12.4, 60.4], [18, 61.6], [23.4, 60.4], [27.6, 56.6]], tick: [[27.4, 54.4], [28.9, 56.6], [28.3, 59]], lip: [[14, 66.4], [18, 67.1], [21.5, 66.2]], lipSmile: [[14, 67], [18, 67.8], [21.5, 66.8]] },
+        mass: [[70, -18], [84, -34], [87, -36, 1], [89.5, -28], [93, -20, 1], [92.8, -27], [92.6, -34, 1], [95, -31.5], [98.5, -25.5, 1], [98.2, -37], [95.6, -49], [92, -60], [89.8, -72], [85.5, -89], [79.5, -101], [73.5, -108.5, 1], [75, -115.5], [70.5, -122], [61, -128.5], [48, -134], [34, -138.5], [22, -141.5], [15.5, -142.5], [14.5, -148], [9.5, -154], [0, -158, 1], [5, -152.5], [7, -146.5], [6.5, -141.5, 1], [-10, -144.5], [-32, -144.5], [-52, -140], [-70, -133, 1], [-80, -135.6], [-91.5, -135, 1], [-84.5, -131.6], [-79.5, -128, 1], [-88, -124.8], [-98, -122.5, 1], [-91, -116.5], [-87, -110.5, 1], [-97, -108], [-110.5, -100], [-122, -88], [-130, -72, 1], [-120.5, -78.5], [-113.5, -76.5], [-109.5, -68, 1], [-116.5, -62], [-124, -52, 1], [-115.5, -52], [-112, -45, 1], [-119, -36], [-126, -22], [-128, -6, 1], [-120.5, -14], [-114.5, -16], [-110, -8, 1], [-113, 4], [-115.5, 17], [-117, 30, 1], [-110, 23], [-106, 17, 1], [-105, 30], [-102, 44], [-98, 57, 1], [-94.5, 46], [-92, 40, 1], [-89.5, 47], [-87, 52.5, 1], [-85, 45], [-83, 40, 1], [-81, 52], [-77, 66, 1], [-74, 52], [-71, 42, 1], [-64, 30], [-56, -10], [0, -50], [50, -40]],
+        under: [[[-99, -16, 1], [-102, 6], [-100, 26], [-96.5, 44], [-92, 62, 1], [-66, 70], [-58, 40], [-62, 0], [-80, -20]]],
+        tuftShade: [[[93, -20, 1], [91.5, -34], [89.5, -50], [86, -66, 1], [96, -60], [97, -30]], [[-98, -122.5, 1], [-88, -123.5], [-77, -121.5], [-64, -115.5, 1], [-76, -114], [-87, -110.5, 1], [-92, -110], [-99, -116]], [[-130, -72, 1], [-121, -82.5], [-110.5, -85], [-100, -80.5], [-92, -74, 1], [-101, -73], [-109.5, -68, 1], [-116, -66], [-126, -62]], [[-128, -6, 1], [-124.5, -19.5], [-117, -28.5], [-107, -32], [-99, -28, 1], [-105, -20], [-110, -8, 1], [-116, -6], [-124, -2]], [[-117, 30, 1], [-114.5, 17], [-110, 5], [-101, -3, 1], [-105, 6], [-106, 17, 1], [-107, 24], [-112, 32]]],
+        tuftLines: [[[87, -36], [86.5, -50], [83, -64]], [[73.5, -108.5], [70.5, -97], [71.5, -84]], [[32, -128], [48, -113], [58, -95], [62, -76]], [[-24, -135.5], [-42, -131], [-57, -123.5]], [[6.5, -141.5], [4.5, -134], [7, -127]], [[-5, -139.5], [-11, -131], [-13.5, -121]], [[17.5, -138], [23.5, -130.5], [26, -122]], [[-87, -110.5], [-76, -114], [-64, -115.5]], [[-109.5, -68], [-101, -73], [-92, -74]], [[-112, -45], [-104, -52], [-96, -54]], [[-110, -8], [-105, -20], [-99, -28]], [[-106, 17], [-105, 6], [-101, -3]], [[-92, 40], [-93.5, 30], [-92.5, 21]], [[-83, 40], [-84.2, 35], [-84.5, 30]]],
+        lights: [[[-58, -110.5, 1], [-73.5, -103.5], [-85.5, -92.5], [-92, -78.5, 1], [-83, -87], [-73, -96.5], [-64, -104.5]], [[-93.5, -70.5, 1], [-97.5, -62.5], [-97.8, -54.5, 1], [-95, -62.5]], [[-49, -107, 1], [-61, -99.5], [-69.5, -90.5, 1], [-63, -94]], [[-46.5, -106, 1], [-51.5, -94], [-53, -78, 1], [-56, -93]], [[-37, -103, 1], [-39, -94], [-39.5, -85, 1], [-41, -94]], [[-23, -109, 1], [-25.5, -93], [-25.5, -73, 1], [-32, -92]], [[-5, -102, 1], [-5.5, -86], [-3.5, -64, 1], [-12, -84]], [[4.5, -99, 1], [6, -90], [7, -81, 1], [3.5, -90]], [[17, -101, 1], [22.5, -89], [24.5, -75, 1], [17.5, -88]], [[36, -96, 1], [41, -87], [43.5, -78, 1], [38.5, -86.5]]],
+    };
+    const LW = Cel.LINE * 0.9, FW = Cel.FINE * 0.9;   // (RikuFig.draw's weights: the same line as his other close-ups)
+
+    // ------------------------------------------------------------------ the light
+    // The column's light as AkaneFig.face lays it on her (its BEAM and beamCol): a paint tinted by
+    // its cold light and washed towards its white-violet (the print's finish warms whites and holds
+    // blue lowest, so a paint goes bluer before it than looks cold); the shades of it multiplied over
+    // that, violet, never brown. He stands back from the column at the top of the bank, so a little
+    // less of its wash; what turns away from it is in the night's blue (a deeper violet multiply).
+    const BEAM = { tint: [0.8, 0.82, 1.18], white: [215, 212, 255], k: 0.32, shade: [0.8, 0.75, 0.92], night: [0.46, 0.46, 0.66], rim: [248, 245, 255] };
+    const beamC = (c, k = BEAM.k) => c.slice(0, 3).map((v, i) => { const m = v * BEAM.tint[i]; return m + (BEAM.white[i] - m) * k; });
+    const mulC = (c, m) => c.map((v, i) => v * m[i]);
+    const nightC = (c) => mulC(beamC(c, BEAM.k * 0.5), BEAM.night);
+    // A paint as RikuFig.draw asks for it (k −1…1: how far the part turns to the light) → its
+    // colour: in the column's light where it turns to her, the night's where it turns away (S: the
+    // beam's strength). His skin's shade paint is the lit skin: his head's shades are drawn here,
+    // and RikuFig.draw's shadow of the jaw on the neck is a top light's, which a light from below
+    // does not cast.
+    const SKIN_SH = P.C(R0.skinShade).slice(0, 3).join();
+    const lightOf = (S) => (col, k = 0) => {
+        let c = P.C(col).slice(0, 3);
+        if (c.map(Math.round).join() === SKIN_SH) c = P.C(R0.skin).slice(0, 3);
+        return P.mix(nightC(c), beamC(c), S * smooth(-0.3, 0.15, k));
+    };
+    const toCss = (c) => P.css(c);
+
+    // ------------------------------------------------------------------ the shot's camera and card
+    // Him at the origin facing +z (psi 0) and standing; the camera 40° round to his right as the
+    // approved face is drawn (so the card faces screen right, as authored), SHOT.d away and
+    // SHOT.below his eyes, low on the bank looking up, a long lens (level: verticals stay upright),
+    // the near eye's inner corner put at SHOT.at. Her light: from in front of him, down the bank.
+    const SHOT = { yaw: 40, d: 2.4, below: 0.62, f: 4560, at: [640, 380], light: [0, -0.5, 1], nod: 0.2 };
+    const camF = (C) => { const f = (x, y, z) => { const q = C.P({ x, y, z }); return [q.x, q.y, q.s]; }; f.eye = C.eye; f.fwd = C.fwd; return f; };
+    const RIGS = new Map();   // (the camera and the card: a pure function of the shot, worked out once each)
+    function rigOf(sh = SHOT, sg = null) {
+        const key = JSON.stringify(sh);
+        if (RIGS.has(key)) return RIGS.get(key);
+        const st = Mob.standFig(0, 0, { psi: 0 }), a = sh.yaw * DEG;
+        const base = { ...st, psi: 0, phones: false, walkman: false, bag: false, light: unit(sh.light), nod: sh.nod ?? 0, turn: sh.turn ?? 0, tilt: sh.tilt ?? 0 };
+        const K = Mob.rig('riku', (x, y, z) => [x, y, 1], 0, 0, { ...(RikuFig.WALK ?? {}), ...st.walk, psi: 0 }).K, hy = K.head[1] - sh.below;
+        const mk = (cx, cy) => P.camera({ eye: [sh.d * Math.sin(a), hy, sh.d * Math.cos(a)], target: [0, hy + (sh.up ?? 0) * sh.d, 0], level: !sh.up, f: sh.f, cx, cy });
+        const id = (c) => c;
+        let C = mk(720, 540), e = RikuFig.draw(null, camF(C), 0, 0, id, { ...base, camera: C, measure: true }).eye;
+        C = mk(720 + sh.at[0] - e[0], 540 + sh.at[1] - e[1]);
+        e = RikuFig.draw(null, camF(C), 0, 0, id, { ...base, camera: C, measure: true }).eye;
+        // The card: square to the camera at the eye's corner, so a turn and a scale on the screen;
+        // its scale and roll read off draw's probe (where the card puts the chin). Without the probe,
+        // the camera's scale there and no roll.
+        let k = e[2] / 1000, rho = 0, probe = null;
+        try { probe = RikuFig.draw(sg, camF(C), 0, 0, id, { ...base, camera: C, probe: true }); } catch (err) { probe = null; }
+        if (probe && probe.chin) {
+            const v = [probe.chin[0] - e[0], probe.chin[1] - e[1]];
+            k = Math.hypot(v[0], v[1]) / Math.hypot(21.5, 81.5);
+            rho = Math.atan2(v[1], v[0]) - Math.atan2(81.5, 21.5);
+        }
+        const CM = [k * Math.cos(rho), k * Math.sin(rho), -k * Math.sin(rho), k * Math.cos(rho), e[0], e[1]];
+        const R = { C, cam: camF(C), base, CM, probe, eye: e, k, rho };
+        RIGS.set(key, R);
+        if (typeof console !== 'undefined') console.log('rikuclose card', JSON.stringify({ sh, k: +k.toFixed(4), rho: +rho.toFixed(4), eye: e.map((q) => +q.toFixed(1)), eyeW: probe && +probe.eyeW.toFixed(2), frontW: probe && +probe.frontW.toFixed(2), farW: probe && +probe.farW.toFixed(2), pxm: probe && +probe.pxm.toFixed(1) }));
+        return R;
+    }
+    // a scratch canvas the size of the frame, cleared, with g's transform (nothing carried between frames)
+    let SCR = null;
+    function scratch(g) {
+        const cv = g.canvas;
+        if (!SCR) SCR = document.createElement('canvas');
+        if (SCR.width !== cv.width || SCR.height !== cv.height) { SCR.width = cv.width; SCR.height = cv.height; }
+        const x = SCR.getContext('2d');
+        x.setTransform(1, 0, 0, 1, 0, 0);
+        x.globalCompositeOperation = 'source-over';
+        x.globalAlpha = 1;
+        x.filter = 'none';
+        x.clearRect(0, 0, cv.width, cv.height);
+        x.setTransform(g.getTransform());
+        return x;
+    }
+    const pathOf = (spec) => { const p = new Path2D(), q = Cel.path(spec, true); q.forEach((r, i) => (i ? p.lineTo(r[0], r[1]) : p.moveTo(r[0], r[1]))); p.closePath(); return p; };
+
+    // ------------------------------------------------------------------ the hair in the column's wind
+    // The air the column pushes out comes up the bank into his face and blows his hair back (to the
+    // card's −x, the back of his head) and up. The mass behind his face is the approved one with
+    // every point carried along the wind by how far it stands off his skull (its tips the most),
+    // each tip fluttering out of step, a new drawing on twos. The fringe is the approved fringe
+    // turned up about its roots on the hairline: each lock that hung over his forehead rises from
+    // it and sweeps back over his crown, its partings half as deep (lifted hair bunches at the
+    // root), so from below we see its underside: in the column's light at the roots, going dark to
+    // its tips, which stand up past the top of his head.
+    const SKULL = { c: [-18, -52], r: [86, 92] };
+    const WIND = [-1, -0.42];
+    function carry(p, k, tw, i) {
+        const dx = (p[0] - SKULL.c[0]) / SKULL.r[0], dy = (p[1] - SKULL.c[1]) / SKULL.r[1], rr = Math.hypot(dx, dy);
+        // (how far it stands off the skull; the lower back's locks go more level, the front's are pressed back)
+        const off = Math.max(0, rr - 0.86), tip = p[2] ? 1 : 0, low = smooth(-10, 50, p[1]);
+        const w = [WIND[0], WIND[1] * (1 - 0.75 * low)], wl = Math.hypot(w[0], w[1]);
+        const amt = k * (70 * off + 16 * tip * (0.6 + 0.4 * smooth(0.6, 1.1, rr)));
+        // the flutter: each tip its own phase, a new drawing every two frames
+        const fl = tip ? 0.16 * Math.sin(TAU * (tw * 1.55 + hash(i, 3))) + 0.09 * Math.sin(TAU * (tw * 2.7 + hash(i, 7))) : 0.05 * Math.sin(TAU * (tw * 1.3 + hash(i, 5)));
+        const c = Math.cos(fl), s = Math.sin(fl), ux = w[0] / wl, uy = w[1] / wl, vx = ux * c - uy * s, vy = ux * s + uy * c;
+        const out = [p[0] + vx * amt, p[1] + vy * amt];
+        return p.length > 2 ? [out[0], out[1], p[2]] : out;
+    }
+    const carrySpec = (spec, k, tw, seed) => spec.map((p, i) => carry(p, k, tw, i + seed));
+    // The hairline the fringe grows from, bared by the wind: from behind the tuft over his ear,
+    // round the temple, across the top of his forehead to the far temple. ROOTS is its run over
+    // the forehead (x increasing), where the fringe turns up.
+    const EDGE = [[-100, -40], [-106, -22, 1], [-92, -25], [-82, -15], [-76, -2, 1], [-69, -14], [-64, -30], [-57, -44], [-45, -55], [-29, -62], [-11, -66], [7, -67], [25, -65], [41, -60], [55, -52], [65, -42], [71, -30], [77, -22, 1], [80, -34]];
+    const ROOTS = EDGE.slice(5, 17);
+    const rootY = (x) => {
+        const R = ROOTS;
+        if (x <= R[0][0]) return R[0][1];
+        for (let i = 1; i < R.length; i++) if (x <= R[i][0]) return lerp(R[i - 1][1], R[i][1], (x - R[i - 1][0]) / (R[i][0] - R[i - 1][0]));
+        return R[R.length - 1][1];
+    };
+    // The fringe blown back: locks that grow from the hairline, lift off the forehead and stream
+    // back over his crown round the skull, ever further off it, their tips past the back of his
+    // head. Each lock: [its root's x on the hairline, where its tip points (the angle round the
+    // skull's middle, screen degrees: −90 up, ±180 back), how far off the skull its tip stands
+    // (in the skull's radii), its half width at the root, how far up it the light on its
+    // underside reaches]. Far side first (the near side's are nearer the camera).
+    const LOCKS = [
+        [74, -100, 1.22, 9, 0.16], [62, -120, 1.36, 11, 0.2], [48, -138, 1.42, 12, 0.13], [33, -152, 1.5, 13, 0.21], [18, -163, 1.56, 13, 0.15],
+        [3, -172, 1.62, 13, 0.22], [-12, -181, 1.52, 13, 0.14], [-27, -190, 1.6, 12, 0.2], [-41, -198, 1.46, 12, 0.12], [-53, -206, 1.4, 11, 0.17], [-62, -214, 1.3, 9, 0.11],
+    ];
+    const toSk = (p) => [(p[0] - SKULL.c[0]) / SKULL.r[0], (p[1] - SKULL.c[1]) / SKULL.r[1]];
+    const fromSk = (a, r) => [SKULL.c[0] + SKULL.r[0] * r * Math.cos(a), SKULL.c[1] + SKULL.r[1] * r * Math.sin(a)];
+    function lockOf(Lk, i, k, tw) {
+        const [rx, a1d, rt, hw, litU] = Lk, root = [rx, rootY(rx)], q = toSk(root), r0 = Math.hypot(q[0], q[1]);
+        let a0 = Math.atan2(q[1], q[0]);
+        if (a0 > 0.5 * Math.PI) a0 -= TAU;   // (the near temple's: round the back the short way)
+        // (each lock's tip its own flutter, a new drawing on twos)
+        const fl = 0.06 * Math.sin(TAU * (tw * 1.5 + hash(i, 31))) + 0.03 * Math.sin(TAU * (tw * 2.6 + hash(i, 37)));
+        const a1 = lerp(a0, a1d * DEG + fl, k), r1 = lerp(r0, rt * (1 + 0.04 * Math.sin(TAU * (tw * 1.9 + hash(i, 41)))), k), n = 32;
+        // its middle: off the forehead first (out from the skull), then round it
+        const mid = [];
+        for (let j = 0; j <= n; j++) {
+            const u = j / n, ua = smooth(0, 1, Math.min(1, u * 1.15)) * 0.85 + 0.15 * u, ur = 1 - (1 - u) ** 2.2;
+            mid.push(fromSk(lerp(a0, a1, ua), lerp(r0, r1, ur) + 0.05 * Math.sin(Math.PI * u)));
+        }
+        mid[0] = root;
+        const nrm = mid.map((p, j) => { const a = mid[Math.max(0, j - 1)], b = mid[Math.min(n, j + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
+        // (nrm: to the lock's left as it runs, which on the way back round is in, towards the skull)
+        const wd = (u) => hw * (1 - u) ** 0.9 * (1 + 0.35 * Math.sin(Math.PI * Math.min(1, u * 1.8)));
+        const side = (s, f = 1) => mid.map((p, j) => [p[0] + s * nrm[j][0] * wd(j / n) * f, p[1] + s * nrm[j][1] * wd(j / n) * f]);
+        const outer = side(-1), inner = side(1), tip = mid[n];
+        // (its foot on the hairline, both corners on it, so the locks meet the forehead in one line)
+        const onH = (p) => [p[0], rootY(p[0]) + 1.5];
+        inner[0] = onH(inner[0]); outer[0] = onH(outer[0]);
+        const shape = [[...inner[0], 1], ...inner.slice(1, -1), [...tip, 1], ...outer.slice(1, -1).reverse(), [...outer[0], 1], [...onH([rx, 0]), 0]];
+        // the underside in the light: along its inner edge, from the root up to litU of it
+        const m = Math.max(3, Math.round(litU * n)), lit = [], litIn = [];
+        for (let j = 0; j <= m; j++) { lit.push(inner[j]); const f = 1 - 1.5 * (1 - j / m) ** 0.8; litIn.push([mid[j][0] + nrm[j][0] * wd(j / n) * f, mid[j][1] + nrm[j][1] * wd(j / n) * f]); }
+        // the night sky's blue along its top, from a third of the way to near the tip
+        const j0 = Math.round(n * (0.36 + 0.06 * hash(i, 43))), j1 = Math.round(n * (0.6 + 0.08 * hash(i, 47))), sh = [], shIn = [];
+        for (let j = j0; j <= j1; j++) { const u = (j - j0) / (j1 - j0), w2 = 0.85 * Math.sin(Math.PI * u) ** 0.7; sh.push(outer[j]); shIn.push([outer[j][0] + nrm[j][0] * wd(j / n) * 2 * w2, outer[j][1] + nrm[j][1] * wd(j / n) * 2 * w2]); }
+        return { shape, lit: [[...lit[0], 1], ...lit.slice(1), ...litIn.reverse().slice(0, -1)], sheen: [[...sh[0], 1], ...sh.slice(1, -1), [...sh[sh.length - 1], 1], ...shIn.reverse().slice(1, -1)], mid, outer };
+    }
+    // the whole hair at one drawing
+    function gustOf(k, tw) {
+        const H = HEAD, cm = (s, sd) => carrySpec(s, k, tw, sd);
+        const capTop = cm(H.capTop.map((p) => [p[0], p[1], 1]), 200);
+        // (the edge's tips over the ear and at the far temple flutter too)
+        const edge = EDGE.map((p, i) => (p[2] ? [p[0] + 2.5 * Math.sin(TAU * (tw * 1.7 + hash(i, 21))), p[1] - 2 * Math.abs(Math.sin(TAU * (tw * 1.7 + hash(i, 21)))), 1] : p));
+        return {
+            mass: cm(H.mass, 0), under: H.under.map((s, j) => cm(s, 300 + j * 20)), tuftShade: H.tuftShade.map((s, j) => cm(s, 400 + j * 20)),
+            tuftLines: H.tuftLines.map((s, j) => cm(s, 600 + j * 10)), lights: H.lights.map((s, j) => cm(s, 800 + j * 10)),
+            cap: [...capTop, ...edge], edge,
+            locks: LOCKS.map((Lk, i) => lockOf(Lk, i, k, tw)),
+        };
+    }
+
+    // ------------------------------------------------------------------ his face lit from below
+    // The shades of a light from below and in front (to screen right): the top of the forehead
+    // under the hairline turns up, away from it; the near side of the face, from the temple down
+    // past the ear to the jaw's corner, turns away from her; the ear's bowl; the nose's shadow
+    // thrown up the near side of the bridge. Its lights on what faces down: the lower lip, the
+    // nose's underside, a rim along the jaw and chin (seen from below), each brow's lower edge.
+    const LIT = {
+        forehead: [[-66, -44, 1], [-56, -50], [-44, -59], [-28, -65], [-10, -69], [8, -70], [26, -68], [42, -63], [56, -55], [67, -45], [74, -32, 1], [70, -26], [62, -38], [50, -46], [36, -51], [20, -54], [4, -55.5], [-12, -54.5], [-28, -51.5], [-42, -46], [-54, -38], [-63, -30, 1]],
+        // (the side of his face turned away from her light, which is below and to screen right: a
+        // crescent up the near cheek and temple, thinning across the top of his forehead)
+        near: [[-46, 52, 1], [-54, 39], [-57.5, 22], [-58.5, 4], [-56.5, -15], [-50.5, -31], [-40, -45.5], [-24, -56], [-6, -62], [14, -65.5], [34, -65.5, 1], [40, -90], [-40, -90], [-82, -40], [-80, 20], [-66, 52]],
+        ear: [[-66, 4, 1], [-73, -5], [-83, 0], [-87, 16], [-84, 27, 1], [-79, 20], [-76, 10], [-70, 6]],
+        nose: [[26.8, 31, 1], [22.5, 20], [17.5, 6], [14.5, -4, 1], [18.6, 8], [22.4, 19.5], [25.2, 27]],
+        noseLit: [[28.2, 42.6, 1], [31.5, 41.6], [33, 42.8, 1], [30, 44.4]],
+        chin: [[-40, 61, 1], [-24, 68.8], [-6, 76.6], [12, 81.1], [21.5, 82.1], [31, 79.1], [41.5, 70.6], [50.5, 59.5, 1], [39, 66], [29.4, 72.4], [21.5, 75.2], [12.4, 74.4], [-5, 70.2], [-22, 63.4]],
+    };
+    // the eye wide in wonder: the upper lid and its crease lifted in the middle, the light the
+    // column throws in it from below (the small light low in the iris, made bigger)
+    const wideOf = (E, up = 2.6) => {
+        const lift = (s) => s.map((p, i) => [p[0], p[1] - up * Math.sin((Math.PI * i) / (s.length - 1)), p[2]]);
+        return { ...E, upper: lift(E.upper), crease: lift(E.crease), lights: E.lights.map((h, i) => (i === 1 ? { ...h, rx: h.rx * 1.45, ry: h.ry * 1.35, x: h.x + 0.5, y: h.y - 0.8 } : h)) };
+    };
+    const PARTED = [[12.6, 60.6, 1], [17.5, 61.2], [22.8, 60.2, 1], [20.4, 62.7], [17.4, 63.3], [14.6, 62.6]];
+    function headPaints(S) {
+        const C = (h) => P.C(h).slice(0, 3), lit = (h) => beamC(C(h)), nt = (h) => nightC(C(h)), skin = lit(R0.skin);
+        const eye = Object.fromEntries(Object.entries(R0).filter(([, v]) => typeof v === 'string' && v[0] === '#').map(([n, v]) => [n, toCss(lit(v))]));
+        const under = P.mix(nt(R0.hairLight), P.mix(lit(R0.hairLight), BEAM.white, 0.12), S), underHi = P.mix(nt(R0.hairLight), P.mix(lit(R0.hairLight), BEAM.rim, 0.3), S);
+        return {
+            ink: toCss(P.mix(C(Cel.INK), lightOf(S)(C(Cel.INK), 0), 0.5)), hl: toCss(C(R0.hairLine)),
+            // the skin in the light; its shades multiplied violet (hers); its lights towards the beam's white
+            skin: toCss(skin), skinSh: toCss(mulC(skin, BEAM.shade)), skinDeep: toCss(mulC(mulC(skin, BEAM.shade), [0.9, 0.88, 0.96])), skinLt: toCss(P.mix(skin, BEAM.rim, 0.62 * S)),
+            // the hair in the night (the crown, the mass), its light band the night sky's blue on it;
+            // what faces down in the column's light (the fringe's underside, the locks' lower edges)
+            hair: toCss(nt(R0.hair)), hairDk: toCss(mulC(nt(R0.hair), [0.7, 0.7, 0.8])), sheen: toCss(P.mix(nt(R0.hairLight), [78, 86, 136], 0.8)),
+            under: toCss(under), underHi: toCss(underHi), underLine: toCss(P.mix(under, C(R0.hairLine), 0.55)),
+            brow: toCss(nt(R0.hairDark)), browLit: toCss(P.mix(under, BEAM.rim, 0.1)),
+            mouth: toCss(lit(R0.mouth)), mouthDk: toCss(mulC(lit(R0.mouthDark), BEAM.shade)), lip: toCss(P.mix(lit(R0.mouth), BEAM.rim, 0.35)),
+            eye,
+        };
+    }
+    function faceSkin(g, PA) {
+        const ln = { w: LW, color: PA.ink };
+        // (the ear and the face with RikuFig.draw's own seeds: their lines fall on its lines exactly)
+        Cel.piece(g, { shape: HEAD.ear, fill: PA.skin, line: ln, seed: 'er', shade: [[LIT.ear, PA.skinSh]] });
+        HEAD.earIn.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: PA.ink, seed: 'ei' + i, taper: [[0.2, 0.35], [0.3, 0.3], [0.1, 0.6], [0.2, 0.4]][i], tip: 0.12 }));
+        Cel.piece(g, { shape: HEAD.face, fill: PA.skin, line: ln, seed: 'fc', shade: [[LIT.near, PA.skinSh], [LIT.nose, PA.skinSh], [LIT.chin, PA.skinLt], [LIT.noseLit, PA.skinLt]] });
+    }
+    function faceFeatures(g, PA, F) {
+        // the brows lifted (wonder), each with its lower edge in the light
+        for (const E of [HEAD.far, HEAD.near]) {
+            const b = Cel.move(E.brow, 0, F.brow);
+            Cel.line(g, b, { wLocal: Math.max(Cel.local(g, Cel.LINE), E.browW), profile: browW, color: PA.brow, seed: 'bw', taper: [0.1, 0.3], tip: 0.18, press: 0.05 });
+            Cel.line(g, b.slice(0, -1).map((p) => [p[0], p[1] + E.browW * 0.36]), { wLocal: E.browW * 0.26, profile: browW, color: PA.browLit, seed: 'bwl', taper: [0.25, 0.4], tip: 0.1, press: 0 });
+        }
+        Cel.line(g, HEAD.nose, { w: Cel.FINE, color: PA.ink, seed: 'ns', taper: [0.45, 0.25], tip: 0.2 });
+        // the lips parted: the approved mouth's line, a little dark opening under its middle, the
+        // lower lip's tick
+        Cel.piece(g, { shape: PARTED, fill: PA.mouthDk, line: { w: Cel.FINE * 0.6, color: PA.mouthDk }, seed: 'mp' });
+        Cel.line(g, HEAD.mouth.soft, { w: Cel.FINE, color: PA.ink, seed: 'ms', taper: [0.4, 0.3], tip: 0.2 });
+        Cel.line(g, HEAD.mouth.lip, { w: Cel.FINE * 0.8, color: PA.ink, seed: 'ml', taper: [0.4, 0.4], tip: 0.15 });
+        const look = F.look, es = { noBrow: true, open: 1, wide: F.wide, lightT: F.lightT };
+        Cel.eye(g, { ...wideOf(HEAD.far, 2.2), col: PA.eye }, { ...es, look: [look[0] * 0.7, look[1]] });
+        Cel.eye(g, { ...wideOf(HEAD.near), col: PA.eye }, { ...es, look });
+    }
+    // the mass behind his face: the night's black, the approved inner shades, and along every lower
+    // edge of it (the locks' undersides, streaming back) a band of the column's light
+    function hairBack(g, PA, G) {
+        Cel.piece(g, { shape: G.mass, fill: PA.hair, line: { w: LW, color: PA.ink }, seed: 'rcm', shade: G.under.map((s) => [s, PA.hairDk]) });
+        Cel.within(g, G.mass, () => {
+            G.tuftShade.forEach((s) => Cel.fill(g, s, PA.hairDk));
+            // (on the locks low at the back of his head, round his nape)
+            Cel.within(g, [[-200, -20], [60, -20], [60, 140], [-200, 140]], () => {
+                g.save(); Cel.fill(g, G.mass, PA.under); g.translate(1, -5); Cel.fill(g, G.mass, PA.hair); g.restore();
+                G.tuftShade.forEach((s) => { g.save(); g.translate(1, -5); Cel.fill(g, s, PA.hairDk); g.restore(); });
+            });
+        });
+    }
+    function hairFront(g, PA, G) {
+        // the crown in the night: its fill, the night sky's blue band on it, its strands
+        Cel.fill(g, G.cap, PA.hair);
+        Cel.within(g, G.cap, () => G.lights.forEach((l) => Cel.fill(g, l, PA.sheen)));
+        G.tuftLines.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: PA.hl, seed: 'tl' + i, taper: [0.02, 0.7], tip: 0.5 }));
+        // the fringe blown back, far side first: each lock its body, its underside lit at the root,
+        // the sky's blue along its top, its line (the hair's own where it lies on hair)
+        for (const [i, Lk] of G.locks.entries()) {
+            Cel.fill(g, Lk.shape, PA.hair);
+            Cel.within(g, Lk.shape, () => { Cel.fill(g, Lk.lit, PA.under); Cel.fill(g, Lk.sheen, PA.sheen); });
+            Cel.line(g, Lk.shape, { w: FW, color: PA.hl, seed: 'lk' + i, closed: true, taper: [0.05, 0.05] });
+        }
+        // their outer edge against the sky: the trace line
+        G.locks.forEach((Lk, i) => Cel.line(g, Lk.outer.slice(Math.round(Lk.outer.length * 0.25)), { w: LW, color: PA.ink, seed: 'lo' + i, taper: [0.5, 0.05], tip: 0.3 }));
+        // the hairline against his forehead
+        const e = G.edge, n = e.length;
+        Cel.line(g, e.slice(0, 3), { w: LW, color: PA.hl, seed: 'fra' });
+        Cel.line(g, e.slice(2, n - 1), { w: LW, color: PA.ink, seed: 'fr' });
+        Cel.line(g, e.slice(n - 2), { w: LW, color: PA.hl, seed: 'frb' });
+    }
+    // RikuFig.draw's own hair cut out of its picture (the cap with its fringe, the mass), a little
+    // wider than its line so none of its ink is left
+    function cutHair(sg, CM) {
+        sg.save();
+        sg.transform(...CM);
+        sg.globalCompositeOperation = 'destination-out';
+        sg.lineJoin = 'round';
+        sg.lineWidth = (LW * 1.6) / Math.hypot(CM[0], CM[1]);
+        for (const spec of [HEAD.mass, [...HEAD.capTop.map((p) => [p[0], p[1], 1]), ...HEAD.fringe]]) { const p = pathOf(spec); sg.fill(p); sg.stroke(p); }
+        sg.restore();
+    }
+
+    /** Bars 96–97: his face lit by her from below the bank, his hair blown back. */
+    function faceLit(g, env, t, o = {}) {
+        if (RikuFig._dev) o = { ...o, ...RikuFig._dev };
+        const ev = o.events ?? {}, tw = twos(t), S = clamp((ev.beam ?? 1) * 0.6 + 0.4);
+        if (o.back) o.back(g);
+        const R = rigOf(o.shot ?? SHOT), L = lightOf(S), PA = headPaints(S), G = gustOf(o.wind ?? 1, tw);
+        if (o.diag) Object.assign(PA, { hair: '#d02020', under: '#2040ff', sheen: '#20c040', hl: '#ffff00' });
+        g.save();
+        if (o.flip) { g.translate(1440, 0); g.scale(-1, 1); }
+        // the hair behind his face
+        g.save(); g.transform(...R.CM); hairBack(g, PA, G); g.restore();
+        // his body, from RikuFig.draw on a scratch canvas, its own hair cut out of it
+        const sg = scratch(g);
+        RikuFig.draw(sg, R.cam, 0, 0, L, { ...R.base, camera: R.C, face: { look: [5, 3] } });
+        if (!o.raw) cutHair(sg, R.CM);
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(SCR, 0, 0); g.restore();
+        if (!o.raw) {
+            // his face over its face, the features, the hair over his forehead
+            g.save(); g.transform(...R.CM);
+            faceSkin(g, PA);
+            faceFeatures(g, PA, { look: [4.5, 3.2], wide: 0.55, brow: -4.5, lightT: t });
+            hairFront(g, PA, G);
+            g.restore();
+        }
+        g.restore();
+        return R.C;
+    }
+
+    // ------------------------------------------------------------------ his eyes, the aurora in them
+    function eyesClose(g, env, t, o = {}) {
+        void env; void o; void t;
+    }
+
+    RikuFig.faceLit = faceLit;
+    RikuFig.eyesClose = eyesClose;
+    RikuFig.CLOSE_LIT = SHOT;
+    RikuFig._closeRig = rigOf;   // (dev: a shot's camera and card, logged)
+})();

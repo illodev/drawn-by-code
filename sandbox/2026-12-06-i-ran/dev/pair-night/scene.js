@@ -4,7 +4,8 @@
 // have yet:
 //   305–309  the booth's four poses with the marks swapped (Riku on the left, Akane on the right:
 //            neither drawing mirrored), each held a second
-//   309–313  the crane game with Riku drawn before her (he stands behind her), 196.2 + 4 × (t − 309)/4
+//   309–313  the crane game with Riku drawn before her (he stands behind her) and the crane's layout
+//            as proposed (LAYOUT), at film time 196.2 + (t − 309)
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/pair-night/scene.js --at 196.5,199.33 --size 1440
 (() => {
@@ -22,23 +23,34 @@
         Night.back(g, env, v, t, { between, pose });
         Night.fore(g, env, v, t, { pose });
     }
-    // the crane game, Riku before her
+    // the crane game, Riku before her. With LAYOUT, the set's crane as proposed to the lead (her
+    // face 10 cm to +x, the stick moved to −0.26 and the drop button to where the stick was, so the
+    // stick and his hand on it stand clear of her left arm): Night.CRANE's own arrays changed in
+    // place for the page, and put back after it.
+    const LAYOUT = { face: [0.1, 1.3, -0.02], mouth: [0.1, 1.255, 0], stick: [-0.26, 0.9, -0.18], button: [-0.12, 0.9, -0.15] };
+    function withLayout(fn) {
+        const CR = Night.CRANE, keep = {};
+        for (const k in LAYOUT) { keep[k] = CR[k].slice(); CR[k].splice(0, 3, ...LAYOUT[k]); }
+        try { return fn(); } finally { for (const k in keep) CR[k].splice(0, 3, ...keep[k]); }
+    }
     function crane(g, env, t) {
-        const v = 'crane', c = Night.cam(v), m = Night.VIEWS[v].marks, T = (n) => Song.B(n), beat = (B(117) - B(113)) / 16;
+        const v = 'crane', c = Night.cam(v), CR = Night.CRANE, T = (n) => Song.B(n), beat = (B(117) - B(113)) / 16;
         const u = Math.max(0, Math.min(1, (Song.twos(t, T(119)) - T(120)) / beat)), laugh = u * u * (3 - 2 * u);
         const between = (gg) => {
-            RikuFig.joystick(gg, c, t, { at: m.riku });
-            AkaneFig.pressed(gg, c, t, { at: m.akane, laugh, phones: 1 });
+            RikuFig.joystick(gg, c, t, { at: [CR.stick[0], CR.knob, CR.stick[2]] });
+            AkaneFig.pressed(gg, c, t, { at: CR.face, laugh, phones: 1 });
         };
         Night.back(g, env, v, t, { between });
-        Night.fore(g, env, v, t, { face: m.face });
+        Night.fore(g, env, v, t, {});
+        if (DEBUG) for (const [p, col] of [[CR.stick, '#00ffff'], [[CR.stick[0], CR.knob, CR.stick[2]], '#ff00ff']]) { const q = c.pt(p); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 8, 0, 7); g.stroke(); }
     }
+    const DEBUG = true;
     function dev(g, t, env) {
         if (t < 309) {
             const k = Math.min(3, Math.floor(t - 305)), b = Night.VIEWS.booth.marks;
             return booth(g, env, B(121, k) + 0.3, k, { riku: [-0.2, b.riku[1], b.riku[2]], akane: [0.2, b.akane[1], b.akane[2]] });
         }
-        return crane(g, env, 196.2 + (t - 309));
+        return withLayout(() => crane(g, env, 196.2 + (t - 309)));
     }
     Motion.scene({
         fps: 24, duration: 313, logical: [1440, 1080],

@@ -38,8 +38,30 @@
         { slip: 0.35 }, { slip: 0.8 }, { laugh: 'riku' }, { laugh: 'akane' }, { v: 'roofs', bar: 149.5 },
         { v: 'roofs', bar: 149.5, o: { dz: -1.27 }, zoom: 3, at: (J) => J.her.shoulder }, { v: 'aurora', bar: 155.6, o: { psi: Math.PI }, zoom: 2.5, at: (J) => add3(J.her.shoulder, [0, 0.1, 0]) },
     ];
+    PAGES.push({ lab: true });
     const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
     const RAW = true;
+    // the grip on its own: the two hands (and forearms) from their left, from ahead, from above,
+    // from below, from their right; two run phases
+    const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul3 = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+    const unit3 = (a) => mul3(a, 1 / Math.hypot(a[0], a[1], a[2])), cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const look = (eye, at, f, cx, cy) => { const fwd = unit3(sub3(at, eye)), right = unit3(cross3(Math.abs(fwd[1]) > 0.95 ? [0, 0, 1] : [0, 1, 0], fwd)), up = cross3(fwd, right); return { eye, right, up, fwd, F: f, f, cx, cy }; };
+    function lab(g, u) {
+        g.fillStyle = '#9fb4c8'; g.fillRect(0, 0, 1440, 1080);
+        const VIEWS = [[-1, 0.15, 0.1], [0.3, 0.2, 1], [-0.05, 1, 0.02], [-0.3, -1, 0.1], [0.5, 0.25, -1], [1, 0.1, 0.1]];
+        [0.1, 0.6].forEach((ph, r) => {
+            const J = RikuFig.HANDS_JOIN(ph, 0, 0, 0), boxes = RikuFig.HANDS_JOIN.boxes;
+            const his = Hand3.place(J.his), her = Hand3.place(J.her), hb = boxes(his), ab = boxes(her);
+            VIEWS.forEach((d, i) => {
+                const cx = 120 + i * 240, cy = 270 + r * 540, C = look(add3(J.at, mul3(unit3(d), 0.75)), J.at, 1100, cx, cy), V = Hand3.view(C);
+                g.save(); g.beginPath(); g.rect(cx - 120, cy - 270, 240, 540); g.clip();
+                Hand3.draw(g, V.arm({ ...her, bare: 0.12 }), V.cam, { fill: '#f9dccf', shade: '#e8b9a8', nail: '#fbe6dd', ink: '#3a2a2a', seed: 'la' + i, light: V.dir([-0.4, 0.7, -0.5]), behind: hb.map(V.box) });
+                Hand3.draw(g, V.arm({ ...his, bare: 0.12 }), V.cam, { fill: '#e7b48e', shade: '#c98f6b', nail: '#f0c9ac', ink: '#3a2a2a', seed: 'lh' + i, light: V.dir([-0.4, 0.7, -0.5]), behind: ab.map(V.box) });
+                g.restore();
+                g.fillStyle = '#223'; g.font = '20px sans-serif'; g.fillText(['left', 'front', 'above', 'below', 'behind', 'right'][i] + ' ' + ph, cx - 110, cy - 240);
+            });
+        });
+    }
     Motion.scene({
         fps: 24, duration: PAGES.length, logical: [1440, 1080],
         uses: [
@@ -49,7 +71,7 @@
             DIR + 'cast/walkman.js', DIR + 'cast/rikufig.js', DIR + 'cast/akanefig.js', DIR + 'cast/pairair.js',
         ],
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }, { family: 'Anton', src: 'fonts/Anton-latin.woff2' }],
-        shots: PAGES.map((p, i) => [i, i + 1, p.v ? p.v + ' ' + p.bar + (p.zoom ? ' ×' + p.zoom : '') : p.slip != null ? 'slip ' + p.slip : 'laugh ' + p.laugh]),
+        shots: PAGES.map((p, i) => [i, i + 1, p.lab ? 'grip lab' : p.v ? p.v + ' ' + p.bar + (p.zoom ? ' ×' + p.zoom : '') : p.slip != null ? 'slip ' + p.slip : 'laugh ' + p.laugh]),
         draw(g, t, env) {
             const i = Math.min(PAGES.length - 1, Math.floor(t)), p = PAGES[i];
             if (p.v) {
@@ -67,10 +89,13 @@
                 Air.fore?.(g, env, p.v, tt, { z });
                 return;
             }
+            if (p.lab) return lab(g, t - i);
             const T0 = B(153), T1 = B(163);
             if (p.slip != null && RikuFig.hipSlip) {
-                const tt = T0 + p.slip * beat() * 2;
-                RikuFig.hipSlip(g, env, tt, { k: p.slip, ph: runAt(tt).ph, back: (gg) => Air.back(gg, env, 'roofs', tt, { z: runAt(tt).d, run: RUN(), blur: 1 }) });
+                // (page 6 sweeps the slip as the block runs it: k eased over its first two beats, on twos)
+                const tt = i === 6 ? T0 + (t - i) * (beat() * 2 + 0.3) : T0 + p.slip * beat() * 2, sm = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+                const kk = i === 6 ? sm(T0, T0 + beat() * 2, Song.twos(tt, T0)) : p.slip;
+                RikuFig.hipSlip(g, env, tt, { k: kk, ph: runAt(tt).ph, back: (gg) => Air.back(gg, env, 'roofs', tt, { z: runAt(tt).d, run: RUN(), blur: 1 }) });
             } else if (p.laugh === 'riku' && RikuFig.laugh) {
                 const tt = T1 + 0.5;
                 RikuFig.laugh(g, env, tt, { k: 0.8, look: 'akane', back: (gg) => Air.back(gg, env, 'morning', tt, {}) });

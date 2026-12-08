@@ -3963,11 +3963,11 @@ const Crossing = (() => {
     // the bill: the culmen curving down to the upper mandible's hook, which overhangs the lower; the
     // lower mandible's underside straight from the base and then bulging down at the gonys, two
     // thirds of the way out, and up again to its tip under the hook (the red spot there)
-    const GBILL = [[0.106, 0.2885, 1], [0.126, 0.2865], [0.146, 0.2832], [0.1585, 0.2788], [0.1655, 0.2725], [0.1668, 0.2682, 1], [0.1626, 0.2668, 1], [0.1595, 0.2655], [0.1545, 0.2622], [0.1495, 0.2602, 1], [0.142, 0.2625], [0.126, 0.2655], [0.108, 0.268, 1]];
-    const GSPOT = [0.1508, 0.2638];
+    const GBILL = [[0.106, 0.2885, 1], [0.126, 0.2865], [0.146, 0.2832], [0.1585, 0.2792], [0.1652, 0.274], [0.1672, 0.2685], [0.1662, 0.2658, 1], [0.1628, 0.2671, 1], [0.1602, 0.2656], [0.1548, 0.2622], [0.1495, 0.2602, 1], [0.142, 0.2625], [0.126, 0.2655], [0.108, 0.268, 1]];
+    const GSPOT = [0.1512, 0.2646];
     // the folded wing, grey: from the bend under the breast feathers along the back (its top the
     // back's line) to the three tertials stepping down at its back, each a rounded end; its lower
-    // edge the secondaries' ends (gwScallops)
+    // edge the secondaries' rounded ends (ends2 along GWLOW)
     const GWING = [
         [0.058, 0.206, 0], [0.034, 0.233, 0], [-0.008, 0.2445, 0], [-0.06, 0.2335, 0], [-0.11, 0.2185, 0], [-0.138, 0.2085, 0],
         [-0.155, 0.2025, 0], [-0.1645, 0.196, 0], [-0.161, 0.1905, 0], [-0.154, 0.1885, 1],
@@ -3988,15 +3988,16 @@ const Crossing = (() => {
     const GTIPS = [[-0.288, 0.1625], [-0.273, 0.1592], [-0.258, 0.158], [-0.243, 0.1576], [-0.228, 0.158]];
     // the wings open (in flight, touching down, starting): the shoulder S, the wrist W, the tip T,
     // the innermost finger's end Tf, the wrist's trailing corner Ts, the trailing edge's end at the
-    // body Tb; far: how far the far wing is turned from it about S (− forward)
+    // body Tb; far: how far the far wing is turned from it about S (− forward); len: the arm and
+    // the hand drawn this much longer from S
     const GOPEN = {
-        up: { S: [0.02, 0.232], W: [0.034, 0.345], T: [-0.078, 0.5], Tf: [-0.128, 0.428], Ts: [-0.082, 0.33], Tb: [-0.062, 0.226], far: -0.46 },
-        fwd: { S: [0.022, 0.232], W: [0.07, 0.338], T: [0.03, 0.515], Tf: [-0.035, 0.468], Ts: [-0.034, 0.338], Tb: [-0.052, 0.228], far: -0.3 },
-        half: { S: [0.02, 0.23], W: [-0.006, 0.302], T: [-0.205, 0.372], Tf: [-0.218, 0.318], Ts: [-0.088, 0.255], Tb: [-0.062, 0.214], far: -0.16 },
+        up: { S: [0.02, 0.232], W: [0.034, 0.345], T: [-0.078, 0.5], Tf: [-0.128, 0.428], Ts: [-0.082, 0.33], Tb: [-0.062, 0.226], far: -0.46, len: 1.24 },
+        fwd: { S: [0.022, 0.232], W: [0.088, 0.328], T: [0.042, 0.512], Tf: [-0.026, 0.468], Ts: [-0.03, 0.338], Tb: [-0.052, 0.228], far: -0.22, len: 1.24 },
+        half: { S: [0.02, 0.23], W: [-0.006, 0.302], T: [-0.205, 0.372], Tf: [-0.218, 0.318], Ts: [-0.088, 0.255], Tb: [-0.062, 0.214], far: -0.16, len: 1.12 },
     };
     // the tail fanned (in flight), from the side
     const GFAN = [[-0.16, 0.176, 0], [-0.222, 0.19, 0], [-0.262, 0.18, 1], [-0.27, 0.159, 0], [-0.264, 0.137, 1], [-0.224, 0.126, 0], [-0.16, 0.14, 0]];
-    const GEYE = [0.086, 0.2915], GTIP = [0.1668, 0.2682];
+    const GEYE = [0.086, 0.2915], GTIP = [0.1662, 0.2658];
     // keys (s from landing, held until the next, one drawing between): the head's turn th (bill up +)
     const GHEAD = [[0, 0.15], [0.42, 0], [0.75, -0.22], [1.25, 0.34], [2.0, 0.24], [2.5, 0.38]];
 
@@ -4030,7 +4031,8 @@ const Crossing = (() => {
     // an open wing in its pose K (GOPEN): its outline, the black hand, the mirrors, the flight
     // feathers' band, the coverts' rows and the feathers' edges, in the gull's plane
     function wingOpen(K) {
-        const { S, W, T, Tf, Ts, Tb } = K;
+        // (the arm and the hand at their length: a wing as long as the bird, bill to tail)
+        const { S, Tb } = K, [W, T, Tf, Ts] = [K.W, K.T, K.Tf, K.Ts].map((p) => at2(S, unit2(S, p), Math.hypot(p[0] - S[0], p[1] - S[1]) * (K.len ?? 1)));
         const nA = out2(S, W), nH = out2(W, T), nW = unit2([0, 0], [nA[0] + nH[0], nA[1] + nH[1]]);
         // the leading edge: the arm's edge bowed out (the thick patagium), the wrist's knuckle, the
         // hand's edge, straighter, to the tip
@@ -4071,9 +4073,9 @@ const Crossing = (() => {
         const quills = [];
         notch.forEach((m) => quills.push([m, L2(m, W, 0.42)]));
         trail.forEach((p, i) => { if (p[2] !== 1 || i === trail.length - 1) return; const q = [p[0], p[1]], onTs = i < 8; const to = onTs ? W : L2(W, S, clamp(Math.hypot(q[0] - Ts[0], q[1] - Ts[1]) / (Math.hypot(Tb[0] - Ts[0], Tb[1] - Ts[1]) || 1))); quills.push([q, L2(q, to, onTs ? 0.4 : 0.45)]); });
-        // the free edges for the line (the root, inside the body, has none)
-        const edge = shape.slice(0, shape.length);
-        return { shape, edge, hand, mirrors, band, coverts, margin, quills, tips, trail };
+        // (the line along the free edges, drawn open: the root, from Tb back to S inside the body,
+        // has none)
+        return { shape, edge: shape, lead: lead.slice(0, -1), hand, mirrors, band, coverts, margin, quills, tips, trail };
     }
     // a pose of GOPEN turned about the shoulder by a and moved (the far wing)
     const turnOpen = (K, a, dx = 0, dy = 0) => Object.fromEntries(Object.entries(K).map(([k, v]) => [k, Array.isArray(v) ? ((p) => [p[0] + dx, p[1] + dy])(rot2(v, K.S, a)) : v]));
@@ -4274,7 +4276,7 @@ const Crossing = (() => {
                 shape: sh, fill: near ? col('white', 0.9) : col('grey', 0.5), seed: id, line: false,
                 shade: [
                     [away(sh, rimW * 1.1), base0],
-                    [M2s(Wg.band), near ? col('grey', 0.45) : col('greyShade', -0.25)],
+                    [M2s(Wg.band), near ? col('#c2c8d6', 0.1) : col('greyShade', -0.25)],
                     [M2s(Wg.hand), col('tip', near ? -0.15 : -0.45)],
                 ],
                 inside: (gg) => {
@@ -4282,9 +4284,12 @@ const Crossing = (() => {
                     // edge (far)
                     if (near) Cel.line(gg, M2s(Wg.trail.slice(0, -1)), { w: 0.006 * px, color: col('white', 0.2), taper: [0.2, 0.3], tip: 0.3, seed: id + 'te' });
                     else Cel.line(gg, M2s(Wg.trail), { w: 0.009 * px, color: col('white', -0.15), taper: [0.15, 0.1], tip: 0.4, seed: id + 'te' });
-                    for (const r of Wg.coverts) Cel.line(gg, M2s(r), { w: Cel.FINE * 0.85, color: near ? col('shade', -0.35) : col('greyShade', -0.6), taper: [0.15, 0.15], tip: 0.3, seed: id + 'cv' + r.length });
-                    Cel.line(gg, M2s(Wg.margin), { w: Cel.FINE * 0.8, color: near ? col('shade', -0.3) : col('greyShade', -0.5), taper: [0.2, 0.3], tip: 0.2, seed: id + 'mg' });
-                    Wg.quills.forEach(([a, b], i) => Cel.line(gg, [M2(a), M2(b)], { w: Cel.FINE * 0.7, color: near ? col('feather', -0.1) : col('greyShade', -0.6), taper: [0.05, 0.7], tip: 0.2, seed: id + 'q' + i }));
+                    for (const r of Wg.coverts) Cel.line(gg, M2s(r), { w: Cel.FINE, color: near ? col('#a2aecb', -0.55) : col('greyShade', -0.6), taper: [0.15, 0.15], tip: 0.3, seed: id + 'cv' + r.length });
+                    // the leading edge's thickness: the marginal coverts a band of light along it,
+                    // round over the wrist, their edge a line inside it
+                    Cel.line(gg, M2s(Wg.lead), { w: 0.017 * px, color: near ? col('#fff3e2', 0.7) : col('grey', 0.6), taper: [0.05, 0.4], tip: 0.5, press: 0, seed: id + 'lb' });
+                    Cel.line(gg, M2s(Wg.margin), { w: Cel.FINE, color: near ? col('#a2aecb', -0.45) : col('greyShade', -0.5), taper: [0.2, 0.3], tip: 0.2, seed: id + 'mg' });
+                    Wg.quills.forEach(([a, b], i) => Cel.line(gg, [M2(a), M2(b)], { w: Cel.FINE * 0.7, color: near ? col('#8f9bb8', -0.4) : col('greyShade', -0.6), taper: [0.05, 0.7], tip: 0.2, seed: id + 'q' + i }));
                     Wg.mirrors.forEach((mi, i) => spot(gg, mi.c, mi.d, mi.rx, mi.ry, col('white', near ? 0.1 : -0.05), 0, zf(mi.c)));
                 },
             });
@@ -4394,11 +4399,11 @@ const Crossing = (() => {
             shape: bill, fill: col('#ffd25a', 0.5), seed: 'gbl', line: { ...FINE, w: Cel.LINE * 0.9 },
             shade: [
                 [away(bill, rimW * 0.55), col('#f8c440', -0.15)],
-                [[[0.155, 0.2802], [0.1655, 0.2725], [0.1668, 0.2682], [0.1626, 0.2668], [0.1555, 0.2708]].map((p) => S(p, 1)), col('#fbe9b8', -0.1)],
+                [[[0.1555, 0.2806], [0.1652, 0.274], [0.1672, 0.2685], [0.1662, 0.2658], [0.1628, 0.2671], [0.1568, 0.271]].map((p) => S(p, 1)), col('#fbe9b8', -0.1)],
             ],
-            inside: (gg) => spot(gg, [GSPOT[0] + 0.0005, GSPOT[1] - 0.0012], [1, -0.2], 0.0078, 0.0052, col('#d9301f', 0.1), 1),
+            inside: (gg) => spot(gg, GSPOT, [1, -0.22], 0.0082, 0.0056, col('#d9301f', 0.1), 1),
         });
-        Cel.line(g, [S([0.111, 0.2768], 1), S([0.136, 0.2735], 1), S([0.1588, 0.2688], 1)], { w: Cel.FINE, color: col('line', -0.4), taper: [0.1, 0.5], tip: 0.3, seed: 'gga' });
+        Cel.line(g, [S([0.111, 0.2768], 1), S([0.136, 0.2735], 1), S([0.1608, 0.2694], 1)], { w: Cel.FINE, color: col('line', -0.4), taper: [0.1, 0.5], tip: 0.3, seed: 'gga' });
         Cel.line(g, [S([0.12, 0.2817], 1), S([0.131, 0.2807], 1)], { w: Math.max(1, 0.0016 * px), color: col('line', -0.6), taper: [0.3, 0.3], seed: 'gno' });
 
         // the eye: pale iris in its red ring, the pupil a little forward and down (on the walkman)

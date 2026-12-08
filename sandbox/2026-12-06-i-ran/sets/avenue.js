@@ -3617,14 +3617,35 @@ const Avenue = (() => {
         crate(E, [b.x0, b.y0, b.z0], [b.x1, b.y1, b.z1], T.card, 'card', { mark: T.blue, walls: true });
     }
     function grocerHand(g, c, arm, L, seed, behind = []) {
-        // (a hand a few dozen pixels long: Hand3's small hand, its outline and its longest lines only)
-        const V = Hand3.view(c);
-        Hand3.draw(g, V.arm({ ...arm, few: true }), V.cam, { fill: css(L(SKIN, 0.2)), shade: css(L(SKIN, -0.8)), ink: css(L(pc('#5a4048'), 0)), seed, light: V.dir([0.12, 0.45, 1]), behind: behind.map(V.box) });
+        // A hand a few dozen pixels long (35 px from the wrist to the fingertips in the film):
+        // Hand3's small hand (arm.few: its gaps closed, its longest lines only), painted as
+        // Hand3.draw paints it, inked here. At that size a finger is 4 px wide, and Hand3's three
+        // contour-weight lines the fingers' whole length leave slivers of skin between dark bands
+        // (a fork), and its outline breaks where a piece of it between two
+        // lines is too short to keep (an open notch at the little finger). So: one contour round
+        // the whole hand, the paint's own edge; and the lines between the fingers pressed together
+        // as an animator draws a small hand's, one fine line between each pair from the tips up
+        // their last two joints, fading out towards the knuckles, the back of the hand one piece.
+        const V = Hand3.view(c), o = { fill: css(L(SKIN, 0.2)), shade: css(L(SKIN, -0.8)), ink: css(L(pc('#5a4048'), 0)), seed, light: V.dir([0.12, 0.45, 1]), behind: behind.map(V.box) };
+        const R = Hand3.drawing(V.arm({ ...arm, few: true }), V.cam, o);
+        const trace = (S) => { g.beginPath(); for (const q of S) { g.moveTo(q[0][0], q[0][1]); for (let i = 1; i < q.length; i++) g.lineTo(q[i][0], q[i][1]); g.closePath(); } };
+        trace(R.skin); g.fillStyle = o.fill; g.fill('evenodd');
+        g.save(); trace(R.skin); g.clip('evenodd'); trace(R.shade); g.fillStyle = o.shade; g.fill('evenodd'); g.restore();
+        R.skin.forEach((q, i) => Cel.stroke(g, q.concat([q[0]]), { w: Cel.LINE, color: o.ink, seed: seed + 'o' + i, taper: [0, 0], tip: 1 }));
+        const lenOf = (q) => q.reduce((l, p, i) => (i ? l + Math.hypot(p[0] - q[i - 1][0], p[1] - q[i - 1][1]) : 0), 0);
+        R.ink.forEach((p, i) => {
+            if (p.outline >= 0.5 || p.closed) return;
+            // (a line inside: its end at the tips is the one that meets the outline; 55% of it kept from there)
+            const pts = p.free[1] && !p.free[0] ? p.pts.slice().reverse() : p.pts, keep = 0.55 * lenOf(pts);
+            let l = 0, k = 0;
+            for (let m = pts.length - 1; m > 0; m--) { l += Math.hypot(pts[m][0] - pts[m - 1][0], pts[m][1] - pts[m - 1][1]); if (l >= keep) { k = m - 1; break; } }
+            Cel.stroke(g, pts.slice(Math.min(k, pts.length - 2)), { w: Cel.FINE * 0.75, color: o.ink, seed: seed + i, taper: [0.5, 0], tip: 0.3 });
+        });
     }
     function grocerLive(g, c, t) {
         const G = grocerAt(t), b = G.box, Lf = dawnFig(GR.x, G.z, 1.0), cam = figCamOf(c), E = liveTools(g, c);
         // (the walls the thumbs go behind: each a thin solid along the wall)
-        const wall = (sd) => ({ c: [sd > 0 ? b.x1 - 0.003 : b.x0 + 0.003, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: [0.004, CRATE.h / 2, CRATE.l / 2] });
+        const wall = (sd) => ({ c: [sd > 0 ? b.x1 - 0.0035 : b.x0 + 0.0035, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: [0.003, CRATE.h / 2, CRATE.l / 2] });
         const inside = { c: [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 - 0.01, (b.z0 + b.z1) / 2], ax: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], h: [CRATE.w / 2 - 0.006, CRATE.h / 2 - 0.012, CRATE.l / 2 - 0.006] };
         grocerHand(g, c, G.R, Lf, 'grR', [wall(-1), inside]);
         Mob.draw(g, cam, GROCER, GR.x, G.z, Lf, { ...G.o, armAt: [{ e: G.L.elbow, w: G.L.wrist, own: true }, { e: G.R.elbow, w: G.R.wrist, own: true }], shade: -1 });
