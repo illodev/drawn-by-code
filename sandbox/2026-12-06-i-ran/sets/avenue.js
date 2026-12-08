@@ -2707,9 +2707,11 @@ const Avenue = (() => {
         try {
             for (const world of WORLDS) for (const [za, zb] of (world.spans ? world.spans(rig) : [world.span(rig)])) {
                 if (!(zb > za)) continue;
-                // the ground, strip by strip
-                for (let z0 = za; z0 < zb - 1e-6; z0 += CHUNK) {
-                    const z1 = Math.min(zb, z0 + CHUNK), zs = (z0 + z1) / 2, c = sideCam(rig, zs, PAD);
+                // the ground, strip by strip (a low eye's strips are shorter: the frame's bottom row
+                // is close, and a strip must be painted wide enough there to cover it from any z it is seen from)
+                const chunk = Math.min(CHUNK, (1.8 * (rig.cx + PAD) * rig.y) / (H - rig.cy));
+                for (let z0 = za; z0 < zb - 1e-6; z0 += chunk) {
+                    const z1 = Math.min(zb, z0 + chunk), zs = (z0 + z1) / 2, c = sideCam(rig, zs, PAD);
                     clear();
                     world.ground(sg, c, L, z0, z1);
                     const pc0 = cut(sg, env, 0, Math.max(0, rig.cy - 40), W + 2 * PAD, H);

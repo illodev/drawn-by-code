@@ -34,7 +34,7 @@
 // to bar 51, as the avenue mixes its two. What comes on by itself is not mixed but switched:
 // each lit window is its own piece with its own time (on twos, a flicker for a tube), each lamp
 // is drawn live (on at its time in the dusk; in bar 43 they go out in a row towards the lamps'
-// camera, one a beat, and come back). The green light hangs low ahead at (+2000, 300 → 40 by bar
+// camera, one every half beat from beat ½, and come back together on beat 3½). The green light hangs low ahead at (+2000, 300 → 40 by bar
 // 48, −1000), in the sky's layer, so the houses hide it and the gaps show it.
 //
 // THE VIEWS:
@@ -42,6 +42,8 @@
 //     camera z, Road.Z(t): Road.back(g, env, 'pan', t, o) and Road.fore(g, env, 'pan', t, o)
 //   'clock': the insert on the station's clock (bar 39): its hands spin, then stop at 5:47
 //   'lamps': from near the crossing up the road towards the avenue, Riku small (bar 43)
+//   the reels' insert: Avenue's rig 'reels' (bars 33 and 45), Avenue.sideBack(g, env, 'reels', t,
+//     { z: Road.Z(t) }): the road is painted for it where Z puts him (−9…−0.4, −110…−97)
 const Road = (() => {
     const K = Avenue.kit, { P, T, pc, mix, mul, tone, css, clamp, lerp, smooth, W, H, tools, area, grade, poly, rule, rect, mid, cellOn, centre, makeCam, RIGS, WORLDS, SPEED, AZ_Z } = K;
     const TT = Town.T, DEG = Math.PI / 180;
@@ -110,7 +112,7 @@ const Road = (() => {
         { id: 'wall34', x: HALF + 0.11, y: 1.42, z: -6.9, psi: Math.PI / 2, coat: 'tabby', size: 1.0, at: null },
         { id: 'wall', x: HALF + 0.11, y: 1.22, z: -96.8, psi: Math.PI / 2 - 0.2, coat: 'calico', size: 1.0, at: 1 },
         { id: 'roof', x: HALF + 2.3, y: 2.38, z: -98.6, psi: Math.PI / 2 + 0.3, fur: '#4a4150', furDark: '#2e2934', size: 0.95, at: 2 },
-        { id: 'bike', x: HALF + 0.42, y: 0.0, z: -99.95, psi: Math.PI / 2 + 0.1, fur: '#e9aa72', furDark: '#c47f52', size: 0.92, at: 3 },
+        { id: 'bike', x: HALF - 0.08, y: 0.0, z: -99.7, psi: Math.PI / 2 + 0.1, fur: '#e9aa72', furDark: '#c47f52', size: 0.92, at: 3 },
     ];
     const GULLS = [[-1.2, 0, 1], [-2.0, 1, -1], [-4.4, 2, 1], [-5.1, 1, 1], [-19.5, 0, -1], [-21.0, 2, 1], [-95.5, 1, 1], [-96.4, 0, -1], [-103.5, 2, 1]];
 
@@ -1347,11 +1349,19 @@ const Road = (() => {
         }, 0, [[s * (xf - 0.1), 0, sz1], [s * (xf + 0.1), yf, sz0]]);
         const r = P.rng('rd/shedbikes');
         for (let z = sz0 - 0.4; z > sz1 + 0.3; z -= 0.55) { const col = ['silver', 'navy', 'red', 'cream', 'green'][Math.floor(r() * 5)]; E.put([s * (xf + 0.8), 0.5, z], () => K.bicycle(E, [s * (xf + 0.4), 0, z], s > 0 ? 0.15 : Math.PI, mix(T[col] ?? T.steel, T.deep, 0.35), { r: 0.31, basket: false }), 0, [[s * (xf + 0.2), 0, z - 0.6], [s * (xf + 2.2), 1.2, z + 0.6]]); }
-        // the back of the shed: a wall of corrugated sheet
+        // the back of the shed: a wall of corrugated sheet, lapped, rusted at its foot, lit from
+        // the tube under the roof at night, a notice for the bicycles on it
         E.put([s * xb, 1.3, (sz0 + sz1) / 2], () => {
-            const A2 = faceOf(s, xb, sz0), len = sz0 - sz1, pm = A2(len / 2, 1.2), q = qOf(E, A2, 0, len, 0, yb, 0.001), sc = E.sc(pm);
-            poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#9fb0b6'), pm, -0.5));
-            if (sc > 8) for (let u = 0; u < 1; u += 0.1 / len) rule(E.g, q(u, 0), q(u, 1), E.L(T.deep, pm, -0.4), 0.8, { alpha: 0.3 });
+            const A2 = faceOf(s, xb, sz0), len = sz0 - sz1, pm = A2(len / 2, 1.2), q = qOf(E, A2, 0, len, 0, yb, 0.001), sc = E.sc(pm), sheet = pc('#a3b3b6'), r2 = P.rng('rd/shedw');
+            grade(E.g, rect(q, 0, 1, 0, 1), q(0.5, 1), q(0.5, 0), [E.L(sheet, pm, E.night ? -0.1 : -0.3), E.L(sheet, pm, -0.5), E.L(mix(sheet, T.rust, 0.3), pm, -0.6)], { seed: 'rd/shedw', drift: 0.04, streak: 0.6 });
+            if (E.night) P.glow(E.g, ...q(0.5, 0.85), sc * 3.2, sc * 1.3, C.tube, 0.22, 'screen');
+            if (sc > 8) for (let u = 0; u < 1; u += 0.15 / len) { rule(E.g, q(u, 0), q(u, 1), E.L(mix(sheet, T.deep, 0.5), pm, -0.6), clamp(sc * 0.018, 1.1, 2.4), { alpha: 0.55 }); rule(E.g, q(u + 0.06 / len, 0), q(u + 0.06 / len, 1), E.L(mix(sheet, T.white, 0.4), pm, -0.1), clamp(sc * 0.012, 0.9, 1.8), { alpha: 0.35 }); }
+            for (let a = 2.4; a < len; a += 2.4) rule(E.g, q(a / len, 0), q(a / len, 1), E.L(mix(sheet, T.deep, 0.6), pm, -0.6), clamp(sc * 0.03, 1.2, 4), { alpha: 0.7 });
+            for (let k = 0; k < Math.round(len * 3); k++) { const a = r2() * len; E.line(A2(a, 0.02, 0.003), A2(a, 0.2 + r2() * 0.7, 0.003), E.L(T.rust, pm, -0.2), clamp(sc * (0.03 + 0.05 * r2()), 1, 7), { alpha: 0.3 + 0.25 * r2(), dry: 0.15, t1: 0.2 }); }
+            const nq = qOf(E, A2, len * 0.42, len * 0.42 + 0.7, 1.2, 1.7, 0.004);
+            poly(E.g, rect(nq, 0, 1, 0, 1), E.L(T.white, pm, E.night ? 0.2 : -0.1));
+            poly(E.g, rect(nq, 0, 1, 0.78, 1), E.L(pc('#2d5aa6'), pm, 0));
+            if (sc > 14) E.text(nq, 'ジテンシャ', { u: 0.06, v: 0.68, cw: 0.17, ch: 0.3, col: E.L(T.ink, pm, 0), bold: 0.13 });
         }, 0, [[s * (xb - 0.1), 0, sz1], [s * (xb + 0.1), yb, sz0]]);
     }
     // shrubs on the grass, the railway's fence along z = −115.5, the warning sign for the crossing
@@ -1691,8 +1701,8 @@ const Road = (() => {
         if (hash('wfl' + id) < 0.35) { const k = Math.floor((tt - t0) * 12 + 1e-6); if (k === 1) return 0; }
         return 1;
     }
-    /** A street lamp's light (0…1) at t: on at its time in the dusk with a tube's flicker; in bar 43 out in a row towards the crossing, one a beat, and back together. */
-    const LAMP_ON = [B(36, 1.5), B(37, 3), B(38, 2), B(39, 1), B(39, 3)], LAMP_OUT = [B(43, 0), B(43, 0), B(43, 1), B(43, 2), B(43, 3)], LAMP_BACK = B(43, 3.5);
+    /** A street lamp's light (0…1) at t: on at its time in the dusk with a tube's flicker; in bar 43 out in a row towards the crossing (the far one on the half beat after the cut, then one every half beat), dark through beat 3, and back together on 3½. */
+    const LAMP_ON = [B(36, 1.5), B(37, 3), B(38, 2), B(39, 1), B(39, 3)], LAMP_OUT = [B(43, 0.5), B(43, 1), B(43, 1.5), B(43, 2), B(43, 2.5)], LAMP_BACK = B(43, 3.5);
     function lampOn(i, t) {
         const tt = twos(t);
         if (tt < LAMP_ON[i]) return 0;
@@ -1723,7 +1733,10 @@ const Road = (() => {
         if (on > 0.01) {
             P.glow(g, x, y, Math.max(sc * 2.2, min * 2.2), Math.max(sc * 1.6, min * 1.5), C.tube, 0.35 * on * k, 'screen');
             P.glow(g, x, y, Math.max(sc * 0.7, min * 0.55), Math.max(sc * 0.4, min * 0.4), pc('#ffffff'), 0.55 * on * k, 'screen');
-            if (min > 0 && sc <= 60) CelFilm.sparkle(g, x, y, Math.max(min * 1.6, sc * 0.9), 0, { color: '#f4fff0', alpha: 0.42 * on, twinkle: 0, seed: l.i });
+            if (min > 0 && sc <= 60) {
+                P.glow(g, x, y, min * 0.9, min * 0.7, pc('#ffffff'), 0.7 * on, 'screen');
+                CelFilm.sparkle(g, x, y, Math.max(min * 3.2, sc * 1.3), 0, { color: '#f4fff0', alpha: 0.75 * on, twinkle: 0, seed: l.i });
+            }
         }
         // the tube itself, under the cover (seen from below)
         const a = c.pt([hp[0] - 0.24, hp[1], hp[2]]), b = c.pt([hp[0] + 0.24, hp[1], hp[2]]);
