@@ -429,7 +429,7 @@
     function eyePaints(t, k, S) {
         const AL = typeof SkyEv !== 'undefined' && SkyEv.auroraLight ? SkyEv.auroraLight(t, k) : null;
         const C = (h) => P.C(h).slice(0, 3), base = (h) => P.mix(nightC(C(h)), beamC(C(h)), 0.62 + 0.15 * S);
-        const tint = (c, kk) => (AL ? P.C(AL.tint(toCss(c), kk)).slice(0, 3) : c), paint = (h, kk = -0.3) => toCss(tint(base(h), kk));
+        const tint = (c, kk) => (AL ? P.C(AL.tint(c, kk)).slice(0, 3) : c), paint = (h, kk = -0.3) => toCss(tint(base(h), kk));
         const skin = tint(base(R0.skin), -0.3);
         const eye = Object.fromEntries(Object.entries(R0).filter(([, v]) => typeof v === 'string' && v[0] === '#').map(([n, v]) => [n, paint(v, 0)]));
         return {

@@ -553,7 +553,7 @@
     const RIKU_AT = { dx: -0.21, z: -0.47, psi: 0.32 };
     // the hand's way over the ball: the fingers towards the cabinet and down, the back of the hand
     // up along the stick; the elbow out to his side and down
-    const CLAW = { fist: true, u: [-0.5, 0, 1], swivel: [0.7, -0.6, -0.6] };
+    const CLAW = { fist: true, u: [-0.15, 0, 1], swivel: [0.7, -0.6, -0.6] };
     function stickTilt(t) {
         const N = G('Night'), R = N?.clawAt ? N.clawAt(twos(t)).R : null;
         if (!R) return [0, 0];
