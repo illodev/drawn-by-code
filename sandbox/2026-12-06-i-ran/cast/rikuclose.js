@@ -188,7 +188,8 @@
         // (how far it stands off the skull; the lower back's locks go more level, the front's are pressed back)
         const off = Math.max(0, rr - 0.86), tip = p[2] ? 1 : 0, low = smooth(-10, 50, p[1]);
         const w = [WIND[0], WIND[1] * (1 - 0.75 * low)], wl = Math.hypot(w[0], w[1]);
-        const amt = k * (70 * off + 16 * tip * (0.6 + 0.4 * smooth(0.6, 1.1, rr)));
+        // (the nape's hair stays down over his nape: the wind lifts it less)
+        const amt = k * (70 * off + 16 * tip * (0.6 + 0.4 * smooth(0.6, 1.1, rr))) * (1 - 0.65 * smooth(0, 60, p[1]));
         // the flutter: each tip its own phase, a new drawing every two frames
         const fl = tip ? 0.16 * Math.sin(TAU * (tw * 1.55 + hash(i, 3))) + 0.09 * Math.sin(TAU * (tw * 2.7 + hash(i, 7))) : 0.05 * Math.sin(TAU * (tw * 1.3 + hash(i, 5)));
         const c = Math.cos(fl), s = Math.sin(fl), ux = w[0] / wl, uy = w[1] / wl, vx = ux * c - uy * s, vy = ux * s + uy * c;
@@ -252,6 +253,16 @@
         const sh = outer.slice(J(u0), J(u1) + 1), shIn = inner.slice(J(u0 + 0.05), J(u1 - 0.04) + 1).reverse();
         return { shape, lit: [[...lit[0], 1], ...lit.slice(1), ...litIn.reverse().slice(0, -1)], sheen: [[...sh[0], 1], ...sh.slice(1, -1), [...sh[sh.length - 1], 1], ...shIn], mid, outer };
     }
+    // Strands lifted off the top of his head by the wind: rooted inside its outline, from the far
+    // temple round over his crown, each standing out and back past it to a point (the outline
+    // of a head of hair in a wind is never smooth). [root x, y, tip dx, dy, half width]
+    const FLICKS = [[86, -58, -8, -30, 6], [82, -86, -18, -32, 7], [70, -110, -26, -30, 7], [48, -128, -34, -24, 7], [22, -140, -38, -18, 6], [-6, -146, -40, -10, 6]];
+    function flickOf(F, i, k, tw) {
+        const [x, y, dx0, dy0, hw] = F, a = 0.12 * Math.sin(TAU * (tw * 1.7 + hash(i, 51))) + 0.06 * Math.sin(TAU * (tw * 2.9 + hash(i, 53))), ln = k * (1 + 0.1 * Math.sin(TAU * (tw * 1.3 + hash(i, 57))));
+        const dx = (dx0 * Math.cos(a) - dy0 * Math.sin(a)) * ln, dy = (dx0 * Math.sin(a) + dy0 * Math.cos(a)) * ln, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+        const T = [x + dx, y + dy], M = [x + dx * 0.5 - nx * hw * 0.35, y + dy * 0.5 - ny * hw * 0.35];
+        return [[x + nx * hw, y + ny * hw], [M[0] + nx * hw * 0.55, M[1] + ny * hw * 0.55], [...T, 1], [M[0] - nx * hw * 0.4, M[1] - ny * hw * 0.4], [x - nx * hw, y - ny * hw]];
+    }
     // the whole hair at one drawing
     function gustOf(k, tw) {
         const H = HEAD, cm = (s, sd) => carrySpec(s, k, tw, sd);
@@ -262,7 +273,7 @@
             mass: cm(H.mass, 0), under: H.under.map((s, j) => cm(s, 300 + j * 20)), tuftShade: H.tuftShade.map((s, j) => cm(s, 400 + j * 20)),
             tuftLines: H.tuftLines.map((s, j) => cm(s, 600 + j * 10)), lights: H.lights.map((s, j) => cm(s, 800 + j * 10)),
             cap: [...capTop, ...edge], edge,
-            locks: LOCKS.map((Lk, i) => lockOf(Lk, i, k, tw)),
+            locks: LOCKS.map((Lk, i) => lockOf(Lk, i, k, tw)), flicks: FLICKS.map((F, i) => flickOf(F, i, k, tw)),
         };
     }
 
@@ -333,6 +344,7 @@
     // the mass behind his face: the night's black, the approved inner shades, and along every lower
     // edge of it (the locks' undersides, streaming back) a band of the column's light
     function hairBack(g, PA, G) {
+        G.flicks.forEach((f, i) => Cel.piece(g, { shape: f, fill: PA.hair, line: { w: LW, color: PA.ink }, seed: 'fk' + i }));
         Cel.piece(g, { shape: G.mass, fill: PA.hair, line: { w: LW, color: PA.ink }, seed: 'rcm', shade: G.under.map((s) => [s, PA.hairDk]) });
         Cel.within(g, G.mass, () => {
             G.tuftShade.forEach((s) => Cel.fill(g, s, PA.hairDk));
@@ -347,7 +359,7 @@
         // the crown in the night: its fill, the night sky's blue band on it, its strands
         Cel.fill(g, G.cap, PA.hair);
         Cel.within(g, G.cap, () => G.lights.forEach((l) => Cel.fill(g, l, PA.sheen)));
-        G.tuftLines.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: PA.hl, seed: 'tl' + i, taper: [0.02, 0.7], tip: 0.5 }));
+        Cel.within(g, G.mass, () => G.tuftLines.forEach((sp, i) => Cel.line(g, sp, { w: FW, color: PA.hl, seed: 'tl' + i, taper: [0.02, 0.7], tip: 0.5 })));
         // the fringe blown back, far side first: each lock its body, its underside lit at the root,
         // the sky's blue along its top, its line (the hair's own where it lies on hair)
         for (const [i, Lk] of G.locks.entries()) {

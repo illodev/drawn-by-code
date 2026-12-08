@@ -398,12 +398,17 @@
                 const a = seat.r[0] * Math.sqrt(s), b = seat.r[2] * Math.sqrt(s);
                 return (seat.c[0] - Cw[0]) * r[0] + (seat.c[2] - Cw[2]) * r[2] + Math.hypot(a * r[0], b * r[2]);
             };
+            const OVER = !!SKP.over;
             const legsAt = (r, y) => {
                 let m = -1;
                 for (const [a, b, ra, rb] of caps) for (let k = 0; k <= 14; k++) {
                     const t2 = k / 14, cy = lerp(a[1], b[1], t2), rr = lerp(ra, rb, t2), dy = y - cy;
                     if (Math.abs(dy) >= rr) continue;
-                    m = Math.max(m, (lerp(a[0], b[0], t2) - Cw[0]) * r[0] + (lerp(a[2], b[2], t2) - Cw[2]) * r[2] + Math.sqrt(rr * rr - dy * dy));
+                    const px = lerp(a[0], b[0], t2) - Cw[0], pz = lerp(a[2], b[2], t2) - Cw[2], rs = Math.sqrt(rr * rr - dy * dy);
+                    // (over the knees: a leg beside this line of cloth holds it up less the further
+                    // it is to the side, so between the knees the cloth hangs in)
+                    const pd = OVER ? Math.abs(px * r[2] - pz * r[0]) : 0;
+                    m = Math.max(m, px * r[0] + pz * r[2] + rs - (pd > rs ? 0.8 * (pd - rs) : 0));
                 }
                 return m;
             };
@@ -419,6 +424,24 @@
                 const pts = [W0.slice()], DY = 0.003, RM = rhoMax(r);
                 let s = 0, y = W0[1], rho = Math.hypot(W0[0] - Cw[0], W0[2] - Cw[2]), m = -1, prev = W0;
                 const yEnd = tuck ? seat.c[1] - 0.8 * seat.r[1] : -1;
+                // over the knees (squatting, the knees as high as her waist): the cloth goes from the
+                // waist up over the thigh to the knee's top (the steepest way it can see from the
+                // waist), round to the knee's front, and falls from there
+                if (OVER && !tuck) {
+                    let T = null, ang = -Infinity, O = null, best = -1;
+                    for (let yy = YF + 0.01; yy < y + 0.2; yy += 0.004) {
+                        const f2 = legsAt(r, yy);
+                        if (f2 <= rho + 0.004) continue;
+                        const a2 = Math.atan2(yy - y, f2 - rho);
+                        if (a2 > ang) { ang = a2; T = [f2 + CLR, yy + CLR]; }
+                        if (f2 > best) { best = f2; O = [f2 + CLR, yy]; }
+                    }
+                    if (T) for (const [rr, yy] of (O && O[0] > T[0] + 0.002 && O[1] < T[1] ? [T, O] : [T])) {
+                        const q = [Cw[0] + rr * r[0], yy, Cw[2] + rr * r[2]];
+                        s += len(sub(q, prev)); pts.push(q); prev = q; rho = rr; y = yy;
+                    }
+                    if (T) m = best;
+                }
                 while (s < Ls && y > YF) {
                     const y2 = Math.max(YF, y - DY);
                     m = Math.max(m, seatAt(r, y2), tuck ? -1 : legsAt(r, y2));
@@ -604,8 +627,16 @@
         const LOCKL = [0.05, 0.08, 0.098, 0.118, 0.088, 0.104, 0.056];      // each one's point past the notches (m)
         const LOCKC = [-0.009, 0.005, -0.006, 0.002, 0.007, -0.004, 0.01];   // the way its point curls (m, + her right)
         const lockOf = (v) => { let k = 0; while (k < LOCKL.length - 1 && v > LOCKB[k + 1]) k++; return [k, clamp((v - LOCKB[k]) / (LOCKB[k + 1] - LOCKB[k]))]; };
-        const notchY = (v) => 1.003 + 0.04 * (2 * v - 1) ** 2;
-        const tipY = (v) => { const [k, f] = lockOf(v), d = Math.abs(f - 0.5) * 2; return notchY(v) - LOCKL[k] * (1 - d) ** 1.15; };
+        // (o.pose.hairUp: the ends raised by so much (m), to the middle of her back; o.pose.hairBreak:
+        // the lower edge broken into many small points, the back view's drawn ends)
+        const HUP = PO?.hairUp ?? 0, HBR = PO?.hairBreak ?? 0;
+        const notchY = (v) => 1.003 + HUP + 0.04 * (2 * v - 1) ** 2;
+        const brk = (v) => {
+            if (!HBR) return 0;
+            const x = v * 21 + 0.35 * Math.sin(v * 37), n = Math.floor(x), f2 = x - n, amp = 0.018 + 0.026 * (0.5 + 0.5 * Math.sin(n * 12.9898 + 1.7));
+            return HBR * amp * (1 - Math.abs(2 * f2 - 1)) ** 0.85;
+        };
+        const tipY = (v) => { const [k, f] = lockOf(v), d = Math.abs(f - 0.5) * 2; return notchY(v) - LOCKL[k] * (1 - d) ** 1.15 - brk(v); };
         // the draught and the time stop's wind move the hair's lower half (on twos)
         const dr = still ? 0 : (o.draught ?? (view === 'over' ? 1 : 0));
         const wind = o.hairWind ?? 0;
@@ -783,6 +814,20 @@
                 paint(lightK(M, 0.2), lit('sandalShade', 0), U);
             }
             if (!fromBehind) for (const [k, dv] of [[0, -0.07], [1, -0.02], [2, 0.03]]) for (const r of onLine(footF(ft), footSide(ft), [[0.9, (dv * ft.sd + 1) % 1], [0.985, (dv * ft.sd * 1.1 + 1) % 1]], 0.05, 3)) line(r, 'toe' + ft.sd + k, 0.55, INK, [0.2, 0.4]);
+            // the sole's underside, when it faces us (her feet behind her, soles up): the tread in the
+            // sole's tan, the heel a darker block with its front edge across, a line of wear
+            const o0 = ft.F(0, 0, 0.11), dn = unit(sub(ft.F(0, -1, 0.11), o0));
+            if (dot(dn, unit(sub(eye, o0))) > 0.12) {
+                const rim = (b0, b1, n2 = 10) => {
+                    const L2 = [], R2 = [];
+                    for (let q = 0; q <= n2; q++) { const b = lerp(b0, b1, q / n2), hw = tab(FOOT, clamp(b, 0, 0.23))[0] + SOLE.out; L2.push(X(ft.F(-hw, -0.0008, b))); R2.push(X(ft.F(hw, -0.0008, b))); }
+                    return [...L2, ...R2.reverse()];
+                };
+                const tread = rim(-SOLE.out, 0.23 + SOLE.out, 16), heel = rim(-SOLE.out, 0.062, 6);
+                Cel.piece(g, { shape: tread, fill: lit('soleShade', 0.25), seed: 'tr' + ft.sd, line: { w: FW * 1.3, color: INK } });
+                Cel.piece(g, { shape: heel, fill: lit('soleEdge', 0.1), seed: 'hl' + ft.sd, line: { w: FW * 1.1, color: INK } });
+                line([0.09, 0.13, 0.17].map((b) => X(ft.F(0, -0.0009, b))), 'tw' + ft.sd, 0.5, lit('soleEdge', 0), [0.3, 0.3]);
+            }
         };
 
         const drawSkirt = () => {
@@ -983,10 +1028,10 @@
             // strands: thin lines from the crown down the back, each its own length
             const STR = [[0.06, 0.05, 0.42], [0.17, 0.12, 0.7], [0.29, 0.04, 0.55], [0.335, 0.2, 0.86], [0.47, 0.03, 0.62], [0.505, 0.24, 0.9], [0.63, 0.06, 0.5], [0.655, 0.22, 0.8], [0.77, 0.1, 0.66], [0.93, 0.08, 0.58]];
             // a big picture of her (the turn) gets more of them, as the close-up has
-            if (sc > 900) for (let k = 0; k < 22; k++) STR.push([((k * 0.381 + 0.05) % 0.96) + 0.02, 0.03 + 0.18 * (0.5 + 0.5 * jit(k, 11)), 0.35 + 0.5 * (0.5 + 0.5 * jit(k, 13))]);
+            if (sc > 900 || PO?.strands) for (let k = 0; k < 22; k++) STR.push([((k * 0.381 + 0.05) % 0.96) + 0.02, 0.03 + 0.18 * (0.5 + 0.5 * jit(k, 11)), 0.35 + 0.5 * (0.5 + 0.5 * jit(k, 13))]);
             STR.forEach(([v, u0, u1], i) => {
                 const uv = []; for (let q = 0; q <= 12; q++) uv.push([lerp(u0, u1, q / 12), v + 0.01 * Math.sin(q / 12 * 3 + i)]);
-                for (const r of onLine(sheetAt, sheetSide, uv, 0.06, 2)) line(r, 'hs' + i, 0.7, H.strand, [0.35, 0.55], 0.12);
+                for (const r of onLine(sheetAt, sheetSide, uv, 0.06, 2)) line(r, 'hs' + i, PO?.strands ? 0.62 : 0.7, PO?.strands ? INK : H.strand, [0.35, 0.55], 0.12);
             });
         };
 
@@ -1598,12 +1643,18 @@
 
     // ---------------------------------------------------------------- props
     // the walkman (cast/walkman.js) in a frame: ctr its middle, U across, D down its face, N out of its face
+    // (o.catch: how much of its own paint the walkman keeps against the scene's light, so that its
+    // silver and its orange key read where she is small or in the dark: it catches the lamp)
     function drawWm(g, c, F, L, t, o = {}) {
         const W = G('Walkman');
         if (!W || !c) return;
         const og = sub(sub(F.ctr, mul(F.D, WSZ.h / 2)), mul(F.N, WSZ.d / 2));
-        W.draw(g, c, { o: og, U: F.U, D: F.D, N: F.N }, { L: (col, k) => L(typeof col === 'string' ? P.C(col) : col, k), LV: o.LV ?? [0.2, 0.8, -0.5], t, play: o.play ?? 0, spin: 0 });
+        const Lw = (col, k) => { const cc = typeof col === 'string' ? P.C(col) : col, lc = L(cc, k); return o.catch ? P.mix(lc, P.mul(cc, 0.96 + 0.1 * (k ?? 0)), o.catch) : lc; };
+        W.draw(g, c, { o: og, U: F.U, D: F.D, N: F.N }, { L: Lw, LV: o.LV ?? [0.2, 0.8, -0.5], t, play: o.play ?? 0, spin: 0 });
     }
+    const CATCH = { crouch: 0.6, journey: 0.35 };
+    // the light it catches: from over the camera's shoulder and above, so its face and top read
+    const catchLV = (b) => { const ctr = b.held?.ctr, e = b.cam?.eye; return ctr && e ? unit(add(mul(unit(sub(e, ctr)), 0.55), [0, 0.8, 0])) : [0.2, 0.8, -0.5]; };
     // an ice lolly on its stick (world): base the stick's foot, ax up the stick, n its face's way;
     // wrapped: still in its crimped wrapper (from the chest); bite: a bite off its top corner
     function drawLolly(g, cam, base, ax, n, L, o = {}) {
@@ -1665,23 +1716,35 @@
     // headphones he lifts (tilt), and wears them (phones 1)
     // (the walkman's face turned 50° to her left: to him and to the camera on her left side, so
     // that it reads; straight at him it would be edge-on)
-    // A deep squat on the balls of her feet, knees together and high, her chest over them (the
-    // hips 0.28 up, the knees 0.47): from the side it reads as a crouch, not a seat.
+    // A deep squat on the balls of her feet, knees together and high (the hips 0.28 up, the knees
+    // 0.47), her back fairly upright: her face stays a forearm's length short of his chest, in
+    // profile, with the walkman held out in the space between them. The skirt lies over her
+    // thighs to the knees and falls from them (o.pose.skirt.over), so the knees show.
     const SQ2 = (sd) => ({ hip: [sd * 0.09, 0.28, -0.06], knee: [sd * 0.095, 0.47, 0.25], ankle: [sd * 0.085, 0.085, 0.02], toe: unit([sd * 0.1, -0.3, 1]), top: unit([0, 1, 0.3]) });
-    const CROUCH = { drop: 0.56, dz: 0, lean: 0.5, wm: [-0.03, 0.6, 0.44], yaw: 0.85 };
+    const CROUCH = { drop: 0.56, dz: 0, lean: 0.14, wm: [0.0, 0.62, 0.36], tilt: 0.35, yaw: 1.15 };
+    // the gift's hold (the references': a box held out in both hands): each hand at a side of it,
+    // the palm on the side's lower half, the fingers spread up it and round onto the face's
+    // corner, the thumb behind on its back
+    const SPREAD = { index: [8, 12, 5, 9], middle: [8, 12, 5, 0], ring: [10, 14, 6, -8], little: [12, 16, 6, -16], thumb: { out: 40, down: 22, nail: [0, 0.75, 0.66], bend: [8, 10] } };
+    const sq = (a, b) => unit(sub(a, mul(b, dot(a, b))));
+    const giveHold = (F, sd) => {
+        const s = -sd, P2 = (a, b, c) => add(F.ctr, add(add(mul(F.U, a), mul(F.D, b)), mul(F.N, c))), Dd = (a, b, c) => add(add(mul(F.U, a), mul(F.D, b)), mul(F.N, c));
+        const u = unit(Dd(-s * 0.22, -0.72, 0.42)), w = sq(Dd(s, 0.15, 0), u), palm = P2(s * (WSZ.w / 2 + 0.012), 0.035, -0.002);
+        return { W: add(sub(palm, mul(u, 0.074)), mul(w, 0.026)), hand: { u, w, pose: SPREAD, swivel: [sd * 0.45, -1, -0.25] } };
+    };
     V.crouch = (o) => {
         const ho = clamp(o.holdOut ?? 1), tl = clamp(o.tilt ?? 0);
-        const F = wmOwn(CROUCH.wm, 0.2, CROUCH.yaw);
+        const F = wmOwn(CROUCH.wm, CROUCH.tilt, CROUCH.yaw);
         const kn = SQ2(1).knee;
         const arms = [0, 1].map((i) => {
-            const sd = i ? -1 : 1, held = cradle(F, sd, 1), rest = onKnees(sd, kn);
+            const sd = i ? -1 : 1, held = giveHold(F, sd), rest = onKnees(sd, kn);
             if (ho >= 0.999) return held;
             if (ho <= 0.001) return rest;
             return { W: lerpA(rest.W, held.W, ho), hand: { ...rest.hand, u: lerpA(rest.hand.u, held.hand.u, ho), w: lerpA(rest.hand.w, held.hand.w, ho), pose: Hand3.blend(Hand3.POSES.flat, held.hand.pose, ho) } };
         });
         return {
-            pose: { part: 0, drop: CROUCH.drop, dz: CROUCH.dz, lean: CROUCH.lean, legs: [SQ2(1), SQ2(-1)], skirt: { drape: 0.55, tuck: 0, floor: 0.04 }, arms, noBox: true },
-            bow: 0.05 - 0.42 * tl, roll: -0.2 * tl, yaw: 0, held: ho > 0.001 ? F : null, draught: 0.3,
+            pose: { part: 0, drop: CROUCH.drop, dz: CROUCH.dz, lean: CROUCH.lean, legs: [SQ2(1), SQ2(-1)], skirt: { drape: 1, tuck: 0.5, floor: 0.03, over: true }, arms, noBox: true },
+            bow: 0.18 - 0.5 * tl, roll: -0.2 * tl, yaw: 0, held: ho > 0.001 ? F : null, draught: 0.3,
         };
     };
     // ---- window: kneeling on the bench seat facing the window, both hands flat on the glass
@@ -1691,18 +1754,31 @@
         // (the hands wide of her head, so the camera behind her right shoulder sees both past her
         // hair; the elbows down, not winged out; the left a little higher)
         const glass = (sd) => ({ W: [sd * 0.25, sd > 0 ? 0.88 : 0.92, 0.295], hand: { u: [sd * 0.15, 1, 0.0], w: [0, 0, -1], pose: 'flat', swivel: [sd * 0.35, -1, -0.35] } });
-        return { pose: { part: 0, drop: 0.34, lean: 0.14 + sw, legs: [KNEEL(1), KNEEL(-1)], skirt: { drape: 1, tuck: 0.3 }, arms: [glass(1), glass(-1)], noBox: true }, bow: -0.12, yaw: 0.18, roll: 0.04, draught: 0 };
+        // (from behind her hair is most of her: drawn as the back view draws it, to the middle of
+        // her back, its strands inked and its ends broken into points)
+        return { pose: { part: 0, drop: 0.34, lean: 0.14 + sw, legs: [KNEEL(1), KNEEL(-1)], skirt: { drape: 1, tuck: 0.3 }, arms: [glass(1), glass(-1)], noBox: true, hairUp: 0.14, hairBreak: 1, strands: 1 }, bow: -0.12, yaw: 0.18, roll: 0.04, draught: 0 };
     };
     // ---- floor: sitting on her heels among the tapes, the shop's cat on her lap, a hand on its back
-    V.floor = (o) => {
-        const ph = Cel.twos(o.t ?? 0), st = 0.012 * Math.sin(ph * 2.2);
+    // (the cat sits on her lap turned to her right, its head tipped up into her hand: her right
+    // palm flat on its crown between its ears, the fingers over the top of its head and down its
+    // far side, as the reference strokes a cat's head; Mob.cat's head is up there at
+    // headY·size over its seat, 0.056·size forward)
+    const CAT = { turn: 1.2, size: 0.6, up: 1 };
+    const catHead = (x, z, psi) => {
+        const NV = G('VideoShop')?.VIEWS?.night, mk = NV?.marks?.cat, cy = NV?.catY ?? 0.27;
+        const c = Math.cos(psi), s = Math.sin(psi), own = mk ? [(mk[0] - x) * c - (mk[1] - z) * s, 0, (mk[0] - x) * s + (mk[1] - z) * c] : [0, 0, 0.25];
+        const fc = [Math.sin(CAT.turn), 0, Math.cos(CAT.turn)], k = CAT.size, f = 0.056 * k;
+        return [own[0] + fc[0] * f, cy + (0.382 + 0.022 * CAT.up) * k + 0.044, own[2] + fc[2] * f];
+    };
+    V.floor = (o, x, z, psi) => {
+        const ph = Cel.twos(o.t ?? 0), st = 0.004 * Math.sin(ph * 2.2);
+        const crown = catHead(x, z, psi), u = unit([-0.15, -0.42, 0.9]), w = unit(sub([0, 1, 0], mul(u, dot([0, 1, 0], u))));
+        const palm = add(crown, [st, 0.01, 0]), W = add(sub(palm, mul(u, 0.07)), mul(w, 0.026));
         return {
             pose: { drop: 0.62, lean: 0.06, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 0.45 }, noBox: true,
-                // (the cat sits across her lap facing her right: her right palm lies over its back
-                // behind its shoulders, the fingers down its far side, not round its chest)
-                arms: [{ W: [0.07 + st, 0.5, 0.17], hand: { u: [-0.2, -0.6, 0.78], w: [0.1, 0.8, 0.6], pose: 'flat', swivel: [0.5, -0.3, -1] } },
+                arms: [{ W, hand: { u, w, pose: Hand3.blend(Hand3.POSES.flat, Hand3.POSES.drag, 0.3), swivel: [0.6, -0.6, -0.5] } },
                     { W: [-0.11, 0.33, 0.25], hand: { u: [0.4, -0.35, 1], w: [-0.3, 1, 0.2], pose: 'open', swivel: [-0.5, -0.3, -1] } }] },
-            bow: 0.12, yaw: 0, roll: 0, draught: 0, cat: true,
+            bow: 0.16, yaw: 0, roll: 0, draught: 0, cat: true,
         };
     };
     // ---- chest: leaning over the ice-cream chest, her left hand on the near pane's pull bar as it
@@ -1736,18 +1812,23 @@
     // ---- barrier: standing at the barrier eating an ice lolly (her right hand to her mouth)
     V.barrier = (o) => {
         const ph = Cel.twos(o.t ?? 0), bite = 0.5 + 0.5 * Math.sin(ph * 1.6), k = smooth(0, 0.55, bite);
-        // (the fist in front of her chin, the stick up out of the thumb's side and tilted back to her
-        // lips, the fingers round it towards her left, the back of the hand out; between bites a
-        // little lower and out. The lips are where her drawn head has them: 4.5 cm in front of the
-        // head's axis, not the 3D jaw's 9.6)
-        const top = lerpA([0.0, 1.34, 0.095], [0.0, 1.372, 0.06], k), palm = lerpA([-0.005, 1.215, 0.145], [-0.004, 1.252, 0.122], k);
-        const v = unit(sub(top, palm)), u0 = [-0.6, 0, -0.4], u = unit(sub(u0, mul(v, dot(u0, v)))), w = cross(v, u);
+        // (the bar's top at her lips, the bite out of its corner; the fist just under it at her
+        // chin, the stick standing up out of it; between bites a little lower and out. The lips
+        // are where her drawn head has them: 4.5 cm in front of the head's axis, not the 3D jaw's
+        // 9.6. As lolly2.jpg holds it: the curled fingers to us, one under the other in four steps
+        // round the stick, the thumb up along it on the side towards her, the back of the hand to
+        // her right)
+        const top = lerpA([0.0, 1.372, 0.1], [0.0, 1.4, 0.066], k), palm = lerpA([0.004, 1.252, 0.155], [0.004, 1.284, 0.12], k);
+        const v = unit(sub(top, palm)), u0 = [0.35, -0.12, 0.93], u = unit(sub(u0, mul(v, dot(u0, v)))), w = cross(v, u);
         const W = add(add(palm, mul(u, -0.074)), mul(w, 0.026));
         return {
-            pose: { arms: [{ W, hand: { u, w, pose: 'grip', swivel: [0.7, -0.9, -0.2] } }, hang(-1, 0.02)], noBox: true },
+            pose: { arms: [{ W, hand: { u, w, pose: STICK, swivel: [0.6, -1, -0.1] } }, hang(-1, 0.02)], noBox: true },
             bow: 0.08 + 0.05 * k, yaw: 0, roll: 0.03, draught: 0.3, lolly: true,
         };
     };
+    // a fist round a stick, its four fingers stepped (each a little more closed than the one above
+    // it), the thumb straight up along the stick
+    const STICK = { index: [58, 84, 52, 3], middle: [66, 90, 56, 0], ring: [73, 93, 56, -2], little: [80, 95, 54, -5], thumb: { out: 62, down: 38, nail: [-0.35, 0.35, 0.87], bend: [4, 6] } };
     // ---- sit: on the roof's deck against the tank stand's low tie, knees up, beside him; lean:
     // her head drops onto his shoulder (to her right)
     const SITL = (sd) => ({ hip: [sd * 0.085, 0.1, 0], knee: [sd * 0.1, 0.4, 0.33], ankle: [sd * 0.09, 0.075, 0.52], toe: unit([sd * 0.1, -0.05, 1]), top: [0, 1, 0] });
@@ -1768,9 +1849,18 @@
         };
     };
     // ---- journey: standing at the world's mark holding the walkman out to him as he runs past
+    // (held out to the runner at arm's reach below her chest, its face to him: each hand on a side
+    // of it, the palm on the side, the fingers forward round its front corner, the thumb on its top
+    // edge; the forearms out from her body)
+    const SIDES = { index: [16, 34, 18, 3], middle: [18, 36, 18, 0], ring: [20, 38, 18, -3], little: [22, 38, 16, -7], thumb: { out: 72, down: 8, nail: [0, 0.15, 0.99], bend: [4, 6] } };
+    const sideHold = (F, sd) => {
+        const s = -sd, P2 = (a, b, c) => add(F.ctr, add(add(mul(F.U, a), mul(F.D, b)), mul(F.N, c)));
+        const u = unit(F.N), w = sq(mul(F.U, s), u), palm = P2(s * (WSZ.w / 2 + 0.011), 0.012, -0.006);
+        return { W: add(sub(palm, mul(u, 0.074)), mul(w, 0.026)), hand: { u, w, pose: SIDES, swivel: [sd * 0.6, -1, 0.1] } };
+    };
     V.journey = (o) => {
-        const F = wmOwn([0, 1.14, 0.4], 0.2);
-        return { pose: { lean: 0.04, arms: armsFromCradle(F), noBox: true }, bow: 0.07, yaw: 0, roll: 0, held: F, draught: 0.6 };
+        const F = wmOwn([0, 1.06, 0.4], 0.3);
+        return { pose: { lean: 0.05, arms: [sideHold(F, 1), sideHold(F, -1)], noBox: true }, bow: 0.1, yaw: 0, roll: 0, held: F, draught: 0.6 };
     };
 
     // the heading each view takes when the shot gives none (or gives one that turns her from the thing
@@ -1783,7 +1873,7 @@
         barrier: (o) => o.psi ?? G('Crossing')?.VIEWS?.barrier?.marks?.akanePsi ?? 0.12,
         sit: (o) => o.psi ?? 0,
         groundDawn: (o) => o.psi ?? 0,
-        journey: (o) => o.facing ?? -Math.PI / 2,  // to the runner's line (and the camera)
+        journey: (o) => o.facing ?? -Math.PI / 2 - 0.55,  // to the camera, turned towards where he comes from
     };
     const LIGHT = { window: [0.3, 0.5, 0.8], sit: [0.4, 0.6, 0.7], floor: [-0.9, 0.4, -0.2], chest: [0.2, -0.6, 0.6], barrier: [0.2, 0.6, 0.8], journey: [-0.5, 0.7, 0.3], crouch: [0.4, 0.7, -0.4], groundDawn: [0.3, 0.5, 0.8] };
 
@@ -1858,7 +1948,7 @@
         if (fo.pose.arms) fo.pose.arms = fo.pose.arms.map((A, i) => {
             if (!A || !A.hand) return A;
             const h = { ...A.hand };
-            if (i === wmAt) h.before = (gg) => drawWm(gg, b.cam, b.held, LL, o.t ?? 0, { LV: fo.light });
+            if (i === wmAt) h.before = (gg) => drawWm(gg, b.cam, b.held, LL, o.t ?? 0, CATCH[view] ? { LV: catchLV(b), catch: CATCH[view] } : { LV: fo.light });
             if (i === 0 && view === 'barrier') h.before = (gg) => lollyIn(gg, cam, fo, b, LL, 'eat', o);
             if (i === 0 && view === 'chest' && D.lollies) h.before = (gg) => lollyIn(gg, cam, fo, b, LL, D.lollies, o);
             if (b.held) h.behind = [{ c: b.held.ctr, ax: [b.held.U, b.held.D, b.held.N], h: [WSZ.w / 2, WSZ.h / 2, WSZ.d / 2] }];
@@ -1897,7 +1987,7 @@
         const NV = G('VideoShop')?.VIEWS?.night, mk = NV?.marks?.cat, lap = mk ? [mk[0], 0, mk[1]] : b.W([0, 0, 0.22]), y0 = NV?.catY ?? 0.27;
         const cc = (x, y, z) => cam(x, y + y0, z);
         cc.eye = cam.eye ? [cam.eye[0], cam.eye[1] - y0, cam.eye[2]] : undefined; cc.fwd = cam.fwd;
-        M.cat(g, cc, lap[0], lap[2], L, { psi: b.psi + 1.2, shade: 1, size: 0.6, coat: 'calico' });
+        M.cat(g, cc, lap[0], lap[2], L, { psi: b.psi + CAT.turn, shade: 1, size: CAT.size, coat: 'calico', up: CAT.up });
     }
 
     // the fade (verse 3): she goes clear from her edges inwards
