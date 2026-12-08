@@ -241,11 +241,11 @@ the shots round it lead into it and out of it.
 | Bars (s) | Shot | View | What happens |
 |---|---|---|---|
 | 57–59 (93.92–97.17) | The aisle | `enter` (new: from just in front of where she stands, back down the window aisle to the doors; she is behind the camera) | Fluorescent calm, a hum. The doors close behind him; he walks up the aisle towards us, a step a beat, slows at the rack, and on bar 58's third beat takes a monthly from the sloping tier with his right hand, opens it with both. |
-| 59–62 (97.17–102.13) | Her back | `over` (new: at his eye, just over the magazine's top edge, down the aisle) | The open magazine fills the lower half of the frame, soft. On bar 59's downbeat he lowers it a hand's width: at the aisle's end a girl stands quite still with her back to us, her head bent over the box. Nothing moves but the end of her hair in the fridges' draught and the tubes' flicker. |
+| 59–62 (97.17–102.13) | Her back | `over` (new: at his eye, just over the magazine's top edge, down the aisle) | The open magazine fills the lower half of the frame, soft. On the line's cue word (song.js WORDS `girl`, 99.17 s) he lowers it a hand's width, in three drawings: at the aisle's end a girl stands quite still with her back to us, her head bent over the box. Nothing moves but the end of her hair in the fridges' draught and the tubes' flicker. |
 | 62–64 (102.13–105.42) | The second look | `eyes` (new: close on his face from down the aisle, the window and the night street behind him) | His eyes over the magazine: up to her, back down to the page, up again and held. |
 | 64–65 (105.42–107.08) | She turns | `akane` (the style test's own) | Her head begins to turn towards us, a lock sliding off her shoulder; on 107.08 the doors open behind him and the gust is the style test's first shot. |
 | 65–70 (107.08–115.25) | The style test | (`segments/gaze.js`) | The gust, her eyes, his face, the rings. |
-| 70–72 (115.25–118.54) | Time stops | `aisle` (the wide down the aisle, both in it) | Everything stopped: a can he knocked off the rack's end hangs in mid-air, the clock's second hand stands still, the tubes don't flicker, a petal from the gust hangs; only her hair moves, slowly, on its own wind. |
+| 70–72 (115.25–118.54) | Time stops | `stop` (new: from by the gondola's near end, past him at the rack to her at the aisle's end; `aisle` had him covering her) | Everything stopped: a can he knocked off the rack's end hangs in mid-air, the clock's second hand stands still, the tubes don't flicker, a petal from the gust hangs; only her hair moves, slowly, on its own wind. |
 | 72–73 (118.54–120.21) | The slip | `feet` (new: low on the floor at his trainers, the floor's reflections) | His trainer slides back on the floor, the magazine drops into frame and lands open, a bead of sweat falls past. On 120.21 (chorus 1) he is gone. |
 
 **Who draws what:**
@@ -266,3 +266,35 @@ the shots round it lead into it and out of it.
   - her hair moving alone in the time stop.
 - **The lead:** the block (`segments/verse1.js`), its cuts, the joins with intro B's doors
   and the style test.
+
+## Chorus 1, staged (round 16: bars 73–81, 120.21–133.46 s)
+
+Where: he runs out of the store and back up the road the way he came, towards the crossing
+and the station. Every side-on shot has him running **screen-left**, the opposite of the walk:
+the same painted fronts slide the other way, and we see his left side (the walkman is left on
+the store's mat). Running is about 6 m/s, four times the walk: a stride of about 1.6 m on
+every beat, on twos. Bar 80 is the band's stop, a painted still (the 90s anime «harmony»
+frame).
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 73 (120.21–121.88) | Out | crossing `front` (the doors from outside, as on bars 55–57) | On the downbeat the doors have only begun to open; he squeezes through them sideways towards us. The door's edge catches the headphones' cord: the headphones are torn off his neck and the walkman drops on the mat and bounces once. He runs out past the camera on the third beat; the doors finish opening on the empty mat, the walkman on it and the headphones beside it. |
+| 74 (121.88–123.54) | The run | close side-on, against speed lines (no set: streaks in the night's blues, the street lamps smeared into lines) | Waist up, running screen-left: arms pumping, hair streaming back, mouth open, a bead of sweat flying off behind. |
+| 75 (123.54–125.17) | The road at speed | road side pan at night, the other way at running speed | Full figure, screen-left. The houses and the shuttered electronics shop smear past behind him (the far layers smeared along the run); a lamp's light sweeps over him every half beat. |
+| 76 (125.17–126.83) | She picks it up | crossing `road` (down the road to the store, as on bars 53–55) | He runs at us and out past the camera on the first two beats. At the far end of the road, small, she comes out of the doors, kneels and picks up the walkman. |
+| 77 (126.83–128.46) | Towards us | crossing `run` (new: low on the road in front of him, looking back to the store; the camera runs back at his speed, so he holds his size) | Foreshortened, arms pumping, running at us; the street lamps' light sweeps over him. |
+| 78 (128.46–130.13) | At the crossing | crossing `crossing` (from the store side, as on bars 49–51) | He runs into frame from under the camera, away from us towards the crossing, and skids: she is standing between the barriers on the tracks, facing him, the walkman held in both hands. |
+| 79 (130.13–131.75) | The footbridge | crossing `bridge` (new: from low by the station, up at the footbridge over the tracks against the night sky) | He has turned and run along the fence; he skids again and looks up: she is on the footbridge above him, at its rail, her hair lifting. |
+| 80 (131.75–133.46) | Postcard 1 | a painted still | The band drops out and the frame becomes a painting: him in mid-stride looking back over his shoulder, her eyes vast in the night sky behind him with the stars in them. |
+
+**Who draws what:**
+- **Riku's run (an agent):** the run as a rig (`Mob`'s skeleton running: flight, knee lift,
+  lean, arms pumping with bent elbows), side-on, from the front, from behind; the skid; the
+  look back; his hands running (loose fists: a hand check).
+- **The sets (the crossing's and the road's agents, after their rounds):** the store's doors
+  from outside opening on him, the walkman and headphones on the mat; the road pan the other
+  way at running speed; the new views `run` and `bridge` (the footbridge).
+- **Akane (her agent, after verse 1):** small at the doors, kneeling for the walkman; standing
+  on the tracks holding it; on the footbridge.
+- **The lead:** the block (`segments/chorus1.js`), the speed lines, the postcard's painting,
+  the cuts and the joins.

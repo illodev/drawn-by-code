@@ -51,9 +51,12 @@
         const door = Math.max(0, 1 - (twos(t, T57) - T57) / 0.6);   // (sliding shut behind him)
         set(g, env, 'enter', t, { door }, () => riku(g, 'enter', t, rikuAt(t), { take: B(58, 3) }));
     }
-    // 97.17–102.13 s: over the magazine, her back at the aisle's end; it lowers on the downbeat
+    // 97.17–102.13 s: over the magazine, her back at the aisle's end. He reads with it up (its top
+    // at his eye line) and lowers it on the cue word (song.js WORDS 'girl', 99.17 s) in three
+    // drawings on twos, to under his chin, and holds it there
+    const DOWN = Song.snap(Song.word('girl'));
     function over(g, t, env) {
-        const lower = Math.min(1, Math.max(0, (twos(t, T59) - T59) / (2 / 12)));
+        const k = Math.min(1, Math.max(0, (twos(t, DOWN) - DOWN + 1 / 12) / (3 / 12))), lower = k * k * (3 - 2 * k);
         set(g, env, 'over', t, { magazine: { lower } }, () => akane(g, 'over', t, { back: true }));
     }
     // 102.13–105.42 s: his eyes over the magazine: up to her, down to the page, up and held
@@ -66,11 +69,13 @@
     function turn(g, t, env) {
         set(g, env, 'akane', t, {}, () => akane(g, 'akane', t, { turn: Math.min(1, (twos(t, T64) - T64) / (T65 - T64)) }));
     }
-    // 115.25–118.54 s: time stops; only her hair moves
+    // 115.25–118.54 s: time stops; only her hair moves. From by the gondola's near end, past him
+    // at the rack to her at the aisle's end (the view 'stop'): the tube's blink, the can over the
+    // rack and the petal by the lens held; the clock stopped (clockAt holds from bar 70)
     function stop(g, t, env) {
-        set(g, env, 'aisle', t, { flick: 0, stopped: true }, () => {
-            riku(g, 'aisle', t, { x: 0.66, z: 0.9, still: true, psi: Math.PI / 2 - 0.2, d: 0 }, { stopped: true });
-            akane(g, 'aisle', t, { hairWind: 1, stopped: true });
+        set(g, env, 'stop', t, { flick: 0, stopped: true }, () => {
+            riku(g, 'stop', t, { x: 0.7, z: 1.7, still: true, psi: -Math.PI / 2, d: 0 }, { stopped: true });
+            akane(g, 'stop', t, { hairWind: 1, stopped: true });
         });
     }
     // 118.54–120.21 s: his trainer slides back, the magazine drops in
@@ -85,7 +90,7 @@
         [T59, T62, 'Her back', over, 'over'],
         [T62, T64, 'The second look', eyes, 'eyes'],
         [T64, T65, 'She turns', turn, 'akane'],
-        [T70, T72, 'Time stops', stop, 'aisle'],
+        [T70, T72, 'Time stops', stop, 'stop'],
         [T72, T73, 'The slip', feet, 'feet'],
     ].filter(([, , , , view]) => has(view));
     Seg.verse1 = {
