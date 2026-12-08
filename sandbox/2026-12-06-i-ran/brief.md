@@ -72,7 +72,7 @@
 | 131.8–133.5 | 80 | stop 1 | the band drops out under the chorus's last line |
 | 133.5–146.7 | 81–88 | link | instrumental |
 | 146.7–173.0 | 89–104 | verse 2 | the cloud, the beam, the cloud nearer, the aurora |
-| 173.0–184.6 | 105–111 | chorus 2 | he ran, all night and day |
+| 173.0–184.6 | 105–111 | chorus 2 | the chorus again, its long middle line stretched |
 | 184.6–186.2 | 112 | stop 2 | |
 | 186.2–219.0 | 113–132 | solo | twenty bars of guitar |
 | 219.0–245.4 | 133–148 | verse 3 | the hand to her face, she fades; the hand again, floating in the beam |
@@ -127,9 +127,9 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | 99–102 «aurora» | **The aurora** | The sky opens in green and magenta curtains over the roofs and the power lines: the widest painting of the film, the two of them tiny. |
 | 102–104 echo | Reflections | The aurora in the river, in the windows of the last train, in his eyes. |
 | 104–105 pickup | The pivot | His foot turns in the dust. |
-| **Chorus 2** | | **He runs through a day and a night** |
+| **Chorus 2** | | **He runs on, and the world changes behind him** |
 | 105–107 «ran» | Under the aurora | The run again, his shadow in three colours. |
-| 107–111 (the chorus's long line) | Through a day and a night | One run cycle, and behind it the world changes on every bar line: the avenue by night, the river at dawn, rice fields at noon, the sea road at sunset, a mountain road by night; he is more ragged in each; and in every sky, small, the round cloud. In two of them she is in the picture too (a bus stop, a crossing), holding his walkman out. |
+| 107–111 (the chorus's long line) | The world changes | One run cycle, and behind it the world changes on every bar line: the avenue by night, the river at dawn, rice fields at noon, the sea road at sunset, a mountain road by night; he is more ragged in each; and in every sky, small, the round cloud. In two of them she is in the picture too (a bus stop, a crossing), holding his walkman out. |
 | 112 stop | Postcard 2 | He is on his knees at the end of a pier, the cloud right above him: a painted still. |
 | **Solo** | | **One night** |
 | 113–115 | The headphones | She crouches and holds out the walkman. He takes it; she tilts her head at it; he puts the headphones on her. |
@@ -344,3 +344,30 @@ Cue words are song.js's WORDS (`cloud`, `beam`, `nearer`, `aurora`).
   to his cheek (a hand check), the look back; standing, stepping back, his lit face and eyes, the
   pivot. Her standing with the walkman, the beam lifting her hair and skirt, her face in the light.
 - **The lead:** the blocks (`segments/link.js`, `segments/verse2.js`), cuts and joins.
+
+## Chorus 2, staged (round 19: bars 105–113, 173.00–186.21 s)
+
+Where: nowhere and everywhere. The run carries him out of the town and through places the film
+has not shown; behind one run cycle that never stops, the world is swapped on every bar line. He
+runs screen-left all through, as in chorus 1, at the same pace (a step of 2.0 m on every beat).
+
+| Bars (s) | Shot | View | What happens |
+|---|---|---|---|
+| 105–107 (173.00–176.29) | Under the aurora | town: the crest path side-on, low, the aurora over the roofs | The pivot's push-off becomes the run: full figure, screen-left along the crest path. The aurora's curtains hang over the roofs; his shadow falls three ways on the path, one for each light (the aurora's green, its magenta, the lamps' white), each shadow its own colour. |
+| 107–112 (176.29–184.58) | The world changes | one camera, side-on, full figure (the run's side view); the painted strip behind him slides at running speed and is swapped for another on each bar line, the figure going on unbroken across the cut | One world a bar, each with its own hour and light on him. **107** the avenue by night, shuttered (avenue.js's side pan at night). **108** the river at dawn: the crest path again, the sky pale gold, mist on the water. **109** rice fields at noon: a raised path between flooded paddies, the mountains blue, a heat shimmer; she stands at a country bus stop, holding his walkman out to him as he passes, and does not move. **110** the sea road at sunset: a guard rail, the sea, the sun on the horizon; she is at a level crossing by the shore, holding it out again. **111** a mountain road at night: a single lamp, a hairpin bend, cedars. He is more worn in each: shirt untucked (108), dust on his trousers and sweat (109), a sleeve torn at the seam (110), a lace undone and his hair wild (111). In every sky, small and always at the same place on the frame (upper right), the round cloud. |
+| 112 (184.58–186.21) | Postcard 2 | a painted still (the harmony again) | The band's second stop: at the end of a wooden pier at night, he is on his knees, spent, his hands on the boards; the round cloud right above him, its glow lying on the boards round him and on the black water. Held with a slow push-in; the cloud's glow breathes on twos. |
+
+**Who draws what:**
+- **The journey's sets (an agent, `sets/journey.js`):** four long painted strips for the run's
+  side camera, each a world at its hour, slid at running speed: the river at dawn, the rice fields
+  at noon with the bus stop, the sea road at sunset with its level crossing, the mountain road at
+  night; and the pier at night for postcard 2. The avenue's night strip is avenue.js's; the crest
+  path under the aurora is town.js's.
+- **Riku (his figure's agent, after the link and verse 2):** the side-on run at full figure (the
+  run as it is), with the wear as options (untucked, dust, torn sleeve, lace, hair); kneeling on
+  the pier with his hands on the boards (a hand check).
+- **Akane (her agent):** standing at the bus stop and at the crossing, holding the walkman out in
+  both hands (the grip of chorus 1's crossing, seen side-on).
+- **The sky's events (their agent):** the aurora over the crest path; the round cloud's glow.
+- **The lead:** the block (`segments/chorus2.js`), the three-coloured shadows, the cuts on the bar
+  lines, postcard 2's painting.
