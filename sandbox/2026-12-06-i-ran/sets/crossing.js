@@ -92,12 +92,14 @@
 //              on the pavement the walkman where it fell, one headphone pad up: something orange
 //              (o.walkman: { lying: 'pavement' })
 //   'pavement'  bars 175–177: low (0.3 m) on the store's pavement up the road into the sun: the
-//              walkman on its side, the headphones and the lead (lying()), the gull landing to
+//              walkman on its side, the headphones standing on their cups and the lead (lying()),
+//              the gull landing to
 //              their left (gull()), the whole bird in the frame; all of it left of x 930, the
 //              right third left to the road and the far houses for the credits' roll. FIGS
-//   'pavement2'  bars 177–181: the same, closer (0.22 m): the gull's head and breast in from the
-//              left edge, its peck at the pad (bar 178), the PLAY key popping up as the tape runs
-//              out (bar 180). FIGS
+//   'pavement2'  bars 177–181: lower (0.14 m, the walkman's height) and nearer: the gull standing
+//              over the camera, the whole bird in the frame to its primaries' tips, its peck at the
+//              near pad (bar 178), the PLAY key popping up as the tape runs out (bar 180); the
+//              headphones and the walkman still left of x 900. FIGS
 //
 // THE CLOCK: night(t) = smoothstep(B(32), B(51), t). Each view is painted twice, at dusk and at
 // night (each one cached sprite, the sky left out), and the two are laid one over the other as
@@ -229,10 +231,12 @@ const Crossing = (() => {
         // sun: the walkman on its side where it fell, the headphones beside it (lying()), the gull
         // (gull()) landing to their left, the whole bird in the frame; everything kept left of
         // x 930, the right third to the road and the far houses for the credits' roll. pavement2
-        // (from bar 177): the same, closer: the gull's head and breast in from the left edge, its
-        // peck at the pad, the PLAY key popping up as the tape runs out
-        pavement: { eye: [-6.8, 0.3, -204.98], yaw: 12, f: 1100, cy: 560, like: 'pave', dawn: true, marks: { walkman: [-6.4, -203.8], phones: [-6.6, -203.78], gull: [-6.87, -203.74] } },
-        pavement2: { eye: [-6.7, 0.22, -204.62], yaw: 15, f: 1200, cy: 520, like: 'pave', dawn: true, marks: { walkman: [-6.4, -203.8], phones: [-6.6, -203.78], gull: [-6.87, -203.74] } },
+        // (from bar 177): lower, at the walkman's height, and nearer: the gull over us, whole to
+        // its primaries' tips (it cannot be nearer: the bird's tail and the walkman's end have to
+        // fit between the left edge and x 900), its peck at the near pad, the PLAY key popping up
+        // as the tape runs out
+        pavement: { eye: [-6.8, 0.3, -204.98], yaw: 12, f: 1100, cy: 560, like: 'pave', dawn: true, marks: { walkman: [-6.43, -203.8], phones: [-6.61, -203.78], gull: [-6.87, -203.74] } },
+        pavement2: { eye: [-6.76, 0.14, -204.78], yaw: 13, f: 990, cy: 720, like: 'pave', dawn: true, marks: { walkman: [-6.43, -203.8], phones: [-6.61, -203.78], gull: [-6.87, -203.74] } },
     };
     // (the kind of view whose things a view paints: a morning view is its night view's twin)
     const likeOf = (view) => VIEWS[view]?.like ?? view;
@@ -3640,14 +3644,16 @@ const Crossing = (() => {
         Cel.optical(opt0 * k);
         try { return fn(); } finally { Cel.optical(opt0); }
     }
-    // one cup of the headphones: Cc the pad's face centre, n out of the foam, a towards the yoke
-    function phoneCup(g, c, Cc, n, a, L, seed) {
+    // one cup of the headphones: Cc the pad's face centre, n out of the foam, a towards the yoke;
+    // fk the foam's size (1: inside the shell's rim; more: the sponge overhanging the shell, as
+    // it does on these headphones, so that from behind it rings the shell in orange)
+    function phoneCup(g, c, Cc, n, a, L, seed, fk = 1) {
         const b = cross3(n, a), at = (d) => add3(Cc, n, -d), pc3 = (p) => c.pt(p);
         const ring = (ctr, r, m = 24) => Array.from({ length: m }, (_, i) => { const th = (i / m) * Math.PI * 2; return pc3(add3(add3(ctr, a, r * Math.cos(th)), b, r * Math.sin(th))); });
         const facing = dot3(n, unit3([c.eye[0] - Cc[0], c.eye[1] - Cc[1], c.eye[2] - Cc[2]]));
         const shell = P.hull([...ring(at(CUP.rim), CUP.rs), ...ring(at(CUP.back), CUP.rs * 0.97)]).map((q) => [q[0], q[1]]);
-        const pad = P.hull([...ring(Cc, CUP.r), ...ring(at(CUP.pad), CUP.r * 0.98)]).map((q) => [q[0], q[1]]);
-        const o = pc3(Cc), pa = pc3(add3(Cc, a, CUP.r)), pb = pc3(add3(Cc, b, CUP.r));
+        const pad = P.hull([...ring(Cc, CUP.r * fk), ...ring(at(CUP.pad), CUP.r * 0.98 * fk)]).map((q) => [q[0], q[1]]);
+        const o = pc3(Cc), pa = pc3(add3(Cc, a, CUP.r * fk)), pb = pc3(add3(Cc, b, CUP.r * fk));
         const ua = [pa[0] - o[0], pa[1] - o[1]], ub = [pb[0] - o[0], pb[1] - o[1]];
         const A = ua[0] * ua[0] + ub[0] * ub[0], Bq = ua[0] * ua[1] + ub[0] * ub[1], Dq = ua[1] * ua[1] + ub[1] * ub[1];
         const tr = (A + Dq) / 2, df = Math.sqrt(Math.max(0, ((A - Dq) / 2) ** 2 + Bq * Bq)), E = { x: o[0], y: o[1], rx: Math.sqrt(tr + df), ry: Math.sqrt(Math.max(0, tr - df)), rot: 0.5 * Math.atan2(2 * Bq, A - Dq) };
@@ -3764,7 +3770,7 @@ const Crossing = (() => {
             const res = {};
             order.forEach((cp, i) => {
                 if (i === 1) drawBand();
-                res[cp.sd] = phoneCup(g, c, cp.Cc, cp.n, cp.a, L, seed + cp.sd);
+                res[cp.sd] = phoneCup(g, c, cp.Cc, cp.n, cp.a, L, seed + cp.sd, cp.fk);
             });
             if (order.length < 2) drawBand();
             return { cord: res[-1]?.low ?? cups[0].Cc, cups };
@@ -3837,23 +3843,24 @@ const Crossing = (() => {
     // lean: the band's arch leaning (− back, away from the pavement views); faces: which way each cup's foam is turned,
     // the far cup's (the lead's) and the near cup's).
     const LIE = { x: -6.43, z: -203.8, psi: -5, tilt: 10, phones: [-6.61, -203.78], phonesYaw: 2.7, lean: -0.2, gy: 0.031 };
-    LIE.faces = [[0.62, 0.05, 0.78], [-0.16, 0.12, -1]];
+    LIE.faces = [[0.7, 0.05, 0.72], [-0.16, 0.12, -1]];
     // the headphones where they fell: standing on the pavement on the rims of their cups, the band
     // an arch on its edge between them, seen from the pavement views across its face, so that it
     // reads as an arc; the cups turned on their sliders: the near one (the right cup, the gull's)
     // its orange foam to the pavement views, the far one (the left cup, the lead's) its shell to
-    // them and its foam up the road (to the store's front). Geometry as phonesGeo's.
+    // them, its foam's overhang ringing it in orange, its face up the road (to the store's front);
+    // the sponges overhang their shells (fk). Geometry as phonesGeo's.
     function lieGeo() {
         const yaw = LIE.phonesYaw, fb = [Math.cos(yaw), 0, -Math.sin(yaw)], fa = [Math.sin(yaw), 0, Math.cos(yaw)];
         const upL = unit3(add3([0, 1, 0], fa, Math.tan(LIE.lean)));
         // (high enough that the cups' rims stand on the pavement)
-        const p = [LIE.phones[0], LIE.gy + (2 * CUP.rs + 0.011) * upL[1] + 0.001, LIE.phones[1]];
+        const FK = 1.3, p = [LIE.phones[0], LIE.gy + (CUP.rs + 0.011 + CUP.r * FK) * upL[1] + 0.001, LIE.phones[1]];
         const half = 0.5 * Math.PI, band = [];
         for (let i = 0; i <= 24; i++) { const ph = -half + (2 * half * i) / 24; band.push(add3(add3(p, fb, BAND * 0.96 * Math.sin(ph)), upL, BAND * Math.cos(ph) * 0.92)); }
         const cups = [band[0], band[24]].map((e, i) => {
             const sd = i ? 1 : -1, f0 = unit3(LIE.faces[i]);
             const n = unit3(add3(f0, upL, -dot3(f0, upL)));
-            return { Cc: add3(e, upL, -(CUP.rs + 0.011)), n, a: upL, sd };
+            return { Cc: add3(e, upL, -(CUP.rs + 0.011)), n, a: upL, sd, fk: FK };
         });
         return { band, cups, p };
     }
@@ -3897,8 +3904,11 @@ const Crossing = (() => {
         const fp = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const q = add3(add3(f.ctr, f.D, a * WM.HT / 2), f.N, b * WM.DEP / 2); return [q[0], q[2]]; });
         longShadow(g, c, fp, 0.09, 0.34, 'lsw');
         const pp = [LIE.phones[0], LIE.gy, LIE.phones[1]], geo = lieGeo();
-        // the headphones': each cup's, and the band's arch drawn out long towards us
+        // the headphones': each cup's, and the band's arch drawn out long towards us; under each
+        // cup's rim where it stands, a dark touch
         for (const cp of geo.cups) {
+            const sm = c.P({ x: cp.Cc[0], y: LIE.gy + 0.001, z: cp.Cc[2] });
+            P.soft(g, 2, (gg) => P.dab(gg, sm.x, sm.y, 0.022 * sm.s, 0.006 * sm.s, 0, '#22263a', { alpha: 0.45, seed: 'lcs' + cp.sd }));
             const b = unit3(cross3(cp.n, cp.a)), w = [b[0] * CUP.rs, b[2] * CUP.rs], d = [cp.n[0] * 0.012, cp.n[2] * 0.012];
             longShadow(g, c, [[cp.Cc[0] - w[0] - d[0], cp.Cc[2] - w[1] - d[1]], [cp.Cc[0] + w[0] - d[0], cp.Cc[2] + w[1] - d[1]], [cp.Cc[0] + w[0] + d[0], cp.Cc[2] + w[1] + d[1]], [cp.Cc[0] - w[0] + d[0], cp.Cc[2] - w[1] + d[1]]], 2 * CUP.rs, 0.26, 'lsc' + cp.sd);
         }

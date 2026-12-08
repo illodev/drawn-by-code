@@ -1651,8 +1651,24 @@
         const og = sub(sub(F.ctr, mul(F.D, WSZ.h / 2)), mul(F.N, WSZ.d / 2));
         const Lw = (col, k) => { const cc = typeof col === 'string' ? P.C(col) : col, lc = L(cc, k); return o.catch ? P.mix(lc, P.mul(cc, 0.96 + 0.1 * (k ?? 0)), o.catch) : lc; };
         W.draw(g, c, { o: og, U: F.U, D: F.D, N: F.N }, { L: Lw, LV: o.LV ?? [0.2, 0.8, -0.5], t, play: o.play ?? 0, spin: 0 });
+        // Where she is small the PLAY key is a few pixels across and the film's chroma (sigma about
+        // 3 px at 1080) washes its orange out to grey: there it is painted bigger than it is, as an
+        // animator would, a spot at least 8 px across on its top so it reads as the orange key
+        if (o.catch && W.key && c.cc) {
+            const k = W.key('play', o.play ?? 0, { o: og, U: F.U, D: F.D, N: F.N }), q = c.cc(k.top);
+            if (q[2] > 0.05) {
+                const S = (p) => { const r = c.cc(p); return [c.cx + (c.F * r[0]) / r[2], c.cy - (c.F * r[1]) / r[2]]; };
+                const m = S(add(k.top, mul(k.dir, -0.001))), a2 = S(add(k.top, mul(k.u, k.size[0] / 2))), b2 = S(add(k.top, mul(k.n, k.size[1] / 2)));
+                const ru = Math.hypot(a2[0] - m[0], a2[1] - m[1]), rn = Math.hypot(b2[0] - m[0], b2[1] - m[1]);
+                if (ru < 6) {
+                    const rot = Math.atan2(a2[1] - m[1], a2[0] - m[0]), rx = Math.max(ru, 5.5), ry = Math.max(rn, 3.4);
+                    console.log('PLAY at', m.map(Math.round).join(','), 'r', ru.toFixed(1), rn.toFixed(1));
+                    Cel.piece(g, { shape: Cel.ellipse(m[0], m[1], rx, ry, rot, 12).map((pp) => [pp[0], pp[1], 1]), fill: P.css(Lw('#ec8a44', 0.4)), line: { w: Cel.FINE * 0.45, color: P.css(Lw('#c4672f', -0.3)) }, seed: 'wplay' });
+                }
+            }
+        }
     }
-    const CATCH = { crouch: 0.6, journey: 0.35 };
+    const CATCH = { crouch: 0.9, journey: 0.8 };
     // the light it catches: from over the camera's shoulder and above, so its face and top read
     const catchLV = (b) => { const ctr = b.held?.ctr, e = b.cam?.eye; return ctr && e ? unit(add(mul(unit(sub(e, ctr)), 0.55), [0, 0.8, 0])) : [0.2, 0.8, -0.5]; };
     // an ice lolly on its stick (world): base the stick's foot, ax up the stick, n its face's way;
@@ -1721,7 +1737,7 @@
     // profile, with the walkman held out in the space between them. The skirt lies over her
     // thighs to the knees and falls from them (o.pose.skirt.over), so the knees show.
     const SQ2 = (sd) => ({ hip: [sd * 0.09, 0.28, -0.06], knee: [sd * 0.095, 0.47, 0.25], ankle: [sd * 0.085, 0.085, 0.02], toe: unit([sd * 0.1, -0.3, 1]), top: unit([0, 1, 0.3]) });
-    const CROUCH = { drop: 0.56, dz: 0, lean: 0.14, wm: [0.0, 0.62, 0.36], tilt: 0.35, yaw: 1.15 };
+    const CROUCH = { drop: 0.56, dz: 0, lean: 0.14, wm: [0.0, 0.64, 0.36], tilt: -0.45, yaw: 1.15 };
     // the gift's hold (the references': a box held out in both hands): each hand at a side of it,
     // the palm on the side's lower half, the fingers spread up it and round onto the face's
     // corner, the thumb behind on its back
@@ -1729,7 +1745,7 @@
     const sq = (a, b) => unit(sub(a, mul(b, dot(a, b))));
     const giveHold = (F, sd) => {
         const s = -sd, P2 = (a, b, c) => add(F.ctr, add(add(mul(F.U, a), mul(F.D, b)), mul(F.N, c))), Dd = (a, b, c) => add(add(mul(F.U, a), mul(F.D, b)), mul(F.N, c));
-        const u = unit(Dd(-s * 0.22, -0.72, 0.42)), w = sq(Dd(s, 0.15, 0), u), palm = P2(s * (WSZ.w / 2 + 0.012), 0.035, -0.002);
+        const u = unit(Dd(-s * 0.12, -0.85, 0.3)), w = sq(Dd(s, 0.15, 0), u), palm = P2(s * (WSZ.w / 2 + 0.012), 0.058, -0.002);
         return { W: add(sub(palm, mul(u, 0.074)), mul(w, 0.026)), hand: { u, w, pose: SPREAD, swivel: [sd * 0.45, -1, -0.25] } };
     };
     V.crouch = (o) => {
@@ -1756,7 +1772,7 @@
         const glass = (sd) => ({ W: [sd * 0.25, sd > 0 ? 0.88 : 0.92, 0.295], hand: { u: [sd * 0.15, 1, 0.0], w: [0, 0, -1], pose: 'flat', swivel: [sd * 0.35, -1, -0.35] } });
         // (from behind her hair is most of her: drawn as the back view draws it, to the middle of
         // her back, its strands inked and its ends broken into points)
-        return { pose: { part: 0, drop: 0.34, lean: 0.14 + sw, legs: [KNEEL(1), KNEEL(-1)], skirt: { drape: 1, tuck: 0.3 }, arms: [glass(1), glass(-1)], noBox: true, hairUp: 0.14, hairBreak: 1, strands: 1 }, bow: -0.12, yaw: 0.18, roll: 0.04, draught: 0 };
+        return { pose: { part: 0, drop: 0.34, lean: 0.14 + sw, legs: [KNEEL(1), KNEEL(-1)], skirt: { drape: 1, tuck: 0.3 }, arms: [glass(1), glass(-1)], noBox: true, hairUp: 0.21, hairBreak: 1, strands: 1 }, bow: -0.12, yaw: 0.18, roll: 0.04, draught: 0 };
     };
     // ---- floor: sitting on her heels among the tapes, the shop's cat on her lap, a hand on its back
     // (the cat sits on her lap turned to her right, its head tipped up into her hand: her right
@@ -1818,7 +1834,7 @@
         // 9.6. As lolly2.jpg holds it: the curled fingers to us, one under the other in four steps
         // round the stick, the thumb up along it on the side towards her, the back of the hand to
         // her right)
-        const top = lerpA([0.0, 1.372, 0.1], [0.0, 1.4, 0.066], k), palm = lerpA([0.004, 1.252, 0.155], [0.004, 1.284, 0.12], k);
+        const top = lerpA([0.0, 1.372, 0.1], [0.0, 1.4, 0.066], k), palm = lerpA([0.004, 1.234, 0.163], [0.004, 1.266, 0.128], k);
         const v = unit(sub(top, palm)), u0 = [0.35, -0.12, 0.93], u = unit(sub(u0, mul(v, dot(u0, v)))), w = cross(v, u);
         const W = add(add(palm, mul(u, -0.074)), mul(w, 0.026));
         return {
@@ -1828,7 +1844,7 @@
     };
     // a fist round a stick, its four fingers stepped (each a little more closed than the one above
     // it), the thumb straight up along the stick
-    const STICK = { index: [58, 84, 52, 3], middle: [66, 90, 56, 0], ring: [73, 93, 56, -2], little: [80, 95, 54, -5], thumb: { out: 62, down: 38, nail: [-0.35, 0.35, 0.87], bend: [4, 6] } };
+    const STICK = { index: [58, 84, 52, 3], middle: [66, 90, 56, 0], ring: [73, 93, 56, -2], little: [80, 95, 54, -5], thumb: { out: 47, down: 26, nail: [0.4, 0, -0.92], bend: [6, 10] } };
     // ---- sit: on the roof's deck against the tank stand's low tie, knees up, beside him; lean:
     // her head drops onto his shoulder (to her right)
     const SITL = (sd) => ({ hip: [sd * 0.085, 0.1, 0], knee: [sd * 0.1, 0.4, 0.33], ankle: [sd * 0.09, 0.075, 0.52], toe: unit([sd * 0.1, -0.05, 1]), top: [0, 1, 0] });
@@ -1852,14 +1868,14 @@
     // (held out to the runner at arm's reach below her chest, its face to him: each hand on a side
     // of it, the palm on the side, the fingers forward round its front corner, the thumb on its top
     // edge; the forearms out from her body)
-    const SIDES = { index: [16, 34, 18, 3], middle: [18, 36, 18, 0], ring: [20, 38, 18, -3], little: [22, 38, 16, -7], thumb: { out: 72, down: 8, nail: [0, 0.15, 0.99], bend: [4, 6] } };
+    const SIDES = { index: [30, 40, 18, 3], middle: [33, 42, 18, 0], ring: [36, 44, 18, -3], little: [40, 44, 16, -7], thumb: { out: 35, down: 12, nail: [0.3, -0.07, 0.95], bend: [12, 14] } };
     const sideHold = (F, sd) => {
         const s = -sd, P2 = (a, b, c) => add(F.ctr, add(add(mul(F.U, a), mul(F.D, b)), mul(F.N, c)));
         const u = unit(F.N), w = sq(mul(F.U, s), u), palm = P2(s * (WSZ.w / 2 + 0.011), 0.012, -0.006);
         return { W: add(sub(palm, mul(u, 0.074)), mul(w, 0.026)), hand: { u, w, pose: SIDES, swivel: [sd * 0.6, -1, 0.1] } };
     };
     V.journey = (o) => {
-        const F = wmOwn([0, 1.06, 0.4], 0.3);
+        const F = wmOwn([0, 1.12, 0.5], -0.4, -0.5);
         return { pose: { lean: 0.05, arms: [sideHold(F, 1), sideHold(F, -1)], noBox: true }, bow: 0.1, yaw: 0, roll: 0, held: F, draught: 0.6 };
     };
 
@@ -1873,7 +1889,7 @@
         barrier: (o) => o.psi ?? G('Crossing')?.VIEWS?.barrier?.marks?.akanePsi ?? 0.12,
         sit: (o) => o.psi ?? 0,
         groundDawn: (o) => o.psi ?? 0,
-        journey: (o) => o.facing ?? -Math.PI / 2 - 0.55,  // to the camera, turned towards where he comes from
+        journey: (o) => o.facing ?? -Math.PI / 2 - 0.8,  // to the camera, turned towards where he comes from
     };
     const LIGHT = { window: [0.3, 0.5, 0.8], sit: [0.4, 0.6, 0.7], floor: [-0.9, 0.4, -0.2], chest: [0.2, -0.6, 0.6], barrier: [0.2, 0.6, 0.8], journey: [-0.5, 0.7, 0.3], crouch: [0.4, 0.7, -0.4], groundDawn: [0.3, 0.5, 0.8] };
 
@@ -1974,7 +1990,7 @@
         const Wp = (p) => b.W(p), Wd = (d) => b.wd(d);
         const ec = cam.eye ? sub(cam.eye, Wp(palm)) : Wd([0, 0, 1]), ecU = unit(sub(ec, mul(Wd(v), dot(ec, Wd(v)))));
         const nF = unit(add(mul(ecU, 0.7), mul(Wd(mul(w, -1)), 0.3)));
-        if (how === 'eat') return drawLolly(g, cam, Wp(add(palm, mul(v, -0.02))), Wd(v), nF, L, { bite: 1, seed: 'e' });
+        if (how === 'eat') return drawLolly(g, cam, Wp(add(palm, mul(v, -0.002))), Wd(v), nF, L, { bite: 1, seed: 'e' });
         // (the two wrapped bars fanned a little, their broad faces turned to the camera as the
         // eaten one's is: edge-on they read as two blue blades, not as ice lollies)
         drawLolly(g, cam, Wp(add(palm, mul(v, -0.03))), Wd(v), nF, L, { wrapped: true, seed: 'a' });

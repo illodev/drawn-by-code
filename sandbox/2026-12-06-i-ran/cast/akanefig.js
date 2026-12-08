@@ -2204,7 +2204,7 @@ const AkaneFig = (() => {
             [0.12, 0, 0, 0, HALF + 0.005, 0, 0.978, -0.208, 0.13],
             [0.3, 0, 0.06, -0.01, 0.093, 0, 0.99, -0.12, 0.12],
             [0.46, -0.01, 0.13, 0.1, 0.092, 0, 0.96, 0.28, 0.12],
-            [0.62, -0.08, 0.17, 0.2, 0.086, 0, 0.92, 0.38, 0.12],
+            [0.62, -0.05, 0.19, 0.2, 0.086, 0, 0.92, 0.38, 0.12],
             [0.8, -0.04, -0.2, 0.3, 0.082, 0, 0.8, 0.6, 0.12],
             [1, 0.01, -0.235, 0.4, 0.082, 0, 0.74, 0.67, 0.12],
         ];
@@ -2416,11 +2416,11 @@ const AkaneFig = (() => {
         const vOf = (side, u, w) => (side === 'left' ? cross(w, u) : cross(u, w));
         const SIDE = { near: { S: SHO.near, side: 'left', out: LB, sg: 1 }, far: { S: SHO.far, side: 'right', out: mul(LB, -1), sg: -1 } };
         const wristFor = (side, at, u, w) => { const v = vOf(SIDE[side].side, u, w), K = ARM.size; return sub(at, add(add(mul(u, PALM[0] * K), mul(v, PALM[1] * K)), mul(w, PALM[2] * K))); };
-        // the hand on a cup from outside: the back of the hand outwards; the fingers over its front
-        // rim, up and forward on her ears (over her temple, never her cheek: the reference), level
-        // and forward once it is off her head
+        // the hand on a cup from outside: the back of the hand outwards; the fingers up over its rim
+        // and a little forward while it is on her ear (up her temple, as the reference's: forward,
+        // they would come over her cheek and her eye), level and forward once it is off her head
         function onCup(side, c, Q, k) {
-            const w = unit(mul(c.n, -1)), lv = smooth(0.3, 0.62, k), u = sq(add(mul(FH, lerp(0.8, 1, lv)), mul(Q.d, lerp(0.6, 0.12, lv))), w);
+            const w = unit(mul(c.n, -1)), lv = smooth(0.3, 0.62, k), u = sq(add(mul(FH, lerp(0.3, 1, lv)), mul(Q.d, lerp(0.9, 0.12, lv))), w);
             return { wrist: wristFor(side, add(c.C, mul(c.n, -CUP.back - 0.0008)), u, w), u, w, pose: GRIP };
         }
         // the cup in her open hand: the palm up under its rim, the fingers forward (towards him)
@@ -2437,10 +2437,12 @@ const AkaneFig = (() => {
         // and down; held out at her chest, down at her sides and a little back
         const swivelOf = (side, W) => {
             const Sd = SIDE[side], h = ease((W[1] - Sd.S[1] + 0.02) / 0.16);
-            // (raised, the near elbow goes out and forward: straight out to her side it would stand
-            // out of the frame towards us)
+            // (raised to her ear, the near elbow goes forward: straight out to her side it would
+            // stand out of the frame towards us. Above her head it goes out and up: forward, it
+            // would come across her face)
             const up = side === 'near' ? add(add(mul(UP, -0.5), mul(Sd.out, 0.4)), mul(FB, 0.9)) : add(add(mul(UP, -0.55), mul(Sd.out, 0.85)), mul(FB, 0.05));
-            return unit(lerp3(add(add(mul(UP, -1), mul(Sd.out, 0.22)), mul(FB, -0.16)), up, h));
+            const over = side === 'near' ? add(add(mul(UP, -0.2), mul(Sd.out, 0.95)), mul(FB, 0.1)) : up, h2 = ease((W[1] - Sd.S[1] - 0.16) / 0.12);
+            return unit(lerp3(lerp3(add(add(mul(UP, -1), mul(Sd.out, 0.22)), mul(FB, -0.16)), up, h), over, h2));
         };
         function mixHand(A, B, u, arc = 0) {
             const e = ease(u);
@@ -2668,12 +2670,16 @@ const AkaneFig = (() => {
             // (the far one before the dress, the near one before her neck and the lock on her near
             // shoulder); the arms themselves are drawn over all of her, going behind her chest, her
             // head and the cups where those are in front of them.
-            const farFront = give >= 0.46, lead = { to: two ? [-430, 520] : [-60, 470], sw: Math.sin(tw * 2.1) };
+            const farFront = give >= 0.46, lead = { to: two ? [-50, 560] : [-60, 470], sw: Math.sin(tw * 2.1) };
             st.over = {
                 far: arms ? (gg) => drawSleeve(gg, 'far', SL.far, DL, L) : null,
                 near: arms ? (gg) => drawSleeve(gg, 'near', SL.near, DL, L) : null,
                 back: (gg) => { if (!farFront) leads(gg, PL, F, lead.to, lead.sw, 'far'); },
-                body: (gg) => { if (!farFront) cup3(gg, F.far, PL, L, 'pf'); },
+                // (and while the far cup is behind her head, the far arm too: its hand at her far ear
+                // is behind her face and her hair, which cover it where they are in front of it)
+                // (behind her head it goes behind all of her head and hair: a box as big as the hair's
+                // round, or a fringe's gap shows the forearm through it)
+                body: (gg) => { if (!farFront) { cup3(gg, F.far, PL, L, 'pf'); if (arms) drawArm(gg, 'far', [TORSO, { ...HEAD, h: [0.098, 0.115, 0.104] }, SL.far.box, cupBox(F.far)]); } },
             };
             try {
                 for (const n of Object.keys(C0)) C0[n] = lit(C0[n], /Shade|Dark|strand|pupil|ring/.test(n) ? -0.2 : 0.35);
@@ -2689,7 +2695,7 @@ const AkaneFig = (() => {
                 // the far cup in front of her once it is, the far arm, the leads, the near cup, the
                 // near arm: back to front
                 if (farFront) { leads(g, PL, F, lead.to, lead.sw, 'far'); cup3(g, F.far, PL, L, 'pf'); }
-                if (arms) drawArm(g, 'far', [TORSO, HEAD, SL.far.box, cupBox(F.far)]);
+                if (arms && farFront) drawArm(g, 'far', [TORSO, HEAD, SL.far.box, cupBox(F.far)]);
                 leads(g, PL, F, lead.to, lead.sw, 'near');
                 cup3(g, F.near, PL, L, 'pn');
                 if (arms) drawArm(g, 'near', [HEAD, SL.near.box, cupBox(F.near)]);

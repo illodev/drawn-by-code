@@ -18,6 +18,7 @@
             DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js'],
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }],
         draw(g, t, env) {
+            globalThis.__FI = 1;
             const P = CelPaint, G = Avenue.grocerGrip(), C = G.CRATE, H = G.HOLD;
             g.fillStyle = '#efe6d8'; g.fillRect(0, 0, 1440, 1080);
             // the crate in the wall's frame: he faces −z, the near (+x, his left) wall's outer face at
@@ -44,7 +45,7 @@
                 faces.sort((a, b) => c.depth(mid(b)) - c.depth(mid(a)));
                 for (const f of faces) { P.path(g, c.poly(f)); g.fillStyle = '#e2b98c'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#7a5a44'; g.stroke(); }
                 const V = Hand3.view(c), L = (k) => P.css(P.mix(G.SKIN, k < 0 ? P.C('#8a5a5a') : P.C('#fff4ea'), Math.abs(k) * 0.3));
-                Hand3.draw(g, V.arm({ ...arm(hold), bare: 0.12 }), V.cam, { fill: L(0.2), shade: L(-0.8), ink: '#5a4048', seed: 'hc' + i, light: V.dir([0.12, 0.45, 1]), behind: walls.map(V.box) });
+                Hand3.draw(g, V.arm({ ...arm(hold), bare: 0.12 }), V.cam, { fill: L(0.2), shade: L(-0.8), ink: '#5a4048', seed: 'hc' + i, light: V.dir([0.12, 0.45, 1]), behind: walls.map(V.box), frontInk: globalThis.__FI ?? 0 });
                 g.restore();
                 g.fillStyle = '#3d3a44'; g.font = '20px Hand'; g.fillText(label, i * 360 + 14, 940);
             });

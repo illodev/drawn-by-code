@@ -93,7 +93,7 @@
             const T0 = B(153), T1 = B(163);
             if (p.slip != null && RikuFig.hipSlip) {
                 // (page 6 sweeps the slip as the block runs it: k eased over its first two beats, on twos)
-                const tt = i === 6 ? T0 + (t - i) * (beat() * 2 + 0.3) : T0 + p.slip * beat() * 2, sm = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+                const tt = i === 6 ? T0 + (t - i) : T0 + p.slip * beat() * 2, sm = (a, b, x) => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
                 const kk = i === 6 ? sm(T0, T0 + beat() * 2, Song.twos(tt, T0)) : p.slip;
                 RikuFig.hipSlip(g, env, tt, { k: kk, ph: runAt(tt).ph, back: (gg) => Air.back(gg, env, 'roofs', tt, { z: runAt(tt).d, run: RUN(), blur: 1 }) });
             } else if (p.laugh === 'riku' && RikuFig.laugh) {

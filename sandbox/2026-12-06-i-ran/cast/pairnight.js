@@ -44,15 +44,16 @@
 //   −x) at w × u = +x, towards her face. References: a person's right palm flat on a wet window
 //   seen through the glass (Burst, «person holds their hand up to wet glass»); a woman behind
 //   fogged glass with both palms up either side of her head (Pexels 3646809, «woman behind
-//   glass»). His hand: the right hand, palm over the joystick's ball: the palm on its top, the
-//   fingers draped down over its far side (the side towards the cabinet), the thumb along its
-//   side. Seen from the cabinet, in front of him and a little above: the backs of the fingers
-//   coming over the ball towards us, the knuckles' row on its top, the back of the hand rising
-//   to the wrist, the forearm going away and up to his elbow beside him. Handedness: u +z and
-//   down (the fingers), w up (the back of the hand): the thumb at u × w = −x, on the ball's
-//   side towards his body (our right from inside). References of the grip, seen from the
-//   player (Wikimedia Commons «Broomstick Grip», «Open-Hand Grip»): none of this view was found,
-//   so the hand is Hand3's body seen from the shot's camera (hands skill, step 4b).
+//   glass»). His hand: the right hand, a fist round the joystick's shaft just under its red ball
+//   (the ball sits on the fist; the «broomstick» grip). A palm over the ball, as first planned,
+//   hides it from the cabinet (we are in front of him and level with it: his fingers come down
+//   over its front), and so does a hand under it: with the fist under it the ball shows whole and
+//   the hand reads as on the stick. Seen from the cabinet: the knuckles forward and out to his
+//   right, the thumb across the curled fingers towards us, the forearm going back and up to his
+//   elbow at his side. Handedness: v = u × w (right hand) up the shaft, the index under the ball.
+//   References: Wikimedia Commons «Broomstick Grip» (a hand round a ball-top stick, from the
+//   player's side), «Open-Hand Grip». The stick is drawn over him and under his fist (cut out of
+//   its own sheet by the hand's skin), so it is in front of his body and behind his fingers.
 (() => {
     if (typeof AkaneFig === 'undefined' || typeof RikuFig === 'undefined' || typeof Akane === 'undefined' || typeof Riku === 'undefined' || typeof Hand3 === 'undefined') return;
     const P = CelPaint;
@@ -320,15 +321,7 @@
     // A palm pressed flat on glass: the fingers straight and a little apart, their pads on it, the
     // thumb out at the palm's height (not so far out that it reaches her headphones' cup)
     const PRESS = { index: [2, 3, 1, 8], middle: [2, 3, 1, 1], ring: [3, 4, 2, -6], little: [4, 5, 2, -13], thumb: { out: 38, down: 0, nail: [0, 0.45, 0.89], bend: [4, 6] } };
-    // A hand over a ball-top stick's ball, fingertips on it (the «claw»): the palm a few millimetres
-    // over its top, the middle and ring fingers bent at their middle joints and coming down over
-    // its front to just below its middle, the index and the little finger round its sides, the
-    // thumb along the side away from him. Fitted on Hand3's bones (no finger in the ball, the pads
-    // on it, 8 mm of pad).
-    const BALL = { index: [24, 80, 40, 8], middle: [18, 92, 25, 1], ring: [12, 100, 5, -6], little: [21, 60, 40, -13], thumb: { out: 64, down: 36, nail: [0, 0.9, -0.4], bend: [50, 50] } };
-    // the ball's centre in the hand's axes (size 1) for a ball of radius r and a hand of size K
-    const BALL_AT = (r, K) => [0.07, 0, -0.012 - (r + 0.006) / K];
-    const POSES = { V, PRESS, BALL };
+    const POSES = { V, PRESS };
     // the point of the hand that lies on what it presses: the skin under the middle of the palm
     // (Hand3's own axes, metres at size 1)
     const PALM = [0.055, -0.004, -0.014];
@@ -543,7 +536,7 @@
 
     // His hand on the ball, and him: the figure (cast/rikufig.js) standing at the panel behind her
     // and to her left (to our right from inside), turned a little towards the stick; his right arm
-    // is Hand3's, its hand palm-over on the ball. The stick (a chrome shaft from the boot the set
+    // is Hand3's, its fist round the shaft under the ball. The stick (a chrome shaft from the boot the set
     // paints, the red ball on it) is drawn here: it leans the way he pushes it.
     //   The steering (the claw's run, Night.clawAt): from bar 119 to its «over» the claw travels from
     //   its home over the chute to the gull: he pushes the ball that way (towards −x), on twos; then
@@ -551,9 +544,10 @@
     const STICK = { len: 0.1, r: 0.0042, ball: 0.02, tilt: 0.33 };
     // where he stands: from the stick, 21 cm to its −x (his right hand at it) and back from the panel
     const RIKU_AT = { dx: -0.21, z: -0.47, psi: 0.32 };
-    // the hand's way over the ball: the fingers towards the cabinet and down, the back of the hand
-    // up along the stick; the elbow out to his side and down
-    const CLAW = { fist: true, u: [-0.15, 0, 1], swivel: [0.7, -0.6, -0.6] };
+    // his fist round the shaft: u the way its knuckles go (forward, to the cabinet, and out to his
+    // right, +x), the elbow out to his side, down and back. Hand3.POSES.grip, every line drawn
+    // (few: false; with few lines the fist from in front is a lump with no fingers)
+    const FIST = { u: [0.5, -0.3, 1], swivel: [0.7, -0.6, -0.6], few: false };
     function stickTilt(t) {
         const N = G('Night'), R = N?.clawAt ? N.clawAt(twos(t)).R : null;
         if (!R) return [0, 0];
@@ -570,17 +564,18 @@
         const Lt = o.light && o.light.mul ? o.light : nightLight('crane', base[0], 1.2, -0.4, t), Lf = figLight(Lt);
         const camF = (x, y, z) => { const p = c.pt([x, y, z]); return [p[0], p[1], c.scaleAt([x, y, z])]; };
         camF.eye = c.eye; camF.fwd = c.fwd;
-        // the hand: palm up under the ball (BALL), the fingers towards the cabinet and a little to
-        // +x, the back of the hand down along the stick; the shaft goes down between the middle and
-        // ring fingers. Handedness: a right hand's thumb at u × w: u +z, w −y gives +x, the thumb on
-        // the ball's side away from him.
-        const K = ARMS.riku.size * 1.14;
-        const FIST = CLAW.fist, GR = Hand3.GRIP, u = FIST ? unit(sub(CLAW.u, mul(dirS, dot(CLAW.u, dirS)))) : unit(CLAW.u), w = FIST ? cross(dirS, u) : unit(sub(dirS, mul(u, dot(dirS, u))));
+        // the hand: his right fist round the shaft just under the ball (the ball on the fist, as the
+        // «broomstick» grip has it), the shaft along the fist's v (Hand3.GRIP: through u, w), the
+        // index on top. Handedness: v = u × w for a right hand: u forward and out, w = shaft × u
+        // (the back of the hand to his right and a little back) gives v up the shaft, the index
+        // under the ball and the thumb over it, towards his left and us.
+        const K = ARMS.riku.size * 1.14, GR = Hand3.GRIP;
+        const u = unit(sub(FIST.u, mul(dirS, dot(FIST.u, dirS)))), w = cross(dirS, u);
         const onShaft = sub(ballC, mul(dirS, STICK.ball + 0.036 * K + 0.002));
         let hand = null;
         const grip = (cups, at) => {
             const arms = [null, null];
-            arms[1] = hand = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: FIST ? wristAt(onShaft, u, w, 'right', K, [GR.u, 0, GR.w]) : wristAt(ballC, u, w, 'right', K, BALL_AT(STICK.ball, K)), u, w, pose: FIST ? Hand3.POSES.grip : BALL, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K, swivel: CLAW.swivel }), few: true };
+            arms[1] = hand = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: wristAt(onShaft, u, w, 'right', K, [GR.u, 0, GR.w]), u, w, pose: Hand3.POSES.grip, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K, swivel: FIST.swivel }), few: FIST.few };
             return arms;
         };
         // (he watches the claw: his eyes on the gull it is after)
@@ -606,7 +601,9 @@
         g = h;
         drawStick();
         g = gg;
-        const H = Hand3.view(c), Rd = Hand3.drawing(H.arm(hand), H.cam, {});
+        // (the hand alone: its forearm is behind the ball, which sits on the fist and in front of
+        // the wrist)
+        const H = Hand3.view(c), Rd = Hand3.drawing(H.arm({ ...hand, elbow: sub(hand.wrist, mul(u, 0.03)), shoulder: null, bare: 0 }), H.cam, {});
         h.globalCompositeOperation = 'destination-out';
         h.fillStyle = '#000';
         for (const Q of Rd.skin) { if (Q.length < 3) continue; const O = offsetPoly(Q, Cel.LINE * 0.6); h.beginPath(); h.moveTo(O[0][0], O[0][1]); for (let i = 1; i < O.length; i++) h.lineTo(O[i][0], O[i][1]); h.closePath(); h.fill(); }

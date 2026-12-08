@@ -1,43 +1,60 @@
 // i-ran · Riku's two close-ups in verse 2 (brief.md, «Verse 2, staged»): his face lit by her from
-// below the bank (bar 96, «His face») and his eyes with the aurora in them (bar 103's second half,
-// «In his eyes»). Adds two functions to the global RikuFig (cast/rikufig.js, loaded before this
-// file; nothing here changes it). Needs Cel, CelPaint, Song, Riku, Mob and RikuFig; Town and SkyEv
-// when they are loaded (the night's grade at his mark on the bank; the aurora).
+// below the bank (bars 96–97, «His face») and his eyes with the aurora in them (bar 103's second
+// half, «In his eyes»). Adds two functions to the global RikuFig (cast/rikufig.js, loaded before
+// this file; nothing here changes it). Needs Cel, CelPaint, Song, Riku, Mob and RikuFig; SkyEv
+// when it is loaded (the aurora in his eyes and its light on him).
 //
-//   RikuFig.faceLit(g, env, t, { events, back, flip })
-//     His face close, from low down the bank (the camera at about her height, looking up): head
-//     and shoulders in three quarters, his eyes wide, looking down towards her, his lips parted.
-//     Her column's cold white-violet light comes up from below and in front of him: on the
-//     underside of his chin, nose and brows, under his fringe, on his collar; the top of his head
-//     is in the night's blue shade. His hair is blown back by the air the column pushes out: the
-//     fringe lifted off his forehead, the locks streaming back, a new drawing on twos. No
-//     headphones, no walkman's lead: she has his walkman. back(g) paints what is behind him (the
-//     block's: the night sky over the bank, out of focus); his face is at (640, 380), and he looks
-//     screen right, to where she is in the wide shot (o.flip: the drawing mirrored, screen left).
-//   RikuFig.eyesClose(g, env, t, { events, mirror: 'aurora' })
-//     An extreme close-up across his eyes, from his brows to the top of his nose: the aurora's
-//     green and magenta curtains mirrored small in both irises and their lights (SkyEv.auroraPatch
-//     clipped to each iris, mirrored as a cornea mirrors), with the town's dark roofline and a few
-//     lit windows under them; its light faintly green on his skin from above. o.blink: the second
-//     of one slow blink on twos (none by default).
+//   RikuFig.faceLit(g, env, t, { events, back, flip, wind, shot })
+//     His face close, from low down the bank (the camera below his eyes, looking up): head and
+//     shoulders in three quarters, his head bowed a little, his eyes wide, looking down towards
+//     her, his lips parted. Her column's cold white-violet light comes up from below and in front
+//     of him: under his chin and jaw, under his nose, under his brows, at the roots of his lifted
+//     fringe, on the inside of his collar; the side of his face turned from her, the top of his
+//     head and his shoulders' tops in the night's shade. His hair is blown back by the air the
+//     column pushes out: the fringe off his forehead, its locks streaming back over his crown,
+//     the hair at the back streaming out behind, a new drawing on twos (o.wind 0…1, default 1).
+//     No headphones, no walkman's lead: she has his walkman. back(g) paints what is behind him
+//     (the block's: the night over the bank, out of focus); his near eye's corner is at
+//     (640, 380), and he looks screen right, to where she is in the wide shot (bar 89: he is at
+//     the left, she is out on the ground to the right; her close-up looks screen left to him).
+//     o.flip mirrors the drawing (he looks screen left). o.shot: another camera (SHOT's fields).
+//     events.beam sets the light's strength. Returns the camera (CelPaint.camera).
+//   RikuFig.eyesClose(g, env, t, { events, mirror: 'aurora', from, blink, az })
+//     An extreme close-up across his eyes, from his brows to the top of his nose, both eyes in
+//     the frame, the camera easing in 3 % over the shot: the aurora's green and magenta curtains
+//     given back small in both irises (SkyEv.auroraPatch clipped to each iris, mirrored left to
+//     right as a cornea mirrors, upright), above the town's dark roofline with a few lit windows,
+//     and in the big light of each eye; the curtains move as the sky's do. The aurora's light
+//     faintly green on his brow ridge and forehead (SkyEv.auroraLight's tint). He looks up at
+//     the sky, eyes wide and steady. events.aurora: how open the curtains are (mirror: false
+//     leaves them out). o.from: the shot's first second (default bar 103's second half).
+//     o.blink: the second one slow blink starts (down in four drawings, up in six; none by
+//     default). o.az: the azimuth the reflected sky is seen at (auroraPatch's, default its own).
 //
 // How:
 //   - His body (the T-shirt with its print, the collar's rib, the neck going into it) is
 //     RikuFig.draw's, standing (Mob.standFig), headphones and walkman left off, through this
-//     shot's camera and under this shot's light: L maps every paint to its colour under the
-//     column where a part turns to her and to the night's (Town.under, the wide view's grade at his
-//     mark) where it turns away; o.light is her way (from below and in front), so the shirt's one
-//     shade tone lies on the tops of his shoulders. The skin's shade paint is mapped to the lit
-//     skin (RikuFig puts the head's shadow under the jaw, which a light from below does not cast).
+//     shot's camera and under this shot's light: L maps every paint to its colour in the column's
+//     light where a part turns to her and to the night's where it turns away (the light's way, o.light,
+//     from below and in front, so the shirt's shade lies on the tops of his shoulders). The paints
+//     in the light are AkaneFig.face's (its BEAM: tinted cold, washed towards the white-violet),
+//     so the two faces in the light are one light. The skin's shade paint is mapped to the lit skin
+//     (RikuFig.draw puts the head's shadow under the jaw, which a light from below does not cast),
+//     and the collar's to the lit rib (its inside, which we see over his nape, faces her).
 //   - His head is drawn here on the very card RikuFig.draw lays the approved three-quarter face
 //     on (the near eye's inner corner, square to the camera: found with draw's own measure and
 //     probe), because this shot needs what that drawing has no option for: the hair blown back,
 //     the light from below on the face and the hair, the eyes wide and the brows up. HEAD is that
-//     face's numbers, copied from cast/rikufig.js (F2, itself cast/riku.js's approved head).
-//     RikuFig.draw paints the figure on a scratch canvas and its own hair is cut out of it, so only
-//     the blown hair is seen; the face and the ear are redrawn over its face and ear exactly.
-//   - The eyes' extreme close-up is the same card, much bigger, drawn with the kit's detail (the
-//     iris's fibres, the lids' thickness, the inner corner, brow hairs, the fringe's own strands).
+//     face's numbers, copied from cast/rikufig.js (F2, itself cast/riku.js's approved head): keep
+//     them in step. RikuFig.draw paints the figure on a scratch canvas and its own hair is cut out
+//     of it, so only the blown hair is seen; the face and the ear are redrawn over its face and ear
+//     exactly (the same shapes and seeds).
+//   - The camera is low and long (2.4 m off, 0.62 m under his eyes) and his head bowed 0.2 rad, so
+//     his chin sits under half an eye's width over his collar (the probe's frontW 0.43; the approved
+//     close-up's short neck), not a long neck stretched by a low lens.
+//   - The eyes' extreme close-up is the same card, 11.5 px a millimetre, drawn at full detail (the
+//     iris's fibres and the pupil's ring, the lash's teeth at the outer corner, the brows' hairs,
+//     the lid's crease, the socket's shade, the fringe's tips over the brows, stirring on twos).
 (() => {
     if (typeof RikuFig === 'undefined' || typeof Riku === 'undefined') return;
     const P = CelPaint, TAU = Math.PI * 2, DEG = Math.PI / 180;
@@ -112,10 +129,14 @@
     // beam's strength). His skin's shade paint is the lit skin: his head's shades are drawn here,
     // and RikuFig.draw's shadow of the jaw on the neck is a top light's, which a light from below
     // does not cast.
-    const SKIN_SH = P.C(R0.skinShade).slice(0, 3).join();
+    // So with the collar's shade paint: from this low camera the part of the rib we see over his
+    // nape is its inside, which faces her (RikuFig.draw shades it as the outside it is the back of).
+    const SKIN_SH = P.C(R0.skinShade).slice(0, 3).join(), RIB_SH = P.C(R0.ribShade).slice(0, 3).join();
     const lightOf = (S) => (col, k = 0) => {
         let c = P.C(col).slice(0, 3);
-        if (c.map(Math.round).join() === SKIN_SH) c = P.C(R0.skin).slice(0, 3);
+        const key = c.map(Math.round).join();
+        if (key === SKIN_SH) c = P.C(R0.skin).slice(0, 3);
+        if (key === RIB_SH) return P.mix(nightC(P.C(R0.rib)), mulC(beamC(P.C(R0.rib)), [0.9, 0.9, 0.94]), S);
         return P.mix(nightC(c), beamC(c), S * smooth(-0.3, 0.15, k));
     };
     const toCss = (c) => P.css(c);
@@ -152,7 +173,6 @@
         const CM = [k * Math.cos(rho), k * Math.sin(rho), -k * Math.sin(rho), k * Math.cos(rho), e[0], e[1]];
         const R = { C, cam: camF(C), base, CM, probe, eye: e, k, rho };
         RIGS.set(key, R);
-        if (typeof console !== 'undefined') console.log('rikuclose card', JSON.stringify({ sh, k: +k.toFixed(4), rho: +rho.toFixed(4), eye: e.map((q) => +q.toFixed(1)), eyeW: probe && +probe.eyeW.toFixed(2), frontW: probe && +probe.frontW.toFixed(2), farW: probe && +probe.farW.toFixed(2), pxm: probe && +probe.pxm.toFixed(1) }));
         return R;
     }
     // a scratch canvas the size of the frame, cleared, with g's transform (nothing carried between frames)
@@ -189,7 +209,7 @@
         const off = Math.max(0, rr - 0.86), tip = p[2] ? 1 : 0, low = smooth(-10, 50, p[1]);
         const w = [WIND[0], WIND[1] * (1 - 0.75 * low)], wl = Math.hypot(w[0], w[1]);
         // (the nape's hair stays down over his nape: the wind lifts it less)
-        const amt = k * (70 * off + 16 * tip * (0.6 + 0.4 * smooth(0.6, 1.1, rr))) * (1 - 0.65 * smooth(0, 60, p[1]));
+        const amt = k * (100 * off + 24 * tip * (0.6 + 0.4 * smooth(0.6, 1.1, rr))) * (1 - 0.65 * smooth(0, 60, p[1]));
         // the flutter: each tip its own phase, a new drawing every two frames
         const fl = tip ? 0.16 * Math.sin(TAU * (tw * 1.55 + hash(i, 3))) + 0.09 * Math.sin(TAU * (tw * 2.7 + hash(i, 7))) : 0.05 * Math.sin(TAU * (tw * 1.3 + hash(i, 5)));
         const c = Math.cos(fl), s = Math.sin(fl), ux = w[0] / wl, uy = w[1] / wl, vx = ux * c - uy * s, vy = ux * s + uy * c;
@@ -218,7 +238,7 @@
     // underside reaches]. Far side first (the near side's are nearer the camera).
     const LOCKS = [
         [74, -104, 1.12, 9, 0.16], [62, -124, 1.2, 11, 0.2], [48, -142, 1.3, 12, 0.13], [33, -156, 1.4, 13, 0.21], [18, -166, 1.5, 13, 0.15],
-        [3, -172, 1.62, 13, 0.22], [-12, -181, 1.52, 13, 0.14], [-27, -190, 1.6, 12, 0.2], [-41, -198, 1.46, 12, 0.12], [-53, -206, 1.4, 11, 0.17], [-62, -214, 1.3, 9, 0.11],
+        [3, -170, 1.74, 13, 0.22], [-12, -181, 1.52, 13, 0.14], [-27, -188, 1.7, 12, 0.2], [-41, -198, 1.46, 12, 0.12], [-53, -204, 1.56, 11, 0.17], [-62, -214, 1.3, 9, 0.11],
     ];
     const toSk = (p) => [(p[0] - SKULL.c[0]) / SKULL.r[0], (p[1] - SKULL.c[1]) / SKULL.r[1]];
     const fromSk = (a, r) => [SKULL.c[0] + SKULL.r[0] * r * Math.cos(a), SKULL.c[1] + SKULL.r[1] * r * Math.sin(a)];
@@ -256,6 +276,16 @@
         const sh = outer.slice(J(u0), J(u1) + 1), shIn = inner.slice(J(u0 + 0.05), J(u1 - 0.04) + 1).reverse();
         return { shape, lit: [[...lit[0], 1], ...lit.slice(1), ...litIn.reverse().slice(0, -1)], sheen: [[...sh[0], 1], ...sh.slice(1, -1), [...sh[sh.length - 1], 1], ...shIn], mid, outer };
     }
+    // A few loose strands torn off the crown by the wind, thin and long, streaming back past the
+    // head: [root x, y on the crown, their way (degrees), length, how much they bow], each
+    // whipping on twos out of step with the others.
+    const WISPS = [[-30, -146, -168, 62, 0.25], [-58, -136, -176, 54, -0.2], [-80, -118, -186, 48, 0.3], [6, -150, -160, 44, -0.25]];
+    function wispOf(Wp, i, k, tw) {
+        const [x, y, a0, ln0, bow] = Wp, a = (a0 + 7 * Math.sin(TAU * (tw * 1.6 + hash(i, 71))) + 4 * Math.sin(TAU * (tw * 2.8 + hash(i, 73)))) * DEG, ln = ln0 * k;
+        const b = bow * (1 + 0.5 * Math.sin(TAU * (tw * 2.1 + hash(i, 79)))), pts = [];
+        for (let j = 0; j <= 8; j++) { const u = j / 8, d = ln * u, side = b * ln * 0.35 * Math.sin(Math.PI * u) * (0.6 + 0.4 * u); pts.push([x + Math.cos(a) * d - Math.sin(a) * side, y + Math.sin(a) * d + Math.cos(a) * side]); }
+        return pts;
+    }
     // the whole hair at one drawing
     function gustOf(k, tw) {
         const H = HEAD, cm = (s, sd) => carrySpec(s, k, tw, sd);
@@ -266,7 +296,7 @@
             mass: cm(H.mass, 0), under: H.under.map((s, j) => cm(s, 300 + j * 20)), tuftShade: H.tuftShade.map((s, j) => cm(s, 400 + j * 20)),
             tuftLines: H.tuftLines.map((s, j) => cm(s, 600 + j * 10)), lights: H.lights.map((s, j) => cm(s, 800 + j * 10)),
             cap: [...capTop, ...edge], edge,
-            locks: LOCKS.map((Lk, i) => lockOf(Lk, i, k, tw)),
+            locks: LOCKS.map((Lk, i) => lockOf(Lk, i, k, tw)), wisps: WISPS.map((Wp, i) => wispOf(Wp, i, k, tw)),
         };
     }
 
@@ -359,6 +389,8 @@
             Cel.within(g, Lk.shape, () => { Cel.fill(g, Lk.lit, PA.under); Cel.fill(g, Lk.sheen, PA.sheen); });
             Cel.line(g, Lk.shape, { w: FW, color: PA.hl, seed: 'lk' + i, closed: true, taper: [0.05, 0.05] });
         }
+        // the loose strands (a hair's width that tapers to nothing, the trace line's own paint)
+        G.wisps.forEach((sp, i) => Cel.line(g, sp, { w: LW * 1.25, color: PA.ink, seed: 'ws' + i, taper: [0.15, 0.9], tip: 0.05, press: 0 }));
         // their outer edge against the sky: the trace line
         G.locks.forEach((Lk, i) => Cel.line(g, Lk.outer.slice(Math.round(Lk.outer.length * 0.25)), { w: LW, color: PA.ink, seed: 'lo' + i, taper: [0.5, 0.05], tip: 0.3 }));
         // the hairline against his forehead
@@ -381,11 +413,9 @@
 
     /** Bars 96–97: his face lit by her from below the bank, his hair blown back. */
     function faceLit(g, env, t, o = {}) {
-        if (RikuFig._dev) o = { ...o, ...RikuFig._dev };
         const ev = o.events ?? {}, tw = twos(t), S = clamp((ev.beam ?? 1) * 0.6 + 0.4);
         if (o.back) o.back(g);
         const R = rigOf(o.shot ?? SHOT), L = lightOf(S), PA = headPaints(S), G = gustOf(o.wind ?? 1, tw);
-        if (o.diag) Object.assign(PA, { hair: '#d02020', under: '#2040ff', sheen: '#20c040', hl: '#ffff00' });
         g.save();
         if (o.flip) { g.translate(1440, 0); g.scale(-1, 1); }
         // the hair behind his face
@@ -393,16 +423,14 @@
         // his body, from RikuFig.draw on a scratch canvas, its own hair cut out of it
         const sg = scratch(g);
         RikuFig.draw(sg, R.cam, 0, 0, L, { ...R.base, camera: R.C, face: { look: [5, 3] } });
-        if (!o.raw) cutHair(sg, R.CM);
+        cutHair(sg, R.CM);
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(SCR, 0, 0); g.restore();
-        if (!o.raw) {
-            // his face over its face, the features, the hair over his forehead
-            g.save(); g.transform(...R.CM);
-            faceSkin(g, PA);
-            faceFeatures(g, PA, { look: [4.5, 3.2], wide: 0.55, brow: -4.5, lightT: t });
-            hairFront(g, PA, G);
-            g.restore();
-        }
+        // his face over its face, the features, the hair over his forehead
+        g.save(); g.transform(...R.CM);
+        faceSkin(g, PA);
+        faceFeatures(g, PA, { look: [4.5, 3.2], wide: 0.55, brow: -4.5, lightT: t });
+        hairFront(g, PA, G);
+        g.restore();
         g.restore();
         return R.C;
     }
@@ -428,14 +456,17 @@
     const WINS = [[0.05, 0.03], [0.14, 0.07], [0.17, 0.04], [0.33, 0.16], [0.33, 0.1], [0.4, 0.06], [0.44, 0.04], [0.57, 0.06], [0.67, 0.04], [0.77, 0.1], [0.79, 0.05], [0.9, 0.03]];
     function eyePaints(t, k, S) {
         const AL = typeof SkyEv !== 'undefined' && SkyEv.auroraLight ? SkyEv.auroraLight(t, k) : null;
-        const C = (h) => P.C(h).slice(0, 3), base = (h) => P.mix(nightC(C(h)), beamC(C(h)), 0.62 + 0.15 * S);
+        const C = (h) => P.C(h).slice(0, 3), base = (h) => P.mix(nightC(C(h)), beamC(C(h)), 0.4 + 0.15 * S);
         const tint = (c, kk) => (AL ? P.C(AL.tint(c, kk)).slice(0, 3) : c), paint = (h, kk = -0.3) => toCss(tint(base(h), kk));
-        const skin = tint(base(R0.skin), -0.3);
-        const eye = Object.fromEntries(Object.entries(R0).filter(([, v]) => typeof v === 'string' && v[0] === '#').map(([n, v]) => [n, paint(v, 0)]));
+        // (his skin as the close-up under the column has it (the column is still down behind him),
+        // the aurora's green over what faces up: his brow ridge and forehead)
+        const skin0 = mulC(beamC(C(R0.skin)), [0.97, 0.96, 0.98]), skin = tint(skin0, -1);
+        // (the eyes' paints brighter than the skin's: the white and the iris give back the sky's light)
+        const eye = Object.fromEntries(Object.entries(R0).filter(([, v]) => typeof v === 'string' && v[0] === '#').map(([n, v]) => [n, toCss(tint(n === 'white' ? P.mix(beamC(C(v)), [236, 238, 252], 0.45) : P.mix(beamC(C(v)), nightC(C(v)), 0.22), 0.3))]));
         return {
-            ink: toCss(P.mix(C(Cel.INK), nightC(C(Cel.INK)), 0.4)), hl: toCss(C(R0.hairLine)),
-            skin: toCss(skin), top: toCss(tint(base(R0.skin), 1)), socket: toCss(mulC(skin, [0.8, 0.76, 0.92])), socketDeep: toCss(mulC(skin, [0.7, 0.66, 0.86])),
-            hair: toCss(nightC(C(R0.hair))), hairLt: toCss(tint(P.mix(nightC(C(R0.hairLight)), [70, 80, 120], 0.5), 1)), brow: toCss(nightC(C(R0.hairDark))), browHair: toCss(P.mix(nightC(C(R0.hairLight)), [64, 72, 108], 0.5)),
+            ink: toCss(P.mix(C(Cel.INK), nightC(C(Cel.INK)), 0.15)), hl: toCss(C(R0.hairLine)),
+            skin: toCss(skin), top: toCss(P.mix(skin, tint(skin0, 1), 0.55)), socket: toCss(mulC(skin, [0.9, 0.88, 0.94])),
+            hair: toCss(nightC(C(R0.hair))), hairLt: toCss(tint(P.mix(nightC(C(R0.hairLight)), [70, 80, 120], 0.5), 1)), brow: toCss(nightC(C(R0.hairDark))), browHair: toCss(P.mix(nightC(C(R0.hairLight)), [92, 98, 138], 0.7)),
             eye, win: 'rgba(255, 214, 150, 0.85)', AL,
         };
     }
@@ -472,7 +503,12 @@
             Cel.line(g, irisSpec, { closed: true, w: Cel.FINE * 1.8, color: C.ring, press: 0, seed: 'eiris' });
         });
         // the sky in it: within the iris, under the lash
-        Cel.within(g, inner, () => Cel.within(g, irisSpec, () => refl(ix, iy, rx, ry, null)));
+        Cel.within(g, inner, () => Cel.within(g, irisSpec, () => {
+            refl(ix, iy, rx, ry, null);
+            // (the pupil stays the darkest thing in it: the sky over it at half)
+            const pk = 1 - 0.3 * st.wide;
+            g.globalAlpha = 0.55; Cel.fill(g, Cel.ellipse(ix, iy + ry * 0.02, rx * E.pupil.rx * pk, ry * E.pupil.ry * pk, 0, 14), C.pupil); g.globalAlpha = 1;
+        }));
         // the lights, the curtains in them too
         Cel.within(g, inner, () => E.lights.forEach((h, i) => {
             const tw = 1 + 0.07 * Math.sin(twos(st.lightT) * 9 + i * 2.1), L = Cel.ellipse(ix + h.x, iy + h.y, h.rx * tw, h.ry * tw, h.rot ?? 0, 14);
@@ -508,7 +544,6 @@
     }
     /** Bar 103's second half: the aurora in his eyes. */
     function eyesClose(g, env, t, o = {}) {
-        if (RikuFig._dev) o = { ...o, ...RikuFig._dev };
         const ev = o.events ?? {}, k = o.mirror === false ? 0 : clamp(ev.aurora ?? 1), S = clamp(ev.beam ?? 0), tw = twos(t);
         const t0 = o.from ?? (typeof Song !== 'undefined' && Song.B ? Song.B(103) + (Song.B(104) - Song.B(103)) / 2 : t), u = clamp((tw - t0) / 0.8);
         const s = ECU.s * (1 + ECU.push * smooth(0, 1, u)), PA = eyePaints(t, k, S), W = 1440, H = 1080;
@@ -517,16 +552,18 @@
         g.save();
         g.fillStyle = PA.skin; g.fillRect(0, 0, W, H);
         g.translate(W / 2, H / 2); g.scale(s, s); g.translate(-ECU.c[0], -ECU.c[1]);
-        // the skin: what faces up (the brow ridge, the forehead) in the aurora's green; the sockets
-        // under the brows in shade, deeper at the inner corners; the near side turning away
+        // the skin (the aurora's green on it, faint): under each brow the socket in a little shade,
+        // from the brow down to the lid's crease; the near side turning away
         Cel.fill(g, HEAD.face, PA.skin);
         Cel.within(g, HEAD.face, () => {
-            Cel.fill(g, [[-80, -40], [-60, -46], [-40, -50], [-20, -52], [0, -52], [20, -50], [40, -46], [60, -40], [80, -36], [80, -120], [-80, -120]], PA.top);
+            // (the top: from just over the brows, following them)
+            const ridge = [...Cel.move(HEAD.near.brow, 0, ECU.brow - 4.5)].reverse().concat(Cel.move(HEAD.far.brow, 0, ECU.brow - 4.5));
+            Cel.fill(g, [...ridge, [90, -130], [-90, -130]], PA.top);
             for (const E of [HEAD.near, HEAD.far]) {
-                const cr = E.crease, upS = [...cr.map((p) => [p[0], p[1] - 5]), ...[...E.upper].reverse().map((p) => [p[0], p[1] + 1])];
-                Cel.fill(g, upS, PA.socket);
+                const b = Cel.move(E.brow, 0, ECU.brow + E.browW * 0.3), cr = E.crease.map((p) => [p[0], p[1] - 3]);
+                const lo = b[0][0] > b[b.length - 1][0] ? cr : [...cr].reverse();
+                Cel.fill(g, [[...b[0], 1], ...b.slice(1, -1), [...b[b.length - 1], 1], ...(lo[0][0] < lo[lo.length - 1][0] === b[0][0] < b[b.length - 1][0] ? [...lo].reverse() : lo)], PA.socket);
             }
-            Cel.fill(g, [[-2, -18, 1], [4, -14], [9, -6], [12, 6], [12, 18, 1], [8, 8], [4, -2], [0, -10]], PA.socket);
             Cel.fill(g, LIT.near, PA.socket);
         });
         // the brows, a little raised
@@ -542,7 +579,7 @@
             g.save();
             g.translate(cx, 0); g.scale(-1, 1); g.translate(-cx, 0);
             const roof = [...ROOFS.map(([fx, fh]) => [x0 + fx * w, yH - fh * h]), [x0 + w, yT - 1], [x0, yT - 1]];
-            Cel.within(g, roof, () => SkyEv.auroraPatch(g, x0, yT, w, h, t, k, { op: op ?? 'lighter', az: o.az }));
+            Cel.within(g, roof, () => SkyEv.auroraPatch(g, x0, yT, w, h, t, k, { op: op ?? 'lighter', az: o.az, a: op ? 1 : 1.7 }));
             if (!op) for (const [fx, fy] of WINS) Cel.fill(g, Cel.ellipse(x0 + fx * w, yH - fy * h, Math.max(0.18, rx * 0.025), Math.max(0.15, rx * 0.02), 0, 6), PA.win);
             g.restore();
         };
@@ -564,5 +601,4 @@
     RikuFig.faceLit = faceLit;
     RikuFig.eyesClose = eyesClose;
     RikuFig.CLOSE_LIT = SHOT;
-    RikuFig._closeRig = rigOf;   // (dev: a shot's camera and card, logged)
 })();

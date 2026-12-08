@@ -561,9 +561,15 @@
             const ax = unit(sub(Fa.own(arm.elbow), S)), n1 = perp(Math.abs(ax[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], ax), n2 = cross(ax, n1);
             return { S, ax, n1, n2 };
         };
-        const sleeveBox = (i, A) => { const U = upperOf(i, A); return { c: Fa.world(add(U.S, mul(U.ax, 0.045))), ax: [Fa.dir(U.ax), Fa.dir(U.n1), Fa.dir(U.n2)], h: [0.063, 0.046, 0.046] }; };
-        left.hand.behind = [...hisBox, sleeveBox(1, left)];
-        right.hand.behind = [torso, sleeveBox(0, right)];
+        // (two boxes inside the sleeve's shape, AkaneFig's SLV: the puff to t 0.085, then the band to
+        // 0.106, its own radius; one box the puff's width all the way down hid the arm under the band
+        // where it goes back from the camera, and the arm came out of the air below the sleeve)
+        const sleeveBox = (i, A) => {
+            const U = upperOf(i, A), bx = (t0, t1, r) => ({ c: Fa.world(add(U.S, mul(U.ax, (t0 + t1) / 2))), ax: [Fa.dir(U.ax), Fa.dir(U.n1), Fa.dir(U.n2)], h: [(t1 - t0) / 2, r, r] });
+            return [bx(-0.02, 0.085, 0.038), bx(0.085, 0.106, 0.029)];
+        };
+        left.hand.behind = [...hisBox, ...sleeveBox(1, left)];
+        right.hand.behind = [torso, ...sleeveBox(0, right)];
         const sw = 0.5 + 0.5 * Math.sin(tw * 9.1), sw2 = Math.sin(tw * 6.3 + 1);
         const pose = { ...PO, legs, arms: [right, left], skirt: { swing: [0.012 * sw2, -(0.08 + 0.04 * sw)] }, hang: -3.2, part: 0, camera: C, noBox: true };
         // side-on, a camera a little behind her side is taken as at her side (the figure then draws
@@ -591,7 +597,7 @@
             hull2(pts).forEach((q, k) => (k ? clip.lineTo(q[0], q[1]) : clip.moveTo(q[0], q[1])));
             clip.closePath();
             const out2 = { W: add(U.S, mul(U.ax, -0.4)), hand: { u: mul(U.ax, -1), w: U.n1, pose: right.hand.pose, swivel: U.n2, size: HER_ARM.hand, few: true } };
-            out2.hand.behind = [torso, sleeveBox(0, out2)];
+            out2.hand.behind = [torso, ...sleeveBox(0, out2)];
             // (drawn aside, kept inside that region with a soft edge, laid over the first drawing)
             const cv = g.canvas, W0 = cv.width, H0 = cv.height;
             if (!OVER || OVER.width !== W0 || OVER.height !== H0) OVER = new OffscreenCanvas(W0, H0);
@@ -654,7 +660,10 @@
         if (typeof Walkman === 'undefined') return null;
         const k = clamp(o.k ?? 0), ph = o.ph ?? 0, v = 'roofs', T2 = typeof Song !== 'undefined' ? (Song.B(153) - Song.B(149)) / 8 : 0.825;
         // (the block's k is eased; the fall wants its own seconds)
-        const u = 0.5 - Math.sin(Math.asin(clamp(1 - 2 * k, -1, 1)) / 3);
+        // (k's ease undone: u goes on with the time; past k = 1 the fall goes on on the shot's own
+        // clock, o.t0 its start, bar 153 by default, so what falls leaves the frame and stays out)
+        const t0 = o.t0 ?? (typeof Song !== 'undefined' ? Song.B(153) : null), uT = t0 != null ? (twos(t, t0) - t0) / T2 : 0;
+        const u = Math.max(0.5 - Math.sin(Math.asin(clamp(1 - 2 * k, -1, 1)) / 3), k >= 1 ? uT : 0);
         const hasAir = typeof Air !== 'undefined' && Air.VIEWS?.[v], m = (hasAir && Air.VIEWS[v].marks?.run) || [0, 0, 0], x = m[0], z = m[1], y0 = m[2] ?? 0;
         const L = hasAir && Air.light ? keepSkin(Air.light(v, x, y0, z, t)) : (c) => c, LV = hasAir && Air.sunDir ? Air.sunDir(v) : [-0.4, 0.7, -0.5];
         const F = frameAt(x, z, 0), K = hisRun(ph), fr0 = beltFrame(K);
@@ -675,19 +684,36 @@
             fr = turnFr(fr, c0, unit(add(fr.U, mul(fr.N, 0.4))), -7.5 * tau);
             fr = shift(fr, [0.22 * tau, -4.9 * tau * tau, -(0.25 * tau + 2.4 * tau * tau)]);
         }
-        // the headphones: tugged off his neck once the lead is taut, then down past his hip on its end
-        const NECK = [0.075, 1.385, 0.07], tp = 0.2, tq = Math.max(0, tau - tp);
-        const php = tau > tp ? add(NECK, [0.16 * smooth(0, 0.12, tq), -(1.5 * tq + 4.9 * tq * tq), -(0.4 * tq + 2.4 * tq * tq)]) : null;
+        // where the lead lies on him (his frame, from the run's pose): round the front of his right
+        // hip, up the right of his chest, to the headphones round his neck (above the frame)
+        const shoM = mul(add(K.sho[0], K.sho[1]), 0.5);
+        const HIPF = [K.pel[0] + 0.13, K.pel[1] + 0.1, K.pel[2] + 0.105], CHEST = [shoM[0] + 0.1, shoM[1] - 0.17, shoM[2] + 0.085], NECK = [shoM[0] + 0.06, shoM[1] + 0.06, shoM[2] + 0.07];
+        // the headphones: tugged off his neck once the lead is taut, then down past his hip on its
+        // end (slower than a free fall: three drawings in the frame)
+        const tp = 0.06, tq = Math.max(0, tau - tp);
+        const php = tau > tp ? add(NECK, [0.16 * smooth(0, 0.12, tq), -(0.6 * tq + 3.0 * tq * tq), -(0.4 * tq + 2.4 * tq * tq)]) : null;
         // him: the run with his right hand forward in hers (she is out of the frame)
         RikuFig.run(g, cam, x, z, L, { ph, t, camera: C, hand: 'akane', walkman: false, phones: false, psi: 0, light: LV });
         const W = (p) => F.world(p), wfr = { o: W(fr.o), U: F.dir(fr.U), D: F.dir(fr.D), N: F.dir(fr.N) };
-        // the lead: from the plug up his side to his neck, slack; taut as the walkman falls; then to the headphones
-        const pl = Walkman.plug(wfr), top = php ? W(php) : W(NECK), d = len(sub(top, pl.at)), LEN = 0.62;
-        const sag = Math.sqrt(Math.max(0, LEN * LEN - d * d)) * 0.45;
-        const ctl = add(add(mul(add(pl.at, top), 0.5), mul(F.dir([1, 0, 0]), sag * 0.5)), [0, -sag * 0.6, 0]), lead = [];
-        for (let i = 0; i <= 24; i++) {
-            const s2 = i / 24, a = (1 - s2) * (1 - s2), b = 2 * s2 * (1 - s2), c2 = s2 * s2;
-            lead.push(C.pt([pl.at[0] * a + ctl[0] * b + top[0] * c2, pl.at[1] * a + ctl[1] * b + top[1] * c2, pl.at[2] * a + ctl[2] * b + top[2] * c2]));
+        // the lead: out of the plug, round his hip and up his chest, slack; as the walkman drops it
+        // goes taut and slides off his hip, then straight from his chest; once the headphones are
+        // off, from the walkman to them, both falling
+        const pl = Walkman.plug(wfr), at0 = F.own(pl.at), out0 = F.ownDir(pl.dir ?? [0, 1, 0]);
+        const taut = smooth(0, 0.1, tau), off = php ? smooth(0, 0.06, tq) : 0;
+        const onSeg = (A, B, u) => lerp3(A, B, u);
+        let pts = [at0, add(at0, mul(out0, 0.03)), lerp3(HIPF, onSeg(at0, CHEST, 0.45), taut), CHEST, php ?? NECK];
+        if (php) pts = pts.map((q, i) => (i === 0 ? q : lerp3(q, onSeg(at0, php, i / (pts.length - 1)), off)));
+        // (a little slack between the points: it hangs a little)
+        const sagK = 0.02 * (1 - taut) + 0.03 * off;
+        const lead = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+            for (let k2 = i ? 1 : 0; k2 <= 8; k2++) {
+                const u2 = k2 / 8, u3 = u2 * u2, u4 = u3 * u2;
+                const q = [0, 1, 2].map((j) => 0.5 * (2 * p1[j] + (p2[j] - p0[j]) * u2 + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * u3 + (3 * p1[j] - p0[j] - 3 * p2[j] + p3[j]) * u4));
+                q[1] -= sagK * Math.sin(Math.PI * u2);
+                lead.push(C.pt(W(q)));
+            }
         }
         const wd = 0.0021 * C.P({ x: pl.at[0], y: pl.at[1], z: pl.at[2] }).s, plugCol = P.css(L(P.C('#3a3a44'), 0.2));
         Cel.line(g, lead, { w: wd + Cel.LINE * 1.1, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: 'hsl' });

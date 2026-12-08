@@ -1517,6 +1517,7 @@ const Mob = (() => {
      */
     function sit(B, o = {}) {
         if (o.seat !== undefined) return seatK(B, o);
+        if (o.ground) return groundK(B, o);
         const wz = o.wall ?? -0.34, s = smooth(0, 1, clamp(o.drop ?? 0)), p = clamp(o.pant ?? 0), hb = smooth(0, 1, clamp(o.headBack ?? 0)), home = smooth(0, 1, clamp(o.home ?? 1));
         const hip0 = B.thigh + B.shin + B.ank, Lt = B.shY - 0.012 - B.hipY, at = o.at ?? [0, wz + 0.15];
         const pel = [lerp(at[0], 0, home) * (1 - s), lerp(hip0 - 0.02, 0.105, s), lerp(lerp(at[1], wz + 0.15, home), wz + 0.34, s)];
@@ -1539,7 +1540,7 @@ const Mob = (() => {
         // (o.meet, the roof: where her temple rests, his own frame: his left shoulder's top goes up
         // and over to it, at most 7 cm, the right a third as far, the head with them)
         if (o.meet) {
-            const top = add(K.sho[0], [0.042, 0.052, 0]), dm = sub(o.meet.at, top), d = mul(len(dm) > 0.07 ? mul(unit(dm), 0.07) : dm, o.meet.k ?? 1);
+            const top = add(K.sho[0], MEET_TOP), dm = sub(o.meet.at, top), d = mul(len(dm) > 0.07 ? mul(unit(dm), 0.07) : dm, o.meet.k ?? 1);
             K.sho[0] = add(K.sho[0], d); K.top[0] = K.sho[0]; K.sho[1] = add(K.sho[1], mul(d, 0.33)); K.top[1] = K.sho[1]; K.head = add(K.head, mul(d, 0.5));
         }
         // the arms: hanging while he stands; slack, the hands on the path beside his hips, as he sits
@@ -1599,9 +1600,11 @@ const Mob = (() => {
         const psiB = psi - Math.PI * (1 - tr), home = from ? clamp(0.5 * tr + 0.5 * smooth(0, 0.35, drop)) : 1;
         const fo = from ? toOwn([from[0], 0, from[1]]) : null;
         const cn = can ? (can.held ? { lift: 1 } : { reach: can.reach !== undefined ? clamp((tt - can.reach) / ((can.grab ?? can.reach + 0.4) - can.reach)) : 0, lift: can.grab !== undefined ? clamp((tt - can.grab) / ((can.cheek ?? can.grab + 0.8) - can.grab)) : 0 }) : null;
-        const S = seat !== undefined ? { seat } : { drop: from ? smooth(0.35, 1, drop) : drop, pant, headBack, home, at: fo ? [fo[0], fo[2]] : undefined, wall: wz, tray, can: cn };
-        // (the roof: her temple's rest, o.shoulderAt (the world), met by his left shoulder as her head comes down)
-        if (o.shoulderAt && shoulder > 0 && seat === undefined) { const q = toOwn([o.shoulderAt[0], o.shoulderAt[1] - (y0 ?? 0), o.shoulderAt[2]]); S.meet = { at: q, k: smooth(0, 1, clamp(shoulder)) }; }
+        const S = seat !== undefined ? { seat } : ground ? { ground: true } : { drop: from ? smooth(0.35, 1, drop) : drop, pant, headBack, home, at: fo ? [fo[0], fo[2]] : undefined, wall: wz, tray, can: cn };
+        // (the roof: her temple's rest, o.shoulderAt (the world, at her lean 1): on the ground he
+        // sits so that his left shoulder's top is under it all through the shot; slumped against a
+        // wall, his shoulder goes up to it as her head comes down, o.shoulder)
+        if (o.shoulderAt && seat === undefined && (ground || shoulder > 0)) { const q = toOwn([o.shoulderAt[0], o.shoulderAt[1] - (y0 ?? 0), o.shoulderAt[2]]); S.meet = { at: q, k: ground ? 1 : smooth(0, 1, clamp(shoulder)) }; }
         const K = sit(B, S), c = Math.cos(psiB), s = Math.sin(psiB);
         // (his frame turns with him while he turns round: the pose's points are about his hips' mark)
         const W = (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], Wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
@@ -1907,6 +1910,43 @@ const Mob = (() => {
         }
         K.head = [0, shY + 0.235, shz + 0.045];
         K.armAt = [0, 1].map((i) => { const sd = i ? 1 : -1; return armTo(B, shoOf(K, i), [sd * 0.125, sY + 0.19, 0.3], [sd * 0.05, -0.35, 1], [sd * 0.25, 1, 0], [sd, -0.3, -0.6], SIT_SLACK); });
+        return K;
+    }
+
+    // On the deck with his back to a post (the solo's roof: the tank stand's front right leg): sat
+    // on his seat, the knees drawn up, the feet flat, the back leaning a little; the forearms
+    // resting on his knees, the hands hanging loose in front of his shins, the approved hanging
+    // hand (STAND_HAND) (ref: a young man sitting on the ground, knees up, forearms on his knees,
+    // hands dangling; scratchpad refs/ground/). o.meet { at } (his own frame: her right temple
+    // as she rests on him): he sits towards her, his hips at most 10 cm across, his shoulders
+    // leaning after them at most 9 cm, his back's lean set by its depth (5° to 20°), his left
+    // shoulder lifted or dropped at most 4 cm, so his left shoulder's top is under it: placed
+    // so for the whole shot (he does not move as her head comes down)
+    // (his left shoulder's top over its joint, 4 cm in towards the neck: the shirt's top there,
+    // measured on him alone level with his shoulders, from in front and from behind)
+    const MEET_TOP = [0.042, 0.081, 0];
+    function groundK(B, o) {
+        const Lt = B.shY - 0.012 - B.hipY, m = o.meet?.at, so = B.sh - 0.03;
+        const dzT = m ? clamp(m[2], -Lt * Math.sin(0.35), -Lt * Math.sin(0.09)) : -Lt * Math.sin(0.17);
+        const dx = m ? m[0] - (-so + MEET_TOP[0]) : 0, hx = clamp(dx * 0.6, -0.1, 0.1), sx = clamp(dx - hx, -0.09, 0.09);
+        const pel = [hx, 0.105, 0], shY = pel[1] + Math.sqrt(Math.max(0.01, Lt * Lt - dzT * dzT - sx * sx)), shz = pel[2] + dzT;
+        const K = { B, dy: pel[1] - (B.thigh + B.shin + B.ank), ph: 0, still: true, sit: 1, pel, yawP: 0, yawC: 0, drop: 0, list: 0, listC: 0, chest: [hx + sx * 0.6, dzT * 0.78], hip: [], knee: [], ank: [], foot: [], sho: [], top: [], lagX: 0, lagY: 0 };
+        for (const i of [0, 1]) {
+            const sd = i ? 1 : -1, h = [hx + sd * B.hj, pel[1], pel[2]], a = [hx + sd * (i ? 0.15 : 0.12), B.ank, i ? 0.5 : 0.54];
+            K.hip.push(h); K.knee.push(elbowAt(h, a, B.thigh, B.shin, [sd * 0.15, 1, 0.3])); K.ank.push(a); K.foot.push({ a: 0, yaw: sd * 0.12 });
+            // (leaning to a side drops that side's shoulder; half as far as the lean's turn would,
+            // the back bending into it)
+            K.sho.push([hx + sx + sd * so, shY - (0.5 * sd * sx * so) / Lt, shz]); K.top.push(K.sho[i]);
+        }
+        if (m) {
+            const r = clamp(m[1] - (K.sho[0][1] + MEET_TOP[1]), -0.04, 0.04);
+            K.sho[0] = add(K.sho[0], [0, r, 0]); K.top[0] = K.sho[0]; K.sho[1] = add(K.sho[1], [0, r * 0.33, 0]); K.top[1] = K.sho[1];
+        }
+        const sC = mul(add(K.sho[0], K.sho[1]), 0.5);
+        K.head = [sC[0], sC[1] + 0.235, sC[2] + 0.045];
+        // the forearms over the knees, the wrists just past them on their inner side, the hands
+        // hanging, their backs forward and out, the elbows out and down beside the thighs
+        K.armAt = [0, 1].map((i) => { const sd = i ? 1 : -1, kn = K.knee[i]; return armTo(B, shoOf(K, i), add(kn, [-sd * 0.03, 0.025, 0.05]), [-sd * 0.12, -0.9, 0.35], [sd * 0.3, 0.3, 0.9], [sd * 0.8, -0.4, -0.2], STAND_HAND); });
         return K;
     }
 

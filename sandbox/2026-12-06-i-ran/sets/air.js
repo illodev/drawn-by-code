@@ -2395,7 +2395,8 @@ const Air = (() => {
             const q = c.pt(p), sc = c.scaleAt(p), W2 = hp.w * sc, H2 = hp.h * sc;
             if (q[0] + W2 * 0.6 < -40 || q[0] - W2 * 0.6 > W + 40 || q[1] - H2 * 1.1 > H + 20 || W2 < 3) continue;
             const az = Math.atan2(hp.x, hp.z) / DEG + azOff, da = Math.abs(((az - SUN.az + 540) % 360) - 180), toSun = 1 - smooth(8, 60, da);
-            const hz = dawnAt(az, 0.6), far = clamp((1 - Math.exp(-hp.z / (o.haze ?? 30000))) * (hp.tower ? 0.5 : 0.85)), mist = o.mist ?? AUR_DECK[3];
+            // (the air between: the horizon's glow paled, so the far heads go light, never brown)
+            const hz = mix(dawnAt(az, 2.5), pc('#cbc8da'), 0.55), far = clamp((1 - Math.exp(-hp.z / (o.haze ?? 40000))) * (hp.tower ? 0.5 : 0.8)), mist = o.mist ?? AUR_DECK[3];
             const puffs = pile(W2, H2, 'air/hf/' + o.seed + hp.sd, hp.tower ? { floor: 0.22, wide: 0.3, base: false } : { floor: 0.32, wide: 0.36, base: true, heads: [[(r() - 0.5) * 0.6, 1], [(r() - 0.5) * 1.4, 0.45 + r() * 0.35], [(r() - 0.5) * 1.6, 0.25 + r() * 0.25]] });
             for (const u of puffs) {
                 // (the foot in the deck's mist: the lowest fifth goes over to the deck's paint)
@@ -2404,17 +2405,18 @@ const Air = (() => {
                 u.airK = clamp(far + 0.7 * foot * (1 - far));
                 u.rim = 0.3 + 0.55 * toSun;
             }
-            const pal = TOPPAL.map((col, j) => mix(col, [pc('#9a8aa0'), pc('#c4a6ac'), pc('#f0bf98'), pc('#ffd498'), pc('#fff2d6')][j], toSun * 0.6));
+            // (the cloudtops' paints: lilac-grey shade, gold light; the light warmer towards the sun)
+            const pal = TOPPAL.map((col, j) => (j < 2 ? col : mix(col, [0, 0, pc('#f0bf98'), pc('#ffd498'), pc('#fff2d6')][j], toSun * 0.6)));
             // (a tall narrow tower's rounds stand out past its width: the box allows for them)
             const bw = W2 * 0.56 + H2 * 0.3, box = { x: -bw, y: -H2 * 1.15, w: bw * 2, h: H2 * 1.4 };
             g.save(); g.translate(q[0], q[1]);
-            volume(g, puffs, box, { k: clamp(260 / Math.max(W2, H2), 0.45, 2), L, c: pal, seed: 'air/hf' + hp.sd, h: H2, rim: 0.35, shd: 0.22 });
+            volume(g, puffs, box, { k: clamp(260 / Math.max(W2, H2), 0.45, 2), L, c: pal, seed: 'air/hf' + hp.sd, h: H2, rim: 0.35, shd: 0.22, th: o.th ?? [0.2, 0.37, 0.53, 0.74] });
             g.restore();
         }
         return heaps.length;
     }
     // the deck under the heaps: stratocumulus in the heaps' shade, lilac-blue, its rolls flat and soft
-    const AUR_DECK = ['#7d84a4', '#8f95b3', '#a2a5c0', '#b8b6cd', '#cdc6d8'].map(pc);
+    const AUR_DECK = ['#636c8f', '#727c9d', '#8891ae', '#9fa5c0', '#b7b9ce'].map(pc);
 
     // ==================================================================================== AURORA
     // They run towards us from the front at their height, through the aurora's last curtains at
@@ -2433,7 +2435,8 @@ const Air = (() => {
         ins: { f: 1800, cy: 500, depth: 4.6 },
         wash(t) {
             const k = 1 - smooth(B(155), B(157), t);
-            if (typeof SkyEv !== 'undefined' && SkyEv.insideLight) { const w = SkyEv.insideLight(t, k, { depth: 4.6 }); return { col: mix(pc(w.col), pc(w.mag), 0.3), k: clamp(0.18 * k + w.a) }; }
+            // (capped: as a curtain passes through them it tints their fronts, it never turns a face green)
+            if (typeof SkyEv !== 'undefined' && SkyEv.insideLight) { const w = SkyEv.insideLight(t, k, { depth: 4.6 }); return { col: mix(pc(w.col), pc(w.mag), 0.3), k: clamp(0.18 * k + w.a, 0, 0.42) }; }
             return { col: mix(pc('#62cc9c'), pc('#c4609c'), 0.3 + 0.2 * Math.sin(t * 3)), k: 0.3 * k };
         },
     };
@@ -2446,7 +2449,7 @@ const Air = (() => {
             // the deck far below (its rolls flat, soft and low in contrast), then the heaps standing on
             // it, far to near, with the towers among them; the light from the low sun ahead on the left,
             // kept a little to the side so their faces to us read as vapour, not as a wall of shade
-            const L = norm([-0.75, -0.5, -0.45]), box = { x: -20, y: c.cy + 10, w: W + 40, h: H - c.cy + 20 };
+            const L = norm([-0.7, -0.6, -0.42]), box = { x: -20, y: c.cy + 10, w: W + 40, h: H - c.cy + 20 };
             seaOfCloud(gg, c, { H: v.deck, R: 110, d0: 5200, seed: 'air/aur/deck', azOff: v.azOff, pal: AUR_DECK, flat: 2.3, heads: false, L, k: 0.6, haze: 24000, rimK: 0.4, th: [0.2, 0.38, 0.58, 0.82], box });
             heapField(gg, c, { seed: 'aur', z0: 2900, z1: 45000, cell: 1300, fill: [0.42, 0.8], clump: 0.6, h: [260, 1450], Hd: v.deck, azOff: v.azOff, L, towers: AUR_TOWERS });
             seaGlare(gg, c, v.azOff, v.sea);
@@ -2627,9 +2630,13 @@ const Air = (() => {
     // last of the sea of cloud breaking up, sliding slowly by (they run 4.8 m/s, 300 m above it).
     // (Looked at: aerial photographs of the Japanese coast at sunrise, e.g. the Sagami bay and the
     // Boso coast from a descending airliner; how a river plain's paddies flash in a low sun.)
+    // The two run 22 m ahead of the lens and 0.4 m under it (about 83 px tall: at 60 m they were a
+    // speck), their feet on the far hills' haze and their bodies against the bright sky over the
+    // horizon; their key kept low (keyK), so they read darker than the sky, with the ring of light
+    // under their feet.
     VIEWS.coast = {
         name: 'coast', bars: [159, 161], world: 'sky', eye: [0, 1800, 0], yaw: 90, pitch: -20, f: 1000, cy: 540, run: [0, 0, 1], azOff: 113,
-        marks: { run: [22, 1, 1797.6] }, sMid: 88, sMar: 10, figHaze: 0.02,
+        marks: { run: [22, 1, 1799.6] }, sMid: 88, sMar: 10, figHaze: 0, keyK: 0.7,
     };
     const CO = {
         shore: (x) => -400 + 0.55 * (x - 1500) - 1800 * Math.exp(-(((x - 5600) / 2300) ** 2)) + 1400 * Math.exp(-(((x - 10800) / 1600) ** 2)) + 140 * P.n1(91, x / 700) + 60 * P.n1(92, x / 170),
@@ -2767,7 +2774,13 @@ const Air = (() => {
         }
         // the railway on its viaduct, a straight line across the plain through the town
         const ry = (x) => CO.mouth[1] - 900 + (x - CO.mouth[0]) * -0.15;
-        T.R([2500, 8, ry(2500)], [14000, 8, ry(14000)], pc('#cfc6b6'), 1.4, { alpha: 0.8, taper: false });
+        // (only where it is over the land: out at sea it would be a scratch across the water)
+        for (let x = 2500, run = []; x <= 14000; x += 100) {
+            const land = ry(x) < CO.shore(x) - 80;
+            if (land) run.push(c.pt([x, 8, ry(x)]));
+            if ((!land || x + 100 > 14000) && run.length > 1) { P.stroke(g, run, 1.4, pc('#cfc6b6'), { alpha: 0.8, seed: 'rail' + x, t0: 0, t1: 0 }); run = []; }
+            else if (!land) run = [];
+        }
         // the coast road along the shore
         const rp = [];
         for (let x = 1700; x < 16000; x += 150) rp.push(c.pt([x, 1, CO.shore(x) - 160]));

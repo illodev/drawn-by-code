@@ -22,7 +22,7 @@
             const t1 = performance.now();
             if (typeof SkyEv !== 'undefined' && SkyEv.auroraWash) SkyEv.auroraWash(g, v, t, 1);
             const x = m.run[0], z = m.run[1] + m.dir * d;
-            Mob.draw(g, camOf(c, m.y), 'riku', x, z, (col, k) => Town.under(v, col, x, z, m.y, t, k, ev), { psi: m.psi, shade: 1, walk: tw * 3.2 });
+            Mob.draw(g, camOf(c, m.y), 'riku', x, z, (col, k) => Town.under(v, col, x, z, m.y, t, k, ev), { psi: m.psi, shade: 1, ph: d / 2.6 });
             Town.fore(g, env, v, t, { z: d, run: true });
             console.log('crest d ' + d.toFixed(3) + ' back ' + Math.round(t1 - t0) + ' ms, all ' + Math.round(performance.now() - t0) + ' ms');
         },

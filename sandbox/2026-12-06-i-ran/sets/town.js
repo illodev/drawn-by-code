@@ -3312,12 +3312,18 @@ const Town = (() => {
     function runLayers(view) {
         if (RUNL[view]) return RUNL[view];
         const v = VIEWS[view], half = (v.run.d1 - v.run.d0) / 2;
+        // (a card for each row of houses, at the row's own x, so that rows slide past each other as
+        // they would; the rows beyond 133 m two cards, the land a card far off)
         RUNL[view] = [
-            { name: 'hills', D: 700, hills: true },                       // far(), the land and its lights, the lanes on it
-            { name: 'far2', x0: -1e9, x1: -133, rx: -165, town: true },     // the roofs beyond
-            { name: 'far1', x0: -133, x1: -80, rx: -100, town: true },
-            { name: 'row', x0: -80, x1: -55, rx: -72, town: true },         // the first row of houses past the plots
-            { name: 'lane', x0: -70, x1: -55, rx: -66, lines: true },       // the lane in front of it: poles, lamps, wires
+            { name: 'hills', D: 700, hills: true },                                   // far(), the land and its lights, the lanes on it
+            { name: 'far3', x0: -1e9, x1: -172, rx: -203, town: true, lines: true },
+            { name: 'far2', x0: -172, x1: -133, rx: -153, town: true, lines: true },
+            { name: 'row6', x0: -133, x1: -119, rx: -125, town: true, lines: true },
+            { name: 'row5', x0: -119, x1: -106, rx: -112.5, town: true, lines: true },   // (and the line of poles at x −107)
+            { name: 'row4', x0: -106, x1: -94, rx: -100, town: true, lines: true },
+            { name: 'row3', x0: -94, x1: -80, rx: -87.5, town: true, lines: true },
+            { name: 'row2', x0: -80, x1: -55, rx: -72, town: true },                     // the first row of houses past the plots
+            { name: 'lane', x0: -70, x1: -55, rx: -66, lines: true },                    // the lane in front of it: poles, lamps, wires
         ].map((L) => { const D = L.D ?? v.eye[0] - L.rx; return { ...L, D, X0: Math.ceil((v.f * half) / D) + 30 }; });
         return RUNL[view];
     }
@@ -3441,9 +3447,11 @@ const Town = (() => {
         for (let i = 0; i < n; i++) { const t = (i / n) * 6.283, k = 0.78 + 0.34 * h01(seed * 31 + i); pts.push([x + Math.cos(t) * rx * k, y, z + Math.sin(t) * rz * k]); }
         poly(g, c.poly(pts), col, a);
     };
+    // (what grows on the path and its verge takes the lamp's light as the ground does, from its pool)
+    const GN = [0.3, 0.8, 0];
     // the crest's two worn tracks: their middles and half-widths along z
     const TRACKS = [[-26.95, 0.3, 11], [-28.55, 0.32, 23]];
-    const trackEdge = (tr, z, side) => tr[0] + side * (tr[1] + 0.05 * P.n1(tr[2], z * 0.9) + 0.025 * P.n1(tr[2] + side * 7, z * 4.1));
+    const trackEdge = (tr, z, side) => tr[0] + 0.07 * P.n1(tr[2] + 3, z * 0.23) + side * (tr[1] + 0.06 * P.n1(tr[2] + side * 5, z * 0.7) + 0.02 * P.n1(tr[2] + side * 7, z * 3.7));
     const inTrack = (x, z) => TRACKS.some((tr) => x > trackEdge(tr, z, -1) && x < trackEdge(tr, z, 1));
     // a blade of grass from its root on the ground at p3, h metres tall, leaning (dx, dz)
     function blade(g, c, p3, h, dx, dz, col, seed, wk = 1) {
@@ -3451,7 +3459,7 @@ const Town = (() => {
         P.stroke(g, [a, m, b], clamp(s * 0.0065 * wk, 0.7, 4.5), col, { t0: 1, t1: 0.08, alpha: 0.95, seed });
     }
     // the path from close to: packed earth and gravel, two tracks worn smooth by wheels and feet,
-    // loose stones on the crown and at the edges, grit, damp patches in the tracks, a leaf, a twig,
+    // loose stones on the crown and at the edges, grit, a leaf, a twig,
     // the grass that creeps in from the verge
     function crestPath(g, c) {
         const xa = -CREST.x0, xb = -CREST.x1, y = CREST.y + 0.003, up = [0, 1, 0], ez = c.eye[2], [za, zb] = zSpan(c, c.eye[0] - xb + 0.8);
@@ -3472,19 +3480,11 @@ const Town = (() => {
             groundBlob(g, c, x, z, y, 0.15 + h01(sd + 2) * 0.35, 0.3 + h01(sd + 3) * 0.6, h01(sd + 4) < 0.5 ? tone(e0, 0.025) : tone(e0, -0.03, 0.02), 0.45, sd);
         }
         // the tracks: packed smooth and lighter, a paler line down the middle of each
-        for (const tr of TRACKS) for (const [k, w, a] of [[0, 1, 0.75], [1, 0.55, 0.5]]) {
+        // (feathered: three widths, each a little lighter, so that a track has no edge you could draw)
+        for (const tr of TRACKS) for (const [w, a] of [[1.25, 0.22], [1, 0.3], [0.6, 0.3]]) {
             const le = [], ri = [];
-            for (let z = za - 1; z <= zb + 1; z += 0.12) { const m = tr[0], l = trackEdge(tr, z, -1), r2 = trackEdge(tr, z, 1); le.push(c.pt([m + (l - m) * w, y, z])); ri.push(c.pt([m + (r2 - m) * w, y, z])); }
-            poly(g, le.concat(ri.reverse()), tone(L(T.earth, [tr[0], y, ez]), k ? 0.022 : 0.03), a);
-        }
-        // damp patches where the water stands after rain, in the tracks: darker, their edges dried paler
-        for (let j = Math.floor(za / 5) - 1; j <= Math.ceil(zb / 5); j++) {
-            const sd = j * 71 + 900;
-            if (h01(sd) > 0.55) continue;
-            const tr = TRACKS[h01(sd + 1) < 0.5 ? 0 : 1], z = j * 5 + h01(sd + 2) * 5, rx = 0.16 + h01(sd + 3) * 0.12, rz = 0.35 + h01(sd + 4) * 0.7;
-            groundBlob(g, c, tr[0], z, y, rx * 1.25, rz * 1.15, tone(e0, 0.03), 0.5, sd + 7);
-            groundBlob(g, c, tr[0], z, y, rx, rz, tone(e0, -0.05, 0.05), 0.6, sd + 8);
-            groundBlob(g, c, tr[0] + rx * 0.2, z - rz * 0.15, y, rx * 0.55, rz * 0.5, tone(e0, -0.075, 0.07), 0.5, sd + 9);
+            for (let z = za - 1; z <= zb + 1; z += 0.12) { const l = trackEdge(tr, z, -1), r2 = trackEdge(tr, z, 1), m = (l + r2) / 2; le.push(c.pt([m + (l - m) * w, y, z])); ri.push(c.pt([m + (r2 - m) * w, y, z])); }
+            poly(g, le.concat(ri.reverse()), tone(L(T.earth, [tr[0], y, ez]), 0.028), a);
         }
         // stones, a cell of half a metre at a time, each the same wherever the camera stands
         const pal = [tone(T.earth, 0.06), tone(T.earth, -0.09, 0.05), mix(T.earth, pc('#cbb69c'), 0.4), mix(T.earth, pc('#97a3b8'), 0.35), tone(T.earth, 0.15), mix(T.earth, pc('#a89082'), 0.4)];
@@ -3531,7 +3531,7 @@ const Town = (() => {
             }
             if (h01(sd + 20) < 0.3) {   // a tuft on the crown
                 const x = -27.75 + (h01(sd + 21) - 0.5) * 0.45, z = j + h01(sd + 22);
-                for (let k = 0, n = 4 + Math.floor(h01(sd + 23) * 6); k < n; k++) { const kk = h01(sd + 30 + k); blade(g, c, [x + (h01(sd + 40 + k) - 0.5) * 0.06, y, z + (h01(sd + 50 + k) - 0.5) * 0.06], 0.03 + kk * 0.06, (h01(sd + 60 + k) - 0.5) * 0.05, (h01(sd + 70 + k) - 0.5) * 0.06, litN(c, kk < 0.4 ? T.grassDark : T.grass, [0.3, 0.8, 0], [x, y, z]), sd + k); }
+                for (let k = 0, n = 4 + Math.floor(h01(sd + 23) * 6); k < n; k++) { const kk = h01(sd + 30 + k); blade(g, c, [x + (h01(sd + 40 + k) - 0.5) * 0.06, y, z + (h01(sd + 50 + k) - 0.5) * 0.06], 0.03 + kk * 0.06, (h01(sd + 60 + k) - 0.5) * 0.05, (h01(sd + 70 + k) - 0.5) * 0.06, litN(c, kk < 0.4 ? T.grassDark : T.grass, GN, [x, y, z]), sd + k); }
             }
             if (h01(sd + 80) < 0.1) {   // a plantain's rosette pressed flat at the edge
                 const xe = h01(sd + 81) < 0.5 ? xb + 0.12 : xa - 0.12, z = j + h01(sd + 82), lc = litN(c, mix(T.grassDark, T.leafDark, 0.5), up, [xe, y, z]);
@@ -3556,15 +3556,15 @@ const Town = (() => {
             const x = xb + 0.12 - h01(sd + 1) * 0.55, z = (j + h01(sd + 2)) * 0.08, p = [x, yAt(x), z];
             for (let k = 0, n = 2 + Math.floor(h01(sd + 3) * 5); k < n; k++) {
                 const kk = h01(sd + 10 + k), h = 0.03 + h01(sd + 20 + k) ** 1.5 * 0.17;
-                blade(g, c, [p[0] + (h01(sd + 30 + k) - 0.5) * 0.04, p[1], p[2] + (h01(sd + 40 + k) - 0.5) * 0.04], h, (h01(sd + 50 + k) - 0.5) * 0.05, (h01(sd + 60 + k) - 0.5) * h * 0.7, litN(c, kk < 0.35 ? T.grassDark : kk < 0.85 ? T.grass : T.grassLit, [0.3, 0.8, 0], p), sd + k);
+                blade(g, c, [p[0] + (h01(sd + 30 + k) - 0.5) * 0.04, p[1], p[2] + (h01(sd + 40 + k) - 0.5) * 0.04], h, (h01(sd + 50 + k) - 0.5) * 0.05, (h01(sd + 60 + k) - 0.5) * h * 0.7, litN(c, kk < 0.35 ? T.grassDark : kk < 0.85 ? T.grass : T.grassLit, GN, p), sd + k);
             }
             if (h01(sd + 70) < 0.045) {   // a weed standing up out of it: its stem, two leaves, a head
-                const h = 0.28 + h01(sd + 71) * 0.32, lean = (h01(sd + 72) - 0.5) * 0.12, gc = litN(c, mix(T.grassDark, T.grass, 0.5), [0.3, 0.8, 0], p), top = [p[0], p[1] + h, p[2] + lean], s = c.scaleAt(top);
+                const h = 0.28 + h01(sd + 71) * 0.32, lean = (h01(sd + 72) - 0.5) * 0.12, gc = litN(c, mix(T.grassDark, T.grass, 0.5), GN, p), top = [p[0], p[1] + h, p[2] + lean], s = c.scaleAt(top);
                 P.stroke(g, [c.pt(p), c.pt([p[0], p[1] + h * 0.55, p[2] + lean * 0.4]), c.pt(top)], clamp(s * 0.006, 0.8, 2.4), gc, { t0: 1, t1: 0.5, seed: sd + 73 });
                 for (const sg of [-1, 1]) { const b = [p[0], p[1] + h * (0.3 + 0.12 * sg), p[2] + lean * 0.3]; P.stroke(g, [c.pt(b), c.pt([b[0], b[1] + 0.05, b[2] + sg * 0.06])], clamp(s * 0.012, 1, 4), gc, { t0: 0.5, t1: 0.1, seed: sd + 74 + sg }); }
                 const q = c.pt(top), kind = h01(sd + 75);
-                if (kind < 0.55) P.dab(g, q[0], q[1] - s * 0.02, s * 0.022, s * 0.06, lean * 3, litN(c, mix(T.grassLit, T.wood[0], 0.45), [0.3, 0.8, 0], top), { seed: sd + 76 });   // a foxtail's head
-                else for (let k = 0; k < 4; k++) { const fq = c.pt([top[0], top[1] + h01(sd + 80 + k) * 0.03, top[2] + (k - 1.5) * 0.025]); P.dab(g, fq[0], fq[1], s * 0.018, s * 0.012, 0, litN(c, mix(T.frame, T.cloth[3], 0.2), [0.3, 0.8, 0], top), { seed: sd + 85 + k }); P.dab(g, fq[0], fq[1], s * 0.006, s * 0.005, 0, litN(c, T.cloth[3], [0.3, 0.8, 0], top), { seed: sd + 90 + k }); }   // fleabane's daisies
+                if (kind < 0.55) P.dab(g, q[0], q[1] - s * 0.02, s * 0.022, s * 0.06, lean * 3, litN(c, mix(T.grassLit, T.wood[0], 0.45), GN, top), { seed: sd + 76 });   // a foxtail's head
+                else for (let k = 0; k < 4; k++) { const fq = c.pt([top[0], top[1] + h01(sd + 80 + k) * 0.03, top[2] + (k - 1.5) * 0.025]); P.dab(g, fq[0], fq[1], s * 0.018, s * 0.012, 0, litN(c, mix(T.frame, T.cloth[3], 0.2), GN, top), { seed: sd + 85 + k }); P.dab(g, fq[0], fq[1], s * 0.006, s * 0.005, 0, litN(c, T.cloth[3], GN, top), { seed: sd + 90 + k }); }   // fleabane's daisies
             }
         }
     }
@@ -3603,14 +3603,33 @@ const Town = (() => {
         line(g, c, [x, y1 - 0.15, z], [x + 0.35 * l.dir, y1 + 0.02, z], bc, pw, { taper: false, seed: 61 });
         line(g, c, [x + 0.35 * l.dir, y1 + 0.02, z], h, bc, pw * 0.9, { taper: false, seed: 62 });
         line(g, c, [x, y1 - 0.75, z], [x + 0.55 * l.dir, y1 - 0.1, z], bc, pw * 0.55, { taper: false, seed: 63 });
-        lampHead(g, c, h, l.dir, CREST.y);
-        const q = c.pt(h);
-        if (c.depth(h) > 1) c.lamps.push({ x: q[0], y: q[1] + c.scaleAt(h) * 0.08, s: c.scaleAt(h), i: l.z });
+        const hs = c.scaleAt(h), q = c.pt(h);   // its head (as lampHead's; its light is crestNear's)
+        P.dab(g, q[0], q[1] - hs * 0.05, hs * 0.64, hs * 0.2, 0, airy(c, mix(T.pole, T.frame, 0.2), h), { seed: 7 });
+        P.dab(g, q[0], q[1] + hs * 0.06, hs * 0.5, Math.max(1.2, hs * 0.1), 0, TUBE, { seed: 8 });
+        if (c.depth(h) > 1) c.lamps.push({ x: q[0], y: q[1] + hs * 0.08, s: hs, i: l.z });
     }
+    // (a crest lamp's head, where lampHead puts it)
+    const headOf = (l) => [l.x + 1.1 * l.dir, CREST.y + 5.35, l.z];
     function crestNear(g, c) {
+        const posts = CLAMPS.filter((l) => l.x < 0 && Math.abs(l.z - c.eye[2]) < 9);
         crestPath(g, c);
-        for (const l of CLAMPS) if (l.x < 0 && Math.abs(l.z - c.eye[2]) < 9) crestPost(g, c, l);
+        for (const l of posts) crestPost(g, c, l);
         crestVerge(g, c);
+        if (!LIGHTS || !posts.length) return;
+        // the lamps' light (lampHead's): its pools only on what is painted here, the path, its verge
+        // and the post's foot (past the path's far edge we see the town, forty metres off, which
+        // the pool does not reach); then its halo, in the air
+        const cv = g.canvas, mk = document.createElement('canvas');
+        mk.width = cv.width;
+        mk.height = cv.height;
+        mk.getContext('2d').drawImage(cv, 0, 0);
+        for (const l of posts) { const h = headOf(l); pool(g, c, [h[0] + l.dir * 0.3, CREST.y, h[2]], 4.6, POOLC, 0.55); pool(g, c, [h[0] + l.dir * 0.15, CREST.y, h[2]], 1.9, POOLW, 0.4); }
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'destination-in';
+        g.drawImage(mk, 0, 0);
+        g.restore();
+        for (const l of posts) { const h = headOf(l), s = c.scaleAt(h), q = c.pt(h); if (c.depth(h) < 1) continue; P.glow(g, q[0], q[1] + s * 0.12, s * 2.6, s * 2, LAMPC, 0.4, 'screen'); P.glow(g, q[0], q[1] + s * 0.08, s * 0.9, s * 0.5, TUBE, 0.5, 'screen'); }
     }
     // the rail along the path's river side, from close to: posts of steel pipe, two rails clamped to
     // their river faces, painted and weathered (chips, rust at the clamps and the joints, a run down
@@ -3635,7 +3654,7 @@ const Town = (() => {
             for (let k = 0; k < 3; k++) { const v = h01(sd + k) * 0.8, u = 0.15 + h01(sd + 5 + k) * 0.6; cyl(u, u + 0.12, litN(c, mix(paint, pc('#8c6a5c'), 0.6), [1, 0, 0], p), 0.45, y + v, y + v + 0.04 + h01(sd + 9 + k) * 0.12); }   // rust, chips
             const cq = P3(xr, y + 1.045, z);
             P.dab(g, cq[0], cq[1], s * r * 2.3, s * r * 0.9, 0, litN(c, paint, [0.3, 1, 0], p), { seed: sd + 20 });   // its cap
-            const gc = litN(c, T.grass, [0.3, 0.8, 0], [xr, y, z]);
+            const gc = litN(c, T.grass, [0.55, 0.7, 0], [xr, y, z]);
             for (let k = 0; k < 5; k++) blade(g, c, [xr + 0.04 + h01(sd + 30 + k) * 0.05, y, z + (h01(sd + 40 + k) - 0.5) * 0.12], 0.04 + h01(sd + 50 + k) * 0.08, 0.01, (h01(sd + 60 + k) - 0.5) * 0.06, gc, sd + 70 + k);
         }
         // the two rails, in front of the posts, a length between each post and the next
@@ -3693,22 +3712,23 @@ const Town = (() => {
     function crestLip(g, c) {
         const xa = -CREST.x0, [za, zb] = zSpan(c, c.eye[0] - xa, 200), yAt = (x) => (x < xa ? CREST.y : CREST.y - (x - xa) * ((CREST.y - PLAIN) / (-21.5 - xa)));
         const n = [0.78, 0.62, 0], gcol = litN(c, T.grass, n, [xa + 0.3, yAt(xa + 0.3), c.eye[2]]);
-        const pts = c.poly([[xa, CREST.y, za - 1], [xa, CREST.y, zb + 1], [xa + 1.2, yAt(xa + 1.2), zb + 1], [xa + 1.2, yAt(xa + 1.2), za - 1]]);
         // (where the steps go down there is concrete, not grass)
         const gap = (z) => z > STAIR.z - 0.08 && z < STAIR.z + STAIR.w + 0.08;
-        poly(g, pts, gcol);
+        for (const [a, b] of [[za - 1, STAIR.z - 0.08], [STAIR.z + STAIR.w + 0.08, zb + 1]]) if (b > a) poly(g, c.poly([[xa, CREST.y, a], [xa, CREST.y, b], [xa + 1.2, yAt(xa + 1.2), b], [xa + 1.2, yAt(xa + 1.2), a]]), gcol);
         for (let j = Math.floor(za / 0.04); j <= Math.ceil(zb / 0.04); j++) {
             const sd = j * 53 + 7000, z = (j + h01(sd)) * 0.04;
             if (gap(z)) continue;
-            for (let k = 0; k < 3; k++) {
-                const x = xa - 0.03 + h01(sd + 1 + k) ** 0.7 * 0.5, p = [x, yAt(x), z + (h01(sd + 5 + k) - 0.5) * 0.04], kk = h01(sd + 10 + k), h = 0.04 + h01(sd + 15 + k) ** 1.6 * 0.2;
-                blade(g, c, p, h, -0.02 - h01(sd + 20 + k) * 0.04, (h01(sd + 25 + k) - 0.5) * h * 0.8, litN(c, kk < 0.3 ? T.grassDark : kk < 0.85 ? T.grass : T.grassLit, [0.5, 0.8, 0], p), sd + k * 3, 1.1);
+            // (only what grows within a hand's breadth of the edge stands up into the frame: the slope
+            // falls away under it faster than we look down)
+            for (let k = 0; k < 5; k++) {
+                const x = xa - 0.04 + h01(sd + 1 + k) ** 0.8 * 0.22, p = [x, yAt(x), z + (h01(sd + 5 + k) - 0.5) * 0.04], kk = h01(sd + 10 + k), h = 0.05 + h01(sd + 15 + k) ** 1.4 * 0.32;
+                blade(g, c, p, h, -0.03 - h01(sd + 20 + k) * 0.06, (h01(sd + 25 + k) - 0.5) * h * 0.9, litN(c, kk < 0.4 ? T.grassDark : kk < 0.88 ? T.grass : T.grassLit, [0.5, 0.8, 0], p), sd + k * 3, 1.5);
             }
             if (h01(sd + 30) < 0.012) {   // a white clover's head on its stalk
                 const p = [xa + 0.05, CREST.y - 0.04, z], top = [p[0] - 0.01, p[1] + 0.1, z], q = c.pt(top), s = c.scaleAt(top);
                 blade(g, c, p, 0.1, -0.01, 0, gcol, sd + 31);
-                P.dab(g, q[0], q[1], s * 0.022, s * 0.02, 0, litN(c, T.frame, [0.3, 0.8, 0], top), { seed: sd + 32 });
-                P.dab(g, q[0] + s * 0.004, q[1] + s * 0.006, s * 0.012, s * 0.008, 0, litN(c, mix(T.frame, T.cloth[1], 0.4), [0.3, 0.8, 0], top), { seed: sd + 33 });
+                P.dab(g, q[0], q[1], s * 0.022, s * 0.02, 0, litN(c, T.frame, GN, top), { seed: sd + 32 });
+                P.dab(g, q[0] + s * 0.004, q[1] + s * 0.006, s * 0.012, s * 0.008, 0, litN(c, mix(T.frame, T.cloth[1], 0.4), GN, top), { seed: sd + 33 });
             }
             if (h01(sd + 40) < 0.006) {   // a stem the mower missed, gone to seed, standing up across the path's edge
                 const p = [xa + 0.18, yAt(xa + 0.18), z], h = 0.55 + h01(sd + 41) * 0.35, lean = (h01(sd + 42) - 0.5) * 0.2, tip = [p[0] - 0.05, p[1] + h, z + lean], s = c.scaleAt(tip), sc = litN(c, mix(T.grassDark, T.grass, 0.4), [0.5, 0.8, 0], tip);
@@ -3721,8 +3741,8 @@ const Town = (() => {
     }
     function crestFront(g, c) {
         crestRail(g, c);
-        crestStairTop(g, c);
         crestLip(g, c);
+        crestStairTop(g, c);
     }
     // ------------------------------------------------------------------ the views at first light
     // a view's painting at first light: without its lights and with them, what they add at DLIGHT

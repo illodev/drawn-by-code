@@ -3541,10 +3541,11 @@ const Avenue = (() => {
     //     couple of centimetres from the back corner;
     //   - the back of the hand faces the camera and slopes down and forward from the wrist, which
     //     is over the rim and a little inside it;
-    //   - the knuckles are just outside the wall, about level with the rim, the index's highest
-    //     and farthest forward;
+    //   - the knuckles are just outside the wall, about level with the rim (a centimetre under
+    //     it), the index's highest and farthest forward; the rim sits in the hand's crotch, the
+    //     web between the thumb and the index on it (seen from in front, no daylight between them);
     //   - the four fingers are pressed together and curled down the wall's outer face, their tips
-    //     on it about a third of the hand below the rim;
+    //     on it a third to a half of the hand below the rim (the wall is 22 cm: well above its foot);
     //   - no thumb: it is over the rim, pressing the inner face, hidden by the wall.
     // Handedness: left hand, palm down onto the rim, fingers forward and out over it: the thumb's
     // side is forward and up (v = w × u), the index the forward finger; the thumb is inside, hidden.
@@ -3552,7 +3553,8 @@ const Avenue = (() => {
     // knuckles over the far rim (drawn first, everything else over it).
     // The hand is cast/hand3.js's model posed to that photograph: its pose, the hand's axes and the
     // wrist's place were fitted on Hand3's own bones (no bone into the wall, the pads on its outer
-    // face, the fingers touching their neighbours, the thumb's pad on the inner face).
+    // face, the fingers touching their neighbours, the web and the palm touching the rim, the
+    // thumb's pad on the inner face).
     // Its size is the one Mob gives every walker's hands (Hand3's 0.97, 17.5 cm): at 2x it is
     // 55 px from the wrist to the middle fingertip against his face's 49 from the chin to the
     // fringe, 1.13 times (at 1.12 it was 64 px, 1.3 times: a big hand for his face).
@@ -3566,8 +3568,8 @@ const Avenue = (() => {
     const HOLD = {
         back: 0.065,
         grip: {
-            at: [-0.0167, 0.0807, 0.0305], u: [0.4173, -0.8621, -0.2874], w: [0.884, 0.4584, -0.0915],
-            pose: { index: [23.4, 13.4, 13.9, -11.9], middle: [23.2, 13.3, 13.9, -4.2], ring: [23, 13.1, 13.9, 2.7], little: [22.9, 13, 13.9, 16], thumb: { out: -16.2, down: 38.8, nail: [0.2, 0.2, -0.95], bend: [26.1, 17.7] } },
+            at: [-0.0146, 0.0547, 0.0285], u: [0.5255, -0.8095, -0.2617], w: [0.8171, 0.566, -0.11],
+            pose: { index: [37.6, 10, 27.1, -14.1], middle: [37.9, 10.3, 27.1, -4.3], ring: [38.2, 10.6, 27.1, 5.3], little: [38.5, 10.9, 27.1, 17.8], thumb: { out: -11.3, down: 31.4, nail: [0.2, 0.2, -0.95], bend: [2.6, 0.7] } },
         },
         // (let go: lifted off the rim and hanging easy just outside it, the fingers curled, the tips 2–5 cm over the rim)
         free: {
@@ -3605,7 +3607,7 @@ const Avenue = (() => {
         // (letting go goes in two moves, so that nothing passes through the wall: first straight up off
         // the rim, the thumb out of the crate and the fingers up its face; then out and easy)
         const A = HOLD.grip, B = HOLD.free, k1 = clamp(free * 2), k2 = clamp(free * 2 - 1), m = (p, q) => p.map((x, i) => lerp(x, q[i], k2)), side = (p) => [sd * p[0], p[1], p[2]];
-        const at = m([A.at[0], A.at[1] + 0.07 * k1, A.at[2]], B.at), xo = sd > 0 ? b.x1 : b.x0, zk = b.z1 - HOLD.back;
+        const at = m([A.at[0], A.at[1] + 0.08 * k1, A.at[2]], B.at), xo = sd > 0 ? b.x1 : b.x0, zk = b.z1 - HOLD.back;
         return Hand3.place({ shoulder, wrist: [xo + sd * at[0], b.y1 + at[1], zk + at[2]], u: side(m(A.u, B.u)), w: side(m(A.w, B.w)), pose: k2 > 0 ? Hand3.blend(A.pose, B.pose, k2) : A.pose, side: sd > 0 ? 'left' : 'right', upper: GR.B.upper, fore: GR.B.fore, size: GR.B.size, swivel: [sd * 0.45, -1, 0.05] });
     }
     // the crate he carries, with its aubergines (the cell's goods), drawn in the rig's camera

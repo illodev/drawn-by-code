@@ -44,8 +44,11 @@
         if (zm !== 1) { const mid = c.pt([x, y + 0.8, z]); g.save(); g.translate(mid[0], mid[1]); g.scale(zm, zm); g.translate(-mid[0], -mid[1]); }
         for (const f of falls(t)) SkyEv.ring(g, c, [x, y, z], f, t);
         // (cast/pairair.js places her from HIS mark, ahead and to his right along psi, a quarter cycle on)
-        AkaneFig.airRun(g, cam, x, z, L, { ph: w.ph, t, hand: 'riku', view: v, camera: c, psi: o.psi ?? 0, ...o });
-        RikuFig.run(g, cam, x, z, L, { ph: w.ph, t, camera: c, hand: 'akane', walkman: o.walkman ?? false, phones: o.phones ?? false, psi: o.psi ?? 0, look: o.look ?? 0 });
+        // (by depth: from the front, psi with cos < 0, she runs ahead of him and so nearer the lens:
+        // he is drawn first; in the other views she is the farther and goes first)
+        const her = () => AkaneFig.airRun(g, cam, x, z, L, { ph: w.ph, t, hand: 'riku', view: v, camera: c, psi: o.psi ?? 0, ...o });
+        const him = () => RikuFig.run(g, cam, x, z, L, { ph: w.ph, t, camera: c, hand: 'akane', walkman: o.walkman ?? false, phones: o.phones ?? false, psi: o.psi ?? 0, look: o.look ?? 0 });
+        if (Math.cos(o.psi ?? 0) < 0) { him(); her(); } else { her(); him(); }
         if (zm !== 1) g.restore();
     }
     const air = (v) => (g, t, env, o = {}) => {
@@ -56,8 +59,9 @@
     // 153–154: the walkman slips: at his hip side-on, the clip slides off, the lead tugs the phones away
     function slip(g, t, env) {
         const k = smooth(T(153), T(153) + beat * 2, twos(t, T(153)));
-        Air.back(g, env, 'roofs', t, { z: runAt(t).d, run: RUN, blur: 1 });
-        RikuFig.hipSlip(g, env, t, { k, ph: runAt(t).ph });
+        // (the insert's camera is at his right side, the walkman's: he runs to screen right, so
+        // hipSlip paints the roofs behind him mirrored to match; it draws them through back)
+        RikuFig.hipSlip(g, env, t, { k, ph: runAt(t).ph, back: (gg) => Air.back(gg, env, 'roofs', t, { z: runAt(t).d, run: RUN, blur: 1 }) });
     }
     // 154–155: from above, the walkman tumbling down to the store's forecourt
     function fallFromAbove(g, t, env) {

@@ -572,7 +572,8 @@ const PairSky = (() => {
             if (cl > 0.85 && h01(i, 31) < 0.6) return null;
             const gp = gaps[Math.floor(h01(i, 32) * gaps.length)], A = lightArm(cl).arm, T3 = Hand3.build(A).tips;
             const p = lerp3(T3[gp[0]].pad, T3[gp[1]].pad, 0.5), base = Hand3.onHand(A, [0.06, 0, -0.025]), q = lerp3(base, p, cl > 0.5 ? 0.35 : 0.2 + 0.7 * h01(i, 33));
-            return [q[0], q[1] + y0, q[2]];
+            const j = 0.025 * (1 + cl);
+            return [q[0] + (h01(i, 34) - 0.5) * j, q[1] + y0, q[2] + (h01(i, 35) - 0.5) * j];
         };
         SkyEv.motes(g, c, t, { from, t0: B(138) - beat(), rate: 26, life: 1.8, size: 0.0065, top: y0 + 3 });
         Hand3.draw(g, va, V.cam, { ...sk, seed: 'hl', light: V.dir([0.25, 0.75, 0.6]) });
@@ -581,10 +582,10 @@ const PairSky = (() => {
             const k = smooth(0.2, 0.9, e);
             for (const [a, b] of gaps.slice(0, 3)) {
                 const p = lerp3(tips[a].at, tips[b].at, 0.5), q = X(p);
-                bloom(g, q[0], q[1], sc(p) * 0.03, WARM, 0.7 * k * (0.75 + 0.25 * Math.sin(tt * 11 + a.length)));
+                bloom(g, q[0], q[1], sc(p) * 0.016, WARM, 0.55 * k * (0.75 + 0.25 * Math.sin(tt * 11 + a.length)));
             }
             const top = Hand3.onHand(arm, [0.05, 0.03, -0.01]), q = X(top);
-            bloom(g, q[0], q[1], sc(top) * 0.05, WARM, 0.7 * k);
+            bloom(g, q[0], q[1], sc(top) * 0.024, WARM, 0.5 * k);
         }
         return { arm };
     };
@@ -647,28 +648,29 @@ const PairSky = (() => {
     // palm and round its little finger's edge onto the back of his hand, his round the edge of hers.
     const UP = (() => {
         const Sr = [0.17, 1.34, 0.0], C = [0.21, 2.03, 0.2];
-        const eye = add(C, mul(unit([0.31, -0.51, -0.38]), 0.62)), c = () => ownCam(eye, add(C, [0.0, 0.05, 0]), 1900, 690, 560);
+        const eye = add(C, mul(unit([0.55, -0.4, -0.45]), 0.62)), c = () => ownCam(eye, add(C, [0.0, 0.05, 0]), 1900, 690, 560);
         return { Sr, C, eye, c };
     })();
     const REACH_OPEN = { index: [8, 10, 6, 6], middle: [8, 10, 6, 0], ring: [10, 12, 6, -5], little: [12, 14, 8, -11], thumb: { out: 42, down: 22, nail: [0, 0.75, 0.66], bend: [8, 10] } };
     // the clasp: his fingers bent round the edge of her hand; hers round the edge of his
-    // (palm to palm, the fingers each way along the other's hand: each hand's fingers close round
-    // the other's wrist, the thumbs lie along the back of the other's hand)
-    const CLASP_HIS = { index: [22, 66, 46, 2], middle: [24, 70, 48, 0], ring: [28, 72, 48, -2], little: [32, 70, 46, -5], thumb: { out: 14, down: 16, nail: [0, 0.8, 0.6], bend: [10, 14] } };
-    const CLASP_HER = { index: [20, 68, 48, 2], middle: [22, 72, 50, 0], ring: [26, 74, 50, -2], little: [30, 72, 46, -5], thumb: { out: 14, down: 16, nail: [0, 0.8, 0.6], bend: [10, 14] } };
+    // (his: the fingers round the edge of her hand, the thumb across its back)
+    const CLASP_HIS = { index: [22, 66, 46, 2], middle: [24, 70, 48, 0], ring: [28, 72, 48, -2], little: [32, 70, 46, -5], thumb: { out: 30, down: 48, nail: [0, 0.6, 0.8], bend: [8, 10] } };
+    // (her fingers round the little finger's edge of his hand and across its back)
+    const CLASP_WRAP = { index: [78, 22, 10, 2], middle: [80, 24, 10, 0], ring: [82, 26, 12, -2], little: [84, 26, 12, -4], thumb: { out: 22, down: 22, nail: [0, 0.75, 0.66], bend: [10, 12] } };
     function upArms(k) {
         const cam = UP.c(), toCam = unit(sub(UP.eye, UP.C)), clasp = smooth(0.72, 1, k), reach = smooth(0, 0.72, k);
         // his: up, the fingers to the light, the back of the hand to us; on the clasp the fingers close
         const uH = unit(add([0.04, 1, 0.2], mul(toCam, -0.1))), wH = unit(sub(toCam, mul(uH, dot(toCam, uH))));
         const his = Hand3.place({ shoulder: UP.Sr, wrist: sub(UP.C, mul(uH, 0.075)), u: uH, w: wH, pose: Hand3.blend(REACH_OPEN, CLASP_HIS, clasp), side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: 1, swivel: [0.6, -0.4, -0.6] });
         const vH = his.frame.v;
-        // hers: down from the light, her palm to his (her back away from us), her fingers across his palm
-        // towards its little finger's edge and down
-        const uA = unit(add(mul(uH, -0.92), mul(vH, -0.3))), wA = unit(sub(mul(toCam, -1), mul(uA, dot(mul(toCam, -1), uA))));
-        const contact = add(add(UP.C, mul(toCam, -0.026)), mul(uH, -0.025));
-        const from = add(contact, [0.06, 0.42, 0.12]), at = lerp3(from, contact, smooth(0, 1, reach));
-        const shA = add(at, [0.12, 0.62, 0.22]);
-        const her = Hand3.place({ shoulder: shA, wrist: sub(at, mul(uA, 0.05)), u: uA, w: wA, pose: Hand3.blend(REACH_OPEN, CLASP_HER, clasp), side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: [-0.3, 0.6, 0.4] });
+        // hers: down from the light on his thumb's side, her palm to his (her back away from us),
+        // across his palm to its little finger's edge, her fingers bent round that edge at their
+        // knuckles and lying across the back of his hand towards his thumb
+        const uA = unit(add(mul(uH, -0.35), mul(vH, -0.94))), wA = unit(sub(mul(toCam, -1), mul(uA, dot(mul(toCam, -1), uA))));
+        const knuckles = add(add(UP.C, mul(toCam, -0.026)), mul(vH, -0.043)), wrist1 = sub(knuckles, mul(uA, 0.077));
+        const wrist0 = add(add(add(wrist1, mul(vH, 0.06)), mul(uH, 0.2)), mul(cam.up, 0.22)), wrist = lerp3(wrist0, wrist1, smooth(0, 1, reach));
+        const shA = add(add(add(wrist1, mul(vH, 0.3)), mul(uH, 0.5)), mul(toCam, -0.15));
+        const her = Hand3.place({ shoulder: shA, wrist, u: uA, w: wA, pose: Hand3.blend(REACH_OPEN, CLASP_WRAP, clasp), side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: add(mul(vH, 0.5), mul(toCam, -0.5)) });
         return { cam, his, her, toCam };
     }
     let HER_UP = null;   // (her hand as AkaneFig.handDown drew it this frame: RikuFig.handUp draws the clasp over both)
@@ -714,9 +716,12 @@ const PairSky = (() => {
         uH = unit(uH);
         const wH = unit(sub(out, mul(uH, dot(out, uH))));
         const his = Hand3.place({ shoulder: shR, wrist: sub(C, mul(uH, 0.075)), u: uH, w: wH, pose: o.hisPose ?? CLASP_HIS, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: o.size ?? 1, swivel: o.swR ?? [0.4, -1, -0.2] });
-        const vH = his.frame.v, uA = unit(add(mul(uH, -0.92), mul(vH, -0.3))), wA = unit(sub(mul(wH, -1), mul(uA, dot(mul(wH, -1), uA))));
-        const contact = add(C, mul(wH, -0.026));
-        const her = Hand3.place({ shoulder: shA, wrist: sub(contact, mul(uA, 0.05)), u: uA, w: wA, pose: o.herPose ?? CLASP_HER, side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: o.swA ?? [-0.4, -1, -0.2] });
+        const vH = his.frame.v, nW = mul(wH, -1);
+        // (the hold of 'Her hand': her palm on his, across it to its little finger's edge, her fingers
+        // bent round that edge at their knuckles, over the back of his hand; his thumb across the back of hers)
+        const uA = unit(add(mul(uH, -0.5), mul(vH, -0.86))), wA = unit(sub(nW, mul(uA, dot(nW, uA))));
+        const knuckles = add(add(C, mul(wH, -0.026)), mul(vH, -0.043)), wrist = sub(knuckles, mul(uA, 0.077));
+        const her = Hand3.place({ shoulder: shA, wrist, u: uA, w: wA, pose: o.herPose ?? CLASP_WRAP, side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: o.swA ?? [-0.4, -1, -0.2] });
         return { his, her };
     }
     // a place in her own metres and back (as AkaneFig's figure: x, z her mark, psi her heading)
@@ -725,21 +730,21 @@ const PairSky = (() => {
     const akShoulder = (x, z, psi, sd) => { const c = Math.cos(psi), s = Math.sin(psi), p = [sd * AkaneFig.BUILD.sho, AkaneFig.BUILD.shoY, -0.008]; return [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c]; };
 
     // ------------------------------------------------------------------ floating (bars 145–147)
-    // Over the ground, facing each other half a metre apart round the column's middle, his right
-    // hand in her left between them at his chest, turning about it as they rise (turn: rad, the pair
+    // Over the ground, facing each other at arm's length round the column's middle, his right
+    // hand in her left between them at their chests, turning about it as they rise (turn: rad, the pair
     // turned from where they stood; she starts with her back three-quarters to the 'fall' camera).
     const FLOAT_TURN0 = 2.36;
     function floatPlaces(o) {
         const M0 = marks(), Cn = [(M0.A[0] + M0.R[0]) / 2, 0, (M0.A[2] + M0.R[2]) / 2], b = FLOAT_TURN0 - (o.turn ?? 0);
         const d0 = M0.toR, cs = Math.cos(b), sn = Math.sin(b), d = [d0[0] * cs + d0[2] * sn, 0, -d0[0] * sn + d0[2] * cs];
-        const A = add(Cn, mul(d, -0.35)), R = add(Cn, mul(d, 0.35)), side = rightOf(mul(d, -1));
+        const A = add(Cn, mul(d, -0.45)), R = add(Cn, mul(d, 0.45)), side = rightOf(mul(d, -1));
         return { Cn, d, A, R, side, psiA: psiOf(d), psiR: psiOf(mul(d, -1)), y0: M0.y0 };
     }
     const floatY = (o, t, who) => (o.rise ?? 0) + 0.035 * Math.sin(TAU * (twos(t) / 3.2 + (who ? 0.15 : 0)));
     function floatHands(Fp, qR) {
-        const J = add(add(Fp.Cn, mul(Fp.side, 0.2)), [0, 1.02, 0]);
+        const J = add(add(Fp.Cn, mul(Fp.side, 0.12)), [0, 1.12, 0]);
         const shR = rikuShoulder(Fp.R[0], Fp.R[2], qR), shA = akShoulder(Fp.A[0], Fp.A[2], Fp.psiA, -1);
-        return handInHand(J, add(mul(Fp.d, -0.85), [0, -0.2, 0]), add([0, -1, 0], mul(Fp.side, 0.25)), shR, shA, { swR: add(add(mul(Fp.d, 0.3), [0, -1, 0]), mul(Fp.side, 0.2)), swA: add(add(mul(Fp.d, -0.3), [0, -1, 0]), mul(Fp.side, 0.2)) });
+        return handInHand(J, add(mul(Fp.d, -0.95), [0, -0.1, 0]), add([0, -1, 0], mul(Fp.side, 0.2)), shR, shA, { swR: add(add(mul(Fp.d, 0.3), [0, -1, 0]), mul(Fp.side, 0.2)), swA: add(add(mul(Fp.d, -0.3), [0, -1, 0]), mul(Fp.side, 0.2)) });
     }
     const FLOAT_LIGHT = [0.25, 0.9, -0.3];
     function rikuFloatQ(Fp, rc) {
@@ -769,7 +774,7 @@ const PairSky = (() => {
             ],
             arms: [
                 { E: [0.165, 1.04, -0.02], W: [0.19, 0.83, 0.04] },
-                { W: ownOf(x, z, psi, HA.wrist), hand: { u: ownDirOf(psi, HA.frame.u), w: ownDirOf(psi, HA.frame.w), pose: CLASP_HER, swivel: ownDirOf(psi, add(add(mul(Fp.d, -0.3), [0, -1, 0]), mul(Fp.side, 0.2))), few: true } },
+                { W: ownOf(x, z, psi, HA.wrist), hand: { u: ownDirOf(psi, HA.frame.u), w: ownDirOf(psi, HA.frame.w), pose: CLASP_WRAP, swivel: ownDirOf(psi, add(add(mul(Fp.d, -0.3), [0, -1, 0]), mul(Fp.side, 0.2))), few: true } },
             ],
             skirt: { swing: [0, -0.02] },
         };
@@ -786,7 +791,7 @@ const PairSky = (() => {
     // foot this returns).
     const AIR = (() => {
         const A = [0, 0, 0], RC = [-0.56, 0, 0], fwdA = [-1, 0, 0];
-        const c = () => ownCam([-0.3, 1.32, -2.05], [-0.3, 1.32, 0], 1800, 720, 610);
+        const c = () => ownCam([-0.3, 1.32, -2.05], [-0.3, 1.32, 0], 2050, 720, 600);
         return { A, RC, fwdA, c };
     })();
     const airStage = (step = 0) => ({ c: AIR.c(), A: add(AIR.A, [-0.07 * step, 0, 0]), RC: AIR.RC, y0: 0.12 * step, fwdA: AIR.fwdA, view: null });
