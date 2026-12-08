@@ -1448,5 +1448,5 @@ const Mob = (() => {
         return { B, K, F, s0: F.S([0, 0, 0])[2] };
     }
 
-    return { draw, cat, shoulders, rig, sheetCam, CAST, ACT, C, BUILD, walk };
+    return { draw, cat, shoulders, rig, sheetCam, CAST, ACT, C, BUILD, walk, run, runFig, RUN_FIST, RUN_OPEN };
 })();
