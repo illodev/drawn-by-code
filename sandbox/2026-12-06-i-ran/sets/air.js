@@ -2238,7 +2238,7 @@ const Air = (() => {
     // (drawn as an animator would: its way on the screen a curve from the frame's top edge to the
     // mat, its distance from the lens growing as a fall's, so it is big and fast going past us
     // and small and slow far down; the point in the world is the one on that ray at that distance)
-    const FALLK = { near: 2.1, spin: 7.2, pow: 2.3, S: [1000, -70], C: [800, 380] };
+    const FALLK = { near: 0.75, spin: 6.4, pow: 3.0, S: [1060, -30], C: [820, 360] };   // (near: it passes within a metre of the lens, so it reads as a walkman before it shrinks away)
     function fallAt(t) {
         if (t < B(153)) return null;
         const c = cam('avenue'), X = typeof Crossing !== 'undefined' && Crossing.PLAN ? Crossing.PLAN : null;
@@ -2258,7 +2258,7 @@ const Air = (() => {
         if (landed) { const r2 = c.pt(ph); lead = [r2[0] - q[0], r2[1] - q[1]]; }
         else {
             // the headphones trail on their lead behind its way down, whipping from side to side
-            const q2 = at(tw + 0.05).q, vx = q2[0] - q[0], vy = q2[1] - q[1], vl = Math.hypot(vx, vy) || 1, L = 0.7 * sc, wob = Math.sin((tw - t0) * 11) * 0.45;
+            const q2 = at(tw + 0.05).q, vx = q2[0] - q[0], vy = q2[1] - q[1], vl = Math.hypot(vx, vy) || 1, L = Math.min(0.22 * sc, 170), wob = Math.sin((tw - t0) * 11) * 0.45;
             lead = [(-vx / vl) * L + (-vy / vl) * L * wob, (-vy / vl) * L + (vx / vl) * L * wob];
         }
         const glint = landed ? Math.max(0, 1 - (tw - tL) * 6) : Math.max(0, Math.cos(rot * 2)) ** 8;

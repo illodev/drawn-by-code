@@ -38,9 +38,15 @@
         const c = Air.cam(v), m = Air.VIEWS[v].marks ?? {}, line = m.run ?? [0, 0, 20], w = runAt(t);
         const x = line[0], z = line[1] + (o.dz ?? 0), y = line[2] ?? 0, L0 = Air.light(v, x, y, z, t), L = o.tint ? (col, k) => o.tint(L0(col, k)) : L0;
         const cam = camOf({ ...c, pt: c.pt ? (p) => c.pt([p[0], p[1] + y, p[2]]) : undefined, scaleAt: c.scaleAt ? (p) => c.scaleAt([p[0], p[1] + y, p[2]]) : undefined, P: c.P ? (p) => c.P({ ...p, y: p.y + y }) : undefined });
+        cam.y0 = y;
+        // (the curve's slow push-in zooms the painting about the runners' middle: they go with it)
+        const zm = v === 'curve' && Air.VIEWS.curve.zoom ? Air.VIEWS.curve.zoom(t, o) : 1;
+        if (zm !== 1) { const mid = c.pt([x, y + 0.8, z]); g.save(); g.translate(mid[0], mid[1]); g.scale(zm, zm); g.translate(-mid[0], -mid[1]); }
         for (const f of falls(t)) SkyEv.ring(g, c, [x, y, z], f, t);
-        AkaneFig.airRun(g, cam, x - 0.5, z + 0.35, L, { ph: w.ph + 0.25, t, hand: 'riku', view: v, ...o });
+        // (cast/pairair.js places her from HIS mark, ahead and to his right along psi, a quarter cycle on)
+        AkaneFig.airRun(g, cam, x, z, L, { ph: w.ph, t, hand: 'riku', view: v, camera: c, psi: o.psi ?? 0, ...o });
         RikuFig.run(g, cam, x, z, L, { ph: w.ph, t, camera: c, hand: 'akane', walkman: o.walkman ?? false, phones: o.phones ?? false, psi: o.psi ?? 0, look: o.look ?? 0 });
+        if (zm !== 1) g.restore();
     }
     const air = (v) => (g, t, env, o = {}) => {
         Air.back(g, env, v, t, { z: runAt(t).d, run: RUN, between: (gg) => pair(gg, v, t, o) });
@@ -58,7 +64,7 @@
         Air.back(g, env, 'avenue', t, {
             between: (gg) => {
                 const f = Air.fall(t);
-                if (f) Walkman.fall(gg, f.x, f.y, f.s, f.rot, { phones: true, lead: f.lead });
+                if (f) Walkman.fall(gg, f.x, f.y, f.s, f.rot, { phones: true, lead: f.lead, landed: f.landed, glint: f.glint, t, L: Air.light('avenue', -7.8, 1, -204.6, t) });
             },
         });
         Air.fore?.(g, env, 'avenue', t, {});
@@ -82,10 +88,10 @@
         Air.back(g, env, v, t, {
             z: run.d, run: RUN,
             between: (gg) => {
-                SkyEv.inside(gg, env, t, k, { part: 'back', t0 });
+                SkyEv.inside(gg, env, t, k, { ...Air.VIEWS.aurora.ins, part: 'back', t0 });
                 pair(gg, v, t, { psi: Math.PI, tint });
                 gulls(gg, t, Air.mark?.(v, t, { z: run.d }), smooth(t0 + beat * 2, t0 + beat * 4, twos(t, t0)));
-                SkyEv.inside(gg, env, t, k, { part: 'front', t0 });
+                SkyEv.inside(gg, env, t, k, { ...Air.VIEWS.aurora.ins, part: 'front', t0 });
             },
         });
         Air.fore?.(g, env, v, t, { z: run.d });
@@ -101,7 +107,8 @@
     // morning sky. Under the burn, her laugh goes on; past the middle, the morning is painted under it.
     function white(g, t, env) {
         const k = smooth(T(164), T(165), t);
-        if (k < 0.55) laughs(g, t, env);
+        // (until the laughs are drawn, the white burns over the morning from its first frame)
+        if (k < 0.55 && has(['RikuFig', 'laugh'], ['AkaneFig', 'laugh'])) laughs(g, t, env);
         else Air.back(g, env, 'morning', t, {});
         SkyEv.white(g, k, { x: 720 });
     }

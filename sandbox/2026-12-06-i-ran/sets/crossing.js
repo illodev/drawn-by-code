@@ -2,8 +2,8 @@
 // 1990s anime background. Global: Crossing. Needs CelPaint, CelFilm, Song, sets/sky.js (Sky),
 // sets/konbini.js (Konbini), sets/avenue.js (Avenue: its kit) and sets/road.js (Road) loaded first;
 // cast/walkman.js (Walkman) for the walkman dropped on the mat and lying on the pavement (without
-// it, the headphones alone); cast/gull.js (Gull) for the outro's gull flying in (without it, it
-// is only seen standing).
+// it, the headphones alone); cast/gull.js (Gull) lends the outro's gull its paints (it is drawn
+// here, near, flying in and standing, and has its own copy of them).
 //
 // One plan in metres seen by all its cameras, as sets/town.js and sets/konbini.js are: the station
 // road, the railway, the houses, the poles and the store are the same in every view. The station
@@ -3930,60 +3930,186 @@ const Crossing = (() => {
     // ------------------------------------------------------------------ the gull
     // (the outro) A gull of the river's mouth (cast/gull.js's paints: white, the grey mantle, black
     // wing tips with white spots at their ends, the yellow bill with its red spot, pink legs), near:
-    // a standing bird drawn in profile in its own plane in metres (GULL: x forward, the headphones'
-    // way, y up from the pavement) and put through the camera, so that its size and perspective are
-    // the pavement's. It comes in over the road from the upper left (Gull.fly, gliding, braking with
-    // two beats, then flaring with its legs down) and lands at o.land to the left of the headphones,
-    // wings up, folded over four drawings; it looks at the walkman, its head tilted, takes a step in,
-    // pecks once at the near cup's pad at o.peck, and at o.stop (PLAY popping up) starts: the head
-    // up, the wings half open, a hop back; then still, looking at it again, head tilted. On twos.
-    // Backlit by the low sun up the road: its near side in the sky's shade, a warm rim of sun along
-    // its top and front edges, its legs' long shadows thrown towards us.
+    // a bird drawn in profile in its own plane in metres (GULL: x forward, the headphones' way, y up
+    // from the pavement) and put through the camera, so that its size and perspective are the
+    // pavement's. Its drawings were studied on photographs of a black-tailed gull touching down and
+    // walking (kept out of the repo): touching down the wings are raised over the back in a V, bent
+    // at the wrist, the near one showing its underside (white coverts, the flight feathers grey and
+    // lit through, the black hand with white mirrors, the primaries apart as fingers, the
+    // secondaries' ends a row of rounded tips), the far one its grey upper side with its white
+    // trailing edge; the tail fanned, the legs down and striding. Folded: the grey wing over the
+    // side, its tertials' white crescents at its back, the black primaries crossing over the white
+    // tail and well past it, a white spot at each one's tip; the bill's lower mandible bulging at
+    // the gonys, the red spot there.
+    // It comes down from the upper left over the road, wings beating up and forward, legs let down
+    // and the tail fanned, and lands at o.land to the left of the headphones, wings up, folded over
+    // four drawings; it looks at the walkman, its head tilted, takes a step in, pecks once at the
+    // near cup's pad at o.peck, and at o.stop (PLAY popping up) starts: the head up, the wings half
+    // open, a hop back; then still, looking at it again, head tilted. On twos. Backlit by the low
+    // sun up the road: its near side in the sky's shade, warm light along its top and front edges,
+    // cooler under the belly, its legs' long shadows thrown towards us.
     const GULL = { x0: -6.905, x1: -6.87, z: -203.74, hip: [0, 0.095], piv: [0.048, 0.258] };
     // the skin (body, neck and head in one outline, from the bill's base over the crown and down the
     // back to the tail and back along the belly and the breast): [x, y, corner, w], w how much of the
     // head's movement a point follows (1 the head, 0 the body; the neck between)
     const GSKIN = [
         [0.108, 0.288, 1, 1], [0.098, 0.302, 0, 1], [0.078, 0.314, 0, 1], [0.052, 0.309, 0, 1], [0.036, 0.29, 0, 0.8], [0.024, 0.267, 0, 0.45],
-        [0.0, 0.247, 0, 0.12], [-0.06, 0.232, 0, 0], [-0.125, 0.21, 0, 0], [-0.18, 0.19, 0, 0], [-0.214, 0.174, 1, 0], [-0.229, 0.163, 1, 0],
-        [-0.212, 0.151, 0, 0], [-0.16, 0.134, 0, 0], [-0.1, 0.11, 0, 0], [-0.045, 0.094, 0, 0], [0.005, 0.088, 0, 0], [0.048, 0.1, 0, 0],
+        [0.0, 0.247, 0, 0.12], [-0.06, 0.232, 0, 0], [-0.125, 0.21, 0, 0], [-0.18, 0.19, 0, 0], [-0.214, 0.174, 1, 0], [-0.241, 0.158, 1, 0],
+        [-0.224, 0.142, 0, 0], [-0.16, 0.131, 0, 0], [-0.1, 0.11, 0, 0], [-0.045, 0.094, 0, 0], [0.005, 0.088, 0, 0], [0.048, 0.1, 0, 0],
         [0.082, 0.135, 0, 0], [0.099, 0.178, 0, 0], [0.095, 0.212, 0, 0.1], [0.087, 0.236, 0, 0.45], [0.094, 0.257, 0, 0.85], [0.107, 0.268, 1, 1],
     ];
     // its lower half in the shade of the pavement (under a line from the breast to the undertail)
-    const GLOW = [[0.11, 0.16, 1], [0.06, 0.128], [0.0, 0.117], [-0.07, 0.124], [-0.14, 0.142], [-0.24, 0.158, 1], [-0.24, 0.0, 1], [0.11, 0.0, 1]];
-    // the bill (the upper mandible's hook over the lower, the gonys' angle with the red spot)
-    const GBILL = [[0.106, 0.289, 1], [0.124, 0.2875], [0.146, 0.2835], [0.16, 0.2775], [0.166, 0.269, 1], [0.161, 0.2645, 1], [0.152, 0.2655], [0.144, 0.2625, 1], [0.128, 0.2655], [0.106, 0.267, 1]];
-    // the folded wing (its top the back's line, its tip past the tail)
+    const GLOW = [[0.11, 0.16, 1], [0.06, 0.128], [0.0, 0.117], [-0.07, 0.124], [-0.14, 0.138], [-0.25, 0.15, 1], [-0.25, 0.0, 1], [0.11, 0.0, 1]];
+    // the bill: the culmen curving down to the upper mandible's hook, which overhangs the lower; the
+    // lower mandible's underside straight from the base and then bulging down at the gonys, two
+    // thirds of the way out, and up again to its tip under the hook (the red spot there)
+    const GBILL = [[0.106, 0.2885, 1], [0.126, 0.2865], [0.146, 0.2832], [0.1585, 0.2788], [0.1655, 0.2725], [0.1668, 0.2682, 1], [0.1626, 0.2668, 1], [0.1595, 0.2655], [0.1545, 0.2622], [0.1495, 0.2602, 1], [0.142, 0.2625], [0.126, 0.2655], [0.108, 0.268, 1]];
+    const GSPOT = [0.1508, 0.2638];
+    // the folded wing, grey: from the bend under the breast feathers along the back (its top the
+    // back's line) to the three tertials stepping down at its back, each a rounded end; its lower
+    // edge the secondaries' ends (gwScallops)
     const GWING = [
-        [0.058, 0.206, 0], [0.032, 0.234, 0], [-0.008, 0.2445, 0], [-0.06, 0.2335, 0], [-0.125, 0.2115, 0], [-0.18, 0.1915, 0], [-0.235, 0.1755, 0], [-0.279, 0.1625, 1],
-        [-0.247, 0.1565, 0], [-0.19, 0.159, 0], [-0.14, 0.151, 0], [-0.08, 0.145, 0], [-0.025, 0.152, 0], [0.02, 0.167, 0], [0.048, 0.185, 0],
+        [0.058, 0.206, 0], [0.034, 0.233, 0], [-0.008, 0.2445, 0], [-0.06, 0.2335, 0], [-0.11, 0.2185, 0], [-0.138, 0.2085, 0],
+        [-0.155, 0.2025, 0], [-0.1645, 0.196, 0], [-0.161, 0.1905, 0], [-0.154, 0.1885, 1],
+        [-0.167, 0.1855, 0], [-0.1745, 0.1795, 0], [-0.1705, 0.1742, 0], [-0.162, 0.1722, 1],
+        [-0.176, 0.1695, 0], [-0.1805, 0.1635, 0], [-0.1745, 0.1588, 0], [-0.16, 0.1565, 1],
     ];
-    // the black primaries past the tertials, and the tips of five of them (each ending in a white spot)
-    const GPRIM = [[-0.158, 0.2, 1], [-0.2, 0.188], [-0.245, 0.174], [-0.279, 0.1625, 1], [-0.247, 0.156], [-0.2, 0.158], [-0.162, 0.161, 1], [-0.17, 0.18]];
-    const GTIPS = [[-0.276, 0.1628], [-0.262, 0.1626], [-0.247, 0.1636], [-0.232, 0.1656], [-0.217, 0.1682]];
-    // the wing raised (landing, starting): up (wings over the back, the near one's underside to us)
-    // and half (out and back); 11 points each: the shoulder, the leading edge, the wrist, the hand,
-    // the tip, the trailing edge back to the body; the last 4 of the hand black
-    const GUP = {
-        up: [[0.05, 0.224, 0], [0.046, 0.29], [0.02, 0.362, 1], [-0.03, 0.432], [-0.083, 0.494, 1], [-0.09, 0.455, 1], [-0.1, 0.432, 1], [-0.103, 0.39], [-0.092, 0.33], [-0.072, 0.27], [-0.05, 0.222, 0]],
-        half: [[0.052, 0.222, 0], [0.038, 0.262], [0.004, 0.302, 1], [-0.08, 0.35], [-0.172, 0.372, 1], [-0.158, 0.344, 1], [-0.15, 0.322, 1], [-0.12, 0.29], [-0.08, 0.255], [-0.055, 0.232], [-0.035, 0.214, 0]],
+    const GWLOW = [[-0.16, 0.1565], [-0.15, 0.1545], [0.0, 0.1525]];   // the secondaries' ends, from the back to the front
+    const GWEND = [[0.022, 0.167, 0], [0.048, 0.186, 0]];
+    // the tertials' exposed ends (their white crescents), one to each step
+    const GTERT = [
+        [[-0.12, 0.2152], [-0.138, 0.2085], [-0.155, 0.2025], [-0.1645, 0.196], [-0.161, 0.1905], [-0.154, 0.1885]],
+        [[-0.154, 0.1885], [-0.167, 0.1855], [-0.1745, 0.1795], [-0.1705, 0.1742], [-0.162, 0.1722]],
+        [[-0.162, 0.1722], [-0.176, 0.1695], [-0.1805, 0.1635], [-0.1745, 0.1588], [-0.16, 0.1565]],
+    ];
+    // the black primaries, from under the tertials over the tail and well past it, their ends
+    // stepped along the lower edge, each with its white spot
+    const GPRIM = [[-0.112, 0.214, 1], [-0.17, 0.1975], [-0.225, 0.1815], [-0.262, 0.1705], [-0.288, 0.1625, 1], [-0.273, 0.1592, 1], [-0.268, 0.1598], [-0.258, 0.158, 1], [-0.253, 0.1586], [-0.243, 0.1576, 1], [-0.238, 0.1584], [-0.228, 0.158, 1], [-0.2, 0.1595], [-0.15, 0.1615], [-0.118, 0.172, 1]];
+    const GTIPS = [[-0.288, 0.1625], [-0.273, 0.1592], [-0.258, 0.158], [-0.243, 0.1576], [-0.228, 0.158]];
+    // the wings open (in flight, touching down, starting): the shoulder S, the wrist W, the tip T,
+    // the innermost finger's end Tf, the wrist's trailing corner Ts, the trailing edge's end at the
+    // body Tb; far: how far the far wing is turned from it about S (− forward)
+    const GOPEN = {
+        up: { S: [0.02, 0.232], W: [0.034, 0.345], T: [-0.078, 0.5], Tf: [-0.128, 0.428], Ts: [-0.082, 0.33], Tb: [-0.062, 0.226], far: -0.46 },
+        fwd: { S: [0.022, 0.232], W: [0.07, 0.338], T: [0.03, 0.515], Tf: [-0.035, 0.468], Ts: [-0.034, 0.338], Tb: [-0.052, 0.228], far: -0.3 },
+        half: { S: [0.02, 0.23], W: [-0.006, 0.302], T: [-0.205, 0.372], Tf: [-0.218, 0.318], Ts: [-0.088, 0.255], Tb: [-0.062, 0.214], far: -0.16 },
     };
-    const GUPTIP = { up: [[-0.022, 0.42], [-0.083, 0.494, 1], [-0.09, 0.455, 1], [-0.1, 0.432, 1], [-0.103, 0.4]], half: [[-0.075, 0.352], [-0.172, 0.372, 1], [-0.158, 0.344, 1], [-0.15, 0.322, 1], [-0.11, 0.31]] };
-    const GEYE = [0.086, 0.2915], GTIP = [0.166, 0.269];
+    // the tail fanned (in flight), from the side
+    const GFAN = [[-0.16, 0.176, 0], [-0.222, 0.19, 0], [-0.262, 0.18, 1], [-0.27, 0.159, 0], [-0.264, 0.137, 1], [-0.224, 0.126, 0], [-0.16, 0.14, 0]];
+    const GEYE = [0.086, 0.2915], GTIP = [0.1668, 0.2682];
     // keys (s from landing, held until the next, one drawing between): the head's turn th (bill up +)
     const GHEAD = [[0, 0.15], [0.42, 0], [0.75, -0.22], [1.25, 0.34], [2.0, 0.24], [2.5, 0.38]];
 
     const rot2 = (p, o, a) => { const c = Math.cos(a), s = Math.sin(a), x = p[0] - o[0], y = p[1] - o[1]; return [o[0] + x * c - y * s, o[1] + x * s + y * c]; };
-    // the pose at time t: { show: 'none' | 'fly' | 'stand', x (its feet's middle), lift, phi (the
-    // body's pitch about the hip), th, hx, hy, hz (the head), wing (0 folded … 'up'/'half'/'droop'),
-    // feet [near, far] { x, y, a } }
+    const L2 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
+    const unit2 = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dx / l, dy / l]; };
+    // the outside of an edge a → b of an outline run anticlockwise (x forward, y up)
+    const out2 = (a, b) => { const d = unit2(a, b); return [d[1], -d[0]]; };
+    const at2 = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k];
+    // a polyline cut into n equal lengths: the n + 1 points
+    function cut2(pts, n) {
+        const s = [0];
+        for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+        const out = [];
+        for (let k = 0; k <= n; k++) {
+            const v = (s[s.length - 1] * k) / n;
+            let i = 1;
+            while (i < pts.length - 1 && s[i] < v) i++;
+            out.push(L2(pts[i - 1], pts[i], clamp((v - s[i - 1]) / (s[i] - s[i - 1] || 1))));
+        }
+        return out;
+    }
+    // feathers' rounded ends along a polyline: n ends, each bulging by bump to the edge's outside
+    // (− bump: to its inside), the notches between them corners
+    function ends2(pts, n, bump) {
+        const r = cut2(pts, n), o = [];
+        for (let i = 0; i < n; i++) o.push([...at2(L2(r[i], r[i + 1], 0.5), out2(r[i], r[i + 1]), bump), 0], [...r[i + 1], 1]);
+        return [[...r[0], 1], ...o];
+    }
+
+    // an open wing in its pose K (GOPEN): its outline, the black hand, the mirrors, the flight
+    // feathers' band, the coverts' rows and the feathers' edges, in the gull's plane
+    function wingOpen(K) {
+        const { S, W, T, Tf, Ts, Tb } = K;
+        const nA = out2(S, W), nH = out2(W, T), nW = unit2([0, 0], [nA[0] + nH[0], nA[1] + nH[1]]);
+        // the leading edge: the arm's edge bowed out (the thick patagium), the wrist's knuckle, the
+        // hand's edge, straighter, to the tip
+        const lead = [S, at2(L2(S, W, 0.3), nA, 0.012), at2(L2(S, W, 0.72), nA, 0.013), at2(W, nW, 0.009), at2(L2(W, T, 0.3), nH, 0.0065), at2(L2(W, T, 0.68), nH, 0.0035), T];
+        // the five outer primaries apart, as fingers: their tips on an arc from the tip in, the
+        // slots between them cut in towards the wrist
+        const tips = [], notch = [];
+        for (let i = 0; i < 5; i++) { const u = i / 4, p = L2(T, Tf, u); tips.push(at2(p, unit2(W, p), Math.sin(Math.PI * u) * 0.012 - u * 0.004)); }
+        for (let i = 0; i < 4; i++) { const m = L2(tips[i], tips[i + 1], 0.5); notch.push(at2(m, unit2(m, W), 0.027 - i * 0.004)); }
+        // (each finger a feather's end: its sides parallel, its end rounded)
+        const HB = L2(W, Ts, 0.3), fw = 0.0068;
+        const fing = (b) => { const ax = unit2(HB, b), pp = [ax[1], -ax[0]], bk = at2(b, ax, -0.011); return [[...at2(bk, pp, fw), 0], [...at2(b, pp, fw * 0.25), 0], [...at2(b, pp, -fw * 0.25), 0], [...at2(bk, pp, -fw), 0]]; };
+        const shape = [[...S, 1], ...lead.slice(1, -1).map((p) => [...p, 0]), ...fing(T)];
+        for (let i = 0; i < 4; i++) shape.push([...notch[i], 1], ...fing(tips[i + 1]));
+        // the trailing edge: the inner primaries' rounded ends, the wrist's corner, the
+        // secondaries' row of small rounded ends to the body
+        const trail = [...ends2([at2(Tf, unit2(HB, Tf), -0.011), Ts], 4, 0.0055).slice(1), ...ends2([Ts, Tb], 9, 0.0034).slice(1)];
+        trail[trail.length - 1][2] = 1;
+        shape.push(...trail);
+        // the black of the hand: the outer primaries' ends, each feather's black running in a
+        // tongue along it (a jagged edge), the slots open
+        const hA = L2(W, T, 0.44), hB = L2(Tf, Ts, 0.42), jag = [];
+        for (let j = 1; j < 8; j++) { const p = L2(hB, hA, j / 8); jag.push([...at2(p, unit2(p, W), j % 2 ? 0.009 : 0), 1]); }
+        const hand = [[...at2(hA, nH, 0.03), 1], [...at2(T, unit2(W, T), 0.05), 1], [...at2(Tf, unit2(W, Tf), 0.05), 1], [...at2(hB, out2(Tf, Ts), 0.03), 1], [...hB, 1], ...jag, [...hA, 1]];
+        // the white mirrors near the two outer primaries' ends, a small white spot at the others'
+        const mirrors = tips.map((p, i) => ({ c: L2(p, W, i < 2 ? 0.17 + i * 0.02 : 0.03), d: unit2(W, p), rx: i < 2 ? 0.011 : 0.0035, ry: i < 2 ? 0.0058 : 0.0026 }));
+        // the flight feathers' band: everything past a line along the wing a little under half its
+        // chord (the coverts end there)
+        const band = [[...L2(S, Tb, 0.5), 1], [...at2(L2(S, W, 0.5), nA, -0.046), 0], [...at2(W, nW, -0.052), 0], [...at2(L2(W, T, 0.5), nH, -0.03), 1],
+            [...at2(L2(Tf, Ts, 0.2), out2(Tf, Ts), 0.05), 1], [...at2(Ts, out2(Tf, Tb), 0.05), 1], [...at2(Tb, out2(Ts, Tb), 0.05), 1]];
+        // two rows of coverts, soft scallops facing the trailing edge, and the marginal coverts'
+        // edge just inside the leading edge (its thickness)
+        const row = (dk, u1) => [at2(L2(S, W, 0.1), nA, -dk), at2(L2(S, W, 0.5), nA, -dk), at2(L2(S, W, 0.85), nA, -dk), at2(W, nW, -dk * 1.05), at2(L2(W, T, 0.18), nH, -dk * 0.9), at2(L2(W, T, u1), nH, -dk * 0.75)];
+        const coverts = [ends2(row(0.024, 0.34), 9, -0.0042), ends2(row(0.042, 0.4), 9, -0.0048)];
+        const margin = [at2(L2(S, W, 0.08), nA, -0.005), at2(L2(S, W, 0.3), nA, 0.0035), at2(L2(S, W, 0.72), nA, 0.0045), at2(W, nW, 0.0), at2(L2(W, T, 0.25), nH, -0.002), at2(L2(W, T, 0.5), nH, -0.0035)];
+        // the feathers' edges: from the slots and the trailing edge's notches in towards the wrist
+        // and the arm
+        const quills = [];
+        notch.forEach((m) => quills.push([m, L2(m, W, 0.42)]));
+        trail.forEach((p, i) => { if (p[2] !== 1 || i === trail.length - 1) return; const q = [p[0], p[1]], onTs = i < 8; const to = onTs ? W : L2(W, S, clamp(Math.hypot(q[0] - Ts[0], q[1] - Ts[1]) / (Math.hypot(Tb[0] - Ts[0], Tb[1] - Ts[1]) || 1))); quills.push([q, L2(q, to, onTs ? 0.4 : 0.45)]); });
+        // the free edges for the line (the root, inside the body, has none)
+        const edge = shape.slice(0, shape.length);
+        return { shape, edge, hand, mirrors, band, coverts, margin, quills, tips, trail };
+    }
+    // a pose of GOPEN turned about the shoulder by a and moved (the far wing)
+    const turnOpen = (K, a, dx = 0, dy = 0) => Object.fromEntries(Object.entries(K).map(([k, v]) => [k, Array.isArray(v) ? ((p) => [p[0] + dx, p[1] + dy])(rot2(v, K.S, a)) : v]));
+
+    // the pose at time t: { show: 'none' | 'stand', x (its feet's middle), dz (further up the road),
+    // lift, phi (the body's pitch about the hip, nose up +), th, hx, hy, hz (the head), wing (0
+    // folded, 'up' / 'fwd' / 'half' open, 'droop' folding), fly (the feet in the body's frame, or
+    // none when tucked: legs), fan (the tail spread), feet [near, far] { x, y, a } }
     function gullPose(t, o, target) {
         // (the cues as drawings: the drawing on screen at a cue is the one keyed to it)
         const land = twos(o.land ?? Song.B(175, 2)), peck = twos(o.peck ?? Song.B(178)), stop = twos(o.stop ?? Song.B(180));
         const tt = twos(t), s = tt - land;
         if (s < -0.8) return { show: 'none' };
-        if (s < 0) return { show: 'fly', s };
-        const Q = { show: 'stand', x: GULL.x0, lift: 0, phi: 0, th: 0, hx: 0, hy: 0, hz: 0, wing: 0, feet: [{ x: 0.012, y: 0, a: 0 }, { x: -0.012, y: 0, a: 0 }] };
+        const Q = { show: 'stand', x: GULL.x0, dz: 0, lift: 0, phi: 0, th: 0, hx: 0, hy: 0, hz: 0, wing: 0, fly: false, legs: true, fan: 0, feet: [{ x: 0.012, y: 0, a: 0 }, { x: -0.012, y: 0, a: 0 }] };
+        if (s < 0) {
+            // coming in: down from the upper left and from further up the road, braking, the
+            // wings beating up and forward over the back on twos, the legs let down, the body
+            // tipped up more and more, the tail fanned; the last drawings the flare
+            const u = clamp((s + 0.8) / 0.8), e = 1 - (1 - u) * (1 - u), d = Math.round((s + 0.8) * 12);
+            Q.fly = true; Q.fan = 1;
+            Q.x = GULL.x0 - 0.85 * (1 - e);
+            Q.dz = 0.49 * (1 - e);
+            Q.phi = lerp(0.1, 0.3, smooth(0.35, 1, u));
+            Q.th = -Q.phi * 0.75 + 0.06;
+            Q.wing = d >= 8 ? 'fwd' : d % 4 < 2 ? 'up' : 'fwd';
+            if (d < 3) Q.legs = false;
+            else if (d < 5) Q.feet = [{ x: -0.012, y: 0.034, a: -1.2 }, { x: -0.024, y: 0.04, a: -1.25 }];
+            else if (d < 8) Q.feet = [{ x: 0.026, y: 0.012, a: -0.75 }, { x: 0.004, y: 0.016, a: -0.85 }];
+            else Q.feet = [{ x: 0.04, y: 0.013, a: -0.45 }, { x: 0.014, y: 0.011, a: -0.55 }];
+            // its lowest point (a foot, the tail's end) this high over the pavement (just over it at
+            // the last drawing)
+            const h = 0.78 * Math.pow(1 - e, 1.3) + 0.03 * Math.sin(Math.PI * u) + 0.014;
+            const fy = Math.min(...Q.feet.map((f) => rot2([f.x, f.y], GULL.hip, Q.phi)[1]), ...[[-0.27, 0.159], [-0.264, 0.137], [-0.224, 0.126]].map((p) => rot2(p, GULL.hip, Q.phi)[1]));
+            Q.lift = h - fy;
+            return Q;
+        }
         // the head's keys, eased over one drawing
         const key = (ks, u) => {
             let i = 0;
@@ -3993,18 +4119,23 @@ const Crossing = (() => {
             return lerp(k0[1], k1[1], 0.5);
         };
         Q.th = key(GHEAD, s);
-        // touching down: the wings up, then folded over four drawings; the body tipped back
+        // touching down: the wings still up, the tail fanned, the near foot down in front and the
+        // far one coming down behind; then the wings folded over four drawings
         const d = Math.round(s * 12);
-        if (d < 2) { Q.wing = 'up'; Q.phi = 0.1; Q.lift = d === 0 ? -0.006 : 0; }
-        else if (d < 4) { Q.wing = 'half'; Q.phi = 0.05; }
+        if (d < 2) {
+            Q.wing = 'up'; Q.fan = 1; Q.phi = d === 0 ? 0.2 : 0.12; Q.lift = d === 0 ? -0.004 : 0;
+            Q.feet = d === 0 ? [{ x: 0.026, y: 0, a: 0 }, { x: -0.03, y: 0.012, a: -0.5 }] : [{ x: 0.02, y: 0, a: 0 }, { x: -0.016, y: 0, a: 0 }];
+        } else if (d < 4) { Q.wing = 'half'; Q.phi = 0.05; Q.fan = d < 3 ? 0.5 : 0; }
         else if (d < 5) Q.wing = 'droop';
         // one step in: the near foot, then the far
         const st = (u0) => clamp((s - u0) / 0.25);
         const k1 = st(1.75), k2 = st(2.0), up1 = Math.sin(Math.PI * k1), up2 = Math.sin(Math.PI * k2), dx = GULL.x1 - GULL.x0;
-        Q.x = GULL.x0 + dx * (0.5 * k1 + 0.5 * k2);
-        Q.feet[0] = { x: 0.012 + dx * k1 - dx * (0.5 * k1 + 0.5 * k2), y: 0.014 * up1, a: -0.45 * up1 };
-        Q.feet[1] = { x: -0.012 + dx * k2 - dx * (0.5 * k1 + 0.5 * k2), y: 0.014 * up2, a: -0.45 * up2 };
-        Q.lift += 0.004 * (up1 + up2);
+        if (s >= 1.75) {
+            Q.x = GULL.x0 + dx * (0.5 * k1 + 0.5 * k2);
+            Q.feet[0] = { x: 0.012 + dx * k1 - dx * (0.5 * k1 + 0.5 * k2), y: 0.014 * up1, a: -0.45 * up1 };
+            Q.feet[1] = { x: -0.012 + dx * k2 - dx * (0.5 * k1 + 0.5 * k2), y: 0.014 * up2, a: -0.45 * up2 };
+            Q.lift += 0.004 * (up1 + up2);
+        }
         // the peck: drawn up and back, then down to the pad (the bill's tip on it), held, back up
         const q = tt - peck;
         if (q >= -0.75 && q < 1.4) {
@@ -4034,7 +4165,7 @@ const Crossing = (() => {
             Q.x -= 0.03 * back;
             Q.lift += 0.022 * hop;
             for (const f of Q.feet) { f.y += 0.022 * hop; f.a = -0.3 * hop; }
-            if (dd < 3) { Q.wing = 'half'; Q.phi = 0.16; Q.th = 0.28; Q.hx = -0.018; Q.hy = 0.016; }
+            if (dd < 3) { Q.wing = dd < 2 ? 'up' : 'half'; Q.fan = dd < 2 ? 1 : 0.5; Q.phi = 0.16; Q.th = 0.28; Q.hx = -0.018; Q.hy = 0.016; }
             else if (dd < 4) { Q.wing = 'droop'; Q.phi = 0.08; Q.th = 0.12; }
             else if (dd < 4 + 7) { Q.th = -0.08; Q.phi = 0.02; }
             else Q.th = 0.36;
@@ -4048,51 +4179,18 @@ const Crossing = (() => {
         const cup = geo.cups.find((u) => u.sd === 1), pad = add3(add3(cup.Cc, cup.n, 0.004), [0, 1, 0], 0.003);
         const Q0 = gullPose(t, o, null);
         if (Q0.show === 'none') return;
-        if (Q0.show === 'fly') return gullFly(g, c, t, Q0.s);
-        gullStand(g, c, gullPose(t, o, [pad[0] - Q0.x, pad[1] - LIE.gy, -(pad[2] - GULL.z)]));
+        gullDraw(g, c, Q0.fly ? Q0 : gullPose(t, o, [pad[0] - Q0.x, pad[1] - LIE.gy, -(pad[2] - GULL.z)]));
     }
 
     // the gull's colours in the morning's light: k −1 turned from the sun … 1 to it
     const GC = { foot: '#f2a48e', white: '#ffeee6', shade: '#dac4c8', grey: '#a8b4c6', greyShade: '#8999af', tip: '#39485d', beak: '#f6c873', red: '#e8695c', mouth: '#a84a5c', line: '#566477', feather: '#95a2b6' };
     const gullCol = (c, name, k, p) => css(dawnFig(c, (typeof Gull !== 'undefined' && Gull.C[name]) || GC[name] || name, k, p));
 
-    // coming in: Gull.fly along a path down over the road to above where it lands, its paints the
-    // morning's (Gull.C swapped for the call), braking with two beats, then flaring, legs down
-    function gullFly(g, c, t, s) {
-        const u = clamp((s + 0.8) / 0.8), e = 1 - (1 - u) * (1 - u);
-        const A = [-7.75, 0.95, -203.25], Bp = [GULL.x0 + 0.02, 0.2, GULL.z];
-        const p = [lerp(A[0], Bp[0], e), lerp(A[1], Bp[1], e) + 0.08 * Math.sin(Math.PI * u), lerp(A[2], Bp[2], e)];
-        const m = c.P({ x: p[0], y: p[1], z: p[2] });
-        if (m.depth < 0.3 || typeof Gull === 'undefined') return;
-        const size = 0.44 * m.s, flare = clamp((s + 0.25) / 0.25);
-        const bt = s < -0.5 ? { flap: 0.28, wrist: 0.12 } : Gull.beat(s + 0.5, 0.85, 3.6, 1.2);
-        const pitch = lerp(0.12, 0.95, smooth(-0.5, 0, s)), flap = flare > 0 ? lerp(bt.flap, 1.05, flare) : bt.flap, wrist = flare > 0 ? lerp(bt.wrist, 0.55, flare) : bt.wrist;
-        const elev = Math.atan2(p[1] - c.eye[1], m.depth);
-        const saved = { ...Gull.C };
-        try {
-            for (const [name, k] of [['white', -0.2], ['shade', -0.6], ['grey', -0.2], ['greyShade', -0.6], ['tip', -0.3], ['beak', 0], ['red', 0], ['mouth', -0.3], ['line', -0.4], ['feather', -0.3], ['foot', -0.2]]) Gull.C[name] = gullCol(c, saved[name], k, p);
-            // the legs let down for the touch-down, hanging forward under it: the far one behind
-            // the body, the near one over it; pink, the feet spread
-            const dn = clamp((s + 0.4) / 0.25), cx = m.x - 0.03 * size, cy = m.y + 0.05 * size;
-            const legF = (sg) => {
-                if (dn <= 0) return;
-                const k0 = [cx + sg * 0.02 * size, cy], k1 = [k0[0] - 0.02 * size, k0[1] + 0.11 * size * dn], f1 = [k1[0] + 0.05 * size * dn, k1[1] + 0.1 * size * dn];
-                const w = Math.max(1.5, 0.02 * size);
-                Cel.line(g, [k0, k1, f1], { w: w + Cel.LINE * 1.4, color: Gull.C.line, taper: [0, 0], tip: 1, press: 0, seed: 'gfl' + sg });
-                Cel.line(g, [k0, k1, f1], { w, color: Gull.C.foot, taper: [0, 0], tip: 1, press: 0, seed: 'gfi' + sg });
-                if (dn > 0.4) Cel.piece(g, { shape: [[f1[0] - 0.012 * size, f1[1] - 0.006 * size, 1], [f1[0] + 0.07 * size, f1[1] + 0.012 * size, 1], [f1[0] + 0.05 * size, f1[1] + 0.03 * size], [f1[0] + 0.02 * size, f1[1] + 0.04 * size, 1], [f1[0] - 0.008 * size, f1[1] + 0.012 * size, 1]], fill: Gull.C.foot, line: { w: Cel.FINE, color: Gull.C.line }, seed: 'gff' + sg });
-            };
-            legF(-1);
-            if (flare <= 0) legF(1);
-            Gull.fly(g, m.x, m.y, size, { heading: -0.32, bank: 0.08 * (1 - flare), pitch, elev, flap, wrist });
-            if (flare > 0) legF(1);
-        } finally { Object.assign(Gull.C, saved); }
-    }
-
-    // standing: the far leg, the body's skin with its shade, its rim of sun and its grey mantle, the
-    // wing folded (or raised), the near leg, the bill, the eye
-    function gullStand(g, c, Q) {
-        const base = [Q.x, LIE.gy, GULL.z];
+    // the bird: the far leg, the far wing (open: its upper side; folded: its primaries' ends), the
+    // tail fanned, the body's skin in its light, the near wing (open: its underside; folded: the
+    // primaries over the tail and the grey wing over them), the near leg, the bill, the eye
+    function gullDraw(g, c, Q) {
+        const base = [Q.x, LIE.gy, GULL.z + (Q.dz || 0)];
         // a point of its plane, z towards us
         const W3 = (x, y, z = 0) => [base[0] + x, base[1] + y + Q.lift, base[2] - z];
         const body = (p, w = 0) => {
@@ -4107,19 +4205,29 @@ const Crossing = (() => {
         const LINE = { w: Cel.LINE, color: col('line', -0.3) }, FINE = { w: Cel.FINE, color: col('line', -0.3) };
         // the sun's side on the screen (the rim): up and a little towards its head
         const sunS = c.pt([ctr[0] + SUND[0] * 50, ctr[1] + SUND[1] * 50, ctr[2] + SUND[2] * 50]), sd = [sunS[0] - m.x, sunS[1] - m.y], sl = Math.hypot(sd[0], sd[1]) || 1;
-        const rimD = [sd[0] / sl * 0.4, -0.92], rimW = 0.0048 * px;
+        const rimD = unit2([0, 0], [sd[0] / sl, sd[1] / sl - 0.7]), rimW = 0.0048 * px;
         const away = (pts, w = rimW) => pts.map((q) => [q[0] - rimD[0] * w, q[1] - rimD[1] * w, q[2]]);
+        // a spot (an ellipse in the plane: centre, its long axis along d, radii in metres)
+        const spot = (gg, cc, d, rx, ry, color, w = 0, z = 0) => {
+            const a = S(cc, w, z), b = S([cc[0] + d[0] * 0.01, cc[1] + d[1] * 0.01], w, z);
+            Cel.fill(gg, Cel.ellipse(a[0], a[1], rx * px, ry * px, Math.atan2(b[1] - a[1], b[0] - a[0]), 12), color);
+        };
 
         // its feet's long shadows (the body's fall behind the camera), and a soft contact shadow
-        for (const [i, f] of Q.feet.entries()) {
-            const fx = base[0] + f.x + 0.012, fz = GULL.z - (i ? -0.024 : 0.024);
-            if (f.y < 0.004) longShadow(g, c, [[fx - 0.004, fz - 0.003], [fx + 0.004, fz - 0.003], [fx + 0.004, fz + 0.003], [fx - 0.004, fz + 0.003]], 0.095 + Q.lift, 0.3, 'gls' + i);
+        if (!Q.fly) {
+            for (const [i, f] of Q.feet.entries()) {
+                const fx = base[0] + f.x + 0.012, fz = GULL.z - (i ? -0.024 : 0.024);
+                if (f.y < 0.004) longShadow(g, c, [[fx - 0.004, fz - 0.003], [fx + 0.004, fz - 0.003], [fx + 0.004, fz + 0.003], [fx - 0.004, fz + 0.003]], 0.095 + Q.lift, 0.3, 'gls' + i);
+            }
+            const sm = c.P({ x: base[0] + 0.01, y: LIE.gy + 0.001, z: GULL.z }), al = 0.32 - Math.max(0, Q.lift) * 6;
+            if (al > 0.02) P.soft(g, 2, (gg) => P.dab(gg, sm.x, sm.y, 0.06 * sm.s, 0.012 * sm.s, 0, '#2a2e44', { alpha: al, seed: 'gcs' }));
         }
-        { const sm = c.P({ x: base[0] + 0.01, y: LIE.gy + 0.001, z: GULL.z }); P.soft(g, 2, (gg) => P.dab(gg, sm.x, sm.y, 0.06 * sm.s, 0.012 * sm.s, 0, '#2a2e44', { alpha: 0.32 - Q.lift * 6, seed: 'gcs' })); }
 
-        // a leg: the hip in the belly, the joint bent back, the foot on the pavement (or lifted)
+        // a leg: the hip in the belly, the joint bent back, the foot on the pavement (or lifted;
+        // flying, let down under the body in its frame)
         const leg = (f, z, k, seed) => {
-            const hip = body([f.x * 0.35 + 0.004, 0.096]), ft = [f.x, f.y - Q.lift];
+            if (!Q.legs) return;
+            const hip = body([Q.fly ? 0.004 : f.x * 0.35 + 0.004, 0.096]), ft = Q.fly ? body([f.x, f.y]) : [f.x, f.y - Q.lift];
             const a = 0.04, b = 0.056, dx = ft[0] - hip[0], dy = ft[1] - hip[1], dl = Math.min(a + b - 1e-4, Math.hypot(dx, dy));
             const ca = (a * a + dl * dl - b * b) / (2 * a * dl), ang = Math.atan2(dy, dx) - Math.acos(clamp(ca, -1, 1));
             const jt = [hip[0] + a * Math.cos(ang), hip[1] + a * Math.sin(ang)];
@@ -4136,42 +4244,85 @@ const Crossing = (() => {
             const J3 = (x, y, zz) => c.pt(W3(x, y - Q.lift, zz)), ca2 = Math.cos(f.a), sa2 = Math.sin(f.a);
             const toe = (ang, len) => [ft[0] + Math.cos(ang) * len * ca2, ft[1] + Q.lift + len * sa2, z + Math.sin(ang) * len * ca2];
             const Hh = [ft[0] - 0.006, ft[1] + Q.lift + 0.002, z], O = toe(0.45, 0.043), M = toe(0, 0.05), I = toe(-0.45, 0.043);
-            const mid = (u, v, k) => [lerp(u[0], v[0], 0.5) - k, lerp(u[1], v[1], 0.5), lerp(u[2], v[2], 0.5)];
+            const mid = (u, v, kk) => [lerp(u[0], v[0], 0.5) - kk * ca2, lerp(u[1], v[1], 0.5) - kk * sa2, lerp(u[2], v[2], 0.5)];
             const W1 = mid(O, M, 0.006), W2 = mid(M, I, 0.006);
-            const webP = [[Hh, 1], [toe(0.5, 0.012), 0], [O, 1], [W1, 0], [M, 1], [W2, 0], [I, 1], [toe(-0.5, 0.012), 0]].map(([q, k]) => [...J3(q[0], q[1], q[2]), k]);
+            const webP = [[Hh, 1], [toe(0.5, 0.012), 0], [O, 1], [W1, 0], [M, 1], [W2, 0], [I, 1], [toe(-0.5, 0.012), 0]].map(([qq, kk]) => [...J3(qq[0], qq[1], qq[2]), kk]);
             const farHalf = [J3(Hh[0], Hh[1], Hh[2]), J3(M[0], M[1], M[2]), J3(W2[0], W2[1], W2[2]), J3(I[0], I[1], I[2]), J3(...toe(-0.5, 0.012))];
             Cel.piece(g, { shape: webP, fill: col('foot', k + 0.2), seed: seed + 'w', line: { ...FINE, w: Cel.LINE * 0.9 }, shade: [[farHalf, col('foot', k - 0.35)]] });
             // the toes' ridges, the claws
             for (const [tq, i] of [[O, 0], [M, 1], [I, 2]]) {
-                const h0 = J3(Hh[0] + 0.004, Hh[1], Hh[2]), h1 = J3(tq[0], tq[1], tq[2]);
+                const h0 = J3(Hh[0] + 0.004 * ca2, Hh[1] + 0.004 * sa2, Hh[2]), h1 = J3(tq[0], tq[1], tq[2]);
                 Cel.line(g, [h0, [lerp(h0[0], h1[0], 0.5), lerp(h0[1], h1[1], 0.5) - 0.0008 * px], h1], { w: Cel.FINE * 0.8, color: col('foot', k - 0.8), taper: [0.3, 0.3], tip: 0.3, seed: seed + 'tr' + i });
-                const ang = i === 0 ? 0.45 : i === 1 ? 0 : -0.45, cl = J3(tq[0] + Math.cos(ang) * 0.006 * ca2, tq[1] - 0.002, tq[2] + Math.sin(ang) * 0.006 * ca2);
+                const an = i === 0 ? 0.45 : i === 1 ? 0 : -0.45, cl = J3(tq[0] + Math.cos(an) * 0.006 * ca2, tq[1] + 0.006 * sa2 - 0.002, tq[2] + Math.sin(an) * 0.006 * ca2);
                 Cel.line(g, [h1, cl], { w: Math.max(1, 0.0018 * px), color: col('tip', -0.4), taper: [0, 0.8], tip: 0.2, seed: seed + 'cl' + i });
             }
             const hb = J3(Hh[0], Hh[1] + 0.001, Hh[2]), ht = J3(Hh[0] - 0.007, Hh[1] + 0.004 + 0.004 * (f.a < 0 ? 1 : 0), Hh[2]);
             Cel.line(g, [hb, ht], { w: Math.max(1, 0.0024 * px), color: col('foot', k - 0.2), taper: [0, 0.6], seed: seed + 'ht' });
         };
+
+        // an open wing drawn: near (its underside to us: white coverts in the shade, the flight
+        // feathers grey and lit through, the black hand with its mirrors, the light along its
+        // leading edge) or far (its grey upper side, the black hand, the white trailing edge)
+        const openWing = (K, near) => {
+            const Wg = wingOpen(K), zS = K.S[1];
+            const zf = (p) => (near ? 0.03 + Math.max(0, p[1] - zS) * 0.22 : -0.035 - Math.max(0, p[1] - zS) * 0.2);
+            const M2 = (p) => { const q = S([p[0], p[1]], 0, zf(p)); return [q[0], q[1], p[2] || 0]; };
+            const M2s = (pts) => pts.map(M2);
+            const sh = M2s(Wg.shape), id = near ? 'gwn' : 'gwf';
+            const base0 = near ? col('#e6ebf4', -0.3) : col('grey', -0.3);
+            Cel.piece(g, {
+                shape: sh, fill: near ? col('white', 0.9) : col('grey', 0.5), seed: id, line: false,
+                shade: [
+                    [away(sh, rimW * 1.1), base0],
+                    [M2s(Wg.band), near ? col('grey', 0.45) : col('greyShade', -0.25)],
+                    [M2s(Wg.hand), col('tip', near ? -0.15 : -0.45)],
+                ],
+                inside: (gg) => {
+                    // the flight feathers lit through at their ends (near), the white trailing
+                    // edge (far)
+                    if (near) Cel.line(gg, M2s(Wg.trail.slice(0, -1)), { w: 0.006 * px, color: col('white', 0.2), taper: [0.2, 0.3], tip: 0.3, seed: id + 'te' });
+                    else Cel.line(gg, M2s(Wg.trail), { w: 0.009 * px, color: col('white', -0.15), taper: [0.15, 0.1], tip: 0.4, seed: id + 'te' });
+                    for (const r of Wg.coverts) Cel.line(gg, M2s(r), { w: Cel.FINE * 0.85, color: near ? col('shade', -0.35) : col('greyShade', -0.6), taper: [0.15, 0.15], tip: 0.3, seed: id + 'cv' + r.length });
+                    Cel.line(gg, M2s(Wg.margin), { w: Cel.FINE * 0.8, color: near ? col('shade', -0.3) : col('greyShade', -0.5), taper: [0.2, 0.3], tip: 0.2, seed: id + 'mg' });
+                    Wg.quills.forEach(([a, b], i) => Cel.line(gg, [M2(a), M2(b)], { w: Cel.FINE * 0.7, color: near ? col('feather', -0.1) : col('greyShade', -0.6), taper: [0.05, 0.7], tip: 0.2, seed: id + 'q' + i }));
+                    Wg.mirrors.forEach((mi, i) => spot(gg, mi.c, mi.d, mi.rx, mi.ry, col('white', near ? 0.1 : -0.05), 0, zf(mi.c)));
+                },
+            });
+            Cel.line(g, M2s(Wg.edge), { ...LINE, seed: id + 'l' });
+        };
+        const OPEN = Q.wing === 'up' || Q.wing === 'fwd' || Q.wing === 'half';
+
         // (the far leg first, a tone down, the near leg after the body)
         leg(Q.feet[1], -0.024, -0.75, 'glf');
 
-        // the far wing's black tip above the near one, and when raised its whole far wing
-        const wingKey = Q.wing;
-        const farTip = (pts) => pts.map((p) => S([p[0] + 0.006, p[1] + 0.006, p[2]], 0, -0.03));
-        if (wingKey === 'up' || wingKey === 'half') {
-            const sh = GUP[wingKey].map((p) => [p[0] - 0.024, p[1] + 0.018, p[2]]);
-            Cel.piece(g, { shape: sh.map((p) => S(p, 0, -0.035)), fill: col('grey', -0.15), seed: 'gwf', line: LINE, shade: [[GUPTIP[wingKey].map((p) => S([p[0] - 0.024, p[1] + 0.018, p[2]], 0, -0.035)), col('tip', -0.3)]] });
-        } else {
-            Cel.piece(g, { shape: farTip(GPRIM), fill: col('tip', -0.5), seed: 'gpf', line: LINE });
+        // the far wing: open, its upper side turned forward of the near one; folded, its
+        // primaries' ends just over the near ones'
+        if (OPEN) openWing(turnOpen(GOPEN[Q.wing], GOPEN[Q.wing].far, -0.01, 0.006), false);
+        else Cel.piece(g, { shape: GPRIM.map((p) => S([p[0] + 0.007, p[1] + 0.0065, p[2]], 0, -0.03)), fill: col('tip', -0.55), seed: 'gpf', line: LINE });
+
+        // the tail spread: white, its feathers' rounded ends
+        if (Q.fan > 0) {
+            const fan = GFAN.map((p) => [lerp(-0.17, p[0], 0.7 + 0.3 * Q.fan), lerp(0.158, p[1], 0.6 + 0.4 * Q.fan), p[2]]);
+            const rear = fan.slice(1, 6).map((p) => [p[0], p[1]]);
+            const fs = [[...fan[0], 0], ...ends2(rear, 7, 0.004), [...fan[6], 0]].map((p) => S(p, 0, 0.005));
+            Cel.piece(g, {
+                shape: fs, fill: col('white', 0.4), seed: 'gtf', line: LINE,
+                shade: [[away(fs, rimW * 0.9), col('white', -0.35)], [[[-0.3, 0.15], [-0.15, 0.15], [-0.15, 0.1], [-0.3, 0.1]].map((p) => S(p, 0, 0.005)), col('#b4bccc', -0.45)]],
+                inside: (gg) => { for (let i = 1; i < 7; i++) { const a = cut2(rear, 7)[i]; Cel.line(gg, [S(a, 0, 0.005), S(L2(a, [-0.17, 0.158], 0.55), 0, 0.005)], { w: Cel.FINE * 0.7, color: col('shade', -0.4), taper: [0.05, 0.7], tip: 0.2, seed: 'gtq' + i }); } },
+            });
         }
 
-        // the skin
+        // the skin: white in the morning: a warm light along its sun side (the crown, the nape,
+        // the back), the sky's cool shade on the side to us, cooler under the belly; the grey
+        // mantle over the back
         const skin = GSKIN.map((p) => S([p[0], p[1], p[2]], p[3]));
         const mantle = [[0.03, 0.262, 0], [-0.01, 0.247], [-0.06, 0.233], [-0.125, 0.211], [-0.19, 0.19], [-0.2, 0.17], [-0.06, 0.19], [0.015, 0.225]].map((p) => S(p, p[0] > 0.02 ? 0.4 : 0));
         Cel.piece(g, {
-            shape: skin, fill: col('white', 1), seed: 'gsk', line: LINE,
+            shape: skin, fill: col('#fff8ec', 1), seed: 'gsk', line: LINE,
             shade: [
-                [away(skin), col('white', -0.45)],
-                [GLOW.map((p) => S(p)), col('shade', -0.55)],
+                [away(skin, rimW * 0.9), col('#ffe2b4', 1)],
+                [away(skin, rimW * 2.8), col('#e6ebf4', -0.32)],
+                [GLOW.map((p) => S(p)), col('#a2aecb', -0.6)],
                 [mantle, col('grey', -0.2)],
             ],
             inside: (gg) => {
@@ -4183,50 +4334,52 @@ const Crossing = (() => {
                 }
                 for (let i = 0; i < 6; i++) {
                     const y = 0.13 + i * 0.012, x = 0.088 - Math.abs(y - 0.18) * 0.4;
-                    Cel.line(gg, [S([x - 0.02, y + 0.004]), S([x - 0.008, y - 0.002]), S([x, y + 0.002])], { w: Cel.FINE * 0.7, color: col('shade', -0.3), taper: [0.3, 0.3], tip: 0.2, seed: 'gbf' + i });
+                    Cel.line(gg, [S([x - 0.02, y + 0.004]), S([x - 0.008, y - 0.002]), S([x, y + 0.002])], { w: Cel.FINE * 0.7, color: col('#a2aecb', -0.4), taper: [0.3, 0.3], tip: 0.2, seed: 'gbf' + i });
                 }
             },
         });
 
-        // the wing
-        if (wingKey === 'up' || wingKey === 'half') {
-            const sh = GUP[wingKey].map((p) => S(p, 0, 0.03));
-            // raised, the near wing shows us its underside: white in the shade, the flight
-            // feathers a tone down against the light, the black hand
-            const band = GUP[wingKey].slice(4, 10).map((p, i) => S([p[0] + (i < 3 ? 0.01 : 0.02), p[1] - (i < 3 ? 0.02 : 0.005), p[2]], 0, 0.03));
-            Cel.piece(g, { shape: sh, fill: col('white', -0.3), seed: 'gwn', line: LINE, shade: [[[...band, ...GUP[wingKey].slice(4, 10).reverse().map((p) => S(p, 0, 0.03))], col('shade', -0.4)], [GUPTIP[wingKey].map((p) => S(p, 0, 0.03)), col('tip', -0.35)], [away(sh), col('white', -0.3)]] });
-            for (let i = 0; i < 4; i++) {
-                const a = GUP[wingKey][3], b = GUP[wingKey][8], u = 0.2 + i * 0.2;
-                Cel.line(g, [S([lerp(a[0], b[0], u), lerp(a[1], b[1], u)], 0, 0.03), S([lerp(a[0], b[0], u) - 0.02, lerp(a[1], b[1], u) - 0.012], 0, 0.03)], { w: Cel.FINE * 0.8, color: col('feather', -0.4), taper: [0.1, 0.6], seed: 'gwr' + i });
-            }
-        } else {
-            const droop = wingKey === 'droop' ? 1 : 0;
+        // the near wing
+        if (OPEN) openWing(GOPEN[Q.wing], true);
+        else {
+            const droop = Q.wing === 'droop' ? 1 : 0;
             const wp = (p) => (droop && p[0] < -0.08 ? [...rot2(p, [-0.08, 0.2], 0.12 * Math.min(1, (-0.08 - p[0]) / 0.1) + 0.06), p[2]] : p);
-            const sh = GWING.map((p) => S(wp(p), 0, 0.02));
-            const prim = GPRIM.map((p) => S(wp(p), 0, 0.02));
-            // the coverts' lower half a tone down, the rim of sun along the top
-            const low = [[0.05, 0.19], [0.0, 0.178], [-0.08, 0.168], [-0.15, 0.17], [-0.15, 0.14], [0.05, 0.14]].map((p) => S(wp(p), 0, 0.02));
+            const Z = 0.02, WS = (p) => S(wp(p), 0, Z);
+            // the black primaries, over the tail and past it: their ends stepped, each with its
+            // white spot, the feathers' edges a shade lighter
+            const prim = GPRIM.map(WS);
             Cel.piece(g, {
-                shape: sh, fill: col('grey', 1), seed: 'gwg', line: LINE,
-                shade: [[away(sh), col('grey', -0.45)], [low, col('greyShade', -0.6)], [prim, col('tip', 0.9)], [away(prim, rimW * 0.8), col('tip', -0.35)]],
+                shape: prim, fill: col('tip', 0.6), seed: 'gpn', line: LINE,
+                shade: [[away(prim, rimW * 0.7), col('tip', -0.3)]],
                 inside: (gg) => {
-                    // the rows of coverts: their ends in soft scallops; the secondaries' white ends
-                    // along the wing's foot; the tertials' white crescent before the black
-                    for (const [y0, x0, x1, n] of [[0.192, 0.035, -0.07, 5], [0.174, 0.02, -0.12, 7]]) {
-                        const pts = [];
-                        for (let i = 0; i <= n * 4; i++) { const u = i / (n * 4), x = lerp(x0, x1, u), y = y0 - (x0 - x) * 0.08 + 0.0035 * Math.abs(Math.sin(Math.PI * u * n)); pts.push(S(wp([x, y]), 0, 0.02)); }
-                        Cel.line(gg, pts, { w: Cel.FINE * 0.85, color: col('greyShade', -0.6), taper: [0.15, 0.15], tip: 0.3, seed: 'gcv' + y0 });
-                    }
-                    Cel.line(gg, [[-0.02, 0.1545], [-0.07, 0.1475], [-0.12, 0.1505], [-0.142, 0.153]].map((p) => S(wp(p), 0, 0.02)), { w: 0.0032 * px, color: col('white', -0.1), taper: [0.25, 0.35], tip: 0.3, seed: 'gse' });
-                    Cel.line(gg, [[-0.118, 0.214], [-0.15, 0.2], [-0.166, 0.182], [-0.162, 0.164]].map((p) => S(wp(p), 0, 0.02)), { w: 0.0042 * px, color: col('white', 0.2), taper: [0.3, 0.4], tip: 0.2, seed: 'gtc' });
-                    Cel.line(gg, [[-0.02, 0.2395], [-0.06, 0.2305], [-0.1, 0.218]].map((p) => S(wp(p), 0, 0.02)), { w: 0.0022 * px, color: col('white', 0.3), taper: [0.4, 0.5], tip: 0.2, seed: 'gsc' });
-                    // the primaries' ends, stepped, each with its white spot
                     GTIPS.forEach(([x, y], i) => {
-                        const a = S(wp([x, y]), 0, 0.02), b = S(wp([x + 0.03, y + 0.011]), 0, 0.02);
-                        if (i) Cel.line(gg, [a, b], { w: Cel.FINE * 0.8, color: col('feather', -0.5), taper: [0.1, 0.6], seed: 'gpe' + i });
-                        const sp = S(wp([x + 0.0055, y + 0.0012]), 0, 0.02);
-                        Cel.fill(gg, Cel.ellipse(sp[0], sp[1], 0.0048 * px, 0.002 * px, Math.atan2(b[1] - a[1], b[0] - a[0]), 10), col('white', 0.3));
+                        if (i) Cel.line(gg, [WS([x, y]), WS([x + 0.034, y + 0.0125]), WS([x + 0.07, y + 0.022])], { w: Cel.FINE * 0.8, color: col('tip', 0.5), taper: [0.1, 0.6], tip: 0.2, seed: 'gpe' + i });
+                        const a = WS([x, y]), b = WS([x + 0.03, y + 0.011]);
+                        const sp = WS([x + 0.0062, y + 0.0028]);
+                        Cel.fill(gg, Cel.ellipse(sp[0], sp[1], 0.0058 * px, 0.0026 * px, Math.atan2(b[1] - a[1], b[0] - a[0]), 10), col('white', 0.25));
                     });
+                },
+            });
+            // the grey wing: its top the back's line, the tertials stepping down at its back with
+            // their white crescents, the secondaries' rounded ends along its foot with their
+            // white tips; the coverts' rows; the light along its top
+            const shp = [...GWING, ...ends2(GWLOW, 10, 0.0032).slice(1), ...GWEND].map((p) => [...WS(p), p[2] || 0]);
+            const low = [[0.05, 0.19], [0.0, 0.176], [-0.08, 0.166], [-0.16, 0.168], [-0.16, 0.13], [0.05, 0.13]].map(WS);
+            Cel.piece(g, {
+                shape: shp, fill: col('#e9ddd2', 0.8), seed: 'gwg', line: LINE,
+                shade: [[away(shp, rimW * 0.8), col('grey', -0.2)], [low, col('greyShade', -0.5)]],
+                inside: (gg) => {
+                    // the coverts' rows: soft scallops, their ends facing back and down
+                    for (const [y0, x0, x1, n] of [[0.214, 0.03, -0.1, 7], [0.193, 0.035, -0.13, 9], [0.174, 0.02, -0.14, 9]]) {
+                        const pts = [];
+                        for (let i = 0; i <= 12; i++) { const x = lerp(x0, x1, i / 12); pts.push([x, y0 - (x0 - x) * 0.09]); }
+                        Cel.line(gg, ends2(pts, n, -0.0032).map(WS), { w: Cel.FINE * 0.85, color: col('greyShade', -0.65), taper: [0.15, 0.15], tip: 0.3, seed: 'gcv' + y0 });
+                    }
+                    // the secondaries' white tips along the foot
+                    Cel.line(gg, ends2(GWLOW, 10, 0.0032).map((p) => [p[0], p[1] + 0.0012]).map(WS), { w: 0.0042 * px, color: col('white', -0.15), taper: [0.2, 0.3], tip: 0.3, seed: 'gse' });
+                    // the tertials' white crescents (bold), the scapulars' (thin)
+                    GTERT.forEach((tl, i) => Cel.line(gg, tl.map(WS), { w: 0.015 * px, color: col('white', i ? 0.1 : 0.4), taper: [0.35, 0.25], tip: 0.2, seed: 'gtc' + i }));
+                    Cel.line(gg, [[-0.03, 0.2385], [-0.07, 0.2295], [-0.112, 0.216]].map(WS), { w: 0.0034 * px, color: col('white', 0.3), taper: [0.4, 0.5], tip: 0.2, seed: 'gsc' });
                 },
             });
         }
@@ -4234,14 +4387,19 @@ const Crossing = (() => {
         // the near leg
         leg(Q.feet[0], 0.024, -0.35, 'gln');
 
-        // the bill: yellow, the hook paler, the red spot by the gonys, the gape and the nostril
+        // the bill: yellow, the hook paler, the red spot on the lower mandible at the gonys'
+        // angle, the gape and the nostril
         const bill = GBILL.map((p) => S(p, 1));
         Cel.piece(g, {
-            shape: bill, fill: col('beak', 0.2), seed: 'gbl', line: { ...FINE, w: Cel.LINE * 0.9 },
-            shade: [[away(bill, rimW * 0.7), col('beak', -0.3)], [Cel.ellipse(...S([0.145, 0.2658], 1), 0.0042 * px, 0.0028 * px, 0, 10), col('red', -0.1)], [[S([0.155, 0.2805], 1), S([0.166, 0.269], 1), S([0.161, 0.2645], 1), S([0.152, 0.271], 1)], col('#fbe7b0', 0)]],
+            shape: bill, fill: col('#ffd25a', 0.5), seed: 'gbl', line: { ...FINE, w: Cel.LINE * 0.9 },
+            shade: [
+                [away(bill, rimW * 0.55), col('#f8c440', -0.15)],
+                [[[0.155, 0.2802], [0.1655, 0.2725], [0.1668, 0.2682], [0.1626, 0.2668], [0.1555, 0.2708]].map((p) => S(p, 1)), col('#fbe9b8', -0.1)],
+            ],
+            inside: (gg) => spot(gg, [GSPOT[0] + 0.0005, GSPOT[1] - 0.0012], [1, -0.2], 0.0078, 0.0052, col('#d9301f', 0.1), 1),
         });
-        Cel.line(g, [S([0.111, 0.2765], 1), S([0.135, 0.2725], 1), S([0.158, 0.2685], 1)], { w: Cel.FINE, color: col('line', -0.4), taper: [0.1, 0.5], tip: 0.3, seed: 'gga' });
-        Cel.line(g, [S([0.12, 0.2815], 1), S([0.131, 0.2805], 1)], { w: Math.max(1, 0.0016 * px), color: col('line', -0.6), taper: [0.3, 0.3], seed: 'gno' });
+        Cel.line(g, [S([0.111, 0.2768], 1), S([0.136, 0.2735], 1), S([0.1588, 0.2688], 1)], { w: Cel.FINE, color: col('line', -0.4), taper: [0.1, 0.5], tip: 0.3, seed: 'gga' });
+        Cel.line(g, [S([0.12, 0.2817], 1), S([0.131, 0.2807], 1)], { w: Math.max(1, 0.0016 * px), color: col('line', -0.6), taper: [0.3, 0.3], seed: 'gno' });
 
         // the eye: pale iris in its red ring, the pupil a little forward and down (on the walkman)
         {
@@ -4549,6 +4707,9 @@ const Crossing = (() => {
         // playUp }); the gull that lands by it, looks and pecks, gull(g, c, t, { land, peck, stop });
         // where they are, LIE; the morning's light on a paint at a point, dawnFig(c, col, k, p))
         lying, gull, LIE, dawnFig,
+        // (the headphones alone, for another shot's camera: phones(g, c, p, yaw, hang 0…1, spring, L,
+        // seed, { gy, sh: false }) → { cord, cups }; chorus 3's falling walkman trails them)
+        phones,
         // (the night's grade, for another set's night paintings and colours to match these)
         nightGrade, nightCol,
         // (our painters for another set's camera: see paintFor)

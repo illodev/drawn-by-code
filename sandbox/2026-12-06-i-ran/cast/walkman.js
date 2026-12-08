@@ -935,5 +935,87 @@ const Walkman = (() => {
         return P.hull(pts).map((q) => [q[0], q[1]]);
     }
 
-    return { draw, hip, cam, frame, key, plug, state, body, silhouette, surface: (rows = 'jeans', o = {}) => surface(rows === 'shirt' ? SHIRT : rows === 'jeans' ? JEANS : rows, body(o), cam()), RINGS: { JEANS, SHIRT, BELT }, VIEW, RIKU, POSE, PLACE, KEYS, HEX, SIZE: { w: 2 * HW, h: HT, d: DEP }, LIGHT, LV };
+    /** The walkman tumbling through the air (chorus 3, bar 154: seen from far above, falling away
+     *  from the camera down to the store's mat). Its middle at screen (x, y), s logical units a
+     *  metre there, rot how far it has turned: it tumbles end over end about a tilted axis, so its
+     *  face, its back and its edges come round in turn. o.lead [dx, dy]: from the walkman to the
+     *  headphones on the end of their lead, in logical units (they trail behind it, lighter; once it
+     *  has landed, to where they lie). o.L, o.LV: the light (Air.light's); o.landed: lying face up,
+     *  still (rot is then its turn on the screen); o.glint 0…1: the sun flashing off its window;
+     *  o.phones false: no headphones; o.t: for the small life. Its own small pinhole camera, a metre
+     *  away, so that it is drawn in perspective at its own size; the headphones are Crossing's. */
+    function fall(g, x, y, s, rot, o = {}) {
+        if (!(s > 0)) return;
+        const L = o.L ?? ((col, k = 0.3) => P.mul(col, 0.92 + 0.12 * k)), LVs = o.LV ?? [0.35, 0.8, -0.5], t = o.t ?? 0;
+        const c = P.camera({ eye: [0, 0, -1], target: [0, 0, 0], f: s, cx: x, cy: y });
+        // its axes: face up and flat when landed; else turned about a tilted axis
+        const turn = (v, ax, an) => { const k = unit(ax), cs = Math.cos(an), sn = Math.sin(an), d = dot(k, v), cr = cross(k, v); return add(add(mul(v, cs), mul(cr, sn)), mul(k, d * (1 - cs))); };
+        let U, D, N;
+        if (o.landed) {
+            const a = rot;
+            U = [Math.cos(a), Math.sin(a), 0.15]; D = [-Math.sin(a), Math.cos(a), 0]; N = unit(cross(U, D));
+            if (N[2] > 0) N = mul(N, -1);
+        } else {
+            const ax = [0.42, 0.75, 0.5], ax2 = [0.9, -0.2, 0.3];
+            U = turn(turn([1, 0, 0], ax, rot), ax2, 0.35 * Math.sin(rot * 0.5));
+            D = turn(turn([0, -1, 0], ax, rot), ax2, 0.35 * Math.sin(rot * 0.5));
+            N = unit(cross(U, D));
+        }
+        const fr = { o: add(add([0, 0, 0], mul(D, -HT / 2)), mul(N, -DEP / 2)), U, D, N };
+        const px = s * HT;
+        // a small prop's line is thinner as it is smaller on the screen, or its outline eats it
+        const thin = (pxs, fn) => {
+            const k = clamp(pxs / (Cel.LINE * 30), 0.25, 1);
+            if (k > 0.999 || !g.canvas) return fn();
+            const m = g.getTransform(), opt0 = (Cel.local(g, 1) * Math.hypot(m.a, m.b)) / (g.canvas.width / 1440);
+            Cel.optical(opt0 * k);
+            try { return fn(); } finally { Cel.optical(opt0); }
+        };
+        // so small it is only a fleck: a dab of its body's colour with a point of light
+        if (px < 4) {
+            P.dab(g, x, y, Math.max(0.8, px * 0.45), Math.max(0.6, px * 0.3), rot, P.css(L(C3('body'), 0.3)), { alpha: 0.9, seed: 'wmf' });
+            if (o.glint > 0.05) P.dab(g, x, y, 2.2 * o.glint, 2.2 * o.glint, 0, '#fffbe8', { alpha: 0.9 * o.glint, seed: 'wmg' });
+            return;
+        }
+        // the lead first (from the plug out to the headphones, whipping), then the walkman over it
+        const pl = plug(fr), P0 = proj(c, pl.at), P1 = proj(c, add(pl.at, mul(pl.dir, 0.03)));
+        const ld = o.lead ?? null;
+        let H = null;
+        if (ld && o.phones !== false) {
+            H = [x + ld[0], y + ld[1]];
+            const n = [-(ld[1]), ld[0]], ln = Math.hypot(ld[0], ld[1]) || 1, wob = Math.sin(t * 13.0);
+            const pts = [];
+            for (let i = 0; i <= 14; i++) {
+                const u = i / 14, e = Math.sin(Math.PI * u) * (0.18 * wob + 0.08) * (1 - u * 0.3);
+                const bx = (1 - u) * (1 - u) * P0[0] + 2 * u * (1 - u) * P1[0] + u * u * H[0], by = (1 - u) * (1 - u) * P0[1] + 2 * u * (1 - u) * P1[1] + u * u * H[1];
+                pts.push([bx + (n[0] / ln) * e * ln * 0.35, by + (n[1] / ln) * e * ln * 0.35]);
+            }
+            const wd = Math.max(0.6, 0.0024 * s);
+            Cel.line(g, pts, { w: wd + Cel.LINE * 0.8, color: Cel.INK, taper: [0, 0], tip: 1, press: 0, seed: 'wfo' });
+            Cel.line(g, pts, { w: wd, color: P.css(L(C3('plug'), 0.2)), taper: [0, 0], tip: 1, press: 0, seed: 'wfl' });
+        }
+        // the headphones on its end, hanging back along it, the band turning
+        if (H && typeof Crossing !== 'undefined' && Crossing.phones) {
+            const hs = s * 0.92, ang = Math.atan2(ld[1], ld[0]) - Math.PI / 2;
+            const ch = P.camera({ eye: [0, 0, -1], target: [0, 0, 0], f: hs, cx: 0, cy: 0 });
+            g.save();
+            g.translate(H[0], H[1]);
+            g.rotate(ang);
+            try { Crossing.phones(g, ch, [0, -0.04, 0], 1.1 + rot * 0.6, 1, 0, L, 'wfp', { gy: -9, sh: false }); } catch (e) { /* (an older crossing.js: no headphones) */ }
+            g.restore();
+        }
+        thin(px, () => draw(g, c, fr, { L, LV: LVs, t, play: 0, spin: 0 }));
+        // the sun off its window, a flash on twos as it turns
+        if (o.glint > 0.05) {
+            const q = proj(c, add(fr.o, add(mul(D, HT * 0.45), mul(N, DEP))));
+            const r = (6 + 10 * o.glint) * Math.min(1, px / 30);
+            g.save();
+            g.globalCompositeOperation = 'lighter';
+            P.dab(g, q[0], q[1], r, r * 0.25, 0.6, '#fff1c8', { alpha: 0.85 * o.glint, seed: 'wfg1' });
+            P.dab(g, q[0], q[1], r * 0.25, r, 0.6, '#fff1c8', { alpha: 0.85 * o.glint, seed: 'wfg2' });
+            g.restore();
+        }
+    }
+
+    return { draw, hip, cam, frame, key, plug, state, body, silhouette, fall, surface: (rows = 'jeans', o = {}) => surface(rows === 'shirt' ? SHIRT : rows === 'jeans' ? JEANS : rows, body(o), cam()), RINGS: { JEANS, SHIRT, BELT }, VIEW, RIKU, POSE, PLACE, KEYS, HEX, SIZE: { w: 2 * HW, h: HT, d: DEP }, LIGHT, LV };
 })();
