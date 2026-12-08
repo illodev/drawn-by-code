@@ -810,7 +810,7 @@ const SkyEv = (() => {
         const disc = land * (smooth(B.r * 1.04 + 0.08, B.r * 0.96 - 0.08, rho + br * 0.4) * 0.8 + 0.45 * Math.exp(-(((rho - B.r * 0.92) / 0.1) ** 2)));
         // the pool: strong near the column and falling off, out to an edge the grass breaks up
         const Rp = B.Rp, e = rho + br * (0.6 + Rp * 0.04);
-        const pool = B.spread * smooth(Rp + 0.3, Rp * 0.55, e) * (0.22 + 0.78 * Math.exp(-((rho / (Rp * 0.5)) ** 2)));
+        const pool = B.spread * smooth(Rp + 0.35, Rp * 0.5, e) * (0.32 + 0.68 * Math.exp(-((rho / (Rp * 0.55)) ** 2)));
         return [disc * B.S, pool * (0.4 + 0.6 * B.S)];
     }
     const PL = {};
@@ -840,9 +840,9 @@ const SkyEv = (() => {
                 const [a, b] = groundLight(B, p[0], p[2]);
                 if (a + b < 0.004) continue;
                 const k4 = (j * pw + i) * 4, gain = C.gain;
-                d[k4] = clamp((C.disc[0] * a * 0.85 + C.pool[0] * b * 0.42) * gain, 0, 255);
-                d[k4 + 1] = clamp((C.disc[1] * a * 0.85 + C.pool[1] * b * 0.42) * gain, 0, 255);
-                d[k4 + 2] = clamp((C.disc[2] * a * 0.85 + C.pool[2] * b * 0.42) * gain, 0, 255);
+                d[k4] = clamp((C.disc[0] * a * 0.85 + C.pool[0] * b * 0.62) * gain, 0, 255);
+                d[k4 + 1] = clamp((C.disc[1] * a * 0.85 + C.pool[1] * b * 0.62) * gain, 0, 255);
+                d[k4 + 2] = clamp((C.disc[2] * a * 0.85 + C.pool[2] * b * 0.62) * gain, 0, 255);
                 d[k4 + 3] = 255;
             }
         }
@@ -872,7 +872,7 @@ const SkyEv = (() => {
                 const ea = earthAt(x, z);
                 if (ea >= 1 || (ea > 0 && h01(gi, gj, 3) < ea)) continue;
                 const [a, b] = groundLight(B, x, z), L = a * 0.9 + b;
-                if (L < 0.12) continue;
+                if (L < 0.08) continue;
                 const p = [x, groundY(x, z), z];
                 if (c.depth(p) < 0.6) continue;
                 const s = c.scaleAt(p), Q = c.pt(p);
@@ -880,7 +880,7 @@ const SkyEv = (() => {
                 if (h01(gi, gj, 9) > 0.25 + 0.6 * L) continue;   // only the tips the light picks out, more of them near the column
                 const hb = (0.035 + 0.05 * h01(gi, gj, 4)) * s, sway = (h01(gi, gj, 5 + (d >> 1)) - 0.5) * 0.3 * hb * (0.4 + B.S);
                 const lean = (h01(gi, gj, 6) - 0.5) * 0.5 * hb, lw = clamp(s * 0.012, 0.5, 2.2);
-                g.strokeStyle = css(C.grass, clamp(L * (0.18 + 0.3 * h01(gi, gj, 7))));
+                g.strokeStyle = css(C.grass, clamp(L * (0.3 + 0.4 * h01(gi, gj, 7))));
                 g.lineWidth = lw;
                 g.beginPath();
                 g.moveTo(Q[0], Q[1]);
@@ -894,7 +894,7 @@ const SkyEv = (() => {
     // motes rising in the column: each born at the foot on its own clock, climbing faster as it goes,
     // turning round the axis; before or behind the axis by where it is in its turn
     function beamMotes(g, c, B, t, part) {
-        if (B.down < 0.6 || B.S <= 0.02) return;
+        if (B.fall < 0.97 || B.S <= 0.02) return;   // (they rise once it has landed)
         const C = BEAMC[B.hour], tt = twos(t), d = drawingOf(t), Hc = B.from[1] - B.foot[1], N = 46, axisD = c.depth(B.foot);
         g.save();
         g.globalCompositeOperation = 'lighter';
