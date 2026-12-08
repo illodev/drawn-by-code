@@ -1306,3 +1306,28 @@ Two errors of mine:
   rendered as it stands and sent to the user moving, with the figure still under repair.
 
 The agent has the list, the style's round 8 lessons and the hip view's jeans as the bar for #05.
+
+**Third pass.** Every point the user raised on the second pass now passes at 1:1:
+- **The band.** It now rests on the shoulders and climbs out of each cup's hinge. Before, it
+  was hidden inside the shirt's shoulders.
+- **The collar.** The ring shows on both sides of the neck.
+- **The shirt.** Body and sleeves have one outline, and the armhole seam meets the shoulder seam.
+- **The arm.** It comes out from inside its sleeve, under the rim.
+- **#05.** The new figure is in place:
+  - the hip view's jeans from behind, with yoke, pockets and stitching;
+  - the shirt bloused over the belt;
+  - the walkman on the belt.
+
+What still reads wrong:
+- **The raised arm** is lumpy (a knot at the elbow, a wavy forearm) and thicker than his build.
+- **The falling hand** is a clenched fist.
+- **The near side at 40.0** reads as one green mass.
+- **#05:**
+  - the hair is a mop at that size;
+  - the left arm is a stick;
+  - the shirt's shade is a blob;
+  - the hand on the spines is a fist.
+- **The grips** wait for the user's references.
+
+The user sees this third pass moving (24–42 s). The agent does a fourth pass with an
+element-by-element list against the hip view.
