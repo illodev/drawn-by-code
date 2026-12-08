@@ -81,7 +81,7 @@
 // fore(g, env, view, t, o) paints what stands in front of the cast: nothing in the three views
 // above; in those of verse 1 the magazine, and in 'aisle' with o.stopped the hanging petal.
 //
-// VERSE 1 (segments/verse1.js; the code is under «verse 1» at the end). Four views more:
+// VERSE 1 (segments/verse1.js; the code is under «verse 1» at the end). Five views more:
 //   'enter' (1.15, 1.45, 3.7) back down the window aisle to the doors, from just in front of
 //           her mark: the window wall and rack on screen-RIGHT (facing −z puts +x on the
 //           left), the gondola on the left, the doors far off on the right, the entrance's
@@ -99,10 +99,16 @@
 //           soft } or false for none. Konbini.held(lower), Konbini.fallen(fall) give its pose
 //           and Konbini.spreadAt(pose).corners its corners in metres (for the hands that
 //           hold it); Konbini.magazine(g, env, view, { pose | lower, soft }) paints it.
-//   In 'aisle': o.stopped (bars 70–72): the tube's blink, what hangs, the moths held; the
-//           rack laid over (o.rack, default with o.stopped); a can of soda tipping in the air
-//           by the rack with its spray (o.can { at, tilt } or false) and a petal near the
-//           lens (o.petal { at, rot, size } or false, in fore). The clock is the caller's.
+//   'stop'  the time stop (bars 70–72), from by the gondola's near end (eye 1.55 m up, so the
+//           clock on the back wall clears the bags on the gondola's top) up the aisle: him at
+//           the rack near on the left (0.7, 1.7), her past him on his right (0.95, 4.15) in
+//           the fridges' glow, the clock over the gondola, the tubes steady.
+//   o.stopped (in 'stop', and in 'aisle' as before): the tube's blink, what hangs, the moths
+//           held; in 'aisle' the rack laid over (o.rack, default with o.stopped); a can of soda
+//           tipping in the air over the rack with its spray (o.can { at, tilt } or false) and
+//           a petal near the lens (o.petal { at, rot, size } or false, in fore); each has its
+//           place per view (CAN, PETAL). The clock's hands are the caller's: give a fixed
+//           o.clock to stop them.
 //
 // FROM THE STREET (sets/crossing.js paints the front): interior(g, c) paints the inside for a
 // camera outside the glass (x < 0), with the near end none of the three views sees: its wall,
@@ -143,6 +149,7 @@ const Konbini = (() => {
         over: { eye: [0.78, 1.6, 1.62], yaw: 4, f: 1500, cy: 340, marks: { akane: [0.95, 4.15] }, flick: null },
         eyes: { eye: [1.46, 1.6, 2.55], yaw: 216, f: 2400, cy: 360, marks: { riku: [0.8, 1.7] }, flick: null, soft: 16 },
         feet: { eye: [1.02, 0.14, 2.8], yaw: 191, f: 1300, cy: 330, marks: { riku: [0.8, 1.7] }, flick: null },
+        stop: { eye: [1.47, 1.55, -1.4], yaw: -9.3, f: 1300, cy: 580, marks: { riku: [0.7, 1.7], akane: [0.95, 4.15] }, flick: null },
     };
     const HEIGHT = { akane: 1.58, riku: 1.72 };
     const cams = {};
@@ -1330,7 +1337,7 @@ const Konbini = (() => {
         }
         clock(g, env, view, o.clock ?? 21 * 3600 + 47 * 60 + t);
         street(g, env, view, t, o);
-        if (view === 'aisle' && o.stopped && o.can !== false) stoppedCan(g, env, c, o.can || {});
+        if ((view === 'aisle' || view === 'stop') && o.stopped && o.can !== false) stoppedCan(g, env, c, o.can || {});
         if (PAINT1[view]) live1(g, env, view, t, o);
     }
     // The street's own life, seen through the glass (so clipped to the panes, less the
@@ -2463,7 +2470,7 @@ const Konbini = (() => {
     // time is stopped in 'aisle' (a petal hangs by the lens); the magazine in 'over', 'eyes' and
     // 'feet' (o.magazine, see «the magazine»).
     function fore(g, env, view, t = 0, o = {}) {
-        if (view === 'aisle' && o.stopped && o.petal !== false) stoppedPetal(g, env, cam(view), o.petal || {});
+        if ((view === 'aisle' || view === 'stop') && o.stopped && o.petal !== false) stoppedPetal(g, env, cam(view), o.petal || {});
         const m = o.magazine;
         if (m === false) return;
         if (view === 'over' || view === 'eyes') magazine(g, env, view, { lower: m?.lower ?? (view === 'over' ? 1 : 0.7), soft: m?.soft ?? (view === 'over' ? 10 : 5) });
@@ -2606,9 +2613,9 @@ const Konbini = (() => {
 
 
     // ================================================================== verse 1
-    // Bars 57–73 (segments/verse1.js): four views more, each a camera in the plan with its own
+    // Bars 57–73 (segments/verse1.js): five views more, each a camera in the plan with its own
     // painting, the automatic doors from inside, the magazine he reads, and the time stop in
-    // 'aisle'. Nothing of the three views above changes: their paintings, life and fore are as
+    // 'stop' (and 'aisle'). Nothing of the three views above changes: their paintings, life and fore are as
     // they were whenever none of the options below is given.
     const v3 = {
         add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]],
@@ -3329,18 +3336,20 @@ const Konbini = (() => {
     }
 
     // ------------------------------------------------------------------ the time stop ('aisle')
-    // From bar 70 to 72 everything holds but her hair (o.stopped): a can of soda knocked off the
-    // rack's cap by the gust hangs tipping in mid-air with its spray held in droplets over its
-    // shadow; a petal from the gust hangs near the lens (fore); what swings is caught mid-swing;
-    // the moths hold still round the lamp. The clock's hands are the caller's (o.clock: give a
-    // fixed time), and the tube's blink is held out unless o.flick says otherwise.
-    //   o.can   { at: [x, y, z], tilt (radians) } or false (default with o.stopped: by the rack)
-    //   o.petal { at: [x, y, z], rot, size } or false
-    const CAN = { at: [0.28, 1.24, 1.0], tilt: 0.95 }, PETAL = { at: [0.48, 1.3, -0.17], rot: 0.7, size: 0.018 };
+    // From bar 70 to 72 everything holds but her hair (o.stopped, in 'stop' or 'aisle'): a can of
+    // soda knocked off the rack's cap by the gust hangs tipping in mid-air with its spray held in
+    // droplets over its shade (on the rack's cap); a petal from the gust hangs near the lens
+    // (fore), over the dark of the window; what swings is caught mid-swing; the moths hold still
+    // round the lamp. The clock's hands are the caller's (o.clock: give a fixed time), and the
+    // tube's blink is held out unless o.flick says otherwise.
+    //   o.can   { at: [x, y, z], tilt (radians) } or false (default with o.stopped: CAN[view])
+    //   o.petal { at: [x, y, z], rot, size } or false (default PETAL[view])
+    const CAN = { aisle: { at: [0.28, 1.24, 1.0], tilt: 0.95 }, stop: { at: [0.3, 1.3, 0.9], tilt: 0.95 } };
+    const PETAL = { aisle: { at: [0.48, 1.3, -0.17], rot: 0.7, size: 0.018 }, stop: { at: [1.08, 1.64, -0.75], rot: 0.7, size: 0.018 } };
     // where its shade falls: on the rack's cap when it hangs over the rack, else on the floor
     const canShadeAt = (at) => [at[0] + 0.03, at[0] < RACK.front ? RACK.top + 0.004 : 0.002, at[2] + 0.02];
     function stoppedCan(g, env, c, o) {
-        const at = o.at ?? CAN.at, tl = o.tilt ?? CAN.tilt, m = c.P({ x: at[0], y: at[1], z: at[2] }), sa = canShadeAt(at), fs = c.P({ x: sa[0], y: sa[1], z: sa[2] });
+        const D = CAN[c.view] ?? CAN.aisle, at = o.at ?? D.at, tl = o.tilt ?? D.tilt, m = c.P({ x: at[0], y: at[1], z: at[2] }), sa = canShadeAt(at), fs = c.P({ x: sa[0], y: sa[1], z: sa[2] });
         if (m.depth < 0.3) return;
         const r = 0.3 * m.s, pts = [[m.x - r, m.y - r], [m.x + r, m.y + r]];
         if (fs.depth > 0.3) pts.push([fs.x - 0.2 * fs.s, fs.y - 0.08 * fs.s], [fs.x + 0.2 * fs.s, fs.y + 0.08 * fs.s]);
@@ -3378,7 +3387,7 @@ const Konbini = (() => {
         }
     }
     function stoppedPetal(g, env, c, o) {
-        const at = o.at ?? PETAL.at, rot = o.rot ?? PETAL.rot, sz = o.size ?? PETAL.size, m = c.P({ x: at[0], y: at[1], z: at[2] });
+        const D = PETAL[c.view] ?? PETAL.aisle, at = o.at ?? D.at, rot = o.rot ?? D.rot, sz = o.size ?? D.size, m = c.P({ x: at[0], y: at[1], z: at[2] });
         if (m.depth < 0.15) return;
         const R = sz * m.s, sp = spriteOver('konbini/stoppetal/' + c.view + '/' + [at, rot, sz].flat().join(','), [[m.x - R, m.y - R], [m.x + R, m.y + R]], 8, env, (gg) => paintPetal(gg, m, R, rot));
         if (sp) sp.draw(g);
@@ -3476,7 +3485,7 @@ const Konbini = (() => {
         }
     }
 
-    // ------------------------------------------------------------------ the four paintings
+    // ------------------------------------------------------------------ the five paintings
     const PAINT1 = {
         // 'enter': down the window aisle from just in front of her mark, back to the doors. The
         // window wall and the rack along it on the right, the night through the glass, the
@@ -3518,6 +3527,20 @@ const Konbini = (() => {
             windowWall(g, c);
             rack(g, c, { ours: oursZ() });
         },
+        // 'stop': the time stop, from against the gondola's facings up the aisle, turned a little
+        // to the window: him at the rack near on the left, her past him on his right with the
+        // fridges' glow behind her, the clock over the gondola's top on the back wall
+        stop(g, c) {
+            shell(g, c);
+            walls(g, c);
+            windowWall(g, c);
+            rack(g, c, { ours: oursZ() });
+            fridge(g, c);
+            tubes(g, c);
+            fittings(g, c);
+            gondola(g, c, { dx: 2.03, topOnly: true, mute: 0.3 });
+            gondola(g, c);
+        },
         // 'feet': on the floor at his trainers, down the aisle to the doors
         feet(g, c) {
             shell(g, c);
@@ -3540,7 +3563,7 @@ const Konbini = (() => {
             P.gouache(gg, 1);
         }).draw(g);
     }
-    // the life of the four views of verse 1, after the painting
+    // the life of the five views of verse 1, after the painting
     function live1(g, env, view, t, o) {
         const c = cam(view);
         if (view === 'enter' || view === 'feet') doorLeaves(g, c, clamp(o.door ?? 0));
