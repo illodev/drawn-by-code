@@ -314,7 +314,6 @@ const RikuFig = (() => {
             // one shape for the shade, not a wave on every swell)
             let ds = 0, dn = 0;
             for (let q = 0; q < w * h; q++) if (id[q]) { ds += depth[q]; dn++; }
-            if (globalThis.LIMB_DBG) { let mn = 9, mx = -9, n1 = 0; for (let q = 0; q < w * h; q++) if (id[q]) { mn = Math.min(mn, lit[q]); mx = Math.max(mx, lit[q]); if (grp[q]) n1++; } console.log('PRE', mn, mx, n1, ds / dn, f); }
             if (dn) {
                 const r = Math.max(2, Math.round((0.012 * f) / (ds / dn))), out = new Float32Array(w * h);
                 for (const gg of [0, 1]) {
@@ -449,7 +448,7 @@ const RikuFig = (() => {
         function drawing(P, cam, Lt, o = {}) {
             const key = JSON.stringify([P.map((p) => [p.grp, rnd(p.key)]), cam.f, cam.cx, cam.cy, rnd(Lt), o.frame, o.shadeAt]);
             if (kept.has(key)) return kept.get(key);
-            const B = picture(P, cam, Lt, o.frame); if (globalThis.LIMB_DBG) { let mn = 9, mx = -9, n = 0; for (let q = 0; q < B.w * B.h; q++) if (B.id[q]) { n++; mn = Math.min(mn, B.lit[q]); mx = Math.max(mx, B.lit[q]); } console.log('LIMB', n, mn, mx, JSON.stringify(Lt), B.x0, B.y0, B.w, B.h); }
+            const B = picture(P, cam, Lt, o.frame);
             const th = o.shadeAt ?? 0.08, edge = (i, j, v) => (v ? B.tauH(i, j) : B.tauV(i, j));
             const R = {
                 skin: shapesOf(B, (q) => B.id[q] === 1, edge),
@@ -541,6 +540,23 @@ const RikuFig = (() => {
             return U;
         };
         const paint = (path, color, clip = null) => { g.save(); if (clip) g.clip(clip, 'nonzero'); g.fillStyle = color; g.fill(path, 'nonzero'); g.restore(); };
+        // Pieces of cloth that are one garment share one outline: each piece's line is the part of
+        // its cells' outline (stroked twice as heavy) that lies outside `outs` (itself and the pieces
+        // it is sewn to), so where a sleeve meets the body there is no line, only the seam; `clip`
+        // keeps only what lies on something (a sleeve's edge where it hangs in front of the body)
+        let OFF = null;
+        const outer = (strokes, outs, clip = null, w = 2 * LW) => {
+            const cv = g.canvas, Wc = cv.width, Hc = cv.height;
+            if (!OFF || OFF.width !== Wc || OFF.height !== Hc) OFF = new OffscreenCanvas(Wc, Hc);
+            const o2 = OFF.getContext('2d');
+            o2.setTransform(1, 0, 0, 1, 0, 0); o2.globalCompositeOperation = 'source-over'; o2.clearRect(0, 0, Wc, Hc);
+            o2.setTransform(g.getTransform()); o2.lineJoin = 'round'; o2.lineCap = 'round'; o2.lineWidth = Cel.local(g, w); o2.strokeStyle = INK;
+            for (const p of strokes) o2.stroke(p);
+            o2.globalCompositeOperation = 'destination-out'; o2.fillStyle = '#000';
+            for (const p of outs) o2.fill(p, 'nonzero');
+            o2.globalCompositeOperation = 'source-over';
+            g.save(); if (clip) g.clip(clip, 'nonzero'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(OFF, 0, 0); g.restore();
+        };
         // where val(j, i) < 0 on the cells that face us: cut along val = 0 inside each cell
         const field = (M, val, pick = (j, i) => M.cf[j][i]) => {
             const V = M.p.map((row, j) => row.map((_, i) => val(j, i))), path = new Path2D();
@@ -596,7 +612,7 @@ const RikuFig = (() => {
         const KH = add(K.head, turn(1.5, [0, -FIT.drop, FIT.fwd]));
         const PV = [0, -0.1, -0.02], at = (p) => add(add(KH, rot(sub(p, PV))), PV), atInv = (q) => add(rotInv(sub(sub(q, KH), PV)), PV);
         // the neck: from inside the collar up into the skull, leaning from the shoulders to the head
-        const NB = [sC[0], sC[1] - SHO_Y + 1.39, sC[2] - 0.012], NT = at([0, -0.03, -0.03]);
+        const NB = [sC[0], sC[1] - SHO_Y + 1.39, sC[2] - 0.007], NT = at([0, -0.03, -0.03]);
         // where the near eye's inner corner is: the approved face (cast/riku.js's three-quarter
         // head) is laid there as a card square to the camera, its units millimetres
         const EC = [0.037, -0.01, 0.085];
@@ -629,13 +645,26 @@ const RikuFig = (() => {
         // the band: half an ellipse from yoke to yoke in the plane of the cups and its top (behind
         // his neck, over his crown, between them turned from the one to the other), pushed out of
         // the hair where it would go in
+        // the shirt's top over a place (its shoulders, from the TEE's sections; the neck's opening
+        // counts as the collar's top)
+        const shoTop = (p) => {
+            const A = axis(1.42), c = Math.cos(A.yaw), s = Math.sin(A.yaw), dx = p[0] - A.x, dz = p[2] - A.z, px = dx * c + dz * s, pz = -dx * s + dz * c;
+            let prev = null;
+            for (const [y, a, bk, fr] of TEE) {
+                const v = Math.abs(px / a) ** (2 / EX) + Math.abs(pz / (pz < 0 ? bk : fr)) ** (2 / EX);
+                if (v <= 1) return (prev ? lerp(prev[0], y, (prev[1] - 1) / (prev[1] - v)) : y + COL.h) + A.dy + A.sl * px;
+                prev = [y, v];
+            }
+            return -1;
+        };
+        const BW = 0.00225;
         const inEgg = (q, E, m) => { const d = [(q[0] - E.c[0]) / (E.a + m), (q[1] - E.c[1]) / (E.b + m), (q[2] - E.c[2]) / (E.d + m)]; return Math.hypot(...d); };
         const band = (() => {
             const ends = (k) => { const L0 = yoke(cupAt(-1, k)), R0 = yoke(cupAt(1, k)); return { O: lerp3(L0, R0, 0.5), e1: unit(sub(R0, L0)), h: len(sub(R0, L0)) / 2 }; };
             const E0 = ends(0), E1 = ends(1), Ek = hpK > 0 ? ends(hpK) : E0;
             // (from in front the hair is the approved drawing's, lower than the egg: the band lies on it)
             const HB = eye[2] > 0.2 ? { ...HAIR, a: HAIR.a - 0.004, b: HAIR.b - 0.016 } : HAIR;
-            const M0 = T(0, 1.408, -0.068), M1 = at([0, HB.c[1] + HB.b + 0.004, HB.c[2] - 0.012]);
+            const M0 = T(0, 1.424, -0.063), M1 = at([0, HB.c[1] + HB.b + 0.004, HB.c[2] - 0.012]);
             const d0 = perp(sub(M0, E0.O), E0.e1), d1 = perp(sub(M1, E1.O), E1.e1), dk = perp(lerp3(d0, d1, hpK), Ek.e1);
             let r = lerp(dot(sub(M0, E0.O), d0), dot(sub(M1, E1.O), d1), hpK);
             if (hpK > 0.02) for (let k = 0; k < 50 && inEgg(atInv(add(Ek.O, mul(dk, r))), HB, 0.01) < 1; k++) r += 0.004;
@@ -646,11 +675,17 @@ const RikuFig = (() => {
                 if (hpK > 0.02) { const q = atInv(p), m = inEgg(q, HB, 0.006); if (m < 1) p = at(add(HB.c, mul(sub(q, HB.c), 1 / m))); }
                 pts.push({ p, nr: unit(add(mul(Ek.e1, -Math.cos(th) / Ek.h), mul(dk, Math.sin(th) / r))) });
             }
-            return { pts, Nb: unit(cross(Ek.e1, dk)) };
+            // (it lies on his shoulders, never in them: lifted onto the shirt where it would go in,
+            // climbing there out of each yoke)
+            const arc = [0]; for (let k = 1; k < pts.length; k++) arc.push(arc[k - 1] + len(sub(pts[k].p, pts[k - 1].p)));
+            pts.forEach((q, k) => { const lift = shoTop(q.p) + BW + 0.004 - q.p[1], w = smooth(0.004, 0.03, Math.min(arc[k], arc[arc.length - 1] - arc[k])); if (lift > 0) q.p = add(q.p, [0, lift * w, 0]); });
+            return { pts, Nb: unit(cross(Ek.e1, dk)), arc };
         })();
         // what is in front of a place, from the camera: the hair, the face, the neck, the chest (as
         // eggs; the head's in its own axes)
         const NECKE = { c: lerp3(NB, NT, 0.5), a: 0.038, b: len(sub(NT, NB)) / 2 + 0.01, d: 0.038 }, CHEST = { c: T(0, 1.2, 0), a: 0.165, b: 0.24, d: 0.1 };
+        // (for the band lying on the shoulders: the chest without them)
+        const CHESTB = { c: T(0, 1.18, 0), a: 0.16, b: 0.21, d: 0.095 }, COLE = { c: T(0, COL.y + 0.004, 0), a: 0.067, b: 0.014, d: 0.06 };
         const crossesE = (e0, p1, E) => {
             const A0 = [(e0[0] - E.c[0]) / E.a, (e0[1] - E.c[1]) / E.b, (e0[2] - E.c[2]) / E.d], B0 = [(p1[0] - E.c[0]) / E.a, (p1[1] - E.c[1]) / E.b, (p1[2] - E.c[2]) / E.d], d = sub(B0, A0);
             const qa = dot(d, d), qb = 2 * dot(A0, d), qc = dot(A0, A0) - 1, D = qb * qb - 4 * qa * qc;
@@ -659,7 +694,7 @@ const RikuFig = (() => {
             return t > 0 && t < 0.985;
         };
         const HAIRS = { c: HAIR.c, a: HAIR.a - 0.006, b: HAIR.b - 0.006, d: HAIR.d - 0.006 };
-        const hidden = (p) => { const eh = atInv(eye), ph = atInv(p); return crossesE(eh, ph, HAIRS) || crossesE(eh, ph, FACE) || crossesE(eye, p, NECKE) || crossesE(eye, p, CHEST); };
+        const hidden = (p, chest = CHEST) => { const eh = atInv(eye), ph = atInv(p); return crossesE(eh, ph, HAIRS) || crossesE(eh, ph, FACE) || crossesE(eye, p, NECKE) || crossesE(eye, p, chest) || (chest === CHESTB && crossesE(eye, p, COLE)); };
 
         // ---------------------------------------------------------------- the arms' bones
         const U = B.upper, FO = B.fore, JL = K.sho[0], JR = K.sho[1];
@@ -775,36 +810,54 @@ const RikuFig = (() => {
         // How far an upper arm is raised: 0 hanging, 1 out level or higher.
         const raised = (A) => smooth(0.5, 1.45, Math.acos(clamp(-A.ua[1], -1, 1)));
         const angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
-        // The sleeve: cloth round the arm, not a bell. From inside the shoulder's round to its hem it
-        // keeps two fingers' room round the arm, its underside hanging off it; as the arm goes up the
-        // sleeve slides back towards the shoulder and gathers: rings pushed together towards the hem,
-        // and the cloth under the arm falling from the armpit in two long folds (their crests drawn).
+        // The sleeve: cloth round the arm, not a bell. Over the shoulder its cap rounds the deltoid
+        // into the body's shoulder (one outline with it); down to its hem it keeps two fingers' room
+        // round the arm, its underside hanging off it; as the arm goes up the sleeve slides back
+        // towards the shoulder and gathers: rings pushed together towards the hem, and the cloth
+        // under the arm falling from the armpit in two long folds (their crests drawn).
         // Rows: [t as a share of the hem's (inside the shoulder: of the hanging hem's), radius, sag].
-        const HEMT = 0.168, SLV = [[-0.27, 0.026, 0], [-0.155, 0.043, 0], [0, 0.0505, 0.001], [0.24, 0.0525, 0.003], [0.54, 0.0515, 0.006], [0.8, 0.0505, 0.009], [1, 0.0505, 0.011]];
+        const HEMT = 0.168, SLV = [[-0.36, 0.012, 0], [-0.3, 0.03, 0], [-0.2, 0.042, 0], [-0.1, 0.048, 0], [0, 0.0505, 0.001], [0.24, 0.0525, 0.003], [0.54, 0.0515, 0.006], [0.8, 0.0505, 0.009], [1, 0.0505, 0.011]];
         const slvOf = (A) => { const rz = raised(A); return { rz, hem: lerp(HEMT, 0.13, rz), ag: Math.atan2(dot(A.gd, A.side2), dot(A.gd, A.back)) }; };
         const sleeveAt = (A) => {
             const Sv = slvOf(A);
             return (u, v) => {
-                const [f, r, sag] = crow(SLV, u), t = f * (f > 0 ? Sv.hem : HEMT), a = v * TAU, dg = angD(a, Sv.ag), env = smooth(0.25, 0.7, u);
+                const [f, r, sag] = crow(SLV, u), t = f * (f > 0 ? Sv.hem : HEMT), a = v * TAU, dg = angD(a, Sv.ag), env = smooth(-0.09, 0.59, f), uo = 0.333 + 0.667 * f;
                 const long = (0.0022 + 0.003 * Sv.rz) * env * (Math.exp(-(((dg - 0.6) / 0.32) ** 2)) + Math.exp(-(((dg + 0.55) / 0.3) ** 2)));
-                const rings = 0.0026 * Sv.rz * smooth(0.3, 0.6, u) * (0.5 + 0.5 * Math.cos(TAU * (u * 2.6 - 0.15))) * (0.55 + 0.45 * Math.cos(dg));
-                const hem = u > 0.92 ? 0.0012 * Math.sin(a * 3 + 0.5) * smooth(0.92, 1, u) : 0;
+                const rings = 0.0026 * Sv.rz * smooth(-0.03, 0.4, f) * (0.5 + 0.5 * Math.cos(TAU * (uo * 2.6 - 0.15))) * (0.55 + 0.45 * Math.cos(dg));
+                const hem = f > 0.88 ? 0.0012 * Math.sin(a * 3 + 0.5) * smooth(0.88, 1, f) : 0;
                 return ringAt(A, t, r + long + rings + hem, sag * (0.6 + 0.8 * Sv.rz))(v);
             };
         };
+        // (u down the sleeve's grid for a t down the arm)
+        const uOfS = (A, t) => { const hem = slvOf(A).hem; let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, f = crow(SLV, m)[0]; if (f * (f > 0 ? hem : HEMT) < t) lo = m; else hi = m; } return (lo + hi) / 2; };
+        const sleeveMesh = (A) => A.S ?? (A.S = mesh(sleeveAt(A), 24, 48, boneC(A, -0.36 * HEMT, slvOf(A).hem)));
+        // The armhole's seam: sewn on the shirt, so tilted to the arm. Its top is where the shoulder
+        // seam ends (the shirt's own point over the arm's top, about 1 cm up the arm's line from the
+        // joint), its bottom 6.5 cm down the arm on the opposite side (the armpit); seen from in
+        // front a curve from the shoulder's top to the armpit.
+        const SHO_SEAM = [[0.02, 0.246], [0.17, 0.249], [0.33, 0.252]];
+        // the shoulder seam on the shirt's mesh (both sides share it: drawn by shirt() and again over
+        // a sleeve's cap, clipped to it, with the same seed, so it runs on over the cap unbroken)
+        const shoSeam = (sd) => { for (const r of onLine(tee, SHO_SEAM.map(([u, v]) => [u, sd > 0 ? v : 1 - v]), 0.02)) line(r, 'sh' + sd, 0.75); };
+        const shoSide = (A) => (len(sub(teeAt(SHO_SEAM[2][0], SHO_SEAM[2][1]), A.J)) < len(sub(teeAt(SHO_SEAM[2][0], 1 - SHO_SEAM[2][1]), A.J)) ? 1 : -1);
+        const seamT = (A) => {
+            const ends = [SHO_SEAM[2][1], 1 - SHO_SEAM[2][1]].map((v) => teeAt(SHO_SEAM[2][0], v)), P = len(sub(ends[0], A.J)) < len(sub(ends[1], A.J)) ? ends[0] : ends[1];
+            const d = sub(P, A.J), t0 = dot(d, A.ua), q = sub(d, mul(A.ua, t0)), a0 = Math.atan2(dot(q, A.side2), dot(q, A.back)), m = (t0 + 0.065) / 2, h = (0.065 - t0) / 2;
+            return (v) => m - h * Math.cos(v * TAU - a0);
+        };
+        // where a sleeve hangs free of the body (under the armpit): its grid's rows from there down
+        const freeRow = (A) => Math.ceil(uOfS(A, 0.07) * sleeveMesh(A).nu);
         // the bare upper arm out of it (where no cast/hand3.js arm draws it): round, the biceps' swell
-        // on its front and the triceps' on its back, narrowing to the elbow, whose point rounds it off
+        // on its front and the triceps' on its back, narrowing to the elbow, whose point rounds it off;
+        // it starts deep in the sleeve (its top never shows through the opening)
         const armAt = (A) => (u, v) => {
-            const t = lerp(HEMT - 0.05, A.Lr + 0.018, u), a = v * TAU, c = Math.cos(a), x = clamp(t / A.Lr);
-            let r = tab([[0.4, 0.0355], [0.62, 0.0345], [0.8, 0.0315], [0.93, 0.0292], [1, 0.0282]], x);
+            const t = lerp(0.02, A.Lr + 0.018, u), a = v * TAU, c = Math.cos(a), x = clamp(t / A.Lr);
+            let r = tab([[0, 0.034], [0.4, 0.0355], [0.62, 0.0345], [0.8, 0.0315], [0.93, 0.0292], [1, 0.0282]], x);
             r *= 1 + 0.1 * Math.exp(-(((x - 0.66) / 0.16) ** 2)) * Math.max(0, -c) ** 2 + 0.06 * Math.exp(-(((x - 0.55) / 0.2) ** 2)) * Math.max(0, c) ** 2;
             if (t > A.Lr) r *= Math.sqrt(Math.max(0.02, 1 - ((t - A.Lr) / 0.019) ** 2));
             return ringAt(A, t, r)(v);
         };
         const boneC = (A, t0, t1) => (u) => add(A.J, mul(A.ua, lerp(t0, t1, u)));
-        // a cast/hand3.js arm (A.hand) drawn whole: the hand, the forearm and the bare upper arm up
-        // into the sleeve as one skin, its elbow one round joint, its shade one shape from the light
-        // (the PLAY close-up's paints); without the upper arm (bare 0) for the forearm alone
         // The bare arm's pieces (Limb), built in his metres and carried into the camera's. J the
         // shoulder, E the elbow, W the wrist; ua down the upper arm, fa down the forearm; out the
         // side of the elbow's point square to the upper arm, outF the forearm's back (away from the
@@ -825,7 +878,7 @@ const RikuFig = (() => {
             const v0 = ownDir(H.frame.v0), cp = (p) => V.pt(world(p)), cd = (d) => V.dir(worldDir(d));
             const P3 = (...t) => t.reduce((s, [d, k]) => add(s, mul(d, k)), [0, 0, 0]);
             const cn = (a, b, ra, rb, gp) => Limb.cone(cp(a), cp(b), ra, rb, gp), el = (c, ax, r, gp) => Limb.ell(cp(c), ax.map(cd), r, gp);
-            const top = slvOf(A).hem - 0.045, O = P3([E, 1], [fa, -0.011], [outF, 0.0175]);
+            const top = 0.03, O = P3([E, 1], [fa, -0.011], [outF, 0.0175]);
             const U1 = P3([E, 1], [fa, 0.06], [outF, 0.0125]), Um = P3([E, 1], [fa, 0.45 * Lf], [outF, 0.0055], [v0, -0.004]), Ud = P3([E, 1], [fa, 0.78 * Lf], [v0, -0.0038 * K3]);
             const Rm = P3([E, 1], [fa, 0.45 * Lf], [innF, 0.003], [v0, 0.004]), Rd = P3([E, 1], [fa, 0.78 * Lf], [v0, 0.0038 * K3]);
             const fore = [
@@ -835,7 +888,6 @@ const RikuFig = (() => {
                 cn(Rd, P3([W, 1], [v0, 0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1), cn(Ud, P3([W, 1], [v0, -0.004 * K3]), 0.0166 * K3, 0.015 * K3, 1),
             ];
             if (foreOnly) return fore;
-            if (globalThis.LIMB_DBG) { const sc = (p) => { const c = cp(p); return [Math.round(V.cam.cx + V.cam.f * c[0] / c[2]), Math.round(V.cam.cy - V.cam.f * c[1] / c[2]), +c[2].toFixed(3)]; }; const nb = cd(unit(cross(ua, fa))); console.log('GEOM', JSON.stringify({ own: [J, E, W].map((p) => p.map((x) => +x.toFixed(3))), eye: eye.map((x) => +x.toFixed(2)), J: sc(J), E: sc(E), W: sc(W), O: sc(O), nbz: nb.map((x) => +x.toFixed(2)), ang: Math.round(Math.acos(dot(mul(ua, -1), fa)) * 57.3), out: cd(out).map((x) => +x.toFixed(2)), outF: cd(outF).map((x) => +x.toFixed(2)) })); }
             const C1 = P3([J, 1], [ua, Lr - 0.07], [out, 0.001]);
             return [
                 cn(P3([J, 1], [ua, top]), C1, 0.029, 0.0225, 0), cn(C1, P3([E, 1], [ua, -0.02], [inn, 0.004]), 0.0225, 0.016, 0),
@@ -855,38 +907,46 @@ const RikuFig = (() => {
         };
         // the bare arm (or its forearm alone) and its hand
         const handArm = (A, foreOnly = false) => {
-            if (globalThis.LIMB_DBG !== 2) Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : '') });
-            if (globalThis.LIMB_DBG !== 1) Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...(A.behind ?? []), ...(globalThis.LIMB_DBG === 3 ? [] : foreBoxes(A))] });
+            Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : '') });
+            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, seed: 'hg' + A.i, light: V.dir(LW3), behind: [...(A.behind ?? []), ...foreBoxes(A)] });
         };
+        // A sleeve and the arm out of it. Its inside first (where the camera sees into it, between
+        // the rim and the arm), the arm coming out from deep inside it, its outside over the arm;
+        // no line of its own where it is sewn to the body (the shirt's outline and its are one), its
+        // edge where it hangs in front of the body (drawn after the shirt), the rim over the arm,
+        // the seam, the hem's turn-up and stitching, the folds.
         const armWhole = (A, withHand = false) => {
-            const Sv = slvOf(A), whole = withHand && A.hand && V;
+            const Sv = slvOf(A), whole = withHand && A.hand && V, S = sleeveMesh(A), SU = cells(S), SF = cells(S, (j, i) => S.cf[j][i]);
             if (!whole) { if (A.draw && !front) A.draw(g); else if (A.pocket) pocketFore(A); }
-            const S = mesh(sleeveAt(A), 18, 48, boneC(A, -0.27 * HEMT, Sv.hem)), SU = cells(S), SF = cells(S, (j, i) => S.cf[j][i]);
-            // the sleeve's outline and its inside, the arm out of it, then the sleeve's outside over it
-            solid([SU], lit('sleeveIn', 0));
+            // its outline against what is behind it (not where it is sewn on: the shirt's own goes on there)
+            outer([SU], [SU, cells(tee)]);
+            paint(SU, lit('sleeveIn', 0));
             if (whole) handArm(A);
             else {
-                const M = mesh(armAt(A), 18, 32, boneC(A, HEMT - 0.05, A.Lr + 0.018)), MU = cells(M);
+                const M = mesh(armAt(A), 22, 32, boneC(A, 0.02, A.Lr + 0.018)), MU = cells(M);
                 solid([MU], lit('skin'));
                 paint(lightK(M, 0.12), skinSh, MU);
                 line(elbowLine(A), 'el' + A.i, 0.8);
             }
-            solid([SF], lit('shirt'));
-            paint(lightK(S, 0.15, (u, v) => 0.03 * Math.sin(u * 9 + v * 4)), dim('shirtShade'), SF);
-            // the sleeve's shadow on the arm under the hem: what of the arm shows just out of it
-            // (drawn over the arm, inside the hem's ring carried along the light)
+            paint(SF, lit('shirt'));
+            // (from behind, the sleeve on the light's side keeps its light: its inner half, turned
+            // to the body, would be a dark column between his lit back and its lit outside)
+            paint(lightK(S, KC + 0.05 - (!front && A.sd * Lo[0] > 0 ? 0.55 : 0), (u, v) => 0.03 * Math.sin(u * 9 + v * 4)), dim('shirtShade'), SF);
+            // hanging in front of the body: its edge there, from under the armpit down
+            if (A.afterTee && shirtU) outer([cells(S, (j) => j >= freeRow(A))], [SU], shirtU);
             // the hem: its edge where we see it, the turn-up pressed above it and its stitching
             for (const r of onLine(S, [[1, 0], [1, 0.25], [1, 0.5], [1, 0.75], [1, 1]], -0.05, 8)) line(r, 'hm' + A.i, 0.9, INK, [0.1, 0.1]);
-            const uOf = (t) => { let lo = 0, hi = 1; for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, f = crow(SLV, m)[0]; if (f * (f > 0 ? Sv.hem : HEMT) < t) lo = m; else hi = m; } return (lo + hi) / 2; };
+            const uOf = (t) => uOfS(A, t);
             const u2 = uOf(Sv.hem - 0.019), u3 = uOf(Sv.hem - 0.012), u4 = uOf(Sv.hem - 0.016), sp = pj(S.f(u3, 0.25))[2];
             for (const r of onLine(S, [[u2, 0], [u2, 0.25], [u2, 0.5], [u2, 0.75], [u2, 1]], 0.05, 8)) line(r.slice(1, -1), 'ht' + A.i, 0.6);
             for (const uu of [u3, u4]) for (const r of onLine(S, [[uu, 0], [uu, 0.25], [uu, 0.5], [uu, 0.75], [uu, 1]], 0.08, 8)) dashes(r.slice(1, -1), 0.0022 * sp, 0.0013 * sp, stitchT, FW * 0.75, 'hs' + A.i + uu);
-            // the armhole's seam where the sleeve is sewn to the body
-            const ua0 = uOf(0.004);
-            for (const r of onLine(S, [[ua0, 0], [ua0, 0.25], [ua0, 0.5], [ua0, 0.75], [ua0, 1]], 0.12, 8)) line(r.slice(1, -1), 'ah' + A.i, 0.7);
+            // the armhole's seam: from the top of the shoulder in a curve to the armpit
+            const sT = seamT(A);
+            if (A.afterTee) { g.save(); g.clip(SU, 'nonzero'); shoSeam(shoSide(A)); g.restore(); }
+            for (const r of onLine(S, Array.from({ length: 65 }, (_, k) => [uOf(sT(k / 64)), k / 64]), 0.03, 1)) line(r.slice(1, -1), 'ah' + A.i, 0.7);
             // the folds' crests: the two long ones under the arm, the gathered rings when it is up
-            for (const [k, dd] of [[0, 0.6], [1, -0.55]].slice(0, Sv.rz > 0.15 ? 2 : 1)) for (const r of onLine(S, [[0.32, (Sv.ag + dd) / TAU], [0.6, (Sv.ag + dd * 1.05) / TAU], [0.9, (Sv.ag + dd * 1.12) / TAU]].map(([u, v]) => [u, ((v % 1) + 1) % 1]), 0.05)) line(r, 'sf' + A.i + k, 0.8);
-            if (Sv.rz > 0.3) for (const uu of [0.6, 0.82]) for (const r of onLine(S, [-0.9, -0.45, 0, 0.45, 0.9].map((d) => [uu, (((Sv.ag + d) / TAU) % 1 + 1) % 1]), 0.1, 6)) line(r.slice(1, -1), 'sg' + A.i + uu, 0.7, INK, [0.4, 0.4]);
+            for (const [k, dd] of [[0, 0.6], [1, -0.55]].slice(0, Sv.rz > 0.15 ? 2 : 1)) { const v0 = ((((Sv.ag + dd) / TAU) % 1) + 1) % 1; for (const r of onLine(S, [[uOf(sT(v0) + 0.006), (Sv.ag + dd) / TAU], [uOf(Math.max(sT(v0) + 0.02, 0.4 * Sv.hem)), (Sv.ag + dd * 1.05) / TAU], [uOf(0.87 * Sv.hem), (Sv.ag + dd * 1.12) / TAU]].map(([u, v]) => [u, ((v % 1) + 1) % 1]), 0.05)) line(r, 'sf' + A.i + k, 0.8); }
+            if (Sv.rz > 0.3) for (const uu of [uOf(0.4 * Sv.hem), uOf(0.73 * Sv.hem)]) for (const r of onLine(S, [-0.9, -0.45, 0, 0.45, 0.9].map((d) => [uu, (((Sv.ag + d) / TAU) % 1 + 1) % 1]), 0.1, 6)) line(r.slice(1, -1), 'sg' + A.i + uu, 0.7, INK, [0.4, 0.4]);
             // the forearm or the hand in front of the sleeve: over it again
             // (the forearm alone, from 6 cm past the elbow to the fingertips: the elbow's own
             // drawing, melted into the upper arm, is kept)
@@ -1080,7 +1140,7 @@ const RikuFig = (() => {
         const ltL = (n) => dot(rot(n), Lo);
         const XH = (p) => X(at(p));
         // the neck: from inside the collar up into the skull, leaning from the shoulders to the head
-        const neckAt = (u, v) => { const c = lerp3(NB, NT, u), a = v * TAU, yaw = lerp(K.yawC, K.yawC * 0.4 + hy, u), rx = tab([[0, 0.064], [0.22, 0.058], [0.45, 0.047], [0.7, 0.042], [1, 0.04]], u), rz = tab([[0, 0.054], [0.25, 0.05], [0.5, 0.043], [1, 0.04]], u), lx = rx * Math.sin(a), lz = -rz * Math.cos(a); return add(c, [lx * Math.cos(yaw) - lz * Math.sin(yaw), 0, lx * Math.sin(yaw) + lz * Math.cos(yaw)]); };
+        const neckAt = (u, v) => { const c = lerp3(NB, NT, u), a = v * TAU, yaw = lerp(K.yawC, K.yawC * 0.4 + hy, u), rx = tab([[0, 0.057], [0.22, 0.05], [0.45, 0.045], [0.7, 0.042], [1, 0.04]], u), rz = tab([[0, 0.048], [0.25, 0.045], [0.5, 0.042], [1, 0.04]], u), lx = rx * Math.sin(a), lz = -rz * Math.cos(a); return add(c, [lx * Math.cos(yaw) - lz * Math.sin(yaw), 0, lx * Math.sin(yaw) + lz * Math.cos(yaw)]); };
         const neckM = mesh(neckAt, 16, 40, (u) => lerp3(NB, NT, u));
         // a clump: walked over the egg from its root along its heading, turning as it goes; past the
         // hem it leaves the head and falls (a little out from it); lifted off the hair under it by
@@ -1252,9 +1312,10 @@ const RikuFig = (() => {
         // (the model sheet's: a strip of spring steel 4.5 mm wide; at each end the slider's housing it
         // runs into, a block of the shells' plastic on the cup's hinge, and the notches the slider
         // clicks along, ticks across the steel; round his neck its shadow on the collar and his back)
-        const BW = 0.00225, SLIDE = 0.024;
+        const SLIDE = 0.024;
         const bandPart = (vis) => {
-            const PT = band.pts, Nb = band.Nb, hid = PT.map((q) => hidden(q.p)), runs = [];
+            // (its ends go with their cups; between, what the neck, the head or the chest hides)
+            const PT = band.pts, Nb = band.Nb, hid = PT.map((q, k) => (Math.min(band.arc[k], band.arc[PT.length - 1] - band.arc[k]) < SLIDE + 0.012 && hpK < 0.5 ? cupHid(cupsF[band.arc[k] < band.arc[PT.length - 1] / 2 ? 0 : 1]) : hidden(q.p, CHESTB))), runs = [];
             const arcL = [0]; for (let k = 1; k < PT.length; k++) arcL.push(arcL[k - 1] + len(sub(PT[k].p, PT[k - 1].p)));
             const Lt = arcL[arcL.length - 1], inSlide = (k) => arcL[k] < SLIDE - 0.004 || Lt - arcL[k] < SLIDE - 0.004;
             let run = [];
@@ -1335,7 +1396,9 @@ const RikuFig = (() => {
             paint(lightK(yk, 0.3), P.css(L(P.C(HEX.shell), -0.6)), YU);
         };
         // the cups the head, the neck or the chest hides (vis false) or those in front (true)
-        const cupsPass = (vis, pick = () => true) => cupsF.forEach((C, k) => { if (hidden(C.c) !== vis && pick(C, k)) cupDraw(C, k ? 1 : -1); });
+        // (from behind, round his neck, his shoulders hide them)
+        const cupHid = (C) => hidden(C.c) || (!front && hpK < 0.3);
+        const cupsPass = (vis, pick = () => true) => cupsF.forEach((C, k) => { if (cupHid(C) !== vis && pick(C, k)) cupDraw(C, k ? 1 : -1); });
         // the collar: a ribbed band round the neckline, sewn to the shirt
         // (part 'front': only the side of it that faces us, over the neck once the neck is drawn)
         const collarAt = (u, v) => { const th = v * TAU, y = COL.y + COL.h * u + neckDip(th), [px, pz] = secXZ(lerp(0.063, 0.058, u), lerp(0.053, 0.05, u), lerp(0.058, 0.055, u), th); return T(px, y, pz); };
@@ -1385,12 +1448,17 @@ const RikuFig = (() => {
             }
         };
         const shirt = () => {
-            const TU = cells(tee);
-            solid([TU], lit('shirt'));
+            const TU = cells(tee), SUs = arms.map((A) => cells(sleeveMesh(A)));
+            // one outline with the sleeves: none across where they are sewn on
+            outer([TU], [TU, ...SUs]);
+            paint(TU, lit('shirt'));
             const shd = dim('shirtShade');
             // the big shade on the plain body (a crisp edge round its form), and each fold's side
             // turned from the light, a pointed shape along it
-            shirtShade = field(tee, (j, i) => Math.min(dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + 0.13));
+            // (from behind, the half of the back turned to the light's side keeps its light: one shade,
+            // down the far side, not a column down each)
+            const guard = (n, v) => (front ? 0 : 0.6 * Math.max(0, n[0] * sg(Lo[0])) + 0.5 * smooth(-0.1, 0.35, Math.sin(v * TAU) * sg(Lo[0])));
+            shirtShade = field(tee, (j, i) => guard(teeP.n[j][i], i / tee.nv) + Math.min(dot(teeP.n[j][i], Lo) - KC + 0.03 * Math.sin((j / tee.nu) * 8 + 0.7), dot(tee.n[j][i], Lo) - dot(teeP.n[j][i], Lo) + 0.13));
             shirtU = TU;
             paint(shirtShade, shd, TU);
             // in front: the folds the raised arms pull, their crests
@@ -1414,9 +1482,11 @@ const RikuFig = (() => {
                 for (const r of onLine(tee, [[0.38, sd > 0 ? 0.25 : 0.75], [0.6, sd > 0 ? 0.25 : 0.75], [0.95, sd > 0 ? 0.25 : 0.75]], 0.05)) line(r, 'ss' + sd, 0.8);
                 // (along the top of the shoulder a little towards the back, from the collar to the
                 // shoulder's point where the sleeve is sewn on)
-                const vs = (v) => (sd > 0 ? v : 1 - v);
-                for (const r of onLine(tee, [[0.02, vs(0.246)], [0.17, vs(0.249)], [0.33, vs(0.252)]], 0.02)) line(r, 'sh' + sd, 0.75);
+                shoSeam(sd);
             }
+            // a sleeve behind the body (drawn before it): the body's edge over it, under the armpit
+            const ja = Math.ceil(uOfTee(1.24) * tee.nu);
+            arms.forEach((A, k) => { if (!A.afterTee) outer([cells(tee, (j) => j >= ja)], [TU], SUs[k]); });
         };
 
         // ---------------------------------------------------------------- the face (views from in front)
@@ -1567,6 +1637,7 @@ const RikuFig = (() => {
         if (front) {
             // the camera on one side of him: that side's arm the near one
             const ni = eye[0] > 0 ? 1 : 0, nearA = arms[ni], farA = arms[1 - ni], below = (y) => pj(T(0, y, 0))[1] > 1160;
+            nearA.afterTee = true; farA.afterTee = false;
             // a hand on its cup's shell is in front of the cup when the shell faces us
             // (and so is one holding it by the rim on the side nearer us)
             const onShell = (A) => !!A.hand && len(sub(A.W, cupsF[A.i].c)) < 0.09 && (dot(cupsF[A.i].n, sub(eye, cupsF[A.i].c)) < 0 || len(sub(eye, add(A.W, mul(ownDir(A.hand.frame.u), 0.05)))) < len(sub(eye, cupsF[A.i].c)));
@@ -1601,6 +1672,7 @@ const RikuFig = (() => {
             if (nv && !over) cupDraw(cupsF[ni], ni ? 1 : -1);
             return { psi, K };
         }
+        for (const A of arms) A.afterTee = !!A.over;
         const bagBehind = o.bag && dot(turn(1.1, [-1, 0, 0]), sub(eye, T(BAG.x, 1.1, 0))) < 0;
         if (o.bag && bagBehind) { leftHandDraw(); bag(); }
         cupsPass(false);
@@ -1692,7 +1764,7 @@ const RikuFig = (() => {
             const pose = st.drop > 0 ? Hand3.blend(heldPose, LOOSE, kT) : Hand3.blend(Hand3.POSES.open, heldPose, st.reach);
             // the elbow: down by his side at the neck, out and a little forward as the hand goes up
             // to his ear (low: the sleeve hangs from the shoulder, not ballooning), down again
-            const swivel = lerp3(lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, globalThis.SWV ?? [1, -0.5, 0.15]), kG), S.dir(1.3, [0.3, -1, -0.2]), st.drop);
+            const swivel = lerp3(lerp3(S.dir(1.3, [0.5, -1, 0.15]), S.dir(1.3, [1, -0.5, 0.15]), kG), S.dir(1.3, [0.3, -1, -0.2]), st.drop);
             out[1] = Hand3.place({ shoulder: sh, wrist: A.wrist, u: A.u, w: A.w, pose, side: 'right', ...ARM, swivel });
             // left: from under the bag up the front of his chest to its cup (the elbow stays at his
             // side, the bag pinned under the upper arm), steadying it as it starts up, back under the bag
