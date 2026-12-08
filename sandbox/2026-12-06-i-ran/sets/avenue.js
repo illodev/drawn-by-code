@@ -2668,7 +2668,8 @@ const Avenue = (() => {
     const WORLDS = [];
     let scratch = null;
     // the tight bounds of what was painted on the scratch inside a box of it (logical), as a sprite
-    function cut(sg, env, x0, y0, x1, y1) {
+    // (grade: what the world does to its night painting's pieces after the gouache, if anything)
+    function cut(sg, env, x0, y0, x1, y1, grade = null) {
         const k = env.k, cw = sg.canvas.width, ch = sg.canvas.height;
         const X0 = clamp(Math.floor(x0 * k), 0, cw), Y0 = clamp(Math.floor(y0 * k), 0, ch), X1 = clamp(Math.ceil(x1 * k), 0, cw), Y1 = clamp(Math.ceil(y1 * k), 0, ch);
         if (X1 - X0 < 1 || Y1 - Y0 < 1) return null;
@@ -2682,6 +2683,7 @@ const Avenue = (() => {
         pg.drawImage(sg.canvas, X0 + a - 1, Y0 + b - 1, pc0.width, pc0.height, 0, 0, pc0.width, pc0.height);
         pg.setTransform(k, 0, 0, k, 0, 0);
         P.gouache(pg, 1);
+        if (grade) grade(pg, k);
         return { canvas: pc0, x: (X0 + a - 1) / k, y: (Y0 + b - 1) / k, w: pc0.width / k, h: pc0.height / k };
     }
     // the screen box (on the scratch) of a box of the plan, with a margin
@@ -2710,6 +2712,7 @@ const Avenue = (() => {
                 // (an item belongs to one span: the one its station is in, else the nearest. Painted in
                 // two, its two copies share an id, and the dusk painting of one was drawn with the
                 // other's move: a ghost of it, elsewhere)
+                const nightGr = L && world.grade ? world.grade : null;
                 const homeOf = (st) => { let h = null, e0 = Infinity; for (const sp of spans) { const e = Math.abs(clamp(st, sp[0], sp[1]) - st); if (e < e0 - 1e-9) { e0 = e; h = sp; } } return h; };
                 for (const [za, zb] of spans) {
                     // the ground, strip by strip (a low eye's strips are shorter: the frame's bottom row
@@ -2719,7 +2722,7 @@ const Avenue = (() => {
                         const z1 = Math.min(zb, z0 + chunk), zs = (z0 + z1) / 2, c = sideCam(rig, zs, PAD);
                         clear();
                         world.ground(sg, c, L, z0, z1);
-                        const pc0 = cut(sg, env, 0, Math.max(0, rig.cy - 40), W + 2 * PAD, H);
+                        const pc0 = cut(sg, env, 0, Math.max(0, rig.cy - 40), W + 2 * PAD, H, nightGr);
                         if (pc0) out.ground.push({ ...pc0, x: pc0.x - PAD, zs, z0, z1, world: world.name });
                     }
                     // the items: each painted from the station where it is in the middle of the frame
@@ -2740,7 +2743,7 @@ const Avenue = (() => {
                         const n0 = units.length;
                         it.draw();
                         const pb = screenBox(c, it.box ?? [[it.p[0] - 1.5, 0, it.p[2] - 1.5], [it.p[0] + 1.5, Math.max(3.5, it.p[1] + 1.5), it.p[2] + 1.5]], 160);
-                        const pc0 = cut(sg, env, Math.max(0, pb[0]), Math.max(0, pb[1]), Math.min(W + 2 * PAD, pb[2]), Math.min(H, pb[3]));
+                        const pc0 = cut(sg, env, Math.max(0, pb[0]), Math.max(0, pb[1]), Math.min(W + 2 * PAD, pb[2]), Math.min(H, pb[3]), nightGr);
                         if (!pc0) return null;
                         return { ...pc0, x: pc0.x - PAD, zs, d: depthOf(c, it), first: it.first, id: it.id, tag: it.tag, mv: it.mv, world: world.name, units: units.slice(n0).map((u) => ({ ...u, c: [u.c[0] - PAD, u.c[1]] })) };
                     };

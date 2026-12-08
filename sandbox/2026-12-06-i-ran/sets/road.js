@@ -1098,7 +1098,7 @@ const Road = (() => {
     // kitchen windows with their bars, a lamp over each door, the meters, the bicycles below.
     const FLATS = { z0: -80.0, z1: -88.0, xf: HALF + 2.4 };
     function flats(E, L) {
-        const { s } = L, { xf } = FLATS, za = FLATS.z0 - 0.4, zb = FLATS.z1 + 0.4, len = za - zb, wall = pc('#e5d9c4'), A = faceOf(s, xf, za);
+        const { s } = L, { xf } = FLATS, za = FLATS.z0 - 0.4, zb = FLATS.z1 - 0.3, len = za - zb, wall = pc('#e5d9c4'), A = faceOf(s, xf, za);
         const doors = [];
         for (let i = 0; i < 4; i++) doors.push(1.4 + i * 1.6);
         bldg(E, {
@@ -1133,26 +1133,27 @@ const Road = (() => {
                     E.line(Af(a - 0.2, 0.0, 0.05), Af(a - 0.2, 1.2, 0.05), gas, clamp(sc * 0.025, 1, 3), { dry: 0 });
                     for (const y0 of [0, 2.9]) { const d = E.pt(Af(a - 0.225, y0 + 1.42, 0.105)); P.dab(g, d[0], d[1], sc * 0.05, sc * 0.05, 0, E.L(T.white, pm, 0.5), { seed: 'dial' + a + y0 }); P.dab(g, d[0], d[1], sc * 0.025, sc * 0.025, 0, E.L(T.deep, pm, -0.2), { alpha: 0.6, seed: 'dl' + a + y0 }); }
                 }
-                E.line(Af(0.1, 0.0, 0.05), Af(0.1, 4.3, 0.05), gas, clamp(sc * 0.025, 1, 3), { dry: 0 });
                 // the post boxes, two rows of four, a name card on some
                 for (let row = 0; row < 2; row++) for (let i = 0; i < 4; i++) {
-                    const a = 0.2 + i * 0.27, y = 0.95 + row * 0.3, pb = E.L(pc('#a9b0b4'), pm, 0.1);
-                    E.box(Af(a, y, 0.18), Af(a + 0.25, y + 0.28, 0), pc('#a9b0b4'), {});
-                    const q = qOf(E, Af, a + 0.03, a + 0.22, y + 0.17, y + 0.22, 0.181);
+                    const a = 0.08 + i * 0.22, y = 0.95 + row * 0.3;
+                    E.box(Af(a, y, 0.18), Af(a + 0.2, y + 0.28, 0), pc('#a9b0b4'), {});
+                    const q = qOf(E, Af, a + 0.025, a + 0.175, y + 0.17, y + 0.22, 0.181);
                     poly(g, rect(q, 0, 1, 0, 1), E.L(mix(pc('#a9b0b4'), T.deep, 0.6), pm, -0.4));
-                    if ((row * 4 + i) % 3 !== 1) poly(g, rect(qOf(E, Af, a + 0.06, a + 0.19, y + 0.05, y + 0.12, 0.181), 0, 1, 0, 1), E.L(T.white, pm, 0.4), 0.9);
+                    if ((row * 4 + i) % 3 !== 1) poly(g, rect(qOf(E, Af, a + 0.04, a + 0.16, y + 0.05, y + 0.12, 0.181), 0, 1, 0, 1), E.L(T.white, pm, 0.4), 0.9);
                 }
-                // the rubbish notice (days and a drawing of a bag), pinned up by the last window
-                const nq = qOf(E, Af, len - 0.95, len - 0.3, 1.05, 1.75, 0.006);
-                poly(g, rect(nq, 0, 1, 0, 1), E.L(T.white, pm, 0.4));
-                poly(g, rect(nq, 0, 1, 0.78, 1), E.L(pc('#3e8a5c'), pm, 0.2));
-                if (sc > 24) { E.text(nq, 'ゴミ', { u: 0.25, v: 0.74, cw: 0.24, ch: 0.24, col: E.L(T.ink, pm, 0), bold: 0.14 }); for (let k = 0; k < 4; k++) rule(g, nq(0.1, 0.38 - k * 0.09), nq(0.9 - (k % 2) * 0.25, 0.38 - k * 0.09), E.L(T.ink, pm, 0), clamp(sc * 0.006, 0.8, 1.6), { dry: 0.3, alpha: 0.7 }); }
                 // a broom against the wall by 102's door, a bucket at its foot
                 E.line(Af(3.0 - 0.18, 0.02, 0.12), Af(3.0 - 0.3, 1.35, 0.03), E.L(C.woodPale, pm, 0.2), clamp(sc * 0.022, 1, 4), { dry: 0 });
                 poly(g, [E.pt(Af(3.0 - 0.06, 0.02, 0.14)), E.pt(Af(3.0 - 0.3, 0.02, 0.14)), E.pt(Af(3.0 - 0.21, 0.3, 0.12)), E.pt(Af(3.0 - 0.14, 0.3, 0.12))], E.L(pc('#c9a04a'), pm, 0));
                 E.cyl(Af(2.45, 0, 0.3), 0.15, 0.17, 0.3, pc('#4a7ab0'), { top: pc('#2f4f7a') });
             },
-            end: (Z, ze, sg) => { if (sg < 0) { const pm = Z(xf + 3, 3), q = E.lr((u, v) => E.pt(Z(lerp(xf + 2.2, xf + 4.6, u), lerp(4.1, 4.9, v), 0.01))); if (E.sc(pm) > 8) { poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#f2ede0'), pm, 0)); E.text(q, 'コーポ大川', { u: 0.04, v: 0.85, cw: 0.18, ch: 0.7, col: E.L(pc('#2d5aa6'), pm, 0), bold: 0.12 }); } } },
+            end: (Z, ze, sg) => { if (sg < 0) { const pm = Z(xf + 3, 3), q = E.lr((u, v) => E.pt(Z(lerp(xf + 2.2, xf + 4.6, u), lerp(4.1, 4.9, v), 0.01))); if (E.sc(pm) > 8) { poly(E.g, rect(q, 0, 1, 0, 1), E.L(pc('#f2ede0'), pm, 0)); E.text(q, 'コーポ大川', { u: 0.04, v: 0.85, cw: 0.18, ch: 0.7, col: E.L(pc('#2d5aa6'), pm, 0), bold: 0.12 }); }
+                // the rubbish notice (its days, a bag drawn on it) pinned up by the corner, a hose on its reel under it
+                const nq = E.lr((u, v) => E.pt(Z(lerp(xf + 0.5, xf + 1.15, u), lerp(1.1, 1.8, v), 0.01))), sc = E.sc(pm);
+                poly(E.g, rect(nq, 0, 1, 0, 1), E.L(T.white, pm, 0.35));
+                poly(E.g, rect(nq, 0, 1, 0.78, 1), E.L(pc('#3e8a5c'), pm, 0.15));
+                if (sc > 24) { E.text(nq, 'ゴミ', { u: 0.25, v: 0.74, cw: 0.24, ch: 0.24, col: E.L(T.ink, pm, 0), bold: 0.14 }); for (let k = 0; k < 4; k++) rule(E.g, nq(0.1, 0.38 - k * 0.09), nq(0.9 - (k % 2) * 0.25, 0.38 - k * 0.09), E.L(T.ink, pm, 0), clamp(sc * 0.006, 0.8, 1.6), { dry: 0.3, alpha: 0.7 }); }
+                if (sc > 16) { const hc = E.pt(Z(xf + 0.85, 0.55, 0.12)); P.dab(E.g, hc[0], hc[1], sc * 0.22, sc * 0.22, 0, E.L(pc('#3e8a5c'), pm, 0), { seed: 'hose' }); P.dab(E.g, hc[0], hc[1], sc * 0.09, sc * 0.09, 0, E.L(T.deep, pm, -0.3), { seed: 'hose2' }); }
+            } },
         });
         // the walkway and its rail, a metre out from the front (a front of its own)
         const xw = xf - 1.1, Aw = faceOf(s, xw, za);
@@ -2240,8 +2241,14 @@ const Road = (() => {
         Mob.cat(g, cam0, cat.x, cat.z, lit, { psi: cat.psi, up: k, ear: ear * 0.8, tail: Math.sin(tt * 3 + cat.z) * 0.5, size: cat.size, coat: cat.coat, fur: cat.fur, furDark: cat.furDark, look: k * 0.3 });
     }
     // the gulls on the back street's wires: still, a head turned now and then (on twos)
+    // (they keep their own colours by day; by night they take the night's light and its grade, as a
+    // figure does: the gull's palette is swapped for the night's while they are drawn)
+    const GULL_K = ['white', 'grey', 'tip', 'beak', 'red'];
     function gullsLive(g, c, t, z0, z1) {
-        const tt = twos(t);
+        const tt = twos(t), n = night(t), C0 = GULL_K.map((k) => Gull.C[k]);
+        try { gullsAt(g, c, tt, z0, z1, n, C0); } finally { GULL_K.forEach((k, i) => (Gull.C[k] = C0[i])); }
+    }
+    function gullsAt(g, c, tt, z0, z1, n, C0) {
         for (const [z, wi, dir] of GULLS) {
             if (z > z0 || z < z1) continue;
             const pi = BACK.poles.findIndex((pz, i) => pz >= z && BACK.poles[i + 1] < z);
@@ -2251,6 +2258,7 @@ const Road = (() => {
             if (dd < 2) continue;
             const [x, y] = c.pt(p), size = (0.48 * c.F) / dd, flip = Math.floor(tt * 1.3 + z * 7) % 5 === 0 ? -1 : 1;
             if (x < -40 || x > W + 40) continue;
+            if (n > 0.01) { const l1 = lightOf({ eye: [p[0] - 2.4, 1.2, p[2]], dist: () => 2.4 }, 1); GULL_K.forEach((k, i) => (Gull.C[k] = mix(C0[i], nightCol(l1(C0[i], p, 0.3)), n))); }
             Gull.sit(g, x, y, size, dir * flip);
         }
     }
@@ -2276,14 +2284,59 @@ const Road = (() => {
             CelFilm.sparkle(g, m.x, m.y, 92, t, { color: '#b4ffd6', rot: 0.5 + 0.2 * Math.sin(t * 1.3), twinkle: 0.35, seed: 3 });
         }
     }
-    // the night coming over the sky: a veil from the top, the first stars of our own
+    // THE CROSSING'S NIGHT. When sets/crossing.js is loaded (the film), the road's night is its
+    // night: the night paintings (the views' sprites, the rigs' pieces and ground strips) go
+    // through Crossing.nightGrade once, when they are made; the live drawings' and the figures'
+    // night colours through Crossing.nightCol; the sky is its sky. A night painted in dark greys
+    // comes out olive from the film's 'print' finish; through the grade it is the crossing's
+    // graded blue (indigo recesses, blue-violet walls, lilac where the light catches), what is
+    // bright (lit windows, lamps, signs) kept as painted. Without that set the road keeps its own.
+    const XN = () => (typeof Crossing !== 'undefined' && Crossing.nightGrade ? Crossing : null);
+    const nightCol = (col) => (XN() ? XN().nightCol(col) : col);
+    // a canvas through the grade (k: its pixels per unit). The grade's neighbourhood is a share of
+    // its canvas's width (LCR px of a frame W wide): a narrower canvas, a piece, is graded inside
+    // one a frame wide; a wider one, a strip of the ground, in frame-wide tiles that overlap
+    let GT = null;
+    function gradeNight(g, k) {
+        const X = XN();
+        if (!X) return;
+        const cv = g.canvas, w = cv.width, h = cv.height, fw = Math.round(W * k);
+        if (Math.abs(w - fw) <= 1) { X.nightGrade(g); return; }
+        GT = GT ?? document.createElement('canvas');
+        GT.width = fw; GT.height = h;
+        const tg = GT.getContext('2d', { willReadFrequently: true }), M = Math.ceil(6 * k) + 2;
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none';
+        for (let x0 = 0; ; x0 += fw - 2 * M) {
+            const tw = Math.min(fw, w - x0), last = x0 + fw >= w, a = x0 === 0 ? 0 : M, b = last ? tw : fw - M;
+            tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, fw, h);
+            tg.drawImage(cv, x0, 0, tw, h, 0, 0, tw, h);
+            X.nightGrade(tg);
+            g.clearRect(x0 + a, 0, b - a, h);
+            g.drawImage(GT, a, 0, b - a, h, x0 + a, 0, b - a, h);
+            if (last) break;
+        }
+        g.restore();
+    }
+    // the night coming over the sky: the crossing's (indigo overhead, violet lower, the last
+    // pink-violet band and the town's glow along the horizon: its stops, turned back through the
+    // finish), else a veil of our own; the first stars of our own
+    const NSKY = [[0, '#262a52'], [0.4, '#2f3160'], [0.66, '#40396c'], [0.82, '#5e4a7a'], [0.92, '#8a6386'], [0.975, '#b07d88'], [1, '#c49384']];
+    let NSKYC = null;
     const STARS = (() => { const r = P.rng('road-stars'); return Array.from({ length: 90 }, (_, i) => ({ u: r(), v: r() * r(), s: 0.7 + r() * 1.1, i })); })();
     function nightSky(g, v, t) {
         const n = night(t);
         if (n <= 0.01) return;
-        const gr = g.createLinearGradient(0, 0, 0, v.cy + 20);
-        gr.addColorStop(0, css(pc('#1c2346'), 0.82 * n)); gr.addColorStop(0.6, css(pc('#2b3560'), 0.62 * n)); gr.addColorStop(1, css(pc('#46507a'), 0.42 * n));
-        g.fillStyle = gr; g.fillRect(-20, -20, W + 40, v.cy + 40);
+        if (XN()) {
+            NSKYC = NSKYC ?? NSKY.map(([u, h]) => [u, pc(CelFilm.paint ? CelFilm.paint(h, 'print') : h)]);
+            const gr = g.createLinearGradient(0, 0, 0, v.cy + 4);
+            for (const [u, col] of NSKYC) gr.addColorStop(u, css(col, n));
+            g.fillStyle = gr; g.fillRect(-20, -20, W + 40, v.cy + 24);
+            g.fillStyle = css(NSKYC[NSKYC.length - 1][1], n); g.fillRect(-20, v.cy + 4, W + 40, H - v.cy + 20);
+        } else {
+            const gr = g.createLinearGradient(0, 0, 0, v.cy + 20);
+            gr.addColorStop(0, css(pc('#1c2346'), 0.82 * n)); gr.addColorStop(0.6, css(pc('#2b3560'), 0.62 * n)); gr.addColorStop(1, css(pc('#46507a'), 0.42 * n));
+            g.fillStyle = gr; g.fillRect(-20, -20, W + 40, v.cy + 40);
+        }
         const d = Math.floor(t * 6 + 1e-6);
         for (const s of STARS) {
             const x = s.u * W, y = s.v * (v.cy - 120), a = smooth(0.3, 0.9, n) * (P.rng('rtw' + s.i + '/' + d)() < 0.15 ? 0.4 : 1);
@@ -2303,6 +2356,7 @@ const Road = (() => {
         items: (g, c, L, units, sink) => paintRoad(g, c, L, { sink, units }),
         ground: (g, c, L, z0, z1) => paintRoad(g, c, L, { floor: [z0, z1] }),
         mix: (t, st) => st?.night ?? night(t),
+        grade: gradeNight,
         pieceMix: (pb, t) => (pb.tag === 'win' ? winMix(pb.id, pb.zs, t) : pb.tag === 'winb' ? winbMix(pb.id, t) : undefined),
         sky: (g, env, rig, c, t) => {
             if (!RIG_SPANS[rig.name] || c.eye[2] > 6) return;
@@ -2316,7 +2370,7 @@ const Road = (() => {
         live: (rig, zc, t) => {
             if (!RIG_SPANS[rig.name] || zc > 4) return [];
             const out = [], d = (x) => (x - rig.x) * rig.look, c0 = sideCamFor(rig, zc), L = lightOf(c0, 1);
-            const mixL = (col, p, k) => mix(lightOf(c0, 0)(col, p, k), L(col, p, k), night(t));
+            const mixL = (col, p, k) => mix(lightOf(c0, 0)(col, p, k), nightCol(L(col, p, k)), night(t));
             if (zc > -26 && zc < 6) out.push({ d: d(HALF - TV.d) - 0.02, draw: (g, c) => screens(g, c, t) });
             for (const l of LAMPS) if (Math.abs(l.z - zc) < 14) out.push({ d: d(l.x - l.arm) - 0.05, draw: (g, c) => lampHead(g, c, l, lampOn(l.i, t)) });
             for (const cat of CATS) if (Math.abs(cat.z - zc) < 12 && (cat.at !== null ? t >= B(40) : t < B(40))) out.push({ d: d(cat.x) + 0.08, draw: (g, c) => catLive(g, c, cat, t, mixL) });
@@ -2364,7 +2418,7 @@ const Road = (() => {
         Sky.back(g, env, skyOf(view), t);
         nightSky(g, skyOf(view), t);
         greenLight(g, c, t);
-        const paint = (L, only) => (gg) => { paintRoad(gg, c, L, { noHands: view === 'clock', only }); P.gouache(gg, 1); };
+        const paint = (L, only) => (gg) => { paintRoad(gg, c, L, { noHands: view === 'clock', only }); P.gouache(gg, 1); if (L) gradeNight(gg, env.k); };
         Motion.sprite('road/' + view + '/0', { x: 0, y: 0, w: W, h: H }, env.k, paint(0)).draw(g);
         if (n > 0) { g.save(); g.globalAlpha = n; Motion.sprite('road/' + view + '/1', { x: 0, y: 0, w: W, h: H }, env.k, paint(1)).draw(g); g.restore(); }
         // the windows lit by the view's time (they came on one by one before it)
@@ -2373,6 +2427,7 @@ const Road = (() => {
             paintRoad(gg, c, 1, { only: 'win', sink: (items) => { for (const it of items) if (winOnAt(it.id, it.box ? (it.box[0][2] + it.box[1][2]) / 2 : it.p[2]) <= v.winAt) keep.push(it); } });
             keep.sort((a, b) => b.z - a.z).forEach((it) => it.draw());
             P.gouache(gg, 1);
+            gradeNight(gg, env.k);
         });
         wins.draw(g);
         if (view === 'clock') {
@@ -2404,7 +2459,8 @@ const Road = (() => {
     /** A figure's light on the road at (x, y, z) at t (the dusk's and the night's mixed), as (col, k) → paint. */
     function figLight(x, z, y = 1, t = 0) {
         const pc0 = { eye: [x - 2.4, 1.2, z], dist: () => 2.4 }, l0 = lightOf(pc0, 0), l1 = lightOf(pc0, 1), n = night(t);
-        return (col, k = 0) => mix(l0(pc(col), [x, y, z], k), l1(pc(col), [x, y, z], k), n);
+        // (the figure is drawn over the paintings after their grade: its night paint goes through it too)
+        return (col, k = 0) => mix(l0(pc(col), [x, y, z], k), nightCol(l1(pc(col), [x, y, z], k)), n);
     }
     return { night, Z, back, fore, cam, VIEWS, light: figLight, lampOn, clockTime, greenAt, PLAN, LAMPS, POLES, CATS, CLOCK, STATION, TVS, TV, SPANS, HALF, LINE, POLE_X, paint: paintRoad };
 })();
