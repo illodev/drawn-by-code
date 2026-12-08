@@ -34,17 +34,41 @@
         return {
             cloud: { k: 1, glow: 1, to: 0 },
             beam: smooth(B(133), B(133) + beat * 1.5, tt) * (1 + 0.35 * smooth(LIGHT2, LIGHT2 + beat, tt)),
-            dawn: 1, aurora: 0, t: tt,
+            dawn: 1, aurora: 0, t: tt, hour: 'dawn',
+            landed: B(133) + beat * 1.5,   // the column touches the ground (its landing ring)
             fade: fadeAt(t),
             rise: Math.max(0, tt - FLOAT) * 0.9 + Math.max(0, tt - LIGHT2) * 0.8,   // metres a second up the column, faster after light-2
         };
     }
-    const town = (g, env, v, t, o = {}) => Town.back(g, env, v, t, { dawn: 1, events: events(t), round: SkyEv.roundOver?.(v, Town.VIEWS[v].marks?.akane ?? [0, 0, 0], t), ...o });
+    // the set at first light with the sky's layer (the round cloud over her, through SkyEv.sky)
+    const town = (g, env, v, t, o = {}) => { const ev = events(t); return Town.back(g, env, v, t, SkyEv.sky(env, v, t, ev, { dawn: 1, events: ev, ...o })); };
+    // the column round the figures: its far half and pool, the figures, its near half
+    function column(g, env, c, t, o, figs) {
+        const ev = events(t);
+        SkyEv.beam(g, env, c, t, ev, { ...o, part: 'back' });
+        if (figs) figs(g);
+        SkyEv.beam(g, env, c, t, ev, { ...o, part: 'front' });
+    }
+    // a figure's light: the set's at first light, the beam's over it (SkyEv.beamLight takes the
+    // set's colour as its base); x, z on the ground, y the height of its ground
     const lightAt = (v, x, z, y, t) => {
         const ev = events(t), base = Town.under ? (col, k) => Town.under(v, col, x, z, y, t, k, { dawn: 1 }) : (col) => CelPaint.C(col);
         const beamL = SkyEv.beamLight?.(Town.cam(v), ev, [x, y, z]);
-        return beamL ? (col, k) => beamL(base(col, k), k) : base;
+        return beamL ? (col, k) => beamL(col, k, base(col, k)) : base;
     };
+    // inside the column, looking up it (the close shots in the air): the light itself, warm white at
+    // the core and paler to the frame's sides, with motes rising through it (on the frame, no camera)
+    function inBeam(g, env, t, ev) {
+        if (SkyEv.inBeam) return SkyEv.inBeam(g, env, t, ev);
+        const W = 1440, H = 1080, gr = g.createLinearGradient(0, 0, W, 0);
+        gr.addColorStop(0, CelPaint.css ? CelPaint.css(CelPaint.C('#e9d6c4')) : '#e9d6c4');
+        gr.addColorStop(0.5, CelPaint.css ? CelPaint.css(CelPaint.C('#fff4e4')) : '#fff4e4');
+        gr.addColorStop(1, CelPaint.css ? CelPaint.css(CelPaint.C('#e4d2c6')) : '#e4d2c6');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, W, H);
+        const h = (i, n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+        SkyEv.motes(g, null, t, { from: (i) => [W * (0.15 + 0.7 * h(i, 1)), H * (0.8 + 0.3 * h(i, 2))], t0: B(143), rate: 26, life: 3, unit: 260, size: 0.014 });
+    }
     function pair(g, v, t, oa = {}, or = {}) {
         const c = Town.cam(v), m = Town.VIEWS[v].marks ?? {}, A = m.akane ?? [5.5, -185.2, 2.05], R = m.riku ?? [6.3, -185.6, 2.05];
         const ev = events(t);
@@ -57,8 +81,7 @@
         const v = 'groundDawn', c = Town.cam(v), m = Town.VIEWS[v].marks ?? {}, ev = events(t);
         town(g, env, v, t);
         SkyEv.glow?.(g, env, v, t, ev);
-        SkyEv.beam(g, env, c, t, ev, { to: m.akane });
-        pair(g, v, t, {}, { reach: smooth(HAND, HAND + beat * 1.5, twos(t, HAND)) });
+        column(g, env, c, t, {}, (gg) => pair(gg, v, t, {}, { reach: smooth(HAND, HAND + beat * 1.5, twos(t, HAND)) }));
         Town.fore?.(g, env, v, t, { dawn: 1 });
     }
     // ------------------------------------------------------------------ 134–138: the hand, she fades
@@ -69,11 +92,11 @@
         g.save();
         g.translate(720, 430); g.scale(push, push); g.translate(-720, -430);
         town(g, env, v, t, { life: false });
-        SkyEv.beam(g, env, Town.cam(v), t, ev, { to: Town.VIEWS[v].marks?.akane, close: true });
+        SkyEv.beam(g, env, Town.cam(v), t, ev, { part: 'back' });
         const touch = smooth(FACE - beat, FACE, twos(t, T134));
         RikuFig.closeTwo(g, env, t, { hand: touch, light: lightAt(v, 0, 0, 0, t) });
         AkaneFig.closeTwo(g, env, t, { lean: smooth(FACE, FACE + beat, twos(t, FACE)), eyes: 1 - smooth(FACE, FACE + beat * 0.5, twos(t, FACE)), fade: ev.fade, light: lightAt(v, 0, 0, 0, t) });
-        SkyEv.motes?.(g, Town.cam(v), t, { from: 'akane', k: ev.fade, up: true });
+        SkyEv.beam(g, env, Town.cam(v), t, ev, { part: 'front' });
         g.restore();
     }
     // ------------------------------------------------------------------ 138–139: light in his hand
@@ -81,37 +104,41 @@
         const v = 'handDawn', ev = events(t), close = smooth(T138 + beat, T138 + beat * 3, twos(t, T138));
         town(g, env, v, t, { life: false });
         RikuFig.handLight(g, env, t, { close, light: lightAt(v, 0, 0, 0, t) });
-        SkyEv.motes?.(g, Town.cam(v), t, { from: 'hand', k: 1, leak: close, up: true });
     }
     // ------------------------------------------------------------------ 139–141: alone
     function alone(g, t, env) {
         const v = 'upBeam', c = Town.cam(v), m = Town.VIEWS[v].marks ?? {}, ev = events(t);
         town(g, env, v, t);
         SkyEv.glow?.(g, env, v, t, ev);
-        SkyEv.beam(g, env, c, t, ev, { to: m.riku });
-        SkyEv.motes?.(g, c, t, { from: m.riku, k: 1, up: true });
-        RikuFig.stand(g, camOf(c, m.riku?.[2] ?? 0), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, lightAt(v, m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, 0, t), { t, camera: c, lookUp: 1, psi: m.rikuPsi ?? 0 });
+        const R = m.riku ?? [0, 0, 0], h = (i, n) => ((Math.sin(i * 12.9898 + n * 78.233) * 43758.5453) % 1 + 1) % 1;
+        // the last of her climbing to the cloud: motes from low in the column, round it and up
+        const from = (i) => [R[0] + (h(i, 1) - 0.5) * 0.8, (R[2] ?? 0) + 0.3 + 1.6 * h(i, 2), R[1] + (h(i, 3) - 0.5) * 0.8];
+        const mo = { from, t0: T139, rate: 30, life: 3.2, axis: [R[0], R[1]], top: 40 };
+        column(g, env, c, t, {}, (gg) => {
+            SkyEv.motes(gg, c, t, { ...mo, part: 'back' });
+            RikuFig.stand(gg, camOf(c, R[2] ?? 0), R[0], R[1], lightAt(v, R[0], R[1], R[2] ?? 0, t), { t, camera: c, lookUp: 1, psi: m.rikuPsi ?? 0 });
+            SkyEv.motes(gg, c, t, { ...mo, part: 'front' });
+        });
         Town.fore?.(g, env, v, t, { dawn: 1 });
     }
     // ------------------------------------------------------------------ 141–143: again, off the ground
     function again(g, t, env) {
         const v = 'side', c = Town.cam(v), m = Town.VIEWS[v].marks ?? {}, ev = events(t);
         town(g, env, v, t);
-        SkyEv.beam(g, env, c, t, ev, { to: m.riku });
-        RikuFig.stand(g, camOf(c, m.riku?.[2] ?? 0), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, lightAt(v, 0, 0, 0, t), { t, camera: c, reachUp: smooth(HAND2 - beat * 0.5, HAND2 + beat * 0.5, twos(t, T141)), step: smooth(AGAIN - beat * 0.5, AGAIN, twos(t, T141)), psi: m.rikuPsi ?? 0 });
+        // he reaches into the light and steps in: inside the column's two halves
+        column(g, env, c, t, {}, (gg) => RikuFig.stand(gg, camOf(c, m.riku?.[2] ?? 0), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, lightAt(v, 0, 0, 0, t), { t, camera: c, reachUp: smooth(HAND2 - beat * 0.5, HAND2 + beat * 0.5, twos(t, T141)), step: smooth(AGAIN - beat * 0.5, AGAIN, twos(t, T141)), psi: m.rikuPsi ?? 0 }));
         Town.fore?.(g, env, v, t, { dawn: 1 });
     }
     function offGround(g, t, env) {
         const v = 'feetDawn', c = Town.cam(v), ev = events(t);
         town(g, env, v, t, { lift: smooth(T142, T143, t) });
-        SkyEv.beam(g, env, c, t, ev, { to: Town.VIEWS[v].marks?.riku });
+        SkyEv.beam(g, env, c, t, ev, {});
         RikuFig.feetLift(g, c, t, { at: T142 + beat, light: lightAt(v, 0, 0, 0, t) });
-        SkyEv.motes?.(g, c, t, { from: 'feet', k: 1, up: true });
     }
     // ------------------------------------------------------------------ 143–145: her hand
     function herHand(g, t, env) {
         const ev = events(t), k = smooth(FLOAT - beat, FLOAT, twos(t, T143));
-        SkyEv.inBeam?.(g, env, t, ev);
+        inBeam(g, env, t, ev);
         AkaneFig.handDown(g, env, t, { k, light: (col) => CelPaint.C(col) });
         RikuFig.handUp(g, env, t, { k, clasp: k });
     }
@@ -119,7 +146,7 @@
     function floating(g, t, env) {
         const v = 'fall', ev = events(t), rise = ev.rise;
         const c = Town.back(g, env, v, t, { dawn: 1, events: ev, rise }) ?? Town.cam(v);
-        SkyEv.beam(g, env, c, t, ev, { to: Town.VIEWS[v].marks?.akane, from: 'above' });
+        SkyEv.beam(g, env, c, t, ev, {});
         const turn = (twos(t, T145) - T145) * 0.35;
         RikuFig.float(g, c, t, { rise, turn, hand: 'akane', light: lightAt(v, 0, 0, 0, t) });
         AkaneFig.float(g, c, t, { rise, turn, hand: 'riku', light: lightAt(v, 0, 0, 0, t) });
@@ -127,10 +154,12 @@
     // ------------------------------------------------------------------ 147–149: the look
     function look(g, t, env) {
         const ev = events(t), push = smooth(T148, T149, t);
-        SkyEv.inBeam?.(g, env, t, ev);
+        inBeam(g, env, t, ev);
         RikuFig.airTwo(g, env, t, { look: 1, light: (col) => CelPaint.C(col) });
-        AkaneFig.airTwo(g, env, t, { look: 1, grin: smooth(T148 - beat, T148, twos(t, T147)), step: push });
-        if (t >= T148) SkyEv.ring(g, null, [0, 0, 0], T148, t);
+        // her figure returns where her pushing foot is on the frame ({ foot: [x, y, px a metre] });
+        // the ring of light spreads there, level, from bar 148's pickup
+        const r = AkaneFig.airTwo(g, env, t, { look: 1, grin: smooth(T148 - beat, T148, twos(t, T147)), step: push });
+        if (t >= T148) SkyEv.ring(g, null, r?.foot ?? [760, 980, 240], T148, t);
     }
 
     const has = (...fs) => fs.every(([o, k]) => !!fn(o, k));
@@ -141,9 +170,9 @@
         alone: () => view('Town', 'upBeam') && has(['SkyEv', 'beam'], ['RikuFig', 'stand']),
         again: () => view('Town', 'side') && has(['SkyEv', 'beam'], ['RikuFig', 'stand']),
         offGround: () => view('Town', 'feetDawn') && has(['SkyEv', 'beam'], ['RikuFig', 'feetLift']),
-        herHand: () => has(['SkyEv', 'inBeam'], ['AkaneFig', 'handDown'], ['RikuFig', 'handUp']),
+        herHand: () => has(['SkyEv', 'motes'], ['AkaneFig', 'handDown'], ['RikuFig', 'handUp']),
         floating: () => view('Town', 'fall') && has(['SkyEv', 'beam'], ['RikuFig', 'float'], ['AkaneFig', 'float']),
-        look: () => has(['SkyEv', 'inBeam'], ['SkyEv', 'ring'], ['RikuFig', 'airTwo'], ['AkaneFig', 'airTwo']),
+        look: () => has(['SkyEv', 'motes'], ['SkyEv', 'ring'], ['RikuFig', 'airTwo'], ['AkaneFig', 'airTwo']),
     };
     const SHOTS = [
         [B(133), T134, 'The beam', beamDown, ready.beamDown],

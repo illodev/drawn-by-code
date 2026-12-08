@@ -1,8 +1,11 @@
 // i-ran · dev · the crossing's views for the solo and the outro, with stand-ins where the views'
 // marks say: 'barrier' (solo, bars 127–129: the two of them at the barrier, the last train's light
-// strobing across them, Crossing.light), and the morning's views once they are in.
+// strobing across them, Crossing.light), and the outro's morning views as segments/outro.js lays
+// them (crossingDawn, frontDawn, pavement, pavement2: the walkman, Crossing.lying, and the gull,
+// Crossing.gull).
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/crossing/solo/scene.js --at 209.3,209.96,210.13,211,212.3 --size 1440
+//   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/crossing/solo/scene.js --at 275.3,276.2,277,279,281.5,284,286,289,292,294,297.5 --size 1440
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     Motion.scene({
@@ -30,6 +33,33 @@
                 });
                 Crossing.fore(g, env, v, t, o);
                 return;
+            }
+            // the outro's morning, as segments/outro.js lays it: the first train (167–169), the store
+            // (169–173), the walkman and the gull (173–177, closer 177–181)
+            const beat = (B(169) - B(165)) / 16;
+            if (t < B(167)) {
+                // (the shot before: the avenue at dawn, avenue.js's, for its colours)
+                const k = Math.max(0, Math.min(1, (t - B(165)) / (B(167) - B(165))));
+                Avenue.back(g, env, 'dawn', t, { t0: B(165), wake: k * k * (3 - 2 * k) });
+                Avenue.fore?.(g, env, 'dawn', t, {});
+            } else if (t < B(169)) {
+                Crossing.back(g, env, 'crossingDawn', t, { dawn: 1, train: { at: B(167) + beat * 2 } });
+                Crossing.fore(g, env, 'crossingDawn', t, { dawn: 1 });
+            } else if (t < B(173)) {
+                Crossing.back(g, env, 'frontDawn', t, { dawn: 1, walkman: { at: -1, lying: 'pavement' }, doorAt: B(170) + beat * 2 });
+                Crossing.fore(g, env, 'frontDawn', t, { dawn: 1 });
+            } else {
+                const GULL = { land: B(174), peck: B(178), stop: B(180) }, v = t >= B(177) ? 'pavement2' : 'pavement', c = Crossing.cam(v);
+                Crossing.back(g, env, v, t, {
+                    dawn: 1,
+                    between: (gg) => {
+                        Crossing.lying(gg, c, t, { reels: t < GULL.stop, playUp: t >= GULL.stop });
+                        Crossing.gull(gg, c, t, GULL);
+                    },
+                });
+                Crossing.fore(g, env, v, t, { dawn: 1 });
+                // (the credits' third, for checking that it stays quiet)
+                if (globalThis.DBC_THIRD) { g.save(); g.strokeStyle = 'rgba(255,0,0,0.6)'; g.lineWidth = 2; g.strokeRect(930, 0, 510, 1080); g.restore(); }
             }
         },
         post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },

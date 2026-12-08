@@ -2618,6 +2618,957 @@ const VideoShop = (() => {
         return out;
     }
 
+    // >>> solo · the shop at night >>>
+    // ------------------------------------------------------------------ the shop at night (the solo, bars 123–125)
+    // The shop after closing, its tubes off, lit only by three television sets on at once that she
+    // has carried out and set going on the floor in front of the left wall's shelving: a cel of the
+    // room in the night's blue (the paint times the night's fill), and over it, set by set, the same
+    // room as each screen lights it, tinted every drawing by what that screen shows.
+    //
+    // REFERENCES followed: photographs of Japanese neighbourhood rental shops of the late 80s and
+    // 90s after hours (a low double-sided gondola of rental cases down the middle, black boxes with
+    // paper sleeves, genre boards on the ceiling, the counter by the door with its till; the
+    // fluorescent tubes off, the only light the demo sets and the street through the glass), and
+    // stills of rooms lit by television in the anime of the time (the light comes in pools with a
+    // hard edge, two or three steps of it, coloured by the picture, jumping when the picture cuts;
+    // the faces turned to it lit, everything turned away the room's blue; the sets' own glass
+    // bulging, scanlines, a halo round each screen). The sets are the three a shop had about: a
+    // wood-grain 21-inch on an AV rack with the deck in it, a grey 14-inch, a red portable with a
+    // handle and a rabbit-ear aerial. The exit sign is the green 避難口誘導灯 hung from the ceiling
+    // with its running man and arrow, lit all night as the law has it.
+    //
+    // THE PLAN (the shop's metres; only this view paints these):
+    //   the middle gondola: x 0.2…2.0, z 0.3…0.8, 1.45 high, two bays of 0.9 (uprights at 0.2, 1.1,
+    //     2.0), boards at 0.1, 0.37, 0.64, 0.91, 1.18, its +z face full of spines; on top a header
+    //     board and face-out covers. (Off the frames of the four day views: 'wall' sees x < 0.65 at
+    //     z 1.6, 'door' and 'counter' look away from it)
+    //   the left wall's shelving: x −2.4…−2.07, z 0.9…4.3, 2.05 high (behind the sets)
+    //   the sets' line: from [−1.55, 1.95], facing n = (0.906, 0.423) (towards her and a little
+    //     towards the camera), running along t = (−0.423, 0.906): the AV rack (0.42 high) with the
+    //     21-inch on it and the portable on that, the 14-inch on the floor beside them
+    //   piles of tapes on the floor round her, a case open with its cassette out, the remote
+    //   the exit sign hung at [−0.25, 2.27, −1.05], facing the camera
+    //   through the window (x −2.1…0.35, 0.7…2.5 up): the far side of the avenue at night, 7.2 m
+    //     off (the bookshop and the café, shutters down, a vending machine lit, the column's
+    //     lamps dimmed), as the door view's painting has it by day
+    //
+    // THE VIEW 'night': eye [0.35, 0.72, 4.05] (her eyes' height, seated), level, looking at 200°
+    //   (towards the front, turned to the sets), f 960: the gondola on the left with him at its
+    //   end, her in the middle with the window behind her head, the sets on the right.
+    //   marks: akane [−0.2, 2.05] (sitting on the floor, facing the sets: face.akane, a heading in
+    //          rad, 0 = +z, π/2 = +x), riku [0.05, 1.0] (standing, his left shoulder against the
+    //          gondola's end upright, VIEWS.night.lean; face.riku turns him to her), cat [−0.45,
+    //          2.09] on her lap (catY its seat's height)
+    //   back(g, env, 'night', t, o): the night outside, the room, each set's light, the screens,
+    //     then o.between(g, cam) (the cast), then the near piles of tapes in fore()
+    //   fore(g, env, 'night', t, o): the piles of tapes nearer the camera than the cast
+    //   VideoShop.tvLight(x, y, z, t) → L(col, k): the room's fill and the three screens' light at
+    //     that place, k −1 turned from them … 1 facing them; L.dir the way to them
+    //   VideoShop.night: { PLAN, screens(t) (each set's screen centre and its colour now), tint(t) }
+    const NI = {
+        isl: { x0: 0.2, x1: 2.0, z0: 0.3, z1: 0.8, top: 1.45, boards: [0.1, 0.37, 0.64, 0.91, 1.18], ups: [0.2, 1.1, 2.0], ut: 0.035 },
+        lsh: { x0: -2.4, x1: -2.07, z0: 0.9, z1: 4.3, top: 2.05, boards: [0.12, 0.42, 0.72, 1.02, 1.32, 1.62] },
+        o: [-1.55, 1.95], n: [0.906, 0.423], t: [-0.423, 0.906],
+        cab: { s0: -0.4, s1: 0.4, d0: -0.22, d1: 0.2, h: 0.42 },
+        exit: { x: -0.25, y: 2.27, z: -1.05, w: 0.44, h: 0.16, d: 0.06 },
+        win: { x0: DOORWIN.x0, x1: DOORWIN.x1, y0: DOORWIN.sill, y1: DOORWIN.head, glass: FRONT.glass },
+    };
+    // the sets: s along the line, the foot's height, the case's size, how far its front stands out
+    // along n, and the screen on its front (u across from the viewer's left, v down, fractions)
+    const TVS = [
+        { id: 'wood', s: 0.02, y0: 0.42, w: 0.66, h: 0.53, d: 0.47, front: 0.19, scr: [0.06, 0.72, 0.1, 0.86], show: 'bounce' },
+        { id: 'grey', s: -0.74, y0: 0.0, w: 0.42, h: 0.38, d: 0.37, front: 0.18, scr: [0.12, 0.88, 0.09, 0.71], show: 'robot' },
+        { id: 'red', s: 0.07, y0: 0.95, w: 0.32, h: 0.27, d: 0.26, front: 0.13, scr: [0.08, 0.66, 0.14, 0.86], show: 'sparkle' },
+    ];
+    VIEWS.night = {
+        eye: [0.35, 0.72, 4.05], target: [0.35 + Math.sin((200 * Math.PI) / 180), 0.72, 4.05 + Math.cos((200 * Math.PI) / 180)], level: true, f: 960, cx: 720, cy: 600,
+        marks: { akane: [-0.2, 2.05], riku: [0.05, 1.0], cat: [-0.45, 2.09] },
+        face: { akane: -1.41, riku: -0.23 }, catY: 0.28,
+        lean: { upright: [0.2, 0.8], y0: 0, y1: 1.45, side: 'left' },
+    };
+    // the line's own frame: a place s along it, y up, d out along n
+    const tv3 = (s, y, d) => [NI.o[0] + NI.t[0] * s + NI.n[0] * d, y, NI.o[1] + NI.t[1] * s + NI.n[1] * d];
+    // a set's screen: its corners (tl, tr, br, bl as the viewer sees it: the viewer's right is +t) and its centre
+    const scrOf = (tv) => {
+        const [u0, u1, v0, v1] = tv.scr, sx = (u) => tv.s + (u - 0.5) * tv.w, yy = (v) => tv.y0 + tv.h * (1 - v), d = tv.front + 0.004;
+        return { q: [tv3(sx(u0), yy(v0), d), tv3(sx(u1), yy(v0), d), tv3(sx(u1), yy(v1), d), tv3(sx(u0), yy(v1), d)], c: tv3(sx((u0 + u1) / 2), yy((v0 + v1) / 2), d), w: (u1 - u0) * tv.w, h: (v1 - v0) * tv.h };
+    };
+    const twosN = (t) => Math.floor(t * 12 + 1e-6);
+
+    // ---------------------------------------------- what the screens show (three cartoons of our own)
+    // Each is a 4:3 picture drawn every two frames: a cut every 1.6–2 s between two shots, and the
+    // colour of the shot (what its light is) with a flicker that jumps on the drawings.
+    const SHOWS = {
+        // a round dog bouncing over a hill, squashed at each landing (shot 2: the same at sunset)
+        bounce: {
+            cut: 1.7,
+            tint: (k, tw) => (k ? [255, 178, 120] : [168, 214, 244]),
+            draw(g, w, h, tw, k) {
+                const sky = k ? ['#f39a62', '#f8c98c'] : ['#6fb4e8', '#bfe2f6'];
+                const gr = g.createLinearGradient(0, 0, 0, h);
+                gr.addColorStop(0, sky[0]);
+                gr.addColorStop(1, sky[1]);
+                g.fillStyle = gr;
+                g.fillRect(0, 0, w, h);
+                if (k) { g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(w * 0.78, h * 0.5, h * 0.13, 0, 7); g.fill(); }
+                for (let i = 0; i < 3; i++) {
+                    const cx = ((i * 0.41 + tw * 0.006) % 1.3 - 0.15) * w, cy = h * (0.18 + 0.09 * i);
+                    g.fillStyle = k ? '#ffd9b8' : '#ffffff';
+                    for (const [dx, dy, r] of [[0, 0, 0.07], [0.06, 0.02, 0.055], [-0.06, 0.025, 0.05]]) { g.beginPath(); g.arc(cx + dx * w, cy + dy * h, r * h, 0, 7); g.fill(); }
+                }
+                g.fillStyle = k ? '#7a8a4a' : '#6cbf5a';
+                g.beginPath(); g.moveTo(0, h); g.lineTo(0, h * 0.7); g.quadraticCurveTo(w * 0.35, h * 0.52, w * 0.7, h * 0.68); g.quadraticCurveTo(w * 0.9, h * 0.75, w, h * 0.72); g.lineTo(w, h); g.fill();
+                g.fillStyle = k ? '#5e6e3a' : '#4fa44a';
+                for (let i = 0; i < 9; i++) { const x = (i / 9 + 0.03) * w, y = h * (0.78 + 0.04 * Math.sin(i * 2.1)); g.beginPath(); g.ellipse(x, y, w * 0.02, h * 0.012, 0, 0, 7); g.fill(); }
+                // the dog: a hop every 12 drawings, squashed on the ground, stretched rising
+                const ph = (tw % 12) / 12, air = Math.sin(ph * Math.PI), x = w * (0.2 + 0.6 * ((tw % 48) / 48)), gy = h * 0.66 - (x / w) * h * 0.04;
+                const sq = ph < 0.08 || ph > 0.92 ? 1 : 0, y = gy - air * h * 0.34, sx = sq ? 1.3 : 0.9 + 0.1 * air, sy = sq ? 0.72 : 1.12 - 0.12 * air, r = h * 0.1;
+                g.fillStyle = 'rgba(40,60,30,0.35)'; g.beginPath(); g.ellipse(x, gy + r * 0.15, r * (1.2 - 0.5 * air), r * 0.22, 0, 0, 7); g.fill();
+                g.save(); g.translate(x, y); g.scale(sx, sy);
+                g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, -r, r, 0, 7); g.fill();
+                g.fillStyle = '#f0a050'; g.beginPath(); g.ellipse(-r * 0.75, -r * 1.55, r * 0.28, r * 0.5, -0.5 - air * 0.6, 0, 7); g.fill(); g.beginPath(); g.ellipse(r * 0.75, -r * 1.55, r * 0.28, r * 0.5, 0.5 + air * 0.6, 0, 7); g.fill();
+                g.beginPath(); g.ellipse(r * 0.35, -r * 0.8, r * 0.32, r * 0.26, 0, 0, 7); g.fill();
+                g.fillStyle = '#2a2430'; for (const ex of [-0.32, 0.28]) { g.beginPath(); g.ellipse(ex * r, -r * 1.15, r * 0.09, r * 0.15, 0, 0, 7); g.fill(); }
+                g.beginPath(); g.arc(0, -r * 0.78, r * 0.1, 0, 7); g.fill();
+                g.fillStyle = '#e8506a'; g.beginPath(); g.ellipse(0, -r * 0.55, r * 0.12, r * (sq ? 0.05 : 0.12), 0, 0, 7); g.fill();
+                g.restore();
+            },
+        },
+        // a red tin robot on a starry night, arms going up and down, its bulb blinking (shot 2: it
+        // flies, a rocket's flame under it)
+        robot: {
+            cut: 2.0,
+            tint: (k, tw) => (k ? [255, 186, 110] : [128, 140, 236]),
+            draw(g, w, h, tw, k) {
+                g.fillStyle = k ? '#3b2a78' : '#1f2a6a';
+                g.fillRect(0, 0, w, h);
+                for (let i = 0; i < 26; i++) {
+                    const x = h1(41, i) * w, y = ((h1(42, i) + (k ? tw * 0.03 : 0)) % 1) * h, on = (tw + i) % 5 !== 0;
+                    if (on) { g.fillStyle = '#fff6c8'; g.fillRect(x - 1.5, y - 1.5, 3, 3); }
+                }
+                g.fillStyle = k ? '#5a4a9a' : '#2e3c86';
+                g.beginPath(); g.ellipse(w * 0.5, h * 1.05, w * 0.75, h * 0.25, 0, 0, 7); g.fill();
+                const bob = (tw % 4 < 2 ? 0 : 1) * h * 0.012, cx = w * (k ? 0.3 + 0.4 * ((tw % 24) / 24) : 0.5), cy = h * (k ? 0.42 - 0.08 * Math.sin(tw * 0.5) : 0.52) + bob, u = h * 0.1;
+                if (k) {
+                    const fl = 0.8 + 0.4 * ((tw % 2) ? 1 : 0);
+                    g.fillStyle = '#ffb040'; g.beginPath(); g.moveTo(cx - u * 0.5, cy + u * 1.6); g.lineTo(cx + u * 0.5, cy + u * 1.6); g.lineTo(cx, cy + u * (2.6 + fl)); g.fill();
+                    g.fillStyle = '#fff2b0'; g.beginPath(); g.moveTo(cx - u * 0.25, cy + u * 1.6); g.lineTo(cx + u * 0.25, cy + u * 1.6); g.lineTo(cx, cy + u * (2.0 + fl * 0.5)); g.fill();
+                }
+                g.fillStyle = '#d8403a'; g.fillRect(cx - u, cy - u * 0.2, u * 2, u * 1.8);
+                g.fillStyle = '#f0f0e8'; g.fillRect(cx - u * 0.55, cy + u * 0.2, u * 1.1, u * 0.8);
+                for (let i = 0; i < 3; i++) { g.fillStyle = ['#ffd84a', '#5ad0e8', '#7ae070'][i]; g.beginPath(); g.arc(cx - u * 0.3 + i * u * 0.3, cy + u * 0.6, u * 0.1, 0, 7); g.fill(); }
+                g.fillStyle = '#e8e4dc'; g.fillRect(cx - u * 0.8, cy - u * 1.5, u * 1.6, u * 1.25);
+                const blink = tw % 16 === 0;
+                g.fillStyle = '#20202c'; for (const ex of [-0.35, 0.35]) g.fillRect(cx + ex * u - u * 0.14, cy - u * 1.05, u * 0.28, blink ? u * 0.06 : u * 0.32);
+                g.fillRect(cx - u * 0.3, cy - u * 0.55, u * 0.6, u * 0.08);
+                g.strokeStyle = '#c8c4bc'; g.lineWidth = u * 0.08; g.beginPath(); g.moveTo(cx, cy - u * 1.5); g.lineTo(cx, cy - u * 1.95); g.stroke();
+                g.fillStyle = tw % 6 < 3 ? '#ff5a4a' : '#7a2a2a'; g.beginPath(); g.arc(cx, cy - u * 2.0, u * 0.14, 0, 7); g.fill();
+                const arm = (tw % 8 < 4 ? -1 : 1) * 0.6;
+                g.strokeStyle = '#d8403a'; g.lineWidth = u * 0.3; g.lineCap = 'round';
+                for (const sd of [-1, 1]) { g.beginPath(); g.moveTo(cx + sd * u, cy + u * 0.1); g.lineTo(cx + sd * u * 1.7, cy + u * (0.2 + sd * arm)); g.stroke(); }
+                if (!k) { const st = tw % 8 < 4 ? 0.12 : -0.12; g.fillStyle = '#9a9488'; g.fillRect(cx - u * (0.8 + st), cy + u * 1.6, u * 0.5, u * 0.6); g.fillRect(cx + u * (0.3 - st), cy + u * 1.6, u * 0.5, u * 0.6); }
+            },
+        },
+        // a magical girl's transformation: a burst of pink rays turning, ribbons round a spinning
+        // figure, sparkles twinkling on the drawings, a white flash at every cut
+        sparkle: {
+            cut: 1.6,
+            tint: (k, tw) => (tw % 10 === 0 ? [255, 240, 250] : k ? [210, 150, 255] : [255, 150, 205]),
+            draw(g, w, h, tw, k) {
+                const cx = w * 0.5, cy = h * 0.5, R = Math.hypot(w, h);
+                g.fillStyle = k ? '#7a4ac8' : '#e2509a';
+                g.fillRect(0, 0, w, h);
+                const rot = tw * 0.09;
+                for (let i = 0; i < 14; i++) {
+                    const a0 = rot + (i / 14) * Math.PI * 2, a1 = a0 + Math.PI / 14;
+                    g.fillStyle = i % 2 ? (k ? '#9a6ae0' : '#f27ab4') : (k ? '#b88af0' : '#ff9ccb');
+                    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R); g.lineTo(cx + Math.cos(a1) * R, cy + Math.sin(a1) * R); g.fill();
+                }
+                const gr = g.createRadialGradient(cx, cy, 0, cx, cy, h * 0.45);
+                gr.addColorStop(0, 'rgba(255,250,255,0.95)'); gr.addColorStop(1, 'rgba(255,250,255,0)');
+                g.fillStyle = gr; g.fillRect(0, 0, w, h);
+                // the figure turning (its width the cosine of its turn), a ribbon round it
+                const sp = Math.cos(tw * 0.55), fw = Math.max(0.12, Math.abs(sp)), u = h * 0.1;
+                g.save(); g.translate(cx, cy + u * 0.3); g.scale(fw, 1);
+                g.fillStyle = '#ffffff';
+                g.beginPath(); g.arc(0, -u * 1.6, u * 0.5, 0, 7); g.fill();
+                g.beginPath(); g.moveTo(-u * 0.25, -u * 1.1); g.lineTo(u * 0.25, -u * 1.1); g.lineTo(u * 0.9, u * 0.9); g.lineTo(-u * 0.9, u * 0.9); g.fill();
+                g.fillRect(-u * 0.32, u * 0.9, u * 0.18, u * 0.9); g.fillRect(u * 0.14, u * 0.9, u * 0.18, u * 0.9);
+                g.fillStyle = '#ffe0f0'; for (const sd of [-1, 1]) { g.beginPath(); g.ellipse(sd * u * 0.65, -u * 1.75, u * 0.2, u * 0.55, sd * 0.4, 0, 7); g.fill(); }
+                g.restore();
+                g.strokeStyle = k ? '#ffe8a0' : '#fff5a8'; g.lineWidth = u * 0.16; g.lineCap = 'round';
+                g.beginPath();
+                for (let i = 0; i <= 40; i++) { const a = rot * 2 + (i / 40) * Math.PI * 3.2, r = u * (0.4 + i * 0.045), x = cx + Math.cos(a) * r * 1.4, y = cy + Math.sin(a) * r * 0.5 + (i - 20) * u * 0.06; if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+                g.stroke();
+                for (let i = 0; i < 9; i++) {
+                    const x = (0.1 + 0.8 * h1(61, i + 9 * (tw % 3))) * w, y = (0.1 + 0.8 * h1(62, i + 9 * (tw % 3))) * h, r = u * (0.25 + 0.35 * h1(63, i + tw));
+                    g.fillStyle = '#fffbe0';
+                    g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r * 0.18, y - r * 0.18); g.lineTo(x + r, y); g.lineTo(x + r * 0.18, y + r * 0.18); g.lineTo(x, y + r); g.lineTo(x - r * 0.18, y + r * 0.18); g.lineTo(x - r, y); g.lineTo(x - r * 0.18, y - r * 0.18); g.fill();
+                }
+                if (tw % 10 === 0) { g.fillStyle = 'rgba(255,250,255,0.75)'; g.fillRect(0, 0, w, h); }
+            },
+        },
+    };
+    // what a set shows at t: the shot (0 or 1), the drawing, its light's colour and how strong
+    // (a flicker that jumps on the drawings, deeper at a cut)
+    const showAt = (tv, i, t) => {
+        const S = SHOWS[tv.show], tw = twosN(t), ph = t / S.cut + i * 0.37, k = Math.floor(ph) % 2;
+        const fresh = (ph - Math.floor(ph)) * S.cut < 0.17, fl = 0.86 + 0.14 * h1(800 + i, tw) - (fresh ? 0.12 : 0);
+        return { S, tw, k, tint: S.tint(k, tw), amp: fl };
+    };
+    const scr = {};
+    function screenPic(i, t) {
+        const tv = TVS[i], st = showAt(tv, i, t), w = 256, h = 192;
+        if (!scr[i]) { scr[i] = document.createElement('canvas'); scr[i].width = w; scr[i].height = h; }
+        const g = scr[i].getContext('2d');
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'source-over';
+        g.globalAlpha = 1;
+        g.filter = 'none';
+        st.S.draw(g, w, h, st.tw, st.k);
+        // the tube: its scanlines, a soft bloom of the picture over itself, the edges darker
+        g.fillStyle = 'rgba(10,12,24,0.22)';
+        for (let y = 0; y < h; y += 3) g.fillRect(0, y, w, 1.2);
+        const vg = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.85);
+        vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(8,10,30,0.45)');
+        g.fillStyle = vg; g.fillRect(0, 0, w, h);
+        return scr[i];
+    }
+
+    // ---------------------------------------------- the light (computed once: where each source reaches)
+    // A coarse model of the room (its planes, the gondola, the counter, the shelving, the rack and
+    // the sets, the piles, and the cast as boxes that only cast shadows) is ray-cast at a third of
+    // the frame's resolution: what each pixel sees, and how much of each screen (and of the window's
+    // night) reaches it, two samples a screen for a soft shadow. The amounts are put in steps, as a
+    // background painter lays light, and each becomes a mask.
+    const PILES = [
+        { id: 'p1', x: 0.32, z: 2.32, rot: 0.3, n: 7, near: true },
+        { id: 'p2', x: 0.48, z: 1.72, rot: -0.2, n: 4 },
+        { id: 'p3', x: -0.62, z: 1.62, rot: 0.9, n: 5 },
+        { id: 'p4', x: -0.78, z: 2.5, rot: 0.15, n: 3, near: true },
+        { id: 'p5', x: 1.05, z: 2.55, rot: -0.5, n: 9, near: true },
+        { id: 'p6', x: 0.92, z: 1.25, rot: 0.6, n: 6 },
+        { id: 'p7', x: -1.0, z: 2.95, rot: 1.2, n: 2, near: true },
+        { id: 'p8', x: 1.45, z: 1.55, rot: 0.05, n: 4 },
+    ];
+    const LCASE = { L: 0.205, W: 0.125, th: 0.028 };   // a rental case, lying
+    // the loose things: a case lying open with its cassette out, the remote
+    const LOOSE = { open: { x: 0.12, z: 2.6, rot: 2.6 }, cassette: { x: -0.02, z: 2.75, rot: 2.3 }, remote: { x: -0.5, z: 2.42, rot: 0.4 } };
+    const boxesOf = () => {
+        const B = [], I = NI.isl, L2 = NI.lsh, C0 = ROOM.counter;
+        const ab = (x0, x1, y0, y1, z0, z1, o = {}) => B.push({ c: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h: [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2], ca: 1, sa: 0, ...o });
+        const ob = (c, h, ang, o = {}) => B.push({ c, h, ca: Math.cos(ang), sa: Math.sin(ang), ...o });
+        ab(I.x0, I.x1, 0, I.top, I.z0, I.z1);
+        ab(L2.x0, L2.x1, 0, L2.top, L2.z0, L2.z1);
+        ab(C0.x0, C0.x1, 0, C0.top, C0.z0, C0.z1);
+        // the rack and the sets, turned with the line (their local x along t, z along n)
+        const ang = Math.atan2(NI.t[1], NI.t[0]);   // the angle of t from +x, in the x–z plane
+        const cab = NI.cab, mid = tv3((cab.s0 + cab.s1) / 2, cab.h / 2, (cab.d0 + cab.d1) / 2);
+        ob(mid, [(cab.s1 - cab.s0) / 2, cab.h / 2, (cab.d1 - cab.d0) / 2], ang);
+        for (const tv of TVS) ob(tv3(tv.s, tv.y0 + tv.h / 2, tv.front - tv.d / 2), [tv.w / 2, tv.h / 2, tv.d / 2], ang, { tv: tv.id });
+        for (const p of PILES) ob([p.x, (p.n * LCASE.th) / 2, p.z], [LCASE.L / 2, (p.n * LCASE.th) / 2, LCASE.W / 2], p.rot);
+        // the cast, for their shadows only
+        const m = VIEWS.night.marks;
+        ab(m.akane[0] - 0.2, m.akane[0] + 0.2, 0, 0.14, m.akane[1] - 0.22, m.akane[1] + 0.22, { occ: true });
+        ab(m.akane[0] - 0.1, m.akane[0] + 0.1, 0.14, 0.6, m.akane[1] - 0.15, m.akane[1] + 0.15, { occ: true });
+        ab(m.akane[0] - 0.07, m.akane[0] + 0.07, 0.6, 0.84, m.akane[1] - 0.08, m.akane[1] + 0.08, { occ: true });
+        ab(m.riku[0] - 0.1, m.riku[0] + 0.1, 0, 0.85, m.riku[1] - 0.09, m.riku[1] + 0.09, { occ: true });
+        ab(m.riku[0] - 0.16, m.riku[0] + 0.16, 0.85, 1.48, m.riku[1] - 0.1, m.riku[1] + 0.1, { occ: true });
+        ab(m.riku[0] - 0.08, m.riku[0] + 0.08, 1.48, 1.72, m.riku[1] - 0.09, m.riku[1] + 0.09, { occ: true });
+        return B;
+    };
+    // a ray against a box turned about y (local x = its first axis): the distance in, and the normal
+    function hitBox(b, o, d) {
+        const ox = o[0] - b.c[0], oy = o[1] - b.c[1], oz = o[2] - b.c[2];
+        const lx = ox * b.ca + oz * b.sa, lz = -ox * b.sa + oz * b.ca, dx = d[0] * b.ca + d[2] * b.sa, dz = -d[0] * b.sa + d[2] * b.ca;
+        const lo = [lx, oy, lz], ld = [dx, d[1], dz];
+        let t0 = -1e9, t1 = 1e9, ax = -1, sg = 0;
+        for (let k = 0; k < 3; k++) {
+            if (Math.abs(ld[k]) < 1e-9) { if (Math.abs(lo[k]) > b.h[k]) return null; continue; }
+            let a = (-b.h[k] - lo[k]) / ld[k], c = (b.h[k] - lo[k]) / ld[k], s = -1;
+            if (a > c) { const tmp = a; a = c; c = tmp; s = 1; }
+            if (a > t0) { t0 = a; ax = k; sg = s; }
+            if (c < t1) t1 = c;
+            if (t0 > t1) return null;
+        }
+        if (t1 < 1e-4 || t0 < 1e-4) return null;
+        const nl = [0, 0, 0];
+        nl[ax] = sg;
+        return { t: t0, n: [nl[0] * b.ca - nl[2] * b.sa, nl[1], nl[0] * b.sa + nl[2] * b.ca], b };
+    }
+    // the room's planes: the floor, the ceiling, the walls; the front's openings let the ray out
+    function hitRoom(o, d) {
+        let best = null;
+        const pl = (axis, v, n, test) => {
+            if (Math.abs(d[axis]) < 1e-9) return;
+            const t = (v - o[axis]) / d[axis];
+            if (t <= 1e-4 || (best && t >= best.t)) return;
+            const p = [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+            if (test && !test(p)) return;
+            best = { t, n, p, out: false };
+        };
+        pl(1, 0, [0, 1, 0]);
+        pl(1, ROOM.ceil, [0, -1, 0]);
+        pl(0, ROOM.x0, [1, 0, 0]);
+        pl(0, ROOM.x1, [-1, 0, 0]);
+        pl(2, ROOM.back, [0, 0, -1]);
+        pl(2, FRONT.inner, [0, 0, 1]);
+        if (best && best.n[2] === 1) {
+            const p = best.p, inWin = p[0] > NI.win.x0 && p[0] < NI.win.x1 && p[1] > NI.win.y0 && p[1] < NI.win.y1, inDoor = p[0] > DOOR.x0 && p[0] < DOOR.x1 && p[1] < DOOR.head;
+            best.out = inWin || inDoor;
+        }
+        return best;
+    }
+    const LIGHTS = () => {
+        const out = TVS.map((tv) => {
+            const S = scrOf(tv), nn = [NI.n[0], 0, NI.n[1]], pts = [0.25, 0.75].map((u) => { const a = S.q[0], b = S.q[1], cc = S.q[2], dd = S.q[3], top = [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)], bot = [lerp(dd[0], cc[0], u), lerp(dd[1], cc[1], u), lerp(dd[2], cc[2], u)]; return [(top[0] + bot[0]) / 2 + nn[0] * 0.03, (top[1] + bot[1]) / 2, (top[2] + bot[2]) / 2 + nn[2] * 0.03]; });
+            return { pts, n: nn, d0: 0.25 + 1.0 * Math.sqrt(S.w * S.h), tv: tv.id };
+        });
+        // the window's night as a soft source across the glass, weak and cold
+        const W2 = NI.win, wp = [];
+        for (const u of [0.2, 0.5, 0.8]) for (const v of [0.35, 0.75]) wp.push([lerp(W2.x0, W2.x1, u), lerp(W2.y0, W2.y1, v), FRONT.inner + 0.02]);
+        // (the street's lamps are high: its light comes in falling, onto the floor and the near sides)
+        out.push({ pts: wp, n: [0, -0.5 / Math.hypot(1, 0.5), 1 / Math.hypot(1, 0.5)], d0: 2.4, win: true });
+        return out;
+    };
+    const MW = 480, MH = 360;
+    let LIGHTMAP = null;
+    function lightMap() {
+        if (LIGHTMAP) return LIGHTMAP;
+        const c = cam('night'), B = boxesOf(), Ls = LIGHTS(), E = c.eye, fw = c.fwd, f = VIEWS.night.f, cx = VIEWS.night.cx, cy = VIEWS.night.cy;
+        // the camera's right (the world is left-handed: found from the projection itself)
+        let R = [fw[2], 0, -fw[0]];
+        { const p = c.P({ x: E[0] + fw[0] + R[0] * 0.1, y: E[1], z: E[2] + fw[2] + R[2] * 0.1 }); if (p.x < cx) R = R.map((v) => -v); }
+        const vals = Ls.map(() => new Float32Array(MW * MH)), kind = new Uint8Array(MW * MH);
+        const solid = B.filter((b) => !b.occ);
+        const shadowed = (p, q, skipTv) => {
+            const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], L = Math.hypot(d[0], d[1], d[2]), u = [d[0] / L, d[1] / L, d[2] / L];
+            for (const b of B) { if (skipTv && b.tv === skipTv) continue; const h = hitBox(b, p, u); if (h && h.t < L - 0.02) return true; }
+            return false;
+        };
+        for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
+            const X = ((i + 0.5) * W) / MW, Y = ((j + 0.5) * H) / MH, a = (X - cx) / f, bb = -(Y - cy) / f;
+            const d0 = [fw[0] + R[0] * a, fw[1] + bb, fw[2] + R[2] * a], dl = Math.hypot(d0[0], d0[1], d0[2]), d = [d0[0] / dl, d0[1] / dl, d0[2] / dl];
+            let hit = hitRoom(E, d);
+            for (const b of solid) { const h = hitBox(b, E, d); if (h && (!hit || h.t < hit.t)) hit = { t: h.t, n: h.n, out: false, tv: h.b.tv }; }
+            const k = j * MW + i;
+            if (!hit || hit.out) { kind[k] = 1; continue; }
+            const p = [E[0] + d[0] * hit.t + hit.n[0] * 0.003, E[1] + d[1] * hit.t + hit.n[1] * 0.003, E[2] + d[2] * hit.t + hit.n[2] * 0.003];
+            Ls.forEach((Lt, li) => {
+                let e = 0;
+                for (const q of Lt.pts) {
+                    const v = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], dd = Math.hypot(v[0], v[1], v[2]), u = [v[0] / dd, v[1] / dd, v[2] / dd];
+                    const lam = u[0] * hit.n[0] + u[1] * hit.n[1] + u[2] * hit.n[2], lob = -(u[0] * Lt.n[0] + u[1] * Lt.n[1] + u[2] * Lt.n[2]);
+                    if (lam <= 0 || lob <= 0) continue;
+                    if (hit.tv && hit.tv === Lt.tv) continue;
+                    if (shadowed(p, q, Lt.tv)) continue;
+                    // (a screen's light falls off as 1/d here, not 1/d²: the painter's pool reaches the
+                    // shelves; the window's is a broad soft source and keeps 1/d²; a ceiling gets little of a
+                    // screen that faces across the room)
+                    e += Lt.win ? (lam * lob * lob * Lt.d0 * Lt.d0) / (dd * dd) : (lam * Math.pow(lob, 1.5) * Lt.d0 * (hit.n[1] < -0.5 ? 0.35 : 1)) / dd;
+                }
+                vals[li][k] = e / Lt.pts.length;
+            });
+        }
+        // in steps, with a wavering edge (the painter's), then to a mask canvas
+        const masks = vals.map((v, li) => {
+            const cv = document.createElement('canvas');
+            cv.width = MW;
+            cv.height = MH;
+            const g = cv.getContext('2d'), im = g.createImageData(MW, MH), win = Ls[li].win;
+            for (let k = 0; k < MW * MH; k++) {
+                const x = k % MW, y = Math.floor(k / MW), e = v[k];
+                if (kind[k] || e <= 0) continue;
+                const ew = e * (1 + 0.1 * P.n1(91 + li, x * 0.03 + y * 0.011));
+                const st = win ? (ew < 0.12 ? 0 : ew < 0.35 ? 0.3 : 0.6) : ew < 0.05 ? 0 : ew < 0.1 ? 0.22 : ew < 0.2 ? 0.45 : ew < 0.38 ? 0.72 : 1;
+                im.data[k * 4 + 3] = Math.round(255 * st);
+                im.data[k * 4] = im.data[k * 4 + 1] = im.data[k * 4 + 2] = 255;
+            }
+            g.putImageData(im, 0, 0);
+            return cv;
+        });
+        return (LIGHTMAP = { masks, Ls });
+    }
+
+    // ---------------------------------------------- painting (the paint as it is, before any light)
+    const pt3 = (c, p) => c.pt(p);
+    const Q3 = (g, c, pts, col, o) => { const q = c.poly(pts); if (q.length > 2) P.area(g, q, col, o); };
+    const R3 = (g, c, a, b, col, w, o = {}) => { const s = c.seg(a, b); if (s) P.rule(g, s[0], s[1], col, w, { dry: 0.15, ...o }); };
+    // a picture on a plane in the world: o3 its top-left corner, u3 across, v3 down; mapped in
+    // strips so that a long plane keeps its perspective
+    function lay3(g, c, src, o3, u3, v3, nu = 1, nv = 1) {
+        const P3 = (u, v) => [o3[0] + u3[0] * u + v3[0] * v, o3[1] + u3[1] * u + v3[1] * v, o3[2] + u3[2] * u + v3[2] * v];
+        // (a picture seen from behind would read mirrored: run it the other way along u)
+        { const a = P3(0.5, 0.5), b = P3(0.55, 0.5), d = P3(0.5, 0.55); if (c.depth(a) > 0.15) { const A2 = c.pt(a), B2 = c.pt(b), D2 = c.pt(d); if ((B2[0] - A2[0]) * (D2[1] - A2[1]) - (B2[1] - A2[1]) * (D2[0] - A2[0]) < 0) return lay3(g, c, src, P3(1, 0), u3.map((v) => -v), v3, nu, nv); } }
+        for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+            const u0 = i / nu, u1 = (i + 1) / nu, v0 = j / nv, v1 = (j + 1) / nv, cs = [P3(u0, v0), P3(u1, v0), P3(u1, v1), P3(u0, v1)];
+            if (cs.some((p) => c.depth(p) < 0.15)) continue;
+            Motion.quad(g, src, cs.map((p) => c.pt(p)), 2, { x: u0 * src.width, y: v0 * src.height, w: (u1 - u0) * src.width, h: (v1 - v0) * src.height });
+        }
+    }
+    const ART2 = {};
+    const art = (key, w, h, paint) => {
+        if (ART2[key]) return ART2[key];
+        const cv = document.createElement('canvas');
+        cv.width = w;
+        cv.height = h;
+        paint(cv.getContext('2d'), w, h);
+        return (ART2[key] = cv);
+    };
+    // a row of spines as one picture, 400 px a metre, the row's first case at its left
+    function rowArt(key, len, genre, n0) {
+        const S = 400, hh = Math.round(SH.ch * S) + 6;
+        return art('night/row/' + key, Math.round(len * S), hh, (g) => {
+            const row = packRow('vs/night/' + key, 0, len, genre, n0);
+            for (const cs of row) {
+                const x = cs.x0 * S, w = (cs.x1 - cs.x0) * S;
+                if (cs.gap) {
+                    flat(g, rect(x, 0, x + w, hh), T.recessDeep);
+                    if (cs.tag) { flat(g, rect(x + w * 0.15, hh * 0.55, x + w * 0.85, hh * 0.78), T.paper); text(g, '貸出中', x + w * 0.2, hh * 0.58, w * 0.22, w * 0.2, { col: T.red, seed: 'vn/tag' + key + x }); }
+                    continue;
+                }
+                g.save();
+                g.translate(x, 6 + (cs.dh ?? 0) * S);
+                spineSmall(g, cs.sp, w, hh - 6);
+                g.restore();
+            }
+            // the hollow over the cases' heads
+            P.grade(g, rect(0, 0, len * S, 8), [0, 0], [0, 8], [T.recessDeep, T.recess], { seed: 'vn/hol' + key, drift: 0.02 });
+        });
+    }
+    // a case's sleeve, its front (the picture side): the shop's sticker and our own title
+    function sleeveArt(sp) {
+        return art('night/sleeve/' + sp.seed, 96, 158, (g, w, h) => {
+            const body = T[sp.body], top = T[sp.top];
+            P.area(g, rect(0, 0, w, h), body, { seed: sp.seed, wob: 0.2, drift: 0.03 });
+            if (sp.layout % 2) { flat(g, rect(0, 0, w, h * 0.22), top); flat(g, rect(0, h * 0.86, w, h), T[sp.foot]); }
+            else flat(g, rect(w * 0.08, h * 0.08, w * 0.92, h * 0.6), T[sp.panel]);
+            flat(g, P.oval(w * 0.5, h * 0.42, w * 0.24, w * 0.24, 12), T[sp.ec]);
+            mark(g, sp.mark, w * 0.5, h * 0.42, w * 0.16, T[sp.mc], T[sp.ec]);
+            const n = units(sp.title.replace(' ', '')), cell = Math.min(w * 0.8 / Math.max(1, n), h * 0.1);
+            text(g, sp.title.replace(' ', ''), (w - n * cell) / 2, h * 0.68, cell, cell, { col: sp.layout % 2 ? T[sp.ink] : T.ink, seed: sp.seed + 3, wk: 0.14 });
+            flat(g, rect(w * 0.7, h * 0.03, w * 0.95, h * 0.13), T[GENRE[sp.genre]]);
+            flat(g, rect(0, 0, w * 0.05, h), T.paper, 0.4);
+        });
+    }
+    // a spine lying on its side
+    function spineFlat(sp) {
+        return art('night/spinef/' + sp.seed, 120, 18, (g, w, h) => {
+            g.save();
+            g.translate(0, h);
+            g.rotate(-Math.PI / 2);
+            spineSmall(g, sp, h, w);
+            g.restore();
+        });
+    }
+    // one rental case lying flat: centre, the height of its foot, its turn (its length along
+    // (cos, sin)); the sides that face the eye, its sleeve on top
+    function caseFlat(g, c, x, y0, z, rot, sp, seed, open = false) {
+        const ca = Math.cos(rot), sa = Math.sin(rot), A = [ca, 0, sa], Bv = [-sa, 0, ca], L2 = LCASE.L / 2, W2 = LCASE.W / 2, th = LCASE.th, E = c.eye;
+        const at = (a, b, y) => [x + A[0] * a + Bv[0] * b, y, z + A[2] * a + Bv[2] * b];
+        const sides = [[A, L2, Bv, W2, 'end'], [A.map((v) => -v), L2, Bv, W2, 'end'], [Bv, W2, A, L2, 'spine'], [Bv.map((v) => -v), W2, A, L2, 'edge']];
+        for (const [n, a, along, len, kd] of sides) {
+            const m = [x + n[0] * a, y0 + th / 2, z + n[2] * a];
+            if ((E[0] - m[0]) * n[0] + (E[2] - m[2]) * n[2] <= 0) continue;
+            const p0 = [m[0] - along[0] * len, y0 + th, m[2] - along[2] * len], p1 = [m[0] + along[0] * len, y0 + th, m[2] + along[2] * len];
+            const quad4 = [p0, p1, [p1[0], y0, p1[2]], [p0[0], y0, p0[2]]];
+            Q3(g, c, quad4, kd === 'spine' ? T[sp.body] : tone(T.black, kd === 'end' ? 0.04 : 0), { seed: seed + kd + a, flat: true, wob: 0.15 });
+            if (kd === 'spine' && c.scaleAt(m) > 160) lay3(g, c, spineFlat(sp), p0, [p1[0] - p0[0], 0, p1[2] - p0[2]], [0, -th, 0], 2);
+            if (kd === 'edge') for (const f of [0.3, 0.7]) R3(g, c, [p0[0] + (p1[0] - p0[0]) * 0, y0 + th * f, p0[2]], [p1[0], y0 + th * f, p1[2]], T.recess, 0.9, { alpha: 0.6, seed: seed + 'ed' + f });
+        }
+        if (E[1] > y0 + th) {
+            const o3 = at(-L2, -W2, y0 + th + 0.0005);
+            if (open) Q3(g, c, [at(-L2, -W2, y0 + th), at(L2, -W2, y0 + th), at(L2, W2, y0 + th), at(-L2, W2, y0 + th)], T.black, { seed: seed + 'in', flat: true, wob: 0.1 });
+            else lay3(g, c, sleeveArt(sp), o3, [Bv[0] * LCASE.W, 0, Bv[2] * LCASE.W], [A[0] * LCASE.L, 0, A[2] * LCASE.L], 1, 2);
+            const e0 = at(-L2, -W2, y0 + th), e1 = at(L2, -W2, y0 + th);
+            R3(g, c, e0, e1, T.paper, 0.8, { alpha: 0.35, seed: seed + 'hi' });
+        }
+    }
+    function pile(g, c, p) {
+        const r = P.rng('vn/pile/' + p.id), genres = Object.keys(TITLES);
+        for (let i = 0; i < p.n; i++) {
+            const sp = specOf(r, genres[Math.floor(r() * genres.length)], 300 + i), jx = (r() - 0.5) * 0.02, jz = (r() - 0.5) * 0.02, jr = (r() - 0.5) * 0.22;
+            caseFlat(g, c, p.x + jx, i * LCASE.th, p.z + jz, p.rot + jr, sp, 'vn/c' + p.id + i);
+        }
+    }
+    // the open case and its cassette, the remote
+    function loose(g, c) {
+        const r = P.rng('vn/loose'), o = LOOSE.open, sp = specOf(r, 'anime', 512);
+        sp.title = 'ポン ト タロー';
+        caseFlat(g, c, o.x, 0, o.z, o.rot, sp, 'vn/open', true);
+        // its lid, open flat beside it: the sleeve's back (a synopsis in lines)
+        const ca = Math.cos(o.rot), sa = Math.sin(o.rot), off = [-sa * LCASE.W, 0, ca * LCASE.W], L2 = LCASE.L / 2, W2 = LCASE.W / 2;
+        const at = (a, b) => [o.x + off[0] + ca * a - sa * b, 0.004, o.z + off[2] + sa * a + ca * b];
+        Q3(g, c, [at(-L2, -W2), at(L2, -W2), at(L2, W2), at(-L2, W2)], T.paper, { seed: 'vn/lid', flat: true, wob: 0.12 });
+        for (let k = 0; k < 7; k++) R3(g, c, at(-L2 + 0.02, -W2 + 0.02 + k * 0.012), at(L2 * (k % 3 === 2 ? 0.2 : 0.8), -W2 + 0.02 + k * 0.012), T.ink, 0.9, { alpha: 0.55, seed: 'vn/syn' + k });
+        Q3(g, c, [at(-L2 + 0.015, W2 - 0.05), at(-L2 + 0.07, W2 - 0.05), at(-L2 + 0.07, W2 - 0.012), at(-L2 + 0.015, W2 - 0.012)], T[sp.top], { seed: 'vn/lidp', flat: true });
+        // the cassette: black, its two reel windows, the label on its back edge
+        const k = LOOSE.cassette, kc = Math.cos(k.rot), ks = Math.sin(k.rot), CL = 0.0935, CW = 0.051, ch = 0.025;
+        const kat = (a, b, y) => [k.x + kc * a - ks * b, y, k.z + ks * a + kc * b];
+        const E = c.eye;
+        for (const [a0, b0, a1, b1, nx, nz] of [[-CL, CW, CL, CW, -ks, kc], [CL, -CW, CL, CW, kc, ks], [-CL, -CW, CL, -CW, ks, -kc], [-CL, -CW, -CL, CW, -kc, -ks]]) {
+            const m = kat((a0 + a1) / 2, (b0 + b1) / 2, ch / 2);
+            if ((E[0] - m[0]) * nx + (E[2] - m[2]) * nz <= 0) continue;
+            Q3(g, c, [kat(a0, b0, ch), kat(a1, b1, ch), kat(a1, b1, 0), kat(a0, b0, 0)], tone(T.black, -0.02), { seed: 'vn/kc' + a0 + b0, flat: true, wob: 0.1 });
+            if (Math.abs(b0 - b1) < 1e-6 && b0 > 0) {
+                const lab = art('night/cassette', 160, 26, (gg, w, h) => { flat(gg, rect(0, 0, w, h), T.paper); flat(gg, rect(0, 0, w, h * 0.25), T.pink); text(gg, 'ポンタロー', w * 0.12, h * 0.33, h * 0.55, h * 0.55, { col: T.navy, seed: 'vn/klab' }); });
+                lay3(g, c, lab, kat(-CL * 0.85, CW + 0.0005, ch * 0.85), [kc * CL * 1.7, 0, ks * CL * 1.7], [0, -ch * 0.7, 0], 2);
+            }
+        }
+        Q3(g, c, [kat(-CL, -CW, ch), kat(CL, -CW, ch), kat(CL, CW, ch), kat(-CL, CW, ch)], T.black, { seed: 'vn/kt', flat: true, wob: 0.1 });
+        for (const a of [-0.042, 0.042]) {
+            const ring = P.oval(0, 0, 1, 1, 14).map(([u, v]) => c.pt(kat(a + u * 0.017, v * 0.017, ch + 0.0005)));
+            flat(g, ring, T.recess);
+            const hub = P.oval(0, 0, 1, 1, 10).map(([u, v]) => c.pt(kat(a + u * 0.007, v * 0.007, ch + 0.001)));
+            flat(g, hub, T.paper);
+        }
+        Q3(g, c, [kat(-0.022, -0.008, ch + 0.0006), kat(0.022, -0.008, ch + 0.0006), kat(0.022, 0.008, ch + 0.0006), kat(-0.022, 0.008, ch + 0.0006)], T.recessDeep, { seed: 'vn/kw', flat: true });
+        // the remote: a black slab, its rows of buttons, the red one
+        const rm = LOOSE.remote, rc = Math.cos(rm.rot), rs = Math.sin(rm.rot), rat = (a, b, y) => [rm.x + rc * a - rs * b, y, rm.z + rs * a + rc * b];
+        Q3(g, c, [rat(-0.09, -0.025, 0.018), rat(0.09, -0.025, 0.018), rat(0.09, 0.025, 0.018), rat(-0.09, 0.025, 0.018)], T.black, { seed: 'vn/rm', flat: true, wob: 0.1 });
+        Q3(g, c, [rat(-0.09, 0.025, 0.018), rat(0.09, 0.025, 0.018), rat(0.09, 0.025, 0), rat(-0.09, 0.025, 0)], tone(T.black, 0.05), { seed: 'vn/rms', flat: true, wob: 0.1 });
+        for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const p = c.pt(rat(-0.05 + i * 0.028, -0.014 + j * 0.014, 0.0185)), s = c.scaleAt(rat(0, 0, 0.018)); flat(g, P.oval(p[0], p[1], 0.005 * s, 0.003 * s, 8), i === 0 && j === 0 ? T.red : T.alu); }
+    }
+    // a set, from the parts that face the camera: the case (wood grain, grey, red), its front with
+    // the bezel round the screen, the knobs, the speaker grille; the screen is drawn live
+    function tvBody(g, c, tv) {
+        const E = c.eye, w2 = tv.w / 2, y0 = tv.y0, y1 = tv.y0 + tv.h, f = tv.front, b = tv.front - tv.d;
+        const P3 = (s, y, d) => tv3(tv.s + s, y, d);
+        const col = tv.id === 'wood' ? { body: T.lamDark, side: T.brown, front: T.black, trim: T.aluShade } : tv.id === 'grey' ? { body: pc('#9aa0a2'), side: pc('#80878b'), front: pc('#5a6064'), trim: T.aluLight } : { body: T.red, side: tone(T.red, -0.12), front: T.ink, trim: T.paper };
+        const sideVis = (sx) => { const m = P3(sx * w2, (y0 + y1) / 2, (f + b) / 2), nn = [NI.t[0] * sx, NI.t[1] * sx]; return (E[0] - m[0]) * nn[0] + (E[2] - m[2]) * nn[1] > 0; };
+        // the back tapers (a tube set is deeper in the middle)
+        for (const sx of [-1, 1]) if (sideVis(sx)) Q3(g, c, [P3(sx * w2, y1, f), P3(sx * w2 * 0.8, y1 - 0.03, b), P3(sx * w2 * 0.8, y0 + 0.02, b), P3(sx * w2, y0, f)], col.side, { seed: 'vn/tvs' + tv.id + sx, wob: 0.15, drift: 0.03 });
+        if (E[1] > y1) Q3(g, c, [P3(-w2, y1, f), P3(w2, y1, f), P3(w2 * 0.8, y1 - 0.03, b), P3(-w2 * 0.8, y1 - 0.03, b)], tone(col.body, 0.06), { seed: 'vn/tvt' + tv.id, wob: 0.15 });
+        // the front: the cabinet's face (its own colour) round a recessed bezel
+        const fq = [P3(-w2, y1, f), P3(w2, y1, f), P3(w2, y0, f), P3(-w2, y0, f)];
+        Q3(g, c, fq, col.body, { seed: 'vn/tvf' + tv.id, wob: 0.12, drift: 0.03, streak: tv.id === 'wood' ? 0.6 : 0 });
+        if (tv.id === 'wood') for (let k = 0; k < 9; k++) { const yy = y0 + tv.h * (0.05 + 0.1 * k + 0.02 * h1(5, k)); R3(g, c, P3(-w2, yy, f + 0.001), P3(w2, yy + 0.004 * (h1(6, k) - 0.5), f + 0.001), T.lamShade, 0.9, { alpha: 0.4, seed: 'vn/grain' + k }); }
+        const [u0, u1, v0, v1] = tv.scr, sx = (u) => (u - 0.5) * tv.w, yy = (v) => y0 + tv.h * (1 - v), m = 0.025;
+        Q3(g, c, [P3(sx(u0) - m, yy(v0) + m, f + 0.001), P3(sx(u1) + m, yy(v0) + m, f + 0.001), P3(sx(u1) + m, yy(v1) - m, f + 0.001), P3(sx(u0) - m, yy(v1) - m, f + 0.001)], col.front, { seed: 'vn/bz' + tv.id, flat: true, wob: 0.1 });
+        // the controls: the wood set's panel to the right (a grille and two knobs), the grey set's row
+        // of buttons under the screen, the portable's dial and its band switch
+        if (tv.id === 'wood') {
+            const gx0 = sx(0.77), gx1 = sx(0.95);
+            Q3(g, c, [P3(gx0, yy(0.12), f + 0.002), P3(gx1, yy(0.12), f + 0.002), P3(gx1, yy(0.5), f + 0.002), P3(gx0, yy(0.5), f + 0.002)], T.recess, { seed: 'vn/gr', flat: true });
+            for (let k = 0; k < 8; k++) R3(g, c, P3(gx0 + 0.005, yy(0.14 + k * 0.045), f + 0.003), P3(gx1 - 0.005, yy(0.14 + k * 0.045), f + 0.003), T.lamDark, 0.8, { alpha: 0.7, seed: 'vn/grl' + k });
+            for (const v of [0.6, 0.76]) { const p = c.pt(P3((gx0 + gx1) / 2, yy(v), f + 0.01)), s = c.scaleAt(P3(0, yy(v), f)); flat(g, P.oval(p[0], p[1], 0.022 * s, 0.022 * s, 12), T.aluShade); flat(g, P.oval(p[0] - 0.004 * s, p[1] - 0.004 * s, 0.012 * s, 0.012 * s, 10), T.aluLight); }
+            const lamp = c.pt(P3((gx0 + gx1) / 2, yy(0.9), f + 0.003)), s = c.scaleAt(P3(0, yy(0.9), f));
+            flat(g, P.oval(lamp[0], lamp[1], 0.005 * s, 0.005 * s, 8), T.red);
+            const brand = art('night/brand/wood', 120, 22, (gg, w, h) => text(gg, 'カラー', w * 0.1, h * 0.1, h * 0.8, h * 0.8, { col: T.aluLight, seed: 'vn/brw' }));
+            lay3(g, c, brand, P3(sx(0.25), yy(0.93), f + 0.002), [NI.t[0] * 0.16, 0, NI.t[1] * 0.16], [0, -0.025, 0], 1);
+        } else if (tv.id === 'grey') {
+            for (let k = 0; k < 7; k++) { const p0 = P3(sx(0.16 + k * 0.07), yy(0.78), f + 0.002), p1 = P3(sx(0.21 + k * 0.07), yy(0.88), f + 0.002); Q3(g, c, [p0, [p1[0], p0[1], p1[2]], p1, [p0[0], p1[1], p0[2]]], k === 6 ? T.red : T.aluLight, { seed: 'vn/gb' + k, flat: true }); }
+            for (let k = 0; k < 5; k++) R3(g, c, P3(sx(0.7), yy(0.76 + k * 0.035), f + 0.002), P3(sx(0.9), yy(0.76 + k * 0.035), f + 0.002), pc('#40464a'), 0.8, { alpha: 0.8, seed: 'vn/gg' + k });
+        } else {
+            const p = c.pt(P3(sx(0.82), yy(0.35), f + 0.01)), s = c.scaleAt(P3(0, yy(0.35), f));
+            flat(g, P.oval(p[0], p[1], 0.03 * s, 0.03 * s, 14), T.paper);
+            for (let k = 0; k < 10; k++) { const a = (k / 10) * Math.PI * 2; P.rule(g, [p[0] + Math.cos(a) * 0.02 * s, p[1] + Math.sin(a) * 0.02 * s], [p[0] + Math.cos(a) * 0.027 * s, p[1] + Math.sin(a) * 0.027 * s], T.ink, 0.8, { dry: 0 }); }
+            flat(g, P.oval(p[0], p[1], 0.008 * s, 0.008 * s, 8), T.red);
+            for (let k = 0; k < 6; k++) R3(g, c, P3(sx(0.72), yy(0.62 + k * 0.04), f + 0.002), P3(sx(0.92), yy(0.62 + k * 0.04), f + 0.002), tone(T.red, -0.3), 0.9, { seed: 'vn/rg' + k });
+            // the handle over it, the rabbit ears up behind
+            const ha = P3(-w2 * 0.7, y1, f - tv.d * 0.4), hb = P3(w2 * 0.7, y1, f - tv.d * 0.4), hm = P3(0, y1 + 0.045, f - tv.d * 0.4);
+            const A2 = c.pt(ha), B2 = c.pt(hb), M2 = c.pt(hm);
+            P.stroke(g, [A2, [A2[0], M2[1]], [B2[0], M2[1]], B2], 0.014 * c.scaleAt(hm), T.ink, { seed: 'vn/handle' });
+            for (const [s0, a] of [[-0.06, -0.55], [0.06, 0.4]]) { const base = P3(s0, y1, f - tv.d * 0.75), tip = [base[0] + NI.t[0] * Math.sin(a) * 0.42, base[1] + Math.cos(a) * 0.42, base[2] + NI.t[1] * Math.sin(a) * 0.42]; R3(g, c, base, tip, T.aluLight, 1.6, { seed: 'vn/ant' + s0 }); const tp = c.pt(tip); flat(g, P.oval(tp[0], tp[1], 2.2, 2.2, 8), T.aluLight); }
+        }
+        // a cable from its back down to the floor, across to the rack
+        const cb = P3(w2 * 0.3, y0 + 0.08, b), cf = [cb[0] - NI.n[0] * 0.08, 0.005, cb[2] - NI.n[1] * 0.08];
+        R3(g, c, cb, cf, T.black, 2.2, { seed: 'vn/cab' + tv.id, wob: 0.5 });
+    }
+    // the AV rack: a low black unit, open in front, the deck on its shelf with its clock lit
+    function rack(g, c) {
+        const k = NI.cab, P3 = (s, y, d) => tv3(s, y, d), E = c.eye;
+        for (const sx of [-1, 1]) { const s = sx < 0 ? k.s0 : k.s1, m = P3(s, k.h / 2, 0); if ((E[0] - m[0]) * NI.t[0] * sx + (E[2] - m[2]) * NI.t[1] * sx > 0) Q3(g, c, [P3(s, k.h, k.d1), P3(s, k.h, k.d0), P3(s, 0, k.d0), P3(s, 0, k.d1)], tone(T.black, 0.03), { seed: 'vn/rks' + sx, wob: 0.15, drift: 0.03 }); }
+        Q3(g, c, [P3(k.s0, k.h, k.d1), P3(k.s1, k.h, k.d1), P3(k.s1, 0, k.d1), P3(k.s0, 0, k.d1)], T.recessDeep, { seed: 'vn/rkf', flat: true });
+        for (const [y0, y1] of [[k.h - 0.03, k.h], [0, 0.04], [0.2, 0.22]]) Q3(g, c, [P3(k.s0, y1, k.d1 + 0.002), P3(k.s1, y1, k.d1 + 0.002), P3(k.s1, y0, k.d1 + 0.002), P3(k.s0, y0, k.d1 + 0.002)], T.black, { seed: 'vn/rkb' + y0, flat: true, wob: 0.1 });
+        for (const s of [k.s0, k.s1]) Q3(g, c, [P3(s, k.h, k.d1 + 0.002), P3(s + (s < 0 ? 0.025 : -0.025), k.h, k.d1 + 0.002), P3(s + (s < 0 ? 0.025 : -0.025), 0, k.d1 + 0.002), P3(s, 0, k.d1 + 0.002)], T.black, { seed: 'vn/rkp' + s, flat: true });
+        // the deck: silver, its cassette door, the clock in its window (lit: drawn live, see deckClock)
+        const d0 = 0.06, d1 = 0.165, ds = 0.33, df = k.d1 - 0.03;
+        Q3(g, c, [P3(-ds, d1, df), P3(ds, d1, df), P3(ds, d0, df), P3(-ds, d0, df)], pc('#b9bcb8'), { seed: 'vn/deck', wob: 0.1, drift: 0.02 });
+        Q3(g, c, [P3(-ds + 0.03, d1 - 0.015, df + 0.001), P3(-0.03, d1 - 0.015, df + 0.001), P3(-0.03, d1 - 0.055, df + 0.001), P3(-ds + 0.03, d1 - 0.055, df + 0.001)], T.recess, { seed: 'vn/deckd', flat: true });
+        Q3(g, c, [P3(0.02, d1 - 0.02, df + 0.001), P3(0.2, d1 - 0.02, df + 0.001), P3(0.2, d1 - 0.05, df + 0.001), P3(0.02, d1 - 0.05, df + 0.001)], pc('#1b2424'), { seed: 'vn/deckw', flat: true });
+        for (let i = 0; i < 6; i++) { const p0 = P3(0.03 + i * 0.045, d0 + 0.03, df + 0.001), p1 = P3(0.06 + i * 0.045, d0 + 0.015, df + 0.001); Q3(g, c, [p0, [p1[0], p0[1], p1[2]], p1, [p0[0], p1[1], p0[2]]], T.aluShade, { seed: 'vn/deckb' + i, flat: true }); }
+        // tapes in its lower shelf, spines out
+        const r = P.rng('vn/rack/tapes');
+        for (let i = 0; i < 9; i++) { const s0 = k.s0 + 0.04 + i * 0.034, sp = specOf(r, 'anime', 900 + i), p0 = P3(s0, 0.035 + 0.15, k.d1 - 0.02), p1 = P3(s0 + 0.03, 0.035 + 0.15, k.d1 - 0.02), q = [p0, p1, [p1[0], 0.045, p1[2]], [p0[0], 0.045, p0[2]]]; Q3(g, c, q, T[sp.body], { seed: 'vn/rt' + i, flat: true }); Q3(g, c, [q[0], q[1], [q[1][0], 0.16, q[1][2]], [q[0][0], 0.16, q[0][2]]], T[sp.top], { seed: 'vn/rtt' + i, flat: true }); }
+    }
+    // the deck's clock, and the sign: what stays lit after closing
+    function deckClock(g, c, t) {
+        const k = NI.cab, df = k.d1 - 0.03, p = c.pt(tv3(0.11, 0.165 - 0.035, df + 0.002)), s = c.scaleAt(tv3(0.11, 0.13, df));
+        const colon = Math.floor(t * 2) % 2 === 0, vfd = pc('#9ff8dc');
+        P.glow(g, p[0], p[1], 0.07 * s, 0.025 * s, pc('#7ff0d0'), 0.35, 'screen');
+        text(g, '23', p[0] - 0.05 * s, p[1] - 0.01 * s, 0.018 * s, 0.022 * s, { col: vfd, seed: 'vn/clk1', wk: 0.14 });
+        text(g, '41', p[0] + 0.006 * s, p[1] - 0.01 * s, 0.018 * s, 0.022 * s, { col: vfd, seed: 'vn/clk2', wk: 0.14 });
+        if (colon) for (const dy of [0.004, 0.014]) flat(g, P.oval(p[0] - 0.006 * s, p[1] - 0.01 * s + dy * s, 0.0016 * s, 0.0016 * s, 6), vfd);
+    }
+    function exitSign(g, c, glowOnly = false) {
+        const X = NI.exit, h2 = X.h / 2, w2 = X.w / 2, z = X.z + X.d / 2;
+        const q = quad(c.pt([X.x + w2, X.y + h2, z]), c.pt([X.x - w2, X.y + h2, z]), c.pt([X.x - w2, X.y - h2, z]), c.pt([X.x + w2, X.y - h2, z])), mid = q(0.5, 0.5), s = c.scaleAt([X.x, X.y, z]);
+        if (glowOnly) { P.glow(g, mid[0], mid[1], 0.9 * s, 0.5 * s, pc('#7cf0a4'), 0.4, 'screen'); return; }
+        for (const sx of [-0.4, 0.4]) R3(g, c, [X.x + sx * X.w, X.y + h2, X.z], [X.x + sx * X.w, ROOM.ceil, X.z], T.aluShade, 1.2, { seed: 'vn/ch' + sx });
+        flat(g, qr(q, -0.03, -0.08, 1.03, 1.08), pc('#e8efe4'));
+        flat(g, qr(q, 0, 0, 1, 1), pc('#2fae62'));
+        // the running man (towards the door, screen left) and the arrow, in the sign's white
+        const wh = pc('#f4fff4'), P2 = (u, v) => q(u, v);
+        flat(g, P.oval(P2(0.2, 0.25)[0], P2(0.2, 0.25)[1], 0.012 * s, 0.012 * s, 8), wh);
+        P.stroke(g, [P2(0.21, 0.36), P2(0.24, 0.6)], 0.012 * s, wh, { seed: 'vn/ex1' });
+        P.stroke(g, [P2(0.24, 0.6), P2(0.18, 0.75), P2(0.13, 0.86)], 0.009 * s, wh, { seed: 'vn/ex2' });
+        P.stroke(g, [P2(0.24, 0.6), P2(0.3, 0.72), P2(0.29, 0.88)], 0.009 * s, wh, { seed: 'vn/ex3' });
+        P.stroke(g, [P2(0.15, 0.4), P2(0.21, 0.38), P2(0.28, 0.48)], 0.008 * s, wh, { seed: 'vn/ex4' });
+        flat(g, qr(q, 0.36, 0.15, 0.48, 0.88), wh);
+        flat(g, qr(q, 0.38, 0.19, 0.46, 0.84), pc('#2fae62'));
+        flat(g, [P2(0.55, 0.5), P2(0.68, 0.22), P2(0.68, 0.38), P2(0.92, 0.38), P2(0.92, 0.62), P2(0.68, 0.62), P2(0.68, 0.78)], wh);
+    }
+    // the room as the sets' light and the night's would find it (no light yet: the paint)
+    function paintNightRoom(g) {
+        const c = cam('night'), I = NI.isl, L2 = NI.lsh, C0 = ROOM.counter;
+        // ceiling: boards in a grid, the tubes' housings (off)
+        Q3(g, c, [[ROOM.x0, ROOM.ceil, FRONT.inner], [ROOM.x1, ROOM.ceil, FRONT.inner], [ROOM.x1, ROOM.ceil, ROOM.back], [ROOM.x0, ROOM.ceil, ROOM.back]], T.ceil, { seed: 'vn/ceil', drift: 0.02 });
+        for (let x = -2.4; x <= 2.41; x += 0.6) R3(g, c, [x, ROOM.ceil, FRONT.inner], [x, ROOM.ceil, 3.9], T.cornice, 1, { alpha: 0.7, seed: 'vn/cx' + x });
+        for (let z = -2.4; z < 3.9; z += 0.6) R3(g, c, [ROOM.x0, ROOM.ceil, z], [ROOM.x1, ROOM.ceil, z], T.cornice, 1, { alpha: 0.7, seed: 'vn/cz' + z });
+        for (const [a, b] of TUBES) {
+            if (Math.max(a[2], b[2]) > 3.6) continue;
+            Q3(g, c, [[a[0] - 0.07, 2.47, a[2] - 0.05], [a[0] + 0.07, 2.47, a[2] - 0.05], [a[0] + 0.07, 2.47, b[2] + 0.05], [a[0] - 0.07, 2.47, b[2] + 0.05]], T.alu, { seed: 'vn/tb' + a[0] + a[2], flat: true, wob: 0.2 });
+            R3(g, c, [a[0], 2.44, a[2]], [a[0], 2.44, b[2]], T.white, 2.4, { seed: 'vn/tt' + a[0] + a[2] });
+        }
+        // the side walls (the left one's bare stretch between the front and its shelving shows)
+        Q3(g, c, [[ROOM.x0, ROOM.ceil, FRONT.inner], [ROOM.x0, ROOM.ceil, 4.1], [ROOM.x0, 0, 4.1], [ROOM.x0, 0, FRONT.inner]], T.wall, { seed: 'vn/lw', drift: 0.02 });
+        Q3(g, c, [[ROOM.x1, ROOM.ceil, FRONT.inner], [ROOM.x1, ROOM.ceil, 4.1], [ROOM.x1, 0, 4.1], [ROOM.x1, 0, FRONT.inner]], T.wall, { seed: 'vn/rw', drift: 0.02 });
+        Q3(g, c, [[ROOM.x0, 0.1, FRONT.inner], [ROOM.x0, 0.1, NI.lsh.z0], [ROOM.x0, 0, NI.lsh.z0], [ROOM.x0, 0, FRONT.inner]], T.lamDark, { seed: 'vn/lwk', flat: true });
+        // a calendar and the shop's rules on the bare stretch
+        {
+            const q = quad(c.pt([ROOM.x0 + 0.003, 1.75, -0.6]), c.pt([ROOM.x0 + 0.003, 1.75, -0.2]), c.pt([ROOM.x0 + 0.003, 1.2, -0.2]), c.pt([ROOM.x0 + 0.003, 1.2, -0.6]));
+            flat(g, qr(q, 0, 0, 1, 1), T.paper);
+            flat(g, qr(q, 0, 0, 1, 0.42), T.sky);
+            for (let k = 0; k < 5; k++) for (let j = 0; j < 7; j++) flat(g, qr(q, 0.06 + j * 0.13, 0.5 + k * 0.09, 0.14 + j * 0.13, 0.56 + k * 0.09), j === 0 ? T.red : T.ink, 0.6);
+        }
+        // genre boards hung from the ceiling over the gondola, as the day views' shop has them
+        for (const [x, z, str, col] of [[1.1, 0.55, 'アニメ ・ SF', T.pink], [-1.0, -0.6, 'シンサク', T.red]]) {
+            const w2 = 0.42, y0 = 2.05, y1 = 2.24, q = quad(c.pt([x + w2, y1, z]), c.pt([x - w2, y1, z]), c.pt([x - w2, y0, z]), c.pt([x + w2, y0, z]));
+            for (const sx of [-0.8, 0.8]) R3(g, c, [x + sx * w2, y1, z], [x + sx * w2, ROOM.ceil, z], T.aluShade, 1, { seed: 'vn/gw' + x + sx });
+            flat(g, qr(q, 0, 0, 1, 1), T.paper);
+            flat(g, qr(q, 0, 0, 1, 0.22), col);
+            textQ(g, str, q, 0.1, 0.32, 0.8 / Math.max(4, units(str)), 0.52, { col: T.navy, seed: 'vn/gt' + x });
+        }
+        // the front wall round its openings, the window's frames, the door's (mostly behind the gondola)
+        const Wn = NI.win, fz = FRONT.inner;
+        const wallQ = (x0, x1, y0, y1) => Q3(g, c, [[x1, y1, fz], [x0, y1, fz], [x0, y0, fz], [x1, y0, fz]], T.wall, { seed: 'vn/fw' + x0 + y0, drift: 0.02 });
+        wallQ(ROOM.x0, Wn.x0, 0, ROOM.ceil);
+        wallQ(Wn.x0, Wn.x1, 0, Wn.y0);
+        wallQ(Wn.x1, DOOR.x0, 0, ROOM.ceil);
+        wallQ(DOOR.x1, ROOM.x1, 0, ROOM.ceil);
+        Q3(g, c, [[Wn.x1, Wn.y0, fz], [Wn.x0, Wn.y0, fz], [Wn.x0, Wn.y0, fz - 0.12], [Wn.x1, Wn.y0, fz - 0.12]], T.wallLow, { seed: 'vn/sill', flat: true });
+        for (const [x0, x1, y0, y1] of [[Wn.x0, Wn.x0 + 0.045, Wn.y0, Wn.y1], [Wn.x1 - 0.045, Wn.x1, Wn.y0, Wn.y1], [Wn.x0, Wn.x1, Wn.y0, Wn.y0 + 0.045], [-0.9, -0.86, Wn.y0, Wn.y1], [Wn.x0, Wn.x1, 2.1, 2.145], [DOOR.x0, DOOR.x0 + 0.045, 0, DOOR.head], [DOOR.x0, DOOR.x1, 2.1, 2.145]]) Q3(g, c, [[x1, y1, FRONT.frame], [x0, y1, FRONT.frame], [x0, y0, FRONT.frame], [x1, y0, FRONT.frame]], T.alu, { seed: 'vn/fr' + x0 + y0, flat: true, wob: 0.1 });
+        // posters taped on the glass for the street: their backs, the print showing through
+        for (const [x0, x1, y0, y1] of [[-2.0, -1.55, 1.2, 1.85], [-0.05, 0.3, 1.0, 1.5]]) {
+            Q3(g, c, [[x1, y1, FRONT.glass + 0.004], [x0, y1, FRONT.glass + 0.004], [x0, y0, FRONT.glass + 0.004], [x1, y0, FRONT.glass + 0.004]], T.paper, { seed: 'vn/pb' + x0, flat: true, wob: 0.12 });
+            Q3(g, c, [[x1 - 0.03, y1 - 0.05, FRONT.glass + 0.005], [x0 + 0.03, y1 - 0.05, FRONT.glass + 0.005], [x0 + 0.03, y1 - 0.2, FRONT.glass + 0.005], [x1 - 0.03, y1 - 0.2, FRONT.glass + 0.005]], T.lilac, { seed: 'vn/pbp' + x0, flat: true, alpha: 0.5 });
+        }
+        // the white vinyl letters on the glass, for the street: from in here they read backwards
+        {
+            const y0 = 2.18, y1 = 2.42, x0 = -1.95, x1 = -0.95, q = quad(c.pt([x0, y1, FRONT.glass]), c.pt([x1, y1, FRONT.glass]), c.pt([x1, y0, FRONT.glass]), c.pt([x0, y0, FRONT.glass]));
+            // (q runs right to left on the screen: the word comes out as a mirror image, as it is)
+            textQ(g, 'ビデオ', q, 0.04, 0.05, 0.3, 0.9, { col: T.white, seed: 'vn/vinyl', alpha: 0.85 });
+        }
+        // the left wall's shelving (behind the sets): uprights, boards, rows of spines, its header
+        {
+            const fx = L2.x1;
+            Q3(g, c, [[fx, L2.top, L2.z0], [fx, L2.top, L2.z1], [fx, 0, L2.z1], [fx, 0, L2.z0]], T.recess, { seed: 'vn/lshb', flat: true });
+            L2.boards.forEach((yb, i) => {
+                const len = 0.85;
+                for (let z = L2.z0 + 0.03; z < L2.z1 - 0.1; z += len + 0.03) {
+                    const zz = Math.min(len, L2.z1 - 0.03 - z), src = rowArt('lsh' + i + '/' + z.toFixed(2), zz, Object.keys(TITLES)[(i + Math.round(z)) % 6], 600 + i * 40);
+                    lay3(g, c, src, [fx + 0.002, yb + SH.ch + 0.01, z], [0, 0, zz], [0, -(SH.ch + 0.01), 0], 6, 1);
+                }
+                Q3(g, c, [[fx + 0.01, yb, L2.z0], [fx + 0.01, yb, L2.z1], [fx + 0.01, yb - 0.022, L2.z1], [fx + 0.01, yb - 0.022, L2.z0]], T.lam, { seed: 'vn/lshl' + i, flat: true, wob: 0.1 });
+            });
+            for (let z = L2.z0; z <= L2.z1 + 0.01; z += 0.88) Q3(g, c, [[fx + 0.012, L2.top, z], [fx + 0.012, L2.top, z + 0.03], [fx + 0.012, 0, z + 0.03], [fx + 0.012, 0, z]], T.lamShade, { seed: 'vn/lshu' + z, flat: true });
+            Q3(g, c, [[fx + 0.012, L2.top + 0.22, L2.z0], [fx + 0.012, L2.top + 0.22, L2.z1], [fx + 0.012, L2.top, L2.z1], [fx + 0.012, L2.top, L2.z0]], T.header, { seed: 'vn/lshh', flat: true, wob: 0.1 });
+            const hq = quad(c.pt([fx + 0.013, L2.top + 0.2, L2.z0 + 0.2]), c.pt([fx + 0.013, L2.top + 0.2, L2.z0 + 1.6]), c.pt([fx + 0.013, L2.top + 0.02, L2.z0 + 1.6]), c.pt([fx + 0.013, L2.top + 0.02, L2.z0 + 0.2]));
+            textQ(g, 'ドラマ ・ ホラー', hq, 0.05, 0.12, 0.11, 0.76, { col: T.cream, seed: 'vn/lsht' });
+        }
+        // the counter's end and its customer side, the till on it, a stand of flyers
+        {
+            const e = C0.z1;
+            Q3(g, c, [[C0.x1, C0.top, e], [C0.x0, C0.top, e], [C0.x0, 0, e], [C0.x1, 0, e]], T.board, { seed: 'vn/cte', drift: 0.03, streak: 0.4 });
+            Q3(g, c, [[C0.x1, C0.top, C0.z0], [C0.x1, C0.top, e], [C0.x1, 0, e], [C0.x1, 0, C0.z0]], tone(T.board, 0.04), { seed: 'vn/ctf', drift: 0.03, streak: 0.4 });
+            Q3(g, c, [[C0.x1, 0.1, C0.z0], [C0.x1, 0.1, e], [C0.x1, 0, e], [C0.x1, 0, C0.z0]], T.recess, { seed: 'vn/ctk', flat: true });
+            Q3(g, c, [[C0.x0, C0.top, C0.z0], [C0.x1 + 0.02, C0.top, C0.z0], [C0.x1 + 0.02, C0.top, e + 0.02], [C0.x0, C0.top, e + 0.02]], T.boardLight, { seed: 'vn/ctt', flat: true });
+            Q3(g, c, [[C0.x1 + 0.02, C0.top, C0.z0], [C0.x1 + 0.02, C0.top, e + 0.02], [C0.x1 + 0.02, C0.top - 0.035, e + 0.02], [C0.x1 + 0.02, C0.top - 0.035, C0.z0]], T.boardGrain, { seed: 'vn/cted', flat: true });
+            // a poster on its side: the month's new titles
+            const pq = quad(c.pt([C0.x1 + 0.003, 0.8, 0.05]), c.pt([C0.x1 + 0.003, 0.8, 0.55]), c.pt([C0.x1 + 0.003, 0.2, 0.55]), c.pt([C0.x1 + 0.003, 0.2, 0.05]));
+            flat(g, qr(pq, 0, 0, 1, 1), T.cream);
+            flat(g, qr(pq, 0, 0, 1, 0.2), T.navy);
+            textQ(g, 'コンゲツ ノ', pq, 0.08, 0.04, 0.13, 0.12, { col: T.cream, seed: 'vn/pt1' });
+            for (let i = 0; i < 6; i++) flat(g, qr(pq, 0.08 + (i % 3) * 0.29, 0.26 + Math.floor(i / 3) * 0.36, 0.33 + (i % 3) * 0.29, 0.56 + Math.floor(i / 3) * 0.36), [T.rose, T.blue, T.teal, T.yellow, T.violet, T.red][i]);
+            // the till: a block with its keys and its drawer
+            const tx0 = -1.85, tx1 = -1.55, tz0 = -0.4, tz1 = -0.1, ty = C0.top;
+            Q3(g, c, [[tx1, ty + 0.2, tz1], [tx0, ty + 0.2, tz1], [tx0, ty, tz1], [tx1, ty, tz1]], pc('#c9c6b8'), { seed: 'vn/till', flat: true, wob: 0.12 });
+            Q3(g, c, [[tx1, ty + 0.2, tz0], [tx1, ty + 0.2, tz1], [tx1, ty, tz1], [tx1, ty, tz0]], pc('#d9d6c8'), { seed: 'vn/tillf', flat: true, wob: 0.12 });
+            Q3(g, c, [[tx1 - 0.05, ty + 0.3, tz0 + 0.06], [tx1 - 0.05, ty + 0.3, tz1 - 0.08], [tx1 - 0.05, ty + 0.22, tz1 - 0.08], [tx1 - 0.05, ty + 0.22, tz0 + 0.06]], pc('#40484a'), { seed: 'vn/tilld', flat: true });
+            // the rental bags' roll, flyers in a stand
+            Q3(g, c, [[C0.x1 - 0.02, ty + 0.25, 0.3], [C0.x1 - 0.02, ty + 0.25, 0.5], [C0.x1 - 0.02, ty, 0.5], [C0.x1 - 0.02, ty, 0.3]], T.pink, { seed: 'vn/fly', flat: true, wob: 0.2 });
+            Q3(g, c, [[C0.x1 - 0.03, ty + 0.21, 0.32], [C0.x1 - 0.03, ty + 0.21, 0.48], [C0.x1 - 0.03, ty + 0.14, 0.48], [C0.x1 - 0.03, ty + 0.14, 0.32]], T.paper, { seed: 'vn/fly2', flat: true });
+        }
+        // the floor: vinyl tiles in two greys, laid checkered, the wear down the aisle
+        const F1 = pc('#b3a690'), F2 = pc('#9c9282');
+        Q3(g, c, [[ROOM.x0, 0, FRONT.inner], [ROOM.x1, 0, FRONT.inner], [ROOM.x1, 0, 4.1], [ROOM.x0, 0, 4.1]], F1, { seed: 'vn/floor', drift: 0.03, streak: 0.3 });
+        for (let ix = 0; ix < 16; ix++) for (let iz = 0; iz < 22; iz++) {
+            if ((ix + iz) % 2) continue;
+            const x = ROOM.x0 + ix * 0.3, z = FRONT.inner + iz * 0.3;
+            if (z > 4.1) continue;
+            Q3(g, c, [[x, 0.001, z], [x + 0.3, 0.001, z], [x + 0.3, 0.001, Math.min(4.1, z + 0.3)], [x, 0.001, Math.min(4.1, z + 0.3)]], F2, { seed: 'vn/ft' + ix + '/' + iz, flat: true, wob: 0.15 });
+        }
+        for (let x = -2.4; x <= 2.41; x += 0.3) R3(g, c, [x, 0.002, FRONT.inner], [x, 0.002, 4.1], tone(F2, -0.15), 0.8, { alpha: 0.5, seed: 'vn/fx' + x });
+        for (let z = -2.4; z < 4.1; z += 0.3) R3(g, c, [ROOM.x0, 0.002, z], [ROOM.x1, 0.002, z], tone(F2, -0.15), 0.8, { alpha: 0.5, seed: 'vn/fz' + z });
+        // the gondola: its face of spines, uprights, boards, the kick plate, the header and covers on top
+        {
+            const fz2 = I.z1, bays = [[I.x0, I.ups[1]], [I.ups[1], I.x1]];
+            Q3(g, c, [[I.x1, I.top, fz2], [I.x0, I.top, fz2], [I.x0, 0, fz2], [I.x1, 0, fz2]], T.recess, { seed: 'vn/isb', flat: true });
+            I.boards.forEach((yb, i) => bays.forEach(([x0, x1], b) => {
+                const len = x1 - x0 - I.ut, src = rowArt('isl' + b + '/' + i, len, ['anime', 'sf', 'comedy', 'action', 'drama'][(i + b * 2) % 5], 700 + i * 50 + b * 300);
+                // (seen from the camera the row reads from x1 towards x0)
+                lay3(g, c, src, [x1 - I.ut / 2, yb + SH.ch + 0.012, fz2 - 0.004], [-len, 0, 0], [0, -(SH.ch + 0.012), 0], 8, 1);
+            }));
+            I.boards.forEach((yb, i) => {
+                Q3(g, c, [[I.x1, yb, fz2 + 0.01], [I.x0, yb, fz2 + 0.01], [I.x0, yb - 0.024, fz2 + 0.01], [I.x1, yb - 0.024, fz2 + 0.01]], T.lam, { seed: 'vn/isl' + i, flat: true, wob: 0.1 });
+                R3(g, c, [I.x1, yb - 0.002, fz2 + 0.011], [I.x0, yb - 0.002, fz2 + 0.011], T.lamLight, 1, { alpha: 0.7, seed: 'vn/islh' + i });
+                // a genre tab and a price card on the board's edge
+                const tx = I.x0 + 0.15 + ((i * 0.37) % 1.4), tq = quad(c.pt([tx + 0.05, yb + 0.005, fz2 + 0.012]), c.pt([tx - 0.05, yb + 0.005, fz2 + 0.012]), c.pt([tx - 0.05, yb - 0.03, fz2 + 0.012]), c.pt([tx + 0.05, yb - 0.03, fz2 + 0.012]));
+                flat(g, qr(tq, 0, 0, 1, 1), [T.pink, T.blue, T.yellow, T.red, T.teal][i]);
+                textQ(g, ['アニメ', 'SF', 'コメディ', 'アクション', 'ドラマ'][i], tq, 0.1, 0.15, 0.8 / units(['アニメ', 'SF', 'コメディ', 'アクション', 'ドラマ'][i]), 0.7, { col: T.paper, seed: 'vn/tab' + i });
+            });
+            for (const x of I.ups) Q3(g, c, [[x + I.ut / 2, I.top, fz2 + 0.012], [x - I.ut / 2, I.top, fz2 + 0.012], [x - I.ut / 2, 0, fz2 + 0.012], [x + I.ut / 2, 0, fz2 + 0.012]], T.lamShade, { seed: 'vn/isu' + x, flat: true, wob: 0.1 });
+            Q3(g, c, [[I.x1, 0.08, fz2 + 0.013], [I.x0, 0.08, fz2 + 0.013], [I.x0, 0, fz2 + 0.013], [I.x1, 0, fz2 + 0.013]], T.lamDark, { seed: 'vn/kick', flat: true });
+            Q3(g, c, [[I.x1, I.top + 0.02, fz2 + 0.012], [I.x0, I.top + 0.02, fz2 + 0.012], [I.x0, I.top - 0.03, fz2 + 0.012], [I.x1, I.top - 0.03, fz2 + 0.012]], T.lam, { seed: 'vn/istop', flat: true });
+            // the end panel facing −x (its edge toward the camera), where he leans
+            Q3(g, c, [[I.x0, I.top + 0.02, I.z1 + 0.013], [I.x0, I.top + 0.02, I.z0], [I.x0, 0, I.z0], [I.x0, 0, I.z1 + 0.013]], T.lamShade, { seed: 'vn/isend', flat: true });
+            // on top: the header board, covers standing face out
+            const hq = quad(c.pt([I.x1 - 0.1, I.top + 0.3, I.z0 + 0.25]), c.pt([I.x0 + 0.5, I.top + 0.3, I.z0 + 0.25]), c.pt([I.x0 + 0.5, I.top + 0.12, I.z0 + 0.25]), c.pt([I.x1 - 0.1, I.top + 0.12, I.z0 + 0.25]));
+            flat(g, qr(hq, 0, 0, 1, 1), T.header);
+            textQ(g, 'アニメ ・ キッズ', hq, 0.06, 0.18, 0.1, 0.66, { col: T.cream, seed: 'vn/isht' });
+            for (const [x, k] of [[0.45, 0], [0.62, 1], [0.8, 2]]) {
+                const sp = specOf(P.rng('vn/top' + k), 'anime', 40 + k), src = sleeveArt(sp);
+                lay3(g, c, src, [x + 0.065, I.top + 0.2, I.z1 - 0.04], [-0.13, 0, 0], [0, -0.2, 0], 1, 1);
+            }
+        }
+        // the rack, the sets' cases, the piles behind the cast, the open case
+        rack(g, c);
+        for (const tv of TVS.slice().sort((a, b) => c.depth(tv3(b.s, b.y0, 0)) - c.depth(tv3(a.s, a.y0, 0)))) tvBody(g, c, tv);
+        for (const p of PILES.filter((q) => !q.near).sort((a, b) => c.depth([b.x, 0, b.z]) - c.depth([a.x, 0, a.z]))) pile(g, c, p);
+        loose(g, c);
+    }
+    function paintNightNear(g) {
+        const c = cam('night');
+        for (const p of PILES.filter((q) => q.near).sort((a, b) => c.depth([b.x, 0, b.z]) - c.depth([a.x, 0, a.z]))) pile(g, c, p);
+    }
+    // the far side of the avenue at night through the glass (the door view's painting, its plan
+    // and its shops, at night: shutters down, the column's lamps dimmed, a vending machine lit)
+    function paintNightOut(g) {
+        const c = cam('night'), A = (X, y, Z) => c.pt([10 - Z, y, X - 6.2]), XF = -3.6;
+        const AQ = (z0, z1, y0, y1, X = XF) => quad(A(X, y1, z0), A(X, y1, z1), A(X, y0, z1), A(X, y0, z0));
+        const N = { deep: pc('#1c1e2c'), dark: pc('#22263a'), mid: pc('#2c3248'), wall: pc('#3a425a'), light: pc('#4c556c'), lamp: pc('#ffd9a0'), win: pc('#ffcf88') };
+        P.grade(g, rect(-20, -20, W + 20, H + 20), [0, 200], [0, 700], [N.deep, N.dark, N.mid], { seed: 'vn/out/air', drift: 0.02 });
+        const shops = [{ z0: 6.6, z1: 10.8, name: '本 ザッシ', sh: N.light }, { z0: 10.8, z1: 15.2, name: 'コーヒー', sh: tone(N.light, -0.06) }, { z0: 15.2, z1: 19.0, name: 'クスリ', sh: N.light }];
+        for (const s of shops) {
+            const up = AQ(s.z0, s.z1, 3.4, 6.4);
+            P.area(g, qr(up, 0, 0, 1, 1), N.wall, { seed: 'vn/out/up' + s.z0, drift: 0.025 });
+            for (const u of [0.18, 0.6]) {
+                const wq = quad(up(u, 0.25), up(u + 0.24, 0.25), up(u + 0.24, 0.62), up(u, 0.62)), lit = s.z0 === 10.8 && u > 0.5;
+                flat(g, qr(wq, -0.04, -0.04, 1.04, 1.04), tone(N.wall, -0.1));
+                flat(g, qr(wq, 0, 0, 1, 1), lit ? N.win : N.deep);
+                if (lit) { flat(g, qr(wq, 0.55, 0, 1, 1), pc('#e8a070'), 0.8); P.glow(g, wq(0.5, 0.5)[0], wq(0.5, 0.5)[1], 40, 30, N.win, 0.25, 'screen'); }
+            }
+            const fq = AQ(s.z0 + 0.05, s.z1 - 0.05, 2.7, 3.35);
+            P.area(g, qr(fq, 0, 0, 1, 1), N.mid, { seed: 'vn/out/fa' + s.z0, flat: true, wob: 0.4 });
+            titleOn(g, fq, s.name, 0.18, 0.82, N.light, 'vn/out/n' + s.z0, 0.12, 0.88);
+            // the shutter, down: ribs, its slot, the shop's name painted on it
+            const sh = AQ(s.z0 + 0.1, s.z1 - 0.1, 0, 2.7);
+            P.grade(g, qr(sh, 0, 0, 1, 1), sh(0.5, 0), sh(0.5, 1), [s.sh, tone(s.sh, -0.05), tone(s.sh, -0.12)], { seed: 'vn/out/sh' + s.z0, drift: 0.02 });
+            for (let k = 1; k < 30; k++) P.rule(g, sh(0, k / 30), sh(1, k / 30), N.mid, 1, { seed: s.z0 + k, alpha: 0.6, dry: 0.1 });
+            flat(g, qr(sh, 0.45, 0.93, 0.55, 0.96), N.deep);
+            titleOn(g, sh, s.name, 0.35, 0.55, pc('#6c7690'), 'vn/out/sn' + s.z0, 0.25, 0.75);
+        }
+        // the vending machine by the café, lit, and its light on the shutter and the paving
+        {
+            const vq = AQ(12.6, 13.5, 0, 1.83, XF + 0.75), vs = AQ(12.6, 13.5, 0, 1.83, XF + 0.1);
+            P.glow(g, vq(0.5, 0.4)[0], vq(0.5, 0.4)[1], 70, 60, pc('#d8ecff'), 0.35, 'screen');
+            flat(g, qr(vs, 0, 0, 1, 1), N.mid);
+            flat(g, qr(vq, 0, 0, 1, 1), pc('#c84a4a'));
+            flat(g, qr(vq, 0.08, 0.06, 0.92, 0.55), pc('#eaf4ff'));
+            for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) flat(g, qr(vq, 0.12 + i * 0.13, 0.1 + r * 0.15, 0.2 + i * 0.13, 0.2 + r * 0.15), [pc('#3a6ab0'), pc('#e8c040'), pc('#4a9a5a'), pc('#c83a3a')][(i + r) % 4]);
+            flat(g, qr(vq, 0.2, 0.72, 0.8, 0.82), N.deep);
+        }
+        // the column, its two lamps dimmed for the night, the banner
+        for (const Z of [12]) {
+            const a = A(-3.48, 0, Z), b = A(-3.48, 6.2, Z);
+            P.rule(g, a, b, pc('#3c4a50'), 7, { seed: Z, dry: 0, taper: false });
+            for (const dz of [-0.28, 0.28]) { const p = A(-3.2, 3.55, Z + dz); P.glow(g, p[0], p[1], 34, 34, N.lamp, 0.4, 'screen'); flat(g, P.oval(p[0], p[1], 7, 7, 12), N.lamp); }
+        }
+        // the paving between, where the lamps leave a sheen
+        const pv = [A(XF, 0, -20), A(XF, 0, 40), A(3.6, 0, 40), A(3.6, 0, -20)];
+        P.grade(g, pv, A(XF, 0, 8), A(3.4, 0, 8), [N.mid, N.dark], { seed: 'vn/out/pave', drift: 0.02 });
+    }
+
+    // ---------------------------------------------- assembly
+    const NIGHT_FILL = pc('#323b5c'), WIN_TINT = [62, 86, 140], GAIN = 0.72;
+    // a layer's paint, the night's (its paint times the fill, the window's cold light added) and,
+    // set by set, the paint where that set's light falls (its mask)
+    function nightSet(env, key, paint) {
+        const room = Motion.sprite('videoshop/night/' + key, FULL, env.k, (gg) => { paint(gg); P.gouache(gg, 1); });
+        const LM = lightMap();
+        const lit = LM.masks.map((mk, i) => Motion.sprite('videoshop/night/' + key + '/lit' + i, FULL, env.k, (gg) => {
+            gg.drawImage(room.canvas, 0, 0, W, H);
+            gg.globalCompositeOperation = 'destination-in';
+            gg.filter = `blur(${(2.2 * env.k).toFixed(2)}px)`;
+            gg.imageSmoothingEnabled = true;
+            gg.drawImage(mk, 0, 0, W, H);
+        }));
+        const dark = Motion.sprite('videoshop/night/' + key + '/dark', FULL, env.k, (gg) => {
+            gg.drawImage(room.canvas, 0, 0, W, H);
+            gg.globalCompositeOperation = 'multiply';
+            gg.fillStyle = css(NIGHT_FILL);
+            gg.fillRect(0, 0, W, H);
+            gg.globalCompositeOperation = 'destination-in';
+            gg.drawImage(room.canvas, 0, 0, W, H);
+            // the window's night, cold, on what faces it
+            const wl = lit[lit.length - 1].canvas;
+            gg.globalCompositeOperation = 'source-over';
+            const tmp = document.createElement('canvas');
+            tmp.width = wl.width;
+            tmp.height = wl.height;
+            const tg = tmp.getContext('2d');
+            tg.drawImage(wl, 0, 0);
+            tg.globalCompositeOperation = 'multiply';
+            tg.fillStyle = `rgb(${WIN_TINT.join(',')})`;
+            tg.fillRect(0, 0, tmp.width, tmp.height);
+            tg.globalCompositeOperation = 'destination-in';
+            tg.drawImage(wl, 0, 0);
+            gg.globalCompositeOperation = 'lighter';
+            gg.drawImage(tmp, 0, 0, W, H);
+        });
+        return { room, lit, dark };
+    }
+    // the set's light now: each set's lit paint, tinted by its picture, added
+    function lightUp(g, env, set, t, key) {
+        g.drawImage(set.dark.canvas, 0, 0, W, H);
+        TVS.forEach((tv, i) => {
+            const st = showAt(tv, i, t), src = set.lit[i].canvas, k = GAIN * st.amp;
+            const lay2 = Motion.layer(env, 'videoshop/night/tint' + key + i, (b) => {
+                b.drawImage(src, 0, 0, W, H);
+                b.globalCompositeOperation = 'multiply';
+                b.fillStyle = `rgb(${st.tint.map((v) => Math.round(v * k)).join(',')})`;
+                b.fillRect(0, 0, W, H);
+                b.globalCompositeOperation = 'destination-in';
+                b.drawImage(src, 0, 0, W, H);
+            });
+            g.save();
+            g.globalCompositeOperation = 'lighter';
+            Motion.drawLayer(g, env, lay2);
+            g.restore();
+        });
+    }
+    // a screen: the picture on the bulging glass, its corners rounded, a halo, the glass's sheen
+    function screen(g, c, tv, i, t) {
+        const S = scrOf(tv), q = S.q.map((p) => c.pt(p)), st = showAt(tv, i, t), pic = screenPic(i, t);
+        const ctr = [(q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4, (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4];
+        const bl = (u, v) => [lerp(lerp(q[0][0], q[1][0], u), lerp(q[3][0], q[2][0], u), v), lerp(lerp(q[0][1], q[1][1], u), lerp(q[3][1], q[2][1], u), v)];
+        // the glass bows out: edges pushed out in their middles, the corners in (a barrel)
+        const bend = (u, v) => { const a = 2 * u - 1, b = 2 * v - 1, p = bl(u, v), k = 0.045 * (1 - a * a) * (1 - b * b) - 0.03 * a * a * b * b; return [(p[0] - ctr[0]) * k, (p[1] - ctr[1]) * k]; };
+        const edge = [];
+        for (let k = 0; k <= 12; k++) edge.push([k / 12, 0]);
+        for (let k = 1; k <= 12; k++) edge.push([1, k / 12]);
+        for (let k = 11; k >= 0; k--) edge.push([k / 12, 1]);
+        for (let k = 11; k >= 1; k--) edge.push([0, k / 12]);
+        const outline = edge.map(([u, v]) => { const p = bl(u, v), d = bend(u, v); return [p[0] + d[0], p[1] + d[1]]; });
+        g.save();
+        P.path(g, outline);
+        g.clip();
+        Motion.quad(g, pic, q, 8, null, { bend });
+        g.restore();
+        const col = st.tint.map((v) => v / 255), cs = `rgb(${st.tint.join(',')})`;
+        P.glow(g, ctr[0], ctr[1], Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]) * 1.1, Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]) * 1.2, st.tint, 0.32 * st.amp, 'screen');
+        // the sheen on the glass: a curved band of the room's dark across its top corner
+        g.save();
+        P.path(g, outline);
+        g.clip();
+        g.globalAlpha = 0.16;
+        g.fillStyle = '#ffffff';
+        g.beginPath();
+        const a0 = bl(0.05, 0.05), a1 = bl(0.55, 0.0), a2 = bl(0.35, 0.22), a3 = bl(0.0, 0.4);
+        g.moveTo(a0[0], a0[1]); g.quadraticCurveTo(a1[0], a1[1], bl(0.7, 0.02)[0], bl(0.7, 0.02)[1]); g.quadraticCurveTo(a2[0], a2[1], a3[0], a3[1]); g.closePath(); g.fill();
+        g.restore();
+        P.stroke(g, outline.concat([outline[0]]), 1.3, mix(col.map((v) => v * 255), [20, 20, 30], 0.7), { seed: 'vn/scr' + i, alpha: 0.7 });
+        return { ctr, tint: st.tint, amp: st.amp, c3: S.c };
+    }
+    // the screens in the window's glass: three faint coloured blurs, mirrored through it
+    function reflections(g, c, lit) {
+        const Wn = NI.win, gz = FRONT.glass, poly = c.poly([[Wn.x0, Wn.y1, gz], [Wn.x1, Wn.y1, gz], [Wn.x1, Wn.y0, gz], [Wn.x0, Wn.y0, gz]]);
+        if (poly.length < 3) return;
+        g.save();
+        P.path(g, poly);
+        g.clip();
+        for (const L of lit) {
+            const m = [L.c3[0], L.c3[1], 2 * gz - L.c3[2]], p = c.P({ x: m[0], y: m[1], z: m[2] });
+            if (p.depth < 0.2) continue;
+            P.glow(g, p.x, p.y, 0.5 * p.s, 0.38 * p.s, L.tint, 0.22 * L.amp, 'screen');
+            flat(g, P.oval(p.x, p.y, 0.16 * p.s, 0.12 * p.s, 12), L.tint, 0.12 * L.amp);
+        }
+        // the glass itself: a little of the room's dark blue over what is outside
+        flat(g, poly, NIGHT_FILL, 0.18);
+        g.restore();
+    }
+    function nightBack(g, env, t, o = {}) {
+        const c = cam('night');
+        Motion.sprite('videoshop/night/out', FULL, env.k, (gg) => { paintNightOut(gg); P.gouache(gg, 1); }).draw(g);
+        const set = nightSet(env, 'room', paintNightRoom);
+        lightUp(g, env, set, t, 'room');
+        const lit = TVS.map((tv, i) => screen(g, c, tv, i, t));
+        reflections(g, c, lit);
+        deckClock(g, c, t);
+        Motion.sprite('videoshop/night/exit', FULL, env.k, (gg) => exitSign(gg, c)).draw(g);
+        exitSign(g, c, true);
+        if (o.between) o.between(g, c);
+        if (o.debugMask != null) { g.save(); g.globalAlpha = 0.85; g.drawImage(lightMap().masks[o.debugMask], 0, 0, W, H); g.restore(); }   // DEBUG
+    }
+    function nightFore(g, env, view, t = 0, o = {}) {
+        if (view !== 'night') return;
+        const set = nightSet(env, 'near', paintNightNear);
+        g.save();
+        // (the near layer is mostly empty: draw its night and its light only where it has paint)
+        lightUp(g, env, set, t, 'near');
+        g.restore();
+    }
+    /**
+     * The light at a place of the shop at night: L(col, k) → the paint as the night's fill and the
+     * three screens light it now (k −1 turned from the sets … 1 facing them); L.dir the way to them
+     * (their light's weighted middle). For the cast: tvLight(x, y, z, t).
+     */
+    function tvLight(x, y, z, t = 0) {
+        const fill = P.C(NIGHT_FILL).map((v) => v / 255), win = WIN_TINT.map((v) => v / 255);
+        let add = [0, 0, 0], dir = [0, 0, 0];
+        TVS.forEach((tv, i) => {
+            const S = scrOf(tv), st = showAt(tv, i, t), v = [S.c[0] - x, S.c[1] - y, S.c[2] - z], d = Math.hypot(v[0], v[1], v[2]), u = v.map((a) => a / d);
+            const lob = Math.max(0, -(u[0] * NI.n[0] + u[2] * NI.n[1])), d0 = 0.25 + 1.0 * Math.sqrt(S.w * S.h);
+            const e = (Math.pow(lob, 1.5) * d0) / d, lv = e < 0.05 ? 0 : e < 0.1 ? 0.22 : e < 0.2 ? 0.45 : e < 0.38 ? 0.72 : 1, k = GAIN * st.amp * lv;
+            add = add.map((a, j) => a + (st.tint[j] / 255) * k);
+            dir = dir.map((a, j) => a + u[j] * lv);
+        });
+        const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+        const L = (col, k = 0) => {
+            const c0 = P.C(col), f = clamp((k + 0.25) / 1.25);
+            return c0.map((v, j) => clamp(v * (fill[j] + win[j] * 0.15 + add[j] * f), 0, 255));
+        };
+        L.dir = dir.map((v) => v / dl);
+        return L;
+    }
+    const NIGHTINFO = {
+        PLAN: { ...NI, TVS, PILES, LOOSE, CASE: LCASE },
+        screens: (t) => TVS.map((tv, i) => { const st = showAt(tv, i, t); return { id: tv.id, c: scrOf(tv).c, quad: scrOf(tv).q, tint: st.tint, amp: st.amp, show: tv.show }; }),
+        tint: (t) => TVS.map((tv, i) => showAt(tv, i, t).tint),
+    };
+    // <<< solo · the shop at night <<<
+
     // ------------------------------------------------------------------ assembly
     const FULL = { x: 0, y: 0, w: W, h: H };
     /**
@@ -2649,6 +3600,7 @@ const VideoShop = (() => {
      *           Whoever is inside the room is drawn by the shot after back() returns.
      */
     function back(g, env, view, t = 0, o = {}) {
+        if (view === 'night') return nightBack(g, env, t, o);   // the solo: see «the shop at night»
         if (view === 'wall') {
             const u = o.pass == null || o.pass <= 0 || o.pass >= 1 ? null : o.pass;
             Motion.sprite('videoshop/far', OUT, env.k, (gg) => { paintFar(gg); P.gouache(gg, 1); }).draw(g);
@@ -2713,6 +3665,7 @@ const VideoShop = (() => {
 
     return {
         VIEWS, at, back, passAt, spines, pickAt, pick3, under,
+        cam, fore: nightFore, tvLight, night: NIGHTINFO,   // the solo: «the shop at night»
         counter: { cam: () => cam('counter'), CT, REST, PAD, CARD, CASE, BAG, STAMP, stamp, tapes, card, cardBox, bag, bagUV, solid, plate },
         /**
          * The door view's plan and its moving parts, in VideoShop's metres (avenue x = 6.2 + z, avenue z = 10 − x).

@@ -600,15 +600,16 @@ const Sky = (() => {
     // away from it, over the sea, the Earth's shadow (a blue-grey band on the horizon) under the dusty
     // rose of the anti-twilight arch; overhead a blue-grey. The last stars where it is still dark,
     // thin clouds with their undersides lit gold towards the sunrise and rose away from it. Paints
-    // are the cel paints themselves (pc), as the dusk's and air.js's morning are: the print ages them.
+    // are written as they must land after the print (tgt), as the night's are: the print's cream
+    // white and warm cast would turn the cel paints of a blue-grey into a dead grey.
     const DSUN = { az: 158, el: -4 };
     const DEL = [-3, 0, 2, 5, 9, 15, 24, 36, 55, 90];
     const DPROF = [
-        ['#a3927f', '#f0cf98', '#f2d8a8', '#ecdab8', '#d9d4c2', '#b9c0c4', '#9babbd', '#8394b0', '#6f81a2', '#5f7196'],
-        ['#8f8a98', '#d0b3a6', '#d4baad', '#cbbcb6', '#b9b6bb', '#a3a9ba', '#8d9bb3', '#7a8ba8', '#6b7d9f', '#5f7196'],
-        ['#545c78', '#5f6885', '#677090', '#8c7a90', '#957f94', '#867f99', '#767d99', '#6c7897', '#647396', '#5f7196'],
-    ].map((r) => r.map(pc));
-    const DGLOW = pc('#fbe6b8');
+        ['#867868', '#d4b080', '#d6b689', '#cdb795', '#b8b09e', '#9aa09d', '#7c8a9c', '#6a7a96', '#5a6a8c', '#4b5a80'],
+        ['#706a74', '#b8978a', '#bc9d8f', '#b39d95', '#a09a9c', '#8a8b9a', '#767e98', '#67728f', '#5a6888', '#4b5a80'],
+        ['#4a5068', '#535a72', '#5c6178', '#79697a', '#8a6f7c', '#7e7085', '#6a6d88', '#5d6787', '#536083', '#4b5a80'],
+    ].map((r) => r.map(tgt));
+    const DGLOW = tgt('#dab98c');
     /** The sky's paint at first light at a point of the dome. */
     function dawnAt(az, el) {
         const da = Math.abs(((az - DSUN.az + 540) % 360) - 180), e = clamp(el, DEL[0], 90);
@@ -677,13 +678,17 @@ const Sky = (() => {
         { az: -10, el: 70, w: 22, h: 2.0, seed: 'dc-m', v: 0.5 },
     ];
     const B131 = typeof Song !== 'undefined' && Song.B ? Song.B(131) : 215.67;
+    const DTN = [['#a09292', '#c4a894', '#d8b688'], ['#6a6a84', '#8a7584', '#a88088']].map((r) => r.map(tgt));
     function dawnTones(az) {
         const k = smooth(20, 150, Math.abs(((az - DSUN.az + 540) % 360) - 180));
-        return { body: mix(pc('#b3a6ae'), pc('#7d7f9a'), k), low: mix(pc('#d9bcae'), pc('#a58ea2'), k), lit: mix(pc('#f8d7a6'), pc('#cf9fa3'), k) };
+        return { body: mix(DTN[0][0], DTN[1][0], k), low: mix(DTN[0][1], DTN[1][1], k), lit: mix(DTN[0][2], DTN[1][2], k) };
     }
-    // the round cloud at first light: its belly lit gold-rose from under the horizon, its top the sky's blue-grey
-    const RTD = { deep: pc('#6c6f8f'), sh: pc('#8b88a4'), mid: pc('#b29fae'), lit: pc('#e6bfae'), hi: pc('#f6dfc4'), rim: pc('#a5aec6') };
-    const roundSpriteD = (env, v, q) => { const R = Math.round(q.R), box = { x: -R * 1.5 * ROUNDW, y: -R * 1.4, w: R * 3 * ROUNDW, h: R * 2.8 }; return Motion.sprite('sky/dawn/' + v.name + '/' + q.seed + '/' + R, box, env.k, (gg) => puff(gg, R, { seed: q.seed, box, k: env.k, wide: ROUNDW, c: RTD, L: [0.12, 0.88, 0.45] })); };
+    // the round cloud at first light: the paints and the light sets/skyev.js gives it in its 'dawn'
+    // world (SkyEv.round, the solo's first light in the same view), so that it is the same cloud
+    // from the solo into verse 3
+    const RTDL = [-0.78, 0.5, 0.1];
+    const RTD = { deep: tgt('#7d7f98'), sh: tgt('#a3a1b0'), mid: tgt('#d4b8b0'), lit: tgt('#f2d2b6'), hi: tgt('#fff1d8'), rim: tgt('#c8c6cf') };
+    const roundSpriteD = (env, v, q) => { const R = Math.round(q.R), box = { x: -R * 1.5 * ROUNDW, y: -R * 1.4, w: R * 3 * ROUNDW, h: R * 2.8 }; return Motion.sprite('sky/dawn/' + v.name + '/' + q.seed + '/' + R, box, env.k, (gg) => puff(gg, R, { seed: q.seed, box, k: env.k, wide: ROUNDW, c: RTD, L: RTDL })); };
     /**
      * The sky of a view at first light (bed, the last stars, thin clouds, the round cloud only when
      * o.round places it). o: { round ({ az, el, d } or (t) => {…}; none by default), between, stars }

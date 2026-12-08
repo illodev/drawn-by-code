@@ -30,17 +30,23 @@
         [2, 3, page('crane', () => Song.B(119, 2.5))],
         [3, 4, page('booth', () => Song.B(121, 1.5))],
         [4, 5, page('strip', () => Song.B(122, 3.5), stripO)],
+        [5, 6, page('roof', () => Song.B(129, 0.5))],
+        [6, 7, page('roof2', () => Song.B(129, 0.5))],
+        [7, 8, page('roof', () => Song.B(131))],
+        [8, 9, page('roof2', () => Song.B(131))],
         // running: the train, 4 s from bar 117
-        [5, 9, page('train', (t) => Song.B(117) + (t - 5))],
+        [9, 13, page('train', (t) => Song.B(117) + (t - 9))],
         // running: the claw, 4 s from bar 119
-        [9, 13, page('crane', (t) => Song.B(119) - 0.2 + (t - 9))],
+        [13, 17, page('crane', (t) => Song.B(119) - 0.2 + (t - 13))],
         // running: the four flashes, 2 s from just before bar 121
-        [13, 15, page('booth', (t) => Song.B(121) - 0.15 + (t - 13))],
+        [17, 19, page('booth', (t) => Song.B(121) - 0.15 + (t - 17))],
         // running: the strip, 2 s from just before bar 122
-        [15, 17, page('strip', (t) => Song.B(122) - 0.1 + (t - 15), stripO)],
+        [19, 21, page('strip', (t) => Song.B(122) - 0.1 + (t - 19), stripO)],
+        // running: the rooftop from night to first light, bars 129–131 in 3.3 s
+        [21, 24.3, page('roof', (t) => Song.B(129) + (t - 21))],
     ];
     Motion.scene({
-        fps: 24, duration: 17, logical: [1440, 1080],
+        fps: 24, duration: 24.3, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/gull.js',
             DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/night.js'],

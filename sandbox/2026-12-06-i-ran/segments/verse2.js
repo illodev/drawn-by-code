@@ -26,10 +26,18 @@
         const f = (x, y, z) => { const p = c.pt ? c.pt([x, y + y0, z]) : c.P({ x, y: y + y0, z }); return c.pt ? [p[0], p[1], c.scaleAt([x, y + y0, z])] : [p.x, p.y, p.s]; };
         f.eye = c.eye; f.fwd = c.fwd; f.y0 = y0; return f;
     };
-    const lightAt = (view, x, z, y, t, ev) => (col, k) => {
-        if (typeof Town !== 'undefined' && Town.under) return Town.under(view, col, x, z, y, t, k, ev);
-        if (typeof Crossing !== 'undefined' && Crossing.nightCol) return Crossing.nightCol(CelPaint.C(col));
-        return CelPaint.C(col);
+    // a figure's light at (x, z, height y): the set's night, and the beam's light over it when the
+    // column is down (SkyEv.beamLight takes the set's colour as its base)
+    const lightAt = (view, x, z, y, t, ev) => {
+        const base = (col, k) => {
+            if (typeof Town !== 'undefined' && Town.under) return Town.under(view, col, x, z, y, t, k, ev);
+            if (typeof Crossing !== 'undefined' && Crossing.nightCol) return Crossing.nightCol(CelPaint.C(col));
+            return CelPaint.C(col);
+        };
+        const S = typeof SkyEv !== 'undefined' ? SkyEv : null;
+        if (!S || !ev || !(ev.beam > 0 || ev.cloud?.to > 0)) return base;
+        const bl = S.beamLight(Town.cam(view), ev, [x, y ?? 0, z]);
+        return (col, k) => bl(col, k, base(col, k));
     };
 
     // ------------------------------------------------------------------ the sky's events in time
@@ -47,6 +55,7 @@
             cloud: { k: ease((tt - T89) / (STOP - T89)), glow: ease((tt - GLOW[0]) / (GLOW[1] - GLOW[0])), to: ease((tt - NEAR[0]) / (NEAR[1] - NEAR[0])) },
             beam: ease((tt - BEAM[0]) / (BEAM[1] - BEAM[0])) * (1 - ease((tt - NEAR[0]) / (NEAR[1] - NEAR[0])) * 0.6),
             aurora: ease((tt - AUR[0]) / (AUR[1] - AUR[0])),
+            landed: BEAM[1],   // the second the column touches the ground (its landing ring)
             t: tt,
         };
     }
@@ -66,64 +75,74 @@
         const back = ease((twos(t) - (word('nearer') + 0.5 * beat)) / beat) * 0.7;
         const psi = o.psi ?? Math.atan2(m.akane[0] - x, m.akane[1] - z), xx = x - Math.sin(psi) * back, zz = z - Math.cos(psi) * back;
         const L = lightAt(view, xx, zz, y, t, ev);
-        if (typeof RikuFig !== 'undefined' && RikuFig.stand) return RikuFig.stand(g, cam, xx, zz, L, { psi, t, phones: false, walkman: false, step: back, ...o });
+        if (typeof RikuFig !== 'undefined' && RikuFig.stand) return RikuFig.stand(g, cam, xx, zz, L, { psi, t, phones: false, walkman: false, step: back, camera: c, ...o });
         Mob.draw(g, cam, 'riku', xx, zz, L, { psi, shade: 1 });
     }
 
+    // ------------------------------------------------------------------ a view with the sky's events
+    // The order sets/skyev.js asks for: the set with the sky's layer (the aurora and the round cloud
+    // through SkyEv.sky's between), the pool and the column's far half, the figures, the column's
+    // near half, what stands in front. Without SkyEv the set draws the events itself (o.events).
+    const SE = () => (typeof SkyEv !== 'undefined' ? SkyEv : null);
+    function town(g, env, view, t, o = {}, figs) {
+        const ev = events(t), S = SE(), c = Town.cam(view);
+        Town.back(g, env, view, t, S ? S.sky(env, view, t, ev, { events: ev, ...o }) : { events: ev, ...o });
+        const beamOn = !!S && (ev.beam > 0 || ev.cloud.to > 0);
+        if (beamOn) S.beam(g, env, c, t, ev, { part: 'back' });
+        if (figs) figs(g, c, ev);
+        if (beamOn) S.beam(g, env, c, t, ev, { part: 'front' });
+        if (Town.fore) Town.fore(g, env, view, t, { events: ev });
+        return c;
+    }
     // ------------------------------------------------------------------ bars 89–91: the cloud
     function cloud(g, t, env) {
-        Town.back(g, env, 'ground', t, { t0: T89, dur: T91 - T89, events: events(t) });
-        akane(g, 'ground', t);
-        riku(g, 'ground', t);
-        if (Town.fore) Town.fore(g, env, 'ground', t, { events: events(t) });
+        town(g, env, 'ground', t, { t0: T89, dur: T91 - T89 }, (gg) => { akane(gg, 'ground', t); riku(gg, 'ground', t); });
     }
     // ------------------------------------------------------------------ bars 91–94: the beam
     function beamShot(g, t, env) {
-        Town.back(g, env, 'ground2', t, { t0: T91, dur: T94 - T91, events: events(t) });
-        akane(g, 'ground2', t);
-        if (Town.fore) Town.fore(g, env, 'ground2', t, { events: events(t) });
+        town(g, env, 'ground2', t, { t0: T91, dur: T94 - T91 }, (gg) => akane(gg, 'ground2', t));
     }
     // ------------------------------------------------------------------ bars 94–96: her face in the light
     // Her close-up lit from above, eyes closed; they open towards him (camera left) on bar 95.
     function herFace(g, t, env) {
-        AkaneFig.face(g, env, t, { light: 'beam', events: events(t), open: B(95), back: (gg) => Town.back(gg, env, 'ground2', t, { events: events(t), life: false }) });
+        AkaneFig.face(g, env, t, { light: 'beam', events: events(t), open: B(95), back: (gg) => town(gg, env, 'ground2', t, { life: false }) });
     }
     // ------------------------------------------------------------------ bars 96–97: his face
     function hisFace(g, t, env) {
-        RikuFig.face(g, env, t, { light: 'below', events: events(t), wind: 1, back: (gg) => Town.back(gg, env, 'ground', t, { events: events(t), life: false }) });
+        RikuFig.face(g, env, t, { light: 'below', events: events(t), wind: 1, back: (gg) => town(gg, env, 'ground', t, { life: false }) });
     }
     // ------------------------------------------------------------------ bars 97–99: nearer
     // Low behind him on the bank: the cloud glides his way, its light's edge comes up the grass to
     // his trainers on the cue word, he steps back.
     function nearer(g, t, env) {
-        Town.back(g, env, 'slope', t, { t0: T97, dur: T99 - T97, events: events(t) });
-        riku(g, 'slope', t);
-        if (Town.fore) Town.fore(g, env, 'slope', t, { events: events(t) });
+        town(g, env, 'slope', t, { t0: T97, dur: T99 - T97 }, (gg) => riku(gg, 'slope', t));
     }
     // ------------------------------------------------------------------ bars 99–102: the aurora
     // The widest painting of the film, high over the river upstream; the two of them tiny on the
     // ground. The curtains open on the cue word.
     function wide(g, t, env) {
-        Town.back(g, env, 'wide', t, { t0: T99, dur: T102 - T99, events: events(t) });
-        akane(g, 'wide', t);
-        riku(g, 'wide', t);
-        if (Town.fore) Town.fore(g, env, 'wide', t, { events: events(t) });
+        town(g, env, 'wide', t, { t0: T99, dur: T102 - T99 }, (gg) => { akane(gg, 'wide', t); riku(gg, 'wide', t); });
     }
     // ------------------------------------------------------------------ bars 102–104: reflections
     // The aurora in the river (bar 102); in the windows of the last train crossing the red bridge
     // (bar 103's first half); in his eyes (its second half, held to bar 104).
     const EYES = T103 + 2 * beat;
-    function river(g, t, env) { Town.back(g, env, 'river', t, { t0: T102, dur: T103 - T102, events: events(t) }); }
+    function river(g, t, env) {
+        const ev = events(t);
+        town(g, env, 'river', t, { t0: T102, dur: T103 - T102 });
+        SE()?.auroraRefl(g, env, 'river', t, ev.aurora);
+    }
     function trainShot(g, t, env) {
-        const u = (twos(t) - T103) / (EYES - T103);
-        Town.back(g, env, 'viaduct', t, { t0: T103, dur: EYES - T103, events: events(t), train: lerp(-30, 50, u) });
+        const u = (twos(t) - T103) / (EYES - T103), x = lerp(-30, 50, u), ev = events(t);
+        town(g, env, 'viaduct', t, { t0: T103, dur: EYES - T103, train: x });
+        SE()?.windows(g, env, 'viaduct', t, ev.aurora, x);
     }
     function hisEyes(g, t, env) { RikuFig.eyesClose(g, env, t, { events: events(t), mirror: 'aurora' }); }
     // ------------------------------------------------------------------ bar 104: the pivot
     // Low at his feet: his trainer turns in the dust on the downbeat, and he is off (chorus 2).
     function pivot(g, t, env) {
         Town.back(g, env, 'feet', t, { t0: T104, dur: T105 - T104, events: events(t) });
-        if (typeof RikuFig !== 'undefined' && RikuFig.pivot) RikuFig.pivot(g, Town.cam('feet'), t, { at: T104 + beat, lightAt: (x, z, y) => lightAt('feet', x, z, y, t, events(t)) });
+        if (typeof RikuFig !== 'undefined' && RikuFig.pivot) RikuFig.pivot(g, Town.cam('feet'), t, { at: T104 + beat, camera: Town.cam('feet'), lightAt: (x, z, y) => lightAt('feet', x, z, y, t, events(t)) });
     }
 
     // (the figures are top-level consts, not properties of window: look them up by name)

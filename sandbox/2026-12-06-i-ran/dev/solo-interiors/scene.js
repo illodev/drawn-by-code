@@ -18,7 +18,31 @@
         Konbini.back(g, env, v, t, { ...oo, between });
         Konbini.fore(g, env, v, t, oo);
     };
+    // ---- VideoShop 'night'
+    const night = (o = {}) => (g, env, t) => {
+        const v = 'night', V = VideoShop.VIEWS[v], c = VideoShop.cam(v), m = V.marks, face = V.face;
+        const between = o.empty ? null : (gg) => {
+            Mob.draw(gg, camOf(c), 'riku', m.riku[0], m.riku[1], VideoShop.tvLight(m.riku[0], 1.4, m.riku[1], t), { psi: face.riku, shade: 1 });
+            // (the crowd kit has no one sitting on the floor: a standing girl sunk to a seated
+            // height, cut at the floor, marks where she sits)
+            const fl = c.P({ x: m.akane[0], y: 0, z: m.akane[1] });
+            gg.save();
+            gg.beginPath();
+            gg.rect(0, 0, 1440, fl.y);
+            gg.clip();
+            Mob.draw(gg, camOf(c, -0.62), 'girl', m.akane[0], m.akane[1], VideoShop.tvLight(m.akane[0], 0.7, m.akane[1], t), { psi: face.akane, shade: 1 });
+            gg.restore();
+            Mob.cat(gg, camOf(c, V.catY), m.cat[0], m.cat[1], VideoShop.tvLight(m.cat[0], V.catY, m.cat[1], t), { psi: face.akane, shade: 1, size: 0.6 });
+        };
+        VideoShop.back(g, env, v, t, { between });
+        VideoShop.fore(g, env, v, t, {});
+    };
     const PAGES = [
+        ['night · the shop lit by the three sets', 1, night()],
+        ['night · empty (the set alone)', 1, night({ empty: true })],
+        ['DEBUG mask 0', 1, (g, env, t) => VideoShop.back(g, env, 'night', t, { debugMask: 0 })],
+        ['DEBUG mask 3', 1, (g, env, t) => VideoShop.back(g, env, 'night', t, { debugMask: 3 })],
+        ['night · running: the pictures change on twos, the light with them', 4, () => night()],
         ['chest · open', 1, chest({ lid: 1, breath: 0 })],
         ['chest · shut', 1, chest({ lid: 0, breath: 0 })],
         ['chest · half, breath', 1, chest({ lid: 0.5, breath: 0.9 })],

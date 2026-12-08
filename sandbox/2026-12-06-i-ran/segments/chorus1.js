@@ -106,7 +106,10 @@
         const tt = twos(t, T74), ph = ((tt - T74) * RUN) / (2 * RSTRIDE);
         // lit as he is on the road at that moment (the road's night and its lamps sweeping over him), as in the next shot
         const w = runAt(t), L = typeof Road !== 'undefined' && Road.light ? Road.light(RX, w.z, 1, t) : (col) => CelPaint.C(col);
-        runner(g, closeCam, { x: 0, z: 0, ph, psi: 0 }, L);
+        // running hard: mouth open, hair in the wind, a bead of sweat flying off his near temple
+        // from the shot's third beat (its age in seconds; the figure draws it on twos and drops it)
+        const bead = tt - (T74 + 2 * beat);
+        runner(g, closeCam, { x: 0, z: 0, ph, psi: 0 }, L, { mouth: 'open', hairWind: 1, ...(bead >= 0 ? { sweat: bead } : {}) });
     }
 
     // ------------------------------------------------------------------ bar 75: the road at speed
@@ -296,7 +299,7 @@
     // him: running towards us down the road's middle, looking back over his left shoulder
     function him(g) {
         const c = Crossing.cam('road'), w = { x: RIKU80.x, z: RIKU80.z, ph: 0.3, psi: 0 };   // heading +z: at the camera
-        harmony(g, (e) => runner(e, c, w, crossL('road', w.x, w.z, T80), { look: 1, lookYaw: 2.3 }));
+        harmony(g, (e) => runner(e, c, w, crossL('road', w.x, w.z, T80), { postcard: true }));
     }
     function painting(g, env) {
         Crossing.back(g, env, 'road', T80, { between: (gg) => faceInSky(gg) });

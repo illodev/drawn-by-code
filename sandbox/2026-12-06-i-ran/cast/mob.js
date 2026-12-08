@@ -398,7 +398,7 @@ const Mob = (() => {
             K.top.push(K.sho[i]);
         }
         K.head = [Hq.sway * 0.3, B.H - B.head / 2 + dy, fz(B.shY) + 0.035 * (1 - look)];
-        K.armAt = [0, 1].map((i) => armRun(B, K.sho[i], i, ph, yawC, o.pump ?? 1));
+        K.armAt = [0, 1].map((i) => armRun(B, K.sho[i], i, o.armPh ?? ph, yawC, o.pump ?? 1));
         return K;
     }
     // A running arm: forward against its leg (the right arm comes forward as the left foot lands),
@@ -1465,9 +1465,9 @@ const Mob = (() => {
      * face, floor…).
      */
     function runFig(x, z, o = {}) {
-        const pc0 = o.postcard ? { ph: 0.54, pump: 1.6, look: 1, lookYaw: 2.3, lookUp: 0.3, lookTwist: 0.8, view: 'side', lost: 1, nearArm: 1, ...(typeof o.postcard === 'object' ? o.postcard : {}) } : {};
-        const { ph = 0, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookYaw = 1.7, lookUp = 0, lookTwist, mouth, postcard, sweat, ...rest } = { ...o, ...pc0 };
-        const R = { ph, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookTwist }, B = BUILD.riku, K = run(B, ph, R);
+        const pc0 = o.postcard ? { ph: 0.54, armPh: 0.54, pump: 1.6, look: 1, lookYaw: 2.3, lookUp: 0.3, lookTwist: 0.8, view: 'side', lost: 1, nearArm: 1, ...(typeof o.postcard === 'object' ? o.postcard : {}) } : {};
+        const { ph = 0, armPh, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookYaw = 1.7, lookUp = 0, lookTwist, mouth, postcard, sweat, ...rest } = { ...o, ...pc0 };
+        const R = { ph, armPh, stride, duty, lean, lift, pump, twist, counter, bounce, back, skid: sk, lead, look, lookTwist }, B = BUILD.riku, K = run(B, ph, R);
         const psi = o.psi ?? 0, c = Math.cos(psi), s = Math.sin(psi);
         const W = (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c], Wd = (d) => [d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c];
         // (both hands on the skeleton's arms, from his own shoulders: the elbow where the run put it)

@@ -36,7 +36,7 @@
     // the pair in a view of the air: she a half step ahead (lead 0.5 m), hand in hand
     function pair(g, v, t, o = {}) {
         const c = Air.cam(v), m = Air.VIEWS[v].marks ?? {}, line = m.run ?? [0, 0, 20], w = runAt(t);
-        const x = line[0], z = line[1] + (o.dz ?? 0), y = line[2] ?? 0, L = Air.light(v, x, y, z, t);
+        const x = line[0], z = line[1] + (o.dz ?? 0), y = line[2] ?? 0, L0 = Air.light(v, x, y, z, t), L = o.tint ? (col, k) => o.tint(L0(col, k)) : L0;
         const cam = camOf({ ...c, pt: c.pt ? (p) => c.pt([p[0], p[1] + y, p[2]]) : undefined, scaleAt: c.scaleAt ? (p) => c.scaleAt([p[0], p[1] + y, p[2]]) : undefined, P: c.P ? (p) => c.P({ ...p, y: p.y + y }) : undefined });
         for (const f of falls(t)) SkyEv.ring(g, c, [x, y, z], f, t);
         AkaneFig.airRun(g, cam, x - 0.5, z + 0.35, L, { ph: w.ph + 0.25, t, hand: 'riku', view: v, ...o });
@@ -63,13 +63,32 @@
         });
         Air.fore?.(g, env, 'avenue', t, {});
     }
-    // 155–157: through the aurora, from the front
+    // 155–157: through the aurora, from the front. The curtains (SkyEv.inside) are round them: the
+    // far ones behind, the near ones over them; the curtains' light is mixed into their paint
+    // (SkyEv.insideLight). Two gulls fall in beside them, one each side, from the shot's third beat.
+    function gulls(g, t, at, k) {
+        if (typeof Gull === 'undefined' || !at || !(k > 0)) return;
+        const s = at.s ?? 120, tt = twos(t, T(155));
+        for (const side of [-1, 1]) {
+            const w = Gull.beat(tt + (side > 0 ? 0.21 : 0), 0.55, 2.4), drop = (1 - k) * 3.2 * s;
+            Gull.fly(g, at.x + side * (1.9 + 0.5 * (1 - k)) * s, at.y - (1.7 + 0.15 * Math.sin(tt * 2.1 + side)) * s - drop, 0.45 * s, { heading: -Math.PI / 2, bank: side * 0.12, elev: 0.15, flap: w.flap, wrist: w.wrist });
+        }
+    }
     function aurora(g, t, env) {
-        SkyEv.inside(g, env, t, smooth(T(155), T(157), t));
-        const c = Air.cam('aurora') ?? null;
-        if (c) pair(g, 'aurora', t, { psi: Math.PI });
-        Gull.beside?.(g, env, t, { from: T(155) + beat * 2 });
-        SkyEv.insideFore?.(g, env, t, smooth(T(155), T(157), t));
+        const v = 'aurora', k = 1 - 0.5 * smooth(T(155), T(157), t), t0 = T(155);
+        const wl = SkyEv.insideLight ? SkyEv.insideLight(t, k, { t0 }) : null;
+        const tint = wl ? (col) => CelPaint.mix(col, CelPaint.C(wl.col), wl.a) : null;
+        const run = runAt(t);
+        Air.back(g, env, v, t, {
+            z: run.d, run: RUN,
+            between: (gg) => {
+                SkyEv.inside(gg, env, t, k, { part: 'back', t0 });
+                pair(gg, v, t, { psi: Math.PI, tint });
+                gulls(gg, t, Air.mark?.(v, t, { z: run.d }), smooth(t0 + beat * 2, t0 + beat * 4, twos(t, t0)));
+                SkyEv.inside(gg, env, t, k, { part: 'front', t0 });
+            },
+        });
+        Air.fore?.(g, env, v, t, { z: run.d });
     }
     // 163–164: he laughs, then she does
     function laughs(g, t, env) {
@@ -77,10 +96,14 @@
         if (t < T(163) + beat * 2) RikuFig.laugh(g, env, t, { k, look: 'akane', back: (gg) => Air.back(gg, env, 'morning', t, { soft: 1 }) });
         else AkaneFig.laugh(g, env, t, { k: smooth(T(163) + beat * 2, T(164), twos(t, T(163))), back: (gg) => Air.back(gg, env, 'morning', t, { soft: 1 }) });
     }
-    // 164–165: the white, thinning into the morning sky
+    // 164–165: the white. The beam's light goes out: on the downbeat the frame burns to white
+    // (SkyEv.white blooms the picture under it as it goes), holds, then thins into the empty
+    // morning sky. Under the burn, her laugh goes on; past the middle, the morning is painted under it.
     function white(g, t, env) {
-        Air.back(g, env, 'morning', t, {});
-        SkyEv.white(g, 1 - smooth(T(164) + beat, T(165), t));
+        const k = smooth(T(164), T(165), t);
+        if (k < 0.55) laughs(g, t, env);
+        else Air.back(g, env, 'morning', t, {});
+        SkyEv.white(g, k, { x: 720 });
     }
 
     const has = (...fs) => fs.every(([o, k]) => !!fn(o, k));

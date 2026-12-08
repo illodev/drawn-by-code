@@ -75,13 +75,13 @@
         const cam = camOf(c, V(view).marks?.riku?.[2] ?? 7.5), m = V(view).marks;
         if (o.running) {
             const w = runAt(t), L = lightAt(view, w.x, w.z, cam.y0, t);
-            if (typeof RikuFig !== 'undefined' && RikuFig.run) return RikuFig.run(g, cam, w.x, w.z, L, { psi: w.psi, ph: w.ph, slow: w.slow, phones: false, walkman: false });
+            if (typeof RikuFig !== 'undefined' && RikuFig.run) return RikuFig.run(g, cam, w.x, w.z, L, { psi: w.psi, ph: w.ph, slow: w.slow, phones: false, walkman: false, camera: c });
             return Mob.draw(g, cam, 'riku', w.x, w.z, L, { psi: w.psi, ph: w.ph, stride: lerp(1.4, 0.6, w.slow), shade: 1 });
         }
         const [x, z] = m.riku, L = lightAt(view, x, z, cam.y0, t);
         // facing up the path (−z, back to the machine's front) once he has turned
         const psi = Math.PI;
-        if (typeof RikuFig !== 'undefined' && RikuFig.sit) return RikuFig.sit(g, cam, x, z, L, { psi, t, phones: false, walkman: false, ...o });
+        if (typeof RikuFig !== 'undefined' && RikuFig.sit) return RikuFig.sit(g, cam, x, z, L, { psi, t, phones: false, walkman: false, from: V('under').marks?.run?.[1], camera: c, ...o });
         if (o.drop === undefined || o.drop < 0.5) return Mob.draw(g, cam, 'riku', x, z, L, { psi: lerp(path().a[0] < 0 ? 0 : 0, psi, o.turn ?? 1), shade: 1 });
     }
 

@@ -19,8 +19,8 @@
 // THE WORLDS (each one bar, each its own hour and light; the cloud's corner, upper right, is left
 // clear sky in all of them: nothing tall stands there but what passes close by):
 //   'dawn'      the river at dawn, before the sun is up: the left bank's crest path in sets/town.js's
-//               plan (x_town = x + 26.9, y_town = y + 7.5, z_town = z + 116: he runs downstream
-//               along the crest, 30 m short of the railway), looking across the river at the right
+//               plan (x_town = x + 26.9, y_town = y + 7.5, z_town = z + 112: he runs downstream
+//               along the crest, 34 m short of the railway), looking across the river at the right
 //               bank. The path, the river's rail, the water with mist lying on it, the far bank's
 //               revetment and grass, the roofs under it, the red truss's far span and its pier on
 //               the left, the viaduct going off over the roofs, the hills inland; the sky pale gold
@@ -225,9 +225,9 @@ const Journey = (() => {
         const r = P.rng(o.seed), L = o.L, c = o.c, Kk = o.k ?? 1, box = o.box, sd = P.seedOf(o.seed);
         const heads = [[(r() - 0.5) * 0.7, 1], [(r() - 0.5) * 1.3, 0.5 + r() * 0.3], [(r() - 0.5) * 1.6, 0.3 + r() * 0.2]];
         const top = (u) => { let k = 0.26; for (const [hu, hh] of heads) k = Math.max(k, hh * Math.exp(-(((u - hu) / 0.32) ** 2))); return h * k * Math.max(0, 1 - Math.abs(u) ** 2.6) ** 0.5; };
-        const cols = Math.round(clamp(o.wd * 0.9, 5, 20)), puffs = [];
+        const cols = Math.round(clamp(o.wd * 0.9, 5, 20)), puffs = o.puffs ? o.puffs.slice() : [];
         const rimOf = (p, n) => { for (let k = 0; k < n; k++) { const a = -Math.PI * (0.06 + 0.88 * ((k + 0.2 + 0.6 * r()) / n)), rad = p.ry * (0.22 + 0.26 * r()); puffs.push({ x: p.x + Math.cos(a) * p.rx * 0.84, y: p.y + Math.sin(a) * p.ry * 0.84, rx: rad * 1.2, ry: rad, rz: rad, z: p.z + p.rz * 0.25 }); } };
-        for (let i = 0; i < cols; i++) {
+        if (!o.puffs) for (let i = 0; i < cols; i++) {
             const u = -0.93 + (1.86 * (i + 0.5 + (r() - 0.5) * 0.6)) / cols, tp = top(u), col = [];
             for (let y = 0, k = 0; y < tp * 0.86 && k < 10; k++) {
                 const rad = clamp(lerp(0.19, 0.075, y / h) * h * (0.75 + 0.6 * r()), h * 0.045, Math.max(h * 0.05, tp * 0.7));
@@ -239,7 +239,7 @@ const Journey = (() => {
             for (const p of col) { if (p.ry < h * 0.07) continue; for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) { const a = r() * 6.2832, dd = 0.15 + 0.6 * r(), rad = p.ry * (0.26 + 0.22 * r()); puffs.push({ x: p.x + Math.cos(a) * dd * p.rx, y: p.y + Math.sin(a) * dd * p.ry * 0.9, rx: rad * (1.05 + 0.3 * r()), ry: rad, rz: rad * 0.9, z: p.z + p.rz * Math.sqrt(1 - dd * dd) - rad * 0.52 }); } }
             col.forEach((p, k) => { const fromTop = col.length - 1 - k; if (fromTop === 0) rimOf(p, 4); else if (p.ry > h * 0.09 && r() < 0.6) rimOf(p, 3); });
         }
-        for (let i = 0, n = Math.round(cols * 0.9); i < n; i++) { const rx = w * (0.05 + r() * 0.09), ry = h * (0.03 + r() * 0.03); puffs.push({ x: (r() * 2 - 1) * w * 0.46, y: -ry * (0.5 + r()), rx, ry, rz: ry * 1.6, z: h * (0.12 + 0.12 * r()) }); }
+        if (!o.puffs) for (let i = 0, n = Math.round(cols * 0.9); i < n; i++) { const rx = w * (0.05 + r() * 0.09), ry = h * (0.03 + r() * 0.03); puffs.push({ x: (r() * 2 - 1) * w * 0.46, y: -ry * (0.5 + r()), rx, ry, rz: ry * 1.6, z: h * (0.12 + 0.12 * r()) }); }
         const pw = Math.max(2, Math.ceil(box.w * Kk)), ph = Math.max(2, Math.ceil(box.h * Kk)), N = pw * ph, sig = h * 0.02;
         const zb = new Float32Array(N).fill(-1e9), cov = new Float32Array(N), ax = new Float32Array(N), ay = new Float32Array(N), az = new Float32Array(N);
         const each = (fn) => { for (const p of puffs) { const x0 = Math.max(0, Math.floor((p.x - p.rx - box.x) * Kk)), x1 = Math.min(pw - 1, Math.ceil((p.x + p.rx - box.x) * Kk)), y0 = Math.max(0, Math.floor((p.y - p.ry - box.y) * Kk)), y1 = Math.min(ph - 1, Math.ceil((p.y + p.ry - box.y) * Kk)); for (let py = y0; py <= y1; py++) { const dy = (box.y + (py + 0.5) / Kk - p.y) / p.ry; for (let px = x0; px <= x1; px++) { const dx = (box.x + (px + 0.5) / Kk - p.x) / p.rx, d2 = dx * dx + dy * dy; if (d2 < 1) fn(p, py * pw + px, dx, dy, Math.sqrt(1 - d2), d2); } } } };
@@ -260,14 +260,14 @@ const Journey = (() => {
             let col = R[0];
             for (let j = 0; j < 4; j++) { const u = smooth(TH[j] - SW, TH[j] + SW, T); if (u > 0) col = mix(col, R[j + 1], u); }
             if (T < 0.5) col = mix(col, c.sky, 0.3 * smooth(0.5, 1, edge) * (1 - face));
-            const br = 1 + (T - 0.5) * 0.035, fade = smooth(0.035, -0.06, yb + 0.045 * P.n2(sd + 9, X / (h * 0.16), 0.5) + 0.02 * P.n2(sd + 11, X / (h * 0.045), Y / (h * 0.045)));
+            const br = 1 + (T - 0.5) * 0.035, fade = o.puffs ? 1 : smooth(0.035, -0.06, yb + 0.045 * P.n2(sd + 9, X / (h * 0.16), 0.5) + 0.02 * P.n2(sd + 11, X / (h * 0.045), Y / (h * 0.045)));
             const a = clamp(cov[i] + 1.2 * P.n2(sd + 3, X / 9, Y / 9)) * fade, j4 = i * 4;
             d[j4] = col[0] * br; d[j4 + 1] = col[1] * br; d[j4 + 2] = col[2] * br; d[j4 + 3] = Math.round(255 * a);
         }
         tg.putImageData(im, 0, 0);
         g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
         g.drawImage(t, box.x, box.y, box.w, box.h);
-        for (let i = 0; i < 8; i++) { const x0 = (r() * 2 - 1.1) * w * 0.5, l = w * (0.08 + r() * 0.18), y = h * (-0.035 + r() * 0.07); P.stroke(g, [[x0, y], [x0 + l * 0.5, y + h * 0.012 * (r() - 0.5)], [x0 + l, y + h * 0.014 * (r() - 0.5)]], h * (0.012 + r() * 0.02), i % 3 ? c.sh : c.deep, { t0: 0.05, t1: 0.05, alpha: 0.45 + r() * 0.3, seed: o.seed + 'w' + i }); }
+        if (!o.puffs) for (let i = 0; i < 8; i++) { const x0 = (r() * 2 - 1.1) * w * 0.5, l = w * (0.08 + r() * 0.18), y = h * (-0.035 + r() * 0.07); P.stroke(g, [[x0, y], [x0 + l * 0.5, y + h * 0.012 * (r() - 0.5)], [x0 + l, y + h * 0.014 * (r() - 0.5)]], h * (0.012 + r() * 0.02), i % 3 ? c.sh : c.deep, { t0: 0.05, t1: 0.05, alpha: 0.45 + r() * 0.3, seed: o.seed + 'w' + i }); }
     }
     // a bar of cloud low over the horizon, w long and th thick about y = 0: the light under it (c.lit) or over it
     function cbar(g, w, th, o) {
@@ -285,35 +285,85 @@ const Journey = (() => {
         if (c.hi) for (let k = 0; k < 3; k++) { const x0 = -w * 0.3 + r() * w * 0.4, l = w * (0.1 + r() * 0.2), y = under * th * (0.45 + r() * 0.4); P.stroke(g, [[x0, y], [x0 + l, y + th * 0.04]], th * 0.12, c.hi, { t0: 0.04, t1: 0.04, alpha: 0.85, seed: o.seed + 'h' + k }); }
     }
 
-    // A field of altocumulus (a mackerel sky): cloudlets packed in rows into patches (o.patches: [x, y,
-    // rx, ry, rot], screen px), smaller and closer together towards the horizon (the layer is seen in
-    // perspective), touching so that a patch reads as one rippled sheet: a thin veil under the patch,
-    // then each cloudlet a body with its top in shade and its underside lit (the light is low: dawn,
-    // sunset), thinning out ragged at the patch's edge. o: size (px at y0, the field's top), y0, y1,
-    // density, c {body, shade, lit0, lit1, hi, veil}, litAt(x, y) 0…1 (lit0 → lit1), clear(x, y)
-    function cloudField(g, o) {
-        const r = P.rng(o.seed), c = o.c, sd = P.seedOf(o.seed);
-        const inP = (x, y) => { let best = 0; for (const [px, py, rx, ry, rot = 0] of o.patches) { const dx = x - px, dy = y - py, ca = Math.cos(rot), sa = Math.sin(rot), a = (dx * ca + dy * sa) / rx, b = (-dx * sa + dy * ca) / ry, d = Math.hypot(a, b); best = Math.max(best, 1 - d + 0.35 * P.n2(sd, x / 90, y / 40)); } return best; };
-        // the veil each patch lies in
-        for (const [px, py, rx, ry, rot = 0] of o.patches) {
-            if (o.clear && o.clear(px, py)) continue;
-            P.glow(g, px, py, rx * 0.9, ry * 0.75, c.veil ?? c.body, 0.22, 'source-over', rot);
-        }
-        const sz = (y) => lerp(o.size, o.size * 0.32, clamp((y - o.y0) / (o.y1 - o.y0)));
-        for (let y = o.y0, row = 0; y < o.y1; row++) {
-            const s0 = sz(y), gap = s0 * 0.92, off = r() * gap;
-            for (let x = -60 + off; x < W + 60; x += gap * (0.85 + r() * 0.35)) {
-                const yy = y + (r() - 0.5) * s0 * 0.3 + Math.sin(x / (s0 * 3.2) + row) * s0 * 0.12, e = inP(x, yy);
-                if (e <= 0 || r() > clamp(e * 3) * (o.density ?? 0.9)) continue;
-                if (o.clear && o.clear(x, yy)) continue;
-                const w = s0 * (0.55 + r() * 0.5) * (0.55 + 0.45 * clamp(e * 2.5)), h = w * (0.42 + r() * 0.16), lt = mix(c.lit0, c.lit1, o.litAt ? o.litAt(x, yy) : 0.5), id = row + '/' + Math.round(x);
-                P.dab(g, x, yy, w, h, (r() - 0.5) * 0.25, c.body, { alpha: 0.9, seed: o.seed + id });
-                P.dab(g, x - w * 0.06, yy - h * 0.28, w * 0.66, h * 0.5, 0, c.shade, { alpha: 0.5, seed: o.seed + 's' + id });
-                P.stroke(g, [[x - w * 0.42, yy + h * 0.16], [x, yy + h * 0.3], [x + w * 0.42, yy + h * 0.14]], Math.max(1.2, h * 0.3), lt, { t0: 0.15, t1: 0.15, alpha: 0.9, seed: o.seed + 'l' + id });
-                if (r() < 0.4) P.dab(g, x + w * 0.1, yy + h * 0.27, w * 0.28, Math.max(1, h * 0.12), 0, c.hi, { alpha: 0.85, seed: o.seed + 'h' + id });
+    // A broken layer of cloud (altocumulus, a mackerel sky; stratocumulus rolls low down): cloudlets in
+    // rows inside patches ([x, y, rx, ry, rot] in px), each a flattened puff with a smaller one or two
+    // on its top, smaller, flatter and closer together towards y1 (the layer seen in perspective),
+    // ragged at a patch's edge; each patch lit as one volume by cumulus() (its light o.L: the low sun's
+    // side of every cloudlet lit, the rest in the shade, the sky in its thin edges). o: seed, patches,
+    // y0, y1, size (a cloudlet's width at y0, px), flat, gap, step, density, clear(x, y), L,
+    // c(patch) → cumulus's paints, k (env.k)
+    function skyLayer(g, o) {
+        const sd = P.seedOf(o.seed);
+        const sz = (y) => lerp(o.size, o.size * (o.shrink ?? 0.35), clamp((y - o.y0) / (o.y1 - o.y0)));
+        o.patches.forEach((pt, pi) => {
+            const [px, py, prx, pry, rot = 0] = pt, r = P.rng(o.seed + '/' + pi), ca = Math.cos(rot), sa = Math.sin(rot), puffs = [];
+            const inP = (x, y) => { const dx = x - px, dy = y - py, a = (dx * ca + dy * sa) / prx, b = (-dx * sa + dy * ca) / pry; return 1 - Math.hypot(a, b) + 0.35 * P.n2(sd + pi, x / 90, y / 40); };
+            for (let y = py - pry * 1.4, row = 0; y < py + pry * 1.4; row++) {
+                const s0 = sz(y), gap = s0 * (o.gap ?? 0.95), off = r() * gap;
+                for (let x = px - prx * 1.4 + off; x < px + prx * 1.4; x += gap * (0.8 + r() * 0.4)) {
+                    const yy = y + (r() - 0.5) * s0 * 0.25 + Math.sin(x / (s0 * 3) + row) * s0 * 0.08, e = inP(x, yy);
+                    if (e <= 0 || r() > clamp(e * 3) * (o.density ?? 0.9)) continue;
+                    if (o.clear && o.clear(x, yy)) continue;
+                    const k = 0.55 + 0.45 * clamp(e * 2.5), rx = s0 * (0.3 + r() * 0.45) * k, ry = rx * (0.36 + r() * 0.14) * (o.flat ?? 1), rz = ry * 1.1;
+                    puffs.push({ x, y: yy, rx, ry, rz, z: 0 });
+                    for (let j = 0, n = 1 + Math.floor(r() * 3); j < n; j++) { const rr = ry * (0.45 + r() * 0.3); puffs.push({ x: x + (r() - 0.5) * rx * 1.3, y: yy - ry * (0.2 + r() * 0.3), rx: rr * (1.1 + r() * 0.5), ry: rr, rz: rr, z: rz * 0.4 }); }
+                }
+                y += s0 * (o.step ?? 0.42) * (o.flat ?? 1);
             }
-            y += s0 * (0.36 + r() * 0.1);
+            if (!puffs.length) return;
+            let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+            for (const p of puffs) { x0 = Math.min(x0, p.x - p.rx); x1 = Math.max(x1, p.x + p.rx); y0 = Math.min(y0, p.y - p.ry); y1 = Math.max(y1, p.y + p.ry); }
+            const box = { x: x0 - 4, y: y0 - 4, w: x1 - x0 + 8, h: y1 - y0 + 8 }, h = sz(py) * 0.5;
+            cumulus(g, prx * 2, h, { seed: o.seed + 'c' + pi, L: o.L, c: o.c(pt), box, k: o.k, wd: 10, puffs, baseK: 0 });
+        });
+    }
+
+    // ------------------------------------------------------------------ near things (fore)
+    // What whips past close in front of him now and then, about 1.2 m from the eye: there only what
+    // stands higher than 0.55 m comes into the frame (its foot is under the frame's bottom edge), it
+    // crosses the frame in a third of a second and the run's smear draws it out (Journey.fore).
+    // A clump of tall grass: blades from below the frame curving over, their lit edges, dew, and
+    // o.plume (silver grass's heads), o.heads (foxtail), o.flowers [col, n] (small flowers on stems)
+    function foreGrass(E, x, z, o = {}) {
+        const r = P.rng(o.seed ?? 'fg' + z), pm = [x, 0.8, z], s = E.sc(pm), n = o.n ?? 34, h = o.h ?? 1.2, L = o.L ?? [-0.6, 0, 0.6];
+        const [dk, md, lt] = (o.cols ?? [DP.grassDark, DP.grass, DP.grassLit]).map((cc, i) => E.L(cc, pm, L[i]));
+        const rim = o.rim ? E.L(o.rim, pm, 1) : lt;
+        for (let k = 0; k < n; k++) {
+            const z0 = z + (r() - 0.5) * (o.spread ?? 0.3), x0 = x + (r() - 0.5) * 0.15, hh = h * (0.5 + r() * 0.55), lean = (o.lean ?? 0) + (r() - 0.5) * 0.8, kk = r();
+            const pts = []; for (let j = 0; j <= 6; j++) { const u = j / 6; pts.push([x0, hh * u, z0 + lean * hh * 0.4 * u * u]); }
+            E.stroke3(pts, Math.max(1, s * (o.blade ?? 0.012)), kk < 0.4 ? dk : kk < 0.8 ? md : lt, { t0: 1, t1: 0.05, seed: k });
+            if (kk > 0.45) E.stroke3(pts.slice(2).map((p) => [p[0] - 0.01, p[1], p[2] - Math.sign(lean || 1) * 0.003]), Math.max(0.8, s * 0.0035), rim, { t0: 0.6, t1: 0.05, alpha: 0.85, seed: k + 100 });
+            if (o.dew && r() < 0.35) { const p = pts[3 + Math.floor(r() * 3)]; E.dab3(p, 0.007, 0.007, 0, pc('#fffaf0'), { seed: k + 200 }); E.dab3([p[0], p[1] + 0.002, p[2] + 0.002], 0.003, 0.003, 0, pc('#ffffff'), { seed: k + 300 }); }
+            const tip = pts[6];
+            if (o.plume && r() < o.plume) for (let j = 0; j < 9; j++) { const a = -0.3 + j * 0.12 + (r() - 0.5) * 0.1, l = 0.1 + r() * 0.08; E.stroke3([[tip[0], tip[1] - j * 0.012, tip[2]], [tip[0], tip[1] - j * 0.012 - l * 0.4, tip[2] + Math.sin(a) * l * 0.5 + lean * 0.04], [tip[0], tip[1] - j * 0.012 - l, tip[2] + Math.sin(a) * l + lean * 0.06]], Math.max(1, s * 0.006), j % 3 ? E.L(o.plumeCol ?? pc('#e6d2c4'), pm, 0.4) : rim, { t0: 0.8, t1: 0.1, alpha: 0.9, seed: k * 10 + j }); }
+            if (o.heads && r() < o.heads) { const q = E.c.pt(tip); P.dab(E.g, q[0], q[1] + s * 0.03, Math.max(2, s * 0.014), Math.max(4, s * 0.06), lean * 0.5, E.L(o.headCol ?? pc('#c8c08a'), pm, 0.2), { seed: k + 400 }); P.stroke(E.g, [[q[0] - s * 0.006, q[1]], [q[0] - s * 0.006, q[1] + s * 0.07]], Math.max(1, s * 0.004), rim, { alpha: 0.8, t0: 0.5, t1: 0.5, seed: k + 500 }); }
         }
+        if (o.flowers) { const [fc, fn] = o.flowers; for (let k = 0; k < fn; k++) { const zz = z + (r() - 0.5) * 0.3, hh = h * (0.45 + r() * 0.35), p = [x - 0.02, hh, zz + 0.05]; E.stroke3([[x, 0, zz], [x - 0.01, hh * 0.6, zz + 0.02], p], Math.max(1, s * 0.004), dk, { t0: 1, t1: 0.4, seed: k + 600 }); for (let j = 0; j < 5; j++) { const a = (j / 5) * Math.PI * 2; E.dab3([p[0], p[1] + Math.cos(a) * 0.012, p[2] + Math.sin(a) * 0.012], 0.012, 0.008, a, E.L(fc, pm, 0.3), { seed: k * 7 + j }); } E.dab3(p, 0.007, 0.007, 0, E.L(pc('#e8b83a'), pm, 0.2), { seed: k + 700 }); } }
+    }
+    // A post standing in the frame from below: o.w wide (m), o.h tall, o.col its paint, o.top [col, h]
+    // a band at its top, o.text numerals on its face, o.refl [col, y] a reflector, o.k how it takes the light
+    function forePost(E, x, z, o = {}) {
+        const { g } = E, w = o.w ?? 0.12, h = o.h ?? 0.95, pm = [x, h / 2, z], s = E.sc(pm), k = o.k ?? 0, r = P.rng('fp' + z);
+        const body = E.L(o.col, pm, k), q = E.faceX(x, z - w / 2, z + w / 2, 0, h);
+        area(g, [q(0, 0), q(1, 0), q(1, 1), q(0, 1)], body, { seed: 'fp' + z, drift: 0.05, dir: Math.PI / 2, streak: 0.7 });
+        if (o.top) poly(g, [q(0, 1 - o.top[1] / h), q(1, 1 - o.top[1] / h), q(1, 1), q(0, 1)], E.L(o.top[0], pm, k), 1);
+        // the top face (we look down on it a little), the edge that takes the light, the one away from it
+        const tq = E.c.poly([[x, h, z - w / 2], [x + w, h, z - w / 2], [x + w, h, z + w / 2], [x, h, z + w / 2]]);
+        if (tq.length > 2) poly(g, tq, E.L(o.top ? o.top[0] : o.col, pm, k + 0.5), 1);
+        const lit = o.litSide ?? 1;
+        rule(g, q(lit > 0 ? 0.97 : 0.03, 0), q(lit > 0 ? 0.97 : 0.03, 1), E.L(o.col, pm, k + 0.8), Math.max(1, s * w * 0.08), { taper: false, alpha: 0.8, dry: 0.3 });
+        rule(g, q(lit > 0 ? 0.04 : 0.96, 0), q(lit > 0 ? 0.04 : 0.96, 1), E.L(o.col, pm, k - 0.9), Math.max(1, s * w * 0.12), { taper: false, alpha: 0.7, dry: 0.3 });
+        // chips, grime run down from the top, a stain where the grass splashes it
+        for (let j = 0; j < 6; j++) { const u = 0.1 + r() * 0.8, v = r(); P.dab(g, ...q(u, v), s * 0.008, s * 0.006, 0, E.L(tone(o.col, -0.2), pm, k - 0.4), { alpha: 0.7, seed: j }); }
+        for (let j = 0; j < 4; j++) { const u = 0.15 + r() * 0.7; rule(g, q(u, 0.97), q(u + (r() - 0.5) * 0.04, 0.6 + r() * 0.3), E.L(tone(o.col, -0.15), pm, k - 0.3), Math.max(1, s * 0.006), { alpha: 0.35, dry: 0.6 }); }
+        if (o.text) E.text(q, o.text, { u: 0.2, v: o.textV ?? 0.8, cw: 0.6, ch: (0.6 * w) / h, col: E.L(o.textCol ?? pc('#2e2a30'), pm, k), bold: 0.14, down: true });
+        if (o.refl) { const [rc, ry, rh] = o.refl, a = q(0.18, ry / h), b = q(0.82, (ry + (rh ?? 0.08)) / h); P.area(g, [[a[0], b[1]], [b[0], b[1]], [b[0], a[1]], [a[0], a[1]]], E.L(rc, pm, 0.6), { flat: true }); rule(g, [a[0], b[1] + 1], [b[0], b[1] + 1], pc('#fff6e6'), Math.max(1, s * 0.004), { alpha: 0.8, taper: false }); }
+    }
+    // the dawn's: a clump of silver grass with the night's dew in it as the bar starts, a river
+    // kilometre post (white concrete, its top painted red, its numerals) as it ends
+    function dawnFore(E) {
+        E.put('d/fore-grass', [-1.85, 0.6, 1.0], () => foreGrass(E, -1.85, 1.0, { seed: 'dfg', n: 110, h: 1.3, blade: 0.016, lean: 0.25, dew: true, plume: 0.25, cols: [DP.grassDark, DP.grass, DP.grassLit], rim: pc('#ffe2b8') }), [[-2.1, 0, 0.6], [-1.6, 1.5, 1.5]]);
+        E.put('d/fore-post', [-1.8, 0.5, 7.3], () => forePost(E, -1.8, 7.3, { w: 0.13, h: 0.95, col: pc('#cfccd8'), top: [pc('#b8403e'), 0.1], text: '24.8', textV: 0.8, k: -0.9, litSide: -1 }), [[-1.9, 0, 7.2], [-1.6, 1.0, 7.4]]);
     }
 
     // ------------------------------------------------------------------ the worlds
@@ -326,7 +376,7 @@ const Journey = (() => {
     // the right (the sun comes up there, beyond the frame: the plan's sunset was at azimuth 38°, a
     // summer sunrise 120° round from it). So the far bank and its roofs are against the light: cool
     // and soft, the mist on the water pale rose-gold, the near things warm-lit from the bright sky.
-    const TX = 26.9, TY = 7.5, TZ = 116;            // town = ours + (TX, TY, TZ)
+    const TX = 26.9, TY = 7.5, TZ = 112;            // town = ours + (TX, TY, TZ)
     const DW = {
         water: -7.5, revFoot: 20 + TX, revTop: 22.6 + TX, revY: 3.2 - TY, crest0: 26 + TX, crest1: 29.5 + TX, foot: 36 + TX, road: 41 + TX, ground: 0.8 - TY, town: 47 + TX,
         rail: { x: 0.65, ys: [0.55, 1.0], step: 2 },
@@ -365,14 +415,12 @@ const Journey = (() => {
             for (let k = 0; k < 14; k++) { const x = 40 + rc() * 820, y = 60 + rc() * 150, l = 120 + rc() * 260; if (clear(x + l / 2, y)) continue; const pts = [[x - l / 2, y + 6], [x, y - 4 + rc() * 8], [x + l / 2, y - 10 + rc() * 6]]; P.stroke(g, pts, 3 + rc() * 4, pc('#c9b8c0'), { t0: 0.05, t1: 0.05, alpha: 0.6, seed: 'jdc' + k }); P.stroke(g, pts.map((p) => [p[0] + 6, p[1] + 2.5]), 1.2 + rc() * 1.6, pc('#ffd7a8'), { t0: 0.05, t1: 0.05, alpha: 0.8, seed: 'jdcl' + k }); }
             // middle: a field of altocumulus in rows over the left and the middle, its cloudlets' tops
             // in the grey-violet of the night going, their undersides rose, gold towards the sunrise
-            cloudField(g, { seed: 'jd/ac', y0: 170, y1: 380, size: 34, density: 0.95, clear, patches: [[330, 225, 300, 52, -0.07], [640, 292, 260, 40, 0.04], [110, 320, 190, 44, 0.02], [770, 352, 170, 26, 0], [480, 350, 150, 22, 0]], veil: pc('#c4aeb4'), c: { body: pc('#bdaab4'), shade: pc('#9d93a8'), lit0: pc('#eab4a6'), lit1: pc('#ffd8a8'), hi: pc('#fff0cc') }, litAt: (x) => clamp((x - 100) / 900) });
-            // low: banks of stratocumulus over the far bank, lit from under by the sun below the horizon on the right
-            const tc = (k) => ({ deep: mix(pc('#8c8298'), pc('#9a8896'), k), sh: mix(pc('#a596a6'), pc('#b39ca2'), k), mid: mix(pc('#cfa6a6'), pc('#e0ae9e'), k), lit: mix(pc('#f2c2a4'), pc('#ffd6a4'), k), hi: pc('#fff0cc'), rim: 0.35, sky: dawnSky(600, 440) });
-            const Ld = (() => { const l = [0.5, 0.72, 0.48], n = Math.hypot(...l); return l.map((x) => x / n); })();
-            for (const [x, y, w, h, k, s] of [[170, 452, 420, 54, 0.15, 'b1'], [560, 436, 520, 62, 0.4, 'b2'], [880, 486, 360, 36, 0.75, 'b3'], [330, 396, 300, 40, 0.2, 'b4'], [40, 418, 220, 46, 0.05, 'b5']]) {
-                const box = { x: -w * 0.72, y: -h * 1.35 - 12, w: w * 1.44, h: h * 1.55 + 24 };
-                g.save(); g.translate(x, y); cumulus(g, w, h, { seed: 'jd/' + s, L: Ld, c: tc(k), box, k: env.k, wd: w / 30, baseK: -0.18 }); g.restore();
-            }
+            const Ld = (() => { const l = [0.42, 0.88, 0.18], n = Math.hypot(...l); return l.map((x) => x / n); })();
+            const dc = (k) => ({ deep: mix(pc('#8a8098'), pc('#9a8494'), k), sh: mix(pc('#a596aa'), pc('#b49ca4'), k), mid: mix(pc('#c8a4aa'), pc('#dcae9e'), k), lit: mix(pc('#f0bca2'), pc('#ffd6a2'), k), hi: pc('#fff0cc'), rim: 0.3, sky: dawnSky(500, 300) });
+            skyLayer(g, { seed: 'jd/ac', y0: 170, y1: 380, size: 46, density: 0.95, clear, L: Ld, k: env.k, patches: [[330, 225, 300, 52, -0.07], [640, 292, 260, 40, 0.04], [110, 320, 190, 44, 0.02], [770, 352, 170, 26, 0], [480, 350, 150, 22, 0]], c: (pt) => dc(clamp((pt[0] - 60) / 900) * 0.8) });
+            // low: banks of stratocumulus over the far bank, long and flattened by the distance, their
+            // rolls' undersides lit gold by the sun still below the horizon on the right
+            skyLayer(g, { seed: 'jd/sc', y0: 380, y1: 492, size: 80, flat: 0.55, step: 0.5, density: 1, clear, L: Ld, k: env.k, patches: [[200, 446, 290, 26, 0.01], [560, 424, 330, 24, -0.02], [900, 470, 260, 18, 0], [380, 398, 200, 16, 0], [1180, 486, 240, 12, 0]], c: (pt) => dc(clamp((pt[0] - 60) / 1000)) });
             // and the bars of stratus lying lowest, along the horizon
             const tb = (k) => ({ sh: mix(pc('#a49aa8'), pc('#b6a4a6'), k), mid: mix(pc('#cdaaa8'), pc('#dfb2a6'), k), lit: mix(pc('#f6caa6'), pc('#ffe2b0'), k), hi: pc('#fff1cc') });
             for (const [x, y, w, th, k, s] of [[640, 500, 460, 8, 0.6, 's1'], [1010, 512, 380, 6, 0.95, 's2'], [260, 506, 420, 7, 0.3, 's3']]) { g.save(); g.translate(x, y); cbar(g, w, th, { seed: 'jd/' + s, c: tb(k) }); g.restore(); }
@@ -381,6 +429,7 @@ const Journey = (() => {
         ground: (E, z0, z1) => dawnGround(E, z0, z1),
         items: (E) => dawnItems(E),
         live: (rig, zc, t) => dawnLive(zc, t),
+        fore: (E) => dawnFore(E),
     };
     // the crest path (y 0, x −3.2 … 0.95): packed earth and grit, two worn tracks, last night's
     // puddles giving back the gold, the grass creeping in from the river's edge, a fallen leaf
@@ -451,11 +500,11 @@ const Journey = (() => {
         E.put('d/deck', [T.x0 + 10, 4, 150 - TZ], () => deckUnder(E), [[T.x0, T.yb - 1.6, T.zn], [T.x1, T.yb + 1, T.zf]], { at: 4, mv: { plane: [0, 1, T.yb - 0.6] } });
         E.put('d/pier', [T.pier - 2.2, -2, 150 - TZ], () => bridgePier(E), [[T.pier - 2.4, DW.water - 0.5, T.zn - 1.4], [T.pier + 2.4, T.yb + 0.5, T.zf + 1.4]], { at: 9 });
         E.put('d/truss-near', [T.x0 + 10, 7, T.zn], () => truss(E, T.zn, false), [[T.x0, T.yb - 1.5, T.zn - 0.1], [T.x1, T.yt + 1, T.zn + 0.1]], { at: 4, mv: { zw: T.zn } });
-        // ---- the water, with the far bank in it, the mist lying on it
-        E.put('d/water', [30, DW.water, 4], () => dawnWater(E), [[25.7, DW.water, -60], [DW.revFoot, DW.water + 0.1, 70]], { at: 4, mv: { plane: [0, 1, DW.water] } });
+        // ---- the water (the sky in it; the far bank's reflection is the bank's: its piece sorts behind the bank's)
+        E.put('d/water', [60, DW.water, 4], () => dawnWater(E), [[25.7, DW.water, -60], [DW.revFoot, DW.water + 0.1, 70]], { at: 4, mv: { plane: [0, 1, DW.water] } });
         // ---- our side: the river's rail with its webs, the grass at the path's edge
         for (let z = SPAN[0] - 6; z < SPAN[1] + 8; z += 4) {
-            E.put('d/edge' + z, [0.75, 0.2, z + 2], () => tufts(E, 0.8, 0.18, z, z + 4, 0, 0.3, [DP.grassDark, DP.grass, DP.grassLit], { seed: 'jde' + z, n: 90, dew: true, lean: -0.1, flowers: 1.5, flowerCol: '#f4e8cf', seedHeads: '#d8c28e' }), [[0.5, 0, z], [1.05, 0.7, z + 4]]);
+            E.put('d/edge' + z, [0.75, 0.2, z + 2], () => tufts(E, 0.8, 0.18, z, z + 4, 0, 0.2, [DP.grassDark, DP.grass, DP.grassLit], { seed: 'jde' + z, n: 80, dew: true, lean: -0.1, flowers: 1.5, flowerCol: '#f4e8cf', seedHeads: '#d8c28e' }), [[0.5, 0, z], [1.05, 0.7, z + 4]]);
             E.put('d/rail' + z, [DW.rail.x, 0.6, z + 2], () => dawnRail(E, z, z + 4), [[DW.rail.x - 0.1, 0, z - 0.1], [DW.rail.x + 0.1, 1.15, z + 4.1]]);
         }
     }
@@ -470,6 +519,8 @@ const Journey = (() => {
     // boards catching the sky; a window lit here and there by someone up early. (Traits taken from
     // photographs of riverside towns in Japan at dawn: the skyline broken by the blocks and the trees,
     // the gable ends' dark triangles, the tin sheds' ribs, the bath house chimneys, the watchtowers.)
+    // the town's ground rising gently inland to the hills' foot (so its roofs lie in layers, the far ones higher)
+    const townG = (x) => DW.ground + Math.max(0, x - (DW.town + 14)) * 0.085;
     function dawnTown(E) {
         const r0 = P.rng('jdtown2'), via = 150 - TZ;
         const SPEC = [{ kind: 'temple', x: DW.town + 23, z: 46, w: 22 }, { kind: 'chimney', x: DW.town + 31, z: 68, w: 3 }, { kind: 'tower', x: DW.town + 16, z: 20, w: 4 }];
@@ -481,13 +532,13 @@ const Journey = (() => {
                 const x = band.x0 + 0.3 + r0() * 6, u = r0(), seed = bi * 1000 + Math.round(z * 10);
                 let b;
                 if (u < 0.13) b = { kind: 'tree', w: 3 + r0() * 3, h: 4 + r0() * 7, rr: 1.8 + r0() * 2.6, pine: r0() < 0.3 };
-                else if (u < 0.21 + 0.24 * farK) { const fl = 3 + Math.floor(r0() * (2 + 2.6 * farK)); b = { kind: 'flat', w: 10 + r0() * 9, d: 9 + r0() * 4, h: fl * 2.9 + 0.4, tank: r0() < 0.7, wash: r0() < 0.5 }; }
+                else if (u < 0.2 + 0.12 * farK) { const fl = 3 + Math.floor(r0() * (1 + 2.5 * farK)); b = { kind: 'flat', w: 8 + r0() * 6, d: 8 + r0() * 3, h: fl * 2.9 + 0.4, tank: r0() < 0.7, wash: r0() < 0.5, stair: fl > 3 && r0() < 0.3, wall2: r0() }; }
                 else {
                     const v = r0(), kind = v < 0.36 ? 'gable' : v < 0.64 ? 'end' : v < 0.86 ? 'hip' : 'shed';
                     const w = kind === 'end' ? 5 + r0() * 2.5 : kind === 'shed' ? 5 + r0() * 4 : 7 + r0() * 4;
-                    b = { kind, w, d: kind === 'end' ? 8 + r0() * 3 : 6 + r0() * 2.5, h: kind === 'shed' ? 3.2 : (r0() < 0.85 ? 2 : 1) * 2.9 + 0.3, rise: kind === 'end' ? w * (0.32 + r0() * 0.08) : kind === 'shed' ? 0.9 : 1.3 + r0() * 0.8, solar: r0() < 0.25, aerial: r0() < 0.5 };
+                    b = { kind, w, d: kind === 'end' ? 8 + r0() * 3 : 6 + r0() * 2.5, h: kind === 'shed' ? 3.2 : (r0() < 0.7 ? 2 : r0() < 0.6 ? 1 : 3) * 2.9 + 0.3, rise: kind === 'end' ? w * (0.32 + r0() * 0.08) : kind === 'shed' ? 0.9 : 1.3 + r0() * 0.8, solar: r0() < 0.25, aerial: r0() < 0.5 };
                 }
-                b.x = x; b.z = z; b.seed = seed; b.lit = r0() < 0.1;
+                b.x = x; b.z = z; b.y0 = townG(x); b.seed = seed; b.lit = r0() < 0.1;
                 b.roof = b.kind === 'shed' ? [pc('#9a5a52'), pc('#5f7f6c'), pc('#8a8a92')][Math.floor(r0() * 3)] : DP.roofs[Math.floor(r0() * DP.roofs.length)];
                 b.wall = DP.walls[Math.floor(r0() * DP.walls.length)];
                 const zm = z + b.w / 2, clash = Math.abs(zm - via) < 7 + b.w / 2 || SPEC.some((s) => Math.abs(s.x - x) < 9 && Math.abs(s.z - zm) < s.w / 2 + b.w / 2 + 3);
@@ -496,14 +547,14 @@ const Journey = (() => {
             }
         }
         const bandOf = (x) => bands.find((B) => x >= B.x0 && x < B.x0 + 7);
-        for (const s of SPEC) bandOf(s.x)?.list.push({ ...s, seed: s.kind });
+        for (const s of SPEC) bandOf(s.x)?.list.push({ ...s, y0: townG(s.x), seed: s.kind });
         // the temple's grove: big camphor crowns either side of its roof, one behind it
         const T0 = SPEC[0];
-        for (const [dx, dz, h, rr] of [[1, -15, 10, 4.2], [2.5, 13.5, 11, 4.6], [6, -2, 13, 5.5], [0.5, 17, 8, 3.4]]) bandOf(T0.x + dx)?.list.push({ kind: 'tree', x: T0.x + dx, z: T0.z + dz, w: 0, h, rr, seed: 'grove' + dz });
+        for (const [dx, dz, h, rr] of [[1, -15, 10, 4.2], [2.5, 13.5, 11, 4.6], [6, -2, 13, 5.5], [0.5, 17, 8, 3.4]]) bandOf(T0.x + dx)?.list.push({ kind: 'tree', x: T0.x + dx, z: T0.z + dz, y0: townG(T0.x + dx), w: 0, h, rr, seed: 'grove' + dz });
         for (const band of bands) {
             if (!band.list.length) continue;
             band.list.sort((a, b) => b.x - a.x);
-            E.put('d/town' + band.x0.toFixed(0), [band.x0 + 3.5, 0, 4], () => { for (const b of band.list) dawnBuilding(E, b); }, [[band.x0 - 1, DW.ground - 1, -170], [band.x0 + 22, 30, 180]], { at: 4 });
+            E.put('d/town' + band.x0.toFixed(0), [band.x0 + 3.5, 0, 4], () => { townGround(E, band.x0); for (const b of band.list) dawnBuilding(E, b); }, [[band.x0 - 1, DW.ground - 1, -170], [band.x0 + 26, 30, 180]], { at: 4 });
         }
         // the foot road's poles (x_town 40.2) and their wires sagging between them, over the crest
         E.put('d/poles', [40.2 + TX, 3, 4], () => {
@@ -523,6 +574,13 @@ const Journey = (() => {
             }
         }, [[39 + TX, DW.ground, -100], [41.4 + TX, DW.ground + 11, 124]], { at: 4 });
     }
+    // a band's ground (seen where the nearer roofs part): the slope up to the next band, gardens and hedges, a lane's wall
+    function townGround(E, x0) {
+        const { g, c } = E, r = P.rng('jdtg' + x0), g0 = townG(x0), g1 = townG(x0 + 7), pm = [x0, g0, 4], col = E.L(pc('#6d7476'), pm, -0.6), dk = E.L(pc('#556660'), pm, -0.7);
+        E.fill([[x0, g0, 180], [x0 + 7, g1, 180], [x0 + 7, g1, -170], [x0, g0, -170]], col);
+        for (let z = -170; z < 180; z += 2.5 + r() * 4) { const p = [x0 + 0.5 + r() * 5, g0 + 0.4, z]; E.dab3(p, 1.2 + r() * 2.5, 0.6 + r() * 0.6, 0, r() < 0.6 ? dk : tone(col, 0.05), { alpha: 0.9, seed: 'tg' + z }); }
+        line3(E, [x0 + 0.2, g0 + 1.4, 180], [x0 + 0.2, g0 + 1.4, -170], tone(col, 0.1), Math.max(0.6, E.sc(pm) * 0.1), { alpha: 0.6 });
+    }
     function dawnBuilding(E, b) {
         if (b.kind === 'tree') return dawnTree(E, b);
         if (b.kind === 'temple') return dawnTemple(E, b);
@@ -531,12 +589,15 @@ const Journey = (() => {
         return dawnHouse(E, b);
     }
     function dawnHouse(E, b) {
-        const { g, c } = E, x = b.x, y0 = DW.ground, y1 = y0 + b.h, z0 = b.z, z1 = b.z + b.w, d = b.d, xb = x + d, zm = (z0 + z1) / 2, pm = [x, y1, zm], s = E.sc(pm), r = P.rng('jdhs' + b.seed);
+        const { g, c } = E, x = b.x, y0 = b.y0, y1 = y0 + b.h, z0 = b.z, z1 = b.z + b.w, d = b.d, xb = x + d, zm = (z0 + z1) / 2, pm = [x, y1, zm], s = E.sc(pm), r = P.rng('jdhs' + b.seed);
         // (against the light: the front in the cool shade; an end that looks to the sunrise (−z, screen-right) warm, one that looks away darker)
-        const wallF = E.L(mix(b.wall, pc('#9c95a3'), 0.35), pm, -0.6), wallR = E.L(mix(b.wall, pc('#f0c8a8'), 0.25), pm, 0.2), wallL = E.L(mix(b.wall, pc('#8a8498'), 0.45), pm, -0.85);
-        const roofF = E.L(b.roof, pm, -0.2), roofR = E.L(mix(b.roof, pc('#e8b49a'), 0.35), pm, 0.45), roofL = E.L(b.roof, pm, -0.6), rimC = E.L(mix(b.roof, pc('#ffd8b4'), 0.6), pm, 0.8), ink = E.L(DP.ink, pm, -0.5);
+        const wall = b.kind === 'flat' ? mix(b.wall, [pc('#c9cfd6'), pc('#d8c9b4'), pc('#cbb4b4')][Math.floor(b.wall2 * 3)], 0.6) : b.wall;
+        const wallF = E.L(mix(wall, pc('#524c66'), b.kind === 'flat' ? 0.58 : 0.72), pm, -0.75), wallR = E.L(mix(wall, pc('#e8b49c'), 0.3), pm, 0.25), wallL = E.L(mix(wall, pc('#4a4460'), 0.75), pm, -0.9);
+        const roofF = E.L(mix(b.roof, pc('#c4b4c0'), 0.26), pm, 0.05), roofR = E.L(mix(b.roof, pc('#eab49a'), 0.42), pm, 0.5), roofL = E.L(tone(b.roof, -0.06), pm, -0.7), rimC = E.L(mix(b.roof, pc('#ffdcb6'), 0.72), pm, 1), ink = E.L(DP.ink, pm, -0.5);
         const sideZ = c.eye[2] < z0 ? z0 : c.eye[2] > z1 ? z1 : null, sg = sideZ === z0 ? -1 : 1, sideC = sideZ === z0 ? wallR : wallL, ov = 0.45;
         E.fill([[x, y0, z1], [x, y1, z1], [x, y1, z0], [x, y0, z0]], wallF);
+        // the eaves' shadow along the top of the wall
+        if (b.kind !== 'flat') E.fill([[x - 0.01, y1 - 0.55, z1], [x - 0.01, y1, z1], [x - 0.01, y1, z0], [x - 0.01, y1 - 0.55, z0]], tone(wallF, -0.12), 0.85);
         if (sideZ !== null) E.fill([[x, y0, sideZ], [x, y1, sideZ], [xb, y1, sideZ], [xb, y0, sideZ]], sideC);
         const yr = y1 + (b.rise ?? 0);
         if (b.kind === 'flat') {
@@ -546,7 +607,7 @@ const Journey = (() => {
                 for (let z = z0 + 0.8; z < z1 - 1.2; z += 2.2) {
                     const wy = y0 + f * 2.9 + 0.9, lit = b.lit && f === 1 && Math.abs(z - z0 - 3) < 1.2;
                     E.fill([[x - 0.02, wy, z + 1.3], [x - 0.02, wy + 1.2, z + 1.3], [x - 0.02, wy + 1.2, z], [x - 0.02, wy, z]], lit ? DP.lit : E.L(pc('#7d8aa4'), pm, -0.4));
-                    if (lit) P.glow(g, ...c.pt([x, wy + 0.6, z + 0.65]), s * 1.4, s * 1.1, DP.lit, 0.35, 'screen');
+                    if (lit) P.glow(g, ...c.pt([x, wy + 0.6, z + 0.65]), s * 1.4, s * 1.1, DP.lit, 0.3, 'source-over');
                 }
                 if (f > 0) line3(E, [x - 0.6, y0 + f * 2.9 + 1.0, z1 - 0.2], [x - 0.6, y0 + f * 2.9 + 1.0, z0 + 0.2], tone(wallF, -0.12), Math.max(0.7, s * 0.06), { alpha: 0.8 });
                 if (b.wash && f === 2) { const wz = z0 + 2 + r() * (b.w - 5); E.fill([[x - 0.62, y0 + f * 2.9 + 1.0, wz + 1.6], [x - 0.62, y0 + f * 2.9 + 0.2, wz + 1.5], [x - 0.62, y0 + f * 2.9 + 0.25, wz], [x - 0.62, y0 + f * 2.9 + 1.0, wz]], E.L(pc(r() < 0.5 ? '#eee6e0' : '#c99a9a'), pm, 0.1)); }
@@ -554,6 +615,15 @@ const Journey = (() => {
             E.fill([[x - 0.05, y1, z1 + 0.1], [x - 0.05, y1 + 0.5, z1 + 0.1], [x - 0.05, y1 + 0.5, z0 - 0.1], [x - 0.05, y1, z0 - 0.1]], tone(wallF, 0.06));
             line3(E, [x - 0.06, y1 + 0.5, z1 + 0.1], [x - 0.06, y1 + 0.5, z0 - 0.1], rimC, Math.max(0.7, s * 0.06), { alpha: 0.7 });
             if (sideZ !== null) { for (let k = 0; k < 3; k++) { const xx = x + d * (0.2 + 0.3 * k); line3(E, [xx, y1, sideZ], [xx, y1 - 1.5 - r() * 4, sideZ], tone(sideC, -0.08), Math.max(0.7, s * 0.1), { alpha: 0.4, dry: 0.5 }); } }
+            // the stair tower at one end, standing over the roof, its slit windows
+            if (b.stair) {
+                const sz0 = z0 - 2.4, sy1 = y1 + 2.6;
+                E.fill([[x + 1, y0, z0], [x + 1, sy1, z0], [x + 1, sy1, sz0], [x + 1, y0, sz0]], tone(wallF, 0.04));
+                E.fill([[x + 1, sy1, z0 + 0.1], [x + 1, sy1 + 0.35, z0 + 0.1], [x + 1, sy1 + 0.35, sz0 - 0.1], [x + 1, sy1, sz0 - 0.1]], tone(wallF, -0.06));
+                line3(E, [x + 0.98, sy1 + 0.35, z0 + 0.1], [x + 0.98, sy1 + 0.35, sz0 - 0.1], rimC, Math.max(0.7, s * 0.06), { alpha: 0.7 });
+                for (let yy = y0 + 1.6; yy < sy1 - 1; yy += 1.45) E.fill([[x + 0.98, yy, z0 - 0.9], [x + 0.98, yy + 0.7, z0 - 0.9], [x + 0.98, yy + 0.7, z0 - 1.4], [x + 0.98, yy, z0 - 1.4]], E.L(pc('#6f7c96'), pm, -0.5));
+                if (c.eye[2] < sz0) E.fill([[x + 1, y0, sz0], [x + 1, sy1, sz0], [x + 3.4, sy1, sz0], [x + 3.4, y0, sz0]], wallR);
+            }
             if (b.tank) {
                 const tz = z0 + b.w * (0.3 + r() * 0.4), tb = [x + 2, y1 + 0.5, tz];
                 for (const dz of [-0.6, 0.6]) line3(E, [x + 2, y1 + 0.5, tz + dz], [x + 2, y1 + 1.6, tz + dz], ink, Math.max(0.7, s * 0.06));
@@ -595,7 +665,7 @@ const Journey = (() => {
         }
         line3(E, [x - ov, y1 - 0.2, z1 + ov], [x - ov, y1 - 0.2, z0 - ov], tone(roofF, -0.2), Math.max(0.8, s * 0.08));
         // the upper floor's windows (one lit now and then), a solar water heater, an aerial
-        if (b.h > 5) for (let z = z0 + 1; z < z1 - 1.4; z += 2.6 + r() * 1.2) { const lit = b.lit && r() < 0.5; E.fill([[x - 0.02, y1 - 1.7, z + 1.1], [x - 0.02, y1 - 0.6, z + 1.1], [x - 0.02, y1 - 0.6, z], [x - 0.02, y1 - 1.7, z]], lit ? DP.lit : E.L(pc('#6f7c96'), pm, -0.5)); if (lit) P.glow(g, ...c.pt([x, y1 - 1.15, z + 0.55]), s * 1.2, s * 0.9, DP.lit, 0.3, 'screen'); }
+        if (b.h > 5) for (let z = z0 + 1; z < z1 - 1.4; z += 2.6 + r() * 1.2) { const lit = b.lit && r() < 0.5; E.fill([[x - 0.02, y1 - 1.7, z + 1.1], [x - 0.02, y1 - 0.6, z + 1.1], [x - 0.02, y1 - 0.6, z], [x - 0.02, y1 - 1.7, z]], lit ? DP.lit : E.L(pc('#6f7c96'), pm, -0.5)); if (lit) P.glow(g, ...c.pt([x, y1 - 1.15, z + 0.55]), s * 1.2, s * 0.9, DP.lit, 0.25, 'source-over'); }
         if (b.solar && (b.kind === 'gable' || b.kind === 'hip')) {
             const hz0 = z0 + 0.8 + r() * Math.max(0.1, b.w - 3.5), u0 = 0.25, u1 = 0.8, at = (u, z) => [lerp(x - ov, x + d / 2, u), lerp(y1 - 0.2, yr, u) + 0.05, z];
             E.fill([at(u0, hz0), at(u1, hz0), at(u1, hz0 + 2.2), at(u0, hz0 + 2.2)], E.L(pc('#3e4258'), pm, 0.1));
@@ -605,11 +675,11 @@ const Journey = (() => {
         if (b.aerial && b.kind !== 'shed') { const az = z0 + 1 + r() * Math.max(0.1, b.w - 2), ab = [x + d / 2, yr, az]; line3(E, ab, [ab[0], yr + 1.6, az], ink, Math.max(0.6, s * 0.03)); for (const [h, l] of [[1.2, 0.9], [1.45, 0.7], [1.6, 0.5]]) line3(E, [ab[0], yr + h, az - l / 2], [ab[0], yr + h, az + l / 2], ink, Math.max(0.5, s * 0.025)); }
     }
     function dawnTree(E, b) {
-        const { g, c } = E, r = P.rng('jdtr' + b.seed), p = [b.x, DW.ground + b.h, b.z], q = c.pt(p), s = E.sc(p), R = b.rr * s;
+        const { g, c } = E, r = P.rng('jdtr' + b.seed), p = [b.x, b.y0 + b.h, b.z], q = c.pt(p), s = E.sc(p), R = b.rr * s;
         const col = E.L(pc('#5f7368'), p, -0.6), dk = tone(col, -0.06), lit = E.L(pc('#c8b08a'), p, 0.5);
         if (b.pine) {
             // a garden pine: a leaning trunk, flat tufts in tiers, their tops catching the light
-            const tb = c.pt([b.x, DW.ground, b.z]); rule(g, tb, [q[0] - R * 0.2, q[1] + R * 0.3], E.L(pc('#5a4a4a'), p, -0.6), Math.max(1, s * 0.3), { dry: 0 });
+            const tb = c.pt([b.x, b.y0, b.z]); rule(g, tb, [q[0] - R * 0.2, q[1] + R * 0.3], E.L(pc('#5a4a4a'), p, -0.6), Math.max(1, s * 0.3), { dry: 0 });
             for (let k = 0; k < 4; k++) { const cx0 = q[0] + (r() - 0.5) * R * 1.2, cy0 = q[1] + (k - 1.5) * R * 0.35, w = R * (0.5 + r() * 0.4); P.dab(g, cx0, cy0, w, w * 0.32, 0, k % 2 ? col : dk, { seed: k }); P.stroke(g, [[cx0 - w * 0.4, cy0 - w * 0.1], [cx0 + w * 0.45, cy0 - w * 0.12]], Math.max(1, w * 0.08), lit, { t0: 0.2, t1: 0.2, alpha: 0.6, seed: k + 9 }); }
             return;
         }
@@ -620,8 +690,8 @@ const Journey = (() => {
     // a temple's hall: a big tiled roof (irimoya) over dark walls, its skirt sweeping up at the corners,
     // the ridge with its end tiles; the tiles' rows running down it, its edges catching the sky
     function dawnTemple(E, b) {
-        const { g, c } = E, x = b.x, y0 = DW.ground, z0 = b.z - b.w / 2, z1 = b.z + b.w / 2, pm = [x, y0 + 8, b.z], s = E.sc(pm);
-        const tile = E.L(pc('#4c5468'), pm, -0.3), rim = E.L(pc('#f2c8a8'), pm, 0.7), wood = E.L(pc('#5a4a4a'), pm, -0.7);
+        const { g, c } = E, x = b.x, y0 = b.y0, z0 = b.z - b.w / 2, z1 = b.z + b.w / 2, pm = [x, y0 + 8, b.z], s = E.sc(pm);
+        const tile = E.L(pc('#5e6680'), pm, 0), rim = E.L(pc('#ffd6b0'), pm, 1), wood = E.L(pc('#5a4a4a'), pm, -0.7);
         const eave = y0 + 4.4, hip = y0 + 8.6, ridge = y0 + 11.4, ov = 2.4, n = 24;
         E.fill([[x + 2, y0, z1 - 2], [x + 2, eave, z1 - 2], [x + 2, eave, z0 + 2], [x + 2, y0, z0 + 2]], wood);
         const skirt = [];
@@ -644,7 +714,7 @@ const Journey = (() => {
     }
     // the public bath's chimney: tall, tapering, banded with iron hoops, sooty at the top, the fire lit for the morning
     function dawnChimney(E, b) {
-        const { g, c } = E, x = b.x, z = b.z, y0 = DW.ground, h = 24, pm = [x, y0 + 12, z], s = E.sc(pm);
+        const { g, c } = E, x = b.x, z = b.z, y0 = b.y0, h = 24, pm = [x, y0 + 12, z], s = E.sc(pm);
         const a = c.pt([x, y0, z]), t = c.pt([x, y0 + h, z]), w0 = s * 0.9, w1 = s * 0.55, body = E.L(pc('#8c7a7c'), pm, -0.5);
         area(g, [[a[0] - w0, a[1]], [t[0] - w1, t[1]], [t[0] + w1, t[1]], [a[0] + w0, a[1]]], body, { seed: 'jdch', drift: 0.04, dir: Math.PI / 2, streak: 0.8 });
         poly(g, [[a[0] + w0 * 0.35, a[1]], [t[0] + w1 * 0.35, t[1]], [t[0] + w1, t[1]], [a[0] + w0, a[1]]], E.L(pc('#e8bca0'), pm, 0.6), 0.55);
@@ -657,9 +727,9 @@ const Journey = (() => {
     // the fire watchtower: four steel legs leaning in, crossed bracing, the lookout with its rail, a
     // conical cap, the alarm bell under it, a ladder up one leg
     function dawnTower(E, b) {
-        const { g, c } = E, x = b.x, z = b.z, y0 = DW.ground, Ht = 15, pm = [x, y0 + 8, z], s = E.sc(pm), col = E.L(pc('#5a5462'), pm, -0.6), lit = E.L(pc('#f0c4a4'), pm, 0.6);
+        const { g, c } = E, x = b.x, z = b.z, y0 = b.y0, Ht = 15, pm = [x, y0 + 8, z], s = E.sc(pm), col = E.L(pc('#5a5462'), pm, -0.6), lit = E.L(pc('#f0c4a4'), pm, 0.6);
         const hw = (y) => lerp(1.3, 0.5, (y - y0) / 13), lw = Math.max(0.7, s * 0.12);
-        for (const [dx, sd] of [[2.6, -1], [2.6, 1], [0, -1], [0, 1]]) line3(E, [x + dx * 0.5 + (dx ? 1.3 - 0.5 : 0) * 0, y0, z + sd * 1.3], [x + dx * 0.2, y0 + 13, z + sd * 0.5], dx ? tone(col, 0.05) : col, lw, { taper: false, dry: 0 });
+        for (const [xa, xb2, sd] of [[x + 2.6, x + 1.8, -1], [x + 2.6, x + 1.8, 1], [x, x + 0.8, -1], [x, x + 0.8, 1]]) line3(E, [xa, y0, z + sd * 1.3], [xb2, y0 + 13, z + sd * 0.5], xa > x ? tone(col, 0.05) : col, lw, { taper: false, dry: 0 });
         for (let y = y0; y < y0 + 12.9; y += 2.6) { const y2 = y + 2.6; line3(E, [x, y, z - hw(y)], [x, y2, z + hw(y2)], col, lw * 0.6, { dry: 0 }); line3(E, [x, y, z + hw(y)], [x, y2, z - hw(y2)], col, lw * 0.6, { dry: 0 }); line3(E, [x, y2, z - hw(y2)], [x, y2, z + hw(y2)], col, lw * 0.6, { dry: 0 }); }
         line3(E, [x, y0 + 0.3, z - 1.25], [x, y0 + 13, z - 0.48], lit, lw * 0.5, { alpha: 0.7, dry: 0 });
         // the lookout: a floor, a rail, the cap and the bell
@@ -769,31 +839,64 @@ const Journey = (() => {
         area(g, c.poly(slope), gC, { seed: 'jdb/s' + z0, drift: 0.05, dir: 0.1 });
         for (let k = 0; k < 40; k++) { const p = sq(r(), r()); P.dab(g, p[0], p[1], s * (0.8 + r() * 1.6), s * (0.12 + r() * 0.12), 0, r() < 0.6 ? gD : gL, { alpha: 0.4, seed: k }); }
         for (let k = 0; k < 120; k++) { const p = sq(r(), r() * 0.95), l = s * (0.15 + r() * 0.2); P.stroke(g, [[p[0], p[1]], [p[0] + (r() - 0.5) * l, p[1] - l]], Math.max(0.7, s * 0.04), r() < 0.5 ? gD : gL, { t0: 0.9, t1: 0.1, alpha: 0.7, seed: k }); }
-        // the crest's lip catching the sky, its rail, the lamps along it (one still on), a notice board
+        // the crest's lip catching the sky, its rail, the lamps along it (some still on)
         rule(g, sq(0, 1), sq(1, 1), E.L(mix(DP.grassLit, pc('#f6dcc0'), 0.4), pm, 0.4), Math.max(1, s * 0.12), { alpha: 0.85 });
-        const rc = E.L(DP.rail, [DW.crest0 + 0.25, 0.5, z0], -0.3);
-        for (const h of [0.55, 1]) line3(E, [DW.crest0 + 0.25, h, z0], [DW.crest0 + 0.25, h, z1], rc, Math.max(0.6, s * 0.05), { taper: false });
-        for (let z = z0; z < z1; z += 2) line3(E, [DW.crest0 + 0.25, 0, z], [DW.crest0 + 0.25, 1, z], rc, Math.max(0.6, s * 0.05), { taper: false });
-        if (Math.round(z0) % 52 === 0 || r() < 0.3) {
-            const lz = z0 + 6 + r() * 12, lb = [DW.crest0 + 0.6, 0, lz];
-            line3(E, lb, [lb[0], 4.2, lz], E.L(pc('#6a6778'), lb, -0.5), Math.max(0.7, s * 0.1), { taper: false });
-            line3(E, [lb[0], 4.1, lz], [lb[0] - 0.5, 4.2, lz], E.L(pc('#6a6778'), lb, -0.5), Math.max(0.6, s * 0.07));
-            E.dab3([lb[0] - 0.55, 4.05, lz], 0.28, 0.12, 0, E.L(pc('#e6e0d6'), lb, 0.2), { seed: lz });
+        const xr = DW.crest0 + 0.25, rc = E.L(DP.rail, [xr, 0.5, z0], -0.3);
+        for (const h of [0.55, 1]) line3(E, [xr, h, z0], [xr, h, z1], rc, Math.max(0.6, s * 0.05), { taper: false });
+        for (let z = z0; z < z1; z += 2) line3(E, [xr, 0, z], [xr, 1, z], rc, Math.max(0.6, s * 0.05), { taper: false });
+        const lamps = [];
+        for (let lz = z0 + 4 + hsh('jdl' + z0) * 6; lz < z1; lz += 13) lamps.push({ z: lz, on: hsh('jdlo' + Math.round(lz)) < 0.45 });
+        const lx = DW.crest0 + 0.6, lpc = E.L(pc('#6a6778'), [lx, 2, z0], -0.5);
+        for (const l of lamps) {
+            line3(E, [lx, 0, l.z], [lx, 4.2, l.z], lpc, Math.max(0.7, s * 0.1), { taper: false });
+            line3(E, [lx, 4.1, l.z], [lx - 0.5, 4.2, l.z], lpc, Math.max(0.6, s * 0.07));
+            E.dab3([lx - 0.5, 4.12, l.z], 0.5, 0.16, 0, E.L(pc('#8a8696'), [lx, 4, l.z], -0.3), { seed: l.z });
+            E.dab3([lx - 0.5, 4.0, l.z], 0.36, 0.13, 0, l.on ? pc('#fff4d2') : E.L(pc('#e6e0d6'), [lx, 4, l.z], 0.2), { seed: l.z + 1 });
+            if (l.on) { const q = c.pt([lx - 0.5, 3.95, l.z]); P.glow(g, q[0], q[1], s * 2.2, s * 1.6, pc('#ffd89a'), 0.55, 'source-over'); P.glow(g, q[0], q[1], s * 0.7, s * 0.5, pc('#fff2cc'), 0.8, 'source-over'); }
         }
         // the revetment: blocks in courses, the dark band the water reached, drains with their stains, rings, a ladder
         const rv = (u, v) => c.pt([lerp(DW.revFoot, DW.revTop, v), lerp(DW.water, DW.revY, v), lerp(z1, z0, u)]);
-        const cC = E.L(DP.concrete, pm, -0.5), cD = tone(cC, -0.1, 0.06);
+        const cC = E.L(DP.concrete, pm, -0.5), cD = tone(cC, -0.1, 0.06), band = E.L(pc('#5e665e'), pm, -0.7);
         P.area(g, [rv(0, 0), rv(1, 0), rv(1, 1), rv(0, 1)], cC, { seed: 'jdb/r' + z0, drift: 0.03, dir: 0 });
         for (const v of [0.33, 0.66]) rule(g, rv(0, v), rv(1, v), cD, Math.max(0.6, s * 0.03), { alpha: 0.6 });
         for (let k = 0; k <= 26; k++) { const u = (k + 0.5 * (k % 2)) / 26; rule(g, rv(u, 0), rv(u, 1), cD, Math.max(0.5, s * 0.025), { alpha: 0.4 }); }
-        poly(g, [rv(0, 0), rv(1, 0), rv(1, 0.22), rv(0.5, 0.2 + r() * 0.06), rv(0, 0.25)], E.L(pc('#5e665e'), pm, -0.7), 0.7);
-        for (let k = 0; k < 2; k++) { const u = 0.2 + r() * 0.6; poly(g, [rv(u - 0.01, 0.55), rv(u + 0.01, 0.55), rv(u + 0.02, 0.05), rv(u - 0.02, 0.05)], E.L(pc('#5d6a5a'), pm, -0.6), 0.6); P.dab(g, ...rv(u, 0.58), s * 0.4, s * 0.3, 0, E.L(DP.ink, pm, -0.6), { seed: k }); }
+        const bandV = 0.2 + r() * 0.06;
+        poly(g, [rv(0, 0), rv(1, 0), rv(1, 0.22), rv(0.5, bandV), rv(0, 0.25)], band, 0.7);
+        const drains = [0.2 + r() * 0.6, 0.2 + r() * 0.6];
+        for (const [k, u] of drains.entries()) { poly(g, [rv(u - 0.01, 0.55), rv(u + 0.01, 0.55), rv(u + 0.02, 0.05), rv(u - 0.02, 0.05)], E.L(pc('#5d6a5a'), pm, -0.6), 0.6); P.dab(g, ...rv(u, 0.58), s * 0.4, s * 0.3, 0, E.L(DP.ink, pm, -0.6), { seed: k }); }
         if (r() < 0.5) { const u = 0.1 + r() * 0.7; for (const uu of [u, u + 0.4 / (z1 - z0)]) rule(g, rv(uu, 0), rv(uu, 1.02), E.L(DP.ink, pm, -0.6), Math.max(0.6, s * 0.03), { taper: false }); for (let k = 1; k < 10; k++) rule(g, rv(u, k / 10), rv(u + 0.4 / (z1 - z0), k / 10), E.L(DP.ink, pm, -0.6), Math.max(0.5, s * 0.025), { taper: false }); }
+        // its reflection in the river, under the foot: the revetment, the slope, the rail and the
+        // lamps upside down, darker and cooler than they are, broken by the ripples into level
+        // strokes; under a lamp still on, its light as a column of gold flecks coming towards us
+        E.above(0.95, () => {
+            const m = (p) => [p[0], 2 * DW.water - p[1], p[2]], wc = (col, k = 0.4) => mix(tone(col, -0.1), E.L(pc('#46546e'), pm, -0.4), Math.min(0.85, k * 1.45));
+            E.fill(slope.map(m), wc(gC, 0.35));
+            E.fill([[DW.revFoot, DW.water, z1], [DW.revTop, DW.revY, z1], [DW.revTop, DW.revY, z0], [DW.revFoot, DW.water, z0]].map(m), wc(cC, 0.42));
+            E.fill([[DW.revFoot, DW.water, z1], [lerp(DW.revFoot, DW.revTop, 0.23), lerp(DW.water, DW.revY, 0.23), z1], [lerp(DW.revFoot, DW.revTop, 0.23), lerp(DW.water, DW.revY, 0.23), z0], [DW.revFoot, DW.water, z0]].map(m), wc(band, 0.3), 0.8);
+            for (const u of drains) { const zz = lerp(z1, z0, u); line3(E, m([lerp(DW.revFoot, DW.revTop, 0.1), lerp(DW.water, DW.revY, 0.1), zz]), m([lerp(DW.revFoot, DW.revTop, 0.55), lerp(DW.water, DW.revY, 0.55), zz]), wc(E.L(pc('#5d6a5a'), pm, -0.6), 0.3), Math.max(0.8, s * 0.06), { alpha: 0.6 }); }
+            line3(E, m([DW.crest0, 0, z0]), m([DW.crest0, 0, z1]), wc(E.L(DP.grassLit, pm, 0.2), 0.3), Math.max(1, s * 0.1), { alpha: 0.7 });
+            for (const h of [0.55, 1]) line3(E, m([xr, h, z0]), m([xr, h, z1]), wc(rc, 0.35), Math.max(0.6, s * 0.05), { taper: false, alpha: 0.8 });
+            for (let z = z0; z < z1; z += 2) line3(E, m([xr, 0, z]), m([xr, 1, z]), wc(rc, 0.35), Math.max(0.6, s * 0.05), { taper: false, alpha: 0.8 });
+            for (const l of lamps) line3(E, m([lx, 0, l.z]), m([lx, 4.2, l.z]), wc(lpc, 0.3), Math.max(0.7, s * 0.1), { taper: false, alpha: 0.85 });
+            // the ripples breaking it: level strokes of the water's own (the sky's) paint across it, more and longer nearer to us
+            const top = c.pt([DW.revFoot, DW.water, (z0 + z1) / 2])[1], A = c.pt([DW.revFoot, DW.water, z1])[0], B = c.pt([DW.revFoot, DW.water, z0])[0];
+            for (let k = 0; k < 240; k++) {
+                const v = top + 2 + Math.pow(r(), 0.8) * 140, u = lerp(A, B, r()), l = 8 + r() * 34 * (1 + (v - top) / 50), hi = r() < 0.55;
+                P.stroke(g, [[u - l / 2, v], [u + l / 2, v + (r() - 0.5) * 0.8]], 1 + r() * 1.8 * (1 + (v - top) / 70), hi ? pc(r() < 0.5 ? '#f0d2bc' : '#d8c4c8') : E.L(pc('#3e4a60'), pm, -0.8), { t0: 0.2, t1: 0.2, alpha: hi ? 0.7 : 0.5, seed: 'rr' + k });
+            }
+            for (const l of lamps) {
+                if (!l.on) continue;
+                const q = c.pt([DW.revFoot, DW.water, l.z]), rr = P.rng('jdlg' + Math.round(l.z));
+                for (let k = 0; k < 26; k++) { const v = q[1] + 2 + Math.pow(rr(), 0.8) * 140, w = 3 + rr() * 9 * (1 + (v - q[1]) / 80); P.stroke(g, [[q[0] - w / 2 + (rr() - 0.5) * 4, v], [q[0] + w / 2 + (rr() - 0.5) * 4, v]], 1 + rr() * 1.4, pc(rr() < 0.5 ? '#ffe2a8' : '#ffcf8a'), { t0: 0.3, t1: 0.3, alpha: 0.75 * (1 - (v - q[1]) / 170), seed: 'lg' + k }); }
+                P.glow(g, q[0], q[1] + 40, 9, 60, pc('#ffd89a'), 0.18, 'screen');
+            }
+        });
         // reeds at its foot, in the mist
         for (let k = 0; k < 4; k++) { const u = r(), b = rv(u, 0.02); for (let j = 0; j < 10; j++) { const h = s * (0.5 + r() * 0.9), bx = b[0] + (r() - 0.5) * s * 1.2; P.stroke(g, [[bx, b[1]], [bx + (r() - 0.5) * h * 0.3, b[1] - h]], Math.max(0.6, s * 0.04), r() < 0.5 ? gD : gC, { t0: 1, t1: 0.15, alpha: 0.85, seed: k * 20 + j }); } }
-        // a boat tied at the foot now and then: a small white skiff, its rope up to a ring
+        // a boat tied at the foot now and then: a small white skiff, its rope up to a ring, its own reflection
         if (r() < 0.35) {
             const bz = z0 + 5 + r() * 14, bx = DW.revFoot - 1.4, hull = [[bx, DW.water + 0.55, bz + 2.4], [bx + 0.2, DW.water + 0.05, bz + 2.0], [bx + 0.2, DW.water + 0.05, bz - 1.9], [bx, DW.water + 0.5, bz - 2.3]];
+            E.above(0.95, () => E.fill(hull.map((p) => [p[0], 2 * DW.water - p[1], p[2]]), mix(E.L(pc('#c9c2c4'), [bx, 0, bz], -0.5), E.L(DP.water, pm, -0.4), 0.35), 0.85));
             E.fill(hull, E.L(pc('#e9e2dc'), [bx, 0, bz], -0.3));
             line3(E, [bx, DW.water + 0.5, bz + 2.3], [bx, DW.water + 0.5, bz - 2.3], E.L(pc('#5a7d96'), [bx, 0, bz], -0.2), Math.max(0.8, s * 0.1));
             line3(E, [bx, DW.water + 0.15, bz + 2.0], [bx, DW.water + 0.15, bz - 1.9], E.L(pc('#a5524e'), [bx, 0, bz], -0.3), Math.max(0.6, s * 0.06));
@@ -818,20 +921,25 @@ const Journey = (() => {
             for (let k = 0; k < 9; k++) { const a = r() * 6.28, d = r() * sp; P.dab(E.g, ctr[0] + Math.cos(a) * d, ctr[1] + Math.sin(a) * d, 1.6, 1.6, 0, col, { alpha: 0.9, seed: k }); }
         }
     }
-    // The river: the far bank given back upside down and broken by the ripples, the sky's light in
-    // the ripples' faces, and the mist lying on it, thicker towards the far bank.
+    // The river: the sky given back (the far bank's reflection is painted with the bank, over this),
+    // darker and cooler than the sky itself, ripples catching the bright low sky, a line of foam and
+    // drift where the current runs. The mist lying on it drifts (dawnLive).
     function dawnWater(E) {
         const { g, c } = E, y = DW.water, zA = -70, zB = 80, pm = [36, y, 4];
         const q = (u, v) => c.pt([lerp(25.7, DW.revFoot, v), y, lerp(zB, zA, u)]), base = c.poly([[25.7, y, zB], [25.7, y, zA], [DW.revFoot, y, zA], [DW.revFoot, y, zB]]);
         if (base.length < 3) return;
-        const bb = P.bbox(base), vF = q(0.5, 1)[1], vN = q(0.5, 0)[1];
-        // the bed: the reflection of the far bank: its revetment (just under its foot), then its
-        // grass slope, darker and cooler than the bank itself; the sky low in it nearer to us
-        P.grade(g, base, [0, vF], [0, vN], [E.L(mix(DP.concrete, DP.water, 0.55), pm, -0.6), E.L(mix(DP.grassDark, DP.water, 0.45), pm, -0.7), E.L(mix(DP.grassDark, DP.water, 0.6), pm, -0.8), E.L(mix(pc('#9a90a0'), DP.water, 0.5), pm, -0.5)], { seed: 'jdw/b', join: 0.6, dir: 0, streak: 0.8 });
+        const bb = P.bbox(base);
+        // the bed: the sky mirrored about the horizon (rows of it at the sky's height 2·cy − v), cooled
+        const cell = 24;
+        for (let v = bb.y; v < bb.y + bb.h; v += cell / 2) for (let u = bb.x - cell; u < bb.x + bb.w + cell; u += cell) {
+            const col = mix(dawnSky(u, 2 * CY - v), DP.water, 0.42);
+            g.fillStyle = css(tone(col, -0.04)); g.fillRect(u, v, cell + 1, cell / 2 + 1);
+        }
         g.save(); P.path(g, base); g.clip();
+        P.gouache(g, 0.6);
         const r = P.rng('jdw');
         // the ripples: level strokes, light where they face the sky, darker in their troughs
-        for (let k = 0; k < 900; k++) {
+        for (let k = 0; k < 700; k++) {
             const u = r() * 1.2 - 0.1, v = Math.pow(r(), 0.8), p = q(u, v), s = E.sc([lerp(25.7, DW.revFoot, v), y, 4]), l = s * (0.6 + r() * 2.2), up = r() < 0.4;
             P.stroke(g, [[p[0] - l / 2, p[1]], [p[0] + l / 2, p[1] + (r() - 0.5) * 0.6]], Math.max(0.7, s * 0.03), up ? E.L(mix(pc('#f1cdb0'), pc('#c5b6bc'), r()), pm, 0.6) : E.L(tone(DP.water, -0.12), pm, -0.9), { t0: 0.2, t1: 0.2, alpha: up ? 0.5 : 0.4, seed: k });
         }
@@ -839,22 +947,26 @@ const Journey = (() => {
         for (let k = 0; k < 18; k++) { const u = 0.45 + r() * 0.55, v = r() * 0.8, p = q(u, v), l = 30 + r() * 120; rule(g, [p[0] - l / 2, p[1]], [p[0] + l / 2, p[1]], pc('#ffe9c4'), 1 + r() * 1.5, { alpha: 0.55, dry: 0.4 }); }
         // a line of foam and drift where the current runs
         for (let k = 0; k < 40; k++) { const u = r() * 1.1 - 0.05, v = 0.35 + 0.08 * P.n1(77, u * 9), p = q(u, v); P.dab(g, p[0], p[1], 3 + r() * 8, 1 + r() * 1.4, 0, E.L(pc('#e6d8d2'), pm, 0.3), { alpha: 0.6, seed: k }); }
-        // the mist: soft level sheets lying on the water, thick under the far bank, thin towards us
-        for (let k = 0; k < 40; k++) {
-            const v0 = 0.3 + Math.pow(r(), 0.6) * 0.7, u0 = r() * 1.3 - 0.15, p = q(u0, v0), w = 120 + r() * 420, hh = 4 + r() * 14;
-            P.glow(g, p[0], p[1], w, hh, DP.mist, 0.18 + 0.3 * v0, 'source-over');
-        }
-        for (let k = 0; k < 60; k++) { const v0 = 0.5 + r() * 0.5, p = q(r(), v0), l = 60 + r() * 200; P.stroke(g, [[p[0] - l / 2, p[1]], [p[0], p[1] - 2 + r() * 4], [p[0] + l / 2, p[1] + (r() - 0.5) * 3]], 3 + r() * 6, DP.mist, { t0: 0.05, t1: 0.05, alpha: 0.3, seed: k }); }
         g.restore();
-        // the mist risen over the far revetment's foot (it veils the bank's lowest metre)
-        const top = c.pt([DW.revFoot, y + 1.6, 4])[1], foot = c.pt([DW.revFoot, y, 4])[1];
-        P.soft(g, 14, (gg) => {
-            const gr = gg.createLinearGradient(0, top - 10, 0, foot + 30);
-            gr.addColorStop(0, css(DP.mist, 0)); gr.addColorStop(0.45, css(DP.mist, 0.55)); gr.addColorStop(1, css(DP.mist, 0.75));
-            gg.fillStyle = gr; gg.fillRect(bb.x - 60, top - 10, bb.w + 120, foot - top + 40);
-        });
     }
-    // live: the mist's wisps drifting on the water, the mast's red light, the bridge's lights, glints on twos
+    // The mist on the river: banks of it lying on the water, a few metres to a dozen long and up to a
+    // metre and a half thick, each lumpy, its top catching the bright sky, its underside rose-grey,
+    // drifting downstream (+z, screen-left) at half a metre a second; a low veil of it all along the
+    // far bank's foot. Deterministic: bank i's place is a hash of i, its z the drift's.
+    const MIST = (() => { const out = []; for (let i = 0; i < 26; i++) { const r = P.rng('jdmb' + i); out.push({ z: -150 + i * 11 + r() * 6, len: 5 + r() * 7, x: 28 + r() * 18, th: 0.5 + r() * 1.0, seed: i, v: 0.38 + r() * 0.14 }); } return out; })();
+    function mistBank(g, c, b, zc) {
+        const r = P.rng('jdmk' + b.seed), n = Math.max(4, Math.round(b.len / 1.4));
+        const mid = c.pt([b.x, DW.water + b.th * 0.5, zc]);
+        if (mid[0] < -400 || mid[0] > W + 400) return;
+        for (let k = 0; k < n; k++) {
+            const u = (k + 0.5) / n, z = zc + (u - 0.5) * b.len, h = b.th * (0.55 + 0.45 * Math.sin(Math.PI * u)) * (0.7 + 0.5 * r());
+            const p = c.pt([b.x + (r() - 0.5) * 1.5, DW.water + h * 0.5, z]), s = c.F / Math.max(1, c.depth([b.x, 0, z]));
+            P.glow(g, p[0], p[1], s * (b.len / n) * 1.4, s * h * 0.8, DP.mist, 0.5, 'source-over');
+            P.glow(g, p[0], p[1] + s * h * 0.3, s * (b.len / n) * 1.1, s * h * 0.35, pc('#d4b0b6'), 0.3, 'source-over');
+            P.glow(g, p[0] + s * 0.2, p[1] - s * h * 0.35, s * (b.len / n) * 0.9, s * h * 0.22, pc('#fff4de'), 0.5, 'source-over');
+        }
+    }
+    // live: the mist's banks, the mast's red light, the bridge's lights
     function dawnLive(zc, t) {
         const out = [];
         out.push({ d: 2690, draw: (g, c) => { const on = Math.floor(t * 1.2) % 2 === 0, p = c.pt([2700, 96 - TY, 4 - (420 * 2700) / F]); if (on) { P.glow(g, p[0], p[1], 9, 9, pc('#ff6a5c'), 0.5, 'screen'); P.dab(g, p[0], p[1], 2.4, 2.4, 0, pc('#ff8a70')); } } });
@@ -862,15 +974,19 @@ const Journey = (() => {
             const T = DW.truss;
             for (const [x, col] of [[T.pier - 11.5, '#7de4b0'], [T.pier + 11.5, '#7de4b0'], [T.pier, '#ff6a5c']]) { const p = c.pt([x, T.yb - 0.9, T.zn - 0.2]); if (p[0] > -20 && p[0] < W + 20) { P.glow(g, p[0], p[1], 7, 7, pc(col), 0.45, 'screen'); P.dab(g, p[0], p[1], 2.2, 2.2, 0, pc(col)); } }
         } });
-        // the mist's wisps, drifting slowly downstream (screen-left) over the water and the far foot
-        out.push({ d: 26, draw: (g, c) => {
-            const tt = twos(t), r = P.rng('jdmist');
-            for (let k = 0; k < 9; k++) {
-                const x = lerp(30, DW.revFoot - 0.5, r()), z0 = -10 + r() * 30 + tt * (0.35 + r() * 0.3), yy = DW.water + 0.2 + r() * 1.2, p = c.pt([x, yy, z0]), s = c.F / Math.max(1, c.depth([x, yy, z0]));
-                if (p[0] < -300 || p[0] > W + 300) continue;
-                P.glow(g, p[0], p[1], s * (3 + r() * 4), s * (0.35 + r() * 0.3), DP.mist, 0.22, 'source-over');
-            }
+        // the veil along the far foot (it hides the bank's lowest metre), then the banks, the far ones first
+        out.push({ d: 49, draw: (g, c) => {
+            const top = c.pt([DW.revFoot, DW.water + 1.6, zc])[1], foot = c.pt([DW.revFoot, DW.water, zc])[1];
+            const gr = g.createLinearGradient(0, top - 6, 0, foot + 14);
+            gr.addColorStop(0, css(DP.mist, 0)); gr.addColorStop(0.5, css(DP.mist, 0.45)); gr.addColorStop(1, css(DP.mist, 0.6));
+            g.fillStyle = gr; g.fillRect(-20, top - 6, W + 40, foot - top + 20);
         } });
+        const tt = twos(t);
+        for (const b of [...MIST].sort((a, b2) => b2.x - a.x)) {
+            const z = b.z + tt * b.v;
+            if (Math.abs(z - zc) > 120) continue;
+            out.push({ d: dep(b.x), draw: (g, c) => mistBank(g, c, b, z) });
+        }
         return out;
     }
 

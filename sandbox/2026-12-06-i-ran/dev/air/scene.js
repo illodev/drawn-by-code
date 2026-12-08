@@ -12,6 +12,7 @@
 //   10–11  coast        (159–161)
 //   11–12  curve        (161–163) at the push-in's start        12–13 curve, pushed in
 //   13–14  morning      (164–165, the white's sky)               14–15 morning, the outro's rise and its cloud
+//   15–16  aurora without SkyEv's curtains (to judge the sky under them)
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/air/scene.js --at 0.5,1.5 --size 1440
 (() => {
@@ -36,26 +37,33 @@
         ['wires', 151.2, null], ['wires', 152.3, null],
         ['avenue', 154.15, null], ['avenue', 154.9, null],
         ['aurora', 155.6, null, { psi: Math.PI }],
-        ['cloudtops', 157.2, 1], ['cloudtops', 158.4, 12],
+        ['cloudtops', 157.2, 'lead'], ['cloudtops', 158.4, 'lead'],
         ['coast', 159.5, null],
         ['curve', 161.2, null, { push: 0.05 }], ['curve', 162.8, null, { push: 0.95 }],
         ['morning', 164.6, null], ['morning', 183, null, { rise: 1, cloud: { away: 0.4 }, figs: false }],
+        ['aurora', 155.6, null, { psi: Math.PI, noEv: true }],
     ];
     const RAW = false;   // (true: the painting without the film's finish, to judge the paint)
     Motion.scene({
         fps: 24, duration: PAGES.length, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js',
             DIR + 'song.js', DIR + 'cast/hands.js', DIR + 'cast/hand3.js', DIR + 'cast/akane.js', DIR + 'cast/riku.js', DIR + 'cast/gull.js', DIR + 'cast/mob.js',
-            DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/air.js'],
+            DIR + 'sets/konbini.js', DIR + 'sets/sky.js', DIR + 'sets/town.js', DIR + 'sets/avenue.js', DIR + 'sets/road.js', DIR + 'sets/crossing.js', DIR + 'sets/skyev.js', DIR + 'sets/air.js'],
         fonts: [{ family: 'Hand', src: 'fonts/PatrickHand-Regular.ttf' }, { family: 'Anton', src: 'fonts/Anton-latin.woff2' }],
         shots: PAGES.map((p, i) => [i, i + 1, p[0] + ' ' + p[1]]),
         draw(g, t, env) {
             const i = Math.min(PAGES.length - 1, Math.floor(t)), [v, bar, run, extra = {}] = PAGES[i];
             if (!Air.VIEWS[v]) { g.fillStyle = '#333'; g.fillRect(0, 0, 1440, 1080); return; }
             const tt = B(bar) + (t - i) * 0.5, o = { ...extra };
-            if (run !== null) o.z = run + Air.SPEED * (tt - B(bar));
+            if (run === 'lead') o.z = Air.SPEED * (tt - B(149));   // (the lead's clock: runAt(t).d)
+            else if (run !== null) o.z = run + Air.SPEED * (tt - B(bar));
             const figs = extra.figs !== false && v !== 'avenue' && v !== 'morning';
-            Air.back(g, env, v, tt, { ...o, between: figs ? (gg) => pair(gg, v, tt, extra) : undefined });
+            const between = (gg) => {
+                // (the aurora's curtains are sets/skyev.js's, drawn with this view's lens)
+                if (v === 'aurora' && !extra.noEv && typeof SkyEv !== 'undefined') SkyEv.inside(gg, env, tt, 1 - (tt - B(155)) / (B(157) - B(155)), { ...Air.VIEWS.aurora.ins, t0: B(155) });
+                if (figs) pair(gg, v, tt, extra);
+            };
+            Air.back(g, env, v, tt, { ...o, between });
             Air.fore(g, env, v, tt, o);
             if (v === 'avenue') {   // the walkman's fall: a stand-in (the lead draws it with cast/walkman.js)
                 const f = Air.fall(tt);

@@ -46,10 +46,10 @@ const Town = (() => {
     // sits with his back against the machine's front (the tray on his left), run the line he runs
     // in along; on the ground akane stands on the pitcher's mound, riku at the top of the bank)
     const SIT = [-26.62, 146.66, 7.5], AKANE = [5.54, -199.8, 2.05], TOP = [-26.2, -204, 7.5];
-    // (first light: RIKU_D a step from her towards second base, facing her (PSI_D, the way he faces
+    // (first light: RIKU_D a step from her towards home, facing her (PSI_D, the way he faces
     // once she has gone: atan2(dx, dz)); RIKU_IN where he steps into the column; HAND_D his right
     // hand at his chest, held out towards her)
-    const RIKU_D = [6.25, -199.57, 2.05], RIKU_IN = [5.92, -199.68, 2.05], HAND_D = [5.92, -199.68, 3.25], PSI_D = Math.atan2(-0.951, -0.309);
+    const RIKU_D = [4.83, -200.03, 2.05], RIKU_IN = [5.16, -199.92, 2.05], HAND_D = [5.16, -199.92, 3.25], PSI_D = Math.atan2(0.951, 0.309);
     const VIEWS = {
         sky: { eye: [-27.5, 9.1, -60], yaw: -62, f: 1500, cy: 965 },
         mouth: { eye: [-6, 3.2, 40], yaw: 0, f: 1500, cy: 660 },
@@ -72,16 +72,18 @@ const Town = (() => {
         feet: { eye: [-27.85, 7.73, -202.55], yaw: 132, f: 1300, cy: 420, night: true, near: true, marks: { riku: TOP, akane: AKANE } },
         // bars 131–149: the ground at first light (the solo's end, verse 3), the night's plan in the
         // morning (FIRST LIGHT below). She on the mound (her verse 2 mark), he a step from her
-        // towards second base, the two facing; every view but upBeam has him on the left and her on
-        // the right, the sunrise's glow behind them. pitch: degrees the camera looks up (down if
+        // towards home (the way he came down from the bank), the two facing. Every view but upBeam
+        // looks down the river (yaw −18, the west, still blue, the last stars) from upstream of
+        // them, square to the line between them: he on the left, she on the right, the sunrise's
+        // glow behind the camera on their faces. pitch: degrees the camera looks up (down if
         // negative); fall rises with them (o.rise).
-        groundDawn: { eye: [0.36, 3.2, -180.5], yaw: 165, f: 850, cy: 860, night: true, dawn: true, marks: { akane: AKANE, riku: RIKU_D, y: AKANE[2] } },
-        twoDawn: { eye: [4.85, 3.55, -196.45], yaw: 162, f: 1700, cy: 560, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D } },
-        handDawn: { eye: [5.58, 2.95, -198.63], yaw: 162, f: 1500, cy: 900, night: true, dawn: true, near: true, marks: { riku: RIKU_D, hand: HAND_D } },
-        upBeam: { eye: [9.58, 2.6, -198.49], yaw: -108, pitch: 45, f: 600, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D, rikuPsi: PSI_D } },
-        side: { eye: [5.17, 2.65, -196.24], yaw: 162, pitch: 18, f: 900, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D, step: RIKU_IN, rikuPsi: PSI_D } },
-        feetDawn: { eye: [5.22, 2.35, -198.47], yaw: 150, f: 1300, cy: 420, night: true, dawn: true, near: true, marks: { riku: RIKU_IN, akane: AKANE } },
-        fall: { eye: [10.2, 6.2, -198.36], yaw: -107, pitch: -35, f: 750, night: true, dawn: true, rise: true, marks: { akane: AKANE, riku: RIKU_D } },
+        groundDawn: { eye: [11.36, 3.2, -218.94], yaw: -18, f: 850, cy: 860, night: true, dawn: true, marks: { akane: AKANE, riku: RIKU_D, y: AKANE[2] } },
+        twoDawn: { eye: [6.23, 3.55, -203.15], yaw: -18, f: 1700, cy: 560, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D } },
+        handDawn: { eye: [5.5, 2.95, -200.97], yaw: -18, f: 1500, cy: 900, night: true, dawn: true, near: true, marks: { riku: RIKU_D, hand: HAND_D } },
+        upBeam: { eye: [1.5, 2.6, -201.11], yaw: 72, pitch: 45, f: 600, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D, rikuPsi: PSI_D } },
+        side: { eye: [5.91, 2.65, -203.36], yaw: -18, pitch: 18, f: 900, night: true, dawn: true, near: true, marks: { akane: AKANE, riku: RIKU_D, step: RIKU_IN, rikuPsi: PSI_D } },
+        feetDawn: { eye: [6.06, 2.35, -200.99], yaw: -40, f: 1300, cy: 420, night: true, dawn: true, near: true, marks: { riku: RIKU_IN, akane: AKANE } },
+        fall: { eye: [6.57, 6.2, -204.2], yaw: -18, pitch: -35, f: 750, night: true, dawn: true, rise: true, marks: { akane: AKANE, riku: RIKU_D } },
     };
     const TILT = 905;
     const T = {
@@ -270,8 +272,10 @@ const Town = (() => {
     let DAWN = false;
     const skyN = (az, el) => (DAWN ? Sky.dawnAt(az, el) : Sky.nightAt(az, el));
     const unitV = (az, el) => [Math.cos(el * DEG) * Math.sin(az * DEG), Math.sin(el * DEG), Math.cos(el * DEG) * Math.cos(az * DEG)];
-    const EASTV = unitV(Sky.DSUN ? Sky.DSUN.az : 158, 8), SLATE = pc('#4c5674'), EGLOW = pc('#f1cd9a'), SKYL = pc('#a3adc4'), MISTC = pc('#d6d4da'), DLIGHT = 0.36;
-    const DAWNPAL = { haze: pc('#9fa2b6'), hill: pc('#6c7290'), water: pc('#4a556e'), sil: pc('#3c4058') };
+    // (the morning's own paints are written as they must land after the print, tgt, as the night's
+    // are: through the print's warm cast a cel paint's blue-grey lands a dead grey, its mist beige)
+    const EASTV = unitV(Sky.DSUN ? Sky.DSUN.az : 158, 8), SLATE = tgt('#3d4664'), EGLOW = tgt('#d8b484'), SKYL = tgt('#7c869c'), MISTC = tgt('#9a9b9e'), DLIGHT = 0.36;
+    const DAWNPAL = { haze: tgt('#7f8396'), hill: tgt('#5a6280'), water: tgt('#48516a'), sil: tgt('#353b54') };
     function litD(c, col, n, p, k = 1) {
         const d = Math.max(0.5, c.dist(p)), nl = Math.hypot(n[0], n[1], n[2]) || 1, ny = n[1] / nl, ne = (n[0] * EASTV[0] + n[1] * EASTV[1] + n[2] * EASTV[2]) / nl;
         const v0 = (0.7 + 0.07 * Math.max(0, ny) + 0.06 * Math.max(0, ne) - (ny < -0.3 ? 0.1 : 0)) * k;
@@ -288,10 +292,10 @@ const Town = (() => {
     // paint at first light while fn runs
     function withDawn(fn) {
         if (DAWN) return fn();
-        const keep = [NIGHT_HAZE, HILLN, WATERN, SILC];
+        const keep = [NIGHT_HAZE, HILLN, WATERN, SILC, PYLONS];
         DAWN = true;
-        NIGHT_HAZE = DAWNPAL.haze; HILLN = DAWNPAL.hill; WATERN = DAWNPAL.water; SILC = DAWNPAL.sil;
-        try { return fn(); } finally { DAWN = false; [NIGHT_HAZE, HILLN, WATERN, SILC] = keep; }
+        NIGHT_HAZE = DAWNPAL.haze; HILLN = DAWNPAL.hill; WATERN = DAWNPAL.water; SILC = DAWNPAL.sil; PYLONS = PYLONS_D;
+        try { return fn(); } finally { DAWN = false; [NIGHT_HAZE, HILLN, WATERN, SILC, PYLONS] = keep; }
     }
     // the painting with its lights laid over the one without them, at k of what they add
     function addLights(gg, lc, k) {
@@ -1936,7 +1940,11 @@ const Town = (() => {
     // A high-tension line crossing the valley upstream (night only): lattice towers on either
     // bank and out over the land, their cables sagging across the river, a red light on each top.
     // And beyond it a road bridge over the river, its lamps in a row and in the water.
-    const PYLONS = [[-266, 0], [-56, -160], [154, -320], [364, -480]];
+    const PYLONS_N = [[-266, 0], [-56, -160], [154, -320], [364, -480]];
+    // (at first light the line stands 60 m further upstream: the cameras round the mound look up,
+    // and the line would cross the sky right over the cloud; nothing sees both hours together)
+    const PYLONS_D = PYLONS_N.map(([x, z]) => [x, z - 60]);
+    let PYLONS = PYLONS_N;
     // (a silhouette against the night sky: darker than the sky behind it, a little of the haze far off)
     let SILC = tgt('#26263f');
     const silN = (c, p) => mix(SILC, NIGHT_HAZE, 0.4 * (1 - Math.exp(-c.dist(p) / 700)));
@@ -2094,7 +2102,8 @@ const Town = (() => {
     }
     function field(g, c) {
         const ctr = [BASES.mound[0], FY, BASES.mound[1]];
-        if (c.depth(ctr) < -40 || !inFrame(c, ctr, 1400)) return;
+        // (inFrame wants a thing 6 m off: the views at first light stand on the mound itself)
+        if (c.depth(ctr) < -40 || (!(c.dawn && c.dist(ctr) < 40) && !inFrame(c, ctr, 1400))) return;
         const P3 = (xz, y = FY) => [xz[0], y, xz[1]], s = c.scaleAt(ctr) || 1, up = [0, 1, 0], r = P.rng('field');
         // (at night the grade triples a small difference: the marks in the earth stay near its value)
         // (seen from far at night the haze would take the worn earth into the grass: it is kept apart)
@@ -3278,6 +3287,13 @@ const Town = (() => {
         if (best) { const lx = best[0] - x, ly = best[1] - p[1], lz = best[2] - z, ll = Math.hypot(lx, ly, lz) || 1; n[0] += (lx / ll) * k * 0.8; n[1] += (ly / ll) * k * 0.8; n[2] += (lz / ll) * k * 0.8; }
         void ev;
         return nightPaint(c, cc, n, p);
+    }
+    // (where the round cloud waits in groundDawn, on the frame: 17 m over her mark, as sets/skyev.js
+    // puts it, and its size for SkyEv.round in screen space: the 3 m cloud at that depth over its 34 px)
+    {
+        const c = cam('groundDawn'), p = [AKANE[0], PLAIN + 17, AKANE[1]], q = c.pt(p);
+        VIEWS.groundDawn.marks.cloud = [Math.round(q[0]), Math.round(q[1])];
+        VIEWS.groundDawn.marks.cloudSize = Math.round(((3 * VIEWS.groundDawn.f) / c.depth(p) / 34) * 100) / 100;
     }
     /** under() as a light for a figure standing at (x, y, z): (col, k) → colour. */
     const light = (view, x, y, z, t = 0, ev) => (col, k = 0) => under(view, col, x, z, y, t, k, ev);

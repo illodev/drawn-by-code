@@ -1,6 +1,7 @@
 // i-ran · dev · the outro's morning, bars 165–173 (271.84–285.01 s): the avenue waking at dawn, in
 // the three shots Avenue proposes (see «the morning» in sets/avenue.js): the wide down the avenue
 // (bars 165–168), the row past the left row in the sun (168–170) and the greengrocer's (170–173).
+// The greengrocer is drawn ({ grocer: true }) for his hand check; the outro takes him once it passes.
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/road/dawn.js --at 272,274,276,277.5,279.5,281,283,284.5 --size 1440
 (() => {

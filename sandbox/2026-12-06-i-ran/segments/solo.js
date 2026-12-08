@@ -19,10 +19,13 @@
     const beat = (B(117) - B(113)) / 16;
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
-    const camOf = (c) => {
-        const f = (x, y, z) => { const p = c.pt ? c.pt([x, y, z]) : c.P({ x, y, z }); return c.pt ? [p[0], p[1], c.scaleAt([x, y, z])] : [p.x, p.y, p.s]; };
+    // (lift: a figure whose own ground is at height y0 in the set, e.g. kneeling on a bench)
+    const camOf = (c, lift = 0) => {
+        const f = (x, y, z) => { y += lift; const p = c.pt ? c.pt([x, y, z]) : c.P({ x, y, z }); return c.pt ? [p[0], p[1], c.scaleAt([x, y, z])] : [p.x, p.y, p.s]; };
         f.eye = c.eye; f.fwd = c.fwd; return f;
     };
+    // Night's marks are [x, y, z] (y the seat's or bench's top); Town's and the others' are [x, z, y?]
+    const nightAt = (p, d) => { p = p ?? d; return { x: p[0], y: p[1], z: p[2] }; };
     // a global by name, seen also when it is a top-level const (not on window)
     const G = (name) => { try { return eval(`typeof ${name} !== 'undefined' ? ${name} : null`); } catch (e) { return null; } };
     const fn = (obj, key) => { const o = G(obj); return o && typeof o[key] === 'function' ? o[key].bind(o) : null; };
@@ -47,8 +50,13 @@
         const tt = twos(t, T(113));
         const ka = { take: smooth(PH.take - beat * 0.5, PH.take, tt), tilt: smooth(PH.tilt, PH.tilt + beat, tt), on: smooth(PH.lift, PH.on, tt) };
         const ar = m.akane ?? [0.4, 0.6, -2.4], rr = m.riku ?? [0, 0, 0];
-        AkaneFig.draw(g, camOf(c), ar[0], ar[1], Journey.light(v, ar[0], ar[1], 0, t), { view: 'crouch', t, psi: ar[2], holdOut: 1 - ka.take, tilt: ka.tilt, phones: ka.on });
-        RikuFig.kneel(g, camOf(c), rr[0], rr[1], Journey.light(v, rr[0], rr[1], 0, t), { psi: rr[2] ?? 0, camera: c, take: ka.take, phonesTo: ka.on, phonesTarget: 'akane' });
+        // the hand-over between the two figures: where her held walkman is, and where her ears are
+        // (world points from her drawing), so that his hands go to them; while phonesTo is between
+        // 0 and 1 he draws the headphones in his hands, at 1 she wears them
+        const ao = { view: 'crouch', t, psi: ar[2], holdOut: 1 - ka.take, tilt: ka.tilt, phones: ka.on >= 1 ? 1 : 0 };
+        const held = AkaneFig.HELD?.(ar[0], ar[1], ao), ears = AkaneFig.EARS?.(ar[0], ar[1], ao);
+        AkaneFig.draw(g, camOf(c), ar[0], ar[1], Journey.light(v, ar[0], ar[1], 0, t), ao);
+        RikuFig.kneel(g, camOf(c), rr[0], rr[1], Journey.light(v, rr[0], rr[1], 0, t), { psi: rr[2] ?? 0, camera: c, take: ka.take, walkmanAt: held, phonesTo: ka.on, phonesAt: ears });
         Journey.fore?.(g, env, v, t, {});
     }
 
@@ -66,11 +74,12 @@
     // on it; the town's lights slide across the glass and her face; he sits beside her, looking at
     // her. The sweeps are the set's (Night.trainLight) and light both figures.
     function train(g, t, env) {
-        const v = 'train', m = marks('Night', v), a = m.akane ?? [0, 0], r = m.riku ?? [0.7, 0];
+        const v = 'train', m = marks('Night', v), a = nightAt(m.akane, [-0.62, 0.45, 1.02]), r = nightAt(m.riku, [0.28, 0.45, 0.98]);
         const between = (gg) => {
             const c = Night.cam(v);
-            RikuFig.sit(gg, camOf(c), r[0], r[1], lightOf('Night', v, r[0], 0.45, r[1], t), { psi: m.rikuPsi ?? 0, t, look: 'akane', camera: c, seat: true });
-            AkaneFig.draw(gg, camOf(c), a[0], a[1], lightOf('Night', v, a[0], 0.45, a[1], t), { view: 'window', t, phones: 1, psi: m.akanePsi ?? Math.PI });
+            // he sits on the bench (seat: its top's height); she kneels on it (her knees' ground lifted to the top)
+            RikuFig.sit(gg, camOf(c), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.45, r.z, t), { psi: m.rikuPsi ?? 0, t, look: 'akane', camera: c, seat: r.y });
+            AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.45, a.z, t), { view: 'window', t, phones: 1, psi: m.akanePsi ?? Math.PI, y: a.y });
         };
         Night.back(g, env, v, t, { between });
         Night.fore(g, env, v, t, {});
@@ -83,8 +92,8 @@
     function crane(g, t, env) {
         const v = 'crane', c = Night.cam(v), m = marks('Night', v), laugh = smooth(T(120), T(120) + beat, twos(t, T(119)));
         const between = (gg) => {
-            AkaneFig.pressed?.(gg, c, t, { at: m.face, laugh, phones: 1, light: lightOf('Night', v, 0, 1.2, 0, t) });
-            RikuFig.joystick?.(gg, c, t, { at: m.stick, light: lightOf('Night', v, 0, 0.9, 0, t) });
+            AkaneFig.pressed?.(gg, c, t, { at: m.akane, laugh, phones: 1, light: lightOf('Night', v, 0, 1.2, 0, t) });
+            RikuFig.joystick?.(gg, c, t, { at: m.riku, light: lightOf('Night', v, 0, 0.9, 0, t) });
         };
         Night.back(g, env, v, t, { between });
         Night.fore(g, env, v, t, { face: m.face });
@@ -100,8 +109,9 @@
     function boothFrame(g, t, env, pose) {
         const v = 'booth', m = marks('Night', v), c = Night.cam(v), L = (x) => lightOf('Night', v, x, 0.9, 0, t);
         const between = (gg) => {
-            RikuFig.booth(gg, camOf(c), m.riku?.[0] ?? 0.25, m.riku?.[1] ?? 0, L(0.25), { pose, t, camera: c });
-            AkaneFig.booth(gg, camOf(c), m.akane?.[0] ?? -0.25, m.akane?.[1] ?? 0, L(-0.25), { pose, t, phones: 1 });
+            const r = nightAt(m.riku, [0.2, 0.45, 0.76]), a = nightAt(m.akane, [-0.2, 0.45, 0.76]);
+            RikuFig.booth(gg, camOf(c), r.x, r.z, L(r.x), { pose, t, camera: c, seat: r.y });
+            AkaneFig.booth(gg, camOf(c), a.x, a.z, L(a.x), { pose, t, phones: 1, camera: c, seat: a.y });
         };
         Night.back(g, env, v, t, { between, pose });
         Night.fore(g, env, v, t, { pose });
@@ -170,8 +180,9 @@
         const v = 'roof', m = marks('Night', v), dawn = smooth(T(129), T(131), t), lean = smooth(B(130), B(130, 2), twos(t, T(129)));
         const between = (gg) => {
             const c = Night.cam(v);
-            RikuFig.sit(gg, camOf(c), m.riku?.[0] ?? 0.3, m.riku?.[1] ?? 0, lightOf('Night', v, 0.3, 0.5, 0, t), { psi: m.rikuPsi ?? 0, t, ground: true, camera: c, shoulder: lean });
-            AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? -0.3, m.akane?.[1] ?? 0, lightOf('Night', v, -0.3, 0.5, 0, t), { view: 'sit', t, phones: 1, lean });
+            const r = nightAt(m.riku, [0.3, 0, 0]), a = nightAt(m.akane, [-0.3, 0, 0]);
+            RikuFig.sit(gg, camOf(c, r.y), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.5, r.z, t), { psi: m.rikuPsi ?? 0, t, ground: true, camera: c, shoulder: lean });
+            AkaneFig.draw(gg, camOf(c, a.y), a.x, a.z, lightOf('Night', v, a.x, a.y + 0.5, a.z, t), { view: 'sit', t, phones: 1, lean, psi: m.akanePsi });
         };
         Night.back(g, env, v, t, { between, dawn });
         Night.fore(g, env, v, t, { dawn });
@@ -183,12 +194,13 @@
     // back to him (bar 132).
     function firstLight(g, t, env) {
         if (t < T(132)) {
-            const v = 'groundDawn', c = Town.back(g, env, v, t, { dawn: 1 }) ?? Town.cam(v), m = marks('Town', v);
-            G('SkyEv')?.round?.(g, env, ...(m.cloud ?? [720, 200]), t, { world: 'dawn', size: 2 });
+            // the round cloud waiting over the ground, lit from inside (where verse 3's beam comes from)
+            const v = 'groundDawn', S = G('SkyEv'), ev = { cloud: { k: 1, glow: smooth(T(131), B(131, 2), twos(t, T(131))), to: 0 }, beam: 0, aurora: 0, hour: 'dawn', t: twos(t) };
+            const c = Town.back(g, env, v, t, S ? S.sky(env, v, t, ev, { dawn: 1, events: ev }) : { dawn: 1 }) ?? Town.cam(v), m = marks('Town', v);
             const a = m.akane ?? [5.5, -185.2], r = m.riku ?? [6.2, -185.4], y0 = m.y ?? 0;
             const cam = (x, y, z) => camOf(c)(x, y + y0, z);
             RikuFig.stand(g, cam, r[0], r[1], lightOf('Town', v, r[0], 1, r[1], t), { t, look: 'up', camera: c });
-            AkaneFig.draw(g, cam, a[0], a[1], lightOf('Town', v, a[0], 1, a[1], t), { view: 'ground', t, phones: 1, lookUp: smooth(T(131), B(131, 2), twos(t, T(131))) });
+            AkaneFig.draw(g, cam, a[0], a[1], lightOf('Town', v, a[0], 1, a[1], t), { view: 'groundDawn', t, phones: 1, lookUp: smooth(T(131), B(131, 2), twos(t, T(131))) });
             Town.fore?.(g, env, v, t, { dawn: 1 });
             return;
         }

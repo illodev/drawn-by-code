@@ -60,17 +60,28 @@
     // one for each light, each its own colour: the aurora's green and magenta and the lamps' white.
     // A shadow is his figure drawn again, flattened onto the ground about his feet away from its
     // light, tinted and laid on with multiply.
-    const SHADOWS = [
-        { dir: [-1.05, 0.22], col: 'rgba(40,120,92,0.55)' },    // from the aurora's green, up and to the right
-        { dir: [0.85, 0.26], col: 'rgba(132,46,120,0.5)' },     // its magenta, to the left
-        { dir: [0.12, 0.34], col: 'rgba(34,38,72,0.6)' },       // the lamp's white, nearly under him
-    ];
+    // The lights' directions come from the sky's events (SkyEv.auroraLight: the curtains' green and
+    // magenta, where they hang at that moment) and the lamp at the path's edge; SkyEv.shadowShear
+    // turns each into the flattening about his feet. Each shadow is tinted the colour of what still
+    // lights it: where the green is blocked the magenta and the lamp remain, and so on.
+    const SKY = () => (typeof SkyEv !== 'undefined' ? SkyEv : null);
+    const SHADE = { green: 'rgba(118,52,112,0.5)', magenta: 'rgba(38,112,90,0.5)', lamp: 'rgba(34,38,72,0.6)' };
+    const LAMP = [0.18, 0.92, -0.34];   // from his feet towards the lamp: high, a little ahead and behind
+    const FALLBACK = [{ dir: [-1.05, 0.22], col: SHADE.green }, { dir: [0.85, 0.26], col: SHADE.magenta }, { dir: [0.12, 0.34], col: SHADE.lamp }];
+    function shadowSet(c, foot3, t) {
+        const S = SKY();
+        if (!S || !S.auroraLight || !S.shadowShear) return FALLBACK;
+        const A = S.auroraLight(t, 1), out = [];
+        for (const l of A.lights) out.push({ dir: S.shadowShear(c, foot3, l.dir), col: SHADE[l.name] ?? SHADE.lamp, a: Math.min(1, l.a / 0.3) });
+        out.push({ dir: S.shadowShear(c, foot3, LAMP), col: SHADE.lamp, a: 1 });
+        return out;
+    }
     let shCv = null;
-    function shadows(g, drawFig, foot) {
+    function shadows(g, drawFig, foot, set = FALLBACK) {
         const cv = g.canvas, m = g.getTransform();
         if (!shCv || shCv.width !== cv.width) { shCv = document.createElement('canvas'); shCv.width = cv.width; shCv.height = cv.height; }
         const e = shCv.getContext('2d');
-        for (const S of SHADOWS) {
+        for (const S of set) {
             e.setTransform(1, 0, 0, 1, 0, 0);
             e.globalCompositeOperation = 'source-over';
             e.clearRect(0, 0, cv.width, cv.height);
@@ -85,20 +96,24 @@
             g.save();
             g.setTransform(1, 0, 0, 1, 0, 0);
             g.globalCompositeOperation = 'multiply';
+            g.globalAlpha = S.a ?? 1;
             g.filter = 'blur(1.2px)';
             g.drawImage(shCv, 0, 0);
             g.restore();
         }
     }
     function aurora(g, t, env) {
-        const w = runAt(t), T = Town, v = 'crest';
-        const c = T.back(g, env, v, t, { t0: T105, dur: T107 - T105, z: w.d, run: true, events: { aurora: 1 } }) ?? T.cam(v);
+        const w = runAt(t), T = Town, v = 'crest', S = SKY(), ev = { aurora: 1, t: twos(t) };
+        const o = { t0: T105, dur: T107 - T105, z: w.d, run: true, events: ev };
+        const c = T.back(g, env, v, t, S ? S.sky(env, v, t, ev, o) : o) ?? T.cam(v);
+        if (S && S.auroraWash) S.auroraWash(g, v, t, 1);
         const m = T.VIEWS[v].marks ?? {}, line = m.run ?? [-27.6, 0], x = line[0], z = line[1] + w.d, y0 = T.VIEWS[v].marks?.y ?? 7.5;
         const cam = (xx, yy, zz) => camOf(c)(xx, yy + y0, zz);
-        const L = T.under ? (col, k) => T.under(v, col, x, z, y0, t, k, { aurora: 1 }) : (col) => CelPaint.C(col);
-        const foot = cam(x, 0, z);
-        shadows(g, (e) => runner(e, { ...c, pt: (p) => c.pt([p[0], p[1] + y0, p[2]]), scaleAt: (p) => c.scaleAt([p[0], p[1] + y0, p[2]]) }, x, z, L, w.ph), foot);
-        runner(g, { ...c, pt: (p) => c.pt([p[0], p[1] + y0, p[2]]), scaleAt: (p) => c.scaleAt([p[0], p[1] + y0, p[2]]) }, x, z, L, w.ph);
+        const tint = S && S.auroraLight ? S.auroraLight(t, 1).tint : null;
+        const L = T.under ? (col, k) => { const b = T.under(v, col, x, z, y0, t, k, ev); return tint ? tint(b, k) : b; } : (col) => CelPaint.C(col);
+        const foot = cam(x, 0, z), lifted = { ...c, pt: (p) => c.pt([p[0], p[1] + y0, p[2]]), scaleAt: (p) => c.scaleAt([p[0], p[1] + y0, p[2]]) };
+        shadows(g, (e) => runner(e, lifted, x, z, L, w.ph), foot, shadowSet(c, [x, y0, z], t));
+        runner(g, lifted, x, z, L, w.ph);
         if (T.fore) T.fore(g, env, v, t, { z: w.d, run: true });
     }
 

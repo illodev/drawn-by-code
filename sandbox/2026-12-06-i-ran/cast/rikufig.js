@@ -1313,8 +1313,8 @@ const RikuFig = (() => {
         // the bare arm (or its forearm alone) and its hand
         const handArm = (A, foreOnly = false) => {
             const things = typeof A.behind === 'function' ? A.behind() : A.behind ?? [];
-            Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, shadeAt: skinPaint.shadeAt, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
-            Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, nail: nailAt(V, A.hand, skinPaint.nail), seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
+            if (!globalThis.__noLimb) Limb.draw(g, limbOf(A, foreOnly), V.cam, { fill: skinPaint.fill, shade: skinPaint.shade, shadeAt: skinPaint.shadeAt, light: V.dir(LW3), seed: 'lb' + A.i + (foreOnly ? 'f' : ''), behind: things });
+            if (!globalThis.__noH3) Hand3.draw(g, V.arm({ ...A.hand, bare: 0 }), V.cam, { ...skinPaint, nail: nailAt(V, A.hand, skinPaint.nail), seed: 'hg' + A.i, light: V.dir(LW3), behind: [...things, ...foreBoxes(A)] });
         };
         // A sleeve and the arm out of it. Its inside first (where the camera sees into it, between
         // the rim and the arm), the arm coming out from deep inside it, its outside over the arm;
@@ -1341,7 +1341,19 @@ const RikuFig = (() => {
             // to the body, would be a dark column between his lit back and its lit outside)
             paint(lightK(S, front ? KC - 0.12 : KC + 0.05 - (A.sd * Lo[0] > 0 ? 0.55 : 0), (u, v) => 0.03 * Math.sin(u * 9 + v * 4), 0.02, sf), dim('shirtShade'), SF);
             // hanging in front of the body: its edge there, from under the armpit down
-            if (A.afterTee && shirtU) outer([cells(S, (j) => j >= freeRow(A))], [SU], shirtU);
+            // (swung across his chest at us, as in the postcard's twist, o.nearArm: its whole edge
+            // over the shirt from the shoulder's cap down, the half of it turned to his body in
+            // the shirt's shade, so it reads as a tube, and a crease down that inner side)
+            const across = A.afterTee && front && o.nearArm !== undefined;
+            if (A.afterTee && shirtU) outer([cells(S, (j) => j >= (across ? 3 : freeRow(A)))], [SU], shirtU);
+            if (across) {
+                const cc = T(0, 1.2, 0), inw = (j, i) => dot(S.n[j][i], unit(sub(cc, S.p[j][i])));
+                paint(field(S, (j, i) => 0.1 - inw(j, i), undefined, 0.02), dim('shirtShade'), SF);
+                const jm = Math.round(S.nu * 0.5); let ib = 0;
+                for (let i = 0; i < S.nv; i++) if (S.cf[jm][i] && inw(jm, i) > inw(jm, ib)) ib = i;
+                const vb = ib / S.nv, va = vb - 0.09 * Math.sign(0.5 - vb || 1);
+                for (const r of onLine(S, [[uOfS(A, 0.012), va], [uOfS(A, Sv.hem * 0.45), (va + vb) / 2], [uOfS(A, Sv.hem * 0.8), vb]], 0.02, 8)) line(r.slice(1, -1), 'cz' + A.i, 0.75, INK, [0.3, 0.5]);
+            }
             // the hem: its edge where we see it, the turn-up pressed above it and its stitching
             for (const r of onLine(S, [[1, 0], [1, 0.25], [1, 0.5], [1, 0.75], [1, 1]], -0.05, 8)) line(r, 'hm' + A.i, 0.9, INK, [0.1, 0.1]);
             const uOf = (t) => uOfS(A, t);
@@ -1360,7 +1372,7 @@ const RikuFig = (() => {
             // drawing, melted into the upper arm, is kept)
             if (whole) {
                 const fm = lerp3(A.E, A.W, 0.6), sc0 = add(A.J, mul(A.ua, Sv.hem * 0.6));
-                if (len(sub(eye, fm)) < len(sub(eye, sc0)) - 0.005) {
+                if (len(sub(eye, fm)) < len(sub(eye, sc0)) - 0.005 && !globalThis.__noRedraw) {
                     const fa = unit(sub(A.W, A.E)), c0 = X(add(A.E, mul(fa, 0.06))), c1 = X(add(A.E, mul(fa, 0.2))), d = unit([c1[0] - c0[0], c1[1] - c0[1], 0]), nx = [-d[1], d[0]], B = 1e4;
                     g.save(); g.clip(pathOf([[c0[0] + nx[0] * B, c0[1] + nx[1] * B], [c0[0] + nx[0] * B + d[0] * B, c0[1] + nx[1] * B + d[1] * B], [c0[0] - nx[0] * B + d[0] * B, c0[1] - nx[1] * B + d[1] * B], [c0[0] - nx[0] * B, c0[1] - nx[1] * B]]), 'nonzero');
                     handArm(A, true);

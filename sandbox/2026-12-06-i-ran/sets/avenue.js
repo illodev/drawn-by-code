@@ -3113,8 +3113,10 @@ const Avenue = (() => {
     //           the tea and tobacco shop, the butcher), the cat sits on the paving in the sun
     //   row     bars 168–170: rig 'adawn' at the walk's pace past the left row in the sun: the
     //           chemist's, the fishmonger's and the café's shutters roll up one after another on the beats
-    //   grocer  bars 170–173: rig 'adawn' at the greengrocer's (L0): he brings a crate out to his
-    //           stall; the cat watches
+    //   grocer  bars 170–173: rig 'adawn' at the greengrocer's (L0), opening on his handcart and
+    //           drifting back with him: he carries a crate from the cart to his stall and sets it on
+    //           the middle tier's last cell; the cat sits before the stall and watches him. He is
+    //           drawn only with sideBack's o.grocer (his hands wait on the hand check: see grocerAt)
     // OUT() is the timetable (Song's bars, so it is made on first use).
     let OUTC = null;
     function OUT() {
@@ -3546,7 +3548,8 @@ const Avenue = (() => {
     // the palm would go into the wall)
     const RIM = { index: [0, 4, 2, 2], middle: [0, 4, 2, 0], ring: [2, 5, 3, -2], little: [4, 6, 3, -5], thumb: { out: 14, down: 64, nail: [0.2, 0.2, -0.95], bend: [18, 16] } };
     const CRATE = { w: 0.4, l: 0.52, h: 0.22 };
-    const GR = { x: -2.88, zA: 8.45, zB: 6.58, stride: 1.22, rest: { z: 6.15, y: 0.5 }, B: { upper: 0.295, fore: 0.255, size: 1.12 } };
+    // (a short stride with the load: the walk ends with his feet passing, so the stand that follows is the next drawing of it)
+    const GR = { x: -2.88, zA: 8.45, zB: 6.58, stride: 1.07, rest: { z: 6.15, y: 0.5 }, B: { upper: 0.295, fore: 0.255, size: 1.12 } };
     const CAT_G = { x: -1.15, z: 5.55 };
     // where he is at t: his place and pose, the crate's box, his two hands
     function grocerAt(t) {
@@ -3894,5 +3897,7 @@ const Avenue = (() => {
         get DAWN_SHOTS() { return OUT().shots; },
         dawnZ: (t) => (t < OUT().shots.grocer[0] ? OUT().z.row(t) : OUT().z.grocer(t)),
         dawnOut: () => OUT(),
+        // the greengrocer's grip, for his hand check (dev/road/handcheck.js)
+        grocerGrip: () => ({ RIM, CRATE, B: GR.B, SKIN }),
     };
 })();

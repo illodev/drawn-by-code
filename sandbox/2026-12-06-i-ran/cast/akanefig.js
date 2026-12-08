@@ -63,10 +63,21 @@
 //       lift       0…1, the front views: the beam's updraft lifting her hair and skirt (verse 2).
 //       look       the front views: her irises' offset (default [-2, 0]; 'bridge' [-2, 3.5], down to him).
 //       kneel      'mat': 0…1 over bar 76. walkmanAt: 'mat', where the walkman lies if the set has no mark.
+//       camera     'mat': the set's own camera (a CelPaint camera; default Crossing.cam('mat')), which
+//                  Hand3 sees her arms through.
+//       pose       the whole body posed (built by 'mat' for each of its drawings; see figure()):
+//                  { drop, dx, dz, lean, side, twist, legs, arms, skirt: { swing | drape, tuck,
+//                  floor, clear }, hang, part, camera, noBox }.
+//   In 'crossing', 'bridge' and 'mat' her warm paints (skin, nails, the sandals' soles) keep their
+//   hue in the set's night light, cooled a little (skinKept), as her close-up's skin does.
 //   Returns { psi, h } (h: her height in px); in 'akane' { key } ({ close: true } on the close-up).
 //   AkaneFig.at(view): where the close-up stands in that view. AkaneFig.BUILD, HEX.
-//   AkaneFig.face(g, env, t, { open, back }): her face in the beam's light (verse 2, bars 94–96).
+//   AkaneFig.face(g, env, t, { open, back, lift }): her face in the beam's light (verse 2, bars
+//     94–96); lift 0…1 (default o.events.beam, else 1): the updraft lifting her fringe, side locks
+//     and long hair, in twelfths, on twos.
 //   AkaneFig.MAT.gone: when her hand has the walkman (the set's lying one goes then).
+//   AkaneFig.MAT.held(t): from MAT.gone, the walkman's world frame in her hand { o, U, D, N, ctr }
+//     (the kind Crossing.walkmanFrame gives), for the set to run the lead to it; else null.
 const AkaneFig = (() => {
     const P = CelPaint, TAU = Math.PI * 2;
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
@@ -2044,7 +2055,7 @@ const AkaneFig = (() => {
             // the updraft (o.lift, else the beam's own strength): the fringe, the side locks and the
             // long hair rise and spread from her face's middle, on twos, on a slow wave
             const lift = Math.floor(clamp(o.lift ?? o.events?.beam ?? 1) * 12 + 1e-6) / 12;   // (in twelfths: as it grows, a step at most every two frames)
-            var HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (92 + 14 * Math.sin(tw * 1.3)) };
+            var HL = { amt: 7 * Math.sin(tw * 1.1), phase: tw * 1.6, lift: lift * (72 + 12 * Math.sin(tw * 1.3)) };
             Akane.close(g, X, Y, SC, { open, look: [-5, -3.5], lightT: t, mouth: 'soft', hair: HL });
         } finally { Object.assign(C0, keep); }
         // the light from straight above: the fringe's shade on her forehead and lids, the shade under her chin
@@ -2076,9 +2087,12 @@ const AkaneFig = (() => {
     //                 skirt swings with the legs, the arms against them, the hair's ends bounce
     //   .2            stopping, the right foot down beside the left
     //   .25           going down: squatting on her toes, leaning over her knees, the skirt falling
-    //   .3            knelt on her heels, the skirt tucked under her and down to the mat at her
-    //                 sides, the soles of her sandals out under her seat; looking down at it
-    //   .35           leaning to it, her left hand open over it
+    //   .3            knelt on her heels, the skirt half tucked under her and spread on the mat
+    //                 at her sides (the draped skirt: the cloth falls from the waist over her
+    //                 seat, thighs and knees and runs out on the mat); looking down at it
+    //   .35           leaning to it, bowed far over to her left (her hair parts down her back and
+    //                 falls past her shoulders, the soles of her sandals show under her seat),
+    //                 her left hand open over it; the skirt stops short of the walkman
     //   .4            the hand on it, the fingers closed over its far edge
     //   .45           lifting it (MAT.gone: the set's lying walkman goes; hers is in her hand,
     //                 where MAT.held(t) says, for the set to run the lead to the headphones)
@@ -2199,7 +2213,7 @@ const AkaneFig = (() => {
     const frameTo = (F, ctr, R) => ({ ...F, ctr, U: R(F.U), D: R(F.D), N: R(F.N) });
     // where the walkman is in her hand: carried up from the mat (lift 1), held at her left side
     // (2), and as she rises (3, 4); her metres for the places
-    const LIFT = [null, { up: 0.09, tilt: 0.25 }, { at: [-0.27, 0.36, 0.13], tilt: 0.45 }, { at: [-0.26, 0.38, 0.15], tilt: 0.5 }, { at: [-0.25, 0.42, 0.19], tilt: 0.55 }];
+    const LIFT = [null, { up: 0.09, tilt: 0.25 }, { at: [-0.31, 0.46, 0.06], tilt: 0.6 }, { at: [-0.29, 0.42, 0.1], tilt: 0.55 }, { at: [-0.25, 0.42, 0.19], tilt: 0.55 }];
     function heldFrame(lift, S) {
         const F = lying();
         if (!lift) return F;
