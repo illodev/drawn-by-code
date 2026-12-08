@@ -1415,3 +1415,17 @@ now in the hands skill (step 8).
   - the shade is soft and airbrushed, not hard-edged cel shapes;
   - the legs are two tubes of one width, with no seat crease, no taper and no stacked hems;
   - the stitching doesn't read.
+
+**The user on #08 (38.0 s): «When he puts the headphones on, the left cup overlaps the face.»**
+- **What happens:** the far cup rises from his shoulder to his far ear in front of his cheek
+  (37.67–38.0). It goes behind the head only once it reaches the ear.
+- **My miss:** I read the lift on a sheet of 360 px thumbnails and noted only that the cup
+  «jumps». I did not crop the drawings where it crosses the face.
+- **To the agent, added to round 6:** order the cup by the side of the head's mid-plane it
+  is on, and clip it by the head's and neck's silhouette while it is on the far side; let it
+  trail the band; check every drawing from 37.0 to 38.6 at 2×.
+- **Distilled:**
+  - animate: anything travelling round a body is ordered by the body's mid-plane on every
+    drawing;
+  - review: scrub every drawing where something crosses the face or the outline at 2×
+    before sending a stretch.
