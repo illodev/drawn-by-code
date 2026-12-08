@@ -177,6 +177,7 @@ const AkaneFig = (() => {
     function draw(g, cam, x, z, L, o = {}) {
         const view = o.view ?? 'over';
         if (view === 'akane') return turning(g, cam, x, z, L, o);
+        if (view === 'stop') return stopFig(g, cam, x, z, L, o);
         // the line of a small figure is thin, as rikufig's: its full weight down to 380 px tall
         const h = cam(x, 0.9, z)[2] * 1.62, k = clamp((h * 0.0062) / (Cel.LINE * 0.9), 0.3, 1);
         if (!g || k > 0.999 || !g.canvas) return figure(g, cam, x, z, L, o, view);
@@ -932,6 +933,282 @@ const AkaneFig = (() => {
             drawTuft();
         }
         return { psi, h: sc * BUILD.H };
+    }
+
+
+    // ================================================================== 'stop': her whole figure, drawn for its size
+    // Time has stopped and she faces him (bars 70–72, the view 'stop'): about 350 px tall, so she
+    // is one drawing of her own at that size, not the close-up made small (the line keeps its one
+    // weight at every size, so a small close-up reads heavy and its details pile up). Authored
+    // point by point in the close-up's units (about a millimetre; the origin on the eye line at
+    // the near eye's inner corner, y down), on its construction (W = 50: the eye 1.16 W tall, the
+    // nose 0.7 W, the mouth 1.05 W, the chin 1.45 W under the eye line, the hair 3 W above it),
+    // and on her build (BUILD: shoulders at 1.29 m, the waist seam at 1.0, the hem at 0.475, the
+    // ankles at 0.07). The camera sees her from about 11° to her left, so the face's middle (the
+    // nose, the mouth, the chin) sits a little to screen-left of the skull's and the body's.
+    // At this size: fewer strands (three between the eyes, two at each temple, four flow lines),
+    // one lash flick, no crease, no stitching; the eyes keep their two lights and the iris's ring.
+    const SX = -1;                       // the body's middle (her spine) on screen
+    const fx = (x) => -16 - (x + 16) * 0.92;   // the far eye: the near one mirrored about the face's middle, a little narrower
+    const farOf = (spec) => spec.map((p) => [fx(p[0]), p[1], p[2]]);
+    const SE = Akane.EYE_NEAR, SEF = {
+        upper: farOf(SE.upper), lower: farOf(SE.lower), brow: farOf(SE.brow), lowerLine: farOf(SE.lowerLine),
+        iris: { ...SE.iris, x: fx(SE.iris.x), rx: SE.iris.rx * 0.92 }, flicks: SE.flicks.map(farOf),
+    };
+    const STOP = {
+        // the long hair behind her: past the face on both sides, down behind the shoulders and
+        // beside the arms, its ends in points at the small of her back
+        back: [[-10, -152], [30, -148], [66, -132], [92, -106], [108, -70], [114, -30], [116, 10], [114, 50], [118, 90], [124, 140], [128, 200], [131, 270], [131, 340], [129, 400],
+            [126, 452], [122, 508, 1], [110, 472], [100, 524, 1], [88, 478], [72, 512, 1], [58, 470], [-20, 462], [-80, 470], [-94, 516, 1], [-106, 476], [-119, 527, 1], [-130, 480],
+            [-142, 510, 1], [-145, 452], [-147, 400], [-148, 340], [-147, 270], [-144, 200], [-139, 140], [-133, 90], [-129, 50], [-130, 10], [-128, -30], [-120, -72], [-100, -110], [-70, -136], [-40, -149]],
+        backShade: [[-104, 44], [-108, 120], [-116, 250], [-128, 540], [114, 540], [110, 250], [104, 120], [100, 44], [60, 20], [-60, 28]],
+        backLight: [[104, -22, 1], [110, 24], [106, 68, 1], [100, 24]],
+        backLines: [[[-136, 70], [-139, 170], [-138, 270], [-141, 380], [-137, 470]], [[121, 70], [124, 170], [123, 280], [122, 400], [116, 480]], [[-121, 200], [-124, 300], [-126, 420]]],
+        tuft: [[-12, -149, 1], [-11, -161], [-4, -171], [9, -175, 1], [0, -166], [-5, -157], [-5, -149, 1]],
+        // the cap over the forehead and the fringe's edge, from the far temple to the near one:
+        // the hairline arches over each eye, three pointed strands hang between the eyes, two at
+        // each temple
+        cap: [[112, -42], [113, -70], [94, -108], [60, -136], [20, -148], [-12, -150], [-52, -140], [-90, -112], [-114, -72], [-122, -42]],
+        fringe: [[-118, -48], [-110, -30], [-101, -8, 1], [-96, -30], [-90, -46], [-84, -24, 1], [-78, -42], [-70, -56], [-58, -64, 1],
+            [-48, -46], [-41, -26], [-37, -11, 1], [-32, -25], [-29, -36, 1], [-25, -20], [-18, -1, 1], [-13, -20], [-10, -34, 1], [-6, -22], [-2, -9, 1],
+            [6, -28], [14, -48], [22, -64, 1], [34, -50], [42, -34], [48, -20, 1], [52, -32], [56, -42, 1], [60, -26], [64, -12, 1], [68, -28], [74, -40], [84, -38]],
+        strandShade: [[[-37, -11, 1], [-33.5, -22], [-29, -36, 1], [-33, -27], [-35.5, -18]], [[-18, -1, 1], [-14, -18], [-10, -34, 1], [-14.5, -24], [-17, -10]], [[-2, -9, 1], [4.5, -24], [14, -46], [22, -64, 1], [10, -44], [1, -24]]],
+        lights: [[[-112, -74, 1], [-98, -104], [-70, -128, 1], [-80, -108], [-95, -86]], [[-40, -138, 1], [-12, -146], [22, -142, 1], [-10, -133]], [[40, -136, 1], [70, -120], [92, -94, 1], [72, -106], [56, -120]]],
+        flow: [[[-44, -124], [-50, -96], [-50, -70]], [[-18, -130], [-20, -100], [-19, -66], [-18, -36]], [[30, -126], [32, -98], [30, -70], [28, -48]], [[74, -104], [72, -80], [66, -56], [62, -36]]],
+        lockFar: [[-92, -46, 1], [-102, -22], [-108, 8], [-108, 34], [-103, 54], [-96, 68, 1], [-93, 44], [-90, 20], [-88, -4], [-86, -30, 1]],
+        wisp: [[56, -40, 1], [58, -12], [60, 12], [63, 34, 1], [66, 10], [68, -14], [70, -40, 1]],
+        clip: [[64, -37], [67, -44], [74, -46], [79, -41], [85, -43], [90, -37], [88, -30], [80, -27], [72, -26], [65, -28], [62, -32]],
+        // the lock from behind her left ear, forward over her shoulder onto her chest
+        lockNear: [[72, 22, 1], [81, 60], [88, 110], [91, 160], [89, 204], [85, 238, 1], [82, 222, 1], [78, 246], [73, 262, 1], [72, 218], [69, 170], [63, 120], [58, 78], [54, 40, 1]],
+        lockNearShade: [[88, 110], [91, 160], [89, 204], [85, 238, 1], [83.5, 204], [84, 160], [81, 112]],
+        lockNearLine: [[64, 60], [72, 110], [77, 162], [79, 210]],
+        // the face: round and wide at the cheeks, a small chin a little to screen-left (the turn)
+        face: [[-60, -82], [-80, -56], [-88, -20], [-88, 10], [-84, 32], [-74, 50], [-56, 64], [-34, 72.5], [-12, 75.5], [10, 71], [32, 62], [50, 48], [62, 30], [66, 6], [66, -30], [50, -72], [0, -86]],
+        ear: [[62, 2, 1], [67, -6], [75, -2], [78, 14], [74, 31], [67, 40], [62, 34, 1]],
+        earIn: [[68, 4], [73, 13], [70, 26]],
+        nose: [[-18, 32.5], [-21.5, 39.5, 1], [-17.5, 41]],
+        mouth: [[-24, 54.5], [-16, 56.2], [-8.5, 54]],
+        neck: [[-32, 58, 1], [-30, 80], [-34, 101, 1], [30, 101, 1], [27, 80], [26, 54, 1]],
+        neckShade: [[-32, 58], [26, 54], [22, 70], [-2, 82], [-30, 72]],
+        // the dress: its bodice to the waist seam, the puffed sleeves with a white band, the
+        // round white collar, the ribbon
+        torso: [[-34, 100, 1], [-62, 108], [-92, 120], [-112, 136], [-120, 170], [-122, 210, 1], [-118, 260], [-111, 330], [-105, 392], [-103, 434, 1],
+            [101, 434, 1], [103, 392], [109, 330], [116, 260], [120, 210, 1], [118, 170], [110, 136], [90, 120], [60, 108], [30, 100, 1]],
+        torsoShade: [
+            [[58, 172], [68, 250], [66, 340], [62, 440], [140, 440], [140, 140]],                                   // down her side away from the light
+            [[-102, 262, 1], [-80, 279], [-52, 283], [-30, 275, 1], [-48, 292], [-82, 294]],                       // under the bust
+            [[-84, 128], [-62, 140], [-30, 142], [-14, 138], [14, 143], [42, 141], [62, 130], [64, 150], [30, 156], [-14, 152], [-60, 154], [-86, 142]], // the collar's shadow
+        ],
+        placket: [[-11, 150], [-12, 230], [-11, 330], [-10, 432]],
+        folds: [[[-112, 214], [-96, 236], [-86, 252]], [[110, 214], [94, 236], [84, 252]], [[-98, 300], [-90, 322]], [[96, 302], [88, 324]]],
+        sleeve: [[-90, 116, 1], [-118, 112], [-142, 124], [-160, 148], [-168, 180], [-166, 212], [-159, 236, 1], [-118, 243, 1], [-114, 214], [-116, 180], [-110, 148]],
+        sleeveShade: [[-150, 150], [-160, 180], [-160, 214], [-155, 236], [-128, 240], [-140, 214], [-146, 182]],
+        gathers: [[[-108, 120], [-118, 132]], [[-128, 120], [-136, 134]], [[-146, 132], [-150, 144]], [[-150, 222], [-150, 234]], [[-136, 226], [-134, 238]], [[-122, 226], [-121, 238]]],
+        cuff: [[-160, 228, 1], [-118, 236, 1], [-118, 248, 1], [-160, 240, 1]],
+        collarL: [[-40, 96, 1], [-62, 103], [-80, 116], [-84, 130], [-66, 139], [-42, 141], [-23, 133, 1], [-29, 114]],
+        collarR: [[22, 96, 1], [40, 103], [56, 116], [58, 130], [42, 140], [14, 142], [-21, 133, 1], [-8, 114]],
+        collarRShade: [[-14, 134], [10, 140], [42, 138], [58, 132], [56, 142], [14, 145], [-16, 140]],
+        knot: [-22, 136],
+        bow: [[[-2, 0, 1], [-20, -10], [-27, 2], [-18, 12, 1]], [[2, 0, 1], [19, -9], [25, 3], [16, 13, 1]],
+            [[-3, 3, 1], [-8, 20], [-13, 34, 1], [-8.5, 32, 1], [-5, 38, 1], [-1, 22], [1, 6, 1]], [[2, 4, 1], [6, 21], [10, 35, 1], [13.5, 30, 1], [17.5, 31, 1], [10, 18], [4, 5, 1]]],
+        // the skirt: gathered at the waist seam, falling in an A to below the knee; its hem is the
+        // front of a ring seen from a little above, waved by the folds the gathers make
+        hemY: 920, hemDrop: 34, hemW: 196, waistW: 102,
+        troughs: [-150, -103, -55, -6, 44, 94, 142],
+        // the legs: [y, outer, inner] half widths about each leg's line, from under the hem to the ankle
+        leg: [[880, 34, 31], [960, 33, 30], [990, 32.5, 31.5], [1030, 36, 31], [1080, 37, 33], [1140, 33, 32], [1210, 26.5, 25.5], [1280, 21, 20], [1330, 19.5, 19], [1352, 20.5, 20]],
+        legX: [[880, -58, 56], [1352, -70, 66]],   // each leg's line: [y, far, near]
+    };
+    // a long thing floating as under water: points move with their distance down it (y0 its root,
+    // len its length), each side outwards from the middle xc, a slow wave running down it
+    const float = (spec, y0, len0, xc, hw, ph, amp) => spec.map((p) => {
+        const d = clamp((p[1] - y0) / len0, 0, 1.4), k = Math.pow(d, 1.35), side = clamp((p[0] - xc) / hw, -1, 1);
+        const w = Math.sin(ph - d * 2.6 + side * 0.8);
+        return [p[0] + amp * k * (side * (0.55 + 0.25 * w) + 0.3 * Math.sin(ph * 0.7 - d * 3.1)), p[1] - amp * k * d * (0.3 + 0.12 * w), p[2]];
+    });
+    // a small eye: the white, the iris (dark under the lid, a light crescent, the pupil, its
+    // ring), two lights, the lash (the face's heaviest line), one flick, a short lower line
+    function eyeSmall(g, E, st, ink) {
+        const look = st.look ?? [0, 0], C = Akane.C;
+        const hole = [...E.upper.map((p) => [p[0], p[1]]), ...[...E.lower].reverse().slice(1, -1).map((p) => [p[0], p[1]])];
+        hole[0][2] = 1; hole[E.upper.length - 1][2] = 1;
+        Cel.fill(g, hole, C.white);
+        Cel.within(g, hole, () => {
+            Cel.fill(g, [...E.upper.map((p) => [p[0], p[1] - 30]), ...E.upper.map((p) => [p[0], p[1] + 8]).reverse()], C.whiteShade);
+            const I = E.iris, ix = I.x + look[0], iy = I.y + look[1], iris = Cel.ellipse(ix, iy, I.rx, I.ry, 0, 14);
+            Cel.fill(g, iris, C.iris);
+            Cel.within(g, iris, () => {
+                Cel.fill(g, Cel.ellipse(ix, iy - I.ry * 0.6, I.rx * 1.25, I.ry * 0.95, 0, 14), C.irisDark);
+                Cel.fill(g, Cel.ellipse(ix, iy + I.ry * 0.66, I.rx * 0.8, I.ry * 0.36, 0, 12), C.irisLight);
+                Cel.fill(g, Cel.ellipse(ix, iy + I.ry * 0.04, I.rx * 0.45, I.ry * 0.45, 0, 12), C.pupil);
+            });
+            Cel.line(g, iris, { closed: true, w: Cel.FINE * 0.55, color: C.ring, press: 0, seed: 'ir' });
+            // the lights come from the upper left on both eyes
+            Cel.fill(g, Cel.ellipse(ix - I.rx * 0.42, iy - I.ry * 0.42, I.rx * 0.46, I.ry * 0.34, -0.3, 10), '#ffffff');
+            Cel.fill(g, Cel.ellipse(ix + I.rx * 0.4, iy + I.ry * 0.46, I.rx * 0.22, I.ry * 0.14, 0, 8), '#ffffff');
+        });
+        Cel.line(g, E.lowerLine.slice(1), { w: Cel.FINE * 0.7, color: ink, seed: 'lo', taper: [0.3, 0.3], tip: 0.2 });
+        Cel.line(g, E.upper, { w: Cel.LINE, color: ink, profile: (u) => 0.45 + 0.85 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.06 + u * 0.82)), 0.6), seed: 'lash', taper: [0.1, 0.05], tip: 0.35, press: 0.05 });
+        Cel.line(g, E.flicks[0], { w: Cel.LINE, color: ink, profile: (u) => 1.1 * (1 - u * 0.7), taper: [0, 0.4], tip: 0.2, seed: 'fl' });
+        Cel.line(g, E.brow, { w: Cel.FINE * 0.7, color: C.strand, seed: 'bw', taper: [0.2, 0.4], tip: 0.3 });
+    }
+    // the box of biscuits at her chest, its front to us, in the figure's units (w, h: its size)
+    function boxSmall(g, bx, by, w, h, d, rot, ink) {
+        const C = Akane.C;
+        g.save(); g.translate(bx, by); g.rotate(rot);
+        const hw = w / 2, hh = h / 2;
+        Cel.piece(g, { shape: [[-hw + 2, -hh - 6, 1], [hw + d, -hh - 6, 1], [hw, -hh, 1], [-hw, -hh, 1]], fill: C.boxShade, seed: 'sbt', line: { w: Cel.FINE, color: ink } });
+        Cel.piece(g, { shape: [[hw, -hh, 1], [hw + d, -hh - 6, 1], [hw + d, hh - 5, 1], [hw, hh, 1]], fill: C.boxShade, seed: 'sbs', line: { w: Cel.FINE, color: ink }, shade: [[[[hw, -hh], [hw + d, -hh - 6], [hw + d, -hh + 22], [hw, -hh + 28]], C.boxInk]] });
+        Cel.piece(g, {
+            shape: [[-hw, -hh, 1], [hw, -hh, 1], [hw, hh, 1], [-hw, hh, 1]], fill: C.box, seed: 'sbx', line: { w: Cel.LINE, color: ink },
+            shade: [[[[-hw, -hh], [hw, -hh], [hw, -hh + 28], [-hw, -hh + 28]], C.boxBand], [[[-hw, hh - 10], [hw, hh - 10], [hw, hh], [-hw, hh]], C.boxBand]],
+            inside: (gg) => {
+                // the name as a pale stroke in the band, the berry and its leaf, a splash of milk
+                Cel.line(gg, [[-hw + 9, -hh + 14], [-hw + 52, -hh + 14]], { w: Cel.FINE * 0.9, color: '#fff6e6', seed: 'snm', taper: [0.1, 0.1] });
+                Cel.fill(gg, [[-40, 8], [-30, -2], [-18, 1], [-8, -6], [4, 2], [8, 12], [0, 22], [-16, 25], [-34, 22]], '#fffaf0');
+                Cel.fill(gg, Cel.ellipse(-19, 8, 10, 12, 0, 10), C.berry);
+                Cel.fill(gg, [[-27, -3, 1], [-19, -7, 1], [-11, -3, 1], [-19, 0, 1]], C.leaf);
+            },
+        });
+        g.restore();
+    }
+    function stopFig(g, cam, x, z, L, o) {
+        const t = o.t ?? 0, tw = Cel.twos(t);
+        const to = o.to ?? [0.7, 1.7], f = unit([to[0] - x, 0, to[1] - z]), R = [f[2], 0, -f[0]];
+        // the near eye's inner corner on her eye line: 16 mm to her left of her face's middle, 7.5 cm forward
+        const O = cam(x - 0.016 * R[0] + 0.075 * f[0], BUILD.eyeY, z - 0.016 * R[2] + 0.075 * f[2]), F0 = cam(x, 0, z);
+        const s = O[2] / 1000, sy = (F0[1] - O[1]) / (BUILD.eyeY * 1000);
+        const col = (n) => P.css(L(P.C(HEX[n] ?? n), 0.3)), ink = P.css(P.mix(P.C(Cel.INK), L(P.C(Cel.INK), 0), 0.5));
+        const S = STOP, C = Akane.C;
+        // her hair alone moves, slowly, as under water: on twos, a wave every 4.6 s
+        const ph = (o.hairWind ?? 1) ? tw * (TAU / 4.6) : 0, amp = 30 * (o.hairWind ?? 1);
+        const fl = (spec, y0, len0, k = 1) => float(spec, y0, len0, -8, 130, ph, amp * k);
+        g.save();
+        g.translate(O[0], O[1]);
+        g.scale(s, sy);
+        const pc = (shape, fill, seed, more = {}) => Cel.piece(g, { shape, fill: col(fill), seed: 'sf' + seed, line: { w: Cel.LINE, color: ink }, ...more });
+        const ln = (pts, seed, w = Cel.FINE, color = ink, taper = [0.3, 0.4], tip = 0.15) => Cel.line(g, pts, { w, color, seed: 'sl' + seed, taper, tip });
+
+        // the floor's shadow under her feet
+        g.save(); g.globalAlpha = 0.22; Cel.fill(g, Cel.ellipse(SX, 1468, 150, 20, 0, 18), '#3a3f44'); g.restore();
+        // the long hair behind her
+        const back = fl(S.back, 40, 470);
+        pc(back, 'hair', 'bh', { shade: [[fl(S.backShade, 40, 470), col('hairDark')], [S.backLight, col('hairLight')]],
+            inside: (gg) => S.backLines.forEach((l, i) => Cel.line(gg, fl(l, 40, 470), { w: Cel.FINE * 0.8, color: col('strand'), seed: 'sbl' + i, taper: [0.3, 0.3], tip: 0.2 })) });
+        // her hands hold the box by its lower corners (Hands.EDGE_HOLD, a left hand seen from in
+        // front; flipped, her right one), so her forearms come to us from elbows a little out
+        const BOX = { x: SX, y: 214, w: 102, h: 107, d: 7, rot: 0 };
+        const kH = (140 / 128) * 1.075, H = Hands.EDGE_HOLD, cr = [H.corner[0] - H.at[0], H.corner[1] - H.at[1]];
+        const hands = [1, -1].map((sd) => {
+            const corner = [BOX.x + sd * BOX.w / 2, BOX.y + BOX.h / 2];
+            const T = { to: [corner[0] - sd * cr[0] * kH, corner[1] - cr[1] * kH], k: kH, turn: 0, flip: sd < 0 };
+            const m = Hands.carry(H, T), e0 = m([H.fills[0][0]])[0], e1 = m([H.fills[0][H.fills[0].length - 1]])[0];
+            return { sd, T, elbow: [(e0[0] + e1[0]) / 2, (e0[1] + e1[1]) / 2], cut: [e0, e1] };
+        });
+        // the upper arms, from under the sleeves to round elbows
+        for (const h of hands) {
+            const sh = [SX + h.sd * 107, 142], e = h.elbow, d = unit([e[0] - sh[0], e[1] - sh[1], 0]), n = [-d[1] * h.sd, d[0] * h.sd];
+            const at = (u, w2) => [sh[0] + (e[0] - sh[0]) * u + n[0] * w2, sh[1] + (e[1] - sh[1]) * u + n[1] * w2];
+            const arm = [at(0.25, -21), at(0.6, -21.5), at(0.92, -22.5), [e[0] + d[0] * 18 + n[0] * -12, e[1] + d[1] * 18 + n[1] * -12], [e[0] + d[0] * 22, e[1] + d[1] * 22], [e[0] + d[0] * 18 + n[0] * 12, e[1] + d[1] * 18 + n[1] * 12], at(0.92, 22), at(0.6, 21), at(0.25, 20.5)];
+            pc(h.sd < 0 ? arm : arm.reverse(), 'skin', 'ua' + h.sd);
+        }
+        // the legs and the sandals
+        for (const sd of [-1, 1]) {
+            const lx = (y) => tab(S.legX.map((r) => [r[0], sd < 0 ? r[1] : r[2]]), y);
+            const outer = S.leg.map(([y, ou]) => [lx(y) + sd * ou, y]), inner = S.leg.map(([y, , inn]) => [lx(y) - sd * inn, y]);
+            const ax = lx(1352);
+            const foot = [[ax + sd * 21, 1350], [ax + sd * 24, 1376], [ax + sd * 30, 1406], [ax + sd * 36, 1432], [ax + sd * 32, 1450], [ax + sd * 18, 1458], [ax, 1460], [ax - sd * 18, 1456], [ax - sd * 30, 1446], [ax - sd * 32, 1428], [ax - sd * 27, 1402], [ax - sd * 22, 1376], [ax - sd * 20, 1350]];
+            const legShape = [...outer.map((p, i) => (i === 0 ? [p[0], p[1], 1] : p)), ...foot.slice(1, -1), ...inner.reverse().map((p, i, a) => (i === a.length - 1 ? [p[0], p[1], 1] : p))];
+            // the sole under the foot, its edge a darker tan
+            pc([[ax + sd * 40, 1436], [ax + sd * 38, 1462], [ax + sd * 22, 1472], [ax, 1475], [ax - sd * 22, 1471], [ax - sd * 36, 1460], [ax - sd * 37, 1438]], 'sole', 'so' + sd,
+                { shade: [[[[ax + sd * 44, 1458], [ax + sd * 22, 1466], [ax, 1469], [ax - sd * 22, 1466], [ax - sd * 42, 1456], [ax - sd * 42, 1490], [ax + sd * 44, 1490]], col('soleEdge')]] });
+            pc(legShape, 'skin', 'lg' + sd);
+            // the knee and the ankle's bone: light marks, the toes' partings
+            ln([[lx(1000) - 10, 1006], [lx(1000), 1011], [lx(1000) + 9, 1006]], 'kn' + sd, Cel.FINE * 0.7);
+            ln([[ax - sd * 17, 1340], [ax - sd * 13, 1348]], 'ab' + sd, Cel.FINE * 0.6);
+            for (const k of [-0.5, 0, 0.45]) ln([[ax + sd * k * 30, 1446], [ax + sd * k * 31, 1456]], 'to' + sd + k, Cel.FINE * 0.6);
+            // the straps: one across the toes, one round the ankle
+            pc([[ax - sd * 31, 1408, 1], [ax + sd * 31, 1410, 1], [ax + sd * 35, 1428, 1], [ax - sd * 33, 1426, 1]], 'sandal', 'st' + sd, { line: { w: Cel.FINE, color: ink }, shade: [[[[ax + sd * 10, 1409], [ax + sd * 31, 1410], [ax + sd * 35, 1428], [ax + sd * 12, 1427]], col('sandalShade')]] });
+            pc([[ax - sd * 22, 1338, 1], [ax + sd * 23, 1336, 1], [ax + sd * 24, 1347, 1], [ax - sd * 23, 1349, 1]], 'sandal', 'sa' + sd, { line: { w: Cel.FINE, color: ink } });
+        }
+        // the skirt
+        const hy = (xx) => S.hemY + S.hemDrop * Math.sqrt(Math.max(0, 1 - (xx / S.hemW) ** 2));
+        const hem = [];
+        const TR = S.troughs, xs = [-S.hemW, ...TR, S.hemW];
+        for (let i = 0; i < xs.length - 1; i++) {
+            const a = xs[i], b = xs[i + 1];
+            if (i > 0) hem.push([a, hy(a) - 6, 1]);
+            for (const u of [0.25, 0.5, 0.75]) { const xx = lerp(a, b, u); hem.push([xx, hy(xx) + 7 * Math.sin(Math.PI * u) ** 0.8]); }
+        }
+        const sideX = (y, sd) => sd * (S.waistW + (S.hemW - S.waistW) * Math.pow(clamp((y - 434) / (S.hemY - 434)), 0.8)) + SX + sd * 8 * Math.sin(Math.PI * clamp((y - 434) / (S.hemY - 434)));
+        const sideL = [434, 520, 620, 720, 820].map((y) => [sideX(y, -1), y]), sideR = [820, 720, 620, 520, 434].map((y) => [sideX(y, 1), y]);
+        const skirt = [[sideL[0][0], 434, 1], ...sideL.slice(1), [-S.hemW + SX, hy(-S.hemW) - 4, 1], ...hem.map((p) => [p[0] + SX, p[1], p[2]]), [S.hemW + SX, hy(S.hemW) - 4, 1], ...sideR.slice(0, -1), [sideR[4][0], 434, 1]];
+        const fold = (xt, i) => { const top = 470 + ((i * 53) % 4) * 40; return [[xt * 0.62 + SX, top], [xt * 0.8 + SX, (top + hy(xt)) / 2 + 20], [xt + SX, hy(xt) - 7]]; };
+        pc(skirt, 'dress', 'sk', {
+            shade: [
+                [[[58, 436], [70, 540], [90, 680], [112, 820], [128, 980], [260, 980], [260, 436]], col('dressShade')],
+                ...TR.map((xt) => [[[xt * 0.66 + SX, 520], [xt * 0.8 + SX + 3, 700], [xt + SX, hy(xt) - 6], [xt + SX + 15, hy(xt + 15) + 4], [xt * 0.8 + SX + 10, 740]], col('dressShade')]),
+            ],
+            inside: (gg) => {
+                TR.forEach((xt, i) => Cel.line(gg, fold(xt, i), { w: Cel.FINE * 0.85, color: ink, seed: 'sfd' + i, taper: [0.8, 0.05], tip: 0.1 }));
+                // the gathers under the waist seam
+                for (let k = -6; k <= 6; k++) Cel.line(gg, [[k * 15 + SX, 436], [k * 16.5 + SX, 452]], { w: Cel.FINE * 0.6, color: ink, seed: 'sga' + k, taper: [0.1, 0.6], tip: 0.2 });
+            },
+        });
+        // the bodice
+        pc(S.torso, 'dress', 'bd', { shade: S.torsoShade.map((q) => [q, col('dressShade')]) });
+        ln(S.placket, 'pl', Cel.FINE * 0.75, ink, [0.2, 0.1]);
+        S.folds.forEach((l, i) => ln(l, 'fo' + i, Cel.FINE * 0.7, ink, [0.2, 0.6]));
+        ln([[-103, 434], [-50, 438], [0, 439], [50, 438], [101, 434]], 'ws', Cel.FINE * 0.85, ink, [0.05, 0.05]);
+        // the sleeves (the far one drawn, the near one its mirror about her middle)
+        for (const sd of [-1, 1]) {
+            const m = (spec) => spec.map((p) => [sd < 0 ? p[0] : 2 * SX - p[0], p[1], p[2]]);
+            pc(m(S.sleeve), 'dress', 'sv' + sd, { shade: sd > 0 ? [[m([[-150, 112], [-170, 160], [-170, 236], [-112, 246], [-112, 200], [-124, 150]]), col('dressShade')]] : [[m(S.sleeveShade), col('dressShade')]] });
+            S.gathers.forEach((l, i) => ln(m(l), 'ga' + sd + i, Cel.FINE * 0.7));
+            pc(m(S.cuff), 'collar', 'cu' + sd, { line: { w: Cel.FINE, color: ink } });
+        }
+        // the neck, the collar, the ribbon
+        pc(S.neck, 'skin', 'nk', { shade: [[S.neckShade, col('skinShade')]] });
+        pc(S.collarL, 'collar', 'cl');
+        pc(S.collarR, 'collar', 'cr', { shade: [[S.collarRShade, col('collarShade')]] });
+        g.save(); g.translate(S.knot[0], S.knot[1]);
+        S.bow.forEach((b, i) => Cel.piece(g, { shape: b, fill: col(i > 1 ? 'ribbonShade' : 'ribbon'), seed: 'sbw' + i, line: { w: Cel.FINE, color: ink } }));
+        Cel.piece(g, { shape: Cel.ellipse(0, 1, 4.5, 5, 0, 8), fill: col('ribbon'), seed: 'skn', line: { w: Cel.FINE, color: ink } });
+        g.restore();
+        // the face
+        pc(S.ear, 'skin', 'er');
+        ln(S.earIn, 'ei', Cel.FINE * 0.7);
+        pc(S.face, 'skin', 'fc');
+        ln(S.nose, 'ns', Cel.FINE * 0.85, ink, [0.4, 0.2]);
+        ln(S.mouth, 'mo', Cel.FINE * 0.85, ink, [0.25, 0.25]);
+        Cel.blush(g, 34, 40, { color: col('blush'), n: 2, len: 9, gap: 6, w: Cel.FINE * 0.8 });
+        Cel.blush(g, -62, 40, { color: col('blush'), n: 2, len: 9, gap: 6, w: Cel.FINE * 0.8 });
+        const est = { look: o.look ?? [-2, 0] };
+        eyeSmall(g, SEF, est, ink);
+        eyeSmall(g, SE, est, ink);
+        // the hair in front: the far lock, the wisp, the cap and its fringe, the clip
+        pc(fl(S.lockFar, -46, 120, 0.4), 'hair', 'lf');
+        pc(fl(S.wisp, -40, 76, 0.5), 'hair', 'wp');
+        const edge = fl(S.fringe, -64, 70, 0.12);
+        Cel.fill(g, [...fl(S.tuft, -150, 30, 0.15).map((p) => [p[0], p[1], 1])], col('hair'));
+        Cel.line(g, fl(S.tuft, -150, 30, 0.15).slice(1, -1), { w: Cel.FINE, color: ink, seed: 'stf', taper: [0.05, 0.05] });
+        Cel.fill(g, [...S.cap.map((p) => [p[0], p[1], 1]), ...edge], col('hair'));
+        S.strandShade.forEach((q) => Cel.fill(g, fl(q, -64, 70, 0.12), col('hairDark')));
+        S.lights.forEach((l) => Cel.fill(g, l, col('hairLight')));
+        Cel.line(g, edge, { w: Cel.LINE, color: ink, seed: 'sfr' });
+        S.flow.forEach((l, i) => ln(fl(l, -64, 70, 0.12), 'fw' + i, Cel.FINE * 0.75, col('strand'), [0.35, 0.5], 0.12));
+        // the outline of the head over the top (the mass's own line is behind the cap)
+        pc(S.clip, 'clip', 'cp', { line: { w: Cel.FINE, color: ink }, shade: [[[[60, -31], [72, -29.5], [91, -33], [91, -22], [60, -22]], col('clipShade')]] });
+        // the lock over her near shoulder
+        const lk = fl(S.lockNear, 30, 230, 0.6);
+        pc(lk, 'hair', 'ln', { shade: [[fl(S.lockNearShade, 30, 230, 0.6), col('hairDark')]] });
+        ln(fl(S.lockNearLine, 30, 230, 0.6), 'lnl', Cel.FINE * 0.75, col('strand'), [0.3, 0.5]);
+        // the box, and the hands over it
+        boxSmall(g, BOX.x, BOX.y, BOX.w, BOX.h, BOX.d, BOX.rot, ink);
+        const lean = { ...H, lines: H.lines.filter((l) => !l.fine || l === H.lines[5]), nails: [] };
+        for (const h of hands) Hands.draw(g, lean, h.T, { fill: col('skin'), nail: col('nail'), ink, seed: 'sh' + h.sd });
+        g.restore();
+        return { psi: Math.atan2(f[0], f[2]), h: s * 1580, s, origin: [O[0], O[1]], hands: hands.map((h) => ({ wrist: [O[0] + h.T.to[0] * s, O[1] + h.T.to[1] * sy] })) };
     }
 
     return { draw, at, BUILD, HEX, TURN_CLOSE };

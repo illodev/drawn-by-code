@@ -2665,7 +2665,7 @@ const Avenue = (() => {
     }
     /** The walk's camera z at t (it keeps Riku in the middle): out of the avenue, passing the gate's pier in bar 32. */
     const sideZ = (t) => 1.5 - SPEED * (t - Song.B(32));
-    const WORLDS = [];
+    const WORLDS = [], WORLDS_ALL = WORLDS;
     let scratch = null;
     // the tight bounds of what was painted on the scratch inside a box of it (logical), as a sprite
     // (grade: what the world does to its night painting's pieces after the gouache, if anything)
@@ -2708,7 +2708,9 @@ const Avenue = (() => {
         FW = W + 2 * PAD; FH = H;
         try {
             for (const world of WORLDS) {
-                const spans = (world.spans ? world.spans(rig) : [world.span(rig)]).filter(([za, zb]) => zb > za);
+                // (a rig may see only some worlds: rig.worlds; a world's spans may differ by painting)
+                if (rig.worlds && !rig.worlds.includes(world.name)) continue;
+                const spans = (world.spans ? world.spans(rig, L) : [world.span(rig)]).filter(([za, zb]) => zb > za);
                 // (an item belongs to one span: the one its station is in, else the nearest. Painted in
                 // two, its two copies share an id, and the dusk painting of one was drawn with the
                 // other's move: a ghost of it, elsewhere)
@@ -2959,12 +2961,15 @@ const Avenue = (() => {
      *   layer    'back' (what is behind the walker: deeper than the rig's split) | 'fore' (what is in front)
      *   soft     px of softness (default the rig's)
      *   night    0…1, the road's dusk to night (default: its own clock)
+     *   band     [d0, d1]: only the pieces and live things that deep (for a set that treats its
+     *            layers apart, as the road's run smears them); noSky, noGround: leave those out
      * Returns the camera, for the figures drawn on it.
      */
     function sideBack(g, env, rigName, t = 0, o = {}) {
         const rig = RIGS[rigName], zc = o.z ?? sideZ(t), c = sideCam(rig, zc), layer = o.layer ?? 'all', split = o.split ?? rig.split;
         const st = { t, rig, c, zc, night: o.night, o };
-        const inLayer = (d) => layer === 'all' || (layer === 'back' ? d >= split : d < split);
+        const WORLDS = WORLDS_ALL.filter((w) => !rig.worlds || rig.worlds.includes(w.name));
+        const inLayer = (d) => (layer === 'all' || (layer === 'back' ? d >= split : d < split)) && (!o.band || (d >= o.band[0] && d < o.band[1]));
         const soft = o.soft ?? rig.soft ?? 0;
         let out = g, sp2 = null;
         if (soft > 0 && layer !== 'fore') {
@@ -2976,17 +2981,19 @@ const Avenue = (() => {
         // what every world asks to be drawn live this drawing: { d, draw(g, c, st) }
         const lives = [];
         for (const w of WORLDS) if (w.live) for (const l of w.live(rig, zc, t, st)) if (inLayer(l.d)) lives.push(l);
-        if (layer !== 'fore') for (const w of WORLDS) if (w.sky) w.sky(out, env, rig, c, t, st);
+        if (layer !== 'fore' && !o.noSky) for (const w of WORLDS) if (w.sky) w.sky(out, env, rig, c, t, st);
         const mixes = new Map(WORLDS.map((w) => [w.name, clamp(w.mix ? w.mix(t, st) : 1)]));
         const sets = [0, 1].map((L) => ([...mixes.values()].some((m) => (L ? m > 0 : m < 1)) ? piecesOf(rig, L, env) : null));
         // ground first: each strip sheared to the camera's z
-        if (layer !== 'fore') for (let i = 0; i < (sets[1] ?? sets[0]).ground.length; i++) {
+        if (layer !== 'fore' && !o.noGround) for (let i = 0; i < (sets[1] ?? sets[0]).ground.length; i++) {
             for (const L of [0, 1]) {
                 const set = sets[L], m = mixes.get((sets[1] ?? sets[0]).ground[i].world);
                 if (!set) continue;
                 const a = L ? m : 1;
                 if (a <= 0) continue;
-                const p = set.ground[i], kk = ((zc - p.zs) * rig.look) / rig.y;
+                const p = set.ground[i];
+                if (!p) continue;
+                const kk = ((zc - p.zs) * rig.look) / rig.y;
                 // (u' = u + kk·(v − cy): the strip as the camera at zc sees it)
                 const xa = Math.min(p.x + kk * (p.y - rig.cy), p.x + kk * (p.y + p.h - rig.cy)), xb = Math.max(p.x + p.w + kk * (p.y - rig.cy), p.x + p.w + kk * (p.y + p.h - rig.cy));
                 if (xb < 0 || xa > W) continue;
@@ -2997,7 +3004,7 @@ const Avenue = (() => {
                 out.restore();
             }
         }
-        for (const w of WORLDS) if (w.onGround && layer !== 'fore') w.onGround(out, rig, c, t, st);
+        for (const w of WORLDS) if (w.onGround && layer !== 'fore' && !o.noGround) w.onGround(out, rig, c, t, st);
         // then the pieces and the live things, the farthest first
         const base = sets[1] ?? sets[0], list = [];
         base.items.forEach((p, i) => { if (inLayer(p.d)) list.push({ d: p.d, i, piece: true }); });

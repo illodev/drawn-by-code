@@ -86,6 +86,7 @@ const RikuFig = (() => {
     const opts = (o) => (o.walk ? { ...WALK, ...o.walk, psi: o.psi ?? 0 } : { ...o, psi: o.psi ?? 0 });
     // an arm swinging with the walk, against its leg: its elbow and wrist in his own frame
     function armSwing(B, K, i) {
+        if (K.armAt) return K.armAt[i];      // (an arm the skeleton solved itself: Mob's run, skid, look back)
         const sd = i ? 1 : -1, s0 = K.sho[i], U = B.upper, Fo = B.fore, A = K.swing ?? 0.46, al = -A * sd * Math.cos(TAU * (K.ph - 0.03)) - 0.03;
         const fw = Math.max(0, al / A), bk = Math.max(0, -al / A), be = 0.14 + 0.5 * smooth(-A, A, al);
         const e = add(s0, [sd * (0.03 + 0.03 * bk), -U * Math.cos(al), U * Math.sin(al)]);
@@ -627,6 +628,18 @@ const RikuFig = (() => {
         const eye = own(cam.eye), pj = (p) => cam(...world(p)), X = (p) => { const r = cam(...world(p)); return [r[0], r[1]]; };
         const Lo = unit(ownDir(o.light ?? [-0.8, 0.45, -0.4])), LW3 = unit(o.light ?? worldDir(Lo));
         const sc = pj(K.pel)[2];                                   // screen units a metre, at him
+        // the floor under him (o.floor), as the crowd's in cast/mob.js so he stands on the same
+        // paving: a dark shape where he stands and a tighter one under each foot that is down,
+        // multiplied onto the floor before he is drawn
+        if (o.floor && g && !o.measure) {
+            const ell = (c, a, b, al) => {
+                const pts = []; for (let i = 0; i < 18; i++) { const th = (i / 18) * TAU; pts.push(X([c[0] + a * Math.cos(th), 0.002, c[2] + b * Math.sin(th)])); }
+                g.save(); g.globalCompositeOperation = 'multiply'; g.globalAlpha = al * (o.floor === true ? 1 : o.floor); Cel.fill(g, pts, FLOOR_SH); g.restore();
+            };
+            const mid = mul(add(K.ank[0], K.ank[1]), 0.5);
+            ell([mid[0], 0, mid[2] - 0.04], 0.27 + Math.abs(K.ank[0][0] - K.ank[1][0]) * 0.3, 0.15 + Math.abs(K.ank[0][2] - K.ank[1][2]) * 0.4, 0.42);
+            for (const i of [0, 1]) if (!(K.foot && K.foot[i] && K.foot[i].air)) ell([K.ank[i][0], 0, K.ank[i][2] + 0.04], 0.075, 0.15, 0.3);
+        }
         // paints: lit and in shade (k −0.5, the close-up's), the skin's shade as his hands'
         const lit = (n, k = 0.3) => P.css(L(P.C(HEX[n]), k)), dim = (n, k = -0.5) => P.css(L(P.C(HEX[n]), k));
         const skinSh = P.css(L(P.C(R0.skinShade), 0.3));          // the model sheet's and the PLAY hand's
@@ -1581,7 +1594,7 @@ const RikuFig = (() => {
         // On the belt at the same place round his hip as in the PLAY close-up: its back's top on
         // the belt's face, its foot against the hip below; seen through this camera.
         let wm = null;
-        if (typeof Walkman !== 'undefined') {
+        if (typeof Walkman !== 'undefined' && o.walkman !== false) {
             const th = Walkman.PLACE.at, yT = Walkman.PLACE.top - 0.003, wT = crow(SEAT, (0.975 - yT) / 0.175), wF = crow(SEAT, (0.975 - (yT - 0.112)) / 0.175);
             const at = (w, y, out) => { const [px, pz] = secXZ(w[1] + out, w[2] + out, w[3] + out, th); return T(px, y, pz); };
             const top = at(wT, yT, BELT.out + 0.0026), foot = at(wF, yT - 0.112, 0.002), D = unit(sub(foot, top));
@@ -1760,6 +1773,7 @@ const RikuFig = (() => {
         // clicks along, ticks across the steel; round his neck its shadow on the collar and his back)
         const SLIDE = 0.024;
         const bandPart = (vis) => {
+            if (o.phones === false) return;
             // (its ends go with their cups; between, what the neck, the head or the chest hides)
             const PT = band.pts, Nb = band.Nb, hid = PT.map((q, k) => { const end = Math.min(band.arc[k], band.arc[PT.length - 1] - band.arc[k]) < SLIDE + 0.012, C = cupsF[band.arc[k] < band.arc[PT.length - 1] / 2 ? 0 : 1]; return end && hpK < 0.5 ? cupHid(C) : (end && farBehind(C)) || hidden(q.p, CHESTB); }), runs = [];
             const arcL = [0]; for (let k = 1; k < PT.length; k++) arcL.push(arcL[k - 1] + len(sub(PT[k].p, PT[k - 1].p)));
@@ -1802,6 +1816,7 @@ const RikuFig = (() => {
         const FOAMP = [[0, 0.86], [0.002, 0.95], [0.0045, 1.0], [0.0075, 0.99], [0.0098, 0.92], [0.0112, 0.78], [0.0118, 0.45], [0.0118, 0]];
         const SHELLP = [[0.0022, 1.0], [0.0012, 1.08], [-0.0012, 1.1], [-0.005, 1.08], [-0.0088, 1.0], [-0.0115, 0.84], [-0.0128, 0.55], [-0.0132, 0]];
         const cupDraw = (C, sd) => {
+            if (o.phones === false) return;
             const ring = (prof) => (u, v) => { const [t, rr] = crow(prof, u), a = v * TAU; return add(add(C.c, mul(C.n, t)), add(mul(C.a, rr * CUP.r * Math.cos(a)), mul(C.b, rr * CUP.r * Math.sin(a)))); };
             const fF = ring(FOAMP), fS = ring(SHELLP), mF = add(C.c, mul(C.n, 0.004)), mS = add(C.c, mul(C.n, -0.005));
             const F = mesh(fF, 10, 40, null, (u, v) => sub(fF(u, v), mF)), S = mesh(fS, 10, 40, null, (u, v) => sub(fS(u, v), mS)), FU = cells(F), SU = cells(S), sp = pj(C.c)[2];
@@ -2109,6 +2124,7 @@ const RikuFig = (() => {
             if (pl.length > 4) Cel.line(g, pl.slice(2), { w: wd * 0.3, color: lit('shellLight', 0.4), taper: [0.2, 0.2], tip: 0.3, press: 0.2, seed: seed + 'l' });
         };
         const cord = (vis = true) => {
+            if (o.phones === false) return;
             const wd = 0.0021 * pj(T(0, 1.3, 0.1))[2], ds = X(sub([0, 0, 0], mul(Lo, 0.006))), d0 = X([0, 0, 0]), sh = (pl) => pl.map(([a, b]) => [a + ds[0] - d0[0], b + ds[1] - d0[1]]);
             for (const i of [0, 1]) {
                 const hidL = (q) => hidden(q) || (cupsF[i] === farCup && behindHead(q));
@@ -2440,7 +2456,7 @@ const RikuFig = (() => {
         const pose = walking && u < 1 ? { walk: { ph: w.ph, stride: w.stride } } : { on, turn: 0 };
         const nod = nodAt(tt, o.nod ?? (walking ? 0.04 : 0.07));
         const { t: _t, from: _f, to: _to, setoff: _s, L: Lf, ...rest } = o;
-        draw(g, cam, x, z, Lf ? Lf(x, z) : (c) => c, { bag: true, hp: { k: 1 }, light: [-0.4, 0.75, -0.55], ...rest, ...pose, psi, nod });
+        draw(g, cam, x, z, Lf ? Lf(x, z) : (c) => c, { bag: true, hp: { k: 1 }, light: [-0.4, 0.75, -0.55], floor: true, ...rest, ...pose, psi, nod });
         return { x, z, psi, ph: walking ? w.ph : undefined };
     }
 
@@ -2461,7 +2477,8 @@ const RikuFig = (() => {
         crossing: { light: [0.25, 0.9, -0.3] }, night: { light: [0.1, 0.9, -0.35] },
         road: { light: [0.1, 0.5, -1], rim: 0.75, store: () => [-4, 2.2, -206.5] }, front: { light: [0.25, 0.45, -1], rim: 1, store: (x, z) => [x, 1.5, z - 4] },
     };
-    const RIM = { col: [236, 243, 255] };
+    const RIM = { col: [236, 243, 255] }, NIGHT = ['crossing', 'night', 'road', 'front'];
+    const FLOOR_SH = 'rgb(103, 119, 140)';   // the crowd's floor shade (cast/mob.js FLOOR)
     let rimCv = null;   // (scratch canvases, cleared and drawn afresh every frame: nothing carried over)
     function walk(g, c, x, z, L, o = {}) {
         const cam = (X, Y, Z) => { const p = c.P({ x: X, y: Y, z: Z }); return [p.x, p.y, p.s]; };
@@ -2469,7 +2486,9 @@ const RikuFig = (() => {
         const t = o.t ?? 0, V = VIEWS_LIGHT[o.view] ?? VIEWS_LIGHT.side, standing = o.dist === null || o.dist === undefined;
         const bars = Song.barAt(Song.twos(t)), on = 0.7 + 0.3 * Math.cos(Math.PI * (bars - 25));
         const pose = standing ? { on, turn: 0 } : { walk: { ph: o.dist / (2 * STEP), stride: 2 * STEP } };
-        const opt = { bag: true, hp: { k: 1 }, light: V.light, camera: c, ...pose, psi: o.psi ?? Math.PI, nod: nodAt(Song.twos(t), standing ? 0.07 : 0.04) };
+        // (his shadow on the floor in the dusk views; at night, where the lead lights him through a
+        // mask of the figure, none: o.floor sets it)
+        const opt = { bag: true, hp: { k: 1 }, light: V.light, camera: c, ...pose, psi: o.psi ?? Math.PI, nod: nodAt(Song.twos(t), standing ? 0.07 : 0.04), floor: o.floor ?? !NIGHT.includes(o.view) };
         const rim = o.rim ?? V.rim ?? 0;
         if (!rim || !g || !g.canvas || typeof document === 'undefined') return draw(g, cam, x, z, L, opt);
         // the figure on a canvas of its own, its rim cut from it, both laid on g
@@ -2501,7 +2520,8 @@ const RikuFig = (() => {
     // Bar 35: his face close as he walks along the station road, eyes shut, a small smile, nodding
     // on every beat (down on the beat, up between, on twos); #08's three-quarter head, from his
     // right and in front (40° round from his front), the camera riding with him and taking two
-    // thirds of his step's bob, so his head still bobs a little a step a beat in the frame; the
+    // thirds of his step's bob, so his head still bobs a little a step a beat in the frame (its
+    // yaw held still against his shoulders' swing, as a walker's head keeps to his way); the
     // long lock of his fringe over his near cheek swung by each step, late (it drops after the
     // heel strike, springs back through the passing).
     // o: { from (default Song.B(35)), x, z (where he walks; default the pans': −0.6, Road.Z(t)),
@@ -2512,13 +2532,13 @@ const RikuFig = (() => {
         const from = o.from ?? Song.B(35), tt = Song.twos(t, from), w = walkAt(tt, 25);
         const x = o.x ?? -0.6, z = o.z ?? (typeof Road !== 'undefined' && Road.Z ? Road.Z(t) : 0), a = (CLOSE.yaw * Math.PI) / 180;
         // (the operator keeps his face in frame: the camera takes two thirds of the head's bob)
-        const hy = Mob.rig('riku', (X, Y, Z) => [X, Y, 1], x, z, { psi: Math.PI, ph: w.ph, stride: w.stride }).K.head[1], y = CLOSE.y + 0.65 * (hy - 1.525);
+        const RK = Mob.rig('riku', (X, Y, Z) => [X, Y, 1], x, z, { psi: Math.PI, ph: w.ph, stride: w.stride }).K, hy = RK.head[1], y = CLOSE.y + 0.65 * (hy - 1.525);
         const C = P.camera({ eye: [x - CLOSE.d * Math.sin(a), y, z - CLOSE.d * Math.cos(a)], target: [x, y - 0.03, z], f: CLOSE.f, cx: CLOSE.cx, cy: CLOSE.cy });
         const L = o.L ?? (typeof Road !== 'undefined' && Road.light ? Road.light(x, z, 1.5, t) : (c) => c);
         if (o.back) o.back(g, env, t, C);
         // the lock: down and in after each heel strike, back out through the passing
         const u = w.beats - Math.floor(w.beats), b = Math.sin(TAU * (u - 0.18)) * Math.exp(-1.2 * u);
-        draw(g, camFn(C), x, z, L, { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: C, light: [-0.5, 0.75, -0.3], hp: { k: 1 }, nod: nodAt(tt, 0.1), face: { shut: 1, mouth: 'smile' }, lock: [-2.5 * b, 7 * b] });
+        draw(g, camFn(C), x, z, L, { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: C, light: [-0.5, 0.75, -0.3], hp: { k: 1 }, nod: nodAt(tt, 0.1), turn: -0.3 * (RK.yawC ?? 0), face: { shut: 1, mouth: 'smile' }, lock: [-2.5 * b, 7 * b] });
         return C;
     }
 
@@ -2729,8 +2749,11 @@ const RikuFig = (() => {
      */
     function tapArm(g, env, t, o = {}) {
         const fr = o.frame ?? Walkman.frame(), from = o.from ?? Song.B(45), two = o.beats ?? 4 * (Song.barAt(Song.twos(t, from)) - Song.barAt(from)), taps = o.taps ?? [2, 3];
-        // (on ones while it swings, as reelsArm; on twos while the hand is at the walkman)
-        const b1 = armBeats(t, o, from), beats = two < taps[0] - 1.05 || two > taps[taps.length - 1] + 0.3 ? b1 : two;
+        // (on ones while it swings, as reelsArm, and all the way while it comes in to the walkman
+        // and goes back out, as it crosses his outline; on twos while the hand is at the walkman)
+        const last0 = taps[taps.length - 1], bl = (Song.bar(Song.barAt(from) + 1) - Song.bar(Song.barAt(from))) / 4, one = two + (t - Song.twos(t, from)) / bl;
+        const travel = (one >= taps[0] - 1.05 && one <= taps[0] - 0.35) || (one >= last0 + 0.3 && one <= last0 + 1.2);
+        const b1 = armBeats(t, o, from), beats = travel ? one : two < taps[0] - 1.05 || two > last0 + 0.3 ? b1 : two;
         const phAt = (b) => (4 * (Song.barAt(from) - 25) + b) / 2, ph = phAt(beats), last = taps[taps.length - 1];
         // in from the forward end of the swing a beat before the first tap (the swing held there
         // while the elbow bends and the hand comes back onto the walkman), out after the last back

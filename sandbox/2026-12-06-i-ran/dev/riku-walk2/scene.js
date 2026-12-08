@@ -40,12 +40,12 @@
     // ---- the pan: he walks in place at the frame's middle, the avenue slides behind him
     function pan(g, env, t) {
         const zc = panZ(t), w = W(t), c = Avenue.sideBack(g, env, 'side', t, { z: zc, layer: 'back' });
-        RikuFig.draw(g, camOf(c), RX, zc, avL(RX, zc), { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: c, light: LIGHT_PAN, hp: { k: 1 }, nod: RikuFig.nodAt(t) });
+        RikuFig.draw(g, camOf(c), RX, zc, avL(RX, zc), { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: c, light: LIGHT_PAN, hp: { k: 1 }, nod: RikuFig.nodAt(t), floor: true });
         Avenue.sideBack(g, env, 'side', t, { z: zc, layer: 'fore' });
     }
     function low(g, env, t) {
         const zc = panZ(t), w = W(t), c = Avenue.sideBack(g, env, 'low', t, { z: zc, layer: 'back' });
-        RikuFig.draw(g, camOf(c), RX, zc, avL(RX, zc), { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: c, light: LIGHT_PAN, hp: { k: 1 } });
+        RikuFig.draw(g, camOf(c), RX, zc, avL(RX, zc), { psi: Math.PI, walk: { ph: w.ph, stride: w.stride }, bag: true, camera: c, light: LIGHT_PAN, hp: { k: 1 }, floor: true });
         Avenue.sideBack(g, env, 'low', t, { z: zc, layer: 'fore' });
     }
     // ---- 58.13–59.75: his face close (RikuFig.face), the station road behind him soft: the road's

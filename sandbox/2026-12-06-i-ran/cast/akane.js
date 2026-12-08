@@ -275,7 +275,8 @@ const Akane = (() => {
         Cel.piece(g, { shape: COLLAR_L, fill: C.collar, seed: 'cl' });
         Cel.piece(g, { shape: COLLAR_R, fill: C.collar, shade: [[[[10, 204], [36, 212], [80, 208], [84, 224], [18, 224]], C.collarShade]], seed: 'cr' });
         STITCH.forEach((l, i) => Cel.line(g, l, { w: Cel.FINE * 0.8, color: C.collarShade, seed: 'st' + i, taper: [0.1, 0.1] }));
-        const hb = st.hair && { amt: st.hair.amt * 0.16, phase: (st.hair.phase ?? 0) + 1 };
+        // (the bow's tails go with the gust, unless st.bowStill: a wind that moves her hair alone)
+        const hb = !st.bowStill && st.hair && { amt: st.hair.amt * 0.16, phase: (st.hair.phase ?? 0) + 1 };
         BOW.forEach((b, i) => Cel.piece(g, { shape: i > 1 ? sway(b, 210, 34, hb) : b, fill: i > 1 ? C.ribbonShade : C.ribbon, seed: 'bw' + i, line: { w: Cel.FINE } }));
         Cel.line(g, [[-8, 207], [-16, 205], [-22, 207]], { w: Cel.FINE * 0.8, color: C.ribbonShade, seed: 'bf0', taper: [0.1, 0.6] });
         Cel.line(g, [[0, 208], [8, 206.5], [15, 209]], { w: Cel.FINE * 0.8, color: C.ribbonShade, seed: 'bf1', taper: [0.1, 0.6] });
@@ -397,7 +398,8 @@ const Akane = (() => {
      * line meets the near eye's inner corner (the middle of the face is 17 units to its left),
      * s the scale. st: open (lids 0..1), look [dx, dy], wide, lightT, rings, ringT,
      * mouth ('soft' | 'open'), blush, brow [dx, dy], hair { amt, phase } (a gust: amt in units
-     * at the locks' tips, + is screen-right), detail (an extreme close-up: the iris's fibres
+     * at the locks' tips, + is screen-right), bowStill (the bow's tails stay still while the
+     * hair moves: time stopped), detail (an extreme close-up: the iris's fibres
      * and the lashes one by one), hold ('box': her left hand holds the box of biscuits in front
      * of her chest; needs Hands).
      */

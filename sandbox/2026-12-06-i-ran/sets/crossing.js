@@ -136,10 +136,13 @@ const Crossing = (() => {
             const out = mix([col[0] * v * 0.95, col[1] * v * 0.93, col[2] * v * 1.02], DUSK_TINT, 0.16 - 0.04 * kk);
             return mix(out, Sky.at(azOf(c, p), 1.2), 0.75 * (1 - Math.exp(-d / 150)));
         }
-        const v0 = 0.4 + 0.07 * kk + 0.05 * hy;
+        // (at night a wall turned towards where the sun went down keeps a little of the sky's
+        // light and one turned away goes dark: the shadow sides of the houses)
+        const nl = Math.hypot(n[0], n[1], n[2]) || 1, tw = (n[0] * SUNV[0] + n[2] * SUNV[2]) / (nl * 0.95);
+        const v0 = 0.4 + 0.07 * kk + 0.05 * hy + 0.05 * tw;
         let v = mix([col[0] * v0 * 0.82, col[1] * v0 * 0.88, col[2] * v0 * 1.12], NIGHT_TINT, 0.36 - 0.06 * kk);
-        // the lamps: what stands near one takes its light, more where it faces it
-        const nl = Math.hypot(n[0], n[1], n[2]) || 1;
+        // the lamps: what stands near one takes its light, more where it faces it (not while the
+        // painting is made without its lights: see painting())
         let lamp = 0;
         for (const q of NLIGHTS) {
             const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], d2 = dx * dx + dy * dy + dz * dz;
@@ -147,7 +150,7 @@ const Crossing = (() => {
             const f = clamp(((n[0] * dx + n[1] * dy + n[2] * dz) / (nl * Math.sqrt(d2) + 1e-6)) * 0.75 + 0.25);
             lamp += lamps * q[4] * f * Math.exp(-d2 / (q[3] * q[3]));
         }
-        if (lamp > 0.01) v = mix(v, mul(mix(col, LAMPC, 0.18), 0.86), clamp(lamp) * 0.75);
+        if (LIGHTS && lamp > 0.01) v = mix(v, mul(mix(col, LAMPC, 0.3), 0.9), clamp(lamp) * 0.75);
         // the green light's rim on what faces it, while it is low over the town (the roofs' view)
         if (c.rim) { const gl = Math.max(0, (n[0] * c.rim[0] + n[2] * c.rim[2]) / nl); if (gl > 0) v = mix(v, mix(v, GREENC, 0.5), gl * 0.16 * clamp(1 - d / 260)); }
         return mix(v, NIGHT_HAZE, 0.7 * (1 - Math.exp(-d / 110)));
@@ -162,41 +165,70 @@ const Crossing = (() => {
     // signs under the lamps) is left as it was painted, warm or green-white.
     const LOOK = 'print';
     const tgt = (hex) => C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, LOOK) : hex);
-    const NRAMP = [[0, '#24264a'], [0.15, '#282b52'], [0.25, '#33355f'], [0.35, '#43436f'], [0.45, '#56527e'], [0.55, '#6c658e'], [0.7, '#8a80a0'], [0.85, '#b0a5b0'], [1, '#e6d8c8']];
-    // (a night painting's values sit in a narrow band, 40…90 of 255: they are spread about NPIV
-    // before the ramp, so the recesses go to deep indigo and the lit faces up to lilac)
-    const NPIV = 64, NGAIN = 1.7;
-    let NLUT = null;
+    // (round 3: the ramp is blue-grey, not violet, and wide, from the print's floor in the
+    // recesses up to a light grey where the lamps catch; a paint's own colour is kept as its
+    // saturation relative to its value, after taking away what the night's tint gave every paint
+    // alike, so that a cream wall, a grey one, a brown roof and the ivory train come out as
+    // different blues and greys and not as one lavender)
+    const NRAMP = [[0, '#1c1e2c'], [0.1, '#22263a'], [0.22, '#2c3248'], [0.34, '#3a425a'], [0.46, '#4c556c'], [0.58, '#626a80'], [0.7, '#7c8292'], [0.82, '#9a9ca4'], [0.92, '#bcb8b2'], [1, '#e6dcc8']];
+    // (a night painting's values sit in a narrow band, 40…90 of 255: they are spread from NPIV
+    // up by NGAIN before the ramp, so what is darker than NPIV sinks to the floor)
+    const NPIV = 64, NGAIN = 3;
+    let NLUT = null, NLUM = null;
     function nlut() {
         if (NLUT) return NLUT;
         const stops = NRAMP.map(([y, h]) => [y, tgt(h)]), lut = new Float32Array(256 * 3);
+        NLUM = new Float32Array(256);
         for (let i = 0; i < 256; i++) {
             const y = clamp((NPIV + (i - NPIV) * NGAIN) / 255);
             let k = 1;
             while (k < stops.length - 1 && stops[k][0] < y) k++;
             const [ya, a] = stops[k - 1], [yb, b] = stops[k], u = clamp((y - ya) / (yb - ya));
             for (let j = 0; j < 3; j++) lut[i * 3 + j] = lerp(a[j], b[j], u);
+            NLUM[i] = 0.299 * lut[i * 3] + 0.587 * lut[i * 3 + 1] + 0.114 * lut[i * 3 + 2];
         }
         return (NLUT = lut);
     }
-    const KEEP = 0.5;   // how much of a paint's own colour (its difference from grey) it keeps
+    // what lit() at night gives a grey paint of value Y: its cool cast, growing with the value, and
+    // the indigo tint mixed over it (the same for every paint: taken away before the colour is kept)
+    const NA = 0.33, NCOOL = [0.82, 0.88, 1.12], NCL = 0.299 * 0.82 + 0.587 * 0.88 + 0.114 * 1.12;
+    const NTY = 0.299 * NIGHT_TINT[0] + 0.587 * NIGHT_TINT[1] + 0.114 * NIGHT_TINT[2];
+    const NCC = NCOOL.map((v) => v - NCL), NCT = NIGHT_TINT.map((v) => v - NTY);
+    const KEEP = 2.0;   // how much of a paint's own saturation it keeps (1 as it was in the painting)
     // (what is brighter than lo is kept more and more, all of it from hi; the store's front, lit by
     // the store, keeps from lower down)
     const keepOf = (mx, lo = 133, hi = 209) => (mx <= lo ? 0 : mx >= hi ? 1 : ((u) => u * u * (3 - 2 * u))((mx - lo) / (hi - lo)));
+    // one pixel through the ramp: r, g, b its paint, Yd its value after the local contrast; into o
+    function nightPx(r, gg, b, Yd, lo, hi, o) {
+        const lut = nlut(), Y = 0.299 * r + 0.587 * gg + 0.114 * b, k = Math.round(Math.max(0, Math.min(255, Yd))), keep = keepOf(Math.max(r, gg, b), lo, hi);
+        const nk = Math.max(0, (Y - NA * NTY) / NCL), Yb = NLUM[k] * KEEP, inv = 1 / Math.max(Y, 28);
+        const c = [r, gg, b];
+        for (let j = 0; j < 3; j++) {
+            const sat = Math.max(-0.5, Math.min(0.5, (c[j] - Y - nk * NCC[j] - NA * NCT[j]) * inv));
+            o[j] = lerp(lut[k * 3 + j] + sat * Yb, c[j], keep);
+        }
+        return o;
+    }
     // one colour through the night's ramp (a figure's paint, a live drawing's): 0…255 in and out
     function nightCol(c) {
         c = C(c);
-        const lut = nlut(), Y = Math.max(0, Math.min(255, 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2])), i = Math.round(Y) * 3, keep = keepOf(Math.max(c[0], c[1], c[2]));
-        return [0, 1, 2].map((j) => Math.max(0, Math.min(255, lerp(lut[i + j] + KEEP * (c[j] - Y), c[j], keep))));
+        const Y = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2], o = nightPx(c[0], c[1], c[2], Y, 133, 209, [0, 0, 0]);
+        return o.map((v) => Math.max(0, Math.min(255, v)));
     }
     // the whole painting through it (once, when its sprite is made)
     // (the ramp alone would flatten what the painting says inside a wall: its joints, its boards,
     // the brush's texture. Before it, each pixel's value is pushed away from the mean of its
     // neighbourhood, LCR pixels about, by LCK: the detail comes out at night as a painter keeps
     // it in a night background)
-    const LCR = 6, LCK = 1.1;
-    function nightGrade(g, [lo, hi] = [133, 209]) {
-        const cv = g.canvas, w = cv.width, h = cv.height, id = g.getImageData(0, 0, w, h), d = id.data, lut = nlut();
+    // (light: optional, the same painting made WITH its lights (lamp pools, the lamps' light on
+    // what stands near them, the windows' and the store's spill), g being made without them: what
+    // the lights add is laid over the graded painting as it is, so that the light keeps its own
+    // colour, yellow-green or white, as a shape of its own)
+    const LCR = 6, LCK = 0.7, LGAIN = 1.1;
+    function nightGrade(g, [lo, hi] = [133, 209], light = null) {
+        const cv = g.canvas, w = cv.width, h = cv.height, id = g.getImageData(0, 0, w, h), d = id.data;
+        nlut();
+        const A = light ? light.getImageData(0, 0, w, h).data : null;
         // the neighbourhood's mean value (weighted by alpha: the sky's holes do not count)
         const W1 = w + 1, SY = new Float64Array(W1 * (h + 1)), SA = new Float64Array(W1 * (h + 1));
         for (let y = 0; y < h; y++) {
@@ -208,22 +240,26 @@ const Crossing = (() => {
                 SY[j] = SY[j - W1] + ry; SA[j] = SA[j - W1] + ra;
             }
         }
-        const R = Math.max(2, Math.round(LCR * (w / W)));
+        const R = Math.max(2, Math.round(LCR * (w / W))), o = [0, 0, 0];
         g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
         for (let y = 0; y < h; y++) {
             const y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
             for (let x = 0; x < w; x++) {
-                const i = (y * w + x) * 4;
-                if (d[i + 3] === 0) continue;
-                const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1);
-                const sa = SA[y1 * W1 + x1] - SA[y0 * W1 + x1] - SA[y1 * W1 + x0] + SA[y0 * W1 + x0];
-                const sy = SY[y1 * W1 + x1] - SY[y0 * W1 + x1] - SY[y1 * W1 + x0] + SY[y0 * W1 + x0];
+                const i = (y * w + x) * 4, ac = d[i + 3] / 255, al = A ? A[i + 3] / 255 : 0;
+                if (ac === 0 && al === 0) continue;
                 const r = d[i], gg = d[i + 1], b = d[i + 2];   // (straight alpha)
-                const Y = 0.299 * r + 0.587 * gg + 0.114 * b, m = sa > 0 ? sy / sa : Y;
-                const Yd = Math.max(0, Math.min(255, Y + LCK * (Y - m))), k = Math.round(Yd) * 3, keep = keepOf(Math.max(r, gg, b), lo, hi);
-                d[i] = lerp(lut[k] + KEEP * (r - Y), r, keep);
-                d[i + 1] = lerp(lut[k + 1] + KEEP * (gg - Y), gg, keep);
-                d[i + 2] = lerp(lut[k + 2] + KEEP * (b - Y), b, keep);
+                if (ac > 0) {
+                    const x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1);
+                    const sa = SA[y1 * W1 + x1] - SA[y0 * W1 + x1] - SA[y1 * W1 + x0] + SA[y0 * W1 + x0];
+                    const sy = SY[y1 * W1 + x1] - SY[y0 * W1 + x1] - SY[y1 * W1 + x0] + SY[y0 * W1 + x0];
+                    const Y = 0.299 * r + 0.587 * gg + 0.114 * b, m = sa > 0 ? sy / sa : Y;
+                    nightPx(r, gg, b, Y + LCK * (Y - m), lo, hi, o);
+                } else o[0] = o[1] = o[2] = 0;
+                if (!A) { d[i] = o[0]; d[i + 1] = o[1]; d[i + 2] = o[2]; continue; }
+                // (premultiplied: the painting graded, and what the lights add over it)
+                const ao = Math.max(ac, al);
+                for (let j = 0; j < 3; j++) d[i + j] = ((globalThis.XDBG ? 0 : o[j] * ac) + Math.max(0, A[i + j] * al - d[i + j] * ac) * LGAIN) / ao;
+                d[i + 3] = ao * 255;
             }
         }
         g.putImageData(id, 0, 0);
@@ -237,6 +273,8 @@ const Crossing = (() => {
     const WINW = pc('#ffd796'), WINC = pc('#e6efd6'), STOREC = pc('#f1f8ea');
     // the night's lights that light what is near them: [x, y, z, reach (m), strength]
     let NLIGHTS = [];
+    // false while a night painting is made a second time without its lights (painting())
+    let LIGHTS = true;
 
     // ------------------------------------------------------------------ drawing tools
     // a polygon cut to the frame's neighbourhood (a corner behind the camera lands far away)
@@ -335,6 +373,7 @@ const Crossing = (() => {
             const R = Math.min(rm * m.s, o.cap ?? 170);
             const h = { x: m.x, y: m.y, rx: R * (o.sx ?? 1), ry: R * (o.sy ?? 1), col, a, star: o.star ?? 0, seed: o.seed ?? 0 };
             if (c.name !== 'roofs' && c.name !== 'night') { c.glows[mode].push(h); return; }
+            if (!LIGHTS) return;
             P.glow(g, h.x, h.y, h.rx, h.ry, h.col, h.a, 'screen');
             if (h.star && h.rx > 3) CelFilm.sparkle(g, h.x, h.y, Math.min(160, h.rx * 4), 0, { color: '#fffbe8', alpha: 0.35, twinkle: 0, seed: h.seed });
         };
@@ -629,9 +668,9 @@ const Crossing = (() => {
             if (s > 9 && P.h1(id, 6) < 0.35) T.dab3(q((u0 + u1) / 2 + 0.1, (v0 + v1) / 2), 0.25, 0.5, mix(lc, '#5a4636', 0.6), { seed: 'fig' + id, alpha: 0.5 });
             // what stands on the sill against the light, and the light spilt down the wall under it
             if (s > 12) for (let k = 0; k < 2; k++) if (P.h1(id, 11 + k) < 0.5) { const uu = lerp(u0 + 0.1, u1 - 0.1, P.h1(id, 13 + k)); T.dab3(q(uu, v0 + 0.08), 0.07 + P.h1(id, 15 + k) * 0.06, 0.08 + P.h1(id, 17 + k) * 0.1, mix(lc, '#3a3028', 0.7), { seed: 'sl' + id + k, alpha: 0.9 }); }
-            if (s > 4) { const sp = boxed(c.poly([q(u0 - 0.3, v0 - 1.4), q(u1 + 0.3, v0 - 1.4), q(u1 + 0.1, v0), q(u0 - 0.1, v0)])); if (sp.length > 2) P.soft(g, Math.max(2, s * 0.25), (gg) => P.veil(gg, sp, c.pt(q((u0 + u1) / 2, v0)), c.pt(q((u0 + u1) / 2, v0 - 1.4)), lc, mode ? 0.3 : 0.12, 0), { op: 'screen' }); }
+            if (LIGHTS && s > 4) { const sp = boxed(c.poly([q(u0 - 0.3, v0 - 1.4), q(u1 + 0.3, v0 - 1.4), q(u1 + 0.1, v0), q(u0 - 0.1, v0)])); if (sp.length > 2) P.soft(g, Math.max(2, s * 0.25), (gg) => P.veil(gg, sp, c.pt(q((u0 + u1) / 2, v0)), c.pt(q((u0 + u1) / 2, v0 - 1.4)), lc, mode ? 0.3 : 0.12, 0), { op: 'screen' }); }
             // its glow, painted in place so that the roofs nearer the eye cover it
-            if (s > 5) { const m = c.P({ x: q((u0 + u1) / 2, 0)[0], y: (v0 + v1) / 2, z: q((u0 + u1) / 2, 0)[2] }); if (m.depth > 0.5) P.glow(g, m.x, m.y, (u1 - u0) * 0.6 * m.s, (u1 - u0) * 0.6 * m.s, lc, mode ? 0.12 : 0.05, 'screen'); }
+            if (LIGHTS && s > 5) { const m = c.P({ x: q((u0 + u1) / 2, 0)[0], y: (v0 + v1) / 2, z: q((u0 + u1) / 2, 0)[2] }); if (m.depth > 0.5) P.glow(g, m.x, m.y, (u1 - u0) * 0.6 * m.s, (u1 - u0) * 0.6 * m.s, lc, mode ? 0.12 : 0.05, 'screen'); }
         } else {
             const sc = boxed(c.poly(pts));
             if (sc.length > 2) P.grade(g, sc, c.pt(q(u0, v1)), c.pt(q(u1, v0)), [mix(glass, '#6f7f96', 0.2), glass, mul(glass, 0.8)], { seed: 'wg' + id, flat: s < 12, wob: 0.3 });
@@ -1413,6 +1452,64 @@ const Crossing = (() => {
         if (which !== 'props') storeShell(T, { c, g, mode, WIN, DOOR, ENDWALL, POSTERS, zs, n, ctr, s, L, panes, door, X0, X1, Hs, wq, dx0, dx1 });
         if (which !== 'shell') storeProps(T, { c, g, WIN, zs, n, L, wq, X0, dx1 });
     }
+    // What the street sees of the store's inside over Konbini.interior() (in Konbini's frame,
+    // x into the store from the glass, z along it): the rack's back panel in its own shade (it
+    // faces the glass, the tubes behind it) with notices taped on it; the monthlies standing in
+    // the rack's top tier, their back covers to the street (ads: a can, a car, a cigarette, a
+    // game); the ceiling's hanging boards over the aisles; the campaign posters on the back wall.
+    // Painted in the store's own light, not the street's (bright paints, kept by the grade).
+    function storeInside(T, s) {
+        const { g } = T, kp = (kx, y, kz) => [kz - 5, y, XBAR.front - kx], r = P.rng('crossing/inside');
+        const quad = (kx0, kx1, y0, y1, kz0, kz1) => [kp(kx0, y0, kz0), kp(kx0, y0, kz1), kp(kx1, y1, kz1), kp(kx1, y1, kz0)];
+        const wall = (kx, y0, y1, kz0, kz1) => [kp(kx, y0, kz0), kp(kx, y0, kz1), kp(kx, y1, kz1), kp(kx, y1, kz0)];
+        const R = Konbini.PLAN.RACK;
+        // the panel: shade gathering towards the floor, a scuffed kick plate
+        {
+            const q = boxed(T.c.poly(wall(0.026, 0.1, R.top - 0.02, R.z0, R.z1)));
+            if (q.length > 2) P.veil(g, q, T.c.pt(kp(0.026, 0.1, 1.6)), T.c.pt(kp(0.026, R.top, 1.6)), '#4f584c', 0.55, 0.08);
+        }
+        // the notices taped on it, read from the street
+        const notes = [[0.25, 0.62, 0.52, 0.94, '#f3dc6a', 'ホンジツ', '#b8402c'], [1.45, 1.78, 0.6, 0.92, '#f4f1e6', 'タチヨミ', '#2f4f8a'], [2.7, 3.12, 0.48, 0.96, '#efb7c2', 'タカラクジ', '#b8402c'], [3.75, 4.05, 0.62, 0.9, '#cfe3f0', 'コピー', '#2f4f8a']];
+        for (const [z0, z1, y0, y1, paper, word, ink] of notes) {
+            T.Q(wall(0.022, y0, y1, z0, z1), pc(paper), { seed: 'ksn' + z0, drift: 0.04, wob: 0.5, streak: 0.4 });
+            const n = [...word].length, cw = Math.min(((z1 - z0) * 0.82) / (n * 1.08), (y1 - y0) * 0.34);
+            T.text3(word, kp(0.02, y1 - (y1 - y0) * 0.16, z1 - (z1 - z0) * 0.09), [-cw, 0, 0], [0, -cw * 1.15, 0], pc(ink), { seed: 'ksw' + z0, gap: 0.08 });
+            T.F(wall(0.02, y0 + 0.05, y0 + 0.05 + cw * 0.5, z0 + 0.04, z1 - 0.04), pc(ink), 0.5);
+            if (s > 30) for (const [yy, zz] of [[y1, z0 + 0.03], [y1, z1 - 0.05]]) T.F(wall(0.019, yy - 0.03, yy + 0.015, zz, zz + 0.05), pc('#e9e4cf'), 0.75);
+        }
+        // the monthlies in the top tier, leaning into the store, back covers to the street
+        const ADS = [['#2f5fa8', '#f2f2ec'], ['#d8463e', '#f6e9c8'], ['#f0ece0', '#3a6a52'], ['#1e2a44', '#e8c24a'], ['#e9c34a', '#c8402e'], ['#8fc6d8', '#f8f6ee'], ['#f2c8d0', '#c23a5a'], ['#3c3c44', '#e8e6dc'], ['#f6f3e8', '#d8463e'], ['#5fa86a', '#f4f2e6']];
+        for (let z = R.z0 + 0.06; z < R.z1 - 0.22;) {
+            const w = 0.19 + r() * 0.05, h = 0.17 + r() * 0.12, lean = 0.06 + r() * 0.04, [bg, fg] = ADS[Math.floor(r() * ADS.length)];
+            const q = quad(0.1, 0.1 + lean, R.top - 0.02, R.top + h, z, z + w);
+            T.Q(q, pc(bg), { seed: 'kmg' + z.toFixed(2), flat: s < 20, wob: 0.2, drift: 0.03 });
+            // the ad on it: a band, a block, a can's shape, the price box
+            const kind = Math.floor(r() * 3), u = (a, b, ya, yb) => quad(0.1 + lean * ya / h, 0.1 + lean * yb / h, R.top + ya, R.top + yb, z + w * a, z + w * b);
+            if (h > 0.2 || kind === 0) T.F(u(0.1, 0.9, h * 0.55, h * 0.8), pc(fg), 0.92);
+            else if (kind === 1) T.F(u(0.3, 0.7, h * 0.15, h * 0.85), pc(fg), 0.9);
+            else T.F(u(0.08, 0.6, h * 0.1, h * 0.5), pc(fg), 0.9);
+            T.F(u(0.66, 0.92, h * 0.04, h * 0.2), pc('#f8f6ee'), 0.85);
+            T.L3(kp(0.1 + lean, R.top + h, z), kp(0.1 + lean, R.top + h, z + w), pc('#f6f4ea'), 0.008, { seed: 'kmt' + z.toFixed(2), max: 2, alpha: 0.8 });
+            T.L3(kp(0.1, R.top - 0.02, z + w), kp(0.1 + lean, R.top + h, z + w), pc('#3a3a40'), 0.006, { seed: 'kms' + z.toFixed(2), max: 1.6, alpha: 0.5 });
+            z += w + 0.01 + r() * 0.02;
+        }
+        // the boards hung from the ceiling over the aisles, facing the glass
+        for (const [kx, z0, z1, bg, word, ink] of [[1.0, 0.2, 1.0, '#d8463e', 'ザッシ', '#fbf6ea'], [1.0, 2.6, 3.5, '#f6f3e8', 'オデン', '#c8402e'], [3.3, 0.9, 1.7, '#e8c24a', 'オカシ', '#3a2a24'], [3.3, 3.2, 4.0, '#3a7a5a', 'ノミモノ', '#f6f3e8']]) {
+            const y0 = 1.98, y1 = 2.26;
+            T.Q(wall(kx, y0, y1, z0, z1), pc(bg), { seed: 'khb' + kx + z0, flat: s < 20, wob: 0.3 });
+            T.F(wall(kx - 0.002, y1 - 0.025, y1, z0, z1), pc('#f8f6ee'), 0.8);
+            for (const zz of [z0 + 0.08, z1 - 0.08]) T.L3(kp(kx, y1, zz), kp(kx, 2.6, zz), pc('#8a8e86'), 0.006, { seed: 'khw' + zz, max: 1.4, alpha: 0.8 });
+            const n = [...word].length, cw = Math.min(((z1 - z0) * 0.8) / (n * 1.08), (y1 - y0) * 0.62);
+            T.text3(word, kp(kx - 0.004, (y0 + y1) / 2 + cw * 0.55, (z0 + z1) / 2 + (n * cw * 1.08) / 2), [-cw, 0, 0], [0, -cw * 1.1, 0], pc(ink), { seed: 'kht' + word, gap: 0.08 });
+        }
+        // the campaign posters on the back wall
+        for (const [z0, z1, bg, fg, word] of [[2.15, 2.75, '#f2e6c8', '#c8402e', 'ニクマン'], [3.35, 3.85, '#2f5fa8', '#f6f3e8', 'セール']]) {
+            T.Q(wall(6.07, 1.38, 1.96, z0, z1), pc(bg), { seed: 'kbp' + z0, flat: s < 20, wob: 0.3 });
+            const n = [...word].length, cw = Math.min(((z1 - z0) * 0.8) / (n * 1.08), 0.16);
+            T.text3(word, kp(6.06, 1.86, z1 - (z1 - z0) * 0.1), [-cw, 0, 0], [0, -cw * 1.1, 0], pc(fg), { seed: 'kbw' + z0, gap: 0.08 });
+            T.F(wall(6.06, 1.44, 1.6, z0 + 0.08, z1 - 0.08), pc(fg), 0.6);
+        }
+    }
     function storeShell(T, { c, g, mode, WIN, DOOR, ENDWALL, POSTERS, zs, n, ctr, s, L, panes, door, X0, X1, Hs, wq, dx0, dx1 }) {
         // the inside, through the glass
         const clipTo = (polys) => {
@@ -1422,11 +1519,11 @@ const Crossing = (() => {
         g.save();
         clipTo([...panes, door]);
         g.clip();
-        if (s > 6) Konbini.interior(g, kcam(c));
+        if (s > 6) { Konbini.interior(g, kcam(c)); storeInside(T, s); }
         else { P.path(g, [[0, 0], [W, 0], [W, H], [0, H]]); g.fillStyle = css(STOREC, 0.95); g.fill(); }
-        // the glass: the street's dark in its top, a sheen across it
-        const top = c.pt([-4, WIN.y1, zs]), bot = c.pt([-4, WIN.y0, zs]);
-        P.veil(g, [[-50, top[1] - 50], [W + 50, top[1] - 50], [W + 50, bot[1]], [-50, bot[1]]], top, bot, mode ? '#1a2638' : '#6d7a90', mode ? 0.32 : 0.4, 0.02);
+        // the glass: the street's dark in its top third, a sheen across it
+        const top = c.pt([-4, WIN.y1, zs]), bot = c.pt([-4, lerp(WIN.y1, WIN.y0, 0.45), zs]);
+        P.veil(g, [[-50, top[1] - 50], [W + 50, top[1] - 50], [W + 50, bot[1]], [-50, bot[1]]], top, bot, mode ? '#1a2638' : '#6d7a90', mode ? 0.26 : 0.4, 0.02);
         for (const [x0, w] of [[-6.6, 0.35], [-4.1, 0.2], [-1.9, 0.4], [-0.4, 0.15]]) T.F([[x0, 0.3, zs], [x0 + w, 0.3, zs], [x0 + w + 0.6, 2.2, zs], [x0 + 0.6, 2.2, zs]], '#eef3ea', 0.07);
         g.restore();
         // the posters taped inside, read from the street
@@ -1485,7 +1582,7 @@ const Crossing = (() => {
         T.Q([[dx0 + 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + 0.05], [dx1 - 0.05, 0.035, zs + 0.95], [dx0 + 0.05, 0.035, zs + 0.95]], T.L('#4d5c55', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'mat', drift: 0.06, flat: false, streak: 0.6 });
         T.text3('ミドリ', [dx1 - 0.32, 0.036, zs + 0.3], [-0.3, 0, 0], [0, 0, 0.32], T.L('#8fb8a2', [0, 1, 0], [dx0, 0, zs + 0.5]), { seed: 'matn', gap: 0.12, alpha: 0.7 });
         // the light of each pane laid on the pavement, and the door's, a little brighter
-        if (mode) {
+        if (mode && LIGHTS) {
             for (const p of [...panes, door]) {
                 const xa = p[0][0] + 0.15, xb = p[1][0] - 0.15, a = c.pt([(xa + xb) / 2, 0.03, zs]), bq = c.pt([(xa + xb) / 2, 0.03, XBAR.kerbS + 0.3]);
                 P.soft(g, 6, (gg) => P.veil(gg, boxed(c.poly([[xa, 0.035, zs], [xb, 0.035, zs], [xb + 0.4, 0.035, XBAR.kerbS + 0.3], [xa - 0.4, 0.035, XBAR.kerbS + 0.3]])), a, bq, STOREC, 0.3, 0.05), { op: 'screen' });
@@ -1649,7 +1746,7 @@ const Crossing = (() => {
         if (wide) farTown(T);
         railway(T, { reach: wide ? 120 : 75, x0: wide ? -160 : -260, x1: wide ? 900 : 260 });
         // the night's pools of light on the ground, before anything stands on it
-        if (mode) pools(T);
+        if (mode && LIGHTS) pools(T);
         // everything that stands, ours and road.js's, from the farthest in
         const items = [], put = (p, draw, bias = 0) => items.push({ d: c.depth(p) + bias, first: 0, draw });
         if (withRoad) roadPaint(g, c, mode, {
@@ -1694,22 +1791,32 @@ const Crossing = (() => {
         T.halo(p, 2.4, LAMPC, T.mode ? 0.34 : 0.08, { sy: 0.75, seed: 300 + l.i });
         T.halo(p, 0.75, TUBE, T.mode ? 0.55 : 0.18, { star: T.mode ? 1 : 0, seed: 320 + l.i });
     }
-    // the lamps' pools, the store's, the vending machines': soft light laid on the ground
+    // the lamps' pools, the store's, the vending machines': light laid on the ground as shapes of
+    // their own, a few soft-edged bands one inside the other, brightest under the light (painted
+    // only into the night painting made with its lights: painting())
+    const POOLC = tgt('#a2b472'), POOLW = tgt('#c6d0a0');
     function pools(T) {
         const { c, g } = T;
-        const pool = (x, z, R, col, a) => {
-            const ring = Array.from({ length: 24 }, (_, i) => [x + Math.cos((i / 24) * 6.283) * R, 0.02, z + Math.sin((i / 24) * 6.283) * R * 1.1]);
-            const q = boxed(c.poly(ring));
-            if (q.length < 3) return;
+        const band = (pts, col, a, blur) => { const q = boxed(c.poly(pts)); if (q.length < 3) return; P.soft(g, blur, (gg) => { P.path(gg, q); gg.fillStyle = css(col, a); gg.fill(); }, { op: 'screen' }); };
+        const pool = (x, z, R, col, a, sz = 1.1) => {
             const m = c.P({ x, y: 0, z });
             if (m.depth < 0.5) return;
-            P.soft(g, Math.max(2, R * m.s * 0.35), (gg) => { P.path(gg, q); gg.fillStyle = css(col, a); gg.fill(); }, { op: 'screen' });
+            for (const [k, al] of [[1, 0.3], [0.74, 0.42], [0.5, 0.55], [0.28, 0.7]]) {
+                const ring = Array.from({ length: 40 }, (_, i) => [x + Math.cos((i / 40) * 6.283) * R * k, 0.03, z + Math.sin((i / 40) * 6.283) * R * k * sz]);
+                band(ring, col, a * al, Math.max(1.5, R * k * m.s * 0.1));
+            }
         };
-        for (const l of SLAMPS) { const [x, , z] = tubeOf(l); pool(x, z, 4.2, LAMPC, 0.3); pool(x, z, 1.8, TUBE, 0.16); }
-        for (const v of VENDS) pool(v.x + v.face[0] * 1.2, v.z + v.face[2] * 1.2, 1.6, '#e3f0ec', 0.22);
-        pool(-3.6, -203, 7, STOREC, 0.2);
-        pool(-3.6, -199, 10, STOREC, 0.08);
-        pool(ST.top + 0.4, ST.plat[1] - 1.15, 3, LAMPC, 0.18);
+        for (const l of SLAMPS) { const [x, , z] = tubeOf(l); pool(x - 0.6, z, 4.6, POOLC, 0.6); pool(x - 0.3, z, 1.9, POOLW, 0.4); }
+        for (const v of VENDS) pool(v.x + v.face[0] * 1.1, v.z + v.face[2] * 1.1, 1.7, '#e3f0ec', 0.34);
+        // the store's white light out of its window wall, across its pavement and the road at the T
+        // to the far kerb (what pulls him there): a fan from the glass, brightest at the glass
+        const zg = XBAR.front + 0.1, xa = STORE.x0 + 0.6, xb = STORE.x1 - 0.4;
+        for (const [reach, sp, al] of [[11.5, 3.4, 0.16], [8.5, 2.4, 0.2], [5.6, 1.5, 0.26], [3.0, 0.7, 0.32]]) {
+            const fan = [[xa, 0.03, zg], [xb, 0.03, zg], [xb + sp, 0.03, zg + reach], [xa - sp, 0.03, zg + reach]];
+            const m = c.P({ x: (xa + xb) / 2, y: 0, z: zg + reach / 2 });
+            if (m.depth > 0.5) band(fan, STOREC, al, Math.max(2, reach * m.s * 0.06));
+        }
+        pool(ST.top + 0.4, ST.plat[1] - 1.15, 3, POOLC, 0.3);
     }
     function tooth(g, seed, amp) {
         const cv = g.canvas, t = document.createElement('canvas');
@@ -1726,7 +1833,22 @@ const Crossing = (() => {
         g.restore();
     }
     const BOX = { x: 0, y: 0, w: W, h: H };
-    const painting = (env, view, mode, part = 'back') => Motion.sprite('crossing/' + view + '/' + part + '/' + mode, BOX, env.k, (gg) => { paintView(gg, view, mode, part); P.gouache(gg, 1); if (mode) nightGrade(gg, view === 'front' ? [100, 180] : undefined); });
+    // (a night painting is made twice, without its lights and with them: the first is graded and
+    // what the lights add, the second less the first, is laid over it as light: nightGrade())
+    const painting = (env, view, mode, part = 'back') => Motion.sprite('crossing/' + view + '/' + part + '/' + mode, BOX, env.k, (gg) => {
+        const range = view === 'front' ? [100, 180] : undefined;
+        if (!mode || part !== 'back') { paintView(gg, view, mode, part); P.gouache(gg, 1); if (mode) nightGrade(gg, range); return; }
+        const lc = document.createElement('canvas');
+        lc.width = gg.canvas.width; lc.height = gg.canvas.height;
+        const lg = lc.getContext('2d');
+        lg.setTransform(gg.getTransform());
+        LIGHTS = false;
+        try { paintView(gg, view, mode, part); } finally { LIGHTS = true; }
+        P.gouache(gg, 1);
+        paintView(lg, view, mode, part);
+        P.gouache(lg, 1);
+        nightGrade(gg, range, lg);
+    });
     // lay a painting at dusk and at night as the clock says
     function lay(g, env, view, n, part = 'back') {
         if (n < 0.998) painting(env, view, 0, part).draw(g);
@@ -1824,7 +1946,11 @@ const Crossing = (() => {
         const seed = 'tr/' + kind, r = P.rng(seed);
         const quad = (u0, u1, y0, y1) => [[X(u0), Y(y1)], [X(u1), Y(y1)], [X(u1), Y(y0)], [X(u0), Y(y0)]];
         // the roof's things that peek over the eaves: the air conditioners, the ventilators
-        for (const u of kind === 'mid' ? [3.5, 10, 16.5] : [5, 15]) P.area(g, [[X(u - 1.3), Y(TR.eave)], [X(u - 1.15), Y(4.32)], [X(u + 1.15), Y(4.32)], [X(u + 1.3), Y(TR.eave)]], L('#9a9c98', 0.8), { seed: seed + 'ac' + u, flat: true, wob: 0.3 });
+        for (const u of kind === 'mid' ? [3.5, 10, 16.5] : [5, 15]) {
+            P.area(g, [[X(u - 1.3), Y(TR.eave)], [X(u - 1.15), Y(4.32)], [X(u + 1.15), Y(4.32)], [X(u + 1.3), Y(TR.eave)]], L('#9a9c98', 0.8), { seed: seed + 'ac' + u, flat: true, wob: 0.3 });
+            P.rule(g, [X(u - 1.15), Y(4.31)], [X(u + 1.15), Y(4.31)], L('#e4e6de', 1.4), 0.02 * px, { seed: seed + 'act' + u, alpha: 0.8 });
+            for (let k = -4; k <= 4; k++) P.rule(g, [X(u + k * 0.24), Y(TR.eave + 0.05)], [X(u + k * 0.24), Y(4.25)], L('#4a4e52'), 0.012 * px, { seed: seed + 'acl' + u + k, alpha: 0.6 });
+        }
         for (let u = 1.2; u < 19.5; u += 2.4) if (!(kind === 'mid' ? [3.5, 10, 16.5] : [5, 15]).some((v) => Math.abs(v - u) < 1.6)) P.area(g, [[X(u - 0.3), Y(TR.eave - 0.02)], [X(u - 0.24), Y(TR.eave + 0.1)], [X(u + 0.24), Y(TR.eave + 0.1)], [X(u + 0.3), Y(TR.eave - 0.02)]], L('#7f8380', 0.8), { seed: seed + 'vt' + u, flat: true, wob: 0.2 });
         // the body: ivory over teal, the red line, the eaves
         P.area(g, quad(0, TR.car, TR.y0, TR.side), L(IVORY), { seed: seed + 'b', flat: false, wob: 0, drift: 0.025, dir: 0, streak: 0.6, len: 260 });
@@ -1879,6 +2005,18 @@ const Crossing = (() => {
             P.letter(g, 'カイソク', (i) => ({ o: [X(u0 + 0.025) + i * 0.083 * px, Y(3.41)], u: [0.075 * px, 0], v: [0, 0.17 * px] }), { col: '#fbf6ea', w: 0.012 * px, seed: seed + 'dst' });
             P.letter(g, 'ミナト', (i) => ({ o: [X(u0 + 0.42) + i * 0.17 * px, Y(3.41)], u: [0.15 * px, 0], v: [0, 0.17 * px] }), { col: '#22232a', w: 0.016 * px, seed: seed + 'dsn' });
         }
+        // the doors' frames: a pressed steel lip round each opening, lit along its top and its
+        // lamp side; the grab rails at the car's ends, chrome on stand-offs
+        for (const [a, b] of DOORS) {
+            P.rule(g, [X(a - 0.06), Y(3.14)], [X(b + 0.06), Y(3.14)], L('#f4f0e2', 1.35), 0.02 * px, { seed: seed + 'dfl' + a, alpha: 0.75 });
+            for (const [u, k] of [[a - 0.06, 1.3], [b + 0.06, 0.8]]) P.rule(g, [X(u), Y(TR.y0 + 0.04)], [X(u), Y(3.14)], L(k > 1 ? '#f4f0e2' : '#3a3e44', k), 0.016 * px, { seed: seed + 'dfs' + u, alpha: 0.7 });
+        }
+        for (const u of [0.24, TR.car - 0.24]) {
+            if ((kind === 'cab' && u < 1) || (kind === 'tail' && u > 19)) continue;
+            P.rule(g, [X(u), Y(1.15)], [X(u), Y(2.05)], L('#2a2d33'), 0.035 * px, { seed: seed + 'grs' + u, alpha: 0.6 });
+            P.rule(g, [X(u - 0.012), Y(1.15)], [X(u - 0.012), Y(2.05)], L('#e8ecea', 1.5), 0.022 * px, { seed: seed + 'gr' + u, alpha: 0.95 });
+            for (const y of [1.18, 2.02]) P.dab(g, X(u), Y(y), 0.03 * px, 0.025 * px, 0, L('#8a9096', 1.2), { seed: seed + 'grb' + u + y });
+        }
         // the emblem, a gull over a wave in a ring; the car's number
         {
             const u = kind === 'tail' ? 6.8 : 13.2, cx = X(u), cy = Y(1.42), R = 0.2 * px;
@@ -1898,12 +2036,20 @@ const Crossing = (() => {
             if (!cut || y0 > 1.99) { for (const u of [a + 0.05, b - 0.05]) if (r() < 0.7) P.rule(g, [X(u), Y(y0 - 0.02)], [X(u + (r() - 0.5) * 0.05), Y(y0 - 0.2 - r() * 0.25)], '#2a2620', 0.02 * px, { seed: seed + 'gr' + u, alpha: 0.18 + r() * 0.12, taper: 1 }); }
         }
         // the underframe: shade, the bogies with their wheels, the boxes of the equipment
-        P.veil(g, quad(0.2, TR.car - 0.2, 0.25, TR.y0), [0, Y(TR.y0)], [0, Y(0.25)], '#0b0e14', 0.85, 0.5);
+        P.veil(g, quad(0.2, TR.car - 0.2, 0.25, TR.y0), [0, Y(TR.y0)], [0, Y(0.25)], '#0b0e14', 0.8, 0.45);
+        // (the equipment's boxes in lighter blue-greys, their lids' edges and handles, the conduits
+        // between them: picked out of the dark by the lamps and the alarm's red)
         for (const [a, b, y0] of [[5.0, 8.4, 0.42], [9.0, 11.6, 0.5], [12.1, 14.8, 0.46]]) {
-            P.area(g, quad(a, b, y0, TR.y0 - 0.02), L('#3a4046', 0.85), { seed: seed + 'eq' + a, flat: true, wob: 0.3 });
-            P.rule(g, [X(a + 0.1), Y(y0 + 0.08)], [X(b - 0.1), Y(y0 + 0.08)], L('#6a7076'), 0.02 * px, { seed: seed + 'eql' + a, alpha: 0.6 });
-            for (let u = a + 0.5; u < b - 0.2; u += 0.9) P.area(g, quad(u, u + 0.32, y0 + 0.18, y0 + 0.36), L('#5c6268', 0.9), { seed: seed + 'eqd' + u, flat: true, wob: 0.2 });
+            P.area(g, quad(a, b, y0, TR.y0 - 0.02), L('#6a727c', 1.05), { seed: seed + 'eq' + a, flat: false, wob: 0.3, drift: 0.04 });
+            P.rule(g, [X(a + 0.05), Y(TR.y0 - 0.05)], [X(b - 0.05), Y(TR.y0 - 0.05)], L('#c4cace', 1.4), 0.015 * px, { seed: seed + 'eqt' + a, alpha: 0.7 });
+            P.rule(g, [X(a + 0.1), Y(y0 + 0.08)], [X(b - 0.1), Y(y0 + 0.08)], L('#9aa2a8', 1.2), 0.02 * px, { seed: seed + 'eql' + a, alpha: 0.6 });
+            for (let u = a + 0.5; u < b - 0.2; u += 0.9) {
+                P.area(g, quad(u, u + 0.32, y0 + 0.18, y0 + 0.36), L('#8a929a', 1.1), { seed: seed + 'eqd' + u, flat: true, wob: 0.2 });
+                P.rule(g, [X(u + 0.08), Y(y0 + 0.27)], [X(u + 0.24), Y(y0 + 0.27)], L('#22252a'), 0.02 * px, { seed: seed + 'eqh' + u, alpha: 0.8 });
+            }
+            for (const u of [a, b]) P.rule(g, [X(u), Y(y0 + 0.05)], [X(u), Y(TR.y0 - 0.03)], L('#2a2e34'), 0.02 * px, { seed: seed + 'eqs' + u, alpha: 0.8 });
         }
+        for (const [a, b, y] of [[3.6, 5.0, 0.78], [8.4, 9.0, 0.82], [11.6, 12.1, 0.8], [14.8, 16.4, 0.76]]) P.rule(g, [X(a), Y(y)], [X(b), Y(y)], L('#8a9298', 1.1), 0.03 * px, { seed: seed + 'cd' + a, alpha: 0.75 });
         // the bogies: the wheels behind, the brake blocks on their treads, the cast side frame over
         // them, the axle boxes in its jaws with their coil springs, the air spring under the
         // bolster, the brake cylinder; the rail's light on the flanges
@@ -1944,10 +2090,14 @@ const Crossing = (() => {
             g.strokeStyle = css(L('#aab0aa', cut ? 1.4 : 1.1));
             g.lineWidth = 0.06 * px;
             g.stroke();
-            g.strokeStyle = css(TLIGHT, cut ? 0.55 : 0);
-            g.lineWidth = 0.015 * px;
-            rrect(g, X(a) + 0.03 * px, Y(y1) + 0.03 * px, X(b) - 0.03 * px, Y(y0) - 0.03 * px, rr * 0.7);
+            // the rubber round the glass, black, its lip catching the light along the top
+            g.strokeStyle = css('#14161a', 0.95);
+            g.lineWidth = 0.028 * px;
+            rrect(g, X(a) + 0.04 * px, Y(y1) + 0.04 * px, X(b) - 0.04 * px, Y(y0) - 0.04 * px, rr * 0.65);
             g.stroke();
+            g.strokeStyle = css(TLIGHT, cut ? 0.4 : 0.2);
+            g.lineWidth = 0.01 * px;
+            g.beginPath(); g.moveTo(X(a) + 0.1 * px, Y(y1) + 0.03 * px); g.lineTo(X(b) - 0.1 * px, Y(y1) + 0.03 * px); g.stroke();
             g.restore();
             if (cut && y0 < 1.97) {   // the sash's bar across the upper pane
                 P.area(g, quad(a, b, SASH - 0.03, SASH + 0.03), L('#aab0aa', 1.4), { seed: seed + 'sb' + a, flat: true, wob: 0 });
@@ -1957,9 +2107,14 @@ const Crossing = (() => {
                 g.save();
                 rrect(g, X(a), Y(y1), X(b), Y(y0), rr);
                 g.clip();
-                g.fillStyle = css('#18243a', 0.1);
+                g.fillStyle = css('#18243a', 0.12);
                 g.fillRect(X(a), Y(y1), X(b - a), (y1 - y0) * px);
-                for (let k = 0; k < 2; k++) { const u = a + (b - a) * (0.2 + 0.45 * k + r() * 0.15); g.fillStyle = css('#f2f4ec', 0.07); g.beginPath(); g.moveTo(X(u), Y(y0)); g.lineTo(X(u + 0.12), Y(y0)); g.lineTo(X(u + 0.42), Y(y1)); g.lineTo(X(u + 0.3), Y(y1)); g.fill(); }
+                // the reflections over the passengers: the night's roofs dark along the bottom of
+                // the pane, two broad slants and a thin one of the lamps' light across it
+                const gl = g.createLinearGradient(0, Y(y0 + 0.28), 0, Y(y0));
+                gl.addColorStop(0, css('#141c2a', 0)); gl.addColorStop(1, css('#141c2a', 0.32));
+                g.fillStyle = gl; g.fillRect(X(a), Y(y0 + 0.28), X(b - a), 0.28 * px);
+                for (const [k, wd, al] of [[0.12, 0.22, 0.13], [0.42, 0.1, 0.1], [0.7, 0.3, 0.12]]) { const u = a + (b - a) * (k + r() * 0.08); g.fillStyle = css('#f2f4ec', al); g.beginPath(); g.moveTo(X(u), Y(y0)); g.lineTo(X(u + wd), Y(y0)); g.lineTo(X(u + wd + 0.36), Y(y1)); g.lineTo(X(u + 0.36), Y(y1)); g.fill(); }
                 g.restore();
             }
         }
@@ -2155,7 +2310,11 @@ const Crossing = (() => {
             g.restore();
             // the smear: the side as it was a drawing ago, faint, behind it in the direction it came from
             // (kept off the windows themselves, so that what is seen through them stays clear)
+            // (and kept to the car's own length: across the gap it read as a ghost band)
             g.save();
+            g.beginPath();
+            g.rect(X(cr.x0, pn), -20, TR.car * pn, H + 40);
+            g.clip();
             g.beginPath();
             g.rect(-20, -20, W + 40, H + 40);
             for (const [a, b, y0, y1, cut] of carWindows(cr.kind)) if (cut) { const x0 = X(cr.x0 + a, pn), x1 = X(cr.x0 + b, pn); if (x1 < -10 || x0 > W + 10) continue; g.rect(x0, Y(y1, pn), x1 - x0, (y1 - y0) * pn); }
@@ -2244,24 +2403,48 @@ const Crossing = (() => {
         // the coupler and the cables across the gap to the next car
         if (cr.k < st.cars - 1) {
             const xa = cr.x0 + TR.car, xb = xa + TR.gap, zc = RAIL.track[1];
-            // the gangway's bellows across the gap, its folds catching the light in turn
-            const zb = zc - 0.45, bn = [0, 0, -1], bp = [(xa + xb) / 2, 2, zb];
-            T.Q([[xa - 0.02, 1.12, zb], [xb + 0.02, 1.12, zb], [xb + 0.02, 3.14, zb], [xa - 0.02, 3.14, zb]], T.L('#45474d', bn, bp), { seed: 'bel' + cr.k, flat: true, wob: 0.2 });
-            for (let x = xa + 0.035, i = 0; x < xb; x += 0.07, i++) T.L3([x, 1.14, zb], [x, 3.12, zb], i % 2 ? T.L('#1c1e22', bn, bp) : T.L('#8a8e94', bn, bp, 1.2), 0.012, { seed: 'bf' + cr.k + i, max: 3, alpha: 0.8, taper: false });
-            for (const y of [1.12, 3.14]) T.L3([xa, y, zb - 0.01], [xb, y, zb - 0.01], T.L('#2a2c30', bn, bp), 0.05, { seed: 'bfr' + cr.k + y, max: 6, taper: false });
+            // (no bellows drawn across the gap: at speed an opaque band there hid him on every
+            // fourth drawing; the gap stays open, the coupler, the cables and the footplates low in it)
+            for (const x of [xa, xb]) T.F([[x - 0.02, 1.0, zc - 0.5], [x + 0.02, 1.0, zc - 0.5], [x + 0.02, 1.08, zc + 0.5], [x - 0.02, 1.08, zc + 0.5]], '#2a2d32', 1);
             T.L3([xa, 0.74, zc], [xb, 0.74, zc], '#1e2126', 0.12, { seed: 'cpl' + cr.k, max: 14 });
             for (const [dz, y, sag] of [[-0.9, 0.95, 0.25], [-0.6, 1.0, 0.3], [0.7, 0.95, 0.22]]) T.sag([xa, y, zc + dz], [xb, y, zc + dz], sag, '#15171b', 0.04, { seed: 'cab' + cr.k + dz, n: 6, max: 6 });
         }
     }
-    // the pantograph on the second car: a diamond of thin arms up to the wire, now and then a spark
+    // the pantograph on the second car: on its base frame (four insulators), a diamond of thin
+    // light grey tubes, the lower arms out from the base to the knees and the upper ones in to the
+    // pan head, which presses up on the contact wire: a bar with its horns bent down at the ends.
+    // The contact wire, the messenger and the droppers over the train are drawn after it, so
+    // that the head sits under the wire; now and then a spark where they touch
     function pantograph(g, c, x, t, st) {
-        const z = RAIL.track[1], T = tk(g, c, 1, true), base = TR.eave + 0.12, head = RAIL.wire;
-        T.Q([[x - 1.0, TR.eave, z], [x + 1.0, TR.eave, z], [x + 0.9, base, z], [x - 0.9, base, z]], '#2a2d32', { seed: 'pb', flat: true, wob: 0 });
-        const mid = (base + head) / 2;
-        for (const [a, b] of [[[x - 0.8, base], [x, mid]], [[x + 0.8, base], [x, mid]], [[x, mid], [x - 0.45, head - 0.06]], [[x, mid], [x + 0.45, head - 0.06]]]) T.L3([a[0], a[1], z], [b[0], b[1], z], '#25282d', 0.05, { seed: 'pa' + a + b, max: 5 });
-        T.L3([x - 0.55, head - 0.05, z], [x + 0.55, head - 0.05, z], '#1d2025', 0.09, { seed: 'ph', max: 7 });
+        const z = RAIL.track[1], T = tk(g, c, 1, true), n = [0, 0, -1], p = [x, TR.top + 0.4, z];
+        const L = (col, k = 1) => T.L(col, n, p, k), base = TR.top + 0.06, head = RAIL.wire - 0.02, knee = base + (head - base) * 0.46;
+        const lo = L('#9ea4a8', 1.2), hi = L('#e2e6e4', 1.5), dk = L('#3a3e44');
+        // the base frame on its insulators
+        for (const dx of [-0.75, 0.75]) {
+            T.Q([[x + dx - 0.07, TR.top - 0.04, z], [x + dx + 0.07, TR.top - 0.04, z], [x + dx + 0.05, base, z], [x + dx - 0.05, base, z]], L('#d8dad2', 1.3), { seed: 'pin' + dx, flat: true, wob: 0 });
+            for (let k = 1; k < 3; k++) T.L3([x + dx - 0.07, TR.top - 0.04 + k * 0.035, z], [x + dx + 0.07, TR.top - 0.04 + k * 0.035, z], dk, 0.008, { seed: 'pis' + dx + k, max: 1.2, alpha: 0.7 });
+        }
+        T.Q([[x - 0.95, base, z], [x + 0.95, base, z], [x + 0.95, base + 0.07, z], [x - 0.95, base + 0.07, z]], lo, { seed: 'pfr', flat: true, wob: 0 });
+        T.L3([x - 0.95, base + 0.07, z], [x + 0.95, base + 0.07, z], hi, 0.012, { seed: 'pfrl', max: 1.6, alpha: 0.8 });
+        // the springs' box and the cross shaft
+        T.Q([[x - 0.22, base + 0.07, z], [x + 0.22, base + 0.07, z], [x + 0.2, base + 0.2, z], [x - 0.2, base + 0.2, z]], L('#6e7378'), { seed: 'psp', flat: true, wob: 0 });
+        // the diamond: two tubes a side (the near and far frames, a little apart on screen)
+        const arms = [[[x - 0.12, base + 0.2], [x - 0.78, knee]], [[x + 0.12, base + 0.2], [x + 0.78, knee]], [[x - 0.78, knee], [x - 0.1, head - 0.08]], [[x + 0.78, knee], [x + 0.1, head - 0.08]]];
+        for (const [dz, col, wm] of [[0.35, lo, 0.03], [-0.35, hi, 0.035]]) for (const [a, b] of arms) T.L3([a[0], a[1], z + dz], [b[0], b[1], z + dz], col, wm, { seed: 'pa' + dz + a + b, max: 4, taper: false });
+        for (const sd of [-1, 1]) T.L3([x + sd * 0.78, knee, z - 0.35], [x + sd * 0.78, knee, z + 0.35], lo, 0.02, { seed: 'pk' + sd, max: 2 });
+        // the pan head: the shoe's bar on the wire, its horns
+        T.Q([[x - 0.5, head - 0.08, z], [x + 0.5, head - 0.08, z], [x + 0.5, head, z], [x - 0.5, head, z]], L('#c9cdc8', 1.3), { seed: 'phd', flat: true, wob: 0 });
+        T.L3([x - 0.5, head - 0.005, z], [x + 0.5, head - 0.005, z], L('#3a3e44'), 0.02, { seed: 'phc', max: 1.6, taper: false });
+        for (const sd of [-1, 1]) {
+            const pts = [[x + sd * 0.5, head - 0.04, z], [x + sd * 0.66, head - 0.07, z], [x + sd * 0.78, head - 0.16, z], [x + sd * 0.82, head - 0.28, z]];
+            for (let k = 0; k < pts.length - 1; k++) T.L3(pts[k], pts[k + 1], hi, 0.025, { seed: 'phn' + sd + k, max: 2.4, taper: false });
+        }
+        // the wire over it: contact wire, messenger, droppers, across the frame
+        const tz = RAIL.track[1], xs = [c.eye[0] - 60, c.eye[0] + 60], wire = L('#1e2228'), wl = L('#b8bec2', 1.4);
+        T.L3([xs[0], RAIL.wire, tz], [xs[1], RAIL.wire, tz], wire, 0.022, { seed: 'cwl', n: 12, max: 2.4, taper: false });
+        T.L3([xs[0], RAIL.wire + 0.012, tz], [xs[1], RAIL.wire + 0.012, tz], wl, 0.006, { seed: 'cwh', n: 12, max: 1, alpha: 0.6, taper: false });
         if (P.h1(st.d, 91) < 0.3) {
-            const m = c.P({ x: x + (P.h1(st.d, 92) - 0.5) * 0.8, y: head, z });
+            const m = c.P({ x: x + (P.h1(st.d, 92) - 0.5) * 0.8, y: RAIL.wire, z });
             P.glow(g, m.x, m.y, 80, 60, '#bfe4ff', 0.8, 'screen');
             P.dab(g, m.x, m.y, 9, 9, 0, '#ffffff', { seed: st.d });
             CelFilm.sparkle(g, m.x, m.y, 120, t, { color: '#dff2ff', rot: P.h1(st.d, 93), twinkle: 0, seed: st.d });
