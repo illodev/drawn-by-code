@@ -2466,8 +2466,8 @@ const Journey = (() => {
         const r = P.rng('jmc');
         const cedars = [];
         for (let i = 0; i < 16; i++) cedars.push({ x: 5 + r() * 16, z: 9.5 + r() * 26, top: 9 + r() * 9, foot: -5 - r() * 4, w: 1.2 + r() * 0.8, seed: i });
-        // (and three close behind the lamp, on the slope just below the road: its light on their tiers)
-        cedars.push({ x: 5.2, z: 9.6, top: 11.5, foot: -3.8, w: 1.35, seed: 16 }, { x: 7.4, z: 11.8, top: 13.5, foot: -4.6, w: 1.5, seed: 17 }, { x: 4.6, z: 12.6, top: 9.8, foot: -3.4, w: 1.2, seed: 18 });
+        // (and two close behind the lamp, on the slope below the road: its light on their tiers)
+        cedars.push({ x: 6.2, z: 10.2, top: 11, foot: -4, w: 1.25, seed: 16 }, { x: 8.6, z: 12.8, top: 12.5, foot: -4.6, w: 1.4, seed: 17 });
         for (const cd of cedars) E.put('m/cedar' + cd.seed, [cd.x, 4, cd.z], (K) => K.above(MW.rail, () => cedar(K, cd)), [[cd.x - cd.w * 1.6, cd.foot, cd.z - cd.w * 1.6], [cd.x + cd.w * 1.6, cd.top, cd.z + cd.w * 1.6]]);
         // ---- the curve's rail, its chevrons
         E.put('m/curve', [6, 0.6, 16], (K) => curveRail(K), [[MW.rail, 0, MW.bend], [20, 2.2, 24]], { at: 13 });
@@ -2507,30 +2507,28 @@ const Journey = (() => {
             }
             out.push(tL);
             for (let j = 5; j >= 1; j--) out.push(upper(tL, j / 6));
-            poly(g, out, E.L(MP.cedar, pt, -0.75));
-            const fz = cd.z > h[2] ? -1 : 1, tipF = fz < 0 ? tR : tL, dl = Math.hypot(cd.x - h[0], y - h[1], cd.z + fz * rad - h[2]), la = 1.2 / (1 + (dl / 7) ** 2);
-            if (E.lit && la > 0.04) {
-                // the lamp's side of the tier warmed, fading across it
-                g.save(); P.path(g, out); g.clip();
-                const gr = g.createLinearGradient(tipF[0], 0, lerp(tipF[0], q[0], 1.3), 0); gr.addColorStop(0, css(pc('#ffcf8a'), Math.min(0.75, la * 0.7))); gr.addColorStop(1, css(pc('#ffcf8a'), 0));
-                g.fillStyle = gr; g.fillRect(Math.min(tL[0], tR[0]) - 4, top[1] - 4, Math.abs(tR[0] - tL[0]) + 8, th * 1.4 + 8); g.restore();
-            }
+            // (the tier's mass stays in the night: the lamp reaches only its edges, below)
+            const dark = (col, k) => (E.lit ? mix(nightBase(col, pt, k), E.L(col, pt, k), 0.3) : E.L(col, pt, k));
+            poly(g, out, dark(MP.cedar, -0.75));
+            const fz = cd.z > h[2] ? -1 : 1, tipF = fz < 0 ? tR : tL, dl = Math.hypot(cd.x - h[0], y - h[1], cd.z + fz * rad - h[2]), la = 1.1 / (1 + (dl / 6.5) ** 2);
             // the upper edge in the sky's faint light, the needles stroked over the tier
-            P.stroke(g, [...Array(7)].map((_, j) => upper(tL, 1 - j / 6)).concat([...Array(6)].map((_, j) => upper(tR, (j + 1) / 6))).map(([a, b]) => [a, b + th * 0.05]), Math.max(1, th * 0.09), E.L(MP.cedarLit, pt, -0.2), { t0: 0.15, t1: 0.15, alpha: 0.75, seed: cd.seed * 50 + i });
+            P.stroke(g, [...Array(7)].map((_, j) => upper(tL, 1 - j / 6)).concat([...Array(6)].map((_, j) => upper(tR, (j + 1) / 6))).map(([a, b]) => [a, b + th * 0.05]), Math.max(1, th * 0.09), dark(MP.cedarLit, -0.2), { t0: 0.15, t1: 0.15, alpha: 0.75, seed: cd.seed * 50 + i });
             const nn = Math.min(170, Math.round((R * th) / 80) + 10);
             for (let k = 0; k < nn; k++) {
                 const u = r(), side = r() < 0.5 ? -1 : 1, tip = side < 0 ? tL : tR, e = upper(tip, u), x0 = e[0], y0 = e[1] + th * (0.05 + r() * 0.45) * (1 - 0.4 * u), l = s * (0.07 + r() * 0.08), lt = r() < 0.45;
-                P.stroke(g, [[x0, y0], [x0 + side * l * 0.6, y0 + l * 0.6]], Math.max(0.8, s * 0.012), lt ? E.L(MP.cedarLit, pt, -0.45) : E.L(pc('#1e2c28'), pt, -0.6), { t0: 0.6, t1: 0.1, alpha: lt ? 0.7 : 0.8, seed: k + i * 200 + cd.seed });
+                P.stroke(g, [[x0, y0], [x0 + side * l * 0.6, y0 + l * 0.6]], Math.max(0.8, s * 0.012), lt ? dark(MP.cedarLit, -0.45) : dark(pc('#1e2c28'), -0.6), { t0: 0.6, t1: 0.1, alpha: lt ? 0.7 : 0.8, seed: k + i * 200 + cd.seed });
             }
             if (E.lit) {
                 // (its own random numbers: the lamp's painting must not move the tiers' shapes)
                 const rl = P.rng('jmcl' + cd.seed + '/' + i), tip = tipF, a = la;
                 if (a > 0.04) {
-                    const below = y > h[1], lc = pc('#ffd496'), edge = [];
-                    for (let j = 0; j <= 6; j++) { const u = j / 6; edge.push(below ? [lerp(tip[0], q[0], u * 0.6), lerp(tip[1], q[1] + th * 0.3, u * 0.6) + th * 0.08] : upper(tip, 1 - u * 0.6)); }
-                    P.stroke(g, edge, Math.max(2, s * 0.045), lc, { t0: 0.9, t1: 0.1, alpha: Math.min(1, a), seed: 'jmr' + cd.seed + i });
-                    P.dab(g, tip[0], tip[1], Math.max(2, s * 0.09), Math.max(1.5, s * 0.05), 0, lc, { alpha: Math.min(1, a) * 0.8 });
-                    for (let k = 0; k < nn * 0.4; k++) { const u = rl() * 0.5, e = below ? [lerp(tip[0], q[0], u), lerp(tip[1], q[1], u) + th * 0.12] : upper(tip, 1 - u), l = s * (0.06 + rl() * 0.06); P.stroke(g, [[e[0], e[1]], [e[0] - fz * l * 0.6, e[1] + l * 0.5]], Math.max(0.8, s * 0.012), lc, { t0: 0.6, t1: 0.1, alpha: Math.min(1, a) * (0.5 + rl() * 0.4), seed: k + i * 300 }); }
+                    const below = y > h[1], lc = pc('#f6d29a'), edge = [];
+                    for (let j = 0; j <= 6; j++) { const u = j / 6; edge.push(below ? [lerp(tip[0], q[0], u * 0.55), lerp(tip[1], q[1] + th * 0.3, u * 0.55) + th * 0.08] : upper(tip, 1 - u * 0.55)); }
+                    P.stroke(g, edge, Math.max(1.2, s * 0.022), lc, { t0: 0.9, t1: 0.1, alpha: Math.min(1, a), seed: 'jmr' + cd.seed + i });
+                    for (let k = 0; k < 10 + nn * 0.5; k++) {
+                        const u = Math.pow(rl(), 1.6) * 0.6, e = below ? [lerp(tip[0], q[0], u), lerp(tip[1], q[1] + th * 0.3, u) - th * rl() * 0.25] : upper(tip, 1 - u), l = s * (0.035 + rl() * 0.04);
+                        P.stroke(g, [[e[0], e[1]], [e[0] - fz * l * 0.7, e[1] + l * 0.45]], Math.max(0.8, s * 0.009), lc, { t0: 0.6, t1: 0.1, alpha: Math.min(1, a) * (0.45 + rl() * 0.45) * (1 - u), seed: k + i * 300 });
+                    }
                 }
             }
         }
