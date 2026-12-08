@@ -2270,6 +2270,19 @@ const RikuFig = (() => {
     const POCKET_POSE = { index: [16, 22, 12, 1], middle: [16, 22, 12, 0], ring: [18, 24, 12, -1.5], little: [20, 26, 14, -3], thumb: { out: 46, down: -8, nail: [0, 0.4, 0.9], bend: [4, 8] } };
     const twos = (t, at = 0) => at + Math.floor((t - at) * 12 + 1e-6) / 12;
     const camFn = (C) => { const f = (x, y, z) => { const q = C.P({ x, y, z }); return [q.x, q.y, q.s]; }; f.eye = C.eye; return f; };
+    // ------------------------------------------------------------------ intro B: the walk on the song
+    // A step on every MEASURED beat (Song.barAt: the beats as the track has them, which wander a
+    // few hundredths of a second from any one tempo), 0.62 m a step, so a cycle (two steps) is
+    // 1.24 m and his right heel strikes on bar `from`'s downbeat and on every other beat after it.
+    // Whatever slides behind him must slide by the same dist (not by a constant speed), or his
+    // planted foot slips on the paving by the beats' wander (up to 8 cm by bar 41).
+    //   walkAt(t, from = 25) → { beats, ph, dist, stride }: draw(…, { walk: { ph, stride } })
+    const STEP = 0.62;
+    function walkAt(t, from = 25) { const beats = 4 * (Song.barAt(t) - from); return { beats, ph: beats / 2, dist: STEP * beats, stride: 2 * STEP }; }
+    // The nod on the beat: the head lowest on each beat (a little after it, the weight of it) and
+    // up between; amp in radians (0.05 walking, 0.1 in the close-up). nodAt(t, amp) → draw's o.nod.
+    function nodAt(t, amp = 0.05) { const b = 4 * Song.barAt(t), u = b - Math.floor(b) - 0.06; return amp * Math.pow(0.5 + 0.5 * Math.cos(TAU * u), 1.6); }
+
     const PHONES = { x: 2.0, z: 10.0, stance: { on: 1, psi: 0, turn: -0.17 } };
     function phonesState(s) {
         const sp = (a, b) => smooth(a, b, s);
@@ -2351,5 +2364,5 @@ const RikuFig = (() => {
         return draw(g, camFn(C), PHONES.x, PHONES.z, L, { ...PHONES.stance, bag: true, camera: C, light: Walkman.LV, nod: st.nod, hp: { k: st.k, kf: st.kf }, face: { shut: st.shut, mouth: st.mouth }, grip, kCloth: o.kCloth ?? -0.1, probe: o.probe });
     }
 
-    return { draw, phones, phonesState, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
+    return { draw, phones, phonesState, walkAt, nodAt, STEP, shoulders, swing, pole, WALK, BAG, HEX, CUPN, CUPG, LOOSE, RELAX, POCKET_POSE, FIT, COL };
 })();

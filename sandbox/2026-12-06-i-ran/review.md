@@ -1447,3 +1447,35 @@ now in the hands skill (step 8).
   - the sleeve's inside no longer shows through the armhole at 39.17.
 - **Sent to the user:** the hand check of whole frames (`dev/riku-arm3/handcheck6.jpg`),
   for approval before any final render, and the stretch moving with the song.
+
+## Round 14 (in progress) · intro B: the title, the walk, the omens, night falls
+
+**The plan.**
+- Intro B is staged in brief.md, cut on bar lines.
+- **The pans:** they look at the road's right side, so Riku's right side and the walkman face
+  us. The road agent caught that my first spec contradicted itself (left fronts, towards −z
+  and screen-right cannot all hold).
+- **Who draws what:**
+  - two set agents: the avenue's side pan and the station road; the level crossing, the
+    train, the night road and the store front;
+  - Riku's agent: his walks, from the front and in profile;
+  - the lead: the title card and the credits.
+
+**The title.** `I RAN` stamps in on bar 25's downbeat:
+- a white flash drawing, the word too big, too small, then at size;
+- the frame shakes for three drawings.
+`(SO FAR AWAY)` slides in on bar 27. `アイ・ラン 遠くまで` is written in a character a drawing
+on bar 28. Two fixes at 1:1:
+- the subtitle's fat white keyline filled its counters;
+- the Japanese line, white on the lit signs, was lost, so it is now ink on a white keyline.
+
+**The crossing set, first pass, judged at 1:1 against the town and the avenue: below the bar.**
+- An olive, grey-green murk lies over every night view.
+- Flat vector planes stand where the rest of the film has gouache.
+- Houses are dark planes with yellow rectangles. The train is flat panels.
+- It put a second station at the crossing, and the road set has its own.
+- Round 2 asks for:
+  - a blue night with warm windows, the green light's glow local;
+  - the town's painting functions;
+  - the town's small true things;
+  - one station shared with the road set.
