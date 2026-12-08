@@ -1518,3 +1518,24 @@ The figures are split between Riku's agents and Akane's.
   The corner is now a coin parking, so he can be seen far up the road.
 - **The walkman:** its fall moved from verse 3 to chorus 3, so that it lands by the store,
   where the outro finds it.
+- **The store's hands (verse 1):** the rack's copy of the magazine wore another cover than the
+  one in his hand; the 'stop' hand from behind had a hooked thumb. Both are fixed, and the sheets
+  went to the user (`out/show/handcheck-store.jpg`, `handcrops-store.jpg`).
+- **Riku sitting, standing and the pivot:** the postcard's arms were tangled because a hand that
+  the chest hides was drawn over the shirt (now drawn before it, with `nearArm`), and the
+  sleeve over the forward arm read as a band. Sent back with the rest of the agent's own list:
+  head laid back, the tray reach, gaps between the standing fingers, the open mouth in profile.
+- **The sky's events, wired:** the blocks had been written against a guessed API (an `inBeam`,
+  marks in the wrong order, a beam aimed at a mark name). Now each block draws the set with the
+  sky's layer (`SkyEv.sky`), then the column's far half, the figures and the near half, and
+  lights the figures through `SkyEv.beamLight` over the set's own light. The three shadows on
+  the crest come from the curtains' real directions (`auroraLight` plus `shadowShear`).
+- **The late figures:** four more agents, each in its own file that extends `RikuFig` or
+  `AkaneFig` without touching the figure agents' files:
+  - `akanesolo.js`: Akane's views in the solo;
+  - `pairnight.js`: the booth and the crane game;
+  - `pairsky.js`: verse 3;
+  - `pairair.js`: chorus 3.
+
+  Where two figures meet (the walkman handed over, the headphones put on, her head on his
+  shoulder, joined hands), one figure exports the world point and the other's hands go to it.
