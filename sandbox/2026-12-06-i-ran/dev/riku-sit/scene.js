@@ -57,6 +57,31 @@
             const v = 'pier', c = Journey.back(g, env, v, 185, {}) ?? Journey.cam(v), m = Journey.MARKS[v].riku;
             return RikuFig.kneel(g, camOf(c), m[0], m[1], Journey.light(v, m[0], m[1], 0, 185), { psi: m[2] ?? 0, camera: c, hands: 'boards' });
         }
+        //   316–319  the roof (solo.js's call, Night 'roof' marks), on plain ground from closer cameras:
+        //            lean 1 from behind (the shot's side), from the front, from his right, close on the
+        //            shoulders from the front; then lean 0 and 0.5 from the front
+        if (t < 319) {
+            const m = Night.VIEWS.roof.marks, r = { x: m.riku[0], y: m.riku[1], z: m.riku[2] }, a = { x: m.akane[0], y: m.akane[1], z: m.akane[2] };
+            const cams = [
+                { eye: [-0.6, 1.3, 1.0], target: [-1.25, 0.55, 3.45], f: 1500 },
+                { eye: [-1.25, 0.75, 6.2], target: [-1.25, 0.55, 3.45], f: 1500 },
+                { eye: [1.9, 0.75, 3.5], target: [-1.25, 0.55, 3.45], f: 1500 },
+                { eye: [-0.9, 0.85, 5.4], target: [-1.25, 0.62, 3.45], f: 3200 },
+                { eye: [-1.25, 0.75, 6.2], target: [-1.25, 0.55, 3.45], f: 1500 },
+                { eye: [-1.25, 0.75, 6.2], target: [-1.25, 0.55, 3.45], f: 1500 },
+            ][k - 14];
+            const lean = [1, 1, 1, 1, 0, 0.5][k - 14], c = CelPaint.camera({ ...cams, cx: 720, cy: 540 });
+            g.fillStyle = '#3b4466'; g.fillRect(0, 0, 1440, 1080);
+            const Lr = (x, y, z) => { const q = Night.light('roof', x, y, z, 214.5); if (typeof q === 'function') return q; return (col, kk = 0) => { const cc = CelPaint.C(col), aa = 1 - 0.6 * kk; return cc.map((u, i) => Math.max(0, Math.min(255, u * q.mul[i] + q.add[i] * aa))); }; };
+            const fig = () => RikuFig.sit(g, camOf(c, r.y), r.x, r.z, Lr(r.x, r.y + 0.5, r.z), { psi: 0, t: 214.5, ground: true, camera: c, shoulder: lean, shoulderAt: AkaneFig.SHOULDER_REST?.(a.x, a.z, { y: a.y }), ...BARE });
+            const her = () => AkaneFig.draw(g, camOf(c, a.y), a.x, a.z, Lr(a.x, a.y + 0.5, a.z), { view: 'sit', t: 214.5, phones: 1, lean, y: a.y, camera: c });
+            // (the nearer one last)
+            if (Math.hypot(c.eye[0] - a.x, c.eye[2] - a.z) < Math.hypot(c.eye[0] - r.x, c.eye[2] - r.z)) { fig(); her(); } else { her(); fig(); }
+            // (debug: her temple's rest, a cyan dot)
+            const q = AkaneFig.SHOULDER_REST?.(a.x, a.z, { y: a.y });
+            if (q) { const p = camOf(c)(q[0], q[1], q[2]); g.fillStyle = '#00e5ff'; g.beginPath(); g.arc(p[0], p[1], 5, 0, 6.3); g.fill(); }
+            return;
+        }
     }
     Motion.scene({
         fps: 24, duration: 321, logical: [1440, 1080],

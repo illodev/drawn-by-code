@@ -2321,21 +2321,21 @@ const Air = (() => {
     function seaOfCloud(g, c, o) {
         const r = P.rng(o.seed ?? 'air/sea'), H0 = o.H ?? 900, R0 = o.R ?? 120, azOff = o.azOff ?? 0, puffs = [];
         const d0 = o.d0 ?? 1500, d1 = o.d1 ?? Math.min(90000, Math.sqrt(2 * REARTH * H0) * 0.95), box = o.box ?? { x: -20, y: 0, w: W + 40, h: H + 20 };
-        const L = cloudLight(c, azOff), hz = (az) => dawnAt(az, 0.4);
+        const L = o.L ?? cloudLight(c, azOff), hz = (az) => dawnAt(az, 0.4), flat = o.flat ?? 1.25;
         for (let d = d0, row = 0; d < d1; row++) {
             const R = R0 * Math.max(1, d / (o.grow ?? 3500)), span = d * ((W / 2 + 80) / c.f) * 1.15, n = Math.ceil((2 * span) / (R * 1.5));
             for (let i = 0; i <= n; i++) {
                 const x = c.eye[0] - span + (2 * span * (i + 0.5 * (row % 2) + (r() - 0.5) * 0.7)) / n, z = d + (r() - 0.5) * R * 0.9, drop = o.curve === false ? 0 : (z * z) / (2 * REARTH);
                 const rad = R * (0.6 + 0.7 * r()), y = c.eye[1] - H0 - drop + rad * (0.25 * r() - 0.1) + R * 0.5 * P.n2(7, x / (R * 9), z / (R * 9));
-                const ctr = [x, y, c.eye[2] + z], q = c.pt(ctr), sc = c.scaleAt(ctr), rx = rad * sc * 1.25, ry = rad * sc;
+                const ctr = [x, y, c.eye[2] + z], q = c.pt(ctr), sc = c.scaleAt(ctr), rx = rad * sc * flat, ry = rad * sc;
                 if (q[0] + rx < box.x || q[0] - rx > box.x + box.w || q[1] + ry < box.y || q[1] - ry > box.y + box.h) continue;
                 const az = Math.atan2(x - c.eye[0], z) / DEG + azOff, da = Math.abs(((az - SUN.az + 540) % 360) - 180);
-                const pal = seaPaints(da, o.warm ?? 0), zz = -c.f * Math.log(d / 1000) * 1.0;
-                const air = clamp((1 - Math.exp(-d / (o.haze ?? 30000))) * 1.05), rim = 0.25 + 0.75 * (1 - smooth(8, 70, da));
+                const pal = o.pal ?? seaPaints(da, o.warm ?? 0), zz = -c.f * Math.log(d / 1000) * 1.0;
+                const air = clamp((1 - Math.exp(-d / (o.haze ?? 30000))) * 1.05), rim = (o.rimK ?? 1) * (0.25 + 0.75 * (1 - smooth(8, 70, da)));
                 const base = { c: pal, air: hz(az), airK: air, rim, hs: R * sc * 3 };
                 puffs.push({ x: q[0], y: q[1], rx, ry, rz: ry, z: zz, ...base });
                 // a head or two on it (the cauliflower tops)
-                const heads = rx > 6 ? 1 + Math.floor(r() * 2.4) : 0;
+                const heads = rx > 6 && o.heads !== false ? 1 + Math.floor(r() * 2.4) : 0;
                 for (let k = 0; k < heads; k++) {
                     const a = (r() - 0.5) * 2.4, hr = rad * (0.35 + 0.25 * r()), hp = [x + Math.sin(a) * rad * 0.6, y + rad * (0.45 + 0.2 * r()), c.eye[2] + z + (r() - 0.6) * rad * 0.4], hq = c.pt(hp), hsc = c.scaleAt(hp);
                     puffs.push({ x: hq[0], y: hq[1], rx: hr * hsc * 1.2, ry: hr * hsc, rz: hr * hsc, z: zz + rad * sc * 0.3, ...base });
@@ -2344,7 +2344,7 @@ const Air = (() => {
             d += R * (0.95 + 0.25 * r());
         }
         // (far first: volume() sorts by z itself; the order only breaks ties)
-        volume(g, puffs, box, { k: o.k ?? 1, L, c: cloudPaints(SUN.az + 90, -1), seed: o.seed ?? 'air/sea', h: o.h ?? 160, rim: 0.4, shd: 0.18, th: [0.24, 0.42, 0.62, 0.86] });
+        volume(g, puffs, box, { k: o.k ?? 1, L, c: cloudPaints(SUN.az + 90, -1), seed: o.seed ?? 'air/sea', h: o.h ?? 160, rim: o.rim ?? 0.4, shd: 0.18, th: o.th ?? [0.24, 0.42, 0.62, 0.86] });
         return puffs.length;
     }
     // the sea's five paints: its shade takes the zenith's blue (lilac-grey, never lilac), its light
@@ -2362,6 +2362,60 @@ const Air = (() => {
         P.glow(g, sp[0], hy + 140, 180, 220, pc('#ffcf96'), 0.22, 'screen');
     }
 
+    // A field of cumulus seen from above (o.H0: the eye's height over their feet, o.Hd: over the deck
+    // they stand on): heaps of every size in jittered cells that grow with the distance, each a pile()
+    // standing in world metres (so the near ones are big at the frame's foot and the far ones close
+    // into a carpet towards the horizon), their feet in the deck's mist, the far ones in the horizon's
+    // haze; between them the deck shows, lower and bluer. o: { z0, z1, cell, fill: [near, far],
+    // clump, h: [lo, hi], Hd, seed, azOff, L, towers: [[x, z, w, h]] }. (Fair-weather cumulus over a stratocumulus deck from
+    // a climbing airliner: heads from a few hundred metres to a kilometre and a half, in clumps.)
+    function heapField(g, c, o) {
+        const r = P.rng(o.seed), sdF = P.seedOf(o.seed), heaps = [], azOff = o.azOff ?? 0, L = o.L ?? cloudLight(c, azOff), Hd = o.Hd;
+        for (let z = o.z0; z < o.z1;) {
+            // (the cells grow slower than the distance: far off the heaps close up into a carpet)
+            const cell = o.cell * Math.pow(z / o.z0, o.grow ?? 0.3), span = z * ((W / 2 + 260) / c.f) + cell, big = Math.pow(z / o.z0, o.swell ?? 0.15);
+            for (let x = -span - r() * cell; x < span; x += cell * (0.75 + 0.55 * r())) {
+                // (in clumps, with clearings between them where the deck shows; fewer clearings far off)
+                const fill = lerp(o.fill[0], o.fill[1], smooth(o.z0, o.z1 * 0.6, z)) + (o.clump ?? 0.5) * P.n2(sdF, x / 6500, z / 5200);
+                if (r() > fill) continue;
+                // (mostly middling heaps, a few big ones; a big one carries a clump of small ones at its side)
+                const h = lerp(o.h[0], o.h[1], Math.pow(r(), 1.7)) * big, w = h * (1.35 + 1.2 * r()), zz = z + (r() - 0.5) * cell * 0.7;
+                heaps.push({ x: x + (r() - 0.5) * cell * 0.4, z: zz, w, h, sd: heaps.length });
+                if (h > lerp(o.h[0], o.h[1], 0.45) * big && r() < 0.7) for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) {
+                    const hh = h * (0.3 + 0.3 * r()), sd = r() < 0.5 ? -1 : 1;
+                    heaps.push({ x: x + sd * w * (0.45 + 0.35 * r()), z: zz + (r() - 0.3) * w * 0.6, w: hh * (1.4 + r()), h: hh, sd: heaps.length });
+                }
+            }
+            z += cell * (0.5 + 0.3 * r());
+        }
+        for (const [x, z, w, h] of o.towers ?? []) heaps.push({ x, z, w, h, sd: 'tw' + x, tower: true });
+        heaps.sort((a, b) => b.z - a.z);
+        for (const hp of heaps) {
+            const drop = (hp.z * hp.z) / (2 * REARTH), p = [c.eye[0] + hp.x, c.eye[1] - Hd + (o.lift ?? 180) - drop, c.eye[2] + hp.z];
+            const q = c.pt(p), sc = c.scaleAt(p), W2 = hp.w * sc, H2 = hp.h * sc;
+            if (q[0] + W2 * 0.6 < -40 || q[0] - W2 * 0.6 > W + 40 || q[1] - H2 * 1.1 > H + 20 || W2 < 3) continue;
+            const az = Math.atan2(hp.x, hp.z) / DEG + azOff, da = Math.abs(((az - SUN.az + 540) % 360) - 180), toSun = 1 - smooth(8, 60, da);
+            const hz = dawnAt(az, 0.6), far = clamp((1 - Math.exp(-hp.z / (o.haze ?? 30000))) * (hp.tower ? 0.5 : 0.85)), mist = o.mist ?? AUR_DECK[3];
+            const puffs = pile(W2, H2, 'air/hf/' + o.seed + hp.sd, hp.tower ? { floor: 0.22, wide: 0.3, base: false } : { floor: 0.32, wide: 0.36, base: true, heads: [[(r() - 0.5) * 0.6, 1], [(r() - 0.5) * 1.4, 0.45 + r() * 0.35], [(r() - 0.5) * 1.6, 0.25 + r() * 0.25]] });
+            for (const u of puffs) {
+                // (the foot in the deck's mist: the lowest fifth goes over to the deck's paint)
+                const foot = 1 - smooth(0, 0.28 * H2, -u.y + u.ry * 0.3);
+                u.air = mix(hz, mist, foot * (1 - far));
+                u.airK = clamp(far + 0.7 * foot * (1 - far));
+                u.rim = 0.3 + 0.55 * toSun;
+            }
+            const pal = TOPPAL.map((col, j) => mix(col, [pc('#9a8aa0'), pc('#c4a6ac'), pc('#f0bf98'), pc('#ffd498'), pc('#fff2d6')][j], toSun * 0.6));
+            // (a tall narrow tower's rounds stand out past its width: the box allows for them)
+            const bw = W2 * 0.56 + H2 * 0.3, box = { x: -bw, y: -H2 * 1.15, w: bw * 2, h: H2 * 1.4 };
+            g.save(); g.translate(q[0], q[1]);
+            volume(g, puffs, box, { k: clamp(260 / Math.max(W2, H2), 0.45, 2), L, c: pal, seed: 'air/hf' + hp.sd, h: H2, rim: 0.35, shd: 0.22 });
+            g.restore();
+        }
+        return heaps.length;
+    }
+    // the deck under the heaps: stratocumulus in the heaps' shade, lilac-blue, its rolls flat and soft
+    const AUR_DECK = ['#7d84a4', '#8f95b3', '#a2a5c0', '#b8b6cd', '#cdc6d8'].map(pc);
+
     // ==================================================================================== AURORA
     // They run towards us from the front at their height, through the aurora's last curtains at
     // sunrise. The curtains are sets/skyev.js's (SkyEv.inside, called with this view's lens: o =
@@ -2375,7 +2429,7 @@ const Air = (() => {
     // SkyEv has them: NPS «The Colors of the Aurora».)
     VIEWS.aurora = {
         name: 'aurora', bars: [155, 157], world: 'sky', eye: [0, 1.1, 0], yaw: 0, pitch: 0, f: 1800, cy: 500, run: [0, 0, 0], azOff: 186,
-        marks: { run: [0.25, 4.6, 0] }, figHaze: 0.03, keyK: 1.15, sea: 2000,
+        marks: { run: [0.25, 4.6, 0] }, figHaze: 0.03, keyK: 1.15, sea: 2000, deck: 2500,
         ins: { f: 1800, cy: 500, depth: 4.6 },
         wash(t) {
             const k = 1 - smooth(B(155), B(157), t);
@@ -2389,7 +2443,12 @@ const Air = (() => {
             // (the sky a little bluer up and away from the sun than the town's dome has it: we are 2 km up)
             const at = (az, el) => { const da = Math.abs(((az - SUN.az + 540) % 360) - 180); return mix(dawnAt(az, el), pc('#9db2cf'), 0.45 * smooth(3, 15, el) * smooth(18, 60, da)); };
             skyPaint(gg, c, v.azOff, { seed: 'aur', clouds: AURORA_CLOUDS, at });
-            seaOfCloud(gg, c, { H: v.sea, R: 110, d0: 4800, seed: 'air/aur/sea', azOff: v.azOff, warm: 0, box: { x: -20, y: c.cy + 10, w: W + 40, h: H - c.cy + 20 } });
+            // the deck far below (its rolls flat, soft and low in contrast), then the heaps standing on
+            // it, far to near, with the towers among them; the light from the low sun ahead on the left,
+            // kept a little to the side so their faces to us read as vapour, not as a wall of shade
+            const L = norm([-0.75, -0.5, -0.45]), box = { x: -20, y: c.cy + 10, w: W + 40, h: H - c.cy + 20 };
+            seaOfCloud(gg, c, { H: v.deck, R: 110, d0: 5200, seed: 'air/aur/deck', azOff: v.azOff, pal: AUR_DECK, flat: 2.3, heads: false, L, k: 0.6, haze: 24000, rimK: 0.4, th: [0.2, 0.38, 0.58, 0.82], box });
+            heapField(gg, c, { seed: 'aur', z0: 2900, z1: 45000, cell: 1300, fill: [0.42, 0.8], clump: 0.6, h: [260, 1450], Hd: v.deck, azOff: v.azOff, L, towers: AUR_TOWERS });
             seaGlare(gg, c, v.azOff, v.sea);
             P.gouache(gg, 1);
         }).draw(g);
@@ -2400,6 +2459,9 @@ const Air = (() => {
         P.dab(g, sp[0], sp[1], 26, 26, 0, pc('#fffaf0'));
         if (o.between) o.between(g);
     }
+    // the towers of cumulus standing out of the field: [x across, z ahead, w, h] in metres (one on
+    // either side of the pair, one small and far on the right)
+    const AUR_TOWERS = [[-9400, 26000, 2000, 3300], [5600, 15500, 1500, 3000], [9800, 47000, 2600, 3500]];
     // the far cumulus on the horizon and the high cloud (az, el in the dome; the sun at 158)
     const AURORA_CLOUDS = [
         { kind: 'bar', az: 196, el: 1.2, w: 14, h: 0.7, warm: 0.5 }, { kind: 'bar', az: 214, el: 2.1, w: 10, h: 0.6, warm: 0.3 }, { kind: 'bar', az: 150, el: 1.4, w: 16, h: 0.9, warm: 0.9 },
@@ -2567,7 +2629,7 @@ const Air = (() => {
     // Boso coast from a descending airliner; how a river plain's paddies flash in a low sun.)
     VIEWS.coast = {
         name: 'coast', bars: [159, 161], world: 'sky', eye: [0, 1800, 0], yaw: 90, pitch: -20, f: 1000, cy: 540, run: [0, 0, 1], azOff: 113,
-        marks: { run: [60, 0, 1802] }, sMid: 88, sMar: 10, figHaze: 0.06,
+        marks: { run: [22, 1, 1797.6] }, sMid: 88, sMar: 10, figHaze: 0.02,
     };
     const CO = {
         shore: (x) => -400 + 0.55 * (x - 1500) - 1800 * Math.exp(-(((x - 5600) / 2300) ** 2)) + 1400 * Math.exp(-(((x - 10800) / 1600) ** 2)) + 140 * P.n1(91, x / 700) + 60 * P.n1(92, x / 170),

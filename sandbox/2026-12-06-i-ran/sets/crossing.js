@@ -133,7 +133,7 @@
 //                                       open, a hop back; then looks again. Defaults: bar 175
 //                                       beat 2, bar 178, bar 180. Both drawn in c (the view's
 //                                       camera), from o.between
-//   Crossing.LIE                        where they lie: { x, z, gy, phones, phonesYaw, faces, … }
+//   Crossing.LIE                        where they lie: { x, z, gy, phones, phonesYaw, lean, faces, … }
 //   Crossing.dawnFig(c, col, k, p)      the morning's light on a paint at p (k −1 turned from the
 //                                       sun … 1 to it)
 //   Crossing.nightGrade(g[, [lo, hi][, light]])  grades a night painting's canvas in place (once,
@@ -3727,10 +3727,11 @@ const Crossing = (() => {
     // turned up, a little towards each other; while falling the band hangs from where it was torn
     // (po: gy the ground's height, MATY on the mat; sh the shadows' offset on it [dx, dz], or
     // false when the caller lays them; tilt the band's own; face a bias added to both cups'
-    // normals, faces [left cup's, right cup's] one for each)
+    // normals, faces [left cup's, right cup's] one for each; geo a geometry of their own, as
+    // phonesGeo gives it: the pair standing on the pavement, lieGeo)
     function phones(g, c, p, yaw, hang, spring, L, seed, po = {}) {
         const gy = po.gy ?? MATY, shd = po.sh === undefined ? [0.012, 0.03] : po.sh;
-        const { band, cups } = phonesGeo(p, yaw, hang, spring, po);
+        const { band, cups } = po.geo ?? phonesGeo(p, yaw, hang, spring, po);
         const pts = band.map((q) => c.pt(q)), ppx = Math.hypot(pts[0][0] - pts[24][0], pts[0][1] - pts[24][1]);
         return propLine(g, ppx * 0.7, () => {
             const sc = c.P({ x: p[0], y: p[1], z: p[2] }).s, wd = Math.max(1, 0.006 * sc);
@@ -3831,9 +3832,31 @@ const Crossing = (() => {
     // skid on the tile behind it; the headphones lie beside it on their band, the lead between
     // them in a loose S. Its tape runs to the end: the reels turn (on twos) until o.stop (bar 180),
     // then PLAY pops up (its lamp goes out) and they stop. Drawn live, in the morning's light, its
-    // long shadows thrown towards us by the low sun up the road. LIE: where, in the road's frame.
-    const LIE = { x: -6.4, z: -203.8, psi: -5, tilt: 10, phones: [-6.6, -203.78], phonesYaw: Math.PI - 0.25, gy: 0.031 };
-    LIE.faces = [[0.3, 0.2, 0.6], [Math.sin(LIE.phonesYaw) * 0.55, 0, Math.cos(LIE.phonesYaw) * 0.55]];
+    // long shadows thrown towards us by the low sun up the road. LIE: where, in the road's frame
+    // (phones: the headphones' middle; phonesYaw: their cups' line, from the far cup to the near;
+    // lean: the band's arch leaning (− back, away from the pavement views); faces: which way each cup's foam is turned,
+    // the far cup's (the lead's) and the near cup's).
+    const LIE = { x: -6.43, z: -203.8, psi: -5, tilt: 10, phones: [-6.61, -203.78], phonesYaw: 2.7, lean: -0.2, gy: 0.031 };
+    LIE.faces = [[0.62, 0.05, 0.78], [-0.16, 0.12, -1]];
+    // the headphones where they fell: standing on the pavement on the rims of their cups, the band
+    // an arch on its edge between them, seen from the pavement views across its face, so that it
+    // reads as an arc; the cups turned on their sliders: the near one (the right cup, the gull's)
+    // its orange foam to the pavement views, the far one (the left cup, the lead's) its shell to
+    // them and its foam up the road (to the store's front). Geometry as phonesGeo's.
+    function lieGeo() {
+        const yaw = LIE.phonesYaw, fb = [Math.cos(yaw), 0, -Math.sin(yaw)], fa = [Math.sin(yaw), 0, Math.cos(yaw)];
+        const upL = unit3(add3([0, 1, 0], fa, Math.tan(LIE.lean)));
+        // (high enough that the cups' rims stand on the pavement)
+        const p = [LIE.phones[0], LIE.gy + (2 * CUP.rs + 0.011) * upL[1] + 0.001, LIE.phones[1]];
+        const half = 0.5 * Math.PI, band = [];
+        for (let i = 0; i <= 24; i++) { const ph = -half + (2 * half * i) / 24; band.push(add3(add3(p, fb, BAND * 0.96 * Math.sin(ph)), upL, BAND * Math.cos(ph) * 0.92)); }
+        const cups = [band[0], band[24]].map((e, i) => {
+            const sd = i ? 1 : -1, f0 = unit3(LIE.faces[i]);
+            const n = unit3(add3(f0, upL, -dot3(f0, upL)));
+            return { Cc: add3(e, upL, -(CUP.rs + 0.011)), n, a: upL, sd };
+        });
+        return { band, cups, p };
+    }
     // the light of the morning on a prop or a figure at p: (paint, k) → paint, k −1 turned from the
     // sun … 1 to it; painted as the morning's paintings are (lit() with the sun, then dawnPx)
     function dawnFig(c, col, k, p) {
@@ -3873,8 +3896,18 @@ const Crossing = (() => {
         // the shadows first: the walkman's, the headphones', on the pavement
         const fp = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const q = add3(add3(f.ctr, f.D, a * WM.HT / 2), f.N, b * WM.DEP / 2); return [q[0], q[2]]; });
         longShadow(g, c, fp, 0.09, 0.34, 'lsw');
-        const pp = [LIE.phones[0], LIE.gy, LIE.phones[1]];
-        longShadow(g, c, [[pp[0] - 0.08, pp[2] - 0.02], [pp[0] + 0.08, pp[2] - 0.02], [pp[0] + 0.07, pp[2] + 0.05], [pp[0] - 0.07, pp[2] + 0.05]], 0.045, 0.22, 'lsp');
+        const pp = [LIE.phones[0], LIE.gy, LIE.phones[1]], geo = lieGeo();
+        // the headphones': each cup's, and the band's arch drawn out long towards us
+        for (const cp of geo.cups) {
+            const b = unit3(cross3(cp.n, cp.a)), w = [b[0] * CUP.rs, b[2] * CUP.rs], d = [cp.n[0] * 0.012, cp.n[2] * 0.012];
+            longShadow(g, c, [[cp.Cc[0] - w[0] - d[0], cp.Cc[2] - w[1] - d[1]], [cp.Cc[0] + w[0] - d[0], cp.Cc[2] + w[1] - d[1]], [cp.Cc[0] + w[0] + d[0], cp.Cc[2] + w[1] + d[1]], [cp.Cc[0] - w[0] + d[0], cp.Cc[2] - w[1] + d[1]]], 2 * CUP.rs, 0.26, 'lsc' + cp.sd);
+        }
+        {
+            const hs = Math.hypot(SUND[0], SUND[2]), dx = -SUND[0] / hs, dz = -SUND[2] / hs, tn = Math.tan(SUNEL * DEG), y = LIE.gy + 0.001;
+            const sh = geo.band.map((q) => { let l = (q[1] - LIE.gy) / tn; const d0 = c.depth([q[0], y, q[2]]), d1 = c.depth([q[0] + dx, y, q[2] + dz]) - d0; if (d1 < 0) l = Math.min(l, Math.max(0, (d0 - 0.3) / -d1)); return c.pt([q[0] + dx * l, y, q[2] + dz * l]); });
+            const sc = c.P({ x: pp[0], y: pp[1], z: pp[2] }).s;
+            P.soft(g, 2, (gg) => Cel.line(gg, sh, { w: Math.max(1.5, 0.007 * sc), color: css(pc('#3c4060'), 0.26), taper: [0.1, 0.3], tip: 0.5, press: 0, seed: 'lsb' }));
+        }
         // the skid on the tile behind it, where it slid to a stop
         {
             const r = P.rng('skid');
@@ -3883,13 +3916,11 @@ const Crossing = (() => {
                 P.rule(g, a, b, css(dawnFig(c, '#c4c2b8', 0.2, f.ctr)), Math.max(0.6, 0.0015 * m.s), { seed: 'skid' + k, alpha: 0.55 + 0.3 * r(), dry: 0.3 });
             }
         }
-        // the headphones and the lead
-        // (lying on the band as on the mat, the band's middle away from us (LIE.faces): the left
-        // cup, the one away from the walkman, turned towards the pavement views, so that its pad
-        // reads from low down and the gull's peck lands on it; the cup with the lead fallen back,
-        // its pad up to the sky and the road, so that from the store front too it is «something
-        // orange»)
-        const ph = phones(g, c, pp, LIE.phonesYaw, 0, 0, L, 'lph', { gy: LIE.gy, sh: false, faces: LIE.faces });
+        // the headphones and the lead (standing on their cups, lieGeo: the near cup's foam to the
+        // pavement views, so that the pair reads from low down and the gull's peck lands on it; the
+        // far cup's, the lead's, up the road, so that from the store's front too they are
+        // «something orange»)
+        const ph = phones(g, c, geo.p, LIE.phonesYaw, 0, 0, L, 'lph', { gy: LIE.gy, sh: false, geo });
         // the walkman, its reels turning till the tape runs out; PLAY pops up then
         const spin = Math.max(0, (reels ? tt : stop) - Song.B(150)), pop = (tt - stop) * 12;
         const play = up ? (pop >= 0 && pop < 1 ? 0.45 : 0) : 1;
@@ -4177,8 +4208,7 @@ const Crossing = (() => {
 
     function gull(g, c, t, o = {}) {
         // where the bill aims: the pad of the left cup (sd 1, away from the walkman, turned to us)
-        const geo = phonesGeo([LIE.phones[0], LIE.gy, LIE.phones[1]], LIE.phonesYaw, 0, 0, { gy: LIE.gy, faces: LIE.faces });
-        const cup = geo.cups.find((u) => u.sd === 1), pad = add3(add3(cup.Cc, cup.n, 0.004), [0, 1, 0], 0.003);
+        const cup = lieGeo().cups.find((u) => u.sd === 1), pad = add3(cup.Cc, cup.n, 0.004);
         const Q0 = gullPose(t, o, null);
         if (Q0.show === 'none') return;
         gullDraw(g, c, Q0.fly ? Q0 : gullPose(t, o, [pad[0] - Q0.x, pad[1] - LIE.gy, -(pad[2] - GULL.z)]));

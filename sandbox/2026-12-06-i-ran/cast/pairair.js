@@ -83,7 +83,7 @@
     function stageOf(R, x, z, psi) {
         const e = R?.fn?.eye ? frameAt(x, z, psi).own(R.fn.eye) : null, front = !!e && e[2] > Math.abs(e[0]);
         if (!front) return { front, ahead: PAIR.ahead, right: PAIR.right, his: {}, her: {} };
-        return { front, ahead: 0.45, right: 0.6, his: { lift: 1.5, pump: 1.55, lean: 0.36, counter: 0.3, twist: 0.18 }, her: { lift: 1.5, pump: 1.45, lean: 0.32, counter: 0.26, twist: 0.14, body: 0.3 } };
+        return { front, ahead: 0.45, right: 0.6, hair: 0.6, his: { lift: 1.5, pump: 1.55, lean: 0.36, counter: 0.3, twist: 0.18, duty: 0.17, bounce: 1.3 }, her: { lift: 1.5, pump: 1.0, lean: 0.32, counter: 0.26, twist: 0.14, body: 0.3, duty: 0.17, bounce: 1.3 } };
     }
     // the light from in front of them: towards the camera, up, a little from the screen's left
     const frontLight = (C, eye, at) => unit(add(add(mul(unit(sub(eye, at)), 0.7), [0, 0.65, 0]), mul(C?.right ?? [1, 0, 0], -0.35)));
@@ -113,11 +113,11 @@
     // ------------------------------------------------------------------ the two runs
     // his: the crowd rig's run on his build (what Mob.runFig hands RikuFig.draw)
     const RB = () => Mob.BUILD.riku;
-    const hisRun = (ph, o = {}) => Mob.run(RB(), ph, { ph, stride: o.stride ?? 4.0, lean: o.lean, pump: o.pump, lift: o.lift, counter: o.counter, twist: o.twist });
+    const hisRun = (ph, o = {}) => Mob.run(RB(), ph, { ph, stride: o.stride ?? 4.0, lean: o.lean, pump: o.pump, lift: o.lift, counter: o.counter, twist: o.twist, duty: o.duty, bounce: o.bounce });
     // hers: the same run on her build (cast/akanefig.js: 1.58 m, the hip joints 0.085 out at
     // 0.84, her bones), a quarter cycle on (her steps half a step before his); a lighter arm
     const AB = () => ({ ...Mob.BUILD.girl, H: 1.58, hipY: 0.84, hj: 0.085, thigh: 0.39, shin: 0.378, ank: 0.072, sh: 0.14, shY: 1.3, armY: 1.2, head: 0.23, upper: 0.265, fore: 0.232 });
-    const herRun = (ph, o = {}, h = {}) => Mob.run(AB(), ph + PAIR.lag, { ph: ph + PAIR.lag, stride: o.stride ?? 4.0, lean: h.lean ?? 0.22, pump: h.pump ?? 0.85, twist: h.twist ?? 0.08, counter: h.counter ?? 0.12, lift: h.lift });
+    const herRun = (ph, o = {}, h = {}) => Mob.run(AB(), ph + PAIR.lag, { ph: ph + PAIR.lag, stride: o.stride ?? 4.0, lean: h.lean ?? 0.22, pump: h.pump ?? 0.85, twist: h.twist ?? 0.08, counter: h.counter ?? 0.12, lift: h.lift, duty: h.duty, bounce: h.bounce });
     // her body's pose from the rig (the 'pose' AkaneFig's figure takes), and the transform it
     // makes of her standing body (her figure's TB: lowered, swung, twisted, leaned about the hips)
     function herPose(K, h = {}) {
@@ -539,7 +539,7 @@
     function airRun(g, cam, x, z, L0, o = {}) {
         const psi = o.psi ?? 0, t = o.t ?? 0, R = rig(cam, o, x, z), C = R.C, ph = o.ph ?? 0, L = keepSkin(L0);
         const st = stageOf(R, x, z, psi), J = HANDS_JOIN(ph, x, z, psi, { ...o, stage: st }), [xa, za] = J.herAt, Fa = frameAt(xa, za, psi), Ka = J.Ka, PO = J.PO, H = herTB(PO), { TB } = H;
-        const tw = twos(t), wind = o.hair ?? 1;
+        const tw = twos(t), wind = (o.hair ?? 1) * (st.hair ?? 1);
         // the legs: the rig's joints; the toes along the foot's pitch, a little out
         const legs = [1, 0].map((i) => {
             const sd = i ? 1 : -1, a = Ka.foot[i].a, yw = sd * 0.07;

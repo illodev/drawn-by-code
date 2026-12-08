@@ -122,14 +122,17 @@
 //       t0 (fading in about 0.5 s). c: a camera, or null for a screen point [X, Y, s] (s: units a
 //       metre there). o: { R (0.95 m), a, tilt }.
 //   SkyEv.inside(g, env, t, k, o) → the aurora seen from inside, from the front, as they run
-//       through its last curtains at sunrise: curtains coming from behind the camera, passing the
-//       runners and going away into the distance; every other one hangs low (its mint lower edge
-//       just under their feet: they run through it), the others higher, its edge over their heads.
-//       Within 3.2 m of the lens a curtain is out of focus (laid frosted only, a veil). k 0…1: how
-//       much aurora is left (it fades in the sunrise). o: { part: 'back' | 'front' | 'all', depth
-//       (the runners', 6 m), speed (4.9 m/s), t0, f (900), cy (520): the shot's focal length and
-//       horizon row }. SkyEv.insideLight(t, k, o) → { col, mag, a }: the wash on the runners at that
-//       moment (from the low curtains they pass through).
+//       through its last curtains at sunrise. 'back' lays the night still up there (a deep blue-
+//       violet over the dawn sky down to just above the horizon's glow: after the print, curtains
+//       are told from the sky by value, not hue) and four far folded curtains on it (bright mint
+//       lower edges, rays combed up to rose-violet tops, dark sky between them; set out in the
+//       frame's terms, so they sit the same through any lens, sinking slowly as the camera goes back
+//       with the runners); two low curtains they run through are out-of-focus veils at the lens and
+//       just past them ('front' draws the part in front of them). k 1 → 0.5: the night and the
+//       curtains fade together, every curtain still reading at 0.5. o: { part: 'back' | 'front' |
+//       'all', depth (the runners', 6 m), speed (4.9 m/s), t0, f (900), cy (520): the shot's focal
+//       length and horizon row, feet (1.1: the eye over their feet) }. SkyEv.insideLight(t, k, o) →
+//       { col, mag, a }: the wash on the runners (stronger as they pass through a low curtain).
 //   SkyEv.white(g, k, o) → the beam goes out: the picture blooms (a defocused copy over it, its
 //       light added) and whitens from the column outwards (k 0→0.42), holds (→0.55), then thins
 //       into the morning sky drawn under it (→1). o: { x }. NOTE under the 'print' finish full
@@ -1296,19 +1299,20 @@ const SkyEv = (() => {
     // still stands off its sky.
     const INS = { f: 900, cy: 520, speed: 4.9 };
     // far curtains in the frame's terms at t0 (so that they sit the same through any lens): cx, hw
-    // across (shares of the width), the lower edge's row (share of the height), its folds' depth (share
-    // of its distance), and how bright
+    // across (shares of the width), the lower edge's row and the rays' height (shares of the height),
+    // the folds' depth and wavelength (shares of its distance), and how bright. Each takes a band of
+    // the sky of its own, at its own height, with the night's dark above it and between them.
     const INS_FAR = [
-        { z0: 170, cx: -0.3, hw: 0.4, edge: 0.27, A: 0.22, Lf: 0.05, seed: 1, gain: 0.75 },
-        { z0: 105, cx: 0.3, hw: 0.36, edge: 0.33, A: 0.26, Lf: 0.048, seed: 2, gain: 0.85 },
-        { z0: 62, cx: -0.08, hw: 0.34, edge: 0.385, A: 0.3, Lf: 0.046, seed: 3, gain: 0.95 },
-        { z0: 36, cx: 0.36, hw: 0.26, edge: 0.43, A: 0.3, Lf: 0.045, seed: 4, gain: 1 },
+        { z0: 170, cx: -0.3, hw: 0.3, edge: 0.23, ht: 0.15, A: 0.22, Lf: 0.05, seed: 1, gain: 0.8 },
+        { z0: 105, cx: 0.27, hw: 0.3, edge: 0.29, ht: 0.19, A: 0.26, Lf: 0.048, seed: 2, gain: 0.9 },
+        { z0: 62, cx: -0.04, hw: 0.24, edge: 0.355, ht: 0.22, A: 0.3, Lf: 0.046, seed: 3, gain: 1 },
+        { z0: 36, cx: 0.42, hw: 0.2, edge: 0.4, ht: 0.25, A: 0.3, Lf: 0.045, seed: 4, gain: 1 },
     ];
     // the low ones they run through: when (s after t0) each crosses them, where across (m), its half
     // length (m), its rays' length (m)
     const INS_PASS = [
-        { tc: 0.55, cx: 0.8, hw: 9, len: 13, A: 1.3, Lf: 2.2, seed: 5, gain: 1 },
-        { tc: 2.3, cx: -1.2, hw: 10, len: 15, A: 1.5, Lf: 2.6, seed: 6, gain: 1 },
+        { tc: 0.55, cx: 0.8, hw: 8, len: 5.5, A: 1.2, Lf: 2.2, seed: 5, gain: 0.85 },
+        { tc: 2.3, cx: -1.2, hw: 9, len: 6.5, A: 1.4, Lf: 2.5, seed: 6, gain: 0.85 },
     ];
     // the curtains at t: each with its world geometry (metres from the eye: x across, z deep, e the
     // lower edge's height, top its rays' top) and its depth now
@@ -1317,14 +1321,14 @@ const SkyEv = (() => {
         const out = [];
         for (const C of INS_FAR) {
             const z0 = C.z0, m = z0 / f;   // metres a pixel at its distance at t0
-            const e = (cy - C.edge * H) * m, top = e + (cy + 260) * m * 1.25;
+            const e = (cy - C.edge * H) * m, top = e + C.ht * H * m;
             out.push({ ...C, far: true, low: false, x0: C.cx * W * m, hw: C.hw * W * m, e, top, A: C.A * z0, L: C.Lf * z0, dep: z0 + travel });
         }
         for (const C of INS_PASS) {
             const dep = depth + v * (tt - (t0 + C.tc));
             if (dep < 0.25) continue;
             const e = -(o.feet ?? 1.1) - 0.05;
-            out.push({ ...C, far: false, low: true, x0: C.cx, e, top: e + C.len, L: C.Lf, dep });
+            out.push({ ...C, far: false, low: true, x0: C.cx, e, top: e + C.len, L: C.Lf, dep, depth });
         }
         return out.sort((a, b) => b.dep - a.dep);
     }
@@ -1335,9 +1339,12 @@ const SkyEv = (() => {
         const rp = ramp(false), sd = S.seed * 131;
         const sx = (W * S.dep) / f, n = Math.round(clamp(((2 * S.hw) / sx) * W / 2.5, 90, 700));   // (strips about 2.5 px wide)
         const fold = (s) => S.A * (0.75 * Math.sin(s / S.L + S.seed * 1.7 + tt * 0.35) + 0.25 * Math.sin(s / (S.L * 0.43) - S.seed + tt * 0.6));
-        const wig = (s) => S.L * 1.2 * Math.sin(s / S.L + S.seed * 2.3 + tt * 0.25);   // (along: it turns back on itself)
-        const a0 = k * S.gain * (near ? 0.5 : 1) * (S.far ? 1 : smooth(0.25, 1.6, S.dep) * (1 - smooth(30, 60, S.dep)));
+        const wig = (s) => S.L * 0.8 * Math.sin(s / S.L + S.seed * 2.3 + tt * 0.25);   // (along: folded nearly edge-on, not quite back on itself, so a fold is a bright band, not a cut)
+        // (k 1 → 0.5: they fade with the night, but at 0.5 still stand off it; a low one's body is
+        // thinner, laid over the sunlit sea of cloud, its edge as bright)
+        const kk = 0.3 + 0.7 * k, a0 = kk * S.gain * (near ? 0.5 : 1) * (S.far ? 1 : smooth(0.25, 1.6, S.dep) * (1 - smooth(S.depth + 1.2, S.depth + 5, S.dep)));
         if (a0 < 0.01) return;
+        const body = S.low ? 0.5 : 1, edgeW = clamp((f / S.dep) * (S.far ? 0.05 : 0.02), 1.2, 5), EC = AUR.edge;
         let prev = null;
         for (let i = 0; i <= n; i++) {
             const s = -S.hw + (2 * S.hw * i) / n, x = S.x0 + s + wig(s), z = Math.max(0.3, S.dep + fold(s));
@@ -1351,10 +1358,22 @@ const SkyEv = (() => {
                     // edge-on, brighter: how much more of the sheet lies in this strip than face-on
                     const flat = ((2 * S.hw) / n) * (f / z), tilt = clamp(flat / Math.max(0.3, Math.abs(X - prev.X)), 1, 3.2);
                     const px = (f / z) * S.L * 0.06, fine = 0.22 * smooth(3, 8, px);   // (the finest rays only where they are wider than a few strips)
-                    const ray = 0.3 + (0.7 - fine) * (0.5 + 0.5 * P.n1(sd + 1, s / (S.L * 0.05) - tt * 1.1)) ** 2 + fine * (0.5 + 0.5 * P.n1(sd + 2, s / (S.L * 0.018) + tt * 2));
-                    lx.globalAlpha = clamp(a0 * ray * ends * (0.45 + 0.55 * (tilt - 1) / 2.2 + 0.45));
+                    // (combed: bright rays with darker gaps between them)
+                    const ray = 0.12 + (0.88 - fine) * (0.5 + 0.5 * P.n1(sd + 1, s / (S.L * 0.05) - tt * 1.1)) ** 2 + fine * (0.5 + 0.5 * P.n1(sd + 2, s / (S.L * 0.018) + tt * 2));
+                    const al = clamp(a0 * ray * ends * (0.6 + 0.65 * (tilt - 1) / 2.2));
+                    lx.globalAlpha = clamp(al * body);
                     const y1 = Math.max(yB, prev.yB) + 1;
                     lx.drawImage(rp, xl, yT, wd, y1 - yT);
+                    // its lower edge: a sharp line of mint-white light, brightest where the fold piles it up
+                    if (S.far) {
+                        lx.globalAlpha = clamp(a0 * ends * (0.55 + 0.25 * ray + 0.2 * (tilt - 1) / 2.2));
+                        lx.strokeStyle = css(EC, 1);
+                        lx.lineWidth = edgeW;
+                        lx.beginPath();
+                        lx.moveTo(prev.X, prev.yB - edgeW * 0.4);
+                        lx.lineTo(X, yB - edgeW * 0.4);
+                        lx.stroke();
+                    }
                 }
             }
             prev = { X, yB };
@@ -1362,10 +1381,11 @@ const SkyEv = (() => {
     }
     // the night still up there: a deep blue-violet over the dawn, down to just above the horizon's glow
     function nightAbove(g, cy, k) {
-        const a = 0.45 + 0.4 * k, gr = g.createLinearGradient(0, 0, 0, cy - 20);
-        gr.addColorStop(0, css(tgt('#2b2d5c'), 0.86 * a));
-        gr.addColorStop(0.45, css(tgt('#383b6c'), 0.78 * a));
-        gr.addColorStop(0.78, css(tgt('#4f4f7c'), 0.5 * a));
+        const a = 0.6 + 0.35 * k, gr = g.createLinearGradient(0, 0, 0, cy - 12);
+        gr.addColorStop(0, css(tgt('#272955'), 0.92 * a));
+        gr.addColorStop(0.5, css(tgt('#33366a'), 0.86 * a));
+        gr.addColorStop(0.8, css(tgt('#46477a'), 0.66 * a));
+        gr.addColorStop(0.93, css(tgt('#5f5c84'), 0.3 * a));
         gr.addColorStop(1, css(tgt('#6a6688'), 0));
         g.save();
         g.fillStyle = gr;
@@ -1380,7 +1400,9 @@ const SkyEv = (() => {
         for (const S of insideSheets(t, { ...o, depth })) {
             const front = S.dep < depth;
             if ((part === 'back' && front) || (part === 'front' && !front)) continue;
-            if (front) { sheet(nx, S, tt, k, f, cy, true); anyNear = Math.max(anyNear, 1 - smooth(0.4, depth, S.dep)); }
+            // (a low one, at the lens or just past them, is out of focus: a veil they run through,
+            // gone a few metres behind them; the far ones are sharp)
+            if (S.low) { sheet(nx, S, tt, k, f, cy, front); anyNear = Math.max(anyNear, front ? 1 - smooth(0.4, depth, S.dep) : 0.3); }
             else { sheet(lx, S, tt, k, f, cy, false); anyBack = true; }
         }
         if (part !== 'front') nightAbove(g, cy, k);

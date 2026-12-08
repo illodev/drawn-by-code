@@ -549,8 +549,10 @@ const PairSky = (() => {
         // square to the two-shot's line, a little under the hand and close: the hand right of the
         // middle, the forearm out of the frame's lower left within a hand's length (no more of him)
         const { arm, S } = lightArm(0.5), y0 = S.y0, c0 = Hand3.onHand(arm, [0.07, 0, 0]), fa = unit(sub(arm.wrist, arm.elbow));
-        const eye = add(add(c0, mul(S.toCam, 0.46)), [0, -0.07, 0]), aim = add(add(c0, mul(fa, -0.1)), [0, -0.03, 0]), d = unit(sub(aim, eye));
-        return { eye: [eye[0], eye[1] + y0, eye[2]], yaw: Math.atan2(d[0], d[2]) / DEG, pitch: Math.asin(d[1]) / DEG, f: 2200, mark: [c0[0], c0[2], c0[1] + y0] };
+        const eye = add(add(c0, mul(S.toCam, 0.46)), [0, -0.07, 0]), v = sub(c0, eye), dist = len(v), F = 2000;
+        // (the hand at (900, 470): the camera turned that far off it)
+        const rt = unit(rightOf(v)), aim = add(add(c0, mul(rt, (-(900 - 720) / F) * dist)), [0, (-(540 - 470) / F) * dist, 0]), d = unit(sub(aim, eye));
+        return { eye: [eye[0], eye[1] + y0, eye[2]], yaw: Math.atan2(d[0], d[2]) / DEG, pitch: Math.asin(d[1]) / DEG, f: F, mark: [c0[0], c0[2], c0[1] + y0] };
     }
     RikuFig.handLight = function (g, env, t, o = {}) {
         const c = env && env.cam ? env.cam : Town.cam('handDawn'), close = clamp(o.close ?? 0), tt = twos(t);
@@ -650,8 +652,10 @@ const PairSky = (() => {
     })();
     const REACH_OPEN = { index: [8, 10, 6, 6], middle: [8, 10, 6, 0], ring: [10, 12, 6, -5], little: [12, 14, 8, -11], thumb: { out: 42, down: 22, nail: [0, 0.75, 0.66], bend: [8, 10] } };
     // the clasp: his fingers bent round the edge of her hand; hers round the edge of his
-    const CLASP_HIS = { index: [46, 44, 22, 2], middle: [50, 48, 24, 0], ring: [54, 50, 24, -2], little: [56, 52, 24, -5], thumb: { out: 18, down: 46, nail: [0, 0.6, 0.8], bend: [14, 20] } };
-    const CLASP_HER = { index: [26, 70, 50, 2], middle: [28, 74, 52, 0], ring: [32, 76, 52, -2], little: [36, 74, 48, -5], thumb: { out: 26, down: 30, nail: [0, 0.7, 0.7], bend: [14, 22] } };
+    // (palm to palm, the fingers each way along the other's hand: each hand's fingers close round
+    // the other's wrist, the thumbs lie along the back of the other's hand)
+    const CLASP_HIS = { index: [22, 66, 46, 2], middle: [24, 70, 48, 0], ring: [28, 72, 48, -2], little: [32, 70, 46, -5], thumb: { out: 14, down: 16, nail: [0, 0.8, 0.6], bend: [10, 14] } };
+    const CLASP_HER = { index: [20, 68, 48, 2], middle: [22, 72, 50, 0], ring: [26, 74, 50, -2], little: [30, 72, 46, -5], thumb: { out: 14, down: 16, nail: [0, 0.8, 0.6], bend: [10, 14] } };
     function upArms(k) {
         const cam = UP.c(), toCam = unit(sub(UP.eye, UP.C)), clasp = smooth(0.72, 1, k), reach = smooth(0, 0.72, k);
         // his: up, the fingers to the light, the back of the hand to us; on the clasp the fingers close
@@ -660,8 +664,8 @@ const PairSky = (() => {
         const vH = his.frame.v;
         // hers: down from the light, her palm to his (her back away from us), her fingers across his palm
         // towards its little finger's edge and down
-        const uA = unit(add(mul(uH, -0.5), mul(vH, -0.86))), wA = unit(sub(mul(toCam, -1), mul(uA, dot(mul(toCam, -1), uA))));
-        const contact = add(add(add(UP.C, mul(toCam, -0.026)), mul(vH, -0.02)), mul(uH, 0.01));
+        const uA = unit(add(mul(uH, -0.92), mul(vH, -0.3))), wA = unit(sub(mul(toCam, -1), mul(uA, dot(mul(toCam, -1), uA))));
+        const contact = add(add(UP.C, mul(toCam, -0.026)), mul(uH, -0.025));
         const from = add(contact, [0.06, 0.42, 0.12]), at = lerp3(from, contact, smooth(0, 1, reach));
         const shA = add(at, [0.12, 0.62, 0.22]);
         const her = Hand3.place({ shoulder: shA, wrist: sub(at, mul(uA, 0.05)), u: uA, w: wA, pose: Hand3.blend(REACH_OPEN, CLASP_HER, clasp), side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: [-0.3, 0.6, 0.4] });
@@ -710,8 +714,8 @@ const PairSky = (() => {
         uH = unit(uH);
         const wH = unit(sub(out, mul(uH, dot(out, uH))));
         const his = Hand3.place({ shoulder: shR, wrist: sub(C, mul(uH, 0.075)), u: uH, w: wH, pose: o.hisPose ?? CLASP_HIS, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: o.size ?? 1, swivel: o.swR ?? [0.4, -1, -0.2] });
-        const vH = his.frame.v, uA = unit(add(mul(uH, -0.5), mul(vH, -0.86))), wA = unit(sub(mul(wH, -1), mul(uA, dot(mul(wH, -1), uA))));
-        const contact = add(add(add(C, mul(wH, -0.026)), mul(vH, -0.02)), mul(uH, 0.01));
+        const vH = his.frame.v, uA = unit(add(mul(uH, -0.92), mul(vH, -0.3))), wA = unit(sub(mul(wH, -1), mul(uA, dot(mul(wH, -1), uA))));
+        const contact = add(C, mul(wH, -0.026));
         const her = Hand3.place({ shoulder: shA, wrist: sub(contact, mul(uA, 0.05)), u: uA, w: wA, pose: o.herPose ?? CLASP_HER, side: 'left', upper: 0.265, fore: 0.232, size: 0.92, swivel: o.swA ?? [-0.4, -1, -0.2] });
         return { his, her };
     }
@@ -791,7 +795,7 @@ const PairSky = (() => {
     function airHands(R, step = 0) {
         const G = airStage(step), C = [(AIR.A[0] + AIR.RC[0]) / 2, 0.97, -0.15];
         const shR = rikuShoulder(R.x, R.z, R.q), shA = add(add(akShoulder(G.A[0], G.A[2], psiOf(AIR.fwdA), -1), [0, G.y0, 0]), mul(AIR.fwdA, 0.035));
-        return handInHand(C, [0.9, -0.3, 0], [0, -1, -0.25], shR, shA, { swR: [-0.3, -1, -0.2], swA: [0.3, -1, -0.2] });
+        return handInHand(C, [0.9, -0.25, 0], [0, -1, -0.2], shR, shA, { swR: [-0.3, -1, -0.2], swA: [0.3, -1, -0.2] });
     }
     const AIR_LIGHT = [0.2, 0.85, -0.5];
     let RIKU_AIR = null;

@@ -5,7 +5,8 @@
 //   305–309  the booth's four poses with the marks swapped (Riku on the left, Akane on the right:
 //            neither drawing mirrored), each held a second
 //   309–313  the crane game with Riku drawn before her (he stands behind her) and the crane's layout
-//            as proposed (LAYOUT), at film time 196.2 + (t − 309)
+//            as proposed (LAYOUT, and the set's static shaft and ball left out), at film time
+//            196.2 + (t − 309)
 //
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/pair-night/scene.js --at 196.5,199.33 --size 1440
 (() => {
@@ -28,10 +29,16 @@
     // stick and his hand on it stand clear of her left arm): Night.CRANE's own arrays changed in
     // place for the page, and put back after it.
     const LAYOUT = { face: [0.1, 1.3, -0.02], mouth: [0.1, 1.255, 0], stick: [-0.26, 0.9, -0.18], button: [-0.12, 0.9, -0.15] };
+    // The set's painting of the panel also loses its own static shaft and ball (only the rubber
+    // boot stays), as proposed to the lead: RikuFig.joystick draws the stick that leans. Here the
+    // set's two rules after the boot and its ball's two dabs are skipped while the page paints.
     function withLayout(fn) {
-        const CR = Night.CRANE, keep = {};
+        const CR = Night.CRANE, keep = {}, P = CelPaint, dab = P.dab, rule = P.rule;
+        let skip = 0;
         for (const k in LAYOUT) { keep[k] = CR[k].slice(); CR[k].splice(0, 3, ...LAYOUT[k]); }
-        try { return fn(); } finally { for (const k in keep) CR[k].splice(0, 3, ...keep[k]); }
+        P.dab = function (...a) { const o = a[a.length - 1]; if (o && (o.seed === 'ball' || o.seed === 'ballhi')) return; if (o && o.seed === 'boot2') skip = 2; return dab.apply(this, a); };
+        P.rule = function (...a) { if (skip > 0) { skip--; return; } return rule.apply(this, a); };
+        try { return fn(); } finally { for (const k in keep) CR[k].splice(0, 3, ...keep[k]); P.dab = dab; P.rule = rule; }
     }
     function crane(g, env, t) {
         const v = 'crane', c = Night.cam(v), CR = Night.CRANE, T = (n) => Song.B(n), beat = (B(117) - B(113)) / 16;
@@ -44,7 +51,7 @@
         Night.fore(g, env, v, t, {});
         if (DEBUG) for (const [p, col] of [[CR.stick, '#00ffff'], [[CR.stick[0], CR.knob, CR.stick[2]], '#ff00ff']]) { const q = c.pt(p); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.arc(q[0], q[1], 8, 0, 7); g.stroke(); }
     }
-    const DEBUG = true;
+    const DEBUG = false;
     function dev(g, t, env) {
         if (t < 309) {
             const k = Math.min(3, Math.floor(t - 305)), b = Night.VIEWS.booth.marks;

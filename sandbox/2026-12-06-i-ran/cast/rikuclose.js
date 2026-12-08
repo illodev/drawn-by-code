@@ -193,7 +193,9 @@
         // the flutter: each tip its own phase, a new drawing every two frames
         const fl = tip ? 0.16 * Math.sin(TAU * (tw * 1.55 + hash(i, 3))) + 0.09 * Math.sin(TAU * (tw * 2.7 + hash(i, 7))) : 0.05 * Math.sin(TAU * (tw * 1.3 + hash(i, 5)));
         const c = Math.cos(fl), s = Math.sin(fl), ux = w[0] / wl, uy = w[1] / wl, vx = ux * c - uy * s, vy = ux * s + uy * c;
-        const out = [p[0] + vx * amt, p[1] + vy * amt];
+        // (the far side, the wind's side, is pressed back flat against his head)
+        const press = k * 0.55 * Math.max(0, p[0] - 50) * smooth(10, -30, p[1]);
+        const out = [p[0] + vx * amt - press, p[1] + vy * amt];
         return p.length > 2 ? [out[0], out[1], p[2]] : out;
     }
     const carrySpec = (spec, k, tw, seed) => spec.map((p, i) => carry(p, k, tw, i + seed));
@@ -215,7 +217,7 @@
     // (in the skull's radii), its half width at the root, how far up it the light on its
     // underside reaches]. Far side first (the near side's are nearer the camera).
     const LOCKS = [
-        [74, -100, 1.22, 9, 0.16], [62, -120, 1.36, 11, 0.2], [48, -138, 1.42, 12, 0.13], [33, -152, 1.5, 13, 0.21], [18, -163, 1.56, 13, 0.15],
+        [74, -104, 1.12, 9, 0.16], [62, -124, 1.2, 11, 0.2], [48, -142, 1.3, 12, 0.13], [33, -156, 1.4, 13, 0.21], [18, -166, 1.5, 13, 0.15],
         [3, -172, 1.62, 13, 0.22], [-12, -181, 1.52, 13, 0.14], [-27, -190, 1.6, 12, 0.2], [-41, -198, 1.46, 12, 0.12], [-53, -206, 1.4, 11, 0.17], [-62, -214, 1.3, 9, 0.11],
     ];
     const toSk = (p) => [(p[0] - SKULL.c[0]) / SKULL.r[0], (p[1] - SKULL.c[1]) / SKULL.r[1]];
@@ -230,7 +232,8 @@
         // its middle: off the forehead first (out from the skull), then round it
         const mid = [];
         for (let j = 0; j <= n; j++) {
-            const u = j / n, ua = smooth(0, 1, Math.min(1, u * 1.15)) * 0.85 + 0.15 * u, ur = 1 - (1 - u) ** 2.2;
+            // (the far side's, on the wind's side, lie flat along his head before they lift)
+            const u = j / n, ua = smooth(0, 1, Math.min(1, u * 1.15)) * 0.85 + 0.15 * u, hug = smooth(0, 60, rx), ur = (1 - hug) * (1 - (1 - u) ** 2.2) + hug * u ** 1.8;
             mid.push(fromSk(lerp(a0, a1, ua), lerp(r0, r1, ur) + 0.05 * Math.sin(Math.PI * u)));
         }
         mid[0] = root;
@@ -253,16 +256,6 @@
         const sh = outer.slice(J(u0), J(u1) + 1), shIn = inner.slice(J(u0 + 0.05), J(u1 - 0.04) + 1).reverse();
         return { shape, lit: [[...lit[0], 1], ...lit.slice(1), ...litIn.reverse().slice(0, -1)], sheen: [[...sh[0], 1], ...sh.slice(1, -1), [...sh[sh.length - 1], 1], ...shIn], mid, outer };
     }
-    // Strands lifted off the top of his head by the wind: rooted inside its outline, from the far
-    // temple round over his crown, each standing out and back past it to a point (the outline
-    // of a head of hair in a wind is never smooth). [root x, y, tip dx, dy, half width]
-    const FLICKS = [[86, -58, -8, -30, 6], [82, -86, -18, -32, 7], [70, -110, -26, -30, 7], [48, -128, -34, -24, 7], [22, -140, -38, -18, 6], [-6, -146, -40, -10, 6]];
-    function flickOf(F, i, k, tw) {
-        const [x, y, dx0, dy0, hw] = F, a = 0.12 * Math.sin(TAU * (tw * 1.7 + hash(i, 51))) + 0.06 * Math.sin(TAU * (tw * 2.9 + hash(i, 53))), ln = k * (1 + 0.1 * Math.sin(TAU * (tw * 1.3 + hash(i, 57))));
-        const dx = (dx0 * Math.cos(a) - dy0 * Math.sin(a)) * ln, dy = (dx0 * Math.sin(a) + dy0 * Math.cos(a)) * ln, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
-        const T = [x + dx, y + dy], M = [x + dx * 0.5 - nx * hw * 0.35, y + dy * 0.5 - ny * hw * 0.35];
-        return [[x + nx * hw, y + ny * hw], [M[0] + nx * hw * 0.55, M[1] + ny * hw * 0.55], [...T, 1], [M[0] - nx * hw * 0.4, M[1] - ny * hw * 0.4], [x - nx * hw, y - ny * hw]];
-    }
     // the whole hair at one drawing
     function gustOf(k, tw) {
         const H = HEAD, cm = (s, sd) => carrySpec(s, k, tw, sd);
@@ -273,7 +266,7 @@
             mass: cm(H.mass, 0), under: H.under.map((s, j) => cm(s, 300 + j * 20)), tuftShade: H.tuftShade.map((s, j) => cm(s, 400 + j * 20)),
             tuftLines: H.tuftLines.map((s, j) => cm(s, 600 + j * 10)), lights: H.lights.map((s, j) => cm(s, 800 + j * 10)),
             cap: [...capTop, ...edge], edge,
-            locks: LOCKS.map((Lk, i) => lockOf(Lk, i, k, tw)), flicks: FLICKS.map((F, i) => flickOf(F, i, k, tw)),
+            locks: LOCKS.map((Lk, i) => lockOf(Lk, i, k, tw)),
         };
     }
 
@@ -344,7 +337,6 @@
     // the mass behind his face: the night's black, the approved inner shades, and along every lower
     // edge of it (the locks' undersides, streaming back) a band of the column's light
     function hairBack(g, PA, G) {
-        G.flicks.forEach((f, i) => Cel.piece(g, { shape: f, fill: PA.hair, line: { w: LW, color: PA.ink }, seed: 'fk' + i }));
         Cel.piece(g, { shape: G.mass, fill: PA.hair, line: { w: LW, color: PA.ink }, seed: 'rcm', shade: G.under.map((s) => [s, PA.hairDk]) });
         Cel.within(g, G.mass, () => {
             G.tuftShade.forEach((s) => Cel.fill(g, s, PA.hairDk));

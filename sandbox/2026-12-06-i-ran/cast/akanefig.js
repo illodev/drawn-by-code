@@ -2523,7 +2523,7 @@ const AkaneFig = (() => {
         // her mark at her head's height put where her head is, magnified and out of focus (as
         // segments/verse2.js's close-ups keep the wide behind the figure); a sky of that hour if
         // the town is not there.
-        const VIEW = { night: { name: 'akaneMusic', yaw: 196, f: 1250, cy: 1010 }, dawn: { name: 'akaneGive', yaw: -18, f: 1700, cy: 880 } };
+        const VIEW = { night: { name: 'akaneMusic', yaw: 196, f: 1250, cy: 760 }, dawn: { name: 'akaneGive', yaw: -18, f: 1700, cy: 880 } };
         let SOFT = null;
         function soft(g, env, paint, from, to, s, px) {
             const k = env.k ?? 1, Wc = Math.round(1440 * k), Hc = Math.round(1080 * k);
@@ -2546,15 +2546,20 @@ const AkaneFig = (() => {
         function backOf(g, env, t, o) {
             if (typeof o.back === 'function') return o.back(g);
             if (o.back === 'night') {
-                const v = VIEW.night;
-                if (typeof Sky !== 'undefined' && Sky.night) {
-                    Sky.night(g, env, v, t, { round: false, between: (gg) => { if (typeof SkyEv !== 'undefined' && SkyEv.aurora) SkyEv.aurora(gg, env, v, t, 1, { cut: false }); } });
-                } else { g.fillStyle = '#1d2140'; g.fillRect(0, 0, 1440, 1080); }
-                // the sea under the horizon: black water, a little lighter where it meets the sky
-                const gr = g.createLinearGradient(0, v.cy, 0, 1080);
-                gr.addColorStop(0, '#24263f'); gr.addColorStop(0.3, '#16172a'); gr.addColorStop(1, '#0e0f1c');
-                g.fillStyle = gr;
-                g.fillRect(-10, v.cy, 1460, 1080 - v.cy + 10);
+                // the sky behind her a little out of focus (a long lens on a close-up), the aurora in
+                // it held back to a glow behind her head (she is the shot, not the sky), the sea
+                // under the horizon dark blue with the curtains broken in it
+                const v = VIEW.night, S = typeof SkyEv !== 'undefined' ? SkyEv : null;
+                soft(g, env, (sg) => {
+                    if (typeof Sky !== 'undefined' && Sky.night) {
+                        Sky.night(sg, env, v, t, { round: false, between: (gg) => { if (S && S.aurora) S.aurora(gg, env, v, t, 1, { cut: false, a: 0.55, glow: 0.6 }); } });
+                    } else { sg.fillStyle = '#1d2140'; sg.fillRect(0, 0, 1440, 1080); }
+                    const gr = sg.createLinearGradient(0, v.cy, 0, 1080);
+                    gr.addColorStop(0, '#34355a'); gr.addColorStop(0.25, '#23243f'); gr.addColorStop(1, '#1a1b31');
+                    sg.fillStyle = gr;
+                    sg.fillRect(-10, v.cy, 1460, 1080 - v.cy + 10);
+                    if (S && S.auroraRefl) { sg.save(); sg.globalAlpha = 0.5; S.auroraRefl(sg, env, Object.assign(() => [0, 0, 1], { view: v }), t, 1, [0, v.cy, 1440, 1080 - v.cy]); sg.restore(); }
+                }, [720, 540], [720, 540], 1, 3.5);
                 return;
             }
             if (o.back === 'dawn') {
@@ -2575,16 +2580,25 @@ const AkaneFig = (() => {
         // over the shoulder and the top of his arm, the ribbed collar's edge, his nape's hair. Out
         // of the frame's left edge; out of focus it is not: the period drew a foreground figure
         // in line like the rest.
-        const SHOULDER = { at: [-40, 1080], top: [150, 690] };
+        const SHOULDER = { at: [-40, 1080], top: [172, 740] };
         function hisShoulder(g, lit) {
             const C0 = { shirt: '#86a766', shirtShade: '#6c8e50', rib: '#75965b', hair: '#16161d', hairDark: '#0b0b10', skin: '#f2d3c4', skinShade: '#dcb2a2', ...(typeof Riku !== 'undefined' && Riku.C ? Riku.C : {}) };
             const shirt = lit(C0.shirt), shade = lit(C0.shirtShade, -0.3), rib = lit(C0.rib), hair = lit(C0.hair, 0.2), skin = lit(C0.skin);
-            // his neck and nape, then the shoulder's round in front of it
-            Cel.piece(g, { shape: [[-60, 560, 1], [40, 548], [96, 580], [112, 650], [104, 760, 1], [-60, 760, 1]], fill: skin, seed: 'rkn', shade: [[[[60, 560], [112, 650], [104, 760], [60, 760]], lit(C0.skinShade, -0.2)]] });
-            Cel.piece(g, { shape: [[-60, 420, 1], [10, 404], [70, 420], [100, 470], [108, 540], [96, 600, 1], [70, 586], [36, 590], [-60, 600, 1]], fill: hair, seed: 'rkh', shade: [[[[60, 420], [100, 470], [108, 540], [96, 600], [60, 600]], lit(C0.hairDark, -0.2)]] });
-            Cel.piece(g, { shape: [[-60, 700, 1], [60, 664], [150, 676], [228, 716], [282, 790], [312, 900], [330, 1090, 1], [-60, 1090, 1]], fill: shirt, seed: 'rks', shade: [[[[-60, 720], [80, 700], [180, 760], [250, 860], [290, 1090], [-60, 1090]], shade]] });
-            Cel.piece(g, { shape: [[-60, 694, 1], [60, 660], [128, 668, 1], [122, 682], [62, 678], [-60, 712, 1]], fill: rib, seed: 'rkr', line: { w: Cel.FINE } });
-            Cel.line(g, [[200, 742], [236, 800], [252, 868]], { w: Cel.FINE, seed: 'rkf', taper: [0.2, 0.6], tip: 0.2 });
+            // (nearer the lens than she is, a little larger than her: the back of his head about 330 px
+            // tall to her 300, cut by the frame's edge.) His neck and nape, his right ear, the hair
+            // over them (a round skull, the crown's tufts, the nape in points), then the shoulder's
+            // round in front of all of it and the T-shirt's ribbed collar
+            const skSh = lit(C0.skinShade, -0.2);
+            Cel.piece(g, { shape: [[-60, 600, 1], [60, 608], [130, 618], [156, 672], [166, 770, 1], [-60, 770, 1]], fill: skin, seed: 'rkn', shade: [[[[-60, 600], [60, 608], [130, 618], [150, 650], [90, 662], [20, 652], [-60, 660]], skSh], [[[132, 640], [156, 672], [166, 770], [140, 770]], skSh]] });
+            Cel.piece(g, { shape: [[158, 488, 1], [176, 478], [190, 500], [187, 538], [172, 566], [156, 562, 1]], fill: skin, seed: 'rke', shade: [[[[158, 520], [176, 512], [182, 540], [170, 562], [156, 562]], skSh]] });
+            Cel.line(g, [[168, 496], [178, 512], [174, 540]], { w: Cel.FINE, seed: 'rke1', taper: [0.3, 0.5] });
+            const HAIR = [[-60, 332, 1], [-4, 318], [48, 320], [78, 298, 1], [90, 326], [122, 346], [152, 334, 1], [148, 372], [166, 420], [172, 470], [166, 528], [160, 572], [148, 604], [138, 640, 1], [122, 612], [104, 652, 1], [86, 618], [66, 656, 1], [48, 620], [26, 650, 1], [8, 618], [-60, 632, 1]];
+            Cel.piece(g, { shape: HAIR, fill: hair, seed: 'rkh', shade: [[[[96, 330], [122, 346], [148, 372], [166, 420], [172, 470], [166, 528], [160, 572], [148, 604], [138, 640], [122, 612], [104, 652], [86, 618], [110, 540], [120, 440]], lit(C0.hairDark, -0.2)]] });
+            // a few strands in the light, combed down the back of the head
+            [[[20, 350], [30, 420], [26, 500]], [[60, 340], [76, 420], [80, 520]], [[-30, 360], [-24, 440], [-30, 540]]].forEach((l, i) => Cel.line(g, l, { w: Cel.FINE, color: lit(C0.hairLight ?? '#3a3a4a', 0.2), seed: 'rkst' + i, taper: [0.3, 0.6], tip: 0.2 }));
+            Cel.piece(g, { shape: [[-60, 776, 1], [70, 740], [180, 748], [270, 792], [330, 870], [362, 980], [372, 1090, 1], [-60, 1090, 1]], fill: shirt, seed: 'rks', shade: [[[[-60, 796], [90, 776], [200, 832], [290, 940], [330, 1090], [-60, 1090]], shade]] });
+            Cel.piece(g, { shape: [[-60, 766, 1], [70, 730], [172, 736, 1], [166, 752], [72, 748], [-60, 784, 1]], fill: rib, seed: 'rkr', line: { w: Cel.FINE } });
+            Cel.line(g, [[252, 814], [290, 880], [306, 950]], { w: Cel.FINE, seed: 'rkf', taper: [0.2, 0.6], tip: 0.2 });
         }
 
         // ---------------------------------------------------------------- the shot
@@ -2592,7 +2606,7 @@ const AkaneFig = (() => {
         function lockLift(b) {
             // a lock flung up on every beat, falling back over it, in drawings on twos
             if (b == null || b < 0) return null;
-            const i = Math.floor(b + 1e-6), u = b - i, k = Math.exp(-3.2 * u) * (1 - Math.exp(-40 * (u + 0.04)));
+            const i = Math.floor(b + 1e-6), u = b - i, k = Math.exp(-2.6 * u) * (1 - Math.exp(-40 * (u + 0.04)));
             return { which: ['near', 'far', 'near', 'tuft'][i % 4], k, i, u };
         }
         function face(g, env, t, o = {}) {
@@ -2624,7 +2638,7 @@ const AkaneFig = (() => {
                 st.ringT = rg * 2.6;
             }
             if (beat) {
-                const L0 = { near: { amt: 6 * beat.k, phase: tw * 1.4 + 0.6, lift: 46 * beat.k }, far: { amt: -4 * beat.k, phase: tw * 1.4, lift: 30 * beat.k }, tuft: { amt: 3 * beat.k, phase: tw * 2, lift: 14 * beat.k } };
+                const L0 = { near: { amt: 12 * beat.k, phase: tw * 1.4 + 0.6, lift: 120 * beat.k }, far: { amt: -10 * beat.k, phase: tw * 1.4, lift: 90 * beat.k }, tuft: { amt: 6 * beat.k, phase: tw * 2, lift: 28 * beat.k } };
                 st.locks = { [beat.which]: L0[beat.which] };
             }
             const SL = {}, A3 = {};
@@ -2683,15 +2697,6 @@ const AkaneFig = (() => {
                 if (two && o.two !== 'room') hisShoulder(g, lit);
             } finally { Object.assign(C0, keep); }
             const ap = U2(band.apex);
-            if (o.debug && arms) {
-                const S2 = (p) => { const q = U2(p); return [X + SC * q[0], Y + SC * q[1]]; };
-                const dots = [];
-                for (const side of ['near', 'far']) dots.push([side + ' S', SIDE[side].S], [side + ' E', A3[side].elbow], [side + ' W', A3[side].wrist], [side + ' C', F[side].C]);
-                g.save(); g.font = '18px monospace';
-                for (const [n, p] of dots) { const q = S2(p); g.fillStyle = n.startsWith('near') ? '#ff2050' : '#2050ff'; g.fillRect(q[0] - 5, q[1] - 5, 10, 10); g.fillText(n, q[0] + 8, q[1] - 6); }
-                g.restore();
-                console.log('dbg', JSON.stringify(dots.map(([n, p]) => [n, p.map((v) => +v.toFixed(3)), S2(p).map(Math.round)])));
-            }
             return { open: st.open, give: [X + SC * ap[0], Y + SC * ap[1]] };
         }
         /**

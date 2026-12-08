@@ -325,7 +325,7 @@
     // its front to just below its middle, the index and the little finger round its sides, the
     // thumb along the side away from him. Fitted on Hand3's bones (no finger in the ball, the pads
     // on it, 8 mm of pad).
-    const BALL = { index: [33, 72, 35, 8], middle: [27, 88, 15, 1], ring: [24, 84, 15, -6], little: [30, 60, 20, -13], thumb: { out: 64, down: 36, nail: [0, 0.9, -0.4], bend: [50, 50] } };
+    const BALL = { index: [24, 80, 40, 8], middle: [18, 92, 25, 1], ring: [12, 100, 5, -6], little: [21, 60, 40, -13], thumb: { out: 64, down: 36, nail: [0, 0.9, -0.4], bend: [50, 50] } };
     // the ball's centre in the hand's axes (size 1) for a ball of radius r and a hand of size K
     const BALL_AT = (r, K) => [0.07, 0, -0.012 - (r + 0.006) / K];
     const POSES = { V, PRESS, BALL };
@@ -334,6 +334,7 @@
     const PALM = [0.055, -0.004, -0.014];
     const vOf = (side, u, w) => (side === 'left' ? [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]] : [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]);
     const wristAt = (at, u, w, side, K, p = PALM) => { const v = vOf(side, unit(u), unit(w)); return sub(at, add(add(mul(unit(u), p[0] * K), mul(v, p[1] * K)), mul(unit(w), p[2] * K))); };
+    const cross = (a, b) => vOf('right', a, b);
     // the figures' arms (cast/rikuarms.js's for him; hers the same make at her size: her hand is
     // 3 W, 140 units, so 0.78 of Hand3's)
     const ARMS = { riku: { upper: 0.25, fore: 0.215, size: 0.85, skin: () => RC.skin, shade: () => RC.skinShade, nail: '#fbe3dc' }, akane: { upper: 0.23, fore: 0.197, size: 0.78, skin: () => AC.skin, shade: () => AC.skinShade, nail: () => AC.nail } };
@@ -552,7 +553,7 @@
     const RIKU_AT = { dx: -0.21, z: -0.47, psi: 0.32 };
     // the hand's way over the ball: the fingers towards the cabinet and down, the back of the hand
     // up along the stick; the elbow out to his side and down
-    const CLAW = { u: [0.15, -0.5, 1], swivel: [0.7, -0.9, -0.3] };
+    const CLAW = { fist: true, u: [-0.5, 0, 1], swivel: [0.7, -0.6, -0.6] };
     function stickTilt(t) {
         const N = G('Night'), R = N?.clawAt ? N.clawAt(twos(t)).R : null;
         if (!R) return [0, 0];
@@ -574,11 +575,12 @@
         // ring fingers. Handedness: a right hand's thumb at u × w: u +z, w −y gives +x, the thumb on
         // the ball's side away from him.
         const K = ARMS.riku.size * 1.14;
-        const u = unit(CLAW.u), w = unit(sub(dirS, mul(u, dot(dirS, u))));
+        const FIST = CLAW.fist, GR = Hand3.GRIP, u = FIST ? unit(sub(CLAW.u, mul(dirS, dot(CLAW.u, dirS)))) : unit(CLAW.u), w = FIST ? cross(dirS, u) : unit(sub(dirS, mul(u, dot(dirS, u))));
+        const onShaft = sub(ballC, mul(dirS, STICK.ball + 0.036 * K + 0.002));
         let hand = null;
         const grip = (cups, at) => {
             const arms = [null, null];
-            arms[1] = hand = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: wristAt(ballC, u, w, 'right', K, BALL_AT(STICK.ball, K)), u, w, pose: BALL, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K, swivel: CLAW.swivel }), few: true };
+            arms[1] = hand = { ...Hand3.place({ shoulder: at.shoulder[1], wrist: FIST ? wristAt(onShaft, u, w, 'right', K, [GR.u, 0, GR.w]) : wristAt(ballC, u, w, 'right', K, BALL_AT(STICK.ball, K)), u, w, pose: FIST ? Hand3.POSES.grip : BALL, side: 'right', upper: Mob.BUILD.riku.upper, fore: Mob.BUILD.riku.fore, size: K, swivel: CLAW.swivel }), few: true };
             return arms;
         };
         // (he watches the claw: his eyes on the gull it is after)
@@ -595,15 +597,22 @@
         };
         const opts = { ...q, phones: false, walkman: false, camera: camOfC(c), turn: o.turn ?? 0.05, face: o.face ?? q.face, grip: (cups, at) => { const a = grip(cups, at), l = left ? left(cups, at) : [null, null]; return [l[0], a[1]]; } };
         RikuFig.draw(g, camF, RX, RIKU_AT.z, Lf, opts);
-        g.save();
-        if (hand) {
-            const H = Hand3.view(c), R = Hand3.drawing(H.arm(hand), H.cam, {});
-            g.beginPath();
-            g.rect(-1e4, -1e4, 3e4, 3e4);
-            for (const Q of R.skin) { if (Q.length < 3) continue; const O = offsetPoly(Q, Cel.LINE * 0.6); g.moveTo(O[0][0], O[0][1]); for (let i = 1; i < O.length; i++) g.lineTo(O[i][0], O[i][1]); g.closePath(); }
-            g.clip('evenodd');
-        }
+        if (!hand) { drawStick(); return; }
+        // (drawn on a sheet of its own, the fist's skin cut out of it: the union of the hand's
+        // pieces, which overlap)
+        const sheet = new OffscreenCanvas(g.canvas.width, g.canvas.height), h = sheet.getContext('2d');
+        h.setTransform(g.getTransform());
+        const gg = g;
+        g = h;
         drawStick();
+        g = gg;
+        const H = Hand3.view(c), Rd = Hand3.drawing(H.arm(hand), H.cam, {});
+        h.globalCompositeOperation = 'destination-out';
+        h.fillStyle = '#000';
+        for (const Q of Rd.skin) { if (Q.length < 3) continue; const O = offsetPoly(Q, Cel.LINE * 0.6); h.beginPath(); h.moveTo(O[0][0], O[0][1]); for (let i = 1; i < O.length; i++) h.lineTo(O[i][0], O[i][1]); h.closePath(); h.fill(); }
+        g.save();
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.drawImage(sheet, 0, 0);
         g.restore();
     };
 

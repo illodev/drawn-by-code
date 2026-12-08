@@ -3553,6 +3553,9 @@ const Avenue = (() => {
     // The hand is cast/hand3.js's model posed to that photograph: its pose, the hand's axes and the
     // wrist's place were fitted on Hand3's own bones (no bone into the wall, the pads on its outer
     // face, the fingers touching their neighbours, the thumb's pad on the inner face).
+    // Its size is the one Mob gives every walker's hands (Hand3's 0.97, 17.5 cm): at 2x it is
+    // 55 px from the wrist to the middle fingertip against his face's 49 from the chin to the
+    // fringe, 1.13 times (at 1.12 it was 64 px, 1.3 times: a big hand for his face).
     // Once the crate is down and squared he lets go (bar 172's downbeat): the hand comes up off the
     // rim and hangs easy just outside it, the fingers curled, while he stays bent over the crate.
     const GROCER = { build: 'man', legs: 'trousers', trousers: 'navy', wear: 'tee', top: '#ebe5da', loose: 0.03, sleeve: 'short', hair: 'short', hairCol: 'hair', shoe: 'sneaker', shoeCol: 'white', soleCol: 'shoeDark', taper: 0.95 };
@@ -3563,18 +3566,18 @@ const Avenue = (() => {
     const HOLD = {
         back: 0.065,
         grip: {
-            at: [-0.0165, 0.0918, 0.0348], u: [0.4335, -0.8544, -0.2864], w: [0.8879, 0.4593, -0.0262],
-            pose: { index: [26.2, 15.8, 14.1, -14.1], middle: [25.7, 15.3, 14.1, -5.1], ring: [25.3, 14.9, 14.1, 2.1], little: [24.9, 14.5, 14.1, 17.3], thumb: { out: -9.3, down: 42.8, nail: [0.2, 0.2, -0.95], bend: [31.6, 15.8] } },
+            at: [-0.0167, 0.0807, 0.0305], u: [0.4173, -0.8621, -0.2874], w: [0.884, 0.4584, -0.0915],
+            pose: { index: [23.4, 13.4, 13.9, -11.9], middle: [23.2, 13.3, 13.9, -4.2], ring: [23, 13.1, 13.9, 2.7], little: [22.9, 13, 13.9, 16], thumb: { out: -16.2, down: 38.8, nail: [0.2, 0.2, -0.95], bend: [26.1, 17.7] } },
         },
         // (let go: lifted off the rim and hanging easy just outside it, the fingers curled, the tips 2–5 cm over the rim)
         free: {
-            at: [0.0673, 0.1634, 0.035], u: [0.1201, -0.9607, -0.2502], w: [1, 0.1, 0],
+            at: [0.0594, 0.1435, 0.035], u: [0.1201, -0.9607, -0.2502], w: [1, 0.1, 0],
             pose: { index: [30, 48, 24, -11], middle: [31, 50, 25, -4], ring: [32, 52, 25, 3], little: [33, 54, 25, 14], thumb: { out: 26, down: 30, nail: [0, 0.75, 0.66], bend: [12, 18] } },
         },
     };
     const CRATE = { w: 0.4, l: 0.52, h: 0.22 };
     // (a short stride with the load: the walk ends with his feet passing, so the stand that follows is the next drawing of it)
-    const GR = { x: -2.88, zA: 8.45, zB: 6.58, stride: 1.07, rest: { z: 6.15, y: 0.5 }, B: { upper: 0.295, fore: 0.255, size: 1.12 } };
+    const GR = { x: -2.88, zA: 8.45, zB: 6.58, stride: 1.07, rest: { z: 6.15, y: 0.5 }, B: { upper: 0.295, fore: 0.255, size: 0.97 } };
     const CAT_G = { x: -1.15, z: 5.55 };
     // where he is at t: his place and pose, the crate's box, his two hands
     function grocerAt(t) {
@@ -3602,7 +3605,7 @@ const Avenue = (() => {
         // (letting go goes in two moves, so that nothing passes through the wall: first straight up off
         // the rim, the thumb out of the crate and the fingers up its face; then out and easy)
         const A = HOLD.grip, B = HOLD.free, k1 = clamp(free * 2), k2 = clamp(free * 2 - 1), m = (p, q) => p.map((x, i) => lerp(x, q[i], k2)), side = (p) => [sd * p[0], p[1], p[2]];
-        const at = m([A.at[0], A.at[1] + 0.08 * k1, A.at[2]], B.at), xo = sd > 0 ? b.x1 : b.x0, zk = b.z1 - HOLD.back;
+        const at = m([A.at[0], A.at[1] + 0.07 * k1, A.at[2]], B.at), xo = sd > 0 ? b.x1 : b.x0, zk = b.z1 - HOLD.back;
         return Hand3.place({ shoulder, wrist: [xo + sd * at[0], b.y1 + at[1], zk + at[2]], u: side(m(A.u, B.u)), w: side(m(A.w, B.w)), pose: k2 > 0 ? Hand3.blend(A.pose, B.pose, k2) : A.pose, side: sd > 0 ? 'left' : 'right', upper: GR.B.upper, fore: GR.B.fore, size: GR.B.size, swivel: [sd * 0.45, -1, 0.05] });
     }
     // the crate he carries, with its aubergines (the cell's goods), drawn in the rig's camera

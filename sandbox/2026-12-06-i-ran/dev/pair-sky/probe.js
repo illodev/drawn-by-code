@@ -13,10 +13,10 @@
         },
         draw(g, t, env) {
             Cel.begin(g, env);
-            g.fillStyle = '#9fb4c8'; g.fillRect(0, 0, 1440, 1080);
-            const L = (col) => CelPaint.C(col);
-            if (Math.floor(t) % 2 === 0) { const S = PairSky.akClose({ lean: 1 }, t); g.save(); g.transform(...S.CF.M); PairSky.cardDraw(g, { Q: S.Q, ...PairSky.paints(L), open: 0, smile: 1, t }); g.restore(); }
-            RikuFig.closeTwo(g, env, t, { hand: 1, light: L });
+            g.fillStyle = '#e8d8c8'; g.fillRect(0, 0, 1440, 1080);
+            const U = PairSky.upArms(1), V = Hand3.view(U.cam), L = PairSky.inLight;
+            const one = (A, side, dx) => { g.save(); g.translate(dx, 0); Hand3.draw(g, V.arm({ ...A, bare: 0.08 }), V.cam, { fill: side ? '#f6d4c8' : '#e9c0a8', shade: '#c99a88', nail: '#fbe8e4', ink: '#3a2a30', seed: 'p' + side, light: V.dir([0.1, 0.9, -0.4]) }); g.restore(); };
+            one(U.his, 0, -360); one(U.her, 1, 360);
         },
     });
 })();
