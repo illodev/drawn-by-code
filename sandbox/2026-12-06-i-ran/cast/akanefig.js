@@ -1801,7 +1801,7 @@ const AkaneFig = (() => {
     //   .12 knelt, looking down at it · .22 leaning, her left hand reaching · .32 the hand closed
     //   on it (the set's walkman goes at MAT.gone: pass it as o.walkman.gone) · .44 upright, it
     //   in her lap · .6 and .76 the look up the road after him, her head coming up in two
-    const MAT = { from: [0.15, -0.25], eyeY: 0.7, keys: [0, 0.06, 0.12, 0.22, 0.32, 0.44, 0.6, 0.76] };
+    const MAT = { from: [0.15, -0.25], eyeY: 0.67, keys: [0, 0.06, 0.12, 0.22, 0.32, 0.44, 0.6, 0.76] };
     MAT.gone = typeof Song !== 'undefined' ? Song.B(76) + 0.44 * (Song.B(77) - Song.B(76)) : Infinity;
     const MK = {
         2: { lean: 0, bow: -0.3, arm: 'bent' }, 3: { lean: 1, bow: -0.36, arm: 'reach', hand: 'open', hover: 1 }, 4: { lean: 1, bow: -0.36, arm: 'reach', hand: 'closed' },
@@ -1813,7 +1813,7 @@ const AkaneFig = (() => {
         open: [[0, -23], [28, -27], [56, -28], [84, -26], [89, -21], [86, -16], [64, -14], [93, -11], [97, -6], [94, -2], [64, -1], [93, 4], [96, 9], [92, 13], [62, 13], [84, 18], [86, 22], [81, 25],
             [56, 25], [50, 32], [43, 42], [36, 45], [32, 39], [33, 29], [18, 27], [0, 23]],
         openLines: [[[58, -20], [62, -16]], [[60, -6], [64, -2]], [[58, 8], [62, 13]], [[20, 24], [30, 30], [36, 40]]],
-        closed: [[0, -23], [22, -26], [46, -28], [62, -27], [70, -21], [75, -12], [77, -2], [76, 8], [73, 16], [67, 23], [57, 29], [47, 34], [38, 36], [28, 33], [15, 29], [0, 23]],
+        closed: [[0, -23], [22, -26], [46, -28], [60, -27], [68, -23], [73, -17, 1], [76, -11], [78, -5, 1], [79, 1], [78, 7, 1], [77, 12], [73, 17, 1], [67, 23], [57, 29], [47, 34], [38, 36], [28, 33], [15, 29], [0, 23]],
         closedLines: [[[60, -23], [66, -9], [67, 5], [62, 19]], [[67, -15], [75, -12]], [[68, -2], [77, -1]], [[66, 11], [74, 13]], [[18, 26], [32, 30], [44, 33]]],
     };
     function matFig(g, cam, x, z, L, o) {
@@ -1822,8 +1822,9 @@ const AkaneFig = (() => {
         const kp = [wm[0] + MAT.from[0], wm[1] + MAT.from[1]];
         // out of the doors: the back figure, a step nearer us, then at the walkman
         if (key < 2) return figure(g, cam, kp[0] - (key ? 0 : 0.05), kp[1] - (key ? 0 : 0.32), L, { ...o, psi: o.psi ?? 0.2 }, 'over');
-        const K = MK[key], O = cam(kp[0], MAT.eyeY, kp[1]), s = O[2] / 1000, F = cam(kp[0], 0, kp[1]), W = cam(wm[0], 0.045, wm[1]);
+        const K = MK[key], O = cam(kp[0], MAT.eyeY, kp[1]), s = O[2] / 1000, F = cam(kp[0], 0, kp[1]), W = cam(wm[0] - 0.053, 0.045, wm[1] + 0.015);
         const X0 = O[0] + 22 * s, Y0 = O[1], toK = (q) => [(q[0] - X0) / s, (q[1] - Y0) / s];
+        // (W: where the set draws the walkman's middle, measured on its frame: 5 cm to our left of the mark)
         const yMat = (F[1] - Y0) / s, wk = toK(W);
         const Cm = Akane.C, keep = { ...Cm };
         try {
@@ -1842,16 +1843,22 @@ const AkaneFig = (() => {
         const ym = yMat;
         // her shadow on the mat
         g.save(); g.globalAlpha = 0.3; Cel.fill(g, Cel.ellipse(-20, ym + 4, 240, 26, 0, 20), '#1d1b2a'); g.restore();
+        // her left arm bent (before the skirt: its forearm goes forward into her lap behind the hip)
+        const sh = lp([[-98, 218]])[0];
+        if (K.arm === 'bent') {
+            pc(limb(sh, [-132, 356], 22, 21, -1), C.skin, 'ab', { line: { w: Cel.LINE }, shade: [[[[-154, 300], [-140, 360], [-130, 372], [-144, 300]], C.skinShade]] });
+            pc(limb([-132, 356], [-116, 470], 20, 16, -1), C.skin, 'af', { line: { w: Cel.LINE } });
+        }
         // her heels under the hem (sitting on them), the sandals' soles under them, the ankle straps
-        for (const [fx, sd] of [[-74, -1], [30, 1]]) {
-            pc([[fx - 25, ym - 70, 1], [fx + 25, ym - 70, 1], [fx + 29, ym - 40], [fx + 24, ym - 16], [fx + 8, ym - 9], [fx - 8, ym - 9], [fx - 24, ym - 16], [fx - 29, ym - 40]], C.skin, 'hl' + sd,
+        for (const [fx, sd] of [[-76, -1], [32, 1]]) {
+            pc([[fx - 30, ym - 76, 1], [fx + 30, ym - 76, 1], [fx + 35, ym - 42], [fx + 29, ym - 16], [fx + 10, ym - 8], [fx - 10, ym - 8], [fx - 29, ym - 16], [fx - 35, ym - 42]], C.skin, 'hl' + sd,
                 { line: { w: Cel.LINE }, shade: [[[[fx + sd * 8, ym - 70], [fx + sd * 29, ym - 40], [fx + sd * 24, ym - 16], [fx + sd * 10, ym - 10], [fx + sd * 14, ym - 40]], C.skinShade]] });
             pc([[fx - 31, ym - 17, 1], [fx + 31, ym - 17, 1], [fx + 32, ym - 6], [fx + 26, ym + 2, 1], [fx - 26, ym + 2, 1], [fx - 32, ym - 6]], hc('sole'), 'so' + sd, { line: { w: Cel.FINE }, shade: [[[[fx - 34, ym - 6], [fx + 34, ym - 6], [fx + 34, ym + 4], [fx - 34, ym + 4]], hc('soleEdge')]] });
             pc([[fx - 27, ym - 52, 1], [fx + 27, ym - 52, 1], [fx + 28, ym - 42, 1], [fx - 28, ym - 42, 1]], hc('sandal'), 'sp' + sd, { line: { w: Cel.FINE } });
         }
         // the skirt spread over her calves on the mat, gathered at the waist, folds from the hips
-        const sk = [[-96, 360, 1], [-130, 420], [-164, 480], [-184, 540], [-192, ym - 70], [-204, ym - 22, 1], [-160, ym - 8], [-118, ym - 26], [-100, ym - 56, 1], [-60, ym - 62], [-22, ym - 56],
-            [4, ym - 60], [40, ym - 62], [64, ym - 56, 1], [96, ym - 26], [140, ym - 8], [180, ym - 22, 1], [172, ym - 80], [160, 530], [134, 450], [104, 400], [70, 360, 1]];
+        const sk = [[-96, 360, 1], [-140, 404], [-176, 450], [-192, 500], [-196, ym - 60], [-212, ym - 18, 1], [-166, ym - 4], [-118, ym - 22], [-104, ym - 60, 1], [-60, ym - 62], [-22, ym - 56],
+            [4, ym - 60], [40, ym - 62], [64, ym - 60, 1], [96, ym - 22], [146, ym - 4], [190, ym - 18, 1], [178, ym - 60], [174, 500], [150, 446], [108, 396], [70, 360, 1]];
         pc(sk, C.dress, 'sk', {
             line: { w: Cel.LINE }, shade: [[[[60, 380], [112, 440], [146, 540], [166, ym - 80], [172, ym - 24], [120, ym - 22], [100, 560], [70, 430]], C.dressShade], [[[-150, 560], [-118, 600], [-104, ym - 56], [-130, ym - 26], [-192, ym - 24], [-182, 620]], C.dressShade]],
             inside: (gg) => [[[-60, 430], [-84, 560], [-100, ym - 58]], [[30, 430], [44, 560], [64, ym - 58]], [[-20, 440], [-22, 560], [-22, ym - 58]], [[-126, 520], [-160, ym - 40]], [[100, 480], [128, ym - 36]]]
@@ -1868,21 +1875,17 @@ const AkaneFig = (() => {
         const TIPS = [[150, 430], [146, 466, 1], [124, 446], [104, 482, 1], [84, 450], [60, 490, 1], [36, 454], [12, 486, 1], [-10, 452], [-30, 474, 1], [-44, 436]];
         KK.hair = L2(B.hair.flatMap((p) => (p[0] === 150 && p[1] === 430 ? TIPS : p[0] === -44 && p[1] === 430 ? [] : [p])));
         // her left arm: bent, its forearm forward out of sight (bent), or reaching to the walkman
-        const sh = lp([[-98, 218]])[0];
-        if (K.arm === 'bent') {
-            pc(limb(sh, [-128, 352], 22, 21, -1), C.skin, 'ab', { line: { w: Cel.LINE }, shade: [[[[-150, 300], [-136, 360], [-126, 372], [-140, 300]], C.skinShade]] });
-        }
         turnKey(g, KK, { t: o.t ?? 0 });
         if (K.arm === 'reach') {
             const d0 = unit([wk[0] - sh[0], wk[1] - sh[1], 0]);
-            const hw = [wk[0] - d0[0] * (K.hover ? 70 : 52) + 6, wk[1] - d0[1] * (K.hover ? 70 : 52) - (K.hover ? 26 : 6)];
+            const hw = [wk[0] - d0[0] * (K.hover ? 60 : 44), wk[1] - d0[1] * (K.hover ? 60 : 44) - (K.hover ? 30 : 4)];
             const el = [lerp(sh[0], hw[0], 0.5) - 30, lerp(sh[1], hw[1], 0.5) + 6];
             pc(limb(sh, el, 22, 20, -1), C.skin, 'ra');
             pc(limb(el, hw, 20, 15, -1), C.skin, 'rf');
             // the sleeve over the shoulder (the lean moved it)
             pc(KK.sleeve, C.dress, 'sv', { line: { w: Cel.LINE } });
             pc(KK.cuff, C.collar, 'cf', { line: { w: Cel.FINE } });
-            const d = unit([d0[0] * 0.7 + (hw[0] - el[0]) * 0.3 / Math.hypot(hw[0] - el[0], hw[1] - el[1]), d0[1] * 0.7 + (hw[1] - el[1]) * 0.3 / Math.hypot(hw[0] - el[0], hw[1] - el[1]), 0]), n = [d[1], -d[0]], H = K.hand === 'open' ? MH.open : MH.closed;
+            const d = d0, n = [d[1], -d[0]], H = K.hand === 'open' ? MH.open : MH.closed;
             const at = (q) => [hw[0] - d[0] * 6 + d[0] * q[0] + n[0] * q[1], hw[1] - d[1] * 6 + d[1] * q[0] + n[1] * q[1], q[2]];
             pc(H.map(at), C.skin, 'hd', { line: { w: Cel.LINE }, shade: [[[[0, 10], [40, 16], [70, 14], [72, 22], [40, 32], [0, 23]].map(at), C.skinShade]] });
             (K.hand === 'open' ? MH.openLines : MH.closedLines).forEach((l, i) => Cel.line(g, l.map(at), { w: Cel.FINE * 0.8, color: ink, seed: 'mkh' + i, taper: [0.3, 0.4], tip: 0.2 }));

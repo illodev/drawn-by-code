@@ -31,7 +31,7 @@
     }
     function riku(g, view, t, w, o = {}) {
         const c = Konbini.cam(view);
-        if (typeof RikuFig !== 'undefined' && RikuFig.store) return RikuFig.store(g, camOf(c), w.x, w.z, L, { view, t, ...w, ...o });
+        if (typeof RikuFig !== 'undefined' && RikuFig.store) return RikuFig.store(g, camOf(c), w.x, w.z, L, { view, t, ...w, ...o, env: riku.env });
         Mob.draw(g, camOf(c), 'boy', w.x, w.z, L, w.still ? { psi: w.psi, shade: 1 } : { psi: w.psi, ph: w.d / (2 * STRIDE), stride: 2 * STRIDE, shade: 1 });
     }
     const AK = [0.95, 4.15];
@@ -41,15 +41,18 @@
         Mob.draw(g, camOf(c), 'girl', AK[0], AK[1], L, { psi: o.back ? 0 : Math.PI, shade: 1 });
     }
     const set = (g, env, view, t, o, fn) => {
+        riku.env = env;   // (his magazine's sprite needs the render's scale)
         Konbini.back(g, env, view, t, { clock: clockAt(t), ...o });
         fn();
         Konbini.fore(g, env, view, t, o);
+        // his hands on the magazine, over the set's foreground (fore paints the magazine he holds)
+        if ((view === 'over' || view === 'eyes') && typeof RikuFig !== 'undefined' && RikuFig.overHands) RikuFig.overHands(g, Konbini.cam(view), Konbini.held(o.magazine?.lower ?? (view === 'over' ? 1 : 0.7)), L);
     };
 
     // 93.92–97.17 s: the aisle, from just in front of where she stands (she is behind us)
     function enter(g, t, env) {
         const door = Math.max(0, 1 - (twos(t, T57) - T57) / 0.6);   // (sliding shut behind him)
-        set(g, env, 'enter', t, { door }, () => riku(g, 'enter', t, rikuAt(t), { take: B(58, 3) }));
+        set(g, env, 'enter', t, { door }, () => riku(g, 'enter', t, rikuAt(t), { take: B(58, 2) }));
     }
     // 97.17–102.13 s: over the magazine, her back at the aisle's end. He reads with it up (its top
     // at his eye line) and lowers it on the cue word (song.js WORDS 'girl', 99.17 s) in three

@@ -2547,8 +2547,8 @@ const Road = (() => {
     }
     const VENDC = pc('#dff0ee');
     // the light a figure takes on the road from what is lit near it: the street lamps (crossing.js's
-    // under(): exp(−d²/40) of each tube, half of it at most) and the drinks machines (their reach
-    // 2.6 m, the front's white light), as [lamp, machine] weights
+    // under(): exp(−d²/40) of each tube, half of it at most), the drinks machines (their reach
+    // 2.6 m, the front's white light), the shops still open and the store, as [lamp, white] weights
     function nearLight(x, z, t) {
         let lamp = 0, vend = 0;
         for (const l of allLamps()) { const on = lampOn(l.i, t); if (on > 0) lamp += on * Math.exp(-((l.x - l.arm + 0.25 - x) ** 2 + (l.z - z) ** 2) / 40); }
@@ -2556,6 +2556,9 @@ const Road = (() => {
         // (a shop still open lights the road from its front: its light along the front, 5 m out)
         if (X) for (const L of X.LOTS) if (L.kind === 'shop' && !L.shut) { const zz = clamp(z, L.z1 + 0.5, L.z0 - 0.5), d2 = (L.s * (HALF + 0.2) - x) ** 2 + (zz - z) ** 2 * 4; vend += 0.4 * Math.exp(-d2 / 25); }
         if (X) for (const v of X.VENDS) { const fx = v.x + v.face[0] * 0.8, fz = v.z + v.face[2] * 0.8, d2 = (fx - x) ** 2 + (fz - z) ** 2, front = (x - v.x) * v.face[0] + (z - v.z) * v.face[2]; if (front > 0) vend += 0.7 * Math.exp(-d2 / (2.6 * 2.6)); }
+        // (the store's white light out of its glass over its pavement and the T: crossing.js's
+        // two lights of it, 3.4 m and 2.8 m out from its front, reaching 6 m and 3.6 m)
+        if (X?.STORE && z > X.XBAR.front) for (const [lx, dz, R, k] of [[(X.STORE.x0 + X.STORE.x1) / 2, 3.4, 6, 0.95], [-8, 2.8, 3.6, 0.55]]) vend += k * Math.exp(-((lx - x) ** 2 + (X.XBAR.front + dz - z) ** 2) / (R * R));
         return [lamp, vend];
     }
 

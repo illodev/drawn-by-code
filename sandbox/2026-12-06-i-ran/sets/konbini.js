@@ -146,8 +146,8 @@ const Konbini = (() => {
         aisle: { eye: [0.72, 1.2, -0.8], yaw: 7, f: 1120, cy: 520, marks: { riku: [0.66, 0.9], akane: [0.95, 4.15] }, flick: [0, 3] },
         // verse 1 (see «verse 1» below): soft is how soft the painting is behind the cast (px)
         enter: { eye: [1.15, 1.45, 3.7], yaw: 183, f: 1000, cy: 520, marks: { riku: [0.8, 1.7] }, flick: null },
-        over: { eye: [0.78, 1.6, 1.62], yaw: 4, f: 1500, cy: 340, marks: { akane: [0.95, 4.15] }, flick: null },
-        eyes: { eye: [1.46, 1.6, 2.55], yaw: 216, f: 2400, cy: 360, marks: { riku: [0.8, 1.7] }, flick: null, soft: 16 },
+        over: { eye: [0.78, 1.51, 1.62], yaw: 4, f: 1500, cy: 340, marks: { akane: [0.95, 4.15] }, flick: null },
+        eyes: { eye: [1.46, 1.51, 2.55], yaw: 216, f: 2400, cy: 360, marks: { riku: [0.8, 1.7] }, flick: null, soft: 16 },
         feet: { eye: [1.02, 0.14, 2.8], yaw: 191, f: 1300, cy: 330, marks: { riku: [0.8, 1.7] }, flick: null },
         stop: { eye: [1.47, 1.55, -1.4], yaw: -9.3, f: 1300, cy: 580, marks: { riku: [0.7, 1.7], akane: [0.95, 4.15] }, flick: null },
     };
@@ -2823,7 +2823,7 @@ const Konbini = (() => {
     // the aisle): its top tipped 25° away from him. lower 0…1: the top edge from his eye line (0)
     // down to under his chin (1), where the view 'over' has it on the frame's lower third.
     function held(lower = 1) {
-        const u = clamp(lower), beta = 65 * DEG, head = [0.8, 1.589 - 0.065 * u, 1.94 - 0.015 * u];
+        const u = clamp(lower), beta = 65 * DEG, head = [0.8, 1.499 - 0.065 * u, 1.94 - 0.015 * u];   // (his eye is at 1.50 m, bowed to read: RikuFig)
         const S = [0, Math.sin(beta) * MAG.h, Math.cos(beta) * MAG.h];
         return { C: v3.sub(head, v3.k(S, 0.5)), beta, psi: 0, open: 0.84, bow: 0.024 };
     }

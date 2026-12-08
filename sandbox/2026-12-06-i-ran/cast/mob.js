@@ -446,14 +446,15 @@ const Mob = (() => {
         K.head = m(K0.head, [lx * 1.2, shY + 0.228, back + 0.06]);
         // the arms thrown out for balance, never straight (a straight level pair is a T-pose, an
         // aeroplane): out to the sides first (balance), the lead foot's side forward and up, the
-        // elbow bent about 40° and the forearm going on forward and up, the hand out in front a
-        // hand above the shoulder (higher reads as a wave from behind); the other back and lower,
-        // the upper arm down, out and back, the elbow bent about
-        // 35° so the forearm comes up level and out (bent in every view, never a straight
-        // line); both with the chest's turn; the hands open, the fingers loose, palms down
+        // upper arm out and a little down, the elbow bent about 40° and the forearm going on
+        // forward and a little up, the hand out in front at the shoulder's height (higher reads
+        // as a wave from behind, and a level upper arm as half a T); the other back and lower,
+        // the upper arm down, out and back, the elbow bent about 35° so the forearm comes up
+        // level and out (bent in every view, never a straight line); both with the chest's turn;
+        // the hands open, the fingers loose, palms down
         K.armAt = [0, 1].map((i) => {
             const sd = i ? 1 : -1, A = K0.armAt[i], ld = i === lead, s = K.sho[i];
-            const u = yawed(unit(ld ? [sd * 0.45, 0.3, 0.85] : [sd * 0.9, 0.05, -0.35]), yawC), e1 = add(s, mul(yawed(unit(ld ? [sd * 0.9, 0.1, 0.4] : [sd * 0.75, -0.5, -0.42]), yawC), B.upper)), w1 = add(e1, mul(u, B.fore));
+            const u = yawed(unit(ld ? [sd * 0.5, 0.2, 0.85] : [sd * 0.9, 0.05, -0.35]), yawC), e1 = add(s, mul(yawed(unit(ld ? [sd * 0.9, -0.2, 0.4] : [sd * 0.75, -0.5, -0.42]), yawC), B.upper)), w1 = add(e1, mul(u, B.fore));
             const w = m(A.w, w1), e = elbowAt(s, w, B.upper, B.fore, sub(m(A.e, e1), s)), fu = unit(sub(w, e)), n0 = m(A.fist.n, [0, 1, 0]);
             return { e, w, fist: { u: fu, n: unit(sub(n0, mul(fu, dot(n0, fu)))), open: k } };
         });
@@ -1437,9 +1438,9 @@ const Mob = (() => {
     // drawing's skin loops at 0.8, 3 and 6 m): a gap between the thumb and the index, or between
     // the fingertips and the palm, the size of a few pixels in the frame draws as an ink spot.
     const RUN_FIST = { index: [74, 110, 70, -2], middle: [78, 112, 74, 0], ring: [80, 112, 74, 2], little: [82, 112, 72, 5], thumb: { out: 20, down: 20, nail: [0, 0.8, 0.2], bend: [20, 40] } };
-    // the skid's hands, thrown out: open and loose, the fingers a little curled and apart, the
-    // thumb out (cast/hand3.js's open hand, spread a little more)
-    const RUN_OPEN = { index: [12, 16, 8, 6], middle: [14, 18, 9, 0], ring: [16, 20, 10, -5], little: [18, 22, 10, -11], thumb: { out: 42, down: 22, nail: [0, 0.72, 0.7], bend: [8, 12] } };
+    // the skid's hands, thrown out: open and loose, the fingers a little curled, the outer ones
+    // more, barely apart (spread wide they read as a tense claw), the thumb out
+    const RUN_OPEN = { index: [14, 18, 10, 4], middle: [16, 20, 11, 0], ring: [20, 24, 12, -3], little: [24, 28, 12, -7], thumb: { out: 36, down: 22, nail: [0, 0.72, 0.7], bend: [10, 14] } };
     /**
      * Riku running, as cast/rikufig.js's draw options (RikuFig.run calls it): his figure on the
      * run's skeleton, his arms on its K.armAt with cast/hand3.js hands (RUN_FIST; the skid's

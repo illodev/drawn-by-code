@@ -774,17 +774,23 @@ const Crossing = (() => {
                 T.F(fq(bu0 + 0.05, bu1 - 0.05, by0 + 0.3, by1 - 0.05, 0.002), lit(PARKC.box), 1);
                 // the P: its reader's right is [-n.z, 0, n.x]
                 const right = [-n[2], 0, n[0]], w0 = (bu1 - bu0) * 0.5, ox = (bu0 + bu1) / 2;
-                const o3 = add3(P3(ox, by1 - 0.12, zf + nz * 0.004), right, -w0 * 0.5);
-                T.text3('P', o3, right.map((v) => v * w0), [0, -0.5, 0], lit('#f8f8f2', 1.2), { seed: 'pkP' + nz, wk: 0.22 });
-                const o4 = add3(P3(ox, by0 + 0.24, zf + nz * 0.004), right, -0.27);
-                T.text3('24H', o4, right.map((v) => v * 0.16), [0, -0.17, 0], lit('#2f62a8', 1.1), { seed: 'pk24' + nz, gap: 0.12, wk: 0.16 });
+                // (the kit's lettering has no Latin: the P is two strokes, its stem and its bowl)
+                const o3 = add3(P3(ox, by1 - 0.1, zf + nz * 0.004), right, -w0 * 0.42), cellP = (x, y) => add3(add3(o3, right, x * w0), [0, -1, 0], y * 0.46);
+                const bowl = [[0.2, 0.06], [0.52, 0.06]];
+                for (let k = 1; k < 8; k++) { const a = -Math.PI / 2 + (k / 8) * Math.PI; bowl.push([0.52 + 0.3 * Math.cos(a), 0.29 + 0.23 * Math.sin(a)]); }
+                bowl.push([0.52, 0.52], [0.2, 0.52]);
+                const pc3 = lit('#f8f8f2', 1.2);
+                T.L3(cellP(0.2, 0.04), cellP(0.2, 0.96), pc3, 0.075, { seed: 'pkPs' + nz, max: 40, taper: false, wob: 0.1 });
+                for (let k = 0; k < bowl.length - 1; k++) T.L3(cellP(...bowl[k]), cellP(...bowl[k + 1]), pc3, 0.07, { seed: 'pkPb' + nz + k, max: 40, taper: false, wob: 0.1, over: 0.6 });
+                const o4 = add3(P3(ox, by0 + 0.25, zf + nz * 0.004), right, -0.33);
+                T.text3('24ジカン', o4, right.map((v) => v * 0.1), [0, -0.16, 0], lit('#2f62a8', 1.1), { seed: 'pk24' + nz, gap: 0.08, wk: 0.15 });
                 T.L3(P3(bu0, by0, zf + nz * 0.003), P3(bu1, by0, zf + nz * 0.003), T.L('#3a3f45', n, p), 0.03, { seed: 'pkbe' + nz, max: 3 });
                 // the rates plate under it on the pole
                 const pq = fq(bu0 + 0.08, bu1 - 0.12, 1.55, 1.95, 0.03);
                 T.Q(pq, T.L('#ecebe4', n, p, 1.05), { seed: 'pkr' + nz, flat: true, wob: 0.15 });
                 if (s > 30) {
                     const o5 = add3(P3(ox - 0.02, 1.9, zf + nz * 0.034), right, -0.26);
-                    T.text3('30分', o5, right.map((v) => v * 0.1), [0, -0.12, 0], T.L('#2c2f33', n, p), { seed: 'pkr1' + nz, gap: 0.1, wk: 0.15 });
+                    T.text3('30フン', o5, right.map((v) => v * 0.1), [0, -0.12, 0], T.L('#2c2f33', n, p), { seed: 'pkr1' + nz, gap: 0.1, wk: 0.15 });
                     const o6 = add3(P3(ox - 0.02, 1.74, zf + nz * 0.034), right, -0.26);
                     T.text3('100円', o6, right.map((v) => v * 0.1), [0, -0.12, 0], T.L('#c8402e', n, p), { seed: 'pkr2' + nz, gap: 0.1, wk: 0.15 });
                 }
@@ -2075,6 +2081,18 @@ const Crossing = (() => {
             T.dab3([x, 0.002, z], sz, sz * 0.7, Lg(kind < 0.55 ? '#7a7e84' : kind < 0.85 ? '#43464b' : '#9a9b98', x, z), { seed: 'pva' + k, rot: r() * 3, alpha: 0.6, min: 0.6 });
         }
     }
+    // the store's light out of its glass and its open doors, laid on the pavement and the mat
+    // (the 'mat' view, the store behind the eye: a veil from each pane forward to the kerb)
+    function storeSpill(T) {
+        const { c, g, mode } = T, zs = XBAR.front;
+        if (!mode || !LIGHTS) return;
+        const { panes, door } = storeGlass();
+        for (const [p, k] of [...panes.map((q) => [q, 0.22]), [door, 0.42]]) {
+            const xa = p[0][0] + 0.1, xb = p[1][0] - 0.1, a = c.pt([(xa + xb) / 2, 0.04, zs + 0.2]), bq = c.pt([(xa + xb) / 2, 0.04, XBAR.kerbS + 0.4]);
+            const q = boxed(c.poly([[xa, 0.04, zs + 0.15], [xb, 0.04, zs + 0.15], [xb + 0.5, 0.04, XBAR.kerbS + 0.4], [xa - 0.5, 0.04, XBAR.kerbS + 0.4]]));
+            if (q.length > 2) P.soft(g, 26, (gg) => P.veil(gg, q, a, bq, STOREC, k, 0.03), { op: 'screen' });
+        }
+    }
     function matClose(T, x0, x1, z0, z1) {
         const { c } = T, y = 0.036, up = [0, 1, 0], Lm = (col, x, z, k = 1) => T.L(col, up, [x, 0, z], k), bd = 0.035;
         const r = P.rng('matc');
@@ -2090,9 +2108,9 @@ const Crossing = (() => {
         T.F([[ix0 + 0.5, y + 0.0006, iz0 + 0.1], [ix1 - 0.45, y + 0.0006, iz0 + 0.1], [ix1 - 0.55, y + 0.0006, iz0 + 0.8], [ix0 + 0.6, y + 0.0006, iz0 + 0.8]], Lm('#7d8a80', (ix0 + ix1) / 2, iz0 + 0.4), 0.18);
         // the ribs: a dark groove every 12 mm, the crest of each rib lighter beside it
         for (let x = ix0 + 0.006, i = 0; x < ix1; x += 0.012, i++) {
-            const w = 0.0012 + 0.0006 * P.h1(i, 3), jog = (P.h1(i, 7) - 0.5) * 0.004;
-            T.L3([x + jog, y + 0.001, iz0], [x - jog, y + 0.001, iz1], Lm('#27302c', x, (iz0 + iz1) / 2), w, { seed: 'mrg' + i, n: 5, max: 2.2, alpha: 0.75, wob: 0.25, dry: 0.15, taper: false });
-            if (i % 2 === 0) T.L3([x + 0.005 + jog, y + 0.0012, iz0 + 0.02], [x + 0.005 - jog, y + 0.0012, iz1 - 0.02], Lm('#71837a', x, (iz0 + iz1) / 2, 1.05), 0.0014, { seed: 'mrc' + i, n: 5, max: 1.6, alpha: 0.45, wob: 0.3, dry: 0.4, taper: false });
+            const w = 0.0024 + 0.0008 * P.h1(i, 3), jog = (P.h1(i, 7) - 0.5) * 0.004;
+            T.L3([x + jog, y + 0.001, iz0], [x - jog, y + 0.001, iz1], Lm('#1c2420', x, (iz0 + iz1) / 2), w, { seed: 'mrg' + i, n: 3, max: 3.2, alpha: 0.8, wob: 0.15, dry: 0.03, taper: false });
+            T.L3([x + 0.005 + jog, y + 0.0012, iz0 + 0.02], [x + 0.005 - jog, y + 0.0012, iz1 - 0.02], Lm('#8a9c92', x, (iz0 + iz1) / 2, 1.1), 0.0018, { seed: 'mrc' + i, n: 3, max: 2.4, alpha: i % 3 ? 0.35 : 0.55, wob: 0.2, dry: 0.12, taper: false });
         }
         // grit, crumbs of leaf, a few dark stains
         for (let k = 0; k < 260; k++) {
@@ -2302,7 +2320,7 @@ const Crossing = (() => {
         for (const a of ALARMS) if (view === 'crossing' ? a.id === 'B' : view === 'night' ? a.id !== 'A' : true) put([a.x, 0, a.z], () => alarm(T, a), -0.2);
         put([-4, 0, -207], () => storeFront(T, view === 'front' ? 'shell' : 'all'), 3);
         // (in the 'mat' view the store is behind the eye: the mat under it, and the pavement up close)
-        if (view === 'mat') put([-8.1, 0, -205.2], () => { paveClose(T); doorMat(T); }, 50);
+        if (view === 'mat') put([-8.1, 0, -205.2], () => { paveClose(T); doorMat(T); storeSpill(T); }, 50);
         put([0, 6, RAIL.z], () => catenary(T, wide ? { masts: [-112, -62, -12.5, 37.5, 87.5, 137.5, 187.5, 237.5, 287.5, 337.5, 387.5] } : {}), 30);
         put([(FOOT.x0 + FOOT.x1) / 2, FOOT.y, (FOOT.z0 + FOOT.z1) / 2], () => footbridge(T, view === 'bridge' ? 'back' : 'all'), view === 'bridge' ? -2 : 0);
         items.sort((a, b) => b.d - a.d || b.first - a.first);

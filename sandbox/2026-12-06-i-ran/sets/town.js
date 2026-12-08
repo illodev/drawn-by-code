@@ -1838,9 +1838,10 @@ const Town = (() => {
         const r = P.rng(seed), dk = tone(col, -0.09, 0.07), lt = tone(col, 0.05, -0.03), lw = clamp(s * 0.012, 0.7, 2.6);
         const shape = o.shape ? o.shape.map(([u, v]) => q(u, v)) : rect(q, 0, 1, 0, 1);
         area(g, shape, col, { seed, wob: 0.5, drift: 0.05 });
-        if (s < 4) return;
+        const cl = boxed(shape);
+        if (s < 4 || !cl.length) return;
         g.save();
-        P.path(g, boxed(shape));
+        P.path(g, cl);
         g.clip();
         const pw = 1.8, ph = 0.9;
         for (let u = pw; u < U - 0.1; u += pw) rule(g, q(u / U, 0), q(u / U, 1), dk, lw, { alpha: 0.55, wob: 0.3 });
