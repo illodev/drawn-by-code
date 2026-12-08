@@ -1870,6 +1870,26 @@ const Town = (() => {
             if (LIGHTS) P.glow(g, q[0], q[1] + 1, Math.max(6, s * 3), Math.max(5, s * 2.4), LAMPC, 0.35, 'screen');
         }
     }
+    // The ground underfoot when we stand on the ball ground (ground2): the island's grass in
+    // blades, the bare earth's grit and stones, footprints; each at its own size where it lies.
+    const islandR = (x, z) => { const m = fld(15.5, DIA), a = Math.atan2(z - m[1], x - m[0]), u = (((a / 6.283) % 1) + 1) % 1 * 22, i = Math.floor(u), f = u - i, R = (k) => 8.2 + 1.2 * P.n1(3, (k % 22) * 0.7); return Math.hypot(x - m[0], z - m[1]) / lerp(R(i), R(i + 1), f); };
+    function plainNear(g, c) {
+        const r = P.rng('plainnear/' + c.view.name), up = [0, 1, 0], y = PLAIN + 0.02, E = c.eye, F = c.fwd;
+        const earth = lit(c, mix(T.earth, pc('#c9a48c'), 0.5), up, [E[0], y, E[2]]), gr = mix(lit(c, T.grass, up, [E[0], y, E[2]]), earth, 0.35);
+        for (let k = 0; k < 5200; k++) {
+            const d = 1.5 + r() ** 1.6 * 34, side = (r() - 0.5) * d * 1.6, x = E[0] + F[0] * d + F[2] * side, z = E[2] + F[2] * d - F[0] * side, p3 = [x, y, z];
+            if (c.depth(p3) < 1) continue;
+            const q = c.pt(p3);
+            if (q[0] < -30 || q[0] > W + 30 || q[1] > H + 30 || q[1] < c.view.cy) continue;
+            const sc = c.scaleAt(p3), dh = Math.hypot(x - HOME[0], z - HOME[1]), ang = Math.atan2(x - HOME[0], z - HOME[1]) / DEG, inFan = dh < 36 && Math.abs(ang - DIA) < 48, onIsle = islandR(x, z) < 0.97, onMound = Math.hypot(x - BASES.mound[0], z - BASES.mound[1]) < 2.8, kk = r();
+            if (onMound) continue;
+            if (!inFan || (onIsle && kk < 0.75)) {   // grass: a few blades together
+                const h = sc * (0.03 + r() * 0.07), col = r() < 0.5 ? tone(gr, -0.025, 0.02) : tone(gr, 0.03);
+                for (let j = 0; j < 3; j++) { const bx = q[0] + (r() - 0.5) * sc * 0.05, ln = (r() - 0.5) * h * 0.8; P.stroke(g, [[bx, q[1]], [bx + ln * 0.4, q[1] - h * 0.6], [bx + ln, q[1] - h]], clamp(sc * 0.006, 0.7, 2.4), col, { t0: 1, t1: 0.1, alpha: 0.75, seed: k * 3 + j }); }
+            } else if (kk < 0.9) P.dab(g, q[0], q[1], sc * (0.006 + r() * 0.014), sc * (0.004 + r() * 0.008), r() * 3, r() < 0.5 ? tone(earth, -0.04, 0.03) : tone(earth, 0.04), { alpha: 0.7, seed: k });   // grit
+            else { P.dab(g, q[0], q[1], sc * 0.022, sc * 0.013, r() * 3, tone(earth, 0.06), { seed: k }); P.dab(g, q[0] + sc * 0.004, q[1] + sc * 0.005, sc * 0.018, sc * 0.008, 0, tone(earth, -0.05, 0.03), { alpha: 0.6, seed: k + 1 }); }   // a stone and its shadow
+        }
+    }
     function field(g, c) {
         const ctr = [BASES.mound[0], FY, BASES.mound[1]];
         if (c.depth(ctr) < -40 || !inFrame(c, ctr, 1400)) return;
@@ -2727,6 +2747,7 @@ const Town = (() => {
             if (view !== 'sky') harbour(g, c, false, fromRiver);   // seen from the river, a bank's boats lie in front of its wall
             if (c.night && c.dist([-26.4, 8.4, 147]) < 45) underViaduct(g, c);
             if (c.night && VIEWS[view].near && c.dist([TOP[0], 7.5, TOP[1]]) < 12) pathNear(g, c, TOP[1] - 6, TOP[1] + 8);
+            if (c.night && c.eye[1] < PLAIN + 3.5 && c.dist([AKANE[0], PLAIN, AKANE[1]]) < 40) plainNear(g, c);
         }
         tooth(g, 'town/' + view + part, 9);
     }
