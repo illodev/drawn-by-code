@@ -1,4 +1,4 @@
-// Verse 1, bars 65–70: «…auburn hair and tawny eyes, the kind of eyes that hypnotize me through».
+// Verse 1, bars 65–70: the lines about her hair and her eyes (song.js LINES 'hair-eyes', the cue words in WORDS).
 // Four shots: a gust from the shop's door lifts her hair and she looks up; her eyes; his face;
 // and the rings that go out from her pupil until the frame is nothing else.
 (() => {

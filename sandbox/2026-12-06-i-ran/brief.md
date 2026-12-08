@@ -114,9 +114,9 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | 72–73 pickup | The slip | His trainer slides back, the magazine falls, a bead of sweat. |
 | **Chorus 1** | | **He runs from her** |
 | 73–75 «ran» | Out | On the downbeat he is through the doors, which have barely opened; the headphones are torn off his neck by the door and the walkman drops on the mat. Side on, the run, speed lines. |
-| 75–77 «far away» | The avenue at speed | The same shops as the walk, shuttered, streaking past; she picks the walkman up at the door, small, far behind. |
+| 75–77 (the chorus's second line) | The avenue at speed | The same shops as the walk, shuttered, streaking past; she picks the walkman up at the door, small, far behind. |
 | 77–79 «ran» | Towards us | From the front, foreshortened, arms pumping; he rounds a corner and she is standing at the crossing; he skids, turns, runs; she is on the footbridge above. |
-| 80 stop «couldn't get away» | Postcard 1 | The band drops out and the frame becomes a painted still: him in mid-stride looking back, her eyes vast in the night sky. |
+| 80 stop (the line the band drops out under) | Postcard 1 | The band drops out and the frame becomes a painted still: him in mid-stride looking back, her eyes vast in the night sky. |
 | **Link** | | |
 | 81–89 | Out of breath | Under the railway bridge on the embankment he drops against a vending machine; the can falls on a beat; cicadas, the river; he looks back along the bank: nobody. The camera tilts up: one small round cloud is crossing the stars against the wind. |
 | **Verse 2** | | **What she is** |
@@ -129,7 +129,7 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | 104–105 pickup | The pivot | His foot turns in the dust. |
 | **Chorus 2** | | **He runs through a day and a night** |
 | 105–107 «ran» | Under the aurora | The run again, his shadow in three colours. |
-| 107–111 «night and day» | All night and day | One run cycle, and behind it the world changes on every bar line: the avenue by night, the river at dawn, rice fields at noon, the sea road at sunset, a mountain road by night; he is more ragged in each; and in every sky, small, the round cloud. In two of them she is in the picture too (a bus stop, a crossing), holding his walkman out. |
+| 107–111 (the chorus's long line) | All night and day | One run cycle, and behind it the world changes on every bar line: the avenue by night, the river at dawn, rice fields at noon, the sea road at sunset, a mountain road by night; he is more ragged in each; and in every sky, small, the round cloud. In two of them she is in the picture too (a bus stop, a crossing), holding his walkman out. |
 | 112 stop | Postcard 2 | He is on his knees at the end of a pier, the cloud right above him: a painted still. |
 | **Solo** | | **One night** |
 | 113–115 | The headphones | She crouches and holds out the walkman. He takes it; she tilts her head at it; he puts the headphones on her. |
