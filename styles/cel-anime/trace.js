@@ -105,20 +105,26 @@ const CelTrace = (() => {
      *           eyes: { name: {…} } for one of them
      *   between (g) => {}: drawn over the paints and under the ink, in the drawing's coordinates
      *           (a blush's soft patch, a light on a cheek)
+     *   warp    (x, y) => [x, y]: every point of the paints and of the lines moved, in the drawing's
+     *           coordinates (hair in a gust, cloth that lifts). It must be continuous and leave
+     *           still whatever it does not mean to move: the paints tile the drawing, so a field
+     *           that jumps opens a gap between two of them. Named groups and irises are not warped
+     *           twice: keep the field at zero over them
      *   seed    the pencil's seed (two drawings of one figure on screen at once)
      */
     function draw(g, name, o = {}) {
         const d = sheets[name];
         if (!d) return;
         const G = o.group ?? {}, tone = o.paint ?? ((c) => c), seed = o.seed ?? name;
+        const wp = o.warp ? (pts) => pts.map((q) => o.warp(q[0], q[1])) : (pts) => pts;
         g.save();
         frame(g, d, o);
         for (const r of d.regions) {
             if (o.only && !o.only(r)) continue;
             moved(g, r.g && G[r.g], () => {
                 g.beginPath();
-                ring(g, r.P);
-                for (const h of r.H) ring(g, h);
+                ring(g, wp(r.P));
+                for (const h of r.H) ring(g, wp(h));
                 g.fillStyle = tone(d.cols[r.c], r);
                 g.fill('evenodd');
             });
@@ -135,7 +141,7 @@ const CelTrace = (() => {
                 moved(g, l.g && G[l.g], () => {
                     // a line much heavier than the drawing's usual one keeps its weight (a lid, a brow)
                     const heavy = Math.min(3, Math.max(1, l.w / d.lineW));
-                    Cel.stroke(g, l.P, { w: Cel.LINE * (heavy > 1.35 ? heavy : 1), color: l.c ? tone(l.c, l) : ink, taper: [l.e[0] ? 0.3 : 0, l.e[1] ? 0.3 : 0], tip: 0.25, press: 0.08, seed: seed + i });
+                    Cel.stroke(g, wp(l.P), { w: Cel.LINE * (heavy > 1.35 ? heavy : 1), color: l.c ? tone(l.c, l) : ink, taper: [l.e[0] ? 0.3 : 0, l.e[1] ? 0.3 : 0], tip: 0.25, press: 0.08, seed: seed + i });
                 });
             });
         }

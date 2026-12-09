@@ -1626,7 +1626,59 @@ and beside the traced close-up she is another girl (browner hair, another face).
   the clouds («The cloud tops» #93).
 - A traced cel has one pose. Every shot whose character has no still keeps its hand-authored
   figure until a still for it exists: the list goes to the user.
-- No blink: a shut-eye drawing needs its own still or an authored lid.
+- No blink: a shut-eye drawing needs its own still or an authored lid (done in round 26 from the still's own lashes).
 - The stills are also cleaner than our finish (deeper blacks, lighter grain). Noted, not changed:
   the user asked for the characters.
 
+
+## Round 26 · Akane with the box: «The gust» and the turn before it
+
+Third still (the medium shot in the shop). She stands in front of shelves, so no flood
+separates her: the tracer cuts her out by colour from points given inside and outside
+(`--cut`, `--fg`, `--bg`) and snaps the cut to her own outline. Recipe:
+`cast/cels/akane-box.args`; drawing: `cast/cels/akane-box.js` (53 paints, 107 shapes, 366
+lines); her module: `cast/akanecel.js` (`box`, `arrive`).
+
+What had to be solved, in the order it showed up:
+
+- **Eye whites lost.** In a medium shot the whites are a few hundred pixels inside a
+  100 000-pixel cell of skin and were merged as «too small»: `--tones 12 --keep 120`.
+- **A dark strand cut away.** A shade as dark as the line was taken for the outline: now
+  only the rim of a dark mass is a wall, as deep as a line is wide.
+- **The box's lettering.** Letters 20 px tall came out as smears: the label is blanked in
+  the recipe (`--blank`) and set in type over the cel, on the box's slope, in the still's
+  two colours; the strawberry's seeds are added the same way.
+- **The gust with one drawing.** Locks in her hair's paints drawn behind the cel lift out
+  from under the lee side and from behind her arm, and a field over the drawing bellies the
+  lee side out, presses the windward side in and bends the stray hair on top
+  (`CelTrace.draw`'s new `warp`). The first locks were straight spikes («a comb of thorns»);
+  they are now curved, of different widths, overlapping.
+- **The flinch showed the shelves through her eyes.** Leaving an eye's group out left a
+  hole: the eye was a bay of the skin's outline, so no skin lay under it. The tracer now
+  lays the paint round every named part under it. The lashes also stayed open (they poked
+  out of the group's box): wider boxes. The shut eye is the still's own upper lash, turned
+  over and laid where the lids meet.
+- **The cut before.** «She turns» ended on the authored Akane and cut to the traced one: a
+  different girl in the same place. The turn now lands on the cel: the back view at the
+  cel's size, then the cel arriving off its place and leaning, eyes shut, with the hair that
+  trailed the turn coming round over her face and swinging back. The first version of that
+  hair was five parallel locks («bandages»); it is three wide ones overlapping into a sheet.
+- **Two stills, two hair colours.** The close-up's hair is orange (`#a7441f`), this still's
+  and every other reference's auburn (`#7f331f`). She is auburn everywhere now: the close-up
+  takes this still's paints tone for tone, and her authored drawings in the rest of the film
+  take them too (`REF` in `cast/akane.js`), dress, collar, ribbon and skin included.
+- **Whites beside warm skin.** Keeping the hue darkened the near-neutral paints: the still's
+  own white is now given to `CelFilm.paint` (`white`), and lands on the look's white.
+
+**The hand** holding the box is the still's own, traced (four fingers on the box's edge,
+the thumb behind it): it goes to the user as this shot's hand check.
+
+**Still not at the stills' level:**
+- The back view she holds for a second before turning is the authored drawing (no still of
+  her from behind): one flat mass of hair with one shade.
+- Every other shot of hers (the booth, the level crossing, the beam) has the stills' paints
+  and the authored drawing.
+- Left in the trace: the mouth's second tick, a 2 px ragged edge on the box's lower band.
+
+**Next:** the carriage pair («The last train»), Riku from behind («The video shop»), the pair
+on the clouds («The cloud tops»).

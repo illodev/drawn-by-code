@@ -1,0 +1,19 @@
+# Akane with the box of biscuits, from the target still of «The gust» (#37).
+#   python3 engine/trace.py @sandbox/2026-12-06-i-ran/cast/cels/akane-box.args --preview /tmp/pv.png --verbose
+sandbox/2026-12-06-i-ran/private/refs/target/02-akane-box.png
+sandbox/2026-12-06-i-ran/cast/cels/akane-box.js
+--name akane-box
+# she stands in front of the painted shop: cut out by colour, then snapped to her outline
+--cut 621,34,1292,1068
+--fg "963,204;861,170;1054,283;793,295;725,374;906,453;974,533;872,544;1122,510;1167,703;1133,861;725,589;680,725;669,963;793,816;861,635;997,657;1190,816;736,793;1224,929;929,861;872,793;1020,952;1088,1020;793,1020;929,1042;1133,635;1071,317;1190,903;1144,906;1235,901;703,872;725,872;767,470;766,520;764,570;770,490;772,510;780,540;792,558;805,572;760,560;775,585;790,600;810,612;830,602"
+--bg "589,340;589,567;567,906;1337,340;1360,680;1337,1020;793,45;1133,68;635,136;1246,227;1303,567;612,793;618,1054;1286,1054;544,476"
+--eye eyeL:812.5,406.5,18.5,35 eyeR:957.4,394,26.4,40
+--group eyeL:755,356,850,452 eyeR:902,338,1024,442 mouth:860,485,900,505 blush:795,452,830,478 blush:950,440,990,468
+# a medium shot: the eyes' whites are a few hundred pixels in one cell of skin with the neck and the arms
+--tones 12 --keep 120
+# two bits of the shelves caught between her hair and the cut
+--exclude "685,490;707,490;707,555;705,570;702,590;699,610;696,630;694,645;680,645"
+--exclude "600,855;640,855;640,880;638,905;600,905"
+# the box's lettering is set in type by the film (cast/akanecel.js): its two labels are blanked
+--blank "838,750,962,802>975,772"
+--erase 843,902,952,934

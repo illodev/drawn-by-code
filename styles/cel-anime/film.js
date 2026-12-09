@@ -611,12 +611,22 @@ void main() {
      */
     function paint(target, look = 'broadcast', o = {}) {
         const L = lookOf(look), ink = rgb(L.ink ?? INK), t0 = rgb(target);
-        // o.hue: a target beyond the look's white in one channel (a still printed warmer than the
-        // film: its skin's red) is brought towards the black point whole, by one factor, so it keeps
-        // its hue. Clipped channel by channel it loses that channel alone, and a skin turns
-        // grey-yellow. A character's paints ask for it; a set's lights are left to clip.
+        // A target still printed lighter or warmer than the look has paints beyond the look's
+        // white. Clipped channel by channel a skin loses its red alone and turns grey-yellow.
+        // o.hue: such a target is brought towards the black point whole, by one factor, and keeps
+        //   its hue. For a character's paints; a set's lights are left to clip.
+        // o.white: the still's own white (its lightest flat paint). What is nearly neutral beside
+        //   it (the whites of the eyes and their shade, a collar, a light) is scaled so the
+        //   still's white lands on the look's white: kept whole it would come out a cold grey
+        //   beside the look's warm white. Coloured paints take the hue rule.
         const m = o.hue ? Math.min(1, ...t0.map((v, i) => (v > L.white[i] ? (L.white[i] - L.black[i]) / (v - L.black[i]) : 1))) : 1;
-        const c = t0.map((v, i) => L.black[i] + (v - L.black[i]) * m);
+        let c = t0.map((v, i) => L.black[i] + (v - L.black[i]) * m);
+        if (o.white) {
+            const W = rgb(o.white), r = t0.map((v, i) => v / W[i]), mx = Math.max(...r), sat = mx > 0 ? (mx - Math.min(...r)) / mx : 0;
+            const u = Math.min(1, Math.max(0, (sat - 0.08) / 0.14)), w = u * u * (3 - 2 * u);
+            const ad = t0.map((v, i) => (W[i] > L.white[i] ? L.black[i] + (v - L.black[i]) * (L.white[i] - L.black[i]) / (W[i] - L.black[i]) : v));
+            c = c.map((v, i) => ad[i] + (v - ad[i]) * w);
+        }
         const n = c.map((v, i) => ink[i] + (1 - ink[i]) * Math.min(1, Math.max(0, (v - L.black[i]) / (L.white[i] - L.black[i]))) ** L.cast[i]);
         const Y = n[0] * LUMA[0] + n[1] * LUMA[1] + n[2] * LUMA[2];
         return hex(n.map((v) => Y + (v - Y) / L.sat));

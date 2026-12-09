@@ -177,7 +177,9 @@ const AkaneFig = (() => {
     // ------------------------------------------------------------------ the drawing
     // Where her close-up stands in 'akane' as the gust takes her up (segments/gaze.js at 107.08 s):
     // the turn's drawings are drawn there
-    const AT = { akane: [880, 415, 1.75] };
+    // (traced: where the back view stands when the turn lands on the traced cel, whose figure is
+    // half as large again as the authored close-up's)
+    const AT = { akane: [880, 415, 1.75], traced: [880, 485, 2.62] };
     const at = (view) => AT[view];
     function draw(g, cam, x, z, L, o = {}) {
         const view = o.view ?? 'over';
@@ -2014,7 +2016,16 @@ const AkaneFig = (() => {
     const T65 = () => (typeof Song !== 'undefined' ? Song.B(65) : 2570 / 24);
     const turnIndex = (t) => { const k = Math.round((t - T65()) * 24) + 16; return k < 0 ? 0 : Math.min(8, 1 + (k >> 1)); };
     function turnFig(g, cam, x, z, L, o) {
-        const t = o.t ?? 0, i = o.key ?? turnIndex(t), A3 = o.at ?? AT.akane, tw = Cel.twos(t);
+        const t = o.t ?? 0, i = o.key ?? turnIndex(t), tw = Cel.twos(t);
+        // Where a scene loads her traced cel (cast/akanecel.js), the turn lands on it: the back
+        // view and its first move are the authored drawings, at the cel's size, and from the
+        // drawing in which she faces us she is the cel (AkaneCel.arrive).
+        const traced = !o.at && !o.face && typeof AkaneCel !== 'undefined' && AkaneCel.boxReady();
+        if (traced && i >= 2) {
+            AkaneCel.arrive(g, i - 2, t);
+            return { close: true, key: i };
+        }
+        const A3 = o.at ?? (traced ? AT.traced : AT.akane);
         const face = { open: 0.52, look: [1.5, 5], lightT: t, hold: 'box', ...(o.face ?? {}) };
         // the hair swinging back behind the turn as it settles (the close-up's own gust drawing)
         const SETTLE = { 6: 34, 7: 16, 8: 6 };

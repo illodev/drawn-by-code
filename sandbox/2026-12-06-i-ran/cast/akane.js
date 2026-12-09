@@ -23,6 +23,14 @@ const Akane = (() => {
         nail: '#fcebe8', // paler than the skin, as the frames paint a nail
         box: '#fdf1d8', boxShade: '#e3cfae', boxBand: '#e8607c', boxInk: '#b23a56', berry: '#e64560', berryShade: '#bd2c4c', leaf: '#5aa862',
     };
+    // Her paints are the reference stills' own (measured on the medium shot «The gust» is traced
+    // from, cast/cels/akane-box.js), asked of the film's print so that they land on them: the
+    // drawings authored here and the traced cels are one character in one set of paints.
+    const REF = {
+        skin: '#dfa57e', skinShade: '#c68663', hair: '#7f331f', hairLight: '#c35f39', hairDark: '#53291c', strand: '#3f1f17',
+        dress: '#79ae8e', dressShade: '#589479', collar: '#dec6b1', collarShade: '#b5a393', ribbon: '#276657', ribbonShade: '#244a41',
+    };
+    if (typeof CelFilm !== 'undefined' && CelFilm.paint) for (const k of Object.keys(REF)) C[k] = CelFilm.paint(REF[k], 'print', { hue: 1, white: '#edd9c6' });
 
     // --- the head, three quarters ---------------------------------------------------------------
     const lashNear = (u) => 0.3 + 0.7 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.8)), 0.7);

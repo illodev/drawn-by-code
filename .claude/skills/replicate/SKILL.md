@@ -113,8 +113,12 @@ lines with their measured weight, the irises as their own small drawings.
    `--eye eyeL:cx,cy,rx,ry`.
 2. **Name what will move** with boxes: `--group eyeL:x0,y0,x1,y1 mouth:… blush:…` (a region
    or a line belongs to a group when its whole bounding box is inside the box; name an
-   eye's group like its `--eye`). Cut away what touches the figure and is not it with
-   `--exclude "x,y;x,y;…"` (a chair's back, a second figure).
+   eye's group like its `--eye`). Give an eye's box room for its lashes and their flicks:
+   a lash that pokes one pixel out of the box stays behind when the eye shuts (list what
+   lies round each eye and is in no group before animating it). The paint round a named part
+   is laid under it, so what the part uncovers when it moves or goes is never a hole. Cut
+   away what touches the figure and is not it with `--exclude "x,y;x,y;…"` (a chair's back,
+   a second figure).
 3. **Run it** with `--preview pv.png` and lay the preview beside the still, the face at 4×.
    What to check: the outline closed all round, the lashes whole, no specks along the hair's
    edge, the eye whites present.
@@ -124,10 +128,19 @@ lines with their measured weight, the irises as their own small drawings.
    `paint: (c) => CelFilm.paint(c, look, { hue: 1 })` so the film's finish lands on the
    still's colours instead of casting them twice. `hue` matters when the still is printed
    warmer than the look: a skin whose red is beyond the look's white is brought down whole
-   and keeps its hue; clipped channel by channel it turns grey-yellow.
+   and keeps its hue; clipped channel by channel it turns grey-yellow. Add
+   `white: '#…'`, the still's own white (its lightest flat paint), when the eye lights and
+   the whites come out greyish beside the skin: near-neutral paints are then scaled so that
+   the still's white lands on the look's, and coloured paints keep the hue rule.
 6. **Animate it as a held cel**: the named groups scaled about their own anchors, the
    irises' state (`look`, `wide`, `rings`, `lightT`), the whole cel moved, marks drawn over
-   it in the drawing's coordinates (`CelTrace.frame`).
+   it in the drawing's coordinates (`CelTrace.frame`). See «Moving a traced cel» below for
+   hair, shut eyes and a turn.
+7. **One character, one set of paints.** Two stills of the same character rarely agree (one
+   close-up's hair was orange, every other still's auburn), and the shots cut one to the
+   other. Pick the still most of the references agree with, map the other's paints onto it
+   tone for tone (`SAME` in `cast/akanecel.js`), and give the character's authored drawings
+   the same targets through `CelFilm.paint` (`REF` in `cast/akane.js`).
 
 **Keep the recipe beside the drawing.** The whole command goes in `cast/cels/<name>.args`
 (one option per line, `#` comments) and is run as `python3 engine/trace.py @<name>.args`: a
@@ -140,6 +153,21 @@ touching the hair):
   about 40). `--figure mask.png` writes the mask: look at it before anything else.
 - Where the ground is as dark as the line, or a prop touches the figure, cut along the
   figure's edge with an `--exclude` polygon measured under a grid.
+- **In front of a painted set** (shelves, signs, a street) no flood works: `--cut
+  x0,y0,x1,y1` cuts the figure out of its box by colour, from points inside it
+  (`--fg "x,y;…"`, a dozen spread over hair, skin, clothes and every thin part: a wrist, a
+  strand beside the cheek) and points of the set (`--bg`), and snaps the cut to the
+  figure's own outline. Look at `--figure mask.png` first. A seed on the wrong side shows
+  as a dot of the set's colour inside the figure; a part cut away needs a seed on it.
+
+**A medium or full shot** has the same eyes in a tenth of the pixels:
+- `--tones 12 --keep 120`: a large cell (the face) is split into more paints, and a colour
+  is kept from 120 px however large its cell, or the eye whites merge into the skin;
+- lettering this small does not survive: `--blank "x0,y0,x1,y1>x,y"` gives its box the paint
+  at the point and drops its lines, and the film sets the words in type over the cel in
+  the `between` hook (`CelPaint.letter`, the cell's `u` and `v` following the surface's
+  slope, colours sampled from the still). Small marks the tracing loses (a strawberry's
+  seeds) are added there too, measured under a grid.
 
 **A still with effects painted over the drawing** (cross-filter rays, a glow over the eyes):
 - an iris the effect covers is not traced: measure its tones under a grid (centre and radii
@@ -156,10 +184,32 @@ List the small patches of the preview by colour and size to find them all (the e
 surroundings first), and check each against the still at 5×: a thin brown stroke by the eye
 may be the lid's crease and not a ray.
 
-Its limits: one drawing per still (a new pose, a turned head or a blink's shut lids need
-their own still or an authored piece); flat colour only (a painted or airbrushed figure
-comes out as many slivers); figures that overlap must be separated with `--include` and
-`--exclude`.
+**Moving a traced cel** (`cast/akanecel.js`: `box`, `arrive`). A traced cel is one
+drawing; what the era did with one drawing is what it can do:
+- **Hair in a gust** is two things. Locks in the hair's own paints, drawn *behind* the cel
+  (their roots under the hair's lee side or behind an arm), which lift out as the gust
+  rises: each leaves the mass going down, turns out with the wind and lifts at the tip, wide
+  at the root and pointed, overlapping, with two thin wisps among them. And a field over the
+  drawing (`CelTrace.draw`'s `warp: (x, y) => [x, y]`) that bellies the lee side out, presses
+  the windward side in and bends the stray hair on top. The field must be continuous and
+  zero over the face, the body, the hands and every named group: the paints tile the
+  drawing, and a field that jumps opens a gap.
+- **Shut eyes** are the still's own upper lashes turned over: leave the eye's group out
+  (the skin is under it) and draw the group's dark paints and ink above the eye's middle a
+  second time, flipped and flattened (`sy: -0.45`) onto the line where the lids meet. The
+  lashes' flicks then point down and out, in the same hand as the open eye.
+- **A turn that lands on the cel**: the authored drawings (the back view) take the cel's
+  size and paints; from the drawing in which the character faces us it is the cel, arriving
+  a little off its place and leaning (`dx`, `dy`, `rot` over three drawings), eyes shut,
+  with the hair that trailed the turn coming round over the face (three wide locks drawn
+  *over* the cel, overlapping into one sheet, no line across their roots), swinging back on
+  the next drawing and streaming out behind as it settles.
+- **Looking down** is the iris moved (`look`) under a lid lowered a fifth (`open: 0.8`),
+  not the eye squashed to half.
+
+Its limits: one drawing per still (a new pose or a turned head needs its own still or an
+authored piece); flat colour only (a painted or airbrushed figure comes out as many
+slivers); figures that overlap must be separated with `--include` and `--exclude`.
 
 Pitfalls met while building it, each fixed in the tool:
 
@@ -176,6 +226,14 @@ Pitfalls met while building it, each fixed in the tool:
 | The background flooded into the figure, or stopped short of it | a brown outline is lighter than the ink threshold; a night sky is darker than it | `--bg`, `--wall`, and an `--exclude` polygon where ground and line are the same dark |
 | A repaint turned the whole face white | its point was on the face's own paint | patches over 4000 px are refused and reported |
 | Skin and whites came out yellowish under the finish | their red is beyond the look's white and was clipped alone | `CelFilm.paint(c, look, { hue: 1 })` |
+| Eye lights and whites greyish beside warm skin | keeping the hue darkened the near-neutral paints by their blue | `CelFilm.paint(c, look, { hue: 1, white })`, the still's own white |
+| The set showed through a shut or half-shut eye | the eye was a bay of the skin's outline (the fringe touches the lash), so no skin lay under it | the tracer lays the paint round every named part under it |
+| The lash stayed open over a shut eye | it poked out of the eye's group box and belonged to no group | a wider box; list the ungrouped items round each eye |
+| A dark strand of hair beside the cheek was cut away | a shade as dark as the line was taken for the outline | only the rim of a dark mass is a wall, as deep as a line is wide; an `--fg` seed on the strand |
+| The eye whites were lost in a medium shot | a few hundred pixels in a 100 000-pixel cell were «too small» | `--tones 12 --keep 120` |
+| The box's lettering came out as smears | letters 20 px tall are below what the tracing keeps | `--blank`, and type set over the cel |
+| The gust's locks read as a comb of thorns | straight, thin, evenly spaced spikes at one angle | curved locks of different widths that overlap, wide at the root |
+| The hair crossing the face read as bandages | five parallel bands | three wide locks overlapping into one sheet, on a diagonal |
 
 ## Recipes that worked
 
@@ -285,4 +343,6 @@ choreography.
 - 2026-11-16 · pier-pressure round 40 · «The bird takes part of the metal with it», «the cut of the trousers is not right», «some are and others are not»: a drawing split into parts by giving each whole shape and line to the part its centre falls in is not split. Build a map of the part of every pixel (a polygon, and where two things interlock, only certain paints inside it), cut the paints along it and cut each line where it passes from one part to another; a part defined by its paint takes the lines along that paint (its outline). Borders follow the thing (a hem is never a level line). What the sheet never drew (the bollard under a bird's feet) is closed with the neighbour's paint and one line, and that is the only thing added. Check every cut pose apart on a third colour: whole, then each part alone (`dev/parts/scene.js`).
 - 2026-11-17 · pier-pressure round 59 · «She has 2 pupils», «Milo's pupils stay in his glasses»: a faithful copy of a generated sheet copies the generator's drawing mistakes, and every check that compares the copy with the sheet passes them (58 rounds did). Before a generated sheet is read into code, look at IT for what a person would not draw: count the pupils in every eye (`tools/eyes.py` in pier-pressure does it on the sheet: roundish white regions closed in by lines, blobs of black inside them thicker than a line), the fingers on every hand, and whether an object asked to fly loose took a body part with it (glasses «flying off his nose» came with a pair of eyes in them). Mend the sheet, not the code (`MEND` in `tools/green.py`: shapes in sheet pixels painted before reading), so every later conversion keeps the fix. And measure any new reading rule on the whole cast before keeping it: one that cleaned a mottled plaster cost a quarter of every sheet's fidelity and was taken out.
 - 2026-12-09 · i-ran round 25 · A still with effects over the drawing (cross-filter rays and a glow across both eyes) is still traced, with the effect taken out by hand: the irises set from grid measurements (`CelTrace.iris`), the coloured patches repainted (`--repaint`), the stray strokes erased (`--erase`), and the effect itself drawn again by the film (`CelFilm.sparkle` on each eye's light). Each cleanup option is checked on its own report line: one wrong point turned the whole face white, and three others missed because the marks were lines. The recipe lives in `cast/cels/<name>.args`.
+- 2026-12-09 · i-ran round 26 · A traced cel moves the way a held cel did: by pieces drawn behind and over it (locks that lift out from under the hair, a sheet of hair across the face) and by a field that moves the hair's outline and is zero over everything that must hold. Before animating a named part, check two things in the data: what lies under it (the set showed through a shut eye, because the eye was a bay of the skin's outline) and what round it is in no group (the lash stayed behind). Both were invisible at rest.
+- 2026-12-09 · i-ran round 26 · Replacing one shot's character with a traced one moves the problem to the cut before it: «The gust» landed on the traced Akane and «She turns», the shot before, still ended on the authored one, a different girl in the same place. Render the shots on both sides of every shot that changes, and carry the change back until a cut hides it (here: the turn lands on the cel, and her authored drawings take the still's paints).
 - 2026-12-09 · i-ran round 25 · A character with a target still is traced (`engine/trace.py`), and the trace is checked the way a replica is: the preview beside the still at 4× on the face, then the engine's own render at the still's framing, then the paints sampled in both. The first version read the eyes wrong in three ways the wide view hid (irises merged with the lashes, grey instead of the still's tones, lashes in dashes): judge a trace on its eyes first.

@@ -49,7 +49,9 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
   `CelFilm.grade(colour, look)` says where a paint lands after the finish and
   `CelFilm.paint(target, look)` gives the paint for a colour sampled from a capture
   (`{ hue: 1 }` as a third argument keeps the hue of a target beyond the look's white: a
-  character's skin).
+  character's skin; `{ hue: 1, white: '#…' }` also names the still's own white, so that its
+  near-neutral paints, eye whites and lights, land on the look's white instead of going
+  grey beside the skin).
 
 - `styles/cel-anime/trace.js` → `CelTrace` (after `cel.js`): a drawing traced from a target
   still by `engine/trace.py`, kept as a file that registers itself
@@ -57,14 +59,20 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
   is (closed specs of flat paint, lines through control points), measured instead of placed
   by eye, and the kit inks it with its own pencil at its own weight.
   `CelTrace.draw(g, name, { x, y, s, at, rot, flip, group, eye, eyes, paint, between, ink,
-  only, seed })`:
+  only, warp, seed })`:
   - `group: { mouth: { about, sx, sy, dx, dy, rot, alpha, skip } }` moves, fades or leaves
     out a named part (the boxes given to the tracer);
   - `eye: { look, wide, rings, ringT, lightT }` is the state of the traced irises, as
     `Cel.eye`'s;
   - `paint: (css) => css` maps every paint. A target still is a finished frame, so its
     colours are targets: pass `(c) => CelFilm.paint(c, look, { hue: 1 })`;
-  - `between(g)` draws over the paints and under the ink (a blush's soft patch).
+  - `between(g)` draws over the paints and under the ink (a blush's soft patch, a packet's
+    lettering set in type);
+  - `warp: (x, y) => [x, y]` moves every point of the paints and the lines (hair in a gust).
+    It must be continuous and zero over whatever holds still and over every named group:
+    the paints tile the drawing, so a field that jumps opens a gap between two of them;
+  - `only: (item) => bool` paints a part of the drawing (a second pass that lays an eye's
+    lashes, turned over, where the lids meet: the shut eye).
 
   `CelTrace.clip`, `CelTrace.box`, `CelTrace.frame` (enter the drawing's coordinates to add
   the genre's marks over it). `CelTrace.iris(name, eye, { base, shapes: [{ c, o, l }],
@@ -563,5 +571,7 @@ showing anything:
 - 2026-12-08 · i-ran round 24 · Coloured light on a figure (an aurora's green, a neon's pink) multiplies each paint by the light's colour (`u·(1−a) + u·(light/255)·a`); it is never a mix towards the light's colour. A mix lifts the darks towards the light: his black hair came out mint green and both skins went sickly. A multiply keeps the darks dark and lets the light paints take the tint, as cel painters did by switching to a tinted palette, not by washing over the cel.
 - 2026-12-09 · i-ran round 25 · When a target still exists for a character's pose, trace it (`engine/trace.py` → `CelTrace`), never redraw it by eye: after twenty rounds of hand-placed specs the user still called the characters the worst part of the film («what is worst are the characters, that is why the references»), and the first traced close-up landed on the target in one pass. A character authored by eye came out flat for reasons a trace gets for free: the hair's light bands, the shade shapes under the chin and on the cloth, the folds, the off-model face. A traced cel is animated the way the period animated a held cel: named parts (eyes, mouth, blush) scaled about their own anchors, the irises' state, the whole cel jumping for two drawings, the genre's marks drawn over it. Each further pose needs its own still.
 - 2026-12-09 · i-ran round 25 · A traced close-up serves every shot that frames the same drawing: the eyes shot uses it whole and the rings shot uses one of its eyes at 2.6× (`AkaneCel.eye('eyeR')` gives the measured iris, pupil and lights, so the rings, the reflection in the pupil and the cross-filter stars sit on the drawing's own geometry). Traced paints are vectors and the line keeps its one weight, so the enlargement holds. What a mixed sequence shows at once is the hand-authored figure in the shot before it: trace the neighbours next.
+- 2026-12-09 · i-ran round 26 · Hair that streams in a gust is not a row of points: each lock leaves the mass going down, turns out with the wind and lifts at the tip; it is wide at the root, the locks have different widths and lengths and overlap, and a couple of thin wisps run among them. Straight spikes of one width at one angle read as a comb of thorns; five parallel locks across a face read as bandages (three wide ones overlapping into one sheet on a diagonal read as hair).
+- 2026-12-09 · i-ran round 26 · A character's paints are set once, as targets measured on the reference and asked of the film's look (`CelFilm.paint(target, 'print', { hue: 1, white })`), in the character's own module: authored drawings and traced cels then land on the same colours, and a new reference changes one table (`REF` in `cast/akane.js`).
 - 2026-12-09 · i-ran round 25 · A target still printed warmer than the film's look has paints beyond the look's white (skin red 241 against a white of 218). Clipped channel by channel the skin lost its red alone and read grey-yellow beside the still (`#f1a982` → `#d8a982`); brought towards the black point whole it keeps its hue (`#d79c77`). `CelFilm.paint(c, look, { hue: 1 })`, for characters only: a set's lights are left as they were.
 - 2026-12-09 · i-ran round 25 · A colour measured on a finished frame is a target, not a paint: traced paints go through `CelFilm.paint(c, look)` and then land within a few levels of the still under the finish (skin `#e79b68` → `#d79f6c`, shirt `#7a7941` → `#716e3f`; the gap that stays is the look's own white, lower than the still's). Painted straight, the finish cast them twice: the hair went green and the skin grey.

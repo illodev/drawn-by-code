@@ -61,9 +61,13 @@
         const tt = twos(t, HAIR);
         camera(g, 1 + 0.05 * u, W / 2, H * 0.45, 0, 0, () => set(g, env, 'akane', t, () => {
             petals(g, tt, false);
+            // (she is the cel traced from the shot's target still, where a scene loads it: placed
+            // against the set as the still has her, a touch larger so that its lower edge stays
+            // out of frame; her eyes read the box, shut for the flinch and come up to him)
+            if (typeof AkaneCel !== 'undefined' && AkaneCel.boxReady()) AkaneCel.box(g, { ...AkaneCel.PLACE, open: 0.8 + 0.2 * k, look: [1.5 - 1.5 * k, 7 - 7 * k], shut: flinch, hair, lightT: t });
             // (framed so that the box and her wrist stay inside the frame through the push-in;
             // the hand and the box are one held cel, as the era would have it)
-            Akane.close(g, 880, 415, 1.75, { open, look, hair, lightT: t, hold: 'box' });
+            else Akane.close(g, 880, 415, 1.75, { open, look, hair, lightT: t, hold: 'box' });
             petals(g, tt, true);
         }, { gust: hair ? clamp(hair.amt / 64) : 0 }));
     }
@@ -77,7 +81,7 @@
         // framed on the eyes, half as large again as the still, so no background shows)
         if (typeof AkaneCel !== 'undefined' && AkaneCel.ready()) {
             return camera(g, 1 + 0.03 * u, W / 2, H / 2, 18 - 36 * u, 0, () => {
-                g.fillStyle = AkaneCel.paint('#a5411f');
+                g.fillStyle = AkaneCel.paint('#a7441f');
                 g.fillRect(-200, -200, W + 400, H + 400);
                 const o = AkaneCel.close(g, { at: [757, 528], x: W / 2, y: H / 2, s: 1.5, open: 0.84 + 0.16 * k, look: [-14 + 14 * k, 16 - 16 * k], lightT: t });
                 if (t >= EYES) {

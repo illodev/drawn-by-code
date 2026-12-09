@@ -13,18 +13,27 @@ drawing with CelTrace (styles/cel-anime/trace.js).
       [--bg "x,y;x,y;..."]              points of the background, for a figure that runs off the
                                         top or the sides (default: the top, left and right borders)
       [--figure out.png]                the figure found, white on black, to check it before anything else
+      [--cut x0,y0,x1,y1 --fg "x,y;..."] a figure in front of a painted set: cut out of its box by colour, from
+                                        points inside it (--fg) and points of the set (--bg), then snapped
+                                        to its own outline
       [--wall 45]                       the outline that stops the background, when it is brown rather than black
-      [--group eyeL:480,375,640,510 ...] name what falls in a box (to move or hide it later)
+      [--group eyeL:480,375,640,510 ...] name what falls in a box (to move or hide it later); the paint round
+                                        a named part is laid under it, so what it uncovers is never a hole
       [--eye eyeL:557,446,27,45 ...]    an iris as an ellipse (centre, radii) measured under a grid
                                         (engine/reference.mjs grid): it is traced apart, four times
                                         larger, as its own small drawing the kit can turn, shrink
                                         and fill with rings; name it like the eye's group
       [--ink 24] [--hat 6]              lightness under which a pixel is ink; black-hat threshold of a line
+      [--tones 8] [--keep 0]            a large cell's first split, and the pixels from which one of its colours
+                                        is a paint: a medium shot, where the eyes' whites are a few hundred
+                                        pixels in a cell of skin of a hundred thousand, wants 12 and 120
       [--linemax 5]                     the widest a line gets: anything wider and dark is black paint,
                                         anything wider and merely darker than its neighbours is a paint
       [--repaint "x,y>x2,y2" ...]       cleanup: the patch of paint at (x, y) takes the paint at (x2, y2)
                                         (an effect over the drawing: a ray across a lash, a glow on a white)
       [--erase x0,y0,x1,y1 ...]         cleanup: lines that lie whole inside a box are not the drawing's
+      [--blank "x0,y0,x1,y1>x,y" ...]   small lettering does not survive a trace: the box takes the paint at (x, y),
+                                        its lines go, and the film sets the words in type over it
       [--preview out.png]               the trace painted back, to lay beside the reference
 
 A drawing's whole command is kept beside it, one option a line, and run with
@@ -64,12 +73,17 @@ ap.add_argument('--include', nargs='*', default=[], action='extend')
 ap.add_argument('--group', nargs='*', default=[], action='extend')
 ap.add_argument('--eye', nargs='*', default=[], action='extend')
 ap.add_argument('--repaint', nargs='*', default=[], action='extend'); ap.add_argument('--erase', nargs='*', default=[], action='extend')
+ap.add_argument('--blank', nargs='*', default=[], action='extend')
 ap.add_argument('--eps', type=float, default=0.9)
 ap.add_argument('--minarea', type=int, default=14)
 ap.add_argument('--split', type=float, default=9, help='two colours in one cell are two paints from this ΔE')
 ap.add_argument('--merge', type=float, default=6, help='two cells share a paint under this ΔE')
+ap.add_argument('--tones', type=int, default=8, help='how many colours a large cell is first split into (a whole figure in one cell of skin: 12)')
+ap.add_argument('--keep', type=float, default=0, help='a colour of a cell is a paint from this many pixels, however large the cell (0: from 1.2 % of the cell)')
 ap.add_argument('--open-bottom', action='store_true', help='the figure does not run off the bottom edge')
 ap.add_argument('--bg'); ap.add_argument('--figure')
+ap.add_argument('--cut', help='x0,y0,x1,y1: the figure stands in front of a painted set and is cut out of this box by colour')
+ap.add_argument('--fg', help='with --cut: points inside the figure')
 ap.add_argument('--wall', type=float, help='lightness under which the outline stops the background (default: --ink); raise it for a brown outline')
 ap.add_argument('--preview'); ap.add_argument('--verbose', action='store_true')
 a = ap.parse_args()
@@ -94,6 +108,29 @@ if a.open_bottom: seeds += [(x, H - 1) for x in range(0, W, 4)]
 for s in seeds:
     if ff[s[1], s[0]] == 1: cv2.floodFill(ff, m, s, 2)
 fig = 1 - cv2.dilate((ff == 2).astype(np.uint8), np.ones((3, 3), np.uint8))   # (back over the wall's margin, no further: the outline is the figure's)
+if a.cut:
+    # A figure in front of a painted set has no plain ground to flood. It is cut out by colour
+    # (GrabCut: its box, points inside it with --fg, points of the set with --bg), and then the
+    # cut's edge is put on the drawing's own outline: from just inside the cut, everything that
+    # can be reached without crossing ink, no further than a few pixels out, plus that ink.
+    pts = lambda t: [(int(float(q.split(',')[0])), int(float(q.split(',')[1]))) for q in t.split(';')] if t else []
+    x0, y0, x1, y1 = [int(float(v)) for v in a.cut.split(',')]
+    gm = np.full((H, W), cv2.GC_BGD, np.uint8); gm[y0:y1, x0:x1] = cv2.GC_PR_FGD
+    for q in pts(a.fg): cv2.circle(gm, q, 9, cv2.GC_FGD, -1)
+    for q in pts(a.bg): cv2.circle(gm, q, 14, cv2.GC_BGD, -1)
+    cv2.grabCut(img, gm, None, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_MASK)
+    g = cv2.morphologyEx(((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    n, cc, st, _ = cv2.connectedComponentsWithStats(g, 8)
+    g = ndi.binary_fill_holes(cc == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+    # (a shade as dark as the line, a strand of hair in shadow, is not a wall: only the rim of a
+    # dark mass is, as deep as a line is wide, so the shade's inside can be reached like any paint)
+    dk = (Lm < (a.wall or a.ink)).astype(np.uint8)
+    rim = cv2.dilate((dk & (cv2.distanceTransform(dk, cv2.DIST_L2, 3) <= a.linemax / 2 + 1)).astype(np.uint8), np.ones((3, 3), np.uint8))
+    band = cv2.dilate(g, ell(13)); free = ((1 - rim) & band).astype(np.uint8)
+    n, cc = cv2.connectedComponents(free, connectivity=4)
+    ids = np.unique(cc[(cv2.erode(g, ell(5)) == 1) & (free == 1)])
+    reach = np.isin(cc, ids[ids > 0]).astype(np.uint8)
+    fig = ndi.binary_fill_holes(reach | (rim & cv2.dilate(reach, ell(7)) & band)).astype(np.uint8)
 for e in a.exclude: cv2.fillPoly(fig, [poly(e)], 0)
 if a.include:
     keep = np.zeros_like(fig)
@@ -145,14 +182,15 @@ for i in range(1, n):
     if area < 40:
         cen = [np.median(px, 0)]; lb = np.zeros(len(px), np.int32)
     else:
-        k = min(8 if area > 4000 else 5, max(2, area // 40))   # (a face is one cell with the eyes' whites, the shade and the blush in it)
+        k = min(a.tones if area > 4000 else 5, max(2, area // 40))   # (a face is one cell with the eyes' whites, the shade and the blush in it)
+        few = max(10, min(0.012 * area, a.keep) if a.keep else 0.012 * area)   # (in a medium shot the whites are 0.4 % of the skin's cell)
         _, lb, c = cv2.kmeans(px, k, None, crit, 4, cv2.KMEANS_PP_CENTERS)
         lb = lb.ravel(); cen = [c[j] for j in range(k)]; cnt = [int((lb == j).sum()) for j in range(k)]
         alive = [j for j in range(k) if cnt[j] > 0]
         while len(alive) > 1:                                 # merge the two nearest until they differ
             best = min(((dE(cen[p], cen[q]), p, q) for ii, p in enumerate(alive) for q in alive[ii + 1:]), key=lambda t: t[0])
             small = min(alive, key=lambda j: cnt[j])
-            if best[0] >= a.split and cnt[small] >= max(10, 0.012 * area): break
+            if best[0] >= a.split and cnt[small] >= few: break
             if best[0] < a.split: _, p, q = best
             else: q = small; p = min((j for j in alive if j != q), key=lambda j: dE(cen[j], cen[q]))
             cen[p] = (cen[p] * cnt[p] + cen[q] * cnt[q]) / (cnt[p] + cnt[q]); cnt[p] += cnt[q]; lb[lb == q] = p; alive.remove(q)
@@ -206,6 +244,9 @@ for rp in a.repaint:                                          # cleanup by hand,
     patch = cc == cc[y, x]
     if a.verbose or patch.sum() > 4000: print('  repaint %s: %d px of paint %d -> %d%s' % (rp, patch.sum(), L[y, x], L[y2, x2], '  (a patch this large is the paint itself: check the point)' if patch.sum() > 4000 else ''))
     if patch.sum() <= 4000: L[patch] = L[y2, x2]
+for bl in a.blank:                                            # lettering: the film sets it in type over the blank label
+    box, pt = bl.split('>'); x0, y0, x1, y1 = [int(float(v)) for v in box.split(',')]; x, y = [int(float(v)) for v in pt.split(',')]
+    blk = L[y0:y1, x0:x1]; blk[blk >= 0] = L[y, x]; a.erase.append(box)
 bgr = cv2.cvtColor(np.array(pal, np.float32).reshape(1, -1, 3), cv2.COLOR_LAB2BGR)[0] * 255
 cols = ['#%02x%02x%02x' % tuple(int(round(float(np.clip(v, 0, 255)))) for v in c[::-1]) for c in bgr]
 
@@ -235,6 +276,7 @@ def group_of(pts):
     return None
 
 regions = []
+under = {}                                                   # each named part's paints as one mask
 for c in range(K):
     mk = cv2.dilate((L == c).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)))
     cs, hier = cv2.findContours(mk, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
@@ -253,8 +295,21 @@ for c in range(K):
         r = {'c': c, 'a': int(ar), 'o': spec(cnt, ar)}
         if holes: r['h'] = holes
         g = group_of(cnt)
-        if g: r['g'] = g
+        if g:
+            r['g'] = g
+            cv2.fillPoly(under.setdefault(g, np.zeros((H, W), np.uint8)), [cnt], 1)
         regions.append(r)
+# What lies under a named part is the paint round it (an eye is on the skin): the part can then
+# shut, move or go without leaving a hole. It is painted before the part's own paints (larger).
+for nm, gm in under.items():
+    ringm = (cv2.dilate(gm, ell(17)) == 1) & (cv2.dilate(gm, ell(5)) == 0) & (fig == 1) & (L >= 0)
+    if not ringm.any(): continue
+    c = int(np.bincount(L[ringm]).argmax())
+    cs, _ = cv2.findContours(gm, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    for cnt in cs:
+        ar = cv2.contourArea(cnt)
+        if ar >= a.minarea: regions.append({'c': c, 'a': int(ar) + 1, 'o': spec(cnt, ar), 'u': 1})
+    if a.verbose: print(f'  under {nm}: paint {c}')
 regions.sort(key=lambda r: -r['a'])
 
 # 5 · the lines
