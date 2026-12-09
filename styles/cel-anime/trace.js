@@ -16,6 +16,7 @@
 //   CelTrace.get(name)                            its data (w, h, cols, regions, lines)
 //   CelTrace.box(name, group)                     the bounds of a named group: [x0, y0, x1, y1]
 //   CelTrace.clip(g, name, pick, fn, o)           fn painted inside the regions pick(r) chooses
+//   CelTrace.iris(name, eye, spec)                an iris's tones set by hand, from measurements
 const CelTrace = (() => {
     const sheets = {};
 
@@ -26,20 +27,34 @@ const CelTrace = (() => {
             r.H = (r.h ?? []).map((h) => Cel.path(h, true));
         }
         for (const l of d.lines) l.P = Cel.path(l.p, false);
-        for (const E of Object.values(d.eyes ?? {})) {
-            for (const sh of E.shapes) {
-                sh.P = Cel.path(sh.o, true);
-                sh.m = [sh.P.reduce((a, p) => a + p[0], 0) / sh.P.length, sh.P.reduce((a, p) => a + p[1], 0) / sh.P.length];
-            }
-            const tones = E.shapes.filter((sh) => !sh.l).map((sh) => sh.c).concat(E.base).sort((a, b) => lum(a) - lum(b));
-            E.dark = tones[0];
-            E.light = tones[tones.length - 1];
-        }
+        for (const E of Object.values(d.eyes ?? {})) prep(E);
         const ws = d.lines.map((l) => l.w).sort((a, b) => a - b);
         d.lineW = ws[Math.floor(ws.length / 2)] || 3; // the reference's usual line, to tell a heavy one
         sheets[name] = d;
     }
     const get = (name) => sheets[name];
+    // an iris's shapes as dense outlines round their own middles, and its darkest and lightest tones
+    function prep(E) {
+        for (const sh of E.shapes) {
+            sh.P = Cel.path(sh.o, true);
+            sh.m = [sh.P.reduce((a, p) => a + p[0], 0) / sh.P.length, sh.P.reduce((a, p) => a + p[1], 0) / sh.P.length];
+        }
+        const tones = E.shapes.filter((sh) => !sh.l).map((sh) => sh.c).concat(E.base).sort((a, b) => lum(a) - lum(b));
+        E.dark = tones[0];
+        E.light = tones[tones.length - 1];
+    }
+    /**
+     * An iris's inside set by hand: { base, shapes: [{ c, o, l }], lines: [{ c, p, w }] }, in the
+     * iris's own coordinates (from its centre; l: a light). For a still whose eyes carry an effect
+     * the tracer cannot tell from the paint (a cross-filter's rays, a glow): the ellipse, the
+     * white and the lashes stay traced, and the tones are measured under a grid like the ellipse.
+     */
+    function iris(name, eye, spec) {
+        const E = sheets[name]?.eyes?.[eye];
+        if (!E) return;
+        Object.assign(E, spec);
+        prep(E);
+    }
     const lum = (c) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
 
     function box(name, group) {
@@ -110,7 +125,7 @@ const CelTrace = (() => {
         }
         for (const [nm, E] of Object.entries(d.eyes ?? {})) {
             if (o.only && !o.only({ g: nm, eye: 1 })) continue;
-            moved(g, G[nm], () => iris(g, d, nm, E, { ...o.eye, ...o.eyes?.[nm] }, tone, o.ink ?? Cel.INK, seed));
+            moved(g, G[nm], () => paintIris(g, d, nm, E, { ...o.eye, ...o.eyes?.[nm] }, tone, o.ink ?? Cel.INK, seed));
         }
         if (o.between) o.between(g);
         if (o.lines !== false) {
@@ -129,7 +144,7 @@ const CelTrace = (() => {
 
     // A traced iris, inside its eye's white: the ground tone, the traced tones, the rings of the
     // hypnosis (as Cel.eye draws them), its outline, and the lights on top.
-    function iris(g, d, nm, E, st, tone, ink, seed) {
+    function paintIris(g, d, nm, E, st, tone, ink, seed) {
         const look = st.look ?? [0, 0], k = st.wide ? 1 - 0.1 * st.wide : 1;
         const cx = E.x + look[0], cy = E.y + look[1];
         const shape = (sh, z) => {
@@ -148,6 +163,7 @@ const CelTrace = (() => {
         Cel.fill(g, el, tone(E.base, E));
         Cel.within(g, el, () => {
             for (const sh of E.shapes) if (!sh.l) shape(sh, k);
+            (E.lines ?? []).forEach((l, i) => Cel.line(g, l.p.map((q) => [cx + q[0] * k, cy + q[1] * k, q[2]]), { w: Cel.FINE * (l.w ?? 0.8), color: tone(l.c, l), press: 0, taper: [0.2, 0.5], tip: 0.2, seed: seed + nm + 'f' + i }));
             if (st.rings) {
                 const n = 5;
                 for (let i = n; i >= 0; i--) {
@@ -180,5 +196,5 @@ const CelTrace = (() => {
         g.restore();
     }
 
-    return { add, get, box, draw, clip, frame };
+    return { add, get, box, draw, clip, frame, iris };
 })();

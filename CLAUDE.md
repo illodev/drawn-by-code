@@ -45,6 +45,7 @@ node engine/reference.mjs compare sandbox/<exp>/scene.js ref.mp4 --times 2,4 --c
 node engine/detail.mjs sandbox/<exp>/scene.js ref.mp4 --every 1   # the detail gate (must PASS)
 node engine/reference.mjs grid ref.png --box 426,544,80,90 --zoom 12   # a reference under a measuring grid
 python3 engine/trace.py ref.png sandbox/<exp>/cast/cels/<name>.js --name <name> --eye eyeL:557,446,27,45   # a still's character as a cel
+python3 engine/trace.py @sandbox/<exp>/cast/cels/<name>.args   # the same, from the recipe kept beside the drawing
 ```
 
 ## The loop (mandatory)

@@ -4,19 +4,21 @@
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/cels/scene.js --at 0.25,0.75,1.25,1.75 --size 1440
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
-    const SHEETS = [['riku-close', [640, 450]]]; // [name, the face's middle in the reference's pixels]
+    const SHEETS = [['riku-close', [640, 450]], ['akane-close', [757, 528]]]; // [name, the face's middle in the reference's pixels]
     Motion.scene({
         fps: 24, duration: SHEETS.length * 2, logical: [1440, 1080],
-        uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', 'styles/cel-anime/trace.js', ...SHEETS.map((n) => DIR + 'cast/cels/' + n[0] + '.js')],
+        uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', 'styles/cel-anime/trace.js', ...SHEETS.map((n) => DIR + 'cast/cels/' + n[0] + '.js'), DIR + 'cast/rikucel.js', DIR + 'cast/akanecel.js'],
         shots: SHEETS.map((n, i) => [i * 2, i * 2 + 2, n[0]]),
         draw(g, t, env) {
             Cel.begin(g, env);
             const [name, face] = SHEETS[Math.min(SHEETS.length - 1, Math.floor(t / 2))], d = CelTrace.get(name), u = t % 2;
             g.fillStyle = '#d8c9b4';
             g.fillRect(0, 0, 1440, 1080);
-            const s = 1080 / d.h;
+            const s = 1080 / d.h, big = name === 'riku-close' ? 3 : 1.8;
+            // (a character's own module sets what its tracing leaves to it: Akane's irises)
+            if (name === 'akane-close') return AkaneCel.close(g, u < 1 ? { s, x: (1440 - d.w * s) / 2, paint: 0 } : { s: s * big, at: face, x: 720, y: 540, ...(u < 1.5 ? {} : { open: 0.84, look: [-14, 16], lightT: t }) });
             if (u < 1) CelTrace.draw(g, name, { s, x: (1440 - d.w * s) / 2 });
-            else CelTrace.draw(g, name, { s: s * 3, at: face, x: 720, y: 540, eye: u < 1.5 ? {} : { wide: 1, rings: 1, ringT: t * 2.4, lightT: t, look: [3, -2] } });
+            else CelTrace.draw(g, name, { s: s * big, at: face, x: 720, y: 540, eye: u < 1.5 ? {} : { wide: 1, rings: 1, ringT: t * 2.4, lightT: t, look: [3, -2] } });
         },
         post(ctx, t, env) {
             if (t % 2 >= 0.5 && t % 2 < 1) CelFilm.post(ctx, t, env, { look: 'print' });

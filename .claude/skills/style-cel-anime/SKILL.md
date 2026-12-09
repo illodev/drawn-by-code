@@ -47,7 +47,9 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
   experiment holds the test card; what is still outside is listed in the file's header).
   `CelFilm.sparkle(g, x, y, size, t, o)` is the cross-filter star, drawn in the scene.
   `CelFilm.grade(colour, look)` says where a paint lands after the finish and
-  `CelFilm.paint(target, look)` gives the paint for a colour sampled from a capture.
+  `CelFilm.paint(target, look)` gives the paint for a colour sampled from a capture
+  (`{ hue: 1 }` as a third argument keeps the hue of a target beyond the look's white: a
+  character's skin).
 
 - `styles/cel-anime/trace.js` → `CelTrace` (after `cel.js`): a drawing traced from a target
   still by `engine/trace.py`, kept as a file that registers itself
@@ -61,12 +63,16 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
   - `eye: { look, wide, rings, ringT, lightT }` is the state of the traced irises, as
     `Cel.eye`'s;
   - `paint: (css) => css` maps every paint. A target still is a finished frame, so its
-    colours are targets: pass `(c) => CelFilm.paint(c, look)`;
+    colours are targets: pass `(c) => CelFilm.paint(c, look, { hue: 1 })`;
   - `between(g)` draws over the paints and under the ink (a blush's soft patch).
 
   `CelTrace.clip`, `CelTrace.box`, `CelTrace.frame` (enter the drawing's coordinates to add
-  the genre's marks over it). The workflow is in the **replicate** skill («Tracing a
-  character from a still»); `sandbox/2026-12-06-i-ran/cast/rikucel.js` is the example.
+  the genre's marks over it). `CelTrace.iris(name, eye, { base, shapes: [{ c, o, l }],
+  lines: [{ c, p, w }] })` sets an iris's inside by hand, from its centre, when the still's
+  own is covered by an effect. The workflow is in the **replicate** skill («Tracing a
+  character from a still»); `sandbox/2026-12-06-i-ran/cast/rikucel.js` (a face that reacts)
+  and `cast/akanecel.js` (irises set by hand, a lid that lowers, points mapped to the screen
+  for effects) are the examples.
 
 Hands are not in the kit yet: `sandbox/2026-12-06-i-ran/cast/hands.js` → `Hands` holds
 each grip as a tracing of its reference (`Hands.EDGE_HOLD`: a flat thing held by its lower
@@ -556,4 +562,6 @@ showing anything:
 - 2026-12-08 · i-ran round 24 · A prop that falls away from a camera above it (the walkman dropping from the sky to the street) has to pass within about a metre of the lens, at a sixth of the frame or more, for its first few drawings. Then it shrinks to a fleck as a fall away from the lens does. Passing at two metres it was never more than 50 px and never read. Bring whatever trails it (the headphones on their lead) into frame with it, at a fraction of its distance, or the trail is cut off by the frame's edge (Walkman.fall, Air.fall).
 - 2026-12-08 · i-ran round 24 · Coloured light on a figure (an aurora's green, a neon's pink) multiplies each paint by the light's colour (`u·(1−a) + u·(light/255)·a`); it is never a mix towards the light's colour. A mix lifts the darks towards the light: his black hair came out mint green and both skins went sickly. A multiply keeps the darks dark and lets the light paints take the tint, as cel painters did by switching to a tinted palette, not by washing over the cel.
 - 2026-12-09 · i-ran round 25 · When a target still exists for a character's pose, trace it (`engine/trace.py` → `CelTrace`), never redraw it by eye: after twenty rounds of hand-placed specs the user still called the characters the worst part of the film («what is worst are the characters, that is why the references»), and the first traced close-up landed on the target in one pass. A character authored by eye came out flat for reasons a trace gets for free: the hair's light bands, the shade shapes under the chin and on the cloth, the folds, the off-model face. A traced cel is animated the way the period animated a held cel: named parts (eyes, mouth, blush) scaled about their own anchors, the irises' state, the whole cel jumping for two drawings, the genre's marks drawn over it. Each further pose needs its own still.
+- 2026-12-09 · i-ran round 25 · A traced close-up serves every shot that frames the same drawing: the eyes shot uses it whole and the rings shot uses one of its eyes at 2.6× (`AkaneCel.eye('eyeR')` gives the measured iris, pupil and lights, so the rings, the reflection in the pupil and the cross-filter stars sit on the drawing's own geometry). Traced paints are vectors and the line keeps its one weight, so the enlargement holds. What a mixed sequence shows at once is the hand-authored figure in the shot before it: trace the neighbours next.
+- 2026-12-09 · i-ran round 25 · A target still printed warmer than the film's look has paints beyond the look's white (skin red 241 against a white of 218). Clipped channel by channel the skin lost its red alone and read grey-yellow beside the still (`#f1a982` → `#d8a982`); brought towards the black point whole it keeps its hue (`#d79c77`). `CelFilm.paint(c, look, { hue: 1 })`, for characters only: a set's lights are left as they were.
 - 2026-12-09 · i-ran round 25 · A colour measured on a finished frame is a target, not a paint: traced paints go through `CelFilm.paint(c, look)` and then land within a few levels of the still under the finish (skin `#e79b68` → `#d79f6c`, shirt `#7a7941` → `#716e3f`; the gap that stays is the look's own white, lower than the still's). Painted straight, the finish cast them twice: the hair went green and the skin grey.

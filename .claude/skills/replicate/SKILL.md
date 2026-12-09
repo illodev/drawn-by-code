@@ -121,11 +121,40 @@ lines with their measured weight, the irises as their own small drawings.
 4. **Paint it in a dev scene** (`dev/cels/scene.js`: whole, through the finish, the face at
    3×) and compare with the still at the same framing. Sample five or six paints in both.
 5. **Paints are targets.** The still is a finished frame: pass
-   `paint: (c) => CelFilm.paint(c, look)` so the film's finish lands on the still's colours
-   instead of casting them twice.
+   `paint: (c) => CelFilm.paint(c, look, { hue: 1 })` so the film's finish lands on the
+   still's colours instead of casting them twice. `hue` matters when the still is printed
+   warmer than the look: a skin whose red is beyond the look's white is brought down whole
+   and keeps its hue; clipped channel by channel it turns grey-yellow.
 6. **Animate it as a held cel**: the named groups scaled about their own anchors, the
    irises' state (`look`, `wide`, `rings`, `lightT`), the whole cel moved, marks drawn over
    it in the drawing's coordinates (`CelTrace.frame`).
+
+**Keep the recipe beside the drawing.** The whole command goes in `cast/cels/<name>.args`
+(one option per line, `#` comments) and is run as `python3 engine/trace.py @<name>.args`: a
+trace is retuned many times, and the tool's fixes must be re-run on every earlier drawing.
+
+**A figure that is not on a plain ground** (a brown outline, a painted sky behind, a set
+touching the hair):
+- `--bg "x,y;x,y;…"` seeds the background by hand instead of from the frame's borders, and
+  `--wall L` sets the lightness under which the outline stops the flood (a brown line needs
+  about 40). `--figure mask.png` writes the mask: look at it before anything else.
+- Where the ground is as dark as the line, or a prop touches the figure, cut along the
+  figure's edge with an `--exclude` polygon measured under a grid.
+
+**A still with effects painted over the drawing** (cross-filter rays, a glow over the eyes):
+- an iris the effect covers is not traced: measure its tones under a grid (centre and radii
+  of the pupil, the dark top's edge, each light) and set them by hand with
+  `CelTrace.iris(name, eye, { base, shapes, lines })` (`cast/akanecel.js`);
+- a patch of paint the effect coloured goes back to the paint under it:
+  `--repaint "x,y>x2,y2"` (the patch at the first point takes the paint at the second). Run
+  with `--verbose` and read every line: the size of each patch and the two paints. A patch
+  over 4000 px is refused, because the point was on the face and not on the speck;
+- a stray mark a repaint does not reach is a line, not a paint: `--erase x0,y0,x1,y1` drops
+  the lines whole inside the box.
+
+List the small patches of the preview by colour and size to find them all (the eyes'
+surroundings first), and check each against the still at 5×: a thin brown stroke by the eye
+may be the lid's crease and not a ray.
 
 Its limits: one drawing per still (a new pose, a turned head or a blink's shut lids need
 their own still or an authored piece); flat colour only (a painted or airbrushed figure
@@ -142,6 +171,11 @@ Pitfalls met while building it, each fixed in the tool:
 | Brown specks along the hair | the soft edge between black and skin is a few pixels of a third colour | a paint narrower than a line is dropped and its neighbours grow into it |
 | Gaps where lines meet | a junction is several skeleton pixels and each line stopped at its own | every line ends on the junction's centroid |
 | The whole face tagged as an eye | a group took a region by its centroid | the whole bounding box must be inside the group's box |
+| Black blobs in the hair's shade | every thick dark was painted the line's black | a thick dark keeps its own measured colour |
+| The eye whites merged with the skin | a face is one cell, and five clusters were not enough for it | a large cell is split into up to eight |
+| The background flooded into the figure, or stopped short of it | a brown outline is lighter than the ink threshold; a night sky is darker than it | `--bg`, `--wall`, and an `--exclude` polygon where ground and line are the same dark |
+| A repaint turned the whole face white | its point was on the face's own paint | patches over 4000 px are refused and reported |
+| Skin and whites came out yellowish under the finish | their red is beyond the look's white and was clipped alone | `CelFilm.paint(c, look, { hue: 1 })` |
 
 ## Recipes that worked
 
@@ -250,4 +284,5 @@ choreography.
 - 2026-11-16 · pier-pressure round 39 · «The colour details need to be improved»: reading flat paints from a soft sheet, never tell a blend from a paint by its SHAPE (thin, small, between two paints, «a mix of its neighbour and the ink»): everything small and thin by right goes with the blends (a glasses' frame, the white disc round a star, a sock's stripes, an eyelet). Read each pixel by what EXPLAINS its colour: seeds where the colour is still; elsewhere a paint seeded nearby, or the mix of two paints that BOTH have seeds nearby, on whichever side of halfway it falls; a still pixel that nothing nearby explains is a paint with no flat pixel (a ridge is never a blend) and becomes a seed with the tone it reaches, mapped afterwards to the paint it is (`sandbox/2026-11-14-pier-pressure/tools/measure.py`). And keep a number for the whole cast (`tools/score.sh`: the share of each sheet off by more than 34 levels) before touching a reading rule: the three crops a user sends are examples, the fault is in every drawing. A better reading makes more and smaller pieces, and every piece the vector stage drops or cannot hold (too small, too thin, a second contour of a component that smoothing split) is a hole the background shows through: count those too (`tools/gaps.py`: ground showing well inside a figure) and make them zero by giving each to its neighbour, never by dropping.
 - 2026-11-16 · pier-pressure round 40 · «The bird takes part of the metal with it», «the cut of the trousers is not right», «some are and others are not»: a drawing split into parts by giving each whole shape and line to the part its centre falls in is not split. Build a map of the part of every pixel (a polygon, and where two things interlock, only certain paints inside it), cut the paints along it and cut each line where it passes from one part to another; a part defined by its paint takes the lines along that paint (its outline). Borders follow the thing (a hem is never a level line). What the sheet never drew (the bollard under a bird's feet) is closed with the neighbour's paint and one line, and that is the only thing added. Check every cut pose apart on a third colour: whole, then each part alone (`dev/parts/scene.js`).
 - 2026-11-17 · pier-pressure round 59 · «She has 2 pupils», «Milo's pupils stay in his glasses»: a faithful copy of a generated sheet copies the generator's drawing mistakes, and every check that compares the copy with the sheet passes them (58 rounds did). Before a generated sheet is read into code, look at IT for what a person would not draw: count the pupils in every eye (`tools/eyes.py` in pier-pressure does it on the sheet: roundish white regions closed in by lines, blobs of black inside them thicker than a line), the fingers on every hand, and whether an object asked to fly loose took a body part with it (glasses «flying off his nose» came with a pair of eyes in them). Mend the sheet, not the code (`MEND` in `tools/green.py`: shapes in sheet pixels painted before reading), so every later conversion keeps the fix. And measure any new reading rule on the whole cast before keeping it: one that cleaned a mottled plaster cost a quarter of every sheet's fidelity and was taken out.
+- 2026-12-09 · i-ran round 25 · A still with effects over the drawing (cross-filter rays and a glow across both eyes) is still traced, with the effect taken out by hand: the irises set from grid measurements (`CelTrace.iris`), the coloured patches repainted (`--repaint`), the stray strokes erased (`--erase`), and the effect itself drawn again by the film (`CelFilm.sparkle` on each eye's light). Each cleanup option is checked on its own report line: one wrong point turned the whole face white, and three others missed because the marks were lines. The recipe lives in `cast/cels/<name>.args`.
 - 2026-12-09 · i-ran round 25 · A character with a target still is traced (`engine/trace.py`), and the trace is checked the way a replica is: the preview beside the still at 4× on the face, then the engine's own render at the still's framing, then the paints sampled in both. The first version read the eyes wrong in three ways the wide view hid (irises merged with the lashes, grey instead of the still's tones, lashes in dashes): judge a trace on its eyes first.

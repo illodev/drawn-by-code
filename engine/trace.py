@@ -10,6 +10,10 @@ drawing with CelTrace (styles/cel-anime/trace.js).
   python3 engine/trace.py ref.png out.js --name riku-close \
       [--exclude "x,y;x,y;x,y" ...]     polygons of the reference that are not the figure
       [--include "x,y;x,y;x,y" ...]     keep only what is inside these polygons
+      [--bg "x,y;x,y;..."]              points of the background, for a figure that runs off the
+                                        top or the sides (default: the top, left and right borders)
+      [--figure out.png]                the figure found, white on black, to check it before anything else
+      [--wall 45]                       the outline that stops the background, when it is brown rather than black
       [--group eyeL:480,375,640,510 ...] name what falls in a box (to move or hide it later)
       [--eye eyeL:557,446,27,45 ...]    an iris as an ellipse (centre, radii) measured under a grid
                                         (engine/reference.mjs grid): it is traced apart, four times
@@ -18,12 +22,18 @@ drawing with CelTrace (styles/cel-anime/trace.js).
       [--ink 24] [--hat 6]              lightness under which a pixel is ink; black-hat threshold of a line
       [--linemax 5]                     the widest a line gets: anything wider and dark is black paint,
                                         anything wider and merely darker than its neighbours is a paint
+      [--repaint "x,y>x2,y2" ...]       cleanup: the patch of paint at (x, y) takes the paint at (x2, y2)
+                                        (an effect over the drawing: a ray across a lash, a glow on a white)
+      [--erase x0,y0,x1,y1 ...]         cleanup: lines that lie whole inside a box are not the drawing's
       [--preview out.png]               the trace painted back, to lay beside the reference
+
+A drawing's whole command is kept beside it, one option a line, and run with
+  python3 engine/trace.py @sandbox/<exp>/cast/cels/<name>.args
 
 Needs: pip install opencv-python-headless scikit-image scipy (a scratch venv is enough).
 How it reads the still:
   1. figure   what the frame's borders cannot reach without crossing ink (the outline is closed)
-  2. ink      thick black is a paint of its own (hair, pupils); thin dark is line, found by
+  2. ink      thick dark is a paint of its own colour (black hair, pupils); thin dark is line, found by
               black-hat so a dark green fold on a green shirt counts as much as a black one
   3. paints   every cell the lines enclose is split into its own few flat colours (a small cell
               such as a light in an eye keeps its colour), then all cells share one palette; a
@@ -41,21 +51,26 @@ import cv2, numpy as np
 from scipy import ndimage as ndi
 from skimage.morphology import skeletonize
 
-ap = argparse.ArgumentParser()
+import shlex
+ap = argparse.ArgumentParser(fromfile_prefix_chars='@')
+ap.convert_arg_line_to_args = lambda line: [] if line.strip().startswith('#') else shlex.split(line)
 ap.add_argument('src'); ap.add_argument('out')
 ap.add_argument('--name', required=True)
 ap.add_argument('--ink', type=float, default=24)
 ap.add_argument('--hat', type=float, default=6)
 ap.add_argument('--linemax', type=float, default=5, help='the widest a line gets in the reference, in pixels')
-ap.add_argument('--exclude', nargs='*', default=[])
-ap.add_argument('--include', nargs='*', default=[])
-ap.add_argument('--group', nargs='*', default=[])
-ap.add_argument('--eye', nargs='*', default=[])
+ap.add_argument('--exclude', nargs='*', default=[], action='extend')
+ap.add_argument('--include', nargs='*', default=[], action='extend')
+ap.add_argument('--group', nargs='*', default=[], action='extend')
+ap.add_argument('--eye', nargs='*', default=[], action='extend')
+ap.add_argument('--repaint', nargs='*', default=[], action='extend'); ap.add_argument('--erase', nargs='*', default=[], action='extend')
 ap.add_argument('--eps', type=float, default=0.9)
 ap.add_argument('--minarea', type=int, default=14)
 ap.add_argument('--split', type=float, default=9, help='two colours in one cell are two paints from this ΔE')
 ap.add_argument('--merge', type=float, default=6, help='two cells share a paint under this ΔE')
 ap.add_argument('--open-bottom', action='store_true', help='the figure does not run off the bottom edge')
+ap.add_argument('--bg'); ap.add_argument('--figure')
+ap.add_argument('--wall', type=float, help='lightness under which the outline stops the background (default: --ink); raise it for a brown outline')
 ap.add_argument('--preview'); ap.add_argument('--verbose', action='store_true')
 a = ap.parse_args()
 
@@ -71,9 +86,10 @@ poly = lambda s: np.array([[float(v) for v in p.split(',')] for p in s.split(';'
 ell = lambda n: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
 
 # 1 · the figure
-wall = cv2.dilate((Lm < a.ink).astype(np.uint8), np.ones((3, 3), np.uint8))
+wall = cv2.dilate((Lm < (a.wall or a.ink)).astype(np.uint8), np.ones((3, 3), np.uint8))
 ff = (1 - wall).astype(np.uint8); m = np.zeros((H + 2, W + 2), np.uint8)
-seeds = [(x, 0) for x in range(0, W, 4)] + [(0, y) for y in range(0, H - 8, 4)] + [(W - 1, y) for y in range(0, H - 8, 4)]
+if a.bg: seeds = [(int(float(p.split(',')[0])), int(float(p.split(',')[1]))) for p in a.bg.split(';')]
+else: seeds = [(x, 0) for x in range(0, W, 4)] + [(0, y) for y in range(0, H - 8, 4)] + [(W - 1, y) for y in range(0, H - 8, 4)]
 if a.open_bottom: seeds += [(x, H - 1) for x in range(0, W, 4)]
 for s in seeds:
     if ff[s[1], s[0]] == 1: cv2.floodFill(ff, m, s, 2)
@@ -85,6 +101,7 @@ if a.include:
     fig &= keep
 n, cc, st, _ = cv2.connectedComponentsWithStats(fig, 8)
 fig = (cc == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+if a.figure: cv2.imwrite(a.figure, fig * 255)
 
 # the irises: traced apart (6), so here their ellipses hold neither ink nor paint
 eyes = []
@@ -128,8 +145,8 @@ for i in range(1, n):
     if area < 40:
         cen = [np.median(px, 0)]; lb = np.zeros(len(px), np.int32)
     else:
-        k = min(5, max(2, area // 40))
-        _, lb, c = cv2.kmeans(px, k, None, crit, 3, cv2.KMEANS_PP_CENTERS)
+        k = min(8 if area > 4000 else 5, max(2, area // 40))   # (a face is one cell with the eyes' whites, the shade and the blush in it)
+        _, lb, c = cv2.kmeans(px, k, None, crit, 4, cv2.KMEANS_PP_CENTERS)
         lb = lb.ravel(); cen = [c[j] for j in range(k)]; cnt = [int((lb == j).sum()) for j in range(k)]
         alive = [j for j in range(k) if cnt[j] > 0]
         while len(alive) > 1:                                 # merge the two nearest until they differ
@@ -144,6 +161,13 @@ for i in range(1, n):
     base = len(local)
     for j, c in enumerate(cen): local.append((np.asarray(c, np.float32), int((lb == j).sum())))
     blk = LL[y:y + h, x:x + w]; blk[sub] = base + lb
+# the thick darks are cells too, each with the colour it has (black hair, a brown shade in red hair)
+n, cc, st, _ = cv2.connectedComponentsWithStats(black, 8)
+for i in range(1, n):
+    x, y, w, h, area = st[i]
+    sub = cc[y:y + h, x:x + w] == i
+    local.append((np.median(lab[y:y + h, x:x + w][sub], 0).astype(np.float32), int(area)))
+    LL[y:y + h, x:x + w][sub] = len(local) - 1
 # one palette for all cells: biggest first, each joins the first paint near enough
 order = sorted(range(len(local)), key=lambda j: -local[j][1])
 pal, pcnt, to = [], [], {}
@@ -155,28 +179,35 @@ for j in order:
 lut = np.array([to[j] for j in range(len(local))] + [-1], np.int32)
 L = lut[LL]
 K = len(pal)
-L[black == 1] = K                                             # black is the last paint
 eye_white = {}
 for nm, cx, cy, rx, ry in eyes:                               # an iris's ellipse is eye white: the paint at its two sides
     one = ellipse_mask(0.5, only=nm)
-    side = (cv2.dilate(one, ell(11)) == 1) & (one == 0) & (L >= 0) & (L < K) & (np.abs(np.arange(H)[:, None] - cy) < ry * 0.45)
+    side = (cv2.dilate(one, ell(11)) == 1) & (one == 0) & (L >= 0) & (black == 0) & (np.abs(np.arange(H)[:, None] - cy) < ry * 0.45)
     if side.any(): eye_white[nm] = int(np.bincount(L[side]).argmax()); L[one == 1] = eye_white[nm]
-for c in range(K + 1):                                        # specks go to their neighbour
+for c in range(K):                                            # specks go to their neighbour
     n, cc, st, _ = cv2.connectedComponentsWithStats((L == c).astype(np.uint8), 4)
     small = np.nonzero(st[:, cv2.CC_STAT_AREA] < a.minarea)[0]
     if len(small): L[np.isin(cc, small[small > 0])] = -1
-    if c < K and n > 1:                                       # a sliver narrower than a line is the soft edge between two paints, not a third
-        wide = ndi.maximum(cv2.distanceTransform((L == c).astype(np.uint8), cv2.DIST_L2, 3), cc, np.arange(n))
-        thin = np.nonzero(wide < a.linemax / 2 - 0.3)[0]
+    if n > 1:                                                 # a sliver narrower than a line is the soft edge between two paints, not a third
+        idxs = np.arange(n)                                   # (a thin dark one is drawing: a lash, the tip of a strand)
+        wide = ndi.maximum(cv2.distanceTransform((L == c).astype(np.uint8), cv2.DIST_L2, 3), cc, idxs)
+        inked = ndi.mean(black.astype(np.float32), cc, idxs)
+        thin = np.nonzero((wide < a.linemax / 2 - 0.3) & (inked < 0.5))[0]
         if len(thin): L[np.isin(cc, thin[thin > 0]) & (L == c)] = -1
 idx = ndi.distance_transform_edt(L < 0, return_distances=False, return_indices=True)
 L = L[idx[0], idx[1]]                                         # the paints grow under the lines
 best = np.zeros((H, W), np.float32); mode = np.full((H, W), -1, np.int32)
-for c in range(K + 1):                                        # a mode filter rounds the pixel stairs
+for c in range(K):                                            # a mode filter rounds the pixel stairs
     v = cv2.blur((L == c).astype(np.float32), (3, 3)); up = v > best; best[up] = v[up]; mode[up] = c
 L = mode; L[fig == 0] = -1
+for rp in a.repaint:                                          # cleanup by hand, kept in the command
+    (x, y), (x2, y2) = [[int(float(v)) for v in q.split(',')] for q in rp.split('>')]
+    n, cc = cv2.connectedComponents((L == L[y, x]).astype(np.uint8), connectivity=4)
+    patch = cc == cc[y, x]
+    if a.verbose or patch.sum() > 4000: print('  repaint %s: %d px of paint %d -> %d%s' % (rp, patch.sum(), L[y, x], L[y2, x2], '  (a patch this large is the paint itself: check the point)' if patch.sum() > 4000 else ''))
+    if patch.sum() <= 4000: L[patch] = L[y2, x2]
 bgr = cv2.cvtColor(np.array(pal, np.float32).reshape(1, -1, 3), cv2.COLOR_LAB2BGR)[0] * 255
-cols = ['#%02x%02x%02x' % tuple(int(round(float(np.clip(v, 0, 255)))) for v in c[::-1]) for c in bgr] + ['#141216']
+cols = ['#%02x%02x%02x' % tuple(int(round(float(np.clip(v, 0, 255)))) for v in c[::-1]) for c in bgr]
 
 def spec(cnt, area):
     """A contour as a spec: simplified, with the sharp turns marked as corners."""
@@ -204,7 +235,7 @@ def group_of(pts):
     return None
 
 regions = []
-for c in range(K + 1):
+for c in range(K):
     mk = cv2.dilate((L == c).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_CROSS, (3, 3)))
     cs, hier = cv2.findContours(mk, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     if hier is None: continue
@@ -281,6 +312,9 @@ def emit(path):
     if cl[0] > 38: ln['c'] = '#%02x%02x%02x' % (int(col[2]), int(col[1]), int(col[0]))
     g = group_of(p)
     if g: ln['g'] = g
+    for bx in a.erase:
+        x0, y0, x1, y1 = [float(v) for v in bx.split(',')]
+        if p[:, 0].min() >= x0 and p[:, 0].max() <= x1 and p[:, 1].min() >= y0 and p[:, 1].max() <= y1: return
     lines.append(ln)
 for p0 in sorted(node):
     for dy, dx in N8:
@@ -320,6 +354,10 @@ for nm, cx, cy, rx, ry in eyes:
         n, cc, st, _ = cv2.connectedComponentsWithStats((lab2 == j).astype(np.uint8), 4)
         small = np.nonzero(st[:, cv2.CC_STAT_AREA] < 10 * UP * UP)[0]
         if len(small): lab2[np.isin(cc, small[small > 0])] = -1
+        if n > 1 and cen[j][0] < 68:                          # and so does a streak across it (a cross-filter's ray is an effect, not the eye's paint)
+            wide = ndi.maximum(cv2.distanceTransform((lab2 == j).astype(np.uint8), cv2.DIST_L2, 3), cc, np.arange(n))
+            thin = np.nonzero(wide < max(1.6, 0.075 * rx) * UP)[0]
+            if len(thin): lab2[np.isin(cc, thin[thin > 0]) & (lab2 == j)] = -1
     idx = ndi.distance_transform_edt(lab2 < 0, return_distances=False, return_indices=True)
     lab2 = lab2[idx[0], idx[1]]
     best = np.zeros((hh, ww), np.float32); mode = np.full((hh, ww), -1, np.int32)

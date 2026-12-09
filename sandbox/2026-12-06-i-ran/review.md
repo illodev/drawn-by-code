@@ -1587,10 +1587,43 @@ view): irises merged with the lashes into one dark blob; thin paint bands read a
 outline eaten at the figure's edge; brown slivers along the hair; gaps at line junctions; the
 whole face tagged as an eye. Each has its fix in the tool (table in the replicate skill).
 
+**Second still: Akane's eyes, in «Her eyes» (#38) and «The rings» (#40).**
+`cast/cels/akane-close.js` (38 paints, 117 shapes, 508 lines) with its recipe in
+`akane-close.args`; `cast/akanecel.js` draws it. What this still asked of the tool:
+
+- **A brown outline on a painted sky.** The flood from the borders went through the line
+  (lighter than the ink threshold) and stopped at the night sky (darker than it). The
+  background is now seeded by hand (`--bg`), the wall's lightness is a number (`--wall 40`),
+  and where sky and line are the same dark the cut is a polygon measured under a grid.
+- **Rays and a glow painted across both eyes.** The irises are not traced: pupil, dark top,
+  amber base, fibres and the three lights are measured under a grid and set by hand
+  (`CelTrace.iris`). The patches the rays coloured on lashes, whites and forehead go back to
+  the paint under them (`--repaint`), their thin ends are erased (`--erase`), and the film
+  draws the rays itself, on each eye's big light, when she looks at him.
+- **A cleanup that made it worse.** One repaint's point lay on the face and turned all of it
+  into eye white: the irises vanished. Patches over 4000 px are now refused, every repaint
+  prints the size and the two paints, and three «specks» that would not go were lines.
+- **Skin that went yellow.** The still's skin red (241) is beyond the print look's white
+  (218) and was clipped alone. The paints now come down whole and keep their hue.
+
+| Paint | Still | Film frame, clipped | Film frame, hue kept |
+|---|---|---|---|
+| skin | `#f1a982` | `#d8a982` | `#d79c77` |
+| eye white | `#f7be98` | `#d9b999` | `#d9ac89` |
+| hair | `#9e4320` | `#974325` | `#974325` |
+| lash | `#472d21` | `#402c20` | `#412b20` |
+| amber | `#e1892f` | `#d3852e` | `#d3832e` |
+
+In «The rings» the eye is the same cel at 2.6×: the rings start on its measured iris, his
+reflection in her pupil is his traced close-up, and the lights are the measured ones.
+
+**What it shows up:** «The gust» (#37), the shot before, is still the hand-authored Akane,
+and beside the traced close-up she is another girl (browner hair, another face).
+
 **Not done yet:**
-- The other stills' characters: Akane's eyes («Her eyes» #38), Akane with the box («She
-  turns» #36), the carriage pair («The last train» #71), Riku from behind («The video shop»
-  #5), the pair on the clouds («The cloud tops» #93).
+- The other stills' characters: Akane with the box («She turns» #36, and the gust), the
+  carriage pair («The last train» #71), Riku from behind («The video shop» #5), the pair on
+  the clouds («The cloud tops» #93).
 - A traced cel has one pose. Every shot whose character has no still keeps its hand-authored
   figure until a still for it exists: the list goes to the user.
 - No blink: a shut-eye drawing needs its own still or an authored lid.

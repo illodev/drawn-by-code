@@ -1,0 +1,25 @@
+# Akane's close-up, traced from the target still of «Her eyes» (private/refs/target, not in the repo).
+#   python3 engine/trace.py @sandbox/2026-12-06-i-ran/cast/cels/akane-close.args
+sandbox/2026-12-06-i-ran/private/refs/target/08-akane-eyes.png
+sandbox/2026-12-06-i-ran/cast/cels/akane-close.js
+--name akane-close
+# the background is a painted sky and her outline is brown: it is flooded from the left through
+# what is lighter than 40, and cut by hand where the sky is as dark as the outline (the top
+# right corner) and where the town's roofs touch her hair (bottom left)
+--bg "5,5;5,300;5,600;150,20" --wall 40
+--exclude "1366,0;1379,20;1391,40;1401,60;1410,80;1418,100;1426,130;1432,150;1438,170;1444,190;1448,203;1448,0"
+--exclude "0,830;234,830;234,850;236.5,900;237.5,950;233,1000;232.5,1040;235,1086;0,1086"
+# the irises, measured under a grid at 4× (their tones are set in cast/akanecel.js)
+--eye eyeL:562,522.5,56.6,126 eyeR:952.25,520,77.75,133.75
+--group eyeL:440,340,680,680 eyeR:800,330,1140,690 mouth:700,770,800,812 blush:495,680,580,750 blush:965,692,1065,755
+# the still's cross-filter rays and their glow lie over the lashes and the whites: each patch
+# they coloured goes back to the paint under it (a lash at 560,375 and 1000,370; a white at
+# 1070,560; skin at 760,640)
+--repaint 494,470>560,375 517,413>560,375 500,430>560,375
+--repaint 867,443>1000,370 893,413>1000,370 874,424>1000,370 838,526>1000,370 994,388>1000,370
+--repaint 870,456>1070,560 858,509>1070,560 837,399>760,640 821,388>760,640
+# (round 2 of the same cleanup: the rays' ends on the forehead and across the lashes, the spikes' tips)
+--repaint 776,356>760,640 881,429>1000,370 539,400>560,375 1031,569>1070,560
+# (the thin ones were traced as lines, which a repaint cannot reach: they are erased by their box)
+--erase 805,381,818,393 823,393,846,414 503,452,512,484
+--erase 464,404,496,432 640,455,656,482 946,332,966,350 1084,392,1100,406

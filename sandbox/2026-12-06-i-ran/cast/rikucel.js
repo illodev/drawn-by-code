@@ -16,7 +16,7 @@ const RikuCel = (() => {
     const seen = new Map();
     const printed = (c) => {
         if (typeof CelFilm === 'undefined' || !CelFilm.paint) return c;
-        if (!seen.has(c)) seen.set(c, CelFilm.paint(c, LOOK));
+        if (!seen.has(c)) seen.set(c, CelFilm.paint(c, LOOK, { hue: 1 }));
         return seen.get(c);
     };
     const ready = () => typeof CelTrace !== 'undefined' && !!CelTrace.get(NAME);

@@ -1,0 +1,10 @@
+# Riku's close-up, traced from the target still of «His face» (private/refs/target, not in the repo).
+#   python3 engine/trace.py @sandbox/2026-12-06-i-ran/cast/cels/riku-close.args
+sandbox/2026-12-06-i-ran/private/refs/target/09-riku-store.png
+sandbox/2026-12-06-i-ran/cast/cels/riku-close.js
+--name riku-close
+# the chair's back touches his sleeve
+--exclude "855,965;1030,960;1035,1086;855,1086"
+--group eyeL:478,372,640,512 eyeR:668,380,790,505 mouth:628,560,705,625 blush:500,508,620,548 blush:715,495,750,518
+# the irises, measured under a grid at 8×
+--eye eyeL:557.7,446,27.3,44.5 eyeR:725,445,18,41

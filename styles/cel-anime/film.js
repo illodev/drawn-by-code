@@ -609,8 +609,14 @@ void main() {
      * The colour to paint with so that it lands on `target` after the finish: the grade backwards.
      * Colours sampled from a capture are targets; a scene is painted with paint(target, look).
      */
-    function paint(target, look = 'broadcast') {
-        const L = lookOf(look), ink = rgb(L.ink ?? INK), c = rgb(target);
+    function paint(target, look = 'broadcast', o = {}) {
+        const L = lookOf(look), ink = rgb(L.ink ?? INK), t0 = rgb(target);
+        // o.hue: a target beyond the look's white in one channel (a still printed warmer than the
+        // film: its skin's red) is brought towards the black point whole, by one factor, so it keeps
+        // its hue. Clipped channel by channel it loses that channel alone, and a skin turns
+        // grey-yellow. A character's paints ask for it; a set's lights are left to clip.
+        const m = o.hue ? Math.min(1, ...t0.map((v, i) => (v > L.white[i] ? (L.white[i] - L.black[i]) / (v - L.black[i]) : 1))) : 1;
+        const c = t0.map((v, i) => L.black[i] + (v - L.black[i]) * m);
         const n = c.map((v, i) => ink[i] + (1 - ink[i]) * Math.min(1, Math.max(0, (v - L.black[i]) / (L.white[i] - L.black[i]))) ** L.cast[i]);
         const Y = n[0] * LUMA[0] + n[1] * LUMA[1] + n[2] * LUMA[2];
         return hex(n.map((v) => Y + (v - Y) / L.sat));

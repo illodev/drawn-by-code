@@ -73,6 +73,22 @@
         const u = (t - T1) / (T2 - T1), s = 7.6;
         const k = t < EYES ? 0 : clamp((twos(t, EYES) - EYES) * 12 / 2 + 0.5);
         const hair = { amt: 5 * Math.cos((twos(t, T1) - T1) * 4), phase: 2 };
+        // (her close-up is the cel traced from the shot's target still, where a scene loads it:
+        // framed on the eyes, half as large again as the still, so no background shows)
+        if (typeof AkaneCel !== 'undefined' && AkaneCel.ready()) {
+            return camera(g, 1 + 0.03 * u, W / 2, H / 2, 18 - 36 * u, 0, () => {
+                g.fillStyle = AkaneCel.paint('#a5411f');
+                g.fillRect(-200, -200, W + 400, H + 400);
+                const o = AkaneCel.close(g, { at: [757, 528], x: W / 2, y: H / 2, s: 1.5, open: 0.84 + 0.16 * k, look: [-14 + 14 * k, 16 - 16 * k], lightT: t });
+                if (t >= EYES) {
+                    const a = clamp(1.9 - (t - EYES) * 1.5), grow = 0.7 + 0.3 * clamp((twos(t, EYES) - EYES) * 8 + 0.5);
+                    for (const [i, [nm, size]] of [['eyeR', 330], ['eyeL', 250]].entries()) {
+                        const E = AkaneCel.eye(nm), l = E.lights[0], [x, y] = AkaneCel.point(o, [E.x + l.x, E.y + l.y]);
+                        CelFilm.sparkle(g, x, y, size * grow, t, { seed: 3 + i, alpha: a, thick: 0.075, core: 0.3 });
+                    }
+                }
+            });
+        }
         camera(g, 1 + 0.03 * u, W / 2, H / 2, 18 - 36 * u, 0, () => {
             g.fillStyle = Akane.C.skin;
             g.fillRect(-200, -200, W + 400, H + 400);
@@ -189,10 +205,14 @@
     function rings(g, t, env) {
         const u = (t - T3) / (T4 - T3), s = 12.5 + 4 * ease(u);
         const cx = W / 2, cy = H / 2 + 6;
-        const I = Akane.EYE_NEAR.iris, RX = I.rx * s, RY = I.ry * s;
-        g.fillStyle = Akane.C.skin;
+        // (where a scene loads her traced close-up, the eye is that cel's larger one, brought to
+        // the size the drawn eye had: an iris 27.5 units tall)
+        const cel = typeof AkaneCel !== 'undefined' && AkaneCel.ready(), E = cel ? AkaneCel.eye('eyeR') : null, k = cel ? 27.5 * s / E.ry : s;
+        const I = Akane.EYE_NEAR.iris, RX = cel ? E.rx * k : I.rx * s, RY = cel ? E.ry * k : I.ry * s;
+        g.fillStyle = cel ? AkaneCel.paint('#f0aa83') : Akane.C.skin;
         g.fillRect(0, 0, W, H);
-        Akane.close(g, cx - I.x * s, cy - I.y * s, s, { detail: 1, lightT: t, look: [0, 0] });
+        if (cel) AkaneCel.close(g, { at: [E.x, E.y], x: cx, y: cy, s: k, lightT: t });
+        else Akane.close(g, cx - I.x * s, cy - I.y * s, s, { detail: 1, lightT: t, look: [0, 0] });
         // the rings, drawn on twos; ring i is born at HYP + i half beats
         const tt = twos(t, HYP), half = (Song.bar(68) - Song.bar(67)) / 8;
         const n = Math.floor((tt - HYP) / half + 1e-6);
@@ -231,22 +251,25 @@
             twinkle(g, cx + Math.cos(ang) * RX * rr * 1.3, cy + Math.sin(ang) * RY * rr * 0.82, base * TWINK[(Math.floor(age * 6 + 1e-6) + off) % 4], clamp(3 - age * 2.8));
         }
         // her pupil stays in the middle of it all, with him in it: caught, and sinking
-        const P = Akane.EYE_NEAR.pupil, pup = Cel.ellipse(cx, cy + RY * 0.02, RX * P.rx, RY * P.ry, 0, 16);
+        const P0 = Akane.EYE_NEAR.pupil, P = cel ? { x: E.pupil.x * k, y: E.pupil.y * k, rx: E.pupil.rx * k, ry: E.pupil.ry * k } : { x: 0, y: RY * 0.02, rx: RX * P0.rx, ry: RY * P0.ry };
         Cel.piece(g, {
-            shape: pup, fill: Akane.C.pupil, seed: 'pp',
+            shape: Cel.ellipse(cx + P.x, cy + P.y, P.rx, P.ry, 0, 16), fill: cel ? AkaneCel.paint(AkaneCel.C.pupil) : Akane.C.pupil, seed: 'pp',
             inside: (gg) => {
                 const v = clamp((tt - HYP) / (T4 - HYP)), rs2 = 0.62 - 0.26 * ease(v);
                 gg.save();
                 gg.globalAlpha = 0.5;
-                gg.translate(cx + RX * P.rx * 0.1, cy + RY * P.ry * (0.2 + 0.3 * ease(v)));
+                gg.translate(cx + P.x + P.rx * 0.1, cy + P.y + P.ry * (0.2 + 0.3 * ease(v)));
                 gg.rotate(-0.12 - 0.5 * ease(v));
-                Riku.close(gg, 0, 0, rs2, { awe: 1, lightT: t, blush: 1 });
+                // (his traced close-up fills a frame at scale 1; the drawn one did at 3.3. His face's middle is at 640, 450 of the cel)
+                if (typeof RikuCel !== 'undefined' && RikuCel.ready()) RikuCel.close(gg, { x: -640 * rs2 / 3.3, y: -450 * rs2 / 3.3, s: rs2 / 3.3, awe: 1, lightT: t, blush: 1 });
+                else Riku.close(gg, 0, 0, rs2, { awe: 1, lightT: t, blush: 1 });
                 gg.restore();
             },
         });
-        for (const [i, l] of Akane.EYE_NEAR.lights.entries()) {
+        const lights = cel ? E.lights.map((l) => ({ x: l.x * k, y: l.y * k, rx: l.rx * k, ry: l.ry * k })) : Akane.EYE_NEAR.lights.map((l) => ({ x: l.x * s, y: l.y * s, rx: l.rx * s, ry: l.ry * s, rot: l.rot }));
+        for (const [i, l] of lights.entries()) {
             const tw = 1 + 0.07 * Math.sin(twos(t) * 9 + i * 2.1);
-            Cel.fill(g, Cel.ellipse(cx + l.x * s, cy + l.y * s, l.rx * s * tw, l.ry * s * tw, l.rot ?? 0, 12), '#ffffff');
+            Cel.fill(g, Cel.ellipse(cx + l.x, cy + l.y, l.rx * tw, l.ry * tw, l.rot ?? 0, 12), cel ? AkaneCel.paint(AkaneCel.C.light) : '#ffffff');
         }
     }
 
