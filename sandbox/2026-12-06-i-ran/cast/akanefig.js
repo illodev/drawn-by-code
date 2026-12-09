@@ -75,6 +75,9 @@
 //   AkaneFig.face(g, env, t, { open, back, lift }): her face in the beam's light (verse 2, bars
 //     94–96); lift 0…1 (default o.events.beam, else 1): the updraft lifting her fringe, side locks
 //     and long hair, in twelfths, on twos.
+//   AkaneFig.soloBack(g, env, t, { back: 'night' | 'dawn' }): what is behind her in the solo's
+//     close-ups, alone (for the traced close-up, cast/akanecel.js); AkaneFig.soloLight(name, t):
+//     that hour's light on the rig's paints, (hex, k) => hex.
 //   AkaneFig.MAT.gone: when her hand has the walkman (the set's lying one goes then).
 //   AkaneFig.MAT.held(t): from MAT.gone, the walkman's world frame in her hand { o, U, D, N, ctr }
 //     (the kind Crossing.walkmanFrame gives), for the set to run the lead to it; else null.
@@ -2728,7 +2731,7 @@ const AkaneFig = (() => {
             return { x: ap[0], y: ap[1], s: (F_U * SC) / B.apex[2], near: S(F.near.C), far: S(F.far.C), band: B.pts.map(S), shoulder: SHOULDER };
         }
         const FACE = { beam: { light: 'beam' }, night: { light: 'night', back: 'night', at: LAYOUT.one }, dawn: { light: 'dawn', back: 'dawn', at: LAYOUT.two } };
-        return { face, GIVE, FACE, phonesAt, cupsOf, bandOf, U2, W3, HC, HAIR, SHO, LAYOUT };
+        return { face, GIVE, FACE, phonesAt, cupsOf, bandOf, U2, W3, HC, HAIR, SHO, LAYOUT, back: backOf, lightOf };
     })();
     // ------------------------------------------------------------------ 'mat': she kneels for the walkman
     // Chorus 1, bar 76 (125.17–126.83 s; o.kneel 0…1 over the bar, on twos: a drawing every 0.05).
@@ -2948,5 +2951,5 @@ const AkaneFig = (() => {
         const o = sub(sub(F.ctr, mul(F.D, F.SZ.h / 2)), mul(F.N, F.SZ.d / 2));
         Walkman.draw(g, c, { o, U: F.U, D: F.D, N: F.N }, { L, LV: [0.15, 0.75, -0.65], t, play: 0, spin: 0 });
     }
-    return { draw, face, at, BUILD, HEX, MAT, FACE: SOLO.FACE, GIVE: SOLO.GIVE };
+    return { draw, face, at, BUILD, HEX, MAT, FACE: SOLO.FACE, GIVE: SOLO.GIVE, soloBack: SOLO.back, soloLight: SOLO.lightOf };
 })();

@@ -2011,3 +2011,48 @@ for the run above the clouds (#92) and «The cloud tops» (#93), Riku laughing, 
 profile for «The look», Riku with the headphones on his ears and his eyes shut for intro B.
 
 **Next:** «Her first music» (#70) with `akane-close` at night, his headphones on her.
+
+## Round 32 · «Her first music» (#70), traced, with his headphones on her
+
+Bars 115–117 were the authored rig at night (a small bust in front of the aurora). The shot is
+now `akane-close` (still 08) at the still's framing, at night, wearing the headphones he gave
+her in the shot before. No hand in frame (no hand check).
+
+**The headphones are drawn on the traced head** (`AkaneCel.close`, `phones: { light, sway }`,
+in the still's pixels). The still has none, so they are built from what the still does give:
+- her head is turned a quarter to screen left (the far eye is 0.73 as wide as the near one),
+  so of the pair only her left ear's cup is seen, from in front and a little from outside:
+  the foam's edge against the ear, the housing's side, its back as a narrow ellipse. The cup
+  is a cylinder on the ear's axis, each of its sections an ellipse at its depth; its size is
+  the reference's (the housing on still 01 is 0.26 of the head's width), and the lobe shows
+  under it;
+- the band is the arc of the plane through both ears, from the cup's joint over the hair and
+  out of the frame's top (the crown is above the still's frame);
+- **her cloud clip stood where the band passes.** It stays, pinned over the band as on the
+  model sheet: the clip's paints and its lines (told by the paints at their sides) are drawn
+  a second time over the headphones (`only`);
+- the lead hangs from the cup and swings a quarter of a beat after her hair.
+
+**The night.** The set's own light for this shot was made for the rig's pale paints; over the
+still's paints it turned her skin yellow and the hair's lights red. The traced paints take
+the night as a dimming, a little cooler, and a tenth of the way to the sky's blue-violet.
+
+**What moves**, all on twos: her lids a little lowered for two drawings, then open and wide
+on the first note (two drawings), the lights of her eyes shimmering from there; the rings run
+once out through her irises; the hair at her side stirs and lifts on every beat; the lead.
+
+Checked against the commit before: «The gust», «Her eyes», «The rings», «The last train» and
+«Her face in the light» are identical, pixel for pixel.
+
+Clip `out/show/akane-first-music.mp4`, before/after `out/show/akane-first-music-before-after.jpg`.
+
+**Still not at the stills' level:**
+- the sky that filled the old shot is a strip at the frame's left: the still crops her crown,
+  so the cel cannot be framed wider, and the aurora is mostly behind her head;
+- the wide shot before it (#69, the pier) still has the two rigs, a few dozen pixels tall,
+  and her hair there is the rig's maroon: the cut to this auburn close-up shows it;
+- her mouth is the still's smile through the whole shot (the old shot opened it on the note);
+- «First light» (bars 132–133), where she takes the headphones off with both hands, is still
+  the rig: it needs hands and a still of its own.
+
+**Next:** the remaining shots with no still (see round 31's list), and the committed render.

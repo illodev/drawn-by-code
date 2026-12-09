@@ -10,6 +10,7 @@
 // grid, 4×), in the drawing's pixels from the iris's centre.
 const AkaneCel = (() => {
     const NAME = 'akane-close', LOOK = 'print';
+    const lerp = (a, b, u) => a + (b - a) * u;
     // the irises' paints, sampled on the still
     const C = { top: '#613315', pupil: '#3c291a', ring: '#8b4c1d', mid: '#ba661e', amber: '#de882d', fibre: '#b4671d', light: '#f7c6a2' };
     // Each eye: where the dark of the top ends (at the iris's two edges and at the pupil's two
@@ -146,6 +147,7 @@ const AkaneCel = (() => {
      *   blush 0..1   the cheeks' hatching (default 1, as traced)
      *   tint         (hex) => colour: a light of the scene over her paints
      *   warp         (x, y) => [x, y], as CelTrace.draw takes it (her hair lifting): zero over the face
+     *   phones       { light, sway }: his headphones on her (the cup on her left ear, the band, the lead)
      * Returns the frame it drew in ({ x, y, s, at }), for what the shot lays over it.
      */
     function close(g, st = {}) {
@@ -158,9 +160,10 @@ const AkaneCel = (() => {
         const eye = (nm) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sy: 0.72 + 0.28 * open }; };
         const base = { ...o, paint: pr, seed: 'akanecel', warp: st.warp };
         const eyeSt = { look: st.look, lightT: st.lightT, rings: st.rings ?? 0, ringT: st.ringT ?? 0 };
+        const worn = () => { if (st.phones) phonesOn(g, d, base, st.phones, pr); return o; };
         if (v >= 1) {
             CelTrace.draw(g, NAME, { ...base, group: { eyeL: eye('eyeL'), eyeR: eye('eyeR'), blush: blush > 0 ? { alpha: blush } : { skip: 1 } }, eye: eyeSt });
-            return o;
+            return worn();
         }
         const M = lidParts(d), K = (it) => M.eyes[it.g], kind = (l) => K(l)?.lines.get(l);
         CelTrace.draw(g, NAME, {
@@ -179,7 +182,71 @@ const AkaneCel = (() => {
             ...base, only: (it) => !!it.p && (kind(it) === 'lash' || (kind(it) === 'crease' && v > 0.5)),
             warp: (x, y) => { const q = mvs[x < mid ? 'eyeL' : 'eyeR'](x, y); return st.warp ? st.warp(q[0], q[1]) : q; },
         });
-        return o;
+        return worn();
+    }
+    // ---- his headphones on her, in the close-up
+    // She wears them from the pier to first light, and the still has none. Her head is turned a
+    // quarter to screen left, so of the pair there is her left ear's cup (the other is behind her
+    // head and her hair), seen from in front and a little from outside: the foam's edge against
+    // her ear, the black housing, its back turned to us as a narrow ellipse; the steel band up
+    // from its joint, under her cloud clip (which is pinned over it, as on the model sheet) and
+    // over her hair out of the frame's top; the lead hanging from the cup. Measured on the still:
+    // her ear is 125 × 255 (x 1170…1295, y 490…745), the clip x 1160…1338, y 268…392; the cup is
+    // the reference's (cast/cels/riku-window.js: a housing 0.26 of the head's width) on that ear,
+    // the lobe showing under it. Drawn in the still's pixels, in the model sheet's paints.
+    const CUP = { x: 1232, y: 606, R: 116, Rf: 106, sin: 0.47, cos: 0.883, foam: 30, deep: 76 };
+    const BAND = { x: 914, y: 600, a: 365, b: 720, from: 0.172, to: 1.02, w0: 24, w1: 18 };
+    const CLIP_BOX = [1150, 250, 1350, 405], CLIP_PAINTS = new Set(['#f6c19a', '#bc7d66']);
+    let clipOf = null;
+    function clipParts(d) {
+        if (clipOf) return clipOf;
+        const inBox = (b) => b[0] >= CLIP_BOX[0] && b[1] >= CLIP_BOX[1] && b[2] <= CLIP_BOX[2] && b[3] <= CLIP_BOX[3];
+        clipOf = new Set(d.regions.filter((r) => CLIP_PAINTS.has(d.cols[r.c]) && inBox(r.box)));
+        for (const l of d.lines) if (inBox(boxOf(l.P)) && CelTrace.sides(NAME, l).some((r) => r && clipOf.has(r))) clipOf.add(l);
+        return clipOf;
+    }
+    function phonesClose(g, lit, wp, hairShade, sway) {
+        const K = CUP, PI = Math.PI, col = (c, k = 0.3) => lit(PHONES[c], k);
+        const W = (pts) => pts.map((q) => [...wp(q[0], q[1]), ...q.slice(2)]);
+        // a cross-section of the cup `dp` out from her ear along its axis, of radius r: seen from
+        // in front it is an ellipse, and a is the angle round it (0 its nearest point, at screen
+        // left; PI/2 its top)
+        const arc = (dp, r, a0, a1, n = 12) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [K.x + dp * K.cos - r * K.sin * Math.cos(a), K.y - r * Math.sin(a), i === 0 || i === n ? 1 : 0]; });
+        const wall = (d0, d1, r) => [...arc(d0, r, PI / 2, -PI / 2), ...arc(d1, r, -PI / 2, PI / 2)];
+        // the band: the arc from the cup's joint over her head, a tube that thins as it goes away
+        const bandAt = (u) => { const th = lerp(BAND.from, BAND.to, u); return [BAND.x + BAND.a * Math.cos(th), BAND.y - BAND.b * Math.sin(th)]; };
+        const N = 22, mid = [], lft = [], rgt = [], core = [];
+        for (let i = 0; i <= N; i++) {
+            const u = i / N, p = bandAt(u), q = bandAt(Math.min(1, u + 0.01)), q0 = bandAt(Math.max(0, u - 0.01));
+            const tx = q[0] - q0[0], ty = q[1] - q0[1], n = Math.hypot(tx, ty) || 1, nx = -ty / n, ny = tx / n, w = lerp(BAND.w0, BAND.w1, u) / 2;
+            mid.push(p); lft.push([p[0] + nx * w, p[1] + ny * w]); rgt.push([p[0] - nx * w, p[1] - ny * w]); core.push([p[0] - nx * w * 0.25, p[1] - ny * w * 0.25]);
+        }
+        const ends = (pts) => pts.map((q, i) => [q[0], q[1], i === 0 || i === pts.length - 1 ? 1 : 0]);
+        // where the band presses her hair: a line of the hair's shade along its inner side
+        Cel.fill(g, W([...ends(lft.map((q, i) => [q[0] - 5, q[1] + 3])), ...ends([...mid].reverse())]), hairShade);
+        Cel.piece(g, { shape: W([...ends(lft), ...ends([...rgt].reverse())]), fill: col('band', 0.2), seed: 'akc-band', line: { w: Cel.FINE }, shade: [[W([...ends(core), ...ends([...rgt].reverse())]), col('bandShade', 0.5)]] });
+        // the lead, from under the cup down past her shoulder: it swings a little, its top held
+        const lx = K.x + (K.foam + 26) * K.cos, ly = K.y + K.R - 6, lead = [];
+        for (let i = 0; i <= 8; i++) { const u = i / 8, y = lerp(ly, 1100, u); lead.push([lx - 4 - 16 * Math.sin(u * 2.2) + sway * u * u, y]); }
+        Cel.line(g, W(lead), { w: 4.5, color: col('shellLight', 0.3), taper: [0, 0], tip: 1, seed: 'akc-lead' });
+        // the foam against her ear, the housing, and its back
+        Cel.piece(g, { shape: W(wall(0, K.foam + 4, K.Rf)), fill: col('foam', 0.2), seed: 'akc-foam', line: { w: Cel.FINE }, shade: [[W([...arc(0, K.Rf, -0.1, -PI / 2, 8), ...arc(K.foam + 4, K.Rf, -PI / 2, -0.25, 8)]), col('foamShade', 0.4)], [W([...arc(6, K.Rf - 5, 1.2, 0.5, 6), ...arc(13, K.Rf - 5, 0.5, 1.2, 6)]), col('foamLight', 0.2)]] });
+        Cel.piece(g, { shape: W(wall(K.foam, K.deep, K.R)), fill: col('shell', 0.3), seed: 'akc-shell', line: { w: Cel.LINE }, shade: [[W([...arc(K.foam + 7, K.R - 5, 1.3, 0.35, 8), ...arc(K.foam + 13, K.R - 5, 0.35, 1.3, 8)]), col('shellLight', 0.2)]] });
+        const back = (k, n = 20) => Cel.ellipse(K.x + K.deep * K.cos, K.y, K.R * K.sin * k, K.R * k, 0, n);
+        Cel.piece(g, { shape: W(back(1)), fill: col('shell', 0.3), seed: 'akc-back', line: { w: Cel.LINE }, shade: [[W(Cel.ellipse(K.x + K.deep * K.cos - 14, K.y - 44, 7, 30, 0.12, 10)), col('shellLight', 0.2)]] });
+        Cel.line(g, W(back(0.62, 16)), { w: Cel.FINE, color: col('shellLight', 0.2), closed: true, seed: 'akc-ring' });
+        // the joint the band goes into, on top of the housing
+        const jx = K.x + ((K.foam + K.deep) / 2) * K.cos, jy = K.y - K.R;
+        Cel.piece(g, { shape: W([[jx - 17, jy + 7, 1], [jx - 13, jy - 24, 1], [jx + 13, jy - 26, 1], [jx + 18, jy + 7, 1]]), fill: col('shell', 0.3), seed: 'akc-joint', line: { w: Cel.FINE }, shade: [[W([[jx - 11, jy + 4, 1], [jx - 8, jy - 20, 1], [jx - 3, jy - 20, 1], [jx - 5, jy + 4, 1]]), col('shellLight', 0.2)]] });
+    }
+    // st.phones: { light: (hex, k) => colour (the set's light on them), sway: the lead's swing in px }
+    function phonesOn(g, d, base, ph, pr) {
+        g.save();
+        CelTrace.frame(g, d, base);
+        phonesClose(g, ph.light ?? ((c) => c), base.warp ?? ((x, y) => [x, y]), pr('#552d1c'), ph.sway ?? 0);
+        g.restore();
+        const clip = clipParts(d);
+        CelTrace.draw(g, NAME, { ...base, only: (it) => clip.has(it) });
     }
     /**
      * Akane from the waist up, holding the box of dried strawberries, as the target still of
@@ -391,7 +458,7 @@ const AkaneCel = (() => {
     // steel band over the crown, and at each ear the pad's foam between the hair and the dark
     // shell. The model sheet's paints (cast/akanesolo.js's PH), in the still's pixels: her head
     // is 144 wide at the ears (x 377…521 at y 440–470) and its crown is at y 367.
-    const PHONES = { foam: '#f08c3a', foamShade: '#c9642a', shell: '#3a3a44', shellLight: '#6f7180', band: '#b9bcc6', bandShade: '#7c8090' };
+    const PHONES = { foam: '#f08c3a', foamShade: '#c9642a', foamLight: '#f9b168', shell: '#3a3a44', shellLight: '#6f7180', band: '#b9bcc6', bandShade: '#7c8090' };
     const EAR = { y: 462, l: 379, r: 520, mid: 449.5 };
     function phones(g, lit, wp) {
         const col = (c, k = 0.3) => lit(PHONES[c], k);

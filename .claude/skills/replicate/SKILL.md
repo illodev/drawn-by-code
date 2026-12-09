@@ -373,6 +373,19 @@ drawing; what the era did with one drawing is what it can do:
   first light) is drawn over the cel in its own coordinates from the model sheet's paints,
   moved by the same field. A detail of the still that stands where it goes (a heart clip
   where the cup sits) is left out in the recipe (`--blank`).
+  On a close-up the prop is built from the head the still shows (`cast/akanecel.js`,
+  `phonesClose`): the head's turn from the two eyes' widths (which of a pair is seen at
+  all), a round part as a cylinder on its axis with each section an ellipse at its depth
+  (the near half of the wall, then the face turned to us), a band as the arc of the plane
+  it lies in, and its size from a still that has the prop (a share of the head's width).
+  A detail of the still that should stay *over* the prop (a hair clip the band passes
+  under) is drawn a second time after it: `only` its paints and the lines with one of them
+  at a side.
+- **A set's light written for the rig is not the traced cel's light.** It was tuned on the
+  rig's pale paints; on a still's paints, already lit and saturated, it turned skin yellow
+  and the hair's lights red. Give the cel the hour as what it does to a finished frame (a
+  dimming, a small shift, a share of the way to the sky's colour) and compare with the
+  shots on both sides of the cut.
 - **A face a few pixels tall keeps its lines' own widths.** The kit inks every traced line
   at one weight, and at that weight an eye 21 px tall fills with ink. `weight: (line,
   usual) => factor` gives the lines whole inside the face's box their traced ratio (0.42 to

@@ -72,9 +72,37 @@
     // Close on her (the approved close-up, at night, his headphones on): her eyes go wide on the
     // solo's first note; the rings in her irises spin once outwards; a lock of hair lifts on
     // every beat (on twos between).
+    // With her traced close-up (cast/akanecel.js, the still of «Her eyes»): that drawing at night,
+    // at the still's framing, his headphones on her (the cup on her left ear, the band under her
+    // cloud clip, the lead), the sky over the sea behind her. She listens with her lids a little
+    // lowered; on the first note her eyes open wide in two drawings and their lights shimmer, the
+    // rings travel once out through her irises, and on every beat the hair at her side lifts and
+    // falls back, the lead swinging a quarter of a beat after it. All on twos.
+    const MUSIC = { s: (1.035 * 1080) / 1086, at: [744, 543], x: 720, y: 540, lids: [0.8, 0.8, 1, 1.18] };
+    const pulse = (u) => Math.exp(-2.6 * u) * (1 - Math.exp(-40 * (u + 0.04)));
+    // The night on her traced paints. The still is drawn in the day's last warm light; by the pier
+    // at night the same paints are dimmer and a little cooler, and every one of them goes a tenth
+    // of the way to the sky's blue-violet (the set's own light, made for the rig's pale paints,
+    // turned the still's skin yellow and its hair's lights red).
+    const NIGHT = { mul: [0.87, 0.8, 0.86], air: [58, 50, 104], wash: 0.1 };
+    const nightOn = (c) => CelPaint.css(CelPaint.C(c).slice(0, 3).map((v, i) => { const m = v * NIGHT.mul[i]; return m + (NIGHT.air[i] - m) * NIGHT.wash; }));
     function firstMusic(g, t, env) {
         const t0 = T(115), tt = twos(t, t0), b = (tt - t0) / beat;
-        AkaneFig.face(g, env, t, { light: 'night', phones: 1, wide: smooth(0, 0.5, b), rings: clamp((b - 0.5) / 2), lockBeat: b, back: 'night' });
+        const A = G('AkaneCel'), F = G('AkaneFig');
+        if (!A?.ready?.() || !F?.soloBack) return AkaneFig.face(g, env, t, { light: 'night', phones: 1, wide: smooth(0, 0.5, b), rings: clamp((b - 0.5) / 2), lockBeat: b, back: 'night' });
+        F.soloBack(g, env, t, { back: 'night' });
+        const n = Math.floor((tt - t0) * 12 + 1e-6), rg = clamp((b - 0.5) / 2);
+        const kb = b >= 0 ? pulse(b - Math.floor(b + 1e-6)) : 0, kl = b >= 0.25 ? pulse((b - 0.25) % 1) : 0, ph = tt * 1.5;
+        // the hair at her right side (screen left), nothing over her face: it stirs, and lifts on the beat
+        const warp = (x, y) => {
+            const k = smooth(440, 290, x) * (0.3 + kb);
+            return k > 0 ? [x - k * (3 + 5 * Math.sin(ph * 0.8 - y * 0.006)), y - k * (8 + 4 * Math.sin(ph - y * 0.0075 - 1))] : [x, y];
+        };
+        A.close(g, {
+            ...MUSIC, open: MUSIC.lids[n] ?? MUSIC.lids[MUSIC.lids.length - 1], look: [0, n >= 3 ? -4 : 0], lightT: n >= 3 ? t : null,
+            rings: rg > 0 && rg < 1 ? Math.min(1, Math.sin(Math.PI * rg) * 1.6) : 0, ringT: rg * 2.6,
+            tint: nightOn, warp, phones: { light: nightOn, sway: -16 * kl },
+        });
     }
 
     // ------------------------------------------------------------------ 117–119: the last train
