@@ -160,6 +160,34 @@ touching the hair):
   figure's own outline. Look at `--figure mask.png` first. A seed on the wrong side shows
   as a dot of the set's colour inside the figure; a part cut away needs a seed on it.
 
+**A whole figure in front of a set** (`cast/cels/riku-back.args`: his back at the shelves)
+needs more than seeds, and each of these is in the recipe with its reason:
+- a seed may carry its radius (`"x,y,r"`): 4–7 px on a forearm, a wrist, the gap inside an
+  arm akimbo, the gap between the legs. A gap that a `--bg` point was given in stays open
+  (every other hole of the cut is the figure's);
+- **black hair in front of a black shadow has no edge in the still.** No seed finds it.
+  Open the darks up (gamma 0.42 on a 7× crop under a grid) to see what the still does
+  show (the hair's strokes of light say where it reaches, the tapes seen between its
+  points, the tips of the neck), take everything round the head away with one `--exclude`
+  box, and give the head by hand, point by point: `--add "x,y;…"` is the figure whatever
+  the cut says (applied after `--exclude`). The same for a dark part at the cut's edge (the
+  dark face of a walkman);
+- set that the colours give to the figure (a grey tape behind the knuckles, the shelf's
+  edge between a sleeve and a forearm) goes with an `--exclude` polygon that follows the
+  ink a pixel and a half outside it;
+- `--darktones 3`: a large dark mass is split like any cell, so black hair keeps its
+  strokes of light (they are as dark as a line, and were one paint with the black);
+- `--inkmax 28`: folds drawn as thin wedges of the cloth's shade are a little lighter than
+  the ink; under this lightness a line is ink, over it it keeps its colour (default 38,
+  which inked them black);
+- `--fine x0,y0,x1,y1`: a double stitch (two lines a pixel apart, a jeans pocket) is not
+  joined into one band there. Joined, its middle is the cloth between the threads, and it
+  came out as a wide pale band.
+
+Look at the cut three ways before the preview: the mask over the still in magenta at
+1.25×, the cut's outline over 7× crops of every difficult edge (head, nape, each hand, the
+gaps), and only then the preview beside the still.
+
 **A medium or full shot** has the same eyes in a tenth of the pixels:
 - `--tones 12 --keep 120`: a large cell (the face) is split into more paints, and a colour
   is kept from 120 px however large its cell, or the eye whites merge into the skin;
@@ -206,6 +234,15 @@ drawing; what the era did with one drawing is what it can do:
   the next drawing and streaming out behind as it settles.
 - **Looking down** is the iris moved (`look`) under a lid lowered a fifth (`open: 0.8`),
   not the eye squashed to half.
+- **A weight shift from behind** (`cast/rikucel.js`: `back`, `stance`) is one field over
+  the whole figure: the pelvis goes over the standing foot (a share of the height: nothing
+  at the feet, all of it at the hips, most of it above) and tips (that hip up), the
+  shoulders tip the other way, the head leans about the nape a few drawings later; and the
+  field is nothing round a hand that rests on something, so the arm gives and the hand
+  stays. The still's own pose is the middle of the move, so neither end is far from it.
+- **A light of the scene on a traced cel** is only what that light adds: the still is the
+  room already lit. Take the room's light function at the paint with and without the
+  passing light, and add a share of the difference (`segments/shop.js`).
 
 Its limits: one drawing per still (a new pose or a turned head needs its own still or an
 authored piece); flat colour only (a painted or airbrushed figure comes out as many
@@ -234,6 +271,14 @@ Pitfalls met while building it, each fixed in the tool:
 | The box's lettering came out as smears | letters 20 px tall are below what the tracing keeps | `--blank`, and type set over the cel |
 | The gust's locks read as a comb of thorns | straight, thin, evenly spaced spikes at one angle | curved locks of different widths that overlap, wide at the root |
 | The hair crossing the face read as bandages | five parallel bands | three wide locks overlapping into one sheet, on a diagonal |
+| The gaps inside both arms and between the legs came out as figure | every hole of the cut was filled | a hole a `--bg` point lies in stays open; seeds with a small radius |
+| The head was a block with a shelf's corner on it | black hair on the shelves' black shadows: one flat colour, no edge | `--exclude` round the head, `--add` its outline by hand from a 7× crop with the darks opened up |
+| The hair was one flat black | its strokes of light are as dark as a line, so they were one dark mass with the black | `--darktones 3` |
+| The hair's strokes vanished in the film all the same | the still's black (L* 11.6) is deeper than the film's print goes (17.7); the strokes (23) sank to three steps above it | the stroke's paint keeps its step above the black the film has (`LIFTED` in `cast/rikucel.js`) |
+| Heavy black strokes down the tee's back | the folds are wedges of the shade's dark green, darker than the lightness under which a line is ink | `--inkmax 28` |
+| The pockets' stitching was a wide pale band | two lines a pixel apart were joined, and the band's middle is the cloth between them | `--fine` box |
+| The insert's hand was another skin than the wide shot's | the wide shot was now the still's paints, the insert the authored ones | the character's authored paints take the still's (`REF` in `cast/riku.js`, as `cast/akane.js`) |
+| Re-running an older cel's recipe changed its file | the tracer had gained the paint under named parts since | re-run every recipe after changing the tracer and compare (only the new under-paints may differ), then render the shots that use them before and after |
 
 ## Recipes that worked
 
@@ -345,4 +390,6 @@ choreography.
 - 2026-12-09 · i-ran round 25 · A still with effects over the drawing (cross-filter rays and a glow across both eyes) is still traced, with the effect taken out by hand: the irises set from grid measurements (`CelTrace.iris`), the coloured patches repainted (`--repaint`), the stray strokes erased (`--erase`), and the effect itself drawn again by the film (`CelFilm.sparkle` on each eye's light). Each cleanup option is checked on its own report line: one wrong point turned the whole face white, and three others missed because the marks were lines. The recipe lives in `cast/cels/<name>.args`.
 - 2026-12-09 · i-ran round 26 · A traced cel moves the way a held cel did: by pieces drawn behind and over it (locks that lift out from under the hair, a sheet of hair across the face) and by a field that moves the hair's outline and is zero over everything that must hold. Before animating a named part, check two things in the data: what lies under it (the set showed through a shut eye, because the eye was a bay of the skin's outline) and what round it is in no group (the lash stayed behind). Both were invisible at rest.
 - 2026-12-09 · i-ran round 26 · Replacing one shot's character with a traced one moves the problem to the cut before it: «The gust» landed on the traced Akane and «She turns», the shot before, still ended on the authored one, a different girl in the same place. Render the shots on both sides of every shot that changes, and carry the change back until a cut hides it (here: the turn lands on the cel, and her authored drawings take the still's paints).
+- 2026-12-09 · i-ran round 27 · A whole figure in front of a painted set took six passes of the cut before the drawing was worth looking at, and every one was found by looking at the mask, never at the preview: the gaps inside the arms filled, the head a block (black hair on black shadows: the still has no edge there, the outline is given by hand from a crop with the darks opened up), tapes on the shoulder, the walkman's dark face gone. Budget the cut as its own step with its own checks (mask in magenta, outline over 7× crops) and put every decision in the recipe file with its reason.
+- 2026-12-09 · i-ran round 27 · The still's values are not the film's: its black is deeper than the film's print reaches, so a detail a few steps above black (strokes of light in black hair) sinks. Measure the detail's step on the still and on the film's frame, and keep the step, not the value.
 - 2026-12-09 · i-ran round 25 · A character with a target still is traced (`engine/trace.py`), and the trace is checked the way a replica is: the preview beside the still at 4× on the face, then the engine's own render at the still's framing, then the paints sampled in both. The first version read the eyes wrong in three ways the wide view hid (irises merged with the lashes, grey instead of the still's tones, lashes in dashes): judge a trace on its eyes first.

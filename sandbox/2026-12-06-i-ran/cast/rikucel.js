@@ -1,5 +1,5 @@
-// i-ran · cast · Riku's close-up as a traced cel. Global: RikuCel.
-// Depends on styles/cel-anime/cel.js, trace.js, film.js and cast/cels/riku-close.js.
+// i-ran · cast · Riku's traced cels: his close-up and his back at the shelves. Global: RikuCel.
+// Depends on styles/cel-anime/cel.js, trace.js, film.js and cast/cels/riku-close.js, riku-back.js.
 //
 // The drawing is traced (engine/trace.py) from the target still the user supplied for this shot:
 // its paints, its shade shapes, its hair lights and its ink are that still's, measured, and the
@@ -89,5 +89,61 @@ const RikuCel = (() => {
         g.restore();
     }
 
-    return { close, ready, NAME };
+    // ---- from behind, at the shelves («The video shop»)
+    // Traced from the target still of that shot, whole: his hair as the still has it against
+    // the tapes (and by hand where it crosses the shelves' shadows, which are as black as it
+    // is), the tee with its shade and folds, both arms, the hand at the row, the walkman on
+    // his belt, the jeans to the knees. The still is the film's own frame redrawn, so the cel
+    // goes where the still has it and stands on the film's set as it stands on the still's.
+    const BACK = 'riku-back', seenBack = new Map();
+    // (the still's black, L* 11.6, is deeper than the film's print goes, L* 17.7: the strokes of
+    // light in his hair, L* 23 on the still, keep their step above the black instead of sinking into it)
+    const LIFTED = { '#373027': '#433b30' };
+    const printedBack = (c) => {
+        if (typeof CelFilm === 'undefined' || !CelFilm.paint) return c;
+        if (!seenBack.has(c)) seenBack.set(c, CelFilm.paint(LIFTED[c] ?? c, LOOK, { hue: 1, white: '#fdcf9d' }));   // (this still's own white, measured)
+        return seenBack.get(c);
+    };
+    const backReady = () => typeof CelTrace !== 'undefined' && !!CelTrace.get(BACK);
+    const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
+    // His weight on one leg, as a field over the still's pixels (CelTrace's `warp`). From
+    // behind, a weight shift is the pelvis going over the standing foot and tipping (that hip
+    // up), the shoulders tipping the other way, and the head leaning after it. Each is a
+    // smooth share of the height, so paints and ink bend together; and the field is nothing
+    // round the hand at the row, which stays on its spine while the arm gives.
+    //   w     −1 (his weight on his left leg, the screen's left) … 1 (on his right)
+    //   lean  his head's lean about the nape, in radians (negative: to his left)
+    const HAND = [987, 610], NAPE = [822, 534], MID = 835, HIPS = 830, FEET = 1500;
+    const stance = (w, lean) => (x, y) => {
+        const hold = smooth((Math.hypot(x - HAND[0], y - HAND[1]) - 28) / 55);
+        const share = y >= HIPS ? (FEET - y) / (FEET - HIPS) : 0.7 + 0.3 * smooth((y - 560) / 270);
+        const dx = 11 * w * share, dy = (-0.06 * smooth((y - 690) / 110) + 0.03 * (1 - smooth((y - 620) / 90))) * w * (x - MID);
+        let X = x + dx * hold, Y = y + dy * hold;
+        const k = lean * smooth((548 - y) / 40);
+        if (k) {
+            const ax = NAPE[0] + 7.7 * w, c = Math.cos(k), sn = Math.sin(k), px = X - ax, py = Y - NAPE[1];
+            X = ax + px * c - py * sn;
+            Y = NAPE[1] + px * sn + py * c;
+        }
+        return [X, Y];
+    };
+    /**
+     * His back at the shelves, down to the knees. st:
+     *   x, y, s   where the still's top left goes and its scale (default: the still's own
+     *             framing on the film's 1440 × 1080, which is the shop's wall view)
+     *   weight    −1…1, lean: see `stance` (default: the still's own pose)
+     *   tint      (hex) => colour: a light of the scene over his paints (the green light going by)
+     */
+    function back(g, st = {}) {
+        const d = CelTrace.get(BACK);
+        if (!d) return;
+        const w = st.weight ?? 0, lean = st.lean ?? 0, tint = st.tint;
+        CelTrace.draw(g, BACK, {
+            x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1080 / d.h, seed: 'rikuback',
+            paint: tint ? (c) => tint(printedBack(c)) : printedBack,
+            warp: w || lean ? stance(w, lean) : null,
+        });
+    }
+
+    return { close, ready, back, backReady, NAME };
 })();

@@ -1682,3 +1682,61 @@ the thumb behind it): it goes to the user as this shot's hand check.
 
 **Next:** the carriage pair («The last train»), Riku from behind («The video shop»), the pair
 on the clouds («The cloud tops»).
+
+## Round 27 · Riku from behind: «The video shop»
+
+Fourth still: the wide shot of the rental shop, his back to us at the shelves (the film's
+own frame, redrawn). Recipe: `cast/cels/riku-back.args`; drawing: `cast/cels/riku-back.js`
+(39 paints, 39 shapes, 170 lines); `RikuCel.back` in `cast/rikucel.js`; drawn by
+`segments/shop.js` in place of the authored figure, which stays as the fallback.
+
+A whole figure in front of shelves was a harder cut than Akane's medium shot. Six passes,
+each found on the mask and not on the preview:
+
+- **The gaps inside his arms and between his legs** were filled as holes of the figure: a
+  hole a point of the set lies in now stays open, and a seed carries its own radius.
+- **The head.** His hair is the same flat black as the shelves' shadows it crosses above the
+  crown and beside the nape: the still has no edge there and no seed finds one. Everything
+  round the head is taken away and the head is given by hand (`--add`), read point by point
+  from a 7× crop with the darks opened up, where the hair's strokes of light, the tapes seen
+  between its points and the tips of his neck show what the still does have.
+- **Set given to him by colour**: a grey tape behind the knuckles, the shelf's edge and its
+  shadow between sleeve, upper arm and forearm. One polygon along the ink.
+- **The walkman's dark face** was a dark mass at the cut's edge and was left out: given by
+  hand too.
+- **Flat black hair**: its strokes of light are as dark as a line and were one paint with
+  the black (`--darktones 3`). In the film they sank all the same: the still's black is
+  L* 11.6 and the film's print stops at 17.7, so strokes at 23 ended three steps above it.
+  Their paint keeps its step above the black the film has.
+- **The tee's folds** came out as heavy black strokes: they are wedges of the shade's dark
+  green, just under the lightness that makes a line ink (`--inkmax 28`). **The pockets'
+  double stitch** came out as a wide pale band (`--fine`).
+
+**In the shot.** The cel goes where the still has it and stands on the film's shelves as on
+the still's: the hand is at the row, against the upright. His weight goes from his right
+leg to his left as before, now as a field over the cel (pelvis across and tipped, shoulders
+the other way, head leaning after, nothing round the hand), on twos. Of the green light he
+takes only what it adds to the room's light.
+
+**One Riku.** The insert that follows showed a hand in the authored skin (pale pink) after
+the still's (tan). His authored paints are now the still's (`REF` in `cast/riku.js`: skin,
+tee, collar, hair), as Akane's are. Ten frames of his other shots were looked at before and
+after: nothing broke; he is tanner and his tee more olive everywhere, as on the references.
+
+**The tracer** (`engine/trace.py`) gained `--add`, `--darktones`, `--inkmax`, `--fine`, seeds
+with a radius and open seeded gaps. The three older recipes were run again: paints, lines
+and eyes identical; the two close-ups gained the paint under their named parts (round 26's
+change, not yet applied to them), and their shots render the same with it.
+
+**The hand** at the row is the still's own (a closed hand seen from its back, a knuckle
+raised): it goes to the user as this shot's hand check, with the cut to the insert, where
+the same hand has its index on the spines.
+
+**Still not at the stills' level:**
+- His hair's outline is the still's where the still shows it and mine where it does not
+  (above the crown, beside the nape): coarser than a drawn outline would be.
+- His jeans in the authored shots are still the old blue-grey; the still's are a warm grey.
+  Not changed until the other stills say which he wears outside the shop.
+- The first fold line right of the spine is heavier than the still's.
+
+**Next:** the carriage pair («The last train»), the pair on the clouds («The cloud tops»).

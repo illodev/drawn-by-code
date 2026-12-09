@@ -29,6 +29,16 @@ const Riku = (() => {
         blush: '#e27b77', blushSoft: '#f2c0b9', sweat: '#cfe9f4', sweatShade: '#8fc0d8', sweatLine: '#3f6f8c',
         mouth: '#a8534f', mouthDark: '#6f3236', tongue: '#d88279', tooth: '#fffaf3',
     };
+    // His paints are the reference stills' own (measured on the whole figure «The video shop» is
+    // traced from, cast/cels/riku-back.js), asked of the film's print so that they land on them:
+    // the drawings authored here and the traced cels are one character in one set of paints (the
+    // hand of the shop's insert is the skin of the wide shot before it). His hair's light is the
+    // still's stroke of light, kept a step above the print's black (cast/rikucel.js).
+    const REF = {
+        skin: '#f7a96d', skinShade: '#cb7e4d', shirt: '#968e3e', shirtShade: '#474d2a', rib: '#878038', ribShade: '#3f4526',
+        hair: '#1f2018', hairLight: '#433b30', hairDark: '#17180f', strand: '#433b30',
+    };
+    if (typeof CelFilm !== 'undefined' && CelFilm.paint) for (const k of Object.keys(REF)) C[k] = CelFilm.paint(REF[k], 'print', { hue: 1, white: '#fdcf9d' });
 
     // --- small helpers (local: the kit has no equivalent) ----------------------------------------
     // an inner line: Cel.FINE, starting thin and lifting off thin

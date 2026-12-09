@@ -87,6 +87,14 @@
         const tt = twos(t, T0), arm = armAt(tt), L = lightAt(pass, RIKU.x, 0.35);
         // the whole of him, his right arm and hand included (one skin with his body), the walkman on
         // his belt and his head are his figure's own drawing of this view (cast/rikufig.js)
+        // When his traced cel is there (cast/rikucel.js: the target still of this very shot), it
+        // is the drawing: held as the still has it, his weight going over as a field on it, his
+        // head leaning a little after, and of the green light only what it adds to the room's.
+        if (typeof RikuCel !== 'undefined' && RikuCel.backReady()) {
+            const st = standing(t), lean = lerp(0.02, -0.07, ease(clamp((td - 1.1) / 1.3)));
+            const glow = pass == null ? null : (hex) => { const c = P.C(hex), a = VideoShop.under(c, 0, { x: RIKU.x }), b = VideoShop.under(c, 0, { pass, x: RIKU.x }); return P.css([0, 1, 2].map((i) => c[i] + 0.35 * (b[i] - a[i]))); };
+            return RikuCel.back(g, { weight: st.on, lean, tint: glow });
+        }
         RikuFig.draw(g, cam, RIKU.x, RIKU.z, L, { ...standing(t), camera: VideoShop.VIEWS.wall, arm: { e: arm.elbow, w: arm.wrist, hand: arm } });
     }
 

@@ -9,13 +9,15 @@ drawing with CelTrace (styles/cel-anime/trace.js).
 
   python3 engine/trace.py ref.png out.js --name riku-close \
       [--exclude "x,y;x,y;x,y" ...]     polygons of the reference that are not the figure
+      [--add "x,y;x,y;x,y" ...]         polygons that are the figure whatever the cut says (after --exclude)
       [--include "x,y;x,y;x,y" ...]     keep only what is inside these polygons
       [--bg "x,y;x,y;..."]              points of the background, for a figure that runs off the
                                         top or the sides (default: the top, left and right borders)
       [--figure out.png]                the figure found, white on black, to check it before anything else
       [--cut x0,y0,x1,y1 --fg "x,y;..."] a figure in front of a painted set: cut out of its box by colour, from
                                         points inside it (--fg) and points of the set (--bg), then snapped
-                                        to its own outline
+                                        to its own outline. A point may carry its radius ("x,y,r"): small
+                                        for a thin part or for a gap between an arm and the body
       [--wall 45]                       the outline that stops the background, when it is brown rather than black
       [--group eyeL:480,375,640,510 ...] name what falls in a box (to move or hide it later); the paint round
                                         a named part is laid under it, so what it uncovers is never a hole
@@ -24,9 +26,15 @@ drawing with CelTrace (styles/cel-anime/trace.js).
                                         larger, as its own small drawing the kit can turn, shrink
                                         and fill with rings; name it like the eye's group
       [--ink 24] [--hat 6]              lightness under which a pixel is ink; black-hat threshold of a line
+      [--inkmax 38]                     a line lighter than this keeps its own colour (a blush mark, a seam); lower it
+                                        where folds are wedges of the cloth's shade, a little lighter than the ink
       [--tones 8] [--keep 0]            a large cell's first split, and the pixels from which one of its colours
                                         is a paint: a medium shot, where the eyes' whites are a few hundred
                                         pixels in a cell of skin of a hundred thousand, wants 12 and 120
+      [--darktones 1]                   a large dark mass is one paint; 3 splits it like any cell (black hair
+                                        whose strokes of light are as dark as a line)
+      [--fine x0,y0,x1,y1 ...]          boxes where two lines run a pixel apart (a pocket's double stitch):
+                                        there they are not joined into one band
       [--linemax 5]                     the widest a line gets: anything wider and dark is black paint,
                                         anything wider and merely darker than its neighbours is a paint
       [--repaint "x,y>x2,y2" ...]       cleanup: the patch of paint at (x, y) takes the paint at (x2, y2)
@@ -68,8 +76,10 @@ ap.add_argument('--name', required=True)
 ap.add_argument('--ink', type=float, default=24)
 ap.add_argument('--hat', type=float, default=6)
 ap.add_argument('--linemax', type=float, default=5, help='the widest a line gets in the reference, in pixels')
+ap.add_argument('--inkmax', type=float, default=38, help='lightness up to which a line is ink; a lighter one keeps its own colour')
 ap.add_argument('--exclude', nargs='*', default=[], action='extend')
 ap.add_argument('--include', nargs='*', default=[], action='extend')
+ap.add_argument('--add', nargs='*', default=[], action='extend')
 ap.add_argument('--group', nargs='*', default=[], action='extend')
 ap.add_argument('--eye', nargs='*', default=[], action='extend')
 ap.add_argument('--repaint', nargs='*', default=[], action='extend'); ap.add_argument('--erase', nargs='*', default=[], action='extend')
@@ -79,6 +89,8 @@ ap.add_argument('--minarea', type=int, default=14)
 ap.add_argument('--split', type=float, default=9, help='two colours in one cell are two paints from this ΔE')
 ap.add_argument('--merge', type=float, default=6, help='two cells share a paint under this ΔE')
 ap.add_argument('--tones', type=int, default=8, help='how many colours a large cell is first split into (a whole figure in one cell of skin: 12)')
+ap.add_argument('--darktones', type=int, default=1, help='how many colours a large dark mass is split into (black hair with its strokes of light: 3)')
+ap.add_argument('--fine', nargs='*', default=[], action='extend', help='x0,y0,x1,y1: lines here are finer than a pixel apart (a double stitch) and are not joined')
 ap.add_argument('--keep', type=float, default=0, help='a colour of a cell is a paint from this many pixels, however large the cell (0: from 1.2 % of the cell)')
 ap.add_argument('--open-bottom', action='store_true', help='the figure does not run off the bottom edge')
 ap.add_argument('--bg'); ap.add_argument('--figure')
@@ -113,15 +125,25 @@ if a.cut:
     # (GrabCut: its box, points inside it with --fg, points of the set with --bg), and then the
     # cut's edge is put on the drawing's own outline: from just inside the cut, everything that
     # can be reached without crossing ink, no further than a few pixels out, plus that ink.
-    pts = lambda t: [(int(float(q.split(',')[0])), int(float(q.split(',')[1]))) for q in t.split(';')] if t else []
+    # (a seed is "x,y" or "x,y,r": a small radius for a thin part, or a gap between an arm and the body)
+    pts = lambda t, r: [((int(float(v[0])), int(float(v[1]))), int(float(v[2])) if len(v) > 2 else r) for v in (q.split(',') for q in t.split(';'))] if t else []
     x0, y0, x1, y1 = [int(float(v)) for v in a.cut.split(',')]
     gm = np.full((H, W), cv2.GC_BGD, np.uint8); gm[y0:y1, x0:x1] = cv2.GC_PR_FGD
-    for q in pts(a.fg): cv2.circle(gm, q, 9, cv2.GC_FGD, -1)
-    for q in pts(a.bg): cv2.circle(gm, q, 14, cv2.GC_BGD, -1)
+    for q, r in pts(a.fg, 9): cv2.circle(gm, q, r, cv2.GC_FGD, -1)
+    for q, r in pts(a.bg, 14): cv2.circle(gm, q, r, cv2.GC_BGD, -1)
+    seeded = np.zeros((H, W), np.uint8)
+    for q, r in pts(a.bg, 14): cv2.circle(seeded, q, 2, 1, -1)
+    def filled(m):
+        # holes are the figure's, except one a point of the set was given in (the gap inside an arm akimbo)
+        f = ndi.binary_fill_holes(m).astype(np.uint8)
+        n, hc = cv2.connectedComponents(((f == 1) & (m == 0)).astype(np.uint8), connectivity=4)
+        gaps = np.unique(hc[(seeded == 1) & (hc > 0)])
+        f[np.isin(hc, gaps)] = 0
+        return f
     cv2.grabCut(img, gm, None, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_MASK)
     g = cv2.morphologyEx(((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, cc, st, _ = cv2.connectedComponentsWithStats(g, 8)
-    g = ndi.binary_fill_holes(cc == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
+    g = filled((cc == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8))
     # (a shade as dark as the line, a strand of hair in shadow, is not a wall: only the rim of a
     # dark mass is, as deep as a line is wide, so the shade's inside can be reached like any paint)
     dk = (Lm < (a.wall or a.ink)).astype(np.uint8)
@@ -130,8 +152,10 @@ if a.cut:
     n, cc = cv2.connectedComponents(free, connectivity=4)
     ids = np.unique(cc[(cv2.erode(g, ell(5)) == 1) & (free == 1)])
     reach = np.isin(cc, ids[ids > 0]).astype(np.uint8)
-    fig = ndi.binary_fill_holes(reach | (rim & cv2.dilate(reach, ell(7)) & band)).astype(np.uint8)
+    fig = filled((reach | (rim & cv2.dilate(reach, ell(7)) & band)).astype(np.uint8))
+    for q, r in pts(a.bg, 14): cv2.circle(fig, q, r, 0, -1)   # (and a point of the set is never the figure)
 for e in a.exclude: cv2.fillPoly(fig, [poly(e)], 0)
+for e in a.add: cv2.fillPoly(fig, [poly(e)], 1)            # (drawn by hand where the still gives no edge: black hair on a black shadow)
 if a.include:
     keep = np.zeros_like(fig)
     for e in a.include: cv2.fillPoly(keep, [poly(e)], 1)
@@ -161,7 +185,10 @@ black = cv2.dilate(core, ell(odd(a.linemax))) & dark & (1 - iris_in)
 # ones, the ring of an iris, is wider than that and stays a paint)
 hat = cv2.morphologyEx(Lb, cv2.MORPH_CLOSE, ell(odd(a.linemax + 2))) - Lb
 line = (((hat > a.hat) | (dark == 1)) & (fig == 1) & (black == 0)).astype(np.uint8)
-line = cv2.morphologyEx(line, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+joined = cv2.morphologyEx(line, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+for bx in a.fine:                                             # (a double stitch closed is one band the colour of the cloth between its threads)
+    x0, y0, x1, y1 = [int(float(v)) for v in bx.split(',')]; joined[y0:y1, x0:x1] = line[y0:y1, x0:x1]
+line = joined
 n, cc, st, _ = cv2.connectedComponentsWithStats(line, 8)
 line[np.isin(cc, np.nonzero(st[:, cv2.CC_STAT_AREA] < 14)[0])] = 0     # grain is not ink
 line &= (1 - black) & (1 - iris_ink)
@@ -174,6 +201,21 @@ local = []                                                    # (lab centre, pix
 LL = np.full((H, W), -1, np.int32)
 crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.3)
 cv2.setRNGSeed(7)
+def tones_of(px, k, area):
+    """The colours of one cell: k-means, then the two nearest merged until they differ and the smallest is large enough."""
+    few = max(10, min(0.012 * area, a.keep) if a.keep else 0.012 * area)   # (in a medium shot the whites are 0.4 % of the skin's cell)
+    _, lb, c = cv2.kmeans(px, k, None, crit, 4, cv2.KMEANS_PP_CENTERS)
+    lb = lb.ravel(); cen = [c[j] for j in range(k)]; cnt = [int((lb == j).sum()) for j in range(k)]
+    alive = [j for j in range(k) if cnt[j] > 0]
+    while len(alive) > 1:                                     # merge the two nearest until they differ
+        best = min(((dE(cen[p], cen[q]), p, q) for ii, p in enumerate(alive) for q in alive[ii + 1:]), key=lambda t: t[0])
+        small = min(alive, key=lambda j: cnt[j])
+        if best[0] >= a.split and cnt[small] >= few: break
+        if best[0] < a.split: _, p, q = best
+        else: q = small; p = min((j for j in alive if j != q), key=lambda j: dE(cen[j], cen[q]))
+        cen[p] = (cen[p] * cnt[p] + cen[q] * cnt[q]) / (cnt[p] + cnt[q]); cnt[p] += cnt[q]; lb[lb == q] = p; alive.remove(q)
+    remap = {j: ii for ii, j in enumerate(alive)}
+    return [cen[j] for j in alive], np.vectorize(remap.get)(lb).astype(np.int32)
 for i in range(1, n):
     x, y, w, h, area = st[i]
     if area < 4: continue
@@ -183,19 +225,7 @@ for i in range(1, n):
         cen = [np.median(px, 0)]; lb = np.zeros(len(px), np.int32)
     else:
         k = min(a.tones if area > 4000 else 5, max(2, area // 40))   # (a face is one cell with the eyes' whites, the shade and the blush in it)
-        few = max(10, min(0.012 * area, a.keep) if a.keep else 0.012 * area)   # (in a medium shot the whites are 0.4 % of the skin's cell)
-        _, lb, c = cv2.kmeans(px, k, None, crit, 4, cv2.KMEANS_PP_CENTERS)
-        lb = lb.ravel(); cen = [c[j] for j in range(k)]; cnt = [int((lb == j).sum()) for j in range(k)]
-        alive = [j for j in range(k) if cnt[j] > 0]
-        while len(alive) > 1:                                 # merge the two nearest until they differ
-            best = min(((dE(cen[p], cen[q]), p, q) for ii, p in enumerate(alive) for q in alive[ii + 1:]), key=lambda t: t[0])
-            small = min(alive, key=lambda j: cnt[j])
-            if best[0] >= a.split and cnt[small] >= few: break
-            if best[0] < a.split: _, p, q = best
-            else: q = small; p = min((j for j in alive if j != q), key=lambda j: dE(cen[j], cen[q]))
-            cen[p] = (cen[p] * cnt[p] + cen[q] * cnt[q]) / (cnt[p] + cnt[q]); cnt[p] += cnt[q]; lb[lb == q] = p; alive.remove(q)
-        remap = {j: ii for ii, j in enumerate(alive)}
-        lb = np.vectorize(remap.get)(lb).astype(np.int32); cen = [cen[j] for j in alive]
+        cen, lb = tones_of(px, k, area)
     base = len(local)
     for j, c in enumerate(cen): local.append((np.asarray(c, np.float32), int((lb == j).sum())))
     blk = LL[y:y + h, x:x + w]; blk[sub] = base + lb
@@ -204,7 +234,14 @@ n, cc, st, _ = cv2.connectedComponentsWithStats(black, 8)
 for i in range(1, n):
     x, y, w, h, area = st[i]
     sub = cc[y:y + h, x:x + w] == i
-    local.append((np.median(lab[y:y + h, x:x + w][sub], 0).astype(np.float32), int(area)))
+    px = lab[y:y + h, x:x + w][sub]
+    if a.darktones > 1 and area > 4000:                       # (black hair: its strokes of light are as dark as a line, and a paint all the same)
+        cen, lb = tones_of(px, a.darktones, area)
+        base = len(local)
+        for j, c in enumerate(cen): local.append((np.asarray(c, np.float32), int((lb == j).sum())))
+        blk = LL[y:y + h, x:x + w]; blk[sub] = base + lb
+        continue
+    local.append((np.median(px, 0).astype(np.float32), int(area)))
     LL[y:y + h, x:x + w][sub] = len(local) - 1
 # one palette for all cells: biggest first, each joins the first paint near enough
 order = sorted(range(len(local)), key=lambda j: -local[j][1])
@@ -364,7 +401,7 @@ def emit(path):
         pts.append(xy + [1] if corner else xy)
     ln = {'w': round(float(np.median(wd)), 1), 'e': [free_end(path[0]), free_end(path[-1])], 'p': pts}
     # a line that is not dark keeps its own colour (a blush mark, a seam in a lighter thread)
-    if cl[0] > 38: ln['c'] = '#%02x%02x%02x' % (int(col[2]), int(col[1]), int(col[0]))
+    if cl[0] > a.inkmax: ln['c'] = '#%02x%02x%02x' % (int(col[2]), int(col[1]), int(col[0]))
     g = group_of(p)
     if g: ln['g'] = g
     for bx in a.erase:

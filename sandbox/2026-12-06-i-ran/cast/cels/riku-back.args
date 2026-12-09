@@ -1,0 +1,31 @@
+# Riku from behind at the shelves, traced from the target still of «The video shop».
+#   python3 engine/trace.py @sandbox/2026-12-06-i-ran/cast/cels/riku-back.args
+sandbox/2026-12-06-i-ran/private/refs/target/10-videoshop-b.png
+sandbox/2026-12-06-i-ran/cast/cels/riku-back.js
+--name riku-back
+# he stands in front of the shelves: cut out by colour, from points on him (hair, neck, tee,
+# both arms, the fist, belt, walkman, jeans) and on the set (the gaps inside both arms, the
+# upright by his fist, the tipped tape, the gap between his legs)
+--cut 650,360,1030,1086
+--fg "820,440;775,430;868,450;800,492;850,402;765,470;815,528;820,620;760,580;900,600;800,740;880,760;742,640,6;700,675,7;705,720,6;735,765,6;768,822,7;962,672,7;985,700,6;990,612,8;985,655,6;830,808,4;905,812,4;915,800,5;925,822,7;920,845,6;780,880;880,880;780,1000;880,1000;762,1070;900,1070;830,850"
+--bg "680,400;965,400;690,520;955,520;660,600;645,760;690,800;725,702,5;958,628,5;1018,600,5;1018,660,5;996,730,5;1000,700,4;831,960,5;831,990,6;831,1020,6;831,1050,6;831,1078,6;980,800;690,900;980,950;700,1050;970,1060;900,540,6;925,545,6;735,535,5;925,420,7;930,450,6;925,480,6;940,380,8;916,400,4;745,530,4;762,528,3;880,528,3;895,532,4;918,555,5;932,578,4;731,768,3"
+--tones 10 --keep 150
+--darktones 3
+# (the tee's folds are wedges of its shade, a little lighter than the ink: they keep their green)
+--inkmax 28
+# the pockets' double stitch, a pixel apart
+--fine 748,830,822,910 850,830,918,905
+# his hair is as black as the shelves' shadows: where it crosses them the still gives no edge.
+# Everything round his head is taken away and the head is given by hand, point by point under
+# a grid with the darks opened up (the strokes of light in the hair show where it reaches):
+# the dome with its stray point, the two points over his left ear, the tapes seen over his
+# right ear, the points that hang over the shelf's edge, the nape between the tips of his neck
+--exclude "700,355;1030,355;1030,527;700,527"
+--exclude "715,527;797,527;797,534;790,538;783,541;776,543;715,543"
+--exclude "849,527;850,534;858,538;866,540;1030,540;1030,527"
+--add "798,537;797,534;782,511;756,500;756,487;750,486;737,492;741,478;743,467;729,465;738,448;745,433;749,420;750,410;757,403;766,398;776,393;784,388;787,384;796,381;806,380;810,374;819,381;829,385;845,387;850,394;865,396;876,400;868,404;871,408;880,418;886,428;892,438;899,450;903,457;909,463;898,466;891.5,468;890.5,489;886,498;883.5,500;878,487;873,500;862,512;850,527;848,537"
+# (his walkman's dark face is a dark mass at the cut's edge: given by hand too)
+--add "917,784;929,785;931,795;934.5,817;938.5,848;928,856;925,843;920,812"
+# (and the set between his sleeve, his upper arm, his forearm and the fist, which the colours
+# alone give to him: a grey tape behind the knuckles, the shelf's edge, the shadow under it)
+--exclude "925,560;928,601;936,613;946,626;951,634;951,640;962,654;973,668;973,630;968,625;963,620;959,613;960,606;964,602;971,601;973,597;974,590;977,585;982,583;987,585;990,589;990,560"
