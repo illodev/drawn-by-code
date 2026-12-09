@@ -26,7 +26,7 @@ and never mark a translated quote as «verbatim».
 | `.claude/skills/hands/` | Hands: the view first (from the body and the shot's camera, never from a reference of another view), a reference of that view traced, the whole arm, handedness, grips, one skin, the hand check in the whole frame before any render |
 | `.claude/skills/transitions/` | Transitions between shots and between styles (`engine/transitions.js`) |
 | `.claude/skills/replicate/` | Copying a reference video 1:1: measure, per-drawing tables, element by element, parallel agents |
-| `engine/` | Engine: `player.html`, `core.js`, `render.mjs`, `review.mjs`, `reference.mjs`, `tempo.mjs`, `new.mjs`, `mix.mjs`, `strip.mjs`, `gif.mjs`, `detail.mjs`, `serve.mjs` |
+| `engine/` | Engine: `player.html`, `core.js`, `render.mjs`, `review.mjs`, `reference.mjs`, `tempo.mjs`, `new.mjs`, `mix.mjs`, `strip.mjs`, `gif.mjs`, `detail.mjs`, `serve.mjs`, `trace.py` (a character traced out of a target still) |
 | `styles/<style>/` | Drawing kit, `template.js`, `README.md` and `strip.jpg` for each style |
 | `site/` | The showcase site (GitHub Pages): a featured film, the programme, a grid of style stills (pressing one runs its template live through `site/embed.html`, one at a time), notes; `node site/build.mjs` → `_site/`, deployed by `.github/workflows/pages.yml`. A new style adds one line to `STYLES` in `site/site.js` and a still `site/media/styles/<style>.jpg` (640×480, a frame of its template); a film adds one line and its poster `site/media/<id>.jpg`. Nothing on the page may run a scene on load |
 | `sandbox/` | One experiment per folder (`YYYY-MM-DD-name/`), indexed in `INDEX.md` |
@@ -44,6 +44,7 @@ node engine/render.mjs sandbox/<exp>/scene.js --size 1920  # MP4
 node engine/reference.mjs compare sandbox/<exp>/scene.js ref.mp4 --times 2,4 --crop 0.3,0.2,0.4,0.4
 node engine/detail.mjs sandbox/<exp>/scene.js ref.mp4 --every 1   # the detail gate (must PASS)
 node engine/reference.mjs grid ref.png --box 426,544,80,90 --zoom 12   # a reference under a measuring grid
+python3 engine/trace.py ref.png sandbox/<exp>/cast/cels/<name>.js --name <name> --eye eyeL:557,446,27,45   # a still's character as a cel
 ```
 
 ## The loop (mandatory)

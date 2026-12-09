@@ -105,6 +105,7 @@ node engine/reference.mjs box ref.mp4 1.75 --color '#302222' --region 150,100,85
 node engine/reference.mjs runs out/stills/t_3.79s.png 0 --row 0.6               # edges along a row
 node engine/reference.mjs face ref.mp4 --body '#d2745e' --from 12 --to 12.5    # face per drawing
 node engine/detail.mjs sandbox/x/scene.js ref.mp4 --times 3.5 --grid 12 --mask 0.27,0.33,0.5,0.34   # the detail gate; --mask leaves out what must not be copied (a logo)
+python3 engine/trace.py ref.png sandbox/x/cast/cels/name.js --name name --group mouth:628,560,705,625 --eye eyeL:557,446,27,45 --preview /tmp/pv.png   # a flat-colour character traced out of a still into a drawing the cel kit paints (CelTrace); needs opencv-python-headless, scikit-image, scipy in a venv; the method is in the replicate skill
 # a scene outside this repo (a folder marked with drawn-by-code.json)
 node engine/new.mjs x --in ../client/marketing/pieces --aspect 9:16
 node engine/serve.mjs --ext ../client/marketing

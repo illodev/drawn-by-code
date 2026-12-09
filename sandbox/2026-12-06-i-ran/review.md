@@ -1539,3 +1539,61 @@ The figures are split between Riku's agents and Akane's.
 
   Where two figures meet (the walkman handed over, the headphones put on, her head on his
   shoulder, joined hands), one figure exports the world point and the other's hands go to it.
+
+## Round 25 (user) · the characters are the worst: traced from target stills
+
+The user watched the whole film's preview (`out/show/iran-preview.mp4`, 304.5 s with the song)
+and answered with twelve stills generated with GPT from the film's own shots, redrawn at the
+finish they want (kept in `private/refs/target/`, not in the repo):
+
+> I generated references with GPT. In general the landscapes, although they have some flaws,
+> above all in the scenes with movement, are not all bad. What is worst are the characters,
+> that is why the references.
+
+**What the stills show against our frames** (side by side, shot by shot): the sets hold up.
+The characters do not: hair as one flat mass where the stills have slate light bands, no shade
+shapes (under the chin, on the neck, on the cloth), bodies as mannequins with tube arms, few
+folds, and faces off model. Twenty-four rounds of specs placed by eye did not close that gap,
+so the method changes.
+
+**The method: a target still is traced, not redrawn.** `engine/trace.py` reads a flat-colour
+figure out of a still and writes a drawing file: every paint as a closed spec, the ink as centre
+lines with their measured weight and free ends, the irises as their own small drawings.
+`styles/cel-anime/trace.js` (`CelTrace`) paints it with the kit's pencil at the kit's weight, so
+a traced figure sits in a shot with the same line as everything else. Named parts (eyes, mouth,
+blush) move about their own anchors; the irises take the state `Cel.eye` takes.
+
+**First shot: «His face» (#39).** `cast/cels/riku-close.js` is traced from the still of that
+shot (35 paints, 70 shapes, 252 lines); `cast/rikucel.js` animates it as a held cel: the eyes
+open and the irises shrink with `awe`, the mouth opens, the cel jumps for two drawings at the
+hit, the blush fades in with a soft patch under its hatching, the rings run in the irises, and
+the bead of sweat and the three ticks are drawn over it.
+
+| Paint | Still | Film frame (print finish) |
+|---|---|---|
+| skin | `#e79b68` | `#d79f6c` |
+| neck shade | `#c77c55` | `#be764f` |
+| shirt | `#7a7941` | `#716e3f` |
+| shirt shade | `#47492a` | `#444428` |
+| hair | `#282726` | `#2c2d27` |
+| eye white | `#ebbd8f` | `#dbb88f` |
+
+The paints are the still's, turned back through the grade (`CelFilm.paint(c, 'print')`): the
+still is a finished frame, and painted straight the finish cast it twice. What stays apart is
+the look's white, lower than the still's.
+
+**What the tracer got wrong on the way** (all found on the eyes at 4×, none visible in the wide
+view): irises merged with the lashes into one dark blob; thin paint bands read as lines; the
+outline eaten at the figure's edge; brown slivers along the hair; gaps at line junctions; the
+whole face tagged as an eye. Each has its fix in the tool (table in the replicate skill).
+
+**Not done yet:**
+- The other stills' characters: Akane's eyes («Her eyes» #38), Akane with the box («She
+  turns» #36), the carriage pair («The last train» #71), Riku from behind («The video shop»
+  #5), the pair on the clouds («The cloud tops» #93).
+- A traced cel has one pose. Every shot whose character has no still keeps its hand-authored
+  figure until a still for it exists: the list goes to the user.
+- No blink: a shut-eye drawing needs its own still or an authored lid.
+- The stills are also cleaner than our finish (deeper blacks, lighter grain). Noted, not changed:
+  the user asked for the characters.
+

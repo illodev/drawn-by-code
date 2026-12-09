@@ -100,6 +100,49 @@ fine hatching), not a missing object.
 Throwaway probes are fine for one-off questions (a text's ink box, a column scan); when one
 proves useful twice, add it here.
 
+## Tracing a character from a still (`engine/trace.py`)
+
+When the reference for a character is a still (a frame of the reference, or target art the
+user supplies), its drawing is traced, not copied by eye. The tracer reads a flat-colour
+figure inside a closed inked outline and writes a drawing file the cel kit paints
+(`CelTrace`, see **style-cel-anime**): every paint as a closed spec, the ink as centre
+lines with their measured weight, the irises as their own small drawings.
+
+1. **Measure the irises** under a grid (`reference.mjs grid ref.png --box x,y,w,h --zoom 8`):
+   centre and radii of each, to the outer edge of its outline. They go in as
+   `--eye eyeL:cx,cy,rx,ry`.
+2. **Name what will move** with boxes: `--group eyeL:x0,y0,x1,y1 mouth:… blush:…` (a region
+   or a line belongs to a group when its whole bounding box is inside the box; name an
+   eye's group like its `--eye`). Cut away what touches the figure and is not it with
+   `--exclude "x,y;x,y;…"` (a chair's back, a second figure).
+3. **Run it** with `--preview pv.png` and lay the preview beside the still, the face at 4×.
+   What to check: the outline closed all round, the lashes whole, no specks along the hair's
+   edge, the eye whites present.
+4. **Paint it in a dev scene** (`dev/cels/scene.js`: whole, through the finish, the face at
+   3×) and compare with the still at the same framing. Sample five or six paints in both.
+5. **Paints are targets.** The still is a finished frame: pass
+   `paint: (c) => CelFilm.paint(c, look)` so the film's finish lands on the still's colours
+   instead of casting them twice.
+6. **Animate it as a held cel**: the named groups scaled about their own anchors, the
+   irises' state (`look`, `wide`, `rings`, `lightT`), the whole cel moved, marks drawn over
+   it in the drawing's coordinates (`CelTrace.frame`).
+
+Its limits: one drawing per still (a new pose, a turned head or a blink's shut lids need
+their own still or an authored piece); flat colour only (a painted or airbrushed figure
+comes out as many slivers); figures that overlap must be separated with `--include` and
+`--exclude`.
+
+Pitfalls met while building it, each fixed in the tool:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| The iris came out one dark blob with the lash | the iris's dark top and the pupil are the lash's colour and touch it | `--eye`: the ellipse is traced apart at four times the size, and is eye white in the main drawing |
+| Thin bands of paint (an iris's ring) became lines | the black-hat disc was wider than twice a line | `--linemax`: the disc is just wider than the widest line |
+| The outline broke at the figure's edge | the background's mask was grown 5 px back over the ink | grow it 3 px: only the wall's own margin |
+| Brown specks along the hair | the soft edge between black and skin is a few pixels of a third colour | a paint narrower than a line is dropped and its neighbours grow into it |
+| Gaps where lines meet | a junction is several skeleton pixels and each line stopped at its own | every line ends on the junction's centroid |
+| The whole face tagged as an eye | a group took a region by its centroid | the whole bounding box must be inside the group's box |
+
 ## Recipes that worked
 
 - **A character's performance per drawing** (the flower in the montage): a table
@@ -207,4 +250,4 @@ choreography.
 - 2026-11-16 · pier-pressure round 39 · «The colour details need to be improved»: reading flat paints from a soft sheet, never tell a blend from a paint by its SHAPE (thin, small, between two paints, «a mix of its neighbour and the ink»): everything small and thin by right goes with the blends (a glasses' frame, the white disc round a star, a sock's stripes, an eyelet). Read each pixel by what EXPLAINS its colour: seeds where the colour is still; elsewhere a paint seeded nearby, or the mix of two paints that BOTH have seeds nearby, on whichever side of halfway it falls; a still pixel that nothing nearby explains is a paint with no flat pixel (a ridge is never a blend) and becomes a seed with the tone it reaches, mapped afterwards to the paint it is (`sandbox/2026-11-14-pier-pressure/tools/measure.py`). And keep a number for the whole cast (`tools/score.sh`: the share of each sheet off by more than 34 levels) before touching a reading rule: the three crops a user sends are examples, the fault is in every drawing. A better reading makes more and smaller pieces, and every piece the vector stage drops or cannot hold (too small, too thin, a second contour of a component that smoothing split) is a hole the background shows through: count those too (`tools/gaps.py`: ground showing well inside a figure) and make them zero by giving each to its neighbour, never by dropping.
 - 2026-11-16 · pier-pressure round 40 · «The bird takes part of the metal with it», «the cut of the trousers is not right», «some are and others are not»: a drawing split into parts by giving each whole shape and line to the part its centre falls in is not split. Build a map of the part of every pixel (a polygon, and where two things interlock, only certain paints inside it), cut the paints along it and cut each line where it passes from one part to another; a part defined by its paint takes the lines along that paint (its outline). Borders follow the thing (a hem is never a level line). What the sheet never drew (the bollard under a bird's feet) is closed with the neighbour's paint and one line, and that is the only thing added. Check every cut pose apart on a third colour: whole, then each part alone (`dev/parts/scene.js`).
 - 2026-11-17 · pier-pressure round 59 · «She has 2 pupils», «Milo's pupils stay in his glasses»: a faithful copy of a generated sheet copies the generator's drawing mistakes, and every check that compares the copy with the sheet passes them (58 rounds did). Before a generated sheet is read into code, look at IT for what a person would not draw: count the pupils in every eye (`tools/eyes.py` in pier-pressure does it on the sheet: roundish white regions closed in by lines, blobs of black inside them thicker than a line), the fingers on every hand, and whether an object asked to fly loose took a body part with it (glasses «flying off his nose» came with a pair of eyes in them). Mend the sheet, not the code (`MEND` in `tools/green.py`: shapes in sheet pixels painted before reading), so every later conversion keeps the fix. And measure any new reading rule on the whole cast before keeping it: one that cleaned a mottled plaster cost a quarter of every sheet's fidelity and was taken out.
-
+- 2026-12-09 · i-ran round 25 · A character with a target still is traced (`engine/trace.py`), and the trace is checked the way a replica is: the preview beside the still at 4× on the face, then the engine's own render at the still's framing, then the paints sampled in both. The first version read the eyes wrong in three ways the wide view hid (irises merged with the lashes, grey instead of the still's tones, lashes in dashes): judge a trace on its eyes first.
