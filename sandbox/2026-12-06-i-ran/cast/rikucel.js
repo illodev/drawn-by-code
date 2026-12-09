@@ -1,5 +1,7 @@
-// i-ran · cast · Riku's traced cels: his close-up and his back at the shelves. Global: RikuCel.
-// Depends on styles/cel-anime/cel.js, trace.js, film.js and cast/cels/riku-close.js, riku-back.js.
+// i-ran · cast · Riku's traced cels: his close-up, his back at the shelves and him on the
+// carriage's bench. Global: RikuCel.
+// Depends on styles/cel-anime/cel.js, trace.js, film.js and cast/cels/riku-close.js, riku-back.js,
+// riku-seat.js.
 //
 // The drawing is traced (engine/trace.py) from the target still the user supplied for this shot:
 // its paints, its shade shapes, its hair lights and its ink are that still's, measured, and the
@@ -145,5 +147,77 @@ const RikuCel = (() => {
         });
     }
 
-    return { close, ready, back, backReady, NAME };
+    // ---- on the carriage's bench («The last train»)
+    // Traced from the target still of that shot (read three times enlarged: he is small in it),
+    // whole: his face turned to her in three quarters with its iris apart, the hair with its
+    // strokes of light, the tee with its gull and folds, both arms, the two hands on his
+    // thighs with their fingers and nails, the belt, the jeans to the frame's bottom. The
+    // carriage's camera has the still's lens (sets/night.js), so the cel goes where the still
+    // has it and sits on the film's bench as it sits on the still's.
+    const SEAT = 'riku-seat', seenSeat = new Map();
+    // (the hair's strokes of light are lines of their own colours, L* 19–23 over a black of L* 13:
+    // like the back view's they are lifted so the print's black does not swallow them)
+    const stroke = (c) => { const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return Math.max(...v) < 0x40 && Math.max(...v) - Math.min(...v) < 16 && Math.max(...v) > 0x2a ? '#' + v.map((u) => Math.round(u * 1.22 + 6).toString(16).padStart(2, '0')).join('') : c; };
+    const printedSeat = (c, it) => {
+        if (typeof CelFilm === 'undefined' || !CelFilm.paint) return c;
+        const k = it && it.p ? stroke(c) : c;
+        if (!seenSeat.has(k)) seenSeat.set(k, CelFilm.paint(k, LOOK, { hue: 1, white: '#f4cc9c' }));   // (this still's own white: the gull on his tee)
+        return seenSeat.get(k);
+    };
+    const seatReady = () => typeof CelTrace !== 'undefined' && !!CelTrace.get(SEAT);
+    // The car's roll through a seated body, as a field over the still's pixels: his hips stay on
+    // the cushion and everything above them leans a little about them, more the higher it is;
+    // the hands lie on his thighs, below the hips' line, and stay.
+    const HIPS_SEAT = 960, CROWN_SEAT = 506;
+    const rolled = (lean) => (x, y) => { const u = smooth((HIPS_SEAT - y) / (HIPS_SEAT - CROWN_SEAT)); return [x + lean * (HIPS_SEAT - y) * (0.35 + 0.65 * u), y]; };
+    /**
+     * Sitting on the bench, turned to the window in three quarters, his hands on his thighs. st:
+     *   x, y, s   where the still's top left goes and its scale (default: the still's own
+     *             framing on the film's 1440 × 1080)
+     *   lean      the car's roll through him, radians (his upper body about his hips)
+     *   blink     0…1, the lids coming down
+     *   look      [dx, dy] the iris turned, in the still's pixels
+     *   tint      (hex) => colour: a light of the scene over his paints (a lamp going by)
+     *   shadow    a colour: only his silhouette, flat (his cast shadow, laid by the shot)
+     */
+    // His face is 60 pixels wide in this shot. Its lines keep the widths they were traced with
+    // (at the kit's one weight the eye fills with ink), between a hair's and a lash's.
+    const FACE = [786, 566, 852, 640];
+    const within = (l, b) => l.p.every((q) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3]);
+    const inFace = (l) => l.face ?? (l.face = within(l, FACE));
+    // (between two fingers the still's line swells where the seat's dark shows through: drawn at
+    // that ratio the gaps fill fingers six pixels wide, so a hand's lines stop at a little over one)
+    const HANDS_SEAT = [[640, 890, 740, 1010], [760, 930, 890, 1050]];
+    const inHand = (l) => l.hand ?? (l.hand = HANDS_SEAT.some((b) => within(l, b)));
+    // His far eye, five pixels wide on the still: read pixel by pixel under a grid (its patch is
+    // left as skin in the cel's recipe). The white's sliver on the near side, the iris edge-on
+    // (dark above, the grey of its lower third), the lash over it.
+    const FAR = { x: 797.9, y: 597.6, rx: 2.2, ry: 6.4, white: [800.5, 596.3, 1.25, 4.8], low: [798.3, 601.4, 1.5, 2.3], lash: [[795.6, 591.9], [798, 590.7], [801.8, 591.8]], lid: [[795.4, 599.6], [798.4, 601], [801.8, 599.8]] };
+    function seat(g, st = {}) {
+        const d = CelTrace.get(SEAT);
+        if (!d) return;
+        const field = st.lean ? rolled(st.lean) : null;
+        const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1440 / d.w, seed: 'rikuseat', warp: field };
+        if (st.shadow) return CelTrace.draw(g, SEAT, { ...o, paint: () => st.shadow, lines: false, group: { eye: { skip: 1 } } });
+        const E = d.eyes.eye, tint = st.tint, blink = Math.min(1, st.blink ?? 0), pr = tint ? (c, it) => tint(printedSeat(c, it)) : printedSeat;
+        CelTrace.draw(g, SEAT, {
+            ...o, paint: pr,
+            // (the lid comes down on the lower one: the eye's part is squeezed from above; the eye
+            // rides the car's roll with the head, as one piece)
+            group: { eye: { about: [E.x, E.y + E.ry], sy: 1 - 0.82 * blink, ride: 1 } },
+            eye: { look: st.look, lightT: st.lightT, line: 0.5 },
+            weight: (l, usual) => (inFace(l) ? Math.min(1.2, Math.max(0.42, l.w / d.lineW)) : inHand(l) ? Math.min(1.2, usual) : usual),
+            between: (gg) => {
+                const [fx, fy] = field ? field(FAR.x, FAR.y) : [FAR.x, FAR.y], dx = fx - FAR.x, dy = fy - FAR.y, at = (pts) => pts.map((q) => [q[0] + dx, q[1] + dy]);
+                if (blink > 0.5) return Cel.line(gg, at(FAR.lid), { w: Cel.LINE * 0.5, seed: 'rikuseat-lid', press: 0 });
+                const sy = 1 - 0.82 * blink, base = FAR.y + FAR.ry, sq = (y) => base + (y - base) * sy;
+                Cel.fill(gg, Cel.ellipse(FAR.white[0] + dx, sq(FAR.white[1]) + dy, FAR.white[2], FAR.white[3] * sy, 0, 10), pr(d.cols[E.white]));
+                Cel.fill(gg, Cel.ellipse(FAR.x + dx, sq(FAR.y) + dy, FAR.rx, FAR.ry * sy, 0, 12), pr(E.dark));
+                Cel.fill(gg, Cel.ellipse(FAR.low[0] + dx, sq(FAR.low[1]) + dy, FAR.low[2], FAR.low[3] * sy, 0, 8), pr('#8e8a74'));
+                Cel.line(gg, at(FAR.lash).map((q) => [q[0], sq(q[1] - dy) + dy]), { w: Cel.LINE * 0.6, seed: 'rikuseat-lash', press: 0 });
+            },
+        });
+    }
+
+    return { close, ready, back, backReady, seat, seatReady, NAME };
 })();

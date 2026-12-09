@@ -1,5 +1,7 @@
-// i-ran · cast · Akane's traced cels: her close-up (close) and her with the box (box). Global: AkaneCel.
-// Depends on styles/cel-anime/cel.js, trace.js, film.js and cast/cels/akane-close.js, akane-box.js.
+// i-ran · cast · Akane's traced cels: her close-up (close), her with the box (box) and her at
+// the carriage's window (window). Global: AkaneCel.
+// Depends on styles/cel-anime/cel.js, trace.js, film.js and cast/cels/akane-close.js, akane-box.js,
+// akane-window.js.
 //
 // The drawing is traced (engine/trace.py) from the target still the user supplied for «Her
 // eyes»: hair, face, lashes, whites, collar. The still carries a cross-filter's rays and a glow
@@ -277,5 +279,75 @@ const AkaneCel = (() => {
     const eye = (nm) => { const E = CelTrace.get(NAME).eyes[nm]; return { x: E.x, y: E.y, rx: E.rx, ry: E.ry, ...EYES[nm] }; };
     const paint = (c) => printed(c);
 
-    return { close, ready, box, boxReady, arrive, PLACE, point, eye, paint, C, NAME };
+    // ---- kneeling at the carriage's window («The last train»)
+    // Traced from the target still of that shot (read three times enlarged: she is small in
+    // it), whole, from behind: the hair with its strands and lights, both hands flat on the
+    // glass with every finger, the puffed sleeves and their cuffs, the dress with its folds,
+    // the calves, the shoes with their soles. The carriage's camera has the still's lens
+    // (sets/night.js), so the cel goes where the still has it and kneels on the film's bench.
+    const WINDOW = 'akane-window';
+    WHITE[WINDOW] = '#eec79b';   // (her cuffs)
+    const windowReady = () => typeof CelTrace !== 'undefined' && !!CelTrace.get(WINDOW);
+    // The car's roll through her, as a field over the still's pixels: her knees stay on the
+    // cushion and her hands on the glass (the field is nothing round them, the arms give), her
+    // body leans a little about her knees, and the ends of her hair swing after it.
+    const KNEES = 955, TOP = 367, HANDS = [[362, 520], [570, 530]], HAND_BOXES = [[330, 470, 400, 560], [530, 480, 620, 570]];
+    const rolled = (lean, hair) => (x, y) => {
+        if (y >= KNEES) return [x, y];
+        let hold = 1;
+        for (const [hx, hy] of HANDS) hold *= smooth((Math.hypot(x - hx, y - hy) - 42) / 70);
+        const u = smooth((KNEES - y) / (KNEES - TOP));
+        // (the hair hangs from the crown down her back to y 610, between x 388 and 516)
+        const ends = smooth((y - 500) / 110) * smooth((x - 380) / 22) * smooth((524 - x) / 22) * smooth((660 - y) / 40);
+        return [x + (lean * (KNEES - y) * (0.3 + 0.7 * u) + hair * ends) * hold, y];
+    };
+    // His headphones on her head, from behind (she wears them from the pier to first light): the
+    // steel band over the crown, and at each ear the pad's foam between the hair and the dark
+    // shell. The model sheet's paints (cast/akanesolo.js's PH), in the still's pixels: her head
+    // is 144 wide at the ears (x 377…521 at y 440–470) and its crown is at y 367.
+    const PHONES = { foam: '#f08c3a', foamShade: '#c9642a', shell: '#3a3a44', shellLight: '#6f7180', band: '#b9bcc6', bandShade: '#7c8090' };
+    const EAR = { y: 462, l: 379, r: 520, mid: 449.5 };
+    function phones(g, lit, wp) {
+        const col = (c, k = 0.3) => lit(PHONES[c], k);
+        const arc = (rx, ry, a0, a1, n = 18) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return wp(EAR.mid + rx * Math.cos(a), EAR.y + ry * Math.sin(a)); });
+        // the band: a thin steel strip from cup to cup, lying on the hair a little inside its outline
+        const A0 = Math.PI * 1.07, A1 = Math.PI * 1.93, out = arc(69, 91, A0, A1), inn = arc(64.5, 86.5, A1, A0);
+        Cel.piece(g, { shape: [...out, ...inn], fill: col('band', 0.2), seed: 'akwin-band', line: { w: Cel.FINE }, shade: [[[...arc(69, 91, Math.PI * 1.5, A1, 9), ...arc(64.5, 86.5, A1, Math.PI * 1.5, 9)], col('bandShade', 0.5)]] });
+        for (const sd of [-1, 1]) {
+            const cx = sd < 0 ? EAR.l : EAR.r, E = (x, y, rx, ry, n = 14) => Cel.ellipse(x, y, rx, ry, 0, n).map((q) => [...wp(q[0], q[1]), ...q.slice(2)]);
+            // the shell's back, outside; the foam between it and her hair
+            Cel.piece(g, { shape: E(cx + sd * 4.5, EAR.y, 6.5, 13.5), fill: col('shell', 0.3), seed: 'akwin-shell' + sd, line: { w: Cel.FINE }, shade: [] });
+            Cel.fill(g, E(cx + sd * 6.2, EAR.y - 3, 1.8, 6, 8), col('shellLight', 0.2));
+            Cel.piece(g, { shape: E(cx - sd * 2.2, EAR.y, 5.6, 11.5), fill: col('foam', 0.2), seed: 'akwin-foam' + sd, line: { w: Cel.FINE }, shade: [[E(cx - sd * 4.4, EAR.y + 2, 3, 9, 10), col('foamShade', 0.4)]] });
+        }
+    }
+    /**
+     * Kneeling on the bench from behind, her hands on the glass. st:
+     *   x, y, s   where the still's top left goes and its scale (default: the still's own
+     *             framing on the film's 1440 × 1080)
+     *   lean      the car's roll through her, radians; hair: her hair's ends swung, in pixels
+     *   phones    his headphones on her head; light: (colour, k) => css, the set's light for them
+     *   tint      (hex) => colour: a light of the scene over her paints (a lamp going by)
+     *   shadow    a colour: only her silhouette, flat (her cast shadow, laid by the shot)
+     */
+    function atWindow(g, st = {}) {
+        const d = CelTrace.get(WINDOW);
+        if (!d) return;
+        const field = st.lean || st.hair ? rolled(st.lean ?? 0, st.hair ?? 0) : null;
+        const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1440 / d.w, seed: 'akanewindow', warp: field };
+        if (st.shadow) return CelTrace.draw(g, WINDOW, { ...o, paint: () => st.shadow, lines: false });
+        const pr = printer(WINDOW), tint = st.tint;
+        // (between two fingers the still's line swells where the glass's dark shows through: drawn
+        // at that ratio the gaps fill fingers five pixels wide, so a hand's lines stop at a little over one)
+        const inHand = (l) => l.hand ?? (l.hand = HAND_BOXES.some((b) => l.p.every((q) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3])));
+        CelTrace.draw(g, WINDOW, { ...o, paint: tint ? (c) => tint(pr(c)) : pr, weight: (l, usual) => (inHand(l) ? Math.min(1.2, usual) : usual) });
+        if (st.phones) {
+            g.save();
+            CelTrace.frame(g, d, o);
+            phones(g, st.light ?? ((c) => c), field ?? ((x, y) => [x, y]));
+            g.restore();
+        }
+    }
+
+    return { close, ready, box, boxReady, arrive, PLACE, point, eye, paint, C, NAME, window: atWindow, windowReady };
 })();

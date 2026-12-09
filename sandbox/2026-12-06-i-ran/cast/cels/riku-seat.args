@@ -1,0 +1,47 @@
+# Riku on the carriage seat, three-quarter from behind, hands on his knees («The last train»)
+sandbox/2026-12-06-i-ran/private/refs/target/06-carriage-b.png
+sandbox/2026-12-06-i-ran/cast/cels/riku-seat.js
+--name riku-seat
+--cut 648,498,990,1086
+--fg "850,560;820,540;880,580;900,600;800,560;815,610,6;830,640,5;865,625,4;840,660,5;840,720;800,780;880,800;840,880;780,730,6;940,760,6;730,830,6;735,900,6;725,975,7;935,850,6;900,930,6;850,985,7;800,925,4;900,940,4;780,1000;760,1055;900,1060;690,1060;850,1060"
+--bg "700,600;720,700;950,560;960,680;755,520;965,520;680,800;690,900;985,940,6;660,940,6"
+# a head of 150 pixels and an eye of 20: read three times larger
+--scale 3
+--tones 10 --keep 150
+# the seat between each arm and the body is as dark as the line: opened by colour
+--gap 770,870 784,856 930,860
+# the seat's front under his thigh, and the strip of it the cut kept beside his right shin
+--gap 790,1070,22,0 800,1035,22,0 770,1066,22,0 928,1010,16,0
+# the wall between the strands at the left of his head, the sky above and behind it, the sea under his chin
+--gap 771,541,18,0 766,568,18,0 769,590,18,0 803,519,16,0 922,610,16,0 926,575,16,0 912,645,16,0 812,662,16,0
+--gap 780,523,20,0 781,536,20,0 778,538,20,0 761,556,20,0 764,550,20,0 776,590,20,0 782,596,20,0 789,610,20,0
+--gap 914,626,18,0 909,633,18,0 890,643,18,0 889,653,18,0 916,616,25,0 915,589,25,0
+# strands finer than the cut keeps: the two tips on top, the three at the back of the crown
+--add "800.5,507.5;803,508;808,512;812,516;812,521;809,520;805,515;802,511"
+--add "847.5,506;849.5,506.5;851,511;853.5,516;856,519;846,520;847.5,513"
+--add "895.3,526.5;897.2,527;899,540;900.5,549;895,549;896,538"
+--add "900,548;915,541;916.5,542.5;902,550.5"
+--add "905,551;911,552;917.5,556.5;917,558.5;911,557.5;906,558"
+# at three times the size the cut also takes the wall panel beside his shoulder and the sill behind his sleeve
+--exclude "648,640;775,640;775,668;789,676.5;782.5,683;776.5,691;772.5,699;768.5,709;764.5,717;759.5,724;754.5,733;748.5,745;742.5,757;740.5,762;741,768;648,768"
+--exclude "957,726;1000,726;1000,763;966,763;962,750;958,736"
+--exclude "912.5,586;918,586;918,593;914,593"
+--gap 903,538,16,0 892,533,16,0
+# the wall along the far side of his face and jaw, a piece of the window's edge above his hair, the sea over his shoulder
+--exclude "784,598;791,598;791.2,606;791.4,611;791.7,618;792.1,622;793,626;794.2,629.3;795,632;797.3,640.3;800.7,646;806,649;806,652;784,652"
+--exclude "784,514;794.5,514;794.5,523.3;784,526"
+--exclude "775,660;821,660;821,667;817.5,670;807,672;797,675.3;788.5,678.7;782,683.5;778,690;775,690"
+# black hair: its shine is a few strokes finer than a line
+--strokes 3
+--group eye:816,586,844,616
+--eye eye:826,601.5,5,10.5
+# the wall's dark stripe between the strands, too close to the hair's own edge for a flood: measured under an 11x grid
+--exclude "772,533;777,532.8;784,535.5;784,537;780,538.5;776,541;772.5,544;772,546"
+--exclude "772,527;772,531;776,530;781,527.5;785,525.8;790,524.3;794,523.3;794,519;784,520"
+--exclude "761,545;771,545;768,549;766,552.5;764.5,555;765,557.5;771,558.5;771,564;761,564"
+# the sea behind the strands at the back of his head, and a lamp on the far shore that touched them
+--exclude "914.5,619;921,614;921,640;896.5,640;897,636.5;900,632;902,628;904.5,622;906,621;907,628;909,624;911.5,621.5"
+--exclude "914,613.5;921,613.5;921,619;914,619"
+# his far eye is five pixels wide: a trace makes a tangle of it. Its patch is left as skin and the
+# eye is drawn over the cel from the still read pixel by pixel (cast/rikucel.js)
+--blank "795.5,591.5,802.5,605.5>806,604"

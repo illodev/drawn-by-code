@@ -201,7 +201,10 @@ const Night = (() => {
 
     // ---- the cameras (car metres)
     const TVIEWS = {
-        train: { kind: 'train', eye: [0, 1.18, -0.92], f: 860, cx: 720, cy: 575, marks: { akane: [-0.62, SEAT.top, 1.02], riku: [0.28, SEAT.top, 0.98] } },
+        // (the lens and the horizon's height are the target still's of this shot, measured on its
+        // window: 347 high from y 395, where a 860 lens at cy 575 gave 312 from 388. The cast's
+        // traced cels then sit on this bench at the still's own size.)
+        train: { kind: 'train', eye: [0, 1.18, -0.92], f: 958, cx: 720, cy: 603, marks: { akane: [-0.62, SEAT.top, 1.02], riku: [0.28, SEAT.top, 0.98] } },
         window: { kind: 'train', eye: [-0.5, 1.25, -0.6], f: 1350, cx: 720, cy: 560, marks: { akane: [-0.62, SEAT.top, 1.02], riku: [0.28, SEAT.top, 0.98] } },
     };
 

@@ -83,8 +83,36 @@
     // her. The sweeps are the set's (Night.trainLight) and light both figures.
     function train(g, t, env) {
         const v = 'train', m = marks('Night', v), a = nightAt(m.akane, [-0.62, 0.45, 1.02]), r = nightAt(m.riku, [0.28, 0.45, 0.98]);
+        // When their traced cels are there (cast/rikucel.js, cast/akanecel.js: the pair of the target
+        // still of this very shot, on the carriage's camera, which has the still's lens), they are
+        // the drawing, held as the still has them: the car's roll goes through both as a lean on
+        // twos (her hands stay on the glass, his on his thighs), her hair's ends swing after it,
+        // he blinks once, the passing lamps light them as the set's sweep says, and both throw
+        // their shadow on the moquette as the still's pair does.
+        const cels = typeof RikuCel !== 'undefined' && RikuCel.seatReady?.() && typeof AkaneCel !== 'undefined' && AkaneCel.windowReady?.();
+        const traced = (gg, c) => {
+            const tt = twos(t, T(117)), td = tt - T(117), roll = Night.sway ? Night.sway(tt).roll : 0, lag = Night.sway ? Night.sway(tt - 0.25).roll : 0;
+            const La = lightOf('Night', v, a.x, a.y + 0.45, a.z, t), Lr = lightOf('Night', v, r.x, r.y + 0.45, r.z, t);
+            const lit = (L) => (col, k = 0.3) => CelPaint.css(L(col, k));
+            // the shadows: each silhouette slid down the light on the bench's back and cushion
+            const S = Night.TRAIN.SEAT, bench = [[S.x0, S.backTop, 1.28], [S.x1, S.backTop, 1.28], [S.x1, S.top - S.roll, S.front], [S.x0, S.top - S.roll, S.front]].map((q) => c.pt(q));
+            gg.save();
+            gg.beginPath();
+            bench.forEach((q, i) => (i ? gg.lineTo(q[0], q[1]) : gg.moveTo(q[0], q[1])));
+            gg.closePath();
+            gg.clip();
+            CelPaint.soft(gg, 2.5, (g2) => {
+                AkaneCel.window(g2, { x: -24, y: 7, shadow: '#5b2f4a' });
+                RikuCel.seat(g2, { x: -22, y: 6, shadow: '#5b2f4a' });
+            }, { op: 'multiply', alpha: 0.62 });
+            gg.restore();
+            AkaneCel.window(gg, { lean: roll * 2.2, hair: lag * 520, phones: 1, light: lit(La), tint: (hex) => CelPaint.css(La(hex, 0.3)) });
+            const blink = td >= 1.25 && td < 1.25 + 1 / 12 ? 1 : td >= 1.25 + 1 / 12 && td < 1.25 + 2 / 12 ? 0.5 : 0;
+            RikuCel.seat(gg, { lean: roll * 1.8, blink, tint: (hex) => CelPaint.css(Lr(hex, 0.3)) });
+        };
         const between = (gg) => {
             const c = Night.cam(v);
+            if (cels) return traced(gg, c);
             // he sits on the bench (seat: its top's height) facing into the carriage, looking at her head
             // (AkaneFig.EARS' crown); she kneels on it facing the glass whatever psi says
             RikuFig.sit(gg, camOf(c), r.x, r.z, lightOf('Night', v, r.x, r.y + 0.45, r.z, t), { psi: m.rikuPsi ?? Math.PI, t, look: AkaneFig.EARS?.(a.x, a.z, { view: 'window', y: a.y })?.crown ?? [a.x, a.y + 1.1, a.z], camera: c, seat: r.y, ...BARE });

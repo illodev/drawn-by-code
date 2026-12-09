@@ -10,6 +10,12 @@ drawing with CelTrace (styles/cel-anime/trace.js).
   python3 engine/trace.py ref.png out.js --name riku-close \
       [--exclude "x,y;x,y;x,y" ...]     polygons of the reference that are not the figure
       [--add "x,y;x,y;x,y" ...]         polygons that are the figure whatever the cut says (after --exclude)
+      [--gap "x,y" "x,y,tol,back" ...]  a patch of the set left inside the cut (the seat between an arm and the body,
+                                        the wall between two strands): flooded by colour from the point (within tol,
+                                        default 14) and taken out; where it is as dark as the line it stops a line's
+                                        width short of its edge (back: that distance in pixels, 0 for none)
+      [--fence "x,y;x,y;x,y" ...]       a line no --gap crosses, where the set behind has the figure's own colour
+                                        and no ink parts them (a brown girder against brown hair)
       [--include "x,y;x,y;x,y" ...]     keep only what is inside these polygons
       [--bg "x,y;x,y;..."]              points of the background, for a figure that runs off the
                                         top or the sides (default: the top, left and right borders)
@@ -33,6 +39,9 @@ drawing with CelTrace (styles/cel-anime/trace.js).
                                         pixels in a cell of skin of a hundred thousand, wants 12 and 120
       [--darktones 1]                   a large dark mass is one paint; 3 splits it like any cell (black hair
                                         whose strokes of light are as dark as a line)
+      [--strokes 3]                     thin strokes of light drawn on a black mass (the shine of black hair, too
+                                        fine to be paints): lines of their own colour, from this much lighter
+                                        than the black round them
       [--fine x0,y0,x1,y1 ...]          boxes where two lines run a pixel apart (a pocket's double stitch):
                                         there they are not joined into one band
       [--linemax 5]                     the widest a line gets: anything wider and dark is black paint,
@@ -42,6 +51,15 @@ drawing with CelTrace (styles/cel-anime/trace.js).
       [--erase x0,y0,x1,y1 ...]         cleanup: lines that lie whole inside a box are not the drawing's
       [--blank "x0,y0,x1,y1>x,y" ...]   small lettering does not survive a trace: the box takes the paint at (x, y),
                                         its lines go, and the film sets the words in type over it
+      [--scale 3]                       a small figure (a head of 150 pixels, an eye of 20): the still is read
+                                        enlarged this many times, so its lines and eyes are as large as a close
+                                        shot's. Every coordinate and size in the options, and the drawing written,
+                                        stay in the still's own pixels; --preview comes out enlarged
+      [--peel 0.3]                      the cut ends a little outside the outline, and the set's colour between the
+                                        two would be painted as a halo: a patch with more than this share of its
+                                        own edge on the figure's edge lies outside the outline and is taken off (a
+                                        paint inside it has ink all round). Default: off, or 0.3 with --scale,
+                                        where that margin is wide enough to show
       [--preview out.png]               the trace painted back, to lay beside the reference
 
 A drawing's whole command is kept beside it, one option a line, and run with
@@ -80,6 +98,8 @@ ap.add_argument('--inkmax', type=float, default=38, help='lightness up to which 
 ap.add_argument('--exclude', nargs='*', default=[], action='extend')
 ap.add_argument('--include', nargs='*', default=[], action='extend')
 ap.add_argument('--add', nargs='*', default=[], action='extend')
+ap.add_argument('--fence', nargs='*', default=[], action='extend', help='x,y;x,y;...: a line no --gap flood crosses')
+ap.add_argument('--gap', nargs='*', default=[], action='extend', help='x,y[,tol]: the patch of the set at this point, flooded by colour and taken out of the figure')
 ap.add_argument('--group', nargs='*', default=[], action='extend')
 ap.add_argument('--eye', nargs='*', default=[], action='extend')
 ap.add_argument('--repaint', nargs='*', default=[], action='extend'); ap.add_argument('--erase', nargs='*', default=[], action='extend')
@@ -90,6 +110,7 @@ ap.add_argument('--split', type=float, default=9, help='two colours in one cell 
 ap.add_argument('--merge', type=float, default=6, help='two cells share a paint under this ΔE')
 ap.add_argument('--tones', type=int, default=8, help='how many colours a large cell is first split into (a whole figure in one cell of skin: 12)')
 ap.add_argument('--darktones', type=int, default=1, help='how many colours a large dark mass is split into (black hair with its strokes of light: 3)')
+ap.add_argument('--strokes', type=float, default=0, help='thin strokes of light on a black mass are lines of their own colour, from this much lighter than the black round them (3)')
 ap.add_argument('--fine', nargs='*', default=[], action='extend', help='x0,y0,x1,y1: lines here are finer than a pixel apart (a double stitch) and are not joined')
 ap.add_argument('--keep', type=float, default=0, help='a colour of a cell is a paint from this many pixels, however large the cell (0: from 1.2 % of the cell)')
 ap.add_argument('--open-bottom', action='store_true', help='the figure does not run off the bottom edge')
@@ -98,10 +119,39 @@ ap.add_argument('--cut', help='x0,y0,x1,y1: the figure stands in front of a pain
 ap.add_argument('--fg', help='with --cut: points inside the figure')
 ap.add_argument('--wall', type=float, help='lightness under which the outline stops the background (default: --ink); raise it for a brown outline')
 ap.add_argument('--preview'); ap.add_argument('--verbose', action='store_true')
+ap.add_argument('--peel', type=float, help='a patch with more than this share of its edge on the figure\'s edge lies outside the outline and is taken off (default: off; 0.3 with --scale)')
+ap.add_argument('--scale', type=float, default=1, help='read the still enlarged this many times (a small figure); options and output stay in the still\'s pixels')
 a = ap.parse_args()
 
 img = cv2.imread(a.src)
 if img is None: sys.exit('cannot read ' + a.src)
+H0, W0 = img.shape[:2]
+ZOOM, OX, OY = a.scale, 0, 0
+if ZOOM != 1:
+    # A figure a few hundred pixels tall has lines of two pixels and eyes of twenty: under the sizes
+    # every pass below works at. The still is enlarged (only round the cut's box, when there is one),
+    # the options are taken to the enlarged pixels here, and the drawing is taken back to the still's
+    # at the end.
+    if a.cut:
+        cx0, cy0, cx1, cy1 = [int(float(v)) for v in a.cut.split(',')]
+        OX, OY = max(0, cx0 - 40), max(0, cy0 - 40); img = img[OY:min(H0, cy1 + 40), OX:min(W0, cx1 + 40)]
+    img = cv2.resize(img, None, fx=ZOOM, fy=ZOOM, interpolation=cv2.INTER_CUBIC)
+    def to(t, kinds):                                         # kinds: one letter a number — x, y, s (a size), n (left as it is)
+        v = t.split(','); f = {'x': lambda q: (q - OX) * ZOOM, 'y': lambda q: (q - OY) * ZOOM, 's': lambda q: q * ZOOM, 'n': lambda q: q}
+        return ','.join('%.2f' % f[kinds[i]](float(q)) for i, q in enumerate(v))
+    pts_to = lambda t, kinds='xys': ';'.join(to(q, kinds) for q in t.split(';'))
+    named = lambda t, kinds: t.split(':')[0] + ':' + to(t.split(':')[1], kinds)
+    a.exclude, a.include, a.add, a.fence = [[pts_to(e) for e in l] for l in (a.exclude, a.include, a.add, a.fence)]
+    a.fine, a.erase = [[to(e, 'xyxy') for e in l] for l in (a.fine, a.erase)]
+    a.group = [named(e, 'xyxy') for e in a.group]; a.eye = [named(e, 'xyss') for e in a.eye]
+    a.repaint = ['>'.join(to(h, 'xy') for h in e.split('>')) for e in a.repaint]
+    a.blank = [to(e.split('>')[0], 'xyxy') + '>' + to(e.split('>')[1], 'xy') for e in a.blank]
+    a.gap = [to(e, 'xyns') for e in a.gap]
+    if a.bg: a.bg = pts_to(a.bg)
+    if a.fg: a.fg = pts_to(a.fg)
+    if a.cut: a.cut = to(a.cut, 'xyxy')
+    if a.peel is None: a.peel = 0.3
+    a.linemax *= ZOOM; a.keep *= ZOOM * ZOOM; a.minarea = int(a.minarea * ZOOM * ZOOM)
 H, W = img.shape[:2]
 ms = cv2.pyrMeanShiftFiltering(img, 7, 20)                    # flat paints, grain gone, edges kept
 bil = cv2.bilateralFilter(img, 7, 30, 5)
@@ -129,10 +179,10 @@ if a.cut:
     pts = lambda t, r: [((int(float(v[0])), int(float(v[1]))), int(float(v[2])) if len(v) > 2 else r) for v in (q.split(',') for q in t.split(';'))] if t else []
     x0, y0, x1, y1 = [int(float(v)) for v in a.cut.split(',')]
     gm = np.full((H, W), cv2.GC_BGD, np.uint8); gm[y0:y1, x0:x1] = cv2.GC_PR_FGD
-    for q, r in pts(a.fg, 9): cv2.circle(gm, q, r, cv2.GC_FGD, -1)
-    for q, r in pts(a.bg, 14): cv2.circle(gm, q, r, cv2.GC_BGD, -1)
+    for q, r in pts(a.fg, int(9 * ZOOM)): cv2.circle(gm, q, r, cv2.GC_FGD, -1)
+    for q, r in pts(a.bg, int(14 * ZOOM)): cv2.circle(gm, q, r, cv2.GC_BGD, -1)
     seeded = np.zeros((H, W), np.uint8)
-    for q, r in pts(a.bg, 14): cv2.circle(seeded, q, 2, 1, -1)
+    for q, r in pts(a.bg, int(14 * ZOOM)): cv2.circle(seeded, q, 2, 1, -1)
     def filled(m):
         # holes are the figure's, except one a point of the set was given in (the gap inside an arm akimbo)
         f = ndi.binary_fill_holes(m).astype(np.uint8)
@@ -143,18 +193,42 @@ if a.cut:
     cv2.grabCut(img, gm, None, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_MASK)
     g = cv2.morphologyEx(((gm == cv2.GC_FGD) | (gm == cv2.GC_PR_FGD)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     n, cc, st, _ = cv2.connectedComponentsWithStats(g, 8)
-    g = filled((cc == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8))
+    # (the largest piece, and any other a point of the figure is in: a forearm beyond its cuff, a calf
+    # under a hem, which the colour cut parts from the body along the line between them)
+    own = {1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))} | {int(cc[q[1], q[0]]) for q, r in pts(a.fg, 1) if 0 <= q[1] < H and 0 <= q[0] < W and cc[q[1], q[0]]}
+    g = filled(np.isin(cc, list(own)).astype(np.uint8))
     # (a shade as dark as the line, a strand of hair in shadow, is not a wall: only the rim of a
     # dark mass is, as deep as a line is wide, so the shade's inside can be reached like any paint)
     dk = (Lm < (a.wall or a.ink)).astype(np.uint8)
     rim = cv2.dilate((dk & (cv2.distanceTransform(dk, cv2.DIST_L2, 3) <= a.linemax / 2 + 1)).astype(np.uint8), np.ones((3, 3), np.uint8))
-    band = cv2.dilate(g, ell(13)); free = ((1 - rim) & band).astype(np.uint8)
+    near = lambda n: ell(int(n * ZOOM) // 2 * 2 + 1)                # (sizes in the still's pixels)
+    band = cv2.dilate(g, near(13)); free = ((1 - rim) & band).astype(np.uint8)
     n, cc = cv2.connectedComponents(free, connectivity=4)
-    ids = np.unique(cc[(cv2.erode(g, ell(5)) == 1) & (free == 1)])
+    ids = np.unique(cc[(cv2.erode(g, near(5)) == 1) & (free == 1)])
     reach = np.isin(cc, ids[ids > 0]).astype(np.uint8)
-    fig = filled((reach | (rim & cv2.dilate(reach, ell(7)) & band)).astype(np.uint8))
-    for q, r in pts(a.bg, 14): cv2.circle(fig, q, r, 0, -1)   # (and a point of the set is never the figure)
+    fig = filled((reach | (rim & cv2.dilate(reach, near(7)) & band)).astype(np.uint8))
+    for q, r in pts(a.bg, int(14 * ZOOM)): cv2.circle(fig, q, r, 0, -1)   # (and a point of the set is never the figure)
 for e in a.exclude: cv2.fillPoly(fig, [poly(e)], 0)
+for e in a.gap:
+    # A patch of the set the cut kept: every pixel within tol of the point's colour that the point
+    # reaches. A light patch stops at the ink by itself. A patch as dark as the ink (a seat in shadow
+    # between an arm and the body) runs on along the lines, so it is opened by a line's width, only
+    # the part the point is in is kept, and it is pulled back so the outline stays the figure's.
+    v = [float(q) for q in e.split(',')]; gx, gy, tol = int(v[0]), int(v[1]), (v[2] if len(v) > 2 else 14)
+    back = int(v[3]) if len(v) > 3 else (int(round(a.linemax / 2 + 0.5)) if Lm[gy, gx] < (a.wall or a.ink) + 4 else 0)
+    fm = np.zeros((H + 2, W + 2), np.uint8)
+    for f in a.fence: cv2.polylines(fm, [poly(f) + 1], False, 1, max(2, int(round(ZOOM))))
+    cv2.floodFill(ms.copy(), fm, (gx, gy), 0, (tol,) * 3, (tol,) * 3, 4 | cv2.FLOODFILL_FIXED_RANGE | cv2.FLOODFILL_MASK_ONLY | (1 << 8))
+    patch = (fm[1:-1, 1:-1] == 1).astype(np.uint8)
+    for f in a.fence: cv2.polylines(patch, [poly(f)], False, 0, max(2, int(round(ZOOM))))
+    if back:
+        k = int(round(a.linemax)) | 1
+        n, pc = cv2.connectedComponents(cv2.morphologyEx(patch, cv2.MORPH_OPEN, ell(k + 2)), connectivity=4)
+        patch = cv2.erode((pc == pc[gy, gx]).astype(np.uint8), ell(2 * back + 1)) if pc[gy, gx] else np.zeros_like(patch)
+    if a.figure: print('  gap %d,%d: %s, %d px of the cut' % (gx / ZOOM + OX, gy / ZOOM + OY, '#%02x%02x%02x' % tuple(int(c) for c in ms[gy, gx][::-1]), int((patch & fig).sum() / ZOOM / ZOOM)), file=sys.stderr)
+    fig[patch == 1] = 0
+    if not back:                                              # (a flood runs into the soft side of a line: the ink that borders what is left stays the figure's)
+        fig |= ((patch == 1) & (Lm < (a.wall or a.ink)) & (cv2.dilate(fig, ell(int(a.linemax * 0.7) // 2 * 2 + 1)) == 1)).astype(np.uint8)
 for e in a.add: cv2.fillPoly(fig, [poly(e)], 1)            # (drawn by hand where the still gives no edge: black hair on a black shadow)
 if a.include:
     keep = np.zeros_like(fig)
@@ -162,7 +236,9 @@ if a.include:
     fig &= keep
 n, cc, st, _ = cv2.connectedComponentsWithStats(fig, 8)
 fig = (cc == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
-if a.figure: cv2.imwrite(a.figure, fig * 255)
+if a.figure:                                                  # (at the still's size: it is laid over the still)
+    whole = np.zeros((H0, W0), np.uint8); small = cv2.resize(fig * 255, (int(round(W / ZOOM)), int(round(H / ZOOM))), interpolation=cv2.INTER_NEAREST)
+    whole[OY:OY + small.shape[0], OX:OX + small.shape[1]] = small; cv2.imwrite(a.figure, whole)
 
 # the irises: traced apart (6), so here their ellipses hold neither ink nor paint
 eyes = []
@@ -192,10 +268,32 @@ line = joined
 n, cc, st, _ = cv2.connectedComponentsWithStats(line, 8)
 line[np.isin(cc, np.nonzero(st[:, cv2.CC_STAT_AREA] < 14)[0])] = 0     # grain is not ink
 line &= (1 - black) & (1 - iris_ink)
+glint = np.zeros_like(line)
+if a.strokes:
+    # The shine on black hair is a few strokes thinner than a line and hardly lighter than the black:
+    # no paint survives at that size. A white top-hat finds them as the black-hat finds the ink, and
+    # they are written as lines that keep their colour.
+    top = Lb - cv2.morphologyEx(Lb, cv2.MORPH_OPEN, ell(odd(a.linemax + 2)))
+    glint = ((top > a.strokes) & (cv2.erode(black, ell(odd(a.linemax))) == 1)).astype(np.uint8)
+    n, cc, st, _ = cv2.connectedComponentsWithStats(glint, 8)
+    glint[np.isin(cc, np.nonzero(st[:, cv2.CC_STAT_AREA] < 14 * ZOOM * ZOOM)[0])] = 0
+    line |= glint
 
 # 3 · the paints, cell by cell
 free = ((fig == 1) & (black == 0) & (line == 0) & (iris_ink == 0)).astype(np.uint8)   # (an iris's own outline is nobody's paint)
 n, cells, st, _ = cv2.connectedComponentsWithStats(free, 4)
+if a.peel:
+    # The cut ends a little outside the outline. What lies between is the set's colour, in a patch
+    # that has the figure's edge along one whole side (a paint inside the outline has ink all round,
+    # and reaches the edge at most through a break in a line): it would be painted as a halo.
+    edge_of = (free == 1) & (cv2.erode(free, np.ones((3, 3), np.uint8)) == 0)
+    outer = edge_of & (cv2.dilate(1 - fig, np.ones((3, 3), np.uint8)) == 1)
+    ids = np.arange(1, n)
+    share = ndi.sum(outer, cells, ids) / np.maximum(1, ndi.sum(edge_of, cells, ids))
+    strip = np.isin(cells, ids[share > a.peel])
+    if strip.any():
+        fig[strip] = 0; free[strip] = 0; line &= cv2.dilate(fig, np.ones((3, 3), np.uint8))
+        n, cells, st, _ = cv2.connectedComponentsWithStats(free, 4)
 dE = lambda p, q: float(np.linalg.norm(p - q))
 local = []                                                    # (lab centre, pixel count)
 LL = np.full((H, W), -1, np.int32)
@@ -401,7 +499,9 @@ def emit(path):
         pts.append(xy + [1] if corner else xy)
     ln = {'w': round(float(np.median(wd)), 1), 'e': [free_end(path[0]), free_end(path[-1])], 'p': pts}
     # a line that is not dark keeps its own colour (a blush mark, a seam in a lighter thread)
-    if cl[0] > a.inkmax: ln['c'] = '#%02x%02x%02x' % (int(col[2]), int(col[1]), int(col[0]))
+    lit = np.mean([glint[y, x] for y, x in path]) > 0.5      # (a stroke of light on black: its colour is all it is)
+    if cl[0] > a.inkmax or lit: ln['c'] = '#%02x%02x%02x' % (int(col[2]), int(col[1]), int(col[0]))
+    if lit: ln['e'] = [1, 1]                                  # (and it is a stroke of the brush: both ends taper)
     g = group_of(p)
     if g: ln['g'] = g
     for bx in a.erase:
@@ -490,10 +590,18 @@ for nm, cx, cy, rx, ry in eyes:
 
 doc = {'w': W, 'h': H, 'cols': cols, 'regions': regions, 'lines': lines}
 if eyedoc: doc['eyes'] = eyedoc
+if ZOOM != 1:                                                    # back to the still's pixels
+    back = lambda pts: [[round(q[0] / ZOOM + OX, 2), round(q[1] / ZOOM + OY, 2)] + q[2:] for q in pts]
+    rel = lambda pts: [[round(q[0] / ZOOM, 2), round(q[1] / ZOOM, 2)] + q[2:] for q in pts]
+    doc = {'w': W0, 'h': H0, 'cols': cols,
+           'regions': [{**r, 'a': int(r['a'] / ZOOM / ZOOM), 'o': back(r['o']), **({'h': [back(h) for h in r['h']]} if 'h' in r else {})} for r in regions],
+           'lines': [{**l, 'w': round(l['w'] / ZOOM, 2), 'p': back(l['p'])} for l in lines]}
+    if eyedoc: doc['eyes'] = {nm: {**E, 'x': round(E['x'] / ZOOM + OX, 2), 'y': round(E['y'] / ZOOM + OY, 2), 'rx': round(E['rx'] / ZOOM, 2), 'ry': round(E['ry'] / ZOOM, 2),
+                                   'shapes': [{**sh, 'a': int(sh['a'] / ZOOM / ZOOM), 'o': rel(sh['o'])} for sh in E['shapes']]} for nm, E in eyedoc.items()}
 src = json.dumps(doc, separators=(',', ':'))
 with open(a.out, 'w') as f:
     f.write('// Traced by engine/trace.py from a reference still (the still itself is not in the repo).\n')
-    f.write('// %d paints in %d shapes, %d lines. Coordinates are the reference\'s pixels (%d × %d).\n' % (len(cols), len(regions), len(lines), W, H))
+    f.write('// %d paints in %d shapes, %d lines. Coordinates are the reference\'s pixels (%d × %d).\n' % (len(cols), len(regions), len(lines), W0, H0))
     f.write('(() => {\n    CelTrace.add(%s, %s);\n})();\n' % (json.dumps(a.name), src))
 
 if a.preview:

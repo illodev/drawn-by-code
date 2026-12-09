@@ -188,6 +188,37 @@ Look at the cut three ways before the preview: the mask over the still in magent
 1.25×, the cut's outline over 7× crops of every difficult edge (head, nape, each hand, the
 gaps), and only then the preview beside the still.
 
+**A small figure in a wide shot** (`cast/cels/riku-seat.args`, `akane-window.args`: the pair
+in the carriage, a head of 130 px and hands of 40):
+- `--scale 3` reads the still enlarged three times (cropped to the cut's box). Every option
+  and the drawing written stay in the still's pixels. At its own size a face came out as a
+  blob; at 3× it has its iris (`--eye`), its lash and its mouth, and a hand its fingers and
+  nails;
+- **the set seen through the figure** (the seat between an arm and the body, the glass
+  between fingers) is opened with `--gap x,y[,tol[,back]]`: the patch of that colour is
+  flooded from the point and taken out. Sample the point's colour first and read the report
+  (`gap 364,497: #6a3222, 19879 px of the cut`): a point that was on the hair took the head.
+  With `back` 0 the ink bordering what is left stays the figure's, so a hand keeps its
+  outline; a gap as dark as the line is opened and shrunk back by half a line;
+- **where the set has the figure's own colour** (a bridge's girder behind her hand, the
+  colour of her hair in shade) no tolerance tells them apart: `--fence "x,y;x,y;…"` draws a
+  line no gap's flood crosses, measured under a 10× grid along the figure's edge;
+- every piece of the cut that holds an `--fg` point is kept, not only the largest: a dress
+  parts the calves and the shoes from the body, and they need their own points;
+- `--peel` takes off a patch with more than its share (0.3 at a scale) of its edge on the
+  figure's edge: the cut's margin outside the outline, which at 3× grows into a halo of
+  the set's colour round a hand. **The preview's ground hid it**: it was lilac on a lilac
+  ground. Look at the preview over a ground that is not the set's colour;
+- `--strokes 3`: on a head this small the shine on black hair is strokes a pixel wide that
+  no paint keeps; a white top-hat finds them and they are written as lines of their own
+  colour;
+- a detail a few pixels wide (a far eye, five across) comes out a tangle. Leave its patch
+  as skin (`--blank`) and draw it over the cel from the still read pixel by pixel (a 28×
+  crop with every pixel numbered: `FAR` in `cast/rikucel.js`);
+- **check the drawing's own numbers, not only the preview**: its bounds and its eye's
+  centre, printed from the file. The preview is drawn before the output goes back to the
+  still's pixels, and it was right while the file was sixty times too small.
+
 **A medium or full shot** has the same eyes in a tenth of the pixels:
 - `--tones 12 --keep 120`: a large cell (the face) is split into more paints, and a colour
   is kept from 120 px however large its cell, or the eye whites merge into the skin;
@@ -243,6 +274,32 @@ drawing; what the era did with one drawing is what it can do:
 - **A light of the scene on a traced cel** is only what that light adds: the still is the
   room already lit. Take the room's light function at the paint with and without the
   passing light, and add a share of the difference (`segments/shop.js`).
+- **The set takes the still's lens before the cel takes the set's size.** When the still is
+  the film's frame redrawn but its set has other proportions (the carriage's window was 347
+  high on the still and 312 in the film), measure two levels on both (the window's top and
+  its sill) and set the view's focal length and horizon from them (`sets/night.js`, view
+  `train`). The cel then goes in at the still's own size, on the still's own bench. Scaling
+  the figures to the old set would have cut his thighs above the frame's bottom and asked
+  for legs the still does not have.
+- **A vehicle's roll through people who hold on** (`cast/akanecel.js` `window`,
+  `cast/rikucel.js` `seat`): a lean about what rests (her knees, his hips), growing with the
+  height, on twos from the set's own roll; nothing round a hand that is planted; the ends of
+  long hair a quarter of a second behind. A face with a traced iris rides the field as one
+  piece: give its group `ride` (with `about`), or the iris stays while the head goes.
+- **A shadow thrown on the set** is the cel's silhouette (`paint: () => colour`,
+  `lines: false`) slid down the light, clipped to the surface that takes it and multiplied
+  soft (`CelPaint.soft` with `op: 'multiply'`: one layer, so paints that overlap do not
+  darken twice). Without it a traced pair floats in front of a painted bench.
+- **What the story has and the still does not** (his headphones on her, from the pier to
+  first light) is drawn over the cel in its own coordinates from the model sheet's paints,
+  moved by the same field. A detail of the still that stands where it goes (a heart clip
+  where the cup sits) is left out in the recipe (`--blank`).
+- **A face a few pixels tall keeps its lines' own widths.** The kit inks every traced line
+  at one weight, and at that weight an eye 21 px tall fills with ink. `weight: (line,
+  usual) => factor` gives the lines whole inside the face's box their traced ratio (0.42 to
+  1.2 of the kit's line) and stops a hand's lines at 1.2, where the still's line swells
+  between two fingers; `eye: { line: 0.5 }` thins the iris's outline. The body keeps the
+  kit's one weight.
 
 Its limits: one drawing per still (a new pose or a turned head needs its own still or an
 authored piece); flat colour only (a painted or airbrushed figure comes out as many
@@ -260,6 +317,11 @@ Pitfalls met while building it, each fixed in the tool:
 | The whole face tagged as an eye | a group took a region by its centroid | the whole bounding box must be inside the group's box |
 | Black blobs in the hair's shade | every thick dark was painted the line's black | a thick dark keeps its own measured colour |
 | The eye whites merged with the skin | a face is one cell, and five clusters were not enough for it | a large cell is split into up to eight |
+| A small face is a blob, a hand a mitten | at the still's own size an eye is 20 px and a finger 4 | `--scale 3`: the still is read enlarged, options and output stay in its pixels |
+| The hair fell off the head at a scale | the cut's snapping distances were in enlarged pixels: a ring was left between hair and face | every distance of the cut is in the still's pixels and scaled inside |
+| A hand, the calves and the shoes dropped | only the cut's largest piece was kept | every piece with an `--fg` point is kept |
+| A hand lost its outline after a gap | a dark flood ran along the ink | a gap with `back` 0 gives back the ink that borders the figure |
+| A halo of the set round a hand | the cut's margin outside the outline, hidden by a preview ground of the same colour | `--peel`; look at the preview on another ground |
 | The background flooded into the figure, or stopped short of it | a brown outline is lighter than the ink threshold; a night sky is darker than it | `--bg`, `--wall`, and an `--exclude` polygon where ground and line are the same dark |
 | A repaint turned the whole face white | its point was on the face's own paint | patches over 4000 px are refused and reported |
 | Skin and whites came out yellowish under the finish | their red is beyond the look's white and was clipped alone | `CelFilm.paint(c, look, { hue: 1 })` |
@@ -392,4 +454,6 @@ choreography.
 - 2026-12-09 · i-ran round 26 · Replacing one shot's character with a traced one moves the problem to the cut before it: «The gust» landed on the traced Akane and «She turns», the shot before, still ended on the authored one, a different girl in the same place. Render the shots on both sides of every shot that changes, and carry the change back until a cut hides it (here: the turn lands on the cel, and her authored drawings take the still's paints).
 - 2026-12-09 · i-ran round 27 · A whole figure in front of a painted set took six passes of the cut before the drawing was worth looking at, and every one was found by looking at the mask, never at the preview: the gaps inside the arms filled, the head a block (black hair on black shadows: the still has no edge there, the outline is given by hand from a crop with the darks opened up), tapes on the shoulder, the walkman's dark face gone. Budget the cut as its own step with its own checks (mask in magenta, outline over 7× crops) and put every decision in the recipe file with its reason.
 - 2026-12-09 · i-ran round 27 · The still's values are not the film's: its black is deeper than the film's print reaches, so a detail a few steps above black (strokes of light in black hair) sinks. Measure the detail's step on the still and on the film's frame, and keep the step, not the value.
+- 2026-12-09 · i-ran round 28 · Two small figures in a wide still (a carriage, both whole) took five new options of the tracer, and each came from one look at the right picture: the mask (a seed punches a disc, a gap opens the whole patch), a point's sampled colour (the «seat» under a point was hair), the cut over a ground of another colour (the halo), the drawing's printed bounds (the file was sixty times too small under a correct preview). The film then matched the still by moving the set's lens to the still's, never the figures to the set.
+- 2026-12-09 · i-ran round 28 · A traced pair needs four things from the shot to stop looking pasted on: the set's light over its paints, its shadow on what it sits on, the vehicle's motion through it on twos, and whatever the story put on it (his headphones on her). All four are drawn from the cel's own data (silhouette, field, coordinates), so none needed a second drawing.
 - 2026-12-09 · i-ran round 25 · A character with a target still is traced (`engine/trace.py`), and the trace is checked the way a replica is: the preview beside the still at 4× on the face, then the engine's own render at the still's framing, then the paints sampled in both. The first version read the eyes wrong in three ways the wide view hid (irises merged with the lashes, grey instead of the still's tones, lashes in dashes): judge a trace on its eyes first.

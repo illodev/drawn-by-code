@@ -59,11 +59,17 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
   is (closed specs of flat paint, lines through control points), measured instead of placed
   by eye, and the kit inks it with its own pencil at its own weight.
   `CelTrace.draw(g, name, { x, y, s, at, rot, flip, group, eye, eyes, paint, between, ink,
-  only, warp, seed })`:
-  - `group: { mouth: { about, sx, sy, dx, dy, rot, alpha, skip } }` moves, fades or leaves
-    out a named part (the boxes given to the tracer);
-  - `eye: { look, wide, rings, ringT, lightT }` is the state of the traced irises, as
-    `Cel.eye`'s;
+  only, warp, weight, lines, seed })`:
+  - `group: { mouth: { about, sx, sy, dx, dy, rot, alpha, skip, ride } }` moves, fades or
+    leaves out a named part (the boxes given to the tracer). `ride`: under a `warp` that
+    carries the whole head, the part is moved as one piece by what the field does at its
+    `about`, its iris with it (an iris is never warped);
+  - `eye: { look, wide, rings, ringT, lightT, line }` is the state of the traced irises, as
+    `Cel.eye`'s (`line`: the iris's outline as a factor of `Cel.FINE`);
+  - `weight: (line, usual) => factor of Cel.LINE`. The kit inks a traced line at one weight
+    (or at its own ratio when it is much heavier than the drawing's usual line). A face a
+    few pixels tall in a wide shot is the exception: its lines keep the widths they were
+    traced with, or the eye fills with ink (`cast/rikucel.js`, `seat`);
   - `paint: (css) => css` maps every paint. A target still is a finished frame, so its
     colours are targets: pass `(c) => CelFilm.paint(c, look, { hue: 1 })`;
   - `between(g)` draws over the paints and under the ink (a blush's soft patch, a packet's
@@ -573,6 +579,8 @@ showing anything:
 - 2026-12-09 · i-ran round 25 · When a target still exists for a character's pose, trace it (`engine/trace.py` → `CelTrace`), never redraw it by eye: after twenty rounds of hand-placed specs the user still called the characters the worst part of the film («what is worst are the characters, that is why the references»), and the first traced close-up landed on the target in one pass. A character authored by eye came out flat for reasons a trace gets for free: the hair's light bands, the shade shapes under the chin and on the cloth, the folds, the off-model face. A traced cel is animated the way the period animated a held cel: named parts (eyes, mouth, blush) scaled about their own anchors, the irises' state, the whole cel jumping for two drawings, the genre's marks drawn over it. Each further pose needs its own still.
 - 2026-12-09 · i-ran round 25 · A traced close-up serves every shot that frames the same drawing: the eyes shot uses it whole and the rings shot uses one of its eyes at 2.6× (`AkaneCel.eye('eyeR')` gives the measured iris, pupil and lights, so the rings, the reflection in the pupil and the cross-filter stars sit on the drawing's own geometry). Traced paints are vectors and the line keeps its one weight, so the enlargement holds. What a mixed sequence shows at once is the hand-authored figure in the shot before it: trace the neighbours next.
 - 2026-12-09 · i-ran round 27 · A held cel of a standing figure comes alive with one field over it, built like the body: the pelvis over the standing foot and tipped, the shoulders tipped the other way, the head leaning about the nape a few drawings later, nothing round the hand that rests on the shelf. Each term is a smooth share of the height, so paints and ink bend together and no gap opens; the still's pose is the middle of the move.
+- 2026-12-09 · i-ran round 28 · One line weight at every shot size holds for a body and fails in a face 60 px wide: at 2.6 the lash, the iris's outline and the lines between fingers closed up, and the still's small face read as a dark blot in the film. A traced line inside a small face keeps its traced ratio (down to 0.42 of the kit's line), a hand's lines stop at 1.2, the body keeps the one weight. Check a wide shot's face and hands at 3× beside the still before the whole frame.
+- 2026-12-09 · i-ran round 28 · A figure laid on a painted set reads as a sticker until the set answers it: a flat shadow of its own silhouette on the bench (multiplied, soft, clipped to the bench), the set's passing light on its paints, the set's motion through it. The still had all three; the first frame with only the cel had none.
 - 2026-12-09 · i-ran round 27 · When a target still is the film's own frame redrawn, its figure goes where the still has it (scale 1080 / the still's height) and stands on the film's set as on the still's: check the two places where figure and set meet (the hand at the row beside the upright, the feet or the frame's bottom edge) on the film's frame, not on the still.
 - 2026-12-09 · i-ran round 27 · Tracing one shot of a character changes the shots round it: the insert that follows «The video shop» showed a hand in another skin. Both characters' authored paints are now the stills' (`REF` in `cast/riku.js` and `cast/akane.js`), and before and after frames of every other shot of that character are looked at when they change.
 - 2026-12-09 · i-ran round 26 · Hair that streams in a gust is not a row of points: each lock leaves the mass going down, turns out with the wind and lifts at the tip; it is wide at the root, the locks have different widths and lengths and overlap, and a couple of thin wisps run among them. Straight spikes of one width at one angle read as a comb of thorns; five parallel locks across a face read as bandages (three wide ones overlapping into one sheet on a diagonal read as hair).

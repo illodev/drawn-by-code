@@ -97,51 +97,65 @@ const CelTrace = (() => {
     /**
      * Paint a traced drawing. o:
      *   x, y, s, at, rot, flip   where it goes: the drawing's point `at` lands on (x, y), scaled by s
-     *   group   { name: { dx, dy, sx, sy, about, rot, alpha, skip } }: a named part moved, faded or left out
+     *   group   { name: { dx, dy, sx, sy, about, rot, alpha, skip, ride } }: a named part moved, faded or left out
      *   paint   (css, region) => css: every paint through a light, or one paint changed
      *   ink     the line's colour (default Cel.INK); lines: false leaves the ink out
+     *   weight  (line, usual) => the line's weight as a factor of Cel.LINE (usual: the kit's own
+     *           answer, 1, or its ratio for a heavy line). A face a few pixels tall in a wide shot
+     *           keeps the widths its lines were traced with: at one weight its eye fills with ink
      *   only    (item) => bool: paint just these regions and lines
-     *   eye     { look: [dx, dy], wide, rings, ringT, lightT } for every traced iris (as Cel.eye's state);
-     *           eyes: { name: {…} } for one of them
+     *   eye     { look: [dx, dy], wide, rings, ringT, lightT, line } for every traced iris (as Cel.eye's
+     *           state; line: its outline's weight as a factor of Cel.FINE); eyes: { name: {…} } for one of them
      *   between (g) => {}: drawn over the paints and under the ink, in the drawing's coordinates
      *           (a blush's soft patch, a light on a cheek)
      *   warp    (x, y) => [x, y]: every point of the paints and of the lines moved, in the drawing's
      *           coordinates (hair in a gust, cloth that lifts). It must be continuous and leave
      *           still whatever it does not mean to move: the paints tile the drawing, so a field
-     *           that jumps opens a gap between two of them. Named groups and irises are not warped
-     *           twice: keep the field at zero over them
+     *           that jumps opens a gap between two of them. An iris is not warped: keep the field
+     *           at zero over an eye, or give its group `ride` (with `about`) when the field
+     *           carries the whole head: the part then rides the field as one piece, moved by
+     *           what the field does at `about`, its iris with it
      *   seed    the pencil's seed (two drawings of one figure on screen at once)
      */
     function draw(g, name, o = {}) {
         const d = sheets[name];
         if (!d) return;
         const G = o.group ?? {}, tone = o.paint ?? ((c) => c), seed = o.seed ?? name;
-        const wp = o.warp ? (pts) => pts.map((q) => o.warp(q[0], q[1])) : (pts) => pts;
+        const wp = o.warp ? (pts) => pts.map((q) => o.warp(q[0], q[1])) : (pts) => pts, still = (pts) => pts;
+        // a part that rides the field whole: moved by what the field does at its `about`
+        const ride = (m) => {
+            if (!o.warp || !m || !m.ride) return m;
+            const [ax, ay] = m.about ?? [0, 0], q = o.warp(ax, ay);
+            return { ...m, dx: (m.dx ?? 0) + q[0] - ax, dy: (m.dy ?? 0) + q[1] - ay };
+        };
+        const part = Object.fromEntries(Object.entries(G).map(([nm, m]) => [nm, ride(m)]));
         g.save();
         frame(g, d, o);
         for (const r of d.regions) {
             if (o.only && !o.only(r)) continue;
-            moved(g, r.g && G[r.g], () => {
+            const at = r.g && G[r.g]?.ride ? still : wp;
+            moved(g, r.g && part[r.g], () => {
                 g.beginPath();
-                ring(g, wp(r.P));
-                for (const h of r.H) ring(g, wp(h));
+                ring(g, at(r.P));
+                for (const h of r.H) ring(g, at(h));
                 g.fillStyle = tone(d.cols[r.c], r);
                 g.fill('evenodd');
             });
         }
         for (const [nm, E] of Object.entries(d.eyes ?? {})) {
             if (o.only && !o.only({ g: nm, eye: 1 })) continue;
-            moved(g, G[nm], () => paintIris(g, d, nm, E, { ...o.eye, ...o.eyes?.[nm] }, tone, o.ink ?? Cel.INK, seed));
+            moved(g, part[nm], () => paintIris(g, d, nm, E, { ...o.eye, ...o.eyes?.[nm] }, tone, o.ink ?? Cel.INK, seed));
         }
         if (o.between) o.between(g);
         if (o.lines !== false) {
             const ink = o.ink ?? Cel.INK;
             d.lines.forEach((l, i) => {
                 if (o.only && !o.only(l)) return;
-                moved(g, l.g && G[l.g], () => {
+                const at = l.g && G[l.g]?.ride ? still : wp;
+                moved(g, l.g && part[l.g], () => {
                     // a line much heavier than the drawing's usual one keeps its weight (a lid, a brow)
-                    const heavy = Math.min(3, Math.max(1, l.w / d.lineW));
-                    Cel.stroke(g, wp(l.P), { w: Cel.LINE * (heavy > 1.35 ? heavy : 1), color: l.c ? tone(l.c, l) : ink, taper: [l.e[0] ? 0.3 : 0, l.e[1] ? 0.3 : 0], tip: 0.25, press: 0.08, seed: seed + i });
+                    const heavy = Math.min(3, Math.max(1, l.w / d.lineW)), usual = heavy > 1.35 ? heavy : 1;
+                    Cel.stroke(g, at(l.P), { w: Cel.LINE * (o.weight ? o.weight(l, usual) : usual), color: l.c ? tone(l.c, l) : ink, taper: [l.e[0] ? 0.3 : 0, l.e[1] ? 0.3 : 0], tip: 0.25, press: 0.08, seed: seed + i });
                 });
             });
         }
@@ -181,7 +195,7 @@ const CelTrace = (() => {
                 g.globalAlpha = 1;
             }
         });
-        Cel.line(g, el, { closed: true, w: Cel.FINE, color: ink, press: 0, seed: seed + nm });
+        Cel.line(g, el, { closed: true, w: Cel.FINE * (st.line ?? 1), color: ink, press: 0, seed: seed + nm });
         // the lights belong to the eye's surface: they shimmer on twos and stay put while the iris shrinks
         E.shapes.forEach((sh, i) => {
             if (sh.l) shape(sh, k * (st.lightT == null ? 1 : 1 + 0.07 * Math.sin(Cel.twos(st.lightT) * 9 + i * 2.1)));

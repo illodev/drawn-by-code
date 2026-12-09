@@ -1740,3 +1740,64 @@ the same hand has its index on the spines.
 - The first fold line right of the spine is heavier than the still's.
 
 **Next:** the carriage pair («The last train»), the pair on the clouds («The cloud tops»).
+
+## Round 28 · the pair in the carriage, traced («The last train», #71)
+
+Still on the user's note from round 25 («what is worst are the characters, that is why the
+references»): the wide still of the carriage has both of them whole, she kneeling at the
+window from behind, he sitting turned to her.
+
+**The cels** (`cast/cels/riku-seat.js`, `akane-window.js`, recipes beside them). Both are
+small on the still (a head of 130 px, hands of 40), so the still is read three times
+enlarged (`--scale 3`). His: the face in three quarters with its iris apart, the hair with
+its strokes of light, the tee with its gull and folds, both hands on his thighs with
+fingers and nails, the belt, the jeans to the frame's bottom. Hers: the hair with its
+strands and lights, both hands flat on the glass with every finger, the puffed sleeves and
+cuffs, the dress with its folds, the calves, both shoes with their soles.
+
+**What went wrong on the way, each found by looking:**
+- seeds on the seat between his arm and his body only punched discs; the patch is opened
+  by colour (`--gap`), and three of my first points were on his hair (10,885 px gone);
+- the girder behind her left hand has the colour of her hair in shade: a fence down the
+  hair's edge (`--fence`), measured under a 10× grid;
+- at 3× the hair fell off the head (the cut's distances were in enlarged pixels);
+- the file came out sixty times too small under a correct preview (a scale variable
+  overwritten): the drawing's own bounds and eye are now printed and read;
+- her right hand, calves and shoes were dropped (only the largest piece of the cut was
+  kept): every piece with a point of hers on it stays;
+- a lilac halo round her right hand, invisible on the preview's lilac ground (`--peel`);
+- her left hand lost its outline after the gaps between its fingers: the ink bordering what
+  is left stays hers;
+- his far eye, five pixels wide, was a tangle: left as skin and drawn over the cel from the
+  still read pixel by pixel.
+
+**In the shot.** The still's seat is lower and its window taller than the film's set gave:
+the carriage's camera takes the still's lens (`sets/night.js`: f 958, horizon at 603,
+measured on the window), and the pair goes in at the still's own size. They take the
+set's passing lamps on their paints, throw their shadow on the moquette as the still's
+pair does, lean with the car's roll on twos (her hands stay on the glass, his on his
+thighs, her hair's ends a quarter of a second behind), and he blinks once. She wears his
+headphones (she has them from the pier to first light): drawn over her cel, and the
+still's heart clip, which stands where the left cup goes, is left out.
+
+**The kit** (`styles/cel-anime/trace.js`): `weight` (a small face's lines keep their traced
+widths: at the kit's one weight his eye was a blot), `ride` (a named part with an iris
+rides a field as one piece), `eye.line`. The four older cels and their shots render as
+before.
+
+**The tracer** (`engine/trace.py`): `--scale`, `--gap`, `--fence`, `--strokes`, `--peel`;
+the cut keeps every piece with a figure point. The four older recipes re-run byte for
+byte.
+
+**The hands** (four: hers on the glass, his on his thighs) are the still's own, each beside
+the reference's in `out/show/handcheck-train.jpg`: sent to the user as this shot's hand
+check.
+
+**Still not at the still's level:**
+- his face is softer than the still's under the film's finish: the iris reads as a dark
+  oval with one light, the blush's two strokes are lost;
+- the strokes of light in his hair do not show in the film's print;
+- the still's interior is amber and the film's cream: the pair keeps the still's warm
+  paints on the cooler set.
+
+**Next:** the pair on the clouds («The cloud tops»).

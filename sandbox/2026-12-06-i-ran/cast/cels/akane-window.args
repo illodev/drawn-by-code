@@ -1,0 +1,31 @@
+# Akane kneeling on the seat at the carriage's window, from behind, traced from the wide
+# target still of «The last train».
+#   python3 engine/trace.py @sandbox/2026-12-06-i-ran/cast/cels/akane-window.args
+sandbox/2026-12-06-i-ran/private/refs/target/06-carriage-b.png
+sandbox/2026-12-06-i-ran/cast/cels/akane-window.js
+--name akane-window
+# in front of the window, the sill and the seat: cut out by colour, from points on her (hair,
+# clip, both hands and forearms, sleeves, dress, legs, shoes) and on the set (the glass each
+# side, the gaps between her arms and her body, the seat between her calves)
+--cut 258,360,616,1078
+--fg "460,420;430,480;470,540;440,580;490,500;403,450,4;368,515,6;585,522,6;358,570,5;350,615,5;575,580,5;560,620,5;527,560,6;385,565,6;450,640;450,720;420,800;500,820;380,860;530,870;450,880;405,935,7;485,940,7;315,1010,9;425,1030,9;300,985,8;335,970,7;288,1030,8;322,1040,8;345,1000,6;400,1040,8;440,990,7;415,1000,8;432,968,7;445,972,5"
+--bg "310,450;300,650;560,430;600,650;545,700;350,700;384,612,3;520,612,4;300,760;590,760;290,850;600,900;560,980;280,940;448,932,5;540,1050;380,375;540,375"
+# a head of 130 pixels, hands of 40: read three times larger
+--scale 3
+--tones 10 --keep 150
+# the bridge's girder behind her left hand, between its fingers and beside it; it has the colour of her
+# hair in shade, so a fence runs down the hair's left edge (measured under a 10x grid)
+--fence "389,396;384.5,408;381.5,420;381.2,432;381.5,455;383,466;388.5,471;392,476;392,500;392.5,520;392.5,530"
+--gap 389,505,22,0 389,485,22,0 364,497,18,0 376,497,18,0 353,507,18,0 360,478,18,0 346,494,18,0 386,492,18,0 384,485,18,0
+# the shadows her shoes and her right calf throw on the seat are as dark as the line; the lit seat beside her left shoe
+--gap 448,932 300,1058 330,1052 460,1048 470,1058 452,1020 515,940
+--gap 268,1010,16,0 275,990,16,0 262,1040,16,0 290,965,16,0
+# scraps of the seat's shadow the cut kept beside her left shoe
+--exclude "279,975;294,975;294.5,982;292,988;288,993;279,993"
+--exclude "299,960;306.5,960;306.5,967;303,971;299,971"
+--exclude "325.5,1040;338,1040;338,1054;316,1054;319,1049.5;323,1045"
+# a scrap of the girder between her thumb and forefinger, as dark as the line, came out as a stroke
+--erase 346,495,357,511
+# the heart clip in her hair is where the left cup of his headphones goes, which she wears through
+# the solo (cast/akanecel.js draws them over this cel): the hair goes on under it
+--blank "376,438,420,472>432,500"
