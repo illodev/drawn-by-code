@@ -25,6 +25,10 @@ drawing with CelTrace (styles/cel-anime/trace.js).
                                         to its own outline. A point may carry its radius ("x,y,r"): small
                                         for a thin part or for a gap between an arm and the body
       [--wall 45]                       the outline that stops the background, when it is brown rather than black
+      [--reach 13]                      how far outside the colour cut its outline is looked for. A black outline is found
+                                        from that far; a brown one with breaks in it lets the search out through every
+                                        break, and the set is painted round the figure as a halo as wide as this: 3,
+                                        and the cut's own edge stands
       [--group eyeL:480,375,640,510 ...] name what falls in a box (to move or hide it later); the paint round
                                         a named part is laid under it, so what it uncovers is never a hole
       [--eye eyeL:557,446,27,45 ...]    an iris as an ellipse (centre, radii) measured under a grid
@@ -117,6 +121,7 @@ ap.add_argument('--open-bottom', action='store_true', help='the figure does not 
 ap.add_argument('--bg'); ap.add_argument('--figure')
 ap.add_argument('--cut', help='x0,y0,x1,y1: the figure stands in front of a painted set and is cut out of this box by colour')
 ap.add_argument('--fg', help='with --cut: points inside the figure')
+ap.add_argument('--reach', type=float, default=13, help='with --cut: how far outside the colour cut the outline may lie, in pixels (a brown outline with breaks in it: 3)')
 ap.add_argument('--wall', type=float, help='lightness under which the outline stops the background (default: --ink); raise it for a brown outline')
 ap.add_argument('--preview'); ap.add_argument('--verbose', action='store_true')
 ap.add_argument('--peel', type=float, help='a patch with more than this share of its edge on the figure\'s edge lies outside the outline and is taken off (default: off; 0.3 with --scale)')
@@ -202,7 +207,7 @@ if a.cut:
     dk = (Lm < (a.wall or a.ink)).astype(np.uint8)
     rim = cv2.dilate((dk & (cv2.distanceTransform(dk, cv2.DIST_L2, 3) <= a.linemax / 2 + 1)).astype(np.uint8), np.ones((3, 3), np.uint8))
     near = lambda n: ell(int(n * ZOOM) // 2 * 2 + 1)                # (sizes in the still's pixels)
-    band = cv2.dilate(g, near(13)); free = ((1 - rim) & band).astype(np.uint8)
+    band = cv2.dilate(g, near(a.reach)); free = ((1 - rim) & band).astype(np.uint8)
     n, cc = cv2.connectedComponents(free, connectivity=4)
     ids = np.unique(cc[(cv2.erode(g, near(5)) == 1) & (free == 1)])
     reach = np.isin(cc, ids[ids > 0]).astype(np.uint8)

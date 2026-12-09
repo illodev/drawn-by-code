@@ -84,18 +84,48 @@
             Gull.fly(g, at.x + side * (1.9 + 0.5 * (1 - k)) * s, at.y - (1.7 + 0.15 * Math.sin(tt * 2.1 + side)) * s - drop, 0.45 * s, { heading: -Math.PI / 2, bank: side * 0.12, elev: 0.15, flap: w.flap, wrist: w.wrist });
         }
     }
+    // The pair from the front is one traced drawing (cast/paircel.js), at the still's own place in
+    // the frame, over the view's own sky (its horizon across their middles, as the still has it:
+    // their heads stand against the night and the curtains). The rings are laid where each foot
+    // meets the frame, not where a body of that size would stand: the ground point under her
+    // landing foot (row 1040) is 3.67 m from the lens, the one under his (row 875) 5.28 m. (The
+    // still's two figures do not share one ground: their feet and heights put its horizon at row
+    // 251, its clouds put it at about 500; the picture is the clouds' one.) One drawing is one
+    // stride: they come on in leaps, each landing once a beat (hers half a beat before his, as in
+    // the run), up and down whole on twos; what hangs comes a drawing late (her hair's ends, her
+    // hem, his tee); a ring where each lands.
+    const FEET = { akane: [-0.33, 0, 3.67], riku: [0.35, 0, 5.28] }, LEAP = { akane: 15, riku: 12 };
+    const hop = (ph) => { const u = ph - Math.floor(ph); return 4 * u * (1 - u); };
+    function pairFront(g, v, t, o = {}) {
+        const c = Air.cam(v), tt = twos(t, T(149)), ph = (tt - T(149)) / beat, late = 1 / 12 / beat;
+        for (const f of falls(t)) SkyEv.ring(g, c, FEET.riku, f, t);
+        for (const f of falls(t, 0.5)) SkyEv.ring(g, c, FEET.akane, f, t, { R: 0.8 });
+        const upA = LEAP.akane * hop(ph + 0.5), upR = LEAP.riku * hop(ph), wasA = LEAP.akane * hop(ph + 0.5 - late), wasR = LEAP.riku * hop(ph - late);
+        // (she blinks once in the shot, he a beat and a half after her; her mouth closes on her blink)
+        const td = tt - T(155), blink = (at) => (td >= at && td < at + 1 / 12 ? 1 : td >= at + 1 / 12 && td < at + 2 / 12 ? 0.5 : 0);
+        const bA = blink(beat * 3), bR = blink(beat * 4.5);
+        PairCel.air(g, {
+            upA, upR, hairA: 0.8 * (upA - wasA), hemA: 0.7 * (upA - wasA), teeR: 0.5 * (upR - wasR), hairR: 0.3 * (upR - wasR),
+            blinkA: bA, blinkR: bR, mouth: bA ? 0.35 : 1, lightT: tt,
+            tint: o.tint ? (hex) => CelPaint.css(o.tint(hex)) : null,
+        });
+    }
     function aurora(g, t, env) {
         const v = 'aurora', k = 1 - 0.5 * smooth(T(155), T(157), t), t0 = T(155);
         const wl = SkyEv.insideLight ? SkyEv.insideLight(t, k, { t0 }) : null;
         // (the curtains' light on them is a coloured light: it multiplies each paint, so a dark thing
         // stays dark (his black hair must not go green) and the light paints take the mint)
-        const tint = wl ? (col) => { const w = CelPaint.C(wl.col), a = Math.min(0.45, wl.a), c0 = CelPaint.C(col); return c0.map((u, i) => Math.max(0, Math.min(255, u * (1 - a) + u * (w[i] / 255) * a * 1.25))); } : null;
+        const tintOf = (cap) => (wl ? (col) => { const w = CelPaint.C(wl.col), a = Math.min(cap, wl.a), c0 = CelPaint.C(col); return c0.map((u, i) => Math.max(0, Math.min(255, u * (1 - a) + u * (w[i] / 255) * a * 1.25))); } : null);
+        // (the traced pair takes half of it: its skin is the still's own, lighter and yellower than
+        // the rig's, and at the full share a curtain going by left both faces olive for four drawings)
+        const tint = tintOf(0.45), tintCel = tintOf(0.2);
         const run = runAt(t);
         Air.back(g, env, v, t, {
             z: run.d, run: RUN,
             between: (gg) => {
                 SkyEv.inside(gg, env, t, k, { ...Air.VIEWS.aurora.ins, part: 'back', t0 });
-                pair(gg, v, t, { psi: Math.PI, tint });
+                if (typeof PairCel !== 'undefined' && PairCel.ready?.()) pairFront(gg, v, t, { tint: tintCel });
+                else pair(gg, v, t, { psi: Math.PI, tint });
                 gulls(gg, t, Air.mark?.(v, t, { z: run.d }), smooth(t0 + beat * 2, t0 + beat * 4, twos(t, t0)));
                 SkyEv.inside(gg, env, t, k, { ...Air.VIEWS.aurora.ins, part: 'front', t0 });
             },

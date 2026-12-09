@@ -1,0 +1,39 @@
+# The pair hand in hand on the cloud tops, from the front, traced from the target still of
+# «Through the aurora»: both whole, one drawing (their hands are one clasp).
+#   python3 engine/trace.py @sandbox/2026-12-06-i-ran/cast/cels/pair-air.args
+sandbox/2026-12-06-i-ran/private/refs/target/05-clouds-pair.png
+sandbox/2026-12-06-i-ran/cast/cels/pair-air.js
+--name pair-air
+# in front of a painted sky, the aurora and the clouds: cut out by colour, from points on them
+# (hair, faces, collar, sleeves, every arm and hand, dress, tee, trousers, legs, feet) and on
+# the sky (round both heads, between the two, inside her left arm, round the legs and the feet, in
+# the pocket between her hair and its loose strand, beside his sleeve)
+--cut 428,212,978,1066
+--fg "555,330;508,440,4;600,450;625,540;545,392;552,425;520,455;590,455;500,480,6;650,465;540,520;540,565;520,650;600,700;480,760;650,780;560,800;508,520,4;509,600,4;500,655,5;668,480,4;690,520,4;702,572,5;545,880,6;555,950,6;557,1020,6;586,866,4;840,265;790,290,5;895,300,5;835,325;835,352,5;800,420;900,450;840,520;760,470;925,470;750,520,5;738,560,5;932,540,5;935,610,5;800,640;880,640;820,760;860,800;840,862,6;872,792,4"
+--bg "450,300;620,250;720,300;950,260;705,380;705,470;655,530,4;715,660;730,760;720,900;440,520;432,700;450,900;965,400;965,560;955,700;930,850;650,1000;480,1000;780,950;900,950;590,930,5;790,870,5;890,885,5;640,1040;500,1050;495,386,4;497,401,3;497.5,413,3;498,421,2;932,466,3;935,300;955,280;918,342,5;480,358,4"
+# the outline is brown and breaks where the aurora's light rims the hair and the cloth: the colour
+# cut's own edge stands (searching for the outline further out paints the sky round them as a halo)
+--reach 3
+# faces of 95 pixels, eyes of 20 by 25 whose whites are slivers two pixels wide: read three times
+# as large, or a white is narrower than a line and is taken for the soft edge between two paints
+--scale 3
+--tones 12 --keep 150
+--strokes 3
+# a patch at the cut's edge is the set's when a third of its own edge is the figure's edge: his neck
+# and the end of his collar, small cells that touch the edge on two sides, went with that; at a half
+# they stay, and the two pockets of sky the looser rule lets back (between two spikes of his hair,
+# on his forearm's outer edge) are flooded out from a point in each
+--peel 0.5
+--gap "893,300,30" "936,540,22"
+# her hair clip is fifteen pixels of cream on the hair, a paint in one run of the trace and not in
+# the next: the hair's paint takes its place and the film draws the clip
+--blank "586,354,608,367>597,349"
+# her open mouth is twelve pixels by seven with no line under it: its red is traced as a band under
+# the upper lip and the rest as skin. Skin takes its place (and the mark under the lip's), and the
+# film draws the mouth from the pixels' own values, so it can also close
+--blank "538,398,556,412>546,394"
+# the four irises, measured on the pixels' own values row by row (an eye's white is a sliver of low
+# chroma one to three pixels wide between the iris's outline and the lash that closes the eye's
+# corner: under an 8x grid the two read as one, and the ellipse comes out a third too wide)
+--eye aEyeL:529,376,6.2,11.2 aEyeR:565,376.3,7,11 rEyeL:818.8,304.7,5.3,8.3 rEyeR:852.6,304.2,5.4,8
+--group aEyeL:512,357,543,392 aEyeR:548,357,581,393 rEyeL:803,291,830,320 rEyeR:839,291,867,320

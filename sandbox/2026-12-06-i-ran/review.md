@@ -1800,4 +1800,65 @@ check.
 - the still's interior is amber and the film's cream: the pair keeps the still's warm
   paints on the cooler set.
 
-**Next:** the pair on the clouds («The cloud tops»).
+**Next:** the pair above the clouds.
+
+## Round 29 · the pair above the clouds, traced («Through the aurora», #92)
+
+Target still 05 (the two of them hand in hand, coming at the camera over a sea of cloud
+under the aurora) is the film's #92. The pair is traced whole as one cel
+(`cast/cels/pair-air.args` → `pair-air.js`: 102 paints, 86 shapes, 1137 lines) and played by
+`cast/paircel.js` (`PairCel.air`) at the still's own place in the frame.
+
+**What the still asked of the tracer:**
+- its outline is brown and has breaks in it. The cut looks for a figure's outline up to 13
+  px outside the colour cut; through every break the search got out, and the sky was
+  painted round both figures as a halo that wide. New option `--reach` (3 here): the colour
+  cut's own edge stands;
+- two faces 90 and 80 px wide: read at `--scale 3`, `--tones 12 --keep 150`. The four
+  irises were first set by eye under a grid and came out a third too wide, with no whites
+  (an iris is clipped to its eye's white: with none found, it does not paint). Measured
+  again on rows of Lab values (a white here is a sliver one to three pixels wide, told from
+  the skin by its low chroma), all four eyes have their whites, irises and lights;
+- `--peel` at its usual 0.3 took off his neck and the end of his collar (small cells with
+  much of their edge on the figure's): 0.5, and the two pockets of sky that then came back
+  are flooded with `--gap`;
+- her hair clip was a paint in one run and not in the next, and her open mouth traced as a
+  red band over the skin: both are blanked in the recipe and drawn by hand in the module
+  from the still read pixel by pixel (the mouth can then close on her blink);
+- the lines between fingers, a pixel wide and lighter than the outline, are not ink to the
+  tracer: her fist's three and the clasp's three are laid by hand from the still's rows;
+- a seed placed from a crop of the preview landed on his sleeve and not on the sky (a hole
+  in its corner), and each new seed changed the cut somewhere else (streaks of the aurora
+  came in by his head). The mask and the lightness are printed as text before a seed goes
+  in, and the late fixes use the options that touch only their own patch (`--gap`,
+  `--blank`).
+
+**In the shot.** One drawing is one stride, so they do not run: they come on in leaps, each
+landing once a beat (hers half a beat before his), up and down whole on twos; her hair's
+ends, her hem and his tee come a drawing late; she blinks once and her mouth closes on it,
+he blinks a beat and a half later; a ring where each lands; the curtains' light on their
+paints at half the rig's share (at the full share both faces went olive for four drawings).
+
+**The camera, tried wrong first.** The two figures' feet and heights give a horizon (row
+251 of 1080, an eye 1.62 m up), and the view was given that lens. The frame then had the
+cloud sea up to the top quarter, their heads against cloud, and the aurora's far curtains
+(laid out in shares of the frame for a horizon at 500) lying under the horizon as sheets
+of glass. The still's own clouds put its horizon at about row 500: its figures and its
+ground do not share one perspective. The view keeps its own lens (horizon at 500, their
+heads against the night and the curtains, as the still has them) and the rings are laid
+where each foot meets the frame.
+
+**The hands** (the clasp and each one's free fist) are the still's own: whole frame and each
+hand beside the reference's in `out/show/handcheck-pair-aurora.jpg`, sent to the user as
+this shot's hand check with the clip and the comparison.
+
+**Still not at the still's level:**
+- his brows under the fringe and the rim-lit loose strands of his hair are not in the cel;
+- the irises lose contrast under the film's finish (hers read amber with one light, his a
+  dark oval);
+- her hair prints wine-brown, as on her other cels, where the still's is a redder chestnut;
+- the sky is the film's set, not the still's: paler curtains, no stars;
+- a leap on the beat is not a run. A true run needs a second still, of the other stride.
+
+**Next:** the stills not yet used (01 Riku at the window, 03 the carriage's other view, 07
+the town under the aurora, 09 Riku in the store, 11 the avenue, 12 the bridge).

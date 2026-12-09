@@ -4,10 +4,10 @@
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/cels/scene.js --at 0.25,0.75,1.25,1.75 --size 1440
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
-    const SHEETS = [['riku-close', [640, 450]], ['akane-close', [757, 528]], ['akane-box', [885, 400]], ['riku-back', [822, 600]], ['riku-seat', [838, 590]], ['akane-window', [450, 470]]]; // [name, the face's middle in the reference's pixels]
+    const SHEETS = [['riku-close', [640, 450]], ['akane-close', [757, 528]], ['akane-box', [885, 400]], ['riku-back', [822, 600]], ['riku-seat', [838, 590]], ['akane-window', [450, 470]], ['pair-air', [546, 380]]]; // [name, the face's middle in the reference's pixels]
     Motion.scene({
         fps: 24, duration: SHEETS.length * 2, logical: [1440, 1080],
-        uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', 'styles/cel-anime/trace.js', ...SHEETS.map((n) => DIR + 'cast/cels/' + n[0] + '.js'), DIR + 'cast/rikucel.js', DIR + 'cast/akanecel.js'],
+        uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', 'styles/cel-anime/trace.js', ...SHEETS.map((n) => DIR + 'cast/cels/' + n[0] + '.js'), DIR + 'cast/rikucel.js', DIR + 'cast/akanecel.js', DIR + 'cast/paircel.js'],
         shots: SHEETS.map((n, i) => [i * 2, i * 2 + 2, n[0]]),
         draw(g, t, env) {
             Cel.begin(g, env);
@@ -27,11 +27,23 @@
                 if (name === 'riku-seat') return RikuCel.seat(g, { ...o, ...(u < 1.5 ? {} : { blink: u < 1.75 ? 1 : 0.5, lean: 0.012 }) });
                 return AkaneCel.window(g, { ...o, ...(u < 1.5 ? {} : { phones: 1, lean: 0.012, hair: 3 }) });
             }
+            // (the pair above the clouds: the still's own framing, then her head, his head, the clasp,
+            // then alive: a leap out of step, a blink, her mouth closing)
+            if (name === 'pair-air') {
+                const k = 1440 / d.w, on = (px, py, z) => ({ s: k * z, x: 720 - px * k * z, y: 540 - py * k * z });
+                if (u < 1) return PairCel.air(g, {});
+                if (u < 1.2) return PairCel.air(g, on(face[0], face[1], 5));
+                if (u < 1.4) return PairCel.air(g, on(836, 312, 5));
+                if (u < 1.6) return PairCel.air(g, on(712, 580, 6));
+                if (u < 1.8) return PairCel.air(g, { ...on(700, 420, 2), upA: 14, upR: 2, hairA: -4, hemA: -5, teeR: 2, hairR: 1.5, blinkA: 1, mouth: 0.2 });
+                return PairCel.air(g, { ...on(700, 780, 2), upA: 2, upR: 12, hairA: 3, hemA: 4, teeR: -3, hairR: -2, blinkR: 0.5 });
+            }
             if (u < 1) CelTrace.draw(g, name, { s, x: (1440 - d.w * s) / 2 });
             else CelTrace.draw(g, name, { s: s * big, at: face, x: 720, y: 540, eye: u < 1.5 ? {} : { wide: 1, rings: 1, ringT: t * 2.4, lightT: t, look: [3, -2] } });
         },
         post(ctx, t, env) {
-            if (t % 2 >= 0.5 && t % 2 < 1) CelFilm.post(ctx, t, env, { look: 'print' });
+            // (the pair's close views too: their paints are judged as the film shows them)
+            if (t % 2 >= 0.5 && (t % 2 < 1 || SHEETS[Math.min(SHEETS.length - 1, Math.floor(t / 2))][0] === 'pair-air')) CelFilm.post(ctx, t, env, { look: 'print' });
         },
     });
 })();

@@ -219,6 +219,30 @@ in the carriage, a head of 130 px and hands of 40):
   centre, printed from the file. The preview is drawn before the output goes back to the
   still's pixels, and it was right while the file was sixty times too small.
 
+**Two full figures in a wide shot, outlined in brown** (`cast/cels/pair-air.args`: figures
+of 760 and 650 px, faces of 90):
+- `--reach 3`: the cut looks for the figure's outline up to 13 px outside the colour cut. A
+  black outline is found from that far; a brown one with breaks in it lets the search out
+  through every break, and the set is painted round the figure as a halo that wide. With a
+  short reach the colour cut's own edge stands;
+- **an iris is measured on rows of Lab values, not set by eye under a grid.** The white
+  beside it is a sliver one to three pixels wide, told from the skin by its low chroma; set
+  by eye the ellipses came out a third too wide, the whites were lost, and an iris clipped
+  to a white that does not exist does not paint at all. With `--scale 3 --tones 12
+  --keep 150` the whites then stay as paints of their own;
+- `--peel 0.5` where small cells of the figure lie along its edge (a neck, a collar's end:
+  0.3 took them off); the pockets of set the weaker peel lets back are flooded with `--gap`;
+- **what a trace gives in one run and not in the next is not traced**: a hair clip a few
+  pixels wide, an open mouth that came out as a red band over skin. `--blank` it and draw
+  it in the cel's module from the still read pixel by pixel (the mouth can then close);
+- lines a pixel wide and lighter than the outline (between the fingers of a fist) are not
+  ink to the tracer: lay them by hand from the still's rows, a little darker and wider than
+  the still has them, or the film's grain takes them;
+- **a seed is placed on numbers, not on a crop of the preview** (the preview is cropped and
+  enlarged: a «sky» seed landed on a sleeve). Print the mask and the lightness round the
+  point as text first. And every new seed moves the cut somewhere else: once the cut is
+  nearly right, fix with the options that touch only their own patch (`--gap`, `--blank`).
+
 **A medium or full shot** has the same eyes in a tenth of the pixels:
 - `--tones 12 --keep 120`: a large cell (the face) is split into more paints, and a colour
   is kept from 120 px however large its cell, or the eye whites merge into the skin;
@@ -281,6 +305,22 @@ drawing; what the era did with one drawing is what it can do:
   `train`). The cel then goes in at the still's own size, on the still's own bench. Scaling
   the figures to the old set would have cut his thighs above the frame's bottom and asked
   for legs the still does not have.
+- **Before a view takes a still's lens, check that the still has one.** Two standing figures
+  give a horizon from their feet's rows and their heights (`(feet − h) / height in px` is
+  the same share of each body's real height), and the still's ground gives another: on a
+  generated still they need not agree (the pair above the clouds: 251 from the figures,
+  about 500 from the clouds). The view given the figures' horizon showed the cloud sea up
+  to the top quarter, their heads against cloud, and every sky effect laid out in shares of
+  the frame fell under the horizon. The picture is the background's: keep the composition
+  the still shows (their heads against the sky), put the cel at the still's place, and lay
+  what touches the ground (a ring, a shadow) where each foot meets the frame
+  (`z = f · eye / (row − horizon)`), not where a body of that size would stand
+  (`segments/chorus3.js`, `pairFront`).
+- **One drawing is one stride.** A traced pair coming at the camera does not run: it comes
+  on in leaps on the beat (each figure up and down whole on twos, one half a beat after
+  the other, what hangs a drawing late, a blink, a mouth that closes), with the field
+  blended across the hands they hold so the clasp does not tear (`cast/paircel.js`). A true
+  run needs a second still, of the other stride: say so to whoever makes the stills.
 - **A vehicle's roll through people who hold on** (`cast/akanecel.js` `window`,
   `cast/rikucel.js` `seat`): a lean about what rests (her knees, his hips), growing with the
   height, on twos from the set's own roll; nothing round a hand that is planted; the ends of
@@ -322,6 +362,9 @@ Pitfalls met while building it, each fixed in the tool:
 | A hand, the calves and the shoes dropped | only the cut's largest piece was kept | every piece with an `--fg` point is kept |
 | A hand lost its outline after a gap | a dark flood ran along the ink | a gap with `back` 0 gives back the ink that borders the figure |
 | A halo of the set round a hand | the cut's margin outside the outline, hidden by a preview ground of the same colour | `--peel`; look at the preview on another ground |
+| A halo of sky round the whole figure | the cut looks for the outline 13 px outside the colour cut and got out through every break of a brown outline | `--reach 3` |
+| The irises did not paint | set by eye a third too wide: no white was found, and an iris is clipped to its eye's white | measure the ellipse on rows of Lab values; `--scale 3 --keep 150` |
+| A hole in a sleeve; streaks of sky let in far from the fix | a seed placed from a preview crop; every seed moves the whole cut | print the mask round the point first; late fixes with `--gap` and `--blank` |
 | The background flooded into the figure, or stopped short of it | a brown outline is lighter than the ink threshold; a night sky is darker than it | `--bg`, `--wall`, and an `--exclude` polygon where ground and line are the same dark |
 | A repaint turned the whole face white | its point was on the face's own paint | patches over 4000 px are refused and reported |
 | Skin and whites came out yellowish under the finish | their red is beyond the look's white and was clipped alone | `CelFilm.paint(c, look, { hue: 1 })` |
