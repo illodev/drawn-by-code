@@ -1921,6 +1921,23 @@ Clip and comparison (reference beside the film, the three eye drawings):
   with its signs (the user's note was about the characters; the sets were mostly accepted);
 - the mouth and the neck's shade are traced and hidden by the magazine in this shot.
 
+**Round 30b · the headphones had lost their black.** Found after the round was sent, while
+enlarging the cel's collar for the next shots: beside each cup, where its black housing is,
+the cel had a hole, and the band was gone between each shoulder and the neck. The headphones
+are black and grey, the street's own darks, and the cut had taken them for street.
+- Nobody saw it for two reasons, both about where the drawing was looked at. On the cel
+  sheet's cream ground a hole in the figure is a pale band beside the cup, and reads as its
+  rim catching the light. In the shot the left cup sits in the frame's bottom corner, and the
+  dev scene's label covers the bottom 50 px of every frame.
+- Put back from the still with `--add`: the pixels without colour (chroma under 9: the street
+  is navy, the rack cream) that the cut had left out, opened by five pixels so a line of the
+  set does not come with them, each patch two pixels into the figure. A first pass that
+  followed the missing pixels exactly left slits a pixel wide between the patch and the
+  figure, the joint's grey beside one became a cell with the figure's edge along it, and the
+  peel took it for a halo.
+- `dev/clean/scene.js` plays the film as `dev/introb` does, without the label: frames that are
+  judged or shown are rendered from it.
+
 **Next:** the stills not yet used: 03 and 04 (other views of the carriage and the video
 shop, both already traced from their sister stills), 11 (the avenue, walkers a few pixels
 tall), 07 and 12 (landscapes with no character).
