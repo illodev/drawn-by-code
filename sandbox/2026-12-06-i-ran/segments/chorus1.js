@@ -25,6 +25,7 @@
     // two steps.)
     const beat = (B(77) - B(73)) / 16, RSTRIDE = 2.0, RUN = RSTRIDE / beat, RX = -0.6;
     const DOOR = [-8.15, -205.2];
+    const NEAR = 1.2;   // metres in front of a camera's eye: nearer than this a figure is out of the shot
     function runAt(t) {
         const tt = twos(t, T73), d = Math.max(0, (tt - T73) * RUN);
         // from the doors out to the road's line in the first 4 m, then straight up it
@@ -52,7 +53,10 @@
     function out(g, t, env) {
         const w = runAt(t), o = { doorAt: T73 - 0.2, riku: [w.x, w.z], walkman: { at: T73 + 2 / 12 } };
         Crossing.back(g, env, 'front', t, o);
-        runner(g, Crossing.cam('front'), { ...w, psi: Math.atan2(-4.4 - DOOR[0], -200.2 - DOOR[1]) }, crossL('front', w.x, w.z, t));
+        // (he runs past the camera, out of frame; alongside the lens he is not drawn: a body a
+        // few centimetres in front of the eye projects as a flat frame of his shirt, then of his jeans)
+        const c = Crossing.cam('front'), depth = (w.x - c.eye[0]) * c.fwd[0] + (w.z - c.eye[2]) * c.fwd[2];
+        if (depth > NEAR) runner(g, c, { ...w, psi: Math.atan2(-4.4 - DOOR[0], -200.2 - DOOR[1]) }, crossL('front', w.x, w.z, t));
         Crossing.fore(g, env, 'front', t, o);
     }
 

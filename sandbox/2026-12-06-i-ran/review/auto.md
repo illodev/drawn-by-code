@@ -1,29 +1,36 @@
-# Automatic review · sandbox/2026-12-06-i-ran/scene.js
+# Automatic review · sandbox/2026-12-06-i-ran/dev/clean/scene.js (round 34, the whole film)
 
-960×720 px · 24 fps · 304.50 s · 7308 frames
+960×720 px · 24 fps · 304.50 s · 7308 frames, rendered in six parts and joined.
+
+`engine/review.mjs` paints every frame of the film in one browser (about two hours for this
+film) and was stopped; what follows is measured on the render itself with
+`dev/scan.py` (every frame, 160×120 grey: flat frames, and flashes of one to four frames).
 
 ## Warnings
 
-- **Flat frames** (a single color) at 42.00 s, 42.17 s, 42.33 s, 42.50 s, 42.67 s, 42.83 s….
+- **Leader (no shot)** at 268.54–270.17 s («He laughs»: not drawn) and 280.08–285.00 s («The
+  greengrocer»: held back until its hand sheet is approved).
+- The shot list names «Headphones on» and «PLAY» twice (36.50–40.29 / 36.50–40.30 s and
+  40.29–41.92 / 40.30–41.92 s): two segments declare them; the frames are drawn once.
 
-## Motion
+## Flat frames
 
-Energy per second (how much the image changes):
+- 0.00–0.54 s (the opening's fade in), 270.67–271.21 s («White»), and the two leaders.
 
-```
-▄▅▃▃▃▃▄▃▃▃▃▃▄▃▃▃▃▃▄▃▃▃▄▅▃▃▅▄▃▅▄▅▄▄▅▄▅▂▁▂▅▇▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▇▆▄▅▇▇▇█▇▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂▂
-0    5    10   15   20   25   30   35   40   45   50   55   60   65   70   75   80   85   90   95   100  105  110  115  120  125  130  135  140  145  150  155  160  165  170  175  180  185  190  195  200  205  210  215  220  225  230  235  240  245  250  255  260  265  270  275  280  285  290  295  300  
-```
+## Flashes
 
-No still stretches of 1 s or more.
-
-Large jumps outside cuts (can be normal in dense patterns; check whether they bother): 42.00 s, 111.17 s, 115.33 s.
+- None in the committed render.
+- The first pass had one: 120.96 s, four frames («Out»: a runner projected through the
+  camera's eye). Fixed in `segments/chorus1.js` and re-rendered.
 
 ## Speed
 
-Painting: 297 ms/frame cold, 23 ms warm → full render ≈ 168 s at this size.
+Render: 0.5–1.9 s a frame at 960 px with three parts in parallel on four cores (791 s for
+0–51 s, 2348 s for 204–255 s); the whole film in about 65 minutes.
 
 ## Contact sheet
+
+One frame from the middle of every shot.
 
 ![sheet](sheet-1.jpg)
 ![sheet](sheet-2.jpg)

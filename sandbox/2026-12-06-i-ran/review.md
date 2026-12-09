@@ -2137,3 +2137,48 @@ Clip `out/show/postcard1.mp4`, before/after `out/show/postcard1-before-after.jpg
 
 **Next:** a whole-film render for `render/` (the committed one is round 12's, 0–34.5 s); the
 shots with no still (round 31's list, and bar 80's runner).
+
+### Round 34b · the whole film rendered for the first time since round 12, and what it showed
+
+The committed render was round 12's (0–34.5 s). The whole film (304.5 s, 7308 frames) is
+rendered from `dev/clean` in six parts, three at a time (about 65 minutes on four cores at
+960 px), joined, and looked at two ways: a contact sheet of one frame per shot, and a scan of
+every frame (`dev/scan.py`) for flat frames and for flashes of one to four frames.
+
+Found and fixed before anything was shown:
+
+- **«Out» (120.96 s): four frames of flat green, then flat grey with a band.** Riku runs out
+  of the store past the camera, and beside the lens his body, a few centimetres in front of
+  the eye with no near plane, projected as a frame of shirt and then a frame of jeans (two
+  drawings on twos). No still of any round had landed on them; the sheet showed one odd cell
+  and the scan named the four frames. He is not drawn nearer than 1.2 m to the eye
+  (`chorus1.js`: `NEAR`), where he is out of the frame already.
+- **Under the bridge, «Nobody», «The cloud» (133.5–150 s): Riku pale as a ghost.** Sitting
+  against the vending machine he is inside its light, and the set's light is a wash towards
+  the lamp's colour: it lifted his black hair, his line and the shade on his shirt to a pale
+  grey-green. The wash is scaled by each paint's own lightness now (`link.js`: `keepDarks`):
+  lights take the set's light whole, darks a quarter of it. His hair is black again.
+
+Both stretches re-rendered and spliced in by frame number; the scan of the finished file
+reports the opening's fade, «White» and the two leaders, and no flash.
+
+**What the whole film shows that the clips did not:**
+- two holes of leader: «He laughs» (268.5–270.2 s: no drawing of either of them laughing,
+  and no still to trace one from) and «The greengrocer» (280.1–285.0 s: drawn, and held back
+  until its hand sheet is approved);
+- the traced close-ups cut to and from the rig everywhere: the walks and runs (48–130 s),
+  the link under the bridge, the pier («The headphones»), the solo's five places («The crane
+  game», «The video shop», «The ice-cream chest», «The crossing», «The rooftop»), «First
+  light», «She fades», «The look», «The cloud tops». In each of them the faces are the rig's
+  (flat ovals for eyes, no lashes, pale skin), a different pair from the close-ups';
+- «Light in his hand» (228 s) is an arm drawn as a tube with a fist on its end;
+- on «Nobody» his shirt still carries two dark bands from the collar down that read as
+  braces, and his trousers are the pavement's grey.
+
+`render/i-ran.mp4` is the whole film at 960 px, silent (the song is the user's file and is
+not committed); `render/strip.jpg` and `render/i-ran.gif` are cut from it. The copy sent to
+the user carries the song (`out/show/i-ran-film-r34.mp4`, not committed).
+
+**Next:** stills for the poses the rig still plays (listed for the user: the pair standing
+side by side at night, the pair in profile, Riku running towards the camera, Riku walking in
+profile, Riku sitting against the machine, both laughing), then each traced into its shots.

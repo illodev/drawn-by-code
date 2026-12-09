@@ -25,8 +25,18 @@
     };
     // how a figure is lit where it stands: the town's night light when it gives one, else the
     // crossing's night grade (the same blue-grey ramp), else as painted
+    // Against the machine he sits inside its light, and the set's light is a wash towards the
+    // lamp's colour: on him it lifted his black hair, his line and his shirt's shade to a pale
+    // grey-green (a ghost in front of the machine). A wash is scaled by the paint's own
+    // lightness: his lights take the set's light whole and his darks a quarter of it, from the
+    // paint as the night alone leaves it.
+    const NIGHT = [0.5, 0.52, 0.66];
+    const keepDarks = (col, lit) => {
+        const c = CelPaint.C(col), L = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255, u = clamp((L - 0.05) / 0.5), w = 0.25 + 0.75 * u * u * (3 - 2 * u);
+        return [0, 1, 2].map((j) => { const d = c[j] * NIGHT[j]; return d + (lit[j] - d) * w; });
+    };
     const lightAt = (view, x, z, y, t) => (col, k) => {
-        if (typeof Town !== 'undefined' && Town.under) return Town.under(view, col, x, z, y, t, k);
+        if (typeof Town !== 'undefined' && Town.under) return keepDarks(col, Town.under(view, col, x, z, y, t, k));
         if (typeof Crossing !== 'undefined' && Crossing.nightCol) return Crossing.nightCol(CelPaint.C(col));
         return CelPaint.C(col);
     };
