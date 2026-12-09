@@ -17,6 +17,8 @@
 //   CelTrace.box(name, group)                     the bounds of a named group: [x0, y0, x1, y1]
 //   CelTrace.clip(g, name, pick, fn, o)           fn painted inside the regions pick(r) chooses
 //   CelTrace.iris(name, eye, spec)                an iris's tones set by hand, from measurements
+//   CelTrace.regionAt(name, x, y)                 the region painted last at a point (null: the background)
+//   CelTrace.sides(name, line, dist)              the regions on both sides of a traced line, at three points of it
 const CelTrace = (() => {
     const sheets = {};
 
@@ -25,6 +27,7 @@ const CelTrace = (() => {
         for (const r of d.regions) {
             r.P = Cel.path(r.o, true);
             r.H = (r.h ?? []).map((h) => Cel.path(h, true));
+            r.box = r.P.reduce((q, v) => [Math.min(q[0], v[0]), Math.min(q[1], v[1]), Math.max(q[2], v[0]), Math.max(q[3], v[1])], [Infinity, Infinity, -Infinity, -Infinity]);
         }
         for (const l of d.lines) l.P = Cel.path(l.p, false);
         for (const E of Object.values(d.eyes ?? {})) prep(E);
@@ -54,6 +57,31 @@ const CelTrace = (() => {
         if (!E) return;
         Object.assign(E, spec);
         prep(E);
+    }
+    const inRing = (P, x, y) => {
+        let c = false;
+        for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > y !== P[j][1] > y && x < ((P[j][0] - P[i][0]) * (y - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) c = !c;
+        return c;
+    };
+    /** The region painted last at a point of the drawing (null: the background shows there). */
+    function regionAt(name, x, y) {
+        let hit = null;
+        for (const r of sheets[name]?.regions ?? []) if (x >= r.box[0] && x <= r.box[2] && y >= r.box[1] && y <= r.box[3] && inRing(r.P, x, y) && !r.H.some((h) => inRing(h, x, y))) hit = r;
+        return hit;
+    }
+    /**
+     * The regions on the two sides of a traced line, at three points along it, `dist` from it:
+     * six of them (null: the background). What a line belongs to is told by what it parts:
+     * a strand of hair over an eye has hair on one side, a lid's crease skin on both.
+     */
+    function sides(name, l, dist = 4) {
+        const P = l.P, out = [];
+        for (const f of [0.25, 0.5, 0.75]) {
+            const i = Math.round(f * (P.length - 1)), a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], n = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+            const nx = (-(b[1] - a[1]) / n) * dist, ny = ((b[0] - a[0]) / n) * dist;
+            out.push(regionAt(name, P[i][0] + nx, P[i][1] + ny), regionAt(name, P[i][0] - nx, P[i][1] - ny));
+        }
+        return out;
     }
     const lum = (c) => parseInt(c.slice(1, 3), 16) * 0.3 + parseInt(c.slice(3, 5), 16) * 0.59 + parseInt(c.slice(5, 7), 16) * 0.11;
 
@@ -104,8 +132,9 @@ const CelTrace = (() => {
      *           answer, 1, or its ratio for a heavy line). A face a few pixels tall in a wide shot
      *           keeps the widths its lines were traced with: at one weight its eye fills with ink
      *   only    (item) => bool: paint just these regions and lines
-     *   eye     { look: [dx, dy], wide, rings, ringT, lightT, line } for every traced iris (as Cel.eye's
-     *           state; line: its outline's weight as a factor of Cel.FINE); eyes: { name: {…} } for one of them
+     *   eye     { look: [dx, dy], wide, rings, ringT, lightT, line, over } for every traced iris (as Cel.eye's
+     *           state; line: its outline's weight as a factor of Cel.FINE; over: (g, { nm, cx, cy, rx, ry }) => {}
+     *           painted inside the iris over its tones and under its lights, a reflection); eyes: { name: {…} } for one of them
      *   between (g) => {}: drawn over the paints and under the ink, in the drawing's coordinates
      *           (a blush's soft patch, a light on a cheek)
      *   warp    (x, y) => [x, y]: every point of the paints and of the lines moved, in the drawing's
@@ -194,6 +223,8 @@ const CelTrace = (() => {
                 }
                 g.globalAlpha = 1;
             }
+            // what the eye gives back (a sky mirrored in it): over the tones, under the lights
+            if (st.over) st.over(g, { nm, cx, cy, rx: E.rx * k, ry: E.ry * k });
         });
         Cel.line(g, el, { closed: true, w: Cel.FINE * (st.line ?? 1), color: ink, press: 0, seed: seed + nm });
         // the lights belong to the eye's surface: they shimmer on twos and stay put while the iris shrinks
@@ -216,5 +247,5 @@ const CelTrace = (() => {
         g.restore();
     }
 
-    return { add, get, box, draw, clip, frame, iris };
+    return { add, get, box, draw, clip, frame, iris, regionAt, sides };
 })();

@@ -600,5 +600,6 @@
 
     RikuFig.faceLit = faceLit;
     RikuFig.eyesClose = eyesClose;
+    RikuFig.SKY_REFL = { ROOFS, WINS };   // (the town's roofline an eye gives back under the sky: the traced close-up's irises take it too)
     RikuFig.CLOSE_LIT = SHOT;
 })();

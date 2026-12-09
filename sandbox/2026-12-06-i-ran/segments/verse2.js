@@ -19,6 +19,7 @@
     const T89 = B(89), T91 = B(91), T94 = B(94), T96 = B(96), T97 = B(97), T99 = B(99), T102 = B(102), T103 = B(103), T104 = B(104), T105 = B(105);
     const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, u) => a + (b - a) * u;
     const ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
+    const smooth = (a, b, x) => ease((x - a) / (b - a));
     const has = (view) => typeof Town !== 'undefined' && !!(Town.VIEWS ?? {})[view];
     const V = (view) => Town.VIEWS[view];
     const beat = (B(93) - B(89)) / 16;
@@ -126,15 +127,67 @@
     // ------------------------------------------------------------------ bars 94–96: her face in the light
     // Her close-up lit from above, eyes closed; they open towards him (camera left) on bar 95. The
     // column she stands in is behind her head, out of focus (her face is at 880, 415).
+    // The traced close-up (cast/akanecel.js, the still of «Her eyes») when it is loaded: the
+    // still's own framing, a little closer so her hair has room to lift at the frame's edges.
+    // The column's light on a traced cel is what AkaneFig.face lays on her rig (its BEAM): a paint
+    // tinted by the cold light and washed towards its white-violet. A dark paint is washed
+    // less: a lash stays a lash, black hair black.
+    const BEAM_LIGHT = { tint: [0.8, 0.82, 1.18], white: [215, 212, 255] };
+    const beamRGB = (hex, k) => {
+        const c = CelPaint.C(hex).slice(0, 3), w = k * clamp((Math.max(...c) - 40) / 110, 0.2, 1);
+        return c.map((v, i) => { const m = v * BEAM_LIGHT.tint[i]; return m + (BEAM_LIGHT.white[i] - m) * w; });
+    };
+    const beamOn = (k) => (hex) => CelPaint.css(beamRGB(hex, k));
+    // motes rising in the column, slowly, on twos (n of them, of size r, from the seed's own places)
+    function motes(g, tw, n, r, seed, a) {
+        for (let i = 0; i < n; i++) {
+            const h1 = Math.sin((i + seed) * 12.9898) * 43758.5453, h2 = Math.sin((i + seed) * 78.233) * 12345.678;
+            const fx = h1 - Math.floor(h1), fy = h2 - Math.floor(h2);
+            const mx = fx * 1440 + 14 * Math.sin(tw * 0.9 + i), my = 1080 - ((fy * 1180 + tw * (26 + 18 * fx)) % 1180);
+            Cel.fill(g, Cel.ellipse(mx, my, r * (1 + 1.1 * fx), r * (1 + 1.1 * fx), 0, 8), `rgba(246,244,255,${(a * (0.45 + 0.55 * fy)).toFixed(2)})`);
+        }
+    }
+    const HER = { s: (1.035 * 1080) / 1086, at: [724, 543], x: 720, y: 540, opens: [-0.12, 0.3, 0.7] };
     function herFace(g, t, env) {
-        AkaneFig.face(g, env, t, { light: 'beam', events: events(t), open: B(95), back: (gg) => softBack(gg, env, 'ground2', t, { life: false }, 'akane', 1.45, [880, 415], 2.4, 10) });
+        const ev = events(t);
+        if (typeof AkaneCel === 'undefined' || !AkaneCel.ready?.()) return AkaneFig.face(g, env, t, { light: 'beam', events: ev, open: B(95), back: (gg) => softBack(gg, env, 'ground2', t, { life: false }, 'akane', 1.45, [880, 415], 2.4, 10) });
+        const tw = twos(t), n = Math.floor((tw - B(95)) * 12 + 1e-6);
+        softBack(g, env, 'ground2', t, { life: false }, 'akane', 1.45, [735, 520], 5, 14);
+        motes(g, tw, 14, 2.6, 0, 0.8);
+        // the updraft: the long hair at her sides rises and spreads on a slow wave, a new drawing
+        // on twos; nothing of her face moves with it (the field is zero from temple to ear)
+        const lift = clamp(ev.beam), ph = tw * 1.5;
+        const warp = (x, y) => {
+            const k = lift * (smooth(430, 290, x) + smooth(1295, 1400, x));
+            if (!(k > 0)) return [x, y];
+            const side = x < 724 ? -1 : 1;
+            return [x + side * k * (3 + 4.5 * Math.sin(ph * 0.8 - y * 0.006)), y - k * (7 + 4 * Math.sin(ph - y * 0.0075 + side))];
+        };
+        AkaneCel.close(g, { ...HER, lid: n < 0 ? AkaneCel.SHUT : HER.opens[n] ?? 1, look: [-14, -4], lightT: n >= 3 ? t : null, tint: beamOn(0.38 * (0.55 + 0.45 * lift)), warp });
+        motes(g, tw, 7, 1.8, 40, 0.55);
     }
     // ------------------------------------------------------------------ bars 96–97: his face
     // Close on him from low down the bank, lit by her from below, his hair blown back
     // (cast/rikuclose.js; RikuFig.face is intro B's walking face and is not used here). Behind him,
     // out of focus, the night sky over the bank.
+    // The traced close-up (cast/rikucel.js, the still of him at the store's window) when it is
+    // loaded: from the top of his hair to under his chin, so nothing of the headphones the still
+    // has round his neck is in the frame (the walkman is hers in this verse), room on the right,
+    // where he looks. His hair blows back from her light, a new drawing on twos; his eyes are
+    // wide and their lights shimmer.
+    const HIS = { s: 1.405, at: [600, 410], x: 720, y: 540 };
+    const hisCel = () => typeof RikuCel !== 'undefined' && !!RikuCel.windowReady?.();
     function hisFace(g, t, env) {
-        RikuFig.faceLit(g, env, t, { events: events(t), back: (gg) => softBack(gg, env, 'ground', t, { life: false }, 'riku', 3.6, [640, 300], 2.2, 12) });
+        const ev = events(t);
+        if (!hisCel()) return RikuFig.faceLit(g, env, t, { events: ev, back: (gg) => softBack(gg, env, 'ground', t, { life: false }, 'riku', 3.6, [640, 300], 2.2, 12) });
+        softBack(g, env, 'ground', t, { life: false }, 'riku', 3.6, [640, 300], 3, 16);
+        const ph = twos(t) * 2.3;
+        // (zero from his fringe's tips to his chin and over the ear; the collar does not move)
+        const warp = (x, y) => {
+            const k = smooth(1, 1.45, Math.hypot((x - 640) / 330, (y - 540) / 330)) * smooth(760, 640, y);
+            return k > 0 ? [x - k * (9 + 5 * Math.sin(ph - y * 0.012)), y - k * 2.5 * Math.sin(ph * 0.7 + x * 0.01)] : [x, y];
+        };
+        RikuCel.window(g, { ...HIS, wide: 1, lightT: t, phones: false, tint: beamOn(0.32 * (0.6 + 0.4 * clamp(ev.beam))), warp });
     }
     // ------------------------------------------------------------------ bars 97–99: nearer
     // Low behind him on the bank: the cloud glides his way, its light's edge comes up the grass to
@@ -163,7 +216,34 @@
         SE()?.windows(g, env, 'viaduct', t, ev.aurora, x);
     }
     // (an extreme close-up of his eyes, the aurora's curtains mirrored in them: cast/rikuclose.js)
-    function hisEyes(g, t, env) { RikuFig.eyesClose(g, env, t, { events: events(t), mirror: 'aurora' }); }
+    // With the traced close-up: the same drawing as «His face», very close on its eyes, pushing in
+    // a little. Each iris gives the sky back (SkyEv.auroraPatch inside it, mirrored left to right
+    // as a cornea mirrors, over the town's roofline with a few lit windows), under its own lights;
+    // the aurora's green and magenta on his skin, more of it on the whites and the irises.
+    const EYE = { s: 3.34, at: [651, 498], x: 720, y: 540, push: 0.03, look: [3, -8] };
+    function hisEyes(g, t, env) {
+        const ev = events(t);
+        if (!hisCel()) return RikuFig.eyesClose(g, env, t, { events: ev, mirror: 'aurora' });
+        const tw = twos(t), u = clamp((tw - EYES) / (T104 - EYES)), k = clamp(ev.aurora), S = typeof SkyEv !== 'undefined' ? SkyEv : null;
+        const AL = S?.auroraLight ? S.auroraLight(t, k) : null, R = typeof RikuFig !== 'undefined' ? RikuFig.SKY_REFL : null;
+        g.fillStyle = '#141826';
+        g.fillRect(0, 0, 1440, 1080);
+        const tint = (hex, it) => {
+            const eye = !!it && (it.g === 'eyeL' || it.g === 'eyeR' || it.m != null || it.rx != null), c = beamRGB(hex, 0.32 * (eye ? 1.25 : 0.8));
+            return CelPaint.css(AL ? CelPaint.C(AL.tint(c, eye ? 0.3 : -0.3)).slice(0, 3) : c);
+        };
+        const over = (gg, { cx, cy, rx, ry }) => {
+            if (!S?.auroraPatch || !(k > 0.001)) return;
+            const x0 = cx - rx * 1.1, w = rx * 2.2, yT = cy - ry * 1.05, yH = cy + ry * 0.3, h = yH - yT;
+            gg.save();
+            gg.translate(cx, 0); gg.scale(-1, 1); gg.translate(-cx, 0);
+            const roof = R ? [...R.ROOFS.map(([fx, fh]) => [x0 + fx * w, yH - fh * h]), [x0 + w, yT - 1], [x0, yT - 1]] : [[x0, yH], [x0 + w, yH], [x0 + w, yT - 1], [x0, yT - 1]];
+            Cel.within(gg, roof, () => S.auroraPatch(gg, x0, yT, w, h, t, k, { op: 'lighter', a: 1.7 }));
+            if (R) for (const [fx, fy] of R.WINS) Cel.fill(gg, Cel.ellipse(x0 + fx * w, yH - fy * h, Math.max(0.5, rx * 0.025), Math.max(0.4, rx * 0.02), 0, 6), '#f4d9a0');
+            gg.restore();
+        };
+        RikuCel.window(g, { ...EYE, s: EYE.s * (1 + EYE.push * smooth(0, 1, u)), wide: 1, lightT: t, phones: false, tint, over });
+    }
     // ------------------------------------------------------------------ bar 104: the pivot
     // Low at his feet: his trainer turns in the dust on the downbeat, and he is off (chorus 2).
     function pivot(g, t, env) {

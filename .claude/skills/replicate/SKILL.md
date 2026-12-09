@@ -379,6 +379,33 @@ drawing; what the era did with one drawing is what it can do:
   1.2 of the kit's line) and stops a hand's lines at 1.2, where the still's line swells
   between two fingers; `eye: { line: 0.5 }` thins the iris's outline. The body keeps the
   kit's one weight.
+- **Eyes that open from shut are the lid as a drawing** (`cast/akanecel.js`: `close`'s
+  `lid`, `dev/akane-lids/scene.js` is the sheet). One value: 1 open, 0 the lids meet,
+  negative shut. Between 1 and 0 the still's upper lash is squeezed towards the lower lid's
+  row and the skin is laid where it has passed; shut, the lash is turned over along the
+  lower lid, its flicks pointing down. Open on twos in four drawings (just parted, a third,
+  two thirds, open) and let the lights shimmer only once open. Three things to hold to:
+  the lid moves in y only (narrowed in x it uncovers the white's side: a white sliver
+  beside a half-open eye); the squeezed lash gets its weight back a pixel at a time, never
+  in steps of two (hatch stripes) and never more than the squeeze took; and the lid is
+  clipped to the face and the eye's own skin, because a fringe hangs in front of it.
+- **Which lines are the eye's is told by their two sides, not by the eye's box.** Under a
+  fringe the box holds strands of hair too. `CelTrace.sides(name, line)` gives the paints at
+  both sides of a line: hair on a side is the fringe's line and stays; a lash paint or the
+  white on a side is the lid's and moves with it; skin on both is the crease. The same
+  test tells a prop's lines from the body's.
+- **A light of another scene over a traced cel washes a dark paint less.** A wash towards
+  the light's colour laid evenly greys the lashes, the pupils and black hair, and the
+  drawing loses its blacks: scale the wash by the paint's own lightness
+  (`segments/verse2.js`, `beamRGB`), and pass it as the last step, after the print mapping.
+- **A prop the still has and the shot's story does not** (headphones round his neck in a
+  verse where she has the walkman) is framed out, and what is left of it in frame is
+  skipped by what it is (its own paints, and the lines with one of them on a side and no
+  skin on the other: `cast/rikucel.js`, `band`). Painting skin over it leaves its outline.
+- **A reflection in a traced iris** goes inside it, over its tones and under its lights:
+  `eye: { over(g, { nm, cx, cy, rx, ry }) }`, clipped to the iris. A cornea mirrors left to
+  right; lay the sky's effect in the upper two thirds above a roofline, and keep the
+  still's own lights on top, or the eye goes dead (`segments/verse2.js`, `hisEyes`).
 
 Its limits: one drawing per still (a new pose or a turned head needs its own still or an
 authored piece); flat colour only (a painted or airbrushed figure comes out as many

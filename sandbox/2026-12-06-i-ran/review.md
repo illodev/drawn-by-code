@@ -1942,3 +1942,72 @@ are black and grey, the street's own darks, and the cut had taken them for stree
 shop, both already traced from their sister stills), 11 (the avenue, walkers a few pixels
 tall), 07 and 12 (landscapes with no character).
 
+
+## Round 31 · verse 2's three close-ups, traced («Her face in the light», «His face», «In his eyes»)
+
+The three faces of verse 2 were still the authored rigs, the drawings the user called the
+worst of the film. Both characters already had a traced close-up (still 08 for her, still 01
+for him), so the round is about what a traced cel needs to play a shot it was not drawn for:
+eyes that open, another light, a prop the story does not have there, a reflection inside an
+iris. No hand is in any of the three frames (no hand check).
+
+**«Her face in the light» (bars 94–96).** `akane-close` at the still's framing ×1.035, the
+beam's column out of focus behind her, motes behind and in front.
+- **Her eyes open, on twos, from bar 95**: shut and held, then four drawings (the lids just
+  parted, a third, two thirds, open), then the open eye's lights shimmer. `AkaneCel.close`
+  takes `lid` (1 open … 0 the lids meet … −0.35 shut) and draws the lid as a drawing of its
+  own: the still's upper lash squeezed towards the lower lid, the skin laid where it has
+  passed, and for the shut eye the lash turned over along the lower lid, its three flicks at
+  each outer end pointing down. `dev/akane-lids/scene.js` is the five drawings side by side.
+- **Which lines are the eye's.** Her fringe hangs over both eyes, so «the lines inside the
+  eye's box» took strands of hair with the lash. A line is now told by the paints on its two
+  sides (`CelTrace.sides`: hair on a side means it is the fringe's), and the lid is clipped
+  to the face and the eye's own skin, so the fringe stays in front of it.
+- Three faults on the way, each seen on the sheet: the lash thickened by laying it every two
+  pixels came out as hatch stripes and fat spikes (now a pixel at a time, and only as much
+  as the squeeze has thinned it); a sliver of white beside the half-open eye (the lid was
+  being narrowed as it came down and no longer covered the white's side: it moves in y
+  only); a two-point line indexed out of range.
+- **The beam's light** is the scene's cold wash over the print's paints, and a dark paint
+  takes less of it (the wash is scaled by the paint's own lightness), or her lashes and the
+  hair's shade went grey-violet and the drawing lost its blacks.
+- The hair at her sides lifts on a slow wave (a field that is nothing over the face).
+
+**«His face» (bars 96–97).** `riku-window` from the top of his hair to under his chin, eyes
+wide, the same cold light, his hair blown back by a field on twos, the night sky behind.
+- **The headphones.** The still has them round his neck. In verse 2 the walkman is hers, so
+  he has none: the framing ends above the cups, and what is left of the band beside his neck
+  is skipped by what it is (`phones: false`: the band's two greys and the lines with a band
+  paint on a side and no skin on the other).
+
+**«In his eyes» (bar 103's second half).** The same cel at ×3.34 on its eyes, pushing in 3 %.
+The aurora is painted inside each traced iris, over its tones and under its lights
+(`eye.over`, new in `styles/cel-anime/trace.js`): the sky's curtains mirrored left to right
+above the town's roofline with a few lit windows. The aurora's green and magenta are on his
+skin, more of them on the whites.
+
+**The kit.** `CelTrace` gained `eye.over`, each region's `box`, `regionAt(name, x, y)` and
+`sides(name, line)`; `RikuCel.window` gained `at`, `look`, `tint`, `warp`, `phones`, `over`.
+Checked against the commit before: nineteen frames of every shot that uses a traced cel
+(«The second look» at its four eye drawings, the gust, her eyes, the rings, the video shop by
+day and by night, the carriage, the aurora flight, the cel sheet) and the three shots beside
+the new ones come out identical, pixel for pixel.
+
+Clips: `out/show/verse2-faces.mp4` (the beam's end, her face, his face),
+`out/show/verse2-eyes.mp4` (the train, his eyes), and before/after frames.
+
+**Still not at the stills' level:**
+- both faces are lit by one flat wash: the beam comes from above and the stills' drawings
+  have no shapes of light and shade for it (a rim on the hair, a shade under the fringe);
+- her two half-open drawings hide the pupil's upper half behind a lash of full weight, where
+  a drawn inbetween would thin and lift the lash;
+- hair moves as a field bends it: no lock leaves the mass or changes drawing, so on his
+  spikes the gust is a lean, not a blow;
+- the roofline in his eyes is a generic one, not the town as it lies in front of him;
+- under the film's finish the lashes are still about a third thinner than on the stills.
+
+**Poses with no still yet** (each needs its own reference to be traced): a second stride
+for the run above the clouds (#92) and «The cloud tops» (#93), Riku laughing, the pair in
+profile for «The look», Riku with the headphones on his ears and his eyes shut for intro B.
+
+**Next:** «Her first music» (#70) with `akane-close` at night, his headphones on her.

@@ -281,28 +281,52 @@ const RikuCel = (() => {
             lay(sy, null, 5 * (1 - sy) / K.lid);
         }
     }
+    // The headphones' band, from each cup up to the neck: its two greys, and the lines that
+    // part them from the set (a line with the neck's skin on one side is the neck's own outline
+    // and stays). Left out where he does not wear them: the walkman is hers from the store's
+    // doors to the solo, and a framing that ends above the collar shows nothing else of them.
+    const BAND = new Set(['#979088', '#54524f']);
+    let bandOf = null;
+    function band(d) {
+        if (bandOf) return bandOf;
+        bandOf = new Set(d.regions.filter((r) => BAND.has(d.cols[r.c])));
+        for (const l of d.lines) {
+            const sd = CelTrace.sides(WIN, l);
+            if (sd.some((r) => bandOf.has(r)) && !sd.some((r) => r && d.cols[r.c] === LIDS.skin)) bandOf.add(l);
+        }
+        return bandOf;
+    }
     /**
      * The close-up at the rack, three quarters, facing right. st:
-     *   x, y, s    where the still's top left goes and its scale (default: the still's own
-     *              framing on the film's 1440 × 1080)
+     *   x, y, s, at  the drawing's point `at` (default its top left) lands on (x, y), scaled by s
+     *              (default: the still's own framing on the film's 1440 × 1080)
      *   up 0..1    his eyes: 0 on the page (irises down, lids lowered), 1 on her (the still's drawing)
      *   wide 0..1  the eyes open a little further, from the lower lids (the look that holds). The
      *              irises open with them: shrunk about their own middles they would leave the
      *              lash, and a sliver of white would show over each
+     *   look       [dx, dy]: the irises turned, in the drawing's pixels (with up: 1)
      *   lightT     the eyes' lights shimmer
+     *   tint       (hex, item) => colour: a light of the scene over his paints (item: the region,
+     *              or the iris's tone, it is asked for)
+     *   warp       (x, y) => [x, y], as CelTrace.draw takes it (his hair in a gust): zero over the face
+     *   phones     false: without the headphones' band (for a framing that ends above the collar)
+     *   over       (g, { nm, cx, cy, rx, ry }) => {}: what each iris gives back, painted inside it
      */
     function windowClose(g, st = {}) {
         const d = CelTrace.get(WIN);
         if (!d) return;
         const up = Math.min(1, Math.max(0, st.up ?? 1)), down = 1 - up, wide = down > 0 ? 0 : st.wide ?? 0;
-        const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1080 / d.h, seed: 'rikuwin', paint: printedWin };
+        const paint = st.tint ? (c, it) => st.tint(printedWin(c), it) : printedWin;
+        const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1080 / d.h, at: st.at, seed: 'rikuwin', paint, warp: st.warp };
         const eye = (nm) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sx: 1 + 0.02 * wide, sy: 1 + 0.05 * wide }; };
+        const off = st.phones === false ? band(d) : null;
+        // (with the lids down, the lash and its shade are painted by `lids`, lowered)
+        const lidded = down > 0 ? (it) => (it.eye ? true : it.p ? !underLid(d, it) : !isLid(d, it)) : null;
         CelTrace.draw(g, WIN, {
             ...o,
             group: wide > 0 ? { eyeL: eye('eyeL'), eyeR: eye('eyeR') } : {},
-            eye: { look: [LIDS.look[0] * down, LIDS.look[1] * down], lightT: st.lightT, line: 2.2 },
-            // (with the lids down, the lash and its shade are painted by `lids`, lowered)
-            only: down > 0 ? (it) => (it.eye ? true : it.p ? !underLid(d, it) : !isLid(d, it)) : null,
+            eye: { look: down > 0 ? [LIDS.look[0] * down, LIDS.look[1] * down] : st.look ?? [0, 0], lightT: st.lightT, line: 2.2, over: st.over },
+            only: lidded || off ? (it) => (!lidded || lidded(it)) && !(off && off.has(it)) : null,
             between: down > 0 ? (gg) => lids(gg, d, down) : null,
         });
     }

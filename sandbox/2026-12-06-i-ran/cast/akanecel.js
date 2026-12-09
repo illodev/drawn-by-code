@@ -71,13 +71,81 @@ const AkaneCel = (() => {
         }
     }
 
+    // ---- the close-up's lids
+    // The close-up is one traced drawing with its eyes open. An upper lid is that drawing's own
+    // lash, moved: squeezed towards the lower lid as it comes down, the skin laid wherever it
+    // has passed, and turned over along the lower lid when the eye is shut. What is painted
+    // for a lid stays inside the face and the eye: her fringe hangs in front of both.
+    const HAIR_PAINTS = new Set(['#a7441f', '#67301c', '#552d1c', '#ee854c', '#cb693a']);
+    const LASH = '#3e2b1c', SKIN = '#f0aa83', LASH_WEIGHT = 34, SHUT = -0.35;
+    const boxOf = (pts) => pts.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])], [Infinity, Infinity, -Infinity, -Infinity]);
+    let lidOf = null;
+    function lidParts(d) {
+        if (lidOf) return lidOf;
+        const face = d.regions.find((r) => !r.u && !r.g && d.cols[r.c] === SKIN);
+        lidOf = { face, eyes: {} };
+        for (const nm of ['eyeL', 'eyeR']) {
+            const E = d.eyes[nm], own = d.regions.filter((r) => r.g === nm);
+            const whites = own.filter((r) => r.c === E.white), wb = boxOf(whites.flatMap((r) => r.P));
+            // the lid's paints: the lash, and what lies on the white under it (its shade)
+            const parts = own.filter((r) => r.c !== E.white && !HAIR_PAINTS.has(d.cols[r.c]) && (d.cols[r.c] === LASH || (r.box[0] > wb[0] - 4 && r.box[2] < wb[2] + 4)));
+            const lash = parts.filter((r) => d.cols[r.c] === LASH);
+            const top = Math.min(...lash.flatMap((r) => r.P).filter((q) => Math.abs(q[0] - E.x) < E.rx * 0.5).map((q) => q[1]));
+            // the eye's own lines: not a strand of the fringe's (hair on one side of it). `low`:
+            // the lower lid's lashes, which stay; `crease`: skin on both sides, above the lash
+            const lines = new Map();
+            d.lines.forEach((l) => {
+                if (l.g !== nm) return;
+                const P = l.P, side = CelTrace.sides(NAME, l).map((r) => r && d.cols[r.c]);
+                if (side.some((c) => HAIR_PAINTS.has(c))) return;
+                const y0 = Math.min(...P.map((q) => q[1]));
+                lines.set(l, y0 > E.y + E.ry * 0.45 ? 'low' : side.every((c) => c === SKIN) ? 'crease' : 'lash');
+            });
+            lidOf.eyes[nm] = { E, whites, parts, lash, lines, row: wb[3] - 3, H: wb[3] - 3 - top, under: d.regions.filter((r) => r.u && r.box[0] < E.x && r.box[2] > E.x && r.box[1] < E.y && r.box[3] > E.y) };
+        }
+        return lidOf;
+    }
+    // where a point of an eye's lid goes when the lid is at v (1: as traced … 0: on the lower
+    // lid; under 0 it is turned over and lies along the lower lid)
+    const lidMove = (K, v) => {
+        const off = v < 0 ? v * K.H - 6 : 0;
+        return (x, y, drop = 0) => [x, K.row + off + drop + (y - K.row) * v];
+    };
+    function lids(g, d, v, pr, wp) {
+        const M = lidParts(d), at = wp ?? ((x, y) => [x, y]);
+        const ring = (P, mv, drop) => { P.forEach((q, i) => { const a = mv(q[0], q[1], drop), b = at(a[0], a[1]); if (i) g.lineTo(b[0], b[1]); else g.moveTo(b[0], b[1]); }); g.closePath(); };
+        g.save();
+        g.beginPath();
+        for (const r of [M.face, ...M.eyes.eyeL.under, ...M.eyes.eyeR.under]) if (r) ring(r.P, (x, y) => [x, y], 0);
+        g.clip();
+        for (const K of Object.values(M.eyes)) {
+            const lay = (list, mv, col, drop = 0) => { for (const r of list) { g.beginPath(); ring(r.P, mv, drop); g.fillStyle = col ?? pr(d.cols[r.c]); g.fill(); } };
+            if (v > 0) {
+                // the lid's skin: everywhere the lash passes on its way down
+                const n = Math.ceil(((1 - v) * K.H) / 2);
+                for (let i = 0; i <= n; i++) lay(K.lash, lidMove(K, 1 - ((1 - v) * i) / n), pr(SKIN));
+            }
+            // (the lash keeps half of its weight at least: thinner, it is laid again a pixel on at a time)
+            const mv = lidMove(K, v), more = Math.max(0, LASH_WEIGHT * (0.5 - Math.abs(v))), dir = v < 0 ? -1 : 1;
+            if (v > 0) lay(K.parts.filter((r) => !K.lash.includes(r) && d.cols[r.c] !== SKIN), mv, null, more);
+            for (let j = 0; j < more; j++) lay(K.lash, mv, null, dir * j);
+            lay(K.lash, mv, null, dir * more);
+        }
+        g.restore();
+    }
+
     /**
      * The close-up from in front, head and shoulders. st:
      *   x, y, s, at  the drawing's point `at` (default its top left) lands on (x, y), scaled by s
      *                (default: the still's own framing on the film's 1440 × 1080)
      *   open 0..1    the lids (1: as traced); look [dx, dy]: the irises turned, in the drawing's pixels
+     *   lid          the upper lids as drawings of their own: 1 as traced, under 1 lowered towards
+     *                the lower lids (0: on them), under 0 the eyes shut, the lashes turned over
+     *                along the lower lids (AkaneCel.SHUT: at rest)
      *   lightT       the eyes' lights shimmer; rings, ringT: the rings of the hypnosis
      *   blush 0..1   the cheeks' hatching (default 1, as traced)
+     *   tint         (hex) => colour: a light of the scene over her paints
+     *   warp         (x, y) => [x, y], as CelTrace.draw takes it (her hair lifting): zero over the face
      * Returns the frame it drew in ({ x, y, s, at }), for what the shot lays over it.
      */
     function close(g, st = {}) {
@@ -85,13 +153,31 @@ const AkaneCel = (() => {
         if (!d) return null;
         setup();
         const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1080 / d.h, at: st.at ?? [0, 0] };
-        const open = st.open ?? 1, blush = st.blush ?? 1;
+        const open = st.open ?? 1, blush = st.blush ?? 1, v = st.lid ?? 1, pr = st.tint ? (c) => st.tint(printed(c)) : printed;
         // a lid lowers towards the lower lid: the eye's part is squeezed from above
         const eye = (nm) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sy: 0.72 + 0.28 * open }; };
+        const base = { ...o, paint: pr, seed: 'akanecel', warp: st.warp };
+        const eyeSt = { look: st.look, lightT: st.lightT, rings: st.rings ?? 0, ringT: st.ringT ?? 0 };
+        if (v >= 1) {
+            CelTrace.draw(g, NAME, { ...base, group: { eyeL: eye('eyeL'), eyeR: eye('eyeR'), blush: blush > 0 ? { alpha: blush } : { skip: 1 } }, eye: eyeSt });
+            return o;
+        }
+        const M = lidParts(d), K = (it) => M.eyes[it.g], kind = (l) => K(l)?.lines.get(l);
         CelTrace.draw(g, NAME, {
-            ...o, paint: printed, seed: 'akanecel',
-            group: { eyeL: eye('eyeL'), eyeR: eye('eyeR'), blush: blush > 0 ? { alpha: blush } : { skip: 1 } },
-            eye: { look: st.look, lightT: st.lightT, rings: st.rings ?? 0, ringT: st.ringT ?? 0 },
+            ...base, group: { blush: blush > 0 ? { alpha: blush } : { skip: 1 } }, eye: eyeSt,
+            only: (it) => {
+                if (it.eye) return v > 0;
+                if (it.p) { const k = kind(it); return !k || (k === 'low' && v > 0); }
+                const k = K(it);
+                return !k || !(k.parts.includes(it) || (v <= 0 && k.whites.includes(it)));
+            },
+            between: (gg) => lids(gg, d, v, pr, st.warp),
+        });
+        // the lash's own lines (its spikes, its ends) go with it; the crease above it too, until the lid is half down
+        const mvs = { eyeL: lidMove(M.eyes.eyeL, v), eyeR: lidMove(M.eyes.eyeR, v) }, mid = (M.eyes.eyeL.E.x + M.eyes.eyeR.E.x) / 2;
+        CelTrace.draw(g, NAME, {
+            ...base, only: (it) => !!it.p && (kind(it) === 'lash' || (kind(it) === 'crease' && v > 0.5)),
+            warp: (x, y) => { const q = mvs[x < mid ? 'eyeL' : 'eyeR'](x, y); return st.warp ? st.warp(q[0], q[1]) : q; },
         });
         return o;
     }
@@ -349,5 +435,5 @@ const AkaneCel = (() => {
         }
     }
 
-    return { close, ready, box, boxReady, arrive, PLACE, point, eye, paint, C, NAME, window: atWindow, windowReady };
+    return { close, ready, box, boxReady, arrive, PLACE, point, eye, paint, C, NAME, SHUT, window: atWindow, windowReady };
 })();

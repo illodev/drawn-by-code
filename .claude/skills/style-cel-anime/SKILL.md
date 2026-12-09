@@ -64,8 +64,10 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
     leaves out a named part (the boxes given to the tracer). `ride`: under a `warp` that
     carries the whole head, the part is moved as one piece by what the field does at its
     `about`, its iris with it (an iris is never warped);
-  - `eye: { look, wide, rings, ringT, lightT, line }` is the state of the traced irises, as
-    `Cel.eye`'s (`line`: the iris's outline as a factor of `Cel.FINE`);
+  - `eye: { look, wide, rings, ringT, lightT, line, over }` is the state of the traced
+    irises, as `Cel.eye`'s (`line`: the iris's outline as a factor of `Cel.FINE`;
+    `over(g, { nm, cx, cy, rx, ry })` paints inside the iris, over its tones and under its
+    lights: a reflection);
   - `weight: (line, usual) => factor of Cel.LINE`. The kit inks a traced line at one weight
     (or at its own ratio when it is much heavier than the drawing's usual line). A face a
     few pixels tall in a wide shot is the exception: its lines keep the widths they were
@@ -82,12 +84,14 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
     lashes, turned over, where the lids meet: the shut eye).
 
   `CelTrace.clip`, `CelTrace.box`, `CelTrace.frame` (enter the drawing's coordinates to add
-  the genre's marks over it). `CelTrace.iris(name, eye, { base, shapes: [{ c, o, l }],
+  the genre's marks over it). `CelTrace.regionAt(name, x, y)` is the paint at a point and
+  `CelTrace.sides(name, line)` the paints at both sides of a line (which lines are an
+  eye's, a fringe's, a prop's: told by what they part, not by a box). `CelTrace.iris(name, eye, { base, shapes: [{ c, o, l }],
   lines: [{ c, p, w }] })` sets an iris's inside by hand, from its centre, when the still's
   own is covered by an effect. The workflow is in the **replicate** skill («Tracing a
   character from a still»); `sandbox/2026-12-06-i-ran/cast/rikucel.js` (a face that reacts)
-  and `cast/akanecel.js` (irises set by hand, a lid that lowers, points mapped to the screen
-  for effects) are the examples.
+  and `cast/akanecel.js` (irises set by hand, eyes that open from shut as lid drawings,
+  points mapped to the screen for effects) are the examples.
 
 Hands are not in the kit yet: `sandbox/2026-12-06-i-ran/cast/hands.js` → `Hands` holds
 each grip as a tracing of its reference (`Hands.EDGE_HOLD`: a flat thing held by its lower
@@ -592,3 +596,5 @@ showing anything:
 - 2026-12-09 · i-ran round 30 · A paint darker than the look's black cannot be reached, and clipped channel by channel it changes hue: navy strokes in black hair kept only their blue above the print's black and read violet, and a pupil sank into its iris. Such a paint keeps most of its step above the black (the still's black to the print's, both measured), so what was lighter than black on the still is lighter than black on film, in the same hue.
 - 2026-12-09 · i-ran round 30 · A traced cel is judged on the ground it will stand on. Its edge carries a few pixels of the still's set; on a pale test ground they do not show, and on a dark set they are an outline round the hair.
 
+- 2026-12-09 · i-ran round 31 · A cold light washed evenly over a cel greys its darks: the lashes, the pupils and black hair went grey-violet under the beam and the face lost its drawing. Scale the wash by each paint's own lightness (a fifth of it on a paint as dark as ink, all of it from mid tones up), so the light is read on the skin and the whites and the blacks stay black.
+- 2026-12-09 · i-ran round 31 · Eyes opening are drawings of the lid, not a scale of the eye: shut (the upper lash turned over along the lower lid), just parted, a third, two thirds, open, each held two frames, and the lights shimmer only once open. Lay the five side by side on a sheet before the shot (`dev/akane-lids/scene.js`): hatch stripes in a thickened lash and a sliver of white beside the half-open eye were both seen there, not in the shot.
