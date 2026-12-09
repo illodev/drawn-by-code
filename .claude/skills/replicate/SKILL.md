@@ -394,6 +394,16 @@ drawing; what the era did with one drawing is what it can do:
 - **A walk in a close-up is the whole cel, not its parts**: a dip on the beat and a small
   turn about the base of the neck (`rot` about `at`), on twos, lowest a little after the
   beat; whatever hangs (a lead) a quarter of a beat late.
+- **A traced cel as light** (a face in the sky, a ghost, a reflection: its values mapped to a
+  glow and laid with screen): the map sends darks to nothing, and a still's paints are not
+  spaced for it. Whites one tone off the skin leave the eyes no brighter than the face; hair
+  as dark as the lashes swallows them where the fringe hangs to the eyes. Give each paint
+  that must separate a value of its own through the cel's `tint`, by paint (whites and the
+  irises' lights to white, each hair paint between the skin and nothing, lights above
+  shades), so the lashes, the pupils and the line are the only nothing; leave warm marks out
+  (a blush is a grey smear of light). Place it by the set's fixed things, measured: the gap
+  it must fit and what must not cross an eye (a pole stood through the old one's iris)
+  (`segments/chorus1.js`: `faceInSky`).
 - **A set's light written for the rig is not the traced cel's light.** It was tuned on the
   rig's pale paints; on a still's paints, already lit and saturated, it turned skin yellow
   and the hair's lights red. Give the cel the hour as what it does to a finished frame (a

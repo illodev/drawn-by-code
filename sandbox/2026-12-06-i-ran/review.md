@@ -2097,3 +2097,43 @@ Clip `out/show/riku-walk-face.mp4` (with the pan before it), before/after
 
 **Next:** «Postcard 1» (bar 80), where her eyes in the sky are still the rig's close-up; the
 shots with no still (round 31's list); the committed render.
+
+## Round 34 · «Postcard 1» (bar 80): her eyes in the sky are the traced close-up
+
+Bar 80 (131.7–133.4 s) is the band's stop: the road at night as a painting, her face in the
+sky as a light, him in the foreground. The face in the sky was the rig's close-up (two ovals
+and a zigzag fringe). It is `akane-close` (still 08) now, put through the same map from
+values to the sky's light. No hand of hers in frame; his raised fist is the rig's, unchanged.
+
+- **Placed by measurement.** The drawing's eyes are 390 apart; the sky between the eaves,
+  right of the pole with the transformer (x 573 of 1440), is 590…1030 wide at the eyes'
+  height. At 0.66 both eyes are whole and the pole stands clear of the left one (the rig's
+  far eye had the pole through its middle).
+- **A value map needs values the still does not have.** The map sends darks to nothing and
+  lights to a pale blue-violet. Two things in the traced paints break it:
+  - the whites of her eyes and the lights of her irises are the still's peach, one tone off
+    her skin, so the eyes were no brighter than the face: both are the vision's white here;
+  - her hair is as dark as her lashes, and the fringe hangs to her eyes, so the lashes had
+    nothing to be dark against: each hair paint is given a value of its own under the
+    skin's (its lights above its shades), which leaves the lashes, the pupils and the line
+    as the only nothing.
+  Both go through `AkaneCel.close`'s `tint`, by paint; the pixel map is the one the rig had.
+- **She looks down the road**, at him (`look: [-8, 10]`); the stars in her irises and the
+  two cross stars on their lights follow the irises (`visionEyes`).
+- The blush is left out (a warm paint would be a grey smear of light on each cheek).
+
+Checked against the frames before the change (960 px, the commit before, seven frames of
+chorus 1's other shots): identical, pixel for pixel; bar 80's frame differs, as it must.
+
+Clip `out/show/postcard1.mp4`, before/after `out/show/postcard1-before-after.jpg`.
+
+**Still not at the stills' level:**
+- he is the rig: a head with no face turned away, a fist with no fingers drawn, flat
+  trousers. No still has him running at the camera looking back, and this is the chorus's
+  held picture;
+- her face is one drawing held for a bar: only the two cross stars move (on twos);
+- the nose is the still's tick with its shadow: in the sky, at this size, it is a small
+  dark mark on its own under the eyes.
+
+**Next:** a whole-film render for `render/` (the committed one is round 12's, 0–34.5 s); the
+shots with no still (round 31's list, and bar 80's runner).

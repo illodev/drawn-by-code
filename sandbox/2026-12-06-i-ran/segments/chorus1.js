@@ -10,7 +10,7 @@
 // stands in as the crowd kit's (Mob), for the lead's stills only.
 //
 // Needs Cel, CelPaint, CelFilm, Song, Seg/Stage, Crossing, Road, Mob, Akane; RikuFig and AkaneFig
-// when they are in.
+// when they are in; AkaneCel (her traced close-up) for the face in the still's sky.
 (() => {
     const B = Song.B, twos = Song.twos, W = 1440, H = 1080;
     const T73 = B(73), T74 = B(74), T75 = B(75), T76 = B(76), T77 = B(77), T78 = B(78), T79 = B(79), T80 = B(80), T81 = B(81);
@@ -200,17 +200,42 @@
         e.clearRect(0, 0, faceCv.width, faceCv.height);
         return e;
     };
-    // the vision: her close-up (cast/akane.js, the style test's drawing), mapped from its values
-    // onto the night sky's lights (dark → nothing, light → a pale blue-violet glow), faded out from
-    // her eyes so no edge of her head is ever seen, softened, and laid on the sky with screen
+    // the vision: her close-up, mapped from its values onto the night sky's lights (dark → nothing,
+    // light → a pale blue-violet glow), faded out from her eyes so no edge of her head is ever
+    // seen, softened, and laid on the sky with screen. The drawing is the traced one of «Her eyes»
+    // (cast/akanecel.js), placed by measurement: its eyes are 390 apart and the sky between the
+    // eaves, right of the pole with the transformer (x 573), is 590…1030 wide at their height, so
+    // at 0.66 both eyes are whole and no pole crosses one. Its whites and the lights of its
+    // irises are the still's peach, a tone off the skin: here they are the vision's white, so
+    // the eyes carry it and the skin stays a breath. Her hair is as dark as her lashes, and a
+    // dark is no light at all: the fringe that hangs to her eyes would swallow the lashes, so
+    // each hair paint is given a value of its own under the skin's (its lights above its shades),
+    // and the lashes are the only nothing. (cast/akane.js's rig drawing if the cel is not loaded.)
     const GLOW = [[0.0, [0, 0, 0]], [0.4, [16, 18, 52]], [0.75, [74, 80, 156]], [0.92, [150, 156, 228]], [1.0, [232, 234, 255]]];
+    const VISION = { s: 0.66, at: [757, 521], x: 806, y: 176, look: [-8, 10] };   // she looks down the road, at him
+    const HAIR_VALUE = { '#a7441f': '#808080', '#67301c': '#6e6e6e', '#552d1c': '#5e5e5e', '#ee854c': '#a6a6a6', '#cb693a': '#939393' };
+    const traced = () => (typeof AkaneCel !== 'undefined' && AkaneCel.ready?.() ? AkaneCel : null);
+    let lift = null;
+    const lifted = (A) => (c) => {
+        if (!lift) lift = new Map([[A.paint('#f6c19a'), '#ffffff'], [A.paint(A.C.light), '#ffffff'], ...Object.entries(HAIR_VALUE).map(([k, v]) => [A.paint(k), v])]);
+        return lift.get(c) ?? c;
+    };
+    // her eyes in the frame: each iris's centre, radii and first light, the near (larger) eye first
+    function visionEyes() {
+        const A = traced();
+        if (A) return ['eyeR', 'eyeL'].map((nm) => { const E = A.eye(nm), l = E.lights[0], [lx, ly] = VISION.look, c = A.point(VISION, [E.x + lx, E.y + ly]), q = A.point(VISION, [E.x + lx + l.x, E.y + ly + l.y]); return { x: c[0], y: c[1], rx: E.rx * VISION.s, ry: E.ry * VISION.s, light: q }; });
+        const { x, y, s } = FACE;
+        return [Akane.EYE_NEAR, Akane.EYE_FAR].map((E) => { const I = E.iris, l = E.lights[0]; return { x: x + I.x * s, y: y + I.y * s, rx: I.rx * s, ry: I.ry * s, light: [x + (I.x + l.x) * s, y + (I.y + l.y) * s] }; });
+    }
     function faceInSky(g) {
-        const cv = g.canvas, m = g.getTransform(), e = scratch(cv), { x, y, s } = FACE;
+        const cv = g.canvas, m = g.getTransform(), e = scratch(cv), { x, y, s } = FACE, A = traced();
         e.setTransform(m);
-        Akane.close(e, x, y, s, { detail: 1, open: 1, look: [0.15, 0.05], lightT: T80, hair: { amt: 6, phase: 0.3 } });
+        if (A) A.close(e, { ...VISION, open: 1, blush: 0, lightT: T80, tint: lifted(A) });
+        else Akane.close(e, x, y, s, { detail: 1, open: 1, look: [0.15, 0.05], lightT: T80, hair: { amt: 6, phase: 0.3 } });
         const im = e.getImageData(0, 0, cv.width, cv.height), px = im.data, sc = Math.hypot(m.a, m.b);
-        const sk = CelPaint.C(Akane.C.skin), sh = CelPaint.C(Akane.C.skinShade);
-        const cx = (x - 7 * s) * sc + m.e, cy = (y + 6 * s) * sc + m.f, rx = 150 * s * sc, ry = 120 * s * sc;
+        const sk = CelPaint.C(A ? A.paint('#f0aa83') : Akane.C.skin), sh = CelPaint.C(A ? A.paint('#bc7d66') : Akane.C.skinShade);
+        const F = A ? { x: VISION.x, y: VISION.y + 14, rx: 470, ry: 330 } : { x: x - 7 * s, y: y + 6 * s, rx: 150 * s, ry: 120 * s };
+        const cx = F.x * sc + m.e, cy = F.y * sc + m.f, rx = F.rx * sc, ry = F.ry * sc;
         for (let i = 0; i < px.length; i += 4) {
             if (!px[i + 3]) continue;
             const j = i / 4, X = j % cv.width, Y = (j - X) / cv.width;
@@ -236,11 +261,10 @@
         // stars in her irises: small ones scattered in each, as the night's are
         g.save();
         g.globalCompositeOperation = 'screen';
-        for (const [E, n] of [[Akane.EYE_NEAR, 26], [Akane.EYE_FAR, 16]]) {
-            const I = E.iris;
+        for (const [E, n] of visionEyes().map((E, i) => [E, i ? 16 : 26])) {
             for (let i = 0; i < n; i++) {
                 const a = hh(i * 3.1 + n) * Math.PI * 2, r = Math.sqrt(hh(i * 5.7 + n)) * 0.86;
-                const X = x + (I.x + Math.cos(a) * I.rx * r) * s, Y = y + (I.y + Math.sin(a) * I.ry * r) * s, rr = 0.7 + 2.2 * hh(i * 1.3 + n) ** 3;
+                const X = E.x + Math.cos(a) * E.rx * r, Y = E.y + Math.sin(a) * E.ry * r, rr = 0.7 + 2.2 * hh(i * 1.3 + n) ** 3;
                 g.fillStyle = `rgba(238,236,255,${(0.45 + 0.5 * hh(i * 2.9 + n)).toFixed(2)})`;
                 g.beginPath(); g.arc(X, Y, rr, 0, Math.PI * 2); g.fill();
             }
@@ -249,11 +273,7 @@
     }
     // the lights of her eyes, two stars with their crosses (redrawn live: they twinkle)
     function eyeStars(g, k = 1) {
-        const { x, y, s } = FACE;
-        for (const [E, size] of [[Akane.EYE_NEAR, 110], [Akane.EYE_FAR, 78]]) {
-            const l = E.lights[0];
-            CelFilm.sparkle(g, x + (E.iris.x + l.x) * s, y + (E.iris.y + l.y) * s, size * k, T80, { seed: 7, alpha: 0.85, thick: 0.06, core: 0.3 });
-        }
+        for (const [E, size] of visionEyes().map((E, i) => [E, i ? 78 : 110])) CelFilm.sparkle(g, E.light[0], E.light[1], size * k, T80, { seed: 7, alpha: 0.85, thick: 0.06, core: 0.3 });
     }
     // The harmony on a cel: the figure drawn flat, then modelled in paint over its own shape: the
     // store's light behind him laid as a warm rim on his top and left edges, the night's cold fill
