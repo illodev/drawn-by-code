@@ -63,9 +63,18 @@
         set(g, env, 'over', t, { magazine: { lower } }, () => akane(g, 'over', t, { back: true }));
     }
     // 102.13–105.42 s: his eyes over the magazine: up to her, down to the page, up and held
+    // (the traced close-up, RikuCel.window, is the target still of this shot: the view's camera
+    // has that still's framing. Each look is two drawings on twos, the eyes half way and then
+    // there; the last one opens a little wider a drawing later and holds, its lights shimmering.)
+    const LOOKS = [[0, 0], [1, 1], [3, 0], [5, 1]];   // [beat from bar 62, 0 the page · 1 her]
     function eyes(g, t, env) {
         set(g, env, 'eyes', t, {}, () => {
-            if (typeof RikuFig !== 'undefined' && RikuFig.eyes) RikuFig.eyes(g, camOf(Konbini.cam('eyes')), RACK[0], RACK[1], L, { t, from: T62 });
+            if (typeof RikuCel !== 'undefined' && RikuCel.windowReady?.()) {
+                const b = (twos(t, T62) - T62) / beat, dr = 1 / 12 / beat;
+                let up = 0;
+                for (const [at, to] of LOOKS) { if (b < at) break; up = b < at + dr ? (up + to) / 2 : to; }
+                RikuCel.window(g, { up, wide: b >= 5 + 2 * dr ? 1 : 0, lightT: b >= 5 ? t : null });
+            } else if (typeof RikuFig !== 'undefined' && RikuFig.eyes) RikuFig.eyes(g, camOf(Konbini.cam('eyes')), RACK[0], RACK[1], L, { t, from: T62 });
         });
     }
     // 105.42–107.08 s: her head begins to turn (the style test's own view: the gust takes it on)

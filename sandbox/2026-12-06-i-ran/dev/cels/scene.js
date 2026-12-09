@@ -4,7 +4,7 @@
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/cels/scene.js --at 0.25,0.75,1.25,1.75 --size 1440
 (() => {
     const DIR = 'sandbox/2026-12-06-i-ran/';
-    const SHEETS = [['riku-close', [640, 450]], ['akane-close', [757, 528]], ['akane-box', [885, 400]], ['riku-back', [822, 600]], ['riku-seat', [838, 590]], ['akane-window', [450, 470]], ['pair-air', [546, 380]]]; // [name, the face's middle in the reference's pixels]
+    const SHEETS = [['riku-close', [640, 450]], ['akane-close', [757, 528]], ['akane-box', [885, 400]], ['riku-back', [822, 600]], ['riku-seat', [838, 590]], ['akane-window', [450, 470]], ['pair-air', [546, 380]], ['riku-window', [650, 520]]]; // [name, the face's middle in the reference's pixels]
     Motion.scene({
         fps: 24, duration: SHEETS.length * 2, logical: [1440, 1080],
         uses: ['styles/cel-anime/cel.js', 'styles/cel-anime/paint.js', 'styles/cel-anime/film.js', 'styles/cel-anime/trace.js', ...SHEETS.map((n) => DIR + 'cast/cels/' + n[0] + '.js'), DIR + 'cast/rikucel.js', DIR + 'cast/akanecel.js', DIR + 'cast/paircel.js'],

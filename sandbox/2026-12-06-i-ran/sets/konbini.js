@@ -139,7 +139,8 @@ const Konbini = (() => {
     // ------------------------------------------------------------------ the views
     // One camera each: eye (metres), heading (degrees from +z towards +x), focal length in
     // logical units (÷ 40 = mm on a 36 mm gate), and the horizon's y on the 1440 × 1080
-    // frame. marks: where the cast stands, [x, z] on the floor.
+    // frame (cx: the x its axis lands on, the frame's middle unless given). marks: where the
+    // cast stands, [x, z] on the floor.
     const VIEWS = {
         akane: { eye: [0.35, 1.5, 3.5], yaw: 52, f: 1400, cy: 480, marks: { akane: [0.95, 4.15] }, flick: [2, 4] },
         riku: { eye: [1.42, 1.65, 2.25], yaw: 235, f: 1400, cy: 440, marks: { riku: [0.8, 1.7] }, flick: null },
@@ -147,7 +148,10 @@ const Konbini = (() => {
         // verse 1 (see «verse 1» below): soft is how soft the painting is behind the cast (px)
         enter: { eye: [1.15, 1.45, 3.7], yaw: 183, f: 1000, cy: 520, marks: { riku: [0.8, 1.7] }, flick: null },
         over: { eye: [0.78, 1.51, 1.62], yaw: 4, f: 1500, cy: 340, marks: { akane: [0.95, 4.15] }, flick: null },
-        eyes: { eye: [1.46, 1.51, 2.55], yaw: 216, f: 2400, cy: 360, marks: { riku: [0.8, 1.7] }, flick: null, soft: 16 },
+        // (the framing of the target still of his face, 01: his head from the hair's top to the
+        // collar fills the frame, so the lens is 1.42 times longer than the view was first given
+        // and the frame's centre is moved, cx and cy, until his eyes are where the still has them)
+        eyes: { eye: [1.46, 1.51, 2.55], yaw: 216, f: 3400, cx: 637, cy: 499, marks: { riku: [0.8, 1.7] }, flick: null, soft: 7 },
         feet: { eye: [1.02, 0.14, 2.8], yaw: 191, f: 1300, cy: 330, marks: { riku: [0.8, 1.7] }, flick: null },
         stop: { eye: [1.47, 1.55, -1.4], yaw: -9.3, f: 1300, cy: 580, marks: { riku: [0.7, 1.7], akane: [0.95, 4.15] }, flick: null },
     };
@@ -157,8 +161,8 @@ const Konbini = (() => {
         if (!cams[view]) {
             const v = VIEWS[view];
             // (a view with a pitch — the solo's 'chest' — tilts up by it; the others are level)
-            const c = v.pitch ? P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG) * Math.cos(v.pitch * DEG), v.eye[1] + Math.sin(v.pitch * DEG), v.eye[2] + Math.cos(v.yaw * DEG) * Math.cos(v.pitch * DEG)], level: false, f: v.f, cx: W / 2, cy: v.cy })
-                : P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG), v.eye[1], v.eye[2] + Math.cos(v.yaw * DEG)], f: v.f, cx: W / 2, cy: v.cy });
+            const c = v.pitch ? P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG) * Math.cos(v.pitch * DEG), v.eye[1] + Math.sin(v.pitch * DEG), v.eye[2] + Math.cos(v.yaw * DEG) * Math.cos(v.pitch * DEG)], level: false, f: v.f, cx: v.cx ?? W / 2, cy: v.cy })
+                : P.camera({ eye: v.eye, target: [v.eye[0] + Math.sin(v.yaw * DEG), v.eye[1], v.eye[2] + Math.cos(v.yaw * DEG)], f: v.f, cx: v.cx ?? W / 2, cy: v.cy });
             c.view = view;
             c.marks = v.marks;
             c.soft = v.soft ?? 0;

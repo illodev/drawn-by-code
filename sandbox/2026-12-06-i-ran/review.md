@@ -1862,3 +1862,66 @@ this shot's hand check with the clip and the comparison.
 
 **Next:** the stills not yet used (01 Riku at the window, 03 the carriage's other view, 07
 the town under the aurora, 09 Riku in the store, 11 the avenue, 12 the bridge).
+
+## Round 30 · Riku's eyes over the magazine, traced («The second look», #35)
+
+Target still 01 (Riku close at the store's window, three quarters, looking off to his left) is
+the drawing of this shot's face. Recipe `cast/cels/riku-window.args`, cel
+`cast/cels/riku-window.js`, played by `RikuCel.window` in `cast/rikucel.js`.
+
+**What the still asked of the tracer:**
+- his hair is black with strokes of navy light, and the night street behind him is the same
+  navy: the colour cut took street for hair. One polygon keeps the street right of his head
+  out, and a flood by colour (`--gap`) takes each patch the polygon and a lit band of road
+  left apart; the shoulders' edges are polygons two pixels outside their black line, measured
+  column by column (a box cut 25 px into the shoulder, and two points of the set had been
+  placed on the sweater: a hole in it);
+- each iris's ellipse ends at the lash's lower edge. Run up under the lash, as the iris goes
+  on the still, it is «eye white» in the drawing and took five pixels off the lash;
+- the lash's grey shade on each white is a tenth of the white's cell, so it is kept as a
+  paint by size (`--tones 12 --keep 150`);
+- **a rim of the set round the hair.** The cut ends two or three pixels outside the figure.
+  On the cel sheet's pale ground that margin did not show; in the shot, against the dark
+  store, the window bar's cream was a white outline over his crown and the street's navy a
+  blue one down his left. `--peel` took the cream off (a pale patch with the figure's edge
+  along one side) and did not take the navy: it is as dark as ink, so it belongs to the
+  hair's mass and comes out as one of its tones. `engine/trace.py` now peels that too: with
+  `--peel`, `--darktones` and a `--wall` under `--ink`, a patch of the lighter dark with more
+  than `peel` of its edge on the figure's edge goes, and a stroke of light inside the hair,
+  with black all round it, stays. The seven older recipes re-run byte for byte.
+
+**The shot at the still's framing.** The still is this shot's own framing with the magazine
+taken away, so the cel goes where the still has it and the set's camera is the one that
+moved: Konbini's `eyes` view takes a lens 1.42 times longer and its frame's centre is placed
+(`cx`, `cy`, new to the view table) until the rig's eyes fell on the still's. The magazine and
+its place follow the camera: its top edge crosses under his eyes, over the nose's tick, and his
+hands are below the frame (no hand in this shot, so no hand check). The window behind him is
+less soft than before (7 px, was 16): at this lens the softer one was a flat dark.
+
+**Only his eyes move**, as in the genre's held close-up: page, her, page, her and held (beats
+0, 1, 3, 5 of bars 62–63), each look two drawings on twos.
+- On the page the irises go down and the upper lids come down: the lash and its shade are
+  squeezed towards the row of the eye's corners (the corners stay), the skin follows them
+  down over the white and the iris, and the lash is laid twice so it keeps its weight.
+- The look that holds opens a little further from the lower lids, a drawing later, and its
+  lights shimmer. Shrinking the irises for it (as `RikuCel.close` does) pulled each one out
+  from under its lash and left a sliver of white over it: here the irises open with the eye.
+- The navy paints (the hair's lights, the irises' upper halves) printed violet: the print's
+  black is higher than their red and green, so only their blue stood above it. They keep four
+  fifths of their step above the black instead, measured from the still's black to the
+  print's, and the pupil shows again inside the iris.
+
+Clip and comparison (reference beside the film, the three eye drawings): 
+`out/show/riku-second-look.mp4`, `out/show/riku-second-look-compare.jpg`, sent to the user.
+
+**Still not at the still's level:**
+- the lashes come out about a third thinner than the still's under the film's finish;
+- the iris is a whole ellipse that stops at the lash; on the still its top runs on under it;
+- the set behind him is the film's store window, soft and dark, not the still's lit street
+  with its signs (the user's note was about the characters; the sets were mostly accepted);
+- the mouth and the neck's shade are traced and hidden by the magazine in this shot.
+
+**Next:** the stills not yet used: 03 and 04 (other views of the carriage and the video
+shop, both already traced from their sister stills), 11 (the avenue, walkers a few pixels
+tall), 07 and 12 (landscapes with no character).
+

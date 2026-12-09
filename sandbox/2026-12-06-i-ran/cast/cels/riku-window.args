@@ -1,0 +1,45 @@
+# Riku close at the store's window, the night street behind him: traced from target still 01
+# (private/refs/target, not in the repo). His face in «The second look» (#35).
+#   python3 engine/trace.py @sandbox/2026-12-06-i-ran/cast/cels/riku-window.args
+sandbox/2026-12-06-i-ran/private/refs/target/01-riku-window.png
+sandbox/2026-12-06-i-ran/cast/cels/riku-window.js
+--name riku-window
+# the figure out of the window, the rack and the street: he runs off the frame's bottom
+--cut 0,0,1100,1068
+--fg "500,300;300,400;850,350;250,560;640,40,6;700,120;330,100,8;900,300;230,300;300,650,8;600,600;500,700;750,650;350,570,10;520,800;500,860;500,1000;150,1030;950,1030;60,1045,8;290,1000;780,1000;345,860,5;725,850,5;1040,1050,6"
+--bg "120,300;60,500;100,640;1000,700;1050,300;1000,150;960,560;930,640;150,750;150,850;250,830;60,900;120,180;200,110;80,60;960,60;990,420;150,220;170,640;220,700;900,820;870,870"
+# black hair (lightness 3 to 5) on a night street (9 and over): only the black stops the background
+--wall 7
+# the hair's strokes of light are a paint of their own inside the black
+--darktones 3
+# the hair's strokes of light are the street's own navy, so the colour cut takes the street on
+# his right for hair: everything right of the head goes with one polygon, and the navy left
+# between it and the hair is flooded by colour (the black hair is 25 levels of blue under it)
+--exclude "968,0;1110,0;1110,985;968,880"
+--gap "960,420,22"
+# the street again right of his neck (a lit band of road parts it from the patch above), between
+# the hair's points and the rack on his left, and the window frame's dark edge over his crown
+--gap "900,700,24" "320,750,22" "900,30,12"
+# the rack and its magazines above his left shoulder, and the window's rail above his right:
+# each polygon runs two pixels outside the shoulder's black line, measured column by column
+# (the colour cut ended some pixels outside it, on the rack's and the rail's pale paint)
+--exclude "0,800;296,800;296,857;280,863;256,872;232,880;208,889;184,897;160,906;136,915;112,926;88,937;64,948;52,955;40,962;28,970;16,978;0,989"
+--exclude "826,870;968,870;968,880;1110,985;1110,1068;1066,1068;1060,1052;1052,1032;1042,1012;1030,996;1016,984;996,969;976,960;956,954;936,940;916,928;896,918;876,909;856,901;836,893;826,890"
+# a lit kerb that touches his cheek, and the top face of the rack's rail left of his neck
+--gap "880,597,20"
+--exclude "248,756;300,766;350,778;384,784;384,794;340,786;290,776;248,768"
+# the irises, from rows and columns of lightness across their outlines (outer edge to outer edge
+# at three heights). Each ellipse's top is the lash's lower edge, not where the iris would end
+# under it: an ellipse that reached into the lash took five pixels off the lash's thickness
+--eye eyeL:531.5,495.5,41,64 eyeR:770.6,494.75,28.2,60.25
+# the cut ends two or three pixels outside the hair, on the window bar's cream above his crown
+# and on the street's navy down his left: on the film's dark set that margin is a pale and a blue
+# outline round the hair. Peeled: the cream as a halo, the navy as the set's dark beside a black
+# mass (which needs --wall under --ink to tell the two darks apart)
+--peel 0.3
+# the street seen in the slit between a lock and the head, low on his left
+--gap "206,521,10"
+# the lash's grey shade on each white is a paint of its own (a tenth of the white's cell)
+--tones 12 --keep 150
+# each eye with its lash and lid line (the brows start above the boxes and stay out), the mouth
+--group eyeL:438,414,606,572 eyeR:706,421,818,562 mouth:645,670,702,722

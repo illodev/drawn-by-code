@@ -1,7 +1,7 @@
-// i-ran · cast · Riku's traced cels: his close-up, his back at the shelves and him on the
-// carriage's bench. Global: RikuCel.
+// i-ran · cast · Riku's traced cels: his close-up, his back at the shelves, him on the
+// carriage's bench and his eyes over the magazine. Global: RikuCel.
 // Depends on styles/cel-anime/cel.js, trace.js, film.js and cast/cels/riku-close.js, riku-back.js,
-// riku-seat.js.
+// riku-seat.js, riku-window.js.
 //
 // The drawing is traced (engine/trace.py) from the target still the user supplied for this shot:
 // its paints, its shade shapes, its hair lights and its ink are that still's, measured, and the
@@ -219,5 +219,93 @@ const RikuCel = (() => {
         });
     }
 
-    return { close, ready, back, backReady, seat, seatReady, NAME };
+    // ---- close at the magazine rack, his eyes over the page («The second look»)
+    // Traced from the target still of him at the store's window: the head whole, the neck, the
+    // sweater's collar and shoulders, the headphones round his neck. The still is the shot's
+    // own framing, so the cel goes where the still has it and the set's camera is the one
+    // that was moved (Konbini's 'eyes' view). It is one held drawing, and as in the genre's
+    // held close-up only his eyes move: the irises go down to the page and the upper lids
+    // come down over them, then up again to her.
+    const WIN = 'riku-window', seenWin = new Map();
+    // The hair's strokes of light and the irises' upper halves are navy on the still's black,
+    // lighter than it in every channel. The print's black stands higher than their red and
+    // green, so painted as measured only their blue would rise above it and they would read
+    // violet: a navy keeps four fifths of its step above the black instead (as the strokes on
+    // his back do), from the still's black to the black the print gives it, both measured.
+    const STILL_BLACK = [14, 14, 15], PRINT_BLACK = [40, 42, 32];
+    const stepped = (c) => {
+        const v = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+        if (!(v[2] > v[0] + 12 && Math.max(...v) < 90)) return c;
+        return '#' + v.map((u, i) => Math.round(PRINT_BLACK[i] + 0.8 * (u - STILL_BLACK[i])).toString(16).padStart(2, '0')).join('');
+    };
+    const printedWin = (c) => {
+        if (typeof CelFilm === 'undefined' || !CelFilm.paint) return c;
+        if (!seenWin.has(c)) seenWin.set(c, CelFilm.paint(stepped(c), LOOK, { hue: 1, white: '#ecd3bb' }));   // (this still's own white: the eyes')
+        return seenWin.get(c);
+    };
+    const windowReady = () => typeof CelTrace !== 'undefined' && !!CelTrace.get(WIN);
+    // An upper lid is hinged at the eye's two corners: `row` is the corners' row on the still
+    // and `lid` how far the lid's middle comes down when the eye is on the page, as a share of
+    // the lash's height over that row. `skin`: the paint above the lash, which follows it down.
+    const LIDS = { eyeL: { row: 497, lid: 0.5 }, eyeR: { row: 495, lid: 0.5 }, skin: '#eea175', look: [3, 15] };
+    const isLid = (d, r) => r.g && LIDS[r.g] && d.eyes[r.g] && r.c !== d.eyes[r.g].white;
+    // (a tick of the traced ink that lies wholly under where the lid comes down: the edge of the
+    // lash's shade on the white, which goes when the lid covers it)
+    const underLid = (d, l) => {
+        const E = l.g && LIDS[l.g] && d.eyes[l.g];
+        return !!E && l.p.every((q) => Math.abs(q[0] - E.x) < E.rx * 0.9 && q[1] < LIDS[l.g].row - 20 && q[1] > E.y - E.ry * 1.05);
+    };
+    function lids(g, d, down) {
+        for (const nm of ['eyeL', 'eyeR']) {
+            const K = LIDS[nm], parts = d.regions.filter((r) => isLid(d, r)).filter((r) => r.g === nm), sy = 1 - K.lid * down;
+            // the lash and its shade squeezed towards the corners' row, `drop` further down
+            const lay = (k, col, drop = 0) => {
+                g.save();
+                g.translate(0, K.row + drop);
+                g.scale(1, k);
+                g.translate(0, -K.row);
+                for (const r of parts) {
+                    g.beginPath();
+                    r.P.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+                    g.closePath();
+                    g.fillStyle = col ?? printedWin(d.cols[r.c]);
+                    g.fill();
+                }
+                g.restore();
+            };
+            // the lid's skin: everywhere the lash passes on its way down
+            const n = Math.ceil((1 - sy) * 90 / 2);
+            for (let i = 0; i <= n; i++) lay(1 - ((1 - sy) * i) / n, printedWin(LIDS.skin));
+            // (squeezed, the lash would thin with the lid: laid twice it keeps the weight the still gives it)
+            lay(sy);
+            lay(sy, null, 5 * (1 - sy) / K.lid);
+        }
+    }
+    /**
+     * The close-up at the rack, three quarters, facing right. st:
+     *   x, y, s    where the still's top left goes and its scale (default: the still's own
+     *              framing on the film's 1440 × 1080)
+     *   up 0..1    his eyes: 0 on the page (irises down, lids lowered), 1 on her (the still's drawing)
+     *   wide 0..1  the eyes open a little further, from the lower lids (the look that holds). The
+     *              irises open with them: shrunk about their own middles they would leave the
+     *              lash, and a sliver of white would show over each
+     *   lightT     the eyes' lights shimmer
+     */
+    function windowClose(g, st = {}) {
+        const d = CelTrace.get(WIN);
+        if (!d) return;
+        const up = Math.min(1, Math.max(0, st.up ?? 1)), down = 1 - up, wide = down > 0 ? 0 : st.wide ?? 0;
+        const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1080 / d.h, seed: 'rikuwin', paint: printedWin };
+        const eye = (nm) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sx: 1 + 0.02 * wide, sy: 1 + 0.05 * wide }; };
+        CelTrace.draw(g, WIN, {
+            ...o,
+            group: wide > 0 ? { eyeL: eye('eyeL'), eyeR: eye('eyeR') } : {},
+            eye: { look: [LIDS.look[0] * down, LIDS.look[1] * down], lightT: st.lightT, line: 2.2 },
+            // (with the lids down, the lash and its shade are painted by `lids`, lowered)
+            only: down > 0 ? (it) => (it.eye ? true : it.p ? !underLid(d, it) : !isLid(d, it)) : null,
+            between: down > 0 ? (gg) => lids(gg, d, down) : null,
+        });
+    }
+
+    return { close, ready, back, backReady, seat, seatReady, window: windowClose, windowReady, NAME };
 })();

@@ -64,6 +64,9 @@ drawing with CelTrace (styles/cel-anime/trace.js).
                                         own edge on the figure's edge lies outside the outline and is taken off (a
                                         paint inside it has ink all round). Default: off, or 0.3 with --scale,
                                         where that margin is wide enough to show
+                                        With --darktones and a --wall under --ink it also takes off the set's own
+                                        dark along a black mass (a night street beside black hair), which would be
+                                        painted as one of the mass's tones: a rim of the set's colour round the hair
       [--preview out.png]               the trace painted back, to lay beside the reference
 
 A drawing's whole command is kept beside it, one option a line, and run with
@@ -239,6 +242,23 @@ if a.include:
     keep = np.zeros_like(fig)
     for e in a.include: cv2.fillPoly(keep, [poly(e)], 1)
     fig &= keep
+def dark_rim(fig):
+    # (--peel, with --darktones and a --wall under --ink) A black mass against a dark set, black
+    # hair on a night street: the cut keeps a few pixels of the set along the mass's edge, as dark
+    # as ink and a little lighter than the black, and they would be painted as one of the mass's
+    # tones, a rim of the set's colour round the hair. A patch of that lighter dark with more than
+    # `peel` of its edge on the figure's edge is the set's; a stroke of light inside the hair has
+    # black all round it and stays.
+    lim = a.wall or a.ink
+    soft = ((Lm >= lim) & (Lb < a.ink) & (fig == 1)).astype(np.uint8)
+    if not (a.peel and a.darktones > 1 and soft.any()): return np.zeros(fig.shape, bool)
+    n, sc = cv2.connectedComponents(soft, connectivity=4)
+    edge_of = (soft == 1) & (cv2.erode(soft, np.ones((3, 3), np.uint8)) == 0)
+    outer = edge_of & (cv2.dilate(1 - fig, np.ones((3, 3), np.uint8)) == 1)
+    ids = np.arange(1, n)
+    share = ndi.sum(outer, sc, ids) / np.maximum(1, ndi.sum(edge_of, sc, ids))
+    return np.isin(sc, ids[share > a.peel])
+fig[dark_rim(fig)] = 0
 n, cc, st, _ = cv2.connectedComponentsWithStats(fig, 8)
 fig = (cc == 1 + np.argmax(st[1:, cv2.CC_STAT_AREA])).astype(np.uint8)
 if a.figure:                                                  # (at the still's size: it is laid over the still)
@@ -297,7 +317,10 @@ if a.peel:
     share = ndi.sum(outer, cells, ids) / np.maximum(1, ndi.sum(edge_of, cells, ids))
     strip = np.isin(cells, ids[share > a.peel])
     if strip.any():
-        fig[strip] = 0; free[strip] = 0; line &= cv2.dilate(fig, np.ones((3, 3), np.uint8))
+        fig[strip] = 0; free[strip] = 0
+        rim = dark_rim(fig)                                   # (the soft edge between a black mass and the halo that went)
+        fig[rim] = 0; black[rim] = 0
+        line &= cv2.dilate(fig, np.ones((3, 3), np.uint8))
         n, cells, st, _ = cv2.connectedComponentsWithStats(free, 4)
 dE = lambda p, q: float(np.linalg.norm(p - q))
 local = []                                                    # (lab centre, pixel count)

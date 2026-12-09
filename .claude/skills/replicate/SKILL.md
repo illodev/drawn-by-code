@@ -243,6 +243,29 @@ of 760 and 650 px, faces of 90):
   point as text first. And every new seed moves the cut somewhere else: once the cut is
   nearly right, fix with the options that touch only their own patch (`--gap`, `--blank`).
 
+**A black-haired head against a night set** (`cast/cels/riku-window.args`: the hair's
+strokes of light are the street's own navy):
+- colour cannot part hair from street, so the cut takes street for hair. One `--exclude`
+  polygon keeps the street beside the head out, and a `--gap` flood takes each patch the
+  polygon and a lit band of the set leave apart; read each gap's report, since a seed whose
+  colour is not in the cut takes 0 px and says so;
+- a figure's straight edges against pale furniture (shoulders over a rack) are polygons two
+  pixels outside their black line, **measured column by column**: a box drawn by eye cut
+  25 px into the shoulder;
+- **an iris's ellipse ends at the lash's lower edge**, not where the iris would end under
+  the lash: the ellipse is «eye white» in the drawing, and run up into the lash it took five
+  pixels off its thickness;
+- the lash's shade on the white is a tenth of the white's cell: `--tones 12 --keep 150`
+  keeps it as a paint;
+- **the cut's margin is a rim of the set in the shot.** It ends two or three pixels outside
+  the figure. `--peel` takes a pale margin off as a halo; a margin as dark as ink (a night
+  street beside black hair) belongs to the dark mass and is painted as one of its tones, a
+  blue outline round the hair. With `--peel`, `--darktones` and a `--wall` under `--ink` the
+  tracer takes that off too (a lighter dark with more than `peel` of its edge on the
+  figure's edge) and keeps a stroke of light inside the hair, which has black all round;
+- **look at the cel on the shot's own ground before calling the trace done**: on the cel
+  sheet's pale ground neither rim showed; against the dark store one was white and one blue.
+
 **A medium or full shot** has the same eyes in a tenth of the pixels:
 - `--tones 12 --keep 120`: a large cell (the face) is split into more paints, and a colour
   is kept from 120 px however large its cell, or the eye whites merge into the skin;
@@ -289,6 +312,22 @@ drawing; what the era did with one drawing is what it can do:
   the next drawing and streaming out behind as it settles.
 - **Looking down** is the iris moved (`look`) under a lid lowered a fifth (`open: 0.8`),
   not the eye squashed to half.
+- **An upper lid coming down on a traced eye** (`cast/rikucel.js`: `lids`): the lash and its
+  shade are the lid's edge. Leave them out of the drawing (`only`), and in `between` lay
+  them squeezed towards the row of the eye's two corners, which stay where they are; the
+  skin is the same shapes laid at every step on the way down, so it covers the white and
+  the iris exactly where the lash has passed; and the lash is laid twice, a few pixels
+  apart, or it thins with the squeeze. Traced ticks that lay under the lid go with it.
+- **Eyes that open wider open from the lower lid, irises and all** (the eye's group scaled
+  about its lowest point). Shrinking the iris about its own middle pulls it out from under
+  the lash, and a sliver of white shows over it.
+- **A held close-up moves only its eyes**: a look is two drawings on twos (half way, there),
+  and the one that holds opens a drawing later and shimmers. The head is not nodded to
+  give it life: a furtive look is the eyes alone.
+- **When the still is the shot's own framing, the set's camera goes to the still.** The cel
+  stays where the still has it; the view's lens is lengthened and its centre placed until
+  the rig it replaces has its eyes on the still's (render the rig once at the new camera to
+  see where they fall). Whatever the set draws in front (a magazine, hands) follows.
 - **A weight shift from behind** (`cast/rikucel.js`: `back`, `stance`) is one field over
   the whole figure: the pelvis goes over the standing foot (a share of the height: nothing
   at the feet, all of it at the hips, most of it above) and tips (that hip up), the
@@ -362,6 +401,9 @@ Pitfalls met while building it, each fixed in the tool:
 | A hand, the calves and the shoes dropped | only the cut's largest piece was kept | every piece with an `--fg` point is kept |
 | A hand lost its outline after a gap | a dark flood ran along the ink | a gap with `back` 0 gives back the ink that borders the figure |
 | A halo of the set round a hand | the cut's margin outside the outline, hidden by a preview ground of the same colour | `--peel`; look at the preview on another ground |
+| A pale and a blue outline round black hair, only in the shot | the cut's margin: pale where the set is pale, and where the set is as dark as ink it is one of the dark mass's tones; the sheet's pale ground hid both | `--peel` with `--darktones` and a `--wall` under `--ink`; look at the cel on the shot's ground |
+| Navy lights in black hair print violet, the pupil is lost in the iris | the print's black is higher than their red and green: only their blue stands above it | a navy keeps most of its step above the black, from the still's black to the print's (`stepped` in `cast/rikucel.js`) |
+| A sliver of white over each iris in a wide-eyed drawing | the iris shrunk about its own middle left the lash | open the eye's group from the lower lid, the iris with it |
 | A halo of sky round the whole figure | the cut looks for the outline 13 px outside the colour cut and got out through every break of a brown outline | `--reach 3` |
 | The irises did not paint | set by eye a third too wide: no white was found, and an iris is clipped to its eye's white | measure the ellipse on rows of Lab values; `--scale 3 --keep 150` |
 | A hole in a sleeve; streaks of sky let in far from the fix | a seed placed from a preview crop; every seed moves the whole cut | print the mask round the point first; late fixes with `--gap` and `--blank` |
