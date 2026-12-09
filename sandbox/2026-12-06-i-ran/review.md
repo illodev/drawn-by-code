@@ -2056,3 +2056,44 @@ Clip `out/show/akane-first-music.mp4`, before/after `out/show/akane-first-music-
   the rig: it needs hands and a still of its own.
 
 **Next:** the remaining shots with no still (see round 31's list), and the committed render.
+
+## Round 33 · intro B's «His face», traced: his eyes shut, the headphones on his ears
+
+Bar 35 (57.7–59.4 s) was the rig's bust on the station road. It is `riku-window` (still 01)
+now, from the top of his hair to his collar, walking with his eyes shut and the headphones on.
+No hand in frame (no hand check).
+
+- **His eyes shut** (`RikuCel.window`, `shut: true`): the white, the iris and the eye's own
+  lines are left out (the skin is under them) and the still's upper lash is turned over
+  along the lower lid, its ends up at the corners and its middle down where the lids meet,
+  laid twice so it keeps its weight. The crease above each eye is the still's and stays.
+- **A small shut smile** in place of the still's open mouth (`mouth: 'smile'`: the mouth's
+  group skipped, one line where it was).
+- **The headphones worn.** `cast/phonescel.js` (new) is round 32's cup, band and lead as one
+  piece for both close-ups, mirrored for the ear that is turned to us (his right: his head
+  is turned a quarter to screen right). Its paints are the still's own pair, which hangs
+  round his neck: that pair is out of the frame and its band skipped. The housing takes the
+  still's dark grey, not its black: on his black hair a black cup is only its foam. The band
+  goes up over his hair and under a lock near the crown (the lock is laid over its end in
+  the hair's black).
+- **He walks**: the whole drawing dips on every beat and his head nods forward about the
+  base of his neck, on twos, lowest a little after the beat as the rig's nod was; the lead
+  swings after it. The street behind is the shot's own soft pan.
+
+Checked against the frames before the change: «The second look» at its four eye drawings,
+«His face» and «In his eyes» of verse 2, «Her eyes» and «The last train» are identical, pixel
+for pixel; «Her first music» after the move to `phonescel.js` differs by at most 4 levels (the
+housing's light, placed by the cup's radius now).
+
+Clip `out/show/riku-walk-face.mp4` (with the pan before it), before/after
+`out/show/riku-walk-face-before-after.jpg`.
+
+**Still not at the stills' level:**
+- he is one drawing: the nod turns his head and his collar together, and his hair does not
+  bounce with the step;
+- the wide pans on both sides of this shot are still the rig, in profile, a few hundred
+  pixels tall, in a T-shirt: the close-up's sweater collar is the still's;
+- the band meets the hair's lock in a straight cut where a drawn lock would curl over it.
+
+**Next:** «Postcard 1» (bar 80), where her eyes in the sky are still the rig's close-up; the
+shots with no still (round 31's list); the committed render.

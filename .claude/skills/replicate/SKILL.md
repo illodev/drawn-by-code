@@ -381,6 +381,19 @@ drawing; what the era did with one drawing is what it can do:
   A detail of the still that should stay *over* the prop (a hair clip the band passes
   under) is drawn a second time after it: `only` its paints and the lines with one of them
   at a side.
+  Once it works on one cel, make it one piece for all of them (`cast/phonescel.js`: the
+  geometry as parameters, mirrored by a `side`), and take its paints from a still that has
+  the prop when there is one. A prop as dark as what it lies on (a black housing on black
+  hair) takes the still's next tone up, or it is only its outline. Where it goes *under*
+  part of the drawing and that part is one flat paint (a band under a lock of black hair),
+  lay the covering shape over it in that paint: no second pass is needed.
+- **Shut eyes on a cel whose lash is its own region** (`cast/rikucel.js`, `shutLids`): leave
+  out everything of the eye's group and its iris, and lay the group's dark paints turned
+  over about the corners' row (`scale(1, -0.64)`, a few pixels lower, twice). The ends
+  stay up at the corners and the middle comes down to the lower lid: a calm shut eye.
+- **A walk in a close-up is the whole cel, not its parts**: a dip on the beat and a small
+  turn about the base of the neck (`rot` about `at`), on twos, lowest a little after the
+  beat; whatever hangs (a lead) a quarter of a beat late.
 - **A set's light written for the rig is not the traced cel's light.** It was tuned on the
   rig's pale paints; on a still's paints, already lit and saturated, it turned skin yellow
   and the hair's lights red. Give the cel the hour as what it does to a finished frame (a

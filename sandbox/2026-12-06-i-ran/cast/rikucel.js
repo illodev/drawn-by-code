@@ -296,6 +296,52 @@ const RikuCel = (() => {
         }
         return bandOf;
     }
+    // ---- the same drawing walking with the headphones on (intro B, «His face»)
+    // His eyes shut: the white, the iris and the eye's own lines left out (the skin is under
+    // them), and the upper lash turned over along the lower lid, its ends up at the corners and
+    // its middle down where the lids meet (a calm shut eye, not a squeezed one). Squeezed to
+    // two thirds it would thin, so it is laid twice.
+    const SHUT = { v: -0.64, drop: 8, again: 3 };
+    const dark = (c) => Math.max(parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)) < 70;
+    function shutLids(g, d, pr) {
+        for (const nm of ['eyeL', 'eyeR']) {
+            const K = LIDS[nm], lash = d.regions.filter((r) => r.g === nm && isLid(d, r) && dark(d.cols[r.c]));
+            for (const dy of [0, SHUT.again]) {
+                g.save();
+                g.translate(0, K.row + SHUT.drop + dy);
+                g.scale(1, SHUT.v);
+                g.translate(0, -K.row);
+                for (const r of lash) {
+                    g.beginPath();
+                    r.P.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])));
+                    g.closePath();
+                    g.fillStyle = pr(d.cols[r.c], r);
+                    g.fill();
+                }
+                g.restore();
+            }
+        }
+    }
+    // a small shut smile where the still's mouth is a little open (its box: 645…702, 670…722)
+    const SMILE = [[643, 690], [660, 700], [683, 701], [703, 689]];
+    // The headphones on his ears (cast/phonescel.js), in the paints of the pair the still has
+    // round his neck. His head is turned a quarter to screen right, so it is his right ear's cup
+    // that is seen (his ear: x 318…395, y 495…640; the cup is the still's own size, 184 across).
+    // The band goes up over his hair and under it near the crown: the locks it goes under are
+    // laid over its end in the hair's black.
+    const CUP = { x: 352, y: 566, R: 92, Rf: 84, sin: 0.5, cos: 0.866, foam: 24, deep: 62, side: -1 };
+    const BAND_ON = { x: 551, y: 566, a: 236, b: 448, from: 0.266, to: 1.02, w0: 19, w1: 15 };
+    const PHONE_PAINTS = { foam: '#c1541e', foamShade: '#9e3c14', foamLight: '#c1541e', shell: '#54524f', shellLight: '#979088', band: '#979088', bandShade: '#54524f' };
+    const HAIR = '#0e0e0f', TUFTS = [[[402, 218, 1], [430, 142, 1], [444, 176, 1], [462, 150, 1], [456, 216, 1]]];
+    function phonesOn(g, d, o, pr, ph) {
+        if (typeof PhonesCel === 'undefined') return;
+        const wp = o.warp ?? ((x, y) => [x, y]);
+        g.save();
+        CelTrace.frame(g, d, o);
+        PhonesCel.draw(g, { cup: CUP, band: BAND_ON, lead: ph.lead ?? 940 }, { paints: PHONE_PAINTS, light: (c) => pr(c), warp: o.warp, sway: ph.sway, seed: 'rkw-' });
+        for (const tf of TUFTS) Cel.fill(g, tf.map((q) => [...wp(q[0], q[1]), ...q.slice(2)]), pr(HAIR));
+        g.restore();
+    }
     /**
      * The close-up at the rack, three quarters, facing right. st:
      *   x, y, s, at  the drawing's point `at` (default its top left) lands on (x, y), scaled by s
@@ -309,7 +355,11 @@ const RikuCel = (() => {
      *   tint       (hex, item) => colour: a light of the scene over his paints (item: the region,
      *              or the iris's tone, it is asked for)
      *   warp       (x, y) => [x, y], as CelTrace.draw takes it (his hair in a gust): zero over the face
-     *   phones     false: without the headphones' band (for a framing that ends above the collar)
+     *   phones     false: without the headphones' band (for a framing that ends above the collar);
+     *              { on: true, sway, lead }: worn, the cup on his right ear, the band over his hair,
+     *              the lead down to the row `lead` (the pair round his neck is out of such a frame)
+     *   shut       his eyes shut; mouth: 'smile', a small shut smile in place of the still's mouth
+     *   rot        the whole drawing turned about `at`, radians (a nod)
      *   over       (g, { nm, cx, cy, rx, ry }) => {}: what each iris gives back, painted inside it
      */
     function windowClose(g, st = {}) {
@@ -317,18 +367,24 @@ const RikuCel = (() => {
         if (!d) return;
         const up = Math.min(1, Math.max(0, st.up ?? 1)), down = 1 - up, wide = down > 0 ? 0 : st.wide ?? 0;
         const paint = st.tint ? (c, it) => st.tint(printedWin(c), it) : printedWin;
-        const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1080 / d.h, at: st.at, seed: 'rikuwin', paint, warp: st.warp };
+        const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1080 / d.h, at: st.at, rot: st.rot, seed: 'rikuwin', paint, warp: st.warp };
         const eye = (nm) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sx: 1 + 0.02 * wide, sy: 1 + 0.05 * wide }; };
-        const off = st.phones === false ? band(d) : null;
-        // (with the lids down, the lash and its shade are painted by `lids`, lowered)
-        const lidded = down > 0 ? (it) => (it.eye ? true : it.p ? !underLid(d, it) : !isLid(d, it)) : null;
+        const worn = st.phones && st.phones.on ? st.phones : null, smile = st.mouth === 'smile';
+        const off = st.phones === false || worn ? band(d) : null;
+        // (with the lids down, the lash and its shade are painted by `lids`, lowered; shut, by `shutLids`)
+        const lidded = st.shut ? (it) => !(it.g && LIDS[it.g]) : down > 0 ? (it) => (it.eye ? true : it.p ? !underLid(d, it) : !isLid(d, it)) : null;
+        const group = wide > 0 && !st.shut ? { eyeL: eye('eyeL'), eyeR: eye('eyeR') } : {};
+        if (smile) group.mouth = { skip: 1 };
         CelTrace.draw(g, WIN, {
-            ...o,
-            group: wide > 0 ? { eyeL: eye('eyeL'), eyeR: eye('eyeR') } : {},
+            ...o, group,
             eye: { look: down > 0 ? [LIDS.look[0] * down, LIDS.look[1] * down] : st.look ?? [0, 0], lightT: st.lightT, line: 2.2, over: st.over },
             only: lidded || off ? (it) => (!lidded || lidded(it)) && !(off && off.has(it)) : null,
-            between: down > 0 ? (gg) => lids(gg, d, down) : null,
+            between: st.shut || smile || down > 0 ? (gg) => {
+                if (st.shut) shutLids(gg, d, paint); else if (down > 0) lids(gg, d, down);
+                if (smile) Cel.line(gg, SMILE, { w: Cel.LINE / (o.s || 1), seed: 'rkw-smile' });
+            } : null,
         });
+        if (worn) phonesOn(g, d, o, paint, worn);
     }
 
     return { close, ready, back, backReady, seat, seatReady, window: windowClose, windowReady, NAME };

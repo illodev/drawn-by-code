@@ -395,7 +395,20 @@
         g.drawImage(faceBg, 0, 0, 1440, 1080);
         g.restore();
     }
-    const faceShot = (g, t, env) => { RikuFig.face(g, env, t, { back: streetBehind }); };
+    // With his traced close-up (cast/rikucel.js, the still of him at the store's window): that
+    // drawing from the top of his hair to his collar (the frame ends above the pair the still
+    // hangs round his neck), his eyes shut, a small smile, the headphones on his ears. He walks:
+    // the whole drawing dips on every beat, the heel strike, and comes up between, and his head
+    // nods forward on the beat about the base of his neck (the drawing's `at`), on twos; the
+    // lead swings after it.
+    const HIS = { s: 1.25, at: [600, 800], x: 770, y: 995 };
+    const faceShot = (g, t, env) => {
+        if (typeof RikuCel === 'undefined' || !RikuCel.windowReady?.() || typeof PhonesCel === 'undefined') return RikuFig.face(g, env, t, { back: streetBehind });
+        streetBehind(g, env, t);
+        const bt = (B(36) - B(35)) / 4, b = (twos(t, B(35)) - B(35)) / bt, u = b - Math.floor(b + 1e-6);
+        const nod = Math.pow(0.5 + 0.5 * Math.cos(2 * Math.PI * (u - 0.06)), 1.6);   // (lowest a little after the beat, as RikuFig's nod)
+        RikuCel.window(g, { ...HIS, y: HIS.y + 8 * nod, rot: 0.032 * nod, shut: true, mouth: 'smile', phones: { on: true, sway: -12 * Math.sin(2 * Math.PI * (u - 0.3)) } });
+    };
     const FACE = () => typeof RikuFig !== 'undefined' && !!RikuFig.face;
 
     // ------------------------------------------------------------------ night falls (bars 47, 49–57)
