@@ -155,6 +155,10 @@ uniform ivec4 uAt;         // where the grain tile sits on this film frame (xy) 
 uniform vec2 uPx;          // one frame pixel, in texture coordinates
 uniform float uAmt, uPaint, uExpo, uSat;
 uniform vec3 uInk, uInv, uBlack, uSpan, uCast;
+#ifdef TONE
+uniform mat3 uMix;         // a shot's tone: the picture's colours mixed (uMix) and lifted (uOff) before the look's grade
+uniform vec3 uOff;
+#endif
 uniform vec3 uGrain;       // luma grain: std in the mid tones, times that in the darks, in the lights
 uniform vec4 uChG;         // chroma grain: std of Cb and of Cr in the mid tones, times that in the darks, in the lights
 out vec4 outCol;
@@ -162,6 +166,9 @@ const vec3 LUMA = vec3(0.299, 0.587, 0.114);
 // the grade: saturation, then INK to the black point and white to the white point, channel by channel
 // (the two points are of different colours: that is the cast)
 vec3 grade(vec3 c) {
+#ifdef TONE
+    c = clamp(uMix * c + uOff, 0.0, 1.0);
+#endif
     float Y = dot(c, LUMA);
     vec3 n = clamp((Y + (c - Y) * uSat - uInk) * uInv, 0.0, 1.0);
 #ifdef CAST
@@ -262,7 +269,7 @@ void main() {
         gl.linkProgram(pr);
         if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('CelFilm link: ' + gl.getProgramInfoLog(pr));
         const u = {};
-        for (const n of ['uTex', 'uChr', 'uGlo', 'uGloA', 'uPx', 'uChG', 'uMot', 'uTile', 'uTop', 'uAt', 'uAmt', 'uPaint', 'uExpo', 'uSat', 'uInk', 'uInv', 'uBlack', 'uSpan', 'uCast', 'uGrain']) u[n] = gl.getUniformLocation(pr, n);
+        for (const n of ['uTex', 'uChr', 'uGlo', 'uGloA', 'uPx', 'uChG', 'uMot', 'uTile', 'uTop', 'uAt', 'uAmt', 'uPaint', 'uExpo', 'uSat', 'uInk', 'uInv', 'uBlack', 'uSpan', 'uCast', 'uGrain', 'uMix', 'uOff']) u[n] = gl.getUniformLocation(pr, n);
         return (s.progs[key] = { pr, u });
     }
 
@@ -550,6 +557,11 @@ void main() {
      *   paint   the mottle of painted fills
      *   glow    halation: whites bleeding into what is next to them, and the red rim of that bleed
      *   fringe  red and blue pulled apart sideways (nothing on a look that has none)
+     *   tone    a shot's own grade, before the look's: three rows [from r, from g, from b, offset] for
+     *           the red, the green and the blue of the picture as painted (0…1). The colourist's
+     *           pass that takes one shot to the palette of its reference; measured, never typed by
+     *           eye. What must land on a colour of its own under it is painted with
+     *           paint(target, look, { tone })
      */
     function post(ctx, t, env, o = {}) {
         const [W, H] = env.px, s = stateFor(W, H);
@@ -559,7 +571,7 @@ void main() {
         const fr = Math.floor(t * 24 + 1e-4);      // film frames: 24 a second whatever the scene's rate
         const { pic, chr, glo, gloA } = optics(s, ctx.canvas, L, fr, { amount, soft: o.soft ?? 1, glow: o.glow ?? 1, fringe: o.fringe ?? 1 });
 
-        const { pr, u } = progFor(s, (L.cast.some((v) => v !== 1) ? 'CAST ' : '') + (chr ? 'CHROMA ' : '') + (glo ? 'GLOW' : ''));
+        const { pr, u } = progFor(s, (o.tone ? 'TONE ' : '') + (L.cast.some((v) => v !== 1) ? 'CAST ' : '') + (chr ? 'CHROMA ' : '') + (glo ? 'GLOW' : ''));
         gl.useProgram(pr);
         gl.enableVertexAttribArray(0);
         gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -600,6 +612,11 @@ void main() {
         gl.uniform3fv(u.uBlack, L.black);
         gl.uniform3fv(u.uSpan, L.white.map((v, i) => v - L.black[i]));
         gl.uniform3fv(u.uCast, L.cast.map((v) => 1 / v));
+        if (o.tone) {
+            const M = o.tone;                  // rows r, g, b: [from r, from g, from b, offset]; a mat3 is sent by columns
+            gl.uniformMatrix3fv(u.uMix, false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
+            gl.uniform3f(u.uOff, M[0][3], M[1][3], M[2][3]);
+        }
         gl.uniform3f(u.uGrain, L.grain * grain, L.grainTone[0], L.grainTone[1]);
         gl.uniform4f(u.uChG, cg[0] * grain, cg[1] * grain, cgt[0], cgt[1]);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -613,9 +630,11 @@ void main() {
 
     /**
      * What a scene colour becomes under a look (the grade alone: no glow, no grain). '#rrggbb' in and out.
+     * o.tone: the shot's tone first (see post).
      */
-    function grade(color, look = 'broadcast') {
-        const L = lookOf(look), ink = rgb(L.ink ?? INK), c = rgb(color);
+    function grade(color, look = 'broadcast', o = {}) {
+        const L = lookOf(look), ink = rgb(L.ink ?? INK), c0 = rgb(color);
+        const c = o.tone ? o.tone.map((r) => Math.min(1, Math.max(0, r[0] * c0[0] + r[1] * c0[1] + r[2] * c0[2] + r[3]))) : c0;
         const Y = c[0] * LUMA[0] + c[1] * LUMA[1] + c[2] * LUMA[2];
         return hex(c.map((v, i) => L.black[i] + (L.white[i] - L.black[i]) * Math.min(1, Math.max(0, (Y + (v - Y) * L.sat - ink[i]) / (1 - ink[i]))) ** (1 / L.cast[i])));
     }
@@ -643,7 +662,21 @@ void main() {
         }
         const n = c.map((v, i) => ink[i] + (1 - ink[i]) * Math.min(1, Math.max(0, (v - L.black[i]) / (L.white[i] - L.black[i]))) ** L.cast[i]);
         const Y = n[0] * LUMA[0] + n[1] * LUMA[1] + n[2] * LUMA[2];
-        return hex(n.map((v) => Y + (v - Y) / L.sat));
+        const p = n.map((v) => Y + (v - Y) / L.sat);
+        // o.tone: the shot's tone taken back off as well (its matrix inverted), so the paint lands
+        //   on the target under the shot's tone and the look together
+        return hex(o.tone ? untone(o.tone, p) : p);
+    }
+    // a tone backwards: the colour that the tone takes to c
+    function untone(M, c) {
+        const [a, b, d] = M[0], [e, f, g] = M[1], [h, i, j] = M[2];
+        const A = f * j - g * i, B = g * h - e * j, C = e * i - f * h, det = a * A + b * B + d * C;
+        const v = [c[0] - M[0][3], c[1] - M[1][3], c[2] - M[2][3]];
+        return [
+            (A * v[0] + (d * i - b * j) * v[1] + (b * g - d * f) * v[2]) / det,
+            (B * v[0] + (a * j - d * h) * v[1] + (d * e - a * g) * v[2]) / det,
+            (C * v[0] + (b * h - a * i) * v[1] + (a * f - b * e) * v[2]) / det,
+        ];
     }
 
     /**

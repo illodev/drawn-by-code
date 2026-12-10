@@ -503,3 +503,10 @@ copy it as it is».
   have no still of their own: 013b, 017a, 020b, 055b, 098b, 101b).
 - **Differences between stills** (shoes, small details of a set that change from one still to
   the next) are the stills' own: the user called them minor.
+
+**How a still is used (round 37, proved on the machine under the viaduct, waiting for the
+user's word):** its figure alone goes into the film (`cast/stills/NNN.js`, placed by `Plate.cel`
+in the set the segment draws and moves); its colours and light are the set's standard, reached
+by a tone measured for the place (`tools/grade.py`, applied by the finish). The set is never
+taken from the still.
+

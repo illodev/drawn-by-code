@@ -6,3 +6,9 @@ sandbox/2026-12-06-i-ran/plates/048.js
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
 # his face is in it: the figure traced at twice its size, with fine detail (lashes, mouth, the can's print)
 --detail fig=2,8,6,2
+# for the film (the figure on the set drawn in code): the poster behind his hair is not him
+--figures-sub "630,445;705,445;705,470;690,500;680,540;672,570;630,570@740,500"
+# (and the tray's lit shelf beside his knee)
+--figures-sub "991,826;1070,826;1070,856;997,856"
+# (and the machine seen under his arm, between the sleeve and the knee)
+--figures-sub "878,688;925,688;925,725;878,725!900,700"

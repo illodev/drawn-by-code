@@ -2568,3 +2568,86 @@ What is done with the round:
   stills, played in the sets that are drawn and animated in code; the stills are the sets'
   standard for colour, light and detail, not their source.
 
+
+## Round 37 · one place first: the stills' Riku in the set the film draws, and the set toned to its stills
+
+The round starts from the verdict («the references were to know how it had to look, not to copy
+it as it is») and from the rule round 36 left: a new way of making the film is shown moving, on
+one place, before it is run over the rest. Nothing else was touched.
+
+### The animated film beside its 107 references
+
+Every reference beside the animated film's frame at the same moment (`dev/clean/scene.js`, 113
+pairs, looked at whole). What differs, by kind:
+
+| What | Where | |
+|---|---|---|
+| The characters | every shot with a rig figure: walks and runs (013–021, 039, 040, 062–066, 091–098), seated and standing (036, 048, 049, 056, 067–069, 071, 072, 075, 080, 090), figures gone pale under a light (054, 073, 077, 082, 083, 086, 089), heads traced frontal where the still is three-quarter (016, 055) | the largest gap; the traced close-ups (030–034, 070) already match |
+| The palette | the nights are an electric blue where the stills are a grey violet with warm lamps (023, 025, 026, 042–053, 062, 066); day and dusk are paler than the stills (063–065, 091–097, 100–103) | measurable, shot by shot |
+| The sets' detail | the same structures, drawn with less in them | the layouts match from 022 on (the stills were made from the film's frames) |
+| Staging | 013–020 are composed differently in the stills; 022's still is the town from above | per shot |
+
+### The method, on the machine under the viaduct (bars 81–89, 2:13–2:27)
+
+- **The figure is the still's, the set is the film's.** `tools/plate.py --figures` writes the
+  still's figure alone (`cast/stills/048.js`, `049.js`, under half a megabyte each); `Plate.cel`
+  places it in the set the segment draws and moves, at the still's own place where the layouts
+  agree. Its paints go backwards through the finish (and the place's tone), so they land on the
+  still's: seven patches measured on 049, five within 2 levels (the two others, 5 and 9, sit on
+  an edge of the cheek's shade and move with his breath).
+- **A cut for another set.** The plate's cut is grown 2 px so the outline stays with the figure;
+  on another set that rim is a pale line, and the model had taken pieces of the still's own set
+  with him: the poster behind his hair, the tray's lit shelf beside his knee, the machine seen
+  under his arm. `--figures-cut` (1 px inside the model's edge) and `--figures-sub` (a polygon,
+  optionally «only what is unlike the hair's paint» or «only what is like the set's paint»)
+  take them out. They only showed on `dev/stills/scene.js`: each figure on a flat ground no
+  figure has a paint of. In the shot they hid against a similar set.
+- **One drawing, alive as a held cel is.** The layer is drawn in two parts: the legs and what
+  rests on them still (in 048 the bare forearm on his knee, its hand and the player: a hand is
+  never bent), the body above the belt hinged on the belt's line. It heaves on every beat (2 %
+  of its height, a runner's breath, settling through the shot), leans back as he tips the can,
+  and his lids come down (a blink at rest; shut while he drinks). The difference of two frames
+  shows the head and shoulders moving and the legs still.
+- **The lid covers the whole eye.** Drawn inside the opening it left the upper lash's line round
+  a blank patch of skin. The polygon now runs from the top of the upper lash to the lower lid.
+- **The place's tone.** `tools/grade.py` fits the 3 × 4 matrix that takes the film's frames, as
+  painted, to their stills (blurred, figures masked out, the worst-fitting quarter dropped), one
+  fit over the five shots of the place; `CelFilm.post`'s `tone` applies it before the look's
+  grade. Mean difference of the set with its still, in levels, as painted → toned: 046 15.1 →
+  11.8, 047 17.1 → 10.9, 048 22.1 → 13.7, 049 17.4 → 9.4, 050 11.6 → 5.8. One tone for the
+  place, or the set changes colour at every cut. `dev/untoned/scene.js` renders the film as
+  painted: a tone is measured there, never on a frame that already has one.
+- **Two shots, not one.** The two stills are the same framing with two poses (rest, drink). The
+  rest is framed a little wider (the still's figure at 0.85, the view `rest`: the ground he
+  sits on, the lit shelves above him) and the drink is under2 as it was, so the change of pose
+  falls on a cut in. This is the lead's staging, not the still's: flagged to the user.
+- A contact shadow under his seat, hand and shoe: without it he floated over the set.
+
+Checked: the cel check of both figures at full size, the hinge's edges at the largest heave and
+lean, the lids in four states, the figure's paints by number, 80 frames of the two shots on a
+sheet, and two frames of shots without a tone against round 35's (identical: the finish's change
+touches only what asks for a tone). Sent to the user: the reference, round 35 and now, side by
+side with the song (`out/show/i-ran-r37-machine-compare.mp4`), and the sequence alone.
+
+### What is still wrong or not done
+
+- The set is the film's: no river on the left of 048 (the film's place has the town and the
+  path there), the machine's shelves are not the still's warm strips, the wall is less warm.
+  The tone moves the whole palette; it cannot repaint a surface.
+- One drawing per pose: the can does not tilt, and there is no drawing between resting and
+  drinking (the cut carries it). A walk or a run cannot be made this way from one still: a
+  cycle needs its six to eight drawings.
+- The shots beside these two (046 he runs in and drops, 051 the tilt) still have the rig's
+  figure, toned with the place. 046's still has him standing at the machine with a bag.
+- The shut lid is flat skin with the lash's arc: at four times its size a faint ring shows
+  where the lid's paint meets the socket's.
+- The whole film was not rendered or scanned this round; `render/i-ran.mp4` is round 35's.
+
+### Lessons
+
+- **Show a method on one place, as a clip beside the reference and the last version.** Three
+  panels in sync answer in fifteen seconds what a sheet of stills cannot: whether it is alive.
+- **A figure cut out of a still is checked on a flat ground of a colour it has none of.** What
+  it carries of the still's set hides in the shot whenever the film's set resembles the still's.
+- **A palette is a measurement too.** «The nights are too blue» was twelve numbers away from the
+  stills; the fit says how far it goes (and where it stops: a surface painted differently).

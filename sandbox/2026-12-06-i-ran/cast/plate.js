@@ -12,20 +12,24 @@
 //                                          middle, z times larger; kept inside the plate's edges
 //   Plate.layer(g, id, name, o)            a layer painted, in the plate's pixels. o (all optional):
 //       x, y        slid by this many pixels
-//       s, sx, sy   scaled about `at`; r: turned (radians) about `at`
+//       s, sx, sy   scaled about `at`; r: turned (radians) about `at`; lean: sheared about at's line
 //       at          [x, y], default the middle of the layer's foot
 //       alpha, blend, filter (a canvas filter string), soft (a blur of this many pixels, cached)
+//       paint       a look of styles/cel-anime/film.js: the colours that land on the still's under that finish
 //       clip        [[x, y], ...]: only what is inside this polygon (a part cut off without a layer)
 //   Plate.all(g, id, o)                    every layer, back to front, each with o[name] (or nothing)
 //   Plate.px(g, id, fn)                    fn drawn in the plate's pixels (lights, particles, anything on top)
+//   Plate.cel(g, id, names, o)             a still's FIGURE in a set drawn in code: layers `names` with the plate's
+//                                          point o.at on the frame's point o.to, o.s times its size, painted for the
+//                                          look o.paint (see cel below). This is what a plate is for in the film
 //   Plate.on(g, id, name, o, fn)           fn drawn in the plate's pixels and moved as that layer is under o
 //   Plate.lid(g, o)                        an eye closing: { eye: [[x, y], ...] the opening's polygon, k, skin, ink, w }
 //                                          (k 0 open → 1 shut; call inside Plate.px or Plate.on)
-//   Plate.colour(id, name, x, y)           a layer's paint at a point, as a css colour (the skin beside an eye)
+//   Plate.colour(id, name, x, y, paint)    a layer's paint at a point, as a css colour (the skin beside an eye)
 //   Plate.blink(t, at, len)                k of a blink that starts at `at` (three drawings on twos)
 //   Plate.twos(t, at)                      the time of the drawing on screen (drawings change every two frames)
 //   Plate.ease(u), Plate.clamp, Plate.lerp, Plate.breath(t, period)   -1 → 1, slow
-//   Plate.box(id, name), Plate.has(id), Plate.W, Plate.H
+//   Plate.box(id, name), Plate.order(id) (its layers, back to front), Plate.has(id), Plate.W, Plate.H
 const Plate = (() => {
     const W = 1440, H = 1080, KEEP = 8;
     const defs = {}, rasters = new Map();
@@ -39,6 +43,7 @@ const Plate = (() => {
     const add = (id, d) => { defs[id] = d; };
     const has = (id) => !!defs[id];
     const box = (id, name) => defs[id].layers[name].box;
+    const order = (id) => defs[id].order;
 
     // ---- decoding (tools/plate.py: varints, coordinates in 1/unit of a pixel, each from the last)
     function reader(b64) {
@@ -87,9 +92,23 @@ const Plate = (() => {
         return p;
     }
 
+    const printed = new Map();
+    // (paint: a look's name, or { look, tone }: the shot's own tone taken back off as well, see CelFilm.post)
+    function toPaint(r, g, b, paint, lk) {
+        const k = lk + '|' + ((r << 16) | (g << 8) | b);
+        let v = printed.get(k);
+        if (!v) {
+            const look = typeof paint === 'string' ? paint : paint.look ?? 'cel', tone = typeof paint === 'string' ? undefined : paint.tone;
+            v = CelFilm.paint('#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join(''), look, { hue: 1, tone });
+            printed.set(k, v);
+        }
+        return v;
+    }
+
     // ---- a layer's raster, built once per resolution: its shapes filled in order inside its outline
-    function raster(id, name, soft) {
-        const key = id + '|' + name + '|' + K + '|' + soft;
+    function raster(id, name, soft, paint) {
+        const pk = !paint ? '' : typeof paint === 'string' ? paint : JSON.stringify(paint);
+        const key = id + '|' + name + '|' + K + '|' + soft + '|' + pk;
         let c = rasters.get(key);
         if (c) { rasters.delete(key); rasters.set(key, c); return c; }
         const d = defs[id], L = d.layers[name], [x0, y0, x1, y1] = L.box;
@@ -109,29 +128,37 @@ const Plate = (() => {
         // What has no edge on the still (a sky's gradient, a lamp's glow, a wall in soft light) is not
         // flat paint: tools/plate.py keeps it as smooth fields, a grid of colours each, and names the
         // shapes that are painted from one. A field is laid as a pattern, its grid enlarged smoothly.
-        if (L.fields && !L.F) {
-            // (The grid is laid with one more cell all round, a copy of its outer one: a pattern ends in
-            // nothing, and a smoothed grid fades into that nothing over its last half cell: where a field
-            // reached the layer's left or top edge, the frame had a dark rim 2–5 px wide.)
-            L.F = L.fields.map((f) => {
+        // (paint: the layer goes into a film with a finish of its own. Its colours are the still's, a
+        // finished frame, so each is painted with the colour that lands on it under that finish.)
+        const P = paint ? (r, g, b) => toPaint(r, g, b, paint, pk) : null;
+        if (L.fields && !L.of) {
+            L.of = new Map();
+            const R = reader(L.soft);
+            L.fields.forEach((f, k) => { for (let n = R.u(), i = 0; n > 0; n--) { i += R.u(); L.of.set(i, k); } });
+        }
+        // (A field's grid is laid with one more cell all round, a copy of its outer one: a pattern ends
+        // in nothing, and a smoothed grid fades into that nothing over its last half cell: where a field
+        // reached the layer's left or top edge, the frame had a dark rim 2–5 px wide.)
+        L.F ??= {};
+        if (L.fields && !L.F[pk]) {
+            L.F[pk] = L.fields.map((f) => {
                 const [, , cols, rows] = f.box, s = atob(f.rgb), fc = document.createElement('canvas');
                 fc.width = cols + 2; fc.height = rows + 2;
                 const fq = fc.getContext('2d'), im = fq.createImageData(cols + 2, rows + 2);
                 for (let y = 0, o = 0; y < rows + 2; y++) {
                     for (let x = 0; x < cols + 2; x++, o += 4) {
                         const i = 3 * (clamp(y - 1, 0, rows - 1) * cols + clamp(x - 1, 0, cols - 1));
-                        im.data[o] = s.charCodeAt(i); im.data[o + 1] = s.charCodeAt(i + 1); im.data[o + 2] = s.charCodeAt(i + 2); im.data[o + 3] = 255;
+                        let c = [s.charCodeAt(i), s.charCodeAt(i + 1), s.charCodeAt(i + 2)];
+                        if (P) { const h = P(c[0], c[1], c[2]); c = [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16)); }
+                        im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255;
                     }
                 }
                 fq.putImageData(im, 0, 0);
                 return fc;
             });
-            L.of = new Map();
-            const R = reader(L.soft);
-            L.fields.forEach((f, k) => { for (let n = R.u(), i = 0; n > 0; n--) { i += R.u(); L.of.set(i, k); } });
         }
         q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
-        const pats = (L.F ?? []).map((fc, k) => {
+        const pats = (L.F[pk] ?? []).map((fc, k) => {
             const f = L.fields[k], p = q.createPattern(fc, 'no-repeat');
             p.setTransform(new DOMMatrix().translate(f.box[0] - f.step, f.box[1] - f.step).scale(f.step));
             return p;
@@ -139,7 +166,7 @@ const Plate = (() => {
         // (plates traced before the fields: a large shape painted with one linear gradient, six colours along a line)
         const G = L.grads ?? {}, AT = [0, 0.125, 0.375, 0.625, 0.875, 1];
         L.S.forEach((s, i) => {
-            let f = s.c;
+            let f = P ? P(...s.c.match(/\d+/g).map(Number)) : s.c;
             if (L.of?.has(i)) f = pats[L.of.get(i)];
             else if (G[i]) { f = q.createLinearGradient(G[i][0], G[i][1], G[i][2], G[i][3]); AT.forEach((u, k) => f.addColorStop(u, '#' + G[i][4 + k])); }
             q.fillStyle = f; q.fill(s.p, 'evenodd');
@@ -175,10 +202,11 @@ const Plate = (() => {
     function place(g, id, name, o) {
         const [x0, y0, x1, y1] = defs[id].layers[name].box;
         g.translate(o.x ?? 0, o.y ?? 0);
-        if (o.r || o.s != null || o.sx != null || o.sy != null) {
+        if (o.r || o.s != null || o.sx != null || o.sy != null || o.lean) {
             const [ax, ay] = o.at ?? [(x0 + x1) / 2, y1];
             g.translate(ax, ay);
             if (o.r) g.rotate(o.r);
+            if (o.lean) g.transform(1, 0, -o.lean, 1, 0, 0);   // what is above `at` slides sideways by lean × its height: nothing moves on at's line
             g.scale((o.s ?? 1) * (o.sx ?? 1), (o.s ?? 1) * (o.sy ?? 1));
             g.translate(-ax, -ay);
         }
@@ -186,7 +214,7 @@ const Plate = (() => {
     function layer(g, id, name, o = {}) {
         const d = defs[id], L = d?.layers[name];
         if (!L) return;
-        const c = raster(id, name, o.soft ?? 0), [x0, y0] = L.box, f = W / d.w;
+        const c = raster(id, name, o.soft ?? 0, o.paint), [x0, y0] = L.box, f = W / d.w;
         g.save();
         g.scale(f, f);
         if (o.clip) { g.beginPath(); o.clip.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.clip(); }
@@ -197,6 +225,33 @@ const Plate = (() => {
         g.drawImage(c, x0, y0, c.width / K, c.height / K);
         g.restore();
     }
+    // A still's figure played in a set that is drawn in code: the plate's layers `names` (its figure
+    // layers, back to front) with the plate's point `at` (a foot, a seat: the plate's pixels) on the
+    // frame's point `to` (logical pixels), s times the size it has on the still. o.paint: the look of
+    // the film it goes into, or { look, tone } when the shot has a tone of its own (see toPaint);
+    // o.smax: the largest s the shot reaches (the raster is built for it once); o.flip: mirrored;
+    // o.layers: { name: layer options } (a head that leans, a breath). A name may be [name, options]
+    // instead: one layer drawn in parts, each inside its own clip with its own move (the legs
+    // still, the body above the belt heaving: at on the belt's line, sy, lean). o.over(name, i):
+    // drawn in the plate's pixels after the i-th of them, moved as it is (a lid). The frame's own
+    // transform is the caller's: call it where the rig's figure was drawn.
+    function cel(g, id, names, o = {}) {
+        const d = defs[id];
+        if (!d) return;
+        const f = W / d.w, s = o.s ?? 1, m = g.getTransform(), k0 = K;
+        K = Math.min(4, Math.max(1, Math.ceil(Math.hypot(m.a, m.b) * f * (o.smax ?? s) * 4 - 0.01) / 4));
+        g.save();
+        g.translate(o.to?.[0] ?? 0, o.to?.[1] ?? 0);
+        g.scale(s * (o.flip ? -1 : 1), s);
+        g.translate(-(o.at?.[0] ?? 0) * f, -(o.at?.[1] ?? 0) * f);
+        names.forEach((n, i) => {
+            const [name, lo] = Array.isArray(n) ? n : [n, o.layers?.[n] ?? {}];
+            layer(g, id, name, { paint: o.paint, ...lo });
+            if (o.over) { g.save(); g.scale(f, f); place(g, id, name, lo); o.over(name, i); g.restore(); }
+        });
+        g.restore();
+        K = k0;
+    }
     // fn drawn in the plate's pixels, moved as the layer is under o (a lid on a head that leans)
     function on(g, id, name, o, fn) {
         const f = W / defs[id].w;
@@ -204,10 +259,10 @@ const Plate = (() => {
     }
     // the paint of a layer at a point of the plate, as a css colour (a lid takes the skin beside the eye)
     const picked = new Map();
-    function colour(id, name, x, y) {
-        const key = id + '|' + name + '|' + x + '|' + y;
+    function colour(id, name, x, y, paint) {
+        const key = id + '|' + name + '|' + x + '|' + y + '|' + (paint ? JSON.stringify(paint) : '');
         if (!picked.has(key)) {
-            const L = defs[id].layers[name], k = K, c = raster(id, name, 0);
+            const L = defs[id].layers[name], k = K, c = raster(id, name, 0, paint);
             const p = c.getContext('2d').getImageData(Math.round((x - L.box[0]) * k), Math.round((y - L.box[1]) * k), 1, 1).data;
             picked.set(key, 'rgb(' + p[0] + ',' + p[1] + ',' + p[2] + ')');
         }
@@ -296,5 +351,5 @@ const Plate = (() => {
             post: (t) => ({ look: LOOK(), ...(o.post ? o.post(t) : {}) }),
         };
     }
-    return { add, has, box, shot, cam, layer, all, px, on, colour, lid, blink, twos, ease, clamp, lerp, breath, TIMES, W, H, LOOK };
+    return { add, has, box, shot, cam, cel, order, layer, all, px, on, colour, lid, blink, twos, ease, clamp, lerp, breath, TIMES, W, H, LOOK };
 })();

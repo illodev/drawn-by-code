@@ -64,6 +64,9 @@ const Town = (() => {
         under: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 680, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
         tray: { eye: [-26.24, 7.9, 146.12], yaw: 2, f: 1450, cy: 300, night: true, near: true, marks: { riku: SIT } },
         under2: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1300, cy: 590, night: true, near: true, marks: { riku: SIT } },
+        // (the rest before he drinks: under2's eye on a shorter lens, looking a little lower, so the
+        // ground he sits on and the machine's lit shelves above him are in it; the cut to under2 is a cut in)
+        rest: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1146, cy: 607, night: true, near: true, marks: { riku: SIT } },
         path: { eye: [-26.62, 8.3, 146.5], yaw: 176, f: 1100, cy: 560, night: true, marks: { riku: SIT } },
         // the tilt-up from 'under' (bars 87–89): the same eye and lens on a painting as tall as the
         // tilt, in a cylinder's projection (o.tilt 0…1 slides it TILT px)

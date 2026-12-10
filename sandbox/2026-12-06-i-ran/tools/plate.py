@@ -30,6 +30,15 @@ cast/plate.js decodes the file and paints it.
                                          heavier file
       [--overlay out.jpg]                the layers tinted over the still, to check the cut before anything else
       [--mask-in dir] [--mask-out dir]   read / write the model's raw cut as <name>.png (the model takes seconds to load)
+      [--figures-cut 1]                  in the figures file the cut is this many pixels INSIDE the model's edge (the
+                                         plate's own is --grow outside it): on another set a rim of the still's
+                                         background shows as a pale line round the figure
+      [--figures-sub "x,y;...[@x,y]"] ... in the figures file, not figure: a piece of the still's set the model took
+                                         with it (a poster behind the hair). With @x,y only what is unlike the paint
+                                         at that point goes (the polygon may then run over the hair it lies against);
+                                         with !x,y instead, only what is like the paint at that point (the set's own)
+      [--figures out2.js]                also write the figures alone (`fig` and what is split off it): what the film
+                                         takes from a still, played in a set drawn in code (Plate.cel)
 
 A plate's whole command is kept beside it, one option a line, and run with
   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/010.args
@@ -327,10 +336,11 @@ def main():
     ap.add_argument('ref'), ap.add_argument('out')
     ap.add_argument('--name', required=True)
     ap.add_argument('--fig', default='auto', choices=['auto', 'none'])
-    for o in ('--add', '--sub', '--only', '--split', '--layer', '--wand', '--detail'):
+    for o in ('--add', '--sub', '--only', '--split', '--layer', '--wand', '--detail', '--figures-sub'):
         ap.add_argument(o, action='append', nargs='+', default=[])
     ap.add_argument('--grow', type=int, default=2)
-    ap.add_argument('--overlay'), ap.add_argument('--mask-in'), ap.add_argument('--mask-out')
+    ap.add_argument('--figures-cut', type=int, default=1)
+    ap.add_argument('--overlay'), ap.add_argument('--mask-in'), ap.add_argument('--mask-out'), ap.add_argument('--figures')
     a = ap.parse_args(argv)
     flat = lambda xs: [v for x in xs for v in x]
     named = lambda xs: [(s.split(':', 1)[0], s.split(':', 1)[1]) for s in flat(xs)]
@@ -434,28 +444,69 @@ def main():
         cv2.imwrite(a.overlay, ov, [cv2.IMWRITE_JPEG_QUALITY, 88])
 
     # ---- the file
+    def emit(path, order, what, clips=None):
+        parts, total = [], 0
+        for name in order:
+            L = out[name] if not clips else {**out[name], 'clip': clips[name]}
+            f = [f"box: [{', '.join(str(v) for v in L['box'])}]"]
+            if L.get('parent'):
+                f.append(f"parent: '{L['parent']}'")
+            if 'clip' in L:
+                f.append(f"clip: '{encode_polys(L['clip'])}'")
+            if L.get('fields') and L['fields'][0]:
+                fs, soft = encode_fields(*L['fields'])
+                f.append(f"fields: {fs}")
+                f.append(f"soft: '{soft}'")
+            f.append(f"n: {len(L['paths'])}")
+            f.append(f"paths: '{encode_paths(L['paths'])}'")
+            total += len(L['paths'])
+            parts.append(f"        {name}: {{ {', '.join(f)} }},")
+        rel = os.path.relpath(a.out, os.path.join(os.path.dirname(os.path.abspath(a.out)), '..', '..', '..')) if 'sandbox' in os.path.abspath(a.out) else a.out
+        js = (f"// Plate {a.name}: {what} by tools/plate.py (the still is private, not in the\n"
+              f"// repo). Layers back to front: {', '.join(order)}. Made from {os.path.splitext(rel)[0]}.args; painted by cast/plate.js.\n"
+              f"Plate.add('{a.name}', {{\n    w: {W}, h: {H}, unit: {UNIT}, order: [{', '.join(repr(n) for n in order)}],\n    layers: {{\n" + '\n'.join(parts) + "\n    },\n});\n")
+        open(path, 'w').write(js)
+        return js, total
+
     order = ['bg'] + list(layers.keys())
-    parts, total = [], 0
-    for name in order:
-        L = out[name]
-        f = [f"box: [{', '.join(str(v) for v in L['box'])}]"]
-        if L.get('parent'):
-            f.append(f"parent: '{L['parent']}'")
-        if 'clip' in L:
-            f.append(f"clip: '{encode_polys(L['clip'])}'")
-        if L.get('fields') and L['fields'][0]:
-            fs, soft = encode_fields(*L['fields'])
-            f.append(f"fields: {fs}")
-            f.append(f"soft: '{soft}'")
-        f.append(f"n: {len(L['paths'])}")
-        f.append(f"paths: '{encode_paths(L['paths'])}'")
-        total += len(L['paths'])
-        parts.append(f"        {name}: {{ {', '.join(f)} }},")
-    rel = os.path.relpath(a.out, os.path.join(os.path.dirname(os.path.abspath(a.out)), '..', '..', '..')) if 'sandbox' in os.path.abspath(a.out) else a.out
-    js = (f"// Plate {a.name}: the shot's reference still traced whole by tools/plate.py (the still is private, not in the\n"
-          f"// repo). Layers back to front: {', '.join(order)}. Made from {os.path.splitext(rel)[0]}.args; painted by cast/plate.js.\n"
-          f"Plate.add('{a.name}', {{\n    w: {W}, h: {H}, unit: {UNIT}, order: [{', '.join(repr(n) for n in order)}],\n    layers: {{\n" + '\n'.join(parts) + "\n    },\n});\n")
-    open(a.out, 'w').write(js)
+    js, total = emit(a.out, order, "the shot's reference still traced whole")
+    if a.figures:
+        # the figures alone (`fig` and what is split off it): what the film takes from a still. The set
+        # is drawn in code; a still's set is its standard for look, never its source.
+        def figure(name):
+            while name and name != 'fig':
+                name = layers[name]['parent']
+            return name == 'fig'
+        fo = [n for n in layers if figure(n)]
+        # their cut, for a set that is not the still's: inside the model's edge (the frame's own edges
+        # are not an edge of the figure: a leg that runs off the still runs off the frame), and
+        # without the pieces of the still's set named in --figures-sub
+        whole = np.zeros((H, W), bool)
+        for n in fo:
+            whole |= layers[n]['mask']
+        r = (a.grow if a.fig == 'auto' else 0) + a.figures_cut
+        tight = cv2.erode(whole.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1,) * 2), borderType=cv2.BORDER_CONSTANT, borderValue=1) > 0 if r > 0 else whole
+        for sp in flat(a.figures_sub):
+            pol, sep, at = sp.partition('@') if '@' in sp else sp.partition('!')
+            m = fill((H, W), [poly(q) for q in pol.split('|')])
+            if at:
+                x, y = [int(float(v)) for v in at.split(',')]
+                like = np.abs(img.astype(np.int32) - np.median(img[y - 2:y + 3, x - 2:x + 3].reshape(-1, 3), axis=0)).sum(2) < 70
+                if sep == '@':     # only what is unlike the figure's paint there goes
+                    m &= ~(cv2.morphologyEx(like.astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)) > 0)
+                else:              # only what is like the set's paint there goes
+                    m &= cv2.dilate(like.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
+            tight &= ~m
+        tight = specks(tight)
+        clips = {}
+        for n in fo:
+            kids = np.zeros((H, W), bool)
+            for k in layers.values():
+                if k['parent'] == n:
+                    kids |= k['mask']
+            clips[n] = outline((layers[n]['mask'] | kids) & tight)
+        fjs, fn = emit(a.figures, fo, "the figures of the shot's reference still, traced", clips)
+        print(f"{a.name}: figures {', '.join(fo)} · {fn} shapes · {len(fjs) / 1e6:.2f} MB → {a.figures}")
     soft = sum(len(out[n]['fields'][1]) for n in order)
     print(f"{a.name}: {soft} shapes painted from {sum(len(out[n]['fields'][0]) for n in order)} smooth fields")
     print(f"{a.name}: layers {', '.join(f'{n} {len(out[n]['paths'])}' for n in order)} · {total} shapes · {len(js) / 1e6:.2f} MB → {a.out}")
