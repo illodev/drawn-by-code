@@ -1,0 +1,10 @@
+# 073 · «The photo booth»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/073.args
+sandbox/2026-12-06-i-ran/private/refs/full/073_03m19s22f_posan-en-el-fotomaton.png
+sandbox/2026-12-06-i-ran/plates/073.js
+--name 073
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the curtain's painted cloud behind his left ear is set, not figure
+--sub "790,545;838,548;846,625;790,628"
+# Akane, to breathe on her own: everything left of the gap between her puffed sleeve and his
+--split "akane:140,360;725,360;735,1086;140,1086"

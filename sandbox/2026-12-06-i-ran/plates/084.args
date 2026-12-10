@@ -1,0 +1,6 @@
+# 084 · «Light in his hand»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/084.args
+sandbox/2026-12-06-i-ran/private/refs/full/084_03m48s12f_la-mano-que-se-aleja.png
+sandbox/2026-12-06-i-ran/plates/084.js
+--name 084
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

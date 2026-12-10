@@ -1,0 +1,6 @@
+# 079 · «First light»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/079.args
+sandbox/2026-12-06-i-ran/private/refs/full/079_03m36s12f_la-nube-vuelve.png
+sandbox/2026-12-06-i-ran/plates/079.js
+--name 079
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

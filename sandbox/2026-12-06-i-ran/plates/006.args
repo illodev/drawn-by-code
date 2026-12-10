@@ -1,0 +1,6 @@
+# 006 · «His finger on the spines»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/006.args
+sandbox/2026-12-06-i-ran/private/refs/full/006_00m29s00f_mano-en-la-estanteria.png
+sandbox/2026-12-06-i-ran/plates/006.js
+--name 006
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

@@ -1,0 +1,8 @@
+# 010 · «Headphones on»: Riku in front of the shop window, a hand at his headphones.
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/010.args
+sandbox/2026-12-06-i-ran/private/refs/full/010_00m38s00f_se-pone-los-auriculares.png
+sandbox/2026-12-06-i-ran/plates/010.js
+--name 010
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks --mask-out sandbox/2026-12-06-i-ran/private/refs/masks
+# his head, to lean on its own (the cut runs under the chin and through the hair's root at the neck, clear of the hand)
+--split "head:372,40;840,40;860,330;800,470;700,520;560,560;470,500;440,420;372,300"

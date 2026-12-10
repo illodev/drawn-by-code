@@ -1,0 +1,6 @@
+# 023 · «The level crossing»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/023.args
+sandbox/2026-12-06-i-ran/private/refs/full/023_01m22s00f_paso-a-nivel-nocturno.png
+sandbox/2026-12-06-i-ran/plates/023.js
+--name 023
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

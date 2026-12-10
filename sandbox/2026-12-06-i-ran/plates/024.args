@@ -1,0 +1,6 @@
+# 024 · «The level crossing»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/024.args
+sandbox/2026-12-06-i-ran/private/refs/full/024_01m23s12f_tren-en-el-paso-a-nivel.png
+sandbox/2026-12-06-i-ran/plates/024.js
+--name 024
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

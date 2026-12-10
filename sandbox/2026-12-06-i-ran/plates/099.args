@@ -1,0 +1,10 @@
+# 099 · «White»: the empty morning sky after the journey, the moon, a few small clouds, a wire.
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/099.args
+sandbox/2026-12-06-i-ran/private/refs/full/099_04m30s06f_el-cielo-despues-del-viaje.png
+sandbox/2026-12-06-i-ran/plates/099.js
+--name 099
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# no figure (the model took a small cloud for one)
+--fig none
+# the big cloud, to drift on its own (a margin of sky round it; the sky is painted in behind)
+--layer "cloud:775,575;800,550;860,536;920,548;950,580;948,625;922,656;850,672;800,662;776,630"

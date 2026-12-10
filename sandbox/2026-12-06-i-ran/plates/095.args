@@ -1,0 +1,6 @@
+# 095 · «Through the aurora»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/095.args
+sandbox/2026-12-06-i-ran/private/refs/full/095_04m16s17f_sobre-las-nubes-de-frente.png
+sandbox/2026-12-06-i-ran/plates/095.js
+--name 095
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

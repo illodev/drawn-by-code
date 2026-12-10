@@ -1,0 +1,6 @@
+# 102 · «The first train»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/102.args
+sandbox/2026-12-06-i-ran/private/refs/full/102_04m38s17f_ultimo-tren.png
+sandbox/2026-12-06-i-ran/plates/102.js
+--name 102
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

@@ -1,0 +1,6 @@
+# 100 · «The avenue wakes»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/100.args
+sandbox/2026-12-06-i-ran/private/refs/full/100_04m34s12f_galeria-comercial-vacia.png
+sandbox/2026-12-06-i-ran/plates/100.js
+--name 100
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

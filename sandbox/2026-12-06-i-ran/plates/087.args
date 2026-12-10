@@ -1,0 +1,6 @@
+# 087 · «Off the ground»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/087.args
+sandbox/2026-12-06-i-ran/private/refs/full/087_03m54s17f_los-pies-dejan-el-suelo.png
+sandbox/2026-12-06-i-ran/plates/087.js
+--name 087
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

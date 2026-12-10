@@ -1,0 +1,6 @@
+# 081 · «The beam»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/081.args
+sandbox/2026-12-06-i-ran/private/refs/full/081_03m40s08f_el-haz-alcanza-el-suelo.png
+sandbox/2026-12-06-i-ran/plates/081.js
+--name 081
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

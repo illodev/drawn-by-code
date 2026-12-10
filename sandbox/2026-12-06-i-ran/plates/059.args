@@ -1,0 +1,6 @@
+# 059 · «In the train»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/059.args
+sandbox/2026-12-06-i-ran/private/refs/full/059_02m50s12f_tren-bajo-la-aurora.png
+sandbox/2026-12-06-i-ran/plates/059.js
+--name 059
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

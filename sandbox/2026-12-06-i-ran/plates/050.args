@@ -1,0 +1,6 @@
+# 050 · «The bank»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/050.args
+sandbox/2026-12-06-i-ran/private/refs/full/050_02m22s12f_camino-nocturno-de-sirga.png
+sandbox/2026-12-06-i-ran/plates/050.js
+--name 050
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

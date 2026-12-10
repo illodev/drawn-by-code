@@ -1,0 +1,6 @@
+# 092 · «The wires»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/092.args
+sandbox/2026-12-06-i-ran/private/refs/full/092_04m10s20f_vuelo-sobre-los-cables.png
+sandbox/2026-12-06-i-ran/plates/092.js
+--name 092
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

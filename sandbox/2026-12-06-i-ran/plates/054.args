@@ -1,0 +1,6 @@
+# 054 · «Her face in the light»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/054.args
+sandbox/2026-12-06-i-ran/private/refs/full/054_02m36s08f_ella-cierra-los-ojos.png
+sandbox/2026-12-06-i-ran/plates/054.js
+--name 054
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

@@ -1,0 +1,6 @@
+# 018 · «The station clock»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/018.args
+sandbox/2026-12-06-i-ran/private/refs/full/018_01m05s15f_reloj-de-la-estacion.png
+sandbox/2026-12-06-i-ran/plates/018.js
+--name 018
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

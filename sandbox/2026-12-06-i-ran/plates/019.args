@@ -1,0 +1,6 @@
+# 019 · «Past the station»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/019.args
+sandbox/2026-12-06-i-ran/private/refs/full/019_01m08s00f_estacion-del-barrio.png
+sandbox/2026-12-06-i-ran/plates/019.js
+--name 019
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

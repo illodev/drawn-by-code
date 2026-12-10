@@ -1,0 +1,6 @@
+# 071 · «The last train»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/071.args
+sandbox/2026-12-06-i-ran/private/refs/full/071_03m14s15f_trayecto-en-tren.png
+sandbox/2026-12-06-i-ran/plates/071.js
+--name 071
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

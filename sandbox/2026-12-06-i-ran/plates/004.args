@@ -1,0 +1,6 @@
+# 004 · «The avenue lights up»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/004.args
+sandbox/2026-12-06-i-ran/private/refs/full/004_00m21s00f_galeria-comercial.png
+sandbox/2026-12-06-i-ran/plates/004.js
+--name 004
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

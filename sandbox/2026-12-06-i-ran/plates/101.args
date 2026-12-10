@@ -1,0 +1,6 @@
+# 101 · «The first train»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/101.args
+sandbox/2026-12-06-i-ran/private/refs/full/101_04m37s08f_paso-a-nivel-por-la-manana.png
+sandbox/2026-12-06-i-ran/plates/101.js
+--name 101
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

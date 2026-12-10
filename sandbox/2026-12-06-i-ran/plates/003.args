@@ -1,0 +1,6 @@
+# 003 · «The town»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/003.args
+sandbox/2026-12-06-i-ran/private/refs/full/003_00m16s00f_camino-de-la-ribera.png
+sandbox/2026-12-06-i-ran/plates/003.js
+--name 003
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks

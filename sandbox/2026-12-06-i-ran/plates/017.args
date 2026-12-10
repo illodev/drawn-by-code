@@ -1,0 +1,6 @@
+# 017 · «The station road»
+#   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/017.args
+sandbox/2026-12-06-i-ran/private/refs/full/017_01m02s00f_tienda-de-electrodomesticos.png
+sandbox/2026-12-06-i-ran/plates/017.js
+--name 017
+--mask-in sandbox/2026-12-06-i-ran/private/refs/masks
