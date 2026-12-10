@@ -59,7 +59,7 @@
             });
         },
         post(ctx, t, env) {
-            if (t < 5) CelFilm.post(ctx, t, env, { look: 'print' });
+            if (t < 5) CelFilm.post(ctx, t, env, { look: 'cel' });
         },
     });
 })();

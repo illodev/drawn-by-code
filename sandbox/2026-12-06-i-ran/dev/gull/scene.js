@@ -21,6 +21,6 @@
                 g.fillStyle = '#3a2f4a'; g.font = '15px monospace'; g.fillText(r.name, 12, 20 + j * 180);
             });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

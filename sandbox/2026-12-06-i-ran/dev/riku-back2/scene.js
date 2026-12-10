@@ -23,7 +23,7 @@
             if (T < 27) { wall(g, T, env); return; }
             env.state.film.segAt(T).draw(g, T, env);
         },
-        post(ctx, t, env) { const T = TIMES[Math.min(TIMES.length - 1, Math.floor(t))]; CelFilm.post(ctx, T, env, { look: 'print', ...env.state.film.segAt(T).post(T) }); },
+        post(ctx, t, env) { const T = TIMES[Math.min(TIMES.length - 1, Math.floor(t))]; CelFilm.post(ctx, T, env, { look: 'cel', ...env.state.film.segAt(T).post(T) }); },
     });
     // segments/shop.js's wall cut, Riku only from his own drawing (its other parts as there)
     function wall(g, t, env) {

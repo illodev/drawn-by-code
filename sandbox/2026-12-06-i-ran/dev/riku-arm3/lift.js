@@ -12,6 +12,6 @@
             DIR + 'segments/seg.js',
         ],
         draw(g, t, env) { Cel.begin(g, env); RikuFig.phones(g, Song.INTRO.swell + S[Math.min(S.length - 1, Math.floor(t))], env); },
-        post(ctx, t, env) { CelFilm.post(ctx, Song.INTRO.swell + S[Math.min(S.length - 1, Math.floor(t))], env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, Song.INTRO.swell + S[Math.min(S.length - 1, Math.floor(t))], env, { look: 'cel' }); },
     });
 })();

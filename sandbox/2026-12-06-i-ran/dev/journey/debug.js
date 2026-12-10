@@ -18,6 +18,6 @@
             Journey.back(g, env, w, 0, { z, run });
             Journey.fore(g, env, w, 0, { z, run });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

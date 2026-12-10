@@ -49,6 +49,6 @@
             if (i >= 4) pier(g, env, t, w);
             else run(g, env, t, w, i * 2);
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

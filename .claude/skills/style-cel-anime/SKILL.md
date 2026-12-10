@@ -36,7 +36,7 @@ Four kits, loaded in this order from a scene's `uses` (`trace.js` only where a t
   softens the painting's pixel-sized edges and keeps its small things. Radius 3 turned
   lettering, spines and price tags into noise and the user rejected it. Never on cels.
 - `styles/cel-anime/film.js` → `CelFilm`: the finish, from the scene's `post`:
-  `CelFilm.post(ctx, t, env, { look: 'broadcast' | 'tape' | 'print', amount, soft, grain,
+  `CelFilm.post(ctx, t, env, { look: 'broadcast' | 'tape' | 'print' | 'cel', amount, soft, grain,
   paint, glow, fringe })` (the options multiply the look's measured values; 0 is off, and 1
   is the reference: leave them at 1 unless a shot asks for something else). Softness and
   fringe are 2D-canvas draws on reduced copies of the frame; the colour is taken from a
@@ -170,12 +170,21 @@ camera each) with the marks where the cast stands, and `standins` to see where a
   holds each product as a run of the same unit side by side with more behind it (`faceShelf`:
   one turned, one pushed back, one taken, one price tag for the run), never one of each
   spaced out like exhibits.
-- **Finish**: the look measured on the user's frame of the period they ask for. In i-ran,
-  since round 11, `print` (an aged print: lifted warm black, cream white, soft chroma,
-  measured on the user's convenience-store frame) for the whole film; `broadcast` (a pink
-  video cast) read, with the paints of the time, as a 2010s picture; `tape` for a copy of a
-  copy (its lines need 3 units or they dissolve). Never stack a second grain or blur in
-  the scene.
+- **Finish**: the look measured on the references the film is held to, and measured again
+  when the references change. In i-ran, since round 35, `cel` (the cel as it was scanned:
+  black 0.06 and neutral, a cream white 0.955/0.865/0.770, a quarter of the print's grain,
+  sharp lines, no glow, no fringe), because the user's target stills are clean scans and
+  they asked for «a lot less filter, more like the references». Before it, rounds 11–34 ran
+  `print` (an aged print: black lifted to 0.16, white pulled to 0.86/0.73/0.62, soft
+  chroma, measured on one frame of a tape): right for that frame, a veil over the film
+  once the references were the stills. `broadcast` (a pink video cast) read, with the
+  paints of the time, as a 2010s picture; `tape` is for a copy of a copy (its lines need
+  3 units or they dissolve). To pick a look, measure flat blocks of the references (the
+  darkest and the lightest flat paint, the std inside one fill) and compare with the
+  look's black, white and grain. Never stack a second grain or blur in the scene.
+- **No rim light on a figure** unless the reference shows one: a pale line laid along a
+  back covers the ink line and reads as a halo cut round the figure («The doors», i-ran
+  round 35). The stills' figures are a dark line on flat paint, at night too.
 - **Colour: paint with the cel paints themselves** and let the finish age them, as a print
   aged real paint. Picking paints through `CelFilm.paint` for one look is a
   pre-compensation that becomes a cast under another: paints chosen against `broadcast`'s
@@ -598,3 +607,10 @@ showing anything:
 
 - 2026-12-09 · i-ran round 31 · A cold light washed evenly over a cel greys its darks: the lashes, the pupils and black hair went grey-violet under the beam and the face lost its drawing. Scale the wash by each paint's own lightness (a fifth of it on a paint as dark as ink, all of it from mid tones up), so the light is read on the skin and the whites and the blacks stay black.
 - 2026-12-09 · i-ran round 31 · Eyes opening are drawings of the lid, not a scale of the eye: shut (the upper lash turned over along the lower lid), just parted, a third, two thirds, open, each held two frames, and the lights shimmer only once open. Lay the five side by side on a sheet before the shot (`dev/akane-lids/scene.js`): hatch stripes in a thickened lash and a sliver of white beside the half-open eye were both seen there, not in the shot.
+
+- 2026-12-10 · i-ran round 35 · «We are going to reduce the filter a lot, so that it is more like the ChatGPT references»: the finish had been measured on one frame of a tape in round 11 and never again, while the film's references became twelve clean stills in round 25. A finish belongs to its references: when they change, measure it again on them (flat blocks: darkest paint, lightest paint, the std inside a fill) before anything else, because every paint in the film is judged through it. The change itself is cheap when every paint is a target asked of the look (`CelFilm.paint(target, look)`): the look's name changed in one pass and the characters kept their colours.
+- 2026-12-10 · i-ran round 35 · A traced cel played larger than it was drawn (the pair of a wide still, 1.9 times, for a medium shot) needs three things, each found by cropping the frame: its line weight scaled with it (`weight`), or the regions part beside a thin line and the ground shows as a pale gap; the still's own light taken off it (the rim paints of a dusk sky mapped back to the hair's and the cloth's, `rim: false`); and its lines of colour held to the set's dark with the hair, or a set's light turns them into a pale edge. It stays an enlargement: the folds are coarse and the hands simple. A medium shot wants a still drawn at that size.
+- 2026-12-10 · i-ran round 35 · «The only thing that came out well were the faces you copied»: after ten rounds of both, the user accepts a character only where it is a traced drawing, and calls every shot still played by the rig deformed (a narrow chest, arms without volume, a head too big on a long neck), in walks and runs most of all. A rig is not improved into a drawing. Ask for a reference of each view the film needs (a turnaround, a walk and a run in profile, each pose of a medium shot) before staging shots on it, and count the shots without a reference as not done.
+- 2026-12-10 · i-ran round 35 · «Transparent streets», «cats that float»: what a viewer calls transparent is a veil or a hairline (paint at alpha under 1 over something else, a bicycle drawn as thin strokes, a capsule machine's globe as a tint), and what floats is a thing whose support the camera does not show (a cat on a lap seen from behind) or misses by centimetres (a cat 5 cm over a wall's cap). Props are solid pieces with their own paint; glass is drawn as glass (a reflection and an edge over what is behind it); and a thing sits on something that is in the picture.
+- 2026-12-10 · i-ran round 35 · «When they run they look bugged»: on twos, everything that touches in a shot counts its drawings from the same frame. A runner's legs counted from one bar and the camera from another were one frame apart: the set jumped on the frames the figure held and the figure caught up on the next, the ground sliding a whole drawing's worth under a planted foot twelve times a second. And a walk the camera follows goes on ones, as its pan does (the classical rule): held for two frames over a painting that slides on every frame, the planted foot slides with it and comes back. Checks at 12 frames a second are blind to both: look at consecutive frames with the ground aligned, and scan the film for parts of the picture that move on alternate frames (`sandbox/2026-12-06-i-ran/dev/clocks.py`).
+- 2026-12-10 · i-ran round 35 · «Reduce the filter a lot, so that it is more like the references»: a finish is compared with its references as a distribution, not at its ends. The look's black and white already sat on the stills' (their brightest and darkest 0.3 % against the film's), and the film was still pale beside them: 0.6 of their Lab chroma, mid tones ten L\* lighter, a fifth of their edge energy. Taking the softening out added 15–20 % of edges, so it was not blur; a saturation gain in the look brought the day sets near and broke the night, painted for saturation 1 (chroma 32 → 52 against the night still's 32), while the traced figures did not move (`CelFilm.paint` inverts the look). What is left is paint: each set's palette and how much is drawn in it. Measure L\* percentiles, chroma and edge energy of the same frame in every version beside its still before touching the look (`sandbox/2026-12-06-i-ran/dev/finish-test/`), and correct the set whose still it is, region by region.

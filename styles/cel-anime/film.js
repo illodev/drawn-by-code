@@ -106,6 +106,20 @@ const CelFilm = (() => {
             glow: 0, glowSize: [0.020, 0.011], glowTint: [1, 1, 1], halo: 0, haloSize: [0.0055, 0.0055], haloTint: [1, 0, 0],
             fringe: [0, 0], weave: 0.0004, flicker: 0.006,
         },
+        // a clean scan of the cels, as an illustration of such a frame shows them today: measured on
+        // twelve stills drawn in that manner (flat blocks of 16 px: black a neutral #0b0b0b–#161616,
+        // the lightest flat paint a cream #eed4bb–#fbd4ac, std 0.003–0.006 inside one fill, lines
+        // crisp at 1086 lines). Full contrast, a paper's warmth in the whites, grain a quarter of the
+        // print's, sharp, no bleed. The look for a film that should read as drawn, not as aged.
+        cel: {
+            black: [0.062, 0.060, 0.062], white: [0.955, 0.865, 0.770], sat: 1, cast: [1, 1, 1],
+            soft: [0.00055, 0.00055], chroma: [0.0014, 0.0014],
+            grain: 0.0040, grainTone: [0.55, 0.90], grainSize: [0.00083, 0.00083], grainCoarse: 0.08,
+            chromaGrain: [0.0008, 0.0008], chromaGrainTone: [1, 1], chromaGrainSize: 0.0022,
+            paint: 0.0015,
+            glow: 0, glowSize: [0.020, 0.011], glowTint: [1, 1, 1], halo: 0, haloSize: [0.0055, 0.0055], haloTint: [1, 0, 0],
+            fringe: [0, 0], weave: 0.00015, flicker: 0.003,
+        },
     };
 
     const rgb = (c) => (typeof c === 'string' ? [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) / 255) : c);
@@ -528,7 +542,7 @@ void main() {
     /**
      * The finish, for a scene's post(ctx, t, env). o (each 0 = off, 1 = as measured on the look's
      * reference, more = heavier):
-     *   look    'broadcast' (default), 'tape', 'print', or an object like those in CelFilm.LOOKS
+     *   look    'broadcast' (default), 'tape', 'print', 'cel', or an object like those in CelFilm.LOOKS
      *           (a look of your own: { ...CelFilm.LOOKS.broadcast, fringe: [0.001, 0.001] })
      *   amount  the grade (black and white points, saturation, cast), the weave and the flicker
      *   soft    how few lines the video has: the softness of luma and chroma edges

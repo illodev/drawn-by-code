@@ -26,6 +26,6 @@
             Town.fore(g, env, v, t, { z: d, run: true });
             console.log('crest d ' + d.toFixed(3) + ' back ' + Math.round(t1 - t0) + ' ms, all ' + Math.round(performance.now() - t0) + ' ms');
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

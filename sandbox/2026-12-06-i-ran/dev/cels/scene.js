@@ -43,7 +43,7 @@
         },
         post(ctx, t, env) {
             // (the pair's close views too: their paints are judged as the film shows them)
-            if (t % 2 >= 0.5 && (t % 2 < 1 || SHEETS[Math.min(SHEETS.length - 1, Math.floor(t / 2))][0] === 'pair-air')) CelFilm.post(ctx, t, env, { look: 'print' });
+            if (t % 2 >= 0.5 && (t % 2 < 1 || SHEETS[Math.min(SHEETS.length - 1, Math.floor(t / 2))][0] === 'pair-air')) CelFilm.post(ctx, t, env, { look: 'cel' });
         },
     });
 })();

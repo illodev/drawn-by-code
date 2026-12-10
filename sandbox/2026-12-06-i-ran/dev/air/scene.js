@@ -77,6 +77,6 @@
                 }
             }
         },
-        post(ctx, t, env) { if (!RAW) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (!RAW) CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

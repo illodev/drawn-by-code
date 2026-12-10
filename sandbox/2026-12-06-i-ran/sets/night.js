@@ -7,7 +7,7 @@
 // hand, many small things each its own painting, nothing grey and nothing black; the cels that
 // move (the claw and the gull it catches, the strip) are cels, with the ink line. Every ad,
 // maker, name and plush is our own. Colours are written as they land before the film's finish
-// (CelFilm.post with look 'print' ages them, as for every set of the film).
+// (CelFilm.post with the film's look, 'cel' since round 35, as for every set of the film).
 //
 // ====================================================================== 1. THE LAST TRAIN
 // A local commuter car of the 1980s–90s with long bench seats (a 103/205-series kind of car:
@@ -50,7 +50,7 @@ const Night = (() => {
     const smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
     const B = (n, k = 0) => Song.B(n, k);
     const twos = (t, at = 0) => Song.twos(t, at);
-    const tgt = (hex) => C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'print') : hex);
+    const tgt = (hex) => C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'cel') : hex);
     const FULL = { x: 0, y: 0, w: W, h: H };
 
     // ------------------------------------------------------------------ small tools

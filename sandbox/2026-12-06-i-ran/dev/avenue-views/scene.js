@@ -40,6 +40,6 @@
             const s = shots.find(([a, b]) => t >= a && t < b) ?? shots[shots.length - 1];
             s[3](g, env, t);
         },
-        post(ctx, t, env) { if (t < RAW || (t >= 8 && t < 10)) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (t < RAW || (t >= 8 && t < 10)) CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

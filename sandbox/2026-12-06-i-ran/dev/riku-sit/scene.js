@@ -107,9 +107,9 @@
             env.state.film.segAt(t).draw(g, t, env);
         },
         post(ctx, t, env) {
-            if (t >= 305) return CelFilm.post(ctx, t, env, { look: 'print' });
+            if (t >= 305) return CelFilm.post(ctx, t, env, { look: 'cel' });
             const film = env.state.film, seg = film.segAt(t);
-            if (!seg.board) CelFilm.post(ctx, t, env, { look: 'print', ...seg.post(t) });
+            if (!seg.board) CelFilm.post(ctx, t, env, { look: 'cel', ...seg.post(t) });
             Board.label(ctx, t, env, film.shotAt(t));
         },
     });

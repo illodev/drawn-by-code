@@ -19,6 +19,6 @@
             else if (t < 9) VideoShop.back(g, env, 'wall', t, { pass: (t - 6.2) / 2.4 });
             else VideoShop.back(g, env, 'spines', t, { pick: { k: Math.min(1, Math.max(0, (Song.twos(t, 9) - 9.4) / 0.5)) } });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

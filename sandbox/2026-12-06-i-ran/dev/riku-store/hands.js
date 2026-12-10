@@ -36,6 +36,6 @@
             Konbini.fore(g, env, 'eyes', tt, { magazine: { soft: 0 } });
             RikuFig.overHands(g, c, Konbini.held(0.7), L, { soft: 0 });
         },
-        post(ctx, t, env) { if (t < 1.75 || t >= 2) CelFilm.post(ctx, t, env, { look: 'print' }); },   // (1.75–2 s: the grey view with no film look, for its raw paints)
+        post(ctx, t, env) { if (t < 1.75 || t >= 2) CelFilm.post(ctx, t, env, { look: 'cel' }); },   // (1.75–2 s: the grey view with no film look, for its raw paints)
     });
 })();

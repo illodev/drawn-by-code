@@ -13,6 +13,6 @@
             Cel.begin(g, env);
             Walkman.hip(g, env, t, Walkman.state(t, 1.15));
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

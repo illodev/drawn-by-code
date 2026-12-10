@@ -18,6 +18,6 @@
             if (t < S.row[0]) Avenue.back(g, env, 'dawn', t);
             else Avenue.sideBack(g, env, 'adawn', t, { z: Avenue.dawnZ(t), grocer: true });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

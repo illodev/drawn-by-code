@@ -1778,7 +1778,8 @@
     // palm flat on its crown between its ears, the fingers over the top of its head and down its
     // far side, as the reference strokes a cat's head; Mob.cat's head is up there at
     // headY·size over its seat, 0.056·size forward)
-    const CAT = { turn: 1.2, size: 0.6, up: 1 };
+    // (sitting as a cat sits, its head a little up into her hand: stretched right up it was a tall blob)
+    const CAT = { turn: 1.2, size: 0.6, up: 0.25 };
     const catHead = (x, z, psi) => {
         const NV = G('VideoShop')?.VIEWS?.night, mk = NV?.marks?.cat, cy = NV?.catY ?? 0.27;
         const c = Math.cos(psi), s = Math.sin(psi), own = mk ? [(mk[0] - x) * c - (mk[1] - z) * s, 0, (mk[0] - x) * s + (mk[1] - z) * c] : [0, 0, 0.25];
@@ -1792,7 +1793,8 @@
         return {
             pose: { drop: 0.62, lean: 0.06, legs: [SEIZA(1), SEIZA(-1)], skirt: { drape: 1, tuck: 0.45 }, noBox: true,
                 arms: [{ W, hand: { u, w, pose: Hand3.blend(Hand3.POSES.flat, Hand3.POSES.drag, 0.3), swivel: [0.6, -0.6, -0.5] } },
-                    { W: [-0.11, 0.33, 0.25], hand: { u: [0.4, -0.35, 1], w: [-0.3, 1, 0.2], pose: 'open', swivel: [-0.5, -0.3, -1] } }] },
+                    // (her left hand rests on her thigh: held out over her lap, where the cat was, it hung in the air)
+                    { W: [-0.13, 0.25, 0.17], hand: { u: [0.3, -0.5, 1], w: [-0.3, 1, 0.2], pose: 'open', swivel: [-0.5, -0.3, -1] } }] },
             bow: 0.16, yaw: 0, roll: 0, draught: 0, cat: true,
         };
     };

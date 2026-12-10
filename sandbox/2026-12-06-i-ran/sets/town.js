@@ -227,7 +227,7 @@ const Town = (() => {
     // night view needs sets/crossing.js loaded (without it the painting is left ungraded). Only
     // the views marked night use any of this: the dusk views are painted as they always were.
     const XN = () => (typeof Crossing !== 'undefined' && Crossing.nightGrade ? Crossing : null);
-    const tgt = (hex) => P.C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'print') : hex);
+    const tgt = (hex) => P.C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'cel') : hex);
     const NIGHT_TINT = pc('#2e3656'), HAZE = 130;
     let NIGHT_HAZE = pc('#4b5478');
     // the lamps' fluorescent tubes green-white (the crossing's), the windows warm or cool, the

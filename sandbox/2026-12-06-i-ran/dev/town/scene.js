@@ -15,6 +15,6 @@
             const V = { sky: { name: 'sky', yaw: -60, f: 1500, cy: 960 }, mouth: { name: 'mouth', yaw: 0, f: 1500, cy: 660 }, bank: { name: 'bank', yaw: 10, f: 1700, cy: 500 } };
             Sky.back(g, env, V[view], t);
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

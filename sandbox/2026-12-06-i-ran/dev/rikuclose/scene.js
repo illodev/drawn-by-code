@@ -25,7 +25,7 @@
         },
         post(ctx, t, env) {
             const film = env.state.film, seg = film.segAt(t);
-            if (!seg.board) CelFilm.post(ctx, t, env, { look: 'print', ...seg.post(t) });
+            if (!seg.board) CelFilm.post(ctx, t, env, { look: 'cel', ...seg.post(t) });
         },
     });
 })();

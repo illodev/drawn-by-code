@@ -10,7 +10,7 @@
 // road is sets/road.js's: its houses, its little station, its poles and its ground are painted by
 // road.js into our cameras, and so are the houses beyond the crossing (its painters are lent our
 // lots), so that the two sets cannot be told apart. The night is painted with road.js's light
-// and then graded for the 'print' finish (nightGrade): each night painting's values are spread,
+// and then graded (nightGrade; its targets are asked of the 'print' look, see LOOK): each night painting's values are spread,
 // its local detail pushed out, and mapped onto a ramp of target colours (deep indigo in the
 // recesses, blue-violet walls, lilac where light falls) keeping half of each paint's own colour;
 // what is bright (lit windows, lamps, signs, the store) keeps its own colour. The sky is drawn in
@@ -330,6 +330,11 @@ const Crossing = (() => {
     // desaturated lilac where the light catches), keeping part of its own colour (a red sign stays
     // red, a roof's brown warms its violet); what is bright (lit windows, lamps, the store, the
     // signs under the lamps) is left as it was painted, warm or green-white.
+    // (round 35: the film's finish is 'cel' now, and the night is still asked of 'print', on
+    // purpose. Turned back through the print's grade the ramp is a deep, saturated blue-violet,
+    // and under the clean finish it stays one: mean saturation 123–160 of 255 on four night
+    // frames, the user's night still 135. Asked of 'cel' the ramp lands on its own blue-greys:
+    // 75–98, a grey night beside that still)
     const LOOK = 'print';
     const tgt = (hex) => C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, LOOK) : hex);
     // (round 3: the ramp is blue-grey, not violet, and wide, from the print's floor in the
@@ -2471,7 +2476,15 @@ const Crossing = (() => {
         for (const [x, col] of [[fromKz(WIN.mull[1]) + 0.3, '#d9564a'], [fromKz(WIN.mull[1]) + 0.82, '#4a8fc9']]) {
             block(T, x, x + 0.46, 0, 0.75, zs + 0.06, zs + 0.5, { top: col, x: mul(C(col), 0.8), z: col }, { seed: 'gac' + x, k: 1.2 });
             const m = c.P({ x: x + 0.23, y: 0.98, z: zs + 0.28 });
-            if (m.depth > 0.3) { P.dab(g, m.x, m.y, 0.45 * m.s, 0.45 * m.s, 0, T.L('#9aa6a4', n, [x, 1, zs]), { seed: 'rim' + x, alpha: 0.45 }); P.dab(g, m.x, m.y, 0.41 * m.s, 0.41 * m.s, 0, T.L('#e6eeec', n, [x, 1, zs], 1.25), { seed: 'dome' + x, alpha: 0.7 }); P.dab(g, m.x - 0.13 * m.s, m.y - 0.14 * m.s, 0.1 * m.s, 0.055 * m.s, -0.6, '#ffffff', { seed: 'dhl' + x, alpha: 0.75 }); for (let k = 0; k < 6; k++) P.dab(g, m.x + (P.h1(k, x) - 0.5) * 0.25 * m.s, m.y + (0.02 + P.h1(k, x + 1) * 0.12) * m.s, 0.09 * m.s, 0.09 * m.s, 0, ['#f1d34a', '#e96a5a', '#7ac0e9', '#f6f2e8'][k % 4], { seed: 'cap' + k + x }); }
+            if (m.depth > 0.3) {
+                // the globe: opaque glass (a veil of alpha read as a ghost against the lit window), a dark
+                // rim, the capsules heaped in its lower half, one hard light on its shoulder
+                P.dab(g, m.x, m.y, 0.47 * m.s, 0.47 * m.s, 0, T.L('#5f6b6c', n, [x, 1, zs]), { seed: 'rim' + x });
+                P.dab(g, m.x, m.y, 0.43 * m.s, 0.43 * m.s, 0, T.L('#dfe9e8', n, [x, 1, zs], 1.2), { seed: 'dome' + x });
+                for (let k = 0; k < 9; k++) P.dab(g, m.x + (P.h1(k, x) - 0.5) * 0.3 * m.s, m.y + (0.03 + P.h1(k, x + 1) * 0.14) * m.s, 0.1 * m.s, 0.1 * m.s, 0, T.L(['#f1d34a', '#e96a5a', '#5aa9dc', '#f6f2e8', '#7fc98a'][k % 5], n, [x, 1, zs], 1.1), { seed: 'cap' + k + x });
+                P.dab(g, m.x - 0.13 * m.s, m.y - 0.14 * m.s, 0.11 * m.s, 0.05 * m.s, -0.6, '#ffffff', { seed: 'dhl' + x });
+                T.F([[x + 0.1, 0.75, zs + 0.3], [x + 0.36, 0.75, zs + 0.3], [x + 0.36, 0.8, zs + 0.3], [x + 0.1, 0.8, zs + 0.3]], T.L('#5f6b6c', n, [x, 1, zs]), 1);   // its collar on the box
+            }
             T.F(wq(x + 0.08, x + 0.38, 0.35, 0.55, 0.505), L('#f6f2e4', 1.2), 1);
             T.text3('100円', [x + 0.34, 0.52, zs + 0.507], [-0.055, 0, 0], [0, -0.07, 0], '#c9443a', { seed: 'gp' + x, gap: 0.08 });
             // the coin handle, a silver dial with its grip, and the chute under it
@@ -2482,8 +2495,9 @@ const Crossing = (() => {
             }
             T.F(wq(x + 0.15, x + 0.31, 0.05, 0.13, 0.505), L('#2a2c30'), 1);
         }
-        bicycle(T, [fromKz(WIN.mull[0]) + 0.6, zs + 0.9], -0.08, '#7a9fb8', 'bk1');
-        bicycle(T, [fromKz(WIN.mull[0]) + 1.25, zs + 0.95], 0.06, '#c9b28a', 'bk2');
+        // (half a metre apart in depth and most of a wheel along the wall: at one depth their frames ran through each other)
+        bicycle(T, [fromKz(WIN.mull[0]) + 0.3, zs + 0.6], -0.08, '#7a9fb8', 'bk1');
+        bicycle(T, [fromKz(WIN.mull[0]) + 1.4, zs + 1.15], 0.06, '#b8473d', 'bk2');   // (red: the beige one was the lit glass's own colour)
         {   // a board on the pavement: oden, seventy yen
             const x = dx1 + 1.4, zc = zs + 1.5;
             T.Q([[x - 0.3, 0, zc], [x + 0.3, 0, zc], [x + 0.26, 0.9, zc - 0.15], [x - 0.26, 0.9, zc - 0.15]], T.L('#f2efe2', [0, 0.2, 1], [x, 0.5, zc], 1.1), { seed: 'board', flat: true, wob: 0.3 });
@@ -2491,22 +2505,42 @@ const Crossing = (() => {
             T.text3('70円', [x + 0.17, 0.5, zc - 0.07], [-0.11, 0, 0], [0, -0.13, 0.02], '#2b2c33', { seed: 'oden70', gap: 0.06 });
         }
     }
-    // a bicycle standing on its stand: two rings, its frame, a basket
+    // A bicycle standing on its stand, in solid pieces: tyres with their rims and spokes, mudguards,
+    // the frame's tubes, a chain case, the saddle, the bars and a wire basket that hides what is
+    // behind it. (It was two thin rings and a triangle of hairlines: a wire ghost before the lit
+    // glass, «transparent».)
     function bicycle(T, p, lean, col, seed) {
-        const { c, g } = T, [x, z] = p, wr = 0.33, n = [0, 0, 1];
-        const at = (u, y) => [x + u, y, z + y * lean * 0.1];
+        const { c } = T, [x, z] = p, wr = 0.33, n = [0, 0, 1];
+        const at = (u, y, dz = 0) => [x + u, y, z + y * lean * 0.1 + dz];
         if (!T.on(at(0, 0.5), 100)) return;
-        const L = (cc, k) => T.L(cc, n, at(0, 0.5), k);
+        const L = (cc, k) => T.L(cc, n, at(0, 0.5), k), N = 24;
+        const arc = (u, r, a0, a1, m = N) => Array.from({ length: m + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / m; return at(u + Math.cos(a) * r, wr + Math.sin(a) * r); });
+        const run = (pts, cc, wm, max, sd) => { for (let i = 0; i < pts.length - 1; i++) T.L3(pts[i], pts[i + 1], cc, wm, { seed: seed + sd + i, max, taper: false }); };
+        const tyre = L('#1b1c20'), rim = L('#b9c0c6', 1.1), steel = L('#8f969c', 1.05), body = L(col, 1.1), dark = L(mul(C(col), 0.62));
         for (const u of [-0.52, 0.52]) {
-            const ring = Array.from({ length: 20 }, (_, i) => at(u + Math.cos((i / 20) * 6.283) * wr, wr + Math.sin((i / 20) * 6.283) * wr));
-            for (let i = 0; i < 20; i++) T.L3(ring[i], ring[(i + 1) % 20], L('#2a2c30'), 0.025, { seed: seed + u + i, max: 3 });
-            T.L3(at(u, wr - 0.02), at(u, wr + 0.02), L('#8a8f96'), 0.03, { seed: seed + 'hub' + u, max: 3 });
+            for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283 + u; T.L3(at(u, wr), at(u + Math.cos(a) * (wr - 0.04), wr + Math.sin(a) * (wr - 0.04)), steel, 0.008, { seed: seed + 'sp' + u + i, max: 1.6, alpha: 0.8 }); }
+            run(arc(u, wr - 0.045, 0, 6.2832), rim, 0.018, 3, 'rim' + u);
+            run(arc(u, wr - 0.012, 0, 6.2832), tyre, 0.05, 9, 'ty' + u);
+            run(arc(u, wr + 0.03, u < 0 ? 0.35 : 0.9, u < 0 ? 2.9 : 2.75, 12), body, 0.035, 6, 'mg' + u);   // the mudguard over it
+            T.dab3(at(u, wr), 0.035, 0.035, steel, { seed: seed + 'hub' + u });
         }
-        for (const [a, b] of [[[-0.52, wr], [0, 0.72]], [[0, 0.72], [0.52, wr]], [[-0.52, wr], [0, wr]], [[0, wr], [0, 0.72]], [[0, wr], [0.5, 0.78]], [[0.5, 0.78], [0.52, wr]]]) T.L3(at(...a), at(...b), L(col, 1.1), 0.03, { seed: seed + a + b, max: 3.4 });
-        T.L3(at(-0.05, 0.84), at(-0.25, 0.86), L('#2b2c30'), 0.06, { seed: seed + 'saddle', max: 5 });
-        T.L3(at(0.5, 0.78), at(0.45, 1.02), L('#9aa0a6'), 0.025, { seed: seed + 'stem', max: 3 });
-        T.L3(at(0.32, 1.02), at(0.6, 1.02), L('#9aa0a6'), 0.025, { seed: seed + 'bar', max: 3 });
-        T.Q([at(0.6, 0.82), at(0.9, 0.82), at(0.92, 1.05), at(0.58, 1.05)], L('#a9afb1', 0.95), { seed: seed + 'bsk', flat: true, alpha: 0.85 });
+        // the frame: seat tube, top tube (a step-through's, low), down tube, the stays, the fork
+        for (const [a, b, wm] of [[[-0.02, wr], [-0.1, 0.8], 0.038], [[-0.08, 0.62], [0.4, 0.74], 0.036], [[-0.02, wr], [0.42, 0.7], 0.04], [[-0.52, wr], [-0.02, wr], 0.03], [[-0.52, wr], [-0.09, 0.72], 0.028], [[0.4, 0.86], [0.52, wr], 0.036]]) T.L3(at(...a), at(...b), body, wm, { seed: seed + 'f' + a + b, max: 7, taper: false });
+        T.F([at(-0.5, wr + 0.05), at(-0.02, wr + 0.07), at(0.04, wr - 0.02), at(-0.02, wr - 0.07), at(-0.5, wr - 0.04)], dark, 1);   // the chain case
+        T.dab3(at(-0.02, wr), 0.09, 0.09, dark, { seed: seed + 'bb' });
+        T.L3(at(-0.02, wr), at(0.1, wr - 0.13), steel, 0.02, { seed: seed + 'crank', max: 3.5, taper: false });
+        T.L3(at(-0.12, 0.1), at(-0.3, wr - 0.05), steel, 0.022, { seed: seed + 'stand', max: 3.5, taper: false });
+        T.F([at(-0.25, 0.83), at(0.0, 0.83), at(0.03, 0.87), at(-0.05, 0.91), at(-0.26, 0.9)], L('#26272c'), 1);   // the saddle
+        T.L3(at(-0.1, 0.8), at(-0.11, 0.86), steel, 0.025, { seed: seed + 'post', max: 4, taper: false });
+        T.L3(at(0.4, 0.74), at(0.36, 1.04), steel, 0.028, { seed: seed + 'stem', max: 4.5, taper: false });
+        T.L3(at(0.24, 1.06), at(0.5, 1.03), steel, 0.028, { seed: seed + 'bar', max: 4.5, taper: false });
+        T.L3(at(0.2, 1.06), at(0.27, 1.06), tyre, 0.04, { seed: seed + 'grip', max: 6, taper: false });
+        // the basket before the bars: its wire as a sheet of its own tone, the mesh ruled on it
+        const bq = [at(0.56, 0.8), at(0.86, 0.8), at(0.9, 1.04), at(0.54, 1.04)];
+        T.F(bq, L('#aab1b4', 0.95), 1);
+        for (let k = 1; k < 5; k++) { const u = k / 5; T.L3(at(lerp(0.56, 0.86, u), 0.8), at(lerp(0.54, 0.9, u), 1.04), L('#6d7579'), 0.008, { seed: seed + 'bw' + k, max: 1.8, taper: false }); }
+        for (const y of [0.88, 0.96]) T.L3(at(0.55, y), at(0.88, y), L('#6d7579'), 0.008, { seed: seed + 'bh' + y, max: 1.8, taper: false });
+        run([bq[0], bq[1], bq[2], bq[3], bq[0]], L('#5d6468'), 0.016, 3, 'bsk');
     }
 
     // ------------------------------------------------------------------ the night sky

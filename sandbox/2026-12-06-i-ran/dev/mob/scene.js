@@ -73,6 +73,6 @@
             }
             [0, 0.5, 1].forEach((up, i) => { Mob.cat(g, at(140 + i * 240, 1040, 560), 0, 0, 1, { psi: 0.25, up, tail: up }); Mob.cat(g, at(860 + i * 240, 1040, 560), 0, 0, 1, { psi: -0.6, up, tail: up, ear: up === 0.5 ? 1 : 0 }); });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

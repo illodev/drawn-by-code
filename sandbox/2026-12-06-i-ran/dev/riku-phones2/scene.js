@@ -17,6 +17,6 @@
             const k = Math.min(S.length - 1, Math.floor(t));
             RikuFig.phones(g, Song.INTRO.swell + S[k], env);
         },
-        post(ctx, t, env) { const k = Math.min(S.length - 1, Math.floor(t)); CelFilm.post(ctx, Song.INTRO.swell + S[k], env, { look: 'print' }); },
+        post(ctx, t, env) { const k = Math.min(S.length - 1, Math.floor(t)); CelFilm.post(ctx, Song.INTRO.swell + S[k], env, { look: 'cel' }); },
     });
 })();

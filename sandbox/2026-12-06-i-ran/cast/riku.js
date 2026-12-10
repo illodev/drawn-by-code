@@ -38,7 +38,7 @@ const Riku = (() => {
         skin: '#f7a96d', skinShade: '#cb7e4d', shirt: '#968e3e', shirtShade: '#474d2a', rib: '#878038', ribShade: '#3f4526',
         hair: '#1f2018', hairLight: '#433b30', hairDark: '#17180f', strand: '#433b30',
     };
-    if (typeof CelFilm !== 'undefined' && CelFilm.paint) for (const k of Object.keys(REF)) C[k] = CelFilm.paint(REF[k], 'print', { hue: 1, white: '#fdcf9d' });
+    if (typeof CelFilm !== 'undefined' && CelFilm.paint) for (const k of Object.keys(REF)) C[k] = CelFilm.paint(REF[k], 'cel', { hue: 1, white: '#fdcf9d' });
 
     // --- small helpers (local: the kit has no equivalent) ----------------------------------------
     // an inner line: Cel.FINE, starting thin and lifting off thin

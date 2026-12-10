@@ -20,8 +20,8 @@
 //     Obsessive, «Dangerous Light»; the 1997 report of Japan's Ministry of Internal Affairs on
 //     broadcast effects names 透過光 among a cel production's camera effects). So every light here
 //     is two passes: a sharp one (the profile, with its edge) and a frosted copy (frost()), laid
-//     additively ('lighter' or 'screen') over the frame, never a single soft gradient. The print
-//     finish (CelFilm 'print') has no glow or halation of its own: the double exposure is ours.
+//     additively ('lighter' or 'screen') over the frame, never a single soft gradient. The film's
+//     finish (CelFilm 'cel', and 'print' before it) has no glow or halation of its own: the double exposure is ours.
 //   - The airbrush: soft fills inside the hard edges (a beam's core, a cloud's halo) are airbrushed
 //     on the cel; the brush shop's beams have a brighter rim where the matte's edge is (the light
 //     piles up along it) and an airbrushed core.
@@ -135,8 +135,8 @@
 //       { col, mag, a }: the wash on the runners (stronger as they pass through a low curtain).
 //   SkyEv.white(g, k, o) → the beam goes out: the picture blooms (a defocused copy over it, its
 //       light added) and whitens from the column outwards (k 0→0.42), holds (→0.55), then thins
-//       into the morning sky drawn under it (→1). o: { x }. NOTE under the 'print' finish full
-//       white lands as the print's cream (about #dabaa0), not #ffffff: that is the film's white.
+//       into the morning sky drawn under it (→1). o: { x }. NOTE under the film's finish full
+//       white lands as its cream (about #f4ddc4 under 'cel'; #dabaa0 under 'print'), not #ffffff: that is the film's white.
 //   SkyEv.litPuff(g, R, { seed, box, k, pal, light, wide }) → the round cloud painted lit from
 //       inside, into a sprite (as Sky.puff; box as SkyEv.WIDE makes it, pal five colours light to
 //       shade, light: only what is brighter than the rose, for the frosted pass). SkyEv.WIDE (1.3):
@@ -154,7 +154,7 @@ const SkyEv = (() => {
     const hashI = (n) => { n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
     const h01 = (a, b = 0, c = 0) => hashI(Math.imul(a | 0, 73856093) ^ Math.imul(b | 0, 19349663) ^ Math.imul(c | 0, 83492791));
     // paints written as they must land under the print finish, turned back through it (as sets/sky.js's night)
-    const tgt = (hex) => P.C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'print') : hex);
+    const tgt = (hex) => P.C(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(hex, 'cel') : hex);
     const rgb = (c) => P.C(c);
     const camOf = (c) => (typeof c === 'string' ? Town.cam(c) : c);
 

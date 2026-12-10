@@ -156,7 +156,23 @@
     // (the set's claw). She laughs from the drop on.
     function crane(g, t, env) {
         const v = 'crane', c = Night.cam(v), m = marks('Night', v), laugh = smooth(T(120), T(120) + beat, twos(t, T(119)));
+        // (the traced drawings, where they are loaded: her from the still of her with the box, cut
+        // above the box, which the prizes' pile stands in front of; him from his close-up, turned
+        // over to face her and the claw. The rig's two had wide flat faces and arms like hoses:
+        // «deformed bodies, deformed faces». No hands in this framing: his is on the stick below it.)
+        const cels = typeof AkaneCel !== 'undefined' && AkaneCel.boxReady?.() && typeof RikuCel !== 'undefined' && RikuCel.ready?.();
         const between = (gg) => {
+            if (cels) {
+                const L = lightOf('Night', v, 0, 1.2, 0, t), tint = (hex) => CelPaint.css(L(hex, 0.3));
+                const sR = 0.62, sA = 0.8, AY = 650;
+                gg.save(); gg.translate(1010, 540); gg.scale(-1, 1);
+                RikuCel.close(gg, { x: -641 * sR, y: -445.5 * sR, s: sR, awe: 0.4 * laugh, tint });
+                gg.restore();
+                gg.save(); gg.beginPath(); gg.rect(0, 0, 1440, AY + (733 - 400) * sA); gg.clip();
+                AkaneCel.box(gg, { at: [885, 400], x: 520, y: AY, s: sA, look: [0, -5], shut: laugh > 0.5, tint });
+                gg.restore();
+                return;
+            }
             AkaneFig.pressed?.(gg, c, t, { at: m.akane, laugh, phones: 1, light: lightOf('Night', v, 0, 1.2, 0, t) });
             RikuFig.joystick?.(gg, c, t, { at: m.riku, light: lightOf('Night', v, 0, 0.9, 0, t) });
         };
@@ -238,8 +254,24 @@
     // At the barrier at their height, eating the lollies; the last train passes and its windows
     // strobe light across their faces on twos (the set's train and its light).
     function crossing(g, t, env) {
-        const v = 'barrier', c = Crossing.cam(v), m = marks('Crossing', v), L = (x, z) => (col, k) => Crossing.light ? Crossing.light(v, col, x, z, 1.2, t, k) : CelPaint.C(col);
+        // (the set's night light is a wash towards the lamps' colour: whole, it lifted their hair and
+        // their ink line to a pale grey, a light edge round each of them. As in link.js: a paint takes
+        // the set's light by its own lightness, its darks a quarter of it over the night's own dark)
+        const keepDarks = (col, lit) => {
+            const cc = CelPaint.C(col), Y = (0.3 * cc[0] + 0.59 * cc[1] + 0.11 * cc[2]) / 255, u = Math.min(1, Math.max(0, (Y - 0.05) / 0.5)), w = 0.25 + 0.75 * u * u * (3 - 2 * u);
+            return [0.5, 0.52, 0.66].map((n, j) => { const d = cc[j] * n; return d + (lit[j] - d) * w; });
+        };
+        const v = 'barrier', c = Crossing.cam(v), m = marks('Crossing', v), L = (x, z) => (col, k) => Crossing.light ? keepDarks(col, Crossing.light(v, col, x, z, 1.2, t, k)) : CelPaint.C(col);
+        // (the two of them from the traced still of them hand in hand, the bar across their hips:
+        // the rig's two stood here with flat faces and hanging arms. The lollies go with the rig.)
+        const pair = typeof PairCel !== 'undefined' && PairCel.ready?.();
         const between = (gg) => {
+            if (pair) {
+                const La = L(m.akane?.[0] ?? 0, m.akane?.[1] ?? 0), s = 1.9, tb = (twos(t) - T(127)) / beat, bl = (at) => (tb >= at && tb < at + 0.25 ? 1 : tb >= at + 0.25 && tb < at + 0.5 ? 0.5 : 0);
+                PairCel.air(gg, { x: 585 - 547 * s, y: 345 - 376 * s, s, rim: false, weight: 1.7, mouth: 0.3, blinkA: bl(3), blinkR: bl(5.5), lightT: twos(t), // (their lines of colour keep the night's dark: washed by the train's light they were a pale edge round each of them)
+                    tint: (hex, it) => CelPaint.css(it && it.e ? CelPaint.C(hex).map((u, j) => u * [0.5, 0.52, 0.66][j]) : La(hex, 0.3)) });
+                return;
+            }
             RikuFig.stand?.(gg, camOf(c), m.riku?.[0] ?? 0, m.riku?.[1] ?? 0, L(m.riku?.[0] ?? 0, m.riku?.[1] ?? 0), { t, lolly: 1, look: [m.akane?.[0] ?? 0, 1.45, m.akane?.[1] ?? 0], camera: c, ...BARE });
             AkaneFig.draw(gg, camOf(c), m.akane?.[0] ?? 0, m.akane?.[1] ?? 0, L(m.akane?.[0] ?? 0, m.akane?.[1] ?? 0), { view: 'barrier', t, phones: 1, lolly: 1, camera: c });
         };

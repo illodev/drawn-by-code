@@ -61,7 +61,7 @@
             else AkaneFig.draw(g, camOf(sheetCam(false, 600)), AK[0], AK[1], L, { view: 'stop', t: B(70) + (t - 10), to: [AK[0], AK[1] + 5] });
         },
         post(ctx, t, env) {
-            if (FINISH && t < 9) CelFilm.post(ctx, t, env, { look: 'print' });
+            if (FINISH && t < 9) CelFilm.post(ctx, t, env, { look: 'cel' });
         },
     });
 })();

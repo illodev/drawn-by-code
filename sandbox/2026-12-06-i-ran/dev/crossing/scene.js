@@ -69,6 +69,6 @@
             riku(g, env, view, t, o);
             Crossing.fore(g, env, view, t, o);
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

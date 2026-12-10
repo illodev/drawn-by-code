@@ -191,6 +191,6 @@
             if (s[2] === 'skidpose') return skidPose(g, t);
             VIEWS[s[2]](g, t, s[0]);
         },
-        post(ctx, t, env) { if (!globalThis.__raw) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (!globalThis.__raw) CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

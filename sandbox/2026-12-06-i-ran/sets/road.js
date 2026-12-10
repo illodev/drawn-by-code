@@ -110,7 +110,7 @@ const Road = (() => {
     const CLOCK = { x: STATION.xf - STATION.porch - 0.09, y: 3.55, z: -92.75, r: 0.34, h: 5, m: 47 };   // in the porch's gable
     const CATS = [
         { id: 'wall34', x: HALF + 0.11, y: 1.42, z: -6.9, psi: Math.PI / 2, coat: 'tabby', size: 1.0, at: null },
-        { id: 'wall', x: HALF + 0.11, y: 1.22, z: -96.8, psi: Math.PI / 2 - 0.2, coat: 'calico', size: 1.0, at: 1 },
+        { id: 'wall', x: HALF + 0.11, y: 1.17, z: -96.8, psi: Math.PI / 2 - 0.2, coat: 'calico', size: 1.0, at: 1 },
         { id: 'roof', x: HALF + 2.3, y: 2.38, z: -98.6, psi: Math.PI / 2 + 0.3, fur: '#4a4150', furDark: '#2e2934', size: 0.95, at: 2 },
         { id: 'bike', x: HALF - 0.08, y: 0.0, z: -99.7, psi: Math.PI / 2 + 0.1, fur: '#e9aa72', furDark: '#c47f52', size: 0.92, at: 3 },
     ];
@@ -2054,10 +2054,20 @@ const Road = (() => {
         const y = Math.max(1, 0.299 * col[0] + 0.587 * col[1] + 0.114 * col[2]), yl = 255 * (1 - Math.pow(1 - Math.min(y, 255) / 255, 2.07)), k = yl / y;
         return col.map((v, j) => clamp(yl * ASPHN[j] + (v - y) * 0.35 * k, 0, 255));
     };
+    // the night road's value before the grade (it lands on the ramp's slate blue), and how much of
+    // the ground's own contrast is kept round it
+    const NIGHT_ROAD = { y: 80, keep: 0.3 };
     function ground(E, z0, z1) {
         if (E.night && E.c.view?.rig && !E.cooled) {
-            const L0 = E.L, I0 = E.I;
-            E.L = (col, ...a) => L0(coolG(col), ...a); E.I = (col, ...a) => I0(coolG(col), ...a); E.cooled = true;
+            // (and its values are drawn in round the tar's own: the night's grade spreads a painting's
+            // values threefold and its local contrast as much again, so that the road's wear, a few
+            // percent of tone at dusk, came out of it as cream blots on a dark ground, a road one saw
+            // through: «transparent streets». A night road is one dark tone, its wear barely there,
+            // and the light on it is the lamps' and the windows', laid over the grade)
+            const L0 = E.L, I0 = E.I, lum = (c) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
+            const y0 = lum(L0(coolG(C.tar), [0, 0, (z0 + z1) / 2], 0.2));
+            const calm = (c) => { const y = Math.max(1, lum(c)), k = (NIGHT_ROAD.y + (y - y0) * NIGHT_ROAD.keep) / y; return c.map((v) => clamp(v * k, 0, 255)); };
+            E.L = (col, ...a) => calm(L0(coolG(col), ...a)); E.I = (col, ...a) => calm(I0(coolG(col), ...a)); E.cooled = true;
             try { return ground(E, z0, z1); } finally { E.L = L0; E.I = I0; E.cooled = false; }
         }
         const { g } = E, za = Math.max(z0, z1), zb = Math.min(z0, z1), quad = (x0, x1, a, b, y = 0) => [[x0, y, a], [x1, y, a], [x1, y, b], [x0, y, b]];
@@ -2075,7 +2085,9 @@ const Road = (() => {
                 // the furrows in the allotments, the path between them
                 for (let x = 12.6; x < 27; x += 0.8) E.line([x, 0.004, a + 0.6], [x, 0.004, b - 0.8], E.L(mix(C.earth, T.deep, 0.35), [x, 0, (a + b) / 2], -0.3), w(E, [x, 0, (a + b) / 2], 0.18, 0.6, 12), { alpha: 0.6, dry: 0.3, seed: x });
                 const r = P.rng('rd/lotg' + a);
-                for (let k = 0; k < 220; k++) { const x = lerp(HALF, 12, r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]); if (ss > 6 && E.vis([x, 0, z])) P.dab(g, p[0], p[1], ss * (0.3 + 0.3 * r()), ss * (0.05 + 0.05 * r()), 0, E.L(r() < 0.6 ? C.weedDark : C.weed, [x, 0, z], 0.1), { alpha: 0.7, seed: k }); }
+                // the earth's own stains, a shade off it (weed-green blots at alpha 0.7 lay on it like puddles
+                // one sees through: «transparent streets»); the weeds themselves stand on it, in vacant()
+                for (let k = 0; k < 120; k++) { const x = lerp(HALF, 12, r()), z = lerp(a, b, r()), p = E.pt([x, 0, z]), ss = E.sc([x, 0, z]), dk = r() < 0.6; if (ss > 6 && E.vis([x, 0, z])) P.dab(g, p[0], p[1], ss * (0.3 + 0.3 * r()), ss * (0.05 + 0.05 * r()), 0, E.L(mix(C.earth, dk ? C.weedDark : T.white, dk ? 0.22 : 0.12), [x, 0, z], 0.15), { alpha: 0.55, seed: k }); }
             } else if (L.kind === 'station' || L.kind === 'bikes' || L.kind === 'flats') {
                 const xr = L.kind === 'station' ? STATION.xf : L.kind === 'flats' ? FLATS.xf : SHED.xb;
                 E.fill(quad(HALF, xr, a, b), E.L(pc('#cfc6bc'), [HALF + 1, 0, (a + b) / 2], 0.25));
@@ -2363,6 +2375,7 @@ const Road = (() => {
         const n = night(t);
         if (n <= 0.01) return;
         if (XN()) {
+            // (asked of 'print' under the 'cel' finish, as the night's ramp is: sets/crossing.js LOOK)
             NSKYC = NSKYC ?? NSKY.map(([u, h]) => [u, pc(CelFilm.paint ? CelFilm.paint(h, 'print') : h)]);
             const gr = g.createLinearGradient(0, 0, 0, v.cy + 4);
             for (const [u, col] of NSKYC) gr.addColorStop(u, css(col, n));

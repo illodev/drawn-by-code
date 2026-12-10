@@ -25,6 +25,6 @@
             AkaneCel.close(g, { s: 0.45, at: [757, 560], x: 1080, y: 900, lid: AkaneCel.SHUT });
             g.restore();
         },
-        post(ctx, t, env) { if (t >= 1) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (t >= 1) CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

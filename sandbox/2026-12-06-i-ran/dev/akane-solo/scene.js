@@ -25,7 +25,7 @@
         },
         post(ctx, t, env) {
             const blk = [Seg.chorus2, Seg.solo, Seg.verse3].find((b) => b && t >= b.from && t < b.to);
-            CelFilm.post(ctx, t, env, { look: 'print', ...(blk?.post?.(t) ?? {}) });
+            CelFilm.post(ctx, t, env, { look: 'cel', ...(blk?.post?.(t) ?? {}) });
         },
     });
 })();

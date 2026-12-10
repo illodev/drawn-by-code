@@ -63,6 +63,6 @@
                 [null, 0, 0.05, 0.1, 0.2].forEach((k, i) => Riku.close(g, 170 + i * 275, 250, 1.3, k == null ? {} : { phones: k }));
             }
         },
-        post(ctx, t, env) { if (t < SHOT) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (t < SHOT) CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

@@ -13,7 +13,7 @@
 // jumps for two drawings at a start, and the genre's marks (a bead of sweat, three ticks) are
 // drawn over it.
 const RikuCel = (() => {
-    const NAME = 'riku-close', LOOK = 'print';
+    const NAME = 'riku-close', LOOK = 'cel';
     const C = { blush: '#e58a6d', sweat: '#cfe9f4', sweatShade: '#8fc0d8', sweatLine: '#3f6f8c' };
     const seen = new Map();
     const printed = (c) => {
@@ -45,8 +45,10 @@ const RikuCel = (() => {
         const o = { x: (st.x ?? 0) - 600 * (s - s0), y: (st.y ?? 0) - 9 * jolt * s0 - 700 * (s - s0), s };
         // an eye opens upwards from its lower lid
         const eye = (nm) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sx: 1 + 0.025 * awe, sy: 1 + 0.06 * awe }; };
+        // (st.tint: (hex) => colour, a light of the scene over his paints)
+        const paint = st.tint ? (c, it) => st.tint(printed(c), it) : printed;
         CelTrace.draw(g, NAME, {
-            ...o, paint: printed, seed: 'rikucel',
+            ...o, paint, seed: 'rikucel',
             group: {
                 eyeL: eye('eyeL'), eyeR: eye('eyeR'),
                 mouth: { about: [661, 598], sx: 0.9 + 0.3 * awe, sy: 0.72 + 0.7 * awe },

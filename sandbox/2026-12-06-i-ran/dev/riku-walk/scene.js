@@ -169,6 +169,6 @@
                 g.fillText(String(i), col * 240 + 8, row * 540 + 24);
             }
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

@@ -9,7 +9,7 @@
 // tones are not traced: each is set from measurements read under a grid (engine/reference.mjs
 // grid, 4×), in the drawing's pixels from the iris's centre.
 const AkaneCel = (() => {
-    const NAME = 'akane-close', LOOK = 'print';
+    const NAME = 'akane-close', LOOK = 'cel';
     // the irises' paints, sampled on the still
     const C = { top: '#613315', pupil: '#3c291a', ring: '#8b4c1d', mid: '#ba661e', amber: '#de882d', fibre: '#b4671d', light: '#f7c6a2' };
     // Each eye: where the dark of the top ends (at the iris's two edges and at the pupil's two
@@ -294,7 +294,8 @@ const AkaneCel = (() => {
         if (!d) return null;
         // (the still is a little wider than the film's frame: by default it is centred on it)
         const s = st.s ?? 1080 / d.h, o = { x: st.x ?? (st.at ? 0 : (1440 - d.w * s) / 2), y: st.y ?? 0, s, at: st.at ?? [0, 0], rot: st.rot };
-        const open = st.open ?? 1, blush = st.blush ?? 1, shut = !!st.shut, pr = printer(BOX);
+        // (st.tint: (hex) => colour, a light of the scene over her paints)
+        const open = st.open ?? 1, blush = st.blush ?? 1, shut = !!st.shut, pr0 = printer(BOX), pr = st.tint ? (c, it) => st.tint(pr0(c), it) : pr0;
         const k = Math.min(1, Math.max(0, (st.hair?.amt ?? 0) / 64)), ph = st.hair?.phase ?? 0;
         const eye = (nm) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sy: 0.3 + 0.7 * open }; };
         const isEye = (it) => it.g === 'eyeL' || it.g === 'eyeR', skip = { skip: 1 };

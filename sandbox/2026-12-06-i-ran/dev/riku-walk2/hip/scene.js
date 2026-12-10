@@ -45,6 +45,6 @@
             else if (t >= B(45) - 1e-6 && t < B(46) - 1e-6) hip(g, env, t, B(45), true);
             else { g.fillStyle = '#222'; g.fillRect(0, 0, 1440, 1080); }
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

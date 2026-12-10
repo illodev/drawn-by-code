@@ -35,6 +35,6 @@
             Hand3.draw(g, V.arm({ ...arm, bare: 0.12 }), V.cam, { fill: P.css(W.LIGHT(P.C(Riku.C.skin), 0.3)), shade: P.css(W.LIGHT(P.C(Riku.C.skinShade), 0.3)), nail: P.css(W.LIGHT(P.C('#f9e7e2'), 0.5)), seed: 'ph', light: V.dir([0.6, 0.65, -0.45]) });
             g.fillStyle = '#000'; g.font = '28px monospace'; g.fillText(['index, elbow back', 'index, elbow out', 'thumb', 'index, palm in, elbow out'][i] + ' · elbow ' + arm.elbow.map((v) => v.toFixed(2)).join(','), 30, 1050);
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

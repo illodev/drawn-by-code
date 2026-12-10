@@ -11,7 +11,7 @@
 // What the trace leaves to this file, measured on the still's pixels: her open mouth (twelve
 // pixels by seven, no line under it) and her hair clip, both blanked in the cel's recipe.
 const PairCel = (() => {
-    const NAME = 'pair-air', LOOK = 'print';
+    const NAME = 'pair-air', LOOK = 'cel';
     const smooth = (u) => { u = Math.min(1, Math.max(0, u)); return u * u * (3 - 2 * u); };
     const ready = () => typeof CelTrace !== 'undefined' && !!CelTrace.get(NAME);
     // (the strokes of light on his black hair are lines of their own colours, a little over the
@@ -106,6 +106,10 @@ const PairCel = (() => {
     const inHand = (l) => l.hand ?? (l.hand = HANDS.some((b) => within(l, b)));
     const HER = ['aEyeL', 'aEyeR'], HIS = ['rEyeL', 'rEyeR'];
 
+    const RIM = { '#f7e29f': '#8fa885', '#e4bf59': '#e7ac7c' };
+    const lumOf = (c) => 0.3 * parseInt(c.slice(1, 3), 16) + 0.59 * parseInt(c.slice(3, 5), 16) + 0.11 * parseInt(c.slice(5, 7), 16);
+    const unrim = (c, it) => (it && it.e ? (lumOf(c) > 105 ? '#4a3329' : c) : RIM[c] ?? c);
+
     /**
      * The two of them, hand in hand, coming at the camera. st:
      *   x, y, s      where the still's top left goes and its scale (default: the still's own
@@ -116,7 +120,9 @@ const PairCel = (() => {
      *   blinkA, blinkR  0…1, the lids coming down
      *   mouth        her mouth: 1 open as on the still, 0 closed
      *   lookA, lookR [dx, dy] their irises turned, in the still's pixels; lightT: the lights' shimmer
-     *   tint         (hex) => colour: a light of the scene over their paints (a curtain going by)
+     *   tint         (hex, item) => colour: a light of the scene over their paints (a curtain going by);
+     *                item.e is set on a traced line of colour, which a wash of light should leave dark
+     *   rim          false: without the still's rim of light (see below)
      *   shadow       a colour: only their silhouette, flat
      */
     function air(g, st = {}) {
@@ -127,7 +133,12 @@ const PairCel = (() => {
         const o = { x: st.x ?? 0, y: st.y ?? 0, s: st.s ?? 1440 / d.w, seed: 'pairair', warp: field };
         const skip = Object.fromEntries([...HER, ...HIS].map((nm) => [nm, { skip: 1 }]));
         if (st.shadow) return CelTrace.draw(g, NAME, { ...o, paint: () => st.shadow, lines: false, group: skip });
-        const tint = st.tint, pr = tint ? (c, it) => tint(printed(c, it)) : printed;
+        // (st.rim === false: away from the still's own light. The still's two walk on a ring of light
+        // and its glow rims them: pale paints along her dress's edge and his arm, pale lines round
+        // their outline. On a dark street those read as a light edge round each of them, so there
+        // the rim's paints take the paint beside them and its pale lines the line's brown.)
+        const flat = st.rim === false ? (c, it) => printed(unrim(c, it), it) : printed;
+        const tint = st.tint, pr = tint ? (c, it) => tint(flat(c, it), it) : flat;   // (it.e: a line)
         // (a lid comes down on the lower one: the eye's part is squeezed from above; each eye rides
         // its head's leap as one piece)
         const lid = (nm, b) => { const E = d.eyes[nm]; return { about: [E.x, E.y + E.ry], sy: 1 - 0.84 * Math.min(1, b ?? 0), ride: 1 }; };
@@ -137,7 +148,9 @@ const PairCel = (() => {
         CelTrace.draw(g, NAME, {
             ...o, paint: pr, group, eyes,
             eye: { lightT: st.lightT, line: 0.55 },
-            weight: (l, usual) => (inFace(l) ? Math.min(1.15, Math.max(0.42, l.w / d.lineW)) : inHand(l) ? Math.min(1.15, usual) : usual),
+            // (st.weight: the line's weight times this, for a drawing enlarged: the paints are traced up to
+            // the still's line, and a line kept thin on a drawing twice the size leaves a pale gap beside it)
+            weight: (l, usual) => (st.weight ?? 1) * (inFace(l) ? Math.min(1.15, Math.max(0.42, l.w / d.lineW)) : inHand(l) ? Math.min(1.15, usual) : usual),
             between: (gg) => {
                 const m = at(546, 404), c = at(596, 359);
                 mouth(gg, pr, st.mouth ?? 1, m[0] - 546, m[1] - 404);

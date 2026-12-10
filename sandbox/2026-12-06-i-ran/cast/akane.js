@@ -30,7 +30,7 @@ const Akane = (() => {
         skin: '#dfa57e', skinShade: '#c68663', hair: '#7f331f', hairLight: '#c35f39', hairDark: '#53291c', strand: '#3f1f17',
         dress: '#79ae8e', dressShade: '#589479', collar: '#dec6b1', collarShade: '#b5a393', ribbon: '#276657', ribbonShade: '#244a41',
     };
-    if (typeof CelFilm !== 'undefined' && CelFilm.paint) for (const k of Object.keys(REF)) C[k] = CelFilm.paint(REF[k], 'print', { hue: 1, white: '#edd9c6' });
+    if (typeof CelFilm !== 'undefined' && CelFilm.paint) for (const k of Object.keys(REF)) C[k] = CelFilm.paint(REF[k], 'cel', { hue: 1, white: '#edd9c6' });
 
     // --- the head, three quarters ---------------------------------------------------------------
     const lashNear = (u) => 0.3 + 0.7 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.08 + u * 0.8)), 0.7);

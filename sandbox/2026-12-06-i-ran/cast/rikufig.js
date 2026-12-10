@@ -2724,7 +2724,9 @@ const RikuFig = (() => {
     const VIEWS_LIGHT = {
         side: { light: [-0.5, 0.75, -0.3] }, low: { light: [-0.5, 0.75, -0.3] }, lamps: { light: [-0.3, 0.8, -0.4] }, roofs: { light: [-0.3, 0.8, -0.4] },
         crossing: { light: [0.25, 0.9, -0.3] }, night: { light: [0.1, 0.9, -0.35] },
-        road: { light: [0.1, 0.5, -1], rim: 0.75, store: () => [-4, 2.2, -206.5] }, front: { light: [0.25, 0.45, -1], rim: 1, store: (x, z) => [x, 1.5, z - 4] },
+        // (no rim by default any more: laid along his back it covered his ink line with a pale one,
+        // a sticker's edge round him, «a halo»; the stills the film follows have no rim light at all)
+        road: { light: [0.1, 0.5, -1], rim: 0, store: () => [-4, 2.2, -206.5] }, front: { light: [0.25, 0.45, -1], rim: 0, store: (x, z) => [x, 1.5, z - 4] },
     };
     const RIM = { col: [236, 243, 255] }, NIGHT = ['crossing', 'night', 'road', 'front'];
     const FLOOR_SH = 'rgb(103, 119, 140)';   // the crowd's floor shade (cast/mob.js FLOOR)

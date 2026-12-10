@@ -349,7 +349,10 @@
     // by a constant and the beats' small wander, a few millimetres a second)
     function walker(g, c, x, z, psi, dist, L, view, t) {
         if (typeof RikuFig !== 'undefined' && RikuFig.walk) {
-            if (dist !== null && RikuFig.walkAt) dist = RikuFig.walkAt(twos(t), 25).dist;
+            // (on ones, as the ground is: the painting slides behind him on every frame, and with his
+            // legs held for two the planted foot slid 6 cm along the paving and back, twelve times a
+            // second. A walk the camera follows is animated on ones; his nod, hair and lead stay on twos)
+            if (dist !== null && RikuFig.walkAt) dist = RikuFig.walkAt(t, 25).dist;
             return RikuFig.walk(g, c, x, z, L, { psi, dist, view, t });
         }
         Mob.draw(g, camOf(c), 'riku', x, z, L, dist === null ? { psi, shade: 1 } : { psi, ph: dist / (2 * STRIDE), stride: 2 * STRIDE, shade: 1 });

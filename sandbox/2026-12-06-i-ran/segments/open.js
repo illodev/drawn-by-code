@@ -1,8 +1,7 @@
 // The opening, 0–24 s: dusk over the town at the river's mouth, before his music. There is
 // no beat yet, so the four shots are cut on what the track does (Song.INTRO, in seconds).
-//   1 · The falling star (0–6.5): out of black, the sky over the roofs; a green light streaks in
-//       and goes into a cloud, which lights up from inside; it comes out under it and floats down
-//       like a feather, and drops behind the houses.
+//   1 · The falling star (0–6.5): out of black, the sky over the roofs; a green light falls
+//       across it in one straight line and goes down behind the houses, where it stays.
 //   2 · Gulls (6.5–12.5): on the cymbal's shimmer gulls wheel over the river's mouth; on each
 //       of the guitar's calls one comes across, crying: three of them close to us.
 //   3 · The town (12.5–18.5): on the held tone, from above the bank: the roofs under it and
@@ -19,51 +18,35 @@
     const GREEN = '#7de4b0', PALE = '#d9ffe6';
 
     // ------------------------------------------------------------------ 1 · the falling star
-    // It is not a meteor, and its way says so in four parts. It streaks in from the top right like
-    // one and goes into a cloud; the cloud lights up from inside and holds it for a second; it
-    // comes out under the cloud small and slow and floats down like a feather (in swings from side
-    // to side: quick through the middle of each, nearly still and a little higher at its ends);
-    // and it drops the last of the way behind the roofs, where its light stays.
-    const IN = 1.2, HIDE = 1.95, OUT = 2.95, DROP = 5.15, ROOF = 950;
-    const VIEW = Town.cam('sky').view, CLOUD = Sky.CLOUDS.find((c) => c.seed === 'drifter');
-    const qa = Sky.place(VIEW, CLOUD, HIDE), qb = Sky.place(VIEW, CLOUD, OUT);
-    const A = [1575, -50], B = [qa.x + 0.02 * qa.w, qa.y - 0.44 * qa.h], C = [qb.x - 0.17 * qb.w, qb.y + 0.03 * qb.h], D = [566, 778], HOME = 478;
-    const fallAt = (t) => {
-        if (t < HIDE) { const u = clamp((t - IN) / (HIDE - IN)), s = 1 - (1 - u) ** 2.2; return [lerp(A[0], B[0], s), lerp(A[1], B[1], s) + 22 * Math.sin(Math.PI * s)]; }
-        if (t < OUT) { const w = (t - HIDE) / (OUT - HIDE), s = w * w * (2 - w); return [lerp(B[0], C[0], s), lerp(B[1], C[1], s)]; }
-        if (t < DROP) {
-            const v = (t - OUT) / (DROP - OUT), on = Math.sin(Math.PI * v), ph = 6.2832 * 1.5 * v;
-            return [lerp(C[0], D[0], v) + 105 * on ** 0.6 * Math.sin(ph), lerp(C[1], D[1], v) - 22 * on * Math.sin(ph) ** 2];
-        }
-        const k = t - DROP;
-        return [lerp(D[0], HOME, smooth(0, 0.6, k)), D[1] + 125 * k + 520 * k * k];
-    };
-    let LAND = DROP + 0.7;   // the second it goes down behind the roofs
-    for (let t = DROP + 0.7; t > DROP; t -= 1 / 48) if (fallAt(t)[1] >= ROOF) LAND = t;
-    const hidden = (t) => smooth(HIDE - 0.1, HIDE + 0.04, t) * (1 - smooth(OUT - 0.04, OUT + 0.22, t));   // how far it is inside the cloud
+    // A shooting star: one straight line at one speed, from the top right of the sky down behind
+    // the roofs, where its light stays. Nothing holds it on the way (it used to go into a cloud
+    // and float down from it like a feather: «the comet falls in a straight line»).
+    const IN = 1.7, LAND = 4.7, ROOF = 950;
+    const A = [1575, -50], HOME = [478, ROOF + 8];
+    const fallAt = (t) => { const u = (t - IN) / (LAND - IN); return [lerp(A[0], HOME[0], u), lerp(A[1], HOME[1], u)]; };
     const blink = (name, t) => P.rng(name + '/' + Math.floor(twos(t, T0) * 12 + 1e-6))() < 0.25;   // a spark twinkles: out for one drawing in four
     // All of it is drawn in the sky's own layer: the near clouds and the roofs pass in front of it.
     function light(g, t) {
         if (t < IN) return;
-        // its way behind it: a short hard streak while it is fast, a long thin ribbon when it floats
-        const float = smooth(OUT, OUT + 0.8, t), tail = lerp(0.3, 1.05, float), way = [], from = t > OUT ? OUT - 0.05 : IN;
-        for (let j = 28; j >= 0; j--) { const tj = Math.min(t, LAND + 0.1) - (j * tail) / 28; if (tj >= from) way.push(fallAt(tj)); }
-        const gone = clamp((t - LAND) / 0.7);
+        // its way behind it: one hard streak, as long as two thirds of a second of its fall
+        const tail = 0.68, way = [];
+        for (let j = 28; j >= 0; j--) { const tj = Math.min(t, LAND + 0.1) - (j * tail) / 28; if (tj >= IN) way.push(fallAt(tj)); }
+        const gone = clamp((t - LAND) / 0.25);
         for (const [keep, w, col, a] of [[1, 24, GREEN, 0.15], [0.8, 11, GREEN, 0.34], [0.45, 4.2, PALE, 0.9]]) {
             const q = way.slice(Math.floor(way.length * (1 - keep)));
-            if (q.length > 2 && gone < 1) P.stroke(g, q, w * (1 - 0.35 * float) * (1 - gone), col, { t0: 0.02, t1: 1, alpha: a * (1 - gone), seed: 5 });
+            if (q.length > 2 && gone < 1) P.stroke(g, q, w * (1 - gone), col, { t0: 0.02, t1: 1, alpha: a * (1 - gone), seed: 5 });
         }
         // the sparks it lets go: each stays near where it was shed, sinks a little and goes out
         for (let k = 0; k < 54; k++) {
-            const tb = IN + 0.12 + k * 0.085, age = t - tb, r = P.rng('spark' + k), life = 0.8 + r() * 0.7;
-            if (age < 0 || age > life || tb > LAND || (tb > HIDE - 0.06 && tb < OUT + 0.1) || blink('sp' + k, t)) continue;
+            const tb = IN + 0.08 + k * 0.055, age = t - tb, r = P.rng('spark' + k), life = 0.8 + r() * 0.7;
+            if (age < 0 || age > life || tb > LAND || blink('sp' + k, t)) continue;
             const [bx, by] = fallAt(tb), k2 = 1 - age / life, sz = (3 + r() * 4) * k2 + 1;
             const x = bx + (r() - 0.5) * 18 + (r() - 0.5) * 40 * age, y = by + (r() - 0.5) * 18 + 20 * age + 24 * age * age;
             P.dab(g, x, y, sz, sz, 0, k % 3 ? GREEN : PALE, { alpha: 0.25 + 0.75 * k2, seed: k });
             if (sz > 4.2) CelFilm.sparkle(g, x, y, sz * 5, t, { color: '#b4ffd6', rot: 0.78, alpha: 0.7 * k2, twinkle: 0.3, seed: k });
         }
         if (t < LAND + 0.1) {   // the light itself: a pale heart in a green glow that breathes
-            const [x, y] = fallAt(t), br = 1 + 0.07 * Math.sin(t * 5.2), big = lerp(1, 0.8, float);
+            const [x, y] = fallAt(t), br = 1 + 0.07 * Math.sin(t * 5.2), big = 1;
             P.glow(g, x, y, 190 * br * big, 190 * br * big, GREEN, 0.3, 'source-over');   // painted on, not screened: on a pale sky a screened green is white
             P.glow(g, x, y, 70 * br * big, 70 * br * big, GREEN, 0.9, 'source-over');
             P.dab(g, x, y, 14 * big, 14 * big, 0, PALE, { seed: 1 });
@@ -90,17 +73,6 @@
         const u = (t - T0) / (T1 - T0);
         camera(g, 1 + 0.045 * u, W * 0.45, H * 0.62, 0, -12 * u, () => {
             Town.back(g, env, 'sky', t, { t0: T0, dur: T1 - T0, between: (gg) => light(gg, t) });
-            // while the cloud holds it, the cloud is lit from inside: a flash as it goes in, then a
-            // light that wanders through it, breathing
-            const h = hidden(t);
-            if (h > 0) {
-                const [x, y] = fallAt(t), flash = 1 + 0.7 * Math.exp(-Math.max(0, t - HIDE) * 5), br = (1 + 0.1 * Math.sin(t * 9)) * flash;
-                Sky.within(g, env, VIEW, CLOUD, t, (gg) => P.glow(gg, x, y, 300 * br, 230 * br, GREEN, h, 'source-over'), 'color');   // its colour, on the cloud's own forms
-                Sky.within(g, env, VIEW, CLOUD, t, (gg) => {
-                    P.glow(gg, x, y, 150 * br, 115 * br, GREEN, 0.4 * h, 'source-over');
-                    P.glow(gg, x, y, 70 * br, 54 * br, PALE, 0.6 * h, 'source-over');
-                });
-            }
         });
         const a = 1 - ease(t / 2.0);
         if (a > 0) { g.fillStyle = `rgba(13,9,16,${a})`; g.fillRect(-10, -10, W + 20, H + 20); }
@@ -332,6 +304,6 @@
             s[3](g, t, env);
         },
         post: () => ({}),
-        dev: { fallAt, star: { IN, HIDE, OUT, DROP, LAND } },   // for dev/star (the spacing chart)
+        dev: { fallAt, star: { IN, LAND } },   // for dev/star (the spacing chart)
     };
 })();

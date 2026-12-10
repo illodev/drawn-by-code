@@ -62,6 +62,6 @@
                 if (globalThis.DBC_THIRD) { g.save(); g.strokeStyle = 'rgba(255,0,0,0.6)'; g.lineWidth = 2; g.strokeRect(930, 0, 510, 1080); g.restore(); }
             }
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

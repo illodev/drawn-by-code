@@ -2330,7 +2330,7 @@ const Journey = (() => {
     // where they are near it and dark against it elsewhere, in two layers, and a few high strands
     // catching the starlight. The round cloud's place (o.clear, a frame point) is kept clear of them.
     const NSKY = [[0, '#262a52'], [0.4, '#2f3160'], [0.66, '#3a3a68'], [0.82, '#4c4a72'], [0.92, '#62567a'], [0.975, '#7a6580'], [1, '#8c7282']];
-    const printed = (h) => pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(h, 'print') : h);
+    const printed = (h) => pc(typeof CelFilm !== 'undefined' && CelFilm.paint ? CelFilm.paint(h, 'cel') : h);
     function nightSky(g, seed, horizon = CY, o = {}) {
         const st = NSKY.map(([u, h]) => [u, printed(h)]);
         const gr = g.createLinearGradient(0, 0, 0, horizon + 4);
@@ -2928,7 +2928,7 @@ const Journey = (() => {
         // (the night's pieces are painted twice when the grade is there: without the lamp, and on the lights' scratch with it)
         const kits = (g, c, L, lg) => { const E = kitFor(g, c, wd.light); E.lit = wd.night && !L; if (wd.night && L && lg) { E.twin = kitFor(lg, c, wd.lightOn); E.twin.lit = true; } return E; };
         WORLDS.push({
-            name: wName,
+            name: wName, rigs: [rigName],   // (its own rig's only: see Avenue's sees())
             span: () => SPAN,
             items: (g, c, L, units, sink, lg) => { const E = kits(g, c, L, lg); wd.items(E); if (wd.fore) wd.fore(E); sink(E.items, E); },
             ground: (g, c, L, z0, z1, lg) => { const E = kits(g, c, L, lg); wd.ground(E, z0 - 0.15, z1 + 0.15); if (E.twin) { wd.ground(E.twin, z0 - 0.15, z1 + 0.15); return true; } return false; },

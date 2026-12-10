@@ -88,7 +88,7 @@ Times are bars (`Song.B(n)`); a shot named with a line is hit on that line's wor
 | Bars | Shot | What happens |
 |---|---|---|
 | **Intro A** | | **Dusk, without his music** (no beat yet: these are cut in seconds, on what the track does) |
-| 0–6.5 s | The falling star | Out of black a pastel dusk sky opens over the roofs; a green light streaks in like a meteor and goes into a cloud, which lights up from inside; it comes out under the cloud and floats down like a feather, and drops behind the houses, where its light stays. |
+| 0–6.5 s | The falling star | Out of black a pastel dusk sky opens over the roofs; a green light streaks in like a meteor and falls in one straight line, at one speed, behind the houses, where its light stays. |
 | 6.5–12.5 s (the shimmer; calls from 8.5 s) | Gulls | On the shimmer, gulls wheel over the river mouth; on each of the guitar's calls one comes past crying, three of them close to us. |
 | 12.5–18.5 s (the held tone) | The town | From the embankment: roofs, water tanks, a forest of power lines; a train crosses the bridge with its windows lit and the gulls scatter. |
 | 18.5–24 s (the bass) | The avenue lights up | The covered avenue at the hour of the evening shopping, dim under its roof. On the bass (18.8 s) one sign comes on, then another, each striking on its own drawings; then all of them, faster and faster, down to the video shop's neon, letter by letter; and on the bass's rise (22.6 s) the roof's lamps, from the far mouth to over our heads. A mother and her child, an old woman, a man coming home; a cat on the paving looks up at the lamps. |

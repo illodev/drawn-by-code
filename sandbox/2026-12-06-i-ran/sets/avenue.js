@@ -3312,6 +3312,12 @@ const Avenue = (() => {
     /** The walk's camera z at t (it keeps Riku in the middle): out of the avenue, passing the gate's pier in bar 32. */
     const sideZ = (t) => 1.5 - SPEED * (t - Song.B(32));
     const WORLDS = [], WORLDS_ALL = WORLDS;
+    // which worlds a rig sees: those it names (rig.worlds), else every world that is not kept for
+    // rigs of its own (world.rigs). (The journey's four worlds, registered with a span and no such
+    // list, were painted into the walk's pans too: a rice field, a sea wall and a railway fence
+    // stood on the far lane of the station road, the road showing between them, and their skies
+    // lay over the road's: «transparent streets».)
+    const sees = (rig, w) => (rig.worlds ? rig.worlds.includes(w.name) : !w.rigs || w.rigs.includes(rig.name));
     let scratch = null, lscratch = null;
     // the tight bounds of what was painted on the scratch inside a box of it (logical), as a sprite
     // (grade: what the world does to its night painting's pieces after the gouache, if anything;
@@ -3371,7 +3377,7 @@ const Avenue = (() => {
         try {
             for (const world of WORLDS) {
                 // (a rig may see only some worlds: rig.worlds; a world's spans may differ by painting)
-                if (rig.worlds && !rig.worlds.includes(world.name)) continue;
+                if (!sees(rig, world)) continue;
                 const spans = (world.spans ? world.spans(rig, L) : [world.span(rig)]).filter(([za, zb]) => zb > za);
                 // (an item belongs to one span: the one its station is in, else the nearest. Painted in
                 // two, its two copies share an id, and the dusk painting of one was drawn with the
@@ -3861,7 +3867,7 @@ const Avenue = (() => {
     function sideBack(g, env, rigName, t = 0, o = {}) {
         const rig = RIGS[rigName], zc = o.z ?? sideZ(t), c = sideCam(rig, zc), layer = o.layer ?? 'all', split = o.split ?? rig.split;
         const st = { t, rig, c, zc, night: o.night, o };
-        const WORLDS = WORLDS_ALL.filter((w) => !rig.worlds || rig.worlds.includes(w.name));
+        const WORLDS = WORLDS_ALL.filter((w) => sees(rig, w));
         const inLayer = (d) => (layer === 'all' || (layer === 'back' ? d >= split : d < split)) && (!o.band || (d >= o.band[0] && d < o.band[1]));
         const soft = o.soft ?? rig.soft ?? 0;
         let out = g, sp2 = null;

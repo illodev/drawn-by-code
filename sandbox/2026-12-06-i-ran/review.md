@@ -2182,3 +2182,219 @@ the user carries the song (`out/show/i-ran-film-r34.mp4`, not committed).
 **Next:** stills for the poses the rig still plays (listed for the user: the pair standing
 side by side at night, the pair in profile, Riku running towards the camera, Riku walking in
 profile, Riku sitting against the machine, both laughing), then each traced into its shots.
+
+## Round 35 · the film after the user watched all of it: the finish, the star, the streets, and where the characters stand
+
+The user watched the round-34b film and sent nineteen screenshots with this (translated):
+
+> There are still many deficient scenes, mainly the characters, and details of the sets. In
+> general every character shot that has not been touched is bad: deformed bodies, deformed
+> faces, the movements and the movements against the set, when they run, everything, very
+> deficient. The only thing that came out well were the faces you copied. Several details to
+> change: the comet (the shooting star) will fall in a straight line; we are going to reduce
+> the filter a lot, so that it is more like the ChatGPT references; there are movements that
+> are wrong, for example when they run and look bugged; transparent streets; cats that float;
+> many errors. It is important to do it well and to go into detail.
+
+The screenshots: «The door bell», the profile walk past the vacant lot, «Past the station»,
+«The tape», «The convenience store», «The doors», «The aisle», «Her back», «The run», «Under
+the bridge», «The can», «The cloud», the run past the bus shelter, «The crane game», «The
+crossing», «The video shop», «The ice-cream chest», «She fades», «The curve of the world».
+
+### What was wrong, and what was done
+
+| What the user named | Cause found | Change |
+|---|---|---|
+| «Reduce the filter a lot, more like the references» | The film ran the `print` look: black lifted to 0.16, white pulled down to 0.86/0.73/0.62, grain 0.0156, chroma blur. Measured on the twelve reference stills (flat blocks of 16 px): black 0.04–0.09 and neutral, the lightest flat paint a cream 0.93–0.98/0.83–0.86/0.68–0.79, std inside a fill 0.003–0.006, crisp lines | A new look `cel` in `styles/cel-anime/film.js` (full contrast, a paper's warmth in the whites, a quarter of the grain, sharp, no glow, no fringe), and the whole film on it: the scenes, the cels' and the figures' paints, the sets' targets |
+| «The comet will fall in a straight line» | The star went into a cloud, lit it, and floated down like a feather | One straight line at one speed from the frame's top right to behind the roofs (`segments/open.js`); the cloud's hold, its inner light and the feather's float are gone |
+| «Transparent streets» | **The journey's four worlds were painted into the walk's pans.** They were registered for the pan rigs with a span and no list of rigs, and the walk's rig names no worlds, so a rice field, a sea wall and a railway fence stood on the far lane of the avenue and of the station road, the road showing between them; their skies lay over the dusk's. In the film since round 24 | `sees(rig, world)` in `sets/avenue.js`: a world with `rigs` is seen only by those. The pans are a dusk again, the road whole |
+| (the same, at night) | The night's grade spreads a painting's values threefold and its local contrast as much again: the road's wear came out of it as cream blots on a dark ground | The pans' night ground is drawn in round the tar's own value before the grade (`NIGHT_ROAD` in `sets/road.js`): one slate tone, the lamps' pools over it |
+| «The doors»: bicycles and capsule machines one sees through | Wheels and frames were hairlines; the globes were alpha veils | Bicycles in solid pieces (tyres, rims, spokes, mudguards, tubes, basket with a ruled mesh), opaque globes with capsules, the two bicycles half a metre apart in depth |
+| «The doors»: a pale edge round him | A rim of light laid along his back covered his ink line with a pale one | No rim (`VIEWS_LIGHT` in `cast/rikufig.js`): the stills have none |
+| «Cats that float» | The station's wall cat sat 5 cm over the wall's cap; the video shop's cat sat on her lap, which the camera does not see from behind her, so it stood in the air in front of her, stretched tall | The wall cat on the cap; the shop's cat on the floor against her knee, sitting as a cat sits, her hand on its head, her other hand on her thigh |
+| «When they run and look bugged», «the movements against the set» | **Two clocks in one shot.** In the journey's runs his legs were counted on twos from bar 105 and the camera on twos from each bar's own first frame: in three bars of five the two were one frame apart, so the ground jumped a whole drawing's worth (108 px of 1440) on the frames his drawing held, and the next frame he caught up. Twelve times a second. A contact sheet at 12 frames a second samples one clock only and shows nothing: round 34's check of the runs was made that way and passed them | One clock for the legs and the ground (`segments/chorus2.js`). Found by measuring consecutive frames (the set's shift and the figure's, pair by pair), then by `dev/clocks.py`, a new scan of the whole film for stretches where one part of the picture moves on the frames another part holds |
+| (the same, in the walk) | The walk's pans slide the painting on ones, at his speed, and held his legs for two frames: the planted foot slid 6 cm along the paving (24 px of 1440) and back on every drawing | A walk the camera follows is on ones (`walker` in `segments/introb.js`): with the ground held still across eight consecutive frames, the planted trainer stays where it is. His nod, hair and lead stay on twos |
+| «Deformed bodies, deformed faces» | Every shot that still runs on the rig | «The crane game» and «The crossing» redrawn from the traced stills (below). The rest stand as they were |
+
+### The night under the new finish
+
+The night sets (the crossing, the store's road, the bridge) still ask their ramp of the
+`print` look: a leftover found while the film rendered. Rendered both ways on four night
+frames and set beside the user's night still (the town under the aurora): asked of
+`print`, the night under the clean finish is a deep saturated blue-violet (mean saturation
+123–160 of 255; the still: 135); asked of `cel` it lands on the ramp's own blue-greys
+(75–98), a grey night beside the still. Kept as it is, and written down as a choice
+(`LOOK` in `sets/crossing.js`).
+
+### The two shots redrawn from the stills
+
+- **«The crane game»**: her from the still of her with the box (cut above the box, which the
+  prizes' pile stands in front of), him from his close-up turned over to face her and the
+  claw; her eyes shut in a smile from the drop on. No hands in the framing.
+- **«The crossing»**: the two of them from the still of them hand in hand, enlarged 1.9
+  times, the bar across their hips. Three things an enlargement of a small tracing needs,
+  all found by looking: the line's weight scaled with it (`weight`), or a pale gap opens
+  beside a thin line; the still's own rim of light taken off (`rim: false`); and the lines
+  of colour kept dark under the set's light, with the hair (`keepDarks`), or the train's
+  light turns them into a pale edge. The lollies went with the rig: no hand to hold them
+  has been drawn and approved.
+
+### While the film rendered: three questions from the user
+
+(translated)
+
+> I would like to know what you are doing. Mostly so that you do not start making
+> improvements that do not improve anything.
+
+> What do you base it on, to know that you have fixed it?
+
+> This malformed arm [a frame of «The tape»], have you fixed it? Does the character, in
+> scenes without references, look like the references? I doubt it, honestly.
+
+Answered as they came: a list of what was done and what was running; for each fix, what
+was measured and on how many frames, and what had not been checked yet (the run: four
+consecutive frames at one moment; the walk: eight at one moment), with the two strips of
+consecutive frames, before and after, sent at once; and no: the arm of «The tape» is as it
+was, and the character in the shots without a reference does not look like the references.
+A plan to thicken the rig's arms against the pair's still, started during the wait, was
+dropped there: ten rounds of such changes are what the user calls improvements that
+improve nothing. The shots without a reference need a reference each (listed to the user,
+with the two ways to get them: theirs, or a paid generation priced with an estimate and
+not run).
+
+### After the first half: «I only see the comet fixed»
+
+The first half (0–153 s) went to the user with the song. Their answer, and a note sent while
+it rendered:
+
+> I'm getting the references with GPT.
+
+> From the render you sent I only see the comet fixed; the rest is still just as bad, that
+> is why I was telling you. You cannot fix something if you do not know how to find the
+> errors.
+
+So the round's other changes (the finish, the two clocks, the cats, the street) do not show
+to the person the film is for. Two things were done about that, and neither is a change to
+the film.
+
+**1 · What «the filter» is, measured against the references.** The same frames in four
+versions (`dev/finish-test/`: the film as it is; without `CelFilm.post`; that without the
+gouache of the backgrounds; and, by an edit of the look that was not kept, the look with no
+softening and its saturation at 1.6) beside
+the still each set was painted from. L\* percentiles (2/25/50/75/98), Lab chroma (mean /
+90th percentile) and the variance of the Laplacian at 960 × 720:
+
+| | L\* | chroma | edges |
+|---|---|---|---|
+| reference, the bridge | 29/42/48/57/75 | 25.5 / 46.1 | 700 |
+| film at 9.5 s, round 34 | 40/51/55/59/68 | 16.5 / 26.2 | 36 |
+| film at 9.5 s, now | 39/54/59/65/77 | 15.8 / 27.0 | 132 |
+| … no softening, saturation 1.6 | 40/55/60/66/77 | 22.2 / 37.5 | 155 |
+| reference, the avenue | 18/37/48/63/82 | 22.4 / 41.5 | 1692 |
+| film at 21.2 s, now | 18/35/45/60/80 | 13.9 / 28.2 | 293 |
+| … no softening, saturation 1.6 | 19/36/46/61/81 | 18.6 / 40.2 | 345 |
+
+What this says:
+
+- The look's ends are the references' ends: the brightest and darkest 0.3 % of the twelve
+  stills are #ebd4be–#fceab7 and #0a0b0d–#453834; the film's are #e3cdb1–#f2d5b1 and
+  #10181c–#57463d. The references are cream-white and lifted in the blacks themselves.
+- Taking the softening out altogether adds 15–20 % of edge energy; the references have
+  two to five times the film's. The difference is not blur: it is how much is drawn (their
+  line is heavier and darker, their paint has dense detail), which is the sets and the
+  figures, not the finish.
+- The day sets are pale: 0.6 of the references' chroma, and lighter in the mid tones (the
+  bridge: L\* 59 against 48: its sky has no purple top, its clouds no dark underside, its
+  water no dark with orange on it). Saturation 1.6 in the look brings the day sets near and
+  breaks the night (under the bridge at 135 s: chroma 32 → 52, against 32 for the user's
+  night still), because the night was painted for a look of saturation 1. The colour is
+  each set's palette, to be corrected set by set against its still, not a number in the
+  look. The traced figures do not move either way (`CelFilm.paint` inverts the look): skin
+  #dfa37f against the still's #e0a47f.
+
+The look was left as rendered. The softening is not what the user sees, and a film
+re-rendered for it would be one more change they cannot see.
+
+**2 · The character shots beside the references, with what differs written down**, for the
+user to correct the list (`out/show/r35-list-1.jpg`, `r35-list-2.jpg`: sixteen shots of
+the rig under eight of the stills). By eye, on frames at 640 px:
+
+| Shot | What is wrong against the stills |
+|---|---|
+| «The counter» (31 s) | The arm that lays the card is a tube from the top of the frame: no elbow, a forearm that thins to the wrist, a flat hand with four sticks; the arms are pale pink, not his skin |
+| «The door bell» (35.5 s) | From behind: a small head, hair a flat brown shape (the stills: blue-black, in big pointed clumps, wider than the neck by a head), an elbow that juts out as a triangle, a jumper and jeans with no folds or seams (the still from behind has both) |
+| «Headphones on» (38 s) | The built face: eyes about half as tall as the stills' against the face, a long chin, brown hair; the headphone's cup floats beside his neck on a stalk; the raised arm has an upper arm twice the forearm; the jumper is shaded in blots |
+| «The road» (62 s) and the walks | A mannequin in profile: a helmet of hair, a straight back, an arm that hangs as a stick with a fist, legs as tubes with one crease |
+| «The tape» (75 s) | The arm the user sent back: a boneless tube, a paddle of a hand, fingers without joints, an orange skin no still has |
+| «The aisle» (95.5 s) | Front, whole body: stiff and symmetric, the headphones read as orange shoulder pads, arms as sticks, a face of dots |
+| «Her back» (99 s) | The shot shows no back: a blurred magazine cover and a bag fill the frame, and she is a brown dome behind a shelf |
+| «Time stops» (116.5 s) | Two dolls a tenth of the frame tall, feet together; her dress is a cone |
+| «The run» (122.6 s) | Profile close-up: a small eye, no bridge to the nose, a thick neck, a black slab down the jumper, a forearm that bends without an elbow |
+| «She picks it up» (126 s) | From behind, kneeling: her hair is one flat brown slab (the stills: red-orange, in strands), the arm a thin tube out of its side, the skirt a cone with a zigzag hem, and the strip she kneels on reads as a rug |
+| «Under the bridge» (135 s) | He leans on the machine in one stiff line, as if falling against it; a silhouette with no drawing in it |
+| «Nobody» (139.5 s) | The built face again, with grey-green hair; the forearm starts at the wrong place; the knee is a tan triangle; no neck |
+| «The world changes» (180 s) and the journey's runs | A tall thin figure with a small head; she waits as a small doll with a face of dots |
+| «The video shop» (204 s) | He stands as a thin dark figure with no face; her dress is saturated blue (it is mint in every still); her arm to the cat is a long pale tube |
+| «The ice-cream chest» (207 s) | Both built faces; her arms are twice her torso and end in flat hands |
+
+The same six faults run through all of them: the head too small for the body and the eyes
+too small for the head; the hair a brown helmet; limbs as tubes without elbows, wrists or
+knees, and hands as mittens; clothes with no folds, or shaded in blots; a line thinner and
+paler than the stills'; a skin that changes from shot to shot. None of it is corrected by
+adjusting the rig: each of these shots is replaced by a tracing when its still exists.
+
+### The whole film, rendered and scanned
+
+Six parts at 960 px and 48–81 s again after the walk went on ones: 7308 frames
+(`render/i-ran.mp4`, silent; sheets in `review/sheet-1.jpg` and `sheet-2.jpg`).
+`dev/scan.py`: no flashes; flat frames only at the fade in, «White» and the two leaders.
+`dev/clocks.py`: none of round 34's two stretches (the ground moving on the frames the
+runner held, 176–181 s); the seven it flags are a layer of light or a zoom on ones over a
+drawing on twos, looked at on consecutive frames (`review/auto.md`). Every shot renders;
+the sheets were looked at shot by shot. What they show is the table above: the film's
+character shots are the rig, except the traced ones.
+
+### What is still wrong (seen on the frames, not fixed)
+
+- **The day sets are pale against their stills** (the river with the bridge, the avenue):
+  0.6 of their chroma and lighter mid tones, and far less drawn in them (measured above).
+  Not corrected: the user rates the landscapes above the characters, and it is each set's
+  palette, region by region, not the look.
+- **Every profile walk and run** («The walk», «The road», «The run», the journey's runs,
+  the pair's run): the rig. Their motion against the set is fixed (above); the figure is
+  not (arms without volume, thinner than the pair's still draws them, a narrow chest, a
+  sharp elbow). No still shows either of them in profile, so there is nothing to
+  trace.
+- **«The tape»**: the arm the user sent back («this malformed arm»): untouched. A hand and
+  a forearm in close-up are traced from a reference of that view, never built (skill
+  **hands**); there is none.
+- The rig also in: «The door bell», «The tape» (the hand), «The convenience store», «The
+  aisle», «Under the bridge», «The can», «The cloud», «The video shop» (him), «The
+  ice-cream chest», «She fades», the photo booth, the pier, «The curve of the world».
+- «The crossing» is an enlargement: its lines are coarser than the close-ups', and a thin
+  pale edge is left on a few outer contours.
+- The leader holes («He laughs», «The greengrocer»: gated on the hand check).
+
+### Lessons
+
+- **A film is shown with the finish its references have.** The `print` look was built from
+  frames of a tape; the user's references are clean scans. Measure the references' black,
+  white and grain before choosing a look, and put the film on that.
+- **A shared registry needs an owner on every entry.** One world list served every pan rig,
+  and a world added for new rigs was painted by the old ones too. A fault of this kind does
+  not show in any one shot's dev scene: it shows only in the scene that loads everything.
+  After adding to a shared list, render the oldest users of it in the whole film's scene.
+- **«Transparent» is what a viewer calls a veil or a hairline**: paint at alpha under 1 over
+  something else, a prop drawn as thin strokes, or a second painting laid at part strength
+  over the first. Props are solid pieces; anything see-through is glass, drawn as glass.
+- **A thing sits on what the camera can see holding it.** A cat on a lap seen from behind
+  floats. Seat it where its support is in the picture.
+- **An enlarged tracing takes its line with it**, and loses the light of the still it came
+  from before it goes on another set.
+- **Motion against the set is checked on consecutive frames.** Every other frame is one
+  clock of a film on twos: it cannot show two clocks out of step, nor a foot held while the
+  ground slides. Measure pairs of consecutive frames (what moved, by how much), and scan
+  the whole film for it (`dev/clocks.py`).
+- **Everything that touches in a shot counts its drawings from the same frame**, or is on
+  ones. `twos(t, at)` with a different `at` for the figure and for the camera is two films
+  laid over each other. And a walk in a follow pan goes on ones, as the pan does.

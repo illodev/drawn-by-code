@@ -22,6 +22,6 @@
             Seg.shop.draw(g, 24.3, env);
             g.restore();
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

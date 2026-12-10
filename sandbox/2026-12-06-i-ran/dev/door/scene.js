@@ -24,6 +24,6 @@
             const t0 = Math.floor(t / CYCLE + 1e-9) * CYCLE;
             VideoShop.back(g, env, 'door', t, { doorAt: (tt) => doorAt(tt - t0), t0 });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

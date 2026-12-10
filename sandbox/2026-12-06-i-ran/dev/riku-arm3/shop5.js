@@ -32,6 +32,6 @@
             globalThis.SHOP_T = Song.INTRO.shimmer2 + S[k];
             Seg.shop.draw(g, globalThis.SHOP_T, env);
         },
-        post(ctx, t, env) { const k = Math.min(S.length - 1, Math.floor(t)); CelFilm.post(ctx, Song.INTRO.shimmer2 + S[k], env, { look: 'print' }); },
+        post(ctx, t, env) { const k = Math.min(S.length - 1, Math.floor(t)); CelFilm.post(ctx, Song.INTRO.shimmer2 + S[k], env, { look: 'cel' }); },
     });
 })();

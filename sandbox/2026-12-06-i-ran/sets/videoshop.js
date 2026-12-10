@@ -2657,8 +2657,8 @@ const VideoShop = (() => {
     //   end, her in the middle with the window behind her head, the sets on the right.
     //   marks: akane [−0.2, 2.05] (sitting on the floor, facing the sets: face.akane, a heading in
     //          rad, 0 = +z, π/2 = +x), riku [0.05, 1.0] (standing, his left shoulder against the
-    //          gondola's end upright, VIEWS.night.lean; face.riku turns him to her), cat [−0.45,
-    //          2.09] on her lap (catY its seat's height)
+    //          gondola's end upright, VIEWS.night.lean; face.riku turns him to her), cat [−0.58,
+    //          2.33] on the floor against her right knee (catY its seat's height: 0, the floor)
     //   back(g, env, 'night', t, o): the night outside, the room, each set's light, the screens,
     //     then o.between(g, cam) (the cast), then the near piles of tapes in fore()
     //   fore(g, env, 'night', t, o): the piles of tapes nearer the camera than the cast
@@ -2682,8 +2682,10 @@ const VideoShop = (() => {
     ];
     VIEWS.night = {
         eye: [0.35, 0.72, 4.05], target: [0.35 + Math.sin((200 * Math.PI) / 180), 0.72, 4.05 + Math.cos((200 * Math.PI) / 180)], level: true, f: 960, cx: 720, cy: 600,
-        marks: { akane: [-0.2, 2.05], riku: [0.05, 1.0], cat: [-0.45, 2.09] },
-        face: { akane: -1.41, riku: -0.23 }, catY: 0.28,
+        // (the cat on the floor against her right knee: on her lap, which the camera does not see from
+        // behind her, it stood in the air in front of her: «cats that float»)
+        marks: { akane: [-0.2, 2.05], riku: [0.05, 1.0], cat: [-0.58, 2.33] },
+        face: { akane: -1.41, riku: -0.23 }, catY: 0,
         lean: { upright: [0.2, 0.8], y0: 0, y1: 1.45, side: 'left' },
     };
     // the line's own frame: a place s along it, y up, d out along n

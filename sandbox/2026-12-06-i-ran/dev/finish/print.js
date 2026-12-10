@@ -9,5 +9,5 @@ Motion.scene({
     fonts: [{ family: 'CardSans', src: 'fonts/Poppins-Bold-latin.woff2' }],
     shots: [[0, 2, 'Card']],
     draw(g, t, env) { FinishCard.draw(g, t, env); },
-    post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+    post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
 });

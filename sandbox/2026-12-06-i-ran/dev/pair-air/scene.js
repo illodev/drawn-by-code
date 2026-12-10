@@ -104,6 +104,6 @@
                 AkaneFig.laugh(g, env, tt, { k: 0.8, back: (gg) => Air.back(gg, env, 'morning', tt, {}) });
             } else { g.fillStyle = '#333'; g.fillRect(0, 0, 1440, 1080); }
         },
-        post(ctx, t, env) { if (!RAW) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (!RAW) CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

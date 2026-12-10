@@ -66,6 +66,6 @@
             if (!s) { g.fillStyle = '#222'; g.fillRect(0, 0, 1440, 1080); return; }
             s[3](g, env, t);
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

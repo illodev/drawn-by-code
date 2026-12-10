@@ -25,6 +25,6 @@
             Mob.draw(g, camOf(c), 'riku', RX, z, Road.light(RX, z, 1.2, t, { shut: 1 }), { psi: 0.12, ph: (tt * RUN) / 2.0, stride: 2.0, shade: -1, bounce: 1.4, swing: 1.6 });
             Road.fore(g, env, 'pan', t, o);
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

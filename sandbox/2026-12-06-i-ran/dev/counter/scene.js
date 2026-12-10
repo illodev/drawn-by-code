@@ -12,6 +12,6 @@
             Cel.begin(g, env);
             VideoShop.back(g, env, 'counter', t, { stamped: t >= 1 });
         },
-        post(ctx, t, env) { if (t >= 2) CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { if (t >= 2) CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

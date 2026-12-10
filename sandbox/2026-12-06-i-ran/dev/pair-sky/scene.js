@@ -37,7 +37,7 @@
             S[3](g, t, env);
             g.save(); g.fillStyle = 'rgba(255,255,255,0.85)'; g.font = '26px Hand'; g.fillText(`${S[2]} · ${t.toFixed(2)} s`, 24, 40); g.restore();
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
     // ------------------------------------------------------------------ the block's shots (verse3.js), lit in place
     const B = (n) => Song.B(n), twos = (t, a) => Song.twos(t, a), word = (w) => Song.word(w);

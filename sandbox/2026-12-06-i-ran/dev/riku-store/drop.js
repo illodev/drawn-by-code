@@ -20,6 +20,6 @@
             Konbini.back(g, env, view, tt, { clock: 0, flick: 0 });
             RikuFig.slip(g, cam, 0.8, 1.7, (col) => (Array.isArray(col) ? col : CelPaint.C(col)), { t: tt, from: T72, view, env });
         },
-        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'print' }); },
+        post(ctx, t, env) { CelFilm.post(ctx, t, env, { look: 'cel' }); },
     });
 })();

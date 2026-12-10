@@ -120,7 +120,10 @@
     // ------------------------------------------------------------------ bars 107–112: the world changes
     function world(g, t, env) {
         const W0 = WORLDS.find((w) => t >= w.from - 1e-6 && t < w.to - 1e-6) ?? WORLDS[WORLDS.length - 1];
-        const w = runAt(t), dz = (twos(t, W0.from) - W0.from) * RUN;
+        // (one clock for his legs and for the ground: the drawings are counted from bar 105, as runAt's
+        // are. Counted from each world's own first frame, the camera was a frame off his legs in
+        // three bars of five: the ground jumped on the frames his drawing held, and came back)
+        const w = runAt(t), dz = (twos(t, T105) - W0.from) * RUN;
         let c;
         // bar 107: the avenue at night with every shop shuttered (sets/road.js 'pan', o.shut), him
         // running screen-left up its middle from z 6.5
