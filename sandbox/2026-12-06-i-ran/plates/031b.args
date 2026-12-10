@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/031b_01m46s00f_giro-intermedio-primer
 sandbox/2026-12-06-i-ran/plates/031b.js
 --name 031b
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the wall clock beside her hair is not her
+--sub "400,232;498,232;498,350;400,350"

@@ -1,6 +1,11 @@
-# 008 · «The counter»
+# 008 · «The counter · 2»: the clerk's hand flat on the wrapped tape, the stamp back on its pad, the card.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/008.args
 sandbox/2026-12-06-i-ran/private/refs/full/008_00m33s12f_entrega-de-la-cinta.png
 sandbox/2026-12-06-i-ran/plates/008.js
 --name 008
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model's cut catches only stripes of the fingers: the hands are left in the background and held (the
+# shot moves the camera and the air, never a hand)
+--fig none
+# no figure layer: the hands are in the background, so it is traced at twice its size (their lines)
+--detail bg=4,8,10,2

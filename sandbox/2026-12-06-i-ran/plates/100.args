@@ -1,6 +1,19 @@
-# 100 · «The avenue wakes»
+# 100 · «The avenue wakes»: the shopping arcade in the morning, empty but for a cat on the floor.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/100.args
 sandbox/2026-12-06-i-ran/private/refs/full/100_04m34s12f_galeria-comercial-vacia.png
 sandbox/2026-12-06-i-ran/plates/100.js
 --name 100
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# no figure layer: the model took a piece of the bicycle's wheel; the cat stays in the background
+--fig none
+# the floor (its tiles' joints are faint lines the background's trace at 1× loses), traced at 2× on
+# its own, the background coarsened to keep the plate's weight; its edge runs along the foot of the
+# crates, the shops and the vending machine (before the awning and the tail, which take their own
+# pixels out of it)
+--layer "floor:250,1086;250,1030;330,1000;410,960;410,880;420,760;480,700;560,660;640,640;780,640;870,690;1000,760;1080,820;1200,850;1335,892;1448,905;1448,1086"
+--detail floor=4,8,8,2 bg=6,8,12,1
+# the front awning's valance (green and yellow scallops), to stir on its own: its top edge along the
+# rail, its bottom a few pixels outside the scallops' envelope
+--layer "awning:0,272;368,440;374,452;374,504;360,504;332,494;300,488;262,460;215,449;175,444;130,427;80,412;0,390"
+# the cat's tail where it lies on the floor, cut across its root just right of the haunch (x 594), turned about the middle of that cut, to flick a little
+--layer "tail:594,885;600,881;612,873;634,871;634,899;594,899"

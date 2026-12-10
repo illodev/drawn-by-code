@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/079_03m36s12f_la-nube-vuelve.png
 sandbox/2026-12-06-i-ran/plates/079.js
 --name 079
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# a wide: the two stand tiny on the field and stay in the background
+--fig none
+# the pink cloud with its glow, to drift in (cut a few pixels outside its outline)
+--layer "cloud:600,150;620,125;640,95;690,78;740,55;780,45;820,58;860,75;880,100;882,135;900,150;898,185;885,205;880,232;860,250;820,262;790,292;725,300;650,290;615,272;598,250;605,225;588,205;585,170"

@@ -1,6 +1,13 @@
-# 053 · «The beam»
+# 053 · «The beam»: a column of light stands on the dark field by the river, Akane inside it, far.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/053.args
 sandbox/2026-12-06-i-ran/private/refs/full/053_02m32s15f_ella-aparece-en-la-luz.png
 sandbox/2026-12-06-i-ran/plates/053.js
 --name 053
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model finds only her head and bodice: her whole figure (hair and its curl, dress, legs, shoes), read under a grid
+--add "676,540;684,529;697,529;708,540;714,560;716,575;712,585;712,600;717,620;719,640;712,647;700,647;702,685;709,690;708,698;682,699;680,690;683,685;684,647;667,647;663,640;665,620;671,600;671,585;669,575;671,560"
+# the beam (its soft halo and the bright pool on the ground included), to grow down in the shot; it goes
+# round her by a slit from the bottom, a pixel or two clear of her outline, so she stays in `fig`
+--layer "beam:690,726;545,726;536,706;547,690;547,0;842,0;842,690;852,706;843,726;692,726;692,701;710,701;712,690;704,685;703,649;714,649;722,640;720,620;715,600;715,585;719,575;717,559;710,537;698,527;682,527;674,537;668,559;666,575;668,585;668,600;662,620;660,640;666,649;681,649;680,685;677,690;679,701;690,701"
+# the slit itself, below her feet: closed again, or it shows as a thin dark line through the pool of light
+--layer "beam:684,700;698,700;698,727;684,727"

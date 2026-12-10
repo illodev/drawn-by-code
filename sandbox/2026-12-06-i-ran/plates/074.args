@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/074_03m21s17f_sale-la-tira-de-fotos.p
 sandbox/2026-12-06-i-ran/plates/074.js
 --name 074
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+--fig none
+# the strip of photos with its shadow on the wall, to slide out of the slot (its top is the slot's lip)
+--layer "strip:598,186;830,186;834,236;882,248;886,1064;600,1064;582,1030;588,236"

@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/096_04m20s08f_carrera-entre-cumulos.p
 sandbox/2026-12-06-i-ran/plates/096.js
 --name 096
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the dark tips of his hair, just outside the model's cut (they would stay behind as specks when the pair drifts)
+--add "585,345;588,332;602,323;625,319;648,321;671,335;682,357;680,381;667,397;659,392;672,375;672,357;663,342;645,330;625,328;604,333;593,342"

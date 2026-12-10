@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/055_02m38s17f_el-la-reconoce.png
 sandbox/2026-12-06-i-ran/plates/055.js
 --name 055
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# a close-up face: traced at twice its size with fine detail
+--detail fig=2,8,6,2

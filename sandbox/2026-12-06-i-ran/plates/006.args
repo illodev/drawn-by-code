@@ -1,6 +1,9 @@
-# 006 · «His finger on the spines»
+# 006 · «His finger on the spines»: his arm up into the shelf, thumb and finger at the spine of «Aurora» (0522).
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/006.args
 sandbox/2026-12-06-i-ran/private/refs/full/006_00m29s00f_mano-en-la-estanteria.png
 sandbox/2026-12-06-i-ran/plates/006.js
 --name 006
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model's cut takes the whole arm and hand, every finger (checked on the overlay); nothing is split off:
+# the hand is held, the camera and the dust in the air move
+--detail bg=4,8,10,1 fig=4,8,10,2

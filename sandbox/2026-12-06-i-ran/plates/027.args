@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/027_01m32s10f_entrada-al-konbini.png
 sandbox/2026-12-06-i-ran/plates/027.js
 --name 027
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model's cut missed his dark hair and took part of the crate behind his legs: the figure is given by hand
+# (Riku walking right to the store's doors, the bag under his arm, traced under a grid)
+--fig none
+--add "650,500;660,484;680,477;702,481;720,494;726,515;722,540;720,556;712,562;712,600;714,640;716,720;717,745;733,780;737,840;737,887;752,893;763,905;759,921;735,926;705,925;700,905;700,880;697,840;695,800;690,770;676,758;670,785;663,817;640,853;622,893;620,927;603,938;572,914;569,883;587,867;610,827;637,790;643,747;642,690;640,679;620,679;604,666;587,610;600,594;615,584;640,568;655,556;651,540;647,520"

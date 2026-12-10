@@ -7,6 +7,7 @@
 //   Plate.shot(id, o)                      a shot of the film on a plate: registers its segment
 //       o: { from, to, name, zmax, draw(g, t, u, env), post(t) }   (from, to, name default to Plate.TIMES[id])
 //       u goes 0 → 1 through the shot; zmax is the largest zoom the shot's camera reaches (default 1.2)
+//       (the whole shot is drawn 4 px larger about the frame's middle: a still's outer 4 px never show)
 //   Plate.cam(g, { z, cx, cy, roll }, fn)  fn drawn under a camera: the plate's point (cx, cy) at the frame's
 //                                          middle, z times larger; kept inside the plate's edges
 //   Plate.layer(g, id, name, o)            a layer painted, in the plate's pixels. o (all optional):
@@ -100,10 +101,57 @@ const Plate = (() => {
         q.scale(K, K); q.translate(-x0, -y0);
         if (L.C) q.clip(L.C, 'evenodd');
         // (even-odd: a traced shape with a hole in it is its outline and the hole's, wound the same way)
-        // Each shape also takes a hairline of its own colour: two shapes that meet edge to edge are both
-        // antialiased there, and the shape under them would show between them as a thin line.
-        q.lineWidth = 0.8; q.lineJoin = 'round';
-        for (const s of L.S) { q.fillStyle = q.strokeStyle = s.c; q.fill(s.p, 'evenodd'); q.stroke(s.p); }
+        // The shapes are filled and nothing more. They once took a hairline of their own colour as well
+        // (0.8 px, against seams between two shapes that meet edge to edge): the trace is stacked, every
+        // shape lies on a larger one of the colour beside it, so there are no seams to close, and the
+        // hairline fattened every thin line: measured on five plates, three of every four pixels it
+        // changed by more than 25 levels were further from the still with it than without.
+        // What has no edge on the still (a sky's gradient, a lamp's glow, a wall in soft light) is not
+        // flat paint: tools/plate.py keeps it as smooth fields, a grid of colours each, and names the
+        // shapes that are painted from one. A field is laid as a pattern, its grid enlarged smoothly.
+        if (L.fields && !L.F) {
+            // (The grid is laid with one more cell all round, a copy of its outer one: a pattern ends in
+            // nothing, and a smoothed grid fades into that nothing over its last half cell: where a field
+            // reached the layer's left or top edge, the frame had a dark rim 2–5 px wide.)
+            L.F = L.fields.map((f) => {
+                const [, , cols, rows] = f.box, s = atob(f.rgb), fc = document.createElement('canvas');
+                fc.width = cols + 2; fc.height = rows + 2;
+                const fq = fc.getContext('2d'), im = fq.createImageData(cols + 2, rows + 2);
+                for (let y = 0, o = 0; y < rows + 2; y++) {
+                    for (let x = 0; x < cols + 2; x++, o += 4) {
+                        const i = 3 * (clamp(y - 1, 0, rows - 1) * cols + clamp(x - 1, 0, cols - 1));
+                        im.data[o] = s.charCodeAt(i); im.data[o + 1] = s.charCodeAt(i + 1); im.data[o + 2] = s.charCodeAt(i + 2); im.data[o + 3] = 255;
+                    }
+                }
+                fq.putImageData(im, 0, 0);
+                return fc;
+            });
+            L.of = new Map();
+            const R = reader(L.soft);
+            L.fields.forEach((f, k) => { for (let n = R.u(), i = 0; n > 0; n--) { i += R.u(); L.of.set(i, k); } });
+        }
+        q.imageSmoothingEnabled = true; q.imageSmoothingQuality = 'high';
+        const pats = (L.F ?? []).map((fc, k) => {
+            const f = L.fields[k], p = q.createPattern(fc, 'no-repeat');
+            p.setTransform(new DOMMatrix().translate(f.box[0] - f.step, f.box[1] - f.step).scale(f.step));
+            return p;
+        });
+        // (plates traced before the fields: a large shape painted with one linear gradient, six colours along a line)
+        const G = L.grads ?? {}, AT = [0, 0.125, 0.375, 0.625, 0.875, 1];
+        L.S.forEach((s, i) => {
+            let f = s.c;
+            if (L.of?.has(i)) f = pats[L.of.get(i)];
+            else if (G[i]) { f = q.createLinearGradient(G[i][0], G[i][1], G[i][2], G[i][3]); AT.forEach((u, k) => f.addColorStop(u, '#' + G[i][4 + k])); }
+            q.fillStyle = f; q.fill(s.p, 'evenodd');
+        });
+        // A layer that reaches the plate's right or bottom edge ends inside the raster's last pixel
+        // when its size times K is not whole: that line of pixels is half transparent, and the black
+        // behind showed through it as a dark line along the frame. The line before it goes under it.
+        q.setTransform(1, 0, 0, 1, 0, 0);
+        q.globalCompositeOperation = 'destination-over';
+        if (y1 >= d.h && c.height > 1) q.drawImage(c, 0, c.height - 2, c.width, 1, 0, c.height - 1, c.width, 1);
+        if (x1 >= d.w && c.width > 1) q.drawImage(c, c.width - 2, 0, 1, c.height, c.width - 1, 0, 1, c.height);
+        q.globalCompositeOperation = 'source-over';
         if (soft) { // a blurred copy over the sharp one, so the layer's edge does not go transparent
             const b = document.createElement('canvas');
             b.width = c.width; b.height = c.height;
@@ -203,18 +251,28 @@ const Plate = (() => {
         const sag = shut ? h * 0.16 : -h * 0.1 * (1 - k);
         g.beginPath(); g.moveTo(x0 + w, yl - sag * 0.5); g.quadraticCurveTo((x0 + x1) / 2, yl + sag * 1.5, x1 - w, yl - sag * 0.5); g.stroke();
     }
-    // a blink on twos from `at`: half, shut, shut, half
-    function blink(t, at, len = 4 / 12) {
-        const u = (twos(t, at) - at) / len;
-        if (u < 0 || u >= 1) return 0;
-        return u < 0.25 ? 0.55 : u < 0.75 ? 1 : 0.5;
+    // a blink on twos from `at`: half, shut, half (three drawings, a quarter of a second: with the
+    // shut drawing held for two, a blink ran to a third of a second and more, and read as a slow wink)
+    // (The drawing is picked by its number: picked by a fraction of the blink's length, the second
+    // drawing fell a hair under a third and the blink never showed its shut drawing.)
+    function blink(t, at, len = 3 / 12) {
+        const n = Math.floor((twos(t, at) - at) * 12 + 1e-6), last = Math.max(1, Math.round(len * 12)) - 1;
+        if (t < at || n < 0 || n > last) return 0;
+        return n === 0 ? 0.55 : n === last && last > 1 ? 0.5 : 1;
     }
 
     // The finish of a plate: the still's own colours (no grade: the reference is the target), the
     // film's grain and softness over them.
-    // Its grain is the references' own, measured on their flat skies (std 0.008 of full scale by day,
-    // twice that at night, a grain of a pixel and a half).
-    const LOOK = () => ({ ...CelFilm.LOOKS.cel, black: [1, 3, 5].map((i) => parseInt(CelFilm.INK.slice(i, i + 2), 16) / 255), white: [1, 1, 1], grain: 0.0095, grainSize: [0.0013, 0.0013], grainCoarse: 0.35, paint: 0.004 });
+    // Its grain is the references' own, measured band by band on the calm blocks of four of them
+    // (tools/platenoise.py): a fine grain, strongest at the pixel (luma std 0.9 of 255 under sigma 0.7,
+    // 0.55 from there to 1.4, 0.4 to 2.8), and as much again in each colour difference. A grain of a pixel
+    // and a half with a coarse share, as first set, read as blotches on every sky. The finish's own blur is
+    // all but off: the trace already softens the still's lines.
+    const LOOK = () => ({
+        ...CelFilm.LOOKS.cel, ink: [0, 0, 0], black: [0, 0, 0], white: [1, 1, 1],
+        grain: 0.0065, grainSize: [0.0005, 0.0005], grainCoarse: 0.1, paint: 0.0015,
+        chromaGrain: [0.0022, 0.0022], chromaGrainSize: 0.0015, soft: [0.0002, 0.0002], chroma: [0.0006, 0.0006],
+    });
     const TIMES = {};
     function shot(id, o = {}) {
         const key = o.key ?? id, T = TIMES[key] ?? [];
@@ -226,8 +284,14 @@ const Plate = (() => {
                 K = Math.min(4, Math.max(1, Math.ceil(dev * 4 - 0.01) / 4));
                 cur = id;
                 g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+                // The outer 4 px of a still never show: the shot is drawn that much larger about the
+                // frame's middle (0.55 %). The stills carry a darker line 1–3 px wide along some of their
+                // edges, and a trace widens it: at zoom 1 it was a dark rim on the frame.
+                g.save();
+                g.translate(W / 2, H / 2); g.scale(defs[id].w / (defs[id].w - 8), defs[id].w / (defs[id].w - 8)); g.translate(-W / 2, -H / 2);
                 if (o.draw) o.draw(g, t, clamp((t - from) / (to - from)), env);
                 else cam(g, { z: lerp(1, 1.035, (t - from) / (to - from)) }, () => all(g, id));
+                g.restore();
             },
             post: (t) => ({ look: LOOK(), ...(o.post ? o.post(t) : {}) }),
         };

@@ -4,3 +4,10 @@ sandbox/2026-12-06-i-ran/private/refs/full/081_03m40s08f_el-haz-alcanza-el-suelo
 sandbox/2026-12-06-i-ran/plates/081.js
 --name 081
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+--fig none
+# the column of light, from the cloud's underside to the ground (soft edges included)
+--layer "beam:676,250;804,250;804,912;676,912"
+# the pool of light on the ground at its foot
+--layer "pool:525,893;945,893;945,942;525,942"
+# the two, tiny at the beam's foot, cut by hand (the model does not see them) a few pixels outside their outline: the beam's rim runs right behind his back, in front of the beam
+--layer "pair:707,837;716,835;723,839;726,849;720,853;726,867;729,884;724,888;721,872;718,915;722,922;701,922;702,893;698,872;702,853;705,845|736,843;745,841;753,847;753,857;756,875;757,892;748,895;748,913;753,919;731,919;736,911;733,895;728,892;731,872;731,857;733,849"

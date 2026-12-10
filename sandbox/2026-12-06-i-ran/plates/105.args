@@ -1,6 +1,19 @@
-# 105 · «つづく»
+# 105 · «つづく · 1»: the roofs of the neighbourhood at dawn under a wide sky, wires, small clouds.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/105.args
+# The sky's gradient is kept by the trace as smooth fields in the background.
 sandbox/2026-12-06-i-ran/private/refs/full/105_04m58s12f_amanecer-sobre-el-barrio.png
 sandbox/2026-12-06-i-ran/plates/105.js
 --name 105
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# no figure (the model took a cloud for one)
+--fig none
+# the clouds, each its own layer hugging it (a dome, little sky), to drift (not the low one resting
+# on the upper wire at x 880-1010: its layer took the wire with it, so it stays in the background)
+--layer "cloud:772,0;946,0;946,40;925,72;880,84;830,82;790,62;772,30"
+--layer "c2:1111,141;1111,126;1130,114;1150,101;1176,101;1202,114;1221,126;1221,141"
+--layer "c3:446,277;446,258;471,242;499,225;535,225;571,242;596,258;596,277"
+# the band of sky the wires cross (and the birds on them, the low cloud on the upper wire, the pole's
+# top), held: a layer of its own only to be traced at 2× (at 1× the wires came out thick, the lower one
+# a blob by the pole); cut across the pole above and below
+--layer "wires:0,395;1448,395;1448,625;0,625"
+--detail cloud=1,8,4,1 c2=1,8,3,1 c3=1,8,3,1 wires=4,8,10,2

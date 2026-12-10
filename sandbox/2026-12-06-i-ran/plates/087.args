@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/087_03m54s17f_los-pies-dejan-el-suelo
 sandbox/2026-12-06-i-ran/plates/087.js
 --name 087
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the pink sky seen between his legs, which the model took as figure (kept inside the pink, clear of the trouser hems' ink)
+--sub "932,0;967,0;949,100;919,200;904,260;892,300;846,300;866,260;883,200;903,100"
+# his shadow on the ground, to shrink a little on its own while he rises
+--layer "shadow:505,575;1180,575;1185,660;1100,700;1000,730;880,730;700,700;505,660"

@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/015_00m56s05f_casete-al-caminar.png
 sandbox/2026-12-06-i-ran/plates/015.js
 --name 015
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the shirt's top left and its back right of the sleeve, which the model left in the background
+--add "432,0;640,0;640,230;430,230"
+--add "880,0;944,0;940,240;900,170"
+# the figure at 2x, a little coarser than the default (heavy)
+--detail fig=6,8,12,2

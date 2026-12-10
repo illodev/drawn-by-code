@@ -3,4 +3,8 @@
 sandbox/2026-12-06-i-ran/private/refs/full/090_04m03s12f_reencuentro-en-el-aire.png
 sandbox/2026-12-06-i-ran/plates/090.js
 --name 090
+# faces in a medium shot: the finest trace keeps their small lines (a smile, the blush)
+--detail fig=1,8,3,2
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the outermost locks of her hair, hanging free behind her back: to lift a little about where they leave the mass
+--split "tips:1165,640;1300,640;1300,1000;1205,1000;1195,880;1185,760"

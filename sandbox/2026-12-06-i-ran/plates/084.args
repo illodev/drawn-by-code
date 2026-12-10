@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/084_03m48s12f_la-mano-que-se-aleja.pn
 sandbox/2026-12-06-i-ran/plates/084.js
 --name 084
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# a wide: he stands tiny by the sign far off and stays in the background
+--fig none
+# the hand of light with its glow and the trail it leaves, to drift up into the sky and fade
+# (wide enough to take all of its glow and the whole of its trail of strands, so nothing of it is left behind in the sky)
+--layer "hand:1120,115;1230,100;1325,125;1330,255;1290,280;1200,310;1150,345;1070,425;990,500;910,560;840,585;795,565;800,510;860,440;940,360;1040,270;1085,200"

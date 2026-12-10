@@ -4,3 +4,11 @@ sandbox/2026-12-06-i-ran/private/refs/full/077_03m30s08f_polos-en-el-paso-a-nive
 sandbox/2026-12-06-i-ran/plates/077.js
 --name 077
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the barrier's arm is in front of them and set: not figure ...
+--sub "343,838;1395,810;1395,910;343,957"
+# ... her skirt's left side, which the model left in the dark street
+--add "470,725;455,830;430,930;410,1086;725,1086;700,720"
+# Akane, to breathe on her own (the gap between her hand and his arm)
+--split "akane:380,170;785,170;785,1086;380,1086"
+# the barrier's arm as a layer of its own, drawn over both
+--layer "barrier:343,838;1395,810;1395,910;343,957"

@@ -1,6 +1,16 @@
-# 106 · «つづく»
+# 106 · «つづく · 2»: the sky with the lettering つづく, the moon, small clouds, a plane's trail, birds,
+# the top of a pole and a wire along the bottom.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/106.args
+# The sky's gradient is kept by the trace as smooth fields in the background.
 sandbox/2026-12-06-i-ran/private/refs/full/106_05m00s12f_continuara.png
 sandbox/2026-12-06-i-ran/plates/106.js
 --name 106
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# no figure (the model took a cloud for one); the lettering stays as traced, in the background
+--fig none
+# the plane's trail (its sharp new end at 1033,237, spreading out to the right edge), to grow
+--layer "trail:1024,227;1448,156;1448,185;1028,249"
+# the four birds far off at the right (1346-1445 × 712-745), a layer of their own traced at 2× and
+# finer, to fly on slowly
+--layer "birds:1338,703;1448,703;1448,754;1338,754"
+--detail trail=1,8,3,2 birds=1,8,4,2

@@ -4,3 +4,10 @@ sandbox/2026-12-06-i-ran/private/refs/full/044_02m10s08f_bajo-la-pasarela.png
 sandbox/2026-12-06-i-ran/plates/044.js
 --name 044
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his hair, whole with its spikes (near-black against the dark bridge: the model left it out)
+--add "96,742;104,712;140,700;176,678;208,664;240,672;262,662;296,674;326,674;346,702;358,732;354,774;320,790;270,790;200,770;148,778;116,758"
+# the hair is near-black strands on near-black: the figure is traced finer
+--detail fig=2,8,4,2
+# his hair as a part of its own, traced finest (near-black strands on near-black; it never moves apart from him)
+--split "hair:96,742;104,712;140,700;176,678;208,664;240,672;262,662;296,674;326,674;346,702;358,732;354,774;320,790;270,790;200,770;148,778;116,758"
+--detail hair=1,8,2,3

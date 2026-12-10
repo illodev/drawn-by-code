@@ -1,6 +1,18 @@
-# 102 · «The first train»
+# 102 · «The first train»: a commuter car going by the crossing, filling the frame; the signal, its
+# lamps and the barrier in front of it; the sun's star above its roof.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/102.args
 sandbox/2026-12-06-i-ran/private/refs/full/102_04m38s17f_ultimo-tren.png
 sandbox/2026-12-06-i-ran/plates/102.js
 --name 102
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+--fig none
+# the car, from its roof (the vent on it included) to the bogies under the barrier, up to its right
+# end behind the signal (x 1350): slid and repeated end to end in shots/102.js
+--layer "train:0,306;76,306;76,264;126,264;126,306;1350,306;1350,1006;0,1006"
+# what stands in front of it, held: the signal's two crossbuck arms, its lamp housing, its post,
+# its two lamp boxes, the barrier's box and bar, the bush at the right edge, the crossbuck's bracket
+# that reaches out over the car's roof (1140-1270 × 344-362)
+--layer "front:1158,388;1187,355;1424,515;1389,547|1158,512;1397,345;1417,388;1180,549|1242,224;1328,224;1328,310;1242,310|1266,300;1303,300;1303,1086;1266,1086|1175,573;1397,573;1397,659;1175,659|1221,674;1351,674;1351,722;1221,722|1143,877;1242,877;1242,1086;1143,1086|0,939;1160,939;1160,967;0,967|1136,922;1190,922;1190,978;1136,978|1303,858;1448,858;1448,1086;1303,1086|1138,342;1272,342;1272,364;1138,364"
+# the car is large flat paint: traced at its own size; what stands in front keeps the default (2×) for
+# its stripes and lenses
+--detail train=4,8,10,1

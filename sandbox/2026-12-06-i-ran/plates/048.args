@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/048_02m19s10f_descanso-ante-la-expend
 sandbox/2026-12-06-i-ran/plates/048.js
 --name 048
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his face is in it: the figure traced at twice its size, with fine detail (lashes, mouth, the can's print)
+--detail fig=2,8,6,2

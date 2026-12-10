@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/068_03m07s10f_de-rodillas-en-el-muell
 sandbox/2026-12-06-i-ran/plates/068.js
 --name 068
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the bucket and the ladder are set, not figure
+--sub "255,650;395,650;395,895;255,895"
+# she breathes on her own: everything of the figure right of the gap between them
+--split "akane:650,300;1060,300;1060,1086;650,1086"

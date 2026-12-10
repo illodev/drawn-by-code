@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/023_01m22s00f_paso-a-nivel-nocturno.p
 sandbox/2026-12-06-i-ran/plates/023.js
 --name 023
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the three lit lamps with their inner glow, each a layer of its own so it can go dark (the housing is painted
+# in behind them); their outer halo stays in the background
+--layer "lamps:92,462;90,470;86,478;78,482;70,484;62,482;54,478;50,470;48,462;50,454;54,446;62,442;70,440;78,442;86,446;90,454|1004,462;1002,470;998,478;990,482;982,484;974,482;966,478;962,470;960,462;962,454;966,446;974,442;982,440;990,442;998,446;1002,454|1278,617;1275,632;1266,645;1253,654;1238,657;1223,654;1210,645;1201,632;1198,617;1201,602;1210,589;1223,580;1238,577;1253,580;1266,589;1275,602"

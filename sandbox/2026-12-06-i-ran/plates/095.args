@@ -3,4 +3,11 @@
 sandbox/2026-12-06-i-ran/private/refs/full/095_04m16s17f_sobre-las-nubes-de-frente.png
 sandbox/2026-12-06-i-ran/plates/095.js
 --name 095
+# The two faces are layers of their own only to be traced finer (at four times their size): they are
+# 70 px wide on the still, and at the figures' setting the lashes, the mouths, the jaw's line and the
+# ears' went (eyes without an outline, no mouth). Background and figures a little coarser pay for part
+# of it; the plate is 2.3 MB all the same, over the 1.8 the others keep to.
+--detail bg=8,8,14,1 fig=6,8,16,2 faceA=2,8,6,4 faceR=2,8,6,4
+--split faceA:"486,286;608,286;608,418;486,418"
+--split faceR:"778,240;892,240;892,360;778,360"
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks

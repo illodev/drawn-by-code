@@ -10,3 +10,5 @@ sandbox/2026-12-06-i-ran/plates/001.js
 --wand "mint:990,440,42|960,450,42|1050,440,42|1050,486,18|1000,488,18|900,480,18"
 # and a close outline round it, so its soft grey rim (top right) goes with it (the sky inside is flat)
 --layer "mint:822,470;830,440;870,420;900,400;935,355;960,316;1000,313;1022,338;1037,358;1072,363;1092,388;1102,408;1137,418;1167,438;1182,470;1180,497;1080,506;950,505;828,497"
+# the cloud at twice its size (its little puffs and rim)
+--detail bg=4,8,10,1 mint=4,8,10,2

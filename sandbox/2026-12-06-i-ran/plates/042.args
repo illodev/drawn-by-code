@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/042_02m07s15f_corre-hacia-la-camara.p
 sandbox/2026-12-06-i-ran/plates/042.js
 --name 042
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his face is small (40 px): the figure is traced finer
+--detail fig=2,8,6,2

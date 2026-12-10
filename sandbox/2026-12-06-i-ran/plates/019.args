@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/019_01m08s00f_estacion-del-barrio.png
 sandbox/2026-12-06-i-ran/plates/019.js
 --name 019
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his shirt's shadowed back and the bag at his side, which the model left in the background
+--add "700,455;774,455;776,540;808,542;810,640;770,650;700,650"
+--detail bg=4,8,10,1 fig=4,8,10,2

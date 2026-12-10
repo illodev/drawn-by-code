@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/085_03m50s12f_el-mira-hacia-la-nube.p
 sandbox/2026-12-06-i-ran/plates/085.js
 --name 085
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model does not find him (seen from behind): his figure, bag and hands by hand, read under a 3x grid, about two
+# pixels outside his ink (a cut further out leaves a hairline round him in the sky)
+--add "703,776;722,771;732,784;744,802;740,816;735,829;732,841;746,846;754,864;760,891;762,903;758,912;762,938;767,965;774,990;782,1003;785,1018;787,1086;680,1086;680,1024;667,1025;660,1018;660,998;663,952;666,912;665,902;668,875;680,848;698,841;691,828;681,802;686,786"

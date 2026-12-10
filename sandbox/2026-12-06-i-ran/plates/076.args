@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/076_03m26s20f_eligen-polos-de-hielo.p
 sandbox/2026-12-06-i-ran/plates/076.js
 --name 076
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# Riku behind the chest, to breathe on his own (well clear of her)
+--split "riku:1060,280;1345,280;1345,618;1060,618"

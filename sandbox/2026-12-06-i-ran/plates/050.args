@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/050_02m22s12f_camino-nocturno-de-sirg
 sandbox/2026-12-06-i-ran/plates/050.js
 --name 050
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the band of sky with the power lines and the pylons, traced at 2 with fine detail (at 1 the wires break up)
+--layer "wires:0,360;1448,360;1448,530;0,530"
+--detail wires=2,8,6,2

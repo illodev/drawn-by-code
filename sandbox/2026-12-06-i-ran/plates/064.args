@@ -4,3 +4,17 @@ sandbox/2026-12-06-i-ran/private/refs/full/064_03m00s17f_la-parada-del-autobus.p
 sandbox/2026-12-06-i-ran/plates/064.js
 --name 064
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the bus-stop sign is set, not figure
+--sub "355,315;505,315;505,815;355,815"
+# she stands at the stop and stays with the set: a region of the still of its own, her outline with a margin
+--layer "akane:935,436;972,432;996,452;1000,500;1008,515;1042,536;1098,538;1106,560;1098,590;1050,594;1006,580;1004,600;1010,700;1012,734;985,742;983,800;992,810;1016,814;1042,820;1042,848;1002,860;958,860;922,856;916,832;920,818;920,742;897,734;900,650;910,595;910,520;918,465"
+# his shadow on the path, to slide with him without bobbing (cut clear of both shoes)
+--layer "shadow:447,1000;472,993;530,992;600,982;612,971;700,965;800,969;862,981;912,985;912,1012;700,1011;500,1013;447,1011|966,1008;1004,997;1006,1013;966,1013"
+# the back of his hair (the model left it out): its outline, read under a grid
+--add "640,335;645,322;652,334;680,340;694,348;704,364;700,371;707,386;703,397;696,405;688,412;660,415;640,400"
+# the spikes of his fringe in front of his face (the model left them out too)
+--add "560,345;600,330;612,382;584,392;562,374"
+# her region holds some of the set around her: traced at the set's colour steps (so its edge does not show), at 2× like a figure
+--detail akane=4,8,10,2
+# weight: the set coarser, the shadow at 1x
+--detail bg=6,8,12,1 shadow=4,8,10,1

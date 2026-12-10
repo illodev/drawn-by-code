@@ -1,6 +1,18 @@
-# 104 · «The walkman»
+# 104 · «The walkman»: a gull on the pavement at sunrise, wings raised, beside his walkman and headphones.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/104.args
 sandbox/2026-12-06-i-ran/private/refs/full/104_04m49s05f_la-gaviota-y-el-casete.png
 sandbox/2026-12-06-i-ran/plates/104.js
 --name 104
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the headphones are not the gull: they stay in the background with the walkman
+--sub "578,668;752,668;752,842;578,842"
+# the gull's head, to turn down towards the walkman: along the ink of the back of the head (x 399),
+# under the far wing's edge where it meets the crown (y 508), and across the neck at y 605 (no ink
+# there: it turns a few degrees about the middle of that cut, so the seam hardly moves)
+--split "head:399,605;399,520;404,508;462,508;470,498;545,498;548,572;470,572;466,605"
+# the headphones, the walkman and its cable, a layer of their own only to be traced finer: the shot
+# starts near on them (zoom 2.0); it does not move. Each piece hugged a few pixels outside its ink
+# (the cups, the band, the cable's loop, the walkman), so the ground round them stays in the background
+# (softened in shots/104.js while near) and no edge of the layer shows across the pavement
+--layer "props:647,792;645,802;641,810;634,817;626,821;616,823;606,821;598,817;591,810;587,802;585,792;587,782;591,774;598,767;606,763;616,761;626,763;634,767;641,774;645,782|605,764;603,735;608,712;619,694;638,682;660,677;684,680;706,690;719,705;726,726;727,752;716,752;715,728;709,710;699,698;681,690;660,688;641,692;626,700;616,715;612,738;613,764|746,778;745,786;741,794;735,800;727,804;719,805;711,804;703,800;697,794;693,786;692,778;693,770;697,762;703,756;711,752;719,751;727,752;735,756;741,762;745,770|716,798;744,792;778,790;797,800;799,830;760,835;726,830|771,721;890,721;890,815;771,815"
+--detail props=2,8,6,2 bg=6,8,12,1 head=2,8,6,2

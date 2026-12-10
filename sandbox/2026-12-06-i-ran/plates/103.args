@@ -1,6 +1,8 @@
-# 103 · «The store in the morning»
+# 103 · «The store in the morning»: the convenience store by day, nobody about; leaf shadows on its walls.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/103.args
 sandbox/2026-12-06-i-ran/private/refs/full/103_04m46s12f_konbini-despues-de-la-partida.png
 sandbox/2026-12-06-i-ran/plates/103.js
 --name 103
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# no figure; nothing is cut out (the leaf shadows and the glint on the door are drawn in shots/103.js)
+--fig none

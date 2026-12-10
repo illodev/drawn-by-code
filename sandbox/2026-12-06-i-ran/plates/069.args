@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/069_03m09s08f_le-coloca-los-auricular
 sandbox/2026-12-06-i-ran/plates/069.js
 --name 069
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the bucket and the ladder's rail are set, not figure (cut along the bucket's right side, clear of his hip)
+--sub "405,670;488,670;490,760;484,872;405,872"

@@ -1,6 +1,13 @@
-# 005 · «The video shop»
+# 005 · «The video shop»: Riku from behind at the shelves of tapes, a hand on a spine; the calico cat in the window.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/005.args
 sandbox/2026-12-06-i-ran/private/refs/full/005_00m25s00f_videoclub.png
 sandbox/2026-12-06-i-ran/plates/005.js
 --name 005
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his head (hair and ears), to lean a little on its own: cut straight across the nape at y 510, through the
+# hair's lowest dark tufts (the shot turns it about the middle of that line, where nothing shifts)
+--split "head:690,330;960,330;960,470;915,492;880,510;790,510;750,495;700,450"
+# the shelf labels are lettered small, and at 1x a label loses a character: they are a layer of their own
+# (they do not move) traced at twice their size; the background coarser, to keep the file light
+--layer "labels:750,340;795,340;795,364;750,364|912,478;966,478;966,502;912,502|1160,478;1230,478;1230,502;1160,502|1060,755;1115,755;1115,780;1060,780|660,890;710,890;710,914;660,914|1130,1025;1195,1025;1195,1050;1130,1050"
+--detail bg=8,8,14,1 fig=4,8,12,2 head=4,8,10,2 labels=2,8,6,2

@@ -4,3 +4,12 @@ sandbox/2026-12-06-i-ran/private/refs/full/054_02m36s08f_ella-cierra-los-ojos.pn
 sandbox/2026-12-06-i-ran/plates/054.js
 --name 054
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the locks' inked tips, which the model leaves to the sky
+--add "123,166;133,164;131,193;124,193"
+--add "167,410;178,408;177,438;170,438"
+# two loose locks on the left that hang free against the sky, to lift in the light: the top one (tip at
+# 128,185), cut where it joins the mass at its root; the long one (tip at 172,430), cut along its inner ink line
+--split "lockA:118,200;124,150;140,110;165,72;192,42;214,22;246,14;238,40;214,62;190,95;168,130;148,168;136,200"
+--split "lockB:178,440;168,384;162,330;166,280;180,236;204,196;224,186;206,166;176,180;150,214;126,270;120,330;134,394;160,446"
+# a close-up face: traced at twice its size with fine detail (lashes, blush ticks, the hair's strands)
+--detail fig=2,8,6,2

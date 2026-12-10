@@ -4,3 +4,11 @@ sandbox/2026-12-06-i-ran/private/refs/full/062_02m56s20f_carrera-ante-la-tienda-
 sandbox/2026-12-06-i-ran/plates/062.js
 --name 062
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his shadow on the pavement, to slide with him without bobbing (cut clear of the rear shoe's heel)
+--layer "shadow:831,1000;837,976;900,972;960,967;1000,961;1052,960;1056,975;1000,986;900,1000;860,1013;834,1022"
+# his hair (the model left all of it out): its outline, read under a grid
+--add "593,405;594,395;597,388;600,380;603,372;607,367;617,362;620,348;624,361;636,359;643,353;652,345;655,355;660,360;672,364;680,370;690,374;688,380;700,388;705,390;700,395;703,405;708,416;705,422;700,432;690,442;660,442;640,428;600,416"
+# his hair traced finer, so its spikes keep their points
+--detail fig=2,8,6,2
+# the shadow at 1x
+--detail shadow=4,8,10,1

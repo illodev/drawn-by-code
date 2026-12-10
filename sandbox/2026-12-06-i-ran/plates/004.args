@@ -1,6 +1,11 @@
-# 004 · «The avenue lights up»
+# 004 · «The avenue lights up»: the covered shopping arcade at dusk, the cat in the middle of it.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/004.args
 sandbox/2026-12-06-i-ran/private/refs/full/004_00m21s00f_galeria-comercial.png
 sandbox/2026-12-06-i-ran/plates/004.js
 --name 004
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model finds only the cat; the people further down the arcade stay in the background (they do not move)
+# the cat's tail, from where it leaves the body's outline (an ink line) to its tip, to flick on its own
+--split "tail:759,922;806,918;806,958;759,958"
+# the background coarser than the default (the file must stay under 1.8 MB); the cat and its tail at twice their size
+--detail bg=6,8,12,1 fig=4,8,10,2 tail=4,8,10,2

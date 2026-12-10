@@ -4,3 +4,11 @@ sandbox/2026-12-06-i-ran/private/refs/full/038_02m00s12f_huida-del-konbini.png
 sandbox/2026-12-06-i-ran/plates/038.js
 --name 038
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# what the model missed of him: his right arm in shadow, from the sleeve down to the fist (left of the shirt)
+--add "855,525;860,560;845,590;843,620;842,650;830,656;812,650;810,620;815,590;830,560;845,535"
+# and the tips of his hair standing up against the lit door
+--add "898,492;905,470;935,456;960,454;990,461;1006,480;1001,497;900,497"
+# his raised left foot, whole (the model left the sole's dark edge in the background, a ghost when he slides): hugging the shoe, so no door light rides with it
+--add "858,717;867,715;876,722;879,760;880,796;866,800;853,794;846,778;845,752;849,729"
+# his face is small: the figure is traced finer, the background a little coarser to keep the weight
+--detail fig=2,8,6,2 bg=6,8,12,1

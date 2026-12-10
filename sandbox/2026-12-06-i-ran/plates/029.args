@@ -4,3 +4,14 @@ sandbox/2026-12-06-i-ran/private/refs/full/029_01m39s17f_primera-vision-de-la-ch
 sandbox/2026-12-06-i-ran/plates/029.js
 --name 029
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model only found her hair bow: Akane from behind is given by hand (traced under a grid; her legs are
+# behind the magazine)
+--fig none
+--add "725,294;760,302;785,325;800,370;806,440;820,460;830,500;822,545;826,590;828,640;826,700;822,730;830,748;612,748;618,725;608,700;610,630;614,580;622,545;612,505;622,465;645,452;642,380;660,328;690,302"
+# her hair, to sway on its own (cut along its outline, inside the sleeves)
+--split "hair:725,290;762,300;790,325;806,400;806,445;800,560;806,680;795,752;650,752;645,690;650,560;645,450;640,380;660,325;690,300"
+# his magazine, out of focus, in the foreground: cut below its soft top edge, where it is already opaque (his
+# blurred head at the bottom right comes with it)
+--layer "mag:0,722;300,730;560,748;640,764;820,766;900,750;1100,728;1440,720;1440,1086;0,1086"
+# the out-of-focus magazine needs no fine trace
+--detail mag=6,8,12,1

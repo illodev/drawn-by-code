@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/014_00m52s10f_paso-de-las-zapatillas.
 sandbox/2026-12-06-i-ran/plates/014.js
 --name 014
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# coarser than the defaults: at 2x the trousers and the ground are heavy
+--detail bg=6,8,12,1 fig=6,8,12,2

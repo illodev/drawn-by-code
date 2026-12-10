@@ -4,3 +4,9 @@ sandbox/2026-12-06-i-ran/private/refs/full/093_04m12s17f_el-reproductor-se-despr
 sandbox/2026-12-06-i-ran/plates/093.js
 --name 093
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the headphones flying off: their shape as the model cut it (they drift away from him)
+--split "phones:330,140;670,140;670,270;600,340;545,430;470,452;400,432;376,380;336,300"
+# their cable, out to the frame's corner: a layer of its own (traced at 2x, so the thin line holds),
+# riding with the headphones
+--layer "cable:442,436;476,436;430,520;360,600;290,680;225,770;175,860;135,950;95,1040;70,1086;10,1086;45,1030;85,940;125,850;178,755;245,665;318,585;390,505"
+--detail cable=2,8,6,2

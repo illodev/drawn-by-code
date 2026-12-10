@@ -4,3 +4,10 @@ sandbox/2026-12-06-i-ran/private/refs/full/032_01m47s20f_la-chica-con-la-caja-de
 sandbox/2026-12-06-i-ran/plates/032.js
 --name 032
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# lighter: the store behind her coarser (the plate went over 1.8 MB at the defaults)
+--detail bg=6,8,12,1
+# her head as a part of its own only to keep its fine lines (blush strokes, lashes, mouth) at the default while
+# the rest of her (hair, dress, the box, her hands, untouched) is traced coarser: the plate went over 1.8 MB.
+# It moves with her whole figure; cut a few pixels under the jaw's ink line (a cut across her neck showed)
+--split "head:760,60;1130,60;1130,470;1056,470;1040,496;1013,532;972,567;925,582;858,557;812,522;778,455;760,455"
+--detail fig=8,8,14,2 head=4,8,10,2

@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/021_01m15s05f_mano-sobre-el-casete-de
 sandbox/2026-12-06-i-ran/plates/021.js
 --name 021
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the two reels' hubs inside their rings (centres read under a grid), to turn on their own
+--split "reelA:505.0,719.5;502.3,729.5;495.0,736.8;485.0,739.5;475.0,736.8;467.7,729.5;465.0,719.5;467.7,709.5;475.0,702.2;485.0,699.5;495.0,702.2;502.3,709.5"
+--split "reelB:505.0,845.5;502.3,855.5;495.0,862.8;485.0,865.5;475.0,862.8;467.7,855.5;465.0,845.5;467.7,835.5;475.0,828.2;485.0,825.5;495.0,828.2;502.3,835.5"

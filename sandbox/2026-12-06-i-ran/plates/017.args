@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/017_01m02s00f_tienda-de-electrodomest
 sandbox/2026-12-06-i-ran/plates/017.js
 --name 017
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the shop's sign and window (with the fence post and the grass before it) as a layer of its own, traced at
+# 2x: 017a looks at it from 2.3 times nearer; it never moves, and he stays right of it
+--layer "shop:100,195;682,195;682,720;100,720"
+--detail shop=6,8,12,2 bg=6,8,12,1 fig=4,8,10,2

@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/040_02m04s15f_carrera-ante-el-escapar
 sandbox/2026-12-06-i-ran/plates/040.js
 --name 040
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the background a little coarser: the plate was 1.3 MB at the new defaults
+--detail bg=6,8,12,1

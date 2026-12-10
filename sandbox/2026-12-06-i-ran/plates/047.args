@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/047_02m17s10f_la-lata-cae.png
 sandbox/2026-12-06-i-ran/plates/047.js
 --name 047
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the can, whole (rim, body, label), to drop into the tray: its shadow on the tray stays in the background
+--only "0,0;1,0;1,1"
+--layer "can:586,606;800,602;809,620;809,712;797,721;600,721;588,712;584,640"
+--detail can=2,8,6,2

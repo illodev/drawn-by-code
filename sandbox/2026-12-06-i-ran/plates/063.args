@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/063_02m58s20f_carrera-por-la-ribera-a
 sandbox/2026-12-06-i-ran/plates/063.js
 --name 063
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his shadow on the path, to slide with him without bobbing (cut clear of the rear shoe's heel)
+--layer "shadow:694,1012;760,1009;860,1003;900,994;960,989;1045,988;1048,1003;960,1015;860,1029;760,1038;694,1040"
+# weight: the set coarser, the shadow at 1x
+--detail bg=6,8,12,1 shadow=4,8,10,1

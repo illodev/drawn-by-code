@@ -4,3 +4,10 @@ sandbox/2026-12-06-i-ran/private/refs/full/045_02m12s12f_el-recuerdo-de-sus-ojos
 sandbox/2026-12-06-i-ran/plates/045.js
 --name 045
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# not him: the white pole and its striped sleeve just left of his back
+--sub "434,552;477,552;477,708;434,708"
+# her eyes in the sky, to fade in: the sky from the top of the frame down to the rooftops, kept
+# right of the pole and its crossbars on the left (x 615 below y 150) and left of the roof on the right;
+# traced at 2× so the lashes and iris rings hold
+--layer "eyes:585,0;1030,0;1040,110;1005,190;960,250;905,300;720,312;640,300;615,240;615,150;590,110"
+--detail eyes=2,8,4,2

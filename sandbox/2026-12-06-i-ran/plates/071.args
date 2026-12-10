@@ -4,3 +4,17 @@ sandbox/2026-12-06-i-ran/private/refs/full/071_03m14s15f_trayecto-en-tren.png
 sandbox/2026-12-06-i-ran/plates/071.js
 --name 071
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the hand straps, each a layer of its own to sway about where it hangs from the rail (its band, then its ring)
+--layer "strap0:79,88;97,88;98,280;111,280;111,354;65,354;65,280;78,280"
+--layer "strap1:238,88;256,88;257,280;270,280;270,354;224,354;224,280;237,280"
+--layer "strap2:400,88;418,88;419,280;432,280;432,354;386,354;386,280;399,280"
+--layer "strap3:561,88;579,88;580,280;593,280;593,354;547,354;547,280;560,280"
+--layer "strap4:718,88;736,88;737,280;750,280;750,354;704,354;704,280;717,280"
+--layer "strap5:876,88;894,88;895,280;908,280;908,354;862,354;862,280;875,280"
+--layer "strap6:1031,88;1049,88;1050,280;1063,280;1063,354;1017,354;1017,280;1030,280"
+--layer "strap7:1188,88;1206,88;1207,280;1220,280;1220,354;1174,354;1174,280;1187,280"
+--layer "strap8:1348,88;1366,88;1367,280;1380,280;1380,354;1334,354;1334,280;1347,280"
+# the faces are small: the figures traced finer, so eyes and mouths keep their lines
+--detail fig=2,8,6,2
+# weight: the set coarser, the straps at 1x (they are plain shapes)
+--detail bg=6,8,12,1 strap0=4,8,10,1 strap1=4,8,10,1 strap2=4,8,10,1 strap3=4,8,10,1 strap4=4,8,10,1 strap5=4,8,10,1 strap6=4,8,10,1 strap7=4,8,10,1 strap8=4,8,10,1 

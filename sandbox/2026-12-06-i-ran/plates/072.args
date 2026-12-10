@@ -4,3 +4,10 @@ sandbox/2026-12-06-i-ran/private/refs/full/072_03m16s15f_maquina-de-peluches.png
 sandbox/2026-12-06-i-ran/plates/072.js
 --name 072
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the claw, to sway about its cable's top: its outline, read under a grid, round the two red balls at the
+# fingers' tips and up between them (her hair below stays in fig)
+--split "claw:645,0;808,0;808,110;820,135;840,180;836,215;820,250;798,272;772,290;764,300;763,318;757,331;745,336;732,332;727,320;729,307;718,300;711,310;710,325;703,334;693,335;680,330;675,318;676,306;662,298;640,270;620,240;604,205;600,180;612,140;640,118;648,110"
+# the faces: traced finer, so the mouths, blush ticks and lashes keep their lines
+--detail fig=2,8,6,2
+# weight: the set coarser, the claw at the default
+--detail bg=6,8,12,1 claw=4,8,10,2

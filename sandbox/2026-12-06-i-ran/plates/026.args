@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/026_01m28s12f_callejon-de-espaldas.pn
 sandbox/2026-12-06-i-ran/plates/026.js
 --name 026
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model's cut took a road marking and missed his dark hair and back leg: the figure is given by hand instead
+# (Riku from behind, his bag under his right arm, traced under a grid)
+--fig none
+--add "930,482;956,482;976,492;993,506;986,530;975,546;968,555;985,572;993,600;998,630;994,650;999,700;1002,725;992,735;983,735;982,760;978,800;975,860;972,900;973,922;950,925;945,934;925,934;920,915;922,880;915,830;908,780;905,740;902,705;895,705;882,700;876,680;878,630;888,598;896,568;915,556;904,542;897,512;912,492"

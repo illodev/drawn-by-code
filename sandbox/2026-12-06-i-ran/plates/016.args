@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/016_00m58s20f_escucha-con-los-ojos-ce
 sandbox/2026-12-06-i-ran/plates/016.js
 --name 016
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his head, to nod on its own: the cut runs along the jaw's ink from under the left cup to the chin and
+# up the right cheek into the hair; on the left it crosses only the dark hair under the cup
+--split "head:280,0;880,0;880,330;800,340;775,400;770,450;750,485;715,510;680,524;640,524;600,518;560,500;530,480;510,462;470,480;280,480"
+# his face at 2x and finer: the smile, the nose and the lids' creases are lines a pixel or two wide
+--detail head=2,8,6,2 fig=4,8,10,2

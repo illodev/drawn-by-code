@@ -1,4 +1,9 @@
-// i-ran · dev · the whole film on plates, without labels (see film.js).
+// i-ran · dev · the 107 reference stills traced whole into plates and moved as cels (round 36).
+// Not the film: the user rejected it («copying the landscape has made everything lose its
+// life»); it stays as the test of tools/plate.py and cast/plate.js. The film is dev/clean/scene.js.
+// The plates' data is not in the repository (generated, 117 MB): build it from the stills in
+// private/refs/full/ with
+//   for f in sandbox/2026-12-06-i-ran/plates/*.args; do python3 sandbox/2026-12-06-i-ran/tools/plate.py @$f; done
 //   node engine/render.mjs sandbox/2026-12-06-i-ran/dev/plates/scene.js --at 38 --size 1440
 (() => {
     const rq = new XMLHttpRequest();

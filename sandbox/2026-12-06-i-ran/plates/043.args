@@ -4,3 +4,9 @@ sandbox/2026-12-06-i-ran/private/refs/full/043_02m09s05f_separados-por-las-vias.
 sandbox/2026-12-06-i-ran/plates/043.js
 --name 043
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his hair, whole with its spikes (the model left it in the background)
+--add "343,668;356,655;368,648;380,650;398,660;408,678;402,700;392,716;352,716;345,700;342,684"
+# Akane, far off by the barrier: a layer of her own (she stands still while he walks)
+--split "akane:560,540;625,540;628,700;612,745;570,745;560,700"
+# both figures are small: traced finer
+--detail fig=2,8,6,2 akane=2,8,4,2

@@ -4,3 +4,9 @@ sandbox/2026-12-06-i-ran/private/refs/full/034_01m50s12f_reaccion-del-chico.png
 sandbox/2026-12-06-i-ran/plates/034.js
 --name 034
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model took the dark shop window right of his face for him, and the poster on it: the poster is cut off;
+# the dark glass beside his face stays with him (flat and dark, it hides his dark hair's spikes against it, and a
+# few pixels of start show nothing there)
+--sub "915,110;1000,110;1000,700;915,700"
+# finer for him: a close-up face, and dark spiky hair against a dark street
+--detail fig=2,8,6,2

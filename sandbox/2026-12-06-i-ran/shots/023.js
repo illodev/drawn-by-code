@@ -28,15 +28,7 @@
         g.beginPath(); g.arc(x - r * 0.15, y - r * 0.15, r * 0.55, 0, Math.PI * 2); g.fill();
     }
     function dark(g, x, y, r) {
-        // the still's lamp switched off: its glass dark red, its halo dimmed
-        g.save();
-        g.globalCompositeOperation = 'multiply';
-        const h = g.createRadialGradient(x, y, r, x, y, r * 3.6);
-        h.addColorStop(0, 'rgba(80,190,205,1)');
-        h.addColorStop(0.5, 'rgba(150,215,225,1)');
-        h.addColorStop(1, 'rgba(255,255,255,1)');
-        g.fillStyle = h; g.beginPath(); g.arc(x, y, r * 3.6, 0, Math.PI * 2); g.fill();
-        g.restore();
+        // the lamp switched off: its layer (the glass and inner glow) is left out, and its dark glass drawn
         g.fillStyle = HOUSING;
         g.beginPath(); g.arc(x, y, r + 1.5, 0, Math.PI * 2); g.fill();
         g.fillStyle = 'rgb(84,34,36)';
@@ -47,7 +39,7 @@
         draw(g, t, u) {
             const phase = Math.floor((t - T0) / 0.5) % 2;
             Plate.cam(g, { z: Plate.lerp(1.0, 1.04, Plate.ease(u)), cx: 640, cy: 560 }, () => {
-                Plate.all(g, ID);
+                Plate.all(g, ID, { lamps: phase === 1 ? false : {} });
                 if (phase === 1) Plate.px(g, ID, () => {
                     for (const [x, y, r, x2] of LAMPS) { dark(g, x, y, r); glow(g, x2, y, r, 1); }
                 });

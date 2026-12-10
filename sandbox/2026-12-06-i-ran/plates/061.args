@@ -4,3 +4,9 @@ sandbox/2026-12-06-i-ran/private/refs/full/061_02m54s20f_carrera-bajo-las-luces-
 sandbox/2026-12-06-i-ran/plates/061.js
 --name 061
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the tiny walker on the dyke path (the model finds nothing at this size): his outline, bag and shoes in
+--add "1188,748;1200,743;1214,747;1217,762;1211,772;1220,798;1226,828;1232,858;1247,877;1246,893;1232,896;1218,882;1206,874;1196,872;1182,884;1173,897;1157,897;1156,886;1166,872;1178,848;1176,832;1179,800;1187,776;1185,760"
+# his shadow on the path, to slide with him (clear of the shoes)
+--layer "shadow:1160,898;1250,896;1252,905;1160,906"
+# the shadow at 1x
+--detail shadow=4,8,10,1

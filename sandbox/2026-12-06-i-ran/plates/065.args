@@ -4,3 +4,10 @@ sandbox/2026-12-06-i-ran/private/refs/full/065_03m02s10f_la-chica-en-el-cruce-al
 sandbox/2026-12-06-i-ran/plates/065.js
 --name 065
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# she stands at the crossing and stays with the set: a region of the still of its own, cut along his back's
+# edge and the top of his shin (her feet below his shin are a second piece)
+--layer "akane:789,560;789,440;880,428;975,535;975,600;890,622;894,700;891,736;872,752;864,779;840,783;815,787;800,791;789,794|806,846;892,843;902,852;896,869;806,871"
+# her region holds some of the set around her: traced at the set's colour steps (so its edge does not show), at 2× like a figure
+--detail akane=4,8,10,2
+# weight: the set coarser
+--detail bg=6,8,12,1

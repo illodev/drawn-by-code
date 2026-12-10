@@ -22,6 +22,7 @@ m = re.search(r"'%s': \[([\d.]+), ([\d.]+), \"([^\"]*)\", '(\w+)'\]" % re.escape
 assert m, 'no such key in plates/timeline.js: ' + a.key
 t0, t1, name, plate = float(m.group(1)), float(m.group(2)), m.group(3), m.group(4)
 ref = cv2.imread(glob.glob(os.path.join(E, 'private', 'refs', 'full', plate + '_*.png'))[0])
+ref = ref[3:-3, 4:-4]    # the film never shows a still's outer 4 px (cast/plate.js, shot)
 times = [float(v) for v in a.at.split(',')] if a.at else [t0 + 1 / 48, (t0 + t1) / 2, t1 - 1.5 / 24]
 os.makedirs(a.out, exist_ok=True)
 tmp = os.path.join(a.out, '_' + a.key)
@@ -31,11 +32,12 @@ def stills(ts, size):
     for f in glob.glob(tmp + '/*.png'):
         os.remove(f)
     r = subprocess.run(['node', 'engine/render.mjs', a.scene, '--at', ','.join('%.4f' % t for t in ts), '--size', str(size), '--out', tmp], capture_output=True, text=True, cwd=os.path.join(E, '..', '..'))
-    fs = sorted(glob.glob(tmp + '/*.png'))
+    fs = sorted(glob.glob(tmp + '/*.png'), key=lambda f: float(re.search(r't_([\d.]+)s', f).group(1)))   # by time, not by name: 102 s is after 97 s
     assert len(fs) == len(ts), 'render failed:\n' + r.stdout[-1500:] + r.stderr[-1500:]
     return [cv2.imread(f) for f in fs]
 
 
+times = [t for i, t in enumerate(times) if round(t * 24) not in [round(u * 24) for u in times[:i]]]   # one still a frame
 ims = stills(times, 1440 if a.crop else 960)
 H, W = ref.shape[:2]
 full = [cv2.resize(i, (W, H), interpolation=cv2.INTER_AREA) for i in ims]

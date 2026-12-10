@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/022_01m18s10f_estrella-sobre-los-teja
 sandbox/2026-12-06-i-ran/plates/022.js
 --name 022
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the green star with its glow and rays, to fall on its own; the sky painted in behind it
+--layer "star:246.0,405.0;244.1,419.8;238.4,433.5;229.3,445.3;217.5,454.4;203.8,460.1;189.0,462.0;174.2,460.1;160.5,454.4;148.7,445.3;139.6,433.5;133.9,419.8;132.0,405.0;133.9,390.2;139.6,376.5;148.7,364.7;160.5,355.6;174.2,349.9;189.0,348.0;203.8,349.9;217.5,355.6;229.3,364.7;238.4,376.5;244.1,390.2"

@@ -1,6 +1,15 @@
-# 059 · «In the train»
+# 059 · «In the train»: the train crossing the iron bridge under the aurora, the river below.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/059.args
 sandbox/2026-12-06-i-ran/private/refs/full/059_02m50s12f_tren-bajo-la-aurora.png
 sandbox/2026-12-06-i-ran/plates/059.js
 --name 059
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+--fig none
+# the train: the band between its roof (the roof gear on the right included) and the deck's railing, slid in the shot
+--layer "train:0,290;350,292;358,302;700,309;960,325;1015,328;1040,315;1448,320;1448,399;960,392;460,380;0,374"
+# the truss members that cross the train (11 verticals with their lamps, 10 diagonals, read under a grid): they
+# come off the train and stay put in front of it (each strip 3-4 px clear of its member's
+# ink either side: any tighter and the member's own edge stays in the train and slides with it)
+--layer "truss:62,282;80,282;80,404;62,404|195,282;213,282;213,404;195,404|322,282;340,282;340,404;322,404|447,282;465,282;465,404;447,404|570,282;588,282;588,404;570,404|687,282;705,282;705,404;687,404|803,282;821,282;821,404;803,404|916,282;934,282;934,404;916,404|1027,282;1045,282;1045,404;1027,404|1134,282;1152,282;1152,404;1134,404|1242,282;1260,282;1260,404;1242,404|55,348;81,348;81,376;55,376|317,353;343,353;343,381;317,381|565,362;591,362;591,390;565,390|800,368;826,368;826,396;800,396|1024,374;1050,374;1050,402;1024,402|1239,379;1265,379;1265,407;1239,407|145,282;165,282;81,404;61,404|236,282;256,282;342,404;322,404|405,282;425,282;347,404;327,404|480,282;500,282;574,404;554,404|650,282;670,282;599,404;579,404|775,282;795,282;719,404;699,404|827,282;847,282;922,404;902,404|1006,282;1026,282;951,404;931,404|1053,282;1073,282;1136,404;1116,404|1217,282;1237,282;1176,404;1156,404"
+# the train and the truss traced at 1 (their windows and struts are broad), the background coarser: the plate stays light
+--detail bg=6,8,12,1 train=4,8,10,1 truss=4,8,10,1

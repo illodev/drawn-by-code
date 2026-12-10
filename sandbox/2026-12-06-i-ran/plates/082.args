@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/082_03m42s12f_despedida-en-la-columna
 sandbox/2026-12-06-i-ran/plates/082.js
 --name 082
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# Akane, to grow light on her own. The cut runs round his hand on her cheek (along its ink: under the
+# forearm, round the fingertips, back along the palm's edge on her cheek) and down in front of his body.
+--split "akane:800,430;1050,430;1050,1086;825,1086;826,700;845,640;862,626;882,606;902,594;918,586;936,580;944,572;950,560;952,548;946,536;938,534;925,540;915,537;905,536;896,544;886,556;876,570;868,580;860,588;820,575"

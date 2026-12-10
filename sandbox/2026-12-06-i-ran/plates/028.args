@@ -4,3 +4,11 @@ sandbox/2026-12-06-i-ran/private/refs/full/028_01m35s10f_pasillo-de-revistas.png
 sandbox/2026-12-06-i-ran/plates/028.js
 --name 028
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# a magazine shelf's edge and a red display behind his hip, right of him, are not him
+--sub "873,708;1080,708;1080,1086;873,1086"
+# a finer trace for him: his face is small (eyes 16 pixels across)
+--detail fig=2,8,6,2
+# his head as a part of its own only to trace it finer (it moves with him): at 2x his small eyes lose their
+# whites and highlights
+--split "head:742,436;872,436;872,546;742,546"
+--detail head=1,8,3,4

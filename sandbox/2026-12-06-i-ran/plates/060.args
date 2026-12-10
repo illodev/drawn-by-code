@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/060_02m52s15f_zancada-sobre-el-dique.
 sandbox/2026-12-06-i-ran/plates/060.js
 --name 060
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his shadow under the planted shoe, to slide with him (cut just below the sole)
+--layer "shadow:1292,528;1366,528;1372,527;1426,527;1448,525;1448,540;1292,540"
+--detail shadow=4,8,10,1

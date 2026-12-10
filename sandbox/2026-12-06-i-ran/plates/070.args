@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/070_03m11s05f_ella-escucha-en-el-muel
 sandbox/2026-12-06-i-ran/plates/070.js
 --name 070
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the loose strand at the top left, free against the sky, to sway on its own about where it leaves the
+# hair at the frame's top (the cut follows the strand's outline, read under a grid)
+--split "strand:95,186;104,120;128,70;163,24;182,0;236,0;204,28;166,72;136,118;116,182"
+# a close-up face: traced finer
+--detail fig=2,8,6,2

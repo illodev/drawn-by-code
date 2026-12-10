@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/020_01m11s20f_calle-en-fuga.png
 sandbox/2026-12-06-i-ran/plates/020.js
 --name 020
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# Riku, small at the far end of the street, so he can step on his own
+--add "686,580;700,577;712,585;716,602;722,612;726,640;718,650;712,700;706,712;688,712;684,700;680,668;676,645;680,612;688,602"
+# the background at 2x for the far poles and wires; Riku, small at the far end, at 2x and finer (020b looks at
+# him from 1.6 times nearer)
+--detail bg=6,8,13,2 fig=2,8,6,2

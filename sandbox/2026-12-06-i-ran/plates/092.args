@@ -4,3 +4,6 @@ sandbox/2026-12-06-i-ran/private/refs/full/092_04m10s20f_vuelo-sobre-los-cables.
 sandbox/2026-12-06-i-ran/plates/092.js
 --name 092
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the wires are a pixel or two wide: the sky they cross is a layer of its own traced fine at 2x, so they stay whole
+--layer "wires:0,700;600,560;1000,420;1300,280;1448,200;1448,870;0,870"
+--detail wires=2,8,6,2

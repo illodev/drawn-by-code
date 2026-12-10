@@ -4,3 +4,9 @@ sandbox/2026-12-06-i-ran/private/refs/full/037_01m59s10f_la-revista-cae.png
 sandbox/2026-12-06-i-ran/plates/037.js
 --name 037
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his right leg and shoe (the model missed them): the jeans from the top of the frame down to the hem, and the shoe whose toe is over the page
+--add "757,0;913,0;913,384;936,391;971,409;991,430;998,452;991,473;960,483;915,479;880,459;862,431;800,413;758,401"
+# the fallen magazine, to drop in from above: the left page (its top edge passes under his right
+# shoe's toe, which stays with him), the fold, and the right page curling up out of frame right
+--layer "mag:652,406;773,383;864,421;880,446;920,473;960,481;991,470;996,483;1050,522;1155,392;1240,317;1300,288;1448,266;1448,293;1340,334;1250,394;1181,464;1122,544;1063,654;1045,654;840,518;650,421"
+--detail mag=1,8,3,2 bg=6,8,12,1

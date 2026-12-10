@@ -4,3 +4,12 @@ sandbox/2026-12-06-i-ran/private/refs/full/039_02m03s05f_carrera-en-primer-plano
 sandbox/2026-12-06-i-ran/plates/039.js
 --name 039
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his whole hair with every spike (the model's cut stopped short of the tips): its outline read off a grid,
+# a few pixels outside the spikes
+--add "335,245;350,215;380,185;420,160;470,147;520,149;570,168;602,186;646,208;672,238;684,275;673,308;652,352;622,377;592,402;560,410;530,412;508,380;470,360;430,350;390,335;376,308;345,275"
+# the hair streaming behind his head, to flap: cut along the headphones' band and the cup's back
+# edge, up through the dark hair over the band's top, and along the hair's lower edge above the neck
+--split "hair:470,138;722,138;722,420;610,418;560,405;520,388;512,368;514,330;508,305;506,270;500,235;488,212;476,198;470,180"
+# the hair and face are traced finer (the hair's blue sheen strands, the eye)
+--detail fig=4,8,8,2 hair=1,8,2,2
+

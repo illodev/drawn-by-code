@@ -115,3 +115,68 @@ One line per shot: key, what moves, the first frame's diff, the plate's size, an
 wrong **as you see it in the sheet** (a seam, a blob where the still has detail, a part the cut
 missed, a still that looks wrong itself: a sixth finger, a different shoe). A shot you did not
 finish is listed as not finished. Do not call a shot fine because it is better than before.
+
+## Second pass: the tool now keeps what the first pass had to put back by hand
+
+Every first-pass report named the same two faults of the trace, and several shots worked round them
+with data read off the still and embedded in the shot file. Both are fixed in the tool, so the
+workarounds come out.
+
+**What changed (tools/plate.py, cast/plate.js, tools/platecheck.py, dev/plates/film.js):**
+
+- **Smooth fields.** What has no edge on the still (a sky's gradient, an aurora, a lamp's glow, a beam,
+  haze, a wall in soft light) is no longer flat shapes or blobs: the tool measures every shape against
+  the still's smooth field and paints it from that field where it is the closer (a grid of colours kept
+  in the plate, up to 8 fields a layer). Nothing to ask for: it is on for every layer. Measured on seven
+  sky plates (mean abs diff, flat render against the still): 105 6.7 → 3.2, 106 11.4 → 2.3, 099 10.1 →
+  2.1, 057 7.5 → 2.8, 083 12.8 → 2.5, 084 4.3 → 2.4, 079 3.3 → 2.3.
+- **Thin lines.** The pre-filter is gentler, and figures are traced at twice their size: mouths, lashes,
+  nostrils, blush ticks, hair strands come through. `--detail` takes a fourth number, the enlargement:
+  defaults are `bg=4,8,10,1` and `fig=4,8,10,2` (a layer with no entry takes fig's). **A three-number
+  entry in your recipe traces at 1×**: give every figure layer its fourth number (`head=2,8,6,2` for a
+  close-up face, `fig=4,8,10,2` otherwise). A background takes `,2` only where lettering, wires or far
+  figures need it, or put those in a `--layer` of their own traced at 2. Plates weigh more now: keep
+  each under 1.8 MB, most under 1.2 (coarsen the background first: `bg=6,8,12`).
+- **The finish.** The grain is the references' own now (fine, not blotchy) and the finish no longer
+  blurs. A blink is three drawings (a quarter of a second). The frame on a cut belongs to the new shot.
+  platecheck sorts its frames by time and takes two times on one frame.
+
+**What to do, for every shot of your batch:**
+
+1. Fix the recipe's `--detail` as above and trace again: `python3 tools/plate.py @plates/NNN.args`.
+2. **Take out every workaround the tool now covers**, then look: skies, glows, beams, haze repainted
+   from measured grids or downsamples; pixel patches of the still; maps of the difference to the still;
+   lines, mouths and wires put back from the still by a script or point by point. Hard rule from here
+   on: **a shot file holds no data read off the still by a script, and no base64**; only what a person
+   reads off a grid (a polygon for an eye, a lamp's position and colour, a dozen star positions), and a
+   shot file stays under 25 KB. What is drawn in code as its own thing (stars that twinkle, motes,
+   streaks, a lamp coming on, a glint) stays.
+3. Where the trace still falls short after that, use the kit first (finer detail on that layer, a layer
+   of its own, `soft` on an out-of-focus background) and say in the report what the tool cannot do.
+   Do not embed data to cover it.
+4. Fix what your first-pass report listed as still wrong, wherever the new trace makes it fixable
+   (faces, hair, lost lines, blotchy glows, flat skies, smears behind a slid figure).
+5. Check every shot again with platecheck (first, middle and last frame, and full-size crops of faces
+   and hands) and compare with your first-pass numbers: a shot must not come out worse than it was.
+   Look at the cut to the next shot of your batch where the two share a move.
+
+Same limits as before: your batch's `plates/NNN.args`, `plates/NNN.js` and `shots/<key>.js` only; no
+commits; no video renders except a short run to judge a motion; never split or bend a traced hand.
+Report per shot: diff before → after, plate weight, what you removed, what is still wrong.
+
+## After the second pass (the kit as it stands)
+
+Found by the second pass and fixed in `cast/plate.js` (no plate needs tracing again for them):
+
+- **No dark rim at the frame's edge.** A smooth field no longer fades out over its last half cell;
+  a layer that ends inside its raster's last pixel is closed; and every plate shot is drawn 4 px
+  larger about the frame's middle, because the stills carry a darker line along some edges. A
+  camera at zoom 1 is safe: do not start cameras at 1.006 or draw the background twice for this.
+- **Darks are the still's.** The finish no longer clips what is darker than the film's ink.
+- **No hairline on the shapes.** Thin lines are the trace's own width (they were 0.8 px heavier).
+- **`Plate.blink` shows its shut drawing** (half, shut, half on twos).
+- `tools/platecheck.py` crops the still by the same 4 px before it measures.
+- A face under about 100 px wide: a layer of its own (`--split faceA:"…"`, a box round the face,
+  not the hair) traced at four times its size (`faceA=2,8,6,4`), drawn with the figure's own move.
+  See `plates/095.args`.
+

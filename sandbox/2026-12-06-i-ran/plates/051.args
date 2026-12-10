@@ -1,6 +1,9 @@
-# 051 · «The cloud»
+# 051 · «The cloud»: a small pink cloud lit from below, alone among the stars over the bridge.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/051.args
 sandbox/2026-12-06-i-ran/private/refs/full/051_02m25s12f_nube-rosa-sobre-el-puente.png
 sandbox/2026-12-06-i-ran/plates/051.js
 --name 051
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+--fig none
+# the cloud, to drift (an ellipse a few pixels clear of it; the thin stripe of cloud on its right is cut where it meets it)
+--layer "cloud:607,505;605,518;599,531;589,542;577,550;563,555;547,557;531,555;517,550;505,542;495,531;489,518;487,505;489,492;495,479;505,468;517,460;531,455;547,453;563,455;577,460;589,468;599,479;605,492"

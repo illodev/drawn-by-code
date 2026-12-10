@@ -4,3 +4,11 @@ sandbox/2026-12-06-i-ran/private/refs/full/025_01m25s12f_barrio-desde-el-paso-el
 sandbox/2026-12-06-i-ran/plates/025.js
 --name 025
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the model only found the street lamp at the left: the figure is Riku walking away down the road, given by hand
+# (traced under a grid, his bag in it)
+--fig none
+--add "943,679;947,671;959,671;964,680;962,695;970,701;973,720;971,740;973,758;976,770;975,788;962,789;961,806;957,808;957,824;943,824;942,808;937,806;934,780;933,763;927,758;926,740;927,718;933,703;942,697"
+# the sky with its wires, poles and roof aerials, down to the roofs, as a layer traced at 2x: at 1x the
+# wires and aerials break into dashes
+--layer "sky:0,0;1440,0;1440,430;0,430"
+--detail sky=4,8,10,2

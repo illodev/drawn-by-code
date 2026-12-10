@@ -1,6 +1,18 @@
-# 024 · «The level crossing»
+# 024 · «The level crossing · 2»: the train goes by, Riku at a window; the near crossing post in front.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/024.args
 sandbox/2026-12-06-i-ran/private/refs/full/024_01m23s12f_tren-en-el-paso-a-nivel.png
 sandbox/2026-12-06-i-ran/plates/024.js
 --name 024
---mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# no figure layer: Riku rides in the train's layer (the model only found the barrier's knob)
+--fig none
+# the train left of the post (car A from its front end at x 8, cut straight at x 1150): the roof (y 308) with its
+# air-conditioning cover (x 30-467, y 243) and a ventilator (x 978-1018), down to the skirt; the barrier (y 937 down)
+# and the sky over the roof stay in the background
+--layer "trainA:0,305;8,305;30,243;462,243;470,258;470,308;976,308;978,262;1018,262;1020,308;1150,308;1150,932;0,932"
+# the train right of x 1150 (car A's rear, the gap, car B's front and window), slid with it
+--layer "trainB:1150,308;1203,308;1230,246;1440,246;1440,932;1150,932"
+# the crossing post in front of the train: the crossbuck's two bars, its sign box, the pole, the lamp housing
+# (its glow and flare are drawn in code: the light stays while the train slides under it), the lower lamp's box. Cut along their outlines with a few pixels to spare
+--layer "post:1155,391;1177,359;1432,519;1396,556|1378,351;1422,392;1184,555;1156,508|1140,340;1215,340;1215,378;1140,378|1264,300;1306,300;1306,935;1264,935|1168,572;1406,572;1406,668;1168,668|1220,675;1355,675;1355,733;1220,733"
+# lighter: the background (sky, roofs) coarser, the right of the train and the post at 1x (no lettering there)
+--detail bg=6,8,12,1 trainB=4,8,10,1 post=4,8,10,1

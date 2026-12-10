@@ -482,3 +482,24 @@ by the store where the outro finds it.)
 - **The gull (cast/gull.js):** landing, looking with its head tilted, pecking.
 - **The lead:** the blocks (`segments/verse3.js`, `segments/chorus3.js`, `segments/outro.js`),
   the cuts and joins, the credits, `つづく` and the signature.
+
+## The 107 reference stills (round 36) and what they are for
+
+The user made a reference still for every shot (private, `private/refs/full/`, with a
+`planos.json` giving each still's shot, time and prompt). **They are the standard for how each
+shot must look, not pictures to copy**: «the references were to know how it had to look, not to
+copy it as it is».
+
+- Round 36 traced every still whole into a plate and moved it as cels (`dev/plates/scene.js`,
+  `plates/*.args`, `shots/`, `cast/plate.js`, `tools/plate.py`). The user rejected it: «copying
+  the landscape has made everything lose its life». It is kept as a tool, not as the film.
+- **The film is the animated one**: rigs and traced character cels on sets built and animated in
+  code (`dev/clean/scene.js` is the whole film without labels; `scene.js` the labelled opening).
+- **From the stills:** the characters (what the stills were made for: «what is worst are the
+  characters, that is why the references»), traced out of their shot's still and played in the
+  living set; and, for the sets, colour, light and level of detail as a standard to measure
+  against. A set is never a traced still.
+- `plates/timeline.js` gives each still's shot its times (113 shots on the bars of `song.js`; six
+  have no still of their own: 013b, 017a, 020b, 055b, 098b, 101b).
+- **Differences between stills** (shoes, small details of a set that change from one still to
+  the next) are the stills' own: the user called them minor.

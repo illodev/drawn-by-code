@@ -1,6 +1,18 @@
-# 003 · «The town»
+# 003 · «The town»: the riverside from above at dusk, the road, the embankment path, the railway bridge.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/003.args
 sandbox/2026-12-06-i-ran/private/refs/full/003_00m16s00f_camino-de-la-ribera.png
 sandbox/2026-12-06-i-ran/plates/003.js
 --name 003
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# a landscape: no figures
+--fig none
+# the land and the water below the bridge deck (cut along its lower edge) traced finer: the ripples on the
+# river and the grass of the embankment are small shapes; the sky and the skyline above it coarser (the file
+# must stay light, and the sky is laid back over in the shot)
+--layer "ground:0,517;1448,517;1448,1086;0,1086"
+# the gull at the top right, to glide; the small white van on the road (its shadow with it), to drive away
+--layer "gull:1328,136;1313,143;1307,154;1305,155;1301,154;1301,156;1298,159;1292,161;1290,164;1294,162;1299,164;1303,163;1307,166;1306,169;1309,167;1312,169;1315,167;1318,169;1325,169;1327,166;1323,164;1320,161;1321,158;1316,155;1316,149;1317,146;1323,140;1326,139"
+--layer "van:646,761;641,766;639,776;635,779;632,778;631,779;632,782;634,781;637,783;637,786;631,790;631,792;632,793;635,792;639,795;638,798;639,804;642,807;645,806;648,808;669,808;670,807;677,808;688,789;688,782;687,781;685,782;682,780;682,772;678,768;678,763;674,760;673,761;671,760;669,761;667,760;666,761;660,761;659,760;658,761;653,760"
+# the land and water below the bridge deck finer than the sky (the ripples and the grass are small shapes;
+# the gull and the van at twice their size
+--detail bg=8,8,14,1 ground=6,8,12,1 gull=2,8,6,2 van=2,8,6,2

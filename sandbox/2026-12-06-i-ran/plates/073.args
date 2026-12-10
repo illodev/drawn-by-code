@@ -8,3 +8,5 @@ sandbox/2026-12-06-i-ran/plates/073.js
 --sub "790,545;838,548;846,625;790,628"
 # Akane, to breathe on her own: everything left of the gap between her puffed sleeve and his
 --split "akane:140,360;725,360;735,1086;140,1086"
+# the curtain is flat paint: a coarser background keeps the plate light
+--detail bg=6,8,12,1

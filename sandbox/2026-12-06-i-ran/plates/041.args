@@ -4,3 +4,13 @@ sandbox/2026-12-06-i-ran/private/refs/full/041_02m06s10f_ella-se-arrodilla-en-la
 sandbox/2026-12-06-i-ran/plates/041.js
 --name 041
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# her long hair down her back, to sway and settle: cut straight across the hair at the shoulders'
+# height (y 300, a dark fall of hair, where a turn about the cut's middle barely moves it), and
+# down both sides along the hair's ink edge against the dress, to its tip
+--split "hair:796,300;1006,300;1005,430;987,505;949,580;911,632;884,639;858,615;836,592;803,512;797,430"
+# her hand and the walkman are small: the figure is traced finer
+--detail fig=2,8,6,2 hair=2,8,6,2
+# her hand on the walkman, as a part of its own traced finer (it never moves; the cut crosses her
+# forearm above the wrist, clear of the hand, and goes round the walkman and the top of its cord)
+--split "hand:668,512;770,500;775,560;765,600;700,610;670,590"
+--detail hand=1,8,3,3 bg=6,8,12,1

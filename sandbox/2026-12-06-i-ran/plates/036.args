@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/036_01m57s00f_se-miran-entre-los-esta
 sandbox/2026-12-06-i-ran/plates/036.js
 --name 036
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the background a little coarser: the plate was 1.3 MB at the new defaults
+--detail bg=6,8,12,1

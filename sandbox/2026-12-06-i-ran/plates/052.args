@@ -1,6 +1,9 @@
-# 052 · «The cloud»
+# 052 · «The cloud»: the pink cloud over the empty ballfield and the town across the river; he stands far left, tiny.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/052.args
 sandbox/2026-12-06-i-ran/private/refs/full/052_02m28s10f_nube-sobre-el-descampado.png
 sandbox/2026-12-06-i-ran/plates/052.js
 --name 052
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+--fig none
+# the cloud, to drift: its outline (where it parts from the sky by colour) grown by a pixel (a wider margin of sky traces a shade darker than the sky round it: a ring)
+--layer "cloud:1110,137;1101,132;1099,123;1094,119;1080,116;1073,120;1065,120;1065,110;1061,106;1054,104;1047,104;1040,108;1027,108;1021,113;1020,116;1010,114;1000,125;994,127;987,127;980,118;970,118;965,122;958,124;954,128;953,139;945,143;944,150;934,151;929,156;928,161;931,164;929,179;930,183;937,188;937,196;941,200;940,212;948,218;949,222;955,228;964,231;968,235;975,235;983,243;988,245;1027,249;1037,246;1045,241;1055,241;1059,239;1066,230;1077,229;1085,219;1093,218;1098,213;1100,207;1100,191;1111,181;1112,170;1119,164;1118,157;1113,153;1106,151;1106,146;1110,140"

@@ -1,6 +1,12 @@
-# 011 · «PLAY»
+# 011 · «PLAY»: his hand at his hip, the index finger on the Walkman's play button; the shop blurred behind.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/011.args
 sandbox/2026-12-06-i-ran/private/refs/full/011_00m41s00f_boton-del-reproductor.png
 sandbox/2026-12-06-i-ran/plates/011.js
 --name 011
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the figure is only his hand and forearm: the model also takes half the Walkman (below y 558) and a patch of
+# the shirt under the curled fingers; the shirt is taken off by a polygon that runs just under the middle
+# finger's tip (it reaches y 432) and just left of the index finger's outline, so no finger is cut
+--only "200,0;530,0;565,300;580,420;578,558;300,558;280,330;230,120"
+--sub "300,428;394,428;399,437;446,437;455,428;470,431;488,445;497,470;503,500;506,540;508,558;300,558"
+--detail bg=4,8,10,1 fig=4,8,10,2

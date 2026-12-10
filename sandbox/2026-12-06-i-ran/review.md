@@ -2398,3 +2398,173 @@ character shots are the rig, except the traced ones.
 - **Everything that touches in a shot counts its drawings from the same frame**, or is on
   ones. `twos(t, at)` with a different `at` for the figure and for the camera is two films
   laid over each other. And a walk in a follow pan goes on ones, as the pan does.
+
+## Round 36 · the user's 107 reference stills, every shot traced whole into a plate; rejected: «copying the landscape has made everything lose its life»
+
+The user generated a reference still for every shot of the film (107 stills, 1448 × 1086, made
+from frames of the round-34 film as layout, with a `planos.json` giving each one's shot, time and
+prompt) and sent them as one archive. While the work was being set up they added (translated):
+
+> I would say we split the work among Opus agents so as not to burn Fable. There are some minor
+> details, different shoes and small details of context that change from one to the next, but
+> well, in general they are fine.
+
+The stills are private (`private/refs/full/`, not in the repo). The round read them as the film
+itself (round 35 had ended with «the only thing that came out well were the faces you copied»,
+and the lead took a still for every shot to mean every shot copied whole). That reading was
+wrong; the verdict is at the end of this round.
+
+### The method: plates
+
+Each shot is its reference still **traced whole**, set and characters, into a *plate*
+(`tools/plate.py` → `plates/NNN.js`, painted by `cast/plate.js`):
+
+- the still's grain comes off (a gentle bilateral filter), an anime segmentation model
+  (isnet-anime) cuts the figures out, the background is painted in behind them (Telea), and each
+  layer is traced by vtracer into stacked closed shapes of one colour each, stored as base64
+  varints in quarter pixels and clipped to the layer's outline;
+- a recipe beside each plate (`plates/NNN.args`) keeps its whole command: polygons that are or are
+  not figure, parts split off to move on their own (`--split head:…`), regions as layers of their
+  own (`--layer`, `--wand`), detail per layer;
+- a shot (`shots/<key>.js`) photographs its plate with a camera (`Plate.cam`) and moves layers as
+  cels: a slide, a turn, a breath on twos, a blink drawn inside the eye's opening (`Plate.lid`),
+  lights and weather in code over it. `plates/timeline.js` gives the 113 shots their times (107
+  stills; six shots with no still of their own reuse a neighbour's plate at another framing).
+
+The rig, the sets and the segments are not loaded by the plates film (`dev/plates/film.js`,
+`dev/plates/scene.js`).
+
+### First pass: nine Opus agents, one batch of about thirteen shots each
+
+All 113 shots were written and checked by their agents against the stills (`tools/platecheck.py`:
+first, middle and last frame beside the reference, mean abs diff of the first). Their reports
+agreed on what was wrong, and it was the tool, not the shots:
+
+| Fault, as the agents found it | Where |
+|---|---|
+| **A smooth gradient has no edge to trace**: skies came out as one flat colour or as bands, an aurora as jagged blobs, a lamp's glow and a beam as lumps | 001–003, 020, 022, 025, 050, 052, 053, 056, 057, 059, 061, 065, 079, 081–086, 089, 099, 105, 106 |
+| **Thin lines were lost**: mouths, lashes, blush ticks, small faces, hair spikes, wires, stars. A face with no mouth | 016, 026, 028, 032, 034, 039, 044, 045, 071, 072, 080, 090, 095, 096, 098 and every small figure |
+| Everything a little softer than the still, and the grain in blotches | every shot |
+| platecheck sorted its frames by name (102 s before 97 s); the frame on a cut was the old shot's; the kit's blink ran to a third of a second | tools |
+
+Several agents worked round the first two inside their shot files with data read off the still by
+a script: downsampled skies as base64, colour grids, maps of the difference to the still, pixel
+patches, lines put back. That is the still's own pixels in a committed file, and a patch on a
+tool fault: none of it was kept (second pass, below).
+
+### The tool, fixed and measured
+
+- **Smooth fields.** Every traced shape is measured again on the still, against its flat colour
+  and against the still's smooth field (the picture blurred with its edges left out); where the
+  field is much the closer, the shape is painted from the field: a grid of colours every 10 px
+  over one stretch that no edge crosses, up to eight a layer, kept in the plate and laid as a
+  pattern. Flat render against the still, mean abs diff, before → after: 105 6.7 → 3.2, 106
+  11.4 → 2.3, 099 10.1 → 2.1, 057 (the aurora) 7.5 → 2.8, 083 12.8 → 2.5, 084 4.3 → 2.4, 079
+  3.3 → 2.3. A first attempt, one linear gradient per large shape, moved 079 from 7.45 to 7.43:
+  it was replaced, not kept.
+- **Thin lines.** The pre-filter was two strong bilateral passes (colour sigma 28 and 22): a
+  stroke one pixel wide, forty levels from the skin, is grain to it. It is two gentle ones now
+  (sigma 11), and figures are traced at twice their size (`--detail`'s fourth number). On her
+  face in 080 the smile, the lashes and the blush come back; edge sharpness in that crop (97th
+  percentile of the gradient) is 36 against the still's 46, from 34.
+- **The finish.** The references' grain was measured band by band on their calm blocks
+  (`tools/platenoise.py`): luma std 0.9 of 255 under sigma 0.7, falling to 0.35 by sigma 5; the
+  film's was the opposite (0.35 fine, 1.1 coarse), which read as blotches. Now 0.94 / 0.56 / 0.36
+  against the stills' 0.91 / 0.59 / 0.44, chroma 1.1 against 1.0–1.1; the finish's own blur is
+  nearly off.
+- A blur laid only where the still is soft (to smooth the posterised edges of out-of-focus
+  backgrounds) was tried on three plates and made each a little worse (3.06 → 3.15, 2.19 → 2.21,
+  2.72 → 2.77): not built.
+
+### Second pass: the same agents, with the fixed tool
+
+Each agent re-traced its plates, took its workarounds out (no base64 and no script-read data is
+left in any shot file), fixed what its first report listed, and checked every shot again. First
+frame against the still, mean abs diff, first pass → second (a shot that opens on another framing
+than its still, or before something arrives, reads high by design and is marked ·):
+
+| Batch | Shots (diff before → after) |
+|---|---|
+| A | 001 5.2 → 4.5 · 002 6.4 → 5.5 · 003 6.6 → 5.7 · 004 7.7 → 7.0 · 005 8.5 → 8.3 · 006 7.1 → 6.2 · 007 6.3 → 5.5 · 008 6.1 → 4.7 · 009 6.7 → 6.1 · 010 6.5 → 5.3 · 011 6.0 → 4.8 · 012 7.5 → 6.7 |
+| B | 013 7.2 → 6.6 · 014 6.4 → 4.7 · 015 5.5 → 4.6 · 016 5.4 → 4.2 · 017 7.3 → 5.1 · 018 5.7 → 5.1 · 019 6.9 → 4.1 · 020 6.2 → 3.4 · 021 4.6 → 3.7 · 022 4.7 → 4.9 (the first frame has no star now: the first pass faked one) |
+| C | 023 5.9 → 4.1 · 024 9.6 → 8.3 · · 025 9.5 → 3.9 · 026 5.7 → 3.4 · 027 9.1 → 5.3 · 028 7.7 → 5.9 · 029 7.8 → 5.8 · 030 5.8 → 3.7 · 033 6.1 → 5.0 · 034 5.8 → 4.6 |
+| D | 035 7.8 → 6.3 · 036 7.7 → 6.2 · 037 9.4 → 6.9 · 038 7.7 → 6.1 · 039 9.5 → 8.5 · · 040 6.7 → 4.8 · 041 5.1 → 3.6 · 042 6.6 → 3.4 · 043 6.6 → 4.5 · 044 5.2 → 3.8 · 045 6.2 → 3.4 · 046 6.5 → 3.9 · 047 10.4 → 5.1 |
+| E | 048 9.3 → 4.5 · 049 10.1 → 4.6 · 050 9.6 → 3.6 · 051 4.0 → 2.6 · 052 11.0 → 3.4 · 053 19.5 → 13.0 · · 054 8.8 → 5.7 · 055 6.6 → 3.0 · 056 6.1 → 3.4 · 057 10.2 → 4.1 · 058 4.8 → 3.4 · 059 5.3 → 3.8 |
+| F | 060 5.1 → 3.9 · 061 5.6 → 3.8 · 062–066 12–20 · (the run opens pushed in) · 067 5.0 → 3.4 · 068 6.2 → 3.9 · 069 10.8 → 9.4 · · 070 7.1 → 5.6 · 071 14.5 · · 072 6.9 → 5.5 |
+| G | 073 7.9 → 5.5 · 074 27.7 → 27.4 · (the strip starts above the slot) · 075 6.0 → 4.8 · 076 7.5 → 5.6 · 077 5.8 → 4.4 · 078 7.3 → 4.3 · 079 7.5 → 6.7 · 080 6.9 → 4.2 · 081 12.0 → 12.5 · (opens before the beam lands; 6.6 on its last frame) · 082 8.6 → 4.5 · 083 8.9 → 4.8 · 084 6.5 → 5.3 · 085 13.2 → 8.1 |
+| H | 086 6.1 → 5.5 · 087 5.8 → 5.1 · 088 5.1 → 4.5 · 089 11.4 → 11.1 · (opens pushed in) · 090 6.0 → 6.0 · 091 5.1 → 5.3 · 092 4.2 → 4.5 · 093 5.4 → 5.7 · 094 4.7 → 6.6 · 095 5.9 → 6.3 · 096 5.8 → 5.4 · 097 4.4 → 4.4 · 098 8.2 → 4.0 |
+| I | 099 5.3 → 4.3 · 100 7.4 → 6.7 · 101 5.9 → 5.1 · 102 19.2 → 11.9 · (the train has already moved) · 103 7.8 → 6.4 · 104 6.8 → 5.3 · 105 4.9 → 3.9 · 106 4.9 → 4.2 |
+
+What came back with the trace itself: the smile in 016, the wires and aerials of 025, Riku's
+spikes in 026 and 034, the eyes in the sky of 045 (now a layer that fades in), the aurora of 057
+and 061 from the plate, the lamp of 068 with its rays, the mouths and blush of 070–072.
+
+**Five shots of batch H read worse than in the first pass (091–095).** Their first-pass frames
+carried a map of the difference to the still, laid back over the plate: the still's own pixels,
+which is why they scored well and why they were taken out. Flat, with no camera, the plates
+themselves are close (091 2.2, 094 2.8, 095 2.5): what the number carries is the shot's own move
+(094 rolls from its first frame) and, in 094, the texture of an aerial town that a trace at its
+own size smooths (roof tiles, kerbs; traced at twice the size the plate is 3.6 MB). 094 is the
+one shot that is visibly flatter than its still.
+
+### The kit's own faults, found by the second pass
+
+Three agents reported faults that were not their shots'. Each was measured on plates drawn flat at
+zoom 1 with the finish (signed luma difference to the still on the outer 2 px of each side; mean
+abs diff of the frame):
+
+| Fault | Cause | Before → after |
+|---|---|---|
+| A dark rim 2–5 px wide on the frame's left and top edges | a smooth field is laid as a pattern, and a pattern ends in nothing: the smoothed grid faded into it over its last half cell. The grid takes one more cell all round, a copy of its outer one | 099 left −40.5 → 0.0, top −37.8 → −0.3 · 106 left −42.3 → −0.5 |
+| A dark line 1–3 px wide on other edges | it is in the stills (091's top row reads 97 against 160 just inside), and the trace widens it. A plate's shot is drawn 4 px larger about the frame's middle (0.55 %): a still's outer 4 px never show | 091 top −26.3 → +1.0 · 098 right −9.9 → −4.3 (the 6 px further in read −3.8: no rim) |
+| Darks lifted: 098's space read (27, 24, 31) for the still's (16, 22, 21) | the plates' finish still mapped the film's ink colour to black, so anything darker than ink was clipped to it. The grade is an identity now | 098 flat 6.16 → 1.72, darks (16, 22, 21) |
+| Thin lines heavier than the still's | every shape was also stroked with a hairline of its own colour (0.8 px, against seams). A stacked trace has no seams; the hairline is gone, and the line of pixels it had been covering at a layer's bottom edge is closed another way | 094 3.18 → 2.76 · 016 2.39 → 2.21 · 057 2.17 → 2.01 · 080 2.04 → 1.86 · of the pixels the hairline changed by more than 25 levels, three in four were further from the still with it |
+| 095: eyes without an outline, no mouths | faces 70 px wide traced at the figures' setting. The two faces are layers of their own, traced at four times their size (crop looked at beside the still: lashes, mouths, jaw and ears are back); the plate is 2.3 MB | — |
+
+One agent put the darker frames of 091, 092 and 094 down to the hairline. Measured, the frames
+are 0.5–1.1 levels darker than the stills with it or without: it was not the cause, and what
+those shots lost was the map they had been carrying.
+
+The blink that never showed its shut drawing (a fraction a hair under a third) was fixed in the
+kit during the pass; 028 and 030 pick the drawing by its number in their own files.
+
+### The user's verdict: the film lost its life
+
+The first-pass film (the whole 5:04 on plates, with the song) was sent while the second pass
+ran. The user's answer (translated):
+
+> Copying the landscape has made everything lose its life. That is not what I wanted, I am sorry.
+> The references were to know how it had to look, not to copy it as it is.
+
+What it says, and what went wrong:
+
+- **A reference is the standard a shot is held to, never the shot.** Traced whole, each still is a
+  painting under a camera: no parallax and no perspective when the camera travels, nothing living
+  in the set (the trains, the lamps, the water and the passers-by are painted still), and a walk
+  or a run is a held pose that slides. 113 shots within 3–6 levels of their stills, and a film
+  with no life in it: the number measured a frame, and the user watches a film.
+- **Tracing the sets was the lead's reading, not the user's request.** The user sent the stills
+  and asked for the work to be shared among Opus agents. What the stills were for was already in
+  this file, from round 25: «the landscapes, although they have some flaws… are not all bad. What
+  is worst are the characters, that is why the references». The sets drawn in code were alive
+  and passable; the characters were what the stills were made for.
+- **The method was shown as stills.** A sheet of first frames went to the user (they looked
+  right: they were the stills), then the whole film. One shot made the new way, moving, beside
+  the same shot the old way, would have shown it in an hour; nine agents twice over cost a round.
+
+What is done with the round:
+
+- `scene.js` is as round 35 left it, and the whole animated film is `dev/clean/scene.js`, as
+  before. The plates film is `dev/plates/scene.js`: a test of the tool, not the film.
+- The second-pass film was rendered to its end (7303 frames at 960 px) and was neither scanned
+  nor sent; the per-shot numbers above are the agents' and the lead's checks on stills.
+- The plates' data (117 MB of generated shapes) is out of the repository; the recipes
+  (`plates/*.args`), the tool and the runtime stay, and `tools/plate.py @plates/NNN.args`
+  rebuilds a plate from the user's stills (`private/refs/full/`).
+- **What carries over.** The tool takes a still's *figures* cleanly (traced at two to four times
+  their size, faces with their lashes and mouths, a lid that closes inside the eye's opening).
+  That is the part round 35's verdict asked for («the only thing that came out well were the
+  faces you copied»), and now there is a still for every shot. Round 37: the characters from the
+  stills, played in the sets that are drawn and animated in code; the stills are the sets'
+  standard for colour, light and detail, not their source.
+

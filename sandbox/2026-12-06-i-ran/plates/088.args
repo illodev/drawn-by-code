@@ -3,4 +3,6 @@
 sandbox/2026-12-06-i-ran/private/refs/full/088_03m57s10f_las-manos-se-encuentran.png
 sandbox/2026-12-06-i-ran/plates/088.js
 --name 088
+# a close-up of two hands: their thin ink lines need the finest trace (the file stays small)
+--detail fig=1,8,3,2
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks

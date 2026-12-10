@@ -1,6 +1,10 @@
-# 007 · «The counter»
+# 007 · «The counter · 1»: across the counter, the clerk's fist pressing a stamp on the card, the other hand holding it flat; the tapes.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/007.args
 sandbox/2026-12-06-i-ran/private/refs/full/007_00m30s12f_pago-en-el-mostrador.png
 sandbox/2026-12-06-i-ran/plates/007.js
 --name 007
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# not the arm: the corner of the yellow ticket under the fist (left of it), and an island of the clerk's apron at the top
+--sub "512,378;570,378;574,400;569,430;568,465;578,490;585,505;512,505"
+--sub "560,0;660,0;660,175;560,175"
+--detail bg=4,8,10,1 fig=4,8,10,2

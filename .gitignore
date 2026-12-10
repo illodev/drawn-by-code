@@ -18,3 +18,6 @@ __pycache__/
 
 # detail-gate pairs hold frames of the reference: third-party footage, never committed
 sandbox/*/review/detail*/t_*.jpg
+
+# i-ran: a plate's data is generated from a private still by its recipe (plates/NNN.args): not committed
+sandbox/2026-12-06-i-ran/plates/[0-9]*.js

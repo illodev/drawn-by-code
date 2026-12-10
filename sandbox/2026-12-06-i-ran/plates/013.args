@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/013_00m50s00f_paseo-junto-a-las-vias.
 sandbox/2026-12-06-i-ran/plates/013.js
 --name 013
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the board he carries against his side, which the model left in the background
+--add "770,540;810,546;808,556;795,650;770,650"
+# the background a little coarser (it is heavy, and soft in this light); the figure at 2x (013b looks at
+# him from 1.75 times nearer)
+--detail bg=8,8,14,1 fig=4,8,10,2

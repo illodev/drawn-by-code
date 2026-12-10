@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/097_04m23s08f_sobre-la-costa.png
 sandbox/2026-12-06-i-ran/plates/097.js
 --name 097
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the pair, tiny against the sky (the model misses them): a figure of their own, to bob as they run
+--add "606,136;616,118;632,116;648,124;660,113;675,115;684,135;694,140;698,160;699,180;694,200;682,200;668,186;650,180;640,190;630,193;607,190;614,170;624,160;625,152;608,148"
+# the pair is tiny in frame: traced at 4x with the finest filter, so their outlines stay
+--detail fig=1,8,4,4

@@ -4,3 +4,5 @@ sandbox/2026-12-06-i-ran/private/refs/full/098_04m27s08f_sobre-la-tierra.png
 sandbox/2026-12-06-i-ran/plates/098.js
 --name 098
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# his dark hair against the black sky, which the model leaves out of the figure (it must move with his face)
+--add "593,32;600,16;618,8;638,5;655,9;671,22;682,40;682,55;674,66;664,74;655,62;650,52;625,42;612,40;600,40"

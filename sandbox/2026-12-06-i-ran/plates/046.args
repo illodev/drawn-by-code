@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/046_02m15s08f_expendedora-bajo-el-pue
 sandbox/2026-12-06-i-ran/plates/046.js
 --name 046
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# him, leaning on the vending machine (the model found no figure): hair, shirt, the arm down to
+# the bag, jeans and shoes, hugging his outline; and the paper bag in his hand
+--add "343,570;352,560;372,558;392,566;400,585;398,605;410,618;412,660;408,700;416,760;420,830;430,856;447,862;447,885;398,887;372,880;366,860;355,800;369,808;370,745;358,742;350,700;338,712;326,700;318,650;320,620;344,605;342,590"
+--add "322,742;372,742;372,812;322,812"
+--detail fig=2,8,6,2

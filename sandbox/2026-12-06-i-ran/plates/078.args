@@ -4,3 +4,7 @@ sandbox/2026-12-06-i-ran/private/refs/full/078_03m34s05f_la-azotea-al-amanecer.p
 sandbox/2026-12-06-i-ran/plates/078.js
 --name 078
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# a wide: the two sit tiny at the parapet and stay in the background
+--fig none
+# the red towel on the line, to stir in the dawn air (it hangs from the pipe at its top)
+--layer "towel:1121,355;1213,355;1213,462;1121,462"

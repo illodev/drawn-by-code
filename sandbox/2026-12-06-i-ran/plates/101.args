@@ -1,6 +1,15 @@
-# 101 · «The first train»
+# 101 · «The first train · the barriers»: the level crossing in the morning, barriers down, lamps lit.
+# Also plate of 101b («The crossing, after», a nearer framing).
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/101.args
 sandbox/2026-12-06-i-ran/private/refs/full/101_04m37s08f_paso-a-nivel-por-la-manana.png
 sandbox/2026-12-06-i-ran/plates/101.js
 --name 101
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# no figure (the model took a piece of the bush by the right signal); the lamps blink in code
+# (shots/101.js)
+--fig none
+# the sky and its wires, held, a layer of its own only to be traced at 2× (the wires are a pixel or
+# two wide: at 1× most break, and 101b looks at them at zoom 1.4): down to y 172, above the left
+# building's roof line (just above its ink), the poles cut across where they cross y 172
+--layer "sky:0,0;1448,0;1448,172;282,172;282,151;0,48"
+--detail sky=4,8,10,2

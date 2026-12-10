@@ -8,7 +8,8 @@ function PlateFilm(o) {
     const DIR = 'sandbox/2026-12-06-i-ran/';
     let segs = [];
     const files = (dir, ids) => ids.map((id) => DIR + dir + '/' + id + '.js');
-    const segAt = (t) => segs.filter((s) => t >= s.from - 1e-6 && t < s.to - 1e-6).pop() ?? Stage.leader;
+    // (a cut's time is written to four decimals: the frame on the cut is the new shot's, to a thousandth)
+    const segAt = (t) => segs.filter((s) => t >= s.from - 1e-3 && t < s.to - 1e-3).pop() ?? Stage.leader;
     Motion.scene({
         fps: 24, duration: 304.5, logical: [1440, 1080],
         uses: [

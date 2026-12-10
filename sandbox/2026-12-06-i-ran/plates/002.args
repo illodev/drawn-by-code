@@ -1,6 +1,16 @@
-# 002 · «Gulls»
+# 002 · «Gulls»: the river at dusk under the red railway bridge, three gulls in the sky.
 #   python3 tools/plate.py @sandbox/2026-12-06-i-ran/plates/002.args
 sandbox/2026-12-06-i-ran/private/refs/full/002_00m10s00f_gaviotas-sobre-el-puente.png
 sandbox/2026-12-06-i-ran/plates/002.js
 --name 002
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# a landscape: no figures
+--fig none
+# the three gulls, each a layer of its own to glide and bob: what stands out of the sky round it, kept to
+# a hand-drawn outline of the bird (the left one is over the big cloud; its far wing is the grey under its body)
+--layer "gullL:488,205;488,208;497,211;499,213;499,217;502,218;505,222;510,220;524,230;526,236;522,239;519,238;517,240;517,243;519,245;521,253;525,252;526,253;532,253;534,249;538,246;546,246;550,249;550,251;554,249;558,252;558,255;560,257;560,259;556,262;552,259;552,261;546,265;539,263;540,272;562,270;560,268;560,266;563,259;559,253;560,250;559,244;567,239;574,238;574,237;572,237;565,233;556,233;554,232;548,225;545,217;541,213;532,209;530,206;524,207;521,205;516,205;515,204;507,206;501,203;500,204;493,204;490,206"
+--layer "gullM:644,120;647,123;659,128;670,137;670,139;666,142;669,147;672,146;675,147;678,145;681,145;696,153;713,166;713,163;709,154;702,146;700,146;696,143;697,140;694,140;690,137;687,138;683,136;673,126;669,124;657,121;656,122;650,120"
+--layer "gullR:813,142;809,142;803,147;799,146;797,149;798,150;801,148;806,152;808,171;805,177;804,186;797,191;793,189;790,189;788,191;788,194;791,198;798,196;804,196;809,199;826,194;832,194;831,192;823,188;820,185;820,181;823,174;823,171;818,165;818,158;813,151;813,149;816,147"
+# the background coarser (the file must stay under 1.8 MB); the gulls small and fine: traced at twice their
+# size, specks kept
+--detail bg=6,8,12,1 gullL=2,8,6,2 gullM=2,8,6,2 gullR=2,8,6,2

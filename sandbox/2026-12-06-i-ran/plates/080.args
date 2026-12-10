@@ -4,3 +4,8 @@ sandbox/2026-12-06-i-ran/private/refs/full/080_03m38s15f_ella-devuelve-los-auric
 sandbox/2026-12-06-i-ran/plates/080.js
 --name 080
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
+# the bottom of his shirt, in shadow, which the model left out
+# (the background is out of focus: the shot draws it soft)
+--add "0,935;120,995;185,1086;0,1086"
+# Riku, his back in the foreground, to breathe on his own (clear of her fingertips)
+--split "riku:0,280;350,280;350,1086;0,1086"
