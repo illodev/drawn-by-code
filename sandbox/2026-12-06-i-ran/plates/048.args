@@ -12,3 +12,5 @@ sandbox/2026-12-06-i-ran/plates/048.js
 --figures-sub "991,826;1070,826;1070,856;997,856"
 # (and the machine seen under his arm, between the sleeve and the knee)
 --figures-sub "878,688;925,688;925,725;878,725!900,700"
+# (and the machine's foot seen between his side and his raised thigh: it would rise with his chest)
+--figures-sub "817,724;884,720;884,730;850,770;826,804;817,796!835,750"

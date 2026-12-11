@@ -30,6 +30,8 @@ cast/plate.js decodes the file and paints it.
                                          heavier file
       [--overlay out.jpg]                the layers tinted over the still, to check the cut before anything else
       [--mask-in dir] [--mask-out dir]   read / write the model's raw cut as <name>.png (the model takes seconds to load)
+      [--mask-zoom x,y,w,h[,z]]          the model's cut made on that part of the still enlarged z times (4): a figure
+                                         small in the frame, which the model does not find at the still's size
       [--figures-cut 1]                  in the figures file the cut is this many pixels INSIDE the model's edge (the
                                          plate's own is --grow outside it): on another set a rim of the still's
                                          background shows as a pale line round the figure
@@ -73,24 +75,36 @@ def fill(shape, polys):
 
 def model_cut(img, name, a):
     """The figures, as the anime segmentation model sees them (isnet-anime through rembg)."""
-    if a.mask_in and os.path.exists(f'{a.mask_in}/{name}.png'):
-        return cv2.imread(f'{a.mask_in}/{name}.png', 0)
+    # (--mask-zoom: a figure too small in the frame for the model to find is cut on its own part of
+    # the still, enlarged: the model sees it at the size of a close shot and cuts it as cleanly)
+    zoom = [int(v) for v in a.mask_zoom.split(',')] if a.mask_zoom else None
+    file = f'{name}-zoom.png' if zoom else f'{name}.png'
+    if a.mask_in and os.path.exists(f'{a.mask_in}/{file}'):
+        return cv2.imread(f'{a.mask_in}/{file}', 0)
     os.environ.setdefault('U2NET_HOME', os.path.expanduser('~/.u2net'))
     from rembg import new_session, remove
     from PIL import Image
-    m = np.array(remove(Image.fromarray(cv2.cvtColor(img, cv2.COLOR_BGR2RGB)), session=new_session('isnet-anime'), only_mask=True))
-    if a.mask_out:
-        os.makedirs(a.mask_out, exist_ok=True)
-        cv2.imwrite(f'{a.mask_out}/{name}.png', m)
+    cut = lambda im: np.array(remove(Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGR2RGB)), session=new_session('isnet-anime'), only_mask=True))
+    if zoom:
+        x, y, w, h = zoom[:4]
+        z = zoom[4] if len(zoom) > 4 else 4
+        m = np.zeros(img.shape[:2], np.uint8)
+        m[y:y + h, x:x + w] = cv2.resize(cut(cv2.resize(img[y:y + h, x:x + w], (w * z, h * z), interpolation=cv2.INTER_LANCZOS4)), (w, h), interpolation=cv2.INTER_AREA)
+    else:
+        m = cut(img)
+    out = a.mask_out or (a.mask_in if zoom else None)
+    if out:
+        os.makedirs(out, exist_ok=True)
+        cv2.imwrite(f'{out}/{file}', m)
     return m
 
 
-def specks(mask, least=500):
-    """Drop the islands and fill the holes smaller than `least` pixels."""
+def specks(mask, least=500, holes=None):
+    """Drop the islands smaller than `least` pixels and fill the holes smaller than `holes` (`least` if not given)."""
     for inv in (False, True):
         m = (~mask if inv else mask).astype(np.uint8)
         n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=8)
-        small = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] < least])
+        small = np.isin(lab, [i for i in range(1, n) if st[i, cv2.CC_STAT_AREA] < (holes if inv and holes is not None else least)])
         mask = mask | small if inv else mask & ~small
     return mask
 
@@ -341,6 +355,7 @@ def main():
     ap.add_argument('--grow', type=int, default=2)
     ap.add_argument('--figures-cut', type=int, default=1)
     ap.add_argument('--overlay'), ap.add_argument('--mask-in'), ap.add_argument('--mask-out'), ap.add_argument('--figures')
+    ap.add_argument('--mask-zoom')
     a = ap.parse_args(argv)
     flat = lambda xs: [v for x in xs for v in x]
     named = lambda xs: [(s.split(':', 1)[0], s.split(':', 1)[1]) for s in flat(xs)]
@@ -486,6 +501,10 @@ def main():
             whole |= layers[n]['mask']
         r = (a.grow if a.fig == 'auto' else 0) + a.figures_cut
         tight = cv2.erode(whole.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1,) * 2), borderType=cv2.BORDER_CONSTANT, borderValue=1) > 0 if r > 0 else whole
+        # (the model's own pinholes are filled before the cuts, and after them only their crumbs: a gap
+        # between a chin, a can and a collar is a hole of two hundred pixels, and filling "small holes"
+        # after the cut put the set's paint back in it without a word)
+        tight = specks(tight)
         for sp in flat(a.figures_sub):
             pol, sep, at = sp.partition('@') if '@' in sp else sp.partition('!')
             m = fill((H, W), [poly(q) for q in pol.split('|')])
@@ -497,7 +516,7 @@ def main():
                 else:              # only what is like the set's paint there goes
                     m &= cv2.dilate(like.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
             tight &= ~m
-        tight = specks(tight)
+        tight = specks(tight, holes=24)
         clips = {}
         for n in fo:
             kids = np.zeros((H, W), bool)

@@ -4,8 +4,17 @@ sandbox/2026-12-06-i-ran/private/refs/full/046_02m15s08f_expendedora-bajo-el-pue
 sandbox/2026-12-06-i-ran/plates/046.js
 --name 046
 --mask-in sandbox/2026-12-06-i-ran/private/refs/masks
-# him, leaning on the vending machine (the model found no figure): hair, shirt, the arm down to
-# the bag, jeans and shoes, hugging his outline; and the paper bag in his hand
---add "343,570;352,560;372,558;392,566;400,585;398,605;410,618;412,660;408,700;416,760;420,830;430,856;447,862;447,885;398,887;372,880;366,860;355,800;369,808;370,745;358,742;350,700;338,712;326,700;318,650;320,620;344,605;342,590"
---add "322,742;372,742;372,812;322,812"
---detail fig=2,8,6,2
+# him, leaning on the vending machine: small in the frame (the model finds no figure at the still's
+# size), so the model cuts him on his own part of the still, enlarged four times
+--mask-zoom 270,530,230,390,4
+# (he is small: traced at four times his size, cut at the model's own edge: an erosion of one pixel
+# takes the points off his hair)
+--detail fig=1,8,4,4
+--figures-cut 0
+# for the film (the figure on the set drawn in code): the lit shelf that the cut took with him, found
+# by its colour inside the cut (brighter than his skin anywhere): the header's cream between the
+# strands on top of his hair (only what is like the header's paint: the strands stay), a fleck beside
+# it, a can and the shelf's cream on his shoulder
+--figures-sub "350,558;384,558;384,576;350,576!400,560"
+--figures-sub "392,591;396.5,591;396.5,597;392,597"
+--figures-sub "318,608;347,608;347,620.5;338,622;330,624.5;322,628;318,628"

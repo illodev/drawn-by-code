@@ -309,11 +309,12 @@ lit against a pier, the river beyond the path's rail, the red truss bridge over 
 
 | Bars (s) | Shot | View | What happens |
 |---|---|---|---|
-| 81–83 (133.46–136.79) | Under the bridge | town `under` (new: on the crest path under the viaduct, the machine against the pier) | He runs in along the path, slows in three strides and drops back against the machine, sliding down it to sit on the path, legs out, head back, panting on the beat (his shoulders heave); the machine's cold light on him, moths at its top. |
-| 83–84 (136.79–138.42) | The can | insert on the machine's tray, low | On bar 83's downbeat the jolt drops a can into the tray with a clunk; it rocks and settles. |
-| 84–86 (138.42–141.71) | Nobody | `under`, closer (waist up) | He fishes the can out and holds it against his cheek, eyes shut; on bar 85 he looks back along the path. |
-| 86–87 (141.71–143.33) | The bank | town `path` (new: his eye line along the crest path the way he came) | The empty path under its few lamps, the grass stirring, the river black with the town's lights in it. Nobody. |
-| 87–89 (143.33–146.67) | The cloud | `under`, tilting up (one camera) | He leans his head back; the camera tilts up past the viaduct's underside and edge to the night sky: stars, a few thin clouds drifting left with the wind, and one small round cloud crossing them to the right, against it. |
+| 81–83 (133.46–136.79) | Under the viaduct | town `under` (on the crest path under the viaduct, the machine against the pier), as still 046 frames it | He leans back against the machine, head down, a paper bag hanging from his hand, getting his breath back: his shoulders heave, the arm and the bag riding on them, his head dropping as the air goes out. The camera creeps in. (Round 38: the still's own figure. No run in and no slide down the machine: a still holds neither.) |
+| 83, three beats (136.79–138.01) | The can | town `tray` (the machine's tray, low), as still 047 | The tray is empty for three frames; the can comes down in two, hits the floor on the off-beat, hops, rocks and settles. The cut leaves when it has. |
+| 83's fourth beat–85 (138.01–140.07) | He rests | town `rest`, as still 048 | He sits against the machine, eyes shut, head over to one side; the air goes out of him. He breathes in deep, his head comes up and his eyes open on the third beat of bar 84. |
+| 85–86 (140.07–141.71) | He drinks | town `sip` (a cut in on the same axis), as still 049 | The can is at his mouth; he tips it, his eyes close, he swallows twice, comes back down and his eyes open. |
+| 86–87 (141.71–143.33) | The bank | town `path` (his eye line along the crest path the way he came), as still 050 | The empty path under its few lamps, the grass stirring, the river black with the town's lights in it. Nobody. |
+| 87–89 (143.33–146.67) | The cloud | town `tilt` (one tall painting, the camera already above him), as still 051 | The camera rises the last fifth of the way past the viaduct's edge to the night sky and slows to a stop: stars, a few thin clouds drifting left with the wind, and one small round cloud crossing them to the right, against it. |
 
 ## Verse 2, staged (round 18: bars 89–105, 146.67–173.00 s)
 
@@ -504,9 +505,12 @@ copy it as it is».
 - **Differences between stills** (shoes, small details of a set that change from one still to
   the next) are the stills' own: the user called them minor.
 
-**How a still is used (round 37, proved on the machine under the viaduct, waiting for the
-user's word):** its figure alone goes into the film (`cast/stills/NNN.js`, placed by `Plate.cel`
-in the set the segment draws and moves); its colours and light are the set's standard, reached
-by a tone measured for the place (`tools/grade.py`, applied by the finish). The set is never
-taken from the still.
+**How a still is used (rounds 37–38, on the machine under the viaduct, waiting for the user's
+word):** its figure alone goes into the film (`cast/stills/NNN.js`, placed by `Plate.cel` in the
+set the segment draws and moves) and it moves by its own traced points (`Plate.rig`, the layer's
+`pose`): a breath, a move of the head, the lids, what a hand holds. A still holds no walk, run or
+turn: those need their drawings. Its colours and light are a standard for the set, object by
+object: what is measurably another colour on the stills is repainted in the set; no tone is laid
+over the frame (round 37's was rejected: it greyed the painting). The set is never taken from
+the still.
 

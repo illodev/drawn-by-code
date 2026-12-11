@@ -16,3 +16,12 @@ sandbox/2026-12-06-i-ran/plates/049.js
 --figures-sub "808,878;826,878;826,930;808,930@790,890"
 # (and a fleck of the poster between his temple's strands)
 --figures-sub "770,585;790,585;790,612;770,612!830,560"
+# (the machine's blue panel between the points of his hair behind the ear: found by its colour
+# inside the cut, it would move with his head. The paint is sampled on the panel itself, well
+# away from him.)
+--figures-sub "636,600;692,600;692,676;636,676!1000,660"
+# (the same panel in the shadow under the can, down to his collar: a darker blue than the lit
+# panel, so it is sampled in the gap itself. The polygon's top runs along the can's lower line:
+# the can's own body is a blue as close to the panel's as the gap is, and a box over both took a
+# bite out of the can.)
+--figures-sub "737,662;744,662;750,666.2;760,672.8;770,679.2;778,684;782,689;737,689!745,667"

@@ -2571,6 +2571,9 @@ What is done with the round:
 
 ## Round 37 · one place first: the stills' Riku in the set the film draws, and the set toned to its stills
 
+(Round 38 took out what this round added to the finish and its tools: the tone, `tools/grade.py`,
+`dev/untoned/` and `dev/stills/`. What follows is the round as it was.)
+
 The round starts from the verdict («the references were to know how it had to look, not to copy
 it as it is») and from the rule round 36 left: a new way of making the film is shown moving, on
 one place, before it is run over the rest. Nothing else was touched.
@@ -2651,3 +2654,137 @@ side with the song (`out/show/i-ran-r37-machine-compare.mp4`), and the sequence 
   it carries of the still's set hides in the shot whenever the film's set resembles the still's.
 - **A palette is a measurement too.** «The nights are too blue» was twelve numbers away from the
   stills; the fit says how far it goes (and where it stops: a surface painted differently).
+
+## Round 38 · the same place again: «every frame counts»
+
+The user on round 37's clip: «As I already said, the characters' animations are terrible. I
+don't know what has happened, but now I notice even the background is worse. I need you to
+make an effort; otherwise I would rather you did nothing more. Every frame counts.»
+
+Nothing was shown until every frame of the sequence had been looked at. Still one place: the
+machine under the viaduct (bars 81–89, 133.46–146.67 s, six shots, stills 046–051).
+
+### What was wrong in round 37, found on its frames
+
+- **The background was greyer than the film it came from.** The tone laid over the frame was a
+  least-squares 3 × 4 matrix fitted to the stills: it lowered the mean difference by pulling
+  every colour toward grey (on one shot the spread of lightness fell from 47 to 34 and the top
+  lights from 92 to 77). Beside round 35's frame at full size it is flatter at a glance; it had
+  only been put beside the reference.
+- **The figure did not move.** The breath was 2.6 px on a figure 300 px tall: forty drawings in
+  a row were the same drawing; the medium shot moved 1–2 px. It pulsed on every beat (145 a
+  minute: a shiver). The body was hinged at the belt, so the forearm resting on the knee had
+  to be cut out and held, and nothing else could act.
+- **The shots round the two stills still had the rig's figure**: a run in, a drop to the ground
+  in one drawing, trousers that changed colour between drawings.
+
+### What was done
+
+- **No tone.** `styles/cel-anime/film.js` is round 35's again, byte for byte; `tools/grade.py`,
+  `dev/untoned/` and `dev/stills/` are gone. What is measurably another colour on the stills is
+  repainted in the set: the machine's lit panels and the light it throws (`VENDL #e7d1b3`,
+  `VENDC #cdb294`, read off the stills; they were a green white). The rest of the night is the
+  painting the user had seen in round 35. The two medium shots are framed as their stills frame
+  them (views `rest`, `sip`).
+- **The figure moves by its own traced points** (`Plate.rig`, the layer option `pose`,
+  `Plate.lids` in `cast/plate.js`): named weight fields painted over the figure, and steps that
+  turn, move or scale every point by its weight. No part is cut out. All three figures of the
+  sequence are the stills' (`cast/stills/046.js` is new, traced at four times its size); the
+  rig's figure is not in the sequence.
+- **One action per shot** (`segments/link.js`). 046: he leans on the machine getting his
+  breath back, his shoulders heaving 8.5 px with the arm and the bag riding on them, his head
+  dropping as the air goes out; the camera creeps in 4 %. 047: the can falls. 048: his eyes are
+  shut and his head lies to one side; he breathes out, breathes in deep, his head comes up and
+  his eyes open on the third beat of bar 84. 049: he tips the can, his eyes close, he swallows
+  twice with his shoulders, comes down, his eyes open. Breaths are 1.05–1.6 s, each its own.
+- **Every pose the shots use is on `dev/rigcheck/scene.js`** (fourteen, on a flat ground no
+  figure has a paint of) and was looked at whole and enlarged before each render.
+
+### An independent critic, and a second look
+
+An Opus agent was given the rendered frames and the references, not the method, and asked what
+was wrong. Fourteen faults, each with a crop. Every one was checked on frames or by number
+before anything was changed:
+
+| Fault | Checked | Done |
+|---|---|---|
+| The can is already lying in the tray at the cut, then 1.4 s of nothing | frame differences: no change after 0.6 s | the tray is empty for three frames, the can comes down on ones (two frames in the air in sight), hits half a beat after the cut, hops, rocks; the shot is three beats, and the next one starts a beat earlier |
+| The tray's can reads as a cushion and is not the can he drinks from | beside still 047 and the can of 049, enlarged | redrawn: lid with rim, recess and tab, rings as half-ellipses, a blue foot with a white ring, a trace line. Body, foot and ring are within about 20 levels of 049's can in the finished frames |
+| 049: the torso is frozen, dead holds at both ends, weak swallows | frame differences per region | the chest rises with the tip and jogs with each swallow; the move starts two frames after the cut and ends on the last |
+| Shut eyes: a visible patch, bare arcs | the patch measured against the skin beside it: 4–9 levels lighter (one eye), far more on the other | the patch takes the figure's own paint at a point beside the eye (0 levels on all four eyes); the lash line is fullest at the outer corner, with two lashes |
+| 046 reads as a still; the hand lags the bag | pose check | 8.5 px, and the arm's region is wider than the hand by the field's blur |
+| 046 is not on the ground | a measuring grid over the shoes: the shadows were 3–6 px under the soles | contact shadows on the sole lines (882.5 and 873.5 in the still's pixels) |
+| 046's drawing is coarser than the still's | beside the still at 4× | re-traced from a 4× crop: 5975 shapes for 1650 |
+| 048's head sinks as a slide | pose check | a tilt to one side instead |
+| 048: the hand floats over its shadow, the shoe has none | grid over the still | shadows at the knuckles and along the sole |
+| A black blot on 048's knuckles; black flecks on the machine | the still at 10× | the still's own drawing (the gap inside a loose fist; scratches on the paint): left |
+| A grey slab moves with the bag | flat-ground check: nothing under the bag | the set's tray flap behind it: not the figure's |
+| Hair top and forearm do not move / stretch (optical flow) | by construction and on the pose check: the hair's top moves 12 px | the measurement was wrong: flow reads nothing on flat paint |
+| Continuity: headphones only in 048, a cassette player then a can in the same hand, the paper bag only in 046 | the stills | the stills' own; reported to the user |
+| 050 is a static plate with a scratch-like wire; 051's cloud has a streak, and a faint wire | frames | not touched this round (below) |
+
+Looking at every drawing again after those fixes found five more:
+
+- **The trace tool undid its own cuts.** `tools/plate.py` filled «small holes» after applying
+  `--figures-sub`, so the gap between his chin, the can and his collar (some 200 px of the
+  still's blue panel, which then moved with his head) was cut and filled back, twice, without a
+  word. Pinholes are now filled before the cuts and only crumbs under 24 px after. The first
+  honoured cut showed that its box had also bitten the can (the can's blue is the panel's): the
+  polygon now runs along the can's lower line.
+- The shadows under 046's shoes (above) were mine: placed by eye in the first fix, 3–6 px low
+  in all 80 frames. Found on the sheet, fixed on a grid.
+- A fifth ground shadow in 048 with no contact behind it: removed.
+- The cut to 048 fell on a chest still filling: the breaths were retimed so the shot opens on
+  the air going out.
+- The can's fall arrived one frame early (`Math.round` on the frame count): `Math.ceil`.
+
+### Checked on the final render (317 frames at 960, and the same at 1440)
+
+- Cuts at frames 80, 110, 159, 198, 237: on the bar lines, and on bar 83's fourth beat.
+- Frame differences, every frame: 046 changes on every frame (the creep) with the figure on
+  twos; 047 is empty for three frames, the can is in the air on 83 and 84 (ones) and hits on 85,
+  then rocks on twos to the cut; 048 has one pause of four frames at the bottom of the breath; 049 starts moving two
+  frames after the cut and is still moving on its last frame; the tilt is on ones.
+- Every figure drawing on sheets, enlarged: 40 of 046, 25 of 048, 20 of 049. The fall frame by
+  frame. 050 and 051 whole.
+- The shut-eye patch against the skin beside it, in levels: 0 on all four eyes.
+- On the pose check, 046 and 048 are pixel-identical before and after the tool's fix (their
+  cuts opened no hole); 049 differs only in the gap under the can.
+
+Sent to the user: `out/show/i-ran-r38-machine-compare.mp4` (the reference stills, round 37 as
+sent and now, in sync with the song) and `out/show/i-ran-r38-machine.mp4` (the sequence alone,
+1440 × 1080).
+
+### What is still wrong or not done
+
+- **These are held drawings that move, not animation drawn pose by pose.** Each shot has one
+  drawing of him. Nothing joins standing (046) to sitting (048): the cuts carry it. A walk, a
+  run, a turn or sitting down need their own drawings.
+- 048 after his eyes open: sixteen frames of the still's own drawing with a slow breath out.
+- The set is more saturated and bluer than the stills (046's ground `#454778` for the still's
+  `#424257`, its sky `#181566` for `#1d2347`; 048's wall `#836e6e` for `#937867`). Left on
+  purpose: the grey version is the one the user found worse. Only the machine's light was
+  repainted.
+- 050 is the path's painting with small life in it (the lamps, lights on the water, a red
+  blink) and a thin pale line across the river that reads as a scratch. 051 has a faint
+  straight wire at the lower left, and the thin cloud beside the round one reads as its tail.
+- The stills' own continuity: headphones on his ears only in 048; in 048 his hand on the knee
+  holds a cassette player and in 049 the same hand holds the can; the paper bag is only in 046.
+- The whole film was not rendered or reviewed this round: `render/i-ran.mp4`, its strip and
+  `review/` are round 35's. No other shot has been touched.
+
+### Lessons
+
+- **The author's look is not the last one.** Every frame had been looked at and the list of
+  fourteen came from someone who had not made it; then a second look found five more, one of
+  them in a fix made an hour earlier. The order that worked: measure, fix, look at every
+  drawing, an unanchored critic on the render, verify each of its findings, fix, look again.
+- **A critic's finding is a claim.** Two of fourteen were the still's own drawing and two were
+  its instrument failing. Each was checked on a crop or by number before the code changed.
+- **Contact is placed on a grid, not by eye**: a shadow 3 px under a sole lifts the figure off
+  the ground in every frame of the shot.
+- **A tool that cannot do what it was asked must say so.** The silent refill cost two attempts
+  at the same cut and left a piece of another picture on the figure through two renders.
+- **Better than the last version is not the bar.** Round 37 was compared with its reference
+  and looked closer; beside the round before it, it was greyer. A new look goes beside both.
+

@@ -63,10 +63,11 @@ const Town = (() => {
         // bars 81–89: under the viaduct
         under: { eye: [-29.1, 8.5, 141.4], yaw: 46, f: 1000, cy: 680, night: true, marks: { riku: SIT, run: [[-27.9, 127, 7.5], [-26.7, 145.9, 7.5]] } },
         tray: { eye: [-26.24, 7.9, 146.12], yaw: 2, f: 1450, cy: 300, night: true, near: true, marks: { riku: SIT } },
-        under2: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1300, cy: 590, night: true, near: true, marks: { riku: SIT } },
-        // (the rest before he drinks: under2's eye on a shorter lens, looking a little lower, so the
-        // ground he sits on and the machine's lit shelves above him are in it; the cut to under2 is a cut in)
-        rest: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1146, cy: 607, night: true, near: true, marks: { riku: SIT } },
+        // (he rests against the machine, framed as the shot's still frames him: the ground he sits on
+        // at the frame's foot; and the cut in as he drinks, the same eye on a lens 1.54 times as long,
+        // looking at his head and shoulders: 1.6 times the drinking still's size about its point (720, 905))
+        rest: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 1348, cy: 523.5, night: true, near: true, marks: { riku: SIT } },
+        sip: { eye: [-26.95, 8.2, 144.7], yaw: 9, f: 2080, cy: 401, night: true, near: true, marks: { riku: SIT } },
         path: { eye: [-26.62, 8.3, 146.5], yaw: 176, f: 1100, cy: 560, night: true, marks: { riku: SIT } },
         // the tilt-up from 'under' (bars 87–89): the same eye and lens on a painting as tall as the
         // tilt, in a cylinder's projection (o.tilt 0…1 slides it TILT px)
@@ -234,11 +235,13 @@ const Town = (() => {
     const NIGHT_TINT = pc('#2e3656'), HAZE = 130;
     let NIGHT_HAZE = pc('#4b5478');
     // the lamps' fluorescent tubes green-white (the crossing's), the windows warm or cool, the
-    // drinks machine's cold white-green
+    // drinks machine's warm cream
     const LAMPC = tgt('#a6b898'), TUBE = tgt('#c0c4a2'), WINW = pc('#ffd796'), WINC = pc('#e6efd6'), POOLC = tgt('#9cb050'), POOLW = tgt('#b4c060');
-    // (the drinks machine's tube light, cold white with green in it, as it must land after the finish)
-    // (the print's white is a cream: a cold light lands as a pale green-grey, like the crossing's tubes)
-    const VENDC = tgt('#a4b69a'), VENDL = tgt('#bec6a8');
+    // (the drinks machine's light, as it must land after the finish: a warm cream, measured on the
+    // shots' reference stills (the lit back of its window #fde8c9 and #d1ba9d, its header #d3b99f;
+    // the set had it a cold green-white, #c3c7ab on the same spot, the first thing that read as
+    // wrong behind him). VENDL the lit panels, VENDC what the light puts on the things round it.)
+    const VENDC = tgt('#cdb294'), VENDL = tgt('#e7d1b3');
     const tgtA = (k) => tgt('#' + k.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join(''));   // (a colour as it must land after the finish)
     let LIGHTS = true;   // false while a night painting is made without its lights
     const NLIT = new WeakSet();
@@ -2360,7 +2363,7 @@ const Town = (() => {
     // under the deck: AB, the near column z0…z1, the far one z2…z3), the truss's slim pier down the
     // bank (TP), the deck's underside overhead, the first column across the path; the drinks
     // machine on the path with its side to the near column, its front up the path; a can bin
-    // beside it. Painted for the views that stand there (under, under2, tray, tilt).
+    // beside it. Painted for the views that stand there (under, rest, sip, tray, tilt).
     const AB = { x: -25.88, x1: -24.98, z0: 147.45, z1: 148.35, z2: 151.65, z3: 152.55, top: RAIL.deck };
     const TP = { x0: -23.6, x1: -22.4, z0: RAIL.z - RAIL.half, z1: RAIL.z + RAIL.half, top: RAIL.y - 0.6 };
     const slopeY = (x) => clamp(CREST.y - ((x + CREST.x0) * (CREST.y - REV.y)) / (CREST.x0 - REV.x), REV.y, CREST.y);
@@ -2852,54 +2855,81 @@ const Town = (() => {
 
     // ------------------------------------------------------------------ the can (Town.can)
     // Our cider: a sky-blue can with a white wave round it and the word in navy, bubbles rising
-    // in the blue, a silver top. Drawn lying on its side, its axis level on the screen: (x, y) its
-    // middle, L its length, D its diameter in pixels, roll (radians) how far it has turned about
-    // its axis (the label goes round), col(paint) → paint as it is lit where it lies.
+    // in the blue, a deep blue foot with a white ring (the can he drinks from in the shot's still
+    // has them), bare metal at both ends. Drawn lying on its side, its axis level on the screen:
+    // (x, y) its middle, L its length, D its diameter in pixels, roll (radians) how far it has
+    // turned about its axis (the label goes round), col(paint) → paint as it is lit where it lies.
+    // It is seen a little from its top's side: the lid is a whole ellipse (its rim, the recess
+    // inside it, the tab), every ring round the body is the half of an ellipse that bulges away
+    // from the lid, and the foot's end bulges out. With flat ends and no line round it, it was a
+    // pale box behind the flap: a cushion.
     function can(g, x, y, L, D, roll = 0, col = (k) => k, o = {}) {
-        const K = CANS[0], r = D / 2, top = o.topRight ? 1 : -1;
+        const K = CANS[0], r = D / 2, top = o.topRight ? 1 : -1, e = D * 0.13, xt = top * (L / 2 - e), xb = -top * (L / 2 - e);
+        const body = col(K.body), band = col(K.band), mark = col(K.mark), foot = col(VM.blue), steel = col(pc('#cfd6de')), steelD = col(pc('#8f99a6')), ink = col(pc('#141a2c'));
+        // a ring round the body, u of the way from the lid to the foot: (x, -r) → the bulge → (x, r)
+        const ringX = (u) => xt + (xb - xt) * u;
+        const arc = (xx, back = false) => g.ellipse(xx, 0, e, r, 0, back ? Math.PI / 2 : -Math.PI / 2, back ? -Math.PI / 2 : Math.PI / 2, top > 0 ? !back : back);
+        const bandPath = (u0, u1) => { g.beginPath(); g.moveTo(ringX(u0), -r); arc(ringX(u0)); g.lineTo(ringX(u1), r); arc(ringX(u1), true); g.closePath(); };
+        const sil = () => { g.beginPath(); g.moveTo(xt, -r); g.lineTo(xb, -r); arc(xb); g.lineTo(xt, r); g.ellipse(xt, 0, e, r, 0, Math.PI / 2, -Math.PI / 2, top < 0); g.closePath(); };
+        const lw = clamp(D * 0.045, 0.8, 2.6);
         g.save();
         g.translate(x, y);
         if (o.tilt) g.rotate(o.tilt);
-        const body = col(K.body), band = col(K.band), mark = col(K.mark), rim = col(pc('#d9dfe6')), rimD = col(pc('#8d97a3'));
-        g.beginPath(); g.rect(-L / 2, -r, L, D); g.clip();
-        g.fillStyle = css(body); g.fillRect(-L / 2, -r, L, D);
+        g.save();
+        sil(); g.clip();
+        g.fillStyle = css(body); g.fillRect(-L / 2 - 1, -r - 1, L + 2, D + 2);
         // the label round it: a band at angle a (0 faces us) lies at y = r·sin(a) and shows while cos(a) > 0
-        const at = (a) => -r * Math.sin(a + roll);
-        for (const [a0, a1, c2] of [[-0.25, 0.55, band]]) {
-            for (let k = 0; k < 3; k++) {
-                const ph = a0 + k * 2.1, y0 = at(ph), y1 = at(ph + (a1 - a0));
-                if (Math.cos(ph + roll) < -0.1 && Math.cos(ph + a1 - a0 + roll) < -0.1) continue;
-                P.stroke(g, [[-L / 2, y0], [-L * 0.1, y0 + (y1 - y0) * 0.6], [L / 2, y1]], Math.max(1, Math.abs(y1 - y0) * 0.9 + D * 0.08), c2, { t0: 0, t1: 0, alpha: 0.95, seed: k });
-            }
+        const at = (a) => -r * Math.sin(a + roll), x0 = ringX(0.1), x1 = ringX(0.6), xm = (x0 + x1) / 2, Lb = Math.abs(x1 - x0);
+        for (let k = 0; k < 3; k++) {
+            const ph = -0.25 + k * 2.1, y0 = at(ph), y1 = at(ph + 0.8);
+            if (Math.cos(ph + roll) < -0.1 && Math.cos(ph + 0.8 + roll) < -0.1) continue;
+            P.stroke(g, [[x0, y0], [xm - top * Lb * 0.1, y0 + (y1 - y0) * 0.6], [x1, y1]], Math.max(1, Math.abs(y1 - y0) * 0.9 + D * 0.08), band, { t0: 0, t1: 0, alpha: 0.95, seed: k });
         }
         const ym = at(1.2);
         if (Math.cos(1.2 + roll) > 0.15 && D > 18) {
-            P.letter(g, K.name, (i) => ({ o: [-L * 0.3 + i * L * 0.13, ym - D * 0.14], u: [L * 0.1, 0], v: [0, D * 0.26 * Math.cos(1.2 + roll)] }), { col: mark, w: clamp(D * 0.05, 0.8, 2.6) });
+            P.letter(g, K.name, (i) => ({ o: [Math.min(x0, x1) + Lb * (0.14 + i * 0.2), ym - D * 0.14], u: [Lb * 0.15, 0], v: [0, D * 0.26 * Math.cos(1.2 + roll)] }), { col: mark, w: clamp(D * 0.05, 0.8, 2.6) });
         }
         const rr = P.rng('canbub');
-        for (let k = 0; k < 16; k++) { const a = rr() * 6.283, yy = at(a); if (Math.cos(a + roll) < 0.2) { rr(); continue; } const xx = (rr() - 0.5) * L * 0.85; P.dab(g, xx, yy, D * 0.05, D * 0.05 * Math.max(0.3, Math.cos(a + roll)), 0, band, { alpha: 0.8, seed: k }); }
+        for (let k = 0; k < 16; k++) { const a = rr() * 6.283, yy = at(a); if (Math.cos(a + roll) < 0.2) { rr(); continue; } const xx = xm + (rr() - 0.5) * Lb * 0.9; P.dab(g, xx, yy, D * 0.05, D * 0.05 * Math.max(0.3, Math.cos(a + roll)), 0, band, { alpha: 0.8, seed: k }); }
+        // the foot: deep blue, a white ring in it; bare metal at the shoulder and at the foot's end
+        bandPath(0.6, 1.02); g.fillStyle = css(foot); g.fill();
+        bandPath(0.7, 0.79); g.fillStyle = css(band); g.fill();
+        bandPath(-0.02, 0.085); g.fillStyle = css(steel); g.fill();
+        bandPath(0.93, 1.02); g.fillStyle = css(steelD); g.fill();
         // round: dark along its foot, the machine's light along its top, the highlight
         const gr = g.createLinearGradient(0, -r, 0, r);
         const hl = o.hl ?? pc('#ffffff');
-        gr.addColorStop(0, css(hl, 0.28)); gr.addColorStop(0.22, css(hl, 0.06)); gr.addColorStop(0.55, css(pc('#000000'), 0)); gr.addColorStop(1, css(pc('#0a0c18'), 0.55));
-        g.fillStyle = gr; g.fillRect(-L / 2, -r, L, D);
-        g.fillStyle = css(hl, 0.55); g.fillRect(-L / 2, -r * 0.72, L, Math.max(1, D * 0.06));
+        gr.addColorStop(0, css(hl, 0.3)); gr.addColorStop(0.2, css(hl, 0.06)); gr.addColorStop(0.5, css(pc('#000000'), 0)); gr.addColorStop(1, css(pc('#0a0c18'), 0.6));
+        g.fillStyle = gr; g.fillRect(-L / 2 - 1, -r - 1, L + 2, D + 2);
+        g.fillStyle = css(hl, 0.6); g.fillRect(Math.min(x0, x1) + Lb * 0.04, -r * 0.74, Lb * 0.92, Math.max(1, D * 0.065));
+        // (the rings' own lines: where the print ends and the metal begins)
+        if (D > 14) for (const u of [0.085, 0.93]) { g.beginPath(); g.moveTo(ringX(u), -r); arc(ringX(u)); g.strokeStyle = css(ink, 0.55); g.lineWidth = lw * 0.7; g.stroke(); }
         g.restore();
-        // its two ends: the silver rims, the top with its tab towards (top) one side
-        g.save(); g.translate(x, y); if (o.tilt) g.rotate(o.tilt);
-        for (const e of [-1, 1]) {
-            const ex = e * L / 2;
-            P.dab(g, ex, 0, Math.max(2, D * 0.16), D * 1.0, 0, e === top ? rim : rimD, { seed: 5 + e });
-            P.dab(g, ex + e * D * 0.02, 0, Math.max(1.5, D * 0.1), D * 0.84, 0, e === top ? tone(rim, 0.08) : tone(rimD, -0.05), { seed: 7 + e });
+        // the lid: its rim, the recess inside it, the tab
+        g.beginPath(); g.ellipse(xt, 0, e, r, 0, 0, Math.PI * 2); g.fillStyle = css(steel); g.fill();
+        g.beginPath(); g.ellipse(xt + top * e * 0.06, 0, e * 0.72, r * 0.8, 0, 0, Math.PI * 2); g.fillStyle = css(steelD); g.fill();
+        g.beginPath(); g.ellipse(xt + top * e * 0.06, r * 0.06, e * 0.72, r * 0.8, 0, 0.15, Math.PI - 0.15); g.strokeStyle = css(tone(steel, 0.06), 0.9); g.lineWidth = lw * 0.8; g.stroke();   // (light caught on the recess's lower lip)
+        if (D > 14) {
+            g.beginPath(); g.ellipse(xt + top * e * 0.06, -r * 0.2, e * 0.3, r * 0.3, 0, 0, Math.PI * 2); g.fillStyle = css(tone(steelD, -0.12)); g.fill();
+            g.beginPath(); g.ellipse(xt + top * e * 0.06, r * 0.34, e * 0.22, r * 0.16, 0, 0, Math.PI * 2); g.fillStyle = css(tone(steel, 0.04)); g.fill();
         }
+        // the trace line: round the whole can and round the lid
+        g.lineJoin = 'round'; g.strokeStyle = css(ink); g.lineWidth = lw;
+        sil(); g.stroke();
+        g.beginPath(); g.ellipse(xt, 0, e, r, 0, 0, Math.PI * 2); g.stroke();
         g.restore();
     }
-    // the can's way after it drops (o.can.at): it lands with a clunk, rocks on its side, settles
+    // the can's way (o.can.at is when it hits the tray's floor): it comes down the chute and
+    // through the tray in three frames (the first still above the opening), on ones (it is out of the chute at about 2.5 m/s: on twos
+    // it would be one drawing in the air), lands with a clunk, hops once, rocks on its side and
+    // settles, on twos. Before those three frames the tray is empty: a cut straight onto a can
+    // that has already landed shows no drop at all.
     function canPose(t, at) {
+        const k = Math.ceil((at - t) * 24 - 1e-6);
+        if (t < at - 1e-6) return k > 3 ? null : { tt: -1, fall: true, roll: 0.15 + 0.55 + 0.5 * k, dx: 0.55 * 0.033 + 0.004 * k, lift: 0.105 * k, tilt: -0.1 - 0.07 * k, jolt: 0 };
         const tt = Math.floor((t - at) * 12 + 1e-6) / 12;
-        if (tt < 0) return null;
         const rock = 0.55 * Math.exp(-4.2 * tt) * Math.cos(2 * Math.PI * 2.6 * tt);
-        return { tt, roll: rock + 0.15, dx: rock * 0.033, lift: tt < 1 / 12 ? 0.012 : 0, tilt: tt < 1 / 12 ? -0.06 : tt < 2 / 12 ? 0.03 : 0, jolt: 0.012 * Math.exp(-7 * tt) * Math.cos(2 * Math.PI * 4 * tt) };
+        return { tt, roll: rock + 0.15, dx: rock * 0.033, lift: tt >= 1 / 12 && tt < 2 / 12 ? 0.012 : 0, tilt: tt < 1 / 12 ? -0.06 : tt < 2 / 12 ? 0.03 : 0, jolt: 0.012 * Math.exp(-7 * tt) * Math.cos(2 * Math.PI * 4 * tt) };
     }
     // a figure's or a live thing's paint as the night painting has it where it stands: the
     // painting's grade on it without the lights, and what the lights add over it
@@ -2919,8 +2949,13 @@ const Town = (() => {
         if (pose && !gone) {
             const cx = M.x0 + 0.68 + pose.dx, cy = y + 0.12 + 0.033 + pose.lift, a = c.pt([cx, cy, cz]), sc = c.scaleAt([cx, cy, cz]);
             const L = sc * 0.122, D = sc * 0.066, col = (k) => mix(nightPaint(c, k, [0, 0.6, -0.8], [cx, cy, cz], 1.1), tgtA(mix(k, VENDL, 0.08)), 0.82);   // (lit by what comes into the tray from the window above)
-            P.dab(g, a[0], a[1] + D * 0.5, L * 0.6, D * 0.14, 0, nightPaint(c, VM.dark, [0, 1, 0], [cx, y + 0.12, cz]), { alpha: 0.8 });   // its shadow on the tray's floor
+            const fl = c.pt([cx, y + 0.12 + 0.033, cz]);
+            P.dab(g, fl[0], fl[1] + D * 0.5, L * 0.6, D * 0.14, 0, nightPaint(c, VM.dark, [0, 1, 0], [cx, y + 0.12, cz]), { alpha: 0.8 * clamp(1 - pose.lift / 0.3) });   // its shadow on the tray's floor
+            // (the can is inside the tray: what of it is above the opening is behind the machine's front)
+            const cl = (u, v) => c.pt([M.x0 + (M.x1 - M.x0) * u, y + v, M.z - 0.004]);
+            g.save(); P.path(g, [cl(0.445, 0.38), cl(0.915, 0.38), cl(0.915, -0.2), cl(0.445, -0.2)]); g.clip();
             can(g, a[0], a[1], L, D, pose.roll, col, { tilt: pose.tilt, hl: VENDL });
+            g.restore();
         }
         // the flap: smoked plastic hung from its hinge, swinging a little when the can lands
         const j = pose && !gone ? pose.jolt : 0, top = 0.38, bot = 0.115, fz = M.z - 0.004 - j;
