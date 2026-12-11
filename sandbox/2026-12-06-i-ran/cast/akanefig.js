@@ -1689,17 +1689,39 @@ const AkaneFig = (() => {
         if (K.lash2) ln(b(K.lash2), 'la2', { w: Cel.LINE, color: Cel.INK, taper: [0.2, 0.9], tip: 0.1 });
         if (K.brow) Cel.line(g, b(K.brow), { wLocal: Math.max(Cel.local(g, Cel.FINE), 1.9), profile: (u) => 0.55 + 0.6 * Math.sin(Math.PI * Math.min(1, 0.1 + u)), color: C.strand, seed: 'tkbw', taper: [0.15, 0.4], tip: 0.3 });
         if (K.mouth) ln(b(K.mouth), 'mo', { taper: [0.25, 0.25] });
-        if (K.eye) Cel.eye(g, K.eye, { noBrow: true, open: K.open ?? 0.52, look: K.look ?? [0, 5], lightT: st.t });
+        if (K.eye) Cel.eye(g, K.eye, { noBrow: true, open: 0.91 - 0.4 * st.wind, look: K.look ?? [0, 5], lightT: st.t });
         if (K.blush) Cel.blush(g, ...b([K.blush.slice(0, 2)])[0], { color: C.blush, n: K.blush[2], len: 5.5, gap: 4.5, wLocal: Math.max(Cel.local(g, Cel.FINE * 1.15), 0.95) });
         // the lock over her shoulder, from under the hair
         pc(dr(b(K.lock)), C.hair, 'lk', { shade: K.lockShade.map((s) => [dr(b(s)), C.hairDark]) });
         K.lockLines.forEach((l, i) => ln(dr(b(l)), 'lk' + i, { color: C.strand, tip: 0.15 }));
         // the hair: the crown's strand, then the mass with the long hair falling from it
         pc(b(K.tuft), C.hair, 'tf', { line: { w: Cel.FINE } });
+        // The ends clear her shoulder before she faces the lens. One lock
+        // breaks away from the crown and two from behind the ear.
+        if (K.th === 88 || K.th === 105) {
+            const wind = K.th === 88 ? st.wind : 0.2;
+            for (const [j, width] of [1, 0.78, 0.5].entries()) {
+                const end = 155 + wind * width * 62, h = 75 + 54 * j;
+                pc([[95, -65], [121, -36], [144, 9 + j * 8], [end, h],
+                    [end - 3, h + 62, 1], [end - 10, h + 14], [136, 52], [89, -12]],
+                    j === 1 ? C.hairDark : C.hair, 'wind' + j, { line: { w: Cel.FINE } });
+            }
+        }
         pc(hairOf(K.hair), C.hair, 'hr', {
             shade: [...K.hairShade.map((s) => [hairOf(s), C.hairDark]), ...K.hairLight.map((s) => [b(s), C.hairLight])],
             inside: (gg) => K.hairLines.forEach((l, i) => Cel.line(gg, hairOf(l), { w: Cel.FINE, color: C.strand, seed: 'th' + i, taper: [0.3, 0.3], tip: 0.2 })),
         });
+        if (K.th === 88 || K.th === 105) {
+            // Forehead and lashes are in profile. The fringe is staggered
+            // against the upper lid, leaving the iris visible.
+            for (const [j, x] of [-96, -81, -65, -44].entries()) {
+                const u = x - st.wind * (7 - j);
+                const lock = [[x + 25, -101], [x, -66], [u, -35], [u + 16, -8 - j * 4, 1], [x + 12, -43], [x + 22, -68]];
+                Cel.fill(g, lock, C.hair);
+                ln(lock.slice(0, 5), 'curl' + j, { color: C.strand });
+                Cel.fill(g, [[x + 9, -72], [x + 22, -96, 1], [x + 14, -75], [x + 19, -82, 1], [x + 4, -59, 1]], C.hairLight);
+            }
+        }
         // her ear in front of the hair tucked behind it, the wisp before it, the clip
         pc(b(K.ear), C.skin, 'er');
         K.earLines.forEach((l, i) => ln(b(l), 'er' + i, { taper: [0.3, 0.3] }));
@@ -1922,7 +1944,7 @@ const AkaneFig = (() => {
     };
     // ---- K5: three quarters, 48° (her body 55°): the far eye a narrow slit past the bridge
     PK[5] = {
-        th: 48, swing: 45, fallL: 30, fallR: 0, fallY: [-30, 60], box: [-34, 118],
+        th: 48, open: 0, swing: 45, fallL: 30, fallR: 0, fallY: [-30, 60], box: [-34, 118],
         body: {
             farSleeve: [[-50, 102, 1], [-68, 108], [-86, 124], [-95, 146], [-90, 162, 1], [-80, 150], [-70, 130], [-58, 116]],
             torso: [[-20, 92], [-40, 96], [-62, 106], [-80, 124], [-88, 156], [-88, 200], [-82, 250], [-76, 300], [-74, 360], [-76, 430, 1], [112, 430, 1], [112, 140], [92, 106], [50, 94]],
@@ -2015,17 +2037,21 @@ const AkaneFig = (() => {
         if (P.box) boxRising(g, P.box[0], P.box[1]);
     }
 
-    // which drawing at t: K0 until 16 frames before 107.08 s, then one every two frames
+    // Expose the change of silhouette before the final cel. The weight
+    // stays over the back shoulder for three drawings at the first profile.
     const T65 = () => (typeof Song !== 'undefined' ? Song.B(65) : 2570 / 24);
-    const turnIndex = (t) => { const k = Math.round((t - T65()) * 24) + 16; return k < 0 ? 0 : Math.min(8, 1 + (k >> 1)); };
+    const turnIndex = (t) => {
+        const f = Math.round((t - T65()) * 24);
+        return [-30, -26, -22, -16, -14, -12, -10, -8, -6, -4, -2].filter(at => f >= at).length;
+    };
     function turnFig(g, cam, x, z, L, o) {
         const t = o.t ?? 0, i = o.key ?? turnIndex(t), tw = Cel.twos(t);
         // Where a scene loads her traced cel (cast/akanecel.js), the turn lands on it: the back
         // view and its first move are the authored drawings, at the cel's size, and from the
         // drawing in which she faces us she is the cel (AkaneCel.arrive).
         const traced = !o.at && !o.face && typeof AkaneCel !== 'undefined' && AkaneCel.boxReady();
-        if (traced && i >= 2) {
-            AkaneCel.arrive(g, i - 2, t);
+        if (traced && i >= 6) {
+            AkaneCel.arrive(g, Math.min(6, i - 4), t);
             return { close: true, key: i };
         }
         const A3 = o.at ?? (traced ? AT.traced : AT.akane);
@@ -2040,7 +2066,8 @@ const AkaneFig = (() => {
         g.translate(A3[0], A3[1]);
         g.scale(A3[2], A3[2]);
         if (PK[i]) portKey(g, PK[i], { ph: 1.2 + i * 0.9, t });
-        else turnKey(g, TK[i], { draught: i === 0 ? (o.draught ?? 1) * 7 : 0, ph: tw * (TAU / 2.3), t });
+        else turnKey(g, TK[i], { wind: clamp(1 + (t - T65() + 16 / 24) * 3),
+            draught: i === 0 ? (o.draught ?? 1) * 7 : 15, t, ph: tw * (TAU / 2.3), t });
         g.restore();
         return { key: i };
     }

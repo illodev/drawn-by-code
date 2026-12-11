@@ -197,13 +197,18 @@
         Night.back(g, env, v, t, { between, pose });
         Night.fore(g, env, v, t, { pose });
     }
+    // Expose the negative after the flash has decayed. A second print can be
+    // seen in the last train, even if playback seeks straight to that shot.
+    function negatives(env) {
+        return FLASH.map((f, i) => Motion.sprite('i-ran/solo/negative/' + i,
+            { x: 0, y: 0, w: 1440, h: 1080 }, Math.min(env.k, 0.5), (gg) => {
+                Cel.begin(gg, env);
+                boothFrame(gg, f + 5 / 24, env, i);
+            }));
+    }
     function booth(g, t, env) {
         if (t < T(122)) return boothFrame(g, t, env, poseAt(t));
-        // the strip: each picture is the booth's frame at its flash, painted once
-        const pics = FLASH.map((f, i) => Motion.sprite(`i-ran/solo/booth${i}`, { x: 0, y: 0, w: 1440, h: 1080 }, env.k ?? 1, (gg) => {
-            Cel.begin?.(gg, env);
-            boothFrame(gg, f + 1 / 24, env, i);
-        }));
+        const pics = negatives(env);
         Night.back(g, env, 'strip', t, {
             frame: (gg, i, quad) => Motion.quad(gg, pics[i].canvas, quad, 8),
         });
@@ -349,6 +354,7 @@
             else Stage.leader.draw(g, t, env);
         },
         post: () => ({}),
+        negatives,
         dev: { PH, FLASH, CH, poseAt, ready },
     };
 })();
