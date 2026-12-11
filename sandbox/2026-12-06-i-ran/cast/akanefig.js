@@ -2067,7 +2067,7 @@ const AkaneFig = (() => {
         g.scale(A3[2], A3[2]);
         if (PK[i]) portKey(g, PK[i], { ph: 1.2 + i * 0.9, t });
         else turnKey(g, TK[i], { wind: clamp(1 + (t - T65() + 16 / 24) * 3),
-            draught: i === 0 ? (o.draught ?? 1) * 7 : 15, t, ph: tw * (TAU / 2.3), t });
+            draught: i === 0 ? (o.draught ?? 1) * 7 : 15, ph: tw * (TAU / 2.3), t });
         g.restore();
         return { key: i };
     }

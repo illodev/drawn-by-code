@@ -55,10 +55,10 @@ const Souvenir = (() => {
         g.fillStyle = ink;
         g.textBaseline = 'middle';
         g.textAlign = 'left';
-        g.font = 'bold 29px sans-serif'; g.fillText('普通乗車券', -290, -100);
+        g.font = 'bold 29px "Noto Sans CJK JP", "IPAGothic", sans-serif'; g.fillText('普通乗車券', -290, -100);
         g.font = '15px monospace'; g.fillText('KAMOME  LINE', -287, -67);
-        g.font = 'bold 57px sans-serif'; g.fillText('海岸前', -298, -5);
-        g.font = 'bold 25px sans-serif'; g.fillText('から', -103, 2);
+        g.font = 'bold 57px "Noto Sans CJK JP", "IPAGothic", sans-serif'; g.fillText('海岸前', -298, -5);
+        g.font = 'bold 25px "Noto Sans CJK JP", "IPAGothic", sans-serif'; g.fillText('から', -103, 2);
         g.font = 'bold 32px monospace'; g.fillText('8.14   21:48', -292, 92);
         for (const y of [-49, 42]) rect(g, -299, y, 594, 2.3, ink);
         g.restore();
@@ -76,7 +76,7 @@ const Souvenir = (() => {
             g.translate(0, 234);
         }
         g.restore();
-        g.font = 'bold 26px sans-serif'; g.textAlign = 'center';
+        g.font = 'bold 26px "Noto Sans CJK JP", "IPAGothic", sans-serif'; g.textAlign = 'center';
         g.fillStyle = '#6f508f'; g.fillText('フォト ポッケ', 0, 465);
         g.font = 'bold 21px monospace'; g.fillStyle = '#eb7441'; g.fillText('8.14', 106, 492);
         for (const x of [-120, 120]) {

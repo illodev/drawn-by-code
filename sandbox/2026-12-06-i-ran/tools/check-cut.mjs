@@ -27,11 +27,12 @@ for (let frame = 0; frame < total; frame++) {
     const t = frame / scene.fps;
     const active = film.segAt(t);
     assert.notEqual(active, Stage.leader, 'Missing segment at ' + frame);
+    assert.ok(!active.board, 'Pencil test at ' + frame);
     const actual = active.shots.filter(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
     assert.equal(actual.length, 1, 'Expected exactly one shot at ' + frame);
     assert.equal(actual[0][2], Motion.shotAt(scene.shots, t).name, 'Shot mismatch at ' + frame);
 }
-for (const [frame, name] of [[3312, 'He rests'], [6445, 'He laughs'], [6722, 'The empty seat'], [7303, 'つづく']]) {
+for (const [frame, name] of [[967, 'Headphones on'], [968, 'PLAY'], [3312, 'He rests'], [6445, 'He laughs'], [6722, 'The empty seat'], [7303, 'つづく']]) {
     assert.equal(Motion.shotAt(scene.shots, frame / scene.fps).name, name);
 }
 assert.deepEqual(Stride.stride(0), Stride.stride(1));
@@ -44,4 +45,9 @@ for (let i = 0; i <= 100; i++) {
         assert.ok(Math.abs(travel - 4 * i / 100) < 0.02);
     }
 }
+// Catch stale manifests in the labelled review cut.
+load('sandbox/2026-12-06-i-ran/dev/introb/scene.js');
+assert.deepEqual(Motion.def.uses, scene.uses);
+assert.equal(Motion.def.duration, scene.duration);
+assert.equal(Motion.def.fps, scene.fps);
 console.log(scene.shots.length + ' shots, ' + total + ' frames at ' + scene.fps + ' fps.');
