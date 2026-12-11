@@ -3,14 +3,9 @@
 // against speed lines, the road at speed, she picks the walkman up, the run towards us, she is
 // at the crossing, she is on the footbridge, and on the band's stop a painted still.
 //
-// This file is the block: its cuts (on bar lines, from Song.B), its joins, the speed lines and
-// the painted still. The places are sets/crossing.js's and sets/road.js's; Riku running is his
-// figure's (cast/rikufig.js on the crowd rig's run); Akane hers (cast/akanefig.js). A shot whose
-// view is not painted yet is left out (the film shows the leader there); a figure not drawn yet
-// stands in as the crowd kit's (Mob), for the lead's stills only.
-//
-// Needs Cel, CelPaint, CelFilm, Song, Seg/Stage, Crossing, Road, Mob, Akane; RikuFig and AkaneFig
-// when they are in; AkaneCel (her traced close-up) for the face in the still's sky.
+// The profile run uses Stride against the speed lines and Shopfronts.
+// Crossing supplies the other views, RikuFig the frontal run, AkaneFig
+// the pickups and AkaneCel the face above the street.
 (() => {
     const B = Song.B, twos = Song.twos, W = 1440, H = 1080;
     const T73 = B(73), T74 = B(74), T75 = B(75), T76 = B(76), T77 = B(77), T78 = B(78), T79 = B(79), T80 = B(80), T81 = B(81);
@@ -103,26 +98,17 @@
         g.restore();
     }
     // a close camera at his side, waist up: the eye 1.6 m to his left at chest height
-    let closeCam = null;
-    function close(g, t, env) {
+    function close(g, t) {
         speedLines(g, t);
-        if (!closeCam) closeCam = CelPaint.camera({ eye: [-1.6, 1.25, 0], target: [0, 1.15, 0], f: 1500, cx: W / 2 - 60, cy: H / 2 });
-        const tt = twos(t, T74), ph = ((tt - T74) * RUN) / (2 * RSTRIDE);
-        // lit as he is on the road at that moment (the road's night and its lamps sweeping over him), as in the next shot
-        const w = runAt(t), L = typeof Road !== 'undefined' && Road.light ? Road.light(RX, w.z, 1, t) : (col) => CelPaint.C(col);
-        // running hard: mouth open, hair in the wind, a bead of sweat flying off his near temple
-        // from the shot's third beat (its age in seconds; the figure draws it on twos and drops it)
-        const bead = tt - (T74 + 2 * beat);
-        runner(g, closeCam, { x: 0, z: 0, ph, psi: 0 }, L, { mouth: 'open', hairWind: 1, ...(bead >= 0 ? { sweat: bead } : {}) });
+        const ph = (t - T74) / (beat * 2);
+        Stride.street(g, [780, 1975, 1080], ph, 'avenue', 0.22, false);
     }
 
-    // ------------------------------------------------------------------ bar 75: the road at speed
-    // The walk's pan, the same camera, the other way: he runs screen-left up the road between the
-    // store and the crossing (sets/road.js paints those lots for the pan).
     function road(g, t, env) {
-        const w = runAt(t), c = Road.back(g, env, 'pan', t, { z: w.z, run: RUN });
-        runner(g, c, { ...w, x: RX, psi: 0 }, Road.light(RX, w.z, 1, t));
-        Road.fore(g, env, 'pan', t, { z: w.z, run: RUN });
+        const metres = (t - T75) * RUN;
+        Shopfronts.back(g, env, metres, false);
+        Stride.street(g, [720, 1000, 410], (t - T74) / (2 * beat), 'avenue');
+        Shopfronts.fore(g, metres);
     }
 
     // ------------------------------------------------------------------ bar 76: she picks it up
@@ -348,7 +334,7 @@
     const SHOTS = [
         [T73, T74, 'Out', out, () => has('front')],
         [T74, T75, 'The run', close, () => true],
-        [T75, T76, 'The road at speed', road, () => typeof Road !== 'undefined'],
+        [T75, T76, 'The road at speed', road, () => typeof Shopfronts !== 'undefined'],
         [T76, T77, 'She picks it up', mat, () => has('mat')],
         [T77, T78, 'Towards us', run, () => has('run')],
         [T78, T79, 'At the crossing', atCrossing, () => has('crossing')],

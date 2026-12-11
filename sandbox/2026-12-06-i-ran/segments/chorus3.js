@@ -6,7 +6,7 @@
 //
 // This file is the block: its cuts, the run's one clock (the legs never jump at a cut), the
 // footfall rings, the walkman's fall. The places are sets/air.js's (Air); the sky's events
-// sets/skyev.js's (SkyEv); the figures cast/akanefig.js's and cast/rikufig.js's; the walkman
+// sets/skyev.js's (SkyEv); the figures cast/stride.js's and cast/paircel.js's; the walkman
 // cast/walkman.js's. A shot whose place or figures are not drawn yet is left out (the leader).
 (() => {
     const B = Song.B, twos = Song.twos;
@@ -16,15 +16,11 @@
     const G = (name) => { try { return eval(`typeof ${name} !== 'undefined' ? ${name} : null`); } catch (e) { return null; } };
     const fn = (obj, key) => { const o = G(obj); return o && typeof o[key] === 'function' ? o[key].bind(o) : null; };
     const view = (obj, v) => { const o = G(obj); return !!o && !!o.VIEWS && !!o.VIEWS[v]; };
-    const camOf = (c) => {
-        const f = (x, y, z) => { const p = c.pt ? c.pt([x, y, z]) : c.P({ x, y, z }); return c.pt ? [p[0], p[1], c.scaleAt([x, y, z])] : [p.x, p.y, p.s]; };
-        f.eye = c.eye; f.fwd = c.fwd; return f;
-    };
     const T = (n) => B(n);
 
     // the run's one clock from bar 149: distance and the legs' phase (the right foot lands on whole numbers)
     function runAt(t) {
-        const tt = twos(t, T(149)), d = (tt - T(149)) * RUN;
+        const tt = twos(t, T(149)), d = (t - T(149)) * RUN;
         return { d, ph: d / (2 * RSTRIDE), tt };
     }
     // the footfalls so far (their times): every half cycle, hers a half step before his
@@ -35,20 +31,25 @@
     };
     // the pair in a view of the air: she a half step ahead (lead 0.5 m), hand in hand
     function pair(g, v, t, o = {}) {
-        const c = Air.cam(v), m = Air.VIEWS[v].marks ?? {}, line = m.run ?? [0, 0, 20], w = runAt(t);
-        const x = line[0], z = line[1] + (o.dz ?? 0), y = line[2] ?? 0, L0 = Air.light(v, x, y, z, t), L = o.tint ? (col, k) => o.tint(L0(col, k)) : L0;
-        const cam = camOf({ ...c, pt: c.pt ? (p) => c.pt([p[0], p[1] + y, p[2]]) : undefined, scaleAt: c.scaleAt ? (p) => c.scaleAt([p[0], p[1] + y, p[2]]) : undefined, P: c.P ? (p) => c.P({ ...p, y: p.y + y }) : undefined });
-        cam.y0 = y;
+        const c = Air.cam(v), m = Air.VIEWS[v].marks ?? {}, line = m.run ?? [0, 0, 20];
+        const x = line[0], z = line[1] + (o.dz ?? 0), y = line[2] ?? 0;
         // (the curve's slow push-in zooms the painting about the runners' middle: they go with it)
         const zm = v === 'curve' && Air.VIEWS.curve.zoom ? Air.VIEWS.curve.zoom(t, o) : 1;
         if (zm !== 1) { const mid = c.pt([x, y + 0.8, z]); g.save(); g.translate(mid[0], mid[1]); g.scale(zm, zm); g.translate(-mid[0], -mid[1]); }
-        for (const f of falls(t)) SkyEv.ring(g, c, [x, y, z], f, t);
-        // (cast/pairair.js places her from HIS mark, ahead and to his right along psi, a quarter cycle on)
-        // (by depth: from the front, psi with cos < 0, she runs ahead of him and so nearer the lens:
-        // he is drawn first; in the other views she is the farther and goes first)
-        const her = () => AkaneFig.airRun(g, cam, x, z, L, { ph: w.ph, t, hand: 'riku', view: v, camera: c, psi: o.psi ?? 0, ...o });
-        const him = () => RikuFig.run(g, cam, x, z, L, { ph: w.ph, t, camera: c, hand: 'akane', walkman: o.walkman ?? false, phones: o.phones ?? false, psi: o.psi ?? 0, look: o.look ?? 0 });
-        if (Math.cos(o.psi ?? 0) < 0) { him(); her(); } else { her(); him(); }
+        const [u, v0] = c.pt([x, y, z]), scale = c.scaleAt([x, y, z]);
+        // Keep clear of the top of the frame on the low-angle lenses.
+        const size = scale * 1.74 / 400;
+        const margin = Math.max(0, 452 * size + 22 - v0);
+        const drift = v === 'cloudtops' ? (0.5 - smooth(T(157), T(159), t)) * 225 : 0;
+        for (const lead of [0, 0.5]) {
+            for (const f of falls(t, lead)) {
+                const px = u + drift + (lead ? -207 : 3) * size;
+                const py = v0 + margin - (lead ? 17 : 0) * size;
+                SkyEv.ring(g, null, [px + (t - f) * scale * 1.8, py, scale], f, t,
+                    { tilt: 0.16, R: lead ? 0.7 : 0.83, life: 0.42, a: 0.72 });
+            }
+        }
+        Stride.pair(g, u + drift, v0 + margin, size, (t - T(149)) / (2 * beat), t < T(153));
         if (zm !== 1) g.restore();
     }
     const air = (v) => (g, t, env, o = {}) => {
@@ -133,24 +134,18 @@
         Air.fore?.(g, env, v, t, { z: run.d });
     }
     // 163–164: he laughs, then she does
-    function laughs(g, t, env) {
-        const k = smooth(T(163), T(163) + beat * 2, twos(t, T(163)));
-        if (t < T(163) + beat * 2) RikuFig.laugh(g, env, t, { k, look: 'akane', back: (gg) => Air.back(gg, env, 'morning', t, { soft: 1 }) });
-        else AkaneFig.laugh(g, env, t, { k: smooth(T(163) + beat * 2, T(164), twos(t, T(163))), back: (gg) => Air.back(gg, env, 'morning', t, { soft: 1 }) });
+    function laughs(g, t) {
+        Stride.laugh(g, t);
     }
-    // 164–165: the white. The beam's light goes out: on the downbeat the frame burns to white
-    // (SkyEv.white blooms the picture under it as it goes), holds, then thins into the empty
-    // morning sky. Under the burn, her laugh goes on; past the middle, the morning is painted under it.
     function white(g, t, env) {
         const k = smooth(T(164), T(165), t);
-        // (until the laughs are drawn, the white burns over the morning from its first frame)
-        if (k < 0.55 && has(['RikuFig', 'laugh'], ['AkaneFig', 'laugh'])) laughs(g, t, env);
+        if (k < 0.55) laughs(g, t);
         else Air.back(g, env, 'morning', t, {});
         SkyEv.white(g, k, { x: 720 });
     }
 
     const has = (...fs) => fs.every(([o, k]) => !!fn(o, k));
-    const figs = () => has(['AkaneFig', 'airRun'], ['RikuFig', 'run'], ['SkyEv', 'ring'], ['Air', 'light']);
+    const figs = () => typeof Stride !== 'undefined' && has(['SkyEv', 'ring']);
     const SHOTS = [
         [T(149), T(151), 'Over the roofs', air('roofs'), () => view('Air', 'roofs') && figs()],
         [T(151), T(153), 'The wires', air('wires'), () => view('Air', 'wires') && figs()],
@@ -160,7 +155,7 @@
         [T(157), T(159), 'The cloud tops', air('cloudtops'), () => view('Air', 'cloudtops') && figs()],
         [T(159), T(161), 'The coast', air('coast'), () => view('Air', 'coast') && figs()],
         [T(161), T(163), 'The curve of the world', (g, t, env) => air('curve')(g, t, env, {}), () => view('Air', 'curve') && figs()],
-        [T(163), T(164), 'He laughs', laughs, () => has(['RikuFig', 'laugh'], ['AkaneFig', 'laugh']) && view('Air', 'morning')],
+        [T(163), T(164), 'He laughs', laughs, () => true],
         [T(164), T(165), 'White', white, () => view('Air', 'morning') && has(['SkyEv', 'white'])],
     ].filter((s) => { try { return s[4](); } catch (e) { return false; } });
     Seg.chorus3 = {

@@ -1,5 +1,5 @@
-// i-ran · the outro (bars 165–185, 271.83–304.96 s): morning. Staged in brief.md («Outro,
-// staged»). The avenue wakes; the first train; the greengrocer; the store in the morning with something orange
+// i-ran · the outro (bars 165–185, 271.83–304.33 s): morning. Staged in brief.md («Outro,
+// staged»). The avenue wakes; the first train; a print on the empty seat; the store in the morning with something orange
 // small on the pavement; the walkman where it fell, its reels still turning, a gull lands and looks
 // at it, the closing credits rolling up one side; the tape runs out; the camera rises to the
 // morning sky and one small round cloud going away; つづく and the signature; the fade.
@@ -16,7 +16,7 @@
     const G = (name) => { try { return eval(`typeof ${name} !== 'undefined' ? ${name} : null`); } catch (e) { return null; } };
     const fn = (obj, key) => { const o = G(obj); return o && typeof o[key] === 'function' ? o[key].bind(o) : null; };
     const view = (obj, v) => { const o = G(obj); return !!o && !!o.VIEWS && !!o.VIEWS[v]; };
-    const T = (n) => B(n), END = B(185);
+    const T = (n) => B(n), END = 7304 / 24;
 
     // ------------------------------------------------------------------ the credits' roll
     // The closing credits of an anime ending: the role small in Japanese, the name under it, rolling
@@ -49,11 +49,19 @@
         g.save();
         g.textAlign = 'center';
         g.lineJoin = 'round';
-        g.font = '120px "IPAGothic", sans-serif';
+        // Ink the kana here. Rendering the last card must also work on
+        // machines without a Japanese font installed.
+        const title = new Path2D(
+            'M-163 -53 C-121 -68 -76 -81 -76 -47 Q-76 -13 -133 -8 ' +
+            'M-46 -53 C-4 -68 41 -81 41 -47 Q41 -13 -16 -8 ' +
+            'M18 -95 l10 12 M35 -102 l10 12 ' +
+            'M143 -92 Q122 -74 93 -54 Q86 -49 93 -44 Q126 -22 149 0'
+        );
         g.translate(720, 520);
         g.scale(a, a);
-        g.strokeStyle = '#3a2a2e'; g.lineWidth = 14; g.strokeText('つづく', 0, 0);
-        g.fillStyle = '#fffaf0'; g.fillText('つづく', 0, 0);
+        g.lineCap = 'round';
+        g.strokeStyle = '#3a2a2e'; g.lineWidth = 24; g.stroke(title);
+        g.strokeStyle = '#fffaf0'; g.lineWidth = 12; g.stroke(title);
         g.restore();
         if (!s) return;
         g.save();
@@ -80,13 +88,6 @@
         Crossing.back(g, env, 'crossingDawn', t, { dawn: 1, train: { at: T(168) + beat * 2 } });
         Crossing.fore(g, env, 'crossingDawn', t, { dawn: 1 });
     }
-    // 170–173: back on the avenue, side-on: the greengrocer carries a crate from his handcart to the
-    // stall, sets it down, squares it, looks down at the cat watching him. His hands wait on the
-    // user's approval of their hand check (dev/road/hands-grocer.jpg): until then the shot is left out.
-    const GROCER_APPROVED = false;
-    function grocer(g, t, env) {
-        Avenue.sideBack(g, env, 'adawn', t, { z: Avenue.dawnZ(t), grocer: GROCER_APPROVED });
-    }
     // 173–175: the store in the morning: the night gone out of its sign, the delivery's trays by the
     // doors, the doors sliding open for nobody and closing; low on the pavement, something orange
     function store(g, t, env) {
@@ -112,12 +113,22 @@
     function sky(g, t, env) {
         Air.back(g, env, 'morning', t, { rise: smooth(T(181), T(182), t), cloud: { away: (t - T(181)) / (END - T(181)) } });
         tsuzuku(g, t);
+        // CelFilm grades pixels but has no fade option. Expose to black
+        // in the actual frame, reaching it on the last drawing.
+        const fade = smooth(B(184), END - 1 / Song.FPS, t);
+        if (fade > 0) {
+            g.save();
+            g.globalAlpha = fade;
+            g.fillStyle = '#000';
+            g.fillRect(0, 0, Stage.W, Stage.H);
+            g.restore();
+        }
     }
 
     const SHOTS = [
         [T(165), T(168), 'The avenue wakes', shutters, () => view('Avenue', 'dawn')],
         [T(168), T(170), 'The first train', firstTrain, () => view('Crossing', 'crossingDawn')],
-        [T(170), T(173), 'The greengrocer', grocer, () => GROCER_APPROVED && !!fn('Avenue', 'sideBack') && !!fn('Avenue', 'dawnZ')],
+        [T(170), T(173), 'The empty seat', Souvenir.draw, () => !!Seg.solo.negatives],
         [T(173), T(175), 'The store in the morning', store, () => view('Crossing', 'frontDawn')],
         [T(175), T(181), 'The walkman', walkman, () => view('Crossing', 'pavement') && view('Crossing', 'pavement2') && !!fn('Crossing', 'lying') && !!fn('Crossing', 'gull')],
         [T(181), END, 'つづく', sky, () => view('Air', 'morning')],
@@ -130,8 +141,7 @@
             if (s) s[3](g, t, env);
             else Stage.leader.draw(g, t, env);
         },
-        // the fade: the last bar to black under the film's finish
-        post: (t) => ({ fade: smooth(B(184), END, t) }),
+        post: () => ({}),
         dev: { ROLL, roll, tsuzuku, GULL },
     };
 })();

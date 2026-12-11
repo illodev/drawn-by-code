@@ -2,17 +2,17 @@
 // him. Staged in brief.md («Chorus 2, staged»): under the aurora on the crest path, his shadow in
 // three colours; then one run that never stops while the world behind it is swapped on every bar
 // line (the avenue by night, the river at dawn, the rice fields at noon, the sea road at sunset,
-// a mountain road at night), he more worn in each, the round cloud always at the same place in
-// the sky, she twice in the picture holding his walkman out; on the band's second stop a painted
+// a mountain road at night), he more worn in each, the round cloud at the same place in
+// each open sky, she twice in the picture holding his walkman out; on the band's second stop a painted
 // still: he on his knees at the end of a pier, the cloud right above him.
 //
 // This file is the block: its cuts (on bar lines, from Song.B), the run's one clock across the
 // cuts, the wear, the three shadows and the still. The places are sets/journey.js's (and
-// avenue.js's night strip, town.js's crest path); the figures are theirs. A shot whose place is
+// shopfronts.js's night strip, town.js's crest path); the figures are theirs. A shot whose place is
 // not painted yet is left out (the film shows the leader there); a figure not drawn yet stands in
 // as the crowd kit's (Mob), for the lead's stills only.
 //
-// Needs Cel, CelPaint, Song, Seg/Stage, Mob; Journey, Town, Avenue, RikuFig, AkaneFig when they are in.
+// Needs Cel, CelPaint, Song, Seg/Stage, Mob; Journey, Town, Shopfronts, Stride, RikuFig, AkaneFig when they are in.
 (() => {
     const B = Song.B, twos = Song.twos;
     const T105 = B(105), T107 = B(107), T112 = B(112), T113 = B(113);
@@ -28,7 +28,7 @@
     // One run from bar 105 to bar 112: the legs' phase and the distance never jump at a cut (the
     // figure goes on unbroken; only the world behind him is swapped)
     function runAt(t) {
-        const tt = twos(t, T105), d = (tt - T105) * RUN;
+        const d = (t - T105) * RUN;
         return { d, ph: d / (2 * RSTRIDE) };
     }
     // the worlds, one a bar, and how worn he is in each (cumulative)
@@ -40,11 +40,6 @@
         { from: B(111), to: B(112), world: 'mountain', wear: { untucked: 1, dust: 1, sweat: 1, torn: 1, lace: 1, hairWild: 1 } },
     ];
 
-    // Riku running side-on in a world's camera: his figure on the crowd rig's run when it is in
-    function runner(g, c, x, z, L, ph, wear = {}) {
-        if (typeof RikuFig !== 'undefined' && RikuFig.run) return RikuFig.run(g, camOf(c), x, z, L, { psi: 0, ph, camera: c, phones: false, walkman: false, ...wear });
-        Mob.draw(g, camOf(c), 'riku', x, z, L, { psi: 0, ph, stride: 1.4, shade: 1 });
-    }
     // Akane where a world marks her, holding the walkman out to him as he passes
     function akane(g, c, m, L, t) {
         if (typeof AkaneFig !== 'undefined' && AkaneFig.draw) return AkaneFig.draw(g, camOf(c), m[0], m[1], L, { view: 'journey', t, hold: 'walkman', holdOut: 1, camera: c });
@@ -107,38 +102,35 @@
         const o = { t0: T105, dur: T107 - T105, z: w.d, run: true, events: ev };
         const c = T.back(g, env, v, t, S ? S.sky(env, v, t, ev, o) : o) ?? T.cam(v);
         if (S && S.auroraWash) S.auroraWash(g, v, t, 1);
-        const m = T.VIEWS[v].marks ?? {}, line = m.run ?? [-27.6, 0], x = line[0], z = line[1] + w.d, y0 = T.VIEWS[v].marks?.y ?? 7.5;
+        const m = T.VIEWS[v].marks ?? {}, line = m.run ?? [-27.6, 0], x = line[0], z = line[1] + m.dir * w.d, y0 = T.VIEWS[v].marks?.y ?? 7.5;
         const cam = (xx, yy, zz) => camOf(c)(xx, yy + y0, zz);
-        const tint = S && S.auroraLight ? S.auroraLight(t, 1).tint : null;
-        const L = T.under ? (col, k) => { const b = T.under(v, col, x, z, y0, t, k, ev); return tint ? tint(b, k) : b; } : (col) => CelPaint.C(col);
-        const foot = cam(x, 0, z), lifted = { ...c, pt: (p) => c.pt([p[0], p[1] + y0, p[2]]), scaleAt: (p) => c.scaleAt([p[0], p[1] + y0, p[2]]) };
-        shadows(g, (e) => runner(e, lifted, x, z, L, w.ph), foot, shadowSet(c, [x, y0, z], t));
-        runner(g, lifted, x, z, L, w.ph);
+        // The crest camera faces the opposite bank. Its z decreases as it
+        // tracks him. Moving in +z instead left the frame after one second.
+        const foot = cam(x, 0, z);
+        const drawRunner = e => Stride.street(e, foot, w.ph, 'crest', 0, false);
+        shadows(g, drawRunner, foot, shadowSet(c, [x, y0, z], t));
+        drawRunner(g);
         if (T.fore) T.fore(g, env, v, t, { z: w.d, run: true });
     }
 
     // ------------------------------------------------------------------ bars 107–112: the world changes
     function world(g, t, env) {
         const W0 = WORLDS.find((w) => t >= w.from - 1e-6 && t < w.to - 1e-6) ?? WORLDS[WORLDS.length - 1];
-        // (one clock for his legs and for the ground: the drawings are counted from bar 105, as runAt's
-        // are. Counted from each world's own first frame, the camera was a frame off his legs in
-        // three bars of five: the ground jumped on the frames his drawing held, and came back)
-        const w = runAt(t), dz = (twos(t, T105) - W0.from) * RUN;
-        let c;
-        // bar 107: the avenue at night with every shop shuttered (sets/road.js 'pan', o.shut), him
-        // running screen-left up its middle from z 6.5
-        const AZ = 6.5 + dz;
-        if (W0.world === 'avenue') c = Road.back(g, env, 'pan', t, { z: AZ, run: RUN, shut: 1 });
+        const w = runAt(t), dz = (t - W0.from) * RUN;
+        if (W0.world === 'avenue') {
+            Shopfronts.back(g, env, dz, true);
+            Stride.street(g, [720, 1000, 410], w.ph, W0.world, clamp(w.d / 56));
+            Shopfronts.fore(g, dz);
+            return;
+        }
         // the round cloud goes between the world's far part (sky, ground, distance) and its near one
-        else c = J().back(g, env, W0.world, t, { z: dz, d: w.d, between: (gg) => roundCloud(gg, env, t, W0.world) }) ?? J().cam(W0.world, dz);
-        if (W0.world === 'avenue') roundCloud(g, env, t, W0.world);
+        const c = J().back(g, env, W0.world, t, { z: dz, d: w.d, between: (gg) => roundCloud(gg, env, t, W0.world) }) ?? J().cam(W0.world, dz);
         // the journey's camera z is his own z (a bar runs z 0…8.2); she stands at her world's mark as he passes
         const M = J()?.MARKS?.[W0.world] ?? {}, x = J()?.LINE?.x ?? -0.6, z = dz;
-        const L = W0.world === 'avenue' ? Road.light(-0.6, AZ, 1.2, t, { shut: 1 }) : J().light(W0.world, x, z, 0, t);
         if (W0.akane && M.akane) akane(g, c, M.akane, J().light(W0.world, M.akane[0], M.akane[1], 0, t), t);
-        runner(g, c, W0.world === 'avenue' ? -0.6 : x, W0.world === 'avenue' ? AZ : z, L, w.ph, W0.wear);
-        if (W0.world === 'avenue') Road.fore(g, env, 'pan', t, { z: AZ, run: RUN, shut: 1 });
-        else if (J().fore) J().fore(g, env, W0.world, t, { z: dz });
+        const foot = camOf(c)(x, 0, z);
+        Stride.street(g, foot, w.ph, W0.world, clamp(w.d / 56));
+        if (J().fore) J().fore(g, env, W0.world, t, { z: dz });
     }
 
     // ------------------------------------------------------------------ bar 112: postcard 2
@@ -170,12 +162,13 @@
     const has = (o, k) => !!o && !!(o.VIEWS ?? o.WORLDS ?? {})[k];
     const SHOTS = [
         [T105, T107, 'Under the aurora', aurora, () => typeof Town !== 'undefined' && !!Town.VIEWS.crest],
-        [T107, T112, 'The world changes', world, () => !!J() && typeof Road !== 'undefined'],
+        [T107, T112, 'The world changes', world, () => !!J() && typeof Shopfronts !== 'undefined'],
         [T112, T113, 'Postcard 2', postcard, () => !!J() && !!J().cam],
     ].filter((s) => { try { return s[4](); } catch (e) { return false; } });
     Seg.chorus2 = {
         from: T105, to: T113,
-        shots: SHOTS.map(([a, b, name]) => [a, b, name]),
+        shots: SHOTS.flatMap(([a, b, name, draw]) => draw === world
+            ? WORLDS.map(w => [w.from, w.to, 'Run · ' + w.world]) : [[a, b, name]]),
         draw(g, t, env) {
             const s = SHOTS.find(([a, b]) => t >= a - 1e-6 && t < b - 1e-6);
             if (s) s[3](g, t, env);

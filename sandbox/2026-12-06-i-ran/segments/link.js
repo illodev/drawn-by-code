@@ -14,9 +14,8 @@
 // is sets/town.js's night (views under, tray, rest, sip, path, tilt). Riku is the stills' own
 // drawing (cast/stills/046.js, 048.js, 049.js: each still's figure alone, tools/plate.py
 // --figures), and he moves as cast/plate.js moves a figure: the drawing's own points displaced,
-// each by how much it belongs to what moves (RIG below). No figure of the rig is in this block:
-// its run, its turn and its drop to the ground were the worst of it (the trousers changed colour
-// from one drawing to the next, a stand became a sit in one drawing), and a still holds no run.
+// each by how much it belongs to what moves (RIG below). In 048 the
+// hand and forearm are drawn separately to carry the can to his face.
 //
 // Needs Song, Seg/Stage, Town, Plate and the three stills.
 (() => {
@@ -184,28 +183,85 @@
     // The cut is on the downbeat, onto the empty tray; the can comes down and hits its floor half
     // a beat later (the eye needs those frames to find the tray after the cut, and the clunk lands
     // on the off-beat); it hops, rocks and settles.
-    const CAN = T83 + beat / 2, REST = T84 - beat;
+    const CAN = T83 + beat / 2, REST = B(83, 3);
     function tray(g, t, env) {
         Town.back(g, env, 'tray', t, { t0: T83, dur: REST - T83, can: { at: CAN } });
     }
 
     // ------------------------------------------------------------------ bar 84: he rests
-    // Sitting against the machine, as the still frames him; the cut is on the fourth beat of bar 83.
-    // His eyes are shut and his head lies over to one side (a tilt in the picture's plane: the
-    // drawing has no bowed head in it, and a face slid down inside its hair is not one); a breath
-    // goes out of him, his shoulders sinking. Then he breathes in, deep: his chest and shoulders
-    // rise (the forearm on his knee and the hand on the ground stay where they rest), his head
-    // comes upright with them and his eyes open on the third beat of bar 84. From there the
-    // drawing is the still's own, and it holds while the air goes out.
-    // [seconds after the cut; the eyes in drawings on twos]
+    // 048 has a cassette in the hand that needs to be lifting the drink.
+    // Retain his face, shoulders and weight on the other hand. Reserve the
+    // elbow silhouette, then ink the missing trouser folds and the moving
+    // forearm in the 960 x 720 layout of this shot.
+    function seated(g, pose, lift) {
+        g.save();
+        const matte = new Path2D('M0 0H1440V1080H0Z M894 620H1012V705L943 750L910 693Z');
+        g.clip(matte, 'evenodd');
+        riku(g, 'rest', pose);
+        g.restore();
+
+        g.save();
+        g.scale(1.5, 1.5);
+        g.lineCap = g.lineJoin = 'round';
+        const paint = (d, fill, line, width = 1.3) => {
+            const path = new Path2D(d);
+            if (fill) { g.fillStyle = fill; g.fill(path); }
+            if (line) { g.strokeStyle = line; g.lineWidth = width; g.stroke(path); }
+        };
+        // At the cut the other end of the headphone cable is back at
+        // the store. Redraw the chest with the same breathing as the cel.
+        g.save();
+        g.translate(0, -6 * pose.breath);
+        paint('M440 405Q469 429 506 406L520 459L513 522L503 593L465 598L426 588L440 505Z', '#454736');
+        paint('M440 406Q464 435 490 421L479 446L501 430L481 464L456 467L466 509L446 477L454 523L431 542L445 513Z', '#8e8d55');
+        paint('M430 560L488 563L456 570L443 580L481 579L426 589Z', '#77764c');
+        paint('M446 465Q461 447 475 464Q498 444 508 462Q496 454 484 468L470 471Q463 455 446 465Z', '#d2bbaa', '#54443e', 0.75);
+        g.restore();
+
+        paint('M522 569Q559 491 584 467Q609 444 625 465Q639 496 636 544L621 585L588 623L569 597L548 632L521 641Z', '#54505b');
+        paint('M524 563Q576 453 604 459Q622 455 626 478L602 491Q574 532 554 582L564 548L548 586L539 609L527 615Z', '#89828b');
+        paint('M574 512Q606 453 622 473L610 496Q610 550 582 590L594 560L563 581L588 533Z', '#706975');
+        paint('M636 542L624 492L616 571L588 618L615 591Z', '#8e8387');
+        paint('M542 539Q585 447 614 460M582 479L553 555M593 479Q573 509 565 542M609 508L598 553', null, '#453f48', 0.9);
+
+        // A planted elbow. The wrist follows a circular arc, making a
+        // slight counter-move before the lift. The tin stays upright
+        // until its rim reaches his chin.
+        const skin = '#cf936e', shade = '#9c624f', ink = '#503838';
+        const theta = 1.97 + 1.68 * lift;
+        const ex = 629 - 16 * lift, ey = 449 - 4 * lift;
+        paint('M580 427Q611 429 626 434Q640 442 622 457Q601 456 570 452', '#c28b6a', ink);
+        paint('M572 447Q594 453 624 452L621 456L577 453Z', shade);
+        const wx = ex + 89 * Math.cos(theta), wy = ey + 89 * Math.sin(theta);
+        g.save();
+        g.translate(ex, ey);
+        g.rotate(theta);
+        paint('M-3 -18Q9 -19 44 -12L97 -9L94 10L63 9Q41 16 15 16Q-13 17 -13 3Q-14 -14 -3 -18Z', skin, ink);
+        paint('M-9 -11Q-1 -18 15 -15L86 -8L89 -5L38 -7Q-5 -12 -9 -6Z', shade);
+        paint('M5 8Q28 12 51 9L34 13L9 14Z', '#f7be8c');
+        g.restore();
+
+        // Palm behind the cylinder, fingers curling over the near side.
+        g.translate(wx, wy);
+        g.rotate(-0.15 - lift * 0.82);
+        paint('M-1 -10L-21 -23Q-32 -28 -38 -19L-34 -8L-31 13L-13 18L4 6Z', shade, ink);
+        Town.can(g, -22, 1, 62, 33, 0.4, c => c.map((v, i) => v * [0.72, 0.77, 0.85][i]), { tilt: Math.PI / 2 });
+        paint('M7 -10L-5 -18Q-12 -22 -21 -20L-35 -17Q-40 -12 -35 -10L-22 -13L-33 -10Q-39 -8 -35 -3L-22 -5L-34 -2Q-39 2 -34 5L-21 4L-30 6Q-35 10 -30 12L-17 13Q-9 13 3 8', skin, ink);
+        paint('M-31 10L-14 9L-4 5L4 3L1 8L-16 12Z', shade);
+        paint('M-33 -10L-19 -14L-12 -12M-33 -3L-19 -6L-12 -4M-32 5L-21 3L-13 4', null, '#875448', 0.9);
+        paint('M-34 -15L-22 -19L-15 -18M-34 -7L-29 -9', null, '#ffcf96', 1.3);
+        g.restore();
+    }
+
     FIG.rest.lift = 9; FIG.rest.swell = 0.011;
     const WAKE = { head: [0.75, 1.33], half: 14, open: 15 };
     function rest(g, t, env) {
-        const o = { t0: REST, dur: T85 - REST, can: { at: CAN } };
+        const o = { t0: REST, dur: T85 - REST, can: { at: CAN, taken: REST } };
         Town.back(g, env, 'rest', t, o);
         const tt = twos(t, REST), s = tt - REST, up = ease((s - WAKE.head[0]) / (WAKE.head[1] - WAKE.head[0]));
         const n = Math.round(s * 12), lids = n < WAKE.half ? 1 : n < WAKE.open ? 0.5 : 0;
-        riku(g, 'rest', { breath: breathAt(tt), head: -5.5 * (1 - up), bob: -2 * (1 - up), lids });
+        const lift = ease((s - 1.38) / 0.65) - 0.055 * Math.sin(Math.PI * clamp((s - 1.1) / 0.36));
+        seated(g, { breath: breathAt(tt), head: -5.5 * (1 - up) + 2 * lift, bob: -2 * (1 - up), lids }, lift);
         if (Town.fore) Town.fore(g, env, 'rest', t, o);
     }
 
