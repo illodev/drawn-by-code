@@ -14,6 +14,8 @@
     // first two fields of every line to copy the film: keep them first, in this form)
     const FEATURE = ['runnin-down-a-dream', '2026-11-11-runnin-down-a-dream', 'Runnin’ Down a Dream', '’90s cereal ad', 264, 'silent', ''];
     const FILMS = [
+        ['the-first-breeze', '2026-12-12-the-first-breeze', 'The First Breeze', 'painted fantasy', 22.5, 'with sound',
+            'Brizna chases a golden seed through a meadow in bloom. When the seed slips over the edge, a great amber eye opens beneath the grass. One continuous shot follows the seed from the cherry tree to the open sky.'],
         ['still-water', '2026-12-12-still-water', 'Still Water', 'goldwork', 16, 'with sound',
             'A coil of gold wire rims the eye of a silk koi. As the camera pulls back, a second fish answers from the other side of the pool. Their wakes meet on a single chord, and a lotus opens around a pearl. Both the embroidery and the music are made with code.'],
         ['souvenir-test', '2026-11-19-souvenir-test', 'Recuerdo de Andalucía', 'souvenir', 16.75, 'with sound',
@@ -38,7 +40,7 @@
         ['opus5-riso', '2026-09-24-opus5-riso', 'opus5-riso', 'risograph', 28],
         ['what-do-you-love', '2026-09-24-what-do-you-love', 'what do you love?', 'paper cutout', 28],
     ];
-    const EXPERIMENTS = 23; // rows in sandbox/INDEX.md
+    const EXPERIMENTS = 24; // rows in sandbox/INDEX.md
 
     // [folder, name, look, shape of its template ('square' | 'wide'), heavy (WebGL raymarching: a smaller canvas)]
     const STYLES = [
