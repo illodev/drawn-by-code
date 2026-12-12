@@ -2,7 +2,7 @@
 
 ![drawn by code](sandbox/2026-09-24-readme-cover/render/cover.gif)
 
-<sub>This cover is itself drawn by the repo: the paper kit tears the tiles and the hand, and the carousel shows a dozen of the styles as polaroids, each painted by that style's own template ([readme-cover](sandbox/2026-09-24-readme-cover/)).</sub>
+<sub>This cover is itself drawn by the repo: the paper kit tears the tiles and the hand, and the carousel shows thirteen styles as polaroids, each painted by that style's own template ([readme-cover](sandbox/2026-09-24-readme-cover/)).</sub>
 
 Animations and videos made **with code** by Claude. JavaScript paints every frame on a
 `<canvas>` (2D, or 3D through WebGL2), deterministically. Chromium and ffmpeg render the
@@ -191,6 +191,7 @@ to see its strip, files and the videos made with it.
 | [micrograph](styles/micrograph/)     | false-colour micrographs: one grey signal, sharp grain on soft structures, a few inks    | approved   |
 | [blueprint](styles/blueprint/)       | a cyanotype drafted line by line: elevations, sections, dimensions, lettering            | approved   |
 | [souvenir](styles/souvenir/)         | painted things floating loose in depth, a camera diving ever faster: contour, airbrush   | approved   |
+| [goldwork](styles/goldwork/)         | silk embroidery on dark twill, wrapped gold cord and polished seed pearls                 | in testing |
 | [comic](styles/comic/)               | brush-ink outlines, flat print colours on newsprint, Ben-Day dots, balloons              | in testing |
 | [pixel-art](styles/pixel-art/)       | crisp pixels on a low-res grid, sprite maps, 10 fps loops                                | in testing |
 
