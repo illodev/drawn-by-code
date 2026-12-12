@@ -58,8 +58,8 @@ how you made it too.
 <tr>
 <td width="33%" valign="top">
 <a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4"><img src="sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.gif" width="100%" alt="Brizna runs beneath a flowering cherry on the back of a flying whale"></a><br>
-<b><a href="sandbox/2026-12-12-the-first-breeze/">The First Breeze · La primera brisa</a></b><br>
-<sub>painted fantasy · 22.5 s · <a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4">mp4</a> (with sound)</sub><br>
+<b><a href="sandbox/2026-12-12-the-first-breeze/">The First Breeze</a></b><br>
+<sub><a href="styles/painted-fantasy/">Painted Fantasy</a> · 22.5 s · <a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4">mp4</a> (with sound)</sub><br>
 <sub>Brizna follows a golden seed to the edge of a meadow and wakes the whale beneath it.</sub>
 </td>
 <td width="33%" valign="top">
@@ -143,7 +143,7 @@ how you made it too.
 <summary><b>More about each film</b></summary>
 <br>
 
-- **[The First Breeze · La primera brisa](sandbox/2026-12-12-the-first-breeze/)** follows a golden seed from a flowering cherry to the eye of a flying whale in one continuous shot. Brizna’s paws follow the slope of the meadow as the whale swims through the clouds. JavaScript draws the water and [synthesises the score](sandbox/2026-12-12-the-first-breeze/score.mjs). [Watch the film](https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4) or [compare the two latest versions](sandbox/2026-12-12-the-first-breeze/review/comparison.jpg).
+- **[The First Breeze](sandbox/2026-12-12-the-first-breeze/)** follows a golden seed from a flowering cherry to the eye of a flying whale in one continuous shot. Brizna’s paws follow the slope of the meadow as the whale swims through the clouds. JavaScript draws the water and [synthesises the score](sandbox/2026-12-12-the-first-breeze/score.mjs). [Watch the film](https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4) or [compare the two latest versions](sandbox/2026-12-12-the-first-breeze/review/comparison.jpg).
 - **[Still Water](sandbox/2026-12-12-still-water/)** opens on a coil of gold wire around a koi’s eye. The camera pulls back to reveal a second fish. Each scale carries its own silk stitches, so the sheen follows the bend of the fish as it swims. The two wakes meet on a chord eight seconds in, and forty petals unfold around a pearl. The [Goldwork kit](styles/goldwork/) draws the embroidery in WebGL 2. A [JavaScript score](sandbox/2026-12-12-still-water/music.mjs) gives each fish a voice on opposite sides of the stereo field.
 - **[Recuerdo de Andalucía](sandbox/2026-11-19-souvenir-test/):** A memory of Andalusia told by its painted things, in the manner of tattoo flash, fruit-crate labels and holiday postcards. From a candle in the dark the camera dives ever faster, rolling on its axis, through clouds of things of the peoples who passed (Tartessos and the sea, Rome and the Goths, al-Andalus, the house and the fair), through the mouth of a guitar into Machado's lemon tree, and through seven worlds (Lorca's «Romance sonámbulo» in greens, a tenebrist still life, the dark night of St John of the Cross, a dome of muqarnas and gold, a patio at dawn, a guitar in planes, a Sacromonte forge) to the full moon. A new style: every thing is painted in code, opaque paint modelled with light, and floats loose at its own depth; nine painters worked in parallel, one per world. Score by ElevenLabs Music, a flamenco guitar as its thread.
 - **[Micrograph](sandbox/2026-11-17-micrograph-test/):** One session at an electron microscope, from the largest thing to the smallest: an amoeba closes round a bacterium, one of its mitochondria goes by slice by slice, a phage lands on a bacterium and empties itself into it, virions bud from a cell and drift off on black. A new style: every scene is one grey signal seen by an instrument made of code (focus, shot noise) and tinted afterwards; three of the seven shots are matched to reference micrographs.
@@ -205,6 +205,7 @@ to see its strip, files and the videos made with it.
 | [micrograph](styles/micrograph/)     | false-colour micrographs: one grey signal, sharp grain on soft structures, a few inks    | approved   |
 | [blueprint](styles/blueprint/)       | a cyanotype drafted line by line: elevations, sections, dimensions, lettering            | approved   |
 | [souvenir](styles/souvenir/)         | painted things floating loose in depth, a camera diving ever faster: contour, airbrush   | approved   |
+| [Painted Fantasy](styles/painted-fantasy/) | gouache skies, leaf-eared creatures, floating islands and windblown waterfalls | in testing |
 | [goldwork](styles/goldwork/)         | silk embroidery on dark twill, wrapped gold cord and polished seed pearls                 | approved   |
 | [comic](styles/comic/)               | brush-ink outlines, flat print colours on newsprint, Ben-Day dots, balloons              | in testing |
 | [pixel-art](styles/pixel-art/)       | crisp pixels on a low-res grid, sprite maps, 10 fps loops                                | in testing |

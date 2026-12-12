@@ -14,7 +14,7 @@
     // first two fields of every line to copy the film: keep them first, in this form)
     const FEATURE = ['runnin-down-a-dream', '2026-11-11-runnin-down-a-dream', 'Runnin’ Down a Dream', '’90s cereal ad', 264, 'silent', ''];
     const FILMS = [
-        ['the-first-breeze', '2026-12-12-the-first-breeze', 'The First Breeze · La primera brisa', 'painted fantasy', 22.5, 'with sound',
+        ['the-first-breeze', '2026-12-12-the-first-breeze', 'The First Breeze', 'Painted Fantasy', 22.5, 'with sound',
             'Brizna chases a golden seed through a meadow in bloom. When the seed slips over the edge, a great amber eye opens beneath the grass. One continuous shot follows the seed from the cherry tree to the open sky.'],
         ['still-water', '2026-12-12-still-water', 'Still Water', 'goldwork', 16, 'with sound',
             'A coil of gold wire rims the eye of a silk koi. As the camera pulls back, a second fish answers from the other side of the pool. Their wakes meet on a single chord, and a lotus opens around a pearl. Both the embroidery and the music are made with code.'],
@@ -57,6 +57,7 @@
         ['micrograph', 'Micrograph', 'An instrument’s image, tinted afterwards: one grey signal, sharp grain on soft structures, a few inks laid over it.', 'wide', 1],
         ['blueprint', 'Blueprint', 'A drawing office’s cyanotype: white line work drafted on a folded sheet of Prussian blue, views that agree, lettering last.', 'wide', 0],
         ['souvenir', 'Souvenir', 'Painted things floating loose at their own depths, a camera diving through them ever faster: pieces with a dark contour and airbrushed shade, brush with no line, gold and lettering.', 'wide', 1],
+        ['painted-fantasy', 'Painted Fantasy', 'A golden seed dips towards a leaf-eared creature. Blades of grass bend in waves while waterfalls spill from islands in the distance.', 'wide', 0],
         ['goldwork', 'Goldwork', 'Raised silk embroidery on midnight twill. A lotus opens under a moving light, one row of gold-edged petals at a time.', 'wide', 1],
         ['comic', 'Comic', 'Brush-ink outlines with tapered ends, flat print colours on newsprint, Ben-Day dots, balloons.', 'wide', 0],
         ['70s-poster', '70s poster', 'Flat acid colours, thick outlines, concentric echoes, sunbursts and melting letters.', 'wide', 0],
@@ -66,7 +67,7 @@
         ['kaleidoscope', 'Kaleidoscope', 'Radial mirror symmetry; pieces born at the centre, rotation and colour cycling.', 'wide', 0],
         ['line', 'Line', 'A black line on white paper that wobbles on purpose, at twelve drawings a second.', 'wide', 0],
     ];
-    const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one'];
+    const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two'];
 
     // [where it was said, what the person said (in English: the feedback is given in Spanish and
     // written down translated), what it became, the file it was written into]
