@@ -1,10 +1,10 @@
 // 2026-09-24-readme-cover · the README's cover, drawn by the repo's own kits. A ransom-note
 // title («drawn by code»: every letter on its own torn-paper tile) is being assembled: the
 // tiles drop in on twos, a hand (PaperDetail, pose 'hold', her right hand) brings the last
-// one, a marker underlines it. Below, a carousel of polaroids, a dozen of the styles, each
+// one, a marker underlines it. Below, a carousel of polaroids, thirteen of the styles, each
 // painted by that style's own template (STYLES: a style adds one line there, and the fonts
-// its template asks for go in `fonts`). In the film's six seconds the carousel moves six
-// places, so twelve polaroids are all seen once: with more, raise the speed or the length.
+// its template asks for go in `fonts`). In the film's six seconds the carousel moves seven
+// places, so thirteen polaroids are all seen once: with more, raise the speed or the length.
 const W = 1800, H = 680;
 const COVER_TILES = (() => {
     const words = [['d', 'r', 'a', 'w', 'n'], ['c', 'o', 'd', 'e']];
@@ -37,12 +37,13 @@ const STYLES = [
     ['clay', 'clay', 3.0, ['styles/clay/clay.js']],
     ['clay 3D', 'paint:clay3d', 0, ['styles/clay3d/clay3d.js', 'sandbox/2026-09-24-clay3d-test/set.js']],
     ['lightfield', 'lightfield', 3.4, ['styles/lightfield/lightfield.js']],
+    ['goldwork', 'goldwork', 2, ['styles/goldwork/goldwork.js', 'styles/goldwork/lotus.js']],
     ['micrograph', 'micrograph', 3.2, ['styles/micrograph/micrograph.js']],
     ['risograph', 'risograph', 2.5, ['styles/risograph/riso.js']],
     ['pixel art', 'pixel-art', 3.2, ['styles/pixel-art/pixel.js']],
 ];
 const TEMPLATE_DIRS = STYLES.filter(([, d]) => !d.startsWith('paint:')).map(([, d]) => d);
-const CAROUSEL = { gap: 300, speed: 300 }; // units between polaroids; units per second (on twos)
+const CAROUSEL = { gap: 300, speed: 350 }; // units between polaroids; units per second (on twos)
 
 Motion.scene({
     fps: 24,

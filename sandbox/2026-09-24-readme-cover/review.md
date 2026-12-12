@@ -59,3 +59,9 @@ twelve pass once. The README no longer says «one polaroid per style»: eighteen
 fit a six-second loop, the carousel shows a dozen. `render/cover.gif` (900 px, 12 fps),
 `cover.jpg` (frame 120: line, clay, clay 3D, lightfield, micrograph, risograph) and the MP4
 re-made; `review.mjs`: no warnings.
+
+## 2026-12-12 · Goldwork joins the carousel
+
+The new card uses the open flower at 2 s. Thirteen cards need seven places of travel
+in six seconds. At 350 units per second the last card still fits. The 4.5 s cover
+still shows the new card between Lightfield and Micrograph. The review found no warnings.
