@@ -3,10 +3,14 @@
 // In the repo the site reaches those files through ../ (open site/index.html from a server
 // at the repo root); in _site they sit beside the pages, so ../ becomes ./
 //   node site/build.mjs
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+// Refresh the programme on repeat visits whenever the list of films changes.
+const programme = fs.readFileSync(path.join(ROOT, 'site/site.js'), 'utf8');
+const version = createHash('sha256').update(programme).digest('hex').slice(0, 12);
 const OUT = path.join(ROOT, '_site');
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -27,6 +31,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'site'))) {
     const src = path.join(ROOT, 'site', f);
     if (/\.(html|css|js)$/.test(f)) {
         let s = fs.readFileSync(src, 'utf8');
+        if (f === 'index.html') s = s.replace('src="site.js"', `src="site.js?v=${version}"`);
         s = s.replace(/data-root="\.\.\/"/g, 'data-root="./"').replace(/url\('\.\.\/fonts\//g, "url('fonts/").replace(/(src|href)="\.\.\//g, '$1="./');
         fs.writeFileSync(path.join(OUT, f), s);
     } else copy(path.join('site', f), f);
@@ -38,7 +43,7 @@ copy('fonts');
 copy('styles');
 
 // the films (the player reads each from its experiment folder)
-const films = fs.readFileSync(path.join(ROOT, 'site/site.js'), 'utf8').matchAll(/\['([a-z][\w-]*)', '(\d{4}-\d{2}-\d{2}-[\w-]+)'/g);
+const films = programme.matchAll(/\['([a-z][\w-]*)', '(\d{4}-\d{2}-\d{2}-[\w-]+)'/g);
 for (const [, id, dir] of films) copy(`sandbox/${dir}/render/${id}.mp4`);
 
 fs.writeFileSync(path.join(OUT, '.nojekyll'), '');

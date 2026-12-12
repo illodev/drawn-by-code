@@ -57,6 +57,12 @@ how you made it too.
 <table>
 <tr>
 <td width="33%" valign="top">
+<a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4"><img src="sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.gif" width="100%" alt="Brizna runs beneath a flowering cherry on the back of a flying whale"></a><br>
+<b><a href="sandbox/2026-12-12-the-first-breeze/">The First Breeze · La primera brisa</a></b><br>
+<sub>painted fantasy · 22.5 s · <a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4">mp4</a> (with sound)</sub><br>
+<sub>Brizna follows a golden seed to the edge of a meadow and wakes the whale beneath it.</sub>
+</td>
+<td width="33%" valign="top">
 <a href="sandbox/2026-12-12-still-water/"><img src="sandbox/2026-12-12-still-water/render/still-water.gif" width="100%" alt="Still Water · two embroidered koi circling a lotus"></a><br>
 <b><a href="sandbox/2026-12-12-still-water/">Still Water</a></b><br>
 <sub><a href="styles/goldwork/">goldwork</a> · 16 s · <a href="sandbox/2026-12-12-still-water/render/still-water.mp4">mp4</a> (with sound)</sub><br>
@@ -68,14 +74,14 @@ how you made it too.
 <sub>souvenir · 17 s · <a href="sandbox/2026-11-19-souvenir-test/render/souvenir-test.mp4">mp4</a> (with sound)</sub><br>
 <sub>A memory of Andalusia told by its painted things: the camera dives ever faster, turning, through clouds of relics, flowers and seven worlds that float loose, to the full moon.</sub>
 </td>
+</tr>
+<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-11-17-micrograph-test/"><img src="sandbox/2026-11-17-micrograph-test/render/micrograph-test.gif" width="100%" alt="Micrograph"></a><br>
 <b><a href="sandbox/2026-11-17-micrograph-test/">Micrograph</a></b><br>
 <sub>micrograph · 37 s · <a href="sandbox/2026-11-17-micrograph-test/render/micrograph-test.mp4">mp4</a> (with sound)</sub><br>
 <sub>One session at an electron microscope, from an amoeba down to virions adrift on black. Every shot is one grey signal seen by an instrument made of code, and tinted afterwards.</sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-11-16-lightfield-test/"><img src="sandbox/2026-11-16-lightfield-test/render/lightfield-test.gif" width="100%" alt="Lightfield"></a><br>
 <b><a href="sandbox/2026-11-16-lightfield-test/">Lightfield</a></b><br>
@@ -88,14 +94,14 @@ how you made it too.
 <sub>skate toon · 32 s · <a href="sandbox/2026-11-14-pier-pressure/render/pier-pressure.mp4">mp4</a> (with its theme song)</sub><br>
 <sub>The opening of a cartoon that never existed: four kids chase a one-eyed gull down the pier, in the look of a late-'90s extreme-sports show, animated on twos.</sub>
 </td>
+</tr>
+<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-11-11-runnin-down-a-dream/"><img src="sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.gif" width="100%" alt="Runnin' Down a Dream"></a><br>
 <b><a href="sandbox/2026-11-11-runnin-down-a-dream/">Runnin' Down a Dream</a></b><br>
 <sub>cereal ad · 4 min 24 s · <a href="sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.mp4">mp4</a> (silent: the song is not ours)</sub><br>
 <sub>A full videoclip for Tom Petty's song as a '90s cereal commercial on VHS: the Devil chases the band from Route 66 to the moon for one signature.</sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-11-04-red-thread/"><img src="sandbox/2026-11-04-red-thread/render/red-thread.gif" width="100%" alt="The Red Thread"></a><br>
 <b><a href="sandbox/2026-11-04-red-thread/">The Red Thread</a></b><br>
@@ -108,14 +114,14 @@ how you made it too.
 <sub>risograph · 67 s · <a href="sandbox/2026-09-25-physics-history/render/physics-history.mp4">mp4</a> (with sound)</sub><br>
 <sub>From Galileo's telescope to Schrödinger's box in one continuous chain of objects, with the same cat in every scene.</sub>
 </td>
+</tr>
+<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-09-26-pyramid-engraving/"><img src="sandbox/2026-09-26-pyramid-engraving/render/pyramid-engraving.gif" width="100%" alt="The pyramid that makes skies"></a><br>
 <b><a href="sandbox/2026-09-26-pyramid-engraving/">The pyramid that makes skies</a></b><br>
 <sub>engraving · 64 s · <a href="sandbox/2026-09-26-pyramid-engraving/render/pyramid-engraving.mp4">mp4</a> (with sound)</sub><br>
 <sub>A plate of the «Description de l'Égypte» comes alive: the pyramid opens into thousands of blocks and the camera flies through a temple without a cut.</sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-09-24-opus5-riso/"><img src="sandbox/2026-09-24-opus5-riso/render/opus5-riso.gif" width="100%" alt="opus5-riso"></a><br>
 <b><a href="sandbox/2026-09-24-opus5-riso/">opus5-riso</a></b><br>
@@ -137,6 +143,7 @@ how you made it too.
 <summary><b>More about each film</b></summary>
 <br>
 
+- **[The First Breeze · La primera brisa](sandbox/2026-12-12-the-first-breeze/)** follows a golden seed from a flowering cherry to the eye of a flying whale in one continuous shot. Brizna’s paws follow the slope of the meadow as the whale swims through the clouds. JavaScript draws the water and [synthesises the score](sandbox/2026-12-12-the-first-breeze/score.mjs). [Watch the film](https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4) or [compare the two latest versions](sandbox/2026-12-12-the-first-breeze/review/comparison.jpg).
 - **[Still Water](sandbox/2026-12-12-still-water/)** opens on a coil of gold wire around a koi’s eye. The camera pulls back to reveal a second fish. Each scale carries its own silk stitches, so the sheen follows the bend of the fish as it swims. The two wakes meet on a chord eight seconds in, and forty petals unfold around a pearl. The [Goldwork kit](styles/goldwork/) draws the embroidery in WebGL 2. A [JavaScript score](sandbox/2026-12-12-still-water/music.mjs) gives each fish a voice on opposite sides of the stereo field.
 - **[Recuerdo de Andalucía](sandbox/2026-11-19-souvenir-test/):** A memory of Andalusia told by its painted things, in the manner of tattoo flash, fruit-crate labels and holiday postcards. From a candle in the dark the camera dives ever faster, rolling on its axis, through clouds of things of the peoples who passed (Tartessos and the sea, Rome and the Goths, al-Andalus, the house and the fair), through the mouth of a guitar into Machado's lemon tree, and through seven worlds (Lorca's «Romance sonámbulo» in greens, a tenebrist still life, the dark night of St John of the Cross, a dome of muqarnas and gold, a patio at dawn, a guitar in planes, a Sacromonte forge) to the full moon. A new style: every thing is painted in code, opaque paint modelled with light, and floats loose at its own depth; nine painters worked in parallel, one per world. Score by ElevenLabs Music, a flamenco guitar as its thread.
 - **[Micrograph](sandbox/2026-11-17-micrograph-test/):** One session at an electron microscope, from the largest thing to the smallest: an amoeba closes round a bacterium, one of its mitochondria goes by slice by slice, a phage lands on a bacterium and empties itself into it, virions bud from a cell and drift off on black. A new style: every scene is one grey signal seen by an instrument made of code (focus, shot noise) and tinted afterwards; three of the seven shots are matched to reference micrographs.
