@@ -1,6 +1,6 @@
 # Reviews · Still Water
 
-The first Goldwork study is in testing. The user liked the style and asked for the upload to be retried.
+The user liked Goldwork and asked to include Still Water in the README gallery and on the showcase site. The site uses the last frame as its poster.
 
 ![Contact sheet](review/sheet.jpg)
 

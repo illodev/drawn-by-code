@@ -57,6 +57,12 @@ how you made it too.
 <table>
 <tr>
 <td width="33%" valign="top">
+<a href="sandbox/2026-12-12-still-water/"><img src="sandbox/2026-12-12-still-water/render/still-water.gif" width="100%" alt="Still Water · two embroidered koi circling a lotus"></a><br>
+<b><a href="sandbox/2026-12-12-still-water/">Still Water</a></b><br>
+<sub><a href="styles/goldwork/">goldwork</a> · 16 s · <a href="sandbox/2026-12-12-still-water/render/still-water.mp4">mp4</a> (with sound)</sub><br>
+<sub>Two silk koi wind gold threads around a pearl. When the threads meet, a lotus opens.</sub>
+</td>
+<td width="33%" valign="top">
 <a href="sandbox/2026-11-19-souvenir-test/"><img src="sandbox/2026-11-19-souvenir-test/render/souvenir-test.gif" width="100%" alt="Recuerdo de Andalucía"></a><br>
 <b><a href="sandbox/2026-11-19-souvenir-test/">Recuerdo de Andalucía</a></b><br>
 <sub>souvenir · 17 s · <a href="sandbox/2026-11-19-souvenir-test/render/souvenir-test.mp4">mp4</a> (with sound)</sub><br>
@@ -68,14 +74,14 @@ how you made it too.
 <sub>micrograph · 37 s · <a href="sandbox/2026-11-17-micrograph-test/render/micrograph-test.mp4">mp4</a> (with sound)</sub><br>
 <sub>One session at an electron microscope, from an amoeba down to virions adrift on black. Every shot is one grey signal seen by an instrument made of code, and tinted afterwards.</sub>
 </td>
+</tr>
+<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-11-16-lightfield-test/"><img src="sandbox/2026-11-16-lightfield-test/render/lightfield-test.gif" width="100%" alt="Lightfield"></a><br>
 <b><a href="sandbox/2026-11-16-lightfield-test/">Lightfield</a></b><br>
 <sub>lightfield · 30 s · <a href="sandbox/2026-11-16-lightfield-test/render/lightfield-test.mp4">mp4</a> (with sound)</sub><br>
 <sub>Five lights, from a sunrise over the edge of the Earth to a filament that lights the title. Nothing is drawn: each scene is light, photographed by a camera made of code.</sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-11-14-pier-pressure/"><img src="sandbox/2026-11-14-pier-pressure/render/pier-pressure.gif" width="100%" alt="Pier Pressure"></a><br>
 <b><a href="sandbox/2026-11-14-pier-pressure/">Pier Pressure</a></b><br>
@@ -88,14 +94,14 @@ how you made it too.
 <sub>cereal ad · 4 min 24 s · <a href="sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.mp4">mp4</a> (silent: the song is not ours)</sub><br>
 <sub>A full videoclip for Tom Petty's song as a '90s cereal commercial on VHS: the Devil chases the band from Route 66 to the moon for one signature.</sub>
 </td>
+</tr>
+<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-11-04-red-thread/"><img src="sandbox/2026-11-04-red-thread/render/red-thread.gif" width="100%" alt="The Red Thread"></a><br>
 <b><a href="sandbox/2026-11-04-red-thread/">The Red Thread</a></b><br>
 <sub>sumi-e · 68 s · <a href="sandbox/2026-11-04-red-thread/render/red-thread.mp4">mp4</a> (with sound)</sub><br>
 <sub>A river village splits into two banks, and a red kite carries one thread back across the water. Its title on screen is «El hilo rojo». Japanese ink on washi, every brushstroke drawn in code.</sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-09-25-physics-history/"><img src="sandbox/2026-09-25-physics-history/render/physics-history.gif" width="100%" alt="A Brief History of Physics"></a><br>
 <b><a href="sandbox/2026-09-25-physics-history/">A Brief History of Physics</a></b><br>
@@ -108,14 +114,14 @@ how you made it too.
 <sub>engraving · 64 s · <a href="sandbox/2026-09-26-pyramid-engraving/render/pyramid-engraving.mp4">mp4</a> (with sound)</sub><br>
 <sub>A plate of the «Description de l'Égypte» comes alive: the pyramid opens into thousands of blocks and the camera flies through a temple without a cut.</sub>
 </td>
+</tr>
+<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-09-24-opus5-riso/"><img src="sandbox/2026-09-24-opus5-riso/render/opus5-riso.gif" width="100%" alt="opus5-riso"></a><br>
 <b><a href="sandbox/2026-09-24-opus5-riso/">opus5-riso</a></b><br>
 <sub>risograph · 28 s · <a href="sandbox/2026-09-24-opus5-riso/render/opus5-riso.mp4">mp4</a> (silent)</sub><br>
 <sub>A 1:1 study of <a href="https://x.com/kevin_t_ngo/status/2099477219877978289">a risograph film by Kevin Ngo</a> (<a href="https://x.com/kevin_t_ngo">@kevin_t_ngo</a>). The original design and animation are his.</sub>
 </td>
-</tr>
-<tr>
 <td width="33%" valign="top">
 <a href="sandbox/2026-09-24-what-do-you-love/"><img src="sandbox/2026-09-24-what-do-you-love/render/what-do-you-love.gif" width="100%" alt="what-do-you-love"></a><br>
 <b><a href="sandbox/2026-09-24-what-do-you-love/">what-do-you-love</a></b><br>
@@ -131,6 +137,7 @@ how you made it too.
 <summary><b>More about each film</b></summary>
 <br>
 
+- **[Still Water](sandbox/2026-12-12-still-water/)** opens on a coil of gold wire around a koi’s eye. The camera pulls back to reveal a second fish. Each scale carries its own silk stitches, so the sheen follows the bend of the fish as it swims. The two wakes meet on a chord eight seconds in, and forty petals unfold around a pearl. The [Goldwork kit](styles/goldwork/) draws the embroidery in WebGL 2. A [JavaScript score](sandbox/2026-12-12-still-water/music.mjs) gives each fish a voice on opposite sides of the stereo field.
 - **[Recuerdo de Andalucía](sandbox/2026-11-19-souvenir-test/):** A memory of Andalusia told by its painted things, in the manner of tattoo flash, fruit-crate labels and holiday postcards. From a candle in the dark the camera dives ever faster, rolling on its axis, through clouds of things of the peoples who passed (Tartessos and the sea, Rome and the Goths, al-Andalus, the house and the fair), through the mouth of a guitar into Machado's lemon tree, and through seven worlds (Lorca's «Romance sonámbulo» in greens, a tenebrist still life, the dark night of St John of the Cross, a dome of muqarnas and gold, a patio at dawn, a guitar in planes, a Sacromonte forge) to the full moon. A new style: every thing is painted in code, opaque paint modelled with light, and floats loose at its own depth; nine painters worked in parallel, one per world. Score by ElevenLabs Music, a flamenco guitar as its thread.
 - **[Micrograph](sandbox/2026-11-17-micrograph-test/):** One session at an electron microscope, from the largest thing to the smallest: an amoeba closes round a bacterium, one of its mitochondria goes by slice by slice, a phage lands on a bacterium and empties itself into it, virions bud from a cell and drift off on black. A new style: every scene is one grey signal seen by an instrument made of code (focus, shot noise) and tinted afterwards; three of the seven shots are matched to reference micrographs.
 - **[Lightfield](sandbox/2026-11-16-lightfield-test/):** Five lights, from the sky to the bench: the Sun comes up over the edge of the Earth, the Moon covers it and the corona opens, a prism splits a white beam into its colours, red light goes through two slits one photon at a time until the hits draw the fringes, and a filament heats up and lights the title. Nothing is drawn: each scene says how much light leaves every point and a camera made of code photographs it. The first and last shots are matched to two reference stills (the last one studies the title card of «InGenius by Veritasium»); the three in between are built from the physics, with a narrator and a score.
@@ -191,7 +198,7 @@ to see its strip, files and the videos made with it.
 | [micrograph](styles/micrograph/)     | false-colour micrographs: one grey signal, sharp grain on soft structures, a few inks    | approved   |
 | [blueprint](styles/blueprint/)       | a cyanotype drafted line by line: elevations, sections, dimensions, lettering            | approved   |
 | [souvenir](styles/souvenir/)         | painted things floating loose in depth, a camera diving ever faster: contour, airbrush   | approved   |
-| [goldwork](styles/goldwork/)         | silk embroidery on dark twill, wrapped gold cord and polished seed pearls                 | in testing |
+| [goldwork](styles/goldwork/)         | silk embroidery on dark twill, wrapped gold cord and polished seed pearls                 | approved   |
 | [comic](styles/comic/)               | brush-ink outlines, flat print colours on newsprint, Ben-Day dots, balloons              | in testing |
 | [pixel-art](styles/pixel-art/)       | crisp pixels on a low-res grid, sprite maps, 10 fps loops                                | in testing |
 

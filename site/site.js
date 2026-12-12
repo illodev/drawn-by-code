@@ -14,6 +14,8 @@
     // first two fields of every line to copy the film: keep them first, in this form)
     const FEATURE = ['runnin-down-a-dream', '2026-11-11-runnin-down-a-dream', 'Runnin’ Down a Dream', '’90s cereal ad', 264, 'silent', ''];
     const FILMS = [
+        ['still-water', '2026-12-12-still-water', 'Still Water', 'goldwork', 16, 'with sound',
+            'A coil of gold wire rims the eye of a silk koi. As the camera pulls back, a second fish answers from the other side of the pool. Their wakes meet on a single chord, and a lotus opens around a pearl. Both the embroidery and the music are made with code.'],
         ['souvenir-test', '2026-11-19-souvenir-test', 'Recuerdo de Andalucía', 'souvenir', 16.75, 'with sound',
             'A memory of Andalusia told by its painted things. From a candle in the dark the camera dives ever faster, turning as it goes, through clouds of relics, papers and flowers of the peoples who passed, through the mouth of a guitar into a lemon tree, and through seven worlds (Lorca’s green, a tenebrist still life, the dark night of St John of the Cross, a dome of gold, a patio at dawn, a guitar in planes, a forge) to the full moon. Every thing is painted in code and floats loose at its own depth.'],
         ['the-plan', '2026-11-17-the-plan', 'The Plan', 'blueprint', 56, 'with sound',

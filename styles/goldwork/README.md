@@ -7,7 +7,7 @@ A moving light picks out the twist of the silk, the wire wound around a cord and
 small catches on polished seed pearls. The whole drawing is one WebGL 2 batch, composited
 into the engine's canvas. No textures, fonts or external assets are loaded.
 
-**Status** · In testing · [Drawing guide](../../.claude/skills/style-goldwork/SKILL.md)
+**Status** · Approved · [Drawing guide](../../.claude/skills/style-goldwork/SKILL.md)
 
 ## Start a scene
 

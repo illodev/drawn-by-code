@@ -1,11 +1,11 @@
 ---
 name: style-goldwork
-description: "Goldwork (in testing). Use for animated silk embroidery, gilt wire, brocade, stitched botanical ornaments or scenes in styles/goldwork/."
+description: "Goldwork. Use for animated silk embroidery, gilt wire, brocade, stitched botanical ornaments or scenes in styles/goldwork/."
 ---
 
 # Style · Goldwork
 
-The first study is [Still Water](../../../sandbox/2026-12-12-still-water/). Look at its contact sheet and crop the eye at frame 0, the knot at frame 192 and the fins at frame 346.
+The approved reference is [Still Water](../../../sandbox/2026-12-12-still-water/). Look at its contact sheet and crop the eye at frame 0, the knot at frame 192 and the fins at frame 346.
 
 ## Code
 
