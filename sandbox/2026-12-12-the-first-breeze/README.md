@@ -1,10 +1,12 @@
-# The First Breeze · La primera brisa
+# The First Breeze
 
 [![Brizna follows a golden seed across a meadow on the back of a flying whale](render/the-first-breeze.gif)](render/the-first-breeze.mp4)
 
 [Watch with sound](render/the-first-breeze.mp4) · [Six frames](render/strip.jpg) · [How the shot changed](review.md)
 
 Brizna chases a golden seed to the edge of a meadow. As the seed falls, the camera follows it over the edge and a vast amber eye opens. A single 22.5-second shot connects the meadow, the eye and the flying whale. JavaScript draws every frame and synthesises the score and sound effects.
+
+The [Painted Fantasy kit](../../styles/painted-fantasy/) supplies the brushes, creature, vegetation and falling water.
 
 ## Render at 1080p
 
@@ -22,12 +24,12 @@ Run the first command before rendering with sound. It writes the stereo mix to t
 | File | Responsibility |
 |---|---|
 | `scene.js` | One continuous shot and its drawing dependencies |
-| `paint.js` | Canvas brushes, seeded noise, grain, static plates |
+| [`paint.js`](../../styles/painted-fantasy/paint.js) | Canvas brushes, seeded noise, grain, static plates |
 | `air.js` | Sky washes, moons, cloud volumes, directional lighting and cast shadows |
-| `valley.js` | Forested islands, distant hills, branches, leaves and flowers |
+| [`valley.js`](../../styles/painted-fantasy/valley.js) | Forested islands, distant hills, branches, leaves and flowers |
 | `ridge.js` | Continuous meadow, surface sampling, grass, contact shadows and wind |
-| `water.js` | Waterfall trajectories, stream filaments, foam, droplets, spray and the mossy lip |
-| `pip.js` | Brizna’s leaf ears, fur, expression, paw trajectories and windblown seed |
+| [`water.js`](../../styles/painted-fantasy/water.js) | Waterfall trajectories, stream filaments, foam, droplets, spray and the mossy lip |
+| [`pip.js`](../../styles/painted-fantasy/pip.js) | Brizna’s leaf ears, fur, expression, paw trajectories and windblown seed |
 | `sakura.js` | Curved wood grain, moss, flowering sprays, moving branch tips and leaves |
 | `carrier.js` | Whale, iris reflections, moving fins and flukes, placement of the grove and stream origins |
 | `shots.js` | Running and landing, camera trajectory, seed, airborne petals, kite fish and shutter |
