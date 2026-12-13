@@ -1,1 +1,3 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="rotate(-6 32 32)"><rect x="8" y="8" width="48" height="50" rx="3" fill="#f2643c"/><text x="32" y="47" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-weight="700" font-size="40" fill="#fff6e8">d</text></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="#ff6042" stroke-width="3.1" stroke-linecap="round">
+  <path d="M3 29C13 29 9 10 24 10S35 29 45 29M3 35C14 35 13 16 24 16S34 35 45 35M6 40C17 40 17 22 24 22S31 40 42 40M9 45C18 45 22 28 24 28S30 45 39 45" transform="translate(0 -3)"/>
+</svg>
