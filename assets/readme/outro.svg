@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="172" viewBox="0 0 1200 172" role="img" aria-labelledby="title">
+  <title id="title">Draw something.</title>
+  <rect width="1200" height="172" fill="#0c0d0f"/>
+  <g transform="translate(52 61)" fill="none" stroke="#ff6446" stroke-width="3.1" stroke-linecap="round">
+    <path d="M3 29C13 29 9 10 24 10S35 29 45 29M3 35C14 35 13 16 24 16S34 35 45 35M6 40C17 40 17 22 24 22S31 40 42 40M9 45C18 45 22 28 24 28S30 45 39 45"/>
+  </g>
+  <text x="128" y="106" fill="#f7f5ef" font-family="Georgia, 'Times New Roman', serif" font-size="66" letter-spacing="-2">Draw <tspan font-style="italic">something</tspan><tspan fill="#ff6446">.</tspan></text>
+  <g transform="translate(919 146)">
+    <circle r="104" fill="#ff5c3c"/>
+    <g fill="none" stroke="#fff9e9" stroke-width="1">
+      <circle r="128" stroke-dasharray="1 5" opacity=".65"/>
+      <ellipse rx="254" ry="36" transform="rotate(-19)" opacity=".8"/>
+      <ellipse rx="232" ry="62" transform="rotate(-28)" stroke-dasharray="2 6" opacity=".6"/>
+    </g>
+    <g fill="#fff9e9">
+      <circle cx="185" cy="-85" r="4"/>
+      <circle cx="-262" cy="-89" r="2"/>
+      <circle cx="-156" cy="-39" r="1.8"/>
+      <circle cx="120" cy="-108" r="2"/>
+      <path id="star" d="M-192-116q1 14 12 14-11 0-12 14-1-14-12-14 11 0 12-14M203-34q1 10 9 10-8 0-9 10-1-10-9-10 8 0 9-10"/>
+    </g>
+  </g>
+</svg>
