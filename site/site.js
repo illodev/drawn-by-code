@@ -10,6 +10,8 @@
     // first two fields of every line to copy the film: keep them first, in this form)
     const FEATURE = ['runnin-down-a-dream', '2026-11-11-runnin-down-a-dream', 'Runnin’ Down a Dream', '’90s cereal ad', 264, 'silent', 'A band on Route 66 gets chased through Hell, Heaven and all the way to the moon. A devil on the VHS tape wants a signature. He gets an autograph. Shown without the Tom Petty soundtrack.'];
     const FILMS = [
+        ['angio', '2026-12-19-angio', 'Angio', 'Angio', 34, 'with sound',
+            'A pulse of light traces the vessels of the retina. The camera pulls back until the iris becomes the O in Angio. A film by illodev × Codex.'],
         ['the-first-breeze', '2026-12-12-the-first-breeze', 'The First Breeze', 'Painted Fantasy', 22.5, 'with sound',
             'Brizna chases a golden seed through a meadow in bloom. When the seed slips over the edge, a great amber eye opens beneath the grass. One continuous shot follows the seed from the cherry tree to the open sky.'],
         ['still-water', '2026-12-12-still-water', 'Still Water', 'goldwork', 16, 'with sound',
@@ -49,6 +51,7 @@
         ['felt3d', 'Felt 3D', 'Needle-felted wool: a halo of stray fibres on every silhouette, glass-bead eyes, stitched mouths.', 'wide', 1],
         ['tabletop3d', 'Tabletop 3D', 'An office in miniature: a paper clip, an eraser, a stapler, photographed like stop motion.', 'wide', 1],
         ['lightfield', 'Lightfield', 'Light photographed, not drawn: radiance through a lens and film, with bloom, halation, rays and grain.', 'wide', 1],
+        ['angio', 'Angio', 'Light travels along a branching network. The same vessels glow amber, then silver as the exposure changes.', 'wide', 1],
         ['micrograph', 'Micrograph', 'An instrument’s image, tinted afterwards: one grey signal, sharp grain on soft structures, a few inks laid over it.', 'wide', 1],
         ['blueprint', 'Blueprint', 'A drawing office’s cyanotype: white line work drafted on a folded sheet of Prussian blue, views that agree, lettering last.', 'wide', 0],
         ['souvenir', 'Souvenir', 'Painted things floating loose at their own depths, a camera diving through them ever faster: pieces with a dark contour and airbrushed shade, brush with no line, gold and lettering.', 'wide', 1],
@@ -149,6 +152,18 @@
             history.replaceState(history.state, '', returnHash || location.pathname + location.search);
         }
     }
+    // The film and the live kit share one reference. Reset the credit when stepping to another item.
+    function describe(element, id, text) {
+        element.textContent = text;
+        if (id !== 'angio') return;
+        const source = document.createElement('a');
+        source.href = 'https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg';
+        source.textContent = 'L. Bacud’s Fluorescein angiography (2007)';
+        const licence = document.createElement('a');
+        licence.href = 'https://creativecommons.org/licenses/by-sa/3.0/';
+        licence.textContent = 'CC BY-SA 3.0';
+        element.append(' Retinal map adapted from ', source, ' · ', licence, '.');
+    }
     let currentId, queue;
     function openFilm(id) {
         queue = STUDIES.some(f => f[0] === id) ? STUDIES : films;
@@ -157,7 +172,7 @@
         markViewer('#film/' + id);
         const movie = `sandbox/${dir}/render/${id}.mp4`;
         $('#player-title').textContent = title;
-        $('#film-text').textContent = text || 'A study of the original design and animation by Kevin Ngo.';
+        describe($('#film-text'), id, text || 'A study of the original design and animation by Kevin Ngo.');
         $('#film-meta').textContent = [style, duration(seconds), sound].filter(Boolean).join(' · ');
         $('#film-code').href = folder(dir);
         $('#notes-link').href = `${GH}/blob/main/sandbox/${dir}/review.md`;
@@ -193,7 +208,7 @@
     };
     // The WebGL kits also ship contact sheets with 12 px gutters. Give
     // browsers without a suitable GPU a frame picker using those renders.
-    const strips = {clay3d:4, felt3d:6, tabletop3d:4, lightfield:5, micrograph:7, engraving:5, goldwork:5};
+    const strips = {clay3d:4, felt3d:6, tabletop3d:4, lightfield:5, micrograph:7, angio:5, engraving:5, goldwork:5};
     const strip = $('#frame-strip'), related = $('#related');
     async function failedStyle() {
         const failed = active;
@@ -250,7 +265,7 @@
         markViewer('#style/' + dir);
         const max = heavy ? (innerWidth < 700 ? 420 : 640) : (innerWidth < 700 ? 640 : 960);
         $('#live-name').textContent = name;
-        $('#live-look').textContent = look;
+        describe($('#live-look'), dir, look);
         $('#live-code').href = `${GH}/tree/main/styles/${dir}`;
         const film = catalogue.find(f => f[3].toLowerCase() === name.toLowerCase());
         related.hidden = !film;

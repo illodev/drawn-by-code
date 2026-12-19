@@ -31,13 +31,20 @@ Select a poster to watch the film. The title opens its project folder, with the 
 
 <table>
 <tr>
-<td width="50%" valign="top">
+<td width="33%" valign="top">
+<a href="https://illodev.github.io/drawn-by-code/#film/angio"><img src="site/media/angio.jpg" width="100%" alt="Play Angio. Amber vessels inside a blue iris."></a><br>
+<b><a href="sandbox/2026-12-19-angio/">Angio</a></b><br>
+<sub><a href="styles/angio/">Angio</a> · 34 s · illodev × Codex</sub><br>
+<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-19-angio/render/angio.mp4">MP4</a> · <a href="sandbox/2026-12-19-angio/render/angio.gif">GIF</a> · <a href="sandbox/2026-12-19-angio/review.md">Review</a></sub><br>
+<sub>Retinal map after <a href="https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg">L. Bacud</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></sub>
+</td>
+<td width="33%" valign="top">
 <a href="https://illodev.github.io/drawn-by-code/#film/the-first-breeze"><img src="site/media/the-first-breeze.jpg" width="100%" alt="Play The First Breeze"></a><br>
 <b><a href="sandbox/2026-12-12-the-first-breeze/">The First Breeze</a></b><br>
 <sub><a href="styles/painted-fantasy/">Painted Fantasy</a> · 22.5 s</sub><br>
 <sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4">MP4</a> · <a href="sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.gif">GIF</a> · <a href="sandbox/2026-12-12-the-first-breeze/review.md">Review</a></sub>
 </td>
-<td width="50%" valign="top">
+<td width="33%" valign="top">
 <a href="https://illodev.github.io/drawn-by-code/#film/still-water"><img src="site/media/still-water.jpg" width="100%" alt="Play Still Water"></a><br>
 <b><a href="sandbox/2026-12-12-still-water/">Still Water</a></b><br>
 <sub><a href="styles/goldwork/">Goldwork</a> · 16 s</sub><br>
@@ -135,6 +142,7 @@ The original design and animation are his.
 <summary><b>More about each film</b></summary>
 <br>
 
+- **[Angio](sandbox/2026-12-19-angio/)** follows a pulse through the vessels of the retina. The camera pulls back until the iris forms the O in the title. The [drawing kit](styles/angio/) builds the branches from a map adapted from [L. Bacud’s angiogram](https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg). The [score](sandbox/2026-12-19-angio/score.cjs) starts with a heartbeat synthesised in JavaScript.
 - **[The First Breeze](sandbox/2026-12-12-the-first-breeze/)** follows a golden seed from a flowering cherry to the eye of a flying whale in one continuous shot. Brizna’s paws follow the slope of the meadow as the whale swims through the clouds. JavaScript draws the water and [synthesises the score](sandbox/2026-12-12-the-first-breeze/score.mjs). [Watch the film](https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4) or [compare the two latest versions](sandbox/2026-12-12-the-first-breeze/review/comparison.jpg).
 - **[Still Water](sandbox/2026-12-12-still-water/)** opens on a coil of gold wire around a koi’s eye. The camera pulls back to reveal a second fish. Each scale carries its own silk stitches, so the sheen follows the bend of the fish as it swims. The two wakes meet on a chord eight seconds in, and forty petals unfold around a pearl. The [Goldwork kit](styles/goldwork/) draws the embroidery in WebGL 2. A [JavaScript score](sandbox/2026-12-12-still-water/music.mjs) gives each fish a voice on opposite sides of the stereo field.
 - **[Recuerdo de Andalucía](sandbox/2026-11-19-souvenir-test/):** A memory of Andalusia told by its painted things, in the manner of tattoo flash, fruit-crate labels and holiday postcards. From a candle in the dark the camera dives ever faster, rolling on its axis, through clouds of things of the peoples who passed (Tartessos and the sea, Rome and the Goths, al-Andalus, the house and the fair), through the mouth of a guitar into Machado's lemon tree, and through seven worlds (Lorca's «Romance sonámbulo» in greens, a tenebrist still life, the dark night of St John of the Cross, a dome of muqarnas and gold, a patio at dawn, a guitar in planes, a Sacromonte forge) to the full moon. A new style: every thing is painted in code, opaque paint modelled with light, and floats loose at its own depth; nine painters worked in parallel, one per world. Score by ElevenLabs Music, a flamenco guitar as its thread.
@@ -175,6 +183,7 @@ Each name opens a drawing kit, a template and the rules we use to keep the style
 | <a href="https://illodev.github.io/drawn-by-code/#style/felt3d"><img src="site/media/styles/felt3d.jpg" width="80" alt="Run Felt 3D"></a> | [Felt 3D](styles/felt3d/) | needle-felted wool puppets, raymarched, over any backdrop | in testing |
 | <a href="https://illodev.github.io/drawn-by-code/#style/tabletop3d"><img src="site/media/styles/tabletop3d.jpg" width="80" alt="Run Tabletop 3D"></a> | [Tabletop 3D](styles/tabletop3d/) | desk objects as stop motion, raymarched: chrome, rubber, paper, a shallow depth of field | in testing |
 | <a href="https://illodev.github.io/drawn-by-code/#style/lightfield"><img src="site/media/styles/lightfield.jpg" width="80" alt="Run Lightfield"></a> | [Lightfield](styles/lightfield/) | light photographed: radiance through a lens and film (bloom, halation, rays, grain) | approved |
+| <a href="https://illodev.github.io/drawn-by-code/#style/angio"><img src="site/media/styles/angio.jpg" width="80" alt="Run Angio"></a> | [Angio](styles/angio/) | light follows branching vessels from amber to silver, after [L. Bacud](https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg) | in testing |
 | <a href="https://illodev.github.io/drawn-by-code/#style/micrograph"><img src="site/media/styles/micrograph.jpg" width="80" alt="Run Micrograph"></a> | [Micrograph](styles/micrograph/) | false-colour micrographs: one grey signal, sharp grain on soft structures, a few inks | approved |
 | <a href="https://illodev.github.io/drawn-by-code/#style/blueprint"><img src="site/media/styles/blueprint.jpg" width="80" alt="Run Blueprint"></a> | [Blueprint](styles/blueprint/) | a cyanotype drafted line by line: elevations, sections, dimensions, lettering | approved |
 | <a href="https://illodev.github.io/drawn-by-code/#style/souvenir"><img src="site/media/styles/souvenir.jpg" width="80" alt="Run Souvenir"></a> | [Souvenir](styles/souvenir/) | painted things floating loose in depth, a camera diving ever faster: contour, airbrush | approved |
@@ -274,6 +283,9 @@ by editing the scene, rendering it again and uploading the result.
 The code is available under the [MIT license](LICENSE). Fonts in [fonts/](fonts/) use the SIL Open Font License.
 See each experiment for music credits. The effects in `assets/sfx/` were generated with ElevenLabs.
 Commercial use of those effects requires a paid plan.
+
+The [Angio study](styles/angio/#credits) adapts [L. Bacud’s photograph](https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg).
+Its retinal map, calibration, film and stills are shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 
 Keep client copy, logos, music and fonts in the experiment’s untracked `private/` folder or the client’s own repository.
 A folder with `drawn-by-code.json` can render from outside this repository using the [engine skill](.claude/skills/engine/SKILL.md).

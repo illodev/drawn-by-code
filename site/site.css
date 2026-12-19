@@ -172,6 +172,7 @@ dialog::backdrop {background:#040405eb;backdrop-filter:blur(8px)}
 #player-video {width:100%;height:min(53vw,596px,60dvh);background:black;object-fit:contain}
 .details {padding:18px 24px 24px}
 .details p {margin-top:14px}
+.details p a {text-decoration:underline;text-underline-offset:.18em}
 .links {gap:20px}
 .links a {white-space:nowrap}
 .links svg,.details svg {width:18px}

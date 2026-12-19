@@ -29,4 +29,10 @@ Not covered by the MIT License above:
 - assets/sfx/: sound effects generated with ElevenLabs, under ElevenLabs' terms
   (commercial use requires a paid ElevenLabs plan).
 - The rendered videos, GIFs and stills in sandbox/ (render/, review/): examples
-  of what the code makes, shared for viewing only.
+  of what the code makes, shared for viewing only unless explicitly licensed otherwise.
+- Angio's retinal map and calibration (styles/angio/bacud.js, exposure.js and
+  the profile data in retina.js), film, GIF, strips, posters and review stills
+  adapt L. Bacud's Fluorescein angiography (2007) and are shared under CC BY-SA 3.0.
+  See styles/angio/README.md for the changes and credits.
+  https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg
+  https://creativecommons.org/licenses/by-sa/3.0/
