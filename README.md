@@ -16,7 +16,9 @@
   &nbsp; · &nbsp; <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-**Drawn by Code** is an open animation lab where we make short films with Claude and JavaScript.
+**Drawn by Code** is an open animation lab where JavaScript draws every frame.
+We work mainly with **Claude** and **GPT** to write and refine the code. You can use any AI coding assistant.
+
 A brush running dry, the glint of gold thread, the bend of a whale’s tail — each comes from a function of time.
 Pick any frame and the code can draw it again.
 
@@ -200,8 +202,16 @@ node engine/review.mjs sandbox/*-my-test/scene.js
 node engine/render.mjs sandbox/*-my-test/scene.js --size 1920
 ```
 
-With Claude Code, try asking for a ten-second paper-cutout film about a hand reaching for a coffee cup.
-The [animate skill](.claude/skills/animate/SKILL.md) guides the brief, script, style test, animatic and final render.
+### Working with an AI assistant
+
+Open the repository in Claude Code, Codex or your preferred coding tool.
+The [skills](.claude/skills/) are Markdown guides that any assistant can read.
+If yours doesn’t discover them automatically, include the path in your prompt.
+
+> Read `.claude/skills/animate/SKILL.md` and make a ten-second paper-cutout film about a hand
+> reaching for a coffee cup. Show me the grip before you render the whole film.
+
+You can also run the commands above without an AI account. The renderer runs locally.
 
 ## How it works
 
@@ -243,7 +253,7 @@ See [how to contribute](CONTRIBUTING.md) and the [new-style skill](.claude/skill
 
 [Postbay](https://postbay.app) is a self-hosted, open-source studio by the same author.
 Mark a frame, compare versions side by side and approve the exact file that will go out.
-The calendar can publish to nine networks. Its MCP server lets Claude turn a review comment into a new cut
+The calendar can publish to nine networks. Its MCP server lets a compatible assistant turn a review comment into a new cut
 by editing the scene, rendering it again and uploading the result.
 [View the MIT-licensed source](https://github.com/illodev/postbay).
 
@@ -253,7 +263,7 @@ by editing the scene, rendering it again and uploading the result.
 | --- | --- |
 | [engine/](engine/) | The animation engine and its tools |
 | [styles/](styles/) | Drawing kits, templates, strips and style notes |
-| [.claude/skills/](.claude/skills/) | Claude’s instructions for the process, engine, sound and individual styles |
+| [.claude/skills/](.claude/skills/) | Shared guides for animation, the engine, sound and individual styles |
 | [sandbox/](sandbox/INDEX.md) | Experiments with briefs, scenes, reviews, contact sheets and renders |
 | [site/](site/) | The interactive gallery and its [whale](site/whale.js) |
 | [assets/readme/](assets/readme/) | The cover scene and rendered loop |
