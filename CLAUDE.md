@@ -1,7 +1,8 @@
 # drawn-by-code
 
-Sandbox for generating animations and videos **with code** and Claude, so that every test
-improves the skills that generate them. The repo (code, comments, docs, skills, commit
+We make animations **with code**. We use Claude and GPT most often, and any coding
+assistant can follow the same Markdown guides in `.claude/skills/`. Each experiment
+improves those guides. The repo (code, comments, docs, skills, commit
 messages) and the site are in English; conversation with the user may be in Spanish.
 On-screen text inside videos is creative content and stays in whatever language the video
 needs.

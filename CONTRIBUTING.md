@@ -1,12 +1,14 @@
 # Contributing
 
-drawn-by-code wants to be a hub of animation styles made with code, and a record of how far
-Claude can go as an animator. New styles, better styles, engine tools and sharper skills
-are all welcome by pull request.
+Drawn by Code is a public collection of short films, drawing kits and notes about what
+we learned making them. We welcome new styles, improvements to existing ones, engine
+tools and clearer guides.
 
-The easiest way to work is with [Claude Code](https://claude.com/claude-code) in this repo:
-the skills in `.claude/skills/` already know the engine, the process and the review loop.
-Ask it things like *"create a new risograph style"* or *"improve the hands in paper-cutout"*.
+We use Claude and GPT most often. Bring any AI coding assistant or write the scene
+yourself. The same [animation guide](.claude/skills/animate/SKILL.md) and
+[review checklist](.claude/skills/review/SKILL.md) work in Claude Code, Codex and
+other tools that can read Markdown. Start with a concrete change like improving the
+grip on a coffee cup in a paper-cutout scene.
 
 ## Ground rules
 

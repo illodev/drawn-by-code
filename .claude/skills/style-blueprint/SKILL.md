@@ -112,7 +112,7 @@ Blueprint.frame(g, env, { cam: [x, y, zoom], zoomMax, paper: { folds, seed } }, 
 - [ ] Axes first, lettering last; no group starts before what it is measured from exists.
 - [ ] Text never crosses line work without `clear`.
 - [ ] With the reference: `node engine/detail.mjs <scene.js> <ref.mp4> --times <end> --grid 12` PASS.
-- [ ] The title block carries the signature `ILLODEV x CLAUDE`.
+- [ ] The title block carries the signature agreed in the film’s brief, in drafting capitals.
 
 ## Lessons
 

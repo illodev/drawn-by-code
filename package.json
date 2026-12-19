@@ -3,7 +3,7 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Animation drawn by code with Claude: an engine, styles, skills that learn from every render, and experiments",
+  "description": "An open JavaScript animation lab with drawing kits, short films and guides for any AI coding assistant",
   "scripts": {
     "preview": "node engine/serve.mjs",
     "new": "node engine/new.mjs",
