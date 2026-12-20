@@ -36,3 +36,10 @@ Not covered by the MIT License above:
   See styles/angio/README.md for the changes and credits.
   https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg
   https://creativecommons.org/licenses/by-sa/3.0/
+- SOMA's anatomical geometry (styles/soma/heart.js) adapts the 2024 Human
+  Reference Atlas v1.3 heart and blood vasculature by Kristen Browne and
+  Heidi Schlehlein under CC BY 4.0. See styles/soma/README.md for the
+  changes, sources and credits for the mesh and rendered studies.
+  https://doi.org/10.48539/HBM449.SHRV.225
+  https://doi.org/10.48539/HBM322.KKFC.394
+  https://creativecommons.org/licenses/by/4.0/

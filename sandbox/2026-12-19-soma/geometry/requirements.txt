@@ -1,0 +1,9 @@
+fast-simplification==0.2.0
+networkx==3.7
+numpy==2.5.5
+pillow==13.0.0
+rtree==1.4.1
+scikit-image==0.26.0
+scipy==1.18.1
+shapely==2.2.0
+trimesh==5.2.5

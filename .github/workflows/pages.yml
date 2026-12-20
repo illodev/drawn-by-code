@@ -5,7 +5,7 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ['site/**', 'engine/core.js', 'styles/**', 'fonts/**', 'sandbox/*/render/*.mp4', '.github/workflows/pages.yml']
+    paths: ['site/**', 'labs/**', 'engine/core.js', 'styles/**', 'fonts/**', 'sandbox/*/render/*.mp4', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:

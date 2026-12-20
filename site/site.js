@@ -10,6 +10,8 @@
     // first two fields of every line to copy the film: keep them first, in this form)
     const FEATURE = ['runnin-down-a-dream', '2026-11-11-runnin-down-a-dream', 'Runnin’ Down a Dream', '’90s cereal ad', 264, 'silent', 'A band on Route 66 gets chased through Hell, Heaven and all the way to the moon. A devil on the VHS tape wants a signature. He gets an autograph. Shown without the Tom Petty soundtrack.'];
     const FILMS = [
+        ['soma', '2026-12-19-soma', 'SOMA · The Beating Heart', 'SOMA', 25, 'with sound',
+            'A beating heart opens to reveal its chambers. The camera approaches a valve and the scale shifts to red blood cells inside a vessel. An artistic study by illodev × Codex.'],
         ['herencia', '2026-12-19-herencia', 'Herencia', 'Lightfield', 84, 'with sound',
             'The camera turns to look back as it falls into a spinning black hole. The last stars stretch into threads and go dark. Then two fields begin to trade light. What if a new universe could inherit the spin? A film by illodev × Codex.'],
         ['angio', '2026-12-19-angio', 'Angio', 'Angio', 34, 'with sound',
@@ -53,6 +55,7 @@
         ['felt3d', 'Felt 3D', 'Needle-felted wool: a halo of stray fibres on every silhouette, glass-bead eyes, stitched mouths.', 'wide', 1],
         ['tabletop3d', 'Tabletop 3D', 'An office in miniature: a paper clip, an eraser, a stapler, photographed like stop motion.', 'wide', 1],
         ['lightfield', 'Lightfield', 'Light photographed, not drawn: radiance through a lens and film, with bloom, halation, rays and grain.', 'wide', 1],
+        ['soma', 'SOMA', 'A beating heart with individually modelled vessels, chambers and valves. The animation uses an illustrative pulse.', 'wide', 1],
         ['angio', 'Angio', 'Light travels along a branching network. The same vessels glow amber, then silver as the exposure changes.', 'wide', 1],
         ['micrograph', 'Micrograph', 'An instrument’s image, tinted afterwards: one grey signal, sharp grain on soft structures, a few inks laid over it.', 'wide', 1],
         ['blueprint', 'Blueprint', 'A drawing office’s cyanotype: white line work drafted on a folded sheet of Prussian blue, views that agree, lettering last.', 'wide', 0],
@@ -154,9 +157,13 @@
             history.replaceState(history.state, '', returnHash || location.pathname + location.search);
         }
     }
-    // The film and the live kit share one reference. Reset the credit when stepping to another item.
+    // Reset the reference credits when stepping to another film or kit.
     function describe(element, id, text) {
         element.textContent = text;
+        if (id === 'soma') {
+            element.insertAdjacentHTML('beforeend', ' Anatomy adapted from the Human Reference Atlas <a href="https://doi.org/10.48539/HBM449.SHRV.225">heart</a> and <a href="https://doi.org/10.48539/HBM322.KKFC.394">vasculature</a> by K. Browne and H. Schlehlein · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.');
+            return;
+        }
         if (id !== 'angio') return;
         const source = document.createElement('a');
         source.href = 'https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg';
@@ -166,11 +173,24 @@
         licence.textContent = 'CC BY-SA 3.0';
         element.append(' Retinal map adapted from ', source, ' · ', licence, '.');
     }
+    const filmLab = $('#film-lab'), styleLab = $('#style-lab');
     let currentId, queue;
+    function offerLab(anchor, id, time) {
+        const href = Labs.link(id, time);
+        anchor.hidden = !href;
+        if (!href) return anchor.removeAttribute('href');
+        anchor.href = href;
+        const label = href.includes('?at=') ? 'Explore this scene' : 'Open lab';
+        if (anchor.textContent !== label) anchor.innerHTML = icon('tune') + label;
+    }
+    const matchScene = () => offerLab(filmLab, currentId, video.currentTime);
+    for (const event of ['timeupdate', 'pause', 'seeked']) video.addEventListener(event, matchScene);
+    filmLab.addEventListener('click', matchScene);
     function openFilm(id) {
         queue = STUDIES.some(f => f[0] === id) ? STUDIES : films;
         const [,dir,title,style,seconds,sound,text] = queue.find(f => f[0] === id);
         currentId = id;
+        offerLab(filmLab, id, 0);
         markViewer('#film/' + id);
         const movie = `sandbox/${dir}/render/${id}.mp4`;
         $('#player-title').textContent = title;
@@ -210,7 +230,7 @@
     };
     // The WebGL kits also ship contact sheets with 12 px gutters. Give
     // browsers without a suitable GPU a frame picker using those renders.
-    const strips = {clay3d:4, felt3d:6, tabletop3d:4, lightfield:5, micrograph:7, angio:5, engraving:5, goldwork:5};
+    const strips = {clay3d:4, felt3d:6, tabletop3d:4, lightfield:5, micrograph:7, soma:5, angio:5, engraving:5, goldwork:5};
     const strip = $('#frame-strip'), related = $('#related');
     async function failedStyle() {
         const failed = active;
@@ -265,6 +285,7 @@
     function openStyle(index) {
         const [dir,name,look,shape,heavy] = STYLES[index];
         markViewer('#style/' + dir);
+        offerLab(styleLab, dir);
         const max = heavy ? (innerWidth < 700 ? 420 : 640) : (innerWidth < 700 ? 640 : 960);
         $('#live-name').textContent = name;
         describe($('#live-look'), dir, look);
@@ -311,7 +332,24 @@
         $('[data-next]',dialog).onclick = () => step(dialog,1);
         dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
     }
+    const labPage = $('#lab-page'), defaultTitle = document.title;
     function visitFragment() {
+        const isLab = /^#(labs$|lab\/)/.test(location.hash);
+        const leavingLab = !labPage.hidden && !isLab;
+        labPage.hidden = !isLab;
+        $('#showcase').hidden = $('footer').hidden = isLab;
+        $('.skip').onclick = isLab ? event => {
+            event.preventDefault();
+            labPage.querySelector('h1')?.focus();
+        } : null;
+        $('.skip').textContent = isLab ? 'Skip to lab' : 'Skip to films';
+        const tab = $('#nav a[href="#labs"]');
+        if (isLab) tab.setAttribute('aria-current', 'page');
+        else tab.removeAttribute('aria-current');
+        document.title = isLab ? 'Labs · Drawn by Code' : defaultTitle;
+        Labs.visit(labPage, location.hash, openFilm);
+        if (isLab) window.scrollTo({top: 0, behavior:'instant'});
+        if (leavingLab) document.getElementById(location.hash.slice(1) || 'top')?.scrollIntoView({behavior:'instant'});
         const [kind, id] = location.hash.slice(1).split('/');
         if (kind === 'film' && [...catalogue, ...STUDIES].some(f => f[0] === id)) {
             if (live.open) live.close();
@@ -397,11 +435,12 @@
     function sync() {
         cancelAnimationFrame(request);
         last = 0;
-        if (playing && inView && !document.hidden && !player.open && !live.open) request = requestAnimationFrame(tick);
+        if (playing && inView && labPage.hidden && !document.hidden && !player.open && !live.open) request = requestAnimationFrame(tick);
         setToggle(swim,playing,'animation');
     }
     new IntersectionObserver(([entry]) => {inView=entry.isIntersecting;sync();}).observe(sky);
     const observer = new MutationObserver(sync);
+    observer.observe(labPage,{attributes:true,attributeFilter:['hidden']});
     for (const dialog of [player, live]) observer.observe(dialog,{attributes:true,attributeFilter:['open']});
     document.addEventListener('visibilitychange',sync);
     reduced.onchange = () => { playing = !reduced.matches; sync(); };

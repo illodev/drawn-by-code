@@ -14,6 +14,7 @@
   <link rel="icon" href="media/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="site.css">
   <script defer src="whale.js"></script>
+  <script defer src="../labs/registry.js"></script>
   <script defer src="site.js"></script>
 </head>
 <body id="top">
@@ -35,6 +36,7 @@
   <nav id="nav" aria-label="Main">
     <a href="#films">Films</a>
     <a href="#styles">Styles</a>
+    <a href="#labs">Labs</a>
     <a href="#notes">Process</a>
     <a href="#postbay">Postbay</a>
   </nav>
@@ -43,7 +45,7 @@
   </a>
   <button id="menu" class="icon" aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg><path d="M2 8h20M2 16h20"/></svg></button>
 </header>
-<main>
+<main id="showcase">
   <noscript><p class="wrap">The canvas and film player use JavaScript. You can also <a href="https://github.com/illodev/drawn-by-code#gallery">watch the films on GitHub</a>.</p></noscript>
   <section class="wrap hero" aria-labelledby="title">
     <div class="intro">
@@ -131,6 +133,7 @@
     </div>
   </aside>
 </main>
+<main class="wrap" id="lab-page" hidden></main>
 <footer class="wrap section">
   <div><h2>Draw <em>something.</em></h2>
     <div class="actions">
@@ -158,6 +161,7 @@ node engine/new.mjs my-test --style painted-fantasy</code></pre>
     <video id="player-video" controls playsinline preload="none"></video>
     <div class="details">
       <div class="row"><span id="film-meta" class="meta"></span><div class="links"><a id="notes-link">Review notes</a><a id="film-code"><svg><use href="#code"/></svg>Source</a></div></div>
+      <a class="text-btn lab-link" id="film-lab" hidden></a>
       <p id="film-text"></p>
       <p id="video-error" hidden>We couldn’t load this video. <a id="direct-link">Open the MP4</a> or try another film.</p>
     </div>
@@ -180,6 +184,7 @@ node engine/new.mjs my-test --style painted-fantasy</code></pre>
         <button id="related" class="text-btn" hidden></button>
         <a id="live-code" class="text-btn"><svg><use href="#code"/></svg>Source</a>
       </div>
+      <a class="text-btn lab-link" id="style-lab" hidden></a>
       <p id="live-look"></p>
     </div>
   </div>
