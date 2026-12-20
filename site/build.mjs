@@ -12,6 +12,7 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const programme = fs.readFileSync(path.join(ROOT, 'site/site.js'), 'utf8');
 const hash = createHash('sha256').update(programme);
 for (const name of ['site.css', 'whale.js']) hash.update(fs.readFileSync(path.join(ROOT, 'site', name)));
+hash.update(fs.readFileSync(path.join(ROOT, 'labs/registry.js')));
 const version = hash.digest('hex').slice(0, 12);
 const OUT = path.join(ROOT, '_site');
 fs.rmSync(OUT, { recursive: true, force: true });
@@ -33,7 +34,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'site'))) {
     const src = path.join(ROOT, 'site', f);
     if (/\.(html|css|js)$/.test(f)) {
         let s = fs.readFileSync(src, 'utf8');
-        if (f === 'index.html') s = s.replace(/"(site\.js|whale\.js|site\.css)"/g, `"$1?v=${version}"`);
+        if (f === 'index.html') s = s.replace(/"(\.\.\/labs\/registry\.js|site\.js|whale\.js|site\.css)"/g, `"$1?v=${version}"`);
         s = s.replace(/data-root="\.\.\/"/g, 'data-root="./"').replace(/url\('\.\.\/fonts\//g, "url('fonts/").replace(/(src|href)="\.\.\//g, '$1="./');
         fs.writeFileSync(path.join(OUT, f), s);
     } else copy(path.join('site', f), f);
@@ -43,6 +44,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'site'))) {
 copy('engine/core.js');
 copy('fonts');
 copy('styles');
+copy('labs');
 
 // the films (the player reads each from its experiment folder)
 const films = programme.matchAll(/\['([a-z][\w-]*)', '(\d{4}-\d{2}-\d{2}-[\w-]+)'/g);

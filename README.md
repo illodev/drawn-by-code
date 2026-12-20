@@ -11,6 +11,7 @@
   <b><a href="https://illodev.github.io/drawn-by-code/">Open the lab</a></b>
   &nbsp; · &nbsp; <a href="#gallery">Films</a>
   &nbsp; · &nbsp; <a href="#styles">Styles</a>
+  &nbsp; · &nbsp; <a href="https://illodev.github.io/drawn-by-code/#labs">Labs</a>
   &nbsp; · &nbsp; <a href="#getting-started">Get started</a>
   &nbsp; · &nbsp; <a href="#how-it-works">Process</a>
   &nbsp; · &nbsp; <a href="CONTRIBUTING.md">Contribute</a>
@@ -25,9 +26,20 @@ Pick any frame and the code can draw it again.
 Try [changing the sun or scrubbing through the whale’s swim](https://illodev.github.io/drawn-by-code/).
 The [cover scene](assets/readme/scene.js) and the website share [the same drawing code](site/whale.js).
 
+## Labs
+
+[Open the interactive labs](https://illodev.github.io/drawn-by-code/#labs) or pause a film and choose **Explore this scene** to take control of its camera.
+
+- **SOMA** · [Cut through a beating heart](https://illodev.github.io/drawn-by-code/#lab/soma/heart?cut=50&rotation=20&bpm=72) or [follow red cells inside a vessel](https://illodev.github.io/drawn-by-code/#lab/soma/flow).
+- **Angio** · [Explore the retina](https://illodev.github.io/drawn-by-code/#lab/angio/retina) and change the exposure, vessel width and contrast arrival.
+
 ## Gallery
 
 Select a poster to watch the film. The title opens its project folder, with the brief, the scene and the changes made after review.
+
+[![SOMA · The Beating Heart](sandbox/2026-12-19-soma/render/strip.jpg)](https://illodev.github.io/drawn-by-code/#film/soma)
+
+[**SOMA · The Beating Heart**](https://illodev.github.io/drawn-by-code/#film/soma) · 25 s · illodev × Codex · [Source and credits](styles/soma/) · [Review](sandbox/2026-12-19-soma/review.md) · [GIF](sandbox/2026-12-19-soma/render/soma.gif)
 
 <table>
 <tr>
@@ -183,6 +195,7 @@ Each name opens a drawing kit, a template and the rules we use to keep the style
 | <a href="https://illodev.github.io/drawn-by-code/#style/felt3d"><img src="site/media/styles/felt3d.jpg" width="80" alt="Run Felt 3D"></a> | [Felt 3D](styles/felt3d/) | needle-felted wool puppets, raymarched, over any backdrop | in testing |
 | <a href="https://illodev.github.io/drawn-by-code/#style/tabletop3d"><img src="site/media/styles/tabletop3d.jpg" width="80" alt="Run Tabletop 3D"></a> | [Tabletop 3D](styles/tabletop3d/) | desk objects as stop motion, raymarched: chrome, rubber, paper, a shallow depth of field | in testing |
 | <a href="https://illodev.github.io/drawn-by-code/#style/lightfield"><img src="site/media/styles/lightfield.jpg" width="80" alt="Run Lightfield"></a> | [Lightfield](styles/lightfield/) | light photographed: radiance through a lens and film (bloom, halation, rays, grain) | approved |
+| <a href="https://illodev.github.io/drawn-by-code/#style/soma"><img src="site/media/styles/soma.jpg" width="80" alt="Run SOMA"></a> | [SOMA](styles/soma/) | anatomical surfaces in motion, sections and changes of scale, adapted from the Human Reference Atlas | in testing |
 | <a href="https://illodev.github.io/drawn-by-code/#style/angio"><img src="site/media/styles/angio.jpg" width="80" alt="Run Angio"></a> | [Angio](styles/angio/) | light follows branching vessels from amber to silver, after [L. Bacud](https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg) | in testing |
 | <a href="https://illodev.github.io/drawn-by-code/#style/micrograph"><img src="site/media/styles/micrograph.jpg" width="80" alt="Run Micrograph"></a> | [Micrograph](styles/micrograph/) | false-colour micrographs: one grey signal, sharp grain on soft structures, a few inks | approved |
 | <a href="https://illodev.github.io/drawn-by-code/#style/blueprint"><img src="site/media/styles/blueprint.jpg" width="80" alt="Run Blueprint"></a> | [Blueprint](styles/blueprint/) | a cyanotype drafted line by line: elevations, sections, dimensions, lettering | approved |
@@ -274,6 +287,7 @@ by editing the scene, rendering it again and uploading the result.
 | [styles/](styles/) | Drawing kits, templates, strips and style notes |
 | [.claude/skills/](.claude/skills/) | Shared guides for animation, the engine, sound and individual styles |
 | [sandbox/](sandbox/INDEX.md) | Experiments with briefs, scenes, reviews, contact sheets and renders |
+| [labs/](labs/) | Interactive experiments, the shared viewer and instructions for adding a lab |
 | [site/](site/) | The interactive gallery and its [whale](site/whale.js) |
 | [assets/readme/](assets/readme/) | The cover scene and rendered loop |
 | [assets/sfx/](assets/sfx/) and [fonts/](fonts/) | Sound effects and fonts |
@@ -283,6 +297,8 @@ by editing the scene, rendering it again and uploading the result.
 The code is available under the [MIT license](LICENSE). Fonts in [fonts/](fonts/) use the SIL Open Font License.
 See each experiment for music credits. The effects in `assets/sfx/` were generated with ElevenLabs.
 Commercial use of those effects requires a paid plan.
+
+[SOMA](styles/soma/) adapts the [heart](https://doi.org/10.48539/HBM449.SHRV.225) and [blood vasculature](https://doi.org/10.48539/HBM322.KKFC.394) by Kristen Browne and Heidi Schlehlein (2024), Human Reference Atlas v1.3, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 The [Angio study](styles/angio/#credits) adapts [L. Bacud’s photograph](https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg).
 Its retinal map, calibration, film and stills are shared under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).

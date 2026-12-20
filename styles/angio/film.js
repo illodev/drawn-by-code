@@ -143,6 +143,8 @@ uniform vec2 res;
 uniform float time;
 uniform vec4 cam;
 uniform float tilt;
+// Optional live controls. A zero width selects the original film exposure.
+uniform vec4 lab;
 uniform sampler2D randomTex;
 const float PI=3.141592654;
 const float TAU=6.283185307;
@@ -166,7 +168,7 @@ vec4 project(vec3 p){
  float scale=res.y/max(.5,h);
  return vec4(vec2(a.x,b.x)*scale+res*.5,scale,b.y/cam.z);
 }
-float progress(float arrival){return time+.83-11.65*arrival;}
+float progress(float arrival){return (lab.x>0.?lab.z:time)+.83-11.65*arrival;}
 float front(float a){
  float t=progress(a);
  float pulse=beat(time-a*1.42);
@@ -188,6 +190,7 @@ flat out vec4 pa;flat out vec4 pb;flat out vec4 shape;flat out float def;
 void main(){
  vec4 a=project(A.xyz),b=project(B.xyz);
  pa=vec4(a.xy,a.z*A.w,T.x);pb=vec4(b.xy,b.z*B.w,T.y);
+ if(lab.x>0.){pa.z*=lab.x;pb.z*=lab.x;}
  shape=vec4(T.zw, A.w,B.w);
  def=min(30.,abs(a.w)*(.5+16.*ease(300.,52.,cam.z)));
  vec2 v=normalize(b.xy-a.xy+vec2(.0001)),w=vec2(-v.y,v.x);
@@ -353,7 +356,7 @@ vec3 retina(vec2 point){
  float tiny=pow(sat((cells-.61)*4.7),2.);
  float fibrous=(.72*bands+.28*noise(coord*.19));
  float flicker=beat(time);
- float flash=bell((time-11.84)/.46);
+ float flash=lab.x>0.?0.:bell((time-11.84)/.46);
  float halo=g2*.35+g3*.38+g5*.77+g8*.84;
  float tissue=(.27*coarse+.22*cells+.35*fibrous+.13*granular+.03*tiny);
  float under=ease(.2,5.,time)*.082+(.11+.19*coarse)*g5;
@@ -380,14 +383,19 @@ vec3 retina(vec2 point){
  vec3 blue=vec3(.71,.91,1.)*y+vec3(.28,.11,.015)*y*y;
  blue+=.02*vec3(.5,.82,1.)+sparks.x*.2;
  float silver=ease(11.45,12.58,time)*ease(17.37,15.25,time);
+ if(lab.x>0.) {
+   if(lab.y>1.5)return vec3(.96,.59,.31)*(luma+halo*.29+sparks.x*.4)*lab.w*field;
+   silver=lab.y;
+ }
  c=mix(c,blue,silver);
- float pulse=bell((time-12.024)/.121);
+ float pulse=lab.x>0.?0.:bell((time-12.024)/.121);
  c+=vec3(.73,.83,.88)*pulse*(.25+.47*disc+2.*g5);
+ if(lab.x>0.)c*=lab.w;
  c*=field*(.92+.08*ease(357.,230.,radius));
  return c;
 }
 void main(){
- float t=time;
+ float t=lab.x>0.?9.:time;
  vec2 p=(uv-.5)*vec2(res.x/res.y,1.);
  vec2 q=(p-eye.xy)/eye.z;
  float r=length(q);
@@ -450,7 +458,7 @@ function make(width,height,canvas,{credits=true}={}){
    gl.linkProgram(p);
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
    const u={};gl.useProgram(p);
-   for(const s of ['cam','tilt','time','res','eye'])u[s]=gl.getUniformLocation(p,s);
+   for(const s of ['cam','tilt','time','res','eye','lab'])u[s]=gl.getUniformLocation(p,s);
    gl.uniform2f(u.res,width,height);
    ['randomTex','vesselsTex','sparksTex','fundus','type'].forEach((n,j)=>gl.uniform1i(gl.getUniformLocation(p,n),j));
    return {id:p,u}
@@ -489,12 +497,14 @@ function make(width,height,canvas,{credits=true}={}){
  const dots=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,dots);gl.bufferData(gl.ARRAY_BUFFER,pts.byteLength,gl.DYNAMIC_DRAW);
  for(let j=0;j<2;j++){gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,j===0?4:3,gl.FLOAT,false,28,j*16)}
  gl.bindVertexArray(null);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clearColor(0,0,0,0);gl.viewport(0,0,width,height);
- function expose(t,weight){
-   const cam=camera(t);
+ function expose(t,weight,options){
+   const cam=options?.camera ?? camera(t);
    function use(p){
-    gl.useProgram(p.id);gl.uniform1f(p.u.time,t);gl.uniform4f(p.u.cam,...cam.slice(0,4));gl.uniform1f(p.u.tilt,cam[4]);
+    gl.useProgram(p.id);
+    gl.uniform4fv(p.u.lab,options?.exposure ?? [0,0,0,0]);
+    gl.uniform1f(p.u.time,t);gl.uniform4f(p.u.cam,...cam.slice(0,4));gl.uniform1f(p.u.tilt,cam[4]);
    }
-   if(t<21.12) {
+   if(options || t<21.12) {
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.blendEquation(gl.MAX);
     use(volume);
     gl.bindFramebuffer(gl.FRAMEBUFFER,f1);gl.clear(gl.COLOR_BUFFER_BIT);
@@ -521,12 +531,12 @@ function make(width,height,canvas,{credits=true}={}){
    }
    gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);
  }
- function draw(t,samples=1){
+ function draw(t,samples=1,options){
    if(t>=28.8)samples=1;
-   for(let j=0;j<samples;j++)expose(t+((j+.5)/samples-.5)*.57/24,1/(j+1));
+   for(let j=0;j<samples;j++)expose(t+((j+.5)/samples-.5)*.57/24,1/(j+1),options);
    return c
  }
  return {draw,gl,canvas:c}
 }
-return {make};
+return {make,camera};
 })();

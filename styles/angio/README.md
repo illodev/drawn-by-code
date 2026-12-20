@@ -6,7 +6,7 @@ The first Angio study follows light through the vessels of the retina. The geome
 stays in place as the camera pulls back and the amber light gives way to silver.
 The film then turns the field of view into a pupil and the iris into a letter.
 
-[Try the live style](https://illodev.github.io/drawn-by-code/#style/angio) · [Watch Angio](https://illodev.github.io/drawn-by-code/#film/angio) · [Drawing guide](../../.claude/skills/style-angio/SKILL.md) · In testing
+[Explore the retinal lab](https://illodev.github.io/drawn-by-code/#lab/angio/retina) · [Try the live style](https://illodev.github.io/drawn-by-code/#style/angio) · [Watch Angio](https://illodev.github.io/drawn-by-code/#film/angio) · [Drawing guide](../../.claude/skills/style-angio/SKILL.md) · In testing
 
 ## Try it locally
 
