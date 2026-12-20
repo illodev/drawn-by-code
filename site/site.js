@@ -10,6 +10,8 @@
     // first two fields of every line to copy the film: keep them first, in this form)
     const FEATURE = ['runnin-down-a-dream', '2026-11-11-runnin-down-a-dream', 'Runnin’ Down a Dream', '’90s cereal ad', 264, 'silent', 'A band on Route 66 gets chased through Hell, Heaven and all the way to the moon. A devil on the VHS tape wants a signature. He gets an autograph. Shown without the Tom Petty soundtrack.'];
     const FILMS = [
+        ['herencia', '2026-12-19-herencia', 'Herencia', 'Lightfield', 84, 'with sound',
+            'The camera turns to look back as it falls into a spinning black hole. The last stars stretch into threads and go dark. Then two fields begin to trade light. What if a new universe could inherit the spin? A film by illodev × Codex.'],
         ['angio', '2026-12-19-angio', 'Angio', 'Angio', 34, 'with sound',
             'A pulse of light traces the vessels of the retina. The camera pulls back until the iris becomes the O in Angio. A film by illodev × Codex.'],
         ['the-first-breeze', '2026-12-12-the-first-breeze', 'The First Breeze', 'Painted Fantasy', 22.5, 'with sound',
