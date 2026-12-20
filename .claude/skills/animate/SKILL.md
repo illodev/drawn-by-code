@@ -137,7 +137,7 @@ loaded from `uses`.
 2. Generalizable lessons moved up to their skill (see **review**).
 3. **A film the user approves goes where films are shown, before the pull request:** one
    line in `FILMS` in `site/site.js` and its poster `site/media/<id>.jpg` (1600 × 900, the
-   frame that works as a poster), and its cell in the README's gallery when the user wants
+   frame that works as a poster), and its strip in the README's gallery when the user wants
    it there. Adding the style's tile is not adding the film: in lightfield-test the style
    reached the site and the film did not, and the user found out after merging («I see
    it's not even on the website»). Build the site (`node site/build.mjs`) and open it to
@@ -147,14 +147,17 @@ loaded from `uses`.
    -preset slow -c:a aac -b:a 160k -movflags +faststart render/<name>.mp4`), overwriting
    the previous round's; no third-party footage or audio in it (`-an` when the soundtrack
    is the reference's). Then its strip: `node engine/strip.mjs render/<name>.mp4
-   render/strip.jpg --at <the moments that tell it>`; a new experiment gets its GIF
-   (the README's gallery is a selection of the best films, chosen with the user: a new film
-   enters it only when the user says so: a tile in the three-column mosaic, with two lines
-   under it and its paragraph in «More about each film») (`node engine/gif.mjs render/<name>.mp4
-   render/<name>.gif --clips a-b,c-d --frame 480x270`, under ~5 MB: every tile of the gallery
-   is that size, whatever the film's shape; fewer colours or 10 fps when grain makes it heavy), a new style a `styles/<style>/README.md` and
-   `strip.jpg` (see any style folder). Full-quality MP4s and frames (`out/`) are not
-   committed; the contact sheet (`review/sheet.jpg`) is, it is the visual history.
+   render/strip.jpg --at <the moments that tell it>`. A new experiment gets a GIF
+   (`node engine/gif.mjs render/<name>.mp4 render/<name>.gif --clips a-b,c-d --frame 480x270`).
+   Keep it under ~5 MB. Use fewer colours or 10 fps when grain makes it heavy.
+   A new style gets a `styles/<style>/README.md` and `strip.jpg` (see any style folder).
+   Commit the contact sheet (`review/sheet.jpg`) and keep full-quality MP4s and frames (`out/`) local.
+5. Add a film to the README gallery only when the user asks. Link the full-width strip to
+   the player and the title to the project folder. Keep duration, credits, style, MP4, GIF
+   and review under the strip, with a paragraph in «More about each film». If frames get
+   too small on mobile, pick three wide shots or five square ones with `engine/strip.mjs`
+   (`--at` and `--height 148`). Use `assets/readme/strips/<id>.jpg` as a narrow-screen
+   source in `<picture>`, following the SOMA example. Check both strips when the cut changes.
 
 ## Lessons
 

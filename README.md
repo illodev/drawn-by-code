@@ -35,125 +35,118 @@ The [cover scene](assets/readme/scene.js) and the website share [the same drawin
 
 ## Gallery
 
-Select a poster to watch the film. The title opens its project folder, with the brief, the scene and the changes made after review.
+Select a strip to play the film. The title opens the project folder.
 
-[![SOMA · The Beating Heart](sandbox/2026-12-19-soma/render/strip.jpg)](https://illodev.github.io/drawn-by-code/#film/soma)
+<a href="https://illodev.github.io/drawn-by-code/#film/soma"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/soma.jpg">
+    <img src="sandbox/2026-12-19-soma/render/strip.jpg" width="100%" alt="Play SOMA · The Beating Heart. The heart opens to reveal its chambers, then the camera follows red cells through a vessel.">
+</picture></a><br>
+[**SOMA · The Beating Heart**](sandbox/2026-12-19-soma/) · 25&nbsp;s · illodev&nbsp;×&nbsp;Codex<br>
+[Source and credits](styles/soma/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-12-19-soma/render/soma.mp4) · [GIF](sandbox/2026-12-19-soma/render/soma.gif) · [Review](sandbox/2026-12-19-soma/review.md)
 
-[**SOMA · The Beating Heart**](https://illodev.github.io/drawn-by-code/#film/soma) · 25 s · illodev × Codex · [Source and credits](styles/soma/) · [Review](sandbox/2026-12-19-soma/review.md) · [GIF](sandbox/2026-12-19-soma/render/soma.gif)
+<a href="https://illodev.github.io/drawn-by-code/#film/angio"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/angio.jpg">
+    <img src="sandbox/2026-12-19-angio/render/strip.jpg" width="100%" alt="Play Angio. An amber retinal network turns silver and recedes into a blue iris.">
+</picture></a><br>
+[**Angio**](sandbox/2026-12-19-angio/) · 34&nbsp;s · illodev&nbsp;×&nbsp;Codex<br>
+[Drawing kit](styles/angio/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-12-19-angio/render/angio.mp4) · [GIF](sandbox/2026-12-19-angio/render/angio.gif) · [Review](sandbox/2026-12-19-angio/review.md)<br>
+<sub>Retinal map after [L. Bacud](https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)</sub>
 
-<table>
-<tr>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/angio"><img src="site/media/angio.jpg" width="100%" alt="Play Angio. Amber vessels inside a blue iris."></a><br>
-<b><a href="sandbox/2026-12-19-angio/">Angio</a></b><br>
-<sub><a href="styles/angio/">Angio</a> · 34 s · illodev × Codex</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-19-angio/render/angio.mp4">MP4</a> · <a href="sandbox/2026-12-19-angio/render/angio.gif">GIF</a> · <a href="sandbox/2026-12-19-angio/review.md">Review</a></sub><br>
-<sub>Retinal map after <a href="https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg">L. Bacud</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/the-first-breeze"><img src="site/media/the-first-breeze.jpg" width="100%" alt="Play The First Breeze"></a><br>
-<b><a href="sandbox/2026-12-12-the-first-breeze/">The First Breeze</a></b><br>
-<sub><a href="styles/painted-fantasy/">Painted Fantasy</a> · 22.5 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4">MP4</a> · <a href="sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.gif">GIF</a> · <a href="sandbox/2026-12-12-the-first-breeze/review.md">Review</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/still-water"><img src="site/media/still-water.jpg" width="100%" alt="Play Still Water"></a><br>
-<b><a href="sandbox/2026-12-12-still-water/">Still Water</a></b><br>
-<sub><a href="styles/goldwork/">Goldwork</a> · 16 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-still-water/render/still-water.mp4">MP4</a> · <a href="sandbox/2026-12-12-still-water/render/still-water.gif">GIF</a> · <a href="sandbox/2026-12-12-still-water/review.md">Review</a></sub>
-</td>
-</tr>
-</table>
+<a href="https://illodev.github.io/drawn-by-code/#film/the-first-breeze"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/the-first-breeze.jpg">
+    <img src="sandbox/2026-12-12-the-first-breeze/render/strip.jpg" width="100%" alt="Play The First Breeze. Brizna bounds through a meadow before a whale emerges from the clouds.">
+</picture></a><br>
+[**The First Breeze**](sandbox/2026-12-12-the-first-breeze/) · 22.5&nbsp;s<br>
+[Painted Fantasy](styles/painted-fantasy/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4) · [GIF](sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.gif) · [Review](sandbox/2026-12-12-the-first-breeze/review.md)
 
-<table>
-<tr>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/souvenir-test"><img src="site/media/souvenir-test.jpg" width="100%" alt="Play Recuerdo de Andalucía"></a><br>
-<b><a href="sandbox/2026-11-19-souvenir-test/">Recuerdo de Andalucía</a></b><br>
-<sub><a href="styles/souvenir/">Souvenir</a> · 16.75 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-11-19-souvenir-test/render/souvenir-test.mp4">MP4</a> · <a href="sandbox/2026-11-19-souvenir-test/render/souvenir-test.gif">GIF</a> · <a href="sandbox/2026-11-19-souvenir-test/review.md">Review</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/the-plan"><img src="site/media/the-plan.jpg" width="100%" alt="Play The Plan"></a><br>
-<b><a href="sandbox/2026-11-17-the-plan/">The Plan</a></b><br>
-<sub><a href="styles/blueprint/">Blueprint</a> · 56 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-11-17-the-plan/render/the-plan.mp4">MP4</a> · <a href="sandbox/2026-11-17-the-plan/review.md">Review</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/micrograph-test"><img src="site/media/micrograph-test.jpg" width="100%" alt="Play Micrograph"></a><br>
-<b><a href="sandbox/2026-11-17-micrograph-test/">Micrograph</a></b><br>
-<sub><a href="styles/micrograph/">Micrograph</a> · 37.5 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-11-17-micrograph-test/render/micrograph-test.mp4">MP4</a> · <a href="sandbox/2026-11-17-micrograph-test/render/micrograph-test.gif">GIF</a> · <a href="sandbox/2026-11-17-micrograph-test/review.md">Review</a></sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/lightfield-test"><img src="site/media/lightfield-test.jpg" width="100%" alt="Play Lightfield"></a><br>
-<b><a href="sandbox/2026-11-16-lightfield-test/">Lightfield</a></b><br>
-<sub><a href="styles/lightfield/">Lightfield</a> · 30.5 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-11-16-lightfield-test/render/lightfield-test.mp4">MP4</a> · <a href="sandbox/2026-11-16-lightfield-test/render/lightfield-test.gif">GIF</a> · <a href="sandbox/2026-11-16-lightfield-test/review.md">Review</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/pier-pressure"><img src="site/media/pier-pressure.jpg" width="100%" alt="Play Pier Pressure"></a><br>
-<b><a href="sandbox/2026-11-14-pier-pressure/">Pier Pressure</a></b><br>
-<sub><a href="styles/skate-toon/">Skate toon</a> · 32 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-11-14-pier-pressure/render/pier-pressure.mp4">MP4</a> · <a href="sandbox/2026-11-14-pier-pressure/render/pier-pressure.gif">GIF</a> · <a href="sandbox/2026-11-14-pier-pressure/review.md">Review</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/runnin-down-a-dream"><img src="sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.gif" width="100%" alt="Play Runnin’ Down a Dream"></a><br>
-<b><a href="sandbox/2026-11-11-runnin-down-a-dream/">Runnin’ Down a Dream</a></b><br>
-<sub><a href="styles/cereal-ad/">’90s cereal ad</a> · 4 min 24 s · silent</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.mp4">MP4</a> · <a href="sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.gif">GIF</a> · <a href="sandbox/2026-11-11-runnin-down-a-dream/review.md">Review</a></sub>
-</td>
-</tr>
-<tr>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/red-thread"><img src="site/media/red-thread.jpg" width="100%" alt="Play The Red Thread"></a><br>
-<b><a href="sandbox/2026-11-04-red-thread/">The Red Thread</a></b><br>
-<sub><a href="styles/sumi-e/">Sumi-e</a> · 68 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-11-04-red-thread/render/red-thread.mp4">MP4</a> · <a href="sandbox/2026-11-04-red-thread/render/red-thread.gif">GIF</a> · <a href="sandbox/2026-11-04-red-thread/review.md">Review</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/pyramid-engraving"><img src="site/media/pyramid-engraving.jpg" width="100%" alt="Play The pyramid that makes skies"></a><br>
-<b><a href="sandbox/2026-09-26-pyramid-engraving/">The pyramid that makes skies</a></b><br>
-<sub><a href="styles/engraving/">Engraving</a> · 64 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-09-26-pyramid-engraving/render/pyramid-engraving.mp4">MP4</a> · <a href="sandbox/2026-09-26-pyramid-engraving/render/pyramid-engraving.gif">GIF</a> · <a href="sandbox/2026-09-26-pyramid-engraving/review.md">Review</a></sub>
-</td>
-<td width="33%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/physics-history"><img src="site/media/physics-history.jpg" width="100%" alt="Play A Brief History of Physics"></a><br>
-<b><a href="sandbox/2026-09-25-physics-history/">A Brief History of Physics</a></b><br>
-<sub><a href="styles/risograph/">Risograph</a> · 67 s</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-09-25-physics-history/render/physics-history.mp4">MP4</a> · <a href="sandbox/2026-09-25-physics-history/render/physics-history.gif">GIF</a> · <a href="sandbox/2026-09-25-physics-history/review.md">Review</a></sub>
-</td>
-</tr>
-</table>
+<a href="https://illodev.github.io/drawn-by-code/#film/still-water"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/still-water.jpg">
+    <img src="sandbox/2026-12-12-still-water/render/strip.jpg" width="100%" alt="Play Still Water. Two embroidered koi circle each other among gold petals.">
+</picture></a><br>
+[**Still Water**](sandbox/2026-12-12-still-water/) · 16&nbsp;s<br>
+[Goldwork](styles/goldwork/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-still-water/render/still-water.mp4) · [GIF](sandbox/2026-12-12-still-water/render/still-water.gif) · [Review](sandbox/2026-12-12-still-water/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/souvenir-test"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/souvenir-test.jpg">
+    <img src="sandbox/2026-11-19-souvenir-test/render/strip.jpg" width="100%" alt="Play Recuerdo de Andalucía. A guitar, lemons and painted fragments give way to a full moon.">
+</picture></a><br>
+[**Recuerdo de Andalucía**](sandbox/2026-11-19-souvenir-test/) · 16.75&nbsp;s<br>
+[Souvenir](styles/souvenir/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-11-19-souvenir-test/render/souvenir-test.mp4) · [GIF](sandbox/2026-11-19-souvenir-test/render/souvenir-test.gif) · [Review](sandbox/2026-11-19-souvenir-test/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/the-plan"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/the-plan.jpg">
+    <img src="sandbox/2026-11-17-the-plan/render/strip.jpg" width="100%" alt="Play The Plan. Red marks trace a heist across a blue floor plan.">
+</picture></a><br>
+[**The Plan**](sandbox/2026-11-17-the-plan/) · 56&nbsp;s<br>
+[Blueprint](styles/blueprint/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-11-17-the-plan/render/the-plan.mp4) · [GIF](sandbox/2026-11-17-the-plan/render/the-plan.gif) · [Review](sandbox/2026-11-17-the-plan/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/micrograph-test"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/micrograph-test.jpg">
+    <img src="sandbox/2026-11-17-micrograph-test/render/strip.jpg" width="100%" alt="Play Micrograph. A microscope zooms from an amoeba to individual viruses.">
+</picture></a><br>
+[**Micrograph**](sandbox/2026-11-17-micrograph-test/) · 37.5&nbsp;s<br>
+[Drawing kit](styles/micrograph/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-11-17-micrograph-test/render/micrograph-test.mp4) · [GIF](sandbox/2026-11-17-micrograph-test/render/micrograph-test.gif) · [Review](sandbox/2026-11-17-micrograph-test/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/lightfield-test"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/lightfield-test.jpg">
+    <img src="sandbox/2026-11-16-lightfield-test/render/strip.jpg" width="100%" alt="Play Lightfield. A sunrise, an eclipse, a prism, interference fringes and a glowing filament.">
+</picture></a><br>
+[**Lightfield**](sandbox/2026-11-16-lightfield-test/) · 30.5&nbsp;s<br>
+[Drawing kit](styles/lightfield/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-11-16-lightfield-test/render/lightfield-test.mp4) · [GIF](sandbox/2026-11-16-lightfield-test/render/lightfield-test.gif) · [Review](sandbox/2026-11-16-lightfield-test/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/pier-pressure"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/pier-pressure.jpg">
+    <img src="sandbox/2026-11-14-pier-pressure/render/strip.jpg" width="100%" alt="Play Pier Pressure. The chase moves from silhouettes to a sunlit pier.">
+</picture></a><br>
+[**Pier Pressure**](sandbox/2026-11-14-pier-pressure/) · 32&nbsp;s<br>
+[Skate toon](styles/skate-toon/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-11-14-pier-pressure/render/pier-pressure.mp4) · [GIF](sandbox/2026-11-14-pier-pressure/render/pier-pressure.gif) · [Review](sandbox/2026-11-14-pier-pressure/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/runnin-down-a-dream"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/runnin-down-a-dream.jpg">
+    <img src="sandbox/2026-11-11-runnin-down-a-dream/render/strip.jpg" width="100%" alt="Play Runnin’ Down a Dream. A cartoon road trip goes from Route 66 to a concert on the moon.">
+</picture></a><br>
+[**Runnin’ Down a Dream**](sandbox/2026-11-11-runnin-down-a-dream/) · 4&nbsp;min&nbsp;24&nbsp;s · silent<br>
+[’90s cereal ad](styles/cereal-ad/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.mp4) · [GIF](sandbox/2026-11-11-runnin-down-a-dream/render/runnin-down-a-dream.gif) · [Review](sandbox/2026-11-11-runnin-down-a-dream/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/red-thread"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/red-thread.jpg">
+    <img src="sandbox/2026-11-04-red-thread/render/strip.jpg" width="100%" alt="Play The Red Thread. A red thread crosses an ink landscape of bridges, trees and rooftops.">
+</picture></a><br>
+[**The Red Thread**](sandbox/2026-11-04-red-thread/) · 68&nbsp;s<br>
+[Sumi-e](styles/sumi-e/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-11-04-red-thread/render/red-thread.mp4) · [GIF](sandbox/2026-11-04-red-thread/render/red-thread.gif) · [Review](sandbox/2026-11-04-red-thread/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/pyramid-engraving"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/pyramid-engraving.jpg">
+    <img src="sandbox/2026-09-26-pyramid-engraving/render/strip.jpg" width="100%" alt="Play The pyramid that makes skies. An engraved pyramid opens into a series of temple chambers.">
+</picture></a><br>
+[**The pyramid that makes skies**](sandbox/2026-09-26-pyramid-engraving/) · 64&nbsp;s<br>
+[Engraving](styles/engraving/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-09-26-pyramid-engraving/render/pyramid-engraving.mp4) · [GIF](sandbox/2026-09-26-pyramid-engraving/render/pyramid-engraving.gif) · [Review](sandbox/2026-09-26-pyramid-engraving/review.md)
+
+<a href="https://illodev.github.io/drawn-by-code/#film/physics-history"><picture>
+    <source media="(max-width: 600px)" srcset="assets/readme/strips/physics-history.jpg">
+    <img src="sandbox/2026-09-25-physics-history/render/strip.jpg" width="100%" alt="Play A Brief History of Physics. From Galileo’s telescope to a cat at the edge of a black hole.">
+</picture></a><br>
+[**A Brief History of Physics**](sandbox/2026-09-25-physics-history/) · 67&nbsp;s<br>
+[Risograph](styles/risograph/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-09-25-physics-history/render/physics-history.mp4) · [GIF](sandbox/2026-09-25-physics-history/render/physics-history.gif) · [Review](sandbox/2026-09-25-physics-history/review.md)
 
 ### Studies
 
 We recreated two of [Kevin Ngo’s films](https://x.com/kevin_t_ngo) frame by frame to learn how he used paper and ink.
 The original design and animation are his.
 
-<table>
-<tr>
-<td width="50%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/opus5-riso"><img src="site/media/opus5-riso.jpg" width="100%" alt="Play opus5-riso"></a><br>
-<b><a href="sandbox/2026-09-24-opus5-riso/">opus5-riso</a></b><br>
-<sub><a href="styles/risograph/">Risograph</a> · 28 s · silent</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-09-24-opus5-riso/render/opus5-riso.mp4">MP4</a> · <a href="sandbox/2026-09-24-opus5-riso/render/opus5-riso.gif">GIF</a> · <a href="sandbox/2026-09-24-opus5-riso/review.md">Review</a></sub>
-</td>
-<td width="50%" valign="top">
-<a href="https://illodev.github.io/drawn-by-code/#film/what-do-you-love"><img src="site/media/what-do-you-love.jpg" width="100%" alt="Play what do you love?"></a><br>
-<b><a href="sandbox/2026-09-24-what-do-you-love/">what do you love?</a></b><br>
-<sub><a href="styles/paper-cutout/">Paper cutout</a> · 28 s · silent</sub><br>
-<sub><a href="https://illodev.github.io/drawn-by-code/sandbox/2026-09-24-what-do-you-love/render/what-do-you-love.mp4">MP4</a> · <a href="sandbox/2026-09-24-what-do-you-love/render/what-do-you-love.gif">GIF</a> · <a href="sandbox/2026-09-24-what-do-you-love/review.md">Review</a></sub>
-</td>
-</tr>
-</table>
+[![Play opus5-riso. A rotary phone, a rocket and a field of circles in four inks.](sandbox/2026-09-24-opus5-riso/render/strip.jpg)](https://illodev.github.io/drawn-by-code/#film/opus5-riso)<br>
+[**opus5-riso**](sandbox/2026-09-24-opus5-riso/) · 28&nbsp;s · silent<br>
+[Risograph](styles/risograph/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-09-24-opus5-riso/render/opus5-riso.mp4) · [GIF](sandbox/2026-09-24-opus5-riso/render/opus5-riso.gif) · [Review](sandbox/2026-09-24-opus5-riso/review.md)
+
+[![Play what do you love? A pencil, a cut-paper sky and an illustrated note.](sandbox/2026-09-24-what-do-you-love/render/strip.jpg)](https://illodev.github.io/drawn-by-code/#film/what-do-you-love)<br>
+[**what do you love?**](sandbox/2026-09-24-what-do-you-love/) · 28&nbsp;s · silent<br>
+[Paper cutout](styles/paper-cutout/) · [MP4](https://illodev.github.io/drawn-by-code/sandbox/2026-09-24-what-do-you-love/render/what-do-you-love.mp4) · [GIF](sandbox/2026-09-24-what-do-you-love/render/what-do-you-love.gif) · [Review](sandbox/2026-09-24-what-do-you-love/review.md)
 
 <details>
 <summary><b>More about each film</b></summary>
 <br>
 
+- **[SOMA · The Beating Heart](sandbox/2026-12-19-soma/)** opens a beating heart to reveal its chambers, then follows red blood cells through a vessel. The [SOMA kit](styles/soma/) adapts models from the Human Reference Atlas.
 - **[Angio](sandbox/2026-12-19-angio/)** follows a pulse through the vessels of the retina. The camera pulls back until the iris forms the O in the title. The [drawing kit](styles/angio/) builds the branches from a map adapted from [L. Bacud’s angiogram](https://commons.wikimedia.org/wiki/File:Fluorescein_angiography.jpg). The [score](sandbox/2026-12-19-angio/score.cjs) starts with a heartbeat synthesised in JavaScript.
 - **[The First Breeze](sandbox/2026-12-12-the-first-breeze/)** follows a golden seed from a flowering cherry to the eye of a flying whale in one continuous shot. Brizna’s paws follow the slope of the meadow as the whale swims through the clouds. JavaScript draws the water and [synthesises the score](sandbox/2026-12-12-the-first-breeze/score.mjs). [Watch the film](https://illodev.github.io/drawn-by-code/sandbox/2026-12-12-the-first-breeze/render/the-first-breeze.mp4) or [compare the two latest versions](sandbox/2026-12-12-the-first-breeze/review/comparison.jpg).
 - **[Still Water](sandbox/2026-12-12-still-water/)** opens on a coil of gold wire around a koi’s eye. The camera pulls back to reveal a second fish. Each scale carries its own silk stitches, so the sheen follows the bend of the fish as it swims. The two wakes meet on a chord eight seconds in, and forty petals unfold around a pearl. The [Goldwork kit](styles/goldwork/) draws the embroidery in WebGL 2. A [JavaScript score](sandbox/2026-12-12-still-water/music.mjs) gives each fish a voice on opposite sides of the stereo field.

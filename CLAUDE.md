@@ -79,7 +79,9 @@ from measurements (`engine/reference.mjs`, skill **replicate**), never from gues
 - Committed: code, `brief.md`, `review.md`, `review/sheet.jpg`, `review/auto.md`, `audio.json`,
   and the latest render in `render/<name>.mp4` (re-encoded `-crf 26`, one file per
   experiment, overwritten each round) with its `render/strip.jpg` (`engine/strip.mjs`) and
-  `render/<name>.gif` (`engine/gif.mjs`), which the README's gallery shows. Not committed: `out/` (full-quality MP4s, frames),
+  `render/<name>.gif` (`engine/gif.mjs`). The README gallery shows the selected films as
+  linked strips, with a shorter strip for narrow screens when needed.
+  Not committed: `out/` (full-quality MP4s, frames),
   `.wav`, keys, and third-party footage or audio (a reference video, a comparison with its
   frames, a render carrying the reference's soundtrack: commit it with `-an`).
 - Code, comments, docs and the site in English, the user's quoted feedback included (see the
