@@ -150,7 +150,8 @@ async function check(fallback) {
         await el('#player[open]').waitFor();
         await page.keyboard.press('Escape');
         await el('#player').waitFor({state:'hidden'});
-        assert(page.url().includes('view=network'));
+        // The native dialog hides before the close event restores the lab URL.
+        await page.waitForURL(/#lab\/angio\/retina\?.*view=network/);
         console.log('Passed retinal exposures, width, progress and film return');
         for (const [id,t,title] of [['soma',14,'The beating heart'],['soma',19,'Inside a vessel'],['angio',9,'Retinal vessels']]) {
             await go('#film/'+id);
