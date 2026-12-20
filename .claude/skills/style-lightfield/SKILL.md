@@ -228,3 +228,4 @@ Tune with numbers: sample the same named points on both images, fit profiles
   has a surface to skim and dust to cross, let it run off the frame. The flat card was
   noticed as reused from the next shot, a bowed sheet in its place was still «a wall»,
   and the shot was best with neither. Fewer objects, each doing something with the light.
+- 2026-12-19 · herencia · When a star field turns into threads, isolate the stars before bloom and seed each thread at a peak in that pass. Keep the camera fixed across the handoff so the roots stay on the stars even as the threads stretch.
