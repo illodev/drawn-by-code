@@ -17,8 +17,8 @@ Motion.scene({
     draw(g, t, env) {
         const live = EarlyCG.soup(), lines = EarlyCG.wires(), i = Math.floor(t + 0.01);
         if (i < POSES.length) {
-            for (const q of [0, 1, 2, 3]) Tris.draw(live, lines, POSES[i]([(q - 1.5) * 1.95, 0, 0]), Tris.level(q));
-            env.state.R.frame(g, { cam: { eye: [0, 1.9, 7.6], at: [0, 1.3, 0], fov: 0.62 }, ground: [env.state.floor], live, lines, mirrorAt: [1.15, 1.2, 0], seed: i });
+            for (const q of [0, 1, 2, 3]) Tris.draw(live, lines, POSES[i]([(q - 1.5) * 2.05, 0, 0]), Tris.level(q));
+            env.state.R.frame(g, { cam: { eye: [0, 1.75, 10.6], at: [0, 1.22, 0], fov: 0.5 }, ground: [env.state.floor], live, lines, mirrorAt: [1.15, 1.2, 0], seed: i });
         } else { // hands: top row left, bottom row right; the back on even seconds, the palm on odd
             const q = i < 8 ? 3 : 1, palm = i % 2;
             HANDS.forEach((h, k) => { for (const s of [1, -1]) { const P = Tris.stand({ guitar: 'none' }); P.hands[s > 0 ? 'L' : 'R'] = { ...h, M: EarlyCG.frame([(k - 1.5) * 0.52, s > 0 ? 1.55 : 1.05, 0], [0, palm ? Math.PI : 0, 0]) , reach: 99 }; live.all(Tris.part(s > 0 ? 'handL' : 'handR', P, q)); } });

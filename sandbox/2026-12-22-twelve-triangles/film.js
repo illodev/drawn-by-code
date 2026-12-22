@@ -159,5 +159,5 @@ const Film = (() => {
         const loose = F.loose; loose.all(F.air);
         R.frame(g, { cam: F.cam, ground: F.ground, still: [...F.still, ...F.cast], shadowStill: F.cast, liveSet: loose, castSet: F.people, live: F.live, lines: F.lines, xray: F.xray, mirrorAt: F.mirrorAt, clip: F.clip, inside: F.inside, shadowY: F.shadowY, over, fade: F.fade, seed: F.frame, style: { ...Look.at(F.bar), ...F.style } });
     }
-    return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, parcel, place, colorOf, cen, tris, blank, describe, draw, T0, FPS };
+    return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, parcel, place, colorOf, cen, tris, blank, describe, draw, find, T0, FPS };
 })();

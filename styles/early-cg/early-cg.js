@@ -330,13 +330,13 @@ precision highp float; uniform vec3 uCol; out vec4 o; void main() { o = vec4(uCo
     const LINE_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aA; layout(location=1) in vec3 aB; layout(location=2) in vec2 aS; layout(location=3) in vec3 aC; layout(location=4) in float aW;
-uniform mat4 uVP; uniform vec2 uRes; uniform float uPx; flat out vec3 vC;
+uniform mat4 uVP; uniform vec3 uEye; uniform vec2 uRes; uniform float uPx; flat out vec3 vC;
 void main() {
-    vec4 a = uVP * vec4(aA, 1.0), b = uVP * vec4(aB, 1.0);
+    // a hair nearer than the edge it is drawn on: 0.4 % of the way to the eye, at any distance
+    vec4 a = uVP * vec4(mix(aA, uEye, 0.004), 1.0), b = uVP * vec4(mix(aB, uEye, 0.004), 1.0);
     vec2 pa = a.xy / a.w * uRes, pb = b.xy / b.w * uRes, d = normalize(pb - pa + vec2(1e-5, 0.0)), n = vec2(-d.y, d.x);
     vec4 c = aS.x < 0.5 ? a : b;
     c.xy += (n * aS.y + d * (aS.x < 0.5 ? -0.5 : 0.5)) * aW * uPx / uRes * c.w;
-    c.z -= 0.0006 * c.w;
     vC = aC; gl_Position = c;
 }`;
     const LINE_FS = `#version 300 es
@@ -454,7 +454,7 @@ void main() {
             draw(f.still, lit); live(f.liveSet); live(f.castSet); if (!mirror) live(f.live);
             for (const [w, seen] of mirror ? [] : [[f.lines, 1], [f.xray, 0]]) if (w?.a.length) {
                 if (!seen) gl.disable(gl.DEPTH_TEST);
-                gl.useProgram(P.line); gl.uniformMatrix4fv(P.line.u('uVP'), false, VP); gl.uniform2f(P.line.u('uRes'), res[0], res[1]); gl.uniform1f(P.line.u('uPx'), res[1] / 540);
+                gl.useProgram(P.line); gl.uniformMatrix4fv(P.line.u('uVP'), false, VP); gl.uniform3fv(P.line.u('uEye'), eye); gl.uniform2f(P.line.u('uRes'), res[0], res[1]); gl.uniform1f(P.line.u('uPx'), res[1] / 540);
                 gl.bindVertexArray(lin.v); gl.bindBuffer(gl.ARRAY_BUFFER, lin.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(w.a), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, w.a.length / 12); gl.enable(gl.DEPTH_TEST);
             }
         }

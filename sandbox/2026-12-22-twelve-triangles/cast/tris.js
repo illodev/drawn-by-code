@@ -164,8 +164,8 @@ const Tris = (() => {
             // the pupils first: they arrive before the whites, or an eye goes blank on the way.
             // Shut, a pupil is folded inside the head: the mesh keeps its size
             const open = clamp(P.lid * (1 - P.blink)), shut = open < 0.22, h = Math.max(0.05, open), gx = P.look[0] * 0.06, gy = P.look[1] * 0.055 * open;
-            for (const e of [-1, 1]) s.color(K.dark).look(L(0.35, 0)).at(shut ? [e * 0.235, 0.36, 0] : [e * 0.235 + gx, 0.36 + gy, zf + (flat ? 0.025 : 0.02)], [0, 0, e * P.brow * 0.5], () => { const k = Math.min(1, h * 1.75); flat ? s.box(0.13, 0.15 * k, 0.05) : s.superq(0.068, 0.08 * k, 0.035, 0.4, 0.4, ...(q === 2 ? [12, 4] : [16, 6])); });
-            for (const e of [-1, 1]) s.color(K.white).look(L(0.5, 0)).at([e * 0.235, 0.36, zf - 0.02], [0, 0, e * P.brow * 0.5], () => (flat ? s.box(0.29, 0.29 * h, 0.08) : s.superq(0.15, 0.15 * h, 0.055, 0.35, 0.35, ...(q === 2 ? [16, 4] : [20, 8]))));
+            for (const e of [-1, 1]) s.color(K.dark).look(L(0.35, 0)).at(shut ? [e * 0.235, 0.36, 0] : [e * 0.235 + gx, 0.36 + gy, zf + (flat ? 0.025 : 0.02)], [0, 0, -e * P.brow * 0.5], () => { const k = Math.min(1, h * 1.75); flat ? s.box(0.13, 0.15 * k, 0.05) : s.superq(0.068, 0.08 * k, 0.035, 0.4, 0.4, ...(q === 2 ? [12, 4] : [16, 6])); });
+            for (const e of [-1, 1]) s.color(K.white).look(L(0.5, 0)).at([e * 0.235, 0.36, zf - 0.02], [0, 0, -e * P.brow * 0.5], () => (flat ? s.box(0.29, 0.29 * h, 0.08) : s.superq(0.15, 0.15 * h, 0.055, 0.35, 0.35, ...(q === 2 ? [16, 4] : [20, 8]))));
         });
         else if (name === 'handL' || name === 'handR') {
             const a = name === 'handL' ? r.armL : r.armR; s.color(K.limb).look(L(0.7, 0.55));
@@ -218,7 +218,7 @@ const Tris = (() => {
     // the painted eyes of a cheap head: a texture, not mesh, so they are not in the count
     function paint(s, P, r, z = B.d / 2 + 0.004) {
         const open = clamp(P.lid * (1 - P.blink)), h = Math.max(0.018, 0.145 * open), n0 = s.n;
-        s.look({}).within(r.body, () => { for (const e of [-1, 1]) s.at([e * 0.235, 0.36, z], [0, 0, e * P.brow * 0.5], () => { const q = (x, y, w, hh, c, dz) => s.color(c).quad([x - w, y - hh, dz], [x + w, y - hh, dz], [x + w, y + hh, dz], [x - w, y + hh, dz]); q(0, 0, 0.145, h, K.white, 0); if (open > 0.22) q(P.look[0] * 0.06, P.look[1] * 0.055 * open, 0.065, Math.min(0.075, h * 0.85), K.dark, 0.003); }); });
+        s.look({}).within(r.body, () => { for (const e of [-1, 1]) s.at([e * 0.235, 0.36, z], [0, 0, -e * P.brow * 0.5], () => { const q = (x, y, w, hh, c, dz) => s.color(c).quad([x - w, y - hh, dz], [x + w, y - hh, dz], [x + w, y + hh, dz], [x - w, y + hh, dz]); q(0, 0, 0.145, h, K.white, 0); if (open > 0.22) q(P.look[0] * 0.06, P.look[1] * 0.055 * open, 0.065, Math.min(0.075, h * 0.85), K.dark, 0.003); }); });
         return s.n - n0;
     }
     const FULL = Object.fromEntries(PARTS.map((p) => [p, 3])), NONE = Object.fromEntries(PARTS.map((p) => [p, 0]));
@@ -233,5 +233,10 @@ const Tris = (() => {
     }
     let N = null; const counts = () => N ?? (N = Object.fromEntries(PARTS.map((p) => [p, [0, 1, 2, 3].map((q) => part(p, stand(), q).n)])));
     const size = (Q) => PARTS.reduce((a, p) => a + counts()[p][Q[p]], 0);
-    return { K, B, PARTS, FULL, NONE, level, stand, rest, play, walk, blend, rig, part, light, paint, draw, counts, size, ease, mix, clamp };
+    // a wrist's frame from where it is, where the fingers point and where the palm looks:
+    // Tris.palm([x, y, z], [0, 0, 1], [0, 1, 0]) is a hand held out, palm up, under a load
+    const palmAt = (p, fingers, palmDir) => { const y = V.norm(fingers), z0 = V.mul(palmDir, -1), z = V.norm(V.sub(z0, V.mul(y, V.dot(z0, y)))); return basis(V.cross(y, z), y, z, p); };
+    // the same hand for the rest of the cast (cast/folk.js): side 1 left, −1 right
+    const hand = (s, side, q, h) => freeHand(s, side, q, h);
+    return { hand, palm: palmAt, bend, K, B, PARTS, FULL, NONE, level, stand, rest, play, walk, blend, rig, part, light, paint, draw, counts, size, ease, mix, clamp };
 })();

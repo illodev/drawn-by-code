@@ -17,8 +17,9 @@ raymarching. About 0.25 s a frame at 1440 × 1080 without a graphics card.
   `prism(outline, z0, z1)`, `text('TRIS', size, depth)`; `at(p, r, fn)` for a local frame.
 - `look({ smooth, gloss, chrome })`: 0/1 facets or Gouraud, highlight, mirror.
 - `EarlyCG.wires()`: vector lines (light, not mesh); `wires.mesh(soup)` shows a mesh's edges.
-- `renderer(env, { w })` → `frame(g, { cam, ground, still, shadowStill, live, liveSet, lines,
-  mirrorAt, over })`. `still` soups are uploaded once, `live` ones every frame. `mirrorAt` is
+- `renderer(env)` draws at the output's own size → `frame(g, { cam, ground, still, shadowStill,
+  live, liveSet, castSet, lines, xray, mirrorAt, clip, inside, over, fade })`; a still thing can
+  be moved without rebuilding it: `{ s: soup, M: EarlyCG.frame(p, r) }`. `look({ glow: 1 })` is a lamp. `still` soups are uploaded once, `live` ones every frame. `mirrorAt` is
   where the chrome stands: the place is rendered into a cube from there, so reflections are true.
 - `EarlyCG.caption` draws the same alphabet flat, for counters. Only the glyphs in `GLYPHS` exist.
 
@@ -51,3 +52,6 @@ raymarching. About 0.25 s a frame at 1440 × 1080 without a graphics card.
 - 2026-12-22 · twelve-triangles · Budget as story needs a ledger first: the check script found the last level cost 14 642 triangles and the set could pay 9 932, before anything had been drawn.
 - 2026-12-22 · twelve-triangles · A triangle in flight is turned so that its lit side faces the lamp, or half the swarm is black. Send the swarm round the character in two streams: through the middle it hid her for half a second.
 - 2026-12-22 · twelve-triangles · Chiselled letters: mitre the joints of each stroke. Overlapping square-ended ridges leave a spike at every corner.
+- 2026-12-22 · twelve-triangles · Render at the output's size. 720 × 540 scaled up looked period, but strings and finger joints were lost, and the full size costs only half as much again.
+- 2026-12-22 · twelve-triangles · A line drawn on an edge must be pulled towards the eye by a fraction of its distance. A constant depth offset lets lines ten metres away show through 30 cm of solid.
+- 2026-12-22 · twelve-triangles · A cast of pure solids with the face set in the body (box, cone on its point) belongs to one world; the first porter with a head and hair looked like any low-poly game.
