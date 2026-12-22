@@ -20,3 +20,13 @@ script says 12 008 triangles in every frame, and that each mesh has the size the
 
 Known and left for the user: the picture is silent; the last second is a held pose; the swarm
 crosses her face for about a quarter of a second at 3.6 s.
+
+### Round 2 · the base of the full film
+
+The user gave the track (kept in `private/`), its words as a map (never quoted, on screen or here)
+and the direction: «Be very original with the video and pay special attention to every pixel and
+detail.» «Try to parallelise the work, always following a common direction, and with the parts
+fitting together perfectly. You have total creative freedom.»
+
+- **Hands approved by the user** (`dev/tris/hands.jpg`): Tris's free hands, back and palm, at the
+  full level and at the flat one. «The hands are approved, carry on with the script.»

@@ -22,6 +22,7 @@
 //   F.loose     soup, rebuilt every frame: no shadow, seen in mirrors (water, sparks)
 //   F.lines, F.xray     wires; xray is drawn over everything
 //   F.mirrorAt  where the chrome stands · F.clip, F.inside  see early-cg.js
+//               (F.inside, the colour of a hollow person seen from behind, is already set)
 //   F.style     changes to the light of look.js, only for a reason in the script
 //   F.hud       0..1, the counter · F.fade  0 black .. 1 · F.over.push((c) => …) flat captions
 const Film = (() => {
@@ -106,7 +107,7 @@ const Film = (() => {
             const d = st.deals.find((x) => x.part === p);
             if (!d) { add(() => Tris.part(p, P, Q[p], L, out)); continue; }
             // a deal: between level lo and hi; need = the triangles that change hands
-            const up = d.b > d.a, lo = Tris.part(p, P, Math.min(d.a, d.b), L), hi = Tris.part(p, P, Math.max(d.a, d.b), L), need = hi.n - lo.n, end = ends[d.id] ?? ends[d.who];
+            const up = d.b > d.a, lo = Tris.part(p, P, Math.min(d.a, d.b), L), hi = Tris.part(p, P, Math.max(d.a, d.b), L), need = hi.n - lo.n, end = ends[d.id] ?? ends[d.who] ?? F.ends?.[d.id];
             const far = (i) => { const h = hash(i, 3), g = hash(i, 5), c = [off[0] + (h - 0.5) * 1.4, off[1] + (g - 0.5), off[2]]; return { c: [c, V.add(c, [0.05, 0, 0]), V.add(c, [0, 0.05, 0])], col: EarlyCG.rgb(d.col ?? '#f4e6c8') }; };
             const seat = (s) => Math.min(hi.n - 1, s + Math.floor((lo.n * s) / need)), hers = (s) => ({ c: hi.corners(seat(s)), col: colorOf(hi, seat(s)) }), M = plan(need, d.t0, d.t1);
             let have = 0;
@@ -125,6 +126,30 @@ const Film = (() => {
         return { r, n, Q };
     }
 
+    // ── anybody else, as the score says they are ───────────────────────────────────────────
+    // Draws a person with the pieces they own at F.t. While one of their pieces is being paid
+    // to Tris (or given back by her) it goes, or comes, triangle by triangle, and F.ends knows
+    // where from: call Film.folk for the giver BEFORE Film.tris in the same frame.
+    function folk(F, name, P, { only = null, Q = null, out = F.people } = {}) {
+        const r = Folk.rig(P), q = { ...Score.folk(name, F.t), ...Q }; let n = 0;
+        const on = Score.her(F.t).deals.filter((d) => d.who === name && d.from);
+        for (const p of Folk.PIECES) {
+            if (only && !only(p)) continue;
+            const a = out.n, d = on.find((x) => x.from === p);
+            if (!d) Folk.piece(p, P, q[p], r, out);
+            else {
+                const paying = d.b > d.a, hi = Folk.piece(p, P, d.hi, r), lo = Folk.piece(p, P, d.lo, r), M = plan(d.n, d.t0, d.t1); let gone = 0;
+                for (const f of M) if (F.t >= (paying ? f.dep : f.land)) gone++;
+                const u = paying ? gone / d.n : 1 - gone / d.n, cut = Math.floor(hi.n * u), old = Math.floor(lo.n * u);
+                for (let i = cut; i < hi.n; i++) out.take(hi, i); for (let i = 0; i < old; i++) out.take(lo, i);
+                (F.ends ??= {})[d.id] = hi;
+            }
+            n += out.n - a;
+        }
+        if (q.face < 1 && !(only && !only('face'))) Folk.paint(out, P, r);
+        return { r, n, Q: q };
+    }
+
     // ── a frame ────────────────────────────────────────────────────────────────────────────
     const T0 = (b) => Math.max(0, Song.bar(b));
     function find(t) { let s = SEGS[0]; for (const d of SEGS) if (t >= T0(d.from) - 1e-4) s = d; return s; }
@@ -132,7 +157,7 @@ const Film = (() => {
         const s = find(t); if (!s) throw new Error('Film: no sections loaded');
         const beat = Song.at(t), bar = beat / 4; let i = 0; while (i + 1 < s.shots.length && t >= T0(s.shots[i + 1][0]) - 1e-4) i++;
         const a = s.shots[i][0], b = s.shots[i + 1]?.[0] ?? s.to, ta = T0(a), tb = Math.min(Song.length, T0(b)), nil = () => EarlyCG.soup();
-        return { t, beat, bar, frame: Math.round(t * FPS), id: s.id, i, name: s.shots[i][1], u: clamp((t - ta) / (tb - ta)), sb: Math.max(0, bar - a), st: t - ta, cam: null, ground: [], still: [], cast: [], live: nil(), people: nil(), loose: nil(), air: nil(), lines: EarlyCG.wires(), xray: EarlyCG.wires(), mirrorAt: null, style: {}, hud: 1, fade: 1, over: [], her: null };
+        return { t, beat, bar, frame: Math.round(t * FPS), id: s.id, i, name: s.shots[i][1], u: clamp((t - ta) / (tb - ta)), sb: Math.max(0, bar - a), st: t - ta, cam: null, ground: [], still: [], cast: [], live: nil(), people: nil(), loose: nil(), air: nil(), lines: EarlyCG.wires(), xray: EarlyCG.wires(), mirrorAt: null, style: {}, hud: 1, fade: 1, over: [], inside: '#4a3560', her: null };
     }
     const SETUP = new Map();
     // describes second t without painting it (tools/check-film.mjs runs this on every frame)
@@ -159,5 +184,5 @@ const Film = (() => {
         const loose = F.loose; loose.all(F.air);
         R.frame(g, { cam: F.cam, ground: F.ground, still: [...F.still, ...F.cast], shadowStill: F.cast, liveSet: loose, castSet: F.people, live: F.live, lines: F.lines, xray: F.xray, mirrorAt: F.mirrorAt, clip: F.clip, inside: F.inside, shadowY: F.shadowY, over, fade: F.fade, seed: F.frame, style: { ...Look.at(F.bar), ...F.style } });
     }
-    return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, parcel, place, colorOf, cen, tris, blank, describe, draw, find, T0, FPS };
+    return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, parcel, place, colorOf, cen, tris, folk, blank, describe, draw, find, T0, FPS };
 })();

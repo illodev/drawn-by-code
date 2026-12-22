@@ -126,8 +126,9 @@ const EarlyCG = (() => {
             return this.quad([-x, -y, -z], [x, -y, -z], [x, -y, z], [-x, -y, z]);
         }
         // a turned solid: profile [[r, y], …] from the bottom up (outside), corners sharper than
-        // 40° stay corners; colors: one per profile segment
-        lathe(pr, seg, { phase = 0, colors, crease = 0.76 } = {}) {
+        // 40° stay corners; colors: one per profile segment; half: 1 only the side facing +z,
+        // −1 only the other one (the two together are the whole solid)
+        lathe(pr, seg, { phase = 0, colors, crease = 0.76, half = 0 } = {}) {
             const sn = [];
             for (let j = 0; j + 1 < pr.length; j++) { const dr = pr[j + 1][0] - pr[j][0], dy = pr[j + 1][1] - pr[j][1], l = Math.hypot(dr, dy) || 1; sn.push([dy / l, -dr / l]); }
             const nAt = (j, e) => { // normal at end e (0 bottom, 1 top) of segment j
@@ -138,6 +139,7 @@ const EarlyCG = (() => {
                 const [r0, y0] = pr[j], [r1, y1] = pr[j + 1], n0 = nAt(j, 0), n1 = nAt(j, 1), col = colors ? rgb(colors[j]) : undefined;
                 for (let i = 0; i < seg; i++) {
                     const a = ((i + phase) / seg) * Math.PI * 2, b = ((i + 1 + phase) / seg) * Math.PI * 2;
+                    if (half && (Math.cos((a + b) / 2) > -1e-6) !== half > 0) continue;
                     const ca = Math.sin(a), sa = Math.cos(a), cb = Math.sin(b), sb = Math.cos(b);
                     const p = [ca * r0, y0, sa * r0], q = [cb * r0, y0, sb * r0], r = [cb * r1, y1, sb * r1], s = [ca * r1, y1, sa * r1];
                     const np = [ca * n0[0], n0[1], sa * n0[0]], nq = [cb * n0[0], n0[1], sb * n0[0]], nr = [cb * n1[0], n1[1], sb * n1[0]], ns = [ca * n1[0], n1[1], sa * n1[0]];
@@ -148,7 +150,8 @@ const EarlyCG = (() => {
             return this;
         }
         // superellipsoid: e = 1 is round, towards 0 it is a box with rounded edges
-        superq(rx, ry, rz, e1, e2, seg, rings, { phase = 0, warp } = {}) {
+        // (half: only the side facing +z, for what is set in a skin and never seen from behind)
+        superq(rx, ry, rz, e1, e2, seg, rings, { phase = 0, warp, half = 0 } = {}) {
             const sp = (v, e) => Math.sign(v) * Math.abs(v) ** e;
             const pt = (i, j) => {
                 const v = -Math.PI / 2 + (Math.PI * j) / rings, u = ((i + phase) / seg) * Math.PI * 2;
@@ -158,6 +161,7 @@ const EarlyCG = (() => {
                 return [warp ? warp(p) : p, n];
             };
             for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) {
+                if (half && Math.cos(((i + 0.5 + phase) / seg) * Math.PI * 2) < -1e-6) continue;
                 const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
                 if (j > 0) this.tri(a[0], b[0], j < rings - 1 ? c[0] : d[0], a[1], b[1], j < rings - 1 ? c[1] : d[1]);
                 if (j < rings - 1) this.tri(a[0], c[0], d[0], a[1], c[1], d[1]);
