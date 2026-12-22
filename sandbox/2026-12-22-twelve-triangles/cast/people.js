@@ -37,11 +37,13 @@
 
     // ── the trades ──
     // BAP, the baker: a ball, with two cheeks that are balls too, and a bun for a hat
+    const cheek = (d) => (s, q, H) => s.color('#ea8f86').at([d * 0.3, 0.72, q ? 0.53 : 0.54], [0, d * 0.5, 0], () => (q ? s.superq(0.13, 0.12, 0.1, 1, 1, H.seg, H.ring, { half: 1 }) : s.box(0.22, 0.2, 0.08)));
     Folk.define('bap', {
         hip: 0.4, body: [[0.1, 0], [0.34, 0.06], [0.52, 0.2], [0.62, 0.42], [0.64, 0.58], [0.6, 0.78], [0.48, 0.98], [0.28, 1.12], [0, 1.18]], bodyColors: ['#fff4dc', '#fff4dc', '#fff4dc', '#fff4dc', '#eeb49a', '#eeb49a', '#eeb49a', '#eeb49a'], deep: 0.95, gloss: 0.3,
         shoulder: [0.6, 0.6, 0], arm: [0.3, 0.32, 0.1], leg: 0.1, hipX: 0.16, stanceX: 0.2, handScale: 0.95, skin: '#f0b9a0', sleeve: '#fff4dc', trousers: '#c98f6b', shoe: '#7a4a3a',
         face: 0.78, eye: { x: 0.12, y: 0.07, r: 0.062 }, brow: { y: 0.012, w: 0.07, t: 0.03, color: '#a5623f' }, mouth: { y: -0.13, w: 0.11, color: '#9c3f45' }, nose: nose('#e58f7d', 0.07, 0.06, 0.07, -0.03),
-        extra: (s, q, H) => { for (const d of [-1, 1]) s.color('#ea8f86').at([d * 0.3, 0.72, q ? 0.53 : 0.54], [0, d * 0.5, 0], () => (q ? s.superq(0.13, 0.12, 0.1, 1, 1, H.seg, H.ring, { half: 1 }) : s.box(0.22, 0.2, 0.08))); s.color('#d99a55').at([0, 1.2, 0], [0, 0, 0], () => ball(s, q, H, 0.2, 0.13, 0.2, 0.9)); },
+        // two round cheeks, his left one is where Taper lays hers; and the bun
+        cheekL: cheek(1), cheekR: cheek(-1), hat: (s, q, H) => s.color('#d99a55').at([0, 1.2, 0], [0, 0, 0], () => ball(s, q, H, 0.2, 0.13, 0.2, 0.9)),
     });
     // TAPER, the lamplighter: a turned spindle twice anyone's height, lit at the top like a lamp
     Folk.define('taper', {

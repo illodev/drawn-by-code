@@ -5,7 +5,7 @@
 // is a stump, worth nothing. A piece at level −1 is gone: without `back` a person is a front and
 // nothing more, a shell that shows its inside (F.inside) to whoever walks round it.
 // Q may also say (the score does): front 1, sold everything that looks away, limbs too, hands
-// excepted; flat 0..1, thickness gone, the same triangles in one plane, and then a person seen
+// excepted: from behind there is nobody, only two hands and a shadow; flat 0..1, thickness gone, the same triangles in one plane, and then a person seen
 // from behind is not there at all: a line when edge on, and a shadow; gap 1: the loose triangle
 // named by the spec's `chip: [piece, index]` is missing from its place.
 //
@@ -18,7 +18,7 @@
 // browLift −1..1, mouth −1 sour .. 1 smile, open 0..1, squash, blink, look.
 const Folk = (() => {
     const { V, frame, mm, mp, md, elbow } = EarlyCG, { clamp, mix } = Tris;
-    const PIECES = ['body', 'back', 'nose', 'face', 'extra', 'handL', 'handR', 'arms', 'legs', 'shoes'];
+    const PIECES = ['body', 'back', 'nose', 'face', 'extra', 'cheekL', 'cheekR', 'hat', 'handL', 'handR', 'arms', 'legs', 'shoes'];
     const WIDE = [1.3, 1.06, 1.01, 1]; // few sides cut corners: a poor body is no thinner
     const SEG = [4, 8, 14, 28], RING = [2, 4, 8, 14], LIMB = [3, 5, 8, 12], CUT = [2, 2, 6, 12];
     const SPEC = {};
@@ -28,7 +28,8 @@ const Folk = (() => {
     //   itself, tilted and curved like it (with `solid` give skin: [z, radius of curvature]),
     //   nose: (s, q, H) => round that point, z outwards,
     //   eye: { x, y, r, white, dark }, brow: { y, w, t, color }, mouth: { y, w, t, color },
-    //   extra: (s, q, H, P) => what they wear or are proud of, in the body's frame,
+    //   extra: (s, q, H) => what they wear or are proud of, in the body's frame; cheekL, cheekR,
+    //   hat: the same, for what can be sold separately (Bap),
     //   shoulder: [x, y, z], arm: [upper, fore, radius],
     //   leg: radius, hipX, stanceX, skin, sleeve, trousers, shoe, handScale, gloss }
     const define = (name, spec) => { SPEC[name] = { deep: 0.85, arm: [0.42, 0.44, 0.075], leg: 0.09, hipX: 0.16, handScale: 1, gloss: 0.15, headScale: 1, ...spec };
@@ -65,7 +66,7 @@ const Folk = (() => {
     }
     // which triangles of a piece look away when its owner stands still, the hands hanging: what
     // `front` leaves out. A list fixed once, so a pose never changes what anyone is worth
-    const masks = new Map(), LIMBS = ['nose', 'face', 'extra', 'arms', 'legs', 'shoes'];
+    const masks = new Map(), LIMBS = ['nose', 'face', 'extra', 'cheekL', 'cheekR', 'hat', 'arms', 'legs', 'shoes'];
     function mask(who, name, q) {
         const key = who + name + q; let m = masks.get(key); if (m) return m;
         const s = piece(name, stand(who), q); m = [];
@@ -77,6 +78,7 @@ const Folk = (() => {
         const q = Q[name], a = out.n;
         if (Q.front && name === 'back') return out;
         if (Q.front && q >= 0 && LIMBS.includes(name)) { const t = piece(name, P, q, r); for (const i of mask(P.who, name, q)) out.take(t, i); } else piece(name, P, q, r, out);
+        if (Q.front && !name.startsWith('hand')) out.single(a);
         if (Q.gap && SPEC[P.who].chip?.[0] === name) { const [, i] = SPEC[P.who].chip, w = EarlyCG.ST * 3; out.d.copyWithin((a + i) * w, (a + i + 1) * w, out.n * w); out.n--; }
         if (Q.flat > 0) press(out, a, out.n, P, Q.flat);
         return out;
@@ -93,6 +95,7 @@ const Folk = (() => {
         if (q < 0) return s;
         if (name === 'body' || name === 'back') { if (name === 'back' && S.solid) return s; s.color(S.bodyColors[0]).look(L()).within(mm(r.body, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, S.deep, 0]), () => (S.solid ? S.solid(s, q, { seg: SEG[q], ring: RING[q], look: L, P }) : s.lathe(S.body.map(([a, b]) => [a * WIDE[q], b]), SEG[q], { phase: 0.5, colors: S.bodyColors, half: name === 'body' ? 1 : -1 }))); }
         else if (name === 'nose') S.nose && s.color(S.skin).look(L(0.4)).within(r.head, () => S.nose(s, q, { seg: SEG[q], ring: RING[q], look: L, P }));
+        else if (name === 'cheekL' || name === 'cheekR' || name === 'hat') { if (S[name]) s.look(L()).within(r.body, () => S[name](s, q, { seg: SEG[q], ring: RING[q], look: L, P })); }
         else if (name === 'extra') { if (S.extra) s.look(L()).within(r.body, () => S.extra(s, q, { seg: SEG[q], ring: RING[q], look: L, P })); }
         else if (name === 'face') {
             if (q < 1) return s;
@@ -125,7 +128,7 @@ const Folk = (() => {
             const m = S.mouth; for (const d of [-1, 1]) q(d * m.w * 0.5, m.y - 0.1 * P.mouth * m.w, m.w * 0.52, 0.016, m.color ?? '#4a2238', 0.002, d * P.mouth * 0.5);
         });
     }
-    function draw(out, name, P, Q, { only = null } = {}) { const r = rig(P); let n = 0; for (const p of PIECES) { if (only && !only(p)) continue; const a = out.n; part(p, P, Q, r, out); n += out.n - a; } if (Q.face < 1 && !(only && !only('face'))) { const a = out.n; paint(out, P, r); if (Q.flat > 0) press(out, a, out.n, P, Q.flat * 0.98).single(a, out.n); } return n; }
+    function draw(out, name, P, Q, { only = null } = {}) { const r = rig(P); let n = 0; for (const p of PIECES) { if (only && !only(p)) continue; const a = out.n; part(p, P, Q, r, out); n += out.n - a; } if (Q.face < 1 && !(only && !only('face'))) { const a = out.n; paint(out, P, r); if (Q.front) out.single(a); if (Q.flat > 0) press(out, a, out.n, P, Q.flat * 0.98).single(a, out.n); } return n; }
     const level = (q) => Object.fromEntries(PIECES.map((p) => [p, q])), cache = {};
     const counts = (name) => cache[name] ?? (cache[name] = Object.fromEntries(PIECES.map((p) => [p, [0, 1, 2, 3].map((q) => piece(p, stand(name), q).n)])));
     const size = (name, Q) => PIECES.reduce((a, p) => a + (Q[p] < 0 || (Q.front && p === 'back') ? 0 : Q.front && LIMBS.includes(p) ? mask(name, p, Q[p]).length : counts(name)[p][Q[p]]), Q.gap && SPEC[name].chip ? -1 : 0);

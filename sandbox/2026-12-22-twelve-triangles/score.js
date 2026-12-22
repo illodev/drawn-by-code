@@ -21,23 +21,24 @@ const Score = (() => {
     const HER = [
         ['nose1', 'bap', 'nose', 1, 11, 11],
         ['eyes1', 'taper', 'eyes', 1, 15.5, 15.5],
-        ['legs1', 'top', 'legs', 1, 16.25, 16.75, { order: 'down', quiet: 1 }],
-        ['boots1', 'top', 'boots', 1, 16.75, 17, { order: 'down', quiet: 1 }],
-        ['lock1', 'purl', 'lock', 1, 19.5, 19.5],
+        ['legs1', 'top', 'legs', 1, 16.25, 16.5, { order: 'down', quiet: 1 }],
+        ['boots1', 'top', 'boots', 1, 16.5, 16.75, { order: 'down', quiet: 1 }],
+        ['lock1', 'purl', 'lock', 1, 17.75, 17.75],
         ['arms1', 'bap', 'arms', 1, 21, 21.25, { quiet: 1 }], ['handR1', 'bap', 'handR', 1, 21.25, 21.5, { quiet: 1, order: 'up' }], ['handL1', 'bap', 'handL', 1, 21.5, 21.75, { quiet: 1, order: 'up' }],
         ['guitar1', 'orange', 'guitar', 1, 22.5, 23, { quiet: 1 }], ['body1', 'orange', 'body', 1, 23.5, 24, { quiet: 1, order: 'down' }],
         // haul 1: the ball closes on her, ring by ring from the crown
         ['lock2', 'ball', 'lock', 2, 31.25, 31.5, { order: 'down', quiet: 1 }], ['body2', 'ball', 'body', 2, 31.35, 32.5, { order: 'down', quiet: 1 }], ['guitar2', 'ball', 'guitar', 2, 31.75, 32.25, { order: 'down', quiet: 1 }],
         ['legs2', 'ball', 'legs', 2, 32.4, 32.65, { order: 'down', quiet: 1 }], ['boots2', 'ball', 'boots', 2, 32.6, 32.9, { order: 'down', quiet: 1 }],
         // verse 2: paid by backs
-        ['eyes2', 'backs', 'eyes', 2, 33.6, 34.4], ['arms2', 'backs', 'arms', 2, 35, 35.9], ['boots3', 'backs', 'boots', 3, 35.4, 37], ['nose2', 'backs', 'nose', 2, 36, 36.5],
-        // haul 2: behind a pier she has it, one pier later
+        ['eyes2', 'backs', 'eyes', 2, 33.6, 34.4], ['arms2', 'backs', 'arms', 2, 35, 35.9], ['nose2', 'backs', 'nose', 2, 36, 36.5],
+        ['boots3', 'balls', 'boots', 3, 41.25, 42, { quiet: 1, order: 'up' }],
+        // haul 2: a pier wipes her out and behind it she is richer
         ['legs3', 'arcade', 'legs', 3, 45.5, 45.5], ['arms3', 'arcade', 'arms', 3, 46, 46], ['guitar3', 'arcade', 'guitar', 3, 46.5, 46.5],
         // behind her back
         ['eyes3', 'plaza', 'eyes', 3, 51.75, 52.25], ['lock3', 'plaza', 'lock', 3, 52.75, 53.5], ['nose3', 'plaza', 'nose', 3, 54.25, 54.75],
         ['handL3', 'claps', 'handL', 3, 58.85, 59.45, { quiet: 1, order: 'up' }], ['handR3', 'claps', 'handR', 3, 59.4, 60, { quiet: 1, order: 'up' }],
         // haul 3
-        ['body3', 'horizon', 'body', 3, 67, 68.75, { order: 'up', quiet: 1 }],
+        ['body3', 'horizon', 'body', 3, 67, 68, { order: 'up', quiet: 1 }],
         // what she gives back
         ['handR-2', 'row', 'handR', 2, 104.25, 105, { at: [104.25, 104.75], quiet: 1 }], ['handL-2', 'row', 'handL', 2, 105.25, 106, { at: [105.25, 105.75], quiet: 1 }],
         ['handR-1', 'row', 'handR', 1, 106.25, 106.5, { at: [106.25], quiet: 1 }], ['handL-1', 'row', 'handL', 1, 106.75, 107, { at: [106.75], quiet: 1 }],
@@ -53,7 +54,7 @@ const Score = (() => {
     const BAYS = 8, PASS = (k) => 45.25 + 0.5 * k; // the bar at which the k-th bay to arrive is over her
     const TOWN = { orange11: [[22, 0]] };
     for (let b = 0; b < BAYS; b++) TOWN['arch' + b] = [[PASS(BAYS - 1 - b), 0], [115.25 + 0.18 * b, 3]];
-    for (let b = 0; b <= BAYS; b++) TOWN['knob' + b] = [[PASS(BAYS - 1 - b) + 0.25, 0], [115.25 + 0.18 * b, 3]];
+    for (let b = 0; b <= BAYS; b++) TOWN['knob' + b] = [[41 + 0.125 * b, 0], [115.25 + 0.18 * b, 3]];
     for (const n of ['column', 'basin', 'water', 'bowl', 'jets']) TOWN[n] = [[52, 0], [117.4, 1], [117.9, 2], [118.4, 3]];
     for (const n of ['leaves', 'trunk']) TOWN[n] = [[53, 0], [118.5, 1], [118.75, 2], [119, 3]];
     for (const n of ['clock', 'lamp']) TOWN[n] = [[53.5, 0], [118.75, 3]];
@@ -62,29 +63,30 @@ const Score = (() => {
     // way back (haul 4 and the applause) is the same row from its other end
     const ROW = ['lug', 'shim', 'plinth', 'drum', 'skittle', 'jug', 'egg', 'bobbin', 'pear', 'bell', 'top', 'bap', 'taper'];
     const CROWD = ['bap', 'taper', 'top', 'bell', 'pear', 'bobbin', 'egg', 'jug', 'skittle', 'drum'], GANG = ['plinth', 'shim', 'lug'];
-    const RICH = { body: 3, back: 3, nose: 2, face: 2, extra: 2, handL: 2, handR: 2, arms: 2, legs: 2, shoes: 2 }, COARSE = Folk.level(1);
-    const low = (q) => ({ body: q, back: q, nose: q, face: q, extra: q, arms: q, legs: q, shoes: q });
+    const RICH = { body: 3, back: 3, nose: 2, face: 2, extra: 2, cheekL: 2, cheekR: 2, hat: 2, handL: 2, handR: 2, arms: 2, legs: 2, shoes: 2 }, COARSE = Folk.level(1);
+    const low = (q) => ({ body: q, back: q, nose: q, face: q, extra: q, cheekL: q, cheekR: q, hat: q, arms: q, legs: q, shoes: q });
     const SELL = { bell: 33.5, pear: 34, egg: 34.5, jug: 34.6, drum: 34.65, skittle: 34.7, bobbin: 34.75, top: 34.8, bap: 34.85, taper: 34.9 };
     const FOLD = { bell: 53.25, pear: 53.25, egg: 53.5, jug: 53.5, drum: 53.75, skittle: 53.75, bobbin: 54, top: 54, bap: 54.25, taper: 54.5 };
-    const CLAP = (k) => 55 + (k + 0.5) / 4, BACK = (k) => 104.25 + 0.5 * Math.floor((ROW.length - 1 - k) / 2), WHOLE = (k) => 110 + 0.15 * (ROW.length - 1 - k);
+    const CLAP = (k) => 55 + (k + 0.5) / 4, BACK = (k) => 104.25 + 0.5 * Math.floor((ROW.length - 1 - k) / 2), WHOLE = (k) => 110 + 0.07 * (ROW.length - 1 - k);
     const FOLK = { quoin: { start: { ...COARSE, handL: 2, handR: 2 }, steps: [[-0.25, { gap: 1 }]] } };
     for (const n of CROWD) {
         const k = ROW.indexOf(n);
-        FOLK[n] = { start: RICH, steps: [[SELL[n], { front: 1 }], [FOLD[n], { ...low(1), ...(n === 'bap' ? { nose: 0 } : {}) }], [CLAP(k), { handL: 0, handR: 0 }], [67 + 0.05 * k, low(0)], [BACK(k), { handL: 1, handR: 1, face: 1 }], [WHOLE(k), { ...RICH, front: 0 }]], flat: [[67.5, 0], [68.5, 1], [WHOLE(k), 1], [WHOLE(k) + 0.25, 0]] };
+        FOLK[n] = { start: RICH, steps: [[SELL[n], { front: 1 }], [FOLD[n], { ...low(1), ...(n === 'bap' ? { nose: 0, cheekL: 0, cheekR: 0, hat: 0 } : {}) }], [CLAP(k), { handL: 0, handR: 0 }], [68 + 0.04 * k, low(0)], [BACK(k), { handL: 1, handR: 1, face: 1 }], [WHOLE(k), { ...RICH, front: 0 }]], flat: [[68.25, 0], [69, 1], [WHOLE(k), 1], [WHOLE(k) + 0.25, 0]] };
     }
-    for (const n of GANG) { const k = ROW.indexOf(n); FOLK[n] = { start: COARSE, steps: [[CLAP(k), { handL: 0, handR: 0 }], [67 + 0.05 * k, low(0)], [BACK(k), { handL: 1, handR: 1, face: 1 }], [WHOLE(k), COARSE]] }; }
-    FOLK.bap.steps.push([11, { nose: 0 }], [20.75, { extra: 1 }], [109, { extra: 2 }]);
-    FOLK.taper.steps.push([14.75, { body: 2, back: 2 }]);
+    for (const n of GANG) { const k = ROW.indexOf(n); FOLK[n] = { start: COARSE, steps: [[CLAP(k), { handL: 0, handR: 0 }], [68 + 0.04 * k, low(0)], [BACK(k), { handL: 1, handR: 1, face: 1 }], [WHOLE(k), COARSE]] }; }
+    FOLK.bap.steps.push([11, { nose: 0, cheekL: 0 }], [20.75, { hat: 0 }], [109, { cheekL: 2, cheekR: 2, hat: 2 }]);
+    FOLK.taper.steps.push([15, { body: 2, back: 2 }]);
     FOLK.top.steps.push([16.25, { body: 1, back: 1 }]);
     // the rest: [[bar, triangles], …], a ramp is [bar, bar, from, to, steps]
     const BALL = 2592, RINGS = 18, CURL = 80, EXTRA = {
-        hill: [[-99, Plaza.HILL[1]], [37, Plaza.HILL[0]], [67, 0], [112.5, Plaza.HILL[1]]],
+        hill: [[-99, Plaza.HILL[1]], [36, Plaza.HILL[0]], [66.9, 0], [112.5, Plaza.HILL[1]]],
         ball: [[-99, BALL], [31.25, 32.75, BALL, 0, RINGS], [119.5, 120.75, 0, BALL, RINGS]],
-        name: [[-99, 0], ...[0, 1, 2, 3].map((i) => [68 + i / 4, Plaza.NAME.slice(0, i + 1).reduce((a, b) => a + b, 0)]), ...[0, 1, 2, 3].map((i) => [99 + i / 4, Plaza.NAME.slice(i + 1).reduce((a, b) => a + b, 0)])],
-        purl: [[-99, 60 + 9 * CURL], [19.25, 60 + 8 * CURL], [54.25, 60], [118, 119.25, 60, 60 + 9 * CURL, 9]],
+        name: [[-99, 0], ...[0, 1, 2, 3].map((i) => [68 + i / 4, Plaza.NAME.slice(0, i + 1).reduce((a, b) => a + b, 0)]), ...[0, 1, 2, 3].map((i) => [97 + i / 4, Plaza.NAME.slice(i + 1).reduce((a, b) => a + b, 0)])],
+        purl: [[-99, 60 + 9 * CURL], [17.75, 60 + 8 * CURL], [54.25, 60], [118, 119.25, 60, 60 + 9 * CURL, 9]],
     };
-    // the paving under her: a piston, a third a bar down, a third a heave up
-    const WELL = [[69, 0], [69.18, -0.5], [70, -0.5], [70.18, -1], [71, -1], [71.18, -1.5], [87, -1.5], [87.4, -1], [88, -1], [88.4, -0.5], [88.5, -0.5], [88.9, 0]];
+    // the round of paving under her: a piston, half a metre a bar; it fills with what she was paid
+    // and comes up again when that leaves
+    const WELL = [[69, 0], [69.18, -0.5], [70, -0.5], [70.18, -1], [71, -1], [71.18, -1.5], [110, -1.5], [111.9, 0]];
     // ───────────────────────────────────────────────────────────────────────────────────────
     const T = (b) => Math.max(0, Song.bar(b)), state = Object.fromEntries(Tris.PARTS.map((p) => [p, 0])), SPAN = Folk.PIECES;
     const deals = [...HER].sort((x, y) => x[4] - y[4]).map(([id, who, part, b, b0, b1, o = {}]) => { const d = { id, who, part, a: state[part], b, t0: T(b0), t1: T(b1), ...o, at: o.at?.map(T) }; state[part] = b; const N = Tris.counts()[part]; d.n = Math.abs(N[d.b] - N[d.a]); return d; });

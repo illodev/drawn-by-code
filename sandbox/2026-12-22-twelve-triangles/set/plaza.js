@@ -122,13 +122,16 @@ const Plaza = (() => {
         if (win) { const n = Math.max(1, Math.round(w / 1.05)), m = Math.max(1, Math.round(h / 1.35)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) s.color((i * 3 + j * 5 + Math.round(x * 2)) % 4 === 0 ? '#ffd98a' : C.win).at([x + ((i + 0.5) / n - 0.5) * w, y + ((j + 0.55) / m) * h, z + d / 2 + 0.01], [0, 0, 0], () => s.quad([-0.2, -0.3, 0], [0.2, -0.3, 0], [0.2, 0.3, 0], [-0.2, 0.3, 0]));
             const sd = x < 0 ? 1 : -1, nd = Math.max(1, Math.round(d / 1.3)); for (let i = 0; i < nd; i++) for (let j = 0; j < m; j++) s.color((i * 5 + j * 3 + Math.round(x)) % 4 === 0 ? '#ffd98a' : C.win).at([x + sd * (w / 2 + 0.01), y + ((j + 0.55) / m) * h, z + ((i + 0.5) / nd - 0.5) * d], [0, sd * Math.PI / 2, 0], () => s.quad([-0.2, -0.3, 0], [0.2, -0.3, 0], [0.2, 0.3, 0], [-0.2, 0.3, 0])); }
     };
-    // the town going up the hill, further and paler: fourteen houses that can be sold (their
-    // backs first: hill(0) is fronts and nothing else) and carried off. hill(q) is one soup in
-    // place; Plaza.HOUSES lets a section move them one by one with house()
-    const HOUSES = [[-11.5, 1.5, -15, 3.2, 4.4, 3, C.rose, 'hip'], [-8.6, 2.4, -17, 2.8, 5, 3, C.cream, 0], [-3.1, 2, -15.2, 3.2, 3.9, 3, C.ochre, 0], [0.1, 2, -14.6, 2.7, 3.2, 3, C.rose, 'hip'], [3.0, 2, -15.4, 2.8, 4.6, 3, C.cream, 0], [6.0, 1.6, -14.8, 3, 3.5, 3, C.plum, 0], [9.2, 1.6, -15.6, 3.1, 4.8, 3, C.ochre, 'hip'], [-5.2, 5, -20.5, 3, 4, 3, C.plum, 0], [-1.6, 5, -20, 2.7, 3.4, 3, C.cream, 'hip'], [1.6, 5.4, -21, 2.6, 3.8, 3, C.ochre, 0], [4.9, 5, -20.4, 3, 3.3, 3, C.rose, 'hip'], [8.2, 4.6, -21, 3, 3.6, 3, C.cream, 0], [12.4, 3, -19, 3.4, 4.6, 3, C.rose, 0], [-12.5, 4.4, -21.5, 3.4, 4.4, 3, C.ochre, 'hip']];
+    // the town going up the hill, further and paler: fifteen houses that can be sold (their backs
+    // first: hill(0) is what faces the square and from behind there is no town) and carried off.
+    // hill(q) is one soup in place, hill(2) the same without Shim's house; Plaza.HOUSES lets a section move them one by one with house()
+    const HOUSES = [[-11.5, 1.5, -15, 3.2, 4.4, 3, C.rose, 'hip'], [-8.6, 2.4, -17, 2.8, 5, 3, C.cream, 0], [-3.1, 2, -15.2, 3.2, 3.9, 3, C.ochre, 0], [0.1, 2, -14.6, 2.7, 3.2, 3, C.rose, 'hip'], [3.0, 2, -15.4, 2.8, 4.6, 3, C.cream, 0], [6.0, 1.6, -14.8, 3, 3.5, 3, C.plum, 0], [9.2, 1.6, -15.6, 3.1, 4.8, 3, C.ochre, 'hip'], [-5.2, 5, -20.5, 3, 4, 3, C.plum, 0], [-1.95, 5, -20, 2.7, 3.4, 3, C.cream, 'hip'], [1.95, 5.4, -21, 2.6, 3.8, 3, C.ochre, 0], [4.9, 5, -20.4, 3, 3.3, 3, C.rose, 'hip'], [8.2, 4.6, -21, 3, 3.6, 3, C.cream, 0], [12.4, 3, -19, 3.4, 4.6, 3, C.rose, 0], [-12.5, 4.4, -21.5, 3.4, 4.4, 3, C.ochre, 'hip'],
+        [0.03, 5.1, -20.2, 1.1, 3.6, 1.6, C.rose, 'hip']]; // the last one, thirty triangles, arrives on Shim's fingertip and goes in like a book (SLOT)
+    const SLOT = -12.5;
     const hill = (q = 1) => make('hill' + q, (s) => {
-        if (q) return HOUSES.forEach((h) => house(s, ...h));
+        if (q) return HOUSES.slice(0, q === 2 ? -1 : undefined).forEach((h) => house(s, ...h));
         const w = hill(1); for (let i = 0; i < w.n; i++) { const c = w.corners(i); if (V.cross(V.sub(c[1], c[0]), V.sub(c[2], c[0]))[2] > 1e-6) s.take(w, i); }
+        s.single();
     });
     const town = () => make('town', (s) => {
         const L = X0, R = X0 + BAY * NB, m = (L + R) / 2, w = R - L;
@@ -171,13 +174,13 @@ const Plaza = (() => {
     // the places of the film (metres). LANE: every haul walks along z = LANE; the porters' BENCH
     // is where it starts; WELL: the round of paving under Tris that goes down; TIP: the point of
     // the clock tower, where the ball lives; EYE: the camera of the approved front view
-    const LANE = 2.7, BENCH = [-5.6, 0, 2.7], WELL = { r: 1.7, depth: 1.5 }, TIP = [-6.1, 10.9, -11.6], SIGN = [-0.35, 4.35, -4.4];
+    const LANE = 2.7, BENCH = [-5.6, 0, 2.7], WELL = { x: 0.5, z: 0, r: 1.75, depth: 1.5 }, TIP = [-6.1, 10.9, -11.6], SIGN = [-0.35, 4.35, -4.4];
     function draw(F, { skip = [], q = {}, set = true, hour = 7.4 + F.bar * 0.012 } = {}) {
         const lv = (n) => q[n] ?? Score.thing(n, F.t), out = (n) => skip.some((k) => n === k || (k.endsWith('*') && n.startsWith(k.slice(0, -1))));
-        if (set) { F.ground.push(ground()); F.still.push(town()); if (!out('hill') && Score.n('hill', F.t)) F.still.push(hill(Score.n('hill', F.t) === HILL[1] ? 1 : 0)); }
+        if (set) { F.ground.push(ground()); F.still.push(town()); if (!out('hill') && Score.n('hill', F.t)) F.still.push(hill(Score.n('hill', F.t) < HILL[1] ? 0 : F.bar < SLOT ? 2 : 1)); }
         for (const n of NAMES) if (!out(n) && lv(n) >= 0) (n.startsWith('arch') ? F.still : F.cast).push(mesh(n, lv(n)));
         if (!out('jets')) jets(F.loose, F.t, lv('jets'));
         if (!out('clock')) hands(F.lines, hour);
     }
-    return { C, F, TREE, LAMP, Z, BAY, NB, X0, TOP, CASE, LANE, BENCH, WELL, TIP, SIGN, HILL, HOUSES, NAME, nameText, hill, arch, knob, ORANGES, NAMES, N, mesh, make, house, ground, town, jets, hands, draw };
+    return { C, F, TREE, LAMP, Z, BAY, NB, X0, TOP, CASE, LANE, BENCH, WELL, TIP, SIGN, HILL, HOUSES, SLOT, NAME, nameText, hill, arch, knob, ORANGES, NAMES, N, mesh, make, house, ground, town, jets, hands, draw };
 })();

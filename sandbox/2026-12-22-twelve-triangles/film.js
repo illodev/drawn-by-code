@@ -24,6 +24,7 @@
 //   F.mirrorAt  where the chrome stands · F.clip, F.inside  see early-cg.js
 //   F.hole     [x, z, r, y] a round of paving gone down to y (Plaza.WELL, Score.well)
 //               (F.inside, the colour of a hollow person seen from behind, is already set)
+//   F.glass    a convex mirror with a true image in it (set/ball.js)
 //   F.style     changes to the light of look.js, only for a reason in the script
 //   F.hud       0..1, the counter · F.fade  0 black .. 1 · F.over.push((c) => …) flat captions
 const Film = (() => {
@@ -163,7 +164,7 @@ const Film = (() => {
             }
             n += out.n - a;
         }
-        if (q.face < 1 && !(only && !only('face'))) { const a = out.n; Folk.paint(out, P, r); if (q.flat > 0) Folk.press(out, a, out.n, P, q.flat * 0.98).single(a, out.n); }
+        if (q.face < 1 && !(only && !only('face'))) { const a = out.n; Folk.paint(out, P, r); if (q.front) out.single(a); if (q.flat > 0) Folk.press(out, a, out.n, P, q.flat * 0.98).single(a, out.n); }
         return { r, n, Q: q };
     }
 
@@ -199,7 +200,7 @@ const Film = (() => {
         if (F.hud > 0) hud(F, c, k);
         for (const fn of F.over) { c.save(); fn(c); c.restore(); }
         const loose = F.loose; loose.all(F.air);
-        R.frame(g, { cam: F.cam, ground: F.ground, still: [...F.still, ...F.cast], shadowStill: F.cast, liveSet: loose, castSet: F.people, live: F.live, lines: F.lines, xray: F.xray, mirrorAt: F.mirrorAt, clip: F.clip, inside: F.inside, hole: F.hole, shadowY: F.shadowY, over, fade: F.fade, seed: F.frame, style: { ...Look.at(F.bar), ...F.style } });
+        R.frame(g, { cam: F.cam, ground: F.ground, still: [...F.still, ...F.cast], shadowStill: F.cast, liveSet: loose, castSet: F.people, live: F.live, lines: F.lines, xray: F.xray, mirrorAt: F.mirrorAt, clip: F.clip, inside: F.inside, hole: F.hole, glass: F.glass, shadowY: F.shadowY, over, fade: F.fade, seed: F.frame, style: { ...Look.at(F.bar), ...F.style } });
     }
     return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, planOf, sorted, parcel, place, colorOf, cen, tris, folk, blank, describe, draw, find, T0, FPS };
 })();
