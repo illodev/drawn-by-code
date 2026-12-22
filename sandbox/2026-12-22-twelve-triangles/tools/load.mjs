@@ -13,7 +13,7 @@ export function load(only) {
     const src = list.map((f) => `//# ${path.relative(X, f)}\n` + read(f)).join('\n;\n');
     const ctx = new Proxy({}, { get: (_, k) => (k === 'measureText' ? () => ({ width: 100 }) : k === 'canvas' ? {} : () => {}), set: () => true });
     const doc = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
-    const names = ['EarlyCG', 'Song', 'Tris', 'Folk', 'Gang', 'Plaza', 'Score', 'Look', 'Film', 'Moves', 'Purl', 'Splice', 'Chip', 'Props', 'Ball', 'Haul'];
+    const names = ['EarlyCG', 'Song', 'Tris', 'Folk', 'Gang', 'Plaza', 'Score', 'Look', 'Film', 'Marks', 'Moves', 'Purl', 'Splice', 'Chip', 'Props', 'Ball', 'Haul'];
     return new Function('document', src + `;return { ${names.map((n) => `${n}: typeof ${n} === 'undefined' ? null : ${n}`).join(', ')} };`)(doc);
 }
 export const env = { px: [1440, 1080], W: 1440, H: 1080, k: 1, state: {} };
