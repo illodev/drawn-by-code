@@ -10,8 +10,9 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { load, env } from './load.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
-const only = arg('only'), step = Number(arg('every', 1)), W = load(), { Film, Song, Score, EarlyCG } = W, V = EarlyCG.V;
-const t0 = arg('from') !== undefined ? Film.T0(Number(arg('from'))) : 0, t1 = arg('to') !== undefined ? Film.T0(Number(arg('to'))) : Song.length;
+const only = arg('only'), step = Number(arg('every', 1)), W = load(only ? [only] : undefined), { Film, Song, Score, EarlyCG } = W, V = EarlyCG.V;
+const mine = only ? Film.SEGS.find((s) => s.id === only) : null; if (only && !mine) { console.error(`no section «${only}»`); process.exit(1); }
+const t0 = Film.T0(Number(arg('from', mine?.from ?? -99))), t1 = Math.min(Song.length, Film.T0(Number(arg('to', mine?.to ?? 999))));
 const f0 = Math.round(t0 * 24), f1 = Math.min(Math.round(t1 * 24), Math.floor(Song.length * 24));
 if (!process.argv.includes('--one') && f1 - f0 > 400) {
     const n = Math.max(1, os.cpus().length - 1), size = Math.ceil((f1 - f0) / n), me = fileURLToPath(import.meta.url), bar = (f) => String(Song.at(f / 24) / 4 + 1e-6);

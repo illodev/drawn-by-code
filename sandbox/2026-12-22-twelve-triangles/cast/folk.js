@@ -4,6 +4,10 @@
 // brows and a mouth. Each person is made of pieces at levels 0..3, like Tris; a hand at level 0
 // is a stump, worth nothing. A piece at level −1 is gone: without `back` a person is a front and
 // nothing more, a shell that shows its inside (F.inside) to whoever walks round it.
+// Q may also say (the score does): front 1, sold everything that looks away, limbs too, hands
+// excepted; flat 0..1, thickness gone, the same triangles in one plane, and then a person seen
+// from behind is not there at all: a line when edge on, and a shadow; gap 1: the loose triangle
+// named by the spec's `chip: [piece, index]` is missing from its place.
 //
 //   const P = Folk.stand('NAME', { p, yaw, … });      Tris.walk(P, metres) works on it too
 //   Folk.walk(P, metres) is the same walk with this person's own arms and stance
@@ -59,6 +63,31 @@ const Folk = (() => {
         const leg = (k, s) => { const f = P.feet[k], M = mm(R, frame(f.p, [f.pitch ?? 0, f.yaw ?? 0, 0])), a = mp(M, [0, 0.13, -0.02]), hip = mp(body, [s * S.hipX, 0.03, 0]), l = S.hip * 0.53; return { hip, a, k: elbow(hip, a, l, l, md(R, [s * 0.22, 0, 1])), M, s }; };
         return { S, R, body, b0, head, armR: arm('R', -1), armL: arm('L', 1), legs: [leg('R', -1), leg('L', 1)] };
     }
+    // which triangles of a piece look away when its owner stands still, the hands hanging: what
+    // `front` leaves out. A list fixed once, so a pose never changes what anyone is worth
+    const masks = new Map(), LIMBS = ['nose', 'face', 'extra', 'arms', 'legs', 'shoes'];
+    function mask(who, name, q) {
+        const key = who + name + q; let m = masks.get(key); if (m) return m;
+        const s = piece(name, stand(who), q); m = [];
+        for (let i = 0; i < s.n; i++) { const c = s.corners(i); if (V.cross(V.sub(c[1], c[0]), V.sub(c[2], c[0]))[2] > 1e-9) m.push(i); }
+        masks.set(key, m); return m;
+    }
+    // a piece as the score has it: the front only, and pressed flat
+    function part(name, P, Q, r, out) {
+        const q = Q[name], a = out.n;
+        if (Q.front && name === 'back') return out;
+        if (Q.front && q >= 0 && LIMBS.includes(name)) { const t = piece(name, P, q, r); for (const i of mask(P.who, name, q)) out.take(t, i); } else piece(name, P, q, r, out);
+        if (Q.gap && SPEC[P.who].chip?.[0] === name) { const [, i] = SPEC[P.who].chip, w = EarlyCG.ST * 3; out.d.copyWithin((a + i) * w, (a + i + 1) * w, out.n * w); out.n--; }
+        if (Q.flat > 0) press(out, a, out.n, P, Q.flat);
+        return out;
+    }
+    // towards the plane through the feet that faces where its owner faces
+    function press(s, a, b, P, k) {
+        const n = [Math.sin(P.yaw), 0, Math.cos(P.yaw)], d = s.d, ST = EarlyCG.ST;
+        for (let v = a * 3; v < b * 3; v++) { const o = v * ST, h = ((d[o] - P.p[0]) * n[0] + (d[o + 2] - P.p[2]) * n[2]) * k * 0.985; d[o] -= n[0] * h; d[o + 2] -= n[2] * h; }
+        if (k > 0.98) s.single(a, b);
+        return s;
+    }
     function piece(name, P, q, r = rig(P), s = EarlyCG.soup()) {
         const S = r.S, L = (g = S.gloss) => (q < 2 ? {} : { smooth: 1, gloss: g });
         if (q < 0) return s;
@@ -96,9 +125,9 @@ const Folk = (() => {
             const m = S.mouth; for (const d of [-1, 1]) q(d * m.w * 0.5, m.y - 0.1 * P.mouth * m.w, m.w * 0.52, 0.016, m.color ?? '#4a2238', 0.002, d * P.mouth * 0.5);
         });
     }
-    function draw(out, name, P, Q, { only = null } = {}) { const r = rig(P); let n = 0; for (const p of PIECES) { if (only && !only(p)) continue; const a = out.n; piece(p, P, Q[p], r, out); n += out.n - a; } if (Q.face < 1 && !(only && !only('face'))) paint(out, P, r); return n; }
+    function draw(out, name, P, Q, { only = null } = {}) { const r = rig(P); let n = 0; for (const p of PIECES) { if (only && !only(p)) continue; const a = out.n; part(p, P, Q, r, out); n += out.n - a; } if (Q.face < 1 && !(only && !only('face'))) { const a = out.n; paint(out, P, r); if (Q.flat > 0) press(out, a, out.n, P, Q.flat * 0.98).single(a, out.n); } return n; }
     const level = (q) => Object.fromEntries(PIECES.map((p) => [p, q])), cache = {};
     const counts = (name) => cache[name] ?? (cache[name] = Object.fromEntries(PIECES.map((p) => [p, [0, 1, 2, 3].map((q) => piece(p, stand(name), q).n)])));
-    const size = (name, Q) => PIECES.reduce((a, p) => a + (Q[p] < 0 ? 0 : counts(name)[p][Q[p]]), 0);
-    return { PIECES, SPEC, define, stand, hang, walk, grab, rig, piece, paint, draw, level, counts, size };
+    const size = (name, Q) => PIECES.reduce((a, p) => a + (Q[p] < 0 || (Q.front && p === 'back') ? 0 : Q.front && LIMBS.includes(p) ? mask(name, p, Q[p]).length : counts(name)[p][Q[p]]), Q.gap && SPEC[name].chip ? -1 : 0);
+    return { PIECES, SPEC, define, stand, hang, walk, grab, rig, piece, part, press, mask, paint, draw, level, counts, size };
 })();

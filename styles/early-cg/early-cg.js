@@ -68,6 +68,14 @@ const EarlyCG = (() => {
         7: [[[0, 6], [4, 6], [4, 4.9], [1.6, 0]]],
         8: [[[1, 3.1], [0, 4], [0, 5], [1, 6], [3, 6], [4, 5], [4, 4], [3, 3.1], [1, 3.1], [0, 2.1], [0, 1], [1, 0], [3, 0], [4, 1], [4, 2.1], [3, 3.1]]],
         9: [[[0, 1], [1, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 3.6], [1, 2.6], [4, 2.9]]],
+        // the few small letters a signature needs
+        i: [[[0.5, 0], [0.5, 4]], [[0.5, 5.5], [0.5, 6]]], l: [[[0.5, 0], [0.5, 6]]], v: [[[0, 4], [1.5, 0], [2, 0], [3.5, 4]]],
+        o: [[[0, 1], [1, 0], [2.6, 0], [3.6, 1], [3.6, 3], [2.6, 4], [1, 4], [0, 3], [0, 1]]],
+        d: [[[3.6, 6], [3.6, 0]], [[3.6, 3], [2.6, 4], [1, 4], [0, 3], [0, 1], [1, 0], [2.6, 0], [3.6, 1]]],
+        e: [[[0, 2], [3.6, 2], [3.6, 3], [2.6, 4], [1, 4], [0, 3], [0, 1], [1, 0], [3.2, 0]]],
+        a: [[[0.4, 4], [2.6, 4], [3.5, 3.1], [3.5, 0]], [[3.5, 2.3], [1, 2.3], [0, 1.5], [0, 0.8], [0.9, 0], [2.5, 0], [3.5, 0.9]]],
+        u: [[[0, 4], [0, 1], [1, 0], [2.5, 0], [3.5, 1]], [[3.5, 4], [3.5, 0]]],
+        C: [[[4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0], [3, 0], [4, 1]]], '×': [[[0.2, 0.7], [3, 3.5]], [[0.2, 3.5], [3, 0.7]]],
     };
     const adv = (ch) => (ch === ' ' ? 3 : Math.max(...GLYPHS[ch].flat().map((p) => p[0])) + 2.3);
     const textWidth = (str, size) => (([...str].reduce((a, c) => a + adv(c), 0) - 2.3 + 1) * size) / 7;
@@ -93,9 +101,9 @@ const EarlyCG = (() => {
 
     // ── The triangle soup ─────────────────────────────────────────────────────────────
     class Soup {
-        constructor() { this.d = new Float32Array(ST * 3 * 256); this.n = 0; this.M = ID; this.c = [1, 1, 1]; this.l = { smooth: 0, gloss: 0, chrome: 0 }; }
+        constructor() { this.d = new Float32Array(ST * 3 * 256); this.n = 0; this.M = ID; this.c = [1, 1, 1]; this.l = { smooth: 0, gloss: 0, chrome: 0, single: 0 }; }
         color(c) { this.c = rgb(c); return this; }
-        look(l) { this.l = { smooth: 0, gloss: 0, chrome: 0, ...l }; if (l.glow) this.l.gloss = -l.glow; return this; }
+        look(l) { this.l = { smooth: 0, gloss: 0, chrome: 0, single: 0, ...l }; if (l.glow) this.l.gloss = -l.glow; return this; }
         at(p, r, fn) { return this.within(frame(p, r), fn); }
         within(M, fn) { const o = this.M; this.M = mm(o, M); fn(this); this.M = o; return this; }
         // one triangle, counter-clockwise from outside; n0..n2 are used when the look is smooth
@@ -110,7 +118,7 @@ const EarlyCG = (() => {
                 d[o++] = P[i][0]; d[o++] = P[i][1]; d[o++] = P[i][2];
                 d[o++] = N[i][0]; d[o++] = N[i][1]; d[o++] = N[i][2];
                 d[o++] = k[0]; d[o++] = k[1]; d[o++] = k[2];
-                d[o++] = this.l.gloss; d[o++] = this.l.chrome; d[o++] = s ? 1 : 0;
+                d[o++] = this.l.gloss; d[o++] = this.l.chrome; d[o++] = (s ? 1 : 0) + (this.l.single ? 2 : 0);
             }
             this.n++;
             return this;
@@ -241,6 +249,9 @@ const EarlyCG = (() => {
             }
             return this;
         }
+        // triangles a..b are one-sided: seen from behind they are not there (their shadow is).
+        // look({ single: 1 }) says the same while they are being made
+        single(a = 0, b = this.n) { for (let v = a * 3; v < b * 3; v++) { const o = v * ST + 11; if (this.d[o] < 2) this.d[o] += 2; } return this; }
         // corner positions of triangle i
         corners(i) { const d = this.d, o = i * ST * 3; return [0, 1, 2].map((k) => [d[o + k * ST], d[o + k * ST + 1], d[o + k * ST + 2]]); }
         centre(i) { const c = this.corners(i); return [0, 1, 2].map((a) => (c[0][a] + c[1][a] + c[2][a]) / 3); }
@@ -299,12 +310,14 @@ void main() {
     const LIT_FS = `#version 300 es
 precision highp float;
 in vec3 vG; flat in vec3 vF; in vec3 vN; in vec3 vW; in vec3 vC; flat in vec2 vL; in float vH;
-uniform vec3 uEye; uniform vec4 uHaze, uClip, uInside; uniform samplerCube uEnv; uniform float uHasEnv;
+uniform vec3 uEye; uniform vec4 uHaze, uClip, uInside, uHole; uniform samplerCube uEnv; uniform float uHasEnv;
 out vec4 o;
 void main() {
     if (dot(uClip.xyz, vW) > uClip.w) discard;                    // cut open by a plane
+    if (vL.y > 1.5 && !gl_FrontFacing) discard;                   // a triangle has one side
+    if (uHole.z > 0.0 && (length(vW.xz - uHole.xy) < uHole.z) != (uHole.w > 0.5)) discard;
     if (uInside.a > 0.5 && !gl_FrontFacing) { o = vec4(mix(uInside.rgb * (0.8 + 0.2 * normalize(vN).y), uHaze.rgb, vH), 1.0); return; }
-    vec3 c = vL.y > 0.5 ? vG : vF;
+    vec3 c = mod(vL.y, 2.0) > 0.5 ? vG : vF;
     if (vL.x > 0.0 && uHasEnv > 0.5) {
         vec3 N = normalize(vN), I = normalize(vW - uEye), R = reflect(I, N);
         vec3 e = texture(uEnv, R, 0.6).rgb;
@@ -327,10 +340,11 @@ layout(location=0) in vec2 p; out vec2 q;
 void main() { q = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
     const SHADOW_VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aP; uniform mat4 uVP, uM; uniform vec3 uKeyDir; uniform float uY;
-void main() { vec3 a = (uM * vec4(aP, 1.0)).xyz, p = a - uKeyDir * ((max(a.y, uY) - uY) / uKeyDir.y); p.y = uY; gl_Position = uVP * vec4(p, 1.0); }`;
+layout(location=0) in vec3 aP; uniform mat4 uVP, uM; uniform vec3 uKeyDir; uniform float uY; out vec2 vP;
+void main() { vec3 a = (uM * vec4(aP, 1.0)).xyz, p = a - uKeyDir * ((max(a.y, uY) - uY) / uKeyDir.y); p.y = uY; vP = p.xz; gl_Position = uVP * vec4(p, 1.0); }`;
     const FLAT_FS = `#version 300 es
-precision highp float; uniform vec3 uCol; out vec4 o; void main() { o = vec4(uCol, 1.0); }`;
+precision highp float; in vec2 vP; uniform vec3 uCol; uniform vec4 uHole; out vec4 o;
+void main() { if (uHole.z > 0.0 && (length(vP - uHole.xy) < uHole.z) != (uHole.w > 0.5)) discard; o = vec4(uCol, 1.0); }`;
     const LINE_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aA; layout(location=1) in vec3 aB; layout(location=2) in vec2 aS; layout(location=3) in vec3 aC; layout(location=4) in float aW;
@@ -448,11 +462,17 @@ void main() {
             gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, mirror ? white : cube); gl.uniform1i(lit.u('uEnv'), 0); gl.uniform1f(lit.u('uHasEnv'), mirror ? 0 : 1);
             const draw = (list, P) => { for (const e of list ?? []) { const s = e.s ?? e; if (!s.n) continue; const m = upload(s); if (e.M) gl.uniformMatrix4fv(P.u('uM'), false, col4(e.M)); gl.bindVertexArray(m.v); gl.drawArrays(gl.TRIANGLES, 0, m.n); if (e.M) gl.uniformMatrix4fv(P.u('uM'), false, ID4); } };
             const live = (s) => { if (s?.n) { gl.bindVertexArray(dyn.v); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); gl.bufferData(gl.ARRAY_BUFFER, s.d.subarray(0, s.n * ST * 3), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, s.n * 3); } };
-            draw(f.ground, lit);
+            // the ground; a hole [x, z, r, y] is the round piece of it that has gone down to y
+            const H = f.hole, hole = (P, inside) => gl.uniform4f(P.u('uHole'), H ? H[0] : 0, H ? H[1] : 0, H ? H[2] : 0, inside);
+            hole(lit, 0); draw(f.ground, lit);
+            if (H) { hole(lit, 1); draw((f.ground ?? []).map((e) => ({ s: e.s ?? e, M: mm(frame([0, H[3], 0], [0, 0, 0]), e.M ?? ID) })), lit); }
+            gl.uniform4f(lit.u('uHole'), 0, 0, 0, 0);
             // one flat dark shape on the ground, however many triangles throw it
             gl.useProgram(P.shadow); gl.uniformMatrix4fv(P.shadow.u('uVP'), false, VP); gl.uniform3fv(P.shadow.u('uKeyDir'), kd); gl.uniform3fv(P.shadow.u('uCol'), S.shadow); gl.uniform1f(P.shadow.u('uY'), f.shadowY ?? 0.006); gl.uniformMatrix4fv(P.shadow.u('uM'), false, ID4);
             gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
-            draw(f.shadowStill, P.shadow); if (!mirror) live(f.live); live(f.castSet);
+            const cast = () => { draw(f.shadowStill, P.shadow); if (!mirror) live(f.live); live(f.castSet); };
+            hole(P.shadow, 0); cast();
+            if (H) { hole(P.shadow, 1); gl.uniform1f(P.shadow.u('uY'), H[3] + 0.006); cast(); }
             gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true);
             gl.useProgram(lit);
             draw(f.still, lit); live(f.liveSet); live(f.castSet); if (!mirror) live(f.live);
@@ -471,7 +491,8 @@ void main() {
             //      live: soup (shadow, not in mirrors: whoever wears the chrome),
             //      lines: wires, xray: wires over everything,
             //      mirrorAt: [x, y, z] | null, clip: [nx, ny, nz, d] cuts away n·p > d,
-            //      inside: colour of the back of every face }
+            //      inside: colour of the back of every face,
+            //      hole: [x, z, r, y] the round piece of ground that has sunk to height y }
             frame(g, f) {
                 if (f.mirrorAt) {
                     gl.bindFramebuffer(gl.FRAMEBUFFER, FC); gl.viewport(0, 0, CS, CS);

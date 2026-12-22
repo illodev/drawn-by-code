@@ -10,6 +10,7 @@
 // CASE at Tris's right, Tris herself at the origin looking along +z. Metres. There are houses
 // behind the camera too, from z = 11.4 on: keep the eye in front of them (z < 11).
 const Plaza = (() => {
+    const { V } = EarlyCG;
     const C = { stone: '#efdcb8', stone2: '#e3c79a', shade: '#5d4668', shadeD: '#3f3150', rose: '#e39a86', ochre: '#dfa653', cream: '#f4e6c8', plum: '#7d4f73', water: '#5f9fe0', leaf: '#3f8d5a', leafD: '#2f7350', orange: '#f28a2e', trunk: '#8a5a3c', pot: '#c9603f', iron: '#274653', lamp: '#fff0b8', win: '#574b70' };
     const F = [-2.55, 0, -3.1];      // the fountain
     const TREE = [2.45, 0, -3.7], LAMP = [4.6, 0, -6.4];
@@ -121,6 +122,14 @@ const Plaza = (() => {
         if (win) { const n = Math.max(1, Math.round(w / 1.05)), m = Math.max(1, Math.round(h / 1.35)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) s.color((i * 3 + j * 5 + Math.round(x * 2)) % 4 === 0 ? '#ffd98a' : C.win).at([x + ((i + 0.5) / n - 0.5) * w, y + ((j + 0.55) / m) * h, z + d / 2 + 0.01], [0, 0, 0], () => s.quad([-0.2, -0.3, 0], [0.2, -0.3, 0], [0.2, 0.3, 0], [-0.2, 0.3, 0]));
             const sd = x < 0 ? 1 : -1, nd = Math.max(1, Math.round(d / 1.3)); for (let i = 0; i < nd; i++) for (let j = 0; j < m; j++) s.color((i * 5 + j * 3 + Math.round(x)) % 4 === 0 ? '#ffd98a' : C.win).at([x + sd * (w / 2 + 0.01), y + ((j + 0.55) / m) * h, z + ((i + 0.5) / nd - 0.5) * d], [0, sd * Math.PI / 2, 0], () => s.quad([-0.2, -0.3, 0], [0.2, -0.3, 0], [0.2, 0.3, 0], [-0.2, 0.3, 0])); }
     };
+    // the town going up the hill, further and paler: fourteen houses that can be sold (their
+    // backs first: hill(0) is fronts and nothing else) and carried off. hill(q) is one soup in
+    // place; Plaza.HOUSES lets a section move them one by one with house()
+    const HOUSES = [[-11.5, 1.5, -15, 3.2, 4.4, 3, C.rose, 'hip'], [-8.6, 2.4, -17, 2.8, 5, 3, C.cream, 0], [-3.1, 2, -15.2, 3.2, 3.9, 3, C.ochre, 0], [0.1, 2, -14.6, 2.7, 3.2, 3, C.rose, 'hip'], [3.0, 2, -15.4, 2.8, 4.6, 3, C.cream, 0], [6.0, 1.6, -14.8, 3, 3.5, 3, C.plum, 0], [9.2, 1.6, -15.6, 3.1, 4.8, 3, C.ochre, 'hip'], [-5.2, 5, -20.5, 3, 4, 3, C.plum, 0], [-1.6, 5, -20, 2.7, 3.4, 3, C.cream, 'hip'], [1.6, 5.4, -21, 2.6, 3.8, 3, C.ochre, 0], [4.9, 5, -20.4, 3, 3.3, 3, C.rose, 'hip'], [8.2, 4.6, -21, 3, 3.6, 3, C.cream, 0], [12.4, 3, -19, 3.4, 4.6, 3, C.rose, 0], [-12.5, 4.4, -21.5, 3.4, 4.4, 3, C.ochre, 'hip']];
+    const hill = (q = 1) => make('hill' + q, (s) => {
+        if (q) return HOUSES.forEach((h) => house(s, ...h));
+        const w = hill(1); for (let i = 0; i < w.n; i++) { const c = w.corners(i); if (V.cross(V.sub(c[1], c[0]), V.sub(c[2], c[0]))[2] > 1e-6) s.take(w, i); }
+    });
     const town = () => make('town', (s) => {
         const L = X0, R = X0 + BAY * NB, m = (L + R) / 2, w = R - L;
         // the gallery behind the arches, its back wall with a door in each bay
@@ -134,9 +143,6 @@ const Plaza = (() => {
         s.color(C.stone).at([-6.1, 4.6, -11.6], [0, 0, 0], () => s.box(2.3, 9.2, 2.3)); s.color(C.rose).at([-6.1, 5.85, -11.6], [0, 0, 0], () => s.box(2.6, 0.22, 2.6)); s.color(C.rose).at([-6.1, 8.3, -11.6], [0, 0, 0], () => s.box(2.6, 0.22, 2.6));
         s.color(C.shadeD).at([-6.1, 8.75, -10.44], [0, 0, 0], () => s.quad([-0.5, -0.35, 0], [0.5, -0.35, 0], [0.5, 0.35, 0], [-0.5, 0.35, 0]));
         s.color(C.pot).at([-6.1, 9.2, -11.6], [0, Math.PI / 4, 0], () => s.lathe([[0, 0.01], [1.95, 0], [0, 1.7]], 4));
-        // the town going up the hill, further and paler
-        const H = [[-11.5, 1.5, -15, 3.2, 4.4, 3, C.rose, 'hip'], [-8.6, 2.4, -17, 2.8, 5, 3, C.cream, 0], [-3.1, 2, -15.2, 3.2, 3.9, 3, C.ochre, 0], [0.1, 2, -14.6, 2.7, 3.2, 3, C.rose, 'hip'], [3.0, 2, -15.4, 2.8, 4.6, 3, C.cream, 0], [6.0, 1.6, -14.8, 3, 3.5, 3, C.plum, 0], [9.2, 1.6, -15.6, 3.1, 4.8, 3, C.ochre, 'hip'], [-5.2, 5, -20.5, 3, 4, 3, C.plum, 0], [-1.6, 5, -20, 2.7, 3.4, 3, C.cream, 'hip'], [1.6, 5.4, -21, 2.6, 3.8, 3, C.ochre, 0], [4.9, 5, -20.4, 3, 3.3, 3, C.rose, 'hip'], [8.2, 4.6, -21, 3, 3.6, 3, C.cream, 0], [12.4, 3, -19, 3.4, 4.6, 3, C.rose, 0], [-12.5, 4.4, -21.5, 3.4, 4.4, 3, C.ochre, 'hip']];
-        for (const h of H) house(s, ...h);
         // the other side of the square, behind the camera: only the chrome ever sees it
         s.within(EarlyCG.frame([0, 0, 0], [0, Math.PI, 0]), () => { for (const h of [[-9.4, 0, -13, 3.4, 5.2, 3, C.ochre, 'hip'], [-5.9, 0, -13, 3.2, 7.4, 3, C.rose, 0], [-2.5, 0, -13, 3.2, 4.8, 3, C.cream, 'hip'], [0.8, 0, -13, 3, 6.6, 3, C.plum, 0], [4.1, 0, -13, 3.2, 5.0, 3, C.cream, 'hip'], [7.4, 0, -13, 3.2, 7.6, 3, C.ochre, 0], [10.8, 0, -13, 3.4, 5, 3, C.rose, 'hip']]) house(s, ...h); });
         // the hill they stand on and the ones beyond
@@ -159,13 +165,19 @@ const Plaza = (() => {
     for (let b = 0; b <= NB; b++) THINGS['knob' + b] = [4, 6, 10, 14].map((n) => knob(b, n));
     const NAMES = Object.keys(THINGS), mesh = (name, q) => make(name + ':' + q, THINGS[name][q]);
     const N = Object.fromEntries(NAMES.map((n) => [n, [0, 1, 2, 3].map((q) => mesh(n, q).n)])); N.jets = jetTris;
-    const CASE = [1.42, 0, -0.35];
+    const CASE = [1.42, 0, -0.35], HILL = [hill(0).n, hill(1).n];
+    // her name in chiselled letters, and what each one is worth
+    const nameText = (w) => EarlyCG.soup().color('#ffc23d').text(w, 1.75, 0.45, { weight: 1.6, side: '#c9603f' }), NAME = [...'TRIS'].map((c) => nameText(c).n);
+    // the places of the film (metres). LANE: every haul walks along z = LANE; the porters' BENCH
+    // is where it starts; WELL: the round of paving under Tris that goes down; TIP: the point of
+    // the clock tower, where the ball lives; EYE: the camera of the approved front view
+    const LANE = 2.7, BENCH = [-5.6, 0, 2.7], WELL = { r: 1.7, depth: 1.5 }, TIP = [-6.1, 10.9, -11.6], SIGN = [-0.35, 4.35, -4.4];
     function draw(F, { skip = [], q = {}, set = true, hour = 7.4 + F.bar * 0.012 } = {}) {
         const lv = (n) => q[n] ?? Score.thing(n, F.t), out = (n) => skip.some((k) => n === k || (k.endsWith('*') && n.startsWith(k.slice(0, -1))));
-        if (set) { F.ground.push(ground()); F.still.push(town()); }
-        for (const n of NAMES) if (!out(n)) (n.startsWith('arch') ? F.still : F.cast).push(mesh(n, lv(n)));
+        if (set) { F.ground.push(ground()); F.still.push(town()); if (!out('hill') && Score.n('hill', F.t)) F.still.push(hill(Score.n('hill', F.t) === HILL[1] ? 1 : 0)); }
+        for (const n of NAMES) if (!out(n) && lv(n) >= 0) (n.startsWith('arch') ? F.still : F.cast).push(mesh(n, lv(n)));
         if (!out('jets')) jets(F.loose, F.t, lv('jets'));
         if (!out('clock')) hands(F.lines, hour);
     }
-    return { C, F, TREE, LAMP, Z, BAY, NB, X0, TOP, CASE, ORANGES, NAMES, N, mesh, make, house, ground, town, jets, hands, draw };
+    return { C, F, TREE, LAMP, Z, BAY, NB, X0, TOP, CASE, LANE, BENCH, WELL, TIP, SIGN, HILL, HOUSES, NAME, nameText, hill, arch, knob, ORANGES, NAMES, N, mesh, make, house, ground, town, jets, hands, draw };
 })();

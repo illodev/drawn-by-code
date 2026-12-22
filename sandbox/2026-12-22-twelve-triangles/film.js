@@ -22,6 +22,7 @@
 //   F.loose     soup, rebuilt every frame: no shadow, seen in mirrors (water, sparks)
 //   F.lines, F.xray     wires; xray is drawn over everything
 //   F.mirrorAt  where the chrome stands · F.clip, F.inside  see early-cg.js
+//   F.hole     [x, z, r, y] a round of paving gone down to y (Plaza.WELL, Score.well)
 //               (F.inside, the colour of a hollow person seen from behind, is already set)
 //   F.style     changes to the light of look.js, only for a reason in the script
 //   F.hud       0..1, the counter · F.fade  0 black .. 1 · F.over.push((c) => …) flat captions
@@ -81,6 +82,21 @@ const Film = (() => {
         const D = Math.min(dur, (t1 - t0) * 0.7), L = Array.from({ length: n }, (_, i) => { const h = (i * PHI) % 1, d = D * (0.72 + 0.28 * ((i * 0.754877) % 1)); const dep = t0 + (t1 - t0 - D) * clamp((i + 0.6 * (h - 0.5) * Math.min(n, 30)) / Math.max(1, n - 1)); return { dep, land: Math.min(t1 - 0.004, dep + d), h, from: i }; });
         L.sort((a, b) => a.land - b.land); L.forEach((f, i) => (f.seat = i)); plans.set(key, L); return L;
     }
+    // the plan of a deal of the score: spread over its time, in bursts (`at`), or all at once
+    function planOf(d) {
+        if (!d.at) return plan(d.n, d.t0, d.t1);
+        const key = 'at' + d.id; let p = plans.get(key); if (p) return p;
+        const L = Array.from({ length: d.n }, (_, i) => { const h = (i * PHI) % 1, j = Math.min(d.at.length - 1, Math.floor((i / d.n) * d.at.length)), dep = d.at[j] + 0.1 * h; return { dep, land: Math.min(d.t1 - 0.004, dep + 0.3 + 0.12 * h), h, from: i }; });
+        L.sort((a, b) => a.land - b.land); L.forEach((f, i) => (f.seat = i)); plans.set(key, L); return L;
+    }
+    // the triangles of one of her pieces by height, so that a deal can sweep her
+    const sorts = new Map();
+    function sorted(p, q, order, up) {
+        const key = p + q + order + up; let L = sorts.get(key); if (L) return L;
+        const s = Tris.part(p, Tris.stand(), q, { chrome: 1 }); L = Array.from({ length: s.n }, (_, i) => i);
+        if (order) { const y = L.map((i) => s.centre(i)[1]), k = (order === 'down') === up ? -1 : 1; L.sort((a, b) => k * (y[a] - y[b]) || a - b); }
+        sorts.set(key, L); return L;
+    }
     // a parcel of n triangles from one place to another. A, B: soups, or (i) → { c: corners,
     // col }. Draws those still waiting, in the air and landed; `keepA: false` when the giver
     // draws its own. Returns how many have landed and left
@@ -109,19 +125,20 @@ const Film = (() => {
             // a deal: between level lo and hi; need = the triangles that change hands
             const up = d.b > d.a, lo = Tris.part(p, P, Math.min(d.a, d.b), L), hi = Tris.part(p, P, Math.max(d.a, d.b), L), need = hi.n - lo.n, end = ends[d.id] ?? ends[d.who] ?? F.ends?.[d.id];
             const far = (i) => { const h = hash(i, 3), g = hash(i, 5), c = [off[0] + (h - 0.5) * 1.4, off[1] + (g - 0.5), off[2]]; return { c: [c, V.add(c, [0.05, 0, 0]), V.add(c, [0, 0.05, 0])], col: EarlyCG.rgb(d.col ?? '#f4e6c8') }; };
-            const seat = (s) => Math.min(hi.n - 1, s + Math.floor((lo.n * s) / need)), hers = (s) => ({ c: hi.corners(seat(s)), col: colorOf(hi, seat(s)) }), M = plan(need, d.t0, d.t1);
+            const oh = sorted(p, Math.max(d.a, d.b), d.order, up), ol = sorted(p, Math.min(d.a, d.b), d.order, up), seat = (s) => oh[Math.min(hi.n - 1, s + Math.floor((lo.n * s) / need))], hers = (s) => ({ c: hi.corners(seat(s)), col: colorOf(hi, seat(s)) }), M = planOf(d);
             let have = 0;
             for (const f of M) {
                 const s = up ? f.seat : need - 1 - f.from, here = up ? F.t >= f.land : F.t < f.dep, air = up ? F.t >= f.dep && F.t < f.land : F.t >= f.dep && F.t < f.land;
                 if (here) have++;
-                if (air) { const far1 = end ? place(end, up ? f.from : f.seat, need) : far(f.from), me = hers(s), a = up ? far1 : me, b = up ? me : far1; fly(F.air, a.c, b.c, a.col, b.col, (F.t - f.dep) / (f.land - f.dep), f.h, stream); }
+                if (air && !d.quiet) { const far1 = end ? place(end, up ? f.from : f.seat, need) : far(f.from), me = hers(s), a = up ? far1 : me, b = up ? me : far1; fly(F.air, a.c, b.c, a.col, b.col, (F.t - f.dep) / (f.land - f.dep), f.h, stream); }
             }
             const old = Math.floor((lo.n * have) / need);
-            add(() => { for (let i = 0; i < have + old; i++) out.take(hi, i); for (let i = old; i < lo.n; i++) out.take(lo, i); });
+            add(() => { for (let i = 0; i < have + old; i++) out.take(hi, oh[i]); for (let i = old; i < lo.n; i++) out.take(lo, ol[i]); });
             Q[p] = Math.max(have > 0 || !up ? 1 : 0, Math.min(d.a, d.b)); if (have === 0 && Math.min(d.a, d.b) === 0) Q[p] = 0;
         }
         if (!Q.eyes) Tris.paint(out, P, r, (Tris.B.d / 2) * (Q.body ? 1.12 : 1) + 0.004 + (Q.body ? 0.012 : 0));
         Tris.light(F.lines, P, r, Q, F.t);
+        if (Score.chip(F.t) === 'her') n++; // the chip counts as hers; cast/chip.js draws it
         if (!only && P.guitar !== 'none') F.her = n;
         return { r, n, Q };
     }
@@ -136,9 +153,9 @@ const Film = (() => {
         for (const p of Folk.PIECES) {
             if (only && !only(p)) continue;
             const a = out.n, d = on.find((x) => x.from === p);
-            if (!d) Folk.piece(p, P, q[p], r, out);
+            if (!d) Folk.part(p, P, q, r, out);
             else {
-                const paying = d.b > d.a, hi = Folk.piece(p, P, d.hi, r), lo = Folk.piece(p, P, d.lo, r), M = plan(d.n, d.t0, d.t1); let gone = 0;
+                const paying = d.b > d.a, hi = Folk.piece(p, P, d.hi, r), lo = Folk.piece(p, P, d.lo, r), M = planOf(d); let gone = 0;
                 for (const f of M) if (F.t >= (paying ? f.dep : f.land)) gone++;
                 const u = paying ? gone / d.n : 1 - gone / d.n, cut = Math.floor(hi.n * u), old = Math.floor(lo.n * u);
                 for (let i = cut; i < hi.n; i++) out.take(hi, i); for (let i = 0; i < old; i++) out.take(lo, i);
@@ -146,7 +163,7 @@ const Film = (() => {
             }
             n += out.n - a;
         }
-        if (q.face < 1 && !(only && !only('face'))) Folk.paint(out, P, r);
+        if (q.face < 1 && !(only && !only('face'))) { const a = out.n; Folk.paint(out, P, r); if (q.flat > 0) Folk.press(out, a, out.n, P, q.flat * 0.98).single(a, out.n); }
         return { r, n, Q: q };
     }
 
@@ -182,7 +199,7 @@ const Film = (() => {
         if (F.hud > 0) hud(F, c, k);
         for (const fn of F.over) { c.save(); fn(c); c.restore(); }
         const loose = F.loose; loose.all(F.air);
-        R.frame(g, { cam: F.cam, ground: F.ground, still: [...F.still, ...F.cast], shadowStill: F.cast, liveSet: loose, castSet: F.people, live: F.live, lines: F.lines, xray: F.xray, mirrorAt: F.mirrorAt, clip: F.clip, inside: F.inside, shadowY: F.shadowY, over, fade: F.fade, seed: F.frame, style: { ...Look.at(F.bar), ...F.style } });
+        R.frame(g, { cam: F.cam, ground: F.ground, still: [...F.still, ...F.cast], shadowStill: F.cast, liveSet: loose, castSet: F.people, live: F.live, lines: F.lines, xray: F.xray, mirrorAt: F.mirrorAt, clip: F.clip, inside: F.inside, hole: F.hole, shadowY: F.shadowY, over, fade: F.fade, seed: F.frame, style: { ...Look.at(F.bar), ...F.style } });
     }
-    return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, parcel, place, colorOf, cen, tris, folk, blank, describe, draw, find, T0, FPS };
+    return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, planOf, sorted, parcel, place, colorOf, cen, tris, folk, blank, describe, draw, find, T0, FPS };
 })();

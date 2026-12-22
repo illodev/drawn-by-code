@@ -9,7 +9,8 @@
 
     // ── the porters: the same brow, the same cream band, four solids ──
     // QUOIN, the lead: a cone standing on its point, all shoulders, the finest hands in town
-    Folk.define('quoin', {
+    // his loose triangle is on the left shoulder, on the bevel under the flat top (level 1)
+    Folk.define('quoin', { chip: ['body', 48],
         hip: 0.5, body: [[0.17, 0], [0.2, 0.05], [0.24, 0.16], [0.4, 0.62], [0.5, 0.98], [0.53, 1.12], [0.5, 1.2], [0, 1.22]], bodyColors: ['#46365f', '#46365f', CREAM, '#a85a3c', '#a85a3c', '#a85a3c', '#bd6b49'], deep: 0.74,
         shoulder: [0.46, 0.92, 0], arm: [0.46, 0.46, 0.1], leg: 0.1, hipX: 0.1, stanceX: 0.2, handScale: 1.2, skin: '#b96a47', sleeve: '#a85a3c', trousers: '#46365f', shoe: INK, shoeScale: 1.2,
         face: 0.88, eye: { x: 0.125, y: 0.02, r: 0.075 }, brow: { w: 0.125, t: 0.06, color: INK }, mouth: { y: -0.215, w: 0.12, color: LIP }, nose: nose('#8f4630', 0.075, 0.07, 0.1),
