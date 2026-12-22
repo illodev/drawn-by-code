@@ -3,7 +3,8 @@
 // facets on show, then photographed as composite video.
 //
 //   const s = EarlyCG.soup();                    a triangle soup; every call adds real triangles
-//   s.color('#1f9e98').look({ smooth: 0 });      0 flat facets · 1 Gouraud; gloss, chrome 0..1
+//   s.color('#1f9e98').look({ smooth: 0 });      0 flat facets · 1 Gouraud; gloss, chrome 0..1;
+//                                                glow: its own light, nothing shades it
 //   s.at([x, y, z], [rx, ry, rz], () => { … });  a local frame
 //   s.box(w, h, d) · s.lathe(profile, seg) · s.superq(rx, ry, rz, e1, e2, seg, rings)
 //   s.tube(points, radii, sides) · s.prism(outline, z0, z1) · s.text('TRIS', size, depth)
@@ -94,7 +95,7 @@ const EarlyCG = (() => {
     class Soup {
         constructor() { this.d = new Float32Array(ST * 3 * 256); this.n = 0; this.M = ID; this.c = [1, 1, 1]; this.l = { smooth: 0, gloss: 0, chrome: 0 }; }
         color(c) { this.c = rgb(c); return this; }
-        look(l) { this.l = { smooth: 0, gloss: 0, chrome: 0, ...l }; return this; }
+        look(l) { this.l = { smooth: 0, gloss: 0, chrome: 0, ...l }; if (l.glow) this.l.gloss = -l.glow; return this; }
         at(p, r, fn) { return this.within(frame(p, r), fn); }
         within(M, fn) { const o = this.M; this.M = mm(o, M); fn(this); this.M = o; return this; }
         // one triangle, counter-clockwise from outside; n0..n2 are used when the look is smooth
@@ -277,24 +278,28 @@ vec3 sky(vec3 d) {
     const LIT_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec3 aC; layout(location=3) in vec3 aL;
-uniform mat4 uVP; uniform vec3 uEye, uKeyDir, uKey, uAmbUp, uAmbDn; uniform vec4 uHaze;
+uniform mat4 uVP, uM; uniform vec3 uEye, uKeyDir, uKey, uAmbUp, uAmbDn; uniform vec4 uHaze;
 out vec3 vG; flat out vec3 vF; out vec3 vN; out vec3 vW; out vec3 vC; flat out vec2 vL; out float vH;
 void main() {
-    vec3 N = normalize(aN), E = normalize(uEye - aP), H = normalize(E + uKeyDir);
+    vec3 P = (uM * vec4(aP, 1.0)).xyz;
+    vec3 N = normalize(mat3(uM) * aN), E = normalize(uEye - P), H = normalize(E + uKeyDir);
     float df = max(dot(N, uKeyDir), 0.0);
     vec3 c = aC * (mix(uAmbDn, uAmbUp, N.y * 0.5 + 0.5) + uKey * df);
-    c += aL.x * (df > 0.0 ? pow(max(dot(N, H), 0.0), 26.0) : 0.0) * vec3(1.0, 0.97, 0.9);
-    vG = c; vF = c; vN = N; vW = aP; vC = aC; vL = aL.yz;
-    float dist = length(uEye - aP);
+    c += max(aL.x, 0.0) * (df > 0.0 ? pow(max(dot(N, H), 0.0), 26.0) : 0.0) * vec3(1.0, 0.97, 0.9);
+    if (aL.x < 0.0) c = mix(c, aC, min(-aL.x, 1.0)); // glow: a lamp is not lit, it lights
+    vG = c; vF = c; vN = N; vW = P; vC = aC; vL = aL.yz;
+    float dist = length(uEye - P);
     vH = clamp((dist - uHaze.w) / 60.0, 0.0, 0.75);
-    gl_Position = uVP * vec4(aP, 1.0);
+    gl_Position = uVP * vec4(P, 1.0);
 }`;
     const LIT_FS = `#version 300 es
 precision highp float;
 in vec3 vG; flat in vec3 vF; in vec3 vN; in vec3 vW; in vec3 vC; flat in vec2 vL; in float vH;
-uniform vec3 uEye; uniform vec4 uHaze; uniform samplerCube uEnv; uniform float uHasEnv;
+uniform vec3 uEye; uniform vec4 uHaze, uClip, uInside; uniform samplerCube uEnv; uniform float uHasEnv;
 out vec4 o;
 void main() {
+    if (dot(uClip.xyz, vW) > uClip.w) discard;                    // cut open by a plane
+    if (uInside.a > 0.5 && !gl_FrontFacing) { o = vec4(mix(uInside.rgb * (0.8 + 0.2 * normalize(vN).y), uHaze.rgb, vH), 1.0); return; }
     vec3 c = vL.y > 0.5 ? vG : vF;
     if (vL.x > 0.0 && uHasEnv > 0.5) {
         vec3 N = normalize(vN), I = normalize(vW - uEye), R = reflect(I, N);
@@ -318,8 +323,8 @@ layout(location=0) in vec2 p; out vec2 q;
 void main() { q = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
     const SHADOW_VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aP; uniform mat4 uVP; uniform vec3 uKeyDir; uniform float uY;
-void main() { vec3 p = aP - uKeyDir * ((max(aP.y, uY) - uY) / uKeyDir.y); p.y = uY; gl_Position = uVP * vec4(p, 1.0); }`;
+layout(location=0) in vec3 aP; uniform mat4 uVP, uM; uniform vec3 uKeyDir; uniform float uY;
+void main() { vec3 a = (uM * vec4(aP, 1.0)).xyz, p = a - uKeyDir * ((max(a.y, uY) - uY) / uKeyDir.y); p.y = uY; gl_Position = uVP * vec4(p, 1.0); }`;
     const FLAT_FS = `#version 300 es
 precision highp float; uniform vec3 uCol; out vec4 o; void main() { o = vec4(uCol, 1.0); }`;
     const LINE_VS = `#version 300 es
@@ -340,7 +345,7 @@ precision highp float; flat in vec3 vC; out vec4 o; void main() { o = vec4(vC, 1
     // the output with crisp edges.
     const VIDEO_FS = `#version 300 es
 precision highp float;
-in vec2 q; uniform sampler2D uTex, uOver; uniform vec2 uIn, uOut; uniform float uSeed, uBleed;
+in vec2 q; uniform sampler2D uTex, uOver; uniform vec2 uIn, uOut; uniform float uSeed, uBleed, uFade;
 out vec4 o;
 const mat3 YIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
 const mat3 RGB = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
@@ -353,17 +358,20 @@ float hash(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.
 void main() {
     vec2 uv = q * 0.5 + 0.5, p = uv * uIn;
     vec3 c = YIQ * tap(p);
-    float y = c.x + 0.22 * (c.x - 0.5 * dot(tap(p - vec2(1.6, 0.0)) + tap(p + vec2(1.6, 0.0)), vec3(0.299, 0.587, 0.114)));
+    float u = uIn.y / 540.0;    // widths are given for a 540-line picture
+    float y = c.x + 0.14 * (c.x - 0.5 * dot(tap(p - vec2(0.8 * u, 0.0)) + tap(p + vec2(0.8 * u, 0.0)), vec3(0.299, 0.587, 0.114)));
     vec2 iq = vec2(0.0); float w = 0.0;
-    for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); iq += k * (YIQ * texture(uTex, (p + vec2(float(i) * uBleed - 0.8 * uBleed, 0.0)) / uIn).rgb).yz; w += k; }
+    for (int i = -4; i <= 4; i++) { float k = exp(-float(i * i) / 7.0); iq += k * (YIQ * texture(uTex, (p + vec2((float(i) - 0.8) * uBleed * u, 0.0)) / uIn).rgb).yz; w += k; }
     c = RGB * vec3(y, iq / w * 1.06);
+    c *= uFade;
     vec4 t = texture(uOver, vec2(uv.x, uv.y));
     c = mix(c, t.rgb / max(t.a, 1e-4), t.a);
-    c += (hash(vec3(floor(p * vec2(0.5, 1.0)), uSeed)) - 0.5) * 0.012;
+    c += (hash(vec3(floor(p / u * vec2(1.0, 2.0)), uSeed)) - 0.5) * 0.010;
     vec2 e = abs(q); c *= 1.0 - 0.10 * smoothstep(0.75, 1.35, length(e));
     o = vec4(c, 1.0);
 }`;
     const perspective = (fov, asp, n, f) => { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, (2 * f * n) / (n - f), 0]; };
+    const ID4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], col4 = (M) => [M[0], M[4], M[8], 0, M[1], M[5], M[9], 0, M[2], M[6], M[10], 0, M[3], M[7], M[11], 1];
     const lookAt = (e, c, up) => {
         const z = V.norm(V.sub(e, c)), x = V.norm(V.cross(up, z)), y = V.cross(z, x);
         return { m: [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -V.dot(x, e), -V.dot(y, e), -V.dot(z, e), 1], x, y, z };
@@ -376,7 +384,8 @@ void main() {
     };
 
     function renderer(env, o = {}) {
-        const w = o.w ?? 720, h = Math.round((w * env.px[1]) / env.px[0]), ss = o.ss ?? 2, SW = w * ss, SH = h * ss, CS = o.cube ?? 512;
+        const w = o.w ?? env.px[0], // the output's own size: every string and edge counts
+             h = Math.round((w * env.px[1]) / env.px[0]), ss = o.ss ?? 2, SW = w * ss, SH = h * ss, CS = o.cube ?? 512;
         const cv = document.createElement('canvas');
         [cv.width, cv.height] = env.px;
         const gl = cv.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, alpha: false });
@@ -430,28 +439,35 @@ void main() {
             gl.depthMask(false); gl.bindVertexArray(quadVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthMask(true);
             const lit = P.lit; gl.useProgram(lit);
             gl.uniformMatrix4fv(lit.u('uVP'), false, VP); gl.uniform3fv(lit.u('uEye'), eye); gl.uniform3fv(lit.u('uKeyDir'), kd); gl.uniform3fv(lit.u('uKey'), S.key); gl.uniform3fv(lit.u('uAmbUp'), S.ambUp); gl.uniform3fv(lit.u('uAmbDn'), S.ambDn);
-            gl.uniform4f(lit.u('uHaze'), ...rgb(S.haze), S.hazeFrom);
+            gl.uniform4f(lit.u('uHaze'), ...rgb(S.haze), S.hazeFrom); gl.uniformMatrix4fv(lit.u('uM'), false, ID4);
+            gl.uniform4f(lit.u('uClip'), ...(f.clip ?? [0, 0, 0, 1])); gl.uniform4f(lit.u('uInside'), ...rgb(f.inside ?? '#000000'), f.inside ? 1 : 0);
             gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_CUBE_MAP, mirror ? white : cube); gl.uniform1i(lit.u('uEnv'), 0); gl.uniform1f(lit.u('uHasEnv'), mirror ? 0 : 1);
-            const draw = (list) => { for (const s of list ?? []) { const m = upload(s); gl.bindVertexArray(m.v); gl.drawArrays(gl.TRIANGLES, 0, m.n); } };
+            const draw = (list, P) => { for (const e of list ?? []) { const s = e.s ?? e; if (!s.n) continue; const m = upload(s); if (e.M) gl.uniformMatrix4fv(P.u('uM'), false, col4(e.M)); gl.bindVertexArray(m.v); gl.drawArrays(gl.TRIANGLES, 0, m.n); if (e.M) gl.uniformMatrix4fv(P.u('uM'), false, ID4); } };
             const live = (s) => { if (s?.n) { gl.bindVertexArray(dyn.v); gl.bindBuffer(gl.ARRAY_BUFFER, dyn.b); gl.bufferData(gl.ARRAY_BUFFER, s.d.subarray(0, s.n * ST * 3), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, s.n * 3); } };
-            draw(f.ground);
+            draw(f.ground, lit);
             // one flat dark shape on the ground, however many triangles throw it
-            gl.useProgram(P.shadow); gl.uniformMatrix4fv(P.shadow.u('uVP'), false, VP); gl.uniform3fv(P.shadow.u('uKeyDir'), kd); gl.uniform3fv(P.shadow.u('uCol'), S.shadow); gl.uniform1f(P.shadow.u('uY'), f.shadowY ?? 0.006);
+            gl.useProgram(P.shadow); gl.uniformMatrix4fv(P.shadow.u('uVP'), false, VP); gl.uniform3fv(P.shadow.u('uKeyDir'), kd); gl.uniform3fv(P.shadow.u('uCol'), S.shadow); gl.uniform1f(P.shadow.u('uY'), f.shadowY ?? 0.006); gl.uniformMatrix4fv(P.shadow.u('uM'), false, ID4);
             gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
-            draw(f.shadowStill); if (!mirror) live(f.live);
+            draw(f.shadowStill, P.shadow); if (!mirror) live(f.live); live(f.castSet);
             gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true);
             gl.useProgram(lit);
-            draw(f.still); live(f.liveSet); if (!mirror) live(f.live);
-            if (!mirror && f.lines?.a.length) {
+            draw(f.still, lit); live(f.liveSet); live(f.castSet); if (!mirror) live(f.live);
+            for (const [w, seen] of mirror ? [] : [[f.lines, 1], [f.xray, 0]]) if (w?.a.length) {
+                if (!seen) gl.disable(gl.DEPTH_TEST);
                 gl.useProgram(P.line); gl.uniformMatrix4fv(P.line.u('uVP'), false, VP); gl.uniform2f(P.line.u('uRes'), res[0], res[1]); gl.uniform1f(P.line.u('uPx'), res[1] / 540);
-                gl.bindVertexArray(lin.v); gl.bindBuffer(gl.ARRAY_BUFFER, lin.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(f.lines.a), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, f.lines.a.length / 12);
+                gl.bindVertexArray(lin.v); gl.bindBuffer(gl.ARRAY_BUFFER, lin.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(w.a), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, w.a.length / 12); gl.enable(gl.DEPTH_TEST);
             }
         }
         const FACES = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]];
         return {
             canvas: cv, w, h,
-            // f: { cam: { eye, at, fov, roll }, ground: [soup], still: [soup], shadowStill: [soup],
-            //      liveSet: soup, live: soup, lines: wires, mirrorAt: [x, y, z] | null, over: canvas, style, seed }
+            // f: { cam: { eye, at, fov, roll, near }, over: canvas, style, seed, fade: 0 black .. 1,
+            //      ground, still, shadowStill: [soup | { s: soup, M: frame }]   uploaded once,
+            //      liveSet: soup (seen in mirrors, no shadow), castSet: soup (mirrors and shadow),
+            //      live: soup (shadow, not in mirrors: whoever wears the chrome),
+            //      lines: wires, xray: wires over everything,
+            //      mirrorAt: [x, y, z] | null, clip: [nx, ny, nz, d] cuts away n·p > d,
+            //      inside: colour of the back of every face }
             frame(g, f) {
                 if (f.mirrorAt) {
                     gl.bindFramebuffer(gl.FRAMEBUFFER, FC); gl.viewport(0, 0, CS, CS);
@@ -464,7 +480,7 @@ void main() {
                     gl.bindTexture(gl.TEXTURE_CUBE_MAP, cube); gl.generateMipmap(gl.TEXTURE_CUBE_MAP);
                 }
                 const c = f.cam, roll = c.roll ?? 0, L = lookAt(c.eye, c.at, [Math.sin(roll), Math.cos(roll), 0]), asp = w / h, t = Math.tan(c.fov / 2);
-                const VP = m4(perspective(c.fov, asp, 0.1, 120), L.m);
+                const VP = m4(perspective(c.fov, asp, c.near ?? 0.1, 120), L.m);
                 gl.bindFramebuffer(gl.FRAMEBUFFER, F1); gl.viewport(0, 0, SW, SH);
                 world(f, VP, c.eye, [...V.mul(L.x, t * asp), ...V.mul(L.y, t), ...V.mul(L.z, -1)], [SW, SH], false, false);
                 gl.bindFramebuffer(gl.READ_FRAMEBUFFER, F1); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, F2); gl.blitFramebuffer(0, 0, SW, SH, 0, 0, SW, SH, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -475,7 +491,7 @@ void main() {
                 gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, TO); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
                 if (f.over) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, f.over); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
                 gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-                gl.uniform1i(v.u('uOver'), 1); gl.uniform2f(v.u('uIn'), w, h); gl.uniform2f(v.u('uOut'), cv.width, cv.height); gl.uniform1f(v.u('uSeed'), (f.seed ?? 0) % 997); gl.uniform1f(v.u('uBleed'), (f.style?.bleed ?? DEFAULTS.bleed));
+                gl.uniform1i(v.u('uOver'), 1); gl.uniform2f(v.u('uIn'), w, h); gl.uniform2f(v.u('uOut'), cv.width, cv.height); gl.uniform1f(v.u('uSeed'), (f.seed ?? 0) % 997); gl.uniform1f(v.u('uBleed'), (f.style?.bleed ?? DEFAULTS.bleed)); gl.uniform1f(v.u('uFade'), f.fade ?? 1);
                 gl.bindVertexArray(quadVao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.activeTexture(gl.TEXTURE0);
                 g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(cv, 0, 0, env.px[0], env.px[1]); g.restore();
             },

@@ -12,7 +12,7 @@ Motion.scene({
         const over = document.createElement('canvas');
         over.width = env.px[0]; over.height = env.px[1];
         Ledger.build();
-        return { R: EarlyCG.renderer(env, { w: 720 }), over, show: Show.make() };
+        return { R: EarlyCG.renderer(env), over, show: Show.make() };
     },
     draw(g, t, env) { env.state.show(g, t, env); },
 });

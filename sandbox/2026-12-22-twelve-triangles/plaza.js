@@ -58,7 +58,7 @@ const Plaza = (() => {
     const CLOUDS = [[0, 2.35, 0, 0.82], [-0.62, 1.95, 0.12, 0.6], [0.6, 2.0, 0.2, 0.62], [0.12, 1.86, 0.55, 0.55], [-0.2, 2.75, -0.1, 0.52]];
     const leaves = (seg, rings) => (s) => s.at(TREE, [0, 0, 0], () => CLOUDS.forEach(([x, y, z, r], i) => s.color(i % 2 ? C.leafD : C.leaf).look(seg > 8 ? smooth(0.08) : {}).at([x, y, z], [0, i, 0], () => s.superq(r, r * 0.86, r, 1, 1, seg, rings))));
     const ORANGES = [[-0.95, 1.86, 0.5], [-0.42, 2.12, 0.62], [0.1, 1.72, 1.04], [0.55, 1.86, 0.8], [0.98, 2.2, 0.52], [0.36, 2.42, 0.74], [-0.24, 2.6, 0.62], [-0.52, 2.98, 0.16], [0.2, 2.98, 0.42], [-0.72, 2.42, 0.36], [0.72, 2.62, 0.3], [1.1, 1.78, 0.16]];
-    const orange = (i, lvl) => (s) => s.at([TREE[0] + ORANGES[i][0], ORANGES[i][1], TREE[2] + ORANGES[i][2]], [0.2 * i, i * 0.9, 0.1 * i], () => {
+    const orange = (i, lvl) => (s) => s.at([TREE[0] + ORANGES[i][0], ORANGES[i][1], TREE[2] + ORANGES[i][2] + (lvl ? 0.09 : 0)], [0.2 * i, i * 0.9, 0.1 * i], () => {
         s.color(C.orange).look(lvl ? {} : smooth(0.8));
         if (lvl) s.box(0.24, 0.24, 0.24); else s.superq(0.15, 0.15, 0.15, 1, 1, 14, 9);
     });

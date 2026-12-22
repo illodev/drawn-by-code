@@ -25,7 +25,7 @@ Motion.scene({
     setup(env) {
         const over = document.createElement('canvas');
         [over.width, over.height] = env.px;
-        return { R: EarlyCG.renderer(env, { w: 960 }), set: EarlyTpl.set(), over };
+        return { R: EarlyCG.renderer(env), set: EarlyTpl.set(), over };
     },
     draw(g, t, env) {
         const { R, set, over } = env.state, s = EarlyTpl.solid(t), a = -0.5 + t * 0.16, c = over.getContext('2d'), k = over.width / 1600;
