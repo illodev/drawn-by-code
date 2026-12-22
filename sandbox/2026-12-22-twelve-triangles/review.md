@@ -1,0 +1,22 @@
+# Review · twelve-triangles
+
+### Round 1 (auto) · style test, 6 s
+
+The user: «Do the style test.»
+
+Three passes over real frames before showing it. `review.mjs` gives no warnings; the ledger
+script says 12 008 triangles in every frame, and that each mesh has the size the counter shows.
+
+| Seen | Changed |
+|---|---|
+| Teal lost against petrol-green arches | Shade, doors and windows in plum: teal is hers alone |
+| The last level cost more than the plaza could pay (14 642 against 9 932) | Meshes trimmed until the sums closed |
+| The swarm was half black and hid her | Each triangle shows the lamp its lit side; two streams go round her |
+| Chrome read as glass | Houses behind the camera to reflect, mipmaps, more contrast |
+| Forearm through the guitar; fingers off the palm; the left hand's little finger at the headstock | Elbow outside the drop, knuckles centred on the palm, first finger at the headstock (`dev/handcheck/hands.png`) |
+| Name over the tower and her forelock, out of frame, spikes in the letters | Moved above her, mitred strokes, camera pulled back |
+| An eye blank for some frames while her pupils were in the air | Pupils land before the whites |
+| The counter over a boot | Stacked on two lines |
+
+Known and left for the user: the picture is silent; the last second is a held pose; the swarm
+crosses her face for about a quarter of a second at 3.6 s.

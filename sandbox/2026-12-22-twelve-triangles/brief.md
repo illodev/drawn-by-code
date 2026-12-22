@@ -1,12 +1,13 @@
 # twelve-triangles
 
-- **Style:** early-cg (new, not built yet): computer animation as it left a mid-'80s graphics
+- **Style:** early-cg (new, in testing): computer animation as it left a mid-'80s graphics
   workstation. See «The look».
-- **Format (proposed):** 16:9 with a 4:3 picture inside it · 80 s · 24 fps, the picture's own
-  motion on every frame (a computer never animated on twos)
+- **Format (proposed):** 4:3, 1440 × 1080, with no bars burnt in · 80 s · 24 fps, new motion on
+  every frame (a computer never animated on twos)
 - **Purpose / audience:** a music video. The user: «Let's prepare a new video, as a music
   video in the vein of "Money for Nothing".»
-- **Status:** script proposed, waiting for the user. Nothing has been drawn.
+- **Status:** the user went ahead with the style test (6 s, silent). Test at round 1, waiting
+  for the user.
 - **Working title:** «Twelve Triangles» (a box, the simplest solid there is, takes twelve).
 - **One-line idea:** in a town where everything is made of triangles, a street musician of
   only twelve is paid in triangles; each one makes her rounder and the town that gave it
@@ -38,11 +39,11 @@
 
 | Who | What they are made of |
 |---|---|
-| **Tris** | A teal box with two square eyes and a guitar that is a plank with six lines. She keeps the teal, the square eyes and the way she leans back on beat four at every level of detail, so she is recognisable at 12 triangles and at 40 000. |
+| **Tris** | A teal box with two square eyes; at twelve triangles her limbs and her guitar are only lines of light. She keeps the teal, the square eyes and the way she leans back on beat four at every level of detail, so she is recognisable at 12 triangles and at 10 000. Her forelock is red, a crook that becomes a full curl. |
 | **The baker** | All spheres: cheeks, belly, buns. The first to give, and the one whose loss is felt. |
 | **The dog** | A poodle, the most expensive thing in town: every curl is a sphere. Ends as three boxes and still wags. |
 | **The lamplighter** | Very tall and thin, a lathe-turned figure like his own lamp posts. |
-| **The plaza** | A fountain with a turned basin, an arcade of round arches, a clock, an orange tree with its oranges. Dusk: salmon sky, petrol-green shade, cream stone. |
+| **The plaza** | A fountain with a turned basin, an arcade of round arches, a clock, an orange tree with its oranges. Dusk: salmon to plum sky, plum shade, cream stone (petrol-green shade swallowed her teal). |
 
 ## Script
 
@@ -60,22 +61,20 @@
 
 ## The look
 
-- Real meshes through a z-buffer, at the resolution of the time (about 640 × 486) and scaled
-  up cleanly. Facets are never hidden: they are the subject.
+- Real meshes through a z-buffer at 720 × 540, scaled up cleanly. Facets are never hidden: they are the subject.
 - Three shading models used as three stages of wealth: flat, Gouraud (with its highlight
   that jumps between vertices), chrome with a sphere map. Wireframe is bankruptcy.
 - One hard light, no cast shadows except a flat dark polygon under each figure.
 - Moves by splines, with the overshoot-free glide of early keyframing; the camera flies in
   arcs no real crane could follow.
-- Finish: composite colour bleeding on saturated edges and interlace on fast moves, kept
-  light enough that no facet is lost.
-- No raymarching, so it should render fast even in a container without a graphics card. To
-  be measured in the style test.
+- Finish: composite colour bleeding on saturated edges, light enough that no facet is lost.
+- No raymarching: measured at about 0.25 s a frame without a graphics card, so the whole film
+  is some ten minutes.
 
 ## Next steps
 
-1. The user settles the story.
-2. Style test, 6 s, no music needed: Tris in the plaza at three levels (12, about 400,
-   chrome) while the fountain behind her pays for it. It fixes her design and the finish.
+1. ~~The user settles the story.~~
+2. Style test, 6 s, silent: Tris at 12, 546 and 10 028 triangles while the plaza pays for it.
+   **Done, to be approved**, hands included (`dev/handcheck/hands.png`).
 3. The music, measured, and the script retimed to its bars.
 4. The triangle ledger (model and check script), animatic, final.

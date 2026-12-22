@@ -1,0 +1,53 @@
+---
+name: style-early-cg
+description: Early CG style, in testing: computer animation as it left a mid-'80s graphics workstation. Real triangle meshes with their facets on show, flat shading that turns Gouraud and then chrome, wireframe, chiselled polygon lettering, a banded dusk sky and a light composite-video finish. Use it for '80s computer graphics, low poly, wireframe, polygons, retro 3D, chrome logos, music videos in that vein, or when working with styles/early-cg/.
+---
+
+# Style · Early CG
+
+Reference so far: `sandbox/2026-12-22-twelve-triangles/` (style test, waiting for the user).
+
+## Code
+
+`styles/early-cg/early-cg.js` (`EarlyCG`): meshes on the CPU, a z-buffer in WebGL2, no
+raymarching. About 0.25 s a frame at 1440 × 1080 without a graphics card.
+
+- `EarlyCG.soup()`: every call adds real triangles and `s.n` is the true count. `box`,
+  `lathe(profile, seg)`, `superq` (ball to rounded box), `tube(points, radii, sides)`,
+  `prism(outline, z0, z1)`, `text('TRIS', size, depth)`; `at(p, r, fn)` for a local frame.
+- `look({ smooth, gloss, chrome })`: 0/1 facets or Gouraud, highlight, mirror.
+- `EarlyCG.wires()`: vector lines (light, not mesh); `wires.mesh(soup)` shows a mesh's edges.
+- `renderer(env, { w })` → `frame(g, { cam, ground, still, shadowStill, live, liveSet, lines,
+  mirrorAt, over })`. `still` soups are uploaded once, `live` ones every frame. `mirrorAt` is
+  where the chrome stands: the place is rendered into a cube from there, so reflections are true.
+- `EarlyCG.caption` draws the same alphabet flat, for counters. Only the glyphs in `GLYPHS` exist.
+
+## Style rules
+
+- **The number of sides is the drawing.** A cheap thing has 4 to 8 sides and flat facets; a
+  rich one 36 to 60 and Gouraud. Nothing in between by accident, and no bevels to hide edges.
+- One hard light from the front left, one flat dark shadow on the ground. No soft shadows, no
+  ambient occlusion, no depth of field.
+- Dusk palette: salmon to plum sky, cream stone, rose, ochre, plum shade. The lead's colour
+  (teal in the test) belongs to nobody else in the frame.
+- Colour bleeds sideways a little and the sky bands. No scanlines, no tape damage: `cereal-ad`
+  is the tape.
+- Motion on every frame (24), on splines; changes of mesh land on the beat, with the new
+  mesh's wires lit for three frames.
+- Forbidden: neon grids, sliced suns, outlines painted over performers, anyone else's
+  characters, sets or shots.
+
+## Style checklist
+
+- [ ] The counter, if there is one, is the mesh's real size (a script, not a number typed in).
+- [ ] The lead stands out from what is behind them in every framing.
+- [ ] Chrome has something to reflect behind the camera.
+- [ ] Flying triangles never hide the lead's face for more than a quarter of a second.
+- [ ] Hands checked on `dev/handcheck` at every level of detail.
+
+## Lessons
+
+- 2026-12-22 · twelve-triangles · Chrome with nothing behind the camera reads as tinted glass. A row of houses that only the mirror sees turned it into metal; so did mipmaps on the cube, which removed the noise at grazing edges.
+- 2026-12-22 · twelve-triangles · Budget as story needs a ledger first: the check script found the last level cost 14 642 triangles and the set could pay 9 932, before anything had been drawn.
+- 2026-12-22 · twelve-triangles · A triangle in flight is turned so that its lit side faces the lamp, or half the swarm is black. Send the swarm round the character in two streams: through the middle it hid her for half a second.
+- 2026-12-22 · twelve-triangles · Chiselled letters: mitre the joints of each stroke. Overlapping square-ended ridges leave a spike at every corner.
