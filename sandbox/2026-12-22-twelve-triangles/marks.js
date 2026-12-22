@@ -51,7 +51,8 @@ const Marks = (() => {
     const FRONT = { eye: [0.2, 1.6, 4.45], at: [-0.4, 1.52, 0], fov: 0.84 };
     const CAM = {
         '-16': { eye: [2.6, 2.75, 4.6], at: [0, 1.0, 0], fov: 0.84 }, // E: the twelve panes are a box only from here
-        69: FRONT, 87: null,
+        8: { eye: [0.4, 0.35, 5.0], at: [-0.35, 0.95, 0], fov: 0.84 }, // under the stone table, whose middle is over (0, 5)
+        69: FRONT, // the approved front view, held for three bars
     };
     const get = (b) => { const m = S[b]; if (!m) throw new Error(`Marks: nothing at bar ${b}; there is ${Object.keys(S).join(', ')}`); return m; };
     const stand = (b, n, o = {}) => { const m = get(b)[n]; return (n === 'tris' ? Tris.stand : (q) => Folk.stand(n, q))({ p: [...m.p], yaw: m.yaw, ...o }); };
