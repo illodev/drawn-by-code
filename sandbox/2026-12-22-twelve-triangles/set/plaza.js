@@ -7,7 +7,8 @@
 //   Plaza.mesh('basin', 2) · Plaza.N.basin[2]                 one thing and what it is worth
 //   Plaza.jets(soup, t, q)             the water, rebuilt every frame
 // Places: the fountain F, the tree TREE, the lamp LAMP, the arcade's face at z = Z, the case
-// CASE at Tris's right, Tris herself at the origin looking along +z. Metres.
+// CASE at Tris's right, Tris herself at the origin looking along +z. Metres. There are houses
+// behind the camera too, from z = 11.4 on: keep the eye in front of them (z < 11).
 const Plaza = (() => {
     const C = { stone: '#efdcb8', stone2: '#e3c79a', shade: '#5d4668', shadeD: '#3f3150', rose: '#e39a86', ochre: '#dfa653', cream: '#f4e6c8', plum: '#7d4f73', water: '#5f9fe0', leaf: '#3f8d5a', leafD: '#2f7350', orange: '#f28a2e', trunk: '#8a5a3c', pot: '#c9603f', iron: '#274653', lamp: '#fff0b8', win: '#574b70' };
     const F = [-2.55, 0, -3.1];      // the fountain

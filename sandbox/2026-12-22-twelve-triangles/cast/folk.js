@@ -67,17 +67,17 @@ const Folk = (() => {
         else if (name === 'extra') { if (S.extra) s.look(L()).within(r.body, () => S.extra(s, q, { seg: SEG[q], ring: RING[q], look: L, P })); }
         else if (name === 'face') {
             if (q < 1) return s;
-            const e = { ...S.eye, z: S.eye.r * 0.1 - fall(S, S.eye.x) }, open = clamp(P.lid * (1 - P.blink)), h = Math.max(0.12, open), shut = open < 0.2, n = [0, 6, 12, 20][q], k = [0, 2, 4, 7][q];
+            const e = { ...S.eye, z: S.eye.r * 0.1 + 0.022 - fall(S, S.eye.x - S.eye.r * 0.85) }, open = clamp(P.lid * (1 - P.blink)), h = Math.max(0.12, open), shut = open < 0.2, n = [0, 6, 12, 20][q], k = [0, 2, 4, 7][q];
             s.within(r.head, () => {
                 for (const d of [-1, 1]) {
                     // the pupil slides on the ball of the eye; shut, it is folded away inside
                     s.color(e.dark ?? '#2a2036').look(L(0.6)).at(shut ? [d * e.x, e.y, e.z + e.r * 0.3] : [d * e.x + P.look[0] * e.r * 0.42, e.y + P.look[1] * e.r * 0.42 * h, e.z + e.r * 0.62], [0, 0, 0], () => s.superq(e.r * 0.42, e.r * 0.46 * Math.min(1, h * 1.3), e.r * 0.3, 1, 1, n, k, { half: 1 }));
                     s.color(e.white ?? '#fdf6e4').look(L(0.5)).at([d * e.x, e.y, e.z], [0, 0, 0], () => s.superq(e.r, e.r * h, e.r * 0.8, 1, 1, n, k + 1, { half: 1 }));
                     // the brow: a bar that says what the mouth does not
-                    s.color(S.brow.color).look(L(0.1)).at([d * e.x, e.y + e.r * 1.25 + S.brow.y + P.browLift * e.r * 0.5, S.brow.t * 0.75 + e.r * 0.12 - fall(S, e.x)], [0, d * 0.3, -d * P.brow * 0.75], () => { const w = S.brow.w, t = S.brow.t; q < 2 ? s.box(w * 2, t * 1.6, t * 1.4) : s.superq(w, t * 0.85, t * 0.8, 0.8, 0.9, n, k); });
+                    s.color(S.brow.color).look(L(0.1)).at([d * e.x, e.y + e.r * 1.25 + S.brow.y + P.browLift * e.r * 0.5, S.brow.t * 0.8 + 0.016 - fall(S, Math.max(0, e.x - S.brow.w * 0.6))], [0, d * 0.3, -d * P.brow * 0.75], () => { const w = S.brow.w, t = S.brow.t; q < 2 ? s.box(w * 2, t * 1.6, t * 1.4) : s.superq(w, t * 0.85, t * 0.8, 0.8, 0.9, n, k); });
                 }
                 // the mouth: a lip bent by `mouth`, two lips when it opens
-                const m = S.mouth, c = q === 1 ? 2 : q === 2 ? 6 : 10, lip = (sg) => Array.from({ length: c + 1 }, (_, i) => { const x = (i / c) * 2 - 1; return [x * m.w * (1 - 0.18 * P.open), m.y + (x * x - 0.35) * P.mouth * m.w * 0.55 + sg * P.open * m.w * 0.5 * (1 - x * x), m.t + 0.012 - fall(S, x * m.w)]; });
+                const m = S.mouth, c = q === 1 ? 2 : q === 2 ? 6 : 10, lip = (sg) => Array.from({ length: c + 1 }, (_, i) => { const x = (i / c) * 2 - 1; return [x * m.w * (1 - 0.18 * P.open), m.y + (x * x - 0.35) * P.mouth * m.w * 0.55 + sg * P.open * m.w * 0.5 * (1 - x * x), m.t + 0.018 - fall(S, x * m.w)]; });
                 s.color(m.color ?? '#4a2238').look(L(0.3)); for (const sg of [-1, 1]) s.tube(lip(sg), m.t, [0, 3, 6, 8][q], { round: q > 1 ? 0.8 : 0 });
             });
         } else if (name === 'handL' || name === 'handR') { if (!q) return s; const a = name === 'handL' ? r.armL : r.armR; s.color(S.skin).look(L(0.1)).within(a.H, () => Tris.hand(s, name === 'handL' ? 1 : -1, q, a.h)); }

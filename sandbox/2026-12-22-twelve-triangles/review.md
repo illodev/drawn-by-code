@@ -30,3 +30,8 @@ fitting together perfectly. You have total creative freedom.»
 
 - **Hands approved by the user** (`dev/tris/hands.jpg`): Tris's free hands, back and palm, at the
   full level and at the flat one. «The hands are approved, carry on with the script.»
+- **The town's cast** (`dev/cast/cast.jpg`): fourteen solids with the face set in the skin, whole and
+  after selling their backs. Seen and changed before showing it: heads made them any low-poly crowd;
+  eyes, brows and cheeks showed through from inside an empty back; the tall porter's head went into
+  the stone he carried; the bobbin's red was too near Tris's; a camera beyond z = 11 m sits inside
+  the houses behind it.
