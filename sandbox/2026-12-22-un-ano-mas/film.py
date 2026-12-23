@@ -189,7 +189,7 @@ def finale(i, t, b):
     def at(b): u = iq(seg(b, *M['pull'])); vw = math.exp(lerp(math.log(C_[0]), math.log(E_[0]), u)); return (vw, 0, lerp(C_[2], E_[2], (vw - C_[0]) / (E_[0] - C_[0]))) if 0 < u < 1 else (C_ if u == 0 else E_)
     cam = at(b); w = io(seg(b, 48, 51.4)); wb = w if BRAND else 0; night = io(seg(b, 48, 52)); wet = iq(seg(b, *M['black']))              # without the brand the arches stay white: black, they are its name
     g = garland('old', b, '1', lerp(1.25, 1.7, night)); g.update({f'H{j}': 1.5 * out3(seg(b, 49 + j, 49.4 + j)) * (1 + .5 * (1 - seg(b, 49 + j, 50.2 + j))) if b > 49 + j else 0 for j in range(3)}); st = flame_state(t, (len(PH) - 1) * 3); g['A'] = lerp(1.55, 1.68, night) * (WARM * (1 - night) + np.array([1.10, .995, .895], np.float32) * night); g['F'] = .66 * st['gain'] * lerp(1, 1.12, night); g['_'] = i
-    A, B = plate('E0', 9), plate('E1', 9); K = 24; kf = w * K; k0 = min(K - 1, int(kf)); fr = kf - k0
+    A, B = plate('E0', 9), plate('E1' if BRAND else 'E2', 9); K = 24; kf = w * K; k0 = min(K - 1, int(kf)); fr = kf - k0
 
     def both(cam, far, close):
         # the wide picture, and the close one laid on its own place while it still has something to add
@@ -199,11 +199,12 @@ def finale(i, t, b):
         return base
 
     def one(cam):
-        la = both(cam, A, plate('2026b', 9)) if wb < 1 else None; lb = both(cam, B, plate('2026k', 9)) if b >= M['black'][0] and BRAND else None
-        if la is not None and lb is not None:                              # the arches themselves: wherever only the paint makes the difference
+        la = both(cam, A, plate('2026b', 9)) if w < 1 else None; lb = both(cam, B, plate('2026k' if BRAND else '2026w', 9)) if b >= M['black'][0] else None
+        if la is not None and lb is not None and not BRAND: base = la * (1 - w) + lb * w
+        elif la is not None and lb is not None:                              # the arches themselves: wherever only the paint makes the difference
             m, wood = lacquer(cam, wet); ma, mb = la.mean(-1), lb.mean(-1); ar = np.clip((.62 - mb / np.maximum(ma, 1e-4)) / .42, 0, 1)[..., None] * wood; base = (la * (1 - w) + lb * w) * (1 - ar) + (la * (1 - m) + lb * m) * ar
         else: base = lb if la is None else la
-        if 0 < w and wb < 1:                                               # the candle, on the same pixels
+        if 0 < w < 1:                                               # the candle, on the same pixels
             c = sum(candle(k, bk).see(g, cam, W_, H_) * np.float32(a * q) for k, a in ((k0, 1 - fr), (k0 + 1, fr)) for bk, q in ((False, 1 - wb), (True, wb)) if a * q > 0)
             iw, ix, iz = VIEWS['I']; ppm = W_ / cam[0]; ih = iw * 924 / 226; dx = np.clip((iw / 2 - .0012 - np.abs((np.arange(W_) - W_ / 2 + .5) / ppm)) / .0035, 0, 1); z = cam[2] - (np.arange(H_) - H_ / 2 + .5) / ppm; dz = np.clip((ih / 2 - .001 - np.abs(z - iz)) / .010, 0, 1); mm = (dx[None] * dz[:, None])[..., None].astype(np.float32); base = base * (1 - mm) + c * mm
         return base
