@@ -3,7 +3,7 @@
 // Look.at(F.bar), so two sections that meet share the same minute. F.style changes it only for a
 // reason written in the script (the void of the opening, the haze of a long lens).
 //   Look.at(bar)       everything the renderer needs
-// The sun changes sides for bars 87 to 108: haul 4 and the bench are the only part of the film
+// The sun changes sides for bars 87 to 110: haul 4 and the bench are the only part of the film
 // that looks towards -x, and without it every face there would be in the shade.
 //   Look.night(u)      0 dusk .. 1 plum: for whoever puts the lights out by hand
 const Look = (() => {
@@ -21,7 +21,7 @@ const Look = (() => {
     function at(bar) {
         let i = 0; while (i + 2 < KEYS.length && bar >= KEYS[i + 1][0]) i++;
         const [b0, a] = KEYS[i], [b1, b] = KEYS[i + 1], L = blend(a, b, ease((bar - b0) / (b1 - b0)));
-        if (bar >= 87 && bar < 108) L.keyDir = [-L.keyDir[0], L.keyDir[1], L.keyDir[2]]; return L;
+        if (bar >= 87 && bar < 110) L.keyDir = [-L.keyDir[0], L.keyDir[1], L.keyDir[2]]; return L;
     }
     return { at, night: (u) => blend(LAST, PLUM, ease(u)), KEYS, GOLD, DUSK, LATE, LAST, PLUM, blend };
 })();

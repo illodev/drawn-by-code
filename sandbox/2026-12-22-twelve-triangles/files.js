@@ -4,4 +4,4 @@
 const FILM_DIR = 'sandbox/2026-12-22-twelve-triangles/';
 const FILM_BASE = ['song.js', 'cast/tris.js', 'cast/folk.js', 'cast/people.js', 'cast/moves.js', 'cast/gang.js', 'cast/splice.js', 'cast/purl.js', 'cast/chip.js', 'set/plaza.js', 'set/props.js', 'set/ball.js', 'score.js', 'look.js', 'film.js', 'marks.js', 'haul.js'];
 const FILM_SEGMENTS = ['s01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 's10', 's11', 's12', 's13', 's14', 's15', 's16', 's17'];
-if (typeof Motion !== 'undefined' && Motion.def) Motion.def.uses.push('styles/early-cg/early-cg.js', ...[...FILM_BASE, ...(Motion.def.only?.map((o) => `segments/${o}.js`) ?? FILM_SEGMENTS)].map((f) => FILM_DIR + f));
+if (typeof Motion !== 'undefined' && Motion.def) Motion.def.uses.push('styles/early-cg/early-cg.js', ...[...FILM_BASE, ...(Motion.def.only ?? FILM_SEGMENTS).map((o) => `segments/${o}.js`)].map((f) => FILM_DIR + f));

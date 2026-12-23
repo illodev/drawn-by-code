@@ -85,6 +85,12 @@ const Film = (() => {
     }
     // the plan of a deal of the score: spread over its time, in bursts (`at`), or all at once
     function planOf(d) {
+        if (d.hits) { // each parcel is home by its beat: it leaves 0.4 s before
+            const key = 'hits' + d.id; let p = plans.get(key); if (p) return p; const L = [];
+            for (const [t, k] of d.hits) for (let i = 0; i < k; i++) { const w = hash(L.length, 7), land = t - 0.014 - 0.2 * (1 - w); L.push({ dep: land - 0.19, land, h: w, from: L.length }); }
+            if (L.length !== d.n) throw new Error(`Score: the hits of ${d.id} add up to ${L.length}, not ${d.n}`);
+            L.sort((a, b) => a.land - b.land); L.forEach((f, i) => (f.seat = i)); plans.set(key, L); return L;
+        }
         if (!d.at) return plan(d.n, d.t0, d.t1, d.dur);
         const key = 'at' + d.id; let p = plans.get(key); if (p) return p;
         const L = Array.from({ length: d.n }, (_, i) => { const h = (i * PHI) % 1, j = Math.min(d.at.length - 1, Math.floor((i / d.n) * d.at.length)), dep = d.at[j] + 0.1 * h; return { dep, land: Math.min(d.t1 - 0.004, dep + 0.3 + 0.12 * h), h, from: i }; });
@@ -200,7 +206,14 @@ const Film = (() => {
         c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, over.width, over.height); c.scale(k, k);
         if (F.hud > 0) hud(F, c, k);
         for (const fn of F.over) { c.save(); fn(c); c.restore(); }
-        const loose = F.loose; loose.all(F.air);
+        // what flies is paper: it has two sides, the far one a shade darker (one-sided it would show
+        // the purple of the insides, and against the sun a whole flight would turn purple)
+        const loose = F.loose, W = EarlyCG.ST, n0 = loose.n; loose.all(F.air);
+        for (let i = 0; i < F.air.n; i++) {
+            const o = i * W * 3, a = F.air.d; if (a[o + 11] >= 2) continue; const c = F.air.corners(i), k = colorOf(F.air, i);
+            loose.color(k.map((v) => v * 0.88)).look({ gloss: Math.max(0, a[o + 9]), single: 1 }).tri(c[0], c[2], c[1]); loose.single(loose.n - 1);
+        }
+        loose.single(n0, n0 + F.air.n);
         R.frame(g, { cam: F.cam, ground: F.ground, still: [...F.still, ...F.cast], shadowStill: F.cast, liveSet: loose, castSet: F.people, live: F.live, lines: F.lines, xray: F.xray, mirrorAt: F.mirrorAt, clip: F.clip, inside: F.inside, hole: F.hole, glass: F.glass, shadowY: F.shadowY, over, fade: F.fade, seed: F.frame, style: { ...Look.at(F.bar), ...F.style } });
     }
     return { segment, SEGS, E, clamp, mix, seg, pulse, path, cam, drift, memo, hash, fly, plan, planOf, sorted, parcel, place, colorOf, cen, tris, folk, blank, describe, draw, find, T0, FPS };

@@ -112,7 +112,6 @@ Film.segment({
         const nose = () => {
             const x = beat - 432, A = [-3.4, 1.3], Y = 0.42, W = (p) => mp(frame([A[0], 0, A[1]], [0, Y, 0]), p), D = (v) => md(frame([0, 0, 0], [0, Y, 0]), v);
             const c = E.io((x - 3.7) / 2.4), eye = W([mix(0.62, -0.3, c), mix(1.4, 1.55, c), mix(4.6, 5.55, c)]), at = W([mix(0.45, 0.06, c), mix(1.37, 1.36, c), 0]); F.cam = { eye, at, fov: mix(0.61, 0.635, c) };
-            F.style = { keyDir: Look.at(107.5).keyDir }; // the sun stays on their faces two bars more
             Marks.town(F, { skip: ['bench'] }); F.mirrorAt = W([1.7, 1.2, 0.3]);
             const u = E.io((x - 4.35) / 1.65), q = Score.folk('bap', F.t), fl = q.flat, O = Moves.bow('fits', u, { at: A, yaw: Y, flat: Score.folk('taper', F.t).flat }), snap = x - 3.955, pull = E.io((x - 0.25) / 1.35), tense = snap < 0 ? 1 : 0;
             const B = O.bap; if (u <= 0) { B.look = [0.9, 0.15]; B.browLift = 0.5 * pull; B.mouth = tense ? 0.1 : 0.9; B.open = 0.35 * pull * tense; B.tilt = [0, 0, -0.05 * pull * tense + 0.09 * (snap > 0 ? Math.exp(-snap * 6) * Math.cos(snap * 14) : 0)]; O.taper.look = [-0.6, -0.8 * pull]; }

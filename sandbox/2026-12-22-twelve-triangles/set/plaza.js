@@ -314,7 +314,7 @@ const Plaza = (() => {
     // the places of the film (metres). LANE: every haul walks along z = LANE; the porters' BENCH
     // is where it starts; WELL: the round of paving under Tris that goes down; TIP: the point of
     // the clock tower, where the ball lives; EYE: the camera of the approved front view
-    const LANE = 2.7, BENCH = [-5.6, 0, 2.7], WELL = { x: 0.5, z: 0, r: 1.75, depth: 1.5 }, TIP = [-6.1, 10.9, -11.6], SIGN = [-0.35, 4.35, -4.4];
+    const LANE = 2.7, BENCH = [-5.6, 0, 2.7], WELL = { x: 0.5, z: 0, r: 1.75, depth: 1.5 }, TIP = [-6.1, 10.9, -11.6], SIGN = [-0.35, 3.6, -4.4];
     const bench = () => make('bench', (s) => s.color('#a8745a').look({}).at([BENCH[0], 0.21, BENCH[2]], [0, 0, 0], () => s.box(0.5, 0.42, 2.2)));
     function draw(F, { skip = [], q = {}, set = true, hour = 7.4 + F.bar * 0.012 } = {}) {
         const lv = (n) => q[n] ?? Score.thing(n, F.t), out = (n) => skip.some((k) => n === k || (k.endsWith('*') && n.startsWith(k.slice(0, -1))));

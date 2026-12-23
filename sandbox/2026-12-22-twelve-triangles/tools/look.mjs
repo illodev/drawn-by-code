@@ -6,15 +6,18 @@
 //   node …/tools/look.mjs <id> --run 27,1           12 frames in a row from bar 27, 1 frame apart
 //   … --size 1440 --cols 1                          full resolution
 // Writes dev/s-<id>/out/look.jpg (or --out name). Every section has its own folder, so several
-// can be rendered at the same time. --mp4 [--from bar --to bar] writes dev/s-<id>/out/<id>.mp4.
+// can be rendered at the same time; --into <folder> writes dev/<folder>/ instead: use a folder of
+// your own to look at a section that belongs to somebody else. --mp4 [--from bar --to bar] writes dev/s-<id>/out/<id>.mp4.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { load, X, ROOT, files } from './load.mjs';
 const arg = (k, d = null) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
+const KNOWN = ['per', 'shot', 'bars', 'run', 'size', 'cols', 'out', 'into', 'mp4', 'from', 'to'], odd = process.argv.slice(3).find((a) => a.startsWith('--') && !KNOWN.includes(a.slice(2)));
+if (odd || !process.argv[2] || process.argv[2].startsWith('-')) { console.error(`${odd ? 'unknown option ' + odd + '\n' : ''}usage: look.mjs <section> [--per n --shot i | --bars a,b | --run bar,step] [--size px --cols n --out name --into folder] [--mp4 --from bar --to bar]`); process.exit(1); }
 const id = process.argv[2], { Film, Song, Score } = load([`segments/${id}.js`]), S = Film.SEGS.find((s) => s.id === id);
 if (!S) { console.error(`no section «${id}»; there are: ${files().FILM_SEGMENTS.join(', ')}`); process.exit(1); }
-const dir = path.join(X, 'dev', 's-' + id), scene = path.join(dir, 'scene.js'); fs.mkdirSync(path.join(dir, 'out'), { recursive: true });
+const dir = path.join(X, 'dev', arg('into', 's-' + id)), scene = path.join(dir, 'scene.js'); fs.mkdirSync(path.join(dir, 'out'), { recursive: true });
 fs.writeFileSync(scene, `// Written by tools/look.mjs: the section «${id}» alone, on the film's own clock.\nMotion.scene({ fps: 24, duration: ${Song.length}, logical: [1440, 1080], only: ['${id}'], uses: ['sandbox/2026-12-22-twelve-triangles/files.js'], draw: (g, t, env) => Film.draw(g, t, env) });\n`);
 const run = (a) => { const r = spawnSync('node', ['engine/render.mjs', scene, ...a], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 }); if (r.status || /Error/.test(r.stderr)) { console.error((r.stdout + r.stderr).slice(-3000)); process.exit(1); } };
 const T = Film.T0, end = (i) => (S.shots[i + 1]?.[0] ?? S.to);

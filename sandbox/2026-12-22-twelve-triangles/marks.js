@@ -28,7 +28,7 @@ const Marks = (() => {
         drum: at(-7.4, -7.2, 0.35), skittle: at(-6.3, -7.0, 0.3), jug: at(-5.3, -7.3, 0.2), egg: at(-0.1, -7.1, 0), bell: at(0.95, -7.3, -0.05), pear: at(1.95, -7.0, -0.1), bobbin: at(3.0, -7.3, -0.15), top: at(5.6, -7.1, -0.4), bap: at(6.7, -7.0, -0.45), taper: at(5.55, -5.6, -0.5) };
     const S = {
         // −6: she is behind the arches at the left, the porters rest on the second and third piers
-        '-6': { tris: at(-6.3, -9.5, R), quoin: at(-3.95, -8.05, 0.35), plinth: at(-5.0, -7.95, 0.2), shim: at(-6.15, -8.05, 0.1), lug: at(-7.25, -7.9, 0.25) },
+        '-6': { tris: at(-6.3, -9.72, R), quoin: at(-3.26, -8.5, 0.35), plinth: at(-5.25, -7.95, 0.2), shim: at(-6.2, -8.5, 0.1), lug: at(-7.05, -7.7, 0.25) },
         // 0: the band comes in; the porters are walking off to the left with their poles
         0: { tris: TRIS, quoin: at(-3.4, 1.9, -R), plinth: at(-4.4, 2.3, -R), shim: at(-5.3, 1.9, -R), lug: at(-6.2, 2.3, -R) },
         // 8: we are under the table; people round her in a loose ring
@@ -59,7 +59,7 @@ const Marks = (() => {
     const PURL = { 8: face(1.9, 1.9), 25: at(2.6, -5.9, -0.5), 33: face(1.2, -3.0), 43: face(6.4, 1.2), 51: face(6.4, 1.2), 61: at(3.4, -5.6, -0.6), 69: at(4.6, -4.4, -0.7), 87: at(5.6, -5.2, -0.8), 112: on(20, 5.1), 121: at(1.2, -6.2, 0) };
     for (const b of Object.keys(PURL)) S[b].purl = PURL[b];
     // the cameras both sides of a cut must share, to the pixel
-    const FRONT = { eye: [0.2, 1.6, 4.45], at: [-0.4, 1.52, 0], fov: 0.84 };
+    const FRONT = { eye: [0.2, 1.6, 4.45], at: [-0.4, 1.6, 0], fov: 0.86 };
     const CAM = {
         '-16': { eye: [2.6, 2.75, 4.6], at: [0, 1.0, 0], fov: 0.84 }, // E: the twelve panes are a box only from here
         8: { eye: [0.4, 0.35, 5.0], at: [-0.35, 0.95, 0], fov: 0.84 }, // under the stone table, whose middle is over (0, 5)

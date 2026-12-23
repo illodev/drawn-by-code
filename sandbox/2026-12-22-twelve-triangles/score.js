@@ -17,6 +17,7 @@ const Score = (() => {
     //   order 'down' | 'up'  the change sweeps her from the top, or from the feet
     //   quiet 1              the section draws what flies; the core only builds the piece
     //   at [bars]            in bursts on those bars · same bar twice: all at once
+    //   hits [[bar, n], …]   n triangles are in their place by each of those bars (a finger, a beat)
     //   from, hi, lo         the giver's own piece and its level before and after
     //   dur                  seconds each triangle flies (0.6)
     const HER = [
@@ -37,7 +38,8 @@ const Score = (() => {
         ['legs3', 'arcade', 'legs', 3, 45.5, 45.5], ['arms3', 'arcade', 'arms', 3, 46, 46], ['guitar3', 'arcade', 'guitar', 3, 46.5, 46.5],
         // behind her back
         ['eyes3', 'plaza', 'eyes', 3, 51.75, 52.25], ['lock3', 'plaza', 'lock', 3, 52.75, 53.5], ['nose3', 'plaza', 'nose', 3, 54.25, 54.75],
-        ['handL3', 'claps', 'handL', 3, 58.85, 59.45, { quiet: 1, order: 'up' }], ['handR3', 'claps', 'handR', 3, 59.4, 60, { quiet: 1, order: 'up' }],
+        ['handL3', 'claps', 'handL', 3, 58.63, 59.4, { quiet: 1, order: 'up', hits: [[58.875, 608], [59, 176], [59.125, 176], [59.25, 176], [59.375, 176]] }],
+        ['handR3', 'claps', 'handR', 3, 59.25, 59.9, { quiet: 1, order: 'up', hits: [[59.5, 596], [59.625, 176], [59.75, 176], [59.875, 364]] }],
         // haul 3
         ['body3', 'horizon', 'body', 3, 67, 68, { order: 'up', quiet: 1 }],
         // what she gives back
@@ -90,7 +92,7 @@ const Score = (() => {
     const WELL = [[69, 0], [69.18, -0.5], [70, -0.5], [70.18, -1], [71, -1], [71.18, -1.5], [110, -1.5], [111.9, 0]];
     // ───────────────────────────────────────────────────────────────────────────────────────
     const T = (b) => Math.max(0, Song.bar(b)), state = Object.fromEntries(Tris.PARTS.map((p) => [p, 0])), SPAN = Folk.PIECES;
-    const deals = [...HER].sort((x, y) => x[4] - y[4]).map(([id, who, part, b, b0, b1, o = {}]) => { const d = { id, who, part, a: state[part], b, t0: T(b0), t1: T(b1), ...o, at: o.at?.map(T) }; state[part] = b; const N = Tris.counts()[part]; d.n = Math.abs(N[d.b] - N[d.a]); return d; });
+    const deals = [...HER].sort((x, y) => x[4] - y[4]).map(([id, who, part, b, b0, b1, o = {}]) => { const d = { id, who, part, a: state[part], b, t0: T(b0), t1: T(b1), ...o, at: o.at?.map(T), hits: o.hits?.map(([b, k]) => [T(b), k]) }; state[part] = b; const N = Tris.counts()[part]; d.n = Math.abs(N[d.b] - N[d.a]); return d; });
     const NAMES = [...Plaza.NAMES, 'jets'], town = {};
     for (const n of NAMES) town[n] = [[0, 3], ...(TOWN[n] ?? []).map(([b, q]) => [T(b), q])].sort((a, b) => a[0] - b[0]);
     const last = (rows, t) => { let r = rows[0]; for (const x of rows) if (t >= x[0] - 1e-4) r = x; return r; };
