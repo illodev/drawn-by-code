@@ -73,3 +73,21 @@ the repo is 960 × 720 and silent. `review.mjs` was not run on the whole film.
 only their shadows are left, with her still in the air; the horizon being hauled (bars 61–66) slides more than it is tugged; the
 parapet balls read as vases beside her boots; the ball in the last wide is cut by the frame; the
 long turning take keeps an even speed; many cameras still start from a standstill.
+
+## Round 4 · the film on an old music channel (test)
+
+The user, on the finished film: «That is exactly what came across. It is really good, honestly. Could
+we try some old MTV television filter, noise included?»
+
+`tools/tape.py` codes every frame of the finished film as an NTSC composite signal, damages it and
+decodes it, so that dot crawl, late colour, ghosts and snow come out of the signal and not of a
+texture laid on top. Three strengths on the same twelve seconds (99.5 to 111.5 s): `air` (a good
+aerial), `vhs` (taped at home), `tube` (the tape on a tube set).
+
+| Seen | Changed |
+|---|---|
+| The tracking slip hid the clapping hands and her whole body | Half the height, half the shift, thinner snow |
+| The tube's edges repeated the last line of the picture | The picture is drawn a little larger than the glass |
+| Rainbow streaks over everything | A quarter less noise in the colour |
+
+The three side by side: `review/tape-test.jpg`. Sent to the user with the song; the choice is theirs.
