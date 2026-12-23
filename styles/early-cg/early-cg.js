@@ -305,7 +305,7 @@ void main() {
     vG = c; vF = c; vN = N; vW = P; vC = aC; vL = aL.yz;
     float dist = length(uEye - P);
     vH = clamp((dist - uHaze.w) / 60.0, 0.0, 0.75);
-    gl_Position = uVP * vec4(P, 1.0);
+    gl_Position = uVP * vec4(P, 1.0); if (abs(gl_Position.w) < 1e-4) gl_Position.w = 1e-4; // see SHADOW_VS
 }`;
     const LIT_FS = `#version 300 es
 precision highp float;
@@ -329,6 +329,11 @@ void main() {
     }
     o = vec4(mix(c, uHaze.rgb, vH), 1.0);
 }`;
+    // the highlight that lies on the metal, over whatever is seen in it (f.glass)
+    const GLINT_FS = `#version 300 es
+precision highp float;
+in vec3 vG; in vec3 vC; in vec3 vW; flat in vec2 vL; uniform vec4 uClip; out vec4 o;
+void main() { if (dot(uClip.xyz, vW) > uClip.w) discard; o = vec4(max(vG - vC, 0.0) * 0.6 * vL.x, 1.0); }`;
     const SKY_FS = `#version 300 es
 precision highp float;
 in vec2 q; uniform mat3 uRay; ${SKY}
@@ -341,7 +346,9 @@ void main() { q = p; gl_Position = vec4(p, 0.99999, 1.0); }`;
     const SHADOW_VS = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 aP; uniform mat4 uVP, uM; uniform vec3 uKeyDir; uniform float uY; out vec2 vP;
-void main() { vec3 a = (uM * vec4(aP, 1.0)).xyz, p = a - uKeyDir * ((max(a.y, uY) - uY) / uKeyDir.y); p.y = uY; vP = p.xz; gl_Position = uVP * vec4(p, 1.0); }`;
+void main() { vec3 a = (uM * vec4(aP, 1.0)).xyz, p = a - uKeyDir * ((max(a.y, uY) - uY) / uKeyDir.y); p.y = uY; vP = p.xz; gl_Position = uVP * vec4(p, 1.0); if (abs(gl_Position.w) < 1e-4) gl_Position.w = 1e-4; }`;
+    // (a corner exactly beside the eye has w = 0, and the software rasteriser then smears its
+    // triangle over the picture: chrome standing at x = 0 saw paving stones the size of a house)
     const FLAT_FS = `#version 300 es
 precision highp float; in vec2 vP; uniform vec3 uCol; uniform vec4 uHole; out vec4 o;
 void main() { if (uHole.z > 0.0 && (length(vP - uHole.xy) < uHole.z) != (uHole.w > 0.5)) discard; o = vec4(uCol, 1.0); }`;
@@ -470,17 +477,42 @@ void main() {
             // one flat dark shape on the ground, however many triangles throw it
             gl.useProgram(P.shadow); gl.uniformMatrix4fv(P.shadow.u('uVP'), false, VP); gl.uniform3fv(P.shadow.u('uKeyDir'), kd); gl.uniform3fv(P.shadow.u('uCol'), S.shadow); gl.uniform1f(P.shadow.u('uY'), f.shadowY ?? 0.006); gl.uniformMatrix4fv(P.shadow.u('uM'), false, ID4);
             gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false);
-            const cast = () => { draw(f.shadowStill, P.shadow); if (!mirror) live(f.live); live(f.castSet); };
+            const G = f.glass, ball = G?.s?.n ? [{ s: G.s, M: G.M ?? ID }] : [];
+            const cast = () => { draw(f.shadowStill, P.shadow); if (!mirror || G) live(f.live); live(f.castSet); if (G && G.shadow !== false) draw(ball, P.shadow); };
             hole(P.shadow, 0); cast();
             if (H) { hole(P.shadow, 1); gl.uniform1f(P.shadow.u('uY'), H[3] + 0.006); cast(); }
             gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true);
             gl.useProgram(lit);
             draw(f.still, lit); live(f.liveSet); live(f.castSet); if (!mirror) live(f.live);
+            if (ball.length && !mirror) glass(f, G, ball, VP, eye, res, kd, S, draw, live);
             for (const [w, seen] of mirror ? [] : [[f.lines, 1], [f.xray, 0]]) if (w?.a.length) {
                 if (!seen) gl.disable(gl.DEPTH_TEST);
-                gl.useProgram(P.line); gl.uniformMatrix4fv(P.line.u('uVP'), false, VP); gl.uniform3fv(P.line.u('uEye'), eye); gl.uniform2f(P.line.u('uRes'), res[0], res[1]); gl.uniform1f(P.line.u('uPx'), res[1] / 540);
-                gl.bindVertexArray(lin.v); gl.bindBuffer(gl.ARRAY_BUFFER, lin.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(w.a), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, w.a.length / 12); gl.enable(gl.DEPTH_TEST);
+                strokes(w, VP, eye, res); gl.enable(gl.DEPTH_TEST);
             }
+        }
+        function strokes(w, VP, eye, res) {
+            gl.useProgram(P.line); gl.uniformMatrix4fv(P.line.u('uVP'), false, VP); gl.uniform3fv(P.line.u('uEye'), eye); gl.uniform2f(P.line.u('uRes'), res[0], res[1]); gl.uniform1f(P.line.u('uPx'), res[1] / 540);
+            gl.bindVertexArray(lin.v); gl.bindBuffer(gl.ARRAY_BUFFER, lin.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(w.a), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, w.a.length / 12);
+        }
+        // a convex mirror with a true image in it: the ball is drawn like any other solid and marks
+        // where it is seen; there, and only there, the image is drawn in a depth of its own; then
+        // the metal's highlight goes over it and its depth is put back, so that whatever is drawn
+        // later sorts against the ball and not against what it shows
+        function glass(f, G, ball, VP, eye, res, kd, S, draw, live) {
+            const lit = P.lit, far = () => { gl.useProgram(P.sky); gl.bindVertexArray(quadVao); gl.depthFunc(gl.ALWAYS); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(gl.LEQUAL); };
+            gl.clear(gl.STENCIL_BUFFER_BIT); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+            draw(ball, lit);
+            gl.stencilFunc(gl.LEQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); // 1: ball, 2 and up: image
+            gl.colorMask(false, false, false, false); far(); gl.colorMask(true, true, true, true);
+            gl.useProgram(lit); gl.uniform4f(lit.u('uClip'), 0, 0, 0, 1); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); live(G.image); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.uniform4f(lit.u('uClip'), ...(f.clip ?? [0, 0, 0, 1]));
+            if (G.lines?.a.length) strokes(G.lines, VP, eye, res);
+            gl.colorMask(false, false, false, false); far(); gl.useProgram(lit); draw(ball, lit); gl.colorMask(true, true, true, true);
+            const gp = (P.glint ??= prog(LIT_VS, GLINT_FS)); gl.useProgram(gp);
+            gl.uniformMatrix4fv(gp.u('uVP'), false, VP); gl.uniformMatrix4fv(gp.u('uM'), false, ID4); gl.uniform3fv(gp.u('uEye'), eye); gl.uniform3fv(gp.u('uKeyDir'), kd); gl.uniform3fv(gp.u('uKey'), S.key); gl.uniform3fv(gp.u('uAmbUp'), S.ambUp); gl.uniform3fv(gp.u('uAmbDn'), S.ambDn);
+            gl.uniform4f(gp.u('uHaze'), ...rgb(S.haze), S.hazeFrom); gl.uniform4f(gp.u('uClip'), ...(f.clip ?? [0, 0, 0, 1]));
+            // only where the image is: the ball's own pixels have their highlight already
+            gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.stencilFunc(gl.LEQUAL, 2, 255); draw(ball, gp);
+            gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.useProgram(lit);
         }
         const FACES = [[[1, 0, 0], [0, -1, 0]], [[-1, 0, 0], [0, -1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, -1]], [[0, 0, 1], [0, -1, 0]], [[0, 0, -1], [0, -1, 0]]];
         return {
@@ -492,7 +524,12 @@ void main() {
             //      lines: wires, xray: wires over everything,
             //      mirrorAt: [x, y, z] | null, clip: [nx, ny, nz, d] cuts away n·p > d,
             //      inside: colour of the back of every face,
-            //      hole: [x, z, r, y] the round piece of ground that has sunk to height y }
+            //      hole: [x, z, r, y] the round piece of ground that has sunk to height y,
+            //      glass: { s: soup, M, image: soup, lines: wires } a convex mirror with a true
+            //      image in it: s is drawn here (not in live or still too) and throws its shadow
+            //      (shadow: false, no); image and lines are already where the mirror shows them,
+            //      inside it, and are seen only through s. set/ball.js of twelve-triangles makes
+            //      them. While there is a glass, what is live throws its shadow in the mirror }
             frame(g, f) {
                 if (f.mirrorAt) {
                     gl.bindFramebuffer(gl.FRAMEBUFFER, FC); gl.viewport(0, 0, CS, CS);
