@@ -10,6 +10,8 @@
     // first two fields of every line to copy the film: keep them first, in this form)
     const FEATURE = ['runnin-down-a-dream', '2026-11-11-runnin-down-a-dream', 'Runnin’ Down a Dream', '’90s cereal ad', 264, 'silent', 'A band on Route 66 gets chased through Hell, Heaven and all the way to the moon. A devil on the VHS tape wants a signature. He gets an autograph. Shown without the Tom Petty soundtrack.'];
     const FILMS = [
+        ['twelve-triangles', '2026-12-22-twelve-triangles', 'Twelve Triangles', 'early CG', 281, 'silent',
+            'A street musician made of twelve triangles sees herself round in a golden ball. She plays, the town pays her in triangles, and she turns to chrome while everybody else goes coarse. Then she notices that the people applauding her have no hands left. A music video of 1985 that never was, played on a tube television. Shown without the song it was cut to. A film by illodev × Claude.'],
         ['soma', '2026-12-19-soma', 'SOMA · The Beating Heart', 'SOMA', 25, 'with sound',
             'A beating heart opens to reveal its chambers. The camera approaches a valve and the scale shifts to red blood cells inside a vessel. An artistic study by illodev × Codex.'],
         ['herencia', '2026-12-19-herencia', 'Herencia', 'Lightfield', 84, 'with sound',
@@ -46,6 +48,7 @@
     // [folder, name, look, shape of its template ('square' | 'wide'), heavy (WebGL raymarching: a smaller canvas)]
     const STYLES = [
         ['cereal-ad', '’90s cereal ad', 'A Saturday-morning TV spot on VHS: cel boxes, spinning sunbursts, extruded letters that hop, tape noise on a CRT.', 'square', 0],
+        ['early-cg', 'Early CG', 'A mid-’80s graphics workstation: triangle meshes with their facets on show, flat light that turns to chrome, a counter that never lies.', 'wide', 1],
         ['skate-toon', 'Skate toon', 'A late-’90s extreme-sports TV cartoon: a thin hand-held line, flat colour under a yellow sky, a cast drawn from model sheets and moved on twos.', 'wide', 0],
         ['sumi-e', 'Sumi-e', 'Japanese ink on washi: one black in many greys, dry-brush streaks, mist, vermilion as the only colour.', 'wide', 0],
         ['risograph', 'Risograph', 'Four spot inks, halftone plates, overprints that make the other colours, misregistration.', 'square', 0],
