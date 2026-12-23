@@ -75,7 +75,7 @@ of `film.js`. The easings, paths and pulses are in `Film.E`, `Film.seg`, `Film.p
   the first heave and back after the last. Outside `Haul.cam`, the long lens needs `near` ≈ 36.5
   and `hazeFrom` 58. In haul 3 houses, land and mountains each go through `Haul.horizon(bar, z)`,
   and the bench is skipped.
-- **The sun changes sides** from 87 to 108 by itself (`look.js`), for those shots look towards −x.
+- **The sun changes sides** from 87 to 110 by itself (`look.js`), for those shots look towards −x.
 - **The ball.** `Ball.meet` whenever Tris and the ball share the picture; `Ball.dress` in 31–33 and
   119–121. At 30 Tris ducks her curl and turns to it, or it goes through her.
 - **The curl of 17.75**: `Film.tris(…, { only: (p) => p !== 'lock' })` + `Purl.spring`.
