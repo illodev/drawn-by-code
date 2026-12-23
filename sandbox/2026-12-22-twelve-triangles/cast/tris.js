@@ -200,7 +200,10 @@ const Tris = (() => {
         const at = (M) => (q) => mp(M, q), g = at(r.G);
         if (!Q.arms) for (const a of [r.armR, r.armL]) w.path([a.sh, a.e, a.w], K.limb, 3.4);
         // a hand of light: three strokes for the fingers and one for the thumb
-        for (const [k, a, T] of [['handR', r.armR, -1], ['handL', r.armL, 1]]) if (!Q[k] && !a.h.grip) { const h = at(a.H), c = Array.isArray(a.h.curl) ? a.h.curl[1] : a.h.curl ?? 0.25; for (const x of [-0.07, 0, 0.07]) w.path([h([0, 0, 0]), h([x, 0.13, 0]), h([x * 1.15, 0.13 + 0.12 * Math.cos(c * 2), -0.12 * Math.sin(c * 2)])], K.limb, 2.6); w.path([h([0, 0.02, 0]), h([T * 0.12, 0.1, -0.02])], K.limb, 2.6); }
+        for (const [k, a, T] of [['handR', r.armR, -1], ['handL', r.armL, 1]]) if (!Q[k] && !a.h.grip) { const h = at(a.H), c = Array.isArray(a.h.curl) ? a.h.curl[1] : a.h.curl ?? 0.25; // from an open hand to a closed one: the knuckles bend after the fingers
+            const f = Math.max(0, c - 0.35) * 1.5, y = 0.13 * Math.cos(f), z = -0.13 * Math.sin(f), e = f + c * 2, k = clamp((c - 0.5) / 0.5);
+            for (const x of [-0.07, 0, 0.07]) w.path([h([0, 0, 0]), h([x, y, z]), h([x * (1.15 - 0.3 * k), y + 0.12 * Math.cos(e), z - 0.12 * Math.sin(e)])], K.limb, 2.6);
+            w.path([h([0, 0.02, 0]), h([T * 0.12, 0.1 - 0.02 * k, -0.02 - 0.05 * k]), ...(k > 0 ? [h([T * (0.12 - 0.1 * k), 0.1, -0.03 - 0.09 * k])] : [])], K.limb, 2.6); }
         for (const l of r.legs) {
             if (!Q.legs) w.path([l.hip, l.k, Q.boots ? V.add(l.a, [0, 0.1, 0]) : l.a], K.limb, 3.4);
             if (!Q.boots) { const f = at(l.M); w.path([f([0, 0.16, 0]), f([0, 0.03, 0]), f([0, 0.03, 0.26])], K.limb, 3.4); }

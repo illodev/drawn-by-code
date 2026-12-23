@@ -4,7 +4,7 @@
 const DIR = 'sandbox/2026-12-22-twelve-triangles/';
 Motion.scene({
     fps: 24, duration: 6, logical: [1440, 1080],
-    uses: ['styles/early-cg/early-cg.js', DIR + 'plaza.js', DIR + 'tris.js', DIR + 'ledger.js'],
+    uses: ['styles/early-cg/early-cg.js', DIR + 'style-test/plaza.js', DIR + 'style-test/tris.js', DIR + 'style-test/ledger.js'],
     setup(env) { return { R: EarlyCG.renderer(env, { w: 1080 }) }; },
     draw(g, t, env) {
         const v = Math.min(5, Math.floor(t + 1e-6)), T = v < 2 || v === 4 ? 2.5 : 4.25, m = Tris.mesh(T, v < 2 || v === 4 ? 1 : 2);

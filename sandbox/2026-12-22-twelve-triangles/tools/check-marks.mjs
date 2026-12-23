@@ -7,7 +7,7 @@ const { Marks, Folk, Plaza } = load([]), rad = (n) => (n === 'tris' ? 0.55 : n =
 const SET = [['fountain', Plaza.F, 1.95], ['tree', Plaza.TREE, 0.56], ['lamp', Plaza.LAMP, 0.26]], out = []; let bad = 0, k = 0;
 const bars = Object.keys(Marks.ALL).sort((a, b) => a - b), W = 330, S = 17, sx = (x) => W / 2 + x * S, sz = (z) => 190 + z * S;
 for (const b of bars) {
-    const m = Object.entries(Marks.ALL[b]), flat = (n) => FLAT.includes(Number(b)) && !['tris', 'quoin', 'plinth', 'shim', 'lug', 'purl'].includes(n), box = !['112'].includes(b);
+    const m = Object.entries(Marks.ALL[b]), flat = (n) => FLAT.includes(Number(b)) && !['tris', 'quoin', 'plinth', 'shim', 'lug', 'purl'].includes(n), box = true;
     for (let i = 0; i < m.length; i++) {
         const [n, q] = m[i], r = flat(n) ? 0.12 : rad(n);
         for (let j = i + 1; j < m.length; j++) { const [o, w] = m[j], d = Math.hypot(q.p[0] - w.p[0], q.p[2] - w.p[2]), s = r + (flat(o) ? 0.12 : rad(o)); if (d < s * 0.85) { bad++; console.log(`bar ${b}: ${n} stands in ${o} (${d.toFixed(2)} m apart, they need ${s.toFixed(2)})`); } }

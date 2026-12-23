@@ -19,8 +19,8 @@
 //       the bars of Haul.RIGS(id): [[from, to, 'A', 'lift'], …]. Haul 3 cuts wide inside its LIFT,
 //       on 62. Haul 4 has NO cut at 92: from 91.55 the long lens comes in along itself and then
 //       goes round to the front, one move. Haul 5 has only B and D (121 to 123, 123 to 124)
-//   Haul.style(id, bar)  → what goes in F.style: in B no haze and a lower sun (long shadows). In
-//       haul 4 D the sun is on the other side, for that camera looks towards −x: use it to bar 104
+//   Haul.style(id, bar)  → what goes in F.style: in B no haze and a lower sun (long shadows). The
+//       sun changes sides in haul 4 (look.js), for its set-down looks towards −x
 //   Haul.FRIEZE    the picture of B, the same in hauls 1, 2, 3 and 5: 8.45 m wide, 170 px a metre (at 1440
 //       × 1080), the paving line of the lane at 954 px from the top and she, at z 0, with her
 //       soles at 922. What it holds on to: 1, 5 the load · 2 her · 3 the fountain (x −1.2). Haul 4: same tripod
@@ -251,7 +251,7 @@ const Haul = (() => {
     }
     function style(id, bar) {
         const r = rig(id, bar), w = id === 4 && 'BC'.includes(r.rig) ? 1 - SOLO(bar) : r.rig === 'B' ? 1 : 0, k = Look.at(bar).keyDir;
-        if (id === 4 && r.rig === 'D') return { keyDir: [-k[0], k[1], k[2]] }; if (w <= 0) return {};
+        if (w <= 0) return {};
         return { hazeFrom: mix(14, 64, w), keyDir: [k[0] * mix(1, 1.25, w), k[1] * mix(1, 0.74, w), k[2] * mix(1, 0.94, w)] };
     }
 

@@ -357,8 +357,9 @@ precision highp float;
 layout(location=0) in vec3 aA; layout(location=1) in vec3 aB; layout(location=2) in vec2 aS; layout(location=3) in vec3 aC; layout(location=4) in float aW;
 uniform mat4 uVP; uniform vec3 uEye; uniform vec2 uRes; uniform float uPx; flat out vec3 vC;
 void main() {
-    // a hair nearer than the edge it is drawn on: 0.4 % of the way to the eye, at any distance
-    vec4 a = uVP * vec4(mix(aA, uEye, 0.004), 1.0), b = uVP * vec4(mix(aB, uEye, 0.004), 1.0);
+    // a hair nearer than the edge it is drawn on: 0.4 % of the way to the eye, but never more
+    // than 5 cm, or through a long lens a rope is painted over the fists that hold it
+    vec4 a = uVP * vec4(mix(aA, uEye, min(0.004, 0.05 / distance(aA, uEye))), 1.0), b = uVP * vec4(mix(aB, uEye, min(0.004, 0.05 / distance(aB, uEye))), 1.0);
     vec2 pa = a.xy / a.w * uRes, pb = b.xy / b.w * uRes, d = normalize(pb - pa + vec2(1e-5, 0.0)), n = vec2(-d.y, d.x);
     vec4 c = aS.x < 0.5 ? a : b;
     c.xy += (n * aS.y + d * (aS.x < 0.5 ? -0.5 : 0.5)) * aW * uPx / uRes * c.w;

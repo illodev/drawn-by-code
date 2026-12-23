@@ -85,7 +85,7 @@ const Film = (() => {
     }
     // the plan of a deal of the score: spread over its time, in bursts (`at`), or all at once
     function planOf(d) {
-        if (!d.at) return plan(d.n, d.t0, d.t1);
+        if (!d.at) return plan(d.n, d.t0, d.t1, d.dur);
         const key = 'at' + d.id; let p = plans.get(key); if (p) return p;
         const L = Array.from({ length: d.n }, (_, i) => { const h = (i * PHI) % 1, j = Math.min(d.at.length - 1, Math.floor((i / d.n) * d.at.length)), dep = d.at[j] + 0.1 * h; return { dep, land: Math.min(d.t1 - 0.004, dep + 0.3 + 0.12 * h), h, from: i }; });
         L.sort((a, b) => a.land - b.land); L.forEach((f, i) => (f.seat = i)); plans.set(key, L); return L;
@@ -149,6 +149,7 @@ const Film = (() => {
     // to Tris (or given back by her) it goes, or comes, triangle by triangle, and F.ends knows
     // where from: call Film.folk for the giver BEFORE Film.tris in the same frame.
     function folk(F, name, P, { only = null, Q = null, out = F.people } = {}) {
+        P.eye ??= F.cam?.eye; // people sold to a front are not there from behind: F.cam first
         const r = Folk.rig(P), q = { ...Score.folk(name, F.t), ...Q }; let n = 0;
         const on = Score.her(F.t).deals.filter((d) => d.who === name && d.from);
         for (const p of Folk.PIECES) {

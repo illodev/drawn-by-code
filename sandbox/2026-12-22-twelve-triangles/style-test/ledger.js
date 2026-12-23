@@ -1,7 +1,7 @@
 // The ledger: no triangle is made or lost. What the plaza stops being made of flies to Tris
 // (the change, to the case at her feet, and from there to her name overhead), and
 // Tris + plaza + air + case + name never varies.
-// No drawing here: tools/check-ledger.mjs runs it over every frame.
+// No drawing here: check-ledger.mjs runs it over every frame.
 const Ledger = (() => {
     const POPS = [2, 4];             // the second she recompiles into the next level
     const ease = (u) => u * u * (3 - 2 * u);

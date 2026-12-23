@@ -18,6 +18,7 @@ const Score = (() => {
     //   quiet 1              the section draws what flies; the core only builds the piece
     //   at [bars]            in bursts on those bars · same bar twice: all at once
     //   from, hi, lo         the giver's own piece and its level before and after
+    //   dur                  seconds each triangle flies (0.6)
     const HER = [
         ['nose1', 'bap', 'nose', 1, 11, 11],
         ['eyes1', 'taper', 'eyes', 1, 15.5, 15.5],
@@ -27,7 +28,7 @@ const Score = (() => {
         ['arms1', 'bap', 'arms', 1, 21, 21.25, { quiet: 1 }], ['handR1', 'bap', 'handR', 1, 21.25, 21.5, { quiet: 1, order: 'up' }], ['handL1', 'bap', 'handL', 1, 21.5, 21.75, { quiet: 1, order: 'up' }],
         ['guitar1', 'orange', 'guitar', 1, 22.5, 23, { quiet: 1 }], ['body1', 'orange', 'body', 1, 23.5, 24, { quiet: 1, order: 'down' }],
         // haul 1: the ball closes on her, ring by ring from the crown
-        ['lock2', 'ball', 'lock', 2, 31.25, 31.5, { order: 'down', quiet: 1 }], ['body2', 'ball', 'body', 2, 31.35, 32.5, { order: 'down', quiet: 1 }], ['guitar2', 'ball', 'guitar', 2, 31.75, 32.25, { order: 'down', quiet: 1 }],
+        ['lock2', 'ball', 'lock', 2, 31.25, 31.5, { order: 'down', quiet: 1 }], ['body2', 'ball', 'body', 2, 31.25, 32.75, { order: 'down', quiet: 1, dur: 0.05 }], ['guitar2', 'ball', 'guitar', 2, 31.75, 32.25, { order: 'down', quiet: 1 }],
         ['legs2', 'ball', 'legs', 2, 32.4, 32.65, { order: 'down', quiet: 1 }], ['boots2', 'ball', 'boots', 2, 32.6, 32.9, { order: 'down', quiet: 1 }],
         // verse 2: paid by backs
         ['eyes2', 'backs', 'eyes', 2, 33.6, 34.4], ['arms2', 'backs', 'arms', 2, 35, 35.9], ['nose2', 'backs', 'nose', 2, 36, 36.5],
@@ -46,7 +47,7 @@ const Score = (() => {
         ['nose-0', 'bap', 'nose', 0, 109, 109],
         ['eyes-0', 'horizon', 'eyes', 0, 113.5, 114.5], ['arms-0', 'arcade', 'arms', 0, 115.5, 116], ['legs-0', 'arcade', 'legs', 0, 116.25, 116.75],
         ['boots-0', 'fountain', 'boots', 0, 117.1, 117.6], ['guitar-0', 'fountain', 'guitar', 0, 117.75, 118.25], ['lock-0', 'tree', 'lock', 0, 118.6, 119],
-        ['body-0', 'ball', 'body', 0, 119.4, 120.6, { order: 'up', quiet: 1 }],
+        ['body-0', 'ball', 'body', 0, 119.5, 120.75, { order: 'up', quiet: 1, dur: 0.05 }],
     ];
     // the chip, the one triangle that is given twice
     const CHIP = [[-99, 'quoin'], [-0.25, 'air'], [0, 'her'], [60, 'ground'], [60.75, 'fist'], [123, 'her']];
@@ -102,7 +103,7 @@ const Score = (() => {
     };
     const chip = (t) => { let r = CHIP[0][1]; for (const [b, w] of CHIP) if (b > -98 && t >= T(b) - 1e-4) r = w; return r; };
     // rings of the ball that have already gone (or come): Score.rings(t) 18 .. 0
-    const n = (name, t) => { let v = 0; for (const r of EXTRA[name]) { if (t < T(r[0]) - 1e-4) break; v = r.length === 2 ? r[1] : r[2] + (r[3] - r[2]) * (Math.floor(Math.min(1, (t - T(r[0])) / (T(r[1]) - T(r[0])) + 1e-6) * r[4]) / r[4]); } return v; };
+    const n = (name, t) => { let v = 0; for (const r of EXTRA[name]) { if (t < T(r[0]) - 1e-4) break; v = r.length === 2 ? r[1] : r[2] + (r[3] - r[2]) * (Math.floor(Math.min(1, (t - T(r[0])) / (T(r[1]) - T(r[0])) + 1e-6) * r[4]) / r[4]); } return Math.round(v); };
     // a deal under way: how many have left, how many have landed
     const flow = (d, t) => { let left = 0, land = 0; for (const f of Film.planOf(d)) { if (t >= f.dep) left++; if (t >= f.land) land++; } return { left, land }; };
     function her(t) {

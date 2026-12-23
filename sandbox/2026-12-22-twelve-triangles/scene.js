@@ -1,18 +1,9 @@
-// twelve-triangles · style early-cg · style test: Tris at three levels of detail while the
-// plaza behind her pays for it. 6 s, three bars at 120 BPM.
-const DIR = 'sandbox/2026-12-22-twelve-triangles/';
+// twelve-triangles · style early-cg · the film: 279 s cut to one song, 24 fps, 4:3.
+// What it is made of is in files.js; who does what, in script.md and sections.md.
 Motion.scene({
     fps: 24,
-    duration: 6,
+    duration: 279.09,
     logical: [1440, 1080],
-    uses: ['styles/early-cg/early-cg.js', DIR + 'plaza.js', DIR + 'tris.js', DIR + 'ledger.js', DIR + 'show.js'],
-    bpm: 120,
-    shots: [[0, 6, 'Three levels']],
-    setup(env) {
-        const over = document.createElement('canvas');
-        over.width = env.px[0]; over.height = env.px[1];
-        Ledger.build();
-        return { R: EarlyCG.renderer(env), over, show: Show.make() };
-    },
-    draw(g, t, env) { env.state.show(g, t, env); },
+    uses: ['sandbox/2026-12-22-twelve-triangles/files.js'],
+    draw: (g, t, env) => Film.draw(g, t, env),
 });

@@ -181,6 +181,8 @@ const Folk = (() => {
     // points, so that half of it can be sold and nothing on it ever jumps round
     function limb(s, r, pts, radii, sides, { turn = 0.5, ...o }) {
         if (r.rest) return s.tube(pts, radii, sides, { ...o, phase: 0.5 });
+        // a poor limb has one joint and few sides: without this it pinches to a point when it folds
+        if (pts.length === 3) { const c = V.dot(V.norm(V.sub(pts[1], pts[0])), V.norm(V.sub(pts[2], pts[1]))); radii = [radii[0], radii[1] * Math.min(1.45, 1 / Math.sqrt(Math.max(0.3, (1 + c) / 2))), radii[2]]; }
         const t = V.norm(V.sub(pts[1], pts[0])), u = V.norm(V.cross(Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], t)), v = V.cross(t, u), f = [0, 1, 2].map((k) => -r.R[k * 4 + 2] - 0.17 * r.R[k * 4 + 1]);
         return s.tube(pts, radii, sides, { ...o, phase: turn + (Math.atan2(V.dot(f, v), V.dot(f, u)) / (Math.PI * 2)) * sides });
     }

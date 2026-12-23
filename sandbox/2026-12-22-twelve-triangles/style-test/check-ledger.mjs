@@ -1,9 +1,9 @@
 // Runs the ledger over every frame: the total never changes, and the counter only goes up.
-//   node sandbox/2026-12-22-twelve-triangles/tools/check-ledger.mjs
+//   node sandbox/2026-12-22-twelve-triangles/style-test/check-ledger.mjs
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
-const root = fileURLToPath(new URL('../../../', import.meta.url)), here = root + 'sandbox/2026-12-22-twelve-triangles/';
+const root = fileURLToPath(new URL('../../../', import.meta.url)), here = root + 'sandbox/2026-12-22-twelve-triangles/style-test/';
 const src = [root + 'styles/early-cg/early-cg.js', here + 'plaza.js', here + 'tris.js', here + 'ledger.js'].map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const ctx = vm.createContext({ console });
 vm.runInContext(src + '\n;globalThis.out = { L: Ledger.build(), acc: Ledger.accounts, size: (t, l) => Tris.mesh(t, l).s.n, level: Ledger.level };', ctx);

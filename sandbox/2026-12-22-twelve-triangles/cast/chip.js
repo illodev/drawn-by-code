@@ -74,7 +74,6 @@
 //                 Chip.rest(P, k, G)  whatever that hand is doing, it ends on the guitar and not in it
 const Chip = (() => {
     const { V, frame, mm, mp, md, basis, elbow } = EarlyCG, { clamp, mix, ease } = Tris, TAU = Math.PI * 2;
-    Folk.SPEC.quoin.chip = ['body', 60]; // the triangle at the front left of the flat of his shoulders, hinged on the rim (cast/people.js still says 48, a strip of the forehead)
     const SIZE = { shoulder: 1, hand: 0.5 };
     // ── frames ─────────────────────────────────────────────────────────────────────────────
     const col = (M, i) => [M[i], M[4 + i], M[8 + i]], org = (M) => col(M, 3), at = (M, p) => { const o = [...M]; o[3] = p[0]; o[7] = p[1]; o[11] = p[2]; return o; };

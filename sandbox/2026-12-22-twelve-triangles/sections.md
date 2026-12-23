@@ -27,10 +27,11 @@ report under `requests`. Never edit it: somebody else is rendering with it at th
 Film.segment({ id: 's07', from: 33, to: 43, shots: [[33, 'They pay and leave backwards'], [35, 'From the other side'], …],
     setup(env) { return { … } },          // once: meshes that do not move
     draw(F, S) {                          // describes the frame at F.t. A pure function of F.t
-        Plaza.draw(F);                    // the square as the score has it
-        Film.folk(F, 'bap', P);           // a person as the score has them. BEFORE Tris if they pay her
+        F.cam = { eye, at, fov };         // FIRST: people sold to a front ask where the eye is
+        Marks.town(F, { skip: [] });      // the square, the well, the case and the heap, as the score has them
+        Gang.show(F, P);                  // a person as the score has them (Film.folk + ropes and bows).
+                                          // BEFORE Tris if they pay her
         Film.tris(F, P, { ends });        // Tris with every triangle that is hers now, and those arriving
-        F.cam = { eye, at, fov };
         F.mirrorAt = [0, 1.15, 0];        // as soon as she has any chrome (bar 41 on)
     } });
 ```
@@ -49,12 +50,43 @@ of `film.js`. The easings, paths and pulses are in `Film.E`, `Film.seg`, `Film.p
   is seen (the spike, the peel, the ribbon).
 - **Nothing loose that is not in the ledger.** No dust, no sparks, no confetti. A stamp is a slab
   that dips two centimetres and a ring of light on the ground.
-- **At your first and last frame everybody is on their mark**: `Marks.stand(33, 'bap')` gives the
-  pose, `Marks.move(33, 'bap', 43, u)` the way from one to the other. Your `receives` and `hands
+- **At your first and last frame everybody is on their mark and in the pose of the join**:
+  `Marks.pose(33, 'bap', F.beat)` is that pose, the same for both sides of the cut (leave it and
+  come to it through `Film.seg`; who is out of the picture may be anywhere), `Marks.move(33, 'bap',
+  43, u)` the way from one mark to the next. Your `receives` and `hands
   over` in the script say what else must match: the camera of a cut that has one (`Marks.CAM`),
   who holds what, who is in the air.
+- **What stands is drawn once, by `Marks.town(F)`**: plaza, round of paving, case and heap. If
+  your shot moves a part (arcade, hill, balls, bench, south, a fountain on shoulders), pass it in
+  `skip` and draw it with `Props`. If somebody carries the case, `case: false` and `Props.case`.
 - **Hits live on beats.** Read them with `F.beat`; a contact, a catch, a landing, a cut falls on
   its frame, and what leads to it starts before (wind-up 3 to 6 frames, a settle after).
+
+## What the builders learned
+
+- **Bows.** `Moves.BOWCAM` is one framing for the four bows (6–7, 24, 54, 109): that is what
+  makes them a story. At 54 and 109 pass `flat: Score.folk('taper', F.t).flat`.
+- **Claps.** The level of the clap is `Score.folk(name, F.t).handL`; at 0 there is no hand and
+  the arms pass each other (`Moves.clapMiss`).
+- **Gang.** After setting `F.cam` and the poses, `Gang.sink` for the paving under loaded shoes.
+  A pulled rope lives between 0.5 and 0.65 m from the ground.
+- **Haul is the clock of feet and loads**; `Gang` gives bodies and hands. In haul 4, Haul heaves on
+  beat 1 and steps on 2 and 3: follow Haul. Crews walk from their marks to Haul's places before
+  the first heave and back after the last. Outside `Haul.cam`, the long lens needs `near` ≈ 36.5
+  and `hazeFrom` 58. In haul 3 houses, land and mountains each go through `Haul.horizon(bar, z)`,
+  and the bench is skipped.
+- **The sun changes sides** from 87 to 108 by itself (`look.js`), for those shots look towards −x.
+- **The ball.** `Ball.meet` whenever Tris and the ball share the picture; `Ball.dress` in 31–33 and
+  119–121. At 30 Tris ducks her curl and turns to it, or it goes through her.
+- **The curl of 17.75**: `Film.tris(…, { only: (p) => p !== 'lock' })` + `Purl.spring`.
+- **The chip.** Tris plays from bar 0 with `Chip.strum`; after 60 without it. The guitarist at 101
+  is `Chip.guitarist`; `Splice.neck` starts standing at the bench and ends seated; after 98 her
+  arms come down with `Chip.toward`.
+- **The lamplighter on the hill** (39–41): the run is in `dev/props/scene.js` (`TAPER`), with
+  `Props.overHill` for the camera. Move it into s07.
+- **Seated Tris** is `Marks.sit(P)`; seated porters, `Gang.sit`. In the air at 51: `Marks.hop`.
+- **A person's feet**: check the shoes against the paving at full size when they bend a knee; two
+  corrections (folk and gang) can add up.
 
 ## The bar
 
