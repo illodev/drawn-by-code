@@ -302,4 +302,4 @@ Bars 125 to 129.6.
 - Seams to check frame by frame: -6 (guitar and case appear), 0 (chip and hand), 25 (rope and ball), 43 (arches loose, balls gone), 51 (everyone in the air), 69 (camera to the pixel), 87 (backs, then the same heels), 95 (order of the row), 112 (whole people, poor plaza, paving level, case on its mark), 121 (lane empty).
 - The bow of Taper and Bap is four short shots in four sections by different hands: same camera, same screen side, one shared pose file. The bow always goes to his left cheek.
 - Purl is not in the cast the user approved: show her with the first animatic, before any section is finished with her in it.
-- Last three seconds: hairline, nothing and signature must not coincide. Triangle gone at 278.2 s, signature complete by 278.6 s, black at 279 s.
+- Last three seconds: hairline, nothing and signature must not coincide. Triangle gone at 278.2 s, signature complete with its last glint; the track ends at 279.1 s and the signature holds, whole, in silence to 281.25 s.

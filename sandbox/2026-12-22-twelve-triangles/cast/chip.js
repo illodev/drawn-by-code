@@ -9,8 +9,8 @@
 // Folk poses, T0 a Tris pose, G the guitar's frame (Tris.rig(P).G). u is always 0 .. 1 of the
 // action, beats are film beats. Unless it says «→ { P, … }», a call changes the pose it is given.
 //
-//   Chip.draw(F.people, M, { edge: { lines: F.lines, eye: F.cam.eye } })   edge: a hairline when
-//                                     it is seen exactly edge on, or it would vanish early
+//   Chip.draw(F.people, M, { edge: { lines: F.lines, eye: F.cam.eye } })   edge: always give
+//                                     it: the chip is drawn round in light, and never gets lost
 //   Chip.guitar(F.people, G, q = 3)   her guitar alone, wherever it is (set her pose guitar 'none',
 //                                     or 'world' with G if her own drawing is to include it)
 //   THROWN (bars -1 to 0)
@@ -105,9 +105,15 @@ const Chip = (() => {
         return (H = { L, c: own, tip: own[2][1], base: own[0][1], col: [s.d[o], s.d[o + 1], s.d[o + 2]] });
     }
     const corners = () => home().c.map((p) => [...p]);
+    // Once it is off his shoulder it is lit from inside and drawn round in light: terracotta on
+    // terracotta, on stone or under a hand, it is the one triangle nobody may lose. From behind
+    // only the drawn line is left
     function draw(out, M, { edge = null } = {}) {
-        const h = home(), k = clamp((1 - V.len(col(M, 0))) / 0.3); out.color(V.lerp(h.col, EarlyCG.rgb('#e88f5f'), k)).look({ single: 1 }).within(M, () => out.tri(...h.c)); out.look({});
-        if (edge) { const e = V.norm(V.sub(edge.eye, org(M))), k = Math.abs(V.dot(e, V.norm(col(M, 2)))); if (k < 0.12) { const p = h.c.map((q) => mp(M, q)), d = [[0, 1], [1, 2], [2, 0]].map(([a, b]) => [p[a], p[b], V.len(V.cross(e, V.sub(p[b], p[a])))]).sort((a, b) => b[2] - a[2])[0]; edge.lines.line(d[0], d[1], h.col, 1.6 * (1 - k / 0.12) + 0.4); } }
+        const h = home(), k = clamp((1 - V.len(col(M, 0))) / 0.3); out.color(V.lerp(h.col, EarlyCG.rgb('#ff8f52'), k)).look({ single: 1, glow: 0.45 * k }).within(M, () => out.tri(...h.c)); out.look({});
+        if (edge && k > 0.02) {
+            const e = V.sub(edge.eye, org(M)), l = V.len(e), front = V.dot(e, col(M, 2)) > 0, p = h.c.map((q) => mp(M, q)).map((q) => V.add(q, V.mul(V.norm(V.sub(edge.eye, q)), Math.min(0.012, 0.02 * l)))), C = V.lerp(EarlyCG.rgb('#ff8f52'), EarlyCG.rgb('#fff0c8'), front ? 1 : 0.35);
+            for (let i = 0; i < 3; i++) edge.lines.line(p[i], p[(i + 1) % 3], C, (front ? 2 : 1.5) * k);
+        }
         return 1;
     }
     function lift(P, u = 0) {

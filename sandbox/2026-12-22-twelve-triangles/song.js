@@ -1,5 +1,6 @@
 // The song as numbers: every beat, tracked (tools/beats.py). It breathes round 134.18 BPM, so
 // nothing is timed on a fixed grid. Beat 0 is the band's entry (47.253 s); bars are 4 beats.
+// The track is 279.09 s long; the picture stays 2.2 s more, in silence, on the signature.
 // No audio, no words: the track itself lives in private/ and is never committed.
 const Song = (() => {
     const K0 = 104;
@@ -10,5 +11,5 @@ const Song = (() => {
     const at = (t) => { if (t <= T[0]) return (t - T[0]) / P - K0; if (t >= T[n - 1]) return n - 1 + (t - T[n - 1]) / P - K0; let a = 0, b = n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= t) a = m; else b = m; } return a + (t - T[a]) / (T[b] - T[a]) - K0; };
     const snap = (t, fps = 24) => Math.round(t * fps) / fps;
     const bar = (b) => snap(beat(b * 4));            // the frame a bar starts on
-    return { beat, at, bar, snap, end: 277, length: 279.09 };
+    return { beat, at, bar, snap, end: 277, length: 281.25 };
 })();
