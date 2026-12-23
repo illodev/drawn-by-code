@@ -177,7 +177,7 @@ const Tris = (() => {
             s.at([0, 0.105, 0.09], [0, 0, 0], () => s.superq(0.13, 0.085, 0.22, 0.75, 0.85, b, c)); s.color(K.dark).look(L(0.6, 0)).at([0, 0.03, 0.09], [0, 0, 0], () => s.superq(0.145, 0.032, 0.235, 0.3, 0.85, b, 4));
         });
         else if (name === 'guitar') s.within(r.G, () => {
-            s.color(K.guitar).look(L(0.35, 0)).prism(DROP([0, 8, 20, 40][q]), -0.09, 0.09, { bevel: flat ? 0 : 0.03, side: K.guitarD, smoothSide: !flat });
+            s.color(K.guitar).look(L(0.12, 0)).prism(DROP([0, 8, 20, 40][q]), -0.09, 0.09, { bevel: flat ? 0 : 0.03, side: K.guitarD, smoothSide: !flat });
             s.color('#7a3f16').look(L(0.6, 0)).at([0.5, 0, 0.03], [0, 0, 0], () => s.box(0.98, 0.095, 0.075));
             s.color(K.guitarD).look(L(0.6, 0)).at([1.09, 0, 0.0], [0, 0.16, 0], () => (flat ? s.box(0.26, 0.17, 0.06) : s.superq(0.14, 0.095, 0.034, 0.25, 0.4, ...(q === 2 ? [12, 4] : [24, 6]))));
             s.color(K.dark).look({}).at([0.12, 0, 0.0915], [Math.PI / 2, 0, 0], () => s.lathe([[0.1, 0], [0, 0.002]], [0, 6, 18, 32][q]));

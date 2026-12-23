@@ -196,7 +196,10 @@ const Film = (() => {
     function hud(F, c, k) {
         const n = String(F.her ?? Score.count(F.t)), x = 96;
         c.save(); c.globalAlpha = F.hud;
-        for (const [d, a, b] of [[4, '#17303b', '#17303b'], [0, '#fdf6e4', '#ffc23d']]) { EarlyCG.caption(c, 'TRIANGLES', x + d, 902 + d, 31, a); EarlyCG.caption(c, n, x + d, 992 + d, 66, b); }
+        // a thin dark edge under the shadow's side and all round: it has to read over confetti too
+        const D = '#17303b', E8 = [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, -2], [-2, 2], [5, 5]];
+        for (const [dx, dy] of E8) { EarlyCG.caption(c, 'TRIANGLES', x + dx * 0.8, 902 + dy * 0.8, 31, D); EarlyCG.caption(c, n, x + dx, 992 + dy, 66, D); }
+        EarlyCG.caption(c, 'TRIANGLES', x, 902, 31, '#fdf6e4'); EarlyCG.caption(c, n, x, 992, 66, '#ffc23d');
         c.restore();
     }
     let R = null, over = null;
