@@ -10,7 +10,7 @@ Motion.scene({
     bpm: 96, beatOffset: 0,
     shots: [
         [0, 2.5, 'A white page'], [2.5, 5, '1982 to 1991'], [5, 8.75, '1992, the first'], [8.75, 14.375, '2 to 12'], [14.375, 16.25, '13, backwards'],
-        [16.25, 20, '14 to 18'], [20, 21.71875, '2010, the first away'], [21.71875, 25, 'The empty shelf'], [25, 30, '2026, the first'], [30, 40, 'The word'],
+        [16.25, 20, '14 to 18'], [20, 22.34375, '2010, the first away'], [22.34375, 25, 'The empty shelf'], [25, 30, '2026, the first'], [30, 40, 'The word'],
     ],
     audio: { mix: 'out/mix.wav' },
     async setup() {

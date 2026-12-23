@@ -10,7 +10,7 @@ seg = lambda x, a, b: min(1, max(0, (x - a) / (b - a))); io = lambda u: u * u * 
 iq = lambda u: .5 * (1 - math.cos(math.pi * u)); out3 = lambda u: 1 - (1 - u) ** 3
 C_, E_, F_ = VIEWS['C'], VIEWS['E'], VIEWS['F']; tone, T = Tone(), Text(); _p = {}
 YEAR, LINE = (-.0355, .0090), (-.0535, .0090)      # baseline and cap height on the drawer: above whatever the networks print over the foot of a video
-DIES = {2016: 1, 2017: 2, 2018: 3, 2019: 4, 2021: 5, 2022: 6, 2023: 7, 2024: 7, 2025: 8}; ORDER = [6, 1, 8, 3, 0, 5, 7, 2, 4]      # lamps gone by each Christmas; the one in the middle is the last
+DIES = {2017: 1, 2018: 2, 2019: 3, 2021: 4, 2022: 5, 2023: 6, 2024: 7, 2025: 8}; ORDER = [6, 1, 8, 3, 0, 5, 7, 2, 4]      # lamps gone by each Christmas; the one in the middle is the last
 WARM = np.array([1.07, 1, .925], np.float32); COLD = np.array([.97, 1, 1.03], np.float32); EV = 2 ** .70
 
 
@@ -36,7 +36,7 @@ def line(lin, cam, txt, z, size, u, track=.02, a=1.0):
 _late = []
 def flames(lin, cam, tops, t, amt=1.0, seed=0):
     for i, (x, h) in enumerate(tops):
-        if amt > .02: s = flame_state(t, seed + i); s['h'] *= amt ** .35; k = (cam, float(x), float(h), s, .30 + .70 * amt); flame_glow(lin, *k, .45 * min(1, amt * 1.4)); _late.append((*k, min(1, amt * 1.4)))
+        if amt > .02: s = flame_state(t, seed + i); s['h'] = max(s['h'] * amt ** .35, .0080 / (.0335 * (.30 + .70 * amt))); k = (cam, float(x), float(h), s, .30 + .70 * amt); flame_glow(lin, *k, .45 * min(1, amt * 1.4)); _late.append((*k, min(1, amt * 1.4)))
 
 
 def smoke(lin, cam, tops, t):
@@ -88,7 +88,7 @@ def develop(lin, i):
 
 def shutter(one, at, b, open_=.5):
     # half a frame of exposure: what moves is drawn along its way, in light, before the film sees it
-    d = open_ / FPS / SPB; p, q = at(b - d / 2), at(b + d / 2); mv = abs(p[2] - q[2]) * W_ / p[0] + abs(math.log(p[0] / q[0])) * H_ / 2; n = 1 if mv < .3 else max(3, min(11, math.ceil(mv / 4)))
+    d = open_ / FPS / SPB; p, q = at(b - d / 2), at(b + d / 2); mv = abs(p[2] - q[2]) * W_ / p[0] + abs(math.log(p[0] / q[0])) * H_ / 2; n = 1 if mv < .3 else max(3, min(24, math.ceil(mv / 1.5)))
     return sum(one(at(b + d * ((j + .5) / n - .5))) for j in range(n)) / np.float32(n) if n > 1 else one(at(b))
 
 
@@ -164,7 +164,7 @@ def frame(i):
         return grain(img, i, .0085 * W_ / 1080 * min(1, max(0, b - .8)))
     if b >= M['pull'][0] - 1.5:
         return finale(i, t, b)
-    k = max(j for j, p in enumerate(PH) if p['b'] <= b + 1e-3); p = PH[k]; q, g, amb, fl, lit, i_ = photo(p, b, t); cam = C_
+    k = max(j for j, p in enumerate(PH) if p['b'] <= b + .5 / FPS / SPB); p = PH[k]; q, g, amb, fl, lit, i_ = photo(p, b, t); cam = C_
     for key, y0 in (('lights82', 0), ('lights26', len(PH) - 2)):           # one lamp at a time, on eight notes
         if k == y0:
             a, z = M[key]; st = (z - a) / 7
@@ -175,7 +175,8 @@ def frame(i):
     if p['year'] == 2009: lin = smoke(lin, cam, q.tops, (b - M['out'] - .12) * SPB)
     lin = label(lin, cam, p['year'])
     if p['n'] == '1': lin = line(lin, cam, 'Su primera Navidad', *LINE, iq(seg(b, M['text26' if p.get('again') else 'text92'][0], M['text26' if p.get('again') else 'text92'][0] + 1.4)))
-    if 2010 <= p['year'] <= 2019: lin = line(lin, cam, 'Su primera Navidad fuera', *LINE, iq(seg(b, M['text10'][0], M['text10'][0] + .95)), a=1 - io(seg(b, M['text10'][1] - .5, M['text10'][1])))
+    for y, txt, key in ((2004, 'No quiere fotos', 'text04'), (2010, 'Su primera Navidad fuera', 'text10')):
+        if p['year'] == y: lin = line(lin, cam, txt, *LINE, iq(seg(b, *M[key])))
     return develop(lin, i)
 
 
@@ -206,7 +207,9 @@ def finale(i, t, b):
         else: base = lb if la is None else la
         if 0 < w < 1:                                               # the candle, on the same pixels
             c = sum(candle(k, bk).see(g, cam, W_, H_) * np.float32(a * q) for k, a in ((k0, 1 - fr), (k0 + 1, fr)) for bk, q in ((False, 1 - wb), (True, wb)) if a * q > 0)
-            iw, ix, iz = VIEWS['I']; ppm = W_ / cam[0]; ih = iw * 924 / 226; dx = np.clip((iw / 2 - .0012 - np.abs((np.arange(W_) - W_ / 2 + .5) / ppm)) / .0035, 0, 1); z = cam[2] - (np.arange(H_) - H_ / 2 + .5) / ppm; dz = np.clip((ih / 2 - .001 - np.abs(z - iz)) / .010, 0, 1); mm = (dx[None] * dz[:, None])[..., None].astype(np.float32); base = base * (1 - mm) + c * mm
+            iw, ix, iz = VIEWS['I']; ppm = W_ / cam[0]; ih = iw * 924 / 226; dx = np.clip((iw / 2 - .0012 - np.abs((np.arange(W_) - W_ / 2 + .5) / ppm)) / .0035, 0, 1); z = cam[2] - (np.arange(H_) - H_ / 2 + .5) / ppm; dz = np.clip((ih / 2 - .001 - np.abs(z - iz)) / .010, 0, 1); mm = (dx[None] * dz[:, None] * io(seg(b, 48, 48.27)) * (1 - io(seg(b, 51, 51.4))))[..., None].astype(np.float32)
+            if b > 49: h = {k: v if k[0] == 'H' else 0 for k, v in g.items()}; h['_'] = f'H{i}'; c = c + B.see(h, cam, W_, H_)      # the strings above were not up when the candle was taken
+            base = base * (1 - mm) + c * mm
         return base
     lin = shutter(one, at, b); top = sum(np.array(candle(k, k > 12).tops[0]) * a for k, a in ((k0, 1 - fr), (k0 + 1, fr))) if w > 0 else plate('2026b', 9).tops[0]
     flames(lin, cam, [top], t, 1.0, seed=(len(PH) - 1) * 3)

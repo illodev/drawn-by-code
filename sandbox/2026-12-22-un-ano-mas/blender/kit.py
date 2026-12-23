@@ -131,7 +131,7 @@ def digit_shape(ch, s):
         return unary_union([line([(bx + k * (up - bz), up), (bx, bz), (.27, bz)]), line([(.115, .60), (.115, 0)])]).intersection(clip), ax
     if ch == '5':
         R = .225; cz = h + R; x0 = R * math.cos(122 * D) - h; q = 106 * D; px, pz = (R - h) * math.cos(q), cz + (R - h) * math.sin(q)      # the stem's foot is cut along the bowl
-        return unary_union([line([(x0, 1 - h), (.195, 1 - h)]), Polygon([(x0, 1), (x0 + 2 * h, 1), (x0 + 2 * h, pz + .02), (px, pz), (x0, pz - (px - x0) / math.tan(q) * -1)]), line(arc(0, cz, R, q, -158 * D))]), .02
+        return Polygon(unary_union([line([(x0, 1 - h), (.195, 1 - h)]), Polygon([(x0, 1), (x0 + 2 * h, 1), (x0 + 2 * h, pz + .02), (px, pz), (x0, pz - (px - x0) / math.tan(q) * -1)]), line(arc(0, cz, R, q, -158 * D))]).exterior), .02      # .exterior: no sliver left where foot and bowl meet
     if ch in '69':
         R = .212; cz = h + R; tx, tz = .105, 1.02; d = math.hypot(tx, tz - cz); th = math.atan2(tz - cz, tx) + math.acos(R / d)
         g = unary_union([ring(cz, R), line([(tx, tz), (R * math.cos(th), cz + R * math.sin(th))])]).intersection(Polygon([(-1, 0), (1, 0), (1, 1), (-1, 1)]))

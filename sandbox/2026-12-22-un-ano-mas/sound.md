@@ -64,9 +64,9 @@ new.
 | 23–26 | a hand on the strings, dead stop. One muted pluck at 24.5 | −32, −50 |
 | 26–30 | knocks on 26, 26.45, 26.9, 27.35, 27.8 with the end of the tune; full G; at 28.4 an inner voice leans (C over G) and at 29 it comes back to B. Only then the box starts to ask for the refrain: B at 29, D at 29.5, half a beat before the flames go out | −14 |
 | 30–32 | the band lets go, one breath of air | −26, −37 |
-| 32–37 | a clock: once a beat while 2010 stays (two of those ticks softer, with no photograph), then a tick per photograph, every quarter of a beat from 34.75; felt piano G · G G · G · F♯ over E, C, A, D in one or two cellos | −22 to −28 |
-| 37 | 2020: the clock alone; the piano and the echo of the room are gone 0.01 s before it, and only a trace of room tone (−58) stays | −30 |
-| 38–40 | the clock again, five quick ticks (2021 to 2025), under the four guitar notes of the start, from far away | −31, −23 |
+| 32–37 | a clock: once a beat while 2010 stays (three of those ticks softer, with no photograph), then from 35.75 a tick per photograph, six to a beat, as if the spring had let go; felt piano G · G G · G · F♯ over E, C, A, D in one or two cellos | −22 to −28 |
+| 37.25 | 2020: the clock alone; the piano and the echo of the room are gone 0.01 s before it, and only a trace of room tone (−58) stays | −30 |
+| 38–40 | the four guitar notes of the start, from far away; over them, from 38.25, five quick ticks (2021 to 2025) | −31, −23 |
 | 40–42 | the garland again, on a pedal of strings | −17 |
 | 42–48 | verse, line 1 again, with string quartet and a soft bass. 47: everybody breathes in | −14 |
 | 48–52 | the refrain. Its first note is the last note of the verse line. Two strummed guitars, second voice as it is sung at home, cajón, castanets, tambourine, an anís bottle and a spoon, a small peal of bells | −11 / −10 |
@@ -90,16 +90,16 @@ new.
 
 ## Measured (23 December 2026)
 
-- `out/mix.wav`: 48 kHz, 24-bit stereo, exactly 40.000 s (1 920 000 samples), −15.0 LUFS integrated,
-  −1.3 dBTP, LRA 11.9. The limiter works at most 3.4 dB and over 1 dB during 0.76 s in all.
+- `out/mix.wav`: 48 kHz, 24-bit stereo, exactly 40.000 s (1 920 000 samples), −15.1 LUFS integrated,
+  −1.3 dBTP, LRA 12.1. The limiter works at most 3.4 dB and over 1 dB during 0.76 s in all.
 - Loudness per second (LUFS, second 0 to 39): −28 −25 −19 −19 −24 −15 −15 −15 −16 −17 −13 −13 −12
-  −14 −16 −35 −15 −13 −17 −36 −22 −23 −27 −29 −23 −17 −15 −15 −13 −14 −11 −10 −11 −15 −16 −16 −19
+  −14 −16 −35 −15 −13 −17 −36 −23 −24 −25 −28 −23 −17 −15 −15 −13 −14 −11 −10 −11 −15 −16 −16 −19
   −17 −21 −48. The two dips are the joke (second 15) and the flames going out (second 19).
 - Onset of every photograph's sound in the finished mix, against `film.json`: within 1 ms, except
   the 10 (−4 ms) and the 14 (−5 ms), where a player comes in a hair before the wood.
 - Wood against the music around it (loudest 100 ms): 9 dB under to 2.8 dB over (flicks 1 and 9, 9
   and 14 dB under, share their window with the garland and with the first 1; the 8 is 10 under). The
-  clock is 8 to 14 dB over at 36.5, 37 and 37.5, where it is all there is.
+  clock is all there is at 2020.
 - The box at 4 and at 40 is the same sample for sample; at 8 and 42 it differs by −28 dB, the
   garland's last teeth still ringing the second time.
 - Tuning at 48 kHz: box within ±2 cents, guitar within 1, wood blocks 3 sharp.

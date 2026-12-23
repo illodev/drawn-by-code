@@ -58,10 +58,10 @@ Five agents who had not made the film read it in stretches, one of them only as 
 | What they saw | Changed |
 |---|---|
 | The line that explains the film and the closing greeting sat where Reels, TikTok and Stories print their own text | Year, lines and greeting moved up the drawer fronts; the year is 30 % bigger |
-| 18, flames out, cold light, an empty shelf: with the sound off it can be read as a death | 2010 stays on screen for almost two seconds and says «Su primera Navidad fuera»: the line of the first candle, one word longer. The years after it go twice as fast |
+| 18, flames out, cold light, an empty shelf: with the sound off it can be read as a death | 2010 stays on screen for more than two seconds and says «Su primera Navidad fuera»: the line of the first candle, one word longer. The years after it fly past, six to a beat |
 | The candle and the wall behind it went dark in two frames in the middle of the last move | Its 25 states of wear existed with white arches up to the 12th and with black ones after it. All of them exist in both now, and the film crosses from one set to the other with everything else |
 | Black lacquer cut by a ruler-straight line in the middle leg of each m | The arrival time is the shortest way through the wood (fast marching from the foot beside the candle), so the front splits by itself where the strokes split |
-| The camera moves strobed: 65 px a frame, every frame sharp | Half a frame of exposure, 3 to 11 camera positions added in linear light before the film curve, grain once at the end |
+| The camera moves strobed: 65 px a frame, every frame sharp | Half a frame of exposure: camera positions added in linear light before the film curve, grain once at the end |
 | Painted bulbs turned pastel when lit: a red one looked pink | The light in the glass is limited keeping its hue; the wall round it keeps its glow |
 | The lights were supposed to die year by year and halved once in 2019 | Every lamp of the last string has its own switch: one fewer each winter, none in 2020, a single one in 2025 |
 | The light that comes in on the bell read as a shadow sliding over the page, five frames late | It starts on the bell, its front is brighter than the page, and the drawer arrives bright and settles while the camera rises |
@@ -71,3 +71,19 @@ Five agents who had not made the film read it in stretches, one of them only as 
 | The tagline off centre and roughly traced | Drawn again as strokes measured on the logo, on the axis of the candle |
 | The MP4 a hair greener than its frames | `accurate_rnd+full_chroma_int+full_chroma_inp` in the encoder's scale filter |
 | *Refuted:* an LED cut in half by the flame in 2005 | The string was moved aside anyway, since its neighbours were being taken again |
+
+### Round 7 (auto) · the corrections, checked by three more pairs of eyes
+
+Nothing left that had to be fixed; what they found came mostly from the fixes of round 6.
+
+| What they saw | Changed |
+|---|---|
+| Without sound the backwards 13 is read first as a mistake | The photograph gets its caption, like the others: «No quiere fotos» |
+| «Su primera Navidad fuera» stayed on under 2011 to 2016, where it is not true | It belongs to 2010 alone and leaves on the cut |
+| A pink stain with an edge on the wall round the last bulbs | The limiter of the glass started at a threshold and touched the wall: now it grows from nothing, and only in the glass |
+| The blur of the camera moves was a comb of 4 px on thin things (the wire, the sockets) | One camera position every pixel and a half |
+| The wall beside the candle still jumped 8 % on one frame, on landing | The candle's own plates lacked the light of the upper strings: it is added, and the patch leaves in six frames |
+| A loose hairline under the knob, and its side olive | Its side is painted only where it is seen, above, with the colour of its face |
+| 2023 and 2024 had the same two lamps lit | One fewer every winter from 2017, without exception |
+| The thread of the star ended in mid-wall | A pin |
+| The review tool warns of a cut off the beat at 22.34 s | On purpose: 2011 is a sixteenth, where the clock starts to run |

@@ -71,7 +71,7 @@ def flame_paint(img, cam, x, h, st, size=1.0, a=1.0):
     al = np.clip(ch ** 1.05 * 1.12, 0, 1) * (.18 + .82 * sm(.02, .30, vc)) * (1 - .45 * wick); blue = (1 - sm(.03, .17, vc)) * np.clip(np.abs(q), 0, 1) ** 1.5 * (ch > 0); col = col * (1 - .75 * blue[..., None]) + np.array([.42, .55, 1.0]) * .75 * blue[..., None]; al = np.maximum(al, blue * .38 * np.minimum(1, ch * 3))
     uw = np.interp(dv, (-.0012, .0008, .0030, .0052), (-.0004, -.0004, -.00005, .0007)); wk = (.88 * np.exp(-((du - uw) / .00058) ** 4) * sm(-.0015, -.0010, dv) * (1 - sm(.0048, .0056, dv)))[..., None]      # the wick is drawn back over the glow, charred, and only its end glows
     em = np.exp(-((du - .0006) / .00050) ** 2 - ((dv - .0048) / .0008) ** 2)[..., None]; col = col * (1 - wk) + np.array([.13, .070, .050]) * wk; col = col * (1 - em) + np.array([1.0, .45, .12]) * em; al = np.maximum(np.maximum(al, wk[..., 0]), .92 * em[..., 0])
-    A = down((al * a)[..., None].astype(np.float32)); K = down((col * (al * a)[..., None]).astype(np.float32)); A, K = (cv2.GaussianBlur(z.reshape(z.shape[0], z.shape[1], -1), (0, 0), 1.15 * max(.5, img.shape[1] / 1080)) for z in (A, K)); A = A.reshape(*A.shape[:2], 1); img[F] = img[F] * (1 - A[L]) + K[L]
+    aa = np.maximum(al * a, wk[..., 0] * min(1, 5 * a)); A = down(aa[..., None].astype(np.float32)); K = down((col * aa[..., None]).astype(np.float32)); A, K = (cv2.GaussianBlur(z.reshape(z.shape[0], z.shape[1], -1), (0, 0), 1.15 * max(.5, img.shape[1] / 1080)) for z in (A, K)); A = A.reshape(*A.shape[:2], 1); img[F] = img[F] * (1 - A[L]) + K[L]
 
 
 def bloom(lin, k=.055):
@@ -108,7 +108,7 @@ def ink(lin, mask, a=1.0, col=(.014, .014, .016), alb=(.82, .805, .765)):
 
 
 class Plate:
-    def __init__(s, path): z = np.load(path); s.tops = z['tops']; s.spec = json.loads(str(z['spec'])); s.L = {k: z[k].astype(np.float32) for k in z.files if k not in ('tops', 'spec')}; s.view = VIEWS[s.spec.get('view', 'C')]; s.key = None; s.mips = {}; s.mixed = (None, {}); s.retouch()
+    def __init__(s, path): z = np.load(path); s.tops = z['tops']; s.spec = json.loads(str(z['spec'])); s.L = {k: z[k].astype(np.float32) for k in z.files if k not in ('tops', 'spec')}; s.view = VIEWS[s.spec.get('view', 'C')]; s.key = None; s.mips = {}; s.mixed = {}; s.retouch()
 
     def retouch(s):
         # what any catalogue photograph goes through before it is used
@@ -119,6 +119,8 @@ class Plate:
             if A.size: ref = np.percentile(A, 85); k = np.clip((.62 * ref - A) / (.34 * ref), 0, 1)[..., None]; [s.L.__setitem__(n, a) or a.__setitem__(q, a[q] * (1 - .97 * k)) for n, a in s.L.items() if n[0] == 'F']
         if s.spec.get('star'):                                             # sparks one pixel wide are the renderer's, not the foil's
             q = box(*at(0, -.019, .2125), .029, .029, .029, .029)
+            u, v = at(0, -.004, .2645); rp = .0011 * ppm; e = slice(max(0, int(v) - 9), int(v) + 10), slice(max(0, int(u) - 9), int(u) + 10)
+            if v > 9: yy, xx = np.mgrid[e]; k = np.clip(rp - np.hypot(xx + .5 - u, yy + .5 - v) + .5, 0, 1)[..., None].astype(np.float32); hi = np.exp(-np.hypot(xx + .5 - u + .4 * rp, yy + .5 - v + .4 * rp) ** 2 / (.35 * rp) ** 2)[..., None]; [a.__setitem__(e, a[e] * (1 - k * (.80 - .55 * hi))) for a in s.L.values()]      # and a pin for its thread
             if q[0].stop > q[0].start:
                 for a in s.L.values():
                     c = np.ascontiguousarray(a[q]); m = cv2.medianBlur(c, 5 if ppm > 3500 else 3); hot = np.clip((c.max(-1) - 1.30 * m.max(-1)) / (.30 * m.max(-1) + 1e-5), 0, 1)[..., None]; a[q] = cv2.GaussianBlur(c * (1 - hot) + m * hot, (0, 0), .5 * ppm / 5143 + .05)
@@ -126,11 +128,11 @@ class Plate:
             SS = 4; q = box(*at(0, -.130, -.105), .013, .013, .013, .013); m = np.zeros(((q[0].stop - q[0].start) * SS, (q[1].stop - q[1].start) * SS), np.uint8); f = m.copy(); a_ = np.linspace(0, 2 * math.pi, 181); P = []
             for y in (-.1285, -.121): P += [((at(.0091 * math.cos(t), y, -.105 + .0091 * math.sin(t))[0] - q[1].start) * SS, (at(.0091 * math.cos(t), y, -.105 + .0091 * math.sin(t))[1] - q[0].start) * SS) for t in a_]
             cv2.fillConvexPoly(m, cv2.convexHull(np.array(P, np.float32)).round().astype(np.int32), 255); cv2.fillPoly(f, [np.array([((at(.0089 * math.cos(t), -.130, -.105 + .0089 * math.sin(t))[0] - q[1].start) * SS, (at(.0089 * math.cos(t), -.130, -.105 + .0089 * math.sin(t))[1] - q[0].start) * SS) for t in a_]).round().astype(np.int32)], 255)
-            k = cv2.resize(cv2.subtract(m, f), None, fx=1 / SS, fy=1 / SS, interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255
-            for a in s.L.values(): a[q] = a[q] * (1 - k) + .07 * a[q].mean(-1, keepdims=True) * k
+            k = cv2.resize(cv2.subtract(m, f), None, fx=1 / SS, fy=1 / SS, interpolation=cv2.INTER_AREA).astype(np.float32) / 255; c = at(0, -.130, -.105); vv = np.arange(k.shape[0])[:, None] + q[0].start; uu = np.arange(k.shape[1])[None] + q[1].start; k = (cv2.GaussianBlur(k, (0, 0), .6) * sm(.12, .5, (c[1] - vv) / (.0089 * ppm)))[..., None]; disc = np.hypot(uu - c[0], vv - c[1]) < .0055 * ppm      # its side shows above it only: we look down on it
+            for a in s.L.values(): a[q] = a[q] * (1 - k) + (.72 * a[q][disc].mean(0) * k if disc.any() else 0)
         if s.spec.get('era') == 'old':                                     # painted glass keeps its paint when it is lit; the wall round it keeps its glow
             for n, a in s.L.items():
-                if n[0] == 'G': m = a.max(-1, keepdims=True); s.L[n] = a * np.where(m > KNEE, (a / np.maximum(m, 1e-6)) ** .7 * (KNEE + (GLASS - KNEE) * (1 - np.exp(-(m - KNEE) / (GLASS - KNEE)))) / np.maximum(m, 1e-6), 1).astype(np.float32)
+                if n[0] == 'G': m = a.max(-1, keepdims=True); g = a * (a / np.maximum(m, 1e-6)) ** .7 * (KNEE + (GLASS - KNEE) * (1 - np.exp(-np.maximum(m - KNEE, 0) / (GLASS - KNEE)))) / np.maximum(m, 1e-6); w = sm(.40, .95, m).astype(np.float32); s.L[n] = (a * (1 - w) + g * w).astype(np.float32)      # from nothing on the wall to all of it in the glass: a threshold leaves a stain
 
     def level(s, n):
         # half, quarter…: a picture seen from farther away than it was taken is averaged first, never skipped over
@@ -155,8 +157,8 @@ class Plate:
     def see(s, g, cam, W_=1080, H_=1920):
         # the lights already mixed: for a camera that moves. Between two sizes, a share of each, so that nothing snaps on the way
         l, sh = s.mip(cam, W_); n = int(l); fr = l - n; fr = 0 if fr < .02 else fr; tok = g.get('_')
-        if tok is None or s.mixed[0] != tok: s.mixed = (tok, {})
-        M = s.mixed[1]; o = 0
+        if tok is None or tok not in s.mixed: s.mixed = {k: v for k, v in list(s.mixed.items())[-1:] if tok is not None}; s.mixed[tok] = {}
+        M = s.mixed[tok]; o = 0
         for k, w in ((n, 1 - fr), (n + 1, fr)):
             if w > 0:
                 if k not in M: M[k] = mix(s.level(k), g)
