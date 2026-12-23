@@ -23,12 +23,16 @@ Film.segment({
         }
 
         // ── where the arcade is: [dx, dy, z, tilt] ──
+        // it weighs so little that it bobs: down on beats 1 and 3, up on 2 and 4. LOW: how high it is
+        // when it is down, FLOAT: how much higher it goes
+        const LOW = [[45, 0.07], [46, 0.13], [46.5, 0.27], [47, 0.56], [47.5, 0.88], [48, 1.06]], FLOAT = [[45, 0.15], [46, 0.2], [47, 0.24], [47.75, 0.22], [48, 0.16]];
         const HOME = -X0 - BAY / 2; // dx when the middle of its first bay is over x = 0
         const DX = [[48, -3.45], [48.25, -2.25], [48.45, -0.95], [48.6, -0.2], [48.72, -0.02], [49, 0]];
         const UP = [[49, 1.05], [49.12, 1.2], [49.28, 3.35], [49.4, 3.65], [49.55, 3.55], [49.64, 2.35], [49.8, 2.5], [49.9, 1.2], [50.05, 1.35], [50.15, 0.25], [50.25, 0]];
         const BACK = [[49, 3.75], [49.2, 4.0], [49.32, 5.2], [49.5, 8.2], [49.65, 10.2], [49.8, 11.1], [49.95, 11.3]];
         function load(b) {
-            if (b < 48) { const L = Haul.at(2, b), h = b > 44 ? 0.09 * E.bump((b - 44) / 0.42) : 0; return [L[0], L[1], L[2], h]; }
+            if (b < 45) { const L = Haul.at(2, b), h = b > 44 ? 0.09 * E.bump((b - 44) / 0.42) : 0; return [L[0], L[1], L[2], h]; }
+            if (b < 48) { const L = Haul.at(2, b); return [L[0], path(LOW, b) + path(FLOAT, b) * (0.5 - 0.5 * Math.cos(b * 4 * Math.PI)), L[2], 0]; }
             if (b < 49) return [HOME + path(DX, b), Haul.at(2, b)[1], Haul.at(2, b)[2], 0];
             const w = Song.bar(b) - Song.bar(50.25); return [HOME * (1 - E.io((b - 49.1) / 0.95)), Math.max(0, path(UP, b)), Math.max(Plaza.Z, Plaza.LANE - path(BACK, b)), w > 0 ? 0.035 * Math.abs(Math.sin(w * 9)) * Math.exp(-w * 5) : 0.05 * seg(b, 49.7, 50)];
         }
@@ -65,24 +69,41 @@ Film.segment({
             const A = Marks.pose(43, n, beat), v = seg(b, 43.1, 43.46, (x) => x); Moves.turnAway(A, v, { by: n === 'shim' || n === 'lug' ? -Math.PI : Math.PI, n: 4 }); A.p = V.lerp(Marks.at(43)[n].p, [P.p[0], 0, P.p[2]], E.io(v));
             return v < 1 ? A : Moves.mix(A, R, seg(b, 43.46, 43.5));
         }
-        // from 45 on: beside it, walking, then brushing the paving, then hanging from it
-        const DROOP = { quoin: 0.0, plinth: 0.7, shim: 1.9, lug: 2.8 };
-        function carry(n, b, beat) {
-            const S = Folk.SPEC[n], [p, , g, k] = CREW[n], L = load(Math.min(b, 47.999)), P = Folk.stand(n); Haul.walk(P, 2, Math.min(b, 47.999), { off: [p, 0.17 + girth(n)], k, bend: 0.8 });
-            const air = P.p[1], loose = seg(air, 0.02, 0.3), w = beat + DROOP[n], sw = Math.sin(w * Math.PI * 0.5) * loose;
-            P.tilt = [P.tilt[0] - 0.06 * loose, P.tilt[1] - mix(0.72, 1.15, loose) + 0.16 * sw, P.tilt[2] + 0.13 * sw]; P.squash += 0.08 * loose; P.shift = [0.05 * sw, 0];
-            const f = (o, u) => { for (const q in o) P[q] = mix(P[q], o[q], u); }; f(EASY, 1); f({ brow: 0.75, mouth: -0.45, open: 0.55, browLift: 1.1, lid: 1.12 }, loose); P.look = [0.25 * Math.sin(w * 0.8) + 0.1, mix(0.1, -0.8, loose)];
-            return hold(P, L, g, { stretch: mix(1.05, 1.16, loose) });
+        // from 45 on they hang from the pink ledge, fingers over the top of it: it goes up and down once
+        // every two beats and they after it, a little late. Whoever still can touches the paving with one toe
+        // on 1 and 3 and kicks off; the short ones go first. LEDGE: its top, and how far it sticks out
+        const LEDGE = [1.77, 0.11];
+        function grips(P, L, { y = null, wide = null, over = 1 } = {}) {
+            const S = Folk.SPEC[P.who], G = S.handScale, px = X0 + BAY * CREW[P.who][0] + L[0], len = S.arm[0] + S.arm[1], x = wide ?? clamp(S.shoulder[0] * 0.7, 0.2, 0.33), W = {};
+            for (const [k, d] of [['R', -1], ['L', 1]]) { const h = y?.[k] ?? LEDGE[0]; W[k] = [px + d * x, L[1] + h + 0.02 - 0.17 * G, L[2] + LEDGE[1] + 0.05 * G]; hand(P, k, W[k], [0, 1, 0.04], [0, 0, -1], { reach: len * 1.12, pole: [d * 1.1, -0.2, 0.5], curl: 0.86 * over, thumb: 0.35, spread: 0.2 }); }
+            return W;
         }
-        // bar 48: up the pier, hand over hand, until only the shoes are left in the picture
-        function climb(n, b, beat) {
-            const P = carry(n, 47.999, beat), L0 = load(47.999), L = load(b), S = Folk.SPEC[n], g0 = CREW[n][2], u = seg(b, 48.08, 48.62, (x) => x), y0 = P.p[1] - L0[1], N = 5, t = u * N, i = Math.min(N - 1, Math.floor(t)), f = E.io(clamp((t - i) * 1.5)), up = (i + f) / N;
-            P.p = [P.p[0] + L[0] - L0[0], L[1] + mix(y0, 2.75, up), P.p[2] + L[2] - L0[2]]; const top = 3.9, px = X0 + BAY * CREW[n][0] + L[0];
-            P.tilt = [P.tilt[0], mix(P.tilt[1], -Q, E.io(u * 3)) + 0.18 * Math.sin(t * Math.PI), 0.16 * Math.sin(t * Math.PI)]; P.look = [0, mix(-0.8, 0.8, E.io(u * 4))]; P.open = 0.3;
-            hold(P, L, g0, { stretch: 1.16, lift: 0 });
-            for (const [k, d, o] of [['R', -1, 0], ['L', 1, 0.5]]) { const v = clamp((t + o) / (N + 0.5)), j = Math.floor(v * N), h = clamp((j + E.io(clamp((v * N - j) * 1.6))) / N), y = mix(g0, top, h), e = E.io((h - 0.8) / 0.2), G = S.handScale; hand(P, k, [px + d * (0.375 + 0.05 * G), L[1] + y + 0.05 * G * e, L[2] + mix(0.13, 0.26, E.io((y - 2.9) / 0.4))], [0, 0.16 * (1 - e), -1], [-d * (1 - e), -e, 0], { reach: (S.arm[0] + S.arm[1]) * 1.16, pole: [d * 1.2, 0.1, 0.2], curl: 0.12, thumb: 0.15 }); }
-            for (const [k, o] of [['R', 0], ['L', 0.5]]) { const c = (t + o) % 1; P.feet[k] = { p: [(k === 'R' ? -1 : 1) * 0.16, 0.05 + 0.24 * Math.max(0, Math.sin(c * TAU)), 0.05 + 0.2 * Math.cos(c * TAU)], yaw: 0, pitch: 0.35 + 0.35 * Math.sin(c * TAU) }; }
+        const LATE = 0.34;
+        function carry(n, b, beat) {
+            const S = Folk.SPEC[n], [p, , , k] = CREW[n], t = Math.min(b, 47.999), w = Math.min(beat, 191.996), L = load(t), P = Folk.stand(n), B = Haul.body(2, t, [p, 0.2 + girth(n) * 0.8]);
+            P.p = [B[0], 0, B[1]]; P.yaw = B[2]; const W = grips(P, L), phase = (w - LATE) * Math.PI, arm = (S.arm[0] + S.arm[1]) * 0.97;
+            // how high the ledge takes his soles when he hangs from straight arms, and a moment ago
+            const soles = (b) => load(b)[1] + LEDGE[0] + 0.02 - 0.17 * S.handScale + 0.1 - arm - S.shoulder[1] - S.hip * 1.02, air = Math.max(0, soles(Math.max(45, t - 0.03))), loose = seg(air, 0.0, 0.16), sw = Math.sin(phase) * mix(0.35, 1, loose);
+            P.p[1] = air; P.y = Math.max(S.hip * 0.6, S.hip * 1.02 + Math.min(0, soles(t))); P.tilt = [P.tilt[0] - 0.05, P.tilt[1] - mix(0.8, 1.12, loose) + 0.14 * sw, P.tilt[2]]; P.squash = 1 + 0.06 * loose + 0.03 * Math.cos(phase) * loose;
+            // he swings from his hands like a bell: the feet last
+            P.over = [0.17 * sw, 0, 0]; P.pivot = W.R[1] - air;
+            const two = Math.round(w / 2) * 2, d = w - two, on = air < 0.17 ? E.io((0.42 - Math.abs(d)) / 0.2) : 0, toe = (Math.round(w / 2) + k) % 2 ? 'R' : 'L';
+            for (const [key, s, o] of [['R', -1, 0], ['L', 1, 0.5]]) {
+                const c = (w / 2 + o + k * 0.3) * TAU, miss = n === 'plinth' || n === 'quoin' ? 1 : 0.55; // two of them run on nothing
+                const f = { p: [s * 0.15, 0.09 + 0.1 * Math.sin(c * (miss > 0.9 ? 2 : 1)) + 0.05, 0.02 + 0.24 * miss * Math.cos(c * (miss > 0.9 ? 2 : 1)) - 0.16 * sw], pitch: 0.45 + 0.35 * Math.sin(c * (miss > 0.9 ? 2 : 1)), yaw: s * 0.1 };
+                if (key === toe && on > 0) { const g = { p: [s * 0.12, -air + Folk.onToe(0.55, S.shoeScale ?? 1), clamp(-d * 1.15, -0.42, 0.42)], pitch: 0.55 }; f.p = V.lerp(f.p, g.p, on); f.pitch = mix(f.pitch, g.pitch, on); }
+                P.feet[key] = f;
+            }
+            const f = (o, u) => { for (const q in o) P[q] = mix(P[q], o[q], u); }; f(EASY, 1); f({ brow: 0.75, mouth: -0.45, open: 0.55, browLift: 1.1, lid: 1.12 }, seg(air, 0.12, 0.4)); P.look = [0.25 * Math.sin(w * 0.8) + 0.1, mix(0.1, -0.8, loose)];
             return P;
+        }
+        // bar 48: up on both arms in one heave, until he stands on his hands' straight arms with his knees
+        // up, over her curl and out of the picture; only then the hands go, and the shoes after them
+        function climb(n, b, beat) {
+            const S = Folk.SPEC[n], P = carry(n, 47.999, beat), L0 = load(47.999), L = load(b), up = seg(b, 48.0, 48.19), on = seg(b, 48.46, 48.78, (x) => x), y0 = P.p[1] - L0[1], y = mix(mix(y0, LEDGE[0] + 0.02 - 0.17 * S.handScale + 0.97 * (S.arm[0] + S.arm[1]) - S.shoulder[1] - S.hip, up), 3.88, E.io(on));
+            P.p = [P.p[0] + L[0] - L0[0], L[1] + y, P.p[2] + L[2] - L0[2]]; P.over = [mix(P.over[0], 0, E.io(up * 3)), 0, 0]; P.squash = 1; P.look = [0, mix(-0.8, 0.8, up)]; P.tilt = [mix(P.tilt[0], 0.12, up), mix(P.tilt[1], -Q, up), 0];
+            for (const [k, s] of [['R', -1], ['L', 1]]) P.feet[k] = { p: V.lerp(P.feet[k].p, [s * 0.13, 0.3 + 0.12 * E.bump(on * 2 - (k === 'R' ? 0 : 1)), 0.16], up), yaw: s * 0.15, pitch: mix(P.feet[k].pitch, 0.25, up) };
+            const go = (o) => LEDGE[0] + 2.1 * E.io((b - 48.42 - o) / 0.2); grips(P, L, { y: { R: go(0), L: go(0.05) }, wide: 0.34 }); return P;
         }
         // on top of it, legs hanging over the edge; press 0..1
         const SEAT = { quoin: -6.3, plinth: -4.2, shim: 0.5, lug: 5.4 };

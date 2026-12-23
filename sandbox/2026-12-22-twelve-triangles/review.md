@@ -36,3 +36,35 @@ fitting together perfectly. You have total creative freedom.»
   the stone he carried; the bobbin's red was too near Tris's; a camera beyond z = 11 m sits inside
   the houses behind it.
 - **Cast approved by the user.** «The cast is approved, carry on with the sections.»
+
+### Round 3 · the whole film
+
+Seventeen sections animated in parallel on the shared base, then the first whole cut (720 px,
+silent) shown to three viewers who had not read the script: one for the story, one for the picture
+against the measured music, one for the image. 116 notes. Eight other animators then began to fix
+shots they had not drawn; the user set a limit («If you have not finished the video by four, better
+not to go on»), so they were stopped after some twenty minutes. What they had saved was looked at
+shot by shot and checked, and the lead finished four shots.
+
+| Seen | Changed |
+|---|---|
+| Nobody understood that weight is the number of triangles | One close, low shot: a man crushed by one smooth orange, another strolling by with a tower on a finger, and the wires of both lit for a beat |
+| Clapping that wears hands away read as passing triangles along | Pulled back: faces and hands together, one person after another |
+| Her reflection in the ball lay on its side | Upright, centred, held |
+| The cheek that no longer fits was hidden by a passer-by | A knock, a hand on the flat cheek, nobody in front |
+| Flat neighbours pulled out of the hole: dark boxes on dark boxes | From inside the hole, against its lit wall |
+| She follows an arm to where there is no hand: a stray camera | Her eyes, one arm to its blunt end beside her own five fingers, then all of them from above |
+| The dropped triangle was under the counter | It lands clear of it, and the hand closes on it |
+| The loose triangle was lost in every close shot | Lit from inside and drawn round in light |
+| Last haul: a man with empty hands, far away | Close, the triangle over his palms, the neighbours glad |
+| Four porters almost black | Light on their faces until they turn |
+| Taper stood between her nose and the cheek | Comes round from behind once the gift has gone over |
+| The signature was whole for 0.4 s | Whole with the last glint, and held 2.7 s, past the end of the track |
+
+Checks: `check-film` over the 6 750 frames: the counter is right wherever it is counted, nothing
+throws and nothing jumps; its one complaint, «camera under the ground» in bars 87–88, is the shot
+taken from inside the hole. Not counted by the script: 1 to 9 s of s02, s05, s07, s12, s14 and s17.
+
+**Known and left**: the horizon being hauled (bars 61–66) slides more than it is tugged; the
+parapet balls read as vases beside her boots; the ball in the last wide is cut by the frame; the
+long turning take keeps an even speed; many cameras still start from a standstill.

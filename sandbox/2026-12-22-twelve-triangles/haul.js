@@ -156,9 +156,14 @@ const Haul = (() => {
     }
     // haul 4: how far everybody is bent, 0..1: down on beat 1 with the heave, up again by beat 3
     const sag = (bar) => { const u = ((bar % 1) + 1) % 1; return u < 0.12 ? ease(u / 0.12) : 1 - ease((u - 0.3) / 0.4); };
-    // how far the hill has been dragged: things at depth z move so that on the screen of the
-    // frieze they stay locked to the runners, as if they were painted on the same strip
-    const horizon = (bar, z = -15) => Math.max(0, ran(bar)) * ((SOUTH - z) / (SOUTH - LANE));
+    // how far the hill has been dragged by the bar: one tug a beat. A frame after the shoulders it
+    // comes, two thirds of the way in four frames, and all but stops until the next one. Up to 63 the
+    // town goes in one piece; in the frieze a thing at depth z moves so that on its screen it keeps up
+    // with the runners, as if they were painted on the same strip
+    function horizon(bar, z = -15) {
+        const come = (v) => 1 - (1 - clamp(v)) ** 2.7, b = bar - 1 / 43; if (bar < 63) return [[62, 3.1], [62.25, 1.1], [62.5, 1.3], [62.75, 1.5]].reduce((s, [t, d]) => s + d * come((b - t) * 4), 0);
+        const v = Math.max(0, (b - 63) * 4), n = Math.floor(v); return (1.9 + (SPEED / 4) * (n - 0.45 + come(v - n))) * ((SOUTH - z) / (SOUTH - LANE));
+    }
 
     // haul 3, bars 66 to 66.75: the hill swung round behind the runners, until rig C sees it edge
     // on, one upright line over their heads. What Props.hill(F, …) takes; it stays edge on after

@@ -25,15 +25,25 @@ Film.segment({
         // half of a pole and how far its middle is ahead of the ball
         const POLE = { 1: [2.1, 0.35], '-1': [2.25, 0.5] }, CREW = { quoin: [1.22, 1, 0], shim: [1.5, -1, 1], plinth: [-1.22, 1, 1], lug: [-1.5, -1, 0] };
         // in the frieze the near two walk between the poles: so we see their faces and their fists
-        const RELIEF = { quoin: [1.62, 1, 0], shim: [1.5, -1, 1], plinth: [-1.62, 1, 1], lug: [-1.0, -1, 0] };
+        const RELIEF = { quoin: [1.62, 1, 0], shim: [2.3, -1, 1], plinth: [-1.62, 1, 1], lug: [-1.0, -1, 0] };
+        // before her eyes: nobody between us and the metal
+        const ASIDE = { quoin: [1.66, 1, 0], shim: [1.6, -1, 1], plinth: [-2.5, 1, 1], lug: [-2.6, -1, 0] };
         const TOUCH = 0.0898, W = 0.5, FACE = { lid: 0.75, brow: 0.9, mouth: -0.95 };
+        // where the ball is, the middle of its underside: Haul's, but in the last bar of the relief they
+        // have it over their heads, so that she stands whole under it, and then they bring it down before
+        // her eyes and hold it there: a mirror shows you upright only when you are as high as it is
+        const HIGH = [[29, 0.8], [29.17, 1.95], [29.3, 1.87], [30, 1.87]], EYES = [[30, 0.92], [30.17, 0.4], [30.25, 0.33], [30.34, 0.37], [30.72, 0.37], [30.8, 0.5], [30.93, 1.5], [31, 1.86]], NEAR = [[30, 2.2], [30.25, 1.74], [30.76, 1.72], [31, 0.75]];
+        function at(b) {
+            const L = Haul.at(1, b); if (b < 29 || b >= 31) return L;
+            return b < 30 ? [L[0], path(HIGH, b) - 0.045 * Haul.hit(1, b), L[2]] : [mix(0.12, 0, E.io((b - 30) / 0.25)), path(EYES, b), path(NEAR, b)];
+        }
         function load(b) {
-            const L = Haul.at(1, b), hit = Haul.hit(1, b), up = seg(b, 26.36, 26.5, E.in), ring = b > 26.5 ? Math.exp(-(b - 26.5) * 5) * Math.cos((b - 26.5) * 26) : 0;
+            const L = at(b), hit = Haul.hit(1, b), up = seg(b, 26.36, 26.5, E.in), ring = b > 26.5 ? Math.exp(-(b - 26.5) * 5) * Math.cos((b - 26.5) * 26) : 0;
             return { L, y: b < 26 ? 0.05 : b < 26.2 ? mix(0.05, L[1] + TOUCH, E.io((b - 26) / 0.2)) : L[1] + TOUCH, sag: 0.115 * up * (1 + 0.4 * hit + 0.9 * ring), hit };
         }
         function pole(b, side) {
             const o = load(b), lie = b < 25.9, [l, off] = POLE[side], z = (lie ? 2.7 : o.L[2]) + side * W, y = o.y + o.sag, x = (lie ? -3.6 : o.L[0]) + (b >= 27 && side > 0 ? 0.1 : off);
-            return [[x - l, y, z], [x + l, y, z], o.sag];
+            return [[x - l - (b >= 30 && b < 31 ? (side < 0 ? 1.15 : 0.9) : 0), y, z], [x + l, y, z], o.sag];
         }
         const on = (p, x) => Gang.poleAt(p, (x - p[0][0]) / (p[1][0] - p[0][0])); // the point of a pole at x
         function clock(b) {
@@ -41,11 +51,11 @@ Film.segment({
             return { kind: 'ball', s: STEP * n, hit, push: Math.max(hit, lead), squash: 1 - 0.06 * hit, lift: 0.085, phase: n / 2, since, rest: 1 - lead };
         }
         function bearer(n, b, beat) {
-            const cut = b >= 27, [x, side, k] = (cut ? RELIEF : CREW)[n], c = on(pole(b, side), (b < 25.9 ? -3.6 : Haul.at(1, b)[0]) + x), P = Gang.shoulder(n, c, cut ? -1 : side, { yaw: Q, beat, k, step: clock(b), h: b < 26.5 ? 0.45 + 0.4 * seg(b, 26.25, 26.5) : 0.98 });
+            const cut = b >= 27, [x, side, k] = (b >= 30 ? ASIDE : cut ? RELIEF : CREW)[n], c = on(pole(b, side), (b < 25.9 ? -3.6 : at(b)[0]) + x), P = Gang.shoulder(n, c, cut ? -1 : side, { yaw: Q, beat, k, step: clock(b), h: b < 26.5 ? 0.45 + 0.4 * seg(b, 26.25, 26.5) : 0.98 });
             P.lid = Math.min(P.lid, FACE.lid); P.brow = FACE.brow; P.mouth = FACE.mouth;
             // at the height of the hips a pole would cross their eyes: one stands up over it, the other goes under
             const hip = seg(b, 28.06, 28.18) * (1 - seg(b, 29.0, 29.07)); if (hip && n === 'quoin') { P.y = mix(P.y, 0.5, hip); P.squash = mix(P.squash, 0.93, hip); } if (hip && n === 'plinth') P.y = mix(P.y, 0.25, hip);
-            if (cut) P.tilt = [P.tilt[0], P.tilt[1] - 0.75 * seg(b, 29.02, 29.14), P.tilt[2]]; return P;
+            if (cut && b < 30) P.tilt = [P.tilt[0], P.tilt[1] - 0.75 * seg(b, 29.02, 29.14), P.tilt[2]]; return P;
         }
 
         // ── the last four steps: a bar across, over their heads, like men who lift weights ──
@@ -69,23 +79,19 @@ Film.segment({
         // ── ways ──
         const flat = (p) => [p[0], p[2]], P26 = Object.fromEntries(Object.keys(CREW).map((n) => [n, flat(bearer(n, 26.1, 104.4).p)])), F25 = Marks.at(25), F33 = Marks.at(33);
         const IN = {
-            quoin: way([[25.02, -4.7, 3.3], [25.3, -3.7, 3.75], [25.62, ...P26.quoin]], -Q, Q), shim: way([[25.02, -4.7, 2.1], [25.24, -3.6, 1.2], [25.5, ...P26.shim]], -Q, Q),
+            quoin: way([[25.02, -4.7, 3.6], [25.4, -3.5, 4.0], [25.72, ...P26.quoin]], -Q, Q), shim: way([[25.3, 0.5, 1.2], [25.55, -0.6, 1.45], [25.82, ...P26.shim]], -Q, Q),
             plinth: way([[25.02, -6.5, 3.3], [25.25, -6.1, 4.3], [25.62, ...P26.plinth]], Q, Q), lug: way([[25.02, -6.5, 2.1], [25.25, -6.1, 1.0], [25.62, ...P26.lug]], Q, Q),
         };
         const go = (n, K) => way([[K[0], ...flat(F25[n].p)], ...K.slice(1, -1), [K.at(-1), ...flat(F33[n].p)]], F25[n].yaw, F33[n].yaw);
+        // the relief is for the load and for her: the town keeps to the two ends of the square, Taper and the
+        // Egg by the lamp. When the ball is over her they all come
         const CROWD = {
-            egg: go('egg', [27.6, [28.35, 0.75, -3.4], [28.9, 2.55, -1.3], [29.35, 2.3, 0.75], [29.75, 1.1, 1.1], [30.0, 1.2, 1.1], [30.4, 3.6, 1.3], [31.1, 3.9, 1.3], 31.7]),
-            pear: go('pear', [27.5, [28.3, 0.35, -3.2], [28.8, -1.0, -0.9], [29.3, -1.35, 0.75], [29.75, -0.55, 1.2], [30.02, -0.6, 1.15], [30.45, -2.3, 0.95], [30.75, -2.75, 1.5], 31.2]),
-            jug: go('jug', [27.5, [28.35, -5.0, -3.4], [29.1, -3.2, -0.3], [29.75, -1.55, 0.95], [30.02, -1.65, 0.9], [30.45, -2.95, 1.0], 31]),
-            skittle: go('skittle', [27.3, [28.3, -5.3, -3.6], [29.3, -4.1, -0.6], 30.2]),
-            drum: go('drum', [26.4, [27.6, -4.0, -6.0], [28.7, 0.9, -5.0], [29.6, 4.6, -1.6], [30.3, 4.8, 0.2], [31.0, 4.5, 0.2], 31.7]),
-            bell: go('bell', [27.6, [28.5, 0.95, -4.6], [29.1, 3.3, -1.6], [29.8, 3.9, 1.7], [30.7, 3.4, 2.3], 31.3]),
-            bobbin: go('bobbin', [28.4, [29.4, 3.9, -4.2], [30.2, 5.4, -1.8], [31.2, 5.0, -1.5], 32.1]),
-            top: go('top', [28.2, [29.5, 1.5, -5.6], [30.6, -4.4, -5.7], [31.7, -5.2, -2.0], 32.7]),
-            bap: go('bap', [28.5, [29.9, 2.2, -5.5], [31.0, -3.2, -5.9], [31.9, -5.0, -3.2], [32.5, -4.0, -1.0], 32.95]),
-            taper: go('taper', [31.0, 32.4]),
+            skittle: go('skittle', [26.0, [26.8, -9.2, -6.2], [28.2, -9.2, -5.2], [30.6, -8.6, -4.2], [31.2, -7.0, -1.8], 32.3]), jug: go('jug', [25.9, [26.7, -9.0, -4.6], [28.2, -9.0, -4.4], [30.5, -8.0, -3.2], [31.3, -6.0, -0.6], 32.4]),
+            pear: go('pear', [25.1, [26.6, -8.8, -5.6], [30.4, -8.4, -1.4], [31.2, -5.6, 0.9], 32.4]), top: go('top', [25.05, [26.9, -8.6, -3.4], [30.7, -8.4, -2.2], 32.6]), bap: go('bap', [25.05, [27.0, -9.0, -4.6], [30.9, -7.8, -3.8], [31.8, -5.2, -2.6], 32.8]),
+            taper: go('taper', [25.6, [26.6, 5.7, -4.7], [30.9, 5.6, -4.7], [31.7, 4.2, -4.0], 32.5]), egg: go('egg', [25.1, [26.7, 4.3, -5.0], [30.6, 4.3, -5.0], [31.5, 4.6, -1.0], 32.4]),
+            bell: go('bell', [25.1, [26.7, 7.6, -4.6], [30.4, 7.4, -3.2], [31.4, 5.2, 0.6], 32.4]), drum: go('drum', [25.05, [26.9, 7.8, -6.2], [30.4, 7.8, -4.0], [31.4, 5.8, -1.2], 32.3]), bobbin: go('bobbin', [25.1, [26.6, 6.8, -5.8], [30.8, 6.8, -5.0], [31.8, 5.0, -2.6], 32.6]),
         };
-        const DOG = way([[25.3, 2.6, -5.9], [26.2, 5.3, -2.6], [27.1, 5.4, 3.0], [27.6, 3.2, 3.6], [28.32, -2.2, 3.6], [28.62, -4.4, 3.95], [28.85, -5.9, 4.4], [29.2, -8.0, 3.2], [29.7, -8.4, 0], [30.6, -7.0, -3.6], [31.6, -0.4, -5.6], [32.8, 1.2, -3.0]], -0.5, F33.purl.yaw);
+        const DOG = way([[25.3, 2.6, -5.9], [26.2, 6.6, -2.4], [27.1, 6.4, 3.2], [27.65, 3.9, 3.7], [28.05, 0.6, 3.75], [28.45, -2.2, 3.75], [28.8, -4.3, 3.7], [29.2, -7.0, 3.0], [29.8, -8.8, 0], [30.8, -7.0, -4.6], [31.8, -0.4, -5.6], [32.8, 1.2, -3.0]], -0.5, F33.purl.yaw);
         // away: the near two under the lens, backwards; the far two to the left with their pole
         const OUT = {
             quoin: way([[31.62, 1.72, 6.2], [32.2, -1.5, 5.6], [32.95, ...flat(F33.quoin.p)]], Math.PI, F33.quoin.yaw), plinth: way([[31.62, -1.4, 6.2], [32.2, -3.2, 5.4], [32.9, ...flat(F33.plinth.p)]], Math.PI, F33.plinth.yaw),
@@ -99,15 +105,18 @@ Film.segment({
         }
         // the thud: everybody in the air together, down one by one
         const jump = (n, b, k = 1) => { const h = Film.hash([...n].reduce((a, c) => a + c.charCodeAt(0), 0), 2), st = Song.bar(b) - Song.bar(31.2), T = 0.3 + 0.12 * h; return st <= 0 || st >= T ? 0 : k * 4.5 * st * (T - st); };
-        return { way, on, pole, bearer, press, clock, IN, OUT, carried, CREW, LAST, CROWD, DOG, jump, turn, load };
+        return { at, way, on, pole, bearer, press, clock, IN, OUT, carried, CREW, LAST, ASIDE, CROWD, DOG, jump, turn, load };
     },
     draw(F, S) {
-        const { V, frame, mm, mp } = EarlyCG, { clamp, mix, seg, path, E } = Film, CUT = [25, 27, 30, 31, 33.1], b = clamp(F.bar, CUT[F.i], CUT[F.i + 1] - 1e-6), Q = Math.PI / 2, L = Haul.at(1, b), C = [L[0], L[1] + 0.95, L[2]];
+        const { V, frame, mm, mp } = EarlyCG, { clamp, mix, seg, path, E } = Film, CUT = [25, 27, 30, 31, 33.1], b = clamp(F.bar, CUT[F.i], CUT[F.i + 1] - 1e-6), Q = Math.PI / 2, L = S.at(b), C = [L[0], L[1] + 0.95, L[2]];
 
         // ── the camera: Haul's, but in the turn it looks from her side ──
         F.style = Haul.style(1, b);
-        if (F.i === 2) { const u = F.sb, z = path([[0, 2.24], [0.12, 2.1], [0.5, 1.12], [0.88, 0.12], [1, 0]], u), x = mix(0.32, 0, u); F.cam = { eye: [x + 2.75, mix(1.42, 1.3, u), z - 2.45], at: [x - 0.12, mix(1.95, 2.15, u), z - 0.12], fov: 0.84 }; }
-        else F.cam = Haul.cam(1, F.i === 3 ? 31 + 2 * Math.max(0, path([[0, 0], [0.45, 0.06], [1.2, 0.62], [2, 1]], F.sb)) : b);
+        // over her shoulder, and as good as still: what there is to see is in the metal
+        if (F.i === 2) F.cam = { eye: path([[-0.2, [-2.6, 1.66, -1.16]], [0.3, [-2.44, 1.58, -0.96]], [1.2, [-2.26, 1.52, -0.8]]], F.sb), at: path([[-0.2, [0.34, 1.34, 1.42]], [0.3, [0.36, 1.3, 1.38]], [0.8, [0.36, 1.32, 1.34]], [1.1, [0.34, 1.62, 1.2]]], F.sb), fov: 0.84 };
+        // Haul's rig A a step to the left, so that she is not cut by the edge, and already moving when we come
+        else if (F.i === 0) { const K = [[24.8, [-1.6, 0.16, 4.62], [-6.9, 7.6, -7.4]], [25.3, [-1.45, 0.16, 4.5], [-5.6, 5.6, -4.6]], [25.75, [-0.35, 0.16, 3.66], [-3.8, 1.5, 1.6]], [26, [0.26, 0.17, 3.02], [-3.5, 0.95, 2.62]], [27.3, [0.38, 0.17, 2.93], [-3.4, 1.02, 2.62]]]; F.cam = { eye: path(K.map((k) => [k[0], k[1]]), b), at: path(K.map((k) => [k[0], k[2]]), b), fov: 0.84 }; F.cam.eye[1] -= 0.02 * Haul.hit(1, b); }
+        else F.cam = Haul.cam(1, F.i === 3 ? 31 + 2 * Math.max(0, path([[-0.2, 0], [0.45, 0.06], [1.2, 0.58], [2.25, 1]], F.sb)) : b);
         Marks.town(F);
         // the thud: what stands in the square leaves the ground too
         if (b > 31.2 && b < 31.5) for (const [n, k] of [['column', 'fountain'], ['basin', 'fountain'], ['water', 'fountain'], ['bowl', 'fountain'], ['trunk', 'tree'], ['leaves', 'tree'], ['lamp', 'lamp'], ...Plaza.ORANGES.map((_, i) => ['orange' + i, 'tree'])]) {
@@ -119,15 +128,15 @@ Film.segment({
         for (const n of Object.keys(S.CREW)) {
             let P;
             if (b < 26.15) {
-                const w = S.IN[n](b); P = Folk.stand(n, { p: w.p, yaw: w.yaw }); Folk.walk(P, w.m); Moves.look(P, b < 25.1 ? Ball.TOP : C); P = Moves.mix(Marks.pose(25, n, F.beat), P, seg(b, 25, 25.06));
+                const w = S.IN[n](b); P = Folk.stand(n, { p: w.p, yaw: w.yaw }); Folk.walk(P, w.m); Moves.look(P, b < 25.1 ? Ball.TOP : C); if (n !== 'shim') P = Moves.mix(Marks.pose(25, n, F.beat), P, seg(b, 25, 25.06)); // he comes in from the other side, behind the ball
                 P = Moves.mix(P, S.bearer(n, Math.max(b, 26), F.beat), seg(b, 25.78, 26.02));
-            } else if (b < 30) P = S.bearer(n, b, F.beat);
+            } else if (b < 30.76) P = S.bearer(n, b, F.beat);
             else {
-                const [x, side, k] = S.LAST[n], st = S.clock(Math.min(b, 31)), far = side < 0;
+                const [x, side, k] = (b < 31 ? S.ASIDE : S.LAST)[n], st = S.clock(Math.min(b, 31)), far = side < 0;
                 if (b < 31) P = S.press(n, S.on(S.pole(b, side), L[0] + x), Math.PI, { step: { ...st, s: st.s - 7 * Haul.STRIDE }, beat: F.beat, k, h: 0.98 });
                 else {
                     // the poles open: the ball goes down between them and pushes them apart
-                    const rise = 0.05 * E.io((b - 31.1) / 0.2), w = b > 31.2 ? 1 : Math.max(0.5, Math.sqrt(Math.max(0, 0.995 ** 2 - Math.max(0, C[1] - PY) ** 2))), zp = w + path([[31, 0], [31.1, 0.2], [31.2, 0.9], [31.36, 2.6], [31.62, 5.2]], b);
+                    const rise = 0.05 * E.io((b - 31.1) / 0.2), w = b > 31.2 ? 1 : Math.max(0.5, Math.sqrt(Math.max(0, 0.995 ** 2 - Math.max(0, C[1] - PY) ** 2))), zp = w + path([[31, 0], [31.07, 0.2], [31.16, 0.95], [31.27, 3.1], [31.42, 5.4], [31.62, 6.4]], b);
                     const f = S.carried(b), c = far ? V.lerp(f.line[0], f.line[1], n === 'lug' ? 0.08 : 0.93) : [x, PY + rise, zp];
                     const P1 = S.press(n, c, Math.PI, { step: { ...st, s: far ? 0 : 0.5 - zp, hit: 0, squash: 1 }, beat: F.beat, k, h: mix(0.9, 0.15, seg(b, 31.02, 31.3)) }); P = P1;
                     P.brow = mix(0.9, -0.2, seg(b, 31.05, 31.25)); P.browLift = 0.8 * seg(b, 31.05, 31.25); P.lid = 1; P.mouth = -0.2; P.open = 0.4 * seg(b, 31.1, 31.25);
@@ -159,12 +168,32 @@ Film.segment({
         { const w = S.DOG(b), P = Purl.stand({ p: w.p, yaw: w.yaw }); Purl.trot(P, w.m); P.wag = Purl.wag(F.beat); if (b > 27.9 && b < 28.8) Purl.duck(P, seg(b, 27.95, 28.15) * (1 - seg(b, 28.5, 28.7))); Purl.draw(F.people, P, Score.n('purl', F.t), { t: F.t }); }
 
         // ── she ──
-        const hush = F.i === 2 ? 1 : 0, T = Tris.play(Tris.stand(), hush ? 120 : F.beat, { amp: hush ? 0 : 1 }), q = Score.her(F.t).Q.handR ?? 0, duck = seg(b, 30.5, 30.9) * (1 - seg(b, 31.1, 31.25)), thud = b > 31.18 ? Math.exp(-(b - 31.2) * 9) * Math.sin(clamp((b - 31.18) / 0.3) * Math.PI) : 0;
-        T.y -= 0.24 * duck + 0.16 * thud; T.lockSwing = [T.lockSwing[0], T.lockSwing[1] - 0.8 * duck]; if (b >= 30 && b < 31.2) T.look = [0, 0.8];
-        if (b >= 31.2) { T.lid = mix(0.25, 1, seg(b, 31.98, 32.12)); const d = seg(b, 32.22, 32.34) * (1 - seg(b, 32.68, 32.8)); T.look = [0.1 * d, -0.85 * d]; T.tilt = [T.tilt[0] + 0.1 * d, T.tilt[1], T.tilt[2]]; T.blink = E.bump((b - 32.78) / 0.09); }
-        if (b < 31.2) { if (b > 30.55) Ball.hold(T, 0, { out: seg(b, 30.55, 30.95) }); Ball.meet(F, T, { p: C, ring: b < 31.17 }); } else Ball.dress(F, T);
-        // the curl comes up through the crown and the iron ring goes like a cork
-        if (b >= 31.17 && b < 31.75) { const st = Song.bar(b) - Song.bar(31.17), c = b < 31.2 ? C[1] : 1.24; F.live.within(mm(frame([-0.25 * st, Math.max(c, 1.24) + 6.4 * st - 4.5 * st * st, -1.1 * st], [0, 0, 0]), mm(frame([0, 1, 0], [st * 9, st * 5, 0]), frame([0, -1, 0]))), Ball.hook); }
-        Chip.strum(F.live, F.lines, T, { q });
+        // the strumming hand leaves the strings with the chip still in it and goes to `side`, the guitar to
+        // G1 (both in the frame `at`); 1 = there. Returns the chip
+        const aside = (P, k, at, [G0, G1], side, curl = 0.35, pole = [-1, -0.3, -0.4]) => {
+            const end = Chip.plectrum(P, { q }), B = Chip.unit(mm(Tris.rig(P).armR.H, frame([-0.1, 0.1, 0.03], [0, 0, -2.356])));
+            P.guitar = 'world'; P.G = mm(at, frame(V.lerp(G0[0], G1[0], k), V.lerp(G0[1], G1[1], k)));
+            P.hands = { ...P.hands, R: { M: Chip.glide(B, mm(at, side), k), curl: mix(0.62, curl, k), thumb: 0.9, pole } }; return mm(Chip.unit(Tris.rig(P).armR.H), mm(Chip.inv(B), end));
+        };
+        const hush = F.i === 2 ? 1 : 0, T = Tris.play(Tris.stand({ p: [F.i === 1 ? 0.42 : 0, 0, 0] }), hush ? 120 : F.beat, { amp: hush ? 0 : 1 }), q = Score.her(F.t).Q.handR ?? 0, duck = seg(b, 30.72, 30.95) * (1 - seg(b, 31.1, 31.25)), thud = b > 31.18 ? Math.exp(-(b - 31.2) * 9) * Math.sin(clamp((b - 31.18) / 0.3) * Math.PI) : 0;
+        T.y -= 0.24 * duck + 0.16 * thud; T.lockSwing = [T.lockSwing[0], T.lockSwing[1] - 0.8 * duck]; if (F.i === 1) { const w = seg(b, 29.0, 29.6); T.look = [mix(-0.85, 0, w), mix(-0.1, 0.9, w)]; } if (b >= 30 && b < 31.2) T.look = [0, 0.8 * seg(b, 30.76, 30.9)];
+        let chip = null;
+        if (b >= 31.2) { T.lid = mix(0.25, 1, seg(b, 31.98, 32.12)); 
+            // she has what she wanted, and she looks: the guitar is put aside, the hand feels how
+            // round her own side is, and she stays there while the counter waits
+            const d = seg(b, 32.16, 32.32) * (1 - seg(b, 32.7, 32.84)), pat = Math.sin(clamp((b - 32.42) / 0.16) * Math.PI) * d; T.look = [-0.85 * d, -0.9 * d]; T.tilt = [T.tilt[0] + 0.1 * d, T.tilt[1] - 0.16 * d, T.tilt[2] + 0.11 * d]; T.lockSwing = [T.lockSwing[0], T.lockSwing[1] - 0.25 * d];
+            if (d > 0) chip = aside(T, d, Tris.rig(T).b0, [[[-0.1, -0.27, 0.53], [-0.06, 0.05, 0.32]], [[0.4, -0.36, 0.56], [-0.06, 0.2, 1.12]]], Tris.palm([-0.6 - 0.05 * pat, -0.06, 0.24], [0.42, -0.5, 0.7], [0.75, 0.1, -0.6]), 0.22);
+            T.blink = E.bump((b - 32.78) / 0.09); }
+        if (b < 31.2) { if (b > 30.55) Ball.hold(T, 0, { out: seg(b, 30.55, 30.95) }); if (b < 30) Ball.meet(F, T, { p: C }); else if (b < 31) {
+                // she stops playing: the guitar comes down beside her, upright, and there is nothing
+                // between her and what she sees. In the metal she is where the lens finds her whole,
+                // facing us, and she goes up with the ball
+                const k = seg(b, 29.98, 30.2) * (1 - seg(b, 30.74, 30.96)), nod = 0.13 * seg(b, 30.42, 30.56) * (1 - seg(b, 30.72, 30.84));
+                const put = (P) => { P.tilt = [P.tilt[0], P.tilt[1], P.tilt[2] + nod]; return k > 0 ? aside(P, k, frame(P.p, [0, P.yaw, 0]), [[[-0.1, 0.97, 0.53], [-0.06, 0.05, 0.32]], [[0.84, 0.5, 0.2], [-0.05, 0.25, 1.5]]], frame([-0.76, 0.76 - 0.24 * duck, 0.06], [Math.PI, -0.35, 0])) : null; };
+                const a = -0.56, TV = Tris.play(Tris.stand({ p: [C[0] + Math.sin(a) * 1.72, C[1] - 1.32, C[2] - Math.cos(a) * 1.72], yaw: -a }), 120, { amp: 0 }); put(TV); TV.look = [0, 0]; chip = put(T); Ball.meet(F, T, { p: C, pose: TV, as: Score.her(F.t).Q, grow: 1.32, tint: 0.03 });
+            } else { Film.tris(F, T); Ball.draw(F, { p: C, ring: b < 31.17 }); } } else Ball.dress(F, T);
+        // the curl comes up through the crown and tips the iron ring off behind her
+        if (b >= 31.17 && b < 31.28) { const st = Song.bar(b) - Song.bar(31.17), c = b < 31.2 ? C[1] : 1.24; F.live.within(mm(frame([0.5 * st, Math.max(c, 1.24) + 1.3 * st - 6 * st * st, -2.9 * st], [0, 0, 0]), mm(frame([0, 1, 0], [-st * 7, 0, st * 2]), frame([0, -1, 0]))), Ball.hook); }
+        const edge = { lines: F.lines, eye: F.cam.eye }; if (chip) Chip.draw(F.live, chip, { edge }); else Chip.strum(F.live, F.lines, T, { q, edge });
     },
 });

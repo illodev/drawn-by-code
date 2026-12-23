@@ -27,12 +27,14 @@ const Marks = (() => {
     const FEET = { // the crowd at the foot of the arcade, out of everybody's way
         drum: at(-7.4, -7.2, 0.35), skittle: at(-6.3, -7.0, 0.3), jug: at(-5.3, -7.3, 0.2), egg: at(-0.1, -7.1, 0), bell: at(0.95, -7.3, -0.05), pear: at(1.95, -7.0, -0.1), bobbin: at(3.0, -7.3, -0.15), top: at(5.6, -7.1, -0.4), bap: at(6.7, -7.0, -0.45), taper: at(5.55, -5.6, -0.5) };
     const S = {
-        // −6: she is behind the arches at the left, the porters rest on the second and third piers
-        '-6': { tris: at(-6.3, -9.72, R), quoin: at(-3.26, -8.5, 0.35), plinth: at(-5.25, -7.95, 0.2), shim: at(-6.2, -8.5, 0.1), lug: at(-7.05, -7.7, 0.25) },
+        // −6: she is behind the arches at the left, the porters rest at the foot of the second and fourth
+        // piers; nobody at the third: the stone where her light is seen through it
+        '-6': { tris: at(-6.5, -9.72, R), quoin: at(-1.36, -8.5, -0.15), plinth: at(-2.25, -7.82, -0.55), shim: at(-6.4, -8.5, 0.35), lug: at(-5.98, -7.6, 0.5) },
         // 0: the band comes in; the porters are walking off to the left with their poles
-        0: { tris: TRIS, quoin: at(-3.4, 1.9, -R), plinth: at(-4.4, 2.3, -R), shim: at(-5.3, 1.9, -R), lug: at(-6.2, 2.3, -R) },
-        // 8: we are under the table; people round her in a loose ring
-        8: { tris: TRIS, bap: face(-1.1, 1.5), top: on(-68, 3.6), jug: on(-92, 3.9), bell: on(177, 4.1), pear: on(157, 3.2), egg: on(128, 3.5), skittle: on(100, 4.1), drum: on(74, 3.7), bobbin: on(50, 4.2), taper: face(3.1, -3.0), quoin: at(0.75, 4.25, -R), plinth: at(-0.75, 4.25, -R), shim: at(0.75, 5.75, -R), lug: at(-0.75, 5.75, -R) },
+        0: { tris: TRIS, quoin: at(-3.4, 1.9, -R), plinth: at(-4.4, 2.3, -R), shim: at(-5.0, 0.95, -R), lug: at(-6.15, 0.6, -R) }, // behind the bench, not through it
+        // 8: we are under the table, a porter at each corner of it and the middle open, so that she is
+        // whole between them; Bap by the case, where bar 10 wants him; nobody behind Quoin's shoes
+        8: { tris: TRIS, bap: face(2.05, 0.7), top: on(-68, 3.6), jug: on(-92, 3.9), bell: on(177, 4.1), pear: on(157, 3.2), egg: on(128, 3.5), skittle: on(-80, 5.2), drum: on(-112, 5.2), bobbin: on(150, 5.4), taper: face(3.1, -3.0), quoin: at(1.12, 4.05, -R), plinth: at(-1.12, 4.05, -R), shim: at(1.12, 5.95, -R), lug: at(-1.12, 5.95, -R) },
         // 25: the crowd draws back to the arcade; the porters at the start of the lane, under the ball's rope
         25: { tris: TRIS, ...FEET, quoin: at(-4.7, 3.3, -R), plinth: at(-6.5, 3.3, R), shim: at(-4.7, 2.1, -R), lug: at(-6.5, 2.1, R) },
         // 33: a half ring round her, open towards the lens, each reaching for something to give
@@ -56,13 +58,17 @@ const Marks = (() => {
         121: { tris: TRIS, ...FEET, quoin: at(-5.1, L, R), plinth: at(-8.3, -6.6, 0.45), shim: at(-2.0, -7.4, 0.05), lug: at(4.3, -7.6, -0.25) },
     };
     S[104] = S[95]; S[51] = { ...S[43] }; // at 51 the same places, everyone in the air (Gang.hop)
-    const PURL = { 8: face(1.9, 1.9), 25: at(2.6, -5.9, -0.5), 33: face(1.2, -3.0), 43: face(6.4, 1.2), 51: face(6.4, 1.2), 61: at(3.4, -5.6, -0.6), 69: at(4.6, -4.4, -0.7), 87: at(5.6, -5.2, -0.8), 112: on(20, 5.1), 121: at(1.2, -6.2, 0) };
+    const PURL = { 8: face(-1.75, 1.35), 25: at(2.6, -5.9, -0.5), 33: face(1.2, -3.0), 43: face(6.4, 1.2), 51: face(6.4, 1.2), 61: at(3.4, -5.6, -0.6), 69: at(4.6, -4.4, -0.7), 87: at(5.6, -5.2, -0.8), 112: on(20, 5.1), 121: at(1.2, -6.2, 0) };
     for (const b of Object.keys(PURL)) S[b].purl = PURL[b];
     // the cameras both sides of a cut must share, to the pixel
     const FRONT = { eye: [0.2, 1.6, 4.45], at: [-0.4, 1.6, 0], fov: 0.86 };
     const CAM = {
         '-16': { eye: [2.6, 2.75, 4.6], at: [0, 1.0, 0], fov: 0.84 }, // E: the twelve panes are a box only from here
-        8: { eye: [0.4, 0.35, 5.0], at: [-0.35, 0.95, 0], fov: 0.84 }, // under the stone table, whose middle is over (0, 5)
+        // under the stone table, whose middle is over (0, 5). `way`: the camera of bars 7 to 10 by
+        // beats, one move from the open square to a shoe and up to a face, through the cut
+        8: { eye: [0.3, 0.36, 6.0], at: [0.72, 0.98, 1.6], fov: 0.84, way: {
+            eye: [[27, [5.05, 0.78, 9.9]], [28, [4.45, 0.7, 9.2]], [30, [2.0, 0.5, 7.7]], [32, [0.3, 0.36, 6.0]], [33.6, [0.32, 0.24, 5.4]], [36.9, [0.42, 0.22, 5.2]], [38.3, [0.2, 0.42, 5.3]], [41, [0.1, 0.5, 5.4]]],
+            at: [[27, [2.6, 1.1, 5.2]], [28, [2.2, 1.08, 4.6]], [30, [1.05, 1.02, 3.1]], [32, [0.72, 0.98, 1.6]], [33.6, [0.86, 0.62, 2.6]], [36.9, [0.92, 0.52, 2.9]], [38.3, [0.86, 1.18, 3.3]], [41, [0.84, 1.2, 3.3]]], fov: 0.84 } },
         69: FRONT, // the approved front view, held for three bars
     };
     const get = (b) => { const m = S[b]; if (!m) throw new Error(`Marks: nothing at bar ${b}; there is ${Object.keys(S).join(', ')}`); return m; };
@@ -77,7 +83,7 @@ const Marks = (() => {
         b = Number(b); const bare = b >= 60, P = stand(b, n), m = get(b)[n];
         if (n === 'tris') {
             if (b === 0) return Chip.ready(Tris.play(P, beat), 1);
-            if (b === 95 || b === 104) { P.look = [0, 0.2]; return b === 95 ? Tris.play(sit(P), beat, { amp: 0.4 }) : sit(P); }
+            if (b === 95 || b === 104) { P.look = [0, 0.2]; if (b === 104) return sit(P); P.yaw -= 0.1; return Tris.play(sit(P), beat, { amp: 0.4 }); } // a little away from him, or the head of the guitar is in his face
             return Tris.play(P, beat);
         }
         if (b === 8 && Score.CROWD.includes(n)) return Moves.dance(n, beat, { p: [...m.p], yaw: m.yaw });
@@ -85,7 +91,7 @@ const Marks = (() => {
         if (b === 51) { P.p[1] += hop(n, beat); return Moves.look(P, [0, 1.2, 0]); }
         if (b === 61) return Gang.loop(n, { p: [...m.p], yaw: m.yaw, beat, k: ['quoin', ...Score.ROW].indexOf(n), bare, to: [m.p[0] - 1.6, 0.56, L], h: 0.35 });
         if (b === 69) return Moves.cheer(Moves.look(P, [0, 1.5, 0]), 1);
-        if (b === 95 || b === 104) { if (n === 'quoin') return Gang.sit('quoin', { at: [m.p[0] + 0.25, 0.42, m.p[2]], yaw: m.yaw, beat, press: 0.2 }); return b === 95 ? Moves.cheer(P, 1) : P; }
+        if (b === 95 || b === 104) { if (n === 'quoin') { const q = Gang.sit('quoin', { at: [m.p[0] + 0.25, 0.42, m.p[2]], yaw: m.yaw, beat, press: 0.2 }); if (b === 95) { q.tilt = [q.tilt[0] - 0.05, q.tilt[1] + 0.12, q.tilt[2] - 0.28]; q.look = [-0.8, -0.1]; } return q; } return b === 95 ? Moves.cheer(P, 1) : P; }
         if (b === 25 && Score.GANG.concat('quoin').includes(n)) return Moves.look(P, Ball.TOP);
         if (b === 33) return Moves.look(P, [0, 1.2, 0]);
         return P;

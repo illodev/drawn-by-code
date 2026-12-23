@@ -9,15 +9,15 @@ Film.segment({
         const free = (o = {}) => Tris.stand({ guitar: 'none', hands: { R: Tris.rest(-1), L: Tris.rest(1) }, ...o });
         // ── the line of the applause: x beats from 416. Lens and hands go to the right (towards
         // −z), the row comes to meet them; clap j falls on beat 1 + 2j
-        const X = -4.2, H = 0.97, CZ = (x) => path([[1, 3.3], [3, 2.14], [13, -1.02]], x, (v) => v), lens = (x) => path([[0, 3.08], [1, 2.82], [3, 1.96], [13, -1.2]], x, (v) => v);
+        const X = -4.2, H = 0.97, CZ = (x) => path([[1, 3.3], [3, 2.14], [13, -1.02]], x, (v) => v), lens = (x) => path([[0, 3.08], [1, 2.95], [3, 2.11], [13, -1.05]], x, (v) => v);
         const CLAPS = [1, 3, 5, 7, 9, 11, 13, 15], openness = (x) => { let a = -1, b = 1; for (const c of CLAPS) if (x >= c) { a = c; b = c + 2; } if (x < 1) return 1 - E.in(clamp((x - 0.45) / 0.55)); if (x >= 15) return 0.55 * E.io((x - 15.12) / 0.6); const u = (x - a) / (b - a); return u < 0.5 ? E.out(clamp((u - 0.045) / 0.4)) : 1 - E.in(clamp((u - 0.52) / 0.48)); };
-        // where the last clap is: to him, over the lens's shoulder
-        const END = { eye: [-3.48, 1.02, -0.81], pan: 0.8 }, dir = (a) => [-Math.cos(a), 0, Math.sin(a)], rt = (a) => [-Math.sin(a), 0, -Math.cos(a)], from = (d, r) => { const q = V.add(V.add(END.eye, V.mul(dir(END.pan), d)), V.mul(rt(END.pan), r)); return [q[0], 0, q[2]]; };
+        // where the last clap is: to him; the lens goes back past her and has them both, face to face
+        const END = { eye: [-2.25, 1.12, 1.3], pan: 0.06 }, dir = (a) => [-Math.cos(a), 0, Math.sin(a)], rt = (a) => [-Math.sin(a), 0, -Math.cos(a)], from = (d, r) => { const q = V.add(V.add(END.eye, V.mul(dir(END.pan), d)), V.mul(rt(END.pan), r)); return [q[0], 0, q[2]]; };
         // her: from the bench, up, along the line, and round to him
         const REACH = 0.74, seat = (beat) => { const m = Marks.pose(104, 'tris', beat), P = Object.assign(m, { guitar: 'none' }); P.shift = [P.shift[0] - 0.2, P.shift[1]]; for (const k of ['R', 'L']) P.feet[k] = { ...P.feet[k], p: [P.feet[k].p[0] - 0.14, ...P.feet[k].p.slice(1)] }; P.look = [0.1, -0.95]; P.lid = 1; return P; };
         const HER = (x) => {
-            const up = E.io((x - 1.05) / 1.5), turn = E.io((x - 0.9) / 1.8), back = E.io((x - 13.05) / 1.6), C = [mix(-4.62, X, up), H + 0.05 * (1 - up), CZ(x)], yaw = mix(mix(HALF, PI - 0.42, turn), 0.31, back), f = [Math.sin(yaw), 0, Math.cos(yaw)];
-            const A = V.sub([C[0], 0, C[2]], V.mul(f, REACH)), Z = from(1.15, 0.8), P = free({ p: V.lerp([A[0], 0, A[2]], Z, back), yaw }), S0 = seat(416 + x);
+            const up = E.io((x - 1.05) / 1.5), turn = E.io((x - 0.9) / 1.8), back = E.io((x - 13.05) / 1.6), C = [mix(-4.62, X, up), H + 0.05 * (1 - up), CZ(x)], yaw = mix(mix(HALF, PI - 0.78, turn), 0.5, back), f = [Math.sin(yaw), 0, Math.cos(yaw)];
+            const A = V.sub([C[0], 0, C[2]], V.mul(f, REACH)), Z = from(2.5, 0.82), P = free({ p: V.lerp([A[0], 0, A[2]], Z, back), yaw }), S0 = seat(416 + x);
             Tris.walk(P, 0.317 * clamp(x - 1, 0, 12.2) + 0.5 * back, { stride: 0.42, arms: false }); if (back > 0) { C[0] = P.p[0] + f[0] * REACH; C[2] = P.p[2] + f[2] * REACH; C[1] = H + 0.34 * back; }
             if (up <= 0) return { P: S0, C, yaw: S0.yaw + 0.1 };
             return { P: up < 1 ? Tris.blend(S0, P, up) : P, C, yaw };
@@ -40,7 +40,7 @@ Film.segment({
         };
         // ── the row: two a clap, coming along the line towards the music
         const ORDER = [...Score.ROW].reverse(), GO = [[5.0, -4.2], [5.0, 3.4], [4.3, 1.75], [5.2, 1.5], [4.6, 2.4], [6.0, 1.9], [4.9, 2.6], [3.9, 2.5], [4.2, 3.2], [3.4, 3.1], [3.6, 3.9], [3.0, 3.6], [2.6, 3.3]].map(([d, r]) => from(d, r));
-        const pairAt = (i) => { const j = i >> 1; return i < 2 ? [[-6.4, 1.22], [-5.65, 0.82]][i] : [-5.05 - 0.5 * (i % 2), CZ(1 + 2 * j) - (i === 12 ? 1.5 : 1.08) - (i % 2 ? 0.5 : 0)]; };
+        const pairAt = (i) => { const j = i >> 1; return i < 2 ? [[-6.4, 1.22], [-5.65, 0.82]][i] : [-5.05 - 0.5 * (i % 2), CZ(1 + 2 * j) - (i === 12 ? 1.3 : 0.98) - (i % 2 ? 0.52 : 0)]; };
         const place = (i, x) => {
             const j = i >> 1, xj = 1 + 2 * j, m = pairAt(i), z0 = 1.05 - 0.74 * i, x0 = -5.6 - (i % 2) * 0.55, len = m[1] - z0;
             if (x < xj) { const u = clamp(x / xj), e = mix(u, E.io(u), 0.5); return { p: [mix(x0, m[0], e), 0, z0 + len * e], s: len * e, v: 1 }; }
@@ -50,18 +50,19 @@ Film.segment({
         };
         const OUT = { plinth: 0.6, top: 0.62, jug: 0.58, pear: 0.6, bell: 0.57, egg: 0.58, drum: 0.54, lug: 0.6 }; // how far in front of them their hands clear their own girth
         const walker = (i, x) => {
-            const n = ORDER[i], xj = 1 + 2 * (i >> 1), w = place(i, x), near = E.io((x - xj + 1.3) / 0.8), after = E.io((x - xj - 1.0) / 1.6), end = E.io((x - 12.6) / 1.8), P = Folk.stand(n, { p: w.p, yaw: mix(mix(mix(0.62, 0.95, near), 1.25, after), 2.1, end) }); if (w.v) Folk.walk(P, w.s, { arms: false }); P.look = [mix(0.1, 0.5, near) * (1 - after), 0.1];
+            const n = ORDER[i], xj = 1 + 2 * (i >> 1), w = place(i, x), near = E.io((x - xj + 1.3) / 0.8), after = E.io((x - xj - 1.0) / 1.6), end = E.io((x - 12.6) / 1.8), P = Folk.stand(n, { p: w.p, yaw: mix(mix(mix(0.62, 0.95, near), 1.25, after), 1.0, end) }); if (w.v) Folk.walk(P, w.s, { arms: false }); P.look = [mix(0.1, 0.5, near) * (1 - after), 0.1];
             // the stumps held out for what is coming; then the first clap is theirs, on the beat between two of hers
             const own = [xj + 1, ...CLAPS.filter((c) => c > xj + 1)], o = (() => { let a = null, b = own[0]; for (const c of own) if (x >= c) { a = c; b = own[own.indexOf(c) + 1] ?? 99; } if (a === null) return near; const u = clamp((x - a) / Math.min(2, b - a)); return b === 99 ? 0.3 * E.io(u * 3) : Math.sin(PI * u) ** 0.8; })();
             if (n === 'taper') P.bend = { a: 0.85 * E.io(x / 0.9) * (1 - E.io((x - 5) / 3)), k: 1, at: 0.4, dir: -HALF };
             if (near > 0) { const A = { ...P, hands: { ...P.hands } }; Moves.clap(P, 0, { q: 1, u: x < xj + 0.5 ? 0.85 * o : 0.5 * o, reach: x < xj + 0.5 ? 0.62 : 0.5, ...(OUT[n] && { z: OUT[n] }) }); if (near < 1) { const r = Folk.rig(A); void r; for (const k of ['R', 'L']) P.hands[k] = near < 0.5 ? A.hands[k] : P.hands[k]; } }
-            if (x > xj + 0.6) { P.mouth = 0.8; P.browLift = 0.6; } P.blink = E.bump((x - xj - 0.75) / 0.45); return P;
+            if (x > xj + 0.6) { P.mouth = 0.8; P.browLift = 0.6; } P.blink = E.bump((x - xj - 0.68) / 0.36); return P;
         };
-        // ── the spray: every triangle of her hands is thrown to the right; the pair gets its
-        // hands and its eyes out of it, what is over goes on along the row
+        // ── the spray: every triangle of her hands is thrown to the right, low, at their wrists; first
+        // they have hands, and then out of those a thin line of them goes up and is a face, from the
+        // chin to the brow. On the next beat nothing is in the air and it opens its eyes
         const bits = new Map(); // the triangles a pair is owed, as [person, piece, index]
-        const owed = (j) => { let L = bits.get(j); if (L) return L; L = []; for (const i of [2 * j, 2 * j + 1]) if (i < 13) { const n = ORDER[i], P = Folk.stand(n), r = Folk.rig(P); for (const p of ['handR', 'handL', 'face']) { const c = Folk.piece(p, P, 1, r).n; for (let k = 0; k < c; k++) L.push([i, p, k]); } } L.sort((a, b) => Film.hash(a[2] * 7 + a[0], 3) - Film.hash(b[2] * 7 + b[0], 3)); bits.set(j, L); return L; };
-        const LAND = (m, n) => 0.42 + 0.5 * (m / n); // beats after the clap
+        const owed = (j) => { let L = bits.get(j); if (L) return L; L = []; for (const i of [2 * j, 2 * j + 1]) if (i < 13) { const n = ORDER[i], P = Folk.stand(n), r = Folk.rig(P); for (const p of ['handR', 'handL', 'face']) { const c = Folk.piece(p, P, 1, r), ys = Array.from({ length: c.n }, (_, k) => c.centre(k)[1]), lo = Math.min(...ys), hi = Math.max(...ys); for (let k = 0; k < c.n; k++) L.push([i, p, k, (ys[k] - lo) / (hi - lo)]); } } const w = (q) => (q[1] === 'face' ? 2 + q[3] : 0) + Film.hash(q[2] * 7 + q[0], 3) * (q[1] === 'face' ? 0.25 : 1); L.sort((a, b) => w(a) - w(b)); bits.set(j, L); return L; };
+        const LAND = (q, m, n) => (q[1] === 'face' ? 0.6 + 0.34 * clamp((m / n - 0.47) / 0.53) : 0.3 + 0.3 * (m / n)); // beats after the clap
         // ── what stands at the edge of the hole at 110, in the order in which they turn
         const RING = { taper: [-1.5, -1.15], bap: [-1.72, 0.12], top: [-0.65, -2.0], bell: [0.05, -2.75], pear: [0.75, -2.95], bobbin: [1.42, -2.75], egg: [2.1, -2.2], jug: [2.75, -1.45], skittle: [2.62, -0.5], drum: [1.2, -4.3], plinth: [3.5, -3.3], shim: [0.1, -4.6], lug: [4.5, -2.4] };
         return { X, H, END, dir, lens, CZ, CLAPS, openness, her, free, walker, place, owed, LAND, ORDER, RING, PI, HALF, clapHands };
@@ -72,24 +73,38 @@ Film.segment({
         const show = (P, { Q = Score.folk(P.who, F.t), only = () => true } = {}) => { P.eye = F.cam.eye; if (!(Q.front && Q.arms >= 0)) return Gang.show(F, P, { Q, only }); Gang.show(F, P, { Q, only: (p) => p !== 'arms' && only(p) }); if (only('arms')) Folk.part('arms', P, { ...Q, front: 0 }, Folk.rig(P), F.people); };
         // her hands are light from 107 on: drawn over in the colour of it, so that they are seen
         const glow = (T, w = 1.5, plays = false) => { const r = Tris.rig(T), open = (a) => (a.h.grip ? { ...a, h: { curl: 0.62, thumb: 0.6 } } : a), W = { path: (p, c, k, z) => F.lines.path(p.map((q) => V.lerp(q, F.cam.eye, 0.02)), '#d9fff4', k * w, z), line: () => {} }; Tris.light(W, T, { ...r, armR: open(r.armR), armL: open(r.armL) }, { ...Score.her(F.t).levels, arms: 1, legs: 1, boots: 1, guitar: 1, handL: 0, handR: plays ? 1 : 0 }, 0); if (plays) Chip.lightHand(F.lines, T, { col: '#d9fff4', width: 2.6 * w }); };
-        const player = (o) => { Film.folk(F, 'quoin', o.P); Chip.guitar(F.people, o.G); if (o.chip) Chip.draw(F.people, o.chip, { edge: { lines: F.lines, eye: F.cam.eye } }); if (o.string) Chip.string(F.lines, o.string.a, o.string.b, { amp: o.string.amp, t: F.t, width: 1.3, ghosts: 5, n: 24 }); };
+        const player = (o) => { Film.folk(F, 'quoin', o.P); if (o.chip) Chip.draw(F.people, o.chip, { edge: { lines: F.lines, eye: F.cam.eye } }); if (o.string) Chip.string(F.lines, o.string.a, o.string.b, { amp: o.string.amp, t: F.t, width: 1.3, ghosts: 5, n: 24 }); return Chip.guitar(F.people, o.G); }; // the 1 168 in his arms are hers to count
         const Q0 = Marks.at(104).quoin.p, plays = (o = {}) => Chip.guitarist(beat - 404, { p: [Q0[0], 0, Q0[2]], yaw: HALF, density: 4, joy: 1, ...o });
+
+        // her hands while they wear out: the core takes the triangles away in the order of the mesh,
+        // which leaves a hole where a finger was. Here it goes from the tips to the wrist: fine
+        // skin up to a line across the hand, coarse beyond it, as many as the score says
+        const worn = (T) => {
+            const st = Score.her(F.t), r = Tris.rig(T), L = { chrome: st.chrome, r }, a0 = F.live.n;
+            for (const p of ['handR', 'handL']) {
+                const d = st.deals.find((q) => q.part === p); if (!d) { Tris.part(p, T, st.Q[p], L, F.live); continue; }
+                const H = (p === 'handL' ? r.armL : r.armR).H, ax = [H[1], H[5], H[9]], run = (q) => { const m = Tris.part(p, T, q, L), y = Array.from({ length: m.n }, (_, i) => V.dot(m.centre(i), ax)); return { m, y, o: y.map((_, i) => i).sort((a, b) => y[a] - y[b] || a - b) }; };
+                const hi = run(d.a), lo = run(d.b), have = Film.planOf(d).reduce((k, f) => k + (F.t < f.dep ? 1 : 0), 0); let cut = lo.m.n; while (cut > 0 && (have + cut > hi.m.n || (cut < lo.m.n && have + cut > 0 && hi.y[hi.o[have + cut - 1]] < lo.y[lo.o[cut]] + 0.012))) cut--; if (!have) cut = 0;
+                for (let i = 0; i < have + cut; i++) F.live.take(hi.m, hi.o[i]); for (let i = cut; i < lo.m.n; i++) F.live.take(lo.m, lo.o[i]);
+            }
+            return F.live.n - a0;
+        };
 
         // ── she claps for him ──────────────────────────────────────────────────────────────────
         const applause = () => {
             const x = beat - 416, d = E.io(x / 1.3), t = E.io((x - 13.05) / 1.6), z = S.lens(x), eye = V.lerp(V.lerp([-2.8, 1.3, 3.08], [S.X + 2.4, S.H + 0.02, z], d), S.END.eye, t), a = S.END.pan * t;
-            F.cam = { eye, at: V.add(eye, V.add(V.mul(S.dir(a), 2.4), [0, -0.06 * (1 - d) + 0.12 * t, 0])), fov: mix(mix(0.75, 0.62, d), 0.66, t) };
-            Marks.town(F, { skip: ['fountain', 'jets', 'basin', 'bowl', 'column', 'water'] }); player(plays());
+            F.cam = { eye, at: V.add(eye, V.add(V.mul(S.dir(a), 2.4), [0, -0.06 * (1 - d) + 0.12 * t, 0])), fov: mix(mix(0.75, 0.68, d), 0.72, t) };
+            Marks.town(F, { skip: ['fountain', 'jets', 'basin', 'bowl', 'column', 'water'] }); const me = plays(); me.P.look = [mix(me.P.look[0], 0.8, E.io((x - 13.6) / 0.6)), me.P.look[1]]; const his = player(me);
             const HH = S.her(x), T = HH.P;
             // the row
             for (let i = 12; i >= 0; i--) {
-                const xj = 1 + 2 * (i >> 1), P = S.walker(i, x), q = Score.folk(ORDER[i], F.t); show(P, x > xj + 1.1 ? {} : { Q: { ...q, handL: 0, handR: 0, face: 0 } });
+                const xj = 1 + 2 * (i >> 1), P = S.walker(i, x), q = Score.folk(ORDER[i], F.t); show(P, x > xj + 0.96 ? {} : { Q: { ...q, handL: 0, handR: 0, face: 0 } });
             }
             const pairs = new Map(), target = (i, p) => { const key = i + p; if (!pairs.has(key)) { const P = S.walker(i, x), n = ORDER[i], Q = { ...Score.folk(n, F.t), handL: 1, handR: 1, face: 1 }; P.eye = F.cam.eye; pairs.set(key, Folk.part(p, P, Q, Folk.rig(P), EarlyCG.soup())); } return pairs.get(key); };
-            for (let j = 0; j < 7; j++) { const xj = 1 + 2 * j; if (x < xj || x > xj + 1.1) continue; const L = S.owed(j); L.forEach(([i, p, k], m) => { if (x - xj >= S.LAND(m, L.length)) { const s = target(i, p); if (k < s.n) F.people.take(s, k); } }); }
+            for (let j = 0; j < 7; j++) { const xj = 1 + 2 * j; if (x < xj || x > xj + 0.96) continue; const L = S.owed(j); L.forEach((o, m) => { const [i, p, k] = o; if (x - xj >= S.LAND(o, m, L.length)) { const s = target(i, p); if (k < s.n) F.people.take(s, k); } }); }
             // the spray
             for (let j = 0; j < 7; j++) {
-                const xj = 1 + 2 * j; if (x < xj || x > xj + 1.6) continue; const tj = Song.beat(416 + xj), TP = S.her(xj).P, L = S.owed(j), src = j < 4 ? [[j < 2 ? 'handR' : 'handL', 3]] : j === 4 ? [['handR', 2]] : j === 5 ? [['handL', 2]] : [['handR', 1], ['handL', 1]];
+                const xj = 1 + 2 * j; if (x < xj || x > xj + 1.2) continue; const tj = Song.beat(416 + xj), TP = S.her(xj).P, L = S.owed(j), src = j < 4 ? [[j < 2 ? 'handR' : 'handL', 3]] : j === 4 ? [['handR', 2]] : j === 5 ? [['handL', 2]] : [['handR', 1], ['handL', 1]];
                 const H = src.map(([p, q]) => Tris.part(p, TP, q)), all = H.reduce((s, h) => s + h.n, 0), N = j < 4 ? 450 : j < 6 ? 412 : 96;
                 for (let m = 0; m < N; m++) {
                     let k = Math.floor(((m + 0.5) / N) * all), h = 0; while (k >= H[h].n) k -= H[h++].n; const u0 = 0.03 + 0.16 * Film.hash(m, j), c = H[h].corners(k), col = Film.colorOf(H[h], k), r = Film.hash(m, j + 20), g = Film.hash(m, j + 40);
@@ -97,14 +112,16 @@ Film.segment({
                     const put = (pts, colr) => F.air.color(colr).look({ gloss: 0.5, single: 1 }).tri(...pts);
                     if (m < L.length) {
                         // for somebody: out of her palm, over in an arc, turning, and home
-                        const [i, p, q] = L[m], land = S.LAND(m, L.length), u = (x - xj - u0) / (land - u0); if (u <= 0 || u >= 1) continue; const G = target(i, p); if (q >= G.n) continue; const to = G.corners(q), e = Film.cen(to), w = seg(u, 0, 0.25), z = seg(u, 0.6, 1), v = mix(u, E.io(u), 0.4), K = spin(u * 0.6), at = V.add(V.lerp(o, e, v), [0.25 * (g - 0.3) * E.bump(u), (0.1 + 0.4 * r) * E.bump(u), (g - 0.5) * 0.3 * E.bump(u)]);
-                        put([0, 1, 2].map((k) => V.add(at, V.lerp(V.lerp(V.sub(c[k], o), K[k], w), V.sub(to[k], e), z))), V.lerp(col, Film.colorOf(G, q), seg(u, 0.35, 0.95)));
+                        const [i, p, q] = L[m], face = p === 'face', land = S.LAND(L[m], m, L.length), u = (x - xj - u0) / (land - u0); if (u <= 0 || u >= 1) continue; const G = target(i, p); if (q >= G.n) continue; const to = G.corners(q), e = Film.cen(to), w = seg(u, 0, 0.25), z = seg(u, 0.72, 1), K = spin(u * 0.6), j3 = (h) => [0.05 * (h - 0.5), 0.05 * (Film.hash(m, 60) - 0.5), 0.09 * (g - 0.5)];
+                        // a hand's goes straight there under the chins; a face's goes by the wrists as well, and then up
+                        const by = face ? mp(Folk.root(S.walker(i, x)), [0, 0.86, 0.62]) : null, v = u < 0.55 ? E.io(u / 0.55) * 0.5 : 0.5 + 0.5 * E.io((u - 0.55) / 0.45), at = face ? V.add(v < 0.5 ? V.lerp(o, by, v * 2) : V.lerp(by, e, v * 2 - 1), V.mul(j3(r), E.bump(u) * 1.6)) : V.add(V.lerp(o, e, mix(u, E.io(u), 0.4)), [0.2 * (g - 0.3) * E.bump(u), (0.16 * r - 0.1) * E.bump(u), (g - 0.5) * 0.16 * E.bump(u)]), thin = face ? mix(1, 0.5, seg(u, 0.3, 0.55)) : 0.85;
+                        put([0, 1, 2].map((k) => V.add(at, V.lerp(V.lerp(V.sub(c[k], o), V.mul(K[k], thin), w), V.sub(to[k], e), z))), V.lerp(col, Film.colorOf(G, q), seg(u, 0.35, 0.95)));
                     } else {
-                        const t = (x - xj - u0) * 0.447; if (t <= 0 || t > 0.62) continue; const at = [o[0] - (0.2 + 1.5 * r) * t, o[1] + (1.5 * g + 0.2) * t - 3.1 * t * t, o[2] - (3.0 + 3.2 * r) * t], w = seg(t, 0, 0.1), K = spin(t); if (at[1] < 0.02) continue; put([0, 1, 2].map((k) => V.add(at, V.lerp(V.sub(c[k], o), K[k], w))), col);
+                        const t = (x - xj - u0) * 0.447; if (t <= 0 || t > 0.5) continue; const at = [o[0] + (0.5 * r - 0.2) * t, o[1] + 0.3 * g * t - 3.6 * t * t, o[2] - (2.4 + 2.4 * r) * t], w = seg(t, 0, 0.1), K = spin(t); if (at[1] < 0.02) continue; put([0, 1, 2].map((k) => V.add(at, V.lerp(V.sub(c[k], o), K[k], w))), col);
                     }
                 }
             }
-            Film.tris(F, T, {});
+            F.her = Film.tris(F, T, { only: (p) => p !== 'handR' && p !== 'handL' }).n + worn(T) + his;
             if (x > 13.02) glow(T, 0.9 + 0.8 * t); F.mirrorAt = V.add(T.p, [0.2, 1.2, 0]);
         };
 
@@ -133,6 +150,8 @@ Film.segment({
                 for (const s of parts) { if (snap < 0.22 * (m / all) + 0.13) Folk.part(mine[parts.indexOf(s)], B, { ...q, cheekL: 0, cheekR: 0, hat: 0 }, rb, F.people); m += s.n; }
                 m = 0; for (const s of parts) for (let i = 0; i < s.n; i++, m++) { const v = E.back(clamp((snap - 0.22 * (m / all)) / 0.33), 1.6); if (v === 1) { F.people.take(s, i); continue; } const k = L[Math.floor((m / all) * L.length)], to = s.corners(i), c = k.c.map((p, j) => V.lerp(p, to[j], v)), n = V.cross(V.sub(c[1], c[0]), V.sub(c[2], c[0])); if (V.dot(n, V.sub(eye, c[0])) < 0) c.reverse(); F.people.color(V.lerp(k.col, Film.colorOf(s, i), clamp(v))).look({ single: 1 }).tri(...c); }
             }
+            // until the gift has gone over nobody stands on its line: Taper comes round from behind Bap
+            const come = clamp((x - 3.6) / 1.3); if (come < 1) { const e = [...O.taper.p], yw = O.taper.yaw, s = V.add(e, D([-1.5, 0, -1.5])); Moves.steps(O.taper, (v) => ({ p: V.lerp(s, e, v), yaw: yw }), come, 4); }
             show(O.taper);
         };
 

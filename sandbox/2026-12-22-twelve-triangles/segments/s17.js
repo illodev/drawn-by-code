@@ -3,7 +3,7 @@
 // away before it is dark, and walks home through the stone. The last thing seen answers the first:
 // one triangle that turns, is a face, is a line, and from behind is not there.
 Film.segment({
-    id: 's17', from: 125, to: 129.65,
+    id: 's17', from: 125, to: 130.9,
     shots: [[125, 'The ball keeps the round one, and the lamps are lit'], [126.5, 'She puts the guitar away and the light goes'], [127.8, 'A walk goes through stone']],
     setup() {
         const { V, frame, mm, mp } = EarlyCG, Z = Plaza.Z, back = Z - 0.55, HALF = Math.PI / 2, TAU = Math.PI * 2;
@@ -141,7 +141,7 @@ Film.segment({
             // it turns between finger and thumb: a face, a hairline, and from behind there is nothing
             const a = path([[275.8, 0.45], [276.35, -0.4], [276.9, 0.35], [277.55, 0], [277.8, 0.12], [278.0, 1.05], [278.083, 1.47], [278.167, HALF - 0.004], [278.21, HALF + 0.05], [278.6, 2.4]], t), y0 = Math.atan2(F.cam.eye[0] - C[0], F.cam.eye[2] - C[2]);
             if (t < 278.2) chip(candle(H, -1, y0 + a, END.roll * near), 0.96, true);
-            const name = 'illodev × Claude', n = Math.round(seg(t, 278.24, 278.56, line) * name.length), al = 1 - seg(t, 278.9, 279, line); if (n && al > 0) F.over.push((g) => { g.globalAlpha = al; EarlyCG.caption(g, name.slice(0, n), 1344 - EarlyCG.textWidth(name, 34), 992, 34, '#fdf6e4'); g.globalAlpha = 1; });
+            const name = 'illodev × Claude', n = Math.round(seg(t, 277.6, 278.12, line) * name.length), al = 1 - seg(t, 280.85, 281.2, line); if (n && al > 0) F.over.push((g) => { g.globalAlpha = al; EarlyCG.caption(g, name.slice(0, n), 1344 - EarlyCG.textWidth(name, 34), 992, 34, '#fdf6e4'); g.globalAlpha = 1; });
             F.fade = 1 - seg(t, 278.3, 278.9, line);
         };
         [ball, pack, home][F.i]();

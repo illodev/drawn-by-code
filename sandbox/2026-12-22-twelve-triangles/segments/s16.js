@@ -15,7 +15,7 @@ Film.segment({
 
         // ── one step a beat ────────────────────────────────────────────────────────────────
         function cross() {
-            F.cam = Haul.cam(5, F.bar); F.style = Haul.style(5, F.bar); Marks.town(F);
+            const QX = Marks.at(121).quoin.p[0]; F.cam = Haul.cam(5, F.bar, { zoom: 0.6, x: QX + 0.3 + (Haul.body(5, 123)[0] - QX) * 0.785 * (F.bar - 121) / 2 }); F.cam.at = V.add(F.cam.at, [0, -0.95 * V.len(V.sub(F.cam.at, F.cam.eye)) / Math.abs(F.cam.eye[2] - 1.1), 0]); F.style = Haul.style(5, F.bar); Marks.town(F); // close: one man, one triangle
             const u = F.bar - 121, T = tris(mix(1, 0.3, ease(u * 2))); Props.hook(T, 'L');
             const open = seg(F.bar, 122.35, 122.8); if (open > 0) T.hands.R = Chip.between(T, { ...T, hands: { ...T.hands, R: held(T, 0) } }, 'R', open); // she stops, and holds out her hand
             Film.tris(F, T); if (!open) Chip.lightHand(F.lines, T);
@@ -28,11 +28,11 @@ Film.segment({
             const f = b - Math.floor(b), k = Haul.hit(5, F.bar), away = E.bump(clamp((f - 0.12) / 0.8)); P.y -= 0.03 * k; P.tilt[0] += 0.16 + 0.05 * k; P.look = [0, -0.5 + 0.5 * away];
             const M = Chip.offer(P, { reach: 0.56 + 0.05 * away, high: 0.84 + 0.1 * away }), side = Math.floor(b) % 2 ? 1 : -1, c = Chip.org(M);
             // it stands over his palms like a leaf on edge, its painted side to us, and rocks
-            const up = Chip.scl(Chip.face([0.5 * side * (away - 0.35) + 0.15 * Math.sin(F.t * 5), 1, 0.1], [-0.42 + 0.2 * Math.sin(F.t * 2.1), 0.2, 0.9], V.add(c, [0.07 + 0.1 * away, 0.2 + 0.24 * away, 0.03])), Chip.SIZE.hand * 1.25);
+            const up = Chip.scl(Chip.face([0.5 * side * (away - 0.35) + 0.15 * Math.sin(F.t * 5), 1, 0.1], [-0.42 + 0.2 * Math.sin(F.t * 2.1), 0.2, 0.9], V.add(c, [0.05 + 0.06 * away, 0.13 + 0.12 * away, 0.03])), Chip.SIZE.hand * 1.25);
             Gang.sink(F, P); Film.folk(F, 'quoin', P); Chip.draw(F.people, up, edge());
-            for (const n of [...Score.CROWD, 'plinth', 'shim', 'lug']) { const Q = Marks.stand(121, n); Film.folk(F, n, Moves.look(Q, V.lerp([Q.p[0] + 3 * Math.sin(Q.yaw), 1.2, Q.p[2] + 3 * Math.cos(Q.yaw)], [x + 0.42, 1.1, z], ease(u * 2.5)), { k: ease(u * 2.5) })); }
+            for (const n of [...Score.CROWD, 'plinth', 'shim', 'lug']) { const Q = Marks.stand(121, n); Q.brow = -0.1; Q.browLift = 0.6; Q.mouth = 0.45; Film.folk(F, n, Moves.look(Q, V.lerp([Q.p[0] + 3 * Math.sin(Q.yaw), 1.2, Q.p[2] + 3 * Math.cos(Q.yaw)], [x + 0.42, 1.1, z], ease(u * 2.5)), { k: ease(u * 2.5) })); }
             // Purl the other way
-            const m = 0.84 * (b - 121 * 4), D = Purl.stand({ p: [3.4 - m * 0.993, 0, 1.13 - m * 0.12], yaw: Math.atan2(-0.993, -0.12) }); Purl.trot(D, m); Purl.wag(b); Purl.draw(F.people, D, Score.n('purl', F.t), { t: F.t });
+            const m = 0.84 * (b - 121 * 4), D = Purl.stand({ p: [8.9 - m * 0.993, 0, 1.93 - m * 0.12], yaw: Math.atan2(-0.993, -0.12) }); Purl.trot(D, m); Purl.wag(b); Purl.draw(F.people, D, Score.n('purl', F.t), { t: F.t });
         }
 
         // ── from his hand to hers ──────────────────────────────────────────────────────────

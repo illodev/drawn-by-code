@@ -12,38 +12,39 @@ Film.segment((() => {
     // pays and where they have withdrawn to by the cut. No `from`: their mark. Those who start
     // out of the picture start nearer than their mark, on the way round behind the others
     const COURT = {
-        bell: { pay: [20, 2.25], to: [-15, 4.8] }, pear: { pay: [-36, 2.1], to: [-39, 4.0] }, egg: { pay: [-5, 2.5], to: [-6, 3.5] },
+        bell: { pay: [20, 2.25], to: [22, 4.4], stay: 0.8 }, pear: { pay: [-36, 2.1], to: [-39, 4.0] }, egg: { pay: [-5, 2.5], to: [-6, 3.5] },
         jug: { pay: [-52, 2.6], to: [-51, 3.5] }, drum: { from: [62, 4.5], pay: [-24, 3.7], to: [-26, 4.3] }, skittle: { pay: [-44, 4.3], to: [-44, 5.0] },
-        bobbin: { from: [66, 4.9], pay: [9, 4.3], to: [9, 4.8] }, top: { pay: [-58, 3.8], to: [-59, 4.4] }, bap: { pay: [-30, 4.7], to: [-30, 5.3] }, taper: { from: [70, 5.4], pay: [-16, 5.4], to: [-16, 5.9] },
+        bobbin: { from: [66, 4.9], pay: [6, 4.4], to: [4, 5.0] }, top: { pay: [-58, 3.8], to: [-59, 4.4] }, bap: { pay: [-30, 4.7], to: [-30, 5.3] }, taper: { from: [70, 5.4], pay: [-16, 5.4], to: [-16, 5.9] },
     };
     // 35 to 37: the same court from the bench: metres from her towards the bench, metres to the
-    // right of the picture. They stand like a stalls audience, so that not one of them has a
-    // side to show; Taper alone, at the end of the row, is still a rim when we arrive
-    const AXIS = -50, stall = (d, s, k = 0.3) => { const p = V.add(V.mul(dir(AXIS), d), V.mul(dir(AXIS + 90), s)), h = Math.atan2(-p[0], -p[2]), h0 = (AXIS + 180) * D; return { p, yaw: h0 + k * (h - h0) }; };
-    const BACKS = { pear: stall(2.3, -2.2), egg: stall(2.4, -0.6), jug: stall(2.4, 1.0), skittle: stall(3.7, -2.9), drum: stall(3.7, -1.35), bobbin: stall(3.7, 0.2), top: stall(3.6, 1.75), bap: stall(5.0, -0.9), bell: stall(5.1, 0.85), taper: stall(4.6, 2.35, 1) };
+    // right of the picture, how high they clap. Two rows as wide as the picture, like a stalls
+    // audience, so that not one of them has a side to show: hands on the sky, shadows on the ground
+    const AXIS = -50, stall = (d, s, up) => ({ p: V.add(V.mul(dir(AXIS), d), V.mul(dir(AXIS + 90), s)), yaw: (AXIS + 180) * D, up });
+    const BACKS = { skittle: stall(2.5, -2.55, 0.5), pear: stall(2.6, -1.6, 0.6), egg: stall(2.3, -0.72, 0.4), bap: stall(2.4, 0.95, 0.6), bobbin: stall(2.5, 1.78, 0.5), taper: stall(2.4, 2.6, 0.2), jug: stall(3.9, -1.72, 0.6), drum: stall(4.0, -0.78, 0.7), bell: stall(3.9, 0.98, 0.7), top: stall(3.8, 1.9, 0.6) };
     const SOLD = (n) => (Score.SELL[n] - 33) * 4; // the beat of the shot on which an armful is let go
 
     // what they pay: NB triangles off their own back, that come round their sides into their hands
     // and leave for the heap (the Bell's go to her eyes, which is where we are)
     const PAID = 46, bit = (n, i) => { const s = Film.memo('s07 back of ' + n, () => Folk.piece('back', Folk.stand(n), 3)), k = Math.floor(((i + 0.5) / PAID) * s.n); return { c: s.corners(k), col: Film.colorOf(s, k) }; };
     const seat = (c, i, s = 0.055) => { const h = hash(i, 21), g = hash(i, 22), a = h * 6.283, r = 0.16 * Math.sqrt(g), p = V.add(c, [Math.cos(a) * r, 0.02 + 0.13 * hash(i, 23) * (1.2 - g), Math.sin(a) * r]), m = V.norm([h - 0.5, 0.9, hash(i, 26) - 0.5]), u = V.norm(V.cross([0, 0, 1], m)), v = V.cross(m, u), t = hash(i, 25) * 6.283; return [0, 1, 2].map((k) => V.add(p, V.add(V.mul(u, Math.cos(t + k * 2.0944) * s), V.mul(v, Math.sin(t + k * 2.0944) * s)))); };
-    // a triangle on its way that has two sides: we look into the sun here, and most show us the other one
-    const fly = (out, ...a) => { const n = out.n; Film.fly(out, ...a); const c = out.corners(n), col = Film.colorOf(out, n); out.single(n); out.color(col.map((v) => v * 0.9)).look({ gloss: 0.3, single: 1 }).tri(c[0], c[2], c[1]); };
+    // a triangle on its way: it has two sides, and what comes near the lens is no bigger in the picture
+    // than what is far, so that no triangle ever hides a face
+    const ONE = EarlyCG.soup(), fly = (F, ...a) => { ONE.n = 0; Film.fly(ONE, ...a); const m = ONE.centre(0), k = Math.min(1, V.len(V.sub(m, F.cam.eye)) / 1.9), c = ONE.corners(0).map((p) => V.lerp(m, p, k)), col = Film.colorOf(ONE, 0); F.air.color(col).look({ gloss: 0.3 }).tri(c[0], c[1], c[2]).color(col.map((v) => v * 0.9)).look({ gloss: 0.3, single: 1 }).tri(c[0], c[2], c[1]); };
     const put = (out, c, col) => out.color(col).look({ gloss: 0.3, single: 1 }).tri(c[0], c[1], c[2]).tri(c[0], c[2], c[1]);
     function purse(F, n, P, u, b, from) { // u: how far through their payment, b: the beat
         if (u <= 0.02) return; const c = Moves.armful(P), M = Folk.root(P), let1 = SOLD(n);
         for (let i = 0; i < PAID; i++) {
             const x = bit(n, i), g = 0.02 + (0.16 * i) / PAID, go = let1 - 0.1 + (0.45 * ((i * 0.618) % 1)), fl = 1.25 + 0.3 * hash(i, 30);
-            if (u < g) continue; if (u < g + 0.14) { const h = Math.floor(hash(i, 31) * 2) * 2 - 1, away = V.mul([Math.cos(P.yaw), 0, -Math.sin(P.yaw)], 0.75 * h); fly(F.air, x.c.map((q) => mp(M, q)), seat(c, i), x.col, x.col, (u - g) / 0.14, hash(i, 32), { lift: 0.05, side: away, scatter: 0.3, size: 0.9 }); continue; }
+            if (u < g) continue; if (u < g + 0.14) { const h = Math.floor(hash(i, 31) * 2) * 2 - 1, away = V.mul([Math.cos(P.yaw), 0, -Math.sin(P.yaw)], 0.75 * h); fly(F, x.c.map((q) => mp(M, q)), seat(c, i), x.col, x.col, (u - g) / 0.14, hash(i, 32), { lift: 0.05, side: away, scatter: 0.3, size: 0.9 }); continue; }
             if (b < go) { put(F.loose, seat(c, i), x.col); continue; }
-            if (n === 'bell' || b > go + fl) continue; const to = Props.coin(Math.floor(900 + 5200 * hash(i, 33) * (ORDER.indexOf(n) / 10))); fly(F.air, seat(from, i), to.c, x.col, to.col, (b - go) / fl, hash(i, 32), { lift: 0.3, scatter: 0.7, side: V.mul(dir(-18), 1.5) });
+            if (n === 'bell' || b > go + fl) continue; const to = Props.coin(Math.floor(900 + 5200 * hash(i, 33) * (ORDER.indexOf(n) / 10))); fly(F, seat(from, i), to.c, x.col, to.col, (b - go) / fl, hash(i, 32), { lift: 0.12, scatter: 0.7, side: V.mul(dir(-18), 1.2), size: 0.8 });
         }
     }
 
     function payer(F, n, b) {
         const c = COURT[n], s = SOLD(n), long = s < 6.2 ? 2.8 : 2.4, u = clamp((b - (s - 0.6 * long)) / long), M = Marks.at(33)[n], A = c.from ?? [Math.atan2(M.p[0], M.p[2]) / D, Math.hypot(M.p[0], M.p[2])], t1 = s - 0.35 * long;
         const way = (A, B) => (k) => polar(mix(A[0], B[0], k), mix(A[1], B[1], k)), metres = (A, B) => Math.hypot(B[1] - A[1], (B[0] - A[0]) * D * (A[1] + B[1]) / 2);
-        const t2 = s + 0.55, k0 = E.io(b / t1); let q = way(A, c.pay)(k0);
+        const t2 = s + 0.55 + (c.stay ?? 0), k0 = E.io(b / t1); let q = way(A, c.pay)(k0);
         let P = Folk.stand(n, { p: q.p, yaw: q.yaw }); if (b < t1) { const to = V.sub(polar(...c.pay).p, polar(...A).p), side = Math.atan2(to[0], to[2]) - P.yaw; Folk.walk(P, metres(A, c.pay) * k0 * Math.sign(Math.cos(side) + 0.3), { swing: 0.3 }); } Moves.look(P, EYES);
         if (u > 0) Moves.pay(P, u); const deep = 0.42 * E.bump((b - s - 0.2) / 1.7) + 0.4 * E.bump((b - 6.9) / 2.2) * (b > s + 1.6 ? 1 : 0);
         if (b > t2) { const k = clamp((b - t2) / Math.max(1, 8 - t2)), q = way(c.pay, c.to)(k), B = Folk.stand(n, { p: [...q.p], yaw: q.yaw }); Moves.backOff(B, 0.42 * (b - t2)); B.p = q.p; P.p = q.p; P.yaw = q.yaw; P = Moves.mix(P, B, E.io((b - t2) / 0.7)); }
@@ -75,11 +76,14 @@ Film.segment((() => {
     const purl = (F) => Purl.draw(F.people, Purl.stand({ ...Marks.at(33).purl, wag: Purl.wag(F.beat) }), Score.n('purl', F.t), { t: F.t });
 
     // ── the lamplighter: always his front to the square, both hands on the pole of his lamp ───
-    function lighter(F, { x, z, up, walked, shade, yaw }) {
-        const y = Props.slope(x, z), P = Folk.stand('taper', { p: [x, y, z], yaw }), run = 1 - up; Folk.walk(P, walked, { stride: 0.62 }); P.tilt = [0.16 * run - 0.12 * up, 0.12 * run, 0]; P.mouth = 0.8; P.look = [0, 0.8 * up];
-        const f = [Math.sin(P.yaw), 0, Math.cos(P.yaw)], l = [f[2], 0, -f[0]], o = V.add(P.p, V.add(V.mul(f, mix(0.42, 0.34, up)), [0, mix(1.5, 2.42, up) + 0.05 * run * Math.sin(walked * 5), 0])), M = frame(o, [0.12 + 0.1 * run, P.yaw, 0.1 * run]);
-        const g = 0.055; Folk.grab(P, 'R', V.add(mp(M, [0, 0.27, 0]), V.mul(l, -g)), { fingers: V.add(f, V.mul(l, 0.15)), palm: l, curl: 0.9 }); Folk.grab(P, 'L', V.add(mp(M, [0, -0.17, 0]), V.mul(l, g)), { fingers: V.add(f, V.mul(l, -0.15)), palm: V.mul(l, -1), curl: 0.9 });
-        const a = F.people.n; shell(F, P); Props.lantern(F, M); if (!shade) return;
+    function lighter(F, { x, z, up, walked, shade, yaw, reach = 2.42, warm = 1 }) {
+        const y = Props.slope(x, z), P = Folk.stand('taper', { p: [x, y, z], yaw }), run = 1 - up; Folk.walk(P, walked, { stride: 0.8 }); P.tilt = [0.16 * run - 0.12 * up, 0.12 * run, 0]; P.mouth = 0.8; P.look = [0, 0.8 * up];
+        const f = [Math.sin(P.yaw), 0, Math.cos(P.yaw)], l = [f[2], 0, -f[0]], o = V.add(P.p, V.add(V.mul(f, mix(0.66, 0.8, up)), [0, mix(1.5, reach, up) + 0.05 * run * Math.sin(walked * 5), 0])), M = frame(o, [0.12 + 0.1 * run, P.yaw, 0.1 * run]);
+        const g = 0.055; Folk.grab(P, 'R', V.add(mp(M, [0, 0.27, 0]), V.mul(l, -g)), { fingers: V.add(f, V.mul(l, 0.15)), palm: l, curl: 0.9, pole: [-0.1, -1, 0] }); Folk.grab(P, 'L', V.add(mp(M, [0, -0.17, 0]), V.mul(l, g)), { fingers: V.add(f, V.mul(l, -0.15)), palm: V.mul(l, -1), curl: 0.9, pole: [0.1, -1, 0] });
+        const a = F.people.n; shell(F, P); Props.lantern(F, M);
+        // the lamp lights the hands that carry it, and his face
+        const c = mp(M, [0, 1.15, 0]), W = EarlyCG.ST; for (let i = a; i < F.people.n; i++) { const d = V.sub(c, F.people.centre(i)), [p, q, r] = F.people.corners(i), w = 0.8 * warm * Math.max(0, V.dot(V.norm(V.cross(V.sub(q, p), V.sub(r, p))), V.norm(d)) + 0.25 * warm) / (0.35 + V.dot(d, d)); for (let k = 0; k < 3; k++) { const o = i * ST3 + k * W + 6; F.people.d[o] += 1.0 * w; F.people.d[o + 1] += 0.7 * w; F.people.d[o + 2] += 0.28 * w; } }
+        if (!shade) return;
         // his shadow lies up the hillside towards us: every triangle of him sent down the light
         const K = V.norm(Look.at(F.bar).keyDir), out = F.loose, fall = (p) => { let u = 0, v; const h = (t) => p[1] - K[1] * t - Props.slope(p[0] - K[0] * t, p[2] - K[2] * t); while (u < 9 && h(u) > 0) u += 0.3; v = Math.max(0, u - 0.3); for (let i = 0; i < 6; i++) { const m = (u + v) / 2; if (h(m) > 0) v = m; else u = m; } return [p[0] - K[0] * u, p[1] - K[1] * u + 0.035, p[2] - K[2] * u]; };
         const S = EarlyCG.soup(), n = F.people.n; S.within(M, () => S.all(F.cast[F.cast.length - 1].s)); out.color('#3c4840').look({ glow: 1 });
@@ -95,26 +99,24 @@ Film.segment((() => {
         (F, b) => {
             const o = E.io(b / 7.5), yaw = mix(0, -0.42, o), H = mix(20, -22, o) * D, nod = Math.cos(b * PI) * 0.008, eye = [Math.sin(yaw) * 0.04, 1.6 + nod, Math.cos(yaw) * 0.04];
             F.cam = { eye, at: [eye[0] + Math.sin(H) * 3, 1.24 + nod, eye[2] + Math.cos(H) * 3], fov: 0.95, roll: 0.012 * Math.sin(b * PI / 2) };
-            F.style = { ambUp: [0.62, 0.58, 0.6], ambDn: [0.5, 0.45, 0.46] };
+            F.style = { keyDir: V.norm([-0.72, 0.5, -0.62]), ambUp: [0.5, 0.47, 0.52], ambDn: [0.4, 0.36, 0.38] };
             town(F, 0.55 * (1 - seg(b, 6, 8)));
             for (const n of ORDER) { const { P, u, s } = payer(F, n, b); Gang.show(F, P); if (b < s + 2.2) purse(F, n, P, u, b, Moves.armful(payer(F, n, s).P)); }
             for (const n of ['quoin', 'plinth', 'shim', 'lug']) Gang.show(F, Moves.look(Marks.stand(33, n), [-1, 1, 2.2]));
             // our own hands on our own guitar; and what the Bell pays comes in at our eyes
-            const T = trisAt(F, yaw, [0, 0], 0.35), HANDS = ['guitar', 'arms', 'handL', 'handR']; Film.tris(F, T, { only: (p) => HANDS.includes(p) });
-            const d = Score.deals.find((x) => x.id === 'eyes2'), c = Moves.armful(payer(F, 'bell', 2).P); for (const f of Film.planOf(d)) { if (F.t < f.dep || F.t >= f.land) continue; const i = f.from, x = bit('bell', i % PAID), l = i % 2 ? 0.34 : -0.34, e = V.add(eye, [Math.cos(H) * l, 0.02 + 0.1 * (hash(i, 41) - 0.5), -Math.sin(H) * l]), B = seat(e, i, 0.04); fly(F.air, seat(c, i), B, x.col, x.col, (F.t - f.dep) / (f.land - f.dep), f.h, { lift: 0.35, scatter: 1.1, size: 0.55 }); }
+            const T = trisAt(F, H, [0, 0], 0.35); T.guitar = 'world'; T.G = mm(frame([eye[0], nod, eye[2]], [0, H, 0]), frame([-0.1, 0.97, 0.98], [-1.62, 0.1, 0.12])); const HANDS = ['guitar', 'arms', 'handL', 'handR']; Film.tris(F, T, { only: (p) => HANDS.includes(p) });
+            const d = Score.deals.find((x) => x.id === 'eyes2'), c = Moves.armful(payer(F, 'bell', 2).P); for (const f of Film.planOf(d)) { if (F.t < f.dep || F.t >= f.land) continue; const i = f.from, x = bit('bell', i % PAID), l = i % 2 ? 0.34 : -0.34, e = V.add(eye, [Math.cos(H) * l, 0.02 + 0.1 * (hash(i, 41) - 0.5), -Math.sin(H) * l]), B = seat(e, i, 0.04); fly(F, seat(c, i), B, x.col, x.col, (F.t - f.dep) / (f.land - f.dep), f.h, { lift: 0.62, scatter: 0.9, side: V.mul([Math.cos(H), 0, -Math.sin(H)], i % 2 ? 0.35 : -0.95), size: 1 }); }
         },
         // 35  the same moment from the bench: there is nobody
         (F, b) => {
-            const side = Film.path([[0, 0], [1.2, 0.35], [4, 1.35], [8, 2.0]], b), eye = V.add(V.mul(dir(AXIS), 8.5), V.mul(dir(AXIS + 90), side));
-            F.cam = { eye: [eye[0], 1.9, eye[2]], at: V.add(V.mul(dir(AXIS), 1.6), V.add(V.mul(dir(AXIS + 90), 0.45 + side * 0.3), [0, 0.62, 0])), fov: 0.84 };
+            const side = Film.path([[-1, -0.5], [4, 0], [9, 0.55]], b), eye = V.add(V.mul(dir(AXIS), 6.95 - 0.05 * b), V.mul(dir(AXIS + 90), side));
+            F.cam = { eye: [eye[0], 1.32, eye[2]], at: V.add(V.mul(dir(AXIS), 1.6), V.add(V.mul(dir(AXIS + 90), side * 0.55), [0, 1.22, 0])), fov: 0.84 };
             town(F, 0.55 * (1 - seg(b, 0, 1.2)));
             for (const n of ORDER) {
-                const m = BACKS[n], yaw = n === 'taper' ? Math.atan2(eye[0] - m.p[0], eye[2] - m.p[2]) - Film.path([[0, 106], [1.2, 121], [2.7, 140], [4, 152]], b) * D : m.yaw, P = Folk.stand(n, { p: [...m.p], yaw }), B = Folk.stand(n, { p: [...m.p], yaw }); Moves.clap(P, F.beat, { on: [2, 4] });
-                Moves.backOff(B, 0); shell(F, Moves.mix(B, P, seg(b, 0.15, 0.75))); if (SOLD(n) > 6.3) purse(F, n, B, 1, b + 8, Moves.armful(Moves.pay(Folk.stand(n, { p: [...m.p], yaw }), 0.6)));
+                const m = BACKS[n], P = Folk.stand(n, { p: [...m.p], yaw: m.yaw }), B = Folk.stand(n, { p: [...m.p], yaw: m.yaw }); Moves.clap(P, F.beat, { on: [2, 4], up: m.up });
+                Moves.backOff(B, 0); shell(F, Moves.mix(B, P, seg(b, 0.15, 0.75))); if (SOLD(n) > 6.3) purse(F, n, B, 1, b + 8, Moves.armful(Moves.pay(Folk.stand(n, { p: [...m.p], yaw: m.yaw }), 0.6)));
             }
-            const L = Gang.sit('lug', { at: [-5.35, 0.42, 3.3], yaw: PI / 2, beat: F.beat, press: 0.3 }), top = [-5.0, 2.7, 3.75], foot = [-4.85, 0.02, 3.85];
-            Folk.grab(L, 'R', V.add(V.lerp(foot, top, 0.44), [0, 0, 0.055]), { fingers: [1, 0, 0.1], palm: [0, 0, -1], curl: 0.9 }); Gang.show(F, L); Props.pole(F, foot, top);
-            const from = (i) => { const n = ORDER[i % 10], c = Film.memo('s07 back ' + n, (s) => Folk.piece('back', Folk.stand(n, { p: [...BACKS[n].p], yaw: BACKS[n].yaw }), 2)), k = Math.floor(hash(i, 9) * c.n); return { c: c.corners(k), col: Film.colorOf(c, k) }; };
+            const from = (i) => { const n = ORDER[i % 10], c = Film.memo('s07 back ' + n, (s) => Folk.piece('back', Folk.stand(n, { p: [...BACKS[n].p], yaw: BACKS[n].yaw }), 2)), k = Math.floor(hash(i, 9) * c.n); const m = c.centre(k); return { c: c.corners(k).map((p) => V.lerp(m, p, 0.4)), col: Film.colorOf(c, k) }; };
             purl(F);
             const T = trisAt(F, -0.75), bow = seg(b, 5.7, 6.4) * (1 - seg(b, 7, 7.9)); T.tilt = [T.tilt[0] + 0.42 * bow, T.tilt[1], T.tilt[2]]; T.lid = 1 - 0.5 * bow; T.blink = 0;
             Film.tris(F, T, { ends: { backs: from } });
@@ -133,15 +135,20 @@ Film.segment((() => {
             [['pear', -3.6, 4.0], ['skittle', -4.5, 4.9], ['egg', -4.5, 3.0], ['drum', -5.4, 4.1], ['bell', -3.8, 5.9]].forEach(([n, x, z]) => { const C = Folk.stand(n, face(x, z)); C.mouth = 0.9; Moves.look(C, [0, 1.2, 0]); Moves.clap(C, F.beat, { on: [2, 4] }); shell(F, C); });
             purl(F); Film.tris(F, trisAt(F, -0.35));
         },
-        // 39  the lit hill, and what there is behind it
+        // 39  the lit hill: we go along the street between the two rows with him, and at every beat
+        // his lamp goes up to one more window
         (F, b) => {
-            // along the street between the two rows, through a gap in the upper one, and on along the crest
-            const [x, z] = Film.path([[0, [-12.3, -18.35]], [1, [-8.4, -18.35]], [2, [-5, -18.35]], [3, [-1.75, -18.35]], [4, [1.2, -18.35]], [4.25, [1.5, -18.45]], [5.45, [3.45, -21.2]], [6.15, [3.85, -21.9]], [7.3, [6.0, -22.3]], [8, [7.5, -22.5]]], b), up = Math.max(seg(b, 3.5, 3.95) * (1 - seg(b, 4.25, 4.6)), seg(b, 5.4, 5.85) * (1 - seg(b, 6.15, 6.5)));
-            F.cam = Film.cam(b, { eye: [[0, [0.6, 1.7, 7.5]], [2, [2.4, 3.6, 5.2]], [4, [9.5, 12, -6]], [5, [12, 13, -17.5]], [6.1, [5.2, 9.2, -28.4]], [8, [7.9, 7.9, -26.6]]], at: [[0, [0, 5.4, -15]], [2, [0, 5.6, -16]], [4, [1, 5.4, -18]], [5, [2.6, 5.4, -19.5]], [6.1, [3.9, 7.1, -21.9]], [8, [7.3, 6.6, -22.4]]] });
-            Marks.town(F, { skip: ['hill', 'south'] }); Props.windows(F, Props.LIT + Math.min(8, 1 + Math.floor(b + 1e-4)));
-            lighter(F, { x, z, up, walked: x + 12.3 + 0.9 * seg(b, 4.25, 5.45), shade: b > 3, yaw: mix(0.72, 0.05, seg(b, 4.8, 5.8)) });
-            // the court has its back to us at first; from the hill they are all there again
-            ORDER.forEach((n, i) => { const [a, r] = [[-16, 2.7], [-35, 2.7], [38, 2.9], [-26, 3.7], [22, 3.7], [-54, 3.0], [56, 3.2], [42, 4.0], [-44, 3.9], [66, 4.1]][i], m = polar(a, r), P = Folk.stand(n, { p: m.p, yaw: Math.atan2(m.p[0] - 0.9, m.p[2] - 7.4) }); P.mouth = 0.9; Moves.clap(P, F.beat, { on: [2, 4] }); shell(F, P); });
+            const W = [-12.75, -8.9, -5.5, -2.25, 1.0, 4.6], k = Math.floor(b), u = b - k, x = mix(W[k], W[k + 1], E.io((u - 0.14) / 0.72)), up = 1 - seg(u, 0.12, 0.34) * (1 - seg(u, 0.62, 0.84)), y = Props.windowAt(Props.LIT + Math.round(b))[1];
+            F.cam = { eye: Film.path([[-1, [-15.4, 7.9, -12.7]], [0, [-13.8, 7.9, -12.7]], [2, [-4.8, 7.8, -12.7]], [4, [1.2, 7.7, -12.7]], [5, [3.6, 7.7, -12.7]]], b), at: Film.path([[-1, [-14, 6.1, -18.4]], [0, [-11.8, 6.1, -18.4]], [2, [-5, 6.1, -18.4]], [4, [1.0, 6.2, -18.4]], [5, [3.4, 6.2, -18.4]]], b), fov: 0.86 };
+            Marks.town(F, { skip: ['hill', 'south'] }); Props.windows(F, Props.LIT + 1 + Math.floor(b + 1e-4)); lighter(F, { x, z: -18.35, up, walked: x, yaw: mix(0.95, 0.4, up), reach: clamp(y - 1.12 - Props.slope(x, -18.35), 1.5, 2.55), warm: 0.3 });
+        },
+        // 40  and its back: nobody, two hands and a lamp going along the ridge
+        (F, b) => {
+            const x = Film.path([[-1, 1.2], [0, 3.4], [1, 5.0], [2, 6.9], [3, 8.8]], b), z = -22.1, y = Props.slope(x, z);
+            F.cam = { eye: Film.path([[-1, [2.6, 6.5, -25.5]], [3, [6.3, 6.4, -25.2]]], b), at: Film.path([[-1, [2.9, 7.5, -22]], [3, [7.0, 7.4, -22]]], b), fov: 0.84 }; F.style = { ambUp: [0.62, 0.58, 0.6], ambDn: [0.5, 0.44, 0.42] };
+            Marks.town(F, { skip: ['hill', 'south'] }); Props.windows(F, Props.LIT + 5 + Math.floor(b + 1e-4)); lighter(F, { x, z, up: 0.55 + 0.45 * (1 - seg(Math.abs(b - Math.round(b)), 0.16, 0.42)), walked: x, shade: true, yaw: 0.05, warm: 2.6 });
+            // down there they are, and he is not among them
+            ORDER.forEach((n, i) => { if (n === 'taper') return; const [a, r] = [[-16, 2.7], [-35, 2.7], [38, 2.9], [-26, 3.7], [22, 3.7], [-54, 3.0], [56, 3.2], [42, 4.0], [-44, 3.9]][i], m = polar(a, r), P = Folk.stand(n, { p: m.p, yaw: Math.atan2(m.p[0] - 0.9, m.p[2] - 7.4) }); P.mouth = 0.9; Moves.clap(P, F.beat, { on: [2, 4] }); shell(F, P); });
             purl(F); Film.tris(F, trisAt(F, 0));
         },
         // 41  the arcade lets go of its nine balls: from under the parapet back between her boots
@@ -175,7 +182,7 @@ Film.segment((() => {
     ];
     return {
         id: 's07', from: 33, to: 43,
-        shots: [[33, 'They pay and leave backwards'], [35, 'From the other side there is nobody'], [37, 'Quoin walks round one of them'], [39, 'The lit hill and its back'], [41, 'The arcade lets go of its balls'], [42, 'It leans back']],
+        shots: [[33, 'They pay and leave backwards'], [35, 'From the other side there is nobody'], [37, 'Quoin walks round one of them'], [39, 'The lit hill'], [40, 'And its back'], [40.5, 'The arcade lets go of its balls'], [42, 'It leans back']],
         draw(F) { SHOTS[F.i](F, F.sb * 4); },
     };
 })());
