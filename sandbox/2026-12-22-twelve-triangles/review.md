@@ -65,6 +65,11 @@ Checks: `check-film` over the 6 750 frames: the counter is right wherever it is 
 throws and nothing jumps; its one complaint, «camera under the ground» in bars 87–88, is the shot
 taken from inside the hole. Not counted by the script: 1 to 9 s of s02, s05, s07, s12, s14 and s17.
 
-**Known and left**: the horizon being hauled (bars 61–66) slides more than it is tugged; the
+The version sent to the user is 1440 × 1080; to meet the limit, everything
+after 162.5 s was drawn smaller, 1080 or 960 across, and scaled up. The render in
+the repo is 960 × 720 and silent. `review.mjs` was not run on the whole film.
+
+**Known and left**: when she is put down on the bench (215 s) the people who carried her are gone and
+only their shadows are left, with her still in the air; the horizon being hauled (bars 61–66) slides more than it is tugged; the
 parapet balls read as vases beside her boots; the ball in the last wide is cut by the frame; the
 long turning take keeps an even speed; many cameras still start from a standstill.
