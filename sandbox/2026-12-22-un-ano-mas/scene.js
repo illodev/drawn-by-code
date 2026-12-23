@@ -1,6 +1,7 @@
 // «Un año más», for the engine's own tools (preview, review, stills). The film is rendered by blender/ and film.py;
-// this scene shows its frames: node_modules aside, run `python film.py frames 0 960` first (see brief.md → How it is made).
-const DIR = '/sandbox/2026-12-22-un-ano-mas/out/frames/';
+// this scene shows its frames: node_modules aside, run
+// `python film.py frames 0 960 --no-brand --out out/frames-nb` first (see brief.md → How it is made).
+const DIR = '/sandbox/2026-12-22-un-ano-mas/out/frames-nb/';
 
 Motion.scene({
     fps: 24, duration: 40,
@@ -23,6 +24,6 @@ Motion.scene({
         const i = Math.min(959, Math.round(t * 24)), m = env.state.frames[i];
         if (m) return g.drawImage(m, 0, 0, 1080, 1920);
         g.fillStyle = '#f4f2ee'; g.fillRect(0, 0, 1080, 1920); g.fillStyle = '#222'; g.font = '34px sans-serif'; g.textAlign = 'center';
-        g.fillText('No frames yet: python film.py frames 0 960', 540, 960);
+        g.fillText('No frames yet: python film.py frames 0 960 --no-brand --out out/frames-nb', 540, 960);
     },
 });

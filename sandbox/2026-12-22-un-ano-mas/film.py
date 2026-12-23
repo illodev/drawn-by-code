@@ -42,10 +42,10 @@ def smoke(lin, cam, tops, t):
     if not 0 < t < 1.6: return lin
     vw, cx, cz = cam; ppm = W_ / vw; a = np.zeros((H_, W_), np.float32); yy = np.arange(H_, dtype=np.float32); xx = np.arange(W_, dtype=np.float32)[None]
     for i, (x, h) in enumerate(tops):
-        X, Z = proj(float(x), Y, float(h) + .007); v = ((H_ / 2 - (Z - cz) * ppm) - yy) / ppm; head = .012 + .085 * t; ok = (v > 0) & (v < head); u = np.clip(v / .09, 0, 1.2)
-        c = .0050 * u * np.sin(v * 95 - t * 5.5 + i * 2.1) + .0030 * u ** 2 * np.sin(v * 210 - t * 9 + i); w = .00035 + .0032 * u ** 1.3 + .0010 * t
-        d = np.exp(-(((xx - W_ / 2) / ppm + cx - X - c[:, None]) / w[:, None]) ** 2) * (.00035 / w[:, None]) ** .62 * (ok * np.clip((head - v) / .03, 0, 1) * np.clip(v / .004, 0, 1))[:, None]; a = np.maximum(a, d)
-    k = np.clip(a * .75 * (1 - seg(t, .55, 1.6)) * (1 - .3 * t), 0, 1)[..., None]; return lin * (1 - k) + np.array([.62, .60, .58], np.float32) * k
+        X, Z = proj(float(x) + .0009, Y, float(h) + .0042); v = ((H_ / 2 - (Z - cz) * ppm) - yy) / ppm; head = .012 + .085 * t; ok = (v > 0) & (v < head); u = np.clip(v / .09, 0, 1.2)
+        c = .0050 * u * np.sin(v * 95 - t * 5.5 + i * 2.1) + .0030 * u ** 2 * np.sin(v * 210 - t * 9 + i); w = .00060 + .0036 * u ** 1.3 + .0010 * t
+        d = np.exp(-(((xx - W_ / 2) / ppm + cx - X - c[:, None]) / w[:, None]) ** 2) * (.00060 / w[:, None]) ** .50 * (ok * np.clip((head - v) / .03, 0, 1) * np.clip(v / .003, 0, 1))[:, None]; a = np.maximum(a, d)
+    a = cv2.GaussianBlur(a, (0, 0), 1.6 * W_ / 1080); k = np.clip(a * 1.15 * (1 - seg(t, .6, 1.6)), 0, 1)[..., None]; return lin * (1 - k * np.array([.50, .46, .41], np.float32))      # against a white wall smoke is a shade, never a light
 
 
 def garland(era, b, n, base=1.25):
@@ -155,7 +155,7 @@ def frame(i):
 def finale(i, t, b):
     # one picture, bigger than the frame: the 1 burns its last bit of flag away, the arches take their black, and there is a word
     u = iq(seg(b, *M['pull'])) ; vw = math.exp(lerp(math.log(C_[0]), math.log(E_[0]), u)); cam = (vw, 0, lerp(C_[2], E_[2], (vw - C_[0]) / (E_[0] - C_[0]))) if 0 < u < 1 else (C_ if u == 0 else E_)
-    w = io(seg(b, 48, 51.4)); A, B = plate('E0', 8), plate('E1', 8); night = io(seg(b, 48, 52)); g = garland('old', b, '1', lerp(1.25, 1.7, night)); g.update({f'H{j}': 1.5 * out3(seg(b, 49 + j, 49.4 + j)) * (1 + .5 * (1 - seg(b, 49 + j, 50.2 + j))) if b > 49 + j else 0 for j in range(3)}); st = flame_state(t, (len(PH) - 1) * 3); g['A'] = lerp(1.55, 1.38, night) * WARM; g['F'] = .66 * st['gain'] * lerp(1, 1.12, night)
+    w = io(seg(b, 48, 51.4)); A, B = plate('E0', 8), plate('E1', 8); night = io(seg(b, 48, 52)); g = garland('old', b, '1', lerp(1.25, 1.7, night)); g.update({f'H{j}': 1.5 * out3(seg(b, 49 + j, 49.4 + j)) * (1 + .5 * (1 - seg(b, 49 + j, 50.2 + j))) if b > 49 + j else 0 for j in range(3)}); st = flame_state(t, (len(PH) - 1) * 3); g['A'] = lerp(1.55, 1.68, night) * (WARM * (1 - night) + np.array([1.10, .995, .895], np.float32) * night); g['F'] = .66 * st['gain'] * lerp(1, 1.12, night)
     near = 1 - io(seg(vw, .40, .485)); ppm = W_ / vw; zz = cam[2] - (np.arange(H_) - H_ / 2 + .5) / ppm; xx = np.abs((np.arange(W_) - W_ / 2 + .5) / ppm)
 
     def both(far, close):
