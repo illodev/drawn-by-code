@@ -22,7 +22,7 @@ def denoise(raw, alb, nor):
 
 
 def build(p, spp=24, threads=4):
-    s = Shelf(spp, threads); s.body(p.get('age', 0)); n = p.get('n', ''); mat = s.black if p.get('black') else None; tops = []
+    s = Shelf(spp, threads); s.body(p.get('age', 0)); n = p.get('n', ''); mat = s.paint if p.get('black') else None; tops = []
     if n:
         ws = [(-W / 2, W / 2) if c == '1' else digit_width(c) for c in n]; back = p.get('back', False)
         gaps = [.0095 + (.0160 if n[i + 1] == '1' else 0) + (.0165 * p.get('flag', 1) if back and n[i] == '1' else 0) for i in range(len(n) - 1)]   # a flag needs its room
@@ -57,7 +57,7 @@ def render(p, out, spp=24, threads=4):
         raise KeyError(n, names)
     alb, nor = np.ascontiguousarray(get('Denoising Albedo')[..., :3]), np.ascontiguousarray(get('Denoising Normal')[..., :3]); res = {}
     for g in s.groups: raw = np.ascontiguousarray(get('Combined_' + g)[..., :3]); res[g] = np.clip(denoise(raw, alb, nor), 0, 60000).astype(np.float16)
-    os.remove(tmp); np.savez(out, tops=np.array(tops, np.float32).reshape(-1, 2), spec=json.dumps(p), **res); print(f'{out}: {t1 - t0:.0f} s render, {time.time() - t1:.0f} s denoise, {list(res)}')
+    os.remove(tmp); np.savez(out + '.part.npz', tops=np.array(tops, np.float32).reshape(-1, 2), spec=json.dumps(p), **res); os.replace(out + '.part.npz', out); print(f'{out}: {t1 - t0:.0f} s render, {time.time() - t1:.0f} s denoise, {list(res)}')
 
 
 if __name__ == '__main__': render(json.loads(sys.argv[1]), sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 24, int(sys.argv[4]) if len(sys.argv) > 4 else 4)

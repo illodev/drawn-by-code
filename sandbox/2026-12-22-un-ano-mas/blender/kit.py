@@ -156,7 +156,8 @@ class Shelf:
         c.samples = spp; c.use_adaptive_sampling = False; c.use_denoising = False; c.max_bounces = bounces; c.caustics_reflective = c.caustics_refractive = False
         c.sample_clamp_indirect = 6; sc.render.threads_mode = 'FIXED'; sc.render.threads = threads; s.groups = []; s.wx = {}
         w = (.82, .805, .765); s.lacq = plain('lacquer', w, .33, coat=.25, fine=.000012); s.wall = plain('wall', w, .45, fine=.00002); s.front = plain('front', w, .34, fine=.000012)
-        s.black = plain('black', (.012, .012, .013), .30, coat=.35, fine=.000012); s.gap = plain('gap', (.02, .016, .012), .9); s.wick = plain('wick', (.004, .003, .0025), 1); next(n for n in s.wick.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = 0
+        s.black = plain('black', (.012, .012, .013), .30, coat=.35, fine=.000012); s.paint = plain('paint', (.010, .010, .011), .55, fine=.000012); next(n for n in s.paint.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = .16      # satin: a gloss edge mirrors the white wall and frays the letter
+        s.gap = plain('gap', (.02, .016, .012), .9); s.wick = plain('wick', (.004, .003, .0025), 1); next(n for n in s.wick.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = 0
         s.cable = plain('cable', (.012, .030, .018), .5); s.copper = plain('copper', (.80, .42, .22), .28, 1); s.clear = plain('clear', (.55, .57, .58), .3)
 
     # ── the furniture ──
