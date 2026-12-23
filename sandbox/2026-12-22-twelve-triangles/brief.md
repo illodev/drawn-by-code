@@ -7,7 +7,8 @@
 - **Purpose / audience:** a music video. The user: «Let's prepare a new video, as a music
   video in the vein of "Money for Nothing".»
 - **Status:** the whole film is animated (4:41, 4:3, cut to a track the user gave, kept in
-  `private/`); round 3 rendered, waiting for the user. The render in the repo is silent.
+  `private/`); the user likes it («It is really good, honestly») and chose to
+  see it on a tube television (`tools/tape.py`, round 4). The render in the repo is silent.
 - **Working title:** «Twelve Triangles» (a box, the simplest solid there is, takes twelve).
 - **One-line idea:** in a town where everything is made of triangles, a street musician of
   only twelve is paid in triangles; each one makes her rounder and the town that gave it

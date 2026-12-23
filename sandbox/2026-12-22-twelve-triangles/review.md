@@ -99,3 +99,8 @@ The user chose: «The tube television». The whole film then goes through `--loo
   shutting to a line and the line to one orange triangle, `--power 281.25`;
 - seven tracking slips, on hard cuts: 47.25, 75.875, 109.875, 133.083, 159.958, 190.333 and
   230.167 s. None in the last fifty seconds.
+
+Looked at: three frames of every six seconds, two slips at full size, and the switching on and off
+frame by frame. The picture is made of 486 lines here, so the parts of round 3 that were drawn smaller
+can no longer be told from the rest. The render in the repo is now this one: 800 × 600, silent (noise
+is heavy: the full-size copy is 330 MB).
