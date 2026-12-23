@@ -125,12 +125,13 @@ def digit_shape(ch, s):
         R = .215; cz = 1 - h - R; a1 = -38 * D; q = (R * math.cos(a1), cz + R * math.sin(a1))
         return line(arc(0, cz, R, 176 * D, a1) + [(-.205, h + .004), (-.205, h), (.235, h)]), 0
     if ch == '3':
-        r, R = .188, .220; return unary_union([line(arc(0, 1 - h - r, r, 158 * D, -90 * D)), line(arc(0, h + R, R, 90 * D, -160 * D))]), 0
+        r = .205; R = (1 - 2 * h - 2 * r) / 2; m = h + 2 * R; return unary_union([line(arc(0, 1 - h - r, r, 158 * D, -90 * D) + [(-.06, m)]), line([(-.06, m)] + arc(0, h + R, R, 90 * D, -160 * D))]), 0      # both bowls share one bar
     if ch == '4':
         ax, bx, bz = .070, -.225, .285; k = (ax - bx) / (1 - bz); up = 1.12; clip = Polygon([(-1, 0), (1, 0), (1, 1), (-1, 1)])
         return unary_union([line([(bx + k * (up - bz), up), (bx, bz), (.27, bz)]), line([(.115, .60), (.115, 0)])]).intersection(clip), ax
     if ch == '5':
-        R = .222; cz = h + R; A = arc(0, cz, R, 131 * D, -158 * D); return line([(.195, 1 - h), (-.138, 1 - h)] + A), .02
+        R = .225; cz = h + R; x0 = R * math.cos(122 * D) - h; q = 106 * D; px, pz = (R - h) * math.cos(q), cz + (R - h) * math.sin(q)      # the stem's foot is cut along the bowl
+        return unary_union([line([(x0, 1 - h), (.195, 1 - h)]), Polygon([(x0, 1), (x0 + 2 * h, 1), (x0 + 2 * h, pz + .02), (px, pz), (x0, pz - (px - x0) / math.tan(q) * -1)]), line(arc(0, cz, R, q, -158 * D))]), .02
     if ch in '69':
         R = .212; cz = h + R; tx, tz = .105, 1.02; d = math.hypot(tx, tz - cz); th = math.atan2(tz - cz, tx) + math.acos(R / d)
         g = unary_union([ring(cz, R), line([(tx, tz), (R * math.cos(th), cz + R * math.sin(th))])]).intersection(Polygon([(-1, 0), (1, 0), (1, 1), (-1, 1)]))
@@ -274,7 +275,7 @@ class Shelf:
         elif era == 'wire':
             g = lambda x: f(x) + .0035 * math.sin(x * 60 + seed) + .0015 * math.sin(x * 143); s.cord([(x, -.006, g(x)) for x in np.linspace(-.42, .42, 420)], .00028, s.copper)
             for k in range(-13, 14):
-                x = k * .026 + rg.uniform(-.004, .004); s.bulb(x, -.007, g(x) - .001, (1, .56, .20), G(k % 2), .0013, 16, rg.uniform(-3, 3), .0008, s.copper, .9)
+                x = k * .026 + rg.uniform(-.004, .004); s.bulb(x, -.007, g(x) - .001, (1, .56, .20), G(min(8, max(0, k + 4))), .0013, 16, rg.uniform(-3, 3), .0008, s.copper, .9)      # nine in the close framing: they will die one by one
 
     def star(s, x, z, R=.0225, y=-.019, seed=5):
         # a cardboard star folded along its points and wrapped in kitchen foil by someone aged five

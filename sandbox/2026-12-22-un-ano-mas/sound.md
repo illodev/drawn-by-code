@@ -64,9 +64,9 @@ new.
 | 23–26 | a hand on the strings, dead stop. One muted pluck at 24.5 | −32, −50 |
 | 26–30 | knocks on 26, 26.45, 26.9, 27.35, 27.8 with the end of the tune; full G; at 28.4 an inner voice leans (C over G) and at 29 it comes back to B. Only then the box starts to ask for the refrain: B at 29, D at 29.5, half a beat before the flames go out | −14 |
 | 30–32 | the band lets go, one breath of air | −26, −37 |
-| 32–37 | a clock every half beat; felt piano G · G G · G · F♯ over E, C, A, D in one or two cellos | −22 to −28 |
+| 32–37 | a clock: once a beat while 2010 stays (two of those ticks softer, with no photograph), then a tick per photograph, every quarter of a beat from 34.75; felt piano G · G G · G · F♯ over E, C, A, D in one or two cellos | −22 to −28 |
 | 37 | 2020: the clock alone; the piano and the echo of the room are gone 0.01 s before it, and only a trace of room tone (−58) stays | −30 |
-| 37.5–40 | 2021 has only the clock too, then the four guitar notes of the start, from far away | −31, −23 |
+| 38–40 | the clock again, five quick ticks (2021 to 2025), under the four guitar notes of the start, from far away | −31, −23 |
 | 40–42 | the garland again, on a pedal of strings | −17 |
 | 42–48 | verse, line 1 again, with string quartet and a soft bass. 47: everybody breathes in | −14 |
 | 48–52 | the refrain. Its first note is the last note of the verse line. Two strummed guitars, second voice as it is sung at home, cajón, castanets, tambourine, an anís bottle and a spoon, a small peal of bells | −11 / −10 |

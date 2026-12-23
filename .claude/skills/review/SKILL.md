@@ -33,8 +33,9 @@ hesitate between "it reads" and "it doesn't read", **it doesn't read**.
 
 - **Legibility:** every text stays on screen at least ~0.4 s per short word + 1 s, with
   enough contrast and without covering anything. Nothing important in the outer 5 % (in
-  vertical, keep the bottom 250 px and the top 150 free, where social apps put their
-  buttons).
+  vertical, 1080 × 1920, keep words and logos out of the bottom 320 px, the top 210 and the
+  right 120: names, captions and buttons of Reels and TikTok, by third-party guides of 2026;
+  a paid ad needs about twice as much below).
 - **Clarity:** every shot is understood without sound and without explanation, and what
   happens can be told in one sentence with a verb (if you can only describe the look, the
   action is missing). A single focus of attention at a time; if two things move, one
@@ -158,3 +159,5 @@ commit, so it shows which test produced which change.
 - 2026-11-16 · pier-pressure round 55 · A fix inside one shot of a finished film does not need the film rendered again: render that shot's frames alone (`--from`/`--to` at the frames where the shot starts and ends, read from the edit) and splice them in with ffmpeg (`[0:v]trim=end_frame=A[a];[1:v]…[b];[0:v]trim=start_frame=B[c];concat=n=3`, the mix as audio); then count the frames and compare a frame before, inside and after the piece with the old film. Thirty seconds instead of seven minutes. After any change to how a character ends a shot, look at the next shot that shows them (a contact sheet shows it: she ended on her board and the next shot still had her standing beside it).
 - 2026-11-17 · micrograph-test · A shot stuck above the gate with every body in place (a cross-match per body said ≤ 4 px) moved only when the difference was drawn with its sign after the gate's blur (ours lighter in red, darker in blue): rings round every body mean the edge profile is wrong, blobs mean the tone is, a gradient means the field is. Tile means were all within ±10 and said nothing. Make that map as soon as a second round of tuning does not halve the distance to the limit.
 - 2026-11-17 · micrograph-test · An overlay of ours that the reference lacks (a scale bar) is flagged by the gate as «too busy» where it sits: leave it in the measured frame and say so in review.md rather than mask it or hide it at the match instant; the mask is only for what must not be copied.
+- 2026-12-23 · un-ano-mas · Reviewers who did not make the film found some forty faults the author had stopped seeing, four of them must-fix (text under the apps' own interface, a jump of light in the middle of the last move, a story beat that could be read as a death). Give one of them the film only as its audience gets it (a phone, no sound, once) and ask what they understood, not what is wrong; and give every finding to a sceptic who measures it on the frames and says whether it shows at speed or only paused: that orders the work.
+- 2026-12-23 · un-ano-mas · An object that stands for a person cannot simply stop: candles that go out at 18 before six seconds of empty shelf were read as a death. When a symbol disappears, one plain line says where the person went, in the words the film already uses («Su primera Navidad» → «Su primera Navidad fuera»), and it becomes the best line of the film instead of a hole in it.

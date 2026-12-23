@@ -5,6 +5,7 @@ import PyOpenColorIO as ocio
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); EXP = os.path.dirname(HERE); ROOT = os.path.dirname(os.path.dirname(EXP))
 CAM_D, CAM_Z, REF, Y = 2.4, .24, -.0425, -.035
+KNEE, GLASS = .12, .29
 VIEWS = {'C': (.210, 0, .055), 'E': (.505, 0, -.030), 'F': (.090, 0, -.1153), 'R': (.210, 0, .0133), 'I': (.044, 0, .0790)}
 
 
@@ -55,19 +56,21 @@ def _body(img, cam, x, h, st, size):
     vc = np.clip(v, 0, 1); R = np.interp(vc, _z, RAD) * FR + 1e-7; ctr = (st['lean'] * vc ** 1.8 + st['wob'] * np.sin(vc * 5.5) * vc) * FH + .0006 * np.exp(-((vc - .1) / .15) ** 2)
     q = (u - ctr) / R; inside = (np.abs(q) < 1) & (v > 0) & (v < 1); ch = np.sqrt(np.maximum(0, 1 - q * q)) * inside
     ya, yb, xa, xb = max(0, y0), min(H_, y0 + m), max(0, x0), min(W_, x0 + n); down = lambda a: a.reshape(m, ss, n, ss, -1).mean((1, 3))
-    return q, vc, ch, down, (slice(ya, yb), slice(xa, xb)), (slice(ya - y0, yb - y0), slice(xa - x0, xb - x0))
+    return q, vc, ch, (u, v * FH), down, (slice(ya, yb), slice(xa, xb)), (slice(ya - y0, yb - y0), slice(xa - x0, xb - x0))
 
 
 def flame_glow(lin, cam, x, h, st, size=1.0, power=1.0):
     # its energy, in linear light: only there so that the lens has something to bloom with
-    q, vc, ch, down, F, L = _body(lin, cam, x, h, st, size); d = ch ** 1.15 * sm(.05, .42, vc) * (1 - .45 * sm(.72, 1.0, vc)); lin[F] += down(d[..., None] * np.array([1.0, .52, .125], np.float32) * 5.2 * power)[L]
+    q, vc, ch, _, down, F, L = _body(lin, cam, x, h, st, size); d = ch ** 1.15 * sm(.05, .42, vc) * (1 - .45 * sm(.72, 1.0, vc)); lin[F] += down(d[..., None] * np.array([1.0, .52, .125], np.float32) * 5.2 * power)[L]
 
 
 def flame_paint(img, cam, x, h, st, size=1.0, a=1.0):
     # the flame as film shows it, laid on the developed frame: blue and clear at the wick, orange at the edge, pale gold in the heart
-    q, vc, ch, down, F, L = _body(img, cam, x, h, st, size); wick = np.exp(-(q / .55) ** 2) * (1 - sm(.10, .34, vc))
+    q, vc, ch, (du, dv), down, F, L = _body(img, cam, x, h, st, size); wick = np.exp(-(q / .55) ** 2) * (1 - sm(.10, .34, vc))
     heat = np.clip(ch ** 1.35 * (1 - .55 * wick) * (.35 + .65 * sm(.02, .34, vc)) * (1 - .42 * sm(.62, 1.0, vc)) * 1.08, 0, 1); col = np.stack([np.interp(heat, RAMP[:, 0], RAMP[:, k]) for k in (1, 2, 3)], -1)
     al = np.clip(ch ** 1.05 * 1.12, 0, 1) * (.18 + .82 * sm(.02, .30, vc)) * (1 - .45 * wick); blue = (1 - sm(.03, .17, vc)) * np.clip(np.abs(q), 0, 1) ** 1.5 * (ch > 0); col = col * (1 - .75 * blue[..., None]) + np.array([.42, .55, 1.0]) * .75 * blue[..., None]; al = np.maximum(al, blue * .38 * np.minimum(1, ch * 3))
+    uw = np.interp(dv, (-.0012, .0008, .0030, .0052), (-.0004, -.0004, -.00005, .0007)); wk = (.88 * np.exp(-((du - uw) / .00058) ** 4) * sm(-.0015, -.0010, dv) * (1 - sm(.0048, .0056, dv)))[..., None]      # the wick is drawn back over the glow, charred, and only its end glows
+    em = np.exp(-((du - .0006) / .00050) ** 2 - ((dv - .0048) / .0008) ** 2)[..., None]; col = col * (1 - wk) + np.array([.13, .070, .050]) * wk; col = col * (1 - em) + np.array([1.0, .45, .12]) * em; al = np.maximum(np.maximum(al, wk[..., 0]), .92 * em[..., 0])
     A = down((al * a)[..., None].astype(np.float32)); K = down((col * (al * a)[..., None]).astype(np.float32)); A, K = (cv2.GaussianBlur(z.reshape(z.shape[0], z.shape[1], -1), (0, 0), 1.15 * max(.5, img.shape[1] / 1080)) for z in (A, K)); A = A.reshape(*A.shape[:2], 1); img[F] = img[F] * (1 - A[L]) + K[L]
 
 
@@ -105,7 +108,29 @@ def ink(lin, mask, a=1.0, col=(.014, .014, .016), alb=(.82, .805, .765)):
 
 
 class Plate:
-    def __init__(s, path): z = np.load(path); s.tops = z['tops']; s.spec = json.loads(str(z['spec'])); s.L = {k: z[k].astype(np.float32) for k in z.files if k not in ('tops', 'spec')}; s.view = VIEWS[s.spec.get('view', 'C')]; s.key = None; s.mips = {}
+    def __init__(s, path): z = np.load(path); s.tops = z['tops']; s.spec = json.loads(str(z['spec'])); s.L = {k: z[k].astype(np.float32) for k in z.files if k not in ('tops', 'spec')}; s.view = VIEWS[s.spec.get('view', 'C')]; s.key = None; s.mips = {}; s.mixed = (None, {}); s.retouch()
+
+    def retouch(s):
+        # what any catalogue photograph goes through before it is used
+        h, w = next(iter(s.L.values())).shape[:2]; pv, px, pz = s.view; ppm = w / pv; at = lambda *p: (lambda X, Z: ((X - px) * ppm + w / 2, h / 2 - (Z - pz) * ppm))(*proj(*p))
+        def box(u, v, l, r, t, b): return slice(max(0, int(v - t * ppm)), max(0, min(h, int(v + b * ppm) + 1))), slice(max(0, int(u - l * ppm)), max(0, min(w, int(u + r * ppm) + 1)))
+        for x, z in s.tops:                                                # a wick inside a flame is charred: the flame's own light must not paint it orange
+            q = box(*at(float(x), Y, float(z)), .0014, .0026, .0078, 0); A = s.L['A'][q].max(-1)
+            if A.size: ref = np.percentile(A, 85); k = np.clip((.62 * ref - A) / (.34 * ref), 0, 1)[..., None]; [s.L.__setitem__(n, a) or a.__setitem__(q, a[q] * (1 - .97 * k)) for n, a in s.L.items() if n[0] == 'F']
+        if s.spec.get('star'):                                             # sparks one pixel wide are the renderer's, not the foil's
+            q = box(*at(0, -.019, .2125), .029, .029, .029, .029)
+            if q[0].stop > q[0].start:
+                for a in s.L.values():
+                    c = np.ascontiguousarray(a[q]); m = cv2.medianBlur(c, 5 if ppm > 3500 else 3); hot = np.clip((c.max(-1) - 1.30 * m.max(-1)) / (.30 * m.max(-1) + 1e-5), 0, 1)[..., None]; a[q] = cv2.GaussianBlur(c * (1 - hot) + m * hot, (0, 0), .5 * ppm / 5143 + .05)
+        if s.view[2] - h / ppm / 2 < -.12:                                 # the knob's own side mirrors the white wall and reads as a second disc: it is black too
+            SS = 4; q = box(*at(0, -.130, -.105), .013, .013, .013, .013); m = np.zeros(((q[0].stop - q[0].start) * SS, (q[1].stop - q[1].start) * SS), np.uint8); f = m.copy(); a_ = np.linspace(0, 2 * math.pi, 181); P = []
+            for y in (-.1285, -.121): P += [((at(.0091 * math.cos(t), y, -.105 + .0091 * math.sin(t))[0] - q[1].start) * SS, (at(.0091 * math.cos(t), y, -.105 + .0091 * math.sin(t))[1] - q[0].start) * SS) for t in a_]
+            cv2.fillConvexPoly(m, cv2.convexHull(np.array(P, np.float32)).round().astype(np.int32), 255); cv2.fillPoly(f, [np.array([((at(.0089 * math.cos(t), -.130, -.105 + .0089 * math.sin(t))[0] - q[1].start) * SS, (at(.0089 * math.cos(t), -.130, -.105 + .0089 * math.sin(t))[1] - q[0].start) * SS) for t in a_]).round().astype(np.int32)], 255)
+            k = cv2.resize(cv2.subtract(m, f), None, fx=1 / SS, fy=1 / SS, interpolation=cv2.INTER_AREA).astype(np.float32)[..., None] / 255
+            for a in s.L.values(): a[q] = a[q] * (1 - k) + .07 * a[q].mean(-1, keepdims=True) * k
+        if s.spec.get('era') == 'old':                                     # painted glass keeps its paint when it is lit; the wall round it keeps its glow
+            for n, a in s.L.items():
+                if n[0] == 'G': m = a.max(-1, keepdims=True); s.L[n] = a * np.where(m > KNEE, (a / np.maximum(m, 1e-6)) ** .7 * (KNEE + (GLASS - KNEE) * (1 - np.exp(-(m - KNEE) / (GLASS - KNEE)))) / np.maximum(m, 1e-6), 1).astype(np.float32)
 
     def level(s, n):
         # half, quarter…: a picture seen from farther away than it was taken is averaged first, never skipped over
@@ -114,22 +139,29 @@ class Plate:
         return s.mips[n]
 
     def warp(s, a, cam, W_, H_, n, shape):
-        # a layer (or a mix of them) at mip n, onto the frame of cam; shape: the full-size layer's
+        # a layer (or a mix of them) at mip n, onto the frame of cam; shape: the full-size layer's. Resampled as film would hold it: a lamp a thousand times the wall leaves no black ring
         vw, cx, cz = cam; pv, px, pz = s.view; h, w = shape[0] / 2 ** n, shape[1] / 2 ** n; q = W_ / vw; f = q / (w / pv); tx = (px - cx) * q + W_ / 2 - w / 2 * f; ty = H_ / 2 - (pz - cz) * q - h / 2 * f
         if abs(f - 1) < 1e-6 and abs(tx) < 1e-3 and abs(ty) < 1e-3 and a.shape[:2] == (H_, W_): return a
-        return cv2.warpAffine(a, np.array([[f, 0, tx + .5 * f - .5], [0, f, ty + .5 * f - .5]], np.float32), (W_, H_), flags=cv2.INTER_CUBIC if f > .75 else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        o = np.clip(cv2.warpAffine(a / (1 + a), np.array([[f, 0, tx + .5 * f - .5], [0, f, ty + .5 * f - .5]], np.float32), (W_, H_), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE), 0, .9998); return o / (1 - o)
 
-    def mip(s, cam, W_): a = next(iter(s.L.values())); return max(0, math.floor(math.log2(max(1e-6, (a.shape[1] / s.view[0]) / (W_ / cam[0]))) + .25)), a.shape
+    def mip(s, cam, W_): a = next(iter(s.L.values())); return max(0., math.log2(max(1e-6, (a.shape[1] / s.view[0]) / (W_ / cam[0])))), a.shape
 
     def at(s, cam, W_=1080, H_=1920):
         # every light on its own: for a camera that keeps still
         key = (cam, W_, H_)
-        if s.key != key: n, sh = s.mip(cam, W_); s.out = {k: s.warp(a, cam, W_, H_, n, sh) for k, a in s.level(n).items()}; s.key = key
+        if s.key != key: n, sh = s.mip(cam, W_); n = int(n + .25); s.out = {k: s.warp(a, cam, W_, H_, n, sh) for k, a in s.level(n).items()}; s.key = key
         return s.out
 
     def see(s, g, cam, W_=1080, H_=1920):
-        # the lights already mixed: for a camera that moves
-        n, sh = s.mip(cam, W_); return s.warp(mix(s.level(n), g), cam, W_, H_, n, sh)
+        # the lights already mixed: for a camera that moves. Between two sizes, a share of each, so that nothing snaps on the way
+        l, sh = s.mip(cam, W_); n = int(l); fr = l - n; fr = 0 if fr < .02 else fr; tok = g.get('_')
+        if tok is None or s.mixed[0] != tok: s.mixed = (tok, {})
+        M = s.mixed[1]; o = 0
+        for k, w in ((n, 1 - fr), (n + 1, fr)):
+            if w > 0:
+                if k not in M: M[k] = mix(s.level(k), g)
+                o = o + s.warp(M[k], cam, W_, H_, k, sh) * np.float32(w)
+        return o
 
 
 def mix(L, g):

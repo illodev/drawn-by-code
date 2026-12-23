@@ -261,6 +261,7 @@ hits.notes['the lone pluck'] = B((STOP + BACK) / 2);
     for (const [b, p, v, len] of [[0, 'G4', 0.42, 0.95], [0, 'B3', 0.16, 0.9], [1, 'G4', 0.34, 0.48], [1.5, 'G4', 0.33, 0.95], [1.5, 'E4', 0.13, 0.9], [2.5, 'G4', 0.28, 0.95], [2.5, 'C4', 0.13, 0.9], [3.5, 'F#4', 0.25, 1.05]])
         put('felt', S.felt({ note: n(p), vel: v, dur: B(len), seed: seed++ }), at(a + b, 3), 0.2 + v * 1.3, -0.1 + (n(p) - 69) * 0.02);
     hush(B(DARK) - 0.2, 170);                             // 2020: not a light on. Only the clock
+    for (const b of [1, 2]) if (a + b < YEARS[1].b - 0.5) put('cuts', S.tock(0.45, 520 + b, b % 2 === 1), B(a + b), 0.13, 0.04);      // the first of them lasts: the clock goes on without a photograph
     YEARS.forEach(({ b, year }, i) => cut(b, `${year}`, S.tock(0.45, 500 + i, i % 2 === 1), 0.3, i % 2 ? 0.1 : -0.02));
 }
 {   // and then the four notes of the beginning, from far away

@@ -44,3 +44,30 @@ Path traced in Blender, every photograph kept as separate lights, so that bulbs,
 Measured on the small preview of the whole film (270 px wide; the full-size render is still to be checked): no more than one change of brightness over 10 % in any second (limit 3); the cuts are all on the beat grid of `film.json`.
 
 The carol's melody was compared note by note with a published flute score: verse and refrain are identical. **Nobody has listened to the score**; it has only been measured.
+
+### Round 5 (auto) · the whole film, first time at full size
+
+- Gloss black letters on a white wall reflect it and turn grey: the lacquer is satin now, and black.
+- Smoke in front of a white wall is a shade, not a glow: it darkens the wall as it rises from the wick.
+- Without the brand (`--no-brand`, the version in this repository) the arches stay white: black, they spell the shop's name.
+
+### Round 6 (auto) · five fresh reviewers and a sceptic
+
+Five agents who had not made the film read it in stretches, one of them only as a viewer with a phone and no sound; a sixth tried to refute each finding on the frames. All but one were real.
+
+| What they saw | Changed |
+|---|---|
+| The line that explains the film and the closing greeting sat where Reels, TikTok and Stories print their own text | Year, lines and greeting moved up the drawer fronts; the year is 30 % bigger |
+| 18, flames out, cold light, an empty shelf: with the sound off it can be read as a death | 2010 stays on screen for almost two seconds and says «Su primera Navidad fuera»: the line of the first candle, one word longer. The years after it go twice as fast |
+| The candle and the wall behind it went dark in two frames in the middle of the last move | Its 25 states of wear existed with white arches up to the 12th and with black ones after it. All of them exist in both now, and the film crosses from one set to the other with everything else |
+| Black lacquer cut by a ruler-straight line in the middle leg of each m | The arrival time is the shortest way through the wood (fast marching from the foot beside the candle), so the front splits by itself where the strokes split |
+| The camera moves strobed: 65 px a frame, every frame sharp | Half a frame of exposure, 3 to 11 camera positions added in linear light before the film curve, grain once at the end |
+| Painted bulbs turned pastel when lit: a red one looked pink | The light in the glass is limited keeping its hue; the wall round it keeps its glow |
+| The lights were supposed to die year by year and halved once in 2019 | Every lamp of the last string has its own switch: one fewer each winter, none in 2020, a single one in 2025 |
+| The light that comes in on the bell read as a shadow sliding over the page, five frames late | It starts on the bell, its front is brighter than the page, and the drawer arrives bright and settles while the camera rises |
+| Orange sticks for wicks; a grey ghost of the knob; specks in the foil; black rings round lights while the camera moves | Retouched once, where each photograph is loaded: charred wick with an ember at its end, one knob, specks replaced by their surroundings, layers resampled as film would hold them |
+| The 5 had a knuckle and the 3 a block in the middle | Both outlines drawn again |
+| The eighth bulb of 1982 never lit: its beat is the cut to 1983 | It lights with the seventh |
+| The tagline off centre and roughly traced | Drawn again as strokes measured on the logo, on the axis of the candle |
+| The MP4 a hair greener than its frames | `accurate_rnd+full_chroma_int+full_chroma_inp` in the encoder's scale filter |
+| *Refuted:* an LED cut in half by the flame in 2005 | The string was moved aside anyway, since its neighbours were being taken again |

@@ -34,7 +34,7 @@ A Christmas film for the social networks of a family workshop that makes fitted 
 | 14–23 | 8.75–14.4 | 2, 3, 4, 5 (the star), 6, 7, 8, 9; at 10 the arches move apart to make room |
 | 23–26 | 14.4–16.25 | 13: the numbers have turned their backs. The music stops |
 | 26–32 | 16.25–20 | 14, 15, 16, 17, 18, five knocks. The flames go out |
-| 32–40 | 20–25 | 2010–2025, one photograph per tick of a clock. Nobody on the shelf; fewer lights every year; none in 2020 |
+| 32–40 | 20–25 | 2010 stays: «Su primera Navidad fuera». Then 2011–2025, one photograph per tick of a clock. Nobody on the shelf; from 2016 one lamp fewer every winter; none lit, or even hung, in 2020; one left in 2025 |
 | 40–48 | 25–30 | 2026. The old bulbs are back. The same red 1, shorter. «Su primera Navidad» |
 | 48–64 | 30–40 | The view pulls back, black lacquer fills the arches and the candle stands between them as a letter. «Gracias por acompañarnos un año más.» «Feliz Navidad» |
 
