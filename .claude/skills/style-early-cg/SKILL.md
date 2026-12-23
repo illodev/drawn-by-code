@@ -31,8 +31,9 @@ raymarching. About 0.25 s a frame at 1440 × 1080 without a graphics card.
   ambient occlusion, no depth of field.
 - Dusk palette: salmon to plum sky, cream stone, rose, ochre, plum shade. The lead's colour
   (teal in the test) belongs to nobody else in the frame.
-- Colour bleeds sideways a little and the sky bands. No scanlines, no tape damage: `cereal-ad`
-  is the tape.
+- Colour bleeds sideways a little and the sky bands. No scanlines or tape damage in the scene
+  itself: to show the film on a period television, pass the finished MP4 through
+  `sandbox/2026-12-22-twelve-triangles/tools/tape.py` (`--look air|vhs|tube`).
 - Motion on every frame (24), on splines; changes of mesh land on the beat, with the new
   mesh's wires lit for three frames.
 - Forbidden: neon grids, sliced suns, outlines painted over performers, anyone else's
@@ -59,3 +60,5 @@ raymarching. About 0.25 s a frame at 1440 × 1080 without a graphics card.
 - 2026-12-23 · twelve-triangles · A small object that carries the story (one loose triangle) is lost against its own holder, stone and water. Light it a little from inside and draw its outline in pale light, always; and still turn its bright face to the lens when it changes hands.
 - 2026-12-23 · twelve-triangles · A counter over a busy scene needs a dark edge all round the figures and a rectangle that every shot keeps clear: three viewers independently lost the number, or the object behind it, at the moments it mattered.
 - 2026-12-23 · twelve-triangles · Gloss above about 0.15 on a flat, wide, warm plate turns it lemon yellow when the sun faces it. Keep wood matt and leave the shine to chrome and lathes.
+- 2026-12-23 · twelve-triangles · An old-television look is a signal, not an overlay. Coding each finished frame as NTSC composite at 754 × 486, damaging it and decoding it gave dot crawl, late colour and ghosts for free, in the right places, at 0.65 s a frame and without drawing the 3D again. Offer three strengths on the same twelve seconds with the music and let the user pick.
+- 2026-12-23 · twelve-triangles · A tracking slip that looked right in a still hid the clapping hands and the lead's body in motion. Keep the torn band under a tenth of the height and 0.6 s long, put it on hard cuts only (seven in 4:41), and never on a shot that carries the story or in the quiet ending.

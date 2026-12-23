@@ -91,3 +91,11 @@ aerial), `vhs` (taped at home), `tube` (the tape on a tube set).
 | Rainbow streaks over everything | A quarter less noise in the colour |
 
 The three side by side: `review/tape-test.jpg`. Sent to the user with the song; the choice is theirs.
+
+The user chose: «The tube television». The whole film then goes through `--look tube`, with:
+
+- the set switched on over the first second (a line that opens, snow, then the picture: the film
+  itself comes up from black there, so nothing is lost) and switched off at 280.3 s, the picture
+  shutting to a line and the line to one orange triangle, `--power 281.25`;
+- seven tracking slips, on hard cuts: 47.25, 75.875, 109.875, 133.083, 159.958, 190.333 and
+  230.167 s. None in the last fifty seconds.

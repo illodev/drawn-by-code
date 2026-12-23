@@ -2,7 +2,7 @@
 """tape.py: a finished film seen on an old music channel.
 
     python3 tools/tape.py in.mp4 out.mp4 --look air|vhs|tube [--from 99.5 --to 111.5]
-        [--hits 104,108.2] [--jobs 4] [--crf 19] [--at 101.8 (a PNG instead)]
+        [--hits 104,108.2] [--power 281.25] [--jobs 4] [--crf 19] [--at 101.8 (a PNG instead)]
 
 Not a filter laid on top: every frame is coded as an NTSC composite signal (4 samples per
 cycle of the colour carrier, 754 × 486), damaged the way each link damaged it, and decoded
@@ -20,7 +20,8 @@ import numpy as np
 
 FPS, W, H, OW, OH = 24, 754, 486, 1440, 1080
 MHZ = 14.31818                                    # samples per microsecond
-F = np.fft.rfftfreq(W + 64, 1 / MHZ).astype(np.float32)
+PAD = 55                                          # 754 + 2 × 55 = 864, a length the transform likes
+F = np.fft.rfftfreq(W + 2 * PAD, 1 / MHZ).astype(np.float32)
 L = {
     #        luma MHz  colour MHz  late  noise  colour noise  jitter  ghost  sharp  notch
     'air':  dict(y=4.2, c=0.75, late=1.0, n=0.020, cn=0.020, jit=0.10, ghost=0.045, sharp=0.35, drop=0.00, band=0.0, tube=0, scan=0.06),
@@ -32,8 +33,8 @@ bump = lambda f0, w: np.exp(-((F - f0) / w) ** 2)
 
 def filt(x, h):
     """Filters every line; the edges are held so that nothing wraps round."""
-    p = np.pad(x, ((0, 0), (32, 32)), mode='edge')
-    return np.fft.irfft(np.fft.rfft(p, axis=1) * h, n=W + 64, axis=1)[:, 32:-32].astype(np.float32)
+    p = np.pad(x, ((0, 0), (PAD, PAD)), mode='edge')
+    return np.fft.irfft(np.fft.rfft(p, axis=1) * h, n=W + 2 * PAD, axis=1)[:, PAD:-PAD].astype(np.float32)
 
 def slip(x, dx):
     """Moves each line sideways by its own fraction of a sample."""
@@ -56,8 +57,8 @@ def up(n, m):
     return M
 
 class Set:
-    def __init__(s, look, hits):
-        s.o, s.hits = L[look], hits
+    def __init__(s, look, hits, power=0):
+        s.o, s.hits, s.power = L[look], hits, power
         s.UX, s.UY = up(W, OW).T, up(H, OH)
         n = np.arange(W) % 4
         s.cos = np.array([1, 0, -1, 0], np.float32)[n][None]; s.sin = np.array([0, 1, 0, -1], np.float32)[n][None]
@@ -119,12 +120,15 @@ class Set:
             for _ in range(rng.poisson(o['drop'])):                              # a flake of oxide missing
                 l, x, n = rng.integers(20, H - 20), rng.integers(0, W - 90), rng.integers(14, 80); w = np.exp(-np.arange(n) / (n * 0.45)).astype(np.float32)
                 Y[l, x:x + n] += 0.75 * w; Y[l + 1, x:x + n] += 0.35 * w
+        if s.power and t < 1.05:                                                 # no channel yet: only snow
+            m = np.clip((1.05 - t) / 0.42, 0, 1); Y = Y * (1 - m) + (0.10 + 0.80 * np.clip(filt(rng.random((H, W)).astype(np.float32) - 0.5, low(3.5, 4)) * 1.5 + 0.42, 0, 1)) * m; I *= 1 - m; Q *= 1 - m
         # colour a little hot, black that is never black, white that gives way
         Y = Y * 0.93 + 0.035 + 0.006 * np.float32(rng.standard_normal()); I *= 1.10; Q *= 1.10
         Y = np.where(Y > 0.85, 0.85 + 0.15 * np.tanh((Y - 0.85) / 0.15), Y)
         yiq = [s.UY @ (v @ s.UX) for v in (Y, I, Q)]
         y, i, q = yiq; out = np.stack([y + .956 * i + .621 * q, y - .272 * i - .647 * q, y - 1.106 * i + 1.703 * q], -1)
         out *= 1 - o['scan'] * (1 - s.scan) * (1.15 - 0.55 * np.clip(y, 0, 1))[..., None]
+        if s.power: out = s.switch(out, t)
         if o['tube']:
             sm = np.clip(out[:, :].reshape(OH // 8, 8, OW // 8, 8, 3).mean((1, 3)), 0, 1)      # light spreads in the glass
             for _ in range(3):
@@ -136,14 +140,31 @@ class Set:
             out = out * s.lens * s.mask + 0.018 * (1 - s.mask)
         return (np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8)
 
+    def switch(s, out, t):
+        """The set comes on as a line that opens, and goes off as a line that shuts to one triangle."""
+        off = t - (s.power - 0.92)
+        if t < 0.08: return out * 0
+        if t < 0.30: v, h, glow = max(0.004, np.clip((t - 0.08) / 0.20, 0, 1) ** 2.2), 1.0, np.clip((0.30 - t) / 0.2, 0, 1)
+        elif off >= 0: v, h, glow = max(0.004, np.exp(-off / 0.032)), np.clip(1 - (off - 0.13) / 0.14, 0, 1) ** 1.5, np.clip(1 - (off - 0.27) / 0.05, 0, 1)
+        else: return out
+        y, x = (np.arange(OH) + 0.5) / OH - 0.5, (np.arange(OW) + 0.5) / OW - 0.5
+        yy, xx = y / v, x / max(h, 0.002)
+        pic = out[np.clip(((yy + 0.5) * OH).astype(int), 0, OH - 1)][:, np.clip(((xx + 0.5) * OW).astype(int), 0, OW - 1)] * ((np.abs(yy) < 0.5)[:, None, None] * (np.abs(xx) < 0.5)[None, :, None])
+        line = np.exp(-(y * OH / (2.2 + 260 * v)) ** 2)[:, None] * np.exp(-(x / (0.52 * h + 0.004)) ** 8)[None]
+        pic = pic + (line * glow * (0.95 if v < 0.1 else 0.95 * (0.1 / v) ** 0.8))[..., None] * np.array([0.92, 0.97, 1.0], np.float32)
+        if off > 0.20:                                                           # and that is all that is left
+            X, Y = x[None] * OW, y[:, None] * OH; d = np.maximum(Y - 13, np.abs(X) * 0.866 - Y * 0.5 - 13 * 0.77)
+            pic = pic + ((np.clip(0.5 - d / 5, 0, 1) + 0.22 * np.exp(-(X * X + Y * Y) / 34**2)) * np.clip((off - 0.20) / 0.06, 0, 1) * np.exp(-max(0, off - 0.42) / 0.16))[..., None] * np.array([1.35, 0.62, 0.32], np.float32)
+        return pic.astype(np.float32)
+
 UPG_X, UPG_Y = up(OW // 8, OW).T, up(OH // 8, OH)
 
 def run(a):
-    src, dst, f0, n, look, hits, crf = a
+    src, dst, f0, n, look, hits, crf, power = a
     dec = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-threads', '1', '-ss', f'{max(0, f0 / FPS - 0.01):.4f}', '-i', src, '-frames:v', str(n), '-vf', f'scale={W}:{H}:flags=area', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], stdout=subprocess.PIPE)
     one = dst.endswith('.png')
-    enc = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', *(['-frames:v', '1'] if one else ['-threads', '1', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(crf), '-pix_fmt', 'yuv420p']), dst], stdin=subprocess.PIPE)
-    st = Set(look, hits)
+    enc = subprocess.Popen(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{OW}x{OH}', '-r', str(FPS), '-i', '-', *(['-frames:v', '1'] if one else ['-threads', '1', '-c:v', 'libx264', '-preset', 'fast', '-crf', str(crf), '-pix_fmt', 'yuv420p']), dst], stdin=subprocess.PIPE)
+    st = Set(look, hits, power)
     for i in range(n):
         b = dec.stdout.read(W * H * 3)
         if len(b) < W * H * 3: raise SystemExit(f'frame {f0 + i} is missing')
@@ -153,12 +174,13 @@ def run(a):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(); p.add_argument('src'); p.add_argument('dst'); p.add_argument('--look', default='vhs', choices=L); p.add_argument('--from', dest='a', type=float, default=0)
     p.add_argument('--to', type=float); p.add_argument('--hits', default=''); p.add_argument('--jobs', type=int, default=4); p.add_argument('--crf', type=float, default=19); p.add_argument('--at', type=float)
+    p.add_argument('--power', type=float, default=0, help='length of the film: the set is switched on at 0 and off at the end')
     o = p.parse_args(); hits = [float(x) for x in o.hits.split(',') if x]
-    if o.at is not None: sys.exit(run((o.src, o.dst, round(o.at * FPS), 1, o.look, hits, o.crf)))
+    if o.at is not None: sys.exit(run((o.src, o.dst, round(o.at * FPS), 1, o.look, hits, o.crf, o.power)))
     total = int(subprocess.check_output(['ffprobe', '-v', 'error', '-count_packets', '-select_streams', 'v', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', o.src]).strip().strip(b','))
     f0, f1 = round(o.a * FPS), min(total, round(o.to * FPS) if o.to else total); step = max(48, min(150, -(-(f1 - f0) // o.jobs)))
     with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(o.dst))) as d:
-        jobs = [(o.src, f'{d}/{f:06d}.mp4', f, min(step, f1 - f), o.look, hits, o.crf) for f in range(f0, f1, step)]
+        jobs = [(o.src, f'{d}/{f:06d}.mp4', f, min(step, f1 - f), o.look, hits, o.crf, o.power) for f in range(f0, f1, step)]
         with ProcessPoolExecutor(o.jobs) as ex:
             if any(ex.map(run, jobs)): sys.exit('a part failed')
         open(f'{d}/l.txt', 'w').write(''.join(f"file '{j[1]}'\n" for j in jobs))
