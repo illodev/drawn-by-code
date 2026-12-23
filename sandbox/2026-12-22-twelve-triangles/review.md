@@ -104,3 +104,5 @@ Looked at: three frames of every six seconds, two slips at full size, and the sw
 frame by frame. The picture is made of 486 lines here, so the parts of round 3 that were drawn smaller
 can no longer be told from the rest. The render in the repo is now this one: 800 × 600, silent (noise
 is heavy: the full-size copy is 330 MB).
+
+**Approved.** The user: «I take it as approved, let's publish it.»

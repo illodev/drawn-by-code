@@ -1,11 +1,11 @@
 ---
 name: style-early-cg
-description: Early CG style, in testing: computer animation as it left a mid-'80s graphics workstation. Real triangle meshes with their facets on show, flat shading that turns Gouraud and then chrome, wireframe, chiselled polygon lettering, a banded dusk sky and a light composite-video finish. Use it for '80s computer graphics, low poly, wireframe, polygons, retro 3D, chrome logos, music videos in that vein, or when working with styles/early-cg/.
+description: Early CG style: computer animation as it left a mid-'80s graphics workstation. Real triangle meshes with their facets on show, flat shading that turns Gouraud and then chrome, wireframe, chiselled polygon lettering, a banded dusk sky and a light composite-video finish. Use it for '80s computer graphics, low poly, wireframe, polygons, retro 3D, chrome logos, music videos in that vein, or when working with styles/early-cg/.
 ---
 
 # Style · Early CG
 
-Reference so far: `sandbox/2026-12-22-twelve-triangles/` (style test, waiting for the user).
+Approved in `sandbox/2026-12-22-twelve-triangles/`, a whole film of 4:41.
 
 ## Code
 
