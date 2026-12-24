@@ -4,6 +4,7 @@
 //     p       = Figure.act.* (brought down to a child's bones by Girl.fit) or Girl.act.* (hers already: child: true)
 //     p.shawl   the thick shawl crossed over the chest           p.room   indoors: warm rims instead of the blue ones
 //     p.armK    longer arms (1.2), only for a close-up in which the shoulder is out of the picture and the hand must reach
+//     p.farOver her far arm passes in front of her body (drawn last); kind 'pinch0' … 'pinch3': the thumb rolls a small wheel (Girl.PINCH: where the wheel is)
 //     p.glow    0..1 her own lantern on her, cloth and face; p.glowAt [x, y] where it is (default: under the hand that holds)
 //     p.head  = { look, blink, mouth: 'shut' | 'set' (decided) | 'press' (a swallow) | 'brave' (a small smile, lips together) | 'smile' | 'grin' | 'ah' (a breath, wonder; gape 0.5 … 1) | 'o' | 'pant', cheek (0 … 1, the lower lids up; a grin brings 0.8), brow (dy, up −), knit (−1 worried: the inner ends go up and draw together … 1 stubborn), wide (0 at rest, the lid clear of the iris … 1 the whole white),
 //                 up 0..1, turn (±1 three quarters; |turn| 0.7 … 1.4; 0.5 = FROM THE FRONT, the drawing in the middle of a turn: 1, 0.76, 0.5, −0.76, −1), wind 0..1 (hair and ribbon), tail (what hangs lags), keeperCap, capRot, pin: false,
@@ -329,12 +330,18 @@
             hand(f0, g, kind, L, o) {
                 const f = lampLit(f0);
                 const isN = Math.hypot(o.at[0] - J.near.W[0], o.at[1] - J.near.W[1]) < 0.5, A = isN ? J.near : J.far, fa = Math.atan2(A.W[1] - A.E[1], A.W[0] - A.E[0]), ca = fa + 0.35 * Math.atan2(Math.sin(o.rot - fa), Math.cos(o.rot - fa));
+                if (!isN && p0.farOver && !o.over) { J.later = [kind, L, o]; return null; }                 // p.farOver: this arm passes in front of her, it is drawn last
                 if (f.lit && !isN) sleeve(g, J.far, L, 0);
                 const q = F.mitt(f, g, kind, L, { ...o, s: 1.02, M: M.mitt, cuff: null, bare: p0.bare });
                 if (f.lit) { const K = F.MITT[kind].hand; g.save(); g.clip(P.shape(q(kind === 'palm' ? K.filter(([x]) => x < 40) : K))); for (const [x, wd] of [[27, 5.5], [39, 5.5]]) for (let i = -5; i <= 5; i++) { const y1 = i * 9.6; if (kind !== 'palm') line(g, q([[x - 3 + Math.abs(i) * -0.5, y1 - 4], [x + 2 - Math.abs(i) * 0.5, y1], [x - 3 - Math.abs(i) * 0.5, y1 + 4]]), wd, '#2c2a33', 0.62, 0.5, 0.5); } g.restore(); }
                 const b = (pts) => pts.map(([x, y, k]) => [o.at[0] + (x * Math.cos(ca) - y * (o.fy ?? 1) * Math.sin(ca)) * 1.02, o.at[1] + (x * Math.sin(ca) + y * (o.fy ?? 1) * Math.cos(ca)) * 1.02, k]);
                 f(b([[-80, -46], [-52, -56], [-20, -53], [-4, -36], [0, 0], [-4, 36], [-20, 53], [-54, 56], [-80, 46], [-70, 22], [-67, 0], [-70, -22]]), M.jersey.base, cloth(L, M.jersey, { core: 36, lit: 18, rim: 3.6, more: [{ mass: b([[-24, -60], [6, -50], [8, 50], [-24, 60], [-14, 0]]), blur: 6, color: '#2a1e10', a: 0.6, mode: 'multiply' }, { mass: b([[-90, -50], [-70, -50], [-60, 0], [-70, 50], [-90, 50]]), blur: 5, color: '#2a1e10', a: 0.7, mode: 'multiply' }] }), { local: mix(M.jersey.local, '#ffffff', 0.08) });
                 if (f.lit) ribs(g, b, 8, (u) => [-66, lerp(-46, 46, u)], (u) => [-8, lerp(-44, 44, u)], { bow: 0, w: 4.2, dx: 0, dy: 3.2 });
+                if (isN && J.later) {
+                    const [k2, L2, o2] = J.later, X = J.far; J.later = null;
+                    if (f.lit) { const px1 = px(g); g.save(); g.globalCompositeOperation = 'source-atop'; g.filter = `blur(${9 * px1}px)`; g.globalAlpha = 0.5; g.fillStyle = '#1a0d10'; g.fill(P.shape(X.T.pts.map(([x, y, c]) => [x - 16, y + 12, c]))); g.restore(); }
+                    F.sleeve(f, X.A, X.E, X.W, [45, 52, 45], L2, M.jersey, { root: false }); D.hand(f0, g, k2, L2, { ...o2, over: true });
+                }
                 return q;
             },
         };
@@ -388,6 +395,14 @@
         }
         return D;
     }
+    // --- a pinch: a small wheel between the thumb and the side of the pouch. d: how far the thumb has rolled along the rim.
+    // Her LEFT hand from below, palm up: the fingers go behind the thing, the thumb is on our side of it.
+    // Seen from the thumb's side; what is between them sits at PINCH (units of the mitten, from the wrist)
+    const PINCH = [102, -19];
+    const pinch = (d = 0, open = 0) => { const t = (pts) => pts.map(([x, y, c]) => { const k = clamp((x - 34) / 60); return [x + d * k - 4 * open * k, y + 0.16 * Math.abs(d) * k - 17 * open * k, c]; }); return {
+        hand: [[-12, -28, 1], [12, -32], [38, -36], [62, -32], [84, -17], [104, -7], [122, 0], [133, 13], [127, 28], [106, 36], [74, 39], [36, 34], [-12, 28, 1]],
+        thumb: t([[2, -29], [22, -38], [42, -51], [66, -59], [89, -57], [106, -47], [111, -34], [104, -24], [90, -24], [77, -27], [66, -31], [50, -35], [32, -35], [14, -31]]) }; };
+    Object.assign(F.MITT, { pinch0: pinch(-8), pinch1: pinch(-2), pinch2: pinch(4), pinch3: pinch(9), pinchOpen: pinch(-4, 1) });
     // --- poses: an adult's bones made a child's ------------------------------------------------------------
     // Everything in a pose of Figure.act comes down and in by FIT; what Girl.act gives is a child's already
     function fit(p) { const k = (v) => (Array.isArray(v) ? [v[0] * FIT, v[1] * FIT, v[2]] : v), h = (a) => a && { ...a, at: k(a.at) }; return { ...p, child: true, waist: k(p.waist ?? [-17, -632]), neck: k(p.neck ?? [58, -950]), feet: (p.feet ?? [[-46, 0, 0], [80, 0, 0]]).map(k), near: h(p.near), far: h(p.far), ...(p.knee ? { knee: k(p.knee) } : {}) }; }
@@ -465,5 +480,5 @@
     }
     // a point of the shared floor (what Keeper.pose returns, seen from her feet) in the units of her poses
     const D = make('stand', false), reach = ([x, y], dx = 0, dy = 0) => [(x - dx) / D.s, (y - dy) / D.s];
-    root.Girl = { head, pose, act, fit, wrist, grip, lantern, reach, D, HS };
+    root.Girl = { head, pose, act, fit, wrist, grip, PINCH, lantern, reach, D, HS };
 })(window);

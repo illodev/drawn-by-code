@@ -23,7 +23,8 @@
 //   59.25–60.75 three turns, her weight goes round with it; the pole comes down                          «that's that»
 //   60.75  it lands and trembles; she stops with it. The head sinks; 61.25 the mitten slides off the crank and hangs
 //   59.75  the last of them has gone behind the forked tree, and a light grows there; 60.0 the girl looks out from behind it, 60.17 she is running
-//          (on ones); 61.42 she brakes, 61.5 she is there, out of breath; 61.58 both her mittens have the keeper's, her lantern slides on to her forearm
+//          (on ones); 61.29 the lantern goes down with her, 61.42 it stands in the snow and stays there to the cut: she needs both mittens
+//   61.50  she is there, coming up, out of breath, one mitten still over the ring; 61.58 both her mittens have the keeper's
 //   61.67  the keeper's eyes, 61.75 her head, 61.83 all of her: she has turned to the girl, one drawing each, no in-betweens    «you?»
 //   61.92  the free hand takes the cap by its peak; 62.00 she dips to it; 62.08 it is off, its snow falls, the kerchief is seen
 //   62.17  the cap between the two heads; 62.25 over the topknot; 62.33 on, down over the brows (eyes shut); 62.42 it is settled
@@ -225,18 +226,23 @@
     const PATH = [[599, 338], [610, 368], [622, 414], [642, 424], [712, 406], [770, 392], [808, 384]], GY = 808, GX = 384;
     const pathX = (y) => { let i = 0; while (i < PATH.length - 2 && PATH[i + 1][0] < y) i++; const [a, b] = [PATH[i], PATH[i + 1]]; return lerp(a[1], b[1], (y - a[0]) / (b[0] - a[0])); };
     const girlFeet = (t) => { const zEnd = 1610 / (GY - 500), z = track(t, [[59.68, 16.2], [61.42, zEnd + 0.62, lin], [61.54, zEnd, out]]), y = 500 + 1610 / z; return [pathX(y), y]; };
+    // her lantern in the snow: she sets it down as she stops, because both her mittens are wanted. [x, y of its foot], the picture's units of one of its own
+    const SET = { x: 437, y: 778, at: 61.41, front: 61.28 }, tin = (s) => 1.7 * s * Girl.D.s, setGlow = (s) => [SET.x - 2 * tin(s), SET.y - 34 * tin(s)];
     function girlAt(t) {
         if (t < 60.0 || !root.Girl) return null; const G = Girl, [x, y] = girlFeet(t), s = lerp((y - 516) * 1.3 / 1190, horizon(y) * ES, sm(seg(y, 610, 730))), pant = Math.sin((t - 61.5) * TAU * 1.9) * Math.exp(-Math.max(0, t - 61.5) * 0.9);
-        const lan = (sw, along = 0) => (c, A) => { c.save(); if (along && A) { const q = lp([0, 0], [lerp(A.W[0], A.E[0], 0.42) - A.mid[0], lerp(A.W[1], A.E[1], 0.42) - A.mid[1]], along); c.translate(...q); } c.scale(1.7, 1.7); c.rotate(sw); G.lantern(c, 1 + 0.04 * Math.sin(t * 30)); c.restore(); };
+        const lan = (sw) => (c) => { c.save(); c.scale(1.7, 1.7); c.rotate(sw); G.lantern(c, 1 + 0.04 * Math.sin(t * 30)); c.restore(); };
         const run = () => { const ph = (t - 60) * 3, p = G.act.run(ph, { lamp: lan(0.18 * Math.sin(TAU * ph * 2 + 1)) }); return { ...p, feet: p.feet.map(([fx, fy, r]) => [fx * 0.62, fy, r]), head: { ...p.head, turn: 0.75, mouth: 'pant' } }; };
         const point = () => { const [hx, hy] = joined(Math.max(61.58, t)); return [(hx - x) / s / G.D.s, (hy - y) / s / G.D.s]; }, H = point();
         const L = F.light({ to: [1, -0.4], w: 0.75, cool: 0.9 }), base = { t, shawl: true, glow: 1, L };
-        if (t < 61.41) return { x, y, s, p: { ...run(), ...base } };
-        const S = G.act.stand(), sw = 0.42 * Math.exp(-(t - 61.5) * 5) * Math.cos((t - 61.5) * 13);
-        const brake = { ...S, waist: [-58, -520], neck: [-20, -800], feet: [[-60, 0, 0], [150, 0, -0.18]], skirt: { back: -0.1, front: 0.5, len: 520, wind: 0.8 }, near: { at: [-170, -560], s: 1, kind: 'fist', rot: -0.1 }, far: { at: [190, -560], s: 1, kind: 'palm' }, head: { rot: 0.08, look: [1.6, -0.6], mouth: 'pant', up: 0.3, wind: 0.6 } };
-        const puff = { ...S, neck: [44, -806 + 10 * pant], waist: [-14, -536], bulge: 5, near: { at: [-70, -440], s: 1, kind: 'fist', rot: -0.1 }, far: { at: [168, -520], s: 1, kind: 'palm' }, head: { rot: 0.0, look: [1.6, -1.6], mouth: 'pant', up: 0.6, wind: 0.1, brow: -2 } };
-        const q0 = G.act.pull(0, { at: H }), hold = { ...q0, head: { ...q0.head, wind: 0 } }, almost = { ...hold, near: { ...hold.near, at: [H[0] - 130, H[1] + 70] }, far: { ...hold.far, at: [H[0] - 150, H[1] + 10] } };
-        let p = t < 61.57 ? track(t, [[61.42, brake], [61.5, F.blend(puff, almost, 0.7)]]) : hold;
+        // where the wrist is when the fist's middle is over the foot of the lantern, `up` above the snow
+        const S1 = s * G.D.s, over = (rot, up = 0) => [(SET.x - x) / S1 - 74 * Math.cos(rot), (SET.y - y) / S1 - 126 * 1.7 - up - 74 * Math.sin(rot)];
+        if (t < 61.24) return { x, y, s, p: { ...run(), ...base } };
+        // (no lower with the neck, no farther out: the end of the common legs, hidden behind her head, would come out in front of her face)
+        const stoop = { ...G.act.stand(), waist: [-50, -430], neck: [94, -642], bulge: 14, feet: [[-84, 0, 0], [96, 0, 0]], skirt: { back: -0.1, front: 0.34, len: 520, wind: 0.6 }, near: { at: [-60, -470], s: 1, kind: 'fist', rot: -0.2 }, far: { at: over(1.1), s: 1, kind: 'palm', rot: 1.1, abs: 1 }, head: { rot: 0.03, look: [1.6, 0.4], mouth: 'pant', up: 0.4, wind: 0.6 } };
+        if (t < SET.at) { const u = into(seg(t, 61.2, 61.45)), a = run(); return { x, y, s, p: { ...a, neck: lp(a.neck, stoop.neck, u), waist: lp(a.waist, stoop.waist, u), far: { ...a.far, at: lp(a.far.at, over(1.1, 60), u) }, ...base } }; }
+        const q0 = G.act.pull(0, { at: H }), hold = { ...q0, head: { ...q0.head, wind: 0 } },
+            rise = { ...hold, waist: [-40, -506], neck: [90, -752], bulge: 9, near: { ...hold.near, at: [H[0] - 118, H[1] + 60] }, far: { at: over(0.7, 84), s: 1, kind: 'palm', rot: 0.7, abs: 1 }, head: { rot: -0.08, look: [1.6, -1.6], mouth: 'pant', up: 0.7, wind: 0.3, brow: -2 } };
+        let p = t < 61.49 ? stoop : t < 61.57 ? rise : hold;
         if (t > 61.57) {
             // the two hands stay; what moves is the face, the cap that comes down on it, and at the end the near mitten
             const at = (K) => { let i = K.length - 1; while (i > 0 && t < K[i][0] - 0.01) i--; return K[i][1]; }, N = hold.neck, down = at([[61.58, 0], [62.33, 20], [62.42, 26], [62.5, 10], [62.58, 0]]);
@@ -248,44 +254,50 @@
             const v = headOf(G.D, p), vis = v([104, -170]);
             if (t > 62.49) p.near = at([[62.5, { at: [vis[0] - 30, vis[1] + 190], s: 1, kind: 'fist', rot: -0.8, abs: 1 }], [62.58, { at: [vis[0] + 4, vis[1] + 74], s: 1, kind: 'fist', rot: -1.3, abs: 1 }], [62.67, { at: [vis[0] - 4, vis[1] + 34], s: 1, kind: 'fist', rot: -1.35, abs: 1 }], [62.75, { at: [vis[0] - 24, vis[1] + 230], s: 1, kind: 'fist', rot: -0.7, abs: 1 }], [62.83, { ...hold.near, at: [hold.near.at[0] - 14, hold.near.at[1] - 26] }], [62.92, hold.near]]);
         }
-        const along = sm(seg(t, 61.44, 61.57)); p = { ...p, far: { ...p.far, hold: lan(sw, along) } };
-        return { x, y, s, p: { ...p, ...base, glow: 1 } };
+        const gl = setGlow(s); return { x, y, s, set: true, p: { ...p, ...base, glowAt: [(gl[0] - x) / S1, (gl[1] - y) / S1] } };
     }
     const KBOX = [-700, -1330, 1400, 1390], GBOX = [-560, -900, 1120, 960], TREE = [[374, 380], [377, 560], [389, 608], [397, 621], [360, 627], [200, 628], [200, 900], [1600, 900], [1600, 380]], TRUNK = [...TREE.slice(0, 4), [400, 900], ...TREE.slice(7)];
     Shots.E1 = (g, t, env) => {
         const t2 = tw(t), tg = t < 61.49 ? Math.floor(t * 24 + 1e-6) / 24 : t2, K = keeperAt(t2), G = girlAt(tg), Z = E.cam(63), fl = Film.flick(t), k = Math.min(1.45, Z) * env.k;
         const she = cel(env, 'e1k', t2.toFixed(3), ES * k, KBOX, (q) => Keeper.pose(q, { ...K.p, t: t2, L: K.L, head: { ...K.p.head, blink: Math.max(K.p.head.blink ?? 0, blinks(t2, [58.42, 58.5, 59.75, 61.17])) } }));
         const kid = G && cel(env, 'e1g', tg.toFixed(3), G.s * k, GBOX, (q) => Girl.pose(q, G.p));
-        const GL = G && [G.x + (kid.out.far[0] + (tg > 61.53 ? -34 : 0)) * G.s, G.y + (kid.out.far[1] + 96) * G.s];
+        const GL = G && (tg > SET.at ? setGlow(G.s) : [G.x + kid.out.far[0] * G.s, G.y + (kid.out.far[1] + 96) * G.s]);
         X.E1(g, t, env, {
             lights: goingHome, avoid: [[1, 1, 1, 1]].slice(1),
             people: (c, plane) => {
                 if (plane === 'path') {
                     if (t > 59.7) {     // her light is there before she is: round the edge of the forked tree, and on the beaten snow
                         const u = sm(seg(t, 59.7, 60.15)), [px, py] = girlFeet(t), q = GL ?? [px + 8, py - 40], r = 30 + 250 * horizon(py);
-                        c.save(); if (t < 60.4) c.clip(P.shape(TREE.map(([a, b]) => [a, b, 1]))); X.relit(c, env, 'e1Mid', X.plates.e1Mid, [-40, -40, 1680, 980], q[0], py - 6, r * 0.9, 0.7 * u * fl); P.glow(c, q[0], q[1], r * 0.75, '#ff9238', 0.5 * u * fl); c.restore();
+                        c.save(); if (t < 60.4) c.clip(P.shape(TREE.map(([a, b]) => [a, b, 1]))); X.relit(c, env, 'e1Mid', X.plates.e1Mid, [-40, -40, 1680, 980], q[0], py - 6, r * 0.9, (G?.set ? 0.5 : 0.7) * u * fl); P.glow(c, q[0], q[1], r * 0.75, G?.set ? '#ff6a1c' : '#ff9238', 0.5 * u * fl); c.restore();
                     }
                     return;
                 }
                 if (plane !== 'mid') return;
                 const last = (1 - seg(t, 57.9, 60.1)) ** 1.3; if (last > 0.01) { X.powder(c, t, [[1500, 706, 1200, 1.3, 1.5, 0.6, last], [1000, 742, 1000, 1.2, 1.35, 0.7, last], [1650, 668, 1100, 1, 1.7, 0.2, 0.9 * last], [700, 700, 800, 1, 1.25, 0.45, last], [1300, 770, 1300, 1.4, 1.2, 0.3, 0.9 * last]]); X.driven(c, t, 90, { seed: 'e1last', a: 0.5 * last, slope: 0.12 }); }
                 let S2; const girl = () => { c.save(); if (G.y < 622.5) c.clip(P.shape(TRUNK.map(([a, b]) => [a, b, 1]))); if (tg > 61.4) S2 = ground('e1g', c, G.x - 70, G.y - 26, 150, 50); kid.draw(c, G.x, G.y, G.s); c.restore(); };
-                if (G && t < 61.53) girl();
+                if (G && t < SET.front) girl();
                 // the keeper
                 shade(c, KX - 6, KY + 2, 150, -150, 26, 0.5 * (1 - 0.6 * sm(seg(t, 61.2, 62)))); shade(c, KX, KY + 2, 100, -10, 6, 0.6);
                 if (G && G.y > 700) shade(c, G.x - 4, G.y + 1, 70, -40, 8, 0.45);
-                const S1 = ground('e1k', c, KX - 110, KY - 34, 220, 66);
+                const down = G && t > SET.at; if (down) { shade(c, SET.x + 4, SET.y + 1, 32, 22, 6, 0.6); P.glow(c, SET.x - 4, SET.y + 4, 180, '#ff5e14', 0.6 * fl, 0.32); P.glow(c, SET.x - 2, SET.y + 3, 64, '#ff9838', 0.8 * fl, 0.34); }
+                const S3 = down && ground('e1l', c, SET.x - 40, SET.y - 26, 80, 46), S1 = ground('e1k', c, KX - 110, KY - 34, 220, 66);
                 she.draw(c, K.x, KY, ES, K.dir); sink(c, S1, K.p.feet.map(([fx, fy], i) => [K.x + K.dir * (fx + 16) * ES, KY + (i ? -3 : 2), 34, clamp(-fy / 16), i + 3]).filter((f) => f[3] < 1));
                 // the girl
                 if (G) {
-                    if (t >= 61.53) girl();
+                    // the lantern in the snow, behind her boots and before the coat. The foot of the frame is graded blue: its glass is painted redder to stay gold
+                    if (G.set) {
+                        const k = tin(G.s); P.glow(c, GL[0], GL[1], 130, '#ff7420', 0.6 * fl); P.glow(c, GL[0], GL[1], 44, '#ffa648', 0.7 * fl); c.save(); c.translate(SET.x, SET.y); c.rotate(0.05); c.scale(k, k); c.translate(0, -126); Girl.lantern(c, 1 + 0.04 * Math.sin(t2 * 30));
+                        c.globalCompositeOperation = 'multiply'; c.fillStyle = '#ffd292'; c.beginPath(); P.trace(c, [[-27, 61, 1], [8, 63, 1], [29, 59, 1], [25, 119, 1], [7, 124, 1], [-25, 121, 1]]); c.fill(); c.restore();
+                    }
+                    if (down) sink(c, S3, [[SET.x, SET.y, 20, 0, 9]]);
+                    if (t >= SET.front) girl();
                     if (K.cap && t > 62.16 && t < 62.57) {     // over her head: the keeper's arm and what it holds, in front of the girl
                         const [h, m] = [K.p.near.at, she.out.near], q = F.spine(K.p.waist, K.p.neck, K.p.bulge), S = q.pt([-66, -888]), [E0] = F.ik(S, h, 262, 252, 1), sc = ([x, y]) => [K.x + K.dir * x * ES, KY + y * ES], path = new Path2D(), disc = (a, b, ra, rb) => { for (let i = 0; i <= 12; i++) { const c = sc(lp(a, b, i / 12)), r0 = lerp(ra, rb, i / 12); path.moveTo(c[0] + r0, c[1]); path.arc(c[0], c[1], r0, 0, TAU); } };
                         disc(E0, h, 26, 30); disc(h, m, 30, 40); if (K.cap === 'hand') disc(m, [m[0] + 60, m[1] + 60], 60, 80);
                         c.save(); c.clip(path); she.draw(c, K.x, KY, ES, K.dir); c.restore();
                     }
                     if (S2) sink(c, S2, G.p.feet.map(([fx, fy], i) => [G.x + (fx + 14) * G.s * Girl.D.s, G.y + (i ? -2 : 1), 24, clamp(-fy / 16), i + 5]).filter((f) => f[3] < 1));
-                    P.glow(c, GL[0], GL[1], 230 * G.s, '#ff9a42', 0.5 * fl); P.glow(c, GL[0], GL[1], 90 * G.s, '#ffe2a8', 0.5 * fl);
+                    if (G.set) P.glow(c, GL[0], GL[1], 36, '#ffae4c', 0.55 * fl); else { P.glow(c, GL[0], GL[1], 230 * G.s, '#ff9a42', 0.5 * fl); P.glow(c, GL[0], GL[1], 90 * G.s, '#ffe2a8', 0.5 * fl); }
                 }
                 // the snow that lay on the cap comes off with it
                 if (t > 62.05 && t < 62.95 && K.shed) {

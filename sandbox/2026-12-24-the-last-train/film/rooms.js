@@ -3,8 +3,8 @@
 // EXPOSURE · A2, 4.5–9 (people on twos; the camera, the pendulum, the snow and the steam on ones). She holds the bowl up in her left palm
 //   4.50  the spoon is on its way up            nothing on her mind but the soup
 //   5.00  it reaches her lips; 5.25 the sip      eyes shut a moment: it is hot, it is good
-//   5.50  the mouth closes, she swallows; the spoon goes down for another, she bends to it
-//   6.00–6.17 the spoon in the bowl              6.25 up again, eyes on it, lips already parting
+//   5.50  the mouth closes, she swallows; the spoon (empty from 5.25 to the bowl) goes down for another, she bends to it
+//   6.00–6.17 the spoon in the bowl              6.25 up again, full, eyes on it, lips already parting
 //   6.42  it stops half way: the eyes jump to the window, wide, the brows up; 6.5–6.83 the head and the back follow. She does not breathe
 //   7.25  nothing: a blink, the lips close, the brows and the shoulders come down, the look falls short of the window
 //   7.83  a drop leaves the spoon she has forgotten, 7.98 it lands · 8.00 the eyes drop to it, 8.17 the head
@@ -19,11 +19,14 @@
 //   10.1  the camera slides right; she is up, cap on, the arm already on its way to the hook
 //   10.42 her fist closes under the bail         eyes on it
 //   10.67 up and off the hook; down to the height of her chest, the wrist opening; the weight arrives at 11.0, the lamp swings and settles
-//   11.00 a turn of the wrist and the wick catches: four drawings, one flicker; she narrows her eyes at it
-//   11.42 the eyes go to the door (right), then the head: decided; the other hand sets off, up the front of her
+//         It has been burning all along, turned right down: an amber point in the glass, here as on its hook in A2
+//   10.58 her other hand sets off, 10.92 it is under the lamp's foot, the thumb on the brass wheel of the wick
+//   11.00 the thumb turns it up: the flame grows over five drawings, to 11.33; she narrows her eyes at it
+//   11.42 the eyes go to the door (right), then the head: decided; the hand leaves the wheel, back across the front of her
 //   11.83 it closes on the collar; 11.62 she leans, the lamp goes first; at 12.0 she is walking. The card stays in the picture to the end
 // DEPTH · A3: wall with its clock, card, rail and shelf · hands and pendulum (under the hood's moulding) · the lamp on its hook · light on
-//   the boards · her shadow · the lamp in her hand · SHE (far arm, trunk, head, near arm) · the lamp's halo
+//   the boards · her shadow · the lamp in her hand · SHE (far arm, trunk, head, near arm) · the lamp's halo (to 10.83 the lamp is in front of
+//   the far arm, under its fist)
 //
 // E2 is three framings of the same room, cut on the music. The rectangles are what each shows, [x, y, w, h] of the hall's scene
 // coordinates (1600 × 900): whoever sits inside them is seen that large. Table.people(g, t, env) is called inside my camera.
@@ -122,7 +125,7 @@
             tail: key(u, [[4.5, -0.12], [5.25, -0.05], [6.0, -0.2], [6.42, -0.1], [6.67, -0.18], [6.83, 0.06], [7.0, -0.02], [8.0, 0], [8.25, -0.1], [8.5, -0.06], [8.58, -0.3, 'step'], [8.75, 0.08], [8.92, -0.04]]) };
         p.far = { at: [-70, -170], s: 1, kind: 'none' };                   // the sleeve of the pose stays behind her: the left arm is held() below
         const q = p.arm = spooning(p, tip, tilt); p.near = { at: q.W, s: 1, kind: 'none' };
-        p.last = (c) => { spoonHand(c, q, p.L, food); if (tip[1] > -608) { c.save(); c.translate(B[0], B[1] - 9 / AT[2]); c.scale(1 / AT[2], 1 / AT[2]); Hut.soup(c, 0, 0, 1, false, 'front'); c.restore(); } };
+        p.last = (c) => { spoonHand(c, q, p.L, u > 5.24 && u < 6.07 ? undefined : food); if (tip[1] > -608) { c.save(); c.translate(B[0], B[1] - 9 / AT[2]); c.scale(1 / AT[2], 1 / AT[2]); Hut.soup(c, 0, 0, 1, false, 'front'); c.restore(); } };
         return p;
     }
     // the left arm, behind her: it points away from us, so its bones look shorter; the hand is palm up under the bowl, thumb and rim behind it
@@ -142,6 +145,7 @@
         pl('back', Hut.back); Hut.snow(g, t, 1); pl('sill', Hut.sill); Hut.clock(g, 539, Math.sin(t * Math.PI / 0.75)); Hut.fire(g, k); Hut.light(g, k);
         pl('hung', (c) => { Hut.cap(c); Hut.lampShadow(c); Hut.lampOnHook(c, 0);
             soft(c, [[640, 420], [660, 372], [704, 366], [730, 400], [752, 480], [760, 600], [740, 716], [600, 716], [606, 600], [600, 500]], '#8a4a24', 26, 0.75); });
+        Hut.lampLow(g, k);
         pl('chairB', (c) => Hut.chair(c, 'back', true));
         const p = eating(u), box = [-330, -1080, 1060, 1120], she = drawing('a2', u.toFixed(3), box, env.k * AT[2] * 1.065, (c) => { p.L = F.light({ to: [0.78, -0.62], w: 0.95, cool: 0.06 }); held(c, p, bowlAt(u)); Keeper.pose(c, p, 'lit'); F.grade(c, box, { mul: ROOM, a: 1 }); });
         const put = (clip) => { g.save(); if (clip) { poly(g, clip); g.clip(); } g.translate(AT[0], AT[1]); g.scale(AT[2], AT[2]); she.draw(g); g.restore(); };
@@ -159,22 +163,35 @@
     };
 
     // ---------------------------------------------------------------- A3 (coordinates of Hut.wall)
-    const DX = 320, DY = 230, ME = [1031, 1420, 0.98], HOOK = [1049.6 + DX, 281], LK = 0.916 / ME[2], fig = ([x, y]) => [(x - ME[0]) / ME[2], (y - ME[1]) / ME[2]];
-    const cam3 = (t) => { const s = EASE.io(clamp((t - 10.1) / 0.86)), z = lerp(1.96 + 0.03 * (t - 9), 1.3 + 0.012 * (t - 11), s), cx = lerp(560 + 2 * (t - 9), 1236 + 5 * (t - 11), s), cy = lerp(333, 452, s); return [cx - 800 / z, cy - 450 / z, z]; };
-    const lit3 = (t) => track(t, [[10.99, 0], [11.0, 0.3, 'step'], [11.083, 0.75, 'step'], [11.166, 0.45, 'step'], [11.25, 0.92, 'step'], [11.333, 1, 'step']]);
+    const DX = 320, DY = DX, ME = [1031, 1420, 0.98], HOOK = [1049.6 + DX, 281], LK = 0.916 / ME[2], fig = ([x, y]) => [(x - ME[0]) / ME[2], (y - ME[1]) / ME[2]];
+    const cam3 = (t) => { const s = EASE.io(clamp((t - 10.1) / 0.86)), z = lerp(1.96 + 0.03 * (t - 9), 1.22 + 0.012 * (t - 11), s), cx = lerp(560 + 2 * (t - 9), 1272 + 4 * (t - 11), s), cy = lerp(333, 452, s); return [cx - 800 / z, cy - 450 / z, z]; };
+    // the flame: low until her thumb turns it up, drawing by drawing; wheel3 is how far the thumb has gone, 0…1
+    const lit3 = (t) => track(t, [[10.99, 0], [11.0, 0.16, 'step'], [11.083, 0.4, 'step'], [11.166, 0.68, 'step'], [11.25, 0.9, 'step'], [11.333, 1, 'step']]), wheel3 = (t) => key(t, [[10.92, 0], [11.25, 1], [12, 1]]);
     function taking(u) {
-        const hk = fig(HOOK), low = [456, -962], lean = track(u, [[11.42, 0], [11.62, -0.12], [12.1, 0.95, 'in']]);
+        const hk = fig(HOOK), low = [488, -966], lean = track(u, [[11.42, 0], [11.62, -0.12], [12.1, 0.95, 'in']]);
         const mid = track(u, [[9.9, [300, -900]], [10.42, hk, 'out'], [10.5, [hk[0], hk[1] + 6]], [10.67, [hk[0] + 8, hk[1] - 28]], [11.0, [low[0] + 4, low[1] + 18]], [11.17, low], [11.67, [low[0] - 6, low[1] + 4]], [12.1, [low[0] + 128, low[1] + 44], 'in']]);
         const p = { ...Keeper.act.stand(), t: 0.4 + 0.05 * Math.sin(u * 1.3), waist: [-17 + 70 * lean, -632], neck: [58 + 150 * lean + track(u, [[10.2, 10], [10.6, 14], [11.0, -4], [11.4, 0]]), -950 + 16 * Math.max(0, lean) - breath(u) * 1.6], bulge: -4 - 8 * Math.max(0, lean) };
-        const sw = u > 10.66 ? 0.2 * Math.exp(-(u - 10.66) * 2.2) * Math.sin((u - 10.66) * 9) : 0, held = u >= 10.41, L = lit3(u);
+        const on = u > 10.91 && u < 11.41, held = u >= 10.41, L = lit3(u), W3 = wheel3(u);
+        // it swings off the hook, is still while her other hand is on it, and swings a little again when that hand goes
+        const sw = on ? 0 : u > 11.4 ? -0.05 * Math.exp(-(u - 11.4) * 2.5) * Math.sin((u - 11.4) * 9) : u > 10.66 ? 0.2 * Math.exp(-(u - 10.66) * 2.2) * Math.sin((u - 10.66) * 9) : 0;
+        const wheel = [mid[0] - 48 * LK, mid[1] + 8 + 157 * LK], thumb = (r, d) => [wheel[0] - 8 - (82 * Math.cos(r) + 47 * Math.sin(r)) * 0.96, wheel[1] + d - (82 * Math.sin(r) - 47 * Math.cos(r)) * 0.96], RT = -0.1 - 0.12 * W3;
         // the wrist opens as the lamp comes down, so that it hangs from the middle of the fist, clear of the cuff
         p.far = reach(p, 'far', mid, { kind: 'palm', rot: key(u, [[10.42, 0.82], [10.67, 0.85], [10.92, 0.66], [11.17, 0.56]]), ...(held ? { hold: () => {}, burn: L > 0.2 } : {}) });
-        // the lamp goes behind the whole arm (the far one: it comes between us and the wall)
-        p.lamp = held ? (c) => { c.save(); c.translate(mid[0], mid[1] + 8); c.rotate(0.03 + sw); c.scale(LK, LK); Hut.handLamp(c, L, 0.96 + 0.08 * Math.sin(u * 23)); c.restore(); } : null;
-        // the other hand comes up in front of her, the elbow staying low
-        p.near = { at: key(u, [[11.42, [-84, -404]], [11.5, [-44, -408], 'in'], [11.58, [66, -462], 'lin'], [11.67, [p.neck[0] + 66, p.neck[1] + 326], 'lin'], [11.75, [p.neck[0] + 26, p.neck[1] + 182], 'lin'], [11.83, [p.neck[0] - 30, p.neck[1] + 116], 'out'], [11.92, [p.neck[0] - 34, p.neck[1] + 108]], [12.2, [p.neck[0] - 34, p.neck[1] + 108]]]), s: 1, kind: u < 11.65 ? 'hang' : 'fist', rot: key(u, [[11.42, 0], [11.67, 0.05], [11.83, -0.5]]) };
+        // while it hangs beside her sleeve (to 10.83) the lamp is on our side of the arm, cuff and all, and only the fist goes over its wire, so its
+        // small flame is seen from the first; after that it is clear of the sleeve and goes behind her, so that the other hand can come over it
+        const lamp = (c) => { c.save(); c.translate(mid[0], mid[1] + 8); c.rotate(0.03 + sw); c.scale(LK, LK); Hut.handLamp(c, L, 0.96 + 0.08 * Math.sin(u * 23), 1.5 * W3); c.restore(); }, near = held && u < 10.91;
+        p.lamp = held && !near ? lamp : null; p.sw = sw;
+        if (near) p.last = (c) => {
+            const [E, W] = F.ik(F.spine(p.waist, p.neck, p.bulge).pt([62, -890]), p.far.at, 262, 252, p.far.s), fist = F.place(F.MITT.palm.hand, W, Math.atan2(W[1] - E[1], W[0] - E[0]) + p.far.rot, 0.96), out = new Path2D();
+            out.rect(-2000, -3000, 5000, 5000); out.addPath(P.shape(fist)); c.save(); c.clip(out, 'evenodd'); lamp(c); c.restore();
+        };
+        // the other hand comes up to the foot of the lamp, the fingers under the tank, the thumb on the brass wheel; it turns it up, then goes to
+        // her collar, the elbow staying low
+        const T0 = thumb(RT, 13 - 8 * W3), CO = [p.neck[0] - 30, p.neck[1] + 116];
+        p.near = { at: key(u, [[10.42, [-84, -404]], [10.58, [-10, -436], 'in'], [10.75, [170, -620], 'lin'], [10.92, T0, 'out'], [11.4, T0], [11.5, [T0[0] - 40, T0[1] + 26], 'in'], [11.67, [lerp(T0[0], CO[0], 0.62), lerp(T0[1], CO[1], 0.6) + 44], 'lin'], [11.75, [CO[0] + 44, CO[1] + 34], 'lin'], [11.83, CO, 'out'], [11.92, [CO[0] - 4, CO[1] - 8]], [12.2, [CO[0] - 4, CO[1] - 8]]]), s: 1,
+            kind: u < 10.7 ? 'hang' : u < 11.6 ? 'flat' : 'fist', ...(u > 10.7 && u < 11.6 ? { abs: true, rot: u > 11.41 ? -0.3 : RT } : { rot: key(u, [[10.42, 0], [11.6, 0], [11.67, -0.2], [11.83, -0.5]]) }) };
         p.head = { rot: track(u, [[10.2, -0.14], [10.6, -0.15], [11.0, 0.1], [11.4, 0.11], [11.62, -0.05, 'out'], [12.1, 0.05]]), look: track(u, [[10.2, [3, -3]], [10.67, [3, -3]], [10.75, [3.4, 1]], [10.92, [3.4, 4]], [11.33, [3.6, 6.5]], [11.41, [3.6, 6.5]], [11.42, [3.6, -0.6], 'step'], [12, [3.4, -0.4]]]),
-            blink: track(u, [[11.07, 0], [11.08, 0.75, 'step'], [11.17, 0.6, 'step'], [11.25, 0.42, 'step'], [11.41, 0.4], [11.42, 0.05, 'step']]), brow: track(u, [[10.6, -2], [11.08, 0], [11.42, -2], [11.6, 2.5]]), mouth: 'shut', cap: true, snow: false, tail: track(u, [[10.2, -0.1], [11.1, -0.02], [11.6, -0.05], [12.1, 0.12]]) };
+            blink: track(u, [[11.07, 0], [11.08, 0.3, 'step'], [11.17, 0.45, 'step'], [11.25, 0.42, 'step'], [11.41, 0.4], [11.42, 0.05, 'step']]), brow: track(u, [[10.6, -2], [11.08, 0], [11.42, -2], [11.6, 2.5]]), mouth: 'shut', cap: true, snow: false, tail: track(u, [[10.2, -0.1], [11.1, -0.02], [11.6, -0.05], [12.1, 0.12]]) };
         return p;
     }
     function paintA3(g, t, env, cam) {
@@ -196,6 +213,7 @@
             cast(-34, 26, 1, 0.5 * (1 - 0.6 * L)); if (L > 0) cast(-150, -60, 1.09, 0.5 * L);
             g.save(); g.translate(ME[0] + go, ME[1]); g.scale(ME[2], ME[2]); she.draw(g); g.restore();
             if (L > 0) Film.lantern(g, F0[0], F0[1] + 16, 230, 0.4 * L * k);
+            if (!low && L < 0.5) { const fx = F0[0] - 122 * Math.sin(0.03 + p.sw), fy = F0[1] + 4; P.glow(g, fx, fy, 11, '#ffb454', 0.6 * (1 - 2 * L) * k); P.glow(g, fx, fy, 46, '#ff9436', 0.16 * (1 - 2 * L) * k); }
         }
         g.restore();
     }
@@ -304,7 +322,7 @@
     }
     const TAU = Math.PI * 2, under = (g, x, y, rx, ry, a) => { g.save(); g.globalCompositeOperation = 'multiply'; g.translate(x, y); g.scale(rx, ry); const G = g.createRadialGradient(0, 0, 0.1, 0, 0, 1); G.addColorStop(0, `rgba(40,16,6,${a})`); G.addColorStop(1, 'rgba(40,16,6,0)'); g.fillStyle = G; g.fillRect(-1, -1, 2, 2); g.restore(); };
     const HALL = (c) => { const G = c.createLinearGradient(0, -1050, 0, 0); G.addColorStop(0, '#ffeacb'); G.addColorStop(0.5, '#e8b98c'); G.addColorStop(1, '#a06a48'); return G; };
-    const KB = [-330, -1240, 1010, 1290], GB = [-330, -820, 720, 860], CB = [-190, -470, 380, 500], BB = [Hall.BOWL[0] - 80, Hall.BOWL[1] - 60, 160, 90];
+    const KB = [-330, -1240, 1010, 1290], GB = [-330, -820, 720, 860], CB = [-240, -470, 480, 590], BB = [Hall.BOWL[0] - 80, Hall.BOWL[1] - 60, 160, 90];
     // her far arm on its way round the bowl: it points away from us, so its bones look shorter (k) and the elbow stays behind the near forearm
     function farArm(c, p) {
         const f = F.painter(c, 'lit'), { at, rot, k } = p.away, A = F.spine(p.waist, p.neck, p.bulge).pt([62, -890]), [E, W] = F.ik(A, at, 262 * k, 252 * k, 1);

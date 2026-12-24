@@ -741,7 +741,7 @@
     }
     // her small lantern on its nail, in the thickness of the frame: seen from outside, unlit
     const TIN3 = [508, 322, 0.538];
-    function tin3(g, lit = 0, o = {}) { const [x, y, k] = TIN3; line(g, [[x - 14, y + 1], [x - 5, y], [x + 3, y - 2]], 3.4, '#061220', 1, 0.2, 0.6); line(g, [[x - 13, y - 0.4], [x - 5, y - 1.4], [x + 2, y - 3]], 1, N.rim, 0.8, 0.4, 0.4); g.save(); g.translate(x, y); g.rotate(o.swing ?? 0); g.scale(k, k); Tin.draw(g, lit, o.k ?? 1); g.restore(); }
+    function tin3(g, lit = 0, o = {}) { const [x, y, k] = TIN3; line(g, [[x - 14, y + 1], [x - 5, y], [x + 3, y - 2]], 3.4, '#061220', 1, 0.2, 0.6); line(g, [[x - 13, y - 0.4], [x - 5, y - 1.4], [x + 2, y - 3]], 1, N.rim, 0.8, 0.4, 0.4); g.save(); g.translate(x, y); g.rotate(o.swing ?? 0); g.scale(k, k); Tin.draw(g, lit, o.k ?? 1); if (lit < 0.3) { P.glow(g, -1.4, 80, 40, '#ff9a3c', 0.6); P.glow(g, -1.4, 80, 15, '#ffd08a', 0.8); } g.restore(); }       // burning low until she turns it up (C4)
     // what falls out of it over the steps and the snow; paint it over the steps, under the people
     function bigLight(g, open, flick = 1) {
         const o = Math.round(clamp(open) * 10) / 10; if (!o) return; const D = DOOR, e = D.x0 + (D.x1 - D.x0) * Math.cos(o * 1.55) * 0.86;

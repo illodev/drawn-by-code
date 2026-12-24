@@ -11,7 +11,8 @@
 //   violinist   54.0  looks down at him · 54.7 up at the lights · 55.6 slows with him · 55.95 stands · 56.5 her smile · 57.0 walks on
 //               her case on her back, on its strap; his hand in hers from the first frame to the last
 //   baker       54.0  at the edge of the path in her shawl, her lantern planted in the snow · 55.55 sees him: that child is cold
-//               55.65 a step to him, the hands to her collar · 55.92–56.08 the shawl comes off her, open between her two hands
+//               55.65 a step to him; the shawl, a drawing each (OFF): 55.67 a hand opens it from inside · 55.75 both, wide · 55.83 off the near
+//               shoulder · 55.92 off the other, a bunch in her hands · 56.0 held out · 56.08 open between her two hands
 //               56.17–56.25 over his head · 56.33–56.5 two hands lower it on to his shoulders: 56.5 IT LANDS · 56.6–56.75 she closes it under his chin
 //               56.9  the hands leave him · 57.0–57.4 a step back to let them by, her own arms round herself; looks after him
 //   mother, woodcutter   (three more lanterns hang from the trunks along the way) hold their lanterns up at the left, where the path goes
@@ -31,7 +32,7 @@
 // them. The child is never let down below half: he is always the best lit of the passengers.
 //
 // DEPTH, back to front: Path.lane.back · halos of the far lamps · far row (feet in the snow of the bank) and their flames ·
-//   the baker in her shawl, her lantern in the snow · conductor, keeper, couple, nurse, merchant, sailor, violinist (the nearer to
+//   the pool of the lantern in the snow, the baker in her shawl, that lantern · conductor, keeper, couple, nurse, merchant, sailor, violinist (the nearer to
 //   us, the later) · the shawl on its way over the child's head · child · the shawl on him · his head again · the violinist's
 //   hand on his · the baker's near arm · breath · Path.lane.near · near row, from the far end to us · snow · Path.lane.front
 (function (root) {
@@ -339,14 +340,33 @@
         over: [[-128, -1352], [-50, -1398], [70, -1404], [190, -1350], [306, -1236], [372, -1090], [398, -930], [372, -800], [306, -776], [244, -838], [186, -806], [122, -880], [66, -980], [-4, -1110], [-84, -1240], [-126, -1300]],          // from his feet; + is behind him
         on: [[-132, 64], [-104, 12], [18, 40], [124, 2], [226, 34], [306, 130], [318, 330], [300, 520], [214, 566], [126, 610], [34, 636], [-44, 590], [-118, 552], [-182, 486], [-188, 330], [-172, 190]],          // from his neck
     };
-    const U = (t) => ({ a: sm((t - 55.9) / 0.19), b: sm((t - 56.09) / 0.15), c: sm((t - 56.26) / 0.24) }), PULL = (t) => sm((t - 56.57) / 0.2);
+    // HOW IT COMES OFF, a drawing at a time (from her neck; the fists and the edges they hold are the same points): she opens it
+    // from inside, it goes off one shoulder, then off the other, it is a bunch in her two hands, and she holds it out
+    // near, far: the middle of each fist · near2, far2: which part of each arm lies over the wool ('hand' or 'arm') · flaps: pieces of wool, the far one first
+    const OFF = [
+        { t: 55.6667, near: [8, 214], far: [120, 196], see: [1, 0], flaps: [
+            { z: [[98, -8], [124, -44], [150, -40], [172, -8], [184, 40], [222, 180], [240, 330], [214, 412], [158, 446], [96, 486], [30, 540], [48, 440], [70, 330], [84, 214], [94, 110], [98, 40]], side: 1, folds: [[[112, 20], [150, 60], [196, 250], [168, 300], [130, 120]]] },
+            { z: [[-242, 4], [-150, -62], [-60, -24], [10, 14], [80, -6], [54, 90], [4, 214], [-34, 340], [-70, 470], [-104, 616], [-160, 560], [-236, 486], [-318, 424], [-350, 300], [-336, 190], [-306, 104]], side: -1, folds: [[[0, 206], [-80, 160], [-190, 130], [-276, 150], [-190, 164], [-80, 190]], [[-4, 226], [-90, 270], [-190, 360], [-250, 440], [-170, 384], [-70, 304]], [[4, 236], [-30, 330], [-84, 470], [-66, 470], [-8, 340]]] } ] },
+        { t: 55.75, near: [-70, 206], far: [160, 200], see: [1, 1], flaps: [
+            { z: [[88, 14], [108, -34], [144, -40], [176, -6], [204, 54], [254, 190], [278, 330], [262, 430], [230, 480], [192, 520], [146, 560], [148, 460], [152, 330], [158, 200], [130, 100], [96, 48]], side: 1, folds: [[[160, 196], [180, 130], [190, 50], [204, 80], [200, 150]], [[166, 216], [206, 280], [240, 410], [222, 412], [184, 300]]] },
+            { z: [[-244, 6], [-160, -60], [-80, -34], [-6, 0], [64, -8], [6, 84], [-74, 206], [-128, 330], [-172, 450], [-226, 590], [-278, 546], [-336, 482], [-392, 412], [-412, 290], [-380, 180], [-318, 92]], side: -1, folds: [[[-80, 196], [-150, 140], [-240, 96], [-310, 96], [-240, 124], [-150, 176]], [[-84, 216], [-170, 260], [-270, 340], [-330, 420], [-240, 368], [-140, 296]], [[-78, 230], [-120, 330], [-186, 460], [-166, 462], [-96, 336]], [[-10, 30], [-70, 70], [-120, 80], [-70, 90]]] } ] },
+        { t: 55.8333, near: [44, 226], far: [194, 176], see: [1, 1], flaps: [
+            { z: [[92, 26], [116, -20], [154, -20], [196, 20], [228, 84], [280, 210], [294, 330], [280, 420], [250, 470], [212, 510], [168, 545], [174, 440], [184, 310], [192, 176], [156, 100], [108, 62]], side: 1, folds: [[[194, 170], [204, 116], [196, 50], [220, 90], [226, 146]], [[200, 194], [232, 260], [260, 390], [242, 392], [214, 290]]] },
+            { z: [[-352, 236], [-262, 196], [-150, 236], [-50, 262], [40, 226], [62, 320], [50, 430], [16, 530], [-24, 590], [-70, 640], [-140, 606], [-240, 548], [-330, 480], [-396, 410], [-412, 330], [-396, 262]], side: -1, folds: [[[34, 232], [-60, 290], [-190, 284], [-330, 260], [-190, 314], [-50, 318]], [[36, 248], [-30, 350], [-160, 400], [-320, 380], [-160, 436], [-10, 390]], [[44, 256], [24, 400], [-60, 540], [-30, 536], [44, 410]]] } ] },
+        { t: 55.9167, near: [104, 178], far: [214, 132], see: [2, 1], flaps: [
+            { z: [[96, 176], [128, 206], [158, 214], [190, 184], [222, 134], [258, 230], [272, 350], [256, 460], [214, 540], [150, 588], [70, 600], [-24, 580], [-124, 530], [-196, 440], [-110, 366], [30, 290]], side: 0, folds: [[[108, 190], [60, 300], [-60, 420], [-120, 480], [20, 420], [104, 290]], [[122, 204], [130, 330], [100, 520], [134, 530], [158, 340], [146, 214]], [[206, 160], [196, 300], [190, 470], [214, 470], [226, 300], [220, 170]]] } ] },
+        { t: 56, near: [160, 104], far: [338, 50], see: [2, 1], flaps: [
+            { z: [[150, 98], [196, 128], [250, 134], [300, 96], [350, 44], [384, 150], [388, 290], [370, 410], [320, 470], [250, 510], [170, 540], [80, 534], [6, 500], [-10, 410], [60, 310], [124, 200]], side: 0, folds: [[[162, 116], [130, 240], [60, 400], [90, 440], [160, 300], [186, 130]], [[204, 134], [214, 280], [190, 470], [226, 470], [250, 280], [236, 138]], [[332, 74], [320, 220], [310, 400], [338, 400], [352, 220], [346, 80]]] } ] },
+    ];
+    const offAt = (t) => { if (t > 56.07) return null; let d = null; for (const q of OFF) if (t >= q.t - 0.01) d = q; return d; };
+    const U = (t) => ({ a: t > 56.07 ? 1 : 0, b: sm((t - 56.09) / 0.15), c: sm((t - 56.26) / 0.24) }), PULL = (t) => sm((t - 56.57) / 0.2);
     const onKid = (q, [x, y], neck) => { const s = 0.6 * q.m.s, n = neck ? q.p.neck : [0, 0]; return [q.m.x + (x - n[0]) * s, q.m.y + (y + n[1]) * s]; };
-    const GRIP = { shut: [[92, -716], [140, -700]], collar: [[66, -850], [128, -880]], open: [[240, -884], [506, -950]] };          // of the baker, before the child comes into it
+    const GRIP = { shut: [[92, -716], [140, -700]], open: [[240, -884], [506, -950]] };          // of the baker, before the child comes into it
     function hands(t) { const q = child(t), { a, b, c } = U(t), p = PULL(t); return { a, b, c, over: [onKid(q, [-134, -1346]), onKid(q, [-46, -1392])], on: [onKid(q, add(lp([-166, 112], [-126, 156], p), [-150 * Math.sin(Math.PI * c), 0]), true), onKid(q, add(lp([238, 58], [244, 120], p), [120 * Math.sin(Math.PI * c), 0]), true)] }; }          // the near hand comes down in front of his face, not across it; the far one behind his hood, on to the other shoulder
     // where the wrists of the baker go. w: how much of her arms the shawl has
     function HANDS(t, at, p) {
-        const w = 1 - sm((t - 56.9) / 0.2); if (w < 0.01) return null; const k = hands(t), q = F.spine(p.waist, p.neck, p.bulge).pt, D = Neighbours.baker.D, loc = ([X, Y]) => [(X - at.x) / at.S, (Y - at.y) / at.S], g = sm((t - 55.66) / 0.2), out = { w };
-        for (const [i, id, S0] of [[0, 'near', D.shN], [1, 'far', D.shF]]) { const M = lp(lp(lp(lp(q(GRIP.shut[i]), q(GRIP.collar[i]), g), GRIP.open[i], k.a), loc(k.over[i]), k.b), loc(k.on[i]), k.c); out[id] = to(q(S0), M, i ? -0.1 : 0.12); out[id].M = M; }
+        const w = 1 - sm((t - 56.9) / 0.2); if (w < 0.01) return null; const k = hands(t), q = F.spine(p.waist, p.neck, p.bulge).pt, D = Neighbours.baker.D, loc = ([X, Y]) => [(X - at.x) / at.S, (Y - at.y) / at.S], off = offAt(t), out = { w };
+        for (const [i, id, S0] of [[0, 'near', D.shN], [1, 'far', D.shF]]) { const M = off ? add(p.neck, off[id]) : lp(lp(lp(q(GRIP.shut[i]), GRIP.open[i], k.a), loc(k.over[i]), k.b), loc(k.on[i]), k.c); out[id] = to(q(S0), M, i ? -0.1 : 0.12); out[id].M = M; }
         return out;
     }
     // the sixteen points, on the picture
@@ -359,13 +379,14 @@
         return { z: worn.map((v, i) => lp(lp(lp(v, open[i], a), over[i], b), on[i], c)), a, b, c, p, kk: lerp(S, 0.6 * q.m.s * 1.3, b) };
     }
     // the wool: z in the units of the canvas it is painted on, k: how much a unit of the figure is there, e: the crossing of the two ends (0 … 1)
-    function wool(g, z, L, k, e, shut) {
+    // side: which half of the shawl it is (-1 near, 1 far, 0 all of it) · folds: the shadows that run from where it is held
+    function wool(g, z, L, k, e, shut, { side = 0, folds } = {}) {
         const f = F.painter(g, 'lit'), c = (i, j, v) => lp(z[i], z[j], v), shape = P.shape(z);
-        f(z, CREAM.base, F.cloth(L, CREAM, { core: 62 * k, lit: 28 * k, rim: 5 * k, more: [F.shadow([c(1, 13, 0.15), c(2, 12, 0.5), c(3, 11, 0.86), c(4, 11, 0.8), c(3, 12, 0.5)], 0.5, 8 * k, '#4a3a4a'), F.shadow([c(5, 14, 0.1), c(6, 13, 0.4), c(8, 12, 0.7), c(8, 11, 0.4)], 0.5, 8 * k, '#4a3a4a')] }), { local: CREAM.local });
-        g.save(); g.clip(shape); for (const [v, w] of [[0.12, 24], [0.23, 9], [0.28, 9]]) line(g, [6, 7, 8, 9, 10, 11, 12, 13, 14].map((i) => lp(z[i], z[(18 - i + 16) % 16], v)), w * k, '#8c3428', 0.85, 0.5, 0.6); g.restore();
+        f(z, CREAM.base, F.cloth(L, CREAM, { core: 62 * k, lit: 28 * k, rim: 5 * k, more: folds ? folds.map((q) => F.shadow(q, 0.5, 7 * k, '#4a3a4a')) : [F.shadow([c(1, 13, 0.15), c(2, 12, 0.5), c(3, 11, 0.86), c(4, 11, 0.8), c(3, 12, 0.5)], 0.5, 8 * k, '#4a3a4a'), F.shadow([c(5, 14, 0.1), c(6, 13, 0.4), c(8, 12, 0.7), c(8, 11, 0.4)], 0.5, 8 * k, '#4a3a4a')] }), { local: CREAM.local });
+        g.save(); g.clip(shape); for (const [v, w] of [[0.12, 24], [0.23, 9], [0.28, 9]]) line(g, (side < 0 ? [9, 10, 11, 12, 13] : side > 0 ? [6, 7, 8, 9, 10] : [6, 7, 8, 9, 10, 11, 12, 13, 14]).map((i) => lp(z[i], z[(18 - i + 16) % 16], v)), w * k, '#8c3428', 0.85, 0.5, 0.6); g.restore();
         // one end lies over the other, on the chest
         if (e > 0.02) { g.save(); g.clip(shape); const m = shut; for (const [d, w, a] of [[20, 44, 0.16], [13, 26, 0.24], [7, 13, 0.34]]) line(g, m.map((p) => add(p, [0.86 * Math.sign(m[2][0] - m[0][0] || 1), 0.4], d * k)), w * k, '#3a2438', a * e, 0.6, 0.5); line(g, m, 7 * k, CREAM.warm, 0.45 * e, 0.6, 0.1); g.restore(); }
-        for (let i = 7; i < 13; i++) for (const v of [0, 0.25, 0.5, 0.75]) { const p = lp(z[i], z[i + 1], v), o = unit(sub(p, c(3, 11, 0.4))); line(g, [p, add(p, o, 10 * k), add(p, [o[0] * 17 * k, o[1] * 17 * k + 6 * k])], 4.2 * k, i % 2 ? '#f0d8b4' : '#a89a98', 0.95, 0.4, 0.2); }
+        for (let i = side < 0 ? 9 : 7; i < (side > 0 ? 10 : 13); i++) for (const v of [0, 0.25, 0.5, 0.75]) { const p = lp(z[i], z[i + 1], v), o = unit(sub(p, c(3, 11, 0.4))); line(g, [p, add(p, o, 10 * k), add(p, [o[0] * 17 * k, o[1] * 17 * k + 6 * k])], 4.2 * k, i % 2 ? '#f0d8b4' : '#a89a98', 0.95, 0.4, 0.2); }
     }
     // the baker's arm once more, over what she holds: from `cut` (0 the shoulder, 1 the elbow, 2 the wrist)
     function bakerArm(c, p, near, only) {
@@ -382,8 +403,18 @@
     function drawBaker(c, n, t) {
         const p = n.p, k = shawlAt(t), o = n.o, loc = (z) => z.map(([X, Y]) => [(X - o.x) / o.s, (Y - o.y) / o.s]), D = Neighbours.baker.D;
         Neighbours.baker.pose(c, p); if (t >= 56.09) return;
+        const off = offAt(t); if (off) {
+            const at = (v) => [(p.neck[0] + v[0]) * D.s, (p.neck[1] + v[1]) * D.s];
+            for (const f of off.flaps) {
+                const z = f.z.map(at), front = f.side > 0 ? [15, 14, 13, 12, 11, 10] : f.side < 0 ? [4, 5, 6, 7, 8, 9] : null;
+                if (front) { const dx = (f.side < 0 ? 16 : -16) * D.s; for (const [w, a] of [[70, 0.12], [46, 0.16], [26, 0.2]]) { c.save(); c.globalCompositeOperation = 'source-atop'; line(c, front.map((i) => add(z[i], [dx, 10 * D.s])), w * D.s, '#1c1230', a, 0.4, 0.3); c.restore(); } }          // what it throws on her
+                wool(c, z, p.L, D.s, 0, null, { side: f.side, folds: f.folds.map((q) => q.map(at)) });
+                if (front) line(c, front.map((i) => add(z[i], [(f.side < 0 ? -3 : 3) * D.s, 0])), 9 * D.s, CREAM.warm, 0.6, 0.5, 0.2);
+            }
+            above(c, D, p, CHIN.baker, () => Neighbours.baker.pose(c, p)); if (off.see[1]) bakerArm(c, p, false, true); bakerArm(c, p, true, off.see[0] < 2); return;
+        }
         const z = loc(k.z), S = (v) => [(p.neck[0] + v[0]) * D.s, (p.neck[1] + v[1]) * D.s]; wool(c, z, p.L, D.s, 1 - k.a, [[96, -10], [60, 130], [6, 300], [-50, 470]].map(S));
-        if (k.a < 0.9) above(c, D, p, CHIN.baker, () => Neighbours.baker.pose(c, p)); if (k.a > 0.3) bakerArm(c, p, false, true); bakerArm(c, p, true, t < 55.7);
+        if (k.a < 0.9) above(c, D, p, CHIN.baker, () => Neighbours.baker.pose(c, p)); if (k.a > 0.3) bakerArm(c, p, false, true); bakerArm(c, p, true, k.a < 0.3);
     }
     const inFrame = (c, m, m2, f2, fn) => { c.save(); c.translate((m.x - m2.x) / m.s, (m2.y - m.y) / m.s); c.scale(-f2 * m2.s / m.s, m2.s / m.s); fn(); c.restore(); };          // c: a canvas in the frame of m, who faces left
     function drawChild(c, q, v) {
@@ -394,6 +425,14 @@
     }
 
     // ------------------------------------------------------------------------------- small things
+    // the lantern in the snow: its light on it, that dies out in sprayed grain, and the snow that has closed round its foot
+    const round = (r, ry, col, a, e) => (c) => { c.save(); c.scale(1, ry); const G = c.createRadialGradient(0, 0, 0, 0, 0, r); const z = 1 - (7 / 255 / a) ** (1 / e); for (let i = 0; i <= 8; i++) G.addColorStop(i / 8 * z, col + Math.round(255 * a * (1 - i / 8 * z) ** e).toString(16).padStart(2, '0')); G.addColorStop(z, col + '00'); c.fillStyle = G; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore(); };
+    const pool = (g, env) => { const b = [-110, -46, 220, 92]; g.save(); g.translate(TIN.x, TIN.y + 6); Motion.sprite('lane:pool', { x: b[0], y: b[1], w: b[2], h: b[3] }, env.k * 1.24, (c) => {
+        P.form(c, [[-110, -46, 1], [110, -46, 1], [110, 46, 1], [-110, 46, 1]], { box: [-110, -46, 110, 46], fill: '#ffcc7800', grain: 0, layers: [{ paint: round(104, 0.36, '#ffc766', 0.6, 1.3), spray: 0.85, dot: 0.8 }, { paint: round(62, 0.36, '#ffe09a', 0.8, 1.2), spray: 0.7, dot: 0.7 }, { paint: round(30, 0.34, '#fff0c0', 0.7, 1.2), spray: 0.3, dot: 0.6 }] });
+    }).draw(g); g.restore(); };
+    const heap = (g, env) => { g.save(); g.translate(TIN.x, TIN.y); Motion.sprite('lane:heap', { x: -40, y: -14, w: 80, h: 34 }, env.k * 1.24, (c) => {
+        P.form(c, [[-40, -14, 1], [40, -14, 1], [40, 20, 1], [-40, 20, 1]], { box: [-40, -14, 40, 20], fill: '#ffdc9400', grain: 0, layers: [{ mass: [[-27, 3], [-19, -1], [-12, 3], [-4, 1], [4, 3.5], [13, 0], [22, -2], [29, 3], [20, 9], [2, 11], [-16, 9]], blur: 2.2, color: '#f6cf86', a: 0.95, spray: 0.45, dot: 0.6 }, { mass: [[-22, 1.5], [-17, -0.5], [-11, 3.5], [-3, 2], [5, 4], [14, 1], [21, -0.5], [14, 4], [4, 6], [-8, 6]], blur: 1.2, color: '#fff0c4', a: 0.75, spray: 0.4, dot: 0.6 }] });
+    }).draw(g); g.restore(); };
     const under = (g, m, h, L, k = 1) => { const x = m.x + L.d[0] * h * 0.1, y = m.y + h * 0.012; g.save(); g.globalCompositeOperation = 'multiply'; g.translate(x, y); g.transform(1, 0, L.d[0] * -0.6, 1, 0, 0); g.scale(1, 0.2); const r = h * 0.24, G = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r); G.addColorStop(0, '#5a3a44'); G.addColorStop(0.55, '#8a6058'); G.addColorStop(1, '#ffffff'); g.globalAlpha = 0.75 * k; g.fillStyle = G; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
     // breath: it leaves the mouth, opens and is lost; one every `T` seconds, each person at their own time
     function breath(g, [x, y], h, t, ph, dir, T = 1.5) { const u = (((t / T + ph) % 1) + 1) % 1; if (u > 0.72) return; const k = u / 0.72, e = 1 - (1 - k) ** 2, a = 0.3 * Math.sin(Math.PI * Math.min(1, k * 1.05 + 0.04)) * (1 - 0.35 * k); g.save(); g.globalCompositeOperation = 'screen'; for (const [i, d] of [[0, 0], [1, 0.32], [2, 0.6]]) { const r = h * (0.012 + 0.04 * e) * (1 - 0.2 * i), px = x + dir * h * (0.015 + 0.13 * e * (1 - 0.3 * d)), py = y - h * (0.035 * e * (0.4 + d)) + i * h * 0.008, G = g.createRadialGradient(px, py, 0, px, py, r); G.addColorStop(0, '#d8dcd8'); G.addColorStop(0.5, '#a8b4bc88'); G.addColorStop(1, '#a8b4bc00'); g.globalAlpha = a; g.fillStyle = G; g.fillRect(px - r, py - r, r * 2, r * 2); } g.restore(); }
@@ -407,6 +446,7 @@
         // one slow push towards the child, from the first frame to the last
         const z = CAM(t), cam = (k = 1) => { const q = 1 + (z - 1) * k; g.translate(520, 690); g.scale(q, q); g.translate(-520, -690); };
         g.save(); cam(); ln.back(g, t, env);
+        g.save(); g.globalAlpha = 0.86 + 0.14 * Film.flick(t, 4); pool(g, env); g.restore();
         // --- far row
         const FAR = Object.keys(N).map((id) => [id, neighbour(id, t)]);
         for (const [id, q] of FAR) halo(g, t, q.lamp, tall(N[id].y), id === 'baker' ? 0.7 : 1);
@@ -415,8 +455,7 @@
             cel(g, env, 'n:' + id, q.key, o, 1, WIDE, (c) => { if (id === 'baker') { drawBaker(c, q, q.u); bathe(c, [lamp], 0.95, 0.7); return; } inSnow(c, id); Neighbours[id].pose(c, q.p); bathe(c, [lamp], 0.95, 0.8); }); if (id !== 'baker') flame(g, t, q.lamp, h);
         }
         for (const [i, h] of HUNG.entries()) { const [x, y] = flameOf(h), r = 1190 * h.k * 0.75; halo(g, t, [x, y], r, 0.75); g.save(); g.translate(h.x, h.y); P.line(g, [[-1, -3], [4, -5], [9, -4]], 2.6, '#0e1420', 0.95, 0.5, 0.4); g.rotate(0.05 * Math.sin(drawn(t, 2, i) * 2.1 + i * 2)); g.scale(h.k, h.k); Tin.draw(g, 1, Film.flick(t, 11 + i)); g.restore(); flame(g, t, [x, y], r, 0.8); }
-        const tn = N.baker; g.save(); g.translate(TIN.x, TIN.y - 122 * LAMP * tn.s + 8); g.rotate(-0.07); g.scale(LAMP * tn.s, LAMP * tn.s); Tin.draw(g, 1, Film.flick(t, 4)); g.restore(); flame(g, t, [TIN.x, TIN.y - 26], tall(tn.y), 0.5);
-        for (const [x, w] of [[-13, 16], [0, 20], [12, 15]]) P.dot(g, TIN.x + x, TIN.y + 8, w, 5.5, 0, '#e8ab68');          // the snow it is planted in
+        const tn = N.baker; g.save(); g.beginPath(); g.rect(TIN.x - 60, TIN.y - 120, 120, 118); [[30, 2], [22, 5], [12, 7.5], [2, 8], [-8, 6.5], [-16, 7], [-24, 4], [-30, 2]].forEach(([x, y], i) => (i ? g.lineTo : g.moveTo).call(g, TIN.x + x, TIN.y - 4 + y)); g.clip(); g.translate(TIN.x, TIN.y - 122 * LAMP * tn.s + 13); g.rotate(-0.07); g.scale(LAMP * tn.s, LAMP * tn.s); Tin.draw(g, 1, Film.flick(t, 4)); g.restore(); heap(g, env); flame(g, t, [TIN.x, TIN.y - 26], tall(tn.y), 0.5);
         // --- the people of the train
         const LU = {}, lightsAt = (u) => LU[u] ??= lights(u), Ls = lightsAt(t), seen = [];
         for (const [id, fn, o] of ORDER) { const u = on(o), q = { ...fn(u) }, h = 1190 * q.m.s; q.u = u; q.id = id; q.head = head(q.m, q.w, q.p); q.Ls = id === 'child' ? [...lightsAt(u), [q.m.x - 0.34 * h, q.head[1] - 0.02 * h, 0.7]] : lightsAt(u); q.L = lit(q.Ls, ...q.head, id === 'child' ? h * 0.75 : h, { least: id === 'child' ? 1 : id === 'violinist' ? 0.5 : 0.2, reach: id === 'child' ? 0.34 : 0.2 }); q.p = { ...q.p, L: q.L }; under(g, q.m, id === 'child' ? h * 0.7 : h, F.flip(q.L)); seen.push(q); }
@@ -449,7 +488,7 @@
         // the two in front and the baker, as in the shot but large and without its light
         const trio = (u, i, n, k, cx) => cell(i, n, () => { const q = child(u), v = violinist(u), b = neighbour('baker', u); q.u = u; q.p.L = v.p.L = L; g.translate((i + 0.5) * 1600 / n, 860); g.scale(k, k); g.translate(-(cx ?? q.m.x), -q.m.y); at(b.o.x, b.o.y, b.o.s, (c) => drawBaker(c, b, u)); at(v.m.x, v.m.y, v.m.s, (c) => drawViolinist(c, v), -1); at(q.m.x, q.m.y, q.m.s, (c) => drawChild(c, q, v), -1); if (u >= 56.09 && u < 56.98) at(b.o.x, b.o.y, b.o.s, (c) => { bakerArm(c, b.p, false, true); bakerArm(c, b.p, true, false); }); });
         if (n === 0) [54.0, 54.5, 55.0].forEach((u, i) => trio(u, i, 3, 2.6 * 0.26 / child(u).m.s * 1.05, child(u).m.x + 40));
-        if (n === 1) [55.5, 55.8333, 56, 56.0833].forEach((u, i) => trio(u, i, 4, 2.2));
+        if (n === 1) [55.5833, 55.6667, 55.75, 55.8333, 55.9167, 56, 56.0833, 56.1667].forEach((u, i) => { const b = neighbour('baker', u), k = i % 4; g.save(); g.beginPath(); g.rect(k * 400, i > 3 ? 450 : 0, 397, 447); g.clip(); at(k * 400 + 180, i > 3 ? 980 : 530, 0.44, (c) => drawBaker(c, b, u)); g.restore(); });
         if (n === 2) [56.1667, 56.25, 56.3333, 56.4167].forEach((u, i) => trio(u, i, 4, 2.2));
         if (n === 3) [56.5, 56.75, 57.0833, 57.6667].forEach((u, i) => trio(u, i, 4, 2.2));
         if (n === 4) BACKS.forEach((b, i) => [54.4, 56.1].forEach((u, j) => at(170 + (i * 2 + j) * 262, 860, 0.56, (c) => { const o = document.createElement('canvas'); o.width = c.canvas.width; o.height = c.canvas.height; const q = o.getContext('2d'); q.setTransform(c.getTransform()); backs[b.who].pose(q, backPose(b, u)); const k = env.k * 0.56; rim(q, 26 * k, 13 * k, 9 * k, '#e8843a', 0.6); rim(q, 9 * k, 5 * k, 2 * k, '#ffd08a', 0.85); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(o, 0, 0); c.restore(); }, -1)));

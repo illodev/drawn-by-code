@@ -4,7 +4,8 @@
 //
 // HUT, A2 (medium wide), in this order; still plates marked *
 //   *Hut.back  Hut.snow(g, t, wind = 1)  *Hut.sill  Hut.clock(g, minutes, swing -1…1)  Hut.fire(g, k)  Hut.light(g, k)
-//   *Hut.coat *Hut.cap *Hut.lampShadow *Hut.lampOnHook(g, lit 0…1, k)          each may be missing
+//   *Hut.coat *Hut.cap *Hut.lampShadow *Hut.lampOnHook(g, lit 0…1, k)          each may be missing. At lit 0 her lamp burns turned right down
+//   Hut.lampLow(g, k)                                                          the breath of that small flame, live, over the plate
 //   *Hut.chair(g, 'back')  · SHE ·  *Hut.chair(g, 'front')  *Hut.table  Hut.spoon(g, x, y, a, k)  Hut.steam(g, t)  Hut.oil(g, k)  *Hut.front
 //   Eye level y = 300. She sits facing RIGHT at Hut.SEAT = [736, 693, 0.55] (seat x, y, her scale); her feet go to y 861.
 //   Lamps: oil lamp over the table (958, 284); stove door (262, 696); window light, blue, from (1250, 330).
@@ -14,7 +15,7 @@
 // HUT, A3 (the same wall, 2.25 times nearer): *Hut.wall is 2160 × 900 (camera x 0…560), then, inside Hut.close(g, (c) => …),
 //   the same Hut.clock, coat, cap, lampOnHook. A point (x, y) of A2's wall is at ((x - 158) * 2.25, (y - 122) * 2.25):
 //   dial (473, 333), hooks (734, 266) (905, 261) (1062, 270). She stands at scale 1, x about 830 of the plate.
-//   Hut.handLamp(g, lit, k): her lamp from the top of its bail, figure units, for her hand.
+//   Hut.handLamp(g, lit, k, turn): her lamp from the top of its bail, figure units, for her hand; turn, the wheel of the wick.
 //
 // HALL, E2, in this order
 //   *Hall.back  Hall.snow(g, t)  Hall.fire(g, t)  Hall.light(g, k)  Hall.pool(g, k)  · THOSE WHO SIT ·  *Hall.table  Hall.steam(g, t)
@@ -279,19 +280,36 @@
         g.strokeStyle = '#6b431a'; g.lineWidth = 2; g.beginPath(); g.arc(24, -272, 7.5, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(24, -272); g.lineTo(24 + 7.5 * Math.cos(i * 1.57 + 0.4), -272 + 7.5 * Math.sin(i * 1.57 + 0.4)); g.stroke(); }
         g.restore();
     }
-    // her hand lamp, out: the same metal (Lamp), a glass with nothing in it. lit 0…1 lights it. Origin: the top of the bail, figure units
-    function handLamp(g, lit = 0, k = 1) {
-        const m = g.getTransform(), sc = Math.max(0.25, Math.round(Math.hypot(m.a, m.b) * 100) / 100), box = { x: -60, y: -8, w: 120, h: 200 };
-        if (lit < 1) Motion.sprite('rooms:lampout', box, sc, (c) => {
-            Lamp.draw(c, 1); const front = Motion.sprite('train2:lampfront', box, sc, () => {}); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height); c.restore();
-            for (const s of [-1, 1]) rod(c, [[s * 26, 88], [s * 39, 94], [s * 41.5, 120], [s * 40, 146], [s * 31, 156]], 6, '#1c0d07', '#a8662e', s < 0 ? 0.4 : 0.9);
-            form(c, [[-20, 90, 1], [-31, 108], [-32, 126], [-25, 154, 1], [27, 153, 1], [33, 125], [31, 107], [21, 89, 1]], { fill: '#2a1409ee', grain: 0.1, layers: [{ edge: [8, 0], blur: 4, color: '#a8662e', a: 0.7 }, { edge: [-6, 0], blur: 4, color: '#0b0402', a: 0.8 }, { mass: [[14, 98], [21, 104], [23, 128], [18, 142], [15, 120]], blur: 1.2, color: '#f6c078', a: 0.85 }, { mass: [[-24, 106], [-20, 100], [-19, 116], [-23, 130]], blur: 1, color: '#3f7fae', a: 0.55 }, { edge: [0.9, 0], blur: 0.25, color: '#ffd596', a: 0.8 }] });
-            line(c, [[0, 146], [0.6, 137], [-0.6, 131]], 2.6, '#0b0402', 1);
-            const W = front.canvas.width, H = front.canvas.height, q = P.scratch('lampfront', W, H); q.drawImage(front.canvas, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#1a0a04'; q.globalAlpha = 0.42; q.fillRect(0, 0, W, H); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(q.canvas, 0, 0, W, H, 0, 0, W, H); c.restore();
-        }).draw(g);
-        if (lit > 0) { g.save(); g.globalAlpha *= lit; Lamp.draw(g, k); g.restore(); }
+    // her hand lamp, always burning: the same metal (Lamp). lit 0 is the flame turned right down, an amber point in a dark glass; 1 is Lamp
+    // as everybody else draws it; between them the flame grows. turn: how far the brass wheel of the wick has gone round, radians.
+    // Origin: the top of the bail, figure units
+    function handLamp(g, lit = 0, k = 1, turn = 0) {
+        if (lit >= 1) Lamp.draw(g, k);
+        else {
+            const m = g.getTransform(), sc = Math.max(0.25, Math.round(Math.hypot(m.a, m.b) * 100) / 100), box = { x: -60, y: -8, w: 120, h: 200 }, part = (key, fn) => Motion.sprite('rooms:lamp' + key, box, sc, fn), a = g.globalAlpha;
+            // a piece of Lamp by itself: painting the lamp fills its cache, then the canvas is wiped and gets that piece alone
+            const piece = (n, dark = 0) => part(n + dark, (c) => {
+                Lamp.draw(c, 1); const s = Motion.sprite('train2:lamp' + n, box, sc, () => {}).canvas, W = s.width, H = s.height, q = P.scratch('lamppiece', W, H); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, c.canvas.width, c.canvas.height);
+                q.drawImage(s, 0, 0); if (dark) { q.globalCompositeOperation = 'source-atop'; q.fillStyle = '#1a0a04'; q.globalAlpha = dark; q.fillRect(0, 0, W, H); } c.drawImage(q.canvas, 0, 0, W, H, 0, 0, W, H); c.restore();
+            });
+            part('glass', (c) => {
+                for (const s of [-1, 1]) rod(c, [[s * 26, 88], [s * 39, 94], [s * 41.5, 120], [s * 40, 146], [s * 31, 156]], 6, '#1c0d07', '#a8662e', s < 0 ? 0.4 : 0.9);
+                form(c, [[-20, 90, 1], [-31, 108], [-32, 126], [-25, 154, 1], [27, 153, 1], [33, 125], [31, 107], [21, 89, 1]], { fill: '#2a1409ee', grain: 0.1, layers: [{ edge: [8, 0], blur: 4, color: '#a8662e', a: 0.7 }, { edge: [-6, 0], blur: 4, color: '#0b0402', a: 0.8 }, { mass: [[14, 98], [21, 104], [23, 128], [18, 142], [15, 120]], blur: 1.2, color: '#f6c078', a: 0.85 }, { mass: [[-24, 106], [-20, 100], [-19, 116], [-23, 130]], blur: 1, color: '#3f7fae', a: 0.55 }, { edge: [0.9, 0], blur: 0.25, color: '#ffd596', a: 0.8 }] });
+                line(c, [[0, 146], [0.6, 137], [-0.6, 131]], 2.6, '#0b0402', 1);
+            }).draw(g);
+            const back = piece('back'), flame = piece('flame'), dull = piece('front', 0.42), front = piece('front'), up = Math.sqrt(lit);
+            if (lit > 0) { g.globalAlpha = a * lit; back.draw(g); g.globalAlpha = a; }
+            P.glow(g, 0, 134 - 8 * up, 21 + 20 * up, '#ff9a34', (0.62 - 0.3 * lit) * k);                 // what a small flame does to its own glass
+            if (lit > 0) { g.save(); g.translate(0, 143); g.scale(0.5 + 0.5 * up, (0.34 + 0.66 * up) * (0.4 + 0.6 * k)); g.translate(0, -143); flame.draw(g); g.restore(); }
+            else part('low', (c) => form(c, [[0.6, 122, 1], [3.6, 129], [4.6, 135], [2.6, 141], [-2.6, 141], [-4.6, 135], [-3, 129]], { fill: '#ff9a2a', grain: 0, layers: [{ mass: [[0.4, 128], [2.2, 133], [1.8, 138], [-1.8, 138], [-2.2, 133]], blur: 1, color: '#ffd888' }] })).draw(g);
+            dull.draw(g); if (lit > 0) { g.globalAlpha = a * lit; front.draw(g); g.globalAlpha = a; P.glow(g, 0, 122, 46, '#ffe6a6', 0.55 * k * lit); }
+        }
+        // the wheel of the wick, at the lamp's left: brass, milled; the notches go round with it
+        form(g, ell(-48, 157, 6, 10.5), { fill: '#8a5524', grain: 0, layers: [{ edge: [-2.4, -1.5], blur: 1, color: '#e9ad58', a: 0.95 }, { edge: [2, 2], blur: 1.2, color: '#2a1408', a: 0.7 }, { edge: [-0.7, -0.6], blur: 0.2, color: '#ffe2a4', a: 1 }] });
+        for (let i = 0; i < 9; i++) { const q = ((i / 9) * Math.PI + turn) % Math.PI, y = 157 - 9.6 * Math.cos(q), w = 5.2 * Math.sin(q); if (w > 1) line(g, [[-48 - w, y - 0.3], [-48 + w * 0.7, y + 0.3]], 1.1, '#3a1d0a', 0.8, 0.2, 0.2); }
     }
     const lampOnHook = (g, lit = 0, k = 1) => { const [x, y] = HOOKS.lamp; g.save(); g.translate(x - 5.5, y + 5); g.scale(FU, FU); handLamp(g, lit, k); g.restore(); };
+    const lampLow = (g, k = 1) => { const [x, y] = HOOKS.lamp; glow(g, x - 5.5, y + 5 + 133 * FU, 6, '#ffb454', 0.8 * k); glow(g, x - 5.5, y + 5 + 133 * FU, 34, '#ff9436', 0.16 * k); };
     const lampShadow = (g) => { const [x, y] = HOOKS.lamp; g.save(); g.globalCompositeOperation = 'multiply'; form(g, [[x - 26, y + 12], [x - 8, y + 6], [x + 6, y + 34], [x + 8, y + 74], [x - 10, y + 84], [x - 28, y + 70]], { fill: '#24100599', grain: 0, soft: 6 }); g.restore(); };
 
     // --- the shelf: a tin, two books, a rolled flag, a cup and one photograph ------------------------
@@ -569,7 +587,7 @@
         card(g, CARD3);
     }
 
-    root.Hut = { LAMP, HOOKS, CLOCK, SEAT, close, Z, X0, Y0, back, wall, snow, sill, clock, coat, cap, lampOnHook, lampShadow, handLamp, fire, light, chair, table, soup, spoon, oil, front,
+    root.Hut = { LAMP, HOOKS, CLOCK, SEAT, close, Z, X0, Y0, back, wall, snow, sill, clock, coat, cap, lampOnHook, lampLow, lampShadow, handLamp, fire, light, chair, table, soup, spoon, oil, front,
         steam: (g, t, x = 958, y = 562) => { steam(g, x, y, 96, t, 0.34); steam(g, 288, 502, 60, t, 0.16, '#ffc890', 3); } };
 
     // ===================================== THE HALL ====================================
