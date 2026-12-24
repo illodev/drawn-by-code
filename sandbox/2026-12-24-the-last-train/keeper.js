@@ -81,6 +81,7 @@
     // the line of action: from the feet, hips back, chest and head thrown forward to the light
     const bend = (x, y) => { const q = Math.max(0, -y / 950); return -190 * q * (1 - q) + 58 * q * q; };
     const bent = (pts) => (Array.isArray(pts[0][0]) ? pts.map(bent) : pts.map(([x, y, c]) => [x + bend(x, y), y, c]));
+    const RAW = JSON.parse(JSON.stringify(B));                     // upright, for the poses (Keeper.pose)
     for (const o of [B, N]) for (const k in o) o[k] = bent(o[k]);
     const AX = bend(0, -950), HEAD_AT = [34 + bend(0, -962), -960], bx = (x, y) => x + bend(x, y);
 
@@ -107,10 +108,11 @@
         };
     }
 
+    const turn = (pts, a) => (a ? pts.map(([x, y, c]) => [-70 + (x + 70) * Math.cos(a) - (y + 110) * Math.sin(a), -110 + (x + 70) * Math.sin(a) + (y + 110) * Math.cos(a), c]) : pts);   // the kerchief's tail about its knot
     function head(g, p, mode) {
         const f = painter(g, mode), lit = mode === 'lit', t = p.t ?? 0, look = p.look ?? [0, 0];
         const redL = (o = {}) => cloth({ mid: '#8e2530', warm: C.redWarm, hot: C.redHot, ...o });
-        f(wind(H.tail, t, (x) => Math.max(0, (-70 - x) / 150), 7, 13), C.red, [
+        f(turn(wind(H.tail, t, (x) => Math.max(0, (-70 - x) / 150), 7, 13), p.tail ?? 0), C.red, [
             { mass: [[-90, -140], [-150, -112], [-184, -104], [-140, -84], [-60, -40], [-60, -140]], blur: 9, color: C.redDeep, a: 0.95, spray: 0.4 }, { edge: [-3, -4], blur: 1, color: '#8a6fb0', a: 0.8 }, { edge: [-12, -16], blur: 7, color: '#93334a', a: 0.8, spray: 0.5 }], { local: '#a82a30' });
         const flowers = { paint: (c) => { for (const [x, y, r] of [[-78, -196, 1], [-64, -168, .9], [-84, -158, 1], [-70, -130, 1], [-88, -112, .9], [-70, -92, 1], [-60, -60, .95], [-74, -62, .8], [-46, -26, 1], [-52, -44, .8], [-22, -2, .9], [-4, 18, 1], [22, 12, .9], [68, -140, .8], [66, -88, .8], [56, -44, .8]]) { c.fillStyle = '#e8c9a8'; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + x; dot(c, x + 3.4 * r * Math.cos(a), y + 3.4 * r * Math.sin(a), 2.1 * r); } c.fillStyle = '#7a1c28'; dot(c, x, y, 1.5 * r); } }, a: 0.5 };
         f(H.kerchief, C.red, [flowers,
@@ -165,9 +167,11 @@ for (const [k, c, w, cut] of [['browF', '#c9b0a8', '#ffeccb', 1], ['browN', '#8f
             f(q, c, [{ mass: cut ? [[36, -202], [66, -202], [66, -170], [46, -180]] : [[-10, -204], [24, -204], [24, -180], [-6, -180]], blur: 6, color: w, a: 0.95 }, { edge: [0.5, 1.6], blur: 0.9, color: '#5a4660', a: 0.7 }], { local: '#d8d5dc', grain: 0.1 });
             if (lit) for (const h of cut ? [[[35, -190], [41, -193.5], [47, -191]], [[46, -187], [51, -185], [54.5, -179]]] : [[[-34, -174], [-27, -180], [-18, -184.5]], [[-20, -181], [-10, -187.5], [1, -190]], [[-3, -186.5], [5, -192], [12, -194.5]]]) line(g, h.map(([x, y]) => [x, y + dy]), 1.1, '#5a4c68', 0.6, 0.5, 0);
         }
+        if (p.mouth && p.mouth !== 'o') otherMouth(f, g, p.mouth, lit); else {
         f([[7, -39.5, 1], [16, -46], [25, -49.5], [31, -47.5], [36, -48], [43, -44.5, 1], [37, -31.5], [27, -28.5], [16, -31.5]], '#a5614f', [{ mass: [[0, -60], [24, -56], [20, -20], [0, -20]], blur: 6, color: '#5e2736', a: 0.8, mode: 'multiply' }, { mass: [[24, -30], [44, -38], [46, -20], [24, -20]], blur: 3, color: '#ee9c78', a: 0.9 }], { local: '#c98577', grain: 0.1 });
         f(H.mouth, '#2a0d16', [{ mass: [[14, -34], [24, -39], [38, -37], [30, -28], [18, -28]], blur: 2, color: '#8a3336', a: 0.9 }], { local: '#1b1b16', grain: 0 });
         if (lit) { line(g, [[3, -47], [6.5, -40], [4, -32]], 1.7, '#6d3038', 0.55, 0.5, 0); line(g, [[16, -19], [26, -16], [37, -19]], 1.6, '#a0503f', 0.5, 0.5, 0); }
+        }
         // the nose: no line round it. Its root is the face; the lamp takes its front, the shade its near flank
         f(H.nose, C.skin, [
             { paint: (c) => { const G = c.createLinearGradient(8, -165, 40, -60); G.addColorStop(0, '#b9776200'); G.addColorStop(0.35, '#c57a62'); G.addColorStop(1, '#c9583f'); c.fillStyle = G; c.fillRect(-20, -180, 120, 140); }, a: 1 },
@@ -181,11 +185,36 @@ for (const [k, c, w, cut] of [['browF', '#c9b0a8', '#ffeccb', 1], ['browN', '#8f
         if (lit) { line(g, [[-54, -186], [-52, -160], [-55, -132]], 1.5, '#4c4c70', 0.7); const w = Math.sin(t * 5.2) * 5; line(g, [[-46, -150], [-60, -136 + w * 0.3], [-84, -140 + w], [-112, -128 + w * 1.4]], 2.4, '#c9cbe0', 0.9, 0.2, 0); line(g, [[-46, -140], [-62, -122], [-82, -122 + w], [-100, -106 + w * 1.3]], 1.9, '#aab0d0', 0.85, 0.2, 0); }
         // the kerchief's hem, thick, turned over the cheek
         f(H.rim, '#8a2432', [{ edge: [4, -1], blur: 1.4, color: C.redHot, a: 0.75 }, { mass: [[-80, -240], [-40, -230], [-52, -150], [-46, -90], [-80, -90]], blur: 7, color: C.redDeep, a: 0.9 }], { local: '#8c1f28' });
-        // the cap: a drum too tall for her, tipped back
+        if (p.cap === false) dome(f, g, lit); else cap(g, mode, p.snow !== false);
+    }
+    // her kerchief over the bare head: a skull, the hem folded back over the forehead, a crease to the nape
+    function dome(f, g, lit) {
+        f([[-90, -190], [-95, -226], [-80, -262], [-46, -285], [-4, -290], [36, -278], [62, -250], [72, -212], [66, -188, 1], [52, -208], [22, -224], [-14, -222], [-44, -200], [-60, -168, 1]], C.red, [
+            { mass: [[-110, -300], [-50, -290], [-40, -230], [-62, -160], [-110, -160]], blur: 16, color: C.redDeep, a: 0.6 }, { mass: [[30, -300], [80, -270], [84, -190], [56, -196], [44, -240]], blur: 8, color: C.redWarm, a: 1, spray: 0.3 },
+            { paint: (c) => { for (const [x, y, r] of [[-74, -212, 1], [-56, -240, .9], [-30, -262, 1], [-32, -234, .9], [2, -272, .9], [0, -246, 1], [30, -258, .9], [34, -234, .9], [56, -222, .8], [-80, -186, .9], [-60, -204, .8]]) { c.fillStyle = '#e8c9a8'; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + x; dot(c, x + 3.4 * r * Math.cos(a), y + 3.4 * r * Math.sin(a), 2.1 * r); } c.fillStyle = '#7a1c28'; dot(c, x, y, 1.5 * r); } }, a: 0.5 },
+            { edge: [3.6, -1.6], blur: 0.9, color: C.redHot, a: 0.95 }, { edge: [-22, -10], blur: 11, color: '#7d3a62', a: 0.65, spray: 0.6 }, { edge: [-3, -2.4], blur: 0.8, color: '#8f8fd0', a: 0.8 }], { local: '#a82a30' });
+        f([[-60, -150, 1], [-62, -186], [-44, -212], [-14, -232], [22, -234], [52, -219], [69, -190, 1], [58, -190, 1], [44, -208], [20, -220], [-12, -217], [-38, -198], [-50, -176]], '#8a2432', [{ mass: [[20, -240], [80, -220], [74, -180], [40, -204]], blur: 6, color: C.redWarm, a: 1 }, { edge: [2, 3], blur: 1.2, color: C.redHot, a: 0.75 }, { edge: [-3, -3], blur: 1.4, color: '#4a1426', a: 0.6 }], { local: '#8c1f28' });
+        if (lit) for (const q of [[[-90, -200], [-66, -226], [-46, -232]], [[-84, -240], [-60, -254], [-34, -256]], [[-92, -178], [-76, -182], [-62, -178]]]) line(g, q, 2.4, '#2c0a18', 0.6, 0.5, 0);
+    }
+    // closed, smiling or out of breath: (24, -39) is the middle of the lips
+    function otherMouth(f, g, kind, lit) {
+        if (kind === 'pant') {
+            f([[4, -36, 1], [14, -47], [26, -51], [38, -49], [47, -43, 1], [44, -27], [32, -19], [18, -20], [8, -27]], '#a5614f', [{ mass: [[0, -60], [22, -58], [18, -14], [-4, -20]], blur: 6, color: '#5e2736', a: 0.8, mode: 'multiply' }, { mass: [[24, -24], [46, -36], [50, -14], [24, -12]], blur: 3, color: '#ee9c78', a: 0.9 }], { local: '#c98577', grain: 0.1 });
+            f([[10, -37, 1], [22, -44], [42, -42, 1], [38, -28], [24, -24], [14, -28]], '#2a0d16', [{ mass: [[14, -30], [26, -35], [40, -32], [32, -20], [16, -20]], blur: 2, color: '#8a3336', a: 0.9 }], { local: '#1b1b16', grain: 0 });
+            return;
+        }
+        const s = kind === 'smile' ? 1 : 0;
+        f([[2, -40 - 5 * s, 1], [14, -44 + 2 * s], [26, -45 + 3 * s], [36, -44 + 2 * s], [47, -41 - 5 * s, 1], [38, -33 + 3 * s], [26, -30 + 4 * s], [12, -33 + 3 * s]], '#a5614f', [{ mass: [[-6, -60], [20, -56], [16, -20], [-6, -20]], blur: 7, color: '#5e2736', a: 0.7, mode: 'multiply' }, { mass: [[22, -34 + 2 * s], [44, -38], [46, -22], [22, -22]], blur: 3, color: '#ee9c78', a: 0.85 }], { local: '#c98577', grain: 0.1 });
+        line(g, [[-1, -41 - 7 * s], [8, -39 - s], [24, -38 + 3 * s], [38, -40 + s], [50, -44 - 6 * s]], 3.2, '#3a1420', 0.95, 0.5, 0.05);
+        if (lit) { line(g, [[-3, -48 - 5 * s], [-6, -41 - 4 * s], [-2, -34 - 2 * s]], 1.8, '#6d3038', 0.6, 0.5, 0); line(g, [[16, -20 + 3 * s], [26, -17 + 3 * s], [37, -20 + 3 * s]], 1.6, '#a0503f', 0.5, 0.5, 0); if (s) { line(g, [[-8, -92], [-17, -72], [-17, -54]], 2, '#5a2c3c', 0.6, 0.4, 0); line(g, [[-36, -120], [-22, -112], [-4, -113], [8, -120]], 2, '#8a3f34', 0.55, 0.5, 0); } }
+    }
+    // the cap alone, on the head's frame ((0, 0) is the chin; its band sits at y -230, 134 wide)
+    function cap(g, mode = 'lit', snow = true) {
+        const f = painter(g, mode), lit = mode === 'lit';
         f(H.crown, C.coat, cloth({ core: 54, lit: 20, more: [shadow([[-110, -330], [-60, -330], [-40, -260], [-30, -200], [-90, -200]], 0.45, 14)] }), { local: '#33466e' });
         f(H.band, '#8a2432', [{ mass: [[-90, -260], [-20, -250], [-10, -190], [-90, -200]], blur: 10, color: C.redDeep, a: 1 }, { mass: [[40, -260], [80, -260], [80, -200], [48, -200]], blur: 7, color: '#ff7a42', a: 1 }, { edge: [-3, 0], blur: 1, color: '#7e86c8', a: 0.7 }], { local: '#a82a30' });
         f(ell(-18, -313, 83, 15, -0.11, 14), '#2c5c94', [{ edge: [0, -9], blur: 4, color: '#6fb1df', a: 0.9, spray: 0.6 }, { mass: [[30, -340], [80, -340], [80, -300], [40, -306]], blur: 7, color: '#ffcf98', a: 0.8 }], { local: '#46598a' });
-        f([[-104, -306, 1], [-84, -326], [-40, -338], [12, -340], [50, -334], [70, -324, 1], [52, -319], [30, -322], [6, -314], [-22, -315], [-48, -307], [-78, -307]], '#4b93c8', [{ mass: [[20, -346], [80, -346], [80, -310], [36, -318]], blur: 7, color: '#ffd9a6', a: 1 }, { edge: [0, -7], blur: 3, color: '#a5dbf5', a: 0.8, spray: 0.5 }, { edge: [0, 5], blur: 3, color: '#1f5f98', a: 0.8, spray: 0.4 }], { local: '#eef4f8' });
+        if (snow) f([[-104, -306, 1], [-84, -326], [-40, -338], [12, -340], [50, -334], [70, -324, 1], [52, -319], [30, -322], [6, -314], [-22, -315], [-48, -307], [-78, -307]], '#4b93c8', [{ mass: [[20, -346], [80, -346], [80, -310], [36, -318]], blur: 7, color: '#ffd9a6', a: 1 }, { edge: [0, -7], blur: 3, color: '#a5dbf5', a: 0.8, spray: 0.5 }, { edge: [0, 5], blur: 3, color: '#1f5f98', a: 0.8, spray: 0.4 }], { local: '#eef4f8' });
         f(ell(24, -272, 17, 19, -0.05, 10), C.brass, [{ mass: [[30, -300], [50, -300], [50, -250], [32, -250]], blur: 3, color: '#ffe2a0', a: 1 }, { edge: [-5, 2], blur: 2.4, color: '#5a3418', a: 0.8 }], { local: '#d9a640' });
         if (lit) { g.save(); g.strokeStyle = '#6b431a'; g.lineWidth = 2; g.beginPath(); g.arc(24, -272, 7.5, 0, 7); g.stroke(); for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(24, -272); g.lineTo(24 + 7.5 * Math.cos(i * 1.57 + 0.4), -272 + 7.5 * Math.sin(i * 1.57 + 0.4)); g.stroke(); } g.restore(); }
         f(H.visor, '#0c1222', [{ mass: [[50, -230], [120, -215], [120, -180], [80, -196], [48, -204]], blur: 5, color: '#a8683e', a: 0.9 }, { edge: [2, 3], blur: 1, color: '#ffc98c', a: 0.9 }, { mass: [[10, -216], [40, -222], [60, -219], [36, -214]], blur: 2.4, color: '#5f86b8', a: 0.7 }], { local: '#1c1f2b' });
@@ -314,5 +343,5 @@ f(F.sleeve, C.coat, cloth({ core: 44, lit: 22, rim: 5, more: [
     }
     // where the lamp's bail hangs, in figure units, for a pose (the same path farArm walks)
     function lampAt(p) { const a = p.arm ?? 0, x = 334 - 70, y = -1230 + 900, X = 70 + AX + x * Math.cos(a) - y * Math.sin(a), Y = -900 + x * Math.sin(a) + y * Math.cos(a), l = p.lean ?? 0; return [X * Math.cos(l) - Y * Math.sin(l), X * Math.sin(l) + Y * Math.cos(l)]; }
-    root.Keeper = { draw, head, lampAt };
+    root.Keeper = { draw, head, cap, lampAt, parts: { B: RAW, C, HEAD_AT } };
 })(window);

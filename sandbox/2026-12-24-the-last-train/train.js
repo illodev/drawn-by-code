@@ -366,5 +366,6 @@ snow(c, [[-33, 77], [-24, 69], [-16, 62], [-14, 66], [-19, 72], [-25, 76], [-30,
             }).draw(g);
         },
     };
+    Train.parts = { solid, snow, ledge, icicles, rod, carriage, carWindows, CARS };     // for the other sets: the same iron, the same snow
     Object.assign(root, { Train, Lamp, Barrier });
 })(window);

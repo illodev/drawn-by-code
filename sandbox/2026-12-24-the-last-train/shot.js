@@ -6,7 +6,7 @@
 
     const held = {};
 
-    function draw(g, t, env) {
+    function draw(g, t, env, o = {}) {
         const E = Ease, t2 = Math.floor(t * 12 + 1e-6) / 12;                                    // the keeper moves on twos
         const flick = 1 + 0.05 * Math.sin(t2 * 23) + 0.04 * Math.sin(t2 * 37 + 1);
         plate(g, env, 'back', (c) => Wood.back(c));
@@ -47,18 +47,7 @@
         }
         g.globalAlpha = 1;
         plate(g, env, 'front', (c) => Wood.front(c));
-        finish(g, env);
-    }
-
-    // bloom from the picture itself, a vignette, the tooth of the paint
-    function finish(g, env) {
-        const [w, h] = env.px, q = P.scratch('bloom', Math.ceil(w / 4), Math.ceil(h / 4)), bw = Math.ceil(w / 4), bh = Math.ceil(h / 4);
-        q.filter = `brightness(0.8) contrast(2.1) blur(${7 * env.k / 2}px)`; q.drawImage(g.canvas, 0, 0, w, h, 0, 0, bw, bh); q.filter = 'none';
-        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'screen'; g.globalAlpha = 0.3; g.drawImage(q.canvas, 0, 0, bw, bh, 0, 0, w, h);
-        g.globalCompositeOperation = 'multiply'; g.globalAlpha = 1; const G = g.createRadialGradient(w * 0.55, h * 0.46, h * 0.35, w * 0.55, h * 0.46, h * 1.08); G.addColorStop(0, '#ffffff'); G.addColorStop(0.6, '#c9d6e6'); G.addColorStop(1, '#5d7391'); g.fillStyle = G; g.fillRect(0, 0, w, h);
-        const F = g.createLinearGradient(0, h * 0.74, 0, h); F.addColorStop(0, '#ffffff'); F.addColorStop(1, '#5f86ad'); g.fillStyle = F; g.fillRect(0, h * 0.74, w, h * 0.26);
-        g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.08; g.fillStyle = g.createPattern(P.tooth(1.25 * env.k), 'repeat'); g.fillRect(0, 0, w, h);
-        g.restore();
+        if (o.finish !== false) Film.finish(g, env);
     }
 
     // the holes her boots have made: a dark lip behind, the powder pushed up catching the light
@@ -68,4 +57,5 @@
         P.spray(c, 'heap', [410, 846, 220, 44], 1100, '#c4e6f4', (x, y) => Math.max(0, 0.5 - Math.hypot((x - 515) / 120, (y - 860) / 20) * 0.5), 0.4, 1.1, 0.55);
     }
     root.Shot = { draw, bump };
+    root.Shots.B2 = (g, t, env) => draw(g, t - Film.S.B2[0], env, { finish: false });      // the approved shot, in the film
 })(window);
