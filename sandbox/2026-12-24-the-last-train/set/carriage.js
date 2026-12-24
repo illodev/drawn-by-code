@@ -18,17 +18,20 @@
 //       side(g, id, lamps)               the carriage with holes for the windows
 //       door(g, id, open, warm)          0 shut … 1 open to the left, with the corridor; doorway(id) → Path2D to clip whoever stands in it
 //       halo(g, t, id, k)                the gold air before the windows (additive) · leak(g, t, id, k): steam from under the floor
-//       drift(g, dug, id, lamps)         0 as the storm left it … 1 (B4: a hole at the left of the door; D3: the whole door free)
+//       drift(g, dug, id, lamps, d)      d (B4, dig().slide): drawings since the slab let go; 0 as the storm left it … 1 (B4: a hole at the left of the door; D3: the whole door free)
 //       bury(g, id, dug, [[x, y, r]], lamps)   the drift again over hands or a blade that are inside it
-//       refill(g, t, id, dug, k)         B4: the wind pours powder back in the hole (then bring dug down)
+//       refill(g, t, id, dug, k)         B4: the wind blows powder over the drift's back into the hole
+//       B4, the slab: crack(g, k) before it goes · drift(…, d) · plumeOf(g, tau): its powder · tumble(g, tau, lamps): the lumps before it ·
+//                                        bury2(g, d, spots, lamps): the slab again over what it has buried
+//       sink(g, id, [[x, y, r]], lamps)  the near ground again over the foot of a boot, a lantern or a blade that stands in it
 //       spill(g, id, open, k)            the door's light on the steps and on the snow (after near)
 //       near(g, id, lamps)               the still ground where people stand, over the drift's foot; apronAt(id, x) → its y
-//       … people, tools, toss(g, tau, o), lantern(g, x, y, s, t, v, k) …
+//       … people, tools, toss(g, tau, o), lantern(g, x, y, s, t, v, k, plate: false when sink() closes the ground over its foot) …
 //       powder(g, t, id, k)              gusts off the roof; k = Film.storm(t) · then Film.snow · then front(g, id): the dark trunks
 //       behindDoor(g, id, { soft(c), touch(c) })   somebody at the glass of the shut door · lip(g, x, y, w, v, warm): snow before the boots
 //       breath(g, tau, x, y, dir, s, seed)
 //       toss: snow off a shovel (spread: how far the lumps part, units a second). o = { x, y, vx, vy, n, size, ground, warm 0..1, seed, g }; it lands on y = ground
-//       dig(id, t) → { dug, wind, loads }   the digging on the seconds of the sound (CUES): feeds drift, refill and toss
+//       dig(id, t) → { dug, wind, loads, slide, crack }   the digging on the seconds of the sound (CUES): feeds drift, refill and toss
 //       breathe(t, v)                    the lamps inside: ~0.88..1, for `light`
 // CAM[id].p(X, H, Z) → [x, y]            X metres along the train from the door (+ to the engine), H above the floor, Z out towards us
 //                                        .near(X, Z) units per metre there · .ground the height of the ground (metres)
@@ -138,7 +141,7 @@
             { grad: [0, sy - 20, 0, 0, [[0, '#b45c28'], [0.5, '#8a3d18'], [1, '#4e1d0b']]] },
             { paint: (c) => { for (let j = 0; j < 3; j++) for (let i = -4; i <= 4; i++) { const x = i * 66 + (j % 2) * 33, y = sy + 52 + j * 58; P.line(c, [[x, y], [x + 16, y + 26], [x + 33, y + 58]], 3, '#5a220c', 0.55, 0.5, 0.2); P.line(c, [[x, y], [x - 16, y + 26], [x - 33, y + 58]], 3, '#5a220c', 0.55, 0.5, 0.2); P.dot(c, x, y, 6, 5, 0, '#4e1d0b'); P.dot(c, x - 1, y - 2, 3.4, 2.6, 0, '#e39248'); } } },
             { edge: [0, -12], blur: 6, color: '#e68f42', a: 0.8, spray: 0.4 }, { edge: [0, -2.4], blur: 0.6, color: '#ffdc98', a: 0.9 }] });
-        const cx = sx + 40 * side;
+        const cx = sx + 40 * side + (v === 1 ? 130 : 0);      // in the child's compartment it is behind the one who sits there
         P.form(g, [[cx - 74, sy - 20, 1], [cx, sy - 26], [cx + 72, sy - 18, 1], [cx + 76, sy + 58, 1], [cx + 50, sy + 70], [cx + 25, sy + 60], [cx, sy + 72], [cx - 26, sy + 60], [cx - 52, sy + 71], [cx - 78, sy + 58, 1]], { fill: '#f0c384', grain: 0.16, dot: 0.8, layers: [{ edge: [0, 14], blur: 8, color: '#b8702e', a: 0.7 }, { paint: (c) => { for (let i = -3; i <= 3; i++) P.dot(c, cx + i * 21, sy + 48, 3, 4, 0, '#a35a22'); P.line(c, [[cx - 74, sy + 32], [cx, sy + 36], [cx + 74, sy + 33]], 2.4, '#a35a22', 0.7); } }, { edge: [0, -3], blur: 0.8, color: '#fff2cc', a: 0.9 }] });
     }
     // ·· the curtain: it hangs between the people and the glass ······································
@@ -583,8 +586,9 @@
     const SPOTS = [[-3.14, 0.92], [-2.52, 0.7], [-1.88, 1.12], [-1.27, 0.78], [-0.7, 1.16], [0.78, 0.86]];
     const hill = (x, m, w) => Math.exp(-(((x - m) / w) ** 2));
     const chip = (X) => 0.5 * Math.sin(X * 31) + 0.35 * Math.sin(X * 53 + 1) + 0.3 * Math.sin(X * 17 + 2);      // where a shovel or a hand has broken it
-    function crest(id, X, dug) {
-        const h = soft(HEAP, X), lump = 0.016 * Math.sin(X * 6.1 + 1) + 0.008 * Math.sin(X * 15);
+    // scar 1 (B4): the slab has gone from the right of the hole and left its bed, lower, up to a step in the crest
+    function crest(id, X, dug, scar = 0) {
+        const h = soft(HEAP, X) - 0.17 * scar * seg(X, -0.02, 0.1) * (1 - seg(X, 1.03, 1.08)), lump = 0.016 * Math.sin(X * 6.1 + 1) + 0.008 * Math.sin(X * 15);
         if (id === 'B4') { const q = clamp(1 - Math.abs((X + 0.3) / (0.42 + 0.03 * Math.sin(X * 40))) ** 2.4), d = ease(seg(dug, 0.34, 1)); return h + lump - d * (0.74 * ease(q) + 0.018 * chip(X) * (q > 0 ? q ** 0.6 : 0) + 0.1 * hill(X, 0.2, 0.17)); }
         const mid = Math.sin(Math.PI * clamp(dug)); let lead = 0; for (const [m] of SPOTS) lead = Math.max(lead, hill(X, m, 0.3));
         return lerp(h, soft(DONE, X), ease(clamp(dug * 1.06 - 0.03 + (lead - 0.45) * 0.17 * mid + 0.03 * Math.sin(X * 3.7) * mid))) + lump + 0.016 * chip(X) * mid * (X < 1.1 ? 1 : 0);
@@ -592,9 +596,9 @@
     const crestAt = (id, X, dug, Z = 0) => CAM[id].p(X, crest(id, X, dug), Z);
     // the hollow that hands make in the face of the drift (B4), from its right shoulder round below to the left one, then the top
     const mouthAt = (dug) => { const r = 0.2 + 0.8 * clamp(dug); return [[0.40, 0.12], [0.39, -0.02], [0.29, -0.16], [0.23, -0.18], [0.1, -0.31], [-0.06, -0.33], [-0.24, -0.27], [-0.33, -0.15], [-0.42, -0.1], [-0.43, 0.08], [-0.36, 0.2], [-0.2, 0.27], [0.04, 0.3], [0.27, 0.25]].map(([X, H], i) => [...CAM.B4.p(-0.31 + X * r, 0.42 + 0.05 * dug + H * r, 0.34), i % 4 === 3 ? 1 : 0]); };
-    function drift1(g, id, dug, N, box) {
+    function drift1(g, id, dug, N, box, scar = 0) {
         const cam = CAM[id], D = id === 'D3', top = [], k = cam.s(0) / 300, q = cam.p, dig = D ? Math.sin(Math.PI * clamp(dug)) : 0;
-        for (let X = cam.X(-100); X < 2.05; X += X > -0.86 && X < 0.24 && !D ? 0.055 : D ? 0.09 : 0.13) { const cutHere = D ? false : dug > 0.04 && X > -0.8 && X < 0.12; top.push([...q(X, crest(id, X, dug)), cutHere && 0]); }
+        for (let X = cam.X(-100); X < 2.05; X += X > -0.86 && X < 0.24 && !D ? 0.055 : D ? 0.09 : 0.13) { const cutHere = D ? false : dug > 0.04 && X > -0.8 && X < 0.12; top.push([...q(X, crest(id, X, dug, scar)), cutHere && 0]); }
         const e = top[top.length - 1]; top.push([e[0] + 60, lerp(e[1], cam.HY + 90, 0.5)], [1700, cam.HY + 96, 1]);
         const at = (X, d, Z = 0.2 + 0.8 * d) => q(X, lerp(crest(id, X, D ? dug : 0), cam.ground, d), Z), keep = D ? 1 - 0.8 * ease(clamp(dug * 1.2)) : 1, cL = crest('B4', -0.3, dug);
         // the light of the windows lies along the top of it
@@ -620,7 +624,54 @@
             M && { mass: [M.mouth[1], M.mouth[4], M.mouth[6], M.mouth[8], ...[[-0.86, 0.12], [-0.8, -0.1], [-0.4, -0.2], [0.02, -0.12], [0.2, 0.1]].map(([X, H]) => q(X, H + 0.02, 0.5))].map((p) => [p[0], p[1] + 3]), blur: 8, color: N.lit, a: 0.75 * clamp(dug * 2), spray: 0.75, dot: 1.2 },
             M && { paint: (c) => { const m = M.mouth; for (const [i, j, w] of [[1, 4, 6], [4, 8, 9], [8, 10, 6]]) P.line(c, m.slice(i, j + 1).map(([x, y]) => [x, y + 3]), w * (0.6 + 0.5 * dug), N.hi, 0.95, 0.5, 0.02); }, blur: 1.8, a: 0.85, spray: 0.7, dot: 1.1 },
             { edge: [0, -13 * k], blur: 6 * k, color: N.hi, a: 0.55, spray: 0.8, dot: 1.15 }, { edge: [0, -2.6], blur: 0.8, color: N.rim, a: 0.75 },
+            // the bed of the slab: smooth, in the shade, under the broken wall it has left above it
+            scar && { mass: [...CRACK, [1150, 470], [1010, 480], [1000, 640]], blur: 5, color: N.shade, a: 0.62, spray: 0.4 },
+            scar && { mass: [...CRACK.slice(2), ...CRACK.slice(2).reverse().map(([x, y], i) => [x - 9 - 5 * Math.sin(i * 2.3), y - 15 - 6 * Math.sin(i * 1.7), 1])], blur: 1.4, color: N.deep, a: 0.8, spray: 0.3 },
+            scar && { paint: (c) => P.line(c, CRACK.slice(2).map(([x, y]) => [x + 2, y + 2]), 3.4, N.rim, 0.9, 0.6, 0.2), blur: 0.7, spray: 0.3 },
         ] });
+    }
+    // ·· THE SLAB (B4): what stands to the right of the hole breaks off along CRACK and goes down into it ·······
+    // It is a sheet of two coordinates: a 0 at the hole … 1 at the crack, b 0 on the crest … 1 along the bottom. A point of it goes from
+    // slabFrom to slabTo in a time of its own: the front first, the rest pulled after it. d: drawings since it let go (0 cracked, still there; 10 still)
+    const CRACK = [[1012, 641, 1], [1060, 645], [1106, 612, 1], [1158, 603], [1200, 566, 1], [1238, 560], [1251, 514, 1], [1288, 492], [1299, 448, 1]];
+    const along = (L, u) => { const v = clamp(u) * (L.length - 1), i = Math.min(L.length - 2, Math.floor(v)); return [lerp(L[i][0], L[i + 1][0], v - i), lerp(L[i][1], L[i + 1][1], v - i)]; };
+    const RIDGE = [[1034, 371], [1062, 383], [1100, 392], [1144, 400], [1190, 412], [1240, 429], [1299, 448]], MOUTH = [[0, 0], [-22, -14], [-6, 0], [6, 0], [0, 0]];
+    const TOP = [[786, 414], [850, 417], [925, 413], [1000, 416], [1072, 428], [1138, 446], [1196, 470]], TOE = [[806, 748], [880, 779], [965, 780], [1036, 762], [1066, 716], [1096, 664], [1136, 612], [1176, 560], [1200, 486]], NOSE = [[0, 0], [-24, 0], [-14, 0], [-34, 0], [0, 0]];
+    const sheet = (T, B, N) => (a, b) => { const p = along(T, a), q = along(B, a), n = along(N, b), k = (1 - a) ** 3; return [lerp(p[0], q[0], b) + n[0] * k, lerp(p[1], q[1], b) + n[1] * k]; };
+    const slabFrom = sheet(RIDGE, CRACK, MOUTH), slabTo = sheet(TOP, TOE, NOSE), GO = [0, 0.05, 0.19, 0.42, 0.67, 0.85, 0.945, 0.985, 1];
+    const gone = (d, a, b) => { const v = clamp(d - 1.9 * a + 0.5 * (b - 0.5) * (1 - a), 0, 8), i = Math.min(7, Math.floor(v)); return lerp(GO[i], GO[i + 1], v - i); };
+    const slabAt = (d, a, b) => { const p = slabFrom(a, b), q = slabTo(a, b), k = gone(d, a, b); return [lerp(p[0], q[0], k), lerp(p[1], q[1], k ** 1.15) - 16 * Math.sin(Math.PI * k) * (1 - b)]; };
+    const hull = (L) => { const S = [...L].sort((p, q) => p[0] - q[0] || p[1] - q[1]), half = (Q) => { const H = []; for (const p of Q) { while (H.length > 1) { const [a, b] = H.slice(-2); if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break; H.pop(); } H.push(p); } return H.slice(0, -1); }; return [...half(S), ...half(S.reverse())]; };
+    // the plates it breaks into: their corners in (a, b)
+    const PLATES = (() => {
+        const r = Motion.rng('plates7'), A = [0, 0.15, 0.43, 0.6, 1], Bb = [0, 0.3, 0.72, 1], j = A.map((a, i) => Bb.map((b, k) => [a + (i && i < 4 ? 0.2 * (r() - 0.5) : 0), b + (k && k < 3 ? 0.34 * (r() - 0.5) : 0)])), L = [];
+        for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) {
+            if (i === 3 && k === 2) continue; const q = [j[i][k], j[i + 1][k], j[i + 1][k + 1], j[i][k + 1]], mid = (u, v, e) => [(u[0] + v[0]) / 2 + 0.07 * e, (u[1] + v[1]) / 2 + 0.12 * e], c = [(q[0][0] + q[2][0]) / 2, (q[0][1] + q[2][1]) / 2], small = r() < 0.4;
+            const pts = [q[0], mid(q[0], q[1], k ? r() - 0.5 : 0), q[1], mid(q[1], q[2], r() - 0.5), q[2], mid(q[2], q[3], k < 2 ? r() - 0.5 : 0), q[3], mid(q[3], q[0], i ? r() - 0.5 : 0)];
+            L.push({ pts, c, turn: (r() - 0.6) * 1.8, s: small ? 0.34 + 0.14 * r() : 0.6 + 0.26 * r(), worn: pts.map((_, n) => (n % 2 ? 0.1 : 0.55) * r() + 0.04) });
+        }
+        return L.sort((p, q) => q.c[0] - p.c[0]);
+    })();
+    // one drawing of it in one light; skin: the drift as it was, whose surface the plates carry with them
+    function slab1(g, d, N, skin) {
+        const E = 14, r = Motion.rng('slabrim'), J = Array.from({ length: 60 }, () => r() - 0.5), k0 = clamp(d / 4), jag = (p, i, s = 1) => [p[0] + 15 * s * k0 * J[i], p[1] + 20 * s * k0 * J[i + 30]];
+        const top = Array.from({ length: E }, (_, i) => jag(slabAt(d, i / (E - 1), 0), i, i === E - 1 ? 0 : 0.7)), low = Array.from({ length: E }, (_, i) => jag(slabAt(d, 1 - i / (E - 1), 1), i + 14, i ? 1 : 0)), nose = [0.88, 0.75, 0.62, 0.5, 0.38, 0.25, 0.12].map((b, i) => jag(slabAt(d, 0, b), (i * 5) % 29, 2));
+        const [tx, ty] = slabAt(d, 0.3, 0), [bx, by] = slabAt(d, 0.2, 1);
+        P.form(g, [...top.map((p, i) => [...p, i === 0 ? 1 : 0]), ...low, ...nose], { fill: N.base, grain: 0.24, dot: 0.85, layers: [
+            { grad: [tx, ty, bx, by, [[0, N.lit], [0.5, N.base], [1, N.base]]], a: 0.9 },
+            d < 3 && { paint: (c) => skin.draw(c), a: 1 - clamp(d / 3) },
+            // it runs: long marks the way it goes
+            { paint: (c) => { for (let i = 0; i < 13; i++) { const a = 0.03 + 0.06 * i + 0.03 * J[i], b = 0.12 + 0.5 * (J[i + 20] + 0.5), l = 0.22 + 0.3 * (J[i + 40] + 0.5); P.line(c, [slabAt(d, a + 0.05, b), slabAt(d, a, b + l * 0.5), slabAt(d, a - 0.02, b + l)], 13 + 16 * (J[i + 5] + 0.5), i % 3 ? N.shade : N.hi, i % 3 ? 0.5 * k0 : 0.75 * k0, 0.35, 0.02); } }, blur: 4, spray: 0.65, dot: 1.1 },
+            { edge: [6, 20], blur: 11, color: N.shade, a: 0.95 * k0, spray: 0.6, dot: 1.1 }, { edge: [2, 6], blur: 3, color: N.deep, a: 0.55 * k0, spray: 0.5 }, { edge: [-5, -12], blur: 5, color: N.hi, a: 0.85 * k0, spray: 0.75, dot: 1.1 }, { edge: [-0.8, -2.4], blur: 0.8, color: N.rim, a: 0.85 },
+        ] });
+        for (const q of PLATES) {
+            const [x0, y0] = slabFrom(...q.c), [x, y] = slabAt(d, ...q.c), k = gone(d, ...q.c), a = q.turn * k, s = lerp(1, q.s, k ** 0.7), C = Math.cos(a) * s, S = Math.sin(a) * s, sink = 7 * k;
+            const L = hull(q.pts.map(([u, v], i) => { const [X, Y] = slabFrom(u, v), dx = X - x0, dy = Y - y0; const w = 1 - q.worn[i] * clamp(k * 1.6); return [x + (dx * C - dy * S) * w, y + sink + (dx * S + dy * C) * w, i % 2 || k > 0.6 ? 0 : 1]; })), th = 5 + 11 * clamp(k * 3);
+            if (d < 0.5) continue;
+            // its broken side, then its face
+            P.form(g, L.map(([X, Y, c]) => [X + 0.35 * th, Y + th, c]), { fill: N.shade, grain: 0.25, dot: 0.7, layers: [{ edge: [3, 8], blur: 4, color: N.deep, a: 0.8, spray: 0.4 }] });
+            P.form(g, L, { fill: N.base, grain: 0.22, dot: 0.8, layers: [{ paint: (c) => { c.save(); c.translate(x, y + sink); c.rotate(a); c.scale(s, s); c.translate(-x0, -y0); skin.draw(c); c.restore(); } }, { mass: L.map(([X, Y]) => [lerp(X, x, 0.25) - 6, lerp(Y, y, 0.3) - 8]), blur: 12, color: N.lit, a: 0.55 * clamp(k * 3), spray: 0.6, dot: 1.1 }, { edge: [3, 6], blur: 4, color: N.shade, a: 0.6, spray: 0.5 }, { edge: [-2.5, -5], blur: 2.6, color: N.hi, a: 0.85, spray: 0.6, dot: 0.9 }, { edge: [-0.6, -1.6], blur: 0.5, color: N.rim, a: 0.85 }] });
+        }
     }
     const FOOT = { hi: '#ffd8a4', lit: '#ffbd7c', base: '#ffa45c', low: '#f59554', shade: '#ba7458', deep: '#4f5f85', rim: '#ffeccb', gold: '#ffd0a0' };
     const APRON = {
@@ -671,10 +722,31 @@
         reveal(g, driftOf(id, dug, 'n'), spots); const lit = spots.map(([x, y, r]) => [x, y, r, Math.max(0, ...lamps.map(([a, b, R]) => clamp((0.84 - Math.hypot(a - x, b - y) / R) / 0.34)))]).filter((q) => q[3] > 0.04);
         if (lit.length) reveal(g, driftOf(id, dug, 'l'), lit);
     }
-    function drift(g, dug = 0, id = 'B4', lamps) {
-        driftOf(id, dug, 'n').draw(g); if (lamps?.length) reveal(g, driftOf(id, dug, 'l'), lamps);
+    // under the slab, and the slab: one canvas each for each light
+    const FULL = 0.97, LAST = 10, scarOf = (C) => { const res = (P.res ?? 1) * (C === 'l' ? 0.6 : 1), whole = bake('drift0B4' + C, PL, (c) => drift1(c, 'B4', 0, SNOW[C]), C === 'l' ? 0.6 : 1); return held('scar' + C, 1, res, (c) => { whole.draw(c); c.save(); const m = c.getTransform(), X = Math.round(680 * m.a + m.e), Y = Math.round(300 * m.d + m.f), W = Math.round(660 * m.a), H = Math.round(530 * m.d); c.setTransform(1, 0, 0, 1, 0, 0); c.beginPath(); c.rect(X, Y, W, H); c.setTransform(m); c.clip(); c.clearRect(-200, -200, 2000, 1400); drift1(c, 'B4', FULL, SNOW[C], [640, 280, 1380, 860], 1); c.restore(); }); };
+    const slabOf = (d, C) => { const skin = driftOf('B4', FULL, C); return held('slab' + C, Math.min(LAST, d), (P.res ?? 1) * (C === 'l' ? 0.6 : 1), (c) => slab1(c, Math.min(LAST, d), SNOW[C], skin)); };
+    const litBy = (spots, lamps) => spots.map(([x, y, r]) => [x, y, r, Math.max(0, ...lamps.map(([a, b, R]) => clamp((0.84 - Math.hypot(a - x, b - y) / R) / 0.34)))]).filter((q) => q[3] > 0.04);
+    // the slab once more over what it has buried
+    const unlit = (spots, lit) => spots.filter(([x, y]) => !lit.some((q) => q[0] === x && q[1] === y && q[3] > 0.9));      // where the lamp is full the night drawing would only leave a blue edge
+    function bury2(g, d, spots, lamps = []) { const lit = litBy(spots, lamps), dark = unlit(spots, lit); if (dark.length) reveal(g, slabOf(d, 'n'), dark); if (lit.length) reveal(g, slabOf(d, 'l'), lit); }
+    // before it goes: the crack runs down from the crest. k 0 … 1
+    function crack(g, k) { if (k <= 0) return; const L = CRACK.slice().reverse(), n = 2 + Math.round((L.length - 2) * clamp(k)), Q = L.slice(0, n); g.save(); P.line(g, Q.map(([x, y]) => [x + 2, y + 4]), 5, '#cdeef8', 0.8, 0.7, 0.1); P.line(g, Q, 7.5, '#0f3558', 0.95, 0.8, 0.1); for (const [i, dx, dy] of [[2, -34, 8], [4, -26, -22], [6, -20, -30]]) if (i < n - 1) P.line(g, [Q[i], [Q[i][0] + dx * 0.5, Q[i][1] + dy * 0.7], [Q[i][0] + dx, Q[i][1] + dy]], 4, '#0f3558', 0.85, 0.9, 0.05); g.restore(); }
+    // the lumps that run before it and come to rest about her knees and the lamp. tau: seconds since it let go
+    function tumble(g, tau, lamps) {
+        if (tau < 0) return; const r = Motion.rng('tumble'), n = 17, L = [];
+        for (let i = 0; i < n; i++) {
+            const a = 0.02 + 0.5 * r() ** 1.5, b = 0.1 + 0.85 * r(), t0 = 0.05 + 0.3 * r() + 0.16 * a, T = 0.34 + 0.34 * r(), size = 6 + 19 * r() ** 2.6, sp = 5 + 6 * r(), x1 = ((v) => (v > 890 && v < 972 ? v + (v < 931 ? -46 : 46) : v))(lerp(752, 1066, (i + 0.5 * r()) / n)), y1 = apronAt('B4', x1) - 26 + 34 * r(), u = clamp((tau - t0) / T), hopH = 26 + 20 * r(); if (tau < t0) continue;
+            const [x0, y0] = slabAt(t0 * 12 + 1, a, b), k = 1 - (1 - u) ** 1.7, hop = Math.abs(Math.sin(Math.PI * 2.5 * u ** 0.8)) * (1 - u) * hopH; L.push([y1, lerp(x0, x1, k), lerp(y0, y1, lerp(u, u * u, 0.6)) - hop, size, 'tb' + i, sp * (k - 1) * T * 2 + i]);
+        }
+        for (const [, x, y, s, seed, rot] of L.sort((p, q) => p[0] - q[0])) { P.dot(g, x + 2, y + s * 0.62, s * 1.1, s * 0.28, 0, '#0b274755'); clod(g, x, y, s, seed, rot, warmAt(lamps, x, y)); }
+    }
+    // the near snow once more over the foot of what stands in it
+    function sink(g, id, spots, lamps = []) { const lit = litBy(spots, lamps).map(([x, y, r, k]) => [x, y, r, k > 0.9 ? 1 : 0.8 * (1 - (1 - k) ** 0.4)]), dark = unlit(spots, lit); if (dark.length) reveal(g, nearOf(id, 'n'), dark); if (lit.length) reveal(g, nearOf(id, 'l'), lit); }
+    function drift(g, dug = 0, id = 'B4', lamps, d) {
+        if (d >= 0) { scarOf('n').draw(g); if (lamps?.length) reveal(g, scarOf('l'), lamps); } else { driftOf(id, dug, 'n').draw(g); if (lamps?.length) reveal(g, driftOf(id, dug, 'l'), lamps); }
         // what has come off and rolled: the more is dug the more of it lies about
         const D = id === 'D3', c = CAM[id], r = Motion.rng('clods' + id), m = D ? 44 : 20; for (let i = 0; i < m; i++) { const X = D ? lerp(-3.9, 0.9, r()) : lerp(-1.3, 0.1, r()), Z = 0.25 + 0.55 * r(), sz = (0.018 + 0.05 * r() ** 2.2) * c.s(X), a = 0.05 + 0.85 * r(), k = seg(dug, a, a + 0.05); if (!k) continue; const x = c.p(X, 0, Z)[0], y = (D ? apronAt(id, x) - 5 - 26 * (1 - Z) * r() : lerp(c.p(X, crest(id, X, 0) * 0.35 - 0.1, Z)[1], apronAt(id, x) - 4, 0.35 + 0.65 * Z)); clod(g, x, y, sz * k, 'k' + i, 0, warmAt(lamps, x, y)); }
+        if (d >= 0) { slabOf(d, 'n').draw(g); if (lamps?.length) reveal(g, slabOf(d, 'l'), lamps); }
     }
     const warmAt = (lamps, x, y) => { let w = 0; for (const [a, b, r, k = 1] of lamps ?? []) w = Math.max(w, k * clamp(1.25 - Math.hypot(x - a, y - b) / (r * 0.8))); return Math.min(1, w); };
     function near(g, id, lamps) { nearOf(id, 'n').draw(g); if (lamps?.length) reveal(g, nearOf(id, 'l'), lamps); }
@@ -700,7 +772,7 @@
             mound([[-100, 850, 1], [40, 838], [170, 852], [290, 884], [380, 970, 1], [-100, 970, 1]], () => { stubble(c, 'cd5', [-20, 846, 0], [230, 866], 22, 58, K, 1.6); });
         }
     }).draw(g); }
-    Object.assign(root.Carriage, { back, front, drift, bury, near, crestAt, apronAt, SPOTS, HEAD, STACK, clod });
+    Object.assign(root.Carriage, { back, front, drift, bury, bury2, sink, crack, tumble, slabAt, near, crestAt, apronAt, SPOTS, HEAD, STACK, clod });
 
 
     // ==============================================================================================
@@ -750,6 +822,13 @@
         for (let i = 0; i < n; i++) { const [x, y, d] = fly(o.vx * (0.82 + 0.36 * r()) + 2 * sd * (r() - 0.5), o.vy * (0.7 + 0.5 * r()), o.x + sz * 2.4 * (r() - 0.5), o.y + sz * (r() - 0.5), gy + 26 * (r() - 0.5)), s = sz * (0.35 + 0.75 * r() ** 1.5), sp = 7 * (r() - 0.5);
             if (d < 0) clod(g, x, y, s, o.seed + 'c' + i, sp * tau, o.warm ?? 0); else if (d < 0.4) { const e = Motion.rng('land' + o.seed + i); g.save(); g.globalAlpha *= 0.7 * (1 - d / 0.4); g.fillStyle = '#cdeaf5'; for (let j = 0; j < 9; j++) { const a = Math.PI * (1 + e()), q = s * (0.5 + 5 * d) * (0.2 + e()); P.dot(g, x + Math.cos(a) * q * 1.5, y + Math.sin(a) * q * 0.7, s * (0.05 + 0.1 * e() ** 2)); } g.restore(); } }
     }
+    // the powder a slab throws up: it runs ahead of its front and is blown to the left. tau: seconds since it let go
+    function plumeOf(g, tau, k = 1) {
+        if (tau < 0 || tau > 1.7) return; const r = Motion.rng('slabdust'), at = root.Carriage.slabAt; g.save();
+        for (let i = 0; i < 16; i++) { const t0 = 0.02 + 0.42 * (i / 16) + 0.05 * r(), T = 0.7 + 0.5 * r(), u = (tau - t0) / T, a = 0.35 * r(), b = 0.9 * r() ** 1.3, q0 = 0.55 + 0.6 * r(), up = 50 + 90 * r(), rot = 6 * r(); if (u < 0 || u > 1) continue; const [x, y] = at(t0 * 12 + 1.5, a, b), q = q0 * (0.35 + 0.95 * u ** 0.6); g.save(); g.globalAlpha *= 0.62 * k * Math.min(1, u * 7) * (1 - u) ** 1.5; g.translate(x - 70 * u - 90 * u * u, y - up * u ** 0.7); g.rotate(rot); g.scale(q, q * 0.8); puffOf(i % 4, true).draw(g); g.restore(); }
+        g.fillStyle = '#e4f5fb'; const A = g.globalAlpha; for (let i = 0; i < 420; i++) { const t0 = 0.5 * r(), v = tau - t0, a = 0.6 * r(), b = r(), vx = -40 - 260 * r(), vy = -60 - 280 * r(), s = 0.7 + 1.7 * r() ** 2, life = 0.4 + 0.7 * r(); if (v < 0 || v > life) continue; const [x, y] = at(t0 * 12 + 1, a, b), dr = (1 - Math.exp(-3 * v)) / 3; g.globalAlpha = A * 0.9 * k * (1 - v / life); P.dot(g, x + vx * dr - 60 * v * v, y + vy * dr + 210 * v * v, s, s * 0.8, 0.3); }
+        g.restore();
+    }
     // the light in the windows breathes: multiply a glow, or a window's `light`, by it
     const breathe = (t, i = 0) => 0.94 + 0.035 * Math.sin(t * 1.7 + i * 2.1) + 0.025 * Math.sin(t * 4.3 + i * 1.3);
     // the gold air before the windows: additive, over everything near the wall
@@ -774,7 +853,7 @@
 
     // ·· a neighbour's lantern stood in the snow: tin, four panes; (0, 0) is its foot, 100 units tall ·········
     const tinTone = { iron: '#33241f', pit: '#1a1110', dark: '#120c0d', core: '#8a5630', rim: '#ffd083', mould: '#4a3226', dir: [0.4, 1] };
-    function lantern(g, x, y, s, t = 0, v = 0, k = 1) {
+    function lantern(g, x, y, s, t = 0, v = 0, k = 1, plate = true) {
         const f = Film.flick(t, v * 1.7) * k; g.save(); P.glow(g, x, y - 48 * s, 290 * s, '#ff9a3c', 0.46 * f); g.translate(x, y); g.scale(s, s); g.rotate([0.05, -0.07, 0.02, -0.03][v % 4]);
         bake('tin' + v % 3, [-50, -130, 100, 150], (c) => {
             const T = (pts, o = {}) => iron(c, pts, tinTone, { fill: tinTone.iron, k: 0.45, rimW: 1.3, ...o }), w = [23, 26, 20][v % 3];
@@ -786,20 +865,20 @@
             snow(c, [[-w - 4, -71], [-w * 0.6, -84], [-10, -92], [-9, -87], [-w * 0.5, -78], [-w * 0.8, -73]], NIGHT, { k: 0.3 });
         }, 1.3).draw(g);
         g.save(); g.translate(-6, -13); g.scale(1, 0.7 + 0.3 * f); g.fillStyle = '#ffc64a'; g.fill(P.shape([[1, -34, 1], [6, -18], [5, -5], [0, 0], [-5, -5], [-5, -17]])); g.fillStyle = '#fff2cc'; g.fill(P.shape([[0.5, -22, 1], [3, -12], [2.4, -4], [0, -1], [-2.4, -4], [-3, -12]])); g.restore();
-        g.save(); g.scale(1 / s, 1 / s); lip(g, 2 * s, 8 * s, 112 * s, v, 1); g.restore();
+        if (plate) { g.save(); g.scale(1 / s, 1 / s); lip(g, 2 * s, 8 * s, 112 * s, v, 1); g.restore(); }
         P.glow(g, -4, -34, 74, '#ffb24e', 0.75 * f); P.glow(g, -5, -28, 26, '#ffe9a8', 0.8 * f); g.restore();
     }
     // ·· the digging, on the seconds where it is heard (direction.md, «What is heard, and when») ················
     // dig(id, t) → { dug, wind, loads: [{ at, who, tau }] }: `at` the hand or the shovel goes in; `tau` seconds since that load
     // was thrown (for toss; it leaves CUES.lift after `at`); who = whose (D3: the index in SPOTS); wind: k for refill
-    const CUES = { B4: [24, 24.75, 25.5, 26.25, 27], D3: [50.25, 50.63, 51, 51.38, 51.75, 52.12], lift: { B4: 0.4, D3: 0.5 }, who: [2, 0, 4, 1, 3, 5], door: 52.5 };
+    const CUES = { B4: [24, 24.75, 25.5, 26.25, 27], D3: [50.25, 50.63, 51, 51.38, 51.75, 52.12], lift: { B4: 0.4, D3: 0.5 }, crack: 26.75, slide: 26.8333, who: [2, 0, 4, 1, 3, 5], door: 52.5 };
     function dig(id, t) {
         const C = CUES[id], loads = C.map((at, i) => ({ at, who: id === 'D3' ? CUES.who[i] : 0, tau: t - at - CUES.lift[id] })); let dug = 0;
         if (id === 'D3') { for (const c of C) dug += ease(seg(t, c + 0.03, c + 0.36)) / C.length; return { dug, wind: 0, loads }; }
-        // B4: every handful is bigger and what is left of it smaller; the wind closes the hole again, and when she stops, all of it
-        const K = [[24, 0.2], [24.1, 0.2], [24.42, 0.52], [24.8, 0.46], [25.17, 0.78], [25.55, 0.62], [25.92, 0.95], [26.3, 0.6], [26.67, 0.86], [27.04, 0.42], [27.25, 0.56], [27.5, 0.36], [28.1, 0.12], [28.5, 0.06]]; dug = K[K.length - 1][1];
+        // B4: every handful opens it, and what is open stays open. Then the slab goes (slide: drawings since it let go, below 0 before)
+        const K = [[24, 0.2], [24.08, 0.2], [24.42, 0.5], [24.83, 0.5], [25.17, 0.76], [25.58, 0.76], [25.92, 0.94], [26.33, 0.94], [26.67, 0.97]]; dug = K[K.length - 1][1];
         for (let i = 1; i < K.length; i++) if (t < K[i][0]) { dug = lerp(K[i - 1][1], K[i][1], ease(clamp((t - K[i - 1][0]) / (K[i][0] - K[i - 1][0])))); break; }
-        return { dug, wind: clamp(0.25 + 0.75 * seg(t, 24.6, 26.8)), loads };
+        return { dug, wind: 0.22 + 0.2 * seg(t, 24.6, 26.6), loads, slide: Math.round((t - CUES.slide) * 12), crack: seg(t, CUES.crack - 0.05, CUES.slide - 0.1) };
     }
     // the snow in front of whoever stands or kneels in it: (x, y) its middle on the ground, w its width; warm 0..1
     function lip(g, x, y, w, v = 0, warm = 0) {
@@ -813,5 +892,5 @@
         const T = 0.9; if (tau < 0 || tau > T) return; const u = tau / T, r = Motion.rng('br' + seed);
         for (let i = 0; i < 5; i++) { const d = 0.35 + 0.65 * i / 4, q = s * (0.12 + 0.34 * u ** 0.6) * (0.7 + 0.5 * r()), X = x + dir * s * 74 * d * (1 - Math.exp(-4 * u)) - 60 * s * u * u, Y = y + s * (10 * (r() - 0.5) * (1 + 2 * u) + 12 * d - 34 * u); g.save(); g.globalAlpha *= 0.62 * Math.min(1, u * 8) * (1 - u) ** 1.4; g.translate(X, Y); g.rotate(6 * r()); g.scale(q, q * 0.8); puffOf(i % 4, true).draw(g); g.restore(); }
     }
-    Object.assign(root.Carriage, { lip, breath, dig, CUES, smoke, leak, powder, refill, toss, breathe, halo, spill, lantern, plume });
+    Object.assign(root.Carriage, { lip, breath, dig, CUES, smoke, leak, powder, refill, toss, breathe, halo, spill, lantern, plume, plumeOf });
 })(window);
