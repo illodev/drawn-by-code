@@ -95,4 +95,8 @@ back, two looked for faults in the picture.
 **Known weak points, for the final:** the hands (a sheet of all of them goes to the user before the
 final); B32 (her eyes: a suit fills the frame, with no face) may feel odd; the pack often runs in
 the same four drawings; the puppy at the bars (A11) needs acting; the darkest shots are B27 and
-C26; several shots cost over 150 ms a frame.
+C26; several shots cost over 150 ms a frame; in C03 the flames behind the hare are not the same drawing
+when the shot is painted alone and inside the film (a sprite chosen by who asks first).
+
+`render/greyhound.mp4`: 960 wide, silent, the timecode of the draft burnt in. Contact sheet:
+`review/sheet.jpg` (a frame every 3.25 s).
