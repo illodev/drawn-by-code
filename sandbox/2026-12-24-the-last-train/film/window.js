@@ -9,7 +9,7 @@
 //   21.08  the child's eyes catch it, still far; 21.17 the head comes up, a hand leaves the sill
 //   21.42  the mitten is on the glass (CONTACT); 21.42–21.69 THE FIRST RUB, small and quick
 //   21.75  the hand slips aside and there is an eye in the hole (THE NOTE); it hunts, left, then finds the lamp at 21.89
-//   21.96–22.33 TWO WIDE RUBS, the whole arm, one turn round his face: under the chin and up the far cheek (to 22.17), over the hat
+//   21.96–22.33 TWO WIDE RUBS, the whole arm, one turn round his face: under the chin and up the near cheek (to 22.17), over the hat
 //          and down (to 22.33); 22.33–22.54 the hand slides off and rests on the glass, forgotten. The water it pushed runs, 22.42 on
 //   22.33  the face is in the hole, hat, fringe, chin and mouth (the scarf is down), and stays there to the cut (1.67 s). The lamp
 //          stops, 22.37. He squints at it
@@ -40,9 +40,10 @@
     // the first rub: how much of the small hole there is, 0..1 (Carriage.glass wipes it)
     const wiped = (t) => track(t, [[21.42, 0], [21.69, 0.24, 'io']]);
     // THE TWO WIDE RUBS, one turn of the whole arm round his face: the wrist (window units) at each drawing, and what it wipes is
-    // where it has been. The first goes under the chin and up the far cheek, the second over the hat and down to where the hand rests
-    const TURN = [[21.96, 34, -226], [22, 30, -232], [22.083, -44, -205], [22.167, -140, -272], [22.25, -104, -396], [22.333, 26, -338], [22.417, 44, -262], [22.5, 51, -200], [22.54, 52, -188]];
-    const turn = (t) => { let i = 0; while (i < TURN.length - 2 && TURN[i + 1][0] <= t) i++; const A = TURN[Math.max(0, i - 1)], b = TURN[i], c = TURN[i + 1], D = TURN[Math.min(TURN.length - 1, i + 2)], u = clamp((t - b[0]) / (c[0] - b[0])), f = (j) => 0.5 * (2 * b[j] + (c[j] - A[j]) * u + (2 * A[j] - 5 * b[j] + 4 * c[j] - D[j]) * u * u + (3 * b[j] - A[j] - 3 * c[j] + D[j]) * u ** 3); return [f(1), f(2)]; };
+    // where it has been. The first goes under the chin and up the near cheek, the second over the hat and down to where the hand rests
+    // the elbow: + low, under his chin, - out to our left; between the two the arm is almost straight, or points at us. Then the hand's own turn
+    const TURN = [[21.96, 6, -196, 1, -1.5], [22, -26, -212, 0.55, -1.5], [22.083, -128, -262, -0.5, -1.4], [22.167, -146, -330, -0.62, -1.3], [22.25, -72, -400, -0.6, -1.15], [22.333, 30, -346, 0.55, -1.15], [22.417, 48, -272, 1, -1.22], [22.5, 53, -206, 1, -1.26], [22.54, 54, -190, 1, -1.27]];
+    const turn = (t) => { let i = 0; while (i < TURN.length - 2 && TURN[i + 1][0] <= t) i++; const A = TURN[Math.max(0, i - 1)], b = TURN[i], c = TURN[i + 1], D = TURN[Math.min(TURN.length - 1, i + 2)], u = clamp((t - b[0]) / (c[0] - b[0])), f = (j) => 0.5 * (2 * b[j] + (c[j] - A[j]) * u + (2 * A[j] - 5 * b[j] + 4 * c[j] - D[j]) * u * u + (3 * b[j] - A[j] - 3 * c[j] + D[j]) * u ** 3); return [f(1), f(2), lerp(b[3], c[3], u), lerp(b[4], c[4], u)]; };
     // the pads, the heel, the thumb and the cuff go over the glass, each with an edge of its own
     function rubbed(c, t, grow, col, blur) {
         const T = []; for (let z = TURN[0][0]; z < Math.min(t, 22.54) + 0.001; z += 1 / 120) T.push(turn(z)); if (T.length < 2) return;
@@ -84,7 +85,7 @@
             // 0 the sill · 1 on the glass, rubbing · 2 aside; then the turn (window units), and it slides down to rest
             const hand = wide ? F.u.lp([(W[0] - X) / q, (W[1] - Y) / q], rest, done) : t < 21.55 ? [lerp(sill[0], on[0], way) + 30 * Math.sin(Math.PI * way), lerp(sill[1], on[1], way)] : F.u.lp(on, aside, way - 1), up = track(t, [[21.08, 0], [21.33, 1, 'out']]), still = clamp((t - 22.31) / 0.23), w = Passengers.wipe(0);
             const peek = track(t, [[21.67, 0], [21.75, 1, 'out'], [21.91, 1], [22.04, 0]]), oh = track(t, [[22.33, 0], [22.45, -0.6], [22.54, -0.6], [22.62, 1.3, 'out'], [22.85, 1], [23.1, 1], [23.3, 0.3]]), tell = track(t, [[23.12, 0], [23.38, 1, 'io'], [23.62, 1], [23.79, 0.45, 'io']]), hop = track(t, [[23.38, 0], [23.46, 1, 'out'], [23.54, 0], [23.62, 0.8, 'out'], [23.71, 0]]), b = breath(t, 4, 2.2);
-            return { ...w, t: 0.4, horse: false, neck: [lerp(24, 42, up) + 8 * still - 4 * peek + 20 * tell, lerp(-926, -946, up) - 9 * oh - 9 * hop - 2 * b], near: { ...w.near, at: hand, rot: wide ? -1.5708 + lerp(0.0032 * (W[0] + 50), 0.3, still) : -1.5708 + 0.22 * Math.cos(k) + 0.5 * clamp(way - 1) },
+            return { ...w, t: 0.4, horse: false, neck: [lerp(24, 42, up) + 8 * still - 4 * peek + 20 * tell, lerp(-926, -946, up) - 9 * oh - 9 * hop - 2 * b], over: wide, near: { ...w.near, at: hand, ...(wide && { s: W[2] }), rot: wide ? W[3] : -1.5708 + 0.22 * Math.cos(k) + 0.5 * clamp(way - 1) },
                 head: { scarf: 100, rot: lerp(0.2, -0.05, up) + 0.05 * still - 0.13 * tell, look: track(t, [[21.04, [1, 6]], [21.08, [-5, 2], 'step'], [21.55, [-3, 1]], [21.75, [-5, 0]], [21.85, [-5, 0]], [21.89, [0, 3], 'step'], [22.42, [0.5, 3]], [22.54, [0.5, 3]], [22.62, [0.5, -1.5], 'step'], [23.05, [0.5, -1.5]], [23.12, [6, -3], 'step'], [23.66, [6, -4]], [23.7, [1, -1], 'step']]),
                     blink: track(t, [[20.95, 0.45], [21.08, 0.1, 'step'], [22.29, 0.05], [22.37, 0.42, 'step'], [22.5, 0.42], [22.54, 1, 'step'], [22.62, 0, 'step'], [23.66, 0], [23.7, 0.9, 'step'], [23.78, 0, 'step']]), brow: track(t, [[21.05, 2], [21.35, -1], [22.29, -1], [22.37, 2, 'step'], [22.54, 2], [22.62, -8, 'step'], [23.1, -6], [23.38, -8], [24, -7]]), mouth: track(t, [[20.25, 'shut'], [22.62, 'o'], [23.21, 'shut'], [23.38, 'smile']]), shade: track(t, [[21.25, 1], [21.75, 0.3]]), front: track(t, [[21.25, 0], [21.85, 0.5], [22.42, 0.8]]) } }; } },
     };
@@ -114,10 +115,18 @@
         // the violinist leans in: a face that comes to the glass shows through the steam too, so the edge of the hole does not cut it in two
         const lean = track(t, [[23.3, 0], [23.62, 1]]); if (lean > 0) { const o = slots.fiddler, W = WHO.fiddler, f = B.s * Passengers.violinist.D.s, x = W.x - (o.p.neck[0] + 40) * f, y = W.y + (o.p.neck[1] - 110) * f; lay(0.9 * lean, (c) => { c.translate(x, y); c.scale(1, 1.35); const G = c.createRadialGradient(0, 0, 60, 0, 0, 125); G.addColorStop(0, '#000'); G.addColorStop(1, '#0000'); c.fillStyle = G; c.fillRect(-400, -400, 800, 800); }, o, Carriage.place(1), slots.child); }
         if (t >= 22) lay(0.7, (c) => rubbed(c, Film.twos(t), -8, '#000', 4 * k)); else if (w > 0) lay(0.7, (c) => { const R = 66 + 50 * w, y = HOLE.y - 16, G = c.createRadialGradient(HOLE.x, y, R * 0.62, HOLE.x, y, R); G.addColorStop(0, '#000'); G.addColorStop(1, '#0000'); c.fillStyle = G; c.fillRect(...BOX); });
-        // and the sleeve that brings it: clear at the cuff, lost in the steam towards the elbow
+        // and the sleeve that brings it: clear at the cuff, lost in the steam towards the elbow; on the wide turn the whole arm goes over
+        // the glass, and it is seen from the shoulder to the mitten
+        const arm = track(t, [[21.93, 0], [22, 1], [22.55, 1], [23, 0]]);
         if (a > 0) lay(0.72 * a, (c) => {
             const D = Passengers.child.D, p = s.p, Q = F.spine(p.waist, p.neck, p.bulge ?? -4), A = Q.pt(D.shN), W = p.near.at, E = F.ik(A, W, D.arm.l[0], D.arm.l[1], p.near.s ?? 1)[0], e = F.u.lp(E, A, 0.12), G = c.createLinearGradient(...W, ...e);
-            c.translate(s.W.x, s.W.y); c.scale(q, q); G.addColorStop(0, '#000d'); G.addColorStop(0.55, '#0009'); G.addColorStop(1, '#0000'); c.filter = `blur(${1.2 * k}px)`; c.strokeStyle = G; c.lineWidth = 2 * D.arm.w[1] - 4; c.beginPath(); c.moveTo(...W); c.lineTo(...E); c.stroke();
+            c.translate(s.W.x, s.W.y); c.scale(q, q); c.filter = `blur(${1.2 * k}px)`; c.lineJoin = c.lineCap = 'round'; c.lineWidth = 2 * D.arm.w[1] - 4;
+            if (arm < 1) { G.addColorStop(0, '#000d'); G.addColorStop(0.55, '#0009'); G.addColorStop(1, '#0000'); c.strokeStyle = G; c.beginPath(); c.moveTo(...W); c.lineTo(...E); c.stroke(); }
+            if (arm > 0) {        // clear at the mitten, fainter towards the shoulder; and round the shoulder a little of the body it comes out of
+                const H = c.createLinearGradient(...E, ...A), R = c.createRadialGradient(A[0] + 14, A[1] + 30, 20, A[0] + 14, A[1] + 30, 190), v = Math.round(arm * 255), h = (z) => '#000000' + Math.round(z * v).toString(16).padStart(2, '0');
+                R.addColorStop(0, h(0.62)); R.addColorStop(0.45, h(0.5)); R.addColorStop(1, h(0)); c.fillStyle = R; c.fillRect(A[0] - 200, A[1] - 180, 430, 420);
+                H.addColorStop(0, h(1)); H.addColorStop(1, h(0.4)); c.fillStyle = H; c.fill(P.shape(F.tube(A, E, W, D.arm.w.map((z) => z + 1)).pts));
+            }
         });
         if (a > 0) lay(0.72 * a, (c) => { c.translate(s.W.x, s.W.y); c.scale(q, q); c.filter = `blur(${1.2 * k}px)`; c.fillStyle = '#000'; for (const z of s.palm) c.fill(P.shape(z)); });
     }

@@ -15,7 +15,7 @@
 //   merchant   suitcase: true   in the near hand, tied with string
 //   couple1    stick: true | [x, y] (the fist)   a walking stick in the far hand; stickTo: x of its point
 //   couple2    head.feather: how far the feather is laid back (radians, - flatter)
-//   child      horse: true | 'far'   the wooden horse in the near arm, or in the far hand; shawl: the baker's, cream with red stripes, round his shoulders; head.scarf: false pulls the scarf under the chin; a number, that many units down (100: the chin's curve clear of it)
+//   child      horse: true | 'far'   the wooden horse in the near arm, or in the far hand; shawl: the baker's, cream with red stripes, round his shoulders; over: the near arm passes before the scarf from the shoulder on; head.scarf: false pulls the scarf under the chin; a number, that many units down (100: the chin's curve clear of it)
 //   conductor  whistle: false leaves it out
 // Poses of their own (each returns a p):
 //   Passengers.wipe(u, { at, rest })   the child at the window: three rubs beside his face that open (u 0 … 0.75), then the
@@ -886,6 +886,7 @@
         // the scarf goes over the sleeve's root, but a forearm that is up passes before it
         near(f, g, q, L, p) {
             const { E, W, T } = armAt(q, p, this, true), [, wE, wW] = this.arm.w, off = (path) => { const o = new Path2D(); o.rect(-3000, -3000, 6000, 6000); o.addPath(path); g.clip(o, 'evenodd'); }, elbow = new Path2D(), e = add(E, T.b, wE * 0.36); elbow.arc(e[0], e[1], wE * 0.76, 0, 6.2832);      // the crook stays under the wool
+            if (p.over) { g.save(); off(shape(T.pts)); this.wrap(f, g, q, L, p); g.restore(); return; }        // an arm that is up from the shoulder: all of it before the wool
             g.save(); off(shape([add(E, T.n2, wE), add(W, T.n2, wW), add(W, T.n2, -wW), add(add(E, T.d2, wE * 1.5), T.n2, -wE * 0.86), add(add(E, T.d2, wE * 0.5), T.n2, -wE * 0.2), add(E, T.n2, 0)].map((z) => [...z, 1]))); off(elbow); this.wrap(f, g, q, L, p); g.restore();
         },
         wrap(f, g, q, L, p) {

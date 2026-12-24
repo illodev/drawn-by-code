@@ -13,9 +13,9 @@ import { Bus, SR, TAU, db, clamp, seg, smooth, lerp, curve, rng, gauss, drift, h
 export const CUES = {
     // A2 · the hut (the tick falls on every beat). 6.42–8.5 she listens: nothing but the clock, the stove and the wind
     tick: [[4.5, 1], [5.25, 2], [6, 3], [6.75, 6], [7.5, 6.5], [8.25, 7], [9, 3.6], [9.75, -1.8], [10.5, -1], [11.25, 0]], hand: 9.75, listen: [6.42, 8.5],
-    lips: [[5.0, 3.9]], sip: [[5.25, 0.8]], dip: [[6.0, 11.6]], lift: [[6.25, 11.2]], drop: [[7.98, 7.4]],
-    // A3 · fist on the bail, off its hook, the wick catches (and flickers: 11.17–11.25), a hand to the collar
-    bail: [[10.42, 10.3]], hook: [[10.67, 15.9]], wick: [[11.0, 6.0], [11.25, 5.1]], wickOut: 11.17, collar: [[11.83, 3.6]],
+    lips: [[5.0, 3.9]], sip: [[5.25, 0.8]], dip: [[6.0, 11.3]], lift: [[6.25, 11.2]], drop: [[7.98, 7.4]],
+    // A3 · fist on the bail, off its hook; the lamp has burned low from the start: her thumb on the brass wheel, the flame grows [from, dB, full at]; a hand to the collar
+    bail: [[10.42, 10.3]], hook: [[10.67, 15.9]], wheel: [[10.96, 12.2], [11.09, 12.0], [11.23, 10.4]], wick: [[11.0, 2.1, 11.33]], collar: [[11.83, 3.6]],
     // B1 · a step a beat; the gust comes, bites, the flame is at its lowest, it is back
     walk: [[12, 5.4], [12.75, 8.0], [13.5, 10.7], [14.25, 9.2], [15, 9.6]], gust: [13.3, 13.4, 13.58, 13.9],
     // B2 · in the music's silence the engine sighs; the lamp sinks on its bail; she shifts a foot
@@ -25,15 +25,15 @@ export const CUES = {
     // B4 · her mittens go in; each handful flies and patters down behind her; twice a trickle from above, she does not look; a crack inside the snow; the slab
     // [it lets go, dB, on her hands, over the forearms, still]; its last lumps; a palm on the frost from inside; she lets out a breath; her arms come out; the bail; the lamp leaves the snow
     dig: [[24, 6.6], [24.75, 7.8], [25.5, 8.9], [26.25, 8.4], [27, 7.8]], thrown: [[24.42, 16.9], [25.17, 19.1], [25.92, 18.4], [26.67, 19.1]], trickle: [[26.3, 9.2], [26.6, 8.2]], crack: [[26.75, 8.6]], slab: [[26.92, 4.5, 27.08, 27.25, 27.6]], lumps: [[27.75, 17.8]],
-    glove: [[27.5, 9.4]], breath: [[27.83, 4.5]], arms: [[27.92, 6.3]], grip: [[28.25, 3.9]], unstick: [[28.33, 6.3]],
+    glove: [[27.5, 9.4]], breath: [[27.83, 4.5]], arms: [[27.92, 6.3]], grip: [[28.25, 4.3]], unstick: [[28.33, 6.3]],
     // C1 · two steps a beat; the toe catches; knee and hand; the lamp's foot in the snow; the flame gutters, is at its lowest, takes; a foot under her
     run: [[28.5, 15.6], [28.875, 14.4], [29.25, 14.6], [29.625, 12.7], [30.75, 12.4], [31.0, 13.0], [31.375, 13.2]], trip: [[29.79, 4.7]], fall: [[30.17, -1.2]], stand: [[30.25, 14.8]], gutter: [30.42, 30.5, 30.58],
     // C2 · she runs in and brakes; pushes off, two steps to the door; C3 · the last one
     stop: [[31.69, 7.7], [31.97, 7.6], [32.25, 6.3], [32.49, 6.4], [32.75, 7.3], [33.92, 2.8], [34.04, 4.1], [34.35, 5.2], [34.66, 6.5]],
     // C3 · knuckles on the boards; the first and the last shake the snow off the wreath; it opens
     knock: [[35.25, 1.2, 0.9], [35.5, 0.8, 0.8], [35.75, 0.9, 1], [36.75, 1.6, 1.05], [37, 0.7, 1.2]], wreath: [[35.31, 4.6], [37.06, 7.1]], open: [[37.5, 4.0]],
-    // C4 · her mitten on the bail, the ring leaves the nail, a shake (there is no match): it lights
-    tin: [[40.25, 8.8], [40.33, 10.9]], spark: [[40.5, 11.5]],
+    // C4 · her mitten on the bail, the ring leaves the nail; her thumb on a smaller, higher wheel, the flame grows [from, dB, full at, it eases]; her hand leaves it
+    tin: [[40.25, 8.8], [40.33, 10.9]], turn: [[40.5, 16.6], [40.59, 16.7], [40.69, 12.0]], glow: [[40.5, 10.3, 40.75, 40.83]], off: [[40.92, 7.3]],
     // D1 · somebody hits a door, that door opens. [second, dB, side, size of the voice: 1 = a grown fist on a plank door]
     fists: [[42.33, -2.8, -0.68, 1.3], [42.5, -2.6, -0.68, 1.32], [42.67, -7.0, -0.68, 1.28], [43, -3.6, 0.66, 0.92], [43.17, -3.0, 0.66, 0.94], [43.33, 0.2, 0.66, 0.9], [43.58, -3.7, 0.22, 1.12], [43.75, -3.4, 0.22, 1.1], [44, 0.9, -0.46, 1.5], [44.17, -1.3, -0.46, 1.46], [44.67, 1.2, 0.46, 1], [44.75, -11.3, -0.2, 1.36], [44.83, 0.0, 0.46, 0.97], [44.92, -3.9, -0.2, 1.33]],
     doors: [[42.75, 10.2, -0.7, 0.85], [43.5, 9.3, 0.7, 0.92], [43.9, 8.8, 0.27, 1.18], [44.25, 12.6, -0.4, 1.05], [45, 11.0, 0.44, 0.95], [45.03, 7.3, -0.25, 1.12]],
@@ -47,10 +47,10 @@ export const CUES = {
     child: [[54.13, 18.8, 744], [54.47, 19.5, 714], [54.82, 16.8, 683], [55.16, 17.9, 652], [55.51, 15.4, 620], [57.15, 13.2, 587], [57.5, 11.6, 552]],
     path: [[54.18, 7.9, 826], [54.26, 7.9, 976], [54.33, 7.9, 921], [54.69, 7.9, 1066], [54.77, 7.9, 1000], [54.78, 7.9, 778], [54.9, 7.9, 942], [54.91, 7.9, 881], [55.38, 7.9, 728], [55.5, 7.9, 839], [55.54, 7.9, 906], [55.54, 7.9, 967], [55.98, 7.9, 1042], [56.73, 7.9, 1118], [57.26, 7.9, 675], [57.26, 7.9, 1097], [57.28, 7.9, 1017], [57.34, 7.9, 795], [57.35, 7.9, 932], [57.46, 7.9, 868]],
     stamp: [[54.41, 13.0], [54.75, 13.0], [55.09, 13.0]], shawl: [[56.0, 0.7], [56.5, 1.0], [56.66, -2.3]], engine: [53.9, 55.35, 56.8],
-    // E1 · the crank, the crossing's bell, the pole lands, her hand leaves the crank; the girl runs, brakes; hands; the cap: gripped, off (its snow falls), on the girl, its peak pushed up
+    // E1 · the crank, the crossing's bell, the pole lands, her hand leaves the crank; the girl runs, brakes, sets her tin lantern in the snow; hands; the cap: gripped, off (its snow falls), on the girl, its peak pushed up
     crank: [[59.25, 5.0, 60.75]], bell: [59.25, 59.625, 60, 60.375], down: [[60.75, 7.0]], leave: [[61.25, 3.4]],
     girl: [[60, -1.3], [60.167, -1.7], [60.333, -1.6], [60.5, -2.2], [60.667, -0.0], [60.833, 2.3], [61, 3.3], [61.167, 5.7], [61.333, 5.3]], brake: [[61.45, 7.5]],
-    hands: [[61.58, 10.5]], cap: [[61.92, 4.1], [62.33, 12.7], [62.67, 6.7]], capoff: [[62.08, 4.2]],
+    setdown: [[61.42, 12.9]], hands: [[61.58, 10.5]], cap: [[61.92, 4.1], [62.33, 12.7], [62.67, 6.7]], capoff: [[62.08, 4.2]],
     // E2 · bread goes round; the cutlery stops and the voices die from her side to the fire (63.75–64.4); two strokes at the crumbs; the girl stops, she stops.
     // The chair is drawn back [second, dB, until]; she sits; from 67.2 they are all alive again; hands round the bowl; the cap; the bowl of apples taken, set down
     feast: [63.75, 64.4, 67.2], clink: [[62.86, 6.1], [63.08, 11.6], [63.27, 11.5], [63.52, 11.4], [63.7, 12.5]], bread: [[63.33, -3.7], [63.42, -1.2]], crumbs: [[64.04, -1.0], [64.21, -2.5]], halt: [[64.2, -8.1], [64.33, 8.0]],
@@ -107,6 +107,13 @@ function fire(b, a, z, p, g, { seed, dens = 7, box = 420, lo = 500, hi = 2600 })
     put(b, a, z - a, p, g * .5, (s) => h(f(gauss(R))) * (0.65 + 0.22 * w(s) + 0.2 * w2(s)));
     for (let t = a; t < z; t += -Math.log(1 - R()) / (dens * (0.5 + 1.1 * clamp(0.5 + W(t - a))))) { const q = lo + (hi - lo) * R() ** 2, k = 0.12 + 0.88 * R() ** 5, r = 420 + 700 * R(); modes(b, t, [[q, .5, r], [q * 1.63, .25, r * 1.3], [q * .41, .3, r * .7]].map(([f, a, r]) => ({ f, a: a * k * g * .5, r, pan: clamp(p + .2 * (R() - .5), -1, 1), ph: R() * 6 })), { attack: 0.0006 }); }
 }
+/** A notch of the brass wheel that turns a wick up: tiny, dry. */
+function brass(b, t, p, g, f, seed) { const H = rng(seed); modes(b, t, [[690, .3, 700], [1240, .3, 800], [1790, .22, 950], [2480, .1, 1200]].map(([q, a, r]) => ({ f: q * f * (.97 + .06 * H()), a: a * g * .1, r, pan: p, ph: H() * 6 })), { attack: 0.0006 }); }
+/** A flame that is turned up: its breath rises smoothly from t to full, eases to what it keeps, and is gone at z. Nothing catches. */
+function flame(b, t, full, z, p, g, hi, seed, ease = full + .1) {
+    const R = rng(seed), f = lowpass(hi), h = highpass(70), w = drift(seed, 9), E = curve([[t, 0], [lerp(t, full, .5), .5], [full, 1], [ease, .9], [ease + .25, .55], [lerp(ease, z, .7), .32], [z, 0]]);
+    put(b, t, z - t, p, g * .55, (s) => h(f(gauss(R))) * E(t + s) * (.85 + .25 * w(s)));
+}
 // ------------------------------------------------------------------ the hut: a clock with a wooden case, the stove, the lamp, her supper
 fire(bus('stove'), 4.4, 12.05, -.6, 1, { seed: 'stove', dens: 6, box: 300, hi: 1900 });
 fire(bus('fire'), 62.7, 69.2, -.8, 1, { seed: 'hearth', dens: 11 });
@@ -121,11 +128,11 @@ fire(bus('fire'), 62.7, 69.2, -.8, 1, { seed: 'hearth', dens: 11 });
         }
     });
     const l = bus('lamp'), [t, v0] = CUES.hook[0], H = rng('lamp'), tin = (t, list, g) => { for (const [d, a] of list) modes(l, t + d, [[610, .3, 170], [987, .34, 190], [1560, .26, 230], [2240, .12, 300], [3180, .06, 420], [330, .3, 260]].map(([f, q, r]) => ({ f: f * (0.985 + 0.03 * H()), a: q * a * 0.16 * g, r, pan: .15 + .3 * (H() - .5), ph: H() * 6 })), { attack: 0.0016 }); };
-    // a fist of wool closes on the bail; the ring leaves the hook, the tin body and the glass answer; then a turn of the wrist, and the wick
+    // a fist of wool closes on the bail; the ring leaves the hook, the tin body and the glass answer; then the brass wheel, and the flame
     for (const [u, v] of CUES.bail) { rubbed(l, u - 0.05, 0.16, .15, .5 * db(v), 700, 0.05); tin(u, [[0, .35]], db(v)); }
     grains(l, t - 0.2, 0.2, .15, .05 * db(v0), { dens: () => 260, env: (s) => 0.3 + s * 3, lo: 700, hi: 3200, seed: 'hook' }); tin(t, [[0, 1], [0.085, .45], [0.21, .25]], db(v0));
-    const f = lowpass(420), w = drift('flame', 14);
-    CUES.wick.forEach(([u, v], i) => put(bus('wick'), u, i ? 0.9 : CUES.wickOut - u + 0.05, .15, 0.55 * db(v), (s) => f(gauss(H)) * smooth(seg(s, 0, i ? 0.05 : 0.03)) * (i ? Math.exp(-s / 0.24) : 1 - smooth(seg(s, 0.09, CUES.wickOut - u + 0.04))) * (0.7 + 0.5 * w(s + i))));
+    CUES.wheel.forEach(([u, v], i) => brass(bus('wheel'), u, .1, db(v), 1, 'wheel' + i));
+    for (const [u, v, full] of CUES.wick) flame(bus('wick'), u, full, 12, .15, db(v), 420, 'flame');
     for (const [u, v] of CUES.collar) rubbed(bus('touch'), u - 0.09, 0.3, .05, .8 * db(v), 900, 0.09);
     // the bowl is in the palm of her hand, which chokes it: wood, short and dull. The spoon at her lips, the sip, in and out of the soup, the drop
     const d = bus('bowl'), p = .05, bowl = (u, g, k = 1) => modes(d, u, [[286, .5, 420], [655, .3, 460], [1120, .16, 560]].map(([q, a, r]) => ({ f: q * k, a: a * .4 * g, r, pan: p, ph: H() * 6 })), { attack: 0.004 });
@@ -215,6 +222,7 @@ CUES.breath.forEach(([t, v], i) => { const R = rng('breath' + i), a = bandpass(6
     each(CUES.mitten, (t, v) => rubbed(bus('mitten'), t - 0.06, 0.26, .3, v, 700, 0.07, 130, .5));                                 // wool in a glove
     each(CUES.leave, (t, v) => rubbed(T, t - 0.08, 0.26, -.05, .7 * v, 900, 0.08)); each(CUES.hands, (t, v) => rubbed(T, t - 0.05, 0.24, -.2, .9 * v, 700, 0.05));
     each(CUES.cap, (t, v, i) => rubbed(T, t - 0.05, [.2, .3, .16][i], -.2, v, [1000, 750, 1300][i], 0.05));                      // wool on felt; the cap comes down on her; the peak goes up
+    each(CUES.setdown, (t, v) => { modes(bus('setdown'), t, [[395, .4, 260], [610, .3, 280], [905, .16, 330], [1330, .06, 420]].map(([f, a, r], i) => ({ f, a: a * .16 * v, r, pan: -.36, ph: i * 1.7 })), { attack: 0.004 }); grains(bus('setdown'), t - 0.012, 0.2, -.36, .35 * v, { dens: () => 1400, env: (s) => (1 - Math.exp(-s / 0.012)) * Math.exp(-s / 0.045), lo: 200, hi: 1300, seed: 'set down', body: .8 }); });   // her tin lantern, set in the snow
     each(CUES.capoff, (t, v) => { rubbed(T, t - 0.07, 0.26, -.12, .9 * v, 1500, 0.07); grains(T, t + 0.02, 0.6, -.15, .5 * v, { dens: (s) => 1500 * Math.exp(-s / 0.3), env: (s) => smooth(seg(s, 0, 0.12)) * (1 - smooth(seg(s, 0.2, 0.56))), lo: 260, hi: 2000, seed: 'cap snow' }); });
     each(CUES.wreath, (t, v) => { grains(bus('wreath'), t, 0.75, -.05, .5 * v, { dens: (s) => 1500 * Math.exp(-(((s - 0.12) / 0.12) ** 2)) + 700 * Math.exp(-(((s - 0.42) / 0.1) ** 2)), env: (s) => .7 * Math.exp(-(((s - 0.12) / 0.11) ** 2)) + Math.exp(-(((s - 0.42) / 0.09) ** 2)), lo: 200, hi: 1900, seed: 'wreath', body: .6 }); });
     each(CUES.raise, (t, v) => { rubbed(T, t - 0.1, 0.3, .3, .5 * v, 900, 0.1); modes(T, t, [[742, .3, 150], [1186, .24, 160], [1730, .1, 200]].map(([f, a, r]) => ({ f, a: a * .12 * v, r, pan: .3, ph: H() * 6 })), { attack: 0.002 }); });
@@ -279,15 +287,15 @@ CUES.doors.forEach(([t, v, p, f], i) => door(bus('doors'), t, p, db(v), { creak:
 }
 // ------------------------------------------------------------------ her tin lantern: off its nail (40.33), a shake, and it lights (40.5)
 {
-    const b = bus('spark'), [t, v] = CUES.spark[0], g = db(v), H = rng('match'), lp = lowpass(3800), hp = highpass(500), f = lowpass(520), w = drift('lick', 13), T = rng('tin');
+    const T = rng('tin');
     const [[u0, v0], [u1, v1]] = CUES.tin, tin = (t, a, r0) => modes(bus('tin'), t, [[742, .3, 120], [1186, .34, 105], [1730, .2, 130], [2460, .08, 190], [395, .2, 220]].map(([q, k, r]) => ({ f: q * (0.985 + 0.03 * T()), a: k * a * .2, r: r * r0, pan: -.45, ph: T() * 6 })), { attack: 0.0018 });
     rubbed(bus('tin'), u0 - 0.03, 0.12, -.45, .5 * db(v0), 900, 0.03); tin(u0, db(v0), 3.2);                       // a mitten closes on it: the wool chokes the ring
-    tin(u1, db(v1), 1); tin(u1 + 0.05, .3 * db(v1), 1); for (const [d, a] of [[-0.055, .35], [-0.012, .5], [0.05, .3]]) tin(t + d, a * db(v1), 2.2);   // off the nail; the shake
+    tin(u1, db(v1), 1); tin(u1 + 0.05, .3 * db(v1), 1);   // off the nail
+    CUES.turn.forEach(([u, k], i) => brass(bus('turn'), u, -.15, db(k), 1.3, 'turn' + i));
+    for (const [u, k, full, ease] of CUES.glow) flame(bus('glow'), u, full, 41.9, -.12, db(k), 560, 'glow', ease);
+    for (const [u, k] of CUES.off) rubbed(bus('turn'), u - 0.03, 0.14, -.15, .5 * db(k), 900, 0.04, 150, .1);
     for (const [u, k] of CUES.grip) { rubbed(bus('grip'), u - 0.03, 0.14, .12, .5 * db(k), 900, 0.03); [[0, 1], [0.05, .3]].forEach(([d, a]) => modes(bus('grip'), u + d, [[742, .3, 330], [1186, .3, 340], [1730, .14, 420], [395, .25, 420]].map(([q, z, r]) => ({ f: q * (0.985 + 0.03 * T()), a: z * a * .2 * db(k), r, pan: .12, ph: T() * 6 })), { attack: 0.0018 })); }
     for (const [u, k] of CUES.unstick) { grains(bus('unstick'), u - 0.02, 0.3, .12, .5 * db(k), { dens: (s) => 1500 * Math.exp(-s / 0.07), env: (s) => (1 - Math.exp(-s / 0.012)) * Math.exp(-s / 0.07), lo: 300, hi: 1900, seed: 'unstick', body: .7 }); modes(bus('unstick'), u + 0.03, [[742, .3, 190], [1186, .26, 180], [455, .3, 210], [1730, .1, 230]].map(([q, z, r]) => ({ f: q * (0.985 + 0.03 * T()), a: z * .1 * db(k), r, pan: .1, ph: T() * 6 })), { attack: 0.002 }); }
-    grains(b, t - 0.045, 0.06, 0, .3 * g, { dens: () => 3000, env: (s) => 0.3 + 12 * s, lo: 1400, hi: 4600, seed: 'strike', body: .5 });
-    put(b, t - 0.004, 0.75, 0, .34 * g, (s) => { lp.set(1300 + 3600 * Math.exp(-s / 0.07)); return hp(lp(gauss(H))) * (1 - Math.exp(-s / 0.006)) * (Math.exp(-s / 0.07) + 0.22 * Math.exp(-s / 0.26)); });
-    put(b, t + 0.01, 1.4, 0, .8 * g, (s) => f(gauss(H)) * smooth(seg(s, 0, 0.09)) * (Math.exp(-s / 0.2) + 0.16 * (1 - smooth(seg(s, 0.7, 1.4)))) * (0.7 + 0.55 * w(s)));
 }
 // ------------------------------------------------------------------ the engine's whistle: G, C and E, the bar it falls in (the G is the tune's), blown by steam
 {
@@ -347,10 +355,10 @@ const room = { dims: [8, 15, 4.2], src: [3, 5, 1.2], mic: [4.4, 9, 1.5], rt: [[9
 const square = { dims: [26, 34, 16], src: [12, 12, 1.5], mic: [13, 16, 1.6], rt: [[90, .9], [250, .75], [500, .6], [1000, .5], [2000, .35], [4000, .2]], length: 1, pre: .02, build: .05, early: 1, wall: .5, seed: 'square' };
 const valley = { dims: [70, 95, 34], src: [52, 20, 8], mic: [20, 60, 2], rt: [[90, 1.5], [250, 1.5], [500, 1.35], [1000, 1.1], [2000, .8], [4000, .4]], length: 1.7, pre: .03, build: .09, early: .7, wall: .4, seed: 'valley' };
 const MIX = {
-    wind: [-8.5, 0, null], hutwind: [-9, 0, null], clock: [-1, .3, small], stove: [-9.5, .3, small], bowl: [-10, .4, small], lamp: [-9.5, .3, small], wick: [-9.5, .3, small], steps: [-2.5, .12, square], flame: [-11, 0, null], sigh: [-12, .8, valley], creak: [-14, .2, square],
+    wind: [-8.5, 0, null], hutwind: [-9, 0, null], clock: [-1, .3, small], stove: [-9.5, .3, small], bowl: [-10, .4, small], lamp: [-9.5, .3, small], wheel: [-9.5, .25, small], wick: [-9.5, .3, small], steps: [-2.5, .12, square], flame: [-11, 0, null], sigh: [-12, .8, valley], creak: [-14, .2, square],
     glass: [-6, .15, square], rub: [-12, .12, square], dig: [-5, .1, square], thrown: [-8, .15, square], trickle: [-8, .12, square], crack: [-6, .15, square], slab: [-6, .12, square], lumps: [-8, .12, square], arms: [-8, .1, square], grip: [-9, .15, square], unstick: [-8, .15, square], breath: [-15, .1, square], glove: [-5, .1, square], fall: [-2.5, .12, square], fallen: [-6, .15, square], bough: [-8, .15, square], touch: [-8, .12, square], wreath: [-14, .15, square],
-    knock: [0, .16, square], fists: [-2, .4, square], door: [-2, .25, square], doors: [-2.5, .4, square], tin: [-9, .25, square], spark: [-11, .2, square], column: [5, .35, square], whistle: [-14, .45, valley], shovel: [-3.5, .25, square], load: [-6, .25, square], plant: [-5, .25, square], handle: [-6, .25, square], tug: [-6, .25, square], carriage: [-5, .3, square], cabin: [-5, .5, room], near: [-3, .15, square], lay: [-6, .2, square], mitten: [-10, .1, square], iron: [-6, .3, square], path: [-9, .2, square], child: [-9, .12, square], cloth: [-10, .1, square], engine: [-25, 1, valley],
-    crank: [-8, .3, square], pole: [-8, .3, square], bell: [-21, .7, square], girl: [-6, .2, square], crowd: [-10, .7, square], feet: [-12, .4, square], table: [-11, .7, room], fire: [-13, .4, room], clink: [-3, .6, room], board: [-4, .45, room], chair: [3, .4, room],
+    knock: [0, .16, square], fists: [-2, .4, square], door: [-2, .25, square], doors: [-2.5, .4, square], tin: [-9, .25, square], turn: [-9, .15, square], glow: [-11, .2, square], column: [5, .35, square], whistle: [-14, .45, valley], shovel: [-3.5, .25, square], load: [-6, .25, square], plant: [-5, .25, square], handle: [-6, .25, square], tug: [-6, .25, square], carriage: [-5, .3, square], cabin: [-5, .5, room], near: [-3, .15, square], lay: [-6, .2, square], mitten: [-10, .1, square], iron: [-6, .3, square], path: [-9, .2, square], child: [-9, .12, square], cloth: [-10, .1, square], engine: [-25, 1, valley],
+    crank: [-8, .3, square], pole: [-8, .3, square], setdown: [-8, .15, square], bell: [-21, .7, square], girl: [-6, .2, square], crowd: [-10, .7, square], feet: [-12, .4, square], table: [-11, .7, room], fire: [-13, .4, room], clink: [-3, .6, room], board: [-4, .45, room], chair: [3, .4, room],
     ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['home' + i, [i ? -9 : -15.5, .5, room]])),
 };
 // a blow is mostly its first two milliseconds: a soft ceiling on those, so that the limiter never has to push the music down for a shovel

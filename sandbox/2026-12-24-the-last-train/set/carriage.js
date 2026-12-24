@@ -19,6 +19,7 @@
 //       door(g, id, open, warm)          0 shut … 1 open to the left, with the corridor; doorway(id) → Path2D to clip whoever stands in it
 //       halo(g, t, id, k)                the gold air before the windows (additive) · leak(g, t, id, k): steam from under the floor
 //       drift(g, dug, id, lamps, d)      d (B4, dig().slide): drawings since the slab let go; 0 as the storm left it … 1 (B4: a hole at the left of the door; D3: the whole door free)
+//       bed(g, x, y, over)               the dent of a lamp's foot in the snow; after the lamp, with over, the lip before it
 //       bury(g, id, dug, [[x, y, r]], lamps)   the drift again over hands or a blade that are inside it
 //       refill(g, t, id, dug, k)         B4: the wind blows powder over the drift's back into the hole
 //       B4, the slab: crack(g, k) before it goes · drift(…, d) · plumeOf(g, tau): its powder · tumble(g, tau, lamps): the lumps before it ·
@@ -521,14 +522,19 @@
     const doorway = (id) => { const c = CAM[id], w = DOOR.w / 2; return P.shape([c.p(-w, 0), c.p(-w, DOOR.h), c.p(w, DOOR.h), c.p(w, 0)].map((p) => [...p, 1])); };
     // somebody behind the glass of the shut door: soft(c) is seen through the frost, touch(c) is on the glass itself.
     // Units: the door's, 300 a metre, (0, 0) the foot of its left edge, the glass x 44..190, y -286..-520; the cast: scale 0.441
+    // Painted flat, in those units, and then laid on the picture column by column like the leaf itself, so that glass and frame stay one thing
     function behindDoor(g, id, o) {
-        const cam = CAM[id], X0 = -DOOR.w / 2, a = cam.p(X0, 0), b = cam.p(X0 + 1, 0), c = cam.p(X0, 1), k = o.k ?? 1; if (k <= 0) return;
-        g.save(); g.transform((b[0] - a[0]) / U, (b[1] - a[1]) / U, (a[0] - c[0]) / U, (a[1] - c[1]) / U, a[0], a[1]); g.clip(P.shape(pane())); g.globalAlpha *= k;
-        const m = g.getTransform(), [x0, y0, w, h] = boxOf(g, [30, -540, 180, 270]); if (w > 0 && h > 0) {
-            const Q = pad('soft', w, h), R = pad('mask', w, h); R.setTransform(m.a, m.b, m.c, m.d, m.e - x0, m.f - y0); o.soft?.(R); Q.filter = `blur(${2.6 * Math.hypot(m.a, m.b)}px)`; Q.globalAlpha = 0.9; Q.drawImage(R.canvas, 0, 0, w, h, 0, 0, w, h); Q.filter = 'none';
-            g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(Q.canvas, 0, 0, w, h, x0, y0, w, h); g.restore(); }
-        bake('panefrost', [36, -528, 164, 250], (q) => { P.form(q, pane(), { fill: '#f2b45c50', grain: 0, layers: [{ edge: [0, -26], blur: 12, color: '#9fd0e4', a: 0.8, spray: 0.7 }, { edge: [16, 0], blur: 8, color: '#9fd0e4', a: 0.7, spray: 0.7 }, { edge: [-16, 0], blur: 8, color: '#9fd0e4', a: 0.7, spray: 0.7 }, { paint: (e) => { for (let i = 0; i < 9; i++) fern(e, 'door' + i, i % 2 ? 48 : LW - 48, -292 - i * 9, i % 2 ? -0.9 : Math.PI + 0.9, 50 + 8 * (i % 4), i % 2 ? -1.4 : 1.4, '#dff2f9', 0.7); }, a: 0.6 }] }); }, 1.15).draw(g);
-        o.touch?.(g); g.fillStyle = NIGHT.pit; g.fill(P.shape(poly([LW / 2 - 4, -530], [LW / 2 + 4, -530], [LW / 2 + 3, -280], [LW / 2 - 5, -280]))); g.restore();
+        const cam = CAM[id], X0 = -DOOR.w / 2, k = o.k ?? 1, T = g.getTransform(), b = [40, -526, LW - 79, 244]; if (k <= 0) return;
+        const r = 1.25 * T.a * cam.near(X0, 0) / U, w = Math.ceil(b[2] * r), h = Math.ceil(b[3] * r), flat = (n) => { const q = pad(n, w, h); q.setTransform(r, 0, 0, r, -b[0] * r, -b[1] * r); return q; };
+        const D = flat('door'); D.save(); D.clip(P.shape(pane()));
+        const R = flat('mask'), Q = pad('soft', w, h); o.soft?.(R); Q.filter = `blur(${2.6 * r}px)`; Q.globalAlpha = 0.9; Q.drawImage(R.canvas, 0, 0, w, h, 0, 0, w, h); Q.filter = 'none';
+        D.save(); D.setTransform(1, 0, 0, 1, 0, 0); D.drawImage(Q.canvas, 0, 0, w, h, 0, 0, w, h); D.restore();
+        bake('panefrost', [36, -528, 164, 250], (q) => { P.form(q, pane(), { fill: '#f2b45c50', grain: 0, layers: [{ edge: [0, -26], blur: 12, color: '#9fd0e4', a: 0.8, spray: 0.7 }, { edge: [16, 0], blur: 8, color: '#9fd0e4', a: 0.7, spray: 0.7 }, { edge: [-16, 0], blur: 8, color: '#9fd0e4', a: 0.7, spray: 0.7 }, { paint: (e) => { for (let i = 0; i < 9; i++) fern(e, 'door' + i, i % 2 ? 48 : LW - 48, -292 - i * 9, i % 2 ? -0.9 : Math.PI + 0.9, 50 + 8 * (i % 4), i % 2 ? -1.4 : 1.4, '#dff2f9', 0.7); }, a: 0.6 }] }); }, 1.15).draw(D);
+        o.touch?.(D); D.fillStyle = NIGHT.pit; D.fill(P.shape(poly([LW / 2 - 4, -530], [LW / 2 + 4, -530], [LW / 2 + 3, -280], [LW / 2 - 5, -280]))); D.restore();
+        g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha *= k; g.imageSmoothingQuality = 'high';
+        const at = (x) => cam.X((x - T.e) / T.a), x1 = T.a * cam.p(X0 + (b[0] + b[2]) / U, 0)[0] + T.e;
+        for (let x = Math.floor(T.a * cam.p(X0 + b[0] / U, 0)[0] + T.e); x <= x1; x++) { const X = at(x + 0.5), l = ((X - X0) * U - b[0]) * r, c = (at(x + 1) - at(x)) * U * r, m = cam.p(X, 0), n = cam.near(X, 0) / U; if (l < 0 || l > w) continue; g.drawImage(D.canvas, Math.max(0, l - c / 2), 0, c, h, x, T.d * (m[1] + b[1] * n) + T.f, 1, T.d * n * h / r); }
+        g.restore();
     }
     Object.assign(root.Carriage, { CAM, ROW, windows, side, door, doorway, behindDoor });
 
@@ -894,10 +900,17 @@
             c.globalCompositeOperation = 'destination-in'; const G = c.createLinearGradient(0, -4, 0, 20); G.addColorStop(0, '#000'); G.addColorStop(1, '#0000'); c.fillStyle = G; c.fillRect(-110, -40, 220, 80); }, 1.2);
         g.save(); g.translate(x, y); g.scale(w / 200, Math.min(1, w / 160)); one(SNOW.n, 'n').draw(g); if (warm > 0.02) { g.globalAlpha *= Math.min(1, warm); one(FOOT, 'l').draw(g); } g.restore();
     }
+    // where a lamp has sunk into the snow, (x, y) under its foot. Before it, the dent: a hollow with its far wall lit and the short shade of the foot;
+    // after it (over = true) the lip that has come up before it
+    const bed = (g, x, y, over) => { g.save(); g.translate(x, y); (over ? bake('bedlip', [-90, -30, 180, 70], (c) => { const S = SNOW.l;
+        P.form(c, [[-84, 7, 1], [-64, 1], [-49, -7], [-37, -12.5], [-27, -11], [-14, -6.5], [2, -5], [16, -6], [28, -11.5], [39, -14], [51, -8.5], [66, 0], [84, 8, 1], [52, 30], [-50, 30]], { fill: S.base, grain: 0.24, dot: 0.8, layers: [{ edge: [0, 12], blur: 8, color: S.low, a: 0.8, spray: 0.6 }, { edge: [0, -8], blur: 4, color: S.lit, a: 0.85, spray: 0.7, dot: 1 }, { edge: [0, -3], blur: 1.4, color: S.rim, a: 0.85, spray: 0.3 }, { mass: P.ell(2, -4, 21, 5.5), blur: 2.6, color: S.shade, a: 0.9, spray: 0.3 }] });
+        c.globalCompositeOperation = 'destination-in'; let G = c.createLinearGradient(0, -2, 0, 24); G.addColorStop(0, '#000'); G.addColorStop(1, '#0000'); c.fillStyle = G; c.fillRect(-90, -30, 180, 70); G = c.createLinearGradient(-80, 0, 80, 0); for (const [u, q] of [[0, 0], [0.24, 1], [0.76, 1], [1, 0]]) G.addColorStop(u, `rgba(0,0,0,${q})`); c.fillStyle = G; c.fillRect(-90, -30, 180, 70); }, 1.4)
+        : bake('beddent', [-90, -40, 180, 70], (c) => { const S = SNOW.l;
+            P.form(c, P.ell(0, -9, 44, 14, 0, 14), { fill: S.shade, grain: 0.22, dot: 0.8, soft: 0.8, layers: [{ mass: P.ell(1, -4, 31, 8), blur: 4, color: '#6d4350', a: 0.9 }, { edge: [0, -5], blur: 3, color: S.lit, a: 0.8, spray: 0.5 }] }); P.line(c, [[-42, -12], [-33, -18.5], [-12, -22.5], [14, -22.5], [33, -18.5], [42, -12]], 2.4, S.rim, 0.85, 0.5, 0.1); }, 1.4)).draw(g); g.restore(); };
     // a cloud of breath. tau: seconds since it left the mouth at (x, y); dir ±1; s: the size of the person (1 = 600 tall); the wind takes it left
     function breath(g, tau, x, y, dir, s, seed) {
         const T = 0.9; if (tau < 0 || tau > T) return; const u = tau / T, r = Motion.rng('br' + seed);
         for (let i = 0; i < 5; i++) { const d = 0.35 + 0.65 * i / 4, q = s * (0.12 + 0.34 * u ** 0.6) * (0.7 + 0.5 * r()), X = x + dir * s * 74 * d * (1 - Math.exp(-4 * u)) - 60 * s * u * u, Y = y + s * (10 * (r() - 0.5) * (1 + 2 * u) + 12 * d - 34 * u); g.save(); g.globalAlpha *= 0.62 * Math.min(1, u * 8) * (1 - u) ** 1.4; g.translate(X, Y); g.rotate(6 * r()); g.scale(q, q * 0.8); puffOf(i % 4, true).draw(g); g.restore(); }
     }
-    Object.assign(root.Carriage, { lip, breath, dig, CUES, smoke, leak, powder, refill, toss, breathe, halo, spill, lantern, plume, plumeOf });
+    Object.assign(root.Carriage, { lip, bed, breath, dig, CUES, smoke, leak, powder, refill, toss, breathe, halo, spill, lantern, plume, plumeOf });
 })(window);

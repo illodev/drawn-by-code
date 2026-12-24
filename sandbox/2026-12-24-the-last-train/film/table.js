@@ -19,11 +19,12 @@
 //   66.75–67.1  nobody moves but to breathe and blink; they smile at her
 //   67.13       the merchant looks at the boy, 67.38 laughs; 67.3 the boy laughs back · 67.88, 68.16 both to her again
 //   67.42       the conductor looks down at the bowl of apples in front of him, 67.75 at the baker · 68.34 to her
-//   67.58       the baker's head, 67.75 the body turn to him · 68.0 TAKES the bowl · 68.42 turns back with it · 68.67 RESTS it by the empty place
+//   67.58       the baker's eyes, 67.67–67.83 her head turn to him, 67.67–67.92 her shoulders after it, the hand to the far rim of the bowl ·
+//               68.0 TAKES it · 68.25–68.42 the head comes back, 68.34–68.58 the shoulders, the bowl last · 68.67 RESTS it by the empty place
 // ARMS: every hand that shows can be followed from its shoulder; who is covered by a neighbour keeps both hands under the table (down()). A hand
 // needs room from its shoulder, or the elbow comes out behind: see the arms printed by dev/table/scene.js, t = 1 … 7.
 // Hands that meet share the frame parity (off: 0) so that a thing is never in two hands, nor in none.
-// DEPTH: those who stand, from the fire to the chair · those who sit, from the fire to the chair · the boy · the baker. The one exception is the
+// DEPTH: those who stand, from the fire to the chair · those who sit, from the fire to the chair · the boy · the baker (and the bowl of apples). The one exception is the
 // child, in front of the smith.
 (function (root) {
     const P = PaintedLight, F = Figure, A = F.act, N = root.Neighbours, Q = root.Passengers, { lerp, clamp, lp, add } = F.u, TAU = Math.PI * 2;
@@ -51,10 +52,8 @@
     seat('merchant', 790, { top: 716 }); seat('conductor', 940, { top: 748 }); seat('baker', 1050, { top: 690 });
     seat('child', 432, { top: 590, off: 1 }); seat('boy', 876, { top: 590, flip: true });
     // when we come back from the keeper's face (66.75) the teacher has come a step nearer, and bends to see her
-    seat('teacherSat', 982, { who: 'teacher', top: 690, off: 1 });
-    // she turns on the bench, body and all, to take the bowl from behind
-    seat('bakerL', 1050, { who: 'baker', top: 690, flip: true });
-    const ORDER = ['woodcutter', 'mother', 'nurse', 'sailor', 'teacher', 'couple1', 'couple2', 'grandfather', 'smith', 'child', 'violinist', 'postman', 'merchant', 'teacherSat', 'conductor', 'boy', 'baker'];
+    seat('teacherSat', 964, { who: 'teacher', top: 696, off: 1 });
+    const ORDER = ['woodcutter', 'mother', 'nurse', 'sailor', 'teacher', 'couple1', 'couple2', 'grandfather', 'smith', 'child', 'violinist', 'postman', 'merchant', 'conductor', 'teacherSat', 'boy', 'baker'];
     // scene ↔ his own units; a height over the edge of the table
     const own = (W, [x, y]) => [(x - W.x) / W.S * (W.flip ? -1 : 1), (y - W.y) / W.S], over = (W, x, up) => [x, -(W.E + up)];
     // where the wrist must be for the middle of the hand to be at `mid`
@@ -100,19 +99,25 @@
     // when each one sees her, from her chair to the fire
     const SEE = { baker: 63.75, conductor: 63.79, teacher: 63.79, boy: 63.83, merchant: 63.83, postman: 63.88, sailor: 63.88, smith: 63.92, child: 63.96, nurse: 63.96, violinist: 64.0, mother: 64.0, grandfather: 64.0, couple2: 64.04, couple1: 64.08, woodcutter: 64.08 };
 
+    // the bowl of apples, scene: before the conductor, then with the baker's hand on its far rim (RIM, her units from its middle) to the empty place
+    const BOWL = (t) => track(t, [[68.0, [958, 441]], [68.17, [980, 431], 'io'], [68.31, [992, 436], 'lin'], [68.42, [1030, 450], 'in'], [68.5, [1064, 450], 'lin'], [68.59, [1090, 449], 'lin'], [68.67, [1100, 453], 'out'], [70, [1102, 454]]]), RIM = [-88, -26];
     const DO = {
         baker(t, W) {
-            const R = W.flip ? -1 : 1, q = hot(t, W), b = air(t, 0.4), nod = track(t, [[64.25, 0], [64.33, 1], [64.42, 0.9], [64.6, 0], [65.5, 0], [65.67, 0.8], [65.92, 0]]);
+            const q = hot(t, W), b = air(t, 0.4), nod = track(t, [[64.25, 0], [64.33, 1], [64.42, 0.9], [64.6, 0], [65.5, 0], [65.67, 0.8], [65.92, 0]]);
             const sweep = track(t, [[63.8, 0], [63.96, 0.1], [64.04, 1, 'io'], [64.12, 0.35], [64.21, 1.1, 'io'], [64.29, 0.9]]), offer = track(t, [[64.21, 0], [64.38, 1, 'out'], [66.4, 1], [66.7, 0]]);
-            const p = sit({ neck: [30 + 4 * q * laugh(t) + 34 * sm(63.85, 64.05, t) * (1 - sm(66.3, 66.7, t)) + 14 * nod, -716 - b + 12 * nod] }), take = sm(67.75, 68.0, t);
-            let h = sees(t, W, merry(t, 0.6, 'pant', { turn: -R, look: [3, -1], tilt: 0 }), { rot: -0.03, brow: -7 }); h = { ...h, rot: h.rot + 0.2 * nod }; if (nod > 0.4) h.look = [5, 5];
-            if (t > 67.5) h = to(t, 67.58, h, { turn: -R, look: [2, 2], rot: 0.04, brow: -6, mouth: 'smile' }); if (t > 68.2) h = to(t, 68.25, h, HER(W, { rot: 0.02, look: [5, 1], brow: -8 }));
+            // the bowl of apples: she turns to it without leaving her place, the head first, then the shoulders, the hand last; and comes back the same way
+            const lean = track(t, [[67.62, 0], [67.92, 1, 'io'], [68.31, 1], [68.6, 0, 'io']]);
+            const p = sit({ neck: [30 + 4 * q * laugh(t) + 34 * sm(63.85, 64.05, t) * (1 - sm(66.3, 66.7, t)) + 14 * nod - 62 * lean, -716 - b + 12 * nod + 6 * lean] });
+            let h = sees(t, W, merry(t, 0.6, 'pant', { turn: -1, look: [3, -1], tilt: 0 }), { rot: -0.03, brow: -7 }); h = { ...h, rot: h.rot + 0.2 * nod }; if (nod > 0.4) h.look = [5, 5];
+            if (t > 67.5) h = to(t, 67.58, h, { turn: -1, look: [3, 3], rot: 0.04, brow: -6, mouth: 'smile' }); if (t > 68.2) h = to(t, 68.25, h, HER(W, { rot: 0.02, look: [5, 1], brow: -8 }));
             p.head = { ...h, hat: false, blink: lids(h, t, [65.0, 66.3, 67.25, 68.9]) }; p.far = down(W, 200);
-            const pass = own(W, track(t, [[68.0, JOIN], [68.17, [980, 428], 'io'], [68.34, [1022, 450], 'lin'], [68.42, [1056, 452], 'lin'], [68.67, [1100, 443], 'out'], [70, [1102, 444]]]));
             // the glass comes down; she brushes the crumbs off the cloth of the empty place, and her open hand shows it: «we kept it for you»
-            p.near = t < 63.79 ? reach(W, p, 'near', over(W, 170 + 8 * laugh(t, 1), 130), { kind: 'fist', rot: 0.1, hold: glass(W), burn: false })
-                : t < 66.75 ? reach(W, p, 'near', lp(lp(over(W, 170, 40), over(W, 290, 16), sweep), over(W, 300, 74 + 20 * nod), offer), { kind: 'flat', rot: lerp(0.35, -0.05, offer) })
-                : reach(W, p, 'near', t < 67.99 ? lp(over(W, 100, 40), own(W, JOIN), take) : pass, { kind: 'flat', rot: 0.05, ...(t < 67.99 ? {} : { hold: apples(W), burn: false }) });
+            if (t < 66.75) { p.near = t < 63.79 ? reach(W, p, 'near', over(W, 170 + 8 * laugh(t, 1), 130), { kind: 'fist', rot: 0.1, hold: glass(W), burn: false }) : reach(W, p, 'near', lp(lp(over(W, 170, 40), over(W, 290, 16), sweep), over(W, 300, 74 + 20 * nod), offer), { kind: 'flat', rot: lerp(0.35, -0.05, offer) }); return p; }
+            // her hand goes to the rim on the far side of the bowl and stays there, the arm behind the apples; bend: the elbow is up behind the apples; under 1 it comes a little towards us
+            const bowl = own(W, BOWL(t)), rim = add(bowl, RIM), take = track(t, [[67.67, 0], [67.75, 0.2, 'lin'], [67.83, 0.52, 'lin'], [67.92, 0.82, 'lin'], [67.99, 1, 'lin']]), bend = track(t, [[67.66, 1], [67.83, 0.42, 'lin'], [67.99, 0.36, 'lin'], [68.31, 0.36], [68.42, 0.62, 'lin'], [68.6, 1, 'lin']]);
+            // (low across her lap: the hand passes under the shoulder)
+            p.near = { ...reach(W, p, 'near', add(lp(over(W, 100, 40), rim, take), [0, 34 * Math.sin(Math.PI * take)]), { s: bend, kind: t < 67.74 ? 'flat' : 'fist', abs: true, rot: track(t, [[67.66, 0.05], [67.99, 2.1], [68.17, 2.0], [68.6, 1.0]]) }), burn: false,
+                hold: (g, A) => { g.save(); g.translate(bowl[0] - A.mid[0], bowl[1] - A.mid[1]); apples(W)(g); g.restore(); } };
             return p;
         },
         conductor(t, W) {
@@ -120,8 +125,8 @@
             let h = sees(t, W, merry(t, 1.8, 'laugh', { look: [4, 1] }), { rot: 0.02 });
             if (t > 67.4) h = to(t, 67.42, h, { look: [2, 7], rot: 0.12, brow: -3, mouth: 'smile' }); if (t > 67.7) h = to(t, 67.75, h, { look: [5, 3], rot: 0.04, brow: -5, mouth: 'laugh' }); if (t > 68.3) h = to(t, 68.34, h, HER(W, { look: [5, 0] }));
             p.head = { ...h, hat: false, blink: lids(h, t, [64.9, 66.0, 68.75]) }; p.far = down(W, 200);
-            // a bowl of apples stands in front of him, at the edge; until the baker takes it, it is painted with him
-            p.near = t > 66.7 && t < 67.99 ? reach(W, p, 'near', own(W, JOIN), { kind: 'flat', rot: 0.05, hold: apples(W), burn: false }) : down(W, 60);
+            // a bowl of apples stands in front of him, at the edge: it is painted with the baker, who takes it
+            p.near = down(W, 60);
             return p;
         },
         boy(t, W) {
@@ -228,7 +233,7 @@
         const m = g.getTransform(), z = Math.hypot(m.a, m.b), res = Math.pow(1.22, Math.ceil(Math.log(z) / Math.log(1.22) - 0.05)), G = P.scratch('table:group', g.canvas.width, g.canvas.height);
         G.setTransform(m);
         for (const id of ORDER) {
-            const v = Film.twos(t) + 1e-6, W = WHO[id === 'teacher' && v > 66.75 ? 'teacherSat' : id === 'baker' && v > 67.74 && v < 68.41 ? 'bakerL' : id]; if (id === 'teacherSat' ? v < 66.75 : W.id === 'teacherSat') continue;
+            const v = Film.twos(t) + 1e-6, W = WHO[id === 'teacher' && v > 66.75 ? 'teacherSat' : id]; if (id === 'teacherSat' ? v < 66.75 : W.id === 'teacherSat') continue;
             const q = [W.x + TOP[0] * W.k * 0.75, W.y + TOP[1] * W.k, TOP[2] * W.k * 0.75, -TOP[1] * W.k]; if (!inView(g, m, ...q)) continue;
             const parts = [drawn(W, t, res), drawn(W, t, Math.min(res, 2), true)], put = () => { for (const s of parts) G.drawImage(s.c, W.x + s.b[0], W.y + s.b[1], s.c.width / s.r, s.c.height / s.r); };
             // his shadow on whoever is behind him, never on the wall
