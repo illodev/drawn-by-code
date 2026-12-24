@@ -10,11 +10,12 @@
 //   Houses/doors: 0 the girl's · 1 the thinnest · 2 the farthest · 3 the tower, up a flight · 4 the hat · 5 near left · 6 near right
 //   door(g, i, open, flick) and shutters(g, i, open, flick) are what square() calls; `open` moves in steps of 1/6.
 //   mouth(i, open) the hole to clip somebody who is still inside · foots(i) the middle of its treads · railing(g, i, open) over whoever is on the flight
+//   the girl's door wears a wreath and a red bow · tin0(g) her lantern on its nail there (C2) · heartGlow(g, k, flick) somebody close to the light behind it
 //   fix(k) one resolution for the sprites while a camera moves, fix() lets go
 //
 // THE DOOR (C3) · 366 units a metre, eye at y 386 · keeper's feet (1010, 866), 640 tall, facing left · girl on the sill (668, 772), 380 tall
-//   doorBack (plate) → bigDoor(open, flick) → tin3(lit, { swing }) → bigLight(open, flick) → knockDust(seconds since a knock) → people → doorFront (plate) → bough(t, wind) → finish
-//   DOOR = the hole in the wall · RING = the knocker's ring · KNOCK = where bare knuckles land · TIN3 = her lantern on its nail
+//   doorBack (plate) → bigDoor(open, flick) → tin3(lit, { swing }) → bigLight(open, flick) → knockDust(seconds since a knock) → wreathSnow(seconds since a blow, seed) → people → doorFront (plate) → bough(t, wind) → finish
+//   DOOR = the hole in the wall · RING = the knocker's ring · KNOCK = where bare knuckles land, on the last board between wreath and ring · TIN3 = her lantern on its nail
 //
 // THE DOORWAY (C4) · her crown y 204 (level with the last star cut in the post), chest at the foot of the frame, centre x 800
 //   doorwayBack (plate) → doorwayLife(t) → the girl → doorway (plate) → nail → lantern(lit, { swing, k }) → finish
@@ -56,11 +57,11 @@
     // drawn from the far side of the square to the near one; the index is the door's
     const HOUSES = [
         // 0 · the girl's: low, with a hood over the door and two steps
-        House({ i: 0, x: 1006, y: 594, w: 1.86, eave: 2.55, R: 3.05, s: -1, lean: -0.3, bow: -0.07, cc: 1.16, ext: [0, 0.45], jet: 2.28, fog: 0.4, d: 0.12, tilt: 0.03, door: { u: 0.36, h: 0.36, w: 0.74, H: 1.66, hinge: -1, a: -0.5 }, win: [{ u: -0.44, h: 0.98, w: 0.54, H: 0.78 }, { u: -0.06, h: 2.78, w: 0.46, H: 0.62 }], chim: [0.42, 0.5], hood: 1, steps: { u0: -0.02, u1: 0.8, n: 2, land: 0.3, run: 0.3, skew: -0.1 } }),
+        House({ i: 0, x: 898, y: 594, w: 1.86, eave: 2.55, R: 3.05, s: -1, lean: -0.3, bow: -0.07, cc: 1.16, ext: [0, 0.45], jet: 2.28, fog: 0.4, d: 0.12, tilt: 0.03, door: { u: 0.36, h: 0.36, w: 0.74, H: 1.66, hinge: -1, a: -0.5 }, win: [{ u: -0.44, h: 0.98, w: 0.54, H: 0.78 }, { u: -0.06, h: 2.78, w: 0.46, H: 0.62 }], chim: [0.42, 0.5], hood: 1, steps: { u0: -0.02, u1: 0.8, n: 2, land: 0.3, run: 0.3, skew: -0.1 } }),
         // 1 · the thinnest, all roof
         House({ i: 1, x: 546, y: 588, w: 1.36, eave: 2.95, R: 3.5, s: 1, lean: 0.34, bow: 0.05, cc: 1.32, ext: [0.3, 0], fog: 0.46, d: 0.13, tilt: -0.04, door: { u: 0.1, h: 0.12, w: 0.68, H: 1.8, hinge: -1, a: 0.55 }, win: [{ u: 0.02, h: 2.38, w: 0.5, H: 0.68 }, { u: 0.03, h: 3.75, w: 0.28, H: 0.42, one: 1 }], chim: [-0.4, 0.42] }),
-        // 2 · the farthest, a bent hat behind the fir
-        House({ i: 2, x: 852, y: 566, w: 1.4, eave: 2.3, R: 3.9, s: 0, lean: -0.04, bow: -0.07, pu: 0.1, cc: 1.5, fog: 0.74, kind: 'hat', log: 1, door: { u: 0.3, h: 0.1, w: 0.68, H: 1.76, hinge: 1, a: 0.1 }, win: [{ u: -0.36, h: 0.95, w: 0.42, H: 0.62 }], dorm: { u: 0.06, h: 2.9, w: 0.4, H: 0.5 }, chim: [0.3, 0.36] }),
+        // 2 · the farthest, a bent hat between the girl's and the well
+        House({ i: 2, x: 1062, y: 566, w: 1.4, eave: 2.3, R: 3.9, s: 0, lean: -0.04, bow: -0.07, pu: 0.1, cc: 1.5, fog: 0.74, kind: 'hat', log: 1, door: { u: 0.3, h: 0.1, w: 0.68, H: 1.76, hinge: 1, a: 0.1 }, win: [{ u: -0.36, h: 0.95, w: 0.42, H: 0.62 }], dorm: { u: 0.06, h: 2.9, w: 0.4, H: 0.5 }, chim: [0.3, 0.36] }),
         // 3 · the tower: its door is up a flight of steps
         House({ i: 3, x: 390, y: 652, w: 1.72, eave: 4.05, R: 2.3, s: 1, lean: 0.5, bow: 0.05, cc: 1.12, ext: [0.5, 0], jet: 3.42, fog: 0.2, d: 0.13, log: 1, tilt: -0.05, door: { u: 0.22, h: 1.32, w: 0.76, H: 1.82, hinge: -1, a: 0.5 }, win: [{ u: -0.42, h: 1.75, w: 0.46, H: 0.74 }, { u: 0.02, h: 3.78, w: 0.5, H: 0.66 }], chim: [-0.5, 0.4], steps: { u0: -0.24, u1: 0.74, n: 6, land: 0.62, run: 0.25, skew: 0.5, rail: 1 }, wood: 1 }),
         // 4 · a hat with a dormer, sunk to its eyebrows
@@ -68,7 +69,7 @@
         // 5 · near left, broad, its long slope almost on the ground
         House({ i: 5, x: 62, y: 780, w: 2.2, eave: 2.75, R: 3.3, s: 1, lean: 0.4, bow: 0.05, cc: 1.14, ext: [0.8, 0], jet: 2.3, fog: 0.05, d: 0.12, tilt: -0.05, door: { u: 0.44, h: 0.14, w: 0.8, H: 1.9, hinge: -1, a: 0.75 }, win: [{ u: -0.46, h: 1.0, w: 0.6, H: 0.84 }, { u: 0.1, h: 2.72, w: 0.6, H: 0.76 }], chim: [-0.5, 0.42] }),
         // 6 · near right, a gallery and a landing
-        House({ i: 6, x: 1548, y: 752, w: 2.1, eave: 3.75, R: 2.55, s: -1, lean: -0.5, bow: -0.04, cc: 1.18, ext: [0, 0.6], jet: 2.78, fog: 0.09, d: 0.12, log: 1, tilt: 0.05, door: { u: -0.4, h: 0.72, w: 0.8, H: 1.88, hinge: 1, a: -0.6 }, win: [{ u: 0.44, h: 1.3, w: 0.56, H: 0.8 }, { u: -0.28, h: 3.1, w: 0.54, H: 0.8 }], chim: [0.5, 0.4], steps: { u0: -1.0, u1: 0.12, n: 3, land: 0.6, run: 0.28, skew: -0.25 }, gal: { h: 2.86, u0: -1.2, u1: 0.62 } }),
+        House({ i: 6, x: 1548, y: 752, w: 2.1, eave: 3.75, R: 2.55, s: -1, lean: -0.5, bow: -0.04, cc: 1.18, ext: [0, 0.6], jet: 2.78, fog: 0.09, d: 0.12, log: 1, tilt: 0.05, door: { u: -0.4, h: 0.72, w: 0.8, H: 1.88, hinge: -1, a: -0.6 }, win: [{ u: 0.44, h: 1.3, w: 0.56, H: 0.8 }, { u: -0.28, h: 3.1, w: 0.54, H: 0.8 }], chim: [0.5, 0.4], steps: { u0: -1.0, u1: 0.12, n: 3, land: 0.6, run: 0.28, skew: -0.25 }, gal: { h: 2.86, u0: -1.2, u1: 0.62 } }),
     ];
 
     // --- snow with a body: a pale top, a drawn blue belly ---------------------------------------
@@ -135,11 +136,21 @@
         ] });
         for (const h of [h0 + 0.32, h1 - 0.42]) line(g, [at(D.u + D.hinge * D.w * 0.48, h), at(D.u, h + 0.01), at(D.u - D.hinge * D.w * 0.36, h)], 0.06 * m, C.deep, 0.9, 0.1, 0.5);
         const e = at(D.u - D.hinge * D.w * 0.3, h0 + 0.92); dot(g, e[0], e[1], 0.035 * m, 0.045 * m, 0, C.deep); dot(g, e[0] - 0.01 * m, e[1] - 0.012 * m, 0.014 * m, 0.014 * m, 0, C.shutLit);
-        const c = at(D.u, h0 + D.H * 0.76); P.form(g, heart(c[0], c[1], 0.06 * m), { fill: GOLD, grain: 0, layers: [{ edge: [0, 0.03 * m], blur: 0.02 * m, color: PALE, a: 0.9 }] });
+        const own = H.i === 0, c = own ? WREATH(H) : at(D.u, h0 + D.H * 0.76); if (own) { g.save(); g.translate(...c); littleWreath(g, m, C); g.restore(); }
+        P.form(g, heart(c[0], c[1], (own ? 0.095 : 0.06) * m), { fill: GOLD, grain: 0, layers: [{ edge: [0, 0.03 * m], blur: 0.02 * m, color: PALE, a: 0.9 }] });
         chink(g, [at(u0 + 0.02, h0 + 0.008), at(D.u, h0 + 0.004), at(u1 - 0.02, h0 + 0.008)], 0.028 * m, m); chink(g, [at(D.u - D.hinge * D.w * 0.49, h0 + 0.1), at(D.u - D.hinge * D.w * 0.49, h0 + 0.8), at(D.u - D.hinge * D.w * 0.49, h0 + 1.3)], 0.012 * m, m, 0.7);
         const b = at(D.u, h0); glow(g, b[0], b[1], 0.75 * m, '#ff9a3c', 0.5, 0.5); glow(g, c[0], c[1], 0.4 * m, '#ff9a3c', 0.4);
     }
 
+    // what tells the girl's door from the others, as C3 shows it close: a wreath round the heart, with snow on its top and a red bow. (0, 0) the heart, m: units a metre
+    const WREATH = (H) => H.at(H.door.u, H.door.h + H.door.H * 0.72);
+    function littleWreath(g, m, C) {
+        const r = Motion.rng('w0'), R = 0.185 * m; for (const [n, col, l, w] of [[26, '#04101a', 0.085, 0.034], [30, '#14414f', 0.075, 0.024], [18, '#3f8791', 0.06, 0.016]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + r() * 0.2, q = R * (0.98 + (r() - 0.45) * 0.36), t = a + 1.2 + (r() - 0.5) * 1.1, x = Math.cos(a) * q, y = Math.sin(a) * q; line(g, [[x - Math.cos(t) * l * m * 0.6, y - Math.sin(t) * l * m * 0.6], [x, y], [x + Math.cos(t) * l * m, y + Math.sin(t) * l * m]], w * m, col, 1, 0.3, 0.2); }
+        for (const [a0, a1] of [[-2.6, -1.7], [-1.4, -0.6]]) { const T = [], B = []; for (let i = 0; i <= 4; i++) { const a = lerp(a0, a1, i / 4), e = Math.sin(Math.PI * i / 4) ** 0.6; T.push([Math.cos(a) * (R + (0.03 + 0.05 * e) * m), Math.sin(a) * (R + (0.03 + 0.05 * e) * m)]); B.push([Math.cos(a) * R * 0.96, Math.sin(a) * R * 0.96]); } P.form(g, [...T, ...B.reverse()], { fill: C.top, grain: 0, layers: [{ edge: [0, 0.02 * m], blur: 0.012 * m, color: C.snow, a: 0.9 }] }); }
+        const red = (pts) => P.form(g, pts.map(([x, y, c]) => [x * m, R + y * m, c]), { fill: '#a32c3c', grain: 0, layers: [{ edge: [-0.014 * m, 0.018 * m], blur: 0.008 * m, color: '#4a1024', a: 0.9 }, { edge: [0.01 * m, -0.008 * m], blur: 0.003 * m, color: '#f07a72', a: 0.9 }] });
+        red([[-0.01, 0.01, 1], [-0.09, 0.2, 1], [-0.05, 0.19], [-0.02, 0.22, 1], [0.012, 0.02, 1]]); red([[-0.01, 0.02, 1], [0.05, 0.18, 1], [0.08, 0.165], [0.115, 0.175, 1], [0.03, 0.01, 1]]);
+        red([[0, 0, 1], [-0.06, -0.065], [-0.145, -0.055], [-0.15, 0.03], [-0.08, 0.05], [0, 0.018, 1]]); red([[0, 0, 1], [0.06, -0.068], [0.145, -0.05], [0.148, 0.035], [0.075, 0.05], [0, 0.018, 1]]);
+    }
     // --- a house ---------------------------------------------------------------------------------
     // the snow on a roof: the line of the boards and, over it, a lip that swells and droops
     function hat(H, seed, k = 1) {
@@ -358,7 +369,7 @@
                 if (kind === 1) f('#7d331b', [sd * 0.12, 1.52, 1], [sd * 0.05, 1.42], [sd * 0.02, 1.0, 1], [sd * 0.24, 1.0, 1], [sd * 0.2, 1.42]); else { f('#7a3917', [sd * -0.02, 1.33, 1], [sd * 0.5, 1.34, 1], [sd * 0.5, 1.3, 1], [sd * -0.02, 1.29, 1]); for (const u of [0.06, 0.18, 0.3]) { const p = X(sd * u, 1.39); dot(c, p[0], p[1], 0.055 * m, 0.055 * m, 0, '#c2773a'); } } }, blur: 0.006 * m, a: 0.85 },
             { mass: P.ell(...X(-D.hinge * 0.14, 1.62), 0.07 * m, 0.07 * m), blur: 0.03 * m, color: '#fffbe0' },
             { mass: [C1(at(uh, D.h - 0.05)), C1(far(D.h + 0.02)), C1(far(D.h + D.H + 0.02)), C1(at(uh, D.h + D.H + 0.14))], color: '#3d1f16', a: 1 },
-            { paint: (c) => { for (let i = 1; i < 4; i++) { const t = i / 4; line(c, [lp(at(uh, D.h), far(D.h), t), lp(at(uh, D.h + D.H), far(D.h + D.H), t)], 0.02 * m, '#1c0d0c', 0.8, 0.5, 0.8); } line(c, [far(D.h + 0.02), far(D.h + 1), far(D.h + D.H)], 0.045 * m, '#ffcf80', 0.95, 0.5, 0.9); } },
+            { paint: (c) => { for (let i = 1; i < 4; i++) { const t = i / 4; line(c, [lp(at(uh, D.h), far(D.h), t), lp(at(uh, D.h + D.H), far(D.h + D.H), t)], 0.02 * m, '#1c0d0c', 0.8, 0.5, 0.8); } line(c, [far(D.h + 0.02), far(D.h + 1), far(D.h + D.H)], 0.045 * m, '#ffcf80', 0.95, 0.5, 0.9); if (H.i === 0 && Math.cos(th) > 0.2) { const p = lp(lp(at(uh, D.h), far(D.h), 0.5), lp(at(uh, D.h + D.H), far(D.h + D.H), 0.5), 0.72); c.save(); c.translate(...p); c.scale(Math.cos(th) * 1.15, 1); littleWreath(c, m * 0.96, { top: '#c9b9a8', snow: '#8a7f86' }); P.form(c, heart(0, 0, 0.09 * m), { fill: '#ffd98e', grain: 0 }); c.restore(); } } },
             { edge: [0, 0.05 * m], blur: 0.02 * m, color: '#4a1f10', a: 0.8 },
         ] });
         // the jambs and the lintel take the light on their inner edge
@@ -425,7 +436,7 @@
     function powder(g, t, wind = 1) {
         g.save(); g.fillStyle = '#d3ecf6'; HOUSES.forEach((H, h) => { const a = H.slope(-1, 1), b = H.slope(-1, 0.72), r = Motion.rng('pw' + h), N = 26; for (let i = 0; i < N; i++) { const p = lp(a, b, r()), ph = r(), T = 0.9 + r() * 0.8, sz = (0.5 + r() * 1.1) * H.m / 95, u = (((t / T + ph) % 1) + 1) % 1, gust = clamp(Math.sin(t * 1.3 - h * 0.8 + p[1] * 0.004) * 1.2 + 0.35); g.globalAlpha = 0.7 * gust * wind * Math.sin(Math.PI * u) ** 0.7; if (g.globalAlpha < 0.02) continue; dot(g, p[0] - wind * 95 * u, p[1] - 0.2 * H.m + 26 * u * u - 8 * Math.sin(u * 5 + i), sz * 1.7, sz * 0.8, 0.2); } }); g.restore();
     }
-    // the washing somebody forgot between the gallery and the girl's house: stiff as boards
+    // the washing somebody forgot between the gallery and the farthest house: stiff as boards
     const LINE = { a: [1092, 372], b: [1352, 356], sag: 26 };
     const lineAt = (t) => [lerp(LINE.a[0], LINE.b[0], t), lerp(LINE.a[1], LINE.b[1], t) + LINE.sag * 4 * t * (1 - t)];
     const CLOTH = [
@@ -481,7 +492,7 @@
             { mass: [[700, 670], [880, 640], [1040, 664], [1090, 740], [960, 800], [760, 806], [620, 760]], blur: 34, color: '#86c8df', a: 0.62, spray: 0.5, dot: 1.1 },
             { mass: [[[-90, 760], [140, 772], [330, 800], [520, 868], [640, 960], [-90, 960]], [[1690, 770], [1480, 790], [1300, 830], [1160, 890], [1060, 960], [1690, 960]]], blur: 26, color: '#123f69', a: 0.85, spray: 0.55, dot: 1.1 },
             { mass: [[[300, 700], [420, 690], [520, 706], [420, 722]], [[1060, 700], [1200, 690], [1330, 706], [1190, 722]], [[520, 846], [700, 834], [860, 850], [690, 862]]], blur: 7, color: '#1f6293', a: 0.6, spray: 0.6, dot: 1.1 },
-            { paint: (c) => { for (const [x0, x1, y, X0, X1, Y] of [[1066, 1158, 744, 1190, 1400, 930], [340, 470, 660, 60, 330, 860], [1160, 1330, 660, 1330, 1640, 860], [490, 620, 596, 400, 560, 700], [940, 1090, 602, 990, 1190, 690]]) { const G = c.createLinearGradient(0, y, 0, Y); for (const [t, a] of [[0, 'e8'], [0.4, 'b0'], [0.75, '58'], [1, '00']]) G.addColorStop(t, '#17507f' + a); c.fillStyle = G; c.fill(P.shape([[x0, y, 1], [x1, y, 1], [X1, Y, 1], [X0, Y, 1]])); } const G = c.createLinearGradient(0, 672, 0, 900); for (const [t, a] of [[0, 'ff'], [0.5, 'c0'], [1, '10']]) G.addColorStop(t, '#17507f' + a); c.fillStyle = G; c.fill(P.shape([[690, 670, 1], [722, 670, 1], [742, 702], [800, 726, 1], [716, 772], [738, 790, 1], [650, 836], [662, 850, 1], [560, 912, 1], [598, 846, 1], [604, 832], [560, 790, 1], [612, 770], [556, 728, 1], [664, 696]])); }, blur: 7, a: 0.72, spray: 0.5, dot: 1.1 },
+            { paint: (c) => { for (const [x0, x1, y, X0, X1, Y] of [[1066, 1158, 744, 1190, 1400, 930], [340, 470, 660, 60, 330, 860], [1160, 1330, 660, 1330, 1640, 860], [490, 620, 596, 400, 560, 700], [832, 982, 602, 882, 1082, 690]]) { const G = c.createLinearGradient(0, y, 0, Y); for (const [t, a] of [[0, 'e8'], [0.4, 'b0'], [0.75, '58'], [1, '00']]) G.addColorStop(t, '#17507f' + a); c.fillStyle = G; c.fill(P.shape([[x0, y, 1], [x1, y, 1], [X1, Y, 1], [X0, Y, 1]])); } const G = c.createLinearGradient(0, 672, 0, 900); for (const [t, a] of [[0, 'ff'], [0.5, 'c0'], [1, '10']]) G.addColorStop(t, '#17507f' + a); c.fillStyle = G; c.fill(P.shape([[690, 670, 1], [722, 670, 1], [742, 702], [800, 726, 1], [716, 772], [738, 790, 1], [650, 836], [662, 850, 1], [560, 912, 1], [598, 846, 1], [604, 832], [560, 790, 1], [612, 770], [556, 728, 1], [664, 696]])); }, blur: 7, a: 0.72, spray: 0.5, dot: 1.1 },
             { edge: [0, -6], blur: 3, color: '#a5d6e6', a: 0.6, spray: 0.7 },
         ] });
         // waves the wind has left, a lip of light on each
@@ -504,6 +515,14 @@
     // a thing on the snow: 'fir' (feet line 668), 'well' (744), 'sledge' (812); people go before or after it by their y
     const THINGS = { fir: (g) => fir(g), well: (g) => well(g), sledge: (g) => sledge(g) };
     function thing(g, env, key, lit = 0) { Film.plate(g, env, 'village.' + key, THINGS[key], { box: PLATE }); if (lit > 0.004) { g.save(); g.globalAlpha *= lit; Film.plate(g, env, 'village.' + key + '.lit', { fir: warmFir, well: warmWell, sledge: warmSledge }[key], { box: PLATE }); g.restore(); } }
+    // her tin lantern on its nail by the door, unlit, as in C3 (it is hers in D1: do not call it there)
+    function tin0(g) { const H = HOUSES[0], D = H.door, p = H.at(D.u - D.w / 2 - 0.02, D.h + 1.3), k = H.m * 1.75 / 1190 * 1.25; g.save(); g.translate(...p); g.scale(k, k); Tin.draw(g, 0, 1); g.restore(); }
+    // somebody has come close to the light behind the girl's door: the heart, the line under the door, the snow before it. k 0..1
+    function heartGlow(g, k, flick = 1) {
+        if (k <= 0) return; const H = HOUSES[0], D = H.door, m = H.m, c = WREATH(H), b = H.at(D.u, D.h), a = k * flick;
+        glow(g, c[0], c[1], 1.7 * m, '#ff8a30', 0.8 * a); glow(g, c[0], c[1], 0.7 * m, '#ff9a3c', 0.6 * a); P.form(g, heart(c[0], c[1], (0.095 + 0.03 * k) * m), { fill: '#fff6d8', grain: 0 });
+        line(g, [H.at(D.u - D.w / 2 + 0.03, D.h + 0.012), b, H.at(D.u + D.w / 2 - 0.03, D.h + 0.012)], 0.05 * m, PALE, 0.9 * k, 0.5, 0.35); glow(g, b[0], b[1] + 0.25 * m, 1.7 * m, '#ff8a30', 0.7 * a, 0.36);
+    }
     // behind the shutters candles breathe; only where it is still shut
     function chinks(g, t, open = [], sh = []) { HOUSES.forEach((H, i) => { [...H.win, ...(H.dorm ? [H.dorm] : [])].forEach((W, j) => { const c = H.at(W.u, W.h + W.H * 0.55), k = 1 - (sh[i] ?? 0); if (k > 0.02) glow(g, c[0], c[1], 0.7 * H.m, '#ff9a3c', 0.26 * k * (1 + 4 * (Film.flick(t, i * 1.7 + j) - 1))); }); const b = H.at(H.door.u, H.door.h), k = 1 - (open[i] ?? 0); if (k > 0.02) glow(g, b[0], b[1] + 0.05 * H.m, 0.9 * H.m, '#ff9a3c', 0.3 * k * (1 + 4 * (Film.flick(t, i + 5) - 1)), 0.35); }); }
     // for the people: the visible hole of door i (between its leaf and the other jamb), the front of its steps, what is drawn over them
@@ -536,7 +555,7 @@
     // a line of snow on something flat, seen close: it swells, sags over the edge and has fallen in places
     function shelf(g, seed, a, b, th, o = {}) { const r = Motion.rng('shelf' + seed), n = Math.max(4, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (th * 1.5))), T = [], B = []; for (let i = 0; i <= n; i++) { const u = i / n, p = lp(a, b, u), e = Math.sin(Math.PI * lerp(0.05, 0.95, u)) ** 0.45; T.push([p[0], p[1] - th * e * (0.7 + 0.5 * r())]); B.push([p[0], p[1] + th * (r() < 0.5 ? 0.32 : 0.04) * (0.4 + r())]); } bigSnow(g, [[a[0] - th * 0.2, a[1]], ...T, [b[0] + th * 0.2, b[1]], ...B.reverse()], { belly: th * 0.4, up: th * 0.28, sx: th * 0.12, ...o }); }
 
-    const FARH = House({ ...HOUSES[4], i: 'far', x: 1330, y: 604, m: 74, fog: 0.66, steps: null, lean: -0.34, eave: 2.7, R: 3.7 });
+    const FARH = House({ ...HOUSES[4], i: 'far', x: 1478, y: 604, m: 53, fog: 0.72, steps: null, lean: -0.34, eave: 2.7, R: 3.7 });
     function doorBack(g) {
         // the night on the right: air, wood, the next house, the well
         P.form(g, FULL, { fill: '#22618f', grain: 0.14, dot: 0.9, layers: [
@@ -545,7 +564,7 @@
         [[958, 30], [1022, 14], [1088, 38], [1150, 10], [1206, 26], [1420, 40], [1490, 18]].forEach(([x, w], i) => { const r = Motion.rng('dfar' + i), n = Math.min(1, Math.abs(x - 1050) / 420); Wood.parts.trunk(g, 'dfar' + i, { x, w, y: 604, lean: (r() - 0.5) * 50, bend: (r() - 0.5) * 16, col: mix('#3380ad', '#154670', 0.25 + 0.7 * n), fade: ['#58a6ca', 0.6, 0.85], grain: 0.14, taper: 0.86, lit: w > 20 ? '#5aa9cc' : null, litA: 0.45, litW: 0.12, barkA: 0 }); });
         CUR = FARH; houseBody(g, FARH); CUR = null;
         P.form(g, [[880, 612, 1], [980, 600], [1100, 606], [1230, 598], [1400, 610], [1690, 600, 1], [1690, 960, 1], [880, 960, 1]], { fill: '#2f7fb0', grain: 0.22, layers: [{ grad: [0, 600, 0, 900, [[0, '#57a9d0'], [0.35, '#3585b5'], [1, '#1f6293']]] }, { mass: [[900, 700], [1100, 660], [1340, 690], [1420, 800], [1200, 860], [940, 840]], blur: 30, color: '#6cbbd9', a: 0.6, spray: 0.5, dot: 1.1 }, { edge: [0, -7], blur: 3, color: '#a5d6e6', a: 0.6, spray: 0.7 }] });
-        pile(g, crest('dfa', [[1180, 640], [1260, 622], [1400, 618], [1500, 640]], 22, 3), 46, { snow: '#4c9cc6', top: '#b9e0ec', shade: '#2f79a9' }, 74, {});
+        pile(g, crest('dfa', [[1250, 640], [1320, 624], [1420, 618], [1500, 640]], 20, 3), 40, { snow: '#4c9cc6', top: '#b9e0ec', shade: '#2f79a9' }, 74, {});
         // the wall: boards of three tones, none of them straight
         P.form(g, [[-90, -60, 1], [912, -60, 1], [900, 880, 1], [-90, 880, 1]], { fill: N.ink, grain: 0 });
         const r = Motion.rng('wall'); let x = -70, i = 0; while (x < 880) { const w = 52 + 34 * r(), x1 = Math.min(x + w, 890), q = (r() - 0.5) * 8, y0 = -50; board(g, 'wall' + i, [[x + 2 + q, y0], [x1 - 2 + q, y0], [x1 - 2, 868 + 10 * r()], [x + 2, 868 + 10 * r()]], [N.wall, N.wallB, N.wallC, N.wall][Math.floor(r() * 4)], { litA: 0.45 }); for (const y of [96 + 8 * r(), 640 + 10 * r()]) if (r() < 0.8) { nail(g, x + w * 0.3, y, 2.2); nail(g, x + w * 0.7, y + 3, 2.2); } x += w; i++; }
@@ -640,7 +659,7 @@
         red([[cx, by, 1], [cx - 18, by - 17], [cx - 41, by - 15], [cx - 43, by + 7], [cx - 24, by + 14], [cx, by + 5, 1]]); red([[cx, by, 1], [cx + 18, by - 18], [cx + 40, by - 13], [cx + 41, by + 9], [cx + 22, by + 14], [cx, by + 5, 1]]); red(P.ell(cx, by + 2, 9, 10, 0.1, 8));
     }
     // the leaf as it hangs shut; (495…766, 166…770)
-    const RING = [716, 470], KNOCK = [738, 392], HEART3 = [628, 312];
+    const RING = [716, 470], KNOCK = [706, 398], HEART3 = [628, 312];
     function leaf(g) {
         const { x0, x1, y0, y1 } = DOOR, w = (x1 - x0) / 4;
         P.form(g, box(x0, y0, x1, y1), { fill: '#1a0d0a', grain: 0 });
@@ -745,6 +764,13 @@
     function bough(g, t, wind = 1) { const a = 0.012 * wind * (Math.sin(t * 1.7) + 0.5 * Math.sin(t * 3.9 + 1)); g.save(); g.translate(1640, -40); g.rotate(a); g.translate(-1640, 40); cached(g, 'bough', 1130, -60, 560, 330, (k) => { Wood.parts.fringe(k, 'bg1', [1640, -30], [1210, 118], { col: '#061220', k: 2.6, n: 9, sag: 14 }); Wood.parts.fringe(k, 'bg2', [1560, 20], [1390, 190], { col: '#061220', k: 2.1, n: 6 }); P.form(k, [[1640, -56, 1], [1500, -30], [1380, 24], [1260, 78], [1206, 112, 1], [1286, 104], [1380, 70], [1490, 32], [1640, 10, 1]], { fill: '#174368', grain: 0.32, layers: [{ edge: [-4, 13], blur: 7, color: '#0a2138', a: 0.9, spray: 0.4 }, { edge: [-6, -9], blur: 5, color: '#5aa3c9', a: 0.8, spray: 0.7, dot: 1.3 }] }); }); g.restore(); }
     // a knock shakes a little snow off the wreath, the ring and the hood; k: seconds since the knock
     function knockDust(g, k) { if (k < 0 || k > 1.1) return; const r = Motion.rng('knock'); g.save(); g.fillStyle = '#d6eef7'; for (let i = 0; i < 46; i++) { const a = r(), src = a < 0.5 ? [560 + 140 * r(), 252 + 30 * r()] : a < 0.75 ? [400 + 440 * r(), 92] : [700 + 34 * r(), 500], d = r() * 0.16, u = k - d, sz = 1 + 2.4 * r() * r(); if (u < 0) continue; g.globalAlpha = 0.85 * clamp(1 - u / (0.6 + 0.5 * r())); if (g.globalAlpha < 0.02) continue; dot(g, src[0] - 26 * u * (0.4 + r()), src[1] + 330 * u * u + 20 * u, sz, sz * 0.8); } g.restore(); }
+
+    // the snow on top of the wreath lets go in lumps that break up as they fall; k: seconds since the blow, seed: which
+    function wreathSnow(g, k, seed = 1) {
+        if (k < 0 || k > 1) return; const r = Motion.rng('ws' + seed), [hx, hy] = HEART3;
+        for (let i = 0; i < 9; i++) { const a = -2.35 + 1.75 * r(), x0 = hx + Math.cos(a) * 78, y0 = hy + Math.sin(a) * 78, q = 3.6 + 6.4 * r() * r(), u = k - 0.03 - 0.14 * r(), y = y0 + 40 * u + 1150 * u * u, x = x0 + (r() - 0.5) * 60 * u - 14 * u, sq = 1 + 1.6 * u; if (u < 0) continue; if (y < 764) { g.save(); g.globalAlpha = 1 - 0.5 * u; dot(g, x + 1, y + 1.4, q * 1.05, q * sq * 0.8, 0, '#2f7aa8'); dot(g, x, y, q, q * sq * 0.74, 0, '#c4e6f1'); g.restore(); }
+            g.save(); g.fillStyle = '#d6eef7'; for (let j = 0; j < 7; j++) { const v = u - 0.03 - 0.05 * j, yy = y0 + 40 * v + 1150 * v * v * (0.7 + 0.2 * r()), xx = x0 + (r() - 0.5) * 34 * (0.4 + v * 3); if (v < 0 || yy > 768) continue; g.globalAlpha = 0.75 * clamp(1 - v / 0.7); dot(g, xx, yy, 1.8, 1.5); } g.restore(); }
+    }
 
     // =========================================================================================
     // THE GIRL'S TIN LANTERN. (0, 0) is the top of its ring; 60 × 120 in figure units (the keeper's
@@ -852,5 +878,5 @@
     function lantern(g, lit = 0, o = {}) { g.save(); g.translate(NAIL[0] - 4, NAIL[1] - 5); g.rotate(o.swing ?? 0); g.scale(LS, LS); g.translate(-1, -2); Tin.draw(g, lit, o.k ?? 1); g.restore(); }
 
     Object.assign(root, { Tin });
-    root.Village = { fix: (k = null) => { FIX = k; }, mouth, railing, foots, leafEdge, square, thing, chinks, litOf, air, rank, rankLit, RANKS, doorwayBack, doorwayLife, doorway, lantern, nail: nail4, NAIL, LANTERN_SCALE: LS, TIN3, tin3, doorBack, bigDoor, bigLight, doorFront, bough, knockDust, DOOR, RING, KNOCK, back, warmFir, warmWell, warmSledge, door, shutters, smoke, powder, wash, fir, well, sledge, front, FIR, WELL, SLED, HOUSES, pt, M, size: (y) => 1.75 * M(y) };
+    root.Village = { fix: (k = null) => { FIX = k; }, mouth, railing, foots, leafEdge, square, thing, chinks, litOf, air, rank, rankLit, RANKS, doorwayBack, doorwayLife, doorway, lantern, nail: nail4, NAIL, LANTERN_SCALE: LS, TIN3, tin3, tin0, heartGlow, doorBack, bigDoor, bigLight, doorFront, bough, knockDust, wreathSnow, DOOR, RING, KNOCK, back, warmFir, warmWell, warmSledge, door, shutters, smoke, powder, wash, fir, well, sledge, front, FIR, WELL, SLED, HOUSES, pt, M, size: (y) => 1.75 * M(y) };
 })(window);
