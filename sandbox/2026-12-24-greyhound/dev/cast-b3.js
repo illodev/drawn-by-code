@@ -1,6 +1,10 @@
 // The drawings section b3 leans on, together: a page to look at them while the cast is being drawn.
 //   node tools/shot.mjs cast-b3 --at 0,1,2 --size 1600      (page 4: her standing, with a grid in the units of the drawing; 5: the eye alone)
 Film.page = (g, t, env) => {
+    if (t >= 6) {   // 6: the hands of B32, turned
+        g.fillStyle = '#1a2c58'; g.fillRect(0, 0, 1600, 900); g.font = '20px monospace';
+        [['handPhone', 0, 0], ['handPhone', 60, 0], ['handPhone', 85, 0], ['handPhone', 110, 0], ['handCigar', 0, 0], ['handCigar', 0, 1], ['handCigar', 180, 0], ['handCigar', 180, 1]].forEach(([n, a, f], i) => { const x = 200 + (i % 4) * 400, y = 200 + (i >> 2) * 440; g.save(); g.beginPath(); g.rect(x - 198, y - 198, 396, 436); g.clip(); Cast.put(g, Cast.dog('deco', n, { k: 3, pose: { rings: 4 } }), x, y, 3, { rot: a * Math.PI / 180, flip: f }); g.fillStyle = '#fff'; g.fillText(n + ' ' + a + (f ? ' flip' : ''), x - 190, y + 225); g.restore(); }); return;
+    }
     if (t >= 4) {
         g.fillStyle = '#1a2c58'; g.fillRect(0, 0, 1600, 900);
         if (t >= 5) { Cast.eye(g, 'deco', 400, 300, 600, { pupil: 0.4, lid: 1 }); Cast.eye(g, 'deco', 1200, 300, 600, { pupil: 0.7, lid: 1.1, reflect: (g, r) => { g.fillStyle = '#345'; g.fillRect(-r, -r, 2 * r, 2 * r); } }); Cast.eye(g, 'deco', 400, 750, 500, { pupil: 0.4, lid: 1, muzzle: 1 }); Cast.eye(g, 'deco', 1200, 750, 500, { pupil: 0.4, lid: 0.7 }); return; }

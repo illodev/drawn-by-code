@@ -208,11 +208,22 @@
 
     // ==== B14 · the lighter, and the flame in her eye =========================================
     // dark with far lamps › smoke › the cigar from the left › the flame › the hand with the lighter. Cut: her eye, the flame in it
-    const CIGAR = { name: 'cigar', box: [-10, -30, 330, 60], at: [310, 0], cell: 0.9, mats: { leaf: '#6d3d1c', band: '#c8161d' }, parts: [
-        { n: 'leaf', mat: 'leaf', p: [[-4, -20], [80, -23], [200, -23], [286, -21], [296, -16, 1], [296, 16, 1], [286, 21], [200, 23], [80, 23], [-4, 20]], flat: 0.05 },
+    // the cigar: a dark leaf wound on the slant, its veins, a band, and an end cut flat, with the rolled filler seen in it
+    const CIGAR = { name: 'cigar', box: [-10, -30, 330, 60], at: [310, 0], cell: 0.9, mats: { leaf: '#43200f', band: '#c8161d' }, parts: [
+        { n: 'leaf', mat: 'leaf', p: [[-4, -20], [80, -23], [200, -23], [290, -21.5], [298, -20, 1], [298, 20, 1], [290, 21.5], [200, 23], [80, 23], [-4, 20]], flat: 0.05 },
         { n: 'band', mat: 'band', p: [[78, -24, 1], [122, -24, 1], [126, 0], [122, 24, 1], [78, 24, 1], [82, 0]], flat: 0.05 }, { n: 'b1', mat: 'gold', p: [[74, -24, 1], [80, -24, 1], [84, 0], [80, 24, 1], [74, 24, 1], [78, 0]], flat: 0.05 }, { n: 'b2', mat: 'gold', p: [[120, -24, 1], [126, -24, 1], [130, 0], [126, 24, 1], [120, 24, 1], [124, 0]], flat: 0.05 },
-        { n: 'ash', mat: '#8d8791', p: [[292, -17, 1], [302, -17], [310, -10], [312, 2], [308, 12], [300, 17], [292, 17, 1], [296, 0]], flat: 0.1 } ],
-        marks: [[140, -8, 190, 4], [170, 12, 230, 2], [200, -14, 262, -8], [20, 6, 66, 10], [230, 8, 284, 12]].map(([a, b, c, d]) => ({ line: [[a, b], [(a + c) / 2, (b + d) / 2 + 3], [c, d]], w: 1, c: 'ink', a: 0.5 })).concat([{ dot: [100, 0, 7], c: 'gold' }, { dot: [100, 0, 3.6], c: '#c8161d' }]) };
+        { n: 'cut', mat: '#8a5426', p: Array.from({ length: 16 }, (_, i) => [298 + cos(i * TAU / 16) * 10.5, sin(i * TAU / 16) * 20]), flat: 0.9 } ],
+        marks: [[140, -8, 190, 4], [170, 12, 230, 2], [200, -14, 262, -8], [20, 6, 66, 10], [230, 8, 284, 12]].map(([a, b, c, d]) => ({ line: [[a, b], [(a + c) / 2, (b + d) / 2 + 3], [c, d]], w: 1, c: 'ink', a: 0.5 }))
+            .concat([34, 160, 216, 268].flatMap((x) => [{ line: [[x + 15, -22], [x + 9, -9], [x - 3, 9], [x - 13, 22]], w: 1.7, c: '#160805', a: 0.85, belly: 0.1 }, { line: [[x + 17, -22], [x + 11, -9], [x - 1, 9], [x - 11, 22]], w: 0.9, c: '#c98a4e', a: 0.6, belly: 0.1 }]))
+            .concat([{ line: Array.from({ length: 17 }, (_, i) => [298 + cos(i * TAU / 16) * 10.2, sin(i * TAU / 16) * 19.6]), w: 1.6, c: '#1d0b06', a: 0.95, belly: 0.05 }, { line: Array.from({ length: 34 }, (_, i) => [298 + cos(i * 0.52) * 8.6 * (1 - i / 36), sin(i * 0.52) * 16.6 * (1 - i / 36)]), w: 1.2, c: '#32150a', a: 0.9, belly: 0.1 }])
+            .concat([{ dot: [100, 0, 7], c: 'gold' }, { dot: [100, 0, 3.6], c: '#c8161d' }]) };
+    // The hand with the lighter; up: the thumb, once it has struck the wheel, bends back out of the fire (0..1). Only the
+    // thumb and the skin at its root move, the more the nearer the tip.
+    const lighterHand = (up) => {
+        const d = Galga.D.handLighter({ rings: 1 }); if (!up) return d;
+        const turn = ([x, y, ...z]) => { const a = 0.74 * up * smooth(17, 5, y), c = cos(a), s = sin(a), u = x - 10.5, v = y - 15; return [10.5 + u * c - v * s, 15 + u * s + v * c, ...z]; }, skin = ([x, y, ...z]) => (x > 2 ? turn([x, y, ...z]) : [x, y, ...z]);
+        return { ...d, name: 'handLighter-' + up, parts: d.parts.map((p) => (p.n === 'thb' ? { ...p, p: p.p.map(turn), soft: p.soft?.map(turn), bumps: p.bumps?.map((q) => { const [x, y] = turn(q); return [x, y, q[2], q[3], (q[4] ?? 0) + 0.74 * up * smooth(17, 5, q[1]), ...q.slice(5)]; }) } : p.n === 'palm' ? { ...p, p: p.p.map(skin) } : p)), marks: d.marks.map((m) => (m.line && m.line[0][1] < 14 ? { ...m, line: m.line.map(turn) } : m.fill && m.fill[0][1] < 14 ? { ...m, fill: m.fill.map(turn) } : m)) };
+    };
     Film.add('B14', (g, s, sh, env) => {
         const b = beatOf(sh);
         if (b < 2) {
@@ -220,11 +231,11 @@
             const warm = L(env, 'b14warm', FULL, (s, A, g) => { A.spray(s, A.pool(800, 420, 980, { p: 0.8, a0: 0.85 }), { color: '#5a2413', grain: 0.6 }); A.spray(s, A.pool(800, 430, 560, { p: 0.9, a0: 0.9 }), { color: '#b8611f', grain: 0.65 }); });
             show(g, bg); bokeh(g, 'b14', 16, -40, 40, 1700, 420, 60, s); g.save(); g.globalAlpha = lit * (0.8 + 0.08 * sin(s * 23)); show(g, warm); g.restore();
             const z = 1 + 0.03 * s; cam(g, 800, 430, z, 0, (g) => {
-                const puff = ss(b, 0.9, 1.5), S = thing(CIGAR, { k: 2.6 }), cx = 752 + 14 * puff, cy = 322, r = 0.16, FX = 806, FY = 540;
-                Cast.put(g, S, cx, cy, 2.6, { rot: r, mul: ['#4a4a78', 1 - 0.75 * lit] });
-                at(g, cx, cy, 1, r, (g) => { const e = lit * (0.35 + 0.65 * puff) * (0.85 + 0.15 * sin(s * 31)); g.save(); g.globalAlpha = e; g.fillStyle = rad(g, -14, 0, 46, [[0, '#fff0b0'], [0.4, '#ff9a30'], [0.8, '#d8380f'], [1, 'rgba(160,20,8,0)']]); g.beginPath(); g.ellipse(-16, 0, 24, 46, 0, 0, 7); g.fill(); g.restore(); });
+                const puff = ss(b, 0.9, 1.5), S = thing(CIGAR, { k: 2.6 }), cx = 776 + 14 * puff, cy = 326, r = 0.16, FX = 806, FY = 540;
+                Cast.put(g, S, cx, cy, 2.6, { rot: r, mul: [mix('#7c6a80', '#c08a56', lit), 0.9] });
+                at(g, cx, cy, 1, r, (g) => { const e = puff * (0.85 + 0.15 * sin(s * 31)); g.save(); g.globalAlpha = e; g.fillStyle = rad(g, -28, 4, 48, [[0, '#fff0b0'], [0.4, '#ff9a30'], [0.8, '#d8380f'], [1, 'rgba(160,20,8,.5)']]); g.beginPath(); g.ellipse(-31, 0, 25, 48, 0, 0, 7); g.fill(); g.restore(); });
                 smoke(g, cx - 10, cy - 40, 420, s * 1.4, 0.55 * puff);
-                const S2 = call('handLighter', { k: 7, pose: { rings: 1 } }); if (lit) flame(g, FX, FY, 235 * back(lit), s); Cast.put(g, S2, FX, FY + 4, 7, { mul: ['#50507c', 1 - lit] });
+                const S2 = call(lighterHand(b < 0.42 ? 0 : b < 0.6 ? 0.8 : 1), { k: 7 }); if (lit) flame(g, FX, FY, 235 * back(lit), s); Cast.put(g, S2, FX, FY + 4, 7, { mul: ['#50507c', 1 - lit] });
                 if (b < 0.6) { Deco.glint(g, FX + 40, FY + 30, 130 * hit(b, 5), 1, 0.3); if (b > 0.36) for (let i = 0; i < 12; i++) { const a = -PI * (0.1 + 0.8 * Deco.hash(i, 1, 3)), l = (b - 0.36) * (500 + 500 * Deco.hash(i, 2, 3)); g.strokeStyle = '#ffe3a0'; g.lineWidth = 3; g.beginPath(); g.moveTo(FX + cos(a) * l * 0.6, FY + sin(a) * l * 0.6); g.lineTo(FX + cos(a) * l, FY + sin(a) * l); g.stroke(); } }
             });
         } else {
@@ -283,10 +294,23 @@
     const CIRC = (x, y, r, n = 18) => Array.from({ length: n }, (_, i) => [x + cos(i * TAU / n) * r, y + sin(i * TAU / n) * r]);
     const finger = (x, y, a, r0, r1, w) => { const P = (r, v) => [x + cos(a) * r - sin(a) * v, y + sin(a) * r + cos(a) * v]; return [P(r0, -w), P((r0 + r1) / 2, -w * 1.06), P(r1 - w * 0.5, -w * 0.9), P(r1 + w * 0.2, 0), P(r1 - w * 0.5, w * 0.9), P((r0 + r1) / 2, w * 1.06), P(r0, w)]; };
     const BINO = (glove) => ({ name: 'bino', box: [-190, -110, 380, 540], at: [0, 0], cell: 1.2, mats: { gl: glove, body: '#231f33' }, parts: [
-        ...[-1, 1].flatMap((m) => [{ n: 'sleeve', mat: 'suit', p: [[m * 96, 78], [m * 150, 60], [m * 176, 130], [m * 186, 440], [m * 78, 440], [m * 82, 140]], flat: 0.1 }, { n: 'cuff', mat: 'shirt', p: [[m * 84, 62], [m * 142, 38], [m * 156, 66], [m * 92, 92]], flat: 0.1 }, { n: 'palm', mat: 'gl', p: [[m * 60, 40], [m * 112, -8], [m * 134, 12], [m * 140, 44], [m * 118, 74], [m * 84, 80]], flat: 0.05 },
+        ...[-1, 1].flatMap((m) => [{ n: 'cuff',mat: 'shirt', p: [[m * 84, 62], [m * 142, 38], [m * 156, 66], [m * 92, 92]], flat: 0.1 }, { n: 'palm', mat: 'gl', p: [[m * 60, 40], [m * 112, -8], [m * 134, 12], [m * 140, 44], [m * 118, 74], [m * 84, 80]], flat: 0.05 },
             ...[0, 1, 2, 3].map((i) => ({ n: 'f' + i, mat: 'gl', p: finger(m * [72, 80, 82, 78][i], [-47, -23, 2, 26][i], (m > 0 ? 0 : PI) + m * [-0.5, -0.22, 0.02, 0.24][i], -6, [40, 47, 46, 38][i], 12.6), flat: 0.05 }))]),
         { n: 'bridge', mat: 'body', p: [[-26, -34], [0, -40], [26, -34], [24, 18], [0, 26], [-24, 18]], flat: 0.1 }, { n: 'pin', mat: 'gold', p: CIRC(0, -8, 11), flat: 0.1 },
         ...[-1, 1].flatMap((m) => [{ n: 'rim', mat: 'gold', p: CIRC(m * 62, 0, 60), flat: 0.1 }, { n: 'tube', mat: 'body', p: CIRC(m * 62, 0, 55), flat: 0.1 }]) ], marks: [] });
+    // Who holds them: a hat, a head all in its shade (no features, ever), the shoulders, and the arms coming up from the
+    // elbows. Same origin as BINO, which goes over it. hat: 0 felt with a dent, 1 bowler, 2 top hat
+    const sym = (R) => [...R, ...R.slice().reverse().filter(([x]) => x).map(([x, y, ...z]) => [-x, y, ...z])];
+    const WATCHER = (hat, coat, felt, band) => ({ name: 'watcher', box: [-300, -300, 600, 780], at: [0, 0], cell: 1.6, mats: { cloth: coat, felt, band }, parts: [
+        { n: 'trunk', mat: 'cloth', p: sym([[0, 160], [44, 158], [96, 190], [190, 218], [236, 262], [254, 340], [260, 474], [0, 474]]), flat: 0.1 },
+        { n: 'shirt', mat: 'shirt', p: sym([[0, 158], [34, 160], [0, 300]]), flat: 0.5 }, { n: 'tie', mat: 'band', p: [[-9, 176], [9, 176], [13, 270], [0, 296], [-13, 270]], flat: 0.2 },
+        ...[-1, 1].map((m) => ({ n: 'lapel', mat: 'cloth', p: [[m * 40, 152], [m * 78, 178], [m * 84, 236], [m * 4, 330], [m * 22, 236]], flat: 0.2 })),
+        { n: 'head', mat: '#1c1420', p: sym([[0, -110], [84, -110], [90, -10], [84, 66], [62, 126], [30, 160], [0, 168]]), flat: 0.1 },
+        { n: 'crown', mat: 'felt', p: sym([[[0, -196], [20, -204], [52, -216], [86, -196], [104, -146], [108, -84], [0, -76]], [[0, -224], [50, -217], [88, -192], [108, -142], [109, -84], [0, -76]], [[0, -282], [60, -280], [113, -272], [104, -180], [100, -84], [0, -76]]][hat]), flat: 0.05 },
+        { n: 'ribbon', mat: 'band', p: sym([[0, -112], [104, -124], [108, -88], [0, -74]]), flat: 0.1 },
+        { n: 'brim', mat: 'felt', p: sym([[0, -92], [104, -99], [150, -106], [186, -102], [184, -88], [116, -62], [0, -50]]), flat: 0.3 },
+        ...[-1, 1].map((m) => ({ n: 'sleeve', mat: 'cloth', p: [[m * 92, 90], [m * 152, 62], [m * 196, 156], [m * 250, 300], [m * 264, 474], [m * 142, 474], [m * 136, 312], [m * 104, 180]], flat: 0.05 })) ],
+        marks: [{ fill: sym([[0, -50], [88, -56], [88, 0], [80, 70], [60, 124], [28, 156], [0, 164]]), c: '#04060f', a: 0.72 }, { line: [[-182, -88], [-116, -63], [0, -51], [116, -63], [182, -88]], w: 2.6, c: '#ffd98a', a: 0.8 }, ...[-1, 1].map((m) => ({ line: [[m * 206, 180], [m * 214, 214], [m * 238, 262]], w: 2, c: 'ink', a: 0.5 }))] });
     // a hat brim from right below: the dark lining, the lamplight along its edge
     const BRIM = { name: 'brim', box: [-262, -112, 524, 224], at: [0, 0], cell: 1.2, mats: { felt: '#20264a', lining: '#1c0d10' }, parts: [
         { n: 'brim', mat: 'felt', p: Array.from({ length: 22 }, (_, i) => { const a = i * TAU / 22; return [cos(a) * 250, sin(a) * 96 - 14 * cos(a) ** 4]; }), flat: 0.9, bumps: [[0, 78, 200, 10, 0, 3], [-210, 0, 18, 60, 0, 3], [210, 0, 18, 60, 0, 3]] } ],
@@ -301,9 +325,10 @@
     }
     Film.add('B19', (g, s, sh, env) => {
         const b = beatOf(sh); show(g, night(env)); dark(g, 0.6, '#070c22');
-        // [x, resting height, scale, beat, glove]: one a beat, two behind and two in front, never in a file
-        const G = [[1010, 268, 1.42, 1, '#7a4a2c'], [585, 292, 1.36, 2, '#4a3c68'], [262, 452, 2.2, 0, '#e9e4da'], [1330, 470, 2.3, 3, '#34508a']];
-        for (const [x, y, k, at0, gl] of G) { const u = seg(b, at0 - (at0 ? 0.08 : 0.3), at0 + 0.4), h = back(u); if (u <= 0) continue; const Y = y + 620 * (1 - h) + 9 * hit(b, 5) * (b > at0 + 0.9) + 5 * sin(s * 3 + at0), r = 0.05 * sin(at0 * 2 + s * 2.4), D = thing(BINO(gl), { k: 2.2 });
+        // [x, resting height, scale, beat, glove, hat, coat, felt, ribbon]: one a beat, two behind and two in front, never in a file
+        const G = [[1052, 290, 1.3, 1, '#7a4a2c', 2, '#1a2142', '#141830', '#6a1420'], [574, 306, 1.3, 2, '#4a3c68', 0, '#33233c', '#2c2034', '#8a5a26'], [204, 566, 1.76, 0, '#e9e4da', 1, '#1d2748', '#181d38', '#2c4a74'], [1392, 572, 1.8, 3,'#34508a', 0, '#2a2438', '#3a2620', '#8d1420']];
+        for (const [x, y, k, at0, gl, ...who] of G) { const u = seg(b, at0 - (at0 ? 0.08 : 0.3), at0 + 0.4), h = back(u); if (u <= 0) continue; const Y = y + (740 - y + 290 * k) * (1 - h) + 9 * hit(b, 5) * (b > at0 + 0.9) + 5 * sin(s * 3 + at0), r = 0.05 * sin(at0 * 2 + s * 2.4), D = thing(BINO(gl), { k: 2.2 });
+            at(g, x, Y, k, r * 0.5, (g) => Cast.put(g, thing(WATCHER(...who), { k: 2 }), 0, 0, 1, { mul: ['#525a8a', 0.92] }));
             at(g, x, Y, k, r, (g) => { Cast.put(g, D, 0, 0, 1); for (const m of [-1, 1]) lens(g, env, m * 62, 0, 47, sh.t + at0 * 0.4, at0); }); if (b >= at0 && b < at0 + 1) Deco.glint(g, x + 62 * k, Y - 26 * k, 130 * hit(b, 3.4), 1, 0.2); }
         const wall = L(env, 'b19wall', [-48, 770, 1696, 190], (s, A, g) => { g.fillStyle = lin(g, 0, 770, 0, 930, [[0, '#060a1a'], [0.3, '#142650'], [1, '#070b1c']]); g.fillRect(-48, 770, 1696, 190); for (const [y, h, c] of [[850, 7, '#ffe2a0'], [866, 4, '#c78a37'], [877, 2.4, '#7d5426']]) { g.fillStyle = c; g.fillRect(-48, y, 1696, h); } A.spray(s, A.pool(800, 830, 800, { ry: 60, a0: 0.6 }), { color: '#3b6a94', grain: 0.6 }); });
         show(g, wall); show(g, bar(env, '19', 770, 44)); paper(g, env);
@@ -356,11 +381,13 @@
         g.fillStyle = lin(g, 0, 640, 0, 948, [[0, '#0b1433'], [1, '#060a1c']]); g.fillRect(-48, 640, 1696, 310); g.strokeStyle = 'rgba(110,150,200,.18)'; g.lineWidth = 2; for (let i = -14; i <= 14; i++) { g.beginPath(); g.moveTo(650 + i * 70, 640); g.lineTo(650 + i * 260, 950); g.stroke(); } for (const y of [664, 706, 772, 872]) { g.beginPath(); g.moveTo(-48, y); g.lineTo(1648, y); g.stroke(); }
         A.spray(s, A.pool(650, 790, 560, { ry: 118, p: 0.5 }), { color: '#e8bd7a', grain: 0.45 }); A.spray(s, A.pool(650, 785, 420, { ry: 84, p: 0.8, a0: 0.9 }), { color: '#fff0c8', grain: 0.3 });
     });
+    // dn: 0 standing … 1 sitting; two drawings between one stance and the other, made by Galga.between (it lives in film/b2.js)
+    const between = (dn) => Galga.between?.('stand', 'sit', dn) ?? (dn > 0.5 ? 'sit' : 'stand');
     Film.add('B22', (g, s, sh, env) => {
-        const b = beatOf(sh), down = b > 0.34 && b < 2.34, f = down ? b - 0.34 : b < 1 ? 9 : b - 2.34, sq = exp(-f * 7) * cos(f * 14), z = 1 + 0.012 * hit(b % 2 < 1 ? b % 2 : 9, 5) + 0.05 * (s / sh.len);
+        const b = beatOf(sh), dn = b < 0.34 ? 0 : b < 0.555 ? 0.36 : b < 0.77 ? 0.76 : b < 2.34 ? 1 : b < 2.555 ? 0.68 : b < 2.77 ? 0.28 : 0, down = dn === 1, f = down ? b - 0.77 : b < 2.77 ? 9 : b - 2.77, sq = exp(-f * 7) * cos(f * 14), z = 1 + 0.012 * hit(b % 2 < 1 ? b % 2 : 9, 5) + 0.05 * (s / sh.len);
         cam(g, 800 + 20 * s, 450 + 20 * s, z, 0, (g) => {
             show(g, hall(env)); beam(g, env, 650, -260, PI / 2 - 0.05, 3.4, 0.5); beam(g, env, 650, -260, PI / 2 + 0.05, -3.4, 0.5);
-            const wait = b % 2 > 1.3, S = call(down ? 'sit' : 'stand', { number: 1, muzzle: 1, k: 2.5, head: wait ? { tilt: down ? 0.16 : 0.12, ear: 'half' } : {} }), br = 0.006 * sin(s * 7), x = 640, y = 800; Cast.shadow(g, S, x, y, 2.5, { lay: 0.13, lean: -0.55, alpha: 0.75 }); Cast.put(g, S, x, y, 2.5, { sy: 1 + (down ? -0.07 : 0.05) * sq + br, sx: 1 + (down ? 0.04 : -0.03) * sq });
+            const wait = b % 2 > 1.3, S = call(down ? 'sit' : dn ? between(dn) : 'stand', { number: 1, muzzle: 1, k: 2.5, head: wait ? { tilt: down ? 0.16 : 0.12, ear: 'half' } : {} }), br = 0.006 * sin(s * 7), x = 640, y = 800; Cast.shadow(g, S, x, y, 2.5, { lay: 0.13, lean: -0.55, alpha: 0.75 }); Cast.put(g, S, x, y, 2.5, { sy: 1 + (down ? -0.07 : 0.05) * sq + br, sx: 1 + (down ? 0.04 : -0.03) * sq });
             for (let i = 0; i < 34; i++) { const h = (q) => Deco.hash(i, q, 22), y = (820 * h(1) + (14 + 26 * h(2)) * s * (h(3) < 0.5 ? 1 : -1) + 820) % 820, w = 60 + 0.2 * y; g.globalAlpha = 0.5 * (0.4 + 0.6 * sin(s * 3 + i) ** 2); g.fillStyle = '#ffe9bf'; g.beginPath(); g.arc(650 + (h(4) - 0.5) * 2 * w + 10 * sin(s * 1.4 + i), y, 1 + 2.2 * h(5), 0, 7); g.fill(); } g.globalAlpha = 1;
         });
         const snap = b % 2, on = snap < 0.9, H = call(on ? 'handSnap2' : 'handSnap1', { k: 7, pose: { rings: 4 } }), hx = 1300, hy = 392 + 10 * sin(s * 3) + (on ? 16 * exp(-snap * 6) : -14 * ss(snap, 1.2, 1.9)); Cast.put(g, H, hx, hy, 6.4, { rot: -1.5 });
@@ -378,6 +405,19 @@
             bumps: [[-34, 10, 6, 62, 0.06, 5], [-14, 20, 5, 54, 0.02, -4], [12, 14, 6, 60, -0.03, 4.4], [34, 12, 5, 58, -0.08, -4.4], [46, 20, 5, 44, -0.1, 4], [0, -50, 30, 5, 0, 3]] },
     ], marks: [{ fill: [[-6, -30, 1], [14, -30, 1], [15, 24, 1], [24, 25, 1], [24, 37, 1], [-15, 36, 1], [-15, 24, 1], [-5, 24, 1], [-6, -12, 1], [-17, -8, 1], [-17, -20, 1]], c: '#f3e4c4' }, { line: [[10, -28], [12, 0], [11, 34]], w: 3, c: '#b98a70', a: 0.5 }, { line: [[-30, -40], [-35, 0], [-32, 60]], w: 3, c: '#5a0610', a: 0.5 }, { line: [[32, -40], [36, 6], [40, 62]], w: 3.4, c: '#5a0610', a: 0.5 },
         { line: [[-60, 55], [-46, 64], [-27, 75], [-9, 65], [9, 75], [27, 62], [44, 70], [61, 58]], w: 2.2, c: '#f3e4c4', a: 0.95, belly: 0.1 }] });
+
+    // The drawings between the cloth that hangs from two hands (t 1) and the jacket on a back (t 0): the same outline, point by
+    // point, from the shoulder she wears it on. WORN is in the units of JACKET(0) as B37 holds it over her ('dog') and over the puppy ('pup')
+    const STEP = 1 / (12 * BT);   // a drawing, in beats
+    const WORN = {
+        dog: [[204, 18], [213, 17], [222, 16], [234, 14], [244, 11], [253, 7], [262, 2], [268, 41], [300, 56], [309, 74], [308, 90], [288, 106], [270, 112], [260, 114], [250, 116], [240, 115], [230, 114], [212, 108], [203, 92], [198, 60], [198, 38]].map(([x, y]) => [(2.5 * (x - 195) - 76) / 2.3, (2.5 * (y - 200) + 380) / 2.3 - 80]),
+        pup: [[6, 26], [14, 16], [30, 14.6], [48, 13], [66, 10], [80, 7], [92, 6], [100, 36], [105, 62], [109, 92], [115.6, 98.6], [96, 104], [82, 101], [64, 103], [42, 100], [18, 102], [-8, 100.6], [-29, 100], [-13, 91], [2, 66], [9, 39]].map(([x, y]) => [(2.9 * (x - 52) + 30) / 2.55, (2.9 * (y - 100) + 292) / 2.244 - 80]) };
+    const cloths = {}, CLOTH = (kind, t) => cloths[kind + t] ?? (cloths[kind + t] = (() => {
+        const J = JACKET(0), H = J.parts.find((q) => q.n === 'cloth').p, W = WORN[kind], xs = W.map((q) => q[0]), ys = W.map((q) => q[1]), x0 = min(...xs), x1 = max(...xs), y0 = min(...ys), y1 = max(...ys);
+        const F = ([x, y, ...r]) => [lerp(lerp(x0, x1, (x + 65) / 131), x, t), lerp(lerp(y0, y1, (y + 82) / 160), y, t), ...r], nk = kind === 'dog' ? 0.74 : 0.84, nc = kind === 'dog' ? [0, -66] : [-6, -30], N = ([x, y, ...r]) => [lerp(x * nk + nc[0], x, t), lerp(y * nk + nc[1], y, t), ...r], cloth = H.map(([x, y], i) => [lerp(W[i][0], x, t), lerp(W[i][1], y, t), t > 0.5 && (i === 0 || i === 6) ? 1 : 0]);
+        return { ...J, name: 'cloth' + kind + Math.round(t * 100), corners: [cloth[0], cloth[6]], box: [-110, -150, 230, 252], parts: J.parts.filter((q) => t > 0.5 || q.n !== 'back').map((q) => ({ ...q, p: q.n === 'cloth' ? cloth : q.p.map(F), bumps: q.bumps?.map(([x, y, a, b, r, h]) => [...F([x, y]), a, b * lerp(0.6, 1, t), r - 0.5 * (1 - t), h]) })),
+            marks: [{ ...J.marks[0], fill: J.marks[0].fill.map(N) }, { ...J.marks[1], line: J.marks[1].line.map(N) }, ...J.marks.slice(2, 4).map((m) => ({ ...m, line: m.line.map(F) })), { ...J.marks[4], line: cloth.slice(10, 18).map(([x, y]) => [x * 0.985, y - 3]) }] };
+    })());
 
     // ==== B30 · jacket on, jacket off ===========================================================
     // brick wall, window, barred door › the nail and the jacket › straw › her › the puppy › the red cloth flying across
@@ -405,14 +445,16 @@
             // the light changes sides with the jacket: the moon when it hangs, the lamp of the corridor when she wears it
             if (!on) { for (let i = 0; i < 4; i++) beam(g, env, 236, 90 + i * 38, 0.72 + i * 0.045, 2.4, 0.6); g.save(); g.globalAlpha = 0.24; g.globalCompositeOperation = 'multiply'; g.fillStyle = '#5f8fd0'; g.fillRect(-60, -60, 1720, 1020); g.restore(); }
             else { glow(g, 1436, 240, 980, '#d98a34', 0.6); beam(g, env, 1436, 230, PI - 0.62, -3.2, 0.7); beam(g, env, 1436, 230, PI - 0.8, -3.2, 0.5); }
-            const fly = (b - last) < 0.24 && n ? 1 : 0;
+            // the cloth goes over in two drawings (one, when the beats run short): off the nail in the air, then half on her; and back
+            const steps = n && (SWAP[n] ?? 7) - last > 0.7 && last - (SWAP[n - 2] ?? 0) > 0.7 ? 2 : 1, q = floor((b - last) / STEP + 1e-6), fly = n && q < steps ? 1 : 0, half = fly && (on ? q === steps - 1 : q === 0 && steps > 1);
             if (!on && !fly) { const sw = 0.09 * exp(-f * 0.12) * cos(f * 0.7), J = thing(JACKET(1), { k: 1.9 }); g.save(); g.globalAlpha = 0.5; Cast.put(g, J, NX - 16, NY + 12, 1.9, { rot: sw, tint: ['#03050e', 1] }); g.restore(); Cast.put(g, J, NX, NY, 1.9, { rot: sw }); }
             nail(g, NX, NY - 2);
-            const S = call('stand', { ...(on && !fly ? { number: 1, muzzle: 1 } : {}), k: 2.6, head: { rot: on ? 0.1 : 0.22 } }); Cast.shadow(g, S, X, Y, K, { lay: 0.13, lean: on ? -0.9 : 0.5, alpha: 0.7 }); Cast.put(g, S, X, Y, K, { mul: on ? ['#ffd9a0', 0.35] : ['#8fb4e8', 0.45], sy: 1 - 0.015 * exp(-f * 0.4) });
-            // the puppy: each time closer, each time higher
-            const pose = ['pupLie', 'pupLie', 'pupSit', 'pupSit', 'pupStand', 'pupStand', 'pupWag1', 'pupWag2'][n] ?? 'pupWag1', px = 1330 - n * 26, P = call(pose, { k: 2.6, head: { rot: on ? -0.12 : -0.34 } }); Cast.shadow(g, P, px, 842, 2.6, { flip: 1, lay: 0.14, lean: on ? -0.9 : 0.5, alpha: 0.7 }); Cast.put(g, P, px, 842, 2.6, { flip: 1, mul: on ? ['#ffd9a0', 0.35] : ['#8fb4e8', 0.45] });
-            // the cloth in the air: three drawings between the nail and her back
-            if (fly) { const u = clamp((b - last) / 0.24), v = on ? u : 1 - u, J = thing(JACKET(0), { k: 1.9 }), x = lerp(NX, X + 40, v), y = lerp(NY, Y - 500, v) - 120 * sin(v * PI); for (let i = 3; i >= 0; i--) { const w = clamp(v - (on ? 1 : -1) * i * 0.09), xx = lerp(NX, X + 40, w), yy = lerp(NY, Y - 500, w) - 120 * sin(w * PI); g.save(); g.globalAlpha = i ? 0.3 / i : 1; Cast.put(g, J, xx, yy, 2.1, { rot: (on ? 1 : -1) * 0.9 * sin(w * PI) + 0.2, sx: 1.25 }); g.restore(); } }
+            const S = call('stand', { ...(on && !fly ? { number: 1 } : {}), k: 2.6, head: { rot: on ? 0.1 : 0.22 } }); Cast.shadow(g, S, X, Y, K, { lay: 0.13, lean: on ? -0.9 : 0.5, alpha: 0.7 }); Cast.put(g, S, X, Y, K, { mul: on ? ['#ffd9a0', 0.35] : ['#8fb4e8', 0.45], sy: 1 - 0.015 * exp(-f * 0.4) });
+            // the puppy answers a little after the cloth, and gets up in drawings: down on its legs, up, over, still. Each time closer, each time higher
+            const lag = 0.3, m = SWAP.filter((v) => b >= v + lag).length, e = m ? floor((b - SWAP[m - 1] - lag) / STEP + 1e-6) : 9, POSE = ['pupLie', 'pupLie', 'pupSit', 'pupSit', 'pupStand', 'pupStand', 'pupWag1', 'pupWag2'], now = e < 1 ? m - 1 : m, moves = m && POSE[m] !== POSE[m - 1], sq = moves ? [0.9, 0.86, 1.05][e] ?? 1 : 1, px = 1330 - now * 26, won = now % 2 === 1;
+            const P = call(POSE[now] ?? 'pupWag1', { k: 2.6, head: { rot: won ? -0.12 : -0.34 } }); Cast.shadow(g, P, px, 842, 2.6, { flip: 1, lay: 0.14, lean: on ? -0.9 : 0.5, alpha: 0.7 }); Cast.put(g, P, px, 842, 2.6, { flip: 1, sy: sq, sx: 2 - sq, mul: on ? ['#ffd9a0', 0.35] : ['#8fb4e8', 0.45] });
+            if (half) Cast.put(g, thing(CLOTH('dog', 0.35), { k: 3 }), X + 77.5, Y - 388 - (on ? 14 : 26), 2.346);
+            else if (fly) { const J = thing(JACKET(1), { k: 1.9 }); for (let i = 2; i >= 0; i--) { const w = on ? 0.3 - i * 0.1 : 0.3 + i * 0.12; g.save(); g.globalAlpha = i ? 0.26 / i : 1; Cast.put(g, J, lerp(NX, 700, w), lerp(NY, 330, w) - 110 * sin(w * PI), 1.95, { rot: (on ? -1 : 1) * (0.34 - 0.08 * i) }); g.restore(); } }
         });
         paper(g, env);
     });
@@ -454,7 +496,7 @@
             // shirt and tie, the lapels over them, two gold buttons
             const shirt = poly([[640, 310], [960, 310], [830, 860], [770, 860]]); solid(g, shirt, '#c9cdd6'); A.spray(s, A.fade(0, 300, 0, 620, 0.98, 0.1), { color: '#0a1230', grain: 0.4, cut: shirt });
             const tie = poly([[768, 330], [832, 330], [846, 420], [870, 780], [800, 880], [730, 780], [754, 420]]); solid(g, tie, '#1a2350'); A.spray(s, A.fade(0, 320, 0, 640, 0.95, 0.05), { color: '#04060f', grain: 0.4, cut: tie }); A.spray(s, A.fade(880, 0, 790, 0, 0.7, 0), { color: '#c98a38', grain: 0.7, cut: tie, alpha: 0.5 });
-            for (const m of [-1, 1]) { const q = (p) => p.map(([x, y]) => [800 + m * x, y]), lap = poly(q([[150, 318], [250, 330], [330, 470], [270, 520], [300, 560], [40, 960], [-6, 960], [30, 850]])); solid(g, lap, '#141d3e'); A.spray(s, A.edge(lap, 40, [m * 0.6, -0.6], 0.8), { color: '#55749c', grain: 0.55, cut: lap }); g.strokeStyle = 'rgba(4,6,16,.9)'; g.lineWidth = 4; g.beginPath(); lap(g); g.stroke(); }
+            g.save(); g.beginPath(); body(g); g.clip(); for (const m of [-1, 1]) { const q = (p) => p.map(([x, y]) => [800 + m * x, y]), lap = poly(q([[150, 318], [250, 330], [330, 470], [270, 520], [300, 560], [40, 960], [-6, 960], [30, 850]])); solid(g, lap, '#141d3e'); A.spray(s, A.edge(lap, 40, [m * 0.6, -0.6], 0.8), { color: '#55749c', grain: 0.55, cut: lap }); g.strokeStyle = 'rgba(4,6,16,.9)'; g.lineWidth = 4; g.beginPath(); lap(g); g.stroke(); } g.restore();
             // the upper arms: from the shoulders down, out of the frame at its lower corners
             for (const m of [-1, 1]) { const arm = (q) => Galga.closed(q, [[-396, 486], [-470, 402], [-590, 452], [-690, 560], [-770, 720], [-800, 1000, 1], [-440, 1000, 1], [-412, 820], [-384, 640]].map(([x, y, c]) => [800 - m * x, y, c])); g.save(); g.beginPath(); body(g); g.clip(); solid(g, arm, '#0c1430'); A.spray(s, A.edge(arm, 74, [0, -1], 0.95), { color: '#4a6a96', grain: 0.55, cut: arm }); A.spray(s, A.edge(arm, 46, [-m, 0.1], 0.8), { color: '#40608c', grain: 0.6, cut: arm }); A.spray(s, A.edge(arm, 90, [m, 0.4], 0.85), { color: '#050817', grain: 0.5, cut: arm }); g.strokeStyle = 'rgba(4,6,16,.95)'; g.lineWidth = 5; g.beginPath(); arm(g); g.stroke(); g.restore(); }
             A.spray(s, A.edge(body, 26, [0, -1], 0.9), { color: '#f0c478', grain: 0.5, cut: body });
@@ -486,7 +528,7 @@
         const R = Motion.rng('ash'), u = (b - 2.95) / 2.45; if (u > 0 && u < 1.05) for (let i = 0; i < 70; i++) { const w = clamp(u - 0.16 * R()), q = w * w, x = lerp(tipX, 800 + 900 * (R() - 0.5), q) + 18 * w * sin(w * 9 + i), y = lerp(tipY, 460 + 520 * (R() - 0.5), q) + 90 * sin(w * PI), r = (1.6 + 3.4 * R()) * (1 + 8 * q * R()), a = R() * 6 + w * 5; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = mix('#4a4854', '#cfc8c4', R()); g.globalAlpha = 0.95 * (1 - 0.5 * q); g.beginPath(); for (let j = 0; j < 7; j++) { const h = j / 7 * TAU, l = r * (0.6 + 0.6 * Deco.hash(i, j, 9)); g[j ? 'lineTo' : 'moveTo'](cos(h) * l * 1.3, sin(h) * l * 0.8); } g.closePath(); g.fill(); if (R() < 0.3 && w < 0.7) { g.fillStyle = '#ff9a40'; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill(); } g.restore(); }
         // her lids: shut on the first frames, a blink when the ash arrives, another, half open
         const lid = max(0.8 * (1 - seg(b, 0, 0.5)), b > 5.2 ? 1 - abs(b - 5.5) / 0.32 : 0, b > 6.2 ? 0.9 - abs(b - 6.45) / 0.3 : 0, b > 5.8 ? 0.2 : 0);
-        if (lid > 0) for (const m of [-1, 1]) { g.save(); g.translate(800, 450); g.scale(1, m); const y = lerp(-600, 30, smooth(0, 1, lid)), sag = 300 * (1 - 0.85 * lid); g.shadowColor = '#0a0406'; g.shadowBlur = 70 * env.k; g.fillStyle = '#0a0406'; g.beginPath(); g.moveTo(-1000, -900); g.lineTo(-1000, y - 60); g.quadraticCurveTo(0, y + sag, 1000, y - 60); g.lineTo(1000, -900); g.fill(); g.fill(); g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = lin(g, 0, y - 260, 0, y + sag * 0.5, [[0, 'rgba(90,38,22,0)'], [0.9, 'rgba(120,52,28,.9)'], [1, 'rgba(30,10,8,0)']]); g.beginPath(); g.moveTo(-1000, y - 360); g.lineTo(-1000, y - 90); g.quadraticCurveTo(0, y + sag - 40, 1000, y - 90); g.lineTo(1000, y - 360); g.fill(); g.restore(); }
+        if (lid > 0) for (const m of [-1, 1]) { g.save(); g.translate(800, 450); g.scale(1, m); const y = lerp(-600, 30, smooth(0, 1, lid)), sag = 300 * (1 - 0.85 * lid); g.shadowColor = '#0a0406'; g.shadowBlur = 70 * env.k; g.fillStyle = '#0a0406'; g.beginPath(); g.moveTo(-1000, -900); g.lineTo(-1000, y - 60); g.quadraticCurveTo(0, y + sag, 1000, y - 60); g.lineTo(1000, -900); g.fill(); g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = lin(g, 0, y - 260, 0, y + sag * 0.5, [[0, 'rgba(90,38,22,0)'], [0.9, 'rgba(120,52,28,.9)'], [1, 'rgba(30,10,8,0)']]); g.beginPath(); g.moveTo(-1000, y - 360); g.lineTo(-1000, y - 90); g.quadraticCurveTo(0, y + sag - 40, 1000, y - 90); g.lineTo(1000, y - 360); g.fill(); g.restore(); }
         paper(g, env);
     });
 
@@ -518,7 +560,7 @@
             for (let j = -ny - 1; j <= ny; j++) for (let i = -nx; i <= nx; i++) {
                 const q = i === 0 && j === 0 ? 8 : (((i * 3 + j * 7 + 400) % 10) + 10) % 10, [pose, num, coat] = KIN[q === 8 && (i || j) ? 1 : q], x = i * CW, y = j * CH; if (x * z > 1000 || y * z > 640) continue;
                 g.save(); g.translate(x, y); show(g, back0); const lag = min(0.5, 0.17 * hypot(i, j)), turn = b < 3 ? TURNING(b - 1 - lag) : 4 - TURNING(b - 3 - lag), H = HEAD(pose, turn), S = thing({ ...H.d, name: pose + turn }, { number: num, coat, muzzle: 1, k: 1.7 });
-                g.beginPath(); g.rect(0, 0, CW, CH); g.clip(); Cast.shadow(g, S, 146, 246, 0.86, { lay: 0.1, lean: -0.3, alpha: 0.6 }); Cast.put(g, S, 142, 246, 0.88, { sy: 1 - 0.03 * nod }); if (turn === 2) { const F = thing(FRONTAL(coat), { k: 0.6 }); Cast.put(g, F, 142 + (H.at[0] + 8 - S.at[0]) * 0.88, 246 + (H.at[1] - 14 - S.at[1]) * 0.88 + 0.22 * 0.9 * (F.at[1] - 0), 0.22, { sy: 0.9 }); } show(g, front); g.restore();
+                g.beginPath(); g.rect(0, 0, CW, CH); g.clip(); Cast.shadow(g, S, 146, 246, 0.86, { lay: 0.1, lean: -0.3, alpha: 0.6 }); Cast.put(g, S, 142, 246, 0.88, { sy: 1 - 0.03 * nod }); if (turn === 2) { const dye = { red: '#bd7647', fawn: '#dcae78' }[coat], F = thing(FRONTAL(dye ? undefined : coat), { k: 0.6 }); /* red and fawn: a hood like hers, dyed as in profile */ Cast.put(g, F, 142 + (H.at[0] + 8 - S.at[0]) * 0.88, 246 + (H.at[1] - 14 - S.at[1]) * 0.88 + 0.22 * 0.9 * (F.at[1] - 0), 0.22, { sy: 0.9, ...(dye ? { mul: [dye, 1] } : {}) }); } show(g, front); g.restore();
             } });
         g.save(); g.fillStyle = rad(g, 800, 450, 1000, [[0, 'rgba(4,7,20,0)'], [0.6, 'rgba(4,7,20,.12)'], [1, 'rgba(4,7,20,.8)']]); g.fillRect(0, 0, 1600, 900); g.restore(); paper(g, env);
     });
@@ -605,10 +647,12 @@
             // the puppy: bare, then under it
             const on = b >= 4, w = floor(s * 12), P = call(on && b > 4.4 ? ['pupWag1', 'pupStand', 'pupWag2', 'pupStand'][w % 4] : 'pupStand', { ...(on ? { number: 1 } : {}), k: 3.2, head: b >= 5.5 ? { flip: 1, x: 96, y: 10, rot: 0.3 } : { rot: b < 2.4 ? -0.22 : b < 4 ? -0.34 : 0.12 } }), sq = on ? exp(-(b - 4) * 3.4) * cos((b - 4) * 10) : 0; Cast.shadow(g, P, PX, PY, PK, { lay: 0.12, lean: -0.5, alpha: 0.75 }); Cast.put(g, P, PX, PY - (b > 5.5 ? 16 * max(0, sin((b % 1) * 2 * PI)) : 0), PK, { sy: 1 - 0.09 * sq, sx: 1 + 0.05 * sq });
             // the cloth and the hands: off her back, over in an arc, down
-            const lift = smooth(0, 1, seg(b, 1, 1.7)), go = smooth(0, 1, seg(b, 1.5, 3.1)), dn = smooth(0, 1, seg(b, 3.1, 4)), x = lerp(X + 76, PX - 30, go), y = lerp(lerp(Y - 380, Y - 610, lift) - 50 * sin(go * PI), PY - 292, dn), sway = 0.1 * sin(b * 2.6) * (1 - dn);
-            const come = 1 - out(seg(b, -0.25, 0.75)), leave = inn(seg(b, 4.15, 5.3)), J = thing(JACKET(0), { k: 3 }), H = call('handJacket', { k: 4 }), hx = 58 * 2.3, up = -560 * come - 640 * leave, jy = b < 1 ? Y - 380 : y;
-            if (b >= 1 && b < 4) { g.save(); g.translate(x, y); g.rotate(sway); Cast.put(g, J, 0, 0, 2.3 + 0.25 * dn, { sy: 1 - 0.12 * dn }); g.restore(); }
-            if (leave < 1) for (const m of [-1, 1]) { const c = cos(sway), q = sin(sway); Cast.put(g, H, x + m * hx * c + m * 50 * leave, jy + m * hx * q + up + (b < 1 ? 12 : 0), 3.6, { flip: m > 0, rot: m * -(0.28 + 0.44 * go) }); }
+            // Two drawings between the jacket on her and the cloth held up, and two between the cloth and the jacket on the puppy
+            const land = 4 - 2 * STEP, lift = smooth(0, 1, seg(b, 1.35, 1.95)), go = smooth(0, 1, seg(b, 1.6, 3.1)), dn = smooth(0, 1, seg(b, 2.95, land)), x = lerp(X + 76, PX - 30, go), y = lerp(lerp(Y - 380, Y - 610, lift) - 50 * sin(go * PI), PY - 292, dn), sway = 0.1 * sin(b * 2.6) * (1 - dn) * seg(b, 1.4, 1.9);
+            const kind = b < 2.5 ? 'dog' : 'pup', t = b < 1 ? 0 : b < 1 + 2 * STEP ? [0.35, 0.7][floor((b - 1) / STEP)] ?? 0.7 : b < land ? 1 : b < 4 ? [0.55, 0.2][floor((b - land) / STEP)] ?? 0.2 : 0, come = 1 - out(seg(b, -0.25, 0.75)), leave = inn(seg(b, 4.15, 5.3)), J = CLOTH(kind, t), H = call('handJacket', { k: 4 }), up = -560 * come - 640 * leave, k = 2.3 + 0.25 * dn, ky = k * (1 - 0.12 * dn);
+            if (b >= 1 && b < 4) { g.save(); g.translate(x, y); g.rotate(sway); Cast.put(g, thing(J, { k: 3 }), 0, 0, k, { sy: ky / k }); g.restore(); }
+            if (b >= land && b < 4) { g.save(); g.beginPath(); g.rect(PX + 10, PY - 420, 240, 194); g.clip(); Cast.put(g, P, PX, PY, PK); g.restore(); }   // its head comes out of the collar
+            if (leave < 1) J.corners.forEach(([u, v], i) => { const m = i ? 1 : -1, c = cos(sway), q = sin(sway), lx = u * k, ly = (v + 80) * ky; Cast.put(g, H, x + lx * c - ly * q + m * 50 * leave, y + lx * q + ly * c + 8 + up, 3.6, { flip: m > 0, rot: m * -(0.28 + 0.44 * go) }); });
         });
         paper(g, env);
     });
@@ -687,7 +731,11 @@
             show(g, night(env), -30 * u); dark(g, 0.5, '#080d22');
             const LEADHAND = Galga.D.handLead({ rings: 4 }), hx = 330 + 30 * u, hy = 262 + 12 * u, [nx, ny, ring] = her(g, 790 + 74 * u, 1206 - 6 * u + 3 * v, 4.1, { rot: 0.045 * u, head: b < 2.25 ? 0.1 : -0.04, ear: b < 2.25 ? 'half' : 'back' });
             const mx = (hx + nx) / 2, my = lerp(640, (hy + ny) / 2, tight) + 24 * v; leather(g, [[hx + 6, hy + 10], [lerp(hx, mx, 0.5), lerp(hy, my, lerp(0.76, 0.5, tight))], [mx, my], [lerp(nx, mx, 0.5), lerp(ny, my, lerp(0.76, 0.5, tight))], [nx, ny]], 22); ring(atan2(ny - lerp(ny, my, lerp(0.76, 0.5, tight)), nx - lerp(nx, mx, 0.5)));
-            Cast.put(g, thing({ ...LEADHAND, name: 'leadHand', parts: LEADHAND.parts.filter((p) => p.n !== 'lead') }, { k: 5.4 }), hx, hy, 5.2, { rot: 0.1 * u });
+            // the end of the lead comes out at the top of the fist, folds over the thumb and hangs down in front of the fingers, soft: it swings when the lead is pulled
+            const fist = thing({ ...LEADHAND, name: 'leadHand', parts: LEADHAND.parts.filter((p) => !/^lead/.test(p.n)) }, { k: 5.4 }), rot = 0.1 * u, sw = 2.2 * sin(s * 3.1) + 9 * (b > 2.25 ? exp(-(b - 2.25) * 1.3) * sin((b - 2.25) * 5) : 0), T = ([x, y]) => [hx + 5.2 * (x * cos(rot) - y * sin(rot)), hy + 5.2 * (x * sin(rot) + y * cos(rot))];
+            const tail = () => leather(g, [[12, -14], [17, -23], [22, -28.6], [27, -29], [30, -23.5], [29.4 + 0.1 * sw, -14], [27 + 0.3 * sw, -4], [28 + 0.6 * sw, 6], [31.4 + 0.9 * sw, 15], [30.4 + 1.2 * sw, 24]].map(T), 20);
+            tail(); Cast.put(g, fist, hx, hy, 5.2, { rot });
+            g.save(); g.beginPath(); poly([[23, -60], [90, -60], [90, 60], [23, 60]].map(T))(g); g.clip(); tail(); g.restore();
             if (b > 2.6 && b < 3.4) { const q = 1 - seg(b, 2.6, 3.4), R = Motion.rng('b39'); for (let i = 0; i < 30; i++) { const w = R(), x = lerp(hx, nx, w), y = lerp(hy, ny, w); g.globalAlpha = q; g.fillStyle = '#ffe0a8'; g.beginPath(); g.arc(x + (R() - 0.5) * 240 * (1 - q), y + (R() - 0.5) * 240 * (1 - q), 1 + 4 * R(), 0, 7); g.fill(); } g.globalAlpha = 1; }
         }
         paper(g, env);

@@ -33,11 +33,23 @@
         for (const [c, w, d] of [['#14080a', 7.4, 0], ['#6b3218', 5.6, 0], ['#d9a066', 1.1, -1.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1] + d); g.quadraticCurveTo(m[0], m[1] + d, b[0], b[1] + d); g.stroke(); } g.restore();
         g.strokeStyle = '#6b3c12'; g.lineWidth = 2.6; g.beginPath(); g.arc(o[0], o[1], 4, 0, 7); g.stroke(); g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.3; g.stroke(); g.restore();
     }
-    // A drawing between two others: trunk, legs and jacket go from one to the other point by point, the head by
-    // its own numbers. For one or two drawings (1/12 s each) where she changes her stance.
-    const between = (a, b, t) => once(`between-${a}-${b}-${t}`, () => {
+    // A drawing between two of her stances (a: 'stand'): trunk, forelegs and jacket go from one to the other point by
+    // point, the head by its own numbers. The hind legs fold too far for that (their paws would melt): they are hung on
+    // their bones again, foot and hip put in between and the knee solved. For the one or two drawings (1/12 s each) where
+    // she changes her stance. Galga.between, because B22 (b3.js) uses it too.
+    const HUNG = { p: [0, 0, 0, 0.2, 0.5, 0.9, 1.2, 1.7, 2, 2, 2, 2.3, 2.7, 3, 3, 3.5, 4, 4, 4, 4, 4, 3.8, 3.3, 3, 3, 2.8, 2.5, 2.2, 2, 2, 1.9, 1.4, 0.8, 0.3, 0, 0], bumps: [0.6, 0.5, 1.5, 2, 2, 2.6, 4], soft: [0, 0.2, 0] };   // the bone under each point, as in cast/ground.js
+    function hindLeg(rest, part, A, B, t) {
+        const L = (u, v) => [lerp(u[0], v[0], t), lerp(u[1], v[1], t)], R = A.map((m) => m.p), dir = (u, v) => atan2(v[1] - u[1], v[0] - u[0]), len = (u, v) => hypot(v[0] - u[0], v[1] - u[1]), near = (x, y) => x - 2 * PI * Math.round((x - y) / (2 * PI)), M = A.map((m, i) => ({ p: m.p, q: L(m.q, B[i].q), a: lerp(m.a, B[i].a, t) }));
+        const h = M[3].a, d = [R[4][0] - R[3][0], R[4][1] - R[3][1]], top = M[1].q, low = [M[4].q[0] - d[0] * cos(h) + d[1] * sin(h), M[4].q[1] - d[0] * sin(h) - d[1] * cos(h)], l1 = len(R[1], R[2]), l2 = len(R[2], R[3]), D = min(len(top, low), (l1 + l2) * 0.9995), m = (l1 * l1 - l2 * l2 + D * D) / (2 * D), k = Math.sqrt(max(0, l1 * l1 - m * m)), e = dir(top, low), knee = [top[0] + cos(e) * m + sin(e) * k, top[1] + sin(e) * m - cos(e) * k];
+        M[1].a = near(dir(top, knee) - dir(R[1], R[2]), M[1].a); M[2].q = knee; M[2].a = near(dir(knee, low) - dir(R[2], R[3]), M[2].a); M[3].q = low;
+        const turn = (T, x, y) => { const c = cos(T.a), s = sin(T.a), u = x - T.p[0], v = y - T.p[1]; return [T.q[0] + u * c - v * s, T.q[1] + u * s + v * c]; }, hang = ([x, y], b) => { const i = min(4, floor(b)), f = b - i, P = turn(M[i], x, y); if (f < 1e-3) return P; const Q = turn(M[i + 1], x, y); return [lerp(P[0], Q[0], f), lerp(P[1], Q[1], f)]; }, angle = (b) => { const i = floor(b), f = b - i; return f ? lerp(M[i].a, M[i + 1].a, f) : M[i].a; };
+        const far = part.n === 'hindFar', B0 = rest.bumps.map((q, i) => [q, HUNG.bumps[i]]).filter(([q, b]) => !far || (b >= 1.5 && q[5] > 0));
+        return { ...part, p: rest.p.map((q, i) => hang(q, HUNG.p[i])), bumps: B0.map(([q, b]) => [...hang(q, b), q[2], q[3], q[4] + angle(b), q[5]]), ...(part.soft ? { soft: rest.soft.map((q, i) => [...hang(q, HUNG.soft[i]), q[2]]) } : {}) };
+    }
+    const between = Galga.between = (a, b, t) => once(`between-${a}-${b}-${t}`, () => {
         const A = Galga.D[a]({}), B = Galga.D[b]({}), mid = (p, q) => (typeof p === 'number' && typeof q === 'number' ? lerp(p, q, t) : Array.isArray(p) && Array.isArray(q) ? q.map((v, i) => mid(p[p.length === q.length ? i : Math.round(i * (p.length - 1) / (q.length - 1))], v)) : p && q && typeof q === 'object' && typeof p === 'object' ? Object.fromEntries(Object.keys(q).map((n) => [n, mid(p[n], q[n])])) : q);
-        const h = Galga.head(mid({ rot: 0, ...A.face.o }, { rot: 0, ...B.face.o })), body = (d) => d.parts.filter((p) => LIMB.has(p.n)), parts = [...mid(body(A), body(B)), ...h.parts], all = parts.flatMap((p) => p.p), X = all.map((p) => p[0]), Y = all.map((p) => p[1]), x0 = floor(min(...X) - 9), y0 = floor(min(...Y) - 9);
+        const rest = Galga.D.stand({}).parts.find((p) => p.n === 'hind'), h = Galga.head(mid({ rot: 0, ...A.face.o }, { rot: 0, ...B.face.o })), body = (d) => d.parts.filter((p) => LIMB.has(p.n));
+        const parts = [...mid(body(A), body(B)).map((p) => (p.n === 'hind' ? hindLeg(rest, p, A.dev.hn.M, B.dev.hn.M, t) : p.n === 'hindFar' ? hindLeg(rest, p, A.dev.hf.M, B.dev.hf.M, t) : p)), ...h.parts], all = parts.flatMap((p) => p.p), X = all.map((p) => p[0]), Y = all.map((p) => p[1]), x0 = floor(min(...X) - 9), y0 = floor(min(...Y) - 9);
         return { name: `${a}-${b}`, at: B.at, parts, feet: mid(A.feet, B.feet), spots: mid(A.spots, B.spots), jacket: mid(A.jacket, B.jacket), cap: h.cap, face: h.face, box: [x0, y0, Math.ceil(max(...X) + 12 - x0), Math.ceil(max(...Y) + 9 - y0)] };
     });
     // the lead: a strap of dark leather with its light; sag > 0 slack, 0 taut
