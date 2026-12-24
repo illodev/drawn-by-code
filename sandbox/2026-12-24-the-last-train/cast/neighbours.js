@@ -194,13 +194,14 @@
                 (D0.mitt ?? F.mitt)(f, g, kind, L, { ...o, s: 0.96 * (D0.handS ?? 1), cw: D0.cuffW ?? 1 }, j, far);
             },
             behind(f, g, q, L, p) { J = joints(B.D, q, p); p.J = J; D0.behind?.(f, g, q, L, p); },
+            over(f, g, q, L, p) { D0.over?.call(this, f, g, q, L, p); if (D0.throat) { D0.collarBack?.call(this, f, g, q, L, p); throat(f, g, q, this, p, L, D0.throat); } },
             front(f, g, q, L, p) { D0.front?.(f, g, q, L, p); if (p._tool) { p._tool(g, J.far.mid, J.near.mid); B.D.hand(f, g, J.far.kind, L, { at: J.far.W, rot: J.far.a, fy: p.far.fy ?? 1, M: B.D.arm.mitt, cuff: B.D.arm.cuff }); } },
             near(f, g, q, L, p) { D0.forearm?.(f, g, J.near, L, false); D0.near?.(f, g, q, L, p); },
         });
         return { ...B, head: D0.head, pose(g, p = {}, mode = 'lit') {
             let q = { waist: [-17, -632], neck: [58, -950], near: { at: [30, -640] }, far: { at: [150, -640] }, ...p, head: { ...p.head } };
             q.near = { ...q.near }; q.far = { ...q.far }; if (q.tool) { q._tool = q.tool; q.tool = null; }
-            q = D0.fit?.(q, B.D) ?? q; if (q._tool) grip(q, B.D); return B.pose(g, q, mode);
+            q = D0.fit?.(q, B.D) ?? q; if (D0.throat) q.head.neck = false; if (q._tool) grip(q, B.D); return B.pose(g, q, mode);
         } };
     }
     // two hands on one handle: short arms and wide bodies bend to it; the hands never lose their distance, or the shovel would turn round
@@ -228,6 +229,21 @@
         cloth(f, [...o.neck.map((p) => q.pt(p)), at(w * 0.42, -w * 0.94), at(w * 1.0, -w * 0.12), a, add(e, u, w * 0.16), b, ...chest], Mt, L, { fill: mix(Mt.base, Mt.warm, 0.05), core: w * 0.8, lit: w * 0.34, rim: o.rim ?? 3.2, more: [chest.length && mul([b, ...(chest.length ? chest : [q.pt(o.neck[0])]), at(-w * 0.2, w * 0.2), lp(a, b, 0.62)], 0.45, w * 0.16)] });
         if (f.lit) for (let i = 1; i < 12; i++) { const c = add(lp(a, b, i / 12), u, w * 0.16 * Math.sin(i / 12 * 3.14) - 9); line(g, [add(c, n, 4), add(c, n, -4)], 2, i > 7 ? Mt.hot : Mt.cool, 0.5, 0.5, 0.5); }
     };
+    // A NECK COMES OUT OF THE MIDDLE OF ITS COLLAR. It belongs to the trunk, not to the head: it is born at `root` (the trunk's
+    // frame), goes up as the trunk does, and enters the jaw at `top` (the head's frame) as the head is turned, wherever the pose
+    // has put both. Drawn after the trunk and the back of the collar, before the head; the front of the collar comes later.
+    // o: { root, top, w: [foot, middle, jaw], S: skin, apple: how far the Adam's apple sticks out }
+    const onHead = (q, D, p) => { const H = p.head ?? {}, r = (H.rot ?? -0.05) + Math.atan2(p.neck[0] - p.waist[0], p.waist[1] - p.neck[1]) * 0.45, c = Math.cos(r), d = Math.sin(r), C = q.pt(D.headAt), s = D.headS ?? 1; return ([x, y]) => { const X = (H.turn ?? 1) < 0 ? -14 - x * s : x * s, Y = y * s; return [C[0] + X * c - Y * d, C[1] + X * d + Y * c]; }; };
+    function throat(f, g, q, D, p, L, o) {
+        const H = p.head ?? {}, hd = onHead(q, D, p), sg = (H.turn ?? 1) < 0 ? -1 : 1;
+        const a = q.pt(o.root).slice(0, 2), b = hd(o.top), l = len(sub(b, a)), ta = q.at(1).t, tb = unit(sub(hd([o.top[0], o.top[1] - 10]), b)), p1 = add(a, ta, l * 0.42), p2 = add(b, tb, -l * 0.4), B = (u) => { const v = 1 - u; return [0, 1].map((i) => v * v * v * a[i] + 3 * v * v * u * p1[i] + 3 * v * u * u * p2[i] + u * u * u * b[i]); };
+        const at = (u, k) => { const m = B(u), t = unit(sub(B(Math.min(1, u + 0.03)), B(Math.max(0, u - 0.03)))); return add(m, [-t[1], t[0]], k * sg); }, W = (u) => (u < 0.5 ? lerp(o.w[0], o.w[1], smooth(0, 0.5, u)) : lerp(o.w[1], o.w[2], smooth(0.5, 1, u))), U = [0, 0.18, 0.4, 0.62, 0.82, 1], ap = o.apple ?? 0;
+        const front = [[0, 0], [0.16, 0], ...(ap ? [[0.3, 0.1], [0.4, 0.75], [0.5, 1], [0.6, 0.45], [0.68, 0]] : [[0.4, 0], [0.62, 0]]), [0.84, 0], [1, 0]].map(([u, k]) => at(u, W(u) + ap * k));
+        const K = kit(g, { ...H, L, t: p.t }, f.mode, o.S), z = [...U.map((u) => at(u, -W(u))), ...front.reverse()]; z[0] = [...z[0], 1]; z[z.length - 1] = [...z[z.length - 1], 1];
+        K.skin(z, { u: o.w[0] * 2.7, shade: [[[at(1.04, -60), at(1.04, 60), at(0.66, 44), at(0.74, 8), at(0.6, -10), at(0.62, -50)], 0.85, 8], [[at(-0.04, -60), at(-0.04, 60), at(0.12, 40), at(0.17, 0), at(0.12, -40)], 0.55, 7]], blood: ap ? [[...at(0.5, o.w[1] * 0.6), 13, 12, 0, 0.5]] : [], more: [mul([at(0.9, -o.w[2] * 0.42), at(0.5, -o.w[1] * 0.24), at(0.04, -o.w[0] * 0.3), at(0.04, -o.w[0] * 0.02), at(0.5, 0)], 0.5, 4, '#6d3f56'), mul([at(0.92, o.w[2] * 0.3), at(0.5, o.w[1] * 0.42), at(0.04, o.w[0] * 0.24), at(0.04, o.w[0] * 0.44), at(0.5, o.w[1] * 0.62)], 0.34, 4, '#6d3f56')] });
+    }
+    // cloth of the shoulder that lies over the first part of an arm: j a joint of p.J, k how far down it, w half its width
+    const stub = (f, j, Mt, L, w, k, o = {}) => { const u = unit(sub(j.E, j.A)), n = [-u[1], u[0]], l = len(sub(j.E, j.A)) * k, at = (a, b, c) => [...add(add(j.A, n, a), u, b), c]; cloth(f, [at(-w * 0.7, -w * 0.62), at(0, -w * 0.94), at(w * 0.7, -w * 0.62), at(w, 0), at(w * 1.08, l, 1), at(w * 0.36, l + w * 0.2), at(-w * 0.36, l + w * 0.12), at(-w * 1.08, l, 1), at(-w, 0)], Mt, L, { core: w * 0.8, lit: w * 0.36, ...o, opt: { fade: f.lit ? [...at(0, -w * 0.9).slice(0, 2), ...at(0, -w * 0.05).slice(0, 2)] : null, ...o.opt } }); };
     const mul2 = (a, k) => [a[0] * k, a[1] * k];
     // a clip that is two shapes together, whichever way round each was drawn
     const both = (A, B) => { const turn = (z) => z.reduce((s, p, i) => { const r = z[(i + 1) % z.length]; return s + p[0] * r[1] - r[0] * p[1]; }, 0) < 0 ? [...z].reverse() : z, c = new Path2D(); c.addPath(shape(turn(A))); c.addPath(shape(turn(B))); return c; };
@@ -246,7 +262,23 @@
     const widen = (p, x) => { if (p.feet && stands(p)) p.feet = [[p.feet[0][0] - x, p.feet[0][1], p.feet[0][2]], [p.feet[1][0] + x, p.feet[1][1], p.feet[1][2]]]; };
     const bell = (p, b, fr) => { if (p.skirt) p.skirt = { ...p.skirt, back: p.skirt.back * b[0] + b[1], front: p.skirt.front * fr[0] + fr[1] }; };
 
-    const N = {};
+    // a knee that comes forward carries the skirt with it: nobody's leg is seen in front of their skirt
+    const cover = (p, D) => { if (!stands(p) || !p.feet) return; const S = p.skirt ??= {}, q = F.spine(p.waist, p.neck, p.bulge ?? -4), hip = q.pt([-10, -590]), A = q.pt([D.waistW[1], -636]), kl = D.skirt.len / 520, sp = lerp(1, 0.8, 1 - kl); let need = (S.front ?? 0.2) * sp; p.feet.forEach(([x, y, r = 0], i) => { const K = F.ik([hip[0] + (i ? 22 : -16), hip[1]], [x + Math.sin(r) * 58, y - Math.cos(r) * 58], 292, 262, -1)[0], v = clamp((K[1] - A[1]) / ((S.len ?? 520) * kl), 0.2, 1); need = Math.max(need, Math.atan2(K[0] + D.leg.w[1] + 12 - A[0], K[1] - A[1]) / (0.5 + 0.5 * v ** 0.8)); }); p.skirt = { ...S, front: need / sp }; };
+    // seated, a skirt is one cloth: over the lap, round the knee and down to the shins all along the bench. No trouser legs.
+    // Returns the points an apron needs, or null when nobody is sitting.
+    const lap = (f, g, q, L, p, D, Mt) => {
+        if (p.lower !== 'sit') return null;
+        const wb = q.pt([D.waistW[0] - 2, -642]).slice(0, 2), wf = q.pt([D.waistW[1] + 2, -642]).slice(0, 2), hip = q.pt([-10, -566]), k = p.knee ?? [hip[0] + 268, hip[1] - 6], seat = p.seat ?? hip[1] + 66, hem = Math.min(-120, (p.feet?.[0]?.[1] ?? 0) - 128), a = [wb[0] - 58, Math.max(hem - 20, seat + 196)], b = [k[0] + 70, hem + 6], n = 5, c = (u) => lp(a, b, u), hems = [];
+        for (let i = 0; i <= n; i++) { hems.push([...c(i / n), 1]); if (i < n) { const m = c((i + 0.52) / n); hems.push([m[0], m[1] + 15 + 5 * Math.sin(i * 2.3)]); } }
+        const top = (u) => [lerp(wb[0] + 26, k[0] - 6, u), seat - 26 + 14 * u], fold = (i, w, h) => { const u = i / n, t = top(u ** 0.8), e = c(u); return [[t[0] - 3, t[1] + h], [lerp(t[0], e[0], 0.5) - w * 0.7, lerp(t[1], e[1], 0.5)], [e[0] - w, e[1] + 24], [e[0] + w * 0.35, e[1] + 24], [lerp(t[0], e[0], 0.5) + w * 0.1, lerp(t[1], e[1], 0.5)]]; };
+        cloth(f, [[...wb, 1], [wb[0] - 26, wb[1] + 50], [wb[0] - 42, seat], [wb[0] - 46, lerp(seat, hem, 0.5)], ...hems, [k[0] + 60, k[1] + 104], [k[0] + 50, k[1] + 4], [k[0] + 2, k[1] - 48], [lerp(wf[0], k[0], 0.4), k[1] - 58], [...wf, 1]], Mt, L, { core: 60, lit: 26, more: [
+            mul([[wb[0] - 60, seat + 16], [lerp(wb[0], k[0], 0.5), seat + 2], [k[0] - 40, seat + 26], [k[0] - 56, seat + 96], [lerp(wb[0], k[0], 0.4), seat + 84], [wb[0] - 60, seat + 90]], 0.55, 18),
+            mul([wb, [wb[0] + 60, wb[1] + 26], [lerp(wb[0], k[0], 0.55), seat - 30], [wb[0] + 30, seat - 4], [wb[0] - 30, wb[1] + 60]], 0.5, 14),
+            ...[1, 2, 3, 4].map((i) => mul(fold(i, 20 + 3 * (i % 2), 26 + 12 * (i % 3)), 0.72, 7)),
+            { paint: (cx) => { for (const i of [1, 2, 3, 4]) { const F2 = fold(i, 20, 34); line(cx, [add(F2[0], [7, 6]), add(F2[4], [9, 0]), add(F2[3], [6, 0])], 2.4, mix(Mt.mid ?? Mt.base, Mt.warm ?? Mt.local, 0.5), 0.4, 0.3, 0.3); } } }] });
+        return { wb, wf, k, seat, hem };
+    };
+    const N = {}; const PROPS = {};
     // ================================================================= the baker
     // A bell. Everything about her is enormous but her head, her feet and her patience; she came as she
     // was, sleeves rolled, in the oven's mitts, with a sheepskin thrown over the apron.
@@ -295,27 +327,32 @@
             if (lit) { const s = Math.sin(K.t * 3) * 2; line(g, [[-20, -178], [-32, -160], [-28 + s, -142], [-34 + s, -130]], 1.9, '#cbbfc2', 0.8, 0.3, 0); line(g, [[52, -186], [58, -172], [55 + s, -160]], 1.7, '#f0d6be', 0.7, 0.3, 0); }
         };
         const forearm = (f, g, j, L, far) => {
-            const u = unit(sub(j.W, j.E)), T = F.tube(add(j.E, u, 6), lp(j.E, j.W, 0.42), j.W, [66, 72, 40]);
+            const u = unit(sub(j.W, j.E)), T = F.tube(add(j.E, u, 2), lp(j.E, j.W, 0.4), j.W, [46, 51, 35]);
             f(T.pts, FLESH.base, F.cloth(L, FLESH, { core: 58, lit: 24, more: [mul([add(j.E, [-u[1] * 90, u[0] * 90]), add(j.E, [u[1] * 90, -u[0] * 90]), add(add(j.E, u, 34), [u[1] * 80, -u[0] * 80]), add(add(j.E, u, 34), [-u[1] * 80, u[0] * 80])], 0.6, 10, '#5b2f48'),
-                { paint: (c) => { const r = Motion.rng('fl' + far); c.fillStyle = '#fff4e2'; for (let i = 0; i < 320; i++) { const v = 0.3 + 0.7 * r() ** 0.45, q = lp(j.E, j.W, v), s = (r() - 0.5) * 120; dot(c, q[0] - u[1] * s, q[1] + u[0] * s, 0.6 + 1.3 * r()); } }, a: 0.42 }] }), { local: FLESH.local });
+                { paint: (c) => { const r = Motion.rng('fl' + far); c.fillStyle = '#fff4e2'; for (let i = 0; i < 320; i++) { const v = 0.3 + 0.7 * r() ** 0.45, q = lp(j.E, j.W, v), s = (r() - 0.5) * 84; dot(c, q[0] - u[1] * s, q[1] + u[0] * s, 0.6 + 1.3 * r()); } }, a: 0.42 }] }), { local: FLESH.local });
             // the sleeve, rolled three times
             const n = [-u[1], u[0]], R = (k, w1, w2) => [[...add(add(j.E, u, k), n, w1), 1], add(add(j.E, u, k + 12), n, w1 * 1.08), [...add(add(j.E, u, k + 26), n, w2), 1], add(add(j.E, u, k + 34), n, 0), [...add(add(j.E, u, k + 24), n, -w2), 1], add(add(j.E, u, k + 10), n, -w1 * 1.08), [...add(add(j.E, u, k), n, -w1), 1], add(add(j.E, u, k + 6), n, 0)];
-            for (const [k, a, b] of [[-34, 84, 86], [-10, 85, 80]]) cloth(f, R(k, a, b), SHIRT, L, { core: 34, lit: 14, rim: 3.4 });
+            for (const [k, a, b] of [[-30, 55, 57], [-9, 57, 54]]) cloth(f, R(k, a, b), SHIRT, L, { core: 34, lit: 14, rim: 3.4 });
         };
         const bib = (q, at) => [q.pt([-46, -884, 1]), q.pt([112, -890, 1]), q.pt([176, -760]), ...(at ? [at(0.98, 0.04), at(0.985, 0.4), at(0.97, 0.8, 1, 1), at(0.66, 0.845), at(0.3, 0.80, 1, 1), at(0.32, 0.4), at(0.27, 0.05)] : [q.pt([196, -640, 1]), q.pt([60, -622]), q.pt([-96, -640, 1])]), q.pt([-84, -740])];
         N.baker = make({
             s: 0.93, headS: 0.76, headAt: [34, -944], coat: HIDE, handS: 1.16, cuffW: 1.1, head, forearm,
             torso: [[-58, -962], [-138, -924], [-202, -838], [-238, -724], [-246, -604, 1], [-60, -580], [120, -586], [226, -608, 1], [226, -712], [196, -816], [136, -906], [62, -958]],
-            shN: [-128, -866], shF: [122, -870], waistW: [-222, 206], arm: { w: [92, 86, 42], l: [226, 222], M: SHIRT, mitt: OVEN, cuff: { ...OVEN, base: '#8a5a38' } },
+            shN: [-128, -866], shF: [142, -870], waistW: [-222, 206], arm: { w: [60, 53, 38], l: [230, 222], M: SHIRT, mitt: OVEN, cuff: { ...OVEN, base: '#8a5a38' } },
             skirt: { len: 500, n: 6, M: SKIRT, lining: null }, leg: { w: [34, 28, 24], boot: LEATHER, pts: [[-27, -62, 1], [24, -64, 1], [27, -34], [50, -16], [66, 0], [66, 20, 1], [-32, 20, 1], [-33, -10], [-28, -34]] },
             fit(p, D) { bell(p, [0.62, -0.04], [0.7, 0.06]); carry(p, D, { hi: [0.8, -0.16], lo: [0.62, 0.42] }); rest(p, D, 0.3, 0.74); if (idle(p)) own(p, -168, -652, { rot: 0.2 }); else if (p.near.kind === 'hang' && stands(p)) mv(p.near, -92, 46); else if (p.near.kind === 'hang') mv(p.near, -40); if (p._tool) { mv(p.far, 40); mv(p.near, 40); } p.head.rot = (p.head.rot ?? -0.05) * 0.6; return p; },
             over(f, g, q, L, p) {
+                const Lp = lap(f, g, q, L, p, this, SKIRT);
                 const at = stands(p) ? skirtAt(this, q, p) : null, b = bib(q, at);
                 cloth(f, b, LINEN, L, { core: 90, lit: 34, more: [mul(q([[-120, -700], [240, -720], [240, -660], [60, -634], [-120, -650]]), 0.55, 10),
                     ...(at ? [mul([at(0.5, 0.06), at(0.52, 0.4), at(0.5, 0.86), at(0.58, 0.86), at(0.6, 0.4)], 0.5, 9), mul([at(0.76, 0.05), at(0.78, 0.4), at(0.78, 0.86), at(0.85, 0.86), at(0.83, 0.4)], 0.45, 9), mul([at(0.3, 0.05), at(0.34, 0.4), at(0.32, 0.86), at(0.38, 0.86), at(0.4, 0.4)], 0.5, 9)] : []),
                     { edge: [0, 5], blur: 3, color: '#2e3a58', a: 0.5 }] });
                 // the string, sunk into her; a pocket with the wooden scraper
                 if (f.lit) { line(g, q([[-100, -646], [40, -628], [200, -650]]), 7, '#46536f', 0.8, 0.5, 0.6); line(g, q([[-100, -650], [40, -632], [200, -654]]), 3, '#f0d2ac', 0.7 * clamp(L.w) + 0.2, 0.7, 0.3); }
+                if (Lp) {      // the apron comes over the lap with her and hangs from the knee
+                    const { wb, wf, k, hem } = Lp, x0 = lerp(wb[0], wf[0], 0.42);
+                    cloth(f, [[x0, wb[1] + 8, 1], [x0 + 60, k[1] + 26], [k[0] - 74, k[1] + 58], [k[0] - 86, lerp(k[1] + 58, hem - 70, 0.55)], [k[0] - 98, hem - 66, 1], [k[0] - 20, hem - 50], [k[0] + 62, hem - 66, 1], [k[0] + 58, k[1] + 100], [k[0] + 50, k[1] + 2], [k[0] + 4, k[1] - 50], [lerp(wf[0], k[0], 0.4), k[1] - 60], [wf[0], wf[1] + 2, 1]], LINEN, L, { core: 50, lit: 24, rim: 3.2, more: [mul([[x0 - 10, wb[1] - 10], [wf[0] + 10, wf[1] - 10], [wf[0], wf[1] + 26], [x0 + 10, wb[1] + 36]], 0.55, 8), mul([[k[0] - 40, k[1] - 10], [k[0] - 20, k[1] + 70], [k[0] - 34, hem - 40], [k[0] - 62, hem - 40], [k[0] - 50, k[1] + 70]], 0.55, 8), mul([[k[0] + 14, k[1] + 30], [k[0] + 20, k[1] + 100], [k[0] + 8, hem - 40], [k[0] - 6, hem - 40], [k[0] + 6, k[1] + 100]], 0.45, 7)] });
+                }
                 if (at) {
                     f([at(0.55, 0.2, 1, 1), at(0.6, 0.02, 1, 1), at(0.66, 0.02, 1, 1), at(0.62, 0.22, 1, 1)], LEATHER.base, F.cloth(L, LEATHER, { core: 14, lit: 6, rim: 2.4 }), { local: LEATHER.local });
                     cloth(f, [at(0.47, 0.15, 1, 1), at(0.6, 0.165), at(0.72, 0.15, 1, 1), at(0.73, 0.34), at(0.6, 0.39), at(0.47, 0.34)], LINEN, L, { core: 40, lit: 14, rim: 3 });
@@ -324,14 +361,14 @@
                 const edge = (pts, w, sd) => cloth(f, curly(ribbon(q(pts), w), 13, 26, sd), FLEECE, L, { core: 34, lit: 14, rim: 3, more: [{ paint: (c) => { const r = Motion.rng(sd), A = q(pts); for (let i = 0; i < 46; i++) { const k = r() * (A.length - 1), j = Math.floor(k), o = lp(A[j], A[Math.min(A.length - 1, j + 1)], k - j), x = o[0] + (r() - 0.5) * 50, y = o[1] + (r() - 0.5) * 30; line(c, [[x - 6, y + 2], [x - 1, y - 5], [x + 5, y], [x + 1, y + 4]], 2.2, r() < 0.5 ? '#3a3850' : '#e8cfa8', 0.5, 0.5, 0.2); } } }] });
                 edge([[-60, -944], [-74, -860], [-96, -750], [-122, -610]], 26, 'fz1'); edge([[104, -920], [152, -820], [184, -720], [196, -616]], 17, 'fz2');
             },
-            front(f, g, q, L) {
-                cloth(f, curly(q([[-116, -948], [-84, -996], [-30, -978], [30, -942], [84, -962], [116, -950], [110, -906], [60, -880], [0, -884], [-60, -900], [-104, -912]]), 16, 30, 'fzc'), FLEECE, L, { core: 50, lit: 22, more: [mul(q([[-70, -1010], [80, -1000], [76, -940], [30, -926], [-30, -944], [-74, -968]]), 0.6, 10, '#2f3048'), { paint: (c) => { const r = Motion.rng('fzd'); for (let i = 0; i < 60; i++) { const [x, y] = q.pt([lerp(-104, 108, r()), -930 + (r() - 0.5) * 76]); line(c, [[x - 6, y + 2], [x - 1, y - 5], [x + 5, y], [x + 1, y + 4]], 2.2, r() < 0.5 ? '#3a3850' : '#e8cfa8', 0.5, 0.5, 0.2); } } }] });
+            front(f, g, q, L, p) {      // the high side of the fleece is always behind her head
+                cloth(f, curly(q((p.head?.turn ?? 1) < 0 ? [[-116, -934], [-88, -952], [-34, -934], [26, -950], [78, -978], [116, -950], [110, -906], [60, -880], [0, -884], [-60, -900], [-104, -912]] : [[-116, -948], [-84, -996], [-30, -978], [30, -942], [84, -962], [116, -950], [110, -906], [60, -880], [0, -884], [-60, -900], [-104, -912]]), 16, 30, 'fzc'), FLEECE, L, { core: 50, lit: 22, more: [mul(q([[-70, -1010], [80, -1000], [76, -940], [30, -926], [-30, -944], [-74, -968]]), 0.6, 10, '#2f3048'), { paint: (c) => { const r = Motion.rng('fzd'); for (let i = 0; i < 60; i++) { const [x, y] = q.pt([lerp(-104, 108, r()), -930 + (r() - 0.5) * 76]); line(c, [[x - 6, y + 2], [x - 1, y - 5], [x + 5, y], [x + 1, y + 4]], 2.2, r() < 0.5 ? '#3a3850' : '#e8cfa8', 0.5, 0.5, 0.2); } } }] });
             },
-            near(f, g, q, L, p) {      // the sheepskin has no sleeves: hide over the shoulder, and the fleece turned out round the arm
-                const A = p.J.near.A, u = unit(sub(p.J.near.E, A)), n = [-u[1], u[0]], o = add(A, u, 26), at = (a, b) => add(add(o, n, a), u, b);
-                if (f.lit) { g.save(); g.clip(both(q(this.torso), [at(150, -30, 1), at(150, 80, 1), at(-150, 80, 1), at(-150, -30, 1)].map(([x, y]) => [x, y, 1]))); }
-                f([at(100, -20), at(60, 4), at(0, 12), at(-60, 4), at(-100, -20), at(-90, -90), at(0, -110), at(90, -90)], HIDE.base, F.cloth(L, HIDE, { core: 40, lit: 14, w: 0.7 }), { local: HIDE.local, fade: f.lit ? [...add(o, u, -96), ...add(o, u, -30)] : null }); if (f.lit) g.restore();
-                cloth(f, curly(ribbon([at(104, -34), at(84, -8), at(40, 10), at(0, 14), at(-40, 10), at(-84, -8), at(-104, -36)], [12, 16, 17, 17, 17, 16, 12]), 12, 24, 'fza'), FLEECE, L, { core: 30, lit: 12, rim: 3 });
+            // the sheepskin has no sleeves: its hide goes over the round of the shoulder and ends there, with the fleece turned out
+            near(f, g, q, L, p) {
+                const j = p.J.near, u = unit(sub(j.E, j.A)), n = [-u[1], u[0]], at = (a, b) => add(add(j.A, n, a), u, b);
+                stub(f, j, HIDE, L, 68, 0.2, { core: 44, lit: 20 });
+                cloth(f, curly(ribbon([at(74, 30), at(56, 44), at(28, 53), at(0, 56), at(-28, 53), at(-56, 44), at(-74, 30)], [11, 14, 15, 15, 15, 14, 11]), 10, 21, 'fza'), FLEECE, L, { core: 26, lit: 11, rim: 3, more: [{ paint: (c) => { const r = Motion.rng('fze'); for (let i = 0; i < 26; i++) { const [x, y] = at(lerp(-66, 66, r()), 48 + (r() - 0.5) * 22); line(c, [[x - 6, y + 2], [x - 1, y - 5], [x + 5, y], [x + 1, y + 4]], 2.2, r() < 0.5 ? '#3a3850' : '#e8cfa8', 0.5, 0.5, 0.2); } } }] });
             },
         });
     }
@@ -339,19 +376,35 @@
     // A nail. He has knocked on every door of the valley and hears badly out of all of them: always a little
     // bent, one flap of the cap lifted. The cape was cut for the postman before him, who was short.
     {
-        const S = SKIN.postman, STRAW = { ...M('#6a5a48'), local: '#c9a868', mid: '#9a7048', warm: '#d8a864', hot: '#ffe6b0', cool: '#a8bcd8', deep: '#33283a' }, GREEN = M('#17352c', { local: '#3f6a56', mid: '#5a5a48', warm: '#93885e', glow: '#d0a872', hot: '#f0cc8c', soft: '#27665f' }), CAPE = M('#1d4236', { local: '#4a7a62', mid: '#64664c', warm: '#a39562', glow: '#d8b078', hot: '#f6d494', soft: '#2f766c' }), HAT = M('#3b2a26', { local: '#7d5f4a', mid: '#74503a', warm: '#ac7c50', hot: '#ffd49a' }), FUR = { ...FLEECE, base: '#5f5a62', local: '#bfb09a' }, TROUS = M('#191f30', { local: '#3a4358' }), BAG = M('#472a1a', { local: '#94603a', mid: '#885232', warm: '#c08548', hot: '#ffd898' });
+        const S = SKIN.postman, STRAW = { ...M('#6a5a48'), local: '#c9a868', mid: '#9a7048', warm: '#d8a864', hot: '#ffe6b0', cool: '#a8bcd8', deep: '#33283a' }, GREEN = M('#17352c', { local: '#3f6a56', mid: '#5a5a48', warm: '#93885e', glow: '#d0a872', hot: '#f0cc8c', soft: '#27665f' }), CAPE = M('#1d4236', { local: '#4a7a62', mid: '#64664c', warm: '#a39562', glow: '#d8b078', hot: '#f6d494', soft: '#2f766c' }), SLEEVE = M('#1c4034', { local: '#46725c', mid: '#5f6248', warm: '#9c9060', glow: '#d4aa74', hot: '#f2d08e', soft: '#2f7468' }), HAT = M('#3b2a26', { local: '#7d5f4a', mid: '#74503a', warm: '#ac7c50', hot: '#ffd49a' }), FUR = { ...FLEECE, base: '#5f5a62', local: '#bfb09a' }, TROUS = M('#191f30', { local: '#3a4358' }), BAG = M('#472a1a', { local: '#94603a', mid: '#885232', warm: '#c08548', hot: '#ffd898' });
         const face = [[-40, -226], [-4, -240], [34, -232], [48, -204], [45, -174], [51, -146], [43, -106], [35, -70], [31, -38], [22, -12], [4, 0], [-14, -8], [-28, -44], [-40, -98], [-46, -162]];
         const neck = [[-26, -40, 1], [-26, 6], [-32, 56], [-40, 98, 1], [26, 102, 1], [24, 84], [31, 66], [40, 52], [34, 36], [22, 22], [16, -14, 1]];
         const nose = [[11, -186], [14, -156], [9, -130], [4, -112], [9, -100], [24, -97], [44, -92], [58, -80], [70, -70], [84, -73], [90, -88], [83, -110], [66, -134], [46, -158], [36, -174], [30, -190]];
         const flapN = [[-46, -232, 1], [-86, -232], [-128, -206], [-152, -164], [-156, -128], [-138, -118], [-114, -136], [-92, -168], [-66, -190], [-44, -192, 1]];
+        // the cap is its own thing: he can take it off (Neighbours.props.postCap)
+        const capOn = (K, g, f, lit, tl) => {
+                // a leather cap with a stub of a peak; the flap he hears with, tied half up and half forgotten
+                K.cloth([[-56, -208], [-66, -244], [-58, -280], [-26, -300], [14, -298], [44, -278], [56, -244], [54, -212], [20, -222], [-20, -218]], HAT, { core: 46, lit: 18, more: [mul([[-70, -220], [60, -222], [56, -236], [10, -238], [-40, -232]], 0.5, 6), mul([[-20, -300], [-30, -262], [-26, -222], [-16, -222], [-18, -262], [-8, -300]], 0.45, 4)] });
+                if (lit) for (const s of [[[-12, -298], [-22, -262], [-18, -224]], [[-60, -240], [0, -252], [54, -242]]]) { line(g, s, 2.2, '#1a1016', 0.6, 0.5, 0.3); line(g, shift(s, 2.4, 1), 1.1, '#d8a878', 0.4 * K.w, 0.5, 0.3); }
+                K.fur([[-60, -202], [-58, -222], [-20, -232], [24, -234], [56, -224], [58, -208], [24, -215], [-20, -211]], FUR, 'pmf', { len: 10, step: 5, core: 16, lit: 7, w: 3.6, dir: [-0.5, 0.75], rows: 2 });
+                K.cloth([[14, -224, 1], [44, -232], [72, -228, 1], [94, -210], [90, -201, 1], [62, -208], [28, -210]], HAT, { core: 18, lit: 8, more: [mul([[14, -230], [40, -232], [56, -220], [24, -212]], 0.5, 4)] });
+                const q = rot(flapN, tl, [-46, -212]);
+                K.fur(rot([[-52, -198], [-84, -182], [-106, -150], [-126, -122], [-146, -116], [-159, -134], [-153, -168], [-128, -208], [-90, -233], [-54, -233]], tl, [-46, -212]), FUR, 'pmg', { len: 12, step: 5.5, core: 18, lit: 7, w: 3.8, dir: [-0.75, 0.75], rows: 2 });
+                K.cloth(rot([[-46, -230, 1], [-86, -226], [-124, -200], [-146, -160], [-148, -132], [-136, -126], [-116, -146], [-94, -178], [-66, -200], [-44, -200, 1]], tl, [-46, -212]), HAT, { core: 24, lit: 8, more: [mul(rot([[-40, -236], [-66, -230], [-74, -196], [-44, -190]], tl, [-46, -212]), 0.6, 6)] });
+                if (lit) { const e = q[4], sw = Math.sin(K.t * 3.1 + 1) * 5; line(g, [[e[0] + 6, e[1] - 4], [e[0] - 2 + sw * 0.4, e[1] + 22], [e[0] + 6 + sw, e[1] + 46]], 4, '#5a3a28', 1, 0.5, 0.5); }
+                // the badge: a letter
+                f([[2, -272, 1], [32, -275, 1], [34, -253, 1], [4, -250, 1]], BRASS, [K.E(12, '#ffe7a8', 1, 4), { edge: [-3, 3], blur: 2, color: '#5a3418', a: 0.8 }], { local: '#d9a640' });
+                if (lit) line(g, [[4, -270], [19, -259], [31, -273]], 2, '#5a3418', 0.85, 0.5, 0.4);
+                K.snow([[-60, -262, 1], [-44, -298], [-8, -312], [32, -302], [52, -274, 1], [30, -286], [-6, -296], [-36, -284]]);
+        };
         const head = (g, h, mode) => {
             const K = kit(g, h, mode, S), { f, lit } = K, hat = h.hat !== false, tl = (h.tail ?? 0) * 0.5 + 0.03 * Math.sin(K.t * 3.1);
             if (hat) {      // the far flap, hanging
                 K.cloth([[42, -226, 1], [66, -222], [84, -190], [86, -146], [74, -118], [58, -126], [52, -160], [44, -190, 1]], HAT, { core: 22, lit: 10, more: [mul([[40, -230], [58, -220], [62, -160], [54, -120], [40, -150]], 0.6, 6)] });
             }
             // the neck: two cords and an Adam's apple that goes up and down when he has news
-            K.skin(neck, { u: 74, shade: [[[[-60, -50], [60, -50], [44, 20], [20, 34], [-10, 24], [-50, 40]], 0.9, 9]], blood: [[30, 52, 16, 14, 0, 0.5]], more: [mul([[-4, 20], [2, 60], [-6, 130], [-16, 130], [-10, 60]], 0.45, 5, '#6d3f56'), mul([[24, 66], [40, 58], [38, 74], [26, 92]], 0.6, 4, '#7c3f4a')] });
-            K.folds([[[[12, 34], [18, 70], [14, 120]], 2.2, 0.4]]);
+            if (h.neck !== false) K.skin(neck, { u: 74, shade: [[[[-60, -50], [60, -50], [44, 20], [20, 34], [-10, 24], [-50, 40]], 0.9, 9]], blood: [[30, 52, 16, 14, 0, 0.5]], more: [mul([[-4, 20], [2, 60], [-6, 130], [-16, 130], [-10, 60]], 0.45, 5, '#6d3f56'), mul([[24, 66], [40, 58], [38, 74], [26, 92]], 0.6, 4, '#7c3f4a')] });
+            if (h.neck !== false) K.folds([[[[12, 34], [18, 70], [14, 120]], 2.2, 0.4]]);
             const ear = [[-40, -164], [-56, -184], [-76, -178], [-82, -152], [-74, -122], [-58, -100], [-44, -98], [-38, -124]];
             K.skin(face, { nose, u: 100, blood: [[-20, -96, 18, 26, 0.1, 0.55], [38, -98, 10, 18, 0, 0.4]], shade: [
                 [[[-80, -260], [80, -260], [70, -210], [30, -216], [-10, -214], [-36, -190], [-44, -150], [-60, -150]], 0.9, 7],
@@ -371,19 +424,7 @@
             K.nose(nose, { fade: [20, -186, 26, -152], tip: [76, -84], k: 24, wing: [[8, -118], [5, -108], [10, -101], [20, -99]], hole: [[26, -97, 1], [34, -101], [44, -98], [50, -89, 1], [38, -92]], more: [{ mass: [[28, -186], [44, -160], [62, -138], [56, -134], [38, -152], [26, -170]], blur: 5, color: S.hot, a: 0.5 * K.w }] });
             if (lit) { const s = 0.6 + 0.4 * Math.sin(K.t * 1.7); g.save(); g.fillStyle = '#cfe6f6'; g.globalAlpha = 0.85; g.fill(shape([[74, -71, 1], [79.5, -63 + 2 * s], [76, -57 + 3 * s], [72, -62 + 2 * s]])); g.restore(); dot(g, 74.6, -63 + 2 * s, 1.2, 1.8, 0, '#ffffff'); }     // the drop
             if (hat) {
-                // a leather cap with a stub of a peak; the flap he hears with, tied half up and half forgotten
-                K.cloth([[-56, -208], [-66, -244], [-58, -280], [-26, -300], [14, -298], [44, -278], [56, -244], [54, -212], [20, -222], [-20, -218]], HAT, { core: 46, lit: 18, more: [mul([[-70, -220], [60, -222], [56, -236], [10, -238], [-40, -232]], 0.5, 6), mul([[-20, -300], [-30, -262], [-26, -222], [-16, -222], [-18, -262], [-8, -300]], 0.45, 4)] });
-                if (lit) for (const s of [[[-12, -298], [-22, -262], [-18, -224]], [[-60, -240], [0, -252], [54, -242]]]) { line(g, s, 2.2, '#1a1016', 0.6, 0.5, 0.3); line(g, shift(s, 2.4, 1), 1.1, '#d8a878', 0.4 * K.w, 0.5, 0.3); }
-                K.fur([[-60, -202], [-58, -222], [-20, -232], [24, -234], [56, -224], [58, -208], [24, -215], [-20, -211]], FUR, 'pmf', { len: 10, step: 5, core: 16, lit: 7, w: 3.6, dir: [-0.5, 0.75], rows: 2 });
-                K.cloth([[14, -224, 1], [44, -232], [72, -228, 1], [94, -210], [90, -201, 1], [62, -208], [28, -210]], HAT, { core: 18, lit: 8, more: [mul([[14, -230], [40, -232], [56, -220], [24, -212]], 0.5, 4)] });
-                const q = rot(flapN, tl, [-46, -212]);
-                K.fur(rot([[-52, -198], [-84, -182], [-106, -150], [-126, -122], [-146, -116], [-159, -134], [-153, -168], [-128, -208], [-90, -233], [-54, -233]], tl, [-46, -212]), FUR, 'pmg', { len: 12, step: 5.5, core: 18, lit: 7, w: 3.8, dir: [-0.75, 0.75], rows: 2 });
-                K.cloth(rot([[-46, -230, 1], [-86, -226], [-124, -200], [-146, -160], [-148, -132], [-136, -126], [-116, -146], [-94, -178], [-66, -200], [-44, -200, 1]], tl, [-46, -212]), HAT, { core: 24, lit: 8, more: [mul(rot([[-40, -236], [-66, -230], [-74, -196], [-44, -190]], tl, [-46, -212]), 0.6, 6)] });
-                if (lit) { const e = q[4], sw = Math.sin(K.t * 3.1 + 1) * 5; line(g, [[e[0] + 6, e[1] - 4], [e[0] - 2 + sw * 0.4, e[1] + 22], [e[0] + 6 + sw, e[1] + 46]], 4, '#5a3a28', 1, 0.5, 0.5); }
-                // the badge: a letter
-                f([[2, -272, 1], [32, -275, 1], [34, -253, 1], [4, -250, 1]], BRASS, [K.E(12, '#ffe7a8', 1, 4), { edge: [-3, 3], blur: 2, color: '#5a3418', a: 0.8 }], { local: '#d9a640' });
-                if (lit) line(g, [[4, -270], [19, -259], [31, -273]], 2, '#5a3418', 0.85, 0.5, 0.4);
-                K.snow([[-60, -262, 1], [-44, -298], [-8, -312], [32, -302], [52, -274, 1], [30, -286], [-6, -296], [-36, -284]]);
+                capOn(K, g, f, lit, tl);
             } else {
                 // bare: a long bald egg, three hairs combed across with water
                 K.skin([[-48, -186, 1], [-56, -220], [-42, -258], [-8, -276], [28, -264], [47, -230], [48, -200, 1], [30, -214], [0, -216], [-28, -206]], { u: 90, opt: { fade: lit ? [0, -192, 0, -222] : null } });
@@ -391,34 +432,42 @@
                 if (lit) for (const [a, b] of [[0, 0], [6, 7], [-7, 14]]) line(g, [[-52, -232 + b], [-28, -258 + b * 0.8], [6, -270 + a + b], [34, -252 + a + b]], 2.3, a ? '#caa56a' : '#ecd098', 0.85, 0.3, 0.05);
             }
         };
+        PROPS.postCap = (g, h = {}, mode = 'lit') => { const K = kit(g, h, mode, S); capOn(K, g, K.f, K.lit, h.tail ?? 0); };      // in the head's own frame: its brim is at y -210
         N.postman = make({
-            s: 1.0, headS: 0.94, headAt: [40, -1062], coat: GREEN, head,
+            s: 1.0, headS: 0.94, headAt: [-16, -1076], coat: GREEN, head,
+            throat: { S, root: [-5, -950], top: [4, -40], w: [26, 21, 21], apple: 11 },
             torso: [[-26, -962], [-62, -926], [-74, -850], [-66, -740], [-60, -624, 1], [48, -624, 1], [58, -740], [62, -850], [50, -926], [20, -964]],
-            shN: [-56, -888], shF: [48, -890], waistW: [-62, 50], arm: { w: [36, 30, 27], l: [272, 262], M: GREEN, mitt: M('#4a4038', { local: '#a89878', warm: '#c8a474', mid: '#8c6a4c', hot: '#ffe0b0' }), cuff: CAPE },
+            shN: [-56, -888], shF: [48, -890], waistW: [-62, 50], arm: { w: [36, 30, 27], l: [272, 262], M: SLEEVE, mitt: M('#4a4038', { local: '#a89878', warm: '#c8a474', mid: '#8c6a4c', hot: '#ffe0b0' }), cuff: CAPE },
             skirt: { len: 250, n: 3, lining: null }, leg: { w: [27, 21, 17], M: TROUS, boot: LEATHER, pts: [[-26, -92, 1], [22, -94, 1], [24, -44], [54, -22], [94, -6], [96, 21, 1], [-32, 22, 1], [-33, -10], [-28, -44]] },
-            fit(p, D) { const k = p.lean ?? 0.12; if (stands(p)) { p.neck = [p.neck[0] + 50 * k, p.neck[1] + 8 * k]; p.bulge = (p.bulge ?? -4) - 34 * k; } bell(p, [0.7, 0], [0.8, 0]); if (stands(p)) { p.waist = [p.waist[0], p.waist[1] - 14]; p.neck = [p.neck[0], p.neck[1] - 14]; } carry(p, D); rest(p, D, 0.16, 0.9); if (idle(p)) own(p, 26, -862, { rot: 0.1 }); p.head.rot = (p.head.rot ?? -0.05) + 0.16 * k; return p; },
-            behind(f, g, q, L, p) {      // the far half of the cape
-                const J = p.J.far, e = lp(J.A, J.E, 0.62), n = unit(sub(J.E, J.A));
-                p._far = [q.pt([10, -966, 1]), q.pt([56, -944]), add(add(J.A, n, 40), [n[1] * 48, -n[0] * 48]), [...add(e, [n[1] * 58, -n[0] * 58]), 1], add(e, n, 14), [...add(e, [-n[1] * 60, n[0] * 60]), 1], q.pt([40, -740, 1])];
-            },
+            fit(p, D) { const k = p.lean ?? 0.12; if (stands(p)) { p.neck = [p.neck[0] + 50 * k, p.neck[1] + 8 * k]; p.bulge = (p.bulge ?? -4) - 34 * k; } bell(p, [0.7, 0], [0.8, 0]); if (stands(p)) { p.waist = [p.waist[0], p.waist[1] - 14]; p.neck = [p.neck[0], p.neck[1] - 14]; } carry(p, D); rest(p, D, 0.16, 0.9); if (idle(p)) own(p, 12, -842, { rot: -0.42 }); p.head.rot = (p.head.rot ?? -0.05) + 0.16 * k; return p; },
+            // the bag hangs by its two rings from one strap: over the far shoulder, across the chest under the near arm to the front
+            // ring; down the back to the other. It hangs plumb, however he bends
+            behind(f, g, q, L, p) { this.strap(f, g, q.pt([26, -944]), this.rings(q)[0], L); },
+            rings(q) { const c = q.pt([-98, -622]); return [[c[0] - 66, c[1] + 4], [c[0] + 62, c[1] - 2]]; },
+            strap(f, g, a, b, L, w = 13) { if (f.mode === 'line') return line(g, [a, lp(a, b, 0.5), b], 3, '#000', 1, 0.5, 0.8); const z = [a, lp(a, b, 0.5), b].map((v) => v.slice(0, 2)); line(g, z, w, f.lit ? '#2a1810' : '#6a4630', 1, 0.5, 1); if (f.lit) { line(g, shift(z, L.d[0] * 3.4, -1), w * 0.36, '#b87a48', 0.55 * clamp(L.w) + 0.12, 0.5, 0.9); line(g, shift(z, -L.d[0] * 4.6, 0), 1.6, '#6f88a8', 0.4, 0.5, 0.8); } },
             over(f, g, q, L, p) {
-                cloth(f, p._far, CAPE, L, { core: 44, lit: 18, more: [mul([q.pt([10, -970]), q.pt([64, -950]), q.pt([72, -800]), q.pt([30, -740])], 0.55, 12)] });
-                // the bag on the hip and its strap; two letters that will be delivered in January
-                f(q([[-168, -596, 1], [-160, -640, 1], [-104, -652, 1], [-96, -604, 1]]), LINEN.base, F.cloth(L, LINEN, { core: 26, lit: 10, rim: 2.6 }), { local: LINEN.local });
-                cloth(f, q([[-184, -608, 1], [-110, -622], [-24, -606, 1], [-14, -520], [-26, -448, 1], [-110, -436], [-190, -456, 1], [-198, -530]]), BAG, L, { core: 44, lit: 16, rim: 3.4, more: [mul(q([[-24, -640], [0, -640], [0, -430], [-46, -440], [-40, -540]]), 0.6, 9)] });
-                cloth(f, q([[-190, -612, 1], [-110, -628], [-18, -610, 1], [-20, -560], [-64, -520], [-108, -508], [-160, -524], [-194, -566]]), BAG, L, { fill: mix(BAG.base, BAG.warm, 0.12), core: 36, lit: 12, rim: 3, more: [{ edge: [0, 5], blur: 3, color: BAG.deep, a: 0.7 }] });
-                f(q([[-120, -536, 1], [-96, -538, 1], [-94, -496, 1], [-118, -494, 1]]), BRASS, [{ edge: [L.d[0] * 9, L.d[1] * 9], blur: 3, color: '#ffe7a8', a: clamp(L.w) }, { edge: [-3, 4], blur: 2, color: '#5a3418', a: 0.8 }], { local: '#d9a640' });
+                for (const y of [-784, -716, -650]) button(f, q.pt([19, y]), L, 9);
+                if (f.lit) line(g, q([[8, -920], [10, -780], [6, -630]]), 2.6, '#06140f', 0.75, 0.5, 0.3);
+                // a cape for somebody shorter: it only reaches the first third of his arms, and does not meet in front
+                stub(f, p.J.far, CAPE, L, 44, 0.36, { more: [mul([q.pt([10, -970]), q.pt([60, -950]), q.pt([66, -820]), q.pt([30, -800])], 0.45, 12)], opt: { fade: null } });
+                cloth(f, q([[-34, -954, 1], [-74, -930], [-86, -880], [-84, -822, 1], [-52, -808], [-12, -812, 1], [2, -870], [8, -944, 1]]), CAPE, L, { core: 48, lit: 18, more: [mul(q([[-40, -950], [-34, -880], [-46, -806], [-60, -808], [-52, -880]]), 0.45, 7), { edge: [0, 5], blur: 3, color: CAPE.deep, a: 0.7 }] });
+                cloth(f, q([[12, -948, 1], [16, -870], [34, -812, 1], [58, -816], [74, -826, 1], [74, -890], [54, -934], [28, -956, 1]]), CAPE, L, { core: 30, lit: 14, more: [{ edge: [0, 5], blur: 3, color: CAPE.deep, a: 0.7 }] });
+                const [r0, r1] = this.rings(q); this.strap(f, g, q.pt([46, -936]), r1, L);
+                // the bag; two letters that will be delivered in January
+                const B = (z) => z.map(([x, y, k]) => [r1[0] + 18 + x, r1[1] + 6 + y, k]);
+                f(B([[-150, 12, 1], [-142, -28, 1], [-88, -38, 1], [-80, 8, 1]]), LINEN.base, F.cloth(L, LINEN, { core: 26, lit: 10, rim: 2.6 }), { local: LINEN.local });
+                cloth(f, B([[-168, 6, 1], [-92, -4], [-6, 6, 1], [4, 92], [-8, 164, 1], [-92, 178], [-174, 158, 1], [-182, 84]]), BAG, L, { core: 44, lit: 16, rim: 3.4, more: [mul(B([[-6, -20], [18, -20], [18, 182], [-28, 174], [-22, 72]]), 0.6, 9)] });
+                cloth(f, B([[-174, 2, 1], [-92, -10], [0, 4, 1], [-2, 54], [-46, 94], [-90, 106], [-142, 90], [-178, 48]]), BAG, L, { fill: mix(BAG.base, BAG.warm, 0.12), core: 36, lit: 12, rim: 3, more: [{ edge: [0, 5], blur: 3, color: BAG.deep, a: 0.7 }] });
+                f(B([[-102, 78, 1], [-78, 76, 1], [-76, 118, 1], [-100, 120, 1]]), BRASS, [{ edge: [L.d[0] * 9, L.d[1] * 9], blur: 3, color: '#ffe7a8', a: clamp(L.w) }, { edge: [-3, 4], blur: 2, color: '#5a3418', a: 0.8 }], { local: '#d9a640' });
+                for (const [x, y] of [r0, r1]) { line(g, [[x - 9, y], [x - 1, y - 9], [x + 9, y - 1], [x + 1, y + 10], [x - 9, y]], 4.6, f.lit ? mix('#7a5020', '#ffd98a', 0.7 * clamp(L.w)) : '#d9a640', 1, 0.5, 1); f([[x - 9, y + 4, 1], [x + 9, y + 4, 1], [x + 8, y + 26, 1], [x - 8, y + 26, 1]], BAG.base, F.cloth(L, BAG, { core: 8, lit: 4, rim: 2 }), { local: BAG.local }); }
             },
-            front(f, g, q, L) {      // the collar stands up round that neck and does not reach
-                cloth(f, q([[-60, -948, 1], [-58, -1000, 1], [-22, -984], [26, -972], [86, -1002, 1], [88, -944, 1], [36, -920], [-20, -926]]), CAPE, L, { core: 34, lit: 14, more: [mul(q([[-60, -1004], [60, -1000], [40, -972], [0, -968], [-40, -976]]), 0.7, 6)] });
+            collarBack(f, g, q, L) { f(q([[-46, -940, 1], [-50, -990, 1], [-34, -1006], [-6, -1012], [22, -1007], [38, -992, 1], [36, -940, 1]]), mix(CAPE.base, CAPE.deep, 0.72), [{ edge: [0, 4], blur: 1.4, color: CAPE.soft, a: 0.8 }, { edge: [L.d[0] * 12, 3], blur: 5, color: CAPE.mid, a: 0.5 * clamp(L.w) }], { local: mix(CAPE.local, '#000000', 0.35) }); },
+            front(f, g, q, L) {      // the front of the collar, round the foot of the neck and a finger away from it
+                cloth(f, q([[-52, -936, 1], [-51, -992, 1], [-36, -978], [-8, -969], [6, -966, 1], [2, -930, 1], [-22, -922]]), CAPE, L, { core: 26, lit: 11 });
+                cloth(f, q([[8, -966, 1], [24, -974], [39, -994, 1], [42, -938, 1], [26, -924], [6, -930, 1]]), CAPE, L, { core: 18, lit: 9 });
+                button(f, q.pt([5, -936]), L, 9);
             },
-            near(f, g, q, L, p) {
-                const J = p.J.near, n = unit(sub(J.E, J.A)), out = [-n[1], n[0]], s = out[0] < 0 ? 1 : -1, e = lp(J.A, J.E, 0.7), a = add(e, [out[0] * s * 50, out[1] * s * 50]), b = add(e, [-out[0] * s * 58, -out[1] * s * 58]);
-                const pts = [q.pt([-52, -950, 1]), q.pt([-86, -918]), add(J.A, [out[0] * s * 52, out[1] * s * 46]), [...a, 1], add(lp(a, b, 0.5), n, 16), [...lp(b, q.pt([34, -730]), 0.34), 1], add(lp(b, q.pt([34, -730]), 0.7), [0, 12]), q.pt([54, -716, 1]), q.pt([60, -830]), q.pt([44, -930, 1]), q.pt([0, -918])];
-                cloth(f, pts, CAPE, L, { core: 70, lit: 30, more: [mul([q.pt([-10, -930]), q.pt([10, -920]), lp(b, q.pt([34, -730]), 0.5), lp(b, q.pt([34, -730]), 0.2)], 0.6, 9), mul([q.pt([-60, -920]), lp(a, b, 0.62), lp(a, b, 0.86), q.pt([-34, -920])], 0.5, 8), { edge: [0, 5], blur: 3, color: CAPE.deep, a: 0.7 }] });
-                if (f.lit) line(g, q([[-104, -646], [-70, -700], [-20, -800], [26, -926]]), 15, '#2a1810', 1, 0.5, 0.8), line(g, shift(q([[-104, -646], [-70, -700], [-20, -800], [26, -926]]), L.d[0] * 4, -1), 5, '#b87a48', 0.55 * clamp(L.w) + 0.1, 0.5, 0.8);
-                button(f, q.pt([34, -918]), L, 13);
-            },
+            near(f, g, q, L, p) { stub(f, p.J.near, CAPE, L, 48, 0.36, { more: [{ edge: [0, 5], blur: 3, color: CAPE.deep, a: 0.6 }] }); },
         });
     }
     // ================================================================= the smith
@@ -605,7 +654,7 @@
         const head = (g, h, mode) => {
             const K = kit(g, h, mode, S), { f, lit } = K;
             // a long neck of cords
-            K.skin([[-24, -40, 1], [-22, 10], [-27, 40], [-29, 66, 1], [22, 68, 1], [18, 40], [16, 20], [16, -10, 1]], { u: 64, shade: [[[[-60, -50], [50, -40], [30, 16], [4, 30], [-40, 24]], 0.85, 8]], more: [mul([[-6, 10], [2, 60], [-4, 110], [-14, 110], [-8, 60]], 0.5, 4, '#6d3f56'), mul([[12, 20], [18, 60], [22, 110], [14, 110], [10, 60]], 0.4, 4, '#6d3f56')] });
+            if (h.neck !== false) K.skin([[-24, -40, 1], [-22, 10], [-27, 40], [-29, 66, 1], [22, 68, 1], [18, 40], [16, 20], [16, -10, 1]], { u: 64, shade: [[[[-60, -50], [50, -40], [30, 16], [4, 30], [-40, 24]], 0.85, 8]], more: [mul([[-6, 10], [2, 60], [-4, 110], [-14, 110], [-8, 60]], 0.5, 4, '#6d3f56'), mul([[12, 20], [18, 60], [22, 110], [14, 110], [10, 60]], 0.4, 4, '#6d3f56')] });
             // the bun: high, wound in one piece, with the pencil through it
             f([[-66, -300, 1], [-64, -306, 1], [42, -262, 1], [40, -255, 1]], '#a8481f', [K.E(4, '#ffb45a', 0.9, 1.5)], { local: '#d07a2c' });
             f([[-66, -300, 1], [-64, -306, 1], [-78, -308, 1]], '#d8b890', [], { local: '#e8d0a8', grain: 0 });
@@ -632,7 +681,6 @@
                 g.lineWidth = 3.4; g.strokeStyle = '#5a3a1c'; g.stroke(); g.lineWidth = 2; g.strokeStyle = GOLD; g.stroke(); g.lineWidth = 1.5; g.globalAlpha = 0.25 + 0.7 * K.w; g.strokeStyle = '#ffe9a8'; g.beginPath(); g.ellipse(x, y, rx, ry, a, -1.1, 0.9); g.stroke(); g.restore(); };
             K.beside(nose, () => ring(47, -129, 14.5, 21, 0)); ring(-1, -127, 25, 23, 0.04);
             if (f.mode !== 'line') { line(g, [[23, -132], [29, -139], [34, -133]], 3, GOLD, 1, 0.5, 0.7); line(g, [[-26, -130], [-42, -136], [-58, -142]], 2.6, GOLD, 1, 0.5, 0.7); }
-            line(g, [[-60, -140], [-66, -112], [-62, -60], [-44, -10], [-34, 44], [-30, 100]], 2.4, lit ? '#20182c' : '#1b1b16', 0.95, 0.5, 0.6); if (lit) line(g, [[-59, -140], [-64.6, -112], [-60.6, -60], [-42.6, -10], [-32.6, 44], [-28.6, 100]], 1, '#b08a90', 0.6, 0.5, 0.6);
             // the hair: swept up from everywhere to the bun
             const up = (u, r) => { const x = lerp(-50, 44, u); return [[x, lerp(-132, -190, clamp(u * 2.2)) - (u > 0.7 ? (u - 0.7) * -20 : 0)], [lerp(x, -10, 0.35) - 8 * (1 - u), -214 - 6 * r()], [lerp(x, -10, 0.75), -246]]; };
             K.hair([[-46, -112, 1], [-58, -146], [-62, -184], [-50, -222], [-30, -246], [4, -250], [32, -232], [48, -202], [47, -172, 1], [36, -190], [14, -199], [-12, -195], [-32, -178], [-40, -150]], SILVER, { k: 26, more: [mul([[-50, -250], [20, -256], [10, -240], [-30, -238]], 0.6, 6)], strands: (c) => hairs(c, 'tu', 46, (u, r) => up(u, r), ['#f8f2f2', '#33304e', '#a8a0b8'], { w: 2.1 }) });
@@ -640,12 +688,14 @@
             K.snow([[-54, -290, 1], [-40, -324], [-10, -334], [20, -322], [30, -300, 1], [6, -310], [-22, -310]]);
         };
         N.teacher = make({
-            s: 0.92, headS: 0.96, headAt: [40, -1006], coat: COAT, head,
+            s: 0.92, headS: 0.96, headAt: [-30, -1072], coat: COAT, head,
+            throat: { S, root: [-3, -946], top: [0, -34], w: [19, 15, 17] },
             torso: [[-24, -958], [-66, -920], [-84, -838], [-70, -730], [-62, -624, 1], [44, -624, 1], [56, -740], [66, -840], [54, -922], [16, -960]],
-            shN: [-54, -884], shF: [46, -888], waistW: [-64, 48], arm: { w: [36, 30, 26], l: [246, 240], M: COAT, mitt: M('#4c4668', { local: '#9088a8', warm: '#c0a0a0', mid: '#80627a', hot: '#ffe0c8' }), cuff: { ...PLUM } },
+            shN: [-54, -884], shF: [60, -888], waistW: [-64, 48], arm: { w: [36, 30, 26], l: [246, 240], M: COAT, mitt: M('#4c4668', { local: '#9088a8', warm: '#c0a0a0', mid: '#80627a', hot: '#ffe0c8' }), cuff: { ...PLUM } },
             skirt: { len: 505, n: 5, lining: null }, leg: { w: [18, 15, 13], M: M('#1c1a28'), boot: M('#231a26', { local: '#4a3c48', warm: '#8a6a68' }), pts: [[-22, -100, 1], [18, -102, 1], [18, -48], [42, -24], [66, -4], [68, 20, 1], [20, 14], [-4, 20, 1], [-26, 20, 1], [-28, -10], [-24, -50]] },
-            fit(p, D) { if (stands(p)) { const k = p._tool ? 0.4 : 1; p.neck = [p.neck[0] + 26 * k, p.neck[1] + 14 * k]; p.waist = [p.waist[0] - 8, p.waist[1]]; p.bulge = (p.bulge ?? -4) - 34 * k; p.head.rot = (p.head.rot ?? -0.05) - 0.03; } else { p.bulge = (p.bulge ?? -4) - 14; } bell(p, [1.05, -0.05], [0.9, 0.06]); carry(p, D); rest(p, D, 0.12, 0.86); if (idle(p)) own(p, 26, -846, { rot: 0.1 }); if (stands(p) && p.feet) p.feet = [p.feet[0], [p.feet[1][0] - 34, ...p.feet[1].slice(1)]]; return p; },
+            fit(p, D) { if (stands(p)) { const k = p._tool ? 0.4 : 1; p.neck = [p.neck[0] + 26 * k, p.neck[1] + 14 * k]; p.waist = [p.waist[0] - 8, p.waist[1]]; p.bulge = (p.bulge ?? -4) - 34 * k; p.head.rot = (p.head.rot ?? -0.05) - 0.03; } else { p.bulge = (p.bulge ?? -4) - 14; } bell(p, [1.05, -0.05], [0.9, 0.06]); carry(p, D); rest(p, D, 0.12, 0.86); if (idle(p)) own(p, 26, -846, { rot: 0.1 }); cover(p, D); if (stands(p) && p.feet) p.feet = [p.feet[0], [p.feet[1][0] - 34, ...p.feet[1].slice(1)]]; return p; },
             over(f, g, q, L, p) {
+                lap(f, g, q, L, p, this, COAT);
                 if (stands(p)) {      // one side of the coat hangs lower than the other
                     const at = skirtAt(this, q, p);
                     cloth(f, [at(0.8, 0.0, 1, 1), at(0.98, 0, 1, 1), at(1.01, 0.4), at(1.0, 1.09, 1, 1), at(0.9, 1.115), at(0.79, 1.08, 1, 1), at(0.78, 0.5)], COAT, L, { core: 34, lit: 13, more: [{ grad: [...at(0.9, 0).slice(0, 2), ...at(0.9, 1).slice(0, 2), [[0, '#0a122600'], [1, '#0a122666']]], a: 1, mode: 'multiply' }, mul([at(0.76, 0), at(0.84, 0.5), at(0.82, 1.1), at(0.74, 1.1)], 0.5, 8)] });
@@ -656,22 +706,36 @@
                 if (f.lit) { line(g, q([[2, -900], [16, -780], [28, -628]]), 2.8, '#120c18', 0.9, 0.4, 0.4); line(g, q([[5.5, -896], [19.5, -780], [31.5, -630]]), 1.4, '#c89a80', 0.25 + 0.5 * clamp(L.w), 0.4, 0.3); }
                 for (const [x, y] of [[20, -820], [30, -752], [38, -684]]) { button(f, q.pt([x, y]), L, 8.5, '#6a5a60'); if (f.lit) line(g, q([[x - 6, y], [x - 22, y + 10], [x - 40, y + 26]]), 2.2, '#0a1226', 0.6, 0.3, 0); }
             },
-            front(f, g, q, L) {
+            // the lace goes all the way round the foot of the neck: its back half is behind it
+            collarBack(f, g, q, L) {
+                f(q([[-34, -940, 1], [-37, -980, 1], [-24, -994], [-2, -999], [20, -994], [32, -981, 1], [30, -940, 1]]), mix(LINEN.base, LINEN.deep, 0.75), [{ edge: [L.d[0] * 9, 3], blur: 4, color: LINEN.mid, a: 0.5 * clamp(L.w) }], { local: mix(LINEN.local, '#3a4668', 0.4) });
+                this.lace(g, q, L, f, 10, (u) => [-2.5 - 35 * Math.cos(u * Math.PI), -981 - 17 * Math.sin(u * Math.PI)], 4.4, 0.35);
+            },
+            lace(g, q, L, f, n, at, r, dim) { if (f.mode === 'line') return; for (let i = 0; i <= n; i++) { const [x, y] = q.pt(at(i / n)), hot = clamp((L.d[0] > 0 ? i / n : 1 - i / n) * 1.5 - 0.45) * clamp(L.w); dot(g, x, y, r, r * 0.9, 0, f.lit ? mix(mix('#8aa0c6', LINEN.hot, hot), LINEN.deep, dim) : LINEN.local); } },
+            front(f, g, q, L, p) {
+                // the cord of the glasses goes from the ear to the back of the collar, and hangs a little
+                { const v = (p.head?.turn ?? 1) < 0 ? -1 : 1, e = onHead(q, this, p)([-57, -141]), c = q.pt([v < 0 ? 31 : -34, -972]).slice(0, 2), m = add(lp(e, c, 0.62), [-15 * v, 16]), z = [e, add(lp(e, m, 0.5), [-5 * v, 4]), m, c]; line(g, z, 2.6, f.lit ? '#20182c' : '#1b1b16', 0.95, 0.5, 0.7); if (f.lit) line(g, shift(z, L.d[0] * 1.3, 0), 1, '#b08a90', 0.6, 0.5, 0.6); }
                 // a blouse with a neck as high as her opinion of the coat; the coat's wing that found no place
-                cloth(f, q([[-34, -956, 1], [-30, -1004, 1], [-2, -996], [28, -994], [54, -1000, 1], [58, -952, 1], [36, -920], [-4, -920]]), LINEN, L, { core: 34, lit: 15, rim: 3, more: [{ paint: (c) => { for (let i = 0; i < 9; i++) line(c, q([[-30 + i * 10.5, -998], [-28 + i * 10, -970], [-26 + i * 9.4, -934]]), 2.2, '#2e3a58', 0.5, 0.5, 0.3); } }, mul(q([[-40, -1010], [60, -1006], [56, -986], [10, -978], [-34, -990]]), 0.55, 5)] });
-                if (f.lit) for (let i = 0; i < 10; i++) { const [x, y] = q.pt([-29 + i * 9.1, -1001 + 7 * Math.sin(i / 9 * 3.1)]); dot(g, x, y, 5, 4.4, 0, i > 5 ? mix(LINEN.base, LINEN.hot, 0.75 * clamp(L.w)) : '#8aa0c6'); }
-                cloth(f, q([[60, -948, 1], [92, -986, 1], [96, -930], [70, -880, 1], [52, -900]]), COAT, L, { fill: mix(COAT.base, COAT.warm, 0.12), core: 20, lit: 9, rim: 3 });
+                const rimY = (x) => -979 + 13 * Math.sin((x + 37.5) / 70 * Math.PI);
+                cloth(f, q([[-39, -934, 1], [-38, -980, 1], [-22, rimY(-22)], [-2, rimY(-2)], [18, rimY(18)], [33, -981, 1], [34, -936, 1], [16, -918], [-18, -918]]), LINEN, L, { core: 26, lit: 12, rim: 2.6, more: [{ paint: (c) => { for (let i = 0; i < 9; i++) { const x = -34 + i * 8.2; line(c, q([[x, rimY(x)], [x * 1.02, -950], [x * 1.06, -922]]), 2, '#2e3a58', 0.5, 0.5, 0.3); } } }] });
+                this.lace(g, q, L, f, 10, (u) => { const x = lerp(-38, 33, u); return [x, rimY(x)]; }, 5, 0);
+                cloth(f, q([[30, -950, 1], [58, -978, 1], [70, -930], [58, -884, 1], [36, -904]]), COAT, L, { fill: mix(COAT.base, COAT.warm, 0.12), core: 20, lit: 9, rim: 3 });
                 // the far half of the shawl
                 cloth(f, q([[40, -950, 1], [70, -944], [98, -892], [92, -826], [58, -790], [22, -822, 1], [34, -880]]), PLUM, L, { core: 34, lit: 17, more: [mul(q([[36, -950], [62, -900], [46, -830], [24, -820], [30, -890]]), 0.5, 7)] });
+                this.tail(f, g, q, L);
             },
-            near(f, g, q, L, p) {      // the plum shawl: thrown round, one end over the other, a fringe with knots
-                const J = p.J.near, n = unit(sub(J.E, J.A)), o = [-n[1], n[0]], s = o[0] < 0 ? 1 : -1, e = lp(J.A, J.E, 0.64), a = add(e, [o[0] * s * 52, o[1] * s * 52]), b = add(e, [-o[0] * s * 52, -o[1] * s * 52]);
+            // the end that hangs is under the arm: the whole arm can be followed
+            tail(f, g, q, L) { const n = [0, 1];
                 const fr = (P0, P1, k, seed) => { const r = Motion.rng(seed); for (let i = 0; i <= k; i++) { const c = lp(P0, P1, i / k), d = add(c, [n[0] * 0 + (r() - 0.5) * 8, 30 + 8 * r()]); line(g, [add(c, [0, -8]), add(lp(c, d, 0.5), [3 * (r() - 0.5), 0]), d], 4.4, f.lit ? (i % 3 === 0 ? '#c0708a' : '#5a2850') : PLUM.local, 1, 0.3, 0.4); } };
-                fr(a, b, 9, 'fr1');
-                cloth(f, [q.pt([-40, -958, 1]), q.pt([-84, -930]), add(J.A, [o[0] * s * 54, o[1] * s * 48]), [...a, 1], add(lp(a, b, 0.5), n, 14), [...b, 1], lp(b, q.pt([30, -816]), 0.6), q.pt([40, -836]), q.pt([20, -886]), q.pt([-14, -940, 1])], PLUM, L, { core: 56, lit: 22, more: [mul([q.pt([-14, -930]), q.pt([10, -870]), lp(a, b, 0.95), lp(a, b, 0.7)], 0.55, 9), mul([q.pt([-60, -940]), lp(a, b, 0.42), lp(a, b, 0.58), q.pt([-44, -930])], 0.45, 7)] });
                 fr(q.pt([22, -706]), q.pt([74, -716]), 6, 'fr2');
                 cloth(f, q([[22, -850, 1], [42, -858], [60, -846, 1], [82, -780], [84, -712, 1], [50, -700], [16, -704, 1], [14, -780]]), PLUM, L, { core: 36, lit: 17, more: [mul(q([[24, -850], [44, -800], [44, -700], [26, -700], [18, -800]]), 0.55, 7), mul(q([[20, -856], [62, -852], [58, -830], [30, -826]]), 0.5, 5)] });
                 f(q([[26, -842, 1], [42, -856], [58, -842], [52, -824], [34, -824]]), '#7a8a9a', [{ edge: [L.d[0] * 10, L.d[1] * 10], blur: 3, color: '#fff0d0', a: clamp(L.w) }, { edge: [-3, 3], blur: 1.6, color: '#20243a', a: 0.8 }], { local: '#b8c4cc' });
+            },
+            near(f, g, q, L, p) {      // the plum shawl: thrown round, one end over the other, a fringe with knots
+                const J = p.J.near, n = unit(sub(J.E, J.A)), o = [-n[1], n[0]], s = o[0] < 0 ? 1 : -1, e = lp(J.A, J.E, 0.5), a = add(e, [o[0] * s * 52, o[1] * s * 52]), T0 = unit(sub(q.pt([0, -700]), q.pt([0, -900]))), fw = smooth(0.08, 0.5, T0[1] * n[0] - T0[0] * n[1]), b = add(e, [-o[0] * s * lerp(52, 40, fw), -o[1] * s * lerp(52, 40, fw)]), c1 = q.pt([30, -816]), P2 = q.pt([20, lerp(-886, -918, fw)]).slice(0, 2), out = (u, k) => { const m = lp(b, P2, u), v = unit(sub(m, lp(J.A, e, 0.3))); return add(m, v, k); };
+                const fr = (P0, P1, k, seed) => { const r = Motion.rng(seed); for (let i = 0; i <= k; i++) { const c = lp(P0, P1, i / k), d = add(c, [n[0] * 0 + (r() - 0.5) * 8, 30 + 8 * r()]); line(g, [add(c, [0, -8]), add(lp(c, d, 0.5), [3 * (r() - 0.5), 0]), d], 4.4, f.lit ? (i % 3 === 0 ? '#c0708a' : '#5a2850') : PLUM.local, 1, 0.3, 0.4); } };
+                fr(a, b, 9, 'fr1');
+                cloth(f, [q.pt([-40, -958, 1]), q.pt([-84, -930]), add(J.A, [o[0] * s * 54, o[1] * s * 48]), [...a, 1], add(lp(a, b, 0.5), n, 14), [...b, 1], lp(lp(b, c1, 0.6), out(0.36, 20), fw), lp(q.pt([40, -836]), out(0.72, 12), fw), P2, q.pt([-14, -940, 1])], PLUM, L, { core: 56, lit: 22, more: [mul([q.pt([-14, -930]), q.pt([10, -870]), lp(a, b, 0.95), lp(a, b, 0.7)], 0.55, 9), mul([q.pt([-60, -940]), lp(a, b, 0.42), lp(a, b, 0.58), q.pt([-44, -930])], 0.45, 7)] });
             },
         });
     }
@@ -817,6 +881,7 @@
                 rest(p, D, 0.18, 0.86); return p; },
             behind(f, g, q, L) { cloth(f, q([[-74, -930, 1], [-96, -1004, 1], [-50, -1010], [60, -1006], [108, -996, 1], [92, -920, 1]]), COAT, L, { fill: COAT.deep, core: 22, lit: 8 }); },
             over(f, g, q, L, p) {
+                lap(f, g, q, L, p, this, COAT);
                 const at = stands(p) ? skirtAt(this, q, p) : null;
                 if (f.lit) { if (at) line(g, [at(0.8, 0.0), at(0.82, 0.5), at(0.82, 1)], 2.6, '#06141a', 0.8, 0.4, 0.3); }
                 if (at) for (const v of [0.1, 0.3, 0.5]) button(f, at(0.88, v), L, 9.5, '#8a7a5a');
@@ -941,5 +1006,5 @@
             near(f, g, q, L, p) { cap(f, g, q, this, p.J.near, COAT, L, { neck: [[-84, -936, 1], [-108, -948]], chest: [[-44, -836], [-46, -900, 1]], k: 0.4 }); const J = p.J.near, u = unit(sub(J.W, J.E)), n = [-u[1], u[0]], z = [[-36, -26], [-34, 24], [22, 28], [24, -24]].map(([a, b]) => [...add(add(J.E, u, a + 8), n, b), 1]); cloth(f, z, M('#2c3248', { local: '#6a7490' }), L, { core: 16, lit: 6, rim: 2, w: 0.7 }); if (f.lit) for (let i = 0; i < 4; i++) for (const k of [0.2, 0.5, 0.8]) { const a = lp(z[i], z[(i + 1) % 4], k), v = unit(sub(z[(i + 1) % 4], z[i])); line(g, [add(a, [-v[1] * 7, v[0] * 7]), add(a, [v[1] * 7, -v[0] * 7])], 2.6, '#e0c090', 0.7, 0.5, 0.4); } },
         });
     }
-    root.Neighbours = { ids: ['baker', 'postman', 'smith', 'grandfather', 'teacher', 'woodcutter', 'mother', 'boy'].filter((id) => N[id]), ...N, kit, make };
+    root.Neighbours = { ids: ['baker', 'postman', 'smith', 'grandfather', 'teacher', 'woodcutter', 'mother', 'boy'].filter((id) => N[id]), ...N, kit, make, props: PROPS };
 })(window);
