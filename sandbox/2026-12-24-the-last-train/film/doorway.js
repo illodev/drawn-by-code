@@ -1,23 +1,23 @@
 // C4 · 39–42 s · the girl in her doorway, close. Set: set/village.js (doorway…). She: cast/girl.js.
 //
 // EXPOSURE (drawing n = 12 a second; film second = 39 + n / 12)
-//   n  0  39.00  chin up, mouth shut: the lamp, high on the right. She is measuring whoever carries it.
-//   n  2  39.17  a blink, and the eyes climb from the lamp to the face above it
-//   n  6  39.50  the eyes leave the face and go past it, far right: it is dark over there. What is there?
-//   n  7–9       the chin comes down after the eyes, the head goes a little further round
-//   n 11  39.92  she understands: brows, a breath in (the milk tooth). Her hand has already left.
-//   n 13         the mitten comes in from below, open
-//   n 14  40.17  the eyes go to her lantern (left); the head has not moved yet
-//   n 15  40.25  the mitten closes on the bail                                         · tin on iron
-//   n 16  40.33  off the nail; the head goes round, eyes shut, by the bottom of an arc
-//   n 17  40.42  she has it in front of her, lifted a finger more than it needs: the anticipation
-//   n 18  40.50  one shake, down: it LIGHTS (it only lights if you shake it); she flinches, eyes shut   · spark
-//   n 19–22      the flame grows, goes too far (21), comes back; the light climbs chin → cheeks → lids → fringe
-//   n 23  40.92  the eyes go back to the keeper, the head has not moved yet
-//   n 24–26      the head goes round again
-//   n 27  41.25  chin forward: decided. n 29–30 «well?» (brows, the tooth)
-//   n 32  41.67  she gathers herself: a hand's breadth back
-//   n 33–35      and goes, to the right, lantern after her. Cut on the move (D1).
+//   SURPRISE   n  0  39.00  chin up, eyes wide on whoever carries the lamp, high on the right; the lips have parted
+//              n  2         a blink (one drawing), and the eyes climb from the lamp to the face: wider, brows up, a little back
+//   SHE SEES   n  7  39.58  the eyes go where the keeper points: far right, the wood. The head has not moved yet
+//              n  8–10      the chin comes down after them, the head goes a little further round
+//              n  9  39.75  the brows climb in the middle and draw together. n 10–11 she swallows. n 12 a breath in
+//   DECIDES    n 13  40.08  a nod with the chin (its bottom); her hand has already left
+//              n 14  40.17  up from the nod, the eyes go to her lantern (left); the mitten comes in from below, in line with her sleeve
+//              n 15  40.25  the head follows, from the front; the mitten closes on the bail                · tin on iron
+//              n 16  40.33  off the nail, straight up; the head has gone round (three quarters left)      · the ring leaves the nail
+//              n 17  40.42  the arm folds, the lantern half way down, after it the head
+//              n 18  40.50  one shake, down: it LIGHTS; she flinches, eyes shut, one drawing               · spark
+//   THE LIGHT  n 19–22      the flame grows, goes too far (21), comes back; the light climbs chin → cheeks → lids → fringe; eyes wide on it
+//              n 23  40.92  the smile starts, lips together. The eyes go back to the keeper, the head has not moved yet
+//              n 24–27      the head goes round again: three quarters, front, three quarters, there
+//              n 28–31      up at the keeper, the flame in her eyes: ready. n 30 the chin goes up a little more
+//              n 32  41.67  she gathers herself: a hand's breadth back
+//              n 33–35      and goes, to the right, lantern after her. Cut on the move (D1).
 //
 // DEPTH, back to front: the room out of focus (one at the table turns round when the tin rings, n 16) · its candles · the frame
 // of the door · the nail · her lantern while it hangs, then she, with it in her hand · its light · snow.
@@ -31,33 +31,36 @@
     const step = (n, K) => K.reduce((v, [m, w]) => (n >= m ? w : v), K[0][1]);
     const FLAME = { 18: 0.3, 19: 0.4, 20: 0.75, 21: 1.3, 22: 0.9 };
     const flame = (n) => (n < 18 ? 0 : FLAME[n] ?? 1);
-    // the middle of her fist, in the picture (it carries the lantern's ring)
-    const fist = (n) => track(n, [[11, [600, 1040]], [12, [575, 930]], [13, [510, 560]], [14, [432, 276]], [15, RING], [16, [406, 230]], [17, [HELD[0] - 4, HELD[1] - 34]], [18, [HELD[0] + 2, HELD[1] + 24]], [19, [HELD[0], HELD[1] - 8]], [20, HELD], [31, [HELD[0] + 2, HELD[1] + 4]], [32, [HELD[0] - 10, HELD[1] + 14]], [33, [HELD[0] + 26, HELD[1] + 6]], [34, [HELD[0] + 138, HELD[1] - 4]], [35, [HELD[0] + 340, HELD[1] + 6]]]);
-    const swing = (n) => step(n, [[0, 0], [15, 0.02], [16, 0.1], [17, -0.09], [18, 0.05], [19, -0.05], [20, 0.03], [21, -0.015], [22, 0], [32, -0.03], [33, 0.07], [34, 0.15], [35, 0.2]]);
+    // the middle of her fist, in the picture (it carries the lantern's ring), and what the wrist bends: the arm behind it is solved (Girl.grip)
+    const fist = (n) => track(n, [[11, [612, 1050]], [12, [566, 880]], [13, [482, 610]], [14, [410, 312]], [15, RING], [16, [390, 184]], [17, [432, 352]], [18, [HELD[0] + 3, HELD[1] + 30]], [19, [HELD[0], HELD[1] - 12]], [20, [HELD[0] + 1, HELD[1] + 5]], [21, HELD], [31, [HELD[0] + 2, HELD[1] + 4]], [32, [HELD[0] - 10, HELD[1] + 14]], [33, [HELD[0] + 26, HELD[1] + 6]], [34, [HELD[0] + 138, HELD[1] - 4]], [35, [HELD[0] + 340, HELD[1] + 6]]]);
+    const BEND = [[12, 0.1], [13, -0.12], [14, -0.22], [15, -0.3], [16, -0.2], [17, -0.3], [18, -0.42], [20, -0.4], [32, -0.36], [34, 0], [35, -0.08]], REACH = [[12, 1], [13, 1.1], [14, 1.22], [15, 1.27], [16, 1.27], [17, 1.13], [18, 1]];
+    const swing = (n) => step(n, [[0, 0], [15, 0.02], [16, 0.08], [17, -0.12], [18, 0.05], [19, -0.05], [20, 0.03], [21, -0.015], [22, 0], [32, -0.03], [33, 0.07], [34, 0.15], [35, 0.2]]);
     const goX = (n) => track(n, [[31, 0], [32, -10], [33, 24], [34, 92], [35, 196]]);
 
     function pose(n) {
-        const lit = clamp(flame(n)), x = goX(n), [fx, fy] = fist(n), a = track(n, [[12, 4.4], [13, 4.25], [15, 3.75], [16, 4.05], [17, 4.45], [32, 4.45], [35, 4.75]]);
-        const mid = [(fx - X - x) / U, (fy - Y) / U], at = [mid[0] - 74 * Math.cos(a), mid[1] - 74 * Math.sin(a)], took = n >= 15;   // (the lantern itself: tin(), in front of her forearm)
-        const breath = 1.6 * Math.sin(n * 0.5), lean = track(n, [[5, 0], [9, 9], [11, 5], [12, -3], [15, -24], [17, -16], [23, -14], [27, 10], [31, 13], [32, -6], [33, 30], [34, 66], [35, 98]]), rise = track(n, [[10, 0], [12, -9], [15, -16], [17, 0], [18, 6], [20, 0], [27, -4], [30, -7], [32, 8], [33, 4], [35, 0]]);
-        const turn = step(n, [[0, 1], [8, 1.1], [9, 1.16], [13, 1.1], [15, 0.74], [16, -0.72], [17, -0.94], [18, -1], [24, -0.72], [25, 0.74], [26, 1], [27, 1.06]]);
-        return {
-            fist: { at, a, mid, took }, child: true, t: n / 12, armK: n >= 13 && n < 17 ? 1.27 : 1, room: true, waist: [-12 + lean * 0.3, -540], neck: [30 + lean, -816 + rise + breath], bulge: 5,
-            near: { at, s: -1, kind: n < 12 || took ? 'fist' : 'flat', fy: -1, rot: a, abs: 1, burn: n >= 18 },
+        const lit = clamp(flame(n)), x = goX(n), [fx, fy] = fist(n), mid = [(fx - X - x) / U, (fy - Y) / U], took = n >= 15;   // (the lantern itself: tin(), in front of her forearm)
+        const breath = 1.6 * Math.sin(n * 0.5), lean = track(n, [[1, 0], [3, -9], [6, -6], [9, 9], [11, 7], [13, 4], [15, -24], [17, -18], [23, -14], [27, 6], [31, 9], [32, -8], [33, 30], [34, 66], [35, 98]]), rise = track(n, [[1, 0], [3, -8], [6, -5], [9, 0], [11, 5], [12, -7], [13, 3], [15, -16], [16, -18], [18, 7], [20, 0], [27, -6], [31, -9], [32, 8], [33, 4], [35, 0]]);
+        const p = {
+            child: true, t: n / 12, armK: track(n, REACH), room: true, waist: [-12 + lean * 0.3, -540], neck: [30 + lean, -816 + rise + breath], bulge: 5,
+            near: { s: -1, kind: n < 13 || took ? 'fist' : 'flat', fy: -1, burn: n >= 18 },
             far: { at: [98, -444], s: 1, kind: 'fist' }, glow: n === 18 ? 0.55 : clamp(flame(n) * 0.95), glowAt: [mid[0], mid[1] + 84 * LS / U],
             L: Figure.light({ to: [0.8, -0.6], w: track(n, [[17, 1], [21, 0.62], [23, 0.62], [27, 0.8]]) }),
             head: {
-                turn, up: track(n, [[0, 0.82], [6, 0.84], [9, 0.34], [11, 0.28], [12, 0.42], [14, 0.34], [16, 0], [17, 0.02], [18, -0.06], [20, 0.04], [23, 0.06], [25, 0.1], [27, 0.86], [29, 0.72], [30, 0.84], [31, 0.74], [32, 0.58], [35, 0.5]]),
-                rot: track(n, [[0, -0.05], [9, 0.01], [12, -0.03], [14, -0.02], [16, 0.04], [17, 0.02], [18, 0.06], [19, 0.02], [24, 0.03], [27, 0.02], [30, -0.03], [32, -0.06], [33, 0.03], [35, 0.09]]),
-                look: step(n, [[0, [2.3, -1.5]], [2, [2.1, -2.2]], [3, [1.8, -2.7]], [6, [3, -0.5]], [8, [3, -0.1]], [14, [-4.6, -1.5]], [16, [1.6, 0.4]], [17, [2.1, 1.1]], [20, [2.2, 0.9]], [23, [-4.2, -1.8]], [24, [-1, -1]], [25, [2.2, -1.4]], [26, [2, -2.2]], [33, [2.6, -0.8]]]),
-                blink: step(n, [[0, 0], [2, 0.95], [3, 0.3], [4, 0], [16, 1], [17, 0.1], [18, 0.95], [19, 0.35], [20, 0], [24, 1], [25, 0.3], [26, 0], [32, 0.06], [33, 0]]),
-                brow: track(n, [[0, 0], [6, -1], [8, 1], [10, 1], [12, -7], [14, -5], [16, 1], [18, 2], [20, -4], [23, -2], [25, 1], [27, 2], [28, 2], [29, -4], [30, -5], [32, 2]]),
-                knit: track(n, [[0, 0.35], [6, 0.35], [9, 0.6], [10, 0.6], [12, -0.75], [14, -0.4], [16, 0.4], [19, 0.1], [23, 0.1], [27, 0.85], [28, 0.85], [30, 0.2], [32, 0.85]]),
-                wide: track(n, [[0, 0], [6, 0.35], [10, 0.35], [12, 1], [14, 0.7], [16, 0], [20, 0.6], [23, 0.2], [27, 0], [29, 0.4], [31, 0.1]]),
-                mouth: step(n, [[0, 'shut'], [11, 'o'], [14, 'shut'], [29, 'o'], [31, 'shut']]), near: track(n, [[23, 1], [27, 0.35]]), climb: step(n, [[0, 0], [18, 0.12], [19, 0.36], [20, 0.68], [21, 1]]),
-                tail: step(n, [[0, 0], [8, -0.12], [9, 0.08], [10, 0], [15, 0.25], [16, 0.5], [17, 0.62], [18, -0.35], [19, 0.18], [20, -0.08], [21, 0], [24, 0.4], [25, -0.45], [26, -0.6], [27, 0.3], [28, -0.14], [29, 0], [32, -0.2], [33, 0.35], [34, 0.6], [35, 0.7]]), wind: track(n, [[31, 0.12], [35, 0.8]]),
+                turn: step(n, [[0, 1], [8, 1.08], [9, 1.16], [13, 1.08], [14, 0.78], [15, 0.5], [16, -0.76], [17, -0.95], [18, -1], [24, -0.76], [25, 0.5], [26, 0.78], [27, 1], [28, 1.04]]),
+                up: track(n, [[0, 0.82], [2, 0.8], [4, 0.94], [7, 0.86], [10, 0.34], [11, 0.3], [12, 0.44], [13, -0.06], [14, 0.24], [15, 0.2], [17, 0.02], [18, -0.08], [20, 0.06], [23, 0.1], [25, 0.3], [28, 0.84], [31, 0.94], [32, 0.7], [35, 0.55]]),
+                rot: track(n, [[0, -0.05], [3, -0.08], [6, -0.06], [9, 0.02], [12, -0.02], [13, 0.07], [14, 0], [16, 0.04], [17, 0.02], [18, 0.06], [19, 0.02], [24, 0.03], [27, -0.01], [31, -0.05], [32, -0.06], [33, 0.03], [35, 0.09]]),
+                look: step(n, [[0, [2.2, -1.7]], [2, [2, -2.2]], [3, [1.8, -2.7]], [7, [3, -0.9]], [8, [3, -0.4]], [9, [3, -0.2]], [13, [2.6, 0.6]], [14, [-4.4, -1.6]], [15, [-3, -1.6]], [16, [1.8, -0.4]], [17, [2.1, 0.8]], [20, [2.2, 0.9]], [23, [-4, -1.4]], [24, [-2.4, -1.4]], [25, [2, -1.4]], [26, [2.4, -1.8]], [27, [2.1, -2.3]], [33, [2.6, -1.2]]]),
+                blink: step(n, [[0, 0], [2, 1], [3, 0], [18, 1], [19, 0]]),
+                brow: track(n, [[0, -4], [2, -4], [3, -9], [6, -8], [9, -5], [12, -6], [13, 0], [14, -4], [16, -3], [18, 1], [20, -8], [23, -6], [27, -6], [30, -7], [32, -3], [35, -4]]),
+                knit: track(n, [[0, -0.2], [6, -0.25], [8, -0.8], [9, -1], [12, -1], [13, -0.3], [14, -0.35], [18, 0], [20, -0.3], [24, -0.2], [31, -0.25], [32, 0.05], [35, 0]]),
+                wide: track(n, [[0, 0.6], [2, 0.6], [3, 1], [6, 0.95], [9, 0.6], [12, 0.75], [13, 0.2], [14, 0.4], [17, 0.3], [19, 0.7], [20, 1], [23, 0.8], [27, 0.75], [31, 0.8], [32, 0.4], [35, 0.5]]),
+                mouth: step(n, [[0, 'ah'], [10, 'press'], [12, 'ah'], [13, 'set'], [18, 'press'], [19, 'ah'], [23, 'brave']]), gape: step(n, [[0, 0.35], [3, 0.95], [5, 0.75], [7, 0.55], [9, 0.3], [12, 0.45], [19, 0.6], [21, 0.4]]),
+                near: track(n, [[23, 1], [27, 0.45]]), climb: step(n, [[0, 0], [18, 0.12], [19, 0.36], [20, 0.68], [21, 1]]),
+                tail: step(n, [[0, 0], [3, 0.12], [4, -0.05], [5, 0], [8, -0.12], [9, 0.08], [10, 0], [13, -0.25], [14, 0.2], [15, 0.4], [16, 0.55], [17, 0.5], [18, -0.35], [19, 0.18], [20, -0.08], [21, 0], [24, 0.4], [25, -0.3], [26, -0.6], [27, 0.3], [28, -0.14], [29, 0], [32, -0.2], [33, 0.35], [34, 0.6], [35, 0.7]]), wind: track(n, [[31, 0.12], [35, 0.8]]),
             },
         };
+        Object.assign(p.near, Girl.grip(p, 'near', mid, track(n, BEND)));
+        return { ...p, fist: { at: p.near.at, a: p.near.rot, mid, took } };
     }
 
     // the lantern in her fist: in front of the wrist and the sleeve, behind the fingers that hold the ring
