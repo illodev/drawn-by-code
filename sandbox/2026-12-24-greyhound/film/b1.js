@@ -121,7 +121,7 @@
         const i12 = Math.floor(t * 12 + 1e-6), i24 = Math.floor(t * 24 + 1e-6), px = o.px ?? 0;   // px: drift of what is far
         show(g, skyPlate(env)); beams(g, env, t, px * 0.4); show(g, towersPlate(env), px * 0.4); show(g, discPlate(env), px * 0.25);
         show(g, trackPlate(env, i12 % 3)); lanes(g, V0, f); prints(g, f); clods(g, V0, f);
-        show(g, terracePlate(env, i24 % 4)); show(g, standPlate(env, i12 % 4));
+        show(g, terracePlate(env, i24 % 4)); g.save(); if (o.end) { g.beginPath(); g.rect(-100, -100, o.end + 100, 1100); g.clip(); } show(g, standPlate(env, i12 % 4)); g.restore();
         posts(g, f); show(g, railPlate(env));
     }
     Film.add('B02', (g, s, sh, env) => {
@@ -129,7 +129,7 @@
         // she gains on the hare all through the shot, and takes a leap forward on the third beat
         const go = lerp(-70, 30, u) + 46 * ease(1.9, 2.5, b), X = 700 + go, Y = 812, S = her(t, K);
         g.save(); Motion.cam(g, env, 800 + 10 * u, 450 - 4 * u, 1 + 0.035 * u + 0.012 * pulse(b, 7), 0);
-        stadium(g, env, t, f, { px: -30 * u });
+        stadium(g, env, t, f, { px: -30 * u, end: X - 82 });
         Cast.shadow(g, S, X - 10, Y + 36, K, { lean: 0.5, lay: -0.16, alpha: 0.72, color: '#170b18' });
         [[3, 4, -572, -288, 0.8, 0.62], [2, 3, -432, -206, 0.87, 0.37], [1, 2, -246, -118, 0.94, 0.8]].forEach(([lv, n, dx, dy, q, lag], i) => {
             const e = echo(env, Cast.gallop(t, lag), lv, n, K * q, rot); Cast.put(g, e, X + dx * (1 + 0.1 * u) + 14 * Math.sin(b * 1.6 + i * 2), Y + dy - 6, K * q, { rot });
@@ -180,7 +180,9 @@
     const gatePlate = (env) => plate('gate', env, (A, s) => { for (let i = 0; i < 6; i++) { const x = -80 + i * 32; D.tube(A, s, [[x, -4, 4.6], [x, -254, 4.6]]); } for (const y of [-252, -132, -8]) D.tube(A, s, [[-93, y, 6], [93, y, 6]]); }, [-100, -264, 200, 268]);
 
     // the four, coming at us: a drawing of the front view by the moment of the stride
-    const front = (n, b, lag, k = 2.6, o = {}) => { const u = fract(b + lag), p = u < 0.3 ? 'front2' : u < 0.64 ? 'front3' : 'front1'; return Cast.dog('deco', p, { k, pose: { muzzle: 1, jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n], ...o } }); };
+    // in the air between lo and hi of the stride: shorter from the ground up, and lifted
+    const tuck = (b, lag, lo, hi, k) => { const u = fract(b + lag); return u >= lo && u < hi ? [0.86, k * (16 + 26 * Math.sin(Math.PI * (u - lo) / (hi - lo)))] : [1, 0]; };
+    const front = (n, b, lag, k = 2.6, o = {}) => { const u = fract(b + lag), p = u < 0.38 ? 'front2' : u < 0.6 ? 'front3' : 'front1'; return Cast.dog('deco', p, { k, pose: { muzzle: 1, jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n], ...o } }); };
     const shade = (g, x, y, w, a = 0.6) => { g.save(); g.globalAlpha *= a; const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(0, '#170b18'); G.addColorStop(0.55, 'rgba(23,11,24,.75)'); G.addColorStop(1, 'rgba(23,11,24,0)'); g.fillStyle = G; g.translate(x, y); g.scale(w, w * 0.2); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); };
 
     // back → front: sky · fan of light · gates (they rise behind the cornice) · dogs still inside · the boxes · sand · lines ·
@@ -191,26 +193,26 @@
         const kick = hit(b, 0, 2.2), z = 1.07 + 0.09 * smooth(1, 4, b) + (o.punch ?? 0.34) * (1 - out(0.1, 1.5, b)), blaze = 1 - smooth(0.05, 0.9, b);
         g.save(); Motion.cam(g, env, 800, 450, z, tilt + 0.012 * Math.sin(b * 2)); g.translate(9 * kick * Math.sin(b * 41), 12 * kick * Math.cos(b * 37));
         show(g, skyPlate(env), 0, -110); fan(g, env, 800, 300, b * 0.05, o.light * (0.55 + 0.45 * kick), 1.06, 15);
-        const up = clamp((b - o.open) / 0.17), k0 = 0.95, Gy = HZ + 205 * k0;
+        const up = clamp((b - o.open) / 0.44) ** 1.35, k0 = 0.95, Gy = HZ + 205 * k0;
         // z along the run: 1 at the gate, 0 at the lens
-        const pos = (d) => { const q = Math.max(0.0, b - o.open - d.wait) * F, zz = Math.max(0.12, 1 - d.v * q), k = k0 / zz, m = smooth(0, 1, (1 - zz) * 1.25), X = lerp(BAY(d.n) / k0, d.X, m); return { zz, k, x: 800 + X * k * (1 - 0.0), y: HZ + 205 * k }; };
+        const pos = (d) => { const q = Math.max(0.0, b - o.open - 0.26 - d.wait) * F * 1.07, zz = Math.max(0.12, 1 - d.v * q), k = k0 / zz, m = smooth(0, 1, (1 - zz) * 1.25), X = lerp(BAY(d.n) / k0, d.X, m); return { zz, k, x: 800 + X * k * (1 - 0.0), y: HZ + 205 * k }; };
         const L = o.dogs.map((d) => ({ d, p: pos(d) })).sort((a, c) => a.p.k - c.p.k);
         g.save(); g.translate(800, Gy + 2); for (let n = 1; n <= 4; n++) { g.save(); g.translate(BAY(n), 0); g.fillStyle = '#050813'; g.fillRect(-97, -262, 194, 262); const G = g.createRadialGradient(0, -120, 10, 0, -120, 150); G.addColorStop(0, `rgba(255,${lerp(214, 244, blaze)},${lerp(140, 214, blaze)},${Math.max(0.5 * up, blaze * o.light)})`); G.addColorStop(1, `rgba(${lerp(120, 236, blaze)},${lerp(60, 170, blaze)},${lerp(20, 80, blaze)},${blaze * o.light})`); g.fillStyle = G; g.fillRect(-97, -262, 194, 262); g.restore(); } g.restore();
         for (const { d, p } of L) if (p.zz > 0.995) Cast.put(g, front(d.n, 0.1, d.lag, 2.6), p.x, p.y, p.k, { mul: ['#3a3050', 0.8] });
-        g.save(); g.translate(800, Gy + 2); for (let n = 1; n <= 4; n++) { const y = -up * 300, w = clamp(up * 8) * (1 - up); for (let i = 0; i < (w > 0 ? 5 : 1); i++) { g.globalAlpha = w > 0 ? 0.3 : up < 1 ? 1 : 0.0; show(g, gatePlate(env), BAY(n), y + i * 26 * w); } } g.globalAlpha = 1; show(g, boxesPlate(env)); g.restore();
+        g.save(); g.translate(800, Gy + 2); for (let n = 1; n <= 4; n++) { const y = -up * 300; if (up >= 1) continue; for (let i = up > 0 ? 2 : 0; i >= 0; i--) { g.globalAlpha = i ? 0.2 : 1; show(g, gatePlate(env), BAY(n), y + i * 34 * Math.min(1, up * 4)); } } g.globalAlpha = 1; show(g, boxesPlate(env)); g.restore();
         g.save(); g.translate(800, HZ + 38); g.scale(1, (Gy - HZ + 2 > 0 ? 1.02 : 1)); g.beginPath(); g.rect(-1200, Gy - HZ - 38, 2400, 900); g.clip(); show(g, furrows(env)); rush(g, b * 0.42 * F, 0.9); g.restore();
         lit(g, () => { const G = g.createLinearGradient(0, Gy - 6, 0, Gy + 70); G.addColorStop(0, 'rgba(255,196,98,.55)'); G.addColorStop(1, 'rgba(255,196,98,0)'); g.fillStyle = G; g.fillRect(-100, Gy - 6, 1800, 80); }, 'screen', o.light);
         fan(g, env, 800, HZ + 60, -b * 0.07, o.light * 0.5 * kick, 1.2, 15);
         for (const { d, p } of L) {
             if (p.zz > 0.995 || p.zz <= 0.121) continue; shade(g, p.x, p.y, 70 * p.k, 0.7);
             const st = fract(b + d.lag); for (let j = 0; j < 2; j++) puff(g, env, j + d.n, p.x + (j ? 46 : -46) * p.k, p.y - (20 + 50 * st) * p.k, (130 + 190 * st) * p.k, 1 - st);
-            Cast.put(g, front(d.n, b, d.lag, d.big ?? 2.6, d.o), p.x, p.y, p.k, { rot: 0.07 * Math.sin((b + d.lag) * TAU), ...(o.grey ? { tint: o.grey } : {}) });
+            const [sy, rise] = tuck(b, d.lag, 0.38, 0.6, p.k); Cast.put(g, front(d.n, b, d.lag, d.big ?? 2.6, d.o), p.x, p.y - rise, p.k, { sy, rot: 0.07 * Math.sin((b + d.lag) * TAU), ...(o.grey ? { tint: o.grey } : {}) });
             burst(g, 'b01' + d.n, p.x, p.y, st * 0.39, { n: 120, a0: 0.35, a1: 2.8, v: 300 * p.k, g: 900 * p.k, size: 0.55 * p.k });
         }
         g.restore(); return { up, kick };
     }
     Film.add('B01', (g, s, sh, env) => {
-        const b = beatOf(sh), r = burstOut(g, env, sh, { open: 0.1, pace: 1, tilt: -0.055, light: 1, dogs: [{ n: 4, X: 330, v: 0.17, lag: 0.55, wait: 0.12 }, { n: 3, X: 60, v: 0.178, lag: 0.3, wait: 0.16 }, { n: 2, X: 250, v: 0.205, lag: 0.72, wait: 0.05 }, { n: 1, X: -26, v: 0.232, lag: 0, wait: 0, big: 4 }] });
+        const b = beatOf(sh), r = burstOut(g, env, sh, { open: 0.04, pace: 1, tilt: -0.055, light: 1, dogs: [{ n: 4, X: 330, v: 0.17, lag: 0.55, wait: 0.12 }, { n: 3, X: 60, v: 0.178, lag: 0.3, wait: 0.16 }, { n: 2, X: 250, v: 0.205, lag: 0.72, wait: 0.05 }, { n: 1, X: -26, v: 0.232, lag: 0, wait: 0, big: 4 }] });
         flash(g, 0.5 * hit(b, 0.35, 6)); paper(g, env);
     });
     Film.add('B34', (g, s, sh, env) => {
@@ -265,15 +267,21 @@
         g.save(); g.translate(-190 - 40 * u, 60); g.save(); g.translate(800, 330); g.scale(1.42, 1.42); g.translate(-800, -330); straight(g, env, b * 0.4); g.restore(); fan(g, env, 800, 300, -b * 0.06, 0.35);
         // they gain a length on every beat
         const run = [[4, 0.62, 1.3, -250, 0.55], [3, 0.72, 1.6, -30, 0.3], [2, 0.95, 2.1, -330, 0.72], [1, 1.1, 2.9, -120, 0]].map(([n, k0, k1, X, lag]) => { const q = (Math.floor(b) + smooth(0, 0.6, fract(b))) / 4, k = 1 / lerp(1 / k0, 1 / k1, q); return { n, k, lag, x: 800 + X * k * 0.9, y: 332 + 190 * k }; });
-        for (const p of run) { shade(g, p.x, p.y, 70 * p.k, 0.7); const st = fract(b + p.lag); puff(g, env, p.n, p.x, p.y - 40 * p.k * st, (130 + 130 * st) * p.k, 0.6 * (1 - st)); Cast.put(g, front(p.n, b, p.lag), p.x, p.y, p.k); burst(g, 'b03' + p.n, p.x, p.y, st * 0.39, { n: 90, a0: 0.35, a1: 2.8, v: 300 * p.k, g: 900 * p.k, size: 0.6 * p.k }); }
+        for (const p of run) { shade(g, p.x, p.y, 70 * p.k, 0.7); const st = fract(b + p.lag); puff(g, env, p.n, p.x, p.y - 40 * p.k * st, (130 + 130 * st) * p.k, 0.6 * (1 - st)); const [sy, rise] = tuck(b, p.lag, 0.38, 0.6, p.k); Cast.put(g, front(p.n, b, p.lag), p.x, p.y - rise, p.k, { sy }); burst(g, 'b03' + p.n, p.x, p.y, st * 0.39, { n: 90, a0: 0.35, a1: 2.8, v: 300 * p.k, g: 900 * p.k, size: 0.6 * p.k }); }
         g.restore();
         const hx = lerp(1010, 930, u) + 26 * hit(b, 2, 4), hy = 330 + tr, rot = -0.16 + 0.008 * Math.sin(t * 43);
         g.save(); g.translate(hx - 60, hy + 880); g.scale(3.4, 3.1); g.transform(1, 0, -0.003 * tr, 1, 0, 0); blit(g, Store.get(`b1-armbig-${Math.round(env.k * 1000)}`, () => D.metal(Cast.air, D.ARM, env.k * 2.6, { red: 0.1, upright: 1 }).c), D.ARM.box); g.restore();
         D.slip(g, hx, hy, rot, [[-640, -96, 900, 5, 0.6], [-610, 190, 1200, 7, 0.45], [-600, 60, 700, 3, 0.5]], t * 3);
         g.save(); g.translate(hx, hy); g.rotate(rot); g.scale(K, K); g.translate(-122, -50); blit(g, harePlate(env, 5.2), D.HARE.box);
-        // the flank is a bent mirror: the four are in it, small and stretched, as they come
-        g.save(); g.beginPath(); for (const p of FLANK) Galga.closed(g, p.p); g.clip(); g.globalAlpha = 0.85;
-        for (const p of run) { const k = 0.085 * p.k * (p.n === 1 ? 1.25 : 1); g.save(); g.translate(118 + (p.n === 1 ? -2 : p.n === 2 ? -34 : p.n === 3 ? 24 : 44), (p.n === 1 ? 37 : 46) + 190 * k); g.transform(1.75, -0.14, 0.12, 1, 0, 0); Cast.put(g, front(p.n, b, p.lag), 0, 0, k); g.restore(); }
+        // the flank is a bent mirror: they are drawn out along the body and leaned with it, dark as what the belly mirrors, and the
+        // lights of the chrome are laid again over them, so that they are in the metal and not on it
+        g.save(); g.beginPath(); for (const p of FLANK) Galga.closed(g, p.p); g.clip();
+        for (const p of [...run].sort((x, y) => x.k - y.k)) {
+            // [where along the body, the height at which its heads come]: the second one is in the thigh, the others in the belly
+            const [c, top] = { 1: [119, 48], 2: [76, 55], 3: [138, 53], 4: [150, 57] }[p.n], k = Math.min(0.112, 0.05 + 0.024 * p.k);
+            g.save(); g.translate(c, top + 186 * k); g.transform(2.1, -0.12, 0.35, 1, 0, 0); g.globalAlpha = 0.8; Cast.put(g, front(p.n, b, p.lag), 0, 0, k, { mul: ['#8a6a58', 0.7] }); g.restore();
+        }
+        g.save(); g.globalCompositeOperation = 'lighten'; g.globalAlpha = 0.42; blit(g, harePlate(env, 5.2), D.HARE.box); g.restore();
         g.restore(); g.restore();
         D.glint(g, hx - 40, hy - 78, 150 * (0.6 + 0.4 * Math.sin(t * 23)), 1, 0.12); D.glint(g, hx + 470, hy - 160, 90 * pulse(b, 4), 0.9, 0.2);
         air(g, s, 'b03', 16, { a: 0.5, speed: 6000 }); g.restore(); paper(g, env);
@@ -320,16 +328,18 @@
     const FELTS = [['fedora', '#6e5138', '#1c1420'], ['fedora', '#2b3a63', '#0b1024'], ['boater', '#ead9ae', '#c8161d'], ['fedora', '#8d8f94', '#22263a'], ['topper', '#2a2c3e', '#b87a2c'], ['cloche', '#b98a57', '#3a2030'], ['cloche', '#4f7c86', '#e6ab41'], ['boater', '#efe3c4', '#1d3a68'], ['fedora', '#b7a078', '#4a2a1c']];
     const hatOf = (i) => { const [sh, felt, band] = FELTS[((i % 9) + 9) % 9]; return Cast.dog('deco', once('hat' + (i % 9), () => ({ name: 'hat' + (i % 9), box: [-66, -84, 132, 104], at: [0, 0], cell: 0.8, parts: [{ n: 'crown', mat: felt, flat: 0.15, p: SHAPES[sh], bumps: sh === 'fedora' ? [[0, -46, 9, 9, 0, -2.4]] : [] }, { n: 'band', mat: band, flat: 0.3, p: sh === 'cloche' ? [[-41, -4], [-41, -14], [0, -8], [42, -14], [43, -3], [0, 5]] : [[-34, -5], [-35, -18], [0, -12], [35, -18], [34, -5], [0, 3]] }, ...(sh === 'cloche' ? [] : [{ n: 'brim', mat: felt, flat: 0.25, p: sh === 'fedora' ? BRIM : BRIM.map(([x, y]) => [x * 0.92, y * 0.72]), bumps: [[0, 4, 50, 4, 0, -2]] }])] })), { k: 1.3 }); };
     // A wall of them in perspective towards (vx, vy): rows by slope; `jump(row, i)` lifts each one, `gone(row, i)` takes it off.
-    const CROWD = once('crowd', () => { const R = Motion.rng('b1-crowd'), L = []; for (let r = 7; r >= 0; r--) { let d = 330 + 60 * R(); for (let i = 0; d < 2300; i++) { L.push({ r, i, d, felt: (R() * 9) | 0, tilt: (R() - 0.5) * 0.24, lag: R() * 0.22, j: 0.5 + 0.9 * R(), size: 0.9 + 0.25 * R(), fly: R() }); d *= 1.075 + 0.022 * R(); } } return L; });
+    // z: how far along the run (1010 / z units from the far point). `T`: how far the camera has gone; a hat that is left behind comes in again ahead.
+    const CROWD = once('crowd', () => { const R = Motion.rng('b1-crowd'), L = []; for (let r = 7; r >= 0; r--) for (let i = 0; i < 36; i++) L.push({ r, z: 0.44 + (i + 0.7 * R()) * 0.075, felt: (R() * 9) | 0, tilt: (R() - 0.5) * 0.24, lag: R() * 0.22, j: 0.5 + 0.9 * R(), size: 0.9 + 0.25 * R(), fly: R() }); return L; });
     function crowd(g, vx, vy, b, o = {}) {
-        for (const p of CROWD) {
+        const L = CROWD.map((p) => ({ ...p, d: 1010 / (0.44 + (p.z - 0.44 + (o.T ?? 0)) % 2.7) })).sort((p, q) => q.r - p.r || p.d - q.d);
+        for (const p of L) {
             const sl = 0.07 - p.r * 0.062, x = vx + p.d, y0 = vy + p.d * sl, w = p.d * 0.00118 * p.size, jump = Math.max(0, Math.sin(Math.PI * clamp(fract(b - p.lag) / 0.62))) * p.j * (o.power ?? 1), y = y0 - jump * 74 * w;
-            if (x < -90 || x > 1700) continue; if (o.gone && p.fly < o.gone) continue;
+            if (x < -90 || x > 1900) continue; if (o.gone && p.fly < o.gone) continue;
             Cast.put(g, hatOf(p.felt), x, y, w, { rot: p.tilt * (1 + jump * 1.4), mul: p.r > 5 ? ['#3c3a62', 0.88] : p.r > 2 ? ['#8a7484', 0.72] : ['#d9b98a', 0.5] });
         }
     }
     const THROWN = once('thrown', () => { const R = Motion.rng('b1-thrown'); return Array.from({ length: 34 }, () => ({ x: 120 + 1500 * R(), y: 330 + 170 * R(), v: 640 + 620 * R(), dx: (R() - 0.5) * 420, t: R() * 0.35, felt: (R() * 9) | 0, spin: (R() - 0.5) * 12, k: 0.8 + 1.1 * R() ** 2 })).map((p) => (p.k > 1.35 ? { ...p, dx: p.dx * 0.4, x: p.x < 860 ? p.x * 0.62 - 40 : 1500 + (p.x - 860) * 0.2 } : p)).sort((a, c) => a.k - c.k); });
-    function thrown(g, u, near) { for (const p of THROWN) { const q = u - p.t; if (q < 0 || (p.k > 1.35) !== near) continue; const x = p.x + p.dx * q, y = p.y - p.v * q + 520 * q * q; if (y > 1000) continue; Cast.put(g, hatOf(p.felt), x, y, p.k, { rot: 0.95 * Math.sin(p.spin * q * 0.55) + p.dx * 0.0007, sy: 0.84 + 0.16 * Math.cos(p.spin * q * 1.3) }); } }
+    function thrown(g, u, near, T = 0) { const m = 1 / (1 + 0.8 * T); for (const p of THROWN) { const q = u - p.t; if (q < 0 || (p.k > 1.35) !== near) continue; const x = p.x + p.dx * q, y = p.y - p.v * q + 520 * q * q; if (y > 1000) continue; Cast.put(g, hatOf(p.felt), FV[0] + (x - FV[0]) * m, FV[1] + (y - FV[1]) * m, p.k * m, { rot: 0.95 * Math.sin(p.spin * q * 0.55) + p.dx * 0.0007, sy: 0.84 + 0.16 * Math.cos(p.spin * q * 1.3) }); } }
 
     // ---- B09 · the finish --------------------------------------------------------------------------------
     // back → front: night, beams · hats, eight rows · flashes · thrown hats (far) · the wall and its rail · sand, its lines · the white line ·
@@ -341,7 +351,6 @@
         A.per(s, [-48, 300, 1696, 648], (x, y, o, ix, iy) => { const d = Math.max(6, x - FV[0]), sl = (y - FV[1]) / d; if (sl < 0.13) return 0; const c = (sl - 0.13) / 0.052 + 40, i = Math.floor(c), u = c - i, e = A.dot(ix, iy, 81); let t = lerp(0.86, 0.4, 1 - Math.exp(-u * 2.4)) + 0.1 * (D.hash(i, 5, 9) - 0.5) + (e - 0.5) * 0.26 * smooth(0.05, 0.35, u) * smooth(0.98, 0.5, u); const q = c * 9, f = q - Math.floor(q); t += 0.09 * smooth(0.12, 0.5, 1 / (0.052 * 1000 / d)) * 0 + 0.07 * (f < 0.24 ? 1 - f * 7 : -0.6 + f) * smooth(180, 700, d); t += 0.1 * (noise(x * 0.7, y * 0.9, 31) - 0.5) + (noise(Math.log(d) * 9, i * 7.7, 55) - 0.5) * 0.14; const L = 0.42 + 0.72 * Math.exp(-(((x - 900) / 640) ** 2) - ((y - 690) / 300) ** 2); D.SAND(t * (0.28 + 0.8 * L), o); return 1; }, 7);
         const w = band(0.045, 0.132); g.fillStyle = '#0d1a3d'; g.beginPath(); w(g); g.fill(); A.spray(s, A.edge(w, 30, [0, -1], 0.9), { color: '#2c5680', grain: 0.45, box, cut: w }); A.spray(s, A.edge(w, 26, [0, 1], 0.8), { color: '#060b1e', grain: 0.45, box, cut: w });
         for (const [a, e, c] of [[0.062, 0.006, '#ffe2a0'], [0.074, 0.004, '#c78a37'], [0.084, 0.003, '#7d5426']]) { g.fillStyle = c; g.beginPath(); band(a, a + e)(g); g.fill(); }
-        for (let d = 130; d < 2000; d *= 1.32) for (let j = 0; j < 7; j++) { const a0 = Math.PI * (j + 0.12) / 7, a1 = Math.PI * (j + 0.88) / 7, c = P(d, 0.127), r = d * 0.036, r1 = d * 0.012; g.fillStyle = j % 2 ? '#b87a2c' : '#e6ab41'; g.globalAlpha = 0.85; g.beginPath(); poly([[c[0] - Math.cos(a0) * r1, c[1] - Math.sin(a0) * r1], [c[0] - Math.cos(a0) * r, c[1] - Math.sin(a0) * r], [c[0] - Math.cos(a1) * r, c[1] - Math.sin(a1) * r], [c[0] - Math.cos(a1) * r1, c[1] - Math.sin(a1) * r1]])(g); g.fill(); g.globalAlpha = 1; }
         D.tube(A, s, [[...P(30, 0.036), 1], [...P(700, 0.036), 11], [...P(2000, 0.036), 30]]);
     }, [-48, 290, 1696, 658]);
     const standBack = (env) => plate('standback', env, (A, s, box) => { const g = s.g; g.fillStyle = '#0a1434'; g.beginPath(); poly([[FV[0], FV[1]], [1700, FV[1] - 1760 * 0.44], [1700, FV[1] + 1760 * 0.1]])(g); g.fill(); for (let r = 0; r < 8; r++) { const sl = 0.085 - r * 0.062, e = poly([[FV[0], FV[1]], [1700, FV[1] + 1760 * sl], [1700, FV[1] + 1760 * (sl - 0.03)]]); g.fillStyle = r % 2 ? '#16244c' : '#0c1636'; g.beginPath(); e(g); g.fill(); A.spray(s, A.edge(e, 14, [0, -1], 0.6), { color: '#8a5a2c', grain: 0.5, box }); } });
@@ -352,32 +361,34 @@
         g.save(); g.translate(0, -640); for (let i = 0; i < 32; i++) { g.save(); g.rotate(i * TAU / 32); g.fillStyle = i % 2 ? '#e6ab41' : '#f8ecd2'; g.beginPath(); poly([[-4.5, -62], [4.5, -62], [i % 2 ? 6 : 9, i % 2 ? -92 : -112], [i % 2 ? -6 : -9, i % 2 ? -92 : -112]])(g); g.fill(); g.restore(); } g.restore();
         D.moon(A, s, { x: 0, y: -640, r: 60 }); D.tube(A, s, Array.from({ length: 41 }, (_, i) => [Math.cos(i / 40 * TAU) * 62, -640 + Math.sin(i / 40 * TAU) * 62, 5]));
     }, [-125, -765, 250, 770]);
+    function wallSuns(g, T) { for (let n = 0; n < 9; n++) { const d = 1010 / (0.5 + (n * 0.42 + T) % 3.78); for (let j = 0; j < 7; j++) { const a0 = Math.PI * (j + 0.12) / 7, a1 = Math.PI * (j + 0.88) / 7, c = [FV[0] + d, FV[1] + d * 0.127], r = d * 0.036, q = d * 0.012; poly2(g, [[c[0] - Math.cos(a0) * q, c[1] - Math.sin(a0) * q], [c[0] - Math.cos(a0) * r, c[1] - Math.sin(a0) * r], [c[0] - Math.cos(a1) * r, c[1] - Math.sin(a1) * r], [c[0] - Math.cos(a1) * q, c[1] - Math.sin(a1) * q]], j % 2 ? '#a06b2a' : '#cf993c', 0.9); } } }
     // the ground line at depth z (1 at the finish): where a dog of the race stands and how big she is
     const lane9 = (z, lane = 0) => ({ x: FV[0] + 1010 / z, y: FV[1] + (470 - lane * 120) / z, k: 2.55 * (1 - lane * 0.17) / z });
     const stripe = (g, a = 1) => { const A0 = [1168, 502], B0 = [842, 960], C0 = [928, 960], D0 = [1196, 502]; poly2(g, [A0, D0, C0, B0], '#fff6de', a * 0.95); poly2(g, [[A0[0] - 10, A0[1]], A0, B0, [B0[0] - 34, B0[1]]], '#2b1a22', a * 0.45); };
     Film.add('B09', (g, s, sh, env) => {
-        const b = beatOf(sh), HITB = 3, slow = b < HITB ? 0 : 1, sb = b < HITB ? b : HITB + (b - HITB) * 0.36;   // after the line, a third of the speed
-        const wow = hit(b, HITB, 1.1), sinceS = (b - HITB) * 60 / 154;
-        g.save(); Motion.cam(g, env, 800 + 40 * smooth(0, 8, b), 450 - 10 * wow, 1.06 + 0.05 * hit(b, HITB, 2) + 0.05 * smooth(3, 8, b), -0.045); g.translate(8 * wow * Math.sin(b * 43), 8 * wow * Math.cos(b * 39));
+        const b = beatOf(sh), HITB = 3, q = b - HITB, won = q >= 0, wow = hit(b, HITB, 1.1), sinceS = q * 60 / 154;
+        // T: how far the world has gone by. She comes up to the line, her nose is on it on the beat, and from there the camera goes with her:
+        // the line, its pylon, the wall and the hats are left behind her, and the others cross it in their turn.
+        const TAU0 = 0.3, T = 0.05 * b + (won ? 0.82 * (q - TAU0 * (1 - Math.exp(-q / TAU0))) : 0), Zl = 0.85 + T, m = 1 / Zl;
+        const zHer = won ? 1.115 - 0.12 * (1 - Math.exp(-q / 0.25)) - 0.016 * q : 1.115 - q * 0.545;
+        g.save(); Motion.cam(g, env, 800 + 40 * smooth(0, 8, b), 450 - 10 * wow, 1.06 + 0.05 * hit(b, HITB, 2) + 0.03 * smooth(3, 8, b), -0.045); g.translate(8 * wow * Math.sin(b * 43), 8 * wow * Math.cos(b * 39));
         show(g, skyPlate(env), 0, -60); fan(g, env, FV[0], FV[1], b * 0.03, 0.8, 1.5); show(g, standBack(env));
-        crowd(g, FV[0], FV[1], b, { power: slow ? 1.5 : 0.35, gone: slow ? 0.2 : 0 });
-        for (let i = 0; i < 16; i++) { const u = fract(b * (slow ? 1.1 : 0.4) + i * 0.379), a = Math.exp(-u * 8), h = D.hash(i, Math.floor(b * (slow ? 1.1 : 0.4) + i * 0.379), 3), q = D.hash(i, Math.floor(b * (slow ? 1.1 : 0.4) + i * 0.379), 4), d = 300 + 1350 * h; if (a > 0.04) D.glint(g, FV[0] + d, FV[1] - d * 0.34 * q, 50 + d * 0.1, a, 0.3); }
-        if (slow) thrown(g, sinceS, false);
-        show(g, homePlate(env)); stripe(g);
-        // lines on the sand that run to the far point
-        for (const p of RUSH) { const d0 = 1900 * fract(p.u + p.X - sb * 0.55) ** 1.6 + 30, d1 = d0 * (1 - p.l * (slow ? 0.4 : 1)), sl = 0.16 + Math.abs(p.X) * 0.16; poly2(g, [[FV[0] + d0, FV[1] + d0 * sl - p.w * d0 / 1100], [FV[0] + d1, FV[1] + d1 * sl], [FV[0] + d0, FV[1] + d0 * sl + p.w * d0 / 1100]], p.c, p.a); }
-        g.save(); g.translate(1182, 508); show(g, pylon(env)); g.restore();
-        // she reaches the line exactly on the beat; the others are still coming
-        const zAt = (off, v = 1) => { const q = sb - HITB; return q < 0 ? 1.115 + off - q * 0.5 * v : Math.max(0.5, 1.115 + off * (1 - 0.1 * q) - q * 0.105 * v); };
-        const run = [[4, 1.5, 2.3, 0.55], [3, 0.95, 1.4, 0.3], [2, 0.42, 0.7, 0.72], [1, 0, 0, 0]].map(([n, off, lane, lag]) => ({ n, lag, ...lane9(zAt(off), lane) }));
+        crowd(g, FV[0], FV[1], b, { power: won ? 1.5 : 0.35, gone: won ? 0.2 : 0, T });
+        const fl = b * (won ? 1.1 : 0.4); for (let i = 0; i < 16; i++) { const v = fl + i * 0.379, n = Math.floor(v), a = Math.exp(-fract(v) * 8), h = D.hash(i, n, 3), w = D.hash(i, n, 4), d = 300 + 1350 * h; if (a > 0.04) D.glint(g, FV[0] + d, FV[1] - d * 0.34 * w, 50 + d * 0.1, a, 0.3); }
+        if (won) thrown(g, sinceS, false, T - 0.15);
+        show(g, homePlate(env)); wallSuns(g, T);
+        // what lies on the sand: long scratches and scuffs, that go by as the wall does
+        for (const p of RUSH) { const z0 = 0.5 + (p.u * 2.4 + Math.abs(p.X) + T) % 2.4, z1 = z0 + p.l * 0.9, d0 = 1010 / z0, d1 = 1010 / z1, sl = 0.16 + Math.abs(p.X) * 0.2; poly2(g, [[FV[0] + d0, FV[1] + d0 * sl], [FV[0] + d0 * 0.9 + d1 * 0.1, FV[1] + (d0 * 0.9 + d1 * 0.1) * sl - p.w * d0 / 900], [FV[0] + d1, FV[1] + d1 * sl], [FV[0] + d0 * 0.9 + d1 * 0.1, FV[1] + (d0 * 0.9 + d1 * 0.1) * sl + p.w * d0 / 900]], p.c, p.a); }
+        g.save(); g.translate(FV[0], FV[1]); g.scale(m, m); g.translate(-FV[0], -FV[1]); stripe(g); g.translate(1182, 508); show(g, pylon(env)); g.restore();
+        const run = [[4, 1.5, 2.3, 0.55], [3, 0.95, 1.4, 0.3], [2, 0.42, 0.7, 0.72], [1, 0, 0, 0]].map(([n, off, lane, lag]) => ({ n, lag, ...lane9(zHer + off * (1 + (won ? 0.07 * q : 0)), lane) }));
         for (const p of run) {
-            const pose = Cast.GALLOP[Math.floor(fract(sb + p.lag) * 8 + 1e-6) % 8], S = p.n === 1 ? her(0, 3.3, { pose }) : rival(p.n, 0, 2.2, { pose }), st = fract(sb + p.lag);
+            const pose = Cast.GALLOP[Math.floor(fract(b + p.lag) * 8 + 1e-6) % 8], S = p.n === 1 ? her(0, 3.3, { pose }) : rival(p.n, 0, 2.2, { pose }), st = fract(b + p.lag);
             Cast.shadow(g, S, p.x, p.y, p.k, { lean: 0.6, lay: -0.14, alpha: 0.6, color: '#170b18' });
-            puff(g, env, p.n, p.x - (170 + 160 * st) * p.k, p.y - 26 * p.k * st, (120 + 190 * st) * p.k, 0.8 * (1 - st));
-            Cast.put(g, S, p.x, p.y, p.k, { rot: 0.035 }); burst(g, 'b09' + p.n, p.x - 150 * p.k, p.y, fract(sb + p.lag + 0.25) * 0.39, { n: 200, drift: slow ? 100 : 500, v: 330 * p.k, g: 700 * p.k, size: 0.45 * p.k });
+            puff(g, env, p.n, p.x - (170 + (won ? 420 : 160) * st) * p.k, p.y - 26 * p.k * st, (120 + 190 * st) * p.k, 0.8 * (1 - st));
+            Cast.put(g, S, p.x, p.y, p.k, { rot: 0.035 }); burst(g, 'b09' + p.n, p.x - 150 * p.k, p.y, fract(b + p.lag + 0.25) * 0.39, { n: 200, drift: won ? 700 * p.k : 500, v: 330 * p.k, g: 700 * p.k, size: 0.45 * p.k });
         }
-        if (slow) thrown(g, sinceS, true);
-        g.restore(); flash(g, 0.95 * hit(b, HITB, 4.5) + 0.35 * hit(b, 4, 8) + 0.25 * hit(b, 5.5, 8)); paper(g, env);
+        if (won) thrown(g, sinceS, true, T - 0.15);
+        g.restore(); flash(g, 0.32 * hit(b, HITB, 9) + 0.2 * hit(b, 5, 9)); paper(g, env);
     });
 
     // ---- B10 · the photo finish -----------------------------------------------------------------------------
@@ -443,7 +454,7 @@
 
     // ---- B25 · beside her feet -----------------------------------------------------------------------------
     // back → front: the wall of light, low · sand that streams · shadows · her legs · sand in sheets · grains on the lens · paper
-    const LEGS = [0, 40, 430, 180];
+    const LEGS = [0, 40, 430, 212];
     Film.add('B25', (g, s, sh, env) => {
         const t = sh.t, b = beatOf(sh), u = sh.u, K = 5.6, X = lerp(420, 1130, smooth(0.1, 3.6, b)), Y = 740;
         g.save(); Motion.cam(g, env, 800, 450, 1.07, -0.05); g.translate(0, 9 * pulse(b, 8));
@@ -487,7 +498,7 @@
         for (const x of [-330, 330]) D.tube(A, s, [[x, -316, 14], [x, 272, 14]]); D.tube(A, s, [[-344, -312, 14], [344, -312, 14]]);
     }, [-860, -800, 1720, 1500]);
     const bigGate = (env) => plate('biggate', env, (A, s) => { for (let i = 0; i < 7; i++) { const x = -270 + i * 90; D.tube(A, s, [[x, -300, 10], [x, 262, 10]]); } for (const y of [-290, -20, 252]) D.tube(A, s, [[-322, y, 12], [322, y, 12]]); }, [-330, -310, 660, 590]);
-    const away = (n, b, lag, k = 2.2) => { const u = fract(b + lag), p = u < 0.3 ? 'away1' : u < 0.64 ? 'away3' : 'away2'; return Cast.dog('deco', p, { k, pose: { jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n] } }); };
+    const away = (n, b, lag, k = 2.2) => { const u = fract(b + lag), p = u < 0.42 ? 'away1' : u < 0.78 ? 'away3' : 'away2'; return Cast.dog('deco', p, { k, pose: { jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n] } }); };
     Film.add('B28', (g, s, sh, env) => {
         const t = sh.t, b = beatOf(sh), G0 = 2, q = Math.max(0, b - G0), up = clamp((b - G0) / 0.17), run = smooth(0, 0.9, q), bank = 0.10 * smooth(1.4, 4.6, q);
         g.save(); Motion.cam(g, env, 800, 450, 1.08 + 0.1 * (1 - run) + 0.03 * hit(b, G0, 3) + (q > 0 ? 0.012 * pulse(b, 5) : 0), -bank + 0.012 * Math.sin(b * 1.7)); const kick = hit(b, G0, 2.4); g.translate(10 * kick * Math.sin(b * 41), 12 * kick * Math.cos(b * 37));
@@ -500,7 +511,7 @@
         if (b > 0.7) { const [x, y, k] = rp(hd), S = Cast.dog('deco', 'hareSide', { k: 1.2 }); g.save(); D.slip(g, x - 20 * k, y - 170 * k, -0.2, [[0, 0, 300 * k, 4, 0.5 * (1 - run)]], t); Cast.put(g, S, x, y - 26 * k, 0.95 * k, { sx: 0.8 }); D.glint(g, x, y - 300 * k, 60 * k * (0.6 + 0.4 * Math.sin(t * 23)), 1, 0.12); g.restore(); }
         // the rivals, then she
         const SW = 0.2, L = [[4, 1.95, 2.3, 335, 0.55], [3, 1.5, 1.75, -380, 0.3], [2, 1.75, 1.95, -175, 0.72], [1, 2.6, 2.35, 20, 0]];
-        if (q > 0) for (const [n, k0, k1, X, lag] of L) { if (n === 1 && q < SW) continue; const k = (lerp(k0, k1, n === 1 ? smooth(0, 5, q) : clamp((Math.floor(q) + smooth(0, 0.55, fract(q))) / 6)) + (n === 1 ? 0.7 * (1 - out(SW, 1.5, q)) : 0)) * (n === 1 ? 1 : 1 - 0.12 * smooth(1, 5, q)), x = 800 + X * k * 0.95 + (n === 1 ? 24 * Math.sin(b) : 0), y = 332 + 200 * k, st = fract(b + lag); shade(g, x, y, 66 * k, 0.7); puff(g, env, n, x, y - 20 * k - 60 * st * k, (120 + 200 * st) * k, 0.75 * (1 - st)); Cast.put(g, away(n, b, lag), x, y, k); burst(g, 'b28' + n, x, y, st * 0.39, { n: 120, a0: 0.6, a1: 2.5, v: 330 * k, g: 800 * k, size: 0.6 * k }); }
+        if (q > 0) for (const [n, k0, k1, X, lag] of L) { if (n === 1 && q < SW) continue; const k = (lerp(k0, k1, n === 1 ? smooth(0, 5, q) : clamp((Math.floor(q) + smooth(0, 0.55, fract(q))) / 6)) + (n === 1 ? 0.7 * (1 - out(SW, 1.5, q)) : 0)) * (n === 1 ? 1 : 1 - 0.12 * smooth(1, 5, q)), x = 800 + X * k * 0.95 + (n === 1 ? 24 * Math.sin(b) : 0), y = 332 + 200 * k, st = fract(b + lag); shade(g, x, y, 66 * k, 0.7); puff(g, env, n, x, y - 20 * k - 60 * st * k, (120 + 200 * st) * k, 0.75 * (1 - st)); const [sy, rise] = tuck(b, lag, 0.78, 1, k); Cast.put(g, away(n, b, lag), x, y - rise, k, { sy }); burst(g, 'b28' + n, x, y, st * 0.39, { n: 120, a0: 0.6, a1: 2.5, v: 330 * k, g: 800 * k, size: 0.6 * k }); }
         g.restore();
         // the box: we are inside it until the gate flies up, then its walls go past us
         const W = 1 + 3.2 * inn(0, 1.25, q) * 1.9, gone = q > 1.5;
@@ -519,7 +530,10 @@
 
     // ---- B35 · last over the line ------------------------------------------------------------------------------
     // back → front: night, stand, sand (the side view) · the white line, the pylon · dust of the others · she · the rail's step · the shoes, who
-    // turn and go to the left, one pair a beat · paper
+    // walk out, one pair after another · paper
+    // The walk of the cast (six drawings, 500 units of ground) with a drawing between each two: twelve, STEP / 2 of ground each
+    const STEP = 500 / 6, walkStep = (n) => { const a = 'walkShoe' + ((n >> 1) + 1); if (!(n & 1)) return Cast.dog('deco', a, { k: 3.2 }); return Cast.dog('deco', once('walk' + n, () => { const A = Galga.D[a](), B = Galga.D['walkShoe' + (((n >> 1) + 1) % 6 + 1)](), mid = (p, q) => p.map((v, i) => (typeof v === 'number' && typeof q?.[i] === 'number' ? (v + q[i]) / 2 : v)), line = (p, q) => (q && p.length === q.length ? p.map((v, i) => mid(v, q[i])) : p);
+        return { ...A, name: 'walkMid' + n, parts: A.parts.map((P, i) => { const Q = B.parts[i]; return { ...P, p: line(P.p, Q.p), ...(P.bumps && Q.bumps ? { bumps: line(P.bumps, Q.bumps) } : {}) }; }), marks: A.marks.length === B.marks.length ? A.marks.map((M, i) => { const N = B.marks[i]; return M.line && N.line ? { ...M, line: line(M.line, N.line) } : M.dot && N.dot ? { ...M, dot: mid(M.dot, N.dot) } : M.fill && N.fill ? { ...M, fill: line(M.fill, N.fill) } : M; }) : [] }; }), { k: 3.2 }); };
     Film.add('B35', (g, s, sh, env) => {
         const t = sh.t, b = beatOf(sh), u = sh.u;
         g.save(); Motion.cam(g, env, 800 + 20 * u, 450, 1.05 + 0.03 * u, 0.025);
@@ -529,18 +543,22 @@
         // the others went by already: their dust, and the last of them leaving
         const x3 = 1210 + 900 * b * 0.5; if (x3 < 2000) Cast.put(g, rival(2, t, 1.6, { lag: 0.3 }), x3, 610, 1.25, { tint: ['#4c5570', 0.3] });
         for (let i = 0; i < 6; i++) puff(g, env, i, 420 + i * 210 + 60 * u, 590 - 22 * (i % 3) - 30 * u, 330 + 60 * u, 0.55 * (1 - 0.5 * u));
-        // half a stride a beat: heavy; she stops running on the last beat
-        const x = lerp(250, 905, smooth(-0.6, 3.4, b)), done = b > 3.1, S = done ? Cast.dog('deco', 'pant', { number: 1, muzzle: 1, k: 1.8 }) : her(t, 1.8, { per: 0.5, o: { head: { gape: 0.9 } } });
-        Cast.shadow(g, S, x, 676, 1.62, { lean: 0.5, lay: -0.14, alpha: 0.6, color: '#170b18' }); Cast.put(g, S, x, 676, 1.62, { rot: done ? 0 : 0.03, tint: ['#4c5570', 0.12] });
+        // half a stride a beat: heavy; over the line on the fourth beat, and there she stops
+        const x = lerp(110, 905, smooth(-0.8, 4.9, b)), done = b > 4.5, S = done ? Cast.dog('deco', 'pant', { number: 1, muzzle: 1, k: 1.8 }) : her(t, 1.8, { per: 0.5, o: { head: { gape: 0.9 } } });
+        Cast.shadow(g, S, x, 676, 1.62, { lean: 0.5, lay: -0.14, alpha: 0.6, color: '#170b18' }); Cast.put(g, S, x, 676, 1.62, { sy: done ? 1 + 0.014 * Math.sin(b * TAU) : 1, rot: done ? 0 : 0.03, tint: ['#4c5570', 0.12] });
         const st = fract(b * 0.5 + 0.3); puff(g, env, 1, x - 250, 670 - 20 * st, 150 + 160 * st, 0.6 * (1 - st));
         // the step they stand on
         const G = g.createLinearGradient(0, 792, 0, 960); G.addColorStop(0, '#2a3f6a'); G.addColorStop(0.12, '#16244c'); G.addColorStop(1, '#070d22'); g.fillStyle = G; g.fillRect(-100, 792, 1800, 260); for (const [y, h, c] of [[790, 6, '#ffe2a0'], [800, 3, '#c78a37'], [880, 2, '#7d5426']]) { g.fillStyle = c; g.fillRect(-100, y, 1800, h); }
-        // pairs: [x of the first shoe, x of the second, drawing, the side they look to, beat at which they turn and leave]: all turn their backs on her
-        const P = [[1262, 1420, 'shoeOxford', -1, 1], [196, 372, 'shoeHeel', 1, 2], [-60, 116, 'shoeSpat', 1, 1.5]], K = 3.5, near = { mul: ['#8088a8', 0.35] };
-        for (const [xa, xb, d, dir, at] of P) {
-            const q = b - at, y = 850; if (q < 0.45 || d === 'shoeHeel') { const w = q > 0 ? Math.abs(1 - 2 * clamp(q / 0.4)) : 1, go = Math.max(0, q - 0.4) * 520 * dir, S1 = Cast.dog('deco', d, { k: 3.5 }); [xa, xb].forEach((x0, i) => { const step = d === 'shoeHeel' && q > 0.4 ? Math.max(0, Math.sin((q * 2 + i) * Math.PI)) : 0; shade(g, x0 - go, y + 2, 230, 0.6); Cast.put(g, S1, x0 - go, y - 22 * step, K, { flip: (dir < 0) !== (q > 0.2), sx: Math.max(0.35, w), rot: -0.09 * step * dir, ...near }); }); }
-            else { const go = (q - 0.45) * 640 * dir, c = (xa + xb) / 2 - go; for (const i of [0, 1]) { const f = (Math.floor(q * 6 + 1e-6) + i * 3) % 6; Cast.put(g, Cast.dog('deco', 'walkShoe' + (f + 1), { k: 3.2 }), c + i * 30, y - i * 6, K, { flip: dir > 0, ...(i ? near : { mul: ['#5a6288', 0.6] }) }); } }
+        // three pairs with their backs to her. On a beat each, they go: no turn, real steps, out by the side they look to.
+        const K = 3.5, Yf = 850, near = { mul: ['#8088a8', 0.35] }, far = { mul: ['#5a6288', 0.6] };
+        for (const [heel, dir, at] of [[1130, 1, 1], [236, -1, 3.5]]) {
+            // `heel`: the heel of the hind shoe. The first drawing of the walk that serves: this foot planted, the other just off the ground beside it
+            const n = b < at ? -1 : Math.floor((b - at) * 6 + 1e-6), hip = heel + dir * K * (57 + Math.max(0, n) * STEP / 2);
+            if (n < 0) for (const [o, y] of [[58, 0], [0, 6]]) { const X = heel + dir * (o + 54) * K; shade(g, X, Yf + 2, 230, 0.6); Cast.put(g, Cast.dog('deco', 'shoeOxford', { k: 3.5 }), X, Yf - (o ? 6 : 0), K, { flip: dir < 0, ...(o ? far : near) }); }
+            else if (hip > -900 && hip < 2500) for (const [ph, o] of [[10, far], [4, near]]) { shade(g, hip, Yf + 4, 300, 0.4); Cast.put(g, walkStep((ph + n) % 12), hip, Yf - (o === far ? 6 : 0), K, { flip: dir < 0, ...o }); }
         }
+        // the heels, on the second beat: each shoe planted for a beat while the leg leans over it, then a step
+        { const q = Math.max(0, b - 2), L = 330, S1 = Cast.dog('deco', 'shoeHeel', { k: 3.5 }), hx = 560 - L * q; for (const i of [1, 0]) { const v = q + (i ? 0.5 : 0) + 0.0, c = Math.floor((v + 1) / 2), f = clamp(v - (2 * c - 1)), sw = v >= 1 ? fract((v - 1) / 2) * 2 : 1.5, going = q > 0 && sw < 1, n = v < 1 ? 0 : Math.floor((v - 1) / 2) + (going ? smooth(0, 1, sw) : 1), x = 640 - i * 190 - n * 2 * L; const lean = clamp((x - 40 - hx) / 1100, -0.27, 0.27), lift = going ? 34 * Math.sin(Math.PI * sw) : 0; if (x < -500) continue; shade(g, x, Yf + 4, 230, 0.6); Cast.put(g, S1, x, Yf - (i ? 8 : 0) - lift, K, { flip: true, rot: q > 0 ? -lean : 0, ...(i ? far : near) }); } }
         g.restore(); g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.4; g.fillStyle = '#808080'; g.fillRect(0, 0, 1600, 900); g.restore(); paper(g, env);
     });
 

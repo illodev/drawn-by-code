@@ -24,7 +24,22 @@
     const where = (s, p, x, y, k, f = 1) => [x + (p[0] - s.at[0]) * k * f, y + (p[1] - s.at[1]) * k];
     const neck = (s, q, x, y, k, f) => where(s, s.d.face.P([q])[0], x, y, k, f), collar = (s, x, y, k, f = 1) => neck(s, [-14, 40], x, y, k, f), throat = (s, x, y, k, f = 1) => neck(s, [4, 55], x, y, k, f);
     // her collar: a band of leather over the neck, with a gold ring where the lead is tied (front: at the throat)
-    function band(g, s, x, y, k, f = 1, front = false, end = [5, 55], sag = [-10, 53]) { const P = (u, v) => neck(s, [u, v], x, y, k, f), a = P(-17, 37), m = P(...sag), b = P(...end), o = front ? b : a; g.save(); g.lineCap = 'butt'; for (const [c, w, d] of [['#14080a', 7.4, 0], ['#6b3218', 5.6, 0], ['#d9a066', 1.1, -1.5]]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(a[0], a[1] + d * k); g.quadraticCurveTo(m[0], m[1] + d * k, b[0], b[1] + d * k); g.stroke(); } g.strokeStyle = '#6b3c12'; g.lineWidth = 2.6 * k; g.beginPath(); g.arc(o[0], o[1] + (front ? 3 : 0) * k, 4 * k, 0, 7); g.stroke(); g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.3 * k; g.stroke(); g.restore(); }
+    // it goes right round: cut by the outline of the neck, and passing under the jaw
+    const LIMB = new Set(['tail', 'foreFar', 'hindFar', 'body', 'hind', 'fore']);
+    function band(g, s, x, y, k, f = 1, front = false) {
+        const P = (u, v) => s.d.face.P([[u, v]])[0], a = P(-26, 30), m = P(6, 69), b = P(44, 54), o = front ? P(4, 57) : P(-15, 40);
+        g.save(); g.translate(x, y); g.scale(k * f, k); g.translate(-s.at[0], -s.at[1]); g.save();
+        for (const q of s.d.parts) { if (LIMB.has(q.n) && q.n !== 'body') continue; g.beginPath(); if (q.n !== 'body') g.rect(-200, -400, 1000, 1000); Galga.closed(g, q.p); g.clip(q.n === 'body' ? 'nonzero' : 'evenodd'); }
+        for (const [c, w, d] of [['#14080a', 7.4, 0], ['#6b3218', 5.6, 0], ['#d9a066', 1.1, -1.5]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(a[0], a[1] + d); g.quadraticCurveTo(m[0], m[1] + d, b[0], b[1] + d); g.stroke(); } g.restore();
+        g.strokeStyle = '#6b3c12'; g.lineWidth = 2.6; g.beginPath(); g.arc(o[0], o[1], 4, 0, 7); g.stroke(); g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.3; g.stroke(); g.restore();
+    }
+    // A drawing between two others: trunk, legs and jacket go from one to the other point by point, the head by
+    // its own numbers. For one or two drawings (1/12 s each) where she changes her stance.
+    const between = (a, b, t) => once(`between-${a}-${b}-${t}`, () => {
+        const A = Galga.D[a]({}), B = Galga.D[b]({}), mid = (p, q) => (typeof p === 'number' && typeof q === 'number' ? lerp(p, q, t) : Array.isArray(p) && Array.isArray(q) ? q.map((v, i) => mid(p[p.length === q.length ? i : Math.round(i * (p.length - 1) / (q.length - 1))], v)) : p && q && typeof q === 'object' && typeof p === 'object' ? Object.fromEntries(Object.keys(q).map((n) => [n, mid(p[n], q[n])])) : q);
+        const h = Galga.head(mid({ rot: 0, ...A.face.o }, { rot: 0, ...B.face.o })), body = (d) => d.parts.filter((p) => LIMB.has(p.n)), parts = [...mid(body(A), body(B)), ...h.parts], all = parts.flatMap((p) => p.p), X = all.map((p) => p[0]), Y = all.map((p) => p[1]), x0 = floor(min(...X) - 9), y0 = floor(min(...Y) - 9);
+        return { name: `${a}-${b}`, at: B.at, parts, feet: mid(A.feet, B.feet), spots: mid(A.spots, B.spots), jacket: mid(A.jacket, B.jacket), cap: h.cap, face: h.face, box: [x0, y0, Math.ceil(max(...X) + 12 - x0), Math.ceil(max(...Y) + 9 - y0)] };
+    });
     // the lead: a strap of dark leather with its light; sag > 0 slack, 0 taut
     function lead(g, a, b, sag = 0, w = 5) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + sag]; g.save(); g.lineCap = 'round'; for (const [c, q, d] of [['#0a0609', 1.35, 0], ['#5a2c18', 1, 0], ['#d9a066', 0.28, -0.22]]) { g.strokeStyle = c; g.lineWidth = w * q; g.beginPath(); g.moveTo(a[0], a[1] + d * w); g.quadraticCurveTo(m[0], m[1] + d * w, b[0], b[1] + d * w); g.stroke(); } g.restore(); }
     const glints = (g, L, b) => { for (const [x, y, r, n, d = 3.5] of L) { const a = hit(b, n, d); if (a > 0.02) D.glint(g, x, y, r * (0.6 + 0.4 * a), a, 0.1); } };
@@ -333,7 +348,7 @@
     });
     // what the hubcap sees: the street, the lamps, and she in front of it, looking in
     function mirrorOf(env, pose) {
-        return once('mirror-' + pose, () => { const n = Math.round(420 * env.k), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(n / 400, n / 400); g.translate(200, 200);
+        return once('mirror-' + (pose.name ? pose.name + pose.at + pose.box : pose), () => { const n = Math.round(420 * env.k), c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.scale(n / 400, n / 400); g.translate(200, 200);
             g.fillStyle = lin(g, 0, -200, 0, 200, [[0, '#f2f4ec'], [0.18, '#a9c4d4'], [0.44, '#1d3a68'], [0.56, '#070a18'], [0.6, '#5a2d14'], [0.76, '#c98a3c'], [1, '#fbe6b4']]); g.fillRect(-200, -200, 400, 400); for (let i = 0; i < 7; i++) { g.fillStyle = '#ffd88a'; g.beginPath(); g.arc(-180 + i * 60, 6 - 4 * abs(i - 3), 4, 0, 7); g.fill(); }
             shade(g, 6, 128, 120, 16, 0.75); Cast.put(g, dog(pose, { k: 1.8 }), 0, 126, 0.92, { flip: true }); return g.getImageData(0, 0, n, n); });
     }
@@ -343,7 +358,7 @@
         g.putImageData(o, 0, 0); return c;
     }
     Film.add('B21', (g, s, sh, env) => {
-        const b = beats(s), K = 5, roll = 1 - (1 - clamp((b + 0.35) / 3.35)) ** 2.3, rock = b > 3 ? 7 * sin((b - 3) * 5) * exp(-(b - 3) * 2.4) : 0, X = -1010 + 1150 * roll + rock, Y = 812, z = 1 + 1.25 * smooth(3.1, 5.8, b);
+        const b = beats(s), pose = b < 4.36 ? 'stand' : b < 4.58 ? between('stand', 'sit', 0.36) : b < 4.8 ? between('stand', 'sit', 0.76) : 'sit', K = 5, roll = 1 - (1 - clamp((b + 0.35) / 3.35)) ** 2.3, rock = b > 3 ? 7 * sin((b - 3) * 5) * exp(-(b - 3) * 2.4) : 0, X = -1010 + 1150 * roll + rock, Y = 812, z = 1 + 1.25 * smooth(3.1, 5.8, b);
         const W = [X + (384 - 251) * K, Y + (117 - 149.5) * K], fx = lerp(800, W[0] + 120, smooth(3.1, 5.6, b)), fy = lerp(450, W[1] - 40, smooth(3.1, 5.6, b));
         g.save(); g.translate(800, 450); g.scale(z, z); g.translate(-fx, -fy);
         at(g, 0, 0, 1, 0, () => { g.translate(fx * 0.3 - 240, 0); show(g, front(env)); });
@@ -352,12 +367,12 @@
         const wk = 32.5 * K / 100, wh = thing('wheel', 4.2), turn = (X - 140) / (32.5 * K); Cast.put(g, wh, W[0], W[1], wk);
         // twelve slots in the disc, that show it rolling, and the mirror
         for (let i = 0; i < 12; i++) { const h = i / 12 * TAU + turn, p = (r, d) => [W[0] + cos(h + d) * r * wk, W[1] + sin(h + d) * r * wk]; path(g, [p(47, -0.09), p(52, -0.07), p(52, 0.07), p(47, 0.09)], '#e6ab41', 0.95); }
-        const hub = bulge(env, mirrorOf(env, b < 4.5 ? 'stand' : 'sit'), clamp((140 - X) / 900, 0, 0.5) * -1), hr = 43 * wk; g.drawImage(hub, W[0] - hr, W[1] - hr, 2 * hr, 2 * hr); g.strokeStyle = '#050914'; g.lineWidth = 2; g.beginPath(); g.arc(W[0], W[1], hr, 0, 7); g.stroke(); g.save(); g.globalAlpha = 0.85; g.fillStyle = '#fffdf4'; g.beginPath(); g.ellipse(W[0] + hr * 0.42, W[1] - hr * 0.62, hr * 0.2, hr * 0.07, 0.6, 0, 7); g.fill(); g.restore();
+        const hub = bulge(env, mirrorOf(env, pose), clamp((140 - X) / 900, 0, 0.5) * -1), hr = 43 * wk; g.drawImage(hub, W[0] - hr, W[1] - hr, 2 * hr, 2 * hr); g.strokeStyle = '#050914'; g.lineWidth = 2; g.beginPath(); g.arc(W[0], W[1], hr, 0, 7); g.stroke(); g.save(); g.globalAlpha = 0.85; g.fillStyle = '#fffdf4'; g.beginPath(); g.ellipse(W[0] + hr * 0.42, W[1] - hr * 0.62, hr * 0.2, hr * 0.07, 0.6, 0, 7); g.fill(); g.restore();
         Cast.put(g, thing('car', K, { layer: 'front' }), X, Y, K);
         // the lamp: its eye, and its light running before it over the ground
         glow(g, env, lampAt[0], lampAt[1], 190, 0.95, '#ffe6ae'); lit(g, 0.8, () => { g.translate(lampAt[0], lampAt[1]); g.rotate(0.05); g.scale(1, 1.5); show(g, beam(env)); }); glow(g, env, lampAt[0] + 520, Y + 12, 620, 0.55, '#ffd58a', 60); D.glint(g, lampAt[0] + 4, lampAt[1], 70 + 20 * pulse(b), 0.9, 0.1);
         // she: it stops beside her
-        const d = dog(b < 4.5 ? 'stand' : 'sit', { k: 3 }), dx = 1290, dy = 852, k = 1.5, n = collar(d, dx, dy, k, -1); shade(g, dx, dy + 3, 260, 20, 0.8); Cast.shadow(g, d, dx, dy, k, { flip: true, lean: -0.7, lay: 0.12, alpha: 0.5 * roll }); lead(g, n, [1610, 250], 60 * (b < 4.5 ? 1 : 0.6), 8); Cast.put(g, d, dx, dy, k, { flip: true }); band(g, d, dx, dy, k, -1);
+        const d = dog(pose, { k: 3 }), dx = 1290, dy = 852, k = 1.5, n = collar(d, dx, dy, k, -1); shade(g, dx, dy + 3, 260, 20, 0.8); Cast.shadow(g, d, dx, dy, k, { flip: true, lean: -0.7, lay: 0.12, alpha: 0.5 * roll }); lead(g, n, [1610, 250], 60 * (b < 4.5 ? 1 : 0.6), 8); Cast.put(g, d, dx, dy, k, { flip: true }); band(g, d, dx, dy, k, -1);
         g.restore(); paper(g, env);
     });
 
@@ -378,19 +393,32 @@
         g.fillStyle = lin(g, -w * 0.5, 0, w * 0.5, -w * 0.4, [[0, '#050914'], [0.6, '#111d40'], [1, mix('#111d40', rim, 0.55)]]); g.beginPath(); crown(g); g.fill(); g.save(); g.beginPath(); crown(g); g.clip(); g.strokeStyle = rim; g.lineWidth = 5; g.globalAlpha = 0.85; g.beginPath(); crown(g); g.stroke(); g.globalAlpha = 1; g.fillStyle = kind === 1 ? '#8a1c22' : '#04070f'; g.fillRect(-w, -30, 2 * w, 26); g.restore();
         g.fillStyle = lin(g, -w, 0, w, 0, [[0, '#0a1228'], [0.6, '#1a2a55'], [1, mix('#1a2a55', rim, 0.6)]]); g.beginPath(); edge(g); g.fill(); g.strokeStyle = rim; g.lineWidth = 3; g.beginPath(); g.moveTo(-w, 6); g.bezierCurveTo(-w * 0.9, -20, -w * 0.5, -8, 0, -4); g.bezierCurveTo(w * 0.5, -8, w * 0.9, -20, w, 2); g.stroke(); g.restore();
     }); });
+    // A garland that lies along the neckline of the jacket of drawing d, in that drawing's own units: two branches
+    // from a bow in the middle to the edges of the neck. 'back': the leaves that go round behind it.
+    const garland = (d, half) => {
+        const J = d.jacket.p, up = [J[5][0] - J[0][0], J[5][1] - J[0][1]], l = hypot(...up), N = [up[1] / l * 9, -up[0] / l * 9], C = Galga.open(J.slice(0, 6).map(([x, y]) => [x + N[0], y + N[1]]), 8), n = C.length - 1, parts = [], marks = [];
+        const P = (u) => { const i = clamp(u) * n, a = floor(min(i, n - 1)), p = C[a], q = C[a + 1], v = i - a; return [lerp(p[0], q[0], v), lerp(p[1], q[1], v), atan2(q[1] - p[1], q[0] - p[0])]; };
+        const leaf = (x, y, h, z) => { const co = cos(h), si = sin(h), p = [[0, 0], [7, -4.6], [16, -5.6], [25, 0, 1], [16, 5.6], [7, 4.6]].map(([u, v, w]) => [x + (u * co - v * si) * z, y + (u * si + v * co) * z, ...(w ? [w] : [])]); parts.push({ n: 'leaf', mat: '#e3a636', p, flat: 0.05 }); marks.push({ line: [p[0], [(p[0][0] + p[3][0]) / 2, (p[0][1] + p[3][1]) / 2], p[3]], w: 0.5, c: 'ink', a: 0.5 }); };
+        const M = 0.55, up0 = d.face.rot > 0.06 ? 0.31 : 0.25; if (half === 'back') { for (const [u, s] of [[up0 - 0.05, -1], [0.79, 1]]) { const [x, y, h] = P(u); leaf(x, y, h + (s < 0 ? PI + 0.75 : -0.75), 0.5); } }
+        else { for (const s of [-1, 1]) for (let i = 3; i >= 0; i--) for (const e of [-0.78, 0.78]) { const u = s < 0 ? lerp(M - 0.03, up0 + 0.02, i / 3) : lerp(M + 0.03, 0.75, i / 3), [x, y, h] = P(u); leaf(x, y, h + (s < 0 ? PI : 0) + e * (1 - 0.1 * i), 0.68 - 0.04 * i); }
+            const [x, y, h] = P(M), T = (L) => L.map(([u, v]) => [x + u * cos(h) - v * sin(h), y + u * sin(h) + v * cos(h)]); parts.push({ n: 'bow', mat: 'red', p: T([[-2, -3], [-12, -7], [-13, 5], [-2, 3]]) }, { n: 'bow', mat: 'red', p: T([[2, -3], [12, -7], [13, 5], [2, 3]]) }, { n: 'knot', mat: 'red', p: T([[-3.4, 0], [0, -3.6], [3.4, 0], [0, 3.6]]) }); }
+        return { name: 'garland', box: [J[0][0] - 40, J[0][1] - 40, 130, 130], at: d.at, cell: 0.5, parts, marks };
+    };
     Film.add('B23', (g, s, sh, env) => {
-        const b = beats(s), tug = arrive(b, 2, 0.5, 0.0), z = 1 + 0.05 * out(0, 5, b) + 0.02 * hit(b, 2, 6), up = b >= 1.86;
+        const b = beats(s), tug = arrive(b, 2, 0.5, 0.0), z = 1 + 0.05 * out(0, 5, b) + 0.02 * hit(b, 2, 6), pose = b < 1.72 ? 'stand' : b < 1.94 ? between('stand', 'proud', 0.55) : 'proud';
         g.save(); g.translate(800, 420); g.scale(z, z); g.translate(-800, -420);
         g.fillStyle = '#c9862f'; g.fillRect(-100, -100, 1800, 1100); at(g, 800, 400, 1, 0.055 * b + 0.05 * out(0, 0.4, fract(b)), () => { show(g, rays('b23-r1', env, 1000, 18, '#0d1a40', { fill: 0.56 })); g.globalAlpha = 0.6; show(g, rays('b23-r2', env, 1000, 36, '#fff0c0', { fill: 0.3 })); });
         const disc = plate('b23-disc', env, (A, q) => { D.moon(A, q, { x: 800, y: 392, r: 300 }); const e = q.g; for (const [r, w, c] of [[306, 7, '#fff0c4'], [318, 3, '#e6ab41'], [330, 12, '#12224e'], [343, 4, '#e6ab41']]) { e.strokeStyle = c; e.lineWidth = w; e.beginPath(); e.arc(800, 392, r, 0, 7); e.stroke(); } });
         shade(g, 800, 392, 480, 480, 0.6, '10,16,44'); show(g, disc);
         show(g, podium(env));
-        const X = 770, Y = 698, k = 2.12, d = dog(up ? 'proud' : 'stand', { k: 2.2 }), n = collar(d, X, Y, k);
+        const X = 770, Y = 698, k = 2.12, d = dog(pose, { k: 2.2 }), n = collar(d, X, Y, k);
         Cast.shadow(g, d, X, Y, k, { lean: -0.32, lay: 0.05, alpha: 0.6 }); shade(g, X, Y + 2, 300, 12, 0.6);
-        // the laurel drops round her neck on the second beat
-        const fall = b < 1 ? inn(0.1, 1, b) : 1, c = [n[0] + 26, n[1] + 66], ly = lerp(-160, c[1], fall) + (b >= 1 ? 10 * sin((b - 1) * 9) * exp(-(b - 1) * 4) : 0), lr = lerp(-0.7, 0.5, fall), lk = 1.42;
-        const wreath = (half) => { g.save(); g.translate(c[0], ly); g.rotate(lr); g.scale(1, 0.7); Cast.put(g, thing('laurel', 2.2, { half }), 0, 0, lk); g.restore(); };
-        wreath('back'); lead(g, n, [n[0] + lerp(120, 34, tug), -80], lerp(90, 0, tug), 8); Cast.put(g, d, X, Y, k); band(g, d, X, Y, k, 1, false, ...(up ? [[40, 53], [8, 70]] : [])); wreath('front');
+        // the laurel comes down flat over her head, smaller as it settles; from the first beat on it lies at the foot
+        // of her neck: the near half on it, the far half behind it
+        const land = clamp((b - 0.1) / 0.9), fall = land ** 2.2, c = [lerp(1012, 961, smooth(0.8, 1, land)), lerp(-150, 330, fall)], lk = lerp(1.5, 1.02, fall), lr = lerp(-0.25, 0.62, fall);
+        const wreath = (half) => { if (b < 1) { at(g, c[0], c[1], 1, lr, () => { g.scale(1, 0.46); Cast.put(g, thing('laurel', 2.2, { half }), 0, 0, lk); }); return; }
+            const q = 5 * sin((b - 1) * 9) * exp(-(b - 1) * 4); const L = thing(garland(d.d, half), 2.2); if (half === 'front') Cast.put(g, L, X + 1, Y - q + 6, k, { tint: ['#3a1410', 1], alpha: 0.35 }); Cast.put(g, L, X + q * 0.3, Y - q, k); };
+        wreath('back'); lead(g, n, [n[0] + lerp(120, 34, tug), -80], lerp(90, 0, tug), 8); Cast.put(g, d, X, Y, k); band(g, d, X, Y, k); wreath('front');
         g.restore();
         // gold leaf comes down
         const R = Motion.rng('b23-leaf'); for (let i = 0; i < 70; i++) { const q = R(), x = R() * 1700 - 50 + 40 * sin(b * 1.4 + i), y = (R() * 1000 + (120 + 190 * q) * b * BT * 2.4) % 1000 - 50, h = b * (2 + 4 * R()) + i, w = 5 + 9 * q; path(g, [[-w, -w * 0.4], [w, -w * 0.5], [w * 0.9, w * 0.5], [-w * 0.9, w * 0.4]].map(([u, v]) => [x + u * cos(h) - v * 0.8 * sin(h), y + u * sin(h) * 0.5 + v * cos(b * 5 + i)]), i % 4 ? '#ffe2a0' : '#fffaf0', 0.9); }

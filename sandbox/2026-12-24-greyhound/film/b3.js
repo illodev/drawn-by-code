@@ -124,12 +124,14 @@
         const PASS = [0.55, 4.55], run = (p) => (b - p) / 1.25;
         for (const p of PASS) for (const i of [3, 2, 1, 0]) { const u = run(p) - i * 0.13; if (u < -0.35 || u > 1.5) continue; const x = lerp(-260, 1860, u) + px * 0.5, y = 690 - i * 11, S = racer(i, sh.t, 1.5); Deco.slip(g, x - 120, y - 110, 0, [[0, -34, 520, 7, 0.5], [30, 6, 640, 9, 0.4], [10, 44, 420, 6, 0.45]], s); Cast.shadow(g, S, x, y, 1.5, { lay: 0.16, lean: -0.5, alpha: 0.6 }); Cast.put(g, S, x, y, 1.5); }
         show(g, front, px * 0.6);
-        // legs: [drawing, x, ground, scale, foot behind]. Where their toes look follows the dogs; then, on the beat, all back together
-        const LEGS = [['shoeOxford', 70, 838, 3.5], ['shoeHeel', 560, 822, 3.4], ['shoeSpat', 1010, 846, 3.55], ['jade', 1470, 826, 3.4]];
-        const look = (x) => { let v = -1; for (const p of PASS) { const a = p + 1.25 * ((x + 260) / 2120) + 0.05, h = seg(b, a, a + 0.42); if (b >= a) v = lerp(-1, 1, smooth(0, 1, h)); const r = p + 2.45; if (b >= r && p === PASS[0]) v = lerp(1, -1, smooth(0, 1, seg(b, r, r + 0.4))); } return v; };
-        const HEEL = Galga.D.shoeHeel(); LEGS.forEach(([n, x, y, k], j) => { for (const far of [1, 0]) {
-            const X = x + px + (far ? 118 : 0), v = look(X), w = abs(v) < 0.4 ? 0.4 * (v < 0 ? -1 : 1) : v, S = n === 'jade' ? thing({ ...HEEL, name: 'heelJade', mats: { ...HEEL.mats, pump: '#1c7a68', stocking: '#8a5a48' } }, { k: 3.5 }) : call(n, { k: 3.5 }), up = (1 - v * v) * 16 + (abs(v) === 1 ? 5 * hit(b, 7) * (j % 2) : 0), Y = y - (far ? 26 : 0);
-            Cast.shadow(g, S, X, Y, k, { flip: w < 0, lay: 0.1, lean: -0.7, alpha: 0.55 }); Cast.put(g, S, X, Y - up, k * (far ? 0.96 : 1), { sx: abs(w), flip: w < 0, tint: far ? ['#0a1230', 0.5] : undefined, rot: 0 });
+        // legs: [drawing, x, ground, scale, which way the toes point]. As the pack goes by each pair goes up on its toes, the near
+        // foot first, leaning after the dogs, and comes down again; in between, a toe taps on the beat
+        const LEGS = [['shoeOxford', 70, 838, 3.5, 1], ['shoeHeel', 560, 822, 3.4, -1], ['shoeSpat', 1010, 846, 3.55, 1], ['jade', 1470, 826, 3.4, -1]];
+        const tip = (x, late) => { let v = 0; for (const p of PASS) { const a = p + 1.25 * ((x + 260) / 2120) - 0.3 + late; v += smooth(0, 1, seg(b, a, a + 0.35)) * (1 - smooth(0, 1, seg(b, a + 1.1 + 0.5 * late, a + 1.6 + 0.5 * late))); } return v; };
+        const HEEL = Galga.D.shoeHeel(); LEGS.forEach(([n, x, y, k, dir], j) => { for (const far of [1, 0]) {
+            const S = n === 'jade' ? thing({ ...HEEL, name: 'heelJade', mats: { ...HEEL.mats, pump: '#1c7a68', stocking: '#8a5a48' } }, { k: 3.5 }) : call(n, { k: 3.5 }), up = tip(x, far ? 0.22 : 0), tap = !far && j % 2 ? hit(b, 7) * (1 - min(1, up * 3)) : 0;
+            const r = dir * (up * (/Heel|jade/.test(n) ? 0.10 : 0.15) - 0.045 * tap), foot = S.d.feet?.[0], X = x + px + (far ? 118 : 0), Y = y - (far ? 26 : 0), z = k * (far ? 0.96 : 1), piv = dir * z * (tap && !up ? -26 : 30), bx = X + piv - piv * cos(r), by = Y - piv * sin(r);
+            Cast.shadow(g, S, X, Y, k, { flip: dir < 0, lay: 0.1, lean: -0.7, alpha: 0.55 }); Cast.put(g, S, bx, by, z, { flip: dir < 0, tint: far ? ['#0a1230', 0.5] : undefined, rot: r });
         } });
         // the wind they leave: slips in the air
         const R = Motion.rng('b04air'); for (let i = 0; i < 16; i++) { const p = PASS[i % 2], t0 = p + 0.3 + 0.9 * R(), u = b - t0, x0 = R() * 1300, vx = 150 + 260 * R(), h = 120 + 240 * R(), q = R(); if (u < 0 || u > 4.4) continue; const e = 1 - exp(-u * 1.6); slip(g, x0 + vx * e * 1.6, 800 - h * sin(min(1, u / 3.4) * PI) + 30 * q, 1.5 + 1.6 * q, q * 6 + u * 1.6, cos(u * (3 + 3 * q) + q * 6)); }
@@ -154,6 +156,14 @@
     ], marks: [{ line: [[-46, -11], [-18, -16.4], [18, -16.4], [46, -11]], w: 1.8, c: 'light', a: 0.7 }, { line: [[-17, -19], [-17.6, -14], [-17, -9]], w: 1.4, c: 'gold' }, { line: [[17, -19], [17.6, -14], [17, -9]], w: 1.4, c: 'gold' }] };
     const part = (d, f, tag) => ({ ...d, name: d.name + tag, parts: d.parts.filter(f), marks: tag === 'A' ? d.marks.filter((m) => m.c === 'light' || (m.line && m.w < 1)) : d.marks.filter((m) => !(m.c === 'light' || (m.line && m.w < 1))) });
     const isBake = (p) => p.mat === 'bake', NIGHT = ['#5a5c8a', 0.85];
+    // the curly cord, from the receiver's end (a) to the body of the telephone (c): it hangs in a belly, and is drawn out as the receiver goes up
+    const end = (x, y, k, r) => { const [u, v] = [55 * k, 19 * k]; return [x + u * cos(r) - v * sin(r), y + u * sin(r) + v * cos(r)]; };
+    const cord = (g, a, c, k) => {
+        const d = hypot(a[0] - c[0], a[1] - c[1]), slack = max(0, 1 - d / (190 * k)), n = 26, R = (3.4 + 1.6 * slack) * k, p = [], at = (u) => { const w = 4 * u * (1 - u); return [lerp(a[0], c[0], u) + (16 + 34 * slack) * k * w, lerp(a[1], c[1], u) + 22 * slack * k * w]; };
+        for (let i = 0; i <= n * 10; i++) { const u = i / (n * 10), q = at(u), h = u * n * TAU, e = min(1, 14 * u, 14 * (1 - u)); p.push([q[0] + R * e * cos(h), q[1] + 0.62 * R * e * sin(h)]); }
+        const line = (w, col, dx, dy) => { g.strokeStyle = col; g.lineWidth = w * k; g.beginPath(); p.forEach((q, i) => (i ? g.lineTo(q[0] + dx, q[1] + dy) : g.moveTo(q[0] + dx, q[1] + dy))); g.stroke(); };
+        g.save(); g.lineJoin = g.lineCap = 'round'; line(2.7, '#04050c', 0, 0); line(1.7, '#1d2747', 0, 0); line(0.55, '#8ea6c8', -0.35 * k, -0.45 * k); g.restore();
+    };
     Film.add('B07', (g, s, sh, env) => {
         const b = beatOf(sh), VP = [1500, 250], h0 = hit(b, 4);
         const bg = L(env, 'b07bg', FULL, (s, A, g) => {
@@ -172,11 +182,12 @@
             g.save(); g.globalAlpha = 0.2; g.translate(x, y + 2); g.scale(1, -0.8); g.translate(-x, -y); put(P, 0, 0, 0); g.restore();
             g.save(); g.globalAlpha = 0.6; g.fillStyle = '#03050d'; g.beginPath(); g.ellipse(x - 8 * k, y + 2, 72 * k, 7 * k, 0, 0, 7); g.fill(); g.restore();
             put(P, 0, -5 * k * jump, wob * 0.7); if (!off) put(Q, 0, (-90 - 26 * jump) * k, wob * 2.4 + (n % 2 ? 1 : -1) * 0.13 * jump);
+            if (!off) { const r = wob * 2.4 + (n % 2 ? 1 : -1) * 0.13 * jump; cord(g, end(x, y + (-90 - 26 * jump) * k, k, r), [x + 60 * k, y - (9 + 5 * jump) * k], k); }
             if (j > 0.03 && !off) { g.save(); g.lineCap = 'round'; for (let q = 0; q < 3; q++) for (const m of [-1, 1]) { const r = (74 + q * 17 + (1 - j) * 34) * k, a = m > 0 ? -0.62 : PI + 0.62; g.globalAlpha = j * (0.95 - q * 0.25); g.strokeStyle = '#ffdf98'; g.lineWidth = (4.2 - q) * k; g.beginPath(); g.arc(x, y - 62 * k, r, a - 0.3, a + 0.3); g.stroke(); } g.restore(); }
         }
         // the hand: comes down on the fourth beat, lifts it out of the frame on the fifth
-        if (b > 3) { const x = 390, y = 800 - 90 * 4.3, dn = out(seg(b, 3.1, 4)), up = inn(seg(b, 4.55, 6.4)), hy = lerp(-420, 0, dn) - 900 * up, HR = Galga.D.handReceiver({ rings: 1 }), S = b < 4 ? thing({ ...HR, name: 'handBare', parts: HR.parts.filter((p) => !/^(handle|ear|mouth|gold)/.test(p.n)) }, { k: 4.4 }) : call('handReceiver', { k: 4.4, pose: { rings: 1 } }), X = x + 60 * up, Y = y + hy - 40;
-            if (b > 4) { const p = []; for (let i = 0; i <= 40; i++) { const u = i / 40, r = 15 * sin(u * PI) + 4; p.push([lerp(150, X - 183, u) + cos(u * 74) * r - 60 * sin(u * PI), lerp(760, Y + 142, u) + sin(u * 74) * r + 130 * sin(u * PI) * (1 - up)]); } g.save(); g.strokeStyle = '#05060d'; g.lineWidth = 11; g.lineJoin = 'round'; g.beginPath(); Galga.open(p, 5).forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.stroke(); g.strokeStyle = '#6f7f9c'; g.lineWidth = 2.4; g.translate(-1.5, -2.6); g.stroke(); g.restore(); }
+        if (b > 3) { const x = 390, y = 800 - 90 * 4.3, dn = out(seg(b, 3.1, 4)), up = inn(seg(b, 4.55, 6.4)), hy = lerp(-420, 0, dn) - 900 * up, HR = Galga.D.handReceiver({ rings: 1 }), S = thing({ ...HR, name: 'handBare', parts: HR.parts.filter((p) => !/^(handle|ear|mouth|gold)/.test(p.n)) }, { k: 4.4 }), X = x + 60 * up, Y = y + hy - 40;
+            if (b > 4) { for (const D of [Q, Q2]) Cast.put(g, D, X, Y + 40, 4.3, { rot: 0.10 * up, mul: NIGHT }); cord(g, end(X, Y + 40, 4.3, 0.10 * up), [390 + 60 * 4.3, 800 - 9 * 4.3], 4.3); }
             Cast.put(g, S, X, Y + 40, 4.3); Deco.glint(g, X + 40, Y + 10, 60 * hit(max(0, b - 4), 3) * (b > 4), 1, 0.2); }
         paper(g, env);
     });
@@ -191,7 +202,7 @@
         g.globalCompositeOperation = 'screen'; g.fillStyle = rad(g, x, y - h * 0.03, h * 0.2, [[0, 'rgba(70,130,255,.9)'], [0.5, 'rgba(40,90,220,.4)'], [1, 'rgba(20,40,160,0)']]); g.fillRect(x - h * 0.2, y - h * 0.22, h * 0.4, h * 0.3); g.restore();
     }
     // smoke that climbs in one long ribbon, thinner as it goes
-    function smoke(g, x, y, H, t, a = 0.4, seed = 0) { g.save(); g.globalCompositeOperation = 'screen'; g.lineCap = 'round'; for (let j = 0; j < 3; j++) for (let i = 0; i < 26; i++) { const u = i / 26, f = (v) => [x + (30 + j * 9) * sin(v * 7 - t * 2.3 + j * 0.9 + seed) * v + 26 * v * sin(t * 0.9 + seed), y - H * v], p = f(u), q = f(u + 1 / 26); g.globalAlpha = a * (1 - u) ** 1.2 * [0.5, 0.3, 0.2][j]; g.strokeStyle = '#a9b9d6'; g.lineWidth = 3 + 26 * u * (1 + j * 0.5); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); } g.restore(); }
+    function smoke(g, x, y, H, t, a = 0.4, seed = 0) { g.save(); g.globalCompositeOperation = 'screen'; g.lineCap = 'butt'; for (let j = 0; j < 3; j++) for (let i = 0; i < 26; i++) { const u = i / 26, f = (v) => [x + (30 + j * 9) * sin(v * 7 - t * 2.3 + j * 0.9 + seed) * v + 26 * v * sin(t * 0.9 + seed), y - H * v], p = f(u), q = f(u + 1 / 26); g.globalAlpha = a * (1 - u) ** 1.2 * [0.5, 0.3, 0.2][j]; g.strokeStyle = '#a9b9d6'; g.lineWidth = 3 + 26 * u * (1 + j * 0.5); g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); } g.restore(); }
     // lights out of focus: lamps far away
     function bokeh(g, seed, n, x0, y0, w, h, r, t = 0, cs = ['#ffdf98', '#e0a040', '#8fb0d8']) { const R = Motion.rng(seed); g.save(); g.globalCompositeOperation = 'screen'; for (let i = 0; i < n; i++) { const x = x0 + w * R(), y = y0 + h * R(), q = r * (0.4 + 0.9 * R()), c = cs[floor(R() * cs.length)], a = (0.12 + 0.3 * R()) * (0.85 + 0.15 * sin(t * 6 + i)); g.globalAlpha = a; g.fillStyle = rad(g, x, y, q, [[0, rgba(c, 0.55)], [0.82, rgba(c, 0.7)], [0.93, rgba(c, 0.95)], [1, rgba(c, 0)]]); g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } g.restore(); }
 
@@ -277,9 +288,9 @@
         { n: 'bridge', mat: 'body', p: [[-26, -34], [0, -40], [26, -34], [24, 18], [0, 26], [-24, 18]], flat: 0.1 }, { n: 'pin', mat: 'gold', p: CIRC(0, -8, 11), flat: 0.1 },
         ...[-1, 1].flatMap((m) => [{ n: 'rim', mat: 'gold', p: CIRC(m * 62, 0, 60), flat: 0.1 }, { n: 'tube', mat: 'body', p: CIRC(m * 62, 0, 55), flat: 0.1 }]) ], marks: [] });
     // a hat brim from right below: the dark lining, the lamplight along its edge
-    const BRIM = { name: 'brim', box: [-262, -112, 524, 224], at: [0, 0], cell: 1.2, mats: { felt: '#20264a', lining: '#04050c' }, parts: [
+    const BRIM = { name: 'brim', box: [-262, -112, 524, 224], at: [0, 0], cell: 1.2, mats: { felt: '#20264a', lining: '#1c0d10' }, parts: [
         { n: 'brim', mat: 'felt', p: Array.from({ length: 22 }, (_, i) => { const a = i * TAU / 22; return [cos(a) * 250, sin(a) * 96 - 14 * cos(a) ** 4]; }), flat: 0.9, bumps: [[0, 78, 200, 10, 0, 3], [-210, 0, 18, 60, 0, 3], [210, 0, 18, 60, 0, 3]] } ],
-        marks: [{ fill: Array.from({ length: 18 }, (_, i) => { const a = i * TAU / 18; return [cos(a) * 146, sin(a) * 52 - 14]; }), c: '#3a1418' }, { fill: Array.from({ length: 18 }, (_, i) => { const a = i * TAU / 18; return [cos(a) * 137, sin(a) * 46 - 16]; }), c: '#04050c' }, { line: [[-246, 8], [-180, 64], [0, 93], [180, 64], [246, 8]], w: 3.4, c: '#ffd98a', a: 0.9 }] };
+        marks: [{ fill: Array.from({ length: 18 }, (_, i) => { const a = i * TAU / 18; return [cos(a) * 146, sin(a) * 52 - 14]; }), c: '#4a2018' }, { fill: Array.from({ length: 18 }, (_, i) => { const a = i * TAU / 18; return [cos(a) * 137, sin(a) * 46 - 16]; }), c: '#1c0d10' }, { line: [[-246, 8], [-180, 64], [0, 93], [180, 64], [246, 8]], w: 3.4, c: '#ffd98a', a: 0.9 }] };
     // what is seen through a glass: the bend with the disc behind it, and the pack going by
     function lens(g, env, x, y, r, t, lag) {
         const pic = L(env, 'lens', [-110, -110, 220, 220], (s, A, g) => { g.fillStyle = lin(g, 0, -110, 0, 30, [[0, '#0b1636'], [1, '#2a5a86']]); g.fillRect(-110, -110, 220, 220); g.fillStyle = lin(g, 0, -80, 0, 30, [[0, '#f8d98c'], [1, '#c9782a']]); g.beginPath(); g.arc(20, -20, 62, 0, 7); g.fill(); crowd(s, A, 26, 30, 'lens', { x0: -110, x1: 110, size: 4, rows: 3, wall: 10 }); g.fillStyle = lin(g, 0, 26, 0, 110, [[0, '#a87848'], [0.25, '#f0d6a2'], [1, '#8a5a38']]); g.fillRect(-110, 26, 220, 90); for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(70,36,30,.28)'; g.fillRect(-110, 34 + i * i * 2.2, 220, 1.4 + i * 0.7); } }, 1.6);
@@ -300,8 +311,9 @@
 
     // ==== B20 · the hole in the fence ===========================================================
     // night, disc, tiers › sand › her, passing, the others behind › the fence in perspective › the hole › the puppy's head coming out of it
-    const PAW = { name: 'pawEdge', box: [-34, -14, 74, 40], at: [0, 0], cell: 0.6, parts: [{ n: 'paw', mat: 'coat', flat: 0.05, p: [[-30, -6], [-12, -10], [6, -10], [20, -7], [30, 0], [33, 9], [29, 17], [19, 20], [8, 17], [-4, 12], [-16, 9], [-30, 10]], bumps: [[24, 1, 9, 3.4, 0.5, 2.4], [22, 9, 9, 3.4, 0.35, 2.4], [15, 14.6, 8, 3, 0.2, 2.2], [2, 0, 14, 5, 0.1, 1.6]] }],
-        marks: [{ line: [[14, 3], [22, 4], [30, 8]], w: 1.3, c: 'ink', a: 0.8 }, { line: [[11, 10], [19, 11], [26, 15]], w: 1.3, c: 'ink', a: 0.8 }, ...[[31, 6], [29.6, 14], [20.6, 19]].map(([x, y]) => ({ fill: [[x - 1.6, y - 1.6], [x + 3, y - 0.6], [x + 4.6, y + 3], [x + 0.4, y + 2.2]], c: '#1d1420' })), { line: [[-20, -7], [0, -8], [18, -5]], w: 1.6, c: 'light', a: 0.6 }] };
+    // the puppy's near foreleg laid over an edge, from the shoulder to the toes; at: where it crosses the edge
+    const REACH = { name: 'pupReach', box: [-126, -46, 172, 100], at: [0, 0], cell: 0.6, parts: [{ n: 'fore', mat: 'coat', flat: 0.05, soft: [[-108, 10, 36]], p: [[-118, -18], [-92, -22], [-64, -19], [-40, -13], [-22, -11], [-6, -13], [10, -12], [24, -7], [33, 2], [36, 12], [31, 20], [20, 23], [8, 19], [-6, 13], [-20, 9], [-38, 9], [-62, 15], [-90, 28], [-116, 42]], bumps: [[26, 3, 9, 3.6, 0.5, 2.6], [24, 11, 9, 3.6, 0.35, 2.6], [16, 17, 8, 3.2, 0.2, 2.4], [0, 0, 14, 5, 0.1, 1.6], [-60, -4, 34, 6, 0.05, 2]] }],
+        marks: [{ line: [[15, 4], [24, 6], [33, 10]], w: 1.3, c: 'ink', a: 0.8 }, { line: [[12, 12], [20, 13.6], [28, 18]], w: 1.3, c: 'ink', a: 0.8 }, ...[[34, 8], [32, 16.6], [21.6, 22]].map(([x, y]) => ({ fill: [[x - 1.6, y - 1.6], [x + 3, y - 0.6], [x + 4.6, y + 3], [x + 0.4, y + 2.2]], c: '#1d1420' })), { line: [[-60, -15], [-30, -9], [0, -10], [20, -5]], w: 1.6, c: 'light', a: 0.5 }] };
     const FENCE = { v: [1210, 470], x0: -420, y0: -560, y1: 1420 };
     Film.add('B20', (g, s, sh, env) => {
         const b = beatOf(sh), bg = L(env, 'b20bg', FULL, (s, A, g) => {
@@ -319,13 +331,19 @@
         show(g, bg, -12 * s);
         for (const i of [3, 2, 1, 0]) { const x = 700 + 430 * (b - 0.75) - i * 470, y = 720 - i * 10, S = racer(i, sh.t, 1.45); if (x < 400 || x > 2000) continue; Cast.shadow(g, S, x, y, 1.45, { lay: 0.18, lean: -0.4, alpha: 0.6 }); Deco.slip(g, x - 150, y - 130, 0, [[0, -30, 330, 6, 0.5], [20, 10, 400, 7, 0.4], [0, 50, 280, 5, 0.4]], s); Cast.put(g, S, x, y, 1.45); }
         const z = 1.02 + 0.03 * s; cam(g, 300, 520, z, 0, (g) => { g.translate(-500, 70); show(g, fence);
-            // the hole: broken edges, black inside
-            const hx = 330, hy = 560, rim = (r, ox = 0) => { g.beginPath(); for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, q = r * (0.88 + 0.2 * Deco.hash(i, 3, 6)); g[i ? 'lineTo' : 'moveTo'](hx + ox + cos(a) * 128 * q, hy + sin(a) * 205 * q); } g.closePath(); };
-            rim(1.1, 9); g.fillStyle = '#e2ae68'; g.fill(); rim(1.06, 3); g.fillStyle = '#6a3b20'; g.fill(); rim(1); g.fillStyle = '#03050e'; g.fill();
-            // first the nose, then with a second shove the eye; then the head goes after her
-            const push = 0.42 * back(seg(b, 0.05, 0.45)) + 0.58 * back(seg(b, 0.85, 1.25)), after = smooth(1.7, 3.2, b), S = call('pupStand', { k: 9, crop: [16, -30, 126, 100], head: { rot: b < 1.9 ? 0.1 : -0.04 } });
-            g.save(); g.beginPath(); for (let i = 0; i <= 11; i++) { const j = (16 - i + 22) % 22, a = j / 22 * TAU, q = 0.88 + 0.2 * Deco.hash(j, 3, 6); g[i ? 'lineTo' : 'moveTo'](hx + cos(a) * 128 * q, hy + sin(a) * 205 * q); } g.lineTo(hx + 60, hy + 192); g.lineTo(hx + 116, hy + 84); g.lineTo(hx + 1000, hy + 40); g.lineTo(hx + 1000, hy - 420); g.lineTo(hx, hy - 420); g.closePath(); g.clip();
-            Cast.put(g, S, hx - 420 + 215 * push + 34 * after, hy + 575 + 10 * sin(b * PI * 2) * hit(b, 3), 8.2, { rot: 0.03 * sin(b * PI) }); g.fillStyle = lin(g, hx - 130, 0, hx + 60, 0, [[0, 'rgba(3,5,14,.96)'], [0.35, 'rgba(3,5,14,.7)'], [1, 'rgba(3,5,14,0)']]); g.fillRect(hx - 140, hy - 230, 210, 460); g.fillStyle = lin(g, 0, hy + 60, 0, hy + 200, [[0, 'rgba(3,5,14,0)'], [1, 'rgba(3,5,14,.85)']]); g.fillRect(hx - 140, hy + 60, 260, 150); g.restore(); const W = thing(PAW, { k: 5.2 }), pu = back(seg(b, 0.7, 1.15)); if (b > 0.7) { Cast.put(g, W, hx + 84 - 110 * (1 - pu), hy + 88, 4.6, { rot: 0.08 }); } });
+            // the hole: broken edges, black inside. One outline for the rim and for everything that is seen through it
+            const hx = 330, hy = 545, hole = (r, ox = 0) => { for (let i = 0; i < 22; i++) { const a = i / 22 * TAU, q = r * 1.22 * (0.88 + 0.2 * Deco.hash(i, 3, 6)); g[i ? 'lineTo' : 'moveTo'](hx + ox + cos(a) * 128 * q, hy + sin(a) * 205 * q); } g.closePath(); }, rim = (r, ox) => { g.beginPath(); hole(r, ox); };
+            rim(1.085, 9); g.fillStyle = '#e2ae68'; g.fill(); rim(1.05, 3); g.fillStyle = '#6a3b20'; g.fill(); rim(1); g.fillStyle = '#03050e'; g.fill();
+            // the puppy comes up behind the planks: a first shove to the eye, a second to the whole head; then the head goes after her
+            const push = 0.5 * back(seg(b, 0.02, 0.4)) + 0.5 * back(seg(b, 0.85, 1.2)), after = smooth(1.7, 3.2, b), S = call('pupStand', { k: 6.6, head: { rot: b < 1.9 ? 0.1 : -0.04 } }), px = hx - 334 - 120 * (1 - push) + 14 * after, py = hy + 478 + 300 * (1 - push) + 6 * sin(b * PI * 2) * hit(b, 3);
+            // a paw over the edge, with its foreleg, in three drawings: raised inside, coming over, down on the wood
+            const n = b < 1.28 ? 0 : b < 1.5 ? 1 : b < 1.72 ? 2 : 3, [ox, oy, r] = [[0, 0, 0], [-62, -46, -0.62], [-20, -34, -0.3], [0, 0, 0.1]][n], W = thing(REACH, { k: 2.4 }), x = hx + 128 + ox, y = hy + 122 + oy + (n === 3 ? 7 * exp(-(b - 1.72) * 6) : 0), leg = (o = {}, d = 0) => n && Cast.put(g, W, x + d, y + 2.6 * d, 1.75, { rot: r, ...o });
+            g.save(); rim(1); g.clip(); Cast.put(g, S, px, py, 6.4, { rot: 0.03 * sin(b * PI) }); leg();
+            g.fillStyle = lin(g, hx - 160, 0, hx + 10, 0, [[0, 'rgba(3,5,14,.92)'], [0.4, 'rgba(3,5,14,.55)'], [1, 'rgba(3,5,14,0)']]); g.fillRect(hx - 180, hy - 280, 200, 560); g.fillStyle = lin(g, 0, hy + 110, 0, hy + 250, [[0, 'rgba(3,5,14,0)'], [1, 'rgba(3,5,14,.8)']]); g.fillRect(hx - 180, hy + 110, 360, 150);
+            for (const [w, a] of [[46, 0.22], [26, 0.3], [12, 0.45]]) { rim(1); g.strokeStyle = `rgba(3,5,14,${a})`; g.lineWidth = w; g.stroke(); } g.restore();
+            // what is over the edge is drawn over the wood, and lights nothing but itself
+            if (n > 1) { g.save(); g.beginPath(); g.rect(hx + 60, hy - 60, 500, 420); g.clip(); if (n === 3) { g.save(); g.beginPath(); g.rect(-400, -600, 3000, 3000); hole(1); g.clip('evenodd'); leg({ tint: ['#070c22', 1], alpha: 0.5 }, 5); g.restore(); } g.beginPath(); g.rect(hx + 92, hy - 60, 500, 420); g.clip(); leg(); g.restore(); }
+        });
         paper(g, env);
     });
 
@@ -400,8 +418,31 @@
     });
 
     // ==== B32 · from her eyes ==================================================================
-    // sky, turning rays › the ring of floodlights › the coat, wider than the frame › the brim, cut by the top ›
-    // the hand with the telephone, the hand with the cigar › the ash that falls towards us › her own lids
+    // sky, turning rays › the ring of floodlights › the coat, wider than the frame, its upper arms hanging from the shoulders ›
+    // the underside of the brim, cut by the top › neck and collar in its shade › each hand and, over its cuff, its forearm,
+    // which comes up from an elbow at the lower corner › the ash that falls towards us › her own lids
+    // Hands (he faces us): picture left is his RIGHT hand, forearm from below, the glass and the palm to us: thumb on the
+    // picture's right, the fingertips over the far edge. Picture right is his LEFT, forearm from below, the palm to the
+    // middle of the picture's right side: the thumb nearest to us, the index over the cigar. (handPhone as drawn, handCigar mirrored.)
+    const ARMS = {};
+    const armless = (n, o = {}) => { const key = n + JSON.stringify(o); return ARMS[key] ??= (() => {   // the hand and its cuff; the sleeve is the coat's
+        const d = Galga.D[n](o), mid = (k) => { const p = d.parts.find((q) => q.n === k).p; return [p.reduce((v, q) => v + q[0], 0) / p.length, p.reduce((v, q) => v + q[1], 0) / p.length]; }, c = mid('cuff'), e = mid('sleeve'), l = hypot(e[0] - c[0], e[1] - c[1]), u = [(e[0] - c[0]) / l, (e[1] - c[1]) / l];
+        const far = (m) => { const q = m.line ?? m.fill ?? [m.dot], x = q.reduce((v, r) => v + r[0], 0) / q.length, y = q.reduce((v, r) => v + r[1], 0) / q.length; return (x - c[0]) * u[0] + (y - c[1]) * u[1] > 3; };
+        return { d: { ...d, name: key.replace(/\W/g, ''), parts: d.parts.filter((q) => q.n !== 'sleeve'), marks: (d.marks ?? []).filter((m) => !far(m)) }, cuff: c, dir: atan2(u[1], u[0]) };
+    })(); };
+    // a sleeve of the coat from the cuff W to the elbow E, half widths a and b
+    function forearm(env, name, W, E, a, b, m) {
+        const l = hypot(E[0] - W[0], E[1] - W[1]), u = [(E[0] - W[0]) / l, (E[1] - W[1]) / l], Q = (x, y) => [W[0] + u[0] * x - u[1] * y, W[1] + u[1] * x + u[0] * y], h = (x) => lerp(a, b, clamp(x / l));
+        return L(env, name, [min(W[0], E[0]) - 200, W[1] - 130, 520, 420], (s, A, g) => {
+            const path = (q) => Galga.closed(q, [Q(-2, -a), Q(7, 0), Q(-2, a), Q(l * 0.3, h(l * 0.3) * 1.05), Q(l * 0.62, h(l * 0.6) * 0.98), Q(l, b), Q(l + b * 0.7, b * 0.8), Q(l + b, 0), Q(l + b * 0.7, -b * 0.8), Q(l, -b), Q(l * 0.62, -h(l * 0.6) * 1.04), Q(l * 0.3, -h(l * 0.3))]);
+            g.save(); g.shadowColor = 'rgba(2,3,10,.9)'; g.shadowBlur = 34 * env.k; g.shadowOffsetX = -14 * env.k; g.shadowOffsetY = 12 * env.k; solid(g, path, '#0d1533'); g.restore(); A.spray(s, A.edge(path, 64, [0.5, -0.5], 0.95), { color: '#4a6a96', grain: 0.55, cut: path }); A.spray(s, A.edge(path, 60, [-0.6, 0.5], 0.9), { color: '#050817', grain: 0.5, cut: path }); A.spray(s, A.edge(path, 15, [0.6, -0.5], 0.85), { color: '#f0c478', grain: 0.5, cut: path });
+            g.save(); g.beginPath(); path(g); g.clip(); g.lineCap = 'round';
+            for (const [x, y, x2, y2, w] of [[0.5, -0.9, 0.62, 0.1, 9], [0.66, -1, 0.8, 0.3, 11], [0.84, -1, 0.9, 0.5, 10], [0.34, 0.95, 0.5, 0.2, 7], [0.72, 1, 0.7, 0.45, 8]]) for (const [d, c, al] of [[0, '#04060f', 0.6], [7, '#5a7aa4', 0.34]]) { const p = Q(l * x + d, h(l * x) * y), q = Q(l * x2 + d, h(l * x2) * y2), k = Q(l * (x + x2) / 2 + 16 + d, h(l * x) * (y + y2) / 2); g.globalAlpha = al; g.strokeStyle = c; g.lineWidth = d ? w * 0.6 : w; g.beginPath(); g.moveTo(...p); g.quadraticCurveTo(...k, ...q); g.stroke(); }
+            g.globalAlpha = 0.7; g.strokeStyle = '#6f8fb8'; g.lineWidth = 2; g.beginPath(); g.moveTo(...Q(10, -a)); g.quadraticCurveTo(...Q(20, 0), ...Q(10, a)); g.stroke(); g.globalAlpha = 1;
+            for (let i = 0; i < 4; i++) { const p = Q(30 + i * 24, m * a * 0.62); g.fillStyle = '#04060f'; g.beginPath(); g.arc(p[0] + 1.5, p[1] + 2, 8, 0, 7); g.fill(); g.fillStyle = '#c78a37'; g.beginPath(); g.arc(...p, 6.6, 0, 7); g.fill(); g.fillStyle = '#ffe6ae'; g.beginPath(); g.arc(p[0] + 1.6, p[1] - 2, 2.4, 0, 7); g.fill(); }
+            g.restore(); g.strokeStyle = 'rgba(4,6,16,.95)'; g.lineWidth = 4; g.beginPath(); path(g); g.stroke();
+        });
+    }
     const HALO = [0.42, 0.1, -0.22, -0.56, -0.9].flatMap((a) => [a, PI - a]);
     Film.add('B32', (g, s, sh, env) => {
         const b = beatOf(sh), lean = 10 * sin(s * 1.3);
@@ -414,21 +455,35 @@
             const shirt = poly([[640, 310], [960, 310], [830, 860], [770, 860]]); solid(g, shirt, '#c9cdd6'); A.spray(s, A.fade(0, 300, 0, 620, 0.98, 0.1), { color: '#0a1230', grain: 0.4, cut: shirt });
             const tie = poly([[768, 330], [832, 330], [846, 420], [870, 780], [800, 880], [730, 780], [754, 420]]); solid(g, tie, '#1a2350'); A.spray(s, A.fade(0, 320, 0, 640, 0.95, 0.05), { color: '#04060f', grain: 0.4, cut: tie }); A.spray(s, A.fade(880, 0, 790, 0, 0.7, 0), { color: '#c98a38', grain: 0.7, cut: tie, alpha: 0.5 });
             for (const m of [-1, 1]) { const q = (p) => p.map(([x, y]) => [800 + m * x, y]), lap = poly(q([[150, 318], [250, 330], [330, 470], [270, 520], [300, 560], [40, 960], [-6, 960], [30, 850]])); solid(g, lap, '#141d3e'); A.spray(s, A.edge(lap, 40, [m * 0.6, -0.6], 0.8), { color: '#55749c', grain: 0.55, cut: lap }); g.strokeStyle = 'rgba(4,6,16,.9)'; g.lineWidth = 4; g.beginPath(); lap(g); g.stroke(); }
+            // the upper arms: from the shoulders down, out of the frame at its lower corners
+            for (const m of [-1, 1]) { const arm = (q) => Galga.closed(q, [[-396, 486], [-470, 402], [-590, 452], [-690, 560], [-770, 720], [-800, 1000, 1], [-440, 1000, 1], [-412, 820], [-384, 640]].map(([x, y, c]) => [800 - m * x, y, c])); g.save(); g.beginPath(); body(g); g.clip(); solid(g, arm, '#0c1430'); A.spray(s, A.edge(arm, 74, [0, -1], 0.95), { color: '#4a6a96', grain: 0.55, cut: arm }); A.spray(s, A.edge(arm, 46, [-m, 0.1], 0.8), { color: '#40608c', grain: 0.6, cut: arm }); A.spray(s, A.edge(arm, 90, [m, 0.4], 0.85), { color: '#050817', grain: 0.5, cut: arm }); g.strokeStyle = 'rgba(4,6,16,.95)'; g.lineWidth = 5; g.beginPath(); arm(g); g.stroke(); g.restore(); }
+            A.spray(s, A.edge(body, 26, [0, -1], 0.9), { color: '#f0c478', grain: 0.5, cut: body });
+        });
+        // under the hat: the neck goes up into the warm shade of the brim and is lost in it; the collar and the knot stay in the light
+        const neck = L(env, 'b32neck', [440, -20, 720, 560], (s, A, g) => {
+            g.save(); g.translate(800, 180); g.scale(1.75, 1); g.fillStyle = rad(g, 0, 0, 185, [[0, 'rgba(23,11,16,1)'], [0.62, 'rgba(23,11,16,1)'], [0.82, 'rgba(23,11,16,.55)'], [1, 'rgba(23,11,16,0)']]); g.beginPath(); g.arc(0, -10, 185, 0, 7); g.fill(); g.restore();
+            const mass = (q) => Galga.closed(q, [[712, 450], [706, 372], [700, 330], [690, 290], [690, 230], [910, 230], [910, 290], [900, 330], [894, 372], [888, 450]]);
+            solid(g, mass, '#170b10'); A.spray(s, A.fade(0, 440, 0, 318, 0.95, 0), { color: '#7a3d20', grain: 0.55, cut: mass }); A.spray(s, A.fade(910, 0, 850, 0, 0.8, 0), { color: '#a8562a', grain: 0.6, cut: mass, alpha: 0.6 }); A.spray(s, A.fade(0, 296, 0, 384, 1, 0), { color: '#170b10', grain: 0.45, cut: mass }); A.spray(s, A.fade(700, 0, 770, 0, 0.8, 0), { color: '#170b10', grain: 0.5, cut: mass });
+            const knot = poly([[764, 424], [836, 424], [822, 492], [778, 492]]); solid(g, knot, '#26305e'); A.spray(s, A.fade(840, 0, 780, 0, 0.8, 0), { color: '#d99a48', grain: 0.6, cut: knot, alpha: 0.6 }); g.strokeStyle = '#04060f'; g.lineWidth = 3; g.beginPath(); knot(g); g.stroke();
+            for (const m of [-1, 1]) { const wing = poly([[800 + m * 104, 322], [800 + m * 82, 352], [800 + m * 6, 430], [800 + m * 62, 512], [800 + m * 134, 424], [800 + m * 124, 344]]); solid(g, wing, '#d3d2d2'); A.spray(s, A.fade(0, 320, 0, 450, 0.95, 0), { color: '#4a2a2c', grain: 0.5, cut: wing }); A.spray(s, A.edge(wing, 20, [m * 0.7, 0.3], 0.7), { color: m > 0 ? '#f0b468' : '#5a78a4', grain: 0.5, cut: wing }); g.strokeStyle = '#0a0a18'; g.lineWidth = 3.4; g.beginPath(); wing(g); g.stroke(); }
         });
         show(g, bg); g.save(); g.translate(800, 520); rays(g, 0, -200, 20, s * 0.12, '#fff0c0', 0.25 + 0.25 * hit(b, 3)); g.restore();
         show(g, lamps, lean * 0.3); HALO.forEach((a) => { glow(g, 800 + cos(a) * 660 + lean * 0.3, 296 + sin(a) * 330, 210, '#fff0c0', 0.45 + 0.5 * hit(b, 3)); });
         g.save(); g.translate(800, 960); g.scale(1.13 + 0.02 * s, 1.13 + 0.02 * s); g.translate(-800 + lean, -960);
-        show(g, coat); Cast.put(g, thing(BRIM, { k: 2.4 }), 800, 128, 1.95, { rot: -0.03 + 0.01 * sin(s * 2) });
-        const press = (b % 1) < 0.4 && b < 6 ? 1 : 0, P = call('handPhone', { k: 6, pose: { rings: 4, press } }), hx = 560, hy = 600 + 6 * press + 8 * sin(s * 2);
-        const CG = call('handCigar', { k: 5.4, pose: { rings: 4 } }), tap = b > 2.6 && b < 3.3 ? sin((b - 2.6) / 0.7 * PI) : 0, cx = 1120, cy = 640 - 40 * tap + 6 * sin(s * 1.7);
-        Cast.put(g, CG, cx, cy, 5.4, { rot: 0.16 * tap }); glow(g, cx, cy, 90, '#ff7a20', 0.8); g.fillStyle = '#ffb050'; g.beginPath(); g.ellipse(cx, cy, 11, 15, 0.4, 0, 7); g.fill(); smoke(g, cx - 4, cy - 14, 520, s, 0.45, 2);
-        Cast.put(g, P, hx, hy, 5.8, { flip: 1, rot: 0.1 });
-        // what the telephone shows: the track from above, the dogs as sparks on it (the same screen as in C08)
-        g.save(); g.translate(hx, hy); g.rotate(0.1); g.scale(-5.8, 5.8); g.beginPath(); for (const q of Galga.D.handPhone({ rings: 4, press }).parts) if (q.n === 'screen') Galga.closed(g, q.p); g.clip(); g.transform(0.93, 0.37, -0.30, 0.95, 0, 2); g.fillStyle = press ? '#1d5f86' : '#0b2a44'; g.fillRect(-40, -40, 80, 80);
-        g.strokeStyle = '#a8efff'; g.lineWidth = 0.7; for (const [a, c] of [[8.2, 5.2], [5.6, 2.9]]) { g.beginPath(); g.ellipse(-0.6, 5.4, a, c, 0, 0, TAU); g.stroke(); } for (let i = 0; i < 6; i++) { const a = -0.2 - i * 0.34 + s * 1.6; g.fillStyle = i ? '#ffc860' : '#ffffff'; g.beginPath(); g.arc(-0.6 + 6.9 * cos(a), 5.4 + 4.05 * sin(a), 0.75, 0, TAU); g.fill(); }
-        g.fillStyle = '#ff4030'; g.beginPath(); g.arc(-3.4, -5.6, 2.4, 0, TAU); g.fill(); g.restore(); glow(g, hx + 30, hy - 40, 300, press ? '#bfe0ff' : '#5f96d8', 0.5 + 0.3 * press); g.restore();
+        const sc = 1.13 + 0.02 * s, press = (b % 1) < 0.4 && b < 6 ? 1 : 0, tap = b > 2.6 && b < 3.3 ? sin((b - 2.6) / 0.7 * PI) : 0;
+        show(g, coat); Cast.put(g, thing(BRIM, { k: 2.4 }), 800, 128, 1.95, { rot: -0.03 + 0.01 * sin(s * 2) }); show(g, neck);
+        // an arm: hand and forearm turn together about the elbow E, so that nothing comes apart. Gives back where the hand's `at` is
+        const arm = (n, o, W, E, k, flip, a, b, m, turn, draw) => { const H = armless(n, o), f = flip ? -1 : 1, to = atan2(E[1] - W[1], E[0] - W[0]), rot = to - (flip ? PI - H.dir : H.dir), x = H.cuff[0] * f * k, y = H.cuff[1] * k, hx = W[0] - (x * cos(rot) - y * sin(rot)), hy = W[1] - (x * sin(rot) + y * cos(rot));
+            g.save(); g.translate(...E); g.rotate(turn); g.translate(-E[0], -E[1]); Cast.put(g, thing(H.d, { k }), hx, hy, k, { rot, flip }); if (draw) draw(hx, hy, rot); show(g, forearm(env, 'b32' + n, W, E, a, b, m)); g.restore(); const p = hx - E[0], q = hy - E[1]; return [E[0] + p * cos(turn) - q * sin(turn), E[1] + p * sin(turn) + q * cos(turn)]; };
+        const [cx, cy] = arm('handCigar', { rings: 4 }, [1296, 706], [1360, 962], 4.9, 1, 92, 122, 1, -0.07 * tap + 0.008 * sin(s * 1.7), (x, y) => { glow(g, x, y, 90, '#ff7a20', 0.8); g.fillStyle = '#ffb050'; g.beginPath(); g.ellipse(x, y, 11, 14, 0.9, 0, 7); g.fill(); }); smoke(g, cx, cy - 12, 470, s, 0.45, 2);
+        const [hx, hy] = arm('handPhone', { rings: 4, press }, [372, 690], [304, 936], 5.6, 0, 98, 124, -1, 0.012 * press + 0.014 * sin(s * 2), (x, y, rot) => {
+            // what the telephone shows: the track from above, the dogs as sparks on it (the same screen as in C08), level with the glass
+            g.save(); g.translate(x, y); g.rotate(rot); g.scale(5.6, 5.6); g.beginPath(); for (const q of armless('handPhone', { rings: 4, press }).d.parts) if (q.n === 'screen') Galga.closed(g, q.p); g.clip(); g.transform(0.30, -0.95, 0.93, 0.37, 0, 0); g.fillStyle = press ? '#1d5f86' : '#0b2a44'; g.fillRect(-40, -40, 80, 80);
+            g.strokeStyle = '#a8efff'; g.lineWidth = 0.7; for (const [a, c] of [[8.2, 5.2], [5.6, 2.9]]) { g.beginPath(); g.ellipse(-4.4, 3, a, c, 0, 0, TAU); g.stroke(); } for (let i = 0; i < 6; i++) { const a = -0.2 - i * 0.34 + s * 1.6; g.fillStyle = i ? '#ffc860' : '#ffffff'; g.beginPath(); g.arc(-4.4 + 6.9 * cos(a), 3 + 4.05 * sin(a), 0.75, 0, TAU); g.fill(); }
+            g.fillStyle = '#ff4030'; g.beginPath(); g.arc(-8.6, -6, 1.9, 0, TAU); g.fill(); g.restore(); });
+        glow(g, hx + 10, hy - 20, 300, press ? '#bfe0ff' : '#5f96d8', 0.4 + 0.3 * press); g.restore(); const tipX = 800 + (cx - 800 + lean) * sc, tipY = 960 + (cy - 960) * sc;   // the lit end, in the frame
         // the ash: it breaks off, turns, comes down on us and fills the eye
-        const R = Motion.rng('ash'), u = (b - 2.95) / 2.45; if (u > 0 && u < 1.05) for (let i = 0; i < 70; i++) { const w = clamp(u - 0.16 * R()), q = w * w, x = lerp(cx, 800 + 900 * (R() - 0.5), q) + 18 * sin(w * 9 + i), y = lerp(cy + 14, 460 + 520 * (R() - 0.5), q) + 90 * sin(w * PI), r = (1.6 + 3.4 * R()) * (1 + 8 * q * R()), a = R() * 6 + w * 5; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = mix('#4a4854', '#cfc8c4', R()); g.globalAlpha = 0.95 * (1 - 0.5 * q); g.beginPath(); for (let j = 0; j < 7; j++) { const h = j / 7 * TAU, l = r * (0.6 + 0.6 * Deco.hash(i, j, 9)); g[j ? 'lineTo' : 'moveTo'](cos(h) * l * 1.3, sin(h) * l * 0.8); } g.closePath(); g.fill(); if (R() < 0.3 && w < 0.7) { g.fillStyle = '#ff9a40'; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill(); } g.restore(); }
+        const R = Motion.rng('ash'), u = (b - 2.95) / 2.45; if (u > 0 && u < 1.05) for (let i = 0; i < 70; i++) { const w = clamp(u - 0.16 * R()), q = w * w, x = lerp(tipX, 800 + 900 * (R() - 0.5), q) + 18 * w * sin(w * 9 + i), y = lerp(tipY, 460 + 520 * (R() - 0.5), q) + 90 * sin(w * PI), r = (1.6 + 3.4 * R()) * (1 + 8 * q * R()), a = R() * 6 + w * 5; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = mix('#4a4854', '#cfc8c4', R()); g.globalAlpha = 0.95 * (1 - 0.5 * q); g.beginPath(); for (let j = 0; j < 7; j++) { const h = j / 7 * TAU, l = r * (0.6 + 0.6 * Deco.hash(i, j, 9)); g[j ? 'lineTo' : 'moveTo'](cos(h) * l * 1.3, sin(h) * l * 0.8); } g.closePath(); g.fill(); if (R() < 0.3 && w < 0.7) { g.fillStyle = '#ff9a40'; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill(); } g.restore(); }
         // her lids: shut on the first frames, a blink when the ash arrives, another, half open
         const lid = max(0.8 * (1 - seg(b, 0, 0.5)), b > 5.2 ? 1 - abs(b - 5.5) / 0.32 : 0, b > 6.2 ? 0.9 - abs(b - 6.45) / 0.3 : 0, b > 5.8 ? 0.2 : 0);
         if (lid > 0) for (const m of [-1, 1]) { g.save(); g.translate(800, 450); g.scale(1, m); const y = lerp(-600, 30, smooth(0, 1, lid)), sag = 300 * (1 - 0.85 * lid); g.shadowColor = '#0a0406'; g.shadowBlur = 70 * env.k; g.fillStyle = '#0a0406'; g.beginPath(); g.moveTo(-1000, -900); g.lineTo(-1000, y - 60); g.quadraticCurveTo(0, y + sag, 1000, y - 60); g.lineTo(1000, -900); g.fill(); g.fill(); g.shadowBlur = 0; g.globalAlpha = 0.5; g.fillStyle = lin(g, 0, y - 260, 0, y + sag * 0.5, [[0, 'rgba(90,38,22,0)'], [0.9, 'rgba(120,52,28,.9)'], [1, 'rgba(30,10,8,0)']]); g.beginPath(); g.moveTo(-1000, y - 360); g.lineTo(-1000, y - 90); g.quadraticCurveTo(0, y + sag - 40, 1000, y - 90); g.lineTo(1000, y - 360); g.fill(); g.restore(); }
@@ -436,11 +491,24 @@
     });
 
     // ==== B33 · the wall of cages ==============================================================
-    // the dark behind › in each cell its light, a dog in a jacket, its bars › the frame of the wall. The camera goes back; on the beat every head turns
+    // the dark behind › in each cell its light, a dog in a jacket, its bars › the frame of the wall. The camera goes back.
+    // On a beat she turns her head, and the turn runs outwards from her, cage by cage, in half a beat; two beats later, back the same way.
+    // A turn is drawings at 1/12 s: 0 to the right · 1 lowered, foreshortened · 2 towards us · 3 as 1, to the left · 4 to the left
     const CW = 300, CH = 262, KIN = [['stand', 3, 'brindle'], ['sit', 2, 'black'], ['proud', 5, 'fawn'], ['sit', 4, 'blue'], ['stand', 6, 'red'], ['sit', 3, 'fawn'], ['proud', 2, 'blue'], ['stand', 5, 'black'], ['sit', 1, undefined], ['proud', 4, 'brindle']];
-    const heads = {}, TURN = (p) => heads[p] ?? (heads[p] = (() => { const o = Galga.D[p]().face.o; return { flip: 1, x: o.x + 17, y: o.y - 1, rot: p === 'proud' ? 0.1 : -0.12 }; })());   // looking back over her shoulder
+    const heads = {}, NECK = [[0, 0], [3, 7], [5, 10], [3, 7], [0, 0]], HEAD = (p, n) => heads[p + n] ?? (heads[p + n] = (() => {
+        const o = Galga.D[p]({ neck: NECK[n] }).face.o, up = p === 'proud' ? 0.1 : -0.12; if (n === 0) return { d: Galga.D[p]() };
+        const head = n === 1 ? { rot: (o.rot ?? 0) + 0.26 } : n === 2 ? { k: 0.24, x: o.x + 3, y: o.y + 6, rot: 0.9 } : { flip: 1, x: o.x + (n === 3 ? 13 : 17), y: o.y - 1, rot: up - (n === 3 ? 0.18 : 0) }, d = Galga.D[p]({ neck: NECK[n], head });
+        if (n === 1 || n === 3) {   // half way round: the head shorter, the same height
+            const x0 = d.face.o.x, q = 0.7, f = (r) => [x0 + (r[0] - x0) * q, ...r.slice(1)], P = d.face.P, W = /^(earFar|jaw|skull|ear)$/;
+            d.parts = d.parts.map((r) => (W.test(r.n) ? { ...r, p: r.p.map(f), soft: r.soft?.map(f), bumps: r.bumps?.map((v) => [x0 + (v[0] - x0) * q, v[1], v[2] * q, ...v.slice(3)]) } : r)); d.cap = d.cap?.map((r) => r.map(f)); const jaw = d.face.jaw; d.face = { ...d.face, P: (r) => P(r).map(f), jaw: (r) => jaw(r).map(f), eye: f(d.face.eye) }; if (d.nose) d.nose = f(d.nose);
+        }
+        return { d, at: [o.x, o.y] };
+    })());
+    const faces = {}, FRONTAL = (coat) => faces[coat] ?? (faces[coat] = (() => { const d = Galga.D.face({ coat, muzzle: 1, ears: 'back', far: 1 }), parts = d.parts.filter((q) => !/neck|throat/.test(q.n)); return { ...d, name: 'frontal' + (coat ?? ''), parts }; })());   // the head alone, towards us
+    // the drawing of a turn at `beats` after it began
+    const TURNING = (v) => (v < 0 ? 0 : min(4, 1 + floor(v * BT * 12 + 1e-6)));
     Film.add('B33', (g, s, sh, env) => {
-        const b = beatOf(sh), z = lerp(2.3, 0.62, smooth(0, 1, seg(b, 0.2, 7.6)) * 0.9 + 0.1 * seg(b, 0, 8)), left = floor(b) % 2 === 1, f = (b % 1), nod = exp(-f * 7);
+        const b = beatOf(sh), z = lerp(2.3, 0.62, smooth(0, 1, seg(b, 0.2, 7.6)) * 0.9 + 0.1 * seg(b, 0, 8)), f = (b % 1), nod = exp(-f * 7);
         const back0 = L(env, 'cell', [0, 0, CW, CH], (s, A, g) => { g.fillStyle = '#0a1230'; g.fillRect(0, 0, CW, CH); A.spray(s, A.pool(150, 60, 190, { a0: 1 }), { color: '#b97a34', grain: 0.6 }); A.spray(s, A.pool(150, 30, 90, { a0: 0.9 }), { color: '#ffe0a0', grain: 0.5 }); g.fillStyle = lin(g, 0, 214, 0, CH, [[0, '#6a4526'], [1, '#1c1420']]); g.fillRect(0, 214, CW, 50); g.fillStyle = '#fff4d0'; g.beginPath(); g.ellipse(150, 16, 20, 9, 0, 0, 7); g.fill(); g.fillStyle = '#0a0d1c'; g.beginPath(); g.moveTo(122, 14); g.lineTo(178, 14); g.lineTo(164, 0); g.lineTo(136, 0); g.fill(); }, 1.4);
         const front = L(env, 'cellf', [0, 0, CW, CH], (s, A, g) => { for (let i = 1; i < 7; i++) { const x = i * CW / 7; g.fillStyle = lin(g, x - 2.6, 0, x + 2.6, 0, [[0, '#05070f'], [0.35, '#8fa6bc'], [0.55, '#ffffff'], [0.7, '#7a5a3a'], [1, '#05070f']]); g.fillRect(x - 2.4, 8, 4.8, CH - 18); } g.fillStyle = lin(g, 0, 196, 0, 203, [[0, '#dfe8ee'], [0.5, '#2a3a5a'], [1, '#05070f']]); g.fillRect(0, 196, CW, 6);
             const fr = (x, y, w, h) => { g.fillStyle = '#101c40'; g.fillRect(x, y, w, h); }; fr(0, 0, CW, 9); fr(0, CH - 13, CW, 13); fr(0, 0, 9, CH); fr(CW - 9, 0, 9, CH); g.fillStyle = '#e6ab41'; g.fillRect(0, CH - 11, CW, 2.6); g.fillStyle = '#5f86a8'; g.fillRect(0, 0, CW, 2); g.fillRect(0, 0, 2, CH); for (const [x, y] of [[5, 5], [CW - 5, 5], [5, CH - 6], [CW - 5, CH - 6]]) { g.fillStyle = '#d9c8a0'; g.beginPath(); g.arc(x, y, 2, 0, 7); g.fill(); } }, 1.4);
@@ -449,8 +517,8 @@
             const nx = Math.ceil(800 / z / CW) + 1, ny = Math.ceil(450 / z / CH) + 1;
             for (let j = -ny - 1; j <= ny; j++) for (let i = -nx; i <= nx; i++) {
                 const q = i === 0 && j === 0 ? 8 : (((i * 3 + j * 7 + 400) % 10) + 10) % 10, [pose, num, coat] = KIN[q === 8 && (i || j) ? 1 : q], x = i * CW, y = j * CH; if (x * z > 1000 || y * z > 640) continue;
-                g.save(); g.translate(x, y); show(g, back0); const S = call(pose, { number: num, coat, muzzle: 1, k: 1.7, head: left ? TURN(pose) : {} });
-                g.beginPath(); g.rect(0, 0, CW, CH); g.clip(); Cast.shadow(g, S, 146, 246, 0.86, { lay: 0.1, lean: -0.3, alpha: 0.6 }); Cast.put(g, S, 142, 246, 0.88, { sy: 1 - 0.03 * nod }); show(g, front); g.restore();
+                g.save(); g.translate(x, y); show(g, back0); const lag = min(0.5, 0.17 * hypot(i, j)), turn = b < 3 ? TURNING(b - 1 - lag) : 4 - TURNING(b - 3 - lag), H = HEAD(pose, turn), S = thing({ ...H.d, name: pose + turn }, { number: num, coat, muzzle: 1, k: 1.7 });
+                g.beginPath(); g.rect(0, 0, CW, CH); g.clip(); Cast.shadow(g, S, 146, 246, 0.86, { lay: 0.1, lean: -0.3, alpha: 0.6 }); Cast.put(g, S, 142, 246, 0.88, { sy: 1 - 0.03 * nod }); if (turn === 2) { const F = thing(FRONTAL(coat), { k: 0.6 }); Cast.put(g, F, 142 + (H.at[0] + 8 - S.at[0]) * 0.88, 246 + (H.at[1] - 14 - S.at[1]) * 0.88 + 0.22 * 0.9 * (F.at[1] - 0), 0.22, { sy: 0.9 }); } show(g, front); g.restore();
             } });
         g.save(); g.fillStyle = rad(g, 800, 450, 1000, [[0, 'rgba(4,7,20,0)'], [0.6, 'rgba(4,7,20,.12)'], [1, 'rgba(4,7,20,.8)']]); g.fillRect(0, 0, 1600, 900); g.restore(); paper(g, env);
     });
