@@ -62,7 +62,7 @@
     //   understands: brows up, mouth open, the lamp sinks to 18.9 · 19.3–20.25 mouth shut, she leans towards it: she will go
     function stuck(t, br) {
         const E = Ease, s = (a, b) => E.inOut(E.seg(t, a, b)), up = s(0.25, 1.25), see = s(1.45, 2.05), oh = E.out(E.seg(t, 2.25, 2.6)), sink = s(2.5, 3.2), go = s(3.5, 4.4), b = [0.5, 1, 0.5][Math.round((t - 2.0) * 12)] ?? [0.5, 1, 0.5][Math.round((t - 3.5) * 12)] ?? 0;
-        return { lean: 0.018 * see - 0.022 * oh * (1 - go) + 0.045 * go + 0.003 * br, arm: 0.45 * (1 - up) + 0.3 * sink - 0.12 * go + 0.004 * br, nod: 0.05 * (1 - up) - 0.03 * see + 0.045 * sink, brow: -2 * see - 6 * oh + 5 * go, blink: b, look: [0.4 + 2 * see, 0.8 - 1.2 * up + 1.4 * sink], mouth: t < 2.25 ? 'o' : t < 3.5 ? 'pant' : 'shut',
+        return { lean: 0.018 * see - 0.022 * oh * (1 - go) + 0.045 * go + 0.003 * br, arm: 0.45 * (1 - up) + 0.3 * sink - 0.12 * go + 0.004 * br, nod: 0.05 * (1 - up) - 0.03 * see + 0.045 * sink, brow: -2 * see - 4 * oh + 3 * go, plead: 0.85 * oh * (1 - 0.5 * go), blink: b, look: [0.4 + 2 * see, 0.8 - 1.2 * up + 1.4 * sink], mouth: t < 2.25 ? 'o' : t < 3.5 ? 'pant' : 'shut',
             sway: 0.03 + 0.05 * Math.sin(t * 2.6) + 0.14 * Math.sin(E.seg(t, 0.3, 2.3) * TAU) * (1 - E.seg(t, 0.3, 2.9)) + 0.1 * Math.sin(E.seg(t, 2.6, 4.4) * TAU) * (1 - E.seg(t, 2.6, 4.5)) };
     }
     // the drift the engine has run into: up to its lamp, over buffers and wheels, and along the first carriage
