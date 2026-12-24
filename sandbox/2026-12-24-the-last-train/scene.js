@@ -8,7 +8,7 @@ Motion.scene({
             'film/rooms.js', 'film/crossing.js', 'film/carriage.js', 'film/village.js', 'film/doorway.js', 'film/path.js', 'film/lane.js', 'film/window.js', 'film/table.js'].map((f) => ({ src: DIR + f, optional: true }))],
     fonts: [{ family: 'Fell SC', src: 'fonts/IMFellDWPicaSC-Regular.ttf' }],
     // the same table as Film.S (film/time.js); setup() refuses to start if they differ
-    shots: [[0, 4.5, 'A1'], [4.5, 9, 'A2'], [9, 12, 'A3'], [12, 15.75, 'B1'], [15.75, 21, 'B2'], [21, 24, 'B3'], [24, 28.5, 'B4'], [28.5, 31.5, 'C1'], [31.5, 34.5, 'C2'], [34.5, 39, 'C3'], [39, 42, 'C4'],
+    shots: [[0, 4.5, 'A1'], [4.5, 9, 'A2'], [9, 12, 'A3'], [12, 15.75, 'B1'], [15.75, 20.25, 'B2'], [20.25, 24, 'B3'], [24, 28.5, 'B4'], [28.5, 31.5, 'C1'], [31.5, 34.5, 'C2'], [34.5, 39, 'C3'], [39, 42, 'C4'],
         [42, 45.75, 'D1'], [45.75, 50.25, 'D2'], [50.25, 54, 'D3'], [54, 57.75, 'D4'], [57.75, 63, 'E1'], [63, 69, 'E2'], [69, 75, 'E3']],
     audio: { mix: 'mix.wav' },
     setup(env) {

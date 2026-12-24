@@ -26,8 +26,8 @@ C2, the empty chair in E2. Every shot has one action that can be told with a ver
 | A2 | 4.5–9 | Inside the hut, medium wide | She sits at her small table: one bowl, one chair, one spoon. She eats, stops with the spoon in the air, looks to the window (right): nothing passes |
 | A3 | 9–12 | Close: the wall clock, then her | The minute hand jumps past the hour (9.75). Tilt/slide to her, already on her feet, cap on: she takes the lamp off its hook and it lights her face (11.0) |
 | B1 | 12–15.75 | Wide side view, along the rails | She walks left → right against the wind, bent, lamp in front of her, holding her collar; the wind pulls coat and kerchief back |
-| B2 | 15.75–21 | THE APPROVED SHOT (`shot.js`) | She raises the lamp and sees the train |
-| B3 | 21–24 | Close on two carriage windows from outside | Faces behind frosted glass; a child's hand wipes a hole in the frost and an eye looks out; her lamp's light slides over them |
+| B2 | 15.75–20.25 | THE APPROVED SHOT (`shot.js`), the engine's nose now buried in a drift that lies over the rails | She raises the lamp and sees the train; at 18, in the music's silence, she understands: the lamp sinks |
+| B3 | 20.25–24 | Close on two carriage windows from outside | Faces behind frosted glass; a child's hand wipes a hole in the frost and an eye looks out; her lamp's light slides over them |
 | B4 | 24–28.5 | Medium, the side of the train | She digs at the drift against the carriage door with her mittens; what she takes out, the wind puts back. She stops, breathless, looks back over her shoulder (left): the village |
 | C1 | 28.5–31.5 | Very wide, the wood | She runs right → left, tiny among huge trunks; her lamp throws the trunks' shadows round like spokes |
 | C2 | 31.5–34.5 | Wide, the village square | Crooked houses, shutters closed, gold light in every chink, a dark tree in the middle. She comes in from the right, small, and stops: which door? |
@@ -38,7 +38,7 @@ C2, the empty chair in E2. Every shot has one action that can be told with a ver
 | D3 | 50.25–54 | Medium wide, the side of the train | The neighbours dig in a row with shovels, she among them; the drift gives, the carriage door opens (52.5), gold light, the conductor hands down the first passenger |
 | D4 | 54–57.75 | Medium wide, the path in the wood | The passengers walk right → left between two rows of neighbours holding lanterns; faces lit as they pass |
 | E1 | 57.75–63 | Wide, then closer: the crossing, calm | The last lights go away to the left. She stays, turns the crank, the barrier comes down (59.25–60.75). Alone again. The girl comes back from the left (60.75), takes her mitten (61.9), pulls |
-| E2 | 63–69 | Inside, the village's long table | Everybody at the table, passengers and neighbours mixed; one empty chair with a bowl before it. Three framings, one place: 63–65.25 wide, the girl leads her in from the right; 65.25–66.5 close on her face, she finds the chair (65.33) and the faces (65.75); 66.5–69 closer to the table, she sits (66.75). The girl wears the keeper's cap |
+| E2 | 63–69 | Inside, the village's long table | Everybody at the table, passengers and neighbours mixed; one empty chair with a bowl before it. Three framings, one place: 63–64.5 wide, the girl leads her in from the right and the table turns to them; 64.5–66.75 close on her face, she finds the chair, hears it drawn back for her (66.08), and her face gives way; 66.75–69 closer to the table, she sits (66.75). The girl wears the keeper's cap |
 | E3 | 69–75 | Very wide, the crossing, still night | Snow falling straight and slow; barrier down, the hut dark, the village's windows gold among the trees on the left, the train asleep on the right with its lamp low. Title 70.5, signature 72 |
 
 **Screen direction, always:** the train is to the RIGHT, the village to the LEFT. Going to the train =
@@ -64,7 +64,7 @@ smaller, tin, with four panes. Storm: `Film.storm(t)`: full until 39, then it di
 | D3, shovels | 50.25, 50.63, 51, 51.38, 51.75, 52.12 · carriage door 52.5 |
 | E1 | crank and bell 59.25–60.75 · the pole lands 60.75 · the girl's motif 60.75–62.25 |
 | D2 | the train's whistle, far off, when the line of lights reaches it 49.62 |
-| E2 | the table falls silent 64.6–66.75 (she looks at the chair: the tune waits for its last note) · she sits, and it comes, 66.75 |
+| E2 | the table falls silent from 63.75 (all of it by 64.5) to 66.75 (she looks at the chair: the tune waits for its last note) · she sits, and it comes, 66.75 |
 | E3 | a bell 70.5 and 72 · last chord 72, silence by 74.9 |
 
 If a shot is better with another time, say so in the report: a cue is one number.
