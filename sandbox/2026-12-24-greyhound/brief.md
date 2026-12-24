@@ -1,0 +1,47 @@
+# greyhound
+
+- **Style:** three paints over one drawing: gouache nocturne, art-deco airbrush, '80s anime cel
+- **Format:** 16:9 · 260 s (the whole song) · 24 fps
+- **Purpose / audience:** a music video for «Burn This Shit Down» (Travis Scott, *Grand Theft
+  Auto VI: The Album*). The user: «I want to make a music video», «the song has two parts, but
+  the first could be split in two as well: one slower and another very trap, super energetic;
+  the third is more trap but sentimental, about fleeing». They chose this script and this
+  style from three of each: «The greyhound, three styles».
+- **One-line idea:** a racing greyhound has spent her life running in circles after a
+  mechanical hare. The night she sees her own puppy in the starting box, the hare catches
+  fire, the track burns, and she runs in a straight line for the first time.
+- **On-screen text:** none but the numbers on the race jackets. No lyrics.
+- **Must NOT happen:** a likeness of the singer; anything that looks like GTA or like the
+  song's official video; people as cartoon figures (people are only what a dog sees: shoes,
+  hands, rings, hat brims, always cropped); gore or a hurt animal; bare silhouettes as
+  characters; the song in the repo (`private/song.mp3`; committed renders are silent).
+
+## The song's map (measured; `private/` holds the word times)
+
+| Time | Section | Tempo | Paint |
+|---|---|---|---|
+| 0:00–1:03.0 | slow: voice at 17.5 s, bass at 51 s, a hole at 63.0 s | loose, about 82.5 | gouache |
+| 1:03.4–2:27.5 | trap: 54 bars, then five more with holes | 154.0 | airbrush |
+| 2:27.5–2:35.3 | the beat stops, one hit at 2:30.6, stops again | 154.0 | airbrush, coming apart |
+| 2:35.3–4:20 | the flight: voice at 2:53, «kiss my daughter» at 3:52.2, the last chord to 4:19 | 119.44 | cel |
+
+## Story
+
+| Time | Part | What happens |
+|---|---|---|
+| 0:00–1:03 | The kennels | Night. The galga lies awake in the straw with her puppy asleep against her. She is taken out, through the tunnel, towards the lights. The box opens on the drop (63.2 s). |
+| 1:03–2:35 | The race | She runs in circles after the chrome hare. Every win buys the owner something (a yacht, a vault, a car, a watch, a spritz), seen from a dog's height. On «she look just like me» (2:22) she sees her puppy in the box, in a jacket. The beat stops. |
+| 2:35–4:20 | The flight | She breaks out, the hare catches fire and goes on lapping, burning everything it passes. She frees the others; drones search with lights. On «kiss my daughter» (3:52) she licks the puppy. The pack ends on a beach at dawn, running straight for the first time. |
+
+**What evolves over the film:** the line she runs, from a circle to a straight line. The red
+jacket: hanging on the wall, worn, gone.
+
+## The dog (one drawing, `galga.js`)
+
+White, with a cinnamon hood (ears, eyes, cheeks), a white blaze and a cinnamon saddle on the
+rump. White because she takes the colour of each part's light: moon blue, brass, fire. The
+puppy has the same marks in the same places. The gallop is traced on Eadweard Muybridge's
+plate 75, «Greyhound, running» (1881, public domain, Library of Congress LCCN 2008681183).
+Photographs on Wikimedia Commons were studied for anatomy and not traced.
+
+Signature: to be agreed with the user.
