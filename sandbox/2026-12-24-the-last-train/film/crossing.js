@@ -116,8 +116,8 @@
     const horizon = (y) => (y - 500) / 312;                                            // how big somebody whose feet are at y is, beside her
 
     // the last lights: people of the village and of the train, each on their own step, going home up the path to the left
-    const LAST = [['mother', 0.18, 4, 1.06, 0.1], ['postman', 0.285, 7, 1.12, 0.3], ['sailor', 0.325, -8, 0.98, 0.75, { bag: true }], ['nurse', 0.41, -5, 1.03, 0.5], ['merchant', 0.5, 4, 1.09, 0.05, { suitcase: true }]];
-    const GONE = [[0, 0.58, 0], [1, 0.67, 3]];                                       // the two farthest: a small dark shape and its lamp
+    const LAST = [['mother', 0.165, 4, 1.06, 0.1], ['postman', 0.272, 7, 1.12, 0.3], ['sailor', 0.38, -8, 0.98, 0.75, { bag: true }], ['nurse', 0.47, -5, 1.03, 0.5], ['merchant', 0.553, 4, 1.09, 0.05, { suitcase: true }]];
+    const GONE = [[0, 0.625, 0], [1, 0.7, 3]];                                       // the two farthest: a small dark shape and its lamp
     const WAY = X.dense([[556, 602], [516, 589], [474, 577], [424, 566], [372, 557], [306, 549], [236, 543]], 16), onWay = (u) => { const k = clamp(u) * (WAY.length - 1), i = Math.min(WAY.length - 2, Math.floor(k)); return lp(WAY[i], WAY[i + 1], k - i); };
     const further = (u0, t) => { let u = u0; const n = 24, h = (t - 57.75) / n; for (let i = 0; i < n; i++) u += h * 0.36 * clamp((onWay(u)[1] - 516) / 86, 0.2, 1); return u; };   // they go as fast as their size says
     function goingHome(g, t, env) {

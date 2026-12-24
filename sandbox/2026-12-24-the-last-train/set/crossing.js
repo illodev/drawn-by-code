@@ -609,7 +609,7 @@
     // bare from 540 to 1150 of its own x. One trunk close to us passes in front at 15.1 and is at the left on the cut.
     const B1 = { y: 778, h: 520, cam: (t) => 160 * (t - 12), x: () => 640 };
     const STORM = ['#2f7aab', '#174a73', '#7cbcd8', '#c4e4f0'];
-    const b1Poles = [[432, 0.98, 0.05], [1352, 1.02, -0.045], [1996, 0.96, 0.06]];
+    const b1Poles = [[432, 1.25, 0.05], [1352, 1.29, -0.045], [1996, 1.23, 0.06]];     // tall: the wires hang a cap's height clear of her cap
     function b1Back(g) {
         P.form(g, box(-40, -20, 1780, 920), { fill: '#174b78', grain: 0.14, dot: 0.8, layers: [
             { grad: [0, 0, 0, 620, [[0, '#0f3559'], [0.45, '#194f7c'], [0.78, '#24699a'], [1, '#317dac']]] },
@@ -671,9 +671,9 @@
         slide(0.38, (c) => Film.plate(c, env, 'b1Mid', b1Mid, { box: [-40, -30, 2120, 800] }));
         slide(0.66, (c) => {
             const cup = ([x, k, a], i) => { const [p, q] = [TEL[i][0] * k, TEL[i][1] * k]; return [x + p * Math.cos(a) - q * Math.sin(a), 662 + p * Math.sin(a) + q * Math.cos(a)]; };
-            const P2 = [[-420, 1, -0.04], ...b1Poles, [2760, 1, 0.04]];
+            const P2 = [[-420, 1.25, -0.04], ...b1Poles, [2760, 1.25, 0.04]];
             Film.plate(c, env, 'b1Bank', b1Bank, { box: [-40, -30, 2300, 880] }); relit(c, env, 'b1Bank', b1Bank, [-40, -30, 2300, 880], L[0] + cam * 0.66, L[1], R * 0.92, 0.8 * W);
-            for (let k = 0; k < P2.length - 1; k++) for (const i of [0, 1, 3]) wire(c, cup(P2[k], i), cup(P2[k + 1], i), 24 + i * 8, t, { wind: 3.4, ph: i * 1.1 + k * 2, w: 1.7, col: '#0c2b45', a: 0.9 });
+            for (let k = 0; k < P2.length - 1; k++) for (const i of [0, 1, 3]) wire(c, cup(P2[k], i), cup(P2[k + 1], i), 15 + i * 7, t, { wind: 3, ph: i * 1.1 + k * 2, w: 1.7, col: '#0c2b45', a: 0.9 });
         });
         slide(0.86, (c) => { Film.plate(c, env, 'b1Line', b1Line, { box: [-40, 640, 2360, 260] }); relit(c, env, 'b1Line', b1Line, [-40, 640, 2360, 260], L[0] + cam * 0.86, L[1] + 60, R, 0.95 * W); powder(c, t, [[2400, 712, 900, 0.9, 1.1, 0.3, 0.8], [1700, 706, 900, 1, 1.25, 0.8, 0.8], [1200, 716, 900, 0.9, 1.05, 0.55, 0.8]]); });
         slide(1, (c) => {
