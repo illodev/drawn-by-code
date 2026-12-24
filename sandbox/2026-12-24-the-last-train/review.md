@@ -107,3 +107,16 @@ collar on every turned head, someone headless behind a banister, hands with no o
 Two of them came from the common rig and were in seven shots: a head turned by mirroring it about the wrong axis (the neck stayed
 on the other side), and an elbow bent upwards in the walk and the run. Fixed once, in `figure.js` and `keeper-pose.js`
 (`dev/turn/scene.js` shows both).
+
+### What came back
+
+Every shot was corrected by the artist who had drawn its neighbour or its set, against stills enlarged at 1920 and strips of
+consecutive drawings; the sound was timed again on what is drawn (every knock, door, shovel and step), with the music untouched.
+
+A fourth viewer, who had read nothing either, saw the whole result and told the story back complete and in order: the lonely supper,
+the late train, the drift that comes down again, the run, the girl, the village, the river of lanterns, the barrier, the cap, the chair
+kept for her. Their list of faults was sixteen small things, eleven of them only visible on pause: a lantern that hovered over the
+snow, two that lit themselves, a sleeve through a shawl, a woman who turned round in one drawing. Corrected before anybody else saw it.
+
+Automatic review: no warnings. No state carried between frames over the 75 seconds (`check-state.mjs`, every 0.75 s). 1800 frames.
+Nobody has listened to the sound yet: it is judged by measurement only.
