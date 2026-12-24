@@ -37,7 +37,7 @@ const Cast = (() => {
             if (o.muzzle) wires(c, b); return [c, b];
         }
         const c = Cel.dog(b, { light: L, rim: o.rim, pal: o.pal, eye: 1.2, pupEye: 1.2 }).canvas;
-        if (jk) recolour(c, (D, i) => { const j = b.JAC[i]; if (j < 0.02) return; const q = i * 4, lit = D[q] > 190 ? 1 : D[q] > 110 ? 0.55 : 0.36, w = max(b.NUM[i], b.TRIM[i]); for (let z = 0; z < 3; z++) D[q + z] = lerp(D[q + z], lerp([214, 34, 36][z], [252, 238, 216][z], w) * (lit === 1 ? 1 : [0.62, 0.5, 0.72][z] * (lit + 0.45)), j); });
+        if (jk) clothed(c, b, L);
         if (o.muzzle) wires(c, b); return [c, b];
     }
     function recolour(c, fn) { const g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, c.width, c.height); for (let i = 0; i < c.width * c.height; i++) if (im.data[i * 4 + 3]) fn(im.data, i); g.putImageData(im, 0, 0); }
@@ -59,6 +59,19 @@ const Cast = (() => {
         });
     }
 
+    // The jacket on a cel: two flats of its own by the light, so that nothing of the coat (ribs, the soft
+    // shade of a folded leg) shows through; the ink stays only where one part ends and another begins.
+    function clothed(c, b, L) {
+        const l = hypot(...L), r = max(1, Math.round(2 * b.s)), w = b.w, n = w * b.h, R = [214, 34, 36], S = [138, 18, 40], P = [252, 238, 216], Q = [206, 160, 176];
+        // the light on it is read from the form smoothed: a cloth has no ribs
+        let V = new Float32Array(n); for (let i = 0; i < n; i++) V[i] = b.JAC[i] > 0.01 ? (b.NX[i] * L[0] + b.NY[i] * L[1] + b.NZ[i] * L[2]) / l - 0.3 * b.AO[i] : 0.2; V = Cel.blur(V, w, b.h, 5 * b.s, 3);
+        recolour(c, (D, i) => {
+            const j = b.JAC[i], q = i * 4; if (j < 0.02) return; const id = b.ID[i], edge = i % w > r && i % w < w - r && i > r * w && i < n - r * w && (b.ID[i - r] !== id || b.ID[i + r] !== id || b.ID[i - r * w] !== id || b.ID[i + r * w] !== id);
+            if (edge && max(D[q], D[q + 1], D[q + 2]) < 92) return;
+            const u = clamp((V[i] - 0.2) / 0.02 + 0.5), f = max(b.NUM[i], b.TRIM[i]);
+            for (let z = 0; z < 3; z++) D[q + z] = lerp(D[q + z], lerp(lerp(S[z], R[z], u), lerp(Q[z], P[z], u), f), j > 0.5 ? 1 : j * 2);
+        });
+    }
     // the red cloth in another colour: its light and shade kept, its figure dark on a pale cloth
     function dyed(c, b, J) {
         const q = rgb(J), pale = min(...q) > 170;
@@ -112,11 +125,11 @@ const Cast = (() => {
     const missing = new Set();
     function dog(paint, pose, o = {}) {
         let name = pose; if (typeof pose === 'string' && !Galga.D[pose]) { if (!missing.has(pose)) { missing.add(pose); console.warn('not drawn yet: ' + pose); } name = /pup/i.test(pose) ? 'pupAsleep' : 'flight'; }
-        const d = typeof name === 'string' ? Galga.D[name]({ ...o.pose, ...(o.head ? { head: o.head } : {}) }) : name; if (o.crop) d.box = o.crop;
+        const d = typeof name === 'string' ? Galga.D[name]({ ...(o.number ? { number: o.number } : {}), ...o.pose, ...(o.head ? { head: o.head } : {}) }) : name; if (o.crop) d.box = o.crop;
         if (o.coat && COATS[o.coat] && d.face) { d.spots = []; if (o.coat !== 'fawn' && o.coat !== 'red') d.cap = undefined; }   // her marks are hers
         const s = min(14, (o.k ?? 3) * env.k * (o.fine ?? 1)), { head, pose: _, ...rest } = o;
         const at = d.at ?? [d.box[0] + d.box[2] / 2, max(...(d.feet ?? [[0, 0, d.box[1] + d.box[3]]]).map((f) => f[2])) + 3];
-        const c = Store.get(`${paint}-${typeof name === 'string' ? name : d.name ?? 'x'}-${Store.hash(JSON.stringify([d.parts, d.cap, d.spots, d.jacket, d.box, d.marks, d.mats, d.feet, d.face?.o, rest, s, 4]))}`, () => {
+        const c = Store.get(`${paint}-${typeof name === 'string' ? name : d.name ?? 'x'}-${Store.hash(JSON.stringify([d.parts, d.cap, d.spots, d.jacket, d.box, d.marks, d.mats, d.feet, d.face?.o, rest, s, { gouache: 4, deco: 7, cel: 7 }[paint]]))}`, () => {
             const [c, b] = d.face ? withFace(paint, d, s, o) : form(paint, d, s, o); if (d.face && d.marks) marks(c, b, d, paint);
             const J = o.number && (o.jacket ?? JACKETS[o.number]); if (J) dyed(c, b, J);
             if (o.coat && COATS[o.coat]) coated(c, b, o.coat); return c;

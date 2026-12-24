@@ -245,7 +245,9 @@ const Cel = (() => {
     function eye(g, f, z) {
         const pup = f.pup, c = pup ? [47, 4] : [45, 1.4], M = (pts) => f.P(pts.map(([x, y, q]) => (q ? [c[0] + x * z, c[1] + y * z, q] : [c[0] + x * z, c[1] + y * z]))), sh = (pts, col) => { g.fillStyle = col; g.beginPath(); Galga.closed(g, M(pts)); g.fill(); };
         const el = (x, y, rx, ry, a, col) => { const q = M([[x, y]])[0], u = f.K * z; g.fillStyle = col; g.beginPath(); g.ellipse(q[0], q[1], rx * u, ry * u, a + f.rot, 0, TAU); g.fill(); };
-        if (f.open < 0.05) return;
+        // the lid on its way down: the edge of it at this moment, from corner to corner
+        const op = min(1, f.open ?? 1), yl = mix(pup ? 1.9 : 2.7, pup ? -4 : -5.5, op), lid = pup ? [[-6, 0.4], [-3, yl * 0.8], [0.5, yl], [4, yl * 0.75], [7.2, 2.2]] : [[-7, -0.6], [-3.6, yl * 0.82], [0.4, yl], [4.4, yl * 0.72 + 0.4], [8.4, 2.6]];
+        if (f.open < 0.05) { if (!pup) { g.fillStyle = '#1c0d18'; pen(g, M(lid), 1.35 * f.K * z, 0.5); } return; }
         const E = pup
             ? { rim: [[-6, 0.2, 1], [-3.6, -2.9], [0.4, -4], [4, -2.7], [7.2, 2.2, 1], [3.2, 3.6], [-0.8, 3.9], [-4, 2.6]], in: [[-4.7, 0.2], [-2.8, -1.8], [0.4, -2.7], [3.3, -1.7], [5.4, 1.4], [2.8, 2.6], [-0.7, 2.9], [-3.3, 1.8]], iris: [0.7, 0.2, 3.7, 3.5], pupil: [0.9, 0, 2.1, 2.0] }
             : { rim: [[-7.0, -1.2, 1], [-4.7, -4.1], [-0.6, -5.6], [3.6, -4.7], [6.2, -1.6], [8.4, 2.6, 1], [4.9, 3.8], [0.3, 4.5], [-4.2, 3.0]], in: [[-5.7, -1.0], [-4.0, -3.1], [-0.6, -4.5], [3.1, -3.7], [5.1, -1.2], [5.9, 1.1], [3.8, 2.8], [0.2, 3.5], [-3.6, 2.2]], iris: [0.75, -0.45, 4.95, 4.75], pupil: [1.3, -0.6, 2.7, 2.7] };
@@ -257,6 +259,10 @@ const Cel = (() => {
         // the fire behind her, small and shaped like itself, and the lamp ahead
         const fx = ix - rx * 0.42, fy = iy - ry * 0.36, u = pup ? 0.8 : 1; sh([[fx - 1.35 * u, fy + 0.5 * u], [fx - 0.9 * u, fy - 0.8 * u], [fx - 0.1 * u, fy - 1.5 * u, 1], [fx + 0.5 * u, fy - 0.5 * u], [fx + 1.25 * u, fy - 0.7 * u, 1], [fx + 1.1 * u, fy + 0.7 * u], [fx, fy + 1.1 * u]], '#ffc163'); el(fx - 0.1 * u, fy + 0.2 * u, 0.62 * u, 0.5 * u, 0, '#fff4d6');
         el(ix + rx * 0.52, iy - ry * 0.16, 0.62 * u, 0.8 * u, 0.2, '#bfe9f7');
+        if (op < 0.95) {
+            g.save(); g.beginPath(); Galga.closed(g, M(E.rim)); g.clip(); sh([[-9, -9, 1], [10, -9, 1], [10, 2.8, 1], ...[...lid].reverse(), [-9, -0.4, 1]], '#c56a38'); g.restore();
+            g.fillStyle = '#1c0d18'; pen(g, M(lid), 1.5 * f.K * z, 0.5);
+        }
         // the wet edge of the lower lid
         g.fillStyle = '#d98a63'; pen(g, M(pup ? [[-3.2, 2.5], [-0.6, 3.4], [3, 3]] : [[-3.6, 2.6], [0.2, 3.85], [4.6, 3.1]]), 0.62 * f.K * z, 0.5);
     }

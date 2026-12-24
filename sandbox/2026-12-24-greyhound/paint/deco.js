@@ -611,7 +611,7 @@ const Deco = (() => {
                 soft(0.25, () => { g.fillStyle = 'rgba(5,3,8,.75)'; g.fillRect(x - 5, y - r * 2.1, 10, r * 1.35); });
             });
             if (!lv) {
-                g.fillStyle = '#fff'; g.beginPath(); g.arc(F.glint.c[0] + 0.9 * K, F.glint.c[1] + 0.35 * K, F.glint.r * 1.15, 0, 7); g.fill();
+                if ((b.d.face.open ?? 1) > 0.3) { g.fillStyle = '#fff'; g.beginPath(); g.arc(F.glint.c[0] + 0.9 * K, F.glint.c[1] + 0.35 * K, F.glint.r * 1.15, 0, 7); g.fill(); }
                 g.strokeStyle = ink; g.lineWidth = 0.75; line(g, F.lidLine); g.stroke();
                 soft(0.22, () => { g.strokeStyle = '#f6c48a'; g.globalAlpha = 0.8; g.lineWidth = 0.42; const e = F.eye; line(g, Galga.open([e[0], e[6], e[5], e[4]].map(([x, y]) => [x, y + 0.75]), 5)); g.stroke(); });
             }
@@ -645,7 +645,7 @@ const Deco = (() => {
             for (const p of lv === 1 ? [...M.hoops, ...M.bars, M.nose] : [M.hoops[0], M.hoops[2], M.bars[0], M.bars[3], M.nose]) { line(g, p); g.stroke(); }
             const u = cv(c.width, c.height), q = ctx(u); q.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); q.strokeStyle = ink; q.lineWidth = 1.6; for (const p of [M.strap, [...M.throat, M.strap[M.strap.length - 1]]]) { line(q, p); q.stroke(); }
             const im = q.getImageData(0, 0, u.width, u.height); for (let i = 0; i < b.EAR.length; i++) if (b.EAR[i]) im.data[i * 4 + 3] *= 1 - b.EAR[i]; q.putImageData(im, 0, 0); g.globalAlpha = 0.8; g.drawImage(u, b.bx, b.by, b.w / b.s, b.h / b.s); g.globalAlpha = 1;
-            g.fillStyle = P1; g.beginPath(); g.arc(F.glint.c[0], F.glint.c[1] + 0.3, F.glint.r * 0.9, 0, 7); g.fill();
+            if ((b.d.face.open ?? 1) > 0.3) { g.fillStyle = P1; g.beginPath(); g.arc(F.glint.c[0], F.glint.c[1] + 0.3, F.glint.r * 0.9, 0, 7); g.fill(); }
         }
         g.restore();
         return c;
