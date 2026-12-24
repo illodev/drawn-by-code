@@ -86,6 +86,21 @@ It never lies along the bar or on top of the fingers' side.
   prop's surface at the grip), so it stays on the prop at every camera. Keep the arm's IK
   target on the hand's wrist point.
 
+## Mittens and gloves
+
+A mitten is one piece of wool, not a ball with a sausage on it:
+- the outline is wrist (narrow, ribbed), heel, one pouch for the four fingers; the thumb starts
+  in a wide gusset at the heel, so its root has **no edge**: paint it over the hand and fade it
+  in along its first third; only its far side has an edge and throws a shade on the pouch;
+- in a fist the pouch folds over towards the palm and the thumb closes over the fold; two or
+  three shallow dents, starting at the silhouette, say that there are fingers inside;
+- the wrist comes out of the cuff: the cuff's end is a curve (it is a tube) painted over the
+  wrist, and the sleeve goes on inside it;
+- what it holds must give: cloth gathers between the thumb and the first finger, and the hand's
+  own shade falls on whatever is behind it. Without those two it floats.
+
+Example: `mittFar` and `mittNear` in `sandbox/2026-12-24-the-last-train/keeper.js`.
+
 ## The hand check sheet
 
 Every experiment with hands has a dev scene `dev/handcheck/scene.js` (see

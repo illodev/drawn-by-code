@@ -6,7 +6,8 @@
 // Hands (skill hands): she faces the viewer's right, three quarters. The near arm is her RIGHT
 // (closed on the collar at the throat, back of the mitten towards us, thumb up). The far arm is
 // her LEFT, raised, the fist closed round the lamp's bail: we see its palm side, the thumb
-// folded across the fingers towards us.
+// folded across the fingers towards us. Each mitten is one piece of wool: the thumb grows out of
+// the heel (its root melts into the hand) and only its far side has an edge.
 (function (root) {
     const P = PaintedLight, { form, line, dot, trace, ell } = P;
     // --- the night's palette ------------------------------------------------------------------
@@ -22,12 +23,12 @@
         tail: [[-80, -132, 1], [-142, -128], [-226, -170, 1], [-186, -112], [-168, -96, 1], [-200, -56, 1], [-130, -64], [-62, -30, 1]],
         kerchief: [[-60, -232], [-88, -196], [-98, -140], [-90, -84], [-70, -34], [-38, 8], [2, 30], [36, 14], [58, -20], [68, -62], [77, -112], [76, -172], [60, -216], [20, -236]],
         face: [[-46, -206], [0, -218], [44, -210], [57, -178], [57, -148], [61, -122], [53, -84], [43, -58], [47, -30], [34, -5], [10, 3], [-12, -7], [-34, -42], [-49, -92], [-54, -150]],
-        hair: [[-53, -134, 1], [-60, -186], [-36, -216], [6, -224], [40, -216, 1], [12, -207], [-18, -196], [-38, -172]],
+        hair: [[-53, -134, 1], [-60, -186], [-36, -218], [6, -226], [40, -219, 1], [14, -213], [-14, -208], [-34, -194], [-44, -170]],
         eyeN: [[-31, -146], [-25, -164], [-9, -171], [6, -162], [11, -145], [4, -128], [-11, -122], [-26, -130]],
         eyeF: [[31, -148], [34, -164], [43, -170], [51, -161], [54, -146], [50, -131], [42, -126], [34, -133]],
-        nose: [[16, -160], [15, -138], [8, -114], [2, -97], [8, -82], [23, -77], [38, -71], [50, -58], [62, -55], [71, -66], [70, -94], [61, -124], [46, -148], [32, -163]],
-        browN: [[-41, -170, 1], [-25, -190], [0, -203], [14, -200, 1], [3, -196], [-17, -182]],
-        browF: [[32, -203, 1], [48, -200], [61, -181, 1], [48, -192], [38, -197]],
+        nose: [[12, -166], [14, -140], [8, -114], [2, -97], [7, -83], [22, -77], [38, -71], [50, -58], [62, -55], [71, -66], [71, -92], [64, -114], [50, -130], [35, -144], [29, -166]],
+        browN: [[-41, -168, 1], [-33, -179], [-18, -188.5], [0, -194], [12, -199, 1], [16.5, -193, 1], [12, -187, 1], [-2, -184.5], [-17, -179], [-29, -171]],
+        browF: [[30, -188, 1], [31, -197, 1], [42, -196], [52, -188], [57.5, -175, 1], [49, -181], [40, -186.5]],
         mouth: [[12, -40, 1], [23, -45], [40, -44, 1], [35, -34.5], [23, -32.5]],
         crown: [[-66, -220, 1], [-84, -266], [-101, -304, 1], [-18, -330], [65, -322, 1], [66, -270], [68, -222, 1], [30, -206], [-30, -205]],
         visor: [[-8, -208, 1], [34, -224], [70, -225, 1], [110, -198], [105, -187, 1], [62, -199], [24, -200]],
@@ -55,17 +56,27 @@
         bootF: [[48, -66, 1], [102, -64, 1], [106, -30], [116, 24, 1], [38, 24, 1], [46, -24]],
     };
     const N = {
-        sleeve: [[-46, -958, 1], [-98, -934], [-146, -858], [-198, -764], [-234, -690, 1], [-218, -660, 1], [-150, -690], [-68, -756], [-8, -800, 1], [-46, -864, 1], [-92, -818], [-126, -786, 1], [-98, -850], [-40, -900, 1]],
-        cuff: [[-56, -872, 1], [-12, -792, 1], [14, -812, 1], [-34, -892, 1]],
-        hand: [[-36, -878, 1], [-18, -912], [14, -926], [44, -918, 1], [58, -890], [50, -862, 1], [28, -834], [6, -810, 1]],
-        thumb: [[-34, -868, 1], [-42, -906], [-26, -940], [4, -954], [18, -942, 1], [6, -924], [-6, -900], [-10, -880, 1]],
+        upper: [[-26, -890], [-58, -920], [-88, -936], [-124, -898], [-166, -826], [-208, -752], [-235, -704], [-242, -683], [-234, -666], [-212, -664], [-172, -684], [-124, -744], [-88, -816], [-54, -856], [-22, -872]],
+        fore: [[-243, -684], [-228, -712], [-182, -742], [-122, -784], [-34, -872, 1], [6, -808, 1], [-72, -744], [-144, -697], [-192, -670], [-220, -661], [-237, -667]],
     };
     const F = {
-        sleeve: [[50, -948, 1], [120, -968], [172, -986], [188, -1004, 1], [220, -1080], [242, -1166, 1], [302, -1146, 1], [286, -1050], [268, -964], [258, -896, 1], [236, -884, 1], [180, -858], [120, -832], [56, -806, 1]],
-        cuff: [[230, -1160, 1], [308, -1134, 1], [318, -1172, 1], [242, -1200, 1]],
-        hand: [[246, -1190, 1], [238, -1230], [254, -1264, 1], [298, -1280], [344, -1266, 1], [350, -1220], [322, -1186], [310, -1168, 1]],
-        pouch: [[304, -1277], [346, -1266, 1], [366, -1234], [355, -1200, 1], [330, -1190], [311, -1204], [303, -1240]],
-        thumb: [[252, -1182, 1], [252, -1212], [274, -1235], [308, -1236], [336, -1224, 1], [331, -1204], [304, -1203], [288, -1180, 1]],
+        sleeve: [[50, -948, 1], [112, -964], [164, -984], [200, -1026], [224, -1092], [241, -1182, 1], [310, -1158, 1], [294, -1050], [280, -968], [264, -912], [236, -880], [194, -864], [126, -836], [56, -806, 1]],
+    };
+    // Mittens, each in its own frame: (0, 0) is the middle of the wrist, the hand grows along -y (far)
+    // or along +x (near). References: photographs of worn knitted mittens (the thumb grows out of a
+    // wide gusset at the heel and is the same piece of wool), and a raised fist seen from the palm.
+    const M = {
+        // far: LEFT fist, raised, its palm side to us, so the thumb comes from OUR left (N x F) and
+        // closes over the folded fingers; the bail runs inside the fold
+        fist: [[-30, 10, 1], [-31, -8], [-42, -28], [-56, -54], [-58, -84], [-44, -112], [-14, -127], [22, -125], [52, -108], [66, -80], [63, -52], [48, -32], [35, -12], [31, 10, 1]],
+        fold: [[-52, -92], [-40, -114], [-14, -127], [22, -125], [52, -108], [66, -80], [64, -54], [50, -39], [26, -36], [2, -42], [-20, -54], [-42, -70]],
+        thumbF: [[-42, -26], [-52, -46], [-46, -66], [-28, -78], [-4, -84], [18, -84], [33, -76], [36, -63], [26, -54], [8, -53], [-6, -46], [-14, -28], [-20, -8], [-32, -8]],
+        cuffF: [[-41, 34, 1], [-43, 2, 1], [-22, -7], [2, -10], [26, -6], [44, 4, 1], [40, 37, 1], [20, 28], [0, 25], [-20, 27]],
+        // near: RIGHT hand, its back to us, thumb up (F x N): it pinches the lapel against the first finger
+        back: [[-10, -29, 1], [3, -31], [15, -43], [30, -53], [48, -50], [72, -43], [96, -33], [108, -12], [101, 13], [81, 33], [50, 38], [18, 31], [-10, 29, 1]],
+        pinch: [[52, -38], [84, -44], [110, -47], [139, -50, 1], [146, -34], [132, -12, 1], [112, -18], [88, -20], [60, -26]],
+        thumbN: [[2, -22], [14, -40], [34, -57], [58, -67], [80, -66], [93, -56], [91, -44], [76, -39], [58, -38], [46, -28], [36, -12], [20, -6]],
+        cuffN: [[-36, -43, 1], [-6, -40, 1], [2, -20], [4, 2], [1, 22], [-7, 41, 1], [-37, 42, 1], [-30, 20], [-28, 0], [-30, -22]],
     };
     // the line of action: from the feet, hips back, chest and head thrown forward to the light
     const bend = (x, y) => { const q = Math.max(0, -y / 950); return -190 * q * (1 - q) + 58 * q * q; };
@@ -113,7 +124,7 @@
         f(H.face, C.skin, [
             { mass: [[64, -200], [18, -196], [-2, -176], [-8, -150], [-22, -120], [-24, -84], [-12, -40], [4, 0], [30, 14], [80, -20], [80, -190]], blur: 12, color: C.skinWarm, a: 1, spray: 0.12 },
             { mass: [[70, -170], [44, -160], [34, -120], [36, -84], [30, -48], [26, -14], [44, 4], [80, -40]], blur: 11, color: C.skinHot, a: 0.75 },
-            { mass: ell(-20, -92, 26, 21, 0.3), blur: 10, color: C.blood, a: 0.55 },
+            { mass: ell(-18, -92, 25, 20, 0.3), blur: 14, color: C.blood, a: 0.6 },
             // under the cap and the kerchief
             { mass: [[-70, -240], [80, -240], [72, -186], [40, -192], [6, -190], [-24, -176], [-44, -140], [-50, -90], [-34, -30], [-70, -30]], blur: 8, color: '#5b2f48', a: 0.95, mode: 'multiply', spray: 0.12 },
             // what the nose throws on the near cheek, and the hollow under the cheekbone
@@ -123,8 +134,9 @@
             { mass: [[14, -30], [28, -27], [40, -30], [34, -22], [20, -22]], blur: 3.5, color: '#8a4650', a: 0.7, mode: 'multiply' },
             { edge: [3, 1], blur: 0.9, color: '#ffe3b4', a: 0.95 }], { local: '#dfaf9d', grain: 0.16 });
         f(H.hair, C.hair, [{ mass: [[-4, -230], [50, -230], [50, -200], [0, -200]], blur: 7, color: '#b98f86', a: 0.8 }, { mass: [[-64, -230], [60, -232], [40, -214], [-10, -210], [-44, -190]], blur: 5, color: '#33283f', a: 0.7, mode: 'multiply' }], { local: '#c9c7cf' });
-        if (lit) { line(g, [[-50, -150], [-50, -180], [-28, -204], [2, -214]], 1.6, '#3b3650', 0.7); line(g, [[-44, -166], [-28, -190], [-4, -204]], 1.4, '#c9b0b4', 0.6); }
+        if (lit) { line(g, [[-50, -150], [-50, -180], [-28, -204], [2, -214]], 1.6, '#3b3650', 0.7); line(g, [[-50, -160], [-40, -190], [-16, -210]], 1.3, '#d9cdd8', 0.5); }
         // eyes: white balls in their sockets, small pupils, heavy old lids
+        const beside = (paint) => { g.save(); const q = new Path2D(); q.rect(-400, -600, 900, 900); q.addPath(P.shape(H.nose)); g.clip(q, 'evenodd'); paint(); g.restore(); };   // what the bridge of the nose hides
         const eye = (pts, px, py, rx, ry, near) => {
             f(pts, near ? '#b9b4c6' : '#e8d8c8', [
                 { mass: near ? [[-2, -176], [14, -170], [18, -140], [6, -118], [-6, -124], [-8, -150]] : [[36, -176], [60, -170], [60, -120], [38, -122]], blur: 6, color: '#fff3dc', a: 0.95 },
@@ -134,22 +146,28 @@
         };
         // sockets, sunk a little
         if (lit) { g.save(); g.clip(P.shape(H.face)); g.filter = `blur(${3 * Math.abs(g.getTransform().a)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.6; dot(g, -10, -140, 27, 30, 0, '#a5646a'); dot(g, 43, -143, 16, 27, 0, '#c98672'); g.restore(); }
-        eye(H.eyeF, 44, -146, 5.2, 8.6, false); eye(H.eyeN, 0, -144, 6.4, 9.2, true);
+        beside(() => eye(H.eyeF, 45.5, -146, 5, 8.6, false)); eye(H.eyeN, 0, -144, 6.4, 9.2, true);
         const lidK = p.blink ?? 0;
-        f([[-35, -147, 1], [-28, -168], [-9, -176], [8, -167], [14, -149, 1], [4, -157 + 26 * lidK], [-10, -160 + 32 * lidK], [-25, -154 + 22 * lidK]], C.skinDeep, [{ mass: [[-6, -180], [20, -174], [20, -146], [2, -152]], blur: 5, color: '#c07a5e', a: 0.9 }, { edge: [0, 3], blur: 1.4, color: '#2b1822', a: 0.8 }], { local: '#cf9c8d' });
-        f([[29, -152, 1], [33, -169], [43, -175], [54, -166], [57, -150, 1], [50, -156 + 24 * lidK], [42, -159 + 30 * lidK], [34, -155 + 22 * lidK]], '#8a5550', [{ mass: [[40, -180], [62, -176], [60, -146], [46, -154]], blur: 4, color: C.skinWarm, a: 0.9 }, { edge: [0, 2.6], blur: 1.2, color: '#3b1d22', a: 0.8 }], { local: '#cf9c8d' });
+        const lids = { fade: [0, -180, 0, -163], grain: 0.12 };
+        f([[-35, -147, 1], [-28, -168], [-9, -178], [8, -169], [14, -149, 1], [4, -157 + 26 * lidK], [-10, -160 + 32 * lidK], [-25, -154 + 22 * lidK]], '#7a4c56', [{ mass: [[-6, -180], [20, -174], [20, -146], [2, -152]], blur: 5, color: '#cf8765', a: 0.9 }, { edge: [0, 2], blur: 0.8, color: '#24121a', a: 0.95 }], { local: '#cf9c8d', ...lids });
+        beside(() => f([[29, -152, 1], [33, -169], [43, -177], [54, -167], [57, -150, 1], [50, -156 + 24 * lidK], [42, -159 + 30 * lidK], [34, -155 + 22 * lidK]], '#a5665a', [{ mass: [[40, -180], [62, -176], [60, -146], [46, -154]], blur: 4, color: C.skinWarm, a: 0.9 }, { edge: [0, 1.9], blur: 0.7, color: '#2f151b', a: 0.95 }], { local: '#cf9c8d', ...lids }));
         if (lit) { // the bags: a soft fold each, not a line
             line(g, [[-31, -132], [-22, -118], [-6, -113], [8, -120]], 2.4, '#4c2a3a', 0.7, 0.5, 0); line(g, [[-28, -122], [-14, -108], [4, -108]], 1.6, '#4c2a3a', 0.45, 0.5, 0);
             line(g, [[36, -127], [43, -121], [52, -126]], 1.8, '#8a3f34', 0.7, 0.5, 0);
-            line(g, [[-6, -80], [-12, -64], [-10, -46]], 2, '#5a2c3c', 0.55, 0.4, 0);          // from the nostril to the mouth's corner
+            line(g, [[-5, -86], [-12, -70], [-13, -54], [-7, -41]], 2.1, '#5a2c3c', 0.55, 0.4, 0);          // from the nostril to the mouth's corner
             line(g, [[50, -80], [46, -66], [48, -52]], 1.5, '#b0583a', 0.6, 0.4, 0);
             line(g, [[-40, -146], [-47, -152]], 1.4, '#3a2434', 0.6); line(g, [[-39, -140], [-47, -141]], 1.4, '#3a2434', 0.6);
         }
         const dy = p.brow ?? 0;
-        for (const [k, c] of [['browF', '#6e5558'], ['browN', '#5b5472']]) f(H[k].map(([x, y, q]) => [x, y + dy, q]), c, [{ edge: [2, 2], blur: 1.2, color: '#cdb9b4', a: 0.75 }], { local: '#8f8c98', grain: 0.1 });
+for (const [k, c, w, cut] of [['browF', '#c9b0a8', '#ffeccb', 1], ['browN', '#8f8ba6', '#ffe0b8', 0]]) {
+            const q = H[k].map(([x, y, z]) => [x, y + dy, z]);
+            if (lit) { g.save(); g.clip(P.shape(H.face)); g.filter = `blur(${2.4 * Math.abs(g.getTransform().a)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.6; g.fillStyle = '#7c3f4a'; g.translate(-1, 5); g.fill(P.shape(q)); g.restore(); }
+            f(q, c, [{ mass: cut ? [[36, -202], [66, -202], [66, -170], [46, -180]] : [[-10, -204], [24, -204], [24, -180], [-6, -180]], blur: 6, color: w, a: 0.95 }, { edge: [0.5, 1.6], blur: 0.9, color: '#5a4660', a: 0.7 }], { local: '#d8d5dc', grain: 0.1 });
+            if (lit) for (const h of cut ? [[[35, -190], [41, -193.5], [47, -191]], [[46, -187], [51, -185], [54.5, -179]]] : [[[-34, -174], [-27, -180], [-18, -184.5]], [[-20, -181], [-10, -187.5], [1, -190]], [[-3, -186.5], [5, -192], [12, -194.5]]]) line(g, h.map(([x, y]) => [x, y + dy]), 1.1, '#5a4c68', 0.6, 0.5, 0);
+        }
         f([[7, -39.5, 1], [16, -46], [25, -49.5], [31, -47.5], [36, -48], [43, -44.5, 1], [37, -31.5], [27, -28.5], [16, -31.5]], '#a5614f', [{ mass: [[0, -60], [24, -56], [20, -20], [0, -20]], blur: 6, color: '#5e2736', a: 0.8, mode: 'multiply' }, { mass: [[24, -30], [44, -38], [46, -20], [24, -20]], blur: 3, color: '#ee9c78', a: 0.9 }], { local: '#c98577', grain: 0.1 });
         f(H.mouth, '#2a0d16', [{ mass: [[14, -34], [24, -39], [38, -37], [30, -28], [18, -28]], blur: 2, color: '#8a3336', a: 0.9 }], { local: '#1b1b16', grain: 0 });
-        if (lit) { line(g, [[4, -43], [7, -39.5], [6, -35]], 1.8, '#5a2630', 0.7, 0.5, 0); }
+        if (lit) { line(g, [[3, -47], [6.5, -40], [4, -32]], 1.7, '#6d3038', 0.55, 0.5, 0); line(g, [[16, -19], [26, -16], [37, -19]], 1.6, '#a0503f', 0.5, 0.5, 0); }
         // the nose: no line round it. Its root is the face; the lamp takes its front, the shade its near flank
         f(H.nose, C.skin, [
             { paint: (c) => { const G = c.createLinearGradient(8, -165, 40, -60); G.addColorStop(0, '#b9776200'); G.addColorStop(0.35, '#c57a62'); G.addColorStop(1, '#c9583f'); c.fillStyle = G; c.fillRect(-20, -180, 120, 140); }, a: 1 },
@@ -157,8 +175,8 @@
             { mass: [[56, -130], [64, -104], [64, -80], [72, -66], [90, -80], [84, -130]], blur: 5, color: '#ffd29c', a: 0.95 },
             { mass: [[0, -128], [16, -112], [20, -92], [32, -78], [52, -62], [60, -50], [20, -60], [-20, -80]], blur: 7, color: '#7c3344', a: 0.95, mode: 'multiply' },
             { mass: [[4, -170], [34, -170], [34, -146], [18, -136], [8, -140]], blur: 6, color: '#80525c', a: 0.75 },
-            { edge: [2.6, 0], blur: 0.8, color: '#fff0c8', a: 0.95 }], { local: '#d98d7b', grain: 0.16, fade: [22, -166, 27, -134] });
-        if (lit) { line(g, [[-1, -94], [4, -83], [14, -80]], 2.2, '#4a1a28', 0.75, 0.5, 0.1); dot(g, 24, -76, 6.5, 2.4, 0.16, '#3a121d'); }
+            { edge: [2.6, 0], blur: 0.8, color: '#fff0c8', a: 0.95 }], { local: '#d98d7b', grain: 0.16, fade: [20, -164, 27, -128] });
+        if (lit) { line(g, [[0, -100], [-1, -90], [5, -82], [13, -79.5]], 2, '#5a1f2c', 0.7, 0.5, 0); g.fillStyle = '#43141f'; g.fill(P.shape([[17, -78.5, 1], [22, -82], [29, -80.5], [33, -74, 1], [25, -75.5]])); }
         f(H.lock, '#7f86a8', [{ edge: [7, 0], blur: 3, color: '#d9d3dc', a: 0.9 }, { mass: [[-70, -230], [-20, -230], [-30, -196], [-60, -190]], blur: 6, color: '#3b3350', a: 0.8, mode: 'multiply' }], { local: '#d6d4dc', grain: 0.12 });
         if (lit) { line(g, [[-54, -186], [-52, -160], [-55, -132]], 1.5, '#4c4c70', 0.7); const w = Math.sin(t * 5.2) * 5; line(g, [[-46, -150], [-60, -136 + w * 0.3], [-84, -140 + w], [-112, -128 + w * 1.4]], 2.4, '#c9cbe0', 0.9, 0.2, 0); line(g, [[-46, -140], [-62, -122], [-82, -122 + w], [-100, -106 + w * 1.3]], 1.9, '#aab0d0', 0.85, 0.2, 0); }
         // the kerchief's hem, thick, turned over the cheek
@@ -178,35 +196,83 @@
         g.save(); g.translate(70, -900); g.rotate(p.arm ?? 0); g.translate(-70, 900);
         // the lamp hangs from the fist, always plumb
         if (lamp) { g.save(); g.translate(334, -1230); g.rotate(-(p.arm ?? 0) + (p.sway ?? 0)); lamp(g); g.restore(); }
-        f(F.sleeve, C.coat, cloth({ core: 44, lit: 22, rim: 5, more: [
-            shadow([[60, -960], [150, -960], [214, -900], [240, -880], [150, -820], [60, -800]], 0.7, 14),
-            { mass: [[262, -1140], [300, -1140], [290, -1040], [270, -960], [262, -900], [240, -900], [246, -1000]], blur: 9, color: '#e0a878', a: 1, spray: 0.35 },
-            shadow([[186, -1010], [214, -960], [262, -940], [236, -968], [206, -1010]], 0.8, 5), shadow([[196, -1024], [226, -990], [256, -986], [226, -1004]], 0.6, 4)] }), { local: '#33466e' });
-        const up = { mass: [[230, -1174], [380, -1160], [380, -1212], [336, -1210], [290, -1210], [240, -1214]], blur: 9, color: C.woolWarm, a: 1, spray: 0.3 };       // the lamp is under the fist
-        f(F.hand, C.wool, [up, { mass: [[290, -1290], [320, -1250], [312, -1200], [280, -1216], [270, -1262]], blur: 9, color: C.woolDeep, a: 0.8 }, { edge: [-4, -5], blur: 1.6, color: '#5b97d4', a: 0.8, spray: 0.3 }], { local: '#c08b45' });
-        f(F.pouch, '#77603f', [{ mass: [[290, -1180], [380, -1180], [380, -1222], [340, -1222], [310, -1208]], blur: 8, color: C.woolHot, a: 1, spray: 0.3 }, { edge: [9, 3], blur: 4, color: C.woolWarm, a: 1 }, { edge: [3, 2], blur: 1, color: '#fff0c4', a: 1 }, { edge: [-5, -3], blur: 3, color: C.woolDeep, a: 0.75 }], { local: '#c99548' });
-        f(F.thumb, '#7d6140', [{ mass: [[240, -1170], [350, -1190], [342, -1216], [300, -1217], [256, -1204]], blur: 5, color: C.woolHot, a: 1, spray: 0.25 }, { edge: [3, 2], blur: 1, color: '#fff0c4', a: 0.9 }, { edge: [-3, -6], blur: 3, color: C.woolDeep, a: 0.7 }], { local: '#cf9a52' });
-        f(F.cuff, '#24375c', cloth({ core: 30, lit: 18, more: [{ mass: [[290, -1200], [330, -1180], [310, -1120], [280, -1130]], blur: 7, color: '#efc08c', a: 0.9 }] }), { local: '#46598a' });
+f(F.sleeve, C.coat, cloth({ core: 44, lit: 22, rim: 5, more: [
+            shadow([[60, -960], [150, -960], [204, -930], [236, -890], [150, -826], [60, -800]], 0.65, 16),
+            // the forearm takes the lamp, and the light turns with the cloth round the elbow
+            { mass: [[266, -1140], [306, -1150], [300, -1050], [288, -966], [270, -908], [238, -874], [206, -864], [214, -884], [244, -920], [256, -990]], blur: 9, color: '#e0a878', a: 0.95, spray: 0.35 },
+            // folds gathered in the crook, dying before they reach the elbow
+            shadow([[186, -1012], [206, -1000], [236, -972], [262, -962], [232, -958], [200, -980]], 0.75, 4.5), shadow([[204, -1040], [226, -1022], [258, -1014], [228, -1008]], 0.6, 4), shadow([[164, -988], [184, -970], [204, -934], [180, -950]], 0.55, 6)] }), { local: '#33466e' });
+        g.save(); g.translate(281, -1184); g.rotate(0.33); mittFar(f, g, mode); g.restore();
         g.restore();
     }
 
+    // the thumb is the same wool as the hand: its root melts into the heel, only its far side has an edge
+    const ribs = (g, y0, y1, w, up) => { for (let i = -3; i <= 3; i++) { const x = i * w / 3.4; line(g, up ? [[x, y0], [x * 1.05, y1]] : [[y0, x], [y1, x * 1.05]], 2.2, '#33283a', 0.42, 0.5, 0.2); } };
+    function mittFar(f, g, mode) {
+        const lit = mode === 'lit', low = { mass: [[-60, 14], [90, 20], [90, -40], [40, -34], [6, -22], [-24, -14], [-44, -30]], blur: 9, color: C.woolWarm, a: 1, spray: 0.3 };       // the lamp is under the fist
+        f(M.fist, C.wool, [low, { mass: [[-8, 12], [60, 12], [60, -30], [30, -26], [8, -12]], blur: 7, color: C.woolHot, a: 0.8, spray: 0.25 },
+            { mass: [[-24, -60], [4, -44], [30, -36], [54, -38], [40, -24], [10, -26], [-14, -34]], blur: 5, color: '#4a3230', a: 0.85, mode: 'multiply' },   // under the folded fingers
+            { mass: [[-40, 12], [40, 14], [38, 0], [-38, -4]], blur: 4, color: '#5a4038', a: 0.8, mode: 'multiply' }], { local: '#c08b45' });
+        if (lit) ribs(g, 6, -16, 30, true);
+        f(M.fold, '#75603f', [{ mass: [[-60, -140], [-70, -70], [-30, -66], [-20, -100], [30, -112], [60, -130]], blur: 13, color: C.woolDeep, a: 0.6, spray: 0.3 },
+            { mass: [[-10, -30], [30, -26], [80, -40], [84, -84], [62, -78], [46, -58], [10, -56]], blur: 8, color: C.woolHot, a: 0.95, spray: 0.3 },
+            { edge: [8, 2], blur: 4, color: C.woolWarm, a: 0.9 }, { edge: [2.6, 1.6], blur: 0.9, color: '#fff0c4', a: 0.95 }, { edge: [-6, -9], blur: 4, color: '#8b7f68', a: 0.7, spray: 0.3 }, { edge: [-1.8, -2.4], blur: 0.9, color: '#d3cba8', a: 0.75 },   // wool, not blue: the sky behind is that blue
+            // the fingers inside: three shallow dents in the wool
+            { mass: [[[-16, -122], [-10, -124], [-4, -98], [-9, -96]], [[14, -124], [20, -123], [22, -98], [17, -97]], [[41, -113], [46, -110], [44, -90], [40, -92]]], blur: 3, color: '#3a2c34', a: 0.42, mode: 'multiply' },
+            // what the thumb throws on them
+            { mass: [[-40, -86], [-6, -93], [24, -92], [42, -80], [44, -62], [30, -48], [6, -44], [-30, -56]], blur: 5, color: '#6a4a38', a: 0.8, mode: 'multiply' }], { local: '#c99548' });
+        f(M.thumbF, '#80663f', [{ mass: [[-34, 0], [-6, -4], [4, -44], [40, -50], [44, -64], [18, -66], [-10, -58], [-26, -34]], blur: 7, color: C.woolHot, a: 1, spray: 0.2 },
+            { edge: [2.4, 2], blur: 0.9, color: '#fff0c4', a: 0.9 }, { edge: [-3, -8], blur: 5, color: '#5a4a42', a: 0.75, spray: 0.3 }], { local: '#cf9a52', fade: mode === 'lit' ? [-36, -14, -24, -46] : null });
+        if (lit) { line(g, [[-50, -62], [-38, -72], [-22, -78]], 2.4, '#33262e', 0.55, 0.5, 0); line(g, [[-9, -40], [-13, -30], [-13, -20]], 2, '#7a5030', 0.55, 0.4, 0); line(g, [[8, -83], [13, -77], [13, -70]], 1.6, '#4a3a34', 0.45, 0.4, 0); }
+        f(M.cuffF, '#24375c', cloth({ core: 30, lit: 18, more: [{ mass: [[8, -14], [50, 0], [46, 44], [14, 36]], blur: 8, color: '#efc08c', a: 0.9 }, { edge: [0, -3], blur: 1, color: '#c79a7c', a: 0.7 }] }), { local: '#46598a' });
+    }
+    function mittNear(f, g, mode) {
+        const lit = mode === 'lit';
+        f(M.back, C.wool, [{ mass: [[34, -50], [80, -50], [112, -20], [110, 26], [84, 46], [70, 20], [66, -10]], blur: 11, color: C.woolWarm, a: 1, spray: 0.3 },
+            { mass: [[84, -36], [110, -20], [112, 20], [92, 40], [90, 10]], blur: 5, color: C.woolHot, a: 0.95 }, { edge: [2.4, -0.6], blur: 0.9, color: '#ffe9bb', a: 0.9 },
+            { mass: [[-14, 50], [80, 56], [70, 34], [30, 26], [-14, 16]], blur: 8, color: C.woolDeep, a: 0.85, spray: 0.3 },
+            // the back of the hand is a plane, the fingers turn away from it: one soft change of tone, no marks
+            { mass: [[62, -30], [74, -10], [76, 14], [66, 34], [80, 36], [94, 14], [94, -14], [82, -32]], blur: 8, color: '#a5713a', a: 0.5 },
+            { mass: [[[112, -9], [96, -11], [80, -6], [95, -5]], [[106, 11], [90, 11], [75, 16], [89, 17]]], blur: 2, color: '#4a3230', a: 0.5, mode: 'multiply' },
+            { mass: [[4, -20], [30, -16], [44, -26], [66, -34], [94, -36], [92, -26], [60, -22], [36, -4], [14, 0]], blur: 5, color: '#5a4038', a: 0.75, mode: 'multiply' },   // under the thumb
+            { mass: [[-14, -34], [6, -34], [8, 34], [-14, 34]], blur: 5, color: '#4a3230', a: 0.75, mode: 'multiply' }], { local: '#c08b45' });
+        if (lit) ribs(g, 0, 20, 28, false);
+        // the edge of the lapel, gathered between the thumb and the first finger
+        f(M.pinch, '#2a3a5e', [{ mass: [[96, -60], [150, -60], [150, -10], [120, -24], [104, -36]], blur: 7, color: '#b98a72', a: 0.95, spray: 0.3 }, { edge: [2, -1.6], blur: 0.9, color: '#ffd9a0', a: 0.85 },
+            { mass: [[46, -50], [90, -54], [100, -40], [96, -14], [50, -20]], blur: 7, color: '#0d172e', a: 0.8, mode: 'multiply' }], { local: '#46598a' });
+        if (lit) { line(g, [[88, -40], [110, -41], [134, -46]], 2.6, '#141f3c', 0.75, 0.3, 0); line(g, [[92, -30], [112, -29], [131, -24]], 2.4, '#141f3c', 0.7, 0.3, 0); line(g, [[94, -37], [112, -37], [133, -41]], 1.3, '#e6b48c', 0.55, 0.5, 0); }
+        f(M.thumbN, '#7d6140', [{ mass: [[30, -40], [60, -52], [100, -62], [100, -36], [60, -34], [44, -22]], blur: 7, color: C.woolWarm, a: 1, spray: 0.25 },
+            { mass: [[74, -60], [100, -66], [98, -38], [80, -40]], blur: 5, color: C.woolHot, a: 0.95 }, { edge: [2.2, -0.6], blur: 0.9, color: '#ffe9bb', a: 0.9 }, { edge: [-3, -5], blur: 3, color: '#4c4a5e', a: 0.6, spray: 0.3 }], { local: '#cf9a52', fade: lit ? [8, -14, 34, -38] : null });
+        if (lit) { line(g, [[38, -16], [46, -29], [58, -37]], 2.2, '#33262e', 0.5, 0.6, 0); line(g, [[70, -66], [73, -59], [71, -52]], 1.6, '#4a3a34', 0.45, 0.4, 0); }
+        f(M.cuffN, '#24375c', cloth({ core: 26, lit: 14, warm: '#c79a7c', more: [{ edge: [0, 8], blur: 5, color: '#0d172e', a: 0.6 }] }), { local: '#46598a' });
+    }
+    // the hand's own shade on the coat, away from the lamp: without it the mitten floats
+    function shade(g, m) {
+        g.save(); g.rotate(-0.1); g.scale(1 / 0.96, 1 / 0.96); g.rotate(0.5); g.translate(-bx(-12, -846), 846); g.clip(P.shape(B.torso)); g.setTransform(m);
+        g.filter = `blur(${7 * Math.hypot(m.a, m.b)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.8; g.fillStyle = '#1a2140'; g.translate(-7, 15); g.fill(P.shape(M.back)); g.restore();
+    }
+    // the near arm in two pieces: the upper arm goes under the collar, the forearm comes back over it
+    function upperArm(g, p, mode) {
+        painter(g, mode, bent)(N.upper, C.coat, [
+            { edge: [-26, -16], blur: 14, color: '#2b5690', a: 0.75, spray: 0.55 }, { edge: [-4.5, -3], blur: 0.9, color: '#5b97d4', a: 0.95 },
+            { mass: [[0, -980], [-72, -974], [-130, -920], [-176, -842], [-204, -782], [-176, -800], [-138, -868], [-92, -926], [-30, -946]], blur: 6, color: '#7fbbe4', a: 0.9, spray: 1, dot: 2.2 },
+            { mass: [[0, -910], [-60, -860], [-96, -800], [-130, -730], [-176, -668], [-150, -640], [-20, -800]], blur: 10, color: '#0a1226', a: 0.8, spray: 0.3 },
+            // the forearm's shade, and the cloth pushed up by the bend
+            { mass: [[-236, -716], [-206, -742], [-160, -768], [-116, -806], [-90, -800], [-120, -740], [-200, -690]], blur: 8, color: '#0a1226', a: 0.8, mode: 'multiply' },
+            shadow([[-196, -752], [-172, -776], [-150, -812], [-160, -776], [-182, -746]], 0.6, 4)], { local: '#33466e' });
+    }
     function nearArm(g, p, mode) {
         const f = painter(g, mode, bent);
-        f(N.hand, C.wool, [
-            { mass: [[20, -940], [70, -930], [70, -840], [30, -810], [6, -800], [28, -860], [30, -900]], blur: 7, color: C.woolWarm, a: 1, spray: 0.3 }, { edge: [5, -1], blur: 1.6, color: C.woolHot, a: 1 },
-            { mass: [[-50, -880], [-16, -900], [6, -870], [2, -800], [-50, -820]], blur: 9, color: C.woolDeep, a: 0.8 }], { local: '#c08b45' });
-        if (mode === 'lit') line(g, bent([[40, -916], [32, -888], [32, -860], [24, -836]]), 3, '#3a2a2c', 0.6, 0.5, 0);      // where the fingers fold over the lapel
-        f(N.thumb, '#7d6140', [{ edge: [10, -3], blur: 4, color: C.woolWarm, a: 1, spray: 0.3 }, { edge: [3, -1], blur: 1, color: C.woolHot, a: 0.95 }, { edge: [-6, 1], blur: 4, color: C.woolDeep, a: 0.75 }], { local: '#cf9a52' });
-        f(N.sleeve, C.coat, [
-            { edge: [-26, -16], blur: 14, color: '#2b5690', a: 0.75, spray: 0.55 }, { edge: [-4.5, -3], blur: 0.9, color: '#5b97d4', a: 0.95 },
-            { mass: [[-40, -960], [-70, -900], [-118, -800], [-90, -790], [-30, -850], [0, -900]], blur: 9, color: '#0d172e', a: 0.85, spray: 0.3 },
-            { mass: [[-40, -990], [-110, -960], [-164, -860], [-190, -800], [-166, -800], [-130, -868], [-88, -924], [-44, -942]], blur: 6, color: '#7fbbe4', a: 0.9, spray: 1, dot: 2.2 },
-            // the forearm's top takes the lamp
-            { mass: [[-20, -880], [20, -800], [-20, -790], [-60, -800], [-110, -770], [-130, -790], [-90, -830]], blur: 9, color: '#8f7470', a: 0.95, spray: 0.4 },
-            { mass: [[-30, -870], [0, -800], [-20, -800], [-52, -838]], blur: 5, color: '#e8b282', a: 0.95 },
-            // the elbow: a break, with its folds fanning out of it
-            shadow([[-232, -690], [-190, -712], [-140, -712], [-176, -690], [-214, -664]], 0.85, 6), shadow([[-214, -724], [-170, -748], [-128, -782], [-160, -742], [-196, -716]], 0.7, 5), shadow([[-100, -720], [-60, -748], [-20, -790], [-50, -760]], 0.5, 6)], { local: '#33466e' });
-        f(N.cuff, '#24375c', cloth({ core: 30, lit: 16, up: -14, warm: '#c79a7c' }), { local: '#46598a' });
+        f(N.fore, C.coat, [
+            { edge: [-14, -12], blur: 9, color: '#2b5690', a: 0.45, spray: 0.5 },
+            { mass: [[-30, -880], [10, -800], [-34, -790], [-72, -790], [-118, -762], [-164, -734], [-196, -724], [-150, -770], [-96, -816]], blur: 9, color: '#8f7470', a: 0.95, spray: 0.4 },
+            { mass: [[-50, -870], [-4, -800], [-30, -802], [-70, -826]], blur: 6, color: '#e8b282', a: 0.95 }, { edge: [0, -2.6], blur: 0.9, color: '#c39a86', a: 0.55 },
+            { mass: [[-250, -640], [-200, -640], [-140, -676], [-60, -738], [0, -790], [-20, -800], [-80, -764], [-150, -712], [-206, -682]], blur: 9, color: '#0a1226', a: 0.85, mode: 'multiply', spray: 0.3 },
+            // folds that start at the inside of the elbow and open along the forearm
+            shadow([[-206, -724], [-176, -722], [-138, -734], [-108, -756], [-140, -724], [-178, -710]], 0.65, 4.5), shadow([[-220, -704], [-190, -700], [-158, -704], [-190, -690]], 0.6, 4), shadow([[-226, -690], [-206, -682], [-180, -682], [-206, -674]], 0.5, 3.5)], { local: '#33466e', fade: mode === 'lit' ? [-242, -684, -196, -704] : null });
+        g.save(); g.translate(bx(-12, -846), -846); g.rotate(-0.5); g.scale(0.96, 0.96); g.rotate(0.1);
+        if (mode === 'lit') shade(g, g.getTransform());
+        mittNear(painter(g, mode), g, mode); g.restore();
     }
 
     function draw(g, p = {}, mode = 'lit', lamp = null) {
@@ -241,6 +307,7 @@
         if (mode !== 'line') { g.fillStyle = '#0d1020'; g.fill(P.shape(bent([[14, -642, 1], [32, -644, 1], [32, -612, 1], [14, -610, 1]]))); }
         g.save(); g.translate(...HEAD_AT); g.rotate(-0.05 + (p.nod ?? 0)); head(g, p, mode); g.restore();
         f(B.lapelF, '#24375c', cloth({ core: 46, lit: 26, warm: '#cf9a74', hot: '#ffd9a0', cool: 0 }), { local: '#46598a' });
+        upperArm(g, p, mode);
         f(B.lapelN, '#22355a', [{ mass: [[-30, -950], [30, -890], [-20, -810], [-60, -840], [-50, -900]], blur: 9, color: '#8d7a78', a: 0.95, spray: 0.4 }, { edge: [4, -4], blur: 1.2, color: C.coatHot, a: 0.85 }, { edge: [-18, 0], blur: 9, color: '#2f5f9c', a: 0.7, spray: 0.5 }, { edge: [-4, -1], blur: 0.9, color: '#5b97d4', a: 0.95 }], { local: '#46598a' });
         nearArm(g, p, mode);
         g.restore();

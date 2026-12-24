@@ -42,4 +42,20 @@ Seen on the assembled frame and fixed: trunks right behind the lamp; a pedestal 
 
 Automatic review: no warnings. Hands: the near mitten closes the lapel (right hand, its back to us); the far one is a left fist hooked under the bail, its thumb towards us. To be judged by the user.
 
+**Verdict of the user:** «Infinitely better. In fact it looks quite like it. I was not that confident that we could match it, but yes. Small details are still missing [...] but the setting is spot on.» Style approved, with four details to fix: the face, the hands «a little better integrated» with thumbs «more naturalistic», the arm without «such a cut at the elbow», and the nose, whose «upper part is see-through».
+
+## Round 3 · the keeper's details
+
+| Flagged | Cause | Fix |
+|---|---|---|
+| The nose is see-through at the top | Its root fades out to melt into the brow, and the far eye was painted under it | The far eye and its lid are cut along the bridge, so the fade only ever shows skin; the bridge is slimmer and no longer halves the pupil |
+| Thumbs | A separate piece laid on the hand | One mitten: the thumb grows out of a wide gusset at the heel, its root melts into the wool, only its far side has an edge and throws a shade (reference: photographs of worn knitted mittens; a raised fist seen from the palm) |
+| Hands not integrated | Cuffs with straight ends, no wrist, nothing really gripped | Ribbed wrist coming out of a round cuff; the near hand pinches the edge of the lapel, which gathers between thumb and finger; its shade falls on the coat |
+| The elbows | Two corners in the outline | Both bend in a curve, the light turns with the cloth, folds gather in the crook; the near arm is now two pieces, so the forearm comes back over the upper arm, which goes under the collar |
+| The face | The brows were the same tone as the skin and hid under the hair | White brows with the lamp on them, lids without a dark patch, a nostril that belongs to the nose |
+
+Found while looking and fixed: the gathered lapel had the same see-through fault over the kerchief; the snowy shoulder showed inside the collar.
+
+Automatic review: no warnings. Hands and details enlarged: `dev/keeper/hands.jpg`. The clip in `render/` is still round 2: it is rendered again once the hands are approved in the image (skill hands).
+
 **Verdict:** waiting for the user.

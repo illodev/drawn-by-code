@@ -19,7 +19,7 @@ No still stretches of 1 s or more.
 
 ## Speed
 
-Painting: 550 ms/frame cold, 120 ms warm → full render ≈ 17 s at this size.
+Painting: 685 ms/frame cold, 129 ms warm → full render ≈ 19 s at this size.
 
 ## Contact sheet
 
