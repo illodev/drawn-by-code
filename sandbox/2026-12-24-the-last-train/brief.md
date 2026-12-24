@@ -1,6 +1,6 @@
 # The last train
 
-- **Style:** Painted Light (new, in testing: `styles/painted-light/`), classic drawing with light painted into its volume
+- **Style:** Painted Light (new, in testing: `styles/painted-light/`), classic drawing, flat shapes with the light painted along their edges by hand
 - **Format:** 16:9 · one test shot, 6 s · 24 fps
 - **Purpose / audience:** the look of a possible Christmas film, judged on one finished shot before anything else is built
 - **One-line idea:** Christmas Eve. The last train is stuck in a blizzard, and the village comes out with lanterns and makes it a path of light.

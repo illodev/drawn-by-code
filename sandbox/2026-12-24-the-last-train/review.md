@@ -23,4 +23,23 @@ What the automatic review says is in `review/auto.md` (no warnings). What was wr
 
 Hands: mittens. The near one is a right hand holding a lamp's wire from above, seen from the little finger's side (thumb hidden); the far one is a closed left hand on the coat. To be judged by the user on the still.
 
+**Verdict of the user:** «It still has a long way to go before it looks like the style.»
+
+## Round 2 · the shot redrawn from nothing
+
+Instead of polishing, the shot was held against the reference stills and measured. The distance was in the method, not in the finish:
+
+| Against the reference | Round 1 | Round 2 |
+|---|---|---|
+| Light | Every form inflated into a balloon (normals, a lighting pass) | One flat tone per form; the modelling lives in a narrow band at the edge (crisp rim, soft saturated core) plus shadow masses drawn by hand |
+| Drawing | A doll of tubes in flat profile, 4 heads tall | Three quarters, a line of action from the feet to the lamp, elbows that break, straight against curve; judged first as pure line, then flat, then lit (`dev/keeper/sheet.jpg`) |
+| Face | Shaded like a ball | Planes: the cap's shade on the brow, the nose's shade on the cheek, white eyes with heavy lids, one mass of lamplight |
+| Value and colour (median light, saturation) | 0.42 and 0.46; the reference has 0.35 and 0.71 | 0.33 and 0.68; one blue, and warm only where a lamp is |
+| Picture | Everything side by side, equally lit, pale fog | Black frame in front, light behind, shadows fanning towards us from the train's lamp |
+| Train | Clean 3D meshes | Drawn: a boiler too tall, a chimney too big for it, snow and icicles, passengers behind the glass |
+
+Seen on the assembled frame and fixed: trunks right behind the lamp; a pedestal of snow under the boots (now they are cut by the ground's own snow); coarse grain on the figure; a flake on her nose; a window's glow falling on a tree in front of it; a face milky under the lamp's halo.
+
+Automatic review: no warnings. Hands: the near mitten closes the lapel (right hand, its back to us); the far one is a left fist hooked under the bail, its thumb towards us. To be judged by the user.
+
 **Verdict:** waiting for the user.

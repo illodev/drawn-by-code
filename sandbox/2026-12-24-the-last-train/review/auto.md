@@ -11,7 +11,7 @@
 Energy per second (how much the image changes):
 
 ```
-▇██▇▇▇
+▇██▆▆▆
 0    5    
 ```
 
@@ -19,9 +19,7 @@ No still stretches of 1 s or more.
 
 ## Speed
 
-Painting: 789 ms/frame cold, 547 ms warm → full render ≈ 79 s at this size.
-
-> Slow: cache static elements with `Motion.sprite` and lower the texture density.
+Painting: 550 ms/frame cold, 120 ms warm → full render ≈ 17 s at this size.
 
 ## Contact sheet
 
