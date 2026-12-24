@@ -141,3 +141,8 @@ answer is no, fix it first.
 
 Report honestly what still reads badly, and never call a hand fine because it is better
 than the last one.
+
+## Lessons
+
+- 2026-12-24 · the-last-train · Follow every arm from the shoulder to the fingertips on the finished frame, not on the sheet: people who pass behind others leave hands with no owner (a glass, a spoon, a glove coming out of someone's hair), and a cuff drawn at the end of a forearm with the hand turned past 35° leaves the cuff open beside it. If the owner is covered, take the gesture out; if the wrist needs more turn, take it from the elbow.
+- 2026-12-24 · the-last-train · A knock has to land: the fist travels towards the boards and stops on them, inside the leaf and not on the frame. A fist going up and down in front of a door was read as warming hands.

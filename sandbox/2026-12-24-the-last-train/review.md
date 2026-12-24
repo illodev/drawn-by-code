@@ -77,3 +77,33 @@ Automatic review: no warnings. Hands and details enlarged: `dev/keeper/hands.jpg
   goes behind a prop with its hand painted in front of it, and whose elbow came out through the back; a rim light that turned inwards at
   the bump of a nose. The merchant had the second fault too (fingers of the far hand with no sleeve).
 - The check that shows them: every person whole and large, one a frame (`dev/castcheck/scene.js`), not the row where everybody is small.
+
+## Round 5 · three viewers who had not read the script
+
+Nobody but its authors had seen the assembled film, and every author had called their shot clear. Three viewers, one job each.
+
+**What did you understand?** The story and its ending came through; the moment they liked best is the line of lights leaving, her
+alone, and one light coming back. Lost on them:
+
+| Shot | What they read | Fix |
+|---|---|---|
+| A2, A3 | Nine o'clock means nothing: which train? | She listens, looks at the clock; a railway card under it says «ÚLTIMO TREN · 9:00» |
+| B2 | She has stopped the train herself | The engine is run into a drift up to its lamp; the lamp in her hand sinks when she understands |
+| C2, C3 | She runs about with no direction; warms her hands at a door | The wreathed door with light catches her eye; the fist lands on the boards |
+| C4 | The girl looks sulky | Surprise, worry, decision, a small smile |
+| D1 | Every door opens by itself | The girl's knock opens one, the keeper's another |
+| D4 | Who carries the child? Why are they frozen? | The child walks hand in hand; the backs move |
+| E1 | The cap is on another head after a cut | She takes it off and puts it on the girl in the frame |
+| E2 | The guests are bored; the peak is over before it is read | Her close-up goes from 1.2 s to 2.25 s; the table falls silent for her |
+| E3 | There are still people in the train | Empty and dark |
+
+**What does the edit do against the sound?** Cuts mostly right; people that appear or dissolve instead of arriving or leaving
+(B4's hole, D2's lights, D3's child); village doors, shovels and steps not heard; no wind in the village.
+
+**What is wrong in the picture?** Thirty faults with second and place (`dev/ROUND5.md`), among them the very ones the user had
+pointed at in the cast sheet: a hand off its cuff through the whole first close shot, an arm growing out of a cap, a neck beside its
+collar on every turned head, someone headless behind a banister, hands with no owner at the table.
+
+Two of them came from the common rig and were in seven shots: a head turned by mirroring it about the wrong axis (the neck stayed
+on the other side), and an elbow bent upwards in the walk and the run. Fixed once, in `figure.js` and `keeper-pose.js`
+(`dev/turn/scene.js` shows both).
