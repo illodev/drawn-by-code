@@ -83,11 +83,33 @@
         Film.plate(c, env, 'village.' + key + '.lit', { fir: V.warmFir, well: V.warmWell }[key], { box: [-80, -50, 1760, 1000] }); const G = c.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, '#000'); G.addColorStop(0.35, '#000b'); G.addColorStop(1, '#0000'); c.globalCompositeOperation = 'destination-in'; c.fillStyle = G; c.fillRect(x - r, y - r, 2 * r, 2 * r);
         g.save(); g.globalAlpha *= k; g.drawImage(reach, x - r, y - r, w / q, w / q); g.restore();
     }
-    // the gold of an open door on whoever stands before it (figure units, the door in front of them): it climbs with k
-    function warmed(c, k) {
-        if (k <= 0.01) return; c.save(); c.globalCompositeOperation = 'source-atop';
-        const G = c.createRadialGradient(440, -430, 60, 440, -430, lerp(420, 980, k)); for (const [u, a] of [[0, 0.4], [0.35, 0.3], [0.62, 0.15], [0.85, 0.04], [1, 0]]) G.addColorStop(u, `rgba(255,138,44,${a * Math.min(1, 2 * k)})`);
-        c.fillStyle = G; c.fillRect(-780, -1460, 1440, 1600); c.restore();
+    // The keeper for a door she stands at: the approved drawing (its bones, its collar), and
+    //   far.fs 0..1, foreshortening: the far arm goes away from us, so we see it shorter, and its elbow shows before the
+    //   chest instead of folding behind the belt (0: the whole length of the arm)
+    // two of her: by night, and with the gold of a room on whatever faces it (the same navy under it)
+    const herself = (coat) => F.person({ ...Keeper.D, coat,
+        behind(f, g, q, L, p) {
+            const h = p.arm; if (!h) return; const A = q.pt(Keeper.D.shF), l = lerp(514, Math.min(514, 1.03 * F.u.len(F.u.sub(h.at, A))), h.fs), [E, W] = F.ik(A, h.at, l * 0.53, l * 0.47, h.s ?? 1), a = Math.atan2(W[1] - E[1], W[0] - E[0]) + (h.rot ?? 0), mid = [W[0] + Math.cos(a) * 74, W[1] + Math.sin(a) * 74], LL = { ...L, w: Math.max(L.w, 0.6) * 1.5 };
+            F.sleeve(f, A, E, W, Keeper.D.arm.w, LL, coat, { root: false, more: [F.shadow([q.pt([30, -970]), q.pt([110, -960]), q.pt([118, -830]), q.pt([30, -800])], 0.6, 16)] });
+            g.save(); g.translate(...mid); h.hold(g); g.restore(); F.mitt(f, g, h.kind ?? 'palm', LL, { at: W, rot: a }); p.found.far = mid;
+        },
+    });
+    const GILT = { mid: '#8f5a40', warm: '#dc9250', glow: '#f7b868', hot: '#ffe6ac' }, HER = { night: herself(F.MAT.COAT), gold: herself({ ...F.MAT.COAT, ...GILT }) };
+    function she(c, p, who = 'night') {
+        if (!p.far.fs) return HER[who].pose(c, p, 'lit'); const found = {};
+        const out = HER[who].pose(c, { ...p, found, arm: p.far, far: { at: [p.waist[0] - 34, -372], s: 1, kind: 'none' } }, 'lit'); return { ...out, far: found.far };
+    }
+    // An open door in front of her (k 0..1). She stays the blue figure of the film: the night drawing, and over it the lit one only as far as the
+    // light gets, a band on what faces the door that dies before the middle of her. It climbs from the ground.
+    let gilt = null;
+    function atDoor(c, p, night, door, k) {
+        const out = she(c, { ...p, L: night }); if (k <= 0.01) return out;
+        const m = c.getTransform(), q = (gilt ??= document.createElement('canvas')).getContext('2d'); gilt.width = c.canvas.width; gilt.height = c.canvas.height; q.setTransform(m); she(q, { ...p, L: door }, 'gold');
+        const n = p.neck, C = q.createRadialGradient(n[0] + 140, n[1] - 80, 20, n[0] + 140, n[1] - 80, 190); C.addColorStop(0, 'rgba(255,158,64,0.17)'); C.addColorStop(0.55, 'rgba(255,150,60,0.09)'); C.addColorStop(1, 'rgba(255,150,60,0)'); q.globalCompositeOperation = 'source-atop'; q.fillStyle = C; q.fillRect(n[0] - 90, n[1] - 300, 420, 420);        // the cheek
+        const mask = (G, st) => { for (const [u, a] of st) G.addColorStop(u, `rgba(0,0,0,${a})`); q.globalCompositeOperation = 'destination-in'; q.fillStyle = G; q.fillRect(-1200, -1700, 2600, 2000); };
+        mask(q.createLinearGradient(112, 0, -20, -7.6), [[0, 1], [0.35, 0.92], [0.6, 0.45], [0.82, 0.1], [1, 0]]);        // it leans with her: 52 further forward at the shoulders
+        if (k < 1) { const y = lerp(60, -1500, k); mask(q.createLinearGradient(0, y + 260, 0, y - 260), [[0, 1], [0.5, 0.5], [1, 0]]); }
+        c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(gilt, 0, 0); c.restore(); return out;
     }
     // a camera: about (cx, cy), k times closer; sprites keep one resolution all the shot
     function camera(g, env, k, cx, cy, top, fn) { g.save(); g.translate(cx, cy); g.scale(k, k); g.translate(-cx, -cy); V.fix(Math.round(env.k * top * 100) / 100); try { fn(); } finally { V.fix(); g.restore(); } }
@@ -123,16 +145,17 @@
         const st = (o) => ({ ...A.stand({ lamp }), waist: [-26, -622 + 5 * pant], neck: [66, -926 + 12 * pant], skirt: { back: -0.52, front: 0.2, len: 512, wind: 1 }, near: { at: [58, -704 + 6 * pant], s: 1, kind: 'flat', rot: -0.1 }, far: { at: [214, -640], s: 1, kind: 'palm', hold: lamp }, ...o });
         const heavy = st({ neck: [92, -900 + 12 * pant], head: { rot: 0.08, look: [1.8, -0.6], mouth: 'pant', brow: -2 }, far: { at: [250, -600], s: 1, kind: 'palm', hold: lamp } });
         const raised = st({ neck: [80, -944 + 8 * pant], head: { rot: -0.1, look: [2, -0.5], mouth: 'pant', brow: -5 }, far: { at: [290, -930], s: -1, kind: 'palm', rot: -0.35, hold: lamp } });
-        const sunk = st({ neck: [60, -914 + 9 * pant], head: { rot: 0.1, look: [1.6, 0.9], mouth: 'pant', brow: 0 }, far: { at: [288, -720], s: 1, kind: 'palm', hold: lamp } });
-        const side = st({ neck: [40, -930 + 9 * pant], head: { rot: 0.02, look: [-2, 0.2], mouth: 'o', brow: -3 }, far: { at: [284, -670], s: 1, kind: 'palm', hold: lamp } });
-        const back = st({ neck: [26, -944 + 5 * pant], head: { rot: -0.04, turn: -1, look: [1.6, -0.6], mouth: 'o', brow: -6 }, far: { at: [276, -650], s: 1, kind: 'palm', hold: lamp } });
-        const coil = st({ waist: [-20, -600], neck: [18, -918], head: { rot: 0.04, turn: -1, look: [1.8, -0.4], mouth: 'shut', brow: -2 }, near: { at: [30, -640], s: 1, kind: 'fist' }, far: { at: [84, -560], s: 1, kind: 'palm', hold: lamp } });
+        const sunk = st({ neck: [60, -914 + 9 * pant], head: { rot: 0.1, look: [1.6, 0.9], mouth: 'pant', brow: 0 }, far: { at: [296, -652], s: 1, kind: 'palm', hold: lamp } });
+        const side = st({ neck: [40, -930 + 9 * pant], head: { rot: 0.02, look: [-2, 0.2], mouth: 'o', brow: -3 }, far: { at: [286, -628], s: 1, kind: 'palm', hold: lamp } });
+        const back = st({ neck: [26, -944 + 5 * pant], head: { rot: -0.04, turn: -1, look: [1.6, -0.6], mouth: 'o', brow: -6 }, far: { at: [272, -618], s: 1, kind: 'palm', hold: lamp } });
+        const coil = st({ waist: [-20, -600], neck: [18, -918], head: { rot: 0.04, turn: -1, look: [1.8, -0.4], mouth: 'shut', brow: -2 }, near: { at: [30, -640], s: 1, kind: 'fist' }, far: { at: [214, -566], s: 1, kind: 'palm', hold: lamp } });
         if (t > 34.25 - 1e-6) {                                                                 // she has turned: to the right and up, to the girl's door
             const n = Math.round((t - 34.25) * 12), w = A.walk([0.86, 0.02, 0.16][n], { lamp, stride: 118, lean: [0.35, 0.7, 0.8][n] }), x = j.x + [6, 17, 26.5][n], y = j.y - [1, 4, 6.6][n], s = V.size(y) / 1190;
-            const p = { ...w, skirt: { ...w.skirt, back: [-0.1, -0.5, -0.8][n], front: [0.42, 0.2, 0.14][n] }, far: n ? { ...w.far, at: B(w.far.at, [120, -590], [1, 0.45, 0][n]) } : { at: [84, -560], s: 1, kind: 'palm', hold: lamp }, near: { at: [20, -650], s: 1, kind: 'fist' }, head: { rot: 0, look: [1.6, -0.5], mouth: 'pant', brow: -3 } };
+            const p = { ...w, skirt: { ...w.skirt, back: [-0.1, -0.5, -0.8][n], front: [0.42, 0.2, 0.14][n] }, far: { at: [[212, -584], [268, -628], [304, -668]][n], s: 1, fs: 1, kind: 'palm', hold: lamp }, near: { at: [20, -650], s: 1, kind: 'fist' }, head: { rot: 0, look: [1.6, -0.5], mouth: 'pant', brow: -3 } };
             return { ...j, x, y, s, dir: 1, p: uphill(p, 0.28) };
         }
         const p = track(t, t < 32.25 - 1e-6 ? run : brake, [[32.67, 32.84, heavy, E.out], [32.84, 33.0, raised, E.out], [33.36, 33.56, sunk], [33.5, 33.58, { ...sunk, head: { ...sunk.head, look: [-1.8, 0.3] } }, E.linear], [33.58, 33.67, side, E.linear], [33.67, 33.76, back, E.out], [34.08, 34.17, coil, E.out]]);
+        if (t > 33.33) p.far = { ...p.far, fs: io(seg(t, 33.34, 33.58)) };
         p.head = { ...p.head, blink: Math.max(p.head?.blink ?? 0, blinks(t, [32.75, 33.58, 34.17])) };
         return { ...j, p };
     }
@@ -148,7 +171,7 @@
             gold(g, lx, ly - 6, 235, 0.95 * fl); Film.lantern(g, lx, ly - 86, 170, 0.5 * fl); for (const q of ['fir', 'well']) litBy(g, env, q, lx, ly - 86, 230, 0.9 * fl);
             shade(g, env, K.x, K.y, 60, -K.dir * 74, 16, 0.7);
             const L = lit(K.dir, { to: [K.dir, 0.05], w: 0.95 });
-            const cover = inSnow(g, K), a = actor(g, env, 'C2.keeper', t2, { ...K, res: 1.04 }, (c) => Keeper.pose(c, { t: t2, ...K.p, L }, 'lit'));
+            const cover = inSnow(g, K), a = actor(g, env, 'C2.keeper', t2, { ...K, res: 1.04 }, (c) => (K.p.far.fs ? she(c, { t: t2, ...K.p, L }) : Keeper.pose(c, { t: t2, ...K.p, L }, 'lit')));
             cover();
             Film.lantern(g, a.lamp[0], a.lamp[1], 60, 0.55 * fl);
             for (const b of [32.5, 33.05, 33.55, 34.05]) breath(g, K.x + K.dir * 88 * K.s, K.y - 1010 * K.s, t - b, K.dir, 0.36, w);
@@ -166,7 +189,7 @@
     const KNOCKS = [35.25, 35.5, 35.75, 36.75, 37];
     function keeperC3(t) {
         const hit = C3.hit, br = Math.sin(t * TAU * 0.62), sw = 0.03 + 0.05 * Math.sin(t * 5.2) * Math.exp(-(t - 34.7) * 0.8) + 0.02 * Math.sin(t * 2.1) + KNOCKS.reduce((v, k) => v + (t >= k ? 0.06 * Math.exp(-(t - k) * 5) * Math.sin((t - k) * 16) : 0), 0), lamp = lampOf(sw, Film.flick(t));
-        const far = { at: [232, -592 + 3 * br], s: 1, kind: 'palm', hold: lamp }, sk = { back: -0.44, front: 0.17, len: 518, wind: 0.8 };
+        const far = { at: [272, -590 + 3 * br], s: 1, fs: 1, kind: 'palm', hold: lamp }, sk = { back: -0.44, front: 0.17, len: 518, wind: 0.8 };
         const K = (u, o = {}) => { const p = A.knock(u, { at: hit, lamp }); return { ...p, neck: [p.neck[0] + (o.lean ?? 0), p.neck[1] + (o.dip ?? 0) + 3 * br], skirt: sk, far, near: { ...p.near, at: u < 0 ? [p.near.at[0] + 40 * u, p.near.at[1] + 60 * u] : p.near.at, rot: lerp(-0.3, 0.16, clamp(u)) }, head: { rot: o.rot ?? 0, look: o.look ?? [1.5, 0.1], mouth: o.mouth ?? 'shut', brow: o.brow ?? -1, blink: 0, ...(o.turn ? { turn: o.turn } : {}) } }; };
         // the arm between the blows: on the second it is on the wood, then two drawings back
         const blow = (deep) => { let u = 0; for (const k of KNOCKS) { const n = Math.round((t - k) * 12); if (n === 0) u = 1; else if (n === 1) u = 0.5; else if (n === -1 || n === 2) u = Math.max(u === 1 ? 1 : 0, deep ? -0.5 : 0.06); } return u; };
@@ -205,7 +228,7 @@
         const PL = (key, fn) => Film.plate(g, env, 'c3.' + key, fn, BOX);
         camera(g, env, lerp(1.0, 1.045, seg(t, 34.5, 39)), 790, 440, 1.04, () => {
             PL('back', (c) => V.doorBack(c)); V.bigDoor(g, o, fl);
-            const lx = K.x - 300 * S, ly = C3.y - 470 * S, kk = 1 - 0.5 * hot;                     // her lamp, before the door: on the planks, the post, the steps
+            const lx = K.x - 322 * S, ly = C3.y - 414 * S, kk = 1 - 0.5 * hot;                     // her lamp, before the door: on the planks, the post, the steps
             const lampOnWood = () => { Film.lantern(g, lx - 14, ly, 300, 1.05 * fl * kk); Film.lantern(g, lx - 30, ly + 30, 120, 0.7 * fl * kk); gold(g, lx + 30, C3.y - 6, 330, 0.8 * fl * kk); };
             const girl = () => { const L = lit(1, { to: [0.95, -0.35], w: 0.75, cool: 0.35 }); actor(g, env, 'C3.girl', t2, { ...Gk, box: [-420, -900, 900, 960], res: 1.04 }, (c) => Girl.pose(c, { t: t2, ...Gk.p, L }, 'lit')); };
             const inRoom = () => { g.save(); g.beginPath(); g.rect(Gk.fx - 13, V.DOOR.y0, V.DOOR.x1 - Gk.fx + 13, V.DOOR.y1 - V.DOOR.y0); g.clip(); shade(g, env, Gk.x, Gk.y, 80, 20, 14, 0.5); girl(); g.restore(); };
@@ -213,8 +236,8 @@
             if (Gk?.inside) inRoom(); else if (Gk) { shade(g, env, Gk.x + 4, Gk.y, 190, 30, 60, 0.4); girl(); }
             // her: lit by her own lamp, then by the whole room
             shade(g, env, K.x + 10, C3.y, 190, 170 + 90 * hot, 34, 0.62);
-            const L = lit(-1, { to: B([-0.75, 0.55], B([-0.7, 0.95], [-1, 0.12], io(seg(t2, 37.7, 38.25))), Math.min(1, hot * 3)), w: lerp(0.85, 1.25, hot), cool: 1 });
-            const cover = inSnow(g, { ...K, y: C3.y, s: S, dir: -1 }), a = actor(g, env, 'C3.keeper', t2, { x: K.x, y: C3.y, s: S, dir: -1, res: 1.04 }, (c) => { const r = Keeper.pose(c, { t: t2, ...K.p, L }, 'lit'); warmed(c, hot); return r; });
+            const L = lit(-1, { to: [-0.75, 0.55], w: 0.85, cool: 1 }), LD = lit(-1, { to: B([-0.8, 0.7], [-1, 0.1], io(seg(t2, 37.7, 38.25))), w: 1.45, cool: 0.8 });
+            const cover = inSnow(g, { ...K, y: C3.y, s: S, dir: -1 }), a = actor(g, env, 'C3.keeper', t2, { x: K.x, y: C3.y, s: S, dir: -1, res: 1.04 }, (c) => atDoor(c, { t: t2, ...K.p }, L, LD, hot));
             cover(); Film.lantern(g, a.lamp[0], a.lamp[1], 120, 0.42 * fl);
             for (const [b, d] of [[34.6, 1], [35.95, 1], [36.55, -1], [37.2, 1], [37.75, 1], [38.65, 1]]) breath(g, K.x - d * 104 * S, C3.y - 1006 * S, t - b, -d, 1, w * 0.5);
             PL('front', (c) => V.doorFront(c)); V.bough(g, t, w); K.lamp = a.lamp;
