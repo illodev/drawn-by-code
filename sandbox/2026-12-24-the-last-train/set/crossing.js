@@ -404,8 +404,6 @@
         rails(g, E, [[34, 60], [22, 41], [14, 30], [7, 22.4], [1.5, 18.4], [-3.5, 16.4], [-8.5, 15.4], [-14, 15]], cut, { gauge: 1.0, every: 0.95, bare: 0.72, high: 0.13, beat: 0.5 });
         // posts along the road, as at the other side of the wood
         for (const [x, y, h, k] of [[1052, 676, 34, 0.13], [1138, 790, 74, -0.08], [1232, 846, 96, 0.1], [712, 800, 72, -0.1]]) stake(g, x, y, h, k, x < 900 ? 1 : -1);
-        fir(g, 'a1fir', { x: 1440, y: 690, w: 170, h: 330, side: -1, lean: -8, c: { snow: '#3480ae', shade: '#1d5885', lit: '#a9d8e8', top: '#4a97c0', low: '#2c73a2', under: '#12304a', dark: '#0f2a42' } });
-        drift(g, [[1340, 714], [1384, 694], [1436, 684], [1496, 694], [1540, 716], [1436, 736]], BLIZ, { side: -1 });
         fir(g, 'a1fir2', { x: 126, y: 712, w: 158, h: 300, side: 1, lean: 8, flip: true, litA: 0.8, c: { snow: '#286b99', shade: '#184a73', lit: '#8ecae5', top: '#3a82ae', low: '#205d8b', under: '#0f2a44', dark: '#0c2338' } });
         drift(g, [[30, 738], [76, 714], [126, 704], [186, 716], [236, 740], [130, 760]], ['#2a72a2', '#1a527e', '#6fb4d6']);
         stubble(g, 'a1s1', [940, 676, 4], [1000, 672], 9, 20, '#15405f'); stubble(g, 'a1s2', [300, 742, 6], [380, 746], 12, 24, '#11304c');
@@ -419,6 +417,11 @@
         P.form(g, [[x - w / 2, y + 3, 1], [T - w * 0.46, y - h, 1], [T + w * 0.42, y - h - w * 0.2, 1], [x + w / 2, y + 3, 1]], { fill: o.col ?? '#143450', grain: 0.2, layers: [{ edge: [s * w * 0.3, 0], blur: w * 0.1, color: o.lit ?? '#8ecae5', a: 0.75, spray: 0.5 }] });
         cap(g, [[T - w * 0.85, y - h + w * 0.2, 1], [T - w * 0.6, y - h - w * 0.62], [T + w * 0.1, y - h - w], [T + w * 0.72, y - h - w * 0.55], [T + w * 0.8, y - h + w * 0.12, 1], [T, y - h + w * 0.3]], { t: o.snow ?? DUSK, side: s, k: w / 14 });
         const k = w / 12; drift(g, [[x - 28 * k, y + 9 * k], [x - 12 * k, y - 3 * k], [x + 2 * k, y - 7 * k], [x + 14 * k, y - 2 * k], [x + 30 * k, y + 10 * k], [x, y + 17 * k]], [o.ground ?? '#3a88b6', '#1f6192', '#8ecae5'], { side: s, k: k * 0.5 });
+    }
+    // nearer than the poles of the line: it goes over them
+    function a1Fir(g) {
+        fir(g, 'a1fir', { x: 1440, y: 690, w: 170, h: 330, side: -1, lean: -8, c: { snow: '#3480ae', shade: '#1d5885', lit: '#a9d8e8', top: '#4a97c0', low: '#2c73a2', under: '#12304a', dark: '#0f2a42' } });
+        drift(g, [[1296, 700], [1322, 668], [1348, 645], [1384, 650], [1428, 654], [1474, 648], [1512, 638], [1546, 646], [1572, 700], [1440, 742]], BLIZ, { side: -1 });           // the snow has come up to its skirt
     }
     function a1Near(g) {
         ground(g, [[-60, 812], [80, 800], [260, 822], [460, 858], [660, 880], [860, 884], [1060, 868], [1240, 834], [1420, 800], [1660, 782]], 960, { c: ['#1f5f8e', '#174b75', '#0f3454'], lit: '#5aa6cc', litA: 0.7, lip: 12, lipB: 6, under: [{ mass: [[[-60, 846], [120, 836], [300, 860], [420, 900], [-60, 920]], [[1300, 846], [1480, 822], [1660, 820], [1660, 930], [1260, 930]]], blur: 12, color: '#0c2b49', a: 0.75, spray: 0.6, dot: 1.2 }] });
@@ -467,6 +470,7 @@
             // the wire from the hut to the poles that follow the line
             at(c, 1342, 644, 0.56, (q) => telegraph(q, { snow: BLIZ, col: '#184a70', ground: '#3a88b6' })); at(c, 1440, 616, 0.36, (q) => telegraph(q, { snow: BLIZ, col: '#22608e', ground: '#3a88b6' }));
             TEL.slice(0, 3).forEach((p, i) => { wire(c, [1342 + p[0] * 0.56, 644 + p[1] * 0.56], [1440 + p[0] * 0.36, 616 + p[1] * 0.36], 12, t, { wind: 1, ph: i, w: 1.1, col: '#184a70' }); });
+            Film.plate(c, env, 'a1Fir', a1Fir, { box: [1280, 330, 310, 430], res: 1.15 });
             for (const i of [0, 1]) wire(c, h(212 + i * 5, -138 - i * 20), [1342 + TEL[i][0] * 0.56, 644 + TEL[i][1] * 0.56], 34 + i * 8, t, { wind: 2.6, ph: i * 1.3, w: 1.5, col: '#123a5c' });
             a1Patch(c, fl * (o.dim ?? 1)); at(c, hx, hy, hs, (q) => { o.window?.(q); windowGlow(q, fl * (0.5 + 0.5 * (o.dim ?? 1))); at(q, PIPE[0], PIPE[1] - 12, 1, (k) => smoke(k, t, { wind: 1 })); spindrift(q, t, 'roof', [40, -322], [-140, -200], 150, 190); spindrift(q, t, 'roof2', [200, -190], [60, -320], 60, 120); });
             at(c, ...A1.bar, (q) => barrier(q, 0, { snow: BLIZ, ground: '#3a88b6', shake: 0.006 * Math.sin(t * 9) + 0.004 * Math.sin(t * 14.3) }));
@@ -483,7 +487,7 @@
     // --- E1: the crossing, calm and closer ----------------------------------------------------------------------
     // Horizon y 500; feet at y 812 (1.75 m = 560). The barrier's post at (770, 815), scale 3.2: crank about (728, 540),
     // the lamp on it at (760, 285). Calm: x 300 … 720, y 250 … 800. The lights leave by (520, 640) → (300, 536).
-    const E1 = { bar: [770, 815, 3.2], hut: [-128, 640, 1.9], sig: [1318, 676, 2.05], eye: eye(800, 500, 1400, 1.15), cam: (t) => { const q = Ease.seg(t, 60.4, 62.95); return 1 + 0.016 * (t - 57.75) + 0.27 * q * q * (3 - 2 * q); } };
+    const E1 = { bar: [770, 815, 3.2], hut: [-128, 640, 1.9], sig: [1318, 676, 2.05], eye: eye(800, 500, 1400, 1.15), cam: (t) => { const q = Ease.seg(t, 60.4, 62.6); return 1 + 0.016 * (t - 57.75) + 0.27 * q * q * (3 - 2 * q); } };
     const CALM = ['#2f79aa', '#16466c', '#6fb4d6', '#b9dfee'];
     function trodden(g, c, seed, path, n, spread, cut, o = {}) {      // many boots have gone along here
         const Q = dense(path, 20), r = Motion.rng(seed), A = [];
@@ -661,9 +665,9 @@
         [3630, 250, (c) => { giant(c, 'b1g1', [[-76, 940, 1], [-54, 760], [-46, 430], [-60, 160], [-54, -40, 1], [44, -40, 1], [40, 200], [54, 470], [50, 760], [74, 940, 1]], 1, { n: 7000 }); bough(c, 'b1gb1', [46, 150], [196, 170], { arch: 14, th: 17 }); }]];
     // one hole a boot has left, its middle at (0, 0); v 0 … 3
     const print = (g, v) => once(g, 'print' + v, [-46, -24, 50, 26], (c) => { const r = Motion.rng('print' + v), j = (q = 5) => (r() - 0.5) * q; over(c, box(-45, -23, 49, 25), [
-            { mass: [[-34 + j(), 7], [-18, 13], [8, 14 + j(3)], [30, 9], [40 + j(), 3], [36, 10], [14, 19], [-20, 18]], blur: 2, color: '#5fb0d4', a: 0.75, spray: 0.6, dot: 1 },
+            { mass: [[-34 + j(), 7], [-18, 13], [8, 14 + j(3)], [30, 9], [40 + j(), 3], [36, 10], [14, 19], [-20, 18]], blur: 3, color: '#4592bd', a: 0.42, spray: 0.7, dot: 1 },
             { mass: [[-30 + j(), 2], [-24, -5], [-6, -8 + j(3)], [12, -7], [25 + j(), -3], [27, 4], [12, 9 + j(3)], [-8, 10], [-24, 8]], blur: 1.4, color: '#0d3354', a: 1, spray: 0.35, dot: 1 }, { mass: [[-20, 4], [0, 6], [18, 4], [10, 9], [-10, 9]], blur: 1.6, color: '#1d5a88', a: 0.8, spray: 0.4 },
-            { mass: [[20, -5], [27 + j(3), -10], [37, -6 + j(2)], [40, 0], [30, 1]], blur: 1.8, color: '#7cc0dc', a: 0.6, spray: 0.7 }]); });
+            { mass: [[20, -5], [27 + j(3), -10], [37, -6 + j(2)], [40, 0], [30, 1]], blur: 2.4, color: '#5fb0d4', a: 0.4, spray: 0.7 }]); });
     Crossing.B1 = function (g, t, env, o = {}) {
         const cam = B1.cam(t), slide = (f, fn) => { g.save(); g.translate(-cam * f, 0); fn(g); g.restore(); }, fl = (o.k ?? 1) * Film.flick(t), kx = B1.x(t), L = o.lamp ?? [kx + 118, 545], R = 170 + 250 * fl, W = Math.min(1, 1.7 * fl);
         slide(0.13, (c) => Film.plate(c, env, 'b1Back', b1Back, { box: [-40, -20, 1820, 780] }));
@@ -721,42 +725,69 @@
         row(g, 'e3r1', -40, 620, 466, (u) => 150 - 70 * u, 44, '#216190', '#3a86b4', '#3a86b4'); row(g, 'e3r2', 980, 1660, 466, (u) => 90 + 110 * u, 46, '#216190', '#3a86b4', '#3a86b4');
         ground(g, [[-60, 462], [160, 456], [420, 462], [700, 456], [960, 462], [1240, 456], [1660, 460]], 760, { c: ['#4592bd', '#3380af', '#266c9c'], lit: '#7cc0dc', litA: 0.5, lip: 7, lipB: 4 });
     }
-    function e3Mid(g) {
-        const E = E3.eye;
-        // the village among its trees
+    // the village, over the second hill: everything of it is drawn in its own old place and put there small. VIL: [x, y, size]
+    const VIL = [96, 158, 0.56];
+    function far(g) {
+        // the hill it stands on, already in the colour of the air
+        ground(g, [[-60, 470], [40, 452], [130, 440], [240, 436], [350, 441], [440, 452], [560, 470], [700, 486]], 620, { c: ['#4a97c1', '#3a88b5', '#2f79a8'], lit: '#8ecae5', litA: 0.5, lip: 5, lipB: 3 });
+        g.save(); g.translate(VIL[0], VIL[1]); g.scale(VIL[2], VIL[2]);
         row(g, 'e3v0', 70, 500, 482, (u) => 92 - 26 * u, 34, '#18507c', '#2c77a6', '#3a86b4', 1.3);
         P.glow(g, 280, 462, 300, '#e09c48', 0.5, 0.5);
         ground(g, [[60, 484], [170, 474], [300, 470], [420, 476], [520, 486]], 520, { c: ['#4592bd', '#3380af', '#2a74a5'], lit: '#8ecae5', litA: 0.4, lip: 4, lipB: 3 });
         for (let i = 0; i < 3; i++) house(g, i); for (const [x, y, w, h] of [[238, 476, 22, 74], [316, 474, 20, 60], [388, 476, 24, 82], [160, 478, 22, 70]]) spire(g, x, y, w, h, '#1b5480', '#2c77a6', '#4b98c4');
         for (let i = 3; i < 7; i++) house(g, i); for (const [x, y, w, h] of [[96, 496, 40, 128], [270, 490, 24, 70], [366, 494, 30, 96], [444, 496, 34, 112]]) spire(g, x, y, w, h, '#154468', '#236897', '#4b98c4');
         for (let i = 7; i < 9; i++) house(g, i); for (const [x, y, w, h] of [[120, 512, 30, 74], [222, 512, 24, 58], [308, 512, 32, 92], [482, 508, 44, 126], [62, 520, 60, 186]]) spire(g, x, y, w, h, '#0f3352', '#1b5583', '#4b98c4');
+        g.restore();
+        // the air between: a thin veil of blue, thicker at the foot
+        P.form(g, [[96, 470], [110, 380], [180, 330], [280, 330], [380, 372], [420, 470], [260, 476]], { fill: '#3380af00', grain: 0, layers: [{ mass: [[90, 480], [100, 420], [250, 400], [400, 420], [430, 480]], blur: 16, color: '#3f8fbc', a: 0.3 }] });
+        // the way home comes over the hill and goes in among the houses
+        P.line(g, [[392, 482], [360, 470], [322, 461], [290, 452], [270, 446]], 3.2, '#2a6f9f', 0.75, 0.8, 0.35);
+        // between: a line of wood, a hill, and the edge of the wood they crossed
+        row(g, 'e3k0', -50, 330, 500, (u) => 58 - 20 * u, 26, '#246795', '#3a86b4', '#4b98c4', 0.6); row(g, 'e3k1', 420, 760, 498, (u) => 34 + 26 * Math.sin(u * 7) ** 2, 22, '#2a6f9f', '#3f8fbc', '#4b98c4', 0.75);
+        ground(g, [[-60, 498], [80, 488], [220, 486], [340, 494], [470, 503], [640, 500], [800, 512]], 640, { c: ['#4592bd', '#3380af', '#2a74a5'], lit: '#8ecae5', litA: 0.5, lip: 5, lipB: 3 });
+        P.line(g, [[470, 534], [446, 522], [420, 512], [398, 504], [386, 498]], 4.4, '#246a99', 0.8, 0.8, 0.45);
+        row(g, 'e3k2', -50, 372, 534, (u) => 104 - 46 * u, 38, '#184f7b', '#2c77a6', '#3f8ab6', 0.62); row(g, 'e3k3', 500, 690, 528, (u) => 44 + 22 * Math.sin(u * 5 + 1), 26, '#1f5d8b', '#3380af', '#4b98c4', 0.8);
+    }
+    function e3Mid(g) {
+        const E = E3.eye;
+        far(g);
         // the wood on the right, and in it the train
         for (const [x, w, lean] of [[1326, 12, 14], [1372, 16, -10], [1424, 10, 18], [1512, 14, -14]]) trunk(g, 'e3t' + x, { x, w, y: 510, lean, top: -80, taper: 0.7, bend: 6, col: '#1b5380', fade: ['#2f7aa9', 0.35, 0.7], lit: '#3a86b4', litA: 0.5, litW: 0.16, side: -1 });
         for (const [x, w, lean] of [[1344, 22, -14], [1462, 32, 12], [1556, 26, -12]]) trunk(g, 'e3u' + x, { x, w, y: 516, lean, top: -80, taper: 0.76, bend: 8, col: '#123d60', core: '#0c2d4a', fade: ['#236594', 0.25, 0.6], lit: '#4b98c4', litA: 0.6, litW: 0.14, side: -1, frost: ['#4b98c4', 90, 0.1], fk: 0.45 });
         fringe(g, 'e3tb', [1338, 150], [1290, 176], { col: '#0f3352', k: 0.8, n: 5 }); fringe(g, 'e3tc', [1450, 240], [1408, 262], { col: '#0f3352', k: 0.7, n: 5 });
         row(g, 'e3w0', 1290, 1660, 506, (u) => 130 + 90 * u, 46, '#184f7b', '#2c77a6', '#3a86b4', 0.8);
-        const cut = ground(g, [[-60, 520], [120, 506], [300, 502], [480, 508], [680, 516], [860, 512], [1040, 518], [1240, 508], [1440, 514], [1660, 504]], 960, { c: ['#4289b2', '#32779f', '#225a80'], m: 0.35, lit: '#86c8e4', litA: 0.5, lip: 6, lipB: 3, under: [
+        const cut = ground(g, [[-60, 536], [120, 528], [300, 526], [480, 526], [680, 520], [860, 512], [1040, 518], [1240, 508], [1440, 514], [1660, 504]], 960, { c: ['#4289b2', '#32779f', '#225a80'], m: 0.35, lit: '#86c8e4', litA: 0.5, lip: 6, lipB: 3, under: [
             { mass: [[430, 560], [700, 540], [1000, 548], [1130, 600], [1060, 690], [860, 780], [560, 800], [330, 720]], blur: 44, color: '#4593c0', a: 0.7, spray: 0.5, dot: 1.2 },
             { mass: [[[-60, 590], [80, 572], [260, 584], [380, 610], [220, 640], [-60, 650]], [[1180, 580], [1380, 560], [1660, 570], [1660, 660], [1420, 640], [1250, 622]], [[-60, 720], [160, 690], [360, 720], [470, 780], [560, 960], [-60, 960]], [[1000, 740], [1240, 700], [1660, 720], [1660, 960], [820, 960], [880, 820]]], blur: 20, color: '#22597f', a: 0.7, spray: 0.6, dot: 1.2 }] });
-        over(g, cut, [{ mass: [[[142, 507], [208, 506], [226, 519], [180, 526], [122, 519]], [[242, 507], [282, 507], [300, 521], [262, 528], [226, 520]], [[300, 503], [338, 502], [350, 510], [318, 514], [292, 510]]], blur: 5, color: '#a86e3c', a: 0.5, spray: 0.75, dot: 0.9 },
-            { mass: [[[150, 507], [172, 507], [170, 513], [146, 513]], [[192, 507], [205, 507], [212, 513], [197, 513]], [[248, 507], [276, 507], [284, 515], [246, 515]]], blur: 3, color: '#e5a452', a: 0.55, spray: 0.7, dot: 0.9 }]);
         // the trodden way of that night, from the train to the first houses
-        const WAY = [[1206, 534], [1130, 562], [1020, 588], [900, 606], [780, 618], [660, 612], [560, 588], [470, 556], [400, 532], [340, 516]], wd = [4, 6, 8, 10, 11, 11, 9, 7, 5, 3];
+        const WAY = [[1206, 534], [1130, 562], [1020, 588], [900, 606], [780, 618], [670, 614], [590, 598], [530, 574], [492, 552], [470, 534]], wd = [4, 6, 8, 10, 11, 11, 9, 7, 5.5, 4];
         over(g, cut, [{ mass: [...WAY.map(([x, y], i) => [x, y - wd[i]]), ...WAY.map(([x, y], i) => [x, y + wd[i]]).reverse()], blur: 4, color: '#1f6191', a: 0.75, spray: 0.65, dot: 1.1 }, { paint: (c) => { const r = Motion.rng('e3way'), Q = dense(WAY, 60); c.fillStyle = '#123f65'; Q.forEach(([x, y], i) => { const k = lerp(0.5, 1, clamp((y - 510) / 110)), v = (r() + r() - 1) * 11 * k; if (r() < 0.85) { c.beginPath(); c.ellipse(x + 3 * r(), y + v, 3 * k, 1.3 * k, 0.1, 0, TAU); c.fill(); } }); }, blur: 0.5, a: 0.85, spray: 0.3 }]);
         rails(g, E, [[34, 116], [26, 88], [17, 64], [8.5, 48], [0, 38.5], [-8, 32.5], [-16, 28], [-26, 24.5]], cut, { gauge: 1.9, every: 2.4, high: 0.22, bare: 0.72, beat: 0.2, blur: 4, t: { bed: '#1d5a88', cover: '#2c77a7', ridge: '#86c8e4', shade: '#113a5c', steel: '#0f2f4a', shine: '#a9dcf0' } });
         for (const [x, y, h, k, s] of [[980, 690, 32, -0.08, 1], [1090, 756, 46, 0.09, 1], [640, 700, 34, -0.1, 1]]) stake(g, x, y, h, k, s, { ground: '#2c77a7' });
         for (const [x, y, k, col] of [[1186, 534, 0.17, '#1f5a88'], [1150, 548, 0.22, '#1a4f7a']]) at(g, x, y, k, (q) => telegraph(q, { snow: LATE, col, ground: '#317fae' }));
         // the train, asleep
-        at(g, E3.train[0] - 1118 * E3.train[2], E3.train[1] - 560 * E3.train[2], E3.train[2], (c) => Train.draw(c));
+        at(g, E3.train[0] - 1118 * E3.train[2], E3.train[1] - 560 * E3.train[2], E3.train[2], asleep);
         drift(g, [[1174, 538], [1196, 522], [1222, 514], [1254, 515], [1292, 520], [1350, 517], [1410, 522], [1470, 540], [1320, 556]], ['#317fae', '#1f6192', '#8ecae5'], { k: 0.35, side: -1 }); drift(g, [[1330, 538], [1372, 518], [1420, 512], [1480, 518], [1530, 540], [1430, 552]], ['#2c77a7', '#1d5c8a', '#7cbcd8'], { k: 0.35, side: -1 });
         for (const [x, y, w, h] of [[1352, 552, 74, 176], [1452, 548, 84, 220]]) fir(g, 'e3f' + x, { x, y, w, h, side: -1, lean: -4, k: 0.55, c: { snow: '#236594', shade: '#154670', lit: '#7cbcd8', top: '#3a82ae', low: '#1d5a88', under: '#0f2d49', dark: '#0c2540' } });
-        drift(g, [[1286, 566], [1318, 552], [1350, 547], [1386, 553], [1420, 566], [1350, 575]], ['#2c77a7', '#1d5c8a', '#7cbcd8'], { k: 0.5, side: -1 }); drift(g, [[1380, 566], [1416, 549], [1452, 543], [1494, 550], [1530, 566], [1452, 576]], ['#2b75a5', '#1d5c8a', '#7cbcd8'], { k: 0.5, side: -1 });
+        drift(g, [[1282, 566], [1306, 544], [1326, 533], [1352, 535], [1380, 532], [1402, 546], [1424, 566], [1350, 576]], ['#2c77a7', '#1d5c8a', '#7cbcd8'], { k: 0.5, side: -1 }); drift(g, [[1376, 566], [1402, 540], [1424, 528], [1452, 530], [1484, 527], [1508, 543], [1534, 566], [1452, 577]], ['#2b75a5', '#1d5c8a', '#7cbcd8'], { k: 0.5, side: -1 });
         // the crossing
         at(g, 452, 642, 0.4, (c) => forked(c, { col: '#123a5c', side: 1, lit: '#5fa8cc', snow: LATE, whole: true, ground: '#2f7aab' }));
-        fir(g, 'e3fa', { x: 372, y: 648, w: 92, h: 190, side: 1, lean: 5, k: 0.6, flip: true, c: { snow: '#286b99', shade: '#174a75', lit: '#7cbcd8', top: '#3a82ae', low: '#205d8b', under: '#0f2a44', dark: '#0c2338' } }); drift(g, [[310, 664], [340, 650], [374, 644], [410, 652], [440, 666], [370, 676]], ['#2a72a2', '#1a527e', '#6fb4d6'], { k: 0.4 });
+        fir(g, 'e3fa', { x: 372, y: 648, w: 92, h: 190, side: 1, lean: 5, k: 0.6, flip: true, c: { snow: '#286b99', shade: '#174a75', lit: '#7cbcd8', top: '#3a82ae', low: '#205d8b', under: '#0f2a44', dark: '#0c2338' } }); drift(g, [[300, 666], [322, 640], [344, 627], [374, 630], [404, 626], [426, 641], [448, 667], [372, 678]], ['#2a72a2', '#1a527e', '#6fb4d6'], { k: 0.4 });
         at(g, ...E3.hut, (c) => hut(c, { lit: 0, snow: ['#4c9cc6', '#1c5682', '#a3d5e8', '#dff2f8'], ground: '#317fae' }));
         at(g, ...E3.sig, (c) => signal(c, { snow: LATE, ground: '#2f7aab' }));
         for (const [k, a, b, n, h] of [['e3s1', [830, 690, 2], [900, 690], 9, 14], ['e3s2', [250, 720, 3], [320, 726], 10, 20], ['e3s3', [1170, 640, 2], [1230, 640], 8, 14]]) stubble(g, k, a, b, n, h, '#10344f', 0.8);
+    }
+    // the train with nobody in it: the same drawing, and every pane of it that was lit is now cold glass
+    function asleep(g) {
+        const m = g.getTransform(), k = Math.hypot(m.a, m.b), x0 = 1000, y0 = 180, c = document.createElement('canvas'); c.width = Math.ceil(560 * k); c.height = Math.ceil(420 * k);
+        const q = c.getContext('2d', { willReadFrequently: true }); q.scale(k, k); q.translate(-x0, -y0); Train.draw(q);
+        const I = q.getImageData(0, 0, c.width, c.height), d = I.data, at = (i) => [x0 + (i % c.width) / k, y0 + Math.floor(i / c.width) / k];
+        for (let i = 0; i < d.length / 4; i++) {
+            const j = i * 4; if (!d[j + 3]) continue; const [x, y] = at(i), R = d[j], G = d[j + 1], B = d[j + 2], warm = Math.hypot(x - 1118, y - 372) < 23 ? 1 : clamp((R - B - 4) / 26); if (!warm || (y > 512 && x < 1206)) continue;      // the buffer beam keeps its red
+            const v = 0.16 + 0.2 * clamp((R + G) / 510), lampGlass = Math.hypot(x - 1118, y - 372) < 27, a = lampGlass ? [18, 40, 60] : [10, 30, 47], b = lampGlass ? [78, 122, 150] : [70, 122, 156], u = lampGlass ? 0.15 + 0.5 * clamp((1118 - x + 372 - y) / 44) : v;
+            for (let e = 0; e < 3; e++) d[j + e] = Math.round(lerp(d[j + e], lerp(a[e], b[e], u), warm));
+        }
+        q.putImageData(I, 0, 0); g.drawImage(c, x0, y0, c.width / k, c.height / k);
     }
     function e3Front(g) {
         // the frame: two walls of near black, low enough to leave the village and the train alone
@@ -777,11 +808,14 @@
         const u = (1 - Ease.seg(t, 69, 74.2)) ** 1.6, plane = (grow, fn) => { const s = 1 + grow * u; at(g, 780 * (1 - s), 470 * (1 - s), s, fn); }, fl = Film.flick(t), T2 = Film.twos(t);
         plane(0.012, (c) => Film.plate(c, env, 'e3Back', e3Back, { box: [-60, -60, 1720, 860], res: 1.05 }));
         plane(0.045, (c) => {
-            HOUSES.forEach(([x, y, w, h, l, ch], i) => { if (i === 1 || i === 5 || i === 8) return; at(c, lerp(x - w / 2 - 3, x + w / 2 + 3, ch) + l * 1.4, y - h - 30, 0.42 + 0.03 * (i % 3), (q) => smoke(q, t + i * 5.3, { wind: 0, h: 330 + 40 * (i % 3), a: 0.8 })); });
+            const home = (fn) => at(c, ...VIL, fn);
+            home((c) => HOUSES.forEach(([x, y, w, h, l, ch], i) => { if (i === 1 || i === 5 || i === 8) return; at(c, lerp(x - w / 2 - 3, x + w / 2 + 3, ch) + l * 1.4, y - h - 30, 0.42 + 0.03 * (i % 3), (q) => smoke(q, t + i * 5.3, { wind: 0, h: 380 + 40 * (i % 3), a: 0.85 })); }));
             Film.plate(c, env, 'e3Mid', e3Mid, { box: [-60, -60, 1720, 1030], res: 1.06 });
-            HOUSES.forEach(([x, y, w, h], i) => P.glow(c, x, y - h * 0.5, 58, '#ffb040', 0.34 + 0.03 * Math.sin(T2 * 3 + i * 2)));
-            const [tx, ty, ts] = E3.train, lampk = 0.42 + 0.05 * Math.sin(t * 1.4); at(c, tx - 1118 * ts, ty - 560 * ts, ts, (q) => Train.light(q, lampk)); P.glow(c, tx, ty - 188 * ts, 64, '#ffc460', 0.36); P.glow(c, tx - 8, ty + 14, 130, '#ffb83c', 0.18, 0.16);
-            at(c, tx, ty - 366 * ts, 0.3, (q) => smoke(q, t + 3, { wind: 0, h: 300, a: 0.45 }));
+            // all the warmth there is: their windows, and what they throw on the hill
+            home((c) => { HOUSES.forEach(([x, y, w, h], i) => { const k = 1 + 0.08 * Math.sin(T2 * 3 + i * 2); P.glow(c, x, y - h * 0.5, 84, '#ffa63c', 0.42 * k); P.glow(c, x, y - h * 0.45, 30, '#ffd68a', 0.42 * k); P.glow(c, x + 6, y + 8, 92, '#ff9a40', 0.3 * k, 0.2); }); P.glow(c, 270, 470, 420, '#ff9e48', 0.2, 0.5); });
+            // the train sleeps: the last ember of its lamp goes out while we look, and a thread of steam
+            const [tx, ty, ts] = E3.train, em = (1 - Ease.inOut(Ease.seg(t, 69, 71.4))) * (0.9 + 0.1 * Math.sin(T2 * 9)); if (em > 0.01) { P.glow(c, tx, ty - 188 * ts, 34, '#ff8a34', 0.4 * em); P.glow(c, tx, ty - 187 * ts, 9, '#ffb45c', 0.75 * em); }
+            at(c, tx, ty - 366 * ts, 0.3, (q) => smoke(q, t + 3, { wind: 0, h: 260, a: 0.22 }));
             at(c, ...E3.sig, (q) => signalLight(q, 0.45)); at(c, ...E3.bar, (q) => barrier(q, 1, { snow: ['#5fb0d4', '#1f5f8e', '#b4dcea', '#e6f4f9'], pale: '#8fc3da', ground: '#2c77a7', lamp: 1 }));
             o.lamp?.(c);
             for (const i of [0, 3]) wire(c, [1186 + TEL[i][0] * 0.17, 534 + TEL[i][1] * 0.17], [1150 + TEL[i][0] * 0.22, 548 + TEL[i][1] * 0.22], 4, t, { w: 0.8, col: '#1a4f7a' });
