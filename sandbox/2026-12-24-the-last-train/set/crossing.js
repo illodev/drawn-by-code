@@ -4,17 +4,20 @@
 //   Crossing.B1(g, t, env, o)   12–15.75  along the line, tracking with her from left to right
 //   Crossing.E1(g, t, env, o)   57.75–63  close and calm: the crank, the barrier coming down, the village going home
 //   Crossing.E3(g, t, env, o)   69–75     the last image, from far and above, under the title
-//   o.people(g, plane)   draws the cast inside the camera, at its depth: E1 'mid' (at the post) and 'front' (nearer than all but
-//                        the snow), B1 'walk', E3 'mid'. A1 has nobody.
-//   o.avoid              handed to Film.snow: where no flake may cross (a face)      o.lamp   B1: [x, y] of her lamp's flame
+//   o.people(g, plane)   draws the cast inside the camera, at its depth: E1 'path' (behind the barrier), 'mid' (in front of it, behind
+//                        the lamp on the post) and 'front'; B1 'walk' (g is in the ground's own x: screen x + B1.cam(t)); E3 'mid'
+//   o.avoid              handed to Film.snow: where no flake may cross (a face)      o.lamp   B1: [x, y] of her lamp's flame on the screen,
+//                        o.k how strong it burns; E3: a painter for the lamp on the post
+//   o.window(g), o.dim   A1: what stands between the lamp and the glass, in the hut's units; how much light is left on the snow
+//   o.lights, o.cam      E1: another painter for the last lights (back plane); the push by hand (1 …)
 //   o.down               E1: the barrier by hand, 0 up … 1 down (else Crossing.e1Down(t): 59.25 → 60.75)
 //
 //          horizon  where feet stand (y)                       1.75 m is            lamps (the flame)
 //   A1     520      650 at the hut's door, 672 by the post     150 / 163            window (481, 549), signal (1117, 359)
-//   B1     478      778 all along; she is at x 610 → 680       520                  hers: (x + 118, 545) unless o.lamp
-//   E1     500      812 for x 250 … 720                        560                  on the post (760, 312), signal (1084, 244)
+//   B1     478      778 all along; she is at x 640              520                  hers: (x + 118, 545) unless o.lamp
+//   E1     500      812 for x 250 … 720                        560                  on the post (760, 312); the signal's is above the frame
 //   E3     440      644 by the post, 654 at the hut's door     72 / 60              village windows, train (1236, 449), signal (1076, 466)
-//   E1's plane grows 9 % about (740, 520) while the shot lasts; people drawn through o.people ride with it.
+//   E1's push is E1.cam(t), 1 → 1.35 about (39, 676), less for what is far and more for what is near; o.people rides with its plane.
 //
 //   Calm (keep it so): A1 the air right of the hut, x 620 … 820; B1 x 420 … 900, y 260 … 640; E1 x 300 … 720, y 250 … 800;
 //   E3 x 290 … 1310, y 90 … 340, for the title.
@@ -451,8 +454,8 @@
         stubble(g, 'a1f', [1300, 906, 0], [1500, 866], 18, 60, '#07131f', 1.6);
     }
     const a1Patch = (g, k) => { g.save(); g.globalAlpha = Math.min(1, k); once(g, 'a1patch', [260, 650, 700, 830], (c) => over(c, box(262, 652, 698, 828), [
-        { mass: [[448, 672], [470, 664], [520, 666], [566, 720], [600, 776], [560, 790], [420, 794], [352, 782], [396, 726]], blur: 16, color: '#a8713f', a: 0.45, spray: 0.6, dot: 0.95 },
-        { mass: [[[458, 676, 1], [483, 676, 1], [474, 714, 1], [438, 715, 1]], [[491, 676, 1], [516, 676, 1], [542, 713, 1], [486, 714, 1]], [[434, 722, 1], [473, 721, 1], [462, 764, 1], [402, 766, 1]], [[487, 721, 1], [547, 720, 1], [578, 760, 1], [482, 763, 1]]], blur: 6.5, color: '#e3a45a', a: 0.62, spray: 0.55, dot: 0.95 }])); g.restore(); };
+        { mass: [[452, 676], [476, 670], [512, 672], [548, 720], [580, 764], [540, 772], [436, 774], [392, 766], [420, 722]], blur: 11, color: '#a8553a', a: 0.42, spray: 0.6, dot: 0.95 },
+        { mass: [[[458, 676, 1], [483, 676, 1], [474, 714, 1], [438, 715, 1]], [[491, 676, 1], [516, 676, 1], [542, 713, 1], [486, 714, 1]], [[434, 722, 1], [473, 721, 1], [462, 764, 1], [402, 766, 1]], [[487, 721, 1], [547, 720, 1], [578, 760, 1], [482, 763, 1]]], blur: 5, color: '#ff9a4a', a: 0.66, spray: 0.55, dot: 0.95 }])); g.restore(); };
     const Crossing = {};
     Crossing.A1 = function (g, t, env, o = {}) {
         const u = t / 4.5, plane = (grow, fn) => { const s = 1 + grow * u; at(g, 470 * (1 - s), 520 * (1 - s), s, fn); }, fl = Film.flick(t), T = Film.twos(t);
@@ -465,7 +468,7 @@
             at(c, 1342, 644, 0.56, (q) => telegraph(q, { snow: BLIZ, col: '#184a70', ground: '#3a88b6' })); at(c, 1440, 616, 0.36, (q) => telegraph(q, { snow: BLIZ, col: '#22608e', ground: '#3a88b6' }));
             TEL.slice(0, 3).forEach((p, i) => { wire(c, [1342 + p[0] * 0.56, 644 + p[1] * 0.56], [1440 + p[0] * 0.36, 616 + p[1] * 0.36], 12, t, { wind: 1, ph: i, w: 1.1, col: '#184a70' }); });
             for (const i of [0, 1]) wire(c, h(212 + i * 5, -138 - i * 20), [1342 + TEL[i][0] * 0.56, 644 + TEL[i][1] * 0.56], 34 + i * 8, t, { wind: 2.6, ph: i * 1.3, w: 1.5, col: '#123a5c' });
-            a1Patch(c, fl); at(c, hx, hy, hs, (q) => { windowGlow(q, fl); at(q, PIPE[0], PIPE[1] - 12, 1, (k) => smoke(k, t, { wind: 1 })); spindrift(q, t, 'roof', [40, -322], [-140, -200], 150, 190); spindrift(q, t, 'roof2', [200, -190], [60, -320], 60, 120); });
+            a1Patch(c, fl * (o.dim ?? 1)); at(c, hx, hy, hs, (q) => { o.window?.(q); windowGlow(q, fl * (0.5 + 0.5 * (o.dim ?? 1))); at(q, PIPE[0], PIPE[1] - 12, 1, (k) => smoke(k, t, { wind: 1 })); spindrift(q, t, 'roof', [40, -322], [-140, -200], 150, 190); spindrift(q, t, 'roof2', [200, -190], [60, -320], 60, 120); });
             at(c, ...A1.bar, (q) => barrier(q, 0, { snow: BLIZ, ground: '#3a88b6', shake: 0.006 * Math.sin(t * 9) + 0.004 * Math.sin(t * 14.3) }));
             at(c, ...A1.sig, (q) => signalLight(q, 0.9 + 0.1 * fl * Math.sin(T * 5)));
             powder(c, t, [[1500, 664, 900, 1.1, 1.15, 0.2, 0.95], [1050, 690, 800, 0.9, 0.95, 0.7, 0.9], [760, 650, 700, 0.8, 1.05, 0.4, 0.8], [1350, 760, 1100, 1.4, 1.2, 0.95, 0.9], [700, 790, 800, 1.2, 1.1, 0.05, 0.8], [1250, 640, 1000, 1.2, 1.35, 0.5, 0.8], [1100, 740, 900, 1.3, 1.0, 0.35, 0.8]]);
@@ -480,7 +483,7 @@
     // --- E1: the crossing, calm and closer ----------------------------------------------------------------------
     // Horizon y 500; feet at y 812 (1.75 m = 560). The barrier's post at (770, 815), scale 3.2: crank about (728, 540),
     // the lamp on it at (760, 285). Calm: x 300 … 720, y 250 … 800. The lights leave by (520, 640) → (300, 536).
-    const E1 = { bar: [770, 815, 3.2], hut: [-128, 640, 1.9], sig: [1148, 624, 1.08], eye: eye(800, 500, 1400, 1.15) };
+    const E1 = { bar: [770, 815, 3.2], hut: [-128, 640, 1.9], sig: [1318, 676, 2.05], eye: eye(800, 500, 1400, 1.15), cam: (t) => { const q = Ease.seg(t, 60.4, 62.95); return 1 + 0.016 * (t - 57.75) + 0.27 * q * q * (3 - 2 * q); } };
     const CALM = ['#2f79aa', '#16466c', '#6fb4d6', '#b9dfee'];
     function trodden(g, c, seed, path, n, spread, cut, o = {}) {      // many boots have gone along here
         const Q = dense(path, 20), r = Motion.rng(seed), A = [];
@@ -573,30 +576,40 @@
     }
     const e1Down = (t) => { const q = Ease.seg(t, 59.25, 60.75), e = q * q * (3 - 2 * q); return e + 0.012 * Math.sin((t - 60.75) * 16) * Math.exp(-(t - 60.75) * 4.5) * (t > 60.75 ? 1 : 0); };
     Crossing.E1 = function (g, t, env, o = {}) {
-        const u = Ease.seg(t, 57.25, 63.6), z = u * u * (3 - 2 * u), plane = (grow, fn) => { const s = 1 + grow * z; at(g, 740 * (1 - s), 520 * (1 - s), s, fn); }, fl = Film.flick(t), down = o.down ?? e1Down(t), [bx, by, bs] = E1.bar, LS = 0.47, lx = bx + lampAt[0] * bs, ly = by + lampAt[1] * bs - 161 * LS, still = Film.storm(t);
-        plane(0.03, (c) => { Film.plate(c, env, 'e1Back', e1Back, { box: [-40, -40, 1680, 980], res: 1.05 }); lights(c, t, env); });
-        plane(0.09, (c) => {
-            Film.plate(c, env, 'e1Mid', e1Mid, { box: [-40, -40, 1680, 980], res: 1.1 });
+        const Z = o.cam ?? E1.cam(t), plane = (depth, fn) => { const s = 1 + (Z - 1) * depth; at(g, 39 * (1 - s), 676 * (1 - s), s, fn); }, fl = Film.flick(t), down = o.down ?? e1Down(t), [bx, by, bs] = E1.bar, LS = 0.47, lx = bx + lampAt[0] * bs, ly = by + lampAt[1] * bs - 161 * LS, still = Film.storm(t);
+        plane(0.35, (c) => { Film.plate(c, env, 'e1Back', e1Back, { box: [-40, -40, 1680, 980], res: 1.1 }); (o.lights ?? lights)(c, t, env); });
+        plane(1, (c) => {
+            Film.plate(c, env, 'e1Mid', e1Mid, { box: [-40, -40, 1680, 980], res: 1.4 });
             at(c, E1.hut[0] + PIPE[0] * E1.hut[2], E1.hut[1] - 640, 1, (q) => smoke(q, t, { wind: 0, h: 200 }));
             for (const i of [0, 3]) { const A = [1096, 552, 0.2], B = [1190, 562, 0.29], C = [1334, 586, 0.44], q = (b) => [b[0] + TEL[i][0] * b[2], b[1] + TEL[i][1] * b[2]]; wire(c, q(A), q(B), 7, t, { ph: i, w: 0.8, col: '#22608e' }); wire(c, q(B), q(C), 13, t, { wind: 0.3 * still, ph: i, w: 1, col: '#1b5380' }); wire(c, q(C), [1600, 356 + i * 4], 24, t, { wind: 0.5 * still, ph: i, w: 1.3, col: '#154a72' }); }
             at(c, ...E1.sig, (q) => signalLight(q, 0.6 + 0.04 * Math.sin(Film.twos(t) * 5)));
             Film.lantern(c, lx, ly + 120 * LS, 330, fl); Film.pool(c, bx - 40, by + 14, 430, fl);
-            at(c, bx, by, bs, (q) => barrier(q, down, { snow: CALM, ground: '#2b74a5', warm: 1, lamp: 1 }));
+            o.people?.(c, 'path'); at(c, bx, by, bs, (q) => barrier(q, down, { snow: CALM, ground: '#2b74a5', warm: 1, lamp: 1 }));
             shed(c, t, e1Down, E1.bar, 59.4, 60.95, 1);
             o.people?.(c, 'mid');
             at(c, lx, ly, LS, (q) => { Lamp.draw(q, fl); q.globalAlpha = 0.4; Lamp.light(q, fl); });
         });
-        plane(0.13, (c) => { Film.plate(c, env, 'e1Front', e1Front, { box: [-60, -40, 1760, 1000], res: 1.1 }); o.people?.(c, 'front'); });
+        plane(1.6, (c) => { Film.plate(c, env, 'e1Front', e1Front, { box: [-60, -40, 1760, 1000], res: 1.1 }); o.people?.(c, 'front'); });
         Film.snow(g, t, env, { n: 260, wind: 0.25 * still - 0.02, fall: 0.35 + 0.3 * still, seed: 'e1', near: 7, avoid: o.avoid, warm: [[lx, ly + 60, 230]] });
     };
 
+    // a painted plate seen by the light of a lamp at (x, y): the same drawing in fire's colours, only as far as r
+    function relit(g, env, key, fn, b, x, y, r, k = 1) {
+        if (k <= 0.02) return; const m = g.getTransform(), K = Math.abs(m.a), n = Math.ceil(2 * r * K), c = P.scratch('relit', n, n), warm = Motion.sprite('relit:' + key, { x: b[0], y: b[1], w: b[2], h: b[3] }, env.k * 0.7, (q) => { q.filter = 'grayscale(1) contrast(1.35) brightness(1.55)'; Film.plate(q, env, key, fn, { box: b }); q.filter = 'none'; q.globalCompositeOperation = 'color'; q.fillStyle = '#ff862c'; q.fillRect(...b); q.globalCompositeOperation = 'destination-in'; Film.plate(q, env, key, fn, { box: b }); });
+        c.save(); c.scale(K, K); c.translate(r - x, r - y); warm.draw(c); c.globalCompositeOperation = 'destination-in'; const G = c.createRadialGradient(x, y, 0, x, y, r); for (const [u, a] of [[0, 1], [0.25, 0.86], [0.5, 0.46], [0.72, 0.17], [0.9, 0.03], [1, 0]]) G.addColorStop(u, `rgba(0,0,0,${a})`); c.fillStyle = G; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore();
+        g.save(); g.globalAlpha *= Math.min(1, k); g.drawImage(c.canvas, 0, 0, n, n, x - r, y - r, n / K, n / K); g.restore();
+    }
+    // a halo that stays gold over blue: it takes the blue away first
+    function gold(g, x, y, r, k = 1) { g.save(); g.globalCompositeOperation = 'multiply'; const G = g.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, P.mix('#ffffff', '#ffb070', Math.min(1, k))); G.addColorStop(0.45, P.mix('#ffffff', '#f3cdb4', Math.min(1, k))); G.addColorStop(1, '#ffffff'); g.fillStyle = G; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore(); P.glow(g, x, y, r, '#ff7a24', 0.5 * k); P.glow(g, x, y, r * 0.4, '#ffb45c', 0.45 * k); }
+
     // --- B1: along the line, against the wind ---------------------------------------------------------------------
     // A strip seen from the side. Horizon y 478; she walks on y 778 (1.75 m = 520), from left to right. Every plane has
-    // its own speed; `cam` is how far the ground she treads has gone by (0 … 1000 in the shot), so that a thing of her
-    // plane at x stands on the screen at x - cam. She keeps about the middle: B1.x(t) on the screen.
-    const B1 = { y: 778, h: 520, cam: (t) => 1000 * (t - 12) / 3.75, x: (t) => 610 + 70 * (t - 12) / 3.75 };
+    // its own speed; `cam` is how far the ground she treads has gone by (160 a second), so that a thing of her plane at x
+    // stands on the screen at x - cam. She keeps about the middle, B1.x(t). Nothing tall may pass behind her: the bank is
+    // bare from 540 to 1150 of its own x. One trunk close to us passes in front at 15.1 and is at the left on the cut.
+    const B1 = { y: 778, h: 520, cam: (t) => 160 * (t - 12), x: () => 640 };
     const STORM = ['#2f7aab', '#174a73', '#7cbcd8', '#c4e4f0'];
-    const b1Poles = [[210, 0.98, 0.05], [905, 1.02, -0.045], [1610, 0.96, 0.06], [2290, 1.0, -0.03]];
+    const b1Poles = [[432, 0.98, 0.05], [1352, 1.02, -0.045], [1996, 0.96, 0.06]];
     function b1Back(g) {
         P.form(g, box(-40, -20, 1780, 920), { fill: '#174b78', grain: 0.14, dot: 0.8, layers: [
             { grad: [0, 0, 0, 620, [[0, '#0f3559'], [0.45, '#194f7c'], [0.78, '#24699a'], [1, '#317dac']]] },
@@ -614,13 +627,13 @@
         ground(g, [[-40, 604], [140, 592], [360, 600], [600, 588], [820, 598], [1060, 586], [1320, 596], [1560, 586], [1800, 594], [2080, 584]], 760, { c: ['#3888b6', '#2870a0', '#1c5a8a'], lit: '#7cc0dc', litA: 0.5, lip: 10, lipB: 5 });
     }
     function b1Bank(g) {    // 0.66: the bank with the telegraph
-        fir(g, 'b1f1', { x: 560, y: 668, w: 150, h: 280, side: 1, lean: 14, c: { snow: '#2a6f9f', shade: '#184d78', lit: '#8ecae5', top: '#3a82ae', low: '#236594', under: '#0f2d49', dark: '#0c2742' } });
-        fir(g, 'b1f2', { x: 1300, y: 664, w: 190, h: 370, side: 1, lean: 18, flip: true, c: { snow: '#2a6f9f', shade: '#184d78', lit: '#8ecae5', top: '#3a82ae', low: '#236594', under: '#0f2d49', dark: '#0c2742' } });
-        fir(g, 'b1f3', { x: 1392, y: 672, w: 110, h: 200, side: 1, lean: 8, c: { snow: '#266a99', shade: '#184d78', lit: '#7cbcd8', top: '#3479a7', low: '#205f8e', under: '#0f2d49', dark: '#0c2742' } });
-        fir(g, 'b1f4', { x: 2010, y: 668, w: 170, h: 330, side: 1, lean: 16, c: { snow: '#2a6f9f', shade: '#184d78', lit: '#8ecae5', top: '#3a82ae', low: '#236594', under: '#0f2d49', dark: '#0c2742' } });
-        trunk(g, 'b1k1', { x: 1108, w: 58, y: 664, lean: -34, bend: 10, col: '#123c5e', core: '#0c2b46', lit: '#6fb4d6', litW: 0.1, side: 1, frost: ['#5aa9cf', 220, 0.08], fk: 0.75 }); trunk(g, 'b1k2', { x: 1800, w: 40, y: 662, lean: -44, bend: -8, col: '#144064', core: '#0c2b46', lit: '#6fb4d6', litW: 0.12, side: 1, frost: ['#5aa9cf', 190, 0.08], fk: 0.7 });
+        fir(g, 'b1f1', { x: 292, y: 668, w: 150, h: 280, side: 1, lean: 14, c: { snow: '#2a6f9f', shade: '#184d78', lit: '#8ecae5', top: '#3a82ae', low: '#236594', under: '#0f2d49', dark: '#0c2742' } });
+        fir(g, 'b1f2', { x: 1500, y: 664, w: 190, h: 370, side: 1, lean: 18, flip: true, c: { snow: '#2a6f9f', shade: '#184d78', lit: '#8ecae5', top: '#3a82ae', low: '#236594', under: '#0f2d49', dark: '#0c2742' } });
+        fir(g, 'b1f3', { x: 1606, y: 672, w: 110, h: 200, side: 1, lean: 8, c: { snow: '#266a99', shade: '#184d78', lit: '#7cbcd8', top: '#3479a7', low: '#205f8e', under: '#0f2d49', dark: '#0c2742' } });
+        fir(g, 'b1f4', { x: 2130, y: 668, w: 170, h: 330, side: 1, lean: 16, c: { snow: '#2a6f9f', shade: '#184d78', lit: '#8ecae5', top: '#3a82ae', low: '#236594', under: '#0f2d49', dark: '#0c2742' } });
+        trunk(g, 'b1k1', { x: 1760, w: 58, y: 664, lean: -34, bend: 10, col: '#123c5e', core: '#0c2b46', lit: '#6fb4d6', litW: 0.1, side: 1, frost: ['#5aa9cf', 220, 0.08], fk: 0.75 }); trunk(g, 'b1k2', { x: 1880, w: 30, y: 662, lean: -44, bend: -8, col: '#144064', core: '#0c2b46', lit: '#6fb4d6', litW: 0.12, side: 1, frost: ['#5aa9cf', 190, 0.08], fk: 0.7 });
         trunk(g, 'b1k3', { x: 40, w: 46, y: 668, lean: -30, bend: 9, col: '#103652', core: '#0c2b46', lit: '#5fa8cc', litW: 0.1, side: 1, frost: ['#4b98c4', 200, 0.08], fk: 0.7 });
-        fringe(g, 'b1kb', [1090, 230], [1010, 262], { col: '#0f3049', k: 1.1, n: 6 }); fringe(g, 'b1kc', [1812, 260], [1886, 290], { col: '#0f3049', k: 1, n: 6 });
+        fringe(g, 'b1kb', [1742, 230], [1662, 262], { col: '#0f3049', k: 1.1, n: 6 }); fringe(g, 'b1kc', [1890, 260], [1964, 290], { col: '#0f3049', k: 1, n: 6 });
         for (const [x, k, a] of b1Poles) at(g, x, 662, k, (c) => telegraph(c, { snow: STORM, ground: '#2a74a5' }), a);
         const cut = ground(g, [[-40, 668], [120, 658], [320, 664], [540, 654], [760, 662], [1000, 652], [1240, 660], [1500, 650], [1760, 658], [2020, 650], [2340, 656]], 840, { c: ['#317fae', '#236897', '#194f7c'], lit: '#8ecae5', litA: 0.55, lip: 9, lipB: 4, under: [{ mass: [[[100, 690], [360, 676], [560, 692], [330, 706]], [[900, 688], [1200, 672], [1440, 690], [1160, 704]], [[1660, 684], [1960, 670], [2200, 688], [1900, 702]]], blur: 10, color: '#17507d', a: 0.7, spray: 0.65, dot: 1.2 }] });
         for (const [k, a, b, n] of [['b1s1', [240, 664, 4], [420, 662], 12], ['b1s2', [1420, 656, 4], [1580, 654], 12], ['b1s3', [2080, 654, 4], [2200, 654], 9]]) stubble(g, k, a, b, n, 26, '#10344f');
@@ -642,39 +655,33 @@
         ground(g, [[-60, 850], [200, 862], [460, 846], [760, 868], [1060, 850], [1380, 870], [1700, 848], [2040, 868], [2400, 850], [2760, 866], [3100, 852]], 960, { c: ['#164a75', '#0f3556', '#09213a'], lit: '#5aa6cc', litA: 0.7, lip: 12, lipB: 6 });
         for (const [k, a, b, n] of [['b1n1', [120, 866, 0], [340, 862], 20], ['b1n2', [900, 868, 0], [1080, 862], 16], ['b1n3', [1640, 862, 0], [1860, 866], 20], ['b1n4', [2460, 862, 0], [2640, 866], 16]]) stubble(g, k, a, b, n, 58, '#07172a', 1.5);
     }
-    // near black things that sweep past, 2.2 times as fast: [x of their middle, half width, painter]
-    const b1Front = [
-        [20, 260, (c) => { giant(c, 'b1g0', [[-90, 940, 1], [-72, 700], [-80, 400], [-72, -40, 1], [58, -40, 1], [66, 300], [60, 560], [82, 780], [118, 940, 1]], 1, { n: 7000 }); bough(c, 'b1gb0', [52, 190], [210, 214], { arch: 18, th: 20 }); }],
-        [1330, 250, (c) => { giant(c, 'b1g1', [[-86, 940, 1], [-60, 760], [-50, 430], [-66, 160], [-60, -40, 1], [44, -40, 1], [40, 200], [54, 470], [50, 760], [78, 940, 1]], 1, { n: 7000 }); bough(c, 'b1gb1', [-52, 120], [-200, 150], { arch: 14, th: 17, side: 1 }); }],
-        [2080, 210, (c) => { fir(c, 'b1gh', { x: 0, y: 960, w: 270, h: 400, side: 1, lean: 10, k: 1.4, litA: 0.8, c: { snow: '#10365a', top: '#184a73', shade: '#0a2440', lit: '#4b98c4', low: '#0c2c4a', under: '#071525', dark: '#060f1a' } }); }],
-        [2560, 120, (c) => giant(c, 'b1g2', [[-40, 940, 1], [-26, 640], [-34, 300], [-24, -40, 1], [26, -40, 1], [22, 320], [30, 660], [44, 940, 1]], 1, { n: 2600, h: 200 })],
-        [3690, 260, (c) => { giant(c, 'b1g3', [[-104, 940, 1], [-76, 740], [-66, 420], [-80, 120], [-72, -40, 1], [90, -40, 1], [90, 940, 1]], -1, { n: 7000 }); bough(c, 'b1gb3', [-70, 210], [-220, 236], { arch: 18, th: 18, side: -1 }); }]];
-    // the holes she leaves behind (x on the ground of her plane), filled again by the wind while she goes on
-    function prints(g, x1) {
-        const step = 98; for (let i = Math.floor((x1 - 20) / step); i * step > x1 - 1200; i--) { const v = ((i % 4) + 4) % 4, x = i * step + 11 * Math.sin(i * 5.1), y = B1.y + (i % 2 ? 6 : -5) + 2 * Math.sin(i * 2.3), a = clamp(1.1 - (x1 - x) / 1000); if (a <= 0.02) continue; const d = clamp((x1 - x - 10) / 34); g.save(); g.globalAlpha = a * d; g.translate(x, y); once(g, 'print' + v, [-46, -24, 50, 26], (c) => { const r = Motion.rng('print' + v), j = (q = 5) => (r() - 0.5) * q; over(c, box(-45, -23, 49, 25), [
+    // near black things that sweep past, six times as fast (a trunk an arm's length from us): [x of their middle, half width, painter]
+    const B1F = 6, b1Front = [
+        [40, 260, (c) => { giant(c, 'b1g0', [[-90, 940, 1], [-72, 700], [-80, 400], [-72, -40, 1], [58, -40, 1], [66, 300], [60, 560], [82, 780], [118, 940, 1]], 1, { n: 7000 }); bough(c, 'b1gb0', [52, 190], [210, 214], { arch: 18, th: 20 }); }],
+        [3630, 250, (c) => { giant(c, 'b1g1', [[-76, 940, 1], [-54, 760], [-46, 430], [-60, 160], [-54, -40, 1], [44, -40, 1], [40, 200], [54, 470], [50, 760], [74, 940, 1]], 1, { n: 7000 }); bough(c, 'b1gb1', [46, 150], [196, 170], { arch: 14, th: 17 }); }]];
+    // one hole a boot has left, its middle at (0, 0); v 0 … 3
+    const print = (g, v) => once(g, 'print' + v, [-46, -24, 50, 26], (c) => { const r = Motion.rng('print' + v), j = (q = 5) => (r() - 0.5) * q; over(c, box(-45, -23, 49, 25), [
             { mass: [[-34 + j(), 7], [-18, 13], [8, 14 + j(3)], [30, 9], [40 + j(), 3], [36, 10], [14, 19], [-20, 18]], blur: 2, color: '#5fb0d4', a: 0.75, spray: 0.6, dot: 1 },
             { mass: [[-30 + j(), 2], [-24, -5], [-6, -8 + j(3)], [12, -7], [25 + j(), -3], [27, 4], [12, 9 + j(3)], [-8, 10], [-24, 8]], blur: 1.4, color: '#0d3354', a: 1, spray: 0.35, dot: 1 }, { mass: [[-20, 4], [0, 6], [18, 4], [10, 9], [-10, 9]], blur: 1.6, color: '#1d5a88', a: 0.8, spray: 0.4 },
-            { mass: [[20, -5], [27 + j(3), -10], [37, -6 + j(2)], [40, 0], [30, 1]], blur: 1.8, color: '#7cc0dc', a: 0.6, spray: 0.7 }]); }); g.restore(); }
-    }
+            { mass: [[20, -5], [27 + j(3), -10], [37, -6 + j(2)], [40, 0], [30, 1]], blur: 1.8, color: '#7cc0dc', a: 0.6, spray: 0.7 }]); });
     Crossing.B1 = function (g, t, env, o = {}) {
-        const cam = B1.cam(t), slide = (f, fn) => { g.save(); g.translate(-cam * f, 0); fn(g); g.restore(); }, fl = Film.flick(t), kx = B1.x(t), L = o.lamp ?? [kx + 118, 545];
+        const cam = B1.cam(t), slide = (f, fn) => { g.save(); g.translate(-cam * f, 0); fn(g); g.restore(); }, fl = (o.k ?? 1) * Film.flick(t), kx = B1.x(t), L = o.lamp ?? [kx + 118, 545], R = 170 + 250 * fl, W = Math.min(1, 1.7 * fl);
         slide(0.13, (c) => Film.plate(c, env, 'b1Back', b1Back, { box: [-40, -20, 1820, 780] }));
         slide(0.3, (c) => powder(c, t, [[1900, 500, 900, 1.3, 1.4, 0.1, 0.5], [1300, 420, 900, 1.4, 1.7, 0.6, 0.35], [900, 560, 900, 1.2, 1.2, 0.35, 0.6]]));
         slide(0.38, (c) => Film.plate(c, env, 'b1Mid', b1Mid, { box: [-40, -30, 2120, 800] }));
         slide(0.66, (c) => {
             const cup = ([x, k, a], i) => { const [p, q] = [TEL[i][0] * k, TEL[i][1] * k]; return [x + p * Math.cos(a) - q * Math.sin(a), 662 + p * Math.sin(a) + q * Math.cos(a)]; };
-            const P2 = [[-480, 1, -0.04], ...b1Poles, [2980, 1, 0.04]];
-            Film.plate(c, env, 'b1Bank', b1Bank, { box: [-40, -30, 2400, 880] });
-            for (let k = 0; k < P2.length - 1; k++) for (const i of [0, 1, 3]) wire(c, cup(P2[k], i), cup(P2[k + 1], i), 74 + i * 9, t, { wind: 3.4, ph: i * 1.1 + k * 2, w: 1.7, col: '#0c2b45', a: 0.9 });
+            const P2 = [[-420, 1, -0.04], ...b1Poles, [2760, 1, 0.04]];
+            Film.plate(c, env, 'b1Bank', b1Bank, { box: [-40, -30, 2300, 880] }); relit(c, env, 'b1Bank', b1Bank, [-40, -30, 2300, 880], L[0] + cam * 0.66, L[1], R * 0.92, 0.8 * W);
+            for (let k = 0; k < P2.length - 1; k++) for (const i of [0, 1, 3]) wire(c, cup(P2[k], i), cup(P2[k + 1], i), 24 + i * 8, t, { wind: 3.4, ph: i * 1.1 + k * 2, w: 1.7, col: '#0c2b45', a: 0.9 });
         });
-        slide(0.86, (c) => { Film.plate(c, env, 'b1Line', b1Line, { box: [-40, 640, 2560, 260] }); powder(c, t, [[2400, 712, 900, 0.9, 1.1, 0.3, 0.8], [1700, 706, 900, 1, 1.25, 0.8, 0.8], [1200, 716, 900, 0.9, 1.05, 0.55, 0.8]]); });
-        slide(1, (c) => { Film.plate(c, env, 'b1Walk', b1Walk, { box: [-40, 640, 2740, 320] }); prints(c, cam + kx); });
-        Film.lantern(g, L[0], L[1], 400, fl); Film.pool(g, L[0] + 10, B1.y + 6, 430, fl);
-        o.people?.(g, 'walk');
+        slide(0.86, (c) => { Film.plate(c, env, 'b1Line', b1Line, { box: [-40, 640, 2360, 260] }); relit(c, env, 'b1Line', b1Line, [-40, 640, 2360, 260], L[0] + cam * 0.86, L[1] + 60, R, 0.95 * W); powder(c, t, [[2400, 712, 900, 0.9, 1.1, 0.3, 0.8], [1700, 706, 900, 1, 1.25, 0.8, 0.8], [1200, 716, 900, 0.9, 1.05, 0.55, 0.8]]); });
+        slide(1, (c) => {
+            Film.plate(c, env, 'b1Walk', b1Walk, { box: [-40, 640, 2300, 320] }); relit(c, env, 'b1Walk', b1Walk, [-40, 640, 2300, 320], L[0] + cam, L[1] + 110, R * 1.05, W); gold(c, L[0] + cam, L[1], 190, fl); o.people?.(c, 'walk'); });
         powder(g, t, [[1700, 770, 1500, 1.1, 0.95, 0.15, 0.8], [1500, 800, 1500, 1.2, 1.1, 0.62, 0.75], [1100, 786, 1200, 1, 1.0, 0.4, 0.65]]);
-        slide(1.4, (c) => Film.plate(c, env, 'b1Near', b1Near, { box: [-60, 780, 3160, 180] }));
+        slide(1.4, (c) => Film.plate(c, env, 'b1Near', b1Near, { box: [-60, 780, 2560, 180] }));
         driven(g, t, 300, { seed: 'b1d', a: 0.6, avoid: o.avoid }); Film.snow(g, t, env, { n: 420, wind: 1.7, fall: 0.8, near: 12, seed: 'b1', avoid: o.avoid, warm: [[L[0], L[1], 240]] });
-        slide(2.2, (c) => b1Front.forEach(([x, w, fn], i) => { if (x + w < 2.2 * cam || x - w > 2.2 * cam + 1600) return; at(c, x, 0, 1, (q) => Film.plate(q, env, 'b1Front' + i, fn, { box: [-w, -40, 2 * w, 980] })); }));
+        slide(B1F, (c) => b1Front.forEach(([x, w, fn], i) => { if (x + w < B1F * cam || x - w > B1F * cam + 1600) return; at(c, x, 0, 1, (q) => Film.plate(q, env, 'b1Front' + i, fn, { box: [-w, -40, 2 * w, 980] })); }));
         powder(g, t, [[1750, 640, 1900, 2.5, 0.72, 0.2, 0.45], [1750, 240, 1900, 2.3, 0.8, 0.7, 0.35]]);
     };
 
@@ -767,7 +774,7 @@
         g.globalAlpha = 0.35 * Math.sin(Math.PI * clamp(q / 2.4)); at(g, x, y + 70 * q, 0.2 + 0.12 * q, (c) => rag(c, 1), 1.35); g.restore();
     }
     Crossing.E3 = function (g, t, env, o = {}) {
-        const u = (t - 69) / 6, plane = (grow, fn) => { const s = 1 + grow * (1 - u); at(g, 780 * (1 - s), 470 * (1 - s), s, fn); }, fl = Film.flick(t), T2 = Film.twos(t);
+        const u = (1 - Ease.seg(t, 69, 74.2)) ** 1.6, plane = (grow, fn) => { const s = 1 + grow * u; at(g, 780 * (1 - s), 470 * (1 - s), s, fn); }, fl = Film.flick(t), T2 = Film.twos(t);
         plane(0.012, (c) => Film.plate(c, env, 'e3Back', e3Back, { box: [-60, -60, 1720, 860], res: 1.05 }));
         plane(0.045, (c) => {
             HOUSES.forEach(([x, y, w, h, l, ch], i) => { if (i === 1 || i === 5 || i === 8) return; at(c, lerp(x - w / 2 - 3, x + w / 2 + 3, ch) + l * 1.4, y - h - 30, 0.42 + 0.03 * (i % 3), (q) => smoke(q, t + i * 5.3, { wind: 0, h: 330 + 40 * (i % 3), a: 0.8 })); });
@@ -775,7 +782,8 @@
             HOUSES.forEach(([x, y, w, h], i) => P.glow(c, x, y - h * 0.5, 58, '#ffb040', 0.34 + 0.03 * Math.sin(T2 * 3 + i * 2)));
             const [tx, ty, ts] = E3.train, lampk = 0.42 + 0.05 * Math.sin(t * 1.4); at(c, tx - 1118 * ts, ty - 560 * ts, ts, (q) => Train.light(q, lampk)); P.glow(c, tx, ty - 188 * ts, 64, '#ffc460', 0.36); P.glow(c, tx - 8, ty + 14, 130, '#ffb83c', 0.18, 0.16);
             at(c, tx, ty - 366 * ts, 0.3, (q) => smoke(q, t + 3, { wind: 0, h: 300, a: 0.45 }));
-            at(c, ...E3.sig, (q) => signalLight(q, 0.45)); at(c, ...E3.bar, (q) => barrier(q, 1, { snow: ['#5fb0d4', '#1f5f8e', '#b4dcea', '#e6f4f9'], pale: '#8fc3da', ground: '#2c77a7' }));
+            at(c, ...E3.sig, (q) => signalLight(q, 0.45)); at(c, ...E3.bar, (q) => barrier(q, 1, { snow: ['#5fb0d4', '#1f5f8e', '#b4dcea', '#e6f4f9'], pale: '#8fc3da', ground: '#2c77a7', lamp: 1 }));
+            o.lamp?.(c);
             for (const i of [0, 3]) wire(c, [1186 + TEL[i][0] * 0.17, 534 + TEL[i][1] * 0.17], [1150 + TEL[i][0] * 0.22, 548 + TEL[i][1] * 0.22], 4, t, { w: 0.8, col: '#1a4f7a' });
             o.people?.(c, 'mid');
         });
@@ -783,9 +791,5 @@
         Film.snow(g, t, env, { n: 300, wind: -0.03, fall: 0.3, near: 6, seed: 'e3', avoid: o.avoid });
     };
 
-    root.Crossing = Object.assign(Crossing, { places: { A1, B1, E1, E3 }, e1Down, hut, windowGlow, barrier, crank, crankAt, lampAt, swing, signal, signalLight, pole: telegraph, WIN, PIPE, SIG, TEL, smoke, prints, powder, spindrift, driven, wire, lights, shed, slide, walker, MEN: {
-        B1: (t) => [[B1.x(t), 778, 520]],
-        E3: () => [[650, 644, 72]],
-        E1: () => [[590, 812, 560], [380, 800, 400]],
-    } });
+    root.Crossing = Object.assign(Crossing, { places: { A1, B1, E1, E3 }, e1Down, hut, windowGlow, barrier, crank, crankAt, lampAt, swing, signal, signalLight, pole: telegraph, WIN, PIPE, SIG, TEL, smoke, print, relit, gold, plates: { e1Mid }, dense, walker,  powder, spindrift, driven, wire, lights, shed, slide });
 })(window);

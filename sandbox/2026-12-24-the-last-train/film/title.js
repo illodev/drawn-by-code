@@ -1,7 +1,7 @@
 // The title: painted letters that light one by one, like the lanterns, with snow lying on them.
 //   Title.draw(g, env, u, v)   u: seconds since the first letter lights; v: seconds of the signature
 (function (root) {
-    const P = PaintedLight, TXT = 'El último tren', SIG = 'illodev × Claude', FONT = '"Fell SC"', SIZE = 150, CX = 800, Y = 330;
+    const P = PaintedLight, TXT = 'El último tren', SIG = 'illodev × Claude', FONT = '"Fell SC"', SIZE = 150, CX = 800, Y = 246;
     const r = (i, k) => Math.sin(i * 12.9898 + k * 78.233) * 0.5;          // a hand's unevenness, the same every time
     let L = null;
     // where each letter stands: its own size, turn and height, so that no two repeat

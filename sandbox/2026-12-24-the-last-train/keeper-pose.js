@@ -28,7 +28,11 @@
             if (f.mode !== 'line') { g.fillStyle = '#0d1020'; g.fill(P.shape(q([[14, -642, 1], [32, -644, 1], [32, -612, 1], [14, -610, 1]]))); }
         },
         head: (g, h, mode) => K.head(g, h, mode),
-        front(f, g, q, L) { f(q(B.lapelF), '#24375c', F.cloth(L, LAP, { core: 40, lit: 22 }), { local: '#46598a' }); },
+        // the far point of the collar goes with the chin: it stands outside the jaw as in the approved drawing, never over the mouth
+        front(f, g, q, L, p, head) {
+            const go = [1, 0.7, 0, 0, 0.35, 0.7], lap = q(B.lapelF).map((v, i) => { if ((p.head?.turn ?? 1) < 0 || !go[i]) return v; const o = B.lapelF[i], h = head([(o[0] - 34) + (o[1] + 960) * -0.05, (o[1] + 960) + (o[0] - 34) * 0.05]); return [v[0] + Math.max(0, h[0] - v[0]) * go[i], v[1] + Math.max(0, h[1] - v[1]) * go[i], ...v.slice(2)]; });
+            f(lap, '#24375c', F.cloth(L, LAP, { core: 40, lit: 22 }), { local: '#46598a' });
+        },
         near(f, g, q, L) { f(q(B.lapelN), '#22355a', F.cloth(L, LAP, { core: 34, lit: 15 }), { local: '#46598a' }); },
     }), { act: F.act, blend: F.blend });
 })(window);

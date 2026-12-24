@@ -291,7 +291,7 @@
             // the head
             const rot = (H.rot ?? -0.05) + ang * 0.45, at = q.pt(D.headAt);
             g.save(); g.translate(...at); g.rotate(rot); if ((H.turn ?? 1) < 0) { g.translate(-14, 0); g.scale(-1, 1); } g.scale(D.headS, D.headS); D.head(g, { t, look: [0.6, 0], ...H, L: (H.turn ?? 1) < 0 ? flip(L) : L, tail: H.tail ?? -rot * 0.8 - 0.05 }, mode); g.restore();
-            D.front?.(f, g, q, L, p);
+            D.front?.(f, g, q, L, p, (v) => { const c = Math.cos(rot), n = Math.sin(rot), k = D.headS; return [at[0] + (v[0] * c - v[1] * n) * k, at[1] + (v[0] * n + v[1] * c) * k]; });      // the last one: from the head's frame ((0, 0) = the chin) to the figure's
             if (p.tool) { p.tool(g, AF.mid, AN.mid); hand(hf, AF, true); }
             // the near arm
             sleeve(f, shN, AN.E, AN.W, D.arm.w, lamp(hn), Z, { more: [shadow([q.pt([-20, -950]), q.pt([20, -900]), lp(shN, AN.E, 0.55), lp(shN, AN.E, 0.3)], 0.35, 12)] });

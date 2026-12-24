@@ -21,6 +21,8 @@
 //   (Hall.at(s, metres up) gives y). Far side of the table: s = 0.104 (x + 1550), x 420…1060: scale 0.30…0.40, seats y 434…519.
 //   Far end, by the fire: x 230…340, s 212 (scale 0.31), seat y 443. She sits facing LEFT at Hall.SEAT = [1276, 688, 0.6], feet y 872;
 //   standing at 0.6 her kerchief reaches y 158. Whoever walks in from the right walks on y 866…880.
+//   In the film she sits a little farther in, at the table's own depth: Hall.chair(g, 0, part, [x, floor y, scale]); her bowl apart:
+//   Hall.table(g, { bowl: false }), then Hall.bowl(g, 'front' | undefined) at Hall.BOWL [x, y, scale], Hall.steamAt(g, t, x, y).
 //   Lamps: Hall.LANTERNS (hung; the brightest, over her place, (1212, 190)); six candles, Hall.CANDLES [x, y, size]; fire (92, 390).
 //   Calm: the lit bay x 1180…1460, y 230…600, behind her head.
 (function (root) {
@@ -411,7 +413,7 @@
     const sill = (g) => { twig(g); lever(g); };
 
     // --- table, bowl, bread, chair -------------------------------------------------------------------
-    function table(g) {
+    function table(g, o = {}) {
         const W = (pts, o) => piece(g, pts, o?.fill ?? '#4a240c', { l: [-0.4, -1], w: 7, lit: '#9c5a26', rim: '#ffc878', rimA: 0.8, ...o });
         // legs, none of them like the others; a wedge under the short one
         W([[908, 612, 1], [930, 612, 1], [928, 700], [922, 806, 1], [908, 806, 1], [910, 700]], { fill: '#231005', lit: null, rim: null }); W([[1190, 612, 1], [1212, 612, 1], [1216, 700], [1214, 804, 1], [1200, 804, 1], [1196, 700]], { fill: '#231005', lit: null, rim: null });
@@ -428,15 +430,17 @@
         wash(g, [850, 540, 1276, 616], [[1150, 540], [1290, 540], [1290, 620], [1190, 620]], '#2a1006', 0.5, 24, { mode: 'multiply', ...TOP });
         W([[856, 611, 1], [1060, 613], [1270, 611, 1], [1271, 625], [1266, 628, 1], [1060, 630], [860, 629, 1], [855, 622]], { fill: '#6b3a15', w: 6, l: [-0.2, -1], lit: '#d08a44', more: [{ paint: (c) => { const r = Motion.rng('te'); for (let i = 0; i < 26; i++) { const x = 860 + 400 * r(), y = 615 + 12 * r(); line(c, [[x, y], [x + 14, y + 0.6], [x + 26 + 20 * r(), y]], 1.1, '#2a1006', 0.7); } line(c, [[958, 612], [957, 620], [960, 629]], 1.6, INK, 0.8); line(c, [[1236, 612], [1230, 618]], 3, INK, 0.7); } }] });
         // a heel of bread, its crumbs, the knife
+        g.save(); g.translate(o.bread ?? 0, 0);
         shade(g, 1048, 594, 40, 7); form(g, [[1014, 592, 1], [1013, 574], [1024, 560], [1044, 556], [1062, 562, 1], [1068, 574], [1064, 592, 1], [1040, 597]], { fill: '#8f4e1c', grain: 0.2, layers: [{ edge: [-5, -6], blur: 3, color: '#ffbe6a', a: 0.8, spray: 0.5 }, { edge: [0, 7], blur: 3, color: '#4a1f08', a: 0.85, spray: 0.3 }, { paint: (c) => { for (const [x, y, l] of [[1022, 572, 12], [1030, 566, 14], [1040, 563, 12]]) line(c, [[x, y], [x + 4, y + l * 0.5], [x + 2, y + l]], 2.6, '#5e2c0c', 0.75); const r = Motion.rng('crumb'); for (let i = 0; i < 14; i++) dot(c, 1056 + 8 * r(), 564 + 26 * r(), 0.8 + 1.2 * r(), 0.8 + r(), 0, '#c08a4a'); } }] });
         form(g, [[1050, 560, 1], [1060, 561], [1069, 568], [1072, 580], [1069, 592, 1], [1054, 596, 1], [1049, 580]], { fill: '#ffd896', grain: 0.2, layers: [{ edge: [2.4, -1], blur: 0.4, color: '#9a5420', a: 1 }, { edge: [0, 6], blur: 3, color: '#b0703a', a: 0.8, spray: 0.3 }, { paint: (c) => { const r = Motion.rng('holes'); for (let i = 0; i < 22; i++) dot(c, 1053 + 14 * r(), 565 + 27 * r(), 0.6 + 1.2 * r(), 0.5 + 0.8 * r(), r(), '#c98a48'); } }] });
         { const r = Motion.rng('cr'); for (let i = 0; i < 17; i++) { const x = 1066 + 34 * r() ** 1.4, y = 588 + 12 * r(); dot(g, x + 1, y + 1, 1.5, 0.8, 0, '#4a1f08'); dot(g, x, y, 0.8 + r(), 0.7 + 0.6 * r(), 0, '#f0c488'); } }
         line(g, [[1096, 575], [1128, 572], [1156, 572]], 5, '#5a2c0c', 0.6, 0.5, 0.3); line(g, [[1094, 572], [1120, 567], [1146, 568]], 4.6, '#e8c088', 1, 0.5, 0.3); line(g, [[1146, 569], [1160, 569.5], [1176, 571]], 6, '#3a1a08', 1, 0.5, 0.7); line(g, [[1148, 567.4], [1160, 567.6], [1172, 569]], 1.4, HOT, 0.8);
-        soup(g, 958, 584, 1);
+        g.restore(); if (o.bowl !== false) soup(g, 958, 584, 1);
     }
     // the one bowl: brown glaze, a chip on its lip, broth with three discs of carrot. clean: nothing in it yet
-    function soup(g, x, y, k, clean) {
-        shade(g, x + 6 * k, y + 6 * k, 46 * k, 9 * k); g.save(); g.translate(x, y); g.scale(k, k);
+    // part 'front': only its near half, for whatever is dipped in it
+    function soup(g, x, y, k, clean, part) {
+        if (part !== 'front') shade(g, x + 6 * k, y + 6 * k, 46 * k, 9 * k); g.save(); g.translate(x, y); g.scale(k, k); if (part === 'front') { g.beginPath(); g.moveTo(-50, -15.4); g.lineTo(-24, -14.4); g.lineTo(0, -14.8); g.lineTo(24, -14.2); g.lineTo(50, -16); g.lineTo(50, 20); g.lineTo(-50, 20); g.closePath(); g.clip(); }
         form(g, [[-38, -16, 1], [-35, -4], [-24, 6], [-13, 9, 1], [14, 9, 1], [25, 5], [35, -5], [38, -17, 1]], { fill: clean ? '#c08a50' : '#7a3d18', grain: 0.14, layers: [{ mass: [[-40, -8], [40, -10], [40, -6], [-40, -4]], blur: 0.8, color: clean ? '#7a2018' : '#e0b070', a: 0.7 }, { edge: [0, 8], blur: 4, color: clean ? '#5a2a10' : '#2a0f05', a: 0.9 }, { edge: [5, 0], blur: 2, color: '#ffb866', a: 0.8, spray: 0.3 }, { edge: [-5, 0], blur: 2, color: clean ? '#ffd596' : '#d08a44', a: 0.7 }] });
         form(g, ell(0, -17, 38.5, 9.5, -0.012, 14), { fill: clean ? '#ffe2a8' : '#e2b073', grain: 0.12, layers: [{ edge: [0, -2.4], blur: 1, color: '#fff0c4', a: 0.7 }, { edge: [0, 1.4], blur: 0.4, color: CREAM, a: 0.9 }] });
         if (clean) form(g, ell(0.4, -15.9, 35, 7.8, -0.012, 14), { fill: '#d9a868', grain: 0.1, layers: [{ edge: [0, -3.6], blur: 1.8, color: '#8a5426', a: 0.85 }, { mass: ell(6, -12, 20, 3), blur: 2, color: '#fff0c4', a: 0.95 }] });
@@ -502,19 +506,19 @@
 
     // --- the close-up (A3): the same wall, 2.25 times nearer -----------------------------------------
     const close = (g, fn) => { g.save(); g.scale(Z, Z); g.translate(-X0, -Y0); fn(g); g.restore(); };
-    function wall(g) {
+    function wall(g, dx = 0, dy = 0) {                                                  // dx: the rail and its hooks further right; dy: the shelf
         close(g, (c) => {
             backWall(c, (x, r) => mix(mix('#371808', '#4c260d', r), mix('#5a2e10', '#683916', r), ss(420, 800, x)), { top: 100, bot: 620 });
             const B = [66, 90, 1240, 620];
             wash(c, B, [[1260, 280], [900, 300], [760, 330], [640, 372], [540, 430], [470, 500], [440, 640], [1260, 640]], '#a2591f', 0.6, 22, { spray: 0.35 });
             wash(c, B, [[60, 80], [1260, 80], [1260, 210], [900, 220], [700, 246], [520, 320], [400, 420], [330, 560], [60, 640]], '#2a1206', 0.6, 40, { mode: 'multiply', spray: 0.2 });
             wash(c, B, [[60, 640], [100, 460], [220, 420], [330, 480], [420, 640]], '#8a3a10', 0.55, 40, { spray: 0.3 });      // the stove, somewhere below
-            clockCase(c); hooks(c); shelf(c);
+            clockCase(c); c.save(); c.translate(dx / Z, 0); hooks(c); c.restore(); c.save(); c.translate(dy / Z, 0); shelf(c); c.restore();
         });
     }
 
     root.Hut = { LAMP, HOOKS, CLOCK, SEAT, close, Z, X0, Y0, back, wall, snow, sill, clock, coat, cap, lampOnHook, lampShadow, handLamp, fire, light, chair, table, soup, spoon, oil, front,
-        steam: (g, t) => { steam(g, 958, 562, 96, t, 0.34); steam(g, 288, 502, 60, t, 0.16, '#ffc890', 3); } };
+        steam: (g, t, x = 958, y = 562) => { steam(g, x, y, 96, t, 0.34); steam(g, 288, 502, 60, t, 0.16, '#ffc890', 3); } };
 
     // ===================================== THE HALL ====================================
     // One perspective for everything: eye level y = 178 at 1.7 m; a thing s px a metre stands with its foot at
@@ -684,7 +688,8 @@
     }
 
     // --- the table and everything on it --------------------------------------------------------------
-    function hallTable(g) {
+    const BOWL2 = T(0.958, 0.7), BK = ts(BOWL2[1]) / 300;                                // her bowl: full, and nobody before it
+    function hallTable(g, o = {}) {
         const N = (u, dh = 0, v = 1) => { const p = T(u, v); return [p[0], p[1] + ts(p[1]) * dh]; };
         // the dark under it, and its shadow towards us
         const F = [-120, 380, 1720, 1000];
@@ -713,9 +718,10 @@
             g.save(); g.translate(x, y); g.scale(s, s); FOOD[what](g, l, seed, h); g.restore();
         }
         // her bowl, clean; her spoon; a sprig with a red thread
-        const b = T(0.95, 0.5), s = ts(b[1]) / 300; soup(g, b[0], b[1] - 6 * s, 1.02 * s, true);
-        const q = T(0.984, 0.8); spoon(g, q[0], q[1], -2.72, 0.72 * s); { const c = T(0.893, 0.7); g.save(); g.translate(c[0], c[1]); g.rotate(-0.5); g.transform(1, 0, 0, 0.7, 0, 0); g.scale(s, s); const r = Motion.rng('hers'); line(g, [[-30, 3], [0, 0], [34, -5]], 2.4, '#2a1a08', 1); for (let i = 0; i < 26; i++) for (const d of [-1, 1]) { const x = -26 + i * 2.4; line(g, [[x, 2 - x * 0.09], [x + 7, 2 - x * 0.09 + d * (4 + 3 * r())]], 2, d < 0 ? '#5a6426' : '#1e2a0e', 1, 0.3, 0.2); } line(g, [[-6, -6], [-3, 1], [-7, 8]], 3, '#c8371f', 1, 0.5, 0.4); line(g, [[-4, 2], [-14, 10], [-10, 15]], 2, '#c8371f', 1); g.restore(); }
+        const s = BK; if (o.bowl !== false) hallBowl(g);
+        const q = T(0.984, 0.8); spoon(g, q[0] + 8, q[1] + 4, -2.72, 0.66 * s); { const c = T(0.893, 0.7); g.save(); g.translate(c[0], c[1]); g.rotate(-0.5); g.transform(1, 0, 0, 0.7, 0, 0); g.scale(s, s); const r = Motion.rng('hers'); line(g, [[-30, 3], [0, 0], [34, -5]], 2.4, '#2a1a08', 1); for (let i = 0; i < 26; i++) for (const d of [-1, 1]) { const x = -26 + i * 2.4; line(g, [[x, 2 - x * 0.09], [x + 7, 2 - x * 0.09 + d * (4 + 3 * r())]], 2, d < 0 ? '#5a6426' : '#1e2a0e', 1, 0.3, 0.2); } line(g, [[-6, -6], [-3, 1], [-7, 8]], 3, '#c8371f', 1, 0.5, 0.4); line(g, [[-4, 2], [-14, 10], [-10, 15]], 2, '#c8371f', 1); g.restore(); }
     }
+    const hallBowl = (g, part) => soup(g, BOWL2[0], BOWL2[1], BK, false, part);
     function cloth(g) {
         const A = [T(0.845, 0.52), T(0.93, 0.08), T(0.998, 0.42), T(0.955, 1)], s = 380;
         const hang = [[...T(0.905, 1), 1], [T(0.955, 1)[0] - 4, T(0.955, 1)[1] + 58], [T(0.96, 1)[0] + 2, T(0.96, 1)[1] + 66, 1], [T(0.975, 1)[0] - 2, T(0.975, 1)[1] + 40], [...T(0.997, 1), 1]];
@@ -728,7 +734,7 @@
     }
 
     // the chair kept for her: three slats, a star cut in the top one, a red cushion tied on. pulled 0…1: drawn back for her
-    const hallChair = (g, pulled = 0, part) => { g.save(); g.translate(HSEAT[0] + 40 * pulled, HSEAT[1] + 306 * HSEAT[2] + 4 * pulled); g.scale(-HSEAT[2], HSEAT[2]);
+    const hallChair = (g, pulled = 0, part, at) => { const [x, y, k] = at ?? [HSEAT[0] + 40 * pulled, HSEAT[1] + 306 * HSEAT[2] + 4 * pulled, HSEAT[2]]; g.save(); g.translate(x, y); g.scale(-k, k);
         ladder(g, part, { fill: '#6b3513', deep: '#331507', slat: '#5e2b0e', lit: '#e09446', rim: '#ffd890', l: [1, -0.45], cold: '#2a5f8a', star: true, slats: [[-640, 58], [-540, 48], [-446, 40]], sag: [7, -5, 5], rush: '#a87034', cushion: (c) => {
             shade(c, 2, -300, 140, 34, '#5a2408');
             piece(c, [[-150, -292], [-142, -312], [-112, -340], [-88, -356], [20, -358], [138, -346], [156, -330], [140, -306], [106, -276], [92, -266], [-20, -272], [-138, -276]], '#a02a1c', { l: [1, -0.8], w: 13, lit: '#f0683a', rim: '#ffc890', core: 0.75, dark: '#3a0808', more: [{ mass: [[-70, -338], [20, -350], [124, -338], [90, -312], [-20, -306], [-90, -314]], blur: 12, color: '#dc4a2c', a: 0.85, spray: 0.2 }, { mass: [[-150, -290], [-20, -288], [96, -282], [140, -304], [100, -262], [-20, -262], [-150, -270]], blur: 4, color: '#6b120e', a: 0.8 }, { paint: (q) => { line(q, [[-146, -288], [-20, -286], [94, -280], [150, -322]], 2.4, '#ff9a62', 0.7, 0.5, 0.2); dot(q, 6, -324, 8, 4.4, 0, '#4a0c0a'); dot(q, 7, -325.4, 4, 1.8, 0, '#ff9a62'); for (const p of [[-66, -340], [-62, -308], [66, -306], [78, -340]]) line(q, [[6, -324], [lerp(6, p[0], 0.5), lerp(-324, p[1], 0.5) + 1], p], 3.4, '#5a100c', 0.6, 0.15, 0.1); } }] }); } }); g.restore(); };
@@ -750,12 +756,12 @@
         N([[-120, 840, 1], [600, 832, 1], [588, 1000, 1], [-120, 1000, 1]], { fill: '#080301', rim: null, lit: null });
         const L = (x, y, s, a = 0) => { shade(g, x, y, 46 * s, 10 * s, '#1a0803'); g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.translate(0, -151); tin(g, false); g.restore(); };
         L(150, 806, 1.22); L(286, 812, 0.98, 0.02); L(394, 806, 1.12); L(498, 816, 0.86, -0.02);
-        coats(g);
+        g.save(); g.translate(44, 0); coats(g); g.restore();
         // a beam overhead
         g.save(); form(g, [[-120, -90, 1], [1720, -90, 1], [1720, 6, 1], [1300, 14], [1010, 24], [700, 20], [420, 32], [120, 26], [-120, 36, 1]], { fill: '#0a0401', grain: 0.2, layers: [bark('hb', -100, 1600, -40, 24, 50, false), { edge: [0, 9], blur: 5, color: '#4a230c', a: 0.85, spray: 0.6 }, { edge: [0, 2], blur: 0.8, color: '#b06c30', a: 0.7, spray: 0.4 }] }); g.restore();
     }
 
-    root.Hall = { SEAT: HSEAT, LANTERNS: HL, CANDLES: cpos, T, ts, back: hallBack, table: hallTable, chair: hallChair, lanterns, flames, fire: hallFire, snow: hallSnow, light: hallLight, pool, front: hallFront, tin, food: FOOD, at: hy,
+    root.Hall = { SEAT: HSEAT, BOWL: [...BOWL2, BK], bowl: hallBowl, steamAt: (g, t, x, y, h = 90, a = 0.3) => steam(g, x, y, h, t, a, '#ffe0b0', 5), LANTERNS: HL, CANDLES: cpos, T, ts, back: hallBack, table: hallTable, chair: hallChair, lanterns, flames, fire: hallFire, snow: hallSnow, light: hallLight, pool, front: hallFront, tin, food: FOOD, at: hy,
         steam: (g, t) => { const p = T(0.6, 0.42), q = T(0.05, 0.72); steam(g, p[0], p[1] - 90, 80, t, 0.2); steam(g, q[0], q[1] - 40, 60, t, 0.2, '#ffd9a0', 4); },
         };
 })(window);
