@@ -42,9 +42,11 @@
 //   66.33 she gathers herself, 66.42 she begins to go down. Cut on the move
 // EXPOSURE · E2c
 //   66.5  in front of the chair, half way down, the girl holding it by the back      66.75 she SITS; 66.83 the cushion gives; 67.0 the breath
-//   67.0–67.4 hands in her lap, she looks at the bowl            67.33 the girl's hand goes to the visor, 67.67 pushes the cap off her eyes
-//   67.5  the hands go to the bowl, 67.75 and 67.83 they close round it              67.83 the girl looks up at her, waiting
-//   68.0  the warmth: eyes shut a moment, the shoulders drop     68.25 she smiles, small         68.58 so does the girl
+//   67.0–67.4 hands in her lap, she looks at the bowl            67.5  the hands go to the bowl, 67.75 and 67.83 they close round it
+//   68.0  the warmth: eyes shut a moment, the shoulders drop     68.25 she smiles, small
+//   the girl: 66.5 serious, minding the chair · 66.92 she leans out to see the keeper's face · 67.5 she sees her go for the bowl: the corners
+//   of her mouth go up · 67.67 a hand to the visor, 67.83 a blink, 67.92 the cap is up, with the back of the mitten · 68.33 the hand is on the
+//   chair again, and her smile answers the keeper's, one drawing later: wide, the gap in her teeth, the cheeks up in her eyes. She keeps it
 // DEPTH · E2a, E2c: hall · snow · fire · light · those who sit · table · flames · lanterns · chair (back) · SHE · chair (front) · bowl ·
 //   her near hand · the girl · steam · what hangs near us (in E2a the chair is empty and she stands behind it)
 // DEPTH · E2b: the room, blurred · its lights as discs · SHE · the crown of the cap (nearer than the focus) · candlelight on her
@@ -200,6 +202,7 @@
         p.head = { cap: false, snow: false, look: key(u, [[66.5, [2.4, 7]], [66.67, [2.6, 6]], [66.92, [2.6, 5]], [67.17, [3.2, 6.5]], [68.0, [2, 9]], [68.42, [1.8, 9.4]], [70, [1.6, 9.8]]]),
             blink: key(u, [[66.5, 0.18], [66.67, 0.3], [66.75, 1, 'step'], [66.83, 1], [66.92, 0.3, 'step'], [67.0, 0.18], [67.42, 0.2], [67.83, 0.4], [68.0, 1], [68.25, 1], [68.33, 0.6, 'step'], [68.42, 0.26, 'step'], [70, 0.2]]), rot: key(u, [[66.5, 0.05], [66.67, 0.07], [66.75, 0.09, 'step'], [66.92, 0.02], [67.42, 0.06], [67.92, 0.13], [68.33, 0.09], [70, 0.08]]),
             mouth: key(u, [[60, 'o'], [66.67, 'shut'], [68.25, 'smile']]), brow: key(u, [[66.5, -6], [66.75, -3], [67.5, -2], [68.0, -1], [68.33, -3.5], [70, -3.5]]), tail: key(u, [[66.5, -0.34], [66.67, -0.3], [66.83, 0.16], [67.0, -0.1], [67.17, -0.04], [70, -0.05]]) };
+        if (u > 67.45) { p.away = { ...p.far, k: key(u, [[67.42, 0.8], [67.58, 0.62]]) }; p.far = { at: [-70, -170], s: 1, kind: 'none' }; }
         p.last = (c) => snowOn(c, F.spine(p.waist, p.neck, p.bulge), 1 - 0.09 * (u - 63));
         return { p, x: SEAT1 + key(u, [[66.75, 0], [66.76, 2, 'step'], [66.92, 0]]) };
     }
@@ -230,12 +233,12 @@
         const mv = (k, to) => S0[k].map((v, i) => lerp(v, to[i], sm)), p = { child: true, room: true, shawl: true, t: 0.4, waist: mv('waist', W), neck: mv('neck', N), bulge: 5, feet: S0.feet.map(([a, y, r]) => [a, y * lift, r * lift]), skirt: { back: -0.34 - 0.1 * (1 - sm) * Math.sin(ph * TAU * 2), front: 0.2, len: 520, wind: 0.3 } };
         p.neck[1] -= breath(u, 2) * 2.4 * sm;
         const base = (px, py) => Girl.reach([(x - px) / K2, (py - GF) / K2]);
-        const up = key(u, [[63, 0.1], [64.42, 0.1], [64.83, 0.2], [65.0, 0.7], [65.83, 0.7], [66.0, 0.3], [67.33, 0.4], [67.75, 0.8], [70, 0.8]]);
+        const up = key(u, [[63, 0.1], [64.42, 0.1], [64.83, 0.2], [65.0, 0.7], [65.83, 0.7], [66.0, 0.3], [66.75, 0.25], [67.0, 0.6], [67.42, 0.45], [67.92, 0.8], [70, 0.85]]);
         const turn = key(u, [[60, 1], [64.83, 0.75, 'step'], [64.92, -0.8, 'step'], [65.92, 0.75, 'step'], [66.0, 1, 'step']].map(([a, b, c]) => [a, b, c ?? 'step']));
         const back = turn < 0;
-        p.head = { keeperCap: true, turn, up, look: back ? [1.8, -2.6] : key(u, [[63, [1.8, 0.6]], [65.9, [1.8, 0.6]], [66.0, [1.6, 2]], [66.5, [1.6, 2]], [66.75, [2, -1.6]], [67.33, [2, -2]], [70, [2.2, -2.4]]]), rot: key(u, [[63, 0.03], [64.75, 0.02], [65, back ? -0.02 : 0], [66.17, 0.1], [66.5, 0.12], [66.83, 0], [67.33, -0.02], [70, 0.02]]),
-            capRot: key(u, [[63, 0.04], [67.42, 0.06], [67.58, 0.02, 'lin'], [67.67, -0.2, 'out'], [67.83, -0.16], [70, -0.16]]), blink: key(u, [[64.08, 0], [64.09, 1, 'step'], [64.17, 0, 'step'], [64.83, 0.9, 'step'], [64.92, 0.5, 'step'], [65.0, 0, 'step'], [65.92, 0.9, 'step'], [66.0, 0.1, 'step'], [66.83, 0, 'step'], [67.17, 1, 'step'], [67.25, 0, 'step'], [68.5, 1, 'step'], [68.58, 0, 'step']]),
-            mouth: key(u, [[60, 'smile'], [64.83, 'shut'], [66.33, 'pant'], [66.58, 'shut'], [68.58, 'smile']]), brow: key(u, [[64.8, 0], [65.0, -2], [66, -1], [66.2, 2], [66.5, 3], [66.75, -2], [70, -3]]), knit: key(u, [[66.1, 0], [66.25, 0.8], [66.5, 0.8], [66.75, -0.5], [68.42, -0.6], [68.67, 0]]), wide: 0.3 };
+        p.head = { keeperCap: true, turn, up, look: back ? [1.8, -2.6] : key(u, [[63, [1.8, 0.6]], [65.9, [1.8, 0.6]], [66.0, [1.6, 2]], [66.75, [1.6, 2]], [66.92, [2.4, -2], 'step'], [67.33, [2.4, -2]], [67.5, [3, 0.2], 'step'], [67.75, [3, 0.2]], [67.92, [2.3, -1.4], 'step'], [70, [2.4, -1.5]]]), rot: key(u, [[63, 0.03], [64.75, 0.02], [65, back ? -0.02 : 0], [66.17, 0.1], [66.5, 0.12], [66.75, 0.08], [67.0, 0.13], [67.42, 0.12], [67.75, 0.06], [67.92, -0.05], [68.25, 0.03], [70, 0.05]]),
+            capRot: key(u, [[63, 0.04], [67.58, 0.06], [67.83, 0.02, 'lin'], [67.92, -0.4, 'out'], [68.08, -0.34], [70, -0.34]]), blink: key(u, [[64.08, 0], [64.09, 1, 'step'], [64.17, 0, 'step'], [64.83, 0.9, 'step'], [64.92, 0.5, 'step'], [65.0, 0, 'step'], [65.92, 0.9, 'step'], [66.0, 0.1, 'step'], [66.83, 0, 'step'], [67.17, 1, 'step'], [67.25, 0, 'step'], [67.83, 1, 'step'], [67.92, 0.2, 'step'], [68.0, 0, 'step']]),
+            mouth: key(u, [[60, 'smile'], [64.83, 'shut'], [66.33, 'pant'], [66.49, 'shut'], [67.5, 'smile'], [68.33, 'grin']]), cheek: key(u, [[67.42, 0], [68.08, 0.4], [68.25, 0.4], [68.33, 0.8, 'step']]), brow: key(u, [[64.8, 0], [65.0, -2], [66, -1], [66.2, 2], [66.75, 2], [66.92, -3], [67.42, -2], [67.5, -4, 'step'], [68.25, -5], [70, -5]]), knit: key(u, [[66.1, 0], [66.25, 0.8], [66.75, 0.6], [66.92, -0.45], [67.42, -0.4], [67.5, -0.15, 'step'], [68.25, 0]]), wide: 0.3 };
         p.L = F.light({ to: [0.8, -0.6], w: 0.95, cool: 0.05 });
         return { p, x, base, sm, ph };
     }
@@ -244,20 +247,26 @@
         const rest = [p.neck[0] + 74, p.neck[1] + 330], swing = [p.neck[0] + 60 + 80 * Math.sin(ph * TAU), p.neck[1] + 270];
         const b0 = base(...hand), led = [b0[0] + 58, b0[1] - 16], pull = key(u, [[66.17, 0], [66.25, -0.12], [66.5, 0.8, 'io'], [66.75, 0.7], [67.25, 0.1], [70, 0.1]]), on = smooth(66.0, 66.2, u);
         if (u > 66) { p.waist = [-12 - 60 * pull, -540 + 24 * Math.max(0, pull)]; p.neck = [34 - 110 * pull + 26 * on * (1 - Math.max(0, pull)), -814 + 22 * Math.max(0, pull) - breath(u, 2) * 2]; p.bulge = 6;
+            const peek = key(u, [[66.83, 0], [67.08, 1], [67.42, 1], [67.75, 0.45], [68.25, 0.7], [70, 0.8]]); p.waist[0] += 12 * peek; p.neck[0] += 46 * peek; p.neck[1] += 12 * peek;        // out past the back of the chair, to see her face
             const k = smooth(66.25, 66.42, u), y = -40 * Math.sin(Math.PI * clamp((u - 66.25) / 0.17)), k2 = smooth(67.2, 67.42, u); p.feet = [[-43 - 40 * k + 20 * k2, y, 0], [80 + 26 * k * (1 - k2), 0, 0]]; }
         const A = [post[0] - 52, post[1] + 30], B = [post[0] - 60, post[1] - 60], mixp = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
-        const vis = [p.neck[0] + 186, p.neck[1] - 186], arm = base(1346, 524);
+        const vis = [p.neck[0] + 186, p.neck[1] - 186];
         if (u < 66) p.far = { at: mixp(swing, rest, sm), s: 1, kind: 'hang', rot: 0.1 };
         else {
-            const at = key(u, [[66.0, rest], [66.2, B], [67.17, B], [67.42, [vis[0] + 26, vis[1] + 50], 'in'], [67.5, [vis[0] + 6, vis[1] + 6], 'out'], [67.58, [vis[0] + 8, vis[1] + 10]], [67.67, [vis[0] - 10, vis[1] - 34]], [67.75, [vis[0] - 10, vis[1] - 30]], [67.92, [vis[0] + 10, vis[1] + 90], 'in'], [68.17, arm, 'out'], [70, arm]]);
-            const w = key(u, [[67.17, 0.05], [67.42, -1.2], [67.75, -1.2], [68.08, 0.25], [70, 0.25]]);
-            p.far = { at, s: 1, kind: u > 67.95 ? 'flat' : 'palm', rot: w, abs: 1, fy: u > 67.95 ? -1 : 1 };
+            const at = key(u, [[66.0, rest], [66.2, B], [67.5, B], [67.67, [vis[0] + 30, vis[1] + 70], 'in'], [67.75, [vis[0] + 8, vis[1] + 14], 'out'], [67.83, [vis[0] + 6, vis[1] + 8]], [67.92, [vis[0] - 12, vis[1] - 34], 'out'], [68.0, [vis[0] - 12, vis[1] - 32]], [68.17, [vis[0] + 16, vis[1] + 96], 'in'], [68.33, B, 'out'], [70, B]]);
+            const w = key(u, [[67.5, 0.05], [67.75, -1.2], [68.0, -1.2], [68.33, 0.05]]);
+            p.far = { at, s: 1, kind: u > 67.55 && u < 68.2 ? 'fist' : 'palm', rot: w, abs: 1 };
         }
         p.near = u < 66.09 ? { at: led, s: -1, kind: 'fist', rot: Math.PI - 0.25, abs: 1, fy: -1 } : { at: key(u, [[66.08, led], [66.2, A], [70, A]]), s: 1, kind: 'fist', rot: -0.1, abs: 1 };
     }
     const TAU = Math.PI * 2, under = (g, x, y, rx, ry, a) => { g.save(); g.globalCompositeOperation = 'multiply'; g.translate(x, y); g.scale(rx, ry); const G = g.createRadialGradient(0, 0, 0.1, 0, 0, 1); G.addColorStop(0, `rgba(40,16,6,${a})`); G.addColorStop(1, 'rgba(40,16,6,0)'); g.fillStyle = G; g.fillRect(-1, -1, 2, 2); g.restore(); };
     const HALL = (c) => { const G = c.createLinearGradient(0, -1050, 0, 0); G.addColorStop(0, '#ffeacb'); G.addColorStop(0.5, '#e8b98c'); G.addColorStop(1, '#a06a48'); return G; };
     const KB = [-330, -1240, 1010, 1290], GB = [-330, -820, 720, 860], CB = [-190, -470, 380, 500], BB = [Hall.BOWL[0] - 80, Hall.BOWL[1] - 60, 160, 90];
+    // her far arm on its way round the bowl: it points away from us, so its bones look shorter (k) and the elbow stays behind the near forearm
+    function farArm(c, p) {
+        const f = F.painter(c, 'lit'), { at, rot, k } = p.away, A = F.spine(p.waist, p.neck, p.bulge).pt([62, -890]), [E, W] = F.ik(A, at, 262 * k, 252 * k, 1);
+        F.sleeve(f, A, E, W, [47, 38, 34], p.L, F.MAT.COAT, { root: false }); F.bareHand(f, c, 'flat', p.L, { at: W, rot });
+    }
     // the tail of the coat lies on the seat: nothing of hers shows below the rail, between the chair's legs
     const above = (g, x) => { g.save(); g.beginPath(); g.rect(-200, -200, 2200, 1300); g.moveTo(x - 57, FL - 141); g.lineTo(x + 84, FL - 159); g.lineTo(x + 84, FL + 30); g.lineTo(x - 57, FL + 30); g.closePath(); g.clip('evenodd'); };
     // what the wide and the medium share: the room, the chair, the two of them. v: { id, x, y, z (the camera), size (its largest z), box, foot (nothing is seen below it) }
@@ -268,7 +277,7 @@
         if (root.Table) Table.people(g, t, env);
         pl('table', (c) => Hall.table(c, { bowl: false })); Hall.steam(g, t); Hall.flames(g, t); Hall.lanterns(g, t);
         const chair = (part) => { g.save(); g.translate(seatX(u), FL); pl('chair-' + part, (c) => Hall.chair(c, 0, part, [0, 0, K2]), CB); g.restore(); }, fig = (d, x, y) => { g.save(); g.translate(x, y); g.scale(-K2, K2); d.draw(g); g.restore(); };
-        cut = ([x, y, w, h], f) => [x, y, w, Math.min(h, Math.ceil((v.foot ?? 1e4) - f) / K2 - y)], kb = cut(KB, FL), gb = cut(GB, GF), size = env.k * K2 * v.size, here = !G || G.x < v.x + 1600 / v.z + 80, she = here && drawing(v.id + 'k', poseKey(K.p) + Math.round((u - 63) * 2), kb, size, (c) => { const o = Keeper.pose(c, K.p, 'lit'); F.grade(c, kb, { mul: HALL, a: 1, add: '#c8742e', addA: 0.08 }); return o; });
+        const cut = ([x, y, w, h], f) => [x, y, w, Math.min(h, Math.ceil((v.foot ?? 1e4) - f) / K2 - y)], kb = cut(KB, FL), gb = cut(GB, GF), size = env.k * K2 * v.size, here = !G || G.x < v.x + 1600 / v.z + 80, she = here && drawing(v.id + 'k', poseKey(K.p) + Math.round((u - 63) * 2), kb, size, (c) => { if (K.p.away) farArm(c, K.p); const o = Keeper.pose(c, K.p, 'lit'); F.grade(c, kb, { mul: HALL, a: 1, add: '#c8742e', addA: 0.08 }); return o; });
         if (K.p.lower === 'sit') { chair('back'); above(g, seatX(u)); fig(she, K.x, FL); g.restore(); chair('front'); } else { if (here) { under(g, K.x - 6, FL, 130, 22, 0.7); fig(she, K.x, FL); } chair('back'); chair('front'); }
         pl('bowl', (c) => Hall.bowl(c), BB);
         if (here) {
