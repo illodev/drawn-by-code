@@ -5,7 +5,7 @@
 //   Passengers.nurse.pose(g, p, mode) → { near, far }      p from Figure.act.* (or from here), as for everybody
 //
 // The head (p.head) understands: look [x, y] (units of the head, about ±6 × ±7), blink 0..1, brow (+ lower and
-//   knit, - raised in the middle), shade 0..1 (how dark the hat keeps the eyes; less when a light comes from in front), front 0..1 (that light: the whole face takes it), mouth 'shut' | 'smile' | 'o' | 'pant', hat: false (or cap: false) → their hair,
+//   knit, - raised in the middle), shade 0..1 (how dark the hat keeps the eyes; less when a light comes from in front), front 0..1 (that light: the whole face takes it), mouth 'shut' | 'smile' | 'o' | 'pant' | 'laugh', blink below 0: the lid goes up, down to -1: wide open), hat: false (or cap: false) → their hair,
 //   rot, turn; L.d is where the light comes from, also from below.
 // The clothes have three palettes, chosen by L.cool: 0.65 and over the night, 0.3 … 0.65 lit from inside with blue
 //   edges (behind the carriage window), under 0.3 a room with a fire. Keep L.cool still within a shot: they do not blend.
@@ -52,7 +52,7 @@
 
     function kit(g, h, mode, S) {
         const f = F.painter(g, mode), lit = f.lit, L = h.L ?? F.light({ to: [1, -0.2], w: 0.8 }), D = L.d, w = clamp(L.w), cool = clamp(L.cool ?? 1), low = clamp(D[1] * 1.3);     // low: the light comes from below
-        const base = mix(S.hearth, S.base, cool), look = h.look ?? [0, 0], kind = h.mouth ?? 'shut', smile = kind === 'smile' ? 1 : 0, blink = clamp(h.blink ?? 0), dy = h.brow ?? 0;
+        const base = mix(S.hearth, S.base, cool), look = h.look ?? [0, 0], kind = h.mouth ?? 'shut', smile = kind === 'smile' || kind === 'laugh' ? 1 : 0, blink = clamp(h.blink ?? 0), wide = clamp(-(h.blink ?? 0)), dy = h.brow ?? 0;
         const E = (k, color, a, blur, o = {}) => w > 0.02 && ({ edge: [D[0] * k, D[1] * k], blur: blur ?? k * 0.24, color, a: a * w, ...o });
         const C = (k, color, a, blur) => cool > 0.02 && ({ edge: [L.c[0] * k, L.c[1] * k], blur, color, a: a * cool });
         const mul = (mass, blur, color, a) => ({ mass, blur, color, a, mode: 'multiply' });
@@ -84,7 +84,7 @@
         // e: { x, y, rx, ry, a: tilt, drop: how heavy the lid is, sq: how high the lower one, pr: pupil, near, bags: n }
         K.eye = (e) => {
             const { x, y, rx, ry } = e, ca = Math.cos(e.a ?? 0), sa = Math.sin(e.a ?? 0), at = (u, v, k) => [x + u * rx * ca - v * ry * sa, y + u * rx * sa + v * ry * ca, k], arc = (k) => Math.sqrt(Math.max(0, 1 - k * k));
-            const up = clamp(lerp(e.drop ?? 0.12, lit ? 0.86 : 1, blink)), sq = clamp((e.sq ?? 0) + 0.2 * smile) * (1 - blink), white = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.2832, c = Math.cos(a), s = Math.sin(a); return at(Math.sign(c) * Math.abs(c) ** 0.92, Math.sign(s) * Math.abs(s) ** 0.96); });
+            const up = clamp(lerp((e.drop ?? 0.12) * (1 - 0.92 * wide), lit ? 0.86 : 1, blink)), sq = clamp((e.sq ?? 0) + 0.2 * smile) * (1 - blink) * (1 - 0.7 * wide), white = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.2832, c = Math.cos(a), s = Math.sin(a); return at(Math.sign(c) * Math.abs(c) ** 0.92, Math.sign(s) * Math.abs(s) ** 0.96); });
             const lid = (v) => (k) => lerp(-arc(k), arc(k), v);
             const lash = Array.from({ length: 17 }, (_, i) => { const k = Math.sin((i / 16 - 0.5) * Math.PI); return at(k * 1.02, lerp(lid(up)(k), 0.2 + 0.58 * (1 - k * k), blink ** 2)); });
             const go = () => {
@@ -132,8 +132,15 @@
                 f([at(-r, y, 1), at(-r * 0.5, y - H * 0.95), at(0, y - H * 0.84), at(r * 0.45, y - H * 0.92), at(r, y - 1, 1), at(r * 0.55, y + H * 0.95), at(0, y + H * 1.22), at(-r * 0.55, y + H)], S.lip, ll, { local: S.lipLocal ?? '#c98577', grain: 0.1 });
                 f([at(-r * 0.74, y, 1), at(-r * 0.35, y - H * 0.52), at(r * 0.35, y - H * 0.5), at(r * 0.76, y - 1, 1), at(r * 0.4, y + H * 0.56), at(-r * 0.3, y + H * 0.62)], '#2a0d16', [{ mass: [at(-0.5, y + H * 0.4), at(0, y + H * 0.05), at(0.5, y + H * 0.3), at(0.3, y + H * 1.2), at(-0.4, y + H * 1.2)], blur: 2, color: '#8a3336', a: 0.9 }], { local: '#1b1b16', grain: 0 });
                 ln([at(-0.4, y + H * 1.75), at(0.05, y + H * 1.95), at(0.45, y + H * 1.75)], 1.7, S.line, 0.45);
+            } else if (kind === 'laugh') {
+                // a laugh: the corners go up, the jaw drops, the upper teeth and the tongue show
+                const c = 2.5 * d - 9, H = (m.open ?? 1) * 17 + lip * 0.4;
+                f([at(-1.12, c - 1, 1), at(-0.55, -lip * 0.45), at(0, -lip * 0.1), at(0.55, -lip * 0.5), at(1.14, c - 1, 1), at(0.78, H * 0.72), at(0.05, H + lip * 0.75), at(-0.78, H * 0.76)], S.lip, ll, { local: S.lipLocal ?? '#c98577', grain: 0.1 });
+                f([at(-1, c + 0.8, 1), at(-0.5, 1.6), at(0, 3), at(0.5, 1.4), at(1.02, c + 0.8, 1), at(0.64, H * 0.62), at(0.03, H * 0.9), at(-0.66, H * 0.66)], '#2a0d16', [{ mass: [at(-0.6, H * 0.8), at(0, H * 0.42), at(0.55, H * 0.72), at(0.4, H * 1.5), at(-0.5, H * 1.5)], blur: 2, color: '#a8443f', a: 0.95 }], { local: '#1b1b16', grain: 0 });
+                f([at(-0.86, c + 2.6), at(-0.46, 1.9), at(0, 3.3), at(0.48, 1.7), at(0.86, c + 2.6), at(0.52, 6.4), at(0, 8.2), at(-0.52, 6.8)], '#cbbfc0', [E(16, '#fff3dc', 0.95, 5)], { local: '#f7f3ea', grain: 0 });
+                ln([at(-1.22, c - 8), at(-1.4, c), at(-1.24, c + 9)], 2, S.line, 0.65); ln([at(1.24, c - 7), at(1.4, c), at(1.22, c + 7)], 1.8, S.line, 0.5);
             } else {
-                const s = smile, c = 5 * d - 8 * s, mid = 3.5 * s - 1.5 * d;
+                const s = smile, c = 5 * d * (1 - 0.9 * s) - 8 * s, mid = 3.5 * s - 1.5 * d * (1 - s);
                 if (s && m.teeth) {
                     f([at(-1, c, 1), at(-0.5, -1 + 2 * s), at(0, 1), at(0.5, 0), at(1, c + 1, 1), at(0.6, lip + 5), at(0, lip + 9), at(-0.6, lip + 5)], '#2a0d16', [], { local: '#1b1b16', grain: 0 });
                     f([at(-0.84, c + 3.4), at(-0.4, 1.4), at(0, 2.4), at(0.5, 1.2), at(0.86, c + 4), at(0.5, 7.2), at(0, 8.8), at(-0.5, 7)], '#cbbfc0', [E(16, '#fff3dc', 0.95, 5)], { local: '#f7f3ea', grain: 0 });
@@ -147,7 +154,7 @@
             }
             if (m.fold) ln(m.fold.map(([x, y]) => [x - 3.4 * s2(kind), y - 1.6 * s2(kind)]), 2.1, S.line, 0.55 + 0.15 * smile, 0.4, 0);
         };
-        const s2 = (k) => (k === 'smile' ? 1 : 0);
+        const s2 = (k) => (k === 'smile' || k === 'laugh' ? 1 : 0);
         K.hair = (pts, H, o = {}) => {
             const hb = mix(H.hearth, H.base, cool);
             f(pts, hb, [E(o.k ?? 26, H.warm, o.a ?? 0.95, (o.k ?? 26) * 0.3, { spray: 0.25 }), ...(o.dark ? [mul(o.dark, 7, '#3b3350', 0.75)] : []), ...(o.more ?? []), C(14, mix(H.base, '#5a86c8', 0.6), 0.55, 7), C(2.4, H.cool, 0.8, 0.9), E(2.3, H.hot, 0.9, 0.8)], { local: H.local, grain: 0.14, fade: lit ? o.fade : null });
@@ -308,7 +315,7 @@
         K.brow([[48, -190, 1], [60, -198], [74, -190], [82, -174, 1], [70, -182], [52, -181, 1]], H, 'l', [[[54, -190], [64, -192], [74, -183]]]);
         K.ear([[-60, -140], [-76, -152], [-94, -142], [-98, -118], [-90, -96], [-74, -84], [-60, -92], [-56, -114]], { in: [[-66, -132], [-82, -138], [-90, -122], [-82, -102], [-72, -104]], lines: [[[-64, -134], [-80, -140], [-88, -124], [-80, -106]], [[-66, -116], [-76, -118], [-76, -104]]] });
         // under the moustache: what is seen of the mouth, a lower lip, and a tuft
-        const up = K.smile * 5 + (h.mouth === 'o' || h.mouth === 'pant' ? 4 : 0), fall = -clamp(K.dy / 6, -0.6, 1) * 5;
+        const up = K.smile * 5 + (h.mouth === 'o' || h.mouth === 'pant' || h.mouth === 'laugh' ? 4 : 0), fall = -clamp(K.dy / 6, -0.6, 1) * 5;
         K.mouth({ x: 38, y: -31, w: 17, lip: 6, droop: 0.2, open: 0.8 });
         // the moustache: two waxed points
         const mu = (pts, tip) => pts.map(([x, y, c], i) => [x, y - up * 0.4 - (tip.includes(i) ? up * 2.2 - fall : 0), c]);
@@ -764,8 +771,10 @@
         front(f, g, q, L) { // a shawl of grey wool, crossed and pinned
             const M = CL.grey;
             muffler(f, g, q([[84, -988], [130, -950], [168, -880], [176, -800], [130, -780, 1], [90, -830], [40, -874], [44, -920]]), M, L, [q([[90, -960], [130, -900], [150, -820], [110, -880]])]);
+            const fringe = (E, n, seed) => { if (!f.lit) return; const r = Motion.rng(seed); for (let i = 0; i < n; i++) { const u = i / n * (E.length - 1), a = q.pt(lp(E[Math.floor(u)], E[Math.floor(u) + 1], u % 1)), d = [(r() - 0.5) * 6, 26 + 10 * r()]; line(g, [add(a, [0, -5]), add(a, d, 0.5), add(a, d)], 5, r() < 0.45 ? '#b8a490' : '#6c6a78', 0.95, 0.4, 0.2); } };
+            fringe([[178, -806], [154, -788], [130, -780], [108, -806], [90, -830], [62, -854]], 15, 'fringe2');
             muffler(f, g, q([[-84, -986], [-140, -948], [-186, -876], [-204, -780, 1], [-140, -756], [-70, -776], [0, -820], [84, -872, 1], [70, -900], [20, -908], [-40, -926]]), M, L, [q([[-80, -962], [-120, -890], [-150, -800], [-110, -880], [-60, -940]]), q([[-50, -936], [-60, -880], [-80, -806], [-30, -880], [0, -916]]), q([[0, -910], [0, -870], [20, -850], [30, -900]])]);
-            if (f.lit) { const r = Motion.rng('fringe'), E = [[-206, -782], [-172, -762], [-140, -754], [-104, -762], [-70, -774], [-34, -796], [0, -820], [40, -846], [78, -868]]; for (let i = 0; i < 27; i++) { const u = i / 27 * 8, a = q.pt(lp(E[Math.floor(u)], E[Math.floor(u) + 1], u % 1)), d = [(r() - 0.5) * 6, 26 + 10 * r()]; line(g, [add(a, [0, -5]), add(a, d, 0.5), add(a, d)], 5, r() < 0.45 ? '#b8a490' : '#6c6a78', 0.95, 0.4, 0.2); } }
+            fringe([[-206, -782], [-172, -762], [-140, -754], [-104, -762], [-70, -774], [-34, -796], [0, -820], [40, -846], [78, -868]], 27, 'fringe');
             const b = q.pt([44, -884]); f(ell(b[0], b[1], 15, 12), '#c98a2c', [{ mass: [[b[0], b[1] - 16], [b[0] + 20, b[1] - 14], [b[0] + 16, b[1] + 6], [b[0] + 4, b[1] + 2]], blur: 3, color: '#ffe7a8', a: Math.min(1, 0.25 + L.w) }], { local: '#d9a640' }); if (f.mode !== 'line') dot(g, b[0], b[1], 7, 5.6, 0, '#5a1a2a');
         },
         near(f, g, q, L, p) { onArm(g, q, p, this, tweed(g, 'tw2a', TWEED)); },
@@ -785,14 +794,14 @@
             const ch = q([[96, -716], [136, -682], [190, -700]]); if (f.mode !== 'line') { g.save(); g.strokeStyle = f.lit ? mix('#7a5a2c', '#ffdc90', 0.7 * clamp(L.w)) : '#d9a640'; g.lineWidth = 4; g.setLineDash([7, 4]); g.beginPath(); g.moveTo(...ch[0]); g.quadraticCurveTo(...ch[1], ...ch[2]); g.stroke(); g.restore(); }
         },
         head: HEADS.merchant,
-        front(f, g, q, L) { fur(f, g, q([[88, -1000], [130, -960], [150, -900], [120, -840], [84, -820], [66, -870], [40, -900], [60, -940]]), CL.fur, L, { seed: 'm1', core: 26, lit: 13, l: 14, inner: 12 }); },
+        front(f, g, q, L) { fur(f, g, q([[88, -1000], [130, -960], [142, -900], [118, -840], [82, -776], [68, -850], [46, -900], [60, -940]]), CL.fur, L, { seed: 'm1', core: 26, lit: 13, l: 14, inner: 12 }); },
         near(f, g, q, L, p) {
             onArm(g, q, p, this, check(g, ...CHECK, 54));
             // the ulster's cape over the shoulder
             const { E } = armAt(q, p, this, true), sh = q.pt([-96, -872]), k = clamp((sh[1] + 190 - E[1]) / 200, -0.2, 1), cape = [q.pt([-60, -968]), q.pt([-126, -926]), add(q.pt([-176, -820]), [Math.min(0, E[0] - sh[0]) * 0.35, -30 * k]), [...add(q.pt([-184, -706]), [Math.min(0, E[0] - sh[0]) * 0.4, -60 * k]), 1], add(q.pt([-100, -676]), [0, -40 * k]), [...q.pt([0, -692]), 1], q.pt([10, -790]), q.pt([10, -880]), q.pt([-10, -940])];
             f(cape, CL.ochre.base, cloth(L, CL.ochre, { core: 40, lit: 14, more: [shadow([q.pt([-120, -930]), q.pt([-60, -900]), q.pt([-70, -760]), q.pt([-90, -660]), q.pt([-130, -660]), q.pt([-110, -780])], 0.6, 11), shadow([q.pt([-40, -930]), q.pt([-20, -900]), q.pt([-30, -780]), q.pt([-40, -680]), q.pt([-60, -680]), q.pt([-52, -800])], 0.6, 9)] }), { local: mix(CL.ochre.local, '#ffffff', 0.05) });
             inside(g, cape, null, () => check(g, ...CHECK, 58)((x, y) => q.pt([x * (0.72 + y / 900), y - 990]), -290, 60, 340));
-            fur(f, g, q([[-62, -1010], [-104, -986], [-116, -936], [-84, -896], [-20, -880], [44, -820], [66, -850], [40, -910], [-10, -944], [-40, -970]]), CL.fur, L, { seed: 'm2', core: 26, lit: 11, l: 15, inner: 20 });
+            fur(f, g, q([[-62, -1010], [-104, -986], [-116, -936], [-84, -896], [-22, -872], [34, -816], [74, -770], [62, -850], [36, -910], [-10, -944], [-40, -970]]), CL.fur, L, { seed: 'm2', core: 26, lit: 11, l: 15, inner: 20 });
         },
     }), (p0, D) => {
         const p = poise(p0, 66), o = { ...p, skirt: flare(p, 0.42, 0.3, D), near: relax(p.near, -84, 80), far: relax(p.far, 60, 30) }, w = p.waist ?? [-17, -632];
