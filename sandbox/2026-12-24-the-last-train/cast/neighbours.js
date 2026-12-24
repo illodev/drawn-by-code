@@ -77,6 +77,19 @@
         boy: skin({ base: '#785464', warm: '#e69c78', hot: '#ffd0a0', blood: '#ea5a3a', local: '#e8bca4', nose: ['#d08468', '#dc5a40'] }),
     };
 
+    // A lid is not a form: it is the face, as the face is lit there. On it goes only multiplied shade (never paler than the skin):
+    // the crease and the hollow above it. arc: the upper edge of the eye, left to right; ry: half the eye's height; clip: the face
+    function lidShade(g, clip, arc, ry) {
+        const px = Math.hypot(g.getTransform().a, g.getTransform().b), band = (k) => shape([...arc, ...arc.slice(1, -1).reverse().map(([x, y]) => [x, y + k])]);
+        g.save(); if (clip) g.clip(shape(clip)); g.globalCompositeOperation = 'multiply';
+        g.filter = `blur(${ry * 0.2 * px}px)`; g.globalAlpha = 0.3; g.fillStyle = '#b07a72'; g.fill(band(ry * 0.45));
+        g.filter = `blur(${1.1 * px}px)`; g.globalAlpha = 0.5; g.fillStyle = '#8a4a4a'; g.fill(band(Math.min(3, ry * 0.15))); g.restore();
+    }
+    // what lies under the lash line (the eye is drawn only there, so nothing shows through the lid)
+    function underLash(g, q, m = 6) { const p = new Path2D(), a = q[0], b = q[q.length - 1]; p.moveTo(a[0] - m, a[1] + m); q.forEach((c) => p.lineTo(c[0], c[1])); p.lineTo(b[0] + 6, b[1] + 6); p.lineTo(b[0] + 6, b[1] + 90); p.lineTo(a[0] - m, a[1] + 90); g.clip(p); }
+    // the nose hides the eyeball where it is in front of it, also at its root, where its own paint fades out
+    function offNose(g, nose) { if (!nose) return; const q = new Path2D(); q.rect(-600, -800, 1300, 1400); q.addPath(shape(nose)); g.clip(q, 'evenodd'); }
+
     // ================================================================= the head's kit: recipes, not a face
     function kit(g, h, mode, S) {
         const f = F.painter(g, mode), lit = f.lit, L = h.L ?? F.light({ to: [1, -0.15], w: 1 }), d = L.d, w = clamp(L.w), up = clamp(L.w - 1), cool = L.cool ?? 1, c = L.c, look = h.look ?? [0, 0], t = h.t ?? 0;
@@ -89,22 +102,32 @@
                 E(u * (o.reach ?? 0.66), k.warm, 1, 13, { spray: 0.12 }), E(u * 0.34, k.hot, 0.72, 11),
                 ...(o.blood ?? []).map(([x, y, rx, ry, r = 0, a = 0.6]) => ({ mass: ell(x, y, rx, ry, r), blur: 13, color: k.blood, a: a * (0.35 + 0.65 * w) })),
                 ...(o.shade ?? []).map(([q, a = 0.85, blur = 8, col = '#5b2f48']) => ({ mass: q, blur, color: col, a, mode: 'multiply', spray: 0.12 })),
-                o.nose && w > 0.05 && { mass: shift(o.nose, -d[0] * 21, -d[1] * 18 + 7), blur: 6, color: '#8a4650', a: 0.8 * w, mode: 'multiply' },
+                o.nose && w > 0.05 && { mass: shift(o.nose, -d[0] * 21, -d[1] * 18 + 7), blur: 6, color: '#8a4650', a: 0.8 * w * (1 - 0.65 * clamp(h.blink ?? 0)), mode: 'multiply' },
                 ...(o.more ?? []),
                 { edge: [c[0] * 13, c[1] * 13], blur: 8, color: '#4c5f9f', a: 0.4 * cool, spray: 0.3 },
                 E(3, '#ffe3b4', 0.95, 0.9), { edge: [c[0] * 2.4, c[1] * 2.4], blur: 0.9, color: '#8f9ad8', a: 0.65 * cool },
             ], { local: k.local, grain: 0.16, ...o.opt });
         };
         // sockets, sunk a little into the face
-        K.socket = (face, list) => { if (!lit) return; g.save(); g.clip(shape(face)); g.filter = `blur(${3 * Math.hypot(g.getTransform().a, g.getTransform().b)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.6; for (const [x, y, rx, ry, r = 0] of list) dot(g, x, y, rx, ry, r, '#a5646a'); g.restore(); };
+        K.socket = (face, list) => { K.clip = face; if (!lit) return; const B = clamp(h.blink ?? 0); g.save(); g.clip(shape(face)); g.filter = `blur(${lerp(4, 10, B) * Math.hypot(g.getTransform().a, g.getTransform().b)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = lerp(0.5, 0.28, B); for (const [x, y, rx, ry, r = 0] of list) dot(g, x, y, rx, ry, r, '#a5646a'); g.restore(); };
         // what something hides (the bridge of the nose over the far eye)
-        K.beside = (pts, paint) => { g.save(); const q = new Path2D(); q.rect(-600, -800, 1300, 1400); q.addPath(shape(pts)); g.clip(q, 'evenodd'); paint(); g.restore(); };
+        K.beside = (pts, paint) => { K.hide = pts; g.save(); const q = new Path2D(); q.rect(-600, -800, 1300, 1400); q.addPath(shape(pts)); g.clip(q, 'evenodd'); paint(); g.restore(); };
         // an eye: { c, r, rot, p: pupil at rest, pr, lid: how much the upper lid covers 0..1, tilt (+ = falls to the right), low, near }
         K.eye = (e) => {
             const [x, y] = e.c, [rx, ry] = e.r, B = Math.min(1, (h.blink ?? 0)), smile = h.mouth === 'smile' ? 1 : 0, wide = h.mouth === 'o' ? 0.12 : 0;
+            const C0 = Math.cos(e.rot ?? 0), Q0 = Math.sin(e.rot ?? 0), place = ([p, q]) => [x + p * C0 - q * Q0, y + p * Q0 + q * C0], cv = clamp((e.lid ?? 0.25) - wide, 0.05, 1);
+            // the lash line: from corner to corner, and shut it hangs like a smile (0.24 … 0.8 of the half height)
+            const lash = (() => { const end = (sg) => { const v = clamp(lerp(-1 + 2 * cv + (e.tilt ?? 0) * sg, 0.24, B), -0.93, 0.93); return [sg * rx * Math.sqrt(1 - v * v), v * ry]; }, a = end(-1), b = end(1), bow = lerp(lerp(-0.34, 0.3, cv), 0.56, B) * ry; return Array.from({ length: 17 }, (_, i) => { const k = i / 16, u = 2 * k - 1; return place([lerp(a[0], b[0], k), lerp(a[1], b[1], k) + bow * (1 - u * u)]); }); })();
+            // a far eye that is closing does not stick out of the face, and its lash starts where the nose lets it out
+            const tuck = lit && B > 0.35 && !e.near && K.clip, M = g.getTransform(), inNose = ([p, q]) => !!K.hide && g.isPointInPath(shape(K.hide), M.a * p + M.c * q + M.e, M.b * p + M.d * q + M.f);
+            const from = tuck ? Math.max(0, lash.findLastIndex((c, i) => i < 10 && inNose(c))) : 0;
+            g.save(); if (tuck) g.clip(shape(K.clip)); if (lit) { underLash(g, lash.slice(from), from ? 0 : 6); offNose(g, K.hide); }
+            if (!lit || B < 0.9) {
             f(ell(x, y, rx, ry, e.rot ?? 0), e.near ? '#a9a6bc' : '#c9b8b8', [E(rx * 1.15, '#fff3dc', 0.95, 6), { edge: [0, -ry * 0.8], blur: 4.5, color: '#6c6b93', a: 0.8, mode: 'multiply' }, !(w > 0.3) && { edge: [c[0] * rx, c[1] * ry], blur: 5, color: '#8fa6d8', a: 0.5 * cool }], { local: '#f7f3ea', grain: 0.1 });
             const kx = rx / 25, ky = ry / 27, px = x + (e.p?.[0] ?? 0) + clamp(look[0] * kx, -rx * 0.62, rx * 0.5), py = y + (e.p?.[1] ?? 0) + clamp(look[1] * ky, -ry * 0.5, ry * 0.5), [ax, ay] = e.pr ?? [6, 9];
             g.save(); g.clip(shape(ell(x, y, rx, ry, e.rot ?? 0))); dot(g, px, py, ax, ay, 0.05, lit ? '#1a1016' : '#1b1b16'); if (lit && w > 0.1) dot(g, px + d[0] * ax * 0.36, py - ay * 0.4, ax * 0.3, ay * 0.25, 0, '#fff6e0'); g.restore();
+            }
+            g.restore();
             const lid = (cov, tilt, low) => {      // the lid as a cap of the ball, cut by a line that bends with it
                 const X = rx * 1.12, Y = ry * 1.14, bow = lerp(-0.34, 0.3, cov) * ry, s = low ? -1 : 1, yl = s * (-ry + 2 * ry * cov), at = (u) => yl + tilt * u * ry + s * bow * (1 - u * u);
                 const side = (sg) => { const v = clamp(at(sg) / Y, -0.93, 0.93); return [sg * X * Math.sqrt(1 - v * v), v * Y]; }, a = side(-1), b = side(1), A0 = Math.atan2(a[1] / Y, a[0] / X), A1 = Math.atan2(b[1] / Y, b[0] / X), out = [[a[0], a[1], 1]];
@@ -113,9 +136,12 @@
                 for (const u of [0.55, 0, -0.55]) out.push([u * X * 0.98, at(u)]);
                 return out.map(([p, q, k]) => { const C = Math.cos(e.rot ?? 0), Q = Math.sin(e.rot ?? 0); return [x + p * C - q * Q, y + p * Q + q * C, k]; });
             };
-            const cov = lerp(clamp((e.lid ?? 0.25) - wide, 0.05, 1), 0.86, B), low = lerp((e.low ?? 0) + 0.13 * smile, 0.1, B);
+            const cov = lerp(clamp((e.lid ?? 0.25) - wide, 0.05, 1), 0.86, B), low = lerp((e.low ?? 0) + 0.13 * smile, lit ? 0 : 0.1, B);
             if (low > 0.03) f(lid(low, -(e.lowTilt ?? 0), true), mix(S.lid, S.warm, 0.25), [E(ry * 0.9, S.warm, 0.95, 5), { edge: [0, -1.6], blur: 0.8, color: '#4a2430', a: 0.75 }], { local: S.local, grain: 0.12, fade: lit ? [x, y + ry * 1.14, x, y + ry * 0.92] : null });
-            f(lid(cov, (e.tilt ?? 0) * (1 - B), false), S.lid, [E(rx * 0.95, mix(S.warm, S.lid, 0.12), 0.95, 5), { edge: [0, Math.max(1.6, ry * 0.085)], blur: 0.8, color: '#24121a', a: 0.95 }], { local: mix(S.local, '#a06a60', 0.35), grain: 0.12, fade: lit ? [x, y - ry * 1.14, x, y - ry * 0.7] : null });
+            if (lit) {
+                lidShade(g, K.clip, Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.12 + 0.76 * i / 8); return place([rx * 1.02 * Math.cos(a), ry * (1.04 * Math.sin(a) + 0.24 * B)]); }), ry);
+                g.save(); if (tuck) g.clip(shape(K.clip)); offNose(g, K.hide); line(g, lash.slice(from), clamp(ry * 0.13, 2, 2.8), '#24121a', 0.95, 0.4, 0.2); g.restore();
+            } else f(lid(cov, (e.tilt ?? 0) * (1 - B), false), S.lid, [E(rx * 0.95, mix(S.warm, S.lid, 0.12), 0.95, 5), { edge: [0, Math.max(1.6, ry * 0.085)], blur: 0.8, color: '#24121a', a: 0.95 }], { local: mix(S.local, '#a06a60', 0.35), grain: 0.12, fade: lit ? [x, y - ry * 1.14, x, y - ry * 0.7] : null });
         };
         // the nose: no line round it; its root is the face, the lamp takes one side, the shade the other
         K.nose = (pts, o) => {
@@ -839,7 +865,7 @@
             K.socket(face, [[-4, -140, 26, 24], [44, -141, 15, 22]]);
             K.beside(nose, () => K.eye({ c: [44, -142], r: [12.5, 16], p: [2.4, 1], pr: [4.8, 7.4], lid: 0.36, tilt: 0.12 }));
             K.eye({ c: [-4, -140], r: [21, 17.5], p: [5, 1], pr: [6.4, 8.4], lid: 0.36, tilt: -0.14, near: true });
-            if (lit && !(h.blink > 0.6)) for (const q of [[[-22, -148], [-29, -152], [-35, -151]], [[-23, -145], [-31, -146], [-37, -143]], [[56, -147], [59, -149], [62, -148]]]) line(g, q, 2, '#1a0c14', 0.95, 0.3, 0);
+            if (lit && !(h.blink > 0.6)) for (const q of [[[-22, -148], [-29, -152], [-35, -151]], [[-23, -145], [-31, -146], [-37, -143]], [[56, -147], [59, -149], [62, -148]]].slice(0, h.blink > 0.35 ? 2 : 3)) line(g, q, 2, '#1a0c14', 0.95, 0.3, 0);
             K.folds([[[[-26, -128], [-14, -116], [2, -114], [10, -119]], 2.6, 0.75, '#4a2440'], [[[-22, -118], [-10, -107], [6, -108]], 2, 0.5, '#4a2440'], [[[36, -124], [44, -119], [53, -124]], 2, 0.6, '#7a2f34'], [[[2, -92], [-8, -76], [-8, -58]], 2, 0.45]]);
             K.brow(face, [[-34, -166, 1], [-24, -177], [-6, -180], [14, -173, 1], [15, -164, 1], [-4, -169], [-20, -167]], DARK, { k: 9, hc: '#8a5a4c', hairs: [[[-22, -170], [-12, -175], [-2, -176]]] });
             K.brow(face, [[31, -175, 1], [42, -180], [55, -172, 1], [55, -165, 1], [43, -171], [32, -167, 1]], DARK, { k: 9 });

@@ -97,12 +97,16 @@
         // eyes: white balls, far apart; the cheeks push them up from below
         const nz = (x, y) => 34 * clamp((x - 24) / 42) * clamp((y + 112) / 28), nose = T(H.nose, nz);
         const beside = (paint) => { g.save(); const q = new Path2D(); q.rect(-400, -600, 900, 900); q.addPath(P.shape(nose)); g.clip(q, 'evenodd'); paint(); g.restore(); };
-        soft(T(ell(-15, -104, 33, 34)), '#b5706e', 0.45, 3.4, H.face); soft(T(ell(60, -105, 21, 32)), '#cf9078', 0.45, 3.4, H.face);
-        const bl = h.blink ?? 0, wide = (h.wide ?? 0) + 0.5 * u, low = (y0, y1) => lerp(y0 - 4 * wide, y1, bl);
+        const bl = clamp(h.blink ?? 0), hollow = lerp(0.42, 0.24, bl), hb = lerp(4, 10, bl);
+        soft(T(ell(-15, -104 - 6 * bl, 33 - 3 * bl, 34 - 8 * bl)), '#b5706e', hollow, hb, H.face); soft(T(ell(60, -105 - 6 * bl, 21 - 2 * bl, 32 - 8 * bl)), '#c98474', hollow, hb, H.face);
+        const wide = (h.wide ?? 0) + 0.5 * u, low = (y0, y1) => lerp(y0 - 4 * wide, y1, bl);
         const lx = clamp(look[0] * 3, -15, 9), ly = clamp(look[1] * 3, -9, 9);
+        // the lash line: one curve, which is also where the eye stops
+        const curve = (q, n = 8) => { const o = []; for (let i = 0; i < q.length - 1; i++) { const a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(q.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const v = k / n, v2 = v * v, v3 = v2 * v; o.push([0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * v + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * v2 + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * v3))); } } o.push(q[q.length - 1]); return o; };
+        const lashN = curve([[-48, -97], [-35, low(-109.5, -87)], [-14, low(-116, -83)], [8, low(-110, -88)], [17, -98]]), lashF = curve([[42, -101], [48, low(-117.5, -91)], [60, low(-124, -85)], [73, low(-116, -90)], [80, -98]]);
         const eye = (pts, cx, cy, rx, ry, near) => {
             if (bl > 0.85) return;
-            const E = T(pts), cut = T(near ? [[-60, low(-104, -86)], [-35, low(-112, -89)], [-14, low(-118, -84)], [8, low(-112, -89)], [24, -100]] : [[34, -104], [48, low(-120, -92)], [60, low(-126, -86)], [73, low(-118, -91)], [92, -100]]), q = new Path2D(); cut.forEach((c, i) => (i ? q.lineTo(c[0], c[1]) : q.moveTo(c[0], c[1]))); q.lineTo(120, 0); q.lineTo(-90, 0); g.save(); g.clip(q);
+            const E = T(pts), cut = T(near ? lashN : lashF), q = new Path2D(), a = cut[0], z = cut[cut.length - 1]; q.moveTo(a[0] - 9, a[1] + 9); cut.forEach((c) => q.lineTo(c[0], c[1])); q.lineTo(z[0] + 9, z[1] + 9); q.lineTo(z[0] + 9, 0); q.lineTo(a[0] - 9, 0); g.save(); g.clip(q);
             f(E, near ? '#b4b0c6' : '#dccfc8', [
                 m(near ? [[-6, -136], [20, -130], [20, -84], [0, -68], [-12, -76], [-16, -104]] : [[52, -136], [82, -130], [82, -72], [52, -74]], '#fff3dc', 0.95 * wR + 0.2, 6),
                 mul(near ? [[-50, -144], [20, -144], [14, -118], [-16, -119], [-34, -104], [-40, -76], [-56, -78]] : [[36, -144], [82, -140], [76, -120], [60, -121], [47, -106]], '#6c6b93', 0.85, 5)], { local: '#f7f3ea', grain: 0.1 });
@@ -112,14 +116,18 @@
             g.restore(); g.restore();
         };
         beside(() => eye(H.eyeF, 61, -102, 8.4, 12.6, false)); eye(H.eyeN, -13, -101, 11.4, 13.4, true);
-        // lids: the near one a little lower than the other
-        const lidN = T([[-47, -99, 1], [-43, -122], [-30, -134], [-14, -138], [4, -132], [16, -114], [18, -96, 1], [8, low(-110, -88)], [-14, low(-116, -83)], [-34, low(-111, -88)]]), lidF = T([[40, -101, 1], [43, -121], [51, -133], [61, -136], [73, -129], [80, -112], [80, -97, 1], [73, low(-116, -90)], [60, low(-124, -85)], [47, low(-118, -91)]]);
-        const lidL = clamp(Math.max(w * clamp(0.1 + wR * 1.4), gl * 0.45 * cl)), lid = (c, k) => mix(mix(skin, c, 0.3), c, k);
-        f(lidN, mix(lid('#96605f', lidL), '#c98a70', bl * clamp(wR)), [m([[-12 - 24 * bl, -146], [22, -142], [22, -92 + 20 * bl], [-4 - 24 * bl, -106 + 26 * bl]], '#dc9470', 0.95 * wR, 7), m([[-46, -112], [-30, -124], [-12, -128], [8, -122], [20, -96], [-14, -100], [-46, -92]], '#eda06c', 0.6 * Z(0.7), 6)], { local: '#cf9c8d', grain: 0.12, fade: lit ? fd(-139, -124) : null });
-        beside(() => f(lidF, mix(lid('#c27f69', Math.min(lidL, clamp(Math.max(wR, gl * 0.7)))), '#dd9a78', bl * clamp(wR)), [m([[52, -146], [84, -140], [84, -94], [62, -106]], S.warm, 0.95 * wR, 5), m([[38, -112], [50, -126], [62, -130], [82, -118], [80, -94], [40, -94]], '#eda06c', 0.6 * Z(0.7), 5)], { local: '#cf9c8d', grain: 0.12, fade: lit ? fd(-138, -125, 59) : null }));
+        // lids: NOT a form of their own. The eye stops at the lash line and what is above it is the face, as the face is lit there.
+        // On it only shade, always multiplied (it can never be paler than the skin): the crease, and the hollow under the brow
         if (lit) {
-            line(g, T([[-48, -97], [-35, low(-109.5, -87)], [-14, low(-116, -83)], [8, low(-110, -88)], [17, -98]]), 2.7, '#1c0d14', 0.95, 0.35, 0.2);
-            beside(() => line(g, T([[42, -101], [48, low(-117.5, -91)], [60, low(-124, -85)], [73, low(-116, -90)], [80, -98]]), 2.3, '#1c0d14', 0.95, 0.65, 0.2));
+            const fall = 7 * bl, crease = (q, k) => T([...q.map(([x, y]) => [x, y + fall]), ...q.slice().reverse().map(([x, y], i) => [x, y + fall + (i === 0 || i === q.length - 1 ? 0.4 : k), 0])]);
+            soft(crease([[-43, -119], [-31, -130.5], [-14, -135], [3, -129.5], [14, -117]], 2.6), '#8a4a4a', 0.5, 1, H.face); soft(crease([[-40, -118], [-30, -129], [-14, -133], [2, -128], [11, -117]], 9), '#b07a72', 0.3, 5, H.face);
+            soft(crease([[44, -120], [51, -131.5], [61, -135], [71.5, -128.5], [78, -115]], 2.3), '#8a4a4a', 0.45, 1, H.face); soft(crease([[45, -119], [52, -129], [61, -133], [70, -126], [76, -115]], 8), '#b07a72', 0.28, 5, H.face);
+            line(g, T(lashN), 2.7, '#1c0d14', 0.95, 0.35, 0.2);
+            beside(() => line(g, T(lashF.slice(Math.round(9 * bl))), 2.3, '#1c0d14', 0.95, 0.65, 0.2));
+        } else {
+            const lid = { local: '#cf9c8d' };
+            f(T([[-47, -99, 1], [-43, -122], [-30, -134], [-14, -138], [4, -132], [16, -114], [18, -96, 1], [8, low(-110, -88)], [-14, low(-116, -83)], [-34, low(-111, -88)]]), skin, [], lid);
+            beside(() => f(T([[40, -101, 1], [43, -121], [51, -133], [61, -136], [73, -129], [80, -112], [80, -97, 1], [73, low(-116, -90)], [60, low(-124, -85)], [47, low(-118, -91)]]), skin, [], lid));
         }
         // brows: thick, straight, one nick in the near one
         const dy = h.brow ?? 0, kn = h.knit ?? 0, away = (h.turn ?? 1) < 0;                  // the nick and the pin are on HER right side: when the head goes round they stay there
@@ -133,6 +141,7 @@
         mouth(f, g, h, lit, T, m, mul, l, { wR, gl });
         // the nose
         f(nose, skin, [
+            h.near && m([[40, -126], [58, -126], [90, -92], [88, -60], [66, -56], [58, -84], [42, -100]], '#d9743a', 0.75 * h.near * gR * clamp(cl * 1.6 - 0.6), 7, { dz: nz }),
             m([[36, -114], [47, -98], [50, -88], [42, -74], [46, -54], [76, -56], [80, -98], [54, -112]], '#f7946a', wR, 6, { dz: nz }),
             m([[56, -94], [58, -84], [58, -74], [74, -72], [76, -98]], '#ffd2a0', 0.95 * wR, 3.4, { dz: nz }),
             m([[40, -80], [54, -88], [66, -90], [72, -78], [56, -62], [40, -58]], '#dc452c', 0.4, 6, { dz: nz }),

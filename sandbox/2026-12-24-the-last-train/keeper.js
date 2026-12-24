@@ -109,6 +109,19 @@
     }
 
     const turn = (pts, a) => (a ? pts.map(([x, y, c]) => [-70 + (x + 70) * Math.cos(a) - (y + 110) * Math.sin(a), -110 + (x + 70) * Math.sin(a) + (y + 110) * Math.cos(a), c]) : pts);   // the kerchief's tail about its knot
+    // A lid is not a form: it is the face, as the face is lit there. On it goes only multiplied shade (never paler than the skin):
+    // the crease and the hollow above it. arc: the upper edge of the eye, left to right; ry: half the eye's height; clip: the face
+    function lidShade(g, clip, arc, ry) {
+        const px = Math.hypot(g.getTransform().a, g.getTransform().b), band = (k) => P.shape([...arc, ...arc.slice(1, -1).reverse().map(([x, y]) => [x, y + k])]);
+        g.save(); if (clip) g.clip(P.shape(clip)); g.globalCompositeOperation = 'multiply';
+        g.filter = `blur(${ry * 0.2 * px}px)`; g.globalAlpha = 0.3; g.fillStyle = '#b07a72'; g.fill(band(ry * 0.45));
+        g.filter = `blur(${1.1 * px}px)`; g.globalAlpha = 0.5; g.fillStyle = '#8a4a4a'; g.fill(band(Math.min(3, ry * 0.15))); g.restore();
+    }
+    // what lies under the lash line (the eye is drawn only there, so nothing shows through the lid)
+    function underLash(g, q, m = 6) { const p = new Path2D(), a = q[0], b = q[q.length - 1]; p.moveTo(a[0] - m, a[1] + m); q.forEach((c) => p.lineTo(c[0], c[1])); p.lineTo(b[0] + 6, b[1] + 6); p.lineTo(b[0] + 6, b[1] + 90); p.lineTo(a[0] - m, a[1] + 90); g.clip(p); }
+    // the nose hides the eyeball where it is in front of it, also at its root, where its own paint fades out
+    function offNose(g, nose) { if (!nose) return; const q = new Path2D(); q.rect(-600, -800, 1300, 1400); q.addPath(P.shape(nose)); g.clip(q, 'evenodd'); }
+
     function head(g, p, mode) {
         const f = painter(g, mode), lit = mode === 'lit', t = p.t ?? 0, look = p.look ?? [0, 0];
         const redL = (o = {}) => cloth({ mid: '#8e2530', warm: C.redWarm, hot: C.redHot, ...o });
@@ -146,13 +159,21 @@
             const cx = px + look[0], cy = py + look[1];
             if (mode === 'lit') { g.save(); g.clip(P.shape(pts)); dot(g, cx, cy, rx, ry, 0.05, '#1a1016'); dot(g, cx + rx * 0.36, cy - ry * 0.42, rx * 0.3, ry * 0.24, 0, '#fff6e0'); g.restore(); } else dot(g, cx, cy, rx, ry, 0, '#1b1b16');
         };
+        const lidK = Math.max(0, Math.min(1, p.blink ?? 0)), lerpK = (a, b) => a + (b - a) * lidK, dense = (q) => { const o = [], n = q.length; for (let i = 0; i < n - 1; i++) { const a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(n - 1, i + 2)]; for (let k = 0; k < 6; k++) { const v = k / 6; o.push([0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * v + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * v * v + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * v ** 3))); } } o.push(q[n - 1]); return o; };
+        const lashN = dense([[-36, lerpK(-149, -141)], [-25, lerpK(-155, -129)], [-10, lerpK(-160, -124.5)], [4, lerpK(-157, -129)], [14, lerpK(-150, -142)]]), lashF = dense([[29, lerpK(-153, -145)], [35, lerpK(-156, -134)], [43, lerpK(-159, -130)], [50, lerpK(-156, -134)], [57, lerpK(-151, -145)]]);
         // sockets, sunk a little
-        if (lit) { g.save(); g.clip(P.shape(H.face)); g.filter = `blur(${3 * Math.abs(g.getTransform().a)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.6; dot(g, -10, -140, 27, 30, 0, '#a5646a'); dot(g, 43, -143, 16, 27, 0, '#c98672'); g.restore(); }
-        beside(() => eye(H.eyeF, 45.5, -146, 5, 8.6, false)); eye(H.eyeN, 0, -144, 6.4, 9.2, true);
-        const lidK = p.blink ?? 0;
+        if (lit) { g.save(); g.clip(P.shape(H.face)); g.filter = `blur(${lerpK(4, 10) * Math.abs(g.getTransform().a)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = lerpK(0.5, 0.28); dot(g, -10, -140, 27, 30, 0, '#a5646a'); dot(g, 43, -143, 16, 27, 0, '#c98672'); g.restore(); }
+        const open = (q, paint) => { if (!lit) return paint(); if (lidK > 0.9) return; g.save(); underLash(g, q); paint(); g.restore(); };
+        beside(() => open(lashF, () => eye(H.eyeF, 45.5, -146, 5, 8.6, false))); open(lashN, () => eye(H.eyeN, 0, -144, 6.4, 9.2, true));
+        if (lit) {
+            lidShade(g, H.face, [[-35, -152], [-28, -165], [-19, -172], [-9, -174.5], [1, -171.5], [8, -165], [14, -152]].map(([x, y]) => [x, y + 6 * lidK]), 21);
+            lidShade(g, H.face, [[29, -156], [33, -167], [43, -173.5], [52, -168], [57, -154]].map(([x, y]) => [x, y + 6 * lidK]), 17);
+            line(g, lashN, 2.8, '#24121a', 0.95, 0.4, 0.2); beside(() => line(g, lashF, 2.4, '#2f151b', 0.95, 0.5, 0.2));
+        } else {
         const lids = { fade: [0, -180, 0, -163], grain: 0.12 };
         f([[-35, -147, 1], [-28, -168], [-9, -178], [8, -169], [14, -149, 1], [4, -157 + 26 * lidK], [-10, -160 + 32 * lidK], [-25, -154 + 22 * lidK]], '#7a4c56', [{ mass: [[-6, -180], [20, -174], [20, -146], [2, -152]], blur: 5, color: '#cf8765', a: 0.9 }, { edge: [0, 2], blur: 0.8, color: '#24121a', a: 0.95 }], { local: '#cf9c8d', ...lids });
         beside(() => f([[29, -152, 1], [33, -169], [43, -177], [54, -167], [57, -150, 1], [50, -156 + 24 * lidK], [42, -159 + 30 * lidK], [34, -155 + 22 * lidK]], '#a5665a', [{ mass: [[40, -180], [62, -176], [60, -146], [46, -154]], blur: 4, color: C.skinWarm, a: 0.9 }, { edge: [0, 1.9], blur: 0.7, color: '#2f151b', a: 0.95 }], { local: '#cf9c8d', ...lids }));
+        }
         if (lit) { // the bags: a soft fold each, not a line
             line(g, [[-31, -132], [-22, -118], [-6, -113], [8, -120]], 2.4, '#4c2a3a', 0.7, 0.5, 0); line(g, [[-28, -122], [-14, -108], [4, -108]], 1.6, '#4c2a3a', 0.45, 0.5, 0);
             line(g, [[36, -127], [43, -121], [52, -126]], 1.8, '#8a3f34', 0.7, 0.5, 0);
