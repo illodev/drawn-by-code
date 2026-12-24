@@ -181,14 +181,17 @@
             line(g, [[50, -80], [46, -66], [48, -52]], 1.5, '#b0583a', 0.6, 0.4, 0);
             line(g, [[-40, -146], [-47, -152]], 1.4, '#3a2434', 0.6); line(g, [[-39, -140], [-47, -141]], 1.4, '#3a2434', 0.6);
         }
+        // plead 0..1: the inner ends of both brows rise and the outer ones sink, a soft crease between them (nothing at 0)
+        const plead = p.plead ?? 0, tilt = (x, far) => { if (!plead) return 0; const u = Math.max(0, Math.min(1, far ? (57 - x) / 27 : (x + 41) / 55)); return plead * (5 - 14 * u); };
+        if (lit && plead) { g.save(); g.clip(P.shape(H.face)); line(g, [[17, -178], [20, -172], [19, -165]], 1.8, '#6d3a44', 0.55 * plead, 0.5, 0); g.restore(); }
         const dy = p.brow ?? 0;
 for (const [k, c, w, cut] of [['browF', '#c9b0a8', '#ffeccb', 1], ['browN', '#8f8ba6', '#ffe0b8', 0]]) {
-            const q = H[k].map(([x, y, z]) => [x, y + dy, z]);
+            const q = H[k].map(([x, y, z]) => [x, y + dy + tilt(x, cut), z]);
             if (lit) { g.save(); g.clip(P.shape(H.face)); g.filter = `blur(${2.4 * Math.abs(g.getTransform().a)}px)`; g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.6; g.fillStyle = '#7c3f4a'; g.translate(-1, 5); g.fill(P.shape(q)); g.restore(); }
             f(q, c, [{ mass: cut ? [[36, -202], [66, -202], [66, -170], [46, -180]] : [[-10, -204], [24, -204], [24, -180], [-6, -180]], blur: 6, color: w, a: 0.95 }, { edge: [0.5, 1.6], blur: 0.9, color: '#5a4660', a: 0.7 }], { local: '#d8d5dc', grain: 0.1 });
-            if (lit) for (const h of cut ? [[[35, -190], [41, -193.5], [47, -191]], [[46, -187], [51, -185], [54.5, -179]]] : [[[-34, -174], [-27, -180], [-18, -184.5]], [[-20, -181], [-10, -187.5], [1, -190]], [[-3, -186.5], [5, -192], [12, -194.5]]]) line(g, h.map(([x, y]) => [x, y + dy]), 1.1, '#5a4c68', 0.6, 0.5, 0);
+            if (lit) for (const h of cut ? [[[35, -190], [41, -193.5], [47, -191]], [[46, -187], [51, -185], [54.5, -179]]] : [[[-34, -174], [-27, -180], [-18, -184.5]], [[-20, -181], [-10, -187.5], [1, -190]], [[-3, -186.5], [5, -192], [12, -194.5]]]) line(g, h.map(([x, y]) => [x, y + dy + tilt(x, cut)]), 1.1, '#5a4c68', 0.6, 0.5, 0);
         }
-        if (p.mouth && p.mouth !== 'o') otherMouth(f, g, p.mouth, lit); else {
+        if (p.mouth && p.mouth !== 'o') otherMouth(f, g, p.mouth, lit, p.smile); else {
         f([[7, -39.5, 1], [16, -46], [25, -49.5], [31, -47.5], [36, -48], [43, -44.5, 1], [37, -31.5], [27, -28.5], [16, -31.5]], '#a5614f', [{ mass: [[0, -60], [24, -56], [20, -20], [0, -20]], blur: 6, color: '#5e2736', a: 0.8, mode: 'multiply' }, { mass: [[24, -30], [44, -38], [46, -20], [24, -20]], blur: 3, color: '#ee9c78', a: 0.9 }], { local: '#c98577', grain: 0.1 });
         f(H.mouth, '#2a0d16', [{ mass: [[14, -34], [24, -39], [38, -37], [30, -28], [18, -28]], blur: 2, color: '#8a3336', a: 0.9 }], { local: '#1b1b16', grain: 0 });
         if (lit) { line(g, [[3, -47], [6.5, -40], [4, -32]], 1.7, '#6d3038', 0.55, 0.5, 0); line(g, [[16, -19], [26, -16], [37, -19]], 1.6, '#a0503f', 0.5, 0.5, 0); }
@@ -218,16 +221,16 @@ for (const [k, c, w, cut] of [['browF', '#c9b0a8', '#ffeccb', 1], ['browN', '#8f
         if (lit) for (const q of [[[-90, -200], [-66, -226], [-46, -232]], [[-84, -240], [-60, -254], [-34, -256]], [[-92, -178], [-76, -182], [-62, -178]]]) line(g, q, 2.4, '#2c0a18', 0.6, 0.5, 0);
     }
     // closed, smiling or out of breath: (24, -39) is the middle of the lips
-    function otherMouth(f, g, kind, lit) {
+    function otherMouth(f, g, kind, lit, smile = 0) {      // smile 0..1: how far 'shut' has gone towards 'smile'
         if (kind === 'pant') {
             f([[4, -36, 1], [14, -47], [26, -51], [38, -49], [47, -43, 1], [44, -27], [32, -19], [18, -20], [8, -27]], '#a5614f', [{ mass: [[0, -60], [22, -58], [18, -14], [-4, -20]], blur: 6, color: '#5e2736', a: 0.8, mode: 'multiply' }, { mass: [[24, -24], [46, -36], [50, -14], [24, -12]], blur: 3, color: '#ee9c78', a: 0.9 }], { local: '#c98577', grain: 0.1 });
             f([[10, -37, 1], [22, -44], [42, -42, 1], [38, -28], [24, -24], [14, -28]], '#2a0d16', [{ mass: [[14, -30], [26, -35], [40, -32], [32, -20], [16, -20]], blur: 2, color: '#8a3336', a: 0.9 }], { local: '#1b1b16', grain: 0 });
             return;
         }
-        const s = kind === 'smile' ? 1 : 0;
+        const s = kind === 'smile' ? 1 : smile;
         f([[2, -40 - 5 * s, 1], [14, -44 + 2 * s], [26, -45 + 3 * s], [36, -44 + 2 * s], [47, -41 - 5 * s, 1], [38, -33 + 3 * s], [26, -30 + 4 * s], [12, -33 + 3 * s]], '#a5614f', [{ mass: [[-6, -60], [20, -56], [16, -20], [-6, -20]], blur: 7, color: '#5e2736', a: 0.7, mode: 'multiply' }, { mass: [[22, -34 + 2 * s], [44, -38], [46, -22], [22, -22]], blur: 3, color: '#ee9c78', a: 0.85 }], { local: '#c98577', grain: 0.1 });
         line(g, [[-1, -41 - 7 * s], [8, -39 - s], [24, -38 + 3 * s], [38, -40 + s], [50, -44 - 6 * s]], 3.2, '#3a1420', 0.95, 0.5, 0.05);
-        if (lit) { line(g, [[-3, -48 - 5 * s], [-6, -41 - 4 * s], [-2, -34 - 2 * s]], 1.8, '#6d3038', 0.6, 0.5, 0); line(g, [[16, -20 + 3 * s], [26, -17 + 3 * s], [37, -20 + 3 * s]], 1.6, '#a0503f', 0.5, 0.5, 0); if (s) { line(g, [[-8, -92], [-17, -72], [-17, -54]], 2, '#5a2c3c', 0.6, 0.4, 0); line(g, [[-36, -120], [-22, -112], [-4, -113], [8, -120]], 2, '#8a3f34', 0.55, 0.5, 0); } }
+        if (lit) { line(g, [[-3, -48 - 5 * s], [-6, -41 - 4 * s], [-2, -34 - 2 * s]], 1.8, '#6d3038', 0.6, 0.5, 0); line(g, [[16, -20 + 3 * s], [26, -17 + 3 * s], [37, -20 + 3 * s]], 1.6, '#a0503f', 0.5, 0.5, 0); if (s) { line(g, [[-8, -92], [-17, -72], [-17, -54]], 2, '#5a2c3c', 0.6 * s, 0.4, 0); line(g, [[-36, -120], [-22, -112], [-4, -113], [8, -120]], 2, '#8a3f34', 0.55 * s, 0.5, 0); } }
     }
     // the cap alone, on the head's frame ((0, 0) is the chin; its band sits at y -230, 134 wide)
     function cap(g, mode = 'lit', snow = true) {
