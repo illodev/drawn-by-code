@@ -18,7 +18,7 @@
     const LAP = { base: '#22355a', local: '#46598a', deep: '#0c172e', mid: '#5f5c78', warm: '#b98a72', glow: '#e6b284', hot: '#ffd9a0', soft: '#2f5f9c', cool: '#5b97d4' };
     const button = (f, [x, y], L) => f(ell(x, y, 8.5, 10.5), C.brass, [{ mass: [[x + 1, y - 14], [x + 14, y - 14], [x + 14, y + 6], [x + 3, y + 2]], blur: 2.4, color: '#ffe7a8', a: Math.min(1, 0.25 + L.w) }, { edge: [-3, 3], blur: 1.6, color: '#4a2c1c', a: 0.9 }], { local: '#d9a640' });
     Object.assign(K, F.person({
-        coat: COAT, collarB: B.collarB, torso: B.torso, headAt: [HEAD_AT[0] - 24, HEAD_AT[1] - 2], skirt: { len: 520, n: 4, lining: '#33101d' },
+        coat: COAT, collarB: B.collarB, torso: B.torso, headAt: [HEAD_AT[0] - 24, HEAD_AT[1] - 2], turnX: -84, skirt: { len: 520, n: 4, lining: '#33101d' },
         over(f, g, q, L) {
             const D = L.d;
             if (f.lit) { line(g, q([[14, -880], [26, -780], [26, -640]]), 2.6, '#0a1226', 0.85, 0.4, 0.3); line(g, q([[17.5, -870], [29.5, -780], [29.5, -650]]), 1.4, D[0] >= 0 ? '#a88878' : '#4d6f9c', 0.6, 0.4, 0.2); }

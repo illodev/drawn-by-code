@@ -290,7 +290,7 @@
             D.over?.(f, g, q, L, p);
             // the head
             const rot = (H.rot ?? -0.05) + ang * 0.45, at = q.pt(D.headAt);
-            g.save(); g.translate(...at); g.rotate(rot); if ((H.turn ?? 1) < 0) { g.translate(-14, 0); g.scale(-1, 1); } g.scale(D.headS, D.headS); D.head(g, { t, look: [0.6, 0], ...H, L: (H.turn ?? 1) < 0 ? flip(L) : L, tail: H.tail ?? -rot * 0.8 - 0.05 }, mode); g.restore();
+            g.save(); g.translate(...at); g.rotate(rot); if ((H.turn ?? 1) < 0) { g.translate(H.turnX ?? D.turnX ?? -14, 0); g.scale(-1, 1); } g.scale(D.headS, D.headS); D.head(g, { t, look: [0.6, 0], ...H, L: (H.turn ?? 1) < 0 ? flip(L) : L, tail: H.tail ?? -rot * 0.8 - 0.05 }, mode); g.restore();
             D.front?.(f, g, q, L, p, (v) => { const c = Math.cos(rot), n = Math.sin(rot), k = D.headS; return [at[0] + (v[0] * c - v[1] * n) * k, at[1] + (v[0] * n + v[1] * c) * k]; });      // the last one: from the head's frame ((0, 0) = the chin) to the figure's
             if (p.tool) { p.tool(g, AF.mid, AN.mid); hand(hf, AF, true); }
             // the near arm
@@ -314,14 +314,14 @@
             const bob = -10 * Math.cos(TAU * ph * 2) - 6, k = o.lean ?? 1, a = o.stride ?? 128, fn = step(ph, a, 62), ff = step(ph + 0.5, a, 62), wx = -24 + 10 * k, w = [wx, -600 + bob], n = [wx + 78 + 74 * k, -902 + bob + 12 * wave(ph, 2, 0.1)];
             return { waist: w, neck: n, bulge: -20, feet: [[fn[0] - 14, fn[1], fn[2]], [ff[0] + 14, ff[1], ff[2]]],
                 skirt: { back: -0.86 - 0.05 * wave(ph, 2), front: 0.1 + 0.1 * Math.abs(wave(ph, 1, 0.25)), len: 498, wind: 1.1 },
-                near: { at: [n[0] - 30, n[1] + 104], s: 1, kind: 'fist', rot: -0.55 }, far: { at: [n[0] + 300, n[1] + 128 + 8 * wave(ph, 2, 0.2)], s: -1, kind: 'palm', rot: -0.1, hold: o.lamp },
+                near: { at: [n[0] - 30, n[1] + 104], s: 1, kind: 'fist', rot: -0.55 }, far: { at: [n[0] + 300, n[1] + 128 + 8 * wave(ph, 2, 0.2)], s: 1, kind: 'palm', rot: 0.1, hold: o.lamp },
                 head: { rot: 0.16 + 0.02 * wave(ph, 2, 0.2), look: [1.6, 0.6], mouth: 'shut', brow: 3 } };
         },
         run(ph, o = {}) {
             const a = 220, fn = step(ph, a, 190, 0.42), ff = step(ph + 0.5, a, 190, 0.42), bob = -26 * Math.abs(wave(ph, 1, 0.12)), w = [-30, -590 + bob], n = [118, -888 + bob + 8 * wave(ph, 2)];
             return { waist: w, neck: n, bulge: -12, feet: [[fn[0] - 40, fn[1], fn[2] * 1.5], [ff[0] - 20, ff[1], ff[2] * 1.5]],
                 skirt: { back: -1.12 - 0.1 * wave(ph, 2), front: 0.12 + 0.3 * Math.abs(wave(ph, 1, 0.25)), len: 492, wind: 1.4 },
-                near: { at: [n[0] - 80 + 150 * wave(ph, 1, 0.5), n[1] + 210 - 40 * Math.abs(wave(ph, 1))], s: 1, kind: 'fist', rot: -0.3 }, far: { at: [n[0] + 290, n[1] + 60 + 30 * wave(ph, 2, 0.1)], s: -1, kind: 'palm', hold: o.lamp },
+                near: { at: [n[0] - 80 + 150 * wave(ph, 1, 0.5), n[1] + 210 - 40 * Math.abs(wave(ph, 1))], s: 1, kind: 'fist', rot: -0.3 }, far: { at: [n[0] + 290, n[1] + 60 + 30 * wave(ph, 2, 0.1)], s: 1, kind: 'palm', hold: o.lamp },
                 head: { rot: 0.02 + 0.04 * wave(ph, 2, 0.3), look: [1.6, 0], mouth: 'pant', brow: -3 } };
         },
         stand(o = {}) { return { waist: [-17, -632], neck: [58, -950], feet: [[-46, 0, 0], [80, 0, 0]], skirt: { back: -0.4, front: 0.18, len: 520, wind: 0.5 }, near: { at: [20, -640], s: 1, kind: 'hang' }, far: { at: [214, -610], s: 1, kind: 'palm', hold: o.lamp }, head: { rot: -0.05, look: [0.8, 0] }, ...o.over }; },
