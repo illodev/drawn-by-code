@@ -56,8 +56,7 @@ const Cast = (() => {
         const [h, stripes] = COATS[coat], q = rgb(h);
         recolour(c, (D, i) => {
             if (b.JAC[i] > 0.5) return; let st = 1;
-            // brindle: fine broken streaks that run down the ribs and lean back, never a tiger's bars
-            if (stripes) { const x = i % b.w / b.s, y = ((i / b.w) | 0) / b.s, u = (x + y * 0.45) * 0.36 + 2.2 * Deco.noise(x * 0.05, y * 0.07, 5), n = Deco.noise(u * 2.4, y * 0.05 + x * 0.02, 11), m = Deco.noise(x * 0.11, y * 0.09, 23); st = 1 - 0.42 * clamp((n - 0.5) * 7) * clamp((m - 0.22) * 4); }
+            if (stripes) st = streak(i % b.w / b.s, ((i / b.w) | 0) / b.s, 0.45);
             for (let z = 0; z < 3; z++) D[i * 4 + z] *= q[z] / 255 * st;
         });
     }
@@ -93,7 +92,7 @@ const Cast = (() => {
             const mats = new Uint8Array(n); for (let i = 0; i < n; i++) if (b.ID[i]) mats[i] = 3 + uniq.indexOf(names[b.ID[i] - 1]);
             c = Gouache.dog(b, (i) => { const v = lit(i), m = metal[b.ID[i] - 1]; return [clamp(m ? 0.5 + 0.5 * Math.sin(b.NY[i] * -5 + 0.6) : 0.36 + 0.52 * v - 0.34 * b.AO[i] - 0.16 * b.FAR[i] + (o.level ?? 0), 0.02, 1), 0.5 * v]; }, { k: env.k, size: o.brush ?? 1, mats, ramps }).canvas;
         } else if (paint === 'deco') {
-            const R = names.map((m, j) => { const q = cols[j]; return Deco.ramp([[0, '#060917'], [0.14, hexOf(mix('#0c1330', q, 0.12))], [0.36, hexOf(mix('#141a38', q, 0.5))], [0.62, hexOf(q)], [0.84, hexOf(mix(q, '#fff0cf', 0.42))], [1, hexOf(mix(q, '#fffdf4', 0.85))]]); }), a = [0, 0, 0], H = [L[0] / ll, L[1] / ll, L[2] / ll + 1], hl = hypot(...H), CAPR = Deco.TAN;
+            const R = names.map((m, j) => { const q = cols[j], e = d.mats?.low && /^(coat|dark|ear)$/.test(m) ? 0.3 : 1; return Deco.ramp([[0, '#060917'], [0.14, hexOf(mix('#0c1330', q, 0.12))], [0.36, hexOf(mix('#141a38', q, 0.5))], [0.62, hexOf(q)], [0.84, hexOf(mix(q, '#fff0cf', 0.42 * e))], [1, hexOf(mix(q, '#fffdf4', 0.85 * e))]]); }), a = [0, 0, 0], H = [L[0] / ll, L[1] / ll, L[2] / ll + 1], hl = hypot(...H), CAPR = Deco.TAN;
             Deco.sweep(b, max(1, Math.round((o.sweep ?? 0.8) * s)));
             c = Galga.paint(b, (i) => {
                 const j = b.ID[i] - 1, g = A.dot(i % b.w, (i / b.w) | 0, 3) - 0.5, v = lit(i), sp = max(0, (b.NX[i] * H[0] + b.NY[i] * H[1] + b.NZ[i] * H[2]) / hl);
@@ -110,8 +109,12 @@ const Cast = (() => {
                 g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(t, 0, 0); g.restore(); } });
             c.getContext('2d').drawImage(inkC, 0, 0);
         }
+        // a brindle coat seen from the front, from behind or from above: the streaks of `coated`, falling away from the middle line
+        if (d.mats?.streaks) { const f = d.mats.streaks, on = names.map((m) => /^(coat|dark|ear)$/.test(m)); recolour(c, (D, i) => { const j = b.ID[i] - 1; if (j < 0 || !on[j] || b.JAC[i] > 0.5) return; const x = (i % b.w / b.s + b.bx) / f, y = (((i / b.w) | 0) / b.s + b.by) / f, st = streak(x, y, x < 0 ? -0.45 : 0.45); for (let z = 0; z < 3; z++) D[i * 4 + z] *= st; }); }
         marks(c, b, d, paint); return [c, b];
     }
+    // brindle: fine broken streaks that run down the ribs and lean back, never a tiger's bars
+    const streak = (x, y, lean) => { const u = (x + y * lean) * 0.36 + 2.2 * Deco.noise(x * 0.05, y * 0.07, 5), n = Deco.noise(u * 2.4, y * 0.05 + x * 0.02, 11), m = Deco.noise(x * 0.11, y * 0.09, 23); return 1 - 0.42 * clamp((n - 0.5) * 7) * clamp((m - 0.22) * 4); };
     const hexOf = (q) => '#' + q.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('');
     // What is drawn over the form, in the drawing's own units, in order:
     //   { line: [[x, y], …], w, c, a }   a stroke that swells and dies (c: 'ink', 'light', a MATS name or a hex)

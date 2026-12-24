@@ -12,9 +12,10 @@
     const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
     const flip = (pts) => pts.map(([x, ...r]) => [-x, ...r]);
     const oval = (x, y, rx, ry, a = 0, n = 10) => Array.from({ length: n }, (_, i) => { const t = i / n * 2 * PI, u = cos(t) * rx, v = sin(t) * ry; return [x + u * cos(a) - v * sin(a), y + u * sin(a) + v * cos(a)]; });
-    // the coats of other dogs, as a colour of the drawing itself (so that a jacket keeps its own)
+    // the coats of other dogs, as a colour of the drawing itself (so that a jacket keeps its own); unit: how many of the drawing's
+    // units make one of the side view's, for the width of the brindle's streaks; low: a black coat takes less of the light
     const COAT = { black: '#453f50', blue: '#8792a4', fawn: '#d3a56f', brindle: '#a4774a', red: '#ad6539' };
-    const dress = (d, o) => { const c = COAT[o.coat]; if (!c) return d; d.mats = { ...d.mats, coat: c, dark: c }; for (const p of d.parts) { delete p.cap; if (p.mat === 'ear') p.mat = 'dark'; } return d; };
+    const dress = (d, o, unit = 1) => { const c = COAT[o.coat]; if (!c) return d; d.mats = { ...d.mats, coat: c, dark: c, ...(o.coat === 'brindle' ? { streaks: unit } : o.coat === 'black' ? { low: 1 } : {}) }; for (const p of d.parts) { delete p.cap; if (p.mat === 'ear') p.mat = 'dark'; } return d; };
 
     // Puts parts and marks drawn in their own units into a drawing: { x, y, rot, k, flip }
     function set(q, o) {
