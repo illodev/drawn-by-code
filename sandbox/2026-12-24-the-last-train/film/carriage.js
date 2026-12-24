@@ -17,14 +17,15 @@
 //   pours into the hole · near ground · her lamp · she · snow over her hands · the lip before her knees · what she throws · breath · gusts · snow · trunks
 //
 // D3, EXPOSURE (n; 50.25 + n / 12). Each digs in a time of their own; the blade goes in where it is heard:
-//   50.25 smith · 50.63 baker · 51 keeper · 51.38 woodcutter · 51.75 postman · 52.12 keeper, the last one
+//   50.25 smith · 50.63 baker · 51 keeper · 51.38 woodcutter · 51.75 postman, and the smith for the second time · 52.12 keeper, the last one
+//   51.84  the smith leaves it there and stands his shovel up before him (52.3)
 //   51.95  the woodcutter lets his shovel stand and goes for the handle · 52.33 he has it · 52.42 a tug: it sticks · 52.5 it GIVES
-//   52.5   the gold falls on everybody, left to right they stop, the shovel in the air, and look
+//   52.5   the gold falls on what each has turned to the door (gild; the rest stays by night), and they look · 52.3–52.7 the frost closes on the child's window
 //   52.58  inside, the conductor, very straight, a hand to the side · 53.0 he holds out his arm
 //   53.1   from behind his coat, the child of the window · 53.5 the mitten in the glove · 53.7 the first step down
 //   53.1   the keeper lets her shovel down
 // DEPTH: back · smoke · windows · side and corridor · halo · steam · leaf · drift · near ground · the light of the door ·
-//   child, conductor, the leaf again while it crosses them · child on the steps · the lantern on the drift · the row, from the wall to us · lantern · snow in the air · gusts · snow · trunks
+//   child, conductor, the leaf again while it crosses them · child on the steps · the lantern on the drift · what is thrown, the ice, breath: nothing in the air goes before a face · the row, from the wall to us · lantern · snow at the blades · gusts · snow · trunks
 (function (root) {
     const P = PaintedLight, C = Carriage, F = Figure, { lerp, clamp } = F.u, seg = (t, a, b) => clamp((t - a) / (b - a)), ease = (k) => k * k * (3 - 2 * k), frac = (x) => ((x % 1) + 1) % 1;
     // a channel: [[n, v], …]: eased between two keys · step: held
@@ -48,14 +49,14 @@
     }
     const kid = (c, n, o = {}) => put(c, C.HOLE.x - 65, C.BODY.seat, C.BODY.s, (q) => { const p = Passengers.wipe(1, { at: C.wipeAt(), rest: [286, -800] }); return Passengers.child.pose(q, { t: n / 12, ...p, L: F.light({ to: [0.25, -1], w: 1, cool: 0 }), head: { ...p.head, look: o.look ?? [2.4, 1.6], blink: (n % 31) === 4 ? 1 : 0, mouth: 'shut' } }, 'lit'); });
     function riders(n, o) {
-        const m = Math.floor(n / 3) * 3, one = (v, fn) => (c) => kept(c, 'ride' + v, o.key + (v === 1 ? n : m), [-300, -780, 600, 800], (q) => fn(q, v === 1 ? n : m), o.res), look = o.look;
+        const m = Math.floor(n / 3) * 3, one = (v, fn) => (c) => kept(c, 'ride' + v + (v === 1 && o.gone ? 'alone' : ''), o.key + (v === 1 ? n : m), [-300, -780, 600, 800], (q) => fn(q, v === 1 ? n : m), o.res), look = o.look;
         return {
             0: one(0, (c, k) => { rider(c, 'couple1', -146, false, k, { look, bare: true }); rider(c, 'couple2', 108, true, k, { look, bare: true, mouth: o.glad ? 'smile' : 'shut' }); }),
             1: one(1, (c, k) => { rider(c, 'violinist', 226, true, k, { look, bare: true }); if (!o.gone) kid(c, k, { look }); }),
             2: one(2, (c, k) => rider(c, 'nurse', -70, false, k, { look })), 4: one(4, (c, k) => rider(c, 'sailor', -110, false, k, { look })), 5: one(5, (c, k) => rider(c, 'merchant', 150, true, k, { look, brow: 3 })),
         };
     }
-    const windows = (g, id, t, n, o) => { const R = riders(n, o); C.windows(g, id, Object.fromEntries([0, 1, 2, 3, 4, 5].map((v) => [v, { wipe: v === 1 ? 0.85 : 0, people: R[v], light: C.breathe(t, v) }]))); };
+    const windows = (g, id, t, n, o) => { const R = riders(n, o); C.windows(g, id, Object.fromEntries([0, 1, 2, 3, 4, 5].map((v) => [v, { wipe: v === 1 && !o.gone ? 0.85 : 0, people: R[v], light: C.breathe(t, v) }]))); };
 
     // ================================================================= B4
     const HER = { x: 628, y: 850, s: 0.54 }, LAMP = [1104, 632];
@@ -135,30 +136,67 @@ q.restore();
     // (what is thrown goes up and back, over the head)
     // who, where (x of the feet, how far out), which way, when the blade goes in, how long a turn takes
     const ROW = [
-        { id: 'teacher', x: 1418, z: 0.7, flip: true, c: 50.9, T: 1.3 }, { id: 'postman', x: 196, z: 0.72, c: 51.75, T: 1.3 },
+        { id: 'teacher', x: 1418, z: 0.7, flip: true, c: 50.9, T: 1.3 }, { id: 'postman', x: 164, z: 0.72, c: 51.75, T: 1.3 },
         { id: 'baker', x: 76, z: 0.94, c: 50.63, T: 1.5 }, { id: 'keeper', x: 776, z: 0.94, c: 51, T: 1.12 }, { id: 'woodcutter', x: 1222, z: 0.96, flip: true, c: 51.38, T: 1.5 },
-        { id: 'smith', x: 322, z: 1.04, c: 50.25, T: 1.5 }, { id: 'boy', x: 1512, z: 1.2, flip: true, c: 51.2, T: 0.95 }, { id: 'girl', x: 628, z: 1.2 },
+        { id: 'smith', x: 302, z: 1.04, c: 50.25, T: 1.5 }, { id: 'boy', x: 1512, z: 1.2, flip: true, c: 51.2, T: 0.95 }, { id: 'girl', x: 628, z: 1.2 },
     ].map((w) => ({ ...w, y: C.apronAt('D3', w.x) + 14 + 40 * w.z, s: C.CAM.D3.near(C.CAM.D3.X(w.x), w.z) * 1.75 / 1190 }));
-    const STAND = [[478, 820, 0.95], [1554, 566, 0.86]], GL = [[600, 716], [694, 704]], DOOR = [1010, 560], T0 = 50.25;
+    const STAND = [[484, 820, 0.95], [1554, 566, 0.86]], GL = [[600, 716], [694, 704]], DOOR = [1010, 560], T0 = 50.25;
     const opened = (t) => track(t, [[52.4, 0], [52.44, 0.03], [52.47, 0.012], [52.5, 0.02], [52.58, 0.2], [52.66, 0.24], [52.96, 0.93], [53.06, 1], [53.16, 0.975], [53.28, 1]]);
-    // where the light comes from for somebody whose chest is at (x, y): lanterns, and the door once it is open
+    // where the light comes from for somebody whose chest is at (x, y): the lanterns, all through the shot. What the door gives comes on top (gild)
     function lightAt(x, y, t, flip, own) {
-        const go = opened(t), S = [[STAND[0][0], STAND[0][1] - 50, 1, 330], [STAND[1][0], STAND[1][1] - 50, 1, 330], [...GL[0], 1.1, 360], [...GL[1], 1.1, 360]], V = [0, 0]; let w = 0;
+        const S = [[STAND[0][0], STAND[0][1] - 50, 1, 330], [STAND[1][0], STAND[1][1] - 50, 1, 330], [...GL[0], 1.1, 360], [...GL[1], 1.1, 360]], V = [0, 0]; let w = 0.16;
         for (const [a, b, k, r] of S) { const d = Math.hypot(a - x, b - y) || 1, q = k * clamp(1.15 - d / r); if (own && d < 90) continue; V[0] += (a - x) / d * q; V[1] += (b - y) / d * q; w = Math.max(w, q); }
-        const d = Math.hypot(DOOR[0] - x, DOOR[1] - y), q = 1.35 * go * clamp(1.35 - d / 900); V[0] += (DOOR[0] - x) / d * q * 2.2; V[1] += (DOOR[1] - y) / d * q * 2.2; w = Math.max(w * (1 - 0.4 * go), q, 0.16);
-        const L = F.light({ to: Math.hypot(...V) > 0.02 ? V : [1, -0.2], w: Math.min(1.25, w), cool: 1 - 0.35 * go }); return flip ? F.flip(L) : L;
+        const L = F.light({ to: Math.hypot(...V) > 0.02 ? V : [1, -0.2], w: Math.min(1.25, w), cool: 1 }); return flip ? F.flip(L) : L;
     }
-    // the turn of a shovel, and where it stops: the first throw after 52.1, in the air
-    const HOLDS = 0.735, turnOf = (w, t) => { const u = (s) => 0.36 + (s - w.c) / w.T, k = Math.ceil(u(52.12) - HOLDS), stop = w.c + (k + HOLDS - 0.36) * w.T; return { u: Math.min(u(t), k + HOLDS), stop }; };
-    const dig = (u, id) => { const p = F.act.shovel(u), f = frac(u), k = id === 'keeper' ? ease(seg(f, 0.45, 0.62)) * (1 - ease(seg(f, 0.86, 1))) : 0; return { ...p, far: { ...p.far, at: [p.far.at[0] + 104 * k, p.far.at[1] + 26 * k] }, near: { ...p.near, at: [p.near.at[0] + 74 * k, p.near.at[1] + 4 * k] } }; };
+    // THE OPEN DOOR ON THEM. Everybody stays the figure of the night; over it goes a second drawing lit from the door, and only as far as the
+    // light gets: what faces the door, dying before the middle of the body (as in C3). Each has a line, in the frame of the trunk
+    // [x, y] from the head down, or on the ground's ('g'); the light is what lies in front of it. k: how much reaches them.
+    const GILT = { mid: '#8f5a40', warm: '#dc9250', glow: '#f7b868', hot: '#ffe6ac' }, LINE = {
+        keeper: { k: 1, soft: 38, at: [[80, -1330], [78, -1090], [44, -960], [38, -820], [32, -650], ['g', 66, -330], ['g', 116, -40]] },
+        woodcutter: { k: 1, soft: 46, at: [[20, -1330], [20, -1080], [50, -930], [66, -780], [84, -600], ['g', 270, -585]] },
+        girl: { k: 0.75, soft: 34, at: [[96, -1300], [96, -900], [70, -760], [84, -560], ['g', 100, -330], ['g', 110, -60]] },
+        smith: { k: 0.6, soft: 40, at: [[112, -1330], [104, -960], [160, -900], [172, -700], ['g', 176, -500], ['g', 206, -200]] },
+        teacher: { k: 0.5, soft: 34, at: [[96, -1330], [96, -1000], [80, -900], [76, -650], ['g', 110, -60]] }, boy: { k: 0.5, soft: 34, at: [[96, -1330], [96, -900], [84, -760], [84, -560], ['g', 100, -60]] },
+    };
+    const GOLD = () => (GOLD.her ??= F.person({ ...Keeper.D, coat: { ...F.MAT.COAT, ...GILT } }));
+    let spare = null;
+    function gild(q, w, p, k, paint) {
+        const T = LINE[w.id]; if (!T || k <= 0.02) return; const m = q.getTransform(), z = Math.hypot(m.a, m.b), c = (spare ??= document.createElement('canvas')).getContext('2d', { willReadFrequently: false }), S = F.spine(p.waist ?? [-17, -632], p.neck ?? [58, -950], p.bulge ?? -4), D = (PEOPLE[w.id]?.() ?? Neighbours[w.id]).D.s;
+        spare.width = q.canvas.width; spare.height = q.canvas.height; c.setTransform(m); paint(c, { ...p, L: F.light({ to: [1, 0.08], w: 1.4, cool: 0.8 }) });
+        c.globalCompositeOperation = 'destination-in'; c.scale(D, D); c.filter = `blur(${T.soft * D * z}px)`; const e = T.at.map((v) => (v[0] === 'g' ? [v[1], v[2]] : S.pt(v)));
+        c.beginPath(); c.moveTo(1600, -1700); c.lineTo(e[0][0], -1700); for (const v of e) c.lineTo(v[0], v[1]); c.lineTo(e.at(-1)[0], e.at(-1)[1] + (T.at.at(-1)[2] < -400 ? 0 : 200)); c.lineTo(1600, e.at(-1)[1] + (T.at.at(-1)[2] < -400 ? 0 : 200)); c.fill();
+        q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = k * T.k; q.drawImage(spare, 0, 0); q.restore();
+    }
+    // the turn of a shovel, and where it stops: the first throw after 52.1, in the air; the smith, with the blade in the snow, and then he stands the shovel up before him; the postman, upright, when he has thrown his
+    const HOLDS = 0.735, turnOf = (w, t) => { if (w.id === 'smith' || w.id === 'postman') { const stop = w.c + (w.id === 'smith' ? 1.06 : 0.64) * w.T; return { u: 0.36 + (Math.min(t, stop) - w.c) / w.T, stop }; } const u = (s) => 0.36 + (s - w.c) / w.T, k = Math.ceil(u(52.12) - HOLDS), stop = w.c + (k + HOLDS - 0.36) * w.T; return { u: Math.min(u(t), k + HOLDS), stop }; };
+    // THE SMITH does not bend for a shovel: a stroke of his own, given by where the middle of each fist is, [u, far, near, waist, neck, head],
+    // in front of the apron, so that both sleeves can be followed to the handle; the near shoulder hangs from the neck and goes with the arm
+    const FORGE = [[0, 290, -650, 358, -440, -34, -610, 92, -924, 0.1], [0.3, 312, -566, 392, -330, -34, -600, 138, -900, 0.16], [0.42, 312, -560, 392, -322, -34, -600, 142, -898, 0.17], [0.6, 250, -650, 334, -462, -38, -606, 96, -924, 0.06], [0.69, 196, -650, 286, -612, -42, -610, 66, -936, 0], [0.78, 244, -600, 320, -726, -44, -612, 52, -942, -0.04], [0.88, 252, -655, 324, -560, -40, -610, 66, -936, 0.03], [1, 290, -650, 358, -440, -34, -610, 92, -924, 0.1]];
+    const PLANT = [0, 312, -640, 326, -372, -34, -618, 70, -944, 0], SLOPE = { shN: [-122, -812], shF: [160, -880], torso: [[-40, -958], [-92, -934], [-152, -890], [-200, -834], [-228, -770], [-216, -690], [-196, -586, 1], [-20, -566], [190, -588, 1], [220, -690], [240, -790], [236, -870], [200, -936], [140, -964], [60, -958]] };
+    function forge(u, plant = 0) {
+        const f = frac(u), i = FORGE.findIndex((k, j) => f < (FORGE[j + 1]?.[0] ?? 2)), a = FORGE[i], b = FORGE[i + 1], e = ease(seg(f, a[0], b[0])), v = a.map((x, j) => lerp(lerp(x, b[j], e), PLANT[j], plant)), up = 60 * Math.sin(Math.PI * plant), D = Neighbours.smith.D;
+        const waist = [v[5], v[6]], neck = [v[7], v[8]], q = F.spine([waist[0], waist[1] - 14], [neck[0], neck[1] - 14], -10), out = { waist, neck, bulge: -10, feet: [[-92, 0, 0], [118, 0, 0]], skirt: { back: -0.34, front: 0.24, len: 505, wind: 0.4 }, head: { rot: v[9] }, mids: [] };
+        for (const [h, sh, M, kind] of [['far', SLOPE.shF, [v[1], v[2] - up], 'palm'], ['near', SLOPE.shN, [v[3], v[4] - up], 'fist']]) {      // the wrist that puts the middle of the fist there, and no further than the arm goes
+            const S = q.pt(sh), [l1, l2] = [D.arm.l[0], D.arm.l[1] + 74], d = Math.hypot(M[0] - S[0], M[1] - S[1]), k = Math.min(1, 0.985 * (l1 + l2) / d), T = [S[0] + (M[0] - S[0]) * k, S[1] + (M[1] - S[1]) * k], E = F.ik(S, T, l1, l2, 1)[0], r = Math.hypot(T[0] - E[0], T[1] - E[1]);
+            out[h] = { at: [T[0] - (T[0] - E[0]) / r * 74 - 40, T[1] - (T[1] - E[1]) / r * 74], s: 1, kind, rot: 0 }; out.mids.push(T);
+        }
+        return out;
+    }
+    // his jacket cut for that shoulder, only while he is painted here
+    function smith(c, p) {
+        const D = Neighbours.smith.D, was = { shN: D.shN, shF: D.shF, torso: D.torso, near: D.near, behind: D.behind }, bend = (q, fn) => { const r = Object.assign((z) => z.map(r.pt), q); r.pt = (v) => q.pt(fn(v)); return r; };
+        Object.assign(D, SLOPE, { near(f, g, q, L, o) { was.near.call(this, f, g, bend(q, ([x, y, z]) => (y < -940 ? [x, -896 + (y + 952) * 0.4, z] : [x, y, z])), L, o); }, behind(f, g, q, L, o) { was.behind.call(this, f, g, bend(q, ([x, y, z]) => (y < -930 ? [x * 0.8, -926 + (y + 950) * 0.5, z] : [x, y, z])), L, o); } });
+        try { return Neighbours.smith.pose(c, p, 'lit'); } finally { Object.assign(D, was); }
+    }
+    const dig = (u, id) => { if (id === 'smith') return forge(u); const p = F.act.shovel(u), f = frac(u), k = id === 'keeper' ? ease(seg(f, 0.45, 0.62)) * (1 - ease(seg(f, 0.86, 1))) : 0; return { ...p, far: { ...p.far, at: [p.far.at[0] + 104 * k, p.far.at[1] + 26 * k] }, near: { ...p.near, at: [p.near.at[0] + 74 * k, p.near.at[1] + 4 * k] } }; };
     // the shovel with what it carries
     const spade = (u, seed, full = true) => (c, a, b) => { F.shovel(c, a, b); const f = frac(u); if (!full || f < 0.42 || f > 0.7351) return; const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], x = b[0] + d[0] * 268, y = b[1] + d[1] * 268; for (const [i, e, h, s] of [[0, -40, -24, 34], [1, 36, -22, 30], [2, 0, -46, 36]]) C.clod(c, x + d[0] * e, y + d[1] * e + h, s, seed + i, 0, 0.6); };
-    const blade = (u, id) => { const p = dig(u, id), a = [p.far.at[0] + 74, p.far.at[1]], b = [p.near.at[0] + 74, p.near.at[1] + 10], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [b[0] + (b[0] - a[0]) / l * 268, b[1] + (b[1] - a[1]) / l * 268]; };
+    const blade = (u, id) => { const p = dig(u, id), [a, b] = p.mids?.map((v) => [v[0] * 1.04, v[1] * 1.04]) ?? [[p.far.at[0] + 74, p.far.at[1]], [p.near.at[0] + 74, p.near.at[1] + 10]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [b[0] + (b[0] - a[0]) / l * 268, b[1] + (b[1] - a[1]) / l * 268]; };
     const toDoor = (w, t) => ease(seg(t, 52.52 + Math.abs(w.x - 1010) / 3600, 52.72 + Math.abs(w.x - 1010) / 3600));     // the light reaches them, then they look
     function worker(w, n, t) {
-        let { u, stop } = turnOf(w, t); const down = w.id === 'keeper' ? ease(seg(t, 53.02, 53.4)) : 0; u -= 0.31 * down; const p = dig(u, w.id), k = toDoor(w, t), rest = Math.max(0, t - stop), y = -3 * Math.sin(rest * 5), side = w.x > 1010;
+        let { u, stop } = turnOf(w, t); const down = w.id === 'keeper' ? ease(seg(t, 53.02, 53.4)) : 0; u -= 0.31 * down; const plant = w.id === 'smith' ? ease(seg(t, stop, stop + 0.46)) : 0, p = plant ? forge(u, plant) : dig(u, w.id), k = toDoor(w, t), rest = Math.max(0, t - stop), y = -3 * Math.sin(rest * 5), side = w.x > 1010;
         const h = k > 0.5 ? { rot: -0.06, look: [2.4, side ? -0.6 : -0.9], mouth: 'o', brow: -5 } : { rot: p.head.rot, look: [1, 1.8], mouth: frac(u) > 0.42 && frac(u) < 0.7 ? 'pant' : 'shut', brow: 2 };
-        return { ...p, t: n / 12, neck: [p.neck[0] - 14 * k, p.neck[1] + y - 10 * k], tool: spade(u, w.id, down < 0.3), L: lightAt(w.x, w.y - 260, t, w.flip), baby: false, stick: false, head: { ...h, blink: k > 0.1 && k < 0.6 ? 1 : 0, snow: true } };
+        return { ...p, t: n / 12, neck: [p.neck[0] - 14 * k, p.neck[1] + y - 10 * k], tool: spade(u, w.id, down < 0.3 && !plant), L: lightAt(w.x, w.y - 260, t, w.flip), baby: false, stick: false, head: { ...h, blink: k > 0.1 && k < 0.6 ? 1 : 0, snow: true } };
     }
     // the woodcutter: digs, lets go, takes the handle, tugs, and the door comes off the ice all at once
     function woodcutter(w, n, t) {
@@ -181,9 +219,11 @@ q.restore();
             const still = w.id === 'keeper' ? 53.45 : w.id === 'woodcutter' ? 53.05 : w.id === 'girl' ? 99 : Math.max(turnOf(w, 0).stop, 52.8) + 0.1, n = t0 > still ? Math.floor(n0 / 3) * 3 : n0, t = T0 + n / 12;
             const W = w.id === 'woodcutter' ? woodcutter(w, n, t) : { x: w.x, p: w.id === 'girl' ? lights(w, n, t) : worker(w, n, t) }, who = PEOPLE[w.id]?.() ?? Neighbours[w.id];
             P.dot(c, W.x + (w.flip ? 14 : -14), w.y + 2, 66, 7, 0, '#0a203a88'); if (w.id === 'woodcutter' && t >= 51.96) { put(c, w.x, w.y - 6, w.s, (q) => F.shovel(q, [128, -650], [150, -340]), true); C.lip(c, w.x - 60, w.y + 1, 60, 3, 0.35 + 0.4 * opened(t)); }
-            kept(c, 'p' + w.id, 'n' + n, [W.x - 300, w.y - 620, 600, 690], (k) => put(k, W.x, w.y, w.s, (q) => who.pose(q, W.p, 'lit'), w.flip), 1.05); C.lip(c, W.x + 2, w.y + 5, 104, w.x % 4, w.x < 860 ? 0.9 : 0.35 + 0.4 * opened(t));
+            kept(c, 'p' + w.id, 'n' + n, [W.x - 330, w.y - 620, 660, 690], (k) => put(k, W.x, w.y, w.s, (q) => { const paint = (e, p) => (w.id === 'smith' ? smith(e, p) : who.pose(e, p, 'lit')); paint(q, W.p); gild(q, w, W.p, Math.min(1, opened(t) * 1.1), w.id === 'keeper' ? (e, p) => GOLD().pose(e, p, 'lit') : paint); }, w.flip), 1.05); if (w.id === 'smith' && t > 52.05) { const [a, b] = W.p.mids, l = Math.hypot(b[0] - a[0], b[1] - a[1]); C.lip(c, w.x + (b[0] + (b[0] - a[0]) / l * 352) * 1.04 * w.s, w.y + (b[1] + (b[1] - a[1]) / l * 352) * 1.04 * w.s + 4, 72, 2, 0.9); } C.lip(c, W.x + 2, w.y + 5, 104, w.x % 4, w.x < 860 ? 0.9 : 0.35 + 0.4 * opened(t));
         }
     }
+    // where the mouth of each is at t, on the picture: the breath starts before it
+    const mouth = (w, t) => { const n = Math.floor((t - T0) * 12 + 1e-6), d = w.flip ? -1 : 1, W = w.id === 'woodcutter' ? woodcutter(w, n, t) : { x: w.x, p: w.id === 'girl' ? null : worker(w, n, t) }; if (!W.p) return [w.x + 62, w.y - 250 * w.s / 0.362]; const s = w.s * (PEOPLE[w.id]?.() ?? Neighbours[w.id]).D.s; return [W.x + d * (W.p.neck[0] + 128) * s, w.y + (W.p.neck[1] + 26) * s]; };
     // the conductor and the child, inside the door and on its steps. In the units of the cast, from the floor of the door
     const FLOOR = C.CAM.D3.p(0.2, 0, -0.06), CS = C.CAM.D3.near(0.2, 0) * 1.75 / 1190, STEP = [C.CAM.D3.p(-0.14, 0, 0), C.CAM.D3.p(-0.12, -0.27, 0.16), C.CAM.D3.p(-0.12, -0.56, 0.36)];
     const inner = (flip, w = 1) => { const L = F.light({ to: [0.1, -1], w, cool: 0.15 }); return flip ? F.flip(L) : L; };
@@ -202,30 +242,34 @@ q.restore();
         put(c, x, y, s, (q) => Passengers.child.pose(q, { ...base, t: n / 12, neck: [44 + 12 * d, -946 + 14 * d], feet: [[-46 - 20 * d, -20 * up, 0], [80 + 10 * d, 40 * up, 0.3 * up]], horse: 'far', near: { at: F.u.lp([60, -620], wrist([x + 8, y - 150], meet(t), [x, y], KS), k), s: 1, kind: k > 0.4 ? 'flat' : 'hang', rot: k > 0.4 ? 0.25 : 0 }, L: inner(false, 0.9), head: { rot: 0.04, look: t < 53.4 ? [-2.4, 0.8] : t < 53.6 ? [3, -2.4] : [-1.5, 2.6], mouth: t > 53.8 ? 'smile' : 'shut', brow: -4, blink: n === 40 ? 1 : 0 } }, 'lit'));
     }
 
+    let was = null;
     root.Shots.D3 = (g, t, env) => {
         const id = 'D3', n = Math.floor((t - T0) * 12 + 1e-6), tw = T0 + n / 12, u = seg(t, 50, 54.2), storm = Film.storm(t), { dug } = C.dig(id, tw), open = opened(t), z = 1 + 0.06 * u;
         const G = GL, iron = [[STAND[0][0], 690, 390, 1], [650, 660, 430, 1], [STAND[1][0] - 40, 500, 330, 1]], snow = [[STAND[0][0], 780, 330, 1], [646, 800, 400, 1], [STAND[1][0] - 20, 590, 330, 1]];
         g.save(); camera(g, 1010, 540, z, -16 * u, 0);
-        C.back(g, id); C.smoke(g, t, id, 0.8); windows(g, id, t, n, { key: 'D' + (t > 52.6 ? 1 : 0) + (t > 52.3 ? 1 : 0), res: 0.42, look: t > 52.6 ? [2.8, 0.6] : [1.6, 1.8], glad: t > 52.6, gone: t > 52.3 });
+        C.back(g, id); C.smoke(g, t, id, 0.8); const panes = (gone) => windows(g, id, t, n, { key: 'D' + (t > 52.6 ? 1 : 0), res: 0.42, look: t > 52.6 ? [2.8, 0.6] : [1.6, 1.8], glad: t > 52.6, gone }), left = seg(t, 52.3, 52.7);
+        // the child goes from the glass and the frost closes over the place he had wiped, by degrees: at the end it is a window like the others
+        if (left > 0 && left < 1) { panes(false); const q = (was ??= document.createElement('canvas')).getContext('2d'); was.width = g.canvas.width; was.height = g.canvas.height; q.drawImage(g.canvas, 0, 0); panes(true); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1 - ease(left); g.drawImage(was, 0, 0); g.restore(); } else panes(left >= 1);
         C.side(g, id, iron);
         C.halo(g, t, id); C.leak(g, t, id, 0.8);
         C.door(g, id, open, 0.45);
         C.drift(g, dug, id, snow); C.near(g, id, snow); C.spill(g, id, open);
+        // the ice round the door breaks
+        C.toss(g, t - 52.5, { x: 1100, y: 380, vx: 40, vy: -60, n: 6, size: 8, spread: 60, dust: 0.5, ground: 800, warm: 1, seed: 'ice', g: 2600 }); C.toss(g, t - 52.52, { x: 950, y: 262, vx: 10, vy: -40, n: 7, size: 11, spread: 110, dust: 0.5, ground: 800, warm: 1, seed: 'ice2', g: 2600 });
         if (open > 0.04) { g.save(); g.clip(C.doorway(id)); kept(g, 'inside', 'n' + n, [900, 220, 260, 500], (c) => { if (tw >= 53 && tw < 53.7) child(c, n, tw); conductor(c, n, tw); }, 1.1); g.restore(); if (open < 0.75) C.door(g, id, open, 0.45); }
         if (tw >= 53.7) kept(g, 'steps', 'n' + n, [880, 380, 240, 420], (c) => child(c, n, tw), 1.1);
         C.lantern(g, ...STAND[1], t, 1);
-        const box = [-60, 260, 1720, 680], all = kept(g, 'folk', 'n' + n, box, (c) => folk(c, n, tw), 1.05);
-        if (open > 0.03) { // the gold on them: only where they are, stronger the nearer to the door
-            g.save(); for (const [mode, al, r, col] of [['soft-light', 0.62, 760, '#ffb050'], ['lighter', 0.14, 460, '#e07a20']]) { g.globalCompositeOperation = mode; g.globalAlpha = al * Math.min(1, open * 1.3); kept(g, 'gold' + mode, 'n' + n, box, (c) => { c.drawImage(all, box[0], box[1], box[2], box[3]); c.globalCompositeOperation = 'source-in'; const G = c.createRadialGradient(...DOOR, 60, ...DOOR, r); G.addColorStop(0, col); G.addColorStop(0.45, col + 'a0'); G.addColorStop(1, col + '00'); c.fillStyle = G; c.fillRect(...box); }, 1.05); } g.restore();
-        }
+        // snow in the air: each load leaves the blade where the blade is, goes up over the heads and comes down behind the row: never before a face
+        for (const w of ROW) if (w.c) for (let k = -1; k < 3; k++) { const out = w.c + (k + 0.735 - 0.36) * w.T, { stop } = turnOf(w, t); if (out > stop - 0.01 || (w.id === 'woodcutter' && out > 51.96)) continue; const b = blade(0.735, w.id), d = w.flip ? -1 : 1;
+            C.toss(g, t - out, { x: w.x + d * b[0] * w.s, y: w.y + b[1] * w.s - 14, vx: (d * ({ smith: -560, keeper: -150 }[w.id] ?? -330) + 50 * Math.sin(w.x + k)) * w.s / 0.361, vy: (-1040 - 90 * Math.sin(w.x * 3 + k)) * (w.s / 0.361) ** 0.5, n: 9, size: 12, spread: 100, ground: w.y - 8, warm: 0.65, seed: w.id + k }); }
+        const enter = (own) => { for (const w of ROW) if (w.c && own === ['keeper', 'woodcutter', 'smith', 'boy'].includes(w.id)) for (let k = -1; k < 3; k++) { const into = w.c + k * w.T, { stop } = turnOf(w, t), d = w.flip ? -1 : 1, e = blade(0.36, w.id); if (into < stop && !(w.id === 'woodcutter' && into > 51.96)) C.toss(g, t - into, { x: w.x + d * e[0] * w.s, y: w.y + e[1] * w.s, vx: d * 30, vy: -190, n: 3, size: 6, ground: w.y + 4, warm: 0.6, seed: 'i' + w.id + k }); } };     // a blade goes in: those at the wall behind everybody
+        enter(false);
+        // breath: born before the mouth, and behind everybody, so that it veils nobody's face
+        ROW.forEach((w, i) => { for (const a of [50.5 + i * 0.13, 51.5 + i * 0.11, 52.75 + i * 0.05, 53.6 + i * 0.04]) if (t >= a) { const [x, y] = mouth(w, a); C.breath(g, t - a, x, y, w.flip ? -1 : 1, 0.62 * w.s / 0.5, w.id + a); } });
+        const box = [-60, 260, 1720, 680]; kept(g, 'folk', 'n' + n, box, (c) => folk(c, n, tw), 1.05);
         for (const [x, y] of G) Film.lantern(g, x, y, 230, 0.3 * Film.flick(t, x)); C.lantern(g, ...STAND[0], t, 0);
-        // snow in the air: each load leaves the blade where the blade is
-        for (const w of ROW) if (w.c) for (let k = -1; k < 3; k++) { const out = w.c + (k + 0.735 - 0.36) * w.T, { stop } = turnOf(w, t); if (out > stop - 0.01 || (w.id === 'woodcutter' && out > 51.96)) continue; const b = blade(0.735, w.id), d = w.flip ? -1 : 1, into = w.c + k * w.T, e = blade(0.36, w.id);
-            C.toss(g, t - out, { x: w.x + d * b[0] * w.s, y: w.y + b[1] * w.s - 14, vx: (d * -330 + 50 * Math.sin(w.x + k)) * w.s / 0.361, vy: (-1040 - 90 * Math.sin(w.x * 3 + k)) * (w.s / 0.361) ** 0.5, n: 9, size: 12, spread: 100, ground: w.y + 26, warm: 0.65, seed: w.id + k }); C.toss(g, t - into, { x: w.x + d * e[0] * w.s, y: w.y + e[1] * w.s, vx: d * 30, vy: -190, n: 3, size: 6, ground: w.y + 4, warm: 0.6, seed: 'i' + w.id + k }); }
-        { const w = ROW.find((v) => v.id === 'keeper'), b = blade(0.68, 'keeper'); C.toss(g, t - 53.12, { x: w.x + b[0] * w.s, y: w.y + b[1] * w.s, vx: 40, vy: 10, n: 7, size: 11, ground: w.y + 10, warm: 0.8, seed: 'let' }); }
-        // the ice round the door breaks
-        C.toss(g, t - 52.5, { x: 1100, y: 380, vx: 70, vy: -60, n: 6, size: 8, ground: 800, warm: 1, seed: 'ice', g: 1700 }); C.toss(g, t - 52.52, { x: 950, y: 262, vx: -60, vy: 20, n: 7, size: 11, ground: 800, warm: 1, seed: 'ice2', g: 1700 });
-        ROW.forEach((w, i) => { const s = w.s / 0.5, h = w.id === 'boy' || w.id === 'girl' ? 250 : 372; for (const a of [50.5 + i * 0.13, 51.5 + i * 0.11, 52.75 + i * 0.05, 53.6 + i * 0.04]) C.breath(g, t - a, w.x + (w.flip ? -1 : 1) * 62, w.y - h * w.s / 0.362, w.flip ? -1 : 1, 0.62 * s, w.id + a); });
+        enter(true);
+        { const w = ROW.find((v) => v.id === 'keeper'), b = blade(0.68, 'keeper'); C.toss(g, t - 53.12, { x: w.x + b[0] * w.s, y: w.y + b[1] * w.s, vx: 40, vy: 10, n: 7, size: 11, dust: 0.35, ground: w.y + 10, warm: 0.8, seed: 'let' }); }
         C.powder(g, t, id, storm); g.restore();
         Film.snow(g, t, env, { wind: storm, fall: 0.75, n: 280, warm: [[1010 - 16 * u, 560, 420 * open], [646, 700, 220]] });
         g.save(); camera(g, 1010, 540, 1 + 0.1 * u, -30 * u, 0); C.front(g, id); g.restore();

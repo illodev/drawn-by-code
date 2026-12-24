@@ -741,14 +741,14 @@
         for (let i = 0; i < 3; i++) { const u = (((t * 0.8 + i / 3) % 1) + 1) % 1, [x, y] = c.p(lerp(0.9, -0.3, u), crest(id, lerp(0.9, 0.1, u), 0) + 0.05, 0.1); g.save(); g.globalAlpha *= 0.6 * k * Math.sin(Math.PI * u); g.translate(x, y); g.rotate(0.12); g.scale(0.5, 0.5); veilOf(i).draw(g); g.restore(); }
     }
     // snow off a shovel or out of two hands. tau: seconds since it was let go; it lands on y = o.ground
-    // o = { x, y, vx, vy (units a second), n, size, ground, seed, g (2400: gravity where a man is 430 tall) }
+    // o = { x, y, vx, vy (units a second), n, size, ground, seed, g (2400: gravity where a man is 430 tall), spread, warm, dust (1.6: seconds its powder hangs) }
     function toss(g, tau, o) {
         if (tau < 0 || tau > 1.6) return; const r = Motion.rng('toss' + o.seed), G = o.g ?? 2400, n = o.n ?? 7, sz = o.size ?? 11, gy = o.ground ?? 860;
         const sd = o.spread ?? 30, fly = (vx, vy, x, y, gy) => { const D = vy * vy + 2 * G * Math.max(0, gy - y), land = (-vy + Math.sqrt(D)) / G, q = Math.min(tau, land); return [x + vx * q, y + vy * q + G * q * q / 2, tau - land]; };
         // the powder first: it is lighter, the air stops it
-        g.save(); g.fillStyle = '#d6eef8'; for (let i = 0; i < 150; i++) { const a = r(), vx = o.vx * (0.25 + 0.8 * a) + 90 * (r() - 0.5), vy = o.vy * (0.3 + 0.8 * r()), dr = (1 - Math.exp(-3.2 * tau)) / 3.2, x = o.x + 14 * (r() - 0.5) + vx * dr - 60 * tau * tau, y = o.y + 10 * (r() - 0.5) + vy * dr + 130 * tau * tau; g.globalAlpha = 0.75 * (1 - tau / 1.6) ** 1.6 * (y < gy ? 1 : 0); P.dot(g, x, y, 0.5 + 1.1 * r() ** 2); } g.restore();
+        g.save(); g.fillStyle = '#d6eef8'; const life = o.dust ?? 1.6; for (let i = 0; i < 150; i++) { const a = r(), vx = o.vx * (0.25 + 0.8 * a) + 90 * (r() - 0.5), vy = o.vy * (0.3 + 0.8 * r()), dr = (1 - Math.exp(-3.2 * tau)) / 3.2, x = o.x + 14 * (r() - 0.5) + vx * dr - 60 * tau * tau, y = o.y + 10 * (r() - 0.5) + vy * dr + 130 * tau * tau; g.globalAlpha = 0.75 * Math.max(0, 1 - tau / life) ** 1.6 * (y < gy ? 1 : 0); P.dot(g, x, y, 0.5 + 1.1 * r() ** 2); } g.restore();
         for (let i = 0; i < n; i++) { const [x, y, d] = fly(o.vx * (0.82 + 0.36 * r()) + 2 * sd * (r() - 0.5), o.vy * (0.7 + 0.5 * r()), o.x + sz * 2.4 * (r() - 0.5), o.y + sz * (r() - 0.5), gy + 26 * (r() - 0.5)), s = sz * (0.35 + 0.75 * r() ** 1.5), sp = 7 * (r() - 0.5);
-            if (d < 0) clod(g, x, y, s, o.seed + 'c' + i, sp * tau, o.warm ?? 0); else if (d < 0.4) { g.save(); g.globalAlpha *= 0.7 * (1 - d / 0.4); g.fillStyle = '#cdeaf5'; for (let j = 0; j < 9; j++) { const a = Math.PI * (1 + r()), q = s * (0.5 + 5 * d) * (0.2 + r()); P.dot(g, x + Math.cos(a) * q * 1.5, y + Math.sin(a) * q * 0.7, s * (0.05 + 0.1 * r() ** 2)); } g.restore(); } }
+            if (d < 0) clod(g, x, y, s, o.seed + 'c' + i, sp * tau, o.warm ?? 0); else if (d < 0.4) { const e = Motion.rng('land' + o.seed + i); g.save(); g.globalAlpha *= 0.7 * (1 - d / 0.4); g.fillStyle = '#cdeaf5'; for (let j = 0; j < 9; j++) { const a = Math.PI * (1 + e()), q = s * (0.5 + 5 * d) * (0.2 + e()); P.dot(g, x + Math.cos(a) * q * 1.5, y + Math.sin(a) * q * 0.7, s * (0.05 + 0.1 * e() ** 2)); } g.restore(); } }
     }
     // the light in the windows breathes: multiply a glow, or a window's `light`, by it
     const breathe = (t, i = 0) => 0.94 + 0.035 * Math.sin(t * 1.7 + i * 2.1) + 0.025 * Math.sin(t * 4.3 + i * 1.3);
