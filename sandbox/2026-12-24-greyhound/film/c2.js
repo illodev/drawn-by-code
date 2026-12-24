@@ -488,7 +488,7 @@
     const HELD = [-49, -4], held = (g, x, y, z, t, dir, tilt, o) => { g.save(); g.translate(x, y); g.scale(dir, 1); g.rotate(tilt); drone(g, -HELD[0] * z, -HELD[1] * z, z, t, { ...o, held: 1, broken: 1 }); g.restore(); };
     const L_TOPX = { ...L_TOP, light: [0.22, -0.86, 0.34], rim: [0.2, -0.98] };
     // [beat of the bite, drone x, y, size, coat, direction, scale of the dog, gallop lag]
-    const HUNT = [[1, 610, 212, 1.9, 'white', 1, 1.75, 0], [2, 1130, 190, 1.8, 'black', -1, 1.75, 0.3], [3, 330, 236, 1.75, 'fawn', 1, 1.65, 0.6], [4, 880, 150, 1.6, 'brindle', 1, 1.7, 0.1], [5, 1330, 226, 1.8, 'blue', -1, 1.7, 0.8], [6, 760, 200, 2.0, 'white', 1, 1.85, 0]];
+    const HUNT = [[1, 610, 212, 1.9, 'white', 1, 1.75, 0], [2, 1130, 190, 1.8, 'black', -1, 1.75, 0.3], [3, 330, 236, 1.75, 'fawn', 1, 1.65, 0.6], [4, 880, 150, 1.6, 'brindle', 1, 1.7, 0.1], [4.5, 1330, 226, 1.8, 'blue', -1, 1.7, 0.8], [5, 760, 200, 2.0, 'white', 1, 1.85, 0]];
     const OFF = 0.62, RUN = 1050;
     const hunter = (g, t, b, e, i, GY) => {
         const [n, dx, dy, z, coat, dir, k, lag] = e, u = b - n; if (u < -1.9 || u > 2.2) return; const m = mouth('leap'), R0 = -0.10, c0 = cos(dir * R0), s0 = sin(dir * R0), hx = dir * m[0] * k, hy = m[1] * k, bx = dx - dir * 49 * z - (hx * c0 - hy * s0), by = dy - 4 * z - (hx * s0 + hy * c0); let pose, x, y, rot = 0;
@@ -517,9 +517,22 @@
         if (u >= 0) { strike(g, G[0], G[1], u / 0.62, 60, 760, 'close', ['#ffffff', '#bfefff', '#ffd27a']); bits(g, u * 1.4, G[0], G[1], 2.4, 'c'); if (u < 0.22) flare(g, G[0], G[1], 900 * (1 - u / 0.22), 1); }
         embers(g, t, { n: 24, seed: 'bc' });
     };
+    // after the last one: the picture of C28 again with nothing left in the sky. Back to front: the night, red on the left · the
+    // pack, standing, their heads up · what is left of the drones, smoking; one lamp on the ground that dies · she over the puppy
+    const WRECK = [[250, 856, 1.5, 0.22, 0], [1240, 866, 1.9, -0.18, 1], [1480, 800, 1.2, 0.3, 0], [440, 782, 1.0, -0.26, 0]];
+    const won = (g, env, t, b) => about(g, 800, 640, 1.0 + 0.035 * b, () => {
+        night(g, env, -14 * b); { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = 'rgba(112,112,170,.62)'; g.fillRect(-100, -100, 1800, 1100); g.restore(); } glow(g, 0, 620, 900, '#ff5a22', 0.42);
+        const lamp = b < 0.9 ? (rng('dying' + floor(t * 12 + 1e-6))() > 0.35 ? 0.9 - 0.5 * b : 0.15) : 0, up = smooth(0.1, 0.9, b);
+        for (const [i, [x, y, k, coat, pose, fl]] of BEHIND.entries()) { const p = dog('stand', { k, coat, ...(fl ? L_TOPX : L_TOP), head: { rot: -0.34 * up + 0.03 * sin(t * 3 + i), ear: b > 0.3 + 0.12 * i ? 'prick' : 'back' } }); Cast.shadow(g, p, x, y, k, { flip: fl, lay: 0.12, lean: 0.5, color: '#04060f', alpha: 0.6 }); Cast.put(g, p, x, y, k, { flip: fl, mul: ['#6f78b4', 0.6] }); }
+        if (lamp) glow(g, 1200, 860, 420, '#bfe6ff', 0.6 * lamp);
+        for (const [i, [x, y, z, a, on]] of WRECK.entries()) { g.save(); g.globalAlpha = 0.6; g.fillStyle = '#05060f'; g.beginPath(); g.ellipse(x + 10, y + 9 * z, 62 * z, 9 * z, 0, 0, TAU); g.fill(); g.restore(); drone(g, x, y - 6 * z, z, t, { tilt: a, broken: 1, held: 1, lamp: on ? lamp : 0 }); const r = rng('wreck' + i); for (let j = 0; j < 9; j++) { const q = (t * 0.5 + r()) % 1, X = x + 20 * (r() - 0.5) + 46 * q * sin(q * 5 + i), R = (26 + 74 * q) * z * 0.7, Y = y - 10 * z - 250 * q * z * 0.7, a = 0.34 * (1 - q) * min(1, q * 6), G = g.createRadialGradient(X, Y, 0, X, Y, R); G.addColorStop(0, `rgba(150,140,178,${a})`); G.addColorStop(0.5, `rgba(140,132,172,${a * 0.55})`); G.addColorStop(1, 'rgba(130,124,166,0)'); g.fillStyle = G; g.fillRect(X - R, Y - R, 2 * R, 2 * R); } }
+        const k = 2.5, X = 800, Y = 806, p = dog('stand', { k, ...L_TOP, head: { rot: -0.30 * up, ear: b > 0.2 ? 'prick' : 'back' } }), P = dog('pupStand', { k, ...L_TOP });
+        Cast.shadow(g, p, X, Y, k, { lay: 0.11, lean: 0.5, color: '#04060f', alpha: 0.62 }); Cast.put(g, P, X - 30, Y - 3, k * 0.86); Cast.put(g, p, X, Y, k, { mul: ['#a9a8dc', 0.45] });
+        embers(g, t, { n: 46, seed: 'won', v: 0.1 });
+    });
     add('C31', (g, s, sh, env, t) => {
-        const b = beatIn(sh, t); if (b > 3.52 && b < 4.6) return biteClose(g, env, t, b);
-        const GY = 846, dead = HUNT.filter((e) => b >= e[0]).length, last = smooth(6, 6.3, b), hit = exp(-6 * (b - floor(b))) * (b >= 1 ? 1 : 0), r = rng('k31' + floor(t * 12 + 1e-6)), pan = 40 - 22 * b; g.translate((r() - 0.5) * 12 * hit, (r() - 0.5) * 12 * hit);
+        const b = beatIn(sh, t); if (b > 3.52 && b < 4.42) return biteClose(g, env, t, b); if (b >= 6) return won(g, env, t, b - 6);
+        const GY = 846, dead = HUNT.filter((e) => b >= e[0]).length, last = smooth(5, 5.3, b), hit = exp(-6 * (b - floor(b))) * (b >= 1 ? 1 : 0), r = rng('k31' + floor(t * 12 + 1e-6)), pan = 40 - 22 * b; g.translate((r() - 0.5) * 12 * hit, (r() - 0.5) * 12 * hit);
         const at = HUNT.map(([, x, y], i) => [x + 14 * sin(t * 1.7 + i * 2), y + 9 * sin(t * 2.3 + i)]), foot = (i) => at[i][0] + 34 * sin(t * 1.3 + i);
         about(g, 800, 640, 1.02 + 0.05 * smooth(0, 7, b) + 0.02 * hit, () => {
             night(g, env, pan, 190); { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(${mix(150, 92, dead / 6)},${mix(160, 88, dead / 6)},${mix(206, 148, dead / 6)},.7)`; g.fillRect(-100, -100, 1800, 1100); g.restore(); } glow(g, 40, 640, 640, '#ff5a22', 0.2 + 0.05 * dead);
@@ -528,7 +541,7 @@
         });
         beams(g, env, t, HUNT.map(([n, , , z], i) => ({ s: lampOf(at[i][0], at[i][1], z), l: [foot(i) - 126, GY + 6], r: [foot(i) + 126, GY + 6], a: b < n ? 0.75 : 0 })), 0.72, 1.1, 0.3);
         HUNT.forEach(([n, , , z], i) => { if (b >= n) return; const fear = smooth(-1, 0, b - n); drone(g, at[i][0], at[i][1] - 12 * fear, z, t, { tilt: 0.06 * sin(t * 3 + i) + 0.12 * fear * sin(t * 20) }); const [lx, ly] = lampOf(at[i][0], at[i][1] - 12 * fear, z); flare(g, lx, ly, 130, 1); });
-        HUNT.forEach((e, i) => { if (i !== 3) hunter(g, t, b, e, i, GY); else if (b > 4.6) hunter(g, t, b, e, i, GY); }); HUNT.forEach((e, i) => { if (i !== 3) bits(g, b - e[0], e[1], e[2], 1.1, i); });
+        HUNT.forEach((e, i) => { if (i !== 3) hunter(g, t, b, e, i, GY); else if (b > 4.42) hunter(g, t, b, e, i, GY); }); HUNT.forEach((e, i) => { if (i !== 3) bits(g, b - e[0], e[1], e[2], 1.1, i); });
         embers(g, t, { n: 20 + 6 * dead, seed: 'c31', v: 0.1 }); if (last > 0) { g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgba(120,108,160,${0.42 * last})`; g.fillRect(-20, -20, 1640, 940); g.restore(); }
     });
 })();
