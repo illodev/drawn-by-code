@@ -17,7 +17,7 @@
         D1: [42, 45.75], D2: [45.75, 50.25], D3: [50.25, 54], D4: [54, 57.75],
         E1: [57.75, 63], E2: [63, 69], E3: [69, 75],
     };
-    const MOOD = { A2: 'hut', A3: 'hut', E2: 'hall' };
+    const MOOD = { A2: 'hut', A3: 'hut', D1: 'lights', D2: 'lights', D3: 'lights', D4: 'lights', E2: 'hall' };
     const twos = (t) => Math.floor(t * 12 + 1e-6) / 12;
     const flick = (t, ph = 0) => 1 + 0.05 * Math.sin(twos(t) * 23 + ph) + 0.04 * Math.sin(twos(t) * 37 + 1 + ph * 2.3);
     const storm = (t) => Ease.lerp(1, 0.1, Ease.inOut(Ease.seg(t, 39, 60)));
@@ -55,6 +55,7 @@
     // bloom from the picture itself, a vignette, the tooth of the paint
     const LOOK = {
         night: { v: ['#ffffff', '#c9d6e6', '#5d7391'], foot: '#5f86ad', bloom: 0.3 },
+        lights: { v: ['#ffffff', '#dbe3ec', '#7d90ab'], foot: '#c3ccd6', bloom: 0.34 },       // the night with gold low in the frame: a blue foot would turn it khaki
         hut: { v: ['#ffffff', '#ecd9c4', '#8a6a58'], foot: '#c49a7c', bloom: 0.26 },
         hall: { v: ['#ffffff', '#f2e0c8', '#a07a5c'], foot: '#d2ab86', bloom: 0.28 },
     };
