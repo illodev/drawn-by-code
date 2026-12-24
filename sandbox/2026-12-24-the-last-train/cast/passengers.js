@@ -37,6 +37,19 @@
     const SKIN = (o = {}) => ({ base: '#74505f', hearth: '#6d3d30', warm: '#dd8f6c', hot: '#ffc793', blood: '#e0512f', nose: '#ff9d6e', noseHot: '#ffd29c', deep: '#7c3344', shade: '#8a4650', sock: '#a5646a', line: '#5a2c3c', local: '#dfaf9d', lip: '#a5614f', lipLit: '#ee9c78', ...o });
     const HAIR = (o = {}) => ({ base: '#8f95b4', warm: '#f0d6be', hot: '#fff2dc', line: '#4c4c70', lite: '#e8e4ea', cool: '#b9c6ea', local: '#d6d4dc', hearth: '#a08672', ...o });
 
+    // A lid is not a form: it is the face, as the face is lit there. On it goes only multiplied shade (never paler than the skin):
+    // the crease and the hollow above it. arc: the upper edge of the eye, left to right; ry: half the eye's height; clip: the face
+    function lidShade(g, clip, arc, ry) {
+        const px = Math.hypot(g.getTransform().a, g.getTransform().b), band = (k) => shape([...arc, ...arc.slice(1, -1).reverse().map(([x, y]) => [x, y + k])]);
+        g.save(); if (clip) g.clip(shape(clip)); g.globalCompositeOperation = 'multiply';
+        g.filter = `blur(${ry * 0.2 * px}px)`; g.globalAlpha = 0.3; g.fillStyle = '#b07a72'; g.fill(band(ry * 0.45));
+        g.filter = `blur(${1.1 * px}px)`; g.globalAlpha = 0.5; g.fillStyle = '#8a4a4a'; g.fill(band(Math.min(3, ry * 0.15))); g.restore();
+    }
+    // what lies under the lash line (the eye is drawn only there, so nothing shows through the lid)
+    function underLash(g, q, m = 6) { const p = new Path2D(), a = q[0], b = q[q.length - 1]; p.moveTo(a[0] - m, a[1] + m); q.forEach((c) => p.lineTo(c[0], c[1])); p.lineTo(b[0] + 6, b[1] + 6); p.lineTo(b[0] + 6, b[1] + 90); p.lineTo(a[0] - m, a[1] + 90); g.clip(p); }
+    // the nose hides the eyeball where it is in front of it, also at its root, where its own paint fades out
+    function offNose(g, nose) { if (!nose) return; const q = new Path2D(); q.rect(-600, -800, 1300, 1400); q.addPath(shape(nose)); g.clip(q, 'evenodd'); }
+
     function kit(g, h, mode, S) {
         const f = F.painter(g, mode), lit = f.lit, L = h.L ?? F.light({ to: [1, -0.2], w: 0.8 }), D = L.d, w = clamp(L.w), cool = clamp(L.cool ?? 1), low = clamp(D[1] * 1.3);     // low: the light comes from below
         const base = mix(S.hearth, S.base, cool), look = h.look ?? [0, 0], kind = h.mouth ?? 'shut', smile = kind === 'smile' ? 1 : 0, blink = clamp(h.blink ?? 0), dy = h.brow ?? 0;
@@ -50,13 +63,13 @@
         K.ln = ln;
         // o: { W: how far the light walks over it, blush: [[x, y, rx, ry, a]], sock: [[x, y, rx, ry]], hat: pts, nose: pts (it throws a shade), dark: [[pts, blur, a]], more }
         K.face = (pts, o = {}) => {
-            hole = o.nose ?? null; const W = o.W ?? 74;
+            hole = o.nose ?? null; K.clip = pts; const W = o.W ?? 74;
             f(pts, base, [
                 E(W * 1.2, S.warm, 1, W * 0.22, { spray: 0.12 }), E(W * 0.55, S.hot, 0.75, W * 0.2),
                 ...(o.lit ?? []).map(([m, a = 0.8, b = 9]) => w > 0.02 && ({ mass: m, blur: b, color: S.warm, a: a * w })),
                 h.front && { mass: pts, blur: 14, color: S.warm, a: 0.75 * h.front },
                 ...(o.blush ?? []).map(([x, y, rx, ry, a = 0.6]) => ({ mass: ell(x, y, rx, ry), blur: Math.min(rx, ry) * 0.85, color: S.blood, a: a * 0.72 * (0.45 + 0.55 * w) })),
-                ...(o.sock ?? []).map(([x, y, rx, ry, a = 0.6]) => mul(ell(x, y, rx, ry), 5, S.sock, a)),
+                ...(o.sock ?? []).map(([x, y, rx, ry, a = 0.6]) => mul(ell(x, y, rx, ry), lerp(5, 11, blink), S.sock, a * lerp(0.85, 0.45, blink))),
                 o.hat && K.hat && mul(o.hat, 7, '#5b2f48', 0.95 * (1 - 0.75 * low) * (h.shade ?? 1)),
                 o.top && !K.hat && mul(o.top, 9, '#7b4550', 0.6 * (1 - low)),
                 o.nose && mul(shift(o.nose.filter((p) => p[1] > (o.noseCut ?? -128)), -D[0] * 13, -D[1] * 12 + 4 * (1 - low)), 5, S.shade, 0.8 * (0.35 + 0.65 * w)),
@@ -71,17 +84,25 @@
         // e: { x, y, rx, ry, a: tilt, drop: how heavy the lid is, sq: how high the lower one, pr: pupil, near, bags: n }
         K.eye = (e) => {
             const { x, y, rx, ry } = e, ca = Math.cos(e.a ?? 0), sa = Math.sin(e.a ?? 0), at = (u, v, k) => [x + u * rx * ca - v * ry * sa, y + u * rx * sa + v * ry * ca, k], arc = (k) => Math.sqrt(Math.max(0, 1 - k * k));
-            const up = clamp(lerp(e.drop ?? 0.12, 1, blink)), sq = clamp((e.sq ?? 0) + 0.2 * smile) * (1 - blink), white = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.2832, c = Math.cos(a), s = Math.sin(a); return at(Math.sign(c) * Math.abs(c) ** 0.92, Math.sign(s) * Math.abs(s) ** 0.96); });
+            const up = clamp(lerp(e.drop ?? 0.12, lit ? 0.86 : 1, blink)), sq = clamp((e.sq ?? 0) + 0.2 * smile) * (1 - blink), white = Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.2832, c = Math.cos(a), s = Math.sin(a); return at(Math.sign(c) * Math.abs(c) ** 0.92, Math.sign(s) * Math.abs(s) ** 0.96); });
             const lid = (v) => (k) => lerp(-arc(k), arc(k), v);
+            const lash = Array.from({ length: 17 }, (_, i) => { const k = Math.sin((i / 16 - 0.5) * Math.PI); return at(k * 1.02, lerp(lid(up)(k), 0.2 + 0.58 * (1 - k * k), blink ** 2)); });
             const go = () => {
+                g.save(); if (lit) { underLash(g, lash); offNose(g, hole); }
+                if (!lit || blink < 0.9) {
                 f(white, mix(e.near ? '#c6c0ce' : '#d6c8c6', '#cfa68c', 1 - cool), [E(rx * 0.95, '#fff3dc', 0.95, rx * 0.3), mul([at(-1.3, -1.4), at(1.3, -1.4), at(1.2, lid(up)(0.8) + 0.3), at(0.4, lid(up)(0.4) + 0.5), at(-0.5, lid(up)(0.5) + 0.62), at(-1.2, 0.7)], ry * 0.22, '#7a78a0', 0.72 * (1 - 0.6 * low))], { local: '#f7f3ea', grain: 0.1 });
                 const [pw, ph] = e.pr ?? [rx * 0.33, ry * 0.4], cx = x + (e.cx ?? 0) + look[0], cy = y + (e.cy ?? 1) + look[1];
                 g.save(); g.clip(shape(white)); dot(g, cx, cy, pw, ph, 0.05, lit ? '#1a1016' : '#1b1b16'); if (lit) dot(g, cx + pw * 0.4 * Math.sign(D[0] || 1), cy - ph * 0.42, pw * 0.3, ph * 0.24, 0, '#fff6e0'); g.restore();
+                }
+                g.restore();
                 if (sq > 0.04) { const v = (k) => lerp(arc(k), -arc(k), sq * 0.8); f([at(-1.08, 0.25, 1), at(-0.6, v(0.6)), at(0, v(0)), at(0.6, v(0.6)), at(1.08, 0.2, 1), at(0.7, 1.15), at(0, 1.4), at(-0.7, 1.15)], mix(base, S.shade, 0.3), [E(12, S.warm, 0.9, 4), { edge: [0, -1.8], blur: 0.8, color: '#4a2030', a: 0.6 }], { local: S.local, grain: 0.12, fade: [x, y + ry * 1.36, x, y + ry * 0.9] }); }
                 const v = lid(up);
-                f([at(-1.14, 0.06 + up * 0.25, 1), at(-0.84, -0.82), at(0, -1.36), at(0.84, -0.84), at(1.14, 0.03 + up * 0.25, 1), at(0.72, v(0.72)), at(0.1, v(0.1) + 0.02), at(-0.6, v(0.6))], mix(base, S.shade, 0.35), [E(11, S.warm, 0.85, 4), { edge: [0, 2.1], blur: 0.8, color: '#24121a', a: 0.95 }], { local: mix(S.local, '#a8604f', 0.22), grain: 0.12, fade: [x, y - ry * 1.32, x, y - ry * 0.78] });
-                for (let i = 0; i < (e.bags ?? 1); i++) { const o = 1.2 + i * 0.42, r = 1 - i * 0.12; ln([at(-0.92 * r, o * 0.62), at(-0.3, o * 1.04), at(0.35, o * 1.06), at(0.9 * r, o * 0.72)], 2.3 - i * 0.5, S.line, (e.near ? 0.62 : 0.5) - i * 0.18, 0.5, 0); }
-                if (blink > 0.6) ln([at(-1, 0.2), at(0, 1), at(1, 0.16)], 3, '#24121a', 0.9, 0.5, 0.1);
+                if (lit) {
+                    lidShade(g, K.clip, Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1.12 + 0.76 * i / 8); return at(1.02 * Math.cos(a), 1.08 * Math.sin(a) + 0.24 * blink); }), ry);
+                    beside(() => ln(lash, clamp(ry * 0.14, 2.1, 2.8), '#24121a', 0.95, 0.4, 0.2));
+                } else f([at(-1.14, 0.06 + up * 0.25, 1), at(-0.84, -0.82), at(0, -1.36), at(0.84, -0.84), at(1.14, 0.03 + up * 0.25, 1), at(0.72, v(0.72)), at(0.1, v(0.1) + 0.02), at(-0.6, v(0.6))], mix(base, S.shade, 0.35), [E(11, S.warm, 0.85, 4), { edge: [0, 2.1], blur: 0.8, color: '#24121a', a: 0.95 }], { local: mix(S.local, '#a8604f', 0.22), grain: 0.12, fade: [x, y - ry * 1.32, x, y - ry * 0.78] });
+                for (let i = 0; i < (e.bags ?? 1); i++) { const o = 1.2 + i * 0.42, r = 1 - i * 0.12; beside(() => ln([at(-0.92 * r, o * 0.62), at(-0.3, o * 1.04), at(0.35, o * 1.06), at(0.9 * r, o * 0.72)], 2.3 - i * 0.5, S.line, (e.near ? 0.62 : 0.5) - i * 0.18, 0.5, 0)); }
+                if (!lit && blink > 0.6) ln([at(-1, 0.2), at(0, 1), at(1, 0.16)], 3, '#24121a', 0.9, 0.5, 0.1);
             };
             if (e.near && !e.cut) go(); else beside(go);
         };
@@ -234,6 +255,11 @@
     const right = (q, p, D) => { const T = q(D.torso), pt = skirtPt(q, p, D), S = (p.lower ?? 'stand') === 'stand' ? [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1].map((v) => pt(1, v)) : [];
         const at = (y, big) => { let b = null; const see = (P, Q) => { if ((P[1] - y) * (Q[1] - y) <= 0 && P[1] !== Q[1]) { const x = lerp(P[0], Q[0], (y - P[1]) / (Q[1] - P[1])); b = b === null ? x : big ? Math.max(b, x) : Math.min(b, x); } }; T.forEach((P, i) => see(P, T[(i + 1) % T.length])); if (big) S.forEach((P, i) => i && see(S[i - 1], P)); return b; };
         return { front: (y) => at(y, true) ?? q.pt([D.shF[0] - 20, -900])[0], back: (y) => at(y, false) }; };
+    // something small on the chest that the near arm covers by more than half is left out: the crumb of it that would show reads as dirt
+    const crumb = (q, p, D, [x, y], r = 13) => {
+        const T = armAt(q, p, D, true).T.pts, into = (X, Y) => { let c = false; for (let i = 0, j = T.length - 1; i < T.length; j = i++) { const A = T[i], B = T[j]; if ((A[1] > Y) !== (B[1] > Y) && X < (B[0] - A[0]) * (Y - A[1]) / (B[1] - A[1]) + A[0]) c = !c; } return c; };
+        let n = 0; for (let i = 0; i < 12; i++) if (into(x + r * Math.cos(i * Math.PI / 6), y + r * Math.sin(i * Math.PI / 6))) n++; return n > 5;
+    };
     // the far forearm once more, over what is in front of the trunk: the half of the sleeve beyond the elbow, the same to the pixel
     const fore = (g, q, p, D) => {
         const f = F.painter(g, MODE), { A, E, W } = armAt(q, p, D, false), a = unit(sub(W, E)), b = unit(sub(A, E)), n = unit(sub(a, b)), u = [-n[1], n[0]], at = (x, y) => [...add(add(E, u, x), n, y), 1];
@@ -241,7 +267,7 @@
         if (D.weave) onArm(g, q, p, D, (put, lo, hi, h) => D.weave(g)(put, lo, hi, h - 44), false); g.restore();
     };
     const arms = (p, D) => {
-        const h0 = p.far; if (!h0) return p; const q = F.spine(p.waist ?? [-17, -632], p.neck ?? [58, -950], p.bulge ?? -4);
+        const h0 = p.far ?? { at: [118 + (D.bow ? 40 : 0), -570], kind: 'hang', swing: 0 }, q = F.spine(p.waist ?? [-17, -632], p.neck ?? [58, -950], p.bulge ?? -4);
         if (h0.hug || p.tool) { const o = { ...p, far: p.tool && !h0.hug ? { ...h0, s: -1 } : h0 }, tool = p.tool; o.tool = (g, a, b) => { if (h0.hug) { tool(g, a, b); fore(g, q, o, D); } else { fore(g, q, o, D); tool(g, a, b); } }; return o; }
         if (h0.abs || h0.exact) return p;
         const A = q.pt(D.shF), [l1, l2] = D.arm.l, X = right(q, p, D), stand = (p.lower ?? 'stand') === 'stand', h = { ...h0, at: [...h0.at] };
@@ -603,10 +629,10 @@
         over(f, g, q, L, p) {
             const D = L.d;
             seam(f, g, q([[46, -930], [68, -800], [62, -596]]), L, '#160812', '#c08070');
-            for (const x of [22, 100]) for (let i = 0; i < 4; i++) button(f, q.pt([x + (x > 50 ? 22 : -6) * Math.sin(0.4 + i / 3 * 1.5), -866 + i * 72]), L, 10);
+            for (const x of [22, 100]) for (let i = 0; i < 4; i++) { const b = q.pt([x + (x > 50 ? 22 : -6) * Math.sin(0.4 + i / 3 * 1.5), -866 + i * 72]); if (!crumb(q, p, this, b)) button(f, b, L, 10); }
             // the ticket pouch, on a strap across his belly
             const st = q([[-104, -906], [-44, -820], [40, -716], [138, -626]]); line(g, st, 15, f.lit ? '#1c0f12' : '#3a2a26', 1, 0.5, 0.9); if (f.lit) line(g, shift(st, 3, -5), 2, '#c08a5a', 0.6 * clamp(L.w), 0.5, 0.6);
-            if (p.whistle !== false) { const a = q.pt([60, -900]), b = q.pt([104, -806]); if (f.mode !== 'line') { g.save(); g.strokeStyle = f.lit ? mix('#7a5a2c', '#ffdc90', 0.6 * clamp(L.w)) : '#d9a640'; g.lineWidth = 3; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(a[0] + 6, b[1] + 30, ...b); g.stroke(); g.restore(); } f(place([[-9, -14, 1], [9, -14, 1], [9, 8], [22, 10], [22, 24], [4, 28], [-10, 18]], b, 0.2), '#c98a2c', [{ mass: [[b[0], b[1] - 20], [b[0] + 24, b[1] - 20], [b[0] + 26, b[1] + 16], [b[0] + 6, b[1] + 10]], blur: 3, color: '#ffe7a8', a: Math.min(1, 0.25 + L.w) }], { local: '#d9a640' }); }
+            if (p.whistle !== false && !crumb(q, p, this, q.pt([108, -802]), 18)) { const a = q.pt([60, -900]), b = q.pt([104, -806]); if (f.mode !== 'line') { g.save(); g.strokeStyle = f.lit ? mix('#7a5a2c', '#ffdc90', 0.6 * clamp(L.w)) : '#d9a640'; g.lineWidth = 3; g.setLineDash([5, 3]); g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(a[0] + 6, b[1] + 30, ...b); g.stroke(); g.restore(); } f(place([[-9, -14, 1], [9, -14, 1], [9, 8], [22, 10], [22, 24], [4, 28], [-10, 18]], b, 0.2), '#c98a2c', [{ mass: [[b[0], b[1] - 20], [b[0] + 24, b[1] - 20], [b[0] + 26, b[1] + 16], [b[0] + 6, b[1] + 10]], blur: 3, color: '#ffe7a8', a: Math.min(1, 0.25 + L.w) }], { local: '#d9a640' }); }
             // the collar: the disc under a pawn's head
             f(q([[-74, -930], [-84, -960], [-60, -986], [10, -996], [82, -984], [106, -954], [92, -926], [20, -912]]), CL.plum.base, cloth(L, CL.plum, { core: 26, lit: 12, more: [shadow(q([[-90, -990], [100, -990], [90, -960], [10, -950], [-70, -958]]), 0.7, 8)] }), { local: mix(CL.plum.local, '#ffffff', 0.08) });
             const tr = q([[-82, -944], [-20, -926], [40, -924], [102, -944]]); line(g, tr, 6, f.lit ? mix('#8a5a1a', '#ffcf70', 0.6 * clamp(L.w)) : '#c08a34', 1, 0.6, 0.8);
@@ -831,9 +857,8 @@
         head: HEADS.child,
         // the scarf goes over the sleeve's root, but a forearm that is up passes before it
         near(f, g, q, L, p) {
-            const { A, E, T } = armAt(q, p, this, true), u = T.d1, n = [-u[1], u[0]], c = add(E, u, -this.arm.w[1] * 0.9), at = (a, b) => [...add(add(c, n, a), u, b), 1];
-            g.save(); g.clip(shape([at(-2000, 0), at(2000, 0), at(2000, -2000), at(-2000, -2000)])); this.wrap(f, g, q, L, p); g.restore();
-            const o = new Path2D(); o.rect(-3000, -3000, 6000, 6000); o.addPath(shape(T.pts)); g.save(); g.clip(o, 'evenodd'); this.wrap(f, g, q, L, p); g.restore();
+            const { E, W, T } = armAt(q, p, this, true), [, wE, wW] = this.arm.w, off = (path) => { const o = new Path2D(); o.rect(-3000, -3000, 6000, 6000); o.addPath(path); g.clip(o, 'evenodd'); }, elbow = new Path2D(), e = add(E, T.b, wE * 0.36); elbow.arc(e[0], e[1], wE * 0.76, 0, 6.2832);      // the crook stays under the wool
+            g.save(); off(shape([add(E, T.n2, wE), add(W, T.n2, wW), add(W, T.n2, -wW), add(add(E, T.d2, wE * 1.5), T.n2, -wE * 0.86), add(add(E, T.d2, wE * 0.5), T.n2, -wE * 0.2), add(E, T.n2, 0)].map((z) => [...z, 1]))); off(elbow); this.wrap(f, g, q, L, p); g.restore();
         },
         wrap(f, g, q, L, p) {
             const low = p.head?.scarf === false, dy = low ? 84 : 0, k = (z) => z.map(([x, y, c]) => [x, y + dy, c]);
