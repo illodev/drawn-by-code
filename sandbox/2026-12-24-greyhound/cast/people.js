@@ -236,7 +236,7 @@
     const strap = (pts, w) => Galga.tube(pts.map((p) => [...p, w]));
     // `at`: where the lead leaves the fist, under the little finger. pose.lead: [dx, dy] where it goes (default straight
     // down, 230 long; 0: no lead, so that the shot can draw a moving one from `at`, behind the hand)
-    D.handLead = own('lead', (o, T) => { const [ex, ey] = o.lead ?? [6, 230], top = T.pts.top; return { over: { palm: [...(o.lead === 0 ? [] : [{ n: 'lead', mat: 'tan', p: strap([[-1, -5], [0, 0], [ex * 0.1 + 1.5, ey * 0.12], [ex * 0.45 + 3, ey * 0.5], [ex, ey]], 2.5), flat: 0.5 }]), { n: 'leadEnd', mat: 'tan', p: strap([[top[0] - 1, top[1] + 4], [top[0] + 1, top[1] - 6], [top[0] + 7, top[1] - 13], [top[0] + 16, top[1] - 13]], 2.5), flat: 0.5 }] } }; });
+    D.handLead = own('lead', (o, T) => { const [ex, ey] = o.lead || [6, 230], top = T.pts.top; return { over: { palm: [...(o.lead === 0 ? [] : [{ n: 'lead', mat: 'tan', p: strap([[-1, -5], [0, 0], [ex * 0.1 + 1.5, ey * 0.12], [ex * 0.45 + 3, ey * 0.5], [ex, ey]], 2.5), flat: 0.5 }]), { n: 'leadEnd', mat: 'tan', p: strap([[top[0] - 1, top[1] + 4], [top[0] + 1, top[1] - 6], [top[0] + 7, top[1] - 13], [top[0] + 16, top[1] - 13]], 2.5), flat: 0.5 }] } }; });
     // `at`: on the rail, under the middle of the four fingers' first joints (no rail drawn). The sleeve goes up
     D.handRail = own('rail');
     // `at`: the axis of the bar in the middle of the grip; the bar is level, 11.5 thick, part `bar`. 1 before, 2 pulled down (the wrist bent, the elbow out)

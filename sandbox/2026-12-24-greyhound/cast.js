@@ -30,6 +30,7 @@ const Cast = (() => {
     function withFace(paint, d, s, o) {
         const n = o.number, jk = n ? 1 : 0, L = o.light ?? LIGHT[paint];
         if (paint === 'deco') {
+            d = { ...d, parts: d.parts.map((p) => ({ ...p })) };   // on a copy: the puppy's parts are constants, and changed in place they were flatter (and painted again) at every call
             for (const p of d.parts) if (p.bumps && !/skull|ear|jaw/.test(p.n)) p.bumps = p.bumps.filter((b) => min(b[2], b[3]) >= 4 * (d.cell ? 0.4 : 1)).map((b) => [b[0], b[1], b[2], b[3], b[4], b[5] * 0.8]);
             const r = Deco.dog(A, d, s, { jacket: jk, number: n, numeral: digits(o), light: L }); Deco.face(A, r, { light: L, muzzle: !!o.muzzle }); return [r.c, r.b];
         }
