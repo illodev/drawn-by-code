@@ -98,8 +98,8 @@ const SHOTS = (() => {
         ['C33', C(43), 'The dogs climb a dune through long grass; the sky is no longer black. She stops at the top; the light reaches her face.'],
         ['C34', T.chorus2, 'Chorus. Over the last fence: she and the pack in the air, side on, the sea and the first sun behind them. The longest leap of the film.'],
         ['C35', C(46), 'They run on the wet sand along the water, all in the same direction, their reflections under them, spray at their feet.'],
-        ['C36', C(48), 'The puppy runs by itself beside its mother, the same gallop in the same drawings, two strides to her one. No jacket, no muzzle, no lead.'],
-        ['C37', C(50), 'From behind and higher and higher: they get small along a beach with no end, in a straight line. The sun comes up.'],
+        ['C36', C(47.5), 'The puppy runs by itself beside its mother, the same gallop in the same drawings, two strides to her one. No jacket, no muzzle, no lead.'],
+        ['C37', C(49), 'From behind and higher and higher: they get small along a beach with no end, in a straight line. The sun comes up.'],
         ['C38', T.silence, 'Silence. The straight line of paw prints, and the wave that comes up to it.'],
     ];
     return L.map(([id, a, say], i) => ({ id, a, b: L[i + 1]?.[1] ?? Song.END, say }));

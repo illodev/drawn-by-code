@@ -1,0 +1,7 @@
+// What section b1 uses, in its paint, to know the drawings' sizes. t = 0, 1.
+Film.page = (g, t, env) => {
+    g.fillStyle = '#1a2c58'; g.fillRect(0, 0, 1600, 900); const n = Math.floor(t);
+    const L = [[['front1', { number: 1, muzzle: 1, pose: { muzzle: 1, jacket: '#c8161d' } }], ['front2', { number: 2, muzzle: 1, pose: { muzzle: 1, jacket: '#2f6fb0' } }], ['front3', { number: 3, pose: { muzzle: 1, jacket: '#efe6d2' } }], ['away1', { number: 1 }], ['away2', { number: 1 }], ['away3', { number: 1 }], ['top1', { number: 1 }], ['top2', { number: 2 }], ['top3', { number: 3 }], ['top4', { number: 4 }], ['pant', { number: 1, muzzle: 1 }], ['leap', { number: 1, muzzle: 1 }]],
+        [['shoeOxford', {}], ['shoeSpat', {}], ['shoeHeel', {}], ['walkShoe1', {}], ['walkShoe3', {}], ['walkShoe5', {}], ['hareSide', {}], ['drink', {}], ['crouch', { number: 1, muzzle: 1 }], ['launch', { number: 4, muzzle: 1, coat: 'blue' }], ['strike', { number: 2, muzzle: 1, coat: 'black' }], ['face', { pose: { muzzle: 1 } }]]][n % 2];
+    L.forEach(([p, o], i) => { const q = Cast.dog('deco', p, { k: 1, ...o }), k = Math.min(350 / q.box[2], 260 / q.box[3]), x = 210 + (i % 4) * 395, y = 285 + Math.floor(i / 4) * 300; Cast.put(g, q, x, y - 10, k); g.fillStyle = '#fff'; g.font = '18px sans-serif'; g.fillText(`${p} ${q.box.map(Math.round)} at ${q.at.map(Math.round)}`, x - 180, y + 8); g.fillRect(x - 4, y - 11, 8, 2); });
+};
