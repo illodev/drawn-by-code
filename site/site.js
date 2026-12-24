@@ -63,6 +63,7 @@
         ['micrograph', 'Micrograph', 'An instrument’s image, tinted afterwards: one grey signal, sharp grain on soft structures, a few inks laid over it.', 'wide', 1],
         ['blueprint', 'Blueprint', 'A drawing office’s cyanotype: white line work drafted on a folded sheet of Prussian blue, views that agree, lettering last.', 'wide', 0],
         ['souvenir', 'Souvenir', 'Painted things floating loose at their own depths, a camera diving through them ever faster: pieces with a dark contour and airbrushed shade, brush with no line, gold and lettering.', 'wide', 1],
+        ['painted-light', 'Painted Light', 'A lantern catches in a winter wood and the robin on it feels the warmth: flat drawn shapes, with the light painted on afterwards.', 'wide', 0],
         ['painted-fantasy', 'Painted Fantasy', 'A golden seed dips towards a leaf-eared creature. Blades of grass bend in waves while waterfalls spill from islands in the distance.', 'wide', 0],
         ['goldwork', 'Goldwork', 'Raised silk embroidery on midnight twill. A lotus opens under a moving light, one row of gold-edged petals at a time.', 'wide', 1],
         ['comic', 'Comic', 'Brush-ink outlines with tapered ends, flat print colours on newsprint, Ben-Day dots, balloons.', 'wide', 0],
