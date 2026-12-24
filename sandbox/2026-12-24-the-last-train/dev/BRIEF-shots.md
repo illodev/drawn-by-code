@@ -29,7 +29,7 @@ animation») and movement that bounces on every change (rubber). So:
    A shot of 3–5 s has 3 to 6 key poses for whoever acts.
 2. On twos: `const u = Film.twos(t)`; poses between keys with `Figure.blend(p, q, k)` with an ease; an **anticipation** before a move that
    has weight, arrival eased, what is loose arrives later (kerchief, coat, lamp swing). One accent per shot at most overshoots.
-3. Feet that stand do not slide: a walk advances exactly its stride (`x = x0 + ph · 2 · stride · scale`; `act.walk`'s and `act.run`'s default strides are in `figure.js`).
+3. Feet that stand do not slide: a walk advances exactly its stride (`x = x0 + ph · 2 · stride / st · scale`, `st` = the part of a turn the foot is on the ground, 0.6 unless you change it; `act.walk`'s and `act.run`'s default strides are in `figure.js`).
    Check it: the planted foot at the same screen x in consecutive drawings.
 4. Whoever waits still lives: breath (the neck 2–3 units, slow), a blink (0.1 s, not on a beat), eyes that go somewhere for a reason.
    Eyes lead, then the head, then the body.
