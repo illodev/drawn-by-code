@@ -125,14 +125,15 @@ const Cast = (() => {
     const missing = new Set();
     function dog(paint, pose, o = {}) {
         let name = pose; if (typeof pose === 'string' && !Galga.D[pose]) { if (!missing.has(pose)) { missing.add(pose); console.warn('not drawn yet: ' + pose); } name = /pup/i.test(pose) ? 'pupAsleep' : 'flight'; }
-        const d = typeof name === 'string' ? Galga.D[name]({ ...(o.number ? { number: o.number } : {}), ...o.pose, ...(o.head ? { head: o.head } : {}) }) : name; if (o.crop) d.box = o.crop;
+        const own = typeof name === 'string' && /^(face|pupFace|front|away|top)/.test(name) && o.coat;   // these drawings colour their own coat, and leave the jacket alone
+        const d = typeof name === 'string' ? Galga.D[name]({ ...(o.number ? { number: o.number } : {}), ...(own ? { coat: o.coat } : {}), ...o.pose, ...(o.head ? { head: o.head } : {}) }) : name; if (o.crop) d.box = o.crop;
         if (o.coat && COATS[o.coat] && d.face) { d.spots = []; if (o.coat !== 'fawn' && o.coat !== 'red') d.cap = undefined; }   // her marks are hers
         const s = min(14, (o.k ?? 3) * env.k * (o.fine ?? 1)), { head, pose: _, ...rest } = o;
         const at = d.at ?? [d.box[0] + d.box[2] / 2, max(...(d.feet ?? [[0, 0, d.box[1] + d.box[3]]]).map((f) => f[2])) + 3];
         const c = Store.get(`${paint}-${typeof name === 'string' ? name : d.name ?? 'x'}-${Store.hash(JSON.stringify([d.parts, d.cap, d.spots, d.jacket, d.box, d.marks, d.mats, d.feet, d.face?.o, rest, s, { gouache: 4, deco: 7, cel: 7 }[paint]]))}`, () => {
             const [c, b] = d.face ? withFace(paint, d, s, o) : form(paint, d, s, o); if (d.face && d.marks) marks(c, b, d, paint);
             const J = o.number && (o.jacket ?? JACKETS[o.number]); if (J) dyed(c, b, J);
-            if (o.coat && COATS[o.coat]) coated(c, b, o.coat); return c;
+            if (o.coat && COATS[o.coat] && !own) coated(c, b, o.coat); return c;
         });
         return { c, d, at, box: d.box, s };
     }
