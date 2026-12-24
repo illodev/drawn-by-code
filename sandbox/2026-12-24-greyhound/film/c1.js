@@ -993,6 +993,8 @@ shot('C15', (g, t, sh, K, env) => {
     const heads = [[3, 'brindle', 205, 470, 2.8, 1.0], [4, 'blue', 420, 505, 3.3, 1.5], [2, 'black', 650, 560, 4.0, 2.0], [0, 'white', 960, 640, 5.4, 3.0]];
     for (const [n, coat, x, y, z, at] of heads) { const up = b >= at, q = up ? Math.exp(-(b - at) * 4) : 0, s = Cast.dog('cel', 'stand', { k: 4.6, ...(n ? PACK[n] : {}), head: { ear: up ? 'prick' : 'back' }, light: [0.80, -0.44, 0.42], rim: [0.85, -0.5], pal: EMBER });
         Cast.put(g, s, x - 148 * z, y + 226 * z - 9 * q, z, { mul: ['#8a74b0', 0.4], ...(gone < 1 ? { tint: ['#bfe0ff', 0.3 * (1 - gone)] } : {}) }); }
+    // the puppy, under her chin, its ears the last to rise
+    { const up = b >= 3.5, q = up ? Math.exp(-(b - 3.5) * 4) : 0, p = Cast.dog('cel', 'pupStand', { k: 3.6, light: [0.80, -0.44, 0.42], rim: [0.85, -0.5], pal: EMBER }); Cast.put(g, p, 1275, 1016 - 8 * q, 3.3, { mul: ['#8a74b0', 0.4], ...(gone < 1 ? { tint: ['#bfe0ff', 0.3 * (1 - gone)] } : {}) }); }
     K.sparks(g, t); K.nearSparks(g, t);
 });
 // C16 · back to front: road and lamps in the pale night · the wall, with its hole · the tower coming down on it · dust ·
@@ -1101,7 +1103,9 @@ const FACES = {
         g.setTransform(k, 0, 0, k, 0, 0); K.sparks(g, t); K.nearSparks(g, t);
     },
 };
-shot('C23', (g, t, sh, K, env) => { const bar = 4 * BEAT, i = min(3, floor(t / bar + 1e-6)), z = 1 + 0.02 * (t - i * bar); g.translate(800, 450); g.scale(z, z); g.translate(-800, -450); FACES[['yacht', 'car', 'vault', 'watch'][i]](g, t - i * bar, K, env); });
+// two bars for the first two, then one bar for the last two: [face, its first beat, the beat of its own time it starts on]
+const BURN = [['yacht', 0, 0], ['car', 4, 0], ['vault', 8, 1], ['watch', 10, 1]];
+shot('C23', (g, t, sh, K, env) => { const b = t / BEAT + 1e-6, [face, at, skip] = BURN.filter((q) => b >= q[1]).pop(), d = t - at * BEAT, z = 1 + 0.02 * d; g.translate(800, 450); g.scale(z, z); g.translate(-800, -450); FACES[face](g, max(0, d + skip * BEAT), K, env); });
 // C24 · back to front: the dark, the ruin burning low at the left · the rail that bends · the light it throws on the wet
 // ground · its tail · the hare, white hot · sparks. On the third beat the rail ends for it, and it goes up like a comet.
 const COMET = { off: 2 * BEAT, at(t) {   // where it is, and how near: round the bend, and then nobody's
@@ -1133,11 +1137,12 @@ shot('C24', (g, t, sh, K, env) => {
 
 // C25 · THE IMAGE OF THE FILM. Seen from straight above and very high. Bottom to top, which is back to front here: the
 // country asleep · the light of the fire on it · the oval, burning, far side first · smoke, lit from under · the thread of
-// dogs, that nothing covers · a bird's height of thin cloud. The camera goes up and turns a little; they go on, straight.
+// dogs, that nothing covers · a bird's height of thin cloud. It begins low over the dogs, already out in the fields; the
+// camera goes up and turns a little, and what they come from enters by the left; they go on, straight.
 const RING = { cx: 560, cy: 470, rx: 340, ry: 212 };
 shot('C25', (g, t, sh, K, env) => {
-    const { mix, k } = K, u = t / sh.len, z = mix(1.34, 1.0, E.out(u)), rot = mix(-0.055, 0.03, E.inOut(u)), { cx, cy, rx, ry } = RING, D2 = K.on2(t);
-    g.fillStyle = '#070818'; g.fillRect(0, 0, 1600, 900); g.translate(800, 450); g.scale(z, z); g.rotate(rot); g.translate(-800 + mix(-60, 20, E.inOut(u)), -450);
+    const { mix, k } = K, u = t / sh.len, w = E.inOut(E.seg(u, 0.04, 0.80)), z = 2.3 * (0.95 / 2.3) ** w * (1 - 0.03 * E.seg(u, 0.6, 1)), fx = mix(1290 + 30 * t, 868, w), fy = mix(532, 456, w), rot = mix(-0.075, 0.03, E.inOut(u)), { cx, cy, rx, ry } = RING, D2 = K.on2(t);
+    g.fillStyle = '#070818'; g.fillRect(0, 0, 1600, 900); g.translate(800, 450); g.scale(z, z); g.rotate(rot); g.translate(-fx, -fy);
     K.put(g, K.landP()); K.wash(g, 'multiply', 0, 0, 1600, 0, [[0, '#6e6478'], [0.5, '#7c7690'], [1, '#a4a6cc']]); const fl = 0.93 + 0.07 * K.noise(D2 * 5, 2);
     // light on the fields: a glow that dies soon, and over it the lit skin of the ground in two flats with a torn edge
     { g.save(); g.translate(cx, cy); g.scale(1, 0.70); const q = g.createRadialGradient(0, 0, rx * 0.8, 0, 0, rx * 1.95); q.addColorStop(0, `rgba(255,104,36,${0.62 * fl})`); q.addColorStop(0.22, `rgba(196,58,32,${0.40 * fl})`); q.addColorStop(0.5, `rgba(112,32,44,${0.20 * fl})`); q.addColorStop(1, 'rgba(60,20,50,0)'); g.globalCompositeOperation = 'screen'; g.fillStyle = q; g.fillRect(-900, -900, 1800, 1800); g.restore(); }
@@ -1145,7 +1150,7 @@ shot('C25', (g, t, sh, K, env) => {
     // the infield: black, with the light of its rim falling in
     const oval = (a, b) => { g.beginPath(); g.ellipse(cx, cy, a, b, 0, 0, TAU); }; oval(rx - 24, ry - 20); g.fillStyle = '#541a1e'; g.fill(); oval(rx - 56, ry - 45); g.fillStyle = '#2a0e1c'; g.fill(); oval(rx - 104, ry - 78); g.fillStyle = '#100714'; g.fill(); g.save(); oval(rx - 24, ry - 20); g.clip(); { const r = Motion.rng('inf'); for (let i = 0; i < 70; i++) { const a = TAU * r(), q = 0.62 + 0.36 * r() ** 0.6, x = cx + cos(a) * rx * q, y = cy + sin(a) * ry * q; g.fillStyle = r() < 0.55 ? 'rgba(14,6,20,0.45)' : 'rgba(190,64,34,0.30)'; g.save(); g.translate(x, y); g.rotate(atan2(cos(a) * ry, -sin(a) * rx)); g.beginPath(); g.ellipse(0, 0, 14 + 34 * r(), 2 + 4 * r(), 0, 0, TAU); g.fill(); g.restore(); } } g.restore();
     // the thread they leave: wet grass pressed down, red by the fire, then blue, then hardly there
-    const a0 = [cx + rx + 6, cy + 46], dir = 0.045, C = cos(dir), S = sin(dir), at = (s, o = 0) => [a0[0] + C * s - S * o, a0[1] + S * s + C * o], LEAD = 400 + 52 * t;
+    const a0 = [cx + rx + 6, cy + 46], dir = 0.045, C = cos(dir), S = sin(dir), at = (s, o = 0) => [a0[0] + C * s - S * o, a0[1] + S * s + C * o], LEAD = 520 + 34 * t;
     { const col = K.ramp([[0, '#ffc070'], [0.2, '#d8683e'], [0.42, '#84568a'], [0.75, '#5c70b0'], [1, '#8aa2dc']]); for (const o of [-3.4, 3]) for (let s = -8; s < LEAD - 18; s += 7) { const p = at(s, o + 0.8 * K.noise(s * 0.07, o)), q = at(s + 7.6, o + 0.8 * K.noise((s + 7) * 0.07, o)); g.strokeStyle = col.css(K.clamp(s / LEAD)); g.globalAlpha = 0.85; g.lineWidth = 2; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); } g.globalAlpha = 1; }
     // the fire: a ring of tongues seen from above; they lean out and with the wind. One place in it is open: theirs
     const ring = K.once2('ring', () => { const all = K.mk('ring', 210, (r, i) => { const a = (i + r()) / 210 * TAU, big = r() ** 2, nearGap = abs(((a - 0.20 + PI) % TAU) - PI) * rx < 40; if (nearGap) return null; return { a, x: cx + cos(a) * (rx + 15 * (r() - 0.5)), y: cy + sin(a) * (ry + 12 * (r() - 0.5)) + 9, h: 44 + 74 * big + 18 * r(), w: 20 + 22 * r(), lean: 0.42 * cos(a) + 0.16 + 0.2 * (r() - 0.5), curl: r() < 0.6 ? 0.8 : -0.8, ph: r(), rate: 0.8 + 0.6 * r(), lv: 2 }; }).filter(Boolean).sort((a, b) => a.y - b.y); return all; });
@@ -1153,20 +1158,20 @@ shot('C25', (g, t, sh, K, env) => {
     K.flames(g, 'c25-ring', t, { x: cx - rx - 120, y: cy - ry - 170, w: 2 * rx + 240, h: 2 * ry + 260 }, ring, { q: 1.15 * k, soft: 0.8, deep: 5, r: 26, halo: 0.9 });
     // smoke: up and to the left, away from them; its underside red. It rolls: two of it, one going into the other
     for (const o of [0, 0.5]) { const q = (t * 0.10 + o) % 1; g.save(); g.globalAlpha = o ? 0.0 + K.clamp(1.2 * sin(PI * q)) * 0.9 : 1; const sc = 1 + 0.05 * q; g.translate(470, 230); g.scale(sc, sc); g.translate(-470 - 34 * q, -230 - 12 * q); if (!o) K.put(g, K.smokeC25()); g.restore(); }
-    // and they: thirteen, two abreast behind her, each with its shadow thrown a long way by what is behind. The last ones
-    // are still crossing the infield when the shot begins: the line cuts the oval and goes on
-    const COATS = ['black', 'brindle', 'blue', 'fawn', 'red'], PK = [[0, 0, 0], ...Array.from({ length: 12 }, (_, i) => [i < 5 ? i + 2 : 0, 84 + 53 * i + 10 * sin(i * 5.1), (i % 2 ? 1 : -1) * (12 + 4 * sin(i * 3.7)), COATS[(i * 2 + 1) % 5]])];
-    const put6 = PK.map(([who, back, o, coat], i) => { const s = LEAD - back + 5 * sin(t * 2 + i * 1.7); return { i, s, p: at(s, o), a: K.clamp((s + 260) / 70), opt: !i ? {} : who ? PACK[who] : { coat } }; }).filter((d) => d.a > 0).sort((a, b) => a.p[1] - b.p[1]);
+    // and they: thirteen, two abreast behind her, each with its shadow thrown a long way by what is behind. All are
+    // out of the ring when the shot begins; only the pressed grass still ties them to it
+    const COATS = ['black', 'brindle', 'blue', 'fawn', 'red'], PK = [[0, 0, 0], ...Array.from({ length: 12 }, (_, i) => [i < 5 ? i + 2 : 0, 78 + 36 * i + 8 * sin(i * 5.1), (i % 2 ? 1 : -1) * (12 + 4 * sin(i * 3.7)), COATS[(i * 2 + 1) % 5]])];
+    const put6 = PK.map(([who, back, o, coat], i) => { const s = LEAD - back + 5 * sin(t * 2 + i * 1.7); return { i, s, p: at(s, o), a: K.clamp((s + 40) / 40), opt: !i ? {} : who ? PACK[who] : { coat } }; }).filter((d) => d.a > 0).sort((a, b) => a.p[1] - b.p[1]);
     for (const { s, p, a } of put6) { const far = K.clamp(s / 460), L = 62 + 30 * far; g.save(); g.globalAlpha = a; g.translate(...p); g.rotate(dir); const q = g.createLinearGradient(26, 0, 34 + L, 0); q.addColorStop(0, 'rgba(3,3,12,0.95)'); q.addColorStop(1, 'rgba(3,3,12,0)'); g.fillStyle = q; g.beginPath(); g.ellipse(32 + L / 2, 2, L / 2, 8, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(3,3,12,0.55)'; g.beginPath(); g.ellipse(4, 4, 46, 12, 0, 0, TAU); g.fill(); g.restore(); }
     for (const { i, s, p, a, opt } of put6) { const far = K.clamp(s / 460), sp = Cast.dog('cel', Cast.cycle(['top1', 'top2', 'top3', 'top4'], t + i * 0.11, 12), { k: 1.0, ...opt });
-        g.save(); g.globalAlpha = a; Cast.put(g, sp, p[0], p[1], i ? 0.25 : 0.29, { rot: dir, tint: i ? [far < 0.5 ? '#ffb070' : '#c8d6ff', opt.coat === 'black' ? 0.3 : 0.10] : ['#fff4e0', 0.18] }); K.glow(g, p[0] - 34, p[1], 40, '#ff9a4a', 0.55 * (1 - far), 'screen'); g.restore(); }
+        g.save(); g.globalAlpha = a; Cast.put(g, sp, p[0], p[1], i ? 0.25 : 0.29, { rot: dir, tint: i ? [far < 0.5 ? '#ff9a50' : '#a8bcff', opt.coat === 'black' ? 0.24 : 0.05] : ['#fff4e0', 0.18] }); K.glow(g, p[0] - 34, p[1], 40, '#ff9a4a', 0.55 * (1 - far), 'screen'); g.restore(); }
     // sparks that come up as far as the lens; thin cloud going by under it
     { const r = Motion.rng('spk25'); g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 90; i++) { const a = r() * TAU, ph = (t * (0.2 + 0.3 * r()) + r()) % 1, x = cx + cos(a) * rx * (1 + 0.9 * ph) - 120 * ph, y = cy + sin(a) * ry * (1 + 0.9 * ph) - 90 * ph; g.globalAlpha = sin(PI * ph); g.fillStyle = r() < 0.5 ? '#ffd27a' : '#ff8a3a'; g.beginPath(); g.arc(x, y, 0.8 + 2.4 * ph * r(), 0, TAU); g.fill(); } g.restore(); }
-    { const r = Motion.rng('cld'); for (let i = 0; i < 9; i++) { const x = K.wrap(2600 * r() + 90 * t, 2600) - 500, y = 900 * r() ** 0.6 + (r() < 0.5 ? -260 : 330), R = 220 + 240 * r(), q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, 'rgba(70,78,128,0.20)'); q.addColorStop(1, 'rgba(70,78,128,0)'); g.save(); g.translate(x, y); g.scale(1.9, 0.5); g.fillStyle = q; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); } }
+    { const r = Motion.rng('cld'); for (let i = 0; i < 9; i++) { const x = K.wrap(2600 * r() + 90 * t, 2600) - 500, y = 900 * r() ** 0.6 + (r() < 0.5 ? -260 : 330), R = 220 + 240 * r(), q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, `rgba(70,78,128,${0.03 + 0.15 * w})`); q.addColorStop(1, 'rgba(70,78,128,0)'); g.save(); g.translate(x, y); g.scale(1.9, 0.5); g.fillStyle = q; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); } }
 });
 
 // C32 · back to front: a grey dawn that is not one, the bones of the stand, threads of smoke · ground under ash · the
-// telephone that rings for nobody · the hand from the top of the frame, its lead and the empty collar · ash, near.
+// telephone that rings for nobody · the hand from the top of the frame, and the torn end of its lead · ash, near.
 shot('C32', (g, t, sh, K, env) => {
     const b = t / BEAT, { mix, k } = K, GY = 640;
     K.wash(g, 'source-over', 0, 0, 0, 660, [[0, '#2a2a40'], [0.6, '#4c485e'], [1, '#7c707c']]);
@@ -1183,9 +1188,9 @@ shot('C32', (g, t, sh, K, env) => {
     // the hand: still. The lead hangs from it and turns a little; there is no dog at the end of it
     const hx = 520, hy = 300 + 3 * sin(t * 1.4), hz = 3.2, s = Cast.dog('cel', 'handLead', { k: 3.2, pose: { rings: 4, lead: [1, 3] } }), sw = 0.10 * sin(t * 2.3 + 0.6), P = (u) => [hx + 8 + sin(sw * u) * 270 * u + 16 * sin(u * 5 + t * 1.3) * u * (1 - u), hy - 14 + 270 * u];
     { const pts = Array.from({ length: 26 }, (_, i) => P(i / 25)); for (const [w, c, dx] of [[17, '#2a1730', 0], [12, '#7a5648', 0], [4, '#b89078', -3]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.lineJoin = 'round'; g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(p[0] + dx, p[1]) : g.moveTo(p[0] + dx, p[1]))); g.stroke(); }
-        const e = P(1); g.save(); g.translate(...e); g.rotate(-sw * 1.6); g.strokeStyle = '#2a1730'; g.lineWidth = 9; g.beginPath(); g.ellipse(0, 12, 9, 13, 0, 0, TAU); g.stroke(); g.strokeStyle = '#c8bfae'; g.lineWidth = 4.6; g.stroke(); const cy2 = 78, X2 = 44, Y2 = 58, col = (a0, a1, tones) => { for (const [w, c, o] of tones) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.ellipse(o, cy2, X2, Y2, 0.16, a0, a1); g.stroke(); } };
-        // the collar, seen half from the side: its far half inside out, its near half with the studs
-        col(-PI / 2, PI / 2, [[27, '#2a1730', 0], [20, '#4e303c', 0], [5, '#2e1c2c', 7]]); col(PI / 2, PI * 1.5, [[30, '#2a1730', 0], [23, '#8c302c', 0], [8, '#c25a46', -4]]); g.fillStyle = '#ecd08a'; for (let i = 1; i < 7; i++) { const a = PI / 2 + PI * i / 7, c = cos(0.16), n = sin(0.16), u = X2 * cos(a), v = Y2 * sin(a); g.beginPath(); g.arc(u * c - v * n, cy2 + u * n + v * c, 4, 0, TAU); g.fill(); } g.save(); g.translate(2, cy2 + Y2 + 1); g.fillStyle = '#2a1730'; g.fillRect(-15, -17, 32, 34); g.strokeStyle = '#e0b860'; g.lineWidth = 5; g.strokeRect(-9, -11, 20, 22); g.restore(); g.restore(); }
+        // the torn end, as it was left when she broke it (B40): seven strands of leather, each curling its own way
+        const e = P(1), q0 = P(0.96); g.save(); g.translate(...e); g.rotate(atan2(e[1] - q0[1], e[0] - q0[0])); for (let i = 0; i < 7; i++) { const y = (i - 3) * 2.3, up = i < 3 ? -1 : i > 3 ? 1 : sin(t) > 0 ? 1 : -1, l = 40 + 13 * ((i * 5) % 3), wag = 0.10 * sin(t * 2.6 + i * 1.3), S = [[-6, y]]; let X = 0, Y = y; for (let m = 0; m < 12; m++) { const v = m / 11, h = (0.25 + 1.7 * v + 0.9 * v * v * (1 + (i % 2))) + wag; S.push([X, Y]); X += cos(h) * l / 12; Y += up * sin(h) * l / 12; }
+            const L2 = Galga.open(S, 6); for (const [w, c, d] of [[7.4, '#2a1730', 0], [4.6, ['#7a5648', '#96705c', '#b08a74'][i % 3], 0], [1.3, '#d8b8a0', -1.2]]) { g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); L2.forEach((p, m) => (m ? g.lineTo(p[0], p[1] + d) : g.moveTo(p[0], p[1] + d))); g.stroke(); } } g.restore(); }
     const ex = P(1); g.save(); g.globalAlpha = 0.4; g.fillStyle = '#1a1626'; g.beginPath(); g.ellipse(ex[0] + 30, 842, 150, 15, 0, 0, TAU); g.fill(); g.restore();
     Cast.put(g, s, hx, hy, hz, { mul: ['#9a94ac', 0.62] });
     // ash

@@ -21,7 +21,7 @@
 
     // ---- sand in the air ---------------------------------------------------------------------
     // One throw of sand: every grain has its angle, speed and size; u = seconds since the foot pushed.
-    const throwOf = (seed, n, o) => once(`throw-${seed}-${n}`, () => { const R = Motion.rng('b1-throw-' + seed), G = []; for (let i = 0; i < n; i++) { const fan = (R() * 5) | 0, big = R(); G.push({ a: lerp(o.a0, o.a1, clamp((fan + 0.5) / 5 + (R() + R() - 1) * 0.12)), v: o.v * (0.35 + 0.75 * R() ** 0.7), t: R() * 0.1, r: 0.45 + 0.95 * R() ** 2 + (big > 0.95 ? 1.2 + 2.6 * R() : 0), life: 0.35 + 0.65 * R(), tone: R(), h: R() * 6 }); } return G; });
+    const throwOf = (seed, n, o) => once(`throw-${seed}-${n}-${o.a0}-${o.a1}-${o.v}`, () => { const R = Motion.rng('b1-throw-' + seed), G = []; for (let i = 0; i < n; i++) { const fan = (R() * 5) | 0, big = R(); G.push({ a: lerp(o.a0, o.a1, clamp((fan + 0.5) / 5 + (R() + R() - 1) * 0.12)), v: o.v * (0.35 + 0.75 * R() ** 0.7), t: R() * 0.1, r: 0.45 + 0.95 * R() ** 2 + (big > 0.95 ? 1.2 + 2.6 * R() : 0), life: 0.35 + 0.65 * R(), tone: R(), h: R() * 6 }); } return G; });
     const TONES = ['#7d5530', '#b98a57', '#d8b078', '#f3dcab', '#fff6de'];
     function burst(g, seed, x, y, u, o = {}) {
         if (u < 0 || u > 1.1) return; const O = { n: 240, dense: 2, a0: 1.7, a1: 3.05, v: 760, g: 1500, size: 1, drift: 0, ...o }, G = throwOf(seed, O.n * O.dense, O);

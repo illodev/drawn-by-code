@@ -422,7 +422,11 @@
         const press = (b % 1) < 0.4 && b < 6 ? 1 : 0, P = call('handPhone', { k: 6, pose: { rings: 4, press } }), hx = 560, hy = 600 + 6 * press + 8 * sin(s * 2);
         const CG = call('handCigar', { k: 5.4, pose: { rings: 4 } }), tap = b > 2.6 && b < 3.3 ? sin((b - 2.6) / 0.7 * PI) : 0, cx = 1120, cy = 640 - 40 * tap + 6 * sin(s * 1.7);
         Cast.put(g, CG, cx, cy, 5.4, { rot: 0.16 * tap }); glow(g, cx, cy, 90, '#ff7a20', 0.8); g.fillStyle = '#ffb050'; g.beginPath(); g.ellipse(cx, cy, 11, 15, 0.4, 0, 7); g.fill(); smoke(g, cx - 4, cy - 14, 520, s, 0.45, 2);
-        Cast.put(g, P, hx, hy, 5.8, { flip: 1, rot: 0.1 }); glow(g, hx + 30, hy - 40, 300, press ? '#bfe0ff' : '#5f96d8', 0.5 + 0.3 * press); g.restore();
+        Cast.put(g, P, hx, hy, 5.8, { flip: 1, rot: 0.1 });
+        // what the telephone shows: the track from above, the dogs as sparks on it (the same screen as in C08)
+        g.save(); g.translate(hx, hy); g.rotate(0.1); g.scale(-5.8, 5.8); g.beginPath(); for (const q of Galga.D.handPhone({ rings: 4, press }).parts) if (q.n === 'screen') Galga.closed(g, q.p); g.clip(); g.transform(0.93, 0.37, -0.30, 0.95, 0, 2); g.fillStyle = press ? '#1d5f86' : '#0b2a44'; g.fillRect(-40, -40, 80, 80);
+        g.strokeStyle = '#a8efff'; g.lineWidth = 0.7; for (const [a, c] of [[8.2, 5.2], [5.6, 2.9]]) { g.beginPath(); g.ellipse(-0.6, 5.4, a, c, 0, 0, TAU); g.stroke(); } for (let i = 0; i < 6; i++) { const a = -0.2 - i * 0.34 + s * 1.6; g.fillStyle = i ? '#ffc860' : '#ffffff'; g.beginPath(); g.arc(-0.6 + 6.9 * cos(a), 5.4 + 4.05 * sin(a), 0.75, 0, TAU); g.fill(); }
+        g.fillStyle = '#ff4030'; g.beginPath(); g.arc(-3.4, -5.6, 2.4, 0, TAU); g.fill(); g.restore(); glow(g, hx + 30, hy - 40, 300, press ? '#bfe0ff' : '#5f96d8', 0.5 + 0.3 * press); g.restore();
         // the ash: it breaks off, turns, comes down on us and fills the eye
         const R = Motion.rng('ash'), u = (b - 2.95) / 2.45; if (u > 0 && u < 1.05) for (let i = 0; i < 70; i++) { const w = clamp(u - 0.16 * R()), q = w * w, x = lerp(cx, 800 + 900 * (R() - 0.5), q) + 18 * sin(w * 9 + i), y = lerp(cy + 14, 460 + 520 * (R() - 0.5), q) + 90 * sin(w * PI), r = (1.6 + 3.4 * R()) * (1 + 8 * q * R()), a = R() * 6 + w * 5; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = mix('#4a4854', '#cfc8c4', R()); g.globalAlpha = 0.95 * (1 - 0.5 * q); g.beginPath(); for (let j = 0; j < 7; j++) { const h = j / 7 * TAU, l = r * (0.6 + 0.6 * Deco.hash(i, j, 9)); g[j ? 'lineTo' : 'moveTo'](cos(h) * l * 1.3, sin(h) * l * 0.8); } g.closePath(); g.fill(); if (R() < 0.3 && w < 0.7) { g.fillStyle = '#ff9a40'; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill(); } g.restore(); }
         // her lids: shut on the first frames, a blink when the ash arrives, another, half open
@@ -648,8 +652,8 @@
         } else {
             const b = (s - cut) / BT, u = clamp((s - cut) / (sh.len - cut)), tr = (n) => 2.6 * (noise(s * 26, n, 5) - 0.5) * (0.5 + u);
             const bg = L(env, 'b40bg', FULL, (s, A, g) => { g.fillStyle = '#070b1d'; g.fillRect(-48, -48, 1696, 996); A.spray(s, A.pool(1150, 420, 900, { a0: 0.9 }), { color: '#1c3a66', grain: 0.6 }); A.spray(s, A.fade(0, 948, 0, 520, 0.85, 0), { color: '#04060f', grain: 0.55 }); });
-            show(g, bg); const c = ss(b, 1.2, 4.2); cam(g, 800 - 90 * c, 450 - 80 * c, 1 + 0.2 * c, 0, (g) => {
-                const [nx, ny, ring] = her(g, 474 + tr(1), 1716 + tr(2), 6.2, { rot: 0.02 + tr(3) * 0.0012, head: 0.03, ear: 'back' });
+            show(g, bg); const go = max(0, b - SNAP) * BT, c = ss(b, 1.0, 3.3); cam(g, 800 - 90 * c, 450 - 80 * c, 1 + 0.2 * c, 0, (g) => {
+                const [nx, ny, ring] = her(g, 474 + tr(1) + 900 * go * go * 4, 1716 + tr(2), 6.2, { rot: 0.02 + tr(3) * 0.0012, head: 0.03, ear: 'back' });
                 fray(g, [-60, 60], [nx, ny], 0.5, b, s); ring(atan2(ny - 60, nx + 60));
             });
         }
@@ -657,17 +661,17 @@
     });
     let litC = null; const lit = (env) => { const w = Math.round(1600 * env.k), h = Math.round(900 * env.k); if (!litC || litC.width !== w) litC = Deco.cv(w, h); return litC; };
     // A lead under too much pull. a, b: its ends; at m of its length the leather parts strand by strand
-    // (PART: the beats at which each lets go); the strands curl back; the last one holds
-    const PART = [0.35, 0.95, 1.5, 2.05, 2.6, 3.2];
+    // (PART: the beats at which each lets go); the strands curl back; the last one holds, and then goes too: the two halves fly apart
+    const PART = [0.3, 0.8, 1.25, 1.7, 2.15, 2.6, 3.3], SNAP = 3.3;
     function fray(g, a, c, m, b, t) {
-        const d = hypot(c[0] - a[0], c[1] - a[1]), r = atan2(c[1] - a[1], c[0] - a[0]), W = 46, n = 7, gone = PART.filter((q) => b >= q).length, gap = 26 + 15 * gone + 5 * sin(t * 40) * (gone > 4), mid = d * m, jolt = PART.reduce((v, q) => v + (b >= q ? exp(-(b - q) * 7) * sin((b - q) * 40) : 0), 0) * 5;
+        const d = hypot(c[0] - a[0], c[1] - a[1]), r = atan2(c[1] - a[1], c[0] - a[0]), W = 46, n = 7, gone = PART.filter((q) => b >= q).length, off = max(0, b - SNAP) * BT, gap = 26 + 15 * min(6, gone) + 5 * sin(t * 40) * (gone > 4 && gone < 7) + 1500 * off * (1 - 0.7 * off), mid = d * m, jolt = PART.reduce((v, q) => v + (b >= q ? exp(-(b - q) * 7) * sin((b - q) * 40) : 0), 0) * 5;
         g.save(); g.translate(a[0], a[1] + jolt); g.rotate(r); g.lineCap = 'round';
         const end = (x0, x1, dir) => { leather(g, [[x0, 0], [lerp(x0, x1, 0.5), 0], [x1, 0]], W, { cap: 'butt' }); g.save(); g.fillStyle = lin(g, x1 - dir * 60, 0, x1, 0, [[0, 'rgba(200,130,74,0)'], [1, 'rgba(226,160,100,.95)']]); g.fillRect(min(x1, x1 - dir * 60), -W / 2, 60, W); g.restore(); };
         end(-80, mid - gap, 1); end(d, mid + gap, -1);
         for (let i = 0; i < n; i++) {
-            const y = (i - 3) * W / n, order = [5, 1, 3, 0, 4, 2, 6].indexOf(i), when = PART[order], broke = order < 6 && b >= when, cs = ['#8a4a26', '#c07a44', '#e0a468'];
+            const y = (i - 3) * W / n, order = [5, 1, 3, 0, 4, 2, 6].indexOf(i), when = PART[order], broke = b >= when, cs = ['#8a4a26', '#c07a44', '#e0a468'];
             const strand = (pts, w) => { const p = Galga.open(pts, 8); for (const [c, q, o] of [['#1c0a0a', w * 1.35, 0], [cs[i % 3], w, 0], ['#ffdfae', w * 0.26, -w * 0.24]]) { g.strokeStyle = c; g.lineWidth = q; g.beginPath(); p.forEach((e, j) => (j ? g.lineTo(e[0], e[1] + o) : g.moveTo(e[0], e[1] + o))); g.stroke(); } };
-            if (!broke) { const thin = order === 6 ? 1 - 0.55 * seg(b, 2.6, 4) : 1, tw = order === 6 && gone > 5 ? 2 * sin(t * 60) : 0; strand([[mid - gap - 14, y], [mid - gap * 0.4, y * 0.8 + tw], [mid + gap * 0.4, y * 0.8 - tw], [mid + gap + 14, y]], 8.4 * thin); }
+            if (!broke) { const thin = order === 6 ? 1 - 0.6 * seg(b, 2.1, 3.3) : 1, tw = order === 6 && gone > 5 ? 2 * sin(t * 60) : 0; strand([[mid - gap - 14, y], [mid - gap * 0.4, y * 0.8 + tw], [mid + gap * 0.4, y * 0.8 - tw], [mid + gap + 14, y]], 8.4 * thin); }
             else {   // it springs back and curls: a line whose direction turns more and more
                 const u = 1 - exp(-(b - when) * 5), up = i < 3 ? -1 : i > 3 ? 1 : when > 1.5 ? 1 : -1, l = 62 + 16 * ((i * 5) % 3), wag = 0.12 * sin(t * 22 + i) * exp(-(b - when) * 1.6);
                 for (const e of [-1, 1]) { const q = [[mid + e * (gap + 12), y]]; let x = mid + e * gap, Y = y; for (let j = 0; j < 14; j++) { const v = j / 13, h = u * (0.5 + 2.6 * v + 1.5 * v * v * (1 + (i % 2))) + wag; q.push([x, Y]); x -= e * cos(h) * l / 13; Y += up * sin(h) * l / 13; } strand(q, 5.4); }
