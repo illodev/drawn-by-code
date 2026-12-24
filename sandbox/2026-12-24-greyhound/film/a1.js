@@ -655,6 +655,8 @@
         // each lick: down to the cheek, the tongue goes up it, away; the last one ends with her eyes shut and her muzzle resting there
         let f = 0, push = 0; for (const [a, l] of LICKS) { const q = (s - a) / l; if (q > 0 && q < 1) f = q < 0.14 ? 1 : q < 0.52 ? 2 : q < 0.84 ? 3 : 1; push = Math.max(push, pulse(s, a + l * 0.12, l * 0.35, 0.15, l * 0.7)); }
         let lap = 0; for (const [a, l] of LICKS) { const q = (s - a) / l; if (q > 0 && q < 1) lap = cl((q - 0.14) / 0.38); }
+        // between the drawings her head travels: it comes up from the lick, and goes down again before the next drawing takes over
+        let rise = 0; for (const [a, l] of LICKS) { const up = a + 0.52 * l, dn = a + 0.84 * l; if (s >= up && s < dn) rise = -13 * (1 - sm(up - 0.04, up + 0.2, s)) - 8.5 * sm(dn - 0.16, dn + 0.04, s); else if (s >= dn && s < dn + 0.3) rise = 4.5 * (1 - sm(dn - 0.04, dn + 0.2, s)); }
         const rest = s > 5.6, look = f === 3 ? 0.62 : 0.45, base = mum(1, { eye: 0.45 }), m = f <= 1 && !rest ? base : patched(base, rest ? mum(1, { eye: 0 }) : mum(f, f === 2 ? {} : { eye: look }), [[308, 82, 95]]);
         g.fillStyle = '#070d1a'; g.fillRect(0, 0, 1600, 900);
         g.save(); g.translate(800, 430); g.scale(cam, cam); g.translate(-800, -430);
@@ -663,7 +665,7 @@
         show(g, card('kissStraw', env, kissStraw));
         on(() => { g.translate(213 + K[0], 208 + K[1]); g.scale(-1, 1); g.rotate(0.03 * push + 0.006 * Math.sin(t * 1.3)); const i = push > 0.45 ? 1 : s < 0.72 ? 2 : s < 0.86 ? 3 : 0; g.translate(-pd[i].at[0], -pd[i].at[1]); breathing(g, pup[i], { x: 40, w: 30, y: 98, a: 0.03 }, breath(t, 2.3)); }, -10 * push - 12 * ease(5.3, 5.9, s), 0);
         if (f === 2 && !rest) on(() => { const [o, a, b] = mum(2, {}).d.face.P([[0, 0], [1, 0], [0, 1]]), T = card('tongue', env, tongueCard, [700, 180, 660, 300]), e = Math.sin(lap * Math.PI); g.transform(a[0] - o[0], a[1] - o[1], b[0] - o[0], b[1] - o[1], o[0], o[1]); g.translate(91, 36); g.rotate(0.24 - 0.42 * lap); g.scale(0.62 + 0.4 * e, 0.86); g.translate(-91, -36); const sh = dark(T, '#3a1420'); g.globalAlpha = 0.35; g.drawImage(sh.c, T.x / 11 - 0.6, T.y / 11 + 1.6, T.w / 11, T.h / 11); g.globalAlpha = 1; g.drawImage(T.c, T.x / 11, T.y / 11, T.w / 11, T.h / 11); });
-        on(() => { breathing(g, m, { x: 215, w: 40, y: 196, a: 0.02, lift: [228, 338, 13 * (1 - ease(0.05, 1.15, s)) + 1.6 * (f === 3 ? 1 : 0) + 0.8 * Math.sin(t * 1.7) * (f ? 0 : 1) * ease(1, 1.4, s)] }, breath(t, 4.4)); });
+        on(() => { breathing(g, m, { x: 215, w: 40, y: 196, a: 0.02, lift: [228, 338, 13 * (1 - ease(0.05, 1.15, s)) + 1.6 * (f === 3 ? 1 : 0) + rise + 0.8 * Math.sin(t * 1.7) * (f ? 0 : 1) * ease(1, 1.4, s)] }, breath(t, 4.4)); });
         g.restore(); motes(g, t, 1);
         g.save(); g.translate(30 - 60 * u, 24); show(g, card('nearStraw', env, nearStraw)); g.restore();
     });
