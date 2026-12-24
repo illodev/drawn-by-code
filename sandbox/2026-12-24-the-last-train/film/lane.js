@@ -1,38 +1,39 @@
-// D4 · 54 – 57.75 s · on the path of lights. The passengers walk right → left between two rows of neighbours who
-// hold their lanterns up. The two groups see each other for the first time.
+// D4 · 54 – 57.75 s · on the path of lights. The people of the train walk to the village between the lanterns of its
+// people, because of her. One thread: THE CHILD, in front, by the hand of the violinist who sat beside him in the window.
 //
-// Global: Shots.D4(g, t, env). Set: Path.lane. Cast: Passengers, Neighbours. `Lane.dev` is only for dev/lane/scene.js.
+// Global: Shots.D4(g, t, env). Set: Path.lane. Cast: Passengers, Neighbours, Keeper. `Lane.dev` is only for dev/lane/scene.js.
 //
-// EXPOSURE SHEET (on twos; half of the cast is drawn on the even frames, half on the odd ones)
-//   conductor   54.0  already going out at the left, nearest to us; looks back over his shoulder, counting them
-//               54.6  they are all there: he turns to the front · 55.9 out
-//   nurse       54.0  going out behind him; 54.3 the woodcutter's lamp takes her: she looks up at it · 54.8 a smile · 56.6 out
-//   sailor      carries the child on his back; bent under him, a hand under the knee, the kitbag in the other hand
-//               54.8  the boy's lamp makes him look aside · 56.4 looks up sideways: what is he doing up there
-//   child       54.0  chin on the sailor's shoulder, worn out, the horse leaning on it too
-//               54.7  sees the boy with the saucepan (a child, like him); looks back at him as he goes past
-//               55.6  the mother's lamp; the mouth opens · 56.3 the next one
-//               56.75 has an idea: draws the horse in · 57.0–57.3 lifts it, high, so that it sees them too · holds it, turns it to the light
-//   merchant    54.0  trudges, cross, chin in his fur · 55.1 a lantern comes up into his face; the steps die
-//               55.3  stops: shuts his eyes, head back · 55.5 one look at the flame, offended · 55.65 follows the arm down: a boy
-//               55.8  the brows go up, the mouth opens · 56.15 a crooked smile · 56.35 touches his bowler · 56.5 walks on · 57.1 looks up at the lamps
-//   boy         54.5  sees the grumpy one coming · 55.0 gathers himself, down · 55.1–55.35 up on his toes, the lantern at arm's length
-//               holds it (it weighs) · 56.4 comes down on his heels, pleased · 56.9 looks after him
-//   violinist   54.0  asleep on her feet, hugging the case · 54.6 the bow: she wakes, slows down · 54.95–55.2 bows her head back
-//   postman     54.0  the hand is on its way to the cap · 54.3 cap off · 54.45–54.8 bows his whole height, the cap at his chest · 55.2–55.75 comes up again, bald
-//   couple      two steps of his to three of hers, arm in arm. 56.1 the tiny one looks up at the baker · 56.55 she is inside a shawl · 57 looks at him: look what I have
-//   baker       55.6  sees the tiny one shiver · 55.95 pulls the shawl off her arm, back · 56.15–56.5 throws it round her · 56.95 the arm comes down: well, that is done
-//   woodcutter  a giant: stoops under the fir to see the small people · 56.5–57 draws his lantern in to let the sailor by, close to the child's horse
-//   mother, woodcutter, teacher: hold the light up; the arm gives way a little and is lifted again, each in their own time; the eyes go with whoever passes
-//   near row (from behind): the same, with their backs: a weight that goes from one foot to the other
+// EXPOSURE SHEET (on twos. The child, the violinist, the baker and the shawl share their drawings; the others are out of step with them)
+//   child       54.0  in front, hand in hand, the wooden horse in the other mitten; two steps to one of hers. Looks up: the lantern on the trunk
+//               54.8  the ones on our side · 55.3 the ones ahead, and a smile · 55.55 a big woman stops him: chin up · 55.95 stands
+//               56.17 ducks under what comes over his head · 56.5 the shawl is on him, he shrinks · 56.66 opens his eyes, looks at her: a smile
+//               56.92 walks on, wrapped · 57.1–57.3 looks back over his shoulder, to where the lamp of the keeper is; goes on looking
+//   violinist   54.0  looks down at him · 54.7 up at the lights · 55.6 slows with him · 55.95 stands · 56.5 her smile · 57.0 walks on
+//               her case on her back, on its strap; his hand in hers from the first frame to the last
+//   baker       54.0  at the edge of the path in her shawl, her lantern planted in the snow · 55.55 sees him: that child is cold
+//               55.65 a step to him, the hands to her collar · 55.92–56.08 the shawl comes off her, open between her two hands
+//               56.17–56.25 over his head · 56.33–56.5 two hands lower it on to his shoulders: 56.5 IT LANDS · 56.6–56.75 she closes it under his chin
+//               56.9  the hands leave him · 57.0–57.4 a step back to let them by, her own arms round herself; looks after him
+//   mother, woodcutter   (three more lanterns hang from the trunks along the way) hold their lanterns up at the left, where the path goes
+//   sailor      somebody's trunk on his shoulder, behind his head, a hand on its corner · 55.7 slows behind them · 56.2 leans to see · 57.1 on
+//   merchant    trudges, cross · 56.2 has to stop, looks over the sailor's arm · 56.6 the brows go up; it is not possible to go on being cross · 57.2 on
+//   nurse       looks up at the lamps · 56.0 slows · couple: small steps, arm in arm, never stop
+//   conductor   THE TAIL. 54.0 last down from his train: the keeper has him by the hand · 54.35 lets go · 54.6–55.8 counts them, one push of the hand each
+//               55.95 all there: the hand comes down · 56.05–56.3 looks back at her, nods · 56.4 goes after them
+//   keeper      small, by the engine, under its headlight: red kerchief, cap, navy coat, the lamp high. 54.0 helps the last one down
+//               54.35 lets him go; the open hand stays in the air, 55.1 is down · 57.25–57.5 lifts the lamp a little more: he is looking. Stays
+//   near row, from behind, each on its own drawings, every one of them follows the child with the head:
+//     the small one  54.1 on tiptoe to see · 54.9 down · 55.9 on tiptoe again, up to the shawl · 56.8 down; the lantern swings with it
+//     the smith      changes foot at 54.9 and 56.7, the lantern hanging from his hand swings after him
+//     the fur hat    stamps with cold, left, right, 54.2–55.5 and 56.9; looks at the keeper at 57
 //
-// THE LIGHT IS THE SHOT: a passenger's face takes the light of the lantern it is passing (lit()), and falls half dark
-// between two of them.
+// THE LIGHT IS THE SHOT: a face takes the light of the lantern it is passing (lit()) and falls half dark between two of
+// them. The child is never let down below half: he is always the best lit of the passengers.
 //
 // DEPTH, back to front: Path.lane.back · halos of the far lamps · far row (feet in the snow of the bank) and their flames ·
-//   shadows on the path · couple, violinist, merchant, sailor + child, nurse, conductor (the nearer to us, the later) ·
-//   the shawl in the air (over the tiny one) · breath · Path.lane.near · halos of the near lamps · near row, from the far
-//   end to us · snow · Path.lane.front
+//   the baker in her shawl, her lantern in the snow · conductor, keeper, couple, nurse, merchant, sailor, violinist (the nearer to
+//   us, the later) · the shawl on its way over the child's head · child · the shawl on him · his head again · the violinist's
+//   hand on his · the baker's near arm · breath · Path.lane.near · near row, from the far end to us · snow · Path.lane.front
 (function (root) {
     const P = PaintedLight, F = Figure, A = F.act, { lerp, clamp, add, lp, unit, sub } = F.u, { mix, line } = P, TAU = Math.PI * 2;
     const sm = (u) => { u = clamp(u); return u * u * (3 - 2 * u); }, tall = (y) => 0.857 * (y - 330), T0 = 54;
@@ -58,24 +59,28 @@
     const tired = (t, ph, a = 0.13) => { const u = (((t - T0) / 2.7 + ph) % 1 + 1) % 1; return -a * (u < 0.82 ? sm(u / 0.82) : 1 - sm((u - 0.82) / 0.18)); };
 
     // ------------------------------------------------------------------------------- the passengers' walk
+    // s, stride, v (figure units a second) · at: [second, x], and ph: the phase of the walk there · off: across the path, + towards us
+    // halt: [starts to slow, stands, starts again, walks]. ph 0.36 (or 0.86) at the halt is the drawing in which one foot passes the
+    // other: it comes down beside it and they stand; when they go on, the same foot is the one that leaves
     const W = {
-        conductor: { s: 0.82, stride: 108, v: 352, at: [54, 158], ph: 0.1, off: 10 },
-        nurse: { s: 0.94, stride: 112, v: 350, at: [54, 318], ph: 0.62, off: -6 },
-        sailor: { s: 1.02, stride: 96, v: 290, at: [55.1, 524], ph: 0.33, off: 4, rate: [[54, 1], [55.9, 1], [56.5, 0.72]] },
-        merchant: { s: 0.98, stride: 108, v: 340, at: [55.4, 764], ph: 0.05, off: 0, rate: [[54, 1], [54.95, 1], [55.38, 0], [56.45, 0], [56.8, 1]] },
-        violinist: { s: 1.1, stride: 100, v: 335, at: [54.6, 1062], ph: 0.8, off: -4, rate: [[54, 1], [54.55, 1], [54.8, 0.4], [55.2, 0.4], [55.5, 1.1]] },
-        couple: { s: 1.05, stride: 74, v: 222, at: [56.2, 1142], ph: 0.2, off: 0 },
+        conductor: { s: 0.82, stride: 92, v: 235, at: [55, 1124], ph: 0.36, off: -6, halt: [50, 51, 56.4, 56.75] },
+        couple: { s: 1.05, stride: 74, v: 100, at: [56.5, 1032], ph: 0.2, off: -4 },
+        nurse: { s: 0.94, stride: 104, v: 210, at: [56.5, 942], ph: 0.86, off: 8, halt: [55.85, 56.35, 56.95, 57.3] },
+        merchant: { s: 0.98, stride: 100, v: 255, at: [56.5, 879], ph: 0.86, off: -6, halt: [55.8, 56.2, 57.1, 57.45] },
+        sailor: { s: 1.02, stride: 104, v: 300, at: [56.5, 808], ph: 0.36, off: 6, halt: [55.7, 56.15, 57.0, 57.35] },
+        violinist: { s: 1.1, stride: 104, v: 318, at: [56.4, 0], behind: 322, ph: 0.86, off: -26, halt: [55.6, 56.02, 56.94, 57.24] },
+        child: { s: 0.6, stride: 110, v: 318, at: [56.4, 596], ph: 0.36, off: 18, halt: [55.55, 55.96, 56.9, 57.2] },
     };
     for (const id in W) W[id].id = id;
-    const rate = (w, t) => { if (!w.rate) return 1; const R = w.rate; if (t <= R[0][0]) return R[0][1]; for (let i = 0; i < R.length - 1; i++) if (t < R[i + 1][0]) return lerp(R[i][1], R[i + 1][1], sm((t - R[i][0]) / (R[i + 1][0] - R[i][0]))); return R[R.length - 1][1]; };
+    const rate = (w, t) => { const H = w.halt; return !H || t <= H[0] || t >= H[3] ? 1 : t < H[1] ? 1 - sm((t - H[0]) / (H[1] - H[0])) : t <= H[2] ? 0 : sm((t - H[2]) / (H[3] - H[2])); };
     const run = (w, t) => { const a = w.at[0], n = Math.max(1, Math.ceil(Math.abs(t - a) * 48)), h = (t - a) / n; let s = 0; for (let i = 0; i < n; i++) s += rate(w, a + (i + 0.5) * h) * h; return s * w.v; };
-    const go = (w, t) => { const d = run(w, t), D = (w.D0 ??= distAt(w.at[1])) + d, adv = 2 * w.stride / 0.6 * w.s; return { D, ph: w.ph + d / adv, ...place(D, w.off) }; };
+    const go = (w, t) => { const d = run(w, t), D = (w.D0 ??= w.behind ? distAt(W.child.at[1]) - w.behind : distAt(w.at[1])) + d, adv = 2 * w.stride / 0.6 * w.s; return { D, ph: w.ph + d / adv, ...place(D, w.off) }; };
     const lift = (len) => lerp(1, 0.52, clamp((len - 300) / 200));          // Passengers lets long coats lift their feet less; the ground must not be scaled with it
     const planted = (w, D, feet, s, k = 1) => { const a = place(D, w.off); return feet.map(([x, y, r]) => { const b = place(D + x * s, w.off); return [(a.x - b.x) / (a.s * s), (b.y - a.y) / (a.s * s) / k + y, r]; }); };
 
     // ------------------------------------------------------------------------------- drawings kept on a canvas of their own
     // like Film.hold, but the scale is the person's, not the camera's: a slow push must not paint everybody again
-    const cels = {}, SHARP = 1.06;
+    const cels = {}, SHARP = 1.24;
     function cel(g, env, id, key, { x, y, s }, face, B, fn) {
         const k = env.k * s * SHARP, C = cels[id] ??= { c: document.createElement('canvas') }, full = key + '|' + k.toFixed(5) + '|' + face, w = Math.ceil(B[2] * k), h = Math.ceil(B[3] * k);
         if (C.key !== full) { C.c.width = w; C.c.height = h; const c = C.c.getContext('2d'); c.setTransform(k * face, 0, 0, k, (face > 0 ? -B[0] : B[0] + B[2]) * k, -B[1] * k); fn(c); C.key = full; }
@@ -86,66 +91,62 @@
     const inSnow = (c, seed, y = 2) => { const r = Motion.rng('snow' + seed), z = [[-900, -2200, 1], [900, -2200, 1], [900, y, 1]]; for (let x = 860; x >= -860; x -= 34) z.push([x + 8 * r(), y - 5 + 13 * r()]); z.push([-900, y, 1]); c.clip(P.shape(z)); };
 
     // ------------------------------------------------------------------------------- the neighbours
-    const LAMP = 1.5, tin = (t, ph, sw = 0) => (c) => { c.save(); c.rotate(0.05 * Math.sin(t * 2.7 + ph) + sw); c.scale(LAMP, LAMP); Tin.draw(c, 1, Film.flick(t, ph)); c.restore(); };
-    const hold = (p, t, ph, sw) => ({ ...p, t, far: { ...p.far, hold: tin(t, ph, sw) } });
+    const LAMP = 1.5, tin = (t, ph, sw = 0, s = 1) => (c) => { c.save(); c.rotate(0.05 * Math.sin(t * 2.7 + ph) + sw); c.scale(LAMP / s, LAMP / s); Tin.draw(c, 1, Film.flick(t, ph)); c.restore(); };
+    const hold = (p, t, ph, s) => ({ ...p, t, far: { ...p.far, hold: tin(t, ph, 0, s) } });          // s: the size of who holds it; the lanterns are all the same
     const breathe = (p, t, ph, a = 3) => { const b = a * Math.sin(t * 2.1 + ph * 5); return { ...p, neck: [p.neck[0] + b * 0.5, p.neck[1] + b] }; };
     const own = (dy = -0.05, w = 1.1) => F.light({ to: [1, dy], w, cool: 0.75 });         // the light of their own lantern, in front of them
-    const EYES = {        // where they look: at whoever is passing. [time, look, turn of the head]
-        woodcutter: [[54, { look: [-2, 2], rot: 0.02 }], [54.5, { look: [1, 2], rot: 0.06 }], [55.4, { look: [4, 0], rot: 0 }], [56.4, { look: [4, 1], rot: 0.02, brow: 0, mouth: 'shut' }], [57, { look: [3, 0], rot: 0.02, brow: -2 }], [57.35, { look: [3, -3], rot: -0.1, brow: -6, mouth: 'smile' }]],
-        teacher: [[54, { look: [2, 0], rot: 0, mouth: 'shut' }], [55.3, { look: [3, 2], rot: 0.05 }], [56.4, { look: [-1, 2], rot: 0.03, mouth: 'smile' }]],
-        mother: [[54, { look: [4, 0], rot: 0, mouth: 'shut', brow: 0 }], [54.8, { look: [3, -1], rot: -0.02 }], [55.5, { look: [1, -3], rot: -0.08, mouth: 'smile', brow: -3 }], [56.3, { look: [-3, -3], rot: -0.06 }], [57.3, { look: [-5, -3], rot: -0.08, brow: -5 }]],
+    const EYES = {        // where they look: at the child. [time, look, turn of the head]
+        woodcutter: [[54, { look: [5, 0], rot: 0, brow: 0, mouth: 'shut' }], [55.6, { look: [5, 1], rot: 0.03 }], [56.6, { mouth: 'smile', brow: -3 }], [57.6, { look: [5, 2], rot: 0.06 }]],
+        mother: [[54, { look: [4, -1], rot: 0, mouth: 'shut', brow: 0 }], [55.5, { look: [4, 1], rot: 0.02 }], [56.4, { brow: -5 }], [56.7, { mouth: 'smile', rot: 0.06, look: [4, 2] }]],
     };
-    const ROOM = [[54, { x: 330, y: -84 }], [56.4, {}], [56.5, { x: 338, y: -70 }], [57, { x: 196, y: -186 }], [57.75, { x: 188, y: -200 }]];          // he draws the lantern in, so that the two on one pair of legs can get by
+    // one arm of theirs, placed from the shoulder: [x, y] of the wrist, the elbow down
+    const from = (p, S0, [x, y], o = {}) => { const S = F.spine(p.waist, p.neck, p.bulge ?? -4).pt(S0); return { at: [S[0] + x, S[1] + y], s: 1, kind: 'palm', exact: true, rot: 0.2, ...o }; };
     const N = {
-        woodcutter: { x: 112, y: 770, face: 1, n: 4, o: 1, quick: [56.4, 57.1], ph: 0.35, blink: [54.9, 56.75], pose(t) { const p = A.light(1.02 + tired(t, 0.35)); p.neck = [p.neck[0] + 74, p.neck[1] + 38]; p.bulge = -16; const S = F.spine(p.waist, p.neck, -16).pt([86, -884]), k = track(ROOM, t); p.far = { ...p.far, exact: true, s: 1, at: [S[0] + k.x, S[1] + k.y - 260 * tired(t, 0.35)], rot: 0.25 }; return { p, eyes: track(EYES.woodcutter, t) }; } },
-        mother: { x: 462, y: 663, face: 1, n: 4, o: 2, ph: 0.1, blink: [55.1, 56.9], pose(t) { return { p: A.light(0.86 + tired(t, 0.1)), eyes: track(EYES.mother, t) }; } },
-        boy: { x: 618, y: 630, face: 1, n: 2, o: 1, ph: 0.5, blink: [54.3, 57.2], pose: boy },
-        postman: { x: 866, y: 561, face: 1, n: 2, o: 0, ph: 0.2, blink: [54.2, 56.3], pose: postman },
-        baker: { x: 1078, y: 503, face: 1, n: 2, o: 1, ph: 0.65, blink: [55.2, 57.2], pose: baker },
-        teacher: { x: 1190, y: 477, face: 1, n: 6, o: 3, ph: 0.8, blink: [54.8, 56.6], pose(t) { return { p: A.light(0.95 + tired(t, 0.8)), eyes: track(EYES.teacher, t) }; } },
+        woodcutter: { x: 236, y: 732, n: 4, o: 1, ph: 0.35, blink: [54.9, 56.75], pose(t) { const p = A.light(1 + tired(t, 0.35)); p.neck = [p.neck[0] + 30, p.neck[1] + 12]; p.far = from(p, [86, -884], [236, 104 - 300 * tired(t, 0.35)], { rot: 0.1 }); return { p, eyes: track(EYES.woodcutter, t) }; } },
+        mother: { x: 356, y: 694, n: 4, o: 2, ph: 0.1, blink: [55.1, 56.9], pose(t) { const p = A.light(0.7); p.far = from(p, Neighbours.mother.D.shF, [286, -250 - 300 * tired(t, 0.1)], { rot: 0.3 }); return { p, eyes: track(EYES.mother, t) }; } },
+        baker: { x: 500, y: 716, n: 2, o: 0, ph: 0.65, blink: [55.2, 56.62, 57.4], bare: true, pose: baker },
     };
     for (const id in N) Object.assign(N[id], { id, s: tall(N[id].y) / 1190 });
+    const TIN = { x: 552, y: 741 };          // the baker's lantern, planted in the snow in front of her
+    // three more that they have hung on the trunks along the way, over everybody's head. x, y: the nail; k: its size, by the distance
+    const HUNG = [{ x: 557, y: 312, k: 0.25 }, { x: 828, y: 316, k: 0.215 }, { x: 968, y: 344, k: 0.172 }], flameOf = (h) => [h.x + 2, h.y + 86 * h.k];
 
-    const BOY = [[54, { up: 0.5, toe: 0, low: 0, reach: 0, look: [3, -1], rot: 0, brow: 0, mouth: 'shut' }], [54.6, { look: [5, -3], rot: -0.08, brow: -3 }], [54.85, {}], [55.02, { low: 1, reach: -0.25, rot: 0.06 }], [55.3, { low: 0, toe: 1.12, reach: 1.06, rot: -0.2, brow: -6 }], [55.42, { toe: 1, reach: 1 }], [55.9, { reach: 0.93 }], [56.05, { reach: 1 }], [56.25, { mouth: 'smile', brow: -4 }], [56.42, { toe: 1, reach: 0.95 }], [56.75, { toe: 0, low: 0.25, reach: 0.3, rot: -0.1, look: [5, -4] }], [56.95, { low: 0 }], [57.3, { reach: 0.2, look: [-1, -5], rot: -0.16, brow: -5 }], [57.75, { look: [-4, -5] }]];
-    function boy(t) {
-        const k = track(BOY, t), r = 0.4 * k.toe, dy = 74 * Math.sin(r), p = A.light(0.5), S = [148 + 46 * k.toe, -888 - dy + 40 * k.low];
-        p.feet = [[-50, -dy, r], [70, -dy, r]]; p.waist = [-17 + 16 * k.toe, -632 - dy + 58 * k.low]; p.neck = [58 + 46 * k.toe - 10 * k.low, -950 - dy + 66 * k.low]; p.bulge = -4 - 6 * k.low;
-        p.far = { at: lp([S[0] + 210, S[1] + 190], [S[0] + 330, S[1] - 290], k.reach), s: 1, kind: 'palm', exact: true, rot: lerp(0, 0.3, clamp(k.reach)) }; p.near = { at: lp([-10, -650], [-60, -640 - dy], clamp(k.toe)), s: 1, kind: 'hang', rot: 0.1 };
-        return { p, eyes: k, w: 1.15, dy: lerp(-0.05, -0.55, clamp(k.reach)) };
+    // THE BAKER. Her hands go where the shawl is (HANDS, below); the body follows them, the feet follow the body
+    const BAKE = [[54, { look: [4, -1], rot: 0, brow: 0, mouth: 'shut', bend: 0, cold: 0 }], [55.4, {}], [55.56, { look: [4, 3], rot: 0.08, brow: -4 }], [55.8, { brow: 2, bend: 0.2 }], [56.08, { bend: -0.15, look: [5, 2], rot: 0 }], [56.26, { bend: 0.7, rot: 0.3, look: [4, 5] }], [56.5, { bend: 1, look: [4, 6], rot: 0.36, brow: -3 }], [56.8, { bend: 0.95, mouth: 'smile' }], [57.1, { bend: 0, rot: 0.16 }], [57.2, { cold: 0 }], [57.42, { cold: 1, look: [4, 6], rot: 0.22 }]];
+    const MOVES = [[55.64, 55.86, 500, 520], [56.98, 57.18, 520, 500], [57.2, 57.42, 500, 484]];          // her steps: a foot, then the other
+    const stepped = (t, late) => { let x = MOVES[0][2], y = 0; for (const [a, b, p, q] of MOVES) { const u = clamp((t - a - late) / (b - a)); if (t >= a + late) { x = lerp(p, q, sm(u)); y = -46 * Math.sin(Math.PI * u); } } return [x, y]; };
+    function baker(t) {
+        const o = N.baker, S = o.s * Neighbours.baker.D.s, k = track(BAKE, t), D = Neighbours.baker.D, a = stepped(t, 0), b = stepped(t, 0.1), x = lerp(a[0], b[0], 0.5), p = A.stand(), at = { x, y: o.y, S };
+        p.feet = [[-60 + (a[0] - x) / S, a[1], 0], [96 + (b[0] - x) / S, b[1], 0]]; p.waist = [-17 + 30 * k.bend, -632 + 14 * Math.max(0, k.bend)]; p.neck = [56 + 104 * k.bend, -950 + 34 * Math.max(0, k.bend)]; p.bulge = -4 - 8 * k.bend;
+        { const s = Math.sin((t - 54) * 1.9) * (1 - sm((t - 55.4) / 0.3)); p.neck[0] += 12 * s; p.waist[0] -= 8 * s; }          // she shifts her weight while she waits
+        const h = HANDS(t, at, p), q0 = F.spine(p.waist, p.neck, p.bulge).pt, hug = { near: q0([66, -760]), far: q0([70, -690]) }, rest = { near: q0([-168, -652]), far: q0([214, -500]) };
+        if (h) for (let i = 0; i < 16; i++) {        // short arms: the trunk goes with them until both hands arrive
+            const q = F.spine(p.waist, p.neck, p.bulge).pt, R = 0.965 * (D.arm.l[0] + D.arm.l[1]); let c = null, m = 1;
+            for (const [w, S0] of [[h.near.at, D.shN], [h.far.at, D.shF]]) { const d = sub(w, q(S0)), l = Math.hypot(...d) * 1; if (l - R > m) { m = l - R; c = [d[0] / l * m, d[1] / l * m]; } }
+            if (!c) break; const e = h.w; p.neck = [p.neck[0] + c[0] * 0.8 * e, p.neck[1] + c[1] * 0.4 * e]; p.waist = [p.waist[0] + c[0] * 0.25 * e, p.waist[1] + Math.max(0, c[1]) * 0.1 * e];
+        }
+        const e = h ? h.w : 0, calm = { near: lp(rest.near, hug.near, k.cold), far: lp(rest.far, hug.far, k.cold) };
+        p.near = { at: h ? lp(calm.near, h.near.at, e) : calm.near, s: 1, kind: 'fist', abs: h && e > 0.5 ? 1 : 0, rot: h && e > 0.5 ? h.near.rot : 0.2 }; p.far = { at: h ? lp(calm.far, h.far.at, e) : calm.far, s: 1, kind: 'fist', exact: true, abs: h && e > 0.5 ? 1 : 0, rot: h && e > 0.5 ? h.far.rot : 0.1 };
+        return { p, eyes: k, x, w: 1.05, dy: 0.12 };
     }
-    const BOW = [[54, { b: 0, cap: 0, hand: 0.3, look: [3, 0], rot: 0, brow: -2, mouth: 'shut', bare: 0 }], [54.04, {}], [54.24, { hand: 1, rot: 0.08 }], [54.32, { hand: 1, b: -0.07 }], [54.44, { hand: 1.55, b: 0.08 }], [54.8, { hand: 2, b: 1, rot: 0.62, look: [2, 5], brow: -4 }], [55.2, { b: 0.97 }], [55.75, { b: 0.05, rot: -0.02, look: [0, 0], mouth: 'smile' }], [56, { b: 0.1 }], [56.9, { look: [-3, 1], rot: 0.02 }]];
-    function postman(t) {
-        const k = track(BOW, t), a = k.b * 1.12 + 0.04, w = [-17 - 54 * k.b, -632 + 34 * k.b], n = [w[0] + 326 * Math.sin(a + 0.19), w[1] - 326 * Math.cos(a + 0.19)], q = F.spine(w, n, -4 - 20 * k.b).pt, bare = t >= 54.32;
-        const p = { ...A.light(0.9), waist: w, neck: n, bulge: -4 - 20 * k.b, lean: 0 };
-        // the lantern stays where people can use it: the arm opens as the trunk goes down
-        p.far = { ...p.far, exact: true, s: 1, at: lp([n[0] + 262, n[1] + 92], [n[0] + 330, n[1] + 330], sm(k.b)), rot: lerp(0.3, 0.1, k.b) };
-        const H = q([26, -1240]).slice(0, 2), C = q([92, -856]).slice(0, 2), side = q([20, -700]).slice(0, 2), z = k.hand;
-        const at = z < 1 ? lp(side, H, sm(z)) : z < 1.5 ? lp(H, [H[0] + 90, H[1] + 40], (z - 1) * 2) : lp([H[0] + 90, H[1] + 40], C, sm((z - 1.5) * 2));
-        p.near = { at, s: 1, kind: 'fist', rot: z < 1 ? 0 : 0.2 }; if (bare) p.near.hold = (c) => { c.save(); c.rotate(lerp(-0.2, 1.3, clamp((z - 1)))); c.translate(-4, 226); Neighbours.props.postCap(c, { t, L: own() }); c.restore(); };
-        return { p, eyes: k, hat: !bare, dy: -0.05 - 0.4 * k.b };
-    }
-    const BAKE = [[54, { up: 0.74, h: 0, look: [3, -1], rot: 0, brow: 0, mouth: 'shut', lean: 0 }], [55.5, {}], [55.75, { look: [3, 3], rot: 0.1, brow: -4 }], [55.9, {}], [56.12, { h: 1, lean: -0.5, up: 0.6 }], [56.42, { h: 2, lean: 1, rot: 0.12, look: [4, 3] }], [56.6, { h: 2.15 }], [56.95, { h: 3, lean: 0.1, up: 0.74, rot: 0, look: [3, 2], mouth: 'smile', brow: 0 }], [57.75, { look: [-1, 1] }]];
-    const HANDS = [[88, -700], [-190, -870], [330, -800], [-118, -548]], along = (K, h) => { const i = Math.min(K.length - 2, Math.floor(h)); return lp(K[i], K[i + 1], sm(h - i)); };
-    function baker(t) { const k = track(BAKE, t), p = A.light(k.up + tired(t, 0.65, 0.08)); p.neck = [p.neck[0] + 46 * k.lean, p.neck[1] + 12 * Math.abs(k.lean)]; p.near = { at: along(HANDS, k.h), s: 1, kind: k.h > 2.6 ? 'hang' : 'fist', rot: k.h > 2.6 ? 0.1 : 0.02 }; return { p, eyes: k }; }
 
     // everything of a neighbour's drawing at time u; memo, because the lights are asked for before anybody is painted
     const memo = {}, sheet = document.createElement('canvas').getContext('2d');
     function neighbour(id, t) {
-        const o = N[id], u = drawn(t, o.quick && t > o.quick[0] && t < o.quick[1] ? 2 : o.n, o.o), key = id + '@' + u.toFixed(3), M = memo[id] ??= new Map(); if (M.has(key)) return M.get(key); if (M.size > 6) M.clear();
-        const q = o.pose(u), e = q.eyes ?? {}, p = breathe(hold(q.p, u, o.ph * 9), u, o.ph); p.head = { ...p.head, rot: (p.head?.rot ?? 0) + (e.rot ?? 0), look: e.look, brow: e.brow ?? 0, mouth: e.mouth === 'shut' ? undefined : e.mouth, blink: blinks(u, o.blink), snow: true }; if (q.hat === false) p.head.hat = false;
+        const o = N[id], u = drawn(t, o.n, o.o), key = id + '@' + u.toFixed(3), M = memo[id] ??= new Map(); if (M.has(key)) return M.get(key); if (M.size > 6) M.clear();
+        const q = o.pose(u), e = q.eyes ?? {}, p = breathe(o.bare ? { ...q.p, t: u } : hold(q.p, u, o.ph * 9, Neighbours[id].D.s), u, o.ph, o.bare ? 2 : 3), x = q.x ?? o.x; p.head = { ...p.head, rot: (p.head?.rot ?? 0) + (e.rot ?? 0), look: e.look, brow: e.brow ?? 0, mouth: e.mouth === 'shut' ? undefined : e.mouth, blink: blinks(u, o.blink), snow: true };
         p.L = own(q.dy, q.w); const out = Neighbours[id].pose(sheet, p, 'flat'), l = [out.far[0], out.far[1] + 84 * LAMP];
-        const N1 = { key, p, u, lamp: [o.x + o.face * l[0] * o.s, o.y + l[1] * o.s], near: [o.x + o.face * out.near[0] * o.s, o.y + out.near[1] * o.s] }; M.set(key, N1); return N1;
+        const N1 = { key, p, u, o: { x, y: o.y, s: o.s }, lamp: o.bare ? [TIN.x, TIN.y - 26] : [x + l[0] * o.s, o.y + l[1] * o.s] }; M.set(key, N1); return N1;
     }
 
     // ------------------------------------------------------------------------------- the light on a face
     // where the lamps are now, and how much of each one reaches a face at (x, y) of somebody h tall
-    const HIDDEN = [[-60, 560, 0.9], [92, 585, 0.8]];          // two more of the row, outside the frame and behind the fir: whoever goes out goes out lit
-    const high = (t) => sm((t - 56.55) / 0.45);          // the woodcutter's, held up close to the child: it reaches further
-    function lights(t) { return [...HIDDEN, ...Object.keys(N).map((id) => [...neighbour(id, t).lamp, id === 'woodcutter' ? 1 + 0.4 * high(t) : 1]), ...BACKS.map((b) => [...backLamp(b), 0.8])]; }
+    const HIDDEN = [[60, 560, 0.9]];          // one more of the row, outside the frame
+    function lights(t) { return [...HIDDEN, ...HUNG.map((h) => [...flameOf(h), 0.9]), ...Object.keys(N).map((id) => [...neighbour(id, t).lamp, id === 'baker' ? 0.8 : 1]), ...BACKS.map((b) => [...backAt(b, t).lamp, 0.8]), [...keeperAt(t).lamp, 1.1]]; }
     function lit(Ls, x, y, h, o = {}) {
         let w = 0, d = [0, 0]; const sg = h * (o.reach ?? 0.2);
         for (const [lx, ly, k] of Ls) { const a = k * Math.exp(-(((x - lx) / sg) ** 2)) * clamp(1.25 - Math.abs(ly - y) / h), u = unit([lx - x, (ly - y) * 0.8 + 2]); w += a; d = add(d, u, a + 0.004 / (0.01 + Math.abs(x - lx) / h)); }
-        return F.flip(F.light({ to: d, w: Math.min(1.3, 0.16 + 1.3 * w), cool: 0.85 }));        // they face left: mirrored, as the drawing is
+        return F.flip(F.light({ to: d, w: Math.min(1.3, Math.max(o.least ?? 0, 0.16 + 1.3 * w)), cool: 0.85 }));        // they face left: mirrored, as the drawing is
     }
 
     // what a lamp does to a painted figure, over its own shading: the wash of gold on what is near the flame, and the night on
@@ -166,69 +167,111 @@
     const DOWN = 30;         // on a slope the foot in front is lower than the body: the legs must reach it
     // a leg is only so long: at the widest of the step the body goes down with it (or the boot would part from the trouser)
     const settle = (p, k = 1) => { for (let i = 0; i < 2; i++) { const H = F.spine(p.waist, p.neck, p.bulge ?? -4).pt([-10, -590]); let d = 0; p.feet.forEach(([x, y, r = 0], j) => { const ax = x + Math.sin(r) * 58 - H[0] - (j ? 22 : -16), ay = y * k - Math.cos(r) * 58 - H[1]; d = Math.max(d, ay - Math.sqrt(Math.max(0, 536 * 536 - ax * ax))); }); p.waist = [p.waist[0], p.waist[1] + d]; p.neck = [p.neck[0], p.neck[1] + d]; } return p; };
-    const walk = (id, t) => { const w = W[id], m = go(w, t), p = A.stroll(m.ph, { stride: w.stride }), D = Passengers[id]?.D; p.feet = planted(w, m.D, p.feet, w.s, lift(D.skirt.len)); p.waist = [p.waist[0], p.waist[1] + DOWN]; p.neck = [p.neck[0], p.neck[1] + DOWN]; settle(p, lift(D.skirt.len)); return { w, m, p, u: t }; };
+    // walking on this ground. As somebody stops, the foot in the air comes down beside the other
+    const walk = (id, t) => { const w = W[id], m = go(w, t), p = A.stroll(m.ph, { stride: w.stride }), D = Passengers[id].D, k = rate(w, t), still = (h, x) => ({ ...h, at: [lerp(x, h.at[0], k), h.at[1]] }); p.feet = planted(w, m.D, p.feet.map(([x, y, r]) => [x, y * k, r * k]), w.s, lift(D.skirt.len)); p.near = still(p.near, p.neck[0] - 40); p.far = still(p.far, p.neck[0] + 60); p.waist = [p.waist[0], p.waist[1] + DOWN]; p.neck = [p.neck[0], p.neck[1] + DOWN]; settle(p, lift(D.skirt.len)); return { w, m, p, u: t }; };
     const head = (m, w, p, x = 40, y = -90) => [m.x - (p.neck[0] + x) * w.s * m.s, m.y + (p.neck[1] + y) * w.s * m.s];
+    // a hand that has to be at M (figure units, the middle of the fist), from the shoulder S: the wrist, and the way it points
+    const to = (S, M, bias = 0) => { const a = Math.atan2(M[1] - S[1], M[0] - S[0]) + bias; return { at: [M[0] - 74 * Math.cos(a), M[1] - 74 * Math.sin(a)], abs: 1, rot: a, kind: 'fist', exact: true }; };
+    const local = (m, s, [X, Y]) => [(m.x - X) / (m.s * s), (Y - m.y) / (m.s * s)];          // from the picture to the units of somebody who faces left
 
-    const K_CON = [[54, { turn: -1, look: [3, 1], rot: 0.02, brow: -1 }], [54.45, { look: [1, 0] }], [54.62, { look: [0, 1], rot: 0.08 }], [54.72, { turn: 1, look: [2, 2] }], [55, { look: [2, -1], rot: 0 }]];
-    const K_NUR = [[54, { look: [2, 1], rot: 0.04, brow: 0, mouth: 'shut' }], [54.3, { look: [3, -4], rot: -0.06, brow: -4 }], [54.8, { mouth: 'smile', rot: -0.1 }], [55.5, { look: [-1, -3], rot: -0.04 }]];
-    const K_VIO = [[54, { look: [1, 4], rot: 0.1, lids: 0.6, brow: 1, mouth: 'shut', nod: 0 }], [54.56, {}], [54.74, { lids: 0, look: [3, 3], rot: 0, brow: -5 }], [54.92, {}], [55.2, { nod: 1, rot: 0.24, lids: 1, mouth: 'smile', brow: 0 }], [55.42, {}], [55.8, { nod: 0, rot: -0.02, lids: 0, look: [3, -2], brow: -2 }], [57, { look: [2, -4], rot: -0.08 }]];
-    const K_MER = [[54, { look: [2, 4], rot: 0.08, brow: 7, mouth: 'shut', back: 0, sag: 1, hat: 0 }], [55.06, {}], [55.2, { look: [3, 1], rot: 0.02 }], [55.33, { lids: 1, rot: -0.2, back: 1.1, brow: 9 }], [55.46, { back: 0.9 }], [55.54, { lids: 0.35, look: [5, 1], rot: -0.12, brow: 7 }], [55.66, { lids: 0 }], [55.78, { look: [4, 6], rot: 0.12, brow: -2, back: 0.3 }], [55.88, { brow: -8, mouth: 'o', back: 0.45 }], [56.1, {}], [56.24, { mouth: 'smile', brow: -3, rot: 0.16, back: -0.3, sag: 0 }], [56.32, {}], [56.5, { hat: 1, rot: 0.2 }], [56.66, {}], [56.9, { hat: 0, rot: 0.02, look: [3, 1], brow: -2, back: 0 }], [57.3, { look: [3, -4], rot: -0.08, brow: -4 }]];
-    const K_SAI = [[54, { look: [2, 3], rot: 0.02, brow: 1, mouth: 'pant' }], [54.7, { look: [3, 0], rot: -0.04, brow: -2 }], [55.3, { look: [2, 2], mouth: 'smile' }], [56.3, { look: [2, -1] }], [57.05, {}], [57.3, { look: [1, -6], rot: -0.16, brow: -5 }]];
-    const K_CHI = [[54, { look: [3, 3], rot: 0.12, brow: 0, lids: 0.45, mouth: 'shut', h: 0, up: 0 }], [54.5, {}], [54.68, { look: [4, 3], rot: 0.02, lids: 0, brow: -5, up: 0.5 }], [55.2, { look: [-3, 4], rot: 0.04 }], [55.55, { look: [4, -4], rot: -0.06, brow: -8, mouth: 'o', up: 0.7 }], [56.1, { look: [1, -6], rot: -0.14 }], [56.4, { look: [5, -4], rot: -0.08 }], [56.66, {}], [56.86, { look: [4, 5], rot: 0.12, h: -0.35, up: 0.4 }], [56.96, {}], [57.24, { h: 1.05, up: 1.1, look: [4, -4], rot: -0.14, mouth: 'o' }], [57.36, { h: 1, up: 1 }], [57.75, { look: [2, -6], rot: -0.18, mouth: 'smile' }]];
+    const K_CHI = [[54, { look: [3, -5], rot: -0.12, brow: -5, mouth: 'shut', turn: 1, duck: 0, toy: 0, lids: 0 }], [54.5, { look: [4, -6], rot: -0.2, mouth: 'o' }], [54.8, {}], [54.95, { look: [-2, -4], rot: -0.14 }], [55.2, {}], [55.34, { look: [5, -4], rot: -0.14, mouth: 'smile', brow: -4 }], [55.54, {}], [55.66, { look: [5, -6], rot: -0.2, mouth: 'shut', brow: -7 }], [56.0, {}], [56.17, { look: [4, -7], rot: -0.16, mouth: 'o' }], [56.33, { duck: 0.8, rot: 0.04, lids: 0.5, look: [4, 0] }], [56.5, { duck: 1.25, lids: 1, mouth: 'shut', brow: 2, rot: 0.08 }], [56.6, { duck: 0.6 }], [56.68, { duck: 0, lids: 0, look: [5, -5], rot: -0.14, brow: -8, mouth: 'o' }], [56.8, { mouth: 'smile', brow: -4 }], [57.0, { look: [4, -3], rot: -0.08 }], [57.08, { lids: 1, rot: 0 }], [57.15, { turn: -1, look: [2, -1], rot: 0, lids: 0.3 }], [57.24, { lids: 0, look: [4, -2], rot: 0.08, brow: -6, mouth: 'smile' }], [57.4, { toy: 1 }]];
+    const K_VIO = [[54, { look: [2, 7], rot: 0.12, lids: 0, brow: -1, mouth: 'smile', nod: 0.3 }], [54.45, {}], [54.75, { look: [3, -4], rot: -0.08, mouth: 'shut', brow: -4, nod: 0 }], [55.35, { look: [4, -2] }], [55.6, { look: [4, 2], rot: 0.02 }], [55.95, { brow: -5 }], [56.35, { look: [3, 7], rot: 0.12, nod: 0.3 }], [56.55, { mouth: 'smile', brow: -3 }], [57.1, {}], [57.35, { look: [3, -2], rot: -0.04, nod: 0 }]];
+    const K_SAI = [[54, { look: [3, 2], rot: 0.05, brow: 1, mouth: 'shut', lean: 0 }], [54.9, { look: [3, -3], rot: -0.02, brow: -3 }], [55.7, { look: [4, 2], rot: 0.04 }], [56.05, {}], [56.3, { lean: 1, brow: -4 }], [56.6, { mouth: 'smile' }], [57.1, { lean: 0 }]];
+    const K_MER = [[54, { look: [2, 4], rot: 0.08, brow: 7, mouth: 'shut', back: 0, sag: 1 }], [55.8, {}], [56.0, { look: [5, 1], rot: -0.04, sag: 0, back: 0.2 }], [56.5, { brow: 5 }], [56.72, { brow: -6, look: [5, 2] }], [56.95, { mouth: 'smile', brow: -2, rot: 0.06 }], [57.4, { back: 0 }]];
+    const K_NUR = [[54, { look: [1, -3], rot: -0.06, brow: -3, mouth: 'shut' }], [54.6, { look: [4, -3] }], [55.2, { look: [-1, -4], rot: -0.1, mouth: 'smile' }], [56.1, { look: [4, 2], rot: 0.02 }], [57.3, { look: [3, -3], rot: -0.08 }]];
+    const K_CON = [[54, { turn: 1, look: [2, 5], rot: 0.12, brow: 0, mouth: 'shut', hand: 1, count: 0, lids: 0 }], [54.32, {}], [54.56, { hand: 0, count: 1, look: [3, 1], rot: 0.02, brow: -2 }], [55.78, {}], [55.98, { count: 0, mouth: 'smile', brow: 0 }], [56.02, { lids: 0.6 }], [56.08, { turn: -1, look: [3, 0], rot: 0, lids: 0.4 }], [56.16, { lids: 0 }], [56.26, { rot: 0.16 }], [56.38, { rot: 0.02, lids: 0.5 }], [56.46, { turn: 1, look: [3, 1], lids: 0 }]];
 
-    function conductor(t) { const q = walk('conductor', t), k = track(K_CON, t); return { ...q, p: face(q.p, k, t, [54.62, 55.6]) }; }
-    function nurse(t) { const q = walk('nurse', t); return { ...q, p: face(q.p, track(K_NUR, t), t, [54.28, 55.4]) }; }
-    function violinist(t) { const q = walk('violinist', t), k = track(K_VIO, t), n = q.p.neck; q.p.neck = [n[0] + 14 + 74 * k.nod, n[1] + 6 + 20 * k.nod]; q.p.case = true; return { ...q, p: face(q.p, k, t, [54.88, 56.4]) }; }
-    function merchant(t) {
-        const q = walk('merchant', t), k = track(K_MER, t), n = q.p.neck; q.p.neck = [n[0] + 26 * k.sag - 56 * k.back, n[1] + 14 * k.sag + 6 * Math.abs(k.back)]; q.p.suitcase = true;
-        if (k.hat > 0.02) { const a = q.p.far.at, b = [q.p.neck[0] + 172, q.p.neck[1] - 168]; q.p.far = { at: lp(a, b, sm(k.hat)), s: lerp(1, 1, k.hat), kind: k.hat > 0.4 ? 'flat' : 'hang', rot: lerp(0.1, -0.5, k.hat) }; }
-        return { ...q, p: face(q.p, k, t, [54.5, 56.94]) };
+    // THE TWO IN FRONT. Where their hands meet, on the picture: behind his shoulder, at the end of her arm; it swings with the walk
+    const clasp = (m) => { const a = Math.sin(m.ph * Math.PI) * 10; return [m.x + (240 + a) * m.s, m.y - (572 + 0.3 * a) * m.s]; };
+    const kids = new Map();
+    function child(t) {
+        const key = t.toFixed(3); if (kids.has(key)) return kids.get(key); if (kids.size > 12) kids.clear();
+        const q = walk('child', t), k = track(K_CHI, t), p = q.p, n = p.neck, D = Passengers.child.D; p.neck = [n[0] - 8 + 8 * k.duck, n[1] + 22 * k.duck]; p.waist = [p.waist[0], p.waist[1] + 8 * k.duck];
+        const s = F.spine(p.waist, p.neck, p.bulge ?? -4).pt, S = s(D.shN), sw = Math.sin(q.m.ph * TAU);
+        p.near = { ...to(S, local(q.m, 0.6, clasp(q.m)), 0.04), s: -1 };
+        p.far = { ...to(s(D.shF), add(s([lerp(252, 262, k.toy), lerp(-640, -800, k.toy)]), [10 * sw, 6 * Math.cos(2 * TAU * q.m.ph)]), -0.1), s: 1, burn: false, hold: (c) => { c.save(); c.rotate(-0.12 + 0.05 * sw); c.scale(1.42, 1.42); c.translate(6, -16); Passengers.props.horse(F.painter(c, 'lit'), c, q.p.L); c.restore(); } };
+        q.p = face(p, k, t, [54.42, 55.24]); q.p.head.scarf = false; if (k.turn < 0) q.p.head.turnX = TURN.child; kids.set(key, q); return q;
     }
+    const TURN = { child: -30, conductor: -30 };
+    function violinist(t) {
+        const q = walk('violinist', t), k = track(K_VIO, t), p = q.p, n = p.neck; p.neck = [n[0] + 14 + 50 * k.nod, n[1] + 4 + 12 * k.nod];
+        const D = Passengers.violinist.D, w = [p.waist[0], p.waist[1] - 14], v = [p.neck[0] - 18, p.neck[1] - 14]; q.spine = F.spine(w, v, p.bulge ?? -4);          // as Passengers sets her on her legs
+        p.near = { ...to(q.spine.pt(D.shN), local(q.m, 1.1, clasp(child(t).m)), 0.1), s: 1 }; p.far = { at: q.spine.pt([62, -432]).slice(0, 2), s: 1, kind: 'hang', exact: true, rot: 0.1 }; q.p = face(p, k, t, [54.62, 56.12, 57.3]); return q;
+    }
+    function drawViolinist(c, q) {
+        const D = Passengers.violinist.D, p = q.p, L = p.L, s = q.spine.pt, sw = 0.03 * Math.sin(q.m.ph * TAU * 2), f = F.painter(c, 'lit');
+        c.save(); c.scale(D.s, D.s); c.translate(...s([-120, -752]).slice(0, 2)); c.rotate(0.1 + sw); Passengers.props.violinCase(f, c, L); c.restore();
+        // the strap it hangs from: over the near shoulder and across her chest, under the arm that goes to him
+        const [E, V] = F.ik(s(D.shN), p.near.at, D.arm.l[0], D.arm.l[1], 1), out = new Path2D(); out.rect(-900, -1600, 2000, 2000); out.addPath(P.shape(limb(s(D.shN), E, V, 44)));
+        Passengers.violinist.pose(c, { ...p, last(g) { g.save(); g.clip(out, 'evenodd'); const z = [[-30, -884], [4, -816], [36, -740], [64, -664]].map((v) => s(v)), w = 12, up = z.map(([x, y]) => [x + w, y - w * 0.5]), lo = z.map(([x, y]) => [x - w, y + w * 0.5]).reverse(); up[0][2] = up[3][2] = lo[0][2] = lo[3][2] = 1; f([...up, ...lo], STRAP.base, F.cloth(L, STRAP, { core: 8, lit: 4, rim: 2 }), { local: STRAP.local }); g.restore(); } });
+    }
+    // the outline of an arm, w wide each side: what lies over it or under it is cut along this
+    const limb = (S, E, V, w, tip = 0) => { const a = unit(sub(E, S)), b = unit(sub(V, E)), n = [-a[1], a[0]], m = [-b[1], b[0]], e = add(V, b, tip); return [[...add(S, n, w), 1], [...add(E, n, w), 1], add(E, m, w), [...add(e, m, w), 1], [...add(e, m, -w), 1], add(E, m, -w), [...add(E, n, -w), 1], [...add(S, n, -w), 1]]; };
+    const STRAP = F.mat('#2c1c1c', { local: '#6a4836' }), TRUNK = F.mat('#3a2a2e', { local: '#7c5a44', mid: '#7a4c38', warm: '#c08050', hot: '#ffd49a', soft: '#3c4668', cool: '#8ea4d0' });
+    const handOf = (c, q, D, s = 0.96) => { const p = q.p, [, V] = F.ik(q.spine.pt(D.shN), p.near.at, D.arm.l[0], D.arm.l[1], p.near.s); F.mitt(F.painter(c, 'lit'), c, 'fist', p.L, { at: V, rot: p.near.rot, fy: 1, s, M: D.arm.mitt, cuff: D.arm.cuff }); };
+
+    // the sailor carries somebody's trunk: behind his head, on both shoulders, a hand on its front corner
+    function sailor(t) {
+        const q = walk('sailor', t), k = track(K_SAI, t), p = q.p, n = p.neck; p.neck = [n[0] + 30 + 34 * k.lean, n[1] + 10 + 8 * k.lean]; p.bulge = -10; settle(p, lift(Passengers.sailor.D.skirt.len));
+        const D = Passengers.sailor.D, s = q.spine = F.spine([p.waist[0], p.waist[1] - 20], [p.neck[0] - 12, p.neck[1] - 20], p.bulge), a = q.tilt = -0.05 + 0.02 * Math.sin(q.m.ph * TAU * 2) + 0.05 * k.lean, C = q.box = s.pt([-6, -1086]).slice(0, 2), c = Math.cos(a), d = Math.sin(a), M = [C[0] + 222 * c - 92 * d, C[1] + 222 * d + 92 * c];
+        p.far = { ...to(s.pt(D.shF), M, 0), abs: 1, rot: -0.9, at: [M[0] - 74 * Math.cos(-0.9), M[1] - 74 * Math.sin(-0.9)], s: 1 }; q.p = face(p, k, t, [54.66, 56.1]); return q;
+    }
+    function drawSailor(c, q) {
+        const L = q.p.L, f = F.painter(c, 'lit'); c.save(); c.scale(1.02, 1.02); c.translate(...q.box); c.rotate(q.tilt); const M = TRUNK, B = '#c98a2c';
+        f([[-262, -92, 1], [-250, -108, 1], [246, -112, 1], [260, -96, 1], [262, 92, 1], [250, 106, 1], [-250, 108, 1], [-264, 92, 1]], M.base, F.cloth(L, M, { core: 60, lit: 18, rim: 4, more: [F.shadow([[-270, 40], [270, 30], [270, 120], [-270, 120]], 0.6, 16)] }), { local: M.local });
+        for (const [y, h] of [[-38, 7]]) f([[-262, y - h, 1], [262, y - h - 3, 1], [262, y + h - 3, 1], [-262, y + h, 1]], STRAP.base, F.cloth(L, STRAP, { core: 6, lit: 3, rim: 2 }), { local: STRAP.local });          // the lid
+        for (const x of [-168, 160]) f([[x - 20, -112, 1], [x + 20, -112, 1], [x + 20, 108, 1], [x - 20, 108, 1]], STRAP.base, F.cloth(L, STRAP, { core: 14, lit: 6, rim: 2.4 }), { local: STRAP.local });
+        for (const [x, y] of [[-250, -98], [248, -100], [250, 94], [-252, 96]]) f(P.ell(x, y, 17, 17), B, [{ edge: [L.d[0] * 6, L.d[1] * 6], blur: 2, color: '#ffe7a8', a: 0.8 }, { edge: [-4, 4], blur: 2, color: '#4a2c1c', a: 0.9 }], { local: '#d9a640' });
+        c.restore(); Passengers.sailor.pose(c, q.p);
+    }
+    function nurse(t) { const q = walk('nurse', t); return { ...q, p: face(q.p, track(K_NUR, t), t, [54.28, 55.4, 56.9]) }; }
+    function merchant(t) { const q = walk('merchant', t), k = track(K_MER, t), n = q.p.neck; q.p.neck = [n[0] + 26 * k.sag - 40 * k.back, n[1] + 14 * k.sag]; q.p.suitcase = true; return { ...q, p: face(q.p, k, t, [54.5, 56.64]) }; }
     // the old couple, arm in arm (after Passengers.pair, with their feet on this ground): his stick finds the snow, she holds his arm
     function couple(t) {
-        const w = W.couple, m = go(w, t), s2 = Passengers.couple2.D.s, x1 = -104, x2 = 84, sw = Math.sin(m.ph * TAU), LK = track([[54, { a: [1, 3], b: [1, 2], ra: 0.03, rb: 0, mb: 'shut', br: 0 }], [55.6, {}], [56, { b: [2, -4], rb: -0.08, br: -3 }], [56.5, { b: [1, -2], mb: 'o', br: -7 }], [56.8, { a: [1, 5] }], [57.05, { b: [-3, -5], rb: -0.12, mb: 'smile', br: -3 }]], t);
+        const w = W.couple, m = go(w, t), s2 = Passengers.couple2.D.s, x1 = -104, x2 = 84, sw = Math.sin(m.ph * TAU), LK = track([[54, { a: [2, 3], b: [1, 1], ra: 0.03, rb: 0, mb: 'shut', br: 0 }], [55, { b: [1, -4], rb: -0.08, br: -3 }], [56, { b: [4, 1], rb: 0, a: [4, 2] }], [56.8, { mb: 'smile' }]], t);
         const a = A.stroll(m.ph, { stride: 74 }), b = A.stroll(m.ph * 1.4384 + 0.2, { stride: 74 }), lo = (f) => f.map(([x, y, r]) => [x, y * 0.7, r * 0.75]), G = (d) => { const z = place(m.D + d, w.off); return [(m.x - z.x) / m.s, (z.y - m.y) / m.s]; };
         a.feet = planted(w, m.D + x1, lo(a.feet), w.s, lift(Passengers.couple1.D.skirt.len)); b.feet = planted(w, m.D + x2, lo(b.feet), s2, lift(Passengers.couple2.D.skirt.len));
         for (const X of [a, b]) { X.waist = [X.waist[0], X.waist[1] + DOWN * 0.8]; X.neck = [X.neck[0], X.neck[1] + DOWN * 0.8]; settle(X, lift(Passengers[X === a ? 'couple1' : 'couple2'].D.skirt.len)); }
-        const g1 = G(x1), g2 = G(x2), n1 = [a.neck[0] + 6 * sw, a.neck[1]], cold = t < 56.5 ? 2.4 * Math.sin(t * 61) : 0; a.neck = n1; a.near = { at: [n1[0] + 86, n1[1] + 238 + 4 * sw], s: 1, kind: 'fist', rot: 0.16 }; a.stick = [n1[0] + 262, n1[1] + 300]; a.stickTo = n1[0] + 262 + 60 + A.stroll(m.ph + 0.5, { stride: 74 }).feet[0][0];
-        b.neck = [b.neck[0] - 12 + 5 * sw + cold, b.neck[1]]; b.far = { at: [(g1[0] + (n1[0] + 86) * w.s - g2[0]) / s2 - 34, (g1[1] + (n1[1] + 238 + 4 * sw) * w.s - g2[1]) / s2 + 26], s: 1, kind: 'flat', abs: 1, rot: -0.34 }; b.near = { ...b.near, kind: 'hang' };
+        const g1 = G(x1), g2 = G(x2), n1 = [a.neck[0] + 6 * sw, a.neck[1]]; a.neck = n1; a.near = { at: [n1[0] + 86, n1[1] + 238 + 4 * sw], s: 1, kind: 'fist', rot: 0.16 }; a.stick = [n1[0] + 262, n1[1] + 300]; a.stickTo = n1[0] + 262 + 60 + A.stroll(m.ph + 0.5, { stride: 74 }).feet[0][0];
+        b.neck = [b.neck[0] - 12 + 5 * sw, b.neck[1]]; b.far = { at: [(g1[0] + (n1[0] + 86) * w.s - g2[0]) / s2 - 34, (g1[1] + (n1[1] + 238 + 4 * sw) * w.s - g2[1]) / s2 + 26], s: 1, kind: 'flat', abs: 1, rot: -0.34 }; b.near = { ...b.near, kind: 'hang' };
         a.head = { ...a.head, look: LK.a, rot: LK.ra, blink: blinks(t, [55.5, 57.3]) }; b.head = { ...b.head, look: LK.b, rot: LK.rb - 0.06, mouth: LK.mb, brow: LK.br, feather: -0.62, blink: blinks(t, [54.9, 56.05, 57.5]) };
         return { w, m, a: { ...a, t }, b: { ...b, t }, g1, g2, s2, u: t, p: a };
     }
-    // the child on the sailor's back: his own weight, his own time. The sailor's near arm goes over the leg it holds
-    const RIDE = [-122, -640], HK = 0.6 / 1.02;
-    function sailor(t) {
-        const q = walk('sailor', t), k = track(K_SAI, t), n = q.p.neck, w = q.p.waist; q.p.waist = [w[0] - 26, w[1] + 8]; q.p.neck = [n[0] + 58, n[1] + 26]; q.p.bulge = -16; settle(q.p, lift(Passengers.sailor.D.skirt.len));
-        q.p.near = { at: [-36, -742 + (w[1] + 622) * 0.8], s: 1, kind: 'fist', rot: -0.35 }; const sw = 0.1 * Math.sin(q.m.ph * TAU + 0.6), bag = {};
-        q.p.far = { at: [n[0] + 104 + 12 * Math.sin(q.m.ph * TAU), n[1] + 400], s: 1, kind: 'fist', rot: 0, hold: (c) => { c.save(); c.translate(0, 20); c.rotate(sw); Passengers.props.kitbag(F.painter(c, 'lit'), c, bag.L, 1.5, t); c.restore(); }, burn: false };
-        const c = track(K_CHI, t), late = A.stroll(q.m.ph - 0.09).waist[1] + 622;                  // he comes down a drawing after the back that carries him
-        return { ...q, p: face(q.p, k, t, [54.66, 56.1]), k: c, bag, bob: late * 1.1 };
+
+    // THE TAIL. The conductor is the last to leave his train, by the hand of the keeper; he counts them; she stays
+    const KEEP = { x: 1236, y: 530 }, HANDS2 = [1166, 446]; KEEP.s = tall(KEEP.y) / 1190;
+    function conductor(t) {
+        const q = walk('conductor', t), k = track(K_CON, t), p = q.p, D = Passengers.conductor.D, step = 1 - sm((t - 54) / 0.21), s0 = 0.82;
+        p.waist = [p.waist[0] - 14 * step, p.waist[1] - 26 * step]; p.neck = [p.neck[0] + 10 * step, p.neck[1] - 20 * step]; if (step > 0) p.feet = [[p.feet[0][0] - 50 * step, p.feet[0][1] - 66 * step, 0.2 * step], p.feet[1]];          // the last foot still on its way down
+        const s = F.spine(p.waist, p.neck, p.bulge ?? -4).pt, S = s(D.shN), h = to(S, local(q.m, s0, HANDS2), 0.1);
+        if (k.hand > 0.02) p.near = { ...h, at: lp([p.near.at[0] - 30, p.near.at[1]], h.at, k.hand), abs: k.hand > 0.5 ? 1 : 0, rot: k.hand > 0.5 ? h.rot : 0.1, s: k.hand > 0.3 ? -1 : 1, kind: k.hand > 0.5 ? 'fist' : 'hang' };
+        if (k.count > 0.02) { const b = (t - 54.6) / 0.2, i = Math.floor(b), e = i >= 0 && i < 6 ? Math.sin(Math.PI * clamp((b - i) * 1.5)) : 0; p.near = { at: lp(p.near.at, [S[0] + 214 + 34 * e, S[1] - 40 + 84 * e], k.count), s: 1, kind: k.count > 0.4 ? 'flat' : 'hang', exact: true, rot: lerp(0.1, -0.35 + 0.5 * e, k.count) }; k.nod = 0.05 * e; }
+        q.p = face(p, { ...k, rot: k.rot + (k.nod ?? 0) }, t, [55.2, 57.0]); if (k.turn < 0) q.p.head.turnX = TURN.conductor; return q;
     }
-    function drawSailor(c, q, Lc) {
-        const p = q.p, L = p.L, k = q.k, t = q.u, D = Passengers.sailor.D, up = clamp(k.up, 0, 1.2), h = k.h;
-        q.bag.L = L; Passengers.sailor.pose(c, p);
-        const wst = [-20, -400 - 26 * Math.max(0, h)], nk = [26 + 58 * up + 14 * Math.max(0, h), -716 - 16 * up - 46 * Math.max(0, h)], C = { lower: 'sit', t, L: Lc, waist: wst, neck: nk, bulge: -14 + 8 * up, knee: [236, -352], feet: [[236, -64, 0.42], [300, -84, 0.42]] };
-        C.far = { at: [nk[0] + 128, nk[1] + 356], s: 1, kind: 'hang', rot: 0.5 }; const rest = [nk[0] + 62, nk[1] + 146], high = [nk[0] + 318, nk[1] - 84], low = [nk[0] + 20, nk[1] + 190];
-        C.near = { at: h < 0 ? lp(rest, low, -h / 0.35) : lp(rest, high, h), s: 1, kind: 'fist', rot: lerp(0, -0.35, clamp(h)), burn: false, hold: (z) => { z.save(); z.rotate(lerp(-0.1, -0.02, clamp(h)) + 0.08 * Math.sin(t * 7) * clamp(h)); z.translate(18, -30 * clamp(h) - 12); z.scale(1.4, 1.4); Passengers.props.horse(F.painter(z, 'lit'), z, Lc); z.restore(); } };
-        C.head = { scarf: false, rot: k.rot + 0.04, look: k.look, brow: k.brow, mouth: k.mouth, blink: Math.max(k.lids, blinks(t, [54.98, 56.0])) };
-        c.save(); c.scale(1.02, 1.02); c.translate(RIDE[0], RIDE[1] + q.bob); c.scale(HK / 0.6, HK / 0.6); Passengers.child.pose(c, C); c.restore();
-        // his forearm again, over the leg
-        c.save(); c.scale(1.02, 1.02); const s = F.spine([p.waist[0], p.waist[1] - 20], [p.neck[0] - 12, p.neck[1] - 20], p.bulge), S = s.pt(D.shN), f = F.painter(c, 'lit'), [E, V] = F.ik(S, p.near.at, D.arm.l[0], D.arm.l[1], 1), u = unit(sub(E, S)), a = Math.atan2(V[1] - E[1], V[0] - E[0]) + p.near.rot;
-        const cut = add(E, u, -120), nn = [-u[1], u[0]], far = (x, y) => [...add(add(cut, nn, x), u, y), 1]; c.clip(P.shape([far(-900, 0), far(900, 0), far(900, 1200), far(-900, 1200)]));
-        F.sleeve(f, S, E, V, D.arm.w, L, D.coat); D.hand(f, c, 'fist', L, { at: V, rot: a, fy: 1, M: D.arm.mitt, cuff: D.arm.cuff }); c.restore();
+    const K_KEE = [[54, { hand: 1, up: 0.6, look: [3, 3], rot: 0.1, brow: 0, mouth: 'shut', bow: 1 }], [54.3, {}], [54.5, { hand: 0.72, look: [2, 1], rot: 0.02, bow: 0.4 }], [54.8, {}], [55.15, { hand: 0, bow: 0, up: 0, look: [2, 0], rot: -0.02 }], [56.1, {}], [56.3, { rot: 0.1, mouth: 'smile' }], [56.5, { rot: -0.02 }], [57.2, {}], [57.42, { up: 1.1, rot: -0.08, brow: -3 }], [57.55, { up: 1 }]];
+    const lampOf = (swing, k) => (c) => { c.save(); c.rotate(swing); Lamp.draw(c, k); c.restore(); };
+    let KM = new Map(); function keeperAt(t) {
+        const u = drawn(t, 2, 1), key = 'k' + u.toFixed(3); if (KM.has(key)) return KM.get(key); if (KM.size > 8) KM.clear();
+        const k = track(K_KEE, u), b = Math.sin((u - 54) * 2.3), p = A.stand(), D = Keeper.D; p.t = u; p.waist = [-17 + 10 * k.bow, -632]; p.neck = [56 + 40 * k.bow + b, -950 + 10 * k.bow + 3 * b]; p.skirt = { back: -0.42, front: 0.2, len: 520, wind: 0.7 };
+        const s = F.spine(p.waist, p.neck, p.bulge ?? -4).pt, S = s(D.shN), h = to(S, local(KEEP, 1, HANDS2), 0.06), F0 = s(D.shF);
+        p.near = { ...h, at: lp(s([28, -600]), h.at, k.hand), kind: k.hand > 0.9 ? 'fist' : k.hand > 0.3 ? 'flat' : 'hang', abs: k.hand > 0.3 ? 1 : 0, rot: k.hand > 0.3 ? h.rot : 0.1, s: 1 };
+        p.far = { at: [F0[0] + 372, F0[1] - 140 - 70 * k.up + 10 * b], s: 1, kind: 'palm', rot: 0.25, hold: lampOf(0.04 * Math.sin(u * 2.4) + 0.05 * k.bow, 1.8) };
+        p.head = { rot: k.rot, look: k.look, brow: k.brow, mouth: k.mouth, blink: blinks(u, [54.7, 55.9, 56.95]) }; p.L = F.light({ to: [1, 0.05], w: 1.15, cool: 0.9 });
+        const o = Keeper.pose(sheet, p, 'flat'), l = [o.far[0], o.far[1] + 122 * 1.8], out = { key, p, lamp: [KEEP.x - l[0] * KEEP.s, KEEP.y + l[1] * KEEP.s] }; KM.set(key, out); return out;
     }
 
     // ------------------------------------------------------------------------------- the near row, from behind
-    // four backs, each its own: the smith (his apron's straps crossed, tied in a bow), a man in a fur hat, a woman under a
-    // shawl, a small one in a pointed hood. Dark against the gold; the light they face runs along their edge (rim)
+    // three backs, each its own: the smith (his apron's straps crossed, tied in a bow), a man in a fur hat, a small one in a
+    // bobble hat. Dark against the gold; the light they face runs along their edge (rim)
     const m = (b, o) => F.mat(b, o), BK = { smoke: m('#1b2233', { local: '#4a5468' }), moss: m('#16241f', { local: '#47594e' }), wine: m('#2a1826', { local: '#5c4354' }), plum: m('#1f1a30', { local: '#4c4660' }), rust: m('#3a1c1c', { local: '#7a4238' }), hair: m('#241d28', { local: '#5a4a50' }), skin: m('#3c2a38', { mid: '#8a5650', warm: '#c87c5c', hot: '#ffc793', local: '#c0948a' }), lea: m('#241614', { local: '#6a4632' }), mitt: m('#241e26', { local: '#6a5f58' }), blue: m('#16293a', { local: '#47647c' }) };
     const pc = (f, pts, M, L, o = {}) => f(pts, o.fill ?? M.base, F.cloth(L, M, { core: 30, lit: 11, rim: 3.4, ...o }), { local: M.local, ...o.opt });
     const fuzz = (f, g, seed, z, n, l, L, c = [0, 0]) => { if (!f.lit) return; const r = Motion.rng(seed); for (let i = 0; i < n; i++) { const j = r() * z.length, a = z[Math.floor(j)], b = z[(Math.floor(j) + 1) % z.length], k = Math.sqrt(0.25 + 0.75 * r()), e = lp(a, b, j % 1), p = lp(c, e, k), u = unit(sub(e, c)), h = u[0] * L.d[0] + u[1] * L.d[1], q = l * (0.6 + 0.8 * r()), s = (r() - 0.5) * 0.9, v = unit([u[0] - u[1] * s, u[1] + u[0] * s + 0.25]); line(g, [p, add(p, v, q * 0.5), add(p, [v[0], v[1] + 0.2], q)], 5, k > 0.86 && h > 0.35 ? (r() < 0.5 ? '#c98a5a' : '#7a5044') : ['#1a1622', '#2c2632', '#3c3a4c', '#231c28'][Math.floor(r() * 4)], 0.95, 0.4, 0.05); } };
     const backHead = (kind) => (g, h, mode) => {
-        const f = F.painter(g, mode), L = h.L, C = (pts, M, o) => pc(f, pts, M, L, o), sw = 6 * Math.sin((h.t ?? 0) * 2.3);
-        if (kind === 'shawl') { C([[-98, 60, 1], [-108, -70], [-94, -172], [-50, -238], [6, -252], [60, -234], [98, -170], [108, -70], [102, 60, 1]], BK.rust, { core: 54, lit: 18 }); if (f.lit) for (const z of [[[-58, -206], [-66, -80], [-52, 50]], [[10, -250], [0, -100], [6, 60]], [[66, -200], [68, -80], [56, 50]], [[-100, -120], [0, -96], [102, -124]], [[-106, -20], [0, 6], [106, -24]]]) line(g, z, 6, '#5a3a34', 0.6, 0.5, 0.6); return; }
-        C([[-46, 60, 1], [-48, -50], [-42, -110, 1], [44, -110, 1], [50, -50], [48, 60, 1]], BK.skin, { core: 26 }); C([[-72, -96], [-76, -150], [-54, -208], [0, -232], [56, -206], [78, -150], [72, -96], [42, -52], [-38, -52]], BK.hair);
-        C([[70, -128, 1], [86, -148], [101, -142], [99, -112], [84, -90], [70, -94, 1]], BK.skin, { core: 10, lit: 6 });
+        const f = F.painter(g, mode), L = h.L, C = (pts, M, o) => pc(f, pts, M, L, o), sw = 6 * Math.sin((h.t ?? 0) * 2.3), pk = h.peek ?? 0, sd = pk < 0 ? -1 : 1, ch = clamp(Math.abs(pk) * 1.3 - 0.3);
+// the neck stays, the rest turns on it: a cheek and the tip of a nose come out at the side it looks to
+        if (ch > 0.02) C([[sd * 60, -168], [sd * (76 + 12 * ch), -150], [sd * (80 + 14 * ch), -124], [sd * (86 + 24 * ch), -106], [sd * (80 + 14 * ch), -92], [sd * (78 + 8 * ch), -66], [sd * 50, -44], [sd * 30, -90]], BK.skin, { core: 12, lit: 9 });
+        C([[-46, 60, 1], [-48, -50], [-42, -110, 1], [44, -110, 1], [50, -50], [48, 60, 1]], BK.skin, { core: 26 }); g.translate(9 * pk, 0); C([[-72, -96], [-76, -150], [-54, -208], [0, -232], [56, -206], [78, -150], [72, -96], [42, -52], [-38, -52]], BK.hair);
+        for (const e of [-1, 1]) if (e * pk < 0.75) { const v = 10 * e * pk; C([[e * (70 - v), -128, 1], [e * (86 - v), -148], [e * (101 - 2 * v), -142], [e * (99 - 2 * v), -112], [e * (84 - v), -90], [e * (70 - v), -94, 1]], BK.skin, { core: 10, lit: 6 }); }
         if (f.lit) for (let i = -4; i <= 4; i++) line(g, [[i * 15, -110], [i * 13, -84], [i * 9 + 2, -56 + Math.abs(i) * 3]], 3.4, i % 2 ? '#3a303c' : '#17121c', 0.8, 0.4, 0.1);
         if (kind === 'knit') { C([[-88, -122, 1], [-90, -170], [-68, -228], [-6, -254], [60, -232], [88, -172], [86, -126, 1], [0, -110]], BK.moss, { core: 48, lit: 15 }); C([[-94, -104, 1], [-97, -146, 1], [0, -134], [95, -150, 1], [94, -108, 1], [0, -90]], BK.moss, { core: 16, lit: 7 }); if (f.lit) for (let i = -6; i <= 6; i++) { line(g, [[i * 14.4, -136], [i * 13, -186], [i * 7, -240 + Math.abs(i) * 3]], 2.6, '#0a1412', 0.7, 0.5, 0.2); line(g, [[i * 15, -134], [i * 15.2, -98]], 2.6, '#0a1412', 0.6, 0.5, 0.2); } }
         if (kind === 'bobble') { C([[-94, -100, 1], [-98, -160], [-78, -224], [-8, -256], [66, -230], [96, -166], [94, -104, 1], [0, -84]], BK.rust, { core: 50, lit: 16 }); if (f.lit) for (const y of [-196, -166]) line(g, [[-90, y + 12], [0, y + 24], [92, y + 10]], 13, y < -180 ? '#6a4a48' : '#23202e', 0.8, 0.5, 0.8); C([[-104, -84, 1], [-106, -134, 1], [0, -120], [104, -138, 1], [102, -88, 1], [0, -68]], BK.rust, { core: 18, lit: 8 }); if (f.lit) for (let i = -6; i <= 6; i++) line(g, [[i * 16, -122], [i * 16.4, -78]], 3, '#180a0c', 0.6, 0.5, 0.2); const z = P.ell(8 + sw * 0.5, -290, 46, 42, 0, 12); C(z, BK.hair, { core: 24, lit: 9 }); fuzz(f, g, 'bob', z, 110, 18, L, [8 + sw * 0.5, -290]); for (const k of [-1, 1]) { C([[k * 88 - 8, -96, 1], [k * 100 + sw, -30], [k * 96 + sw, 16, 1], [k * 82 + sw, 16, 1], [k * 74 + sw, -30], [k * 72, -96, 1]], BK.rust, { core: 7, lit: 4 }); } }
@@ -249,22 +292,35 @@
             torso: [[-56, -968], [-120, -940], [-152, -870], [-136, -740], [-110, -620, 1], [0, -606], [106, -620, 1], [128, -740], [146, -870], [114, -940], [54, -968]],
             over(f, g, q, L) { seamed(f, g, q, L, [[0, -940], [4, -780], [0, -612]]); seamed(f, g, q, L, [[-134, -846], [0, -822], [130, -848]]); pc(f, q([[-86, -676, 1], [0, -668], [84, -678, 1], [84, -644, 1], [0, -634], [-86, -642, 1]]), BK.moss, L, { core: 12, lit: 5, rim: 2.4 }); for (const x of [-66, 64]) pc(f, q(P.ell(x, -659, 10, 10)), BK.lea, L, { core: 6, lit: 4, rim: 2 }); },
             front(f, g, q, L) { const z = q([[-124, -906], [-116, -962], [-54, -992], [30, -996], [104, -966], [120, -910], [60, -874], [-50, -872]]); pc(f, z, BK.hair, L, { core: 34, lit: 12 }); fuzz(f, g, 'bcol', z, 170, 22, L, q.pt([0, -930])); } }),
-        shawl: back({ s: 0.88, coat: 'plum', headAt: [16, -940], headS: 0.96, waistW: [-116, 112], shN: [-116, -866], shF: [108, -866], skirt: { len: 536, n: 5 }, head: 'shawl', leg: { w: [30, 26, 22] },
-            torso: [[-50, -956], [-120, -920], [-156, -840], [-140, -720], [-118, -620, 1], [0, -606], [112, -620, 1], [132, -720], [150, -840], [114, -920], [50, -956]],
-            near(f, g, q, L, p) { const w = 7 * Math.sin((p.t ?? 0) * 2.1), z = q([[-96, -952], [-160, -900], [-194, -800], [-176, -730, 1], [-90, -640 + w], [2 + w, -520 + w, 1], [84, -636 + w], [168, -742, 1], [176, -820], [146, -906], [92, -954], [0, -930]]); pc(f, z, BK.rust, L, { core: 60, lit: 18, more: [F.shadow(q([[-20, -900], [10, -760], [4, -560], [-30, -700]]), 0.5, 10), F.shadow(q([[-120, -900], [-90, -780], [-110, -680], [-140, -780]]), 0.4, 9)] });
-                if (f.lit) { g.save(); g.clip(P.shape(z)); for (const a of [[[-190, -800], [-60, -690], [60, -560]], [[-170, -880], [-20, -760], [110, -620]], [[180, -810], [50, -690], [-60, -570]], [[160, -890], [20, -760], [-110, -630]]]) line(g, q(a), 7, '#5a3a34', 0.6, 0.5, 0.7); g.restore(); const r = Motion.rng('bfr'); for (const [a, b] of [[z[3], z[5]], [z[5], z[7]]]) for (let i = 0; i < 26; i++) { const e = lp(a, b, i / 26), d = [e[0] + (r() - 0.5) * 8, e[1] + 30 + 12 * r()]; line(g, [e, lp(e, d, 0.5), d], 4.6, r() < 0.5 ? '#4c302e' : '#6a4a44', 0.95, 0.4, 0.2); } } } }),
         small: back({ s: 0.56, coat: 'blue', headAt: [10, -936], headS: 1.3, waistW: [-140, 136], shN: [-110, -846], shF: [104, -846], skirt: { len: 400, n: 4 }, head: 'bobble', arm: { w: [58, 50, 44], l: [230, 220] }, leg: { w: [44, 40, 34] },
             torso: [[-50, -950], [-120, -910], [-158, -830], [-160, -720], [-146, -610, 1], [0, -596], [142, -610, 1], [152, -720], [150, -830], [112, -910], [50, -950]],
             over(f, g, q, L) { seamed(f, g, q, L, [[0, -930], [4, -780], [0, -600]]); seamed(f, g, q, L, [[-150, -850], [0, -826], [146, -852]]); },
             front(f, g, q, L, p) { const w = 9 * Math.sin((p.t ?? 0) * 2.3); pc(f, q([[-70, -930, 1], [-20, -930, 1], [-26 + w * 0.5, -800], [-44 + w, -690, 1], [-104 + w, -700, 1], [-88 + w * 0.5, -820]]), BK.moss, L, { core: 22, lit: 9 }); if (f.lit) for (const y of [-724, -746]) line(g, q([[-100 + w, y], [-72 + w, y + 6], [-40 + w, y + 6]]), 8, '#6a5a3c', 0.7, 0.5, 0.8); scarf(f, g, q, L, BK.moss, 1.3); } }),
     };
-    const BACKS = [
-        { who: 'shawl', x: 1484, y: 556, up: 0.8, ph: 0.6, o: 1 }, { who: 'fur', x: 1396, y: 634, up: 0.95, ph: 0.15, o: 4 }, { who: 'smith', x: 1290, y: 742, up: 0.5, ph: 0.45, o: 2 }, { who: 'small', x: 990, y: 874, up: 1.05, ph: 0.85, o: 5 },
-    ];
+    const BACKS = [{ who: 'fur', x: 1462, y: 668, ph: 0.15, o: 1 }, { who: 'smith', x: 1352, y: 806, ph: 0.45, o: 0 }, { who: 'small', x: 1010, y: 902, ph: 0.85, o: 1 }];
     for (const b of BACKS) b.s = tall(b.y) / 1190;
-    const armDown = { smith: [-196, -420], fur: [-150, -420], shawl: [-120, -560], small: [-190, -520] };
-    const backPose = (b, u) => { const sh = 10 * Math.sin((u - T0) * 1.1 + b.ph * 9), p = breathe(hold(A.light(b.up + tired(u, b.ph)), u, b.ph * 9), u, b.ph); p.waist = [p.waist[0] + sh, p.waist[1]]; p.neck = [p.neck[0] + sh * 1.3 - 34, p.neck[1]]; p.near = { at: add(armDown[b.who], [sh, 0]), s: 1, kind: 'hang', rot: -0.1 }; p.head = { rot: 0.05 * Math.sin((u - T0) * 0.9 + b.ph * 7) }; if (b.who === 'small') { p.far = { ...p.far, at: [p.neck[0] + 262, p.neck[1] - 150 - 260 * tired(u, b.ph) * -1], s: 1, rot: 0.2 }; p.head.rot -= 0.1; } if (b.who === 'smith') p.far = { ...p.far, at: [p.neck[0] + 356, p.neck[1] + 168 - 300 * tired(u, b.ph)], s: 1, rot: 0.1 }; p.L = F.light({ to: [1, -0.3], w: 0.3, cool: 0.55 }); return p; };
-    function backLamp(b) { return b.lamp ??= (() => { const o = backs[b.who].pose(sheet, backPose(b, T0), 'flat').far; return [b.x - o[0] * b.s, b.y + (o[1] + 84 * LAMP) * b.s]; })(); }
+    // w: the weight, -1 on our right foot … 1 on the left one · peek: the head, -1 to the right (the train) … 1 to the left (the village) · toe: up on the toes
+    const K_BACK = {
+        small: [[54, { w: 0, peek: -0.5, toe: 0, up: 0, rot: 0 }], [54.12, { low: 0 }], [54.24, { low: 1 }], [54.42, { low: 0, toe: 1, peek: -0.3, up: 1 }], [54.8, { rot: 0.04 }], [55.0, { toe: 0, up: 0.4, peek: 0 }], [55.4, { w: 0.8, peek: 0.3 }], [55.8, { w: 0.2 }], [55.92, { low: 1 }], [56.08, { low: 0, toe: 1.05, w: 0, peek: 0.5, up: 0.8 }], [56.15, { toe: 0.95 }], [56.7, { toe: 1, rot: -0.05 }], [56.88, { toe: 0, up: 0.3 }], [57.3, { w: -0.8, peek: 0.8, rot: -0.08 }], [57.75, { peek: 1 }]],
+        smith: [[54, { w: -0.9, peek: -0.6, rot: 0.04, swing: 0 }], [54.8, { peek: -0.4 }], [55.25, { w: 0.9, peek: 0.1, rot: -0.02 }], [56.1, { peek: 0.5 }], [56.55, { rot: 0.05 }], [57.1, { w: -0.8, peek: 0.9 }], [57.75, { w: -0.7 }]],
+        fur: [[54, { w: 0.6, peek: -0.2, rot: 0, stamp: 1 }], [55.4, { peek: 0.3 }], [55.6, { stamp: 0 }], [56.8, { w: -0.4, peek: 0.6 }], [57.0, { stamp: 1, peek: 0.9 }]],
+    };
+    function backPose(b, u) {
+        const k = track(K_BACK[b.who], u), v = (track(K_BACK[b.who], u - 0.12).w - k.w), p = breathe({ ...A.stand(), t: u }, u, b.ph, 5), up = tired(u, b.ph), r = 0.62 * clamp(k.toe ?? 0, 0, 1.2), dy = 74 * Math.sin(r), heel = (z) => { const q = 0.34 * clamp(z * 1.6 - 0.5); return [-74 * Math.sin(q), q]; };
+        const [ny, nr] = heel(k.w), [fy, fr] = heel(-k.w), beat = k.stamp ? (u - 54.17) / 0.34 : -1, i = Math.floor(beat), e = beat >= 0 ? k.stamp * Math.sin(Math.PI * clamp((beat - i) * 1.4)) : 0;
+        p.feet = [[-58, -dy + ny - (i % 2 === 0 ? 70 * e : 0), r + nr], [74, -dy + fy - (i % 2 === 1 ? 70 * e : 0), r + fr]];
+        const lean = 48 * k.w + (i % 2 === 0 ? 26 : -26) * e; p.waist = [p.waist[0] + lean, p.waist[1] - dy + 16 * Math.abs(k.w)]; p.neck = [p.neck[0] - 40 + lean * 0.1 + 26 * k.peek, p.neck[1] - dy + 22 * Math.abs(k.w) - 6 * e]; p.waist[1] += 46 * (k.low ?? 0); p.neck[1] += 60 * (k.low ?? 0); settle(p);
+        const q = F.spine(p.waist, p.neck, p.bulge ?? -4).pt, D = backs[b.who].D, S = q(D.shF), Z = q(D.shN), lag = 0.9 * v + 0.05 * Math.sin(u * 2.7 + b.ph * 9), lamp = tin(u, b.ph * 9, lag, D.s);
+        p.head = { rot: k.rot + 0.1 * k.peek, peek: k.peek };
+        if (b.who === 'small') { p.far = { at: [S[0] + 372, S[1] - 40 - 130 * k.up - 60 * up], s: 1, kind: 'fist', abs: 1, rot: -0.2, hold: lamp }; p.near = { at: [Z[0] - 74 - 40 * k.toe, Z[1] + 330 - 60 * k.toe], s: 1, kind: 'hang', rot: 0.1 }; }          // the arm straight out: the lantern hangs clear of it
+        if (b.who === 'smith') { p.near = { at: [Z[0] - 96, Z[1] + 400], s: 1, kind: 'fist', abs: 1, rot: 1.6, hold: lamp }; const hip = q([176, -664]); p.far = { at: hip, s: -1, kind: 'fist', abs: 1, rot: 2.7 }; }          // the other hand on his hip
+        if (b.who === 'fur') { p.far = { at: [S[0] + 280, S[1] + 40 - 200 * up], s: 1, kind: 'palm', rot: 0.2, hold: lamp }; p.near = { at: [Z[0] - 30, Z[1] + 380], s: 1, kind: 'hang', rot: 0.1 }; }
+        p.L = F.light({ to: [1, -0.3], w: 0.3, cool: 0.55 }); return p;
+    }
+    const BM = new Map(); function backAt(b, t) {
+        const u = drawn(t, 2, b.o), key = b.who + u.toFixed(3); if (BM.has(key)) return BM.get(key); if (BM.size > 24) BM.clear();
+        const p = backPose(b, u), o = backs[b.who].pose(sheet, p, 'flat')[b.who === 'smith' ? 'near' : 'far'], out = { key, u, p, lamp: [b.x - o[0] * b.s, b.y + (o[1] + 84 * LAMP) * b.s] }; BM.set(key, out); return out;
+    }
     // the light they are looking at, along their edge: what the figure has and the same figure moved (dx, dy) has not
     function rim(c, dx, dy, blur, col, a) {
         const w = c.canvas.width, h = c.canvas.height, k = document.createElement('canvas'); k.width = w; k.height = h; const u = k.getContext('2d');
@@ -273,30 +329,68 @@
     }
 
     // ------------------------------------------------------------------------------- the shawl
-    // sixteen points round a piece of thick cream wool. Four states, each in the frame of whoever has it: over the baker's arm,
-    // pulled back, open in the air, round the tiny one. Between two states, the cloth is on its way from one to the other
-    const CREAM = F.mat('#6b5a62', { local: '#dccdb0', deep: '#2e2538', mid: '#a47a64', warm: '#d8a672', hot: '#ffe0ac', soft: '#6a7ea6', cool: '#a9c0da' });
+    // Sixteen points round a piece of thick cream wool: 0 – 4 the edge she holds (0 her near hand, 4 the far one), 5 – 7 one side,
+    // 8 – 13 the hem, 14 and 15 the other side. Four states, each in the units of whoever has it: on the baker, open between
+    // her hands, going over the hood of the child, on his shoulders. Its hands go with it (HANDS), and her arms with the hands
+    const CREAM = F.mat('#8a7a80', { local: '#e8dcc4', deep: '#4a3c50', mid: '#c09a80', warm: '#f0cc98', hot: '#fff0cc', soft: '#7e90b4', cool: '#c4d6ea' });
     const SH = {
-        arm: [[-44, -22], [-20, -40], [10, -44], [40, -30], [50, 10], [54, 70], [46, 130], [52, 190], [24, 204], [2, 186], [-14, 200], [-40, 186], [-38, 130], [-50, 80], [-42, 40], [-50, 10]],
-        back: [[-40, -34], [-14, -50], [18, -46], [48, -24], [92, 20], [150, 76], [196, 150], [220, 214], [184, 232], [150, 200], [116, 196], [84, 170], [46, 130], [14, 84], [-14, 50], [-36, 10]],
-        air: [[-30, -26], [40, -90], [150, -130], [270, -118], [372, -52], [430, 40], [440, 140], [392, 204], [330, 168], [270, 190], [210, 150], [150, 160], [100, 116], [50, 92], [6, 54], [-26, 14]],
-        on: [[-180, -951], [-88, -1034], [39, -941], [154, -1000], [210, -897], [244, -731], [259, -573], [190, -512], [105, -483], [39, -414], [-24, -336], [-102, -414], [-180, -483], [-273, -531], [-305, -658], [-266, -829]],
+        worn: [[-242, 2], [-140, -62], [-14, 26], [104, -40], [172, 40], [218, 210], [236, 380], [160, 446], [72, 478], [6, 545], [-62, 624], [-146, 550], [-230, 480], [-318, 424], [-346, 290], [-306, 116]],          // from the neck of the baker
+        open: [[-14, -8], [0.24, 10], [0.5, 26], [0.76, 12], [16, -6], [44, 110], [30, 250], [44, 372], [0.84, 402], [0.62, 372], [0.42, 416], [0.2, 384], [0.04, 420], [-62, 360], [-34, 240], [-44, 110]],          // from the hands: across, between them
+        over: [[-128, -1352], [-50, -1398], [70, -1404], [190, -1350], [306, -1236], [372, -1090], [398, -930], [372, -800], [306, -776], [244, -838], [186, -806], [122, -880], [66, -980], [-4, -1110], [-84, -1240], [-126, -1300]],          // from his feet; + is behind him
+        on: [[-132, 64], [-104, 12], [18, 40], [124, 2], [226, 34], [306, 130], [318, 330], [300, 520], [214, 566], [126, 610], [34, 636], [-44, 590], [-118, 552], [-182, 486], [-188, 330], [-172, 190]],          // from his neck
     };
-    function shawl(g, t, cp) {
-        const b = N.baker, nb = neighbour('baker', t), hb = nb.near, S = b.s * 1.18, B = (z) => z.map(([x, y]) => [hb[0] + x * S, hb[1] + y * S]);
-        const ox = cp.m.x - cp.g2[0] * cp.m.s, oy = cp.m.y + cp.g2[1] * cp.m.s, s2 = cp.s2 * cp.m.s, nk = cp.b.neck, C = (z) => z.map(([x, y]) => [ox - (x + nk[0] - 40) * s2, oy + (y + nk[1] + 950) * s2]);
-        const u = cp.u, a = sm((u - 55.9) / 0.22), f1 = sm((u - 56.12) / 0.2), f2 = sm((u - 56.28) / 0.24), k = Math.max(0, 1 - (u - 56.52) / 0.5), wob = u > 56.5 ? Math.sin((u - 56.5) * 15) * 14 * k * k : 0;
-        // the settled cloth is written facing right and she walks to the left: its points run the other way round
-        const on = C(SH.on.map(([x, y], i) => [x, y + (i > 7 && i < 14 ? wob : 0)])), z = B(SH.arm).map((p, i) => lp(lp(lp(p, B(SH.back)[i], a), B(SH.air)[i], f1), on[(21 - i) % 16], f2)), L = F.light({ to: unit(sub(nb.lamp, lp(z[2], z[10], 0.5))), w: lerp(1.05, 0.3 + 0.75 * clamp(cp.L?.w ?? 1), f2), cool: 0.7 }), kk = S * 1.0;
-        const f = F.painter(g, 'lit'), c = (i, j, v) => lp(z[i], z[j], v);
-        f(z, CREAM.base, F.cloth(L, CREAM, { core: 60 * kk, lit: 26 * kk, rim: 5 * kk, more: [F.shadow([c(1, 13, 0.15), c(2, 12, 0.5), c(3, 11, 0.86), c(4, 11, 0.8), c(3, 12, 0.5)], 0.5, 7 * kk, '#4a3a4a'), F.shadow([c(5, 14, 0.1), c(6, 13, 0.4), c(8, 12, 0.7), c(8, 11, 0.4)], 0.5, 7 * kk, '#4a3a4a')] }), { local: CREAM.local });
-        g.save(); g.clip(P.shape(z)); for (const [v, w] of [[0.14, 22], [0.25, 8], [0.3, 8]]) line(g, [6, 7, 8, 9, 10, 11, 12, 13, 14].map((i) => lp(z[i], z[(18 - i + 16) % 16], v)), w * kk, '#8c3428', 0.85, 0.5, 0.6); g.restore();
-        // crossed on her chest: one end lies over the other
-        const lamps = [[nb.lamp, 1], ...(cp.Ls ?? []).filter(([x]) => Math.abs(x - z[2][0]) < 200).map(([x, y, w]) => [[x, y], 0.6 * w])];
-        if (f2 > 0.6) { const e = C([[151, -985], [88, -829], [-20, -658], [-141, -517], [-200, -478]]), a0 = (f2 - 0.6) / 0.4, n = [0.82, 0.57]; g.save(); g.clip(P.shape(z)); for (const [d, w, a] of [[20, 44, 0.16], [13, 26, 0.24], [7, 13, 0.34]]) line(g, e.map((p) => add(p, n, d * kk)), w * kk, '#3a2438', a * a0, 0.6, 0.5); line(g, e.slice(0, 4), 7 * kk, CREAM.warm, 0.4 * a0, 0.6, 0.1); g.restore(); }
-        // the wool takes the lanterns like everything else on the path
-        g.save(); g.clip(P.shape(z)); for (const [mode, a] of [['overlay', 0.8], ['screen', 0.24]]) { g.globalCompositeOperation = mode; for (const [[x, y], w] of lamps) { const R = 640 * s2, G = g.createRadialGradient(x, y, 0, x, y, R); G.addColorStop(0, '#ffc070'); G.addColorStop(0.3, '#ff9a48b0'); G.addColorStop(1, '#e0702800'); g.globalAlpha = a * w; g.fillStyle = G; g.fillRect(x - R, y - R, 2 * R, 2 * R); } } g.restore();
-        for (let i = 7; i < 13; i++) for (const v of [0, 0.33, 0.66]) { const p = lp(z[i], z[i + 1], v), o = unit(sub(p, c(3, 11, 0.4))); line(g, [p, add(p, o, 9 * kk), add(p, [o[0] * 14 * kk, o[1] * 14 * kk + 5 * kk])], 3.6 * kk, i % 2 ? '#f0d8b4' : '#a89a98', 0.95, 0.4, 0.2); }
+    const U = (t) => ({ a: sm((t - 55.9) / 0.19), b: sm((t - 56.09) / 0.15), c: sm((t - 56.26) / 0.24) }), PULL = (t) => sm((t - 56.57) / 0.2);
+    const onKid = (q, [x, y], neck) => { const s = 0.6 * q.m.s, n = neck ? q.p.neck : [0, 0]; return [q.m.x + (x - n[0]) * s, q.m.y + (y + n[1]) * s]; };
+    const GRIP = { shut: [[92, -716], [140, -700]], collar: [[66, -850], [128, -880]], open: [[240, -884], [506, -950]] };          // of the baker, before the child comes into it
+    function hands(t) { const q = child(t), { a, b, c } = U(t), p = PULL(t); return { a, b, c, over: [onKid(q, [-134, -1346]), onKid(q, [-46, -1392])], on: [onKid(q, add(lp([-166, 112], [-126, 156], p), [-150 * Math.sin(Math.PI * c), 0]), true), onKid(q, add(lp([238, 58], [244, 120], p), [120 * Math.sin(Math.PI * c), 0]), true)] }; }          // the near hand comes down in front of his face, not across it; the far one behind his hood, on to the other shoulder
+    // where the wrists of the baker go. w: how much of her arms the shawl has
+    function HANDS(t, at, p) {
+        const w = 1 - sm((t - 56.9) / 0.2); if (w < 0.01) return null; const k = hands(t), q = F.spine(p.waist, p.neck, p.bulge).pt, D = Neighbours.baker.D, loc = ([X, Y]) => [(X - at.x) / at.S, (Y - at.y) / at.S], g = sm((t - 55.66) / 0.2), out = { w };
+        for (const [i, id, S0] of [[0, 'near', D.shN], [1, 'far', D.shF]]) { const M = lp(lp(lp(lp(q(GRIP.shut[i]), q(GRIP.collar[i]), g), GRIP.open[i], k.a), loc(k.over[i]), k.b), loc(k.on[i]), k.c); out[id] = to(q(S0), M, i ? -0.1 : 0.12); out[id].M = M; }
+        return out;
+    }
+    // the sixteen points, on the picture
+    function shawlAt(t) {
+        const { a, b, c } = U(t), n = neighbour('baker', t), S = n.o.s * Neighbours.baker.D.s, q = child(t), B = ([x, y]) => [n.o.x + x * S, n.o.y + y * S], nk = n.p.neck, k = hands(t), p = PULL(t);
+        const h = HANDS(t, { x: n.o.x, y: n.o.y, S }, n.p), H = [B(h?.near.M ?? [0, 0]), B(h?.far.M ?? [0, 0])], ss = S;
+        const worn = SH.worn.map(([x, y]) => B([nk[0] + x, nk[1] + y])), open = SH.open.map(([x, y], i) => (Math.abs(x) < 1 ? add(lp(H[0], H[1], x), [0, y * ss]) : add(H[i > 3 && i < 8 ? 1 : 0], [x * ss, y * ss])));
+        const e = Math.max(0, 1 - (t - 56.5) / 0.42), wob = t >= 56.49 ? 26 * e * e * Math.cos((t - 56.5) * 17) : 0, sw = 6 * Math.sin(q.m.ph * TAU);
+        const on = SH.on.map(([x, y], i) => onKid(q, [x + (i > 6 && i < 14 ? sw : 0) + (i < 2 || i > 12 ? 10 * p : 0), y + (i > 5 && i < 15 ? wob : 0)], true)), over = SH.over.map((v) => onKid(q, v));
+        return { z: worn.map((v, i) => lp(lp(lp(v, open[i], a), over[i], b), on[i], c)), a, b, c, p, kk: lerp(S, 0.6 * q.m.s * 1.3, b) };
+    }
+    // the wool: z in the units of the canvas it is painted on, k: how much a unit of the figure is there, e: the crossing of the two ends (0 … 1)
+    function wool(g, z, L, k, e, shut) {
+        const f = F.painter(g, 'lit'), c = (i, j, v) => lp(z[i], z[j], v), shape = P.shape(z);
+        f(z, CREAM.base, F.cloth(L, CREAM, { core: 62 * k, lit: 28 * k, rim: 5 * k, more: [F.shadow([c(1, 13, 0.15), c(2, 12, 0.5), c(3, 11, 0.86), c(4, 11, 0.8), c(3, 12, 0.5)], 0.5, 8 * k, '#4a3a4a'), F.shadow([c(5, 14, 0.1), c(6, 13, 0.4), c(8, 12, 0.7), c(8, 11, 0.4)], 0.5, 8 * k, '#4a3a4a')] }), { local: CREAM.local });
+        g.save(); g.clip(shape); for (const [v, w] of [[0.12, 24], [0.23, 9], [0.28, 9]]) line(g, [6, 7, 8, 9, 10, 11, 12, 13, 14].map((i) => lp(z[i], z[(18 - i + 16) % 16], v)), w * k, '#8c3428', 0.85, 0.5, 0.6); g.restore();
+        // one end lies over the other, on the chest
+        if (e > 0.02) { g.save(); g.clip(shape); const m = shut; for (const [d, w, a] of [[20, 44, 0.16], [13, 26, 0.24], [7, 13, 0.34]]) line(g, m.map((p) => add(p, [0.86 * Math.sign(m[2][0] - m[0][0] || 1), 0.4], d * k)), w * k, '#3a2438', a * e, 0.6, 0.5); line(g, m, 7 * k, CREAM.warm, 0.45 * e, 0.6, 0.1); g.restore(); }
+        for (let i = 7; i < 13; i++) for (const v of [0, 0.25, 0.5, 0.75]) { const p = lp(z[i], z[i + 1], v), o = unit(sub(p, c(3, 11, 0.4))); line(g, [p, add(p, o, 10 * k), add(p, [o[0] * 17 * k, o[1] * 17 * k + 6 * k])], 4.2 * k, i % 2 ? '#f0d8b4' : '#a89a98', 0.95, 0.4, 0.2); }
+    }
+    // the baker's arm once more, over what she holds: from `cut` (0 the shoulder, 1 the elbow, 2 the wrist)
+    function bakerArm(c, p, near, only) {
+        const D = Neighbours.baker.D, h = near ? p.near : p.far; Neighbours.baker.pose(sheet, p, 'flat');
+        const f = F.painter(c, 'lit'), S = F.spine(p.waist, p.neck, p.bulge ?? -4).pt(near ? D.shN : D.shF), [E, V] = F.ik(S, h.at, D.arm.l[0], D.arm.l[1], h.s), a = h.abs ? h.rot : Math.atan2(V[1] - E[1], V[0] - E[0]) + h.rot, j = { A: S, E, W: V, a, mid: add(V, [Math.cos(a) * 74, Math.sin(a) * 74]), kind: h.kind, h };
+        c.save(); c.scale(D.s, D.s); if (only) { const u = [Math.cos(a), Math.sin(a)], n = [-u[1], u[0]], b = near ? -14 : 18; c.clip(P.shape([[...add(add(V, u, b), n, 90), 1], [...add(add(V, u, 200), n, 90), 1], [...add(add(V, u, 200), n, -90), 1], [...add(add(V, u, b), n, -90), 1]])); }          // only the fingers: the cuff stays behind the wool
+        else { F.sleeve(f, S, E, V, D.arm.w, p.L, D.arm.M); D.forearm(f, c, j, p.L, !near); }
+        D.hand(f, c, h.kind, p.L, { at: V, rot: a, fy: 1, M: D.arm.mitt, cuff: D.arm.cuff }); c.restore();
+    }
+    // a drawing of somebody once more, only what is above the line under the chin (d below the chin of the head at rest)
+    const above = (c, D, p, pts, again) => { const q = F.spine(p.waist, p.neck, p.bulge ?? -4).pt; c.save(); c.scale(D.s, D.s); c.clip(P.shape(pts.map(([x, y, k]) => { const v = q([x, y]); return [v[0], v[1], k]; }))); c.scale(1 / D.s, 1 / D.s); again(); c.restore(); };
+    const CHIN = { baker: [[-300, -1500, 1], [400, -1500, 1], [260, -1010], [150, -944], [60, -926], [-30, -950], [-90, -990]], child: [[-420, -1700, 1], [420, -1700, 1], [330, -1040], [196, -920], [120, -806], [30, -778], [-70, -794], [-170, -858], [-240, -960], [-330, -1040]] };
+
+    function drawBaker(c, n, t) {
+        const p = n.p, k = shawlAt(t), o = n.o, loc = (z) => z.map(([X, Y]) => [(X - o.x) / o.s, (Y - o.y) / o.s]), D = Neighbours.baker.D;
+        Neighbours.baker.pose(c, p); if (t >= 56.09) return;
+        const z = loc(k.z), S = (v) => [(p.neck[0] + v[0]) * D.s, (p.neck[1] + v[1]) * D.s]; wool(c, z, p.L, D.s, 1 - k.a, [[96, -10], [60, 130], [6, 300], [-50, 470]].map(S));
+        if (k.a < 0.9) above(c, D, p, CHIN.baker, () => Neighbours.baker.pose(c, p)); if (k.a > 0.3) bakerArm(c, p, false, true); bakerArm(c, p, true, t < 55.7);
+    }
+    const inFrame = (c, m, m2, f2, fn) => { c.save(); c.translate((m.x - m2.x) / m.s, (m2.y - m.y) / m.s); c.scale(-f2 * m2.s / m.s, m2.s / m.s); fn(); c.restore(); };          // c: a canvas in the frame of m, who faces left
+    function drawChild(c, q, v) {
+        const t = q.u, k = shawlAt(t), m = q.m, z = k.z.map(([X, Y]) => [(m.x - X) / m.s, (Y - m.y) / m.s]), D = Passengers.child.D, pose = () => Passengers.child.pose(c, q.p), n = q.p.neck, S = (w) => [(n[0] - w[0]) * 0.6, (n[1] + w[1]) * 0.6];
+        const cloth = () => wool(c, z, q.p.L, k.kk / m.s, k.c * lerp(0.4, 1, k.p), [[-66, 70], [-40, 230], [10, 420], [48, 600]].map(S)); if (t >= 56.09 && t < 56.27) cloth(); pose();
+        if (t >= 56.27) { cloth(); above(c, D, q.p, CHIN.child, pose); }
+        inFrame(c, m, v.m, -1, () => { c.scale(1.1, 1.1); handOf(c, v, Passengers.violinist.D); });          // her hand is round his
     }
 
     // ------------------------------------------------------------------------------- small things
@@ -305,44 +399,61 @@
     function breath(g, [x, y], h, t, ph, dir, T = 1.5) { const u = (((t / T + ph) % 1) + 1) % 1; if (u > 0.72) return; const k = u / 0.72, e = 1 - (1 - k) ** 2, a = 0.3 * Math.sin(Math.PI * Math.min(1, k * 1.05 + 0.04)) * (1 - 0.35 * k); g.save(); g.globalCompositeOperation = 'screen'; for (const [i, d] of [[0, 0], [1, 0.32], [2, 0.6]]) { const r = h * (0.012 + 0.04 * e) * (1 - 0.2 * i), px = x + dir * h * (0.015 + 0.13 * e * (1 - 0.3 * d)), py = y - h * (0.035 * e * (0.4 + d)) + i * h * 0.008, G = g.createRadialGradient(px, py, 0, px, py, r); G.addColorStop(0, '#d8dcd8'); G.addColorStop(0.5, '#a8b4bc88'); G.addColorStop(1, '#a8b4bc00'); g.globalAlpha = a; g.fillStyle = G; g.fillRect(px - r, py - r, r * 2, r * 2); } g.restore(); }
 
     // ------------------------------------------------------------------------------- the shot
+    const KID = [-620, -1000, 1240, 1090], ORDER = [['conductor', conductor, 0], ['couple', couple, 1], ['nurse', nurse, 0], ['merchant', merchant, 1], ['sailor', sailor, 1], ['violinist', violinist, 0], ['child', child, 0]];
+    const DARK = { conductor: [0.7, 0.6], couple: [0.9, 0.72], nurse: [0.8, 0.7], merchant: [0.95, 0.7], sailor: [0.95, 0.66], violinist: [0.95, 0.4], child: [0.8, 0.2] };
+    const CAM = (t) => 1.1 + 0.2 * sm((t - T0) / 3.75 * 0.86 + 0.07);
     Shots.D4 = (g, t, env) => {
         const ln = Path.lane, on = (o) => drawn(t, 2, o);
-        // the camera goes with them a little: a slow push towards where the child will be, from the first frame to the last
-        const z = 1.012 + 0.016 * (t - T0), cam = (k = 1) => { const q = 1 + (z - 1) * k; g.translate(440, 590); g.scale(q, q); g.translate(-440, -590); };
+        // one slow push towards the child, from the first frame to the last
+        const z = CAM(t), cam = (k = 1) => { const q = 1 + (z - 1) * k; g.translate(520, 690); g.scale(q, q); g.translate(-520, -690); };
         g.save(); cam(); ln.back(g, t, env);
         // --- far row
-        for (const id in N) { const L = neighbour(id, t).lamp, h = tall(N[id].y); halo(g, t, L, h); }
-        for (const id of ['teacher', 'baker', 'postman', 'boy', 'mother', 'woodcutter']) { const o = N[id], q = neighbour(id, t), h = tall(o.y); under(g, o, h * 0.9, { d: [-o.face * 0.7, 0] }, 0.7); cel(g, env, 'n:' + id, q.key, o, o.face, WIDE, (c) => { inSnow(c, id); Neighbours[id].pose(c, q.p); bathe(c, [[o.face * (q.lamp[0] - o.x) / o.s, (q.lamp[1] - o.y) / o.s, 1]], 0.95, 0.8); }); flame(g, t, q.lamp, h); if (id === 'baker' && drawn(t, 2, 0) < 56.12) shawl(g, t, couple(on(0))); }
-        // --- the passengers
-        const LU = {}, lightsAt = (u) => LU[u] ??= lights(u), Ls = lightsAt(t), who = [['couple', couple, 0], ['violinist', violinist, 1], ['merchant', merchant, 0], ['sailor', sailor, 1], ['nurse', nurse, 0], ['conductor', conductor, 1]], seen = [];
-        for (const [id, fn, o] of who) { const u = on(o), q = fn(u), h = 1190 * q.m.s; if (q.m.x < -h * 0.3) continue; q.id = id; q.head = head(q.m, q.w, q.p); q.Ls = lightsAt(u); q.L = q.p.L = lit(q.Ls, ...q.head, h, { reach: id === 'merchant' ? 0.24 : id === 'sailor' ? 0.2 + 0.12 * high(u) : 0.2 }); under(g, q.m, h, F.flip(q.L)); seen.push(q); }
-        for (const q of seen) {
-            const k = q.id + '@' + q.u.toFixed(3);
-            if (q.id === 'couple') { q.a.L = q.L; const h2 = [q.m.x - (q.g2[0] + 60 * q.s2) * q.m.s, q.m.y + (q.g2[1] - 1040 * q.s2) * q.m.s]; q.b.L = lit(q.Ls, ...h2, 1190 * q.m.s); q.h2 = h2; cel(g, env, 'p:couple', k, q.m, -1, BOX, (c) => { c.save(); c.translate(...q.g1); Passengers.couple1.pose(c, q.a); c.restore(); c.save(); c.translate(...q.g2); Passengers.couple2.pose(c, q.b); c.restore(); bathe(c, near(q.Ls, q.m), q.L.w); }); if (q.u >= 56.12) shawl(g, t, q); }
-            else if (q.id === 'sailor') { const hc = [q.m.x + 60 * q.m.s, q.m.y - 1180 * q.m.s]; q.hc = hc; const Lc = lit(q.Ls, ...hc, 1190 * q.m.s, { reach: 0.2 + 0.14 * high(q.u) }); cel(g, env, 'p:sailor', k, q.m, -1, BOX, (c) => { drawSailor(c, q, Lc); bathe(c, near(q.Ls, q.m), (q.L.w + Lc.w) / 2); }); }
-            else cel(g, env, 'p:' + q.id, k, q.m, -1, BOX, (c) => { Passengers[q.id].pose(c, q.p); bathe(c, near(q.Ls, q.m), q.L.w, q.id === 'conductor' ? 0.5 : q.id === 'nurse' ? 0.75 : 1, q.id === 'violinist' ? 0.34 : 0.62); });
-            const h = 1190 * q.m.s, w = Math.max(0, q.L.w - 0.45); P.glow(g, q.head[0] - 0.05 * h, q.head[1] + 0.04 * h, h * 0.3, '#ff9a48', 0.42 * w);
+        const FAR = Object.keys(N).map((id) => [id, neighbour(id, t)]);
+        for (const [id, q] of FAR) halo(g, t, q.lamp, tall(N[id].y), id === 'baker' ? 0.7 : 1);
+        for (const id of ['mother', 'woodcutter', 'baker']) {
+            const q = neighbour(id, t), o = q.o, h = tall(o.y), lamp = [(q.lamp[0] - o.x) / o.s, (q.lamp[1] - o.y) / o.s, id === 'baker' ? 0.7 : 1]; under(g, o, h * 0.9, { d: [-0.7, 0] }, 0.7);
+            cel(g, env, 'n:' + id, q.key, o, 1, WIDE, (c) => { if (id === 'baker') { drawBaker(c, q, q.u); bathe(c, [lamp], 0.95, 0.7); return; } inSnow(c, id); Neighbours[id].pose(c, q.p); bathe(c, [lamp], 0.95, 0.8); }); if (id !== 'baker') flame(g, t, q.lamp, h);
         }
-        for (const q of seen) { const h = 1190 * q.m.s, i = ['couple', 'violinist', 'merchant', 'sailor', 'nurse', 'conductor'].indexOf(q.id); const b = mouthOf(Passengers[q.id === 'couple' ? 'couple1' : q.id].D, q.p); if (q.id !== 'conductor') breath(g, [q.m.x - (b[0] + (q.g1?.[0] ?? 0)) * q.m.s, q.m.y + (b[1] + (q.g1?.[1] ?? 0)) * q.m.s], h, t, i * 0.37, -1, 1.3 + 0.12 * i); }
-        for (const [id, ph] of [['mother', 0.2], ['boy', 0.9], ['postman', 0.5]]) { const o = N[id], h = tall(o.y), b = mouthOf(Neighbours[id].D, neighbour(id, t).p); breath(g, [o.x + o.face * b[0] * o.s, o.y + b[1] * o.s], h, t, ph, o.face, 1.8); }
+        for (const [i, h] of HUNG.entries()) { const [x, y] = flameOf(h), r = 1190 * h.k * 0.75; halo(g, t, [x, y], r, 0.75); g.save(); g.translate(h.x, h.y); P.line(g, [[-1, -3], [4, -5], [9, -4]], 2.6, '#0e1420', 0.95, 0.5, 0.4); g.rotate(0.05 * Math.sin(drawn(t, 2, i) * 2.1 + i * 2)); g.scale(h.k, h.k); Tin.draw(g, 1, Film.flick(t, 11 + i)); g.restore(); flame(g, t, [x, y], r, 0.8); }
+        const tn = N.baker; g.save(); g.translate(TIN.x, TIN.y - 122 * LAMP * tn.s + 8); g.rotate(-0.07); g.scale(LAMP * tn.s, LAMP * tn.s); Tin.draw(g, 1, Film.flick(t, 4)); g.restore(); flame(g, t, [TIN.x, TIN.y - 26], tall(tn.y), 0.5);
+        for (const [x, w] of [[-13, 16], [0, 20], [12, 15]]) P.dot(g, TIN.x + x, TIN.y + 8, w, 5.5, 0, '#e8ab68');          // the snow it is planted in
+        // --- the people of the train
+        const LU = {}, lightsAt = (u) => LU[u] ??= lights(u), Ls = lightsAt(t), seen = [];
+        for (const [id, fn, o] of ORDER) { const u = on(o), q = { ...fn(u) }, h = 1190 * q.m.s; q.u = u; q.id = id; q.head = head(q.m, q.w, q.p); q.Ls = id === 'child' ? [...lightsAt(u), [q.m.x - 0.34 * h, q.head[1] - 0.02 * h, 0.7]] : lightsAt(u); q.L = lit(q.Ls, ...q.head, id === 'child' ? h * 0.75 : h, { least: id === 'child' ? 1 : id === 'violinist' ? 0.5 : 0.2, reach: id === 'child' ? 0.34 : 0.2 }); q.p = { ...q.p, L: q.L }; under(g, q.m, id === 'child' ? h * 0.7 : h, F.flip(q.L)); seen.push(q); }
+        const kid = seen[6], vio = seen[5], paint = { child: (c, q) => { child(q.u).p.L = q.L; drawChild(c, q, vio); }, violinist: drawViolinist, sailor: drawSailor, couple: (c, q) => { c.save(); c.translate(...q.g1); Passengers.couple1.pose(c, q.a); c.restore(); c.save(); c.translate(...q.g2); Passengers.couple2.pose(c, q.b); c.restore(); } };
+        for (const q of seen) {
+            const k = q.id + '@' + q.u.toFixed(3), [a, d] = DARK[q.id]; if (q.id === 'couple') { q.a = { ...q.a, L: q.L }; q.b = { ...q.b, L: q.L }; }
+            cel(g, env, 'p:' + q.id, k, q.m, -1, q.id === 'child' ? KID : BOX, (c) => { (paint[q.id] ?? ((x) => Passengers[q.id].pose(x, q.p)))(c, q); bathe(c, near(q.Ls, q.m), q.L.w, a, d); });
+            const h = 1190 * q.m.s, w = Math.max(0, q.L.w - 0.45); if (q.id !== 'child') P.glow(g, q.head[0] - 0.05 * h, q.head[1] + 0.04 * h, h * 0.3, '#ff9a48', 0.36 * w);
+            if (q.id === 'conductor') { const K = keeperAt(t); under(g, KEEP, tall(KEEP.y), { d: [0.6, 0] }, 0.7); halo(g, t, K.lamp, 260, 0.9); cel(g, env, 'keeper', K.key, KEEP, -1, WIDE, (c) => { Keeper.pose(c, K.p); }); flame(g, t, K.lamp, 250); }
+        }
+        // her near arm, over the child, while the shawl is between the two of them
+        const nb = neighbour('baker', t); if (nb.u >= 56.09 && nb.u < 56.98) cel(g, env, 'arm', 'arm' + nb.key, nb.o, 1, WIDE, (c) => { bakerArm(c, nb.p, false, true); bakerArm(c, nb.p, true, false); bathe(c, [[(nb.lamp[0] - nb.o.x) / nb.o.s, (nb.lamp[1] - nb.o.y) / nb.o.s, 0.7]], 0.95, 0.7); });
+        for (const [i, id] of [[0, 'child'], [1, 'violinist'], [2, 'merchant'], [3, 'sailor'], [4, 'nurse']]) { const q = seen.find((s) => s.id === id), h = 1190 * q.m.s * (id === 'child' ? 0.8 : 1), b = mouthOf(Passengers[id].D, q.p); if ((q.p.head.turn ?? 1) > 0) breath(g, [q.m.x - b[0] * q.m.s, q.m.y + b[1] * q.m.s], h, t, i * 0.37, -1, 1.3 + 0.12 * i); }
+        for (const [id, ph] of [['mother', 0.2], ['baker', 0.35]]) { const q = neighbour(id, t), h = tall(q.o.y), b = mouthOf(Neighbours[id].D, q.p); breath(g, [q.o.x + b[0] * q.o.s, q.o.y + b[1] * q.o.s], h, t, ph, 1, 1.8); }
         // --- the near row
-        ln.near(g, t, env); for (const b of BACKS) halo(g, t, backLamp(b), tall(b.y), b.who === 'smith' ? 0.34 : 0.9);
-        for (const b of BACKS) { const u = drawn(t, 6, b.o), q = backPose(b, u); under(g, b, tall(b.y) * 0.9, { d: [0.7, 0] }, 0.7); cel(g, env, 'b:' + b.who, b.who + '@' + u.toFixed(3), b, -1, WIDE, (c) => { inSnow(c, b.who, -4); backs[b.who].pose(c, q); const k = env.k * b.s; rim(c, 26 * k, 13 * k, 9 * k, '#e8843a', 0.6); rim(c, 9 * k, 5 * k, 2 * k, '#ffd08a', 0.85); }); flame(g, t, backLamp(b), tall(b.y), 0.8); }
-        Film.snow(g, t, env, { n: 210, wind: 0.26, fall: 0.5, near: 5, seed: 'lane', avoid: seen.flatMap((q) => [[q.head[0], q.head[1], 60, 70], ...(q.hc ? [[q.hc[0], q.hc[1], 60, 70]] : []), ...(q.h2 ? [[q.h2[0], q.h2[1], 40, 50]] : [])]), warm: Ls.map(([x, y]) => [x, y, 120]) });
+        ln.near(g, t, env);
+        for (const b of BACKS) { const q = backAt(b, t), h = tall(b.y); halo(g, t, q.lamp, h, 0.6); under(g, b, h * 0.9, { d: [0.7, 0] }, 0.7); cel(g, env, 'b:' + b.who, q.key, b, -1, b.who === 'smith' ? [-900, -1560, 1460, 1650] : WIDE, (c) => { inSnow(c, b.who, -4); backs[b.who].pose(c, q.p); const k = env.k * b.s; rim(c, 26 * k, 13 * k, 9 * k, '#e8843a', 0.6); rim(c, 9 * k, 5 * k, 2 * k, '#ffd08a', 0.85); }); flame(g, t, q.lamp, h, 0.8); }
+        Film.snow(g, t, env, { n: 210, wind: 0.26, fall: 0.5, near: 5, seed: 'lane', avoid: [...seen.map((q) => [q.head[0], q.head[1], 60, 70]), [KEEP.x, KEEP.y - 150, 40, 50]], warm: Ls.map(([x, y]) => [x, y, 120]) });
         g.restore();
-        g.save(); cam(1.8); ln.front(g, t, env); g.restore();
+        g.save(); cam(1.6); ln.front(g, t, env); g.restore();
     };
     const halo = (g, t, [x, y], h, k = 1) => { const f = Film.flick(t, x); P.glow(g, x, y, h * 1.15, '#ff8a2c', 0.32 * k * f); P.glow(g, x, y, h * 0.42, '#ffb055', 0.5 * k * f); };
     const flame = (g, t, [x, y], h, k = 1) => { const f = Film.flick(t, x); P.glow(g, x, y, h * 0.3, '#ff9030', 0.5 * k * f); P.glow(g, x, y, h * 0.13, '#ffb84e', 0.75 * k * f); P.glow(g, x, y, h * 0.045, '#ffe9a8', 0.9 * k * f); };
 
     // ------------------------------------------------------------------------------- dev/lane/scene.js
-    root.Lane = { W, N, go, track, dev(g, t, env) {
-        const G = g.createLinearGradient(0, 0, 0, 900); G.addColorStop(0, '#174570'); G.addColorStop(1, '#b8743a'); g.fillStyle = G; g.fillRect(0, 0, 1600, 900); const n = Math.floor(t + 1e-6), at = (x, y, s, fn, m = 1) => { g.save(); g.translate(x, y); g.scale(s * m, s); fn(g); g.restore(); }, L = F.light({ to: [0.8, 0.1], w: 1 });
-        if (n === 0) [54.2, 55.7, 57.4].forEach((u, i) => { const q = sailor(u); q.p.L = L; at(330 + i * 500, 860, 0.56, (c) => drawSailor(c, q, L), -1); });
-        if (n === 1) BACKS.forEach((b, i) => at(200 + i * 400, 860, 0.62, (c) => { const o = document.createElement('canvas'); o.width = c.canvas.width; o.height = c.canvas.height; const q = o.getContext('2d'); q.setTransform(c.getTransform()); backs[b.who].pose(q, backPose(b, 55)); const k = env.k * 0.62; rim(q, 26 * k, 13 * k, 9 * k, '#e8843a', 0.6); rim(q, 9 * k, 5 * k, 2 * k, '#ffd08a', 0.85); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(o, 0, 0); c.restore(); }, -1));
-        if (n === 5) [56.2, 56.42, 56.7, 57.4].forEach((u, i) => { memo.baker = null; const q = couple(u); q.a.L = q.b.L = q.L = F.light({ to: [-0.8, 0.1], w: 0.9 }); g.save(); g.beginPath(); g.rect(i * 400, 0, 398, 900); g.clip(); g.translate(230 + i * 400, 830); g.scale(3.3, 3.3); g.translate(-q.m.x, -q.m.y); const b = N.baker; g.save(); g.translate(b.x, b.y); g.scale(b.s, b.s); Neighbours.baker.pose(g, neighbour('baker', u).p); g.restore(); g.save(); g.translate(q.m.x, q.m.y); g.scale(-q.m.s, q.m.s); g.save(); g.translate(...q.g1); Passengers.couple1.pose(g, q.a); g.restore(); g.translate(...q.g2); Passengers.couple2.pose(g, q.b); g.restore(); shawl(g, u, q); g.restore(); });
-        if (n === 2) [54.3, 54.46, 54.7, 55.1].forEach((u, i) => { memo.postman = null; const q = neighbour('postman', u); at(160 + i * 390, 860, 0.58, (c) => Neighbours.postman.pose(c, q.p)); });
-        if (n === 3) [54.5, 55.02, 55.4, 57.1].forEach((u, i) => { memo.boy = null; const q = neighbour('boy', u); at(160 + i * 390, 860, 0.9, (c) => Neighbours.boy.pose(c, q.p)); });
-        if (n === 4) [54.5, 55.4, 55.95, 56.55].forEach((u, i) => { const q = merchant(u); q.p.L = L; at(230 + i * 390, 860, 0.62, (c) => Passengers.merchant.pose(c, q.p), -1); });
+    // t: the whole seconds choose what is seen, one still at a time (0 … 6 in the header of dev/lane/scene.js)
+    root.Lane = { W, N, BACKS, go, track, place, child, violinist, neighbour, backAt, keeperAt, conductor, couple, sailor, merchant, nurse, mouthOf, dev(g, t, env) {
+        const G = g.createLinearGradient(0, 0, 0, 900); G.addColorStop(0, '#174570'); G.addColorStop(1, '#b8743a'); g.fillStyle = G; g.fillRect(0, 0, 1600, 900); const n = Math.floor(t + 1e-6), L = F.light({ to: [0.8, 0.1], w: 1 });
+        const at = (x, y, s, fn, m = 1) => { g.save(); g.translate(x, y); g.scale(s * m, s); fn(g); g.restore(); }, cell = (i, n, fn) => { g.save(); g.beginPath(); g.rect(i * 1600 / n, 0, 1600 / n - 3, 900); g.clip(); fn(); g.restore(); };
+        // the two in front and the baker, as in the shot but large and without its light
+        const trio = (u, i, n, k, cx) => cell(i, n, () => { const q = child(u), v = violinist(u), b = neighbour('baker', u); q.u = u; q.p.L = v.p.L = L; g.translate((i + 0.5) * 1600 / n, 860); g.scale(k, k); g.translate(-(cx ?? q.m.x), -q.m.y); at(b.o.x, b.o.y, b.o.s, (c) => drawBaker(c, b, u)); at(v.m.x, v.m.y, v.m.s, (c) => drawViolinist(c, v), -1); at(q.m.x, q.m.y, q.m.s, (c) => drawChild(c, q, v), -1); if (u >= 56.09 && u < 56.98) at(b.o.x, b.o.y, b.o.s, (c) => { bakerArm(c, b.p, false, true); bakerArm(c, b.p, true, false); }); });
+        if (n === 0) [54.0, 54.5, 55.0].forEach((u, i) => trio(u, i, 3, 2.6 * 0.26 / child(u).m.s * 1.05, child(u).m.x + 40));
+        if (n === 1) [55.5, 55.8333, 56, 56.0833].forEach((u, i) => trio(u, i, 4, 2.2));
+        if (n === 2) [56.1667, 56.25, 56.3333, 56.4167].forEach((u, i) => trio(u, i, 4, 2.2));
+        if (n === 3) [56.5, 56.75, 57.0833, 57.6667].forEach((u, i) => trio(u, i, 4, 2.2));
+        if (n === 4) BACKS.forEach((b, i) => [54.4, 56.1].forEach((u, j) => at(170 + (i * 2 + j) * 262, 860, 0.56, (c) => { const o = document.createElement('canvas'); o.width = c.canvas.width; o.height = c.canvas.height; const q = o.getContext('2d'); q.setTransform(c.getTransform()); backs[b.who].pose(q, backPose(b, u)); const k = env.k * 0.56; rim(q, 26 * k, 13 * k, 9 * k, '#e8843a', 0.6); rim(q, 9 * k, 5 * k, 2 * k, '#ffd08a', 0.85); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(o, 0, 0); c.restore(); }, -1)));
+        if (n === 5) [54.0, 54.7083, 56.2083, 57.5417].forEach((u, i) => cell(i, 4, () => { const q = conductor(u), K = keeperAt(u); q.p.L = L; g.translate((i + 0.5) * 400, 800); g.scale(4, 4); g.translate(-1176, -520); at(q.m.x, q.m.y, q.m.s, (c) => Passengers.conductor.pose(c, q.p), -1); at(KEEP.x, KEEP.y, KEEP.s, (c) => Keeper.pose(c, K.p), -1); }));
+        if (n === 6) [[sailor, 54.5, drawSailor], [sailor, 56.4, drawSailor], [merchant, 56.8], [nurse, 55.4]].forEach(([fn, u, d], i) => { const q = fn(u); q.p.L = L; at(230 + i * 390, 860, 0.62, (c) => (d ? d(c, q) : Passengers[q.w.id].pose(c, q.p)), -1); });
     } };
 })(window);
