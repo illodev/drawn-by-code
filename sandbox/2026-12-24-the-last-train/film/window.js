@@ -67,7 +67,7 @@
     // a drawing is painted again only when its pose or its light changes; the camera moves over it
     const slots = {};
     function drawn(g, name, t, i, env) {
-        const W = WHO[name], u = Film.twos(t + (W.off ?? 0) / 24) - (W.off ?? 0) / 24, m = Carriage.place(i), sx = m.e + m.a * W.x, p = W.pose(u), L = light(u, sx), k = env.k * 1.03, key = JSON.stringify([p, L.d, L.w, k], (_, v) => (typeof v === 'number' ? Math.round(v * 500) / 500 : v)), s = slots[name] ??= { c: document.createElement('canvas') };
+        const W = WHO[name], u = Film.twos(t + (W.off ?? 0) / 24) - (W.off ?? 0) / 24, m = Carriage.place(i), sx = m.e + m.a * W.x, p = W.pose(u), L = light(u, sx), k = env.k * 1.4, key = JSON.stringify([p, L.d, L.w, k], (_, v) => (typeof v === 'number' ? Math.round(v * 500) / 500 : v)), s = slots[name] ??= { c: document.createElement('canvas') };
         if (s.key !== key) {
             s.c.width = Math.ceil(BOX[2] * k); s.c.height = Math.ceil(BOX[3] * k); const c = s.c.getContext('2d'); c.scale(k, k); c.translate(-BOX[0], -BOX[1]);
             c.translate(W.x, W.y); c.scale(W.flip ? -B.s : B.s, B.s); Passengers[W.id].pose(c, { ...p, L: W.flip ? F.flip(L) : L }, 'lit'); s.key = key; s.p = p; s.palm = W.id === 'child' ? Passengers.lastPalm : null; s.W = W;
@@ -79,7 +79,7 @@
     function clear(g, t) {
         const s = slots.child, a = track(t, [[22.1, 0], [22.17, 1, 'in'], [22.42, 1], [22.48, 0], [22.68, 0], [22.73, 1], [24, 1]]), w = wiped(t), k = s.c.width / s.put[0], m = Carriage.place(1), q = B.s * Passengers.child.D.s; if (t < 22.1) return;
         const lay = (al, mask) => { const c = P.scratch('window:clear', s.c.width, s.c.height); c.setTransform(k, 0, 0, k, -BOX[0] * k, -BOX[1] * k); mask(c); c.filter = 'none'; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.drawImage(s.c, 0, 0); g.save(); g.transform(m.a, m.b, m.c, m.d, m.e, m.f); g.globalAlpha *= al; g.drawImage(c.canvas, 0, 0, s.c.width, s.c.height, BOX[0], BOX[1], ...s.put); g.restore(); };
-        if (w > 0) lay(0.7, (c) => { const R = 60 + 42 * w, G = c.createRadialGradient(HOLE.x, HOLE.y, R * 0.7, HOLE.x, HOLE.y, R); G.addColorStop(0, '#000'); G.addColorStop(1, '#0000'); c.fillStyle = G; c.fillRect(...BOX); });
+        if (w > 0) lay(0.7, (c) => { const R = 66 + 50 * w, y = HOLE.y - 16, G = c.createRadialGradient(HOLE.x, y, R * 0.62, HOLE.x, y, R); G.addColorStop(0, '#000'); G.addColorStop(1, '#0000'); c.fillStyle = G; c.fillRect(...BOX); });
         // and the sleeve that brings it: clear at the cuff, lost in the steam towards the elbow
         if (a > 0) lay(0.72 * a, (c) => {
             const D = Passengers.child.D, p = s.p, Q = F.spine(p.waist, p.neck, p.bulge ?? -4), A = Q.pt(D.shN), W = p.near.at, E = F.ik(A, W, D.arm.l[0], D.arm.l[1], p.near.s ?? 1)[0], e = F.u.lp(E, A, 0.12), G = c.createLinearGradient(...W, ...e);
@@ -89,7 +89,8 @@
     }
 
     S.B3 = (g, t, env) => {
-        const u = clamp((t - 21) / 3), z = 1 + 0.055 * u, lx = lampX(t), C = [1010, 500], fl = Film.flick(t);
+        // the camera goes to the child once he has begun to wipe (22.1 → 23.7) and is still moving a little at both cuts
+        const u = clamp((t - 21) / 3), go = Ease.inOut(clamp((t - 22.05) / 1.75)), z = 1 + 0.055 * u + 0.4 * go, lx = lampX(t), C = [1010 + 70 * go, 500 + 16 * go], fl = Film.flick(t);
         const people = (i, names) => (c) => {
             for (const n of names) drawn(c, n, t, i, env);
             const p = Carriage.place(i).inverse().transformPoint(new DOMPoint(lx, 640));       // her light comes in through the glass
@@ -101,7 +102,7 @@
         Carriage.wall(g); Carriage.lampPass(g, lx, fl); clear(g, t);
         g.restore();
         Film.snow(g, t, env, { n: 130, near: 5, wind: 0.45, fall: 0.7, seed: 'b3', avoid: [[1085, 520, 150, 140]], warm: [[lx, 640, 420], [450, 500, 330], [1120, 500, 330]] });
-        const f = 1 + 0.11 * u; g.save(); g.translate(...C); g.scale(f, f); g.translate(-C[0] - 14 * u, -C[1]); Carriage.front3(g); g.restore();
+        const f = 1 + 0.11 * u + 0.6 * go; g.save(); g.translate(...C); g.scale(f, f); g.translate(-C[0] - 14 * u, -C[1]); Carriage.front3(g); g.restore();
     };
     S.B3.lampX = lampX; S.B3.wiped = wiped; S.B3.WHO = WHO;       // for dev/window: who does what, without the glass
 })(window);

@@ -147,8 +147,8 @@
             p.head = { ...h, hat: false, blink: Math.max(h.blink ?? 0, blinks(t, [66.0, 67.2, 68.6])) };
             // both beside her, to our left: the glass in the far hand, the bottle in the near one over it
             if (W.id === 'teacherSat') {      // her glass goes up over the baker's cap: the one raised glass this framing shows
-                const up = track(t, [[67.42, 0], [67.71, 1, 'out'], [68.3, 1], [68.6, 0.75]]); Object.assign(p, sit({ neck: [34, -716 - b - 6 * up] })); p.head = { ...p.head, turn: 1, rot: 0.1 - 0.06 * up, mouth: t > 67.25 ? 'smile' : 'shut', look: [5, 3 - 2 * up], brow: -3 };
-                p.far = reach(W, p, 'far', own(W, lp([1050, 372], [1058, 286], up)), { kind: 'fist', rot: 0, hold: glass(W), burn: false }); p.near = { at: over(W, 60, 20), s: 1, kind: 'fist' }; return p;
+                const up = track(t, [[67.42, 0], [67.71, 1, 'out'], [68.3, 1], [68.6, 0.94]]); Object.assign(p, sit({ neck: [34, -716 - b - 6 * up] })); p.head = { ...p.head, turn: 1, rot: 0.1 - 0.06 * up, mouth: t > 67.25 ? 'smile' : 'shut', look: [5, 3 - 2 * up], brow: -3 };
+                p.far = reach(W, p, 'far', own(W, lp([1062, 372], [1092, 268], up)), { kind: 'fist', rot: 0, hold: glass(W), burn: false }); p.near = { at: over(W, 60, 20), s: 1, kind: 'fist' }; return p;
             }
             const G = own(W, track(t, [[64.1, [840, 308]], [64.21, [838, 336], 'lin'], [64.29, [836, 396], 'lin'], [64.4, [838, 446], 'out']])), bo = own(W, track(t, [[62.9, [880, 292]], [63.15, [875, 259], 'out'], [64.1, [875, 259]], [64.21, [846, 298], 'lin'], [64.29, [852, 374], 'lin'], [64.4, [872, 440], 'out']])), a = lerp(0.1, 2.05, pour);
             p.far = reach(W, p, 'far', G, { kind: 'fist', rot: 0, hold: glass(W), burn: false });

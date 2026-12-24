@@ -59,8 +59,8 @@ smaller, tin, with four panes. Storm: `Film.storm(t)`: full until 39, then it di
 | C1, running | a foot lands every 0.375 s from 28.5 (8 steps) |
 | C2 | two lonely piano notes: 32.25, 33.0 (looks at a door on each) |
 | C3 | knocks 35.25, 35.5, 35.75 · 36.75, 37.0 · door 37.5 |
-| C4 | match from 40.29, flame 40.5 (the theme turns to major on it) |
-| D1, doors | 42 · 42.75 · 43.5 · 44.25 · 45 (an instrument joins at each of the first four) |
+| C4 | the lantern off its nail 40.33, a shake, flame 40.5 (the theme turns to major on it) |
+| D1, doors | 42 · 42.75 · 43.5 · 43.9 · 44.25 · 45 (an instrument joins at each of the first four) |
 | D3, shovels | 50.25, 50.63, 51, 51.38, 51.75, 52.12 · carriage door 52.5 |
 | E1 | crank and bell 59.25–60.75 · the pole lands 60.75 · the girl's motif 60.75–62.25 |
 | D2 | the train's whistle, far off, when the line of lights reaches it 49.62 |
