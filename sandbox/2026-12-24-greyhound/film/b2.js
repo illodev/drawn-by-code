@@ -224,7 +224,7 @@
         // the door's face: polished plate, she in it, the hand wheel over her, turning
         const px = Math.round(2 * r * env.k), [c, q] = scratch('b12', px, px), K = r / 103, k0 = env.k; q.setTransform(k0, 0, 0, k0, r * k0, r * k0);
         Cast.put(q, thing('vaultDoor', 4.4, { wheel: 0 }), 0, 0, K); const you = dog('stand', { k: 1.3 });
-        q.globalCompositeOperation = 'source-atop'; q.save(); q.beginPath(); q.arc(0, 0, 0.87 * r, 0, 7); q.clip(); q.globalAlpha = 0.86; Cast.put(q, you, 36 - 70 * open, 262, 1.62, { flip: true, tint: ['#8fb4cc', 0.24] }); q.restore(); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1;
+        q.globalCompositeOperation = 'source-atop'; q.save(); q.beginPath(); q.arc(0, 0, 0.87 * r, 0, 7); q.clip(); q.globalAlpha = 0.86; Cast.put(q, you, 36 - 70 * open, 262, 1.62, { flip: true, asis: 1, tint: ['#8fb4cc', 0.24] }); q.restore(); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1;
         const turn = 4.4 * smooth(-0.8, 1, b); q.save(); q.rotate(turn); Cast.put(q, thing('vaultWheel', 3.2), 0, 0, K * 0.56); q.restore();
         // a band of light slides over the steel as the wheel turns
         const v = lerp(-1.5, 1.7, (b + 0.35) / 1.5); if (v < 1.7) { q.save(); q.globalCompositeOperation = 'source-atop'; q.rotate(-0.5); q.fillStyle = lin(q, (v - 0.3) * r, 0, (v + 0.3) * r, 0, [[0, 'rgba(255,255,255,0)'], [0.4, 'rgba(255,253,244,.5)'], [0.5, 'rgba(255,255,255,.75)'], [0.6, 'rgba(255,253,244,.5)'], [1, 'rgba(255,255,255,0)']]); q.fillRect((v - 0.3) * r, -1.2 * r, 0.6 * r, 2.4 * r); q.restore(); }

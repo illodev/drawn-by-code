@@ -25,13 +25,15 @@ const Cast = (() => {
     // The jackets of the race: 1 red (hers), 2 blue, 3 white, 4 green, 5 orange, 6 black. o.jacket overrides.
     const JACKETS = { 1: null, 2: '#2c69b4', 3: '#efe6d2', 4: '#1f7a50', 5: '#e0701c', 6: '#34303e' };
     // ---- the three paints, for a drawing with a dog's face --------------------------------
+    // A dog that is put down flipped has a jacket painted for it, with the number the other way round, so that it reads (put does it).
+    const digits = (o) => (o.back ? (g, n) => { g.scale(-1, 1); Deco.numeral(g, n); } : Deco.numeral);
     function withFace(paint, d, s, o) {
         const n = o.number, jk = n ? 1 : 0, L = o.light ?? LIGHT[paint];
         if (paint === 'deco') {
             for (const p of d.parts) if (p.bumps && !/skull|ear|jaw/.test(p.n)) p.bumps = p.bumps.filter((b) => min(b[2], b[3]) >= 4 * (d.cell ? 0.4 : 1)).map((b) => [b[0], b[1], b[2], b[3], b[4], b[5] * 0.8]);
-            const r = Deco.dog(A, d, s, { jacket: jk, number: n, light: L }); Deco.face(A, r, { light: L, muzzle: !!o.muzzle }); return [r.c, r.b];
+            const r = Deco.dog(A, d, s, { jacket: jk, number: n, numeral: digits(o), light: L }); Deco.face(A, r, { light: L, muzzle: !!o.muzzle }); return [r.c, r.b];
         }
-        const b = Galga.build(d, s, { jacket: jk, number: n, numeral: Deco.numeral });
+        const b = Galga.build(d, s, { jacket: jk, number: n, numeral: digits(o) });
         if (paint === 'gouache') {
             const e = o.level ?? 0, l = hypot(...L), c = Gouache.dog(b, (i) => { const v = (b.NX[i] * L[0] + b.NY[i] * L[1] + b.NZ[i] * L[2]) / l; return [clamp(0.36 + 0.52 * v - 0.34 * b.AO[i] - 0.16 * b.FAR[i] + e, 0.02, 1), 0.5 * v]; }, { k: env.k, size: o.brush ?? 1 }).canvas;
             if (o.muzzle) wires(c, b); return [c, b];
@@ -81,7 +83,7 @@ const Cast = (() => {
     // ---- the three paints, for anything else built from contours (hands, shoes, heads seen
     // from the front): parts carry `mat` (a name of MATS, a hex, or a key of the drawing's `mats`)
     function form(paint, d, s, o) {
-        const b = Galga.build(d, s, { jacket: o.number ? 1 : 0, number: o.number, numeral: Deco.numeral }), n = b.w * b.h, L = o.light ?? LIGHT[paint], ll = hypot(...L);
+        const b = Galga.build(d, s, { jacket: o.number ? 1 : 0, number: o.number, numeral: digits(o) }), n = b.w * b.h, L = o.light ?? LIGHT[paint], ll = hypot(...L);
         const names = d.parts.map((p) => p.mat ?? 'coat'), cols = names.map((m) => colour(d, m === 'ear' ? 'cap' : m)), metal = names.map((m) => (/chrome|steel/.test(m) ? 1 : /gold/.test(m) ? 2 : 0));
         const lit = (i) => (b.NX[i] * L[0] + b.NY[i] * L[1] + b.NZ[i] * L[2]) / ll;
         let c;
@@ -135,7 +137,7 @@ const Cast = (() => {
             const J = o.number && (o.jacket ?? JACKETS[o.number]); if (J) dyed(c, b, J);
             if (o.coat && COATS[o.coat] && !own) coated(c, b, o.coat); return c;
         });
-        return { c, d, at, box: d.box, s };
+        return { c, d, at, box: d.box, s, other: o.number && !o.back && !o.mirrored ? () => dog(paint, pose, { ...o, back: 1 }) : null };
     }
     const tinted = new WeakMap();
     // tint: [colour, 0..1] towards a colour; mul: [colour, 0..1] multiplied (dusk, firelight)
@@ -148,6 +150,7 @@ const Cast = (() => {
         m.set(key, c); return c;
     }
     function put(g, s, x, y, k, o = {}) {
+        if (o.flip && s.other && !o.asis) s = (s.turned ??= s.other());   // o.asis: what a mirror shows keeps its number the wrong way round
         g.save(); g.translate(x, y); if (o.rot) g.rotate(o.rot); g.scale(k * (o.flip ? -1 : 1) * (o.sx ?? 1), k * (o.sy ?? 1)); g.translate(-s.at[0], -s.at[1]); if (o.alpha !== undefined) g.globalAlpha *= o.alpha;
         g.imageSmoothingQuality = 'high'; g.drawImage(shaded(s, o), s.box[0], s.box[1], s.box[2], s.box[3]); g.restore();
     }
