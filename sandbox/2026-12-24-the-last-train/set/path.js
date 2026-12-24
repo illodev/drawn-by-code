@@ -7,7 +7,7 @@
 //   covered is x 706–894 (the stumble); the last one, 446–646. A lamp near the snow makes a smaller pool.
 //
 // D2 · the image of the film.  Path.wide(g, t, env, row, o): row = who walks and when each lamp is lit (see the function); only who
-//   carries a lit lamp is seen. o: { cam: 0 = the composed picture, 1 = nearer; rise; wind of the chimneys; over1(g) = behind the hills
+//   carries a lamp is seen, always solid. row.lead = the two who open it, drawn by the shot; the others light behind their backs. o: { cam: 0 = the composed picture, 1 = nearer; rise; wind of the chimneys; over1(g) = behind the hills
 //   of the road, by the engine }. The snow in the air is the shot's. Horizon y 168; a person whose feet are at y measures
 //   size(y) = 0.105 (y − 168): 65 at the bottom left, 18 by the train. road(u) → { x, y, s, dx, dy }, u 0 village … 1 train; the road is
 //   LONG = 62 persons long, and everybody's place is given in that unit, so that steps and ground agree. CROWD: who they are.
@@ -205,32 +205,34 @@
             const u = (((ph + off) % 1) + 1) % 1, on = u < 0.6, k = on ? 0 : (u - 0.6) / 0.4, e = k * k * (3 - 2 * k), rel = on ? 1.2 * S * (0.5 - u / 0.6) : 1.2 * S * (e - 0.5), q = lay(l + rel + dx), s = q.s, c = o.w * s / 100;
             const fx = q.x, fy = q.y + (tone ? -0.014 : 0.012) * s - (on ? 0 : (o.up ?? 0.085) * s * Math.sin(Math.PI * Math.min(1, k * 1.05))), h = lay(l + dx), hx = h.x, hy = h.y - o.hip * p.s, kx = (hx + fx) / 2 + face * (0.03 + (on ? 0 : 0.05)) * s, ky = (hy + fy) / 2 - (on ? 0 : 0.02 * s);
             g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = tone ? o.far : o.near; g.lineWidth = c; g.beginPath(); g.moveTo(hx, hy); g.lineTo(kx, ky); g.lineTo(fx, fy - 0.03 * s); g.stroke();
-            if (o.boot) { const r = face * (on ? (u > 0.46 ? (u - 0.46) / 0.14 * 0.5 : 0) : lerp(0.7, -0.2, e)), C = Math.cos(r), D = Math.sin(r), z = o.boot * s / 100, at = ([a, b]) => [fx + face * a * z * C - b * z * D, fy + face * a * z * D + b * z * C]; flat(g, [[-3.6, 0.6], [-3.2, -5], [2, -5.6], [8, -1.8], [7.8, 0.8]].map(at), '#1d171d'); g.strokeStyle = tone ? '#9a6238' : '#e8a058'; g.lineWidth = 0.9 * z; g.beginPath(); g.moveTo(...at([2, -5.2])); g.lineTo(...at([7.8, -1.6])); g.stroke(); }
+            if (o.boot) { const r = face * (on ? (u > 0.46 ? (u - 0.46) / 0.14 * 0.5 : 0) : lerp(0.7, -0.2, e)), C = Math.cos(r), D = Math.sin(r), z = o.boot * s / 100, at = ([a, b]) => [fx + face * a * z * C - b * z * D, fy + face * a * z * D + b * z * C]; flat(g, [[-3.6, 0.6], [-3.2, -5], [2, -5.6], [8, -1.8], [7.8, 0.8]].map(at), mix('#1d171d', '#0c2743', o.dark ?? 0)); g.strokeStyle = mix(tone ? '#9a6238' : '#e8a058', '#2f6f97', o.dark ?? 0); g.lineWidth = 0.9 * z; g.beginPath(); g.moveTo(...at([2, -5.2])); g.lineTo(...at([7.8, -1.6])); g.stroke(); }
         }
     }
-    // one of the row at the road length l; returns where its flame is
-    function walker(g, env, o, l) {
+    // one of the row at the road length l, always solid: q = how far its light has come up (0 the night's dark blue … 1 lit); returns where its flame is
+    function walker(g, env, o, l, q01 = 1) {
+        const tint = (dark, lit) => mix(dark, lit, q01);
         const p = lay(l), s = p.s, face = p.dx < 0 ? -1 : 1, S = 0.34 * o.tall * (0.92 + 0.16 * o.ph), ph = l / (2 * S) + o.ph, few = s < 30, wo = o.kind === 'woman';
         const quart = (f) => { const n = few ? 2 : 4, q = Math.floor((((f * n) % n) + n) % n); return few ? q * 2 : q; }, SW = [0.75, 0.2, -0.75, -0.2];
         const put = (L, tall, key, paint, o2 = {}) => {
             const q = lay(L), z = q.s / 100, st = o2.S ?? S, f = L / (2 * st) + (o2.ph ?? o.ph), k = quart(f), bob = (o2.bob ?? 1.3) * Math.cos(f * 2 * TAU) * z;
-            g.save(); g.translate(q.x, q.y + bob); g.rotate(face * ((o2.lean ?? 0.045) + (o2.still ? 0 : 0.012 * Math.sin(f * TAU)))); g.scale(face * z, z); wspr(g, env, key + (o2.still ? '' : k), o2.box ?? [-60, -160, 150, 180], q.s, (c) => { c.scale(tall, tall); paint(c, SW[k]); }); g.restore(); return [q, z];
+            g.save(); g.translate(q.x, q.y + bob); g.rotate(face * ((o2.lean ?? 0.045) + (o2.still ? 0 : 0.012 * Math.sin(f * TAU)))); g.scale(face * z, z); const draw = (lit) => wspr(g, env, key + (o2.still ? '' : k) + (lit ? '' : 'D'), o2.box ?? [-60, -160, 150, 180], q.s, (c) => { c.save(); c.scale(tall, tall); paint(c, SW[k], lit); c.restore(); if (!lit) { c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = '#081a30'; c.globalAlpha = 0.66; c.fillRect(-400, -400, 800, 800); c.restore(); } });
+            if (q01 < 1) draw(false); if (q01 > 0) { g.globalAlpha *= q01; draw(true); } g.restore(); return [q, z];
         };
-        const pants = (col, k) => mix(mix('#3a2c2c', col, 0.12), '#13263c', k), man = (L, tall, w, S2, ph2) => legs(g, L, face, { S: S2, ph: ph2, set: [[0.5, 0, 1], [0, 0, 0]], hip: (w ? 0.2 : 0.34) * tall, w: (w ? 5 : 6.4) * tall, near: pants('#7a5a3a', 0.35), far: pants('#203040', 0.75), boot: tall });
+        const pants = (col, k) => mix(mix('#3a2c2c', col, 0.12), '#13263c', k), man = (L, tall, w, S2, ph2) => legs(g, L, face, { S: S2, ph: ph2, set: [[0.5, 0, 1], [0, 0, 0]], hip: (w ? 0.2 : 0.34) * tall, w: (w ? 5 : 6.4) * tall, near: tint('#0c2540', pants('#7a5a3a', 0.35)), far: tint('#0a2038', pants('#203040', 0.75)), boot: tall, dark: 1 - q01 });
         const two = (L, x, y, tall) => { const q = lay(L), z = q.s / 100; return [q.x + face * x * tall * z, q.y + y * tall * z]; };
-        if (o.with === 'child') { const T = 0.56, S2 = 0.21, L = l - 0.25; man(L, T, false, S2, o.ph + 0.3); put(L, T, 'kid', (c, sw) => body(c, { kind: 'child', build: 1.2, col: '#b04a34', col2: '#d9c08a', hat: 'pom', hatc: '#4f83a8', arm: 'none', bare: 1, sw }, true), { S: S2, ph: o.ph + 0.3, bob: 1 }); const a = two(L, 7, -66, T), b = two(l, -5, -52, o.tall); g.strokeStyle = mix(o.col, '#13263c', 0.45); g.lineWidth = 0.045 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.03 * s, ...b); g.stroke(); }
-        if (o.with === 'dog') { const L = l + 0.52, S2 = 0.17; legs(g, L, face, { S: S2, ph: o.ph, set: [[0.5, -0.1, 1], [0, 0.09, 1], [0, -0.1, 0], [0.5, 0.09, 0]], hip: 0.15, w: 3.8, up: 0.04, near: '#3a2820', far: '#161c26' }); put(L, 0.95, 'dog', (c, sw) => dog(c, 0, 1, '#8a5a34', true, sw > 0, true), { S: S2, bob: 0.8, lean: 0, box: [-40, -60, 90, 70] }); }
-        if (o.with === 'sledge') { const L = l - 0.8; put(L, 1, 'sledge', (c) => { c.translate(76, 0); sledge(c, true); }, { still: 1, bob: 0, lean: 0, box: [-40, -60, 80, 70] }); const a = two(L, 26, -13, 1), b = two(l, -6, -50, o.tall); g.strokeStyle = '#8a6238'; g.lineWidth = 0.014 * s; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.06 * s, ...b); g.stroke(); }
+        if (o.with === 'child') { const T = 0.56, S2 = 0.21, L = l - 0.25; man(L, T, false, S2, o.ph + 0.3); put(L, T, 'kid', (c, sw, lit) => body(c, { kind: 'child', build: 1.2, col: '#b04a34', col2: '#d9c08a', hat: 'pom', hatc: '#4f83a8', arm: 'none', bare: 1, sw }, lit), { S: S2, ph: o.ph + 0.3, bob: 1 }); const a = two(L, 7, -66, T), b = two(l, -5, -52, o.tall); g.strokeStyle = tint('#0d2947', mix(o.col, '#13263c', 0.45)); g.lineWidth = 0.045 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.03 * s, ...b); g.stroke(); }
+        if (o.with === 'dog') { const L = l + 0.52, S2 = 0.17; legs(g, L, face, { S: S2, ph: o.ph, set: [[0.5, -0.1, 1], [0, 0.09, 1], [0, -0.1, 0], [0.5, 0.09, 0]], hip: 0.15, w: 3.8, up: 0.04, near: tint('#0c2540', '#3a2820'), far: tint('#0a2038', '#161c26') }); put(L, 0.95, 'dog', (c, sw, lit) => dog(c, 0, 1, '#8a5a34', lit, sw > 0, true), { S: S2, bob: 0.8, lean: 0, box: [-40, -60, 90, 70] }); }
+        if (o.with === 'sledge') { const L = l - 0.8; put(L, 1, 'sledge', (c, sw, lit) => { c.translate(76, 0); sledge(c, lit); }, { still: 1, bob: 0, lean: 0, box: [-40, -60, 80, 70] }); const a = two(L, 26, -13, 1), b = two(l, -6, -50, o.tall); g.strokeStyle = tint('#2a5f88', '#8a6238'); g.lineWidth = 0.014 * s; g.beginPath(); g.moveTo(...a); g.quadraticCurveTo((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.06 * s, ...b); g.stroke(); }
         const pair = o.with === 'ladder', mate = l - 0.9;
-        if (pair) { man(mate, 0.94, false, 0.31, 0.2); put(mate, 0.94, 'mate', (c, sw) => body(c, { kind: 'man', build: 0.9, col: '#7d5136', col2: '#4f83a8', hat: 'wool', hatc: '#c8402e', arm: 'none', bare: 1, sw }, true), { S: 0.31, ph: 0.2 }); }
+        if (pair) { man(mate, 0.94, false, 0.31, 0.2); put(mate, 0.94, 'mate', (c, sw, lit) => body(c, { kind: 'man', build: 0.9, col: '#7d5136', col2: '#4f83a8', hat: 'wool', hatc: '#c8402e', arm: 'none', bare: 1, sw }, lit), { S: 0.31, ph: 0.2 }); }
         man(l, o.tall, wo, S, o.ph);
         // the lamp hangs from the fist and swings a little after the step
         const h = hand(o), z = s / 100, bob = 1.3 * Math.cos(ph * 2 * TAU) * z, H = [p.x + face * h[0] * z, p.y + h[1] * z + bob], a = 0.16 * Math.sin(ph * 2 * TAU - 1.1) + 0.05 * Math.sin(ph * TAU), F = [H[0] - Math.sin(a) * 11.6 * h[2] * z * face, H[1] + Math.cos(a) * 11.6 * h[2] * z];
         g.save(); g.translate(...H); g.scale(face * z * h[2], z * h[2]); g.rotate(a); wspr(g, env, 'lamp', [-8, -3, 16, 24], s * h[2], (c) => lampion(c, 0, 0, 1, true)); g.restore();
-        put(l, o.tall, `soul${o.i}-`, (c, sw) => { if (o.with === 'shoulders') { c.save(); c.translate(-3, -70); c.scale(0.56, 0.56); body(c, { kind: 'child', build: 1.15, col: '#c0473a', col2: '#e0b45a', hat: 'pom', hatc: '#d9a441', arm: 'high', bare: 1, sw: -sw }, true); c.restore(); } body(c, { ...o, bare: 1, sw }, true); if (o.with === 'shoulders') for (const x of [-6, 5]) { P.line(c, [[x - 1, -85], [x + 2.4, -77], [x + 2, -68]], 5, '#6a4238', 1, 0.4, 0.8); P.form(c, P.ell(x + 3.6, -66, 4, 2.6, 0, 7), { fill: '#3a2420', grain: 0 }); } });
+        put(l, o.tall, `soul${o.i}-`, (c, sw, lit) => { if (o.with === 'shoulders') { c.save(); c.translate(-3, -70); c.scale(0.56, 0.56); body(c, { kind: 'child', build: 1.15, col: '#c0473a', col2: '#e0b45a', hat: 'pom', hatc: '#d9a441', arm: 'high', bare: 1, sw: -sw }, lit); c.restore(); } body(c, { ...o, bare: 1, sw }, lit); if (o.with === 'shoulders') for (const x of [-6, 5]) { P.line(c, [[x - 1, -85], [x + 2.4, -77], [x + 2, -68]], 5, lit ? '#6a4238' : '#1b4a72', 1, 0.4, 0.8); P.form(c, P.ell(x + 3.6, -66, 4, 2.6, 0, 7), { fill: lit ? '#3a2420' : '#123250', grain: 0 }); } });
         if (pair) { // the ladder, on both shoulders
             const A = two(l, 36, -74, o.tall), B = two(mate, -34, -78, 0.94), d = 0.075 * s, ln = (a0, b0, w, col) => { g.strokeStyle = col; g.lineWidth = w * z; g.lineCap = 'butt'; g.beginPath(); g.moveTo(...a0); g.lineTo(...b0); g.stroke(); };
-            ln([A[0], A[1] - d], [B[0], B[1] - d], 2.8, '#5a3a22'); for (let i = 1; i < 10; i++) { const x = lerp(A[0], B[0], i / 10), y = lerp(A[1], B[1], i / 10); ln([x, y - d], [x + face * z, y], 2, '#7a4e2a'); } ln(A, B, 3.4, '#a8703a'); ln([A[0], A[1] - z], [lerp(A[0], B[0], 0.8), lerp(A[1], B[1], 0.8) - z], 1, '#ffd890');
+            ln([A[0], A[1] - d], [B[0], B[1] - d], 2.8, tint('#123a5c', '#5a3a22')); for (let i = 1; i < 10; i++) { const x = lerp(A[0], B[0], i / 10), y = lerp(A[1], B[1], i / 10); ln([x, y - d], [x + face * z, y], 2, tint('#0c2743', '#7a4e2a')); } ln(A, B, 3.4, tint('#0f2f50', '#a8703a')); ln([A[0], A[1] - z], [lerp(A[0], B[0], 0.8), lerp(A[1], B[1], 0.8) - z], 1, tint('#1d4c74', '#ffd890'));
         }
         return F;
     }
@@ -469,20 +471,20 @@
         const Q = c.createLinearGradient(1640, 40, 1180, 0); Q.addColorStop(0, '#0a2c50'); Q.addColorStop(0.5, '#0c3358aa'); Q.addColorStop(1, '#0c335800'); c.globalAlpha = id === 1 ? 0.12 : a; c.fillStyle = Q; c.fillRect(1160, 0, 460, 920); c.restore();
     }
     const near5 = (c) => { c.save(); c.globalCompositeOperation = 'source-atop'; const G = c.createLinearGradient(0, 560, 0, 900); G.addColorStop(0, '#04101d55'); G.addColorStop(1, '#04101dbb'); c.fillStyle = G; c.fillRect(0, 0, W, H); c.restore(); };
-    // row = { t0, v, home: [road length of each at t0], born: [second its lamp is lit, or -1e9], who: [index in CROWD] }, in order along the road.
-    // At t each is at home + v (t2 - t0): real steps; the head of the row runs on because new lamps are born ahead of it
+    // row = { t0, v, home: [road length of each at t0], born: [second its lamp is lit, or -1e9], who: [index in CROWD],
+    //         head(t): how far the first of all has got, pass(l): the second at which they went by l,
+    //         lead: [{ at(t) → l, draw(g, env, t, s): facing right, feet on (0, 0), s = 1.75 m; flame(t, s) → [x, y] of the lamp in the same units, glow }] }
+    // At t each of the row is at home + v (t2 - t0): real steps. The leaders go ahead of them all, and the lamps light behind their backs.
+    // Whoever appears is solid from the first drawing, in the blue of the night: a spark, and in three drawings the light comes up on them
     function wide(g, t, env, row, o = {}) {
         const t2 = Film.twos(t), fl = Film.flick(t), e = o.cam ?? 0, folk = [], back = (h) => 1 + h * e;
         // the camera going back and up: what is near shrinks faster. h by depth; people take theirs from where they stand, so that nobody jumps from one fold to the next
         const DEPTH = [0, 0.026, 0.036, 0.05, 0.066, 0.16], PV = [860, 236], cam = (h, fn) => { g.save(); const k = back(h), dy = (o.rise ?? 0) * e * h; g.translate(PV[0], PV[1] + dy); g.scale(k, k); g.translate(-PV[0], -PV[1]); fn(); g.restore(); };
         const deep = (y) => (y < 412 ? 0.036 : y < 588 ? lerp(0.036, 0.05, (y - 412) / 176) : lerp(0.05, 0.066, clamp((y - 588) / 150)));
-        // the second at which the head of the row went over each point of the road
-        const front = row.home.map((h, i) => [h + row.v * (row.born[i] - row.t0), row.born[i]]).filter((q) => q[1] > -1e6), last = front[front.length - 1];
-        const pass = (l) => { if (l <= front[0][0]) return -1e9; for (let i = 1; i < front.length; i++) if (l <= front[i][0]) return lerp(front[i - 1][1], front[i][1], (l - front[i - 1][0]) / (front[i][0] - front[i - 1][0])); return last[1] + (l - last[0]) / row.v; };
-        const lev = (u, d = 0.24) => sm((t - pass(u * LONG - 0.35)) / d);
-        row.home.forEach((h, i) => { const w = CROWD[row.who[i]], l = h + row.v * (t2 - row.t0), age = t - row.born[i]; if (!w || age < 0 || l < -0.6 || l > LONG) return; const p = lay(l); folk.push({ w, l, p, id: foldOf(p.x, p.y), spark: clamp(age / 0.08), body: sm((age - 0.05) / 0.17), k: sm((age - 0.08) / 0.22), age }); });
-        // how far the first has got: it advances without a jump from one birth to the next
-        const head = (() => { const T = t - 0.1; for (let i = front.length - 1; i > 0; i--) if (T >= front[i][1]) { if (i === front.length - 1) return front[i][0] + (T - front[i][1]) * row.v; return lerp(front[i][0], front[i + 1][0], (T - front[i][1]) / (front[i + 1][1] - front[i][1])); } return front[0][0] + (front[1] ? lerp(row.v * 0, front[1][0] - front[0][0], clamp((T - (front[1][1] - 0.4)) / 0.4)) : 0); })();
+        const head = row.head(t) - 0.4;
+        const lev = (u, d = 0.24) => sm((t - row.pass(u * LONG + 0.8)) / d);
+        row.home.forEach((h, i) => { const w = CROWD[row.who[i]], l = h + row.v * (t2 - row.t0), age = t - row.born[i]; if (!w || age < 0 || l < -0.6 || l > LONG) return; const p = lay(l); const n = Math.floor((Math.floor(t * 24 + 1e-3) - Math.ceil(row.born[i] * 24 - 1e-3)) / 2); folk.push({ w, l, p, id: foldOf(p.x, p.y), spark: clamp(0.35 + age / 0.08), q: [0, 0.5, 0.86, 1][Math.min(3, n)], k: sm((age - 0.04) / 0.22), age }); });
+        row.lead.forEach((b) => { const l = b.at(t); if (l < -0.6) return; const p = lay(l); folk.push({ lead: b, l, p, id: foldOf(p.x, p.y), spark: 1, q: 1, k: 1, age: 9 }); });
         for (const f of FOLDS) cam(DEPTH[f.id], () => {
             Film.plate(g, env, 'path:back' + f.id, (c) => { if (f.id === 1) { sky(c); hills(c); } fold(c, f); if (f.id === 1) { TREES.filter((q) => q.id === 1).forEach((q) => tree(c, q)); farTrain(c); } else TREES.filter((q) => q.id === f.id && !q.front).forEach((q) => tree(c, q)); if (f.id < 4) gloom(c, f.id); if (f.id === 4) village(c, 0); if (f.id === 5) near5(c); });
             if (f.id === 1) { headlight(g, env, fl); g.save(); g.translate(1163.6 - 1116 * 0.27, 259 - 206 * 0.27); g.scale(0.27, 0.27); g.globalAlpha = 0.9; Train.steam(g, t); g.restore(); o.over1?.(g); }
@@ -493,19 +495,18 @@
             const warm = (front) => TREES.forEach((q) => { if (q.id !== f.id || q.front !== front || q.far > 4.6) return; const k = lev(q.near.u, 0.45); if (k < 0.01) return; g.save(); g.globalAlpha = k * fl; spr(g, env, 'warm' + q.seed, boxOf(q), (c) => treeWarm(c, q)); g.restore(); });
             warm(false);
             const L = folk.filter((q) => q.id === f.id).sort((a, b) => a.p.y - b.p.y), own = (q, fn) => { const h = back(deep(q.p.y)) / back(DEPTH[f.id]); g.save(); g.translate(...PV); g.scale(h, h); g.translate(-PV[0], -PV[1]); fn(); g.restore(); };
-            const spot = (q) => { const h = hand(q.w), z = q.p.s / 100, face = q.p.dx < 0 ? -1 : 1; return [q.p.x + face * h[0] * z, q.p.y + (h[1] + 11.6 * h[2]) * z]; };
+            const spot = (q) => { if (q.lead) { const F = q.lead.flame(t, q.p.s); return [q.p.x + (q.p.dx < 0 ? -1 : 1) * F[0], q.p.y + F[1]]; } const h = hand(q.w), z = q.p.s / 100, face = q.p.dx < 0 ? -1 : 1; return [q.p.x + face * h[0] * z, q.p.y + (h[1] + 11.6 * h[2]) * z]; };
             // each lamp's own snow: it opens from the flame outwards
             g.save(); g.clip(P.shape(f.pts)); for (const q of L) if (q.k > 0.01) own(q, () => { const F = spot(q), z = lerp(0.35, 1, q.k); g.save(); g.translate(F[0], q.p.y + q.p.s * 0.05); g.scale(z, z); g.translate(-F[0], -(q.p.y + q.p.s * 0.05)); halo(g, env, F[0], q.p.y + q.p.s * 0.05, q.p.s, 0.9 * q.k * fl); g.restore(); }); g.restore();
-            for (const q of L) if (q.k > 0.01) own(q, () => { const F = spot(q); P.glow(g, ...F, q.p.s * 1.5, '#ff9a3c', 0.36 * q.k * Film.flick(t, q.w.i)); });
+            for (const q of L) if (q.k > 0.01) own(q, () => { const F = spot(q); P.glow(g, ...F, q.p.s * 1.5, '#ff9a3c', (q.lead?.glow ?? 0.36) * q.k * Film.flick(t, q.w?.i ?? 70)); });
             for (const q of L) own(q, () => {
-                const { w, p, l, k, body: b, spark } = q, s = p.s, face = p.dx < 0 ? -1 : 1; let F = spot(q);
-                if (b > 0) {
-                    // the shadow its own lamp gives it, thrown back over the snow
-                    g.save(); g.globalAlpha = 0.7 * k; g.fillStyle = '#123f6b'; g.beginPath(); P.trace(g, [[p.x - s * 0.09, p.y - s * 0.02], [p.x + s * 0.1, p.y - s * 0.02], [p.x + s * 0.06, p.y + s * 0.03], [p.x - face * s * 0.6, p.y + s * 0.1], [p.x - face * s * 0.75, p.y + s * 0.03]]); g.fill(); g.restore();
-                    g.save(); g.globalAlpha = b; F = walker(g, env, w, l); g.restore();
-                }
-                const fz = 1 + 1.5 * (1 - sm(q.age / 0.3)), r = Film.flick(t, w.i * 1.7);
-                P.glow(g, ...F, s * 0.42 * fz + 3, '#ff8a22', 0.6 * spark * r, 1, 'source-over'); P.glow(g, ...F, s * 0.42 * fz + 3, '#ffb650', 0.7 * spark * r); P.glow(g, ...F, s * 0.13 * fz + 2.4, '#fff0b8', spark); P.dot(g, F[0], F[1], (s * 0.026 + 0.5) * spark, (s * 0.038 + 0.6) * spark, 0, '#fffbe6');
+                const { w, p, l, k, spark } = q, s = p.s, face = p.dx < 0 ? -1 : 1, fz = 1 + 1.5 * (1 - sm(q.age / 0.3)), r = Film.flick(t, (w?.i ?? 70) * 1.7); let F = spot(q);
+                // the halo of the flame is behind whoever carries it: nothing veils a person
+                P.glow(g, ...F, s * 0.42 * fz + 3, '#ff8a22', 0.6 * spark * r, 1, 'source-over'); P.glow(g, ...F, s * 0.42 * fz + 3, '#ffb650', 0.8 * spark * r);
+                // the shadow its own lamp gives it, thrown back over the snow
+                g.save(); g.globalAlpha = 0.7 * k; g.fillStyle = '#123f6b'; g.beginPath(); P.trace(g, [[p.x - s * 0.09, p.y - s * 0.02], [p.x + s * 0.1, p.y - s * 0.02], [p.x + s * 0.06, p.y + s * 0.03], [p.x - face * s * 0.6, p.y + s * 0.1], [p.x - face * s * 0.75, p.y + s * 0.03]]); g.fill(); g.restore();
+                if (q.lead) { g.save(); g.translate(p.x, p.y); g.scale(face, 1); q.lead.draw(g, env, t, s); g.restore(); } else F = walker(g, env, w, l, q.q);
+                P.glow(g, ...F, s * 0.17 + 2.6, '#ffb650', 0.7 * spark * r); P.glow(g, ...F, s * 0.12 + 2.2, '#fff0b8', spark); P.dot(g, F[0], F[1], (s * 0.026 + 0.5) * spark, (s * 0.038 + 0.6) * spark, 0, '#fffbe6');
             });
             if (f.id === 4) { plume(g, env, t, 'sm2', ...MOUTHS[1], 0.62, o.wind ?? 0.9); plume(g, env, t + 3, 'sm3', ...MOUTHS[0], 0.5, o.wind ?? 0.9); Film.plate(g, env, 'path:village', (c) => { spill(c); village(c, 1); village(c, 2); }); plume(g, env, t + 6, 'sm1', ...MOUTHS[2], 0.95, o.wind ?? 0.9); P.glow(g, 200, 806, 130, '#ff9a3c', 0.3 * fl); }
             if (f.id > 1 && TREES.some((q) => q.id === f.id && q.front)) Film.plate(g, env, 'path:front' + f.id, (c) => { TREES.filter((q) => q.id === f.id && q.front).forEach((q) => tree(c, q)); if (f.id === 5) near5(c); });

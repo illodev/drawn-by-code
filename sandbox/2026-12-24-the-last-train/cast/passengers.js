@@ -5,7 +5,7 @@
 //   Passengers.nurse.pose(g, p, mode) → { near, far }      p from Figure.act.* (or from here), as for everybody
 //
 // The head (p.head) understands: look [x, y] (units of the head, about ±6 × ±7), blink 0..1, brow (+ lower and
-//   knit, - raised in the middle), mouth 'shut' | 'smile' | 'o' | 'pant', hat: false (or cap: false) → their hair,
+//   knit, - raised in the middle), shade 0..1 (how dark the hat keeps the eyes; less when a light comes from in front), front 0..1 (that light: the whole face takes it), mouth 'shut' | 'smile' | 'o' | 'pant', hat: false (or cap: false) → their hair,
 //   rot, turn; L.d is where the light comes from, also from below.
 // The clothes have three palettes, chosen by L.cool: 0.65 and over the night, 0.3 … 0.65 lit from inside with blue
 //   edges (behind the carriage window), under 0.3 a room with a fire. Keep L.cool still within a shot: they do not blend.
@@ -54,9 +54,10 @@
             f(pts, base, [
                 E(W * 1.2, S.warm, 1, W * 0.22, { spray: 0.12 }), E(W * 0.55, S.hot, 0.75, W * 0.2),
                 ...(o.lit ?? []).map(([m, a = 0.8, b = 9]) => w > 0.02 && ({ mass: m, blur: b, color: S.warm, a: a * w })),
+                h.front && { mass: pts, blur: 14, color: S.warm, a: 0.75 * h.front },
                 ...(o.blush ?? []).map(([x, y, rx, ry, a = 0.6]) => ({ mass: ell(x, y, rx, ry), blur: Math.min(rx, ry) * 0.85, color: S.blood, a: a * 0.72 * (0.45 + 0.55 * w) })),
                 ...(o.sock ?? []).map(([x, y, rx, ry, a = 0.6]) => mul(ell(x, y, rx, ry), 5, S.sock, a)),
-                o.hat && K.hat && mul(o.hat, 7, '#5b2f48', 0.95 * (1 - 0.75 * low)),
+                o.hat && K.hat && mul(o.hat, 7, '#5b2f48', 0.95 * (1 - 0.75 * low) * (h.shade ?? 1)),
                 o.top && !K.hat && mul(o.top, 9, '#7b4550', 0.6 * (1 - low)),
                 o.nose && mul(shift(o.nose.filter((p) => p[1] > (o.noseCut ?? -128)), -D[0] * 13, -D[1] * 12 + 4 * (1 - low)), 5, S.shade, 0.8 * (0.35 + 0.65 * w)),
                 ...(o.dark ?? []).map(([m, b = 7, a = 0.7, c = '#6d3f56']) => mul(m, b, c, a)),
@@ -93,12 +94,12 @@
         // the nose: no line round it, its root is the face. o: { fade: [x0, y0, x1, y1], k: how broad the light, nostril: pts, wing: pts, red }
         K.nose = (pts, o = {}) => {
             const ys = pts.map((p) => p[1]), y0 = Math.min(...ys), y1 = Math.max(...ys), k = o.k ?? 20, red = o.red ?? 0.5, tip = mix(mix(base, S.blood, 0.2 + red * 0.35), S.blood, w * 0.35);
+            if (o.wing) ln(o.wing, 2.4, '#5a1f2c', 0.7, 0.5, 0);       // under the nose, or it cuts a slip of light off its edge
             f(pts, base, [
                 { grad: [0, y0, 0, y1, [[0, mix(base, S.warm, 0.3 * w)], [0.4, mix(mix(base, S.warm, 0.6 * w), S.blood, 0.12)], [1, tip]]], a: 1 },
                 E(k * 1.7, S.nose, 1, k * 0.36), E(k * 0.72, S.noseHot, 0.95, k * 0.26),
                 { edge: [-D[0] * k * 0.9 - 2, -D[1] * k * 0.5 + 5 * (1 - low)], blur: k * 0.34, color: S.deep, a: 0.9, mode: 'multiply' },
                 ...(o.more ?? []), E(2.6, '#fff0c8', 0.95, 0.8), C(2, '#a9a4dc', 0.4, 0.8)], { local: o.local ?? mix(S.local, '#d0604a', 0.35), grain: 0.16, fade: lit ? o.fade : null });
-            if (o.wing) ln(o.wing, 2.2, '#5a1f2c', 0.7, 0.5, 0);
             if (o.nostril && lit) { g.fillStyle = '#43141f'; g.fill(shape(o.nostril)); }
         };
         // m: { x, y, w, a: tilt, lip: thickness, droop, teeth, fold: pts from the nostril to the corner }
@@ -209,7 +210,7 @@
     const seam = (f, g, pts, L, col = '#0a1226', hi = '#a88878') => { if (!f.lit) return; line(g, pts, 2.8, col, 0.85, 0.4, 0.3); line(g, shift(pts, 3.4, 1), 1.4, hi, 0.5 * clamp(L.w + 0.2), 0.4, 0.2); };
     const glove = (base, o = {}) => ({ ...F.MAT.WOOL, base, local: mix(base, '#c8d0dc', 0.3), deep: mix(base, '#060c1c', 0.55), mid: mix(base, '#c08050', 0.4), warm: mix(base, '#f0b070', 0.62), hot: mix(base, '#ffe6b4', 0.86), soft: mix(base, '#5a78a8', 0.5), cool: mix(base, '#a8cdf0', 0.6), ...o });
     // a relaxed hand hangs clear of a wide body; a hand somebody placed stays where it was put
-    const relax = (h, dx, dy = 0) => (h && h.kind === 'hang' ? { ...h, at: [h.at[0] + dx, h.at[1] + dy] } : h);
+    const relax = (h, dx, dy = 0) => (h && h.kind === 'hang' ? { ...h, swing: h.at[0] - 120, at: [h.at[0] + dx, h.at[1] + dy] } : h);
     // an empty fist held out (Figure.act.stand without a lamp) is let down
     const empty = (p) => (p.far && p.far.kind === 'palm' && !p.far.hold && !p.tool && p.far.at[1] > -720 && !(p.near?.abs) ? { ...p, far: { at: [118, -570], s: 1, kind: 'hang' } } : p);
     // how each of them stands: the neck back (dn) from where the common poses put it, the legs a little straighter
@@ -226,7 +227,32 @@
     };
     // in a coat to the ankles nobody lifts a knee: the foot comes up half as much (the stride, and so the ground, stay as they were)
     const hobble = (p, D) => { const k = lerp(1, 0.52, clamp((D.skirt.len - 300) / 200)); return p.feet && (p.lower ?? 'stand') === 'stand' ? { ...p, feet: p.feet.map(([x, y, r]) => [x, y * k, r === undefined ? r : r * lerp(1, k, 0.8)]) } : p; };
-    const make = (build, fit = (p) => p) => { const all = [NIGHT, DUSK, HEARTH].map((c) => { CL = c; return F.person(under(build())); }); CL = NIGHT; return { D: all[0].D, pose: (g, p = {}, mode = 'lit') => { const c = p.L?.cool ?? 1, k = c < 0.3 ? 2 : c < 0.65 ? 1 : 0; CL = [NIGHT, DUSK, HEARTH][k]; MODE = mode; const out = all[k].pose(g, spoon(fit(hobble(empty({ ...p }), all[k].D), all[k].D), all[k].D), mode); CL = NIGHT; MODE = 'lit'; return out; } }; };
+    // THE FAR ARM. Whoever looks must be able to follow it with a finger from the shoulder to the fingertips, round trunks of
+    // very different widths; so the hand the common poses ask for is moved until the sleeve that brings it shows.
+    //   D.bow    a wide body: the relaxed arm hangs in a bow outside the belly      D.belly: true  too wide for that: the hand stays behind it
+    //   far.hug  the forearm comes round in FRONT of what the body carries          far.abs / far.exact: leave it where it was put
+    const right = (q, p, D) => { const T = q(D.torso), pt = skirtPt(q, p, D), S = (p.lower ?? 'stand') === 'stand' ? [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1].map((v) => pt(1, v)) : [];
+        const at = (y, big) => { let b = null; const see = (P, Q) => { if ((P[1] - y) * (Q[1] - y) <= 0 && P[1] !== Q[1]) { const x = lerp(P[0], Q[0], (y - P[1]) / (Q[1] - P[1])); b = b === null ? x : big ? Math.max(b, x) : Math.min(b, x); } }; T.forEach((P, i) => see(P, T[(i + 1) % T.length])); if (big) S.forEach((P, i) => i && see(S[i - 1], P)); return b; };
+        return { front: (y) => at(y, true) ?? q.pt([D.shF[0] - 20, -900])[0], back: (y) => at(y, false) }; };
+    // the far forearm once more, over what is in front of the trunk: the half of the sleeve beyond the elbow, the same to the pixel
+    const fore = (g, q, p, D) => {
+        const f = F.painter(g, MODE), { A, E, W } = armAt(q, p, D, false), a = unit(sub(W, E)), b = unit(sub(A, E)), n = unit(sub(a, b)), u = [-n[1], n[0]], at = (x, y) => [...add(add(E, u, x), n, y), 1];
+        g.save(); g.clip(shape([at(-900, 0), at(900, 0), at(900, 900), at(-900, 900)])); F.sleeve(f, A, E, W, D.arm.w, p.L ?? F.light({ to: [1, -0.25], w: 0.7 }), D.arm.M ?? D.coat, { root: false, more: [shadow([q.pt([30, -970]), q.pt([110, -960]), q.pt([118, -830]), q.pt([30, -800])], 0.6, 16)] });
+        if (D.weave) onArm(g, q, p, D, (put, lo, hi, h) => D.weave(g)(put, lo, hi, h - 44), false); g.restore();
+    };
+    const arms = (p, D) => {
+        const h0 = p.far; if (!h0) return p; const q = F.spine(p.waist ?? [-17, -632], p.neck ?? [58, -950], p.bulge ?? -4);
+        if (h0.hug || p.tool) { const o = { ...p, far: p.tool && !h0.hug ? { ...h0, s: -1 } : h0 }, tool = p.tool; o.tool = (g, a, b) => { if (h0.hug) { tool(g, a, b); fore(g, q, o, D); } else { fore(g, q, o, D); tool(g, a, b); } }; return o; }
+        if (h0.abs || h0.exact) return p;
+        const A = q.pt(D.shF), [l1, l2] = D.arm.l, X = right(q, p, D), stand = (p.lower ?? 'stand') === 'stand', h = { ...h0, at: [...h0.at] };
+        if (h.kind === 'hang' && stand && D.belly) return { ...p, far: { ...h, at: q.pt([30, -500]), s: 1, kind: 'none' } };
+        if (h.kind === 'hang' && stand && D.bow) { let y = A[1] + 400; for (let i = 0; i < 3; i++) { h.at[0] = X.front(y) + 34 + 0.55 * (h.swing ?? 0); y = A[1] + Math.sqrt(Math.max(1, (0.955 * (l1 + l2)) ** 2 - (h.at[0] - A[0]) ** 2)); } h.at[1] = y; h.s = -1; return { ...p, far: h }; }
+        if (h.s === -1) { h.s = 1; if (h.at[1] < A[1] - 30) h.at[0] = Math.max(h.at[0], A[0] + 270); }                                                     // an elbow over the shoulder is the keeper's way, against the wind
+        if (h.kind !== 'hang' && stand | (p.lower === 'sit')) h.at[0] = Math.max(h.at[0], X.front(h.at[1]) + 58);
+        for (let i = 0; i < 110; i++) { const E = ik(A, h.at, l1, l2, h.s ?? 1)[0], b = X.back(E[1]); if (b === null || E[0] - D.arm.w[1] > b + 8) break; h.at[0] += 3; }        // no elbow through the back
+        return { ...p, far: h };
+    };
+    const make = (build, fit = (p) => p) => { const all = [NIGHT, DUSK, HEARTH].map((c) => { CL = c; return F.person(under(build())); }); CL = NIGHT; return { D: all[0].D, pose: (g, p = {}, mode = 'lit') => { const c = p.L?.cool ?? 1, k = c < 0.3 ? 2 : c < 0.65 ? 1 : 0; CL = [NIGHT, DUSK, HEARTH][k]; MODE = mode; const out = all[k].pose(g, arms(spoon(fit(hobble(empty({ ...p }), all[k].D), all[k].D), all[k].D), all[k].D), mode); CL = NIGHT; MODE = 'lit'; return out; } }; };
     // b, f: how wide the skirt opens behind and in front; D given, a knee that comes forward carries the cloth with it
     const flare = (p, b, f, D) => {
         const S = p.skirt ?? {}, o = { ...S, back: (S.back ?? -0.42) * b, front: (S.front ?? 0.2) * f }; if (!D || (p.lower ?? 'stand') !== 'stand' || !p.feet) return o;
@@ -303,19 +329,18 @@
     // 3 · the sailor: a lantern jaw, a nose that has been broken twice, ears for sails
     HEADS.sailor = (g, h, mode) => {
         const S = SKIN({ base: '#6a4250', warm: '#d07a50', hot: '#ffba7c', local: '#d49a80', blood: '#d8492c' }), H = HAIR({ base: '#5a3a30', warm: '#c87a38', hot: '#ffcf80', line: '#2c1a1c', lite: '#e0a060', cool: '#a08aa0', local: '#b8743c', hearth: '#5a3420', bk: 12 }), K = kit(g, h, mode, S), { ln, f, E, mul } = K;
-        const nose = [[17, -166], [18, -148], [11, -130], [7, -112], [0, -97], [6, -83], [24, -77], [44, -72], [61, -75], [69, -87], [64, -99], [52, -108], [56, -121], [50, -136], [42, -149], [36, -166]];
+        const nose = [[17, -166], [18, -148], [11, -130], [7, -112], [0, -97], [6, -83], [24, -77], [48, -72], [71, -75], [81, -88], [74, -102], [63, -113], [59, -124], [55, -134], [44, -148], [36, -166]];
         K.ear([[60, -146], [76, -168], [94, -166], [98, -142], [88, -112], [70, -100], [60, -110]], { in: [[68, -142], [80, -154], [88, -146], [84, -126], [72, -118]], lines: [[[68, -144], [82, -154], [88, -138], [78, -118]]] });
-        K.face([[-44, -210], [0, -222], [46, -210], [61, -180], [60, -154], [64, -128], [66, -98], [73, -64], [73, -26, 1], [50, 0], [12, 8], [-24, 5], [-48, -14, 1], [-60, -56], [-55, -104], [-57, -160]], {
+        K.face([[-44, -210], [0, -222], [46, -210], [62, -180], [62, -154], [68, -130], [69, -98], [74, -64], [73, -26, 1], [50, 0], [12, 8], [-24, 5], [-48, -14, 1], [-60, -56], [-55, -104], [-57, -160]], {
             W: 72, nose, noseCut: -110, sock: [[-2, -144, 24, 21], [46, -146, 17, 21]], blush: [[-26, -92, 20, 17, 0.55], [-50, -120, 10, 20, 0.4]], hat: [[-70, -250], [40, -250], [36, -214], [-20, -204], [-48, -180], [-64, -170]], lit: [[[[-36, -108], [-14, -100], [-14, -84], [-34, -80], [-46, -92]], 0.5, 8]],
-            dark: [[[[-52, -76], [-34, -58], [-24, -30], [-22, -4], [-44, -10], [-62, -50]], 9, 0.7], [[[-30, -60], [6, -64], [52, -62], [68, -40], [50, -6], [10, 0], [-24, -8]], 12, 0.32, '#6a5070']], top: [[-70, -250], [70, -250], [64, -196], [0, -210], [-50, -180]] });
+            dark: [[[[50, -138], [60, -134], [80, -130], [84, -72], [66, -62], [58, -100]], 4, 0.85, '#9a5648'], [[[-52, -76], [-34, -58], [-24, -30], [-22, -4], [-44, -10], [-62, -50]], 9, 0.7], [[[-30, -60], [6, -64], [52, -62], [68, -40], [50, -6], [10, 0], [-24, -8]], 12, 0.32, '#6a5070']], top: [[-70, -250], [70, -250], [64, -196], [0, -210], [-50, -180]] });
         if (K.lit) { const r = Motion.rng('freckles'); g.fillStyle = '#8a4428'; g.save(); g.globalAlpha = 0.5; for (let i = 0; i < 26; i++) { const x = -44 + r() * 50, y = -114 + r() * 30; dot(g, x, y, 1 + r() * 1.3); } g.restore(); }
         K.eye({ x: -2, y: -143, rx: 17, ry: 15, near: true, cx: 4, drop: 0.1, sq: 0.12, pr: [6, 8], bags: 1 }); K.eye({ x: 47, y: -146, rx: 12, ry: 14.5, cx: 1, drop: 0.1, sq: 0.12, pr: [4.8, 7.6], bags: 1 });
         K.brow([[-34, -164, 1], [-28, -178], [-8, -181], [16, -178, 1], [17, -166, 1], [-6, -169], [-26, -166]], H, 'r', [[[-28, -168], [-18, -176], [-8, -177]], [[-8, -172], [4, -176], [13, -174]]]);
         K.brow([[34, -178, 1], [48, -184], [60, -176], [64, -162, 1], [54, -170], [35, -167, 1]], H, 'l', [[[38, -172], [48, -178], [57, -172]]]);
         K.mouth({ x: 27, y: -38, w: 27, a: -0.06, lip: 5, droop: -0.35, teeth: 0.28, open: 1.15, fold: [[-4, -90], [-14, -72], [-13, -50]] });
         ln([[22, -10], [30, -14], [37, -9]], 2, S.line, 0.5);                                             // a cleft in the chin
-        K.nose(nose, { fade: [22, -164, 27, -138], k: 18, red: 0.55, wing: [[2, -100], [-2, -90], [6, -82]], nostril: [[14, -80, 1], [20, -84], [28, -81], [33, -75, 1], [24, -77]], more: [mul([[22, -118], [40, -114], [56, -110], [54, -100], [40, -100], [24, -106]], 4, '#8a3a34', 0.75)] });
-        ln([[34, -134], [43, -130], [51, -132]], 2, '#ffdcb0', 0.7); ln([[33, -131], [42, -127], [51, -128]], 1.5, '#7a2a28', 0.6);            // the scar
+        K.nose(nose, { fade: [22, -164, 27, -138], k: 18, red: 0.55, wing: [[2, -100], [-2, -90], [6, -82]], nostril: [[14, -80, 1], [20, -84], [28, -81], [33, -75, 1], [24, -77]], more: [mul([[18, -112], [34, -108], [52, -106], [54, -98], [36, -98], [20, -102]], 8, '#a04a3c', 0.4)] });       // broken twice: a bump of the outline, nothing drawn inside
         // hair: cropped at the side, a lick that will not lie down
         K.hair([[-58, -118], [-68, -160], [-64, -200], [-46, -224], [-30, -216], [-44, -184], [-48, -152], [-48, -128]], H, { k: 14, dk: [[[-60, -140], [-60, -176], [-48, -206]], [[-54, -136], [-54, -168], [-46, -188]]] });
         if (!K.hat) K.hair([[-66, -180], [-62, -224], [-26, -250], [22, -256], [62, -232], [66, -196], [54, -178], [44, -206], [10, -216], [-26, -208], [-48, -184]], H, { k: 22, dk: [[[-54, -200], [-26, -234], [16, -242]], [[-40, -200], [-10, -226], [30, -230]], [[56, -200], [44, -226], [20, -240]]], lt: [[[-44, -218], [-14, -240], [22, -248]]] });
@@ -334,7 +359,7 @@
     HEADS.couple1 = (g, h, mode) => {
         const S = SKIN({ base: '#6f5460', warm: '#d39474', hot: '#ffd0a0', local: '#dcb8a4', blood: '#cc5038', line: '#54303c' }), H = HAIR({}), K = kit(g, h, mode, S), { ln, f, E, mul } = K;
         const nose = [[13, -176], [12, -152], [8, -128], [2, -110], [5, -98], [18, -94], [34, -88], [48, -74], [62, -58], [73, -62], [76, -84], [71, -112], [60, -138], [44, -156], [35, -176]];
-        K.face([[-42, -212], [-8, -232], [32, -226], [53, -200], [52, -172], [47, -148], [50, -124], [46, -100], [37, -78], [35, -60], [46, -44], [57, -20], [50, 2], [28, 10], [6, 2], [-12, -22], [-30, -58], [-44, -100], [-54, -150], [-54, -188]], {
+        K.face([[-42, -212], [-8, -232], [32, -226], [53, -200], [53, -174], [56, -152], [64, -132], [60, -106], [38, -80], [35, -60], [46, -44], [57, -20], [50, 2], [28, 10], [6, 2], [-12, -22], [-30, -58], [-44, -100], [-54, -150], [-54, -188]], {
             W: 62, nose, noseCut: -120, sock: [[-4, -144, 25, 26, 0.85], [38, -148, 17, 24, 0.8]], blush: [[-20, -96, 14, 13, 0.4]], hat: [[-80, -250], [80, -250], [70, -190], [30, -188], [-6, -178], [-40, -160], [-58, -130]], lit: [[[[-30, -118], [-12, -112], [-8, -100], [-26, -94], [-38, -104]], 0.7, 6]],
             dark: [[[[-40, -96], [-22, -78], [-8, -52], [0, -20], [-14, -14], [-36, -50]], 7, 0.9], [[[4, -66], [36, -70], [40, -52], [20, -48], [0, -52]], 7, 0.6, '#7a4456'], [[[8, -34], [34, -36], [40, -26], [16, -22]], 5, 0.6, '#7a4456']], top: [[-60, -230], [50, -236], [50, -206], [-10, -214], [-44, -186]] });
         ln([[-22, -84], [-14, -66], [-8, -44], [-2, -26]], 2.2, S.line, 0.6); ln([[-32, -76], [-22, -54], [-12, -32]], 1.8, S.line, 0.4); for (const y of [0, 9, 18]) ln([[-12, -202 + y], [8, -207 + y], [34, -203 + y]], 1.6, S.line, 0.38);
@@ -390,11 +415,11 @@
     HEADS.merchant = (g, h, mode) => {
         const S = SKIN({ base: '#7a4c58', warm: '#e6866a', hot: '#ffbe92', local: '#e2a08e', blood: '#e8402c' }), H = HAIR({ base: '#6a4238', warm: '#d08244', hot: '#ffd08a', line: '#36201f', lite: '#e0a868', cool: '#a892ac', local: '#b06a38' }), GI = cl('#5e3426', '#9c5c32', '#d88e48', '#ffd898', { local: '#b06a38', deep: '#26121a', soft: '#6a4a60', cool: '#b49aae' }), DK = HAIR({ base: '#231c28', warm: '#7a5040', hot: '#e0aa78', line: '#0c0a12', lite: '#8a88a8', cool: '#7a8cc0', local: '#3a3036', hearth: '#2a1816', bk: 6, ba: 0.8 }), K = kit(g, h, mode, S), { ln, f, E, mul } = K;
         const nose = [[12, -160], [9, -140], [-3, -120], [-9, -102], [-4, -86], [12, -78], [36, -77], [60, -78], [76, -88], [81, -106], [70, -124], [52, -136], [36, -160]];
-        K.face([[-34, -200], [0, -214], [34, -207], [50, -182], [53, -152], [66, -122], [86, -90], [100, -50], [96, -8], [62, 18], [0, 24], [-60, 16], [-92, -14], [-98, -58], [-80, -100], [-58, -132], [-46, -168]], {
-            W: 80, nose, noseCut: -112, sock: [[-4, -146, 22, 20, 0.7], [38, -148, 16, 20, 0.7]], blush: [[-26, -84, 34, 26, 0.8], [84, -84, 18, 24, 0.7]], hat: [[-70, -240], [80, -240], [66, -190], [20, -190], [-20, -182], [-48, -162], [-56, -140]], lit: [[[[-66, -72], [-36, -88], [-14, -76], [-14, -50], [-40, -38], [-64, -46]], 0.5, 10]],
+        K.face([[-34, -200], [0, -214], [34, -207], [54, -184], [61, -152], [69, -122], [86, -90], [100, -50], [96, -8], [62, 18], [0, 24], [-60, 16], [-92, -14], [-98, -58], [-80, -100], [-58, -132], [-46, -168]], {
+            W: 80, nose, noseCut: -112, sock: [[-4, -146, 22, 20, 0.7], [46, -148, 16, 20, 0.7]], blush: [[-26, -84, 34, 26, 0.8], [84, -84, 18, 24, 0.7]], hat: [[-70, -240], [80, -240], [66, -190], [20, -190], [-20, -182], [-48, -162], [-56, -140]], lit: [[[[-66, -72], [-36, -88], [-14, -76], [-14, -50], [-40, -38], [-64, -46]], 0.5, 10]],
             dark: [[[[-14, -34], [30, -28], [70, -32], [80, -20], [40, -12], [-10, -14], [-44, -26]], 7, 0.7], [[[-90, -8], [-40, 6], [20, 10], [80, 0], [60, 34], [-50, 34]], 7, 0.6]], top: [[-60, -230], [60, -230], [50, -196], [0, -206], [-40, -180]] });
         ln([[-30, -20], [4, -10], [44, -10], [74, -22]], 2.6, S.line, 0.65); ln([[-52, 0], [-6, 10], [46, 9]], 2.2, S.line, 0.45);
-        K.eye({ x: -4, y: -145, rx: 15, ry: 14, near: true, cx: 5, drop: 0.3, sq: 0.18, pr: [5.6, 7.2], bags: 3 }); K.eye({ x: 38, y: -148, rx: 10.5, ry: 13.5, cx: 1, drop: 0.3, sq: 0.18, pr: [4.4, 7], bags: 2 });
+        K.eye({ x: -4, y: -145, rx: 15, ry: 14, near: true, cx: 5, drop: 0.3, sq: 0.18, pr: [5.6, 7.2], bags: 3 }); K.eye({ x: 46, y: -147, rx: 10.5, ry: 13.5, cx: 2.5, drop: 0.3, sq: 0.18, pr: [4.6, 7], bags: 2 });      // clear of the bridge: a white with no pupil in it looks like a hole
         K.brow([[-34, -172, 1], [-26, -184], [-4, -186], [18, -176, 1], [18, -163, 1], [0, -170], [-20, -172]], DK, 'r', [[[-26, -174], [-14, -181], [-4, -181]], [[-4, -176], [6, -179], [15, -172]]]);
         K.brow([[29, -175, 1], [44, -186], [58, -178], [62, -164, 1], [50, -172], [30, -162, 1]], DK, 'l', [[[34, -170], [44, -179], [54, -173]]]);
         ln([[20, -178], [23, -168], [21, -158]], 2, S.line, 0.6 * clamp(K.dy / 4 + 0.4));
@@ -421,7 +446,7 @@
     // 7 · the nurse: a box with the corners rubbed, level eyes, a white lock, a mouth that has given many orders
     HEADS.nurse = (g, h, mode) => {
         const S = SKIN({ base: '#74505c', warm: '#e09672', hot: '#ffcc9c', local: '#e0b29c', lip: '#9a4246', lipLit: '#e0786a', lipLocal: '#b8504c' }), H = HAIR({ base: '#40333a', warm: '#a06c48', hot: '#f6c890', line: '#1a1218', lite: '#b09890', cool: '#98a2c8', local: '#6e5850', hearth: '#40281e', bk: 7 }), K = kit(g, h, mode, S), { ln, f, E, mul } = K;
-        const nose = [[16, -154], [15, -134], [10, -117], [4, -104], [6, -90], [19, -84], [38, -83], [56, -83], [66, -91], [62, -104], [52, -117], [45, -134], [38, -154]];
+        const nose = [[16, -154], [15, -134], [10, -117], [4, -104], [6, -90], [19, -84], [38, -83], [54, -83], [61, -91], [58, -104], [50, -117], [44, -134], [38, -154]];
         K.hair(ell(-84, -66, 28, 36, 0.12, 12), H, { k: 10, dk: [[[-104, -84], [-84, -92], [-64, -80]], [[-108, -64], [-86, -70], [-62, -60]], [[-102, -44], [-84, -50], [-64, -42]]], lt: [[[-106, -74], [-86, -81], [-64, -70]]] });
         K.face([[-58, -194], [-20, -212], [36, -208], [64, -186], [68, -150], [65, -118], [71, -82], [70, -42], [54, -8], [20, 5], [-14, 3], [-46, -12], [-64, -46], [-67, -108], [-68, -160]], {
             W: 74, nose, noseCut: -116, sock: [[-3, -136, 27, 21, 0.55], [47, -138, 18, 21, 0.55]], blush: [[-22, -90, 34, 22, 0.55], [66, -92, 14, 20, 0.5]], hat: [[-80, -230], [80, -230], [70, -200], [20, -204], [-30, -190], [-56, -160], [-64, -110], [-80, -110]], lit: [[[[-52, -92], [-26, -100], [-8, -86], [-14, -64], [-42, -58]], 0.7, 9]],
@@ -570,7 +595,7 @@
 
     // 1 · conductor: a chess pawn in a plum frock coat
     Q.conductor = make(() => ({
-        s: 0.82, seed: 1.1, coat: CL.plum, headAt: [22, -946], headS: 1.04, waistW: [-168, 172], shN: [-84, -862], shF: [98, -862],
+        s: 0.82, bow: true, seed: 1.1, coat: CL.plum, headAt: [22, -946], headS: 1.04, waistW: [-168, 172], shN: [-84, -862], shF: [98, -862],
         torso: [[-44, -962], [-88, -912], [-128, -840], [-166, -750], [-180, -670], [-168, -606, 1], [0, -586], [172, -606, 1], [190, -680], [180, -764], [138, -850], [90, -916], [58, -962], [6, -970]],
         torsoL: [shadow([[-200, -860], [-90, -890], [-30, -800], [-40, -700], [-90, -590], [-220, -590]], 0.65, 22), shadow([[-180, -636], [0, -618], [180, -636], [180, -580], [-180, -580]], 0.6, 10), shadow([[-110, -960], [120, -960], [110, -900], [10, -884], [-90, -896]], 0.65, 10)],
         skirt: { len: 440, n: 5, lining: null }, arm: { w: [50, 42, 37], l: [232, 222], cuff: cl('#8a5a1a', '#b87a28', '#e0a040', '#ffe09a', { local: '#c08a34' }), mitt: glove('#5a5a66', { local: '#c8c4bc', warm: '#e0c4a0', hot: '#fff4dc', mid: '#a08c80' }) },
@@ -594,10 +619,10 @@
     }), (p0, D) => { const p = poise(p0, 44); return { ...p, skirt: flare(p, 0.62, 1.25, D), near: relax(p.near, -88, 50), far: relax(p.far, 60, 60) }; });
 
     // 2 · violinist: a nail in bottle green
-    Q.violinist = make(() => ({
+    const nail = () => ({
         s: 1.1, seed: 2.3, coat: CL.green, headAt: [40, -1046], headS: 0.86, waistW: [-58, 60], shN: [-52, -896], shF: [48, -898],
         torso: [[-26, -968], [-66, -934], [-86, -880], [-80, -790], [-62, -700], [-60, -616, 1], [60, -616, 1], [62, -700], [72, -800], [72, -884], [58, -936], [36, -968]],
-        skirt: { len: 566, n: 4, lining: null }, arm: { w: [36, 29, 26], l: [272, 262], cuff: CL.fur, mitt: glove('#2a2028', { local: '#5a4a50' }) }, leg: { w: [22, 18, 15], pts: [[-30, -84, 1], [24, -86, 1], [27, -44], [48, -18], [82, 4], [85, 22, 1], [8, 22, 1], [0, 9], [-12, 22, 1], [-35, 22, 1], [-37, -20], [-33, -50]], boot: SHOE({ base: '#1e1418', local: '#3a2a2e', mid: '#4a3834' }) },
+        skirt: { len: 566, n: 4, lining: null }, arm: { w: [36, 29, 26], l: [272, 262], cuff: CL.fur, mitt: glove('#4c1f2a', { local: '#863e46', mid: '#803a34', warm: '#bc6a4c', hot: '#f6b484' }) }, leg: { w: [22, 18, 15], pts: [[-30, -84, 1], [24, -86, 1], [27, -44], [48, -18], [82, 4], [85, 22, 1], [8, 22, 1], [0, 9], [-12, 22, 1], [-35, 22, 1], [-37, -20], [-33, -50]], boot: SHOE({ base: '#1e1418', local: '#3a2a2e', mid: '#4a3834' }) },
         over(f, g, q, L, p) {
             // the neck, long as a swan's, out of a collar that does not reach it
             const S = SKIN({ base: '#4a2c38', warm: '#a8603f', hot: '#e8a46c' });
@@ -611,19 +636,24 @@
         collar(f, g, q, L) { fur(f, g, q([[-52, -978], [-20, -988], [16, -974], [58, -986], [80, -958], [74, -926], [44, -900], [10, -888], [-22, -862], [-66, -838], [-102, -846], [-114, -890], [-92, -944]]), CL.fur, L, { seed: 'collar', core: 28, lit: 12, l: 14, gap: 7, inner: 26, more: [shadow(q([[-20, -1000], [60, -1000], [56, -956], [16, -944], [-14, -956]]), 0.6, 8), shadow(q([[-60, -970], [-30, -930], [-36, -870], [-10, -880], [2, -930], [-24, -980]]), 0.4, 9)] }); },
         front(f, g, q, L) { this.collar(f, g, q, L); },
         near(f, g, q, L) { inside(g, q([[-300, -1200, 1], [2, -1200, 1], [2, -700, 1], [-300, -700, 1]]), null, () => this.collar(f, g, q, L)); },
-    }), (p0, D) => {
-        const p = poise(p0, 18), o = { ...p, skirt: flare(p, 0.52, 1.3, D), near: relax(p.near, -34, 150), far: relax(p.far, 0, 120) };
-        if (p.case) { // hugged upright against her, both arms round it: the far hand on its edge, the near one across its waist
-            const q = F.spine(p.waist ?? [-17, -632], p.neck ?? [58, -950], p.bulge ?? -4), c = q.pt([74, -716]), u = q.at(0.4).t, a = Math.atan2(u[0], -u[1]) + 0.1, at = (x, y) => place([[x, y]], c, a)[0];
-            o.far = { ...(p.far ?? {}), at: at(28, -112), s: 1, kind: 'fist', hold: null, abs: 1, rot: a - 0.16 }; o.near = { ...(p.near ?? {}), at: at(-24, 58), s: 1, kind: 'flat', hold: null, abs: 1, rot: a + 0.18 };
-            o.tool = (g) => { g.save(); g.translate(...c); g.rotate(a); const L = p.L ?? F.light({ to: [1, -0.25], w: 0.7 }); violinCase(F.painter(g, MODE), g, L); g.restore(); };
-        }
+    });
+    const lone = (p0, D) => { const p = poise(p0, 18); return { ...p, skirt: flare(p, 0.52, 1.3, D), near: relax(p.near, -34, 150), far: relax(p.far, 0, 120) }; };
+    // The case is embraced, upright, its neck on the near shoulder. Both arms come round in FRONT of it, foreshortened (they come
+    // towards us), so both palms lie on the wood and we see two backs of the hand:
+    //   far = LEFT hand:  palm away from us, fingers to our left, thumb = N × F = up  → kind 'hang' (the back), rot about π, fy -1
+    //   near = RIGHT hand: palm away from us, fingers to our right, thumb = F × N = up → kind 'hang', rot a little over 0 (the wrist gives a little, not all), fy 1
+    // depth: trunk · case · far forearm, its cuff, its hand · near sleeve, its hand. The far elbow is out in front, to the right.
+    const hugging = make(() => { const D = nail(); return { ...D, arm: { ...D.arm, l: [226, 182] } }; }, (p0, D) => {
+        const o = lone(p0, D), q = F.spine(o.waist ?? [-17, -632], o.neck ?? [58, -950], o.bulge ?? -4), c = q.pt([42, -706]), u = q.at(0.4).t, a = Math.atan2(u[0], -u[1]);
+        o.far = { at: q.pt([66, -730]), s: -1, kind: 'hang', abs: 1, rot: a + 2.94, fy: -1, hug: true }; o.near = { at: q.pt([34, -586]), s: 1, kind: 'hang', abs: 1, rot: a + 0.26, fy: 1 };
+        o.tool = (g) => { g.save(); g.translate(...c); g.rotate(a - 0.14); violinCase(F.painter(g, MODE), g, p0.L ?? F.light({ to: [1, -0.25], w: 0.7 })); g.restore(); };
         return o;
     });
+    Q.violinist = make(nail, lone); { const alone = Q.violinist.pose; Q.violinist.pose = (g, p = {}, mode) => (p.case ? hugging.pose : alone)(g, p, mode); }
 
     // 3 · sailor: a triangle on its point
     Q.sailor = make(() => ({
-        s: 1.02, seed: 0.7, coat: CL.pea, headAt: [40, -962], headS: 0.94, waistW: [-66, 56], shN: [-138, -886], shF: [120, -890],
+        s: 1.02, bow: true, seed: 0.7, coat: CL.pea, headAt: [40, -962], headS: 0.94, waistW: [-66, 56], shN: [-138, -886], shF: [120, -890],
         torso: [[-52, -968], [-130, -950], [-186, -906], [-178, -830], [-128, -730], [-78, -620, 1], [58, -620, 1], [86, -720], [124, -826], [156, -908], [110, -952], [58, -966]],
         torsoL: [shadow([[-200, -880], [-90, -930], [-30, -820], [-30, -720], [-60, -616], [-160, -640]], 0.7, 20), shadow([[-130, -970], [140, -970], [120, -910], [20, -890], [-100, -910]], 0.5, 12)],
         skirt: { len: 176, n: 3, lining: null }, arm: { w: [62, 47, 39], l: [262, 250], cuff: mk(CL.pea, '#ffffff', 0.07), mitt: glove('#4a4038', { local: '#8a7a64' }) },
@@ -653,7 +683,7 @@
     const TWEED = ['#c8603a', '#e8b070', '#1c0e14', '#7a86a8', '#2a1218'];
     const muffler = (f, g, pts, M, L, folds, o = {}) => { f(pts, M.base, cloth(L, M, { core: 24, lit: 12, rim: 3, more: folds.map((q) => shadow(q, 0.5, 5)), ...o }), { local: M.local }); };
     Q.couple1 = make(() => ({
-        s: 1.05, seed: 3.1, coat: CL.brick, headAt: [118, -896], headS: 0.98, waistW: [-78, 64], shN: [-58, -862], shF: [58, -856],
+        s: 1.05, weave: (g) => tweed(g, 'tw1f', TWEED), seed: 3.1, coat: CL.brick, headAt: [118, -896], headS: 0.98, waistW: [-78, 64], shN: [-58, -862], shF: [58, -856],
         torso: [[-6, -976], [-72, -986], [-130, -946], [-152, -876], [-142, -780], [-106, -690], [-80, -616, 1], [64, -616, 1], [50, -700], [48, -780], [72, -850], [90, -910], [60, -960]],
         torsoL: [shadow([[-160, -840], [-90, -900], [-20, -840], [-30, -740], [-80, -640], [-170, -640]], 0.6, 20), shadow([[-20, -980], [100, -970], [90, -880], [30, -850], [-10, -900]], 0.6, 12), shadow([[0, -760], [60, -770], [60, -700], [10, -690]], 0.4, 10)],
         skirt: { len: 500, n: 4, lining: null }, arm: { w: [45, 36, 33], l: [266, 256], cuff: mk(CL.brick, '#ffffff', 0.07), mitt: glove('#3a3f38', { local: '#70786c' }) }, leg: { w: [25, 21, 17], M: SHOE({ base: '#2a1e22', local: '#4a3a3c' }), boot: SHOE({ base: '#241a1a', local: '#3e2e2c', mid: '#4e3c38' }) },
@@ -695,7 +725,7 @@
     }
 
     Q.couple2 = make(() => ({
-        s: 0.73, seed: 4.4, coat: CL.brick, headAt: [20, -930], headS: 1.12, waistW: [-168, 164], shN: [-116, -850], shF: [118, -852],
+        s: 0.73, bow: true, weave: (g) => tweed(g, 'tw2f', TWEED), seed: 4.4, coat: CL.brick, headAt: [20, -930], headS: 1.12, waistW: [-168, 164], shN: [-116, -850], shF: [118, -852],
         torso: [[-60, -962], [-126, -930], [-172, -860], [-190, -760], [-180, -660], [-172, -610, 1], [0, -598], [166, -610, 1], [184, -690], [180, -790], [156, -880], [104, -940], [60, -964]],
         torsoL: [shadow([[-210, -840], [-110, -900], [-40, -800], [-60, -700], [-100, -600], [-220, -600]], 0.65, 24), shadow([[-130, -970], [140, -970], [130, -890], [20, -860], [-110, -890]], 0.6, 14)],
         skirt: { len: 512, n: 5, lining: null }, arm: { w: [60, 50, 42], l: [226, 214], cuff: mk(CL.brick, '#ffffff', 0.07), mitt: glove('#5a2a34', { local: '#9a5a60' }) }, leg: { w: [44, 40, 34], M: SHOE({ base: '#3a3038', local: '#6a5c60' }), boot: SHOE({ base: '#4a4244', local: '#8a7e7a', mid: '#75645c', warm: '#b89c80', soft: '#4a6078' }) },
@@ -718,7 +748,7 @@
     // 6 · merchant: the belly goes first, he follows
     const CHECK = ['#2a1410', '#ffd890'];
     Q.merchant = make(() => ({
-        s: 0.98, seed: 5.2, coat: CL.ochre, headAt: [20, -956], headS: 0.9, waistW: [-140, 262], shN: [-94, -872], shF: [96, -884],
+        s: 0.98, belly: true, weave: (g) => check(g, ...CHECK, 54), seed: 5.2, coat: CL.ochre, headAt: [20, -956], headS: 0.9, waistW: [-140, 262], shN: [-94, -872], shF: [96, -884],
         torso: [[-62, -974], [-112, -930], [-142, -850], [-152, -750], [-148, -660], [-140, -590, 1], [40, -556], [256, -588, 1], [302, -660], [308, -736], [272, -824], [190, -896], [100, -958], [20, -980]],
         torsoL: [shadow([[-170, -860], [-70, -900], [10, -800], [30, -700], [-20, -560], [-180, -570]], 0.6, 24), shadow([[-150, -640], [40, -606], [200, -628], [310, -690], [300, -560], [0, -530], [-160, -560]], 0.65, 16), shadow([[-110, -980], [140, -970], [140, -900], [20, -870], [-100, -900]], 0.6, 14), { mass: ell(214, -770, 46, 60, -0.5), blur: 26, color: CL.ochre.warm, a: 0.32 }],
         skirt: { len: 440, n: 5, lining: null }, arm: { w: [58, 47, 39], l: [246, 236], cuff: CL.fur, mitt: glove('#4a2c1c', { local: '#8a5a3a' }) }, leg: { w: [44, 36, 28], M: SHOE({ base: '#201a22', local: '#38303a', mid: '#4a3c3c' }), boot: SHOE({ base: '#2a1a16', local: '#4c3228', mid: '#5c4032' }) },
@@ -770,7 +800,7 @@
             f(q([[-44, -962], [-52, -936, 1], [10, -902], [30, -900, 1], [92, -936, 1], [86, -964], [20, -934]]), CL.linen.base, cloth(L, CL.linen, { core: 14, lit: 7, rim: 2.4, more: [shadow(q([[-50, -976], [90, -976], [84, -944], [20, -920], [-40, -946]]), 0.55, 6, '#3a4a6c')] }), { local: CL.linen.local });
         },
         near(f, g, q, L, p) {
-            const C = CL.slate, { E } = armAt(q, p, this, true), sh = q.pt([-104, -884]), k = clamp((sh[1] + 190 - E[1]) / 190, -0.15, 1.2), dx = Math.min(0, E[0] - sh[0] + 62) * 0.7, z = (x, y, a, b) => add(q.pt([x, y]), [dx * a, -110 * k * b]);
+            const C = CL.slate, { E } = armAt(q, p, this, true), sh = q.pt([-104, -884]), k = clamp((sh[1] + 190 - E[1]) / 190, -0.15, 1.2), dx = Math.min(0, E[0] - 60 - q.pt([-184, -700])[0]), z = (x, y, a, b) => add(q.pt([x, y]), [dx * a, -110 * k * b]);
             const pts = [[...q.pt([-26, -962]), 1], q.pt([-96, -950]), q.pt([-158, -912]), z(-178, -800, 0.6, 0.3), [...z(-190, -580, 1, 0.8), 1], z(-150, -566, 0.8, 0.9), [...z(-112, -588, 0.7, 0.9), 1], z(-70, -566, 0.4, 0.8), [...z(-24, -584, 0.2, 0.5), 1], q.pt([-6, -700]), q.pt([-2, -840])];
             f(pts, C.base, cloth(L, C, { core: 50, lit: 18, more: [
                 shadow([q.pt([-120, -930]), q.pt([-104, -860]), z(-104, -720, 0.6, 0.4), z(-112, -580, 0.7, 0.9), z(-150, -560, 0.8, 0.9), z(-138, -730, 0.8, 0.4), q.pt([-140, -880])], 0.6, 12),
@@ -789,7 +819,7 @@
         if (f.lit) inside(g, pts, null, () => { const r = Motion.rng('knit'); for (let i = 0; i < 34; i++) { const p = pts[Math.floor(r() * pts.length)], c = pts[Math.floor(r() * pts.length)], z = lp(p, c, r()); line(g, [z, add(z, [5, 7]), add(z, [12, 9])], 2.6, r() < 0.5 ? '#ffe0a0' : '#5a3a10', 0.35, 0.5, 0); } });
     };
     Q.child = make(() => ({
-        s: 0.6, seed: 7.4, coat: CL.moss, headAt: [18, -934], headS: 1.46, waistW: [-150, 140], shN: [-88, -826], shF: [94, -828],
+        s: 0.6, bow: true, seed: 7.4, coat: CL.moss, headAt: [18, -934], headS: 1.46, waistW: [-150, 140], shN: [-88, -826], shF: [94, -828],
         torso: [[-50, -940], [-104, -896], [-140, -810], [-158, -700], [-150, -606, 1], [0, -594], [142, -606, 1], [150, -700], [136, -810], [104, -896], [50, -940]],
         torsoL: [shadow([[-170, -800], [-80, -840], [-30, -760], [-40, -660], [-80, -590], [-180, -590]], 0.6, 20), shadow([[-130, -940], [140, -940], [130, -800], [20, -770], [-120, -800]], 0.65, 16)],
         skirt: { len: 420, n: 4, lining: null }, arm: { w: [56, 48, 42], l: [226, 214], cuff: mk(CL.moss, '#ffffff', 0.07), mitt: glove('#6a2a22', { local: '#a8503e', warm: '#e07a48', hot: '#ffd09a', mid: '#a04a30' }) }, leg: { w: [46, 42, 36], M: SHOE({ base: '#26303a', local: '#4a5a66' }), boot: SHOE({ base: '#4a2618', local: '#7a4630', mid: '#8a5236', warm: '#c8884e' }) },
@@ -820,8 +850,10 @@
     // the open mitten seen from the palm, pressed on a glass: the hand grows along +x from the wrist (0, 0) as
     // Figure.mitt's do; fy 1 puts the thumb on -y… his right hand, fingers up, palm to us: the thumb on our right
     const OPEN = { hand: [[-12, -30, 1], [10, -36], [38, -50], [76, -52], [112, -42], [134, -20], [140, 4], [130, 28], [102, 42], [64, 46], [30, 40], [-12, 30, 1]], thumb: [[12, 26], [26, 48], [44, 68], [66, 82], [82, 80], [86, 66], [74, 50], [62, 36], [48, 22], [28, 12]] };
+    let lastPalm = null;       // the outlines of the last open mitten drawn (figure units), for whoever paints the glass over it
     function openPalm(f, g, L, o) {
         const M = o.M, s = 1.12, fy = o.fy ?? 1, c = Math.cos(o.rot) * s, d = Math.sin(o.rot) * s, q = (z) => (Array.isArray(z[0]?.[0]) ? z.map(q) : z.map(([x, y, k]) => [o.at[0] + x * c - y * fy * d, o.at[1] + x * d + y * fy * c, k])), D = L.d, w = clamp(L.w), dk = '#3a1418', E = (k, col, a, b) => w > 0.02 && ({ edge: [D[0] * k, D[1] * k], blur: b ?? k * 0.4, color: col, a: a * w, spray: k > 6 ? 0.3 : 0 });
+        lastPalm = [q(OPEN.hand), q(OPEN.thumb), q([[-46, -46, 1], [-8, -42, 1], [1, -20], [3, 2], [0, 22], [-8, 43, 1], [-46, 44, 1]])];
         f(q(OPEN.hand), M.base, [E(44, M.mid, 0.9), E(18, M.warm, 1),
             // where the wool is flat on the glass: the heel and the pads, paler, with a hard edge
             { mass: q([[[74, -40], [104, -34], [124, -14], [128, 6], [118, 24], [96, 32], [78, 26], [72, -6]], [[14, -24], [40, -36], [54, -30], [56, 10], [44, 28], [18, 24]]]), blur: 5, color: mix(M.warm, M.hot, 0.35), a: 0.55 * (0.35 + 0.65 * w), spray: 0.3 },
@@ -853,5 +885,5 @@
         g.save(); g.translate(x2, 0); Q.couple2.pose(g, { ...B, t, L, head: { rot: -0.1, feather: -0.62, ...B.head, ...(o.head2 ?? {}) } }, m); g.restore();
     }
 
-    root.Passengers = { ids: ['conductor', 'violinist', 'sailor', 'couple1', 'couple2', 'merchant', 'nurse', 'child'], ...Q, wipe, handDown, pair, heads: HEADS, props: { violinCase, suitcase, kitbag, horse } };
+    root.Passengers = { ids: ['conductor', 'violinist', 'sailor', 'couple1', 'couple2', 'merchant', 'nurse', 'child'], ...Q, get lastPalm() { return lastPalm; }, wipe, handDown, pair, heads: HEADS, props: { violinCase, suitcase, kitbag, horse } };
 })(window);
