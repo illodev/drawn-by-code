@@ -144,7 +144,7 @@ const Cast = (() => {
     // tint: [colour, 0..1] towards a colour; mul: [colour, 0..1] multiplied (dusk, firelight)
     function shaded(s, o) {
         if (!o.tint && !o.mul) return s.c;
-        const key = JSON.stringify([o.tint, o.mul]); let m = tinted.get(s.c); if (!m) tinted.set(s.c, (m = new Map())); if (m.has(key)) return m.get(key);
+        const key = JSON.stringify([o.tint, o.mul]); let m = tinted.get(s.c); if (!m) tinted.set(s.c, (m = new Map())); if (m.has(key)) { const c = m.get(key); m.delete(key); m.set(key, c); return c; } if (m.size > 15) m.delete(m.keys().next().value);   // a tint that changes at every frame does not fill the memory
         const c = cv(s.c.width, s.c.height), g = c.getContext('2d'); g.drawImage(s.c, 0, 0);
         if (o.mul) { g.globalCompositeOperation = 'multiply'; g.globalAlpha = o.mul[1]; g.fillStyle = o.mul[0]; g.fillRect(0, 0, c.width, c.height); g.globalAlpha = 1; g.globalCompositeOperation = 'destination-in'; g.drawImage(s.c, 0, 0); }
         if (o.tint) { g.globalCompositeOperation = 'source-atop'; g.globalAlpha = o.tint[1]; g.fillStyle = o.tint[0]; g.fillRect(0, 0, c.width, c.height); }
