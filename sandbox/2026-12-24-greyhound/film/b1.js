@@ -498,7 +498,10 @@
         for (const x of [-330, 330]) D.tube(A, s, [[x, -316, 14], [x, 272, 14]]); D.tube(A, s, [[-344, -312, 14], [344, -312, 14]]);
     }, [-860, -800, 1720, 1500]);
     const bigGate = (env) => plate('biggate', env, (A, s) => { for (let i = 0; i < 7; i++) { const x = -270 + i * 90; D.tube(A, s, [[x, -300, 10], [x, 262, 10]]); } for (const y of [-290, -20, 252]) D.tube(A, s, [[-322, y, 12], [322, y, 12]]); }, [-330, -310, 660, 590]);
-    const away = (n, b, lag, k = 2.2) => { const u = fract(b + lag), p = u < 0.42 ? 'away1' : u < 0.78 ? 'away3' : 'away2'; return Cast.dog('deco', p, { k, pose: { jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n] } }); };
+    // gathered in the air, seen from behind: the hocks out and drawn up, the feet under her, the forepaws folded between them (made from away3)
+    const away2t = (o) => { const d = Galga.D.away3(o), side = (x) => (x < 0 ? -1 : 1), hind = (n) => (q) => { const i = n === 'hindL' ? -1 : 1, v = q[1]; return v < 128 ? [q[0] + i * 2 * smooth(100, 128, v), v, ...q.slice(2)] : [q[0] + i * (2 + 3.5 * Math.sin(Math.PI * clamp((v - 128) / 62)) - 6 * smooth(160, 198, v)), 128 + (v - 128) * 0.74, ...q.slice(2)]; }, fore = (q) => (q[1] < 116 ? q : [q[0] - side(q[0]) * 3 * smooth(150, 200, q[1]), 116 + (q[1] - 116) * 0.66, ...q.slice(2)]);
+        const f = (n) => (/^hind/.test(n) ? hind(n) : /^fore/.test(n) ? fore : (q) => q); return { ...d, name: 'away2t', parts: d.parts.map((p) => ({ ...p, p: p.p.map(f(p.n)), ...(p.bumps ? { bumps: p.bumps.map(f(p.n)) } : {}), ...(p.soft ? { soft: p.soft.map(f(p.n)) } : {}) })), marks: d.marks.map((m) => (m.fill ? { ...m, fill: m.fill.map(fore) } : m.dot ? { ...m, dot: fore(m.dot) } : m.line ? { ...m, line: m.line.map(fore) } : m)) }; };
+    const away = (n, b, lag, k = 2.2) => { const u = fract(b + lag), p = u < 0.42 ? 'away1' : u < 0.78 ? 'away3' : 'away2'; const o = { jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n] }; return p === 'away3' ? Cast.dog('deco', once('away2t' + n, () => away2t(o)), { k }) : Cast.dog('deco', p, { k, pose: o }); };
     Film.add('B28', (g, s, sh, env) => {
         const t = sh.t, b = beatOf(sh), G0 = 2, q = Math.max(0, b - G0), up = clamp((b - G0) / 0.17), run = smooth(0, 0.9, q), bank = 0.10 * smooth(1.4, 4.6, q);
         g.save(); Motion.cam(g, env, 800, 450, 1.08 + 0.1 * (1 - run) + 0.03 * hit(b, G0, 3) + (q > 0 ? 0.012 * pulse(b, 5) : 0), -bank + 0.012 * Math.sin(b * 1.7)); const kick = hit(b, G0, 2.4); g.translate(10 * kick * Math.sin(b * 41), 12 * kick * Math.cos(b * 37));
@@ -566,18 +569,39 @@
     // One place for both, taller than the frame: the hare hangs at (1040, 330); its arm stands on the rail at y = 1090; under the rail the
     // motor, its cables, and on the ground (y = 2120) the puddle of the orange drink.
     const HK = 2.6, HUB = [1040, 330], ARMAT = [1040 + 10 * HK, 330 + 276 * HK];
-    // the hare folded round the blow: everything ahead of its ribs turns down by `a`
-    const BENT = [-24, -60, 330, 290], bentHare = (a) => { const turnP = (p) => { const w = smooth(86, 150, p[0]) * a, x = p[0] - 112, y = p[1] - 66, c = Math.cos(w), q = Math.sin(w); return [112 + x * c - y * q, 66 + x * q + y * c, ...p.slice(2)]; }; return { box: BENT, feet: [], cell: 0.8, parts: D.HARE.parts.map((p) => ({ ...p, p: p.p.map(turnP), soft: p.soft?.map((o) => [...turnP([o[0], o[1]]), o[2]]), bumps: [...(p.bumps ?? []).map((o) => [...turnP([o[0], o[1]]), ...o.slice(2)]), ...(p.n === 'body' ? [[104, 40, 5, 22, 0.3, -7], [116, 44, 4, 20, 0.1, 5], [128, 50, 5, 18, 0.2, -6]] : [])] })) }; };
-    const bentC = (env) => Store.get(`b1-bent4-${Math.round(env.k * 1000)}-${VER}`, () => D.metal(Cast.air, bentHare(0.95), env.k * HK * 1.25, { sweep: 0.9, red: 0 }).c);
+    // The hare breaking under her: a V, bent at the middle of its back (PIV), the rump up on one side, the shoulders and the head up on the
+    // other. The head keeps its profile, only its nose is dented; the ears are thrown up, long, one of them bent half way; the forelegs drop. a: 0 whole … 1 broken
+    const PIV = [112, 44], BENT = [-40, -125, 330, 300], about = ([x, y], [cx, cy], t) => { const c = Math.cos(t), q = Math.sin(t); return [cx + (x - cx) * c - (y - cy) * q, cy + (x - cx) * q + (y - cy) * c]; };
+    const bendAt = (x, a) => lerp(0.5, -0.5, smooth(90, 136, x)) * a, bendP = (p, a) => about(p, PIV, bendAt(p[0], a));
+    const bentHare = (a) => {
+        const go = (n) => (p) => {   // [x, y, how much it has turned]
+            let q = [p[0], p[1]], t = 0; const spin = (c, r) => { q = about(q, c, r); t += r; };
+            if (n === 'ear') spin([140, 8], 1.05 * a * smooth(150, 128, p[0])); if (/^ear/.test(n)) spin([189, 29], (n === 'ear' ? 1.84 : 2.3) * a);
+            if (/^fore/.test(n)) spin([163, 57], (n === 'fore' ? 0.8 : 1.1) * a * clamp((p[0] - 156) / 26));
+            if (n === 'head' && p[0] > 210) { const D = { 212: [213, 30.5], 222: [217, 40], 228.4: [226, 40.5], 228: [227.5, 48] }[p[0]]; if (D) q = [lerp(p[0], D[0], a), lerp(p[1], D[1], a)]; }
+            const w = /^ear|head/.test(n) ? -0.5 * a : bendAt(q[0], a); return [...about(q, PIV, w), t + w];
+        };
+        return { box: BENT, feet: [], cell: 0.8, parts: D.HARE.parts.map((p) => { const f = go(p.n); return { ...p, p: p.p.map((q) => [...f(q).slice(0, 2), ...q.slice(2)]), soft: p.soft?.map((o) => [...f(o).slice(0, 2), o[2]]), bumps: [...(p.bumps ?? []).map((o) => { const [x, y, t] = f(o); return [x, y, o[2], o[3], o[4] + t, o[5]]; }), ...(p.n === 'body' ? [[107, 36, 3.4, 15, 0.5, -6], [113, 40, 3, 17, 0, 5], [119, 38, 3.4, 15, -0.5, -6], [127, 44, 3, 13, -0.6, 3.4]].map((o) => { const [x, y] = f(o); return [x, y, o[2], o[3], o[4] * a, o[5] * a]; }) : [])] }; }) };
+    };
+    // in chrome, with its jet eye and its mouth, and the seams that opened at the fold
+    const bentC = (env, a) => Store.get(`b1-bent10-${a}-${Math.round(env.k * 1000)}-${VER}`, () => {
+        const r = D.metal(Cast.air, bentHare(a), env.k * HK * 1.25, { sweep: 0.9, red: 0 }), b = r.b, g = r.c.getContext('2d'), H = (x, y) => about([x, y], PIV, -0.5 * a); g.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); g.lineCap = 'round';
+        const e = H(200.5, 35.6), l = H(201.7, 34.5); g.fillStyle = '#05070f'; g.beginPath(); g.ellipse(e[0], e[1], 4.2, 3.1, 0.35 - 0.36 * a, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(l[0], l[1], 1, 0, 7); g.fill();
+        g.strokeStyle = '#0a0d1a'; g.lineWidth = 1; g.beginPath(); g.moveTo(...H(221, 47)); g.quadraticCurveTo(...H(213, 48.6), ...H(206, 46.2)); g.stroke();
+        // the crack at the fold, and the crease of the dented nose
+        const line = (L, w) => { for (const [c, d, k] of [['#05070f', 0, 1], ['#fff3d2', 0.9, 0.45]]) { g.strokeStyle = c; g.lineWidth = w * k; g.lineJoin = 'miter'; g.beginPath(); L.forEach((q, i) => (i ? g.lineTo(q[0] + d, q[1]) : g.moveTo(q[0] + d, q[1]))); g.stroke(); } };
+        line([[112, 30], [114.5, 38], [110, 46], [114, 54], [111, 62]], 1.3 * a); line([[110, 46], [104, 49], [100, 47.5]], 0.8 * a); line([H(210, 29.5), H(212.5, 35), H(209, 40)], 0.8 * a);
+        return r.c;
+    });
     const STUMP = { box: [-150, -170, 260, 200], feet: [], cell: 1, parts: [{ n: 'blade', p: [[-74, -4], [-58, -26], [-44, -56], [-36, -92], [-33, -122], [-32, -146, 1], [-23, -128, 1], [-17, -152, 1], [-9, -132, 1], [-3, -140, 1], [-2, -94], [2, -60], [8, -30], [16, -7], [-24, -2]], flat: 0.1 }, D.ARM.parts[1]] };
-    const TOPARM = { box: [-60, -290, 110, 170], feet: [], cell: 1, parts: [{ n: 'blade', p: [[-32, -130, 1], [-26, -172], [-15, -210], [0, -246], [14, -272], [26, -280], [34, -270], [30, -246], [15, -210], [3, -172], [-3, -140, 1], [-9, -152, 1], [-15, -134, 1], [-23, -150, 1]], flat: 0.1 }] };
+    const TOPARM = { box: [-60, -290, 110, 120], feet: [], cell: 1, parts: [{ n: 'blade', p: [[-22, -178, 1], [-15, -210], [0, -246], [14, -272], [26, -280], [34, -270], [30, -246], [15, -210], [9, -184, 1], [3, -200, 1], [-4, -180, 1], [-12, -196, 1]], flat: 0.1 }] };
     const part = (env, name, d, k = HK) => Store.get(`b1-${name}-${Math.round(env.k * 1000)}-${VER}`, () => D.metal(Cast.air, d, env.k * k, { red: 0.1, upright: 0.6 }).c);
     const SHARDS = [[[-20, -8], [-4, -15], [16, -10], [24, 2, 1], [8, 6], [-10, 12, 1], [-22, 4, 1]], [[-14, -14, 1], [2, -10], [14, -2, 1], [6, 12], [-6, 16, 1], [-10, 2]], [[-26, -3, 1], [-6, -7], [18, -6], [28, 0, 1], [10, 5], [-12, 5]], [[-9, -9], [6, -12, 1], [12, 4], [2, 12, 1], [-11, 6]]].map((p) => ({ box: [-32, -20, 64, 40], feet: [], cell: 0.6, parts: [{ n: 'shard', p, flat: 0.25 }] }));
     // everything that flies: pieces of wire cage and of chrome. d: way out, v: speed, spin, tumble
     const PIECES = once('pieces', () => { const R = Motion.rng('b1-pieces'), L = []; for (let i = 0; i < 46; i++) { const wire = i < 24, a = -Math.PI * (0.06 + 0.98 * R()) + (R() < 0.2 ? Math.PI * R() : 0); L.push({ wire, a, v: 0.5 + 0.8 * R(), r: R() * TAU, spin: (R() - 0.5) * 9, tum: 2 + 5 * R(), k: wire ? 1.5 + 2 * R() : 0.8 + 2.2 * R() ** 2, s: i % 4, l: 26 + 40 * R(), bow: 6 + 18 * R(), z: R(), x: (R() - 0.5) * 120, y: (R() - 0.5) * 90 }); } return L.sort((p, q) => p.k - q.k); });
     // q: seconds of the pieces' own time. They fly out fast, are held by the air, and then hang and sink.
-    function pieces(g, env, q, near) {
-        for (const p of PIECES) { if ((p.k > 2) !== near) continue; const r = 560 * p.v * (1 - Math.exp(-q * 5.2)) + 60 * p.v * q, x = (p.wire ? 1300 : 990) + p.x + Math.cos(p.a) * r * (p.wire ? 1 : 1.35), y = (p.wire ? 330 : 420) + p.y + Math.sin(p.a) * r * 0.62 + 26 * q * q * (0.5 + p.z), rot = p.r + p.spin * (0.32 * (1 - Math.exp(-q * 4)) + 0.085 * q), tu = Math.cos(p.r + p.tum * (0.4 * (1 - Math.exp(-q * 4)) + 0.13 * q)); g.save(); g.translate(x, y); g.rotate(rot); g.scale(p.k, p.k * (p.wire ? 1 : 0.25 + 0.75 * Math.abs(tu)));
+    function pieces(g, env, q, near, wires) {
+        for (const p of PIECES) { if ((p.k > 2) !== near || (wires && !p.wire)) continue; const r = 560 * p.v * (1 - Math.exp(-q * 5.2)) + 60 * p.v * q, x = (p.wire ? 1210 : 1000) + p.x + Math.cos(p.a) * r * (p.wire ? 1 : 1.35), y = (p.wire ? 190 : 440) + p.y + Math.sin(p.a) * r * 0.62 + 26 * q * q * (0.5 + p.z), rot = p.r + p.spin * (0.32 * (1 - Math.exp(-q * 4)) + 0.085 * q), tu = Math.cos(p.r + p.tum * (0.4 * (1 - Math.exp(-q * 4)) + 0.13 * q)); g.save(); g.translate(x, y); g.rotate(rot); g.scale(p.k, p.k * (p.wire ? 1 : 0.25 + 0.75 * Math.abs(tu)));
             if (p.wire) { const n = 9, pt = Array.from({ length: n + 1 }, (_, i) => { const u = i / n * 2 - 1; return [u * p.l / 2, p.bow * (1 - u * u) * tu * 0.6 + (i === n ? 3 * tu : 0)]; }), l = [Math.cos(-1.05 - rot), Math.sin(-1.05 - rot)]; D.wire(g, pt, 1.7, l); }
             else { const c = part(env, 'shard' + p.s, SHARDS[p.s], 2.2); g.drawImage(c, -32, -20, 64, 40); if (Math.abs(tu) > 0.94) D.glint(g, 4, -4, 34, (Math.abs(tu) - 0.94) * 16, 0.2); }
             g.restore(); }
@@ -623,31 +647,59 @@
     }, [-80, 1600, 1760, 780]);
     const blitAt = (g, c, box, x, y, k, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.drawImage(c, box[0], box[1], box[2], box[3]); g.restore(); };
     const spikes = (seed, n, r0, r1) => once(`spikes${seed}`, () => { const R = Motion.rng('b1-spikes' + seed), P = []; for (let i = 0; i < n; i++) { const a = (i + 0.3 * R()) / n * TAU; P.push([Math.cos(a) * r0 * (0.8 + 0.4 * R()), Math.sin(a) * r0 * (0.8 + 0.4 * R())], [Math.cos(a + 0.5 / n * TAU) * r1 * (0.55 + 0.75 * R()), Math.sin(a + 0.5 / n * TAU) * r1 * (0.55 + 0.75 * R())]); } return P; });
-    const HITAT = [960, 350];
-    // the broken thing: the stump on its rail, the hare folded and torn off. q: the pieces' time
-    function wreck(g, env, q, o = {}) {
+    const HITAT = [985, 420], above = (g) => { g.fillStyle = '#081024'; g.fillRect(-200, -240, 2000, 170); };   // the night over the plate
+    // The blow, held together: where the hare is (its fold, C), how it hangs (r), and where she stands on it. Her near forefoot is in the
+    // fold and goes down with it; q: the pieces' time
+    const DK = 2.25, PAW = [378, 211], blow = (q) => {
+        const z = 1 - Math.exp(-q * 6), C = [1000 + 62 * z + 24 * q, 465 + 65 * z + 20 * q], r = 0.05 * q, F = about([C[0] - 14, C[1] - 54], C, r), rot = 0.28 + 0.1 * z + 0.05 * q, S = slam(), v = about([(S.at[0] - PAW[0]) * DK, (S.at[1] - PAW[1]) * DK], [0, 0], rot);
+        return { C, r, S, x: F[0] + v[0], y: F[1] + v[1], rot };
+    };
+    const inHare = (g, B, fn) => { g.save(); g.translate(...B.C); g.rotate(B.r); g.scale(HK * 1.25, HK * 1.25); g.translate(-PIV[0], -PIV[1]); fn(g); g.restore(); };
+    // the broken thing: the stump on its rail, the hare torn off it with a piece of the arm in its belly
+    function wreck(g, env, q) {
         blitAt(g, part(env, 'stump', STUMP), STUMP.box, ARMAT[0], ARMAT[1], HK);
-        const z = 1 - Math.exp(-q * 4), hx = HUB[0] + 150 * z + 34 * q, hy = HUB[1] + 84 * z + 30 * q + 16 * q * q;
-        blitAt(g, part(env, 'toparm', TOPARM), [-60, -290, 110, 170], ARMAT[0] + 90 * z + 30 * q, ARMAT[1] - 40 * z + 24 * q, HK, 0.16 * z + 0.05 * q);
-        g.save(); g.translate(hx, hy); g.rotate(-0.17 + 0.34 * z + 0.07 * q); g.scale(HK * 1.25, HK * 1.25); g.translate(-94, -64); g.drawImage(bentC(env), ...BENT); g.restore();
+        inHare(g, blow(q), (g) => { g.save(); g.translate(114, 64); g.rotate(0.42); g.scale(0.8, 0.8); g.translate(-20, 266); g.drawImage(part(env, 'toparm2', TOPARM), ...TOPARM.box); g.restore(); g.drawImage(bentC(env, 1), ...BENT); });
     }
-    const free = (pose, k = 2.6) => Cast.dog('deco', pose, { k, head: { gape: 0.5 } });   // no jacket: at B37 it was taken off her and put on the puppy
+    // Her collar, and what is left of the lead: a hand's length of leather with its torn end, thrown back by the leap and slowly falling.
+    function lead(g, S, x, y, k, rot, q, ink) {
+        const P = (u, v) => S.d.face.P([[u, v]])[0], a = P(-26, 30), m = P(6, 69), b = P(44, 54), o = P(-17, 37), fall = 1 - Math.exp(-q * 1.1);
+        g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.translate(-S.at[0], -S.at[1]); g.lineJoin = 'round';
+        const run = (L, set) => { for (const [c, w, d] of set) { g.strokeStyle = ink ?? c; g.lineWidth = w; g.beginPath(); L.forEach((e, i) => (i ? g.lineTo(e[0] + d * 0.3, e[1] + d) : g.moveTo(e[0] + d * 0.3, e[1] + d))); g.stroke(); } };
+        // the line of the lead: its direction turns along it, and falls with time
+        const L = [[...o]]; let X = o[0], Y = o[1], t = 0; for (let i = 1; i <= 16; i++) { const u = i / 16; t = -2.5 - 0.95 * fall * u + 0.42 * Math.sin(u * 5.2 - q * 5 + 0.6) * (0.4 + 0.6 * u); X += Math.cos(t) * 5; Y += Math.sin(t) * 5; L.push([X, Y]); }
+        g.lineCap = 'round'; for (let i = 0; i < 5; i++) { const Z = [[X, Y]]; let w = t + (i - 2) * 0.16, u = X - Math.sin(t) * (i - 2) * 1.1, v = Y + Math.cos(t) * (i - 2) * 1.1; Z[0] = [u, v]; for (let j = 0; j < 6; j++) { w += (i - 2) * 0.13 + 0.09 * Math.sin(i * 2.3 + q * 4); u += Math.cos(w) * (2 + 0.35 * ((i * 3) % 4)); v += Math.sin(w) * (2 + 0.35 * ((i * 3) % 4)); Z.push([u, v]); } run(Z, [['#1c0a0a', 1.7, 0], [['#c07a44', '#e0a468', '#ffdfae'][i % 3], 1, 0]]); }
+        g.lineCap = 'butt'; run(L, [['#14080a', 7, 0], ['#7a3a1c', 5.4, 0], ['#3a150d', 1.8, 1.4], ['#d98a4a', 1, -1.5]]);
+        // the band goes round the neck: cut by its outline, under the jaw
+        g.save(); for (const p of S.d.parts) { if (/^(tail|fore|hind)/.test(p.n)) continue; g.beginPath(); if (p.n !== 'body') g.rect(-200, -400, 1000, 1000); Galga.closed(g, p.p); g.clip(p.n === 'body' ? 'nonzero' : 'evenodd'); }
+        const N = Array.from({ length: 13 }, (_, i) => { const u = i / 12, v = 1 - u; return [v * v * a[0] + 2 * u * v * m[0] + u * u * b[0], v * v * a[1] + 2 * u * v * m[1] + u * u * b[1]]; }); run(N, [['#14080a', 8, 0], ['#6b3218', 6, 0], ['#d9a066', 1.1, -1.7]]); g.restore();
+        g.strokeStyle = ink ?? '#6b3c12'; g.lineWidth = 2.8; g.beginPath(); g.arc(o[0], o[1], 4.2, 0, 7); g.stroke(); if (!ink) { g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.4; g.stroke(); } g.restore();
+    }
+    // no jacket: at B37 it was taken off her and put on the puppy. `slam`: the landing foreleg of the gallop, and the far one brought down beside it, on the hare's shoulder
+    const slam = () => Cast.dog('deco', once('slam', () => {
+        const d = Galga.D.strike({ head: { gape: 0.5 } }), P = d.parts.find((p) => p.n === 'foreFar'), top = P.p.reduce((m, q) => (q[0] < m[0] ? q : m)), T = 0.24, go = (q) => about(q, top, T * smooth(10, 60, Math.hypot(q[0] - top[0], q[1] - top[1])));
+        const turn = (p) => ({ ...p, p: p.p.map((q) => [...go(q), ...q.slice(2)]), ...(p.bumps ? { bumps: p.bumps.map((q) => [...go(q), q[2], q[3], q[4] + T, q[5]]) } : {}), ...(p.soft ? { soft: p.soft.map((q) => [...go(q), q[2]]) } : {}) });
+        return { ...d, name: 'slam', parts: d.parts.map((p) => (p.n === 'foreFar' ? turn(p) : p)), feet: d.feet.map((f) => (f[0] === 'foreFar' ? [f[0], ...go([f[1], f[2]]), f[3] + T, f[4]] : f)) };
+    }), { k: 2.6 });
     // B41. back → front: night · fan · star of the blow · stump, hare · she · sparks, pieces · the two drawings of the impact on top
     Film.add('B41', (g, s, sh, env) => {
         const f = Math.floor(s * 24 + 1e-6), H = 2 / 24, q = Math.max(0, s - H), b = beatOf(sh), kick = Math.exp(-q * 6);
-        const she = (o = {}) => { const z = 1 - Math.exp(-q * 5); Cast.put(g, free('strike'), 760 + 60 * z + 60 * q, 604 + 14 * z + 6 * q, 2.6, { rot: 0.2 + 0.05 * z, ...o }); };
-        g.save(); Motion.cam(g, env, 800, 450, 1.05 + 0.1 * kick, -0.03 + 0.02 * kick); g.translate(26 * kick * Math.sin(f * 2.3 + 1), 22 * kick * Math.cos(f * 3.1));
+        const B = blow(q), she = (o = {}, ink) => { Cast.put(g, B.S, B.x, B.y, DK, { rot: B.rot, ...o }); lead(g, B.S, B.x, B.y, DK, B.rot, q, ink); };
+        g.save(); Motion.cam(g, env, 800, 350, 1.05 + 0.08 * kick, -0.03 + 0.02 * kick); g.translate(26 * kick * Math.sin(f * 2.3 + 1), 22 * kick * Math.cos(f * 3.1));
         if (q <= 0) {   // two frames of flight
-            show(g, deepPlate(env)); fan(g, env, ...HITAT, 0.1, 0.8, 1.15); air(g, s, 'b41', 0);
+            above(g); show(g, deepPlate(env)); fan(g, env, ...HITAT, 0.1, 0.8, 1.15);
             g.save(); g.translate(...ARMAT); g.scale(HK, HK); g.drawImage(part(env, 'armwhole', D.ARM), ...D.ARM.box); g.restore();
-            g.save(); g.translate(...HUB); g.rotate(-0.17); g.scale(HK, HK); g.translate(-122, -50); blit(g, harePlate(env, 2.6), D.HARE.box); g.restore();
-            const S = Cast.dog('deco', 'flight', { muzzle: 1, k: 2.6 }), x = 330 + 230 * f, y = 330 + 130 * f; for (let i = 4; i >= 0; i--) Cast.put(g, S, x - i * 60, y - i * 34, 2.6, { rot: 0.5, alpha: i ? 0.16 : 1 });
+            g.save(); g.translate(...HUB); g.rotate(-0.1); g.scale(HK * 1.25, HK * 1.25); g.translate(-122, -50); blit(g, harePlate(env, 3.3), D.HARE.box); g.restore();
+            const S = Cast.dog('deco', 'flight', { muzzle: 1, k: 2.6 }), x = 290 + 170 * f, y = 420 + 60 * f; for (let i = 4; i >= 0; i--) Cast.put(g, S, x - i * 60, y - i * 26, DK, { rot: 0.3, alpha: i ? 0.16 : 1 }); lead(g, S, x, y, DK, 0.3, 0);
         } else if (f < 5) {   // the impact, printed in two inks
-            const red = f === 2 || f === 4, bg = f === 2 ? IVORY : f === 3 ? RED : IVORY; g.fillStyle = bg; g.fillRect(-300, -300, 2300, 1600); g.save(); g.translate(...HITAT); poly2(g, spikes(f, 26, 210, 1300), f === 3 ? '#fff6de' : RED); poly2(g, spikes(f + 7, 18, 120, 560), f === 3 ? '#0a1026' : '#fff6de'); g.restore();
-            const ink = { tint: ['#0a1026', 1] }; g.save(); g.fillStyle = '#0a1026'; for (const [d, x, y, a] of [[STUMP, ...ARMAT, 0]]) { g.save(); g.translate(x, y); g.scale(HK, HK); g.beginPath(); for (const p of d.parts) Galga.closed(g, p.p); g.fill(); g.restore(); } g.translate(HUB[0] + 20, HUB[1] + 14); g.rotate(-0.1); g.scale(HK * 1.25, HK * 1.25); g.translate(-94, -64); g.beginPath(); for (const p of once('benth', () => bentHare(0.95)).parts) Galga.closed(g, p.p); g.fill(); g.restore();
-            pieces(g, env, q + 0.05, false); she(f === 4 ? {} : ink); pieces(g, env, q + 0.05, true);
+            const red = f === 2 || f === 4, bg = f === 2 ? IVORY : f === 3 ? RED : IVORY; g.fillStyle = bg; g.fillRect(-300, -300, 2300, 1600); g.save(); g.translate(...HITAT); poly2(g, spikes(f, 26, 210, 1300), f === 3 ? '#fff6de' : RED); poly2(g, spikes(f + 7, 18, 120, 560), '#fff6de'); g.restore();
+            // all in one ink, each figure with a rim of the paper's colour, so that neither is lost in the other
+            const INKC = '#0a1026', rim = f === 3 ? '#fff6de' : bg, a = [0.45, 0.75, 1][f - 2], parts = once('benth' + a, () => bentHare(a)).parts;
+            const cutout = (list) => { g.lineJoin = 'round'; for (const st of [1, 0]) for (const p of list) { g.beginPath(); Galga.closed(g, p.p); if (st) { g.strokeStyle = rim; g.lineWidth = 4.4; g.stroke(); } else { g.fillStyle = INKC; g.fill(); } } };
+            g.save(); g.translate(...ARMAT); g.scale(HK, HK); cutout(STUMP.parts); g.restore();
+            inHare(g, B, (g) => { cutout(parts); for (const n of ['hind', 'ear', 'fore']) { g.beginPath(); Galga.closed(g, parts.find((p) => p.n === n).p); g.strokeStyle = rim; g.lineWidth = 0.9; g.stroke(); } const e = about([200.5, 35.6], PIV, -0.5 * a); g.fillStyle = rim; g.beginPath(); g.arc(e[0], e[1], 3.6, 0, 7); g.fill(); });
+            pieces(g, env, q + 0.05, false); if (f < 4) { for (let i = 0; i < 8; i++) Cast.put(g, B.S, B.x + 6 * Math.cos(i * TAU / 8), B.y + 6 * Math.sin(i * TAU / 8), DK, { rot: B.rot, tint: [rim, 1] }); she({ tint: [INKC, 1] }, INKC); } else she(); pieces(g, env, q + 0.05, true, true);
         } else {
-            show(g, deepPlate(env)); fan(g, env, ...HITAT, 0.06 * b, 0.9 * Math.exp(-q * 1.3) + 0.15, 1.2); g.save(); g.translate(...HITAT); g.globalAlpha = Math.exp(-(q - 0.12) * 7); poly2(g, spikes(5, 26, 190, 1000), RED); poly2(g, spikes(9, 18, 110, 470), '#fff6de'); g.restore();
+            above(g); show(g, deepPlate(env)); fan(g, env, ...HITAT, 0.06 * b, 0.9 * Math.exp(-q * 1.3) + 0.15, 1.2); g.save(); g.translate(...HITAT); g.globalAlpha = Math.exp(-(q - 0.12) * 7); poly2(g, spikes(5, 26, 190, 1000), RED); poly2(g, spikes(9, 18, 110, 470), '#fff6de'); g.restore();
             wreck(g, env, q); pieces(g, env, q, false); she(); D.glint(g, HITAT[0], HITAT[1], 420 * Math.exp(-q * 5), Math.exp(-q * 5), 0.2); sparks(g, HITAT[0] + 60, HITAT[1] + 40, q); sparks(g, ARMAT[0] - 40, ARMAT[1] - 140 * HK, q * 0.8, 40, 0.8); pieces(g, env, q, true);
         }
         g.restore(); paper(g, env);
@@ -659,11 +711,11 @@
     Film.add('B42', (g, s, sh, env) => {
         const T0 = 0.5, T1 = 1.95, q0 = sh.a - Song.at.hit - 2 / 24, q = q0 + s * 0.3, S0 = [ARMAT[0] - 60, ARMAT[1] - 138 * HK], S1 = [742, 2122];
         const u = clamp((s - T0) / (T1 - T0)), e = 0.18 * u + 0.82 * u * u, sx = lerp(S0[0], S1[0], Math.sin(u * Math.PI / 2)), sy = lerp(S0[1], S1[1], e) - 60 * Math.sin(Math.PI * Math.min(1, u * 3)) * (u < 1 / 3 ? 1 : 0);
-        const cy = lerp(450, 2010, smooth(0.0, 1, clamp((sy - 560) / (2122 - 560)) ** 0.8 * (s > T0 ? 1 : 0))), zoom = 1.05 + 0.32 * smooth(1.2, 2.3, s), cx = lerp(800, 800, 1) + (sx - 800) * 0.25 * smooth(0.9, 1.9, s);
+        const cy = lerp(350, 2010, smooth(0.0, 1, clamp((sy - 560) / (2122 - 560)) ** 0.8 * (s > T0 ? 1 : 0))), zoom = 1.05 + 0.32 * smooth(1.2, 2.3, s), cx = lerp(800, 800, 1) + (sx - 800) * 0.25 * smooth(0.9, 1.9, s);
         g.save(); Motion.cam(g, env, cx, cy, zoom, -0.03 * (1 - smooth(0.6, 1.8, s)));
-        show(g, deepPlate(env));
+        above(g); show(g, deepPlate(env));
         if (cy > 700) { shade(g, 1040, 1800, 420, 0.8); runny(g, FLOOR, 17, s); show(g, wet(env)); Cast.put(g, Cast.dog('deco', MOTOR, { k: 2.2 }), ...MAT); runny(g, RUNS[1], 11, s); runny(g, RUNS[0], 12, s + 3); }
-        if (cy < 1500) { fan(g, env, ...HITAT, 0.06 * 3 + 0.02 * s, 0.33 * (1 - smooth(0, 1.4, s)), 1.2); wreck(g, env, q); pieces(g, env, q, false); Cast.put(g, free(s < 0.75 ? 'strike' : 'gather1'), 760 + 60 + 60 * q0 + 150 * s, 618 + 6 * q0 - 40 * s, 2.6, { rot: 0.25 - 0.1 * s }); }
+        if (cy < 1500) { fan(g, env, ...HITAT, 0.06 * 3 + 0.02 * s, 0.33 * (1 - smooth(0, 1.4, s)), 1.2); wreck(g, env, q); pieces(g, env, q, false); const B = blow(q); Cast.put(g, B.S, B.x, B.y, DK, { rot: B.rot }); lead(g, B.S, B.x, B.y, DK, B.rot, q); }
         if (cy < 1500) pieces(g, env, q, true);
         // the spark: a grain of white iron with a tail that remembers the fall; its light goes over what it passes
         if (s > T0 - 0.12 && s < T1 + 0.05) {
