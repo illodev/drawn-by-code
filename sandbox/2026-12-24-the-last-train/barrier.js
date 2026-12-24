@@ -1,0 +1,13 @@
+// The barrier of the crossing: a pole painted in red and white, its iron counterweight, its
+// post with the hand crank, all under snow. Origin at the foot of the post.
+const Barrier = (() => {
+    const { taper, puff, spray } = PaintedLight;
+    const pole = () => ({ pts: [[-13, 78, 1], [13, 78, 1], [7, -760, 1], [-7, -760, 1]], ten: 0.1, fill: '#cfd3d8', puff: 1, flat: 1, h: 0.6, z: 6, grid: 260, pad: 0.02,
+        paint(g) { g.fillStyle = '#a5302c'; for (let i = 0; i < 9; i++) { const y = 40 - i * 92; g.beginPath(); g.moveTo(-20, y); g.lineTo(20, y - 8); g.lineTo(20, y - 54); g.lineTo(-20, y - 46); g.fill(); } const r = Motion.rng('pole-paint'); for (let i = 0; i < 90; i++) { const y = 70 - r() * 820; taper(g, [[(r() - 0.5) * 20, y], [(r() - 0.5) * 20, y - 8 - r() * 26]], 1 + r() * 1.6, r() < 0.5 ? '#6b3a34' : '#8c8f98', 0.5, 0.1); } spray(g, r, [3, -760, 14, 840], 3000, '#eaf1f9', (x) => Math.max(0, (x - 2) / 9), 0.6, 1.8); } });
+    const weight = () => ({ pts: [[-30, 64, 1], [30, 64, 1], [34, 128, 1], [-34, 128, 1]], ten: 0.2, fill: '#343b4c', puff: 0.7, flat: 8, h: 0.6, z: 12, grid: 60, gloss: 0.4, paint(g) { for (const [x, y] of [[-20, 76], [20, 76], [-22, 116], [22, 116]]) { g.fillStyle = '#5b6479'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); } taper(g, [[-28, 96], [0, 98], [30, 96]], 2, '#171c29', 0.5, 0.3); } });
+    const post = () => ({ pts: [[-21, -128, 1], [0, -142, 1], [21, -128, 1], [24, 14, 1], [-24, 14, 1]], ten: 0.2, fill: '#4a3c3c', puff: 0.8, flat: 5, h: 0.6, z: 0, grid: 90, bumpK: 8, paint(g) { const r = Motion.rng('post'); for (let i = 0; i < 26; i++) { const x = (r() - 0.5) * 42, y = -130 + r() * 120; taper(g, [[x, y], [x + r() * 3, y + 20], [x, y + 30 + r() * 30]], 1.6, r() < 0.6 ? '#241c22' : '#7a6660', 0.5, 0.1); } spray(g, r, [-30, -70, 60, 90], 3400, '#d5e6f4', (x, y) => Math.max(0, (y + 62) / 62) ** 2, 0.6, 2.4); } });
+    const cap = () => ({ pts: [[-30, -124, 1], [-22, -146], [2, -160], [24, -146], [31, -124, 1], [10, -118], [-10, -121]], ten: 0.46, fill: '#d3e5f4', puff: 1, flat: 2, h: 0.7, z: 14, grid: 50 });
+    const hub = () => ({ pts: [[0, -15], [15, 0], [0, 15], [-15, 0]], ten: 0.83, fill: '#4b566b', puff: 1, h: 0.8, z: 22, gloss: 0.8, grid: 40, paint(g) { g.fillStyle = '#1b2130'; g.beginPath(); g.arc(0, 0, 4.5, 0, 7); g.fill(); } });
+    function draw(L, o) { const { x, y, s, z = 0, rot = -0.5, far = 0 } = o, M = [s, 0, 0, s, x, y]; const P = (k, sp, e = {}) => L.piece('bar-' + k, sp, { m: M, z, far, ...e }); P('post', post); P('weight', weight, { y: -96, rot, z: z + 8 }); P('pole', pole, { y: -96, rot, z: z + 8 }); P('hub', hub, { y: -96 }); P('cap', cap); }
+    return { draw };
+})();
