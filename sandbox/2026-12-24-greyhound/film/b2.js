@@ -183,7 +183,7 @@
     // feet that dance: two pairs, each on its own half of the beat, up on the beat and down after it
     const dancers = (g, b, list) => { for (const [n, x, y, k, f, lag] of list) { const u = fract(b + lag), up = sin(clamp(u * 1.9) * PI), side = floor(b + lag) % 2 ? 1 : -1; Cast.put(g, Cast.dog('deco', n, { k: 1 }), x + side * 9 * (1 - (1 - clamp(u * 2.4)) ** 2), y - 17 * up, k, { flip: f < 0, rot: -0.07 * f * up }); } };
     Film.add('B11', (g, s, sh, env) => {
-        const b = beats(s), x0 = -1040 * (1 - out(-0.5, 2, b)) + 22 * (b - 2), bob = 5 * sin(b * 1.4), pose = b < 3 ? 'stand' : 'sit';
+        const b = beats(s), x0 = -1040 * (1 - out(-0.5, 2, b)) + 22 * (b - 2), bob = 5 * sin(b * 1.4), pose = b < 2.9 ? 'stand' : b < 3.12 ? between('stand', 'sit', 0.36) : b < 3.34 ? between('stand', 'sit', 0.76) : 'sit';
         show(g, seaNight(env), -8 * b, 0);
         [[1010, 190, 290, 0, '#ffcf6a'], [1380, 250, 260, 1, '#9ad2e0'], [820, 110, 260, 2, '#ffe2a0'], [1330, 190, 330, 3, '#ffb04a'], [960, 200, 270, 4, '#ffcf6a']].forEach(([x, y, r, n, c], i) => { const u = (b - n + 0.12) / 2.1; flower(g, x, y, r, u, c, 24 + i * 2, i); glow(g, env, x, y, r * 1.9, 0.95 * hit(b, n - 0.1, 1.5), '#ffd27a'); flower(g, x, y, r * 0.52, u * 1.1, '#fff6dc', 14, i + 9); });
         // what the sky throws on the water
