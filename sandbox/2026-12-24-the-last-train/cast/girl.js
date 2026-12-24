@@ -5,7 +5,7 @@
 //     p.shawl   the thick shawl crossed over the chest           p.room   indoors: warm rims instead of the blue ones
 //     p.armK    longer arms (1.2), only for a close-up in which the shoulder is out of the picture and the hand must reach
 //     p.glow    0..1 her own lantern on her, cloth and face; p.glowAt [x, y] where it is (default: under the hand that holds)
-//     p.head  = { look, blink, mouth: 'shut' | 'smile' | 'o' | 'pant', brow (dy, up −), knit (−1 worried … 1 stubborn), wide,
+//     p.head  = { look, blink, mouth: 'shut' | 'smile' | 'grin' | 'o' | 'pant', cheek (0 … 1, the lower lids up; a grin brings 0.8), brow (dy, up −), knit (−1 worried … 1 stubborn), wide,
 //                 up 0..1, turn (±1 three quarters; |turn| 0.7 … 1.4), wind 0..1 (hair and ribbon), tail (what hangs lags), keeperCap, capRot, pin: false,
 //                 glow, glowX (−1 the lantern at her left … 1), climb 0..1 (how far up its light has got), near 0..1 (the lantern right by her face: it floods the side that looks at it), L, room }   glow, glowX and room come from the pose
 //   Girl.act    every pose of Figure.act and: stand({ lamp }), run, sit({ seat }), nail(u, { lamp, nail, to, burn }),
@@ -99,14 +99,15 @@
         const beside = (paint) => { g.save(); const q = new Path2D(); q.rect(-400, -600, 900, 900); q.addPath(P.shape(nose)); g.clip(q, 'evenodd'); paint(); g.restore(); };
         const bl = clamp(h.blink ?? 0), hollow = lerp(0.42, 0.24, bl), hb = lerp(4, 10, bl);
         soft(T(ell(-15, -104 - 6 * bl, 33 - 3 * bl, 34 - 8 * bl)), '#b5706e', hollow, hb, H.face); soft(T(ell(60, -105 - 6 * bl, 21 - 2 * bl, 32 - 8 * bl)), '#c98474', hollow, hb, H.face);
-        const wide = (h.wide ?? 0) + 0.5 * u, low = (y0, y1) => lerp(y0 - 4 * wide, y1, bl);
+        const ck = clamp(h.cheek ?? (h.mouth === 'grin' ? 0.8 : 0)), wide = (h.wide ?? 0) + 0.5 * u, low = (y0, y1) => lerp(y0 - 4 * wide, y1, bl);
         const lx = clamp(look[0] * 3, -15, 9), ly = clamp(look[1] * 3, -9, 9);
         // the lash line: one curve, which is also where the eye stops
         const curve = (q, n = 8) => { const o = []; for (let i = 0; i < q.length - 1; i++) { const a = q[Math.max(0, i - 1)], b = q[i], c = q[i + 1], d = q[Math.min(q.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const v = k / n, v2 = v * v, v3 = v2 * v; o.push([0, 1].map((e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * v + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * v2 + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * v3))); } } o.push(q[q.length - 1]); return o; };
         const lashN = curve([[-48, -97], [-35, low(-109.5, -87)], [-14, low(-116, -83)], [8, low(-110, -88)], [17, -98]]), lashF = curve([[42, -101], [48, low(-117.5, -91)], [60, low(-124, -85)], [73, low(-116, -90)], [80, -98]]);
+        const cheekLine = (near) => curve(near ? [[-50, -66], [-37, -69 - 9 * ck], [-15, -66 - 21 * ck], [6, -69 - 11 * ck], [19, -66]] : [[37, -66], [47, -71 - 9 * ck], [60, -68 - 19 * ck], [71, -71 - 9 * ck], [82, -66]]);
         const eye = (pts, cx, cy, rx, ry, near) => {
             if (bl > 0.85) return;
-            const E = T(pts), cut = T(near ? lashN : lashF), q = new Path2D(), a = cut[0], z = cut[cut.length - 1]; q.moveTo(a[0] - 9, a[1] + 9); cut.forEach((c) => q.lineTo(c[0], c[1])); q.lineTo(z[0] + 9, z[1] + 9); q.lineTo(z[0] + 9, 0); q.lineTo(a[0] - 9, 0); g.save(); g.clip(q);
+            const E = T(pts), cut = T(near ? lashN : lashF), q = new Path2D(), a = cut[0], z = cut[cut.length - 1]; q.moveTo(a[0] - 9, a[1] + 9); cut.forEach((c) => q.lineTo(c[0], c[1])); q.lineTo(z[0] + 9, z[1] + 9); T([[near ? 34 : 96, -60], ...cheekLine(near).slice().reverse(), [near ? -60 : 30, -60]]).forEach((c) => q.lineTo(c[0], c[1])); g.save(); g.clip(q);      // `cheek`: a grin pushes the lower edge of the eye up
             f(E, near ? '#b4b0c6' : '#dccfc8', [
                 m(near ? [[-6, -136], [20, -130], [20, -84], [0, -68], [-12, -76], [-16, -104]] : [[52, -136], [82, -130], [82, -72], [52, -74]], '#fff3dc', 0.95 * wR + 0.2, 6),
                 mul(near ? [[-50, -144], [20, -144], [14, -118], [-16, -119], [-34, -104], [-40, -76], [-56, -78]] : [[36, -144], [82, -140], [76, -120], [60, -121], [47, -106]], '#6c6b93', 0.85, 5)], { local: '#f7f3ea', grain: 0.1 });
@@ -123,6 +124,7 @@
             soft(crease([[-43, -119], [-31, -130.5], [-14, -135], [3, -129.5], [14, -117]], 2.6), '#8a4a4a', 0.5, 1, H.face); soft(crease([[-40, -118], [-30, -129], [-14, -133], [2, -128], [11, -117]], 9), '#b07a72', 0.3, 5, H.face);
             soft(crease([[44, -120], [51, -131.5], [61, -135], [71.5, -128.5], [78, -115]], 2.3), '#8a4a4a', 0.45, 1, H.face); soft(crease([[45, -119], [52, -129], [61, -133], [70, -126], [76, -115]], 8), '#b07a72', 0.28, 5, H.face);
             line(g, T(lashN), 2.7, '#1c0d14', 0.95, 0.35, 0.2);
+            if (ck > 0.1) { const c = (n) => T(cheekLine(n).slice(5, -5).map(([x, y]) => [x, y + 0.6])); line(g, c(true), 2.1, '#6d3038', 0.75 * ck, 0.5, 0.2); beside(() => line(g, c(false), 1.8, '#6d3038', 0.7 * ck, 0.5, 0.2)); }
             beside(() => line(g, T(lashF.slice(Math.round(9 * bl))), 2.3, '#1c0d14', 0.95, 0.65, 0.2));
         } else {
             const lid = { local: '#cf9c8d' };
@@ -201,6 +203,14 @@
     }
     function mouth(f, g, h, lit, T, m, mul, l, { wR, gl }) {
         const k = h.mouth ?? 'shut', s = k === 'smile' ? 1 : 0;
+        if (k === 'grin') {      // the whole face: corners up in the cheeks, the upper teeth and the gap between the two in front
+            const lip = [[-9, -47, 1], [2, -40], [14, -37], [27, -36.4], [40, -38], [51, -42], [60, -49, 1]];
+            f(T([...lip, [55, -33], [44, -20], [28, -14.5], [12, -18.5], [-1, -30]]), '#2a0d16', [m([[4, -26], [16, -29], [28, -26], [40, -29], [50, -27], [40, -12], [26, -10], [12, -13]], '#a8443f', 0.95, 2.4)], { local: '#1b1b16', grain: 0 });
+            for (const [q, c] of [[[[-5, -45, 1], [3, -40.5], [6, -39.6, 1], [6.5, -33.5, 1], [0.5, -36]], '#d6c8ba'], [[[7, -39.4, 1], [14, -37.6], [21.5, -37, 1], [21, -27.5], [14, -27], [8, -29]], '#efe3d0'], [[[30.5, -37, 1], [37, -38], [43.5, -39.8, 1], [42.5, -29.5], [36.5, -27.6], [31, -28]], '#fbeed8'], [[[44.5, -40, 1], [50, -42], [56, -46, 1], [51, -36.5], [45, -34]], '#e4d4bf']]) f(T(q), c, [], { local: '#f7f3ea', grain: 0 });
+            line(g, T(lip.map(([x, y]) => [x, y])), 2.6, lit ? '#3a1420' : '#1b1b16', 0.95, 0.4, 0.2);
+            l([[-10, -56], [-15, -49], [-12, -40]], 1.9, '#6d3038', 0.55); l([[62, -57], [66.5, -50], [64, -42]], 1.7, '#6d3038', 0.5); l([[17, -9.5], [28, -7.5], [40, -10.5]], 1.6, '#7c3f4a', 0.4);
+            return;
+        }
         if (k === 'o' || k === 'pant') {
             const o = k === 'pant' ? 1 : 0;
             f(T([[11, -35, 1], [19, -39 - o], [29, -39 - o], [38, -35, 1], [34, -26 + 6 * o], [25, -22 + 8 * o], [15, -26 + 6 * o]]), '#2a0d16', [m([[12, -26 + 5 * o], [25, -30 + 5 * o], [38, -26 + 5 * o], [30, -13], [14, -13]], '#9a3c3c', 0.9, 2)], { local: '#1b1b16', grain: 0 });
