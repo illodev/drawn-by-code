@@ -196,7 +196,7 @@ const Deco = (() => {
     // The galga, or any dog in the light: → { c, b }. rot: how the picture will be turned, so
     // that the light stays where the floodlight is. light: towards the light, in the picture.
     function dog(A, d, s, o = {}) {
-        const b = sweep(Galga.build(d, s, { jacket: 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));
+        const b = sweep(Galga.build(d, s, { jacket: o.jacket ?? 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));
         const L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), H = turn([L[0], L[1], L[2] + 1], 0), UP = turn([-0.62, 0.42, 0.1], o.rot ?? 0), DN = turn([0.1, 1, 0.05], o.rot ?? 0);
         const teal = rgb('#3a93a0'), a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
         const c = Galga.paint(b, (i) => {
@@ -626,6 +626,7 @@ const Deco = (() => {
         g.globalAlpha = 1;
         // the muzzle: its shadow on the face, leather straps, a cage of wire
         const w = 0.92, cast = [-L[0] * 1.5, -L[1] * 1.6];
+        if (o.muzzle === false) { g.restore(); return c; }
         if (!lv) {
             g.save(); g.globalCompositeOperation = 'source-atop'; g.translate(...cast); soft(0.42, () => { g.strokeStyle = '#150d1c'; g.globalAlpha = 0.5; g.lineWidth = 1.2; for (const p of [...M.hoops, ...M.bars, M.nose]) { line(g, p); g.stroke(); } g.lineWidth = 2.6; for (const p of [M.strap, M.throat]) { line(g, p); g.stroke(); } }); g.restore();
             const under = cv(c.width, c.height), u = ctx(under); u.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); u.lineCap = 'butt'; u.lineJoin = 'round';

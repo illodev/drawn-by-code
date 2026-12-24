@@ -1,0 +1,32 @@
+// Renders the film (or a stretch of it) in parallel parts split by frame number, joins them,
+// checks the count and lays the song (private/song.mp3, never committed).
+//   node tools/film.mjs [--size 1280] [--from 0] [--to 260.0417] [--parts 24] [--jobs 3] [--out out/draft.mp4]
+// Each part is a page of its own (memory is given back between parts); parts already rendered with
+// the same code are kept, so that after a change in one section only its parts are rendered again.
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { openScene, parseArgs, findFfmpeg } from '../../../engine/browser.mjs';
+const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), { opt } = parseArgs(process.argv.slice(2), ['one']), size = Number(opt.size ?? 1280), FPS = 24, ff = findFfmpeg();
+const dir = path.join(HERE, 'out/parts'); fs.mkdirSync(dir, { recursive: true });
+const count = (f) => { try { return Number(execFileSync(ff.replace(/ffmpeg$/, 'ffprobe'), ['-v', 'error', '-count_packets', '-select_streams', 'v', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f]).toString().trim()); } catch { return 0; } };
+if (opt.part) { // a child: frames [a, b) into a file
+    const [a, b] = String(opt.part).split('-').map(Number), f = opt.out, S = await openScene(path.join(HERE, 'scene.js'), { size });
+    const enc = spawn(ff, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'veryfast', f + '.tmp.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok) => enc.on('close', ok));
+    for (let i = a; i < b; i++) { const d = Buffer.from(await S.page.evaluate((i) => { window.renderFrame(i); return document.getElementById('c').toDataURL('image/jpeg', 0.95).split(',')[1]; }, i), 'base64'); if (!enc.stdin.write(d)) await new Promise((ok) => enc.stdin.once('drain', ok)); }
+    enc.stdin.end(); await done;
+    for (;;) { const q = await S.page.evaluate(() => { const e = [...Store.fresh].slice(0, 4); for (const [k] of e) Store.fresh.delete(k); return e.map(([k, c]) => [k, c.toDataURL ? c.toDataURL('image/png').split(',')[1] : null]); }); if (!q.length) break; for (const [k, d] of q) if (d) { const t = path.join(HERE, 'out/store', `.${process.pid}`); fs.writeFileSync(t, Buffer.from(d, 'base64')); fs.renameSync(t, path.join(HERE, 'out/store', k + '.png')); } }
+    await S.close(); if (S.errors.length) console.log([...new Set(S.errors)].slice(0, 5).join('\n')); fs.renameSync(f + '.tmp.mp4', f); process.exit(0);
+}
+execFileSync('node', [path.join(HERE, 'tools/shot.mjs'), 'index']);
+const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.to ?? 260.0417) * FPS), n = Number(opt.parts ?? 24), cuts = Array.from({ length: n + 1 }, (_, i) => f0 + Math.round((f1 - f0) * i / n));
+const sig = crypto.createHash('md5'); for (const d of ['.', 'paint', 'cast', 'film']) for (const f of fs.readdirSync(path.join(HERE, d)).filter((f) => f.endsWith('.js')).sort()) sig.update(fs.readFileSync(path.join(HERE, d, f))); const id = sig.digest('hex').slice(0, 8);
+const parts = cuts.slice(0, -1).map((a, i) => ({ a, b: cuts[i + 1], f: path.join(dir, `${id}_${size}_${a}-${cuts[i + 1]}.mp4`) })), todo = parts.filter((p) => count(p.f) !== p.b - p.a);
+let k = 0; const t0 = Date.now(), run = async () => { while (todo.length) { const p = todo.shift(); for (let go = 0; go < 3; go++) { await new Promise((ok) => spawn('node', [fileURLToPath(import.meta.url), '--part', `${p.a}-${p.b}`, '--size', String(size), '--out', p.f], { stdio: ['ignore', fs.openSync(p.f + '.log', 'w'), fs.openSync(p.f + '.err', 'w')] }).on('close', ok)); if (count(p.f) === p.b - p.a) break; console.log(`again: ${p.a}-${p.b}`); } console.log(`${++k} parts, ${((Date.now() - t0) / 1000).toFixed(0)} s`); } };
+await Promise.all(Array.from({ length: Number(opt.jobs ?? 3) }, run));
+const list = path.join(dir, 'list.txt'), out = path.resolve(HERE, opt.out ?? 'out/draft.mp4'); fs.writeFileSync(list, parts.map((p) => `file '${p.f}'`).join('\n'));
+const song = path.join(HERE, 'private/song.mp3'), au = fs.existsSync(song) ? ['-ss', String(f0 / FPS), '-i', song, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k', '-t', String((f1 - f0) / FPS)] : [];
+execFileSync(ff, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, ...au, '-c:v', 'copy', '-movflags', '+faststart', out]);
+console.log(out, count(out), 'frames of', f1 - f0);

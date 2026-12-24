@@ -12,6 +12,8 @@ const Song = (() => {
         // bar n (fractions allowed: B(3.5) is its third beat), on a frame
         B: (n) => snap(B0 + n * BB), C: (n) => snap(C0 + n * CB),
         part: (t) => (t < snap(B0) ? 'A' : t < snap(C0) ? 'B' : 'C'),
+        // beats since the part began (B and C have a grid; A runs at its loose 82.5)
+        beats: (t) => (t < B0 ? t * 82.5 / 60 : t < C0 ? (t - B0) / (BB / 4) : (t - C0) / (CB / 4)),
         // 0 on each beat, up to 1 before the next
         beat: (t) => { const [o, L] = t < C0 ? [B0, BB / 4] : [C0, CB / 4], x = (t - o) / L; return x - Math.floor(x); },
         at: {

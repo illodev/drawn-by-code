@@ -1,0 +1,6 @@
+# Section a1 · the cell (gouache): A03 A04 A05 A08 A09 A10 · film/a1.js
+
+Six shots, 45 seconds of the film's slow third: the love between the two, before anything is taken away. The place is the approved gouache frame (`dev/gouache/scene.js`): bring its room into your file as reusable plates (wall, bars and door, floor, light shaft, props, jacket on its nail,
+muzzle on its hook as separate layers), so that A03 is that frame with life in it (breathing by swapping two or three drawings of ribs and flank, blinking eyes, an ear, dust in the shaft, the jacket's hem in a draught, a very slow push in with parallax),
+and the others look into the same room from nearer: A04 (their two heads, fill the frame), A05 (the wall, the jacket, the muzzle and her face crossed by an orange light that turns: twice, the second makes her head and ears rise), A08 (`pupFace`, the eyes open), A09 (`lieLick1–3`, `pupKissed`: the kiss, 6 s, the warmest picture of the film: moonlight on two heads, everything else falls into the dark;
+the licking slow, with rests; the puppy pushes into her), A10 (two or three quick cuts inside: the hand on the jacket (`handJacket`); the red cloth sweeps across the frame; close on her head as the wire muzzle shuts over it, her eye behind the wire). Chords fall every 2.9 s: `Song.at.chord` and after; let things happen on them.

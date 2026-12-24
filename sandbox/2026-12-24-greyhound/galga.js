@@ -336,7 +336,7 @@ const Galga = (() => {
     function build(name, s, o = {}) {
         const d = typeof name === 'string' ? D[name](o) : name, [bx, by, bw, bh] = d.box, w = Math.ceil(bw * s), h = Math.ceil(bh * s), n = w * h;
         const A = new Float32Array(n), NX = new Float32Array(n), NY = new Float32Array(n), NZ = new Float32Array(n).fill(1), AO = new Float32Array(n), FAR = new Float32Array(n);
-        const EAR = new Float32Array(n), CAP = new Float32Array(n), JAC = new Float32Array(n), NUM = new Float32Array(n), TRIM = new Float32Array(n);
+        const EAR = new Float32Array(n), CAP = new Float32Array(n), JAC = new Float32Array(n), NUM = new Float32Array(n), TRIM = new Float32Array(n), ID = new Uint8Array(n);
         const world = (g) => g.setTransform(s, 0, 0, s, -bx * s, -by * s);
         const mask = (fn) => { const c = cv(w, h), g = c.getContext('2d', { willReadFrequently: true }); world(g); fn(g); return c; };
         const poly = (p) => mask((g) => { g.beginPath(); closed(g, p); g.fill(); });
@@ -352,7 +352,7 @@ const Galga = (() => {
             T = alphaOf(mask((g) => { g.lineWidth = 3.4; g.beginPath(); closed(g, j.p); g.stroke(); g.beginPath(); closed(g, j.hole); g.stroke(); }));
             Nm = alphaOf(mask((g) => { const q = j.num; g.translate(q.x, q.y); g.rotate(q.rot); g.scale(q.k, q.k); (o.numeral ?? numeral)(g, o.number ?? 1); }));
         }
-        for (const part of d.parts) {
+        for (const [pi, part] of d.parts.entries()) {
             const c = poly(part.p), full = alphaOf(c);
             if (part.soft) { const g = c.getContext('2d', { willReadFrequently: true }); g.globalCompositeOperation = 'destination-out'; for (const [x, y, r] of part.soft) { const q = g.createRadialGradient(x, y, r * 0.35, x, y, r); q.addColorStop(0, '#000'); q.addColorStop(0.5, 'rgba(0,0,0,.62)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); } }
             const a = part.soft ? alphaOf(c) : full, B = blurred(c, (d.cell ? 3.2 : 5) * s), I = inflate(part.p, d.cell ?? 0.8), fl = part.flat ?? 0.15, isBody = part.n === 'body', isHead = part.n === 'skull' || part.n === 'jaw', far = part.far ?? 0;
@@ -376,10 +376,11 @@ const Galga = (() => {
                 AO[i] *= 1 - al; FAR[i] += (far - FAR[i]) * al; EAR[i] += ((part.mat === 'ear' ? 1 : 0) - EAR[i]) * al;
                 CAP[i] += ((part.mat === 'ear' ? 1 : own ? own[i] : isHead ? cap[i] : isBody ? Math.max(cap[i], spot[i]) : part.n === 'hind' ? spot[i] : 0) - CAP[i]) * al;
                 const jk = J && (isBody ? J[i] : 0); JAC[i] += (jk - JAC[i]) * al; if (J) { NUM[i] += ((isBody ? Nm[i] * J[i] : 0) - NUM[i]) * al; TRIM[i] += ((isBody ? T[i] * J[i] : 0) - TRIM[i]) * al; }
+                if (al > 0.5 || !ID[i]) ID[i] = pi + 1;   // which part is on top here
                 A[i] = A[i] + al * (1 - A[i]);
             }
         }
-        return { d, s, w, h, bx, by, A, NX, NY, NZ, AO, FAR, EAR, CAP, JAC, NUM, TRIM, world: (g) => { g.translate(-bx, -by); }, face: d.face };
+        return { d, s, w, h, bx, by, A, NX, NY, NZ, AO, FAR, EAR, CAP, JAC, NUM, TRIM, ID, world: (g) => { g.translate(-bx, -by); }, face: d.face };
     }
     // The features every paint draws over the shaded form, as paths in the drawing's units.
     // Each painter chooses its colours, widths and what it leaves out.
@@ -434,5 +435,5 @@ const Galga = (() => {
     }
     // Draws a painted canvas where the drawing's own units have been set up.
     const put = (g, b, c) => g.drawImage(c, b.bx, b.by, b.w / b.s, b.h / b.s);
-    return { D, build, paint, put, features, muzzle, closed, open, tube, place, head };
+    return { D, build, paint, put, features, muzzle, numeral, closed, open, tube, place, head, graft };
 })();

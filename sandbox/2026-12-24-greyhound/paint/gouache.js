@@ -267,19 +267,20 @@ const Gouache = (() => {
         jacket: ramp(['#1c0716', '#36091c', '#5e0c1f', '#8f1220', '#bd1a24', '#da3a34', '#ee6a50']),
     };
     // light(i, X, Y, b) → [value 0..1, warmth −1..1] at a pixel of the buffers. Returns the
-    // canvas for Galga.put. o: size (scale of the brushes, 1 = a dog 720 wide on 1600), seed.
+    // canvas for Galga.put. o: size (scale of the brushes, 1 = a dog 720 wide on 1600), seed;
+    // mats (per pixel: 3, 4… for a material of its own) with ramps (their colours by light).
     function dog(b, light, o = {}) {
         const { w, h, s } = b, n = w * h, S = sheet({ x: b.bx, y: b.by, w: b.w / s, h: b.h / s }, s, 'dog' + (o.seed ?? 0), o.k ?? 1.2), V = new Float32Array(n), W = new Float32Array(n), M = new Uint8Array(n);
         S.w = w; S.h = h; S.p = new Float32Array(n * 4);
         for (let i = 0; i < n; i++) {
             if (b.A[i] <= 0.002) continue;
             const q = light(i, b.bx + (i % w + 0.5) / s, b.by + (floor(i / w) + 0.5) / s, b);
-            V[i] = q[0]; W[i] = q[1]; M[i] = b.JAC[i] > 0.5 ? (b.NUM[i] > 0.5 || b.TRIM[i] > 0.5 ? 0 : 2) : b.CAP[i] > 0.5 ? 1 : 0;
+            V[i] = q[0]; W[i] = q[1]; M[i] = b.JAC[i] > 0.5 ? (b.NUM[i] > 0.5 || b.TRIM[i] > 0.5 ? 0 : 2) : b.CAP[i] > 0.5 ? 1 : o.mats ? o.mats[i] : 0;
         }
-        const z = o.size ?? 1, u = (o.k ?? 1.2) / s / z, face = b.face, e = face.P([[52, 12]])[0], fr = 62 * face.K * s, fx = (e[0] - b.bx) * s, fy = (e[1] - b.by) * s;
+        const z = o.size ?? 1, u = (o.k ?? 1.2) / s / z, face = b.face, e = face ? face.P([[52, 12]])[0] : [0, 0], fr = face ? 62 * face.K * s : -1, fx = (e[0] - b.bx) * s, fy = (e[1] - b.by) * s;
         const nearFace = (x, y) => hypot(x - fx, y - fy) < fr;
         const T = along(b.NX, b.NY, b.A, w, h, max(2, 5 * z * (o.k ?? 1.2) / 1.2), o.rest ?? 0), T2 = along(b.NX, b.NY, b.A, w, h, 1, o.rest ?? 0);
-        const F = { A: b.A, V, W, M, T, T2, ramps: [COAT.white, COAT.cinnamon, COAT.jacket], steps: o.steps ?? 7, broken: 0.5 };
+        const F = { A: b.A, V, W, M, T, T2, ramps: [COAT.white, COAT.cinnamon, COAT.jacket, ...(o.ramps ?? [])], steps: o.steps ?? 7, broken: 0.5 };
         work(S, F, [
             { w: 34 * u, l: 120 * u, gap: 0.42, dry: 0.15, snap: 0.8, tol: 0.2 },
             { w: 21 * u, l: 90 * u, err: 0.075, dry: 0.4, snap: 0.8, tol: 0.14 },
@@ -291,7 +292,7 @@ const Gouache = (() => {
             { w: 2.2 * u, l: 11 * u, err: 0.05, dry: 0.15, snap: 0.15, tol: 0.08, jit: 0.02, where: nearFace, fine: 1 },
             ...(o.extra ?? []),
         ]);
-        for (const which of face.pup === undefined ? [] : b.d.pupFace ? [undefined, 'pup'] : [undefined]) details(S, b, V, which, o);
+        for (const which of !face || face.pup === undefined ? [] : b.d.pupFace ? [undefined, 'pup'] : [undefined]) details(S, b, V, which, o);
         return { S, canvas: toCanvas(S, b.A) };
     }
     // What a small brush says last: eye, nose, lips, whiskers, toes. V: the light, so that a

@@ -154,7 +154,7 @@ const Cel = (() => {
             if (part.mat !== 'ear') for (const q of part.cap ?? (/^(skull|jaw)$/.test(part.n) ? d.cap : part.n === 'body' ? [...(d.cap ?? []), ...(d.spots ?? [])] : part.n === 'hind' ? d.spots : []) ?? []) fill(wg, q, hood);
             unit(wg); wg.globalCompositeOperation = 'destination-in'; wg.drawImage(cover[pi], 0, 0); pg.drawImage(work, 0, 0);
             // where the head melts into the neck the hood keeps its drawn edge
-            if (part.soft && /skull$/.test(part.n)) { clean(); wide(wg); fill(wg, part.p, '#000'); wg.globalCompositeOperation = 'source-in'; fill(wg, (part.cap ?? d.cap)[0], hood); unit(wg); pg.drawImage(work, 0, 0); }
+            if (part.soft && /skull$/.test(part.n) && (part.cap ?? d.cap)?.[0]) { clean(); wide(wg); fill(wg, part.p, '#000'); wg.globalCompositeOperation = 'source-in'; fill(wg, (part.cap ?? d.cap)[0], hood); unit(wg); pg.drawImage(work, 0, 0); }
         });
         // shadow shapes designed for the pose lie over the ones the light gives:
         // { p: contour, on: [part names], v: 0 lit · 1 shadow · 2 dark }
