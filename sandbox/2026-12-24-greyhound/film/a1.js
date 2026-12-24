@@ -508,7 +508,7 @@
         plane(g, cam, 2.2, () => show(g, L('shaft'), moonL)); plane(g, cam, 1.9, () => { g.globalAlpha = moonL; room.dust(g, env, t); g.globalAlpha = 1; });
         const low = Math.round(ease(5.7, 6.45, s) * 4) / 4 * 0.42; let m = low ? painting('mum-low', bent(low), MUM.k * k, (b) => room.moonDog(env, st(), b, MUM), '') : mum('awake', {}); const e = m.d.face.eye;
         if (eyes) m = patched(m, mum(eyes === 1 ? 'half' : 'shut', { eye: eyes === 1 ? 0.45 : 0 }), [[e[0], e[1], 9]]);
-        if (ear) m = patched(m, mum('ear', { ear: 'prick' }), [[e[0] - 24, e[1] - 17, 21]]);
+        if (ear) m = patched(m, mum('ear', { ear: 'prick' }), [[e[0] - 28, e[1] - 25, 37]]);   // wide enough for both ears, folded and pricked, tip and all
         plane(g, cam, MUM.z, () => { placed(g, MUM, () => breathing(g, m, { x: 168, w: 62, y: 196, a: 0.05 }, breath(t, 4.4))); show(g, L('tufts', { box: [MUM.x - 40, MUM.base - 130, 356 * MUM.k + 90, 190], tag: '-mum', st: () => ({ ...st(), tuft: [st().pairs[0][0], MUM, 520, 'tufts-mum'] }) })); });
         const p = pup('asleep', {});
         plane(g, cam, PUP.z, () => { placed(g, PUP, () => breathing(g, p, { x: 44, w: 30, y: 80, a: 0.075 }, breath(t, 2.3, 0.6) + 0.5 * pulse(s, 5.75, 0.25, 0.1, 0.5))); show(g, L('tufts', { box: [PUP.x - 40, PUP.base - 130, 136 * PUP.k + 90, 190], tag: '-pup', st: () => ({ ...st(), tuft: [st().pairs[1][0], PUP, 260, 'tufts-pup-'] }) })); });
@@ -589,8 +589,9 @@
         const st = FULLST(env), t = sh.t, V = V5, u = sh.u, cam = { d: 0.06 + 0.08 * u, x: 0.02 * u }, L = (w, o) => room.layer(w, env, { view: V.paint, st, ...o });
         // where the beam is on the wall (screen x), pass by pass
         const pass = (a, d) => (s < a || s > a + d ? null : -380 + 2560 * ((s - a) / d)), x = pass(0.02, 1.35) ?? pass(1.62, 1.5) ?? 9999;
-        const up = ease(1.86, 2.3, s), pose = Math.round(mix(0.62, -0.12, up) * 10) / 10 + (s > 0.5 && s < 1.4 ? -0.1 : 0);
-        const head = { ear: up > 0.55 ? 'prick' : up > 0.2 ? 'half' : 'back', eye: up > 0.3 ? 1.12 : 0.85 }, box = [96, -26, 280, 200], k = env.k * HER5.k;
+        // she comes in as A04 leaves her (head up, ears half), shrinks from the light when it reaches her, and at the second pass is up again
+        const up = ease(1.86, 2.3, s), duck = ease(0.18, 0.5, s), pose = Math.round((mix(mix(0.3, 0.62, duck), -0.12, up) - 0.1 * ease(1.0, 1.3, s) * (1 - up)) * 10) / 10;
+        const head = { ear: up > 0.55 ? 'prick' : up > 0.2 || duck < 0.5 ? 'half' : 'back', eye: up > 0.3 ? 1.12 : duck < 0.5 ? 1 : 0.85 }, box = [96, -26, 280, 200], k = env.k * HER5.k;
         const her = (how, h = {}) => { const d = bent(pose, { ...head, ...h }); d.box = box; return painting('siren-' + how, d, k, how === 'lit' ? (b) => orangeDog(env, b) : (b) => room.moonDog(env, FULLST(env)(), b, MUM, { near: 2 }), how === 'lit' ? orangeDog.toString() : ''); };
         const wall = (q, mode, bx) => through(q, V, () => {
             plane(q, cam, WALL.z, () => { show(q, L('gate', { mode })); show(q, L('walls', { mode })); });
@@ -649,7 +650,7 @@
         const t = sh.t, u = sh.u, K = Galga.KISS?.lie ?? [163, 2], c = [328, 100], k = 7.7, cam = 0.985 + 0.075 * u;
         // the moon comes from above, behind her; its light is lost a head's length away from the kiss
         const light = (toHer) => (b) => { const n = b.w * b.h, mats = new Uint8Array(n); for (let i = 0; i < n; i++) mats[i] = b.CAP[i] > 0.5 ? 4 : 3; const cn = G.dog({ ...b, CAP: new Float32Array(n) }, (i, X, Y) => { const [x, y, f] = toHer(X, Y), nx = b.NX[i] * f, v = -0.42 * nx - 0.8 * b.NY[i] + 0.42 * b.NZ[i], d = Math.hypot((x - c[0]) / 1.5, y - c[1] + 8), q = 0.3 + 0.7 * sm(92, 26, d); return [cl((0.12 + 0.9 * sm(-0.1, 0.85, v) - 0.32 * b.AO[i] + 0.1 * Math.max(0, nx * f)) * q, 0.02, 1), 0]; }, { k: env.k, mats, ramps: KISSRAMP }).canvas; if (b.d.marks) Cast.marks(cn, b, b.d, 'gouache'); return cn; };
-        const dep = light.toString() + c, mum = (n, head) => { const d = Galga.D['lieLick' + n]({ head }); d.box = [196, 22, 200, 190]; if (n === 2) d.marks = []; return painting('kiss-mum' + n, d, k * env.k * 1.05, light((x, y) => [x, y, 1]), dep + JSON.stringify(d.marks ?? 0)); };
+        const dep = light.toString() + c, mum = (n, head) => { const d = Galga.D['lieLick' + n]({ head }); d.box = [196, 22, 200, 190]; if (n === 2) d.marks = []; else d.parts.find((q) => q.n === 'jaw').p = d.face.jaw([[28, 30], [42, 28], [58, 27], [72, 28], [85, 29], [88.5, 34], [85, 39.4], [77, 42.4], [66, 42], [55, 39.4], [46, 35.4], [36, 33]]); /* with the mouth shut its back end stays inside the cheek */ return painting('kiss-mum' + n, d, k * env.k * 1.05, light((x, y) => [x, y, 1]), dep + JSON.stringify(d.marks ?? 0)); };
         const pd = [Galga.D.pupKissed(), (Galga.D.pupKissed2 ?? Galga.D.pupKissed)(), Galga.D.pupKissed({ head: { eye: 1.1 } }), Galga.D.pupKissed({ head: { eye: 0.45 } })], pup = pd.map((d, i) => painting('kiss-pup' + i, d, k * env.k * 1.05, light((x, y) => [213 + K[0] - (x - d.at[0]), 208 + K[1] + y - d.at[1], -1]), dep));
         // each lick: down to the cheek, the tongue goes up it, away; the last one ends with her eyes shut and her muzzle resting there
         let f = 0, push = 0; for (const [a, l] of LICKS) { const q = (s - a) / l; if (q > 0 && q < 1) f = q < 0.14 ? 1 : q < 0.52 ? 2 : q < 0.84 ? 3 : 1; push = Math.max(push, pulse(s, a + l * 0.12, l * 0.35, 0.15, l * 0.7)); }
@@ -716,7 +717,7 @@
         const wire = (p, w, a, b) => { const q = Galga.open(p.map(([x, y]) => [x * 11, y * 11]), 8); G.line(S, q.map(([x, y]) => [x - 2, y + 4]), w + 6, G.hex('#0c0d18'), { dry: 0.05, wob: 0.3 }); G.line(S, q, w, G.hex(a), { dry: 0.1, wob: 0.3 }); G.line(S, q.map(([x, y]) => [x + 2, y - 3]), w * 0.36, G.hex(b), { dry: 0.55, wob: 0.3 }); };
         if (!near) { for (const h of M.hoops) wire(h.map(([x, y], i) => [i === 1 || i === 2 ? x - 11 : x, y]), 8, '#1c2836', '#3c4a56'); wire([[54, 6], [72, 9], [90, 14], [108, 24]], 7, '#1c2836', '#3c4a56'); return; }
         for (const b of M.bars) wire(b, 14, '#5b6470', '#f0d6a4'); for (const h of M.hoops) wire(h, 15, '#6f7780', '#ffe6b4'); wire(M.nose, 16, '#83868a', '#fff0c8');
-        for (const [x, y] of [[53, 8], [51, 46]]) { G.line(S, [[x * 11 - 22, y * 11 - 16], [x * 11 + 14, y * 11 - 12], [x * 11 + 14, y * 11 + 20], [x * 11 - 22, y * 11 + 18], [x * 11 - 22, y * 11 - 16]], 9, G.hex('#a88a4e'), { dry: 0.15 }); }
+        for (const [x, y] of [[57, 9.4], [51, 46]]) { G.line(S, [[x * 11 - 22, y * 11 - 16], [x * 11 + 14, y * 11 - 12], [x * 11 + 14, y * 11 + 20], [x * 11 - 22, y * 11 + 18], [x * 11 - 22, y * 11 - 16]], 9, G.hex('#a88a4e'), { dry: 0.15 }); }
     };
     // leather: drawn again each time, for it moves; units of her head
     function leather(g, pts, w) { const p = Galga.open(pts, 10), tr = (dx, dy) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x + dx, y + dy) : g.moveTo(x + dx, y + dy))); g.stroke(); }; g.lineCap = 'round'; g.lineJoin = 'round'; for (const [c, lw, dx, dy, a] of [['#0d0b16', w + 0.9, -0.15, 0.5, 0.9], ['#4a2a22', w, 0, 0, 1], ['#7a4a30', w * 0.62, 0.1, -0.35, 1], ['#b67c4c', w * 0.16, 0.2, -w * 0.3, 0.9]]) { g.strokeStyle = c; g.lineWidth = lw; g.globalAlpha = a; tr(dx, dy); } g.globalAlpha = 1; g.setLineDash([0.9, 1.1]); g.strokeStyle = '#d9b07a'; g.lineWidth = 0.3; tr(0.1, w * 0.26); g.setLineDash([]); }
@@ -737,6 +738,8 @@
     }
     // her by the gate's light: from the right, warm; the side away from it violet
     const gateDog = (env) => (b) => { const n = b.w * b.h, mats = new Uint8Array(n); for (let i = 0; i < n; i++) mats[i] = b.JAC?.[i] > 0.5 ? (Math.max(b.NUM?.[i] ?? 0, b.TRIM?.[i] ?? 0) > 0.5 ? 3 : 5) : b.CAP[i] > 0.5 ? 4 : 3; const c = G.dog({ ...b, CAP: new Float32Array(n) }, (i) => { const v = 0.78 * b.NX[i] - 0.42 * b.NY[i] + 0.34 * b.NZ[i]; return [cl(0.2 + 0.72 * sm(-0.25, 0.85, v) - 0.34 * b.AO[i] - 0.16 * b.FAR[i], 0.02, 1), 0]; }, { k: env.k, mats, ramps: [KISSRAMP[0], KISSRAMP[1], RED] }).canvas; if (b.d.marks) Cast.marks(c, b, b.d, 'gouache'); return c; };
+    // his other hand: a fist round the front hoop of the cage (the hand of the lever without its bar)
+    const cageGrip = (() => { const d = Galga.D.handLever2(); return { ...d, name: 'cageGrip', parts: d.parts.filter((q) => q.n !== 'bar') }; })();
     function a10muzzle(g, s, env, t) {
         const k = 9 * (1 + 0.035 * (s - CUT.c)), come = cl((s - 2.1) / (CUT.shut - 2.1)), away = 1 - come ** 1.7, hit = pulse(s, CUT.shut, 0.05, 0.02, 0.34), tight = ease(2.76, 2.96, s);
         const h = s < 2.3 ? { ear: 'half', eye: 1 } : s < CUT.shut ? { ear: 'half', eye: 1.15 } : s < CUT.shut + 0.14 ? { ear: 'back', eye: 0 } : { ear: 'back', eye: 0.8 };
@@ -747,13 +750,15 @@
         const cage = (n) => { const L = card('cage' + n, env, cageCard(n), box); head(() => { g.translate(X, Y); g.rotate(0.16 * away); g.drawImage(L.c, box[0] / 11, box[1] / 11, box[2] / 11, box[3] / 11); }); };
         cage(0); g.drawImage(her.c, d.box[0], d.box[1], d.box[2], d.box[3]); cage(1);
         // the strap hangs from the cage, swings up as it shuts, is caught and drawn tight behind the ears
-        const up = ease(2.5, 2.74, s), T = g.getTransform(), end = [mix(mix(22 + X, 4, up), -15, tight), mix(mix(48 + Y + 5 * Math.sin(s * 14) * (1 - up), 20, up), -13, tight)];
-        head(() => { leather(g, [[53 + X, 8 + Y], [mix(mix(44, 40, up) + X, 36, tight), mix(mix(24, 22, up) + Y, 12.4, tight)], [mix(mix(31, 22, up) + X, 16, tight), mix(mix(38, 26, up) + Y, 5, tight)], end], 3.8); if (tight > 0.5) leather(g, [[50, 47], [30, 47], [10, 43], [-6, 29], [-11, 8]], 3.6); });
-        const pt = ([x, y]) => { const [w] = P([[x, y]]), W = T.transformPoint(new DOMPoint(w[0], w[1])); return [W.x / env.k, W.y / env.k]; }, A = pt(end), ra = 0.16 * away, B = pt([X + 97 * Math.cos(ra) - 12 * Math.sin(ra), Y + 97 * Math.sin(ra) + 12 * Math.cos(ra)]);
+        const up = ease(2.5, 2.74, s), T = g.getTransform(), end = [mix(mix(22 + X, 4, up), -24, tight), mix(mix(48 + Y + 5 * Math.sin(s * 14) * (1 - up), 20, up), -15, tight)];
+        head(() => { leather(g, [[57.4 + X, 9.4 + Y], [mix(mix(44, 40, up) + X, 36, tight), mix(mix(24, 22, up) + Y, 12.4, tight)], [mix(mix(31, 22, up) + X, 14, tight), mix(mix(38, 26, up) + Y, 4, tight)], end], 3.8); if (tight > 0.5) leather(g, [[50, 47], [30, 47], [10, 43], [-7, 29], [-14, 8], end], 3.6); });
+        // both straps go in under the ear and come out behind it, where he holds them
+        if (h.ear === 'back') { const E = d.parts.find((q) => q.n === 'ear').p; g.save(); g.beginPath(); Galga.closed(g, E); g.clip(); g.drawImage(her.c, d.box[0], d.box[1], d.box[2], d.box[3]); g.restore(); }
+        const pt = ([x, y]) => { const [w] = P([[x, y]]), W = T.transformPoint(new DOMPoint(w[0], w[1])); return [W.x / env.k, W.y / env.k]; }, A = pt(end), ra = 0.16 * away, B = pt([X + 100 * Math.cos(ra) - 24 * Math.sin(ra), Y + 100 * Math.sin(ra) + 24 * Math.cos(ra)]);
         g.restore();
-        const hand = Cast.dog('gouache', 'handJacket', { k: 8, light: [0.72, -0.5, 0.48] }), handR = Cast.dog('gouache', 'handJacket', { k: 8, light: [-0.6, -0.5, 0.5], level: 0.08 }), leave = ease(CUT.shut + 0.2, CUT.shut + 0.6, s), grab = 1 - ease(2.4, 2.72, s);
+        const hand = Cast.dog('gouache', 'handJacket', { k: 8, light: [0.72, -0.5, 0.48] }), handR = Cast.dog('gouache', cageGrip, { k: 8, light: [0.5, -0.5, 0.5], level: 0.08 }), leave = ease(CUT.shut + 0.2, CUT.shut + 0.6, s), grab = 1 - ease(2.4, 2.72, s);
         if (grab < 1) Cast.put(g, hand, A[0] - 420 * grab, A[1] - 420 * grab, 8, { rot: 0.05, mul: ['#b08a90', 0.6] });
-        Cast.put(g, handR, B[0] + 700 * leave, B[1] - 420 * leave, 8, { flip: true, rot: 0.16 - 0.1 * leave, mul: ['#ffd2a0', 0.5] });
+        Cast.put(g, handR, B[0] + 900 * leave, B[1] + 120 * leave, 8, { rot: -1.05 + 0.2 * leave, mul: ['#ffd2a0', 0.5] });
     }
     function a10eye(g, s, env, t) {
         const q = s - CUT.d, close = ease(0.36, 0.84, q), lid = q > 0.14 && q < 0.36 ? (q < 0.19 || q > 0.3 ? 0.5 : 0) : 1, look = [0.25 + 0.1 * Math.sin(t * 3), 0.05], size = 800 * (1 + 0.05 * q), x = 780 + 10 * q, y = 452;

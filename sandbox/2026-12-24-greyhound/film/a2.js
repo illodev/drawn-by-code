@@ -554,14 +554,38 @@
     // ==== A11 · she is taken away ===================================================================
     // Far to near: night in the arch · cells · corridor · shadows · man · lead · mother · straw on our side · gate · puppy.
     const CAM11 = { F: 1030, VX: 780, VY: 56, cx: 0, eye: 0.86, cz: 1.2, fine: 1 }, B11 = [-40, -40, 1680, 980];
-    const legsBack = { name: 'legsBack', box: [-96, -500, 180, 508], at: [0, 0], mats: { suit: '#262a40' }, parts: [
-        { n: 'sleeve', mat: 'suit', p: [[-86, -510], [-52, -510], [-50, -400], [-54, -300], [-56, -262], [-76, -262], [-82, -300]], flat: 0.2 }, { n: 'cuff', mat: 'shirt', p: [[-76, -266], [-55, -266], [-56, -255], [-75, -255]], flat: 0.3 }, { n: 'fist', mat: 'skin', p: [[-76, -256], [-56, -256], [-53, -242], [-57, -228], [-70, -226], [-78, -238]], flat: 0.1 },
-        { n: 'soleL', mat: 'sole', p: [[-43, -10], [-13, -10], [-12, 0, 1], [-44, 0, 1]], flat: 0.5 }, { n: 'shoeL', mat: 'leather', p: [[-44, -34], [-12, -34], [-9, -18], [-11, -7], [-45, -7], [-47, -18]], flat: 0.1 },
-        { n: 'legL', mat: 'suit', p: [[-56, -345], [0, -345], [-3, -250], [-7, -150], [-6, -60], [-5, -20], [-20, -15], [-36, -16], [-51, -20], [-51, -60], [-52, -150], [-57, -250]], flat: 0.1, bumps: [[-28, -170, 16, 9, 0.2, -3], [-30, -30, 18, 4, 0.1, -2.5], [-24, -44, 18, 4, -0.15, 2]] },
-        { n: 'legR', mat: 'suit', p: [[-2, -345], [56, -345], [57, -250], [54, -170], [52, -110], [50, -66], [34, -58], [16, -62], [8, -110], [5, -170], [2, -250]], flat: 0.1, bumps: [[30, -176, 18, 10, -0.2, 3.4], [32, -80, 18, 5, -0.1, -2.6]] },
-        { n: 'coat', mat: 'suit', p: [[-66, -510], [66, -510], [68, -400], [66, -290], [60, -266], [5, -260], [1, -330], [-3, -260], [-60, -266], [-66, -290], [-68, -400]], flat: 0.12, bumps: [[-34, -300, 22, 26, 0.1, 2.4], [34, -300, 22, 26, -0.1, 2.4]] },
-        { n: 'soleR', mat: 'sole', p: [[18, -72], [32, -76], [46, -71], [48, -48], [46, -22], [40, -8], [30, -5], [21, -10], [16, -28], [15, -50]], flat: 0.45 }, { n: 'heelR', mat: 'leather', p: [[18, -73], [32, -77], [46, -72], [47, -53], [17, -53]], flat: 0.5 } ],
-        marks: [...[[-72, -231], [-66.5, -229], [-61, -229.5]].map(([x, y]) => ({ line: [[x + 0.6, y - 16], [x - 0.6, y - 7], [x + 0.4, y]], w: 0.9, c: 'ink', a: 0.6 })), { line: [[-55, -253], [-56.5, -243], [-61, -236]], w: 1.1, c: 'ink', a: 0.55 }, { line: [[-28, -258], [-29, -170], [-28, -26]], w: 1.4, c: 'light', a: 0.18 }, { line: [[30, -258], [31, -180], [33, -76]], w: 1.4, c: 'light', a: 0.14 }, { line: [[20, -40], [32, -37], [46, -41]], w: 1, c: 'ink', a: 0.5 }] };
+    // Him from behind. Coat, sleeve and the hand with the lead never change side: only the legs walk. `ph` 0..5: he pushes
+    // off, the lifted foot passes the other, its heel comes down in front; then the same with the other leg.
+    const manBack = (ph) => {
+        const st = ph % 3, m = ph < 3 ? 1 : -1, up = [0, -5, 1][st], sw = [0, 1.5, 0][st] * m;
+        const STANCE = [
+            { n: 'sole', mat: 'sole', p: [[-43, -10], [-13, -10], [-12, 0, 1], [-44, 0, 1]], flat: 0.5 }, { n: 'shoe', mat: 'leather', p: [[-44, -34], [-12, -34], [-9, -18], [-11, -7], [-45, -7], [-47, -18]], flat: 0.1 },
+            { n: 'leg', mat: 'suit', p: [[-56, -345], [0, -345], [-3, -250], [-7, -150], [-6, -60], [-5, -20], [-20, -15], [-36, -16], [-51, -20], [-51, -60], [-52, -150], [-57, -250]], flat: 0.1, bumps: [[-28, -170, 16, 9, 0.2, -3], [-30, -30, 18, 4, 0.1, -2.5], [-24, -44, 18, 4, -0.15, 2]] }];
+        const LEGS = [
+            // the foot that leaves the ground: its sole turned to us
+            [...STANCE, { n: 'leg2', mat: 'suit', p: [[-2, -345], [56, -345], [57, -250], [54, -170], [52, -110], [50, -66], [34, -58], [16, -62], [8, -110], [5, -170], [2, -250]], flat: 0.1, bumps: [[30, -176, 18, 10, -0.2, 3.4], [32, -80, 18, 5, -0.1, -2.6]] },
+                { n: 'sole2', mat: 'sole', p: [[18, -72], [32, -76], [46, -71], [48, -48], [46, -22], [40, -8], [30, -5], [21, -10], [16, -28], [15, -50]], flat: 0.45 }, { n: 'heel2', mat: 'leather', p: [[18, -73], [32, -77], [46, -72], [47, -53], [17, -53]], flat: 0.5 }],
+            // passing: close to the other, the knee ahead, the heel a hand above the ground
+            [{ n: 'sole2', mat: 'sole', p: [[5, -34], [33, -36], [34, -27, 1], [5, -25, 1]], flat: 0.5 }, { n: 'heel2', mat: 'leather', p: [[4, -60], [34, -62], [37, -46], [35, -34], [4, -32], [1, -44]], flat: 0.1 },
+                { n: 'leg2', mat: 'suit', p: [[-4, -345], [56, -345], [55, -250], [50, -180], [44, -110], [41, -54], [26, -46], [10, -46], [-2, -52], [-3, -110], [-1, -180], [0, -250]], flat: 0.1, bumps: [[26, -186, 20, 12, -0.2, 4], [22, -66, 18, 5, -0.1, -2.6], [22, -82, 18, 5, 0.12, 2]] }, ...STANCE],
+            // the heel comes down ahead of him, so a little higher in the picture; the other heel is leaving the ground
+            [{ n: 'sole2', mat: 'sole', p: [[17, -22], [43, -22], [43, -14, 1], [18, -14, 1]], flat: 0.5 }, { n: 'heel2', mat: 'leather', p: [[15, -44], [44, -44], [47, -30], [45, -20], [16, -20], [13, -30]], flat: 0.1 },
+                { n: 'leg2', mat: 'suit', p: [[-2, -345], [56, -345], [57, -250], [54, -170], [51, -90], [49, -34], [36, -28], [22, -28], [9, -34], [8, -90], [5, -170], [2, -250]], flat: 0.1, bumps: [[30, -166, 18, 9, -0.2, -3], [30, -44, 18, 4, 0.1, -2.5]] },
+                { n: 'leg', mat: 'suit', p: [[-56, -345], [0, -345], [-3, -250], [-7, -150], [-8, -90], [-9, -46], [-22, -40], [-36, -40], [-49, -46], [-51, -90], [-53, -150], [-57, -250]], flat: 0.1, bumps: [[-28, -170, 16, 9, 0.2, 3], [-30, -56, 18, 4, 0.1, -2.5]] },
+                { n: 'sole', mat: 'sole', p: [[-43, -48], [-29, -50], [-15, -48], [-12, -32], [-13, -14], [-18, -3], [-30, 0], [-40, -3], [-45, -14], [-46, -32]], flat: 0.45 }, { n: 'shoe', mat: 'leather', p: [[-43, -50], [-29, -53], [-15, -50], [-13, -31], [-45, -31]], flat: 0.5 }],
+        ][st].map((q) => ({ ...q, p: q.p.map(([x, y, c]) => (c ? [x * m, y, c] : [x * m, y])), bumps: q.bumps?.map(([x, y, a, b, r, h]) => [x * m, y, a, b, -r * (m < 0 ? 1 : -1), h]) }));
+        const T = (pts) => pts.map(([x, y]) => [x + sw, y + up]), crease = [[-258, -170, -26], [-258, -170, -26], [-258, -170, -56]][st], crease2 = [[-258, -180, -76], [-258, -180, -60], [-258, -170, -42]][st];
+        return { name: 'manBack' + ph, box: [-96, -520, 192, 528], at: [0, 0], mats: { suit: '#262a40' }, parts: [
+            { n: 'sleeve', mat: 'suit', p: T([[-86, -510], [-52, -510], [-50, -400], [-54, -300], [-56, -262], [-76, -262], [-82, -300]]), flat: 0.2 }, { n: 'cuff', mat: 'shirt', p: T([[-76, -266], [-55, -266], [-56, -255], [-75, -255]]), flat: 0.3 }, { n: 'fist', mat: 'skin', p: T([[-76, -256], [-56, -256], [-53, -242], [-57, -228], [-70, -226], [-78, -238]]), flat: 0.1 }, ...LEGS,
+            { n: 'coat', mat: 'suit', p: T([[-66, -510], [66, -510], [68, -400], [66, -290], [60, -266], [5, -260], [1, -330], [-3, -260], [-60, -266], [-66, -290], [-68, -400]]), flat: 0.12, bumps: [[-34, -300, 22, 26, 0.1, 2.4], [34, -300, 22, 26, -0.1, 2.4]] }],
+        marks: [...[[-72, -231], [-66.5, -229], [-61, -229.5]].map(([x, y]) => ({ line: T([[x + 0.6, y - 16], [x - 0.6, y - 7], [x + 0.4, y]]), w: 0.9, c: 'ink', a: 0.6 })), { line: T([[-55, -253], [-56.5, -243], [-61, -236]]), w: 1.1, c: 'ink', a: 0.55 },
+            { line: crease.map((y, i) => [m * [-28, -29, -28][i], y]), w: 1.4, c: 'light', a: 0.18 }, { line: crease2.map((y, i) => [m * [30, st === 1 ? 26 : 31, st === 1 ? 20 : 31][i], y]), w: 1.4, c: 'light', a: 0.14 }, ...(st === 0 ? [{ line: [[20 * m, -40], [32 * m, -37], [46 * m, -41]], w: 1, c: 'ink', a: 0.5 }] : [])] };
+    };
+    // her between two steps: both hind feet near the ground, one going past the other (the lifted legs of the two drawings, let down)
+    const awayPass = (() => {
+        const o = { jacket: '#c8161d' }, a = Galga.D.away1(o), b = Galga.D.away2(o), down = (h, hock, foot, d) => { const f = (y) => (y < hock ? y : y < foot - 9 ? hock + (y - hock) * (foot - 9 + d - hock) / (foot - 9 - hock) : y + d); return { ...h, p: h.p.map(([x, y, c]) => (c ? [x, f(y), c] : [x, f(y)])), bumps: h.bumps?.map(([x, y, ...q]) => [x, f(y), ...q]) }; };
+        const L = down(a.parts.find((q) => q.n === 'hindL'), 201, 242, 34), R = down(b.parts.find((q) => q.n === 'hindR'), 200, 239, 26); return { ...a, name: 'awayPass', parts: a.parts.map((q) => (q.n === 'hindL' ? L : q.n === 'hindR' ? R : q)), marks: [] };
+    })();
     const paintGate11 = (g, k) => {
         const S = sheet([-60, -60, 1720, 1020], k, 'gate11'), r = S.r, P = eyeOf(CAM11), z = CAM11.cz + 1.2, y0 = P(0, 0.02, z)[1], yR = P(0, 0.234, z)[1];
         const bar = (x, w) => { const p = [[x, -60], [x + (r() - 0.5) * 5, 400], [x, y0 + 4]]; G.line(S, p, w, IRON(0.05), { dry: 0.06, wob: 0.15 }); const sd = x < 780 ? 1 : -1; G.line(S, p.map(([a, b]) => [a + sd * w * 0.32, b]), w * 0.24, WARM(0.62 - abs(x - 780) * 0.0003), { dry: 0.75 }); };
@@ -587,11 +611,11 @@
         const go = (S, X, z, ku, flip, dark, sway, side) => { const f = CAM11.F / (z - CAM11.cz), [x, y] = P(X, 0, z), kk = ku * f, L = 1.98, D = LAMP[2] - z, h = cl(abs(D) / 1.6, 0.12, 1.5);
             Cast.shadow(g, S, x + sway, y, kk, { flip, lean: (X - LAMP[0]) * 0.28 * (D > 0 ? 1 : 0.4), lay: D > 0 ? h * 0.38 : -min(0.1, h * 0.2), alpha: 0.5, color: '#070c18' });
             return () => dusk(g, S, x + sway, y, kk, { flip }, '#33405e', dark); };
-        const zm = walk + 0.12, zd = walk, dm = cl(0.86 - 1.3 * lit(zm), 0.12, 0.86), dd = cl(0.72 - 1.3 * lit(zd), 0.05, 0.72), hp = floor(s / 0.727) % 2 === 1, dp = floor(s / 0.24) % 4;
-        const man = dog(legsBack, { k: 2, light: [0, -0.8, 0.55], level: 0.02 }), mum = maybe(['away1', 'away2', 'away1', 'away2'][dp], { k: 2.1, pose: { jacket: '#c8161d' }, light: [0.1, -0.8, 0.5], level: 0.08 });
-        const fm = CAM11.F / (zm - CAM11.cz), a = go(man, 0.42, zm, 0.0032, hp, dm, 5 * sin(s * 4.3)), b = mum ? go(mum, -0.12, zd, U * 0.86, dp > 1, dd, 4 * sin(s * 8.6)) : () => {};
+        const zm = walk + 0.12, zd = walk, dm = cl(0.86 - 1.3 * lit(zm), 0.12, 0.86), dd = cl(0.72 - 1.3 * lit(zd), 0.05, 0.72), ph = floor(s / 0.25 + 1e-4) % 6, sway = 4 * sin(s * PI / 0.75 + 0.6), dp = floor(s / 0.1875 + 1e-4) % 4;
+        const man = dog(manBack(ph), { k: 2, light: [0, -0.8, 0.55], level: 0.02 }), mum = dog(['away1', awayPass, 'away2', awayPass][dp], { k: 2.1, pose: { jacket: '#c8161d' }, light: [0.1, -0.8, 0.5], level: 0.08 });
+        const fm = CAM11.F / (zm - CAM11.cz), a = go(man, 0.62, zm, 0.0032, false, dm, sway), b = mum ? go(mum, -0.12, zd, U * 0.86, false, dd, 4 * sin(s * 8.6)) : () => {};
         a();
-        const hnd = [P(0.42, 0, zm)[0] + (hp ? 66 : -66) * 0.0032 * fm, P(0, 0.76, zm)[1]], nk = P(-0.12, 0.7, zd), fd = CAM11.F / (zd - CAM11.cz); g.strokeStyle = '#1a1218'; g.lineWidth = max(1.6, 0.016 * fd); g.lineCap = 'round'; g.beginPath(); g.moveTo(...hnd); g.quadraticCurveTo((hnd[0] + nk[0]) / 2, (hnd[1] + nk[1]) / 2 + 0.012 * fd, nk[0] + 0.03 * fd, nk[1]); g.stroke();
+        const hnd = [P(0.62, 0, zm)[0] + sway - 65 * 0.0032 * fm, P(0, 0, zm)[1] - 240 * 0.0032 * fm], nk = P(-0.12, 0.7, zd), fd = CAM11.F / (zd - CAM11.cz); g.strokeStyle = '#1a1218'; g.lineWidth = max(1.6, 0.016 * fd); g.lineCap = 'round'; g.beginPath(); g.moveTo(...hnd); g.quadraticCurveTo((hnd[0] + nk[0]) / 2, (hnd[1] + nk[1]) / 2 + 0.012 * fd, nk[0] + 0.03 * fd, nk[1]); g.stroke();
         b();
         Store.show(g, near); Store.show(g, gate);
         // the puppy: up at the bars, a dark back with the corridor's light round it; it stretches, and stretches again
@@ -652,6 +676,15 @@
     }
     // the skirts of his jacket, over the legs: they go out of the picture at the top
     const coatSide = { name: 'coatSide', box: [-110, -300, 220, 380], at: [0, 0], mats: { suit: '#262a40' }, parts: [{ n: 'back', mat: 'suit', p: [[-70, -310], [40, -310], [52, -120], [50, 40], [40, 62, 1], [-20, 66], [-66, 52, 1], [-74, -60], [-72, -200]], flat: 0.12, bumps: [[-30, 10, 16, 40, 0.1, 2.6], [20, -10, 14, 44, -0.1, -2]] }, { n: 'front', mat: 'suit', p: [[10, -310], [64, -310], [74, -160], [78, 20], [66, 50], [44, 60, 1], [34, 20], [22, -140]], flat: 0.15 }, { n: 'flap', mat: 'suit', p: [[-26, -64, 1], [26, -72, 1], [28, -44, 1], [-24, -36, 1]], flat: 0.4 }], marks: [{ line: [[-46, 54], [-48, -20], [-44, -90]], w: 1.4, c: 'ink', a: 0.6 }, { line: [[34, 20], [22, -140], [12, -300]], w: 1.2, c: 'light', a: 0.2 }] };
+    // The straps of the muzzle meet behind her head: the lower one goes up to the nape, and the ear lies over both.
+    // S: the drawing with its muzzle, bare: the same without (the ear is taken from it)
+    const lacedOf = new Map(), laced = (S, bare_, pose, head) => {
+        if (!S || !bare_) return S; let v = lacedOf.get(S.c); if (v) return v;
+        const d = Galga.D[pose]({ head }), P = d.face.P, c = document.createElement('canvas'), k = S.c.width / S.box[2], up = Galga.open(P([[-10.4, 12], [-11.6, 6], [-12, 0], [-9, -6]]), 6); c.width = S.c.width; c.height = S.c.height; const q = c.getContext('2d');
+        q.drawImage(S.c, 0, 0); q.setTransform(k, 0, 0, k, -S.box[0] * k, -S.box[1] * k); q.strokeStyle = '#2a1c1c'; q.lineWidth = 2.2; q.lineCap = q.lineJoin = 'round'; q.beginPath(); up.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.stroke();
+        q.beginPath(); Galga.closed(q, d.parts.find((e) => e.n === 'ear').p); q.clip(); q.drawImage(bare_.c, S.box[0], S.box[1], S.box[2], S.box[3]);
+        lacedOf.set(S.c, (v = { ...S, c })); return v;
+    };
     // where a slanted line crosses her neck in a drawing: the two ends of the collar, in its units
     const necks = new Map(), neckOf = (pose) => { let v = necks.get(pose); if (!v) { const ys = []; for (const q of Galga.D[pose]().parts) { if (!/body|neck|chest|trunk/.test(q.n)) continue; q.p.forEach((a, i) => { const b = q.p[(i + 1) % q.p.length], f = ([x, y]) => x - (312 + (y - 40) * 0.3), u = f(a), w = f(b); if (u * w <= 0 && u !== w) ys.push(a[1] + (b[1] - a[1]) * u / (u - w)); }); } const y0 = min(...ys, 200), y1 = Math.max(...ys, y0 + 20); necks.set(pose, (v = ys.length > 1 ? [[312 + (y0 - 40) * 0.3 - 195, y0 - 200], [312 + (y1 - 40) * 0.3 - 195, y1 - 200]] : null)); } return v; };
     Film.add('A12', (g, s, sh, env) => {
@@ -667,7 +700,7 @@
         // the light that falls on a back at x: a lamp of the wall, and the white from the right
         const near_ = (x) => { let b = 9e9; for (let n = 0; n < 4; n++) { const e = x - (lampX(n) - wx); if (abs(e) < abs(b)) b = e; } return b; }, lampOn = (x, w = 250) => exp(-((near_(x) / w) ** 2)), dayOn = (x) => sm(-620, 160, x - front);
         const cyc = (lag) => 'walk' + (1 + floor((((d + lag) / 17) % 8 + 8) % 8)), one = (x, y, kz, lag, number, coat, dim) => {
-            const L = lampOn(x + 40), D = dayOn(x + 120), o = { k: 2.25, number, muzzle: 1 }, S = (light, level) => (coat ? kin(cyc(lag), coat, { ...o, light, level }) : dog(cyc(lag), { ...o, light, level })), lo = S([0.85, -0.42, 0.28], coat === 'black' ? -0.08 : -0.02), up = S([0.05, -0.85, 0.4], 0.1);
+            const L = lampOn(x + 40), D = dayOn(x + 120), o = { k: 2.25, number, muzzle: 1 }, S = (light, level) => { const [a, b] = [1, 0].map((muzzle) => (coat ? kin(cyc(lag), coat, { ...o, muzzle, light, level }) : dog(cyc(lag), { ...o, muzzle, light, level }))); return laced(a, b, cyc(lag)); }, lo = S([0.85, -0.42, 0.28], coat === 'black' ? -0.08 : -0.02), up = S([0.05, -0.85, 0.4], 0.1);
             Cast.shadow(g, lo, x, y, kz, { lay: 0.17, lean: lerp(cl(-near_(x) / 420, -1.1, 1.1), 1.15, D), alpha: 0.55, color: '#070c18' });
             dusk(g, lo, x, y, kz, {}, coat ? '#33415e' : '#46587c', cl(dim * (1 - 0.75 * D))); if (L > 0.03) Cast.put(g, up, x, y, kz, { alpha: L * (1 - 0.7 * D), mul: ['#ffdfa8', 0.35] }); };
         const man = (x, y, kz, lag, dark) => { const e = (q) => cl(dark + q - 0.4 * lampOn(x) - 0.45 * dayOn(x)), leg = (q, X, Y, K, G_, z) => { shoeLeg(g, X, Y, K, G_, (S, x_, y_, k_) => dusk(g, S, x_, y_, k_, {}, '#2c3856', e(q)), 2); }; leg(0.2, x + 6, y - 10, kz * 0.98, (d + lag) / 0.85 + 250); return () => { leg(0, x, y, kz, (d + lag) / 0.85); const S = maybe(coatSide, { k: 2, light: [0.1, -0.8, 0.5], level: 0.03 }), w = (d + lag) / 0.85 / 250 * 2 * PI; if (S) dusk(g, S, x + 2, y - (318 + 5 * cos(w)) * kz, kz * 1.12, { rot: 0.012 * sin(w / 2) }, '#2c3856', e(0)); }; };
@@ -702,10 +735,10 @@
         // she walks: the head goes down and up with each step of the forelegs
         const step = sh.t * 265 / 17, w = step / 8 * 4 * PI, K = 7.6 + 0.6 * sh.u, x = 640 - 40 * sh.u, y = 446 + 7 * sin(w - 1.4), rot = 0.012 * sin(w - 1), pose = 'walk' + (1 + floor(step) % 8), blink = s > 1.02 && s < 1.16 ? 0 : s > 0.98 && s < 1.2 ? 0.5 : 1 - 0.38 * sm(1.6, 2.9, s);
         const eye = blink > 0.9 ? 1 : blink > 0.7 ? 0.8 : blink > 0.55 ? 0.62 : blink > 0.2 ? 0.5 : 0, crop = [250, 0, 186, 150], o = { number: 1, muzzle: 1, k: 7.8, crop, brush: 1.35, head: { eye } };
-        const dim = dog(pose, { ...o, light: [-0.35, -0.75, 0.45], level: 0.0 }), lit = dog(pose, { ...o, light: [0.86, -0.36, 0.34], level: 0.14 }), A = sm(0.1, 0.62, rise), lampL = exp(-(((-90 - 560 * s + 760 - 640) / 380) ** 2));
+        const strung = (l) => laced(dog(pose, { ...o, ...l }), dog(pose, { ...o, ...l, muzzle: 0 }), pose, { eye }), dim = strung({ light: [-0.35, -0.75, 0.45], level: 0.0 }), lit = strung({ light: [0.86, -0.36, 0.34], level: 0.14 }), A = sm(0.1, 0.62, rise), lampL = exp(-(((-90 - 560 * s + 760 - 640) / 380) ** 2));
         const put = (S, q) => { const [ax, ay] = [365, 62]; g.save(); g.translate(x, y); g.rotate(rot); g.scale(K, K); g.translate(-ax, -ay); g.globalAlpha *= q.alpha ?? 1; Cast.put(g, S, S.at[0], S.at[1], 1, q); g.restore(); };
         // (the joint of jaw and neck is painted thin: something of its own colour goes under it)
-        const jaw = Galga.D[pose]().parts.find((q) => q.n === 'jaw'), under = (c, a) => { if (!jaw || a <= 0) return; g.save(); g.translate(x, y); g.rotate(rot); g.scale(K, K); g.translate(-365, -62); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); Galga.closed(g, jaw.p); g.fill(); g.restore(); }; under('#1a2740', 1); under('#3f6487', A);
+        const bareHead = Galga.D[pose](), jaw = bareHead.parts.find((q) => q.n === 'jaw'), chin = bareHead.face.P([[30, 45], [20, 46], [8, 45.4], [4, 40], [8, 32], [28, 34]]), under = (c, a) => { if (!jaw || a <= 0) return; g.save(); g.translate(x, y); g.rotate(rot); g.scale(K, K); g.translate(-365, -62); g.globalAlpha = a; g.fillStyle = c; g.beginPath(); Galga.closed(g, jaw.p); g.fill(); g.beginPath(); Galga.closed(g, chin); g.fill(); g.restore(); }; under('#1a2740', 1); under('#2c4769', A);
         put(dim, { mul: ['#42547a', 1] }); const day = cl(0.38 + 0.5 * lampL); if (A < 1) put(dim, { alpha: day }); if (A > 0) put(lit, { alpha: A });
         // it eats her from the nose back
         const over = sm(0.72, 1, rise); if (over > 0) { g.save(); g.globalAlpha = 0.95 * over; g.drawImage(white.c, white.x + 1500 - 2050 * sm(0.6, 1.02, rise), white.y, white.w, white.h); g.restore(); }
