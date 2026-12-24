@@ -434,7 +434,7 @@ function make(env) {
     // ---- the hare, large: the ornament of the race, charred, one ear and its nose bent -------------
     const HARE = (hot) => {
         const bend = (p, a, x0, y0, r) => { const u = clamp((p[0] - x0) / r), A = a * u, c = cos(A), s = sin(A), x = p[0] - x0, y = p[1] - y0; return [x0 + x * c - y * s, y0 + x * s + y * c, ...p.slice(2)]; };
-        const drop = (q, n) => { const a = n === 'fore' ? 0.62 : 0.30, X = q[0] - 163, Y = q[1] - 57, w = a * clamp((q[0] - 156) / 26); return [163 + X * cos(w) - Y * sin(w), 57 + X * sin(w) + Y * cos(w), ...q.slice(2)]; };
+        const drop = (q, n) => { const a = n === 'fore' ? 1.18 : 0.86, X = q[0] - 163, Y = q[1] - 57, w = a * clamp((q[0] - 156) / 26); return [163 + X * cos(w) - Y * sin(w), 57 + X * sin(w) + Y * cos(w), ...q.slice(2)]; };
         const fix = (n) => (p) => { let q = p; if (/^ear$/.test(n)) { const u = clamp((150 - p[0]) / 60); q = [p[0] + 12 * u, p[1] - 26 * u * u]; } return /^fore/.test(n) ? drop(q, n) : bend(q, 0.13, 130, 46, 60); };
         const parts = Deco.HARE.parts.map((p) => ({ ...p, p: p.p.map(fix(p.n)), ...(p.soft ? { soft: p.soft.map((q) => [...(/^fore/.test(p.n) ? drop(q, p.n).slice(0, 2) : bend([q[0], q[1]], 0.13, 130, 46, 60)), q[2]]) } : {}), ...(p.bumps ? { bumps: p.bumps.map((q) => [...(/^fore/.test(p.n) ? drop(q, p.n).slice(0, 2) : bend([q[0], q[1]], 0.13, 130, 46, 60)), ...q.slice(2)]) } : {}), mat: p.far ? 'inner' : 'tin' })), B = (x, y) => bend([x, y], 0.13, 130, 46, 60);
         const seam = (P, w = 1.5, c = 'hot') => ({ line: P.map((p) => B(...p)), w, c, belly: 0.5 });
@@ -453,7 +453,7 @@ function make(env) {
     const hareBig = (g, x, y, z, t, o = {}) => {
         const M = o.hot === 2 ? MANEW : MANE, f = cel2(o.name ?? 'mane', M, t), s = hareDrawing(o.hot ?? 1), rot = (o.rot ?? 0) + 0.02 * sin(t * 31), jy = o.still ? 0 : 1.6 * z * noise(floor(t * 12) * 0.7, 4);
         const fire = (a, sc, dx) => { g.save(); g.globalAlpha *= a; g.translate(x + dx, y + jy); g.rotate(rot - PI / 2 + (o.trail ?? 0)); g.scale(z / 2.4 * sc, z / 2.4 * (o.stretch ?? 1)); Cel.halation(g, f.canvas, f.box, 30, 0.9); put(g, f); g.restore(); };
-        fire(1, 1, 40 * z);
+        fire(1, 1, 2 * z);
         if (o.arm) {   // the chrome arm, bent, down to its trolley
             const a = o.arm, ax = x - 4 * z, ay = y + 14 * z + jy, A = [[ax, ay], [ax + 10 * z, ay + a * 0.3], [ax - 14 * z, ay + a * 0.6], [ax - 6 * z, ay + a]];
             for (const [w, c, d] of [[17, '#2a1328', 0], [12, '#6d3c4c', -0.6], [4.5, '#ffb552', -3]]) { g.strokeStyle = c; g.lineWidth = w * z / 1.6; g.lineJoin = 'round'; g.beginPath(); Galga.open(A, 6).forEach((p, i) => (i ? g.lineTo(p[0] + d * z, p[1]) : g.moveTo(p[0] + d * z, p[1]))); g.stroke(); }
@@ -1153,11 +1153,13 @@ shot('C25', (g, t, sh, K, env) => {
     K.flames(g, 'c25-ring', t, { x: cx - rx - 120, y: cy - ry - 170, w: 2 * rx + 240, h: 2 * ry + 260 }, ring, { q: 1.15 * k, soft: 0.8, deep: 5, r: 26, halo: 0.9 });
     // smoke: up and to the left, away from them; its underside red. It rolls: two of it, one going into the other
     for (const o of [0, 0.5]) { const q = (t * 0.10 + o) % 1; g.save(); g.globalAlpha = o ? 0.0 + K.clamp(1.2 * sin(PI * q)) * 0.9 : 1; const sc = 1 + 0.05 * q; g.translate(470, 230); g.scale(sc, sc); g.translate(-470 - 34 * q, -230 - 12 * q); if (!o) K.put(g, K.smokeC25()); g.restore(); }
-    // and they: six, small, in line, each with its shadow thrown a long way by what is behind
-    const PK = [[0, 0, 0], [4, 84, 5], [3, 150, -5], [2, 214, 4], [5, 282, -4], [6, 344, 3]], put6 = PK.map(([who, back, o]) => { const s = LEAD - back + 5 * sin(t * 2 + who); return [who, s, at(s, o)]; });
-    for (const [who, s, p] of put6) { const far = K.clamp(s / 460), L = 46 + 26 * far; g.save(); g.translate(...p); g.rotate(dir); const q = g.createLinearGradient(20, 0, 26 + L, 0); q.addColorStop(0, 'rgba(3,3,12,0.95)'); q.addColorStop(1, 'rgba(3,3,12,0)'); g.fillStyle = q; g.beginPath(); g.ellipse(24 + L / 2, 2, L / 2, 6.5, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(3,3,12,0.55)'; g.beginPath(); g.ellipse(4, 3, 34, 9, 0, 0, TAU); g.fill(); g.restore(); }
-    for (const [who, s, p] of put6) { const far = K.clamp(s / 460), sp = Cast.dog('cel', Cast.cycle(['top1', 'top2', 'top3', 'top4'], t + who * 0.11, 12), { k: 0.8, ...(who ? PACK[who] : {}) });
-        Cast.put(g, sp, p[0], p[1], 0.19, { rot: dir, tint: [far < 0.5 ? '#ffb070' : '#c8d6ff', who === 3 ? 0.34 : 0.22] }); K.glow(g, p[0] - 30, p[1], 34, '#ff9a4a', 0.6 * (1 - far), 'screen'); }
+    // and they: thirteen, two abreast behind her, each with its shadow thrown a long way by what is behind. The last ones
+    // are still crossing the infield when the shot begins: the line cuts the oval and goes on
+    const COATS = ['black', 'brindle', 'blue', 'fawn', 'red'], PK = [[0, 0, 0], ...Array.from({ length: 12 }, (_, i) => [i < 5 ? i + 2 : 0, 84 + 53 * i + 10 * sin(i * 5.1), (i % 2 ? 1 : -1) * (12 + 4 * sin(i * 3.7)), COATS[(i * 2 + 1) % 5]])];
+    const put6 = PK.map(([who, back, o, coat], i) => { const s = LEAD - back + 5 * sin(t * 2 + i * 1.7); return { i, s, p: at(s, o), a: K.clamp((s + 260) / 70), opt: !i ? {} : who ? PACK[who] : { coat } }; }).filter((d) => d.a > 0).sort((a, b) => a.p[1] - b.p[1]);
+    for (const { s, p, a } of put6) { const far = K.clamp(s / 460), L = 62 + 30 * far; g.save(); g.globalAlpha = a; g.translate(...p); g.rotate(dir); const q = g.createLinearGradient(26, 0, 34 + L, 0); q.addColorStop(0, 'rgba(3,3,12,0.95)'); q.addColorStop(1, 'rgba(3,3,12,0)'); g.fillStyle = q; g.beginPath(); g.ellipse(32 + L / 2, 2, L / 2, 8, 0, 0, TAU); g.fill(); g.fillStyle = 'rgba(3,3,12,0.55)'; g.beginPath(); g.ellipse(4, 4, 46, 12, 0, 0, TAU); g.fill(); g.restore(); }
+    for (const { i, s, p, a, opt } of put6) { const far = K.clamp(s / 460), sp = Cast.dog('cel', Cast.cycle(['top1', 'top2', 'top3', 'top4'], t + i * 0.11, 12), { k: 1.0, ...opt });
+        g.save(); g.globalAlpha = a; Cast.put(g, sp, p[0], p[1], i ? 0.25 : 0.29, { rot: dir, tint: i ? [far < 0.5 ? '#ffb070' : '#c8d6ff', opt.coat === 'black' ? 0.3 : 0.10] : ['#fff4e0', 0.18] }); K.glow(g, p[0] - 34, p[1], 40, '#ff9a4a', 0.55 * (1 - far), 'screen'); g.restore(); }
     // sparks that come up as far as the lens; thin cloud going by under it
     { const r = Motion.rng('spk25'); g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 90; i++) { const a = r() * TAU, ph = (t * (0.2 + 0.3 * r()) + r()) % 1, x = cx + cos(a) * rx * (1 + 0.9 * ph) - 120 * ph, y = cy + sin(a) * ry * (1 + 0.9 * ph) - 90 * ph; g.globalAlpha = sin(PI * ph); g.fillStyle = r() < 0.5 ? '#ffd27a' : '#ff8a3a'; g.beginPath(); g.arc(x, y, 0.8 + 2.4 * ph * r(), 0, TAU); g.fill(); } g.restore(); }
     { const r = Motion.rng('cld'); for (let i = 0; i < 9; i++) { const x = K.wrap(2600 * r() + 90 * t, 2600) - 500, y = 900 * r() ** 0.6 + (r() < 0.5 ? -260 : 330), R = 220 + 240 * r(), q = g.createRadialGradient(0, 0, 0, 0, 0, R); q.addColorStop(0, 'rgba(70,78,128,0.20)'); q.addColorStop(1, 'rgba(70,78,128,0)'); g.save(); g.translate(x, y); g.scale(1.9, 0.5); g.fillStyle = q; g.fillRect(-R, -R, 2 * R, 2 * R); g.restore(); } }
