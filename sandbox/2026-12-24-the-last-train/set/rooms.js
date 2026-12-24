@@ -9,6 +9,8 @@
 //   Eye level y = 300. She sits facing RIGHT at Hut.SEAT = [736, 693, 0.55] (seat x, y, her scale); her feet go to y 861.
 //   Lamps: oil lamp over the table (958, 284); stove door (262, 696); window light, blue, from (1250, 330).
 //   Calm: the boards behind her, x 590…1040, y 300…700.
+//   The railway's card (ÚLTIMO TREN · 9:00, font 'Fell SC') is pinned right of the clock, in *Hut.back and, larger, in *Hut.wall.
+//   Whoever sits covers the front rail of a chair: Hut.chair(g, part, true), Hall.chair(g, 0, part, at, true).
 // HUT, A3 (the same wall, 2.25 times nearer): *Hut.wall is 2160 × 900 (camera x 0…560), then, inside Hut.close(g, (c) => …),
 //   the same Hut.clock, coat, cap, lampOnHook. A point (x, y) of A2's wall is at ((x - 158) * 2.25, (y - 122) * 2.25):
 //   dial (473, 333), hooks (734, 266) (905, 261) (1062, 270). She stands at scale 1, x about 830 of the plate.
@@ -88,6 +90,7 @@
     function ladder(g, part, o) {
         const l = o.l ?? [1, -0.2], F = o.fill ?? '#42200a', FD = o.deep ?? '#231005', W = (pts, q) => piece(g, pts, q?.fill ?? F, { l, w: 9, lit: o.lit ?? '#9c5a26', rim: o.rim ?? '#f0ac5c', rimA: 0.85, core: 0.75, ...(o.cold ? { more: [{ edge: [-l[0] * 4, 0], blur: 1.6, color: o.cold, a: 0.85 }] } : {}), ...q });
         const leg = (x, y0, y1, w, d, q) => W([[x - w, y0, 1], [x + w, y0, 1], [x + w * 0.9 + d * 0.4, lerp(y0, y1, 0.5)], [x + w * 0.62 + d, y1, 1], [x - w * 0.62 + d, y1, 1], [x - w * 1.02 + d * 0.4, lerp(y0, y1, 0.5)]], q);
+        const lip = () => W([[99, -267, 1], [158, -322, 1], [159, -302], [101, -243, 1]], { l: [l[0], -0.2], w: 6, fill: o.lit ?? '#9c5a26' });      // the rail in front: under the knees of whoever sits (o.sat)
         if (part !== 'front') {
             g.save(); g.globalCompositeOperation = 'multiply'; form(g, [[-190, 24], [-60, -50], [170, -24], [190, 24], [90, 58], [-90, 52]], { fill: '#1a0803cc', grain: 0, soft: 13 }); g.restore();
             leg(157, -318, -15, 12, 6, { fill: FD, litA: 0.4, rimA: 0.5 }); leg(-99, -344, -43, 12, -6, { fill: FD, litA: 0.25, rimA: 0.4 });
@@ -100,10 +103,11 @@
             // the seat: rushes wound in four triangles
             const S = [[-157, -291], [-99, -347], [157, -321], [99, -265]], C = [0, -308];
             form(g, S.map((p) => [...p, 1]), { fill: o.rush ?? '#8a5a28', grain: 0.24, layers: [{ paint: (c) => { for (let e = 0; e < 4; e++) { const a = S[e], b = S[(e + 1) % 4]; if (e % 2 === 0) { c.fillStyle = '#5e3414'; c.globalAlpha = 0.55; poly(c, [a, b, C]); c.fill(); c.globalAlpha = 1; } for (let i = 1; i < 9; i++) { const v = i / 9; line(c, [[lerp(a[0], C[0], v), lerp(a[1], C[1], v)], [lerp((a[0] + b[0]) / 2, C[0], v), lerp((a[1] + b[1]) / 2, C[1], v) + 1.4], [lerp(b[0], C[0], v), lerp(b[1], C[1], v)]], 3.4, i % 2 ? '#3a1a08' : '#dc9c50', 0.6, 0.5, 0.5); } } for (const p of S) line(c, [p, C], 3, '#2a1206', 0.7); } }, { edge: [l[0] * 5, -3], blur: 1, color: '#ffd08a', a: 0.7 }] });
-            if (o.cushion) o.cushion(g);
+            if (o.cushion) o.cushion(g); if (o.sat) lip();
         }
         if (part !== 'back') {
-            W([[-160, -293, 1], [99, -267, 1], [101, -244, 1], [-20, -254], [-160, -268, 1]], { l: [l[0] * 0.3, -1], w: 7, fill: F }); W([[99, -267, 1], [158, -322, 1], [159, -302], [101, -243, 1]], { l: [l[0], -0.2], w: 6, fill: o.lit ?? '#9c5a26' });
+            if (o.sat) o.squash?.(g);
+            W([[-160, -293, 1], [99, -267, 1], [101, -244, 1], [-20, -254], [-160, -268, 1]], { l: [l[0] * 0.3, -1], w: 7, fill: F }); if (!o.sat) lip();
             const T = [-205, -661]; W([[-171, -286, 1], [-182, -420], [-208, -590], [T[0] - 13, T[1] + 8], [T[0] - 3, T[1] - 12], [T[0] + 12, T[1] - 1], [T[0] + 17, -588], [-155, -420], [-143, -286, 1], [-146, -120], [-153, 15, 1], [-171, 15, 1], [-172, -120]], { w: 11 }); W([[T[0] - 9, T[1] - 6, 1], [T[0] - 15, T[1] - 20], [T[0] - 4, T[1] - 34], [T[0] + 11, T[1] - 24], [T[0] + 9, T[1] - 6, 1]], { w: 8 }); line(g, [[T[0] - 12, T[1] - 4], [T[0], T[1] - 2], [T[0] + 12, T[1] - 5]], 3, INK, 0.7, 0.5, 0.6); for (const y of [-196, -186]) line(g, [[-172, y], [-158, y + 3], [-144, y]], 2.6, INK, 0.6, 0.5, 0.5);
             rod(g, [[-158, -124], [-30, -112], [100, -100]], 11, F, o.lit ?? '#c98544', 0.8);
             leg(99, -262, 41, 13, 5, { w: 10 });
@@ -169,7 +173,7 @@
     // hands and pendulum: m = minutes after twelve; swing = -1…1. The case hangs crooked, the pendulum hangs true
     function clock(g, m = 539, swing = 0) {
         g.save(); g.translate(...CLOCK); g.scale(CLOCK[2], CLOCK[2]);
-        g.save(); g.rotate(0.022); g.clip(P.shape(DOOR)); g.rotate(-0.022 - swing * 0.05);
+        g.save(); g.rotate(0.022); g.clip(P.shape(DOOR)); g.beginPath(); g.rect(-90, 147, 180, 360); g.clip(); g.rotate(-0.022 - swing * 0.05);
         still(g, 'bob', [-44, 80, 88, 386], (g) => {
         rod(g, [[0, 90], [0, 260], [0, 418]], 7, '#6b3a14', '#f0b060', 0.9);
         form(g, ell(0, 424, 35, 36, 0, 14), { fill: '#a86424', grain: 0.14, layers: [{ edge: [-10, -3], blur: 6, color: '#3a1807', a: 0.9 }, { edge: [9, 3], blur: 5, color: '#ffc870', a: 0.95 }, { mass: ell(12, 414, 9, 14, 0.4), blur: 4, color: '#ffe9b4', a: 0.9 }, { edge: [2, 1], blur: 0.4, color: '#fff0c8', a: 0.9 }] });
@@ -186,6 +190,53 @@
         form(g, ell(0, 0, 8, 8, 0, 8), { fill: '#a86424', grain: 0, layers: [{ edge: [2, 2], blur: 1, color: CREAM, a: 0.9 }] });
         });
         g.restore(); g.restore();
+    }
+
+    // the railway's card, pinned by the clock: what nine o'clock means. 200 x 264 in its own units, its middle at (0, 0); font 'Fell SC'
+    const CARD = [472, 294, 0.28], CARD3 = [760, 352, 0.98];                             // in the room of A2; in the coordinates of wall()
+    function card(g, [x, y, s] = CARD) {
+        const PR = '#2a1005', PAPER = '#cf9d5c', r = Motion.rng('card');
+        g.save(); g.translate(x, y); g.scale(s, s); g.rotate(0.03);
+        g.save(); g.globalCompositeOperation = 'multiply'; form(g, [[-112, -112, 1], [60, -126, 1], [84, 40], [80, 138, 1], [-30, 142], [-116, 146, 1]], { fill: '#1c0a0499', grain: 0, soft: 9 }); g.restore();
+        const put = (c, txt, px, x, y, w) => { c.font = `${px}px 'Fell SC', serif`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; const k = w / c.measureText(txt).width; c.save(); c.translate(x, y); c.scale(k, 1); c.fillText(txt, 0, 0); c.restore(); };
+        // one figure cut to a height of its own (the font's own zeros are low): x is its middle, y its top
+        const cut = (c, ch, x, w, y, h) => { c.font = "100px 'Fell SC', serif"; c.textAlign = 'left'; const m = c.measureText(ch), L = -m.actualBoundingBoxLeft, W = m.actualBoundingBoxRight - L, H = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent; c.save(); c.translate(x - w / 2, y); c.scale(w / W, h / H); c.fillText(ch, -L, m.actualBoundingBoxAscent); c.restore(); };
+        const loco = (c) => {
+            c.fillStyle = PR; c.strokeStyle = PR; c.lineCap = 'round'; const box = (...q) => { poly(c, q); c.fill(); };
+            // the smoke, blown back over the roof: an engraver's scallops
+            c.lineWidth = 2; c.beginPath(); c.moveTo(47, -52); c.bezierCurveTo(44, -66, 26, -70, 18, -60); c.bezierCurveTo(6, -72, -14, -70, -18, -58); c.bezierCurveTo(-32, -68, -50, -64, -52, -54); c.bezierCurveTo(-64, -60, -80, -56, -84, -46); c.stroke();
+            c.lineWidth = 1.5; c.beginPath(); c.moveTo(42, -50); c.bezierCurveTo(32, -58, 24, -54, 18, -50); c.moveTo(10, -52); c.bezierCurveTo(0, -60, -10, -56, -16, -50); c.moveTo(-26, -52); c.bezierCurveTo(-34, -57, -44, -54, -48, -47); c.stroke();
+            box([-70, -38], [-26, -40], [-25, -34], [-72, -32]); box([-64, -34], [-30, -34], [-30, 14], [-64, 14]);                                             // roof, cab
+            c.beginPath(); c.moveTo(-32, -22); c.lineTo(58, -21); c.quadraticCurveTo(65, -20, 65, -6); c.quadraticCurveTo(65, 10, 60, 11); c.lineTo(-32, 12); c.fill();  // boiler
+            box([43, -20], [45, -44], [41, -52], [60, -52], [56, -44], [57, -20]); c.beginPath(); c.moveTo(4, -20); c.lineTo(5, -29); c.quadraticCurveTo(13, -40, 21, -29); c.lineTo(22, -20); c.fill(); box([-15, -20], [-14, -30], [-8, -30], [-7, -20]);
+            box([-72, 11], [74, 11], [74, 17], [-72, 17]); box([74, 6], [80, 6], [80, 23], [74, 23]); box([41, 15], [64, 15], [64, 28], [41, 28]);                  // running board, buffer, cylinder
+            for (const [x, y, q] of [[-52, 29.5, 10], [-22, 21, 18.5], [19, 21, 18.5], [54, 31.5, 8]]) {
+                const n = q > 12 ? 5 : 3; c.fillStyle = PAPER; c.beginPath(); c.arc(x, y, q + 1.6, 0, 7); c.fill(); c.lineWidth = q > 12 ? 4 : 3; c.beginPath(); c.arc(x, y, q - 1.6, 0, 7); c.stroke();
+                c.lineWidth = 1.7; for (let i = 0; i < n; i++) { const a = 0.3 + i * Math.PI / n, X = (q - 2) * Math.cos(a), Y = (q - 2) * Math.sin(a); c.beginPath(); c.moveTo(x - X, y - Y); c.lineTo(x + X, y + Y); c.stroke(); }
+                c.fillStyle = PR; c.beginPath(); c.arc(x, y, q > 12 ? 4 : 2.6, 0, 7); c.fill();
+            }
+            c.lineWidth = 3.6; c.beginPath(); c.moveTo(-22, 28); c.lineTo(19, 28); c.lineTo(46, 22); c.stroke();
+            // what the block left unprinted: window, bands, the light on the boiler, the lamp
+            c.fillStyle = PAPER; c.strokeStyle = PAPER; box([-57, -27], [-38, -27], [-38, -10], [-57, -10]); c.lineWidth = 1.5; for (const x of [-12, 25, 43]) { c.beginPath(); c.moveTo(x, -21); c.lineTo(x, 11); c.stroke(); }
+            c.lineWidth = 2; for (const [a, b] of [[-27, -17], [-8, 21], [29, 39]]) { c.beginPath(); c.moveTo(a, -14); c.lineTo(b, -14); c.stroke(); } c.beginPath(); c.moveTo(47, -50); c.lineTo(49, -24); c.stroke();
+            c.strokeStyle = PR; c.lineWidth = 2.2; c.beginPath(); c.arc(68, -13, 6, 0, 7); c.fill(); c.stroke();
+            c.lineWidth = 2.4; c.beginPath(); c.moveTo(-84, 41.5); c.lineTo(84, 40.5); c.stroke();
+        };
+        form(g, [[-101, -130, 1], [-20, -133], [99, -131, 1], [101.5, -20], [100, 96, 1], [87, 111], [70, 133, 1], [-40, 131], [-99, 133, 1], [-102, 20]], { fill: PAPER, grain: 0.14, dot: 0.7, layers: [
+            { mass: [[-120, -150], [-50, -150], [-66, -20], [-40, 150], [-120, 150]], blur: 30, color: '#93602c', a: 0.85, spray: 0.35 },
+            { mass: [[30, -150], [120, -150], [120, 150], [66, 150], [80, 20]], blur: 26, color: '#f0c280', a: 0.85, spray: 0.25 },
+            { paint: (c) => { for (let i = 0; i < 26; i++) { const e = r() < 0.5, X = (r() < 0.5 ? -1 : 1) * (e ? 100 * r() : 84 + 16 * r()), Y = (r() < 0.5 ? -1 : 1) * (e ? 118 + 14 * r() : 130 * r()); dot(c, X, Y, 1.4 + 5 * r() ** 2, 1.2 + 4 * r() ** 2, r(), '#7a451833'); } }, a: 1 },
+            { edge: [-1.6, -1.6], blur: 0.6, color: '#5a2f10', a: 0.7 }, { edge: [1.8, 1.4], blur: 0.6, color: '#ffe3ae', a: 0.85 },
+            { paint: (c) => {
+                c.strokeStyle = PR; c.lineWidth = 2.6; c.strokeRect(-90, -104, 180, 224); c.lineWidth = 1; c.strokeRect(-85.5, -99.5, 171, 215);
+                c.fillStyle = PR; put(c, 'ÚLTIMO TREN', 31, 0, -73, 150); c.save(); c.translate(0, -3); loco(c); c.restore(); c.fillStyle = PR; for (const [ch, x, w, y, h] of [['9', -47, 44, 49, 60], [':', -13, 11, 64, 38], ['0', 17, 41, 50, 58], ['0', 63, 41, 50, 58]]) cut(c, ch, x, w, y, h);
+                for (let i = 0; i < 150; i++) dot(c, -90 + 180 * r(), -100 + 220 * r(), 0.3 + 0.8 * r() ** 2, 0.3 + 0.6 * r() ** 2, 0, '#d9a868'); }, a: 0.95 }] });
+        // the corner that has come away: its shadow, then its back, turned to the lamp
+        form(g, [[99, 92, 1], [76, 98], [64, 104], [62, 120], [66, 134, 1], [84, 114]], { fill: '#2a1005aa', grain: 0, soft: 3.5 });
+        form(g, [[101, 95, 1], [88, 97], [74, 104, 1], [71, 117], [69, 134, 1], [87, 114]], { fill: '#e2b473', grain: 0.1, layers: [{ mass: [[60, 100], [80, 96], [80, 140], [60, 140]], blur: 5, color: '#a8712f', a: 0.9 }, { edge: [1.4, 1.2], blur: 0.5, color: '#fff0c8', a: 0.9 }] });
+        // the pin
+        form(g, ell(-5, -113, 10, 8, 0.4), { fill: '#1c0a0499', grain: 0, soft: 3 }); form(g, ell(1, -119, 8.4, 8, 0, 12), { fill: '#a86424', grain: 0.08, layers: [{ edge: [-3, -3], blur: 2, color: '#3a1807', a: 0.9 }, { mass: ell(4, -122, 3, 2.4), blur: 0.8, color: '#fff0c8', a: 1 }, { edge: [1.4, 1], blur: 0.5, color: '#ffc870', a: 0.9 }] });
+        g.restore();
     }
 
     // --- the rail with its hooks, and what hangs from it --------------------------------------------
@@ -215,9 +266,9 @@
     // her cap, hung by its strap: the design is keeper.js's, lit by the room
     function cap(g) {
         const [x, y] = HOOKS.cap; g.save(); g.translate(x - 7, y + 5); g.scale(FU, FU);
-        g.save(); g.globalCompositeOperation = 'multiply'; form(g, [[-110, 40], [-80, -4], [60, 0], [100, 60], [130, 150], [60, 190], [-60, 190], [-110, 130]], { fill: '#24100599', grain: 0, soft: 16 }); g.restore();
-        rod(g, [[-52, 118], [-40, 40], [-8, 0], [22, 38], [66, 100]], 5, '#2a1208', '#a8642c', 0.7);
-        g.rotate(0.16); g.translate(6, 330);
+        g.save(); g.globalCompositeOperation = 'multiply'; form(g, [[-110, 94], [-80, 50], [60, 54], [100, 114], [130, 204], [60, 244], [-60, 244], [-110, 184]], { fill: '#24100599', grain: 0, soft: 16 }); g.restore();
+        rod(g, [[-46, 116], [-38, 58], [-22, 14], [-8, -2], [8, 12], [34, 56], [58, 104]], 6, '#2a1208', '#c07a38', 0.9);
+        g.rotate(0.16); g.translate(16, 384);
         const f = (pts, fill, layers) => form(g, pts, { fill, grain: 0.16, dot: 0.8, layers }), rim = { edge: [3, 1], blur: 0.8, color: '#ffc27c', a: 0.85 };
         f([[-8, -208, 1], [34, -224], [70, -225, 1], [110, -198], [105, -187, 1], [62, -199], [24, -200]], '#100a0e', [{ edge: [0, -9], blur: 4, color: '#7a4a2a', a: 0.8 }, { edge: [2, 3], blur: 1, color: '#e09a54', a: 0.9 }]);
         f([[-66, -220, 1], [-84, -266], [-101, -304, 1], [-18, -330], [65, -322, 1], [66, -270], [68, -222, 1], [30, -206], [-30, -205]], '#2b3350', [
@@ -388,7 +439,7 @@
         wash(g, B, [[200, 100], [1100, 100], [1100, 250], [900, 236], [700, 262], [520, 330], [400, 430], [330, 560], [200, 600]], '#2a1206', 0.62, 40, { mode: 'multiply', spray: 0.2 });
         g.restore();
         board(g, 'skirt', [[238, 724], [238, 700], [1048, 697], [1048, 721]], '#3a1b09', { s: -1, edge: 0.5, lines: 12, knots: 2, core: 0.5 });
-        clockCase(g); hooks(g); shelf(g);
+        clockCase(g); card(g); hooks(g); shelf(g);
         // the wall with the window, turned towards us
         const rx = [1046, 1096, 1150, 1210, 1274, 1346, 1420, 1500, 1590, 1690];
         for (let i = 0; i < rx.length - 1; i++) { const a = rx[i], b = rx[i + 1], n = i / 8; board(g, 'hr' + i, [onR(a, -168), onR(b, -168), onR(b, 420), onR(a, 420)], mix('#7a4319', '#2a1206', ss(0, 0.75, n)), { s: -1, edge: 0.4, lines: 7, lt: mix('#d08a44', M1, n) }); }
@@ -438,9 +489,9 @@
         g.restore(); if (o.bowl !== false) soup(g, 958, 584, 1);
     }
     // the one bowl: brown glaze, a chip on its lip, broth with three discs of carrot. clean: nothing in it yet
-    // part 'front': only its near half, for whatever is dipped in it
+    // part 'front': only its near half, for whatever is dipped in it; 'held': in a hand, with no shadow of its own
     function soup(g, x, y, k, clean, part) {
-        if (part !== 'front') shade(g, x + 6 * k, y + 6 * k, 46 * k, 9 * k); g.save(); g.translate(x, y); g.scale(k, k); if (part === 'front') { g.beginPath(); g.moveTo(-50, -15.4); g.lineTo(-24, -14.4); g.lineTo(0, -14.8); g.lineTo(24, -14.2); g.lineTo(50, -16); g.lineTo(50, 20); g.lineTo(-50, 20); g.closePath(); g.clip(); }
+        if (!part) shade(g, x + 6 * k, y + 6 * k, 46 * k, 9 * k); g.save(); g.translate(x, y); g.scale(k, k); if (part === 'front') { g.beginPath(); g.moveTo(-50, -15.4); g.lineTo(-24, -14.4); g.lineTo(0, -14.8); g.lineTo(24, -14.2); g.lineTo(50, -16); g.lineTo(50, 20); g.lineTo(-50, 20); g.closePath(); g.clip(); }
         form(g, [[-38, -16, 1], [-35, -4], [-24, 6], [-13, 9, 1], [14, 9, 1], [25, 5], [35, -5], [38, -17, 1]], { fill: clean ? '#c08a50' : '#7a3d18', grain: 0.14, layers: [{ mass: [[-40, -8], [40, -10], [40, -6], [-40, -4]], blur: 0.8, color: clean ? '#7a2018' : '#e0b070', a: 0.7 }, { edge: [0, 8], blur: 4, color: clean ? '#5a2a10' : '#2a0f05', a: 0.9 }, { edge: [5, 0], blur: 2, color: '#ffb866', a: 0.8, spray: 0.3 }, { edge: [-5, 0], blur: 2, color: clean ? '#ffd596' : '#d08a44', a: 0.7 }] });
         form(g, ell(0, -17, 38.5, 9.5, -0.012, 14), { fill: clean ? '#ffe2a8' : '#e2b073', grain: 0.12, layers: [{ edge: [0, -2.4], blur: 1, color: '#fff0c4', a: 0.7 }, { edge: [0, 1.4], blur: 0.4, color: CREAM, a: 0.9 }] });
         if (clean) form(g, ell(0.4, -15.9, 35, 7.8, -0.012, 14), { fill: '#d9a868', grain: 0.1, layers: [{ edge: [0, -3.6], blur: 1.8, color: '#8a5426', a: 0.85 }, { mass: ell(6, -12, 20, 3), blur: 2, color: '#fff0c4', a: 0.95 }] });
@@ -450,7 +501,7 @@
     // a spoon: its bowl at (0, 0), the handle runs to the right, turned by a
     function spoon(g, x, y, a = -0.5, k = 1) { g.save(); g.translate(x, y); g.rotate(a); g.scale(k, k); line(g, [[6, 0], [30, -2.4], [62, -1]], 4, '#6b4222', 1, 0.7, 0.5); line(g, [[6, -0.7], [30, -3.2], [60, -1.8]], 1.4, '#ffe3ae', 0.95, 0.6, 0.3); form(g, [[-13, 0], [-8, -4.6], [2, -4.4], [9, -0.6], [2, 3.6], [-8, 4.2]], { fill: '#a8743e', grain: 0.06, layers: [{ edge: [0, -2.4], blur: 0.8, color: '#4a230c', a: 0.8 }, { edge: [-1.6, 1.2], blur: 0.4, color: '#fff0c8', a: 0.95 }] }); g.restore(); }
     // the one chair of the house: two slats, rushes, a leg mended with twine
-    const chair = (g, part) => { g.save(); g.translate(SEAT[0], SEAT[1] + 306 * SEAT[2]); g.scale(SEAT[2], SEAT[2]); ladder(g, part, { mend: true }); g.restore(); };
+    const chair = (g, part, sat) => { g.save(); g.translate(SEAT[0], SEAT[1] + 306 * SEAT[2]); g.scale(SEAT[2], SEAT[2]); ladder(g, part, { mend: true, sat }); g.restore(); };
 
     // the oil lamp over the table: tin shade, glass, brass font in an iron stirrup
     function oil(g, k = 1) {
@@ -515,6 +566,7 @@
             wash(c, B, [[60, 640], [100, 460], [220, 420], [330, 480], [420, 640]], '#8a3a10', 0.55, 40, { spray: 0.3 });      // the stove, somewhere below
             clockCase(c); c.save(); c.translate(dx / Z, 0); hooks(c); c.restore(); c.save(); c.translate(dy / Z, 0); shelf(c); c.restore();
         });
+        card(g, CARD3);
     }
 
     root.Hut = { LAMP, HOOKS, CLOCK, SEAT, close, Z, X0, Y0, back, wall, snow, sill, clock, coat, cap, lampOnHook, lampShadow, handLamp, fire, light, chair, table, soup, spoon, oil, front,
@@ -734,8 +786,8 @@
     }
 
     // the chair kept for her: three slats, a star cut in the top one, a red cushion tied on. pulled 0…1: drawn back for her
-    const hallChair = (g, pulled = 0, part, at) => { const [x, y, k] = at ?? [HSEAT[0] + 40 * pulled, HSEAT[1] + 306 * HSEAT[2] + 4 * pulled, HSEAT[2]]; g.save(); g.translate(x, y); g.scale(-k, k);
-        ladder(g, part, { fill: '#6b3513', deep: '#331507', slat: '#5e2b0e', lit: '#e09446', rim: '#ffd890', l: [1, -0.45], cold: '#2a5f8a', star: true, slats: [[-640, 58], [-540, 48], [-446, 40]], sag: [7, -5, 5], rush: '#a87034', cushion: (c) => {
+    const hallChair = (g, pulled = 0, part, at, sat) => { const [x, y, k] = at ?? [HSEAT[0] + 40 * pulled, HSEAT[1] + 306 * HSEAT[2] + 4 * pulled, HSEAT[2]]; g.save(); g.translate(x, y); g.scale(-k, k);
+        ladder(g, part, { sat, squash: (c) => piece(c, [[-156, -282], [-154, -303], [-112, -313], [-20, -306], [66, -297], [104, -290], [118, -276], [106, -258], [-20, -266]], '#a02a1c', { l: [0.6, -1], w: 9, lit: '#f0683a', rim: '#ffc890', core: 0.8, dark: '#3a0808', more: [{ mass: [[-160, -320], [120, -300], [120, -290], [-20, -300], [-160, -308]], blur: 5, color: '#4a0a0a', a: 0.7 }] }), fill: '#6b3513', deep: '#331507', slat: '#5e2b0e', lit: '#e09446', rim: '#ffd890', l: [1, -0.45], cold: '#2a5f8a', star: true, slats: [[-640, 58], [-540, 48], [-446, 40]], sag: [7, -5, 5], rush: '#a87034', cushion: (c) => {
             shade(c, 2, -300, 140, 34, '#5a2408');
             piece(c, [[-150, -292], [-142, -312], [-112, -340], [-88, -356], [20, -358], [138, -346], [156, -330], [140, -306], [106, -276], [92, -266], [-20, -272], [-138, -276]], '#a02a1c', { l: [1, -0.8], w: 13, lit: '#f0683a', rim: '#ffc890', core: 0.75, dark: '#3a0808', more: [{ mass: [[-70, -338], [20, -350], [124, -338], [90, -312], [-20, -306], [-90, -314]], blur: 12, color: '#dc4a2c', a: 0.85, spray: 0.2 }, { mass: [[-150, -290], [-20, -288], [96, -282], [140, -304], [100, -262], [-20, -262], [-150, -270]], blur: 4, color: '#6b120e', a: 0.8 }, { paint: (q) => { line(q, [[-146, -288], [-20, -286], [94, -280], [150, -322]], 2.4, '#ff9a62', 0.7, 0.5, 0.2); dot(q, 6, -324, 8, 4.4, 0, '#4a0c0a'); dot(q, 7, -325.4, 4, 1.8, 0, '#ff9a62'); for (const p of [[-66, -340], [-62, -308], [66, -306], [78, -340]]) line(q, [[6, -324], [lerp(6, p[0], 0.5), lerp(-324, p[1], 0.5) + 1], p], 3.4, '#5a100c', 0.6, 0.15, 0.1); } }] }); } }); g.restore(); };
 

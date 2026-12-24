@@ -1,7 +1,7 @@
 // Dev scene of the shots inside the hut and the hall: the film's own seconds, nothing else loaded.
 const DS = 'sandbox/2026-12-24-the-last-train/';
 Motion.scene({
-    fps: 24, duration: 75, logical: [1600, 900], fonts: [], shots: [[0, 75, 'dev']],
+    fps: 24, duration: 75, logical: [1600, 900], fonts: [{ family: 'Fell SC', src: 'fonts/IMFellDWPicaSC-Regular.ttf' }], shots: [[0, 75, 'dev']],
     uses: ['styles/painted-light/paint.js', DS + 'film/time.js', DS + 'figure.js', DS + 'wood.js', DS + 'train.js', DS + 'keeper.js', DS + 'keeper-pose.js', ...['cast/girl.js', 'cast/neighbours.js', 'cast/passengers.js'].map((f) => ({ src: DS + f, optional: true })), DS + 'set/rooms.js', { src: DS + 'film/table.js', optional: true }, DS + 'film/rooms.js'],
     setup(env) { PaintedLight.res = env.k; return {}; },
     draw(g, t, env) {

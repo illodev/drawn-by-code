@@ -1,8 +1,8 @@
 // Dev scene of the two rooms: the sets at the film's second. From the middle of each shot, grey stand-ins.
 const D = 'sandbox/2026-12-24-the-last-train/';
 Motion.scene({
-    fps: 24, duration: 75, logical: [1600, 900], fonts: [], shots: [[0, 75, 'dev']],
-    uses: ['styles/painted-light/paint.js', D + 'film/time.js', D + 'wood.js', D + 'train.js', D + 'set/rooms.js', { src: D + 'film/rooms.js', optional: true }],
+    fps: 24, duration: 75, logical: [1600, 900], fonts: [{ family: 'Fell SC', src: 'fonts/IMFellDWPicaSC-Regular.ttf' }], shots: [[0, 75, 'dev']],
+    uses: ['styles/painted-light/paint.js', D + 'film/time.js', D + 'wood.js', D + 'train.js', D + 'set/rooms.js'],
     setup(env) { PaintedLight.res = env.k; return {}; },
     draw(g, t, env) {
         const id = Film.at(t), k = Film.flick(t), B = [-80, -50, 1760, 1000], pl = (n, f, b = B) => Film.plate(g, env, n, f, { box: b });
