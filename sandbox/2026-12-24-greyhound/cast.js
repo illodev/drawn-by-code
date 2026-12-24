@@ -10,7 +10,7 @@ const Cast = (() => {
     const { min, max, hypot } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), lerp = (a, b, t) => a + (b - a) * t;
     const rgb = (h) => (typeof h === 'string' ? [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) : h), mix = (a, b, t) => rgb(a).map((v, i) => lerp(v, rgb(b)[i], t));
     const cv = (w, h) => { const c = document.createElement('canvas'); c.width = max(1, Math.ceil(w)); c.height = max(1, Math.ceil(h)); return c; };
-    async function start(e, scopes = ['gouache', 'deco', 'cel']) { env = e; A = Deco.studio(e); await Store.load(scopes); }
+    async function start(e, scopes = ['gouache', 'deco', 'cel'], index) { env = e; A = Deco.studio(e); await Store.load(scopes, index); }
 
     // ---- colours ---------------------------------------------------------------------
     // Coats of the other dogs: multiplied over the white one (no cinnamon hood). Things have names.

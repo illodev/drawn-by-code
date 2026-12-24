@@ -3,14 +3,15 @@
 // painted it, so an old picture is never taken for a new one. tools/shot.mjs saves what a page
 // painted for the first time.
 const Store = (() => {
-    const mem = new Map(), disk = new Map(), fresh = new Map(), DIR = '../sandbox/2026-12-24-greyhound/out/store/';
+    const mem = new Map(), disk = new Map(), fresh = new Map(), used = new Set(), DIR = '../sandbox/2026-12-24-greyhound/out/store/';
     const hash = (s) => Motion.hashStr(s).toString(36);
     // scopes: the first word of the names this page needs ('gouache', 'deco', 'cel', 'a', 'b1', …)
-    async function load(scopes) {
-        const names = await fetch(DIR + 'index.json').then((r) => (r.ok ? r.json() : [])).catch(() => []);
+    async function load(scopes, index = 'index.json') {
+        const names = await fetch(DIR + index).then((r) => (r.ok ? r.json() : [])).catch(() => []);
         await Promise.all(names.filter((n) => scopes.some((s) => n.startsWith(s + '-'))).map((n) => new Promise((ok) => { const i = new Image(); i.onload = () => { disk.set(n, i); ok(); }; i.onerror = ok; i.src = DIR + n + '.png'; })));
     }
     function get(name, make) {
+        used.add(name);
         if (mem.has(name)) return mem.get(name);
         let c = disk.get(name);
         if (!c) { c = make(); fresh.set(name, c); }
@@ -23,5 +24,5 @@ const Store = (() => {
         return { c, x, y, w, h };
     }
     const show = (g, p, dx = 0, dy = 0) => g.drawImage(p.c, p.x + dx, p.y + dy, p.w, p.h);
-    return { load, get, plate, show, hash, fresh };
+    return { load, get, plate, show, hash, fresh, used };
 })();

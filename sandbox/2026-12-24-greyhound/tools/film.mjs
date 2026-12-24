@@ -18,6 +18,7 @@ if (opt.part) { // a child: frames [a, b) into a file
     for (let i = a; i < b; i++) { const d = Buffer.from(await S.page.evaluate((i) => { window.renderFrame(i); return document.getElementById('c').toDataURL('image/jpeg', 0.95).split(',')[1]; }, i), 'base64'); if (!enc.stdin.write(d)) await new Promise((ok) => enc.stdin.once('drain', ok)); }
     enc.stdin.end(); await done;
     for (;;) { const q = await S.page.evaluate(() => { const e = [...Store.fresh].slice(0, 4); for (const [k] of e) Store.fresh.delete(k); return e.map(([k, c]) => [k, c.toDataURL ? c.toDataURL('image/png').split(',')[1] : null]); }); if (!q.length) break; for (const [k, d] of q) if (d) { const t = path.join(HERE, 'out/store', `.${process.pid}`); fs.writeFileSync(t, Buffer.from(d, 'base64')); fs.renameSync(t, path.join(HERE, 'out/store', k + '.png')); } }
+    fs.writeFileSync(path.join(HERE, 'out/store', `used-film-${a}.json`), JSON.stringify(Object.fromEntries((await S.page.evaluate(() => [...Store.used])).map((n) => [n, Date.now()]))));
     await S.close(); if (S.errors.length) console.log([...new Set(S.errors)].slice(0, 5).join('\n')); fs.renameSync(f + '.tmp.mp4', f); process.exit(0);
 }
 execFileSync('node', [path.join(HERE, 'tools/shot.mjs'), 'index']);
