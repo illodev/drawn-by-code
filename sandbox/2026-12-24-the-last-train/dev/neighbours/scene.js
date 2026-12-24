@@ -1,0 +1,26 @@
+// Dev sheet of the neighbours. 0 s: the row, lit · 40: timing · 41: the shovel, four moments each · 1 s: the row, one flat grey · 2 s: line | flat | lit
+// · 3+i: the head of person i at 2.5× · 11+i: person i in every act · 19: the row by their own lanterns, w = 1.2, snow on the hats
+// · 20 s: at the table, bare heads by candlelight · 21 s: heads bare, large (4 + 4 at 21, 22) · 23: faces: smile, pant, o, blink.
+const DN = 'sandbox/2026-12-24-the-last-train/';
+Motion.scene({
+    fps: 24, duration: 60, logical: [1600, 900], uses: ['styles/painted-light/paint.js', DN + 'figure.js', DN + 'wood.js', DN + 'train.js', DN + 'cast/neighbours.js'], fonts: [], shots: [[0, 60, 'neighbours']],
+    setup(env) { PaintedLight.res = env.k; return {}; },
+    draw(g, t) {
+        const N = Neighbours, ids = N.ids, A = Figure.act, fl = Figure.light, n = Math.floor(t + 1e-6);
+        const night = () => { const G = g.createLinearGradient(0, 0, 0, 900); G.addColorStop(0, '#174570'); G.addColorStop(1, '#2c77a8'); g.fillStyle = G; g.fillRect(0, 0, 1600, 900); };
+        const lamp = (c) => { c.save(); c.rotate(0.04); Lamp.draw(c, 1); c.restore(); };
+        const box = (id, x, y, s, p, m = 'lit') => { g.save(); g.translate(x, y); g.scale(s, s); const t0 = performance.now(), r = N[id].pose(g, { t: 0.4, ...p }, m); g.getImageData(0, 0, 1, 1); (window.MS ??= {})[id] = performance.now() - t0; g.restore(); return r; };
+        const S = 0.3;
+        if (n === 0 || n === 19) { night(); const L = n ? fl({ to: [1, -0.1], w: 1.2 }) : fl({ to: [1, -0.25], w: 0.8 }); ids.forEach((id, i) => box(id, 105 + i * 192, n ? 700 : 700, S, { ...(n ? A.light(1, { lamp }) : A.stand()), L, head: { rot: -0.05, look: [0.8, 0], snow: n > 0 } })); if (n === 0) { g.fillStyle = '#fff'; g.font = '16px monospace'; ids.forEach((id, i) => g.fillText(id + ' ' + Math.round(MS[id]) + 'ms', 60 + i * 192, 780)); } }
+        else if (n === 1) { g.fillStyle = '#9aa3ad'; g.fillRect(0, 0, 1600, 900); const c = document.createElement('canvas'); c.width = g.canvas.width; c.height = g.canvas.height; const q = c.getContext('2d'); q.setTransform(g.getTransform()); ids.forEach((id, i) => { q.save(); q.translate(105 + (i % 8) * 192, 640); q.scale(S, S); N[id].pose(q, A.stand(), 'flat'); q.restore(); }); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#2b3036'; q.fillRect(0, 0, 1600, 900); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore(); }
+        else if (n === 2) { ['line', 'flat', 'lit'].forEach((m, j) => { g.save(); g.beginPath(); g.rect(0, j * 300, 1600, 300); g.clip(); if (j === 2) night(); else { g.fillStyle = ['#b6b797', '#808080'][j]; g.fillRect(0, j * 300, 1600, 300); } ids.forEach((id, i) => box(id, 100 + i * 194, j * 300 + 292, 0.232, A.stand(), m)); g.restore(); }); }
+        else if (n < 11) { night(); const id = ids[n - 3], f = t - n > 0.4; g.save(); g.translate(640, 760); g.scale(2.5 * (N[id].D.headS ?? 1), 2.5 * (N[id].D.headS ?? 1)); N[id].head(g, { t: 0.4, look: [1, 0], L: fl({ to: [1, -0.1], w: f ? 0.05 : 1 }) }, 'lit'); g.restore(); }
+        else if (n < 19) { night(); const id = ids[n - 11]; [[A.stand({ over: { L: fl({ to: [1, -0.1], w: 0.15 }) } }), 1], [A.stroll(0.1, { lamp }), 1], [A.run(0.05, { lamp }), 1], [A.light(1, { lamp }), 1], [A.shovel(0.35), 1], [A.shovel(0.72), 1], [A.dig(0.3), 1], [A.sit(), 1]].forEach(([p], i) => box(id, 170 + (i % 4) * 400, i < 4 ? 440 : 885, 0.34, p)); }
+        else if (n < 23) { g.fillStyle = '#301504'; g.fillRect(0, 0, 1600, 900); const L = fl({ to: [0.55, 0.8], w: 1, cool: 0.15 }); if (n === 20) ids.forEach((id, i) => { g.save(); g.beginPath(); g.rect((i % 4) * 400, i < 4 ? 0 : 450, 396, 446); g.clip(); const p = A.sit(); box(id, 170 + (i % 4) * 400, (i < 4 ? 400 : 850) + 200, 0.62, { ...p, L, head: { ...p.head, hat: false, mouth: 'smile' } }); g.restore(); }); else ids.slice((n - 21) * 4, (n - 21) * 4 + 4).forEach((id, i) => { g.save(); g.translate(200 + i * 400, 640); g.scale(1.45, 1.45); N[id].head(g, { t: 0.4, look: [1, 0], hat: false, L }, 'lit'); g.restore(); }); }
+        else if (n === 23) { night(); const L = fl({ to: [1, -0.1], w: 1 }); ids.forEach((id, i) => ['shut', 'smile', 'o', 'pant'].forEach((mouth, j) => { g.save(); g.translate(95 + i * 198, 190 + j * 222); g.scale(0.62, 0.62); N[id].head(g, { t: 0.4, look: [j - 1, j ? 0 : 2], mouth, blink: j === 1 ? 1 : 0, brow: [0, -4, -8, 3][j], L }, 'lit'); g.restore(); })); }
+        else if (n >= 30 && n < 38) { night(); const id = ids[n - 30]; box(id, 700, 885, id === "postman" ? 0.62 : 0.68, { ...A.light(1, { lamp }), L: fl({ to: [1, -0.1], w: 1.15 }) }); }
+        else if (n === 40) { night(); const best = {}; for (let k = 0; k < 5; k++) ids.forEach((id, i) => { box(id, 105 + i * 192, 700, 0.361, A.light(1, { lamp })); best[id] = Math.min(best[id] ?? 1e9, MS[id]); }); Object.assign(MS, best); }
+        else if (n === 41) { night(); ids.forEach((id, i) => [0.1, 0.38, 0.62, 0.78].forEach((u, j) => box(id, 90 + (i % 4) * 400 + (j % 2) * 195, 215 + (i >> 2) * 440 + (j >> 1) * 215, 0.165, A.shovel(u)))); }
+        if (window.MS) console.log(JSON.stringify(Object.fromEntries(Object.entries(MS).map(([k, v]) => [k, Math.round(v)]))));
+    },
+});
