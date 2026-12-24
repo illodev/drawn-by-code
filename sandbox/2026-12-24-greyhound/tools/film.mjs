@@ -1,10 +1,11 @@
 // Renders the film (or a stretch of it) in parallel parts split by frame number, joins them,
 // checks the count and lays the song (private/song.mp3, never committed).
-//   node tools/film.mjs [--size 1280] [--from 0] [--to 260.0417] [--parts 24] [--jobs 3] [--out out/draft.mp4]
+//   node tools/film.mjs [--size 1280] [--from 0] [--to 260.0417] [--step 192] [--jobs 3] [--out out/draft.mp4]
 // Each part is a page of its own (memory is given back between parts); parts already rendered with
 // the same code are kept, so that after a change in one section only its parts are rendered again.
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -22,9 +23,15 @@ if (opt.part) { // a child: frames [a, b) into a file
     await S.close(); if (S.errors.length) console.log([...new Set(S.errors)].slice(0, 5).join('\n')); fs.renameSync(f + '.tmp.mp4', f); process.exit(0);
 }
 execFileSync('node', [path.join(HERE, 'tools/shot.mjs'), 'index']);
-const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.to ?? 260.0417) * FPS), n = Number(opt.parts ?? 24), cuts = Array.from({ length: n + 1 }, (_, i) => f0 + Math.round((f1 - f0) * i / n));
-const sig = crypto.createHash('md5'); for (const d of ['.', 'paint', 'cast', 'film']) for (const f of fs.readdirSync(path.join(HERE, d)).filter((f) => f.endsWith('.js')).sort()) sig.update(fs.readFileSync(path.join(HERE, d, f))); const id = sig.digest('hex').slice(0, 8);
-const parts = cuts.slice(0, -1).map((a, i) => ({ a, b: cuts[i + 1], f: path.join(dir, `${id}_${size}_${a}-${cuts[i + 1]}.mp4`) })), todo = parts.filter((p) => count(p.f) !== p.b - p.a);
+const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.to ?? 260.0417) * FPS), step = Number(opt.step ?? 192);
+// the cuts are on a grid of the film's own frames, so a stretch rendered alone serves the whole film too
+const cuts = [f0]; for (let f = (Math.floor(f0 / step) + 1) * step; f < f1; f += step) cuts.push(f); cuts.push(f1);
+// a part is known by the code it is painted with: the common files, its own shots' times and the sections that draw them
+const read = (f) => fs.readFileSync(path.join(HERE, f), 'utf8'), md5 = (...a) => { const h = crypto.createHash('md5'); for (const x of a) h.update(x); return h.digest('hex').slice(0, 10); };
+const js = (d) => fs.readdirSync(path.join(HERE, d)).filter((f) => f.endsWith('.js') && f !== 'shots.js').sort().map((f) => path.join(d, f)), common = md5(...['.', 'paint', 'cast'].flatMap(js).map(read));
+const box = vm.createContext({ Math, console }); vm.runInContext(read('song.js') + '\n' + read('shots.js') + '\nthis.OUT = typeof SHOTS === "undefined" ? this.SHOTS ?? globalThis.SHOTS : SHOTS;', box); const SH = box.OUT, film = Object.fromEntries(js('film').map((f) => [f, read(f)]));
+const code = (a, b) => { const own = SH.filter((s) => s.a * FPS < b && s.b * FPS > a - 1), used = new Set(); for (const [f, src] of Object.entries(film)) if (own.some((s) => src.includes(`Film.add('${s.id}'`))) { used.add(f); for (const [g, q] of Object.entries(film)) if (g !== f && [...src.matchAll(/'([ABC]\d\d)'/g)].some((m) => q.includes(`Film.add('${m[1]}'`))) used.add(g); } return md5(common, JSON.stringify(own.map((s) => [s.id, s.a, s.b])), ...[...used].sort().map((f) => film[f])); };
+const parts = cuts.slice(0, -1).map((a, i) => ({ a, b: cuts[i + 1], f: path.join(dir, `${code(a, cuts[i + 1])}_${size}_${a}-${cuts[i + 1]}.mp4`) })), todo = parts.filter((p) => count(p.f) !== p.b - p.a); console.log(`${todo.length} of ${parts.length} parts to render`);
 let k = 0; const t0 = Date.now(), run = async () => { while (todo.length) { const p = todo.shift(); for (let go = 0; go < 3; go++) { await new Promise((ok) => spawn('node', [fileURLToPath(import.meta.url), '--part', `${p.a}-${p.b}`, '--size', String(size), '--out', p.f], { stdio: ['ignore', fs.openSync(p.f + '.log', 'w'), fs.openSync(p.f + '.err', 'w')] }).on('close', ok)); if (count(p.f) === p.b - p.a) break; console.log(`again: ${p.a}-${p.b}`); } console.log(`${++k} parts, ${((Date.now() - t0) / 1000).toFixed(0)} s`); } };
 await Promise.all(Array.from({ length: Number(opt.jobs ?? 3) }, run));
 const list = path.join(dir, 'list.txt'), out = path.resolve(HERE, opt.out ?? 'out/draft.mp4'); fs.writeFileSync(list, parts.map((p) => `file '${p.f}'`).join('\n'));
