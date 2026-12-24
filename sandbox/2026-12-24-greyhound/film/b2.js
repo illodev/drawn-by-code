@@ -513,7 +513,13 @@
         for (let i = N - 1; i >= 0; i--) band(i, PI * 0.68, TAU + PI * 0.32);
         // the dogs go round
         const L = [[3, 1.02, 340], [2, 0.7, 300], [1, 0.36, 344], [0, 0, 318]].map(([i, d, r]) => { const h = 2.5 - b * 0.42 + d, w = ST(r, 0, h); return { i, h, x: w[0], y: w[1] }; }).sort((a, c) => a.y - c.y); const hh = 2.5 - b * 0.42 - 0.42, hp = ST(392, 14, hh);
-        for (const p of L) { const f = sin(p.h) > 0 ? 1 : -1, w = max(0.42, abs(sin(p.h))), rot = -cos(p.h) * 0.42 * f * f, d = dog(Cast.gallop(sh.t, p.i * 0.27), { k: 1, number: p.i + 1, coat: RUN.coat[p.i] }); shade(g, p.x, p.y + 3, 62 * w, 11, 0.7); g.save(); g.translate(p.x, p.y); g.scale(w, 1); Cast.put(g, d, 0, 2, 0.42, { flip: f < 0, rot }); g.restore(); }
+        // Each is a standing thing seen from this height: where the track goes across the picture, from the side, shorter as
+        // it turns and with its back along the track, the legs always upright; on the bends, from the front (left) or from behind (right)
+        for (const p of L) { const fx = sin(p.h), fy = -cos(p.h) * SQ, w = abs(fx), f = fx < 0 ? -1 : 1, u = fract(Song.beats(sh.t) + p.i * 0.27), pose = { muzzle: 1, jacket: RUN.jacket[p.i], coat: RUN.coat[p.i] };
+            shade(g, p.x, p.y + 2, lerp(20, 66, w), lerp(15, 10, w), 0.7); g.save(); g.translate(p.x, p.y + 3);
+            if (w > 0.54) { g.transform(w, fy * f * 0.34, 0, 0.94, 0, 0); Cast.put(g, dog(Cast.gallop(sh.t, p.i * 0.27), { k: 1, number: p.i + 1, coat: RUN.coat[p.i] }), 0, 0, 0.42, { flip: f < 0 }); }
+            else { const d = Cast.dog('deco', (fy > 0 ? (u < 0.38 ? 'front2' : u < 0.6 ? 'front3' : 'front1') : u < 0.42 ? 'away1' : u < 0.78 ? 'away3' : 'away2'), { k: 1, pose }); Cast.put(g, d, 0, 0.3 * (d.at[1] - d.box[1] - d.box[3]), 0.42, { sx: 1 + 0.4 * w, sy: 0.94 }); }
+            g.restore(); }
         D.glint(g, hp[0], hp[1] - 10, 40 + 14 * pulse(b), 1, 0.2);
         for (let i = 0; i < N; i++) band(i, PI * 0.32, PI * 0.68, true);
         // the outer wall, fluted, its foot in light
@@ -549,15 +555,23 @@
         const b = beats(s), F = 0.42, Z = lerp(F, 1.12, smooth(1.35, 2.75, b)) * (1 + 0.05 * smooth(2.7, 8, b)), k = 4 * Z, jolt = 5 * hit(b, 1, 7) * cos(b * 30);
         g.save(); g.translate(800, 450 + jolt); g.save(); g.scale(Z / F, Z / F); g.translate(-800, -450); show(g, wrist(env)); g.restore(); { const n = smooth(0.62, 0.95, Z); if (n > 0) { g.save(); g.globalAlpha = n; g.scale(0.7 + 0.45 * Z, 0.7 + 0.45 * Z); g.translate(-800, -450); show(g, near29(env)); g.restore(); } }
         // the watch comes down, and on the beat the two halves of the bracelet close behind the wrist
-        const lay = inn(-0.45, 0.42, b), kk = k * (1 + 0.5 * (1 - lay)) * (1 - 0.03 * hit(b, 0.42, 6)), shut = inn(0.45, 1, b), sy = lerp(1, 0.34, shut); shade(g, 14 + 40 * (1 - lay), 26 + 120 * (1 - lay), 150 * k * (1.3 - 0.25 * lay), 130 * k, 0.55 * (0.4 + 0.6 * lay)); g.translate(0, -330 * (1 - lay));
-        { const st = thing('watchStrap', 1.8); for (const f of [-1, 1]) { g.save(); g.scale(1, f); Cast.put(g, st, 0, -100 * kk, kk, { sy, rot: 0 }); g.restore(); } }
+        const lay = inn(-0.45, 0.42, b), kk = k * (1 + 0.5 * (1 - lay)) * (1 - 0.03 * hit(b, 0.42, 6)), shut = inn(0.3, 0.85, b); shade(g, 14 + 40 * (1 - lay), 26 + 120 * (1 - lay), 150 * k * (1.3 - 0.25 * lay), 130 * k, 0.55 * (0.4 + 0.6 * lay)); g.translate(0, -330 * (1 - lay));
+        // The bracelet goes round the arm: laid row by row along a curve, each row from as far along it as is seen there, darker as it
+        // turns away, and nothing past the edge, where it goes behind. Open it only droops; shut it follows the wrist (137 units from its middle)
+        { const st = thing('watchStrap', 1.8), [bx, by, bw] = st.box, q = st.c.width / bw, a0 = lerp(0.42, Math.asin(100 / 137), shut), bend = lerp(0.0115, 1 / 137, shut), end = 100 + (1 - sin(a0)) / bend, p = kk * env.k, n = floor((end - 100) * p), along = (y) => (Math.asin(clamp(sin(a0) + y * bend)) - a0) / bend;
+            const c = D.cv(Math.ceil(bw * p), n), t = c.getContext('2d'); for (let j = 0; j < n; j++) { const v0 = along(j / p), v1 = along((j + 1) / p), h = max(1, (v1 - v0) * q); t.drawImage(st.c, 0, clamp((-100 - v1 - by) * q, 0, st.c.height - h), st.c.width, h, 0, j, c.width, 1); }
+            for (const f of [-1, 1]) { const u = D.cv(c.width, n), r = u.getContext('2d'); r.drawImage(c, 0, 0); r.globalCompositeOperation = 'source-atop'; r.fillStyle = lin(r, 0, 0, 0, n, f > 0 ? [[0, 'rgba(24,8,16,.12)'], [0.5, 'rgba(24,8,16,.4)'], [1, 'rgba(12,6,18,.92)']] : [[0, 'rgba(40,16,14,0)'], [0.55, 'rgba(40,16,14,.12)'], [1, 'rgba(30,12,16,.75)']]); r.fillRect(0, 0, u.width, n);
+                g.save(); g.scale(kk, kk * f); for (const m of [-1, 1]) { g.fillStyle = lin(g, m * 44, 0, m * 60, 0, [[0, 'rgba(42,12,14,.55)'], [1, 'rgba(42,12,14,0)']]); g.fillRect(m > 0 ? 44 : -60, 92, 16, min(end, 133.4) - 92); } g.drawImage(u, bx, 100, bw, n / p); g.restore(); } }
         const w = thing('watch', Z > 0.6 ? 4 : 1.8, { hands: 0, strap: 0 }); Cast.put(g, w, 0, 0, kk); g.scale(kk / 4, kk / 4);
         const needle = (h, l, wd, c, y = 0) => { g.save(); g.translate(0, y); g.rotate(h); path(g, [[-l * 0.2, -wd * 0.4], [l * 0.6, -wd], [l, 0], [l * 0.6, wd], [-l * 0.2, wd * 0.4]], c); g.restore(); };
-        for (const [h, l, wd] of [[-PI / 2 + 2.1 + b * 0.13, 158, 13], [-PI / 2 + 0.4 + b * 0.8, 232, 10]]) { g.save(); g.globalAlpha = 0.3; needle(h, l, wd, '#4a2c18', 9); g.restore(); needle(h, l, wd, '#16244c'); needle(h, l * 0.96, wd * 0.36, '#6b98b8'); }
-        // the race: they run round the dial after the hand
-        const a = -PI / 2 - 0.35 + 1.02 * b + 0.05 * sin(b * TAU), P = (h, r) => [cos(h) * r, sin(h) * r];
-        for (const i of [3, 2, 1, 0]) { const h = a - 0.7 - i * 0.78 + 0.04 * sin(b * 1.7 + i * 2), r = [228, 206, 236, 212][i], [x, y] = P(h, r), d = topDog(i, b, i * 0.23), q = 0.54; Cast.put(g, d, x - 5, y + 12, q, { rot: h + PI / 2, tint: ['#5a3a20', 1], alpha: 0.42 }); Cast.put(g, d, x, y, q, { rot: h + PI / 2 }); }
-        g.save(); g.globalAlpha = 0.3; needle(a, 270, 4, '#4a2c18', 14); g.restore(); needle(a, 262, 4.4, '#b87a2c'); needle(a, 258, 1.6, '#fff0c4'); const hr = thing('hareTop', 1), [hx, hy] = P(a, 262); Cast.put(g, hr, hx - 6, hy + 14, 0.86, { rot: a + PI / 2, tint: ['#5a3a20', 1], alpha: 0.4 }); Cast.put(g, hr, hx, hy, 0.86, { rot: a + PI / 2 });
+        // the race, in relief on a ring of sand between the figures and the hands: she and the three behind, from the side, their feet to the middle; the hare ahead, on the second hand
+        const a = -PI / 2 - 0.35 + 1.02 * b + 0.05 * sin(b * TAU), P = (h, r) => [cos(h) * r, sin(h) * r], hoop = (r, w, c) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
+        hoop(166, 94, rad(g, 0, 0, 119, 213, [[0, '#8a5426'], [0.16, '#c98f4c'], [0.6, '#dcae68'], [1, '#a86a30']])); for (const r of [134, 149, 165, 182, 198]) hoop(r, 1.4, 'rgba(96,48,22,.35)'); for (const r of [119, 213]) { hoop(r, 7, '#6b3c12'); hoop(r, 4, '#e6ab41'); hoop(r - 0.8, 1.5, '#fff0c4'); }
+        const fine = Z > 0.75 ? 0.5 : 0.25;   // painted near the size it is seen at: shrunk much more, its edges depend on which frame was drawn first
+        const relief = (d, h, r, q) => { const [x, y] = P(h, r), rot = h + PI / 2; Cast.put(g, d, x - 5, y + 7, q, { rot, tint: ['#3a1a0e', 1], alpha: 0.55 }); Cast.put(g, d, x + 1.6, y - 2, q, { rot, tint: ['#fff3cf', 1], alpha: 0.9 }); Cast.put(g, d, x, y, q, { rot }); };
+        for (const i of [3, 2, 1, 0]) relief(dog(Cast.gallop(sh.t, i * 0.27), { k: fine, number: i + 1, coat: RUN.coat[i] }), a - 0.8 - i * 0.84 + 0.03 * sin(b * 1.7 + i * 2), [130, 134, 129, 133][i], 0.34);
+        for (const [h, l, wd] of [[-PI / 2 + 2.1 + b * 0.13, 112, 13], [-PI / 2 + 0.4 + b * 0.8, 232, 10]]) { g.save(); g.globalAlpha = 0.3; needle(h, l, wd, '#4a2c18', 9); g.restore(); needle(h, l, wd, '#16244c'); needle(h, l * 0.96, wd * 0.36, '#6b98b8'); }
+        g.save(); g.globalAlpha = 0.3; needle(a, 150, 4, '#4a2c18', 8); g.restore(); needle(a, 148, 4.4, '#b87a2c'); needle(a, 144, 1.6, '#fff0c4'); relief(thing('hareSide', fine, { arm: 0 }), a, 166, 0.36);
         g.fillStyle = rad(g, 4, -5, 0, 22, [[0, '#fff6d2'], [0.45, '#e6ab41'], [1, '#6b3c12']]); g.beginPath(); g.arc(0, 0, 19, 0, 7); g.fill();
         // the glass
         lit(g, 0.34, () => { g.fillStyle = lin(g, -200, -260, 60, 120, [[0, 'rgba(255,255,255,.95)'], [0.55, 'rgba(255,255,255,.12)'], [1, 'rgba(255,255,255,0)']]); g.beginPath(); g.arc(0, 0, 306, PI * 0.93, PI * 1.62); g.quadraticCurveTo(-40, -110, cos(PI * 0.93) * 306, sin(PI * 0.93) * 306); g.fill(); });
