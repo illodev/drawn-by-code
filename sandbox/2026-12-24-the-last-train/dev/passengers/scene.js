@@ -15,7 +15,7 @@ Motion.scene({
         bg('#174570', '#2c77a8');
         if (k === 0 || k === 1) {
             if (k === 1) { g.fillStyle = '#c4c8c4'; g.fillRect(0, 0, 1600, 900); }
-            const X = [110, 300, 500, 716, 860, 1060, 1290, 1480];
+            const X = [104, 278, 532, 738, 872, 1082, 1312, 1492];
             const row = (c) => { ids.forEach((id, j) => { c.save(); c.translate(X[j], 720); c.scale(0.4, 0.4); N[id].pose(c, pose(id, A.stand()), k ? 'flat' : 'lit'); c.restore(); }); };
             if (k) { const o = document.createElement('canvas'); o.width = g.canvas.width; o.height = g.canvas.height; const c = o.getContext('2d'); c.setTransform(g.getTransform()); row(c); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#3c4044'; c.fillRect(0, 0, o.width, o.height); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(o, 0, 0); g.restore(); } else row(g);
         } else if (k === 2) {

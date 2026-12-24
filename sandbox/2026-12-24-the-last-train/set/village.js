@@ -8,7 +8,9 @@
 //   people go in by their feet line, between the things. Calm snow: x 560–1040, y 690–860.
 //   S = { open: [7 × 0..1], shutters: [7 × 0..1] (= open), lit (mean of open), wind 0..1 (Film.storm(t)) }
 //   Houses/doors: 0 the girl's · 1 the thinnest · 2 the farthest · 3 the tower, up a flight · 4 the hat · 5 near left · 6 near right
-//   door(g, i, open, flick) and shutters(g, i, open, flick) are what square() calls; `open` moves in steps of 1/8.
+//   door(g, i, open, flick) and shutters(g, i, open, flick) are what square() calls; `open` moves in steps of 1/6.
+//   mouth(i, open) the hole to clip somebody who is still inside · foots(i) the middle of its treads · railing(g, i, open) over whoever is on the flight
+//   fix(k) one resolution for the sprites while a camera moves, fix() lets go
 //
 // THE DOOR (C3) · 366 units a metre, eye at y 386 · keeper's feet (1010, 866), 640 tall, facing left · girl on the sill (668, 772), 380 tall
 //   doorBack (plate) → bigDoor(open, flick) → tin3(lit, { swing }) → bigLight(open, flick) → knockDust(seconds since a knock) → people → doorFront (plate) → bough(t, wind) → finish
@@ -24,11 +26,13 @@
     const P = { ...P0, form: (g, pts, o) => P0.form(g, pts, { dot: 0.75, ...o }) };
     let CUR = null, RELIT = false;                                                                      // the house being painted
     const lerp = (a, b, t) => a + (b - a) * t, lp = (p, q, t) => [lerp(p[0], q[0], t), lerp(p[1], q[1], t)], clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-    const scaleOf = (g) => { const m = g.getTransform(); return Math.max(0.25, Math.round(Math.hypot(m.a, m.b) * 100) / 100); };
+    let FIX = null;                                                                                      // a shot whose camera moves fixes the resolution of the sprites (Village.fix), or every step of the push would paint them all again
+    const scaleOf = (g) => { if (FIX) return FIX; const m = g.getTransform(); return Math.max(0.25, Math.round(Math.hypot(m.a, m.b) * 100) / 100); };
     const cached = (g, key, x, y, w, h, fn) => Motion.sprite('village:' + key, { x, y, w, h }, scaleOf(g), fn).draw(g);
     const C1 = (p) => [p[0], p[1], 1];                                                        // a corner
     const GOLD = '#ffc766', PALE = '#fff0c2', AMBER = '#f0953c', EMBER = '#b4521e';
-    const foot = (col, y, x = 800) => mix(col, '#ff5f2c', clamp(0.62 * clamp((y - 640) / 230) + 0.5 * clamp((Math.hypot(x - 880, y - 414) - 560) / 400)));               // Film.finish multiplies the foot of the picture by blue: gold turns olive there unless it starts redder
+    // Film.finish multiplies the foot of the picture by blue and gold turns olive there: it starts redder, a little for the square ('lights'), more for the door (C3, 'night')
+    const redder = (a, b) => (col, y, x = 800) => mix(col, '#ff5f2c', clamp(a * clamp((y - 640) / 230) + b * clamp((Math.hypot(x - 880, y - 414) - 560) / 400))), foot = redder(0.4, 0.34), footN = redder(0.62, 0.5);
     const box = (x0, y0, x1, y1) => [[x0, y0, 1], [x1, y0, 1], [x1, y1, 1], [x0, y1, 1]];
 
     // =========================================================================================
@@ -330,7 +334,7 @@
     // =========================================================================================
     // THE LIGHT OF THE SQUARE: doors, shutters, and everything they fall on
     // =========================================================================================
-    const STEPS = 8, qz = (v) => Math.round(clamp(v) * STEPS) / STEPS;
+    const STEPS = 6, qz = (v) => Math.round(clamp(v) * STEPS) / STEPS;
     const arch = (H, u0, u1) => { const D = H.door, h0 = D.h, h1 = D.h + D.H, a = (u) => 0.1 * (1 - ((u - D.u) / (D.w / 2)) ** 2); return [C1(H.at(u0, h0)), C1(H.at(u1, h0)), C1(H.at(u1, h1 - 0.04 + a(u1))), H.at((u0 + u1) / 2, h1 - 0.04 + a((u0 + u1) / 2)), C1(H.at(u0, h1 - 0.04 + a(u0)))]; };
     // the shape a door throws: metres of its two edges at `d` metres from the wall
     function beam(H, o) { const D = H.door, e = D.u - D.hinge * D.w / 2, f = e + D.hinge * D.w * (1 - Math.cos(o * 1.5)), a = Math.min(e, f), b = Math.max(e, f), X = GX(H.x, H.y); return (d, k = 1) => [X + a + D.a * d - (0.3 * o * d + 0.12) * k + 0.12, X + b + D.a * d + (0.3 * o * d + 0.12) * k - 0.12]; }
@@ -502,6 +506,10 @@
     function thing(g, env, key, lit = 0) { Film.plate(g, env, 'village.' + key, THINGS[key], { box: PLATE }); if (lit > 0.004) { g.save(); g.globalAlpha *= lit; Film.plate(g, env, 'village.' + key + '.lit', { fir: warmFir, well: warmWell, sledge: warmSledge }[key], { box: PLATE }); g.restore(); } }
     // behind the shutters candles breathe; only where it is still shut
     function chinks(g, t, open = [], sh = []) { HOUSES.forEach((H, i) => { [...H.win, ...(H.dorm ? [H.dorm] : [])].forEach((W, j) => { const c = H.at(W.u, W.h + W.H * 0.55), k = 1 - (sh[i] ?? 0); if (k > 0.02) glow(g, c[0], c[1], 0.7 * H.m, '#ff9a3c', 0.26 * k * (1 + 4 * (Film.flick(t, i * 1.7 + j) - 1))); }); const b = H.at(H.door.u, H.door.h), k = 1 - (open[i] ?? 0); if (k > 0.02) glow(g, b[0], b[1] + 0.05 * H.m, 0.9 * H.m, '#ff9a3c', 0.3 * k * (1 + 4 * (Film.flick(t, i + 5) - 1)), 0.35); }); }
+    // for the people: the visible hole of door i (between its leaf and the other jamb), the front of its steps, what is drawn over them
+    function mouth(i, open) { const H = HOUSES[i], D = H.door, th = qz(open) * 1.5, u0 = D.u - D.w / 2, u1 = D.u + D.w / 2, uf = D.u + D.hinge * D.w / 2 - D.hinge * D.w * Math.cos(th), a = Math.max(u0, Math.min(uf, u1)), b = D.hinge > 0 ? u0 : u1; return P.shape([C1(H.at(a, D.h)), C1(H.at(a, D.h + D.H)), C1(H.at(b, D.h + D.H)), C1(H.at(b, D.h))]); }
+    const railing = (g, i, open) => over(g, 'rails', HOUSES[i], rails, qz(open));
+    const foots = (i) => { const H = HOUSES[i]; return (H.steps ? treads(H).list : []).map((t) => [0, 1].map((j) => t.quad.reduce((v, p) => v + p[j], 0) / t.quad.length)); };
     // =========================================================================================
     // THE DOOR (C3). The girl's house, close: 366 units a metre, the eye at y 386.
     // =========================================================================================
@@ -696,6 +704,8 @@
         for (let i = 0; i < 6; i++) line(g, [[lerp(480, 790, i / 5), 772], [lerp(530, 760, i / 5), 700], [lerp(566, 740, i / 5), 640]], 3, '#6e3516', 0.6, 0.3, 0.6);
         glow(g, 694, 302, 190, '#ffcf80', 0.55); glow(g, 640, 490, 120, '#ffdc98', 0.4);
     }
+    // the free edge of the leaf on the picture (x), and how far into the room it is (metres)
+    const leafEdge = (open) => { const th = clamp(open) * 1.55, z = Math.sin(th) * 0.74; return [800 + (DOOR.x0 + (DOOR.x1 - DOOR.x0) * Math.cos(th) - 800) * 5 / (5 + z), z]; };
     // open 0..1; it turns inwards on its left side. Shut, it is the wreath, the ring and the heart.
     function bigDoor(g, open, flick = 1) {
         const D = DOOR, th = clamp(open) * 1.55, S = leafSprite(g); if (th < 0.004) { S.draw(g); glow(g, HEART3[0], HEART3[1], 90, '#ff9a3c', 0.34 * flick); glow(g, 630, D.y1 + 2, 170, '#ff9a3c', 0.45 * flick, 0.22); line(g, [[D.x0 + 6, D.y1 - 1], [630, D.y1], [D.x1 - 6, D.y1 - 2]], 4.5, '#ffe0a0', 0.95, 0.5, 0.5); return; }
@@ -718,8 +728,8 @@
         const o = Math.round(clamp(open) * 10) / 10; if (!o) return; const D = DOOR, e = D.x0 + (D.x1 - D.x0) * Math.cos(o * 1.55) * 0.86;
         cached(g, 'bigspill@' + o, 200, 700, 1300, 260, (k) => {
             const q = (y0, y1) => { const X = (y) => [lerp(e, lerp(e, 350, o), (y - 770) / 170), lerp(D.x1, D.x1 + 40 + 534 * o, (y - 770) / 170)]; const [a, b] = X(y0), [c, d] = X(y1); return [[a, y0, 1], [b, y0, 1], [d, y1, 1], [c, y1, 1]]; };
-            const paint = (c, y0, y1, a = 1) => { for (const [col, bl, al, inset] of [['#e2683a', 14, 0.6, -26], ['#ff9c4c', 4, 0.95 * a, 0], ['#ffcb8c', 16, 0.75 * a, 46]]) { c.save(); c.filter = `blur(${bl * scaleOf(g)}px)`; c.globalAlpha = al; const G = c.createLinearGradient(0, 770, 0, 950); G.addColorStop(0, foot(col, 780)); G.addColorStop(0.45, foot(col, 850) + 'e0'); G.addColorStop(1, foot(col, 900) + '30'); c.fillStyle = G; const s = q(y0, y1).map(([x, y, z], i) => [x + (i === 0 || i === 3 ? inset : -inset) * Math.min(1, 0.15 + o), y, z]); c.fill(P.shape(s)); c.restore(); } };
-            const tread = (y, x0, x1, d) => box(x0, y, x1, y + d), lip = (p, n) => ({ paint: (c) => { c.save(); c.beginPath(); P.trace(c, q(700, 960)); c.clip(); line(c, p.slice(1, n).map(([x, y]) => [x, y + 2.5]), 5, foot('#fff0c8', p[4][1] - 60), 0.95, 0.4, 0.4); c.restore(); }, blur: 1.2, spray: 0.5, dot: 1 });
+            const paint = (c, y0, y1, a = 1) => { for (const [col, bl, al, inset] of [['#e2683a', 14, 0.6, -26], ['#ff9c4c', 4, 0.95 * a, 0], ['#ffcb8c', 16, 0.75 * a, 46]]) { c.save(); c.filter = `blur(${bl * scaleOf(g)}px)`; c.globalAlpha = al; const G = c.createLinearGradient(0, 770, 0, 950); G.addColorStop(0, footN(col, 780)); G.addColorStop(0.45, footN(col, 850) + 'e0'); G.addColorStop(1, footN(col, 900) + '30'); c.fillStyle = G; const s = q(y0, y1).map(([x, y, z], i) => [x + (i === 0 || i === 3 ? inset : -inset) * Math.min(1, 0.15 + o), y, z]); c.fill(P.shape(s)); c.restore(); } };
+            const tread = (y, x0, x1, d) => box(x0, y, x1, y + d), lip = (p, n) => ({ paint: (c) => { c.save(); c.beginPath(); P.trace(c, q(700, 960)); c.clip(); line(c, p.slice(1, n).map(([x, y]) => [x, y + 2.5]), 5, footN('#fff0c8', p[4][1] - 60), 0.95, 0.4, 0.4); c.restore(); }, blur: 1.2, spray: 0.5, dot: 1 });
             [[tread(768, 436, 826, 28), 740, 806, 1], [TROD[0], 740, 806, 1, 9], [tread(822, 410, 856, 26), 800, 862, 0.95], [TROD[1], 800, 862, 0.95, 9], [[[200, 878, 1], [420, 876], [640, 877], [872, 877, 1], [872, 862, 1], [925, 838], [1500, 800, 1], [1500, 960, 1], [200, 960, 1]], 820, 960, 0.9]].forEach(([p, y0, y1, a, n], i) => P.form(k, p, { fill: '#00000000', grain: 0, layers: [{ paint: (c) => paint(c, y0 - 14, y1 + 14, a), spray: 0.4, dot: 1.1 }, ...(n ? [lip(p, n)] : [])] }));
         });
         glow(g, 640, 600, 430, '#ff9238', 0.4 * o * flick); glow(g, 760, 860, 420, '#ff9a48', 0.42 * o * flick, 0.3);
@@ -842,5 +852,5 @@
     function lantern(g, lit = 0, o = {}) { g.save(); g.translate(NAIL[0] - 4, NAIL[1] - 5); g.rotate(o.swing ?? 0); g.scale(LS, LS); g.translate(-1, -2); Tin.draw(g, lit, o.k ?? 1); g.restore(); }
 
     Object.assign(root, { Tin });
-    root.Village = { square, thing, chinks, litOf, air, rank, rankLit, RANKS, doorwayBack, doorwayLife, doorway, lantern, nail: nail4, NAIL, LANTERN_SCALE: LS, TIN3, tin3, doorBack, bigDoor, bigLight, doorFront, bough, knockDust, DOOR, RING, KNOCK, back, warmFir, warmWell, warmSledge, door, shutters, smoke, powder, wash, fir, well, sledge, front, FIR, WELL, SLED, HOUSES, pt, M, size: (y) => 1.75 * M(y) };
+    root.Village = { fix: (k = null) => { FIX = k; }, mouth, railing, foots, leafEdge, square, thing, chinks, litOf, air, rank, rankLit, RANKS, doorwayBack, doorwayLife, doorway, lantern, nail: nail4, NAIL, LANTERN_SCALE: LS, TIN3, tin3, doorBack, bigDoor, bigLight, doorFront, bough, knockDust, DOOR, RING, KNOCK, back, warmFir, warmWell, warmSledge, door, shutters, smoke, powder, wash, fir, well, sledge, front, FIR, WELL, SLED, HOUSES, pt, M, size: (y) => 1.75 * M(y) };
 })(window);

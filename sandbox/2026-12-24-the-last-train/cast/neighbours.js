@@ -283,7 +283,7 @@
     // A bell. Everything about her is enormous but her head, her feet and her patience; she came as she
     // was, sleeves rolled, in the oven's mitts, with a sheepskin thrown over the apron.
     {
-        const S = SKIN.baker, HAIR = { ...M('#33303f'), local: '#6e6a74', mid: '#6a5a62', warm: '#a88a80', hot: '#f0d6be', cool: '#8fa8d8', deep: '#191826' }, SKIRT = M('#3a2430', { local: '#6d4650' }), HIDE = M('#4a3322', { local: '#9a7650', mid: '#80563a', warm: '#b98552', hot: '#ffd79a' }), SHIRT = M('#33415f', { local: '#8b98b0', warm: '#c79a7c', hot: '#ffdcae' }), OVEN = { base: '#7a4a30', local: '#c07a48', deep: '#3a2224', mid: '#a5623a', warm: '#d58a4e', hot: '#ffdca4', soft: '#6a5876', cool: '#b3a8c0' };
+        const S = SKIN.baker, HAIR = { ...M('#33303f'), local: '#6e6a74', mid: '#6a5a62', warm: '#a88a80', hot: '#f0d6be', cool: '#8fa8d8', deep: '#191826' }, SKIRT = M('#3a2430', { local: '#6d4650' }), HIDE = M('#4a3322', { local: '#9a7650', mid: '#80563a', warm: '#b98552', hot: '#ffd79a' }), SHIRT = M('#33415f', { local: '#8b98b0', warm: '#c79a7c', hot: '#ffdcae' }), COAT = M('#2b3853', { local: '#76839c', warm: '#b08a72', hot: '#ffdcae' }), OVEN = { base: '#7a4a30', local: '#c07a48', deep: '#3a2224', mid: '#a5623a', warm: '#d58a4e', hot: '#ffdca4', soft: '#6a5876', cool: '#b3a8c0' };
         const face = [[-46, -196], [0, -206], [44, -198], [56, -172], [57, -146], [68, -116], [80, -78], [72, -38], [44, -10], [8, 1], [-34, -5], [-68, -30], [-84, -68], [-78, -108], [-62, -140], [-56, -172]];
         const chins = [[-78, -56], [-74, -14], [-46, 22], [4, 40], [52, 26], [80, -14], [78, -52], [10, -30]];
         const nose = [[17, -146], [20, -128], [13, -114], [11, -100], [20, -89], [36, -86], [53, -92], [61, -106], [57, -119], [46, -125], [38, -131], [31, -148]];
@@ -336,7 +336,7 @@
         };
         const bib = (q, at) => [q.pt([-46, -884, 1]), q.pt([112, -890, 1]), q.pt([176, -760]), ...(at ? [at(0.98, 0.04), at(0.985, 0.4), at(0.97, 0.8, 1, 1), at(0.66, 0.845), at(0.3, 0.80, 1, 1), at(0.32, 0.4), at(0.27, 0.05)] : [q.pt([196, -640, 1]), q.pt([60, -622]), q.pt([-96, -640, 1])]), q.pt([-84, -740])];
         N.baker = make({
-            s: 0.93, headS: 0.76, headAt: [34, -944], coat: HIDE, handS: 1.16, cuffW: 1.1, head, forearm,
+            s: 0.93, headS: 0.76, headAt: [34, -944], coat: COAT, handS: 1.16, cuffW: 1.1, head, forearm,
             torso: [[-58, -962], [-138, -924], [-202, -838], [-238, -724], [-246, -604, 1], [-60, -580], [120, -586], [226, -608, 1], [226, -712], [196, -816], [136, -906], [62, -958]],
             shN: [-128, -866], shF: [142, -870], waistW: [-222, 206], arm: { w: [60, 53, 38], l: [230, 222], M: SHIRT, mitt: OVEN, cuff: { ...OVEN, base: '#8a5a38' } },
             skirt: { len: 500, n: 6, M: SKIRT, lining: null }, leg: { w: [34, 28, 24], boot: LEATHER, pts: [[-27, -62, 1], [24, -64, 1], [27, -34], [50, -16], [66, 0], [66, 20, 1], [-32, 20, 1], [-33, -10], [-28, -34]] },
@@ -364,11 +364,10 @@
             front(f, g, q, L, p) {      // the high side of the fleece is always behind her head
                 cloth(f, curly(q((p.head?.turn ?? 1) < 0 ? [[-116, -934], [-88, -952], [-34, -934], [26, -950], [78, -978], [116, -950], [110, -906], [60, -880], [0, -884], [-60, -900], [-104, -912]] : [[-116, -948], [-84, -996], [-30, -978], [30, -942], [84, -962], [116, -950], [110, -906], [60, -880], [0, -884], [-60, -900], [-104, -912]]), 16, 30, 'fzc'), FLEECE, L, { core: 50, lit: 22, more: [mul(q([[-70, -1010], [80, -1000], [76, -940], [30, -926], [-30, -944], [-74, -968]]), 0.6, 10, '#2f3048'), { paint: (c) => { const r = Motion.rng('fzd'); for (let i = 0; i < 60; i++) { const [x, y] = q.pt([lerp(-104, 108, r()), -930 + (r() - 0.5) * 76]); line(c, [[x - 6, y + 2], [x - 1, y - 5], [x + 5, y], [x + 1, y + 4]], 2.2, r() < 0.5 ? '#3a3850' : '#e8cfa8', 0.5, 0.5, 0.2); } } }] });
             },
-            // the sheepskin has no sleeves: its hide goes over the round of the shoulder and ends there, with the fleece turned out
+            // the round of the shoulder, solid, up to the collar: the coat is one from the fleece to the rolled cuff
             near(f, g, q, L, p) {
-                const j = p.J.near, u = unit(sub(j.E, j.A)), n = [-u[1], u[0]], at = (a, b) => add(add(j.A, n, a), u, b);
-                stub(f, j, HIDE, L, 68, 0.2, { core: 44, lit: 20 });
-                cloth(f, curly(ribbon([at(74, 30), at(56, 44), at(28, 53), at(0, 56), at(-28, 53), at(-56, 44), at(-74, 30)], [11, 14, 15, 15, 15, 14, 11]), 10, 21, 'fza'), FLEECE, L, { core: 26, lit: 11, rim: 3, more: [{ paint: (c) => { const r = Motion.rng('fze'); for (let i = 0; i < 26; i++) { const [x, y] = at(lerp(-66, 66, r()), 48 + (r() - 0.5) * 22); line(c, [[x - 6, y + 2], [x - 1, y - 5], [x + 5, y], [x + 1, y + 4]], 2.2, r() < 0.5 ? '#3a3850' : '#e8cfa8', 0.5, 0.5, 0.2); } } }] });
+                const j = p.J.near, u = unit(sub(j.E, j.A)), n = [-u[1], u[0]], at = (a, b, c) => [...add(add(j.A, n, a), u, b), c];
+                cloth(f, [at(-61, 84, 1), at(-61, 30), at(-60, -8), at(-42, -44), at(0, -58), at(42, -44), at(60, -8), at(61, 30), at(61, 84, 1)], SHIRT, L, { core: 53, lit: 24, opt: { fade: f.lit ? [...at(0, 80).slice(0, 2), ...at(0, 34).slice(0, 2)] : null } });
             },
         });
     }
@@ -648,7 +647,7 @@
     // A comma. She taught all of them to read, the grandfather nearly; she was correcting exercise books,
     // the pencil is still in her bun, and the coat is one button out. She will notice tomorrow, with horror.
     {
-        const S = SKIN.teacher, SILVER = { ...M('#6f7294'), local: '#d6d6dc', deep: '#363452', mid: '#a08c96', warm: '#dcc4b4', hot: '#fff0dc', soft: '#7e98c8', cool: '#c6daf4' }, PLUM = M('#421a40', { local: '#855078', mid: '#74355c', warm: '#b0647a', glow: '#e29a88', hot: '#ffc8a4', soft: '#5a4c98', cool: '#9a9ae0' }), COAT = M('#38333c', { local: '#7a727a', mid: '#6c5450', warm: '#a6836c', glow: '#dcae84', hot: '#ffdcae', soft: '#4c6490' }), GOLD = '#c98a2c';
+        const S = SKIN.teacher, SILVER = { ...M('#6f7294'), local: '#d6d6dc', deep: '#363452', mid: '#a08c96', warm: '#dcc4b4', hot: '#fff0dc', soft: '#7e98c8', cool: '#c6daf4' }, PLUM = M('#421a40', { local: '#855078', mid: '#74355c', warm: '#b0647a', glow: '#e29a88', hot: '#ffc8a4', soft: '#5a4c98', cool: '#9a9ae0' }), COAT = M('#38333c', { local: '#7a727a', mid: '#6c5450', warm: '#a6836c', glow: '#dcae84', hot: '#ffdcae', soft: '#4c6490' }), SLEEVE = M('#4c4552', { local: '#8e868e', mid: '#7e6460', warm: '#ba967c', glow: '#e4b88e', hot: '#ffe2b6', soft: '#587298' }), GOLD = '#c98a2c';
         const face = [[-42, -188], [-10, -206], [28, -200], [44, -174], [44, -148], [53, -124], [46, -92], [34, -56], [29, -24], [18, -2], [4, 2], [-10, -9], [-28, -46], [-42, -96], [-47, -148]];
         const nose = [[13, -158], [15, -136], [9, -116], [3, -102], [8, -90], [22, -87], [38, -91], [54, -100], [70, -112], [81, -122], [80, -130], [70, -132], [56, -127], [45, -132], [37, -144], [31, -160]];
         const head = (g, h, mode) => {
@@ -691,7 +690,7 @@
             s: 0.92, headS: 0.96, headAt: [-30, -1072], coat: COAT, head,
             throat: { S, root: [-3, -946], top: [0, -34], w: [19, 15, 17] },
             torso: [[-24, -958], [-66, -920], [-84, -838], [-70, -730], [-62, -624, 1], [44, -624, 1], [56, -740], [66, -840], [54, -922], [16, -960]],
-            shN: [-54, -884], shF: [60, -888], waistW: [-64, 48], arm: { w: [36, 30, 26], l: [246, 240], M: COAT, mitt: M('#4c4668', { local: '#9088a8', warm: '#c0a0a0', mid: '#80627a', hot: '#ffe0c8' }), cuff: { ...PLUM } },
+            shN: [-54, -884], shF: [60, -888], waistW: [-64, 48], arm: { w: [36, 30, 26], l: [246, 240], M: SLEEVE, mitt: M('#4c4668', { local: '#9088a8', warm: '#c0a0a0', mid: '#80627a', hot: '#ffe0c8' }), cuff: { ...LINEN } },
             skirt: { len: 505, n: 5, lining: null }, leg: { w: [18, 15, 13], M: M('#1c1a28'), boot: M('#231a26', { local: '#4a3c48', warm: '#8a6a68' }), pts: [[-22, -100, 1], [18, -102, 1], [18, -48], [42, -24], [66, -4], [68, 20, 1], [20, 14], [-4, 20, 1], [-26, 20, 1], [-28, -10], [-24, -50]] },
             fit(p, D) { if (stands(p)) { const k = p._tool ? 0.4 : 1; p.neck = [p.neck[0] + 26 * k, p.neck[1] + 14 * k]; p.waist = [p.waist[0] - 8, p.waist[1]]; p.bulge = (p.bulge ?? -4) - 34 * k; p.head.rot = (p.head.rot ?? -0.05) - 0.03; } else { p.bulge = (p.bulge ?? -4) - 14; } bell(p, [1.05, -0.05], [0.9, 0.06]); carry(p, D); rest(p, D, 0.12, 0.86); if (idle(p)) own(p, 26, -846, { rot: 0.1 }); cover(p, D); if (stands(p) && p.feet) p.feet = [p.feet[0], [p.feet[1][0] - 34, ...p.feet[1].slice(1)]]; return p; },
             over(f, g, q, L, p) {
@@ -713,8 +712,8 @@
             },
             lace(g, q, L, f, n, at, r, dim) { if (f.mode === 'line') return; for (let i = 0; i <= n; i++) { const [x, y] = q.pt(at(i / n)), hot = clamp((L.d[0] > 0 ? i / n : 1 - i / n) * 1.5 - 0.45) * clamp(L.w); dot(g, x, y, r, r * 0.9, 0, f.lit ? mix(mix('#8aa0c6', LINEN.hot, hot), LINEN.deep, dim) : LINEN.local); } },
             front(f, g, q, L, p) {
-                // the cord of the glasses goes from the ear to the back of the collar, and hangs a little
-                { const v = (p.head?.turn ?? 1) < 0 ? -1 : 1, e = onHead(q, this, p)([-57, -141]), c = q.pt([v < 0 ? 31 : -34, -972]).slice(0, 2), m = add(lp(e, c, 0.62), [-15 * v, 16]), z = [e, add(lp(e, m, 0.5), [-5 * v, 4]), m, c]; line(g, z, 2.6, f.lit ? '#20182c' : '#1b1b16', 0.95, 0.5, 0.7); if (f.lit) line(g, shift(z, L.d[0] * 1.3, 0), 1, '#b08a90', 0.6, 0.5, 0.6); }
+                // the cord of the glasses hangs: straight down from the ear, along the nape, and slack over the edge of the collar
+                { const v = (p.head?.turn ?? 1) < 0 ? -1 : 1, e = onHead(q, this, p)([-55, -139]), c = q.pt([v < 0 ? 27 : -31, -981]).slice(0, 2), z = [e, ...[[0.06, 0.34], [0.2, 0.66], [0.5, 0.94], [0.8, 1.04]].map(([x, y]) => [lerp(e[0], c[0], x), lerp(e[1], c[1], y)]), c]; line(g, z, 2.6, f.lit ? '#20182c' : '#1b1b16', 0.95, 0.5, 0.7); if (f.lit) line(g, shift(z, L.d[0] * 1.3, 0), 1, '#b08a90', 0.6, 0.5, 0.6); }
                 // a blouse with a neck as high as her opinion of the coat; the coat's wing that found no place
                 const rimY = (x) => -979 + 13 * Math.sin((x + 37.5) / 70 * Math.PI);
                 cloth(f, q([[-39, -934, 1], [-38, -980, 1], [-22, rimY(-22)], [-2, rimY(-2)], [18, rimY(18)], [33, -981, 1], [34, -936, 1], [16, -918], [-18, -918]]), LINEN, L, { core: 26, lit: 12, rim: 2.6, more: [{ paint: (c) => { for (let i = 0; i < 9; i++) { const x = -34 + i * 8.2; line(c, q([[x, rimY(x)], [x * 1.02, -950], [x * 1.06, -922]]), 2, '#2e3a58', 0.5, 0.5, 0.3); } } }] });
@@ -736,6 +735,13 @@
                 const fr = (P0, P1, k, seed) => { const r = Motion.rng(seed); for (let i = 0; i <= k; i++) { const c = lp(P0, P1, i / k), d = add(c, [n[0] * 0 + (r() - 0.5) * 8, 30 + 8 * r()]); line(g, [add(c, [0, -8]), add(lp(c, d, 0.5), [3 * (r() - 0.5), 0]), d], 4.4, f.lit ? (i % 3 === 0 ? '#c0708a' : '#5a2850') : PLUM.local, 1, 0.3, 0.4); } };
                 fr(a, b, 9, 'fr1');
                 cloth(f, [q.pt([-40, -958, 1]), q.pt([-84, -930]), add(J.A, [o[0] * s * 54, o[1] * s * 48]), [...a, 1], add(lp(a, b, 0.5), n, 14), [...b, 1], lp(lp(b, c1, 0.6), out(0.36, 20), fw), lp(q.pt([40, -836]), out(0.72, 12), fw), P2, q.pt([-14, -940, 1])], PLUM, L, { core: 56, lit: 22, more: [mul([q.pt([-14, -930]), q.pt([10, -870]), lp(a, b, 0.95), lp(a, b, 0.7)], 0.55, 9), mul([q.pt([-60, -940]), lp(a, b, 0.42), lp(a, b, 0.58), q.pt([-44, -930])], 0.45, 7)] });
+                // folded back, the forearm lies in front of everything: elbow to cuff in one piece, and its shadow under it
+                const d1 = unit(sub(J.E, J.A)), d2 = unit(sub(J.W, J.E)), k = Math.acos(clamp(d1[0] * d2[0] + d1[1] * d2[1], -1, 1));
+                if (k > 1) {
+                    const v = [-d2[1], d2[0]], at = (u, h, c) => [...add(lp(J.E, J.W, u), v, h), c], up = v[1] < 0 ? 1 : -1;
+                    if (f.lit) { g.save(); g.clip(shape(q(this.torso))); line(g, [at(0.3, -up * 20), at(0.6, -up * 24), at(0.9, -up * 24)].map((c) => add(c, [2, 7])), 22, '#0a1226', 0.42, 0.25, 0.5); g.restore(); }
+                    cloth(f, [at(0, -31), at(0.3, -32), at(0.62, -30), at(0.94, -27, 1), at(0.94, 27, 1), at(0.62, 30), at(0.3, 32), at(0, 31)], SLEEVE, L, { core: 27, lit: 13, rim: 4.2, opt: { fade: f.lit ? [...at(0.02, 0).slice(0, 2), ...at(0.24, 0).slice(0, 2)] : null }, more: [mul([at(0.5, -up * 34), at(0.62, up * 8), at(0.7, up * 6), at(0.62, -up * 34)], 0.4, 5)] });
+                }
             },
         });
     }
