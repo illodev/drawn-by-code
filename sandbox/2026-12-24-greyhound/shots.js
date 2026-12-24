@@ -94,7 +94,7 @@ const SHOTS = (() => {
         ['C29', T.kiss, 'Everything goes quiet. She bends down and licks the puppy\'s face, slowly, as in the cell. The puppy shuts its eyes.'],
         ['C30', C(39.5), 'She lifts her head. For the first time she looks straight at us, and her lip rises.'],
         ['C31', C(40.25), 'The pack jumps. They have spent their lives chasing something that flies in front of them: they take the drones out of the air in their jaws, one a beat; the lights go out. Nothing is left in the sky: the pack stands, heads up, the puppy between her legs.'],
-        ['C32', C(42.25), 'Ash and quiet: the hand with four rings holds an empty lead. On the ground a telephone lights up, rings, and nobody answers.'],
+        ['C32', C(42.25), 'Ash and quiet: the hand with four rings holds the torn end of the lead. On the ground a telephone lights up, rings, and nobody answers.'],
         ['C33', C(43.25), 'The dogs climb a dune through long grass; the sky is no longer black. She stops at the top; the light reaches her face.'],
         ['C34', T.chorus2, 'Chorus. Over the last fence: she and the pack in the air, side on, the sea and the first sun behind them. The longest leap of the film.'],
         ['C35', C(46), 'They run on the wet sand along the water, all in the same direction, their reflections under them, spray at their feet.'],
