@@ -58,4 +58,7 @@ Found while looking and fixed: the gathered lapel had the same see-through fault
 
 Automatic review: no warnings. Hands and details enlarged: `dev/keeper/hands.jpg`. The clip in `render/` is still round 2: it is rendered again once the hands are approved in the image (skill hands).
 
-**Verdict:** waiting for the user.
+**Verdict of the user:** after seeing the fixed image and the script for the whole film: «Go ahead with the script.»
+
+## Round 4 · the whole film
+
