@@ -48,6 +48,26 @@ left → right.
 kerchief never comes off. Lamp in her FAR (left) hand whenever she faces right. Lantern of the girl:
 smaller, tin, with four panes. Storm: `Film.storm(t)`: full until 39, then it dies down to 60.
 
+## What is heard, and when (`sound.mjs` CUES, `music.mjs`): put the contact on these seconds
+
+| Where | Seconds |
+|---|---|
+| Hut | clock on every beat 4.5–11.25 (0.75 s) · minute hand 9.75 · the lamp catches 11.0 |
+| B1, her steps | a foot lands at 12, 12.75, 13.5, 14.25, 15 |
+| B2 → B3 | the music holds its breath 17.7–18.6, comes back at 18.75 |
+| B4, digging | a hand goes in at 24, 24.75, 25.5, 26.25, 27; she has stopped by 27.75 |
+| C1, running | a foot lands every 0.375 s from 28.5 (8 steps) |
+| C2 | two lonely piano notes: 32.25, 33.0 (looks at a door on each) |
+| C3 | knocks 35.25, 35.5, 35.75 · 36.75, 37.0 · door 37.5 |
+| C4 | match from 40.29, flame 40.5 (the theme turns to major on it) |
+| D1, doors | 42 · 42.75 · 43.5 · 44.25 · 45 (an instrument joins at each of the first four) |
+| D3, shovels | 50.25, 50.63, 51, 51.38, 51.75, 52.12 · carriage door 52.5 |
+| E1 | crank and bell 59.25–60.75 · the pole lands 60.75 · the girl's motif 60.75–62.25 |
+| E2 | the table falls silent 65.25–66.75 (she looks at the chair: the tune waits for its last note) · she sits, and it comes, 66.75 |
+| E3 | a bell 70.5 and 72 · last chord 72, silence by 74.9 |
+
+If a shot is better with another time, say so in the report: a cue is one number.
+
 ## The look: Painted Light (`styles/painted-light/paint.js`, read its header)
 
 References on this machine, to LOOK at and measure, never to copy a design from nor to commit:
