@@ -3,14 +3,16 @@
 //   Girl.pose(g, p, mode)     returns { near, far }, the middles of her fists on the shared floor (as Keeper.pose does)
 //     p       = Figure.act.* (brought down to a child's bones by Girl.fit) or Girl.act.* (hers already: child: true)
 //     p.shawl   the thick shawl crossed over the chest           p.room   indoors: warm rims instead of the blue ones
+//     p.armK    longer arms (1.2), only for a close-up in which the shoulder is out of the picture and the hand must reach
 //     p.glow    0..1 her own lantern on her, cloth and face; p.glowAt [x, y] where it is (default: under the hand that holds)
 //     p.head  = { look, blink, mouth: 'shut' | 'smile' | 'o' | 'pant', brow (dy, up −), knit (−1 worried … 1 stubborn), wide,
-//                 up 0..1, turn (±1 three quarters; |turn| 0.7 … 1.4), wind, keeperCap, capRot, pin: false,
-//                 glow, glowX (−1 the lantern at her left … 1), L, room }   glow, glowX and room come from the pose
+//                 up 0..1, turn (±1 three quarters; |turn| 0.7 … 1.4), wind 0..1 (hair and ribbon), tail (what hangs lags), keeperCap, capRot, pin: false,
+//                 glow, glowX (−1 the lantern at her left … 1), climb 0..1 (how far up its light has got), near 0..1 (the lantern right by her face: it floods the side that looks at it), L, room }   glow, glowX and room come from the pose
 //   Girl.act    every pose of Figure.act and: stand({ lamp }), run, sit({ seat }), nail(u, { lamp, nail, to, burn }),
 //               pull(u, { at, one, lamp }), lead(ph, { back, lamp })
 //   Girl.reach(point, dx, dy)   a point of the shared floor (seen from her feet) in the units of her poses: o.at, o.back
 //   Girl.lantern(g, k, room)    k 0 out … 1 lit; (0, 0) is its ring; in a hand: c.scale(1.7, 1.7)
+//                 (in the film HER lantern is Tin, set/village.js: in a hand, Tin.draw(c, lit, k) after c.scale(1.74, 1.74); film/doorway.js shows how)
 //   Girl.head(g, h, mode)       (0, 0) is the chin
 (function (root) {
     const F = Figure, P = PaintedLight, { line, dot, ell, mix } = P, { painter, cloth, shadow } = F, { lerp, clamp, add, sub, unit } = F.u;
@@ -19,6 +21,8 @@
     const CX = 6, CY = -112, RX = 92, RY = 122, RZ = 92;
     const depth = (x, y) => { const e = 1 - ((x - CX) / RX) ** 2 - ((y - CY) / RY) ** 2; return e > 0 ? RZ * Math.sqrt(e) : 0; };
     const S = { base: '#7a5160', deep: '#4a3042', warm: '#e19a75', hot: '#ffcf9f', blood: '#e2532e', local: '#e4b7a3' };
+    // a strip of ox-blood cloth from somebody's apron: brown beside the keeper's crimson
+    const CLOTH = { base: '#5e1f1a', local: '#7e3127', deep: '#280b0f', mid: '#742a20', warm: '#a3432b', hot: '#f0a070', soft: '#48304a', cool: '#7f7298' };
     const HAIR = { base: '#1d1524', local: '#3a2c33', deep: '#0c0914', mid: '#4a2d30', warm: '#8a5236', hot: '#ffc88a', soft: '#2a4166', cool: '#5f97cf' };
 
     // [x, y, corner, z]: z missing = on the egg
@@ -27,7 +31,7 @@
         back: [[-66, -140, 0, -30], [40, -170, 0, -30], [70, -90, 0, -30], [56, -44, 1, -36], [40, -52, 1, -36], [24, -36, 1, -36], [-10, -48, 1, -36], [-30, -32, 1, -36], [-62, -44, 1, -34], [-84, -60, 1, -30]],
         farHair: [[62, -200, 0, 0], [86, -196, 0, 0], [95, -158, 0, 0], [99, -122, 1, -6], [90, -124, 1, -6], [89, -108, 1, -6], [76, -112, 0, 0], [70, -150, 0, 0]],
         // the hair: ONE mass, from in front of the ear round the back and the crown (and its tuft) to the far temple, and the fringe back
-        hair: [[-56, -112, 1, 14], [-60, -90, 0, 4], [-54, -46, 0, -6], [-60, -30, 1, -8], [-78, -46, 1, -20], [-98, -30, 1, -24], [-103, -50, 1, -26], [-131, -44, 1, -30], [-126, -66, 1, -30], [-147, -72, 1, -32], [-129, -102, 0, -28], [-124, -136, 0, -26], [-120, -178, 0, -16], [-104, -220, 0, -8], [-88, -240, 1, 0], [-108, -254, 0, 0], [-133, -276, 1, 0], [-100, -272, 0, 0], [-76, -266, 1, 0], [-88, -294, 0, 0], [-84, -326, 1, 0], [-60, -298, 0, 0], [-34, -273, 1, 0], [-26, -290, 0, 0], [-8, -304, 1, 0], [-7, -285, 0, 0], [6, -269, 0, 0], [46, -260, 0, 0], [80, -232, 0, 0], [95, -190, 0, 0], [90, -152, 1, 8],
+        hair: [[-56, -112, 1, 14], [-60, -90, 0, 4], [-54, -46, 0, -6], [-60, -30, 1, -8], [-78, -46, 1, -20], [-98, -30, 1, -24], [-103, -50, 1, -26], [-131, -44, 1, -30], [-126, -66, 1, -30], [-147, -72, 1, -32], [-129, -102, 0, -28], [-124, -136, 0, -26], [-120, -178, 0, -16], [-104, -220, 0, -8], [-93, -238, 0, 0], [-84, -253, 1, 0], [-87, -269, 1, 0], [-106, -271, 0, 0], [-137, -281, 1, 0], [-112, -287, 0, 0], [-99, -289, 1, 0], [-116, -303, 0, 0], [-131, -328, 1, 0], [-106, -314, 0, 0], [-92, -304, 1, 0], [-98, -328, 0, 0], [-91, -362, 1, 0], [-78, -330, 0, 0], [-72, -309, 1, 0], [-65, -320, 0, 0], [-46, -333, 1, 0], [-53, -309, 0, 0], [-56, -279, 1, 0], [-51, -264, 1, 0], [-34, -267, 0, 0], [-16, -276, 0, 0], [8, -298, 1, 0], [6, -280, 0, 0], [16, -267, 0, 0], [46, -260, 0, 0], [80, -232, 0, 0], [95, -190, 0, 0], [90, -152, 1, 8],
             [74, -166, 1, 66], [72, -180, 1, 70], [44, -186, 1, 84], [41, -174, 1, 86], [16, -176, 1, 82], [10, -199, 1, 78], [-9, -196, 1, 78], [-15, -178, 1, 80], [-38, -175, 1, 80], [-41, -163, 1, 76], [-54, -153, 1, 56]],
         // under the keeper's cap: squashed, sticking out below the band
         hairHat: [[-55, -112, 1, 14], [-60, -90, 0, 4], [-54, -46, 0, -6], [-60, -30, 1, -8], [-78, -46, 1, -20], [-98, -30, 1, -24], [-103, -50, 1, -26], [-131, -44, 1, -30], [-126, -66, 1, -30], [-150, -80, 1, -32], [-128, -104, 0, -28], [-106, -140, 0, -20], [-88, -168, 1, -10], [84, -186, 1, 0], [94, -146, 1, 6], [84, -128, 1, 10], [76, -148, 1, 36], [58, -158, 1, 50], [54, -147, 1, 54], [30, -160, 1, 70], [-26, -156, 1, 70], [-34, -142, 1, 66], [-52, -138, 1, 50]],
@@ -42,9 +46,10 @@
         browF: [[43, -156, 1], [44, -167, 1], [58, -169], [73, -164, 1], [75, -154, 1], [59, -157.5]],
     };
 
+    const lerpP = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k)];
     function head(g, h = {}, mode = 'lit') {
         const f = painter(g, mode), lit = mode === 'lit', t = h.t ?? 0, look = h.look ?? [0, 0], u = h.up ?? 0, yaw = Math.abs(h.turn ?? 1) - 1;
-        const L = h.L ?? F.light({ to: [1, -0.4], w: 1, cool: 1 }), D = L.d, w = Math.min(1.2, L.w), gl = clamp(h.glow ?? 0), cool = L.cool, gx = clamp(h.glowX ?? -0.7, -1, 1), gL = gl * clamp(0.62 - gx * 0.5), gR = gl * clamp(0.62 + gx * 0.5), wi = h.wind ?? 0;
+        const L = h.L ?? F.light({ to: [1, -0.4], w: 1, cool: 1 }), D = L.d, w = Math.min(1.2, L.w), gl = clamp(h.glow ?? 0), cool = L.cool, gx = clamp(h.glowX ?? -0.7, -1, 1), gL = gl * clamp(0.62 - gx * 0.5), gR = gl * clamp(0.62 + gx * 0.5), wi = h.wind ?? 0, cl = clamp(h.climb ?? 1), Z = (v) => gl * clamp((cl * 1.32 - v) / 0.32), rise = (pts) => (cl < 1 ? pts.map(([x, y, ...r]) => [x, y + (1 - cl) * 86, ...r]) : pts);
         const skin = h.room ? mix(S.base, '#96482c', 0.42) : S.base, under = h.room ? '#6a3430' : '#5c3748';
         const wR = w * clamp(0.5 + D[0] * 1.2), wL = w * clamp(0.5 - D[0] * 1.2);
         const a = 0.4 * u, b = 0.45 * yaw, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
@@ -61,7 +66,7 @@
         f(T(H.back), HAIR.deep, [], { local: mix(HAIR.local, '#000000', 0.3) });
         f(T(H.farHair), HAIR.base, hairL(14), { local: HAIR.local });
         // the under side of the jaw, seen only when she looks up
-        f(T(H.jaw), under, [m([[-60, -60], [-20, -10], [20, 14], [60, -20], [60, 20], [-60, 20]], '#f79a58', gl, 9), m([[-50, -40], [-10, -14], [30, -8], [40, 14], [-50, 14]], '#ffd08a', gl * 0.8, 7), m([[10, 10], [60, -10], [60, -40], [30, -20]], S.warm, 0.5 * wR, 8)], { local: '#c98d7d' });
+        f(T(H.jaw), under, [m([[-60, -60], [-20, -10], [20, 14], [60, -20], [60, 20], [-60, 20]], '#c0643a', gl * 0.85, 9), m([[-50, -34], [-14, -8], [22, 2], [30, 16], [-50, 16]], '#e08a4e', gl * 0.7, 8), m([[10, 10], [60, -10], [60, -40], [30, -20]], S.warm, 0.5 * wR, 8)], { local: '#c98d7d' });
         // the face
         f(T(H.face), skin, [
             m([[94, -214], [24, -210], [-4, -184], [-18, -146], [-38, -110], [-44, -70], [-32, -34], [-14, -6], [8, 16], [96, -4], [110, -190]], S.warm, wR, 13, { spray: 0.12 }),
@@ -75,16 +80,18 @@
             m([[16, -31], [26, -30], [37, -32], [33, -25], [25, -23], [18, -25]], '#f3a684', 0.8 * wR, 2.6),
             mul([[14, -23], [26, -19.5], [39, -24], [34, -14], [18, -14]], '#9a4a50', 0.36, 3.2),
             // her own lantern, from below: what looks down is lit, what looks up goes dark
-            mul([[-70, -210], [90, -210], [88, -140], [40, -128], [30, -150], [-40, -140], [-70, -110]], '#96667a', 0.55 * gl, 14),
-            mul([[-46, -84], [-20, -72], [6, -76], [8, -64], [-18, -58], [-46, -68]], '#a4606a', 0.6 * gl, 6),
-            m([[-86, -140], [-62, -118], [-46, -78], [-24, -66], [2, -64], [16, -52], [14, -40], [32, -30], [52, -16], [44, 16], [-20, 16], [-90, -20]], '#fb9a56', gL, 10),
-            m([[-84, -106], [-60, -78], [-44, -54], [-20, -40], [-2, -22], [18, -8], [10, 16], [-60, 10], [-90, -50]], '#ffd08c', 0.95 * gL, 10),
-            m([[96, -110], [76, -86], [66, -50], [46, -28], [20, -18], [-6, -12], [0, 16], [70, 14], [100, -40]], '#ff9f58', gR, 11),
-            m([[96, -90], [80, -70], [72, -44], [54, -20], [30, -6], [30, 14], [80, 6], [100, -40]], '#ffd494', 0.95 * gR, 9),
-            m([[8, -54], [24, -50], [44, -54], [44, -40], [26, -38], [8, -41]], '#ffb06a', 0.8 * gl, 4),
-            m([[-40, -150], [-12, -147], [12, -148], [16, -132], [-10, -136], [-42, -128]], '#e08a60', 0.4 * gl, 6), m([[42, -156], [74, -154], [78, -136], [60, -138], [44, -134]], '#e08a60', 0.4 * gl, 6),
+            mul([[-70, -210], [90, -210], [88, -140], [40, -128], [30, -150], [-40, -140], [-70, -110]], '#96667a', 0.55 * Z(0.7), 14),
+            mul([[-46, -84], [-20, -72], [6, -76], [8, -64], [-18, -58], [-46, -68]], '#a4606a', 0.6 * Z(0.5), 6),
+            h.near && m(rise([[104, -196], [70, -186], [44, -150], [34, -112], [26, -76], [-6, -62], [-34, -40], [-40, 16], [60, 22], [116, -40]]), '#d9743a', 0.8 * h.near * gR, 20),
+            h.near && m(rise([[104, -150], [84, -140], [68, -96], [56, -52], [30, -26], [0, -10], [10, 18], [70, 20], [110, -40]]), '#f09a52', 0.7 * h.near * gR, 13),
+            m(rise([[-86, -140], [-62, -118], [-46, -78], [-24, -66], [2, -64], [16, -52], [14, -40], [32, -30], [52, -16], [44, 16], [-20, 16], [-90, -20]]), '#fb9a56', gL, 10),
+            m(rise([[-84, -106], [-60, -78], [-44, -54], [-20, -40], [-2, -22], [18, -8], [10, 16], [-60, 10], [-90, -50]]), '#ffd08c', 0.95 * gL, 10),
+            m(rise([[96, -110], [76, -86], [66, -50], [46, -28], [20, -18], [-6, -12], [0, 16], [70, 14], [100, -40]]), '#ff9f58', gR, 11),
+            m(rise([[96, -90], [80, -70], [72, -44], [54, -20], [30, -6], [30, 14], [80, 6], [100, -40]]), '#ffd494', 0.95 * gR, 9),
+            m([[8, -54], [24, -50], [44, -54], [44, -40], [26, -38], [8, -41]], '#ffb06a', 0.8 * Z(0.35), 4),
+            m([[-40, -150], [-12, -147], [12, -148], [16, -132], [-10, -136], [-42, -128]], '#e08a60', 0.4 * Z(0.85), 6), m([[42, -156], [74, -154], [78, -136], [60, -138], [44, -134]], '#e08a60', 0.4 * Z(0.85), 6),
             m([[13, -26], [26, -22], [39, -26], [34, -16], [18, -16]], '#ffc07c', 0.8 * gl, 3),
-            gl > 0.02 && { edge: [-2.4 + 5 * clamp(0.5 + gx * 0.5), 3], blur: 0.9, color: '#ffeabc', a: 0.95 * gl },
+            gl > 0.02 && { edge: [-2.4 + 5 * clamp(0.5 + gx * 0.5), 3], blur: 0.9, color: '#ffeabc', a: 0.95 * gl * (1 - 0.7 * clamp(u * 1.3)) },
             { edge: [D[0] * 3, D[1] * 2], blur: 0.9, color: '#ffe6ba', a: 0.95 * Math.min(1, w) }], { local: S.local, grain: 0.16 });
 
         // eyes: white balls, far apart; the cheeks push them up from below
@@ -92,7 +99,7 @@
         const beside = (paint) => { g.save(); const q = new Path2D(); q.rect(-400, -600, 900, 900); q.addPath(P.shape(nose)); g.clip(q, 'evenodd'); paint(); g.restore(); };
         soft(T(ell(-15, -104, 33, 34)), '#b5706e', 0.45, 3.4, H.face); soft(T(ell(60, -105, 21, 32)), '#cf9078', 0.45, 3.4, H.face);
         const bl = h.blink ?? 0, wide = (h.wide ?? 0) + 0.5 * u, low = (y0, y1) => lerp(y0 - 4 * wide, y1, bl);
-        const lx = clamp(look[0] * 3, -9, 9), ly = clamp(look[1] * 3, -9, 9);
+        const lx = clamp(look[0] * 3, -15, 9), ly = clamp(look[1] * 3, -9, 9);
         const eye = (pts, cx, cy, rx, ry, near) => {
             if (bl > 0.85) return;
             const E = T(pts), cut = T(near ? [[-60, low(-104, -86)], [-35, low(-112, -89)], [-14, low(-118, -84)], [8, low(-112, -89)], [24, -100]] : [[34, -104], [48, low(-120, -92)], [60, low(-126, -86)], [73, low(-118, -91)], [92, -100]]), q = new Path2D(); cut.forEach((c, i) => (i ? q.lineTo(c[0], c[1]) : q.moveTo(c[0], c[1]))); q.lineTo(120, 0); q.lineTo(-90, 0); g.save(); g.clip(q);
@@ -101,23 +108,24 @@
                 mul(near ? [[-50, -144], [20, -144], [14, -118], [-16, -119], [-34, -104], [-40, -76], [-56, -78]] : [[36, -144], [82, -140], [76, -120], [60, -121], [47, -106]], '#6c6b93', 0.85, 5)], { local: '#f7f3ea', grain: 0.1 });
             const [[ex, ey]] = T([[cx + lx * (near ? 1 : 0.7), cy + ly]]);
             g.save(); g.clip(P.shape(E)); dot(g, ex, ey, rx, ry, 0.04, lit ? '#24130f' : '#1b1b16');
-            if (lit) { dot(g, ex + 0.6, ey + ry * 0.16, rx * 0.8, ry * 0.76, 0, '#6a3c22'); dot(g, ex, ey, rx * 0.56, ry * 0.56, 0, '#120a10'); dot(g, ex + rx * 0.36, ey - ry * 0.4, rx * 0.25, ry * 0.21, 0, '#fff6e0'); if (gl > 0.02) { g.globalAlpha = gl; dot(g, ex - rx * 0.4, ey + ry * 0.44, rx * 0.22, ry * 0.18, 0, '#ffc070'); } }
+            if (lit) { dot(g, ex + 0.6, ey + ry * 0.16, rx * 0.8, ry * 0.76, 0, '#6a3c22'); dot(g, ex, ey, rx * 0.56, ry * 0.56, 0, '#120a10'); dot(g, ex + rx * 0.36, ey - ry * 0.4, rx * 0.25, ry * 0.21, 0, '#fff6e0'); if (gl > 0.02) { g.globalAlpha = Z(0.4); dot(g, ex - rx * 0.4, ey + ry * 0.44, rx * 0.22, ry * 0.18, 0, '#ffc070'); } }
             g.restore(); g.restore();
         };
         beside(() => eye(H.eyeF, 61, -102, 8.4, 12.6, false)); eye(H.eyeN, -13, -101, 11.4, 13.4, true);
         // lids: the near one a little lower than the other
         const lidN = T([[-47, -99, 1], [-43, -122], [-30, -134], [-14, -138], [4, -132], [16, -114], [18, -96, 1], [8, low(-110, -88)], [-14, low(-116, -83)], [-34, low(-111, -88)]]), lidF = T([[40, -101, 1], [43, -121], [51, -133], [61, -136], [73, -129], [80, -112], [80, -97, 1], [73, low(-116, -90)], [60, low(-124, -85)], [47, low(-118, -91)]]);
-        const lidL = clamp(Math.max(w, gl * 0.7)), lid = (c, k) => mix(mix(skin, c, 0.3), c, k);
-        f(lidN, mix(lid('#96605f', lidL), '#c98a70', bl * clamp(wR)), [m([[-12 - 24 * bl, -146], [22, -142], [22, -92 + 20 * bl], [-4 - 24 * bl, -106 + 26 * bl]], '#dc9470', 0.95 * wR, 7), m([[-46, -112], [-30, -124], [-12, -128], [8, -122], [20, -96], [-14, -100], [-46, -92]], '#eda06c', 0.6 * gl, 6)], { local: '#cf9c8d', grain: 0.12, fade: lit ? fd(-139, -124) : null });
-        beside(() => f(lidF, mix(lid('#c27f69', Math.min(lidL, clamp(Math.max(wR, gl * 0.7)))), '#dd9a78', bl * clamp(wR)), [m([[52, -146], [84, -140], [84, -94], [62, -106]], S.warm, 0.95 * wR, 5), m([[38, -112], [50, -126], [62, -130], [82, -118], [80, -94], [40, -94]], '#eda06c', 0.6 * gl, 5)], { local: '#cf9c8d', grain: 0.12, fade: lit ? fd(-138, -125, 59) : null }));
+        const lidL = clamp(Math.max(w * clamp(0.1 + wR * 1.4), gl * 0.45 * cl)), lid = (c, k) => mix(mix(skin, c, 0.3), c, k);
+        f(lidN, mix(lid('#96605f', lidL), '#c98a70', bl * clamp(wR)), [m([[-12 - 24 * bl, -146], [22, -142], [22, -92 + 20 * bl], [-4 - 24 * bl, -106 + 26 * bl]], '#dc9470', 0.95 * wR, 7), m([[-46, -112], [-30, -124], [-12, -128], [8, -122], [20, -96], [-14, -100], [-46, -92]], '#eda06c', 0.6 * Z(0.7), 6)], { local: '#cf9c8d', grain: 0.12, fade: lit ? fd(-139, -124) : null });
+        beside(() => f(lidF, mix(lid('#c27f69', Math.min(lidL, clamp(Math.max(wR, gl * 0.7)))), '#dd9a78', bl * clamp(wR)), [m([[52, -146], [84, -140], [84, -94], [62, -106]], S.warm, 0.95 * wR, 5), m([[38, -112], [50, -126], [62, -130], [82, -118], [80, -94], [40, -94]], '#eda06c', 0.6 * Z(0.7), 5)], { local: '#cf9c8d', grain: 0.12, fade: lit ? fd(-138, -125, 59) : null }));
         if (lit) {
             line(g, T([[-48, -97], [-35, low(-109.5, -87)], [-14, low(-116, -83)], [8, low(-110, -88)], [17, -98]]), 2.7, '#1c0d14', 0.95, 0.35, 0.2);
             beside(() => line(g, T([[42, -101], [48, low(-117.5, -91)], [60, low(-124, -85)], [73, low(-116, -90)], [80, -98]]), 2.3, '#1c0d14', 0.95, 0.65, 0.2));
         }
         // brows: thick, straight, one nick in the near one
-        const dy = h.brow ?? 0, kn = h.knit ?? 0;
+        const dy = h.brow ?? 0, kn = h.knit ?? 0, away = (h.turn ?? 1) < 0;                  // the nick and the pin are on HER right side: when the head goes round they stay there
+        const HB = away ? { browF: H.browN.map(([x, y, c]) => [58.5 - (x + 14) * 0.68, y - 7, c]).reverse(), browN: H.browF.map(([x, y, c]) => [-14 - (x - 58.5) * 1.46, y + 7, c]).reverse() } : H;
         for (const [k, cx, s] of [['browF', 58, -1], ['browN', -14, 1]]) {
-            const B = (q) => T(q.map(([x, y, c]) => [x, y + dy + s * (x - cx) * 0.2 * kn, c]), 5), q = B(H[k]);
+            const B = (q) => T(q.map(([x, y, c]) => [x, y + dy + s * (x - cx) * 0.2 * kn, c]), 5), q = B(HB[k]);
             soft(q.map(([x, y, c]) => [x - 1, y + 5, c]), '#7c3f4a', 0.45, 2.4, H.face);
             f(q, '#271a26', [{ edge: [D[0] * 5, -3], blur: 2, color: '#8a5236', a: (D[0] > 0 ? 0.85 : 0.3) * Math.min(1, w) }], { local: HAIR.local, grain: 0.1 });
             if (lit) for (const r of s > 0 ? [[[-20, -151], [-10, -156], [0, -157]], [[-3, -150.5], [3, -154], [8, -155]]] : [[[46, -160], [52, -164], [60, -165]], [[58, -160.5], [66, -163], [72, -161]]]) line(g, B(r), 1.2, '#8a5a44', 0.4, 0.5, 0);
@@ -130,8 +138,8 @@
             m([[40, -80], [54, -88], [66, -90], [72, -78], [56, -62], [40, -58]], '#dc452c', 0.4, 6, { dz: nz }),
             mul([[14, -82], [27, -78], [34, -70], [44, -66], [56, -66], [62, -70], [54, -50], [16, -52]], '#7c3344', 0.7, 4.4, { dz: nz }),
             m([[18, -118], [48, -118], [45, -98], [36, -90], [22, -94]], '#d08a6c', 0.8 * wR, 6, { dz: nz }),
-            mul([[30, -112], [50, -112], [50, -92], [66, -96], [72, -86], [52, -80], [36, -84]], '#94545e', 0.55 * gl, 5, { dz: nz }),
-            m([[12, -72], [28, -70], [44, -66], [62, -72], [60, -50], [14, -52]], '#ffa45e', 0.95 * gl, 4, { dz: nz }), gl > 0.02 && { edge: [-0.8, 2.2], blur: 0.8, color: '#ffe6b0', a: 0.8 * gl },
+            mul([[30, -112], [50, -112], [50, -92], [66, -96], [72, -86], [52, -80], [36, -84]], '#94545e', 0.55 * Z(0.6), 5, { dz: nz }),
+            m([[12, -72], [28, -70], [44, -66], [62, -72], [60, -50], [14, -52]], '#ffa45e', 0.95 * Z(0.4), 4, { dz: nz }), gl > 0.02 && { edge: [-0.8, 2.2], blur: 0.8, color: '#ffe6b0', a: 0.8 * Z(0.4) },
             { edge: [(D[0] > 0 ? 2 : 1) * D[0], -1.3], blur: 0.8, color: D[0] > 0 ? '#fff0c8' : '#e8a888', a: (D[0] > 0 ? 0.95 : 0.5) * Math.min(1, w) }], { local: '#df8f7a', grain: 0.16, fade: lit ? (() => { const [[x0, y0], [x1, y1]] = T([[34, -114], [37, -90]], nz); return [x0, y0, x1, y1]; })() : null });
         if (lit) { g.fillStyle = '#43141f'; g.fill(P.shape(T([[28, -63, 1], [31.5, -67], [37, -66.5], [40.5, -62, 1], [34, -61.6]], 12))); g.fill(P.shape(T([[47, -63.5, 1], [50, -67], [54.5, -68], [53, -64, 1]], 18))); line(g, T([[26.5, -78], [23.5, -72], [24.5, -65]], 6), 1.5, '#6a2a34', 0.45, 0.5, 0); }
         // the hair over it all, and the ear that will not stay under it
@@ -147,13 +155,34 @@
             { edge: [D[0] * 9, D[1] * 9], blur: 4, color: HAIR.warm, a: 0.8 * Math.min(1, w), spray: 0.3 }, { edge: [D[0] * 2.6, D[1] * 2.6], blur: 0.9, color: HAIR.hot, a: 0.9 * Math.min(1, w) },
             // inside: where the hair turns under, behind the ear, along the cut
             { mass: T([[-70, -190], [-48, -200], [-4, -212], [40, -200], [66, -196], [82, -176], [80, -144], [-30, -140], [-58, -90], [-50, -26], [-110, -36], [-92, -120]], 5), blur: 9, color: HAIR.base, a: 0.96 },
+            !hat && { mass: T([[-84, -262], [-104, -276], [-92, -290], [-108, -308], [-90, -300], [-90, -330], [-77, -306], [-60, -318], [-62, -262]], z0), blur: 5, color: HAIR.base, a: 0.9 },
             shadow(T([[-70, -180], [-44, -174], [-56, -140], [-60, -90], [-58, -30], [-100, -36], [-88, -120]], z0), 0.8, 9),
-            gl > 0.02 && { edge: [-1.5, 6], blur: 3, color: '#a85a2a', a: 0.8 * gl }, gl > 0.02 && { edge: [-0.8, 2.2], blur: 0.8, color: '#f0a864', a: 0.55 * gl }], { local: HAIR.local });
+            gl > 0.02 && { edge: [-1.5, 6], blur: 3, color: '#a85a2a', a: 0.8 * Z(0.95) }, gl > 0.02 && { edge: [-0.8, 2.2], blur: 0.8, color: '#f0a864', a: 0.55 * Z(0.95) }], { local: HAIR.local });
         if (lit && !hat) for (const [q, c, al, wd] of [
+            [[[-74, -282], [-84, -298], [-104, -312]], HAIR.deep, 0.9, 4], [[[-71, -282], [-78, -304], [-88, -334]], HAIR.deep, 0.8, 3.6], [[[-68, -284], [-72, -304], [-82, -332]], '#5d3a3c', 0.6, 1.8], [[[-66, -284], [-62, -300], [-54, -318]], HAIR.warm, 0.5 * wR, 2], [[[-80, -280], [-96, -281], [-116, -281]], HAIR.deep, 0.8, 3],
             [[[-44, -262], [-12, -246], [5, -222], [12, -200]], HAIR.deep, 0.85, 4], [[[-36, -262], [20, -250], [48, -218], [56, -184]], HAIR.deep, 0.7, 4], [[[-54, -256], [-44, -228], [-44, -198], [-41, -174]], HAIR.deep, 0.85, 4], [[[-66, -250], [-92, -204], [-104, -130], [-104, -52]], HAIR.deep, 0.85, 5], [[[-60, -250], [-72, -200], [-76, -150]], HAIR.deep, 0.7, 4],
-            [[[-28, -260], [18, -248], [42, -216], [48, -188]], HAIR.warm, 0.6 * wR, 2], [[[0, -260], [54, -244], [74, -208], [78, -176]], '#c98452', 0.6 * wR, 2.2], [[[-48, -252], [-24, -226], [-18, -202], [-22, -182]], '#5d3a3c', 0.7, 2], [[[-76, -244], [-106, -196], [-116, -130], [-126, -72]], Hc.cool, 0.35 * cool, 2]]) line(g, T(q, 5), wd, c, al, 0.6, 0);
+            [[[-28, -260], [18, -248], [42, -216], [48, -188]], HAIR.warm, 0.6 * wR, 2], [[[0, -260], [54, -244], [74, -208], [78, -176]], '#c98452', 0.6 * wR, 2.2], [[[-48, -252], [-24, -226], [-18, -202], [-22, -182]], '#5d3a3c', 0.7, 2], [[[-76, -244], [-106, -196], [-116, -130], [-126, -72]], Hc.cool, 0.35 * cool, 2]]) line(g, T(blow(q), 5), wd, c, al, 0.6, 0);
+        // the ribbon: wound twice round the root of the tuft, badly knotted; two ends that never matched
+        {
+            const Rc = h.room ? { ...CLOTH, soft: '#8a3c1e', cool: '#ffc67a' } : CLOTH, sw = (h.tail ?? 0) * 0.9 + 0.06 * Math.sin(t * 1.9) * (1 - wi), rib = (k, more = []) => cloth(L, Rc, { core: k, lit: k * 0.4, rim: 1.3, w: 0.8, cool: 0.6, more: [...more, gl > 0.02 && { edge: [-0.6, 1.8], blur: 0.7, color: '#ffb067', a: 0.7 * Z(0.95) }] });
+            const walk = (o, len, an) => { const P0 = [o]; an.forEach((q, i) => P0.push([P0[i][0] + len * Math.cos(q), P0[i][1] + len * Math.sin(q)])); return P0; };
+            // a strip along C, w wide, its end cut askew
+            const strip = (C, w0, w1, cut) => { const n = C.length - 1, A = [], B = []; C.forEach((c, i) => { const p = C[Math.max(0, i - 1)], q = C[Math.min(n, i + 1)], d = unit(sub(q, p)), k = lerp(w0, w1, i / n) / 2, e = i === n ? cut : 0; A.push([c[0] - d[1] * k + d[0] * e, c[1] + d[0] * k + d[1] * e, i === n ? 1 : 0, 6]); B.unshift([c[0] + d[1] * k - d[0] * e, c[1] - d[0] * k - d[1] * e, i === n ? 1 : 0, 6]); }); A[0][2] = B[B.length - 1][2] = 1; return [...A, ...B]; };
+            const wave = (i, k) => k * (0.12 + 0.2 * wi) * Math.sin(t * (4 + 4 * wi) - i * 1.3), mixA = (a1, a2) => a1.map((v, i) => lerp(v, a2[i], clamp(wi)) + sw * (0.5 + 0.3 * i) + wave(i, 0.4 + 0.3 * i));
+            const long = walk(hat ? [-92, -170] : [-74, -262], hat ? 22 : 27, mixA(hat ? [3.0, 2.3, 1.85, 1.75] : [3.3, 2.62, 1.98, 1.72], [3.2, 3.0, 3.24, 2.95])), short = walk([-66, -264], 17, mixA([0.35, 0.95], [0.1, 0.35]));
+            // the long end turns over once: its wrong side is darker
+            f(T(strip(long, 10, 18, 6)), Rc.base, rib(7, [shadow(T([add(long[1], [-9, -12]), add(long[1], [9, -9]), add(long[2], [7, 2]), add(long[2], [-9, -3])]), 0.6, 3)]), { local: CLOTH.local, grain: 0.24 });
+            if (lit) line(g, T([long[1], lerpP(long[1], long[2], 0.5), long[2], lerpP(long[3], long[4], 0.4)].map(([x, y]) => [x - 2, y, 0, 6])), 1.3, Rc.deep, 0.7, 0.5, 0.1);
+            if (!hat) {
+                f(T(strip(short, 9, 17, -5)), mix(Rc.base, Rc.warm, 0.12), rib(6), { local: mix(CLOTH.local, '#ffffff', 0.05), grain: 0.24 });
+                f(T([[-91, -250, 1, 5], [-72, -250, 0, 7], [-46, -260, 1, 5], [-48, -276, 1, 5], [-70, -264, 0, 7], [-89, -262, 1, 5]]), mix(Rc.base, Rc.deep, 0.3), rib(6), { local: mix(CLOTH.local, '#000000', 0.18), grain: 0.24 });
+                f(T([[-94, -261, 1, 6], [-74, -262, 0, 8], [-51, -274, 1, 6], [-55, -284, 1, 6], [-73, -272, 0, 8], [-90, -274, 1, 6]]), Rc.base, rib(6, [shadow(T([[-95, -259], [-72, -259], [-49, -272], [-50, -276], [-72, -265], [-95, -264]]), 0.7, 1.4)]), { local: CLOTH.local, grain: 0.24 });
+                f(T([[-81, -258, 1, 9], [-84, -270, 0, 9], [-75, -279, 1, 9], [-64, -276, 0, 9], [-57, -268, 1, 9], [-60, -256, 0, 9], [-70, -250, 1, 9]]), mix(Rc.base, Rc.warm, 0.1), rib(5, [shadow(T([[-82, -260], [-74, -263], [-66, -258], [-58, -262], [-64, -247], [-80, -250]], flat(9)), 0.75, 2)]), { local: mix(CLOTH.local, '#ffffff', 0.07), grain: 0.24 });
+                if (lit) { line(g, T([[-82, -268, 0, 9], [-73, -268, 0, 9], [-66, -259, 0, 9], [-64, -252, 0, 9]]), 2, Rc.deep, 0.9, 0.4, 0.1); line(g, T([[-73, -277, 0, 9], [-69, -270, 0, 9], [-60, -267, 0, 9]]), 1.5, Rc.deep, 0.75, 0.5, 0.1); line(g, T([[-77, -273, 0, 9], [-72, -271.5, 0, 9], [-67, -266, 0, 9]]), 1, Rc.hot, 0.45 * Math.min(1, w), 0.5, 0.1); }
+            }
+        }
         // a tin hairpin somebody put there this morning; it has slipped
-        if (h.pin !== false && !hat) { line(g, T([[-49, -187], [-36, -197], [-20, -203]], 3), 4.6, HAIR.deep, 0.9, 0.5, 0.7); line(g, T([[-49, -189], [-36, -199], [-20, -205]], 4), 3.2, lit ? '#6d7688' : '#c8cdd4', 1, 0.5, 0.7); if (lit) line(g, T([[-44, -193.5], [-34, -200.5], [-22, -204.8]], 4), 1.3, '#ffe2b0', 0.4 + 0.5 * wR, 0.6, 0); }
+        if (h.pin !== false && !hat) { const pn = (q) => (away ? q.map(([x, y]) => [58 - (x + 34) * 0.8, y - 4 + (x + 34) * 0.1]) : q); line(g, T(pn([[-49, -187], [-36, -197], [-20, -203]]), 3), 4.6, HAIR.deep, 0.9, 0.5, 0.7); line(g, T(pn([[-49, -189], [-36, -199], [-20, -205]]), 4), 3.2, lit ? '#6d7688' : '#c8cdd4', 1, 0.5, 0.7); if (lit) line(g, T(pn([[-44, -193.5], [-34, -200.5], [-22, -204.8]]), 4), 1.3, '#ffe2b0', 0.4 + 0.5 * wR, 0.6, 0); }
         const ez = flat(4);
         const ear = hat ? H.ear.map(([x, y, c, z]) => { const k = clamp((-84 - y) / 40); return [x - 10 * k, y + 9 * k, c, z]; }) : H.ear;
         f(T(ear), '#8a4d56', [m([[-68, -122], [-48, -132], [-48, -50], [-66, -60]], '#5a2c40', 0.8, 6, { dz: ez }), { edge: [-6, -3], blur: 2.6, color: '#e0603c', a: 0.7 }, { edge: [-2, -1.5], blur: 0.8, color: '#ffb48c', a: 0.8 }, h.room && m([[-112, -120], [-92, -134], [-74, -120], [-86, -96], [-90, -72], [-74, -50], [-108, -56]], '#e8603a', 0.75, 6, { dz: ez }), m([[-82, -106], [-66, -104], [-62, -82], [-72, -74], [-82, -88]], '#4a1f30', 0.45, 5, { dz: ez }), m([[-110, -90], [-92, -74], [-60, -66], [-50, -44], [-110, -44]], '#ff9f58', gL, 7, { dz: ez }), gl > 0.02 && { edge: [-1.6, 2.6], blur: 0.9, color: '#ffe0a8', a: 0.9 * gL }], { local: '#d99a88', grain: 0.14 });
@@ -207,16 +236,16 @@
 
     // --- the figure on the common bones ------------------------------------------------------------------
     const HEM = { stand: -486, kneel: -560, sit: -592 }, HS = 1.62, FIT = 0.86;
-    function make(low, room) {
+    function make(low, room, ak = 1) {
         const M = mats(room), y = HEM[low]; let J = {}, p0 = {};
         const D = {
-            s: 0.575, coat: M.jersey, headAt: [30, -996], headS: HS, shN: [-60, -868], shF: [50, -876], waistW: [-92, 82], arm: { w: [45, 52, 45], l: [216, 204], mitt: M.mitt, cuff: null }, leg: { w: [0, 0, 0], M: M.sock, boot: M.felt, pts: low === 'stand' ? [[0, 0], [0.1, 0], [0, 0.1]] : undefined },
+            s: 0.575, coat: M.jersey, headAt: [30, -996], headS: HS, shN: [-60, -868], shF: [50, -876], waistW: [-92, 82], arm: { w: [45, 52, 45], l: [216 * ak, 204 * ak], mitt: M.mitt, cuff: null }, leg: { w: [0, 0, 0], M: M.sock, boot: M.felt, pts: low === 'stand' ? [[0, 0], [0.1, 0], [0, 0.1]] : undefined },
             skirt: { len: 304, n: 3, M: M.linen, lining: null }, seed: 1.3,
             collarB: [[-70, -920, 1], [-88, -962], [-72, -992], [-10, -1003], [52, -1000], [82, -978], [78, -920, 1]],
             torso: [[-46, -944], [-88, -912], [-112, -850], [-130, -740], [-150, -620], [-160, y - 56], [-138, y, 1], [-60, y + 14], [40, y + 12], [112, y - 4, 1], [136, y - 66], [122, -640], [108, -760], [84, -864], [58, -926], [10, -954]],
             behind(f0, g, q, L, p) {
                 p0 = p.own ?? {}; const f = lampLit(f0);
-                const arm = (S0, h0, dflt) => { const h = h0 ?? dflt, A = q.pt(S0), [E, W] = F.ik(A, h.at, 216, 204, h.s ?? 1); return { A, E, W, T: F.tube(A, E, W, [45, 52, 45]) }; };
+                const arm = (S0, h0, dflt) => { const h = h0 ?? dflt, A = q.pt(S0), [E, W] = F.ik(A, h.at, 216 * ak, 204 * ak, h.s ?? 1); return { A, E, W, T: F.tube(A, E, W, [45, 52, 45]) }; };
                 J = { q, lamp: p0.glowAt ?? [150, -430], near: arm(D.shN, p.near, { at: [30, -640] }), far: arm(D.shF, p.far, { at: [150, -640] }) };
                 if ((p.lower ?? 'stand') === 'stand') { const hip = q.pt([-10, -590]), [fn, ff] = p0.feet; leg(f, g, add(hip, [22, 0]), ff, { ...L, w: L.w * 0.5 }, M, true); leg(f, g, add(hip, [-16, 0]), fn, L, M, false); }
                 if (p0.shawl) shawlBack(f, g, q, L, p);
@@ -310,7 +339,7 @@
         // both hands (one: o.one) on something at o.at, pulling; u 0 takes it … 1 her whole weight back
         pull(u = 0, o = {}) { const at = o.at ?? [286, -520]; return { child: true, waist: [-20 - 74 * u, -540 + 26 * u], neck: [58 - 136 * u, -812 + 26 * u], bulge: 6, feet: [[-84 + 10 * u, 0, 0], [82 + 26 * u, -10 * u, -0.16 * u]], skirt: { back: -0.36 + 0.12 * u, front: 0.22, len: 520, wind: 0.4 }, near: { at: [at[0] - 52, at[1] + 6], s: 1, kind: 'fist', rot: -0.1, abs: 1 }, far: o.one ? { at: [120, -470], s: 1, kind: 'palm', ...hold(o) } : { at: [at[0] - 66, at[1] - 34], s: 1, kind: 'palm', rot: 0.05, abs: 1 }, head: { rot: 0.02 + 0.08 * u, look: [1.6, -1.4], up: 0.6 - 0.2 * u, mouth: u > 0.4 ? 'smile' : 'shut' } }; },
         // her legs are short: the knee does not come up to the waist
-        run(ph, o) { const p = fit(F.act.run(ph, o)); return { ...p, feet: p.feet.map(([x, y, r]) => [x, y * 0.62, r]) }; },
+        run(ph, o) { const p = fit(F.act.run(ph, o)); return { ...p, feet: p.feet.map(([x, y, r]) => [x, y * 0.62, r]), head: { ...p.head, wind: 0.9 } }; },
         // on a grown-up's chair (o.seat: its height on the shared floor): the feet do not reach the ground
         sit(o = {}) { const y = -(o.seat ?? 268) / 0.575; return { child: true, lower: 'sit', waist: [-14, y - 116], neck: [16, y - 392], bulge: -6, knee: [196, y - 62], feet: [[146, y + 362, 0.12], [214, y + 352, 0.2]], near: { at: [104, y - 170], s: 1, kind: 'flat', rot: 0.12 }, far: { at: [168, y - 160], s: 1, kind: 'flat', rot: 0.1 }, head: { rot: 0, look: [1, -0.6] }, ...o.over }; },
         // the lantern off its nail, with her near hand (to the viewer's left): u 0 the hand is down, 0.5 on the nail, 1 held up beside her face
@@ -324,7 +353,7 @@
     const stood = (p) => ({ waist: [-12, -540], neck: [30, -816], feet: [[-70, 0, 0], [66, 0, 0]], ...p });
     const cache = {};
     function pose(g, p0 = {}, mode = 'lit') {
-        const p = { ...stood(p0.child ? p0 : fit(p0)) }, low = p.lower ?? 'stand', key = (low === 'sit' ? 'sit' : low === 'stand' ? 'stand' : 'kneel') + (p.room ? 1 : 0);
+        const p = { ...stood(p0.child ? p0 : fit(p0)) }, low = p.lower ?? 'stand', key = (low === 'sit' ? 'sit' : low === 'stand' ? 'stand' : 'kneel') + (p.room ? 1 : 0) + '/' + (p.armK ?? 1);
         if (low === 'stand') {
             const w0 = p.waist, wf = [w0[0] + 88, w0[1]]; let fr = p.skirt?.front ?? 0.2;
             for (const [i, ft] of p.feet.entries()) { const a = ft[2] ?? 0, [K] = F.ik([w0[0] + (i ? 14 : -24), w0[1] + 40], [ft[0] + Math.sin(a) * 58, ft[1] - Math.cos(a) * 58], 240, 219, -1); if (K[1] < w0[1] + 300) fr = Math.max(fr, Math.min(0.95, Math.atan2(K[0] + 30 - wf[0], K[1] - wf[1]) * 1.42)); }
@@ -332,10 +361,10 @@
         }
         // the common legs (a line, no width) go up inside the trunk and the neck; hers are drawn in `behind`
         const feet = p.feet, tu = unit(sub(p.neck, p.waist)), fw = [-tu[1], tu[0]], hip0 = add(add(p.waist, tu, 38), fw, -8), up = add(add(hip0, unit(sub(add(add(p.neck, tu, 60), fw, 10), hip0)), 600), [0, 58]);
-        const P1 = (cache[key] ??= F.person(make(low === 'sit' || low === 'stand' ? low : 'kneel', !!p.room))), H0 = p.head ?? {}, gl = p.glow ?? 0;
+        const P1 = (cache[key] ??= F.person(make(low === 'sit' || low === 'stand' ? low : 'kneel', !!p.room, p.armK))), H0 = p.head ?? {}, gl = p.glow ?? 0;
         // where her lantern is, in the units of the pose: p.glowAt, or under the hand that holds something
         const at = p.glowAt ?? (() => { const h = p.near?.hold ? p.near : p.far?.hold ? p.far : { at: [160, -560] }; return [h.at[0] + 50, h.at[1] + 130]; })();
-        return P1.pose(g, { ...p, bare: false, ...(low === 'stand' ? { feet: [up, up] } : {}), own: { ...p, feet, glow: gl, glowAt: at }, head: { room: p.room, glow: gl, glowX: clamp((at[0] - (p.neck ?? [50, 0])[0] - 40) / 170, -1, 1), ...H0 } }, mode);
+        return P1.pose(g, { ...p, bare: false, ...(low === 'stand' ? { feet: [up, up] } : {}), own: { ...p, feet, glow: gl, glowAt: at }, head: { room: p.room, glow: gl, glowX: clamp((at[0] - (p.neck ?? [50, 0])[0] - 40) / 170, -1, 1) * ((H0.turn ?? 1) < 0 ? -1 : 1), ...H0 } }, mode);
     }
 
     // --- her lantern: tin, four panes, one cracked. (0, 0) is the ring it hangs from; 68 × 134 --------------

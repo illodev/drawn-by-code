@@ -62,3 +62,18 @@ Automatic review: no warnings. Hands and details enlarged: `dev/keeper/hands.jpg
 
 ## Round 4 · the whole film
 
+### The user on the first mix and on the cast sheet (while the shots are being animated)
+
+- On the music: «For something generated, the music is quite good, honestly. I think it can work.»
+- On the cast, from top to bottom and from left to right:
+  - baker: «I don't know whether her sleeve is a bit wide»;
+  - postman: «his neck is off to one side and the shirt collar is too big; it is as if the head and the neck were displaced from the
+    body. The bag's strap, I think, does not reach the bag, and the arm is not drawn: you see the hand and the cuff of the sleeve, but not the arm»;
+  - teacher: «she lacks a neck, she has no neck»;
+  - violinist: «her left hand is the wrong way round and it is as if she had no left arm, and something strange shows behind her»;
+  - sailor: «his left eye has something like a transparency on the face; I don't know whether it is the nose or the eye»;
+  - the other eleven are fine; «finer details I will look at when the film is done».
+- Causes: necks rooted at the front tip of the collar and not in its middle; a cape over the arm and a strap over both; a far arm that
+  goes behind a prop with its hand painted in front of it, and whose elbow came out through the back; a rim light that turned inwards at
+  the bump of a nose. The merchant had the second fault too (fingers of the far hand with no sleeve).
+- The check that shows them: every person whole and large, one a frame (`dev/castcheck/scene.js`), not the row where everybody is small.

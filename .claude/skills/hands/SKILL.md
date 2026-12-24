@@ -101,6 +101,19 @@ A mitten is one piece of wool, not a ball with a sausage on it:
 
 Example: `mittFar` and `mittNear` in `sandbox/2026-12-24-the-last-train/keeper.js`.
 
+## The arm that brings the hand
+
+A hand is judged with its arm. The user, on a row of sixteen characters whose hands had all passed the sheet: «the arm is not drawn: you
+see the hand and the cuff, but not the arm»; «it is as if she had no left arm, and something strange shows behind her» (the-last-train).
+
+- Follow every arm with a finger from the shoulder to the fingertips, in every pose. A cape, a cuff or a prop may cover a stretch of it,
+  never the whole forearm.
+- One depth for the whole of it: a hand in front of a case has its cuff and its forearm in front of the case too. An arm that goes round
+  the far side of a thing shows only the fingertips that come over the edge, and the sleeve arriving there.
+- The far elbow bends in front of the body. If it comes out behind the back, the target is out of the far arm's reach: move the hand.
+- Fingers of a hidden hand peeping out from behind a coat, with no sleeve, are worse than no hand.
+- What crosses the body (a strap) goes under the near arm and ends in the thing it carries.
+
 ## The hand check sheet
 
 Every experiment with hands has a dev scene `dev/handcheck/scene.js` (see
