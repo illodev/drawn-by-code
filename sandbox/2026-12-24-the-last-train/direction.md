@@ -30,14 +30,14 @@ C2, the empty chair in E2. Every shot has one action that can be told with a ver
 | B3 | 20.25–24 | Close on two carriage windows from outside | Faces behind frosted glass; a child's hand wipes a hole in the frost and an eye looks out; her lamp's light slides over them |
 | B4 | 24–28.5 | Medium, the side of the train | She digs at the drift against the carriage door with her mittens; what she takes out, the wind puts back. She stops, breathless, looks back over her shoulder (left): the village |
 | C1 | 28.5–31.5 | Very wide, the wood | She runs right → left, tiny among huge trunks; her lamp throws the trunks' shadows round like spokes |
-| C2 | 31.5–34.5 | Wide, the village square | Crooked houses, shutters closed, gold light in every chink, a dark tree in the middle. She comes in from the right, small, and stops: which door? |
+| C2 | 31.5–34.5 | Wide, the village square | Crooked houses, shutters closed, gold light in every chink, a dark tree in the middle. She comes in from the right, small, and stops: which door? One has light in the heart of its wreath (33.4): she goes to it, left |
 | C3 | 34.5–39 | Medium, a door | She knocks (35.25, 35.5, 35.75). Nothing. Knocks again (36.75, 37). The door opens (37.5): warm light falls out over her; in it, a girl who comes up to her belt |
 | C4 | 39–42 | Close, the girl in the doorway | She looks up at the lamp, past it at the dark, understands; takes her lantern from the nail and lights it (40.5). Light on her face. She is not asked twice |
-| D1 | 42–45.75 | Same frame as C2 | A door opens (42), another (42.75), three more (43.5 …): doors, lanterns, neighbours coming out. The square fills with light |
+| D1 | 42–45.75 | Same frame as C2 | The girl knocks and a door opens (42.75), the keeper another (43.5), and whoever comes out knocks at the next (43.9, 44.25, two at 45). The square fills with light |
 | D2 | 45.75–50.25 | THE IMAGE OF THE FILM: very wide, high, the wood | A row of lanterns winds between the trunks, growing from the bottom left to the train's headlight, far right. The storm is going down |
 | D3 | 50.25–54 | Medium wide, the side of the train | The neighbours dig in a row with shovels, she among them; the drift gives, the carriage door opens (52.5), gold light, the conductor hands down the first passenger |
 | D4 | 54–57.75 | Medium wide, the path in the wood | The passengers walk right → left between two rows of neighbours holding lanterns; faces lit as they pass |
-| E1 | 57.75–63 | Wide, then closer: the crossing, calm | The last lights go away to the left. She stays, turns the crank, the barrier comes down (59.25–60.75). Alone again. The girl comes back from the left (60.75), takes her mitten (61.9), pulls |
+| E1 | 57.75–63 | Wide, then closer: the crossing, calm | The last lights go away to the left. She stays, turns the crank, the barrier comes down (59.25–60.75). Alone again. The girl comes back from the left (60.75), takes her mitten (61.58); the keeper puts her own cap on the girl's head (61.92–62.42). They go |
 | E2 | 63–69 | Inside, the village's long table | Everybody at the table, passengers and neighbours mixed; one empty chair with a bowl before it. Three framings, one place: 63–64.5 wide, the girl leads her in from the right and the table turns to them; 64.5–66.75 close on her face, she finds the chair, hears it drawn back for her (66.08), and her face gives way; 66.75–69 closer to the table, she sits (66.75). The girl wears the keeper's cap |
 | E3 | 69–75 | Very wide, the crossing, still night | Snow falling straight and slow; barrier down, the hut dark, the village's windows gold among the trees on the left, the train asleep on the right with its lamp low. Title 70.5, signature 72 |
 
@@ -60,7 +60,7 @@ smaller, tin, with four panes. Storm: `Film.storm(t)`: full until 39, then it di
 | C2 | two lonely piano notes: 32.25, 33.0 (looks at a door on each) |
 | C3 | knocks 35.25, 35.5, 35.75 · 36.75, 37.0 · door 37.5 |
 | C4 | the lantern off its nail 40.33, a shake, flame 40.5 (the theme turns to major on it) |
-| D1, doors | 42 · 42.75 · 43.5 · 43.9 · 44.25 · 45 (an instrument joins at each of the first four) |
+| D1, doors | 42.75 · 43.5 · 43.9 · 44.25 · 45 (an instrument joins at each of the first four) |
 | D3, shovels | 50.25, 50.63, 51, 51.38, 51.75, 52.12 · carriage door 52.5 |
 | E1 | crank and bell 59.25–60.75 · the pole lands 60.75 · the girl's motif 60.75–62.25 |
 | D2 | the train's whistle, far off, when the line of lights reaches it 49.62 |
