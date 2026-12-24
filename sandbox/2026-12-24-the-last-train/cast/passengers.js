@@ -15,7 +15,7 @@
 //   merchant   suitcase: true   in the near hand, tied with string
 //   couple1    stick: true | [x, y] (the fist)   a walking stick in the far hand; stickTo: x of its point
 //   couple2    head.feather: how far the feather is laid back (radians, - flatter)
-//   child      horse: true | 'far'   the wooden horse in the near arm, or in the far hand; head.scarf: false pulls the scarf under the chin
+//   child      horse: true | 'far'   the wooden horse in the near arm, or in the far hand; shawl: the baker's, cream with red stripes, round his shoulders; head.scarf: false pulls the scarf under the chin; a number, that many units down (100: the chin's curve clear of it)
 //   conductor  whistle: false leaves it out
 // Poses of their own (each returns a p):
 //   Passengers.wipe(u, { at, rest })   the child at the window: three rubs beside his face that open (u 0 … 0.75), then the
@@ -768,8 +768,15 @@
             for (const y of [-800, -730, -660]) button(f, q.pt([92, y]), L, 11, { base: '#2c1a14', hot: '#e8b880', deep: '#0c0608', local: '#4a2e24' });
         },
         head: HEADS.couple2,
-        front(f, g, q, L) { // a shawl of grey wool, crossed and pinned
+        front(f, g, q, L, p) { // a shawl of grey wool, crossed and pinned; p.shawl 'knot': tied under the chin, for a head that hangs (it keeps clear of her mouth)
             const M = CL.grey;
+            if (p.shawl === 'knot') {
+                muffler(f, g, q([[70, -912], [116, -910], [160, -868], [180, -796], [170, -700, 1], [120, -690, 1], [96, -770], [60, -840], [46, -884]]), M, L, [q([[90, -890], [130, -850], [150, -780], [110, -800]])]);
+                muffler(f, g, q([[-90, -954], [-142, -930], [-186, -866], [-204, -780, 1], [-140, -756], [-70, -776], [0, -806], [66, -846, 1], [70, -888], [24, -900], [-36, -912]]), M, L, [q([[-84, -940], [-120, -880], [-150, -800], [-110, -870], [-60, -924]]), q([[-46, -914], [-56, -866], [-76, -800], [-30, -866], [4, -896]])]);
+                for (const [e, z] of [[[[48, -850], [74, -850], [76, -800], [92, -756, 1], [54, -746, 1], [48, -800]], [[70, -840], [64, -800], [70, -760], [58, -800]]], [[[66, -852], [90, -848], [104, -808], [128, -776, 1], [98, -758, 1], [78, -806]], [[90, -836], [94, -800], [108, -774], [90, -804]]]]) muffler(f, g, q(e), M, L, [q(z)], { core: 10, lit: 7 });
+                muffler(f, g, q([[30, -872], [44, -898], [72, -904], [96, -890], [102, -864], [88, -842], [60, -836], [36, -848]]), M, L, [q([[42, -880], [60, -868], [92, -872], [62, -858]]), q([[46, -856], [66, -848], [88, -854], [66, -842]])], { core: 12, lit: 11 });
+                return;
+            }
             muffler(f, g, q([[84, -988], [130, -950], [168, -880], [176, -800], [130, -780, 1], [90, -830], [40, -874], [44, -920]]), M, L, [q([[90, -960], [130, -900], [150, -820], [110, -880]])]);
             const fringe = (E, n, seed) => { if (!f.lit) return; const r = Motion.rng(seed); for (let i = 0; i < n; i++) { const u = i / n * (E.length - 1), a = q.pt(lp(E[Math.floor(u)], E[Math.floor(u) + 1], u % 1)), d = [(r() - 0.5) * 6, 26 + 10 * r()]; line(g, [add(a, [0, -5]), add(a, d, 0.5), add(a, d)], 5, r() < 0.45 ? '#b8a490' : '#6c6a78', 0.95, 0.4, 0.2); } };
             fringe([[178, -806], [154, -788], [130, -780], [108, -806], [90, -830], [62, -854]], 15, 'fringe2');
@@ -853,12 +860,24 @@
         if (f.mode !== 'line') inside(g, pts, null, () => { for (const b of bars) line(g, q(b), 13, f.lit ? STR : '#8a4a30', f.lit ? 0.62 : 0.9, 0.5, 0.9); });
         if (f.lit) inside(g, pts, null, () => { const r = Motion.rng('knit'); for (let i = 0; i < 34; i++) { const p = pts[Math.floor(r() * pts.length)], c = pts[Math.floor(r() * pts.length)], z = lp(p, c, r()); line(g, [z, add(z, [5, 7]), add(z, [12, 9])], 2.6, r() < 0.5 ? '#ffe0a0' : '#5a3a10', 0.35, 0.5, 0); } });
     };
+    // the baker's shawl round his shoulders (film/lane.js puts it on him at 56.5: the same wool, the same sixteen points from his neck)
+    const CREAM = cl('#8a7a80', '#c09a80', '#f0cc98', '#fff0cc', { local: '#e8dcc4', deep: '#4a3c50', soft: '#7e90b4', cool: '#c4d6ea' });
+    const ON = [[-122, 64], [-94, 12], [18, 40], [124, 2], [226, 34], [306, 130], [318, 330], [300, 520], [214, 566], [126, 610], [34, 636], [-44, 590], [-118, 552], [-172, 486], [-178, 330], [-162, 190]];
+    function creamShawl(f, g, n, L, sat) {        // sat: he sits, and it lies in folds on his arms: the stripes come up to the shoulder
+        const C = (L.cool ?? 0.6) < 0.3 ? { ...CREAM, base: '#bfa184', mid: '#dcb88e', soft: '#a8907c', cool: '#e8d8b8' } : CREAM, at = ([x, y]) => [n[0] - x, n[1] + (sat && y > 64 ? 64 + (y - 64) * 0.42 : y)], z = ON.map(at), k = 1.3, c = (i, j, v) => lp(z[i], z[j], v);
+        f(z, C.base, cloth(L, C, { core: 62 * k, lit: 28 * k, rim: 5 * k, more: [shadow([c(1, 13, 0.15), c(2, 12, 0.5), c(3, 11, 0.86), c(4, 11, 0.8), c(3, 12, 0.5)], 0.5, 8 * k, '#4a3a4a'), shadow([c(5, 14, 0.1), c(6, 13, 0.4), c(8, 12, 0.7), c(8, 11, 0.4)], 0.5, 8 * k, '#4a3a4a')] }), { local: C.local });
+        const m = [[-66, 70], [-40, 230], [10, 420], [48, 600]].map(at);
+        if (f.mode !== 'line') inside(g, z, null, () => {
+            for (const [v, w] of [[0.12, 24], [0.23, 9], [0.28, 9]]) line(g, (sat ? [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] : [6, 7, 8, 9, 10, 11, 12, 13, 14]).map((i) => lp(z[i], z[(34 - i) % 16], v)), w * k, '#8c3428', 0.85, 0.5, 0.6);
+            if (f.lit) { for (const [d, w, a] of [[20, 44, 0.16], [13, 26, 0.24], [7, 13, 0.34]]) line(g, m.map((p) => add(p, [-0.86, 0.4], d * k)), w * k, '#3a2438', a, 0.6, 0.5); line(g, m, 7 * k, CREAM.warm, 0.45, 0.6, 0.1); }
+        });
+    }
     Q.child = make(() => ({
         s: 0.6, bow: true, seed: 7.4, coat: CL.moss, headAt: [18, -934], headS: 1.46, waistW: [-150, 140], shN: [-88, -826], shF: [94, -828],
         torso: [[-50, -940], [-104, -896], [-140, -810], [-158, -700], [-150, -606, 1], [0, -594], [142, -606, 1], [150, -700], [136, -810], [104, -896], [50, -940]],
         torsoL: [shadow([[-170, -800], [-80, -840], [-30, -760], [-40, -660], [-80, -590], [-180, -590]], 0.6, 20), shadow([[-130, -940], [140, -940], [130, -800], [20, -770], [-120, -800]], 0.65, 16)],
         skirt: { len: 420, n: 4, lining: null }, arm: { w: [56, 48, 42], l: [226, 214], cuff: mk(CL.moss, '#ffffff', 0.07), mitt: glove('#6a2a22', { local: '#a8503e', warm: '#e07a48', hot: '#ffd09a', mid: '#a04a30' }) }, leg: { w: [46, 42, 36], M: SHOE({ base: '#26303a', local: '#4a5a66' }), boot: SHOE({ base: '#4a2618', local: '#7a4630', mid: '#8a5236', warm: '#c8884e' }) },
-        behind(f, g, q, L, p) { if (p.head?.scarf === false) return; const w = Math.sin((p.t ?? 0) * 5.2) * 12; scarfFolds(f, g, q, L, q([[-70, -910, 1], [-160, -860], [-234, -760 + w], [-270, -560 + w * 2, 1], [-176, -540 + w * 2, 1], [-150, -690 + w], [-90, -800, 1]]), [[[-90, -880], [-170, -780], [-214, -640], [-180, -760]]], [[[-280, -590 + w * 2], [-160, -566 + w * 2]], [[-276, -622 + w * 1.8], [-150, -598 + w * 1.7]], [[-270, -654 + w * 1.6], [-150, -630 + w * 1.5]]]); },
+        behind(f, g, q, L, p) { if (p.head?.scarf === false || p.shawl) return; const w = Math.sin((p.t ?? 0) * 5.2) * 12; scarfFolds(f, g, q, L, q([[-70, -910, 1], [-160, -860], [-234, -760 + w], [-270, -560 + w * 2, 1], [-176, -540 + w * 2, 1], [-150, -690 + w], [-90, -800, 1]]), [[[-90, -880], [-170, -780], [-214, -640], [-180, -760]]], [[[-280, -590 + w * 2], [-160, -566 + w * 2]], [[-276, -622 + w * 1.8], [-150, -598 + w * 1.7]], [[-270, -654 + w * 1.6], [-150, -630 + w * 1.5]]]); },
         over(f, g, q, L) {
             seam(f, g, q([[30, -880], [44, -740], [38, -596]]), L, '#12140a', '#b0a060');
             for (const y of [-760, -690, -628]) { const a = q.pt([22, y]), b = q.pt([66, y - 2]); line(g, [a, lp(a, b, 0.5), b], 5, f.lit ? '#14120c' : '#3a3424', 1, 0.5, 0.6); f(place([[-13, -6], [0, -8], [13, -6], [13, 6], [0, 8], [-13, 6]], b, 0.1), '#7a5a34', [{ edge: [L.d[0] * 5, L.d[1] * 5 - 2], blur: 1.6, color: '#ffe0a0', a: clamp(L.w) }, { edge: [-2, 3], blur: 1.4, color: '#2a1810', a: 0.8 }], { local: '#c8a068' }); }
@@ -870,10 +889,11 @@
             g.save(); off(shape([add(E, T.n2, wE), add(W, T.n2, wW), add(W, T.n2, -wW), add(add(E, T.d2, wE * 1.5), T.n2, -wE * 0.86), add(add(E, T.d2, wE * 0.5), T.n2, -wE * 0.2), add(E, T.n2, 0)].map((z) => [...z, 1]))); off(elbow); this.wrap(f, g, q, L, p); g.restore();
         },
         wrap(f, g, q, L, p) {
-            const low = p.head?.scarf === false, dy = low ? 84 : 0, k = (z) => z.map(([x, y, c]) => [x, y + dy, c]);
+            const s = p.head?.scarf, dy = s === false ? 84 : typeof s === 'number' ? s : 0, k = (z) => z.map(([x, y, c]) => [x, y + dy, c]);
             // two turns round the neck: the lower, then the one that hides his mouth
-            scarfFolds(f, g, q, L, q(k([[-150, -930], [-60, -900], [20, -888], [110, -904], [170, -936], [186, -870], [148, -806], [40, -772], [-80, -782], [-160, -826], [-182, -884]])), [k([[-140, -850], [-40, -806], [60, -808], [160, -862], [80, -786], [-60, -788]]), k([[-150, -900], [-60, -858], [60, -852], [150, -886], [60, -834], [-60, -838]])], [k([[-124, -930], [-138, -870], [-120, -800]]), k([[110, -930], [132, -870], [116, -790]]), k([[-14, -900], [-6, -840], [-14, -760]])]);
+            if (!p.shawl) scarfFolds(f, g, q, L, q(k([[-150, -930], [-60, -900], [20, -888], [110, -904], [170, -936], [186, -870], [148, -806], [40, -772], [-80, -782], [-160, -826], [-182, -884]])), [k([[-140, -850], [-40, -806], [60, -808], [160, -862], [80, -786], [-60, -788]]), k([[-150, -900], [-60, -858], [60, -852], [150, -886], [60, -834], [-60, -838]])], [k([[-124, -930], [-138, -870], [-120, -800]]), k([[110, -930], [132, -870], [116, -790]]), k([[-14, -900], [-6, -840], [-14, -760]])]);
             scarfFolds(f, g, q, L, q(k([[-156, -1046], [-80, -1016], [16, -1016], [96, -1036], [160, -1066], [200, -1006], [186, -920], [100, -874], [10, -862], [-90, -872], [-172, -914], [-194, -982]])), [k([[-144, -950], [-54, -908], [30, -910], [150, -958], [70, -880], [-54, -880]]), k([[-70, -1008], [0, -976], [80, -1000], [20, -952], [-50, -962]])], [k([[-112, -1034], [-132, -944], [-106, -868]]), k([[84, -1036], [114, -950], [94, -862]]), k([[-22, -1022], [-12, -930], [-24, -858]])]);
+            if (p.shawl) creamShawl(f, g, p.neck ?? [58, -950], L, p.lower === 'sit');        // over the scarf: a collar of it shows
         },
         hand(f, g, kind, L, o) { kind === 'open' ? openPalm(f, g, L, o) : F.mitt(f, g, kind, L, { ...o, s: 1.12 }); },
     }), (p, D) => {

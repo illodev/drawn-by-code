@@ -172,7 +172,8 @@
         },
         child(t, W) {
             const q = hot(t, W), p = sit({ neck: [26 + 6 * q * laugh(t, 0.7), -716 - air(t, 4.4, 2.3) - 8 * q * Math.max(0, laugh(t, 0.7))], far: down(W, 170), near: down(W, 50) }), h = sees(t, W, merry(t, 5, 'laugh', { look: [5, -4], tilt: -0.08 }), { look: [5, -1] });
-            p.head = { ...h, hat: false, blink: lids(h, t, [66.25, 67.45, 68.7]) }; return p;
+            p.shawl = true;        // the baker put it on him at 56.5 (film/lane.js)
+            p.head = { ...h, scarf: 100, hat: false, blink: lids(h, t, [66.25, 67.45, 68.7]) }; return p;
         },
         grandfather(t, W) {
             const ta = Math.sin(t * 5.5) * hot(t, W), p = sit({ neck: [36 + 6 * ta, -716 - air(t, 0.2, 1.4)], far: down(W, 180), near: down(W, 50) }), h = sees(t, W, merry(t, 0.9, 'pant', { look: [4, 1], tilt: 0.03 + 0.05 * ta }), { first: 'smile' });

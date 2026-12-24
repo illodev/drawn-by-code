@@ -291,6 +291,7 @@
     const HOLE = { i: 1, x: -40, y: -280 };
     const wipeAt = (x = HOLE.x - 65, s = 0.6) => [(HOLE.x - x) / (BODY.s * s), (HOLE.y + 14 - BODY.seat) / (BODY.s * s)];
     const way = (w) => { const a = clamp(w), r = (20 + 46 * a) * 0.68, k = a * 18.85 - 1.2; return [HOLE.x + r * Math.cos(k), HOLE.y + 14 + r * 0.8 * Math.sin(k)]; };
+    const WIDE = [[36, -262], [-44, -250], [-132, -300], [-112, -420], [-30, -424], [28, -386], [50, -320]];
     const DRIPS = [{ x: HOLE.x - 56, y: HOLE.y + 88, l: 66, at: 0.62 }, { x: HOLE.x + 6, y: HOLE.y + 104, l: 38, at: 0.8 }, { x: HOLE.x + 66, y: HOLE.y + 80, l: 92, at: 0.7 }];
     const canvases = {}; const pad = (n, w, h) => { const c = canvases[n] ??= document.createElement('canvas'); if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } const q = c.getContext('2d'); q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over'; q.filter = 'none'; q.clearRect(0, 0, c.width, c.height); return q; };
     const boxOf = (g, [x, y, w, h]) => { const m = g.getTransform(), X = [], Y = []; for (const [a, b] of [[x, y], [x + w, y], [x, y + h], [x + w, y + h]]) { X.push(m.a * a + m.c * b + m.e); Y.push(m.b * a + m.d * b + m.f); } const x0 = Math.max(0, Math.floor(Math.min(...X))), y0 = Math.max(0, Math.floor(Math.min(...Y))); return [x0, y0, Math.min(g.canvas.width, Math.ceil(Math.max(...X))) - x0, Math.min(g.canvas.height, Math.ceil(Math.max(...Y))) - y0]; };
@@ -321,6 +322,12 @@
             // the last rub slips off to one side, and three fingers leave their streaks
             const sl = ease(seg(wiped, 0.8, 1)); if (sl > 0) for (const [x, y, l, w] of [[58, -62, 74, 17], [74, -34, 88, 20], [72, 0, 66, 16], [-78, -30, 34, 22]]) { const q = Math.sign(x) * l * sl; P.line(Q, [[HOLE.x + x * 0.8, HOLE.y + y], [HOLE.x + x + q * 0.5, HOLE.y + y - 5 - l * 0.06], [HOLE.x + x + q, HOLE.y + y + 6]], w, '#000', 1, 0.8, 0.1); }
             for (const d of DRIPS) { const u = ease(seg(wiped, d.at, 1.0)); if (u > 0) P.line(Q, [[d.x, d.y - 8], [d.x + 2, d.y + d.l * u * 0.5], [d.x - 1, d.y + d.l * u]], 7, '#000', 1, 0.6, 0.5); }
+            // after B3 the hole is the one he left at 22.54 (film/window.js TURN): the whole hood is in it, and the violinist's face beside it is clear, as at the end of B3
+            if (at !== 'B3' && wiped > 0.8) {
+                const wide = (grow, col, al, bl) => { Q.globalAlpha = al; Q.filter = `blur(${bl * k}px)`; Q.strokeStyle = Q.fillStyle = col; Q.lineWidth = 118 + grow; const W = P.shape(WIDE); Q.fill(W); Q.stroke(W); Q.filter = 'none'; };
+                Q.globalCompositeOperation = 'destination-over'; wide(9, '#ffe2a8', 0.2, 2.6); Q.globalCompositeOperation = 'destination-out'; wide(0, '#000', 0.95, 1.2);
+                { const R = Q.createRadialGradient(124, -390, 70, 124, -390, 150); R.addColorStop(0, '#000'); R.addColorStop(1, '#0000'); Q.globalAlpha = 0.85; Q.fillStyle = R; Q.fillRect(-30, -545, 310, 310); }
+            }
             Q.globalAlpha = 1;
         }
         Q.globalCompositeOperation = 'destination-in'; Q.fillStyle = '#000'; Q.fill(P.shape(arch(6))); Q.globalCompositeOperation = 'source-over';

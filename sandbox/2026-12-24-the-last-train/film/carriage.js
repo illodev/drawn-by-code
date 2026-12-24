@@ -50,10 +50,10 @@
     // they hardly move: a breath, a blink of their own, and what they look at. o: { look: [x, y], child: false, wiped }
     function rider(c, id, x, flip, n, o = {}) {
         const B = C.BODY, L = F.light({ to: [0.25, -1], w: 1, cool: 0 }), sit = F.act.sit(), seed = id.length * 7 + id.charCodeAt(1), bl = (n + seed * 5) % 37 === 0, look = o.look ?? [0.8, 0.4];
-        put(c, x, B.sit[id], B.s, (q) => Passengers[id].pose(q, { t: n / 12, ...sit, neck: [sit.neck[0], sit.neck[1] + 2.5 * Math.sin(n * 0.26 + seed)], case: id === 'violinist', L: flip ? F.flip(L) : L, head: { rot: o.rot ?? 0.02, look: [flip ? -look[0] : look[0], look[1]], blink: bl ? 1 : o.blink ?? 0, mouth: o.mouth ?? 'shut', brow: o.brow ?? 0, ...(o.bare && { cap: false, hat: false }) } }, 'lit'), flip);
+        put(c, x, B.sit[id], B.s, (q) => Passengers[id].pose(q, { t: n / 12, ...sit, ...(o.waist && { waist: o.waist }), neck: [(o.neck ?? sit.neck)[0], (o.neck ?? sit.neck)[1] + 2.5 * Math.sin(n * 0.26 + seed)], case: id === 'violinist', L: flip ? F.flip(L) : L, head: { rot: o.rot ?? 0.02, look: [flip ? -look[0] : look[0], look[1]], blink: bl ? 1 : o.blink ?? 0, mouth: o.mouth ?? 'shut', brow: o.brow ?? 0, ...(o.bare && { cap: false, hat: false }) } }, 'lit'), flip);
     }
     // the child as B3 leaves him: the knees bent, the scarf under the chin, the hand at rest beside the hole (film/window.js)
-    const LOW = 30, kid = (c, n, o = {}) => put(c, C.HOLE.x - 65 + (o.dx ?? 0), C.BODY.seat + LOW + (o.drop ?? 0), C.BODY.s, (q) => { const up = LOW / (C.BODY.s * Passengers.child.D.s), p = Passengers.wipe(1, { at: C.wipeAt(), rest: [236, -868 - up] }); return Passengers.child.pose(q, { t: n / 12, ...p, near: { ...p.near, rot: -1.27 }, L: F.light({ to: [0.25, -1], w: 1, cool: 0 }), head: { ...p.head, look: o.look ?? [2.4, 1.6], blink: (n % 31) === 4 ? 1 : 0, mouth: o.mouth ?? 'smile', ...(o.rot !== undefined && { rot: o.rot }), scarf: false, brow: o.brow ?? p.head.brow } }, 'lit'); });
+    const LOW = 30, kid = (c, n, o = {}) => put(c, C.HOLE.x - 65 + (o.dx ?? 0), C.BODY.seat + LOW + (o.drop ?? 0), C.BODY.s, (q) => { const up = LOW / (C.BODY.s * Passengers.child.D.s), p = Passengers.wipe(1, { at: C.wipeAt(), rest: [236, -868 - up] }); return Passengers.child.pose(q, { t: n / 12, ...p, near: { ...p.near, rot: -1.27 }, L: F.light({ to: [0.25, -1], w: 1, cool: 0 }), head: { ...p.head, look: o.look ?? [2.4, 1.6], blink: (n % 31) === 4 ? 1 : 0, mouth: o.mouth ?? 'smile', ...(o.rot !== undefined && { rot: o.rot }), scarf: 100, brow: o.brow ?? p.head.brow } }, 'lit'); });
     function riders(n, o) {
         const m = Math.floor(n / 3) * 3, one = (v, fn) => (c) => kept(c, 'ride' + v, o.key + (v === 1 ? n : m), [-300, -780, 600, 800], (q) => fn(q, v === 1 ? n : m), o.res), look = o.look;
         return {
@@ -69,6 +69,8 @@
             c.globalCompositeOperation = 'destination-in'; put(c, C.HOLE.x - 65 + (o.kid?.dx ?? 0), C.BODY.seat + LOW, C.BODY.s * Passengers.child.D.s, (q) => q.fill(U)); }, o.res); g.restore(); } };
 
     // ================================================================= B4
+    // the violinist as B3 leaves her: leaning over the child's hood, awake
+    const NEAR = { waist: [-3, -400], neck: [43, -732], rot: 0.07 }, LEAN = (n) => ({ ...NEAR, look: [2, 2], blink: n % 41 === 9 ? 1 : n < 33 ? -0.35 : -0.6, brow: n < 33 ? -4 : -7, mouth: n < 5 || (n >= 33 && n < 47) ? 'o' : 'shut' });
     const HER = { x: 628, y: 850, s: 0.54 }, LAMP = [930, 697], GRAB = [513, -341];
     // the hands of a handful, from her feet: [x, y, where the mitten points]. The near one throws behind her; the far one follows
     // a drawing later and drags what is left down to her knees: it never goes behind her body, so both arms can always be followed
@@ -123,7 +125,7 @@ q.restore();
         const id = 'B4', n = Math.floor((t - 24) * 12 + 1e-6), u = seg(t, 23.6, 28.7), storm = Film.storm(t), { dug, wind, slide: d, crack } = C.dig(id, 24 + n / 12), fl = Film.flick(t), z = 1.0 + 0.07 * u;
         const [LX, LY] = lampOf(n), iron = [[LX + 60, LY - 90, 330, 1]], snow = [[LX + 40, LY + 6, 370 + 140 * (fl - 1), 1]], tau = t - 26.8333, tilt = n < 37 ? 0.05 : 0.05 - 0.1 * Math.exp(-(n - 37) * 0.35) * Math.cos((n - 37) * 1.5);
         g.save(); camera(g, 860, 560, z, -10 * u, 6 * u);
-        C.back(g, id); C.smoke(g, t, id, 0.8); windows(g, id, t, n, { key: 'B', res: 0.5, look: [1.8, 1.4], palm: true, kid: n < 33 ? {} : n < 47 ? { mouth: 'o', brow: -8 } : { mouth: 'shut', brow: 2 } }); C.side(g, id, iron); C.door(g, id, 0, 0.35);
+        C.back(g, id); C.smoke(g, t, id, 0.8); windows(g, id, t, n, { key: 'B', res: 0.5, look: [1.8, 1.4], palm: true, violin: LEAN(n), kid: n < 33 ? {} : n < 47 ? { mouth: 'o', brow: -8 } : { mouth: 'shut', brow: 2 } }); C.side(g, id, iron); C.door(g, id, 0, 0.35);
         const seen = ease(seg(n, 39, 43)); if (seen > 0) C.behindDoor(g, id, { soft: (q) => { warden(q, n, seen); if (n >= 42) cuff(q, seg(n, 42, 44)); }, k: Math.min(1, seen * 1.6), touch: n >= 42 ? (q) => glove(q, seg(n, 42, 44)) : undefined });
         C.halo(g, t, id); C.leak(g, t, id); C.drift(g, dug, id, snow, d); if (d < 1) C.crack(g, crack); if (d < 2) C.refill(g, t, id, dug, wind); C.plumeOf(g, tau - 1 / 12); C.near(g, id, snow);
         // her lamp stands in the near snow, its foot under it
@@ -318,7 +320,7 @@ q.restore();
         g.save(); camera(g, 1010, 540, z, -16 * u, 0);
         C.back(g, id); C.smoke(g, t, id, 0.8); const m = Math.min(n - 20, 7), after = t > 52.6;
         // 51.92 the child leaves the glass and says it to the violinist; 52.25 goes down under the sill, and that head follows him. What he had wiped stays open
-        windows(g, id, t, n, { key: 'D' + (after ? 1 : 0), res: 0.42, look: after ? [2.8, 0.6] : [1.6, 1.8], glad: after, gone: m > 6, palm: m < 1, ...(m >= 0 && { kid: TELL[Math.min(6, m)][0], violin: m < 7 ? TELL[m][1] : { look: after ? [2.8, 0.6] : [-1.5, 3], mouth: 'smile', rot: n < 30 ? 0.2 : 0.04 } }) });
+        windows(g, id, t, n, { key: 'D' + (after ? 1 : 0), res: 0.42, look: after ? [2.8, 0.6] : [1.6, 1.8], glad: after, gone: m > 6, palm: m < 1, violin: { ...NEAR, look: [1.6, 1.8], blink: n % 41 === 9 ? 1 : -0.3 }, ...(m >= 0 && { kid: TELL[Math.min(6, m)][0], violin: m < 7 ? { ...NEAR, ...TELL[m][1] } : { ...NEAR, look: after ? [2.8, 0.6] : [-1.5, 3], mouth: 'smile', rot: n < 30 ? 0.2 : 0.04 } }) });
         C.side(g, id, iron);
         C.halo(g, t, id); C.leak(g, t, id, 0.8);
         C.door(g, id, open, 0.45);
