@@ -176,3 +176,15 @@ before any shot there is a common base in real space (`dev/ROUND3.md`): `rig/wor
 metres for sets, objects and dogs, with the same lamps and the same shadows for all of them, painted in
 the three paints; the brush touches of the gouache are laid on the surfaces themselves (walls, floor, her
 skin), so the paint neither boils nor slides when something moves.
+
+## Round 4 · 2026-12-25 · every shot again, in real space
+
+**The hands** (`review/hands.jpg`, fifteen uses, plus the same hands moving). The verdict (translated):
+«Hands approved». They go into the shots as they are on the sheet; what changes is the prop they hold.
+
+**Corrected on the way, seen by us and not named by the user:**
+- She raced without the muzzle that the approved frame of the race shows. It now stays on from the cell
+  (A10) to the blow that breaks it (B41), which gives that blow its sense.
+- The public near the lens read as wooden mannequins and empty coats. People are dark masses of hats and
+  collars with a rim of light, or details at the lens (a glove, a hem, a shoe), and nothing between.
+- The proof shots B01 and B34 had fallen behind the shots beside them; they move into the same stadium.
