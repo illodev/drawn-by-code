@@ -304,7 +304,7 @@ const World = (() => {
             const bk = rims[0]?.d ?? [-0.66, -0.75], l3 = unit([key[0], key[1], max(o.front ?? 0.3, key[2])]); let shade = null; if (o.cast && li) { shade = new Float32Array(n); const q = new Float64Array(9), L = prepare([o.cast])[0]; for (let i = 0; i < n; i++) if (b.A[i]) { spot(b, i, q); shade[i] = 1 - reach(L, q[0], q[1], q[2], q[3] * 3, q[4] * 3, q[5] * 3, 0.3); } }
             const R = Cel.body(b, { light: l3, rim: [bk[0], bk[1]], shade, threshold: 0.22, ...o.paint }); c = R.canvas;
         }
-        if (o.coat) c = Rig.coat(b, c, o.coat); if (o.dye) c = Rig.dye(b, c, o.dye); if (o.haze) { const q = c.getContext('2d'), z = rgb(o.haze.color); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${z.map((v) => v | 0)},${o.haze.k})`; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over'; }
+        if (o.coat) c = Rig.coat(b, c, o.coat, { bib: o.bib }); if (o.dye) c = Rig.dye(b, c, o.dye); if (o.haze) { const q = c.getContext('2d'), z = rgb(o.haze.color); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${z.map((v) => v | 0)},${o.haze.k})`; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over'; }
         if (o.behind) behind(b, c, o.behind); const put = (G2, a = 1) => b.put(G2, c, a); if (g) put(g, o.alpha ?? 1); return { b, c, put };
     }
     // Takes out of a painted dog (canvas c, any whole multiple of b's size) what the solids of the layers hide.
