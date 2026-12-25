@@ -197,9 +197,9 @@ skin), so the paint neither boils nor slides when something moves.
 - **How the puppy is carried** is one shared movement (`Moves.limp`): the scruff in the front teeth, the
   body limp and late, the paws folded. Every section had made its own.
 - **The soot** on the hand with the phone (C08) was a pattern of blotches; it is now rubbed in along the
-  bones and the creases, and the skin shows where he has touched the glass.
+  bones and the creases.
 - **Shadows.** In the corridor, the boxes and the bridge no dog threw one: the helper was called in every
   shot and drew nothing (see the lesson in the engine skill). Now a long one falls away from the fire, and
   each paw darkens the ground it stands on.
-- **A white patch in the dark reads as a lamp.** The black dogs in the boxes and in the pack of B33 lose
-  their white chest where they stand under a light.
+- **A white patch in the dark reads as a lamp.** The black dogs in the boxes of the corridor have no white
+  chest, and in the wall of cages (B33) only one dog in seven has.
