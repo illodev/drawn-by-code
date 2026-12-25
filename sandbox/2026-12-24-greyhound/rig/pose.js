@@ -83,12 +83,12 @@ const Pose = (() => {
     }
     function skin(mesh, M, out = {}) {
         const n = mesh.p.length / 3, p = out.p ?? new Float32Array(n * 3), nn = out.n ?? new Float32Array(n * 3), Q = new Float64Array(M.length * 8); M.forEach((m, i) => { const q = quat(m); for (let j = 0; j < 8; j++) Q[i * 8 + j] = q[j]; });
-        const { bi, bw } = mesh, P = mesh.q ?? mesh.p, No = mesh.qn ?? mesh.n, slim = M.slim ?? 1, sq = abs(slim - 1) > 1e-3; if (sq && !mesh.trunk) { mesh.trunk = new Float32Array(n); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (bi[i * 4 + k] < 3) mesh.trunk[i] += bw[i * 4 + k]; }
+        const { bi, bw } = mesh, P = mesh.q ?? mesh.p, No = mesh.qn ?? mesh.n, slim = M.slim ?? 1, sq = abs(slim - 1) > 1e-3; if (sq && !mesh.trunk) { mesh.trunk = new Float32Array(n); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) if (bi[i * 4 + k] < 3) mesh.trunk[i] += bw[i * 4 + k]; let ty = 0, tw = 0; if (mesh.q) for (let i = 0; i < n; i++) { ty += P[i * 3 + 1] * mesh.trunk[i]; tw += mesh.trunk[i]; } mesh.mid = tw ? ty / tw : 140; } const mid = mesh.mid ?? 140; // the trunk swells about its own middle: a puppy's is far lower than hers
         for (let i = 0; i < n; i++) {
             let w = 0, x = 0, y = 0, z = 0, dw = 0, dx = 0, dy = 0, dz = 0; const f = bi[i * 4] * 8;
             for (let k = 0; k < 4; k++) { let a = bw[i * 4 + k]; if (a <= 0) continue; const b = bi[i * 4 + k] * 8; if (Q[b] * Q[f] + Q[b + 1] * Q[f + 1] + Q[b + 2] * Q[f + 2] + Q[b + 3] * Q[f + 3] < 0) a = -a; w += a * Q[b]; x += a * Q[b + 1]; y += a * Q[b + 2]; z += a * Q[b + 3]; dw += a * Q[b + 4]; dx += a * Q[b + 5]; dy += a * Q[b + 6]; dz += a * Q[b + 7]; }
             const l = 1 / sqrt(w * w + x * x + y * y + z * z); w *= l; x *= l; y *= l; z *= l; dw *= l; dx *= l; dy *= l; dz *= l;
-            const thin = sq ? 1 + (slim - 1) * mesh.trunk[i] : 1, vx = P[i * 3], vy = 140 + (P[i * 3 + 1] - 140) * thin, vz = P[i * 3 + 2] * thin, cx = y * vz - z * vy + w * vx, cy = z * vx - x * vz + w * vy, cz = x * vy - y * vx + w * vz;
+            const thin = sq ? 1 + (slim - 1) * mesh.trunk[i] : 1, vx = P[i * 3], vy = mid + (P[i * 3 + 1] - mid) * thin, vz = P[i * 3 + 2] * thin, cx = y * vz - z * vy + w * vx, cy = z * vx - x * vz + w * vy, cz = x * vy - y * vx + w * vz;
             p[i * 3] = vx + 2 * (y * cz - z * cy) + 2 * (w * dx - dw * x + y * dz - z * dy); p[i * 3 + 1] = vy + 2 * (z * cx - x * cz) + 2 * (w * dy - dw * y + z * dx - x * dz); p[i * 3 + 2] = vz + 2 * (x * cy - y * cx) + 2 * (w * dz - dw * z + x * dy - y * dx);
             const a = No[i * 3], b = No[i * 3 + 1], c = No[i * 3 + 2], ex = y * c - z * b + w * a, ey = z * a - x * c + w * b, ez = x * b - y * a + w * c;
             nn[i * 3] = a + 2 * (y * ez - z * ey); nn[i * 3 + 1] = b + 2 * (z * ex - x * ez); nn[i * 3 + 2] = c + 2 * (x * ey - y * ex);

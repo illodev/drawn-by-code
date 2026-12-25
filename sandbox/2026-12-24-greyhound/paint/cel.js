@@ -101,7 +101,7 @@ const Cel = (() => {
     }
 
     const FIRE = {
-        coat: ['#f8e4cf', '#8071ab', '#4a3d78'], cap: ['#c9713a', '#70395a', '#45264e'], far: ['#a793bd', '#5d508c', '#3c3166'], farCap: ['#8f5151', '#5b3558', '#3c2447'],
+        coat: ['#f8e4cf', '#8071ab', '#4a3d78'], cap: ['#c9713a', '#70395a', '#45264e'], far: ['#9b88b8', '#5d508c', '#3c3166'], farCap: ['#83494f', '#5b3558', '#3c2447'],
         rim: '#ffc75c', rimCap: '#ffab3f', ink: '#2a1730', fold: '#9c4d2e', nose: '#2b1a2c',
     };
     // Paints a drawing's buffers as a cel: ink, three flat values, the face.
@@ -224,7 +224,7 @@ const Cel = (() => {
             if (near > 0.3 && (kind === 3 ? abs(q.u) > 0.66 && abs(q.u) < 0.84 : kind === 2 && abs(q.u) < 0.12)) { const f = q.v / 2.4 - floor(q.v / 2.4); if (f > 0.2 && f < 0.7) { const t = q.l < 0.18 ? [150, 110, 110] : [244, 214, 160]; o[0] = t[0]; o[1] = t[1]; o[2] = t[2]; } }
         } };
     })();
-    const FACE = { shade: [0.62, 0.5, 0.66], bare: flat([[0, '#1c0d18'], [0.62, '#341f33']]), nail: flat([[0, '#2b1a2c'], [0.3, '#5d4658'], [0.6, '#8d7078'], [0.94, '#d9bda8']]), pad: flat([[0, '#241528'], [0.3, '#40293f']]), nose: flat([[0, '#170d18'], [0.3, '#2b1a2c'], [0.7, '#4c3a58']]), hole: hex('#0c060f'), shine: hex('#fff4d6'), gum: flat([[0, '#2a0a1e'], [0.16, '#5a1a2c'], [0.5, '#b04f58']]), tongue: flat([[0, '#6d2c50'], [0.24, '#a84a64'], [0.5, '#e2807a']]), tooth: flat([[0, '#8d78a8'], [0.22, '#c9b4c8'], [0.5, '#fff4de']]), ear: flat([[0, '#45264e'], [0.24, '#8a4a5a'], [0.56, '#dd9477']]), white: flat([[0, '#5c4c86'], [0.25, '#9f8ab8'], [0.55, '#efdcd6']]), vein: flat([[0, '#7a3f58'], [0.5, '#b5705f']]), iris: flat([[0, '#1f0b10'], [0.14, '#55200f'], [0.36, '#8c3d10'], [0.52, '#cf7826'], [0.72, '#ffb950']]), pupil: hex('#12070c'), lid3: flat([[0, '#5a2c40'], [0.5, '#a86058']]), sky: flat([[0, '#4a5c9a'], [0.5, '#bfe9f7']]), lipK: 1, wetAt: 0.945, wetTo: 0.95, wetK: 0.85, skyK: 0, creaseK: 0, poreK: 0.6, hairK: 0, skinK: 0, crisp: 1 };
+    const FACE = { shade: [0.62, 0.5, 0.66], bare: flat([[0, '#1c0d18'], [0.62, '#341f33']]), nail: flat([[0, '#2b1a2c'], [0.3, '#5d4658'], [0.6, '#8d7078'], [0.94, '#d9bda8']]), pad: flat([[0, '#241528'], [0.3, '#40293f']]), sole: flat([[0, '#7567a0']]), solePad: flat([[0, '#54477f']]), nose: flat([[0, '#170d18'], [0.3, '#2b1a2c'], [0.7, '#4c3a58']]), hole: hex('#0c060f'), shine: hex('#fff4d6'), gum: flat([[0, '#2a0a1e'], [0.16, '#5a1a2c'], [0.5, '#b04f58']]), tongue: flat([[0, '#6d2c50'], [0.24, '#a84a64'], [0.5, '#e2807a']]), tooth: flat([[0, '#8d78a8'], [0.22, '#c9b4c8'], [0.5, '#fff4de']]), ear: flat([[0, '#45264e'], [0.24, '#8a4a5a'], [0.56, '#dd9477']]), white: flat([[0, '#5c4c86'], [0.25, '#9f8ab8'], [0.55, '#efdcd6']]), vein: flat([[0, '#7a3f58'], [0.5, '#b5705f']]), iris: flat([[0, '#1f0b10'], [0.14, '#55200f'], [0.36, '#8c3d10'], [0.52, '#cf7826'], [0.72, '#ffb950']]), pupil: hex('#12070c'), lid3: flat([[0, '#5a2c40'], [0.5, '#a86058']]), sky: flat([[0, '#4a5c9a'], [0.5, '#bfe9f7']]), lipK: 1, wetAt: 0.945, wetTo: 0.95, wetK: 0.85, skyK: 0, creaseK: 0, poreK: 0.6, hairK: 0, skinK: 0, crisp: 1 };
     // The same cel from a body of the rig (rig/dog.js), at any angle. b: Rig.shoot(pose, cam, { res: 2 × the board's px, broad, parts: 1 }).
     // An animator does not paint freckles: islands of light in the shade, or of shade in the light, smaller than `light`, `dark` (square stage px up to K 3; nearer, they grow with her), sink into what lies round them.
     // Only islands inside one part of her; what touches an edge stays.
