@@ -203,7 +203,7 @@ const Deco = (() => {
             const nx = b.NX[i], ny = b.NY[i], nz = b.NZ[i], far = b.FAR[i];
             const l = nx * L[0] + ny * L[1] + nz * L[2], sp = Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]);
             const g = A.dot(i % w, (i / w) | 0, 3) - 0.5;
-            let t = smooth(-0.24, 1.05, l);
+            let t = o.tone ? o.tone(i, l) : smooth(-0.24, 1.05, l);   // o.tone(i, l): the lamps of a place (World.hound)
             t = lerp(t, smooth(0.1, 0.9, t), 0.4) * (1 - 0.78 * b.AO[i]) * (1 - 0.12 * far);
             // cloth lies on the coat, and the figure on the cloth: each has an edge that shades
             const j1 = i + ex + ey * w, lay = (b.JAC[j1] ?? 0) - b.JAC[i], fig = (b.NUM[j1] ?? 0) - b.NUM[i];
@@ -234,7 +234,7 @@ const Deco = (() => {
             const r1 = smooth(0.35, 1, nx * UP[0] + ny * UP[1] + nz * UP[2]), r2 = smooth(0.62, 1, nx * DN[0] + ny * DN[1] + nz * DN[2]);
             const r = Math.min(1, r1 * 0.75 + r2 * 0.8) * dark * (1 - 0.65 * b.AO[i]) * 0.72 * (1 + 0.4 * g);
             for (let j = 0; j < 3; j++) a[j] += (lerp(teal[j], j ? 34 + j * 14 : 150, own) - a[j] * 0.35) * r;
-            const h = sp ** 60 * 0.8 * (1 - b.AO[i]) * (1 - far); if (h > 0.01) for (let j = 0; j < 3; j++) a[j] += (255 - a[j]) * h;
+            const h = sp ** 60 * 0.8 * (1 - b.AO[i]) * (1 - far) * (o.tone ? smooth(0.45, 0.8, t) : 1); if (h > 0.01) for (let j = 0; j < 3; j++) a[j] += (255 - a[j]) * h;
             return a;
         });
         return { c, b };

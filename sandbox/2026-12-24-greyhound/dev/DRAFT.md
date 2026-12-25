@@ -1,5 +1,7 @@
 # The draft: the whole song, every shot in its place
 
+**Superseded by `ROUND3.md`** (the ending changed: some dogs do fall there). Kept for its plans of the places.
+
 The user approved the three looks (`review/looks.jpg`: open it first). This round is a **draft of
 the whole film** (260 s, 96 shots): every shot with its picture, its action and its cut on the
 music, so that they can judge the rhythm and the story. Not polished; but it is already this

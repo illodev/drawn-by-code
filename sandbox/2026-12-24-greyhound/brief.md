@@ -13,8 +13,9 @@
 - **On-screen text:** none but the numbers on the race jackets. No lyrics.
 - **Must NOT happen:** a likeness of the singer; anything that looks like GTA or like the
   song's official video; people as cartoon figures (people are only what a dog sees: shoes,
-  hands, rings, hat brims, always cropped); gore or a hurt animal; bare silhouettes as
-  characters; the song in the repo (`private/song.mp3`; committed renders are silent).
+  hands, rings, hat brims, always cropped); gore: from 3:45 dogs are brought down and she is hit
+  (the ending the user asked for), and there is never blood, a wound or a body in close-up; bare
+  silhouettes as characters; the song in the repo (`private/song.mp3`; committed renders are silent).
 
 ## The song's map (measured; `private/` holds the word times)
 
@@ -31,10 +32,15 @@
 |---|---|---|
 | 0:00–1:03 | The kennels | Night. The galga lies awake in the straw with her puppy asleep against her. She is taken out, through the tunnel, towards the lights. The box opens on the drop (63.2 s). |
 | 1:03–2:35 | The race | She runs in circles after the chrome hare. Every win buys the owner something (a yacht, a vault, a car, a watch, a spritz), seen from a dog's height. On «she look just like me» (2:22) she sees her puppy in the box, in a jacket. The beat stops. |
-| 2:35–4:20 | The flight | She breaks out, the hare catches fire and goes on lapping, burning everything it passes. She frees the others; drones search with lights. On «kiss my daughter» (3:52) she licks the puppy. The pack ends on a beach at dawn, running straight for the first time. |
+| 2:35–4:20 | The flight | She breaks out, the hare catches fire and goes on lapping, burning everything it passes. She frees the others and they run in a straight line for the first time. On a bridge the drones begin to bring them down. On «kiss my daughter» (3:52) she licks the puppy under their light, covering it, and is hit. The pack pulls the drones out of the sky. The few that are left go on; she limps further and further behind, and the puppy turns round and goes back for her, as she had gone back for the others. Five reach the beach. She lies down with the puppy against her: the first image of the film, the other way round. Her eyes are closed. On the last of the sound, an ear moves. |
 
 **What evolves over the film:** the line she runs, from a circle to a straight line. The red
-jacket: hanging on the wall, worn, gone.
+jacket: hanging on the wall, worn, gone. Who looks after whom: in the cell the mother is awake
+and the puppy sleeps; on the beach it is the other way round. **The question it leaves:** whether
+the ones who do not arrive were worth the run, and whether she wakes up. **The hope:** the ear.
+
+The ending was chosen by the user from two («Ending A, and go ahead», 2026-12-25), after they said
+of the draft's: «It lacks feeling. It lacks a little suffering. […] Always ending with hope».
 
 ## The dog (one drawing, `galga.js`)
 

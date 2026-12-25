@@ -257,5 +257,9 @@ const Body = (() => {
         for (let i = 0; i < n; i++) { const q = []; for (let j = 0; j < m; j++) if (W[i * m + j] > 1e-4) q.push([W[i * m + j], j]); q.sort((a, c) => c[0] - a[0]); const s = q.slice(0, 4).reduce((a, v) => a + v[0], 0) || 1; for (let e = 0; e < 4; e++) { out.bi[i * 4 + e] = q[e]?.[1] ?? 0; out.bw[i * 4 + e] = (q[e]?.[0] ?? 0) / s; } }
         return { spec, p: Float32Array.from(out.p), n: Float32Array.from(out.n), t: Uint32Array.from(out.t), bi: Uint8Array.from(out.bi), bw: Float32Array.from(out.bw), piece: Uint8Array.from(out.piece) };
     }
-    return { greyhound, puppy, skin, field, chain, NAMES, ID, SIDE, SPINE, clamp, lerp, smooth };
+    // Any solid from a distance function, in whatever unit: box [x0, y0, z0, x1, y1, z1], h the size of a cell in that unit.
+    function solid(dist, bx, h, times = 2) {
+        const k = 1.25 / h, m = net({ dist: (x, y, z) => dist(x / k, y / k, z / k) * k }, bx.map((v) => v * k), 1.25), s = soften(m.p, m.t, times); return { p: Array.from(s.p, (v) => v / k), n: Array.from(s.n), t: s.t };
+    }
+    return { greyhound, puppy, solid, net, soften, skin, field, chain, NAMES, ID, SIDE, SPINE, clamp, lerp, smooth };
 })();

@@ -220,6 +220,7 @@ const Cel = (() => {
         const s = b.s, w = b.w, h = b.h, n = w * h, pal = { ...FIRE, ...o.pal }, L0 = o.light ?? [-0.56, -0.70, 0.44], rl = hypot(...(o.rim ?? [-0.66, -0.75])), RL = (o.rim ?? [-0.66, -0.75]).map((v) => v / rl), th0 = o.threshold ?? 0.26;
         const lw = (o.line ?? 0.72) * (o.weight ?? 1), wide = (g) => g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s), unit = (g) => g.setTransform(1, 0, 0, 1, 0, 0), ao = blur(b.AO, w, h, 1.6 * s), tone = new Float32Array(n);
         for (let i = 0; i < n; i++) tone[i] = b.A[i] ? b.NX[i] * L0[0] + b.NY[i] * L0[1] + b.NZ[i] * L0[2] - ao[i] * 0.5 - b.FAR[i] * 0.12 : 0;
+        if (o.shade) for (let i = 0; i < n; i++) if (b.A[i]) tone[i] -= 0.9 * o.shade[i];   // what another thing's shadow covers (World.hound)
         const col = (a) => a.map(hex), K = { coat: col(pal.coat), cap: col(pal.cap), far: col(pal.far), farCap: col(pal.farCap), jac: col(pal.jacket ?? ['#c33a35', '#7a2046', '#48163c']), num: col(pal.number ?? ['#fbeede', '#9f8ab8', '#5c4c86']) }, nose = hex(pal.nose), MATS = { 1: col(['#5a1a2c', '#3a1026', '#2a0a1e']), 2: col(['#e2807a', '#a84a64', '#6d2c50']), 3: col(['#fff4de', '#c9b4c8', '#8d78a8']) };
         const c = cv(w, h), g = ctx(c, true), im = g.createImageData(w, h), D = im.data, coat = o.coat;
         for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {

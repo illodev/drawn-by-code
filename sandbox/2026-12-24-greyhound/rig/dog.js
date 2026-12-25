@@ -91,7 +91,7 @@ const Rig = (() => {
         }
         const res = o.res ?? 1, clip = o.clip && [(o.clip[0] - A[0]) / K, (o.clip[1] - A[1]) / K, (o.clip[2] - A[0]) / K, (o.clip[3] - A[1]) / K], s = res * K, F = o.fine ?? 2, r = View.raster([{ p, t: m.t }], C2, s * F, { clip, pad: 5 / max(1, s * 0.4) + 4 });
         if (!r) return null;
-        const w = ceil(r.w / F), h = ceil(r.h / F), N = w * h, fl = () => new Float32Array(N), b = { rig: 1, m, M, cam: C2, w, h, s, bx: r.x0, by: r.y0, K, X: A[0], Y: A[1], pose: P };
+        const w = ceil(r.w / F), h = ceil(r.h / F), N = w * h, fl = () => new Float32Array(N), b = { rig: 1, lens: cam, m, M, cam: C2, w, h, s, bx: r.x0, by: r.y0, K, X: A[0], Y: A[1], pose: P };
         for (const k of ['A', 'NX', 'NY', 'NZ', 'FAR', 'EAR', 'CAP', 'JAC', 'NUM', 'TRIM', 'HEM', 'NOSE', 'DEP', 'RX', 'RY', 'RZ']) b[k] = fl(); b.AO = fl(); b.ID = new Uint8Array(N); b.PART = o.parts ? new Uint8Array(N) : null; b.MAT = new Uint8Array(N); const best = fl();
         // how far each limb is behind the one of the other side, and behind the head when she comes at us
         const wp = spec.warp ?? ((_, p) => p), dep = (bone, x, y, z, own) => C2.at(...Pose.app(M[ID[bone]], own ? [x, y, z] : wp(bone, [x, y, z])))[2], ch = dep('chest', 260, 130, 0), hd = dep('head', 320, 215, 0), front = min(ch, hd), far = new Float32Array(GROUPS.length), J = spec.joints;
@@ -198,5 +198,7 @@ const Rig = (() => {
         const straps = []; for (const sg of [1, -1]) for (const S of [[[52, 9], [36, 12.5], [18, 12.5], [4, 5], [-6, -3]], [[52, 44], [34, 47], [14, 44], [-2, 30], [-7, 12], [-6, -3]]]) straps.push(...line(Galga.open(S, 6).map(([x, y]) => [x, y, sg * (m.head.skull(x, y) + 0.9), 0, sg]), 'strap'));
         return { k: b.face.K, wires: out.sort((p, q) => q.d - p.d), straps };
     }
-    return { skin, shoot, mouth, shadow, cage, coat, dye, stripe, COATS, lens, faces, blur, sdf, marks, GROUPS, GI };
+    // The skin of a pose as it stands, for whoever needs its triangles (shadows, mirrors: rig/world.js)
+    const posed = (P, who) => { const m = skin(who), q = Pose.skin(m, Pose.bones(m.spec, P), {}); return { p: q.p, n: q.n, t: m.t }; };
+    return { skin, posed, shoot, mouth, shadow, cage, coat, dye, stripe, COATS, lens, faces, blur, sdf, marks, GROUPS, GI };
 })();

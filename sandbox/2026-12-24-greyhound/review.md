@@ -139,7 +139,7 @@ and fixed, and be full of detail and well made.»
 - [ ] Third style: they like it in general, but everything lacks detail; the fire and the stadium must not look like PNGs.
 - [ ] 2:51 (C06) the dogs look like PNGs, badly made.
 - [x] 3:03 (C12) «literally PNGs moving forward»; [ ] 3:00 (C11) the same.
-- [ ] The ending: see above. Two versions were put to the user; nothing of it is drawn until they choose.
+- [ ] The ending: see above. Two versions were put to the user; they chose A («Ending A, and go ahead»): written in `shots.js` (C26–C38), not drawn yet.
 
 **One cause for most of the list.** Every dog was one drawing seen from one side, which the shot slid,
 enlarged or swapped for another. So she now has a body: `rig/` is a skeleton, a skin fitted to the
@@ -163,3 +163,16 @@ the airbrush; far from the lens the small flames end in a flat foot.
 **Next, once the user has judged the three shots and chosen the ending:** the other poses of the body
 (walk, sit, crouch, lick, leap, lie down), a body for the hare, the sheet of hands for their approval,
 then every shot of the list above and every shot they did not have time to name, set by set.
+
+**The verdict on the three shots** (translated): «Ending A, and go ahead». So the level of B01, B34 and
+C12 is the bar for the other ninety-two, and the end of the film is «She arrives, but…»: the drones bring
+dogs down, she is hit while she covers the puppy, she falls further and further behind, the puppy goes
+back for her; few reach the beach; the film's first image comes back with the parts reversed, and on the
+very last of the sound one ear moves. No blood, no wound, no body in close-up.
+
+**How the rest is being made.** The faults the user listed (bars, lever, shoes, hands, the hare in
+profile, dogs sideways on the track) have the cause the dogs had: flat drawings seen from one side. So
+before any shot there is a common base in real space (`dev/ROUND3.md`): `rig/world.js`, one lens in
+metres for sets, objects and dogs, with the same lamps and the same shadows for all of them, painted in
+the three paints; the brush touches of the gouache are laid on the surfaces themselves (walls, floor, her
+skin), so the paint neither boils nor slides when something moves.

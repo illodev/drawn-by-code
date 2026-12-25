@@ -295,6 +295,32 @@ const Gouache = (() => {
         for (const which of !face || face.pup === undefined ? [] : b.d.pupFace ? [undefined, 'pup'] : [undefined]) details(S, b, V, which, o);
         return { S, canvas: toCanvas(S, b.A) };
     }
+    // The same dog when she MOVES, or the lens does: every touch of the brush is laid at a place on her SKIN (rig/world.js, World.brush),
+    // big ones first and smaller ones only where the big one is wrong, so the paint travels with her instead of boiling.
+    // light as in dog(). o: size (length of a touch, 1), steps, broken (how far touches differ), mats, ramps.
+    function body(b, light, o = {}) {
+        const { w, h, s } = b, n = w * h, S = sheet({ x: b.bx, y: b.by, w: b.w / s, h: b.h / s }, s, 'body' + (o.seed ?? 0), s), V = new Float32Array(n), W = new Float32Array(n), M = new Uint8Array(n), BR = World.brush(), N = 1023, B = 1024, BL = 104, ramps = [COAT.white, COAT.cinnamon, COAT.jacket, ...(o.ramps ?? [])], steps = o.steps ?? 9, U1 = new Float32Array(n), U2 = new Float32Array(n);
+        S.w = w; S.h = h; S.p = new Float32Array(n * 4); const D = S.p, cloth = (i) => (b.JAC[i] > 0.5 ? (b.NUM[i] > 0.5 || b.TRIM[i] > 0.5 ? 0 : 2) : b.CAP[i] > 0.5 ? 1 : o.mats ? o.mats[i] : 0);
+        for (let i = 0; i < n; i++) { if (b.A[i] <= 0.002) continue; const q = light(i, b.bx + (i % w + 0.5) / s, b.by + (floor(i / w) + 0.5) / s, b); V[i] = q[0]; W[i] = q[1]; M[i] = cloth(i); const X = b.RX[i], Y = b.RY[i], Z = b.RZ[i], g = b.ID[i] - 1; if (g >= 6 && g <= 9 && Y > 96) { U1[i] = Y + 0.4 * X; U2[i] = X + 0.8 * Z; } else { U1[i] = X + 0.7 * Z; U2[i] = Y + 0.75 * abs(Z); } }
+        // lengths of the three brushes in her units: never under what a brush leaves on paper
+        const z = o.size ?? 1, px = 1 / (b.K || 1), L = [max(34 * z, 60 * px), max(15 * z, 30 * px), max(6.5 * z, 14 * px)].map((v) => { const e = Math.log2(BL / v), k = floor(e); return [2 ** k, e - k, k]; }), tol = o.tol ?? [0.075, 0.1], part = (i) => { const g = b.ID[i]; return g === 1 || g === 6 ? 1 : g; };
+        for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+            if (b.A[i] <= 0.002) continue; const g = part(i), a = x > 0 && part(i - 1) === g ? -1 : 0, c = x < w - 1 && part(i + 1) === g ? 1 : 0, d = y > 0 && part(i - w) === g ? -1 : 0, e = y < h - 1 && part(i + w) === g ? 1 : 0; let v = V[i], m = M[i], q = i, br = 0.5, hu = 0.5;
+            if ((a || c) && (d || e)) {
+                const kx = 1 / (c - a), ky = 1 / (e - d), ux = (U1[i + c] - U1[i + a]) * kx, vx = (U2[i + c] - U2[i + a]) * kx, uy = (U1[i + e * w] - U1[i + d * w]) * ky, vy = (U2[i + e * w] - U2[i + d * w]) * ky, det = ux * vy - uy * vx, det1 = abs(det) > 1e-4 ? 1 / det : 0, own = V[i];
+                for (let r = 0; r < 3; r++) {
+                    let [sc, f, k] = L[r], j = (floor(-U2[i] * sc + k * 311 + r * 97) & N) * B + (floor(U1[i] * sc + k * 173 + r * 59) & N); if (BR.Q[j] < f) { sc *= 2; k++; j = (floor(-U2[i] * sc + k * 311 + r * 97) & N) * B + (floor(U1[i] * sc + k * 173 + r * 59) & N); }
+                    const du = BR.X[j] / sc, dv = BR.Y[j] / sc; let X = round(x + (vy * du - uy * dv) * det1), Y = round(y + (ux * dv - vx * du) * det1); const lim = 0.5 * BL / sc * b.K * s; if (abs(X - x) > lim || abs(Y - y) > lim || !det1) { X = x; Y = y; } let t = X < 0 || Y < 0 || X >= w || Y >= h ? i : Y * w + X; if (b.A[t] < 0.6 || part(t) !== g) t = i;
+                    br = BR.V[j]; hu = BR.H[j]; q = t; if (r === 2 || (abs(V[t] - own) < tol[r] && M[t] === M[i])) break;
+                }
+                v = V[q]; m = M[q]; if (o.crisp || b.NUM[i] > 0 || b.TRIM[i] > 0) m = M[i];
+            }
+            v += (br - 0.5) * (o.broken ?? 0.13) * (0.45 + min(1, v)); const fr = v * steps, k0 = floor(fr); v = clamp((k0 + smooth(0.32, 0.68, fr - k0)) / steps); const col = ramps[m](v), wm = W[q] + (hu - 0.5) * 0.5, Q = wm > 0 ? WARM : COOL, f = abs(wm) * (0.35 + 0.65 * smooth(0, 0.5, v)), j = i * 4; D[j] = clamp(col[0] + Q[0] * f, 0, 255); D[j + 1] = clamp(col[1] + Q[1] * f, 0, 255); D[j + 2] = clamp(col[2] + Q[2] * f, 0, 255); D[j + 3] = 1;
+        }
+        if (o.tint) for (let i = 0; i < n; i++) if (b.A[i] > 0.002) o.tint(D, i * 4, i);
+        if (o.face !== false && b.K * 60 * s > 9) for (const which of !b.face || b.face.pup === undefined ? [] : [undefined]) details(S, b, V, which, o);
+        return { S, V, canvas: toCanvas(S, b.A) };
+    }
     // What a small brush says last: eye, nose, lips, whiskers, toes. V: the light, so that a
     // feature in the shade stays in the shade.
     function details(S, b, V, which, o) {
@@ -339,5 +365,5 @@ const Gouache = (() => {
         }
     }
 
-    return { clamp, mix, smooth, hex, mixC, ramp, noise, fbm, tooth, sheet, toCanvas, mask, polyMask, bounds, trace, stroke, line, lay, work, seal, along, blur, dog, COAT };
+    return { clamp, mix, smooth, hex, mixC, ramp, noise, fbm, tooth, sheet, toCanvas, mask, polyMask, bounds, trace, stroke, line, lay, work, seal, along, blur, dog, body, COAT };
 })();
