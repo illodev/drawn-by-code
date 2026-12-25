@@ -135,7 +135,7 @@ const Rig = (() => {
         if (spec.from) { // a body grown from another: the points moved bone by bone, everything else shared
             const a = skin(spec.from), F = level(a.spec, a.raw.p, a.raw.n, SEAM[who] ?? SEAM[spec.from]), n = a.p.length / 3, q = new Float32Array(n * 3), qn = new Float32Array(n * 3);
             for (let i = 0; i < n; i++) { const p = [F.p[i * 3], F.p[i * 3 + 1], F.p[i * 3 + 2]], sc = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = a.bw[i * 4 + k]; if (w <= 0) continue; const nm = NAMES[a.bi[i * 4 + k]], v = spec.warp(nm, p), s = spec.stretchy(nm); for (let j = 0; j < 3; j++) { q[i * 3 + j] += v[j] * w; sc[j] += s[j] * w; } } const u = [0, 1, 2].map((j) => F.n[i * 3 + j] / (sc[j] || 1)), l = hypot(...u) || 1; for (let j = 0; j < 3; j++) qn[i * 3 + j] = u[j] / l; }
-            return (skins[who] = { ...a, q, qn, spec, who, cloth: undefined, trunk: undefined });
+            return (skins[who] = { ...a, q, qn, spec, who, cloth: undefined, trunk: undefined, mid: undefined });
         }
         const B = globalThis.BAKED?.[who]; let m;
         if (B?.u) { const u = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), nn = new Int8Array(u(B.n).buffer), bw = u(B.bw); m = { spec, p: new Float32Array(u(B.p).buffer), n: Float32Array.from(nn, (v) => v / 127), t: new Uint32Array(u(B.t).buffer), bi: u(B.bi), bw: Float32Array.from(bw, (v) => v / 255), piece: u(B.piece), u: Float32Array.from(u(B.u), (v) => v / 255), v: Float32Array.from(new Int8Array(u(B.v).buffer), (v) => v / 127) }; for (let i = 0; i < bw.length; i += 4) { const q = m.bw[i] + m.bw[i + 1] + m.bw[i + 2] + m.bw[i + 3] || 1; for (let k = 0; k < 4; k++) m.bw[i + k] /= q; } } else m = Body.skin(spec, 1);
@@ -202,7 +202,9 @@ const Rig = (() => {
             src = { ...m, q: W.rest, qn: W.nrm };
         }
         // how much of each point is trunk (a slim dog is drawn in there), from the weights at rest: taken from a pose it would depend on which drawing came first
-        if (!m.trunk) { const T = m.trunk = new Float32Array(m.p.length / 3); for (let i = 0; i < T.length; i++) for (let e = 0; e < 4; e++) if (m.bi[i * 4 + e] < 3) T[i] += m.bw[i * 4 + e]; } src.trunk = m.trunk; const nk = nape(m, M); if (nk) src = { ...src, bi: nk.bi, bw: nk.bw }; const q = Pose.skin(src, M, W); W.p = q.p; W.n = q.n; if (nk) lower(m, M, nk, q, src.q ?? src.p); hear(m, M, P, q); lick(m, M, P, q); return { M, p: q.p, n: q.n };
+        if (!m.trunk) { const T = m.trunk = new Float32Array(m.p.length / 3); for (let i = 0; i < T.length; i++) for (let e = 0; e < 4; e++) if (m.bi[i * 4 + e] < 3) T[i] += m.bw[i * 4 + e]; } src.trunk = m.trunk;
+        // … and the height it is drawn in towards: the middle of its own trunk (a puppy with her mother's sank into the ground at every breath)
+        if (m.mid === undefined) { let y = 0, w = 0; if (m.q) for (let i = 0; i < m.trunk.length; i++) { y += m.q[i * 3 + 1] * m.trunk[i]; w += m.trunk[i]; } m.mid = w ? y / w : 140; } src.mid = m.mid; const nk = nape(m, M); if (nk) src = { ...src, bi: nk.bi, bw: nk.bw }; const q = Pose.skin(src, M, W); W.p = q.p; W.n = q.n; if (nk) lower(m, M, nk, q, src.q ?? src.p); hear(m, M, P, q); lick(m, M, P, q); return { M, p: q.p, n: q.n };
     }
     // Her neck going down. The breastbone belongs to the ribs and stays with them; the throat's own skin does the bending and folds above it. At the
     // withers the skin comes down with the neck, and the two blades stand out of it, a dip between them. Only from where a galloping neck never goes.

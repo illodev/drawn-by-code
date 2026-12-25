@@ -203,3 +203,9 @@ skin), so the paint neither boils nor slides when something moves.
   each paw darkens the ground it stands on.
 - **A white patch in the dark reads as a lamp.** The black dogs in the boxes of the corridor have no white
   chest, and in the wall of cages (B33) only one dog in seven has.
+- **The puppy breathed into the ground.** The trunk swelled about the middle of her mother's body, far above
+  her own, so at every breath the belly went down through the sand (C36 to C38) and the straw. Each body now
+  swells about the middle of its own trunk; in the last shot the breath can be seen again: the puppy's ribs
+  move, the mother's do not.
+- **Slits.** A door between its two leaves and the joints of the kerb let the sky through as hairlines when
+  the lens ran past (C17). There is a dark board and mortar behind them.
