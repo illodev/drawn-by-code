@@ -113,3 +113,9 @@ answer is no, fix it first.
 
 Report honestly what still reads badly, and never call a hand fine because it is better
 than the last one.
+
+## Lessons
+
+- 2026-12-25 · greyhound round 4 · The hands that were approved at the first showing came from one modelled hand (one skin with bones, `sandbox/2026-12-24-greyhound/rig/hand.js`) posed fifteen times, each on its real prop, and shown on ONE sheet with a caption per use. Pose it on the object (the bar, the clasp, the glass) and let the object be the only thing that changes from the sheet to the shot.
+- 2026-12-25 · greyhound round 4 · Dirt and texture on a hand follow the paint, not the photograph. Soot as a fine mottle was fur under an orange light; in a cel style it is two flat washes with an edge, bigger than a nail, plus the furrows of the knuckles. Look at any textured hand at full size in the shot's own light, not on the neutral sheet: that is where it was approved, and it had looked right there.
+- 2026-12-25 · greyhound round 4 · A dark arm near the lens becomes a person's with two things: a smooth outline of cloth with two or three folds at the elbow, and a finger's width of shirt cuff at the wrist. Without them it is a sausage or a silhouette.
