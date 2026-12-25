@@ -242,6 +242,7 @@ const Cel = (() => {
     }
     // o: light, rim, pal, line, threshold, rimWidth, eye as in dog(); coat { base, … }: another dog's colours; marks false: no creases.
     function body(b, o = {}) {
+        b.paint = 'cel';
         const s = b.s, w = b.w, h = b.h, n = w * h, pal = { ...FIRE, ...o.pal }, L0 = o.light ?? [-0.56, -0.70, 0.44], rl = hypot(...(o.rim ?? [-0.66, -0.75])), RL = (o.rim ?? [-0.66, -0.75]).map((v) => v / rl), th0 = o.threshold ?? 0.26;
         const lw = (o.line ?? 0.72) * (o.weight ?? 1) * min(1, 9 / b.K) ** 0.55, wide = (g) => g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s), unit = (g) => g.setTransform(1, 0, 0, 1, 0, 0), ao = blur(b.AO, w, h, 1.6 * s), tone = new Float32Array(n);
         for (let i = 0; i < n; i++) tone[i] = b.A[i] ? b.NX[i] * L0[0] + b.NY[i] * L0[1] + b.NZ[i] * L0[2] - ao[i] * 0.5 - b.FAR[i] * 0.12 : 0;

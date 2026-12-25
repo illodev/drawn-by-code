@@ -105,8 +105,8 @@ const Body = (() => {
             d = mn(d, ell(x, y, z, 27, 18.5, 8.8, 23, 14, 6.6), 7);                                                        // the masseter
             d = mn(d, path(x, y, z, [[33, -10.4, 10, 2.2], [40, -8.6, 10.2, 2.3], [47, -4.8, 8.8, 1.8]]), 4.6);          // the brow
             d = mn(d, ell(x, y, z, 10, -9, 11.6, 6, 6, 4.2), 5);                                                         // where the ear is rooted
-            d = mx(d, -ell(x, y, z, 33, 0.5, 20.8, 8, 6.4, 5.2), 6);                                                      // the hollow behind the eye
-            d = mx(d, -ell(x, y, z, 73, 15.0, 18.2, 19, 9.4, 5.6), 11);                                                      // the hollow in front of the cheekbone
+            d = mx(d, -ell(x, y, z, 33, 0.5, 22.1, 8.6, 6.8, 5.2), 6);                                                      // the hollow behind the eye
+            d = mx(d, -ell(x, y, z, 73, 15.0, 19.1, 19, 9.4, 5.6), 11);                                                      // the hollow in front of the cheekbone
             d = mn(d, ell(x, y, z, 84, 25.8, 4.9, 10.5, 7, 4.7), 6);                                                     // the whiskers' pad
             d = mn(d, ell(x, y, z, 54, 33, 8.7, 8, 4, 1.7), 5);                                                   // the flew at the corner
             { const e = hypot(x - EYE.c[0], y - EYE.c[1], z - EYE.c[2]) - EYE.r - 0.55; d = mn(d, e, 3.4); }                // the ball under its lids
