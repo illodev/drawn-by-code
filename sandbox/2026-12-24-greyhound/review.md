@@ -188,3 +188,18 @@ skin), so the paint neither boils nor slides when something moves.
 - The public near the lens read as wooden mannequins and empty coats. People are dark masses of hats and
   collars with a rim of light, or details at the lens (a glove, a hem, a shoe), and nothing between.
 - The proof shots B01 and B34 had fallen behind the shots beside them; they move into the same stadium.
+- **Ears.** A galgo listens with its ears half raised and folded over; ours stood up like a hare's in the
+  shots where she is alert. The pose helper now has a floor (never fully up, never without the fold), and
+  the two ears are never alike.
+- **Jackets.** One number, one colour, one dog in the whole film: 1 red, her; 2 blue, the black dog; 3
+  cream, the brindle; 4 green, the blue dog. Everybody else is bare. (A dog had worn a 5 in one shot, and
+  two dogs the same number in another.)
+- **How the puppy is carried** is one shared movement (`Moves.limp`): the scruff in the front teeth, the
+  body limp and late, the paws folded. Every section had made its own.
+- **The soot** on the hand with the phone (C08) was a pattern of blotches; it is now rubbed in along the
+  bones and the creases, and the skin shows where he has touched the glass.
+- **Shadows.** In the corridor, the boxes and the bridge no dog threw one: the helper was called in every
+  shot and drew nothing (see the lesson in the engine skill). Now a long one falls away from the fire, and
+  each paw darkens the ground it stands on.
+- **A white patch in the dark reads as a lamp.** The black dogs in the boxes and in the pack of B33 lose
+  their white chest where they stand under a light.
