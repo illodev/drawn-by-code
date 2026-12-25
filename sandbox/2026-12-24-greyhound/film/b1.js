@@ -1,6 +1,17 @@
 // Section b1 · the race, in the art-deco airbrush: B01 B02 B03 B05 B06 B09 B10 B16 B25 B28 B34 B35 B41 B42.
-// Speed is made of: a drawing every eighth of a beat, plates of the stadium painted in phases
-// with their own smear, and lines of sand, light and rail drawn anew in every frame.
+//
+// B01 and B34 are the approved pictures, as they were. All the others are shot in the one real place: Stadium (metres), one lens for
+// everything (World.look), the dogs on the body of the rig (World.hound), the hare of rig/props.js on its rail. `race` puts a frame
+// together in the order of its depths; each shot says its lens, its sheet of times and its order at its head.
+//
+// How fast: a stride a beat, 1180 of her units (4.85 m) a stride, 12.5 m/s; the ground goes under her by exactly that and the feet of
+// Run.pose stand still on it. Everything is worked out from the shot's second: nothing is kept between frames.
+//
+// B42 → C01, one drawing in two paints:   Film.shared.leap(g, env, 'deco' | 'cel', q, o)
+//   the picture both shots meet in: the lens, the hare bent on its broken arm, her on top of it, the rail and the stand behind. q: seconds of the blow
+//   (slow time, not the film's); left out, it is the last drawing of B42, which is what C01 begins with. The same lines in both paints, pixel on pixel:
+//   a burning edge may run between the two. It lays no paper and no film grain: the caller lays its own. For the other seconds and what may be changed (o)
+//   see the end of B42. Film.shared.leapCam() is its lens, leapEnd that last q, leapHer(q) her pose and place, leapHare(q) the hare's. Load with --with b1.
 (() => {
     const VER = 1, D = Deco, { clamp, smooth, lerp, poly, mix, rgba, noise } = D, TAU = Math.PI * 2, FULL = [-48, -48, 1696, 996];
     const RED = '#c8161d', IVORY = '#f8ecd2', NIGHT = '#0a1430', JK = { 1: '#c8161d', 2: '#2c69b4', 3: '#efe6d2', 4: '#1f7a50' };
@@ -16,144 +27,15 @@
     const paper = (g, env) => { const c = once('paper', () => Store.get(`b1-paper-${Math.round(env.k * 1000)}`, () => D.paper(Cast.air))); g.save(); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.setTransform(env.k, 0, 0, env.k, 0, 0); g.drawImage(c, 0, 0, 1600, 900); g.restore(); };
     const flash = (g, a, c = '#fff8e4') => { if (a <= 0.004) return; g.save(); g.globalAlpha = clamp(a); g.fillStyle = c; g.fillRect(-400, -400, 2400, 1700); g.restore(); };
     const poly2 = (g, pts, c, a = 1) => { g.save(); g.globalAlpha *= a; g.fillStyle = c; g.beginPath(); poly(pts)(g); g.fill(); g.restore(); };
-    // average of several paintings of one thing: what a shutter does
-    const smear = (A, box, n, fn) => { const o = A.sheet(box); o.g.globalCompositeOperation = 'lighter'; o.g.globalAlpha = 1 / n; for (let i = 0; i < n; i++) { const s = A.sheet(box); fn(s, i / n); A.show(o.g, s); } return o.c; };
 
-    // ---- sand in the air ---------------------------------------------------------------------
-    // One throw of sand: every grain has its angle, speed and size; u = seconds since the foot pushed.
-    const throwOf = (seed, n, o) => once(`throw-${seed}-${n}-${o.a0}-${o.a1}-${o.v}`, () => { const R = Motion.rng('b1-throw-' + seed), G = []; for (let i = 0; i < n; i++) { const fan = (R() * 5) | 0, big = R(); G.push({ a: lerp(o.a0, o.a1, clamp((fan + 0.5) / 5 + (R() + R() - 1) * 0.12)), v: o.v * (0.35 + 0.75 * R() ** 0.7), t: R() * 0.1, r: 0.45 + 0.95 * R() ** 2 + (big > 0.95 ? 1.2 + 2.6 * R() : 0), life: 0.35 + 0.65 * R(), tone: R(), h: R() * 6 }); } return G; });
-    const TONES = ['#7d5530', '#b98a57', '#d8b078', '#f3dcab', '#fff6de'];
-    function burst(g, seed, x, y, u, o = {}) {
-        if (u < 0 || u > 1.1) return; const O = { n: 240, dense: 2, a0: 1.7, a1: 3.05, v: 760, g: 1500, size: 1, drift: 0, ...o }, G = throwOf(seed, O.n * O.dense, O);
-        for (const p of G) {
-            const q = u - p.t; if (q <= 0 || q > p.life) continue; const f = q / p.life, px = x + Math.cos(p.a) * p.v * q - O.drift * q, py = y - Math.sin(p.a) * p.v * q + O.g * q * q / 2, r = p.r * O.size; if (py > y + 60) continue;
-            const vx = Math.cos(p.a) * p.v - O.drift, vy = -Math.sin(p.a) * p.v + O.g * q, l = Math.hypot(vx, vy) || 1, st = Math.min(r * 7, l * 0.014);
-            g.globalAlpha = (1 - f ** 3) * 0.95; g.strokeStyle = TONES[(p.tone * 5) | 0]; g.lineWidth = r * 1.7; g.lineCap = 'round'; g.beginPath(); g.moveTo(px, py); g.lineTo(px - vx / l * st, py - vy / l * st); g.stroke();
-        }
-        g.globalAlpha = 1;
-    }
     // Soft masses of dust, painted once in droplets: three shapes.
     const puffs = (env) => [0, 1, 2].map((i) => plate('puff' + i, env, (A, s) => { const R = Motion.rng('puff' + i); for (let pass = 0; pass < 3; pass++) A.spray(s, (q) => { for (let j = 0; j < 9; j++) { const a = R() * TAU, d = 70 * R(), r = 50 + 60 * R(); A.pool(200 + Math.cos(a) * d * 1.3, 150 + Math.sin(a) * d * 0.7 - pass * 12, r * (1 - pass * 0.2), { a0: [0.75, 0.6, 0.42][pass], p: 0.9 })(q); } }, { color: ['#8d6238', '#d0a56c', '#fbe9c2'][pass], grain: 0.85, alpha: [0.8, 0.9, 0.9][pass] }); }, [0, 0, 400, 300], i));
     function puff(g, env, i, x, y, w, a, rot = 0) { const p = puffs(env)[i % 3]; if (a <= 0) return; g.save(); g.globalAlpha *= clamp(a); g.translate(x, y); g.rotate(rot); g.drawImage(p.c, -w / 2, -w * 0.375, w, w * 0.75); g.restore(); }
 
-    // ---- the stadium of the approved frame, running --------------------------------------------
-    const V0 = D.plan(), DISC = { x: 984, y: 376, r: 328 };
-    // the same plan with whatever stands along the run pushed back by f radians: rows of hats, columns, suns start at these columns
-    const pushed = (f, xs) => ({ ...V0, col: (r, x) => V0.col(r, x) - (xs.includes(x) ? f : 0) });
+    // ==== B01, B34 · the approved pictures =====================================================================
+    const DISC = { x: 984, y: 376, r: 328 };
     const skyPlate = (env) => plate('sky', env, (A, s) => D.sky(A, s, { disc: DISC }));
-    const beamPlate = (env) => plate('beam', env, (A, s) => A.show(s.g, D.beam(A, {})), [0, -15, 1750, 205]);
-    const towersPlate = (env) => plate('towers', env, (A, s) => { D.tower(A, s, { x: 118, y: 74, k: 0.8, seed: 1 }); D.tower(A, s, { x: 292, y: 72, k: 0.6, seed: 2 }); D.tower(A, s, { x: 1552, y: 96, k: 0.95, seed: 3, aim: -0.5 }); });
     const discPlate = (env) => plate('disc', env, (A, s) => D.moon(A, s, DISC), [640, 40, 690, 690]);
-    const POOLS = { pools: [[960, 770, 700, 210, 1.08, -0.1], [420, 840, 600, 130, 0.35, -0.1], [1500, 570, 640, 110, 0.6, 0]], glow: [1080, 520, 420, 60, 0.3] };
-    const trackPlate = (env, i) => plate('track' + i, env, (A, s) => { const V = { ...V0, ground: (x, y, o) => { V0.ground(x, y, o); o[1] = o[1] * 0.3 + i * 0.045; return o; } }; D.track(A, V, s, POOLS); }, FULL, i);
-    const standPlate = (env, i) => plate('stand' + i, env, (A, s, box) => smear(A, box, 3, (q, u) => D.stand(A, pushed(0.023 * (i + u * 0.7), [-120, 40]), q, { x1: 724 })), [-48, -48, 900, 760], i);
-    const terracePlate = (env, i) => plate('terrace' + i, env, (A, s, box) => smear(A, box, 3, (q, u) => D.terrace(A, pushed(0.0101 * (i + u * 0.8), [-120, 640]), q)), [-48, 330, 1696, 460], i);
-    const railPlate = (env) => plate('rail', env, (A, s) => D.rail(A, V0, s, { gap: 9, post: 5 }), [-48, 440, 1696, 508]);
-    const armPlate = (env) => once('arm', () => Store.get(`b1-arm-${D ? Math.round(env.k * 1000) : 0}`, () => D.metal(Cast.air, D.ARM, env.k * 1.6, { red: 0.15, upright: 1 }).c));
-    const harePlate = (env, k = 2.14) => once('hare' + k, () => Store.get(`b1-hare-${Math.round(env.k * 1000)}-${k}`, () => D.hare(Cast.air, k * env.k, { rot: -0.17, red: 0 }).c));
-    const blit = (g, c, box) => g.drawImage(c, box[0], box[1], box[2], box[3]);
-    // the saddles of the rail, going by
-    function posts(g, f, r = 19.95, gap = 0.0285) {
-        for (let a = 0.1 + gap - ((f % gap) + gap) % gap; a < 2; a += gap) {
-            const p = V0.on(r, a, 0.175), q = V0.on(r, a, 0.27), w = p[2] * 0.03; if (p[0] < -60 || p[2] < 40 || p[0] > 1700) continue;
-            const G = g.createLinearGradient(p[0] - w, 0, p[0] + w * 1.4, 0); G.addColorStop(0, '#070b18'); G.addColorStop(0.45, '#b9c6cc'); G.addColorStop(0.6, '#fffaf0'); G.addColorStop(0.72, '#5b4a44'); G.addColorStop(1, '#0a0c1a');
-            g.fillStyle = G; g.beginPath(); g.moveTo(p[0] - w * 1.5, p[1] + 1); g.quadraticCurveTo(p[0] - w * 0.7, (p[1] + q[1]) / 2, q[0] - w * 0.8, q[1]); g.lineTo(q[0] + w * 0.8, q[1]); g.quadraticCurveTo(p[0] + w * 0.7, (p[1] + q[1]) / 2, p[0] + w * 1.5, p[1] + 1); g.fill();
-        }
-    }
-    // lines of light and shade lying along the lanes, streaming back
-    const LINES = once('lines', () => { const R = Motion.rng('b1-lines'); return Array.from({ length: 120 }, (_, i) => ({ q: 0.25 + 9 * R() ** 1.7, u: R(), l: 0.05 + 0.13 * R(), w: 0.004 + 0.016 * R() ** 2, c: R() < 0.55 ? '#fff0c8' : '#3a2220', a: 0.18 + 0.4 * R() })); });
-    function lanes(g, V, f, a = 1) {
-        const A0 = 0.25, A1 = 1.75, S = A1 - A0;
-        for (const p of LINES) {
-            const at = A0 + S * fract(p.u - f / S), n = 7, up = [], dn = []; let on = false;
-            for (let i = 0; i <= n; i++) { const e = V.lane(p.q, at + p.l * i / n), h = p.w * e[2] * Math.sin(Math.PI * Math.min(0.97, i / n + 0.02)) * 0.5; if (e[2] <= 0) { on = false; break; } if (e[0] > -80 && e[0] < 1680 && e[1] < 980) on = true; up.push([e[0], e[1] - h]); dn.push([e[0], e[1] + h]); }
-            if (on) poly2(g, [...up, ...dn.reverse()], p.c, a * p.a);
-        }
-    }
-    // clods of sand with their shadow, passing
-    const CLODS = once('clods', () => { const R = Motion.rng('b1-clods'); return Array.from({ length: 90 }, () => ({ q: 0.2 + 8 * R() ** 1.3, u: R(), r: 0.006 + 0.016 * R() ** 4 })); });
-    function clods(g, V, f) { const S = 1.5; for (const p of CLODS) { const e = V.lane(p.q, 0.25 + S * fract(p.u - f / S)), r = p.r * e[2]; if (e[2] < 20 || e[0] < -40 || e[0] > 1640 || r < 0.6) continue; g.fillStyle = 'rgba(30,16,26,.5)'; g.beginPath(); g.ellipse(e[0] - r * 1.4, e[1] + r * 0.5, r * 3, r * 0.6, -0.12, 0, 7); g.fill(); g.fillStyle = '#7b5230'; g.beginPath(); g.ellipse(e[0], e[1], r * 1.7, r * 0.9, -0.1, 0, 7); g.fill(); g.fillStyle = '#f6dfae'; g.beginPath(); g.ellipse(e[0] + r * 0.4, e[1] - r * 0.35, r, r * 0.45, -0.1, 0, 7); g.fill(); } }
-    const PRINTS = [[3.2, 0.459], [3.36, 0.473], [3.19, 0.49], [3.34, 0.506], [3.3, 0.585], [3.43, 0.601], [3.28, 0.62], [3.41, 0.638], [3.24, 0.72], [3.38, 0.735], [3.22, 0.752], [3.36, 0.77]];
-    function prints(g, f) { const P = 0.42, l = PRINTS.map(([q, a], i) => [q, 0.36 + fract((a - 0.36 - f) / P) * P, [0.12, -0.06, 0.1, 0][i % 4], 0.08]).filter(([q, a]) => { const e = V0.lane(q, a); return e[0] < 1650 && e[0] > -40 && e[1] < 960; }); D.litter(Cast.air, V0, { g }, { n: 0, prints: l }); }
-
-    // ---- the rivals as echoes: the poster's device, each at its own moment of the stride -----------
-    function echo(env, pose, level, number, k, rot) {
-        const name = Galga.D[pose] ? pose : 'flight', key = `echo-${name}-${level}-${k}`;
-        return once(key, () => {
-            const d = D.streamline(name, {}, 0), at = Cast.dog('deco', pose, { k: 0.4 }).at;
-            const c = Store.get(`b1-${key}-${Store.hash(JSON.stringify([d.parts, d.box, d.jacket, d.face?.o, env.k, rot, VER]))}`, () => {
-                const A = Cast.air, e = D.echo(A, d, k * env.k, { level, number, rot }), q = D.cv(e.b.w, e.b.h), h = D.ctx(q);
-                // the dark air it carries behind it, so that its edge comes forward
-                h.save(); h.setTransform(e.b.s, 0, 0, e.b.s, 0, 0); D.behind({ ...A }, { g: h }, e, (g2, b, m) => { g2.drawImage(m, 0, 0, b.w / b.s, b.h / b.s); }, { color: '#0c1a3e', r: 13 / k, alpha: 0.9, body: 132 }); h.restore();
-                h.setTransform(1, 0, 0, 1, 0, 0); h.drawImage(e.c, 0, 0); return q;
-            });
-            return { c, d, at, box: d.box };
-        });
-    }
-    // her, in the race
-    const her = (t, k, o = {}) => Cast.dog('deco', o.pose ?? Cast.gallop(t, o.lag ?? 0, o.per ?? 1), { number: 1, muzzle: 1, k, ...o.o });
-    const rival = (n, t, k, o = {}) => Cast.dog('deco', o.pose ?? Cast.gallop(t, o.lag ?? 0, o.per ?? 1), { number: n, muzzle: 1, k, coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n], ...o.o });
-
-    // a dog of the side view laid down by the tip of her muzzle
-    const noseOf = (S) => S.d.face.P([[109, 28]])[0], byNose = (g, S, x, y, k, o) => { const n = noseOf(S); Cast.put(g, S, x - (n[0] - S.at[0]) * k, y - (n[1] - S.at[1]) * k, k, o); };
-
-    // ---- B02 · the approved frame, alive -------------------------------------------------------------
-    // back → front: sky · beams · pylons · disc · sand (phases) · lanes, prints, clods · terrace (phases) · stand (phases) ·
-    // saddles · rail · her shadow · rivals 4, 3, 2 · flashes · hare's arm · slip lines · hare · thrown sand · she · glints · paper
-    function beams(g, env, t, dx = 0) {
-        const lamp = (i) => 0.96 + 0.04 * Math.sin(t * 11 + i * 1.7), P = beamPlate(env);
-        const one = (x, y, a, f, al) => lit(g, () => { g.translate(x + dx, y); g.rotate(a); g.scale(1, f); show(g, P); }, 'screen', al);
-        for (let i = 0; i < 4; i++) one(118, 56, -0.62 + i * 0.21 + 0.05 * Math.sin(t * 1.9 + i), 1, [0.55, 0.75, 0.6, 0.85][i] * lamp(i));
-        for (let i = 0; i < 3; i++) one(292, 58, -0.78 + i * 0.26 + 0.05 * Math.sin(t * 1.6 + i * 2), 1, [0.5, 0.65, 0.5][i]);
-        for (let i = 0; i < 5; i++) one(1552, 76, Math.PI + 0.62 - i * 0.2 + 0.05 * Math.sin(t * 1.7 + i * 1.6), -1, [0.5, 0.7, 0.9, 0.75, 0.55][i]);
-    }
-    const FLASH = [[74, 408], [214, 424], [366, 440], [120, 446], [1300, 452], [1168, 455], [1405, 448], [520, 430], [30, 380]];
-    function crowdFlash(g, b, list = FLASH, size = 46) { list.forEach(([x, y], i) => { const u = fract(b * 0.5 + i * 0.37), a = Math.exp(-u * 9); if (a > 0.03) D.glint(g, x, y, size * (0.7 + 0.5 * a) * (0.7 + 0.3 * (i % 3)), a, 0.3); }); }
-    const FOOT = V0.on(19.95, V0.col(19.95, 1462), 0.3);
-    function hareOnArm(g, env, t, dx = 0, dy = 0) {
-        const tr = Math.sin(t * 61) * 1.6 + Math.sin(t * 37) * 1.2, rock = 0.012 * Math.sin(t * 43);
-        g.save(); g.translate(FOOT[0] + dx, FOOT[1] + dy + tr * 0.3); g.transform(1, 0, -0.004 * tr, 1, 0, 0); blit(g, armPlate(env), D.ARM.box); g.restore();
-        D.slip(g, 1452 + dx, 218 + dy + tr, -0.17, [[-142, -8, 170, 2.6, 0.75], [-136, 8, 260, 3.4, 0.6], [-128, 27, 130, 2.2, 0.7], [-118, 46, 210, 2.8, 0.5]], t * 3);
-        g.save(); g.translate(1452 + dx, 218 + dy + tr); g.rotate(-0.17 + rock); g.scale(1.07, 1.07); g.translate(-122, -50); blit(g, harePlate(env), D.HARE.box); g.restore();
-        D.glint(g, 1421 + dx, 194 + dy + tr, 46 * (0.6 + 0.4 * Math.sin(t * 23)), 1, 0.12);
-    }
-    function stadium(g, env, t, f, o = {}) {
-        const i12 = Math.floor(t * 12 + 1e-6), i24 = Math.floor(t * 24 + 1e-6), px = o.px ?? 0;   // px: drift of what is far
-        show(g, skyPlate(env)); beams(g, env, t, px * 0.4); show(g, towersPlate(env), px * 0.4); show(g, discPlate(env), px * 0.25);
-        show(g, trackPlate(env, i12 % 3)); lanes(g, V0, f); prints(g, f); clods(g, V0, f);
-        show(g, terracePlate(env, i24 % 4)); g.save(); if (o.end) { g.beginPath(); g.rect(-100, -100, o.end + 100, 1100); g.clip(); } show(g, standPlate(env, i12 % 4)); g.restore();
-        posts(g, f); show(g, railPlate(env));
-    }
-    Film.add('B02', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), u = sh.u, K = 2.95, rot = -0.14, f = s * 1.15;
-        // she gains on the hare all through the shot, and takes a leap forward on the third beat
-        const go = lerp(-70, 30, u) + 46 * ease(1.9, 2.5, b), X = 700 + go, Y = 812, S = her(t, K);
-        g.save(); Motion.cam(g, env, 800 + 10 * u, 450 - 4 * u, 1 + 0.035 * u + 0.012 * pulse(b, 7), 0);
-        stadium(g, env, t, f, { px: -30 * u, end: X - 82 });
-        Cast.shadow(g, S, X - 10, Y + 36, K, { lean: 0.5, lay: -0.16, alpha: 0.72, color: '#170b18' });
-        [[3, 4, -572, -288, 0.8, 0.62], [2, 3, -432, -206, 0.87, 0.37], [1, 2, -246, -118, 0.94, 0.8]].forEach(([lv, n, dx, dy, q, lag], i) => {
-            const e = echo(env, Cast.gallop(t, lag), lv, n, K * q, rot); Cast.put(g, e, X + dx * (1 + 0.1 * u) + 14 * Math.sin(b * 1.6 + i * 2), Y + dy - 6, K * q, { rot });
-        });
-        crowdFlash(g, b); hareOnArm(g, env, t, -16 * u, 0);
-        // the hind feet drive off the ground a little before the beat
-        for (const n of [-1, 0, 1, 2, 3, 4]) { const q = (b - n - 0.8) * 60 / 154; if (q < 0 || q > 1) continue; puff(g, env, n + 5, X - 420 - 900 * q, Y + 60 - 60 * q, 180 + 520 * q, 0.85 * (1 - q * 1.9)); burst(g, 'b02' + (n & 1), X - 400, Y + 62, q, { n: 420, drift: 700, v: 820, size: 1.1 }); }
-        Cast.put(g, S, X, Y, K, { rot });
-        D.glint(g, 1246 + go * 0.2, 331, 12, 0.8, 0.1); g.restore();
-        flash(g, 0.35 * hit(b, 0, 9)); paper(g, env);
-    });
-
-    // ---- the run seen down its axis ------------------------------------------------------------------
-    // Sand from its vanishing point at (0, 0): furrows that open towards us, painted once.
-    const furrows = (env) => plate('furrows', env, (A, s, box) => A.per(s, box, (x, y, o, ix, iy) => {
-        const X = x / Math.max(1, y), dr = 1 / (Math.max(1, y) * A.k), G = 0.42, c = X / G + 100 + 0.22 * Math.sin(X * 3.1), i = Math.floor(c), u = c - i, tone = 0.1 * (D.hash(i, 3, 9) - 0.5), arc = 60 / Math.max(2, y);
-        let t = lerp(0.84 + tone, 0.38 + tone, 1 - Math.exp(-u * 2.6)) - 0.1 * smooth(0.6, 1, u); t = lerp(0.3, t, clamp(u * G / dr / 1.4));
-        for (const [gap, amp, sd] of [[0.052, 0.1, 1], [0.017, 0.08, 2]]) { const vis = 1 - smooth(0.12, 0.4, dr / gap); if (vis <= 0) continue; const q = (X + (noise(arc * 2, i, sd) - 0.5) * 0.03) / gap, n = Math.floor(q), f = q - n; t += amp * vis * (0.2 + 0.8 * noise(arc * 1.6 + n * 3.3, n * 0.21, sd + 9)) * (f < 0.24 ? 1 - f / 0.24 * 1.7 : -0.7 + (f - 0.24) / 0.76 * 1.2); }
-        const e = A.dot(ix, iy, 81); t += 0.1 * (noise(x * 0.7, y * 0.9, 31) - 0.5) + (e - 0.5) * 0.3 * smooth(0.05, 0.35, u) * smooth(0.95, 0.4, u) * smooth(20, 200, y) + (noise(arc * 1.5, i * 7.7, 55) - 0.5) * 0.16;
-        const L = 0.5 + 0.62 * Math.exp(-((x / 620) ** 2) - ((y - 150) / 250) ** 2) - 0.25 * smooth(300, 760, y); t = t * (0.3 + 0.78 * L); D.SAND(t, o); const far = smooth(46, 4, y) * 0.6; o[0] = lerp(o[0], 236, far); o[1] = lerp(o[1], 178, far); o[2] = lerp(o[2], 96, far); return 1;
-    }, 7), [-1000, 0, 2000, 760]);
-    const RUSH = once('rush', () => { const R = Motion.rng('b1-rush'); return Array.from({ length: 90 }, () => ({ X: (R() - 0.5) * 5.2, u: R(), l: 0.1 + 0.2 * R(), w: 1 + 5 * R() ** 2, c: R() < 0.6 ? '#fff0c8' : '#3a2220', a: 0.2 + 0.45 * R() })); });
-    // lines on that sand; f grows: they come towards us
-    function rush(g, f, a = 1) { for (const p of RUSH) { const d = fract(p.u - f), y0 = 14 / (d * 0.9 + 0.012), y1 = 14 / (d * 0.9 + 0.012 + p.l * (d * 0.9 + 0.05)); if (y1 > 760) continue; const w0 = p.w * y0 / 420, w1 = p.w * y1 / 420; poly2(g, [[p.X * y0 - w0, y0], [p.X * y0 + w0, y0], [p.X * y1 + w1, y1], [p.X * y1 - w1, y1]], p.c, a * p.a); } }
     // A fan of light round (0, 0): every ray is cut on one side and sprayed on the other.
     const fanPlate = (env, n = 15) => plate('fan' + n, env, (A, s, box) => { const c0 = D.rgb('#ffe9b8'), c1 = D.rgb('#d9962f'), c2 = D.rgb('#2d5f8c'); A.per(s, box, (x, y, o, ix, iy) => {
         const r = Math.hypot(x, y), a = (Math.atan2(y, x) / TAU + 1) * n, u = a - Math.floor(a), edge = clamp(u * r * TAU / n * A.k * 0.7); let d = (1 - smooth(0, 0.92, u)) ** 1.1 * (0.16 + 0.84 * Math.exp(-r / 380)) * smooth(950, 700, r);
@@ -169,22 +51,6 @@
         const cut = (q) => q.arc(x, y, r, 0, 7), box = [x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6]; A.spray(s, A.pool(x + r * 0.3, y - r * 0.5, r * 1.1, { a0: 0.55 }), { color: '#fff2d2', cut, box, grain: 0.4 }); A.spray(s, A.fade(0, y + r, 0, y - r * 0.1, 0.7, 0), { color: '#0a0f26', cut, box, grain: 0.4 });
         g.save(); g.translate(x, y); g.scale(r / 27, r / 27); g.fillStyle = n === 3 ? '#121a34' : IVORY; D.numeral(g, n); g.restore();
     }
-    const boxesPlate = (env) => plate('boxes', env, (A, s, box) => {
-        const g = s.g, face = poly([[-548, 0], [-548, -352], [-520, -374], [520, -374], [548, -352], [548, 0]]); g.fillStyle = '#0c1836'; g.beginPath(); face(g); g.fill();
-        A.spray(s, A.edge(face, 60, [0, -1], 0.9), { color: '#3f6d95', grain: 0.5, box, cut: face }); A.spray(s, A.fade(0, 0, 0, -200, 0.8, 0), { color: '#8a5a2c', grain: 0.6, box, cut: face });
-        for (const [y, h, c] of [[-262, 4, '#ffe2a0'], [-272, 3, '#c78a37'], [-279, 2, '#7d5426'], [-344, 3, '#e6ab41']]) { g.fillStyle = c; g.fillRect(-548, y - 6, 1096, h); }
-        for (let n = 1; n <= 4; n++) { const x = BAY(n); g.save(); g.globalCompositeOperation = 'destination-out'; g.fillRect(x - 95, -258, 190, 258); g.restore(); enamel(A, s, x, -312, 32, n); }
-        for (let i = 0; i < 5; i++) { const x = -504 + i * 252; D.tube(A, s, [[x - 14, 0, 9], [x - 14, -258, 9]]); D.tube(A, s, [[x + 14, 0, 9], [x + 14, -258, 9]]); }
-        D.tube(A, s, [[-560, -372, 13], [560, -372, 13]]); for (const x of [-560, 560]) { g.fillStyle = '#e6ab41'; g.beginPath(); g.arc(x, -372, 14, 0, 7); g.fill(); }
-    }, [-590, -400, 1180, 402]);
-    const gatePlate = (env) => plate('gate', env, (A, s) => { for (let i = 0; i < 6; i++) { const x = -80 + i * 32; D.tube(A, s, [[x, -4, 4.6], [x, -254, 4.6]]); } for (const y of [-252, -132, -8]) D.tube(A, s, [[-93, y, 6], [93, y, 6]]); }, [-100, -264, 200, 268]);
-
-    // the four, coming at us: a drawing of the front view by the moment of the stride
-    // in the air between lo and hi of the stride: shorter from the ground up, and lifted
-    const tuck = (b, lag, lo, hi, k) => { const u = fract(b + lag); return u >= lo && u < hi ? [0.86, k * (16 + 26 * Math.sin(Math.PI * (u - lo) / (hi - lo)))] : [1, 0]; };
-    const front = (n, b, lag, k = 2.6, o = {}) => { const u = fract(b + lag), p = u < 0.38 ? 'front2' : u < 0.6 ? 'front3' : 'front1'; return Cast.dog('deco', p, { k, pose: { muzzle: 1, jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n], ...o } }); };
-    const shade = (g, x, y, w, a = 0.6) => { g.save(); g.globalAlpha *= a; const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(0, '#170b18'); G.addColorStop(0.55, 'rgba(23,11,24,.75)'); G.addColorStop(1, 'rgba(23,11,24,0)'); g.fillStyle = G; g.translate(x, y); g.scale(w, w * 0.2); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); };
-
     // ---- the straight, as a place (rig/stage.js) ---------------------------------------------------------
     // One of the public on a tier, (0, 0) = the middle of the chest where the row in front hides it; 1 = a unit of the dogs (0.41 cm).
     function punter(g, R, x, y) {
@@ -322,532 +188,337 @@
         flash(g, 0.5 * hit(b, 0, 8)); g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.35; g.fillStyle = '#808080'; g.fillRect(0, 0, 1600, 900); g.restore(); paper(g, env);
     });
 
-    // ---- speed as a wall of light ---------------------------------------------------------------------
-    // What a shutter makes of a stadium that goes by: long streaks, periodic along x (2000 units), so that it can run for ever.
-    const pn = (x, y, s, per) => { const xi = Math.floor(x), yi = Math.floor(y), m = (q) => ((q % per) + per) % per; let u = x - xi, v = y - yi; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const h = D.hash, a = h(m(xi), yi, s), b = h(m(xi + 1), yi, s), c = h(m(xi), yi + 1, s), d = h(m(xi + 1), yi + 1, s); return a + (b - a) * u + (c + (d - c) * u - a - (b - a) * u) * v; };
-    const NIGHTWALL = [[0, '#060b1c'], [0.12, '#0c1838'], [0.24, '#1d3a68'], [0.3, '#0c1636'], [0.36, '#6b4420'], [0.4, '#e6ab41'], [0.43, '#8a4f1e'], [0.47, '#101b3c'], [0.62, '#16244c'], [0.72, '#0a1230'], [0.77, '#254478'], [0.8, '#e6ab41'], [0.82, '#40200f'], [0.86, '#0b0a1e'], [1, '#221d36']];
-    const GREYWALL = [[0, '#0a1024'], [0.2, '#1d3154'], [0.34, '#5f7f9f'], [0.44, '#c3cdcb'], [0.5, '#6f8db0'], [0.6, '#22375c'], [0.72, '#0f1a36'], [0.8, '#8fa0b0'], [0.84, '#1a2848'], [1, '#0a1024']];
-    const EMBERWALL = [[0, '#1a0a14'], [0.18, '#4b1016'], [0.34, '#a8161d'], [0.42, '#e6ab41'], [0.48, '#c8161d'], [0.6, '#5a0d16'], [0.75, '#200a16'], [0.82, '#c78a37'], [0.86, '#2a0d16'], [1, '#0b0a1e']];
-    const wall = (env, name, stops) => plate('wall-' + name, env, (A, s, box) => { const R = D.ramp(stops); A.per(s, box, (x, y, o) => {
-        const v = (y + 60) / 1020, a = pn(x / 200, y / 2.2, 1, 10), b = pn(x / 100, y / 9, 2, 20), c = pn(x / 400, y / 40, 3, 5), d = pn(x / 250, y / 4.5, 7, 8);
-        R(clamp(v + (c - 0.5) * 0.035 + (b - 0.5) * 0.05 + (a - 0.5) * 0.03), o); const l = 0.72 + 0.56 * a, hi = smooth(0.74, 0.98, d) * smooth(0.1, 0.35, v) * 0.5; for (let j = 0; j < 3; j++) { o[j] *= l; o[j] += ([255, 236, 196][j] - o[j]) * hi; } return 1; }, 9); }, [0, -60, 2000, 1020], JSON.stringify(stops));
-    const runWall = (g, p, off, dy = 0) => { const x = -(((off % 2000) + 2000) % 2000); for (let i = -1; i < 3; i++) if (x + i * 2000 < 1900 && x + (i + 1) * 2000 > -300) show(g, p, x + i * 2000, dy); };
-    // lines of air, tapered to nothing at the back
-    const airLines = (seed, n) => once('air' + seed + n, () => { const R = Motion.rng('b1-air' + seed); return Array.from({ length: n }, () => ({ y: R(), u: R(), l: 300 + 900 * R(), w: 1 + 6 * R() ** 3, v: 0.7 + 0.6 * R(), a: 0.25 + 0.6 * R() })); });
-    function air(g, s, seed, n, { y0 = 0, y1 = 900, speed = 5200, c = '255,246,222', a = 1, k = 1 } = {}) { for (const p of airLines(seed, n)) { const S = 1600 + p.l * 2, x = 1600 + p.l - ((p.u * S + s * speed * p.v) % S), y = lerp(y0, y1, p.y), G = g.createLinearGradient(x, 0, x + p.l, 0); G.addColorStop(0, `rgba(${c},0)`); G.addColorStop(0.16, `rgba(${c},${p.a * a})`); G.addColorStop(1, `rgba(${c},0)`); g.fillStyle = G; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + p.l * 0.1, y - p.w * k, x + p.l * 0.24, y - p.w * k * 0.8); g.lineTo(x + p.l, y); g.lineTo(x + p.l * 0.24, y + p.w * k * 0.8); g.quadraticCurveTo(x + p.l * 0.1, y + p.w * k, x, y); g.fill(); } }
-    // sand in the air that goes by, near
-    const gritOf = (seed, n) => once('grit' + seed + n, () => { const R = Motion.rng('b1-grit' + seed); return Array.from({ length: n }, () => ({ x: R(), y: R(), r: 1 + 4 * R() ** 3, v: 0.6 + R(), w: R() * 6, t: (R() * 5) | 0 })); });
-    function grit(g, s, seed, n, { y0 = 200, y1 = 900, speed = 2600, size = 1 } = {}) { g.lineCap = 'round'; for (const p of gritOf(seed, n)) { const x = 1700 - ((p.x * 1800 + s * speed * p.v) % 1800), y = lerp(y0, y1, p.y) + 14 * Math.sin(s * 5 + p.w), r = p.r * size; g.strokeStyle = TONES[p.t]; g.lineWidth = r * 1.15; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.min(60, speed * p.v / 90) * (0.4 + r * 0.12), y - 1); g.stroke(); } }
+    // ==== the race in the real place ============================================================================
+    const W = World, BT = 154 / 60, STEP = 1180, VEL = Stadium.PACE * BT, DYE = { 2: '#1f5fae', 3: '#efe6d2', 4: '#1f8a5c' }, SHUT = 1 / 48;   // a beat's worth, units a stride, m/s, the rivals' jackets, how long the shutter is open
+    const JACKET = { 1: '#c8202c', ...DYE }, P3 = Stadium.P, R3 = (n, s = 0) => fract(Math.sin(n * 127.1 + s * 311.7 + 74.7) * 43758.5453);
+    const aim = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };
+    // a lens that shakes with the blows of the ground: metres, the faster the nearer
+    const rumble = (t, k = 1) => [0.006 * k * Math.sin(t * 61) + 0.004 * k * Math.sin(t * 97 + 1), 0.008 * k * Math.sin(t * 73 + 2) + 0.004 * k * Math.sin(t * 113)];
+    // dog n of a race: where, at which moment of her stride; the pose is Run.pose's unless one is given
+    const runner = (n, s, lane, u, o = {}) => ({ n, s, lane, u, p: Stadium.track(s, lane), P: Run.pose(u, o.stride ?? STEP, o.pose), ...o });
+    const bodyOf = (d) => W.body(d.P, d.p), dress = (n) => ({ style: 'deco', jacket: 1, number: n, coat: COAT[n], cap: !COAT[n], dye: DYE[n] });
+    // The hare at s, u leaps done. → { things, H (its layer), at, spots }. dogs: what its flank mirrors
+    function lure(env, cam, S, h, o = {}) {
+        const pl = h.p ?? Stadium.track(h.s, Stadium.HARE), on = Props.onRail(pl), H0 = { run: h.u ?? 0, roll: h.s, bend: h.bend, snap: h.snap, high: h.high, reach: h.reach, lod: h.lod, only: h.only, rock: h.rock }, things = W.put(Props.hare(H0), on), c = Math.cos(pl.turn), s = Math.sin(pl.turn), sky = o.sky ?? {};
+        const H = W.shoot(things, cam, { style: 'deco', res: env.k, lamps: S.lamps, sky: S.sky, ...(h.fine ? { fine: h.fine } : {}), mats: Props.mats('deco', cam, { hot: h.hot, world: { run: [c, s], disc: { dir: aim(sky.az ?? 24, sky.el ?? 11), r: 0.25 }, tall: h.tall, ...(o.dogs?.length ? { dogs: Props.shapes(o.dogs.map((d) => ({ P: d.P, place: d.p, coat: COAT[d.n], jacket: JACKET[d.n] })), h.near ?? 2) } : {}) } }) });
+        const T = W.tf(on), SP = Props.hareSpots(H0), at = (p) => W.app(T, p); return { things, H, p: pl, at, spots: SP, far: cam.at(pl.x, pl.y + 0.8, pl.z)[2] };
+    }
+    // One layer set into another by depth, so that the shutter and the shadows take them as one place
+    function join(L, H) {
+        if (!H) return L; const A = L.c.getContext('2d', { willReadFrequently: true }), im = A.getImageData(0, 0, L.w, L.h), O = im.data, Q = H.c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, H.w, H.h).data, dx = Math.round((H.box[0] - L.box[0]) * L.res), dy = Math.round((H.box[1] - L.box[1]) * L.res);
+        for (let y = Math.max(0, -dy); y < H.h && y + dy < L.h; y++) for (let x = Math.max(0, -dx); x < H.w && x + dx < L.w; x++) { const i = y * H.w + x, a = Q[i * 4 + 3] / 255; if (!a) continue; const j = (y + dy) * L.w + x + dx, e = j * 4; if (O[e + 3] > 8 && L.D[j] < H.D[i]) continue; const b = O[e + 3] / 255 * (1 - a), n = a + b; for (let k = 0; k < 3; k++) O[e + k] = (Q[i * 4 + k] * a + O[e + k] * b) / n; O[e + 3] = n * 255; if (a > 0.5) L.D[j] = H.D[i]; L.A[j] = Math.max(L.A[j], H.A[i]); }
+        A.putImageData(im, 0, 0); return L;
+    }
+    // What stands under the roof goes down into the dark: between the heights y1 and y0 (metres) a layer turns to colour c
+    function dusk(H, cam, y0, y1, c, k = 1) {
+        if (!H) return H; const A = H.c.getContext('2d', { willReadFrequently: true }), im = A.getImageData(0, 0, H.w, H.h), O = im.data, R = cam.R; for (let y = 0, i = 0; y < H.h; y++) for (let x = 0; x < H.w; x++, i++) { if (!O[i * 4 + 3]) continue; const z = H.D[i], a = (H.box[0] + (x + 0.5) / H.res - cam.X) / cam.f * z, b = -(H.box[1] + (y + 0.5) / H.res - cam.Y) / cam.f * z, h = cam.E[1] + R[1] * a + R[4] * b - R[7] * z, v = k * smooth(y1, y0, h + 0.05 * (D.hash(x, y, 5) - 0.5)); if (v > 0) for (let q = 0; q < 3; q++) O[i * 4 + q] = lerp(O[i * 4 + q], c[q], v); }
+        A.putImageData(im, 0, 0); return H;
+    }
+    // A frame: sky · the place (without its own clods: grains() throws ours, drawn with the shutter) · shadows · hare and dogs from the farthest to the nearest · light in the air · grain of the paper.
+    //   o: { cam, later (the lens 1/48 s on: what goes by is drawn out), t, dogs, hare, sky, place: more for Stadium.place, hold: key of a lens that stands still,
+    //        set: [(S, L) → a layer] what else belongs to the place, fine: 1 one look a pixel, extra: [{ far, put(g) }] things of the shot set in by their depth, shade 0 … 1, over(g, ctx) before the paper }
+    function race(g, env, o) {
+        const { cam, t } = o, dogs = o.dogs ?? [], S = Stadium.place({ cam, res: env.k, t, beats: Song.beats(t), pack: dogs[0]?.s, kick: [], ...o.place }); Stadium.sky(g, cam, t, o.sky);
+        let L = o.hold ? Stadium.hold(o.hold, env, S) : Stadium.shoot(S, { fine: o.fine ?? 1 }); for (const f of o.set ?? []) L = join(L, f(S, L)); if (o.later) L = Stadium.rush(L, o.later, { most: o.most ?? 90, n: o.n ?? 13 }); L.put(g); const ctx = { S, L, cam, t };
+        const hare = ctx.hare = o.hare ? lure(env, cam, S, o.hare, { dogs: o.hare.mirror === 0 ? [] : dogs, sky: o.sky }) : null; if (hare?.H) W.veil(hare.H, [L]);
+        const casts = [...dogs.filter((d) => d.shade !== 0).flatMap(bodyOf), ...(hare && o.hare.shade !== 0 ? hare.things : []), ...(o.casts ?? [])]; if (casts.length) Stadium.shade(g, S, L, casts, o.shade ?? 0.86); o.under?.(g, ctx);
+        const list = [...dogs.map((d) => ({ far: d.far ?? cam.at(...W.from(d.p, [205, 100, 0]))[2], put: (G) => { const q = { res: env.k, lamps: S.lamps, sky: S.sky, behind: [L], ...dress(d.n), ...d.paint }; if (d.after) { const h = W.hound(null, cam, d.p, d.P, q); if (h) d.after(G, h, ctx); } else W.hound(G, cam, d.p, d.P, q); } })), ...(hare?.H ? [{ far: hare.far, put: (G) => hare.H.put(G) }] : []), ...(o.extra?.(ctx) ?? [])].sort((a, b) => b.far - a.far);
+        for (const q of list) q.put(g, ctx); Stadium.halos(g, S, [L, hare?.H]); o.over?.(g, ctx); paper(g, env); return ctx;
+    }
 
-    // ---- B03 · from just ahead of the hare ---------------------------------------------------------------
-    // back → front: the straight behind (sky, disc, stands, sand, lines) · the four, far to near · the arm · the hare ·
-    // what its flank mirrors · glints · air lines · paper
-    // The straight with its two stands, seen down its axis: vanishing point at (800, 330). Sand comes from `furrows`.
-    const avenue = (env) => plate('avenue', env, (A, s) => {
-        const g = s.g, vx = 800, vy = 330, R = Motion.rng('avenue'), full = [-48, -48, 1696, 430]; D.sky(A, s, { horizon: 330, disc: { x: 800, y: 296, r: 200 } });
-        D.moon(A, s, { x: vx, y: 296, r: 172 });
-        for (const m of [-1, 1]) {
-            const P = (d, h) => [vx + m * 1000 / d, vy + h * 1000 / d], q = (d0, h0, d1, h1) => poly([P(d0, h0), P(d1, h0), P(d1, h1), P(d0, h1)]), far = 9, near = 1.1;
-            // canopy, wall behind, tiers from the last to the first, wall of the track
-            const back = poly([P(near, -0.36), P(far, -0.36), P(far, 0.04), P(near, 0.04)]); g.fillStyle = '#0b1430'; g.beginPath(); back(g); g.fill();
-            const roof = poly([P(near, -0.47), P(far, -0.47), P(far, -0.35), P(near, -0.35)]); g.fillStyle = '#101f45'; g.beginPath(); roof(g); g.fill(); A.spray(s, A.edge(roof, 40, [0, -1], 0.9), { color: '#4e78a0', grain: 0.5, box: full }); A.spray(s, A.edge(roof, 24, [0, 1], 0.9), { color: '#b06f28', grain: 0.5, box: full });
-            for (const [h, e, c] of [[-0.44, 0.006, '#ffe6ad'], [-0.42, 0.005, '#e6ab41'], [-0.4, 0.004, '#b87a2c']]) { g.fillStyle = c; g.beginPath(); q(near, h, far, h + e)(g); g.fill(); }
-            for (let i = 7; i >= 0; i--) { const h = -0.02 - i * 0.034; g.fillStyle = mix('#0a1230', '#1a2a56', i / 7); g.beginPath(); q(near, h - 0.02, far, h + 0.05)(g); g.fill();
-                for (let d = near; d < far; d *= 1 + 0.035 + 0.03 * R()) { const [x, y] = P(d, h - 0.018), w = 13 / d * (0.8 + 0.4 * R()), t = R(); g.globalAlpha = 0.55 + 0.4 * t; g.fillStyle = mix('#7a4d28', '#ffe2a6', t); g.beginPath(); g.moveTo(x - w * 1.3, y); g.quadraticCurveTo(x, y - w * 0.9, x + w * 1.3, y); g.quadraticCurveTo(x, y + w * 0.3, x - w * 1.3, y); g.fill(); g.fillStyle = '#16203f'; g.beginPath(); g.ellipse(x, y - w * 0.3, w * 0.7, w * 0.75, 0, Math.PI, 0); g.fill(); } g.globalAlpha = 1; }
-            A.spray(s, (p) => { p.fillStyle = '#000'; p.globalAlpha = 0.4; p.beginPath(); back(p); p.fill(); }, { color: '#0c1a3e', grain: 0.6, box: full });
-            const w = q(near, 0.02, far, 0.075); g.fillStyle = '#0d1a3d'; g.beginPath(); w(g); g.fill(); A.spray(s, A.edge(w, 22, [0, -1], 0.9), { color: '#2c5680', grain: 0.45, box: full }); for (const [h, e, c] of [[0.02, 0.007, '#ffe2a0'], [0.034, 0.004, '#c78a37'], [0.05, 0.003, '#7d5426']]) { g.fillStyle = c; g.beginPath(); q(near, h, far, h + e)(g); g.fill(); }
-            for (let d = 1.15; d < far; d *= 1.2) { const [x, y] = P(d, -0.5), r = 11 / d; A.spray(s, A.pool(x, y, r * 7, { a0: 0.8, p: 1.3 }), { color: '#f0c470', grain: 0.4, box: [x - r * 8, y - r * 8, r * 16, r * 16] }); g.fillStyle = '#fff6dc'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-        }
-        // the sand that lies under everything, for what the furrows do not cover
-        g.fillStyle = '#c99a5c'; g.fillRect(-48, 400, 1696, 600);
+    // The sand a foot tears out: every push of every leg throws a fan of grains back along the run and up; each flies its own arc and is drawn as long as the shutter saw it go by.
+    // dogs: runners; o: { v: m/s they run, n: grains a push, later: the lens 1/48 s on, side: −1 only what is farther than she, 1 only nearer }
+    const GRAIN = ['#6d4728', '#9c6f42', '#c1935c', '#dcb67e', '#efd3a0'];
+    function grains(g, cam, d, t, o = {}) {
+        const v = o.v ?? VEL, N = o.n ?? 150, B = o.later ?? cam, own = cam.at(d.p.x, d.p.y + 0.3, d.p.z)[2]; g.save(); g.lineCap = 'round';
+        for (const leg of ['hl', 'hr', 'fl', 'fr']) { const [a, b, x0] = Run.STAND[leg], hind = leg[0] === 'h', side = leg[1] === 'r' ? 1 : -1, z = side * (hind ? 0.055 : 0.03); for (let k = Math.floor(d.u - b) - 1; k <= Math.floor(d.u - a); k++) {
+            const land = (d.u - k - a) / BT; if (land < 0 || land > 0.7) continue; const s0 = d.s - land * v + (x0 - 205) * W.UNIT, long = (b - a) / BT;
+            for (let i = 0; i < N * (hind ? 1 : 0.55); i++) { const h = (q) => R3(i + k * 131 + (hind ? 7 : 3) * 977 + side * 41, q + d.n * 13), q = land - long * (0.25 + 0.75 * h(1)); if (q < 0 || q > 0.55) continue; const big = h(2) ** 5, up = (0.5 + 3.3 * h(3) ** 1.3) * (1 - 0.35 * big), bk = 0.8 + 5.4 * h(4) ** 1.4, out = (h(5) - 0.5) * 1.5, fly = (e) => { const y = 0.012 + up * e - 4.9 * e * e; return y < 0 ? null : P3(s0 - bk * e, d.lane - z - out * e + 0.05 * (h(6) - 0.5), y); }, p = fly(q); if (!p) continue; const A = cam.at(...p); if (A[2] < 0.12 || A[0] < -60 || A[0] > 1660 || A[1] > 960) continue; if (o.side && Math.sign(own - A[2]) !== o.side) continue;
+                const p2 = fly(q + SHUT) ?? p, C = B.at(...p2), r = Math.max(0.5, Math.min(13, (0.0008 + 0.0011 * h(12) + 0.0066 * big) * cam.f / A[2])), dx = C[0] - A[0], dy = C[1] - A[1], l = Math.hypot(dx, dy), c = Math.min(1, ((o.streak ?? 9) * (0.3 + h(8))) / (l || 1)), al = Math.min(1, (o.a ?? 0.95) * Math.min(1, r * 1.5)) * (1 - (q / 0.55) ** 3); g.globalAlpha = al;
+                // a grain is a dot drawn out by the shutter; a clod is a lump: its own corners, lit from above, dark below, crumbs coming off it
+                if (r < 1.5) { g.strokeStyle = GRAIN[Math.min(4, (h(7) * 5.2) | 0)]; g.lineWidth = r * 2; g.beginPath(); g.moveTo(A[0] - dx * c / 2, A[1] - dy * c / 2); g.lineTo(A[0] + dx * c / 2 + 0.01, A[1] + dy * c / 2); g.stroke(); continue; }
+                const n = 7, w = h(9) * 7 + q * 9 * (h(10) - 0.5), sl = [dx / (l || 1), dy / (l || 1)], st = 1 + Math.min(1.1, l / (r * 9)), V = Array.from({ length: n }, (_, k) => { const e = w + k / n * TAU, z = r * (0.72 + 0.5 * R3(i + k * 7, 21 + d.n)); let x = Math.cos(e) * z, y = Math.sin(e) * z * 0.82; const m = x * sl[0] + y * sl[1]; x += sl[0] * m * (st - 1); y += sl[1] * m * (st - 1); return [A[0] + x, A[1] + y]; }), form = () => { g.beginPath(); V.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
+                const G = g.createLinearGradient(A[0] - r * 0.3, A[1] - r, A[0] + r * 0.3, A[1] + r), t0 = h(7); G.addColorStop(0, t0 > 0.4 ? '#f1d29a' : '#c99a62'); G.addColorStop(0.42, t0 > 0.4 ? '#bd8a52' : '#8f6238'); G.addColorStop(1, '#3a2420'); g.fillStyle = G; form(); g.fill(); g.save(); form(); g.clip(); for (let k = 0; k < r * 1.6; k++) { g.globalAlpha = al * 0.5; g.fillStyle = R3(i + k, 31) > 0.5 ? '#fbe6b8' : '#4a2c20'; g.fillRect(A[0] + (R3(i + k, 32) - 0.5) * 2 * r * st, A[1] + (R3(i + k, 33) - 0.5) * 2 * r, 1.3, 1.3); } g.restore(); g.globalAlpha = al; g.fillStyle = '#c99a62'; if (r > 3) for (let k = 0; k < 4; k++) g.fillRect(A[0] - dx * 0.1 * k + (R3(i + k, 34) - 0.5) * r * 3.4, A[1] - dy * 0.1 * k + (R3(i + k, 35) - 0.5) * r * 3, 1.6, 1.6); }
+        } }
+        g.restore();
+    }
+    // The poster's echo of a rival: her drawing in the blue of the night, the jacket still in its colour, let go in droplets from the belly down. k: how much of an echo (0: a dog like any other)
+    function echo(G, h, ctx, d, k = 1) {
+        const { b, c } = h, q = c.getContext('2d', { willReadFrequently: true }), im = q.getImageData(0, 0, c.width, c.height), O = im.data, m = c.width / b.w, up = d.p.y, y0 = ctx.cam.at(d.p.x, up + 0.5, d.p.z)[1], y1 = ctx.cam.at(d.p.x, up + 0.02, d.p.z)[1];
+        for (let y = 0, j = 0; y < c.height; y++) { const Y = b.Y + (b.by + (y + 0.5) / m / b.s) * b.K, e = clamp((Y - y0) / (y1 - y0)); for (let x = 0; x < c.width; x++, j += 4) { if (!O[j + 3]) continue; const i = Math.min(b.h - 1, y / m | 0) * b.w + Math.min(b.w - 1, x / m | 0), jk = b.JAC?.[i] ? 0.24 : 0.7, l = (0.3 * O[j] + 0.59 * O[j + 1] + 0.11 * O[j + 2]) / 255, f = jk * k, z = smooth(0.02, 0.6, l); O[j] = lerp(O[j], 40 + 200 * z, f); O[j + 1] = lerp(O[j + 1], 66 + 184 * z, f); O[j + 2] = lerp(O[j + 2], 124 + 124 * z, f); const a = 1 - (1.5 * e - 0.1) * k; if (a < 1 && a < D.hash(x, y, 7)) O[j + 3] = 0; } }
+        q.putImageData(im, 0, 0); h.put(G);
+    }
+
+    // ---- B02 · the approved frame, alive -----------------------------------------------------------------------
+    // Lens: 32 mm, on the sand inside the first bend, a little over her back, running with her; it leads her a little and she gains on it.
+    //  0      she is in full run already, the hare 3.5 m ahead on its rail, the other three behind her as echoes of spray      0 … 1.54  the lens lets her come forward by 0.24 m      each beat  one stride; the sand flies when her hind feet push
+    //  1.54   cut in mid-stride
+    // Far to near: disc › terrace, hats on its edge › wall › 4, 3, 2 (spray, their feet dissolve) › the hare and its rail › grains behind her › she › grains before her
+    const B02 = (s) => { const q = 60 + s * VEL, [a, b] = rumble(s), k = smooth(0, 1.54, s); return { s: q, cam: W.look(P3(q - 0.6 + 0.24 * k, 2.05, 0.8 + b), P3(q + 0.62 + 0.24 * k, 7, 0.80 + b + a), { mm: 32, roll: -0.05 }) }; };
+    Film.add('B02', (g, s, sh, env) => {
+        const { s: q, cam } = B02(s), later = B02(s + SHUT).cam, b = s * BT, ec = (n, back, lane, u, up) => { const d = runner(n, q - back - 0.1 * Math.sin(b * 1.3 + n), lane, u); d.p = Stadium.track(d.s, lane, up + 0.04 * Math.sin(b * Math.PI * 2 + n)); return { ...d, shade: 0, after: (G, h, ctx) => echo(G, h, ctx, d) }; };
+        const dogs = [runner(1, q, 4.7, b, { paint: { light: 1.2 } }), ec(2, 0.72, 5.7, b + 0.3, 0.26), ec(3, 1.2, 6.4, b + 0.55, 0.62), ec(4, 1.75, 7.1, b + 0.8, 0.98)];
+        race(g, env, { cam, later, t: sh.t, dogs, hare: { s: q + 3.5, u: b, mirror: 0 }, sky: { az: 60, el: 8, r: 14 }, under: (G) => grains(G, cam, dogs[0], sh.t, { later, side: -1 }), over: (G) => grains(G, cam, dogs[0], sh.t, { later, side: 1 }) });
     });
-    function straight(g, env, f, o = {}) { show(g, avenue(env)); g.save(); g.translate(800, 332); g.beginPath(); g.moveTo(-14, 0); g.lineTo(14, 0); g.lineTo(1400, 118); g.lineTo(1400, 800); g.lineTo(-1400, 800); g.lineTo(-1400, 118); g.closePath(); g.clip(); show(g, furrows(env)); rush(g, f, o.a ?? 1); g.restore(); }
-    const FLANK = D.HARE.parts.filter((p) => /^(body|hind)$/.test(p.n));
+
+    // ---- B03 · from just ahead of the hare -----------------------------------------------------------------------
+    // Lens: 23 mm, inside the hare's rail and a metre ahead of it, as high as its belly, looking back down the bend: the hare is near and huge, seen from its front quarter as the dogs are, all in one space.
+    //  0      the hare gallops on its arm, 1 is 2.25 m behind it      0 … 1.54  the four gain on it, she most: 1.5 m at the cut; the disc slides behind the bend      each beat  a stride of theirs, a bound of the hare's
+    // Far to near: masts, disc › the bend's terrace › 4, 3 › 2 › 1 › the sand they throw › the rail › the hare, its arm, its carriage
+    const B03 = (s) => { const q = 84 + s * VEL, [a, b] = rumble(s, 0.7), k = smooth(0, 1.54, s); return { s: q, cam: W.look(P3(q + 0.96 - 0.08 * k, 6.62 - 0.05 * k, 0.64 + b), P3(q - 1.4, 6.86, 0.87 + b + a), { mm: 23, roll: 0.05 }) }; };
     Film.add('B03', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), u = sh.u, tr = Math.sin(t * 61) * 2.4 + Math.sin(t * 37) * 2, K = 5.7;
-        g.save(); Motion.cam(g, env, 800, 450, 1.1 + 0.05 * u, 0.075 + 0.01 * Math.sin(b));
-        g.save(); g.translate(-190 - 40 * u, 60); g.save(); g.translate(800, 330); g.scale(1.42, 1.42); g.translate(-800, -330); straight(g, env, b * 0.4); g.restore(); fan(g, env, 800, 300, -b * 0.06, 0.35);
-        // they gain a length on every beat
-        const run = [[4, 0.62, 1.3, -250, 0.55], [3, 0.72, 1.6, -30, 0.3], [2, 0.95, 2.1, -330, 0.72], [1, 1.1, 2.9, -120, 0]].map(([n, k0, k1, X, lag]) => { const q = (Math.floor(b) + smooth(0, 0.6, fract(b))) / 4, k = 1 / lerp(1 / k0, 1 / k1, q); return { n, k, lag, x: 800 + X * k * 0.9, y: 332 + 190 * k }; });
-        for (const p of run) { shade(g, p.x, p.y, 70 * p.k, 0.7); const st = fract(b + p.lag); puff(g, env, p.n, p.x, p.y - 40 * p.k * st, (130 + 130 * st) * p.k, 0.6 * (1 - st)); const [sy, rise] = tuck(b, p.lag, 0.38, 0.6, p.k); Cast.put(g, front(p.n, b, p.lag), p.x, p.y - rise, p.k, { sy }); burst(g, 'b03' + p.n, p.x, p.y, st * 0.39, { n: 90, a0: 0.35, a1: 2.8, v: 300 * p.k, g: 900 * p.k, size: 0.6 * p.k }); }
-        g.restore();
-        const hx = lerp(1010, 930, u) + 26 * hit(b, 2, 4), hy = 330 + tr, rot = -0.16 + 0.008 * Math.sin(t * 43);
-        g.save(); g.translate(hx - 60, hy + 880); g.scale(3.4, 3.1); g.transform(1, 0, -0.003 * tr, 1, 0, 0); blit(g, Store.get(`b1-armbig-${Math.round(env.k * 1000)}`, () => D.metal(Cast.air, D.ARM, env.k * 2.6, { red: 0.1, upright: 1 }).c), D.ARM.box); g.restore();
-        D.slip(g, hx, hy, rot, [[-640, -96, 900, 5, 0.6], [-610, 190, 1200, 7, 0.45], [-600, 60, 700, 3, 0.5]], t * 3);
-        g.save(); g.translate(hx, hy); g.rotate(rot); g.scale(K, K); g.translate(-122, -50); blit(g, harePlate(env, 5.2), D.HARE.box);
-        // the flank is a bent mirror: they are drawn out along the body and leaned with it, dark as what the belly mirrors, and the
-        // lights of the chrome are laid again over them, so that they are in the metal and not on it
-        g.save(); g.beginPath(); for (const p of FLANK) Galga.closed(g, p.p); g.clip();
-        for (const p of [...run].sort((x, y) => x.k - y.k)) {
-            // [where along the body, the height at which its heads come]: the second one is in the thigh, the others in the belly
-            const [c, top] = { 1: [119, 48], 2: [76, 55], 3: [138, 53], 4: [150, 57] }[p.n], k = Math.min(0.112, 0.05 + 0.024 * p.k);
-            g.save(); g.translate(c, top + 186 * k); g.transform(2.1, -0.12, 0.35, 1, 0, 0); g.globalAlpha = 0.8; Cast.put(g, front(p.n, b, p.lag), 0, 0, k, { mul: ['#8a6a58', 0.7] }); g.restore();
-        }
-        g.save(); g.globalCompositeOperation = 'lighten'; g.globalAlpha = 0.42; blit(g, harePlate(env, 5.2), D.HARE.box); g.restore();
-        g.restore(); g.restore();
-        D.glint(g, hx - 40, hy - 78, 150 * (0.6 + 0.4 * Math.sin(t * 23)), 1, 0.12); D.glint(g, hx + 470, hy - 160, 90 * pulse(b, 4), 0.9, 0.2);
-        air(g, s, 'b03', 16, { a: 0.5, speed: 6000 }); g.restore(); paper(g, env);
+        const { s: q, cam } = B03(s), later = B03(s + SHUT).cam, b = s * BT, k = smooth(0, 1.6, s), dogs = [runner(1, q - 2.25 + 0.75 * k, 6.12, b), runner(2, q - 3.1 + 0.5 * k, 5.35, b + 0.3), runner(3, q - 3.9 + 0.6 * k, 6.62, b + 0.55), runner(4, q - 4.7 + 0.6 * k, 5.28, b + 0.8)];
+        race(g, env, { cam, later, t: sh.t, dogs, hare: { s: q, u: b }, sky: { az: -20, el: 9, r: 12 }, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 90 })) });
     });
 
-    // ---- B05, B06 · passing them -------------------------------------------------------------------------
-    // back → front: the wall of light · the disc's glow · 4 · 3 (or 2) · she · sand and air lines · paper
-    const HEAD3 = [84, -6, 356, 206];
+    // ---- B05 · side on, close: she passes 4, then 3 -----------------------------------------------------------------
+    // Lens: 40 mm, over the inner rail on the straight of the stand, as high as their shoulders, square to the run: the only place where a race is seen in profile.
+    //  0      she is level with 4's tail, 3 leads by a body      0.3 … 0.9  she goes by 4 (it is behind her, then it is gone to the left)      0.9 … 1.55  her head comes up to 3's shoulder      the three strides are out of step
+    // Far to near: the tote's windows › the public's rail › the wall › 3 › 4 › she › the sand they throw
+    const B05 = (s) => { const q = -34 + s * VEL, [a, b] = rumble(s, 0.7); return { s: q, cam: W.look([q + 0.15, 0.86 + b, 4.45], [q + 0.25, 0.5 + b + a, 1.2], { mm: 40, roll: -0.02 }) }; };
     Film.add('B05', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), u = sh.u, K = 5.2;
-        g.save(); Motion.cam(g, env, 800, 450, 1.05 + 0.03 * pulse(b, 6), -0.11);
-        g.save(); g.translate(0, -30); g.scale(1, 1.1); runWall(g, wall(env, 'night', NIGHTWALL), s * 5200); g.restore();
-        lit(g, () => { const G = g.createRadialGradient(980 - 200 * u, 330, 0, 980 - 200 * u, 330, 520); G.addColorStop(0, 'rgba(230,160,60,.75)'); G.addColorStop(1, 'rgba(120,60,20,0)'); g.fillStyle = G; g.fillRect(-200, -200, 2000, 1300); });
-        air(g, s, 'b05', 26, { a: 0.7 });
-        // 4 is passed on the first beat, 3 on the third
-        const me = lerp(150, 430, smooth(0, 4, b)) + 30 * Math.sin(b * 1.7), x4 = me + lerp(470, -900, smooth(-0.35, 2.1, b)), x3 = me + lerp(820, -620, smooth(0.9, 4.1, b));
-        for (const [n, x, y, k, lag] of [[4, x4, 985, 4.1, 0.55], [3, x3, 1090, 4.5, 0.3]]) Cast.put(g, rival(n, t, 3.4, { lag, o: { crop: HEAD3 } }), x, y, k, { tint: ['#0c1a3e', n === 4 ? 0.28 : 0.14] });
-        Cast.put(g, her(t, 5.2, { o: { crop: HEAD3 } }), me, 1250, K);
-        grit(g, s, 'b05', 60, { y0: 500, y1: 950 }); air(g, s, 'b05b', 7, { a: 0.8, speed: 8200, k: 2, y0: 100 });
-        g.restore(); flash(g, 0.3 * hit(b, 1, 9) + 0.3 * hit(b, 3, 9)); paper(g, env);
+        const { s: q, cam } = B05(s), later = B05(s + SHUT).cam, b = s * BT, her = q - 0.35 + 0.35 * smooth(0, 1.6, s), dogs = [runner(1, her, 2.0, b), runner(4, q + 0.75 - 1.35 * s, 2.75, b * 0.97 + 0.8), runner(3, q + 1.75 - 1.3 * s, 3.45, b * 0.97 + 0.45)];
+        race(g, env, { cam, later, t: sh.t, dogs, sky: { az: 30, el: 11, r: 10 }, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 90 })) });
     });
-    const FACE6 = [120, -10, 320, 178], FACE2 = [120, -10, 320, 262];
+    // ---- B06 · closer: muzzle beside muzzle with 2 --------------------------------------------------------------------
+    // Lens: 48 mm from the same side, nearer and lower, as high as their muzzles, a little ahead of them.
+    //  0      2 is ahead by a head      0.2 … 1.5  she takes it back, stride by stride, until her nose is level      ears flat, mouths open; the jackets work over the shoulders
+    // Far to near: lamps under the balcony, windows › rail and wall › 2 › she › the sand they throw
+    const B06 = (s) => { const q = -12 + s * VEL, [a, b] = rumble(s, 0.5); return { s: q, cam: W.look([q + 1.75, 0.6 + b, 3.3], [q + 0.62, 0.64 + b + a, 1.6], { mm: 48, roll: 0.02 }) }; };
     Film.add('B06', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), K = 8.6, go = lerp(-250, -120, smooth(0, 1.8, b)) + 330 * out(1.9, 3, b) + 12 * Math.sin(b * 5);
-        g.save(); Motion.cam(g, env, 800, 450, 1.06 + 0.04 * hit(b, 2, 3), 0.09); g.translate(4 * Math.sin(t * 71), 5 * Math.sin(t * 57));
-        g.save(); g.translate(0, -160); g.scale(1, 1.45); runWall(g, wall(env, 'ember', EMBERWALL), s * 7600); g.restore(); air(g, s, 'b06', 22, { a: 0.6, speed: 7000 });
-        // heads anchored on their own place in the frame (the neck's rise and fall stays)
-        const bob = (lag) => [20 * Math.sin((b + lag) * TAU), 26 * Math.cos((b + lag) * TAU)], [ax, ay] = bob(0.45), [cx, cy] = bob(0);
-        byNose(g, rival(2, t, 6.4, { lag: 0.45, o: { crop: FACE2 } }), 1290 - go * 0.5 + ax, 330 + ay, 7.6, { tint: ['#0c1a3e', 0.08] });
-        byNose(g, her(t, 8.6, { o: { crop: FACE6 } }), 1120 + go + cx, 650 + cy, K);
-        grit(g, s, 'b06', 50, { y0: 100, y1: 950, size: 1.8, speed: 4200 }); air(g, s, 'b06b', 6, { a: 0.8, speed: 9000, k: 3 });
-        g.restore(); flash(g, 0.45 * hit(b, 2, 8)); paper(g, env);
+        const { s: q, cam } = B06(s), later = B06(s + SHUT).cam, b = s * BT, k = smooth(0.2, 1.5, s), dogs = [runner(1, q - 0.2 + 0.3 * k, 1.9, b), runner(2, q + 0.08 - 0.12 * k, 2.5, b * 0.98 + 0.4)];
+        race(g, env, { cam, later, t: sh.t, dogs, sky: { az: 30, el: 11, r: 10 }, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 90 })) });
     });
 
-    // ---- hats ------------------------------------------------------------------------------------------
-    // Brims only: four shapes, three felts. (0, 0) is the middle of the brim.
-    const BRIM = [[-60, -5], [-44, -12], [-20, -15], [0, -16], [22, -15], [44, -12], [60, -6], [50, 4], [26, 10], [0, 12], [-26, 10], [-50, 5]];
-    const SHAPES = {
-        fedora: [[-33, -6], [-35, -26], [-31, -44], [-20, -51], [-8, -47], [0, -43], [10, -48], [22, -52], [32, -45], [35, -26], [33, -6], [0, 2]],
-        boater: [[-34, -6], [-34, -34], [-32, -38, 1], [0, -42], [32, -38, 1], [34, -34], [34, -6], [0, 2]],
-        topper: [[-30, -6], [-31, -30], [-35, -72, 1], [0, -77], [35, -72, 1], [31, -30], [30, -6], [0, 2]],
-        cloche: [[-40, 0], [-40, -22], [-30, -44], [-12, -54], [8, -55], [28, -46], [40, -24], [42, 0], [0, 6]],
-    };
-    const FELTS = [['fedora', '#6e5138', '#1c1420'], ['fedora', '#2b3a63', '#0b1024'], ['boater', '#ead9ae', '#c8161d'], ['fedora', '#8d8f94', '#22263a'], ['topper', '#2a2c3e', '#b87a2c'], ['cloche', '#b98a57', '#3a2030'], ['cloche', '#4f7c86', '#e6ab41'], ['boater', '#efe3c4', '#1d3a68'], ['fedora', '#b7a078', '#4a2a1c']];
-    const hatOf = (i) => { const [sh, felt, band] = FELTS[((i % 9) + 9) % 9]; return Cast.dog('deco', once('hat' + (i % 9), () => ({ name: 'hat' + (i % 9), box: [-66, -84, 132, 104], at: [0, 0], cell: 0.8, parts: [{ n: 'crown', mat: felt, flat: 0.15, p: SHAPES[sh], bumps: sh === 'fedora' ? [[0, -46, 9, 9, 0, -2.4]] : [] }, { n: 'band', mat: band, flat: 0.3, p: sh === 'cloche' ? [[-41, -4], [-41, -14], [0, -8], [42, -14], [43, -3], [0, 5]] : [[-34, -5], [-35, -18], [0, -12], [35, -18], [34, -5], [0, 3]] }, ...(sh === 'cloche' ? [] : [{ n: 'brim', mat: felt, flat: 0.25, p: sh === 'fedora' ? BRIM : BRIM.map(([x, y]) => [x * 0.92, y * 0.72]), bumps: [[0, 4, 50, 4, 0, -2]] }])] })), { k: 1.3 }); };
-    // A wall of them in perspective towards (vx, vy): rows by slope; `jump(row, i)` lifts each one, `gone(row, i)` takes it off.
-    // z: how far along the run (1010 / z units from the far point). `T`: how far the camera has gone; a hat that is left behind comes in again ahead.
-    const CROWD = once('crowd', () => { const R = Motion.rng('b1-crowd'), L = []; for (let r = 7; r >= 0; r--) for (let i = 0; i < 36; i++) L.push({ r, z: 0.44 + (i + 0.7 * R()) * 0.075, felt: (R() * 9) | 0, tilt: (R() - 0.5) * 0.24, lag: R() * 0.22, j: 0.5 + 0.9 * R(), size: 0.9 + 0.25 * R(), fly: R() }); return L; });
-    function crowd(g, vx, vy, b, o = {}) {
-        const L = CROWD.map((p) => ({ ...p, d: 1010 / (0.44 + (p.z - 0.44 + (o.T ?? 0)) % 2.7) })).sort((p, q) => q.r - p.r || p.d - q.d);
-        for (const p of L) {
-            const sl = 0.07 - p.r * 0.062, x = vx + p.d, y0 = vy + p.d * sl, w = p.d * 0.00118 * p.size, jump = Math.max(0, Math.sin(Math.PI * clamp(fract(b - p.lag) / 0.62))) * p.j * (o.power ?? 1), y = y0 - jump * 74 * w;
-            if (x < -90 || x > 1900) continue; if (o.gone && p.fly < o.gone) continue;
-            Cast.put(g, hatOf(p.felt), x, y, w, { rot: p.tilt * (1 + jump * 1.4), mul: p.r > 5 ? ['#3c3a62', 0.88] : p.r > 2 ? ['#8a7484', 0.72] : ['#d9b98a', 0.5] });
+    // ---- the wall of hats ---------------------------------------------------------------------------------------
+    // Who leans on the public's rail (lane 8.6, 0.95 m over the apron), met by a dog from below: coats, collars, hands on the rail, brims. No faces.
+    // They stand under the roof, where the track's lamps do not reach: the sand's light comes up at them under the brims, a cold one from the roof draws their shoulders, their coats go down into the dark.
+    // o: { from, to: along the rail, jump(x, row): 0 … 1 how far up they are now, bare(n, row): that one has thrown the hat, rows, glow 1, more: things in the same light }
+    const RAILZ = P3(0, 8.6)[2], GAP = 0.42, WHO = [['coat', 'fedora'], ['grey', 'homburg'], ['camel', 'boater'], ['coat', 'top'], ['fur', 'wide'], ['grey', 'boater'], ['coat', 'homburg'], ['camel', 'fedora'], ['coat', 'boater'], ['grey', 'fedora'], ['wine', 'wide']];
+    const sandlight = (x, G = 1) => [{ at: [x - 1, 0.1, -3.2], color: '#ffbf78', power: 1.25 * G, reach: 9 }, { dir: [0.35, 0.9, -0.35], color: '#6f9be8', power: 0.85 }], UNDER = ['#1c3468', '#2a1c20', 0.42];
+    const hats = (cam, res, o) => () => {
+        const N = 6, w = GAP * N, th = []; for (let k = Math.floor(o.from / w); k <= Math.floor(o.to / w); k++) {
+            const x0 = k * w, c = cam.at(x0 + w / 2, 1.7, RAILZ - 0.3); if (c[2] < 0.4 || c[0] < -w * cam.f / c[2] || c[0] > 1600 + w * cam.f / c[2]) continue; const rows = c[2] > 12 ? 1 : c[2] > 7 ? 2 : o.rows ?? 3;
+            for (let r = 0; r < rows; r++) for (let i = 0; i < N; i++) { const n = (k + 60) * N + i, h = (q) => R3(n, q + r * 17), x =  x0 + (i + 0.5 + (r % 2) * 0.5) * GAP + (h(1) - 0.5) * 0.12, j = Math.max(0, o.jump(x, r, n)); if (o.skip?.(x)) continue; const sh = 1.75 + 0.10 * (h(2) - 0.5) + r * 0.22, hop = j * (0.10 + 0.10 * h(3)), z = RAILZ - 0.30 - r * 0.5; th.push(...Shoes.fan({ look: WHO[(h(4) * WHO.length) | 0], i: n + r * 5, x, y: sh + hop, z, turn: Math.PI / 2 + (h(5) - 0.5) * 0.7 + (o.look?.(x) ?? 0), up: j, rail: [1.45 - sh - hop, 0.30], hat: o.bare?.(n, r) ? 0 : 1 }));
+                if (!r) { th.push(...W.put(W.box(0.40, 0.42, 0.10, 'b1.legs', { b: 0.03 }), { x, y: 1.02 + hop, z })); for (const e of [-0.1, 0.1]) th.push(...W.put(W.box(0.13, 0.5, 0.10, 'b1.legs', { b: 0.02 }), { x: x + e * (1 + j), y: 0.72 + hop * 0.8, z: z + e * 0.3, rz: e * j * 0.8 })); } }
         }
+        if (!th.length) return null; const x = o.x ?? 12, G = o.glow ?? 1;
+        return dusk(W.shoot(th, cam, { style: 'deco', res, fine: 1, lamps: [...sandlight(x, G), ...(o.lamps ?? [])], sky: UNDER, mats: { ...Shoes.mats('deco', cam), 'b1.legs': { color: '#0b1230' } } }), cam, 1.10, 1.52, [9, 15, 38], 0.96);
+    };
+    // A flash bulb over somebody's head: one white frame that lights its neighbours, a second one, then the wire going red and a curl of smoke. tau: seconds since; bulbLamp: its light on what is near
+    const bulbLamp = (at, tau) => (tau < 0 || tau > 0.13 ? null : { at: [at[0], at[1] + 0.05, at[2] + 0.35], color: '#e6f0ff', power: 5 * (1 - tau / 0.13) ** 1.2 + 0.6, reach: 2.4 });
+    function bulb(g, cam, at, tau, L) {
+        if (tau < 0 || tau > 0.7) return; const c = cam.at(...at); if (c[2] < 0.3) return; const px = cam.f / c[2], k = Math.max(0, 1 - tau / 0.15); if (k) { W.glow(g, cam, at, 1.7 * (0.6 + k), '#dcebff', 0.95 * k, []); W.glow(g, cam, at, 0.5, '#ffffff', k, []); Blaze.glint(g, c[0], c[1], px * 0.62 * (0.55 + 0.45 * k), k); }
+        else { W.glow(g, cam, at, 0.09, '#ff8a3c', 0.9 * (1 - tau / 0.7), []); } if (tau > 0.04) puffs(g, [[c[0] + 8 * Math.sin(tau * 9), c[1] - px * 0.35 * tau, px * (0.05 + 0.16 * tau), 0.22 * (1 - tau / 0.7), 3]], tau); void L;
     }
-    const THROWN = once('thrown', () => { const R = Motion.rng('b1-thrown'); return Array.from({ length: 34 }, () => ({ x: 120 + 1500 * R(), y: 330 + 170 * R(), v: 640 + 620 * R(), dx: (R() - 0.5) * 420, t: R() * 0.35, felt: (R() * 9) | 0, spin: (R() - 0.5) * 12, k: 0.8 + 1.1 * R() ** 2 })).map((p) => (p.k > 1.35 ? { ...p, dx: p.dx * 0.4, x: p.x < 860 ? p.x * 0.62 - 40 : 1500 + (p.x - 860) * 0.2 } : p)).sort((a, c) => a.k - c.k); });
-    function thrown(g, u, near, T = 0) { const m = 1 / (1 + 0.8 * T); for (const p of THROWN) { const q = u - p.t; if (q < 0 || (p.k > 1.35) !== near) continue; const x = p.x + p.dx * q, y = p.y - p.v * q + 520 * q * q; if (y > 1000) continue; Cast.put(g, hatOf(p.felt), FV[0] + (x - FV[0]) * m, FV[1] + (y - FV[1]) * m, p.k * m, { rot: 0.95 * Math.sin(p.spin * q * 0.55) + p.dx * 0.0007, sy: 0.84 + 0.16 * Math.cos(p.spin * q * 1.3) }); } }
+    // A hat in the air: up out of a hand, turning about its crown and tumbling, down; it hits the sand on its brim, hops once and lies there. from [x, y, z], v m/s, t seconds since it left
+    function flying(kind, t, from, v, q) {
+        if (t < 0) return []; const G = 8.4, F = 0.022, land = (v[1] + Math.sqrt(v[1] ** 2 + 2 * G * (from[1] - F))) / G, d = (e) => (1 - Math.exp(-0.9 * e)) / 0.9, X = (e) => [from[0] + v[0] * d(e), from[2] + v[2] * d(e)], e = Math.min(t, land), [x, z] = X(e), w = 4 + 3 * R3(q, 3), m = (R3(q, 4) > 0.5 ? 1 : -1) * (2.2 + 2 * R3(q, 5)), tip0 = 0.3 + m * land, rest = Math.round(tip0 / (2 * Math.PI)) * 2 * Math.PI;
+        if (t < land) return Shoes.hat(kind, { x, y: from[1] + v[1] * t - G * t * t / 2, z, turn: q + w * t, tip: 0.3 + m * t, roll: 0.7 * Math.sin(t * 3 + q) }); const a = t - land, hop = Math.min(1, a / 0.26), k = smooth(0, 0.34, a), vx = v[0] * Math.exp(-0.9 * land) * 0.28, vz = v[2] * Math.exp(-0.9 * land) * 0.28;
+        return Shoes.hat(kind, { x: x + vx * d(3 * a) / 3 * 3 * (1 - k * 0.3), y: F + 0.30 * hop * (1 - hop), z: z + vz * d(3 * a), turn: q + w * land + w * 0.35 * k, tip: lerp(tip0, rest, k) + 0.12 * Math.exp(-a * 7) * Math.sin(a * 30), roll: 0.7 * Math.sin(land * 3 + q) * (1 - k) });
+    }
 
-    // ---- B09 · the finish --------------------------------------------------------------------------------
-    // back → front: night, beams · hats, eight rows · flashes · thrown hats (far) · the wall and its rail · sand, its lines · the white line ·
-    // the pylon with its sun · dogs far to near · sand · thrown hats (near) · the great flash · paper
-    const FV = [-60, 336];
-    const homePlate = (env) => plate('home', env, (A, s, box) => {
-        const g = s.g, P = (d, sl) => [FV[0] + d, FV[1] + d * sl], band = (a, b2, d0 = 20, d1 = 2000) => poly([P(d0, a), P(d1, a), P(d1, b2), P(d0, b2)]);
-        // sand below, with its lanes running to the same point
-        A.per(s, [-48, 300, 1696, 648], (x, y, o, ix, iy) => { const d = Math.max(6, x - FV[0]), sl = (y - FV[1]) / d; if (sl < 0.13) return 0; const c = (sl - 0.13) / 0.052 + 40, i = Math.floor(c), u = c - i, e = A.dot(ix, iy, 81); let t = lerp(0.86, 0.4, 1 - Math.exp(-u * 2.4)) + 0.1 * (D.hash(i, 5, 9) - 0.5) + (e - 0.5) * 0.26 * smooth(0.05, 0.35, u) * smooth(0.98, 0.5, u); const q = c * 9, f = q - Math.floor(q); t += 0.09 * smooth(0.12, 0.5, 1 / (0.052 * 1000 / d)) * 0 + 0.07 * (f < 0.24 ? 1 - f * 7 : -0.6 + f) * smooth(180, 700, d); t += 0.1 * (noise(x * 0.7, y * 0.9, 31) - 0.5) + (noise(Math.log(d) * 9, i * 7.7, 55) - 0.5) * 0.14; const L = 0.42 + 0.72 * Math.exp(-(((x - 900) / 640) ** 2) - ((y - 690) / 300) ** 2); D.SAND(t * (0.28 + 0.8 * L), o); return 1; }, 7);
-        const w = band(0.045, 0.132); g.fillStyle = '#0d1a3d'; g.beginPath(); w(g); g.fill(); A.spray(s, A.edge(w, 30, [0, -1], 0.9), { color: '#2c5680', grain: 0.45, box, cut: w }); A.spray(s, A.edge(w, 26, [0, 1], 0.8), { color: '#060b1e', grain: 0.45, box, cut: w });
-        for (const [a, e, c] of [[0.062, 0.006, '#ffe2a0'], [0.074, 0.004, '#c78a37'], [0.084, 0.003, '#7d5426']]) { g.fillStyle = c; g.beginPath(); band(a, a + e)(g); g.fill(); }
-        D.tube(A, s, [[...P(30, 0.036), 1], [...P(700, 0.036), 11], [...P(2000, 0.036), 30]]);
-    }, [-48, 290, 1696, 658]);
-    const standBack = (env) => plate('standback', env, (A, s, box) => { const g = s.g; g.fillStyle = '#0a1434'; g.beginPath(); poly([[FV[0], FV[1]], [1700, FV[1] - 1760 * 0.44], [1700, FV[1] + 1760 * 0.1]])(g); g.fill(); for (let r = 0; r < 8; r++) { const sl = 0.085 - r * 0.062, e = poly([[FV[0], FV[1]], [1700, FV[1] + 1760 * sl], [1700, FV[1] + 1760 * (sl - 0.03)]]); g.fillStyle = r % 2 ? '#16244c' : '#0c1636'; g.beginPath(); e(g); g.fill(); A.spray(s, A.edge(e, 14, [0, -1], 0.6), { color: '#8a5a2c', grain: 0.5, box }); } });
-    const pylon = (env) => plate('pylon', env, (A, s, box) => {
-        const g = s.g; for (const [w, top, c, e] of [[34, -250, '#101f45', '#5686a8'], [22, -470, '#152a58', '#7fa9c0'], [12, -560, '#1d3a6e', '#a9c4d0']]) { const p = poly([[-w * 0.8, top], [w * 0.8, top], [w, 0], [-w, 0]]); g.fillStyle = c; g.beginPath(); p(g); g.fill(); A.spray(s, A.edge(p, w * 1.1, [1, -0.1], 0.9), { color: e, grain: 0.4, box, cut: p }); A.spray(s, A.edge(p, w * 0.7, [-1, 0], 0.8), { color: '#d08a34', grain: 0.4, box, cut: p }); }
-        for (const y of [-250, -470]) { g.fillStyle = '#ffe2a0'; g.fillRect(-34, y - 4, 68, 5); g.fillStyle = '#b87a2c'; g.fillRect(-34, y + 3, 68, 3); }
-        // the sun that crowns it
-        g.save(); g.translate(0, -640); for (let i = 0; i < 32; i++) { g.save(); g.rotate(i * TAU / 32); g.fillStyle = i % 2 ? '#e6ab41' : '#f8ecd2'; g.beginPath(); poly([[-4.5, -62], [4.5, -62], [i % 2 ? 6 : 9, i % 2 ? -92 : -112], [i % 2 ? -6 : -9, i % 2 ? -92 : -112]])(g); g.fill(); g.restore(); } g.restore();
-        D.moon(A, s, { x: 0, y: -640, r: 60 }); D.tube(A, s, Array.from({ length: 41 }, (_, i) => [Math.cos(i / 40 * TAU) * 62, -640 + Math.sin(i / 40 * TAU) * 62, 5]));
-    }, [-125, -765, 250, 770]);
-    function wallSuns(g, T) { for (let n = 0; n < 9; n++) { const d = 1010 / (0.5 + (n * 0.42 + T) % 3.78); for (let j = 0; j < 7; j++) { const a0 = Math.PI * (j + 0.12) / 7, a1 = Math.PI * (j + 0.88) / 7, c = [FV[0] + d, FV[1] + d * 0.127], r = d * 0.036, q = d * 0.012; poly2(g, [[c[0] - Math.cos(a0) * q, c[1] - Math.sin(a0) * q], [c[0] - Math.cos(a0) * r, c[1] - Math.sin(a0) * r], [c[0] - Math.cos(a1) * r, c[1] - Math.sin(a1) * r], [c[0] - Math.cos(a1) * q, c[1] - Math.sin(a1) * q]], j % 2 ? '#a06b2a' : '#cf993c', 0.9); } } }
-    // the ground line at depth z (1 at the finish): where a dog of the race stands and how big she is
-    const lane9 = (z, lane = 0) => ({ x: FV[0] + 1010 / z, y: FV[1] + (470 - lane * 120) / z, k: 2.55 * (1 - lane * 0.17) / z });
-    const stripe = (g, a = 1) => { const A0 = [1168, 502], B0 = [842, 960], C0 = [928, 960], D0 = [1196, 502]; poly2(g, [A0, D0, C0, B0], '#fff6de', a * 0.95); poly2(g, [[A0[0] - 10, A0[1]], A0, B0, [B0[0] - 34, B0[1]]], '#2b1a22', a * 0.45); };
+    // ---- B09 · the finish ---------------------------------------------------------------------------------------
+    // Lens: 24 mm, on the sand by the line, as low as she is. It runs back before her, brakes at the line, she goes by; it turns after her late and finds the hats, and goes in under their brims.
+    //  0      they come, along the track: she before 2, 4 and 3          beat 3 (1.17 s)  her nose is on the line: the first bulb, the hats go up, one after another from there
+    //  1.4    she is out at the right, the others go through             beats 4 … 7      a bulb on each, the thrown hats fly over the lens, fall and lie on the sand
+    // Far to near: roof › balcony › third, second, first row › the public's rail › the wall and the hare's rail › 2 › she › 3 › 4 › the hats in the air
+    const B09 = (s) => {
+        const T0 = 0.5, T1 = 1.25, go = (e) => (e < T0 ? e : e < T1 ? T0 + (T1 - T0) * ((x) => x - x * x * x + x * x * x * x / 2)((e - T0) / (T1 - T0)) : T0 + (T1 - T0) / 2) * VEL, x = -1.0 + go(s), her = -4.76 + s * VEL, k = smooth(1.0, 1.85, s), k2 = smooth(1.55, 3.6, s), [a, b] = rumble(s, 1 - smooth(1, 1.6, s));
+        return { her, cam: W.look([x + a + 0.35 * k2, 0.55 + b - 0.08 * k2, 0.05 - 3.15 * k2], [Math.min(her + 0.2, x + 1.6), 0.62, -1.75].map((v, i) => lerp(v, [x + 1.0, 1.75 + 0.35 * k2, -5.4][i], k)), { mm: 24 + 5 * k2, roll: -0.03 * (1 - k) + 0.02 * k2 }) };
+    };
+    const BULBS = [[3, 10.2, 2.12, 0], [3.25, 13.1, 2.3, 1], [4, 11.6, 2.16, 0], [4.5, 9.4, 2.35, 1], [5, 13.7, 2.15, 0], [5.12, 10.7, 2.4, 1], [6, 12.3, 2.36, 1], [6.5, 11.0, 2.15, 0], [7, 13.2, 2.18, 0], [7.25, 10.3, 2.4, 2]];
+    const FLUNG = [['boater', 3.35, 11.2, 2.2, RAILZ, 0.5, 4.3, 2.4], ['fedora', 3.7, 12.6, 2.3, RAILZ - 0.4, -0.7, 4.9, 1.9], ['top', 4.1, 10.0, 2.25, RAILZ, 0.9, 4.0, 2.6], ['homburg', 4.4, 13.4, 2.3, RAILZ - 0.3, -0.9, 4.6, 2.2], ['boater', 4.9, 11.9, 2.4, RAILZ - 0.5, 0.2, 5.0, 1.7], ['fedora', 5.3, 10.6, 2.2, RAILZ, 0.4, 4.4, 2.1], ['boater', 5.9, 13.0, 2.2, RAILZ, -0.5, 4.5, 2.3], ['homburg', 6.3, 11.4, 2.3, RAILZ - 0.2, 0.1, 4.7, 1.8]];
     Film.add('B09', (g, s, sh, env) => {
-        const b = beatOf(sh), HITB = 3, q = b - HITB, won = q >= 0, wow = hit(b, HITB, 1.1), sinceS = q * 60 / 154;
-        // T: how far the world has gone by. She comes up to the line, her nose is on it on the beat, and from there the camera goes with her:
-        // the line, its pylon, the wall and the hats are left behind her, and the others cross it in their turn.
-        const TAU0 = 0.3, T = 0.05 * b + (won ? 0.82 * (q - TAU0 * (1 - Math.exp(-q / TAU0))) : 0), Zl = 0.85 + T, m = 1 / Zl;
-        const zHer = won ? 1.115 - 0.12 * (1 - Math.exp(-q / 0.25)) - 0.016 * q : 1.115 - q * 0.545;
-        g.save(); Motion.cam(g, env, 800 + 40 * smooth(0, 8, b), 450 - 10 * wow, 1.06 + 0.05 * hit(b, HITB, 2) + 0.03 * smooth(3, 8, b), -0.045); g.translate(8 * wow * Math.sin(b * 43), 8 * wow * Math.cos(b * 39));
-        show(g, skyPlate(env), 0, -60); fan(g, env, FV[0], FV[1], b * 0.03, 0.8, 1.5); show(g, standBack(env));
-        crowd(g, FV[0], FV[1], b, { power: won ? 1.5 : 0.35, gone: won ? 0.2 : 0, T });
-        const fl = b * (won ? 1.1 : 0.4); for (let i = 0; i < 16; i++) { const v = fl + i * 0.379, n = Math.floor(v), a = Math.exp(-fract(v) * 8), h = D.hash(i, n, 3), w = D.hash(i, n, 4), d = 300 + 1350 * h; if (a > 0.04) D.glint(g, FV[0] + d, FV[1] - d * 0.34 * w, 50 + d * 0.1, a, 0.3); }
-        if (won) thrown(g, sinceS, false, T - 0.15);
-        show(g, homePlate(env)); wallSuns(g, T);
-        // what lies on the sand: long scratches and scuffs, that go by as the wall does
-        for (const p of RUSH) { const z0 = 0.5 + (p.u * 2.4 + Math.abs(p.X) + T) % 2.4, z1 = z0 + p.l * 0.9, d0 = 1010 / z0, d1 = 1010 / z1, sl = 0.16 + Math.abs(p.X) * 0.2; poly2(g, [[FV[0] + d0, FV[1] + d0 * sl], [FV[0] + d0 * 0.9 + d1 * 0.1, FV[1] + (d0 * 0.9 + d1 * 0.1) * sl - p.w * d0 / 900], [FV[0] + d1, FV[1] + d1 * sl], [FV[0] + d0 * 0.9 + d1 * 0.1, FV[1] + (d0 * 0.9 + d1 * 0.1) * sl + p.w * d0 / 900]], p.c, p.a); }
-        g.save(); g.translate(FV[0], FV[1]); g.scale(m, m); g.translate(-FV[0], -FV[1]); stripe(g); g.translate(1182, 508); show(g, pylon(env)); g.restore();
-        const run = [[4, 1.5, 2.3, 0.55], [3, 0.95, 1.4, 0.3], [2, 0.42, 0.7, 0.72], [1, 0, 0, 0]].map(([n, off, lane, lag]) => ({ n, lag, ...lane9(zHer + off * (1 + (won ? 0.07 * q : 0)), lane) }));
-        for (const p of run) {
-            const pose = Cast.GALLOP[Math.floor(fract(b + p.lag) * 8 + 1e-6) % 8], S = p.n === 1 ? her(0, 3.3, { pose }) : rival(p.n, 0, 2.2, { pose }), st = fract(b + p.lag);
-            Cast.shadow(g, S, p.x, p.y, p.k, { lean: 0.6, lay: -0.14, alpha: 0.6, color: '#170b18' });
-            puff(g, env, p.n, p.x - (170 + (won ? 420 : 160) * st) * p.k, p.y - 26 * p.k * st, (120 + 190 * st) * p.k, 0.8 * (1 - st));
-            Cast.put(g, S, p.x, p.y, p.k, { rot: 0.035 }); burst(g, 'b09' + p.n, p.x - 150 * p.k, p.y, fract(b + p.lag + 0.25) * 0.39, { n: 200, drift: won ? 700 * p.k : 500, v: 330 * p.k, g: 700 * p.k, size: 0.45 * p.k });
-        }
-        if (won) thrown(g, sinceS, true, T - 0.15);
-        g.restore(); flash(g, 0.32 * hit(b, HITB, 9) + 0.2 * hit(b, 5, 9)); paper(g, env);
+        const { her, cam } = B09(s), later = B09(s + SHUT).cam, b = s * BT, up = (x, r) => { const q = b - 3 - 0.10 * Math.abs(x - 11) - 0.35 * R3(Math.round(x * 9), r + 3); return q < 0 ? 0.10 * Math.max(0, Math.sin(b * Math.PI + x * 2)) : Math.min(1, q * 2.4) * (0.5 + 0.5 * Math.abs(Math.cos(Math.PI * (q + 0.3 * R3(Math.round(x * 9), r))))); };
+        const dogs = [runner(1, her, 5.25, b - 0.11), runner(2, her - 1.62, 6.0, b + 0.5), runner(4, her - 2.4, 4.9, b + 0.75), runner(3, her - 3.7, 6.0, b + 0.3)];
+        // [second it goes, along the rail, how high, row] and [kind, beat, from, m/s]
+        const bulbs = BULBS.map(([bt, x, y, r]) => [(b - bt) / BT, [x, y, RAILZ - 0.12 - r * 0.5]]), air = FLUNG.flatMap(([kind, bt, x, y, z, vx, vy, vz], i) => flying(kind, (b - bt) / BT, [x, y, z], [vx, vy, vz], i));
+        const ctx = race(g, env, { cam, later: s < 2.2 ? later : null, t: sh.t, dogs, set: [hats(cam, env.k, { from: -18, to: 22, jump: up, lamps: bulbs.map(([q, p]) => bulbLamp(p, q)).filter(Boolean) })], place: { wild: smooth(1.0, 1.4, s) }, sky: { az: 25, el: 12, r: 10 }, casts: air, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 60 })),
+            extra: ({ S, L }) => { if (!air.length) return []; const H = W.veil(W.shoot(air, cam, { style: 'deco', res: env.k, lamps: [...S.lamps, { dir: [0.2, -0.7, 0.6], color: '#ffc27a', power: 0.7 }], sky: S.sky, mats: Shoes.mats('deco', cam) }), [L]); return H ? [{ far: 1.2, put: (G) => H.put(G) }] : []; },
+            over: (G) => { for (const [q, p] of bulbs) bulb(G, cam, p, q); } });
     });
 
-    // ---- B10 · the photo finish -----------------------------------------------------------------------------
-    // Two prints slapped down on the beat. In each, back → front: the streaks a slit camera makes · 2 · she · the wire of the line · the
-    // print's white margin. Over the second, a red pencil rings her nose.
-    const print = (g, env, w, h, fn, tint) => { g.save(); g.shadowColor = 'rgba(2,4,14,.7)'; g.shadowBlur = 40 * env.k; g.shadowOffsetY = 18 * env.k; g.fillStyle = '#f6ecd4'; g.fillRect(-w / 2 - 34, -h / 2 - 34, w + 68, h + 68); g.restore(); g.save(); g.beginPath(); g.rect(-w / 2, -h / 2, w, h); g.clip(); fn(); g.globalCompositeOperation = 'multiply'; g.fillStyle = tint; g.fillRect(-w / 2, -h / 2, w, h); g.restore(); };
-    Film.add('B10', (g, s, sh, env) => {
-        const b = beatOf(sh), k2 = b >= 2, slap = (at) => 1 + 0.22 * (1 - out(at, at + 0.28, b));
-        g.save(); Motion.cam(g, env, 800, 450, 1.03 + 0.02 * b / 4, 0); g.save(); g.scale(1, 1.05); runWall(g, wall(env, 'night', NIGHTWALL), 300 + s * 260, -20); g.restore(); fan(g, env, 800, 470, b * 0.08, 0.75, 1.15);
-        const pic = (K, nx, gy, pose, pose2, gap, crop, crop2, k) => {   // nx: where her nose is; the wire goes through it
-            g.save(); g.translate(-800, -470); runWall(g, wall(env, 'grey', GREYWALL), 520, -20); g.restore();
-            byNose(g, rival(2, 0, k, { pose: pose2, o: { crop: crop2 } }), nx - gap * K, gy - 34 * K, K * 0.94); byNose(g, her(0, k, { pose, o: { crop } }), nx, gy, K);
-        };
-        const wire = (x, h) => { g.fillStyle = '#0a0f26'; g.fillRect(x - 4.5, -h, 9, 2 * h); g.fillStyle = '#fff6de'; g.fillRect(x - 1.6, -h, 3.2, 2 * h); };
-        if (b < 2.3) { g.save(); g.translate(780, 452); g.rotate(-0.045); g.scale(slap(0), slap(0)); print(g, env, 1180, 640, () => { pic(3.0, 318, -70, 'flight', 'reach', 46, undefined, undefined, 3); wire(320, 400); }, '#d8d2c0'); g.restore(); }
-        if (k2) { g.save(); g.translate(830, 462); g.rotate(0.05); g.scale(slap(2), slap(2)); print(g, env, 1120, 660, () => { pic(8.4, 216, 60, 'flight', 'reach', 30, FACE6, FACE6, 8.6); wire(220, 400); }, '#e6d2b4');
-            const q = smooth(2.9, 3.55, b); if (q > 0) { g.strokeStyle = '#d3141c'; g.lineCap = 'round'; for (const [w, a, o] of [[13, 0.85, 0], [6, 0.6, 5]]) { g.lineWidth = w; g.globalAlpha = a; g.beginPath(); for (let i = 0; i <= 60 * q; i++) { const h = -2.2 + i / 60 * 6.9, r = 1 + 0.05 * Math.sin(h * 2 + 1) + i * 0.0012; const x = 190 + Math.cos(h) * 168 * r + o, y = 56 + Math.sin(h) * 128 * r + o * 0.6; i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); } g.globalAlpha = 1; }
-            g.restore(); }
-        g.restore(); flash(g, hit(b, 0, 6) + hit(b, 2, 6)); paper(g, env);
-    });
-
-    // ---- B16 · thrown out like shots ----------------------------------------------------------------------
-    // Side on. Back → front: night, white disc, stand · sand in straight furrows · then lane by lane, 4 to 1: the box behind her gate, she
-    // or the rival, the gate, the sand it throws · air lines · paper
-    const fieldPlate = (env) => plate('field', env, (A, s, box) => {
-        const g = s.g, HZ = 352; D.sky(A, s, { horizon: HZ, disc: { x: 1120, y: 250, r: 230 } });
-        const cut = (q) => q.arc(1120, 262, 196, 0, 7), mb = [920, 60, 400, 400]; g.fillStyle = '#d9dcd2'; g.beginPath(); cut(g); g.fill(); A.spray(s, A.pool(1190, 170, 260, { p: 0.9 }), { color: '#fffaf0', cut, box: mb, grain: 0.35 }); A.spray(s, A.fade(0, 440, 0, 160, 1, 0), { color: '#5f86a8', cut, box: mb, grain: 0.5 });
-        g.fillStyle = '#0b1430'; g.fillRect(-48, 268, 1696, 90); const R = Motion.rng('field'); for (let r = 4; r >= 0; r--) { g.fillStyle = mix('#0a1230', '#1a2a56', r / 4); g.fillRect(-48, 282 + (4 - r) * 13, 1696, 14); for (let x = -40; x < 1660; x += 13 + 8 * R()) { const t = R(), y = 282 + (4 - r) * 13; g.globalAlpha = 0.4 + 0.5 * t; g.fillStyle = mix('#7a4d28', '#ffe2a6', t); g.beginPath(); g.moveTo(x - 9, y); g.quadraticCurveTo(x, y - 6, x + 9, y); g.quadraticCurveTo(x, y + 2, x - 9, y); g.fill(); g.fillStyle = '#16203f'; g.beginPath(); g.ellipse(x, y - 2, 5, 5.4, 0, Math.PI, 0); g.fill(); } } g.globalAlpha = 1;
-        g.fillStyle = '#0d1a3d'; g.fillRect(-48, 344, 1696, 34); for (const [y, h, c] of [[347, 5, '#ffe2a0'], [356, 3, '#c78a37'], [363, 2, '#7d5426']]) { g.fillStyle = c; g.fillRect(-48, y, 1696, h); }
-        A.per(s, [-48, 376, 1696, 572], (x, y, o, ix, iy) => { const z = 200 / (y - 330), c = z / 0.34 + 20, i = Math.floor(c), u = 1 - (c - i), e = A.dot(ix, iy, 81), dz = z * z / 200 / A.k; let t = lerp(0.86, 0.4, 1 - Math.exp(-u * 2.5)) + 0.1 * (D.hash(i, 5, 9) - 0.5) + (e - 0.5) * 0.26 * smooth(0.05, 0.35, u) * smooth(0.98, 0.5, u); const f = fract(z / 0.045), vis = 1 - smooth(0.12, 0.4, dz / 0.045); t += 0.09 * vis * (f < 0.24 ? 1 - f * 7 : -0.6 + f) + 0.1 * (noise(x * 0.6, y, 31) - 0.5) + (noise(x * 0.004 / z, i * 7.7, 55) - 0.5) * 0.2; const L = 0.4 + 0.72 * Math.exp(-(((x - 980) / 760) ** 2) - ((y - 640) / 300) ** 2); D.SAND(t * (0.26 + 0.82 * L), o); return 1; }, 7);
-    });
-    // one box from the side: its long wall runs out of the frame at the left; (0, 0) is the foot of its gate
-    const sidePlate = (env, n) => plate('side' + n, env, (A, s, box) => {
-        const g = s.g, w = poly([[-760, -26], [-760, -236], [-10, -236], [0, -226], [0, 0], [-760, 0]]), top = poly([[-760, -262], [30, -262], [0, -236], [-760, -236]]);
-        g.fillStyle = '#101f45'; g.beginPath(); w(g); g.fill(); A.spray(s, A.edge(w, 70, [0, -1], 0.95), { color: '#4e7ea6', grain: 0.5, box, cut: w }); A.spray(s, A.fade(0, 0, 0, -120, 0.85, 0), { color: '#a86a2a', grain: 0.55, box, cut: w }); A.spray(s, A.fade(-600, 0, -160, 0, 0.8, 0), { color: '#070d22', grain: 0.5, box, cut: w });
-        g.fillStyle = '#8fb0c4'; g.beginPath(); top(g); g.fill(); A.spray(s, A.fade(-420, 0, 40, 0, 0.95, 0), { color: '#1d3a68', grain: 0.5, box, cut: top });
-        for (const [y, h, c] of [[-206, 5, '#ffe2a0'], [-196, 3, '#c78a37'], [-187, 2, '#7d5426'], [-22, 4, '#e6ab41']]) { g.fillStyle = c; g.fillRect(-760, y, 752, h); }
-        for (let x = -700; x < -40; x += 34) { g.fillStyle = 'rgba(5,9,26,.55)'; g.fillRect(x, -60, 20, 7); g.fillStyle = 'rgba(160,190,210,.5)'; g.fillRect(x, -53, 20, 1.6); }
-        enamel(A, s, -120, -122, 44, n); D.tube(A, s, [[-6, 4, 11], [-6, -262, 11]]); D.tube(A, s, [[34, 14, 11], [34, -276, 11]]); D.tube(A, s, [[-14, -262, 7], [42, -276, 7]]);
-    }, [-764, -300, 830, 322], n);
-    const gateSide = (env) => plate('gateside', env, (A, s) => { for (let i = 0; i < 5; i++) { const u = i / 4; D.tube(A, s, [[-2 + 34 * u, 2 + 11 * u, 3.4], [-2 + 34 * u, -250 - 12 * u, 3.4]]); } for (const y of [-6, -126, -246]) D.tube(A, s, [[-4, y, 4], [36, y - (y < -200 ? 13 : y < -50 ? 2 : -10), 4]]); }, [-14, -276, 60, 300]);
-    const LANES = [{ n: 4, y: 452, k: 1.0, gx: 760, at: 2.5, lag: 0.55 }, { n: 3, y: 540, k: 1.3, gx: 676, at: 2, lag: 0.3 }, { n: 2, y: 662, k: 1.7, gx: 576, at: 1.5, lag: 0.72 }, { n: 1, y: 838, k: 2.35, gx: 452, at: 1, lag: 0 }];
+    // ---- B16 · another race: the four thrown out like shots ----------------------------------------------------------
+    // Lens: 24 mm, 3.7 m before the boxes on the infield side, a dog's height, still; it turns after them, late.
+    //  0      four crouch behind the bars (the boxes of B01)      0.39 (beat 1)  the four gates fly up      0.42 … 0.56  1, 3, 2, 4 go, each at its own moment: hind legs thrown straight, then the first bound
+    //  0.62 … 1.5  the lens turns after them and is left behind: they pass it close and are gone to the right
+    // Far to near: disc, masts › stand › boxes 4, 3, 2, 1 with their dogs › the gates › 4, 3, 2, 1 on the sand
     Film.add('B16', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), kick = hit(b, 0, 4) + LANES.reduce((q, l) => q + 0.8 * hit(b, l.at, 5), 0);
-        g.save(); Motion.cam(g, env, 800 + 26 * smooth(0.8, 4, b), 450, 1.06 + 0.012 * kick, 0.05); g.translate(5 * kick * Math.sin(b * 41), 7 * kick * Math.cos(b * 37));
-        show(g, fieldPlate(env)); beams(g, env, t);
-        for (const L of LANES) {
-            const { n, y, k, gx, at, lag } = L, down = b < 0.16 ? 1 - b / 0.16 : 0, up = clamp((b - at) / 0.16), lift = -Math.max(down, up) * 300, q = Math.max(0, b - at), go = q * 610 * (1 + 0.16 * q), sp = 1 + (n === 1 ? 0.12 : 0);
-            g.save(); g.translate(gx, y); g.scale(k, k); show(g, sidePlate(env, n)); g.restore();
-            const pose = q <= 0 ? 'crouch' : q < 0.3 ? 'launch' : Cast.GALLOP[Math.floor(fract(q * 1.05 + 0.45) * 8 + 1e-6) % 8], S = n === 1 ? her(0, 2.6, { pose }) : rival(n, 0, 2, { pose });
-            const x = gx + (q <= 0 ? -200 : -170) * k + go * k * 0.72 * sp;
-            if (x < 2100) {
-                Cast.shadow(g, S, x, y + 4 * k, k, { lean: 0.6, lay: -0.13, alpha: 0.6, color: '#170b18' });
-                g.save(); if (q < 0.5) { g.beginPath(); g.rect(gx - 4 * k + (q > 0 ? 0 : 2000), y - 400 * k, 3000, 700 * k); g.clip(); } Cast.put(g, S, x, y, k, { rot: q > 0 && q < 0.5 ? -0.06 : 0, ...(n > 1 ? { tint: ['#0c1a3e', 0.06 * n] } : {}) }); g.restore();
-                if (q > 0) { for (let j = 0; j < 5; j++) { const yy = y - (34 + j * 34) * k, l = clamp(q * 3) * (300 + 160 * ((j * 7) % 3)) * k, a = 0.75 * Math.exp(-q * 0.9), G = g.createLinearGradient(x - 60 * k, 0, x - 60 * k - l, 0); G.addColorStop(0, 'rgba(255,244,214,0)'); G.addColorStop(0.18, `rgba(255,244,214,${a})`); G.addColorStop(1, 'rgba(255,244,214,0)'); g.save(); g.beginPath(); g.rect(gx + 30 * k, 0, 3000, 1000); g.clip(); g.fillStyle = G; g.beginPath(); g.moveTo(x - 60 * k, yy); g.lineTo(x - 60 * k - l * 0.2, yy - 2.6 * k); g.lineTo(x - 60 * k - l, yy); g.lineTo(x - 60 * k - l * 0.2, yy + 2.6 * k); g.fill(); g.restore(); } }
-            }
-            g.save(); g.translate(gx, y + lift * k); g.scale(k, k); for (let i = 0; i < 4; i++) { const m = (up > 0 && up < 1) || down > 0; g.globalAlpha = m ? 0.34 : i ? 0 : up >= 1 ? 0 : 1; if (g.globalAlpha > 0) show(g, gateSide(env), 0, m ? i * 24 : 0); } g.restore();
-            const lb = (b) * 60 / 154; if (b < 1) { burst(g, 'b16d' + n, gx + 20 * k, y + 6 * k, lb, { n: 90, a0: 0.3, a1: 2.8, v: 230 * k, g: 900 * k, size: 0.5 * k }); puff(g, env, n, gx + 20 * k, y - 20 * k, (90 + 200 * lb * 2) * k, 0.8 * (1 - b)); }
-            if (q > 0) { const u = q * 60 / 154; burst(g, 'b16' + n, gx + 90 * k, y + 4 * k, u, { n: 300, a0: 1.9, a1: 3.1, v: 520 * k, g: 900 * k, size: 0.62 * k }); for (let j = 0; j < 3; j++) puff(g, env, n + j, gx + (60 + 90 * j + 120 * u) * k, y - (30 + 50 * u) * k, (110 + 260 * u) * k, 0.9 * (1 - q * 0.75)); if (q > 0.4) burst(g, 'b16r' + n, x - 150 * k, y, fract(q * 1.05 + 0.6) * 0.39, { n: 140, drift: 700 * k, v: 420 * k, g: 900 * k, size: 0.5 * k }); }
-        }
-        air(g, s, 'b16', 8, { a: 0.4 * smooth(1, 1.4, b) }); g.restore(); flash(g, 0.55 * hit(b, 0, 9)); paper(g, env);
+        const b = s * BT, go = 0.39 + 0.0, up = s < go ? Stadium.dropped(s) : Stadium.thrown(s - go), at = (s) => W.look([-36.3, 0.52, 3.12], [-39.0 + 6.4 * smooth(0.62, 1.62, s), 0.80 - 0.1 * smooth(0.6, 1.5, s), 0.35 - 0.7 * smooth(0.6, 1.5, s)], { mm: 24, roll: -0.03 }), cam = at(s), later = at(s + SHUT);
+        const dogs = [4, 3, 2, 1].map((n) => { const x = Stadium.box(n), t0 = go + 0.03 + [0, 0, 0.1, 0.05, 0.14][n], a = s - t0, T = Moves.T.explode; if (a <= 0) { const P = Moves.crouched(s + n); return { n, s: x.s, lane: x.lane, p: x, P }; } if (a < T) { const P = Moves.explode(a / T), p = Moves.at(x, P); return { n, s: p.x, lane: x.lane, p, P }; } const d = 292 * W.UNIT + (a - T) * VEL * 0.92, u = 0.9 + (a - T) * BT * 0.92; return runner(n, x.s + d, x.lane, u); });
+        race(g, env, { cam, later, t: sh.t, dogs, place: { gate: up }, sky: { az: -30, el: 13, r: 11 } });
     });
 
-    // ---- B25 · beside her feet -----------------------------------------------------------------------------
-    // back → front: the wall of light, low · sand that streams · shadows · her legs · sand in sheets · grains on the lens · paper
-    const LEGS = [0, 40, 430, 212];
+    // ---- B10 · photo finish ----------------------------------------------------------------------------------------
+    // Two bulbs, two pictures: time stands, only the lens goes on a little through what hangs in the air. Her nose is on the wire; 2's is not.
+    //  0      the bulb: a white frame, two pale ones, and the first print: 35 mm, square to the line, the four of them, hats in the air
+    //  beat 2 (0.78 s)  the second: 75 mm, the two heads and the wire between their noses   beat 3  the judge's red pencil goes round it
+    // Far to near: roof › crowd › rail › 3 › 4 › 2 › she › the wire (in her plane) › grains › the margin of the print, the pencil
+    // Silver on cream paper: the lights keep their drawing, the shadows are the blue of the ink; only the red of jacket 1 is left
+    function silver(g, k = 1) {
+        const c = g.canvas, im = g.getImageData(0, 0, c.width, c.height), O = im.data, T = Array.from({ length: 256 }, (_, i) => { const v = i / 255, e = smooth(0.03, 0.72, v) * 0.93 + 0.07 * v; return e < 0.5 ? [10, 14, 34].map((a, q) => lerp(a, [126, 112, 100][q], e * 2)) : [126, 112, 100].map((a, q) => lerp(a, [255, 246, 222][q], e * 2 - 1)); });
+        for (let i = 0; i < O.length; i += 4) { const R = O[i], G = O[i + 1], B = O[i + 2], l = Math.min(255, 0.34 * R + 0.56 * G + 0.10 * B) | 0, t = T[l], red = clamp((R - 1.75 * Math.max(G, B)) / 40) * clamp((R - 60) / 40) * clamp((0.24 * R - G + B) / (0.12 * R + 1)); for (let q = 0; q < 3; q++) O[i + q] = lerp(O[i + q], lerp(t[q], [R * 1.05, G * 0.8, B * 0.75][q], red), k); }
+        g.putImageData(im, 0, 0);
+    }
+    // how far forward her nose is: [x, y, z]
+    const tip = (d) => { const [{ g: { p }, M }] = bodyOf(d); let b = [-1e9, 0, 0]; for (let i = 0; i < p.length; i += 3) { const y = M[3] * p[i] + M[4] * p[i + 1] + M[5] * p[i + 2] + M[10], x = M[0] * p[i] + M[1] * p[i + 1] + M[2] * p[i + 2] + M[9]; if (y > 0.4 && x > b[0]) b = [x, y, M[6] * p[i] + M[7] * p[i + 1] + M[8] * p[i + 2] + M[11]]; } return b; };
+    const B10 = (s) => { const two = s >= 2 / BT, q = two ? s - 2 / BT : s, e = 1 - Math.exp(-q * 2.2); return { two, q, cam: two ? W.look([10.02 - 0.12 * e, 0.62, -0.52 - 0.07 * e], [9.92 - 0.12 * e, 0.62, -1.75], { mm: 42 }) : W.look([9.95 - 0.30 * e, 0.60, 0.75 - 0.12 * e], [9.40 - 0.08 * e, 0.66, -1.75], { mm: 30 }) }; };
+    Film.add('B10', (g, s, sh, env) => {
+        const { two, q, cam } = B10(s), t = Song.B(11.5), b = 3.02, u = 2.9, her = 10 - tip(runner(1, 0, 5.25, u))[0], up = (x, r) => { const h = R3(Math.round(x * 9), r + 3); return 0.35 + 0.65 * h; };
+        const dogs = [runner(1, her, 5.25, u), runner(2, her - 1.62, 6.0, u + 0.61, { paint: { light: 2.6 } }), runner(4, her - 2.4, 4.9, u + 0.86, { paint: { light: 1.2 } }), runner(3, her - 3.7, 6.0, u + 0.4)], air = [['boater', 0.35, 9.4], ['fedora', 0.5, 10.5], ['top', 0.42, 8.6], ['boater', 0.6, 11.1]].flatMap(([kind, a, x], i) => flying(kind, a, [x, 2.2, RAILZ], [0.3 * (i - 1.5), 4.2, 2.2], i));
+        race(g, env, { cam, t, dogs, set: [hats(cam, env.k, { from: 4, to: 16, x: 10, jump: up, glow: 0.85, lamps: [bulbLamp([10.2, 2.12, RAILZ - 0.12], 0.085)] })], place: { wild: 1 }, sky: { az: 25, el: 12, r: 10 }, casts: air, under: (G) => dogs.forEach((d) => grains(G, cam, d, t, { n: 110 })),
+            extra: ({ S, L }) => { const H = W.veil(W.shoot(air, cam, { style: 'deco', res: env.k, lamps: S.lamps, sky: S.sky, mats: Shoes.mats('deco', cam) }), [L]); return H ? [{ far: 3, put: (G) => H.put(G) }] : []; },
+            over: (G) => {
+                silver(G); const flash = q < 0.03 ? 1 : 0.85 * Math.exp(-q * 13), h = Deco.hash, n = [10, -1.75], top = cam.at(n[0], 3.2, n[1]), low = cam.at(n[0], 0, n[1]);
+                // the wire of the camera's slit, a hair across the whole print, light where the print is dark
+                G.save(); G.globalCompositeOperation = 'difference'; G.strokeStyle = 'rgba(225,215,195,.9)'; G.lineWidth = two ? 2.6 : 1.8; G.beginPath(); G.moveTo(top[0] + (top[0] - low[0]) * 0.3, -10); G.lineTo(low[0] - (top[0] - low[0]) * 0.3, 910); G.stroke(); G.restore();
+                // the judge's pencil: round her nose in one stroke that overshoots, wax on paper
+                if (two && q > 1 / BT - 0.12) { const T = tip(dogs[0]), m = cam.at(T[0] - 0.02, T[1], T[2]), k = ease(0, 1, (q - 1 / BT + 0.12) / 0.34), N = 150, R = [118, 88]; for (let i = 0; i < N * k; i++) { const a = -2.3 + i / N * 7.3, r = 1 + 0.10 * Math.sin(a * 0.5 + 1) + 0.05 * (i / N), x = m[0] + 4 + R[0] * r * Math.cos(a), y = m[1] + R[1] * r * Math.sin(a + 0.12), w = 7 * (0.75 + 0.35 * Math.sin(a * 1.5 + 2)) * (i < 6 ? i / 6 : 1); for (let j = 0; j < 9; j++) { const e = h(i, j, 5) * TAU, d = Math.sqrt(h(i, j, 6)) * w; G.globalAlpha = 0.35 + 0.6 * h(i, j, 8); G.fillStyle = h(i, j, 9) > 0.3 ? '#cf2a22' : '#a3161a'; G.beginPath(); G.ellipse(x + d * Math.cos(e) * 0.7, y + d * Math.sin(e) * 0.7, 2.4 * h(i, j, 10) + 0.7, 1.4, a + 1.57, 0, 7); G.fill(); } } G.globalAlpha = 1; }
+                // the margin of the print
+                G.fillStyle = '#f6edd8'; G.beginPath(); G.rect(0, 0, 1600, 900); G.roundRect(30, 30, 1540, 840, 5); G.fill('evenodd'); G.strokeStyle = 'rgba(20,18,34,.55)'; G.lineWidth = 1.4; G.beginPath(); G.roundRect(30, 30, 1540, 840, 5); G.stroke();
+                G.fillStyle = `rgba(255,250,235,${flash})`; G.fillRect(0, 0, 1600, 900);
+            } });
+    });
+
+    // ---- B25 · the lens skims the sand beside her feet ---------------------------------------------------------------
+    // Lens: 24 mm, fourteen centimetres off the sand, a metre and a half behind her nose and inside her, running with her: what flies from her hind feet comes at it.
+    //  0      she is in the air, 3 and 2 at the left      each beat  fore feet, hind feet, the push (clods), the long flight      1.54  cut on a push
+    // Far to near: sky, mast › the stand and its roof › 2, 3 › she, her shadow › clods and grains
+    const B25 = (s) => { const q = -34 + s * VEL, [a, b] = rumble(s, 0.5); return { s: q, cam: W.look([q - 1.42, 0.14 + b, 1.12], [q + 0.0, 0.36 + b + a, 0.46], { mm: 24, roll: -0.05 }) }; };
     Film.add('B25', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), u = sh.u, K = 5.6, X = lerp(420, 1130, smooth(0.1, 3.6, b)), Y = 740;
-        g.save(); Motion.cam(g, env, 800, 450, 1.07, -0.05); g.translate(0, 9 * pulse(b, 8));
-        g.save(); g.translate(0, -430); g.scale(1, 1.06); runWall(g, wall(env, 'night', NIGHTWALL), s * 6400); g.restore();
-        lit(g, () => { const G = g.createRadialGradient(1080 - 260 * u, 420, 0, 1080 - 260 * u, 420, 460); G.addColorStop(0, 'rgba(244,184,84,.95)'); G.addColorStop(0.45, 'rgba(214,130,44,.55)'); G.addColorStop(1, 'rgba(120,60,20,0)'); g.fillStyle = G; g.fillRect(-200, -200, 2000, 720); });
-        g.save(); g.beginPath(); g.rect(-300, 506, 2300, 700); g.clip(); g.translate(0, 0); g.save(); g.translate(0, 506 - 376 * 1.15); g.scale(1.15, 1.15); g.drawImage(fieldPlate(env).c, 0, Math.round((376 + 48) * env.k), Math.round(1696 * env.k), Math.round(570 * env.k), -120, 376, 1696, 570); g.restore();
-        for (const p of RUSH) { const d = 0.12 + 0.88 * p.u, y = 506 + 400 * d ** 1.7, v = 5200 * d, S = 2600, x = 2000 - ((p.X * 1000 + 5000 + s * v) % S), l = (260 + 900 * p.l) * (0.4 + d); poly2(g, [[x, y], [x + l * 0.3, y - p.w * d * 1.4], [x + l, y], [x + l * 0.3, y + p.w * d * 1.4]], p.c, 0.35 + p.a * 0.6); }
-        g.restore();
-        const S = her(t, 5, { o: { crop: LEGS, muzzle: 0 } });
-        Cast.shadow(g, her(t, 1.4, {}), X, Y + 10, K, { lean: 0.7, lay: -0.09, alpha: 0.7, color: '#170b18', blur: 3 });
-        Cast.put(g, S, X, Y, K);
-        // forefeet land on the beat, hind feet push just before the next: sand flies back from each
-        for (let n = -1; n <= 4; n++) for (const [off, dx, pw, sd] of [[0.02, 760, 0.7, 'f'], [0.14, 900, 0.8, 'g'], [0.66, -60, 1, 'h'], [0.8, -260, 1.25, 'k']]) { const q = (b - n - off) * 60 / 154; if (q < 0 || q > 0.9) continue; const x = X + dx * 0.98 - 2300 * q * 0.35, y = Y + 16; puff(g, env, n + 5, x - 900 * q, y - 90 * q, (150 + 900 * q) * pw, 0.9 * (1 - q * 2.2)); burst(g, 'b25' + sd + (n & 1), x + 700 * q * 0.3, y, q, { n: 420, a0: 1.5, a1: 3.05, v: 1150 * pw, g: 2200, drift: 900, size: 0.8 * pw }); }
-        // and on the lens
-        const LENS = once('lens', () => { const R = Motion.rng('b1-lens'); return Array.from({ length: 70 }, () => ({ a: -2.7 + 2.2 * R(), v: 0.5 + R(), t: (R() * 3) | 0, w: R(), r: 2 + 7 * R() ** 3, c: (R() * 5) | 0 })); });
-        for (const p of LENS) { const q = b - 0.8 - p.t - p.w * 0.35; if (q < 0 || q > 0.7) continue; const f = q / 0.7, x = 330 + Math.cos(p.a) * p.v * 1700 * f + 500 * f, y = 760 + Math.sin(p.a) * p.v * 1300 * f + 500 * f * f, r = p.r * (0.3 + 2.4 * f); const c = TONES[p.c], an = Math.atan2(Math.sin(p.a) * p.v * 1300 + 1000 * f, Math.cos(p.a) * p.v * 1700 + 500); g.save(); g.translate(x, y); g.rotate(an); g.scale(3.2, 1); const G = g.createRadialGradient(0, 0, 0, 0, 0, r); G.addColorStop(0, rgba(c, 0.95)); G.addColorStop(0.65, rgba(c, 0.85)); G.addColorStop(1, rgba(c, 0)); g.fillStyle = G; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.restore(); }
-        air(g, s, 'b25', 6, { y0: 480, a: 0.4, speed: 9000, k: 2 }); g.restore(); paper(g, env);
+        const { s: q, cam } = B25(s), later = B25(s + SHUT).cam, b = s * BT, dogs = [runner(1, q, 2.9, b), runner(2, q - 0.9, 4.2, b + 0.3), runner(3, q + 0.4, 5.3, b + 0.55), runner(4, q - 1.7, 6.2, b + 0.8)];
+        race(g, env, { cam, later, t: sh.t, dogs, sky: { az: -30, el: 14, r: 9 }, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 120 })) });
     });
 
-    // ---- B28 · out of the box behind her head ---------------------------------------------------------------
-    // back → front: the straight (sky, disc, stands, sand) · the hare on its rail · the others · she, from behind · the box's frame and walls ·
-    // the gate · her head and shoulders, near · light between the bars · paper
-    const BACKHEAD = () => ({
-        name: 'backHead', box: [-130, -50, 260, 330], at: [0, 0], cell: 0.8, mats: { inner: '#c08a78' },
-        parts: [
-            { n: 'neck', p: [[-24, 44], [0, 36], [24, 44], [29, 68], [35, 90], [44, 108], [58, 122], [32, 132], [0, 136], [-32, 132], [-58, 122], [-44, 108], [-35, 90], [-29, 68]], flat: 0.12, soft: [[0, 44, 16]], bumps: [[-14, 92, 4, 30, 0.2, 3], [14, 92, 4, 30, -0.2, 3], [0, 96, 3.4, 30, 0, -2.6]] },
-            { n: 'jacket', mat: JK[1], p: [[0, 104], [30, 108], [60, 122], [86, 148], [102, 184], [110, 226], [110, 300], [-110, 300], [-110, 226], [-102, 184], [-86, 148], [-60, 122], [-30, 108]], flat: 0.1, bumps: [[-50, 168, 20, 46, 0.3, 5], [50, 168, 20, 46, -0.3, 5], [0, 200, 6, 70, 0, -4]] },
-            // small ears, half up and folded over at the tip
-            { n: 'earL', mat: 'cap', p: [[-8, 6], [-14, -5], [-23, -15], [-33, -21], [-43, -20], [-50, -12], [-53, -1], [-49, 5], [-44, 0], [-39, 1], [-35, 11], [-28, 22], [-16, 26]], flat: 0.25, soft: [[-16, 16, 13]], bumps: [[-28, -4, 7, 15, -0.7, 3.4], [-47, -8, 4, 9, 0.3, 2.6]] },
-            { n: 'earR', mat: 'cap', p: [[8, 6], [15, -6], [25, -17], [35, -24], [45, -24], [52, -17], [56, -6], [53, 1], [47, -4], [41, -2], [36, 10], [28, 22], [16, 26]], flat: 0.25, soft: [[16, 16, 13]], bumps: [[30, -6, 7, 16, 0.7, 3.4], [50, -11, 4, 9, -0.3, 2.6]] },
-            { n: 'skull', p: [[0, -6], [11, -4], [20, 4], [26, 18], [28, 34], [26, 50], [19, 64], [9, 73], [0, 75], [-9, 73], [-19, 64], [-26, 50], [-28, 34], [-26, 18], [-20, 4], [-11, -4]], flat: 0.05, soft: [[0, 66, 18]], cap: [[[-46, -14], [-6, -14], [-4, 14], [-7, 38], [-16, 56], [-24, 70], [-46, 66]], [[46, -14], [6, -14], [4, 14], [7, 38], [16, 56], [24, 70], [46, 66]]], bumps: [[0, 20, 3.4, 26, 0, 3.4], [-15, 44, 8, 16, 0.2, 2], [15, 44, 8, 16, -0.2, 2]] },
-        ],
-        marks: [{ line: [[-28, 44], [-18, 54], [0, 58], [18, 54], [28, 44]], w: 4.6, c: '#2a120e', belly: 0.2 }, { line: [[-27, 42.4], [-18, 52.2], [0, 56], [18, 52.2], [27, 42.4]], w: 1.1, c: '#a8653a', a: 0.9, belly: 0.3 }, { fill: [[-4.4, 54], [4.4, 54], [4.4, 61], [-4.4, 61]], c: 'gold' }, { line: [[-62, 125], [-34, 111], [0, 106], [34, 111], [62, 125]], w: 3, c: 'cream', belly: 0.2 }],
-    });
-    // the mouth of the box from inside: walls, ceiling and floor in perspective round an opening of 640 × 560 (its middle at 0, 0)
-    const mouthPlate = (env) => plate('mouth', env, (A, s, box) => {
-        const g = s.g, o = [[-320, -300], [320, -300], [320, 260], [-320, 260]], q = 2.55, O = o.map(([x, y]) => [x * q, y * q]); g.fillStyle = '#060a18'; g.fillRect(...box);
-        [[0, 1, '#0d1838', '#3f6d95'], [1, 2, '#101d44', '#8a5a2c'], [2, 3, '#1a1420', '#c78a37'], [3, 0, '#0b1430', '#8a5a2c']].forEach(([a, b, c, e], i) => { const f = poly([o[a], o[b], O[b], O[a]]); g.fillStyle = c; g.beginPath(); f(g); g.fill(); const M = [(o[a][0] + o[b][0]) / 2, (o[a][1] + o[b][1]) / 2], N = [M[0] * 1.75, M[1] * 1.75]; A.spray(s, (p) => { const G = p.createLinearGradient(M[0], M[1], N[0], N[1]); G.addColorStop(0, 'rgba(0,0,0,.85)'); G.addColorStop(0.35, 'rgba(0,0,0,.35)'); G.addColorStop(1, 'rgba(0,0,0,0)'); p.fillStyle = G; p.fillRect(...box); }, { color: e, grain: 0.55, cut: f, box: [box[0], box[1], box[2], box[3]] });
-            for (let j = 1; j < 5; j++) { const u = 1 + 0.16 * j * (1 + j * 0.24), P = (k) => [o[k][0] * u, o[k][1] * u]; g.strokeStyle = 'rgba(4,7,18,.7)'; g.lineWidth = 3 * u; g.beginPath(); g.moveTo(...P(a)); g.lineTo(...P(b)); g.stroke(); g.strokeStyle = 'rgba(150,180,200,.28)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(P(a)[0] * 1.006, P(a)[1] * 1.006); g.lineTo(P(b)[0] * 1.006, P(b)[1] * 1.006); g.stroke(); } });
-        g.save(); g.globalCompositeOperation = 'destination-out'; g.fillRect(-320, -300, 640, 560); g.restore();
-        for (const x of [-330, 330]) D.tube(A, s, [[x, -316, 14], [x, 272, 14]]); D.tube(A, s, [[-344, -312, 14], [344, -312, 14]]);
-    }, [-860, -800, 1720, 1500]);
-    const bigGate = (env) => plate('biggate', env, (A, s) => { for (let i = 0; i < 7; i++) { const x = -270 + i * 90; D.tube(A, s, [[x, -300, 10], [x, 262, 10]]); } for (const y of [-290, -20, 252]) D.tube(A, s, [[-322, y, 12], [322, y, 12]]); }, [-330, -310, 660, 590]);
-    // gathered in the air, seen from behind: the hocks out and drawn up, the feet under her, the forepaws folded between them (made from away3)
-    const away2t = (o) => { const d = Galga.D.away3(o), side = (x) => (x < 0 ? -1 : 1), hind = (n) => (q) => { const i = n === 'hindL' ? -1 : 1, v = q[1]; return v < 128 ? [q[0] + i * 2 * smooth(100, 128, v), v, ...q.slice(2)] : [q[0] + i * (2 + 3.5 * Math.sin(Math.PI * clamp((v - 128) / 62)) - 6 * smooth(160, 198, v)), 128 + (v - 128) * 0.74, ...q.slice(2)]; }, fore = (q) => (q[1] < 116 ? q : [q[0] - side(q[0]) * 3 * smooth(150, 200, q[1]), 116 + (q[1] - 116) * 0.66, ...q.slice(2)]);
-        const f = (n) => (/^hind/.test(n) ? hind(n) : /^fore/.test(n) ? fore : (q) => q); return { ...d, name: 'away2t', parts: d.parts.map((p) => ({ ...p, p: p.p.map(f(p.n)), ...(p.bumps ? { bumps: p.bumps.map(f(p.n)) } : {}), ...(p.soft ? { soft: p.soft.map(f(p.n)) } : {}) })), marks: d.marks.map((m) => (m.fill ? { ...m, fill: m.fill.map(fore) } : m.dot ? { ...m, dot: fore(m.dot) } : m.line ? { ...m, line: m.line.map(fore) } : m)) }; };
-    const away = (n, b, lag, k = 2.2) => { const u = fract(b + lag), p = u < 0.42 ? 'away1' : u < 0.78 ? 'away3' : 'away2'; const o = { jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n] }; return p === 'away3' ? Cast.dog('deco', once('away2t' + n, () => away2t(o)), { k }) : Cast.dog('deco', p, { k, pose: o }); };
+    // ---- B28 · out of the box, from behind her head ------------------------------------------------------------------
+    // One lens from the dark of the box to the whole track: 20 mm, a hand over her loins; it leaves later than she does, falls behind and catches up.
+    //  0      she waits low in the stripes of light between the bars, shaking      beat 1 (B34)  the gate is thrown up and she is gone under it
+    //  1.2    the lens comes out: the track, the stand at the left, three more backs at her left, the sand they throw flies at us     1.2 … 3.1  it gains on her, stride by stride, the hare always ahead, over there on its rail
+    // Far to near: disc › stand, far bend › hare › 4, 3, 2 › she › the sand from her hind feet › the padded walls, the gate over us
+    const B28 = (() => {
+        const go = 0.39, T = Moves.T.explode, D0 = 292 * W.UNIT, run = (n, s) => { const x = Stadium.box(n), a = s - go - [0, 0, 0.09, 0.05, 0.13][n], q = a - T, v = VEL * (n === 1 ? 1 : 0.995); if (a <= 0) return { n, s: x.s, lane: x.lane, p: x, P: Moves.crouched(s + n), d: 0 }; if (a < T) { const P = Moves.explode(a / T), p = Moves.at(x, P); return { n, s: p.x, lane: x.lane, p, P, d: p.x - x.x }; } const d = D0 + v * q; return { ...runner(n, x.s + d, x.lane, 0.9 + q * BT * v / VEL), d }; };
+        const lens = (s) => { const x = Stadium.box(1), late = lerp(0.17, 0.095, smooth(0.9, 2.9, s)), d = run(1, s - late * smooth(go, go + 0.3, s)).d, k = smooth(go + 0.1, go + 0.9, s), [a, b] = rumble(s, k), X = x.x - 0.36 - 0.65 * k + d; return W.look([X, lerp(0.94, 0.66, k) + b, x.z + 0.05 + 0.14 * k], [X + 3.4, lerp(0.20, 0.62, k) + b + a, x.z - lerp(0.22, 0.62, k)], { mm: lerp(21, 23, k), roll: 0.02 * Math.sin(s * 5) * k }); }; return { run, lens, go };
+    })();
     Film.add('B28', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), G0 = 2, q = Math.max(0, b - G0), up = clamp((b - G0) / 0.17), run = smooth(0, 0.9, q), bank = 0.10 * smooth(1.4, 4.6, q);
-        g.save(); Motion.cam(g, env, 800, 450, 1.08 + 0.1 * (1 - run) + 0.03 * hit(b, G0, 3) + (q > 0 ? 0.012 * pulse(b, 5) : 0), -bank + 0.012 * Math.sin(b * 1.7)); const kick = hit(b, G0, 2.4); g.translate(10 * kick * Math.sin(b * 41), 12 * kick * Math.cos(b * 37));
-        g.save(); g.translate(-60 * smooth(1.5, 6, q), 0); straight(g, env, -(q * 0.3 + 0.05 * q * q)); fan(g, env, 800, 296, b * 0.04, 0.4 + 0.5 * kick);
-        if (q > 0) for (let i = 0; i < 9; i++) { const v = q + i * 0.391, n = Math.floor(v), a = Math.exp(-fract(v) * 7), m = D.hash(i, n, 71) < 0.5 ? -1 : 1, d = 1.15 + 2.6 * D.hash(i, n, 72); if (a > 0.05) D.glint(g, 800 + m * 1000 / d, 330 - (40 + 230 * D.hash(i, n, 73)) / d, 70 / d + 20, a, 0.3); }
-        // the rail of the hare, along the right of the run, and the hare: it goes by on beat 1 and leads from then on
-        const RX = 1.02, rp = (d) => [800 + RX * 420 / d, 332 + 196 / d, 1 / d], hd = b < 1 ? 0.42 : lerp(0.42, 1.06, out(1, 2.5, b)) + 0.16 * smooth(3, 8, b);
-        g.save(); for (let i = 0; i < 34; i++) { const d = 0.3 * 1.13 ** (i + 1 - fract(-q * 1.4 + 100)); const [x, y, k] = rp(d); if (x > 1750) continue; g.fillStyle = '#0a1024'; g.fillRect(x - 5 * k, y - 34 * k, 10 * k, 40 * k); g.fillStyle = '#b9c6cc'; g.fillRect(x - 2 * k, y - 34 * k, 3.4 * k, 40 * k); }
-        for (const [w, c, dy] of [[13, '#070b18', 0], [10, '#8fb0c4', -1], [4.5, '#fffaf0', -3], [3, '#c58a3c', 3.4]]) { const a = rp(0.26), z = rp(12); poly2(g, [[a[0], a[1] + (-34 + dy - w / 2) * a[2]], [z[0], z[1] - 34 * z[2]], [a[0], a[1] + (-34 + dy + w / 2) * a[2]]], c); } g.restore();
-        if (b > 0.7) { const [x, y, k] = rp(hd), S = Cast.dog('deco', 'hareSide', { k: 1.2 }); g.save(); D.slip(g, x - 20 * k, y - 170 * k, -0.2, [[0, 0, 300 * k, 4, 0.5 * (1 - run)]], t); Cast.put(g, S, x, y - 26 * k, 0.95 * k, { sx: 0.8 }); D.glint(g, x, y - 300 * k, 60 * k * (0.6 + 0.4 * Math.sin(t * 23)), 1, 0.12); g.restore(); }
-        // the rivals, then she
-        const SW = 0.2, L = [[4, 1.95, 2.3, 335, 0.55], [3, 1.5, 1.75, -380, 0.3], [2, 1.75, 1.95, -175, 0.72], [1, 2.6, 2.35, 20, 0]];
-        if (q > 0) for (const [n, k0, k1, X, lag] of L) { if (n === 1 && q < SW) continue; const k = (lerp(k0, k1, n === 1 ? smooth(0, 5, q) : clamp((Math.floor(q) + smooth(0, 0.55, fract(q))) / 6)) + (n === 1 ? 0.7 * (1 - out(SW, 1.5, q)) : 0)) * (n === 1 ? 1 : 1 - 0.12 * smooth(1, 5, q)), x = 800 + X * k * 0.95 + (n === 1 ? 24 * Math.sin(b) : 0), y = 332 + 200 * k, st = fract(b + lag); shade(g, x, y, 66 * k, 0.7); puff(g, env, n, x, y - 20 * k - 60 * st * k, (120 + 200 * st) * k, 0.75 * (1 - st)); const [sy, rise] = tuck(b, lag, 0.78, 1, k); Cast.put(g, away(n, b, lag), x, y - rise, k, { sy }); burst(g, 'b28' + n, x, y, st * 0.39, { n: 120, a0: 0.6, a1: 2.5, v: 330 * k, g: 800 * k, size: 0.6 * k }); }
-        g.restore();
-        // the box: we are inside it until the gate flies up, then its walls go past us
-        const W = 1 + 3.2 * inn(0, 1.25, q) * 1.9, gone = q > 1.5;
-        if (!gone) {
-            g.save(); g.translate(800, 440); g.scale(W, W);
-            if (up < 1) { const n = up > 0 ? 4 : 1; for (let i = 0; i < n; i++) { g.globalAlpha = up > 0 ? 0.36 : 1; show(g, bigGate(env), 0, -up * 620 + (up > 0 ? i * 46 : 0)); } g.globalAlpha = 1; }
-            show(g, mouthPlate(env)); g.fillStyle = '#060a18'; for (const r of [[-3000, -3000, 2142, 6000], [858, -3000, 2142, 6000], [-900, -3000, 1800, 2202], [-900, 698, 1800, 2202]]) g.fillRect(...r);
-            // light through the bars, swept by the hare
-            fan(g, env, 0, -110, b * 0.03, 0.5 * (1 - up) + 0.3 * hit(b, 1, 3), 0.95); g.restore();
-            // she breathes, sinks on the third half of the second beat, and goes
-            const sink = smooth(1.35, 1.9, b), Kh = 2.95 * (1 - 0.34 * inn(0, 0.5, q)), hy = 366 + 5 * Math.sin(b * 2.4) + 120 * sink - 260 * out(0, 0.5, q), a = q < SW ? 1 : 0;
-            if (a > 0) Cast.put(g, Cast.dog('deco', once('backhead', BACKHEAD), { k: 3.4 }), 800 + 10 * Math.sin(b * 1.1) + 46 * smooth(0.7, 1.4, b) * (1 - sink), hy, Kh, { alpha: a, rot: 0.05 * smooth(0.7, 1.4, b) * (1 - sink), sy: 1 - 0.05 * sink });
-        }
-        air(g, s, 'b28', 0); g.restore(); flash(g, 0.8 * hit(b, G0, 5) * (b >= G0 ? 1 : 0)); paper(g, env);
+        const { go, run, lens } = B28, cam = lens(s), dogs = [1, 2, 3, 4].map((n) => run(n, s)), hs = -41.5 + s * VEL * 0.97 + 1.2 * smooth(1, 3, s);
+        race(g, env, { cam, later: s > go ? lens(s + SHUT) : null, n: s < 1.3 ? 26 : 13, t: sh.t, dogs, place: { gate: s < go ? 0 : Stadium.thrown(s - go) }, hare: { s: hs, u: s * BT }, sky: { az: 88, el: 9, r: 10 }, under: (G) => dogs.slice(1).forEach((d) => d.u && grains(G, cam, d, sh.t, { later: lens(s + SHUT), n: 60 })), over: (G) => dogs[0].u && grains(G, cam, dogs[0], sh.t, { later: lens(s + SHUT), n: 170 }) });
     });
 
-    // ---- B35 · last over the line ------------------------------------------------------------------------------
-    // back → front: night, stand, sand (the side view) · the white line, the pylon · dust of the others · she · the rail's step · the shoes, who
-    // walk out, one pair after another · paper
-    // The walk of the cast (six drawings, 500 units of ground) with a drawing between each two: twelve, STEP / 2 of ground each
-    const STEP = 500 / 6, walkStep = (n) => { const a = 'walkShoe' + ((n >> 1) + 1); if (!(n & 1)) return Cast.dog('deco', a, { k: 3.2 }); return Cast.dog('deco', once('walk' + n, () => { const A = Galga.D[a](), B = Galga.D['walkShoe' + (((n >> 1) + 1) % 6 + 1)](), mid = (p, q) => p.map((v, i) => (typeof v === 'number' && typeof q?.[i] === 'number' ? (v + q[i]) / 2 : v)), line = (p, q) => (q && p.length === q.length ? p.map((v, i) => mid(v, q[i])) : p);
-        return { ...A, name: 'walkMid' + n, parts: A.parts.map((P, i) => { const Q = B.parts[i]; return { ...P, p: line(P.p, Q.p), ...(P.bumps && Q.bumps ? { bumps: line(P.bumps, Q.bumps) } : {}) }; }), marks: A.marks.length === B.marks.length ? A.marks.map((M, i) => { const N = B.marks[i]; return M.line && N.line ? { ...M, line: line(M.line, N.line) } : M.dot && N.dot ? { ...M, dot: mid(M.dot, N.dot) } : M.fill && N.fill ? { ...M, fill: line(M.fill, N.fill) } : M; }) : [] }; }), { k: 3.2 }); };
+    // ---- B35 · the same line, another night: she is the last -----------------------------------------------------------
+    // The lens of B09, move for move: it runs back before her, brakes at the line, she goes by. But this time what it finds behind her is shoes, and they go.
+    //  0      three rumps go by close, she is behind them, tongue out, her head hanging: as fast as the rest, a stride a beat, and every stride costs her      beat 3 (1.17 s, B46.75)  her nose is on the line
+    //  1.0 … 2.7  along the rail the first pair turns on its heel as she passes, then the next, the next: betting slips fall behind them      1.9 … 2.7  the lens goes in, low, to the last ones that leave
+    // Far to near: the tote's windows › slips › shoes, coats, gown › the public's rail › the wall and the hare's rail › she › 2, 3 › 4, cut by the frame
+    const CROWD = [['oxford', 'chalk', 'coat', 'fedora', 2.5, 2.75], ['pump', 0, 'fur', 'wide', 2.9, 2.85], ['spectator', 'cream', 'camel', 'boater', 3.5, 2.7], ['spatsWhite', 'dress', 'coat', 'top', 3.2, 2.8], ['brogue', 'tweed', 'grey', 'homburg', 4.0, 2.9], ['court', 0, 'wine', 'wide', 4.4, 2.75], ['oxford', 'dress', 'coat', 'homburg', 5.0, 2.85], ['spectator', 'cream', 'grey', 'boater', 4.7, 2.7], ['oxford', 'chalk', 'camel', 'fedora', 5.6, 2.8], ['strap', 0, 'fur', 'wide', 5.2, 2.75], ['oxford', 'dress', 'coat', 'top', 6.0, 2.9]];
+    const COATS = { coat: 'sh.navy', camel: 'sh.camel', grey: 'sh.greyc', fur: 'sh.fur', wine: 'sh.wine' };
+    // a coat is cut wider than the legs in it: the same pose with thighs and knees a little further forward, for the cloth only, or a stride puts a knee through it
+    const roomy = (P) => { const on = (V, F, d) => [V[0] + F[0] * d, V[1], V[2] + F[2] * d]; return { ...P, legs: P.legs.map((L) => ({ ...L, P: on(L.P, L.F, 0.045), K: on(L.K, L.F, 0.055) })) }; };
+    const leaving = (cam, res, b, x0, t) => (S, L) => {
+        const th = CROWD.flatMap(([kd, legs, wear, hat, t0, by], i) => { const her = Shoes.HER[kd], P = Shoes.leave(b - t0, { by, foot: her ? 'court' : 'man' }), X = x0 + i * 0.63 + 0.08 * R3(i, 1), Z = RAILZ - 0.34 - 0.16 * R3(i, 2), A = Math.PI / 2 + 0.3 * (R3(i, 3) - 0.5), at = { x: X, y: 0.5, z: Z, turn: A }, c = Math.cos(A), q = Math.sin(A), o = smooth(-0.1, 0.9, b - t0), wx = X + P.x * c - P.z * q, wz = Z + P.x * q + P.z * c;
+            return [...Shoes.pair(kd, P, { ...at, legs: legs || undefined, seed: i }), ...(her ? Shoes.gown(P, { ...at, hem: 0.12 + 0.2 * R3(i, 4), mat: wear === 'wine' ? 'sh.gown' : 'sh.velvet' }) : Shoes.coat(roomy(P), { ...at, mat: COATS[wear], hem: 0.46 + 0.1 * R3(i, 5), r: 0.088 })), ...Shoes.fan({ look: [wear, hat], i, x: wx, y: 1.93 + 0.05 * (R3(i, 6) - 0.5), z: wz, turn: A + (P.turn ?? 0), up: 0, lean: -0.12 * o, rail: [lerp(-0.48, -0.62, o), lerp(0.30, 0.10, o)] })]; });
+        // two betting slips out of each hand: let go as they turn, they see-saw down to the floor
+        CROWD.forEach((c, i) => { for (const k of [0, 1]) { const e = (b - c[4] - 0.25 - 0.5 * k) / BT; if (e < 0) continue; const h = (q) => R3(i * 2 + k, q + 60), T = 0.95 + 0.5 * h(1), f = Math.min(1, e / T), y = lerp(1.32, 0.506, f), sw = (1 - f) ** 0.3 * (f > 0 ? 1 : 0), a = e * (7 + 3 * h(2)) + 6 * h(3); th.push(...W.put(Props.slip(Math.floor(h(4) * 3), 0.3 + 0.5 * h(5)), { x: x0 + i * 0.63 + 0.12 + 0.10 * k + 0.07 * Math.sin(a) * sw, y: y + 0.02 * Math.cos(a * 2) * sw, z: RAILZ - 0.20 + 0.06 * h(6) + 0.05 * Math.cos(a) * sw, rx: 0.7 * Math.sin(a) * sw, ry: 6 * h(7) + e * 2 * sw, rz: 0.8 * Math.cos(a + 1) * sw })); } });
+        return dusk(W.shoot(th, cam, { style: 'deco', res, fine: 1, lamps: [...sandlight(x0 + 3, 1.15), { at: [x0 + 4, 0.75, -4.2], color: '#ffd79a', power: 0.7, reach: 4 }], sky: UNDER, mats: { ...Props.mats('deco', cam), ...Shoes.mats('deco', cam) } }), cam, 2.3, 1.45, [9, 15, 38], 0.8); void t;
+    };
+    const B35 = (s) => {
+        const T0 = 0.5, T1 = 1.25, go = (e) => (e < T0 ? e : e < T1 ? T0 + (T1 - T0) * ((x) => x - x * x * x + x * x * x * x / 2)((e - T0) / (T1 - T0)) : T0 + (T1 - T0) / 2) * VEL, x = -0.7 + go(s), her = -4.9 + s * VEL, k = smooth(1.0, 1.8, s), k2 = smooth(1.35, 3.2, s), [a, b] = rumble(s, 1 - smooth(1, 1.6, s));
+        return { her, cam: W.look([x + a + 0.9 * k2, 0.55 + b + 0.10 * k2, 0.05 - 2.9 * k2], [Math.min(her + 0.2, x + 1.6), 0.62, -1.75].map((v, i) => lerp(v, [x + 1.5 + 0.7 * k2, 0.95 - 0.12 * k2, -5.4][i], k)), { mm: 24 + 13 * k2, roll: -0.03 * (1 - k) }) };
+    };
     Film.add('B35', (g, s, sh, env) => {
-        const t = sh.t, b = beatOf(sh), u = sh.u;
-        g.save(); Motion.cam(g, env, 800 + 20 * u, 450, 1.05 + 0.03 * u, 0.025);
-        g.save(); g.translate(800, 380); g.scale(1.16, 1.16); g.translate(-890 - 30 * u, -440); show(g, fieldPlate(env)); g.restore();
-        poly2(g, [[950, 395], [972, 395], [1058, 800], [1002, 800]], '#fff6de', 0.92); poly2(g, [[943, 395], [950, 395], [1002, 800], [984, 800]], '#2b1a22', 0.5);
-        g.save(); g.translate(962, 404); g.scale(0.62, 0.62); show(g, pylon(env)); g.restore();
-        // the others went by already: their dust, and the last of them leaving
-        const x3 = 1210 + 900 * b * 0.5; if (x3 < 2000) Cast.put(g, rival(2, t, 1.6, { lag: 0.3 }), x3, 610, 1.25, { tint: ['#4c5570', 0.3] });
-        for (let i = 0; i < 6; i++) puff(g, env, i, 420 + i * 210 + 60 * u, 590 - 22 * (i % 3) - 30 * u, 330 + 60 * u, 0.55 * (1 - 0.5 * u));
-        // half a stride a beat: heavy; over the line on the fourth beat, and there she stops
-        const x = lerp(110, 905, smooth(-0.8, 4.9, b)), done = b > 4.5, S = done ? Cast.dog('deco', 'pant', { number: 1, muzzle: 1, k: 1.8 }) : her(t, 1.8, { per: 0.5, o: { head: { gape: 0.9 } } });
-        Cast.shadow(g, S, x, 676, 1.62, { lean: 0.5, lay: -0.14, alpha: 0.6, color: '#170b18' }); Cast.put(g, S, x, 676, 1.62, { sy: done ? 1 + 0.014 * Math.sin(b * TAU) : 1, rot: done ? 0 : 0.03, tint: ['#4c5570', 0.12] });
-        const st = fract(b * 0.5 + 0.3); puff(g, env, 1, x - 250, 670 - 20 * st, 150 + 160 * st, 0.6 * (1 - st));
-        // the step they stand on
-        const G = g.createLinearGradient(0, 792, 0, 960); G.addColorStop(0, '#2a3f6a'); G.addColorStop(0.12, '#16244c'); G.addColorStop(1, '#070d22'); g.fillStyle = G; g.fillRect(-100, 792, 1800, 260); for (const [y, h, c] of [[790, 6, '#ffe2a0'], [800, 3, '#c78a37'], [880, 2, '#7d5426']]) { g.fillStyle = c; g.fillRect(-100, y, 1800, h); }
-        // three pairs with their backs to her. On a beat each, they go: no turn, real steps, out by the side they look to.
-        const K = 3.5, Yf = 850, near = { mul: ['#8088a8', 0.35] }, far = { mul: ['#5a6288', 0.6] };
-        for (const [heel, dir, at] of [[1130, 1, 1], [236, -1, 3.5]]) {
-            // `heel`: the heel of the hind shoe. The first drawing of the walk that serves: this foot planted, the other just off the ground beside it
-            const n = b < at ? -1 : Math.floor((b - at) * 6 + 1e-6), hip = heel + dir * K * (57 + Math.max(0, n) * STEP / 2);
-            if (n < 0) for (const [o, y] of [[58, 0], [0, 6]]) { const X = heel + dir * (o + 54) * K; shade(g, X, Yf + 2, 230, 0.6); Cast.put(g, Cast.dog('deco', 'shoeOxford', { k: 3.5 }), X, Yf - (o ? 6 : 0), K, { flip: dir < 0, ...(o ? far : near) }); }
-            else if (hip > -900 && hip < 2500) for (const [ph, o] of [[10, far], [4, near]]) { shade(g, hip, Yf + 4, 300, 0.4); Cast.put(g, walkStep((ph + n) % 12), hip, Yf - (o === far ? 6 : 0), K, { flip: dir < 0, ...o }); }
-        }
-        // the heels, on the second beat: each shoe planted for a beat while the leg leans over it, then a step
-        { const q = Math.max(0, b - 2), L = 330, S1 = Cast.dog('deco', 'shoeHeel', { k: 3.5 }), hx = 560 - L * q; for (const i of [1, 0]) { const v = q + (i ? 0.5 : 0) + 0.0, c = Math.floor((v + 1) / 2), f = clamp(v - (2 * c - 1)), sw = v >= 1 ? fract((v - 1) / 2) * 2 : 1.5, going = q > 0 && sw < 1, n = v < 1 ? 0 : Math.floor((v - 1) / 2) + (going ? smooth(0, 1, sw) : 1), x = 640 - i * 190 - n * 2 * L; const lean = clamp((x - 40 - hx) / 1100, -0.27, 0.27), lift = going ? 34 * Math.sin(Math.PI * sw) : 0; if (x < -500) continue; shade(g, x, Yf + 4, 230, 0.6); Cast.put(g, S1, x, Yf - (i ? 8 : 0) - lift, K, { flip: true, rot: q > 0 ? -lean : 0, ...(i ? far : near) }); } }
-        g.restore(); g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.4; g.fillStyle = '#808080'; g.fillRect(0, 0, 1600, 900); g.restore(); paper(g, env);
+        const { her, cam } = B35(s), later = B35(s + SHUT).cam, b = s * BT, u = b - 0.11;
+        const dogs = [runner(1, her, 5.25, u, { P: Moves.heavy(u, { stride: STEP }) }), runner(4, her + 2.3, 4.75, b + 0.35), runner(2, her + 3.0, 6.1, b + 0.8), runner(3, her + 4.2, 5.6, b + 0.1)];
+        race(g, env, { cam, later: s < 2.0 ? later : null, t: sh.t, dogs, set: [hats(cam, env.k, { from: -18, to: 24, jump: () => 0, skip: (x) => x > 9.2 && x < 16.6 }), leaving(cam, env.k, b, 9.5, sh.t)], place: { pack: her + 2.6 }, sky: { az: 25, el: 12, r: 10 }, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 60 })) });
     });
 
-    // ---- B41, B42 · the hit, and the spark ----------------------------------------------------------------------
-    // One place for both, taller than the frame: the hare hangs at (1040, 330); its arm stands on the rail at y = 1090; under the rail the
-    // motor, its cables, and on the ground (y = 2120) the puddle of the orange drink.
-    const HK = 2.6, HUB = [1040, 330], ARMAT = [1040 + 10 * HK, 330 + 276 * HK];
-    // The hare breaking under her: a V, bent at the middle of its back (PIV), the rump up on one side, the shoulders and the head up on the
-    // other. The head keeps its profile, only its nose is dented; the ears are thrown up, long, one of them bent half way; the forelegs drop. a: 0 whole … 1 broken
-    const PIV = [112, 44], BENT = [-40, -125, 330, 300], about = ([x, y], [cx, cy], t) => { const c = Math.cos(t), q = Math.sin(t); return [cx + (x - cx) * c - (y - cy) * q, cy + (x - cx) * q + (y - cy) * c]; };
-    const bendAt = (x, a) => lerp(0.5, -0.5, smooth(90, 136, x)) * a, bendP = (p, a) => about(p, PIV, bendAt(p[0], a));
-    const bentHare = (a) => {
-        const go = (n) => (p) => {   // [x, y, how much it has turned]
-            let q = [p[0], p[1]], t = 0; const spin = (c, r) => { q = about(q, c, r); t += r; };
-            if (n === 'ear') spin([140, 8], 1.05 * a * smooth(150, 128, p[0])); if (/^ear/.test(n)) spin([189, 29], (n === 'ear' ? 1.84 : 2.3) * a);
-            if (/^fore/.test(n)) spin([163, 57], (n === 'fore' ? 0.8 : 1.1) * a * clamp((p[0] - 156) / 26));
-            if (n === 'head' && p[0] > 210) { const D = { 212: [213, 30.5], 222: [217, 40], 228.4: [226, 40.5], 228: [227.5, 48] }[p[0]]; if (D) q = [lerp(p[0], D[0], a), lerp(p[1], D[1], a)]; }
-            const w = /^ear|head/.test(n) ? -0.5 * a : bendAt(q[0], a); return [...about(q, PIV, w), t + w];
-        };
-        return { box: BENT, feet: [], cell: 0.8, parts: D.HARE.parts.map((p) => { const f = go(p.n); return { ...p, p: p.p.map((q) => [...f(q).slice(0, 2), ...q.slice(2)]), soft: p.soft?.map((o) => [...f(o).slice(0, 2), o[2]]), bumps: [...(p.bumps ?? []).map((o) => { const [x, y, t] = f(o); return [x, y, o[2], o[3], o[4] + t, o[5]]; }), ...(p.n === 'body' ? [[107, 36, 3.4, 15, 0.5, -6], [113, 40, 3, 17, 0, 5], [119, 38, 3.4, 15, -0.5, -6], [127, 44, 3, 13, -0.6, 3.4]].map((o) => { const [x, y] = f(o); return [x, y, o[2], o[3], o[4] * a, o[5] * a]; }) : [])] }; }) };
-    };
-    // in chrome, with its jet eye and its mouth, and the seams that opened at the fold
-    const bentC = (env, a) => Store.get(`b1-bent10-${a}-${Math.round(env.k * 1000)}-${VER}`, () => {
-        const r = D.metal(Cast.air, bentHare(a), env.k * HK * 1.25, { sweep: 0.9, red: 0 }), b = r.b, g = r.c.getContext('2d'), H = (x, y) => about([x, y], PIV, -0.5 * a); g.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); g.lineCap = 'round';
-        const e = H(200.5, 35.6), l = H(201.7, 34.5); g.fillStyle = '#05070f'; g.beginPath(); g.ellipse(e[0], e[1], 4.2, 3.1, 0.35 - 0.36 * a, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(l[0], l[1], 1, 0, 7); g.fill();
-        g.strokeStyle = '#0a0d1a'; g.lineWidth = 1; g.beginPath(); g.moveTo(...H(221, 47)); g.quadraticCurveTo(...H(213, 48.6), ...H(206, 46.2)); g.stroke();
-        // the crack at the fold, and the crease of the dented nose
-        const line = (L, w) => { for (const [c, d, k] of [['#05070f', 0, 1], ['#fff3d2', 0.9, 0.45]]) { g.strokeStyle = c; g.lineWidth = w * k; g.lineJoin = 'miter'; g.beginPath(); L.forEach((q, i) => (i ? g.lineTo(q[0] + d, q[1]) : g.moveTo(q[0] + d, q[1]))); g.stroke(); } };
-        line([[112, 30], [114.5, 38], [110, 46], [114, 54], [111, 62]], 1.3 * a); line([[110, 46], [104, 49], [100, 47.5]], 0.8 * a); line([H(210, 29.5), H(212.5, 35), H(209, 40)], 0.8 * a);
-        return r.c;
-    });
-    const STUMP = { box: [-150, -170, 260, 200], feet: [], cell: 1, parts: [{ n: 'blade', p: [[-74, -4], [-58, -26], [-44, -56], [-36, -92], [-33, -122], [-32, -146, 1], [-23, -128, 1], [-17, -152, 1], [-9, -132, 1], [-3, -140, 1], [-2, -94], [2, -60], [8, -30], [16, -7], [-24, -2]], flat: 0.1 }, D.ARM.parts[1]] };
-    const TOPARM = { box: [-60, -290, 110, 120], feet: [], cell: 1, parts: [{ n: 'blade', p: [[-22, -178, 1], [-15, -210], [0, -246], [14, -272], [26, -280], [34, -270], [30, -246], [15, -210], [9, -184, 1], [3, -200, 1], [-4, -180, 1], [-12, -196, 1]], flat: 0.1 }] };
-    const part = (env, name, d, k = HK) => Store.get(`b1-${name}-${Math.round(env.k * 1000)}-${VER}`, () => D.metal(Cast.air, d, env.k * k, { red: 0.1, upright: 0.6 }).c);
-    const SHARDS = [[[-20, -8], [-4, -15], [16, -10], [24, 2, 1], [8, 6], [-10, 12, 1], [-22, 4, 1]], [[-14, -14, 1], [2, -10], [14, -2, 1], [6, 12], [-6, 16, 1], [-10, 2]], [[-26, -3, 1], [-6, -7], [18, -6], [28, 0, 1], [10, 5], [-12, 5]], [[-9, -9], [6, -12, 1], [12, 4], [2, 12, 1], [-11, 6]]].map((p) => ({ box: [-32, -20, 64, 40], feet: [], cell: 0.6, parts: [{ n: 'shard', p, flat: 0.25 }] }));
-    // everything that flies: pieces of wire cage and of chrome. d: way out, v: speed, spin, tumble
-    const PIECES = once('pieces', () => { const R = Motion.rng('b1-pieces'), L = []; for (let i = 0; i < 46; i++) { const wire = i < 24, a = -Math.PI * (0.06 + 0.98 * R()) + (R() < 0.2 ? Math.PI * R() : 0); L.push({ wire, a, v: 0.5 + 0.8 * R(), r: R() * TAU, spin: (R() - 0.5) * 9, tum: 2 + 5 * R(), k: wire ? 1.5 + 2 * R() : 0.8 + 2.2 * R() ** 2, s: i % 4, l: 26 + 40 * R(), bow: 6 + 18 * R(), z: R(), x: (R() - 0.5) * 120, y: (R() - 0.5) * 90 }); } return L.sort((p, q) => p.k - q.k); });
-    // q: seconds of the pieces' own time. They fly out fast, are held by the air, and then hang and sink.
-    function pieces(g, env, q, near, wires) {
-        for (const p of PIECES) { if ((p.k > 2) !== near || (wires && !p.wire)) continue; const r = 560 * p.v * (1 - Math.exp(-q * 5.2)) + 60 * p.v * q, x = (p.wire ? 1210 : 1000) + p.x + Math.cos(p.a) * r * (p.wire ? 1 : 1.35), y = (p.wire ? 190 : 440) + p.y + Math.sin(p.a) * r * 0.62 + 26 * q * q * (0.5 + p.z), rot = p.r + p.spin * (0.32 * (1 - Math.exp(-q * 4)) + 0.085 * q), tu = Math.cos(p.r + p.tum * (0.4 * (1 - Math.exp(-q * 4)) + 0.13 * q)); g.save(); g.translate(x, y); g.rotate(rot); g.scale(p.k, p.k * (p.wire ? 1 : 0.25 + 0.75 * Math.abs(tu)));
-            if (p.wire) { const n = 9, pt = Array.from({ length: n + 1 }, (_, i) => { const u = i / n * 2 - 1; return [u * p.l / 2, p.bow * (1 - u * u) * tu * 0.6 + (i === n ? 3 * tu : 0)]; }), l = [Math.cos(-1.05 - rot), Math.sin(-1.05 - rot)]; D.wire(g, pt, 1.7, l); }
-            else { const c = part(env, 'shard' + p.s, SHARDS[p.s], 2.2); g.drawImage(c, -32, -20, 64, 40); if (Math.abs(tu) > 0.94) D.glint(g, 4, -4, 34, (Math.abs(tu) - 0.94) * 16, 0.2); }
-            g.restore(); }
+    // ---- the leap: one place, one lens, one moment for B41, B42 and C01 ------------------------------------------------
+    // tau: seconds of the blow itself (0: her paws are on the hare's back). Everything hangs on it: her drawing, the hare's bend, the arm, the wires in the air.
+    const LEAP = (() => {
+        const U = W.UNIT, TURN = 0.62, S0 = 13.35, s = (q) => S0 + (q < 0 ? q * 9 : 0.95 * (1 - Math.exp(-q / 0.17))), rail = (q) => Props.onRail(Stadium.track(s(q), Stadium.HARE));
+        const bend = (q) => smooth(-0.005, 0.2, q), snap = (q) => 0.55 * smooth(0.28, 0.62, q);
+        const film = Moves.film('her', [
+            [0, { y: 268, x: -30, back: [-0.36, -0.32, -0.26], neck: [-0.7, -0.8], nose: -0.35, jaw: 0.9, ears: [0.95, 0.8], fr: { x: 330, y: 296, z: 16, paw: -0.2 }, fl: { x: 296, y: 316, z: 16, paw: -0.5, bend: 0.2 }, hr: { x: -6, y: 330, z: 18, paw: -1.9 }, hl: { x: -34, y: 356, z: 18, paw: -2.0 }, tail: [[0.9, 0], [0.2, 0], [0.1, 0], [0, 0], [0, 0]] }],
+            [0.04, { y: 256, x: -12, back: [-0.46, -0.44, -0.40], neck: [-0.95, -1.1], nose: -0.6, jaw: 0.95, fr: { x: 336, y: 262, paw: 0.1 }, fl: { x: 304, y: 262, paw: 0.05 }, hr: { x: 0, y: 344 }, hl: { x: -28, y: 372 } }],
+            [0.12, { y: 238, x: 4, back: [-0.6, -0.56, -0.44], neck: [-1.05, -1.35], nose: -0.85, jaw: 0.7, fr: { x: 338, y: 252, bend: 0.2 }, fl: { x: 306, y: 252, bend: 0.2 }, hr: { x: 8, y: 376 }, hl: { x: -22, y: 404 }, tail: [[1.3, 0], [0.3, 0], [0.2, 0], [0.1, 0], [0, 0]] }],
+            [0.24, { y: 228, x: 14, back: [-0.72, -0.56, -0.34], neck: [-1.1, -1.5], nose: -1.0, jaw: 0.34, fr: { x: 342, y: 240, bend: 0.25 }, fl: { x: 310, y: 240, bend: 0.25 }, hr: { x: 20, y: 412, paw: -1.7 }, hl: { x: -12, y: 446, paw: -1.8 } }],
+            [0.5, { y: 226, x: 20, back: [-0.68, -0.48, -0.26], neck: [-1.1, -1.5], nose: -1.05, jaw: 0.3, fr: { x: 344, y: 232 }, fl: { x: 312, y: 232 }, hr: { x: 40, y: 404, paw: -1.5 }, hl: { x: 4, y: 446, paw: -1.7 }, tail: [[1.0, 0], [0.1, 0], [0, 0], [-0.1, 0], [-0.1, 0]] }],
+            [0.7, { y: 222, x: 24, back: [-0.62, -0.42, -0.2], hr: { x: 58, y: 380, paw: -1.4 }, hl: { x: 20, y: 428, paw: -1.6 } }]], { late: 0.03 });
+        const her = (q) => { const S = film(clamp(q + 0.04, 0, 0.7)), r = Stadium.track(s(q), Stadium.HARE), ax = (330 - 205) * U, p = { x: r.x - 0.05 - ax * Math.cos(TURN), y: 0, z: r.z - ax * Math.sin(TURN), turn: TURN }; return { S, P: { ...Moves.pose(S), muzzle: 0 }, p }; };
+        // the wire muzzle breaks at tau 0, off her face as it was on it then
+        const wires = () => once('leap-wires', () => { const h = her(0); return Rig.muzzleBits({ ...h.P, muzzle: true }, h.p); }), hareAt = (q) => ({ run: 0.1, roll: s(q), bend: bend(q), snap: snap(q) }), stump = (q) => W.app(W.tf(rail(q)), [0.005, 0.245, 0.10]);
+        const pieces = (q) => (q <= 0 ? [] : [...Props.bits(q, { at: W.app(W.tf(rail(0.02)), Props.hareSpots(hareAt(0.02)).back), n: 26, v: [2.6, 1.7, 1.1], spread: 2.3, seed: 41, floor: 0 }), ...(q > 0.28 ? Props.bits(q - 0.28, { at: stump(0.28), n: 16, v: [1.0, 1.0, 0.9], spread: 1.9, seed: 7, floor: 0 }) : [])]);
+        // what is left of the lead: it trails, is thrown forward over her when she stops, and hangs a little in the air
+        const stub = (q, C) => { const a = lerp(2.75, 0.75, smooth(0.02, 0.5, q)), c = Math.cos(TURN), z = Math.sin(TURN), P = [C.ring]; let d = a; for (let i = 0; i < 16; i++) { const e = i / 15; d = a + 0.9 * e * Math.sin(q * 9 + e * 3) + (1 - smooth(0.02, 0.5, q)) * 0.3 * e; const l = P[i], st = 0.024; P.push([l[0] + st * Math.cos(d) * c + 0.004 * e, l[1] + st * Math.sin(d), l[2] + st * Math.cos(d) * z + 0.010 * Math.sin(e * 5 + q * 6)]); } return P; };
+        return { s, rail, bend, snap, her, wires, hareAt, pieces, stub, stump, TURN };
+    })();
+    const MOT = Stadium.MOTOR, onMotor = (p) => [MOT[0] + p[0], MOT[1] + p[1], MOT[2] + p[2]];
+    // the owner's drink, as B36 left it on the motor's foot
+    const puddle = () => once('leap-puddle', () => { const [x, y, z] = Props.motorSpots.puddle, r = (a) => 1 + 0.16 * Math.sin(a * 2 + 1) + 0.09 * Math.sin(a * 5) + 0.05 * Math.sin(a * 9 + 2); return W.surf((u, v) => { const a = -u * TAU, k = v < 0.12 ? 1 : 1 - (v - 0.12) / 0.88, R = r(a) * (0.35 + 0.65 * k); void R; return [x + 0.15 * k * r(a) * Math.cos(a), y + 0.0052 * Math.min(1, v / 0.12) ** 0.6 - 0.0012 * (1 - k), z + 0.052 * k * r(a) * Math.sin(a)]; }, 64, 10, 'pr.juice', { closed: 1, size: [0.4, 0.1] }); });
+    // The lens of the leap. k: 0 as she strikes … 1 the picture that C01 takes over
+    const leapCam = (k = 1) => W.look([lerp(14.05, 14.30, k), 0.56, lerp(-1.45, -1.80, k)], [lerp(13.72, 13.98, k), lerp(1.30, 1.25, k), -4.2], { mm: 31 });
+    // The deco picture taken by firelight: darks go to a red brown, middles to orange, lights to yellow; from the foot of the frame up. k: 0 … 1
+    const EMBER = [[0, 26, 8, 16], [0.22, 92, 26, 18], [0.48, 214, 84, 22], [0.74, 255, 172, 62], [1, 255, 240, 190]];
+    function ember(g, k) {
+        const c = g.canvas, im = g.getImageData(0, 0, c.width, c.height), O = im.data, T = Array.from({ length: 256 }, (_, i) => { const v = i / 255, j = Math.max(1, EMBER.findIndex((e) => e[0] >= v)), a = EMBER[j - 1], b = EMBER[j], u = (v - a[0]) / (b[0] - a[0]); return [1, 2, 3].map((q) => lerp(a[q], b[q], u)); });
+        for (let y = 0, i = 0; y < c.height; y++) { const v = y / c.height, a = clamp(k * lerp(0.62, 1.25, v)); for (let x = 0; x < c.width; x++, i += 4) { const l = Math.min(255, (0.36 * O[i] + 0.52 * O[i + 1] + 0.12 * O[i + 2]) * (1 + 0.55 * a * v)) | 0, t = T[l]; for (let q = 0; q < 3; q++) O[i + q] = lerp(O[i + q], t[q], a); } }
+        g.putImageData(im, 0, 0);
     }
-    const SPARKS = once('sparks', () => { const R = Motion.rng('b1-sparks'); return Array.from({ length: 70 }, () => ({ a: -Math.PI * (R() * 1.3 - 0.15), v: 500 + 1500 * R(), l: 0.25 + 0.6 * R(), w: 1 + 3 * R() })); });
-    function sparks(g, x, y, q, n = 70, k = 1) { g.lineCap = 'round'; for (const p of SPARKS.slice(0, n)) { if (q <= 0 || q > p.l) continue; const at = (u) => [x + Math.cos(p.a) * p.v * k * u * (1 - 0.5 * u), y + Math.sin(p.a) * p.v * k * u * (1 - 0.5 * u) + 900 * k * u * u], [a, b] = at(q), [c, d] = at(Math.max(0, q - 0.05)); g.globalAlpha = 1 - (q / p.l) ** 2; for (const [w, col] of [[2.4, '#e08a2c'], [1, '#fff3cf']]) { g.strokeStyle = col; g.lineWidth = p.w * w * k; g.beginPath(); g.moveTo(c, d); g.lineTo(a, b); g.stroke(); } } g.globalAlpha = 1; }
-    const deepPlate = (env) => plate('deep', env, (A, s, box) => {
-        const g = s.g, W = 1760; const G = g.createLinearGradient(0, -80, 0, 2420); [[0, '#081024'], [0.2, '#13244e'], [0.42, '#1d3a68'], [0.47, '#0c1838'], [1, '#050914']].forEach(([u, c]) => G.addColorStop(u, c)); g.fillStyle = G; g.fillRect(...box);
-        const fade = (y0, y1, a0, a1, col, gr, cut) => A.spray(s, (q) => { const F = q.createLinearGradient(0, y0, 0, y1); for (let i = 0; i <= 12; i++) { const u = i / 12; F.addColorStop(u, `rgba(0,0,0,${lerp(a0, a1, smooth(0, 1, u))})`); } q.fillStyle = F; q.fillRect(box[0], Math.min(y0, y1), box[2], Math.abs(y1 - y0)); }, { color: col, grain: gr, cut });
-        fade(1040, 420, 0.7, 0, '#2d5f7c', 0.6);
-        // the wall under the rail: enamel, three lines of brass, saddles; its foot in the dark
-        g.fillStyle = '#0d1a3d'; g.fillRect(-80, 1150, W, 640); fade(1150, 1330, 0.85, 0, '#3e6b90', 0.5); fade(1790, 1500, 0.9, 0, '#050914', 0.5);
-        for (const [y, h, c] of [[1190, 12, '#ffdf9a'], [1214, 8, '#e6ab41'], [1234, 5, '#a86a28']]) { g.fillStyle = c; g.fillRect(-80, y, W, h); }
-        for (let x = 40; x < 1700; x += 380) { const p = poly([[x - 30, 1156], [x - 14, 1110], [x + 14, 1110], [x + 30, 1156]]), H = g.createLinearGradient(x - 30, 0, x + 34, 0); [[0, '#070b18'], [0.45, '#b9c6cc'], [0.6, '#fffaf0'], [0.72, '#5b4a44'], [1, '#0a0c1a']].forEach(([u, c]) => H.addColorStop(u, c)); g.fillStyle = H; g.beginPath(); p(g); g.fill(); }
-        D.tube(A, s, [[-80, 1100, 34], [1700, 1100, 34]]);
-        // pilasters with rising suns, large
-        for (const x of [300, 1500]) for (let j = 0; j < 9; j++) { const a0 = Math.PI * (j + 0.1) / 9, a1 = Math.PI * (j + 0.9) / 9, c = [x, 1730]; g.fillStyle = j % 2 ? '#7d5426' : '#b87a2c'; g.globalAlpha = 0.55; g.beginPath(); poly([[c[0] - Math.cos(a0) * 70, c[1] - Math.sin(a0) * 70], [c[0] - Math.cos(a0) * 230, c[1] - Math.sin(a0) * 230], [c[0] - Math.cos(a1) * 230, c[1] - Math.sin(a1) * 230], [c[0] - Math.cos(a1) * 70, c[1] - Math.sin(a1) * 70]])(g); g.fill(); g.globalAlpha = 1; }
-        // the ground: wet asphalt, a pool of brass light
-        g.fillStyle = '#070d20'; g.fillRect(-80, 1790, W, 700); fade(1790, 1960, 0.8, 0, '#02040c', 0.5); A.spray(s, (q) => { q.save(); q.translate(820, 2130); q.scale(1, 0.24); const F = q.createRadialGradient(0, 0, 0, 0, 0, 900); F.addColorStop(0, 'rgba(0,0,0,.8)'); F.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = F; q.beginPath(); q.arc(0, 0, 900, 0, 7); q.fill(); q.restore(); }, { color: '#2f4a72', grain: 0.7 });
-    }, [-80, -80, 1760, 2500]);
-    const PUD = [[470, 2120], [520, 2084], [610, 2074], [690, 2052], [800, 2050], [905, 2042], [1010, 2060], [1090, 2064], [1160, 2090], [1172, 2122], [1110, 2150], [1040, 2160], [980, 2190], [870, 2196], [780, 2206], [680, 2192], [590, 2190], [520, 2160]];
-    // the motor, the same one the drink ran over in B36 (film/b3.js): chrome shell, brass cap and belt, six slots, a red lamp
-    const MOTOR = { name: 'motor', box: [-210, -190, 420, 250], at: [0, 0], cell: 1.1, mats: { shell: '#8fa3b8', deep: '#1b2446' }, parts: [
-        { n: 'foot', mat: 'steel', p: [[-180, 30, 1], [170, 30, 1], [186, 50, 1], [-196, 50, 1]], flat: 0.1 }, { n: 'neck', mat: 'deep', p: [[-150, 6, 1], [146, 6, 1], [160, 34, 1], [-168, 34, 1]], flat: 0.1 },
-        { n: 'shell', mat: 'chrome', p: [[-176, 12], [-182, -30], [-164, -80], [-124, -118], [-66, -140], [0, -146], [60, -136], [112, -110], [146, -72], [162, -28], [164, 12]], flat: 0.1 },
-        { n: 'band', mat: 'gold', p: [[-180, -8, 1], [163, -8, 1], [165, 14, 1], [-178, 14, 1]], flat: 0.2 }, { n: 'cap', mat: 'gold', p: [[-46, -138], [-40, -160], [-16, -172], [14, -172], [38, -160], [44, -136], [0, -132]], flat: 0.1 }],
-        marks: [...[0, 1, 2, 3, 4, 5].map((i) => ({ fill: [[-120 + i * 24, -86 + Math.abs(i - 2.5) * 5, 1], [-108 + i * 24, -88 + Math.abs(i - 2.5) * 5, 1], [-112 + i * 24, -26, 1], [-124 + i * 24, -26, 1]], c: '#05060f', a: 0.92 })), ...[0, 1, 2, 3, 4, 5].map((i) => ({ line: [[-107 + i * 24, -86 + Math.abs(i - 2.5) * 5], [-109 + i * 24, -56], [-111 + i * 24, -27]], w: 2, c: 'light', a: 0.8 })), { dot: [92, -58, 17], c: '#0a1024' }, { dot: [92, -58, 13], c: '#c8161d' }, { dot: [88, -62, 4], c: 'light', a: 0.9 }, ...[-160, -90, -20, 50, 120].map((x) => ({ dot: [x, 3, 3.4], c: '#3a2210' }))] };
-    const MAT = [1040, 1712, 1.55], onM = (l) => l.map(([x, y]) => [MAT[0] + x * MAT[2], MAT[1] + y * MAT[2]]);
-    const RUNS = [onM([[31, -166], [58, -146], [88, -116], [112, -78], [126, -46], [150, -6], [158, 26], [166, 52]]), onM([[-20, -168], [-52, -150], [-96, -132], [-138, -104], [-160, -66], [-172, -22], [-178, 14], [-184, 50]])], FLOOR = [[762, 1786], [742, 1840], [768, 1900], [806, 1960], [812, 2030], [800, 2076]];
-    // the drink, along a line: a bright back, a dark foot, and thick places that creep along it
-    function runny(g, P, w, t) {
-        const L = Galga.open(P, 12), n = L.length, W = (i) => w * (0.86 + 0.15 * Math.sin(i * 0.31 - t * 1.6) + 0.12 * Math.sin(i * 0.13 + 1)), side = (m, k) => L.map((q, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [q[0] - (b[1] - a[1]) / d * W(i) * m * k, q[1] + (b[0] - a[0]) / d * W(i) * m * k]; });
-        for (const [k, dx, dy, c] of [[1.16, 0, 1.6, '#6a1f08'], [1, 0, 0, '#e8641c'], [0.58, -w * 0.12, -w * 0.2, '#ff9338'], [0.2, -w * 0.2, -w * 0.34, '#ffe0a0']]) { g.save(); g.translate(dx, dy); poly2(g, [...side(-1, k), ...side(1, k).reverse()], c); for (const i of [0, n - 1]) { g.beginPath(); g.arc(L[i][0], L[i][1], W(i) * k, 0, 7); g.fillStyle = c; g.fill(); } g.restore(); }
+    // THE PICTURE, in a style. q: the blow's own seconds (Film.shared.leapEnd: the one that stands at the cut to C); o: { cam, t, place, sky, orange: 0 … 1 how much of it the fire below has taken, fire: { a, b: how far the blue flame has run each way 0 … 1 }, hot: the hare's heat, figures: 1 only the hare, her and what flies, on the layers o.layers and the place o.S, muzzled }
+    function leap(g, env, st, q, o = {}) {
+        const cam = o.cam ?? leapCam(1), res = env.k, t = o.t ?? Song.at.flight, cel = st === 'cel', h = LEAP.her(q), P = q < 0 ? { ...h.P, muzzle: true } : h.P, H0 = LEAP.hareAt(q), or = o.orange ?? 0, C = Props.collar(P, h.p, { ring: 0.2, pull: [Math.cos(LEAP.TURN) * -0.4, 0.8, 0.2] }), hare = W.put(Props.hare({ ...H0, hot: o.hot }), LEAP.rail(q));
+        const low = onMotor([0.25, 0.25, 0.30]), add = [{ at: [cam.E[0] - 1.0, 0.45, cam.E[2] - 0.2], color: cel ? '#ffb070' : '#ffe2b0', power: cel ? 0.5 : 0.5, reach: 3.4 }, ...(or ? [{ at: low, color: '#ff7a1e', power: 5 * or, reach: 2.4 }] : []), ...(o.lamps ?? [])];
+        let S = o.S, L = o.layers;
+        if (!o.figures) {
+            S = Stadium.place({ paint: cel ? 'cel' : undefined, cam, res, t, beats: Song.beats(t), pool: [13.6, 6.2, 5, 5, 3.2, 0.9], without: ['motor'], wild: 0, ...(cel ? { burn: 0.6 } : {}), ...o.place }); if (cel) { Stadium.skyCel(g, cam, t, o.sky ?? {}); Blaze.fires(g, cam, S.fires, t, { res, when: 'back', smoke: 0 }); } else Stadium.sky(g, cam, t, o.sky ?? { az: 25, el: 12, r: 10 });
+            let A = Stadium.shoot(S, cel ? {} : { fine: 1 }); const M = W.shoot(W.put([...Props.motor(), ...puddle()], { x: MOT[0], y: MOT[1], z: MOT[2] }), cam, { style: st, res, lamps: [...S.lamps, ...add.slice(1)], sky: S.sky, mats: Props.mats(st, cam) }); A = join(A, M); if (!cel) A = join(A, hats(cam, res, { from: 6, to: 22, x: 13.6, rows: 1, jump: (x) => 0.25 + 0.2 * Math.sin(x * 7), skip: (x) => x > 11.9 && x < 16.6, look: (x) => clamp((x - 13.8) * 0.12, -0.6, 0.6) })()); if (o.later) A = Stadium.rush(A, o.later, { most: 90, n: 13 }); A.put(g); L = [A];
+            Stadium.shade(g, S, A, [...W.body(P, h.p), ...hare], cel ? 0.7 : 0.86); if (cel) Blaze.fires(g, cam, S.fires, t, { res, when: 'front', smoke: 0, layers: [A] });
+        }
+        const lit = { res, lamps: [...S.lamps, ...add], sky: S.sky }, K = { cam, S, L }; o.below?.(g, K);
+        const mats = Props.mats(st, cam, { hot: o.hot, world: { run: [1, 0], disc: { dir: aim(24, 11), r: 0.25 }, dogs: Props.shapes([{ P, place: h.p }], 1.2) } }), HL = W.shoot(hare, cam, { style: st, ...lit, mats }); if (HL) { W.veil(HL, L); HL.put(g); }
+        const D = W.hound(g, cam, h.p, P, { style: st, ...lit, cap: true, behind: [...L, HL].filter(Boolean), ...{} }), skin = D && Props.skinLayer(D), all = [...L, HL].filter(Boolean);
+        const CL = W.shoot([...C.things, ...Props.lead(null, null, { half: 'b', P: LEAP.stub(q, C) })], cam, { style: st, ...lit, mats }); if (CL) W.veil(CL, [skin, ...all]).put(g);
+        const fly = LEAP.pieces(q); if (fly.length) W.veil(W.shoot(fly, cam, { style: st, ...lit, mats }), [skin, ...all])?.put(g); if (q >= 0) { const w = W.shoot(Rig.burst(LEAP.wires(), Math.max(0.004, q), { drift: [2.0, 0.9, 0.9], power: 1.25, floor: 0, seed: 41 }), cam, { style: st, ...lit, mats: Rig.BITS }); if (w) W.veil(w, [skin, ...all]).put(g); }
+        o.over?.(g, { ...K, skin, all, S }); if (!cel && !o.figures) Stadium.halos(g, S, [...all]);
+        if (or && !cel) ember(g, or); K.all = all;
+        return K;
     }
-    const CABLES = [[[1270, 1716], [1336, 1762], [1316, 1840], [1190, 1904], [960, 1946], [640, 1964], [300, 1950], [-120, 1976]], [[1276, 1726], [1356, 1806], [1352, 1912], [1236, 2010], [1080, 2078], [930, 2112], [780, 2132], [600, 2230], [420, 2290], [120, 2310], [-120, 2280]], [[1282, 1734], [1392, 1814], [1500, 1900], [1640, 1950], [1760, 1974]]];
-    const cable = (g, pts, wet) => { const L = Galga.open(pts, 14), line = (o) => { g.beginPath(); L.forEach(([x, y], i) => (i ? g.lineTo(x, y + o) : g.moveTo(x, y + o))); g.stroke(); }; g.save(); g.lineCap = 'round'; for (const [w, c, o] of [[40, wet ? 'rgba(60,14,2,.5)' : 'rgba(1,3,10,.6)', 13], [33, '#04050c', 0], [27, '#22283e', 0]]) { g.strokeStyle = c; g.lineWidth = w; line(o); } g.lineCap = 'butt'; g.setLineDash([4, 8]); g.strokeStyle = 'rgba(214,150,60,.62)'; g.lineWidth = 25; line(0); g.setLineDash([]); g.lineCap = 'round'; g.strokeStyle = wet ? 'rgba(255,196,130,.8)' : 'rgba(150,185,220,.65)'; g.lineWidth = 4.5; line(-8); g.restore(); };
-    const wet = (env) => plate('wet', env, (A, s, box) => {
-        const g = s.g; cable(g, CABLES[0]); cable(g, CABLES[2]);
-        const p = (q) => Galga.closed(q, PUD); g.fillStyle = '#5a1c06'; g.save(); g.translate(0, 8); g.beginPath(); p(g); g.fill(); g.restore(); const G = g.createLinearGradient(0, 2040, 0, 2210); G.addColorStop(0, '#a83c08'); G.addColorStop(0.45, '#e8641c'); G.addColorStop(1, '#ffa23c'); g.fillStyle = G; g.beginPath(); p(g); g.fill();
-        A.spray(s, (q) => { q.save(); q.translate(720, 2090); q.scale(1, 0.16); const F = q.createRadialGradient(0, 0, 0, 0, 0, 300); F.addColorStop(0, 'rgba(0,0,0,.9)'); F.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = F; q.beginPath(); q.arc(0, 0, 300, 0, 7); q.fill(); q.restore(); }, { color: '#ffd9a0', grain: 0.6, cut: p });
-        g.strokeStyle = '#ffe9c4'; g.lineWidth = 5; g.lineCap = 'round'; for (const l of [[[600, 2184], [690, 2186], [780, 2198], [870, 2190]], [[1060, 2150], [1110, 2142], [1150, 2122]], [[516, 2094], [560, 2086], [610, 2082]]]) { g.beginPath(); Galga.open(l, 8).forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
-        cable(g, CABLES[1], true);
-    }, [-80, 1600, 1760, 780]);
-    const blitAt = (g, c, box, x, y, k, rot = 0) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.drawImage(c, box[0], box[1], box[2], box[3]); g.restore(); };
-    const spikes = (seed, n, r0, r1) => once(`spikes${seed}`, () => { const R = Motion.rng('b1-spikes' + seed), P = []; for (let i = 0; i < n; i++) { const a = (i + 0.3 * R()) / n * TAU; P.push([Math.cos(a) * r0 * (0.8 + 0.4 * R()), Math.sin(a) * r0 * (0.8 + 0.4 * R())], [Math.cos(a + 0.5 / n * TAU) * r1 * (0.55 + 0.75 * R()), Math.sin(a + 0.5 / n * TAU) * r1 * (0.55 + 0.75 * R())]); } return P; });
-    const HITAT = [985, 420], above = (g) => { g.fillStyle = '#081024'; g.fillRect(-200, -240, 2000, 170); };   // the night over the plate
-    // The blow, held together: where the hare is (its fold, C), how it hangs (r), and where she stands on it. Her near forefoot is in the
-    // fold and goes down with it; q: the pieces' time
-    const DK = 2.25, PAW = [378, 211], blow = (q) => {
-        const z = 1 - Math.exp(-q * 6), C = [1000 + 62 * z + 24 * q, 465 + 65 * z + 20 * q], r = 0.05 * q, F = about([C[0] - 14, C[1] - 54], C, r), rot = 0.28 + 0.1 * z + 0.05 * q, S = slam(), v = about([(S.at[0] - PAW[0]) * DK, (S.at[1] - PAW[1]) * DK], [0, 0], rot);
-        return { C, r, S, x: F[0] + v[0], y: F[1] + v[1], rot };
-    };
-    const inHare = (g, B, fn) => { g.save(); g.translate(...B.C); g.rotate(B.r); g.scale(HK * 1.25, HK * 1.25); g.translate(-PIV[0], -PIV[1]); fn(g); g.restore(); };
-    // the broken thing: the stump on its rail, the hare torn off it with a piece of the arm in its belly
-    function wreck(g, env, q) {
-        blitAt(g, part(env, 'stump', STUMP), STUMP.box, ARMAT[0], ARMAT[1], HK);
-        inHare(g, blow(q), (g) => { g.save(); g.translate(114, 64); g.rotate(0.42); g.scale(0.8, 0.8); g.translate(-20, 266); g.drawImage(part(env, 'toparm2', TOPARM), ...TOPARM.box); g.restore(); g.drawImage(bentC(env, 1), ...BENT); });
-    }
-    // Her collar, and what is left of the lead: a hand's length of leather with its torn end, thrown back by the leap and slowly falling.
-    function lead(g, S, x, y, k, rot, q, ink) {
-        const P = (u, v) => S.d.face.P([[u, v]])[0], a = P(-26, 30), m = P(6, 69), b = P(44, 54), o = P(-17, 37), fall = 1 - Math.exp(-q * 1.1);
-        g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k); g.translate(-S.at[0], -S.at[1]); g.lineJoin = 'round';
-        const run = (L, set) => { for (const [c, w, d] of set) { g.strokeStyle = ink ?? c; g.lineWidth = w; g.beginPath(); L.forEach((e, i) => (i ? g.lineTo(e[0] + d * 0.3, e[1] + d) : g.moveTo(e[0] + d * 0.3, e[1] + d))); g.stroke(); } };
-        // the line of the lead: its direction turns along it, and falls with time
-        const L = [[...o]]; let X = o[0], Y = o[1], t = 0; for (let i = 1; i <= 16; i++) { const u = i / 16; t = -2.5 - 0.95 * fall * u + 0.42 * Math.sin(u * 5.2 - q * 5 + 0.6) * (0.4 + 0.6 * u); X += Math.cos(t) * 5; Y += Math.sin(t) * 5; L.push([X, Y]); }
-        g.lineCap = 'round'; for (let i = 0; i < 5; i++) { const Z = [[X, Y]]; let w = t + (i - 2) * 0.16, u = X - Math.sin(t) * (i - 2) * 1.1, v = Y + Math.cos(t) * (i - 2) * 1.1; Z[0] = [u, v]; for (let j = 0; j < 6; j++) { w += (i - 2) * 0.13 + 0.09 * Math.sin(i * 2.3 + q * 4); u += Math.cos(w) * (2 + 0.35 * ((i * 3) % 4)); v += Math.sin(w) * (2 + 0.35 * ((i * 3) % 4)); Z.push([u, v]); } run(Z, [['#1c0a0a', 1.7, 0], [['#c07a44', '#e0a468', '#ffdfae'][i % 3], 1, 0]]); }
-        g.lineCap = 'butt'; run(L, [['#14080a', 7, 0], ['#7a3a1c', 5.4, 0], ['#3a150d', 1.8, 1.4], ['#d98a4a', 1, -1.5]]);
-        // the band goes round the neck: cut by its outline, under the jaw
-        g.save(); for (const p of S.d.parts) { if (/^(tail|fore|hind)/.test(p.n)) continue; g.beginPath(); if (p.n !== 'body') g.rect(-200, -400, 1000, 1000); Galga.closed(g, p.p); g.clip(p.n === 'body' ? 'nonzero' : 'evenodd'); }
-        const N = Array.from({ length: 13 }, (_, i) => { const u = i / 12, v = 1 - u; return [v * v * a[0] + 2 * u * v * m[0] + u * u * b[0], v * v * a[1] + 2 * u * v * m[1] + u * u * b[1]]; }); run(N, [['#14080a', 8, 0], ['#6b3218', 6, 0], ['#d9a066', 1.1, -1.7]]); g.restore();
-        g.strokeStyle = ink ?? '#6b3c12'; g.lineWidth = 2.8; g.beginPath(); g.arc(o[0], o[1], 4.2, 0, 7); g.stroke(); if (!ink) { g.strokeStyle = '#ffe2a0'; g.lineWidth = 1.4; g.stroke(); } g.restore();
-    }
-    // no jacket: at B37 it was taken off her and put on the puppy. `slam`: the landing foreleg of the gallop, and the far one brought down beside it, on the hare's shoulder
-    const slam = () => Cast.dog('deco', once('slam', () => {
-        const d = Galga.D.strike({ head: { gape: 0.5 } }), P = d.parts.find((p) => p.n === 'foreFar'), top = P.p.reduce((m, q) => (q[0] < m[0] ? q : m)), T = 0.24, go = (q) => about(q, top, T * smooth(10, 60, Math.hypot(q[0] - top[0], q[1] - top[1])));
-        const turn = (p) => ({ ...p, p: p.p.map((q) => [...go(q), ...q.slice(2)]), ...(p.bumps ? { bumps: p.bumps.map((q) => [...go(q), q[2], q[3], q[4] + T, q[5]]) } : {}), ...(p.soft ? { soft: p.soft.map((q) => [...go(q), q[2]]) } : {}) });
-        return { ...d, name: 'slam', parts: d.parts.map((p) => (p.n === 'foreFar' ? turn(p) : p)), feet: d.feet.map((f) => (f[0] === 'foreFar' ? [f[0], ...go([f[1], f[2]]), f[3] + T, f[4]] : f)) };
-    }), { k: 2.6 });
-    // B41. back → front: night · fan · star of the blow · stump, hare · she · sparks, pieces · the two drawings of the impact on top
+    // how the blow's own time runs: B41 as it is for five frames, then the film winds down; B42 at a twenty-fifth
+    const TAU41 = (s) => { const x = s - 1 / 24; return x < 0 ? x : x < 0.22 ? x : 0.22 + 0.10 * (x - 0.22) + 0.09 * (1 - Math.exp(-(x - 0.22) / 0.10)); }, L41 = 28.6 / 24, TAU42 = (s) => TAU41(L41) + 0.10 * 0.35 * (1 - Math.exp(-s / 0.35)) + 0.036 * s;
+
+    // ---- B41 · HIT -------------------------------------------------------------------------------------------------------
     Film.add('B41', (g, s, sh, env) => {
-        const f = Math.floor(s * 24 + 1e-6), H = 2 / 24, q = Math.max(0, s - H), b = beatOf(sh), kick = Math.exp(-q * 6);
-        const B = blow(q), she = (o = {}, ink) => { Cast.put(g, B.S, B.x, B.y, DK, { rot: B.rot, ...o }); lead(g, B.S, B.x, B.y, DK, B.rot, q, ink); };
-        g.save(); Motion.cam(g, env, 800, 350, 1.05 + 0.08 * kick, -0.03 + 0.02 * kick); g.translate(26 * kick * Math.sin(f * 2.3 + 1), 22 * kick * Math.cos(f * 3.1));
-        if (q <= 0) {   // two frames of flight
-            above(g); show(g, deepPlate(env)); fan(g, env, ...HITAT, 0.1, 0.8, 1.15);
-            g.save(); g.translate(...ARMAT); g.scale(HK, HK); g.drawImage(part(env, 'armwhole', D.ARM), ...D.ARM.box); g.restore();
-            g.save(); g.translate(...HUB); g.rotate(-0.1); g.scale(HK * 1.25, HK * 1.25); g.translate(-122, -50); blit(g, harePlate(env, 3.3), D.HARE.box); g.restore();
-            const S = Cast.dog('deco', 'flight', { muzzle: 1, k: 2.6 }), x = 290 + 170 * f, y = 420 + 60 * f; for (let i = 4; i >= 0; i--) Cast.put(g, S, x - i * 60, y - i * 26, DK, { rot: 0.3, alpha: i ? 0.16 : 1 }); lead(g, S, x, y, DK, 0.3, 0);
-        } else if (f < 5) {   // the impact, printed in two inks
-            const red = f === 2 || f === 4, bg = f === 2 ? IVORY : f === 3 ? RED : IVORY; g.fillStyle = bg; g.fillRect(-300, -300, 2300, 1600); g.save(); g.translate(...HITAT); poly2(g, spikes(f, 26, 210, 1300), f === 3 ? '#fff6de' : RED); poly2(g, spikes(f + 7, 18, 120, 560), '#fff6de'); g.restore();
-            // all in one ink, each figure with a rim of the paper's colour, so that neither is lost in the other
-            const INKC = '#0a1026', rim = f === 3 ? '#fff6de' : bg, a = [0.45, 0.75, 1][f - 2], parts = once('benth' + a, () => bentHare(a)).parts;
-            const cutout = (list) => { g.lineJoin = 'round'; for (const st of [1, 0]) for (const p of list) { g.beginPath(); Galga.closed(g, p.p); if (st) { g.strokeStyle = rim; g.lineWidth = 4.4; g.stroke(); } else { g.fillStyle = INKC; g.fill(); } } };
-            g.save(); g.translate(...ARMAT); g.scale(HK, HK); cutout(STUMP.parts); g.restore();
-            inHare(g, B, (g) => { cutout(parts); for (const n of ['hind', 'ear', 'fore']) { g.beginPath(); Galga.closed(g, parts.find((p) => p.n === n).p); g.strokeStyle = rim; g.lineWidth = 0.9; g.stroke(); } const e = about([200.5, 35.6], PIV, -0.5 * a); g.fillStyle = rim; g.beginPath(); g.arc(e[0], e[1], 3.6, 0, 7); g.fill(); });
-            pieces(g, env, q + 0.05, false); if (f < 4) { for (let i = 0; i < 8; i++) Cast.put(g, B.S, B.x + 6 * Math.cos(i * TAU / 8), B.y + 6 * Math.sin(i * TAU / 8), DK, { rot: B.rot, tint: [rim, 1] }); she({ tint: [INKC, 1] }, INKC); } else she(); pieces(g, env, q + 0.05, true, true);
-        } else {
-            above(g); show(g, deepPlate(env)); fan(g, env, ...HITAT, 0.06 * b, 0.9 * Math.exp(-q * 1.3) + 0.15, 1.2); g.save(); g.translate(...HITAT); g.globalAlpha = Math.exp(-(q - 0.12) * 7); poly2(g, spikes(5, 26, 190, 1000), RED); poly2(g, spikes(9, 18, 110, 470), '#fff6de'); g.restore();
-            wreck(g, env, q); pieces(g, env, q, false); she(); D.glint(g, HITAT[0], HITAT[1], 420 * Math.exp(-q * 5), Math.exp(-q * 5), 0.2); sparks(g, HITAT[0] + 60, HITAT[1] + 40, q); sparks(g, ARMAT[0] - 40, ARMAT[1] - 140 * HK, q * 0.8, 40, 0.8); pieces(g, env, q, true);
-        }
-        g.restore(); paper(g, env);
-    });
-    // B42. The same place, held; the camera goes down after one spark. back → front: night, rail, wall, ground · the drink on the floor · cables, puddle · the motor and what runs down it ·
-    // stump, hare · she, leaving · pieces · the spark and its reflection · blue flame · the orange that rises
-    const ORANGE = '#ff8a2a';   // the orange c1's first frame starts from
-    const tongue = (g, x, y, w, h, lean, c0, c1, a = 1) => { const G = g.createLinearGradient(0, y, 0, y - h); G.addColorStop(0, c0); G.addColorStop(1, c1); g.save(); g.globalAlpha *= a; g.fillStyle = G; g.beginPath(); g.moveTo(x - w / 2, y); g.bezierCurveTo(x - w * 0.62, y - h * 0.34, x - w * 0.1 + lean * 0.3, y - h * 0.5, x + lean, y - h); g.bezierCurveTo(x + lean * 0.4 + w * 0.2, y - h * 0.62, x + w * 0.66, y - h * 0.36, x + w / 2, y); g.quadraticCurveTo(x, y + w * 0.16, x - w / 2, y); g.fill(); g.restore(); };
-    Film.add('B42', (g, s, sh, env) => {
-        const T0 = 0.5, T1 = 1.95, q0 = sh.a - Song.at.hit - 2 / 24, q = q0 + s * 0.3, S0 = [ARMAT[0] - 60, ARMAT[1] - 138 * HK], S1 = [742, 2122];
-        const u = clamp((s - T0) / (T1 - T0)), e = 0.18 * u + 0.82 * u * u, sx = lerp(S0[0], S1[0], Math.sin(u * Math.PI / 2)), sy = lerp(S0[1], S1[1], e) - 60 * Math.sin(Math.PI * Math.min(1, u * 3)) * (u < 1 / 3 ? 1 : 0);
-        const cy = lerp(350, 2010, smooth(0.0, 1, clamp((sy - 560) / (2122 - 560)) ** 0.8 * (s > T0 ? 1 : 0))), zoom = 1.05 + 0.32 * smooth(1.2, 2.3, s), cx = lerp(800, 800, 1) + (sx - 800) * 0.25 * smooth(0.9, 1.9, s);
-        g.save(); Motion.cam(g, env, cx, cy, zoom, -0.03 * (1 - smooth(0.6, 1.8, s)));
-        above(g); show(g, deepPlate(env));
-        if (cy > 700) { shade(g, 1040, 1800, 420, 0.8); runny(g, FLOOR, 17, s); show(g, wet(env)); Cast.put(g, Cast.dog('deco', MOTOR, { k: 2.2 }), ...MAT); runny(g, RUNS[1], 11, s); runny(g, RUNS[0], 12, s + 3); }
-        if (cy < 1500) { fan(g, env, ...HITAT, 0.06 * 3 + 0.02 * s, 0.33 * (1 - smooth(0, 1.4, s)), 1.2); wreck(g, env, q); pieces(g, env, q, false); const B = blow(q); Cast.put(g, B.S, B.x, B.y, DK, { rot: B.rot }); lead(g, B.S, B.x, B.y, DK, B.rot, q); }
-        if (cy < 1500) pieces(g, env, q, true);
-        // the spark: a grain of white iron with a tail that remembers the fall; its light goes over what it passes
-        if (s > T0 - 0.12 && s < T1 + 0.05) {
-            const born = smooth(T0 - 0.12, T0, s), a = born * (0.85 + 0.15 * Math.sin(s * 60));
-            lit(g, () => { const G = g.createRadialGradient(sx, sy, 0, sx, sy, 330); G.addColorStop(0, 'rgba(255,190,96,.75)'); G.addColorStop(0.3, 'rgba(222,120,40,.32)'); G.addColorStop(1, 'rgba(120,50,10,0)'); g.fillStyle = G; g.fillRect(sx - 330, sy - 330, 660, 660); }, 'screen', a);
-            const e2 = (v) => { const w = clamp(v), z = 0.18 * w + 0.82 * w * w; return [lerp(S0[0], S1[0], Math.sin(w * Math.PI / 2)), lerp(S0[1], S1[1], z) - 60 * Math.sin(Math.PI * Math.min(1, w * 3)) * (w < 1 / 3 ? 1 : 0)]; };
-            for (let i = 9; i > 0; i--) { const [x, y] = e2(u - i * 0.016), [x1, y1] = e2(u - (i - 1) * 0.016); g.strokeStyle = `rgba(255,${190 - i * 9},${110 - i * 9},${0.75 * (1 - i / 10) * born})`; g.lineWidth = 9 * (1 - i / 11); g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke(); }
-            g.fillStyle = '#fffdf0'; g.beginPath(); g.arc(sx, sy, 7.5 * born, 0, 7); g.fill(); D.glint(g, sx, sy, 90, a, 0.4 + s);
-            const ry = 2 * S1[1] - sy; if (ry < 2210) lit(g, () => { g.fillStyle = '#ffe9b8'; g.beginPath(); g.ellipse(S1[0] + (sx - S1[0]) * 0.8, 2122 + (2122 - sy) * 0.16, 10, 26, 0, 0, 7); g.fill(); }, 'screen', 0.8);
-        }
-        // it lands: a ring, a breath, a small blue flame that runs along the cable both ways
-        const w = s - T1; if (w > 0) {
-            for (const o of [0, 0.12]) { const r = (w - o) * 520; if (r > 0 && r < 300) { g.strokeStyle = `rgba(255,236,196,${0.8 * (1 - r / 300)})`; g.lineWidth = 5; g.beginPath(); g.ellipse(S1[0], S1[1], r, r * 0.22, 0, 0, 7); g.stroke(); } }
-            const L = once('cable1', () => Galga.open(CABLES[1], 10)), i0 = L.reduce((m, p, i) => (Math.hypot(p[0] - S1[0], p[1] - S1[1]) < Math.hypot(L[m][0] - S1[0], L[m][1] - S1[1]) ? i : m), 0), reach = 26 * smooth(0.12, 1.0, w), tw = Math.floor(s * 12);
-            lit(g, () => { const G = g.createRadialGradient(S1[0], S1[1] - 30, 0, S1[0], S1[1] - 30, 260 + 380 * w); G.addColorStop(0, 'rgba(90,150,255,.7)'); G.addColorStop(1, 'rgba(20,50,140,0)'); g.fillStyle = G; g.fillRect(-200, 1400, 2000, 1100); }, 'screen', smooth(0, 0.2, w) * (1 - smooth(0.7, 1.1, w)));
-            const F = []; for (let i = -26; i <= 26; i += 2) { const p = L[i0 + i]; if (!p || Math.abs(i) > reach) continue; const age = clamp((reach - Math.abs(i)) / 12), h = (46 + 92 * age) * (0.75 + 0.5 * D.hash(i, tw, 4)); F.push([p[0], p[1] - 6, 34 + 26 * age, h, 16 * (D.hash(i, tw, 9) - 0.5) * 2 - Math.sign(i) * 10, age]); }
-            F.sort((a, b2) => a[1] - b2[1]); for (const [x, y, ww, h, ln, age] of F) { const hot = smooth(0.62, 1.05, w); tongue(g, x, y, ww * 1.5, h * 1.25, ln, 'rgba(24,60,190,.85)', 'rgba(70,130,255,.25)'); tongue(g, x, y, ww, h, ln, hot > 0.3 ? '#f28a24' : '#3f7dff', hot > 0.3 ? '#ffd873' : '#a9d0ff', 0.95); tongue(g, x, y, ww * 0.45, h * 0.5, ln * 0.5, '#eaf4ff', '#fffbe8'); }
-        }
-        g.restore();
-        // the orange: it rises from below in three sheets, each with its own edge, until there is nothing else
-        const up = clamp((s - 2.72) / 0.62); if (up > 0) {
-            const FIRE = once('fire', () => { const R = Motion.rng('b1-fire'); return [0, 1, 2].map((j) => Array.from({ length: 11 }, (_, i) => ({ x: -80 + (i + 0.5 * R()) * 172, w: 250 + 170 * R(), h: 330 + 420 * R() ** 1.5, l: (R() - 0.35) * 190, p: R() * TAU, v: 5 + 5 * R() })).sort((a, b2) => b2.h - a.h)); });
-            lit(g, () => { const G = g.createLinearGradient(0, 900, 0, 0); G.addColorStop(0, 'rgba(255,140,40,.95)'); G.addColorStop(1, 'rgba(255,110,30,.1)'); g.fillStyle = G; g.fillRect(0, 0, 1600, 900); }, 'screen', up);
-            [['#5c1208', '#8e2410', '#c2440f'], ['#a52c0c', '#cf4a10', '#f08a2a'], ['#d9550f', ORANGE, '#ffc05e']].forEach(([c0, c1, c2], j) => {
-                const v = clamp((up - j * 0.11) / 0.78), y0 = lerp(1080, -120, v * v * (3 - 2 * v)); if (y0 > 1060) return;
-                for (const f of FIRE[j]) { const sway = Math.sin(s * f.v + f.p), h = f.h * (0.86 + 0.14 * Math.sin(s * f.v * 1.7 + f.p * 2)), ln = f.l + 46 * sway, yb = y0 + 150; tongue(g, f.x, yb, f.w, h, ln, c1, c0); tongue(g, f.x + 12, yb + 20, f.w * 0.62, h * 0.72, ln * 0.7, c1, j === 2 ? '#f79a3a' : c1); tongue(g, f.x + 16, yb + 26, f.w * 0.26, h * 0.44, ln * 0.42, c1, c2, 0.9); }
-                g.fillStyle = c1; g.fillRect(-60, y0 + 149, 1720, 1100);
-            });
-            if (s > 3.36) { g.fillStyle = ORANGE; g.fillRect(0, 0, 1600, 900); }
-        }
+        const q = TAU41(s), n = Math.round(s * 24), sk = Math.exp(-s * 9) * 0.05, k = smooth(0, 1.1, s), cam0 = leapCam(k), E = cam0.E, cam = W.look([E[0] + sk * Math.sin(s * 90), E[1] + sk * Math.cos(s * 77), E[2]], [lerp(13.72, 13.98, k) + sk * Math.sin(s * 81 + 2), lerp(1.30, 1.25, k) + sk * Math.cos(s * 95), -4.2], { mm: 31 }), hit = W.app(W.tf(LEAP.rail(0)), Props.hareSpots(LEAP.hareAt(0.01)).back), crack = LEAP.stump(q), c = s - 0.39;
+        leap(g, env, 'deco', q, { cam, t: sh.t, lamps: [...(n >= 2 && n < 7 ? [{ at: [hit[0] + 0.1, hit[1] + 0.05, hit[2] + 0.35], color: '#fff0d0', power: 5 * Math.exp(-(n - 2) * 0.7), reach: 2.2 }] : []), ...(c >= 0 && c < 0.2 ? [{ at: [crack[0], crack[1], crack[2] + 0.2], color: '#cfe0ff', power: 3 * (1 - c / 0.2), reach: 1.4 }] : [])],
+            below: (G) => Blaze.nova(G, cam, { at: [hit[0], hit[1], hit[2] - 0.3], r: 1.15, seed: 41, sparks: 0 }, s - 1 / 24, { res: env.k }), over: (G, K) => { Blaze.sparks(G, cam, { at: hit, kind: 'spark', n: 80, t0: 1 / 24, v: 5, dir: [0.7, 0.7, 0.4], cone: 1.2, size: 0.62, life: 0.5, floor: 0 }, s, { res: env.k, layers: K.L }); if (c > -0.01) Blaze.sparks(G, cam, { at: crack, kind: 'spark', n: 46, t0: 0.39, v: 3.4, dir: [0.4, 0.8, 0.5], cone: 1.1, size: 0.5, life: 0.4, floor: 0 }, s, { res: env.k, layers: K.L }); } });
         paper(g, env);
     });
+
+    // ---- B42 · the spark ---------------------------------------------------------------------------------------------------
+    // The same place and the same blow at a twenty-fifth of its pace. The lens: 31 mm as B41 left it; at 0.9 it lets itself down after the spark, round her head and over the rail, until it looks down into the gutter; at 2.5 the light pushes it out again, back to where it stood.
+    //  0      wires, splinters, a bolt turn in the air; she and the hare go on by a hair      0.75  one spark lets go of the broken arm      0.75 … 1.95  it falls, behind the rail, past the winch
+    //  1.95   it is in the orange puddle: one blue drawing      2.0 … 2.9  a blue flame runs along the cable, both ways, to the brass posts and to the winch      2.6 … 3.5  everything goes orange, from below
+    // Far to near: hats › windows › the public's rail › her hind legs › the motor, its cable, the puddle › the hare's rail › the hare › her head and paws › what flies
+    const DROP = [0.75, 1.95], sparkAt = (s) => { const e = s - DROP[0], T = DROP[1] - DROP[0], a = LEAP.stump(TAU42(s)), b = onMotor(Props.motorSpots.puddle), v = 0.32, G = 2 * (a[1] - b[1] + v * T) / (T * T), k = e / T; return [lerp(a[0], b[0], k), a[1] + v * e - G * e * e / 2, lerp(-4.03, b[2], k)]; };
+    const B42 = (s) => { const d = smooth(0.85, 1.95, s) * (1 - smooth(2.5, 3.32, s)), A = [14.30, 0.56, -1.80, 13.98, 1.25, -4.2, 31], B = [15.12, 0.96, -3.72, 14.34, 0.12, -4.28, 33], q = A.map((v, i) => lerp(v, B[i], d)); return W.look(q.slice(0, 3), q.slice(3, 6), { mm: q[6] }); };
+    // lit: is a point (x, y on the stage, z metres off) in front of these layers?
+    const open = (Ls, c) => Ls.every((L) => { if (!L) return true; const x = Math.floor((c[0] - L.box[0]) * L.res), y = Math.floor((c[1] - L.box[1]) * L.res); return x < 0 || y < 0 || x >= L.w || y >= L.h || L.D[y * L.w + x] > c[2] - 0.01 || L.A[y * L.w + x] < 0.4; });
+    // what the blue flame lit: the drink itself, burning along the motor's foot, up between the rail and the wall
+    const LASTF = 3727 / 24 - Song.at.stop2, blaze = (G, K, s, env, st = 'deco') => { const k = smooth(2.75, 3.65, s); if (k > 0) Blaze.fire(G, K.cam, { at: onMotor([0.2, 0.07, 0.2]), w: 0.6 + 1.5 * k, d: 0.2, h: 0.12 + 1.15 * k, seed: 42, k: Math.min(1, 2.5 * k) }, 40 + s, { res: env.k, layers: K.all, ...(st === 'deco' ? { style: st } : {}), soot: 0 }); };
+    Film.add('B42', (g, s, sh, env) => {
+        const cam = B42(s), f = s - DROP[1], or = 0.8 * smooth(2.45, 3.5, s) ** 1.2, blue = clamp(f / 0.08) * (1 - 0.5 * smooth(2.9, 3.4, s)), flick = 0.85 + 0.15 * Math.sin(s * 43) * Math.sin(s * 29), at = (u) => onMotor(Props.motorSpots.cable(clamp(u), 1)), A = 0.8 * smooth(0, 0.85, f), pud = onMotor(Props.motorSpots.puddle), sp = s >= DROP[0] && f < 0 ? sparkAt(s) : null;
+        leap(g, env, 'deco', TAU42(s), { cam, t: Song.at.stop2 + s, orange: or, lamps: [...(sp ? [{ at: [sp[0], sp[1], sp[2] + 0.08], color: '#ffb45a', power: 1.6 * flick, reach: 0.5 }] : []), ...(blue > 0 ? [{ at: [pud[0], pud[1] + 0.08, pud[2] + 0.06], color: '#5b8cff', power: 2.6 * blue * flick, reach: 1.1 }] : [])],
+            over: (G, K) => {
+                const Ls = [...K.all, K.skin], O = { res: env.k, layers: K.all, style: 'deco' };
+                if (sp) { G.save(); G.globalCompositeOperation = 'screen'; for (let i = 14; i >= 0; i--) { const e = s - i * 0.012; if (e < DROP[0]) continue; const c = cam.at(...sparkAt(e)); if (!open(Ls, c)) continue; const r = Math.max(1.1, 0.0052 * cam.f / c[2]) * (1 - i / 17); G.globalAlpha = (1 - i / 15) ** 1.6; G.fillStyle = i < 2 ? '#fffbe6' : i < 6 ? '#ffd070' : '#ff7a28'; G.beginPath(); G.arc(c[0], c[1], r, 0, 7); G.fill(); } G.restore(); const c = cam.at(...sp); if (open(Ls, c)) { W.glow(G, cam, sp, 0.11, '#ffb050', 0.9 * flick, []); Blaze.glint(G, c[0], c[1], 0.055 * cam.f / c[2] * (0.8 + 0.4 * flick), 0.9); } }
+                if (f >= 0) { W.glow(G, cam, pud, 0.34, '#4f7dff', 0.75 * blue * flick, []); if (f < 0.15) Blaze.sparks(G, cam, { at: pud, kind: 'spark', n: 16, t0: DROP[1], v: 1.1, dir: [0, 1, 0.3], cone: 1.1, size: 0.4, floor: pud[1] }, s, O); const pal = { t: s, layers: K.all, style: 'deco', palette: 'blue', tail: 0.5, r: 0.013 }; for (const [z, l] of [[-0.016, 0.105], [0.018, 0.125]]) Props.creep(G, cam, (u) => [pud[0] + (u - 0.45) * 2 * l, pud[1] + 0.003, pud[2] + z + 0.012 * Math.sin(u * 7)], clamp(0.45 + f * 2.2), { ...pal, tail: clamp(f * 4.4), r: 0.010, n: 26 });
+                    Props.creep(G, cam, (u) => at(0.5 - 0.5 * u), A * 1.25, pal); Props.creep(G, cam, (u) => at(0.5 + 0.5 * u), A * 1.25, { ...pal, n: 40 }); }
+                blaze(G, K, s, env);
+            } });
+        paper(g, env);
+    });
+
+    // ---- for its neighbours ----------------------------------------------------------------------------------------------------
+    // Film.shared.leap(g, env, 'deco' | 'cel', q, o): THE PICTURE (see leap above) as it stands at the blow's second q; without q, the last drawing of B42: what C01 begins with. No grain of paper over it, no film: whoever shows it lays his own.
+    //   o: { cam, t, place, sky, orange, hot, lamps, below, over } · { figures: 1, S, layers }: only the hare, her and what flies, on another's place · leapCam(): its lens · leapEnd: that q · leapHare(q): where the hare is and how it is bent, { place, o } for Props.hare
+    Object.assign((Film.shared ??= {}), { leap: (g, env, st = 'deco', q = TAU42(LASTF), o = {}) => leap(g, env, st, q, { orange: st === 'deco' ? 0.8 : 0, over: (G, K) => blaze(G, K, LASTF, env, st), ...o }), leapCam: () => leapCam(1), leapEnd: TAU42(LASTF), leapHer: LEAP.her, leapHare: (q = TAU42(LASTF)) => ({ place: LEAP.rail(q), o: LEAP.hareAt(q), s: LEAP.s(q) }) });
 })();
