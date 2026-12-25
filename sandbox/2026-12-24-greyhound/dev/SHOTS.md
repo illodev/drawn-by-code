@@ -22,8 +22,8 @@ the shot tells; its drawings are thrown away.
 | A01–A09 | on its nail | on its hook | – | asleep against her, small, in the cell | – |
 | A10 | put on her | shut on her | – | in the straw | – |
 | A11–A13 | on, 1 | on | short, beside the trousers | behind the gate (A11), left behind | A11 away from us; A12, A13 to the right |
-| A14, A15 | on | off (they race without it) | – | – | faces right |
-| B, races | on, 1 red; 2 blue on black, 3 white on brindle, 4 green on grey | off | – | – | to the right in profile shots; along the track anti-clockwise in all |
+| A14, A15 | on | on: from A10 it never comes off until she breaks it in B41 | – | – | faces right |
+| B, races | on, 1 red; 2 blue on black, 3 white on brindle, 4 green on grey | **on, all four** (as in the approved frame of the race) | – | – | to the right in profile shots; along the track anti-clockwise in all |
 | B11, B21–B23, B31, B32, B39, B40 | on | on | on | – | – |
 | B30 | on and off, on the beat | – | – | in the straw, looks each time | – |
 | B37, B38, B40 | the puppy wears hers, far too big; she wears none from here on | on her | on her | in box 1 | – |
