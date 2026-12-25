@@ -28,7 +28,7 @@ const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.t
 const cuts = [f0]; for (let f = (Math.floor(f0 / step) + 1) * step; f < f1; f += step) cuts.push(f); cuts.push(f1);
 // a part is known by the code it is painted with: the common files, its own shots' times and the sections that draw them
 const read = (f) => fs.readFileSync(path.join(HERE, f), 'utf8'), md5 = (...a) => { const h = crypto.createHash('md5'); for (const x of a) h.update(x); return h.digest('hex').slice(0, 10); };
-const js = (d) => fs.readdirSync(path.join(HERE, d)).filter((f) => f.endsWith('.js') && f !== 'shots.js').sort().map((f) => path.join(d, f)), common = md5(...['.', 'paint', 'cast'].flatMap(js).map(read));
+const js = (d) => fs.readdirSync(path.join(HERE, d)).filter((f) => f.endsWith('.js') && f !== 'shots.js').sort().map((f) => path.join(d, f)), common = md5(...['.', 'paint', 'cast', 'rig'].filter((d) => fs.existsSync(path.join(HERE, d))).flatMap(js).map(read));
 const box = vm.createContext({ Math, console }); vm.runInContext(read('song.js') + '\n' + read('shots.js') + '\nthis.OUT = typeof SHOTS === "undefined" ? this.SHOTS ?? globalThis.SHOTS : SHOTS;', box); const SH = box.OUT, film = Object.fromEntries(js('film').map((f) => [f, read(f)]));
 // a section may register its shots through its own wrapper: Film.add('B02', add('C12', shot('C03'
 const draws = (src, id) => new RegExp(`(add|shot)\\('${id}'`).test(src);

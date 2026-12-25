@@ -30,7 +30,7 @@ const PAGES = {
     // 6: B28, inside box 1, from behind her head: the gate, the track, the hare gone
     6(g, u, env) { const b = Stadium.box(1); deco(g, u, env, Stadium.lens('B28in', u), [{ s: b.s, lane: b.lane, n: 1, u: 0.6 }], { gate: Stadium.thrown(u - 0.2), sky: { az: 88, el: 9, r: 10 } }); },
     // 7: B27, the stadium grows: a ring a beat, then the dome
-    7(g, u, env) { const b = u * BEAT, k = smooth(0, 9, b); deco(g, u, env, Stadium.lens('B27', u), four(20 + u * V, u), { tiers: b < 1 ? 0 : Math.min(7, 1 + Math.floor(b - 1) + clamp((b % 1) / 0.45) - (b % 1 < 0.45 ? 0 : 0)), dome: clamp((b - 7.4) / 2.2), sky: { az: 10, el: 14, r: 8 } }); },
+    7(g, u, env) { const b = u * BEAT, k = smooth(0, 9, b); deco(g, u, env, Stadium.lens('B27', u), four(20 + u * V, u), { tiers: Math.min(7, b), land: true, dome: clamp((b - 7.4) / 2.2), sky: { az: 10, el: 14, r: 8 } }); },
     // 8: B26, nights and nights: she on the spot of the frame, the disc behind changes on every beat, the hands of the clock spin
     8(g, u, env) { const b = u * BEAT, n = Math.floor(b), s = -34 + u * V; deco(g, u, env, Stadium.lens('B26', u), [{ s, lane: 3.4, n: 1, u: b }], { hour: 9 + b * 6, zones: ['track', 'rails', 'bowl', 'masts', 'crowd'], sky: { az: 0, el: 9, r: 15, disc: ['gold', 'white', 'red', 'white'][n % 4], day: n % 2 } }); },
     // 9: B04, the rail at the height of her eye: the apron where the shoes stand, the hare's rail, the windows
@@ -58,6 +58,8 @@ const PAGES = {
     },
     // 18: C25, from very high: the ring of fire
     18(g, u, env) { const h = lerp(60, 330, smooth(0, 4, u)); cel(g, u, env, Stadium.lens('C25', u), [], { burn: 0.95, open: 1, tower: 1.5, grass: false, dark: 0.5, sky: { burn: 0.4 } }); },
+    // 25: the public from over their heads (the bowl; from 5 s on the stand): hats, and the dark they stand in
+    25(g, u, env) { const T = Stadium.track(70, 13), cam = u < 5 ? World.look([T.x - 7, 14, T.z + 9], [T.x, 2, T.z], { mm: 40 }) : World.look([6, 15, 4], [8, 5, -11], { mm: 40 }); deco(g, u, env, cam, [], { pack: 60, wild: 1, sky: {}, town: true }); },
     // 19: the crowd near by, on the balcony
     19(g, u, env) { deco(g, u, env, Stadium.lens('crowd', u), [], { pack: 6, wild: 1, sky: {} }); },
     // 20: A14, the box in the dark, gouache: she waits, the light of the track comes through the bars
