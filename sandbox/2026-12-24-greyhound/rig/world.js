@@ -144,10 +144,18 @@ const World = (() => {
             for (let k = 0; k < t.length; k += 3) { const a = t[k] * 3, b = t[k + 1] * 3, c = t[k + 2] * 3; if (S[a + 2] >= 0.03 && S[b + 2] >= 0.03 && S[c + 2] >= 0.03) fill(S[a], S[a + 1], S[a + 2], S[b], S[b + 1], S[b + 2], S[c], S[c + 1], S[c + 2]); else if (S[a + 2] >= 0.03 || S[b + 2] >= 0.03 || S[c + 2] >= 0.03) split(p[a], p[a + 1], p[a + 2], p[b], p[b + 1], p[b + 2], p[c], p[c + 1], p[c + 2], 0); } }
         return { cam, D, size, V: cam.R, k: cam.flatK ?? 0 };
     }
+    // The map of things that move, remembered while neither the lamp nor one of them has moved (by what they are and where they stand, not by the array they
+    // came in): the dogs of one picture, each its own call, share it. The oldest go when there are more than 24 million points.
+    const seen = [], trace = (g) => { const p = g.p, n = p.length, d = max(1, floor(n / 61)); let s = n; for (let i = 0; i < n; i += d) s = s * 1.0009 + p[i]; return s; };
+    function castMap(l, list, size) {
+        const k = JSON.stringify([l.at, l.to, l.dir, l.cone, l.span, l.about, size]), q = list.filter((c) => c && !c.noshadow), tr = q.map((c) => trace(c.g)), same = (A, B) => { if (A === B) return true; if (!A || !B) return false; for (let i = 0; i < 12; i++) if (A[i] !== B[i]) return false; return true; };
+        const at = globalThis.NOMEMO ? -1 : seen.findIndex((e) => e.k === k && e.q.length === q.length && e.q.every((c, i) => c.g === q[i].g && e.tr[i] === tr[i] && same(c.M, q[i].M))); if (at >= 0) { const [e] = seen.splice(at, 1); seen.push(e); return e.map; }
+        const e = { k, q: q.map((c) => ({ g: c.g, M: c.M ? Array.from(c.M) : null })), tr, map: lampMap(l, q, size) }; seen.push(e); let sum = 0; for (let i = seen.length - 1; i >= 0; i--) { sum += seen[i].map.D.length; if (sum > 24e6 && i < seen.length - 1) { seen.splice(0, i + 1); break; } } return e.map;
+    }
     const TAPS = [[0, 0], [0.9, 0.2], [-0.5, 0.8], [-0.7, -0.6], [0.4, -0.9], [0.35, 0.5], [-0.95, 0.15], [0.1, -0.45]];
     function prepare(lamps) {
         return lamps.map((l) => { const q = { ...l, C: rgb(l.color ?? '#ffffff').map((v) => v / 255), P: l.power ?? 1, maps: [] }; if (l.dir) q.d = unit(l.dir); if (l.at && (l.to || l.cone)) { q.ax = unit(sub(l.to ?? [l.at[0], l.at[1] - 1, l.at[2]], l.at)); q.c1 = cos(l.cone ?? 1.2); q.c0 = cos((l.cone ?? 1.2) * (1 - (l.edge ?? 0.18))); }
-            const size = l.map ?? 1024; if (l.still) { const k = 'map' + (l.key ?? 'x') + JSON.stringify([l.at, l.to, l.dir, l.cone, l.span, l.about, size]); if (!kept.has(k)) kept.set(k, lampMap(l, l.still, size)); q.maps.push(kept.get(k)); } if (l.cast?.length) q.maps.push(lampMap(l, l.cast, size)); return q; });
+            const size = l.map ?? 1024; if (l.still) { const k = 'map' + (l.key ?? 'x') + JSON.stringify([l.at, l.to, l.dir, l.cone, l.span, l.about, size]); if (!kept.has(k)) kept.set(k, lampMap(l, l.still, size)); q.maps.push(kept.get(k)); } if (l.cast?.length) q.maps.push(castMap(l, l.cast, size)); return q; });
     }
     // how much of a lamp reaches a point: 0 … 1 (no angle of the surface yet), through its shadows
     function reach(l, x, y, z, nx, ny, nz, h) {
