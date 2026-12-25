@@ -11,6 +11,7 @@ const LIST = [
     ['trot', 'one stride', 0.5, (u) => M.trot(u), { go: 1 }],
     ['heavy', 'the last metres of the race (B35)', 0.42, (u) => M.heavy(u), { go: 1 }],
     ['sit', 'then rise is the way back', 0.95, one('sit')],
+    ['stretch', 'chest down, a yawn, then one hind leg trails', 1.75, one('stretch')],
     ['rise', '', 0.9, one('rise'), { go: 1 }],
     ['lieDown', 'a pair of legs at a time, a long breath out (C36)', 3.6, one('lieDown')],
     ['headDown', 'to sleep (C37)', 2.8, one('headDown')],
