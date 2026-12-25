@@ -266,6 +266,19 @@ const Gouache = (() => {
         cinnamon: ramp(['#110e20', '#1d1830', '#30253c', '#4b353f', '#70483d', '#986245', '#c28b5e', '#e2b886', '#f7ddb2']),
         jacket: ramp(['#1c0716', '#36091c', '#5e0c1f', '#8f1220', '#bd1a24', '#da3a34', '#ee6a50']),
     };
+    // What is not fur on a head (rig/dog.js, visage): bare skin, leather, gums, tongue, teeth, an ear's inside, the eye.
+    // The muzzle in gouache: a few mixed greys laid along the wire, a dry light on it, the leather in browns
+    const STEEL = (() => {
+        const st = ['#10131f', '#283349', '#53677c', '#93a7ac', '#d6dccd', '#fff8e2'].map(hex), br = ['#241408', '#5e3a14', '#a8742a', '#e0b45c', '#fff0bd'].map(hex), le = ['#170d10', '#33191a', '#5c3021', '#8d5433', '#c98f5c'].map(hex), pick = (P, v, o) => { const q = P[clamp(floor(v * P.length), 0, P.length - 1)]; o[0] = q[0]; o[1] = q[1]; o[2] = q[2]; };
+        return { line: hex('#0f1322'), edge: 0.2, edgePx: 0.45, shade: [0.45, 0.5, 0.64], soft: 0.45, mat(kind, q, o) {
+            const near = smooth(5, 14, q.w), n = Deco.noise(q.v * (kind === 2 || kind === 3 ? 0.55 : 0.4), q.u * 3 + kind * 5, 41) - 0.5, l = max(0, q.l), e = abs(q.u);
+            if (kind === 2 || kind === 3) { pick(le, 0.14 + 0.66 * l + 0.2 * q.s ** 18 + (0.12 + 0.12 * near) * n - (kind === 3 ? 0.14 * smooth(0.84, 1, e) : 0), o); const th = kind === 3 ? e > 0.66 && e < 0.86 : e < 0.13; if (th && near) { const f = q.v / 1.9 - floor(q.v / 1.9), t = near * smooth(0.1, 0.24, f) * smooth(0.8, 0.62, f) * 0.9; for (let k = 0; k < 3; k++) o[k] = mix(o[k], [206, 178, 130][k] * (0.5 + 0.55 * l), t); } return; }
+            const up = 0.5 - 0.5 * q.n[1]; pick(kind === 4 ? br : st, clamp(0.12 + 0.5 * l + 0.2 * up + 0.5 * q.s ** 16 + 0.16 * n - 0.3 * smooth(0.4, 0.08, q.n[2]), 0, 0.999), o);
+            if (near && kind !== 4) { const r = (kind === 5 ? 0.45 : 0.5 * smooth(0.7, 0.76, Deco.noise(q.v * 0.2, q.u * 2, 19))) * near; for (let k = 0; k < 3; k++) o[k] = mix(o[k], [112, 66, 44][k] * (0.5 + 0.6 * l), r); }
+        } };
+    })();
+    const FACE = { shade: [0.46, 0.42, 0.56], bare: ramp(['#05060f', '#0d1020', '#191b2d', '#2c2e44', '#4c4f63']), nail: ramp(['#0c0b14', '#2b2530', '#5b4c4a', '#8f7a6a', '#d8c6a8']), pad: ramp(['#06060f', '#141522', '#2a2a3a', '#494654', '#8a8790']), nose: ramp(['#04050d', '#0a0c19', '#15182a', '#2a3047', '#52607a']), hole: hex('#020309'), shine: hex('#f3f6e8'), gum: ramp(['#12060f', '#33121f', '#6f2c36', '#b25a55', '#dd9a86']), tongue: ramp(['#220b17', '#5e1f2c', '#a4474c', '#d9796f', '#f4bba6']), tooth: ramp(['#34343f', '#77787c', '#c4bca4', '#f2e9cf', '#fffdf0']), ear: ramp(['#130e1b', '#38202b', '#784242', '#ba7966', '#e8b89c']), white: ramp(['#1c202b', '#575e68', '#a5a498', '#dcd2bb', '#f5eedc']), vein: ramp(['#1c0d14', '#4e2626', '#8c4a3c', '#b97a5e']), iris: ramp(['#0b0508', '#25100d', '#532812', '#925422', '#c98b3e', '#f0c77c']), pupil: hex('#04040a'), lid3: ramp(['#1a0d15', '#4a272b', '#875046', '#c18a76']), sky: ramp(['#1b2a3c', '#7c9ab0', '#c4d8dc']), lipK: 0.94, wetAt: 0.93, wetTo: 0.965, wetK: 0.8, skyK: 0.2, creaseK: 0.85 };
+    const tiers = (v, n) => { const f = v * n, k = floor(f); return clamp((k + smooth(0.3, 0.7, f - k)) / n); }, stray = (b, i, w) => { const x = b.RX[i], y = b.RY[i] + b.RZ[i] * 0.6; return [(noise(x * 1.3 + 40, y * 1.3 + 7) - 0.5) * w, (noise(x * 1.3 + 90, y * 1.3 + 61) - 0.5) * w]; };
     // light(i, X, Y, b) → [value 0..1, warmth −1..1] at a pixel of the buffers. Returns the
     // canvas for Galga.put. o: size (scale of the brushes, 1 = a dog 720 wide on 1600), seed;
     // mats (per pixel: 3, 4… for a material of its own) with ramps (their colours by light).
@@ -292,34 +305,43 @@ const Gouache = (() => {
             { w: 2.2 * u, l: 11 * u, err: 0.05, dry: 0.15, snap: 0.15, tol: 0.08, jit: 0.02, where: nearFace, fine: 1 },
             ...(o.extra ?? []),
         ]);
-        for (const which of !face || face.pup === undefined ? [] : b.d.pupFace ? [undefined, 'pup'] : [undefined]) details(S, b, V, which, o);
-        return { S, canvas: toCanvas(S, b.A) };
+        if (b.head) { const P = S.p, c = [0, 0, 0]; Rig.lamp(b, o.key, V); for (let i = 0; i < n; i++) { const g = b.ID[i] - 1, a = P[i * 4 + 3]; if (b.A[i] <= 0.002 || a < 0.01 || g < 1 || g === 5) continue; const j = i * 4, q = stray(b, i, min(0.3, 0.9 * b.px)); for (let z2 = 0; z2 < 3; z2++) c[z2] = P[j + z2] / a; Rig.visage(b, i, c, tiers(V[i], 9), FACE, q[0], q[1]); for (let z2 = 0; z2 < 3; z2++) P[j + z2] = c[z2] * a; } }
+        else for (const which of !face || face.pup === undefined ? [] : b.d.pupFace ? [undefined, 'pup'] : [undefined]) details(S, b, V, which, o);
+        const canvas = toCanvas(S, b.A); if (b.cloth) Rig.Basket.buckle(canvas, b, STEEL, o.key); if (b.head) Rig.whiskers(canvas, b, (k, d) => (k === 'lash' ? '#0d0d1a' : `rgba(226,218,200,${0.62 * smooth(0.02, 0.4, d)})`), V); if (b.head && (o.muzzle || b.pose.muzzle)) Rig.muzzle(canvas, b, STEEL, o.key); return { S, canvas };
     }
     // The same dog when she MOVES, or the lens does: every touch of the brush is laid at a place on her SKIN (rig/world.js, World.brush),
     // big ones first and smaller ones only where the big one is wrong, so the paint travels with her instead of boiling.
     // light as in dog(). o: size (length of a touch, 1), steps, broken (how far touches differ), mats, ramps.
+    // How the brush lies on her trunk: along the back, then round the withers and up the neck (Y down). → along, across, in her units
+    function grain(X, Y, Z, U1, U2, i) {
+        const cx = 238, cy = -8, TU = 1.02, R = 62, dx = X - cx, dy = Y - cy; if (dx <= 0) { U1[i] = X + 0.7 * Z; U2[i] = Y + 0.75 * abs(Z); return; }
+        const f = Math.atan2(dx, dy), w = smooth(0.1, 0.7, f); let u, v; if (f < TU) { u = R * f; v = Math.hypot(dx, dy); } else { const c = Math.cos(TU), q = Math.sin(TU); u = R * TU + dx * c - dy * q; v = dx * q + dy * c; }
+        U1[i] = cx + u + 0.7 * Z * (1 - w); U2[i] = cy + v + 0.75 * mix(abs(Z), Z, w);
+    }
     function body(b, light, o = {}) {
         const { w, h, s } = b, n = w * h, S = sheet({ x: b.bx, y: b.by, w: b.w / s, h: b.h / s }, s, 'body' + (o.seed ?? 0), s), V = new Float32Array(n), W = new Float32Array(n), M = new Uint8Array(n), BR = World.brush(), N = 1023, B = 1024, BL = 104, ramps = [COAT.white, COAT.cinnamon, COAT.jacket, ...(o.ramps ?? [])], steps = o.steps ?? 9, U1 = new Float32Array(n), U2 = new Float32Array(n);
         S.w = w; S.h = h; S.p = new Float32Array(n * 4); const D = S.p, cloth = (i) => (b.JAC[i] > 0.5 ? (b.NUM[i] > 0.5 || b.TRIM[i] > 0.5 ? 0 : 2) : b.CAP[i] > 0.5 ? 1 : o.mats ? o.mats[i] : 0);
-        for (let i = 0; i < n; i++) { if (b.A[i] <= 0.002) continue; const q = light(i, b.bx + (i % w + 0.5) / s, b.by + (floor(i / w) + 0.5) / s, b); V[i] = q[0]; W[i] = q[1]; M[i] = cloth(i); const X = b.RX[i], Y = b.RY[i], Z = b.RZ[i], g = b.ID[i] - 1; if (g >= 6 && g <= 9 && Y > 96) { U1[i] = Y + 0.4 * X; U2[i] = X + 0.8 * Z; } else { U1[i] = X + 0.7 * Z; U2[i] = Y + 0.75 * abs(Z); } }
-        // lengths of the three brushes in her units: never under what a brush leaves on paper
-        const z = o.size ?? 1, px = 1 / (b.K || 1), L = [max(34 * z, 60 * px), max(15 * z, 30 * px), max(6.5 * z, 14 * px)].map((v) => { const e = Math.log2(BL / v), k = floor(e); return [2 ** k, e - k, k]; }), tol = o.tol ?? [0.075, 0.1], part = (i) => { const g = b.ID[i]; return g === 1 || g === 6 ? 1 : g; };
+        for (let i = 0; i < n; i++) { if (b.A[i] <= 0.002) continue; const q = light(i, b.bx + (i % w + 0.5) / s, b.by + (floor(i / w) + 0.5) / s, b); V[i] = q[0]; W[i] = q[1]; M[i] = cloth(i); const X = b.RX[i], Y = b.RY[i], Z = b.RZ[i], g = b.ID[i] - 1; if (g >= 6 && g <= 9 && Y > 84 && Y > 97 + 34 * (noise(X * 0.34 + Z * 0.3, Y * 0.06, 47) - 0.5)) { U1[i] = Y + 0.4 * X; U2[i] = X + 0.8 * Z; } else if (b.head && (g === 1 || g === 2)) { const q = Rig.lie(b, i); U1[i] = q[0]; U2[i] = q[1]; } else grain(X, Y, Z, U1, U2, i); }
+        const C3 = [0, 0, 0]; if (b.head) Rig.lamp(b, o.key, V);
+        // lengths of the brushes in her units: never under what a brush leaves on paper; two finer ones when she is near
+        const z = o.size ?? 1, px = 1 / (b.K || 1), near = b.head ? smooth(2, 5, b.K * z) : 0, L = [max(34 * z, 60 * px), max(15 * z, 30 * px), max(6.5 * z, 14 * px), ...(near > 0 ? [max(3 * z, 10 * px), max(1.5 * z, 7 * px)] : [])].map((v) => { const e = Math.log2(BL / v), k = floor(e); return [2 ** k, e - k, k]; }), tol = [...(o.tol ?? [0.075, 0.1]), mix(0.5, 0.05, near), mix(0.5, 0.045, near)], last = L.length - 1, part = (i) => { const g = b.ID[i]; return g === 1 || g === 6 ? 1 : g; };
         for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
             if (b.A[i] <= 0.002) continue; const g = part(i), a = x > 0 && part(i - 1) === g ? -1 : 0, c = x < w - 1 && part(i + 1) === g ? 1 : 0, d = y > 0 && part(i - w) === g ? -1 : 0, e = y < h - 1 && part(i + w) === g ? 1 : 0; let v = V[i], m = M[i], q = i, br = 0.5, hu = 0.5;
             if ((a || c) && (d || e)) {
                 const kx = 1 / (c - a), ky = 1 / (e - d), ux = (U1[i + c] - U1[i + a]) * kx, vx = (U2[i + c] - U2[i + a]) * kx, uy = (U1[i + e * w] - U1[i + d * w]) * ky, vy = (U2[i + e * w] - U2[i + d * w]) * ky, det = ux * vy - uy * vx, det1 = abs(det) > 1e-4 ? 1 / det : 0, own = V[i];
-                for (let r = 0; r < 3; r++) {
+                for (let r = 0; r <= last; r++) {
                     let [sc, f, k] = L[r], j = (floor(-U2[i] * sc + k * 311 + r * 97) & N) * B + (floor(U1[i] * sc + k * 173 + r * 59) & N); if (BR.Q[j] < f) { sc *= 2; k++; j = (floor(-U2[i] * sc + k * 311 + r * 97) & N) * B + (floor(U1[i] * sc + k * 173 + r * 59) & N); }
                     const du = BR.X[j] / sc, dv = BR.Y[j] / sc; let X = round(x + (vy * du - uy * dv) * det1), Y = round(y + (ux * dv - vx * du) * det1); const lim = 0.5 * BL / sc * b.K * s; if (abs(X - x) > lim || abs(Y - y) > lim || !det1) { X = x; Y = y; } let t = X < 0 || Y < 0 || X >= w || Y >= h ? i : Y * w + X; if (b.A[t] < 0.6 || part(t) !== g) t = i;
-                    br = BR.V[j]; hu = BR.H[j]; q = t; if (r === 2 || (abs(V[t] - own) < tol[r] && M[t] === M[i])) break;
+                    br = BR.V[j]; hu = BR.H[j]; q = t; if (r === last || (abs(V[t] - own) < tol[r] && M[t] === M[i])) break;
                 }
                 v = V[q]; m = M[q]; if (o.crisp || b.NUM[i] > 0 || b.TRIM[i] > 0) m = M[i];
             }
             v += (br - 0.5) * (o.broken ?? 0.13) * (0.45 + min(1, v)); const fr = v * steps, k0 = floor(fr); v = clamp((k0 + smooth(0.32, 0.68, fr - k0)) / steps); const col = ramps[m](v), wm = W[q] + (hu - 0.5) * 0.5, Q = wm > 0 ? WARM : COOL, f = abs(wm) * (0.35 + 0.65 * smooth(0, 0.5, v)), j = i * 4; D[j] = clamp(col[0] + Q[0] * f, 0, 255); D[j + 1] = clamp(col[1] + Q[1] * f, 0, 255); D[j + 2] = clamp(col[2] + Q[2] * f, 0, 255); D[j + 3] = 1;
+            if (b.head) { const g = b.ID[i] - 1; if (g > 0 && g !== 5) { const s1 = stray(b, i, min(0.26, 0.9 * b.px)); C3[0] = D[j]; C3[1] = D[j + 1]; C3[2] = D[j + 2]; Rig.visage(b, i, C3, tiers(clamp(V[i] * 0.6 + v * 0.4), 9), FACE, s1[0], s1[1]); D[j] = C3[0]; D[j + 1] = C3[1]; D[j + 2] = C3[2]; } }
         }
         if (o.tint) for (let i = 0; i < n; i++) if (b.A[i] > 0.002) o.tint(D, i * 4, i);
-        if (o.face !== false && b.K * 60 * s > 9) for (const which of !b.face || b.face.pup === undefined ? [] : [undefined]) details(S, b, V, which, o);
-        return { S, V, canvas: toCanvas(S, b.A) };
+        if (!b.head && o.face !== false && b.K * 60 * s > 9) for (const which of !b.face || b.face.pup === undefined ? [] : [undefined]) details(S, b, V, which, o);
+        const canvas = toCanvas(S, b.A); if (b.cloth) Rig.Basket.buckle(canvas, b, STEEL, o.key); if (b.head) Rig.whiskers(canvas, b, (k, d) => (k === 'lash' ? '#0d0d1a' : `rgba(226,218,200,${0.62 * smooth(0.02, 0.4, d)})`), V); if (b.head && (o.muzzle || b.pose.muzzle)) Rig.muzzle(canvas, b, STEEL, o.key); return { S, V, canvas };
     }
     // What a small brush says last: eye, nose, lips, whiskers, toes. V: the light, so that a
     // feature in the shade stays in the shade.
@@ -365,5 +387,5 @@ const Gouache = (() => {
         }
     }
 
-    return { clamp, mix, smooth, hex, mixC, ramp, noise, fbm, tooth, sheet, toCanvas, mask, polyMask, bounds, trace, stroke, line, lay, work, seal, along, blur, dog, body, COAT };
+    return { clamp, mix, smooth, hex, mixC, ramp, noise, fbm, tooth, sheet, toCanvas, mask, polyMask, bounds, trace, stroke, line, lay, work, seal, along, blur, dog, body, COAT, FACE };
 })();

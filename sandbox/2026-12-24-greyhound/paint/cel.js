@@ -77,9 +77,9 @@ const Cel = (() => {
     // A ribbon of varying width along samples: w(i) is the full width, `inside` how much of it
     // falls inside the form (0.5 = centred on the contour).
     function ribbon(g, S, W, inside = 0.5) {
-        const n = S.length; let i = 0; const closedRun = W.every((w) => w > 0.02);
+        let n = S.length, i = 0; const closedRun = W.every((w) => w > 0.02); if (!closedRun && W[0] > 0.02 && W[n - 1] > 0.02) { let z = 0; while (W[z] > 0.02) z++; S = [...S.slice(z), ...S.slice(0, z)]; W = [...W.slice(z), ...W.slice(0, z)]; }   // a stroke that runs over the loop's first point is one stroke
         while (i < n) {
-            while (i < n && W[i] <= 0.02) i++; if (i >= n) break;
+            while (i < n && !(W[i] > 0.02)) i++; if (i >= n) break;
             let j = i; while (j < n && W[j] > 0.02) j++;
             g.beginPath();
             for (let k = i; k < j; k++) { const p = S[k], w = W[k] * (1 - inside); k === i ? g.moveTo(p.x + p.nx * w, p.y + p.ny * w) : g.lineTo(p.x + p.nx * w, p.y + p.ny * w); }
@@ -214,45 +214,77 @@ const Cel = (() => {
         unit(g); const half = cv(w, h), hg = ctx(half); hg.imageSmoothingQuality = 'high'; hg.drawImage(c, 0, 0, w, h);
         return { canvas: half, fine: c, put: (G) => { G.save(); G.imageSmoothingQuality = 'high'; Galga.put(G, b, c); G.restore(); } };
     }
+    // What is not fur on a head (rig/dog.js, visage), in flats: each stuff two or three values with a clean edge between them.
+    const flat = (list) => { const L = list.map(([t, c]) => [t, hex(c)]); return (v, o) => { let k = 0; o[0] = L[0][1][0]; o[1] = L[0][1][1]; o[2] = L[0][1][2]; for (k = 1; k < L.length; k++) { const w = clamp((v - L[k][0]) / 0.03 + 0.5); for (let z = 0; z < 3; z++) o[z] = mix(o[z], L[k][1][z], w); } return o; }; };
+    // The muzzle in cel: one flat, one shade and a painted glint inside the ink
+    const STEEL = (() => {
+        const M = { 1: ['#c4c2dc', '#6f6596', '#fff6e0'], 2: ['#8a4a34', '#4a2436', '#c97e50'], 3: ['#9a5638', '#52293a', '#cf8a58'], 4: ['#e7ab4a', '#8c5634', '#fff0b8'], 5: ['#a5a0c4', '#5b5284', '#e9e4f0'] }, C = {}; for (const k in M) C[k] = M[k].map(hex);
+        return { line: hex('#2a1530'), edge: 0.26, edgePx: 1.1, shade: [0.62, 0.5, 0.68], soft: 0.2, crisp: 1, mat(kind, q, o) {
+            const [a, d, e] = C[kind], near = smooth(6, 14, q.w), g = kind === 2 || kind === 3 ? q.s > 0.985 - 0.02 * Deco.noise(q.v * 0.5, 0, 5) : q.s > 0.93; let c = q.l < 0.18 ? d : g ? e : a; o[0] = c[0]; o[1] = c[1]; o[2] = c[2];
+            if (near > 0.3 && (kind === 3 ? abs(q.u) > 0.66 && abs(q.u) < 0.84 : kind === 2 && abs(q.u) < 0.12)) { const f = q.v / 2.4 - floor(q.v / 2.4); if (f > 0.2 && f < 0.7) { const t = q.l < 0.18 ? [150, 110, 110] : [244, 214, 160]; o[0] = t[0]; o[1] = t[1]; o[2] = t[2]; } }
+        } };
+    })();
+    const FACE = { shade: [0.62, 0.5, 0.66], bare: flat([[0, '#1c0d18'], [0.62, '#341f33']]), nail: flat([[0, '#2b1a2c'], [0.3, '#5d4658'], [0.6, '#8d7078'], [0.94, '#d9bda8']]), pad: flat([[0, '#241528'], [0.3, '#40293f']]), nose: flat([[0, '#170d18'], [0.3, '#2b1a2c'], [0.7, '#4c3a58']]), hole: hex('#0c060f'), shine: hex('#fff4d6'), gum: flat([[0, '#2a0a1e'], [0.16, '#5a1a2c'], [0.5, '#b04f58']]), tongue: flat([[0, '#6d2c50'], [0.24, '#a84a64'], [0.5, '#e2807a']]), tooth: flat([[0, '#8d78a8'], [0.22, '#c9b4c8'], [0.5, '#fff4de']]), ear: flat([[0, '#45264e'], [0.24, '#8a4a5a'], [0.56, '#dd9477']]), white: flat([[0, '#5c4c86'], [0.25, '#9f8ab8'], [0.55, '#efdcd6']]), vein: flat([[0, '#7a3f58'], [0.5, '#b5705f']]), iris: flat([[0, '#1f0b10'], [0.14, '#55200f'], [0.36, '#8c3d10'], [0.52, '#cf7826'], [0.72, '#ffb950']]), pupil: hex('#12070c'), lid3: flat([[0, '#5a2c40'], [0.5, '#a86058']]), sky: flat([[0, '#4a5c9a'], [0.5, '#bfe9f7']]), lipK: 1, wetAt: 0.945, wetTo: 0.95, wetK: 0.85, skyK: 0, creaseK: 0, poreK: 0.6, hairK: 0, skinK: 0, crisp: 1 };
     // The same cel from a body of the rig (rig/dog.js), at any angle. b: Rig.shoot(pose, cam, { res: 2 × the board's px, broad, parts: 1 }).
+    // An animator does not paint freckles: islands of light in the shade, or of shade in the light, smaller than `light`, `dark` (square stage px up to K 3; nearer, they grow with her), sink into what lies round them.
+    // Only islands inside one part of her; what touches an edge stays.
+    function tidy(b, tone, th, light, dark) {
+        const q = max(1, Math.round(b.s * 0.25)), w = ceil(b.w / q), h = ceil(b.h / q), n = w * h, V = new Uint8Array(n), P = new Uint8Array(n), L = new Int32Array(n).fill(-1), st = new Int32Array(n), S = [];
+        for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { const j = min(b.h - 1, y * q + (q >> 1)) * b.w + min(b.w - 1, x * q + (q >> 1)); if (b.A[j] > 0.5 && !b.MAT[j]) { V[i] = tone[j] >= th ? 2 : 1; P[i] = b.ID[j] === 3 ? 2 : b.ID[j]; } }
+        let any = 0;
+        for (let k = 0; k < n; k++) { if (!V[k] || L[k] >= 0) continue; const id = S.length; let c = 0, top = 0, edge = 0, far = 0; st[top++] = k; L[k] = id; while (top) { const i = st[--top], x = i % w, y = (i / w) | 0; c++; for (let e = 0; e < 4; e++) { const X = x + (e === 0) - (e === 1), Y = y + (e === 2) - (e === 3), j = Y * w + X; if (X < 0 || Y < 0 || X >= w || Y >= h || !V[j]) { far++; continue; } if (P[j] !== P[i]) { far++; if (V[j] !== V[i]) continue; } if (V[j] !== V[i]) { edge++; continue; } if (L[j] < 0) { L[j] = id; st[top++] = j; } } } const lim = (V[k] === 2 ? light : P[k] === 2 ? dark * 3 : dark) * (b.s / q * max(1, b.K / 3)) ** 2, d = c < lim && far <= 0.06 * (edge + far) ? smooth(1, 0.55, c / lim) : 0; S.push(d); if (d) any = 1; }
+        if (!any) return; const near = new Uint8Array(n); for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) if (L[i] >= 0 && S[L[i]]) for (let Y = max(0, y - 1); Y <= min(h - 1, y + 1); Y++) for (let X = max(0, x - 1); X <= min(w - 1, x + 1); X++) near[Y * w + X] = 1;
+        for (let y = 0, i = 0; y < b.h; y++) for (let x = 0; x < b.w; x++, i++) {
+            const cx = (x / q) | 0, cy = (y / q) | 0; if (!near[cy * w + cx] || b.MAT[i]) continue; const v = tone[i], side = v >= th ? 2 : 1, o = abs(v - th) < 0.05 ? 3 - side : 0; let d = V[cy * w + cx] === side ? S[L[cy * w + cx]] : -1, e = 1, got = 0;
+            if (d < 0 || (!d && o)) { let z = -1; for (let Y = max(0, cy - 1); Y <= min(h - 1, cy + 1); Y++) for (let X = max(0, cx - 1); X <= min(w - 1, cx + 1); X++) { const j = Y * w + X; if (V[j] === side && d < 0) z = max(z, S[L[j]]); if (o && V[j] === o) { got = 1; e = min(e, S[L[j]]); } } if (d < 0) d = max(0, z); }
+            if (d) tone[i] = mix(v, side === 2 ? th - 0.05 : th + 0.05, d); else if (got && e) tone[i] = mix(v, side === 2 ? th + 0.05 : th - 0.05, e);   // and the seam round it, on the other side
+        }
+    }
     // o: light, rim, pal, line, threshold, rimWidth, eye as in dog(); coat { base, … }: another dog's colours; marks false: no creases.
     function body(b, o = {}) {
         const s = b.s, w = b.w, h = b.h, n = w * h, pal = { ...FIRE, ...o.pal }, L0 = o.light ?? [-0.56, -0.70, 0.44], rl = hypot(...(o.rim ?? [-0.66, -0.75])), RL = (o.rim ?? [-0.66, -0.75]).map((v) => v / rl), th0 = o.threshold ?? 0.26;
-        const lw = (o.line ?? 0.72) * (o.weight ?? 1), wide = (g) => g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s), unit = (g) => g.setTransform(1, 0, 0, 1, 0, 0), ao = blur(b.AO, w, h, 1.6 * s), tone = new Float32Array(n);
+        const lw = (o.line ?? 0.72) * (o.weight ?? 1) * min(1, 9 / b.K) ** 0.55, wide = (g) => g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s), unit = (g) => g.setTransform(1, 0, 0, 1, 0, 0), ao = blur(b.AO, w, h, 1.6 * s), tone = new Float32Array(n);
         for (let i = 0; i < n; i++) tone[i] = b.A[i] ? b.NX[i] * L0[0] + b.NY[i] * L0[1] + b.NZ[i] * L0[2] - ao[i] * 0.5 - b.FAR[i] * 0.12 : 0;
         if (o.shade) for (let i = 0; i < n; i++) if (b.A[i]) tone[i] -= 0.9 * o.shade[i];   // what another thing's shadow covers (World.hound)
+        if (b.head && b.K > 4.5 && b.RX) { const M = new Float32Array(n), T = new Float32Array(n), r = 0.36 * b.K * s; for (let i = 0; i < n; i++) if (b.A[i] && b.JAC[i] < 0.02 && (b.ID[i] === 1 || (b.ID[i] === 2 && b.RX[i] < 24))) { M[i] = b.ID[i] === 1 ? 1 : smooth(24, 14, b.RX[i]); T[i] = tone[i] * M[i]; } const m2 = blur(M, w, h, r), t2 = blur(T, w, h, r), e = smooth(4.5, 6, b.K); for (let i = 0; i < n; i++) if (M[i]) tone[i] = mix(tone[i], t2[i] / max(1e-4, m2[i]), M[i] * e); }   // near, the edge of the shade on her neck is one stroke, not the skin's every ripple
+        if (o.tidy !== false && b.PART) { tidy(b, tone, th0 - 0.62, 50, 30); tidy(b, tone, th0, 62, 26); }
         const col = (a) => a.map(hex), K = { coat: col(pal.coat), cap: col(pal.cap), far: col(pal.far), farCap: col(pal.farCap), jac: col(pal.jacket ?? ['#c33a35', '#7a2046', '#48163c']), num: col(pal.number ?? ['#fbeede', '#9f8ab8', '#5c4c86']) }, nose = hex(pal.nose), MATS = { 1: col(['#5a1a2c', '#3a1026', '#2a0a1e']), 2: col(['#e2807a', '#a84a64', '#6d2c50']), 3: col(['#fff4de', '#c9b4c8', '#8d78a8']) };
-        const c = cv(w, h), g = ctx(c, true), im = g.createImageData(w, h), D = im.data, coat = o.coat;
+        const c = cv(w, h), g = ctx(c, true), im = g.createImageData(w, h), D = im.data, coat = o.coat, C3 = [0, 0, 0], FC = o.faceColors ? { ...FACE, ...o.faceColors } : FACE; if (b.head) { Rig.lamp(b, o.glint ?? [L0[0], L0[1], 0.5]); for (const q of b.head.sides) q.crisp = 1; }
         for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-            const A = b.A[i]; if (!A) continue; const v = tone[i], vx = x < w - 1 && b.A[i + 1] ? tone[i + 1] - v : 0, vy = y < h - 1 && b.A[i + w] ? tone[i + w] - v : 0, gr = clamp(hypot(vx, vy) * 1.4, 0.002, 0.1), sh = clamp((th0 - v) / gr + 0.5), dk = clamp((th0 - 0.62 - v) / gr + 0.5), cp = b.CAP[i], fr = b.FAR[i] > 0.01 ? clamp((b.FAR[i] - 0.42) * 40 + 0.5) * 0.85 : 0, mt = b.MAT[i], st = o.stripes ? Rig.stripe(b, i) : 0;
+            const A = b.A[i]; if (!A) continue; const v = tone[i], vx = x < w - 1 && b.A[i + 1] ? tone[i + 1] - v : 0, vy = y < h - 1 && b.A[i + w] ? tone[i + w] - v : 0, gr = clamp(hypot(vx, vy) * 1.4, 0.002, 0.1), crease = b.FOLD && b.JAC[i] > 0.5 ? clamp(b.FOLD[i] / A / max(0.02, 1.4 * hypot(x < w - 1 ? b.FOLD[i + 1] - b.FOLD[i] : 0, y < h - 1 ? b.FOLD[i + w] - b.FOLD[i] : 0)) + 0.5) : 0, sh = max(crease, clamp((th0 - v) / gr + 0.5)), dk = max(crease && v < th0 ? crease : 0, clamp((th0 - 0.62 - v) / gr + 0.5)), cp = b.CAP[i], fr = b.FAR[i] > 0.01 ? clamp((b.FAR[i] - 0.42) * 40 + 0.5) * 0.85 : 0, mt = b.MAT[i], st = o.stripes ? Rig.stripe(b, i) : 0;
             for (let k = 0; k < 3; k++) {
                 let p, q, r; if (mt) [p, q, r] = MATS[mt].map((z) => z[k]); else { p = mix(mix(K.coat[0][k], K.cap[0][k], cp), mix(K.far[0][k], K.farCap[0][k], cp), fr); q = mix(mix(K.coat[1][k], K.cap[1][k], cp), mix(K.far[1][k], K.farCap[1][k], cp), fr); r = mix(mix(K.coat[2][k], K.cap[2][k], cp), mix(K.far[2][k], K.farCap[2][k], cp), fr); }
                 if (b.JAC[i]) { const j = b.JAC[i], u = max(b.NUM[i], b.TRIM[i]); p = mix(p, mix(K.jac[0][k], K.num[0][k], u), j); q = mix(q, mix(K.jac[1][k], K.num[1][k], u), j); r = mix(r, mix(K.jac[2][k], K.num[2][k], u), j); }
                 if (st && !mt) { const e = st * (1 - b.JAC[i]); p = mix(p, p * 0.42, e); q = mix(q, q * 0.5, e); r = mix(r, r * 0.6, e); }
-                D[i * 4 + k] = mix(mix(mix(p, q, sh), r, dk), nose[k], b.NOSE[i]);
+                D[i * 4 + k] = mix(mix(mix(p, q, sh), r, dk), nose[k], b.head ? 0 : b.NOSE[i]);
             }
+            if (b.head) { const id = b.ID[i] - 1; if (id > 0 && id !== 5) { C3[0] = D[i * 4]; C3[1] = D[i * 4 + 1]; C3[2] = D[i * 4 + 2];
+                // near: the brush says fur with a few ticks where the tone turns, laid along it
+                if (b.FU && b.FU[i] && id < 3) { const u = b.RX[i], v = b.RY[i] + 0.7 * b.RZ[i], nr = smooth(0.2, 0.05, b.px), tick = smooth(0.4, 0.46, b.FU[i]) * smooth(0.02, 0.07, Deco.noise(u * 0.17, v * 0.23, 91) - mix(0.68, 0.54, nr) + 0.14 * sh * (1 - dk)); if (tick) { const q = (b.CAP[i] > 0.5 ? K.cap : K.coat)[sh > 0.5 ? 2 : 1]; for (let k = 0; k < 3; k++) C3[k] = mix(C3[k], q[k], tick * mix(0.45, 0.65, nr)); } }
+                Rig.visage(b, i, C3, 0.1 + 0.3 * (1 - dk) + 0.45 * (1 - sh), FC); D[i * 4] = C3[0]; D[i * 4 + 1] = C3[1]; D[i * 4 + 2] = C3[2]; } }
             D[i * 4 + 3] = 255 * A;
         }
         g.putImageData(im, 0, 0);
         // rim and ink: contour by contour from the farthest, each wiped where a nearer part is seen
         const rimC = cv(w, h), rg = ctx(rimC), inkC = cv(w, h), ig = ctx(inkC), LS = Lines.contours(b, { clip: o.clip }), seen = {};
         const wipe = (gi) => { if (seen[gi]) return; const m = cv(w, h), q = ctx(m), im2 = q.createImageData(w, h); for (let i = 0; i < n; i++) if (b.PART[i] === gi + 1) im2.data[i * 4 + 3] = 255 * b.A[i]; q.putImageData(im2, 0, 0); seen[gi] = 1; for (const t of [rg, ig]) { unit(t); t.globalCompositeOperation = 'destination-out'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-over'; } };
-        for (const { part, gi, S } of LS) {
-            wipe(gi); const seed = Motion.hashStr(part) % 997, small = /^(foot|hock|ear|jaw)/.test(part) ? 0.85 : 1, far = b.FAR, at = (p) => { const x = clamp(floor((p.x - p.nx - b.bx) * s), 0, w - 1), y = clamp(floor((p.y - p.ny - b.by) * s), 0, h - 1); return far[y * w + x]; };
+        for (const { part, gi, of, S } of LS) {
+            for (const k of of ?? [gi]) wipe(k); const fn = S.fine ?? 1, seed = Motion.hashStr(part) % 997, sm = S.map((p) => (/^(foot|hock|ear|jaw)/.test(p.part ?? part) ? 0.85 : 1)), small = max(...sm), far = b.FAR, at = (p) => { const x = clamp(floor((p.x - p.nx - b.bx) * s), 0, w - 1), y = clamp(floor((p.y - p.ny - b.by) * s), 0, h - 1); return far[y * w + x]; };
             const melt = S.map((p) => (p.vis && !p.edge ? smooth(1.6, 5.5, p.jump) : 0)), face = S.map((p) => { const d = p.nx * RL[0] + p.ny * RL[1]; return o.around ? max(d, o.around * (0.75 + 0.25 * d)) : d; });
-            const R = smoothLoop(S.map((p, i) => { const f = smooth(0.12, 0.95, face[i]); return f <= 0 ? 0 : f * smooth(16, 60, p.jump) * (1 - 0.45 * at(p)) * (0.78 + 0.34 * noise(p.s * 0.045 + seed, 3.1)) * melt[i]; }), 3).map((v) => (v < 0.05 ? 0 : v * (o.rimWidth ?? 3.6) * small));
+            const R = smoothLoop(S.map((p, i) => { const f = smooth(0.12, 0.95, face[i]); return f <= 0 ? 0 : f * smooth(16, 60, p.jump) * (1 - 0.45 * at(p)) * (0.78 + 0.34 * noise(p.s * 0.045 + seed, 3.1)) * melt[i]; }), Math.round(3 / fn)).map((v) => (v < 0.05 ? 0 : v * (o.rimWidth ?? 3.6) * min(1, 14 / b.K))).map((v, i) => v * sm[i]);
             wide(rg); rg.fillStyle = '#fff'; ribbon(rg, S, R, 1);
-            const wl = S.map((p, i) => { const under = smooth(-0.55, 0.75, -face[i]), hot = R[i] / (3.1 * small); let v = mix(0.62, 1.42, under) * (0.86 + 0.3 * noise(p.s * 0.06 + seed, 9.7)) * melt[i]; v *= 1 - 0.55 * smooth(0.35, 0.9, hot); if (hot > 0.45 && noise(p.s * 0.03 + seed * 1.7, 5.5) > 0.32) v = 0; return v; });
-            const wi = smoothLoop(wl, 2).map((v, i) => (v < 0.1 ? 0 : v * lw * small * (1 - 0.15 * at(S[i]))));
-            for (let i = 0, N = wi.length; i < N; i++) { if (!wi[i] || (i && wi[i - 1])) continue; let j = i, m = 0; while (j < N && wi[j]) m = max(m, wi[j++]); if ((m < 0.5 * lw * small || j - i < 4) && i > 0 && j < N) wi.fill(0, i, j); }
+            const wl = S.map((p, i) => { const under = smooth(-0.55, 0.75, -face[i]), hot = R[i] / (3.1 * sm[i]); let v = mix(0.62, 1.42, under) * (0.86 + 0.3 * noise(p.s * 0.06 + seed, 9.7)) * melt[i]; v *= 1 - 0.55 * smooth(0.35, 0.9, hot); if (hot > 0.45 && noise(p.s * 0.03 + seed * 1.7, 5.5) > 0.32) v = 0; return v; });
+            const wi = smoothLoop(wl, Math.round(2 / fn)).map((v, i) => (v < 0.1 ? 0 : v * lw * sm[i] * (1 - 0.15 * at(S[i]))));
+            for (let i = 0, N = wi.length; i < N; i++) { if (!wi[i] || (i && wi[i - 1])) continue; let j = i, m = 0; while (j < N && wi[j]) m = max(m, wi[j++]); if ((m < 0.5 * lw * small || j - i < 4 / fn) && i > 0 && j < N) wi.fill(0, i, j); }
             wide(ig); ig.fillStyle = pal.ink; ribbon(ig, S, wi, 0.55);
         }
         rg.globalCompositeOperation = 'source-in'; unit(rg);
-        { const c2 = cv(w, h), q = ctx(c2), im2 = q.createImageData(w, h), E = im2.data, a = hex(pal.rim), e = hex(pal.rimCap), j = hex(pal.rimJacket ?? pal.rim); for (let i = 0; i < n; i++) { if (!b.A[i]) continue; const cp = b.CAP[i], z = b.JAC[i]; for (let k = 0; k < 3; k++) E[i * 4 + k] = mix(mix(a[k], e[k], cp), j[k], z); E[i * 4 + 3] = 255; } q.putImageData(im2, 0, 0); rg.drawImage(c2, 0, 0); }
+        { const c2 = cv(w, h), q = ctx(c2), im2 = q.createImageData(w, h), E = im2.data, a = hex(pal.rim), e = hex(pal.rimCap), j = hex(pal.rimJacket ?? pal.rim), tg = hex(pal.rimTongue ?? '#ffa691'); for (let i = 0; i < n; i++) { if (!b.A[i]) continue; const cp = b.CAP[i], z = b.JAC[i], tn = b.ID[i] === 12; for (let k = 0; k < 3; k++) E[i * 4 + k] = tn ? tg[k] : mix(mix(a[k], e[k], cp), j[k], z); E[i * 4 + 3] = 255; } q.putImageData(im2, 0, 0); rg.drawImage(c2, 0, 0); }
         unit(g); g.globalCompositeOperation = 'source-atop'; g.drawImage(rimC, 0, 0); g.globalCompositeOperation = 'source-over';
-        if (o.marks !== false) { wide(g); g.fillStyle = pal.ink; for (const m of Lines.marks(b)) { if (b.JAC[0] || m.len < 2.2) continue; g.globalAlpha = 1 - 0.5 * m.far; pen(g, m.pts, m.w * lw, 0.5); } g.globalAlpha = 1; }
+        if (o.marks !== false) { wide(g); g.fillStyle = pal.ink; for (const m of Lines.marks(b)) { if (b.JAC[0] || m.len < 2.2 || (m.kind === 'throat' && (b.cloth || b.K > 4.5)) || (m.kind === 'blade' && b.cloth) || Array.from({ length: 21 }, (_, i) => i / 20).some((u) => { const f = u * (m.pts.length - 1), a = m.pts[floor(f)], c = m.pts[min(m.pts.length - 1, floor(f) + 1)], q = [mix(a[0], c[0], f % 1), mix(a[1], c[1], f % 1)], i = clamp(floor((q[1] - b.by) * s), 0, h - 1) * w + clamp(floor((q[0] - b.bx) * s), 0, w - 1), id = b.ID[i] - 1; return id > 0 && id < 5 || id > 9; })) continue; if (b.cloth) { const q = m.pts[m.pts.length >> 1], i = clamp(floor(((q[1] ?? q.y) - b.by) * s), 0, h - 1) * w + clamp(floor(((q[0] ?? q.x) - b.bx) * s), 0, w - 1); if (b.JAC[i] > 0.3) continue; } g.globalAlpha = 1 - 0.5 * m.far; pen(g, m.pts, m.w * lw, 0.5); } g.globalAlpha = 1; }
         g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(inkC, 0, 0);
-        Rig.faces(b, g, 1, (q, f) => face(q, Galga.features(b), f, pal, lw, o));
+        if (b.cloth) Rig.Basket.buckle(c, b, STEEL, o.light); if (b.head) { wide(g); g.fillStyle = pal.ink; const k = lw * clamp(b.head.kz / 0.42, 0.5, 1.4) * 0.72; for (const m of Rig.strokes(b)) if (!(b.head.young && /cheek|bone|corner|temple/.test(m.kind))) { const n = max(1, floor(m.p.length / 6)), p = m.p.filter((_, i) => i % n === 0 || i === m.p.length - 1); if (p.length > 1) pen(g, p, m.w * k * 1.1, m.kind === 'lid' ? 0.4 : 0.5); } unit(g); Rig.whiskers(c, b, (kd) => (kd === 'lash' ? pal.ink : 'rgba(255,240,220,.85)')); if (o.muzzle || b.pose.muzzle) Rig.muzzle(c, b, STEEL, o.light); }
+        else Rig.faces(b, g, 1, (q, f) => face(q, Galga.features(b), f, pal, lw, o));
         return { canvas: c, b, put: (G, a) => b.put(G, c, a) };
     }
     // Tendons, ribs, toes: the drawing's own creases, as pen marks that start and die inside
@@ -476,5 +508,5 @@ const Cel = (() => {
         c.restore();
     }
 
-    return { picture, fromCanvas, toCanvas, brushwork, billows, tongue, trace, fire, halation, camera, film, clamp, mix, smooth, cv, ctx, hex, css, noise, fbm, ramp, blur, contour, ribbon, pen, dog, body, FIRE };
+    return { FACE, picture, fromCanvas, toCanvas, brushwork, billows, tongue, trace, fire, halation, camera, film, clamp, mix, smooth, cv, ctx, hex, css, noise, fbm, ramp, blur, contour, ribbon, pen, dog, body, FIRE };
 })();

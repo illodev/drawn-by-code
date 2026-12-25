@@ -180,10 +180,10 @@ const Deco = (() => {
             }
             return src;
         };
-        for (let i = 0; i < n; i++) wt[i] = A[i];
+        const own = b.rig ? ['NX', 'NY', 'NZ'].map((c) => Float32Array.from(b[c])) : null; for (let i = 0; i < n; i++) wt[i] = A[i];
         box(wt);
         for (const ch of ['NX', 'NY', 'NZ']) { const q = new Float32Array(n); for (let i = 0; i < n; i++) q[i] = b[ch][i] * A[i]; box(q); for (let i = 0; i < n; i++) b[ch][i] = A[i] > 0 ? q[i] / Math.max(1e-4, wt[i]) : 0; }
-        for (let i = 0; i < n; i++) { if (!A[i]) continue; const l = Math.hypot(b.NX[i], b.NY[i], b.NZ[i]) || 1; b.NX[i] /= l; b.NY[i] /= l; b.NZ[i] /= l; }
+        for (let i = 0; i < n; i++) { if (!A[i]) continue; let l = Math.hypot(b.NX[i], b.NY[i], b.NZ[i]) || 1; if (own && l < 0.93) { const k = smooth(0.72, 0.93, l) / l, e = 1 - smooth(0.72, 0.93, l); b.NX[i] = b.NX[i] * k + own[0][i] * e; b.NY[i] = b.NY[i] * k + own[1][i] * e; b.NZ[i] = b.NZ[i] * k + own[2][i] * e; l = Math.hypot(b.NX[i], b.NY[i], b.NZ[i]) || 1; } b.NX[i] /= l; b.NY[i] /= l; b.NZ[i] /= l; }   // where two parts meet their mean faces nobody: there each keeps its own
         return b;
     }
     const turn = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), l = Math.hypot(x, y, z); return [(x * c + y * s) / l, (-x * s + y * c) / l, z / l]; };
@@ -193,10 +193,16 @@ const Deco = (() => {
     const RED = ramp([[0, '#12030b'], [0.12, '#34040e'], [0.32, '#800a14'], [0.56, '#bd131b'], [0.76, '#d7241f'], [0.9, '#ee5a3a'], [1, '#ffbf9c']]);
     const FAR = ramp([[0, '#060918'], [0.18, '#131d3c'], [0.4, '#2f4668'], [0.62, '#647f97'], [0.82, '#a9b7b8'], [1, '#e3e0d0']]);
 
+    // What is not fur on a head (rig/dog.js, visage), airbrushed: long soft ramps, one hard light.
+    const FACE = { shade: [0.4, 0.34, 0.46], nail: ramp([[0, '#07060d'], [0.3, '#2a2028'], [0.6, '#66554e'], [0.85, '#a08a78'], [1, '#e8d8c0']]), pad: ramp([[0, '#030309'], [0.35, '#15121d'], [0.65, '#3a333f'], [1, '#8b8088']]), bare: ramp([[0, '#04040b'], [0.3, '#0d0b16'], [0.6, '#211a28'], [0.85, '#4a3f4e'], [1, '#8a7a80']]), nose: ramp([[0, '#04040b'], [0.35, '#0c0b16'], [0.62, '#1d1c2c'], [0.85, '#47485c'], [1, '#8f97a8']]), hole: rgb('#010104'), shine: rgb('#fffdf4'), gum: ramp([[0, '#0f0409'], [0.25, '#3c0d17'], [0.55, '#92303a'], [0.8, '#d0746a'], [1, '#f6c0ac']]), tongue: ramp([[0, '#1a060f'], [0.25, '#5e1420'], [0.52, '#b8414a'], [0.78, '#ea8a80'], [1, '#ffd6c8']]), tooth: ramp([[0, '#2a2632'], [0.3, '#7f7468'], [0.6, '#e0cfa8'], [0.85, '#fbf3dc'], [1, '#ffffff']]), ear: ramp([[0, '#0e0710'], [0.25, '#3a1a1e'], [0.55, '#9c5244'], [0.8, '#dd9a7e'], [1, '#ffdcc2']]), white: ramp([[0, '#14121c'], [0.35, '#6a5f60'], [0.7, '#d3c3a8'], [1, '#fff6e2']]), vein: ramp([[0, '#1a0a10'], [0.5, '#7c3028'], [1, '#c4745a']]), iris: ramp([[0, '#090306'], [0.22, '#2c0f08'], [0.45, '#7a3a10'], [0.65, '#c4711e'], [0.82, '#f3ab40'], [1, '#ffe3a0']]), pupil: rgb('#030206'), lid3: ramp([[0, '#170a10'], [0.5, '#7c4038'], [1, '#d49a80']]), sky: ramp([[0, '#0f2032'], [0.5, '#5a98a8'], [1, '#cfe9ea']]), lipK: 0.96, wetAt: 0.86, wetTo: 0.99, wetK: 0.95, skyK: 0.24, creaseK: 1 };
+    // The short coat of the trunk and the neck: thin locks that lie back along the ribs and down the neck.
+    const locks = (u, v, z) => noise(u * 0.3, v * 2.3 + z * 1.5, 61) + 0.6 * noise(u * 0.62, v * 4.8 + z * 3, 62);
+    function pile(X, Y, Z) { const k = smooth(-14, 14, (X - 268) * 0.62 - (Y - 40) * 0.78), a = k < 1 ? locks(X + Y * 0.3, Y - X * 0.2, Z) : 0; return k > 0 ? a + (locks(X * 0.6 - Y * 0.8, X * 0.8 + Y * 0.6, Z) - a) * k : a; }
     // The galga, or any dog in the light: → { c, b }. rot: how the picture will be turned, so
     // that the light stays where the floodlight is. light: towards the light, in the picture.
     function dog(A, d, s, o = {}) {
-        const b = d.rig ? sweep(d, Math.max(1, Math.round((o.sweep ?? 0.7) * s))) : sweep(Galga.build(d, s, { jacket: o.jacket ?? 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));   // d: a drawing, or the layers of a posed body (rig/dog.js)
+        const b = d.rig ? (Rig.bend(d, -1), sweep(d, Math.max(1, Math.round((o.sweep ?? 0.7) * Math.min(s, 3)))), Rig.bend(d, 1), d) : sweep(Galga.build(d, s, { jacket: o.jacket ?? 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));   // d: a drawing, or the layers of a posed body (rig/dog.js)
+        if (b.head) Rig.lamp(b, o.key ?? o.light ?? [0.42, -0.74, 0.5]);
         s = b.s; const L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), H = turn([L[0], L[1], L[2] + 1], 0), UP = turn([-0.62, 0.42, 0.1], o.rot ?? 0), DN = turn([0.1, 1, 0.05], o.rot ?? 0);
         const fur = b.rig ? smooth(1.1, 2.6, s * (b.K ? 1 : 1)) : 0, teal = rgb('#3a93a0'), a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
         const c = Galga.paint(b, (i) => {
@@ -210,8 +216,8 @@ const Deco = (() => {
             if (lay > 0) t *= 1 - 0.45 * lay; if (fig > 0) t *= 1 - 0.4 * fig;
             t += g * 0.06 * (1 - Math.abs(2 * t - 1) ** 3);
             if (fur) { // short hair that lies the way it grows: back along the body, down the legs; sinews and a vein under it on the legs
-                const X = b.RX[i], Y = b.RY[i], Z = b.RZ[i], id = b.ID[i] - 1, leg = id >= 6 && id <= 9 && Y > 112, hair = leg ? noise(X * 1.9 + 7 * Math.sin(Y * 0.02), Y * 0.16 + Z * 1.7, 61) + 0.6 * noise(X * 4.2 + Z * 3.1, Y * 0.3, 62) : noise(X * 0.2 + Y * 0.06, Y * 1.7 - X * 0.35 + Z * 1.1, 61) + 0.6 * noise(X * 0.42, Y * 3.8 - X * 0.8 + Z * 2.3, 62);
-                t += (hair - 0.8) * 0.13 * fur * (1 - b.JAC[i]) * (1 - 0.7 * b.EAR[i]);
+                const X = b.RX[i], Y = b.RY[i], Z = b.RZ[i], id = b.ID[i] - 1, leg = id >= 6 && id <= 9 && Y > 112, hair = b.FU && id >= 1 && id <= 2 ? 0.8 + 0.9 * b.FU[i] : leg ? noise(X * 1.9 + 7 * Math.sin(Y * 0.02), Y * 0.16 + Z * 1.7, 61) + 0.6 * noise(X * 4.2 + Z * 3.1, Y * 0.3, 62) : pile(X, Y, Z);
+                t += (hair - 0.8) * (id < 1 ? lerp(0.05, 0.105, smooth(0.12, 0.45, t)) : 0.13) * fur * (1 - b.JAC[i]) * (1 - 0.7 * b.EAR[i]);
                 if (leg) { const front = X > 200, u = front ? X - 266 + (Y - 150) * -0.02 : X - 108 - (Y - 170) * 0.2, v = Math.abs(Z) - 10.6, s1 = Math.exp(-(((u + 2.6) / 0.8) ** 2)), s2 = Math.exp(-(((v - 1.2 - 1.4 * Math.sin(Y * 0.09)) / 0.55) ** 2)) * (u > 0 ? 1 : 0), k = smooth(112, 124, Y) * smooth(front ? 160 : 186, front ? 150 : 176, Y); t -= (s1 * 0.16 + s2 * 0.1) * k * fur; }
                 if (b.JAC[i] > 0) { const c1 = Math.sin(X * 5.2) * Math.sin(Y * 5.2), wr = noise(X * 0.09 + Y * 0.02, Y * 0.05 - X * 0.03, 71) - 0.5; t += (c1 * 0.022 + wr * 0.07) * fur * b.JAC[i]; }
             }
@@ -225,8 +231,8 @@ const Deco = (() => {
             }
             if (b.rig) { // the binding's seams, and what is inside a mouth
                 const j = b.JAC[i], h = b.HEM[i]; if (j > 0) { const e = (1 - smooth(0.1, 0.55, Math.abs(h - 2.15))) * 0.75 + (1 - smooth(0.15, 0.7, h)) * 0.6 + ((((b.RX[i] + b.RY[i] * 1.7) * 0.42) % 1 + 1) % 1 < 0.55 ? (1 - smooth(0.12, 0.34, Math.abs(h - 3.1))) * -0.5 : 0); for (let k = 0; k < 3; k++) a[k] += ((e > 0 ? [40, 10, 20] : [240, 160, 136])[k] - a[k]) * Math.min(1, Math.abs(e)) * j; }
-                const N = b.NOSE[i]; if (N > 0) for (let k = 0; k < 3; k++) a[k] += (lerp([12, 12, 24][k], [120, 140, 160][k], smooth(0.62, 0.9, t) * 0.6) - a[k]) * N;
-                const m = b.MAT[i]; if (m) { (m === 1 ? RED : m === 2 ? TAN : COAT)(m === 1 ? t * 0.3 : m === 2 ? t * 0.8 + 0.12 : t, q); if (m === 2) { q[0] = Math.min(255, q[0] * 1.06); q[1] *= 0.72; q[2] = q[2] * 0.9 + 26; } for (let k = 0; k < 3; k++) a[k] = q[k]; }
+                const N = b.head ? 0 : b.NOSE[i]; if (N > 0) for (let k = 0; k < 3; k++) a[k] += (lerp([12, 12, 24][k], [120, 140, 160][k], smooth(0.62, 0.9, t) * 0.6) - a[k]) * N;
+                const m = b.head ? 0 : b.MAT[i]; if (m) { (m === 1 ? RED : m === 2 ? TAN : COAT)(m === 1 ? t * 0.3 : m === 2 ? t * 0.8 + 0.12 : t, q); if (m === 2) { q[0] = Math.min(255, q[0] * 1.06); q[1] *= 0.72; q[2] = q[2] * 0.9 + 26; } for (let k = 0; k < 3; k++) a[k] = q[k]; }
             }
             // what comes back into the dark, only at its far rim: the night sky, in teal. Cloth
             // and hood give it back in their own colour.
@@ -235,6 +241,7 @@ const Deco = (() => {
             const r = Math.min(1, r1 * 0.75 + r2 * 0.8) * dark * (1 - 0.65 * b.AO[i]) * 0.72 * (1 + 0.4 * g);
             for (let j = 0; j < 3; j++) a[j] += (lerp(teal[j], j ? 34 + j * 14 : 150, own) - a[j] * 0.35) * r;
             const h = sp ** 60 * 0.8 * (1 - b.AO[i]) * (1 - far) * (o.tone ? smooth(0.45, 0.8, t) : 1); if (h > 0.01) for (let j = 0; j < 3; j++) a[j] += (255 - a[j]) * h;
+            if (b.head) Rig.visage(b, i, a, t, FACE);
             return a;
         });
         return { c, b };
@@ -568,6 +575,7 @@ const Deco = (() => {
     // Everything drawn on the shaded form of a dog, in the drawing's own units, on its canvas.
     // level 0: the galga, whole; 1, 2, 3: the echoes, each with less.
     function face(A, { b, c }, o = {}) {
+        if (b.head) { if (b.cloth) Rig.Basket.buckle(c, b, STEEL, o.light && turn(o.light, o.rot ?? 0)); Rig.whiskers(c, b, (k, d) => (k === 'lash' ? '#0a0710' : `rgba(255,248,232,${0.25 + 0.6 * smooth(0.1, 0.7, d)})`)); if (o.muzzle || b.pose.muzzle) Rig.muzzle(c, b, STEEL, o.light && turn(o.light, o.rot ?? 0)); return c; }
         if (b.rig && !o.side) { Rig.faces(b, ctx(c), 1, (q) => face(A, { b, c: q.canvas }, { ...o, side: 1, muzzle: false })); if (o.muzzle) cage(A, b, c, o); return c; }
         const g = ctx(c), F = Galga.features(b), M = Galga.muzzle(b), L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), K = F.k, lv = o.level ?? 0;
         g.save(); g.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -664,6 +672,17 @@ const Deco = (() => {
     }
 
     // The race muzzle on a posed body (rig/dog.js): its shadow, the straps, the far wires, then the near ones.
+    // The muzzle in airbrush: chrome that mirrors a pale sky, a dark line of land and warm ground, a white star where the lamp is; waxed leather with its thread
+    const STEEL = (() => {
+        const { abs, max, min, floor } = Math, ramp = (S) => { const P = S.map(([t, c]) => [t, rgb(c)]); return (t, o) => { let i = 0; while (i < P.length - 2 && t > P[i + 1][0]) i++; const [a, A] = P[i], [b, B] = P[i + 1], f = clamp((t - a) / (b - a)); for (let k = 0; k < 3; k++) o[k] = lerp(A[k], B[k], f); }; };
+        const sky = ramp([[-1, '#f4f6f2'], [-0.5, '#b9ccd4'], [-0.16, '#5f7a90'], [-0.02, '#131a2c'], [0.2, '#2c2c44'], [0.55, '#a07a55'], [0.85, '#d9a868'], [1, '#6b4326']]), gold = ramp([[-1, '#fff2c4'], [-0.4, '#e2b04e'], [0, '#5c3510'], [0.4, '#a86f28'], [1, '#f0c878']]), hide = ramp([[0, '#140a0c'], [0.35, '#3b1c14'], [0.7, '#7a4022'], [0.95, '#b9743f'], [1.25, '#eeb87c']]);
+        return { line: [12, 12, 24], edge: 0.22, edgePx: 0.45, shade: [0.4, 0.33, 0.44], soft: 0.55, mat(kind, q, o) {
+            const [x, y, z] = q.n, near = smooth(5, 14, q.w);
+            if (kind === 2 || kind === 3) { const e = abs(q.u), gr = noise(q.v * 1.7, q.u * 3 + kind * 9, 3) - 0.5, th = kind === 3 ? e > 0.66 && e < 0.86 : e < 0.12; hide(clamp(0.2 + 0.72 * max(0, q.l) + 0.12 * gr * near - 0.2 * smooth(0.86, 1, e) * (kind === 3 ? 1 : 0)), o); const s = q.s ** 26 * 0.55; for (let k = 0; k < 3; k++) o[k] += s * [235, 215, 190][k]; if (th && near) { const f = q.v / 1.9 - floor(q.v / 1.9), t = near * smooth(0.1, 0.2, f) * smooth(0.78, 0.66, f); for (let k = 0; k < 3; k++) o[k] = lerp(o[k], [226, 190, 132][k] * (0.45 + 0.6 * max(0, q.l)), t); } return; }
+            (kind === 4 ? gold : sky)(clamp(y + 0.25 * x * (kind === 4 ? 0 : 1) + near * 0.1 * (noise(q.v * 0.6, q.u * 4, 7) - 0.5), -1, 1), o); const f = 0.35 + 0.65 * smooth(0.02, 0.42, z), l = 0.5 + 0.6 * max(0, q.l), s = min(1, q.s ** 60 * 1.3 + q.s ** 14 * 0.25); for (let k = 0; k < 3; k++) o[k] = lerp(o[k] * f * l, 255, s);
+            if (near && kind !== 4) { const r = kind === 5 ? 0.5 : smooth(0.72, 0.8, noise(q.v * 0.24, q.u * 2, 19)) * 0.5, sc = smooth(0.8, 0.86, noise(q.v * 0.9 + q.u * 7, q.u * 26, 23)) * 0.5; for (let k = 0; k < 3; k++) o[k] = lerp(lerp(o[k], [104, 58, 34][k], r * near * 0.6), 245, sc * near * max(0, q.l)); }
+        } };
+    })();
     function cage(A, b, c, o = {}) {
         const M = Rig.cage(b), g = ctx(c), L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), fine = b.s * M.k > 1.1, pathOf = (g, p) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
         g.save(); g.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); g.lineCap = 'round'; g.lineJoin = 'round';
@@ -845,5 +864,5 @@ const Deco = (() => {
         return c;
     }
 
-    return { C, studio, plan, ramp, rgb, rgba, mix, clamp, smooth, lerp, noise, hash, poly, cv, ctx, streamline, sweep, turn, dog, numeral, COAT, TAN, RED, FAR, MIRROR, PLATE, chrome, metal, tube, sky, moon, beam, stand, tower, track, rail, hare, glint, face, echo, shadow, slip, flashes, terrace, litter, behind, paper, kick, grains, wire, ARM, HARE, SAND };
+    return { FACE, C, studio, plan, ramp, rgb, rgba, mix, clamp, smooth, lerp, noise, hash, poly, cv, ctx, streamline, sweep, turn, dog, numeral, COAT, TAN, RED, FAR, MIRROR, PLATE, chrome, metal, tube, sky, moon, beam, stand, tower, track, rail, hare, glint, face, echo, shadow, slip, flashes, terrace, litter, behind, paper, kick, grains, wire, ARM, HARE, SAND };
 })();
