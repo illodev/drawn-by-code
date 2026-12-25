@@ -184,7 +184,7 @@ const Cel = (() => {
         for (let pi = d.parts.length - 1; pi >= 0; pi--) {
             const part = d.parts[pi], S = C[pi], pup = /^pup-/.test(part.n), sc = pup ? 0.72 : 1, seed = Motion.hashStr(part.n) % 997;
             const melt = S.map((p) => { let m = 1; for (const [x, y, r] of part.soft ?? []) m = min(m, smooth(r * 0.62, r * 1.12, hypot(p.x - x, p.y - y))); for (const [x, y, r] of o.mute?.[part.n] ?? []) m = min(m, smooth(r * 0.8, r * 1.2, hypot(p.x - x, p.y - y))); return m; });
-            const face = S.map((p) => p.nx * RL[0] + p.ny * RL[1]);
+            const face = S.map((p) => { const d = p.nx * RL[0] + p.ny * RL[1]; return o.around ? max(d, o.around * (0.75 + 0.25 * d)) : d; });
             // the rim: only where the fire can reach, i.e. nothing of the dog stands outside that edge
             const R = smoothLoop(S.map((p, i) => { const f = smooth(0.12, 0.95, face[i]); if (f <= 0) return 0; const open = 1 - max(alphaAt(p.x + p.nx * 1.1, p.y + p.ny * 1.1), alphaAt(p.x + p.nx * 2.6, p.y + p.ny * 2.6), alphaAt(p.x + p.nx * 5, p.y + p.ny * 5)); return f * smooth(0.3, 0.9, open) * (part.far ? 0.55 : 1) * (0.78 + 0.34 * noise(p.s * 0.045 + seed, 3.1)) * melt[i]; }), 3).map((v) => (v < 0.05 ? 0 : v * (o.rimWidth ?? 3.6) * sc));
             const paintPart = (dst, dg, fill, W, inside) => { tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, W2, H2); wide(tg); tg.fillStyle = fill; ribbon(tg, S, W, inside); tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'destination-out'; tg.drawImage(front, 0, 0); dg.setTransform(1, 0, 0, 1, 0, 0); dg.globalCompositeOperation = 'destination-over'; dg.drawImage(tmp, 0, 0); };
@@ -214,6 +214,46 @@ const Cel = (() => {
         unit(g); const half = cv(w, h), hg = ctx(half); hg.imageSmoothingQuality = 'high'; hg.drawImage(c, 0, 0, w, h);
         return { canvas: half, fine: c, put: (G) => { G.save(); G.imageSmoothingQuality = 'high'; Galga.put(G, b, c); G.restore(); } };
     }
+    // The same cel from a body of the rig (rig/dog.js), at any angle. b: Rig.shoot(pose, cam, { res: 2 × the board's px, broad, parts: 1 }).
+    // o: light, rim, pal, line, threshold, rimWidth, eye as in dog(); coat { base, … }: another dog's colours; marks false: no creases.
+    function body(b, o = {}) {
+        const s = b.s, w = b.w, h = b.h, n = w * h, pal = { ...FIRE, ...o.pal }, L0 = o.light ?? [-0.56, -0.70, 0.44], rl = hypot(...(o.rim ?? [-0.66, -0.75])), RL = (o.rim ?? [-0.66, -0.75]).map((v) => v / rl), th0 = o.threshold ?? 0.26;
+        const lw = (o.line ?? 0.72) * (o.weight ?? 1), wide = (g) => g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s), unit = (g) => g.setTransform(1, 0, 0, 1, 0, 0), ao = blur(b.AO, w, h, 1.6 * s), tone = new Float32Array(n);
+        for (let i = 0; i < n; i++) tone[i] = b.A[i] ? b.NX[i] * L0[0] + b.NY[i] * L0[1] + b.NZ[i] * L0[2] - ao[i] * 0.5 - b.FAR[i] * 0.12 : 0;
+        const col = (a) => a.map(hex), K = { coat: col(pal.coat), cap: col(pal.cap), far: col(pal.far), farCap: col(pal.farCap), jac: col(pal.jacket ?? ['#c33a35', '#7a2046', '#48163c']), num: col(pal.number ?? ['#fbeede', '#9f8ab8', '#5c4c86']) }, nose = hex(pal.nose), MATS = { 1: col(['#5a1a2c', '#3a1026', '#2a0a1e']), 2: col(['#e2807a', '#a84a64', '#6d2c50']), 3: col(['#fff4de', '#c9b4c8', '#8d78a8']) };
+        const c = cv(w, h), g = ctx(c, true), im = g.createImageData(w, h), D = im.data, coat = o.coat;
+        for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+            const A = b.A[i]; if (!A) continue; const v = tone[i], vx = x < w - 1 && b.A[i + 1] ? tone[i + 1] - v : 0, vy = y < h - 1 && b.A[i + w] ? tone[i + w] - v : 0, gr = clamp(hypot(vx, vy) * 1.4, 0.002, 0.1), sh = clamp((th0 - v) / gr + 0.5), dk = clamp((th0 - 0.62 - v) / gr + 0.5), cp = b.CAP[i], fr = b.FAR[i] > 0.01 ? clamp((b.FAR[i] - 0.42) * 40 + 0.5) * 0.85 : 0, mt = b.MAT[i], st = o.stripes ? Rig.stripe(b, i) : 0;
+            for (let k = 0; k < 3; k++) {
+                let p, q, r; if (mt) [p, q, r] = MATS[mt].map((z) => z[k]); else { p = mix(mix(K.coat[0][k], K.cap[0][k], cp), mix(K.far[0][k], K.farCap[0][k], cp), fr); q = mix(mix(K.coat[1][k], K.cap[1][k], cp), mix(K.far[1][k], K.farCap[1][k], cp), fr); r = mix(mix(K.coat[2][k], K.cap[2][k], cp), mix(K.far[2][k], K.farCap[2][k], cp), fr); }
+                if (b.JAC[i]) { const j = b.JAC[i], u = max(b.NUM[i], b.TRIM[i]); p = mix(p, mix(K.jac[0][k], K.num[0][k], u), j); q = mix(q, mix(K.jac[1][k], K.num[1][k], u), j); r = mix(r, mix(K.jac[2][k], K.num[2][k], u), j); }
+                if (st && !mt) { const e = st * (1 - b.JAC[i]); p = mix(p, p * 0.42, e); q = mix(q, q * 0.5, e); r = mix(r, r * 0.6, e); }
+                D[i * 4 + k] = mix(mix(mix(p, q, sh), r, dk), nose[k], b.NOSE[i]);
+            }
+            D[i * 4 + 3] = 255 * A;
+        }
+        g.putImageData(im, 0, 0);
+        // rim and ink: contour by contour from the farthest, each wiped where a nearer part is seen
+        const rimC = cv(w, h), rg = ctx(rimC), inkC = cv(w, h), ig = ctx(inkC), LS = Lines.contours(b, { clip: o.clip }), seen = {};
+        const wipe = (gi) => { if (seen[gi]) return; const m = cv(w, h), q = ctx(m), im2 = q.createImageData(w, h); for (let i = 0; i < n; i++) if (b.PART[i] === gi + 1) im2.data[i * 4 + 3] = 255 * b.A[i]; q.putImageData(im2, 0, 0); seen[gi] = 1; for (const t of [rg, ig]) { unit(t); t.globalCompositeOperation = 'destination-out'; t.drawImage(m, 0, 0); t.globalCompositeOperation = 'source-over'; } };
+        for (const { part, gi, S } of LS) {
+            wipe(gi); const seed = Motion.hashStr(part) % 997, small = /^(foot|hock|ear|jaw)/.test(part) ? 0.85 : 1, far = b.FAR, at = (p) => { const x = clamp(floor((p.x - p.nx - b.bx) * s), 0, w - 1), y = clamp(floor((p.y - p.ny - b.by) * s), 0, h - 1); return far[y * w + x]; };
+            const melt = S.map((p) => (p.vis && !p.edge ? smooth(1.6, 5.5, p.jump) : 0)), face = S.map((p) => { const d = p.nx * RL[0] + p.ny * RL[1]; return o.around ? max(d, o.around * (0.75 + 0.25 * d)) : d; });
+            const R = smoothLoop(S.map((p, i) => { const f = smooth(0.12, 0.95, face[i]); return f <= 0 ? 0 : f * smooth(16, 60, p.jump) * (1 - 0.45 * at(p)) * (0.78 + 0.34 * noise(p.s * 0.045 + seed, 3.1)) * melt[i]; }), 3).map((v) => (v < 0.05 ? 0 : v * (o.rimWidth ?? 3.6) * small));
+            wide(rg); rg.fillStyle = '#fff'; ribbon(rg, S, R, 1);
+            const wl = S.map((p, i) => { const under = smooth(-0.55, 0.75, -face[i]), hot = R[i] / (3.1 * small); let v = mix(0.62, 1.42, under) * (0.86 + 0.3 * noise(p.s * 0.06 + seed, 9.7)) * melt[i]; v *= 1 - 0.55 * smooth(0.35, 0.9, hot); if (hot > 0.45 && noise(p.s * 0.03 + seed * 1.7, 5.5) > 0.32) v = 0; return v; });
+            const wi = smoothLoop(wl, 2).map((v, i) => (v < 0.1 ? 0 : v * lw * small * (1 - 0.15 * at(S[i]))));
+            for (let i = 0, N = wi.length; i < N; i++) { if (!wi[i] || (i && wi[i - 1])) continue; let j = i, m = 0; while (j < N && wi[j]) m = max(m, wi[j++]); if ((m < 0.5 * lw * small || j - i < 4) && i > 0 && j < N) wi.fill(0, i, j); }
+            wide(ig); ig.fillStyle = pal.ink; ribbon(ig, S, wi, 0.55);
+        }
+        rg.globalCompositeOperation = 'source-in'; unit(rg);
+        { const c2 = cv(w, h), q = ctx(c2), im2 = q.createImageData(w, h), E = im2.data, a = hex(pal.rim), e = hex(pal.rimCap), j = hex(pal.rimJacket ?? pal.rim); for (let i = 0; i < n; i++) { if (!b.A[i]) continue; const cp = b.CAP[i], z = b.JAC[i]; for (let k = 0; k < 3; k++) E[i * 4 + k] = mix(mix(a[k], e[k], cp), j[k], z); E[i * 4 + 3] = 255; } q.putImageData(im2, 0, 0); rg.drawImage(c2, 0, 0); }
+        unit(g); g.globalCompositeOperation = 'source-atop'; g.drawImage(rimC, 0, 0); g.globalCompositeOperation = 'source-over';
+        if (o.marks !== false) { wide(g); g.fillStyle = pal.ink; for (const m of Lines.marks(b)) { if (b.JAC[0] || m.len < 2.2) continue; g.globalAlpha = 1 - 0.5 * m.far; pen(g, m.pts, m.w * lw, 0.5); } g.globalAlpha = 1; }
+        g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(inkC, 0, 0);
+        Rig.faces(b, g, 1, (q, f) => face(q, Galga.features(b), f, pal, lw, o));
+        return { canvas: c, b, put: (G, a) => b.put(G, c, a) };
+    }
     // Tendons, ribs, toes: the drawing's own creases, as pen marks that start and die inside
     // the form. Grooves are the bumps with a negative height; ribs the narrow upright ones.
     function innerMarks(g, d, pal, lw) {
@@ -236,7 +276,7 @@ const Cel = (() => {
         g.fillStyle = '#6d5a86'; g.beginPath(); g.ellipse(nx + 0.4 * k, ny - 3.4 * k, 3.4 * k, 1.7 * k, 0.75, 0, TAU); g.fill(); g.fillStyle = '#ffd9a0'; g.beginPath(); g.ellipse(nx - 0.8 * k, ny - 4.6 * k, 1.7 * k, 0.75 * k, 0.6, 0, TAU); g.fill(); g.restore();
         g.fillStyle = '#120a16'; pen(g, F.nostril.filter((_, i) => i % 5 === 0), 1.5 * k, 0.6);
         g.fillStyle = pal.ink; const thin = (p) => p.filter((_, i) => i % 5 === 0);
-        pen(g, thin(F.mouth), 1.5 * lw, 0.3); if (!F.pup) pen(g, thin(F.cheek), 0.95 * lw, 0.5);
+        pen(g, thin(F.mouth), 1.5 * lw, 0.3); if (!F.pup && !f.young) pen(g, thin(F.cheek), 0.95 * lw, 0.5);
         eye(g, f, o.eye ?? 1);
         for (const q of F.feet) { g.fillStyle = pal.ink; g.globalAlpha = q.far ? 0.75 : 1; for (const p of q.toes) pen(g, thin(p), 0.95 * lw * q.k, 0.4); for (const p of q.nails) pen(g, [[(p[0][0] + p[3][0]) / 2, (p[0][1] + p[3][1]) / 2], p[1], p[2]], 1.15 * q.k, 0.3); g.globalAlpha = 1; }
     }
@@ -251,6 +291,7 @@ const Cel = (() => {
         const E = pup
             ? { rim: [[-6, 0.2, 1], [-3.6, -2.9], [0.4, -4], [4, -2.7], [7.2, 2.2, 1], [3.2, 3.6], [-0.8, 3.9], [-4, 2.6]], in: [[-4.7, 0.2], [-2.8, -1.8], [0.4, -2.7], [3.3, -1.7], [5.4, 1.4], [2.8, 2.6], [-0.7, 2.9], [-3.3, 1.8]], iris: [0.7, 0.2, 3.7, 3.5], pupil: [0.9, 0, 2.1, 2.0] }
             : { rim: [[-7.0, -1.2, 1], [-4.7, -4.1], [-0.6, -5.6], [3.6, -4.7], [6.2, -1.6], [8.4, 2.6, 1], [4.9, 3.8], [0.3, 4.5], [-4.2, 3.0]], in: [[-5.7, -1.0], [-4.0, -3.1], [-0.6, -4.5], [3.1, -3.7], [5.1, -1.2], [5.9, 1.1], [3.8, 2.8], [0.2, 3.5], [-3.6, 2.2]], iris: [0.75, -0.45, 4.95, 4.75], pupil: [1.3, -0.6, 2.7, 2.7] };
+        if (f.young) Object.assign(E, { rim: [[-6.8, 0.6, 1], [-4.8, -4.4], [-0.2, -6.4], [4.4, -5], [6.6, -1], [7, 2.8, 1], [4, 5], [0, 5.7], [-4.2, 4]], in: [[-5.6, 0.4], [-4, -3.5], [-0.2, -5.2], [3.8, -4], [5.5, -0.6], [5.2, 2.2], [3, 3.9], [0, 4.5], [-3.4, 3]], iris: [0.2, -0.3, 5.3, 5.2], pupil: [0.5, -0.4, 3.2, 3.2] });
         sh(E.rim, '#1c0d18'); g.save(); g.beginPath(); Galga.closed(g, M(E.in)); g.clip();
         sh(E.rim, pup ? '#54303a' : '#bfa0b2');
         const [ix, iy, rx, ry] = E.iris; el(ix, iy, rx + 0.45, ry + 0.45, 0, '#1f0b10'); el(ix, iy, rx, ry, 0, '#55200f'); el(ix - 0.3, iy + ry * 0.40, rx * 0.84, ry * 0.5, 0.08, '#84390f'); el(ix - rx * 0.3, iy + ry * 0.62, rx * 0.42, ry * 0.17, 0.25, '#cf7826');
@@ -434,5 +475,5 @@ const Cel = (() => {
         c.restore();
     }
 
-    return { picture, fromCanvas, toCanvas, brushwork, billows, tongue, trace, fire, halation, camera, film, clamp, mix, smooth, cv, ctx, hex, css, noise, fbm, ramp, blur, contour, ribbon, pen, dog, FIRE };
+    return { picture, fromCanvas, toCanvas, brushwork, billows, tongue, trace, fire, halation, camera, film, clamp, mix, smooth, cv, ctx, hex, css, noise, fbm, ramp, blur, contour, ribbon, pen, dog, body, FIRE };
 })();

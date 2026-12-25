@@ -100,3 +100,66 @@ when the shot is painted alone and inside the film (a sprite chosen by who asks 
 
 `render/greyhound.mp4`: 960 wide, silent, the timecode of the draft burnt in. Contact sheet:
 `review/sheet.jpg` (a frame every 3.25 s).
+
+## Round 3 · 2026-12-25 · the user's verdict on the draft, and a body in place of a drawing
+
+**What the user said** (translated): «Overall it is quite good, but there are many small problems of
+animation and of perspective that I would like to fix. And the ending does not quite convince me. It
+lacks feeling. It lacks something that makes you question yourself for a moment. It lacks a little
+suffering at the end: I don't know, that the drones kill dogs or something like that, or that the
+suffering between the puppy and the mother shows more, something that is not all so idyllic. Always
+ending with hope.» «In general, everything that looks like a PNG that moves. I would like to give it
+more detail.» «I want the level of every shot to be insane.» «The concept is quite good.» And then:
+«Basically, a great deal of animation has to be fixed, and many drawings and perspectives, and I have
+left out a lot of things, from the beginning as well as towards the end. Everything has to be reviewed
+and fixed, and be full of detail and well made.»
+
+**Shot by shot, as they said it.** Open until its box is ticked:
+
+- [ ] General: hands fixed everywhere; much more detail and texture in every layer; coherent perspective.
+- [ ] 0:03 (A01) the building on the right looks transparent, as if it had no wall; its walls lack detail and texture through the fog.
+- [ ] 0:07 (A02) the dogs behind the kennel bars look as if they pass through them.
+- [ ] 0:13 (A03) the puppy looks swollen, in an odd position.
+- [ ] The lever (A07): the hand must follow the bar as it is pulled; the fingers must not collapse with the bar, nor stay horizontal all the time.
+- [ ] 0:48 (A11) the puppy's jump looks like cardboard: more animation.
+- [ ] 0:52 (A12) when the leg moves, the jacket does not fold well and collapses with it.
+- [x] 1:04 (B01) the dogs that come out towards us look like PNGs moving.
+- [ ] 1:07 (B03) the hare is seen in profile while the dogs come from the front: one view for both.
+- [ ] 1:10 (B04) the women's shoes look as if the foot had been cut above the heel.
+- [ ] 1:20 (B08, B09) the dogs seem to run sideways on the track: wrong perspective.
+- [ ] The yacht (B11): the moving feet look very artificial.
+- [ ] 1:29 (B13) the dogs going round on the record: better perspective, more animation.
+- [ ] 1:56 (B28) a PNG. 1:58: the run looks odd and the hare is the wrong way round.
+- [ ] 2:03 (B30) the jacket on and off looks odd.
+- [ ] 2:10 (B32) the hand is reversed.
+- [x] 2:14 (B34) PNGs. [ ] 2:15 (B35) the dog moves a little slowly.
+- [ ] The hand that knocks the glass over (B36) is very badly made, and the glass falling on the cables feels forced.
+- [ ] The jacket put on the puppy (B37, B38) does not convince.
+- [ ] From the second style to the third (C01): the same drawing should be seen changing style, with a clear cut.
+- [ ] Third style: they like it in general, but everything lacks detail; the fire and the stadium must not look like PNGs.
+- [ ] 2:51 (C06) the dogs look like PNGs, badly made.
+- [x] 3:03 (C12) «literally PNGs moving forward»; [ ] 3:00 (C11) the same.
+- [ ] The ending: see above. Two versions were put to the user; nothing of it is drawn until they choose.
+
+**One cause for most of the list.** Every dog was one drawing seen from one side, which the shot slid,
+enlarged or swapped for another. So she now has a body: `rig/` is a skeleton, a skin fitted to the
+approved drawings and a camera. For each frame it is posed (the gallop as a cycle of a real stride, paws
+planted where the ground is), seen through the shot's lens, and only then painted, with the same three
+paints: the normals, the coat and the contours come from the body, the brush does not know. The puppy is
+the same skeleton with other proportions, so she can be carried by the scruff and swing late.
+
+**Three shots as proof** (B01, B34, C12), before touching the other ninety-three:
+- B01, B34 · the gates are a set in perspective (four boxes with a back wall, a stand on each side, raked
+  sand that streams under the lens), the dogs leave by their own trap, throw sand where a paw lands,
+  cast their shadow on it, and overtake each other.
+- C12 · a brick tunnel drawn unrolled (tiles, bills, doors, leads on hooks, pipes, gutter) and wrapped
+  round its section (`Stage.tunnel`), so the lens can run backwards in it; the fire fills it behind the
+  pack and lights it; every lamp bursts on a beat as she passes.
+
+**Still off in the three:** in some drawings the puppy hides her mother's muzzle (the grip has to be a
+little further to the side); a thin seam shows round a wrist here and there; the claws are too white in
+the airbrush; far from the lens the small flames end in a flat foot.
+
+**Next, once the user has judged the three shots and chosen the ending:** the other poses of the body
+(walk, sit, crouch, lick, leap, lie down), a body for the hare, the sheet of hands for their approval,
+then every shot of the list above and every shot they did not have time to name, set by set.

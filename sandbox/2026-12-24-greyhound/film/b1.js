@@ -185,38 +185,140 @@
     const front = (n, b, lag, k = 2.6, o = {}) => { const u = fract(b + lag), p = u < 0.38 ? 'front2' : u < 0.6 ? 'front3' : 'front1'; return Cast.dog('deco', p, { k, pose: { muzzle: 1, jacket: JK[n], coat: { 2: 'black', 3: 'brindle', 4: 'blue' }[n], ...o } }); };
     const shade = (g, x, y, w, a = 0.6) => { g.save(); g.globalAlpha *= a; const G = g.createRadialGradient(0, 0, 0, 0, 0, 1); G.addColorStop(0, '#170b18'); G.addColorStop(0.55, 'rgba(23,11,24,.75)'); G.addColorStop(1, 'rgba(23,11,24,0)'); g.fillStyle = G; g.translate(x, y); g.scale(w, w * 0.2); g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); g.restore(); };
 
-    // back → front: sky · fan of light · gates (they rise behind the cornice) · dogs still inside · the boxes · sand · lines ·
-    // the four, the farthest first, each: shadow, dust, dog · grains at the lens · paper
-    // B01: she leaves the first box and crosses to the middle, right over us. B34, the same picture lost: she comes last.
+    // ---- the straight, as a place (rig/stage.js) ---------------------------------------------------------
+    // One of the public on a tier, (0, 0) = the middle of the chest where the row in front hides it; 1 = a unit of the dogs (0.41 cm).
+    function punter(g, R, x, y) {
+        const coat = ['#16224a', '#4a1220', '#4b2f22', '#0c1226', '#2d4468', '#2a1c34', '#5a4630'][(R() * 7) | 0], w = 50 + 9 * R(), lean = (R() - 0.5) * 10, turn = R() < 0.62 ? 1 : R() < 0.6 ? -1 : 0, hat = (R() * 5) | 0, skin = R() < 0.8 ? ['#ffe0a8', '#c98a4c', '#5c3222'] : ['#d79a5c', '#8a5230', '#3a1e1a'], arm = R(), felt = ['#2b1a24', '#c9a36a', '#10183a', '#6d2a22', '#e2cfa4'][(R() * 5) | 0], lady = R() < 0.3;
+        const grad = (x0, y0, x1, y1, ...c) => { const G = g.createLinearGradient(x0, y0, x1, y1); c.forEach((q, i) => G.addColorStop(i / (c.length - 1), q)); return G; }, sh = (pts, f) => { g.fillStyle = f; g.beginPath(); Galga.closed(g, pts); g.fill(); };
+        g.save(); g.translate(x, y); const hx = lean, hy = -92 - 6 * R();
+        if (arm < 0.17) { const s = R() < 0.5 ? 1 : -1, ax = s * (w * 0.8 + 10 * R()), ay = -150 - 50 * R(); sh([[s * w * 0.62, -40], [ax - 9, ay + 34], [ax - 8, ay], [ax + 8, ay], [ax + 11, ay + 34], [s * w, -22]], grad(ax - 12, 0, ax + 12, 0, '#080c1e', coat, mix(coat, '#ffe2a6', 0.5))); sh([[ax - 8, ay + 3], [ax - 9, ay - 13], [ax, ay - 19], [ax + 9, ay - 13], [ax + 8, ay + 3]], grad(ax - 9, 0, ax + 9, 0, skin[2], skin[1], skin[0])); if (R() < 0.7) { g.save(); g.translate(ax + 3, ay - 20); g.rotate(-0.3 + R() * 0.6); g.fillStyle = '#fff4d4'; g.fillRect(-5, -17, 11, 19); g.fillStyle = '#c8161d'; g.fillRect(-5, -12, 11, 3); g.restore(); } }
+        sh([[-w, 60], [-w * 0.98, -10], [-w * 0.7, -36], [-14, -50], [14, -50], [w * 0.7, -36], [w * 0.98, -10], [w, 60]], grad(-w, 0, w, -14, '#070a1a', coat, coat, mix(coat, '#ffd890', 0.55)));
+        if (!lady) { g.fillStyle = '#f3e6c8'; g.beginPath(); poly([[-13, -50], [13, -50], [0, -8]])(g); g.fill(); g.fillStyle = R() < 0.5 ? '#8e1620' : '#16305c'; g.beginPath(); poly([[-4, -47], [4, -47], [5, -20], [0, -10], [-5, -20]])(g); g.fill(); g.fillStyle = mix(coat, '#000000', 0.35); for (const s of [-1, 1]) { g.beginPath(); poly([[s * 13, -51], [s * 27, -42], [s * 20, -26], [0, -4]])(g); g.fill(); } }
+        else sh([[-30, -44], [-10, -58], [12, -58], [32, -44], [20, -30], [0, -26], [-20, -30]], grad(-30, 0, 30, 0, '#2a1a28', '#a8763c', '#ffeec4'));
+        sh([[hx - 9, -44], [hx - 9, hy + 18], [hx + 9, hy + 18], [hx + 9, -44]], grad(hx - 9, 0, hx + 9, 0, skin[2], skin[2], skin[1]));
+        const f = turn; sh([[hx - 19, hy], [hx - 17, hy - 22], [hx, hy - 31], [hx + 17, hy - 22], [hx + 19 + (f > 0 ? 1 : 0), hy - 2], ...(f > 0 ? [[hx + 26, hy + 5], [hx + 19, hy + 10]] : []), [hx + 14, hy + 22], [hx + 3, hy + 29], [hx - 11, hy + 24], ...(f < 0 ? [[hx - 19, hy + 10], [hx - 26, hy + 5]] : [])], grad(hx - 20, 0, hx + 20, 0, skin[2], skin[1], skin[0], skin[0]));
+        g.fillStyle = 'rgba(40,16,28,.8)'; if (f >= 0) { g.beginPath(); poly([[hx + 3, hy - 5], [hx + 15, hy - 5], [hx + 13, hy + 1], [hx + 5, hy + 1]])(g); g.fill(); } if (f <= 0) { g.beginPath(); poly([[hx - 15, hy - 5], [hx - 4, hy - 5], [hx - 6, hy + 1], [hx - 13, hy + 1]])(g); g.fill(); } g.fillRect(hx + f * 9 - 6, hy + 13, 12, 2.6);
+        if (hat === 4 || lady) { sh([[hx - 23, hy - 2], [hx - 23, hy - 26], [hx - 6, hy - 41], [hx + 14, hy - 38], [hx + 24, hy - 20], [hx + 25, hy - 6], [hx, hy - 13]], grad(hx - 24, 0, hx + 24, -6, '#0a0a1c', felt, mix(felt, '#fff0c8', 0.6))); g.fillStyle = '#e6ab41'; g.fillRect(hx - 21, hy - 21, 43, 4); if (lady && R() < 0.5) { g.strokeStyle = '#ffe9b8'; g.lineWidth = 2.6; g.beginPath(); g.moveTo(hx + 18, hy - 20); g.quadraticCurveTo(hx + 34, hy - 52, hx + 16, hy - 70); g.stroke(); } }
+        else { sh([[hx - 17, hy - 14], [hx - 16, hy - 42], [hx - 5, hy - 48], [hx + 1, hy - 44], [hx + 9, hy - 48], [hx + 17, hy - 40], [hx + 18, hy - 14]], grad(hx - 17, 0, hx + 18, 0, '#0a0a1c', felt, mix(felt, '#fff0c8', 0.55))); g.fillStyle = '#0b0c1e'; g.fillRect(hx - 17.5, hy - 23, 35, 8); sh([[hx - 34, hy - 12], [hx - 18, hy - 19], [hx + 18, hy - 19], [hx + 35, hy - 11], [hx + 16, hy - 7], [hx - 16, hy - 7]], grad(hx - 34, 0, hx + 34, 0, '#080818', felt, mix(felt, '#fff0c8', 0.75))); g.fillStyle = 'rgba(30,12,26,.55)'; g.fillRect(hx - 18, hy - 8, 37, 5); }
+        if (arm > 0.88) { g.fillStyle = '#0b0c1e'; g.fillRect(hx + f * 6 - 14, hy - 8, 28, 13); for (const s of [-7, 7]) { const G = g.createRadialGradient(hx + f * 6 + s + 2, hy - 3, 0, hx + f * 6 + s, hy - 2, 7); G.addColorStop(0, '#ffffff'); G.addColorStop(0.5, '#e6ab41'); G.addColorStop(1, '#2a1830'); g.fillStyle = G; g.beginPath(); g.arc(hx + f * 6 + s, hy - 2, 6, 0, 7); g.fill(); } }
+        g.restore();
+    }
+    // The stand seen square from the track: 3600 units long and it repeats; ground at y = 0, 1760 high.
+    const SW = 3600, SH = 1760, standBox = [0, -SH, SW, SH];
+    const standFace = (env) => once('standface', () => { const p = plate('standface', env, (A, s, box) => {
+        const g = s.g, R = Motion.rng('standface'), band = (y0, y1, ...c) => { const G = g.createLinearGradient(0, -y0, 0, -y1); c.forEach((q, i) => G.addColorStop(i / (c.length - 1), q)); g.fillStyle = G; g.fillRect(0, -y1, SW, y1 - y0); }, spray = (fn, o) => A.spray(s, fn, { box, grain: 0.5, ...o });
+        band(0, 1240, '#0a1230', '#0d1838', '#152450'); spray(A.fade(0, -1240, 0, -900, 0.9, 0), { color: '#8f5a24' });
+        const ROWS = 8, P = (i) => 236 + i * 116;
+        for (let i = ROWS - 1; i >= 0; i--) {
+            const y = P(i); band(y - 96, y - 2, '#060a1a', '#0a1230'); for (let x = 20 + 50 * (i % 2); x < SW - 30; x += 92 + 22 * R()) if (R() < 0.94) punter(g, R, x, -y);
+            band(y - 100, y - 74, '#0a1230', '#1c3056'); g.fillStyle = '#e6ab41'; g.fillRect(0, -y + 72, SW, 3.4); g.fillStyle = '#7d5426'; g.fillRect(0, -y + 79, SW, 2); spray(A.fade(0, -y + 100, 0, -y - 30, 0.62 * (1 - i / 14), 0), { color: '#0b1230' });
+        }
+        spray(A.fade(0, -230, 0, -760, 0.55, 0), { color: '#0a1430' });
+        // columns, one every 600, fluted, with a lamp
+        for (let x = 300; x < SW; x += 600) { const G = g.createLinearGradient(x - 34, 0, x + 34, 0); [[0, '#050814'], [0.3, '#152a58'], [0.42, '#0c1836'], [0.56, '#3f6d95'], [0.66, '#152a58'], [0.8, '#a9c3cc'], [0.88, '#fff2d2'], [1, '#6b4420']].forEach(([u, c]) => G.addColorStop(u, c)); g.fillStyle = G; g.fillRect(x - 34, -1250, 68, 1050); for (const [w, h, y, c] of [[104, 18, 1250, '#e6ab41'], [88, 14, 1232, '#8a5a2c'], [96, 16, 214, '#e6ab41']]) { g.fillStyle = c; g.fillRect(x - w / 2, -y, w, h); } spray(A.pool(x + 6, -1130, 210, { a0: 0.8, p: 1.4 }), { color: '#ffd48a', grain: 0.35, box: [x - 220, -1350, 440, 440] }); g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(x + 4, -1130, 19, 27, 0, 0, 7); g.fill(); }
+        // the canopy: a long nose with three lines of light, setbacks above it with fins and flags
+        band(1240, 1330, '#0c1838', '#2f5b86'); for (const [y, h, c] of [[1250, 9, '#fff0c4'], [1270, 6, '#e6ab41'], [1286, 5, '#b87a2c'], [1326, 5, '#fff2d2']]) { g.fillStyle = c; g.fillRect(0, -y - h, SW, h); }
+        for (let x = 15; x < SW; x += 30) { const G = g.createRadialGradient(x, -1240, 0, x, -1240, 11); G.addColorStop(0, '#ffffff'); G.addColorStop(0.4, '#ffe6ad'); G.addColorStop(1, 'rgba(230,171,65,0)'); g.fillStyle = G; g.beginPath(); g.arc(x, -1240, 11, 0, 7); g.fill(); }
+        for (let i = 0; i < 3; i++) { const x = 600 + i * 1200, step = [[520, 1330, 1440, '#101f45'], [390, 1440, 1540, '#0d1a3d'], [230, 1540, 1650, '#0a1430']]; for (const [w, a, b, c] of step) { g.fillStyle = c; g.fillRect(x - w, -b, w * 2, b - a); spray(A.fade(0, -b, 0, -b + 70, 0.8, 0), { color: '#4a78a0', box: [x - w, -b, w * 2, b - a] }); g.fillStyle = '#e6ab41'; g.fillRect(x - w, -b, w * 2, 5); g.fillStyle = '#7d5426'; g.fillRect(x - w, -b + 11, w * 2, 3); } for (let j = -3; j <= 3; j++) { const G = g.createLinearGradient(x + j * 46 - 9, 0, x + j * 46 + 9, 0); G.addColorStop(0, '#060a1a'); G.addColorStop(0.7, '#c58a3c'); G.addColorStop(1, '#fff2d2'); g.fillStyle = G; const h = 330 - Math.abs(j) * 48; g.fillRect(x + j * 46 - 9, -1330 - h, 18, h); } }
+        for (let x = 60; x < SW; x += 300) { g.fillStyle = '#c9d3d6'; g.fillRect(x - 2, -1720, 4, 390); g.fillStyle = (x / 300 | 0) % 2 ? RED : IVORY; g.beginPath(); g.moveTo(x, -1715); g.bezierCurveTo(x - 50, -1735, x - 80, -1690, x - 132, -1700); g.lineTo(x - 126, -1660); g.bezierCurveTo(x - 80, -1652, x - 50, -1690, x, -1668); g.fill(); }
+        // the wall of the track: panels with a sun, a brass rail, a kerb
+        band(0, 200, '#0b1430', '#16264e'); for (let x = 0; x < SW; x += 300) { const X = x + 150; g.save(); g.beginPath(); g.rect(x + 12, -168, 276, 132); g.clip(); g.fillStyle = (x / 300) % 2 ? '#6d0f18' : '#12305c'; g.fillRect(x, -200, 300, 200); for (let j = 0; j < 13; j++) { const a = Math.PI + j * Math.PI / 12, c = j % 2 ? '#e6ab41' : (x / 300) % 2 ? '#c8161d' : '#2c69a0'; g.fillStyle = c; g.beginPath(); g.moveTo(X, -36); g.lineTo(X + Math.cos(a - 0.1) * 260, -36 + Math.sin(a - 0.1) * 260); g.lineTo(X + Math.cos(a + 0.1) * 260, -36 + Math.sin(a + 0.1) * 260); g.fill(); } for (const [r, c] of [[62, '#0b1430'], [54, '#e6ab41'], [44, '#fff0c4'], [30, '#c8161d']]) { g.fillStyle = c; g.beginPath(); g.arc(X, -36, r, Math.PI, 0); g.fill(); } g.restore(); spray(A.fade(0, -30, 0, -150, 0.6, 0), { color: '#0a1024', box: [x + 12, -168, 276, 132] }); spray(A.fade(x + 288, -168, x + 180, -100, 0.55, 0), { color: '#fff2d2', box: [x + 12, -168, 276, 132] }); g.strokeStyle = '#e6ab41'; g.lineWidth = 4; g.strokeRect(x + 12, -168, 276, 132); }
+        for (const [y, h, c] of [[176, 26, '#0a0f26'], [180, 7, '#7d5426'], [186, 8, '#e6ab41'], [193, 4, '#fffaf0'], [0, 24, '#4a2f2a'], [20, 5, '#d8b078']]) { g.fillStyle = c; g.fillRect(0, -y - h, SW, h); }
+    }, standBox); return Stage.mips({ c: p.c, u: SW / p.c.width, len: SW, top: SH }); });
+
+    // ---- the boxes, a building: a room behind each gate, a front with a step and a crown ------------------------
+    const FRONT = [-640, -520, 1280, 524], DEEP = 470;
+    const frontPlate = (env) => plate('front', env, (A, s, box) => {
+        const g = s.g, spray = (fn, o) => A.spray(s, fn, { box, grain: 0.5, ...o }), solid = (p, c) => { g.fillStyle = c; g.beginPath(); p(g); g.fill(); };
+        // the crown: a stepped back with rays, and a round-shouldered body before it
+        const crown = poly([[-330, -372], [-330, -410], [-262, -410], [-262, -442], [-186, -442], [-186, -474], [-96, -474], [-96, -500], [96, -500], [96, -474], [186, -474], [186, -442], [262, -442], [262, -410], [330, -410], [330, -372]]); solid(crown, '#0a1430');
+        g.save(); g.beginPath(); crown(g); g.clip(); for (let j = 0; j <= 22; j++) { const a = Math.PI + j * Math.PI / 22, G = g.createRadialGradient(0, -372, 60, 0, -372, 330); G.addColorStop(0, '#ffe2a0'); G.addColorStop(0.5, '#c58a3c'); G.addColorStop(1, '#4a2a18'); g.fillStyle = j % 2 ? G : '#12244c'; g.beginPath(); g.moveTo(0, -372); g.lineTo(Math.cos(a - 0.072) * 420, -372 + Math.sin(a - 0.072) * 420); g.lineTo(Math.cos(a + 0.072) * 420, -372 + Math.sin(a + 0.072) * 420); g.fill(); } for (const [r, c] of [[66, '#0b1024'], [60, '#fff0c4'], [52, RED], [30, '#fff0c4'], [22, '#0b1024']]) { g.fillStyle = c; g.beginPath(); g.arc(0, -372, r, Math.PI, 0); g.fill(); } g.restore();
+        spray(A.edge(crown, 26, [0.5, -1], 0.9), { color: '#fff2d2', cut: crown }); g.strokeStyle = '#e6ab41'; g.lineWidth = 3.4; g.beginPath(); crown(g); g.stroke();
+        const body = (q) => { q.moveTo(-620, 0); q.lineTo(-620, -300); q.quadraticCurveTo(-620, -374, -546, -374); q.lineTo(546, -374); q.quadraticCurveTo(620, -374, 620, -300); q.lineTo(620, 0); q.closePath(); }; solid(body, '#0c1836');
+        spray(A.edge(body, 70, [0.3, -1], 0.9), { color: '#4a7ca6', cut: body }); spray(A.fade(0, 0, 0, -210, 0.85, 0), { color: '#8a5a2c', cut: body, grain: 0.6 }); spray(A.fade(620, 0, 520, 0, 0.7, 0), { color: '#ffe0a0', cut: body, grain: 0.5 }); spray(A.fade(-620, 0, -500, 0, 0.8, 0), { color: '#050812', cut: body });
+        // speed lines in brass that go round the corners
+        for (const [y, h, c, l] of [[-262, 5, '#ffe2a0', '#6b4420'], [-273, 3.4, '#c78a37', '#4a2a18'], [-281, 2.4, '#7d5426', '#2a1830'], [-352, 4, '#e6ab41', '#5b3a1c'], [-360, 2, '#8a5a2c', '#2a1830']]) { g.fillStyle = l; g.fillRect(-616, y - 6 + h, 1232, 2.4); g.fillStyle = c; g.fillRect(-616, y - 6, 1232, h); }
+        for (let n = 1; n <= 4; n++) { const x = BAY(n); g.save(); g.globalCompositeOperation = 'destination-out'; g.fillRect(x - 95, -258, 190, 262); g.restore(); enamel(A, s, x, -316, 33, n);
+            for (const m of [-1, 1]) for (let j = 0; j < 3; j++) { const X = x + m * (52 + j * 15), G = g.createLinearGradient(X - 4, 0, X + 4, 0); G.addColorStop(0, '#0a1024'); G.addColorStop(0.6, '#e6ab41'); G.addColorStop(1, '#fff6dc'); g.fillStyle = G; g.fillRect(X - 3.4, -342 + j * 9, 6.8, 52 - j * 18); }   // fins at both sides of the number
+        }
+        for (let i = 0; i < 5; i++) { const x = -504 + i * 252; for (const [dx, r] of [[-20, 7], [0, 11], [20, 7]]) D.tube(A, s, [[x + dx, 2, r], [x + dx, -258, r]]); g.fillStyle = '#0a0f26'; g.fillRect(x - 33, -16, 66, 18); g.fillStyle = '#e6ab41'; g.fillRect(x - 33, -18, 66, 3.4); g.fillRect(x - 33, -258, 66, 5); for (const [u, v] of [[-26, -8], [26, -8]]) { g.fillStyle = '#fff2d2'; g.beginPath(); g.arc(x + u, v, 2.4, 0, 7); g.fill(); } }
+        for (const m of [-1, 1]) { g.fillStyle = '#e6ab41'; g.beginPath(); g.arc(m * 575, -316, 19, 0, 7); g.fill(); const G = g.createRadialGradient(m * 575 + 4, -320, 0, m * 575, -316, 15); G.addColorStop(0, '#ffffff'); G.addColorStop(0.5, '#ffe6ad'); G.addColorStop(1, '#c78a37'); g.fillStyle = G; g.beginPath(); g.arc(m * 575, -316, 14.5, 0, 7); g.fill(); }
+        // rivets along the lintel
+        for (let x = -590; x <= 590; x += 24) { g.fillStyle = '#050814'; g.beginPath(); g.arc(x, -287.6, 2.5, 0, 7); g.fill(); g.fillStyle = '#ffe2a0'; g.beginPath(); g.arc(x + 0.6, -288.4, 1.3, 0, 7); g.fill(); }
+    }, FRONT);
+    // a room: floor, walls, ceiling and the planks of the back door, in the lens of the set; blaze: how lit it is
+    function room(g, cam, n, blaze, dim) {
+        const X = BAY(n), P = (x, y, s) => { const q = Stage.at(cam, x, y, s); return [q[0], q[1]]; }, q = (a, c) => { g.fillStyle = c; g.beginPath(); poly(a.map((v) => P(...v)))(g); g.fill(); }, W = 95, H = 258, L = (a, b) => mix(a, b, clamp(0.12 + blaze * 0.88)), B = -DEEP;
+        const wallG = (x0, x1, c0, c1) => { const a = P(x0, 0, 0), b = P(x1, 0, B), G = g.createLinearGradient(a[0], 0, b[0] + (Math.abs(b[0] - a[0]) < 1 ? 1 : 0), 0); G.addColorStop(0, c0); G.addColorStop(1, c1); return G; };
+        q([[X - W, 0, B], [X + W, 0, B], [X + W, H, B], [X - W, H, B]], L('#120c1e', '#ffe2a0')); for (let i = 0; i < 6; i++) q([[X - W + i * 32, 0, B], [X - W + i * 32 + 2.4, 0, B], [X - W + i * 32 + 2.4, H, B], [X - W + i * 32, H, B]], L('#05060f', '#8a4f1e')); for (const y of [60, 200]) q([[X - W, y, B], [X + W, y, B], [X + W, y + 16, B], [X - W, y + 16, B]], L('#0a0814', '#a8662c'));
+        g.fillStyle = wallG(X - W, X - W, L('#070914', '#6b3a1c'), L('#1c1220', '#ffd07a')); for (const m of [-1, 1]) { g.fillStyle = wallG(X + m * W, X + m * W, L('#070914', '#7a4420'), L('#1c1220', '#ffcf7c')); g.beginPath(); poly([P(X + m * W, 0, 0), P(X + m * W, 0, B), P(X + m * W, H, B), P(X + m * W, H, 0)])(g); g.fill(); for (let y = 32; y < H; y += 32) q([[X + m * W, y, 0], [X + m * W, y, B], [X + m * W, y + 2, B], [X + m * W, y + 2, 0]], L('#030408', '#5a2c14')); for (let i = 1; i < 4; i++) q([[X + m * W, 0, B * i / 4], [X + m * W, 0, B * i / 4 - 7], [X + m * W, H, B * i / 4 - 7], [X + m * W, H, B * i / 4]], L('#05060f', '#5a2c14')); }
+        q([[X - W, H, 0], [X + W, H, 0], [X + W, H, B], [X - W, H, B]], L('#04050c', '#5a2c14')); q([[X - W, 0, 0], [X + W, 0, 0], [X + W, 0, B], [X - W, 0, B]], L('#1a1218', '#c98a44'));
+        const R = Motion.rng('straw' + n); g.lineCap = 'round'; for (let i = 0; i < 70; i++) { const x = X + (R() - 0.5) * 180, s = -R() * DEEP * 0.9, a = R() * 6.3, l = 8 + 14 * R(), p = P(x, 2, s), e = P(x + Math.cos(a) * l, 2 + 5 * R(), Math.min(0, s + Math.sin(a) * l)); g.strokeStyle = L(['#2a1c1c', '#33241c'][i % 2], ['#ffe6a8', '#8a5a26'][i % 2]); g.lineWidth = Math.max(0.6, 1.6 * cam.f / (cam.s - s)); g.beginPath(); g.moveTo(...p); g.lineTo(...e); g.stroke(); }
+        if (dim > 0.01) lit(g, () => { const p = P(X, 190, B * 0.75), r = 170 * cam.f / (cam.s - B * 0.75), G = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r); G.addColorStop(0, `rgba(255,240,200,${0.9 * dim})`); G.addColorStop(0.3, `rgba(255,200,110,${0.5 * dim})`); G.addColorStop(1, 'rgba(255,170,70,0)'); g.fillStyle = G; g.fillRect(p[0] - r, p[1] - r, 2 * r, 2 * r); }, 'screen');
+    }
+    // a gate of bars hung from the lintel; up: 0 shut … 1 thrown up and out
+    function gate(g, cam, n, up) {
+        const X = BAY(n), a = up * 1.5, P = (x, d) => Stage.at(cam, x, 256 - d * Math.cos(a), 6 + d * Math.sin(a)), bar = (A, B, w) => { const p = P(...A), q = P(...B); if (p[3] < 40 || q[3] < 40) return; const nx = q[1] - p[1], ny = p[0] - q[0], l = Math.hypot(nx, ny) || 1, W = (k, z) => [nx / l * k * z, ny / l * k * z]; const quad = (r, o, c) => { const u = W(p[2] * w, r + o), v = W(q[2] * w, r + o), u2 = W(p[2] * w, -r + o), v2 = W(q[2] * w, -r + o); g.fillStyle = c; g.beginPath(); g.moveTo(p[0] + u[0], p[1] + u[1]); g.lineTo(q[0] + v[0], q[1] + v[1]); g.lineTo(q[0] + v2[0], q[1] + v2[1]); g.lineTo(p[0] + u2[0], p[1] + u2[1]); g.fill(); }; quad(1, 0, '#070b18'); quad(0.72, 0.08, '#32496a'); quad(0.36, -0.22, '#c9d6da'); quad(0.14, -0.3, '#ffffff'); };
+        for (let i = 0; i < 7; i++) bar([X - 84 + i * 28, 2], [X - 84 + i * 28, 252], 3.4); for (const d of [4, 92, 172, 250]) bar([X - 92, d], [X + 92, d], d === 4 || d === 250 ? 6 : 4.4);
+    }
+    // the inside rail: a tube on brass posts, with the wire the hare runs on
+    function insideRail(g, cam, X, S0, y = 88) {
+        const col = (Z) => clamp(1 - Z / 9000); for (let i = 46; i >= 0; i--) { const s = Math.floor((cam.s - 60) / 210) * 210 - i * 210, a = Stage.at(cam, X, 0, s), b = Stage.at(cam, X, y, s); if (a[3] < 60) continue; const w = a[2] * 5; for (const [r, o, c] of [[1, 0, '#070b18'], [0.7, 0.1, '#5b3a1c'], [0.4, 0.2, '#e6ab41'], [0.15, 0.32, '#fff6dc']]) { g.globalAlpha = col(a[3]); g.fillStyle = c; g.fillRect(a[0] + (o - r) * w, b[1], 2 * r * w, a[1] - b[1]); } }
+        g.globalAlpha = 1; const near = Stage.at(cam, X, y, cam.s - 60), far = Stage.at(cam, X, y, cam.s - 9000); for (const [r, o, c] of [[7, 0, '#070b18'], [5.4, 0.8, '#7fa0b8'], [3.4, 1.8, '#dfe8ea'], [1.2, 3, '#ffffff']]) { g.fillStyle = c; g.beginPath(); g.moveTo(near[0], near[1] - (o + r) * near[2]); g.lineTo(far[0], far[1] - (o + r) * far[2]); g.lineTo(far[0], far[1] + (r - o) * far[2]); g.lineTo(near[0], near[1] + (r - o) * near[2]); g.fill(); } void S0;
+    }
+
+    // ---- four dogs of the race on the body of rig/ --------------------------------------------------------------
+    const COAT = { 2: 'black', 3: 'brindle', 4: 'blue' }, LIT = [0.36, -0.5, 0.79];
+    // → { b, c, put(g), near(z) }: she as the lens sees her
+    function racer(env, cam, n, P, place, o = {}) {
+        const Z = place.Z, k = cam.f / Math.max(40, Z), lens = Rig.lens(cam, place), b = Rig.shoot(P, lens, { res: env.k * (o.res ?? 1), clip: [-60, -60, 1660, 960], jacket: 1, number: n, numeral: D.numeral, cap: !COAT[n], fine: k > 1.4 ? 1 : 2 }); if (!b) return null;
+        const r = D.dog(Cast.air, b, b.s, { light: LIT }); D.face(Cast.air, r, { light: LIT, muzzle: true, level: 0 }); if (COAT[n]) Rig.coat(b, r.c, COAT[n]); if (JK[n] !== RED) Rig.dye(b, r.c, JK[n]);
+        const cut = (z) => { const c = document.createElement('canvas'); c.width = b.w; c.height = b.h; const q = c.getContext('2d'); q.drawImage(r.c, 0, 0); const im = q.getImageData(0, 0, b.w, b.h); for (let i = 0; i < b.w * b.h; i++) if (b.A[i] ? b.DEP[i] > z : 0) im.data[i * 4 + 3] = 0; q.putImageData(im, 0, 0); return c; };
+        return { b, c: r.c, put: (g) => b.put(g, r.c), near: (g, z) => b.put(g, cut(z)) };
+    }
+
+    // B01: the gates fly up; the lens runs backwards before the four. B34, the same picture lost: she comes last.
+    // back → front: sky · disc · fan · the far stand · side stands · sand · rail · rooms · dogs still inside · the front · gates ·
+    // by depth: each dog's shadow, dust, dog, its sand · grains at the lens · paper
+    const runOf = (key, fn) => once("run" + key, fn);
     function burstOut(g, env, sh, o) {
-        const t = sh.t, b = beatOf(sh), HZ = 330, F = o.pace, tilt = o.tilt;
-        const kick = hit(b, 0, 2.2), z = 1.07 + 0.09 * smooth(1, 4, b) + (o.punch ?? 0.34) * (1 - out(0.1, 1.5, b)), blaze = 1 - smooth(0.05, 0.9, b);
-        g.save(); Motion.cam(g, env, 800, 450, z, tilt + 0.012 * Math.sin(b * 2)); g.translate(9 * kick * Math.sin(b * 41), 12 * kick * Math.cos(b * 37));
-        show(g, skyPlate(env), 0, -110); fan(g, env, 800, 300, b * 0.05, o.light * (0.55 + 0.45 * kick), 1.06, 15);
-        const up = clamp((b - o.open) / 0.44) ** 1.35, k0 = 0.95, Gy = HZ + 205 * k0;
-        // z along the run: 1 at the gate, 0 at the lens
-        const pos = (d) => { const q = Math.max(0.0, b - o.open - 0.26 - d.wait) * F * 1.07, zz = Math.max(0.12, 1 - d.v * q), k = k0 / zz, m = smooth(0, 1, (1 - zz) * 1.25), X = lerp(BAY(d.n) / k0, d.X, m); return { zz, k, x: 800 + X * k * (1 - 0.0), y: HZ + 205 * k }; };
-        const L = o.dogs.map((d) => ({ d, p: pos(d) })).sort((a, c) => a.p.k - c.p.k);
-        g.save(); g.translate(800, Gy + 2); for (let n = 1; n <= 4; n++) { g.save(); g.translate(BAY(n), 0); g.fillStyle = '#050813'; g.fillRect(-97, -262, 194, 262); const G = g.createRadialGradient(0, -120, 10, 0, -120, 150); G.addColorStop(0, `rgba(255,${lerp(214, 244, blaze)},${lerp(140, 214, blaze)},${Math.max(0.5 * up, blaze * o.light)})`); G.addColorStop(1, `rgba(${lerp(120, 236, blaze)},${lerp(60, 170, blaze)},${lerp(20, 80, blaze)},${blaze * o.light})`); g.fillStyle = G; g.fillRect(-97, -262, 194, 262); g.restore(); } g.restore();
-        for (const { d, p } of L) if (p.zz > 0.995) Cast.put(g, front(d.n, 0.1, d.lag, 2.6), p.x, p.y, p.k, { mul: ['#3a3050', 0.8] });
-        g.save(); g.translate(800, Gy + 2); for (let n = 1; n <= 4; n++) { const y = -up * 300; if (up >= 1) continue; for (let i = up > 0 ? 2 : 0; i >= 0; i--) { g.globalAlpha = i ? 0.2 : 1; show(g, gatePlate(env), BAY(n), y + i * 34 * Math.min(1, up * 4)); } } g.globalAlpha = 1; show(g, boxesPlate(env)); g.restore();
-        g.save(); g.translate(800, HZ + 38); g.scale(1, (Gy - HZ + 2 > 0 ? 1.02 : 1)); g.beginPath(); g.rect(-1200, Gy - HZ - 38, 2400, 900); g.clip(); show(g, furrows(env)); rush(g, b * 0.42 * F, 0.9); g.restore();
-        lit(g, () => { const G = g.createLinearGradient(0, Gy - 6, 0, Gy + 70); G.addColorStop(0, 'rgba(255,196,98,.55)'); G.addColorStop(1, 'rgba(255,196,98,0)'); g.fillStyle = G; g.fillRect(-100, Gy - 6, 1800, 80); }, 'screen', o.light);
-        fan(g, env, 800, HZ + 60, -b * 0.07, o.light * 0.5 * kick, 1.2, 15);
-        for (const { d, p } of L) {
-            if (p.zz > 0.995 || p.zz <= 0.121) continue; shade(g, p.x, p.y, 70 * p.k, 0.7);
-            const st = fract(b + d.lag); for (let j = 0; j < 2; j++) puff(g, env, j + d.n, p.x + (j ? 46 : -46) * p.k, p.y - (20 + 50 * st) * p.k, (130 + 190 * st) * p.k, 1 - st);
-            const [sy, rise] = tuck(b, d.lag, 0.38, 0.6, p.k); Cast.put(g, front(d.n, b, d.lag, d.big ?? 2.6, d.o), p.x, p.y - rise, p.k, { sy, rot: 0.07 * Math.sin((b + d.lag) * TAU), ...(o.grey ? { tint: o.grey } : {}) });
-            burst(g, 'b01' + d.n, p.x, p.y, st * 0.39, { n: 120, a0: 0.35, a1: 2.8, v: 300 * p.k, g: 900 * p.k, size: 0.55 * p.k });
+        const b = beatOf(sh), sec = (q) => q * 60 / 154, run = runOf(sh.id, () => ({ lens: Run.race(o.lens, { s0: 1290, rate: () => 0, to: 6 }), dogs: o.dogs.map((d) => ({ ...d, r: Run.race([[0, 0], [d.go, 0], [d.go + 0.42, 760 * d.v], [d.go + 1.5, 1040 * d.v], [6, 1060 * d.v]], { s0: -165, u0: d.u0 ?? 0.605, to: 6 }) })) }));
+        const cs = run.lens.s(b), cv = run.lens.v(b), kick = hit(b, o.open, 2.4), cam = { f: 1250, cx: 800, horizon: lerp(405, 372, smooth(0.2, 3, b)), h: lerp(122, 98, smooth(0.2, 2.6, b)) + (o.rise ?? 62) * smooth(2.3, 3.9, b), s: cs, X: (o.camX ?? 0) * smooth(0.4, 3, b) }, box = [-130, -130, 1860, 1160], res = env.k, smear = Math.max(4, Math.abs(cv) * 0.045), blaze = 1 - smooth(o.open + 0.15, o.open + 1.7, b), up = 1 - (1 - clamp((b - o.open) / 0.42)) ** 2.2, end = -(o.back ?? 2600);
+        const world = once('b1-world' + env.k, () => { const c = document.createElement('canvas'); c.width = Math.ceil(box[2] * res); c.height = Math.ceil(box[3] * res); return c; }), w = world.getContext('2d'); w.setTransform(res, 0, 0, res, -box[0] * res, -box[1] * res); w.globalAlpha = 1; w.globalCompositeOperation = 'source-over'; w.imageSmoothingQuality = 'high';
+        w.save(); w.translate(800, 450); w.scale(1.18, 1.18); w.translate(-800, -450); show(w, skyPlate(env), 800 - DISC.x, cam.horizon - 60 - DISC.y); w.restore();
+        w.save(); w.translate(800, cam.horizon - 70); w.scale(0.86, 0.86); show(w, discPlate(env), -DISC.x, -DISC.y); w.restore(); fan(w, env, 800, cam.horizon - 60, b * 0.06, o.light * (0.42 + 0.5 * kick), 1.25, 15);
+        const T = standFace(env), far = Stage.at(cam, 0, 0, end); { const k = far[2], h = T.top * k; for (let i = -2; i < 2; i++) w.drawImage(T.mips[2], 800 + (i * SW + 300) * k, far[1] - h, SW * k + 0.5, h); lit(w, () => { const G = w.createLinearGradient(0, far[1] - h, 0, far[1]); G.addColorStop(0, 'rgba(18,36,76,.55)'); G.addColorStop(1, 'rgba(236,160,80,.35)'); w.fillStyle = G; w.fillRect(-140, far[1] - h * 0.86, 1900, h * 0.86); }, 'source-over', 0.8); }
+        const bell = (x, w) => Math.exp(-((x / w) ** 2)), lamp = (X, s) => 0.62 + 0.5 * bell(((((s + 700) % 1700) + 1700) % 1700) - 850, 420) * bell(X - 120, 700) + blaze * o.light * Math.exp(-Math.max(0, s) / 260) * smooth(-10, 30, s) * [1, 2, 3, 4].reduce((a, n) => a + bell(X - BAY(n) * (1 + s / 900), 105), 0) - 0.25 * smooth(500, 1200, Math.abs(X));
+        Stage.ground(cam, { box, res, smear, light: lamp, contrast: 1.05 }).put(w);
+        for (const m of [-1, 1]) Stage.wall(w, cam, m * 1180, T, { canvas: world, box, res, smear: smear * 5.5, from: m * 700, far: cam.s - end });
+        { // the stands go back into the night, darkest at the edges of the picture, so that the four are the light
+            const G = w.createLinearGradient(-130, 0, 1730, 0); [[0, 0.6], [0.2, 0.42], [0.36, 0.14], [0.5, 0], [0.64, 0.14], [0.8, 0.42], [1, 0.6]].forEach(([u, a]) => G.addColorStop(u, `rgba(8,16,44,${a})`)); w.fillStyle = G; w.fillRect(-130, -130, 1860, cam.horizon + 130 + 40); }
+        insideRail(w, cam, -880); insideRail(w, cam, 900);
+        // the dogs of this frame
+        const L = run.dogs.map((d) => { const s = d.r.s(b), X = lerp(BAY(d.n), d.X, smooth(60, 1900, s)) + (d.dx ?? 0) * smooth(1500, 3600, s), e = 0.02, dX = (lerp(BAY(d.n), d.X, smooth(60, 1900, d.r.s(b + e))) - lerp(BAY(d.n), d.X, smooth(60, 1900, d.r.s(b - e)))), dS = d.r.s(b + e) - d.r.s(b - e), turn = Math.PI / 2 - (dS > 1 ? Math.atan2(dX, dS) : 0); return { d, s, X, Z: cs - s, turn, P: d.r.pose(b, { ...(s < -100 ? { jaw: 0.1 } : {}) }) }; }).sort((p, q) => q.Z - p.Z);
+        const at = (X, y, s) => Stage.at(cam, X, y, s), F = at(0, 0, 0);
+        g.save(); Motion.cam(g, env, 800, 450, 1.05 + (o.punch ?? 0.1) * (1 - out(0.05, 1.2, b)), o.tilt + 0.01 * Math.sin(b * 2)); g.translate(8 * kick * Math.sin(b * 41), 11 * kick * Math.cos(b * 37));
+        g.drawImage(world, box[0], box[1], box[2], box[3]);
+        for (let n = 1; n <= 4; n++) room(g, cam, n, blaze * o.light, (0.25 + 0.75 * kick) * Math.max(blaze, 0.1) * o.light);
+        for (const q of L) { if (q.Z < 95) continue; q.pic = racer(env, cam, q.d.n, q.P, { X: q.X, Z: q.Z, turn: q.turn }); if (q.pic && q.s < 170) { Rig.shadow(q.P, cam, { X: q.X, Z: q.Z, turn: q.turn }, [0.1, -0.5]).put(g, 0.5 * blaze); q.pic.put(g); } }
+        g.save(); g.translate(F[0], F[1]); g.scale(F[2], F[2]); show(g, frontPlate(env)); g.restore();
+        for (let n = 1; n <= 4; n++) gate(g, cam, n, up);
+        const dust = []; for (const q of L) for (const f of q.d.r.falls) { const age = sec(b - f.b); if (age <= 0 || age > 0.75) continue; dust.push({ Z: cs - (f.s - 40 - 260 * age), f: { key: 'b01' + q.d.n + f.key, X: q.X + f.z, s: f.s }, age, hind: f.leg[0] === 'h', n: q.d.n }); }
+        const things = [...L.filter((q) => q.pic).map((q) => ({ Z: q.Z, q })), ...dust].sort((p, q) => q.Z - p.Z);
+        for (const q of L) if (q.pic) Rig.shadow(q.P, cam, { X: q.X, Z: q.Z, turn: q.turn }, [-0.55, 0.3], { clip: [-60, cam.horizon, 1660, 960] }).put(g, 0.72 * smooth(-40, 160, q.s));
+        for (const e of things) {
+            if (e.q) { if (e.q.s < 170) e.q.pic.near(g, cs); else e.q.pic.put(g); continue; }
+            const p = at(e.f.X, 14 + 60 * e.age, e.f.s - 300 * e.age); if (p[3] > 70) puff(g, env, e.f.key.length + e.n, p[0], p[1], p[2] * (90 + 420 * e.age) * (e.hind ? 1.25 : 0.8), clamp(0.62 * (1 - e.age / 0.75) * (1.4 - p[2] * 0.12)), e.age);
+            Stage.spray(g, cam, e.f, e.age, { n: e.hind ? 420 : 200, v: e.hind ? 1150 : 700, cv: cv / sec(1) });
         }
         g.restore(); return { up, kick };
     }
     Film.add('B01', (g, s, sh, env) => {
-        const b = beatOf(sh), r = burstOut(g, env, sh, { open: 0.04, pace: 1, tilt: -0.055, light: 1, dogs: [{ n: 4, X: 330, v: 0.17, lag: 0.55, wait: 0.12 }, { n: 3, X: 60, v: 0.178, lag: 0.3, wait: 0.16 }, { n: 2, X: 250, v: 0.205, lag: 0.72, wait: 0.05 }, { n: 1, X: -26, v: 0.232, lag: 0, wait: 0, big: 4 }] });
-        flash(g, 0.5 * hit(b, 0.35, 6)); paper(g, env);
+        const b = beatOf(sh); burstOut(g, env, sh, { open: 0.05, tilt: -0.05, light: 1, camX: -20, lens: [[0, -40], [0.3, 0], [1.3, 700], [2.3, 1000], [6, 1010]], dogs: [{ n: 1, X: -30, go: 0.2, v: 1.17, u0: 0.605 }, { n: 2, X: -270, go: 0.34, v: 1.04, u0: 0.62 }, { n: 3, X: 225, go: 0.3, v: 1.08, u0: 0.6 }, { n: 4, X: 470, go: 0.42, v: 1.0, u0: 0.61 }] });
+        flash(g, 0.4 * hit(b, 0.05, 7)); paper(g, env);
     });
     Film.add('B34', (g, s, sh, env) => {
-        const b = beatOf(sh); burstOut(g, env, sh, { open: 0.1, pace: 1, tilt: 0.05, punch: 0.18, light: 0.5, grey: ['#4c5570', 0.22], dogs: [{ n: 4, X: 240, v: 0.31, lag: 0.55, wait: 0 }, { n: 3, X: -170, v: 0.27, lag: 0.3, wait: 0.1 }, { n: 2, X: 175, v: 0.232, lag: 0.72, wait: 0.2 }, { n: 1, X: -10, v: 0.13, lag: 0, wait: 0.7, big: 3, o: { eyes: 0.75 } }] });
+        const b = beatOf(sh); burstOut(g, env, sh, { open: 0.1, tilt: 0.05, punch: 0.1, light: 0.5, camX: 30, lens: [[0, -40], [0.3, 0], [1.3, 700], [2.3, 1000], [6, 1010]], dogs: [{ n: 4, X: 210, go: 0.2, v: 1.17 }, { n: 3, X: -190, go: 0.3, v: 1.12 }, { n: 2, X: 120, go: 0.4, v: 1.05 }, { n: 1, X: -330, go: 0.95, v: 0.96 }] });
         flash(g, 0.5 * hit(b, 0, 8)); g.save(); g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.35; g.fillStyle = '#808080'; g.fillRect(0, 0, 1600, 900); g.restore(); paper(g, env);
     });
 

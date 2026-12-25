@@ -196,9 +196,9 @@ const Deco = (() => {
     // The galga, or any dog in the light: → { c, b }. rot: how the picture will be turned, so
     // that the light stays where the floodlight is. light: towards the light, in the picture.
     function dog(A, d, s, o = {}) {
-        const b = sweep(Galga.build(d, s, { jacket: o.jacket ?? 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));
-        const L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), H = turn([L[0], L[1], L[2] + 1], 0), UP = turn([-0.62, 0.42, 0.1], o.rot ?? 0), DN = turn([0.1, 1, 0.05], o.rot ?? 0);
-        const teal = rgb('#3a93a0'), a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
+        const b = d.rig ? sweep(d, Math.max(1, Math.round((o.sweep ?? 0.7) * s))) : sweep(Galga.build(d, s, { jacket: o.jacket ?? 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));   // d: a drawing, or the layers of a posed body (rig/dog.js)
+        s = b.s; const L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), H = turn([L[0], L[1], L[2] + 1], 0), UP = turn([-0.62, 0.42, 0.1], o.rot ?? 0), DN = turn([0.1, 1, 0.05], o.rot ?? 0);
+        const fur = b.rig ? smooth(1.1, 2.6, s * (b.K ? 1 : 1)) : 0, teal = rgb('#3a93a0'), a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
         const c = Galga.paint(b, (i) => {
             const nx = b.NX[i], ny = b.NY[i], nz = b.NZ[i], far = b.FAR[i];
             const l = nx * L[0] + ny * L[1] + nz * L[2], sp = Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]);
@@ -209,6 +209,12 @@ const Deco = (() => {
             const j1 = i + ex + ey * w, lay = (b.JAC[j1] ?? 0) - b.JAC[i], fig = (b.NUM[j1] ?? 0) - b.NUM[i];
             if (lay > 0) t *= 1 - 0.45 * lay; if (fig > 0) t *= 1 - 0.4 * fig;
             t += g * 0.06 * (1 - Math.abs(2 * t - 1) ** 3);
+            if (fur) { // short hair that lies the way it grows: back along the body, down the legs; sinews and a vein under it on the legs
+                const X = b.RX[i], Y = b.RY[i], Z = b.RZ[i], id = b.ID[i] - 1, leg = id >= 6 && id <= 9 && Y > 112, hair = leg ? noise(X * 1.9 + 7 * Math.sin(Y * 0.02), Y * 0.16 + Z * 1.7, 61) + 0.6 * noise(X * 4.2 + Z * 3.1, Y * 0.3, 62) : noise(X * 0.2 + Y * 0.06, Y * 1.7 - X * 0.35 + Z * 1.1, 61) + 0.6 * noise(X * 0.42, Y * 3.8 - X * 0.8 + Z * 2.3, 62);
+                t += (hair - 0.8) * 0.13 * fur * (1 - b.JAC[i]) * (1 - 0.7 * b.EAR[i]);
+                if (leg) { const front = X > 200, u = front ? X - 266 + (Y - 150) * -0.02 : X - 108 - (Y - 170) * 0.2, v = Math.abs(Z) - 10.6, s1 = Math.exp(-(((u + 2.6) / 0.8) ** 2)), s2 = Math.exp(-(((v - 1.2 - 1.4 * Math.sin(Y * 0.09)) / 0.55) ** 2)) * (u > 0 ? 1 : 0), k = smooth(112, 124, Y) * smooth(front ? 160 : 186, front ? 150 : 176, Y); t -= (s1 * 0.16 + s2 * 0.1) * k * fur; }
+                if (b.JAC[i] > 0) { const c1 = Math.sin(X * 5.2) * Math.sin(Y * 5.2), wr = noise(X * 0.09 + Y * 0.02, Y * 0.05 - X * 0.03, 71) - 0.5; t += (c1 * 0.022 + wr * 0.07) * fur * b.JAC[i]; }
+            }
             COAT(t, a); if (far > 0) { FAR(t * 0.92, q); for (let j = 0; j < 3; j++) a[j] += (q[j] - a[j]) * far; }
             if (b.CAP[i] > 0) { TAN(t ** 1.15 * 0.93, q); for (let j = 0; j < 3; j++) a[j] += (q[j] - a[j]) * b.CAP[i]; }
             if (b.JAC[i] > 0) {
@@ -216,6 +222,11 @@ const Deco = (() => {
                 if (n > 0) { const z = COAT(t * 0.84 + 0.12, [0, 0, 0]); for (let j = 0; j < 3; j++) q[j] += (z[j] - q[j]) * n; }
                 if (e > 0) { const z = COAT(t * 0.9, [0, 0, 0]); for (let j = 0; j < 3; j++) q[j] += (z[j] - q[j]) * e; }
                 for (let j = 0; j < 3; j++) a[j] += (q[j] - a[j]) * b.JAC[i];
+            }
+            if (b.rig) { // the binding's seams, and what is inside a mouth
+                const j = b.JAC[i], h = b.HEM[i]; if (j > 0) { const e = (1 - smooth(0.1, 0.55, Math.abs(h - 2.15))) * 0.75 + (1 - smooth(0.15, 0.7, h)) * 0.6 + ((((b.RX[i] + b.RY[i] * 1.7) * 0.42) % 1 + 1) % 1 < 0.55 ? (1 - smooth(0.12, 0.34, Math.abs(h - 3.1))) * -0.5 : 0); for (let k = 0; k < 3; k++) a[k] += ((e > 0 ? [40, 10, 20] : [240, 160, 136])[k] - a[k]) * Math.min(1, Math.abs(e)) * j; }
+                const N = b.NOSE[i]; if (N > 0) for (let k = 0; k < 3; k++) a[k] += (lerp([12, 12, 24][k], [120, 140, 160][k], smooth(0.62, 0.9, t) * 0.6) - a[k]) * N;
+                const m = b.MAT[i]; if (m) { (m === 1 ? RED : m === 2 ? TAN : COAT)(m === 1 ? t * 0.3 : m === 2 ? t * 0.8 + 0.12 : t, q); if (m === 2) { q[0] = Math.min(255, q[0] * 1.06); q[1] *= 0.72; q[2] = q[2] * 0.9 + 26; } for (let k = 0; k < 3; k++) a[k] = q[k]; }
             }
             // what comes back into the dark, only at its far rim: the night sky, in teal. Cloth
             // and hood give it back in their own colour.
@@ -492,7 +503,7 @@ const Deco = (() => {
     // Any drawing in chrome. rot: how the picture will be turned. red: how much of the race
     // jacket the metal catches on its left.
     function metal(A, d, s, o = {}) {
-        const b = sweep(Galga.build(d, s, {}), Math.max(1, Math.round((o.sweep ?? 1.2) * s))), a = [0, 0, 0], q = [0, 0, 0], w = b.w, rot = o.rot ?? 0, cr = Math.cos(rot), sr = Math.sin(rot), L = turn(o.light ?? [0.42, -0.74, 0.5], 0), H = turn([L[0], L[1], L[2] + 1], 0), line0 = o.line ?? 0.02;
+        const b = d.rig ? sweep(d, Math.max(1, Math.round((o.sweep ?? 0.7) * s))) : sweep(Galga.build(d, s, {}), Math.max(1, Math.round((o.sweep ?? 1.2) * s))), a = [0, 0, 0], q = [0, 0, 0], w = b.w, rot = o.rot ?? 0, cr = Math.cos(rot), sr = Math.sin(rot), L = turn(o.light ?? [0.42, -0.74, 0.5], 0), H = turn([L[0], L[1], L[2] + 1], 0), line0 = o.line ?? 0.02;
         const c = Galga.paint(b, (i) => {
             const nx = b.NX[i] * cr - b.NY[i] * sr, ny = b.NX[i] * sr + b.NY[i] * cr, nz = b.NZ[i], g = A.dot(i % w, (i / w) | 0, 5) - 0.5;
             // the mirrored elevation; the skyline is not level: a stand on the left, a tower
@@ -557,6 +568,7 @@ const Deco = (() => {
     // Everything drawn on the shaded form of a dog, in the drawing's own units, on its canvas.
     // level 0: the galga, whole; 1, 2, 3: the echoes, each with less.
     function face(A, { b, c }, o = {}) {
+        if (b.rig && !o.side) { Rig.faces(b, ctx(c), 1, (q) => face(A, { b, c: q.canvas }, { ...o, side: 1, muzzle: false })); if (o.muzzle) cage(A, b, c, o); return c; }
         const g = ctx(c), F = Galga.features(b), M = Galga.muzzle(b), L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), K = F.k, lv = o.level ?? 0;
         g.save(); g.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); g.lineCap = 'round'; g.lineJoin = 'round';
         const shape = (p, f) => { g.beginPath(); Galga.closed(g, p); g.fillStyle = f; g.fill(); };
@@ -651,6 +663,20 @@ const Deco = (() => {
         return c;
     }
 
+    // The race muzzle on a posed body (rig/dog.js): its shadow, the straps, the far wires, then the near ones.
+    function cage(A, b, c, o = {}) {
+        const M = Rig.cage(b), g = ctx(c), L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), fine = b.s * M.k > 1.1, pathOf = (g, p) => { g.beginPath(); p.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); };
+        g.save(); g.setTransform(b.s, 0, 0, b.s, -b.bx * b.s, -b.by * b.s); g.lineCap = 'round'; g.lineJoin = 'round';
+        g.save(); g.globalCompositeOperation = 'source-atop'; g.translate(-L[0] * 1.1, -L[1] * 1.3); g.strokeStyle = '#150d1c'; g.globalAlpha = 0.4; g.lineWidth = 0.75; for (const w of M.wires) if (w.f > 0) { pathOf(g, w.p); g.stroke(); } g.lineWidth = 2; for (const w of M.straps) { pathOf(g, w.p); g.stroke(); } g.restore();
+        for (const w of M.straps) { for (const [col, lw, dy] of [['#0d0708', 2.05, 0], ['#5a2f1c', 1.6, 0], ['#a4603a', 0.5, -0.5]]) { g.save(); g.translate(0, dy); g.strokeStyle = col; g.lineWidth = lw; pathOf(g, w.p); g.stroke(); g.restore(); } if (fine) { g.save(); g.strokeStyle = 'rgba(240,205,150,.7)'; g.lineWidth = 0.18; g.setLineDash([0.7, 0.5]); g.translate(0, 0.42); pathOf(g, w.p); g.stroke(); g.restore(); } }
+        for (const w of M.wires) {
+            const near = w.f > -0.1, lw = w.kind === 'rim' ? 1.15 : w.kind === 'ring' ? 0.86 : 0.72;
+            if (!near) { g.globalAlpha = 0.8; g.strokeStyle = '#141b2e'; g.lineWidth = lw * 0.9; pathOf(g, w.p); g.stroke(); g.strokeStyle = '#56708a'; g.lineWidth = lw * 0.28; pathOf(g, w.p); g.stroke(); g.globalAlpha = 1; continue; }
+            if (fine) wire(g, w.p.map((q) => [q[0], q[1]]), lw, L); else { g.strokeStyle = '#0d1220'; g.lineWidth = lw * 1.3; pathOf(g, w.p); g.stroke(); g.strokeStyle = '#dfe8ea'; g.lineWidth = lw * 0.62; pathOf(g, w.p); g.stroke(); }
+        }
+        g.restore(); return c;
+    }
+
     // An echo: the same profile again, cut as a frisket in a few planes. Its back and face are
     // knife edges; its belly and legs die away in spray. level 1..3: paler and simpler.
     const ECHO = [
@@ -660,7 +686,7 @@ const Deco = (() => {
     ];
     function echo(A, d, s, o = {}) {
         const lv = o.level ?? 1, P = ECHO[lv - 1], q3 = [P.light, P.half, P.dark].map(rgb), j3 = P.jac.map(rgb), num = rgb(P.num), trim = rgb(P.trim);
-        const b = sweep(Galga.build(d, s, { jacket: 1, number: o.number, numeral }), Math.round((3 + lv) * s)), L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), a = [0, 0, 0], w = b.w;
+        const b = d.rig ? sweep(d, Math.max(1, Math.round((o.sweep ?? 0.7) * s))) : sweep(Galga.build(d, s, { jacket: 1, number: o.number, numeral }), Math.round((3 + lv) * s)), L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), a = [0, 0, 0], w = b.w;
         const [y0, y1] = o.fade ?? [82, 124], [th1, th2] = [0.62, 0.16];
         const res = { b, c: Galga.paint(b, (i) => {
             const l = b.NX[i] * L[0] + b.NY[i] * L[1] + b.NZ[i] * L[2] - 0.22 * b.AO[i] - 0.35 * b.FAR[i], x = i % w, y = (i / w) | 0, aa = 0.02;
