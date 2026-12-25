@@ -609,11 +609,12 @@ const Rig = (() => {
     const mouth = (P, x = 87, y = 33, who, z = 0) => { const m = skin(who), M = Pose.bones(m.spec, P), q = m.spec.H(x, y, z); return Pose.app(M[ID.head], m.spec.warp ? m.spec.warp('head', q) : q); };
     const grip = (P, side = -1) => mouth(P, 79, 36, undefined, 7.5 * side);
     // The shadow she throws on the ground from a light far away: light = how far (in x and in depth, set axes, per unit of height) it falls.
-    // → a mask and where it goes: s.put(g, alpha)
+    // set: a lens of World, or the old { f, horizon, h } of a set. o.low: only what is nearer the ground than that (her units): the paws that touch it. → a mask and where it goes: s.put(g, alpha)
     function shadow(P, set, place, light = [-0.5, 0.35], o = {}) {
-        const m = skin(o.who), q = flesh(m, P), cam = lens(set, place), c = cos(place.turn ?? 0), s = sin(place.turn ?? 0), n = q.p.length / 3, p = new Float32Array(n * 3);
+        const m = skin(o.who), q = flesh(m, P), cam = set.at ? World.dog(set, place) : lens(set, place), c = cos(place.turn ?? 0), s = sin(place.turn ?? 0), n = q.p.length / 3, p = new Float32Array(n * 3);
         const lx = light[0] * c - light[1] * s * -1 * -1, lz = -light[0] * s - light[1] * c; for (let i = 0; i < n; i++) { const y = max(0, q.p[i * 3 + 1]); p[i * 3] = q.p[i * 3] + y * lx; p[i * 3 + 1] = 0; p[i * 3 + 2] = q.p[i * 3 + 2] + y * lz; }
-        const res = o.res ?? 0.4, r = View.raster([{ p, t: m.t }], cam, res, { clip: o.clip, pad: 30 }); if (!r) return { put() {} };
+        let t = m.t; if (o.low) { const T = []; for (let k = 0; k < t.length; k += 3) if (q.p[t[k] * 3 + 1] < o.low && q.p[t[k + 1] * 3 + 1] < o.low && q.p[t[k + 2] * 3 + 1] < o.low) T.push(t[k], t[k + 1], t[k + 2]); if (!T.length) return { put() {} }; t = T; }
+        const res = o.res ?? 0.4, r = View.raster([{ p, t }], cam, res, { clip: o.clip, pad: 30 }); if (!r) return { put() {} };
         const V = new Float32Array(r.w * r.h); for (let i = 0; i < V.length; i++) V[i] = r.T[i] >= 0 ? 1 : 0; const B = blur(V, r.w, r.h, max(1, (o.soft ?? 5) * res * cam.f / max(60, cam.at(205, 0, 0)[2])), 2), cv = document.createElement('canvas'); cv.width = r.w; cv.height = r.h; const g = cv.getContext('2d'), im = g.createImageData(r.w, r.h), col = (o.color ?? [18, 10, 26]); for (let i = 0; i < V.length; i++) { im.data[i * 4] = col[0]; im.data[i * 4 + 1] = col[1]; im.data[i * 4 + 2] = col[2]; im.data[i * 4 + 3] = 255 * B[i]; } g.putImageData(im, 0, 0);
         return { put(G, a = 0.7) { G.save(); G.globalAlpha *= a; G.globalCompositeOperation = 'multiply'; G.drawImage(cv, r.x0, r.y0, r.w / res, r.h / res); G.restore(); } };
     }
