@@ -2,7 +2,7 @@
 { const { lerp, clamp, smooth } = Body, T = (n) => (performance.now() - n) | 0;
 const BEAT = 154 / 60, V = Stadium.PACE * BEAT, STEP = 1180;
 // a frame of the burning stadium with everything of ours in it
-function stand(g, u, env, cam, o, dogs = [], sky, lobes = 0) {
+function stand(g, u, env, cam, o, dogs = [], sky, lobes = 1) {
     const t0 = performance.now(), S = Stadium.place({ paint: 'cel', cam, res: env.k, t: u, ...o }); Stadium.skyCel(g, cam, u, sky); const t1 = performance.now(), B = Blaze.fires(g, cam, S.fires, u + 5, { res: env.k, when: 'back', lobes }), t2 = performance.now(), L = Stadium.shoot(S); L.put(g); const t3 = performance.now(), F = Blaze.fires(g, cam, S.fires, u + 5, { res: env.k, when: 'front', layers: [L], lobes }), t4 = performance.now();
     if (dogs.length) Stadium.shade(g, S, L, dogs.flatMap((d) => World.body(Run.pose(d.u, STEP), Stadium.track(d.s, d.lane))), 0.7); const M = dogs.map((d) => Blaze.mask(World.hound(g, cam, Stadium.track(d.s, d.lane), Run.pose(d.u, STEP), { style: 'cel', coat: d.coat, res: env.k, lamps: S.lamps, sky: S.sky, behind: [L] })));
     console.log('fires', S.fires.length, 'back', (t2 - t1) | 0, B?.licks, B?.sheets, 'place', (t3 - t2) | 0, 'front', (t4 - t3) | 0, F?.licks, F?.sheets); return { S, L, M };
@@ -13,10 +13,10 @@ const night = (g) => { const q = g.createLinearGradient(0, 0, 0, 900); q.addColo
 const PAGES = {
     0(g, u, env) { const cam = World.look([0, 0.75, 4.2], [0, 0.95, 0], { mm: 35 }), t0 = performance.now(); night(g); Blaze.fire(g, cam, { at: [0, 0, 0], w: 2.2, d: 0.9, h: 1.7, seed: 3 }, u + 5, { res: env.k }); console.log('fire', T(t0)); },
     // 1: C13, the burning stand from the infield (Stadium's page 14 with this fire)
-    1(g, u, env) { stand(g, u, env, Stadium.lens('C13', u), { burn: 0.8, fall: u > 0.8 ? u - 0.8 : 0 }, [{ s: -2 + (u % 5) * V, lane: -3.5, n: 1, u: u * BEAT }], undefined, u >= 5); },
+    1(g, u, env) { stand(g, u, env, Stadium.lens('C13', u), { burn: 0.8, fall: u > 0.8 ? u - 0.8 : 0 }, [{ s: -2 + (u % 5) * V, lane: -3.5, n: 1, u: u * BEAT }], undefined, u >= 5 ? 0 : 1); },
     // 2: C03, beside the burning hare; 3: the yard; 4: the ring of fire from the air
     2(g, u, env) { const s = 150 + u * 30; stand(g, u, env, Stadium.lens('C03', u), { burn: (x) => { let d = s - x; if (d < -Stadium.LEN / 2) d += Stadium.LEN; return x < 28 && x > -47 ? 0.7 : smooth(-1, 7, d) * 0.85; } }); },
-    3(g, u, env) { stand(g, u, env, Stadium.lens('C16', u), { burn: 0.6, tower: { slip: u - 0.5 }, outside: 1 }, [], { az: 60 }, u >= 5); },
+    3(g, u, env) { stand(g, u, env, Stadium.lens('C16', u), { burn: 0.6, tower: { slip: u - 0.5 }, outside: 1 }, [], { az: 60 }, u >= 5 ? 0 : 1); },
     4(g, u, env) { stand(g, u, env, Stadium.lens('C25', u), { burn: 0.95, open: 1, tower: 1.5, grass: false, dark: 0.5 }, [], { burn: 0.4 }); },
     // 5: a column of smoke by itself, in lobes; from u = 5 as a turning matte cut into tones
     5(g, u, env) { const cam = World.look([0, 1.6, 11], [0.6, 3.4, 0], { mm: 35 }), t0 = performance.now(); night(g); const P = Blaze.smoke(g, cam, { at: [0, 0.3, 0], w: 1.4, r: 0.55, grow: 0.3, life: 5.5, rate: 5, rise: 1.7, seed: 4 }, u + 20, { res: env.k, lobes: u < 5 ? 1 : 0, light: [{ at: [0, 0, 0.6], k: 1.5, reach: 3.4 }] }); console.log('smoke', T(t0), P?.n ?? P); },
