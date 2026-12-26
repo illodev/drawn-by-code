@@ -254,3 +254,6 @@ skin), so the paint neither boils nor slides when something moves.
   she is. In the glass they are red now, and she is the only pale one running along it.
 - **The red collar of C10.** The torches of the corridor lit it the red of the jacket she had just lost. It is
   dark leather there as everywhere else.
+- **An eye in the sun of the poster (C19).** The raised ear of the printed dog had a pale inside the colour of the
+  sun behind it: with the head torn off, a dark line above and another below looked back. It lies folded on the
+  neck now, and it is an ear.
