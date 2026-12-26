@@ -242,3 +242,6 @@ skin), so the paint neither boils nor slides when something moves.
   measures it also met the skull, and the leather came out as a saucer: now it is never wider than about the neck held
   straight (`Props.collar`). And it was painted at the picture's size and blurred to hide the edge her skin cuts in it:
   painted at twice the size, it keeps its stitches, its holes and its buckle (C01 – C16, C32 – C38).
+- **The owner's hand with the telephone wore camouflage.** Its soot was two flat washes laid by a noise, green-grey
+  under the cold glass. Soot is where a hand picks it up: the ends of the fingers dipped in it, the furrows, a few
+  smears along the way it was wiped, in the violet the rest of the style shades with (`Hand`, cel, C08).
