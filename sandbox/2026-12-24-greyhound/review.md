@@ -216,3 +216,13 @@ skin), so the paint neither boils nor slides when something moves.
 - **A red spike at the puppy's nose (C14, C15).** The fold of skin she carries it by was drawn also when nobody
   was carrying it. It is drawn only with a grip; and lying in the dark the puppy takes its mother's light and
   the colour of her patch, not the pink of the race. A paper cup on its side read as an eye: gone from there.
+- **The puppy's ears on the wall (B30).** Two small ears floated over the straw at the height of the mother's
+  head whenever both held theirs the same way: the shape of the ears is worked out once per pose and kept on
+  the body, and the puppy's body is a copy of the mother's that had taken her store with it. Every body keeps
+  its own now.
+- **The jacket on and off (B30).** One arm came down from the ceiling, over a metre and a half of it, and bent
+  like rubber to reach under her. Whoever dresses her now goes down before her: both arms come in from the
+  right, one to the breast and one, low, to the strap. She stands on four legs that can be seen, not two.
+- **The herd at the corner (C20).** From the air the dogs crossed over each other where the street turns: each
+  row took its place from the angle of one point of the way. The way is now rounded over nine metres either
+  side and the rows follow its curve.
