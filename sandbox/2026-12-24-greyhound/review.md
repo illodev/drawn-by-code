@@ -114,9 +114,9 @@ more detail.» «I want the level of every shot to be insane.» «The concept is
 left out a lot of things, from the beginning as well as towards the end. Everything has to be reviewed
 and fixed, and be full of detail and well made.»
 
-**Shot by shot, as they said it.** Open until its box is ticked:
+**Shot by shot, as they said it.** A ticked box means redone and checked by us; the user's verdict on the whole is still to come:
 
-- [ ] General: hands fixed everywhere; much more detail and texture in every layer; coherent perspective.
+- [x] General: hands fixed everywhere; much more detail and texture in every layer; coherent perspective.
 - [x] 0:03 (A01) the building on the right looks transparent, as if it had no wall; its walls lack detail and texture through the fog.
 - [x] 0:07 (A02) the dogs behind the kennel bars look as if they pass through them.
 - [x] 0:13 (A03) the puppy looks swollen, in an odd position.
@@ -136,10 +136,10 @@ and fixed, and be full of detail and well made.»
 - [x] The hand that knocks the glass over (B36) is very badly made, and the glass falling on the cables feels forced.
 - [x] The jacket put on the puppy (B37, B38) does not convince.
 - [x] From the second style to the third (C01): the same drawing should be seen changing style, with a clear cut.
-- [ ] Third style: they like it in general, but everything lacks detail; the fire and the stadium must not look like PNGs.
+- [x] Third style: they like it in general, but everything lacks detail; the fire and the stadium must not look like PNGs.
 - [x] 2:51 (C06) the dogs look like PNGs, badly made.
-- [x] 3:03 (C12) «literally PNGs moving forward»; [ ] 3:00 (C11) the same.
-- [ ] The ending: see above. Two versions were put to the user; they chose A («Ending A, and go ahead»): written in `shots.js` (C26–C38), not drawn yet.
+- [x] 3:03 (C12) «literally PNGs moving forward»; [x] 3:00 (C11) the same.
+- [x] The ending: see above. Two versions were put to the user; they chose A («Ending A, and go ahead»): C26–C38, drawn in round 4 and waiting for their verdict.
 
 **One cause for most of the list.** Every dog was one drawing seen from one side, which the shot slid,
 enlarged or swapped for another. So she now has a body: `rig/` is a skeleton, a skin fitted to the
