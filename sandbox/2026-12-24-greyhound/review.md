@@ -226,3 +226,5 @@ skin), so the paint neither boils nor slides when something moves.
 - **The herd at the corner (C20).** From the air the dogs crossed over each other where the street turns: each
   row took its place from the angle of one point of the way. The way is now rounded over nine metres either
   side and the rows follow its curve.
+- **Ears like horns from in front (C21).** With the head down, ears laid back along the skull point at the sky
+  when they are seen head on. In that shot they lie along the neck, which falls away behind the head.
