@@ -223,7 +223,7 @@
         const x = X0 + PACE * s, cam = lensA12(s), mats = Shoes.mats('gouache', cam), D = WALKERS.map((q) => pairAt(s, x + q.dx, q.z, q)), cast = D.flatMap((d) => [...W.body(d.P, d.place), ...d.things]);
         // the lamps of the near wall pass behind the lens: they warm her side and let it go; those of the far wall throw everybody's shadow towards us
         const k0 = tunnelAt(s, x), k = { ...k0, lamps: k0.lamps.map((l) => (/n$/.test(l.name) ? { ...l, power: l.power * 2.1, reach: 0.7 } : /f$/.test(l.name) && abs(l.at[0] - x) < 2.2 ? { ...l, to: [l.at[0], 0, l.at[2] + 1.1], cone: 1.35, soft: 0.03, map: 512, cast } : l)) }; k.near = () => k.lamps.map((l) => ({ ...l, cast: undefined }));
-        const L = shoot(k, cam, env, D.flatMap((d) => d.things), { mats }); night(g); L.put(g); W.shadow(L, { dir: [0.12, 1, 0.1], span: 5.2, about: [x + 0.2, 0, -0.4], power: 1, map: 512 }, cast, { soft: 0.07, res: 0.4, color: '#141b2c' }).put(g, 0.8);
+        const L = shoot(k, cam, env, D.flatMap((d) => d.things), { mats }); night(g); L.put(g); W.shadow(L, { dir: [0.12, 1, 0.1], span: 5.2, about: [x + 0.2, 0, -0.4], power: 1, map: 512 }, cast, { soft: 0.07, res: 0.4, color: '#141b2c', floor: 0.04 }).put(g, 0.8);
         for (const d of [D[2], D[1], D[0]]) over(g, cam, env, k, L, W.hound(g, cam, d.place, d.P, { style: 'body', lamps: k.near(), sky: k.sky, behind: [L], res: env.k, jacket: 1, number: d.o.n, coat: d.o.coat, dye: d.o.dye, light: 1.2 }), d.lead);
         k.front(g, cam, L, s);
     });

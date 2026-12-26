@@ -185,7 +185,7 @@
         const { cam, HX, HY, FZ, lamps } = B20, b = beatOf(sh), t = sh.t, mats = once('b20-mats', B20.mats), sky = ['#5f86c8', '#8a5a30', 0.22]; night(g, '#070a1c');
         const L = W.still('B20', env, () => W.shoot(B20.iron(), cam, { style: 'deco', res: env.k, lamps: [{ ...lamps[0], cast: B20.iron() }, ...lamps.slice(1)], sky, mats })), { P, pl } = B20.pose(b); L.put(g); onFloor(L, lamps[0], W.body(P, pl, 'puppy'), { color: '#1a1030', even: 1 }).put(g, 0.7);
         const X = (at) => HX + (b - at) / BT * VEL, dogs = [[1, 2.05, 7.3], [2, 2.36, 5.4], [4, 2.62, 4.7], [3, 2.92, 5.9]].map(([n, at, lane], i) => runner(n, X(at), lane, b + i * 0.29)), by = dogs.filter((d) => Math.abs(d.s - HX) < 1.0), dim = Math.min(1, by.reduce((q, d) => q + smooth(0.62, 0.3, Math.abs(d.s - HX)), 0));
-        if (by.length) W.shadow(L, B20.low, by.flatMap(bodyOf), { color: '#0a0f28', even: 1, soft: 0.02 }).put(g, 0.78);
+        if (by.length) W.shadow(L, B20.low, by.flatMap(bodyOf), { color: '#0a0f28', even: 1, soft: 0.02, floor: -9 }).put(g, 0.78);
         // the puppy: what is still behind the iron is in the dark, two points of light in it
         // the iron gives as it comes through: up to 1.08 the flap over the brow holds it back, for one drawing it has pushed it aside, then the lower edge holds the throat until the chest is out
         const give = b > 1.36 ? null : (y) => (b < 1.08 ? (y < 420 ? -0.05 : 0) : b < 1.20 ? (y < 640 ? 0.06 : 0) : y > 560 ? -0.035 : 0), iron = give ? { ...L, D: Float32Array.from(L.D, (d, i) => d + give(L.box[1] + Math.floor(i / L.w) / L.res)) } : L;

@@ -231,3 +231,7 @@ skin), so the paint neither boils nor slides when something moves.
 - **She is the only white one (C20, C25).** Seen from the air, one dog in five of the herd had her own coat,
   patches and all, and she was lost among copies of herself. The herd is black, blue, fawn, brindle, red and
   grey now; the one white dog with a white puppy behind her is found at once.
+- **The puppy floated in front of the cages (C02), and everyone's paws a little.** The shadow of what moves
+  began 15 cm from what throws it: the margin that keeps a surface from shadowing itself grew with the distance
+  to the lamp, and a sun is put 60 m away. The set does not throw that shadow, so it needs no margin: it starts
+  at the sole now (`World.shadow`, and the lamp of the races). Every shot was painted with both and compared.
