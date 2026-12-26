@@ -228,3 +228,6 @@ skin), so the paint neither boils nor slides when something moves.
   side and the rows follow its curve.
 - **Ears like horns from in front (C21).** With the head down, ears laid back along the skull point at the sky
   when they are seen head on. In that shot they lie along the neck, which falls away behind the head.
+- **She is the only white one (C20, C25).** Seen from the air, one dog in five of the herd had her own coat,
+  patches and all, and she was lost among copies of herself. The herd is black, blue, fawn, brindle, red and
+  grey now; the one white dog with a white puppy behind her is found at once.
