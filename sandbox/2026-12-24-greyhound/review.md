@@ -117,27 +117,27 @@ and fixed, and be full of detail and well made.»
 **Shot by shot, as they said it.** Open until its box is ticked:
 
 - [ ] General: hands fixed everywhere; much more detail and texture in every layer; coherent perspective.
-- [ ] 0:03 (A01) the building on the right looks transparent, as if it had no wall; its walls lack detail and texture through the fog.
-- [ ] 0:07 (A02) the dogs behind the kennel bars look as if they pass through them.
-- [ ] 0:13 (A03) the puppy looks swollen, in an odd position.
-- [ ] The lever (A07): the hand must follow the bar as it is pulled; the fingers must not collapse with the bar, nor stay horizontal all the time.
-- [ ] 0:48 (A11) the puppy's jump looks like cardboard: more animation.
-- [ ] 0:52 (A12) when the leg moves, the jacket does not fold well and collapses with it.
+- [x] 0:03 (A01) the building on the right looks transparent, as if it had no wall; its walls lack detail and texture through the fog.
+- [x] 0:07 (A02) the dogs behind the kennel bars look as if they pass through them.
+- [x] 0:13 (A03) the puppy looks swollen, in an odd position.
+- [x] The lever (A07): the hand must follow the bar as it is pulled; the fingers must not collapse with the bar, nor stay horizontal all the time.
+- [x] 0:48 (A11) the puppy's jump looks like cardboard: more animation.
+- [x] 0:52 (A12) when the leg moves, the jacket does not fold well and collapses with it.
 - [x] 1:04 (B01) the dogs that come out towards us look like PNGs moving.
-- [ ] 1:07 (B03) the hare is seen in profile while the dogs come from the front: one view for both.
-- [ ] 1:10 (B04) the women's shoes look as if the foot had been cut above the heel.
-- [ ] 1:20 (B08, B09) the dogs seem to run sideways on the track: wrong perspective.
-- [ ] The yacht (B11): the moving feet look very artificial.
-- [ ] 1:29 (B13) the dogs going round on the record: better perspective, more animation.
-- [ ] 1:56 (B28) a PNG. 1:58: the run looks odd and the hare is the wrong way round.
-- [ ] 2:03 (B30) the jacket on and off looks odd.
-- [ ] 2:10 (B32) the hand is reversed.
-- [x] 2:14 (B34) PNGs. [ ] 2:15 (B35) the dog moves a little slowly.
-- [ ] The hand that knocks the glass over (B36) is very badly made, and the glass falling on the cables feels forced.
-- [ ] The jacket put on the puppy (B37, B38) does not convince.
-- [ ] From the second style to the third (C01): the same drawing should be seen changing style, with a clear cut.
+- [x] 1:07 (B03) the hare is seen in profile while the dogs come from the front: one view for both.
+- [x] 1:10 (B04) the women's shoes look as if the foot had been cut above the heel.
+- [x] 1:20 (B08, B09) the dogs seem to run sideways on the track: wrong perspective.
+- [x] The yacht (B11): the moving feet look very artificial.
+- [x] 1:29 (B13) the dogs going round on the record: better perspective, more animation.
+- [x] 1:56 (B28) a PNG. 1:58: the run looks odd and the hare is the wrong way round.
+- [x] 2:03 (B30) the jacket on and off looks odd.
+- [x] 2:10 (B32) the hand is reversed.
+- [x] 2:14 (B34) PNGs. [x] 2:15 (B35) the dog moves a little slowly.
+- [x] The hand that knocks the glass over (B36) is very badly made, and the glass falling on the cables feels forced.
+- [x] The jacket put on the puppy (B37, B38) does not convince.
+- [x] From the second style to the third (C01): the same drawing should be seen changing style, with a clear cut.
 - [ ] Third style: they like it in general, but everything lacks detail; the fire and the stadium must not look like PNGs.
-- [ ] 2:51 (C06) the dogs look like PNGs, badly made.
+- [x] 2:51 (C06) the dogs look like PNGs, badly made.
 - [x] 3:03 (C12) «literally PNGs moving forward»; [ ] 3:00 (C11) the same.
 - [ ] The ending: see above. Two versions were put to the user; they chose A («Ending A, and go ahead»): written in `shots.js` (C26–C38), not drawn yet.
 
@@ -245,3 +245,7 @@ skin), so the paint neither boils nor slides when something moves.
 - **The owner's hand with the telephone wore camouflage.** Its soot was two flat washes laid by a noise, green-grey
   under the cold glass. Soot is where a hand picks it up: the ends of the fingers dipped in it, the furrows, a few
   smears along the way it was wiped, in the violet the rest of the style shades with (`Hand`, cel, C08).
+- **One white dog.** Seen from above (C20) one dog in ten of the river was white like her. None is now, and
+  she runs at its head, so that she can be found.
+- **A red triangle under her paws (C05).** A bent sheet of iron on the sand, smeared by the speed, stopped
+  being a thing and became a shape. It is not on her way any more.

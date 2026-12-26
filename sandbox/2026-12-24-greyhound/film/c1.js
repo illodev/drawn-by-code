@@ -249,7 +249,7 @@
     add('C05', (g, t, s, sh, env) => {
         const u = beats(t), b = s / BT, X = (q) => -33 + V * q, late = (q) => 5.2 * inn(6.1, 8.3, q / BT) ** 0.8, lens = (q) => { const c = X(q) - late(q), k = smooth(0, 6, q / BT); return W.look([c - 0.5 + 0.9 * k, 0.5, 3.15], [c + 0.35 - 0.25 * k, 0.83, 0], { mm: 27 }); }, cam = lens(s), camB = lens(s + 1 / 48);
         const at = { x: X(s), y: 0, z: -0.25, turn: 0 }, h = (q) => { const p = (q - t + s) / BT; return X(q - t + s) - 4.6 + 2.35 * (p - 2.5) + 0.35; };
-        scene(g, env, { cam, camB, t, near: 2.4, soft: 1.4, place: { burn: 0.75 }, dogs: [{ place: at, w: hang(u) }], kicks: [{ x: (q) => X(q - t + s), z: at.z, k: 1 }], mid: (K) => { if (b > 1.6 && b < 7.4) hare(K, h, { camB, lod: 0, fire: 0.9 }); }, front: (K) => embers(K, { camB, at: (q) => [X(q - t + s) + 4, 0.6, 0], more: { w: 14, d: 5 } }) }); void b;
+        scene(g, env, { cam, camB, t, near: 2.4, soft: 1.4, place: { burn: 0.75, sheets: false }, dogs: [{ place: at, w: hang(u) }], kicks: [{ x: (q) => X(q - t + s), z: at.z, k: 1 }], mid: (K) => { if (b > 1.6 && b < 7.4) hare(K, h, { camB, lod: 0, fire: 0.9 }); }, front: (K) => embers(K, { camB, at: (q) => [X(q - t + s) + 4, 0.6, 0], more: { w: 14, d: 5 } }) }); void b;
     });
 
     // ==== C04 · the other way ==================================================================================
