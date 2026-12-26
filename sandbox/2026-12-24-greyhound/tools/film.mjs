@@ -15,12 +15,13 @@ const dir = path.join(HERE, 'out/parts'); fs.mkdirSync(dir, { recursive: true })
 const count = (f) => { try { return Number(execFileSync(ff.replace(/ffmpeg$/, 'ffprobe'), ['-v', 'error', '-count_packets', '-select_streams', 'v', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f]).toString().trim()); } catch { return 0; } };
 if (opt.part) { // a child: frames [a, b) into a file
     const [a, b] = String(opt.part).split('-').map(Number), f = opt.out, S = await openScene(path.join(HERE, 'scene.js'), { size });
-    const enc = spawn(ff, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'veryfast', f + '.tmp.mp4'], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok) => enc.on('close', ok));
+    const tmp = `${f}.${process.pid}.tmp.mp4`, // its own: two renders of one part must not write into one file
+        enc = spawn(ff, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'veryfast', tmp], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok) => enc.on('close', ok));
     for (let i = a; i < b; i++) { const d = Buffer.from(await S.page.evaluate((i) => { window.renderFrame(i); return document.getElementById('c').toDataURL('image/jpeg', 0.95).split(',')[1]; }, i), 'base64'); if (!enc.stdin.write(d)) await new Promise((ok) => enc.stdin.once('drain', ok)); }
     enc.stdin.end(); await done;
     for (;;) { const q = await S.page.evaluate(() => { const e = [...Store.fresh].slice(0, 4); for (const [k] of e) Store.fresh.delete(k); return e.map(([k, c]) => [k, c.toDataURL ? c.toDataURL('image/png').split(',')[1] : null]); }); if (!q.length) break; for (const [k, d] of q) if (d) { const t = path.join(HERE, 'out/store', `.${process.pid}`); fs.writeFileSync(t, Buffer.from(d, 'base64')); fs.renameSync(t, path.join(HERE, 'out/store', k + '.png')); } }
     fs.writeFileSync(path.join(HERE, 'out/store', `used-film-${a}.json`), JSON.stringify(Object.fromEntries((await S.page.evaluate(() => [...Store.used])).map((n) => [n, Date.now()]))));
-    await S.close(); if (S.errors.length) console.log([...new Set(S.errors)].slice(0, 5).join('\n')); fs.renameSync(f + '.tmp.mp4', f); process.exit(0);
+    await S.close(); if (S.errors.length) console.log([...new Set(S.errors)].slice(0, 5).join('\n')); fs.renameSync(tmp, f); process.exit(0);
 }
 execFileSync('node', [path.join(HERE, 'tools/shot.mjs'), 'index']);
 const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.to ?? 260.0417) * FPS), step = Number(opt.step ?? 192);

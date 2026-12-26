@@ -248,4 +248,9 @@ skin), so the paint neither boils nor slides when something moves.
 - **One white dog.** Seen from above (C20) one dog in ten of the river was white like her. None is now, and
   she runs at its head, so that she can be found.
 - **A red triangle under her paws (C05).** A bent sheet of iron on the sand, smeared by the speed, stopped
-  being a thing and became a shape. It is not on her way any more.
+  being a thing and became a shape. It is not on her way any more. Nor in C13, where two of them, pale
+  as glass, crossed behind her.
+- **Two more white dogs in the shop windows (C18).** The fawn dogs' reflections came out of the pane as white as
+  she is. In the glass they are red now, and she is the only pale one running along it.
+- **The red collar of C10.** The torches of the corridor lit it the red of the jacket she had just lost. It is
+  dark leather there as everywhere else.
