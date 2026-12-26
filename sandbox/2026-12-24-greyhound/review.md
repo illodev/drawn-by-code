@@ -209,3 +209,10 @@ skin), so the paint neither boils nor slides when something moves.
   move, the mother's do not.
 - **Slits.** A door between its two leaves and the joints of the kerb let the sky through as hairlines when
   the lens ran past (C17). There is a dark board and mortar behind them.
+- **A flat slab beside the burning tower (C15, C16).** The lens stood inside the thickness of the bowl's back
+  wall, and the end of the bowl was an open edge with nothing on it. The lens is out in the yard now; the bowl
+  ends in a stepped wall of blocks with copings and a service door, and its back carries piers, soot and bills
+  of the races.
+- **A red spike at the puppy's nose (C14, C15).** The fold of skin she carries it by was drawn also when nobody
+  was carrying it. It is drawn only with a grip; and lying in the dark the puppy takes its mother's light and
+  the colour of her patch, not the pink of the race. A paper cup on its side read as an eye: gone from there.
