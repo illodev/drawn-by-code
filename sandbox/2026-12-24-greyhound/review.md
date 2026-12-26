@@ -235,3 +235,5 @@ skin), so the paint neither boils nor slides when something moves.
   began 15 cm from what throws it: the margin that keeps a surface from shadowing itself grew with the distance
   to the lamp, and a sun is put 60 m away. The set does not throw that shadow, so it needs no margin: it starts
   at the sole now (`World.shadow`, and the lamp of the races). Every shot was painted with both and compared.
+- **In the cell she heard with a deer's ears.** A03, A04 and A05 had their own ear curves, straight up when the
+  siren comes; the rule for everybody else (half up, tip folded back) was only in the shared moves. Same rule now.
