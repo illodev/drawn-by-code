@@ -236,4 +236,9 @@ skin), so the paint neither boils nor slides when something moves.
   to the lamp, and a sun is put 60 m away. The set does not throw that shadow, so it needs no margin: it starts
   at the sole now (`World.shadow`, and the lamp of the races). Every shot was painted with both and compared.
 - **In the cell she heard with a deer's ears.** A03, A04 and A05 had their own ear curves, straight up when the
-  siren comes; the rule for everybody else (half up, tip folded back) was only in the shared moves. Same rule now.
+  siren comes; the rule for everybody else (half up, tip folded back) was only in the shared moves. Same rule now. A10
+  (the hand comes for the jacket) and A14 (shut in the box) had theirs as well: half laid back, and flat as she sinks.
+- **On the beach her collar stood off her neck and was out of focus.** Where the neck bends hard the cut that
+  measures it also met the skull, and the leather came out as a saucer: now it is never wider than about the neck held
+  straight (`Props.collar`). And it was painted at the picture's size and blurred to hide the edge her skin cuts in it:
+  painted at twice the size, it keeps its stitches, its holes and its buckle (C01 – C16, C32 – C38).

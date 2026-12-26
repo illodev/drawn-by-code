@@ -33,7 +33,7 @@
     // her collar with the end of the lead they broke, over a dog already painted. swing: how far the stub swings
     function collar(g, K, cam, place, P, H, o = {}) {
         const C = Props.collar(P, place, { ring: -1.2, pull: [0.1, -1, 0.1], ...o }), R = C.ring, L = [R]; for (let i = 1; i <= 7; i++) { const u = i / 7; L.push([R[0] + (o.swing ?? 0) * 0.05 * u * u, max((place.y ?? 0) + 0.006, R[1] - 0.085 * u), R[2] + 0.012 * sin(u * 3) + (o.swing ?? 0) * 0.02 * u]); }
-        const S = W.shoot([...C.things, ...(o.stub === 0 ? [] : Props.strap(L, { w: 0.013 }))], cam, { style: 'cel', mats: Props.mats('cel', cam), lamps: K.dogLamps, sky: K.dogSky ?? K.sky, res: o.res }); if (!S) return; W.veil(S, [Props.skinLayer(H, 0.02), ...(o.behind ?? [])]); const c = S.c, q = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }), G = c.getContext('2d'); q.getContext('2d').drawImage(c, 0, 0); G.save(); G.setTransform(1, 0, 0, 1, 0, 0); G.clearRect(0, 0, c.width, c.height); G.filter = 'blur(0.8px)'; G.drawImage(q, 0, 0); G.restore(); S.put(g);   // the edge the dog's skin cuts in it is hard: softened by less than a pixel
+        const S = W.shoot([...C.things, ...(o.stub === 0 ? [] : Props.strap(L, { w: 0.013 }))], cam, { style: 'cel', mats: Props.mats('cel', cam), lamps: K.dogLamps, sky: K.dogSky ?? K.sky, res: (o.res ?? 1) * 2 }); if (!S) return; W.veil(S, [Props.skinLayer(H, 0.02), ...(o.behind ?? [])]); S.put(g);   // at twice the picture's size: the edge her skin cuts in it comes out as fine as her own line
     }
 
     // A band of a jacket come undone: a strap from the buckle under the belly, swinging behind the stride. o: swing -1 … 1, long (m)
