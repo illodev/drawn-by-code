@@ -333,6 +333,9 @@ one in B20), oil painted past the edge of the frame (it ended in a fringe of com
 
 - Every shot looked at with its finish after its last pass, three moments or more each; the faces of the last shot at full resolution (a half-shut lid that fell towards the nose made the puppy scowl: turned the other way).
 - Jumps between consecutive drawings (`tools/pops.py`): in the oil, every one of the 25 strongest is a cut, a change of pose or the torch coming and going.
+- In the trap the jumps are cuts and falling things; one fault, the folded slip of B18 was a black brick for one drawing: the sky it is lit with rises as it folds now.
+- On the way out of the stadium (C16) the ground of the yard vanished for the last six drawings: the test that dropped the fence when it left the frame dropped the ground with it
+  (`rig/stadium.js`). With the ground back, the fallen light tower lay buried in the bank; it stands and falls from the ground's own height now, and is seen lying across the gap.
 - The yellow leaf beside the worker's wrist in A10 was the far wall of his sleeve in the lamp: sleeves have a dark inside now (`rig/hand.js`).
 
 Known and left: her muzzle is in blue shade in A03; in B05 she is small in his half of the picture; in B25 her fore legs cross for two drawings.
