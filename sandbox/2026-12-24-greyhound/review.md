@@ -340,3 +340,5 @@ one in B20), oil painted past the edge of the frame (it ended in a fringe of com
 
 Known and left: her muzzle is in blue shade in A03; in B05 she is small in his half of the picture; in B25 her fore legs cross for two drawings.
 
+Shown on 2026-12-27: the whole film with the song, 1280 wide, 6300 frames, the second and the shot written at the bottom left. The copy in `render/` is silent and 960 wide (the brush strokes of the oil
+make it heavy: at 1280 it was 86 MB). The final at 1920, without the label, waits for the user's verdict.
