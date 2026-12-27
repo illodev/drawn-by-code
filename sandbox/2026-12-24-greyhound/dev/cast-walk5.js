@@ -1,0 +1,10 @@
+// The walk of A12, round 5: heavier and longer than cast-ledwalk's. One stride in twelve drawings.   node tools/shot.mjs cast-walk5 --at 0,1,2 --size 1600 --raw 1
+// 0 as it was (stride 150: four stiff legs, mincing) · 1 the walk of A12 now · 2 the same, held back by her while the lead draws
+{ const W = World, mk = (o) => ({ duty: [0.61, 0.62], at: { hl: 0, fl: 0.22, hr: 0.5, fr: 0.72 }, mid: [260, 112], z: [6.5, 7.5], ...o, over: { neck: [-0.40, -0.42], nose: -0.06, ears: [0.72, 1.15], tail: [[-0.62, 0], [-0.62, 0], [-0.40, 0], [0.05, 0], [0.30, 0]], eye: 0.95, ...o.over } });
+const V = [mk({ stride: 150, duty: [0.64, 0.66], at: { hl: 0, fl: 0.24, hr: 0.5, fr: 0.74 }, mid: [262, 110], lift: [13, 9], z: [7.5, 8], bob: 1.8, nod: 0.045, sway: 1.8, turn: 0.05, over: { y: 13, back: [-0.14, -0.05, 0] } }),
+    mk({ stride: 204, lift: [26, 17], bob: 3.2, nod: 0.085, sway: 2.6, turn: 0.075, over: { y: 4, back: [-0.1, -0.03, 0], neck: [-0.52, -0.5], nose: -0.16 } }),
+    mk({ stride: 204, lift: [26, 17], bob: 3.2, nod: 0.085, sway: 2.6, turn: 0.075, mid: [270, 122], over: { y: -8, back: [0.02, 0.02, 0], neck: [-0.3, -0.2], nose: 0.1 } })];
+Film.page = (g, t, env) => { g.fillStyle = '#5c6a62'; g.fillRect(0, 0, 1600, 900); const G = V[Math.min(V.length - 1, Math.floor(t + 1e-3))];
+    for (let i = 0; i < 12; i++) { const u = 3 + i / 12, P = Moves.pose(Moves.live(Moves.gait(G, u), i * 0.06, {})); P.muzzle = true; const c = i % 4, r = Math.floor(i / 4), cam = W.look([0, 0.5, 3.6], [0, 0.42, 0], { mm: 36 }), [, Y] = cam.at(0, 0, 0);
+        g.save(); g.translate(c * 400, r * 300); g.beginPath(); g.rect(0, 0, 398, 298); g.clip(); g.translate(200 - 800 * 0.42, 150 - 450 * 0.42); g.scale(0.42, 0.42); g.fillStyle = '#3c4640'; g.fillRect(-800, Y, 3200, 900); W.hound(g, cam, { x: 0, y: 0, z: 0, turn: 0 }, P, { style: 'body', jacket: 1, number: 1, res: env.k * 0.42, lamps: [{ dir: [-0.4, 0.8, 0.6], color: '#fff1d8', power: 1 }], sky: ['#8fa0b0', '#3a4248', 0.6] }); g.restore(); } };
+}
