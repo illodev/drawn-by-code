@@ -77,7 +77,7 @@ const SHOTS = (() => {
         ['C12', C(13.5), 'The tunnel, side on, as in A12, but now a river of dogs at full gallop to the right, shoulder to shoulder, she in front with the puppy; the lamps burst as they pass.'],
         ['C13', C(14.5), 'The approved frame, alive, with the pack behind her: they cross the infield in front of the burning stand; the two drones find them. On «burn» the roof of the stand comes down behind them.'],
         ['C14', C(16), 'Hold. Under the boards of the stand: the dogs flat on the ground, each its own way, the puppy between her forepaws. The white beam comes through the gaps in bars; one after the other they shut their eyes, and open them when it has passed.'],
-        ['C15', C(18), 'The beam goes. One by one the heads and the ears come up. Through a gap: the light tower over the wall, its lamps still on, burning at its foot. It creaks and leans.'],
+        ['C15', C(18), 'The beam goes. One by one the heads and the ears come up. Through a gap in the boards, their edges lit by the fire: the light tower over the wall, its lamps still on, burning at its foot. It creaks and leans.'],
         ['C16', C(19), 'The tower falls across the sky and breaks the wall open. Behind the gap: the night, a road, no fence. They go through it.'],
         ['C17', C(20), 'An empty avenue, a hand over the wet asphalt: she runs with the puppy in her jaws, water jumping at each paw. Then the lens falls back and there are eleven of them; street lamps go by on the beat.'],
         ['C18', C(22), 'Lit shop windows, and the pack running between them and us with the gold on their backs, across everything the owner bought: the watch, the car, the cups. She passes alone with the puppy. Nobody turns a head.'],
@@ -87,7 +87,7 @@ const SHOTS = (() => {
         ['C22', C(27.25), 'They pass along a ridge against the burning sky, the puppy on its own feet at her heels; behind them the ring of fire where the track is.'],
         ['C23', C(28), 'Chorus. What he bought, burning: the yacht in black water, a bar; the car, its chrome running like wax, a bar; then twice as fast, the vault, gold dripping through the door, and the watch, its glass cracking and its hands stopping.'],
         ['C24', C(31), 'The hare, white hot, comes round one last time, leaves its rail in the bend and runs on through the air, a comet behind it.'],
-        ['C25', C(32), 'THE IMAGE. From above, close: she runs in front, the puppy beside her, the others behind, no two alike, over dark fields. The camera goes up and up, until what they have left behind comes in: the oval, a ring of fire in the dark, and out of it, in a straight line, the thin thread of them.'],
+        ['C25', C(32), 'THE IMAGE. From above, close: she runs in front, the puppy beside her, the others behind, no two alike, over dark fields. The camera goes up and up; the dogs become strokes, then a string of lights, until what they have left comes in: the oval, a ring of fire in the dark, and out of its broken wall, across the night fields, the thin thread of them, she the first and the brightest.'],
         // The ending the user chose («Ending A, and go ahead»): some do not arrive. No blood: a flash, a line of light, a dog that folds.
         ['C26', C(35), 'The run under the first beams; two drawings of paper and ink; the brindle falls, the red goes over it, she looks back.'],
         ['C27', C(36), 'From above: six dogs, six machines, one ring that turns a chamber before each beat; one after another they fall.'],
