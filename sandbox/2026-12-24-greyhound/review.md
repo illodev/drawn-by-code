@@ -316,3 +316,24 @@ The user: «Go ahead with everything». So the three paints and the story are ap
 Before it, all 95 shots were painted at three moments with the new finishes (`tools/audit.mjs`) and looked at one by one; the faults found, none of them named by the user, are the list
 at the end of that file. What the shared base got first: the sign (`rig/sign.js`, check page `dev/cast-sign.js`), the hole of the fence at one size everywhere (a hand wide: the stadium's was three times the
 one in B20), oil painted past the edge of the frame (it ended in a fringe of combed strokes), 24 drawings a second for the fast shots of the trap.
+
+### What was made again (95 shots, 8 passes in parallel, one owner per section)
+
+| Part | What changed | Where to look |
+|---|---|---|
+| Oil, A01–A15 | every shot painted whole; she and the puppy are seen first by what they look at; the hands of the harness and the muzzle keep the approved grips | A05 (she lifts her head), A09 (the birth of the sign), A10 (jacket and muzzle), A11 (she is led away before she can answer) |
+| Trap, the runs | the sign: he lifts one ear, she answers with hers; every lap she looks for the hole in the fence, then speeds up | B05, B20, B26, B30 |
+| Trap, the riches | each luxury is paid for by her: the yacht and the tighter collar, the vault and the broken pad, the car and the empty bowl | B11, B12, B21, B31 |
+| Trap, the turn | one lap the hole is empty and she loses; no falling glass any more: the ringed hand takes the red jacket off its hook, and it is the puppy's size | B34, B35, B36, B37 |
+| Trap, the fire | she causes it: he lifts his ear behind the bars, she breaks the lead, takes the hare; its cable throws the sparks that light the tickets | B38–B42 (the bite, B41, is drawn close first, then wide) |
+| Flight, C01–C38 | anime boards behind crisp cels, an ink line of its own for the dogs, weight in the gallop, every dog of the pack with its own business | C05, C12, C20 (the city), C25 (the ring), C36–C38 |
+| The end | the music stops dead at 4:19.45. The puppy lifts his ear with the last bars, nothing answers; in the silence her ear goes up, and stays | C38 |
+
+### Checked by the lead before showing it
+
+- Every shot looked at with its finish after its last pass, three moments or more each; the faces of the last shot at full resolution (a half-shut lid that fell towards the nose made the puppy scowl: turned the other way).
+- Jumps between consecutive drawings (`tools/pops.py`): in the oil, every one of the 25 strongest is a cut, a change of pose or the torch coming and going.
+- The yellow leaf beside the worker's wrist in A10 was the far wall of his sleeve in the lamp: sleeves have a dark inside now (`rig/hand.js`).
+
+Known and left: her muzzle is in blue shade in A03; in B05 she is small in his half of the picture; in B25 her fore legs cross for two drawings.
+
