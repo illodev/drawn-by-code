@@ -152,10 +152,12 @@ const Rig = (() => {
     // head (its units), the mother's and the puppy's. Skin, gums and teeth there go together; the bridge and the edge of the jaw hardly move.
     const SEAM = { greyhound: [[28, 0], [46, 2.6], [53, 1.2], [60, -0.4], [70, -1.2], [80, -1], [90, 0.4], [97, 1.6], [104, 0]], puppy: [[28, 0], [40, -1.6], [46, -2], [53, -2.4], [60, -2.5], [70, -2.3], [80, -1.3], [90, 0.5], [97, 2.2], [104, 0]] };
     const sag = (x, y, T = SEAM.greyhound) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; const v = lerp(T[i][1], T[i + 1][1], smooth(T[i][0], T[i + 1][0], x)), e = y - Body.Skull.LIP(clamp(x, 30, 98)); return v * exp(-((e / (e > 0 ? 7 : lerp(11, 4.5, smooth(82, 94, x)))) ** 2)); };
+    // Seen from the front the two lips part under the furrow and hang to the sides, like an anchor: highest in the middle, lowest where the flews are. Level all along, the mouth was a slot in a box.
+    const part = (x, y, z) => { const e = y - Body.Skull.LIP(clamp(x, 30, 98)); return smooth(80, 93, x) * (1.5 * smooth(1.2, 7.5, abs(z)) - 2.6 * exp(-((z / 3.1) ** 2))) * exp(-((e / (e > 0 ? 8 : 4)) ** 2)); };
     // → { p, n }: a skin's points with that done to them (spec: the body they were modelled in)
     function level(spec, P, N, T) {
-        const { HO, HR, HK } = spec, c = cos(HR), s = sin(HR), p = Float32Array.from(P), n = Float32Array.from(N), E = 0.05; for (let i = 0; i < p.length; i += 3) { const X = (p[i] - HO[0]) / HK, Y = (p[i + 1] - HO[1]) / HK, x = X * c + Y * s, y = X * s - Y * c; if (x < 28 || x > 104 || y < 8 || y > 58) continue; const d = sag(x, y, T); if (abs(d) < 0.01) continue;
-            const dx = (sag(x + E, y, T) - d) / E, dy = (sag(x, y + E, T) - d) / E, a = n[i] * c + n[i + 1] * s, b = (n[i] * s - n[i + 1] * c) / (1 + dy), a2 = a - dx * b, l = hypot(a2, b, n[i + 2]) || 1; p[i] += d * s * HK; p[i + 1] -= d * c * HK; n[i] = (a2 * c + b * s) / l; n[i + 1] = (a2 * s - b * c) / l; n[i + 2] /= l; }
+        const { HO, HR, HK } = spec, c = cos(HR), s = sin(HR), p = Float32Array.from(P), n = Float32Array.from(N), E = 0.05; for (let i = 0; i < p.length; i += 3) { const X = (p[i] - HO[0]) / HK, Y = (p[i + 1] - HO[1]) / HK, x = X * c + Y * s, y = X * s - Y * c; if (x < 28 || x > 104 || y < 8 || y > 58) continue; const z = p[i + 2] / HK, all = (x, y, z) => sag(x, y, T) + part(x, y, z), d = all(x, y, z); if (abs(d) < 0.01) continue;
+            const dx = (all(x + E, y, z) - d) / E, dy = (all(x, y + E, z) - d) / E, dz = (all(x, y, z + E) - d) / E, a = n[i] * c + n[i + 1] * s, b = (n[i] * s - n[i + 1] * c) / (1 + dy), a2 = a - dx * b, c2 = n[i + 2] - dz * b, l = hypot(a2, b, c2) || 1; p[i] += d * s * HK; p[i + 1] -= d * c * HK; n[i] = (a2 * c + b * s) / l; n[i + 1] = (a2 * s - b * c) / l; n[i + 2] = c2 / l; }
         return { p, n };
     }
 
@@ -631,7 +633,7 @@ const Rig = (() => {
             const cut = new Float32Array(w * h), near = new Float32Array(w * h); let any = false, touch = false;
             for (let m = 0; m < L.length; m++) { if (m === n) continue; const e = L[m].b; for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { if (G[i] > R) continue; const X = floor(((((x + 0.5) / s + b.bx) * b.K + b.X - e.X) / e.K - e.bx) * e.s), Y = floor(((((y + 0.5) / s + b.by) * b.K + b.Y - e.Y) / e.K - e.by) * e.s); if (X < 0 || Y < 0 || X >= e.w || Y >= e.h) continue; const j = Y * e.w + X; if (e.A[j] < 0.4) continue; const d = Dp[i] - e.DEP[j]; // + the other is in front here
                 if (m < n) { const k = clamp(0.5 + d / 0.8); if (k > cut[i]) { cut[i] = k; any = true; } } if (d > 0) { const k = exp(-d / 16); if (k > near[i]) { near[i] = k; touch = true; } } } }
-            const c = cvs(W, H), a = c.getContext('2d'); a.setTransform(T); q.put(a);
+            if (q.b.paint === 'cel' && typeof Film !== 'undefined' && Film.mark) Film.mark(g, (m) => q.put(m)); const c = cvs(W, H), a = c.getContext('2d'); a.setTransform(T); q.put(a);
             const lay = (F, op, rgb3, k) => { const M = cvs(w, h), mg = M.getContext('2d'), im = mg.createImageData(w, h); for (let i = 0; i < F.length; i++) { im.data[i * 4] = rgb3[0]; im.data[i * 4 + 1] = rgb3[1]; im.data[i * 4 + 2] = rgb3[2]; im.data[i * 4 + 3] = 255 * min(1, F[i] * k); } mg.putImageData(im, 0, 0); a.setTransform(T); a.globalCompositeOperation = op; b.put(a, M); a.globalCompositeOperation = 'source-over'; };
             if (touch && amt > 0) lay(blur(near, w, h, max(1, wide * 0.45 * s), 2), 'source-atop', col, amt * 1.5); if (any) lay(cut, 'destination-out', [0, 0, 0], 1);
             g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(c, 0, 0); g.restore();

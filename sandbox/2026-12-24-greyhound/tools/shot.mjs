@@ -28,6 +28,8 @@ if (sec !== 'film') {
     fs.writeFileSync(scene, fs.readFileSync(path.join(HERE, 'scene.js'), 'utf8').replace(/'film\/a1\.js'.*?'film\/c3\.js'/, [file, ...extra.filter((e) => /^[abc]\d?$/.test(e)).map((e) => `film/${e}.js`)].map((f) => `'${f}'`).join(', ')).replace(/Cast\.start\(env, \[.*?\]\)/, `Cast.start(env, ${JSON.stringify(scopes)}, '${INDEX}')`));
 }
 const S = await openScene(scene, { size: Number(opt.size ?? 1280) }), { page, info, close, errors } = S;
+if (opt.raw) await page.evaluate(() => { Film.raw = true; });   // --raw 1: the shot as it is built, without the painter's finish: quick, for poses and staging
+if (opt.try) await page.evaluate((v) => { window.TRY = JSON.parse(v); }, String(opt.try));   // --try '{…}': numbers for a shot that reads window.TRY
 const save = async () => { let n = 0; for (;;) { const q = await page.evaluate(() => { const e = [...Store.fresh].slice(0, 4); for (const [k] of e) Store.fresh.delete(k); return e.map(([k, c]) => [k, c.toDataURL ? c.toDataURL('image/png').split(',')[1] : null]); }); if (!q.length) break; for (const [k, d] of q) if (d) { const f = path.join(store, `.${process.pid}`); fs.writeFileSync(f, Buffer.from(d, 'base64')); fs.renameSync(f, path.join(store, k + '.png')); n++; } } if (n) console.log(`kept ${n} new paintings`); };
 const span = async (s) => { if (/^[ABC]\d\d/.test(s)) { const [p, q] = String(s).split('-'); return page.evaluate(([p, q]) => { const a = SHOTS.find((x) => x.id === p), b = SHOTS.find((x) => x.id === (q ?? p)); return [a.a, b.b - 1 / 24]; }, [p, q]); } const [a, b] = String(s).split('-').map(Number); return [a, b ?? a + 1]; };
 const t0 = Date.now(), out = opt.out ?? path.join(dir, 'out');

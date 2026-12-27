@@ -258,3 +258,52 @@ skin), so the paint neither boils nor slides when something moves.
 - **An eye in the sun of the poster (C19).** The raised ear of the printed dog had a pale inside the colour of the
   sun behind it: with the head torn off, a dark line above and another below looked back. It lies folded on the
   neck now, and it is an ear.
+
+## Round 5 · 2026-12-26 · the user's verdict on the whole film: every shot again, and three paints that are really paints
+
+What the user said of round 4, translated: «Basically I want a complete going-over, and apart from that there are
+several faults. The main one is that these are three styles of drawing, aren't they? There is the painted one,
+more of an oil: this is a fault, because it only looks like oil when the dogs are seen up close. The rest looks too
+3D, you know? It doesn't have the work of an oil painting. Then the second style, where some parts are better and some
+worse. Some parts have that 3D design, but it is sort of hidden under a more worked drawing style and doesn't look so
+3D, so to speak. But in some parts, some of the models do give a little the feeling that a generic 3D model has been
+taken and put there. Work on the animation, on the micro-details: for example when he takes the lighter, he holds it with
+his finger over the lighter, something odd. Some of the gestures of the hands; and when the public is seen from behind and there
+is the woman, her two heels turn, and it looks very robotic, as if they swivelled from one side to the other in an odd way. Some things are not
+well looked after. When the little dog comes out through a hole it sort of collapses and goes
+through the hole, something odd. The dog lacks a bit of personality; one doesn't manage to connect with the dog, with the greyhound.
+And the trap part doesn't transmit what it should. The glass falling I had already mentioned, but I find it a
+bit forced that it falls right there; that part of the script feels a bit odd to me. And in the last part there are several faults of drawing and
+animation. But above all, that the anime can really be noticed, and that everything is well made: that the dogs don't seem to move so
+unnaturally, that everything looks much more natural.»
+
+### What it comes down to
+
+| Point | Cause found | What is done |
+|---|---|---|
+| Oil only on the dogs seen close | the brush was in the dogs' skin and in nothing else; walls and floors were lit solids with a texture | `paint/oil.js`: the whole frame is painted, stroke by stroke, over an umber ground, darks first; eight pictures a second |
+| Trap: «a generic 3D model» | light slid smoothly over every form, as in a renderer; circles of blurred light behind | `paint/spray.js`: three or four flat tones a form, one side cut and the other blown in dots, a brush line that is fat in the shade; a poster's rays instead of blurred lights |
+| The anime does not show | the places had the grain of photographs and the cels a hairline | `paint/board.js`: places in flat poster colour, darker and calmer than the cels; the ink line half as thick again; the film grain nearly gone |
+| Dogs that move unnaturally | in the gallop the trunk slid at one height with legs under it | `rig/run.js`: the trunk rises, pitches, folds and stretches, the neck and ears come late, no two strides are the same |
+| The lighter (B14) | the thumb stood up, then lay on the wheel and stayed there | the wrist throws the lid open, the thumb strikes and gets out of the flame's way, down the side of the case |
+| The puppy in the hole (B20) | between two drawings the head and the chest were put before the iron; the edge was bent to hide it | it goes through in the round: the body stays behind the sheet; run-up, head low with the ears flat, up, one ear springs and the other never stands; its lips part under the nose like a dog's (they were a slot in a box, in every front view); the mother's flank no longer fills the picture for one drawing: the red of her jacket crosses its face |
+| The shoes that swivel (B04) | whole bodies turned like turntables, all at once | feet that stand, stay; each does what that person does: she goes up on her toes as the dogs come and sinks when they have gone, the cane is lifted and struck, he leans after them; both her heels are towards us (in profile she had one leg) |
+| No bond with her; the trap transmits nothing; the glass (B36) | a list of luxuries with her in between; the fire starts by chance | a proposal for the script, waiting for the user's yes |
+
+### Proofs shown before anything is rebuilt
+
+One moving shot or two of each paint. The other shots wait for the verdict on these.
+
+| Paint | Shots shown | What to judge |
+|---|---|---|
+| Oil | A02 (the corridor), A05 (she lifts her head) | whether the sets look painted, not only the dogs |
+| Trap | B04 (the public's shoes), B14 (the lighter), B20 (the puppy at the hole) | feet, hand and puppy now move like living things; the poster airbrush over everything |
+| Anime | C05 (the gallop by the fire), C38 (the last close-up) | the cel look, and the weight in the gallop |
+
+Checked: every clip looked at drawing by drawing; A04, A05, B20 and C05 painted twice in a different order (`tools/state.mjs`, one frame a shot; it found that a drawing kept by the cell's shots forgot where the painter looks, fixed). Not done yet: the detail gate, and the same test on the other 91 shots.
+
+Seen while choosing the shots, to be fixed in the rebuild, not named by the user:
+
+- C29 (the kiss on the bridge): her eyes are lost in the dark patch when she looks down, and the edge of the white on her muzzle is a row of teeth when she turns. It was going to be one of the proofs and was taken out.
+- C27 (the ring of drones, from above): the pools of light round the dogs are flat white blots.
+- A and B: the new paint is only checked on these shots; the fast ones of the trap (B01, B02) may look jerky at 12 drawings a second.

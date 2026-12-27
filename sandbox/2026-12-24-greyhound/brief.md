@@ -42,6 +42,26 @@ the ones who do not arrive were worth the run, and whether she wakes up. **The h
 The ending was chosen by the user from two («Ending A, and go ahead», 2026-12-25), after they said
 of the draft's: «It lacks feeling. It lacks a little suffering. […] Always ending with hope».
 
+## Round 5 · the race told from her side (PROPOSAL, waiting for the user's yes)
+
+Asked for by the user's verdict on round 4: the dog lacks personality, the trap does not transmit what it should,
+the falling glass (B36) is forced. Cause: the trap is a list of what the owner buys, with her in between; she has no
+reason to run, no reason to lose, and the fire starts because a glass happened to fall.
+
+1. **A sign between the two of them.** One ear. In the straw (slow part) he lifts one ear, the other never stands; she answers
+   with hers. It is how they say «I am here». The film already ends on an ear that moves: now it is an answer.
+2. **The hole in the fence is why she runs.** On every lap she looks aside for an instant at the hole where he watches (first at
+   1:11, from his side at 1:39, night after night at 1:52). Ear, ear, and she runs faster. She never looks at the owner.
+3. **Every luxury is paid by her.** Never two riches in a row without her: yacht → the collar tighter, vault → a cracked pad,
+   car → an empty bowl. The riches get bigger, she gets thinner, slower to rise, angrier.
+4. **One lap the hole is empty** (2:13, in B34 and B35). She brakes to look for him; they all pass her; she loses. That is why she comes last.
+5. **No glass, no drink, no fist** (B36 goes). In its place the hand with the rings unhooks the red jacket and holds
+   it up against something small. On «She look just like me» we see who it is for: him.
+6. **She lights the fire.** In the silence he lifts his ear behind the bars; she answers; the lead snaps. She lands on the hare, the live cable
+   tears out, whips, and throws its sparks on the carpet of betting slips. It burns because of what she did, not by chance.
+
+Shots that change: B05 (or B06), B11, B12, B21, B24, B26, B30, B34, B35, B36, B40, B41, B42, and one in the slow part (A09, where he looks up at her). The cuts stay on the same bars.
+
 ## The dog (one drawing, `galga.js`)
 
 White, with a cinnamon hood (ears, eyes, cheeks), a white blaze and a cinnamon saddle on the

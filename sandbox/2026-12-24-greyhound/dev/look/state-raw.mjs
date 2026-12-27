@@ -1,0 +1,7 @@
+// Is a difference between two paintings of one frame in the shot itself or in its finish? node dev/look/state-raw.mjs 25.125 51.1
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { openScene } from '../../../../engine/browser.mjs';
+const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'), [t, o] = process.argv.slice(2).map(Number), S = await openScene(path.join(HERE, 'scene.js'), { size: 480 });
+for (const raw of [true, false]) console.log(raw ? 'raw' : 'finished', await S.page.evaluate(([t, o, raw]) => { const c = document.getElementById('c'), get = () => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data; Film.raw = raw; const seen = []; if (!window.OILP) { window.OILP = Oil.paint; } Oil.paint = (px, w, h, o) => { seen.push(JSON.stringify(o.focus)); return OILP(px, w, h, o); }; const P = (s) => window.renderFrame(Math.round(s * 24)); const out = []; P(o); P(t); let A = get(); for (let k = 0; k < 2; k++) { P(o); P(t); const B = get(); let n = 0, m = 0, x0 = 1e9, y0 = 1e9, x1 = 0, y1 = 0; for (let i = 0; i < A.length; i += 4) { const e = Math.max(Math.abs(A[i] - B[i]), Math.abs(A[i + 1] - B[i + 1]), Math.abs(A[i + 2] - B[i + 2])); if (e > 1) { n++; const x = i / 4 % c.width, y = i / 4 / c.width | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } m = Math.max(m, e); } out.push([n / (A.length / 4), m, x0, y0, x1, y1].join(' ')); A = B; } return [...out, ...seen]; }, [t, o, raw]));
+await S.close(); process.exit(0);

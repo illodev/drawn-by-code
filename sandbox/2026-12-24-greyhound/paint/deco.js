@@ -204,7 +204,7 @@ const Deco = (() => {
         const b = d.rig ? (Rig.bend(d, -1), sweep(d, Math.max(1, Math.round((o.sweep ?? 0.7) * Math.min(s, 3)))), Rig.bend(d, 1), d) : sweep(Galga.build(d, s, { jacket: o.jacket ?? 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));   // d: a drawing, or the layers of a posed body (rig/dog.js)
         if (b.head) Rig.lamp(b, o.key ?? o.light ?? [0.42, -0.74, 0.5]);
         s = b.s; const L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), H = turn([L[0], L[1], L[2] + 1], 0), UP = turn([-0.62, 0.42, 0.1], o.rot ?? 0), DN = turn([0.1, 1, 0.05], o.rot ?? 0);
-        const fur = b.rig ? smooth(1.1, 2.6, s * (b.K ? 1 : 1)) : 0, teal = rgb('#3a93a0'), a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
+        const fur = b.rig ? smooth(1.1, 2.6, s * (b.K ? 1 : 1)) : 0, teal = rgb(o.back ?? '#3a93a0') /* back: the colour that comes back from below, when it is not the sky's */, a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
         const c = Galga.paint(b, (i) => {
             const nx = b.NX[i], ny = b.NY[i], nz = b.NZ[i], far = b.FAR[i];
             const l = nx * L[0] + ny * L[1] + nz * L[2], sp = Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]);

@@ -244,7 +244,7 @@ const Cel = (() => {
     function body(b, o = {}) {
         b.paint = 'cel';
         const s = b.s, w = b.w, h = b.h, n = w * h, pal = { ...FIRE, ...o.pal }, L0 = o.light ?? [-0.56, -0.70, 0.44], rl = hypot(...(o.rim ?? [-0.66, -0.75])), RL = (o.rim ?? [-0.66, -0.75]).map((v) => v / rl), th0 = o.threshold ?? 0.26;
-        const lw = (o.line ?? 0.72) * (o.weight ?? 1) * min(1, 9 / b.K) ** 0.55, wide = (g) => g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s), unit = (g) => g.setTransform(1, 0, 0, 1, 0, 0), ao = blur(b.AO, w, h, 1.6 * s), tone = new Float32Array(n);
+        const lw = 1.5 * (o.line ?? 0.72) * (o.weight ?? 1) * min(1, 9 / b.K) ** 0.55, wide = (g) => g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s), unit = (g) => g.setTransform(1, 0, 0, 1, 0, 0), ao = blur(b.AO, w, h, 1.6 * s), tone = new Float32Array(n);
         for (let i = 0; i < n; i++) tone[i] = b.A[i] ? b.NX[i] * L0[0] + b.NY[i] * L0[1] + b.NZ[i] * L0[2] - ao[i] * 0.5 - b.FAR[i] * 0.12 : 0;
         if (o.shade) for (let i = 0; i < n; i++) if (b.A[i]) tone[i] -= 0.9 * o.shade[i];   // what another thing's shadow covers (World.hound)
         if (b.head && b.K > 4.5 && b.RX) { const M = new Float32Array(n), T = new Float32Array(n), r = 0.36 * b.K * s; for (let i = 0; i < n; i++) if (b.A[i] && b.JAC[i] < 0.02 && (b.ID[i] === 1 || (b.ID[i] === 2 && b.RX[i] < 24))) { M[i] = b.ID[i] === 1 ? 1 : smooth(24, 14, b.RX[i]); T[i] = tone[i] * M[i]; } const m2 = blur(M, w, h, r), t2 = blur(T, w, h, r), e = smooth(4.5, 6, b.K); for (let i = 0; i < n; i++) if (M[i]) tone[i] = mix(tone[i], t2[i] / max(1e-4, m2[i]), M[i] * e); }   // near, the edge of the shade on her neck is one stroke, not the skin's every ripple
@@ -505,7 +505,7 @@ const Cel = (() => {
         c.globalAlpha = 1; c.globalCompositeOperation = 'multiply'; const v = c.createRadialGradient(W * 0.5, H * 0.48, H * 0.45, W * 0.5, H * 0.5, W * 0.66); v.addColorStop(0, '#fff6ea'); v.addColorStop(0.6, '#f6e6de'); v.addColorStop(1, '#a898b0'); c.fillStyle = v; c.fillRect(0, 0, W, H);
         c.globalCompositeOperation = 'screen'; c.fillStyle = '#150c12'; c.fillRect(0, 0, W, H);
         for (let i = 0; i < 7; i++) { const x = r() * W, y = r() * H, q = (0.5 + 0.9 * r()) * k; c.fillStyle = r() < 0.6 ? 'rgba(210,190,180,.5)' : 'rgba(255,240,220,.7)'; c.beginPath(); c.ellipse(x, y, q * (1 + r()), q * 0.7, r() * 3, 0, TAU); c.fill(); }
-        c.globalCompositeOperation = 'overlay'; c.globalAlpha = o.grain ?? 0.15; const G = grains.G[fr % 3], fx = r() > 0.5 ? -1 : 1, fy = r() > 0.5 ? -1 : 1; c.translate(fx < 0 ? W : 0, fy < 0 ? H : 0); c.scale(fx, fy); c.drawImage(G, 0, 0);
+        c.globalCompositeOperation = 'overlay'; c.globalAlpha = (o.grain ?? 0.15) * (typeof Film !== 'undefined' && Film.finish && !Film.raw ? 0.12 : 1); const G = grains.G[fr % 3], fx = r() > 0.5 ? -1 : 1, fy = r() > 0.5 ? -1 : 1; c.translate(fx < 0 ? W : 0, fy < 0 ? H : 0); c.scale(fx, fy); c.drawImage(G, 0, 0);
         c.restore();
     }
 

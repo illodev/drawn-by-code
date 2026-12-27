@@ -262,9 +262,9 @@ const World = (() => {
             for (let y = 0; y < hf - 1; y++) for (let x = 0; x < wf - 1; x++) { const i = y * wf + x, v = max(test(i, i + 1), test(i, i + wf)); if (v) E0[i] = v; }
             const lw = (o.ink ?? st.line) * s / 2, B = Rig.blur(E0, wf, hf, max(1, lw), 2), C = rgb(st.ink), cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g2 = cv.getContext('2d'), im2 = g2.createImageData(w, h), pk = 1 / (2 * max(1, round(lw)) + 1); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let j = 0; j < F; j++) for (let i = 0; i < F; i++) { const q = B[(y * F + j) * wf + x * F + i] / pk; v += smooth(0.16, 0.4, q * (0.82 + 0.36 * Deco.noise(x * 0.03 / res, y * 0.03 / res, 9))); } const k = (y * w + x) * 4; im2.data[k] = C[0]; im2.data[k + 1] = C[1]; im2.data[k + 2] = C[2]; im2.data[k + 3] = 255 * v / F2; } g2.putImageData(im2, 0, 0); G.drawImage(cv, 0, 0);
         }
-        return layer(c, [bx0, by0, w / res, h / res], res, DD, CV, w, h, cam, { ids: PI2, lamps });
+        return layer(c, [bx0, by0, w / res, h / res], res, DD, CV, w, h, cam, { ids: PI2, lamps, on: typeof o.style === 'object' ? o.style.on ?? 'deco' : o.style ?? 'deco' });
     }
-    const layer = (c, box, res, D, A, w, h, cam, more) => ({ c, box, res, D, A, w, h, cam, ...more, put(g, a = 1) { g.save(); g.globalAlpha *= a; g.imageSmoothingQuality = 'high'; g.drawImage(c, box[0], box[1], box[2], box[3]); g.restore(); } });
+    const layer = (c, box, res, D, A, w, h, cam, more) => ({ c, box, res, D, A, w, h, cam, ...more, put(g, a = 1) { g.save(); g.globalAlpha *= a; g.imageSmoothingQuality = 'high'; g.drawImage(c, box[0], box[1], box[2], box[3]); g.restore(); if ((this.on === 'cel' || this.on === 'painted') && typeof Film !== 'undefined' && Film.mark) Film.mark(g, (m) => m.drawImage(c, box[0], box[1], box[2], box[3]), this.on === 'cel'); } });
     // The depth of a layer at a place on the stage (1e9: nothing there)
     const deep = (L, x, y) => { const i = floor((x - L.box[0]) * L.res), j = floor((y - L.box[1]) * L.res); return i < 0 || j < 0 || i >= L.w || j >= L.h ? 1e9 : L.D[j * L.w + i]; };
 
@@ -286,6 +286,17 @@ const World = (() => {
     // for a still lens and a held pose), 'body' (gouache whose touches stay on her skin: for anything that moves), 'deco', 'cel'.
     // light: how much of the lamps she takes (1); rimLight: her edge against the dark from the lamps behind (0 … 1); haze: { color, k }; paint: more for the paint itself;
     // jacket, number, numeral, cap, bare, eye, res, fine: as in Rig.shoot. g null: nothing is drawn, only returned.
+    // What stands in front throws its shade on what is behind, on herself too (her head on her breast, a leg on the other): a head as pale as the breast behind it is only seen by this. key: where the light comes from, in the picture.
+    function fold(b, c, key, k) {
+        const { w, h, s } = b, n = w * h, S = new Float32Array(n), l = hypot(key[0], key[1]) || 1, dx = key[0] / l, dy = key[1] / l; let any = 0;
+        for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) { if (b.A[i] < 0.5) continue; const d = b.DEP[i]; let v = 0; for (let j = 1; j <= 6; j++) { const X = (x + dx * j * 1.5 * s) | 0, Y = (y + dy * j * 1.5 * s) | 0; if (X < 0 || Y < 0 || X >= w || Y >= h) break; const e = Y * w + X; if (b.A[e] < 0.5) continue; const g = d - b.DEP[e] - j * 1.6; if (g > 2.5) { v = max(v, smooth(2.5, 8, g) * (1.12 - j * 0.12)); } } if (v) { S[i] = v; any = 1; } }
+        if (!any) return; const B = Rig.blur(S, w, h, max(1, 1.1 * s), 2), g = c.getContext('2d', { willReadFrequently: true }), im = g.getImageData(0, 0, c.width, c.height), D = im.data, q = c.width / w; for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const v = B[min(h - 1, (y / q) | 0) * w + min(w - 1, (x / q) | 0)] * k; if (v < 0.01) continue; const j = (y * c.width + x) * 4; D[j] *= 1 - 0.62 * v; D[j + 1] *= 1 - 0.50 * v; D[j + 2] *= 1 - 0.30 * v; } g.putImageData(im, 0, 0);
+    }
+    // tells the film's finish (Film.finish) that this is a cel, and where her head is: a painter looks hardest there
+    function toFilm(G, b, c, cel) {
+        if (typeof Film === 'undefined' || !Film.mark) return; if (cel) { Film.mark(G, (m) => b.put(m, c, 1)); return; }
+        let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1; for (let y = 0; y < b.h; y += 2) for (let x = 0; x < b.w; x += 2) { const i = y * b.w + x; if (b.A[i] && b.ID[i] === 2) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } if (x1 < 0) return; const X = (x) => b.X + (b.bx + x / b.s) * b.K, Y = (y) => b.Y + (b.by + y / b.s) * b.K; Film.gaze(G, (X(x0) + X(x1)) / 2, (Y(y0) + Y(y1)) / 2, max(X(x1) - X(x0), Y(y1) - Y(y0)) * 0.62, 0.15);
+    }
     function hound(g, cam, place, P, o = {}) {
         const st = o.style ?? 'deco', lens = dog(cam, place), cel = st === 'cel', b = Rig.shoot(P, lens, { clip: [-70, -70, 1670, 970], ...(cel ? { fine: 1, broad: 14, parts: 1 } : {}), ...(o.jacket ? { numeral: Deco.numeral } : {}), ...o, res: (o.res ?? 1) * (cel ? 2 : 1), at: undefined }); if (!b) return null;
         const n = b.w * b.h, W = cam.R, E = cam.E, C = from(place, [205, 105, 0]); let c;
@@ -304,8 +315,9 @@ const World = (() => {
             const bk = rims[0]?.d ?? [-0.66, -0.75], l3 = unit([key[0], key[1], max(o.front ?? 0.3, key[2])]); let shade = null; if (o.cast && li) { shade = new Float32Array(n); const q = new Float64Array(9), L = prepare([o.cast])[0]; for (let i = 0; i < n; i++) if (b.A[i]) { spot(b, i, q); shade[i] = 1 - reach(L, q[0], q[1], q[2], q[3] * 3, q[4] * 3, q[5] * 3, 0.3); } }
             const R = Cel.body(b, { light: l3, rim: [bk[0], bk[1]], shade, threshold: 0.22, ...o.paint }); c = R.canvas;
         }
+        if (cel ? 0 : st !== 'deco' && o.fold !== 0) fold(b, c, key, o.fold ?? 1);
         if (o.coat) c = Rig.coat(b, c, o.coat, { bib: o.bib }); if (o.dye) c = Rig.dye(b, c, o.dye); if (o.haze) { const q = c.getContext('2d'), z = rgb(o.haze.color); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-atop'; q.fillStyle = `rgba(${z.map((v) => v | 0)},${o.haze.k})`; q.fillRect(0, 0, c.width, c.height); q.globalCompositeOperation = 'source-over'; }
-        if (o.behind) behind(b, c, o.behind); const put = (G2, a = 1) => b.put(G2, c, a); if (g) put(g, o.alpha ?? 1); return { b, c, put };
+        if (o.behind) behind(b, c, o.behind); const put = (G2, a = 1) => { b.put(G2, c, a); toFilm(G2, b, c, cel); }; if (g) put(g, o.alpha ?? 1); return { b, c, put };
     }
     // Takes out of a painted dog (canvas c, any whole multiple of b's size) what the solids of the layers hide.
     function behind(b, c, layers) {
