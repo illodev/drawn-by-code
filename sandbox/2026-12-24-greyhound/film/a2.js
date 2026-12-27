@@ -149,11 +149,11 @@
     });
 
     // ==== A06 · 26.48 – 32.2 s ===============================================================================================================
-    // ONE DOG, and what goes by it. Lens: 46 mm, across the corridor from cell 2, at the height of a lying dog's eyes (0.40 m). It stands while he passes; when he is gone it goes to the dog, a metre, as slowly as one goes to a dog.
+    // ONE DOG, and what goes by it. Lens: 46 mm, in the middle of the corridor before cell 2, low (0.29 m: the rail stays over the dog's head). It stands while he passes; when he is gone it goes to the dog, two feet, as slowly as one goes to a dog.
     // One lamp, the corridor's, up on the right: it falls through the bars on the pale coat, on the flags, on his coat and his boots as they cross it. The rest of the corridor is dark.
     // The fawn one lies along its cell as greyhounds do, seen in three quarters: haunch folded, deep chest between the elbows, forelegs out before it to the right, towards the lamp. It never gets up.
     //   0.0 – 0.9   its chin on its paws, asleep                                                                     the eye: it, the only pale thing
-    //   0.33        steps: the ear on our side, and it alone · 0.58 the eye · 0.83 the other ear · 0.95 – 1.5 the head comes up on its neck, to the left, where they come from
+    //   0.33        steps: the far ear, and it alone · 0.58 the eye · 0.83 the other ear · 0.95 – 1.5 the head comes up on its neck and turns towards us, to the side they come from
     //   1.3 – 3.2   the coat, the boots, the keys at his side, between it and us; the head goes with them, left to right, the eyes always a little ahead; it is seen between one leg and the other     the eye: the boots, then through them
     //   3.2 – 4.3   he is gone on to the right (the lever, A07). It looks after him in profile; a blink (3.6). Not tonight, not this one: the ears go down, first one and then the other
     //   4.35 – 5.2  the chin goes back on the paws, and a long breath with it. The eyes stay open. The lever of A07 falls on that
@@ -167,7 +167,7 @@
     const LIES = { fr: { x: 348, z: 19 }, fl: { x: 340, z: 19 }, hr: { x: 176, z: 28, flat: 1, twist: 0.32 }, hl: { x: 170, z: 28, flat: 1, twist: 0.32 } }, FAWN = { x: 1.95, y: 0.05, z: -5.88, turn: 2.35 };
     const fawn = (t, up, yaw, o = {}) => { const feet = (w) => ({ ...LIES, fr: { ...LIES.fr, twist: w }, fl: { ...LIES.fl, twist: w } }), P = mixPose(M.flat(t, { seed: 8, tremble: o.tremble ?? 0, flick: 0, blink: 0, over: { ...feet(0.42), y: -106, ...o.low } }), M.sphinx(t, { asleep: 0, seed: 8, tremble: o.tremble ?? 0, flick: 0, blink: 0, over: { ...feet(0.12), y: -106, neck: [-0.66, -0.54], nose: -0.06, ...o.high } }), up), add = (key, d) => { const v = P[key] ?? [0, 0, 0]; P[key] = [0, 1, 2].map((i) => (v[i] ?? 0) + (d[i] ?? 0)); }; add('neck1', [0, 0.35 * yaw]); add('neck2', [0, 0.35 * yaw]); add('head', [(o.nod ?? 0) + 0.30 * min(0, yaw) * up, 0.3 * yaw, (o.roll ?? 0) - 0.40 * yaw * up]); P.jaw = 0; P.earR = o.earR ?? P.earR; P.earL = o.earL ?? P.earL; P.lids = P.eye = o.lids ?? 1; P.look = o.look ?? [0, 0]; P.brow = o.brow ?? 0; return P; };
     const A6 = { up: track([[0, 0], [0.92, 0], [1.08, 0.14], [1.5, 1.05], [1.75, 0.98], [2.6, 1], [4.3, 1], [4.55, 0.86], [5.15, 0.02], [5.3, 0], [6, 0]]), yaw: track([[0, 0], [0.95, 0], [1.5, -0.52], [1.9, -0.52], [2.5, -0.26], [3.1, 0.22], [3.45, 0.38], [4.3, 0.34], [5.2, -0.26], [6, -0.28]]), lids: track([[0, 0], [0.56, 0], [0.68, 0.5], [0.92, 0.55], [1.2, 1.12], [3.5, 1.1], [4.4, 0.95], [5.2, 0.78], [6, 0.74]]),
-        near: track([[0, [0.92, 1.35]], [0.30, [0.92, 1.35]], [0.42, [0.46, 1.0]], [0.75, [0.52, 1.05]], [1.4, [0.50, 1.05]], [3.7, [0.50, 1.05]], [4.0, [0.90, 1.32]], [6, [0.94, 1.36]]]), far: track([[0, [0.92, 1.35]], [0.8, [0.92, 1.35]], [0.95, [0.48, 1.0]], [1.4, [0.52, 1.06]], [3.95, [0.52, 1.06]], [4.35, [0.90, 1.32]], [6, [0.94, 1.36]]]) };
+        near: track([[0, [0.92, 1.35]], [0.8, [0.92, 1.35]], [0.95, [0.48, 1.0]], [1.4, [0.50, 1.05]], [3.7, [0.50, 1.05]], [4.0, [0.90, 1.32]], [6, [0.94, 1.36]]]), far: track([[0, [0.92, 1.35]], [0.30, [0.92, 1.35]], [0.42, [0.46, 1.0]], [0.75, [0.52, 1.05]], [1.4, [0.52, 1.06]], [3.95, [0.52, 1.06]], [4.35, [0.90, 1.32]], [6, [0.94, 1.36]]]) };
     const dog06 = (s) => { const y = A6.yaw(s), ahead = A6.yaw(s + 0.17) - y, e = A6.near(s), f = A6.far(s); return fawn(s + 1.2, A6.up(s), y, { lids: A6.lids(s) * (1 - 0.95 * bump(3.46, 3.76, s)), look: [clamp(2.4 * ahead + 0.12 * y, -0.42, 0.42), lerp(0.04, 0.12, A6.up(s))], earR: [e[0], e[1], 0, 0], earL: [f[0], f[1], 0, 0], brow: 0.8 * A6.up(s) }); };
     Film.add('A06', (g, s, sh, env) => {
         const cam = lensA06(s), H = manAt(s), wear = H.z > -7.2 && H.z < -3.9 ? [...Shoes.pair('boot', H.P, { ...H.at, legs: { cloth: 'work', mat: 'sh.navy', up: H.P.y - 0.2 } }), ...Shoes.overcoat(H.P, { ...H.at, mat: 'sh.greyc', hem: 0.40, seed: 2 }), ...Shoes.keys(H.P, { ...H.at, side: 1, out: 0.243, y: H.P.y - 0.35 }), ...W.tube([[H.at.x - H.P.z - 0.19, H.P.y - 0.05, H.z], [H.at.x - H.P.z - 0.232, H.P.y - 0.062, H.z], [H.at.x - H.P.z - 0.247, H.P.y - 0.20, H.z], [H.at.x - H.P.z - 0.248, H.P.y - 0.375, H.z], [H.at.x - H.P.z - 0.240, H.P.y - 0.392, H.z + 0.004]], 0.0055, 'sh.calf', { n: 8 })] : [];
@@ -200,29 +200,30 @@
     // a  0.0 – 1.3, 56 mm, out in the corridor at the height of her eyes: what she sees when she looks back. He is up at the bars between two of them, all else dark.
     //   0.0 – 0.35  he looks for her, the hind feet dance                                                         the eye: his face, the only light
     //   0.35 – 0.73 THE SIGN, as he learnt it (A09): root, tip, over · 0.42 – 1.0 his head goes over after it. He waits
-    // b  1.3 – 3.84, 34 mm, inside, behind him, at his height: his ear against the pale arch, she beyond the bars in the lamp
-    //   1.2 – 1.5   she has stopped and turned her head to him                                                    the eye: the red, her face, then along the lead
-    //   1.88 – 2.2  the lead, that goes round the corner before her to a hand one does not see, draws tight: her head is taken round, then the neck, then she
-    //   2.2 – 3.05  she is drawn along the bars, past his ear, out under the arch, and behind the pier                1.78  he blinks. The ear is still up
-    //   3.05 – 3.22 nobody. He goes on asking · 3.22 – 3.66 the ear sinks, and the head with it
-    // Back to front: a cell, straw · he · the bars, the rail · the dark round him.  b the arch and the night · the man's coat, once · her, collar, lead · bars, pier · he · the dark.
+    // b  1.3 – 3.84, 60 mm, inside, behind him, at his height: she beyond the bars in the lamp, his ear against the red of her jacket, their heads on one slant line; when she is gone, his ear against the night that lies on the wall across
+    //   1.05 – 1.42 she has stopped and turned her head right round, back to him; she looks                      the eye: her face, then along the lead
+    //   2.23 – 2.6  the lead, that goes round the corner before her to a hand one does not see, draws tight, on the beat (49.45): her head is taken round, then the neck, then she
+    //   2.5 – 3.28  she is drawn along the bars, past his ear and behind the pier                                 1.78  he blinks. The ear is still up
+    //   3.28        nobody. He goes on asking · 3.32 – 3.72 the ear sinks, and the head with it
+    // Back to front: a cell, straw · he · the bars, the rail · the dark round him.  b the wall across, the night on it · her, collar, lead · bars, pier · he · the dark.
     // its bowl stands where the puppy jumps: here it has been pushed into the corner by the lens
     const noBowl = (P) => { const [bx, , bz] = K.cells[9].bowl, near = (q) => abs(q.b[0] - bx) < 0.2 && abs(q.b[2] - bz) < 0.2 && q.b[1] < 0.2 && q.b[3] < 0.22 && !/floor|straw|blade|cell/.test(q.mat), mine = once('bowl', () => put(P.set.filter(near), { x: -1.42 - bx, z: -9.3 - bz })); return { ...P, set: [...P.set.filter((q) => !near(q)), ...mine] }; };
     const CUT11 = 1.3, add3 = (P, key, d) => { const v = P[key] ?? [0, 0, 0]; P[key] = [0, 1, 2].map((i) => (v[i] ?? 0) + (d[i] ?? 0)); }, warm = (at, power, reach = 0.9, o = {}) => ({ at, color: '#ffb27a', power, reach, wrap: 0.2, name: 'warm', ...o });
     // the way she is taken: from before his door, bending to the left, out through the arch; d: metres along it → [x, z, heading]
     const WAY11 = (d) => { let x = 0.12, z = -9.46, h = 0; const e = 0.02, H = (q) => 0.62 * smooth(0.35, 1.3, q) + 0.5 * smooth(1.3, 2.0, q); for (let q = 0; q < d; q += e) { h = H(q); const f = min(e, d - q); x -= sin(h) * f; z -= cos(h) * f; } return [x, z, -PI / 2 - H(d)]; };
-    const A11 = { u: track([[1.2, 0], [1.55, 0.07], [1.9, 0.10], [2.12, 0.31], [2.42, 0.88], [3.05, 2.43], [3.84, 4.1]]), back: (t) => smooth(1.2, 1.5, t) * smooth(2.2, 1.9, t), yank: (t) => bump(1.88, 2.34, t), drop: (t) => smooth(3.22, 3.66, t) };
+    const A11 = { u: track([[1.2, 0], [1.55, 0.07], [1.9, 0.10], [2.25, 0.11], [2.47, 0.31], [2.74, 0.88], [3.28, 2.40], [3.84, 4.0]]), back: (t) => smooth(1.05, 1.42, t) * smooth(2.55, 2.25, t), yank: (t) => bump(2.23, 2.69, t), drop: (t) => smooth(3.32, 3.72, t) };
     const him11 = (t) => { const d = A11.drop(t), y = lerp(0.62, 0.5, d), B0 = M.pupBars(t + 4, { wag: 0.5 * (1 - smooth(2.2, 3.0, t)), look: 0 }), B = { ...B0 }; add3(B, 'neck1', [-0.12 * d, 0.3 * y]); add3(B, 'neck2', [-0.12 * d, 0.3 * y]); add3(B, 'head', [(t < CUT11 ? 0.1 : 0) - 0.16 * d, 0.4 * y]); B.earR = [1.0, 1.05, 0, 0]; const S = Film.shared.signs, tilt = 1.4 * track([[0, 0], [0.42, 0], [0.62, 0.5], [0.87, 1.08], [1.02, 1], [4, 1]])(t), q = d > 0 ? Sign.his(B, 1 - d, { tilt }) : S.his(B, (t - 0.35) * 8, tilt); q.lids = lerp(1.2, 0.8, d) * (1 - 0.95 * bump(1.78, 2.02, t)); q.jaw = 0; q.pupil = 1.25; q.look = [0, 0.3 - 0.5 * d]; return q; };
     Film.HOLD.A11 = 12;
     Film.add('A11', (g, s, sh, env) => {
         const front = s < CUT11 - 1e-6, B = him11(s), pup = { x: -1.362, y: 0.05, z: -9.05, turn: 0 };
-        const cam = front ? W.look([-0.45, 0.68, -9.55], [-1.3, 0.51, -9.045], { mm: 56 }) : W.look([-1.93, 0.55, -8.36], [-0.5, 0.6, -9.68], { mm: 34 });
-        let her = null, man = { things: [] }; if (!front) { const back = A11.back(s), P = M.glance(led(A11.u(s), { life: s }), 0.8 * back, 1, -0.5 * back), d = M.at({ x: 0, y: 0, z: 0, turn: 0 }, P).x, [x, z, h] = WAY11(d), at = { x, y: 0, z, turn: h - 0.35 * back }, w = 1 + (s - CUT11) * 0.95; P.muzzle = true; P.earR = [0.98, 1.3, 0, 0]; P.earL = [0.98, 1.3, 0, 0]; { const y = A11.yank(s); add3(P, 'neck1', [-0.22 * y]); add3(P, 'neck2', [0.05 * y]); add3(P, 'head', [0.16 * y]); }
+        const cam = front ? W.look([-0.45, 0.68, -9.55], [-1.3, 0.51, -9.045], { mm: 56 }) : W.look([-2.5, 0.45, -8.75], [-0.35, 0.622, -9.58], { mm: 60 });
+        let her = null, man = { things: [] }; if (!front) { const back = A11.back(s), P = M.glance(led(A11.u(s), { life: s }), 1.0 * back, 1, -0.42 * back), d = M.at({ x: 0, y: 0, z: 0, turn: 0 }, P).x, [x, z, h] = WAY11(d), at = { x, y: 0, z, turn: h - 0.35 * back }, w = 1 + (s - CUT11) * 0.95; P.muzzle = true; P.earR = [0.98, 1.3, 0, 0]; P.earL = [0.98, 1.3, 0, 0]; { const y = A11.yank(s); add3(P, 'neck1', [-0.22 * y]); add3(P, 'neck2', [0.05 * y]); add3(P, 'head', [0.16 * y]); }
             man = handler(Shoes.walk(w, { stride: 1.15, heavy: 0.5, period: 1.2 }), { x: 0.35, z: -9.6, turn: -PI / 2 - 0.35 }, { arm: -1, hand: [-0.05, 0.86, 0.26], hem: 0.5 }); her = { P, at }; }
-        const k = noBowl(moonlit(K.corridor({ t: s + 20, cast: man.things }), 2.4, 1.9, W.body(B, pup, 'puppy'))), L = shoot(k, cam, env, man.things, { mats: Shoes.mats('gouache', cam) }), E = (P, pl, who) => cam.at(...W.from(pl, Rig.mouth(P, 50, 10, who)));
-        night(g); L.put(g); if (her) over(g, cam, env, k, L, W.hound(g, cam, her.at, her.P, { style: 'body', lamps: [...k.near(), warm([-0.75, 1.15, -8.9], 2.8, 1.5)], sky: k.sky, behind: [L], res: env.k, jacket: 1, number: 1, light: 1.1 }), leash(her.P, her.at, man.hand, s, { wide: 0.03 }), { lamps: [warm([-0.9, 1.5, -9.3], 5, 1.6), warm([-0.2, 0.3, -9.0], 3, 1.6)] });
+        const k = noBowl(moonlit(K.corridor({ t: s + 20, cast: man.things }), 2.4, 1.9, W.body(B, pup, 'puppy'))); /* b: the night that comes in under the arch lies on the wall across the corridor: his ear stands against that when she is gone */ if (!front) k.lamps = [...k.lamps, { at: [-0.1, 1.25, -10.9], to: [1.25, 0.72, -9.75], cone: 0.62, edge: 0.9, color: '#9fc6d2', power: 1.7, reach: 1.5, name: 'night' }];
+        const L = shoot(k, cam, env, man.things, { mats: Shoes.mats('gouache', cam) }), E = (P, pl, who) => cam.at(...W.from(pl, Rig.mouth(P, 50, 10, who)));
+        night(g); L.put(g); if (her) over(g, cam, env, k, L, W.hound(g, cam, her.at, her.P, { style: 'body', lamps: [...k.near(), warm([-0.72, 1.12, -9.75], 1.7, 1.4), warm([-0.75, 1.15, -8.9], 0.8, 1.5)], sky: k.sky, behind: [L], res: env.k, jacket: 1, number: 1, light: 0.72 }), leash(her.P, her.at, man.hand, s, { wide: 0.03 }), { lamps: [warm([-0.9, 1.5, -9.6], 5, 1.6), warm([-0.2, 0.3, -9.4], 3, 1.6)] });
         W.hound(g, cam, pup, B, { style: 'body', who: 'puppy', lamps: [...k.near(9), ...(front ? [warm([-0.6, 0.95, -9.5], 2.2)] : [{ at: [-0.75, 0.95, -10.2], color: '#b8d4d8', power: 1.6, reach: 1.1, wrap: 0.1, name: 'arch' }])], sky: k.sky, behind: [L], res: env.k, light: front ? 1 : 0.8 }); k.front(g, cam, L, s + 20);
-        const p = E(B, pup, 'puppy'); if (front) Film.shared.dusk(g, 0.72, [[p[0], p[1] + 20, 420, 380], [p[0] - 120, p[1] + 240, 420, 300, 0.7]]); else { const h0 = E(her.P, her.at), h = [max(h0[0], p[0] + 130), h0[1]], o = 1 - 0.75 * A11.drop(s); Film.shared.dusk(g, 0.72, [[p[0], p[1], 300, 300], [h[0] + 60, h[1] + 80, 460, 420, o]]); if (h0[0] > 380) Film.gaze(g, h0[0] - 40, h0[1], 150, 1); }
+        const p = E(B, pup, 'puppy'); if (front) Film.shared.dusk(g, 0.72, [[p[0], p[1] + 20, 420, 380], [p[0] - 120, p[1] + 240, 420, 300, 0.7]]); else { const h0 = E(her.P, her.at), o = 1 - 0.75 * A11.drop(s), hx = max(h0[0], 430); Film.shared.dusk(g, 0.72, [[p[0], p[1], 340, 330], [hx, h0[1] + 40, 330, 300, o], [hx + 260, h0[1] + 170, 420, 330, 0.8 * o]]); if (h0[0] > 380) Film.gaze(g, h0[0] - 30, h0[1] - 20, 170, 1); }
         { const f = Pose.app(Pose.bones(Rig.skin('puppy').spec, B)[Body.ID.ear2R], Rig.skin('puppy').spec.joints.ear2.slice(1).map((v) => v)), [x, y, d] = cam.at(...W.from(pup, f)); Film.gaze(g, x, y, 0.09 * cam.f / d, 1); }
     });
 
@@ -261,11 +262,12 @@
 
     // ==== A13 · 57.0 – 60.2 s ================================================================================================================
     // Lens: 76 → 88 mm at the height of her eye, going with her head and taking up a little more than half of its nod, on the same side as A12. Behind her the tunnel's last metres; from the right, the white of the stadium.
+    // The wall behind her is the one she was walking along when A12 ended (the lit bricks, then the poster, then the hooks).
     //   0.0 – 1.0   her head nods with the walk; the ear on our side turns to the noise                         0.86 – 1.12  she blinks
     //   from 0.0    slips of paper come in with the wind, and dust with them                              0.8 – 2.5  the white eats the wall from the right, then the man; her pupil shuts to a point
     //   2.4 – 3.2   nothing is left but her; her outline goes, the eye last of all. The cut is on white.
     // Back to front: wall · the white over it · man, his coat · a thinner white · her · lead, collar · the dark of A12, going as the white comes (dusk) · slips and dust, near ones cut by the frame · the white over all.
-    const X13 = 17.6;
+    const X13 = X0 + PACE * 5.96; // where A12 left her: the wall goes on behind her over the cut
     const whiteOut = (g, a, rgb = '247,248,239') => { if (a <= 0) return; if (a >= 1) { g.fillStyle = `rgb(${rgb})`; g.fillRect(0, 0, 1600, 900); return; } const G = g.createLinearGradient(1640, 300, -40, 620); for (let i = 0; i <= 16; i++) { const u = i / 16; G.addColorStop(u, `rgba(${rgb},${smooth(u - 0.55, u + 0.5, a * 1.55)})`); } g.fillStyle = G; g.fillRect(0, 0, 1600, 900); };
     // where her eye is in the shot, and its middle over a stride: the lens goes with that, and takes up a little more than half of the nod, so that the walk is in the picture and the eye does not leave it
     const eye13 = (s) => { const t = s + 5.96, P = led(PACE * t / STRIDE, { life: t }), e = eyeOf(P, M.at({ x: 0, y: 0, z: -0.36, turn: 0 }, P)); return [e[0] - PACE * t, e[1]]; }, MID13 = () => once('mid13', () => { const n = 16, S = Array.from({ length: n }, (_, i) => eye13(BEAT * i / n)); return [0, 1].map((c) => S.reduce((q, v) => q + v[c], 0) / n); });
@@ -275,7 +277,7 @@
     // nor does a near one ever pass over her eye (about 930, 360 all through the shot)
     const goneSlips = () => { const seen = (s) => { const c = lens13(s); return slips13(s).map((q) => [c.at(q.M[9], q.M[10], q.M[11]), q.M[11]]); }, out = seen(0).map(([p]) => p[2] > 0 && p[0] > -260 && p[0] < 1860 && p[1] > -260 && p[1] < 1160); for (let s = 0; s <= 3.2; s += 0.05) seen(s).forEach(([p, z], i) => { if (z > -0.36 && p[2] > 0 && hypot(p[0] - 930, p[1] - 360) < 330) out[i] = true; }); return out; };
     Film.add('A13', (g, s, sh, env) => {
-        const t = s + 5.96, x = X13 + PACE * s, w = smooth(0.6, 2.7, s), cam = lens13(s), d = pairAt(t, x, -0.36, { ...WALKERS[0], tail: 0 }), P = d.P, bl = bump(0.86, 1.12, s), k0 = K.tunnel({ x, side: 1, mouth: lerp(0.9, 1.9, w), on: (i, side) => (side > 0 ? 1 : 0.75) });
+        const t = s + 5.96, x = X13 + PACE * s, w = smooth(0.6, 2.7, s), cam = lens13(s), d = pairAt(t, x, -0.36, { ...WALKERS[0], tail: 0 }), P = d.P, bl = bump(0.86, 1.12, s), k0 = K.tunnel({ x, side: 1, mouth: lerp(1.3, 1.9, w), on: (i, side) => (side > 0 ? 1 : 0.75) });
         P.lids = lerp(1.12, 0.74, smooth(1.4, 2.4, s)) * (1 - bl); P.eye = P.lids; P.pupil = lerp(0.8, 0.22, smooth(0.8, 2.2, s)); P.look = [0.05 + 0.1 * smooth(0.5, 0.7, s), 0.08 * smooth(0.5, 0.8, s)]; if (P.earR) P.earR = [P.earR[0] - 0.25 * smooth(0.3, 0.55, s) * smooth(2.1, 1.5, s), ...P.earR.slice(1)];
         const sun = { at: [x + 3.2, 1.35, 0.75], color: '#eef4ea', power: 2.6 * w, reach: 2.6, wrap: 0.35, soft: 0.1, name: 'white' }, k = { ...k0, lamps: [...k0.lamps, sun] }; k.near = () => k.lamps;
         const L = shoot(k, cam, env, []); night(g); L.put(g); k.front(g, cam, L, t); whiteOut(g, smooth(0.6, 3.0, s) * 1.1);
@@ -350,15 +352,16 @@
     });
 
     // ==== A07 · 32.2 – 35.12 s ===============================================================================================================
-    // Two lenses on one deed. Beats of the song in the shot: 0.53, 1.25, 1.98, 2.71.
-    //  A  0.0 – 1.18, 60 → 65 mm, before the lever at the height of its pivot (C10 will stand there too):
-    //   0.0 – 0.16  the last fingers close, little finger first; the thumb goes under                             0.16 – 0.53  the strain: the bar gives a finger's breadth and sticks; the knuckles go white, the sleeve is drawn tight
-    //   0.53        it gives, on the beat («town»): the hand goes round with the bar about its pivot; the wrist bends after it, the elbow comes last, then the whole weight of the shoulder
+    // Three lenses on one deed. Beats of the song in the shot: 0.53, 1.25, 1.98, 2.71.
+    //  A  0.0 – 1.18, 72 → 76 mm, from above and before the bar, over the back of the hand; it goes down with the hand. The wall dark, the bar steel, the hand alone in the lamp:
+    //   0.0 – 0.10  the hand comes down open on the grip · – 0.22 the fingers shut on it, the little one first, the thumb last and underneath
+    //   0.18 – 0.53 the strain: the bar gives a finger's breadth, twice, and sticks; the elbow goes up over the wrist, the knuckles go white
+    //   0.53        it gives, on the beat («town»): the hand goes round with the bar about its pivot; the wrist bends after it, the elbow comes last, dragged round and down
     //   0.98        the stop: bar and hand jump, the forearm sinks on, comes back; rust falls from the rod
     //  B  1.18 – 1.94, 60 mm, along the wall at the height of the bolts, three doors one behind the other:
     //   1.25        every bolt jumps back out of its staple at once, on the beat; dust from each; the lamp begins to swing, and its light with it      the eye: the near bolt, then down the row
-    //  C  1.94 – 2.92, 50 mm, the fawn one of A06, through its bars at the height of its eyes:
-    //   1.94 – 2.2  up on its forelegs since the blow, its eyes on the way the row goes                             2.17 – 2.49  it goes down and back into its cell, under the rail, the ears flat, a blink; it does not take its eyes away
+    //  C  1.94 – 2.92, 49 mm, the fawn one of A06, lying where it lay, its head whole between two bars and under the rail:
+    //   1.94 – 2.17 the blow has had its head up: ears up, the eyes on the way the row goes, then on us                             2.17 – 2.49  it makes itself small: the head down and back between the shoulders, the ears flat, a blink
     //   2.5 – 2.92  low, looking at us, trembling. (2.71 the beat: nothing moves but the tremble and the swinging light)
     // Back to front: A wall, rods, quadrant · bar · hand, sleeve · rust. B way out · doors · bolts, rod · dust. C the back of the cell · the dog · bars, rail.
     const LV = K.LEVER, PIV = K.leverAt(0).a, TURN = 70 * PI / 180, inWall = (M) => W.mul([0, 0, -1, 0, 1, 0, 1, 0, 0, ...PIV], M), I12 = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], turnZ = (a) => [cos(a), -sin(a), 0, sin(a), cos(a), 0, 0, 0, 1, 0, 0, 0];
@@ -389,10 +392,13 @@
         const A = Hand.shoot(hand, cam, { style: 'gouache', mats: { ...Shoes.mats('gouache', cam), ...Hand.mats('gouache'), work: { ...Shoes.mats('gouache', cam)['sh.greyc'], size: 0.55, brush: 0.5, pull: 0.6 } }, lamps, sky: k.sky, res: env.k }); if (A) {
             // the blood leaves the knuckles
             const q = A.c.getContext('2d'); q.save(); q.setTransform(A.res, 0, 0, A.res, -A.box[0] * A.res, -A.box[1] * A.res); q.globalCompositeOperation = 'source-atop'; for (const [x, y, z, r] of [[-27, 92, 14, 1], [-4, 95, 17, 1.05], [17, 89, 15, 1], [35, 78, 10, 0.9]]) { const p = cam.at(...Pose.app(H.M, [x / 1000, y / 1000, z / 1000])), R = r * 0.0125 * cam.f / p[2], ix = floor((p[0] - A.box[0]) * A.res), iy = floor((p[1] - A.box[1]) * A.res), seen = ix >= 0 && iy >= 0 && ix < A.w && iy < A.h && abs(A.D[iy * A.w + ix] - p[2]) < 0.016; if (!seen) continue; const G = q.createRadialGradient(p[0], p[1], 0, p[0], p[1], R); G.addColorStop(0, `rgba(238,224,200,${0.24 * H.white})`); G.addColorStop(0.5, `rgba(230,210,184,${0.14 * H.white})`); G.addColorStop(1, 'rgba(230,206,180,0)'); q.fillStyle = G; q.fillRect(p[0] - R, p[1] - R, 2 * R, 2 * R); }
-            q.restore(); W.veil(A, [L, B].filter(Boolean)).put(g); }
+            q.restore();
+            // A10's skin: the same hand under this lamp comes out a third too orange
+            { const im = q.getImageData(0, 0, A.c.width, A.c.height), D = im.data; for (let i = 0; i < D.length; i += 4) if (D[i + 3] && D[i] > D[i + 2] * 1.25) { const y = 0.3 * D[i] + 0.59 * D[i + 1] + 0.11 * D[i + 2]; for (let z = 0; z < 3; z++) D[i + z] = lerp(D[i + z], y, 0.30); } q.putImageData(im, 0, 0); }
+            W.veil(A, [L, B].filter(Boolean)).put(g); }
     };
     // the fawn one of A06, lying where it lay. u: seconds since the bolts. The blow has had its head up, all of it between two bars; then it makes itself small: the head comes down and back between the shoulders, the ears go flat, a blink on the way, and its eyes do not leave us
-    const dog07 = (u) => { const k = smooth(0.94, 1.24, u) + 0.05 * bump(1.18, 1.46, u), e = smooth(0.88, 1.10, u); return fawn(u + 5.7, lerp(1.04, 0.5, k), lerp(-0.46, -0.66, smooth(0.80, 1.16, u)), { tremble: 0.35 + 0.55 * smooth(1.0, 1.3, u), lids: lerp(1.25, 1.12, k) * (1 - 0.95 * bump(0.96, 1.18, u)), look: [lerp(-0.30, 0.02, smooth(0.74, 0.86, u)), 0.05], brow: 1, earR: [lerp(0.44, 1.02, e), lerp(1.0, 1.5, e), 0, 0], earL: [lerp(0.42, 0.98, e), lerp(0.98, 1.5, e), 0, 0] }); };
+    const dog07 = (u) => { const k = smooth(0.94, 1.24, u) + 0.05 * bump(1.18, 1.46, u), e = smooth(0.88, 1.10, u); return fawn(u + 5.7, lerp(0.93, 0.5, k), lerp(-0.46, -0.66, smooth(0.80, 1.16, u)), { tremble: 0.35 + 0.55 * smooth(1.0, 1.3, u), lids: lerp(1.25, 1.12, k) * (1 - 0.95 * bump(0.96, 1.18, u)), look: [lerp(-0.30, 0.02, smooth(0.74, 0.86, u)), 0.05], brow: 1, earR: [lerp(0.44, 1.02, e), lerp(1.0, 1.5, e), 0, 0], earL: [lerp(0.42, 0.98, e), lerp(0.98, 1.5, e), 0, 0] }); };
     Film.add('A07', (g, s, sh, env) => {
         if (s < CUT) {
             const cam = lensA07(s), H = gripAt(s), hand = armOf(H), k0 = moonlit(K.corridor({ lever: max(1e-3, H.k), t: s + 15, cast: hand })), k = { ...k0, lamps: k0.lamps.map((l) => ({ ...l, power: l.power * (l.name === 'pendant' ? 0.6 : 1) })) }, L = shoot(k, cam, env); night(g); L.put(g); k.front(g, cam, L, s + 15);
@@ -402,7 +408,7 @@
         }
         const u = s - 1.25, slam = u < -0.05 ? 0 : u < 0 ? ((u + 0.05) / 0.05) ** 1.5 : 1 - 0.10 * exp(-u * 16) * abs(sin(u * 60)), j = u > 0 ? 0.006 * exp(-u * 9) * sin(u * 88) : 0, room = (o) => moonlit(K.corridor({ lever: 1, bolt: Array(10).fill(slam), lamp: { on: 1, swing: 0.34 * exp(-max(0, u) * 0.4) * sin(max(0, u) * 4.4) }, t: s + 15, ...o }));
         if (s >= CUT2) {
-            const cam = W.look([0.42, 0.33, -5.40], [1.7, 0.385, -5.555], { mm: 49 + 3 * smooth(CUT2, 2.92, s) }), k = room(), L = shoot(k, cam, env), P = dog07(u), back = 0.05 * smooth(0.94, 1.26, u), place = { ...FAWN, x: FAWN.x + 0.7 * back, z: FAWN.z - 0.7 * back }; night(g); L.put(g);
+            const cam = W.look([0.42, 0.31, -5.40], [1.7, 0.375, -5.555], { mm: 49 + 3 * smooth(CUT2, 2.92, s) }), k = room(), L = shoot(k, cam, env), P = dog07(u), back = 0.05 * smooth(0.94, 1.26, u), place = { ...FAWN, x: FAWN.x + 0.7 * back, z: FAWN.z - 0.7 * back }; night(g); L.put(g);
             const h = inCell(g, cam, env, k, L, 2, P, { place, light: 1.4, cold: 0.3, lamps: [...k.near(2), { at: [0.3, 1.25, -5.0], color: '#ffb87c', power: 2.3, reach: 1.1, wrap: 0.12, map: 512, soft: 0.02, name: 'warm' }] }); k.front(g, cam, L, s + 15);
             const f = cam.at(...W.from(place, Rig.mouth(P, 30, 14))); Film.shared.dusk(g, 0.8, [[f[0], f[1], 620, 520]]); sparks(g, cam, L, h, 0.4); Film.gaze(g, f[0], f[1], 0.18 * cam.f / f[2], 1); return;
         }
@@ -413,5 +419,4 @@
         k.front(g, cam, L, s + 15);
         { const on = [2, 3, 4].map((n) => cam.at(...K.cells[n].bolt)); Film.shared.dusk(g, 0.74, on.map((p, i) => [p[0], p[1], [560, 330, 240][i], [330, 260, 200][i], [1, 0.95, 0.85][i]])); for (const p of on) Film.gaze(g, p[0], p[1], min(260, 0.16 * cam.f / p[2]), 1); }
     });
-    window.A6 = A6; window.A2 = { dog07, fawn, FAWN, dog06, lensA06, manAt, gripAt, armOf, inWall, PIV, barAt, lensA07, fist, moonlit, turnZ, I12 }; // DEV
 }
