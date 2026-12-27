@@ -1,6 +1,6 @@
 // Renders the film (or a stretch of it) in parallel parts split by frame number, joins them,
 // checks the count and lays the song (private/song.mp3, never committed).
-//   node tools/film.mjs [--size 1280] [--from 0] [--to 262.5] [--step 192] [--jobs 3] [--out out/draft.mp4]
+//   node tools/film.mjs [--size 1280] [--from 0] [--to 262.5] [--step 192] [--jobs 3] [--out out/draft.mp4] [--clean 1: without the label]
 // Each part is a page of its own (memory is given back between parts); parts already rendered with
 // the same code are kept, so that after a change in one section only its parts are rendered again.
 import fs from 'node:fs';
@@ -16,6 +16,7 @@ const dir = path.join(HERE, 'out/parts'); fs.mkdirSync(dir, { recursive: true })
 const count = (f) => { try { return Number(execFileSync(ff.replace(/ffmpeg$/, 'ffprobe'), ['-v', 'error', '-count_packets', '-select_streams', 'v', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f]).toString().trim()); } catch { return 0; } };
 if (opt.part) { // a child: frames [a, b) into a file
     const [a, b] = String(opt.part).split('-').map(Number), f = opt.out, ids = JSON.parse(fs.readFileSync(path.join(HERE, 'out/shots.json'), 'utf8')).filter(([, p, q]) => p * FPS < b && q * FPS > a - 1).map((q) => q[0]), secs = sections(HERE, ids), S = await openScene(page(HERE, secs, `film-${a}`), { size });
+    if (opt.clean) await S.page.evaluate(() => { globalThis.CLEAN = true; });
     const tmp = `${f}.${process.pid}.tmp.mp4`, // its own: two renders of one part must not write into one file
         enc = spawn(ff, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'veryfast', tmp], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok) => enc.on('close', ok));
     for (let i = a; i < b; i++) { const d = Buffer.from(await S.page.evaluate((i) => { window.renderFrame(i); return document.getElementById('c').toDataURL('image/jpeg', 0.95).split(',')[1]; }, i), 'base64'); if (!enc.stdin.write(d)) await new Promise((ok) => enc.stdin.once('drain', ok)); }
@@ -34,8 +35,8 @@ const box = vm.createContext({ Math, console }); vm.runInContext(read('song.js')
 const draws = (src, id) => new RegExp(`(add|shot)\\('${id}'`).test(src);
 for (const s of SH) if (!Object.values(film).some((q) => draws(q, s.id))) console.log(`no section draws ${s.id}`);
 const code = (a, b) => { const own = SH.filter((s) => s.a * FPS < b && s.b * FPS > a - 1); return md5(common, JSON.stringify(own.map((s) => [s.id, s.a, s.b])), ...sections(HERE, own.map((s) => s.id)).map((f) => film[path.join('film', f + '.js')])); };
-const parts = cuts.slice(0, -1).map((a, i) => ({ a, b: cuts[i + 1], f: path.join(dir, `${code(a, cuts[i + 1])}_${size}_${a}-${cuts[i + 1]}.mp4`) })), todo = parts.filter((p) => count(p.f) !== p.b - p.a); console.log(`${todo.length} of ${parts.length} parts to render`);
-let k = 0; const t0 = Date.now(), run = async () => { while (todo.length) { const p = todo.shift(); for (let go = 0; go < 3; go++) { await new Promise((ok) => spawn('node', [fileURLToPath(import.meta.url), '--part', `${p.a}-${p.b}`, '--size', String(size), '--out', p.f], { stdio: ['ignore', fs.openSync(p.f + '.log', 'w'), fs.openSync(p.f + '.err', 'w')] }).on('close', ok)); if (count(p.f) === p.b - p.a) break; console.log(`again: ${p.a}-${p.b}`); } console.log(`${++k} parts, ${((Date.now() - t0) / 1000).toFixed(0)} s`); } };
+const parts = cuts.slice(0, -1).map((a, i) => ({ a, b: cuts[i + 1], f: path.join(dir, `${code(a, cuts[i + 1])}_${size}${opt.clean ? 'clean' : ''}_${a}-${cuts[i + 1]}.mp4`) })), todo = parts.filter((p) => count(p.f) !== p.b - p.a); console.log(`${todo.length} of ${parts.length} parts to render`);
+let k = 0; const t0 = Date.now(), run = async () => { while (todo.length) { const p = todo.shift(); for (let go = 0; go < 3; go++) { await new Promise((ok) => spawn('node', [fileURLToPath(import.meta.url), '--part', `${p.a}-${p.b}`, '--size', String(size), ...(opt.clean ? ['--clean', '1'] : []), '--out', p.f], { stdio: ['ignore', fs.openSync(p.f + '.log', 'w'), fs.openSync(p.f + '.err', 'w')] }).on('close', ok)); if (count(p.f) === p.b - p.a) break; console.log(`again: ${p.a}-${p.b}`); } console.log(`${++k} parts, ${((Date.now() - t0) / 1000).toFixed(0)} s`); } };
 await Promise.all(Array.from({ length: Number(opt.jobs ?? 3) }, run));
 const list = path.join(dir, 'list.txt'), out = path.resolve(HERE, opt.out ?? 'out/draft.mp4'); fs.writeFileSync(list, parts.map((p) => `file '${p.f}'`).join('\n'));
 const song = path.join(HERE, 'private/song.mp3'), au = fs.existsSync(song) ? ['-ss', String(f0 / FPS), '-i', song, '-map', '0:v', '-map', '1:a', '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-t', String((f1 - f0) / FPS)] : [];
