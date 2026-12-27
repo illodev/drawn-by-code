@@ -307,3 +307,12 @@ Seen while choosing the shots, to be fixed in the rebuild, not named by the user
 - C29 (the kiss on the bridge): her eyes are lost in the dark patch when she looks down, and the edge of the white on her muzzle is a row of teeth when she turns. It was going to be one of the proofs and was taken out.
 - C27 (the ring of drones, from above): the pools of light round the dogs are flat white blots.
 - A and B: the new paint is only checked on these shots; the fast ones of the trap (B01, B02) may look jerky at 12 drawings a second.
+
+### The go-ahead, 2026-12-27
+
+Shown: the seven proofs in motion with the song, stills of before and after, and the new story of the trap in six points (brief.md, «Round 5»).
+The user: «Go ahead with everything». So the three paints and the story are approved, and the whole film is made again under `dev/ROUND5.md`.
+
+Before it, all 95 shots were painted at three moments with the new finishes (`tools/audit.mjs`) and looked at one by one; the faults found, none of them named by the user, are the list
+at the end of that file. What the shared base got first: the sign (`rig/sign.js`, check page `dev/cast-sign.js`), the hole of the fence at one size everywhere (a hand wide: the stadium's was three times the
+one in B20), oil painted past the edge of the frame (it ended in a fringe of combed strokes), 24 drawings a second for the fast shots of the trap.

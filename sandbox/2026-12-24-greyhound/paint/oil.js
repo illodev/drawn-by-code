@@ -53,8 +53,14 @@ const Oil = (() => {
     }
     // ---- laying -----------------------------------------------------------------------------------
     const BR = 64, HAIRS = (() => { const T = []; for (let k = 0; k < 24; k++) { const a = new Float32Array(BR); for (let j = 0; j < BR; j++) a[j] = 0.5 * vnoise(j / 2.1, 3.3, k + 50) + 0.32 * vnoise(j / 6, 9.1, k + 90) + 0.18 * hash(j, k, 7); T.push(a); } return T; })();
+    // the canvas is stretched: the picture goes on round its edge, mirrored, and what the frame cuts was painted too (its last rows alone were a fringe of combed colour)
     function paint(px, w, h, o = {}) {
-        const s = w / 1600, N = w * h, seed = (o.seed ?? 1) | 0, t = new Float32Array(N), R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), fin = o.finish ?? 1;
+        const e = 12, W = w + 2 * e, H = h + 2 * e, q = new Uint8ClampedArray(W * H * 4), a = new Uint32Array(px.buffer, px.byteOffset, w * h), b = new Uint32Array(q.buffer), m = (i, n) => { const v = abs(i - e); return v < n ? v : 2 * n - 2 - v; };
+        for (let y = 0; y < H; y++) { const r = m(y, h) * w; for (let x = 0; x < W; x++) b[y * W + x] = a[r + m(x, w)]; }
+        const id = lay(q, W, H, { ...o, scale: w / 1600, focus: (o.focus ?? []).map(([x, y, r, k]) => [x + e, y + e, r, k]) }); for (let y = 0; y < h; y++) a.set(b.subarray((y + e) * W + e, (y + e) * W + e + w), y * w); return id;
+    }
+    function lay(px, w, h, o = {}) {
+        const s = o.scale ?? w / 1600, N = w * h, seed = (o.seed ?? 1) | 0, t = new Float32Array(N), R = new Float32Array(N), G = new Float32Array(N), B = new Float32Array(N), fin = o.finish ?? 1;
         for (let i = 0, p = 0; i < N; i++, p += 4) { R[i] = px[p] / 255; G[i] = px[p + 1] / 255; B[i] = px[p + 2] / 255; }
         // the painter's palette: masses pulled together in the dark, a little more colour than the eye gave, warm lights against cool shadows
         for (let i = 0; i < N; i++) { let l = 0.3 * R[i] + 0.59 * G[i] + 0.11 * B[i], sat = 1.16 + 0.25 * (1 - l), k = clamp((l - 0.08) / 0.5), v = l * (0.86 + 0.2 * k) + 0.012, wm = (k - 0.42) * 0.045; R[i] = clamp(v + (R[i] - l) * sat + wm); G[i] = clamp(v + (G[i] - l) * sat + wm * 0.25); B[i] = clamp(v + (B[i] - l) * sat - wm * 0.9); }
@@ -88,7 +94,7 @@ const Oil = (() => {
             const P = [[x0, y0]], go = (sgn, n) => { let x = x0, y = y0, a = A[i0] + (z3 - 0.5) * (li < 2 ? 0.5 : 0.25), dx = cos(a) * sgn, dy = sin(a) * sgn; for (let m = 0; m < n; m++) { x += dx * r; y += dy * r; if (x < -r || y < -r || x >= w + r || y >= h + r) break; const i = clamp(round(y), 0, h - 1) * w + clamp(round(x), 0, w - 1), d = abs(sr[i] - sr[i0]) + abs(sg[i] - sg[i0]) + abs(sb[i] - sb[i0]); if (d > (li ? 0.16 : 0.3)) break; sgn > 0 ? P.push([x, y]) : P.unshift([x, y]); const b = A[i]; let ex = cos(b), ey = sin(b); if (ex * dx + ey * dy < 0) { ex = -ex; ey = -ey; } dx = dx * 0.45 + ex * 0.55; dy = dy * 0.45 + ey * 0.55; const l = hypot(dx, dy) || 1; dx /= l; dy /= l; } };
             const n = q.len[0] + z2 * (q.len[1] - q.len[0]) * (li > 2 ? 0.35 + 0.65 * clamp(K[i0] * 14) : 1); go(1, ceil(n * 0.6)); go(-1, floor(n * 0.45)); if (P.length < 2) P.push([x0 + cos(A[i0]) * r * 1.1, y0 + sin(A[i0]) * r * 1.1]); if (z1 > 0.5) P.reverse();
             const len = (P.length - 1) * r, T = HAIRS[floor(z3 * 23.99)], st = 0.55, body = (0.35 + 0.95 * clamp(l0 * 1.5)) * (li < 2 ? 0.8 : 1), hw = r * (0.85 + 0.3 * z1), nv = max(2, ceil(hw * 2 / st)); let u = 0;
-            const dry = 0.62 + 0.3 * z2, lay = li ? 0.94 : 0.97;
+            const dry = 0.62 + 0.3 * z2, load = li ? 0.94 : 0.97;
             for (let m = 0; m < P.length - 1; m++) {
                 const [ax, ay] = P[m], [bx, by] = P[m + 1], [px0, py0] = P[max(0, m - 1)], [qx, qy] = P[min(P.length - 1, m + 2)], sl = hypot(bx - ax, by - ay) || 1, ns = ceil(sl / st);
                 for (let e = 0; e < ns; e++) {
@@ -97,7 +103,7 @@ const Oil = (() => {
                     for (let v = 0; v < nv; v++) {
                         const c = (v + 0.5) / nv * 2 - 1, X = round(x + nX * c * wd), Y = round(y + nY * c * wd); if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const i = Y * w + X; if (done[i] === id) continue;
                         const hb = T[floor((c * 0.5 + 0.5) * (BR - 1))], wob = uu + (hb - 0.5) * 0.35; if (wob > dry && hb < 0.35 + (wob - dry) * 2.4) continue; if (abs(c) > 0.86 && hb < 0.42) continue;
-                        done[i] = id; const pick = 0.10 + 0.22 * uu, k = lay * (0.72 + 0.28 * min(1, hb * 1.9)), sh = (hb - 0.5) * 0.055 * (0.3 + l0);
+                        done[i] = id; const pick = 0.10 + 0.22 * uu, k = load * (0.72 + 0.28 * min(1, hb * 1.9)), sh = (hb - 0.5) * 0.055 * (0.3 + l0);
                         cr[i] += ((C0 + sh) * (1 - pick) + cr[i] * pick - cr[i]) * k; cg[i] += ((C1 + sh) * (1 - pick) + cg[i] * pick - cg[i]) * k; cb[i] += ((C2 + sh) * (1 - pick) + cb[i] * pick - cb[i]) * k;
                         const ridge = abs(c) > 0.74 ? 0.5 : 0, end = uu > 0.9 ? 0.35 : 0; H[i] = H[i] * 0.3 + body * (0.25 + hb * 0.95 + ridge + end) * min(1.25, 0.45 + r / (9 * s) * 0.5);
                     }
@@ -115,8 +121,6 @@ const Oil = (() => {
             const i = y * w + x, dx = x ? H[i] - H[i - 1] : 0, dy = y ? H[i] - H[i - w] : 0, d = clamp((dx + dy * 1.25) * 0.75 * rel, -0.34, 0.42), l = 0.3 * cr[i] + 0.59 * cg[i] + 0.11 * cb[i], m = 1 + d * (0.85 - 0.25 * l), g = max(0, d - 0.12) * 0.16;
             px[p] = 255 * clamp(cr[i] * m + g); px[p + 1] = 255 * clamp(cg[i] * m + g); px[p + 2] = 255 * clamp(cb[i] * m + g * 0.92); px[p + 3] = 255;
         }
-        // the paint goes round the edge of the canvas: the last rows are the ones before them
-        { const e = 4, at = (x, y) => (y * w + x) * 4; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (x >= e && y >= e && x < w - e - 1 && y < h - e - 1) { x = w - e - 2; continue; } const i = at(x, y), j = at(clamp(x, e, w - e - 2), clamp(y, e, h - e - 2)); px[i] = px[j]; px[i + 1] = px[j + 1]; px[i + 2] = px[j + 2]; } }
         return id;
     }
     return { paint, squint, flow, blur };

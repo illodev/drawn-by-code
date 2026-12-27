@@ -6,23 +6,24 @@
 //   node tools/shot.mjs cast --at 3                     → a page of dev/cast.js, the drawings alone
 //   node tools/shot.mjs film --sheet A03                → by shot id; `film` loads every section
 // Options: --size (default 1280), --cols, --every, --cell (sheet cell width, default 480), --out
-// A section page loads only its own file, so one section's error never stops another's.
+// A section page loads its own file and those it borrows from (WITH in pages.mjs; --with a1,b3 names others, --alone 1 none).
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { openScene, parseArgs, findFfmpeg } from '../../../engine/browser.mjs';
+import { WITH } from './pages.mjs';
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), { pos, opt } = parseArgs(process.argv.slice(2), []), sec = pos[0];
 const store = path.join(HERE, 'out/store'); fs.mkdirSync(store, { recursive: true });
 // Which of the kept paintings a page loads: those its section used in the last two hours (used-<section>.json), so that a
 // store full of old versions costs nothing; `index` (for the whole film) takes every section's.
 const used = (n) => { try { return JSON.parse(fs.readFileSync(path.join(store, `used-${n}.json`), 'utf8')); } catch { return {}; } }, putJson = (f, d) => { const t = path.join(store, `.j${process.pid}`); fs.writeFileSync(t, JSON.stringify(d)); fs.renameSync(t, path.join(store, f)); };
-const names = new Set(), old = Date.now() - 2 * 3600e3; for (const n of sec === 'index' || sec === 'film' ? fs.readdirSync(store).map((f) => /^used-(.*)\.json$/.exec(f)?.[1]).filter(Boolean) : [sec]) for (const [k, t] of Object.entries(used(n))) if ((t > old || sec === 'index' || sec === 'film') && fs.existsSync(path.join(store, k + '.png'))) names.add(k);
+const names = new Set(), old = Math.max(0, ...Object.values(used(sec))) - 2 * 3600e3 /* the last two hours of work on it, not of the clock */; for (const n of sec === 'index' || sec === 'film' ? fs.readdirSync(store).map((f) => /^used-(.*)\.json$/.exec(f)?.[1]).filter(Boolean) : [sec]) for (const [k, t] of Object.entries(used(n))) if ((t > old || sec === 'index' || sec === 'film') && fs.existsSync(path.join(store, k + '.png'))) names.add(k);
 const INDEX = sec === 'index' || sec === 'film' ? 'index.json' : `index-${sec}.json`; putJson(INDEX, [...names]);
 if (sec === 'index') process.exit(0);
 let scene = path.join(HERE, 'scene.js'), dir = path.join(HERE, `dev/s-${sec}`); fs.mkdirSync(path.join(dir, 'out'), { recursive: true });
 if (sec !== 'film') {
-    const paint = { a: 'gouache', b: 'deco', c: 'cel' }[sec[0]], extra = opt.with ? String(opt.with).split(',') : [];
+    const paint = { a: 'gouache', b: 'deco', c: 'cel' }[sec[0]], extra = opt.with ? String(opt.with).split(',') : opt.alone ? [] : [...(WITH[sec] ?? [])];
     const file = sec === 'cast' || sec.startsWith('cast-') ? `dev/${sec}.js` : `film/${sec}.js`, scopes = sec.startsWith('cast') ? ['gouache', 'deco', 'cel'] : ['gouache', 'deco', 'cel'].filter((p) => p === paint || extra.includes(p) || (sec[0] === 'c' && p === 'deco')).concat(sec, extra);
     scene = path.join(dir, 'scene.js');
     fs.writeFileSync(scene, fs.readFileSync(path.join(HERE, 'scene.js'), 'utf8').replace(/'film\/a1\.js'.*?'film\/c3\.js'/, [file, ...extra.filter((e) => /^[abc]\d?$/.test(e)).map((e) => `film/${e}.js`)].map((f) => `'${f}'`).join(', ')).replace(/Cast\.start\(env, \[.*?\]\)/, `Cast.start(env, ${JSON.stringify(scopes)}, '${INDEX}')`));

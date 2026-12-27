@@ -10,20 +10,19 @@ import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { openScene, parseArgs, findFfmpeg } from '../../../engine/browser.mjs';
+import { sections, page, keep } from './pages.mjs';
 const HERE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), { opt } = parseArgs(process.argv.slice(2), ['one']), size = Number(opt.size ?? 1280), FPS = 24, ff = findFfmpeg();
 const dir = path.join(HERE, 'out/parts'); fs.mkdirSync(dir, { recursive: true });
 const count = (f) => { try { return Number(execFileSync(ff.replace(/ffmpeg$/, 'ffprobe'), ['-v', 'error', '-count_packets', '-select_streams', 'v', '-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', f]).toString().trim()); } catch { return 0; } };
 if (opt.part) { // a child: frames [a, b) into a file
-    const [a, b] = String(opt.part).split('-').map(Number), f = opt.out, S = await openScene(path.join(HERE, 'scene.js'), { size });
+    const [a, b] = String(opt.part).split('-').map(Number), f = opt.out, ids = JSON.parse(fs.readFileSync(path.join(HERE, 'out/shots.json'), 'utf8')).filter(([, p, q]) => p * FPS < b && q * FPS > a - 1).map((q) => q[0]), secs = sections(HERE, ids), S = await openScene(page(HERE, secs, `film-${a}`), { size });
     const tmp = `${f}.${process.pid}.tmp.mp4`, // its own: two renders of one part must not write into one file
         enc = spawn(ff, ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'veryfast', tmp], { stdio: ['pipe', 'inherit', 'inherit'] }), done = new Promise((ok) => enc.on('close', ok));
     for (let i = a; i < b; i++) { const d = Buffer.from(await S.page.evaluate((i) => { window.renderFrame(i); return document.getElementById('c').toDataURL('image/jpeg', 0.95).split(',')[1]; }, i), 'base64'); if (!enc.stdin.write(d)) await new Promise((ok) => enc.stdin.once('drain', ok)); }
     enc.stdin.end(); await done;
-    for (;;) { const q = await S.page.evaluate(() => { const e = [...Store.fresh].slice(0, 4); for (const [k] of e) Store.fresh.delete(k); return e.map(([k, c]) => [k, c.toDataURL ? c.toDataURL('image/png').split(',')[1] : null]); }); if (!q.length) break; for (const [k, d] of q) if (d) { const t = path.join(HERE, 'out/store', `.${process.pid}`); fs.writeFileSync(t, Buffer.from(d, 'base64')); fs.renameSync(t, path.join(HERE, 'out/store', k + '.png')); } }
-    fs.writeFileSync(path.join(HERE, 'out/store', `used-film-${a}.json`), JSON.stringify(Object.fromEntries((await S.page.evaluate(() => [...Store.used])).map((n) => [n, Date.now()]))));
+    await keep(HERE, S.page, secs);
     await S.close(); if (S.errors.length) console.log([...new Set(S.errors)].slice(0, 5).join('\n')); fs.renameSync(tmp, f); process.exit(0);
 }
-execFileSync('node', [path.join(HERE, 'tools/shot.mjs'), 'index']);
 const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.to ?? 260.0417) * FPS), step = Number(opt.step ?? 192);
 // the cuts are on a grid of the film's own frames, so a stretch rendered alone serves the whole film too
 const cuts = [f0]; for (let f = (Math.floor(f0 / step) + 1) * step; f < f1; f += step) cuts.push(f); cuts.push(f1);
@@ -34,7 +33,7 @@ const box = vm.createContext({ Math, console }); vm.runInContext(read('song.js')
 // a section may register its shots through its own wrapper: Film.add('B02', add('C12', shot('C03'
 const draws = (src, id) => new RegExp(`(add|shot)\\('${id}'`).test(src);
 for (const s of SH) if (!Object.values(film).some((q) => draws(q, s.id))) console.log(`no section draws ${s.id}`);
-const code = (a, b) => { const own = SH.filter((s) => s.a * FPS < b && s.b * FPS > a - 1), used = new Set(); for (const [f, src] of Object.entries(film)) if (own.some((s) => draws(src, s.id))) { used.add(f); for (const [g, q] of Object.entries(film)) if (g !== f && [...src.matchAll(/'([ABC]\d\d)'/g)].some((m) => draws(q, m[1]))) used.add(g); } return md5(common, JSON.stringify(own.map((s) => [s.id, s.a, s.b])), ...[...used].sort().map((f) => film[f])); };
+const code = (a, b) => { const own = SH.filter((s) => s.a * FPS < b && s.b * FPS > a - 1); return md5(common, JSON.stringify(own.map((s) => [s.id, s.a, s.b])), ...sections(HERE, own.map((s) => s.id)).map((f) => film[path.join('film', f + '.js')])); };
 const parts = cuts.slice(0, -1).map((a, i) => ({ a, b: cuts[i + 1], f: path.join(dir, `${code(a, cuts[i + 1])}_${size}_${a}-${cuts[i + 1]}.mp4`) })), todo = parts.filter((p) => count(p.f) !== p.b - p.a); console.log(`${todo.length} of ${parts.length} parts to render`);
 let k = 0; const t0 = Date.now(), run = async () => { while (todo.length) { const p = todo.shift(); for (let go = 0; go < 3; go++) { await new Promise((ok) => spawn('node', [fileURLToPath(import.meta.url), '--part', `${p.a}-${p.b}`, '--size', String(size), '--out', p.f], { stdio: ['ignore', fs.openSync(p.f + '.log', 'w'), fs.openSync(p.f + '.err', 'w')] }).on('close', ok)); if (count(p.f) === p.b - p.a) break; console.log(`again: ${p.a}-${p.b}`); } console.log(`${++k} parts, ${((Date.now() - t0) / 1000).toFixed(0)} s`); } };
 await Promise.all(Array.from({ length: Number(opt.jobs ?? 3) }, run));

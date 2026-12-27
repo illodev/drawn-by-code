@@ -31,7 +31,7 @@
 | Time | Part | What happens |
 |---|---|---|
 | 0:00–1:03 | The kennels | Night. The galga lies awake in the straw with her puppy asleep against her. She is taken out, through the tunnel, towards the lights. The box opens on the drop (63.2 s). |
-| 1:03–2:35 | The race | She runs in circles after the chrome hare. Every win buys the owner something (a yacht, a vault, a car, a watch, a spritz), seen from a dog's height. On «she look just like me» (2:22) she sees her puppy in the box, in a jacket. The beat stops. |
+| 1:03–2:35 | The race | She runs in circles after the chrome hare. Every win buys the owner something (a yacht, a vault, a car, a watch) and is paid by her. She runs for the puppy who watches through a hole in the fence: one ear up, and hers answers. One lap the hole is empty; she looks for him and comes last. On «she look just like me» (2:22) the red jacket falls on him. The beat stops; he lifts his ear behind the bars; the lead snaps; she lands on the hare. |
 | 2:35–4:20 | The flight | She breaks out, the hare catches fire and goes on lapping, burning everything it passes. She frees the others and they run in a straight line for the first time. On a bridge the drones begin to bring them down. On «kiss my daughter» (3:52) she licks the puppy under their light, covering it, and is hit. The pack pulls the drones out of the sky. The few that are left go on; she limps further and further behind, and the puppy turns round and goes back for her, as she had gone back for the others. Five reach the beach. She lies down with the puppy against her: the first image of the film, the other way round. Her eyes are closed. On the last of the sound, an ear moves. |
 
 **What evolves over the film:** the line she runs, from a circle to a straight line. The red
@@ -42,7 +42,7 @@ the ones who do not arrive were worth the run, and whether she wakes up. **The h
 The ending was chosen by the user from two («Ending A, and go ahead», 2026-12-25), after they said
 of the draft's: «It lacks feeling. It lacks a little suffering. […] Always ending with hope».
 
-## Round 5 · the race told from her side (PROPOSAL, waiting for the user's yes)
+## Round 5 · the race told from her side (approved by the user: «Go ahead with everything», 2026-12-27)
 
 Asked for by the user's verdict on round 4: the dog lacks personality, the trap does not transmit what it should,
 the falling glass (B36) is forced. Cause: the trap is a list of what the owner buys, with her in between; she has no
@@ -60,7 +60,7 @@ reason to run, no reason to lose, and the fire starts because a glass happened t
 6. **She lights the fire.** In the silence he lifts his ear behind the bars; she answers; the lead snaps. She lands on the hare, the live cable
    tears out, whips, and throws its sparks on the carpet of betting slips. It burns because of what she did, not by chance.
 
-Shots that change: B05 (or B06), B11, B12, B21, B24, B26, B30, B34, B35, B36, B40, B41, B42, and one in the slow part (A09, where he looks up at her). The cuts stay on the same bars.
+Shots that change: B05 (or B06), B11, B12, B21, B24, B26, B30, B34, B35, B36, B40, B41, B42, and two in the slow part (A09, where he looks up at her; A11, where the lead takes her away before she can answer). The cuts stay on the same bars.
 
 ## The dog (one drawing, `galga.js`)
 

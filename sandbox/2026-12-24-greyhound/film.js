@@ -12,8 +12,8 @@ const Film = (() => {
     // the draft's label: the film's second and the shot, small, for talking about it
     function label(c, t, env) { if (api.page) return; const k = env.k, q = at(t), s = `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}  ${q.id}`; c.save(); c.setTransform(k, 0, 0, k, 0, 0); c.font = '600 20px ui-monospace, monospace'; const w = c.measureText(s).width; c.fillStyle = 'rgba(8,8,12,.55)'; c.fillRect(18, 858, w + 20, 28); c.fillStyle = '#f2ead6'; c.fillText(s, 28, 878); c.restore(); }
     // ---- the finish: what turns a built shot into a picture painted by a hand (paint/oil.js, spray.js, board.js), over the whole frame ------------------------------------
-    // While a shot is drawn it says what in it is a cel (mark) and where the painter looks hardest (gaze). HOLD: drawings a second, by section or by shot: a picture in oils is not painted 24 times a second (8 where the camera stands, 12 where it travels).
-    const HOLD = { A: 8, A02: 12, B: 12, C: 0 }, FIN = { A: { finish: 0.6 } }, cel = { c: null, g: null, on: null, eyes: [] };
+    // While a shot is drawn it says what in it is a cel (mark) and where the painter looks hardest (gaze). HOLD: drawings a second, by section or by shot: a picture in oils is not painted 24 times a second (8 where the camera stands, 12 where it travels); the airbrush holds a drawing for two frames where the lens stands and changes every frame where it runs with the dogs, or the ground stutters.
+    const HOLD = { A: 8, B: 12, C: 0, ...Object.fromEntries([...['A01', 'A02', 'A06', 'A07', 'A12', 'A13'].map((q) => [q, 12]), ...['B01', 'B02', 'B03', 'B05', 'B06', 'B08', 'B09', 'B13', 'B16', 'B25', 'B26', 'B27', 'B28', 'B31', 'B34', 'B35'].map((q) => [q, 24])]) }, FIN = { A: { finish: 0.6 } }, cel = { c: null, g: null, on: null, eyes: [] };
     const held = (t) => { const q = at(t), n = HOLD[q.id] ?? HOLD[q.id[0]]; return n ? q.a + floor((t - q.a) * n + 1e-3) / n : t; }, { floor, max, min } = Math;
     const open = (g) => { const { width: w, height: h } = g.canvas; if (cel.c?.width !== w || cel.c.height !== h) { cel.c = document.createElement('canvas'); cel.c.width = w; cel.c.height = h; cel.g = cel.c.getContext('2d', { willReadFrequently: true }); } cel.g.setTransform(1, 0, 0, 1, 0, 0); cel.g.globalCompositeOperation = 'source-over'; cel.g.clearRect(0, 0, w, h); cel.on = g; cel.eyes.length = 0; };
     // fn(m): draws the same thing again, on the sheet that says what is a cel; keep false: this lies over the cels and is not one
@@ -28,6 +28,6 @@ const Film = (() => {
         P.paint(im.data, w, h, o); c.putImageData(im, 0, 0); last = { key, im };
     }
     const drawAll = (g, t, env) => { if (api.page) return api.page(g, t, env); const q = at(t); if (!api.raw && last?.key === keyOf(q, held(t), g.canvas.width) && HOLD[q.id[0]]) return; open(g); shot(g, q, api.raw ? t : held(t), env); };
-    const api = { add, at, draw: drawAll, shot, byId, label, list, fns, page: null, raw: false, finish, mark, gaze, eyes: () => cel.eyes, HOLD, FIN, held };
+    const api = { shared: {}, add, at, draw: drawAll, shot, byId, label, list, fns, page: null, raw: false, finish, mark, gaze, eyes: () => cel.eyes, HOLD, FIN, held };
     return api;
 })();
