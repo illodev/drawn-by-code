@@ -1,6 +1,6 @@
 // Renders the film (or a stretch of it) in parallel parts split by frame number, joins them,
 // checks the count and lays the song (private/song.mp3, never committed).
-//   node tools/film.mjs [--size 1280] [--from 0] [--to 260.0417] [--step 192] [--jobs 3] [--out out/draft.mp4]
+//   node tools/film.mjs [--size 1280] [--from 0] [--to 262.5] [--step 192] [--jobs 3] [--out out/draft.mp4]
 // Each part is a page of its own (memory is given back between parts); parts already rendered with
 // the same code are kept, so that after a change in one section only its parts are rendered again.
 import fs from 'node:fs';
@@ -23,7 +23,7 @@ if (opt.part) { // a child: frames [a, b) into a file
     await keep(HERE, S.page, secs);
     await S.close(); if (S.errors.length) console.log([...new Set(S.errors)].slice(0, 5).join('\n')); fs.renameSync(tmp, f); process.exit(0);
 }
-const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.to ?? 260.0417) * FPS), step = Number(opt.step ?? 192);
+const f0 = Math.round(Number(opt.from ?? 0) * FPS), f1 = Math.round(Number(opt.to ?? 262.5) * FPS), step = Number(opt.step ?? 192);
 // the cuts are on a grid of the film's own frames, so a stretch rendered alone serves the whole film too
 const cuts = [f0]; for (let f = (Math.floor(f0 / step) + 1) * step; f < f1; f += step) cuts.push(f); cuts.push(f1);
 // a part is known by the code it is painted with: the common files, its own shots' times and the sections that draw them
@@ -38,6 +38,6 @@ const parts = cuts.slice(0, -1).map((a, i) => ({ a, b: cuts[i + 1], f: path.join
 let k = 0; const t0 = Date.now(), run = async () => { while (todo.length) { const p = todo.shift(); for (let go = 0; go < 3; go++) { await new Promise((ok) => spawn('node', [fileURLToPath(import.meta.url), '--part', `${p.a}-${p.b}`, '--size', String(size), '--out', p.f], { stdio: ['ignore', fs.openSync(p.f + '.log', 'w'), fs.openSync(p.f + '.err', 'w')] }).on('close', ok)); if (count(p.f) === p.b - p.a) break; console.log(`again: ${p.a}-${p.b}`); } console.log(`${++k} parts, ${((Date.now() - t0) / 1000).toFixed(0)} s`); } };
 await Promise.all(Array.from({ length: Number(opt.jobs ?? 3) }, run));
 const list = path.join(dir, 'list.txt'), out = path.resolve(HERE, opt.out ?? 'out/draft.mp4'); fs.writeFileSync(list, parts.map((p) => `file '${p.f}'`).join('\n'));
-const song = path.join(HERE, 'private/song.mp3'), au = fs.existsSync(song) ? ['-ss', String(f0 / FPS), '-i', song, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '192k', '-t', String((f1 - f0) / FPS)] : [];
+const song = path.join(HERE, 'private/song.mp3'), au = fs.existsSync(song) ? ['-ss', String(f0 / FPS), '-i', song, '-map', '0:v', '-map', '1:a', '-af', 'apad', '-c:a', 'aac', '-b:a', '192k', '-t', String((f1 - f0) / FPS)] : [];
 execFileSync(ff, ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', list, ...au, '-c:v', 'copy', '-movflags', '+faststart', out]);
 console.log(out, count(out), 'frames of', f1 - f0);

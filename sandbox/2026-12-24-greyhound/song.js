@@ -8,7 +8,7 @@ const Song = (() => {
     const FPS = 24, snap = (t) => Math.round(t * FPS) / FPS;
     const B0 = 63.385, BB = 240 / 154, C0 = 155.33, CB = 240 / 119.44;
     return {
-        FPS, B0, C0, END: 260.05,
+        FPS, B0, C0, STOP: 259.45, END: 262.5,   // the music stops dead at STOP; the film holds its last picture in silence, then black
         // bar n (fractions allowed: B(3.5) is its third beat), on a frame
         B: (n) => snap(B0 + n * BB), C: (n) => snap(C0 + n * CB),
         part: (t) => (t < snap(B0) ? 'A' : t < snap(C0) ? 'B' : 'C'),
