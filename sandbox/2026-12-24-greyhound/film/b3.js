@@ -461,7 +461,7 @@
         onFloor(L, lamps[0], [...W.body(P, HER), ...W.body(Q, PUP, 'puppy'), ...J, ...H, ...M], { color: '#141232', even: 1 }).put(g, 0.72);
         const C = W.shoot(M, cam, { ...opt, mats }); if (C) C.put(g);
         const her = W.hound(g, cam, HER, P, { ...opt, lamps: o.close ? [...lamps.map((l) => ({ ...l, power: (l.power ?? 1) * 0.24 })), ...TURN.face] : [...lamps, { ...TURN.lamp, power: 0.45 }], behind: [L] }), pup = o.close ? null /* the lens is where he is */ : W.hound(g, cam, PUP, Q, { ...warm, who: 'puppy' }), skins = [her && Props.skinLayer(her, 0.012), pup && Props.skinLayer(pup, 0.022 - 0.014 * smooth(TURN.B0 + 1.95, TURN.B0 + 2.05, b) * smooth(TURN.B0 + 3.5, TURN.B0 + 3.3, b))].filter(Boolean);
-        const R = J.length && W.shoot(J, cam, { ...warm, mats }); if (R) W.veil(R, [L, ...skins]).put(g); const G = H.length && Hand.shoot(H, cam, { ...warm, mats }); if (G) W.veil(G, [...skins, ...(R ? [{ ...R, D: R.D.map((d) => d + 0.045) }] : [])]).put(g);
+        const R = J.length && W.shoot(J, cam, { ...warm, mats }); if (R) W.veil(R, [L, ...skins]).put(g); const G = H.length && Hand.shoot(H, cam, { ...warm, mats }); if (G) W.veil(G, [...skins, ...(R ? [{ ...R, D: R.D.map((d) => d + lerp(0.16, 0.045, smooth(0.86, 1.0, b))) /* the fingers close over the cloth: until the fold is in the fist nothing of it may come through them */ }] : [])]).put(g);
         K.front(g, cam, deepen(L, [C, ...skins, R, G]), t); paper(g, env);
     };
     Film.add('B36', (g, s, sh, env) => { const b = beatOf(sh); turned(g, env, b, sh.t, TURN.lens(b), {}); });
