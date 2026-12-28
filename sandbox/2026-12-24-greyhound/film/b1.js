@@ -100,10 +100,10 @@
         } }
         g.restore();
     }
-    // The poster's echo of a rival: her drawing in the blue of the night, the jacket still in its colour, let go in droplets from the belly down. k: how much of an echo (0: a dog like any other)
+    // The poster's echo of a rival: her drawing in the blue of the night, the jacket still in its colour, the legs whole and going down into the dark from the belly on. k: how much of an echo (0: a dog like any other)
     function echo(G, h, ctx, d, k = 1) {
         const { b, c } = h, q = c.getContext('2d', { willReadFrequently: true }), im = q.getImageData(0, 0, c.width, c.height), O = im.data, m = c.width / b.w, up = d.p.y, y0 = ctx.cam.at(d.p.x, up + 0.5, d.p.z)[1], y1 = ctx.cam.at(d.p.x, up + 0.02, d.p.z)[1];
-        for (let y = 0, j = 0; y < c.height; y++) { const Y = b.Y + (b.by + (y + 0.5) / m / b.s) * b.K, e = clamp((Y - y0) / (y1 - y0)); for (let x = 0; x < c.width; x++, j += 4) { if (!O[j + 3]) continue; const i = Math.min(b.h - 1, y / m | 0) * b.w + Math.min(b.w - 1, x / m | 0), jk = b.JAC?.[i] ? 0.24 : 0.7, l = (0.3 * O[j] + 0.59 * O[j + 1] + 0.11 * O[j + 2]) / 255, f = jk * k, z = smooth(0.02, 0.6, l); O[j] = lerp(O[j], 40 + 200 * z, f); O[j + 1] = lerp(O[j + 1], 66 + 184 * z, f); O[j + 2] = lerp(O[j + 2], 124 + 124 * z, f); const a = 1 - (1.5 * e - 0.1) * k; if (a < 1 && a < D.hash(x, y, 7)) O[j + 3] = 0; } }
+        for (let y = 0, j = 0; y < c.height; y++) { const Y = b.Y + (b.by + (y + 0.5) / m / b.s) * b.K, e = clamp((Y - y0) / (y1 - y0)); for (let x = 0; x < c.width; x++, j += 4) { if (!O[j + 3]) continue; const i = Math.min(b.h - 1, y / m | 0) * b.w + Math.min(b.w - 1, x / m | 0), jk = b.JAC?.[i] ? 0.24 : 0.7, l = (0.3 * O[j] + 0.59 * O[j + 1] + 0.11 * O[j + 2]) / 255, f = jk * k, z = smooth(0.02, 0.6, l); O[j] = lerp(O[j], 40 + 200 * z, f); O[j + 1] = lerp(O[j + 1], 66 + 184 * z, f); O[j + 2] = lerp(O[j + 2], 124 + 124 * z, f); const w = 0.80 * smooth(0.05, 0.85, e) * k; if (w) for (let n = 0; n < 3; n++) O[j + n] = lerp(O[j + n], [11, 18, 46][n], w); } }
         q.putImageData(im, 0, 0); h.put(G);
     }
 
@@ -189,7 +189,7 @@
     // Lens: 32 mm, on the sand inside the first bend, a little over her back, running with her; it leads her a little and she gains on it.
     //  0      she is in full run already, the hare 2.75 m ahead on its rail, all of it in the picture, the other three behind her as echoes of spray      0 … 1.54  the lens lets her come forward by 0.24 m      each beat  one stride; the sand flies when her hind feet push
     //  1.54   cut in mid-stride
-    // Far to near: disc › terrace, hats on its edge › wall › 4, 3, 2 (spray, their feet dissolve) › the hare and its rail › grains behind her › she › grains before her
+    // Far to near: disc › terrace, hats on its edge › wall › 4, 3, 2 (whole, their legs go down into the dark) › the hare and its rail › grains behind her › she › grains before her
     const B02 = (s) => { const q = 60 + s * VEL, [a, b] = rumble(s), k = smooth(0, 1.54, s); return { s: q, cam: W.look(P3(q - 0.6 + 0.24 * k, 2.05, 0.8 + b), P3(q + 0.62 + 0.24 * k, 7, 0.80 + b + a), { mm: 32, roll: -0.05 }) }; };
     Film.add('B02', (g, s, sh, env) => {
         const { s: q, cam } = B02(s), later = B02(s + SHUT).cam, b = s * BT, ec = (n, back, lane, u, up) => { const d = runner(n, q - back - 0.1 * Math.sin(b * 1.3 + n), lane, u); d.p = Stadium.track(d.s, lane, up + 0.04 * Math.sin(b * Math.PI * 2 + n)); return { ...d, shade: 0, after: (G, h, ctx) => echo(G, h, ctx, d) }; };
@@ -203,7 +203,7 @@
     // Far to near: masts, disc › the bend's terrace › 4, 3 › 2 › 1 › the sand they throw › the rail › the hare, its arm, its carriage
     const B03 = (s) => { const q = 84 + s * VEL, [a, b] = rumble(s, 0.7), k = smooth(0, 1.54, s); return { s: q, cam: W.look(P3(q + 0.96 - 0.08 * k, 6.62 - 0.05 * k, 0.64 + b), P3(q - 1.4, 6.76, 0.84 + b + a), { mm: 22, roll: 0.05 }) }; };
     Film.add('B03', (g, s, sh, env) => {
-        const { s: q, cam } = B03(s), later = B03(s + SHUT).cam, b = s * BT, k = smooth(0, 1.6, s), dogs = [runner(1, q - 1.62 + 0.52 * k, 6.05, b, { paint: { light: 1.25 } }), runner(2, q - 2.45 + 0.45 * k, 5.2, b + 0.3, { paint: { light: 1.9 } }), runner(3, q - 3.1 + 0.6 * k, 6.5, b + 0.55, { paint: { light: 1.4 } }), runner(4, q - 4.0 + 0.6 * k, 4.5, b + 0.8, { paint: { light: 1.4 } })];
+        const { s: q, cam } = B03(s), later = B03(s + SHUT).cam, b = s * BT, k = smooth(0, 1.6, s), dogs = [runner(1, q - 1.62 + 0.52 * k, 6.05, b, { paint: { light: 1.25 } }), runner(2, q - 2.45 + 0.45 * k, 5.2, b + 0.3, { paint: { light: 1.9 } }), runner(3, q - 3.1 + 0.6 * k, 6.5, b + 0.55, { paint: { light: 1.4 } }), runner(4, q - 4.0 + 0.6 * k, 7.0, b + 0.8, { paint: { light: 1.4 } })];
         race(g, env, { cam, later, t: sh.t, dogs, hare: { s: q, u: b }, sky: { az: -20, el: 9, r: 12 }, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 90 })) });
     });
 
@@ -353,7 +353,7 @@
     //  0.85 … 1.1  she comes down on the sand before the lens, the others behind her out of their doors      1.2  she goes by it, filling the picture      1.5  the four are gone to the right, she a length ahead
     // Far to near: disc, masts › stand › boxes 4, 3, 2, 1 with their dogs › the gates › the sand they throw › 4, 3, 2, 1
     Film.add('B16', (g, s, sh, env) => {
-        const b = s * BT, go = 0.39 + 0.0, up = s < go ? Stadium.dropped(s) : Stadium.thrown(s - go), at = (s) => { const x = starter(1, s - go - 0.03 - 0.05, s).p.x, k = smooth(-40.2, -36.6, x), k2 = smooth(-38.6, -33, x); return W.look([-37.0 + 0.9 * k2, 0.46, 2.3 + 0.9 * smooth(-40, -37, x)], [Math.max(-39.65, x + 0.1 - 0.5 * k2), 0.70 - 0.04 * k, lerp(0.15, -0.1, k)], { mm: 24, roll: -0.035 }); }, cam = at(s), later = at(s + SHUT);
+        const b = s * BT, go = 0.39 + 0.0, up = s < go ? 0 : Stadium.thrown(s - go), at = (s) => { const x = starter(1, s - go - 0.03 - 0.05, s).p.x, k = smooth(-40.2, -36.6, x), k2 = smooth(-38.6, -33, x); return W.look([-37.0 + 0.9 * k2, 0.46, 2.3 + 0.9 * smooth(-40, -37, x)], [Math.max(-39.65, x + 0.1 - 0.5 * k2), 0.70 - 0.04 * k, lerp(0.15, -0.1, k)], { mm: 24, roll: -0.035 }); }, cam = at(s), later = at(s + SHUT);
         const dogs = [4, 3, 2, 1].map((n) => starter(n, s - go - 0.03 - [0, 0, 0.1, 0.05, 0.14][n], s));
         race(g, env, { cam, later, t: sh.t, dogs, place: { gate: up }, sky: { az: -30, el: 13, r: 11 }, under: (G) => dogs.forEach((d) => d.u && grains(G, cam, d, sh.t, { later, n: 110 })) });
     });
@@ -369,13 +369,15 @@
         for (let i = 0; i < O.length; i += 4) { const R = O[i], G = O[i + 1], B = O[i + 2], l = Math.min(255, 0.34 * R + 0.56 * G + 0.10 * B) | 0, t = T[l], red = clamp((R - 1.75 * Math.max(G, B)) / 40) * clamp((R - 60) / 40) * clamp((0.24 * R - G + B) / (0.12 * R + 1)); for (let q = 0; q < 3; q++) O[i + q] = lerp(O[i + q], lerp(t[q], [R * 1.05, G * 0.8, B * 0.75][q], red), k); }
         g.putImageData(im, 0, 0);
     }
+    // The place in the print has no colour of its own: the painted suns of the boards are as red as the jacket, and one of them stayed red among black ones. As light as they were
+    const grey = (H) => { const A = H.c.getContext('2d', { willReadFrequently: true }), im = A.getImageData(0, 0, H.w, H.h), O = im.data; for (let i = 0; i < O.length; i += 4) O[i] = O[i + 1] = O[i + 2] = 0.34 * O[i] + 0.56 * O[i + 1] + 0.10 * O[i + 2]; A.putImageData(im, 0, 0); };
     // how far forward her nose is: [x, y, z]
     const tip = (d) => { const [{ g: { p }, M }] = bodyOf(d); let b = [-1e9, 0, 0]; for (let i = 0; i < p.length; i += 3) { const y = M[3] * p[i] + M[4] * p[i + 1] + M[5] * p[i + 2] + M[10], x = M[0] * p[i] + M[1] * p[i + 1] + M[2] * p[i + 2] + M[9]; if (y > 0.4 && x > b[0]) b = [x, y, M[6] * p[i] + M[7] * p[i + 1] + M[8] * p[i + 2] + M[11]]; } return b; };
     const B10 = (s) => { const two = s >= 2 / BT, q = two ? s - 2 / BT : s, e = 1 - Math.exp(-q * 2.2); return { two, q, cam: two ? W.look([10.02 - 0.12 * e, 0.62, -0.52 - 0.07 * e], [9.92 - 0.12 * e, 0.62, -1.75], { mm: 42 }) : W.look([9.95 - 0.30 * e, 0.60, 0.75 - 0.12 * e], [9.40 - 0.08 * e, 0.66, -1.75], { mm: 30 }) }; };
     Film.add('B10', (g, s, sh, env) => {
         const { two, q, cam } = B10(s), t = Song.B(11.5), b = 3.02, u = 2.9, her = 10 - tip(runner(1, 0, 5.25, u))[0], up = (x, r) => { const h = R3(Math.round(x * 9), r + 3); return 0.35 + 0.65 * h; };
         const dogs = [runner(1, her, 5.25, u), runner(2, her - 1.62, 6.0, u + 0.61, { paint: { light: 2.6 } }), runner(4, her - 2.4, 4.9, u + 0.86, { paint: { light: 1.2 } }), runner(3, her - 3.7, 6.0, u + 0.4)], air = [['boater', 0.35, 9.4], ['fedora', 0.5, 10.5], ['top', 0.42, 8.6], ['boater', 0.6, 11.1]].flatMap(([kind, a, x], i) => flying(kind, a, [x, 2.2, RAILZ], [0.3 * (i - 1.5), 4.2, 2.2], i)).concat(snow(0.62, 60, [6, 14, 2.3, RAILZ + 0.1], { over: 0.55 }));
-        race(g, env, { cam, t, dogs, set: [hats(cam, env.k, { from: 4, to: 16, x: 10, jump: up, glow: 0.5, look: () => 0.5, lamps: [bulbLamp([10.9, 2.42, RAILZ - 0.12], 0.085)] })], place: { wild: 1 }, sky: LINE, casts: air, under: (G) => dogs.forEach((d) => grains(G, cam, d, t, { n: 110 })),
+        race(g, env, { cam, t, dogs, set: [hats(cam, env.k, { from: 4, to: 16, x: 10, jump: up, glow: 0.5, look: () => 0.5, lamps: [bulbLamp([10.9, 2.42, RAILZ - 0.12], 0.085)] }), (S, L) => { grey(L); return null; }], place: { wild: 1 }, sky: LINE, casts: air, under: (G) => dogs.forEach((d) => grains(G, cam, d, t, { n: 110 })),
             extra: ({ S, L }) => { const H = W.veil(aloft(air, cam, env.k, S), [L]); return H ? [{ far: 3, put: (G) => H.put(G) }] : []; },
             over: (G) => {
                 silver(G); const flash = q < 0.03 ? 1 : 0.85 * Math.exp(-q * 13), h = Deco.hash, n = [10, -1.75], top = cam.at(n[0], 3.2, n[1]), low = cam.at(n[0], 0, n[1]);
@@ -464,10 +466,15 @@
         const e = [0.5, 1.12, -4.25], l = [2.3, 0.62, -5.95], v = [x + 1.35, 0.8, -5.5]; return { her, cam: W.look([x + a + lerp(0, e[0], k2) + 0.35 * k3, lerp(0.55, e[1], k2) + b - 0.22 * k3, lerp(0.05, e[2], k2)], [Math.min(her + 0.2, x + 1.6), 0.62, -1.75].map((p, i) => lerp(p, lerp(v[i], [x + l[0] + 0.45 * k3, l[1], l[2]][i], k2), k)), { mm: 24 + 8 * k2 + 9 * (1 - smooth(0.25, 1.1, s)), roll: -0.03 * (1 - k) + 0.03 * k2 }) };
     };
     // Her head has stayed behind: turned to where the fence was, an ear that still asks. On the line she gives it up: it comes round, and hangs
-    const back = (P, s) => { const k = 1 - 0.8 * smooth(1.30, 1.7, s), Q = Sign.glance(P, k, -1.35, { pitch: -0.25 }), up = (e, a) => [lerp(e?.[0] ?? 1, a, k), lerp(e?.[1] ?? 0.8, 0.4, k), lerp(e?.[2] ?? 0, -0.3, k), 0.05]; return { ...Q, earL: up(Q.earL, 0.1 + 0.1 * Math.sin(s * 17)), earR: up(Q.earR, 0.45 - 0.1 * Math.sin(s * 17 + 1)) }; };
+    // The lens goes past her on the line in five drawings: seen from it her head would whip round, and does whenever her neck bobs. So there it is keyed, drawing by drawing, and goes round a little in each. [second, neck, head: pitch, yaw, roll]
+    const PAST = [[1.0, 0.404, 0.185, -0.697, 0], [1.0417, 0.345, 0.065, -0.690, 0.029], [1.0833, 0.080, 0.136, -0.676, 0.183], [1.125, -0.260, 0.277, -0.729, 0.360], [1.1667, -0.238, 0.353, -0.771, 0.475], [1.2083, -0.090, 0.340, -0.806, 0.332], [1.25, 0.260, 0.264, -0.826, 0.149], [1.2917, 0.240, 0.274, -0.784, -0.052], [1.3333, 0.223, 0.262, -0.757, -0.095], [1.375, 0.359, 0.168, -0.686, -0.010], [1.4167, 0.415, 0.195, -0.590, -0.027]];
+    const past = (Q, s) => { const n = PAST.findIndex((e) => e[0] > s); if (n < 1) return Q; const a = PAST[n - 1], c = PAST[n], v = a.map((x, i) => lerp(x, c[i], (s - a[0]) / (c[0] - a[0]))); return { ...Q, neck2: [v[1], ...Q.neck2.slice(1)], head: v.slice(2) }; };
+    // In the same drawings, u in strides: her far hind leg goes the near one's way, a hair before it, so that the two do not change places; her tail stands out behind her, clear of both
+    const spread = (P, u) => { const x = u - 2.72, w = smooth(0, 0.08, x) * (1 - smooth(0.55, 0.7, x)), r = smooth(-0.16, 0.06, x), hl = { ...P.hl }; if (w) { const N = Moves.heavy(u + 0.018, { stride: STEP, tongue: 0.5 }).hr; for (const k of ['x', 'y', 'paw', 'bend']) hl[k] = lerp(P.hl[k] ?? 0, N[k] ?? 0, w); } return r ? { ...P, hl, tail: P.tail.map((t, i) => [lerp(t[0], Math.max(t[0], [0.95, 0.02, -0.05, -0.08, -0.08][i]), r), ...t.slice(1)]) } : P; };
+    const back = (P, s) => { const k = 1 - 0.8 * smooth(1.30, 1.7, s), Q = Sign.glance(P, k, -1.35, { pitch: -0.25 }), up = (e, a) => [lerp(e?.[0] ?? 1, a, k), lerp(e?.[1] ?? 0.8, 0.4, k), lerp(e?.[2] ?? 0, -0.3, k), 0.05]; return { ...past(Q, s), earL: up(Q.earL, 0.1 + 0.1 * Math.sin(s * 17)), earR: up(Q.earR, 0.45 - 0.1 * Math.sin(s * 17 + 1)) }; };
     Film.add('B35', (g, s, sh, env) => {
         const { her, cam } = B35(s), later = B35(s + SHUT).cam, b = s * BT, u = b - 0.11;
-        const dogs = [runner(1, her, 4.95, u, { P: back(Moves.heavy(u, { stride: STEP, tongue: 0.5 }), s) }), runner(4, her + 1.75 + 0.5 * s, 5.95, b + 0.35), runner(2, her + 2.5 + 0.8 * s, 6.5, b + 0.8), runner(3, her + 4.0 + 0.4 * s, 5.3, b + 0.1)];
+        const dogs = [runner(1, her, 4.95, u, { P: back(spread(Moves.heavy(u, { stride: STEP, tongue: 0.5 }), u), s) }), runner(4, her + 1.75 + 0.5 * s, 5.95, b + 0.35), runner(2, her + 2.5 + 0.8 * s, 6.5, b + 0.8), runner(3, her + 4.0 + 0.4 * s, 5.3, b + 0.1)];
         race(g, env, { cam, later: s < 2.0 ? later : null, t: sh.t, dogs, set: [hats(cam, env.k, { from: -18, to: 24, glow: 0.5, jump: () => 0, skip: (x) => x > 9.2 && x < 16.2, look: (x) => 0.5 * smooth(0.8, 1.5, s) }), leaving(cam, env.k, b, 9.5)], place: { pack: her + 2.6 }, sky: { ...LINE, disc: 'white' }, under: (G) => dogs.forEach((d) => grains(G, cam, d, sh.t, { later, n: 60 })),
             // slips that come down close to the glass, out of its sharpness
             over: (G) => { for (let i = 0; i < 7; i++) { const h = (q) => R3(i, q + 130), e = s - 1.5 - 0.17 * i; if (e < 0) continue; const w = Math.sin(e * (5 + 2 * h(1)) + 6 * h(2)), z = -4.0 - 0.45 * h(3), H = W.shoot(W.put(Props.slip(i % 5 === 3 ? 1 : 0, 3 * h(4)), { x: cam.E[0] + 0.28 + 0.75 * h(5) + 0.05 * w, y: 1.12 - 0.95 * e * (0.8 + 0.4 * h(6)), z, rx: 0.8 * w, ry: 6 * h(7) + 2 * e, rz: 0.7 * Math.cos(e * 6 + i) }), cam, { style: 'deco', res: env.k * 0.5, lamps: sandlight(cam.E[0] + 1, 1.2), sky: UNDER, mats: Props.mats('deco', cam) }); if (!H) continue; G.save(); G.filter = `blur(${5 * env.k}px)`; H.put(G, 0.92); G.restore(); } } });
@@ -475,9 +482,11 @@
 
     // ---- the leap: one place, one lens, one moment for B41, B42 and C01 ------------------------------------------------
     // tau: seconds of the blow itself (0: her paws are on the hare's back). Everything hangs on it: her drawing, the hare's bend, the arm, the wires in the air.
+    // What flies from the blow, without the third thing Props.bits throws: a loose ear. The hare has both of hers on, and a third one in the air was read as hers, or as a blade in the dog
+    const chips = (t, o) => { const A = Props.bits(t, o), a = Props.bits(t, { ...o, n: 2 }).length, b = Props.bits(t, { ...o, n: 3 }).length; return [...A.slice(0, a), ...A.slice(b)]; };
     const LEAP = (() => {
         const U = W.UNIT, TURN = 0.62, S0 = 13.35, s = (q) => S0 + (q < 0 ? q * 9 : 0.95 * (1 - Math.exp(-q / 0.17))), rail = (q) => Props.onRail(Stadium.track(s(q), Stadium.HARE));
-        // JOIN: from there on (B42 has its lens on the slips, C01 comes after) nothing here may change: C01 goes on from it. Before it the arm gives way at a blow and the hare goes over fast, then ever slower
+        // JOIN: where the hare's fall joins the slow bend that C01 goes on with. Before it the arm gives way at a blow and the hare goes over fast, then ever slower
         const JOIN = 0.5, bend = (q) => smooth(-0.005, 0.2, q), snap0 = (q) => 0.55 * smooth(0.28, 0.62, q), snap = (q) => { if (q >= JOIN) return snap0(q); const u = clamp((q - 0.296) / (JOIN - 0.296)); return snap0(JOIN) * (0.86 * (1 - (1 - u) ** 2.6) + 0.14 * u); };
         const film = Moves.film('her', [
             [0, { y: 262, x: -26, back: [-0.10, -0.12, -0.10], neck: [-0.18, -0.25], nose: -0.42, jaw: 0.7, ears: [1.1, 0.9], fr: { x: 346, y: 262, z: 20, paw: 0.35 }, fl: { x: 318, y: 262, z: 20, paw: 0.2, bend: 0.1 }, hr: { x: -34, y: 300, z: 18, paw: -1.7 }, hl: { x: 6, y: 292, z: 18, paw: -1.8 }, tail: [[0.55, 0], [0.2, 0], [0.16, 0], [0.14, 0], [0.12, 0]] }],
@@ -488,21 +497,22 @@
             [0.5, { y: 217, x: 20, back: [-0.68, -0.48, -0.26], neck: [-1.1, -1.5], nose: -1.05, jaw: 0.3, fr: { x: 344, y: 232 }, fl: { x: 312, y: 232 }, hr: { x: 40, y: 404, paw: -1.5 }, hl: { x: 4, y: 446, paw: -1.7 }, tail: [[1.0, 0], [0.1, 0], [0, 0], [-0.1, 0], [-0.1, 0]] }],
             [0.7, { y: 214, x: 24, back: [-0.62, -0.42, -0.2], hr: { x: 58, y: 380, paw: -1.4 }, hl: { x: 20, y: 428, paw: -1.6 } }]], { late: 0.03 });
         const her0 = (q) => { const S = film(clamp(q + 0.04, 0, 0.7)), r = Stadium.track(s(q), Stadium.HARE), ax = (330 - 205) * U, p = { x: r.x - 0.05 - ax * Math.cos(TURN), y: 0, z: r.z - ax * Math.sin(TURN), turn: TURN }; return { S, P: { ...Moves.pose(S), muzzle: 0 }, p }; };
-        // Between the bite (B41's close picture) and JOIN she is not still for one drawing: her teeth stay in its neck and she goes round it, hind legs first
+        // From the bite (B41's close picture) to the last drawing of B42 her teeth stay in its neck, one fore paw on it, the other on the back, all of her on our side of the hare; she goes round it, hind legs first, and is not still for one drawing. C01 lets go
         const spec = Rig.skin('greyhound').spec, J = spec.joints, round = Moves.film('her', [
             [0.29, { y: 217, x: 20, back: [-0.26, -0.28, -0.24], neck: [-1.25, -1.55], hd: [-1.15, 0, 0.7], jaw: 0.6, ears: [1.3, 0.5], hr: { x: -60, y: 330, z: 18, paw: -1.7 }, hl: { x: -20, y: 312, z: 18, paw: -1.8 }, tail: [[0.9, 0], [0.4, 0], [0.3, 0], [0.2, 0], [0.1, 0]] }],
-            [0.335, { back: [-0.62, -0.55, -0.42], neck: [-1.5, -1.85], hd: [-1.35, 0, 0.6], jaw: 0.5, hr: { x: -20, y: 420 }, hl: { x: 30, y: 384 }, tail: [[1.1, 0], [0.5, 0], [0.3, 0], [0.1, 0], [0, 0]] }],
-            [0.375, { back: [-0.76, -0.70, -0.54], neck: [-1.6, -1.95], hd: [-1.45, 0, 0.5], ears: [0.7, 0.9], hr: { x: 44, y: 404 }, hl: { x: 92, y: 372 }, tail: [[0.7, 0], [0.1, 0], [-0.1, 0], [-0.2, 0], [-0.2, 0]] }],
-            [0.42, { back: [-0.68, -0.58, -0.42], neck: [-1.42, -1.78], hd: [-1.3, 0, 0.3], jaw: 0.4, ears: [1.0, 0.7], hr: { x: 84, y: 408 }, hl: { x: 30, y: 420 } }],
-            [0.455, { back: [-0.56, -0.44, -0.28], neck: [-1.22, -1.6], hd: [-1.15, 0, 0.12], jaw: 0.35, hr: { x: 30, y: 410 }, hl: { x: -10, y: 440 }, tail: [[0.8, 0], [0.2, 0], [0.1, 0], [0, 0], [0, 0]] }],
-            [JOIN, her0(JOIN).S]], { late: 0.012 });
-        const her = (q) => { if (q < 0.29 || q >= JOIN) return her0(q); const p0 = her0(q).p, p = { ...p0, turn: p0.turn - 0.45 * smooth(0.30, 0.40, q) * (1 - smooth(0.41, JOIN, q)) }, R = W.tf(rail(q)), sp = Props.hareSpots(hareAt(q)), on = (a) => W.into(p, W.app(R, a)), S = round(q), k = 1 - smooth(0.43, 0.495, q), G = { ...S }, nape = on(sp.nape), back = on(sp.back), M = Pose.bones(spec, Moves.pose(G)), m = Pose.app(M[Body.ID.head], [J.head[1] + 36, J.head[2] - 14, 0]), d = [0, 1, 2].map((i) => k * (nape[i] - m[i]));
-            const e = her0(JOIN).S, at = (a, l, s) => [0, 1, 2].map((i) => lerp([e[l].x, e[l].y, e[l].z * s][i], a[i], k)), fr = at([nape[0] - 14, nape[1] + 2, nape[2] + 4], 'fr', 1), fl = at([back[0] + 6, back[1] + 2, back[2] - 6], 'fl', -1);
+            [0.335, { back: [-0.62, -0.55, -0.42], neck: [-1.5, -1.85], hd: [-1.35, 0, 0.6], jaw: 0.5, hr: { x: -20, y: 420 }, hl: { x: -70, y: 352 }, tail: [[1.1, 0], [0.5, 0], [0.3, 0], [0.1, 0], [0, 0]] }],
+            [0.375, { back: [-0.76, -0.70, -0.54], neck: [-1.6, -1.95], hd: [-1.45, 0, 0.5], ears: [0.7, 0.9], hr: { x: 44, y: 404 }, hl: { x: -60, y: 384 }, tail: [[0.7, 0], [0.1, 0], [-0.1, 0], [-0.2, 0], [-0.2, 0]] }],
+            [0.42, { back: [-0.68, -0.58, -0.42], neck: [-1.42, -1.78], hd: [-1.3, 0, 0.3], jaw: 0.4, ears: [1.0, 0.7], hr: { x: 84, y: 408 }, hl: { x: -58, y: 384 } }],
+            [0.47, { back: [-0.62, -0.50, -0.34], neck: [-1.34, -1.70], hd: [-1.24, 0, 0.2], jaw: 0.35, hr: { x: 64, y: 400 }, hl: { x: -66, y: 370 }, tail: [[0.72, 0], [0.08, 0], [-0.05, 0], [-0.15, 0], [-0.15, 0]] }],
+            [0.62, { back: [-0.70, -0.60, -0.46], neck: [-1.40, -1.74], hd: [-1.28, 0, 0.2], hr: { x: 76, y: 400 }, hl: { x: -50, y: 384 }, tail: [[0.60, 0], [0.04, 0], [-0.10, 0], [-0.18, 0], [-0.18, 0]] }]], { late: 0.012 });
+        const her = (q) => { if (q < 0.29) return her0(q); const p0 = her0(q).p, p = { ...p0, turn: p0.turn - 0.45 * smooth(0.30, 0.40, q) }, R = W.tf(rail(q)), sp = Props.hareSpots(hareAt(q)), on = (a) => W.into(p, W.app(R, a)), S = round(q), G = { ...S }, nape = on(sp.nape), back = on(sp.back), M = Pose.bones(spec, Moves.pose(G)), m = Pose.app(M[Body.ID.head], [J.head[1] + 36, J.head[2] - 14, 0]), d = [0, 1, 2].map((i) => nape[i] - m[i]), fr = [nape[0] - 14, nape[1] + 2, nape[2] + 4], fl = [back[0] + 6, back[1] + 2, back[2] - 6];
             G.x += d[0]; G.y += d[1]; G.z += d[2]; G.fr = { ...S.fr, x: fr[0], y: fr[1], z: fr[2], paw: 0.2 }; G.fl = { ...S.fl, x: fl[0], y: fl[1], z: -fl[2], paw: 0.2 }; for (const l of ['hr', 'hl']) G[l] = { ...S[l], x: S[l].x + d[0], y: S[l].y + d[1], z: S[l].z + (l === 'hr' ? 1 : -1) * d[2] };
-            return { S: G, P: { ...Moves.pose(G), muzzle: 0 }, p }; };
+            // where she is, said from under her own middle: C01 takes this drawing as the first of its film and brings her down from it, in keys that count on that
+            const GX = 55, GZ = 171, w = W.from(p, [205 + GX, 0, GZ]); G.x -= GX; G.z -= GZ; for (const l of ['fr', 'fl', 'hr', 'hl']) G[l] = { ...G[l], x: G[l].x - GX, z: G[l].z - (l[1] === 'r' ? 1 : -1) * GZ };
+            return { S: G, P: { ...Moves.pose(G), muzzle: 0 }, p: { ...p, x: w[0], z: w[2] } }; };
         // the wire muzzle breaks at tau 0, off her face as it was on it then
         const wires = () => once('leap-wires', () => { const h = her(0); return Rig.muzzleBits({ ...h.P, muzzle: true }, h.p); }), hareAt = (q) => ({ run: 0.1, roll: s(q), bend: bend(q), snap: snap(q) }), stump = (q) => W.app(W.tf(rail(q)), [0.005, 0.245, 0.10]);
-        const pieces = (q) => (q <= 0.05 ? [] : [...Props.bits(q - 0.05, { at: W.app(W.tf(rail(0.02)), Props.hareSpots(hareAt(0.02)).back), n: 26, v: [2.4, 2.7, -0.8], spread: 2.0, seed: 41, floor: 0 }), ...(q > 0.28 ? Props.bits(q - 0.28, { at: stump(0.28), n: 16, v: [1.0, 1.0, 0.9], spread: 1.9, seed: 7, floor: 0 }) : [])]);
+        const pieces = (q) => (q <= 0.05 ? [] : [...chips(q - 0.05, { at: W.app(W.tf(rail(0.02)), Props.hareSpots(hareAt(0.02)).back), n: 26, v: [2.4, 2.7, -0.8], spread: 2.0, seed: 41, floor: 0 }), ...(q > 0.28 ? chips(q - 0.28, { at: stump(0.28), n: 16, v: [1.0, 1.0, 0.9], spread: 1.9, seed: 7, floor: 0 }) : [])]);
         // what is left of the lead: it trails, is thrown forward over her when she stops, and hangs a little in the air
         const stub = (q, C) => { const a = lerp(2.75, 0.75, smooth(0.02, 0.5, q)), c = Math.cos(TURN), z = Math.sin(TURN), P = [C.ring]; let d = a; for (let i = 0; i < 16; i++) { const e = i / 15; d = a + 0.9 * e * Math.sin(q * 9 + e * 3) + (1 - smooth(0.02, 0.5, q)) * 0.3 * e; const l = P[i], st = 0.024; P.push([l[0] + st * Math.cos(d) * c + 0.004 * e, l[1] + st * Math.sin(d), l[2] + st * Math.cos(d) * z + 0.010 * Math.sin(e * 5 + q * 6)]); } return P; };
         return { s, rail, bend, snap, her, wires, hareAt, pieces, stub, stump, TURN };
@@ -571,7 +581,8 @@
             [4 / 24, { back: [-0.34, -0.28, -0.18], neck: [-0.80, -1.0], hd: [-0.66, 0, 0.8], jaw: 0.95 }],
             [9 / 24, { back: [-0.40, -0.34, -0.20], neck: [-0.86, -1.08], hd: [-0.74, 0, 0.9], jaw: 0.7 }]], { late: 0.03 });
         const her = (q) => { const p = LEAP.her(q).p, H = LEAP.hareAt(q), R = W.tf(LEAP.rail(q)), sp = Props.hareSpots(H), on = (a) => W.into(p, W.app(R, a)), S = film(clamp(q, 0, 9 / 24)), back = on(sp.back), nape = on(sp.nape), lift = 40 * (1 - smooth(0, 3 / 24, q));
-            const G = { ...S, fr: { ...S.fr, x: nape[0] - 14, y: nape[1] + 2, z: nape[2] + 4, paw: 0.2 }, fl: { ...S.fl, x: back[0] + 6, y: back[1] + 2, z: -(back[2] - 6), paw: 0.2 } }, M = Pose.bones(spec, Moves.pose(G)), m = Pose.app(M[Body.ID.head], [J.head[1] + 36, J.head[2] - 14, 0]);
+            // the paws press: the wrist just over the chrome, the toes down on our side of it (level, this low lens saw their pads, and nothing under them)
+            const G = { ...S, fr: { ...S.fr, x: nape[0] - 14, y: nape[1] - 14, z: nape[2] + 2, paw: -0.5 }, fl: { ...S.fl, x: back[0] + 10, y: back[1] - 12, z: -(back[2] - 2), paw: -0.5 } }, M = Pose.bones(spec, Moves.pose(G)), m = Pose.app(M[Body.ID.head], [J.head[1] + 36, J.head[2] - 14, 0]);
             G.x += nape[0] - m[0]; G.y += nape[1] + 4 + lift - m[1]; G.z += nape[2] - m[2]; const P = { ...Moves.pose(G), muzzle: q < 1.4 / 24, lids: 1.25, brow: 1 }; return { S: G, P, p }; };
         const BREAK = 1.5 / 24, wires = () => once('bite-wires', () => { const h = her(BREAK); return Rig.muzzleBits({ ...h.P, muzzle: true }, h.p); });
         return { her, wires, BREAK };
@@ -582,7 +593,7 @@
         leap(g, env, 'deco', q, { cam, t: sh.t, her: h, still: 1, wire: WIRE.things(-1, LEAP.stump(q)), lamps: d ? [{ at: [nape[0] + 0.05, nape[1] + 0.25, nape[2] - 0.35], color: '#ffc46a', power: 1.2 * Math.exp(-(d - 1) * 0.4), reach: 1.3 }] : [],
             below: (G, K) => { if (!d) return; Blaze.nova(G, cam, { at: [0, 1, 2].map((i) => W.app(W.tf(H), Props.hareSpots(LEAP.hareAt(q)).nape)[i] - 0.7 * us[i] + [0.06, 0.12, 0][i]), r: 0.85, seed: 43, sparks: 0, chrome: 0 }, [0, 0.012, 0.055, 0.12, 0.2][d], O); Blaze.sparks(G, cam, { at: nape, kind: 'spark', n: 70, t0: 0, v: 4, dir: [0.8, 0.6, 0.5], cone: 1.3, size: 0.5, life: 0.4, floor: 0 }, b, { ...O, layers: K.L }); },   // (the sparks too are behind the two of them: a line over her face is a scratch on it)
             over: (G, K) => {
-                if (b > 0) { const fly = [...Rig.burst(BITE.wires(), b, { drift: us.map((v, i) => v * 3.2 + (i ? 0 : 3)), power: 1.5, floor: 0, seed: 43 }), ...Props.bits(b, { at: nape, n: 20, v: us.map((v, i) => 2.6 * v + [2.4, 1.6, 0][i]), spread: 2.6, seed: 45, floor: 0 })], L = W.shoot(fly, cam, { style: 'deco', res: env.k, lamps: K.S.lamps, sky: K.S.sky, mats: { ...Props.mats('deco', cam), ...Rig.BITS } }); if (L) W.veil(L, [K.front, ...K.all]).put(G); }
+                if (b > 0) { const fly = [...Rig.burst(BITE.wires(), b, { drift: us.map((v, i) => v * 3.2 + (i ? 0 : 3)), power: 1.5, floor: 0, seed: 43 }), ...chips(b, { at: nape, n: 20, v: us.map((v, i) => 2.6 * v + [2.4, 1.6, 0][i]), spread: 2.6, seed: 45, floor: 0 })], L = W.shoot(fly, cam, { style: 'deco', res: env.k, lamps: K.S.lamps, sky: K.S.sky, mats: { ...Props.mats('deco', cam), ...Rig.BITS } }); if (L) W.veil(L, [K.front, ...K.all]).put(G); }
                 if (!d) { const c = cam.at(...W.app(W.tf(H), Props.hareSpots(LEAP.hareAt(q)).back)); Blaze.glint(G, c[0], c[1], 90, 0.8); } else { const c = cam.at(...nape); if (d < 3) Blaze.glint(G, c[0], c[1], [170, 90][d - 1], 1); } } });
     }
     Film.add('B41', (g, s, sh, env) => {
@@ -595,7 +606,7 @@
 
     // ---- B42 · THE CABLE, THE PAPER -----------------------------------------------------------------------------------------
     // The blow goes on at a twenty-fifth of its pace; the cable and the fire at their own.
-    //  0 … 0.5     the picture of B41 goes on: her back opens, the hind legs come down and fold, the hare goes over and out of her teeth, plates and wires turn; at the right the live cable, high, its bare end white hot, letting go a rain of sparks: it swings over (its one whip)
+    //  0 … 0.5     the picture of B41 goes on: her back opens a little, the hare sinks under her and stays in her teeth, plates and wires turn; at the right the live cable, high, its bare end white hot, letting go a rain of sparks: it swings over (its one whip)
     //  0.5 … 1.06  it comes down, and the lens with it, over the hare's rail, into the corner between the rail and the wall: a carpet of betting slips, nearly all with her number
     //  1.10        the end strikes the paper: a flash, a hundred and fifty sparks that jump and roll; it recoils, twitches, strikes once more (1.5) and dies (1.9 … 2.15)
     //  1.22 … 1.7  on ONE slip, a «1», a brown spot; an orange line opens it, black inside      1.66  the first flame
