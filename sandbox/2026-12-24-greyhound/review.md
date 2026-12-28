@@ -389,3 +389,7 @@ floor (C12): fixed. Left: her head is not quite in the same place at the cut C27
 **Escape, last block.** On the dune the puppy was three films with cuts between them, and jumped at each (C34): one film now, from the push to the seat, and the strap he pulls keeps its length. A crease of her shoulder was drawn across
 her muzzle and read as a strap (C36); her head and the puppy changed place at the cut to the last shot (C37→C38): her head comes down onto her paws and he settles against her, one pose on both sides of the cut. Chests cut off flat at
 the sand (C34, C36), the light that changed between C36 and C37, the orange lump in her mouth (C20), dogs through the post (C19), a purple line on his cheek (C38): fixed. Left: the top of her skull is rather flat seen from in front (C21).
+
+**The final, watched as it came out (1920, a picture every four frames).** Stretch by stretch while the next one was being painted, so that a fault costs one stretch and not the film. Found on the way: in the birth of the sign (A09) her
+raised ear stood edge on to the lens and read as a peg on her head, just where the story asks to be believed; it is turned now, its broad side to us. A gesture the plot hangs on is judged by its silhouette at the size it has in the frame,
+not by the joint's angle.
