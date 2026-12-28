@@ -428,4 +428,11 @@ fighting the drones, it looks odd because there, I don't know, the confrontation
 - The bite: over the frames measured between 3615 and 3768, only lips, mouth and teeth are in the hare, 1.5 cm at most, and 0.4 cm of the front of the muzzle, while she holds it (1.6 in one drawing, as her jaws open), and the hare is 0.6 cm in her lips. Before it, a paw presses 0.3 cm on its back. Everything else is at 0; from 3755 on nothing touches.
 - The first pass had left the far ear inside the cage of the muzzle for two drawings: seen in a crop, not by the numbers (the tool measures her skin, not the cage). What crosses on the screen is a fault too, also when nothing crosses in space.
 - `rig/props.js` was only added to: 110 frames of the other shots (two or more a shot, 960 wide) are the same, pixel by pixel, as before.
-- The fight: every drawing from 5669 to 5764 looked at, at 1920 the ones where something is touched. Outside C31 the new parts are the same picture as the delivered film (39 to 51 dB, the noise of two encodings).
+- The fight: every drawing from 5669 to 5764 looked at, at 1920 the ones where something is touched. Outside C31 the new parts are the same picture as the delivered film (39 to 51 dB).
+
+### Delivered
+
+The whole film again at 1920 × 1080 with the song, 2026-12-28: 6300 frames, 262.5 s. Only the frames 3600–3679, 3708–3799 and 5640–5799 are new; every other one is the very packet of the film delivered in round 6, and so is the sound. At the edges of what changed (3615, 3776,
+5668, 5765) the new parts and the old film are the same picture (37.9 dB at the lowest, the noise of two encodings).
+
+Three of the five parts of the leap did not render the first time (the page took over 30 s to load while other checks filled the memory), and the command ended without an error of its own because its output went through a filter: count the parts before joining them.
