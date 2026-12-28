@@ -381,6 +381,11 @@ legs dissolved in dots (B02); two dogs ran in one line (B03): fixed. Left: a not
 no legs: they hang half bent, the tail under them. The jacket's jump (C02), people cut at the hip (C04), the bars across her head (C02), the missing dogs at a cut (C15→C16), a dog's legs in shreds behind the grass (C13), heads that dropped
 in one drawing (C14→C15), the hare's arm that joined itself (C01), the yacht's mast (C23), flames in the air (C24), one coat for the puppy, one leather for the collar: fixed.
 
+**Escape, middle block.** As she bent over the puppy her legs went through his body (C28; 280 of 1211 points of him inside her): she stands astride him now, none inside, 1.3 cm at the nearest. Shut eyes were black blots (C29, C30): lids.
+The dogs that fall under the beams changed from standing to lying in one drawing (C27): five or six drawings each. Her place and pose at the cuts C27→C28 and C30→C31, the lead that vanished after the flash (C29), her head that turned right
+round in two drawings (C06), the lever that came down without her mouth (C10), twins in the corridor and the ring (C11, C26, C27), a beam that went out before its drone was hit (C09), a lame leg on the wrong side (C31), paws cut off flat by the
+floor (C12): fixed. Left: her head is not quite in the same place at the cut C27→C28.
+
 **Escape, last block.** On the dune the puppy was three films with cuts between them, and jumped at each (C34): one film now, from the push to the seat, and the strap he pulls keeps its length. A crease of her shoulder was drawn across
 her muzzle and read as a strap (C36); her head and the puppy changed place at the cut to the last shot (C37→C38): her head comes down onto her paws and he settles against her, one pose on both sides of the cut. Chests cut off flat at
 the sand (C34, C36), the light that changed between C36 and C37, the orange lump in her mouth (C20), dogs through the post (C19), a purple line on his cheek (C38): fixed. Left: the top of her skull is rather flat seen from in front (C21).
