@@ -2,7 +2,7 @@
 // (Made in film/c2.js for the tunnel and the bridge; shared by every section of the flight since.)
 //   Anime.hound(G, cam, place, P, o) → { b, c, put }: World.hound's own signature. With o.art it is painted here; without, it is World.hound's old cel.
 //   o.art: { key, head, edge, edgeHead, soft, softHead, ink, body, neck, cast, eye, lid, tilt, tender, pal, rim … } (below). Two dogs that shade each other: give each its sight (`seen`) and the other's in `on`.
-//   Anime.COLD: the palette under white light of machines; no `pal`: the fire's (Cel's own).   Anime.sight, thrown, wider, brindled: the pieces.
+//   Anime.COLD: the palette under white light of machines; no `pal`: the fire's (Cel's own).   Anime.sight, thrown, wider, brindled: the pieces. Anime.noSpots: no lone spot of shade.
 const Anime = (() => {
     const W = World, { clamp, lerp, smooth } = Body, { min, max, abs, sin, cos, floor, ceil, hypot, atan2, PI, sign } = Math, TAU = PI * 2;
     // ---- a cel drawn on purpose ----------------------------------------------------------------------------------------
@@ -65,6 +65,8 @@ const Anime = (() => {
         g.globalCompositeOperation = 'source-over'; g.setTransform(s, 0, 0, s, -b.bx * s, -b.by * s); if (b.head && art.eye !== 0) for (const sg of [1, -1]) eyeOf(b, g, sg, art, lw, shade);
         g.setTransform(1, 0, 0, 1, 0, 0); if (o.behind) W.behind(wider(b, ceil(3 * lw * s) + 2), c, o.behind); const put = (G2, a = 1) => { b.put(G2, c, a); Film.mark(G2, (m) => b.put(m, c, 1)); }; if (G) put(G, o.alpha ?? 1); return { b, c, put };
     }
+    // Shade on a flank that turns is born as an island: a dark spot alone in the white, that reads as a wound. art.cut: Anime.noSpots(most): whatever shade is smaller than `most` (px of her painting at s 4.4) and touches neither the outline nor another shade is painted lit.
+    const noSpots = (most, th = -0.26 / 0.9) => (b, shade) => { const { w, h, A } = b, lim = most * (b.s / 4.4) ** 2, seen = new Uint8Array(w * h), st = new Int32Array(w * h); for (let i0 = 0; i0 < w * h; i0++) { if (seen[i0] || A[i0] < 0.5 || shade[i0] <= th) continue; let n = 0, k = 0, edge = false; st[n++] = i0; seen[i0] = 1; while (k < n) { const i = st[k++], x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) { if (j < 0 || j >= w * h || A[j] < 0.5) { edge = true; continue; } if (!seen[j] && shade[j] > th) { seen[j] = 1; st[n++] = j; } } } if (!edge && n < lim) for (let i = 0; i < n; i++) shade[st[i]] = min(shade[st[i]], th - 0.2); } };
     const paintOne = (G, cam, place, P, o) => { if (o.art) return drawn(G, cam, place, P, o); if (!o.behind) return W.hound(G, cam, place, P, o); const R = W.hound(null, cam, place, P, { ...o, behind: undefined }); if (R) { W.behind(wider(R.b, ceil(3 * R.b.s) + 2), R.c, o.behind); if (G) R.put(G, o.alpha ?? 1); } return R; };
-    return { hound: paintOne, drawn, COLD, FORM, sight, thrown, wider, brindled, curve, onSkin, eyeOf };
+    return { hound: paintOne, drawn, COLD, FORM, sight, thrown, wider, brindled, curve, onSkin, eyeOf, noSpots };
 })();

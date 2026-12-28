@@ -398,3 +398,6 @@ his half-shut fingers. The cloth gathers a moment after the hand shuts, so for t
 fingers, the hands on the puppy) are clean.
 The escape, to frame 4680. As she skids round in the corridor (C06, frames 4081 to 4089) the shade on her shoulder started as a spot alone in the middle of the white, violet with a dark heart: a wound, in a film that has none. Shade that is a small island
 is painted lit now, and the shadow comes in when it joins the belly's. The hand with the telephone, every second drawing at full size: clean.
+The escape and the beach, to frame 6120, every fourth picture and the doubtful ones at full size. Four more, all small, all in the quiet part, where there is time to see them: a dark patch with teeth on her breast while she looks at us (C30, two seconds:
+the second, darker shade; there is one shade there now), a violet dot on her thigh under the light (C28) and one on the puppy's flank (C36), both gone with the same rule as in the corridor, and her head without ears for the first second and a half on the
+beach, a ball seen from the crown (C36: the near ear stands up a little). In the last frames of the wall (C16) and on the bridge nothing else was found.
