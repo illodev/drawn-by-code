@@ -282,10 +282,10 @@ unnaturally, that everything looks much more natural.»
 | Point | Cause found | What is done |
 |---|---|---|
 | Oil only on the dogs seen close | the brush was in the dogs' skin and in nothing else; walls and floors were lit solids with a texture | `paint/oil.js`: the whole frame is painted, stroke by stroke, over an umber ground, darks first; eight pictures a second |
-| Trap: «a generic 3D model» | light slid smoothly over every form, as in a renderer; circles of blurred light behind | `paint/spray.js`: three or four flat tones a form, one side cut and the other blown in dots, a brush line that is fat in the shade; a poster's rays instead of blurred lights |
+| Trap: «a generic 3D model» (this finish was turned down in round 6 and is gone) | light slid smoothly over every form, as in a renderer; circles of blurred light behind | `paint/spray.js`: three or four flat tones a form, one side cut and the other blown in dots, a brush line that is fat in the shade; a poster's rays instead of blurred lights |
 | The anime does not show | the places had the grain of photographs and the cels a hairline | `paint/board.js`: places in flat poster colour, darker and calmer than the cels; the ink line half as thick again; the film grain nearly gone |
 | Dogs that move unnaturally | in the gallop the trunk slid at one height with legs under it | `rig/run.js`: the trunk rises, pitches, folds and stretches, the neck and ears come late, no two strides are the same |
-| The lighter (B14) | the thumb stood up, then lay on the wheel and stayed there | the wrist throws the lid open, the thumb strikes and gets out of the flame's way, down the side of the case |
+| The lighter (B14) | the thumb stood up, then lay on the wheel and stayed there | the wrist throws the lid open, the thumb strikes and gets out of the flame's way, down the side of the case. **Not true when it was written: the thumb went through the metal, see round 6** |
 | The puppy in the hole (B20) | between two drawings the head and the chest were put before the iron; the edge was bent to hide it | it goes through in the round: the body stays behind the sheet; run-up, head low with the ears flat, up, one ear springs and the other never stands; its lips part under the nose like a dog's (they were a slot in a box, in every front view); the mother's flank no longer fills the picture for one drawing: the red of her jacket crosses its face |
 | The shoes that swivel (B04) | whole bodies turned like turntables, all at once | feet that stand, stay; each does what that person does: she goes up on her toes as the dogs come and sinks when they have gone, the cane is lifted and struck, he leans after them; both her heels are towards us (in profile she had one leg) |
 | No bond with her; the trap transmits nothing; the glass (B36) | a list of luxuries with her in between; the fire starts by chance | a proposal for the script, waiting for the user's yes |
@@ -342,3 +342,18 @@ Known and left: her muzzle is in blue shade in A03; in B05 she is small in his h
 
 Shown on 2026-12-27: the whole film with the song, 1280 wide, 6300 frames, the second and the shot written at the bottom left. The copy in `render/` is silent and 960 wide (the brush strokes of the oil
 make it heavy: at 1280 it was 86 MB). The final at 1920, without the label, waits for the user's verdict.
+
+## Round 6 · 2026-12-28 · the user's verdict on round 5: the race made worse, faults that were called fixed
+
+The user, translated: «Although now that I see it in your comparison images, I don't know what has happened to the "trap", because now it looks terrible.» «And the fault with the
+lighter is still the same (the finger goes through the material of the lighter), the cat at the beginning appears out of nowhere... and other faults... and the worst of it is that you
+have spent the whole day (literally) making it worse.»
+
+### Causes, and what was done
+
+| Point | Cause | What was done |
+|---|---|---|
+| The race looks terrible | a finish over the whole frame, proposed by the lead in round 5 and shown on three short proofs (few flat tones, dots, a brush line), on top of an airbrush that was already in the things themselves. Over 42 shots it made everything dark, dirty and hard, and nobody compared it with round 4 side by side before showing it | the finish is gone (`paint/spray.js` removed); the drawings of round 5 stay. The same 15 shots were compared raw, finished and in round 4 before deciding |
+| A finger goes through the lighter (B14) | it had been judged by eye and reported as fixed. Measured now, there were two: the thumb, 3.4 mm deep in the lid at the start and up to 4 mm in the case from the strike to the end; and the FIRST FINGER, 6.5 mm inside the open lid during the whole shot, which was only found by measuring every finger after the thumb had been «fixed» again and shown. Then the cigar, once near, went through a corner of the lid | the case sits 10 mm lower in the hand, so that the first finger passes under the hinge and the lid stops on it (1.72 rad instead of 2.1); after the strike the thumb goes up and back, out of the flame; the second hand and its cigar are turned about the cigar's foot and pass in front of the lid. `tools/through.mjs` measures all the skin and the cigar against case, insert, chimney, wheel and lid at 21 moments: the only depths left are the press on the case (laid flat when drawn), 0.5 mm on the wheel as it turns it and 1 mm on the lid's lip as it flicks it, and one drawing of the cigar brushing the lid's corner by 1 mm |
+| The cat (A01) | it was only drawn from 0.8 s on | it is on the sill from the first drawing |
+| «Other faults» | found by four readers who had not made the film, one a quarter of it, each with the two faults above as the model of what to look for | the list below |
