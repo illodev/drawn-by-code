@@ -405,6 +405,6 @@ the puppy pushes her cheek: her head rolled a little and carried the jaw across 
 
 ### Delivered
 
-The whole film at 1920 × 1080 with the song, 2026-12-28: 6300 frames, 262.5 s, the joins between its parts compared frame by frame. `tools/blinks.py` was run over all of it: twelve places where something changes and comes back while the picture holds
-still; eleven are movement (an ear, a swinging lead, the hare going past) and one was the shade under her jaw, corrected. Left as they are, small: one drawing of her tail too dark (72.7 s), the lead longer in the escape than on the road to the sea, the teeth of
+The whole film at 1920 × 1080 with the song, 2026-12-28: 6300 frames, 262.5 s, the joins between its parts compared frame by frame. `tools/blinks.py` was run over all of it, and its twelve strongest finds looked at (something changes and comes back while the
+picture holds still): eleven are movement (an ear, a swinging lead, the hare going past) and one was the shade under her jaw, corrected. Left as they are, small: one drawing of her tail too dark (72.7 s), the lead longer in the escape than on the road to the sea, the teeth of
 the shade's edge on her chest while she licks the puppy (C29). Waiting for the user's word on the race.
