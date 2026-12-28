@@ -402,3 +402,9 @@ The escape and the beach, to frame 6120, every fourth picture and the doubtful o
 the second, darker shade; there is one shade there now), a violet dot on her thigh under the light (C28) and one on the puppy's flank (C36), both gone with the same rule as in the corridor, and her head without ears for the first second and a half on the
 beach, a ball seen from the crown (C36: the near ear stands up a little). And in the last shot (C38), only at the size of the final, the shade under her jaw came on and went off again within half a second when
 the puppy pushes her cheek: her head rolled a little and carried the jaw across the edge of the light. It gives way without rolling now.
+
+### Delivered
+
+The whole film at 1920 × 1080 with the song, 2026-12-28: 6300 frames, 262.5 s, the joins between its parts compared frame by frame. `tools/blinks.py` was run over all of it: twelve places where something changes and comes back while the picture holds
+still; eleven are movement (an ear, a swinging lead, the hare going past) and one was the shade under her jaw, corrected. Left as they are, small: one drawing of her tail too dark (72.7 s), the lead longer in the escape than on the road to the sea, the teeth of
+the shade's edge on her chest while she licks the puppy (C29). Waiting for the user's word on the race.
