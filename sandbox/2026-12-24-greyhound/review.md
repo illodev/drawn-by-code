@@ -371,6 +371,16 @@ A06 and A10b, over a sleeve that is olive in A07 and A10.
 through the slip (B18), the hat with no head (B19), the puppy's skull through the torn metal (B20), feet that slid as she got up (B22), the handler's arms and the jacket between two moments (B30), a jacket that grew (B36), hands that
 vanished (B38): fixed.
 
+The puppy lost his ears and part of his skull as he came out of the jacket (B37): 33 drawings in a row looked at, whole now; a dark wedge at his neck is left in one of them. A flat turquoise patch lay under her chest and belly all
+through the race: a wrong depth in the airbrush's bounce light (`paint/deco.js`), one number, now a soft slate shade. In the last block, she went through the hare as she bit it and her open jaws held nothing at the cut to the anime (B42):
+the teeth stay closed on its neck from the bite to the cut, and the third ear and the blade behind her are gone; the turn of her head at the finishing line happened in one drawing (B35): keyed drawing by drawing; the jacket ran out to
+her jaw, let the thigh through and stood off a lump at her chest (`rig/dog.js`, so B02, B05, B06, B09, B26, B34, B35 at once); her paws showed their pads on the hare's back (B41); the traps of the false start were already open (B16); her
+legs dissolved in dots (B02); two dogs ran in one line (B03): fixed. Left: a notch in the jacket's collar in one drawing (134.75) and a red speck under her jaw (87.92).
+
 **Escape (C), first block.** Her foreleg went through the puppy once a stride (C04, C05, C13): she lifts her head and he swings ahead of the leap; nearest 9 units where it was 7 inside. With his hind legs drawn up he was then a white lump with
 no legs: they hang half bent, the tail under them. The jacket's jump (C02), people cut at the hip (C04), the bars across her head (C02), the missing dogs at a cut (C15→C16), a dog's legs in shreds behind the grass (C13), heads that dropped
 in one drawing (C14→C15), the hare's arm that joined itself (C01), the yacht's mast (C23), flames in the air (C24), one coat for the puppy, one leather for the collar: fixed.
+
+**Escape, last block.** On the dune the puppy was three films with cuts between them, and jumped at each (C34): one film now, from the push to the seat, and the strap he pulls keeps its length. A crease of her shoulder was drawn across
+her muzzle and read as a strap (C36); her head and the puppy changed place at the cut to the last shot (C37→C38): her head comes down onto her paws and he settles against her, one pose on both sides of the cut. Chests cut off flat at
+the sand (C34, C36), the light that changed between C36 and C37, the orange lump in her mouth (C20), dogs through the post (C19), a purple line on his cheek (C38): fixed. Left: the top of her skull is rather flat seen from in front (C21).
