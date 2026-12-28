@@ -400,4 +400,5 @@ The escape, to frame 4680. As she skids round in the corridor (C06, frames 4081 
 is painted lit now, and the shadow comes in when it joins the belly's. The hand with the telephone, every second drawing at full size: clean.
 The escape and the beach, to frame 6120, every fourth picture and the doubtful ones at full size. Four more, all small, all in the quiet part, where there is time to see them: a dark patch with teeth on her breast while she looks at us (C30, two seconds:
 the second, darker shade; there is one shade there now), a violet dot on her thigh under the light (C28) and one on the puppy's flank (C36), both gone with the same rule as in the corridor, and her head without ears for the first second and a half on the
-beach, a ball seen from the crown (C36: the near ear stands up a little).
+beach, a ball seen from the crown (C36: the near ear stands up a little). And in the last shot (C38), only at the size of the final, the shade under her jaw came on and went off again within half a second when
+the puppy pushes her cheek: her head rolled a little and carried the jaw across the edge of the light. It gives way without rolling now.
