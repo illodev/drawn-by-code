@@ -204,7 +204,7 @@ const Deco = (() => {
         const b = d.rig ? (Rig.bend(d, -1), sweep(d, Math.max(1, Math.round((o.sweep ?? 0.7) * Math.min(s, 3)))), Rig.bend(d, 1), d) : sweep(Galga.build(d, s, { jacket: o.jacket ?? 1, number: o.number ?? 1, numeral: o.numeral ?? numeral }), Math.max(1, Math.round((o.sweep ?? 1.1) * s)));   // d: a drawing, or the layers of a posed body (rig/dog.js)
         if (b.head) Rig.lamp(b, o.key ?? o.light ?? [0.42, -0.74, 0.5]);
         s = b.s; const L = turn(o.light ?? [0.42, -0.74, 0.5], o.rot ?? 0), H = turn([L[0], L[1], L[2] + 1], 0), UP = turn([-0.62, 0.42, 0.1], o.rot ?? 0), DN = turn([0.1, 1, 0.05], o.rot ?? 0);
-        const fur = b.rig ? smooth(1.1, 2.6, s * (b.K ? 1 : 1)) : 0, teal = rgb(o.back ?? '#3a93a0') /* back: the colour that comes back from below, when it is not the sky's */, a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
+        const fur = b.rig ? smooth(1.1, 2.6, s * (b.K ? 1 : 1)) : 0, teal = rgb(o.back ?? '#46809a') /* back: the colour that comes back from below, when it is not the sky's */, a = [0, 0, 0], q = [0, 0, 0], w = b.w, ex = Math.round(L[0] * 0.8 * s), ey = Math.round(L[1] * 0.8 * s);
         const c = Galga.paint(b, (i) => {
             const nx = b.NX[i], ny = b.NY[i], nz = b.NZ[i], far = b.FAR[i];
             const l = nx * L[0] + ny * L[1] + nz * L[2], sp = Math.max(0, nx * H[0] + ny * H[1] + nz * H[2]);
@@ -234,11 +234,12 @@ const Deco = (() => {
                 const N = b.head ? 0 : b.NOSE[i]; if (N > 0) for (let k = 0; k < 3; k++) a[k] += (lerp([12, 12, 24][k], [120, 140, 160][k], smooth(0.62, 0.9, t) * 0.6) - a[k]) * N;
                 const m = b.head ? 0 : b.MAT[i]; if (m) { (m === 1 ? RED : m === 2 ? TAN : COAT)(m === 1 ? t * 0.3 : m === 2 ? t * 0.8 + 0.12 : t, q); if (m === 2) { q[0] = Math.min(255, q[0] * 1.06); q[1] *= 0.72; q[2] = q[2] * 0.9 + 26; } for (let k = 0; k < 3; k++) a[k] = q[k]; }
             }
-            // what comes back into the dark, only at its far rim: the night sky, in teal. Cloth
+            // what comes back into the dark, only at its far rim: the night sky, in slate blue, little of it from below
+            // (stronger and in teal, it laid a flat turquoise patch under her chest and belly). Cloth
             // and hood give it back in their own colour.
             const dark = 1 - smooth(0.05, 0.4, t), own = Math.max(b.JAC[i] * (1 - b.NUM[i]), b.CAP[i] * 0.8);
             const r1 = smooth(0.35, 1, nx * UP[0] + ny * UP[1] + nz * UP[2]), r2 = smooth(0.62, 1, nx * DN[0] + ny * DN[1] + nz * DN[2]);
-            const r = Math.min(1, r1 * 0.75 + r2 * 0.8) * dark * (1 - 0.65 * b.AO[i]) * 0.72 * (1 + 0.4 * g);
+            const r = Math.min(1, r1 * 0.75 + r2 * 0.34) * dark * (1 - 0.65 * b.AO[i]) * 0.72 * (1 + 0.4 * g);
             for (let j = 0; j < 3; j++) a[j] += (lerp(teal[j], j ? 34 + j * 14 : 150, own) - a[j] * 0.35) * r;
             const h = sp ** 60 * 0.8 * (1 - b.AO[i]) * (1 - far) * (o.tone ? smooth(0.45, 0.8, t) : 1); if (h > 0.01) for (let j = 0; j < 3; j++) a[j] += (255 - a[j]) * h;
             if (b.head) Rig.visage(b, i, a, t, FACE);
