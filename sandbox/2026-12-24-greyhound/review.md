@@ -408,3 +408,24 @@ the puppy pushes her cheek: her head rolled a little and carried the jaw across 
 The whole film at 1920 × 1080 with the song, 2026-12-28: 6300 frames, 262.5 s, the joins between its parts compared frame by frame. `tools/blinks.py` was run over all of it, and its twelve strongest finds looked at (something changes and comes back while the
 picture holds still): eleven are movement (an ear, a swinging lead, the hare going past) and one was the shade under her jaw, corrected. Left as they are, small: one drawing of her tail too dark (72.7 s), the lead longer in the escape than on the road to the sea, the teeth of
 the shade's edge on her chest while she licks the puppy (C29). Waiting for the user's word on the race.
+
+## Round 7 · 2026-12-28 · two faults the user saw in the final: the hare through her face, the fight with the drones
+
+The user, translated: «I see a couple of errors. One is when the dog jumps on that rabbit: it's as if the rabbit goes through the dog's face, just before the change to the last part of the video. And then, when the dogs are
+fighting the drones, it looks odd because there, I don't know, the confrontation between the dogs and the drones doesn't look realistic; it's as if the dogs throw themselves, but it doesn't look right, you know? That part looks a bit odd.»
+
+### Causes, and what was done
+
+| Point | Cause | What was done |
+|---|---|---|
+| The hare through her face (B41, B42, the start of C01) | posed by eye: her head and the hare had each been keyed on their own. Measured now (`tools/bite.mjs`: both skins as closed solids, how deep each is inside the other), its ears stood 2.5 cm inside her skull and 1.6 in her muzzle, its face 1.9 in her skull, and her fore paws up to 3.7 in its body | her head is worked out from the neck she holds: she takes it by the nape, from above and behind, both in profile to us; the chrome is crushed under her jaws; its ears are thrown clear of her on the blow, one down on our side, one forward past its head; the paws lie on its flank. She opens her mouth and lets go before C01's first gallop |
+| The drones (C31) | six leaps on six beats in one wide shot: small dogs meeting small machines in the air, no contact to be seen, no weight, nothing that came of it | three near pictures of one action each, then the wide one, quiet. **Up** (beats 161–163): the blue one crouches under the beam, leaps, closes his teeth on an arm; the rotor bursts, the end of the arm flies off, the machine tips over with him hanging from it and comes down with his weight. **Down** (163–164.5): he slams it into the road, its lamp flickers and dies, he shakes it. **Apart** (164.5–166): the brindle and the red one hold an arm each and pull; one gains, then the other, the arm tears off and the red one goes back with it across his mouth |
+| What the mouth holds | the point it was held by lay above the lips, so the machine hung from the air before the nose | the held point is worked out between the jaws, the jaws open by the thickness of the arm, and the arm ends there |
+| A splash that hid the machine, flying rectangles | a ring of water 0.26 m across stood in front of the wreck for nine drawings; round a paw even a small one read as a cup of glass (seen only at 1920); the splinters were plain rectangles and read as confetti | the one under the machine is 0.11 m, those round the paws are gone; the splinters are pieces of blade and of shell |
+
+### Measured and looked at
+
+- The bite: over the frames measured between 3615 and 3768, only lips, mouth and teeth are in the hare, 1.5 cm at most, and 0.4 cm of the front of the muzzle, while she holds it (1.6 in one drawing, as her jaws open), and the hare is 0.6 cm in her lips. Before it, a paw presses 0.3 cm on its back. Everything else is at 0; from 3755 on nothing touches.
+- The first pass had left the far ear inside the cage of the muzzle for two drawings: seen in a crop, not by the numbers (the tool measures her skin, not the cage). What crosses on the screen is a fault too, also when nothing crosses in space.
+- `rig/props.js` was only added to: 110 frames of the other shots (two or more a shot, 960 wide) are the same, pixel by pixel, as before.
+- The fight: every drawing from 5669 to 5764 looked at, at 1920 the ones where something is touched. Outside C31 the new parts are the same picture as the delivered film (39 to 51 dB, the noise of two encodings).
