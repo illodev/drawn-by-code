@@ -357,3 +357,20 @@ have spent the whole day (literally) making it worse.»
 | A finger goes through the lighter (B14) | it had been judged by eye and reported as fixed. Measured now, there were two: the thumb, 3.4 mm deep in the lid at the start and up to 4 mm in the case from the strike to the end; and the FIRST FINGER, 6.5 mm inside the open lid during the whole shot, which was only found by measuring every finger after the thumb had been «fixed» again and shown. Then the cigar, once near, went through a corner of the lid | the case sits 10 mm lower in the hand, so that the first finger passes under the hinge and the lid stops on it (1.72 rad instead of 2.1); after the strike the thumb goes up and back, out of the flame; the second hand and its cigar are turned about the cigar's foot and pass in front of the lid. `tools/through.mjs` measures all the skin and the cigar against case, insert, chimney, wheel and lid at 21 moments: the only depths left are the press on the case (laid flat when drawn), 0.5 mm on the wheel as it turns it and 1 mm on the lid's lip as it flicks it, and one drawing of the cigar brushing the lid's corner by 1 mm. **Approved by the user on 2026-12-28 («Lighter approved»), from the clip at 1920 and six enlarged frames: this grip does not change again** |
 | The cat (A01) | it was only drawn from 0.8 s on | it is on the sill from the first drawing |
 | «Other faults» | found by four readers who had not made the film, one a quarter of it, each with the two faults above as the model of what to look for | the list below |
+
+### The fault list
+
+Each line was fixed by a worker and then looked at, enlarged, by the lead before it counted. Two that came back as fixed were not (the caged dog, the puppy's ears) and went back.
+
+**Oil (A).** The caged dog of A06–A07 was in up to twelve pieces between the bars, its elbows 7 cm under the straw: one piece now in all 80 drawings, counted. The puppy's paws at the rail (A11), the bolts that never moved
+(A07), the man's hand and sleeve (A07 as in A10), the bucket with nothing to hang from (A01), a strip of loose skin at her thigh and a lead that stopped short of his fist (A12): fixed. Left: the cut A09→A10, and the overcoat, grey in
+A06 and A10b, over a sleeve that is olive in A07 and A10.
+
+**Race (B).** Leads that ended in the flank or crossed her head (B12, B21, B24), two legs where there are four (B31), the wreath's bow sunk in her chest (B23), a paw that flipped over in one drawing (B12), a dial that changed at the cut
+(B29), shadows away from the feet (B08, B13), the hem through the shoe (B11), the lamp's beams behind the dome (B27), an arm that came from nowhere and a thumb through the hook (B07), rings that appeared on the fingers (B17), a finger
+through the slip (B18), the hat with no head (B19), the puppy's skull through the torn metal (B20), feet that slid as she got up (B22), the handler's arms and the jacket between two moments (B30), a jacket that grew (B36), hands that
+vanished (B38): fixed.
+
+**Escape (C), first block.** Her foreleg went through the puppy once a stride (C04, C05, C13): she lifts her head and he swings ahead of the leap; nearest 9 units where it was 7 inside. With his hind legs drawn up he was then a white lump with
+no legs: they hang half bent, the tail under them. The jacket's jump (C02), people cut at the hip (C04), the bars across her head (C02), the missing dogs at a cut (C15→C16), a dog's legs in shreds behind the grass (C13), heads that dropped
+in one drawing (C14→C15), the hare's arm that joined itself (C01), the yacht's mast (C23), flames in the air (C24), one coat for the puppy, one leather for the collar: fixed.
