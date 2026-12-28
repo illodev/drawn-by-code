@@ -396,3 +396,5 @@ not by the joint's angle.
 The trap, to frame 3960, then every hand that takes hold of something once more at full size, two or three frames apart. One fault of the very kind the user had named: as he takes the jacket off its nail (B36, frames 3314 and 3315) the red cloth came through
 his half-shut fingers. The cloth gathers a moment after the hand shuts, so for two drawings the two shared the same place: until the fold is in the fist the hand is now painted whole in front of it. The rest (telephone, lighter, ticket, watch, cigar, snapping
 fingers, the hands on the puppy) are clean.
+The escape, to frame 4680. As she skids round in the corridor (C06, frames 4081 to 4089) the shade on her shoulder started as a spot alone in the middle of the white, violet with a dark heart: a wound, in a film that has none. Shade that is a small island
+is painted lit now, and the shadow comes in when it joins the belly's. The hand with the telephone, every second drawing at full size: clean.
