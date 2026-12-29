@@ -1,4 +1,4 @@
-// Correo de levante · 38.625–304.284 s of the local recording.
+// The Levant Post · 38.625–304.284 s of the local recording.
 // Positions on the road and the close-up share a global stride counter across the cut.
 function makeLevant(){
     const {sin,cos,PI,tau,abs,max,min,s,mix,clamp,rnd,put,alpha,draw:D,stroke:L,spot:E,

@@ -8,7 +8,8 @@ const PortraitCel=(()=>{
         const g=paper.getContext('2d',{willReadFrequently:true});
         g.lineCap=g.lineJoin='round';
         const dst=g.createImageData(width,height);
-        const r=rnd('levante/charcoal');
+        // Keep the original paper grain independent of the film title.
+        const r=rnd(2368110906);
         const size=512*512,dx=new Int8Array(size),dy=new Int8Array(size);
         const weight=new Float32Array(size),grain=new Float32Array(size);
         // A fixed field of fibres. The pen picks up colour from the nearest

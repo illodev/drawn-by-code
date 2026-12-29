@@ -1,4 +1,4 @@
-# The Levant Post · Correo de levante
+# The Levant Post
 
 A music film for “I Ran (So Far Away)” by A Flock of Seagulls. The request was to start again from scratch and try the feel of a Studio Ghibli film. The cast, location, story and action are original.
 

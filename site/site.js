@@ -12,6 +12,8 @@
     const FILMS = [
         ['twelve-triangles', '2026-12-22-twelve-triangles', 'Twelve Triangles', 'early CG', 281, 'silent',
             'A street musician made of twelve triangles sees herself round in a golden ball. She plays, the town pays her in triangles, and she turns to chrome while everybody else goes coarse. Then she notices that the people applauding her have no hands left. A music video of 1985 that never was, played on a tube television. Shown without the song it was cut to. A film by illodev × Claude.'],
+        ['i-ran', '2026-12-19-i-ran', 'The Levant Post', 'Painted Fantasy', 265.667, 'silent',
+            'Vera delivers the mail in a seaside town. The one letter she has never dared to send sprouts wings and heads for a lighthouse in the sky. A film by illodev × Codex, cut to “I Ran (So Far Away)” by A Flock of Seagulls and presented here in silence.'],
         ['soma', '2026-12-19-soma', 'SOMA · The Beating Heart', 'SOMA', 25, 'with sound',
             'A beating heart opens to reveal its chambers. The camera approaches a valve and the scale shifts to red blood cells inside a vessel. An artistic study by illodev × Codex.'],
         ['herencia', '2026-12-19-herencia', 'Herencia', 'Lightfield', 84, 'with sound',

@@ -1,4 +1,4 @@
-# Correo de levante
+# The Levant Post
 
 [![Vera follows an airmail envelope to a town overhead](render/i-ran.gif)](render/i-ran.mp4)
 
@@ -146,11 +146,11 @@ Use the repository's Node, Playwright, Chrome and FFmpeg setup. Only the rooftop
 p=sandbox/2026-12-19-i-ran
 node "$p/check-motion.mjs"
 node engine/review.mjs "$p/scene.js" --cell 400 --cols 3
-node engine/render.mjs "$p/scene.js" --size 1920 --crf 16 --out "$p/out/correo-silent.mp4"
+node engine/render.mjs "$p/scene.js" --size 1920 --crf 16 --out "$p/out/the-levant-post-silent.mp4"
 sh "$p/preview.sh" "/path/to/your/recording.mp3"
 ```
 
-The last command takes the new picture master, trims the supplied stereo audio on its original clock, fades in over 160 ms, keeps the full decay of the last chord and writes `out/correo-de-levante.mp4`. The preview script also checks for drawing files newer than the silent master. Only the silent 720p version belongs in `render/`. Keep the recording and the version with music local.
+The last command takes the new picture master, trims the supplied stereo audio on its original clock, fades in over 160 ms, keeps the full decay of the last chord and writes `out/the-levant-post.mp4`. The preview script also checks for drawing files newer than the silent master. Only the silent 720p version belongs in `render/`. Keep the recording and the version with music local.
 
 ## Drawing and timing
 
