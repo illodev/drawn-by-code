@@ -26,7 +26,7 @@ Study [The First Breeze](../../../sandbox/2026-12-12-the-first-breeze/review.md)
 
 ## A running figure
 
-In [Correo de levante](../../../sandbox/2026-12-19-i-ran/review.md), checking the whole stride exposed a pointed knee at maximum flexion. Join the thigh and shin with a curve tangent to both, then verify the silhouette at the deepest bend. Set the point of contact on the shoe before solving the knee. Change from heel to ball to toe as the foot rolls. In close-up, keep the same shoulder movement and turn the cheek, nose, far eye and ear together. Check the exact frame of every blink after switching from a shot clock to the continuous stride clock.
+In [The Levant Post](../../../sandbox/2026-12-19-i-ran/review.md), checking the whole stride exposed a pointed knee at maximum flexion. Join the thigh and shin with a curve tangent to both, then verify the silhouette at the deepest bend. Set the point of contact on the shoe before solving the knee. Change from heel to ball to toe as the foot rolls. In close-up, keep the same shoulder movement and turn the cheek, nose, far eye and ear together. Check the exact frame of every blink after switching from a shot clock to the continuous stride clock.
 
 Check consecutive strides against the action. The reach, the missed catch and the recovery change the distance between footprints, the lift of the trailing heel and the swing of the free arm. Watch the full run at speed as well as a single step in slow motion.
 

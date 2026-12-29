@@ -307,3 +307,9 @@ Projected the paper edges, postmark, flap and pressed daisy together. The seal s
 Inspected consecutive drawings and full-size crops from all seven ranges. The sixteen sheets cover 281 drawings and all 133 repeatability checks matched. The low contrast at 265.50 s is the final blue fade. The opening tempo grid drifts as before. The 88 cuts tested against individual drum hits fall within 20.33 ms.
 
 Both full releases and the 875-frame review reel decode with continuous 24 fps timestamps. The two full releases preserve the previous audio stream and all 5,501 picture packets outside the seven ranges at their respective resolutions.
+
+## Gallery · The Levant Post
+
+After the first merge the user noticed that the film was missing from the README and asked about the website. They also asked us to follow the repository’s English naming and comment conventions. Used the English title from the brief across the gallery, project notes, study labels and export commands. Kept the film ID and the signed silent cut unchanged.
+
+The site build copies only the films in its catalogue. Added the film there, chose frame 2707 for the poster and checked playback from the gallery and the README link at desktop and mobile widths. The six-frame strip follows the letter from the coast to the mail schooner. Rendered the translated arm study with the original poses and compared the six drawings pixel for pixel. The automatic check on the study reported no warnings.

@@ -78,8 +78,8 @@ Motion.scene({
         B(g,0,0,2040,1120,'#fff0d6');
         g.fillStyle='#552e22';g.font='italic bold 60px "Bitstream Charter"';
         g.fillText('Vera',78,84);
-        g.font='bold 24px Lato';g.fillText('BRAZO IZQUIERDO',246,78);
-        g.textAlign='right';g.fillText('CORREO DE LEVANTE',1950,78);
+        g.font='bold 24px Lato';g.fillText('LEFT ARM',246,78);
+        g.textAlign='right';g.fillText('THE LEVANT POST',1950,78);
         L(g,'M76 117H1960','#aa7547',1.25);
         const frames=[81,113,195];
         for(let i=0;i<3;i++){
@@ -97,6 +97,6 @@ Motion.scene({
                 g.font='bold 18px Lato';g.fillStyle='#82432e';g.fillText('F'+f,x+548,y+421);
             }
         }
-        g.textAlign='left';g.font='bold 25px Lato';g.fillText('V6',72,211);g.fillText('PRUEBA',72,666);
+        g.textAlign='left';g.font='bold 25px Lato';g.fillText('V6',72,211);g.fillText('STUDY',72,666);
     }
 });
